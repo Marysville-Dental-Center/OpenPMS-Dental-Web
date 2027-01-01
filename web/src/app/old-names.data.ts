@@ -583,7 +583,7 @@ export const windows: readonly (readonly string[])[] = [
   ["Enter Estimates for PreAuth","claim-payment","Enter the payer's estimates of a preauthorization by procedure"],
   ["Enter Payment","claim-payment","Enter insurance paid, deductible and write-off by procedure"],
   ["Print Claim","claim","See a claim on its form, then print or save as PDF"],
-  ["Edit Claim Procedure","claim","Insurance estimate and payment of one procedure: fee, percent, deductible, write-off"],
+  ["Edit Claim Procedure","claim-procedure","Insurance estimate and payment of one procedure: fee, percent, deductible, write-off"],
   ["Insurance Blue Book Log","claim","History of how the allowed amount was estimated from earlier payments"],
   ["E-claim Reports","claims-send","Get the reports of a clearinghouse and import them"],
   ["Resend Claim","claim","Say whether to resend the claim as original or as replacement"],

@@ -28,7 +28,7 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | Windows in the source of the Windows app | 1083 |
 | of them that get a place in the web app | 974 |
 | of them that fall away | 109 |
-| **Places in the web app** (pages, panels, parts with a title) | 178 |
+| **Places in the web app** (pages, panels, parts with a title) | 179 |
 | Entries of menus, toolbars and right-click menus | 631 |
 | of them found by hand, as the script can't see them | 8 |
 | Groups of entries | 17 |
@@ -85,13 +85,13 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 |---|---|---|---|---|---|---|---|---|---|
 | 0 Foundation | 6 | 3 | 0 | 1 | 2 | 42 | 39 | 2 | 1 |
 | 1 Look | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2 Front desk's day | 37 | 32 | 5 | 18 | 9 | 98 | 62 | 21 | 15 |
+| 2 Front desk's day | 38 | 33 | 5 | 19 | 9 | 99 | 62 | 21 | 16 |
 | 3 Chairside | 13 | 13 | 2 | 4 | 7 | 47 | 29 | 12 | 6 |
 | 4 Images | 7 | 9 | 2 | 3 | 4 | 35 | 19 | 13 | 3 |
-| 5 Insurance and billing | 30 | 33 | 7 | 15 | 11 | 135 | 55 | 50 | 30 |
+| 5 Insurance and billing | 30 | 33 | 7 | 15 | 11 | 134 | 55 | 50 | 29 |
 | 6 Running the office | 41 | 56 | 13 | 26 | 17 | 387 | 247 | 111 | 29 |
 | 7 Specialties | 27 | 32 | 4 | 16 | 12 | 230 | 166 | 53 | 11 |
-| **All** | **178** | **178** | **33** | **83** | **62** | **974** | **617** | **262** | **95** |
+| **All** | **179** | **179** | **33** | **84** | **62** | **974** | **617** | **262** | **95** |
 <!-- /generated -->
 
 **By area**
@@ -105,7 +105,7 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | Appointments | 36 | 12 |
 | Family | 91 | 21 |
 | Setup | 288 | 33 |
-| Account | 56 | 14 |
+| Account | 56 | 15 |
 | Treatment Plan | 7 | 3 |
 | Imaging | 34 | 8 |
 | Manage | 124 | 32 |
@@ -255,7 +255,8 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Repeating charge | (panel) | Repeating charges of a patient | S | 5 | 5 | 1 |
 | Saved cards | `/patients/{PatNum}/cards` | Cards of a patient and their recurring charges | M | 5 | 5 | 2 |
 | Income transfer | `/patients/{PatNum}/income-transfer` | Unearned income and transfers within a family | M | 5 | 5 | 2 |
-| Claim | `/claims/{ClaimNum}` | A claim with procedures, attachments, history, payments, status | L | 2 | 5 | 7 |
+| Claim | `/claims/{ClaimNum}` | A claim with procedures, attachments, history, payments, status | L | 2 | 5 | 6 |
+| Claim Procedure | (panel) | Insurance estimate and payment of one procedure: fee, percent, deductible, write-off, overrides | M | 2 | 2 | 1 |
 | Claim payment entry | (section of Claim) | Receive a claim by total or by procedure | L | 5 | 5 | 3 |
 | Ortho case | `/patients/{PatNum}/ortho-case` | Ortho case, its visits and auto claims | M | 5 | 5 | 3 |
 | Service date view | (view of Account) | The ledger by date of service | S | 5 | 5 | 1 |

@@ -394,7 +394,7 @@ FormClaimPayList	insurance-payments	page	M		List of insurance payments by date, 
 FormClaimPayPreAuth	claim-payment	section	S		Enter the payer's estimates of a preauthorization by procedure
 FormClaimPayTotal	claim-payment	section	L		Enter insurance paid, deductible and write-off by procedure
 FormClaimPrint	claim	section	L		See a claim on its form, then print or save as PDF
-FormClaimProc	claim	panel	L		Insurance estimate and payment of one procedure: fee, percent, deductible, write-off
+FormClaimProc	claim-procedure	panel	L		Insurance estimate and payment of one procedure: fee, percent, deductible, write-off
 FormClaimProcBlueBookLog	claim	inline	S		History of how the allowed amount was estimated from earlier payments
 FormClaimReports	claims-send	section	M		Get the reports of a clearinghouse and import them
 FormClaimResend	claim	dialog	S		Say whether to resend the claim as original or as replacement

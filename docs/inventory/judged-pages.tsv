@@ -61,6 +61,7 @@ repeat-charge	(panel)	Repeating charge	Account	5	5	S	Repeating charges of a pati
 cards	/patients/{PatNum}/cards	Saved cards	Account	5	5	M	Cards of a patient and their recurring charges	
 income-transfer	/patients/{PatNum}/income-transfer	Income transfer	Account	5	5	M	Unearned income and transfers within a family	
 claim	/claims/{ClaimNum}	Claim	Account	2	5	L	A claim with procedures, attachments, history, payments, status	
+claim-procedure	(panel)	Claim Procedure	Account	2	2	M	Insurance estimate and payment of one procedure: fee, percent, deductible, write-off, overrides	
 claim-payment	(section of Claim)	Claim payment entry	Account	5	5	L	Receive a claim by total or by procedure	
 ortho-case	/patients/{PatNum}/ortho-case	Ortho case	Account	5	5	M	Ortho case, its visits and auto claims	
 service-dates	(view of Account)	Service date view	Account	5	5	S	The ledger by date of service	
