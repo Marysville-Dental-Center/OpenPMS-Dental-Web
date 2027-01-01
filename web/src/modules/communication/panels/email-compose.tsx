@@ -212,6 +212,7 @@ function Writing({
       PatNum,
       AptNum: stored?.message.AptNum,
       MsgType,
+      isToAnother: to !== undefined,
       papers: papersIn(attach),
     };
   }, [isThere, lists, patient, me, stored, start, attach, subject, to, PatNum, MsgType]);

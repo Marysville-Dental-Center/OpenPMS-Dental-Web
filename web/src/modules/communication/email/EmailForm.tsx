@@ -41,6 +41,8 @@ export interface Written {
   PatNum: number | null;
   AptNum?: number | null | undefined;
   MsgType: Schemas["EmailMessageSource"];
+  /** It is about the patient and goes to somebody else: a laboratory, a referral. */
+  isToAnother?: boolean;
   /** What is to be made and attached. */
   papers?: readonly PaperAttach[];
 }
@@ -463,7 +465,9 @@ export function EmailForm({
     : // It goes to somebody else than the patient.
       MsgType === "Forward"
       ? "Forward"
-      : [MsgType === "Reply" ? "Reply" : "New e-mail", name].filter(Boolean).join(" to ");
+      : [MsgType === "Reply" ? "Reply" : "New e-mail", name]
+          .filter(Boolean)
+          .join(begun.isToAnother ? " about " : " to ");
 
   return (
     <Panel

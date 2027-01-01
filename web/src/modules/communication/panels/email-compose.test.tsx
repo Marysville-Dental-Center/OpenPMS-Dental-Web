@@ -462,6 +462,7 @@ test("images of the patient go along, by their number; a paper of a treatment pl
 test("to somebody else than the patient; an address that isn't known stays empty", async () => {
   await open({ PatNum: 912, To: "lab@example.com" });
   await screen.findByRole("button", { name: "Remove lab@example.com" });
+  screen.getByRole("heading", { name: "New e-mail about Ines Demo" });
   expect(screen.queryByRole("button", { name: "Remove ines@example.com" })).toBeNull();
   cleanup();
   await open({ PatNum: 912, To: "" });
