@@ -37,6 +37,8 @@ Typing the number of payments takes the amount away, and the other way around.
 | Figures | Balance, Accumulated Due, Paid so far, Principal paid so far, Total Cost of Loan (`Figures`), and how many payments are made |
 | **Charges Due** | One row for each day, with what was paid on it; **Ungrouped** shows each procedure by itself, **Hide past activity** only what is to come. Money that is on no charge has a row of its own. In the Windows app every payment has its own row |
 | **Delete Charge** | Under "…" of a charge, after a question. Not one with a payment, nor a down payment |
+| **Edit Charge** | Under "…" of a charge, and with a right click in the account: day, principal, interest, provider, clinic and note of one without a payment. Of several on one day each has its entry. With a fixed schedule only day, principal and note; with an interest rate the day needs `PayPlanChargeDateEdit`, and the principal stays. A day on which a charge is still to come is said, as that one would not be made then |
+| **Add Charge** | Under "…" of the plan: the next charge to come (`Projected`), made on the day and with the amounts that stand there. "No more charges can be created." when there is none |
 | **Edit** at Terms | The down payment never changes, the first day and the guarantor not once something was charged. |
 | **Add** at Production | The list of a new plan, with **Remove** at what is on the plan already: its charges go with it. What has a payment stays and is named |
 | **Close Plan** | Asks: "Closing out this payment plan will remove interest from all future charges and make them due immediately. Do you want to continue?" A closed plan has **Reopen** in place of Save |
@@ -51,17 +53,16 @@ When somebody else has saved the plan meanwhile, what was typed stays, and one c
 
 | | |
 |---|---|
-| Read | `getPayPlanEdit`, `getNewPayPlanEdit`, `getAccountCharges`, `listPayPlanTemplates` |
-| Save | `saveDynamicPayPlan` (also Close Plan and Reopen), `removePayPlanProduction`, `deletePayPlan`, all with `If-Match`; `deletePayPlanCharges`; `issueDynamicPayPlanCharges` |
+| Read | `getPayPlanEdit`, `getNewPayPlanEdit`, `getAccountCharges`, `listPayPlanTemplates`, `getPayPlanCharge` |
+| Save | `saveDynamicPayPlan` (also Close Plan and Reopen), `removePayPlanProduction`, `deletePayPlan`, all with `If-Match`; `updatePayPlanCharge`, `issueNextPayPlanCharge`, also with `If-Match`; `deletePayPlanCharges`; `issueDynamicPayPlanCharges`; `logAuditLines` when a charge of a plan with interest is opened |
 
-All but the last need `PayPlanEdit`; the API decides.
+All saves but `issueDynamicPayPlanCharges` need `PayPlanEdit`; the API decides.
 
 ## Left out
 
 | | Why |
 |---|---|
 | Print, Sign and Print | The API draws no paper for a plan yet (G17 in [the list](../parity.md#operations-that-are-missing)). The page shows whether the plan is signed |
-| Add Charge, Edit Charge | Later; the menu says so |
 | Changing a plan with a fixed schedule, and a new Insurance Payment Plan | Later. Until then in the Windows app |
 | A new plan for a family that is with the collection agency | The Windows app also suspends the account there. Until the page does that too, such a plan is made there, and the page says so |
 | A guarantor outside the family | The list has the family |

@@ -15,6 +15,7 @@ import type { LedgerProps } from "./Ledger";
 import { ledgerRows } from "./ledger-rows";
 import { useOpening } from "./opening";
 import { List, Part } from "./Part";
+import { chargeRuns } from "./plans/useCharges";
 import {
   entryRowsOf,
   folded,
@@ -44,6 +45,7 @@ export function ServiceDates({
   onAdjust,
   onRefund,
   onServiceWindow,
+  charges,
   hasDetails,
   onDetails,
   onLedger,
@@ -60,6 +62,7 @@ export function ServiceDates({
   | "onAdjust"
   | "onRefund"
   | "onServiceWindow"
+  | "charges"
 > & {
   /** Nothing as long as the answer with them is on its way. */
   items: readonly ServiceItem[] | undefined;
@@ -115,6 +118,7 @@ export function ServiceDates({
       "service-date-window": onServiceWindow,
       "add-adjustment": chosenEntries.length > 1 ? undefined : () => onAdjust(chosenEntries),
       refund: () => onRefund(chosenEntries),
+      ...chargeRuns(chosenEntries, charges),
     });
   };
   const isComing = isOther || !items;

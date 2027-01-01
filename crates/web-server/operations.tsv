@@ -767,6 +767,7 @@ POST	/programs/PdmpCertificate	importPdmpCertificate	save
 POST	/xchargetransactions/Import	importXChargeTransactions	save
 POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/payplans/{PayPlanNum}/IssueCharges	issueDynamicPayPlanCharges	save
+POST	/payplans/{PayPlanNum}/IssueNextCharge	issueNextPayPlanCharge	save
 POST	/claims/{ClaimNum}/KeepEditLock	keepClaimEditLock	save	ComputerName
 POST	/cardtransactions/{CardTransactionNum}/Leave	leaveCardTransaction	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save

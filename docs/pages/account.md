@@ -637,7 +637,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 
 Until its phase a button stands in its place and says that it comes later.
 
-**Built:** all but the following. **Not here yet**, each says so where it stands: Insurance Payment Plan, Add Multiple, Edit Charge and Delete Charge of a payment plan,
+**Built:** all but the following. **Not here yet**, each says so where it stands: Insurance Payment Plan, Add Multiple,
 Service Date View Window (its entries open `/patients/912/service-dates` in a tab of its own as soon as that page is there), Get CareCredit Self-Service Link, the entries for attachments in the menu of a claim's row, and quick notes in the two notes.
 
 ## 7. Where each old function went
@@ -682,7 +682,7 @@ Service Date View Window (its entries open `/patients/912/service-dates` in a ta
 | 34 | Right click: Add Adjustment | Same: right click or **...** of a procedure |
 | 35 | Right click: Refund | Same: of a payment |
 | 36 | Refund (work not performed) | In `payment` |
-| 37 | Right click: Edit Charge | Same: in place in `payment-plan` |
+| 37 | Right click: Edit Charge | Same: a panel, as in `payment-plan` |
 | 38 | Right click: Delete Charge | Same |
 | 39 | Right click: Snip Attachment for DentalXChange | Claim's **...** menu > Attachments: `claim-attachments` |
 | 40 | Right click: Select Attachment for DentalXChange | Same as 39 |

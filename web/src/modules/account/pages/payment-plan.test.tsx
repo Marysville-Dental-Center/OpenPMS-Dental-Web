@@ -314,7 +314,7 @@ test("a colleague changes the plan while the question stands: no charge is delet
   await screen.findByRole("dialog");
   window = { ...window, WholeETag: '"w2"' } as typeof window;
   await answer("Delete");
-  await screen.findByText(/^Someone else changed this plan while the question stood here/);
+  await screen.findByText(/^Someone else changed the plan while the question stood here/);
   expect(sent).toEqual([]);
 });
 

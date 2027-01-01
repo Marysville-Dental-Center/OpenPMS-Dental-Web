@@ -51,6 +51,7 @@ let granted: string[];
 let notes: { urgent: string; financial: string };
 let isAnswerLost = false;
 let noted: { name: string; body: unknown; etag: string | null }[] = [];
+let planVersion: string;
 /** What was sent for new claims. */
 let made: unknown[] = [];
 let rows: ReturnType<typeof rowsOf>;
@@ -149,6 +150,11 @@ async function serve(
     made.push(JSON.parse(String(body)));
     return say(200, { Claims: [{ ClaimNum: 3 }], Messages: [] });
   }
+  if (name === "GET /api/v1/payplans/7/Edit") return say(200, { WholeETag: planVersion });
+  if (name === "POST /api/v1/payplancharges/Delete") {
+    made.push(JSON.parse(String(body)));
+    return say(200, { Deleted: [], NotDeleted: [{ PayPlanChargeNum: 8, Reason: "HasPayments" }] });
+  }
   if (name.startsWith("POST /api/v1/statements")) {
     made.push([name.replace("POST /api/v1/statements", ""), JSON.parse(String(body))]);
     return say(200, { StatementNum: 5 });
@@ -184,6 +190,7 @@ class Stream extends EventTarget {
 beforeEach(() => {
   notes = { urgent: "Call first", financial: "Pays on Fridays" };
   noted = [];
+  planVersion = '"p1"';
   isAnswerLost = false;
   asked = [];
   settings = [];
@@ -356,6 +363,27 @@ test("Service Date View Window leads to its page once that is there, with the pa
   expect(opened.mock.calls[1]?.[0]).toBe("/patients/912/service-dates");
   opened.mockRestore();
   isThere.window = false;
+});
+
+test("Delete Charge of a payment plan asks, and says what stayed; a plan that changed meanwhile keeps its charges", async () => {
+  granted = [...granted, "PayPlanEdit"];
+  open("/patients/912/account");
+  const grid = await ledger();
+  const remove = async () => {
+    press(row(grid, /Payment Plan|PayPln/));
+    fireEvent.contextMenu(row(grid, /Payment Plan|PayPln/));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete Charge" }));
+    return screen.findByRole("dialog", { name: "Delete this charge?" });
+  };
+  let dialog = await remove();
+  planVersion = '"p2"';
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+  await screen.findByText(/^Someone else changed the plan while the question stood here/);
+  expect(made).toEqual([]);
+  dialog = await remove();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+  await screen.findByText("Cannot delete charges with payments attached.");
+  expect(made).toEqual([{ PayPlanChargeNums: [8] }]);
 });
 
 test("notes keep their lines, whichever way these end", async () => {

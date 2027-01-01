@@ -42,6 +42,7 @@ import { PayPlans } from "../PayPlans";
 import { Problems } from "../Problems";
 import { usePayment } from "../payments/usePayment";
 import { NewInstallment, StoredInstallment } from "../plans/InstallmentPlan";
+import { useCharges } from "../plans/useCharges";
 import { QuickProcs } from "../quick/QuickProcs";
 import { codesIn } from "../quick/quick";
 import { useQuickProcs } from "../quick/useQuickProcs";
@@ -230,6 +231,7 @@ function Shown({
     "patient-plan": () => router.history.push(`/payment-plans/new?patient=${PatNum}`),
     "installment-plan": () => installment(),
   };
+  const planCharges = useCharges(lists);
   const serviceDates = `/patients/${PatNum}/service-dates${IsFamily ? "?family=1" : ""}`;
   const serviceWindow = isBuilt("service-dates")
     ? () => void window.open(serviceDates, "_blank", "noopener")
@@ -247,6 +249,7 @@ function Shown({
     onAdjust: adjust,
     onRefund: payment.refund,
     onServiceWindow: serviceWindow,
+    charges: planCharges,
     dates: <DateFilter from={view.from} to={view.to} onChange={setDates} />,
   };
   return (

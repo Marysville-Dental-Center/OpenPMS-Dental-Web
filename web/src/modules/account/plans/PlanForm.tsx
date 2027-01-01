@@ -8,11 +8,10 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { later } from "../../../app/later";
 import { useTell } from "../../../app/notice";
-import { useUnsaved } from "../../../app/panel";
+import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { isCancelled } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { isInDoubt } from "../../../app/saving";
-import { isSameVersion } from "../../../app/version";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { Card, PageHead } from "../../../ui/Card";
@@ -28,6 +27,8 @@ import { wordsOf } from "../claims/FinalizePayment";
 import type { Lists } from "../lists";
 import styles from "../payments/Payment.module.css";
 import { cents, currency, date, nameLF } from "../words";
+import { NextCharge } from "./ChargePanel";
+import { nextCharge } from "./charge";
 import own from "./Plan.module.css";
 import { Production } from "./Production";
 import {
@@ -56,6 +57,7 @@ import {
   type Terms,
   termsFaults,
 } from "./terms";
+import { useCharges } from "./useCharges";
 import type { PlanWindow } from "./usePlanWindow";
 
 const kinds = { Dynamic: undefined, Patient: "Fixed schedule", Insurance: "Insurance" } as const;
@@ -86,6 +88,7 @@ export function PlanForm({
   const today = useToday();
   const router = useRouter();
   const ask = useAsk();
+  const panel = useSidePanel();
   const tell = useTell();
   const { missing } = useRights();
   const saves = usePlanSaves();
@@ -240,27 +243,20 @@ export function PlanForm({
         });
     });
   };
-  const removeCharge = async ({ date: day, due, PayPlanChargeNums }: PlanRow) => {
-    const text = `The charge of ${currency(due)} on ${day} is deleted. The payments to come take its amount, so the plan lasts longer.`;
-    if (!(await ask({ title: "Delete this charge?", text, yes: "Delete", isDanger: true }))) return;
-    await during("other", async () => {
-      try {
-        if (WholeETag && !isSameVersion(await saves.versionOf(PayPlanNum), WholeETag)) {
-          saves.reread();
-          const changed = "Someone else changed this plan while the question stood here. No charge was deleted.";
-          return setMessage({ texts: [changed], isDoubt: false });
-        }
-      } catch (error) {
-        return failed(error);
-      }
-      const gone = await saves.removeCharges(PayPlanChargeNums);
-      if (!gone.ok) return failed(gone.error);
-      if (gone.data.NotDeleted.length > 0)
-        setMessage({
-          texts: ["The selected charge couldn't be deleted. Only a debit charge without a payment can be deleted."],
-          isDoubt: false,
-        });
+  const charges = useCharges(lists);
+  const removeCharge = ({ date: day, due, PayPlanChargeNums }: PlanRow) =>
+    during("other", async () => {
+      const about = `The charge of ${currency(due)} on ${day} is deleted. The payments to come take its amount, so the plan lasts longer.`;
+      await charges.remove(
+        PayPlanChargeNums.map((PayPlanChargeNum) => ({ PayPlanNum, PayPlanChargeNum })),
+        { about, shown: WholeETag },
+      );
     });
+  const next = nextCharge(window);
+  const addCharge = () => {
+    if (!next) return setMessage({ texts: ["No more charges can be created."], isDoubt: false });
+    const given = { PayPlanNum, lists, window: begun, charge: next, onClose: panel.close };
+    void panel.open(<NextCharge {...given} />, { name: `next charge ${PayPlanNum}` });
   };
   useKeys([{ keys: "Ctrl+S", does: "Save", run: () => void (!isOff(noChange) && (isChanged || !stored) && send()) }]);
 
@@ -278,7 +274,11 @@ export function PlanForm({
   const signature = signatureText(window.Signature);
   const more: MenuEntries = [
     { text: "Sign and Print", onSelect: () => {}, why: later },
-    { text: "Add Charge", onSelect: () => {}, why: later },
+    {
+      text: "Add Charge",
+      onSelect: addCharge,
+      ...firstOf(noChange, isClosed && { why: "The plan is closed. Reopen it first." }, unsaved),
+    },
     "line",
     ...(begunTerms.isLocked
       ? [
@@ -495,6 +495,8 @@ export function PlanForm({
               today={today}
               onDelete={isDynamic && !isClosed ? (row) => void removeCharge(row) : undefined}
               deleting={firstOf(edit, unsaved)}
+              onEdit={(PayPlanChargeNum) => charges.edit({ PayPlanNum, PayPlanChargeNum })}
+              editing={firstOf(edit, unsaved)}
             />
           )}
         </div>

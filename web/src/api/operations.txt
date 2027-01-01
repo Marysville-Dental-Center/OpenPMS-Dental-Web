@@ -767,6 +767,7 @@ importPdmpCertificate
 importXChargeTransactions
 invalidateProcedure
 issueDynamicPayPlanCharges
+issueNextPayPlanCharge
 keepClaimEditLock
 leaveCardTransaction
 linkCommContactPatient

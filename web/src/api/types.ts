@@ -2776,6 +2776,7 @@ export interface Operations {
   importXChargeTransactions: { Body: { Rows: Array<Schemas["XChargeReportRow"]> }; Answer: Schemas["XChargeRowsImported"] };
   invalidateProcedure: { Path: { ProcNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   issueDynamicPayPlanCharges: { Path: { PayPlanNum: number }; Answer: Schemas["PayPlan"] };
+  issueNextPayPlanCharge: { Path: { PayPlanNum: number }; Body: { ChargeDate?: string; Principal?: number; Interest?: number; Note?: string; ProvNum?: number; ClinicNum?: number }; Answer: Schemas["PayPlanWhole"] };
   keepClaimEditLock: { Path: { ClaimNum: number }; Body: Omit<Schemas["ClaimEditLockRequest"], "ComputerName">; Answer: Schemas["ClaimEditLockAnswer"] };
   leaveCardTransaction: { Path: { CardTransactionNum: number }; Body: { How: "StoppedWaiting" | "Closed" | "NotShown" | "InBrowser"; IfApproved?: "Keep" | "Void" }; Answer: Schemas["CardTransaction"] };
   linkCommContactPatient: { Path: { ContactNum: number }; Body: { PatNum: number; SetGuarantor?: boolean }; Answer: Schemas["CommContact"] };
@@ -4252,6 +4253,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   importXChargeTransactions: ["POST", "/xchargetransactions/Import"],
   invalidateProcedure: ["POST", "/procedurelogs/{ProcNum}/Invalidate"],
   issueDynamicPayPlanCharges: ["POST", "/payplans/{PayPlanNum}/IssueCharges"],
+  issueNextPayPlanCharge: ["POST", "/payplans/{PayPlanNum}/IssueNextCharge"],
   keepClaimEditLock: ["POST", "/claims/{ClaimNum}/KeepEditLock"],
   leaveCardTransaction: ["POST", "/cardtransactions/{CardTransactionNum}/Leave"],
   linkCommContactPatient: ["POST", "/comm/contacts/{ContactNum}/LinkPatient"],

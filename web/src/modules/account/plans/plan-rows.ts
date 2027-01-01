@@ -32,7 +32,8 @@ export interface PlanRow {
   isDownPayment: boolean;
 }
 
-const itemOf = ({ Production }: Window, { LinkType, FKey }: Charge, lists: Lists): string => {
+/** What a charge is for, in a word. */
+export const chargeItem = ({ Production }: Window, { LinkType, FKey }: Charge, lists: Lists): string => {
   const one = Production.find((other) => other.LinkType === LinkType && other.FKey === FKey);
   if (!one) return "";
   return one.LinkType === "Adjustment" ? lists.defName(one.AdjType) : (lists.code(one.CodeNum)?.ProcCode ?? "");
@@ -66,7 +67,7 @@ export function scheduleRows(
       key,
       day,
       date: date(day),
-      description: [name, isUngrouped && only && itemOf(window, only, lists)].filter(Boolean).join(" · "),
+      description: [name, isUngrouped && only && chargeItem(window, only, lists)].filter(Boolean).join(" · "),
       principal: sum("Principal"),
       interest: sum("Interest"),
       due: sum("Principal") + sum("Interest"),

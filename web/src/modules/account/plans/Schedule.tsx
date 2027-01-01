@@ -8,8 +8,9 @@ import { MenuButton } from "../../../ui/Menu";
 import { type Cents, showMoney } from "../../../ui/money";
 import type { Lists } from "../lists";
 import styles from "../payments/Payment.module.css";
+import { cents } from "../words";
 import own from "./Plan.module.css";
-import { currentTotals, type PlanRow, scheduleRows, toCome } from "./plan-rows";
+import { chargeItem, currentTotals, type PlanRow, scheduleRows, toCome } from "./plan-rows";
 import type { PlanWindow } from "./usePlanWindow";
 
 export function Schedule({
@@ -18,6 +19,8 @@ export function Schedule({
   today,
   onDelete,
   deleting,
+  onEdit,
+  editing,
 }: {
   window: PlanWindow;
   lists: Lists;
@@ -25,17 +28,41 @@ export function Schedule({
   /** Delete Charge. Only a charge of a dynamic plan can be deleted here. */
   onDelete: ((row: PlanRow) => void) | undefined;
   deleting: Blocked;
+  /** Edit Charge, by its number. */
+  onEdit: (PayPlanChargeNum: number) => void;
+  editing: Blocked;
 }) {
   const [isUngrouped, setUngrouped] = useState(false);
   const [hidesPast, setHidesPast] = useState(false);
   const rows = useMemo(() => scheduleRows(window, lists, { today, isUngrouped }), [window, lists, today, isUngrouped]);
   const totals = currentTotals(rows);
+  const hasMore = window.PayPlan !== null;
   const shown = hidesPast ? toCome(rows) : rows;
   const money = (value: Cents, hasNone = false) => <td className={styles.amount}>{hasNone ? "" : showMoney(value)}</td>;
   const whyOf = (row: PlanRow): Blocked => {
     if (row.isDownPayment) return { why: "Down payments cannot be deleted." };
     if (row.payment !== 0) return { why: "Only a charge without a payment can be deleted." };
     return row.PayPlanChargeNums.length === 0 ? { why: "It hasn't been posted yet." } : deleting;
+  };
+  /** One entry for each charge of the row: those of one day stand together. */
+  const editsOf = (row: PlanRow) => {
+    const why: Blocked = row.isDownPayment
+      ? {
+          why: "Down payment charges cannot be altered. To change the down payment, delete the plan and make a new one.",
+        }
+      : row.payment !== 0
+        ? { why: "Charges with payments attached cannot be edited." }
+        : row.PayPlanChargeNums.length === 0
+          ? { why: "Only posted charges can be edited." }
+          : editing;
+    const charges = window.Charges.filter((one) => row.PayPlanChargeNums.includes(one.PayPlanChargeNum ?? 0));
+    if (charges.length < 2)
+      return [{ text: "Edit Charge", onSelect: () => onEdit(row.PayPlanChargeNums[0] ?? 0), ...why }];
+    return charges.map((one) => ({
+      text: `Edit Charge: ${[chargeItem(window, one, lists), showMoney(cents(one.Principal))].filter(Boolean).join(" ")}`,
+      onSelect: () => onEdit(one.PayPlanChargeNum ?? 0),
+      ...why,
+    }));
   };
   return (
     <Card
@@ -61,7 +88,7 @@ export function Schedule({
                   {one}
                 </th>
               ))}
-              {onDelete && (
+              {hasMore && (
                 <th scope="col" className={styles.more}>
                   <span className="only-read">More</span>
                 </th>
@@ -71,7 +98,7 @@ export function Schedule({
           <tbody>
             {shown.length === 0 && (
               <tr>
-                <td className={styles.none} colSpan={onDelete ? 8 : 7}>
+                <td className={styles.none} colSpan={hasMore ? 8 : 7}>
                   {hidesPast && rows.length > 0 ? "Nothing is still to come." : "Nothing was charged yet."}
                 </td>
               </tr>
@@ -85,14 +112,17 @@ export function Schedule({
                 {money(row.due, row.isPayment)}
                 {money(row.payment, row.payment === 0)}
                 {money(row.balance)}
-                {onDelete && (
+                {hasMore && (
                   <td className={styles.more}>
                     {!row.isPayment && !row.isToCome && (
                       <MenuButton
                         icon="more"
                         iconOnly
                         entries={[
-                          { text: "Delete Charge", isDanger: true, onSelect: () => onDelete(row), ...whyOf(row) },
+                          ...editsOf(row),
+                          ...(onDelete
+                            ? [{ text: "Delete Charge", isDanger: true, onSelect: () => onDelete(row), ...whyOf(row) }]
+                            : []),
                         ]}
                       >
                         {`More: ${row.date} ${row.description}`}
@@ -113,7 +143,7 @@ export function Schedule({
               {money(totals.due)}
               {money(totals.payment)}
               {money(totals.balance)}
-              {onDelete && <td />}
+              {hasMore && <td />}
             </tr>
           </tfoot>
         </table>

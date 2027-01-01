@@ -187,6 +187,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   importPatientForm: ["getPatientForms"],
   invalidateProcedure: ["getChartModule"],
   issueDynamicPayPlanCharges: ["getAccountModule", "getPayPlanEdit"],
+  issueNextPayPlanCharge: ["getAccountModule", "getPayPlanEdit"],
   leaveCardTransaction: ["getAccountModule"],
   lockProcedures: ["getChartModule"],
   markAlertItemsRead: ["getMyAlertItems"],

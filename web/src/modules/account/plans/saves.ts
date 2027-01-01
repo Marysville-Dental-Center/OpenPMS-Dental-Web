@@ -4,7 +4,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { ask } from "../../../api/client";
-import type { Schemas } from "../../../api/types";
+import type { Operations, Schemas } from "../../../api/types";
 import { useSaveAsking } from "../../../app/questions";
 import { screensNow, useSave } from "../../../app/saving";
 import { screensOf } from "../claims/saves";
@@ -17,6 +17,8 @@ export function usePlanSaves() {
   const { save: takeOff } = useSave("removePayPlanProduction");
   const { save: remove } = useSave("deletePayPlan");
   const { save: removeCharges } = useSave("deletePayPlanCharges");
+  const { save: writeCharge } = useSave("updatePayPlanCharge");
+  const { save: issueNext } = useSave("issueNextPayPlanCharge", { record: "the charge" });
   const { save: issue } = useSave("issueDynamicPayPlanCharges", { record: "the charges" });
   return useMemo(() => {
     const options = (etag?: string | null) => ({
@@ -41,8 +43,16 @@ export function usePlanSaves() {
         (await ask("getPayPlanEdit", { Path: { PayPlanNum } })).data.WholeETag,
       removeCharges: async (PayPlanChargeNums: readonly number[]) =>
         then(await removeCharges({ Body: { PayPlanChargeNums: [...PayPlanChargeNums] } }, options())),
+      charge: async (PayPlanChargeNum: number, Body: Operations["updatePayPlanCharge"]["Body"], etag: string) => {
+        const saved = then(await writeCharge({ Path: { PayPlanChargeNum }, Body }, options(etag)));
+        if (saved.ok) void memory.invalidateQueries({ queryKey: ["getPayPlanCharge"] });
+        return saved;
+      },
+      /** Add Charge: the next one that the plan would make, as it was changed. `etag`: of the whole plan. */
+      addCharge: async (PayPlanNum: number, Body: Operations["issueNextPayPlanCharge"]["Body"], etag: string | null) =>
+        then(await issueNext({ Path: { PayPlanNum }, Body }, options(etag))),
       /** What is due by today and not charged yet, when the plan is opened. */
       issue: async (PayPlanNum: number) => then(await issue({ Path: { PayPlanNum } }, options())),
     };
-  }, [memory, asking, save, takeOff, remove, removeCharges, issue]);
+  }, [memory, asking, save, takeOff, remove, removeCharges, writeCharge, issueNext, issue]);
 }

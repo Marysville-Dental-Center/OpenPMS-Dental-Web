@@ -31,6 +31,7 @@ import { Linked } from "./linked";
 import type { Lists } from "./lists";
 import { openingOf, useOpening } from "./opening";
 import { List, Part, striped } from "./Part";
+import { chargeRuns, type useCharges } from "./plans/useCharges";
 import type { People } from "./words";
 
 const nobody: ReadonlySet<Key> = new Set();
@@ -60,6 +61,8 @@ export interface LedgerProps {
   /** Add Adjustment, for these. */
   onAdjust: (entries: readonly Entry[]) => void;
   onRefund: (entries: readonly Entry[]) => void;
+  /** Edit Charge and Delete Charge, of payment plans. */
+  charges: ReturnType<typeof useCharges>;
   /** Service Date View Window; nothing until its page is there. */
   onServiceWindow: (() => void) | undefined;
 }
@@ -78,6 +81,7 @@ export function Ledger({
   onAdjust,
   onRefund,
   onServiceWindow,
+  charges,
   hasBreakdown,
   onBreakdown,
   ClaimNum,
@@ -165,6 +169,7 @@ export function Ledger({
       // Of several procedures it is Add Multiple, which isn't here yet.
       "add-adjustment": chosenEntries.length > 1 ? undefined : () => onAdjust(chosenEntries),
       refund: () => onRefund(chosenEntries),
+      ...chargeRuns(chosenEntries, charges),
     });
   };
   const marked = rows.filter((row) => !isNoRecord(row) && selected.has(row.key));
