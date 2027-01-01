@@ -85,7 +85,7 @@ function columnsOf(names: Names, hasClinics: boolean): readonly Column<Claim>[] 
     {
       id: "received",
       head: "Recd",
-      width: 110,
+      width: 142,
       text: ({ IsEntered, Claim: claim }) => (IsEntered ? "X" : claim ? "" : "No Claim Attached"),
     },
     { id: "patient", head: "Patient Name", width: 140, grow: 2, text: ({ Patient }) => nameText(Patient) },
