@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The evaluations of students: the list, and one with its grades (FormEvaluations, FormEvaluationEdit).
+
 import { useQueries } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ask as readNow } from "../../api/client";
@@ -20,6 +21,7 @@ import type { Column } from "../../ui/grid/arrange";
 import { Panel, Section } from "../../ui/Panel";
 import { PickField } from "../../ui/PickField";
 import { Loading } from "../../ui/States";
+import { ifRead } from "../../ui/wrong";
 import { type Form, useForms } from "./Forms";
 import {
   courseText,
@@ -173,9 +175,9 @@ export function Evaluations() {
           label="From"
           value={from}
           fault={from > to ? "After the last day" : null}
-          onChange={(day) => day && setFrom(day)}
+          onChange={ifRead((day) => day && setFrom(day))}
         />
-        <DateField label="To" value={to} onChange={(day) => day && setTo(day)} />
+        <DateField label="To" value={to} onChange={ifRead((day) => day && setTo(day))} />
         <PickField
           label="Course"
           canBeNone

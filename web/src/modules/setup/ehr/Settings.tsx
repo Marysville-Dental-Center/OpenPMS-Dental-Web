@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // EHR Settings, the time check, and encounters for days that are over (FormEhrSettings.cs, FormEhrTimeSynch.cs, FormEncounterTool.cs).
+
 import { useState } from "react";
 import { useTell } from "../../../app/notice";
 import { useRights } from "../../../app/rights";
@@ -10,6 +11,7 @@ import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
 import { type Day, shortDate } from "../../../ui/dates";
 import { ChoiceField, Fields, TextField } from "../../../ui/Field";
+import { ifRead } from "../../../ui/wrong";
 import { faultText } from "../asking";
 import { choice, onOff, type Page, words } from "../preferences/rows";
 import { SettingsPage } from "../preferences/SettingsPage";
@@ -113,8 +115,8 @@ function Encounters() {
   return (
     <Card title="Encounters for days that are over">
       <Fields>
-        <DateField label="From" value={from} onChange={setFrom} />
-        <DateField label="To" value={to} onChange={setTo} />
+        <DateField label="From" value={from} onChange={ifRead(setFrom)} />
+        <DateField label="To" value={to} onChange={ifRead(setTo)} />
         <ChoiceField
           label="Code system"
           value={CodeSystem}

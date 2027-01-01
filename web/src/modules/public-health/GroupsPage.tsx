@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The screening groups of some days (FormScreenGroups).
+
 import { useState } from "react";
 import { useAddress } from "../../app/address";
 import { useApi } from "../../app/data";
@@ -11,6 +12,7 @@ import { addDays, shortDate, useToday } from "../../ui/dates";
 import type { Column } from "../../ui/grid/arrange";
 import { Grid } from "../../ui/grid/Grid";
 import { Loading } from "../../ui/States";
+import { ifRead } from "../../ui/wrong";
 import styles from "./Screenings.module.css";
 import type { Group } from "./screening";
 
@@ -65,7 +67,7 @@ export function GroupsPage() {
             if (day) show(day, to);
           }}
         />
-        <DateField label="To" value={to} onChange={(day) => day && show(from, day)} />
+        <DateField label="To" value={to} onChange={ifRead((day) => day && show(from, day))} />
         {/* Both move from the first day, as one looks at single days. */}
         <Button icon="left" iconOnly onPress={() => show(addDays(from, -1), addDays(from, -1))}>
           Day before
