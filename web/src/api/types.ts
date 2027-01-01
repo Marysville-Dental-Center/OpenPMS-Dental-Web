@@ -83,6 +83,13 @@ export interface Schemas {
   AuthPermission: { PermType: string; FKey?: number; NewerDate?: string | null; NewerDays?: number | null; DateLimit?: string | null };
   AuthSessionKind: "Staff" | "Service" | "Patient" | "DeviceStaff" | "DevicePatient" | "DeviceEmployee";
   AutoCommStatus: "Undefined" | "DoNotSend" | "SendNotAttempted" | "SendSuccessful" | "SendFailed" | "SentAwaitingReceipt";
+  AutoCode: { AutoCodeNum?: number; Description?: string; IsHidden?: boolean; LessIntrusive?: boolean };
+  AutoCodeItem: { AutoCodeItemNum?: number; AutoCodeNum?: number | null; CodeNum?: number | null };
+  AutoCodeItemSave: { AutoCodeItemNum?: number | null; CodeNum?: number | null; Conditions?: Array<Schemas["AutoCondition"]> };
+  AutoCodeItemWhole: (Schemas["AutoCodeItem"]) & ({ Conditions?: Array<Schemas["AutoCondition"]> });
+  AutoCodeSave: { AutoCodeNum?: number | null; Description?: string; IsHidden?: boolean; LessIntrusive?: boolean; Items: Array<Schemas["AutoCodeItemSave"]> };
+  AutoCodeWhole: (Schemas["AutoCode"]) & ({ Items?: Array<Schemas["AutoCodeItemWhole"]> });
+  AutoCondition: "Anterior" | "Posterior" | "Premolar" | "Molar" | "One_Surf" | "Two_Surf" | "Three_Surf" | "Four_Surf" | "Five_Surf" | "First" | "EachAdditional" | "Maxillary" | "Mandibular" | "Primary" | "Permanent" | "Pontic" | "Retainer" | "AgeOver18";
   AutoNote: { AutoNoteNum?: number; AutoNoteName?: string; MainText?: string; Category?: number | null; ProcCodes?: string };
   AutoNoteControl: { AutoNoteControlNum?: number; Descript?: string; ControlType?: string; ControlLabel?: string; ControlOptions?: string };
   AutoNoteControlCreate: { Descript: string; ControlType: string; ControlLabel?: string; ControlOptions?: string };
@@ -198,6 +205,10 @@ export interface Schemas {
   ClearinghouseRecentClaimsCheck: { State: "Waiting" | "Found" | "NotFound" | "Unavailable"; DateTimeDue?: string | null; DateTimeChecked?: string | null; ConfirmationNumber?: string | null };
   ClearinghouseTransactionKind: "Claims837" | "Eligibility270" | "ClaimStatus276" | "Remittance835" | "Attachments" | "UnsolicitedStatus277";
   ClinicPrefsSaved: { Changed: Array<{ PrefName: string; ValueString: string | null }> };
+  CodeGroup: { CodeGroupNum?: number; GroupName?: string; ProcCodes?: string; ItemOrder?: number; CodeGroupFixed?: Schemas["EnumCodeGroupFixed"]; IsHidden?: boolean; ShowInAgeLimit?: boolean; ShowInFrequency?: boolean; ShowInOther?: boolean; ShowInHistory?: boolean; HistProcCode?: string; IsPerioFourQuads?: boolean };
+  CodeGroupListItem: { CodeGroupNum?: number | null; GroupName: string; ProcCodes: string; CodeGroupFixed: Schemas["EnumCodeGroupFixed"]; IsHidden: boolean; ShowInAgeLimit: boolean; ShowInFrequency: boolean; ShowInOther: boolean; ShowInHistory: boolean; HistProcCode: string; IsPerioFourQuads: boolean };
+  CodeGroupWholeList: { Items: Array<Schemas["CodeGroup"]> };
+  CodeGroupWholeListUpdate: { Items: Array<Schemas["CodeGroupListItem"]> };
   CommBooking: { State: Schemas["CommBookingState"]; AptNum: number | null; AptDateTime: string | null };
   CommBookingState: "None" | "Scheduled" | "FirstVisitDone";
   CommCall: { CallNum: number; ExternalId?: string; ContactNum?: number | null; ContactName?: string | null; PatNum?: number | null; LineNum?: number | null; Direction: Schemas["CommDirection"]; State: Schemas["CommCallState"]; Outcome?: Schemas["CommCallOutcome"] | null; Phone?: string | null; CallerName?: string | null; PressedMenu?: boolean; Extension?: string | null; AnsweredByUserNum?: number | null; AnsweredByComputerNum?: number | null; DateTimeStart: string; DateTimeAnswered?: string | null; DateTimeEnd?: string | null; Duration?: string | null; HasRecording?: boolean; VoicemailNum?: number | null; PlacedCallNum?: number | null; DateTStamp?: string };
@@ -367,6 +378,7 @@ export interface Schemas {
   EnumClaimMedType: "Dental" | "Medical" | "Institutional";
   EnumClaimSpecialProgram: "none" | "EPSDT_1" | "Handicapped_2" | "SpecialFederal_3" | "Disability_5" | "SecondOpinion_9";
   EnumCobRule: "Basic" | "Standard" | "CarveOut" | "SecondaryMedicaid";
+  EnumCodeGroupFixed: "None" | "BW" | "PanoFMX" | "Exam" | "Perio" | "Prophy" | "SRP" | "FMDebride" | "Fluoride" | "Sealant";
   EnumCommReferralBehavior: "None" | "TopAnchored" | "Hidden";
   EnumEFormStatus: "None" | "ShowInEClipboard" | "Filled";
   EnumLimitedCustomFamily: "None" | "Patient" | "Family" | "SuperFamily";
@@ -705,8 +717,13 @@ export interface Schemas {
   PreferencesSaved: { Changed: Array<{ PrefName: string; ValueString: string | null }>; ProgramSettingsChanged: Array<string>; StoredValueReplaced?: boolean };
   Problem: { type: string; title: string; status: number; detail?: string; instance?: string; code: string; errors?: Array<Schemas["FieldError"]>; count?: number; UsedBy?: Array<{ Kind: string; Count: number }>; Reason?: string; CompanyName?: string; Appointments?: Array<{ AptNum: number; AptDateTime: string }>; Accounts?: Array<{ PatNum: number; SentAt: string; IsUnsettled: boolean }>; Permissions?: Array<string>; DateLimit?: string; PregnancyExams?: { Count: number; Dates: Array<string> }; MayBeWithPayer?: Array<{ DeliveryNum: number; ClaimNum: number | null; ClaimIdentifier: string; LookedForUntil: string | null }>; LegacySendNum?: number; Clients?: Array<string>; BatchNum?: number; OperatoryNums?: Array<number>; EhrLabNum?: number; AccountState?: string; AdjNums?: Array<number>; Analysis?: Schemas["ImageAnalysis"]; AptNums?: Array<number>; ClaimNum?: number; ClaimProcNum?: number; CodeNum?: number; DocNum?: number; Entry?: number | null; FeeNums?: Array<number>; Field?: string; GroupNames?: Array<string>; ImportStatus?: string; InFlight?: { ClaimsQueued: number; DeliveriesOpen: number; ImportsRunning: boolean; LegacySendsOpen?: number }; InstallmentPlanNum?: number; JournalEntryNum?: number; Kinds?: Array<{ Kind: string; Count: number }>; LedgerSaveNum?: number; NotBefore?: string; PatNumClone?: number; PatNums?: Array<number>; payments?: { PayNums: Array<number>; ClaimPaymentNums: Array<number> }; PayPlanChargeNums?: Array<number>; PayPlanLinkNums?: Array<number>; ProcNoteNum?: number; ProcNum?: number; ProcNums?: Array<number>; provNums?: Array<number>; Reasons?: Array<string>; Resource?: string; RunNum?: number; State?: string; stopped?: { LedgerSaveNum?: number; StepsDone?: Array<string>; StepsMissing?: Array<string>; Finished?: Array<string>; Failed?: string | null; CarrierNum?: number | null; EmployerNum?: number | null; FeeSchedNum?: number | null; PlanNum?: number | null; IsNewPlan?: boolean; BenefitsAdded?: number; DeletedPlanNum?: number | null; InsSubNum?: number | null; PatPlanNum?: number | null }; Until?: string; question?: { code: string; text: string; choices: Array<{ value: string; label: string }>; claimNums?: Array<number>; deliveryNums?: Array<number> }; references?: Array<{ kind: Schemas["RecordKind"]; num: number; text: string; name?: string; withheld?: boolean; short?: string; subject?: string; patNum?: number; isGone?: boolean }> };
   ProblemStatus: "Active" | "Resolved" | "Inactive";
+  ProcButton: { ProcButtonNum?: number; Description?: string; ItemOrder?: number; Category?: number | null; ButtonImage?: string; IsMultiVisit?: boolean };
   ProcButtonQuick: { ProcButtonQuickNum?: number; Description?: string; CodeValue?: string; Surf?: string; YPos?: number; ItemOrder?: number; IsLabel?: boolean };
+  ProcButtonQuickCreate: { Description?: string; CodeValue?: string; Surf?: string; YPos?: number; ItemOrder?: number; IsLabel?: boolean };
   ProcButtonQuickList: { Items: Array<Schemas["ProcButtonQuick"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  ProcButtonQuickUpdate: { Description?: string; CodeValue?: string; Surf?: string; YPos?: number; ItemOrder?: number; IsLabel?: boolean };
+  ProcButtonSave: { ProcButtonNum?: number | null; Description?: string; ItemOrder?: number; Category?: number | null; ButtonImage?: string; IsMultiVisit?: boolean; Codes: Array<{ CodeNum: number; Visit?: number | null }>; AutoCodeNums: Array<number> };
+  ProcButtonWhole: (Schemas["ProcButton"]) & ({ Codes?: Array<{ CodeNum?: number; Visit?: number | null }>; AutoCodeNums?: Array<number> });
   ProcCodeNote: { ProcCodeNoteNum?: number; CodeNum?: number | null; ProvNum?: number | null; Note?: string; ProcTime?: string; ProcStatus?: Schemas["ProcStat"] | null };
   ProcCodeNoteCreate: { CodeNum: number | null; ProvNum: number | null; Note?: string; ProcTime?: string; ProcStatus: Schemas["ProcStat"] };
   ProcCodeNoteUpdate: { CodeNum?: number | null; ProvNum?: number | null; Note?: string; ProcTime?: string; ProcStatus?: Schemas["ProcStat"] };
@@ -1205,6 +1222,7 @@ export interface Operations {
   createPerioExam: { Body: Schemas["PerioExamNew"]; Answer: Schemas["PerioExamWhole"] };
   createPlannedAppointment: { Body: { PatNum: number; ProcNums?: Array<number>; AppointmentTypeNum?: number | null; Pattern?: string; ProvNum?: number | null; ProvHyg?: number | null; ClinicNum?: number | null; IsHygiene?: boolean; Priority?: Schemas["ApptPriority"]; Note?: string }; Answer: Schemas["Appointment"] };
   createPopup: { Body: Schemas["PopupCreate"]; Answer: Schemas["Popup"] };
+  createProcButtonQuick: { Body: Schemas["ProcButtonQuickCreate"]; Answer: Schemas["ProcButtonQuick"] };
   createProcCodeNote: { Body: Schemas["ProcCodeNoteCreate"]; Answer: Schemas["ProcCodeNote"] };
   createProcedureCode: { Body: Schemas["ProcedureCodeCreate"]; Answer: Schemas["ProcedureCode"] };
   createProcedureGroupNote: { Body: Schemas["ProcedureGroupNoteNew"]; Answer: Schemas["ProcedureGroupNote"] };
@@ -1236,6 +1254,7 @@ export interface Operations {
   deleteApptFieldDef: { Path: { ApptFieldDefNum: number }; Answer: undefined };
   deleteApptView: { Path: { ApptViewNum: number }; Answer: undefined };
   deleteBlockout: { Path: { ScheduleNum: number }; Body: { Source?: "Delete" | "Cut" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteAutoCode: { Path: { AutoCodeNum: number }; Answer: undefined };
   deleteAutoNote: { Path: { AutoNoteNum: number }; Answer: undefined };
   deleteAutoNoteControl: { Path: { AutoNoteControlNum: number }; Answer: undefined };
   deleteChartView: { Path: { ChartViewNum: number }; Answer: undefined };
@@ -1267,6 +1286,8 @@ export interface Operations {
   deletePayorType: { Path: { PayorTypeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePendingRecurringCharge: { Path: { RecurringChargeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePerioExam: { Path: { PerioExamNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteProcButton: { Path: { ProcButtonNum: number }; Answer: undefined };
+  deleteProcButtonQuick: { Path: { ProcButtonQuickNum: number }; Answer: undefined };
   deleteProcCodeNote: { Path: { ProcCodeNoteNum: number }; Answer: undefined };
   deleteProcTP: { Path: { ProcTPNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteProcedure: { Path: { ProcNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1304,6 +1325,7 @@ export interface Operations {
   getAgingRunProgress: { Answer: Schemas["AccountModuleAgingRun"] };
   getAlertCategory: { Path: { AlertCategoryNum: number }; Answer: Schemas["AlertCategory"] };
   getAllAppointmentTypes: { Answer: Schemas["AppointmentTypeWholeList"] };
+  getAllCodeGroups: { Answer: Schemas["CodeGroupWholeList"] };
   getAllOperatorys: { Answer: Schemas["OperatoryWholeList"] };
   getAllQuickPasteNotes: { Answer: Schemas["QuickPasteWholeList"] };
   getAppointment: { Path: { AptNum: number }; Answer: Schemas["Appointment"] };
@@ -1315,6 +1337,7 @@ export interface Operations {
   getApptViewWhole: { Path: { ApptViewNum: number }; Answer: Schemas["ApptViewWhole"] };
   getAuditTrail: { Query?: { DateFrom?: string; DateTo?: string; DatePreviousFrom?: string; DatePreviousTo?: string; PatNum?: number; PermType?: string; UserNum?: number; LogSource?: string; After?: string; Limit?: number }; Answer: Schemas["AuditTrailLines"] };
   getAuthMe: { Answer: Schemas["AuthMe"] };
+  getAutoCodeWhole: { Path: { AutoCodeNum: number }; Answer: Schemas["AutoCodeWhole"] };
   getAutoNote: { Path: { AutoNoteNum: number }; Answer: Schemas["AutoNote"] };
   getAutoNoteControl: { Path: { AutoNoteControlNum: number }; Answer: Schemas["AutoNoteControl"] };
   getBackupStatus: { Answer: Schemas["SystemBackupStatus"] };
@@ -1332,6 +1355,7 @@ export interface Operations {
   getClearinghouseDelivery: { Path: { DeliveryNum: number }; Answer: Schemas["ClearinghouseDelivery"] };
   getClearinghouseIntervention: { Path: { InterventionNum: number }; Answer: Schemas["ClearinghouseIntervention"] };
   getClearinghouseMailingDocument: { Path: { MailingNum: number }; Query?: { Part?: "Packet" | "ClaimForm" | "Attachments" | "Label" }; Answer: Blob };
+  getCodeGroupsReset: { Answer: { Items: Array<{ CodeGroupNum: number; CountBenefits: number }> } };
   getCommCall: { Path: { CallNum: number }; Answer: Schemas["CommCall"] };
   getCommCallRecording: { Path: { CallNum: number }; Answer: Blob };
   getCommContact: { Path: { ContactNum: number }; Answer: Schemas["CommContact"] };
@@ -1397,6 +1421,8 @@ export interface Operations {
   getPayorType: { Path: { PayorTypeNum: number }; Answer: Schemas["PayorType"] };
   getPerioChart: { Path: { PatNum: number }; Answer: Schemas["PerioChart"] };
   getPracticeFile: { Query: { Folder: Schemas["PracticeFolder"]; Name: string; ClinicNum?: number; Attachment?: boolean }; Answer: Blob };
+  getProcButtonQuick: { Path: { ProcButtonQuickNum: number }; Answer: Schemas["ProcButtonQuick"] };
+  getProcButtonWhole: { Path: { ProcButtonNum: number }; Answer: Schemas["ProcButtonWhole"] };
   getProcCodeNote: { Path: { ProcCodeNoteNum: number }; Answer: Schemas["ProcCodeNote"] };
   getProcedure: { Path: { ProcNum: number }; Answer: Schemas["Procedure"] };
   getProcedureAmounts: { Query: { PatNum: number; ProcNums?: Array<number>; AptNum?: number; TreatPlanNum?: number; ProcStatuses?: Array<Schemas["ProcStat"]> }; Answer: Schemas["ProcedureAmounts"] };
@@ -1608,14 +1634,19 @@ export interface Operations {
   reorderApptViews: { Body: { Items: Array<{ ApptViewNum: number; ItemOrder: number }> }; Answer: undefined };
   reorderFeeScheds: { Body: { Items: Array<{ FeeSchedNum: number; ItemOrder: number }> }; Answer: undefined };
   reorderPlannedAppointments: { Body: { PatNum: number; AptNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  reorderProcButtons: { Body: { Items: Array<{ ProcButtonNum: number; ItemOrder: number }> }; Answer: undefined };
   reorderProviders: { Body: { ProvNums?: Array<number>; IsAlphabetized?: boolean }; Answer: undefined };
   replaceAppointmentTypes: { Body: Schemas["AppointmentTypeWholeListUpdate"]; Answer: Schemas["AppointmentTypeWholeList"] };
+  replaceCodeGroups: { Body: Schemas["CodeGroupWholeListUpdate"]; Answer: Schemas["CodeGroupWholeList"] };
   replaceOperatorys: { Body: Schemas["OperatoryWholeListUpdate"]; Answer: Schemas["OperatoryWholeList"] };
   replacePatientRaces: { Body: { PatNum: number; CdcrecCodes: Array<string> }; Answer: Schemas["PatientRaceList"] };
   replaceTreatPlanNotes: { Body: { NoteOld: string; NoteNew?: string; CountOnly?: boolean }; Answer: { Count: number } };
   reprocessCareCreditBatches: { Body: Schemas["SystemCareCreditResponseNums"]; Answer: Schemas["SystemCareCreditResponseChanges"] };
   requestPdmpReport: { Body: { PatNum: number; ProgName: "PDMP" | "Bamboo"; ClinicNum: number }; Answer: Schemas["PdmpReport"] };
   resendClaim: { Path: { ClaimNum: number }; Body: { AsReplacement?: boolean; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["Claim"] };
+  resetAutoCodes: { Body: { CodeSystem: "CDT" | "CDA" }; Answer: undefined };
+  resetCodeGroups: { Body: { CodeSystem: "CDT" | "CDA"; KeepUnmatched?: boolean; IsRunEntered?: boolean }; Answer: { CountCreated: number; CountDeleted: number; CountKeptRetired: number; CountBenefitsRepointed: number; CountProcCodesKept: number } };
+  resetProcButtons: { Body: { CodeSystem: "CDT" | "CDA" }; Answer: undefined };
   resizeAppointment: { Path: { AptNum: number }; Body: { Pattern: string }; Answer: Schemas["Appointment"] };
   resolveRecurringChargeInDoubt: { Path: { RecurringChargeNum: number }; Body: { Outcome: "Charged" | "NotCharged"; TransactionId?: string | null }; Answer: Schemas["WorkflowRecurringChargeAttempt"] };
   respondClearinghouseIntervention: { Path: { InterventionNum: number }; Body: { Response?: string; Done?: boolean; Dismiss?: boolean }; Answer: Schemas["ClearinghouseIntervention"] };
@@ -1631,6 +1662,7 @@ export interface Operations {
   saveAlertCategory: { Path: { AlertCategoryNum: number }; Body: { Description: string; AlertTypes: Array<Schemas["AlertType"]>; ShownAlertTypes: Array<Schemas["AlertType"]> }; Answer: Schemas["AlertCategory"] };
   saveAppointmentEdit: { Body: { AptNum?: number | null; Appointment: Schemas["AppointmentUpdate"]; ProcNums: Array<number>; InsPlan1?: number | null; InsPlan2?: number | null; LabCaseNums?: Array<number>; Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; FitPlace?: boolean; FitFrom?: "Schedule" | "Chart"; IsDraft?: boolean; IsPinned?: boolean; IsNew?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   saveApptView: { Body: Schemas["ApptViewSave"]; Answer: Schemas["ApptViewWhole"] };
+  saveAutoCode: { Body: Schemas["AutoCodeSave"]; Answer: Schemas["AutoCodeWhole"] };
   saveChartView: { Body: Schemas["ChartViewSave"]; Answer: Schemas["ChartViewWhole"] };
   saveClaimEdit: { Path: { ClaimNum: number }; Query?: { Context?: "NextInsuranceRecalc" }; Body: Schemas["ClaimEditSave"]; Answer: Schemas["Claim"] };
   saveDeposit: { Body: Schemas["DepositSave"]; Answer: Schemas["DepositSaved"] };
@@ -1644,6 +1676,7 @@ export interface Operations {
   savePatientEdit: { Path: { PatNum: number }; Body: Schemas["PatientEditSave"]; Answer: Schemas["PatientEdit"] };
   savePerioExam: { Path: { PerioExamNum: number }; Body: { Measures: Array<Schemas["PerioReading"]>; Note?: string }; Answer: Schemas["PerioExamWhole"] };
   savePreferences: { Body: { Items?: Array<{ PrefName: string; ValueString: string; ValueOld?: string | null }>; ProgramSettings?: Array<{ SettingKey: string; SettingValue: string; ValueOld?: string | null }> }; Answer: Schemas["PreferencesSaved"] };
+  saveProcButton: { Body: Schemas["ProcButtonSave"]; Answer: Schemas["ProcButtonWhole"] };
   saveProcedure: { Path: { ProcNum: number }; Body: { Procedure?: Schemas["ProcedureUpdate"]; Note?: string; ProcNoteNumSeen?: number; MergeChoice?: Schemas["ProcNoteMergeChoice"]; ProcNoteNumMerged?: number; NoteMerged?: string; ConfirmSignaturesCleared?: boolean; Signature?: Schemas["ProcNoteSignature"]; IsLocked?: boolean; NoBillIns?: boolean; IsNoBillInsOwnOnly?: boolean; LabFees?: Array<number>; IsQuickAdd?: boolean; IsFeeTyped?: boolean; ClaimNumsSeen?: Array<number>; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["Procedure"] };
   saveProcedureNote: { Path: { ProcNum: number }; Body: { Note: string; AppendNote?: boolean; ProcNoteNumSeen?: number; MergeChoice?: Schemas["ProcNoteMergeChoice"]; ProcNoteNumMerged?: number; NoteMerged?: string; ConfirmSignaturesCleared?: boolean; Signature?: Schemas["ProcNoteSignature"]; DeviceSignature?: Schemas["ProcNoteDeviceSignature"]; AppendedAt?: string }; Answer: Schemas["ProcNoteSaved"] };
   saveProvider: { Body: Schemas["ProviderSaveRequest"]; Answer: Schemas["ProviderSaved"] };
@@ -1752,6 +1785,7 @@ export interface Operations {
   updatePayorType: { Path: { PayorTypeNum: number }; Body: Schemas["PayorTypeUpdate"]; Answer: Schemas["PayorType"] };
   updatePerioExam: { Path: { PerioExamNum: number }; Body: Schemas["PerioExamUpdate"]; Answer: Schemas["PerioExam"] };
   updatePopup: { Path: { PopupNum: number }; Body: Schemas["PopupUpdate"]; Answer: Schemas["Popup"] };
+  updateProcButtonQuick: { Path: { ProcButtonQuickNum: number }; Body: Schemas["ProcButtonQuickUpdate"]; Answer: Schemas["ProcButtonQuick"] };
   updateProcCodeNote: { Path: { ProcCodeNoteNum: number }; Body: Schemas["ProcCodeNoteUpdate"]; Answer: Schemas["ProcCodeNote"] };
   updateProcTP: { Path: { ProcTPNum: number }; Body: Schemas["ProcTPUpdate"]; Answer: Schemas["ProcTP"] };
   updateProcedureCode: { Path: { CodeNum: number }; Body: Schemas["ProcedureCodeUpdate"]; Answer: Schemas["ProcedureCode"] };
@@ -1878,6 +1912,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createPerioExam: ["POST", "/perioexams"],
   createPlannedAppointment: ["POST", "/appointments/Planned"],
   createPopup: ["POST", "/popups"],
+  createProcButtonQuick: ["POST", "/procbuttonquicks"],
   createProcCodeNote: ["POST", "/proccodenotes"],
   createProcedureCode: ["POST", "/procedurecodes"],
   createProcedureGroupNote: ["POST", "/procedurelogs/GroupNote"],
@@ -1909,6 +1944,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteApptFieldDef: ["DELETE", "/apptfielddefs/{ApptFieldDefNum}"],
   deleteApptView: ["DELETE", "/apptviews/{ApptViewNum}"],
   deleteBlockout: ["POST", "/schedules/{ScheduleNum}/DeleteBlockout"],
+  deleteAutoCode: ["DELETE", "/autocodes/{AutoCodeNum}"],
   deleteAutoNote: ["DELETE", "/autonotes/{AutoNoteNum}"],
   deleteAutoNoteControl: ["DELETE", "/autonotecontrols/{AutoNoteControlNum}"],
   deleteChartView: ["DELETE", "/chartviews/{ChartViewNum}"],
@@ -1940,6 +1976,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deletePayorType: ["DELETE", "/payortypes/{PayorTypeNum}"],
   deletePendingRecurringCharge: ["POST", "/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending"],
   deletePerioExam: ["DELETE", "/perioexams/{PerioExamNum}"],
+  deleteProcButton: ["DELETE", "/procbuttons/{ProcButtonNum}"],
+  deleteProcButtonQuick: ["DELETE", "/procbuttonquicks/{ProcButtonQuickNum}"],
   deleteProcCodeNote: ["DELETE", "/proccodenotes/{ProcCodeNoteNum}"],
   deleteProcTP: ["DELETE", "/proctps/{ProcTPNum}"],
   deleteProcedure: ["DELETE", "/procedurelogs/{ProcNum}"],
@@ -1977,6 +2015,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getAgingRunProgress: ["GET", "/accountmodules/RunAging"],
   getAlertCategory: ["GET", "/alertcategories/{AlertCategoryNum}"],
   getAllAppointmentTypes: ["GET", "/appointmenttypes/All"],
+  getAllCodeGroups: ["GET", "/codegroups/All"],
   getAllOperatorys: ["GET", "/operatories/All"],
   getAllQuickPasteNotes: ["GET", "/quickpastecats/All"],
   getAppointment: ["GET", "/appointments/{AptNum}"],
@@ -1988,6 +2027,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getApptViewWhole: ["GET", "/apptviews/{ApptViewNum}/Whole"],
   getAuditTrail: ["GET", "/audit/trail"],
   getAuthMe: ["GET", "/auth/me"],
+  getAutoCodeWhole: ["GET", "/autocodes/{AutoCodeNum}/Whole"],
   getAutoNote: ["GET", "/autonotes/{AutoNoteNum}"],
   getAutoNoteControl: ["GET", "/autonotecontrols/{AutoNoteControlNum}"],
   getBackupStatus: ["GET", "/backups/Status"],
@@ -2005,6 +2045,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getClearinghouseDelivery: ["GET", "/clearinghouse/deliveries/{DeliveryNum}"],
   getClearinghouseIntervention: ["GET", "/clearinghouse/interventions/{InterventionNum}"],
   getClearinghouseMailingDocument: ["GET", "/clearinghouse/mailings/{MailingNum}/document"],
+  getCodeGroupsReset: ["GET", "/codegroups/Reset"],
   getCommCall: ["GET", "/comm/calls/{CallNum}"],
   getCommCallRecording: ["GET", "/comm/calls/{CallNum}/recording"],
   getCommContact: ["GET", "/comm/contacts/{ContactNum}"],
@@ -2070,6 +2111,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getPayorType: ["GET", "/payortypes/{PayorTypeNum}"],
   getPerioChart: ["GET", "/patients/{PatNum}/PerioChart"],
   getPracticeFile: ["GET", "/practicefiles/File"],
+  getProcButtonQuick: ["GET", "/procbuttonquicks/{ProcButtonQuickNum}"],
+  getProcButtonWhole: ["GET", "/procbuttons/{ProcButtonNum}/Whole"],
   getProcCodeNote: ["GET", "/proccodenotes/{ProcCodeNoteNum}"],
   getProcedure: ["GET", "/procedurelogs/{ProcNum}"],
   getProcedureAmounts: ["GET", "/procedurelogs/Amounts"],
@@ -2281,14 +2324,19 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   reorderApptViews: ["POST", "/apptviews/Reorder"],
   reorderFeeScheds: ["POST", "/feescheds/Reorder"],
   reorderPlannedAppointments: ["POST", "/appointments/Planned/Reorder"],
+  reorderProcButtons: ["POST", "/procbuttons/Reorder"],
   reorderProviders: ["POST", "/providers/Reorder"],
   replaceAppointmentTypes: ["PUT", "/appointmenttypes"],
+  replaceCodeGroups: ["PUT", "/codegroups"],
   replaceOperatorys: ["PUT", "/operatories"],
   replacePatientRaces: ["POST", "/patientraces/Replace"],
   replaceTreatPlanNotes: ["POST", "/treatplans/ReplaceNotes"],
   reprocessCareCreditBatches: ["POST", "/carecredit/responses/Reprocess"],
   requestPdmpReport: ["POST", "/rxpats/PdmpReport"],
   resendClaim: ["POST", "/claims/{ClaimNum}/Resend"],
+  resetAutoCodes: ["POST", "/autocodes/Reset"],
+  resetCodeGroups: ["POST", "/codegroups/Reset"],
+  resetProcButtons: ["POST", "/procbuttons/Reset"],
   resizeAppointment: ["POST", "/appointments/{AptNum}/Resize"],
   resolveRecurringChargeInDoubt: ["POST", "/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/Resolve"],
   respondClearinghouseIntervention: ["POST", "/clearinghouse/interventions/{InterventionNum}/Respond"],
@@ -2304,6 +2352,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveAlertCategory: ["POST", "/alertcategories/{AlertCategoryNum}/Save"],
   saveAppointmentEdit: ["POST", "/appointments/SaveEdit"],
   saveApptView: ["POST", "/apptviews/Save"],
+  saveAutoCode: ["POST", "/autocodes/Save"],
   saveChartView: ["POST", "/chartviews/Save"],
   saveClaimEdit: ["POST", "/claims/{ClaimNum}/Save"],
   saveDeposit: ["POST", "/deposits/Save"],
@@ -2317,6 +2366,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   savePatientEdit: ["POST", "/patients/{PatNum}/Save"],
   savePerioExam: ["PUT", "/perioexams/{PerioExamNum}/Measures"],
   savePreferences: ["POST", "/preferences/Save"],
+  saveProcButton: ["POST", "/procbuttons/Save"],
   saveProcedure: ["POST", "/procedurelogs/{ProcNum}/Save"],
   saveProcedureNote: ["POST", "/procedurelogs/{ProcNum}/Note"],
   saveProvider: ["POST", "/providers/Save"],
@@ -2425,6 +2475,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updatePayorType: ["PUT", "/payortypes/{PayorTypeNum}"],
   updatePerioExam: ["PUT", "/perioexams/{PerioExamNum}"],
   updatePopup: ["PUT", "/popups/{PopupNum}"],
+  updateProcButtonQuick: ["PUT", "/procbuttonquicks/{ProcButtonQuickNum}"],
   updateProcCodeNote: ["PUT", "/proccodenotes/{ProcCodeNoteNum}"],
   updateProcTP: ["PUT", "/proctps/{ProcTPNum}"],
   updateProcedureCode: ["PUT", "/procedurecodes/{CodeNum}"],

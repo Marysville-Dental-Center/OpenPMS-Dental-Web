@@ -90,6 +90,7 @@ POST	/payortypes	createPayorType	save
 POST	/perioexams	createPerioExam	save
 POST	/appointments/Planned	createPlannedAppointment	save
 POST	/popups	createPopup	save
+POST	/procbuttonquicks	createProcButtonQuick	save
 POST	/proccodenotes	createProcCodeNote	save
 POST	/procedurecodes	createProcedureCode	save
 POST	/procedurelogs/GroupNote	createProcedureGroupNote	save
@@ -121,6 +122,7 @@ POST	/appointments/Remove	deleteAppointments	save
 DELETE	/apptfielddefs/{ApptFieldDefNum}	deleteApptFieldDef	save
 DELETE	/apptviews/{ApptViewNum}	deleteApptView	save
 POST	/schedules/{ScheduleNum}/DeleteBlockout	deleteBlockout	save
+DELETE	/autocodes/{AutoCodeNum}	deleteAutoCode	save
 DELETE	/autonotes/{AutoNoteNum}	deleteAutoNote	save
 DELETE	/autonotecontrols/{AutoNoteControlNum}	deleteAutoNoteControl	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
@@ -152,6 +154,8 @@ DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending	deletePendingRecurringCharge	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
+DELETE	/procbuttons/{ProcButtonNum}	deleteProcButton	save
+DELETE	/procbuttonquicks/{ProcButtonQuickNum}	deleteProcButtonQuick	save
 DELETE	/proccodenotes/{ProcCodeNoteNum}	deleteProcCodeNote	save
 DELETE	/proctps/{ProcTPNum}	deleteProcTP	save
 DELETE	/procedurelogs/{ProcNum}	deleteProcedure	save
@@ -189,6 +193,7 @@ GET	/accountmodules/{PatNum}	getAccountModule	read
 GET	/accountmodules/RunAging	getAgingRunProgress	read
 GET	/alertcategories/{AlertCategoryNum}	getAlertCategory	read
 GET	/appointmenttypes/All	getAllAppointmentTypes	read
+GET	/codegroups/All	getAllCodeGroups	read
 GET	/operatories/All	getAllOperatorys	read
 GET	/quickpastecats/All	getAllQuickPasteNotes	read
 GET	/appointments/{AptNum}	getAppointment	read
@@ -200,6 +205,7 @@ GET	/apptfielddefs/{ApptFieldDefNum}	getApptFieldDef	read
 GET	/apptviews/{ApptViewNum}/Whole	getApptViewWhole	read
 GET	/audit/trail	getAuditTrail	read
 GET	/auth/me	getAuthMe	read
+GET	/autocodes/{AutoCodeNum}/Whole	getAutoCodeWhole	read
 GET	/autonotes/{AutoNoteNum}	getAutoNote	read
 GET	/autonotecontrols/{AutoNoteControlNum}	getAutoNoteControl	read
 GET	/backups/Status	getBackupStatus	read
@@ -217,6 +223,7 @@ GET	/claims/ToSend	getClaimsToSend	read
 GET	/clearinghouse/deliveries/{DeliveryNum}	getClearinghouseDelivery	read
 GET	/clearinghouse/interventions/{InterventionNum}	getClearinghouseIntervention	read
 GET	/clearinghouse/mailings/{MailingNum}/document	getClearinghouseMailingDocument	read
+GET	/codegroups/Reset	getCodeGroupsReset	read
 GET	/comm/calls/{CallNum}	getCommCall	read
 GET	/comm/calls/{CallNum}/recording	getCommCallRecording	read
 GET	/comm/contacts/{ContactNum}	getCommContact	read
@@ -282,6 +289,8 @@ GET	/patients/{PatNum}/Referrals	getPatientReferrals	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/practicefiles/File	getPracticeFile	read
+GET	/procbuttonquicks/{ProcButtonQuickNum}	getProcButtonQuick	read
+GET	/procbuttons/{ProcButtonNum}/Whole	getProcButtonWhole	read
 GET	/proccodenotes/{ProcCodeNoteNum}	getProcCodeNote	read
 GET	/procedurelogs/{ProcNum}	getProcedure	read
 GET	/procedurelogs/Amounts	getProcedureAmounts	read
@@ -493,14 +502,19 @@ POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
 POST	/apptviews/Reorder	reorderApptViews	save
 POST	/feescheds/Reorder	reorderFeeScheds	save
 POST	/appointments/Planned/Reorder	reorderPlannedAppointments	save
+POST	/procbuttons/Reorder	reorderProcButtons	save
 POST	/providers/Reorder	reorderProviders	save
 PUT	/appointmenttypes	replaceAppointmentTypes	save
+PUT	/codegroups	replaceCodeGroups	save
 PUT	/operatories	replaceOperatorys	save
 POST	/patientraces/Replace	replacePatientRaces	save
 POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save
 POST	/carecredit/responses/Reprocess	reprocessCareCreditBatches	save
 POST	/rxpats/PdmpReport	requestPdmpReport	save
 POST	/claims/{ClaimNum}/Resend	resendClaim	save
+POST	/autocodes/Reset	resetAutoCodes	save
+POST	/codegroups/Reset	resetCodeGroups	save
+POST	/procbuttons/Reset	resetProcButtons	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/Resolve	resolveRecurringChargeInDoubt	save
 POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouseIntervention	save
@@ -516,6 +530,7 @@ POST	/workflow/jobs/{JobNum}/Run	runWorkflowJob	save
 POST	/alertcategories/{AlertCategoryNum}/Save	saveAlertCategory	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/apptviews/Save	saveApptView	save
+POST	/autocodes/Save	saveAutoCode	save
 POST	/chartviews/Save	saveChartView	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
 POST	/deposits/Save	saveDeposit	save
@@ -529,6 +544,7 @@ POST	/orthocharts/Save	saveOrthoChart	save
 POST	/patients/{PatNum}/Save	savePatientEdit	save
 PUT	/perioexams/{PerioExamNum}/Measures	savePerioExam	save
 POST	/preferences/Save	savePreferences	save
+POST	/procbuttons/Save	saveProcButton	save
 POST	/procedurelogs/{ProcNum}/Save	saveProcedure	save
 POST	/procedurelogs/{ProcNum}/Note	saveProcedureNote	save
 POST	/providers/Save	saveProvider	save
@@ -637,6 +653,7 @@ PUT	/patients/{PatNum}	updatePatient	save
 PUT	/payortypes/{PayorTypeNum}	updatePayorType	save
 PUT	/perioexams/{PerioExamNum}	updatePerioExam	save
 PUT	/popups/{PopupNum}	updatePopup	save
+PUT	/procbuttonquicks/{ProcButtonQuickNum}	updateProcButtonQuick	save
 PUT	/proccodenotes/{ProcCodeNoteNum}	updateProcCodeNote	save
 PUT	/proctps/{ProcTPNum}	updateProcTP	save
 PUT	/procedurecodes/{CodeNum}	updateProcedureCode	save

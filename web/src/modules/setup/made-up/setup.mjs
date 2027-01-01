@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up settings of a practice that nobody has, for `npm run pretend` and for the tests. It keeps what one changes as long as it runs.
 
+import { makeChart } from "./chart.mjs";
 import { makeCodes } from "./codes.mjs";
 import { makeFees } from "./fees.mjs";
 import { makeNotes } from "./notes.mjs";
@@ -313,6 +314,7 @@ export function makeSetup() {
     ...makeCodes({ lists, refuse, table }),
     ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),
+    ...makeChart({ lists, refuse, check, touch, table }),
     ...makeFees({ lists, refuse, check, touch, table }),
     "POST /api/v1/appointments/LockTimes": () => ({ Count: 41 }),
     "POST /api/v1/insplans/SetAll": () => ({ Count: 87 }),

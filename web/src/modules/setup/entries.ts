@@ -33,6 +33,7 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
     "recall",
     "recall-types",
   ],
+  "setup-chart": ["auto-codes", "code-groups", "procedure-buttons"],
 };
 
 const isHere = (place: string, address: string | null): boolean => {

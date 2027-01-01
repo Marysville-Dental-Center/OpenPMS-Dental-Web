@@ -22,10 +22,11 @@ and `FormProcCodeNew`.
 | Import, Export | The file of the Windows app, each can read the other's. Codes that are there stay as they are; the default provider isn't in it | `FormProcCodes2:1010` |
 
 **Operations:** `listFees`, `saveFees`, `getProcedureCode`, `createProcedureCode`, `updateProcedureCode`, `getProcCodeNote`, `createProcCodeNote`, `updateProcCodeNote`, `deleteProcCodeNote`,
-`listFeeSchedGroups`, `listFeeSchedNotes`, `listIcd10s`, `applyProcedureCodeImport`, `savePreferences`.
+`listFeeSchedGroups`, `listFeeSchedNotes`, `listIcd10s`, `applyProcedureCodeImport`, `clearTCodes`, `savePreferences`.
 **Permissions:** `ProcCodeEdit` for codes; `DefEdit` for the categories and Import; `FeeSchedEdit` and `ProviderFeeEdit` for fees; `Setup` for the preference.
 
 **Changed from the Windows app.** One menu for the clinic, group and provider of a column. A code opens beside the list, to read only without the permission. Notes of providers are edited in the panel.
 
-**Not here yet.** Tools and Other Procedure Codes; InsPlans Overrides, with the insurance plans; Audit Trail of a code. Is Lab Fee and Time Units are only for
+**Not here yet.** Of the Tools the codes from a file (D Codes, N Codes, Other Procedure Codes) and the list to add procedures quickly in an appointment. T Codes are in the menu here; the
+defaults of auto codes, code groups and buttons stand [with those](setup-chart.md). InsPlans Overrides, with the insurance plans; Audit Trail of a code. Is Lab Fee and Time Units are only for
 Canada. An import leaves the codes that are there already to the server, which counts them.

@@ -78,6 +78,7 @@ function Codes({ lists, clinics }: { lists: CodeLists; clinics: Schemas["AuthMe"
   const go = (address: string) => history.push(address);
   const again = useListsAgain();
   const preference = useSave("savePreferences");
+  const clear = useSave("clearTCodes");
   const { Prefs, Defs } = lists;
   const isHiddenUsual = isPrefOn(Prefs, "ProcCodeListShowHidden");
   const [sieve, setSieve] = useState<Sieve>(() => ({
@@ -187,6 +188,17 @@ function Codes({ lists, clinics }: { lists: CodeLists; clinics: Schemas["AuthMe"
     link.click();
     setTimeout(() => URL.revokeObjectURL(file), 10_000);
   };
+  const clearTs = async () => {
+    const text =
+      "Those that came with the trial version and nobody has used are deleted, with their fees. The others go into the hidden category Obsolete.";
+    if (!(await ask({ title: "Delete the codes that begin with T?", text, yes: "Delete", isDanger: true }))) return;
+    const saved = await clear.save({ Body: {} });
+    const done = saved.ok
+      ? `${saved.data.CountDeleted} codes deleted, ${saved.data.CountMoved} moved to Obsolete.`
+      : "";
+    tell(saved.ok ? { kind: "done", text: done } : { kind: "danger", text: faultText(saved.error) });
+    again("ProcedureCodes", "Defs");
+  };
   const notesOf = ({ sched, place }: FeeColumn) =>
     void open(
       <ScheduleNotes
@@ -289,6 +301,12 @@ function Codes({ lists, clinics }: { lists: CodeLists; clinics: Schemas["AuthMe"
                 text: "Export",
                 ...(codes.length === 0 && { why: "No procedure codes are displayed for export." }),
                 onSelect: () => void save(),
+              },
+              {
+                text: "Delete the T codes",
+                isDanger: true,
+                ...missing("SecurityAdmin"),
+                onSelect: () => void clearTs(),
               },
               "line",
               {

@@ -1,0 +1,116 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.parts {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.quiet {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.stack h3 {
+  margin: 0;
+  font-size: inherit;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---- The names at the left ---- */
+
+.names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.names button {
+  width: 100%;
+  min-height: 1.9375rem;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--corner-field);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.names button[aria-current] {
+  background: var(--accent-subtle);
+  color: var(--accent);
+  font-weight: var(--bold);
+}
+
+/* ---- Buttons ---- */
+
+.noPicture {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 1px dashed var(--stroke);
+  border-radius: 3px;
+}
+
+.picture,
+.quick,
+.label {
+  min-height: var(--control);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+  background: var(--surface-raised);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.label {
+  border-color: transparent;
+  background: transparent;
+  font-weight: var(--bold);
+}
+
+.picture[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+}
+
+/* ---- An item of an auto code ---- */
+
+.item {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+}
+
+.item legend {
+  padding: 0 var(--space-1);
+  font-weight: var(--bold);
+}
+
+@container (max-width: 32rem) {
+  .parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
