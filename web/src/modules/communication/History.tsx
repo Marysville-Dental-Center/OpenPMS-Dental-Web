@@ -60,7 +60,7 @@ function Versions({ CommlogNum, zone, userName }: Parameters<typeof History>[0])
   const versions = [...(data.data.Items ?? [])].sort(
     (one, other) => (other.CommlogHistNum ?? 0) - (one.CommlogHistNum ?? 0),
   );
-  if (versions.length === 0) return <Nothing>It was never changed.</Nothing>;
+  if (versions.length === 0) return <Nothing>No earlier version is kept.</Nothing>;
   return (
     <Section title="Earlier versions">
       <ul className={styles.history}>

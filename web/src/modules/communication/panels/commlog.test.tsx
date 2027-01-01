@@ -54,6 +54,8 @@ let lost: number;
 let refusal: { status: number; code: string } | null;
 const saves = () => asked.filter(({ method, path }) => method !== "GET" && path.includes("commlogs"));
 
+/** The server has kept an earlier version. */
+let hasEarlier = true;
 async function serve(
   address: string,
   { method = "GET", body, headers }: { method?: string; body?: string; headers?: HeadersInit } = {},
@@ -101,7 +103,9 @@ async function serve(
   }
   if (plain === "/commloghists")
     return say(200, {
-      Items: [{ ...stored, CommlogHistNum: 1, Note: "Asked.", DateTEntry: "2027-01-12T08:07:00-08:00" }],
+      Items: hasEarlier
+        ? [{ ...stored, CommlogHistNum: 1, Note: "Asked.", DateTEntry: "2027-01-12T08:07:00-08:00" }]
+        : [],
     });
   if (method !== "GET" && lost > 0) {
     lost -= 1;
@@ -499,6 +503,14 @@ test("a stored one never saves itself, and only what was changed goes out", asyn
   press("Save");
   await isGone();
   expect(saves().map(({ method, body }) => [method, body])).toEqual([["PUT", { Note: "Asked twice." }]]);
+});
+
+test("without an earlier version it doesn't claim that nothing was changed", async () => {
+  hasEarlier = false;
+  const { panel } = await open("Old");
+  fireEvent.click(within(panel).getByRole("button", { name: "History" }));
+  await within(panel).findByText("No earlier version is kept.");
+  hasEarlier = true;
 });
 
 test("its history, and deleting it after a question", async () => {
