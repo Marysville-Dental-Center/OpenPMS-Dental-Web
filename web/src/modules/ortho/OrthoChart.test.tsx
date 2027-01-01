@@ -289,6 +289,11 @@ describe("two people at one chart", () => {
     lock = theirs;
     await screen.findByText(/still stands here. Take control, then save it/);
     expect(within(row("12/10/2026")).getByText("0.018")).toBeTruthy();
+    press("More for 12/10/2026");
+    expect((await screen.findByRole("menuitem", { name: "Undo Changes" })).getAttribute("aria-disabled")).not.toBe(
+      "true",
+    );
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     refusal = null;
     press("Take Control");
     expect(((await field("Upper Wire, 12/10/2026")) as HTMLTextAreaElement).value).toBe("0.018");

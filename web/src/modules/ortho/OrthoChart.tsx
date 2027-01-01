@@ -162,7 +162,8 @@ function Whole({ window, lists }: { window: Window; lists: Lists }) {
         text: "Undo Changes",
         icon: "undo",
         onSelect: () => (visit.key < -1 ? visits.drop(visit.key) : visits.change(visit, () => null)),
-        why: why ?? (isChanged(visit, change) || visit.key < -1 ? undefined : "Nothing was changed."),
+        // Also when somebody else has the chart now: then it is the way to let go what couldn't be saved.
+        why: isChanged(visit, change) || visit.key < -1 ? undefined : "Nothing was changed.",
       },
       {
         text: "Delete",
@@ -186,7 +187,8 @@ function Whole({ window, lists }: { window: Window; lists: Lists }) {
     });
     if (!isSure) return;
     if (visit.key < -1 && next.isDeleted) visits.drop(visit.key);
-    else visits.change(visit, () => next);
+    // Today's, which isn't stored yet, is only empty again.
+    else visits.change(visit, () => (visit.key < 0 && next.isDeleted ? null : next));
   };
 
   const noteAt = place && shown.find(({ key }) => key === place.key) && place.column;
