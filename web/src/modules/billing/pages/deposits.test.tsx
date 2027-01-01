@@ -291,6 +291,37 @@ test("no clear answer: a person looks there and says it, and nothing is sent aga
   });
 });
 
+test("nobody can say whether it is there before QuickBooks Online has answered", async () => {
+  let answer = (_: object) => {};
+  const looked = new Promise<object>((done) => {
+    answer = done;
+  });
+  const { of } = open("/deposits?deposit=30", {
+    ...online,
+    instead: ({ name }) => {
+      if (name === "GET /quickbooksonline")
+        return { State: "Connected", CompanyName: "Sample", Environment: "Production" };
+      if (name === "POST /deposits/30/SendToQuickBooksOnline") return answerOf("InDoubt");
+      if (name === "GET /deposits/30/QuickBooksOnlineSend") return looked;
+      return name === "POST /deposits/30/ResolveQuickBooksOnlineSend" ? answerOf("Refused") : undefined;
+    },
+  });
+  await more("Send QBO");
+  const send = () => screen.findByRole("button", { name: "Send" });
+  await waitFor(async () => expect((await send()).getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(await send());
+  await screen.findByText(/nobody knows whether QuickBooks Online has it/);
+  const isOff = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-disabled") === "true";
+  expect([isOff("It is there"), isOff("It isn't there")]).toEqual([true, true]);
+  press("It isn't there");
+  answer(answerOf("InDoubt", { Found: [] }));
+  await screen.findByText("There is no deposit of this date and amount.");
+  await waitFor(() => expect([isOff("It is there"), isOff("It isn't there")]).toEqual([false, false]));
+  expect(of("POST /deposits/30/ResolveQuickBooksOnlineSend")).toEqual([]);
+  press("It isn't there");
+  await screen.findByText("The deposit counts as not sent. It can be sent again.");
+});
+
 test("where QuickBooks Online can't be asked a person looks there alone, and still says it", async () => {
   const { of } = open("/deposits?deposit=30", {
     ...online,

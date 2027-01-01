@@ -262,6 +262,8 @@ function Settle({ DepositNum, onClose }: Pick<Props, "DepositNum" | "onClose">) 
     onClose();
   };
   const found = looked?.Found ?? [];
+  // Who says that it isn't there before the answer shows would have it sent a second time.
+  const notYet = isLooking ? "One moment: QuickBooks Online is being asked." : undefined;
   return (
     <Panel
       title={title}
@@ -270,10 +272,10 @@ function Settle({ DepositNum, onClose }: Pick<Props, "DepositNum" | "onClose">) 
       message={trouble && <Bar kind="danger">{trouble}</Bar>}
       buttons={
         <>
-          <Button kind="primary" busy={isSaving} onPress={() => void say("Created")}>
+          <Button kind="primary" busy={isSaving} why={notYet} onPress={() => void say("Created")}>
             It is there
           </Button>
-          <Button busy={isSaving} onPress={() => void say("NotCreated")}>
+          <Button busy={isSaving} why={notYet} onPress={() => void say("NotCreated")}>
             It isn't there
           </Button>
         </>
