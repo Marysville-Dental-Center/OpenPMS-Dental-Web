@@ -846,3 +846,35 @@ test("what can be asked of an exam, each name once", () => {
     ]),
   ).toEqual(["Gender", "Grade", "Race", "Story"]);
 });
+
+test("an allergy that the practice's list lacks: marked, and added to the list by a press", async () => {
+  const page = await open(9504, ["Setup", "AllergyDefEdit"]);
+  const whole = page.routes["GET /api/v1/sheetdefs/{}/Whole"]?.(1, {}, 9504) as { Fields: object[] } | undefined;
+  await page.theySave("sheetdef.updated", () =>
+    page.routes[save]?.(1, {
+      SheetDefNum: 9504,
+      SheetDef: {},
+      Fields: [
+        ...(whole?.Fields ?? []),
+        {
+          FieldType: "CheckBox",
+          FieldName: "allergy:Made-up pollen",
+          FieldValue: "",
+          RadioButtonValue: "Y",
+          Language: "",
+          ...{ XPos: 50, YPos: 300, Width: 12, Height: 12 },
+        },
+      ],
+    }),
+  );
+  fireEvent.click(await screen.findByRole("option", { name: /Made-up pollen/ }));
+  expect((await screen.findByLabelText<HTMLSelectElement>("Allergy")).selectedOptions[0]?.text).toBe(
+    "Made-up pollen (missing)",
+  );
+  await expectNoAxeFaults();
+  fireEvent.click(await screen.findByRole("button", { name: "Add it to the list of allergies" }));
+  await screen.findByText("Made-up pollen is in the practice's list of allergies now.");
+  expect(page.last("POST /api/v1/allergydefs")?.body).toEqual({ Description: "Made-up pollen" });
+  await page.theySave("allergydef.created", () => {});
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Add it to the list of allergies" })).toBeNull());
+});

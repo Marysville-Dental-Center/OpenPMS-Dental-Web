@@ -4,9 +4,13 @@
 import { useState } from "react";
 import { useApi } from "../../../../app/data";
 import { isPrefOn, useLists } from "../../../../app/lists";
+import { useTell } from "../../../../app/notice";
+import { useRights } from "../../../../app/rights";
+import { useSave } from "../../../../app/saving";
 import { Button } from "../../../../ui/Button";
 import { CheckField, ChoiceField, TextField } from "../../../../ui/Field";
 import { MenuButton } from "../../../../ui/Menu";
+import { faultText, useListsAgain } from "../../asking";
 import { mayBeOnPhones } from "../kinds";
 import type { Def, Draft, FieldDef } from "./draft";
 import styles from "./Editor.module.css";
@@ -347,6 +351,8 @@ function ForWhat({ work, field, start, readOnly }: Pick<Props, "work" | "field" 
     one.localeCompare(other),
   );
   const isHidden = all.some(({ name }) => name === now);
+  // Of a list with more than that nobody knows here what it lacks.
+  const isRead = isAllergy ? allergies.data !== undefined && !allergies.data.data.Next : lists !== undefined;
   return (
     <div className={styles.wide}>
       <ChoiceField
@@ -360,6 +366,37 @@ function ForWhat({ work, field, start, readOnly }: Pick<Props, "work" | "field" 
         readOnly={readOnly}
         onChange={(name) => work.set({ FieldName: `${start}:${name}`, UiLabelMobile: name })}
       />
+      {isRead && now && !isHidden && !readOnly && <AddMedical name={now} isAllergy={isAllergy} />}
+    </div>
+  );
+}
+
+/** A layout that came with the program, or from a file, can name what the practice's list doesn't have: then nobody could answer it. */
+function AddMedical({ name, isAllergy }: { name: string; isAllergy: boolean }) {
+  const allergy = useSave("createAllergyDef");
+  const problem = useSave("createDiseaseDef");
+  const { missing } = useRights();
+  const again = useListsAgain();
+  const tell = useTell();
+  const list = isAllergy ? "allergies" : "problems";
+  const add = async () => {
+    const saved = isAllergy
+      ? await allergy.save({ Body: { Description: name } })
+      : await problem.save({ Body: { DiseaseName: name } });
+    if (!saved.ok) return tell({ kind: "danger", text: `${name} isn't added. ${faultText(saved.error)}` });
+    if (!isAllergy) again("DiseaseDefs");
+    tell({ kind: "done", text: `${name} is in the practice's list of ${list} now.` });
+  };
+  return (
+    <div className={styles.insert}>
+      <Button
+        icon="add"
+        busy={allergy.isSaving || problem.isSaving}
+        {...missing(isAllergy ? "AllergyDefEdit" : "ProblemDefEdit")}
+        onPress={() => void add()}
+      >
+        {`Add it to the list of ${list}`}
+      </Button>
     </div>
   );
 }
