@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { clinicsOf } from "../../app/clinics";
 import { defsOf, type ListName, type ListRows, prefOf, type Lists as Raw, useLists as useRows } from "../../app/lists";
+import { programLinks } from "../../app/program-links";
 import { consentForms } from "../../app/sheets/consents";
 
 export type Def = ListRows["Defs"];
@@ -26,10 +27,12 @@ const names = [
   "Prefs",
   "ProcButtons",
   "ProcedureCodes",
+  "Programs",
   "Providers",
   "Referrals",
   "SheetDefs",
   "Sops",
+  "ToolButItems",
   "UserClinics",
   "UserOdPrefs",
   "Userods",
@@ -75,6 +78,8 @@ export function readLists(rows: Given) {
     routingSlip: rows.SheetDefs.filter((one) => one.SheetType === "RoutingSlip").toSorted(
       (one, other) => one.Description.localeCompare(other.Description, "en-US") || one.SheetDefNum - other.SheetDefNum,
     )[0],
+    /** The program links that the practice has put here. */
+    links: (PatNum: number) => programLinks(rows, "ChartModule", PatNum),
     consents: consentForms(rows.SheetDefs),
     form: (number: number | null | undefined) => at(forms, number),
     providers: inOrder(rows.Providers).filter((one) => !one.IsHidden),

@@ -12,7 +12,6 @@ import { recallLines, referralLines, spokenInterval } from "./lines";
 import { type MemberActionName, memberActions, memberCards } from "./member-cards";
 import { patientRows } from "./patient-rows";
 import { checkPayorType, payorTypeRows, sameStart } from "./payor-types";
-import { webAddress } from "./program-links";
 import { familyOf, listsOf, person } from "./testing";
 
 const today = "2027-03-10";
@@ -320,13 +319,4 @@ test("patients come from another program when its messages say so", () => {
     false,
     false,
   ]);
-});
-
-test("a program link is a web address only when the number is all that it wants of the patient (16)", () => {
-  const address = (Path: string, ProgName = "") => webAddress({ ProgName, Path }, 912);
-  expect(address("https://example.com/p/[PatNum]")).toBe("https://example.com/p/912");
-  expect(address(" www.example.com ")).toBe("http://www.example.com");
-  expect(address("https://example.com/?name=[LName]")).toBeUndefined();
-  expect(address("C:\\made\\up.exe")).toBeUndefined();
-  expect(address("https://example.com", "SomeBridge")).toBeUndefined();
 });

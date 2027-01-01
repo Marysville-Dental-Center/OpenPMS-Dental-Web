@@ -304,10 +304,7 @@ export function Everything({
                     ...missing("RxCreate"),
                   },
                   { text: "Ortho Chart", onSelect: () => openOrtho(null) },
-                  laterEntry(
-                    "Programs",
-                    "The Windows app opens them: on this computer the web app opens no other programs.",
-                  ),
+                  ...lists.links(PatNum),
                 ]}
               >
                 More for the Chart

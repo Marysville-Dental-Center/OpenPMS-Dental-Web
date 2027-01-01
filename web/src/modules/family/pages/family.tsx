@@ -5,6 +5,7 @@ import { useMemo, useRef } from "react";
 import type { PageProps } from "../../../app/built";
 import { useOpenPanel } from "../../../app/panels";
 import { addressFor } from "../../../app/places";
+import { programLinks } from "../../../app/program-links";
 import { useRights } from "../../../app/rights";
 import { PageHead } from "../../../ui/Card";
 import { Actions } from "../Actions";
@@ -21,7 +22,6 @@ import { PatientFields } from "../PatientFields";
 import { PatientInformation } from "../PatientInformation";
 import { PayorTypes } from "../PayorTypes";
 import { patientRows } from "../patient-rows";
-import { programLinks } from "../program-links";
 import { Recall, Referrals } from "../RecallAndReferrals";
 import { SuperFamily } from "../SuperFamily";
 
@@ -73,7 +73,11 @@ function Shown({ answer, patient, lists, trouble, onScreen }: ShownPatient) {
                 "Edit patient": edit,
                 Communication: () => router.history.push(addressFor("communication", "", PatNum) ?? "/"),
               }}
-              entries={programLinks(lists, PatNum)}
+              entries={programLinks(
+                { ToolButItems: lists.all("ToolButItems"), Programs: lists.all("Programs") },
+                "FamilyModule",
+                PatNum,
+              )}
             />
           }
         />

@@ -724,7 +724,7 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 | MedLab button | Labs of the patient (phase 7) |
 | Layout: choose a layout; Add/Edit Layouts | Left out ([decided](#decided)): the page has one arrangement, with lines that can be moved and parts that can be closed. The entry Layout says so |
 | Communication | Tab Communication of the patient |
-| Program links | `...` of the toolbar, for links with a web address; the others are in the Windows app until the helper can open programs |
+| Program links | At the end of `...`. One that is a web address opens; for a program it says "Opens only from the Windows app" |
 | Commlog (only with eClinicalWorks) | Commlog is on every page of a patient |
 | Panel of eClinicalWorks, its hidden buttons, its own layout | Left out ([decided](#decided)); shown as "In the Windows app" |
 
