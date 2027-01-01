@@ -3,8 +3,8 @@
 **Address** `/central` · **size** L · **phase** 7, step 10 · [parity.md](../parity.md#operations-that-are-missing), G12 · the program `CentralManager` of the Windows app, read at
 [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `87620d5e0d`, version 1.0.4.
 
-**Status.** 2027-01-01. A proposal: nothing is built, and the [questions](#questions) are open. **Decided** by the owner: the old Central Manager leaves the Windows app. A new one is built, with the
-transfer of patients between offices, in both programs, and it can do the same in each.
+**Status.** 2027-01-01. Decided, and nothing is built: it comes after what is in work, in both programs. The old Central Manager leaves the Windows app. The new one has the transfer of patients between
+offices too, and can do the same in each program. One [question](#still-open) is left for when it is built.
 
 For who works in several offices, each with a database and an API of its own: see them all, find a patient in any of them, have their figures side by side, and send a patient from one to another.
 
@@ -30,7 +30,7 @@ Compared with the other ways:
 
 | | For | Against |
 |---|---|---|
-| **Each office's own API (recommended)** | Nothing more to run, back up or update. No office stands above the others. A program has one address and one sign-in, as today. Each office decides who may ask it | An office that several are to see is entered in each of them |
+| **Each office's own API (chosen)** | Nothing more to run, back up or update. No office stands above the others. A program has one address and one sign-in, as today. Each office decides who may ask it | An office that several are to see is entered in each of them |
 | The API of one office that is named for it | One list | That office's server being away stops it for all, and both programs need a second address |
 | A server of its own | One list, apart from every office | One more program with a database, sign-in, backups and updates, for a list of a few lines |
 
@@ -155,8 +155,8 @@ Words, order and states are the same, as they come from the same answers. Each f
 | `FormCentralConnections`, `FormCentralConnectionEdit` | The list of offices: add, edit, delete, order. Server, database, user and password of each | The list. An office is the address of its API |
 | `FormCentralConnectionGroups`, `FormCentralConnectionGroupEdit` | Groups of offices, and the one that is shown first | With the list |
 | `FormCentralPatientTransfer` | Sends chosen patients to chosen offices | [The transfer](#the-transfer-of-a-patient), from the office that has the chart |
-| `FormCentralSecurity`, `FormCentralUserEdit`, `FormCentralUserGroupEdit`, `FormCentralGroupPermEdit` | Users, groups, permissions and the lock date for all, and **Sync**, which writes them into the chosen offices | [Question 2](#2-users-and-groups-for-all-offices) |
-| `FormCentralReportSetup` | Which groups may run which reports | The same question; each office has it in [Security](security.md) |
+| `FormCentralSecurity`, `FormCentralUserEdit`, `FormCentralUserGroupEdit`, `FormCentralGroupPermEdit` | Users, groups, permissions and the lock date for all, and **Sync**, which writes them into the chosen offices | **Falls away:** each office has its own in [Security](security.md) |
+| `FormCentralReportSetup` | Which groups may run which reports | **Falls away**, in the same way |
 | `FormCentralLogOn`, `FormCentralUserSettings` | Name and password of the Central Manager, and being signed in by itself | **Out of date:** one is signed in already |
 
 ## In which order
@@ -167,34 +167,19 @@ Words, order and states are the same, as they come from the same answers. Each f
 | 2 | `Offices` of `runReport` | Production and Income with the sum |
 | 3 | B, C, D, E | The transfer |
 
-## Questions
+## Decisions
 
-### 1. Who may send and take over
+| Day | Decided | By |
+|---|---|---|
+| 2027-01-01 | **One permission for all of the Central Manager.** Sending a patient has none of its own | Owner |
+| 2027-01-01 | **Users, groups, permissions and the lock date: each office has its own.** The new one keeps none for all offices. What the old program wrote into an office becomes ordinary with the next version of the server, and is changed there like the rest. So the operation that was [planned](https://github.com/Marysville-Dental-Center/OpenPMS-Dental/blob/main/docs/specs/api-security-operations.md#the-central-manager) for it isn't needed | Owner |
+| 2027-01-01 | **What goes with a patient** is as in [the table](#the-transfer-of-a-patient). Treatment goes as a PDF, not as entries of the tooth chart: those need the same procedure codes in both offices | Owner |
+| 2027-01-01 | **What came is deleted when it is settled.** The line with patient, day, office and person stays. A transfer that nobody settles stays until somebody does | Lead |
 
-*For the owner.* Recommended: one permission for all of the Central Manager, as above. Or should sending a patient have a permission of its own, apart from searching and figures?
+## Still open
 
-### 2. Users and groups for all offices
-
-*For the owner.* The old program can keep users, groups, permissions and the lock date for all offices. Recommended: **the new one doesn't.** Each office has its own in [Security](security.md), and
-with the Windows account there is no password to keep the same. So the operation that is
-[planned](https://github.com/Marysville-Dental-Center/OpenPMS-Dental/blob/main/docs/specs/api-security-operations.md#the-central-manager) for it isn't needed.
-
-**It needs one step when the old program goes.** What it wrote into an office can be changed only in its own tool: its users and groups (`409` `central_user` and `central_group`) and a lock date that
-it keeps. The update that leaves the program out makes them the office's own, with their permissions as they are. That is a step of the update and no operation.
-
-### 3. What goes with a patient
-
-*For the owner.* Is the list above right? Left open on purpose: treatment done elsewhere could also arrive as entries of the tooth chart ("existing, other provider") in place of a PDF. Recommended:
-first the PDF, as entries need the same procedure codes in both offices.
-
-### 4. How long a transfer is kept
-
-*For the owner.* Recommended: what came is deleted when it is settled, and the line with patient, day, office and person stays. One that nobody settles stays until somebody does.
-
-### 5. From server to server
-
-*For the API's builder.* May the API's server use its own certificate as a client of another office's API? And which address may be entered: recommended only `https`, with the mark of the certificate
-that the other office's administrator gives, and nothing is asked before it fits.
+**From server to server**, decided when it is built. Likely: the API's server uses its own certificate as a client of another office's API. Only an `https` address can be entered, with the mark of the
+certificate that the other office's administrator gives, and nothing is asked before it fits.
 
 ## Related
 
