@@ -187,6 +187,7 @@ getAppointmentRule
 getAppointmentType
 getApptFieldDef
 getApptViewWhole
+getAuditTrail
 getAuthMe
 getBackupStatus
 getBillingChargeRun

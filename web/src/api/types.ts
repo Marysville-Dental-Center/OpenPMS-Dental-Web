@@ -1266,6 +1266,7 @@ export interface Operations {
   getAppointmentType: { Path: { AppointmentTypeNum: number }; Answer: Schemas["AppointmentType"] };
   getApptFieldDef: { Path: { ApptFieldDefNum: number }; Answer: Schemas["ApptFieldDef"] };
   getApptViewWhole: { Path: { ApptViewNum: number }; Answer: Schemas["ApptViewWhole"] };
+  getAuditTrail: { Query?: { DateFrom?: string; DateTo?: string; DatePreviousFrom?: string; DatePreviousTo?: string; PatNum?: number; PermType?: string; UserNum?: number; LogSource?: string; After?: string; Limit?: number }; Answer: Schemas["AuditTrailLines"] };
   getAuthMe: { Answer: Schemas["AuthMe"] };
   getBackupStatus: { Answer: Schemas["SystemBackupStatus"] };
   getBillingChargeRun: { Path: { RunNum: number }; Answer: Schemas["WorkflowBillingChargeRun"] };
@@ -1906,6 +1907,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getAppointmentType: ["GET", "/appointmenttypes/{AppointmentTypeNum}"],
   getApptFieldDef: ["GET", "/apptfielddefs/{ApptFieldDefNum}"],
   getApptViewWhole: ["GET", "/apptviews/{ApptViewNum}/Whole"],
+  getAuditTrail: ["GET", "/audit/trail"],
   getAuthMe: ["GET", "/auth/me"],
   getBackupStatus: ["GET", "/backups/Status"],
   getBillingChargeRun: ["GET", "/workflow/billingchargeruns/{RunNum}"],

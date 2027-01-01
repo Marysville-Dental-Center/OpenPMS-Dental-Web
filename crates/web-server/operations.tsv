@@ -187,6 +187,7 @@ GET	/appointmentrules/{AppointmentRuleNum}	getAppointmentRule	read
 GET	/appointmenttypes/{AppointmentTypeNum}	getAppointmentType	read
 GET	/apptfielddefs/{ApptFieldDefNum}	getApptFieldDef	read
 GET	/apptviews/{ApptViewNum}/Whole	getApptViewWhole	read
+GET	/audit/trail	getAuditTrail	read
 GET	/auth/me	getAuthMe	read
 GET	/backups/Status	getBackupStatus	read
 GET	/workflow/billingchargeruns/{RunNum}	getBillingChargeRun	read

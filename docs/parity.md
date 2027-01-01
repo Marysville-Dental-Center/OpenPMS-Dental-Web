@@ -1325,13 +1325,14 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 3. In both programs: 0.
+New features written down: 4. In both programs: 0.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
 | Windows app | Undo in the perio chart | 2027-01-01 | Perio chart | 3 |
 | Windows app | The day of the last look into the monitoring service | 2027-01-01 | Prescriptions | 3 |
 | Windows app | The teeth through time, played | 2027-01-01 | Tooth chart | 3 |
+| Windows app | Any entry of the Audit Trail opens with its whole text | 2027-01-01 | Audit trail | 6 |
 <!-- /generated -->
 
 ## Known differences

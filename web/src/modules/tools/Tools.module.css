@@ -1,0 +1,162 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.page {
+  position: relative;
+  padding: 0 var(--page-side) var(--space-4);
+}
+
+/* A list fills the room that is left, and is scrolled in itself. */
+.full {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: 14.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.full .parts {
+  flex: 1 1 auto;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.column {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.full .column {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+}
+
+/* ---- What else there is, at the left ---- */
+
+.side {
+  display: grid;
+  gap: 1px;
+  max-height: calc(100dvh - 9.5rem);
+  overflow-y: auto;
+  padding: var(--space-3) 0.375rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+.side h2 {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--bold);
+}
+
+.side ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.9375rem;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--corner-field);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.entry:hover {
+  background: var(--row-hover);
+}
+
+.entry[aria-current] {
+  background: var(--accent-subtle);
+  color: var(--text-on-face);
+  font-weight: var(--bold);
+}
+
+.back {
+  color: var(--accent);
+  font-weight: var(--bold);
+}
+
+/* ---- A list with its filters ---- */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.list {
+  display: flex;
+  flex: 0 1 auto;
+  min-height: 11rem;
+}
+
+.old {
+  opacity: 0.55;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.quiet {
+  color: var(--text-secondary);
+}
+
+/* As it was written, with its lines. */
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Where there is less room the list gets all of it, and the others stand on the page of all Tools. */
+@media (max-width: 64rem) {
+  .full .parts {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .full .side {
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .full .side section {
+    display: none;
+  }
+}
+
+@media (max-width: 52rem) {
+  .parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    max-height: 9rem;
+  }
+}
