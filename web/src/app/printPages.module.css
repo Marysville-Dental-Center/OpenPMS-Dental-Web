@@ -1,0 +1,40 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* On paper alone */
+.paper {
+  display: none;
+}
+
+@page sheet {
+  size: portrait;
+  margin: 0;
+}
+
+@page sheetAcross {
+  size: landscape;
+  margin: 0;
+}
+
+@media print {
+  :global(body:has([data-paper]) > :not([data-paper])) {
+    display: none;
+  }
+
+  .paper {
+    display: block;
+  }
+
+  .sheet,
+  .across {
+    page: sheet;
+    break-inside: avoid;
+  }
+
+  .across {
+    page: sheetAcross;
+  }
+
+  .sheet:not(:last-child),
+  .across:not(:last-child) {
+    break-after: page;
+  }
+}

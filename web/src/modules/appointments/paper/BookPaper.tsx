@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The book as it goes on paper, page by page; the same pages stand small in the panel before they are printed.
 import type { CSSProperties } from "react";
-import { createPortal } from "react-dom";
 import { fromArgb, tintOf } from "../../../ui/colors";
 import { type Day, longDate, shortDate, timeText } from "../../../ui/dates";
 import type { BookLists } from "../book/answers";
@@ -190,12 +189,3 @@ function VisitBox({
 }
 
 /** All of them, for the printer. */
-export const BookPaper = (book: Pages) =>
-  createPortal(
-    <div className={`${styles.paper} ${book.setup.isAcross ? styles.across : ""}`} data-paper="" aria-hidden="true">
-      {book.parts.map((part, at) => (
-        <Page key={`${part.from} ${part.columns[0]}`} {...book} at={at} />
-      ))}
-    </div>,
-    document.body,
-  );

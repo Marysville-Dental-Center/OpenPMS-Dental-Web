@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Print of the appointment book: the book as it is shown, or a routing slip for each visit of it (FormApptPrintSetup.cs).
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ask as read } from "../../../api/client";
-import type { Operations } from "../../../api/types";
 import { useNow } from "../../../app/clock";
 import { wordsFor } from "../../../app/form";
 import { type Lists, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { type PrintLog, usePrintPages } from "../../../app/printPages";
 import { useSave } from "../../../app/saving";
 import type { Filled } from "../../../app/sheets/drawing";
 import { NotPrinted, usePrintSheets } from "../../../app/sheets/usePrintSheets";
@@ -19,12 +19,11 @@ import { Segments } from "../../../ui/Segments";
 import { layoutFor } from "../act/Printing";
 import type { Appointment, Block, BookLists, Patient, Period } from "../book/answers";
 import type { View } from "../book/view";
-import { BookPaper, Page, type Pages } from "./BookPaper";
+import { Page, type Pages } from "./BookPaper";
 import styles from "./PrintPanel.module.css";
 import { type Colors, columnsOf, faultOf, pagesOf, type Setup, setupOf, sizeOf } from "./pages";
 
 type What = "book" | "slips";
-type Log = Omit<Operations["logPrinting"]["Body"], "Action">;
 
 /** What somebody chose stays as long as the window is open. The practice's own is changed in Setup. */
 let last: Setup | null = null;
@@ -259,15 +258,9 @@ function usePrinting(day: Day, book: Pages) {
   const { save } = useSave("logPrinting");
   const [isBusy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState("");
-  const [isOnPaper, setOnPaper] = useState<(() => void) | null>(null);
-  useEffect(() => {
-    if (!isOnPaper) return;
-    window.addEventListener("afterprint", isOnPaper, { once: true });
-    window.print();
-    return () => window.removeEventListener("afterprint", isOnPaper);
-  }, [isOnPaper]);
+  const pages = usePrintPages();
 
-  const note = async (log: Log) => {
+  const note = async (log: PrintLog) => {
     const noted = await save({ Body: { ...log, Action: "Previewed" } });
     if (!noted.ok) throw noted.error;
   };
@@ -294,9 +287,14 @@ function usePrinting(day: Day, book: Pages) {
         if (!lists) throw new NotPrinted("The practice's layouts aren't here yet. Try it again in a moment.");
         await putSlips(lists, slips);
       } else {
-        await note({ Kind: "DayView", Date: day });
-        await new Promise<void>((done) => setOnPaper(() => done));
-        setOnPaper(null);
+        await pages.print({
+          pages: book.parts.map((part, at) => ({
+            key: `${part.from} ${part.columns[0]}`,
+            page: <Page {...book} at={at} />,
+          })),
+          isAcross: book.setup.isAcross,
+          log: { Kind: "DayView", Date: day },
+        });
       }
     } catch (error) {
       setTrouble(`Not printed. ${error instanceof NotPrinted ? error.message : wordsFor(error)}`);
@@ -310,7 +308,7 @@ function usePrinting(day: Day, book: Pages) {
     paper: (
       <>
         {paper}
-        {isOnPaper && <BookPaper {...book} />}
+        {pages.paper}
       </>
     ),
   };
