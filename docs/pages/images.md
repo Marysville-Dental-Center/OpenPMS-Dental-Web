@@ -35,7 +35,7 @@ is signed now; the name of who signed by a button stands there in letters.
 | Video | The film with buttons of the page: **Play**, one frame back or forward, **Half speed**, and where it is. It opens paused where the chosen part (`Trim`) begins and stops where that ends; with the slider one comes to the rest. The browser's own buttons aren't there, as they would give the file out without a line in the log. A kind that the browser can't play says so |
 | Any other file | Its name and size, and **Download** |
 | No file in the store | "File not found" and its name. Everything else about the item still shows |
-| The note holds the file | `convertDocumentNote` makes a file of it first, for whoever chooses it. When the note has only an address where the file lies, or can't be read, it says so. Such an address the page doesn't open: it asks no other server for anything, so the Windows app fetches the file |
+| The note holds the file | `convertDocumentNote` makes a file of it first, for whoever chooses it. When the note has only an address where the file lies, or can't be read, it says so. Such an address the page doesn't open: it asks no other server for anything. The Windows app fetches the file, but only from the practice's own server or its own computer; one that lies elsewhere somebody gets and imports |
 
 ## What it checks, asks and saves
 

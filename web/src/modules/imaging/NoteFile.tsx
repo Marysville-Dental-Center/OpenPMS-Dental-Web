@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A document of an interface whose note still holds the file. Whoever chooses it first has a file made of it, as in the Windows app
-// (ControlImageDisplay.cs, DownloadDocumentNoteFile). One whose note has only an address the Windows app fetches: this page may ask no other
-// server for anything.
+// (ControlImageDisplay.cs, DownloadDocumentNoteFile). One whose note has only an address the Windows app fetches, when that is on the practice's
+// own server (NoteFileAddress.cs): this page may ask no other server for anything.
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
@@ -37,7 +37,8 @@ export function NoteFile({ view }: { view: Schemas["DocumentView"] }) {
     return (
       <Empty title="The file of this document isn't here yet">
         <p>
-          Its note has only an address where the file lies. Choose it once in the Windows app, which fetches the file.
+          Its note has only the address where the file lies. If that is on the practice's own server, choose the document
+          once in the Windows app, which fetches the file. Otherwise get the file from there, and import it here.
         </p>
       </Empty>
     );
