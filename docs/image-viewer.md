@@ -3,7 +3,8 @@
 **What this is.** How the page shows X-rays at their full depth: what the component `web/src/ui/image-viewer` takes and does, which rules of the Windows
 app it follows, in which form the web server should send pixels, and how all this was tried and measured.
 
-**Status.** 2026-12-31. The component is built and tried in Chromium without a graphics card. No page uses it yet, and the web server doesn't send pixels yet.
+**Status.** 2026-12-31. The component is built and tried in Chromium without a graphics card. No page uses it yet. `crates/pixels` makes the form
+below of a PNG or JPEG; the web server doesn't send it yet.
 
 ## The component
 
@@ -52,7 +53,7 @@ of the graphics card. The grays that are mixed are the same.
 
 ## What the web server should send
 
-A proposal; `trial/pixelForm.ts` reads it. One answer for one image, `application/octet-stream`, never kept (`Cache-Control: no-store`). All numbers are little-endian.
+`crates/pixels` writes it, `trial/pixelForm.ts` reads it. One answer for one image, `application/octet-stream`, never kept (`Cache-Control: no-store`). All numbers are little-endian.
 
 | Byte | Holds |
 |---|---|
@@ -73,6 +74,8 @@ A proposal; `trial/pixelForm.ts` reads it. One answer for one image, `applicatio
 - **Compressed** by `Content-Encoding`: zstd where the browser takes it, else gzip at its fastest level. The browser undoes it beside the page's work.
 - **The web server has done before:** bits that don't belong to a sample are cleared; signed values are moved up by half their range; fewer than 8 bits are moved up to 8;
   the byte that fills up an odd length is dropped; color DICOM becomes gray as in the Windows app. Other depths stay as they are, the viewer knows 9 to 16.
+- **Not in this form:** a PNG or JPEG in color or partly see-through. `crates/pixels` says so, and the browser can show the file itself. One that is damaged, cut off or larger
+  than 8192 x 8192 points is refused with a reason. The size of a pixel that a PNG or JPEG names is mostly that of a screen, so 0 is sent.
 - **No name, number or date** is in it. Window, turn, flip and scale are values of the document and its drawings and come with them from the API.
 - **The size of a pixel** in a DICOM file is measured at the sensor, not at the tooth. The Windows app doesn't use it for measuring, only the scale that somebody has
   set. The page should do the same and show a length from the file only with a word about it.

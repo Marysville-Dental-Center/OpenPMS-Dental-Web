@@ -132,6 +132,11 @@ Translated from C# of Open PMS - Dental, to show images as it does:
       OpenPmsDental/User Controls/ControlImageDisplay.cs (DrawMountOne)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
 
+  crates/pixels/src/jpeg.rs (check, next_marker)
+      from CheckStream, CheckFrameHeader and FindMarker in
+      OpenPmsDentalBusiness/Imaging/DicomFrameDecoders.cs, the fork's own part,
+      AGPL-3.0-or-later
+
 When more code, tooth models or other files are taken over from Open PMS - Dental,
 they are named here, with their place and their license: Open Dental's part is
 under the GNU General Public License, version 2 or (at your option) any later
