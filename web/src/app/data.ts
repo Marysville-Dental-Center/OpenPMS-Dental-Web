@@ -59,12 +59,18 @@ export function newMemory(): QueryClient {
 
 /**
  * Reads an operation of the API and keeps its answer up to date. `shown` says which patients and days are on the screen, so that other
- * people's changes don't make it read for nothing.
+ * people's changes don't make it read for nothing. `isReread`: the same patient's screen, only another day or part of it, so that the audit
+ * trail doesn't say that somebody opened the patient again.
  */
 export function useApi<N extends Name>(
   name: N,
   inputs: Inputs<N>,
-  { shown, isOn = true, keepsLast = false }: { shown?: Shown; isOn?: boolean; keepsLast?: boolean } = {},
+  {
+    shown,
+    isOn = true,
+    keepsLast = false,
+    isReread = false,
+  }: { shown?: Shown; isOn?: boolean; keepsLast?: boolean; isReread?: boolean } = {},
 ): UseQueryResult<Answer<Operations[N]["Answer"]>> {
   return useQuery({
     queryKey: [name, inputs],
@@ -72,7 +78,11 @@ export function useApi<N extends Name>(
     meta: { operation: name, shown } satisfies Meta,
     queryFn: async ({ client, queryKey, signal }) => {
       const before = client.getQueryData<Answer<Operations[N]["Answer"]>>(queryKey);
-      const options = { signal, background: before !== undefined, ...(before?.etag && { ifNoneMatch: before.etag }) };
+      const options = {
+        signal,
+        background: isReread || before !== undefined,
+        ...(before?.etag && { ifNoneMatch: before.etag }),
+      };
       // The types of `ask` ask for inputs only where there are any; here they always come.
       const now = await (
         ask as (name: N, inputs: Inputs<N>, options: object) => Promise<Answer<Operations[N]["Answer"]>>
