@@ -103,6 +103,13 @@ test("a field with its list of values", async () => {
       ],
     }),
   );
+  press("Add");
+  await screen.findByRole("heading", { name: "New Appointment Field Def" });
+  fireEvent.change(panel().getByLabelText(/^Field Name/), { target: { value: "Ride" } });
+  press("Save");
+  await waitFor(() =>
+    expect(last("POST /api/v1/apptfielddefs")?.body).toEqual({ FieldName: "Ride", FieldType: "Text", ItemOrder: 2 }),
+  );
 });
 
 test("a type with its time, its procedures and its color", async () => {

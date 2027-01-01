@@ -19,6 +19,7 @@ import { fromField, toField } from "../colors";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import lists from "../lists/Lists.module.css";
+import { nextOrder } from "../order";
 import { RecordPanel } from "../RecordPanel";
 import { changed, useTable } from "../table";
 import styles from "./Chart.module.css";
@@ -51,8 +52,6 @@ export const Ortho = () => (
 );
 
 const byOrder = (one: { ItemOrder: number }, other: { ItemOrder: number }) => one.ItemOrder - other.ItemOrder;
-const nextOrder = (rows: readonly { ItemOrder: number }[]) =>
-  Math.max(-1, ...rows.map(({ ItemOrder }) => ItemOrder)) + 1;
 const Swatch = ({ color }: { color: number | undefined }) =>
   color === undefined ? null : <i className={styles.swatch} style={{ backgroundColor: toField(color) }} />;
 

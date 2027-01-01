@@ -12,6 +12,7 @@ import { Empty } from "../../ui/States";
 import { faultText, useListsAgain } from "./asking";
 import { type EditColumn, EditList } from "./EditList";
 import { ListPage } from "./ListPage";
+import { nextOrder } from "./order";
 import { RecordPanel } from "./RecordPanel";
 import { changed, type Table, useTable } from "./table";
 
@@ -101,7 +102,7 @@ export function ApptFieldDefs() {
           const shown = row && { ...row, PickList: first.PickList };
           const Body = shown ? changed(body, shown) : body;
           const withLines = "PickList" in Body ? { ...Body, PickList: PickList.replace(/\n/g, "\r\n") } : Body;
-          return save(row, withLines);
+          return save(row, row ? withLines : { ...withLines, ItemOrder: nextOrder(rows) });
         }}
         isSaving={isSaving}
         onClose={close}

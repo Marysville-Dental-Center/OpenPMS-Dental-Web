@@ -23,6 +23,7 @@ import { changedSince, isLike, useNewest } from "./draft";
 import { type EditColumn, EditList } from "./EditList";
 import { type Conflicts, OperatoryConflicts } from "./OperatoryConflicts";
 import { changesOf, draftOf, faultOf, inOrder, type Operatory, placesOf, providersFor } from "./operatory";
+import { nextOrder } from "./order";
 import { RecordPanel } from "./RecordPanel";
 import styles from "./Setup.module.css";
 
@@ -75,6 +76,7 @@ export function Operatories() {
         practice={lists}
         clinics={clinics}
         ClinicNum={clinic > noClinic ? clinic : null}
+        place={nextOrder(items)}
         onClose={close}
       />,
     ).then((isOpen) => isOpen && setNow(row ? keyOf(row) : null));
@@ -176,6 +178,7 @@ function OperatoryPanel({
   practice,
   clinics,
   ClinicNum,
+  place,
   onClose,
 }: {
   row: Operatory | undefined;
@@ -183,6 +186,7 @@ function OperatoryPanel({
   clinics: Clinics;
   /** For a new one: the clinic whose operatories are shown. */
   ClinicNum: number | null;
+  place: number;
   onClose: () => void;
 }) {
   const { missing } = useRights();
@@ -205,7 +209,7 @@ function OperatoryPanel({
     const saved =
       Body && version
         ? await update.save({ Path, Body }, { etag: version.etag, screens: [all] })
-        : await create.save({ Body: draft }, { screens: [all] });
+        : await create.save({ Body: { ...draft, ItemOrder: place } }, { screens: [all] });
     if (saved.ok) return null;
     return saved.error instanceof ApiError && saved.error.code === "in_use" ? inUse : faultText(saved.error);
   };

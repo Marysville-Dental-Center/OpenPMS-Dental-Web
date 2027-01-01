@@ -73,8 +73,8 @@ test("the order is saved with the whole list", async () => {
   expect(last("PUT /api/v1/operatories")?.ifMatch).toMatch(/^"/);
 });
 
-test("appointments get their providers anew, and a new one begins empty", async () => {
-  openAt("/setup/appointments/operatories", { has: ["Setup", "AppointmentEdit"] });
+test("appointments get their providers anew, and a new one begins empty and stands last", async () => {
+  const { last } = openAt("/setup/appointments/operatories", { has: ["Setup", "AppointmentEdit"] });
   await table();
   press("Op 1");
   await screen.findByRole("heading", { name: "Edit Operatory" });
@@ -83,6 +83,9 @@ test("appointments get their providers anew, and a new one begins empty", async 
   press("Add");
   await screen.findByRole("heading", { name: "New Operatory" });
   expect(panel().queryByRole("button", { name: /^Update provs/ })).toBeNull();
+  fireEvent.change(panel().getByLabelText(/^Op Name/), { target: { value: "Op last" } });
+  press("Save");
+  await waitFor(() => expect(last("POST /api/v1/operatories")?.body?.ItemOrder).toBeGreaterThan(1));
 });
 
 test("operatories of one name are told apart by the abbreviation, and by the number where that is the same too", () => {

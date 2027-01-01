@@ -11,7 +11,7 @@ A view says which operatories and providers stand in the book, and what an appoi
 
 | | Rule | Read in |
 |---|---|---|
-| The list | In the order of the book, with clinic, provider, hygienist, Is Hygiene and hidden ones; by clinic. The order is saved with the whole list | `FormOperatories:42`, `FormOperatories:456` |
+| The list | In the order of the book, with clinic, provider, hygienist, Is Hygiene and hidden ones; by clinic. The order is saved with the whole list; a new one stands last | `FormOperatories:42`, `FormOperatories:456` |
 | One | The name can't be blank; at most 5 letters of abbreviation. Providers: those of the clinic and those of none | `FormOperatoryEdit:93`, `FormOperatoryEdit:232` |
 | Is Hidden | Not while it has future appointments; the server knows. Operatories are never deleted | `FormOperatoryEdit:237` |
 | Update provs on future appts | The appointments from today on take the providers of the schedule. Needs `AppointmentEdit`. It says how many were changed and how many stayed | `FormOperatoryEdit:118` |
