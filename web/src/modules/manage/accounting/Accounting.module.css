@@ -80,6 +80,7 @@
 
 /* It goes sideways and down in itself, and not the page */
 .marked {
+  container: marked / inline-size;
   overflow: auto;
   max-height: max(16rem, calc(100dvh - 30rem));
   border: 1px solid var(--stroke);
@@ -106,6 +107,15 @@
   background: var(--surface-raised);
   color: var(--text-secondary);
   font-size: var(--text-small);
+}
+
+/* Beside a list on a tablet there is little room. */
+@container marked (max-width: 30rem) {
+  .table th,
+  .table td {
+    padding-inline: var(--space-1);
+    font-size: var(--text-small);
+  }
 }
 
 .table .number {

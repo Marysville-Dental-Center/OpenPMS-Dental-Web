@@ -8,6 +8,7 @@ import { makeAlerts } from "./made-up/alerts.mjs";
 import { types } from "./made-up/card.mjs";
 import { makeCertifications } from "./made-up/certifications.mjs";
 import { makeClock } from "./made-up/clock.mjs";
+import { makeKiosks } from "./made-up/kiosks.mjs";
 import { makeMaintenance } from "./made-up/maintenance.mjs";
 import { buttons, elements, makeMessages } from "./made-up/messages.mjs";
 import { makePostcards } from "./made-up/postcards.mjs";
@@ -73,6 +74,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
   const store = makeSupplies({ now, refuse, isTracking: office.isTracking });
   const alerts = makeAlerts({ now, refuse });
   const certifications = makeCertifications({ now, refuse });
+  const kiosks = makeKiosks({ now, refuse });
   const postcards = makePostcards({ now, refuse });
   const accounting = makeAccounting({ now, refuse });
   const maintenance = makeMaintenance({ now, refuse });
@@ -87,6 +89,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     ...accounting.shared,
     ...postcards.routes,
     ...certifications.routes,
+    ...kiosks.routes,
   }).map(([name, give]) => [new RegExp(`^${name.replaceAll("{}", "(\\d+)")}$`), give] as const);
   const asked: Asked[] = [];
   const users = [
@@ -210,6 +213,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     accounting,
     postcards,
     certifications,
+    kiosks,
     office,
     asked,
     hear,

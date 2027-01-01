@@ -6,6 +6,7 @@ import { makeAlerts } from "./alerts.mjs";
 import { types } from "./card.mjs";
 import { makeCertifications } from "./certifications.mjs";
 import { makeClock } from "./clock.mjs";
+import { makeKiosks } from "./kiosks.mjs";
 import { makeMaintenance } from "./maintenance.mjs";
 import { buttons, elements, makeMessages } from "./messages.mjs";
 import { makePostcards } from "./postcards.mjs";
@@ -75,9 +76,10 @@ export const looks = [
   "/accounting?account=1",
   "/postcards",
   "/certifications?employee=1",
+  "/kiosk",
 ];
 const openRow = (words) =>
-  `(() => { const one = [...document.querySelectorAll('[role="row"]')].find((row) => row.textContent.includes("${words}")); one?.firstElementChild.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); return Boolean(document.querySelector("aside h2")); })()`;
+  `(() => { const one = [...document.querySelectorAll('[role="row"]')].find((row) => row.textContent.includes("${words}")); [...(one?.children ?? [])].find((cell) => !cell.querySelector("input, button"))?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); return Boolean(document.querySelector("aside h2")); })()`;
 const press = (words) =>
   `(() => { const one = [...document.querySelectorAll("button")].find((one) => one.textContent === "${words}"); one?.click(); return Boolean(one); })()`;
 export const opened = [
@@ -123,6 +125,7 @@ export function begin({ change }) {
   const { "POST /records/Names": _, ...alertRoutes } = alerts.routes;
   const certifications = makeCertifications({ now, refuse, change });
   made.Defs = [...types, ...categories, ...certifications.lists.Defs];
+  const kiosks = makeKiosks({ now, refuse, change });
   const postcards = makePostcards({ now, refuse });
   const accounting = makeAccounting({ now, refuse, change });
   const maintenance = makeMaintenance({ now, refuse, change, file: (type, bytes) => new File(type, bytes) });
@@ -145,6 +148,7 @@ export function begin({ change }) {
         ...accounting.routes,
         ...postcards.routes,
         ...certifications.routes,
+        ...kiosks.routes,
         ...Object.fromEntries(settings),
       }).map(([name, give]) => [name, (asked) => give({ ...asked, ifMatch: asked.request.headers["if-match"] })]),
     ),

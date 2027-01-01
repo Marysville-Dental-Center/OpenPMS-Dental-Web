@@ -1400,6 +1400,8 @@ Where both programs show or do something else with the same data, although the w
 | `cards` | Next Charge Date counts from the start date, also when that is over | It counts from today then | It stays so |
 | `repeat-charge` | Manual adds the procedure, and Delete deletes the charge, at once | Both ask first | It stays so |
 | `card-entry` | After the approval the payment window is saved | The server writes the payment with the approval | It stays so |
+| `kiosk` | The computer itself becomes a kiosk, for one patient after the other | The page shows the kiosks, and loads and clears them. A browser is none itself | The web server can hold a browser for one patient after the other, with a save for each form |
+| `kiosk` | Delete stands at a kiosk only where the window was opened from Setup. The row that is marked shows the patient and the forms | Delete is there for everybody, under "…", after a question. The patient and the forms stand in each row | It stays so |
 
 ## How this was made, and how far to trust it
 
