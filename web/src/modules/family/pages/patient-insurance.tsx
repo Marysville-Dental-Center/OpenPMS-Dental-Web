@@ -4,6 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { PageProps } from "../../../app/built";
 import { Link } from "../../../app/Link";
+import { elsewhere } from "../../../app/otherProgram";
 import { addressFor } from "../../../app/places";
 import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
@@ -43,7 +44,7 @@ function Shown({ answer, lists, trouble, onScreen }: ShownPatient) {
   const today = useToday();
   const { missing } = useRights();
   const { insurance } = useMemo(
-    () => cardActions(answer, { missing, isElsewhere: lists.isElsewhere }),
+    () => cardActions(answer, { missing, isElsewhere: lists.isElsewhere, isFamilyElsewhere: lists.isFamilyElsewhere }),
     [answer, missing, lists],
   );
   const summary = useSummary(answer);
@@ -107,6 +108,7 @@ function Shown({ answer, lists, trouble, onScreen }: ShownPatient) {
           plan={discount}
           onEdit={doing["Discount Plan"] ?? (() => {})}
           onDrop={doing["Drop Discount Plan"] ?? (() => {})}
+          {...(lists.isFamilyElsewhere && { off: { why: elsewhere } })}
         />
       )}
       {coverages.length === 0 && !discount && pending.length === 0 && (

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import type { Lists } from "./lists";
-import { comeFromElsewhere, isWorksLinked, worksMode } from "./otherProgram";
+import { comeFromElsewhere, hasSmallFamily, isWorksLinked, worksMode } from "./otherProgram";
 
 type Known = Lists<"HL7Defs" | "Programs" | "ProgramProperties">;
 const works = (mode: string | null, Enabled = true) => ({
@@ -46,4 +46,13 @@ test("where an HL7 definition is on, only what it says counts", () => {
   const others = [hl7("Show", "HL7v2_6", false), hl7("Hide", "MedLabv2_3")];
   expect(comeFromElsewhere(listsOf(works("1"), ...others))).toBe(false);
   expect(comeFromElsewhere(listsOf(works("0"), ...others))).toBe(true);
+});
+
+test("the small Family module is that of tight mode and of a definition that hides the demographics, and of nothing else", () => {
+  const modes = ["0", "1", "2"].map((mode) => hasSmallFamily(listsOf(works(mode))));
+  expect(modes).toEqual([true, false, false]);
+  const kinds = ["Hide", "Show", "Change", "ChangeAndAdd"];
+  for (const mode of ["0", "1", "2"])
+    expect(kinds.map((kind) => hasSmallFamily(listsOf(works(mode), hl7(kind))))).toEqual([true, false, false, false]);
+  expect(hasSmallFamily(listsOf(works("1"), hl7("Hide", "MedLabv2_3")))).toBe(false);
 });

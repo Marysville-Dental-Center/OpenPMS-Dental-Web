@@ -450,6 +450,24 @@ test("dropping a discount plan asks once, and may keep the note about the patien
   expect(await screen.findByText("Dropped.")).toBeTruthy();
 });
 
+test("where the other program has the families too, a discount plan is shown and not changed", async () => {
+  own = {
+    DiscountPlanSub: { DiscountSubNum: 4, PatNum: 912, DiscountPlanNum: 1, SubNote: "" },
+    DiscountPlan: { ...savings, ExamFreqLimit: 2 },
+  };
+  rows.HL7Defs = [{ HL7DefNum: 1, IsEnabled: true, InternalType: "HL7v2_6", ShowDemographics: "Hide" }] as never;
+  try {
+    open();
+    const plan = within(await card("Sample Savings"));
+    for (const name of ["Edit", "Drop"])
+      expect(plan.getByRole("button", { name }).getAttribute("aria-disabled"), name).toBe("true");
+    expect(plan.getAllByText("Patients come from the other program.")).toHaveLength(2);
+    await expectNoAxeFaults();
+  } finally {
+    delete rows.HL7Defs;
+  }
+});
+
 test("a discount plan that somebody else has changed since one was asked isn't dropped", async () => {
   const theirs = { DiscountSubNum: 4, PatNum: 912, DiscountPlanNum: 1, SubNote: "Paid by card" };
   own = { DiscountPlanSub: { ...theirs, SubNote: "" }, DiscountPlan: { ...savings, ExamFreqLimit: 2 } };

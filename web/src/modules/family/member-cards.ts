@@ -52,9 +52,13 @@ export interface MemberAction extends Blocked {
 
 const first = "Make another member the guarantor first.";
 
-/** Why it can't be done for this member, whatever one may do. Each of these is also refused by the API. */
-function reason(name: MemberActionName, member: MemberCard, answer: Answer, isElsewhere: boolean): string | undefined {
-  if (isElsewhere && name === "Delete") return elsewhere;
+/** What another program has, as the lists say it. */
+type Elsewhere = Partial<Pick<Lists, "isElsewhere" | "isFamilyElsewhere">>;
+
+/** Why it can't be done for this member, whatever one may do. Each of these is also refused by the API, but for what another program has. */
+function reason(name: MemberActionName, member: MemberCard, answer: Answer, other: Elsewhere): string | undefined {
+  if (other.isElsewhere && name === "Delete") return elsewhere;
+  if (other.isFamilyElsewhere && (name === "Set Guarantor" || name === "Move to another family")) return elsewhere;
   if (!member.isGuarantor) return undefined;
   const others = answer.Family.Members.filter((one) => one.PatNum !== member.PatNum && one.PatStatus !== "Deleted");
   if (name === "Set Guarantor") return `${member.firstName} is the guarantor already.`;
@@ -74,13 +78,13 @@ export function memberActions(
   member: MemberCard,
   answer: Answer,
   missing: Rights["missing"],
-  isElsewhere = false,
+  other: Elsewhere = {},
 ): readonly MemberAction[] {
   const locked = missing("PatientEdit");
   const isLocked = Boolean(locked.needs || locked.why);
   return memberActionNames.map((name) => {
     if (isLocked) return { name, ...locked };
-    const why = reason(name, member, answer, isElsewhere);
+    const why = reason(name, member, answer, other);
     return why ? { name, why } : { name };
   });
 }

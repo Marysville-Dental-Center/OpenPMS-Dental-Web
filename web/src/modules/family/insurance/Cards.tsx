@@ -5,7 +5,7 @@ import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
-import { Button } from "../../../ui/Button";
+import { type Blocked, Button } from "../../../ui/Button";
 import { Card, Facts } from "../../../ui/Card";
 import { useToday } from "../../../ui/dates";
 import { Mark, type MarkKind, Meter } from "../../../ui/Mark";
@@ -263,7 +263,18 @@ export const PendingCard = ({
   </Card>
 );
 
-export function DiscountCard({ plan, onEdit, onDrop }: { plan: PlanCard; onEdit: () => void; onDrop: () => void }) {
+export function DiscountCard({
+  plan,
+  onEdit,
+  onDrop,
+  off,
+}: {
+  plan: PlanCard;
+  onEdit: () => void;
+  onDrop: () => void;
+  /** Why it is only shown. */
+  off?: Blocked;
+}) {
   const isCount = ({ value }: Line) => /^\d+$/.test(value);
   return (
     <Card
@@ -272,10 +283,10 @@ export function DiscountCard({ plan, onEdit, onDrop }: { plan: PlanCard; onEdit:
       actions={
         <>
           <Marks marks={plan.marks} />
-          <Button icon="edit" onPress={onEdit}>
+          <Button icon="edit" onPress={onEdit} {...off}>
             Edit
           </Button>
-          <Button kind="danger" onPress={onDrop}>
+          <Button kind="danger" onPress={onDrop} {...off}>
             Drop
           </Button>
         </>

@@ -83,7 +83,7 @@ export function MemberCards({
           <Member
             key={member.PatNum}
             member={member}
-            menu={memberActions(member, answer, missing, lists.isElsewhere).flatMap((one) => [
+            menu={memberActions(member, answer, missing, lists).flatMap((one) => [
               ...(begins.has(one.name) ? (["line"] as const) : []),
               entryOf(one, doing(member.PatNum)),
             ])}

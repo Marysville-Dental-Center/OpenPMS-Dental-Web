@@ -46,7 +46,7 @@ function Shown({ answer, patient, lists, trouble, onScreen }: ShownPatient) {
   const router = useRouter();
   const { missing } = useRights();
   const actions = useMemo(
-    () => cardActions(answer, { missing, isElsewhere: lists.isElsewhere }),
+    () => cardActions(answer, { missing, isElsewhere: lists.isElsewhere, isFamilyElsewhere: lists.isFamilyElsewhere }),
     [answer, missing, lists],
   );
   const { contact, rest, fields } = useMemo(

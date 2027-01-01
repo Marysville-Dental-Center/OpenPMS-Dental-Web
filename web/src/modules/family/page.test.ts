@@ -257,8 +257,8 @@ test("a payor type is checked in the order of the Windows app (33)", () => {
 
 const names = (actions: readonly ({ name: string } & Blocked)[]) =>
   actions.map(({ name, needs, why }) => [name, needs ?? why].filter(Boolean).join(": "));
-const cards = (more: Partial<Answer> = {}, missing = may, isElsewhere = false) =>
-  cardActions(familyOf(more), { missing, isElsewhere });
+const cards = (more: Partial<Answer> = {}, missing = may, isElsewhere = false, isFamilyElsewhere = false) =>
+  cardActions(familyOf(more), { missing, isElsewhere, isFamilyElsewhere });
 
 test("without the permission a button goes under ... and names it there (34)", () => {
   const needs = missingIn([], "PatientEdit").needs;
@@ -289,7 +289,40 @@ test("another reason leaves an action where it is: a discount plan, no super fam
   expect(names(cards({}, may, true).clones.buttons)).toEqual([`Add: ${elsewhere}`]);
   const answer = familyOf();
   const ben = memberCards(answer, listsOf(), today).find((card) => card.PatNum === 913);
-  expect(ben && names(memberActions(ben, answer, may, true)).at(-1)).toBe(`Delete: ${elsewhere}`);
+  expect(ben && names(memberActions(ben, answer, may, { isElsewhere: true })).at(-1)).toBe(`Delete: ${elsewhere}`);
+});
+
+test("where the other program has the families too, nobody moves and no super family or discount plan changes", () => {
+  const mayAll: typeof may = (permission) => missingIn([{ PermType: permission }], permission);
+  const more = {
+    DiscountPlanSub: {},
+    Family: { Guarantor: 912, SuperFamily: 916, Members: familyOf().Family.Members },
+  };
+  const { page, insurance, "super family": superFamily } = cards(more, mayAll, true, true);
+  expect(names([...superFamily.buttons, ...superFamily.menu])).toEqual([
+    `Add: ${elsewhere}`,
+    `Remove: ${elsewhere}`,
+    `Disband: ${elsewhere}`,
+  ]);
+  expect(names(insurance.menu)).toEqual([
+    "Plans for Family",
+    `Discount Plan: ${elsewhere}`,
+    `Drop Discount Plan: ${elsewhere}`,
+  ]);
+  // The patient's own data are changed in the Chart too, in the Windows app.
+  expect(names(page.buttons)).toEqual(["Communication", "Edit patient"]);
+  const answer = familyOf();
+  const ben = memberCards(answer, listsOf(), today).find((card) => card.PatNum === 913);
+  const all = { isElsewhere: true, isFamilyElsewhere: true };
+  expect(ben && names(memberActions(ben, answer, may, all))).toEqual([
+    "Edit patient",
+    "Family relationships",
+    `Set Guarantor: ${elsewhere}`,
+    `Move to another family: ${elsewhere}`,
+    `Delete: ${elsewhere}`,
+  ]);
+  // In full mode the Windows app has its whole module, and there they move.
+  expect(names(cards(more, may, true)["super family"].buttons)).toEqual(["Add"]);
 });
 
 test("insurance that waits, and a discount plan that has ended, are cards too; an empty row stays empty (1)", () => {

@@ -34,7 +34,16 @@ export function comeFromElsewhere(lists: Lists<"HL7Defs" | "Programs" | "Program
   return sender ? sender.ShowDemographics !== "ChangeAndAdd" : isWorksLinked(lists);
 }
 
-/** Why nobody is added then. */
+/**
+ * Whether the Windows app shows its small Family module, which has the fee schedule and nothing else (FormOpenDental.SetModuleSelectedCore): for
+ * an HL7 definition that hides the demographics, and without one in tight mode of eClinicalWorks. Nobody moves or leaves a family there.
+ */
+export function hasSmallFamily(lists: Lists<"HL7Defs" | "Programs" | "ProgramProperties">): boolean {
+  const sender = patientInterface(lists);
+  return sender ? sender.ShowDemographics === "Hide" : worksMode(lists) === "Tight";
+}
+
+/** Why it can't be done here then. */
 export const elsewhere = "Patients come from the other program.";
 
 /** For a button that adds patients. Until the lists are there nothing holds it back, as with permissions: the form waits for them too. */

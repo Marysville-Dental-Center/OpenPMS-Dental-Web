@@ -10,7 +10,7 @@ import {
   prefOf,
   useLists,
 } from "../../app/lists";
-import { comeFromElsewhere } from "../../app/otherProgram";
+import { comeFromElsewhere, hasSmallFamily } from "../../app/otherProgram";
 import { displayFields } from "./display-fields";
 
 const names = [
@@ -96,6 +96,11 @@ export class Lists {
   /** Another program sends the patients here, so none are added, deleted or cloned in this one. */
   get isElsewhere(): boolean {
     return comeFromElsewhere(this.#rows);
+  }
+
+  /** The other program has the families too: nothing is changed in who belongs together, nor in the discount plan. */
+  get isFamilyElsewhere(): boolean {
+    return hasSmallFamily(this.#rows);
   }
 
   /** "CA" and "GB" have words of their own for some fields. */

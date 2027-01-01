@@ -21,6 +21,8 @@ export interface CardSituation {
   missing: Rights["missing"];
   /** Another program sends the patients here, so none are added or deleted. */
   isElsewhere: boolean;
+  /** It has the families too, so they aren't changed here either, nor a discount plan. */
+  isFamilyElsewhere: boolean;
 }
 
 const isLocked = ({ needs }: Blocked): boolean => needs !== undefined;
@@ -30,12 +32,16 @@ function arrange(buttons: readonly CardAction[], menu: readonly CardAction[] = [
 }
 
 /** In the order in which the Windows app has them. */
-export function cardActions(answer: Answer, { missing, isElsewhere }: CardSituation): Record<CardName, CardActions> {
+export function cardActions(
+  answer: Answer,
+  { missing, isElsewhere, isFamilyElsewhere }: CardSituation,
+): Record<CardName, CardActions> {
   const edit = missing("PatientEdit");
   // The permission comes before any other reason.
   const unless = (why: string | false | undefined, locked: Blocked = {}): Blocked =>
     locked.needs || locked.why ? locked : why ? { why } : {};
   const notHere = unless(isElsewhere && elsewhere, edit);
+  const closed = isFamilyElsewhere && elsewhere;
 
   const isCovered = (answer.Insurance ?? []).some((one) => one.PatNum === answer.PatNum && one.Items.length > 0);
   const hasDiscountPlan = Boolean(answer.DiscountPlanSub);
@@ -55,8 +61,11 @@ export function cardActions(answer: Answer, { missing, isElsewhere }: CardSituat
       ],
       [
         { name: "Plans for Family" },
-        { name: "Discount Plan", ...unless(isCovered && "Cannot add discount plan when patient has insurance.") },
-        { name: "Drop Discount Plan", ...unless(!hasDiscountPlan && "This patient has no discount plan.") },
+        {
+          name: "Discount Plan",
+          ...unless(closed || (isCovered && "Cannot add discount plan when patient has insurance.")),
+        },
+        { name: "Drop Discount Plan", ...unless(closed || (!hasDiscountPlan && "This patient has no discount plan.")) },
       ],
     ),
     information: arrange(
@@ -68,16 +77,18 @@ export function cardActions(answer: Answer, { missing, isElsewhere }: CardSituat
       ],
     ),
     "super family": arrange(
-      [{ name: "Add", ...edit }],
+      [{ name: "Add", ...unless(closed, edit) }],
       [
         {
           name: "Remove",
           ...unless(
-            alone || (SuperFamily === answer.Family.Guarantor && "You cannot delete the head of a super family."),
+            closed ||
+              alone ||
+              (SuperFamily === answer.Family.Guarantor && "You cannot delete the head of a super family."),
             edit,
           ),
         },
-        { name: "Disband", ...unless(alone, { ...edit, ...missing("SuperFamilyDisband") }) },
+        { name: "Disband", ...unless(closed || alone, { ...edit, ...missing("SuperFamilyDisband") }) },
       ],
     ),
     clones: arrange(

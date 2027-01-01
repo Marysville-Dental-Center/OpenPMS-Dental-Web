@@ -19,7 +19,7 @@ Where the web app does something else, the text says what the web app does; "que
 | 404, or the patient has the status Deleted | "Selected patient has been deleted by another workstation." The patient leaves the recent list; nobody is selected | CF.Reads `PatientIsGone` |
 | 403 `patient_archived` (archived patient, no `ArchivedPatientSelect`) | Nobody is selected; the message names the missing permission (question 11) | CF.Reads |
 | Without `FamilyModule` | The module doesn't open; the refusal names the permission. Nothing of the patient is asked for | `FormOpenDental.cs` `IsModuleAuthorized` |
-| An HL7 interface whose `ShowDemographics` is `Hide`, or eClinicalWorks in tight mode | A different, reduced module: only the patient's fee schedule (question 2) | `User Controls/ContrFamilyEcw.cs` |
+| An HL7 interface whose `ShowDemographics` is `Hide`, or eClinicalWorks in tight mode | A different, reduced module: only the patient's fee schedule (question 2). Here the page shows all it has, and what can't be changed in the Windows app then is off, each with "Patients come from the other program.": Add, Delete, Clones, Set Guarantor, Move to another family, Add, Remove and Disband of a super family, Discount Plan and dropping it. Edit patient, referrals and popups stay, as other windows open them | `FormOpenDental.cs:4304` (`Hide`), `:4317` (tight mode), `User Controls/ContrFamilyEcw.cs` |
 | Popups of the patient | Come with the same answer (`PopUps`); `popups` shows them | CF 695 |
 
 After the patient is shown, two things are put right (CF.Reads `MendInsurance`), each tried once per patient shown:
@@ -635,7 +635,7 @@ Decided on 2026-12-31. The numbers start at 2; there is no question 1.
 
 | No. | Question | Answer |
 | --- | --- | --- |
-| 2 | The reduced module for eClinicalWorks or HL7 `Hide` (45) has no place in the inventory | Left out at first; the fee schedule is in `patient-edit`. It comes up again with the HL7 setup |
+| 2 | The reduced module for eClinicalWorks or HL7 `Hide` (45) has no place in the inventory | The whole page stands there, and what the reduced module has no way to change is off; the fee schedule is in `patient-edit` |
 | 3 | HL7 or eClinicalWorks turns Add, Delete and Clones off; Windows gives no reason | Say: "Patients come from the other program." |
 | 4 | A move to the same family does nothing and says nothing. Super Family Add and Remove ask nothing | Say that the family is the same. Name the new state after saving, no question |
 | 5 | When does a checkbox field show "X"? | For the value "1", in Patient Information and in Super Family |
