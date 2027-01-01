@@ -7,6 +7,7 @@ import { Link } from "../../../app/Link";
 import { troubleOf } from "../../../app/problems";
 import { PageHead } from "../../../ui/Card";
 import { Empty, Failed, Loading } from "../../../ui/States";
+import { EligibilityFile, EncounterFile } from "../ArizonaFiles";
 import type { Definition } from "../choices";
 import { ErasReport } from "../ErasReport";
 import { type Names, useNames } from "../names";
@@ -20,6 +21,8 @@ import styles from "./report.module.css";
 const lists: Readonly<Record<string, { title: string; List: ComponentType<{ names: Names }> }>> = {
   "eras-automatically-processed": { title: "ERAs Automatically Processed", List: ErasReport },
   "supply-usage": { title: "Supply Usage", List: SupplyReport },
+  "eligibility-file": { title: "Eligibility File", List: EligibilityFile },
+  "encounter-file": { title: "Encounter File", List: EncounterFile },
   "referred-procedure-tracking": { title: "Referred Procedure Tracking", List: ReferredReport },
 };
 

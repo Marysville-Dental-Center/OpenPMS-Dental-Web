@@ -450,6 +450,7 @@ export interface Schemas {
   DocumentsAdopted: { Items: Array<Schemas["Document"]>; CountRecategorized: number };
   DroppedPlanEstimatesResult: { Mode: "Check" | "Fix"; NumberFound: number; Procedures: number; StillToCompute: number; Log: string };
   DrawingMode: "DirectX" | "Simple2D" | "OpenGL";
+  DroppedPlanEstimatesResult: { Mode: "Check" | "Fix"; NumberFound: number; Procedures: number; StillToCompute: number; Log: string };
   Dunning: { DunningNum?: number; DunMessage?: string; BillingType?: number | null; AgeAccount?: number; InsIsPending?: Schemas["YN"]; MessageBold?: string; EmailSubject?: string; EmailBody?: string; DaysInAdvance?: number; ClinicNum?: number | null; IsSuperFamily?: boolean; EmailType?: Schemas["EmailType"] };
   DunningCreate: { DunMessage: string; BillingType?: number | null; AgeAccount?: number; InsIsPending?: Schemas["YN"]; MessageBold?: string; EmailSubject?: string; EmailBody?: string; DaysInAdvance?: number; ClinicNum?: number | null; IsSuperFamily?: boolean; EmailType?: Schemas["EmailType"] };
   DunningList: { Items: Array<Schemas["Dunning"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -884,9 +885,9 @@ export interface Schemas {
   NullTextsResult: { Mode: "Check" | "Fix"; NumberFound: number; Columns: Array<{ Column: string; Count: number }>; LeftOut: Array<string>; Log: string };
   OIDInternal: { OIDInternalNum?: number; IDType?: Schemas["IdentifierType"]; IDRoot?: string };
   OIDInternalList: { Items: Array<Schemas["OIDInternal"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  OAuthType: "None" | "Google" | "Microsoft";
   OldSecurityLogsDeleted: { DeletedCount: number; IsDone: boolean };
   OldTransactionTextsResult: { Mode: "Check" | "Fix"; NumberFound: number; Texts: number; Before: string; Log: string };
-  OAuthType: "None" | "Google" | "Microsoft";
   OnlinePayment: { PayNum: number; PatNum: number; PatientName: Schemas["PatientNames"] | null; ClinicNum: number | null; PayDate: string | null; PayAmt: number; PayType: number | null; PayNote: string; PaymentSource: Schemas["CreditCardSource"]; ProcessStatus: Schemas["ProcessStat"] };
   OnlinePaymentList: { Items: Array<Schemas["OnlinePayment"]>; Count: number; Offset: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"] };
   OperatoriesMerged: { OperatoryNum: number; AptNumsMoved: Array<number> };
@@ -1160,6 +1161,8 @@ export interface Schemas {
   Program: { ProgramNum?: number; ProgName?: string; ProgDesc?: string; Enabled?: boolean; Path?: string; CommandLine?: string; Note?: string; PluginDllName?: string; ButtonImage?: string; FileTemplate?: string; FilePath?: string };
   ProgramClientCertificate: { ClinicNum: number; Source: "Imported" | "Computer" | "None"; Subject: string | null; Issuer: string | null; NotBefore: string | null; NotAfter: string | null; Thumbprint: string | null; Problem: "not_set" | "on_computer" | "unreadable" | "no_private_key" | "not_yet_valid" | "expired" | "not_for_client_sign_in" | null };
   ProgramLinkPreferences: { AccountingSoftware?: "QuickBooksOnline"; CareCreditBatchProcessDateTime?: string; CareCreditBatchPullbackDateTime?: string; TransworldServiceTimeDue?: string; TransworldServiceSendFrequency?: string; TransworldPaidInFullBillingType?: number; HL7FolderOut?: string; HL7FolderIn?: string };
+  ProgramLinksMaintenanceCheckName: "ProgramPropertiesDuplicateLocalPath" | "ProgramPropertiesDuplicatesForHQ" | "ProgramPropertiesMissingForClinic" | "AutoCodeItemsWithNoAutoCode" | "AutoCodesDeleteWithNoItems" | "ProcButtonItemsDeleteWithInvalidAutoCode" | "AutomationTriggersWithNoSheetDefs" | "ComputerPrefDuplicates" | "QuickPasteNoteWithInvalidCatNum" | "MessageButtonDuplicateButtonIndex";
+  ProgramLinksMaintenanceCheckResult: { Check: Schemas["ProgramLinksMaintenanceCheckName"]; Mode: "Check" | "Fix"; NumberFound: number; Log: string };
   ProgramSetting: { PropertyDesc: string; ClinicNum: number; Value: string | null; IsSet: boolean; IsSameAsPractice?: boolean | null; IsMasked: boolean; IsHighSecurity: boolean };
   ProgramSettingSave: { PropertyDesc: string; ClinicNum?: number; Value: string; IsHighSecurity?: boolean };
   ProgramWhole: (Schemas["Program"]) & ({ ButtonText?: string; ToolBars?: Array<Schemas["EnumToolBar"]>; PathOverrides?: Array<{ ComputerName?: string; Path?: string }>; Properties?: Array<Schemas["ProgramSetting"]>; ClientCertificates?: Array<Schemas["ProgramClientCertificate"]> });
@@ -1314,9 +1317,9 @@ export interface Schemas {
   SchedulingReleaseWindow: { DateFrom: string; DateTo: string; Days?: Array<Schemas["SchedulingWeekday"]>; Start: string; End: string };
   SchedulingWeekday: "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
   ScreenResult: { Operation: string; Result: "There" | "LeftOut" | "NotAllowed" | "Failed"; ETag?: string; AsOf?: string; Body?: Record<string, unknown>; Code?: string };
+  SearchMode: "Default" | "UseSearchButton" | "RefreshWhileTyping";
   SecurityMaintenanceCheckName: "ClinicNumMissingInvalid" | "DatesNoZeros" | "GroupPermissionInvalidNewerDays" | "PreferenceInsBillingProv" | "PreferencePracticeProv" | "ProviderMissingFromDB" | "ProviderWithInvalidFeeSched" | "UserodInvalidClinicNum" | "UserodInvalidRestrictedClinic" | "UserodWithoutPassword" | "ProviderHiddenWithClaimPayments" | "UserodDuplicateUser";
   SecurityMaintenanceCheckResult: { Check: Schemas["SecurityMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; NumberFound: number; Log: string; References?: Array<Schemas["RecordReference"]> };
-  SearchMode: "Default" | "UseSearchButton" | "RefreshWhileTyping";
   ServerDateTime: string;
   SetupMaintenanceCheckName: "DatesNoZeros" | "EbillDuplicates" | "EbillMissingDefaultEntry" | "EClipboardOrphanedSheetDefRow" | "SpecialCharactersInNotes";
   SetupMaintenanceCheckResult: { Check: Schemas["SetupMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; NumberFound: number; Log: string };
@@ -2603,11 +2606,10 @@ export interface Operations {
   reorderPlannedAppointments: { Body: { PatNum: number; AptNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   reorderProcButtons: { Body: { Items: Array<{ ProcButtonNum: number; ItemOrder: number }> }; Answer: undefined };
   reorderProviders: { Body: { ProvNums?: Array<number>; IsAlphabetized?: boolean }; Answer: undefined };
-  repairRecallTriggersWithBadCode: { Body: { Mode: "Check" | "Fix" }; Answer: { TriggersFound: number; TriggersDeleted: number } };
-  repairRecallsWithMissingType: { Body: { Mode: "Check" | "Fix" }; Answer: { RecallsFound: number; RecallTypesAdded: number } };
-  repairSupplyStock: { Answer: Schemas["SupplyStockRepaired"] };
   reorderSigButDefs: { Body: { Items: Array<{ SigButDefNum: number; ButtonIndex: number }> }; Answer: undefined };
   reorderSigElementDefs: { Body: { Items: Array<{ SigElementDefNum: number; ItemOrder: number }> }; Answer: undefined };
+  repairRecallTriggersWithBadCode: { Body: { Mode: "Check" | "Fix" }; Answer: { TriggersFound: number; TriggersDeleted: number } };
+  repairRecallsWithMissingType: { Body: { Mode: "Check" | "Fix" }; Answer: { RecallsFound: number; RecallTypesAdded: number } };
   repairSupplyStock: { Answer: Schemas["SupplyStockRepaired"] };
   replaceAppointmentTypes: { Body: Schemas["AppointmentTypeWholeListUpdate"]; Answer: Schemas["AppointmentTypeWholeList"] };
   replaceCodeGroups: { Body: Schemas["CodeGroupWholeListUpdate"]; Answer: Schemas["CodeGroupWholeList"] };
@@ -2615,6 +2617,7 @@ export interface Operations {
   replaceFieldDefLinks: { Body: Schemas["FieldDefLinkWholeListUpdate"]; Answer: Schemas["FieldDefLinkWholeList"] };
   replaceNullTexts: { Body: { Mode: "Check" | "Fix" }; Answer: Schemas["NullTextsResult"] };
   replaceHieClinics: { Body: Schemas["HieClinicWholeListUpdate"]; Answer: Schemas["HieClinicWholeList"] };
+  replaceNullTexts: { Body: { Mode: "Check" | "Fix" }; Answer: Schemas["NullTextsResult"] };
   replaceOperatorys: { Body: Schemas["OperatoryWholeListUpdate"]; Answer: Schemas["OperatoryWholeList"] };
   replaceOrthoChartTabs: { Body: { Known: Array<number>; Items: Array<{ OrthoChartTabNum?: number | null; TabName: string; IsHidden?: boolean }> }; Answer: Schemas["OrthoChartTabList"] };
   replacePatientRaces: { Body: { PatNum: number; CdcrecCodes: Array<string> }; Answer: Schemas["PatientRaceList"] };
@@ -2634,8 +2637,8 @@ export interface Operations {
   restrictFamilySchedules: { Body: { Guarantors: Array<number> }; Answer: Schemas["PatientsChanged"] };
   resumeSupplyCount: { Path: { SupplyCountNum: number }; Answer: Schemas["SupplyCount"] };
   retryClaim: { Path: { ClaimNum: number }; Body: { Channel?: "Electronic" | "Fax" | "Mail"; DeliveryNum?: number | null }; Answer: Schemas["Claim"] };
-  runAccountingMaintenanceCheck: { Body: { Check: Schemas["AccountingMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; Verbose?: boolean }; Answer: Schemas["AccountingMaintenanceCheckResult"] };
   revokeFrontdeskDevice: { Path: { DeviceNum: number }; Answer: Schemas["FrontdeskDevice"] };
+  runAccountingMaintenanceCheck: { Body: { Check: Schemas["AccountingMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; Verbose?: boolean }; Answer: Schemas["AccountingMaintenanceCheckResult"] };
   runAging: { Body: { Force?: boolean }; Answer: Schemas["AccountModuleAgingRun"] };
   runAppointmentsMaintenanceCheck: { Body: { Check: Schemas["AppointmentsMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; Verbose?: boolean }; Answer: Schemas["AppointmentsMaintenanceCheckResult"] };
   runCardTransaction: { Path: { CardTransactionNum: number }; Body?: { AdjustmentNotes?: Array<string>; ReturnUrl?: string; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["CardTransaction"] };
@@ -3822,11 +3825,10 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   reorderPlannedAppointments: ["POST", "/appointments/Planned/Reorder"],
   reorderProcButtons: ["POST", "/procbuttons/Reorder"],
   reorderProviders: ["POST", "/providers/Reorder"],
-  repairRecallTriggersWithBadCode: ["POST", "/recalltypes/RepairTriggers"],
-  repairRecallsWithMissingType: ["POST", "/recalltypes/RepairMissing"],
-  repairSupplyStock: ["POST", "/supplies/RepairStock"],
   reorderSigButDefs: ["POST", "/sigbutdefs/Reorder"],
   reorderSigElementDefs: ["POST", "/sigelementdefs/Reorder"],
+  repairRecallTriggersWithBadCode: ["POST", "/recalltypes/RepairTriggers"],
+  repairRecallsWithMissingType: ["POST", "/recalltypes/RepairMissing"],
   repairSupplyStock: ["POST", "/supplies/RepairStock"],
   replaceAppointmentTypes: ["PUT", "/appointmenttypes"],
   replaceCodeGroups: ["PUT", "/codegroups"],
@@ -3834,6 +3836,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   replaceFieldDefLinks: ["PUT", "/fielddeflinks"],
   replaceNullTexts: ["POST", "/databasemaintenances/NullTexts"],
   replaceHieClinics: ["PUT", "/hieclinics"],
+  replaceNullTexts: ["POST", "/databasemaintenances/NullTexts"],
   replaceOperatorys: ["PUT", "/operatories"],
   replaceOrthoChartTabs: ["POST", "/orthocharttabs/Replace"],
   replacePatientRaces: ["POST", "/patientraces/Replace"],
@@ -3853,8 +3856,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   restrictFamilySchedules: ["POST", "/patients/RestrictFamilySchedules"],
   resumeSupplyCount: ["POST", "/supplycounts/{SupplyCountNum}/Resume"],
   retryClaim: ["POST", "/claims/{ClaimNum}/Retry"],
-  runAccountingMaintenanceCheck: ["POST", "/accounts/MaintenanceCheck"],
   revokeFrontdeskDevice: ["POST", "/frontdesk/devices/{DeviceNum}/Revoke"],
+  runAccountingMaintenanceCheck: ["POST", "/accounts/MaintenanceCheck"],
   runAging: ["POST", "/accountmodules/RunAging"],
   runAppointmentsMaintenanceCheck: ["POST", "/appointments/MaintenanceCheck"],
   runCardTransaction: ["POST", "/cardtransactions/{CardTransactionNum}/Run"],

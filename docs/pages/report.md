@@ -6,7 +6,7 @@ One page for the report windows of the Windows app: each has a window with quest
 [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383`.
 
 **Status.** 2027-01-01. Built, with its tests (`web/src/modules/reports`): choices, tables, sums, print, files, for the reports of `runReport` below, and the work in
-[Outstanding Insurance Claims](#outstanding-insurance-claims), [Procedures Not Billed to Insurance](#procedures-not-billed-to-insurance), Claims Not Sent and [Unfinalized Insurance Payments](#unfinalized-insurance-payments), the [reports of the accounts](#reports-of-the-accounts), [Routing Slips](#routing-slips) and the [lists of one's own](#lists-of-ones-own). Not built: the work that some other windows do in their list ([below](#not-here-yet)).
+[Outstanding Insurance Claims](#outstanding-insurance-claims), [Procedures Not Billed to Insurance](#procedures-not-billed-to-insurance), Claims Not Sent and [Unfinalized Insurance Payments](#unfinalized-insurance-payments), the [reports of the accounts](#reports-of-the-accounts), [Routing Slips](#routing-slips), the [lists of one's own](#lists-of-ones-own) and the [reports that become files](#reports-that-become-files). Not built: the work that some other windows do in their list ([below](#not-here-yet)).
 
 ## What the windows do
 
@@ -131,6 +131,31 @@ What is chosen as columns stands in the address; a condition doesn't, since it c
 
 Other than in the Windows app: a condition can be changed, and not only deleted and added again; problems, medications and allergies are typed and not picked from their lists.
 
+## Reports that become files
+
+**FQHC UDS+ Dental Services** (`FormRpUdsPlus`, `FormRpUdsPlusSetup`, `UdsPlusLineMap`, `RpUdsPlus.ToCsv`; here `UdsPlus.tsx`, `UdsSetup.tsx`, the rules in `uds.ts`), at `/reports/uds-plus`.
+
+| | Rule |
+|---|---|
+| The list | Visits and patients of each line, and below them any line, where each visit and patient counts once. So that is no sum |
+| Save File | `UdsPlusDental_20260101_20261231.csv`: a row for each patient, visit and line, of the days, clinics and providers that stand there. It needs the permission for birth dates, and a line that is set up |
+| Setup | Needs Setup. Line, service and procedure codes: commas between them, two with a hyphen as a range, `*` at the end for all that begin so. **Add Table 6A Lines** adds the numbers and names that aren't there yet, without codes. An empty row is dropped; a line without its number or listed twice, and codes that make no sense, are said at their place |
+| The setting | `UdsPlusDentalLineCodes`, as JSON in the form of the Windows app. What nobody can read is said, and saving replaces it |
+
+**Eligibility File** and **Encounter File** (`FormRpArizonaPrimaryCareEligibility`, `FormRpArizonaPrimaryCareEncounter`, `PrimaryCareFileRows`; here `ArizonaFiles.tsx`, the lines in `arizona.ts`), at
+`/reports/eligibility-file` and `/reports/encounter-file`.
+
+| | Rule |
+|---|---|
+| Period | The last month up to today for the patient's last completed appointment; today for the visits |
+| Save File | `ApcEligibility.txt`, `ApcEncounter.txt`. Nothing runs before. It needs the permission for birth dates |
+| Left out | A line with a fault isn't in the file: the patient field `SPID#` shorter than 9 characters, a clinic whose description doesn't end with `_` and 5 digits, an income that is no amount or too large, more than 200 % of poverty, an eligibility status other than A to D, and in the encounter file a state other than AZ |
+| Changed | What is too long is cut; amounts are whole dollars (a half to the even one); signs in numbers go; a copay over 100 is 100 |
+| Below | What was left out or changed, by patient. A double click opens the family, where most of it is corrected |
+| The payment type | Exactly one with the name NOAH must be there; else nothing is made, and the page says so |
+
+Operations: `runReport` as for all others, `getRecordNames`, `savePreferences`. Other than in the Windows app: a file without any line isn't saved, and the browser says where a file goes.
+
 ## Reports with a read of their own
 
 These aren't run by `runReport`. They look as the others do (`ListReport.tsx`), and enter in the audit trail that they were opened before they read.
@@ -155,7 +180,7 @@ These say so at their address, with the way in the Windows app.
 
 | What | Why |
 |---|---|
-| The two files for Arizona, EHR Patient Export | They make files, not a list |
+| EHR Patient Export | It writes a summary of care (CCD) for each patient, and the API makes none yet |
 
 In the Windows app only, for now:
 
@@ -163,6 +188,5 @@ In the Windows app only, for now:
 |---|---|
 | Treatment Finder, Birthdays | Letters, labels and postcards |
 | Payment Plans Overcharged | Only one patient |
-| UDS+ | The file, and its setup |
 
 Landscape, zoom and Wrap Text of the old print view are in the browser's print window or not needed.

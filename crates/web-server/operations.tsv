@@ -884,11 +884,10 @@ POST	/patfielddefs/Reorder	reorderPatFieldDefs	save
 POST	/appointments/Planned/Reorder	reorderPlannedAppointments	save
 POST	/procbuttons/Reorder	reorderProcButtons	save
 POST	/providers/Reorder	reorderProviders	save
-POST	/recalltypes/RepairTriggers	repairRecallTriggersWithBadCode	save
-POST	/recalltypes/RepairMissing	repairRecallsWithMissingType	save
-POST	/supplies/RepairStock	repairSupplyStock	save
 POST	/sigbutdefs/Reorder	reorderSigButDefs	save
 POST	/sigelementdefs/Reorder	reorderSigElementDefs	save
+POST	/recalltypes/RepairTriggers	repairRecallTriggersWithBadCode	save
+POST	/recalltypes/RepairMissing	repairRecallsWithMissingType	save
 POST	/supplies/RepairStock	repairSupplyStock	save
 PUT	/appointmenttypes	replaceAppointmentTypes	save
 PUT	/codegroups	replaceCodeGroups	save
@@ -896,6 +895,7 @@ PUT	/diseasedefs	replaceDiseaseDefs	save
 PUT	/fielddeflinks	replaceFieldDefLinks	save
 POST	/databasemaintenances/NullTexts	replaceNullTexts	save
 PUT	/hieclinics	replaceHieClinics	save
+POST	/databasemaintenances/NullTexts	replaceNullTexts	save
 PUT	/operatories	replaceOperatorys	save
 POST	/orthocharttabs/Replace	replaceOrthoChartTabs	save
 POST	/patientraces/Replace	replacePatientRaces	save
@@ -915,8 +915,8 @@ POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouse
 POST	/patients/RestrictFamilySchedules	restrictFamilySchedules	save
 POST	/supplycounts/{SupplyCountNum}/Resume	resumeSupplyCount	save
 POST	/claims/{ClaimNum}/Retry	retryClaim	save
-POST	/accounts/MaintenanceCheck	runAccountingMaintenanceCheck	save
 POST	/frontdesk/devices/{DeviceNum}/Revoke	revokeFrontdeskDevice	save
+POST	/accounts/MaintenanceCheck	runAccountingMaintenanceCheck	save
 POST	/accountmodules/RunAging	runAging	save
 POST	/appointments/MaintenanceCheck	runAppointmentsMaintenanceCheck	save
 POST	/cardtransactions/{CardTransactionNum}/Run	runCardTransaction	save

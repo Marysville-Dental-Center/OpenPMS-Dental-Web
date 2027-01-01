@@ -83,6 +83,8 @@ export function ChoicesPanel({
     ({ Name, Kind }) =>
       Kind !== "Conditions" &&
       Kind !== "Numbers" &&
+      // Only for the file, which asks for it by itself.
+      Name !== "IncludeVisits" &&
       (hasClinics || !ofClinics.has(Name)) &&
       (hasMedical || Name !== "IncludeMedical") &&
       counts(definition, choices, Name),

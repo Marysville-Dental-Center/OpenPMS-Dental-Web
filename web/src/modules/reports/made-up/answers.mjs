@@ -2,6 +2,7 @@
 // Reports for the made-up web server (dev/world.mjs).
 import { routes } from "../../../../dev/world.mjs";
 import { claimLists, makeClaims } from "./claims.mjs";
+import { udsSetup } from "./files.mjs";
 import { labelPeople, slips, supplyUsage } from "./own-lists.mjs";
 import { displayReports } from "./reports.mjs";
 import { definitionList, payTypes, run } from "./runs.mjs";
@@ -19,7 +20,10 @@ export const lists = {
   ...claimLists,
   DisplayReports: displayReports,
   Defs: [...payTypes, ...claimLists.Defs],
-  Prefs: [{ PrefName: "ClearinghouseDefaultDent", ValueString: "1" }],
+  Prefs: [
+    { PrefName: "ClearinghouseDefaultDent", ValueString: "1" },
+    { PrefName: "UdsPlusDentalLineCodes", ValueString: udsSetup },
+  ],
 };
 export const looks = [
   "/reports",
@@ -44,12 +48,33 @@ export const looks = [
   "/reports/patients-raw?Fields=LName,FName,Guarantor,LastVisit",
   "/reports/referrals-raw",
   "/reports/patient-list",
+  "/reports/uds-plus",
+  "/reports/eligibility-file",
+  "/reports/encounter-file",
   "/reports/labels?tab=birthdays",
   "/reports/labels?tab=insurance",
   "/reports/labels?tab=custom",
 ];
 
+const pressFor = (words, found) => [
+  `(() => {
+    if (!document.querySelector(${JSON.stringify(found)}))
+      [...document.querySelectorAll("main button")].find((one) => one.textContent === "${words}")?.click();
+    return Boolean(document.querySelector(${JSON.stringify(found)}));
+  })()`,
+];
+
 export const opened = [
+  {
+    name: "The setup of UDS+",
+    address: "/reports/uds-plus",
+    steps: pressFor("Setup", "[data-panel] table"),
+  },
+  {
+    name: "What was wrong in a file for Arizona",
+    address: "/reports/eligibility-file",
+    steps: pressFor("Save File", '[role="grid"]'),
+  },
   {
     name: "The conditions of a list of one's own",
     address: "/reports/patients-raw",

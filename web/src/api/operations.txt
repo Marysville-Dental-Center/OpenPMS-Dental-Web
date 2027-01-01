@@ -884,11 +884,10 @@ reorderPatFieldDefs
 reorderPlannedAppointments
 reorderProcButtons
 reorderProviders
-repairRecallTriggersWithBadCode
-repairRecallsWithMissingType
-repairSupplyStock
 reorderSigButDefs
 reorderSigElementDefs
+repairRecallTriggersWithBadCode
+repairRecallsWithMissingType
 repairSupplyStock
 replaceAppointmentTypes
 replaceCodeGroups
@@ -896,6 +895,7 @@ replaceDiseaseDefs
 replaceFieldDefLinks
 replaceNullTexts
 replaceHieClinics
+replaceNullTexts
 replaceOperatorys
 replaceOrthoChartTabs
 replacePatientRaces
@@ -915,8 +915,8 @@ respondClearinghouseIntervention
 restrictFamilySchedules
 resumeSupplyCount
 retryClaim
-runAccountingMaintenanceCheck
 revokeFrontdeskDevice
+runAccountingMaintenanceCheck
 runAging
 runAppointmentsMaintenanceCheck
 runCardTransaction

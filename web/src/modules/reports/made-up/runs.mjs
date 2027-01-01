@@ -3,6 +3,7 @@
 // cut into groups, one as of a day, and one that needs a word first.
 
 import { claimColumns, claimOptions, makeClaims } from "./claims.mjs";
+import { fileDefinitions, fileTables } from "./files.mjs";
 import { ownColumns, ownDefinitions, ownTables } from "./own-lists.mjs";
 
 const field = (text) => {
@@ -210,6 +211,7 @@ const definitions = [
     ],
   ),
   ...ownDefinitions({ definition, option, table }),
+  ...fileDefinitions({ definition, option, table }),
   definition("OutstandingInsClaims", "DateFrom DateTo:Today-30 ClinicNums ProvNums PatNums Text", claimOptions, [
     table("Claims", claimColumns),
   ]),
@@ -410,31 +412,34 @@ export function run(report, body, today, claims = makeClaims(today)) {
     asOf: body.AsOf ?? today,
     text: body.Text ?? "",
   };
-  const Tables = found.Tables.filter(({ Key }) => report !== "ProductionIncome" || Key === shownIn[Options.View]).map(
-    ({ Key, Columns, GroupBy }) => {
-      const own = ownTables(report, { ...asked, options: Options, person, addDays })?.[Key];
-      const given = own ? ownColumns(report, Columns, Options) : Columns;
-      const columns = given.map(({ Key, Kind, IsList, IsSum }) => ({ Key, Kind, IsList, IsSum, IsMasked: false }));
-      // Of a list of one's own only some columns are asked for.
-      const places = given.map((one) => Columns.indexOf(one));
-      const all = own ? own.map((row) => places.map((at, index) => row[at < 0 ? index : at])) : rows[Key](asked);
-      const sums = (some) =>
-        Object.fromEntries(
-          columns.flatMap(({ Key, IsSum }, at) =>
-            IsSum ? [[Key, Math.round(some.reduce((sum, row) => sum + row[at] * 100, 0)) / 100]] : [],
-          ),
-        );
-      const at = columns.findIndex(({ Key }) => Key === GroupBy);
-      const Groups =
-        at < 0
-          ? []
-          : [...new Set(all.map((row) => row[at]))].map((Value) => {
-              const own = all.filter((row) => row[at] === Value);
-              return { Value, Count: own.length, Sums: sums(own) };
-            });
-      return { Key, Columns: columns, Rows: all, RowsNext: null, Count: all.length, Sums: sums(all), GroupBy, Groups };
-    },
-  );
+  const isIn = (Key) =>
+    report === "ProductionIncome"
+      ? Key === shownIn[Options.View]
+      : report !== "UdsPlus" || Key !== "Visits" || Options.IncludeVisits;
+  const Tables = found.Tables.filter(({ Key }) => isIn(Key)).map(({ Key, Columns, GroupBy }) => {
+    const own =
+      ownTables(report, { ...asked, options: Options, person, addDays })?.[Key] ?? fileTables(report, asked)?.[Key];
+    const given = own ? ownColumns(report, Columns, Options) : Columns;
+    const columns = given.map(({ Key, Kind, IsList, IsSum }) => ({ Key, Kind, IsList, IsSum, IsMasked: false }));
+    // Of a list of one's own only some columns are asked for.
+    const places = given.map((one) => Columns.indexOf(one));
+    const all = own ? own.map((row) => places.map((at, index) => row[at < 0 ? index : at])) : rows[Key](asked);
+    const sums = (some) =>
+      Object.fromEntries(
+        columns.flatMap(({ Key, IsSum }, at) =>
+          IsSum ? [[Key, Math.round(some.reduce((sum, row) => sum + row[at] * 100, 0)) / 100]] : [],
+        ),
+      );
+    const at = columns.findIndex(({ Key }) => Key === GroupBy);
+    const Groups =
+      at < 0
+        ? []
+        : [...new Set(all.map((row) => row[at]))].map((Value) => {
+            const own = all.filter((row) => row[at] === Value);
+            return { Value, Count: own.length, Sums: sums(own) };
+          });
+    return { Key, Columns: columns, Rows: all, RowsNext: null, Count: all.length, Sums: sums(all), GroupBy, Groups };
+  });
   const amounts = (...keys) =>
     Tables.filter(({ Key }) => keys.includes(Key)).reduce((total, { Sums }) => total + Sums.Amount, 0);
   const sum = (...keys) => keys.reduce((total, key) => total + (Tables[0].Sums[key] ?? 0), 0);

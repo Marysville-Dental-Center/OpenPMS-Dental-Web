@@ -11,6 +11,7 @@ import { unfinalized } from "./PaymentsList";
 import { notBilled } from "./ProcsList";
 import { routingSlips } from "./RoutingSlips";
 import type { Running } from "./run";
+import { udsPlus } from "./UdsPlus";
 
 export interface FiltersProps {
   choices: Choices;
@@ -47,4 +48,5 @@ export const works: Readonly<Record<string, Work>> = {
   RoutingSlips: routingSlips,
   PatientsRaw: patientsRaw,
   EhrPatientList: ehrPatients,
+  UdsPlus: udsPlus,
 };

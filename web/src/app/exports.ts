@@ -39,9 +39,12 @@ export const asCsv = <Row>(sheets: readonly Sheet<Row>[]): string =>
 export const asText = <Row>(sheets: readonly Sheet<Row>[]): string =>
   join(sheets, (cells) => cells.map((cell) => safe(flat(cell))).join("\t"));
 
-/** Gives the browser a file to keep. The mark at its beginning tells a spreadsheet that it is UTF-8. */
-export function keep(name: string, text: string, type: string): void {
-  const address = URL.createObjectURL(new Blob(["\uFEFF", text], { type: `${type};charset=utf-8` }));
+/**
+ * Gives the browser a file to keep. The mark at its beginning tells a spreadsheet that it is UTF-8. `isBare`: without it, for a file that
+ * another program reads by its places.
+ */
+export function keep(name: string, text: string, type: string, { isBare = false } = {}): void {
+  const address = URL.createObjectURL(new Blob(isBare ? [text] : ["\uFEFF", text], { type: `${type};charset=utf-8` }));
   const link = document.createElement("a");
   link.href = address;
   link.download = name.replace(/[\\/:*?"<>|]/g, "-");
