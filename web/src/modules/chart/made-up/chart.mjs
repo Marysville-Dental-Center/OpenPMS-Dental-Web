@@ -1630,6 +1630,26 @@ export function chartAnswers(patients, refuse, file, change) {
         };
       },
     ],
+    [
+      /^GET \/api\/v1\/chartmodules\/(\d+)\/HealthHistory$/,
+      (_session, _query, number) => {
+        const PatNum = Number(number);
+        const { patient = {}, Allergies = [] } = chartOf(PatNum);
+        return {
+          PatNum,
+          Premed: patient.Premed ?? false,
+          MedUrgNote: patient.MedUrgNote ?? "",
+          Medical: "",
+          Allergies: Allergies.map(({ Description, ...Allergy }) => ({
+            Allergy: { ...Allergy, PatNum, StatusIsActive: true },
+            AllergyDef: { AllergyDefNum: 1, Description },
+          })),
+          Problems: [],
+          Medications: [],
+          LastReviewed: null,
+        };
+      },
+    ],
     [/^GET \/api\/v1\/documents\/(\d+)\/Thumbnail$/, (_, __, number) => file("image/svg+xml", picture(Number(number)))],
   ];
 }

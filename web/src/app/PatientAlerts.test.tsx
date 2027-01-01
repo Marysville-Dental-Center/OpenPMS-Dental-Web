@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../ui/testing";
+import { Frame } from "./Frame";
+import { alertsOf } from "./PatientAlerts";
+
+giveSizes();
+
+const note = "Made-up alert that must not be overlooked";
+const history = {
+  PatNum: 912,
+  Premed: true,
+  MedUrgNote: note,
+  Allergies: [
+    { Allergy: { StatusIsActive: true, Reaction: "Rash" }, AllergyDef: { Description: "Made-up pills" } },
+    { Allergy: { StatusIsActive: false }, AllergyDef: { Description: "Long gone" } },
+    { Allergy: { StatusIsActive: true }, AllergyDef: null },
+  ],
+  Problems: [],
+  Medications: [],
+} as unknown as Parameters<typeof alertsOf>[0];
+
+test("premedication, the urgent note and the allergies that still are", () => {
+  expect(alertsOf(history)).toEqual([
+    { name: "", text: "Premedicate" },
+    { name: "Med Urgent", text: note },
+    { name: "Allergies", text: "Made-up pills (Rash), an allergy whose name is gone" },
+  ]);
+  expect(alertsOf({ ...history, Premed: false, MedUrgNote: " ", Allergies: [] })).toEqual([]);
+});
+
+let rights: string[];
+let isBroken = false;
+const asked: string[] = [];
+class Stream extends EventTarget {
+  close() {}
+}
+beforeEach(() => {
+  rights = ["FamilyModule"];
+  isBroken = false;
+  asked.length = 0;
+  vi.stubGlobal("EventSource", Stream);
+  vi.stubGlobal("fetch", async (address: string) => {
+    const path = new URL(address, "http://localhost").pathname.replace("/api/v1", "");
+    asked.push(path);
+    const say = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+    const User = { UserNum: 1, UserName: "Fran Dummy" };
+    const ServerDateTime = new Date().toISOString();
+    if (path === "/app/session")
+      return say({
+        SessionId: "s1",
+        CsrfToken: "c",
+        User,
+        EndsAt: "2030-01-01T00:00:00Z",
+        IdleMinutes: 20,
+        Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+        Version: "0",
+      });
+    if (path === "/auth/me") return say({ User, Permissions: rights.map((PermType) => ({ PermType })) });
+    if (path === "/capabilities") return say({ TimeZone: "America/Los_Angeles" });
+    if (path === "/patients/Search")
+      return say({ Items: [{ PatNum: 912, LName: "Sample", FName: "Anna", PatStatus: "Patient" }], ServerDateTime });
+    if (path === "/chartmodules/912/HealthHistory")
+      return isBroken ? say({ code: "internal", title: "", status: 500 }, 500) : say(history);
+    if (path === "/popups/ByFamily")
+      return say({
+        PatNum: 912,
+        Items: [1, 2, 3].map((PopupNum) => ({ PopupNum, IsForPatient: PopupNum < 3, Description: "Hello" })),
+        ServerDateTime,
+      });
+    return say({ code: "not_found", title: "", status: 404 }, 404);
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+const start = () => {
+  window.history.replaceState(null, "", "/patients/912/forms");
+  render(<Frame />);
+};
+const shown = () => [...document.querySelectorAll("[data-alert] strong")].map((one) => one.textContent);
+
+test("they stand whole in the patient's header, with the popups; where they have no room, a button opens them all", async () => {
+  start();
+  await waitFor(() => expect(shown()).toContain(note));
+  await screen.findByRole("button", { name: "2 popups" });
+  await expectNoAxeFaults();
+  cleanup();
+  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(10_000);
+  start();
+  fireEvent.click(await screen.findByRole("button", { name: "3 alerts" }));
+  await screen.findByRole("complementary", { name: "Alerts" });
+  expect(shown()).toHaveLength(3);
+});
+
+test("what can't be read is said, and who may not see them is not asked", async () => {
+  isBroken = true;
+  start();
+  await screen.findByRole("button", { name: "Alerts couldn't be read: try again" }, { timeout: 5000 });
+  cleanup();
+  rights = ["AccountModule"];
+  asked.length = 0;
+  start();
+  await screen.findByRole("button", { name: "2 popups" });
+  expect(asked).not.toContain("/chartmodules/912/HealthHistory");
+});

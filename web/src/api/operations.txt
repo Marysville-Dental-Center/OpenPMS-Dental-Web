@@ -176,6 +176,7 @@ getBackupStatus
 getBillingChargeRun
 getBillingList
 getCapabilities
+getChartHealthHistory
 getChartModule
 getChartViewWhole
 getClaimEdit

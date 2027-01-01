@@ -7,6 +7,7 @@ import { Icon } from "../ui/Icon";
 import { Face, Mark } from "../ui/Mark";
 import { MenuButton } from "../ui/Menu";
 import { Tabs } from "../ui/Tabs";
+import { PatientAlerts } from "./PatientAlerts";
 import styles from "./PatientHeader.module.css";
 import { useOpenPanel } from "./panels";
 import { lettersOf, nameOf, usePatient, usePatients } from "./patient";
@@ -69,7 +70,10 @@ export function PatientHeader({
               .filter(Boolean)
               .join(" · ")}
           </p>
+          {!isSmall && <PatientAlerts PatNum={PatNum} isSmall={false} />}
         </div>
+        {/* The Chart has them beside the teeth. */}
+        {isSmall && place?.id !== "chart" && <PatientAlerts PatNum={PatNum} isSmall />}
         <div className={styles.actions}>
           {!follows && (
             <Button kind="subtle" icon="pinOff" onPress={() => setFollows(true)}>

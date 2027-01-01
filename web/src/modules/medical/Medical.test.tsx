@@ -47,7 +47,8 @@ const read = (begins: string) => asked.filter(({ address }) => address.startsWit
 
 test("the chart is opened first, then everything stands on one page", async () => {
   const allergies = await open();
-  const order = asked.map(({ address }) => address).filter((one) => one.includes("/chartmodules/"));
+  const order = asked.map(({ address }) => address).filter((one) => /\/chartmodules\/\d+(\/Med|\?|$)/.test(one));
+  // The alerts in the header come by their own read, which is no opening.
   expect(order.map((one) => one.split("?")[0])).toEqual([
     "/api/v1/chartmodules/912",
     "/api/v1/chartmodules/912/MedicalHistory",

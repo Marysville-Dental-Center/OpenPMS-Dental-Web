@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Looks at the pages in a real browser, at the widths of a desk, a small screen and a tablet, with made-up answers:
+// Looks at the pages in a real browser, at the widths of a desk, a small screen and a tablet, with made-up answers. It is the built page, with
+// the headers that the web server sends (crates/web-server/src/guard.rs), as some faults show only there:
+//   - the security policy forbids nothing that the page needs
 //   - nothing scrolls sideways but a wide list in itself
 //   - axe finds nothing
 //   - the browser keeps nothing but the size of the rows
@@ -9,17 +11,20 @@
 //   npm run look              CHROME=/path/to/chrome where it isn't found by itself
 //   LOOK_PORT=5391 npm run look   beside another one on the same computer
 //   LOOK_ONLY=book npm run look   only the pages with this in their address or name
+//   LOOK_DEV=1 npm run look       the page as `npm run dev` has it: it starts at once, and React says more in the console
 //   LOOK_WIDTH=1280 npm run look  only in this width
 //   npm run look -- pictures  puts a picture of each page into the folder `pictures`
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { request as ask, createServer as createHttp } from "node:http";
+import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createServer } from "vite";
+import { build, createServer } from "vite";
 import { collect } from "../dev/world.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const pictures = process.argv[2];
-/** This one and the two after it. Another one where somebody else looks on the same computer. */
+/** This one and the three after it. Another one where somebody else looks on the same computer. */
 const port = Number(process.env.LOOK_PORT ?? 5291);
 const widths = [
   [1280, 800, "comfortable"],
@@ -34,6 +39,9 @@ const isWanted = (name) => name.includes(only);
 const addresses = [
   ...modules.flatMap((part) => part.looks ?? []),
   "/patients/912/account",
+  // Two with long alerts, in the header that all pages of a patient have.
+  "/patients/904/account",
+  "/patients/905/account",
   "/setup",
   "/tools",
   "/setup/appointments/operatories",
@@ -58,13 +66,86 @@ if (!chrome) throw new Error("No Chrome or Chromium is installed. Say where it i
 
 const pretend = spawn(process.execPath, [`${root}dev/pretend.mjs`, String(port + 1)], { stdio: "inherit" });
 process.env.OPENPMS_SERVER = `http://127.0.0.1:${port + 1}`;
-const vite = await createServer({
-  root,
-  server: { host: "127.0.0.1", port, strictPort: true },
-  logLevel: "error",
-});
-await vite.listen();
-const site = `http://127.0.0.1:${port}`;
+const isDevelopment = process.env.LOOK_DEV === "1";
+/** The pages of the kit are in no build. */
+const isOfKit = (address) => address.startsWith("/dev/");
+const development =
+  (isDevelopment || addresses.some(isOfKit)) &&
+  (await createServer({
+    root,
+    server: { host: "127.0.0.1", port: port + 3, strictPort: true },
+    logLevel: "error",
+  }));
+if (development) await development.listen();
+
+/** What the web server says with each page and file, read from its source, so that it is never another policy. */
+function headersOfServer() {
+  const source = readFileSync(`${root}../crates/web-server/src/guard.rs`, "utf8");
+  const policy = /const POLICY: &str = "((?:[^"\\]|\\[\s\S])*)"/.exec(source)?.[1].replace(/\\\r?\n\s*/g, "");
+  const always = /const ALWAYS[^=]*= \[([\s\S]*?)\n\];/.exec(source)?.[1] ?? "";
+  const headers = [...always.matchAll(/\("([\w-]+)", (?:"([^"]*)"|POLICY)\)/g)].map(([, name, text]) => [
+    name,
+    text ?? policy,
+  ]);
+  if (!policy || headers.length < 5)
+    throw new Error("The headers of the web server aren't where they were: crates/web-server/src/guard.rs");
+  return Object.fromEntries(headers);
+}
+
+const kinds = {
+  ".css": "text/css",
+  ".html": "text/html; charset=utf-8",
+  ".ico": "image/x-icon",
+  ".js": "text/javascript",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".wasm": "application/wasm",
+  ".woff2": "font/woff2",
+};
+
+/** The built page as the web server gives it: a file, or for every other address the page itself. Data comes from the made-up answers. */
+async function serveBuilt() {
+  const outDir = mkdtempSync(`${root}node_modules/look-built-`);
+  await build({ root, logLevel: "error", build: { outDir, emptyOutDir: true } });
+  const headers = headersOfServer();
+  const isFile = (path) => {
+    try {
+      return statSync(path).isFile();
+    } catch {
+      return false;
+    }
+  };
+  const server = createHttp((request, answer) => {
+    const { pathname } = new URL(request.url, "http://localhost");
+    if (/^\/(app|api)\//.test(pathname)) {
+      const { method, url, headers: sent } = request;
+      const passed = ask({ host: "127.0.0.1", port: port + 1, method, path: url, headers: sent }, (given) => {
+        answer.writeHead(given.statusCode, given.headers);
+        given.pipe(answer);
+      });
+      passed.on("error", () => answer.destroy());
+      answer.on("close", () => passed.destroy());
+      request.pipe(passed);
+      return;
+    }
+    const wanted = join(outDir, normalize(decodeURIComponent(pathname)));
+    const file = wanted.startsWith(outDir) && isFile(wanted) ? wanted : join(outDir, "index.html");
+    answer.writeHead(200, { ...headers, "content-type": kinds[extname(file)] ?? "application/octet-stream" });
+    answer.end(readFileSync(file));
+  });
+  await new Promise((done, fail) => server.once("error", fail).listen(port, "127.0.0.1", done));
+  return {
+    close: () => {
+      server.closeAllConnections();
+      server.close();
+      rmSync(outDir, { recursive: true, force: true });
+    },
+  };
+}
+const built = isDevelopment ? null : await serveBuilt();
+const siteOf = (address) => `http://127.0.0.1:${isDevelopment || isOfKit(address) ? port + 3 : port}`;
+const site = siteOf("/");
 
 mkdirSync(`${root}node_modules`, { recursive: true });
 const folder = mkdtempSync(`${root}node_modules/look-`);
@@ -89,7 +170,8 @@ async function end() {
   const isGone = new Promise((done) => browser.once("exit", done));
   browser.kill();
   pretend.kill();
-  await vite.close();
+  if (development) await development.close();
+  built?.close();
   // Its last files are written until the end.
   await Promise.race([isGone, sleep(10_000)]);
   await sleep(500);
@@ -119,6 +201,11 @@ async function tab(address) {
       errors.push(said.params.exceptionDetails.exception?.description ?? "exception");
     else if (said.method === "Runtime.consoleAPICalled" && said.params.type === "error")
       errors.push(said.params.args.map((one) => one.value).join(" "));
+    // What the security policy has stopped. What the server refuses is no fault of the page.
+    else if (said.method === "Log.entryAdded" && said.params.entry.source === "security") {
+      // A feature that this browser doesn't know is forbidden all the same.
+      if (!said.params.entry.text.includes("Unrecognized feature")) errors.push(said.params.entry.text);
+    }
   };
   const send = (method, params = {}) =>
     new Promise((done, fail) => {
@@ -149,6 +236,7 @@ async function tab(address) {
     send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
   await send("Runtime.enable");
   await send("Page.enable");
+  await send("Log.enable");
   return { send, run, until, size, errors };
 }
 
@@ -234,6 +322,12 @@ async function check(page, name) {
   }
 }
 
+async function signIn(page) {
+  await page.until(`document.querySelector("main h1") || ${press("Fran Dummy").replace("found?.click();", "")}`);
+  await page.run(press("Fran Dummy"));
+  await page.until(`document.querySelector("main h1") && !document.querySelector("form")`);
+}
+
 async function windows(page) {
   await page.send("Page.navigate", { url: `${site}/patients/912/account` });
   await page.until(`document.querySelector("main h1")`);
@@ -274,12 +368,16 @@ try {
       await page.send("Page.navigate", { url: site });
       await page.until(press("Fran Dummy").replace("found?.click();", ""));
       await check(page, `sign in, ${size}`);
-      await page.run(press("Fran Dummy"));
-      await page.until(`document.querySelector("main h1") && !document.querySelector("form")`);
+      await signIn(page);
     }
     await page.run(`localStorage.setItem("openpms-density", "${density}")`);
     for (const address of addresses) {
-      await page.send("Page.navigate", { url: site + address });
+      await page.send("Page.navigate", { url: siteOf(address) + address });
+      if (isOfKit(address)) {
+        // Another origin keeps its own size of the rows.
+        await signIn(page);
+        await page.run(`localStorage.setItem("openpms-density", "${density}"), location.reload()`);
+      }
       await page.until(
         `location.pathname + location.search === "${address}" && document.querySelector("main")?.querySelector("h1, h2")`,
       );

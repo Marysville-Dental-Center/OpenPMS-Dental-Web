@@ -176,6 +176,7 @@ GET	/backups/Status	getBackupStatus	read
 GET	/workflow/billingchargeruns/{RunNum}	getBillingChargeRun	read
 GET	/statements/BillingList	getBillingList	read
 GET	/capabilities	getCapabilities	read
+GET	/chartmodules/{PatNum}/HealthHistory	getChartHealthHistory	read
 GET	/chartmodules/{PatNum}	getChartModule	read
 GET	/chartviews/{ChartViewNum}/Whole	getChartViewWhole	read
 GET	/claims/{ClaimNum}/Edit	getClaimEdit	read

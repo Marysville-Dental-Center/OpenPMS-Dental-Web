@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Edit patient beside the page one is at; also a new member of a family, and a new patient.
-import { useCallback } from "react";
-import { useSidePanel } from "../../../app/panel";
 import type { PanelProps } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
-import { Button } from "../../../ui/Button";
 import { Panel } from "../../../ui/Panel";
 import styles from "../edit/Edit.module.css";
 import type { Shell } from "../edit/EditPatient";
@@ -17,24 +14,13 @@ declare module "../../../app/panels" {
 }
 
 export default function PatientEdit({ inputs, onClose }: PanelProps<"patient-edit">) {
-  const { mayLeave } = useSidePanel();
   const { select } = usePatient();
-  const cancel = useCallback(async () => {
-    if (await mayLeave()) onClose();
-  }, [mayLeave, onClose]);
   const shell: Shell = (props) => (
     <Panel
       {...props}
       isWide
       onClose={onClose}
-      buttons={
-        props.onSave && (
-          <>
-            <Button onPress={() => void cancel()}>Cancel</Button>
-            <span className={`${styles.quiet} ${styles.note}`}>* Indicates Required Field</span>
-          </>
-        )
-      }
+      buttons={props.onSave && <span className={`${styles.quiet} ${styles.note}`}>* Indicates Required Field</span>}
     />
   );
   return (
