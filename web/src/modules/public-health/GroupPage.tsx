@@ -15,6 +15,7 @@ import { PatientField } from "../../app/PatientField";
 import { useSidePanel } from "../../app/panel";
 import { nameOf, type PatientRow } from "../../app/patient";
 import { troubleOf } from "../../app/problems";
+import { useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
@@ -49,6 +50,8 @@ import {
   urgencyWords,
   type Whole,
 } from "./screening";
+
+import { useEditPatient } from "./useEditPatient";
 
 type GroupLists = Lists<"Providers" | "Counties" | "Sites" | "SheetDefs" | "Prefs">;
 interface Expected {
@@ -195,6 +198,14 @@ function Loaded({ whole, like, lists }: { whole: Whole | null; like: Group; list
   };
   const isScreened = ({ ScreenPatNum }: { ScreenPatNum?: number }) =>
     Boolean(ScreenPatNum) && screenings.some((one) => one.ScreenPatNum === ScreenPatNum);
+
+  const { missing, may } = useRights();
+  const editPatient = useEditPatient((PatNum) => {
+    const numbers = people.filter((one) => one.PatNum === PatNum).map(({ ScreenPatNum }) => ScreenPatNum);
+    return screenings.flatMap(({ ScreenNum, ScreenPatNum }) =>
+      ScreenNum && ScreenPatNum && numbers.includes(ScreenPatNum) ? [ScreenNum] : [],
+    );
+  }, refresh);
 
   const save = async () => {
     const isSaved = await form.save();
@@ -452,7 +463,20 @@ function Loaded({ whole, like, lists }: { whole: Whole | null; like: Group; list
                 selection="many"
                 selected={chosen}
                 onSelect={setChosen}
-                menu={(rows) => permissionEntries(rows.map(({ PatNum }) => PatNum))}
+                onOpen={({ PatNum }) => may("PatientEdit") && void editPatient(PatNum)}
+                menu={([one, ...others]) => [
+                  ...(one && others.length === 0
+                    ? [
+                        {
+                          text: "Edit Patient",
+                          keys: "Enter",
+                          ...missing("PatientEdit"),
+                          onSelect: () => void editPatient(one.PatNum),
+                        },
+                      ]
+                    : []),
+                  ...permissionEntries([one, ...others].flatMap((each) => (each ? [each.PatNum] : []))),
+                ]}
                 keepsOrder
                 empty="Nobody yet."
               />

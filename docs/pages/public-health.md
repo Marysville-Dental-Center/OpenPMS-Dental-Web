@@ -2,7 +2,7 @@
 
 **Page** `/public-health`, one group `/public-health?group=12`, a new one `?group=new` · **size** M · **seen in** phase 7, **complete in** phase 7 · [parity.md](../parity.md#manage)
 
-**Status.** 2027-01-01. Built, with its tests (`web/src/modules/public-health`, and for the sheets `web/src/modules/forms/fill/screening.ts`), but for what stands [at the end](#what-is-missing).
+**Status.** 2027-01-01. Built, with its tests (`web/src/modules/public-health`, and for the sheets `web/src/modules/forms/fill/screening.ts`).
 
 A hygienist sees a class in a school, one child after the other, and writes down what each needs. Read from the Windows app at 1.0.4: `FormScreenGroups`, `FormScreenGroupEdit`, `FormScreenEdit`, `Screens`, `ScreenSaves`.
 
@@ -15,7 +15,7 @@ The groups of some days, at first today's, with date, description, screener and 
 | Part | Rule | Read in |
 |---|---|---|
 | Group | Date and description are needed. The provider fills in the screener's name; a name that is typed is nobody's of the list. County, school, place of service. Something that is no longer in its list still shows | `FormScreenGroupEdit:GetFromWindow` |
-| Patients for Screening | Who is expected, each once, and whether they may be screened. Several at once can be given a permission or taken off the list; the screening of somebody taken off stays | `FillScreenPats`, `butAddPat_Click` |
+| Patients for Screening | Who is expected, each once, and whether they may be screened. Several at once can be given a permission or taken off the list; the screening of somebody taken off stays. A double click edits the patient; what then changed of the sex, the grade or the birth date goes into their screening | `FillScreenPats`, `butAddPat_Click` |
 | Start Screens | From the chosen patient on, round to the beginning: each who is Allowed and wasn't screened yet. What was changed in the group is saved first | `StartScreensForPats` |
 | Add Anonymous | Screenings without a name, one after the other | `AddAnonymousScreens` |
 | Screenings | In their order, with grade, age, race, sex, urgency, the six findings and the comments. A medical practice has no findings on teeth | `ShowScreens` |
@@ -69,13 +69,8 @@ Without the preference a screening that has a sheet opens as its values, as in t
 | A sheet for somebody without a name begins with sex and race unknown, and with nothing of the one before | The Windows app takes over what the last one says |
 | A mark that was S and becomes PS enters nothing | What is entered is what was found or done now |
 | A procedure that can't be entered is named | The Windows app leaves out a code that the practice doesn't have without a word |
+| After a patient was edited only what changed in the chart goes into the screening | The Windows app puts sex, grade and birth date of the chart over what somebody had corrected in the screening |
 | A group is deleted on its own page only | There one sees what goes with it |
-
-## What is missing
-
-| What | Why |
-|---|---|
-| Taking sex, grade and birth date into the screening again after the patient was edited | The Windows app does it when the patient is edited from this window. Here one corrects the screening |
 
 **Tablet:** the parts below each other, the panel at the foot. **Phone:** the same.
 

@@ -45,9 +45,12 @@ export function open(
   {
     instead,
     prefs = {},
+    has = ["FamilyModule"],
   }: {
     instead?: (asked: Asked) => object | undefined;
     prefs?: Record<string, string>;
+    /** What somebody may do. */
+    has?: readonly string[];
   } = {},
 ) {
   cleanup();
@@ -75,7 +78,7 @@ export function open(
     }),
     "GET /auth/me": () => ({
       User: { ...User, EmployeeNum: 11, UserGroupNums: [21] },
-      Permissions: [{ PermType: "FamilyModule" }],
+      Permissions: has.map((PermType) => ({ PermType })),
     }),
     "GET /capabilities": () => ({
       TimeZone: "America/Los_Angeles",

@@ -4,6 +4,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { expect, test } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import { lost, open, today } from "./testing";
+import { takenOver } from "./useEditPatient";
 
 giveSizes();
 const press = (name: string | RegExp, at: Pick<typeof screen, "getByRole"> = screen) =>
@@ -301,4 +302,43 @@ test("a colleague changes the screening while one types: theirs stays, and the v
     [{ Age: 9 }, '"1"'],
     [{ Age: 9 }, '"2"'],
   ]);
+});
+
+test("what was changed of the sex, the grade or the birth date in the chart goes into the screening, and nothing else", async () => {
+  const chart = {
+    PatNum: 700,
+    LName: "Sample",
+    FName: "Anna",
+    Gender: "Female",
+    GradeLevel: "Second",
+    Birthdate: "2018-02-03",
+  };
+  let now: object = chart;
+  const { of } = open("/public-health?group=11", {
+    has: ["FamilyModule", "PatientEdit"],
+    instead: ({ name }) => (name === "GET /patients/700" ? now : undefined),
+  });
+  const people = await grid("Patients for Screening");
+  const edit = async () => {
+    fireEvent.doubleClick(people.getByText(/Anna/).closest("[role=gridcell]") as HTMLElement);
+    await waitFor(() => screen.getByRole("complementary"));
+  };
+  const close = () => press("Close", within(screen.getByRole("complementary")));
+  await edit();
+  now = { ...chart, FName: "Annabel" };
+  close();
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  await edit();
+  now = { ...chart, GradeLevel: "Third", Birthdate: "2017-02-03" };
+  close();
+  await screen.findByText("The screening has what was changed in the patient's chart.");
+  expect(of("PUT /screens/31").map(({ body, headers }) => [body, headers.get("If-Match")])).toEqual([
+    [{ GradeLevel: "Third", BirthdateFromPatient: true, Age: 0 }, '"1"'],
+  ]);
+});
+
+test("a chart that says nothing of the grade or the birth date takes nothing away from the screening", () => {
+  const chart = { Gender: "Female", GradeLevel: "Second", Birthdate: "2018-02-03" } as const;
+  expect(takenOver(chart, { ...chart, GradeLevel: "Unknown", Birthdate: null })).toBeNull();
+  expect(takenOver(chart, { ...chart, Gender: "Male" })).toEqual({ Gender: "Male" });
 });
