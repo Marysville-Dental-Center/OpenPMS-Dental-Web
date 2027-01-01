@@ -48,7 +48,7 @@ export const looks = [
   "/billing/recurring-cards",
   "/billing/recurring-cards?view=history",
   "/billing/charges",
-  "/billing/charges?view=late&run=40",
+  "/billing/charges?run=40",
   "/billing/charges?view=repeating",
   "/collections?view=sent",
   "/collections?view=history",

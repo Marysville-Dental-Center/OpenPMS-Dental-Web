@@ -21,7 +21,7 @@ import { LastRun } from "../charges/parts";
 import { Repeating } from "../charges/Repeating";
 import { RunCard } from "../charges/RunCard";
 import { isLate, nameOf, type Run, stoppedRuns } from "../charges/run";
-import { useChargeRun } from "../charges/useChargeRun";
+import { maybeDeleted, useChargeRun } from "../charges/useChargeRun";
 import { useWords, type Words } from "../lists";
 import { Trouble } from "../parts";
 import { useAging } from "../useAging";
@@ -45,8 +45,10 @@ function Charges({ words }: { words: Words }) {
   const saveAsking = useSaveAsking();
   const { missing } = useRights();
   const [{ view: chosen, run: runInAddress }, setAddress] = useAddress();
-  const hasLate = words.isOn("ShowFeatureLateCharges");
-  const view: View = chosen === "repeating" ? "repeating" : chosen === "late" && hasLate ? "late" : "finance";
+  // Show Features: late charges in place of finance charges, and repeating charges or none (FormOpenDental.LayoutMenu).
+  const overdue: View = words.isOn("ShowFeatureLateCharges") ? "late" : "finance";
+  const hasRepeating = !words.isOn("EasyHideRepeatCharges");
+  const view: View = chosen === "repeating" && hasRepeating ? "repeating" : overdue;
   const setupOff = missing("Setup");
 
   const [finance, setFinance] = useFinanceForm(words);
@@ -133,7 +135,7 @@ function Charges({ words }: { words: Words }) {
       return kind === "Late"
         ? undoLate({ Body: { ChargeDate: day } })
         : undoFinance({ Body: { Kind: kind, ChargeDate: day } });
-    });
+    }, maybeDeleted);
   const undoRun = (run: Run) =>
     void undo(isLate(run) ? "Late" : (run.Kind ?? "Finance"), run.ChargeDate ?? "", nameOf(run));
   const goOn = (run: Run) =>
@@ -178,13 +180,12 @@ function Charges({ words }: { words: Words }) {
           label="Kind of charges"
           value={view}
           segments={[
-            { value: "finance", text: "Billing/Finance Charges" },
-            ...(hasLate ? [{ value: "late" as const, text: "Late Charges" }] : []),
-            { value: "repeating", text: "Repeating Charges" },
+            { value: overdue, text: overdue === "late" ? "Late Charges" : "Billing/Finance Charges" },
+            ...(hasRepeating ? [{ value: "repeating" as const, text: "Repeating Charges" }] : []),
           ]}
           onChange={(next: View) => {
             setWrong(null);
-            setAddress({ view: next === "finance" ? undefined : next });
+            setAddress({ view: next === "repeating" ? next : undefined });
           }}
         />
       </PageHead>

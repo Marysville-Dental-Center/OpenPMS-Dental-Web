@@ -126,11 +126,14 @@ export function namesOf({ SkippedPatients = [], LeftOut = [], References = [] }:
 
 /** Repeating charges make procedures and claims. */
 export function repeatingLines(run: Run): string[] {
+  const added = `${count(run.ProceduresAdded)} procedures added. ${count(run.ClaimsAdded)} claims added.`;
+  const message = run.Message?.trim();
   return [
-    `${count(run.ProceduresAdded)} procedures added. ${count(run.ClaimsAdded)} claims added.`,
+    added,
     run.State === "Cancelled" && "The run was stopped before every repeating charge was posted.",
     run.State === "Failed" && "The run failed before every repeating charge was posted.",
-    run.Message?.trim(),
+    // Of a run that went well the server says the same.
+    message !== added && message,
   ].filter((line): line is string => Boolean(line));
 }
 

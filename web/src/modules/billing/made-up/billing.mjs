@@ -98,7 +98,7 @@ export const lists = {
     ["ArManagerExcludedMinBal", "0"],
     ["ArManagerExcludedDaysSinceLastPay", "0"],
     ["TransworldPaidInFullBillingType", "631"],
-    ["ShowFeatureLateCharges", "1"],
+    ["ShowFeatureLateCharges", "0"],
     ["FinanceChargeAdjustmentType", "651"],
     ["BillingChargeAdjustmentType", "652"],
     ["LateChargeAdjustmentType", "653"],

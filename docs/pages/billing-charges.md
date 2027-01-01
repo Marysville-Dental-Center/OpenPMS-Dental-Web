@@ -1,6 +1,6 @@
 # Charges (`billing-charges`)
 
-**Address** `/billing/charges`, Late Charges `?view=late`, Repeating Charges `?view=repeating`, a run `&run=…` · **size** M · **phase** 5 ·
+**Address** `/billing/charges`, Repeating Charges `?view=repeating`, a run `&run=…` · **size** M · **phase** 5 ·
 [parity.md](../parity.md#manage)
 
 Charges for many accounts at once, each kind with its run. The windows are `FormFinanceCharges`, `FormLateCharges`, `FormChargeRun`
@@ -12,7 +12,8 @@ Charges for many accounts at once, each kind with its run. The windows are `Form
 |---|---|---|
 | Finance or Billing Charge | The practice's last choice first, with the saved APR and amounts | `FormFinanceCharges` |
 | Whose accounts | All billing types at first; not billed since the last run; pending insurance as in Billing Options | `FormFinanceCharges` |
-| Late charge settings | The saved defaults. View only with `ShowFeatureLateCharges` | `FormLateCharges` |
+| Late charge settings | The saved defaults. With `ShowFeatureLateCharges` they stand in place of finance and billing charges: a practice has the one or the other | `FormLateCharges`, `FormOpenDental` |
+| Repeating charges | Not with `EasyHideRepeatCharges` | `FormOpenDental` |
 | Date last run | Of this kind. It is also the day that Undo takes back | `FormFinanceCharges`, `FormLateCharges` |
 | Repeating charges | What a run does, with or without backdating | `FormRepeatChargesUpdate` |
 | A run | How far it is, with Stop. Then how many charges and how much | `FormChargeRun` |
@@ -50,7 +51,7 @@ the server the page says that the charges may be being made, and starts nothing 
 
 ## The page
 
-- The three windows are views of one page. A run stands above the fields and in the address, so that it is there again after a reload.
+- The windows are views of one page. A run stands above the fields and in the address, so that it is there again after a reload.
 - A run that did not get to its end is found when the page opens.
 
 **Differs from the window, on purpose**

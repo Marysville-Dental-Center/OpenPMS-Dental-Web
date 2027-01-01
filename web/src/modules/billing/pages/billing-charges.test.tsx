@@ -22,6 +22,8 @@ const ready = async () => {
   await waitFor(() => expect(screen.queryByText(/Calculating aging/)).toBeNull());
 };
 const slow = { timeout: 8_000 };
+/** In Show Features a practice chooses late charges in place of finance charges. */
+const withLate = { ShowFeatureLateCharges: "1" };
 
 test("finance charges run only after a question with their settings, and then say how many and how much", async () => {
   const { of } = open("/billing/charges", { has });
@@ -68,6 +70,32 @@ test("without an answer nobody starts it a second time from here", async () => {
   expect(of(finance)).toHaveLength(1);
 });
 
+test("an undo whose answer is lost says so of the undo, without the card of an earlier run", async () => {
+  const { of } = open("/billing/charges", {
+    has,
+    instead: ({ name }) => {
+      if (name === `${finance}/Undo`) throw new TypeError("lost");
+    },
+  });
+  await ready();
+  press("Run");
+  await answer(/Run Finance Charges/, "Run");
+  await screen.findByText("Charges made: 14, $96.40.", {}, slow);
+  press("Undo finance charges");
+  await answer(/Undo all finance charges/, "Undo");
+  await screen.findByText(/No answer came, so the charges may be being deleted now/);
+  expect(screen.queryByText("Charges made: 14, $96.40.")).toBeNull();
+  expect(of(`${finance}/Undo`)).toHaveLength(1);
+});
+
+test("Show Features: late charges stand in place of finance charges, and repeating charges can be hidden", async () => {
+  open("/billing/charges?view=repeating", { has, prefs: { ...withLate, EasyHideRepeatCharges: "1" } });
+  await ready();
+  await screen.findByLabelText("Maximum charge");
+  expect(screen.queryByRole("radio", { name: "Repeating Charges" })).toBeNull();
+  expect(screen.queryByRole("radio", { name: "Billing/Finance Charges" })).toBeNull();
+});
+
 test("the charges of the last day are undone after a question", async () => {
   const { of } = open("/billing/charges", { has });
   await ready();
@@ -79,7 +107,7 @@ test("the charges of the last day are undone after a question", async () => {
 });
 
 test("a run that did not get to its end is found, and goes on", async () => {
-  const { of } = open("/billing/charges?view=late", { has });
+  const { of } = open("/billing/charges", { has, prefs: withLate });
   await ready();
   await screen.findByText("A run of charges did not get to its end.");
   press("Show");
@@ -92,7 +120,7 @@ test("a run that did not get to its end is found, and goes on", async () => {
 });
 
 test("late charges that can't run say why, and ask nothing", async () => {
-  const { of } = open("/billing/charges?view=late", { has });
+  const { of } = open("/billing/charges", { has, prefs: withLate });
   await ready();
   fireEvent.change(screen.getByLabelText("Maximum charge"), { target: { value: "1" } });
   press("Run");

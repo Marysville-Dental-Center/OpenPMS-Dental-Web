@@ -20,6 +20,8 @@ const pause = (milliseconds: number) => new Promise((done) => setTimeout(done, m
 const most = 20;
 const notAnswering =
   "The server is not answering. The run goes on there: look at the accounts, or open this page again.";
+export const maybeDeleted =
+  "No answer came, so the charges may be being deleted now. Look at the accounts before you start again.";
 const maybeMade = "No answer came, so the charges may be being made now. Look at the accounts before you start again.";
 
 export interface ChargeRun {
@@ -28,8 +30,11 @@ export interface ChargeRun {
   isBusy: boolean;
   isStopping: boolean;
   wrong: string | null;
-  /** `steps` asks what has to be asked and sends; null: somebody said no. Nothing happens while another is under way. */
-  begin: (steps: () => Promise<Saved<Start> | null>) => Promise<Run | null>;
+  /**
+   * `steps` asks what has to be asked and sends; null: somebody said no. Nothing happens while another is under way. `maybe`: what it says
+   * when nobody knows whether this one began.
+   */
+  begin: (steps: () => Promise<Saved<Start> | null>, maybe?: string) => Promise<Run | null>;
   /** Shows a run that is there already. */
   watch: (RunNum: number) => Promise<void>;
   stop: () => Promise<void>;
@@ -100,19 +105,21 @@ export function useChargeRun(maybe = maybeMade): ChargeRun {
   }, []);
 
   const begin: ChargeRun["begin"] = useCallback(
-    (steps) =>
+    (steps, maybeThis = maybe) =>
       alone(async () => {
         const saved = await steps();
         if (!saved) return null;
         if (saved.ok) return follow(saved.data);
         if (isCancelled(saved.error)) return null;
+        // What stands there is of an earlier one.
+        setRun(null);
         const before = stoppedRun(saved.error instanceof ApiError ? saved.error.problem : undefined);
         if (before !== null) {
           setWrong("Nothing new was started: an earlier run for this day did not get to its end.");
           setRun(await read(before));
           return null;
         }
-        setWrong(isInDoubt(saved.error) ? maybe : wordsFor(saved.error));
+        setWrong(isInDoubt(saved.error) ? maybeThis : wordsFor(saved.error));
         return null;
       }),
     [alone, follow, read, maybe],

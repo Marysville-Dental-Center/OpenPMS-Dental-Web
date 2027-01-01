@@ -153,3 +153,13 @@ test("the file of changed amounts has what was asked for, and whose were changed
   expect(lines).toContain("PatNum: 912, Is Enabled: True,\tPatient: Demo, Ines");
   expect(lines).toContain("Total Enabled Updated: 1\tTotal Disabled Updated: 1");
 });
+
+test("a run of repeating charges says once what it did, and what the server adds to it", () => {
+  const run = { State: "Succeeded", ProceduresAdded: 1, ClaimsAdded: 0 } as rules.Run;
+  const added = "1 procedures added. 0 claims added.";
+  expect(rules.repeatingLines({ ...run, Message: added })).toEqual([added]);
+  expect(rules.repeatingLines({ ...run, Message: "Aging is still running." })).toEqual([
+    added,
+    "Aging is still running.",
+  ]);
+});
