@@ -199,7 +199,7 @@ Files go through the same addresses as all else, `/api/v1/...`, as the API descr
 
 ## Pictures
 
-Made by the web server from the file that `getDocumentFile` gives for the person who asks, so the API decides who sees which. A DICOM file is still "no picture":
+Made by the web server from the file that `getDocumentFile` gives for the person who asks, so the API decides who sees which. It reads DICOM, PNG, JPEG, GIF and BMP:
 
 | Request | Answer |
 |---|---|

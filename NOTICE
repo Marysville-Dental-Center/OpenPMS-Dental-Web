@@ -287,6 +287,12 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       ApplyColorSettings in BitmapDicom.cs and ImageHelper.cs beside it, the
       fork's own part, AGPL-3.0-or-later
 
+  crates/pixels/src/dicom/, with its tests
+      taken over from the OpenPMS API's reader, AGPL-3.0-or-later, which was
+      written after DicomImageReader.cs, DicomFrameDecoders.cs and
+      DicomTransferSyntaxes.cs in OpenPmsDentalBusiness/Imaging/, the fork's own
+      part, AGPL-3.0-or-later
+
   crates/pixels/src/write/, with its tests
       dicom.rs from ImagingCapture/Dicom/DicomIntraOralWriter.cs, said.rs from
       ImagingCapture/Metadata/CaptureMetadataParser.cs, pair.rs from

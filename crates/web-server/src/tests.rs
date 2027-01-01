@@ -361,7 +361,34 @@ async fn file(State(made): State<Made>, headers: HeaderMap, content: Body) -> Re
     Json(json!({ "Length": content.len(), "ContentLength": headers.get("content-length").and_then(|value| value.to_str().ok()) })).into_response()
 }
 
-/// The file of a document: 1 and 4 are an X-ray of 2 x 2 points, 5 is in color, 2 no picture, and the others nobody may see.
+/// An X-ray of 2 x 2 points with 12 bits, as a sensor's program writes DICOM.
+fn dicom() -> Vec<u8> {
+    let element = |[group, number]: [u16; 2], kind: &[u8; 2], value: &[u8]| {
+        let length =
+            if kind == b"OW" { [&[0, 0][..], &(value.len() as u32).to_le_bytes()].concat() } else { (value.len() as u16).to_le_bytes().to_vec() };
+        [&group.to_le_bytes()[..], &number.to_le_bytes(), kind, &length, value].concat()
+    };
+    let number = |tag, value: u16| element(tag, b"US", &value.to_le_bytes());
+    let syntax = element([2, 0x10], b"UI", b"1.2.840.10008.1.2.1\0");
+    let parts = [
+        vec![0; 128],
+        b"DICM".to_vec(),
+        element([2, 0], b"UL", &(syntax.len() as u32).to_le_bytes()),
+        syntax,
+        number([0x28, 2], 1),
+        element([0x28, 4], b"CS", b"MONOCHROME2 "),
+        number([0x28, 0x10], 2),
+        number([0x28, 0x11], 2),
+        number([0x28, 0x100], 16),
+        number([0x28, 0x101], 12),
+        number([0x28, 0x102], 11),
+        number([0x28, 0x103], 0),
+        element([0x7FE0, 0x10], b"OW", &[4095_u16, 300, 7, 0].map(u16::to_le_bytes).concat()),
+    ];
+    parts.concat()
+}
+
+/// The file of a document: 1 and 4 are an X-ray of 2 x 2 points, 6 is one in DICOM, 5 is in color, 2 no picture, and the others nobody may see.
 async fn stored(Path(number): Path<u32>, headers: HeaderMap) -> Response {
     let mut xray = Vec::new();
     let mut png = png::Encoder::new(&mut xray, 2, 2);
@@ -372,6 +399,7 @@ async fn stored(Path(number): Path<u32>, headers: HeaderMap) -> Response {
         1 | 4 => ([(header::ETAG, "\"x\"")], xray).into_response(),
         5 if headers.get("if-none-match").is_some_and(|held| held == "\"c\"") => StatusCode::NOT_MODIFIED.into_response(),
         5 => ([(header::ETAG, "\"c\"")], colored()).into_response(),
+        6 => dicom().into_response(),
         2 => "text".into_response(),
         30 => "%PDF-1.4 invented".into_response(),
         _ => (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "permission_denied" }))).into_response(),
@@ -1177,6 +1205,10 @@ async fn an_image_comes_in_the_viewers_form_if_the_api_gives_its_file() {
     assert_eq!(form[32..], [9, 255, 7, 255], "each less the one left of it");
 
     assert_eq!(show(1, &[("if-none-match", "\"x\"")]).await.status(), StatusCode::NOT_MODIFIED);
+    // All 12 bits of it, and that it is DICOM: its window follows other rules.
+    let dicom = whole(show(6, &[]).await).await;
+    assert_eq!((&dicom[..4], dicom[15], &dicom[32..]), (&b"OPX1"[..], 0, &[255, 15, 44, 1, 7, 0, 0, 0][..]));
+
     assert_eq!(code(show(2, &[]).await).await, is(415, "no_picture"));
     assert_eq!(code(show(3, &[]).await).await, is(403, "permission_denied"));
 }

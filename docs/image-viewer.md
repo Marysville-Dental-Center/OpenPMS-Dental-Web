@@ -4,7 +4,7 @@
 app it follows, in which form the web server should send pixels, and how all this was tried and measured.
 
 **Status.** 2027-01-01. The component is built and tried in Chromium without a graphics card. [Imaging](pages/viewer.md) uses it. `crates/pixels` makes the form
-below of a PNG or JPEG, and the web server sends it; not yet of a DICOM file.
+below of a DICOM file, a PNG or a JPEG, and the web server sends it.
 
 ## The component
 
@@ -102,9 +102,12 @@ of the graphics card. The grays that are mixed are the same.
   all upper ones.
 - **Compressed** by `Content-Encoding`: gzip at its fastest level, where the browser takes it. The browser undoes it beside the page's work.
 - **The web server has done before:** bits that don't belong to a sample are cleared; signed values are moved up by half their range; fewer than 8 bits are moved up to 8;
-  the byte that fills up an odd length is dropped; color DICOM becomes gray as in the Windows app. Other depths stay as they are, the viewer knows 9 to 16.
-- **Not in this form:** a PNG or JPEG in color or partly see-through. `crates/pixels` says so, and the browser can show the file itself. One that is damaged, cut off or larger
-  than 8192 x 8192 points is refused with a reason. The size of a pixel that a PNG or JPEG names is mostly that of a screen, so 0 is sent.
+  the byte that fills up an odd length is dropped; color DICOM becomes gray as in the Windows app, and of several frames the first is taken. Other depths stay as they
+  are, the viewer knows 9 to 16.
+- **Not in this form:** a PNG or JPEG in color or partly see-through. `crates/pixels` says so, and the browser can show the file itself.
+- **Refused with a reason:** a file that is damaged, cut off or larger than 8192 x 8192 points, and a DICOM file compressed in a way that the Windows app doesn't open
+  (JPEG Lossless, JPEG-LS, JPEG 2000). Nothing that is missing from a JPEG is filled up with gray.
+- **The size of a pixel** that a PNG or JPEG names is mostly that of a screen, so 0 is sent.
 - **No name, number or date** is in it. Window, turn, flip and scale are values of the document and its drawings and come with them from the API.
 - **The size of a pixel** in a DICOM file is measured at the sensor, not at the tooth. The Windows app doesn't use it for measuring, only the scale that somebody has
   set. The page should do the same and show a length from the file only with a word about it.

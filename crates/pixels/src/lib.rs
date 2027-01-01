@@ -9,6 +9,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, reason = "a test may fail so"))]
 
 mod bmp;
+mod dicom;
 mod form;
 mod gif;
 mod jpeg;

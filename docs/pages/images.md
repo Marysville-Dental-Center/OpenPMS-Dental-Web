@@ -207,8 +207,7 @@ The page must never show one patient's image as another's. So it was decided:
 
 - **Videos:** which part plays is chosen in the Windows app (**Set start**, **Set end**), and so is **Save frame as photo**. The whole file comes before it plays, so a long film lets one wait. Tried with a made-up film in Chromium.
 - Other files aren't opened: one downloads them.
-- A DICOM file that came by the folder gets its first brightness and contrast (`prepareDocumentImage`) in the Windows app, as the web server doesn't read the file yet.
-- The web server reads no DICOM file yet ([web-server.md](../web-server.md#pictures)): such an X-ray says that it can't be shown.
+- A DICOM file that came by the folder gets its first brightness and contrast (`prepareDocumentImage`) in the Windows app. Until then it is shown with its full range of grays.
 - Print, Export and Copy leave out what is drawn or found on an image, and say so first. An image of more than 4,096 points is made smaller for them; **Download** gives the file as it is stored.
 - All images and PDFs of a category in one print: the web server would have to join them in one PDF.
 - Printing was tried as far as the browser's print window, and its pages as a PDF; not on a printer.

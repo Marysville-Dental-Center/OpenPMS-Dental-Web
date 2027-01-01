@@ -414,6 +414,47 @@ fn what_is_not_a_whole_original_is_refused() {
     assert_eq!(with(|g| g.source.acquired = Some((at(1, 0, 0, 0, 0), i16::MIN))), Err(WrongTime));
 }
 
+#[test]
+fn a_dicom_file_that_was_written_is_read_again() {
+    let mut random = Random::new(5);
+    for _ in 0..300 {
+        let (width, rows) = (random.below(60) + 1, random.below(60) + 1);
+        let bits = 9 + random.below(8) as u8;
+        let mut g = given();
+        g.samples = Samples { width, rows, height: Some(rows), bits_per_sample: bits, per_meter: Some([40_000, 20_000]), ..g.samples };
+        g.values = (0..width * rows).map(|_| random.next() as u16 >> (16 - bits)).collect();
+        let image = crate::read(&g.write().unwrap().bytes).unwrap();
+        assert_eq!((image.width, image.height, image.bits_stored), (width, rows, if bits <= 12 { 12 } else { 16 }));
+        assert_eq!((image.kind, image.is_negative, image.point_mm), (crate::Kind::Dicom, false, Some([0.025, 0.05])));
+        assert_eq!(image.values, crate::Values::Sixteen(g.values));
+    }
+}
+
+/// Cut anywhere: refused. Any byte before the pixels changed: an answer, with no more points than are there.
+#[test]
+fn a_written_file_that_is_damaged_gets_an_answer() {
+    let mut g = given();
+    g.samples = Samples { width: 4, rows: 3, height: Some(3), ..g.samples };
+    g.values = (1..=12).collect();
+    let good = g.write().unwrap().bytes;
+    for i in 0..good.len() {
+        assert!(crate::read(&good[..i]).is_err(), "cut at {i}");
+    }
+    for i in 0..good.len() - 24 {
+        for to in [0, 1, 0x20, 0x7F, 0x80, 0xFE, 0xFF, good[i] ^ 1] {
+            let mut b = good.clone();
+            b[i] = to;
+            if let Ok(image) = crate::read(&b) {
+                let count = match image.values {
+                    crate::Values::Eight(v) => v.len(),
+                    crate::Values::Sixteen(v) => v.len(),
+                };
+                assert!(count == (image.width * image.height) as usize && count <= 24, "byte {i} changed to {to}");
+            }
+        }
+    }
+}
+
 /// Two rows of two points, of 8 bits.
 fn small(change: impl FnOnce(&mut Given), bytes: &[u8]) -> Result<Written, NotWritten> {
     let mut g = given();

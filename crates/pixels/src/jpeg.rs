@@ -14,7 +14,7 @@ pub(crate) const START: &[u8] = &[0xFF, 0xD8, 0xFF];
 /// Each goes over the whole picture, and a few bytes can stand for one.
 const MAX_SCANS: u32 = 32;
 /// An area of 8 by 8 points takes at least one bit.
-const MOST_POINTS_IN_A_BYTE: u64 = 512;
+pub(crate) const MOST_POINTS_IN_A_BYTE: usize = 512;
 
 const DAMAGED: NotRead = NotRead::Unreadable("a JPEG that is damaged or cut off");
 const FOREIGN: NotRead = NotRead::Unreadable("a kind of JPEG that isn't read here");
@@ -35,7 +35,7 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Raw, NotRead> {
     let (width, height) = (stream.width.into(), stream.height.into());
     let count = points(width, height)?;
     let bytes = &bytes[..stream.end];
-    if count as u64 > MOST_POINTS_IN_A_BYTE * bytes.len() as u64 {
+    if count > MOST_POINTS_IN_A_BYTE * bytes.len() {
         return Err(NotRead::Unreadable("a JPEG that is shorter than its picture"));
     }
     let out = decode(bytes, stream.width, stream.height, stream.samples).ok_or(DAMAGED)?;
@@ -122,7 +122,7 @@ fn check(b: &[u8]) -> Result<Stream, NotRead> {
 }
 
 /// The next marker from `at` on and where it ends, past the data of a scan and what is filled in between.
-fn next_marker(b: &[u8], mut at: usize) -> Option<(u8, usize)> {
+pub(crate) fn next_marker(b: &[u8], mut at: usize) -> Option<(u8, usize)> {
     loop {
         match *b.get(at..at + 2)? {
             [0xFF, 0x00 | 0xD0..=0xD7] => at += 2,

@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use crate::{Image, Kind, Values, bmp, gif, jpeg, png};
+use crate::{Image, Kind, Values, bmp, dicom, gif, jpeg, png};
 
 /// The most points an image may have, 8192 by 8192: as the Windows app's limit for DICOM.
 pub const MAX_POINTS: u64 = 1 << 26;
@@ -31,7 +31,8 @@ impl fmt::Display for NotRead {
 
 impl std::error::Error for NotRead {}
 
-/// Reads a stored file: PNG, JPEG, GIF or BMP. The bytes decide what it is, not its name.
+/// Reads a stored file: DICOM, of which colors become gray and only the first frame is read, PNG, JPEG, GIF or BMP. The bytes decide what it is,
+/// not its name.
 pub fn read(bytes: &[u8]) -> Result<Image, NotRead> {
     // The libraries below aren't known to panic. If one does, one image is missing, not the answers to everybody else.
     std::panic::catch_unwind(|| read_kind(bytes)).unwrap_or(Err(NotRead::Unreadable("a file that a library failed at")))
@@ -99,7 +100,9 @@ fn read_kind(bytes: &[u8]) -> Result<Image, NotRead> {
 }
 
 pub(crate) fn raw(bytes: &[u8]) -> Result<Raw, NotRead> {
-    if bytes.starts_with(png::SIGNATURE) {
+    if bytes.get(128..132) == Some(b"DICM") {
+        dicom::raw(bytes)
+    } else if bytes.starts_with(png::SIGNATURE) {
         png::read(bytes)
     } else if bytes.starts_with(jpeg::START) {
         jpeg::read(bytes)
@@ -108,7 +111,8 @@ pub(crate) fn raw(bytes: &[u8]) -> Result<Raw, NotRead> {
     } else if bytes.starts_with(bmp::START) {
         bmp::read(bytes)
     } else {
-        Err(NotRead::Unreadable("a file of a kind that isn't read here"))
+        // Some writers left the mark out.
+        dicom::raw(bytes)
     }
 }
 
