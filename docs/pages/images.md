@@ -194,8 +194,9 @@ The page must never show one patient's image as another's. So it was decided:
 | Scan, Import, Import Automatically, Paste | [New images](image-import.md) |
 | Unsaved photos, at the arrow of Camera | **Unassigned captures** in the menu Camera. It leads to the page for all patients; who has none of its three rights (Image Create, Image Edit, Image Delete) hears so there |
 | Mount / Acquire | The same button, for who has Image Create. It opens [Taking X-rays](capture.md), with the mount that is open, if one is |
-| A photo mount, at the arrow of Camera | **New "..." from files...** in the menu Camera: [photos from files](image-import.md#what-it-checks-asks-and-saves) go into its slots. Taking them with the camera: phase 4 |
-| Camera, Quick photos, Video window | Take photos: a place of their own, phase 4 |
+| A photo mount, at the arrow of Camera | **New "..." from files...** in the menu Camera: [photos from files](image-import.md#what-it-checks-asks-and-saves) go into its slots. Taking them with the camera: [Taking pictures](camera.md) |
+| Camera | **Same views as last time** and **Take pictures** in the menu Camera lead to [Taking pictures](camera.md) |
+| Quick photos, Video window | Not there yet |
 | Export, with Export TIFF; Copy, with Copy without drawings | The same in the menu; key Ctrl+C. The browser asks where the file goes, or puts it among the downloads |
 | Forms, with the names at its arrow | **Forms**: the names in a panel |
 | Move to Patient... | In the item's menu |

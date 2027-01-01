@@ -66,6 +66,8 @@ interface Place {
   panel?: number | null;
   /** It was sent, and no answer came (doubt.tsx). */
   isInDoubt?: boolean;
+  /** What is lost, where that is more than what was typed: "3 photos aren't in the chart yet." */
+  text?: string | undefined;
 }
 
 const Context = createContext<SidePanel | null>(null);
@@ -97,17 +99,20 @@ export function useMayLeave(): () => Promise<boolean> {
 
 /**
  * A form says whether it has something that isn't saved. Nobody leaves it then without being asked. One form on several pages says under
- * which address they are (`within: "/setup/preferences"`): from one to the other nobody is asked.
+ * which address they are (`within: "/setup/preferences"`): from one to the other nobody is asked. `text` says what is lost.
  */
-export function useUnsaved(isUnsaved: boolean, { within }: { within?: string } = {}): void {
+export function useUnsaved(
+  isUnsaved: boolean,
+  { within, text }: { within?: string; text?: string | undefined } = {},
+): void {
   const { note } = useSidePanel();
   const panel = use(InPanel);
   const form = useRef({});
   useLayoutEffect(() => {
     const own = form.current;
-    note(own, isUnsaved, { within, panel });
+    note(own, isUnsaved, { within, panel, text });
     return () => note(own, false);
-  }, [isUnsaved, note, within, panel]);
+  }, [isUnsaved, note, within, panel, text]);
 }
 
 /** Without that one, wherever it stands. One that is gone already changes nothing. */
@@ -174,7 +179,8 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     async (isLost: (place: Place) => boolean) => {
       const lost = [...forms.current.values()].filter(isLost);
       if (lost.length === 0) return true;
-      return ask(lost.some(({ isInDoubt }) => isInDoubt) ? inDoubt : unsaved);
+      if (lost.some(({ isInDoubt }) => isInDoubt)) return ask(inDoubt);
+      return ask({ ...unsaved, text: [...new Set(lost.map(({ text }) => text ?? unsaved.text))].join(" ") });
     },
     [ask],
   );

@@ -1,0 +1,245 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Taking photos: the live picture as large as it can be, and what one presses below it, where the thumbs are on a tablet. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 0;
+  padding: 0 var(--page-side) var(--space-4);
+}
+
+.end {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+/* While photos are taken: the whole window. */
+.window {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow: hidden auto;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.window[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.about {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-6);
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 15rem;
+  overflow: hidden;
+  border-radius: var(--corner-card);
+  container-type: size;
+  background: var(--picture-ground, var(--drawn-line));
+  color: var(--picture-text, var(--drawn-paper));
+}
+
+.sheet {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--shape)));
+  aspect-ratio: var(--shape);
+  overflow: hidden;
+  container-type: size;
+}
+
+.sheet[data-good]::after {
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--series-3);
+  content: "";
+}
+
+.picture {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: contain;
+}
+
+.outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--drawn-paper);
+  stroke-linejoin: round;
+  stroke-width: 2;
+  opacity: 0.55;
+}
+
+.middle {
+  stroke-dasharray: 6 6;
+  stroke-width: 1;
+}
+
+.hint {
+  position: absolute;
+  top: var(--space-3);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--space-3));
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  transform: translateX(-50%);
+  border-radius: var(--corner-dialog);
+  background: var(--notice);
+  color: var(--text-on-notice);
+  text-align: center;
+}
+
+.hint strong {
+  margin-right: var(--space-2);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 3rem;
+}
+
+.actions button {
+  min-height: 2.75rem;
+}
+
+.strength {
+  width: 15rem;
+}
+
+.gap {
+  flex: 1;
+}
+
+.size,
+.way {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.way {
+  min-height: 1.25rem;
+}
+
+.strip {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1);
+  overflow-x: auto;
+  list-style: none;
+}
+
+.strip button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-round);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
+}
+
+.strip button[aria-current] {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+  font-weight: var(--bold);
+}
+
+.strip button:disabled {
+  color: var(--text-secondary);
+}
+
+.trouble {
+  display: grid;
+  flex: 1;
+  place-items: center;
+}
+
+@media (width < 40rem) {
+  .window {
+    padding: var(--space-2);
+  }
+
+  .strength {
+    flex: 1;
+    width: auto;
+    min-width: 10rem;
+  }
+}
+
+/* A phone that lies on its side: the buttons beside the picture. */
+@media (height < 32rem) and (width > 40rem) {
+  .window[open] {
+    display: grid;
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+  }
+
+  .stage,
+  .trouble {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    min-height: 0;
+  }
+
+  .window > :not(.stage, .trouble) {
+    grid-column: 2;
+  }
+
+  .strength {
+    display: none;
+  }
+
+  .strip {
+    flex-wrap: wrap;
+  }
+}
+
+.done {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.done h2,
+.done p {
+  margin: 0;
+}

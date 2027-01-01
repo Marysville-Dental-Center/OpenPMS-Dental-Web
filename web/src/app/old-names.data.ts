@@ -426,7 +426,7 @@ export const entries: readonly (readonly string[])[] = [
   ["Imaging: toolbar","Teeth","image-info","Button Teeth, also in the item's info"],
   ["Imaging: toolbar","Sign","image-info","Button Sign, also in the item's info"],
   ["Imaging: toolbar","Mount / Acquire","capture","Button Mount / Acquire (local helper)"],
-  ["Imaging: toolbar","Camera","capture","Button Camera"],
+  ["Imaging: toolbar","Camera","camera","Button Camera"],
   ["Imaging: context menu","Import Automatically","image-import","Arrow at Import > Import Automatically (Chrome and Edge)"],
   ["Imaging: toolbar","Import","image-import","Button Import, or drop files on the page"],
   ["Imaging: context menu","Move to Patient...","images","Right-click or ... menu of an item > Move to Patient"],

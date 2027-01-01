@@ -94,6 +94,7 @@ export const pages: readonly (readonly string[])[] = [
   ["image-info","(panel)","Item info","Imaging","Category, date, teeth, provider, signature"],
   ["image-import","(part of Imaging)","Import, paste, scan","Imaging","Files, clipboard, camera, scanners in the network, a folder that is watched"],
   ["capture","/patients/{PatNum}/capture","Take X-rays and photos","Imaging","Sensor through the helper, camera through the browser, series into a mount"],
+  ["camera","/patients/{PatNum}/camera","Take pictures","Imaging","The camera of this tablet, phone or computer: the same views as last time, or a first set"],
   ["unassigned-images","/images/unassigned","Unassigned captures","Imaging","Images whose patient is in doubt"],
   ["claim-attachments","(panel of Claim)","Claim attachments","Imaging","Choose, snip, annotate and send images with a claim"],
   ["manage","/manage","Manage","Manage","The day's buttons with their counts, time clock, messages"],

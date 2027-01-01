@@ -95,16 +95,28 @@ function OnePatient({ patNum }: { patNum: number }) {
 /** The captures come in from every computer and are nobody's yet, so they have a page of their own. */
 const forCaptures: readonly Permission[] = ["ImageCreate", "ImageEdit", "ImageDelete"];
 
-/** A camera is not here yet. Until then the photos of its mounts come from files, and on a tablet from its own camera. */
-function Camera({ onFiles }: { onFiles: (layout: PhotoLayout) => void }) {
+/** Taking photos with the camera, or bringing them in from files. */
+function Camera({ patNum, onFiles }: { patNum: number; onFiles: (layout: PhotoLayout) => void }) {
   const router = useRouter();
   const { missing, missingAny } = useRights();
   const { lists } = useLists("MountDefs", "MountItemDefs", "MountItemDefGuides");
   const layouts = lists && photoLayoutsOf(lists.MountDefs, lists.MountItemDefs, lists.MountItemDefGuides);
   const captures = addressFor("unassigned-images");
+  const go = (query: string) => {
+    const address = addressFor("camera", "", patNum);
+    if (address) router.history.push(`${address}${query}`);
+  };
   return (
     <MenuButton
       entries={[
+        { text: "Same views as last time", ...missing("ImageCreate"), onSelect: () => go("") },
+        {
+          text: "Take pictures",
+          note: "A first set of photos",
+          ...missing("ImageCreate"),
+          onSelect: () => go("?views=usual"),
+        },
+        "line",
         ...(layouts ?? []).map((one) => ({
           text: `New "${one.name}" from files...`,
           ...missing("ImageCreate"),
@@ -750,7 +762,7 @@ function ImagesOf({
       {head &&
         createPortal(
           <>
-            <Camera onFiles={pickForMount} />
+            <Camera patNum={patNum} onFiles={pickForMount} />
             <Button {...mayCreate} onPress={() => pickFiles(where())}>
               Import
             </Button>

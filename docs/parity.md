@@ -28,7 +28,7 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | Windows in the source of the Windows app | 1083 |
 | of them that get a place in the web app | 974 |
 | of them that fall away | 109 |
-| **Places in the web app** (pages, panels, parts with a title) | 181 |
+| **Places in the web app** (pages, panels, parts with a title) | 182 |
 | Entries of menus, toolbars and right-click menus | 631 |
 | of them found by hand, as the script can't see them | 8 |
 | Groups of entries | 17 |
@@ -87,11 +87,11 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | 1 Look | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2 Front desk's day | 38 | 33 | 5 | 19 | 9 | 97 | 60 | 21 | 16 |
 | 3 Chairside | 13 | 13 | 2 | 4 | 7 | 47 | 29 | 12 | 6 |
-| 4 Images | 7 | 9 | 2 | 3 | 4 | 35 | 19 | 13 | 3 |
+| 4 Images | 8 | 10 | 2 | 4 | 4 | 35 | 19 | 13 | 3 |
 | 5 Insurance and billing | 31 | 34 | 7 | 16 | 11 | 134 | 55 | 50 | 29 |
 | 6 Running the office | 41 | 56 | 13 | 26 | 17 | 387 | 247 | 111 | 29 |
 | 7 Specialties | 28 | 33 | 5 | 16 | 12 | 232 | 168 | 53 | 11 |
-| **All** | **181** | **181** | **34** | **85** | **62** | **974** | **617** | **262** | **95** |
+| **All** | **182** | **182** | **34** | **86** | **62** | **974** | **617** | **262** | **95** |
 <!-- /generated -->
 
 **By area**
@@ -107,7 +107,7 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | Setup | 288 | 33 |
 | Account | 57 | 16 |
 | Treatment Plan | 7 | 3 |
-| Imaging | 33 | 8 |
+| Imaging | 33 | 9 |
 | Manage | 124 | 32 |
 | Reports | 78 | 6 |
 | CRM | 8 | 2 |
@@ -281,6 +281,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Item info | (panel) | Category, date, teeth, provider, signature | S | 4 | 4 | 4 |
 | Import, paste, scan | (part of Imaging) | Files, clipboard, camera, scanners in the network, a folder that is watched | M | 2 | 4 | 0 |
 | Take X-rays and photos | `/patients/{PatNum}/capture` | Sensor through the helper, camera through the browser, series into a mount | L | 4 | 4 | 4 |
+| Take pictures | `/patients/{PatNum}/camera` | The camera of this tablet, phone or computer: the same views as last time, or a first set | M | 4 | 4 | 0 |
 | Unassigned captures | `/images/unassigned` | Images whose patient is in doubt | S | 4 | 4 | 1 |
 | Claim attachments | (panel of Claim) | Choose, snip, annotate and send images with a claim | M | 5 | 5 | 8 |
 
@@ -1133,7 +1134,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Sign | Button Sign, also in the item's info | (panel) |
 | Scan: | Label | (part of Imaging) |
 | Mount / Acquire | Button Mount / Acquire (local helper) | `/patients/{PatNum}/capture` |
-| Camera | Button Camera | `/patients/{PatNum}/capture` |
+| Camera | Button Camera | `/patients/{PatNum}/camera` |
 | Import | Button Import, or drop files on the page | (part of Imaging) |
 | Export | Button Export | `/patients/{PatNum}/images` |
 | Copy | Button Copy; also Ctrl+C | `/patients/{PatNum}/images` |
@@ -1361,7 +1362,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 37. In both programs: 2.
+New features written down: 38. In both programs: 2.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1401,6 +1402,7 @@ New features written down: 37. In both programs: 2.
 | Windows app | Two people who change different fields of one setting both keep their changes | 2027-01-01 | Setup | 6 |
 | Windows app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
 | Windows app | The earlier versions of a commlog, as the server keeps them | 2027-01-01 | Commlog | 2 |
+| Windows app | Photos that take themselves when they lie on the earlier picture | 2027-01-01 | Take pictures | 4 |
 <!-- /generated -->
 
 ## Known differences

@@ -609,7 +609,7 @@ Imaging: toolbar	Teeth	Button Teeth, also in the item's info	(panel)
 Imaging: toolbar	Sign	Button Sign, also in the item's info	(panel)
 Imaging: toolbar	Scan:	Label	(part of Imaging)
 Imaging: toolbar	Mount / Acquire	Button Mount / Acquire (local helper)	/patients/{PatNum}/capture
-Imaging: toolbar	Camera	Button Camera	/patients/{PatNum}/capture
+Imaging: toolbar	Camera	Button Camera	/patients/{PatNum}/camera
 Imaging: context menu	Import Automatically	Arrow at Import > Import Automatically (Chrome and Edge)	(part of Imaging)
 Imaging: toolbar	Import	Button Import, or drop files on the page	(part of Imaging)
 Imaging: context menu	Move to Patient...	Right-click or ... menu of an item > Move to Patient	/patients/{PatNum}/images

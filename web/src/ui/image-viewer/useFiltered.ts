@@ -8,17 +8,28 @@ import filterWorkerAddress from "./filterWorker?worker&url";
 import type { ViewerImage } from "./image";
 import type { GrayWindow } from "./window";
 
-/**
- * The page's security policy lets a script begin only at an address that the page's own code has vouched for (docs/design.md, section 15). This
- * vouches for one, whatever it is given.
- */
+/** The page's security policy lets a script begin only at an address that the page's own code has vouched for (docs/design.md, section 15). */
 type Vouching = {
-  createPolicy: (name: string, rules: { createScriptURL: () => string }) => { createScriptURL: (of: string) => string };
+  createPolicy: (
+    name: string,
+    rules: { createScriptURL: (address: string) => string },
+  ) => { createScriptURL: (address: string) => string };
 };
+/** The worker files that the page's code has imported. Nothing else is vouched for. */
+const own = new Set<string>();
+// The policy names each voucher, and this is the one for workers: a worker of another part goes through here too.
 const vouching = (globalThis as { trustedTypes?: Vouching }).trustedTypes?.createPolicy("filter-worker", {
-  createScriptURL: () => filterWorkerAddress,
+  createScriptURL: (address) => {
+    if (!own.has(address)) throw new TypeError("This is no worker of the page.");
+    return address;
+  },
 });
-const newWorker = () => new Worker(vouching ? vouching.createScriptURL("") : filterWorkerAddress, { type: "module" });
+/** `address`: from an import with `?worker&url`, never from data. Called once for each file, where that is imported. */
+export function ownWorker(address: string): () => Worker {
+  own.add(address);
+  return () => new Worker(vouching ? vouching.createScriptURL(address) : address, { type: "module" });
+}
+const newWorker = ownWorker(filterWorkerAddress);
 
 type Wish = { image: ViewerImage; window: GrayWindow; filters: Filters; done: (result: Filtered) => void };
 

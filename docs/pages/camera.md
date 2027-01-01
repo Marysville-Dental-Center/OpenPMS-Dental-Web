@@ -1,0 +1,76 @@
+# Taking pictures (`camera`)
+
+**Address** `/patients/{PatNum}/camera` · **size** M · new; the Windows app has its own camera window.
+
+**Status.** 2027-01-01. Built (`web/src/modules/imaging/camera`) against made-up answers, and tried in Chromium with a made-up camera under the web server's security policy.
+Not tried with a [real camera](#to-try-on-real-devices) or the API's trial server.
+
+The staff take pictures, and the program does the rest. Who wants the same views as last time holds the camera, and presses nothing.
+
+## What one sees
+
+While pictures are taken the camera has the whole window: whose they are, the live picture, and below it the buttons and the views in their order. It goes on by itself to the next view and says at the end
+"Done. 3 photos are filed. Nothing else to do."
+
+| One does | What happens |
+|---|---|
+| Camera > **Same views as last time**, in the head of Imaging | The views that the API names (`Views` in the part `Capture` of `getImagesModule`). Without any, as for Take pictures |
+| Camera > **Take pictures** | A first set: the practice's first layout for photos, or front, left, right, upper, lower. Under **What to take** stand all sets that there are |
+| Holds the camera | The earlier picture lies over the live one at 35 percent. Words say what to do: closer, further away, move, turn. When both lie on each other and the hand is still, the photo is taken |
+| **Take now** | Takes it at once. Without an earlier picture only this does, with a faint outline where one fits |
+| **Hide the earlier picture**, and its slider | It goes away or gets weaker. The photo is taken by itself all the same |
+| **Again** | The photo is thrown away. For 2 seconds nothing is taken by itself |
+| **Next**, or nothing for 4 seconds | The photo is filed, and the next view comes |
+| **Skip**, or a click on a view | Another view. A view that was taken can be taken once more |
+| **Close**, or Escape | The end. A photo that is being looked at is kept |
+
+Permission: Image Create.
+
+## The photo
+
+- **From the camera's sensor** where the browser can (`ImageCapture.takePhoto`), at the largest size that the camera names. Else, or when it doesn't answer within 6 seconds, the largest picture of the
+  film. The page asks the browser what it can, and never goes by the name of a device. The size stands below the photo.
+- **The picture itself isn't touched.** From a JPEG go only the notes beside it: place, device, a small copy, and what some phones put behind it. The color profile stays. What is no JPEG is packed as one.
+- **Upright.** How the camera was held goes along as `DegreesRotated`. A photo in a mirror shows as the earlier one does, and is filed with `IsFlipped`. A record has the flip first and the turn after
+  it, so the turn is then the opposite one. A layout that turns or flips what is taken into it does so here too.
+- **When it was taken** is the moment of the press by the server's clock, also where it is sent later.
+
+**The comparing** (`near.ts`) runs beside the page on pictures of 128 points and looks at the direction of edges, so that other light matters little. It only says when to take the photo. **It doesn't
+know whose mouth it is**: that is why the name stands there. What lines up the pair afterwards is the server.
+
+## Into the chart
+
+Each photo rests 10 seconds, so that Again still finds it here, or until the last view is done. Then the file goes (`uploadDocumentFile`) and the photo (`fileCapture`, with `ViewOfDocNum`, the earlier picture).
+Views that were in a layout go into one new mount of it, made with the first photo; the others are single photos with the view's name.
+
+| What | What the page does |
+|---|---|
+| No network, a lost answer, a server that is away | Sends the same with the same keys until an answer comes, and says so. Nothing is there twice |
+| The slot is taken | The photo goes beside it in the same mount |
+| The mount or its layout is gone | A single photo |
+| The patient was merged | The photo goes to the patient who was kept |
+| Any other no | The photo stays with the reason, **Try again** and **Throw this photo away**. The others go on |
+| Somebody leaves with photos that aren't in the chart yet | It asks, and says how many |
+| The sign-in ends | The camera goes off. The photos wait under the cover for the same person, and nobody else sends them |
+
+Photos are in the browser's memory until they are filed, and nowhere else. Which camera was chosen isn't kept either. The camera is off whenever another window or tab is in front, and at the end.
+
+## To try on real devices
+
+What the browsers say of themselves was read and not seen. A quarter of an hour with each of: an Android tablet, an iPad, a Windows computer with the intraoral camera. At a made-up patient.
+
+| Try | Write down |
+|---|---|
+| Camera > Take pictures, and allow the camera | Does it ask once or each time? Is it the camera at the back? |
+| Take one photo | The size that stands below it, and the size of the device's own camera app. Is it sharp? How long from the press to the photo? |
+| Hold the device upright, on its side and upside down, one photo each | Does each stand upright below, and again in Imaging? |
+| Same views as last time, with the photos from before | Is it taken by itself when it should be? Too early, or never? Which words helped? |
+| The intraoral camera: choose it under Camera | Is it in the list? Its size? Does its own button do anything? |
+| Turn the wireless network off, take two, turn it on again | Are both in the chart, once each? |
+| Lock the device during a series, and unlock it | Does the camera come back? |
+
+## Left out
+
+- **Quick photos** without a set, and **videos**.
+- **Light, zoom and focus** of the camera: the device does them by itself.
+- **Several photos at once of which the sharpest is kept.**

@@ -2,8 +2,8 @@
 
 **Address** `/patients/{PatNum}/capture` · **size** L · the windows Select Mount and Acquire and X-ray Capture.
 
-**Status.** 2027-01-01. X-rays with a sensor are built (`web/src/modules/imaging/taking`), against made-up answers. Not tried with a real helper, a real sensor or the API's trial server. The camera is
-[left out](#left-out) so far.
+**Status.** 2027-01-01. X-rays with a sensor are built (`web/src/modules/imaging/taking`), against made-up answers. Not tried with a real helper, a real sensor or the API's trial server. The camera
+has a [page of its own](camera.md).
 
 The sensor belongs to the [helper](../helper.md), a small program on the computer beside it. This page tells the web server what is wanted, and shows what the helper says. What it says about the sensor is
 never more than the helper's last word.
@@ -75,7 +75,7 @@ No name stands in the address of a request, in the title or in the browser's sto
 
 ## Left out
 
-- **The camera:** Quick photos, photo mounts, Video window, Unsaved photos.
+- **The camera** has a [place of its own](camera.md). Quick photos and the Video window aren't there yet.
 - **An image file into a slot:** the page leads to Imaging and names the slot.
 - **Recover recent captures:** a helper keeps no image once it is filed.
 - **A second exposure for a filled slot without Retake**, teeth for single images, "Always rotate this slot", "Request undelivered images again" outside a failure.
