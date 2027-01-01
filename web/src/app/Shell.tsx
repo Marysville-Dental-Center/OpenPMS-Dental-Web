@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What stands around every page: the header, the patient's header on a patient's pages, lines that say something, the panel.
+
 import { useQueryClient } from "@tanstack/react-query";
 import { CatchBoundary, Outlet, useBlocker, useLocation, useRouter } from "@tanstack/react-router";
 import { type RefObject, Suspense, useEffect, useRef, useState } from "react";
@@ -10,6 +11,7 @@ import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { useKeys } from "../ui/keys";
 import { MenuButton } from "../ui/Menu";
+import { Bell } from "./Bell";
 import { overParts } from "./built";
 import { useCounts } from "./counts";
 import { takeChange, takePosition } from "./data";
@@ -286,9 +288,7 @@ export function Shell() {
         <Search ref={search} />
         <NewMenu isNarrow={isNarrow} />
         <div className={styles.side}>
-          <Link to="/alerts" className={styles.part} aria-label="Alerts" title="Alerts">
-            <Icon name="alert" />
-          </Link>
+          <Bell />
           <Link
             to="/setup"
             className={styles.part}

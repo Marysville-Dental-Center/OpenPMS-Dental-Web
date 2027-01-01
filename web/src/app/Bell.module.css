@@ -1,0 +1,88 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.bell {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--header-text);
+  cursor: pointer;
+}
+
+.bell:hover,
+.bell[aria-expanded="true"] {
+  background: var(--header-field);
+  color: var(--header-text-strong);
+}
+
+.count {
+  position: absolute;
+  top: -0.125rem;
+  left: 50%;
+  min-width: 1.125rem;
+  padding: 0 0.25rem;
+  border-radius: var(--corner-round);
+  background: var(--header-chosen);
+  color: var(--text-on-header-chosen);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  line-height: 1.125rem;
+}
+
+/* A light of the office messages is on */
+.light {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.25rem;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: 50%;
+  background: var(--dot-attention);
+}
+
+.below {
+  position: fixed;
+  inset: auto;
+  flex-direction: column;
+  width: min(28.125rem, calc(100vw - 0.5rem));
+  max-height: min(38rem, calc(100dvh - 5rem));
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.below:popover-open {
+  display: flex;
+}
+
+.tabs {
+  flex: none;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--stroke);
+}
+
+.list {
+  min-height: 6rem;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  overflow-y: auto;
+}
+
+.foot {
+  flex: none;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--stroke);
+}
+
+.foot a {
+  font-weight: 650;
+  text-decoration: none;
+}
