@@ -206,6 +206,27 @@ test("Connect saves first, opens Intuit's page, and takes only the address that 
   expect(bodies("POST /quickbooksonline/CompleteSignIn")).toEqual([back, { ...back, Confirm: ["different_company"] }]);
 });
 
+test("a sign-in that is given up is ended on the server too, also where the other company isn't wanted", async () => {
+  connection = { ...connected, State: "NotConnected", CompanyName: null, ExpiresAt: null };
+  start();
+  await screen.findByText("Not connected");
+  press("Connect...");
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel the connection" }));
+  await waitFor(() => expect(bodies("POST /quickbooksonline/CancelSignIn")).toEqual([{ State: "s1" }]));
+  expect(screen.queryByRole("link", { name: "Open Intuit's page" })).toBeNull();
+
+  press("Connect...");
+  await screen.findByRole("link", { name: "Open Intuit's page" });
+  instead.set("POST /quickbooksonline/CompleteSignIn", [
+    { code: "confirm_required", Reason: "different_company", CompanyName: "Other Dental" },
+  ]);
+  type(/^2\. The address/, "https://example.com/back?code=c1&state=s1&realmId=4620");
+  press("Finish connecting");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(bodies("POST /quickbooksonline/CancelSignIn")).toHaveLength(2));
+  expect(bodies("POST /quickbooksonline/CompleteSignIn")).toHaveLength(1);
+});
+
 test("Disconnect asks first, and says when Intuit didn't confirm it", async () => {
   start();
   await screen.findByText(/^Connected to/);
