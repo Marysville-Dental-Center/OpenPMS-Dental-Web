@@ -27,7 +27,8 @@ export function openingOf({ Procedure, Adjustment, Payment, Claim, InsPayment, P
   if (Procedure) return { name: "Procedure", panel: { id: "procedure", ProcNum: Procedure.ProcNum } };
   if (Adjustment) return { name: "Adjustment", panel: { id: "adjustment", AdjNum: Adjustment.AdjNum } };
   if (Payment) return { name: "Payment" };
-  if (Claim || InsPayment) return { name: "Claim", needs: "ClaimView" };
+  const ClaimNum = Claim?.ClaimNum ?? InsPayment?.ClaimNum;
+  if (ClaimNum) return { name: "Claim", needs: "ClaimView", address: `/claims/${ClaimNum}` };
   return { name: PayPlan ? "Payment Plan" : "Statement" };
 }
 
@@ -58,7 +59,7 @@ export function useOpening(): (opening: Opening | null) => void {
       if (!opening) return;
       const { name, needs, why, panel, address } = opening;
       const isMissing = needs && missing(needs).needs;
-      if (address) router.history.push(address);
+      if (address && !isMissing) router.history.push(address);
       else if (!panel || isMissing)
         tell({
           kind: "info",

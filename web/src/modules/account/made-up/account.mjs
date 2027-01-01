@@ -38,11 +38,13 @@ const defs = (Category, first, rows) =>
 /** With the numbers that they have in the lists of Treatment Plan and Chart. */
 const numbered = codes.map((code, at) => ({ ...code, CodeNum: 501 + at }));
 export const lists = {
+  ClaimForms: [{ ClaimFormNum: 1, Description: "Sample form", IsHidden: false }],
   Prefs: Object.entries({
     OrthoEnabled: "1",
     OrthoBandingCodes: "EX010",
     PayPlansVersion: "2",
     RigorousAdjustments: "1",
+    ClaimEditShowPatResponsibility: "1",
     ClearinghouseDefaultDent: "1",
     SalesTaxProcCode: "EX009",
     ShowIncomeTransferManager: "1",

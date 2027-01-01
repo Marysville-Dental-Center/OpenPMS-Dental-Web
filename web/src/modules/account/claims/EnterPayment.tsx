@@ -1,0 +1,388 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Enter Payment, in the place of the claim's procedures: as a total, by procedure, or a supplemental payment. What the fields begin with and
+// what is sent stand in claim-payment.ts; what becomes of it is the API's.
+import { useEffect, useRef, useState } from "react";
+import { useUnsaved } from "../../../app/panel";
+import type { Saved } from "../../../app/saving";
+import { toothShown } from "../../../app/teeth";
+import { Bar } from "../../../ui/Bar";
+import { type Blocked, Button, blockedText } from "../../../ui/Button";
+import { Card } from "../../../ui/Card";
+import { DateField } from "../../../ui/DateField";
+import { type Day, useToday } from "../../../ui/dates";
+import { useAsk } from "../../../ui/Dialog";
+import { ChoiceField, TextField } from "../../../ui/Field";
+import { useKeys } from "../../../ui/keys";
+import { MoneyField } from "../../../ui/MoneyField";
+import { type Cents, showMoney } from "../../../ui/money";
+import { Segments } from "../../../ui/Segments";
+import type { Lists } from "../lists";
+import styles from "./Claim.module.css";
+import {
+  beginPayment,
+  changeLine,
+  compare,
+  isSpread,
+  type Mode,
+  moveDeductible,
+  type PayLine,
+  type Payment,
+  patientOf,
+  paymentBody,
+  paymentFault,
+  paymentTotals,
+  writeOffUnpaid,
+} from "./claim-payment";
+import { type ClaimProc, type Data, rowOf } from "./claim-rows";
+
+export const modeNames: Readonly<Record<Mode, string>> = {
+  ByTotal: "As Total",
+  ByProcedure: "By Procedure",
+  Supplemental: "Supplemental",
+};
+const modes = Object.keys(modeNames) as Mode[];
+
+export function EnterPayment({
+  data,
+  lists,
+  first,
+  blocks,
+  chosen,
+  onSave,
+  onClose,
+}: {
+  data: Data;
+  lists: Lists;
+  /** How it begins. */
+  first: Payment;
+  blocks: Readonly<Record<Mode, Blocked>>;
+  /** What was selected in the list, for a change to another way. */
+  chosen: readonly ClaimProc[];
+  onSave: (body: ReturnType<typeof paymentBody>) => Promise<{ saved: Saved<"receiveClaimPayment">; text?: string }>;
+  onClose: () => void;
+}) {
+  const today = useToday();
+  const ask = useAsk();
+  const [payment, setPayment] = useState(first);
+  const [begun, setBegun] = useState(first);
+  const [total, setTotal] = useState<Cents | null>(null);
+  const [day, setDay] = useState<Day | null>(today);
+  const [key, setKey] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
+  const [hasChosenPlan, setHasChosenPlan] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [isSaving, setSaving] = useState(false);
+  const isTotalSpread = payment.mode === "ByTotal" && isSpread(data, lists);
+  const isOneTotal = payment.lines.some(({ kind }) => kind === "Total");
+  const isChanged = payment !== begun || total !== null || wrong.size > 0;
+  useUnsaved(isChanged);
+
+  const start = (mode: Mode) => {
+    const why = blockedText(blocks[mode]);
+    const next = why ? { refusal: why } : beginPayment(mode, data, lists, { chosen });
+    if ("refusal" in next) return setMessage(next.refusal);
+    setMessage(null);
+    setPayment(next.payment);
+    setBegun(next.payment);
+    setTotal(null);
+    setKey(null);
+    setWrong(new Set());
+  };
+  const spreadOut = (amount: Cents | null) => {
+    setTotal(amount);
+    const next = beginPayment("ByTotal", data, lists, { total: amount ?? 0 });
+    if ("refusal" in next) return setMessage(next.refusal);
+    setMessage(null);
+    setPayment(next.payment);
+    setWrong(new Set());
+  };
+  const note = (field: string, fault: string | null) =>
+    setWrong((before) => {
+      if (before.has(field) === (fault !== null)) return before;
+      const next = new Set(before);
+      if (fault === null) next.delete(field);
+      else next.add(field);
+      return next;
+    });
+
+  const save = async () => {
+    if (isSaving) return;
+    const isMissing = (isTotalSpread && total === null) || (isOneTotal && !day);
+    const fault =
+      (wrong.size > 0 && "Please fix data entry errors first.") ||
+      (isMissing && (isOneTotal ? "Please enter a date." : "Please enter an amount.")) ||
+      paymentFault(payment, hasChosenPlan);
+    if (fault) return setMessage(fault);
+    setMessage(null);
+    setSaving(true);
+    const { saved, text } = await onSave(paymentBody(payment, lists, isOneTotal ? (day ?? undefined) : undefined));
+    setSaving(false);
+    if (!saved.ok) setMessage(text ?? null);
+  };
+  useKeys([{ keys: "Ctrl+S", does: "Save Payment", run: () => void save() }]);
+
+  const writeOff = async () => {
+    const title = "Write off unpaid amount on each procedure?";
+    const text = "What is left of each fee becomes a write-off. Nothing is saved yet.";
+    if (await ask({ title, text, yes: "Write off" })) setPayment((now) => writeOffUnpaid(now));
+  };
+
+  const table = useRef<HTMLTableElement>(null);
+  const { mode } = begun;
+  // One begins with the amount that the insurance paid. With each way to enter it anew.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another way brings other fields
+  useEffect(() => {
+    if (!isTotalSpread) table.current?.querySelector<HTMLInputElement>("[data-first] input")?.focus();
+  }, [mode]);
+
+  const { isPreAuth } = payment;
+  const totals = paymentTotals(payment);
+  const compared = compare(data, payment);
+  const showsPatient = lists.isOn("ClaimEditShowPatResponsibility");
+  const showsTracking = !isPreAuth && lists.isOn("ClaimEditShowPayTracking");
+  const trackings = lists.defs("ClaimPaymentTracking").filter((one) => !one.IsHidden);
+
+  const field = (one: PayLine, name: "deduct" | "allowed" | "insEst" | "insPay" | "writeOff", label: string) => (
+    <td className={styles.field} {...(name === (isPreAuth ? "insEst" : "insPay") && { "data-first": "" })}>
+      <MoneyField
+        label={`${label}, ${nameOf(one, data, lists)}`}
+        labelHidden
+        value={one[name]}
+        onChange={(value, fault) => {
+          note(`${one.key} ${name}`, fault);
+          // An empty field is nothing; only Allowed may have none.
+          if (fault === null) setPayment((now) => changeLine(now, one.key, { [name]: value ?? (name === "allowed" ? null : 0) }));
+        }}
+      />
+    </td>
+  );
+
+  return (
+    <>
+      <Card
+        title={isPreAuth ? "Enter Estimates for PreAuth" : `Enter Payment \u00b7 ${modeNames[payment.mode]}`}
+        isFlush
+        actions={
+          !isPreAuth && (
+            <Segments
+              label="Enter Payment"
+              value={payment.mode}
+              segments={modes.map((value) => ({ value, text: modeNames[value] }))}
+              onChange={start}
+            />
+          )
+        }
+      >
+        {(message || isTotalSpread || isOneTotal || payment.payPlans.length > 0) && (
+          <div className={styles.padded}>
+            {message && (
+              <Bar kind="danger" onClose={() => setMessage(null)}>
+                {message}
+              </Bar>
+            )}
+            {isTotalSpread && (
+              <div className={styles.total}>
+                <MoneyField label="Please enter an amount" value={total} min={0} onChange={(value, fault) => {
+                  note("total", fault);
+                  if (fault === null) spreadOut(value);
+                }} />
+                <p className={styles.quiet}>
+                  The amount fills each procedure up to its Ins Est, in order. Before you save, the Deductible and the Ins Pay amounts
+                  should exactly match the insurance EOB.
+                </p>
+              </div>
+            )}
+            {isOneTotal && (
+              <div className={styles.total}>
+                <DateField label="Payment Date" required value={day} onChange={(value, fault) => {
+                  note("day", fault);
+                  setDay(value);
+                }} />
+              </div>
+            )}
+            {payment.payPlans.length > 0 && (
+              <div className={styles.total}>
+                <ChoiceField
+                  label="Insurance Payment Plan"
+                  value={payment.PayPlanNum || hasChosenPlan || payment.payPlans.length === 1 ? payment.PayPlanNum : null}
+                  choices={[
+                    ...payment.payPlans.map((one) => ({
+                      value: one.PayPlanNum ?? 0,
+                      text: `Payment plan ${one.PayPlanNum ?? ""}`,
+                    })),
+                    { value: 0, text: "None" },
+                  ]}
+                  onChange={(PayPlanNum) => {
+                    setHasChosenPlan(true);
+                    setPayment((now) => ({ ...now, PayPlanNum }));
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        )}
+        <div className={styles.scroll}>
+          <table ref={table} className={styles.typed}>
+            <caption className="only-read">{isPreAuth ? "Estimates by procedure" : "Payment by procedure"}</caption>
+            <thead>
+              <tr>
+                {["#", "Prov", "Code", "Tth", "Description"].map((head) => (
+                  <th key={head} scope="col">
+                    {head}
+                  </th>
+                ))}
+                {[
+                  "Fee",
+                  "Billed to Ins",
+                  "Deduct",
+                  "Allowed",
+                  isPreAuth ? "Ins Est" : "Ins Pay",
+                  "Write-off",
+                  ...(showsPatient ? ["Pat Resp"] : []),
+                ].map((head) => (
+                  <th key={head} scope="col" className={styles.amount}>
+                    {head}
+                  </th>
+                ))}
+                {showsTracking && <th scope="col">Pay Tracking</th>}
+                <th scope="col">Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payment.lines.map((one) => {
+                const row = rowOf(one.of, data, lists, one.key);
+                return (
+                  <tr key={one.key} data-chosen={one.key === key} onFocus={() => setKey(one.key)}>
+                    <td>{one.kind === "Total" ? "" : row.number}</td>
+                    <td>{row.provider}</td>
+                    <td>{row.code}</td>
+                    <td>{toothShown(row.procedure?.ToothNum ?? "", lists.numbering)}</td>
+                    <td>{one.kind === "Total" ? "Total Payment" : row.description}</td>
+                    <td className={styles.amount}>{showMoney(one.fee)}</td>
+                    <td className={styles.amount}>{showMoney(one.billed)}</td>
+                    {field(one, "deduct", "Deduct")}
+                    {field(one, "allowed", "Allowed")}
+                    {isPreAuth ? field(one, "insEst", "Ins Est") : field(one, "insPay", "Ins Pay")}
+                    {field(one, "writeOff", "Write-off")}
+                    {showsPatient && <td className={styles.amount}>{showMoney(patientOf(one))}</td>}
+                    {showsTracking && (
+                      <td className={styles.words}>
+                        <ChoiceField
+                          label={`Pay Tracking, ${nameOf(one, data, lists)}`}
+                          labelHidden
+                          value={one.tracking}
+                          choices={[
+                            { value: 0, text: "None" },
+                            ...trackings.map(({ DefNum, ItemName }) => ({ value: DefNum, text: ItemName })),
+                          ]}
+                          onChange={(tracking) => setPayment((now) => changeLine(now, one.key, { tracking }))}
+                        />
+                      </td>
+                    )}
+                    <td className={styles.words}>
+                      <TextField
+                        label={`Remarks, ${nameOf(one, data, lists)}`}
+                        labelHidden
+                        value={one.remarks}
+                        onChange={(remarks) => setPayment((now) => changeLine(now, one.key, { remarks }))}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" colSpan={5}>
+                  Totals
+                </th>
+                {[
+                  totals.fee,
+                  totals.billed,
+                  totals.deduct,
+                  totals.allowed,
+                  isPreAuth ? totals.insEst : totals.insPay,
+                  totals.writeOff,
+                  ...(showsPatient ? [totals.patient] : []),
+                ].map((amount, at) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the columns never change their order
+                  <td key={at} className={styles.amount}>
+                    {showMoney(amount)}
+                  </td>
+                ))}
+                {showsTracking && <td />}
+                <td />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div className={styles.foot}>
+          <Button
+            onPress={() => {
+              if (key === null)
+                return setMessage(
+                  "Please select one procedure. Then click this button to assign the deductible to that procedure.",
+                );
+              const next = moveDeductible(payment, key);
+              if (next) setPayment(next);
+              else
+                setMessage(
+                  "There does not seem to be a deductible to apply. You can still type one in the field of a procedure.",
+                );
+            }}
+          >
+            Deductible
+          </Button>
+          <Button onPress={() => void writeOff()}>Write-off</Button>
+          <p className={styles.quiet}>Deductible: on the marked procedure. Write-off: all unpaid amounts.</p>
+          <div className={styles.end}>
+            <Button onPress={onClose}>Cancel</Button>
+            <Button kind="primary" busy={isSaving} onPress={() => void save()}>
+              {isPreAuth ? "Save Estimates" : "Save Payment"}
+            </Button>
+          </div>
+        </div>
+      </Card>
+      {compared && (
+        <div className={styles.two}>
+          <Card title={isPreAuth ? "Compare with the answer" : "Compare with the EOB"}>
+            <Figures
+              of={[
+                ["Expected from the insurance", compared.expected],
+                ...(isPreAuth
+                  ? ([["Entered", totals.insEst]] as const)
+                  : ([
+                      ["Entered", compared.entered],
+                      ["Difference", compared.difference],
+                    ] as const)),
+              ]}
+            />
+          </Card>
+          {!isPreAuth && (
+            <Card title="Patient part">
+              <Figures
+                of={[
+                  ["Estimated", compared.patientExpected],
+                  ["After this payment", compared.patientAfter],
+                ]}
+              />
+            </Card>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** What one hears before each field: the code with its tooth, or the total. */
+function nameOf({ of, kind }: PayLine, data: Data, lists: Lists): string {
+  if (kind === "Total") return "Total Payment";
+  const { code, tooth, description } = rowOf(of, data, lists);
+  return [code, tooth && `tooth ${tooth}`, description].filter(Boolean).join(" ");
+}
+
+const Figures = ({ of }: { of: readonly (readonly [string, Cents])[] }) => (
+  <dl className={styles.figures}>
+    {of.map(([name, amount]) => [<dt key={name}>{name}</dt>, <dd key={`${name} amount`}>{showMoney(amount)}</dd>])}
+  </dl>
+);

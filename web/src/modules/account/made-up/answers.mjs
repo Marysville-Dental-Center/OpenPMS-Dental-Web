@@ -4,7 +4,7 @@ import { patterns, refuse } from "../../../../dev/world.mjs";
 import { accountAnswers, lists } from "./account.mjs";
 
 export { lists };
-export const rights = ["AccountModule", "AccountProcsQuickAdd", "ClaimView", "AdjustmentCreate", "AdjustmentEdit", "ProcCompleteAddAdj"];
+export const rights = ["AccountModule", "AccountProcsQuickAdd", "ClaimView", "AdjustmentCreate", "AdjustmentEdit", "ProcCompleteAddAdj", "ClaimSentEdit", "UpdateCustomTracking"];
 export const looks = [
   "/patients/912/account?from=2026-11-01",
   "/patients/914/account",
@@ -12,6 +12,9 @@ export const looks = [
   "/patients/917/account",
   "/patients/950/account",
   "/patients/950/account?super=1",
+  "/claims/3101",
+  "/claims/3102",
+  "/claims/3102?enter=payment",
 ];
 
 export const begin = ({ patients, change }) => patterns(accountAnswers(patients, refuse, change));

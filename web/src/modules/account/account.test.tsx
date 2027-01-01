@@ -315,10 +315,26 @@ test("a claim opens and shows its amounts, and filters leave only their kind", a
   expect(within(table).getByRole("row", { name: /^Totals/ }).textContent).toBe(
     "Totals159.25159.250.00127.400.000.00159.25",
   );
-  expect(screen.getByRole("button", { name: "Enter payment" }).getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByRole("button", { name: "Attachments" }).getAttribute("aria-disabled")).toBe("true");
   await expectNoAxeFaults();
   show("Statements");
   expect(await screen.findByText("No entries under Statements.")).toBeTruthy();
+  expect(grid).toBeTruthy();
+});
+
+test("from the opened claim to its page, where the payment is open already", async () => {
+  granted = ["AccountModule", "ClaimView", "ClaimSentEdit", "InsPayCreate"];
+  open("/patients/912/account");
+  const grid = await ledger();
+  show("Claims");
+  await waitFor(() => expect(screen.queryByText("Made-up filling")).toBeNull());
+  const claims = await ledger();
+  claims.focus();
+  fireEvent.keyDown(claims, { key: "End" });
+  fireEvent.keyDown(claims, { key: "ArrowRight" });
+  fireEvent.click(await screen.findByRole("button", { name: "Enter payment" }));
+  expect(await screen.findByRole("table", { name: "Payment by procedure" })).toBeTruthy();
+  expect(`${window.location.pathname}${window.location.search}`).toBe("/claims/3?enter=payment");
   expect(grid).toBeTruthy();
 });
 

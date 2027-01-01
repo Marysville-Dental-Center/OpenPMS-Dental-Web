@@ -2,8 +2,11 @@
 
 Opened from [the account](account.md): a claim with its procedures, what it sends and what insurance paid. New Claim begins there ([2.3](account.md#23-each-action-in-its-order)).
 
-**Status.** 2027-01-01. The Windows app's windows are read (`FormClaimEdit`, `ClaimL`, `ClaimPayEntry`, `FormClaimCreate`, `FormClaimResend`). Built in `web/src/modules/account/claims`, as functions with tests
-and without a page: everything below, except what stands under [Not built](#not-built).
+**Status.** 2027-01-01. The Windows app's windows are read (`FormClaimEdit`, `ClaimL`, `ClaimPayEntry`, `FormClaimCreate`, `FormClaimResend`). Built in `web/src/modules/account`: the page,
+Enter Payment, Finalize Payment, and the panels Edit Claim and Add Status, against made-up answers; not yet tried with the API's trial server. New Claim is there as functions with tests, without a page.
+What is missing stands under [Not built](#not-built).
+
+**Address** `/claims/{ClaimNum}`, with `?enter=payment` when Enter Payment is to be open already; **Enter payment** of a claim that is opened in the account goes there. It needs `ClaimView`.
 
 | File | What it knows |
 |---|---|
@@ -16,6 +19,24 @@ and without a page: everything below, except what stands under [Not built](#not-
 | `claim-payment.ts` | Enter Payment, and the comparison with the EOB |
 | `finalize.ts` | The insurance payment (check) behind it |
 | `saves.ts` | All saves, with version, key and questions |
+| `claim-facts.ts` | What the cards say |
+
+## The page
+
+| Part | What |
+|---|---|
+| Title row | The kind of claim and its fee; Print, Resend, and the strong button: Send, or Enter Payment with its three ways. All else is under **...**, and says why it can't be done now |
+| First card | The three steps; plan, relationship, claim form, other coverage, days, providers. **Edit** opens the panel Edit Claim beside the page |
+| Procedures | The list below. Selected rows are those for Split Claim, By Procedure and Supplemental. **Enter Payment** takes its place, with the comparison with the EOB below |
+| Status History | What somebody noted, the oldest first. **Add** needs `UpdateCustomTracking` |
+| Insurance Payments | The checks; or what is expected, or what was entered and has no check yet |
+| General, Attachments, Misc | What goes along with the claim |
+
+**Enter Payment** begins by procedure with what is expected, or as a total for a capitation plan. After Save the panel **Finalize Payment** opens for the check, unless the practice does that for all claims at once
+(`ClaimPaymentBatchOnly`). **Later** leaves the amounts without one. Save there makes the insurance payment, writes the check, then the day on which insurance paid. When a step after the first fails, Save goes
+on from it, and Later takes the payment back.
+
+**Edit Claim** doesn't change Place of Service and Crown, Bridge, or Denture: in the Windows app both change the procedures too. They show on the page, and are changed there until the page does all of it.
 
 ## The procedures
 
@@ -72,8 +93,9 @@ fees; and what is left then goes to the first. It stands in the fields, and some
 
 | | |
 |---|---|
-| The pages | They come with the shared look |
-| Attachments, the history, ERA, labels, the print of a claim | With the page |
+| The page of New Claim, and Create New Claim | Next |
+| Attachments, View EOB, the history, ERA, labels, the preview and print of a claim; Ins Overpaid and Ins Underpaid | Later; the buttons say so |
+| Editing one procedure of the claim, an insurance payment that is there, the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
 | Canada: paying lab fees with their procedure | With the claims for Canada |
 | The income transfer after a claim was received | With Income Transfer |
 | Who has the claim open | `takeClaimEditLock` needs the computer's name ([G15](../parity.md#operations-that-are-missing)). The page never sends one: the web server will fill it in. Until then a claim opens without a hold, as the operation allows, and `If-Match` guards each save. What is lost: the server's own sending doesn't wait for a claim that is open in the web app |

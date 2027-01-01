@@ -82,15 +82,26 @@ export const ticked = <Row,>(columns: readonly Column<Row>[], ...ids: readonly s
   });
 
 /** A button for one action. Where it is shorter than the name in Open PMS, the name is read out and shown with it. */
-export function ActionButton({ action, icon }: { action: Action; icon?: IconName }) {
+export function ActionButton({
+  action,
+  icon,
+  onPress,
+}: {
+  action: Action;
+  icon?: IconName;
+  /** Does it. Without it the action isn't there yet. */
+  onPress?: (() => void) | undefined;
+}) {
   const { missing } = useRights();
-  const { why, needs } = blockOf(action, missing);
+  const { notYet, ...rest } = action;
+  const { why, needs } = blockOf(onPress ? rest : action, missing);
   const button = (
     <Button
       kind={action.isMain ? "primary" : "plain"}
       needs={needs}
       why={action.short !== action.name && why ? `${action.name}. ${why}` : why}
       {...(icon && { icon })}
+      {...(onPress && { onPress })}
     >
       {action.short}
     </Button>

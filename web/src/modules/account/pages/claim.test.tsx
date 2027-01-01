@@ -1,0 +1,319 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The page of a claim: what one sees, what each button sends, and the payment with its check.
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../../api/client";
+import { PracticeTime } from "../../../app/clock";
+import { newMemory } from "../../../app/data";
+import { NoticeProvider } from "../../../app/notice";
+import { SidePanelProvider, useSidePanel } from "../../../app/panel";
+import { AskProvider } from "../../../ui/Dialog";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import type { Data } from "../claims/claim-rows";
+import { dataOf, row } from "../claims/testing";
+import Claim from "./claim";
+
+giveSizes();
+vi.setConfig({ testTimeout: 20_000 });
+
+const session = {
+  SessionId: "s1",
+  CsrfToken: "secret",
+  User: { UserNum: 1, UserName: "Fran Dummy" },
+  EndsAt: "2027-01-12T22:00:00Z",
+  IdleMinutes: 20,
+  Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+  Version: "0",
+};
+const all = ["ClaimView", "ClaimSend", "ClaimSentEdit", "ClaimDelete", "InsPayCreate", "InsPayEdit", "UpdateCustomTracking"];
+let granted: string[];
+let prefs: Record<string, string>;
+let claim: Data;
+let sent: { name: string; body: Record<string, unknown> | undefined; etag: string | null; key: string | null }[];
+/** What a save answers instead, by its path. */
+let refusals: Record<string, { status: number; code: string }>;
+const saves = () => sent.map(({ name, body }) => [name, body]);
+
+async function serve(address: string, { method = "GET", body, headers }: RequestInit = {}) {
+  const say = (status: number, answer?: unknown) =>
+    new Response(answer === undefined ? null : JSON.stringify(answer), {
+      status,
+      headers: { "Content-Type": "application/json", ETag: '"check 1"' },
+    });
+  const url = new URL(address, "http://x");
+  const path = url.pathname.replace("/api/v1", "");
+  if (path === "/app/session") return say(200, session);
+  if (path === "/auth/me") return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
+  if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
+  if (path === "/referencedata") {
+    const rows: Record<string, unknown[]> = {
+      Prefs: Object.entries(prefs).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
+      Carriers: [{ CarrierNum: 1, CarrierName: "Sample Insurance" }],
+      Providers: [{ ProvNum: 91, Abbr: "EXAM", LName: "Example", FName: "", ItemOrder: 1, IsHidden: false }],
+      Userods: [{ UserNum: 1, UserName: "FD" }],
+      Defs: [
+        { DefNum: 5, Category: "ClaimCustomTracking", ItemName: "Called the insurance", ItemOrder: 1, IsHidden: false },
+        { DefNum: 6, Category: "InsurancePaymentType", ItemName: "Check", ItemOrder: 1, IsHidden: false },
+      ],
+      ProcedureCodes: [
+        { CodeNum: 1, ProcCode: "EX001", Descript: "Desensitizing" },
+        { CodeNum: 2, ProcCode: "EX002", Descript: "Repair of filling" },
+      ],
+    };
+    return say(200, {
+      Items: (url.searchParams.get("Lists") ?? "")
+        .split(",")
+        .map((Name) => ({ Name, Version: "1", Rows: rows[Name] ?? [] })),
+      ServerDateTime: new Date().toISOString(),
+    });
+  }
+  if (path === "/claims/14/Edit") return say(200, claim);
+  if (method === "GET") return say(204);
+  const given = new Headers(headers);
+  const name = `${method} ${path}`;
+  sent.push({
+    name,
+    body: body ? JSON.parse(String(body)) : undefined,
+    etag: given.get("If-Match"),
+    key: given.get("Idempotency-Key"),
+  });
+  const refusal = refusals[name];
+  if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
+  if (path === "/claims/14/ReceivePayment") {
+    const paid = { Status: "Received" as const, ClaimPaymentNum: null };
+    claim = dataOf({
+      claim: { ClaimStatus: "R", DateReceived: "2027-01-12", ETag: '"c2"' },
+      ClaimProcs: [row(1, 11, { ...paid, InsPayAmt: 51.4 }), row(2, 12, { ...paid, InsPayAmt: 76 })],
+    });
+  }
+  if (path === "/claimpayments/Batch")
+    return say(201, { ClaimPaymentNum: 70, CheckAmt: 127.4, CheckNum: "", CheckDate: "2027-01-12", IsPartial: true });
+  return say(200, { ClaimNum: 14 });
+}
+
+class Stream extends EventTarget {
+  close() {}
+}
+
+beforeEach(() => {
+  granted = all;
+  prefs = { EasyNoClinics: "1", ClaimEditShowPatResponsibility: "1" };
+  claim = dataOf();
+  sent = [];
+  refusals = {};
+  vi.stubGlobal("fetch", vi.fn(serve));
+  vi.stubGlobal("EventSource", Stream);
+  setSession(session as never);
+});
+afterEach(() => {
+  cleanup();
+  setSession(null);
+  vi.unstubAllGlobals();
+});
+
+function Shown() {
+  const { panel } = useSidePanel();
+  return (
+    <>
+      <Claim number={14} page={undefined} />
+      {panel}
+    </>
+  );
+}
+
+function open(address = "/claims/14") {
+  const root = createRootRoute();
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: "/claims/14",
+    component: () => (
+      <PracticeTime>
+        <AskProvider>
+          <NoticeProvider>
+            <SidePanelProvider>
+              <Shown />
+            </SidePanelProvider>
+          </NoticeProvider>
+        </AskProvider>
+      </PracticeTime>
+    ),
+  });
+  const account = createRoute({ getParentRoute: () => root, path: "/patients/1/account", component: () => <p>Account of 1</p> });
+  const router = createRouter({
+    routeTree: root.addChildren([page, account]),
+    history: createMemoryHistory({ initialEntries: [address] }),
+  });
+  render(
+    <QueryClientProvider client={newMemory()}>
+      <RouterProvider router={router as never} />
+    </QueryClientProvider>,
+  );
+}
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const type = (field: HTMLElement, value: string) => {
+  fireEvent.change(field, { target: { value } });
+  fireEvent.blur(field);
+};
+const choose = async (name: RegExp) => {
+  press("More actions");
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+};
+const list = () => screen.findByRole("grid", { name: "Procedures" });
+
+test("where it stands, its procedures with the sums of the API, and what is expected", async () => {
+  open();
+  const grid = await list();
+  expect(screen.getByRole("list").textContent).toContain("Sent");
+  expect(document.querySelector("[aria-current=step]")?.textContent).toContain("Sent");
+  expect(grid.textContent).toContain("Desensitizing");
+  expect(grid.textContent).toContain("Totals");
+  expect(grid.textContent).toContain("159.25");
+  expect(screen.getByText(/^127\.40 is expected/)).toBeTruthy();
+  expect(screen.getByText("Nothing was noted yet.")).toBeTruthy();
+  await expectNoAxeFaults();
+});
+
+test("without the permission it names it, and nothing of the claim is asked for", async () => {
+  granted = ["AccountModule"];
+  open();
+  expect(await screen.findByText(/Claim View/)).toBeTruthy();
+  expect(vi.mocked(fetch).mock.calls.filter(([address]) => String(address).includes("/claims/"))).toEqual([]);
+});
+
+test("Enter Payment: by procedure with what is expected, then the check behind it", async () => {
+  open();
+  await list();
+  press("Enter Payment");
+  const table = await screen.findByRole("table", { name: "Payment by procedure" });
+  const paid = within(table).getByRole("textbox", { name: /^Ins Pay, EX001/ }) as HTMLInputElement;
+  expect(paid.value).toBe("51.40");
+  expect(document.activeElement).toBe(paid);
+  type(paid, "50");
+  expect(table.textContent).toContain("126.00");
+  expect(screen.getByText("Difference").nextSibling?.textContent).toBe("-1.40");
+  await expectNoAxeFaults();
+  press("Save Payment");
+  const panel = await screen.findByRole("complementary", { name: "Finalize Payment" });
+  const [receive] = sent;
+  expect(receive).toMatchObject({ name: "POST /claims/14/ReceivePayment", etag: '"c1"' });
+  expect(receive?.key).toBeTruthy();
+  expect(receive?.body).toMatchObject({ Mode: "ByProcedure", Procedures: [{ InsPayAmt: 50 }, { InsPayAmt: 76 }] });
+  // What the API has now, and not what the page had before.
+  await waitFor(() => expect((within(panel).getByLabelText("Amount") as HTMLInputElement).value).toBe("127.40"));
+  type(within(panel).getByLabelText("Check #"), "88213");
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Finalize Payment" })).toBe(null));
+  expect(saves().slice(1)).toEqual([
+    ["POST /claimpayments/Batch", { FinalizeClaimNum: 14, ThisClaimOnly: true, Source: "EditClaim" }],
+    [
+      "PUT /claimpayments/70",
+      expect.objectContaining({ CheckNum: "88213", CarrierName: "Sample Insurance", PayType: 6, IsPartial: false }),
+    ],
+    ["POST /claimpayments/70/FinalizeDates", { OnlyClaimNum: 14 }],
+  ]);
+  expect(sent[2]?.etag).toBe('"check 1"');
+});
+
+test("a check that can't be written: Save goes on from there, and Later takes the payment back", async () => {
+  claim = dataOf({
+    claim: { ClaimStatus: "R" },
+    ClaimProcs: [row(1, 11, { Status: "Received", InsPayAmt: 51.4, ClaimPaymentNum: null })],
+  });
+  refusals = { "PUT /claimpayments/70": { status: 422, code: "invalid" } };
+  open();
+  await list();
+  await choose(/^Finalize Payment/);
+  const panel = await screen.findByRole("complementary", { name: "Finalize Payment" });
+  const save = () => fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  save();
+  expect(await screen.findByText(/The insurance payment is there already/)).toBeTruthy();
+  save();
+  await waitFor(() => expect(sent).toHaveLength(3));
+  // One insurance payment is made, whatever follows.
+  expect(saves().filter(([name]) => name === "POST /claimpayments/Batch")).toHaveLength(1);
+  await waitFor(() => expect(within(panel).getByRole("button", { name: "Save" })).toBeTruthy());
+  fireEvent.click(within(panel).getByRole("button", { name: "Later" }));
+  await waitFor(() => expect(saves().at(-1)?.[0]).toBe("DELETE /claimpayments/70"));
+});
+
+test("as a total that is spread over the procedures", async () => {
+  prefs = { ...prefs, ClaimPayByTotalSplitsAuto: "1" };
+  open("/claims/14?enter=payment");
+  await screen.findByRole("table", { name: "Payment by procedure" });
+  fireEvent.click(screen.getByRole("radio", { name: "As Total" }));
+  type(screen.getByLabelText("Please enter an amount"), "120");
+  const paid = (name: RegExp) => (screen.getByRole("textbox", { name }) as HTMLInputElement).value;
+  await waitFor(() => expect([paid(/^Ins Pay, EX001/), paid(/^Ins Pay, EX002/)]).toEqual(["51.40", "68.60"]));
+  press("Cancel");
+  expect(await list()).toBeTruthy();
+  expect(sent).toEqual([]);
+});
+
+test("a claim that waits is sent, and a sent one again after a question", async () => {
+  claim = dataOf({ claim: { ClaimStatus: "W", DateSent: null, DateSentOrig: null } });
+  open();
+  await list();
+  expect(screen.queryByRole("button", { name: "Enter Payment" })).toBe(null);
+  press("Send");
+  await waitFor(() => expect(saves()).toMatchObject([["POST /claims/Send", { ClaimNums: [14], Context: "EditClaim" }]]));
+  cleanup();
+  claim = dataOf();
+  sent = [];
+  open();
+  await list();
+  press("Resend");
+  fireEvent.click(await screen.findByRole("button", { name: /^The claim was accepted/ }));
+  await waitFor(() => expect(saves()).toMatchObject([["POST /claims/14/Resend", { AsReplacement: true }]]));
+});
+
+test("Edit sends only what was changed", async () => {
+  open();
+  await list();
+  press("Edit Misc");
+  type(await screen.findByLabelText("Prior Authorization"), "PA-77");
+  press("Save");
+  await waitFor(() =>
+    expect(saves()).toEqual([["POST /claims/14/Save", { Claim: { PriorAuthorizationNumber: "PA-77" }, Answers: {} }]]),
+  );
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Edit Claim" })).toBe(null));
+});
+
+test("a line for the status history", async () => {
+  open();
+  await list();
+  press("Add");
+  type(await screen.findByLabelText("Log Note"), "Answer in January");
+  press("Save");
+  await waitFor(() =>
+    expect(saves()).toEqual([
+      [
+        "POST /claims/CustomTracking",
+        { ClaimNums: [14], TrackingDefNum: 0, TrackingErrorDefNum: 0, Note: "Answer in January" },
+      ],
+    ]),
+  );
+});
+
+test("Delete asks, and leads back to the account", async () => {
+  open();
+  await list();
+  await choose(/^Delete/);
+  const question = await screen.findByRole("dialog");
+  expect(question.textContent).toContain("Delete Claim?");
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  expect(await screen.findByText("Account of 1")).toBeTruthy();
+  expect(sent[0]).toMatchObject({ name: "POST /claims/14/Delete", etag: '"c1"' });
+});
+
+test("changed by somebody else: the page says so and keeps what was typed", async () => {
+  refusals = { "POST /claims/14/ReceivePayment": { status: 412, code: "precondition_failed" } };
+  open("/claims/14?enter=payment");
+  const table = await screen.findByRole("table", { name: "Payment by procedure" });
+  type(within(table).getByRole("textbox", { name: /^Ins Pay, EX001/ }), "50");
+  press("Save Payment");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  await waitFor(() => expect(document.body.textContent).toMatch(/changed/i));
+  expect((within(table).getByRole("textbox", { name: /^Ins Pay, EX001/ }) as HTMLInputElement).value).toBe("50.00");
+});

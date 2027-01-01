@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The cards of a claim's page: how far it is, its procedures, its history, its payments, and what goes along with it.
+import { type ReactNode, useMemo } from "react";
+import { useLists } from "../../../app/lists";
+import { Button } from "../../../ui/Button";
+import { Card } from "../../../ui/Card";
+import type { Column } from "../../../ui/grid/arrange";
+import { Grid } from "../../../ui/grid/Grid";
+import type { Key } from "../../../ui/grid/select";
+import { showMoney } from "../../../ui/money";
+import type { Lists } from "../lists";
+import { List, Part } from "../Part";
+import styles from "./Claim.module.css";
+import { claimFacts, type Fact, generalFacts, miscFacts, noPaymentText, trackedRows } from "./claim-facts";
+import { type ClaimRow, type Data, storedTotals, type Totals } from "./claim-rows";
+import { steps } from "./claim-state";
+import { paymentRows } from "./finalize";
+
+type Given = { data: Data; lists: Lists };
+
+const FactList = ({ facts }: { facts: readonly Fact[] }) => (
+  <dl className={styles.facts}>
+    {facts.map(({ name, value }) => (
+      <div key={name} className={value.length > 60 ? styles.long : undefined}>
+        <dt>{name}</dt>
+        <dd>{value || "\u2013"}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
+export function ClaimHead({ data, lists, edit }: Given & { edit: ReactNode }) {
+  return (
+    <section className={styles.card} aria-label="Claim">
+      <div className={styles.top}>
+        <ol className={styles.steps}>
+          {steps(data).map((one, at) => (
+            <li key={one.name} className={styles[one.state]} aria-current={one.state === "now" ? "step" : undefined}>
+              <i aria-hidden="true">{at + 1}</i>
+              {[one.name, one.day].filter(Boolean).join(" ")}
+            </li>
+          ))}
+        </ol>
+        {edit}
+      </div>
+      <FactList facts={claimFacts(data, lists)} />
+    </section>
+  );
+}
+
+const amounts = [
+  ["Fee", "fee"],
+  ["Billed to Ins", "billed"],
+  ["Deduct", "deduct"],
+  ["Allowed", "allowed"],
+  ["Ins Est", "insEst"],
+  ["Ins Pay", "insPay"],
+  ["Write-off", "writeOff"],
+  ["Pat Resp", "patient"],
+] as const satisfies readonly (readonly [string, keyof Totals])[];
+
+/** In the order of Open PMS. What the practice doesn't show is there to be chosen at the head of a column. */
+function columnsOf(totals: Totals, lists: Lists): readonly Column<ClaimRow>[] {
+  const words = (id: string, width: number, text: (row: ClaimRow) => string, more: Partial<Column<ClaimRow>> = {}) => ({
+    id,
+    head: id,
+    width,
+    text,
+    ...more,
+  });
+  return [
+    words("#", 34, (row) => row.number),
+    words("Date", 88, (row) => row.date, { sortBy: (row) => row.of.ProcDate ?? "", total: "Totals" }),
+    words("Prov", 70, (row) => row.provider),
+    words("Code", 66, (row) => row.code),
+    words("Tth", 40, (row) => row.tooth),
+    words("Description", 150, (row) => row.description, { grow: 1 }),
+    ...amounts.map(
+      ([id, name]): Column<ClaimRow> => ({
+        id,
+        head: id,
+        width: 80,
+        align: "right",
+        text: (row) => (row[name] === null ? "" : showMoney(row[name])),
+        sortBy: (row) => row[name],
+        total: showMoney(totals[name]),
+        isExtra: name === "patient" && !lists.isOn("ClaimEditShowPatResponsibility"),
+      }),
+    ),
+    words("Status", 66, (row) => row.status),
+    words("Pmt", 42, (row) => (row.isPaid ? "X" : ""), { align: "center" }),
+    words("Pay Tracking", 100, (row) => row.tracking, { isExtra: !lists.isOn("ClaimEditShowPayTracking") }),
+    words("Remarks", 100, (row) => row.remarks),
+  ];
+}
+
+const keyOf = (row: ClaimRow): Key => row.key;
+
+export function Procedures({
+  data,
+  lists,
+  rows,
+  selected,
+  onSelect,
+  actions,
+}: Given & {
+  rows: readonly ClaimRow[];
+  selected: ReadonlySet<Key>;
+  onSelect: (selected: ReadonlySet<Key>) => void;
+  actions: ReactNode;
+}) {
+  const columns = useMemo(() => columnsOf(storedTotals(data, rows), lists), [data, rows, lists]);
+  return (
+    <Part title="Procedures" actions={actions} none={rows.length === 0 && "No procedures on this claim."}>
+      <List>
+        <Grid
+          label="Procedures"
+          rows={rows}
+          columns={columns}
+          rowKey={keyOf}
+          selection="many"
+          selected={selected}
+          onSelect={onSelect}
+        />
+      </List>
+    </Part>
+  );
+}
+
+type Tracked = ReturnType<typeof trackedRows>[number];
+const historyColumns: readonly Column<Tracked>[] = [
+  { id: "Date", head: "Date", width: 140, text: (row) => row.when, sortBy: (row) => row.at },
+  { id: "Description", head: "Description", width: 120, grow: 1, text: (row) => row.description },
+  { id: "Error", head: "Error", width: 90, text: (row) => row.error, isExtra: true },
+  { id: "Log Note", head: "Log Note", width: 120, grow: 1, text: (row) => row.note, isWrapped: true },
+  { id: "User", head: "User", width: 70, text: (row) => row.user },
+];
+const trackedKey = (row: Tracked) => row.key;
+
+export function StatusHistory({ data, lists, actions }: Given & { actions: ReactNode }) {
+  const users = useLists("Userods").lists?.Userods;
+  const rows = useMemo(
+    () => trackedRows(data, lists, (number) => users?.find((one) => one.UserNum === number)?.UserName ?? ""),
+    [data, lists, users],
+  );
+  return (
+    <Part title="Status History" actions={actions} none={rows.length === 0 && "Nothing was noted yet."}>
+      <List>
+        <Grid label="Status History" rows={rows} columns={historyColumns} rowKey={trackedKey} keepsOrder />
+      </List>
+    </Part>
+  );
+}
+
+type Paid = ReturnType<typeof paymentRows>[number];
+const paidColumns: readonly Column<Paid>[] = [
+  { id: "Date", head: "Date", width: 88, text: (row) => row.date, sortBy: (row) => row.of.CheckDate },
+  { id: "Type", head: "Type", width: 80, text: (row) => row.type },
+  {
+    id: "Amount",
+    head: "Amount",
+    width: 80,
+    align: "right",
+    text: (row) => showMoney(row.amount),
+    sortBy: (row) => row.amount,
+  },
+  { id: "Check Num", head: "Check Num", width: 90, text: (row) => row.checkNum },
+  { id: "Bank/Branch", head: "Bank/Branch", width: 90, text: (row) => row.bank, isExtra: true },
+  { id: "Partial", head: "Partial", width: 60, align: "center", text: (row) => (row.isPartial ? "X" : "") },
+  { id: "Note", head: "Note", width: 100, grow: 1, text: (row) => row.note },
+];
+const paidKey = (row: Paid) => row.key;
+
+export function Payments({ data, lists, actions }: Given & { actions: ReactNode }) {
+  const rows = useMemo(() => paymentRows(data, lists), [data, lists]);
+  const reasons = data.Claim.ReasonUnderPaid;
+  return (
+    <Part title="Insurance Payments" actions={actions}>
+      {rows.length > 0 ? (
+        <List>
+          <Grid label="Insurance Payments" rows={rows} columns={paidColumns} rowKey={paidKey} />
+        </List>
+      ) : (
+        <div className={styles.padded}>
+          <strong>No payment yet</strong>
+          <p className={styles.quiet}>{noPaymentText(data)}</p>
+        </div>
+      )}
+      {reasons && (
+        <div className={styles.padded}>
+          <FactList facts={[{ name: "Reasons underpaid (shows on patient bill)", value: reasons }]} />
+        </div>
+      )}
+    </Part>
+  );
+}
+
+export function MoreOfClaim({ data, edit }: { data: Data; edit: (about: string) => ReactNode }) {
+  const files = data.Attachments;
+  return (
+    <>
+      <Card title="General" actions={edit("General")}>
+        <FactList facts={generalFacts(data)} />
+      </Card>
+      <div className={styles.two}>
+        <Card
+          title="Attachments"
+          actions={<Button why="Not here yet: use the Windows app.">Attachments</Button>}
+        >
+          {files.length === 0 && !data.Claim.Narrative ? (
+            <p className={styles.quiet}>Nothing is attached.</p>
+          ) : (
+            <FactList
+              facts={[
+                ...files.map((one) => ({ name: one.ImgType ?? "Image", value: one.DisplayedFileName ?? "" })),
+                ...(data.Claim.Narrative ? [{ name: "Narrative", value: data.Claim.Narrative }] : []),
+              ]}
+            />
+          )}
+        </Card>
+        <Card title="Misc" actions={edit("Misc")}>
+          <FactList facts={miscFacts(data)} />
+        </Card>
+      </div>
+    </>
+  );
+}

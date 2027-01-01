@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What stands below a claim that is opened in the account: its procedures with their amounts, as the claim itself has them.
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef } from "react";
 import { useApi } from "../../app/data";
 import { troubleOf } from "../../app/problems";
@@ -9,6 +10,7 @@ import { Failed, Loading, Locked, Nothing } from "../../ui/States";
 import styles from "./Account.module.css";
 import { claimActions } from "./actions";
 import { claimRows, storedTotals, type Totals } from "./claims/claim-rows";
+import { mainAction } from "./claims/claim-state";
 import type { Lists } from "./lists";
 import { ActionButton } from "./Part";
 
@@ -24,6 +26,7 @@ const amounts = [
 
 export function ClaimDetails({ ClaimNum, lists }: { ClaimNum: number; lists: Lists }) {
   const { missing } = useRights();
+  const router = useRouter();
   const blocked = missing("ClaimView");
   const isAllowed = !blocked.needs;
   const { data, error, refetch } = useApi("getClaimEdit", { Path: { ClaimNum } }, { isOn: isAllowed });
@@ -46,6 +49,11 @@ export function ClaimDetails({ ClaimNum, lists }: { ClaimNum: number; lists: Lis
       </Failed>
     );
   }
+  const doing: Record<string, (() => void) | undefined> = {
+    "open-claim": () => router.history.push(`/claims/${ClaimNum}`),
+    "enter-payment":
+      mainAction(data.data) === "pay" ? () => router.history.push(`/claims/${ClaimNum}?enter=payment`) : undefined,
+  };
   const totals = storedTotals(data.data, rows);
   return (
     <div className={styles.claim}>
@@ -98,7 +106,7 @@ export function ClaimDetails({ ClaimNum, lists }: { ClaimNum: number; lists: Lis
       )}
       <div className={styles.actions}>
         {claimActions.map((one) => (
-          <ActionButton key={one.id} action={one} />
+          <ActionButton key={one.id} action={one} onPress={doing[one.id]} />
         ))}
       </div>
       <span ref={end} className={styles.end} />

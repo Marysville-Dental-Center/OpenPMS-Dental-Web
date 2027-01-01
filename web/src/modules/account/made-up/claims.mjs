@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up answers for claims: those of the made-up accounts can be opened, changed, received and taken back, and new ones made. All of it is
 // invented and lasts as long as this runs. Nothing is sent to anybody: "sent" is a word in this file.
+import { pass } from "../../../../dev/world.mjs";
+
 const cents = (amount) => Math.round(amount * 100) / 100;
 const sum = (amounts) => cents(amounts.reduce((all, one) => all + (one ?? 0), 0));
 const today = () => new Date().toISOString().slice(0, 10);
@@ -11,6 +13,7 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
   const next = () => ++last;
   const payments = new Map();
   const claims = new Map();
+  const trackings = [];
   const find = (ProcNum) => entries.find(({ Procedure }) => Procedure?.ProcNum === ProcNum);
   const touch = (claim) => {
     claim.version = next();
@@ -43,6 +46,9 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
         CorrectionType: "Original",
         PatRelat: "Self",
         ClaimNote: "",
+        ClaimForm: 1,
+        ProvBill: 91,
+        ProvTreat: 91,
       },
       version: next(),
       rows: procedures.map((one, at) => ({
@@ -125,7 +131,7 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
         PatPortion: cents(fee - total("InsPayAmt") - total("WriteOff")),
       },
       Payments: [...new Set(rows.map((one) => one.ClaimPaymentNum).filter(Boolean))].map((one) => payments.get(one)),
-      Trackings: [],
+      Trackings: trackings.filter((one) => one.ClaimNum === Claim.ClaimNum),
       Sending: {
         ClearinghouseNum: 1,
         HqClearinghouseNum: 1,
@@ -290,12 +296,30 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
     return { Items, NextCursor: null };
   }
 
+  function track({ ClaimNums, TrackingDefNum = null, TrackingErrorDefNum = null, Note = "" }) {
+    if (!ClaimNums.every((one) => claims.has(one))) return pass;
+    for (const ClaimNum of ClaimNums) {
+      const row = { ClaimTrackingNum: next(), ClaimNum, TrackingType: "StatusHistory", UserNum: 1 };
+      trackings.push({ ...row, DateTimeEntry: new Date().toISOString(), TrackingDefNum, TrackingErrorDefNum, Note });
+      touch(claims.get(ClaimNum));
+    }
+    return undefined;
+  }
+  /** "Sent" is a word here: nothing goes to anybody. */
+  function send({ ClaimNums }) {
+    if (!ClaimNums.every((one) => claims.has(one))) return pass;
+    for (const one of ClaimNums) markSent(claims.get(one));
+    return { Batches: [], Claims: [] };
+  }
   const payment = (number) => payments.get(Number(number)) ?? {};
   return [
     [/^GET \/api\/v1\/claims\/(\d+)\/Edit$/, (_, _query, number) => edit(number)],
     [/^GET \/api\/v1\/claimprocs$/, (_, query) => estimates(query)],
     [/^GET \/api\/v1\/patients\/(\d+)\/InsPlansToChoose$/, (_, _query, number) => toChoose(number)],
     [/^POST \/api\/v1\/claims\/FromProcedures$/, (_, body) => create(body)],
+    [/^POST \/api\/v1\/claims\/CustomTracking$/, (_, body) => track(body)],
+    [/^POST \/api\/v1\/claims\/Send$/, (_, body) => send(body)],
+    [/^POST \/api\/v1\/claims\/(\d+)\/Delete$/, (_, _query, number) => drop(number)],
     [/^POST \/api\/v1\/claims\/(\d+)\/CancelNew$/, (_, _query, number) => drop(number)],
     [/^POST \/api\/v1\/claims\/(\d+)\/Save$/, (_, body, number) => save(number, body)],
     [/^POST \/api\/v1\/claims\/(\d+)\/ReceivePayment$/, (_, body, number) => receive(number, body)],

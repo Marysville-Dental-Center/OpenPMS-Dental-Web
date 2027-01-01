@@ -21,6 +21,7 @@ const names = [
   "Providers",
   "Clinics",
   "Carriers",
+  "ClaimForms",
   "ProcedureCodes",
   "PatFieldDefs",
   "FieldDefLinks",
