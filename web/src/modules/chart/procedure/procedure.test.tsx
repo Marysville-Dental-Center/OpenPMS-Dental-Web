@@ -14,9 +14,11 @@ giveSizes();
 
 const everyRight = [
   "AdjustmentCreate",
+  "AdjustmentEdit",
   "ClaimSentEdit",
   "InsWriteOffEdit",
   "ProcComplCreate",
+  "ProcCompleteAddAdj",
   "ProcCompleteEdit",
   "ProcCompleteEditMisc",
   "ProcCompleteNote",
@@ -308,6 +310,96 @@ describe("Edit Procedure", () => {
       expect(keys[1]).toBe(keys[0]);
     },
   );
+
+  test("an estimate for another plan: made at once from what is typed, and only that one can be taken back", async () => {
+    const plan = (InsSubNum: number, CarrierName: string, IsOfPatient: boolean) => ({
+      InsSubNum,
+      PlanNum: InsSubNum - 10,
+      SubscriberName: { FName: "Sam", LName: "Sample" },
+      CarrierName,
+      DateEffective: "2026-01-01",
+      DateTerm: null,
+      IsOfPatient,
+      PatPlanCount: 1,
+      IsPlanGone: false,
+    });
+    server.answer(`GET /patients/${PatNum}/InsPlansToChoose`, {
+      body: { PatNum, PatPlans: [], InsSubs: [plan(61, "Sample Life", true), plan(62, "Made-up Dental", false)] },
+    });
+    server.answer("POST /claimprocs/Estimate", { body: { Created: true, ClaimProc: { ClaimProcNum: 72 } } });
+    await open();
+    type("Amount", "700");
+    press("Add Estimate");
+    const choosing = await screen.findByRole("group", { name: "Estimate for which plan" });
+    await within(choosing).findByText("Sample Life");
+    expect(within(choosing).queryByText("Made-up Dental")).toBeNull();
+    fireEvent.click(within(choosing).getByLabelText(/Show plans of the family/));
+    await expectNoAxeFaults();
+    server.answer(readIt, {
+      body: windowOf({}, { ClaimProcs: [estimate(), estimate({ ClaimProcNum: 72, PlanNum: 52 })] }),
+    });
+    press("Add an estimate of Made-up Dental", choosing);
+    await screen.findByText("Estimate added.");
+    expect(server.saves.find(({ path }) => path === "/claimprocs/Estimate")?.body).toEqual({
+      ProcNum: 12,
+      PlanNum: 52,
+      InsSubNum: 62,
+      History: true,
+      Procedure: { ProcFee: 700 },
+    });
+    // What was typed is still to be saved.
+    expect(field("Amount").value).toBe("700.00");
+    server.answer("GET /claimprocs/72", { body: { ClaimProcNum: 72 }, etag: '"c72"' });
+    server.answer("DELETE /claimprocs/72", { status: 204 });
+    fireEvent.click(await within(panel()).findByRole("button", { name: "Take the new estimate back" }));
+    await screen.findByText("The estimate is gone again.");
+    expect(server.saves.find(({ method }) => method === "DELETE")?.query.get("Context")).toBe("AddEstimateCancel");
+  });
+
+  test("an adjustment without a procedure is linked, after the questions, and not when it was changed meanwhile", async () => {
+    const mine = {
+      AdjNum: 81,
+      AdjDate: "2026-05-02",
+      AdjAmt: -50,
+      AdjType: 0,
+      ProvNum: 2,
+      ClinicNum: null,
+      ProcNum: null,
+    };
+    server.answer(readIt, { body: windowOf({ ProcStatus: "C" }) });
+    server.answer("GET /adjustments", { body: { Items: [mine, { ...mine, AdjNum: 82, ProcNum: 5 }] } });
+    server.answer("GET /adjustments/81", { body: { ...mine, ProcNum: 9 }, etag: '"a1"' }, { body: mine, etag: '"a2"' });
+    server.answer("PUT /adjustments/81", asks("overpaid_procedure"), { body: { ...mine, ProcNum: 12 } });
+    await open();
+    press("Link Existing");
+    const choosing = await screen.findByRole("group", { name: "Adjustments without a procedure" });
+    const link = await within(choosing).findByRole("button", { name: /^Link/ });
+    expect(server.asked.find(({ path }) => path === "/adjustments")?.query.get("Unattached")).toBe("true");
+    fireEvent.click(link);
+    press("Yes", await screen.findByRole("dialog"));
+    await screen.findByText(/Somebody else has changed this adjustment meanwhile/);
+    expect(server.saves).toEqual([]);
+    fireEvent.click(within(choosing).getByRole("button", { name: /^Link/ }));
+    press("Yes", await screen.findByRole("dialog"));
+    await waitFor(() => expect(server.saves).toHaveLength(1));
+    press("Yes", await screen.findByRole("dialog"));
+    await screen.findByText("The adjustment is on this procedure now.");
+    expect(server.saves.map(({ body }) => body)).toEqual([
+      { ProcNum: 12, Answers: {} },
+      { ProcNum: 12, Answers: { overpaid_procedure: "Yes" } },
+    ]);
+    expect(server.saves[0]?.headers.get("If-Match")).toBe('"a2"');
+  });
+
+  test("without the right for write-offs there is no estimate to add, and the button says why", async () => {
+    server.permissions = grants("InsWriteOffEdit");
+    await open();
+    expect(
+      within(panel())
+        .getByRole("button", { name: /^Add Estimate/ })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+  });
 
   test("a refused save leaves everything that was typed", async () => {
     server.answer(saveIt, server.refuse("treatment_area", { title: "Not allowed due to treatment area mismatch." }));

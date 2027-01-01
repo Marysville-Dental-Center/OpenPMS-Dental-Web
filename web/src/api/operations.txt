@@ -108,6 +108,7 @@ createCertEmployee
 createChartLetter
 createClaimPayment
 createClaimPaymentBatch
+createClaimProcEstimate
 createClaimsFromProcedures
 createClearinghousePayer
 createCommContact
@@ -398,6 +399,7 @@ getAccountCharges
 getAccountModule
 getAccountRegister
 getAccountingSetup
+getAdjustment
 getAdjustmentEdit
 getAgingRunProgress
 getAlertCategory
@@ -703,6 +705,7 @@ keepClaimEditLock
 leaveCardTransaction
 linkCommContactPatient
 listAccountChoices
+listAdjustments
 listAllergyDefs
 listAppointmentRules
 listAppointmentWorklist

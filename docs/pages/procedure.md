@@ -6,7 +6,7 @@ Read from the Windows app at 08423b3832: `OpenPmsDental/Forms/FormProcEdit.cs` w
 `Routed`; the rules in `Procedures` and `ClaimProcs`. Not read, as they are places of their own: `FormClaimProc`, `FormAdjust`, `FormPayment`, `FormReferralsPatient`, `FormMaterialsUsed`.
 
 **Status.** Built in `web/src/modules/chart/procedure`: looking at a procedure and everything that staff change daily, with what goes out on bills and for medical insurance. What is
-changed in windows of its own is shown here and changed in the Windows app until its place is built: an estimate, an adjustment, a referral, materials, lab fees.
+changed in windows of its own is shown here and changed in the Windows app until its place is built: an estimate, a referral, materials, lab fees. An adjustment opens beside it.
 
 | File | What |
 |---|---|
@@ -86,6 +86,10 @@ It reads `getProcedureEditData`, `getProcedureAmounts`, and the lists `Carriers`
 | Another code whose fee is less than what was paid and credited | Asks whether to go on | Doesn't ask yet ([parity.md](../parity.md#operations-that-are-missing), C8) |
 | Lock, Invalidate | At once | Ask first, as neither can be taken back |
 | A procedure that isn't entered yet | The window opens for each one in turn, and each is entered by itself | Beside the questions, and all are entered together |
+| **Add Estimate** (`butAddEstimate_Click`) | Opens Edit Claim Procedure on the new one, and Cancel there deletes it | The plan is chosen in the window, the estimate is made at once from what is typed, and as long as the window is open it can be taken back. One that the plan had already stays as it is |
+| **Link Existing** (`butAddExistAdj_Click`): which ones | Those without a procedure that no payment and no payment plan holds | The same |
+| An adjustment that somebody has changed since the list was read | The save is refused | It isn't linked, and the list is read again |
+| The window closes without Save | An estimate and a linked adjustment stay, as they were saved by themselves. Of a new procedure only what the window made goes | The same; a new one has neither yet |
 | Estimates, adjustments and referrals for one that isn't entered yet | It is stored first | Once it is entered |
 
 ## Related

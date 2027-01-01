@@ -54,6 +54,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   createChartLetter: ["getChartModule"],
   createClaimPayment: ["getAccountModule", "getClaimEdit", "getClaimPaymentEdit", "listInsurancePayments"],
   createClaimPaymentBatch: ["getAccountModule", "getClaimEdit", "getClaimPaymentEdit", "listInsurancePayments"],
+  createClaimProcEstimate: ["getProcedureEditData"],
   createClaimsFromProcedures: ["getTreatPlanModule", "getAccountModule", "getClaimEdit"],
   createCommlog: ["getAppointmentEdit", "getNewAppointmentEdit", "getChartModule", "getAccountModule"],
   createCommlogs: ["getAppointmentEdit", "getNewAppointmentEdit", "listRecallList", "listReactivationList"],

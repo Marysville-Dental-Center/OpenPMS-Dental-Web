@@ -108,6 +108,7 @@ POST	/certemployees	createCertEmployee	save
 POST	/documents/ChartLetters	createChartLetter	file
 POST	/claimpayments	createClaimPayment	save
 POST	/claimpayments/Batch	createClaimPaymentBatch	save
+POST	/claimprocs/Estimate	createClaimProcEstimate	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
 POST	/clearinghouse/payers	createClearinghousePayer	save
 POST	/comm/contacts	createCommContact	save
@@ -398,6 +399,7 @@ GET	/accountmodules/{PatNum}/Charges	getAccountCharges	read
 GET	/accountmodules/{PatNum}	getAccountModule	read
 GET	/accounts/{AccountNum}/Register	getAccountRegister	read
 GET	/accountingautopays/Setup	getAccountingSetup	read
+GET	/adjustments/{AdjNum}	getAdjustment	read
 GET	/adjustments/{AdjNum}/Edit	getAdjustmentEdit	read
 GET	/accountmodules/RunAging	getAgingRunProgress	read
 GET	/alertcategories/{AlertCategoryNum}	getAlertCategory	read
@@ -703,6 +705,7 @@ POST	/claims/{ClaimNum}/KeepEditLock	keepClaimEditLock	save	ComputerName
 POST	/cardtransactions/{CardTransactionNum}/Leave	leaveCardTransaction	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/accounts/Choices	listAccountChoices	read
+GET	/adjustments	listAdjustments	read
 GET	/allergydefs	listAllergyDefs	read
 GET	/appointmentrules	listAppointmentRules	read
 GET	/appointments/Worklist	listAppointmentWorklist	read

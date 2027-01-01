@@ -36,6 +36,7 @@ export interface Schemas {
   Adjustment: { AdjNum?: number; AdjDate?: string | null; AdjAmt?: number; PatNum?: number | null; AdjType?: number | null; ProvNum?: number | null; AdjNote?: string; ProcDate?: string | null; ProcNum?: number | null; DateEntry?: string | null; ClinicNum?: number | null; StatementNum?: number | null; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; TaxTransID?: number };
   AdjustmentCreate: { AdjDate: string | null; AdjAmt: number; PatNum: number | null; AdjType: number | null; ProvNum?: number | null; AdjNote?: string; ProcDate?: string | null; ProcNum?: number | null; ClinicNum?: number | null; StatementNum?: number | null; TaxTransID?: number };
   AdjustmentEditWindow: { PatNum: number; Adjustment: Schemas["Adjustment"] | null; RowETag: string | null; Procedure: Schemas["AdjustedProcedure"] | null; Splits: Array<Schemas["AccountChargeSplit"]>; PayPlanNums: Array<number>; IsGuarantorInCollections: boolean; Patients: Array<Schemas["AccountPerson"]>; Covers: Schemas["Covers"] };
+  AdjustmentList: { Items: Array<Schemas["Adjustment"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   AdjustmentToCreate: (Schemas["AdjustmentCreate"]) & ({ PercentOfFee?: number | null; IsFromCollections?: boolean; Answers?: Record<string, "Yes" | "No"> });
   AdjustmentToUpdate: (Schemas["AdjustmentUpdate"]) & ({ PercentOfFee?: number | null; Answers?: Record<string, "Yes" | "No"> });
   AdjustmentUpdate: { AdjDate?: string | null; AdjAmt?: number; PatNum?: number | null; AdjType?: number | null; ProvNum?: number | null; AdjNote?: string; ProcDate?: string | null; ProcNum?: number | null; ClinicNum?: number | null; StatementNum?: number | null; TaxTransID?: number };
@@ -2003,6 +2004,7 @@ export interface Operations {
   createChartLetter: { Body: FormData; Answer: Schemas["ChartLetter"] };
   createClaimPayment: { Body: Schemas["ClaimPaymentToCreate"]; Answer: Schemas["ClaimPayment"] };
   createClaimPaymentBatch: { Body: { FinalizeClaimNum?: number | null; ThisClaimOnly?: boolean; Source?: "EditClaim" | "UnfinalizedInsPay"; ClaimProcs?: Array<{ ClaimProcNum: number; SecDateTEdit: string }>; ClaimNums?: Array<number>; CheckAmt?: number; CheckDate?: string; CheckNum?: string; BankBranch?: string; Note?: string; CarrierName?: string; DateIssued?: string | null; ClinicNum?: number | null; PayType?: number; PayGroup?: number }; Answer: Schemas["ClaimPayment"] };
+  createClaimProcEstimate: { Body: { ProcNum: number; PlanNum: number; InsSubNum: number; Procedure?: Schemas["ProcedureUpdate"]; History?: boolean }; Answer: { Created: boolean; ClaimProc: Schemas["ClaimProc"] } };
   createClaimsFromProcedures: { Body: { PatNum: number; ProcNums: Array<number>; ClaimType: "P" | "S" | "PreAuth" | "Med" | "Other"; PlanNum?: number | null; InsSubNum?: number | null; PatRelat?: string | null; HasPriClaim?: boolean; HasSecClaim?: boolean; HasTertiaryClaim?: boolean; Source?: "Account" | "TreatPlan" | "ProcNotBilled" | "OrthoAuto" | "RepeatCharge"; IsTickedByProvider?: boolean; PatPlanNum?: number | null; OrthoDateBanding?: string | null; OrthoMonthsTreat?: number | null; Step?: "Lead" | "Others"; LeadClaimNum?: number | null; PickMedicalClaim?: boolean; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["ClaimCreateResult"] };
   createClearinghousePayer: { Body: Schemas["ClearinghousePayerCreate"]; Answer: Schemas["ClearinghousePayer"] };
   createCommContact: { Body: Schemas["CommContactCreate"]; Answer: Schemas["CommContact"] };
@@ -2293,6 +2295,7 @@ export interface Operations {
   getAccountModule: { Path: { PatNum: number }; Query?: { IsFamily?: boolean; DateFrom?: string; DateTo?: string; EntriesBefore?: string; CommLogBefore?: string; Entries?: boolean; Parts?: Array<Schemas["AccountModulePart"]> }; Answer: Schemas["AccountModule"] };
   getAccountRegister: { Path: { AccountNum: number }; Query?: { DateFrom?: string; DateTo?: string; Last?: boolean; Offset?: number; Limit?: number }; Answer: Schemas["AccountRegister"] };
   getAccountingSetup: { Answer: Schemas["AccountingSetup"] };
+  getAdjustment: { Path: { AdjNum: number }; Answer: Schemas["Adjustment"] };
   getAdjustmentEdit: { Path: { AdjNum: number }; Query?: { ProcNum?: number }; Answer: Schemas["AdjustmentEditWindow"] };
   getAgingRunProgress: { Answer: Schemas["AccountModuleAgingRun"] };
   getAlertCategory: { Path: { AlertCategoryNum: number }; Answer: Schemas["AlertCategory"] };
@@ -2598,6 +2601,7 @@ export interface Operations {
   leaveCardTransaction: { Path: { CardTransactionNum: number }; Body: { How: "StoppedWaiting" | "Closed" | "NotShown" | "InBrowser"; IfApproved?: "Keep" | "Void" }; Answer: Schemas["CardTransaction"] };
   linkCommContactPatient: { Path: { ContactNum: number }; Body: { PatNum: number; SetGuarantor?: boolean }; Answer: Schemas["CommContact"] };
   listAccountChoices: { Query?: { DateAsOf?: string; IncludeInactive?: boolean }; Answer: Schemas["AccountChoices"] };
+  listAdjustments: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; AdjType?: number; ProcNum?: number; ProvNum?: number; StatementNum?: number; SecDateTEdit?: string; AdjDateFrom?: string; AdjDateTo?: string; AdjNums?: Array<number>; PatNums?: Array<number>; ProcNums?: Array<number>; Unattached?: boolean }; Answer: Schemas["AdjustmentList"] };
   listAllergyDefs: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; Description?: string; IsHidden?: boolean; MedicationNum?: number }; Answer: Schemas["AllergyDefList"] };
   listAppointmentRules: { Query?: { Offset?: number; Limit?: number; IsEnabled?: boolean }; Answer: Schemas["AppointmentRuleList"] };
   listAppointmentWorklist: { Query: { List: "Unscheduled" | "Planned" | "Asap"; IncludeBroken?: boolean; AptStatuses?: Array<"Scheduled" | "UnschedList" | "Broken" | "Planned">; DateFrom?: string; DateTo?: string; ProvNum?: number; SiteNum?: number; ClinicNum?: number; CodeFrom?: string; CodeTo?: string; HasOpenRelease?: boolean; Order?: "Date" | "Status" | "Name"; Offset?: number; Limit?: number }; Answer: Schemas["AppointmentWorklist"] };
@@ -3365,6 +3369,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createChartLetter: ["POST", "/documents/ChartLetters"],
   createClaimPayment: ["POST", "/claimpayments"],
   createClaimPaymentBatch: ["POST", "/claimpayments/Batch"],
+  createClaimProcEstimate: ["POST", "/claimprocs/Estimate"],
   createClaimsFromProcedures: ["POST", "/claims/FromProcedures"],
   createClearinghousePayer: ["POST", "/clearinghouse/payers"],
   createCommContact: ["POST", "/comm/contacts"],
@@ -3655,6 +3660,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getAccountModule: ["GET", "/accountmodules/{PatNum}"],
   getAccountRegister: ["GET", "/accounts/{AccountNum}/Register"],
   getAccountingSetup: ["GET", "/accountingautopays/Setup"],
+  getAdjustment: ["GET", "/adjustments/{AdjNum}"],
   getAdjustmentEdit: ["GET", "/adjustments/{AdjNum}/Edit"],
   getAgingRunProgress: ["GET", "/accountmodules/RunAging"],
   getAlertCategory: ["GET", "/alertcategories/{AlertCategoryNum}"],
@@ -3960,6 +3966,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   leaveCardTransaction: ["POST", "/cardtransactions/{CardTransactionNum}/Leave"],
   linkCommContactPatient: ["POST", "/comm/contacts/{ContactNum}/LinkPatient"],
   listAccountChoices: ["GET", "/accounts/Choices"],
+  listAdjustments: ["GET", "/adjustments"],
   listAllergyDefs: ["GET", "/allergydefs"],
   listAppointmentRules: ["GET", "/appointmentrules"],
   listAppointmentWorklist: ["GET", "/appointments/Worklist"],

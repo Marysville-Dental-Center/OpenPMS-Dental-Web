@@ -29,6 +29,7 @@ import { Later, later } from "../Later";
 import { type Lists, useChartLists } from "../lists";
 import { dateAndTime, dayOf, groupCode } from "../rows";
 import { useAskingOnce, useChartSaves } from "../saves";
+import { AddEstimate, LinkAdjustment } from "./Adding";
 import { closingOf, dayForRights, isOnClaim, type Part, whyNotAnyway } from "./closing";
 import { bodyOf, changesOf, dayToComplete, type Edit, type Values } from "./editing";
 import { amountsOf, noBillOf, rankOf, statusOf } from "./estimates";
@@ -312,6 +313,7 @@ function Editor({
   // ---- What is closed -----------------------------------------------------------------------------------------------------------------
 
   const isLocked = Boolean(procedure.IsLocked);
+  const entered = dayOf(procedure.DateEntryC);
   const isGone = procedure.ProcStatus === "D";
   const isDone = procedure.ProcStatus === "C";
   const isExisting = procedure.ProcStatus === "EC" || procedure.ProcStatus === "EO";
@@ -325,6 +327,15 @@ function Editor({
   const whyNotInvalidate = isClaimed
     ? "This procedure is attached to a claim and cannot be invalidated without first deleting the claim."
     : blockedText(rights.missing(isExisting ? "ProcExistingEdit" : "ProcCompleteStatusEdit", about));
+  const whyNotEstimate =
+    closed("insurance") ??
+    (procedure.ProcNumLab
+      ? "Estimates cannot be added directly to labs. They are made when those of the parent procedure are calculated."
+      : (blockedText(rights.missing("InsWriteOffEdit", { ...(entered && { day: entered }) })) ??
+        // It is made from the amount.
+        (faults.Amount ? "Please enter a valid amount." : undefined)));
+  // As the window asks it: for the adjustment of any day first, and for that of one's choice with its day.
+  const whyNotLink = blockedText(rights.missing("AdjustmentEdit")) ?? blockedText(rights.missing("ProcCompleteAddAdj"));
   const parts: readonly Part[] = ["code", "date", "fee", "status", "provider", "diagnosis", "claimNote"];
   const reasons = isClaimed && !isAnyway ? [] : [...new Set(parts.flatMap((part) => closed(part) ?? []))];
   const isChangedMeanwhile = isUnsaved && begun !== null && begun !== ETag;
@@ -501,16 +512,16 @@ function Editor({
             )
           )}
           <Estimates rows={estimates.rows} data={data} carriers={carriers} />
-          <span>
-            <Later>Add Estimate</Later>
-          </span>
+          <AddEstimate data={data} changes={changes} why={whyNotEstimate} />
         </Section>
 
         <MoneyPart
           data={data}
           lists={lists}
           isPortionShown={!isFeeHidden && !isUnsaved}
+          whyNotLink={whyNotLink}
           onPayment={(PayNum) => void openPanel("payment", { PayNum }, { comesBack: true })}
+          onAdjustment={(AdjNum) => void openPanel("adjustment", { AdjNum }, { comesBack: true })}
         />
 
         <Section title="Billing">
@@ -607,18 +618,27 @@ function Estimates({
 }
 
 function MoneyPart({
-  data: { Procedure: procedure, ProcNum, PatNum, PaySplits, Payments, Adjustments },
+  data,
   lists,
   isPortionShown,
+  whyNotLink,
   onPayment,
+  onAdjustment,
 }: {
   data: Data;
   lists: Lists;
   isPortionShown: boolean;
+  whyNotLink: string | undefined;
   onPayment: (PayNum: number) => void;
+  onAdjustment: (AdjNum: number) => void;
 }) {
-  const { data } = useApi("getProcedureAmounts", { Query: { PatNum, ProcNums: [ProcNum] } }, { isOn: isPortionShown });
-  const portion = isPortionShown ? data?.data.Items[0]?.PatPortion : undefined;
+  const { Procedure: procedure, ProcNum, PatNum, PaySplits, Payments, Adjustments } = data;
+  const { data: amounts } = useApi(
+    "getProcedureAmounts",
+    { Query: { PatNum, ProcNums: [ProcNum] } },
+    { isOn: isPortionShown },
+  );
+  const portion = isPortionShown ? amounts?.data.Items[0]?.PatPortion : undefined;
   const isDone = procedure.ProcStatus === "C";
   return (
     <>
@@ -663,7 +683,9 @@ function MoneyPart({
             {Adjustments.map((one) => (
               <li key={one.AdjNum}>
                 <div className={styles.head}>
-                  <span>{`${shortDate(dayOf(one.AdjDate))} ${lists.def(one.AdjType)?.ItemName ?? ""}`}</span>
+                  <Button kind="subtle" onPress={() => onAdjustment(one.AdjNum ?? 0)}>
+                    {`${shortDate(dayOf(one.AdjDate))} ${lists.def(one.AdjType)?.ItemName ?? ""}`}
+                  </Button>
                   <strong>{showMoney(toCents(one.AdjAmt ?? 0))}</strong>
                 </div>
                 {one.AdjNote && <span className={styles.quiet}>{one.AdjNote}</span>}
@@ -674,7 +696,7 @@ function MoneyPart({
         {isDone && (
           <span className={styles.marks}>
             <Later>Add New Adj</Later>
-            <Later>Link Existing</Later>
+            <LinkAdjustment data={data} lists={lists} why={whyNotLink} />
           </span>
         )}
       </Section>
