@@ -16,7 +16,20 @@ import { countsOf, hoursOf, isLong, labOut, productionOf, type Waiting, waitingO
 const nobody: readonly never[] = [];
 const whole = (amount: number) => dollars(Math.round(amount)).replace(/\.00$/, "");
 
-export function DaySide({ day, period, view, lists }: { day: Day; period: Period; view: View; lists: BookLists }) {
+export function DaySide({
+  day,
+  period,
+  view,
+  lists,
+  children,
+}: {
+  day: Day;
+  period: Period;
+  view: View;
+  lists: BookLists;
+  /** The pinboard, below the waiting room. */
+  children: ReactNode;
+}) {
   const appointments = (period.Appointments ?? nobody) as readonly Appointment[];
   const first = defsOf(lists.Defs, "ApptConfirmed")[0]?.DefNum;
   const { booked, unconfirmed } = countsOf(appointments, view, first);
@@ -34,6 +47,7 @@ export function DaySide({ day, period, view, lists }: { day: Day; period: Period
   return (
     <>
       <WaitingRoom day={day} rows={waitingOf(period.WaitingRoom ?? nobody, view, lists)} view={view} lists={lists} />
+      {children}
       <Part title="The day">
         <dl>
           <Pair name="Booked">{booked}</Pair>

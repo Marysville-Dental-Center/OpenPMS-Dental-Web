@@ -98,7 +98,7 @@ is sent again ([design.md](../design.md#7-two-people-one-record)).
 |---|---|---|
 | Why | Missed or cancelled, as far as the practice charts them (`BrokenApptProcedure`: none, one, both). With none it isn't asked | `FormApptBreak:28–40` |
 | Then | Leave in the book, to the unscheduled list, or to the pinboard. A recall that the practice keeps off the list (`UnscheduledListNoRecalls`): delete instead | `FormApptBreak:45–73`, `ControlAppt:2218–2260` |
-| Charge | The procedure for missed or cancelled, with its fee, in a window before the save. What was prepaid for the visit pays it, if the practice says so for missed ones | `AppointmentL.Routed:161–356`, `AppointmentL:195–254` |
+| Charge | The procedure for missed or cancelled, with its fee, in a window before the save. In the web app it stands in the same window; an amount that nobody touches is the API's to work out. What was prepaid for the visit pays it, if the practice says so for missed ones | `AppointmentL.Routed:161–356`, `AppointmentL:195–254` |
 | Afterwards | An adjustment (`BrokenApptAdjustment`), a commlog (`BrokenApptCommLog`), the practice's automation | `AppointmentL:150–191` |
 
 **Unscheduled List** (`ControlAppt:1329–1365`, `ApptPermissionRules:16–23`): `AppointmentMove`, and `AppointmentCompleteEdit` for a complete one; asked; not a

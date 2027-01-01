@@ -6,13 +6,19 @@ import type { Schemas } from "../../api/types";
 import type { Screen } from "../../app/saving";
 import type { Period } from "./book/answers";
 
+const isOfPins = ({ name, inputs }: Screen): boolean =>
+  name === "getAppointmentPeriod" &&
+  (inputs as { Query?: { PinnedAptNums?: unknown } }).Query?.PinnedAptNums !== undefined;
+
 /** The day that is on the screen comes with the answer of a save. The appointment in the panel is read again. */
 export const screensOf = (memory: QueryClient): Screen[] =>
   (["getAppointmentPeriod", "getAppointmentEdit"] as const).flatMap((operation) =>
     memory
       .getQueryCache()
       .findAll({ queryKey: [operation], type: "active" })
-      .map(({ queryKey }) => ({ name: operation, inputs: queryKey[1] }) as Screen),
+      .map(({ queryKey }) => ({ name: operation, inputs: queryKey[1] }) as Screen)
+      // The first one comes with the answer: the book, and not the pinboard beside it.
+      .sort((one, other) => Number(isOfPins(one)) - Number(isOfPins(other))),
   );
 
 /**

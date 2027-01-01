@@ -110,3 +110,17 @@
   background: var(--accent);
   content: "";
 }
+
+/* As an appointment in the book: light blue, with the provider's color at the left */
+.part .pins {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.part .pins li {
+  padding: 0.3125rem var(--space-1) 0.3125rem 0.625rem;
+  border-left: 5px solid var(--strip);
+  border-radius: 6px;
+  background: var(--block);
+  cursor: grab;
+}

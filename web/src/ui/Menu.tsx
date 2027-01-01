@@ -24,8 +24,17 @@ export interface MenuHeading {
   heading: string;
 }
 
-/** Entries, lines between groups of them, and headings of groups. */
-export type MenuEntries = readonly (MenuEntry | MenuHeading | "line")[];
+/** Opens more entries in the place of these: "Print", with a label, a card and a routing slip. The arrow to the left goes back. */
+export interface MenuMore extends Blocked {
+  text: string;
+  /** In few words what is in it. */
+  note?: string;
+  icon?: IconName;
+  entries: MenuEntries;
+}
+
+/** Entries, lines between groups of them, headings of groups, and entries with more in them. */
+export type MenuEntries = readonly (MenuEntry | MenuMore | MenuHeading | "line")[];
 
 /** A menu at a button or at the mouse. Arrow keys move, a letter jumps, Enter chooses, Escape closes. */
 export function Menu({
@@ -43,6 +52,12 @@ export function Menu({
   onClose: () => void;
 }) {
   const box = usePopover(at, onClose);
+  const [more, setMore] = useState<string | null>(null);
+  const inside = entries.find(
+    (one): one is MenuMore => typeof one === "object" && "entries" in one && one.text === more,
+  );
+  const shown = inside?.entries ?? entries;
+  const last = useRef(more);
   const typed = useRef({ text: "", at: 0 });
   const items = () => [...(box.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? [])];
 
@@ -54,6 +69,15 @@ export function Menu({
     };
   }, [box]);
 
+  // Into the other entries, and back to the one that they came from.
+  useEffect(() => {
+    if (last.current === more) return;
+    const all = [...(box.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? [])];
+    const from = all.find((item) => item.dataset.more === last.current);
+    (more ? (all[1] ?? all[0]) : (from ?? all[0]))?.focus();
+    last.current = more;
+  }, [box, more]);
+
   const onKeyDown = (event: KeyboardEvent) => {
     const all = items();
     const now = all.indexOf(document.activeElement as HTMLElement);
@@ -62,6 +86,8 @@ export function Menu({
     else if (event.key === "ArrowUp") to = all.at(now - 1);
     else if (event.key === "Home") to = all[0];
     else if (event.key === "End") to = all.at(-1);
+    else if (event.key === "ArrowLeft" && inside) setMore(null);
+    else if (event.key === "ArrowRight" && all[now]?.dataset.more) all[now]?.click();
     else if (event.key === "Escape" || event.key === "Tab") onClose();
     else if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.altKey && !event.metaKey) {
       const isNew = event.timeStamp - typed.current.at > 700;
@@ -90,7 +116,15 @@ export function Menu({
           {head}
         </div>
       )}
-      {entries.map((entry, index) => {
+      {inside && (
+        <button type="button" role="menuitem" tabIndex={-1} className={styles.back} onClick={() => setMore(null)}>
+          <span className={styles.picture}>
+            <Icon name="left" />
+          </span>
+          {inside.text}
+        </button>
+      )}
+      {shown.map((entry, index) => {
         // biome-ignore lint/suspicious/noArrayIndexKey: a line has nothing of its own, and the order never changes while it is open
         if (entry === "line") return <hr key={index} className={styles.line} />;
         if ("heading" in entry)
@@ -100,6 +134,31 @@ export function Menu({
             </div>
           );
         const reason = blockedText(entry);
+        if ("entries" in entry)
+          return (
+            <button
+              key={entry.text}
+              type="button"
+              role="menuitem"
+              data-more={entry.text}
+              aria-disabled={reason ? true : undefined}
+              tabIndex={-1}
+              className={styles.entry}
+              onClick={() => !reason && setMore(entry.text)}
+            >
+              <span className={styles.picture}>
+                {entry.needs ? <Icon name="lock" /> : entry.icon && <Icon name={entry.icon} />}
+              </span>
+              <span>
+                {entry.text}
+                {reason && <span className={styles.reason}> {reason}</span>}
+              </span>
+              <span className={styles.keys}>
+                {entry.note}
+                <Icon name="right" />
+              </span>
+            </button>
+          );
         const role =
           entry.isChecked === undefined ? "menuitem" : entry.staysOpen ? "menuitemcheckbox" : "menuitemradio";
         return (

@@ -13,6 +13,9 @@ export interface PageProps {
   page: string | undefined;
 }
 
+/** So long after the first try comes the second, in milliseconds. */
+const pause = 1500;
+
 type Loader<Props> = () => Promise<{ default: ComponentType<Props> }>;
 
 /** The file didn't come. Mostly the web server has a newer version by now, which has others. */
@@ -42,11 +45,14 @@ export class Parts<Props> {
     let part = this.#made.get(id);
     if (!part) {
       part = lazy(() =>
-        loader().catch((cause: unknown) => {
-          // The next try asks anew.
-          this.#made.delete(id);
-          throw new PartMissing("A part of the page is missing.", { cause });
-        }),
+        loader()
+          // A server with much to do, or a moment without the network. After an update the old parts are gone for good.
+          .catch(() => new Promise((done) => setTimeout(done, pause)).then(loader))
+          .catch((cause: unknown) => {
+            // The next try asks anew.
+            this.#made.delete(id);
+            throw new PartMissing("A part of the page is missing.", { cause });
+          }),
       );
       this.#made.set(id, part);
     }

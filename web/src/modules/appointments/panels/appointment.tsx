@@ -8,7 +8,7 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { prefOf, useLists } from "../../../app/lists";
 import { Where } from "../../../app/NotBuilt";
-import type { PanelProps } from "../../../app/panels";
+import { type PanelProps, useOpenPanel } from "../../../app/panels";
 import { nameOf } from "../../../app/patient";
 import { openingOf } from "../../../app/places";
 import { troubleOf } from "../../../app/problems";
@@ -23,6 +23,9 @@ import { dollars } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { Failed, Loading } from "../../../ui/States";
+import { menuOf } from "../act/menu";
+import { subjectOf } from "../act/rules";
+import { useActs } from "../act/useActs";
 import { hasTime, minutesOf, type Period } from "../book/answers";
 import { useMove, useShows } from "../book/selected";
 import { useSetStatus, useStatuses } from "../status";
@@ -62,6 +65,8 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
   const setStatus = useSetStatus();
   const { missing } = useRights();
   const move = useMove();
+  const acts = useActs();
+  const openPanel = useOpenPanel();
   const window = answer.data?.data;
   const appointment = window?.Appointment;
   const alerts = useAlerts(appointment?.PatNum);
@@ -89,6 +94,11 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
   const provider = (number: number | null | undefined) => lists.Providers.find((one) => one.ProvNum === number)?.Abbr;
   const isNote = appointment.AptStatus === "PtNote" || appointment.AptStatus === "PtNoteCompleted";
   const own = window.Procedures.filter((one) => one.AptNum === AptNum);
+  const subject = subjectOf(
+    appointment,
+    patient,
+    own.map((one) => one.CodeNum ?? 0),
+  );
   const phone = patient.WirelessPhone || patient.HmPhone || patient.WkPhone;
   const needed = missing("ApptConfirmStatusEdit");
   const set = (number: number) => {
@@ -161,13 +171,11 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
           <MenuButton
             icon="more"
             iconOnly
-            entries={[
-              {
-                text: "Patient Appointments",
-                icon: "appointments",
-                onSelect: () => router.history.push(`/patients/${patient.PatNum}/appointments`),
-              },
-            ]}
+            entries={menuOf(subject, acts, {
+              onAppointments: () => router.history.push(`/patients/${patient.PatNum}/appointments`),
+              onText: () => void openPanel("text-message", { PatNum: patient.PatNum }),
+              texting: missing("TextMessageSend"),
+            })}
           >
             More for this appointment
           </MenuButton>

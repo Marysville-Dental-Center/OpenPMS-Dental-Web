@@ -17,6 +17,9 @@ const listen = (listener: () => void) => {
 
 export const useShownAppointment = (): number | null => useSyncExternalStore(listen, () => shown);
 
+/** Now, and not as it was when a question was asked. */
+export const isShown = (number: number): boolean => shown === number;
+
 let mover: ((AptNum: number) => void) | null = null;
 
 /** For the book: what the button Move of the panel does. */

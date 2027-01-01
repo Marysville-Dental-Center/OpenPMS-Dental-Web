@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What is there in the Windows app and not here yet. It stands in its place and says so, in the words of the frame.
+import { later } from "../../app/later";
 import { Button, type ButtonProps } from "../../ui/Button";
 import type { MenuEntry } from "../../ui/Menu";
 
-export const later = "Not here yet: use the Windows app.";
+export { later };
 
 export const Later = (props: Pick<ButtonProps, "children" | "icon" | "iconOnly" | "kind">) => (
   <Button kind="subtle" {...props} why={later} />

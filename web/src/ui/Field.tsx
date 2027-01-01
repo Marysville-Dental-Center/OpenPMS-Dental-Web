@@ -241,6 +241,42 @@ export function CheckField({
   );
 }
 
+/** One of a few that all stand there, each with its circle: what happens to an appointment that is broken. */
+export function RadioField<T extends string | number>({
+  label,
+  value,
+  choices,
+  onChange,
+}: {
+  label: string;
+  value: T | null;
+  /** `why` it can't be chosen now. */
+  choices: readonly { value: T; text: string; why?: string | undefined }[];
+  onChange: (value: T) => void;
+}) {
+  const name = useId();
+  return (
+    <fieldset className={styles.radios}>
+      <legend>{label}</legend>
+      {choices.map((one) => (
+        <label key={one.value} className={styles.check}>
+          <input
+            type="radio"
+            name={name}
+            checked={one.value === value}
+            disabled={one.why !== undefined}
+            onChange={() => onChange(one.value)}
+          />
+          <span>
+            {one.text}
+            {one.why && <span className={styles.hint}>{one.why}</span>}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 /** On or off, and it counts at once: a setting. What is saved with a form is a CheckField. */
 export function SwitchField({
   label,

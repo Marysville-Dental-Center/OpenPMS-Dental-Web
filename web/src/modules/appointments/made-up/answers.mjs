@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The appointment book for the made-up web server (dev/world.mjs).
-import { needs, refuse, routes } from "../../../../dev/world.mjs";
+import { needs, pass, refuse, routes } from "../../../../dev/world.mjs";
 import * as book from "./day.mjs";
 
 export const rights = [
@@ -10,6 +10,9 @@ export const rights = [
   "ApptConfirmStatusEdit",
   "AppointmentMove",
   "AppointmentResize",
+  "AppointmentDelete",
+  "ProcComplCreate",
+  "TextMessageSend",
 ];
 export const lists = book.lists;
 export const looks = ["/appointments/book"];
@@ -36,6 +39,9 @@ export function begin({ patients, change, screen }) {
       PlacementReason: null,
       DeletedAptNums: [],
       Warnings: [],
+      ProcNumsCompleted: [],
+      ProcNumsScheduled: [],
+      ProcNumsElsewhere: [],
       ...changed(one, request),
     };
   };
@@ -67,6 +73,52 @@ export function begin({ patients, change, screen }) {
       const { Appointment, Screen } = placed(book.resize(AptNum, body, request.headers["if-match"]), request);
       return { ...Appointment, Screen };
     },
+    "POST /appointments/{}/Break": ({ session, body, request, nums: [AptNum] }) => {
+      needs(session, "AppointmentEdit");
+      const done = placed(book.broken(AptNum, body, request.headers["if-match"]), request);
+      return {
+        ...done,
+        Placement: body.Then === "Unscheduled" ? "Unscheduled" : "Kept",
+      };
+    },
+    "POST /appointments/{}/Unschedule": ({ session, request, nums: [AptNum] }) => {
+      needs(session, "AppointmentMove");
+      return {
+        ...placed(book.unschedule(AptNum, request.headers["if-match"]), request),
+        Placement: "Unscheduled",
+      };
+    },
+    "POST /appointments/SetPriority": ({ session, body: { AptNums, Priority }, request }) => {
+      needs(session, "AppointmentEdit");
+      const all = AptNums.flatMap((AptNum) => book.change(AptNum, { Priority }) ?? []);
+      if (all.length === 0) throw gone();
+      return { AptNums: all.map((one) => one.AptNum), ...changed(all[0], request) };
+    },
+    "POST /appointments/Remove": ({ session, body: { AptNums }, request }) => {
+      needs(session, "AppointmentDelete");
+      const all = AptNums.flatMap((AptNum) => book.remove(AptNum) ?? []);
+      return { AptNums: all.map((one) => one.AptNum), ProcNumsCompleted: [], ...(all[0] && changed(all[0], request)) };
+    },
+    "POST /appointments/{}/Complete": ({ session, request, nums: [AptNum] }) => {
+      needs(session, "AppointmentEdit", "ProcComplCreate");
+      const one = book.change(AptNum, { AptStatus: "Complete" });
+      if (!one) return pass;
+      return {
+        Appointment: book.plain(one),
+        Procedures: one.CodeNums.map((CodeNum) => ({ CodeNum, AptNum, ProcStatus: "C" })),
+        ProcNumsCompleted: [],
+        GroupNoteProcNums: [],
+        Warnings: [],
+        ...changed(one, request),
+      };
+    },
+    "GET /fees/Lookup": ({ query }) => {
+      const CodeNum = Number(query.get("CodeNum"));
+      return { CodeNum, Amount: book.feeOf(CodeNum), FeeSched: 1, Source: "Provider" };
+    },
+    "POST /commlogs/Batch": ({ body: { Items } }) => ({
+      Items: Items.map((_, index) => ({ CommlogNum: 9000 + index, Created: true })),
+    }),
     "POST /appointments/SaveEdit": ({ session, body: { AptNum, Appointment }, request }) => {
       needs(session, "AppointmentEdit");
       const found = book.appointment(AptNum);

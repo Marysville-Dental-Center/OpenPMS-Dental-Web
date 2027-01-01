@@ -5,6 +5,7 @@ POST	/claimpayments/{ClaimPaymentNum}/Attach	attachClaimsToClaimPayment	save
 POST	/eobattaches/Files	attachEob	file
 POST	/etranss/{EtransNum}/AttachClaim	attachEraClaim	save
 POST	/etranss/{EtransNum}/AutoProcess	autoProcessEra	save
+POST	/appointments/{AptNum}/Break	breakAppointment	save
 POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
 POST	/patients/{PatNum}/CancelNew	cancelNewPatient	save
 POST	/reportruns/{RunId}/Cancel	cancelReportRun	save
@@ -25,6 +26,7 @@ POST	/claims/FromProcedures	createClaimsFromProcedures	save
 POST	/commlogs	createCommlog	save
 POST	/diseases	createDisease	save
 POST	/diseasedefs	createDiseaseDef	save
+POST	/commlogs/Batch	createCommlogs	save
 POST	/documents	createDocument	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
 POST	/familyhealths	createFamilyHealth	save
@@ -198,6 +200,7 @@ GET	/workflow/predeterminations	listWorkflowPredeterminations	read
 POST	/audit/trail/Lines	logAuditLines	save
 POST	/audit/trail/Printing	logPrinting	save
 POST	/tasks/{TaskNum}/Log	logTaskAction	save
+GET	/fees/Lookup	lookupFee	read
 POST	/claims/Printed	markClaimsPrinted	save
 POST	/clearinghouse/mailings/{MailingNum}/MarkMailed	markClearinghouseMailingMailed	save
 POST	/clearinghouse/mailings/{MailingNum}/MarkPrinted	markClearinghouseMailingPrinted	save
@@ -231,11 +234,13 @@ POST	/procedurelogs/{ProcNum}/Note	saveProcedureNote	save
 POST	/treatplans/{TreatPlanNum}/Save	saveTreatPlan	save
 POST	/treatplans/{TreatPlanNum}/Edit	saveTreatPlanEdit	save
 POST	/vitalsigns/Save	saveVitalsign	save
+POST	/appointments/{AptNum}/SchedulePlanned	schedulePlannedAppointment	save
 POST	/patients/Search	searchPatients	read
 POST	/tasks/Search	searchTasks	read
 POST	/claims/Send	sendClaims	save
 POST	/clearinghouse/deliveries/{DeliveryNum}/Send	sendClearinghouseDelivery	save
 POST	/workflow/statements/Send	sendStatements	save
+POST	/appointments/SetPriority	setAppointmentsPriority	save
 POST	/chartviews/SetOrder	setChartViewOrder	save
 POST	/claimpayments/{ClaimPaymentNum}/PaymentRows	setClaimPaymentRowOrder	save
 POST	/clinicprefs/Set	setClinicPrefs	save
@@ -259,6 +264,7 @@ POST	/tasklists/{TaskListNum}/Unarchive	unarchiveTaskList	save
 POST	/etranss/UndoClaimSend	undoClaimSends	save
 POST	/procmultivisits/Ungroup	ungroupProcMultiVisits	save
 PUT	/allergies/{AllergyNum}	updateAllergy	save
+POST	/appointments/{AptNum}/Unschedule	unscheduleAppointment	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 PUT	/commlogs/{CommlogNum}	updateCommlog	save
 PUT	/diseases/{DiseaseNum}	updateDisease	save

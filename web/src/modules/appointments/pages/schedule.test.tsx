@@ -230,10 +230,9 @@ test("a right click has the statuses, and without the right each says which one 
   const element = boxes(book)[0];
   if (!element) throw new Error("nothing there");
   fireEvent.contextMenu(element, { clientX: 300, clientY: 300 });
-  const entry = await screen
-    .findByRole("menuitemradio", { name: /^Arrived/ })
-    .catch(() => screen.findByText("Arrived"));
-  expect(entry.closest("[role^=menuitem]")?.textContent).toContain('You need the permission "');
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Status/ }));
+  const entry = await screen.findByRole("menuitemradio", { name: /^Arrived/ });
+  expect(entry.textContent).toContain('You need the permission "');
   fireEvent.click(entry);
   fireEvent.keyDown(entry, { key: "Escape" });
   fireEvent.click(element);

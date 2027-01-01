@@ -16,6 +16,8 @@ export interface Held {
   start: number;
   length: number;
   by: "mouse" | "key";
+  /** It comes from the pinboard, and has no place yet or leaves its old one. */
+  isPinned: boolean;
   /** It was let go: a question is open, or the save is on its way. */
   isWaiting: boolean;
 }
@@ -46,14 +48,17 @@ export interface HoldOptions {
   /** From left to right, those one may put something on. */
   columns: readonly Column[];
   /** Why this one may not be moved or changed. */
-  whyNot: (appointment: Appointment, kind: Kind) => string | null;
+  whyNot: (appointment: Appointment, kind: Kind, isPinned?: boolean) => string | null;
   onRefused: (why: string) => void;
   onDrop: (held: Held) => Promise<void>;
+  /** It was let go over the pinboard. */
+  onPin: (appointment: Appointment) => void;
 }
 
 export const dayOf = ({ AptDateTime }: Pick<Appointment, "AptDateTime">): Day => AptDateTime?.slice(0, 10) ?? "";
 
-const isMoved = ({ appointment, day, operatory, start, length }: Held): boolean =>
+const isMoved = ({ appointment, day, operatory, start, length, isPinned }: Held): boolean =>
+  isPinned ||
   day !== dayOf(appointment) ||
   operatory !== appointment.Op ||
   start !== minutesOf(appointment.AptDateTime) ||
@@ -111,6 +116,7 @@ export function useHold(options: HoldOptions) {
       start: minutesOf(appointment.AptDateTime),
       length: lengthOf(appointment),
       by,
+      isPinned: false,
       isWaiting: false,
     }),
     [],
@@ -133,6 +139,44 @@ export function useHold(options: HoldOptions) {
     [change, take],
   );
 
+  /** One from the pinboard, by key: it begins in the first operatory, where the book is looked at. */
+  const beginPinned = useCallback(
+    (appointment: Appointment) => {
+      const { held: last, whyNot, onRefused, step, columns } = now.current;
+      const [column] = columns;
+      const why = whyNot(appointment, "move", true);
+      if (last || !column) return;
+      if (why) {
+        onRefused(why);
+        return;
+      }
+      const element = scroller.current;
+      element?.focus();
+      const shown = element?.scrollHeight ? (element.scrollTop / element.scrollHeight) * 24 * 60 : 0;
+      const next = take(appointment, "move", "key");
+      change({ ...next, ...column, start: startWithin(shown + 60, next.length, step), isPinned: true });
+    },
+    [change, take],
+  );
+
+  /** And by mouse: from here on the book follows the pointer, which has left the pinboard's card. */
+  const dragPinned = useCallback(
+    (event: PointerEvent, appointment: Appointment) => {
+      const { held: last, whyNot, onRefused } = now.current;
+      if (last || pressed.current) return;
+      const why = whyNot(appointment, "move", true);
+      if (why) {
+        onRefused(why);
+        return;
+      }
+      pressed.current = { appointment, kind: "move", x: event.clientX, y: event.clientY, grip: 0, isHeld: true };
+      wasDragged.current = true;
+      scroller.current?.setPointerCapture?.(event.pointerId);
+      change({ ...take(appointment, "move", "mouse"), day: "", operatory: 0, isPinned: true });
+    },
+    [change, take],
+  );
+
   /** Where the outline is for the place of the pointer. */
   const follow = useCallback(() => {
     const { held: last, step, columns: mayTake } = now.current;
@@ -148,7 +192,11 @@ export function useHold(options: HoldOptions) {
     const { x, y } = pointer.current;
     const own = columns.find(isSame(last));
     const column =
-      last.kind === "length" ? own : (columns.find(({ box }) => x >= box.left && x < box.right) ?? own ?? columns[0]);
+      last.kind === "length"
+        ? own
+        : (columns.find(({ box }) => x >= box.left && x < box.right) ??
+          own ??
+          (last.isPinned ? undefined : columns[0]));
     if (!column || column.box.height === 0) return;
     const minutes = (height: number) => ((height - column.box.top) / column.box.height) * 24 * 60;
     const next =
@@ -227,8 +275,17 @@ export function useHold(options: HoldOptions) {
       },
       onPointerUp: () => {
         const isHeld = pressed.current?.isHeld;
+        const last = now.current.held;
         pressed.current = null;
-        if (isHeld) void drop();
+        const { x, y } = pointer.current;
+        const isOverPins = document.elementFromPoint?.(x, y)?.closest("[data-pinboard]");
+        if (isHeld && last && isOverPins) {
+          cancel();
+          if (last.kind === "move" && !last.isPinned) now.current.onPin(last.appointment);
+        } else if (isHeld && last?.day === "")
+          // It never came over the book.
+          cancel();
+        else if (isHeld) void drop();
         // The click that follows is none.
         setTimeout(() => {
           wasDragged.current = false;
@@ -270,6 +327,6 @@ export function useHold(options: HoldOptions) {
   useEffect(() => stop, [stop]);
 
   const isDragged = useCallback(() => wasDragged.current, []);
-  return { held, scroller, begin, cancel, handlers, isDragged };
+  return { held, scroller, begin, beginPinned, dragPinned, cancel, handlers, isDragged };
 }
 export type Hold = ReturnType<typeof useHold>;

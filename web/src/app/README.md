@@ -26,6 +26,8 @@ The frame around every page: addresses, session, search, the selected patient. I
 | `useWhose(PatNum, "images")` in `whose.ts` | For a page whose address names another record than a patient: the frame shows that patient's header, with this tab |
 | `useHear(["task.popup"], …)` in `hear.ts` | For an event that is more than a change |
 | `useCount("tasks", number)` in `counts.ts` | The number beside a way in the header; from a file in the module's folder `over`, which is drawn over every page (`built.ts`) |
+| `useAutomations()` in `automations/` | What the practice has set up to happen by itself: `run(PatNum, [{ Trigger: "ApptBreak" }])` after the save, and `dialog` somewhere in the page |
+| `toothShown`, `rangeShown`, `areaShown` in `teeth.ts` | Teeth and surfaces in the practice's numbers |
 
 **A page is built:** put it at `modules/<module>/pages/<place>.tsx`, with the place's name from the parity document and the component as the default export.
 Nothing changes here: its address, the menus and the search find it. It gets `PageProps` (`built.ts`). Until then its address shows `NotBuilt`.

@@ -4,13 +4,18 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Operations } from "../../../api/types";
 import { useTimeAt } from "../../../app/clock";
+import { isPrefOn, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { useOpenPanel } from "../../../app/panels";
+import { usePatient } from "../../../app/patient";
 import { troubleOf } from "../../../app/problems";
 import { type Answers, isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { isInDoubt, useSave } from "../../../app/saving";
 import { blockedText } from "../../../ui/Button";
 import { type Day, timeText, weekDay } from "../../../ui/dates";
+import { want } from "../act/asked";
+import { brokenOf, kindsRequired, mustBreak, subjectOf } from "../act/rules";
 import {
   type Appointment,
   type Block,
@@ -22,6 +27,7 @@ import {
 } from "../book/answers";
 import { nameIn } from "../book/facts";
 import { dayOf, type Held, type Kind } from "../book/useHold";
+import { unpin } from "../pins";
 import { screensOf, versionAfter } from "../saved";
 import { type Choice, type MoveAsked, MoveQuestion } from "./MoveQuestion";
 import { atTime, broughtBy, isWhereItWas, longest, patternOfLength } from "./rules";
@@ -49,15 +55,21 @@ export interface MoverOptions {
   blocks: readonly Block[];
   lists: BookLists;
   step: number;
+  /** What is on the pinboard. Its patients are among the others. */
+  pinned: readonly Appointment[];
 }
 
-export function useMover({ appointments, patients, blocks, lists, step }: MoverOptions) {
+export function useMover({ appointments, patients, blocks, lists, step, pinned }: MoverOptions) {
   const memory = useQueryClient();
   const tell = useTell();
   const { missing, may } = useRights();
   const timeAt = useTimeAt();
   const saveAsking = useSaveAsking();
   const { save: saveMove } = useSave("moveAppointment");
+  const { save: savePlanned } = useSave("schedulePlannedAppointment");
+  const { lists: more } = useLists("ProcedureCodes");
+  const openPanel = useOpenPanel();
+  const { select } = usePatient();
   const { save: saveLength } = useSave("resizeAppointment");
   const [asked, setAsked] = useState<(MoveAsked & { answer: (choice: Choice | null) => void }) | null>(null);
 
@@ -71,9 +83,11 @@ export function useMover({ appointments, patients, blocks, lists, step }: MoverO
     tell({ kind: "danger", text: `${name}${isInDoubt(error) ? "" : " stays as it was"}: ${title}. ${text}`.trim() });
   };
 
-  const whyNot = (one: Appointment, kind: Kind): string | null => {
+  const whyNot = (one: Appointment, kind: Kind, isPinned = false): string | null => {
+    // A planned one is copied, and one without a place gets its first: both make an appointment.
+    const isNew = isPinned && (one.AptStatus === "Planned" || one.AptStatus === "UnschedList");
     const needed = [
-      missing(kind === "move" ? "AppointmentMove" : "AppointmentResize"),
+      missing(isNew ? "AppointmentCreate" : kind === "move" ? "AppointmentMove" : "AppointmentResize"),
       ...(kind === "move" && one.AptStatus === "Complete" ? [missing("AppointmentCompleteEdit")] : []),
     ].find((each) => each.needs || each.why);
     if (needed) return blockedText(needed) ?? null;
@@ -107,6 +121,11 @@ export function useMover({ appointments, patients, blocks, lists, step }: MoverO
       blocks.filter((one) => one.SchedDate === day),
       lists,
     );
+    const one = subjectOf(before, patients.get(before.PatNum ?? 0), before.CodeNums);
+    const breaks =
+      isOther && mustBreak(one, lists.Prefs)
+        ? { one, kinds: kindsRequired(lists.Prefs), hasCommlog: isPrefOn(lists.Prefs, "BrokenApptCommLog") }
+        : undefined;
     const choice: Choice | null = isNote(before)
       ? { hasArrival: false, hasProviders: false }
       : await askMove({
@@ -116,6 +135,7 @@ export function useMover({ appointments, patients, blocks, lists, step }: MoverO
           to,
           brings,
           mayChangeLength: may("AppointmentResize") && !before.TimeLocked,
+          breaks,
         });
     if (!choice) return;
 
@@ -143,6 +163,7 @@ export function useMover({ appointments, patients, blocks, lists, step }: MoverO
       body.DateTimeAskedToArrive = arrival.time === null ? null : at(arrival.time);
       old.DateTimeAskedToArrive = before.DateTimeAskedToArrive;
     }
+    if (choice.breaking && more) body.Broken = brokenOf(choice.breaking, { ...lists, ...more });
     const Path = { AptNum: before.AptNum };
     const { saved, answers } = await saveAsking<"moveAppointment">((given) =>
       saveMove({ Path, Body: { ...body, Answers: given } }, { etag: before.ETag, screens: screensOf(memory) }),
@@ -155,6 +176,7 @@ export function useMover({ appointments, patients, blocks, lists, step }: MoverO
     const version = versionAfter(memory, after);
     const canUndo =
       version !== null &&
+      !choice.breaking &&
       after?.AptStatus === before.AptStatus &&
       after.Confirmed === before.Confirmed &&
       old.ProvNum !== null &&
@@ -173,6 +195,72 @@ export function useMover({ appointments, patients, blocks, lists, step }: MoverO
       text: [`${name}: ${to}`, ...Warnings].join(". "),
       ...(canUndo && { undo: () => void undo() }),
     });
+    if (choice.breaking) want({ act: "wasBroken", one, hasCommlog: choice.hasCommlog === true });
+  };
+
+  /** From the pinboard. Nobody is asked whether it shall go there, only what the place brings with it. */
+  const place = async (before: Appointment, operatory: BookLists["Operatories"][number], day: Day, start: number) => {
+    const PatNum = before.PatNum ?? 0;
+    const patient = patients.get(PatNum);
+    const name = nameOf(before);
+    const to = `${weekDay(day)}, ${timeText(start)}, ${operatory.OpName}`;
+    const here = blocks.filter((one) => one.SchedDate === day);
+    const { providers } = broughtBy(before, patient, { operatory, start }, here, lists);
+    const choice: Choice | null = providers
+      ? await askMove({
+          appointment: before,
+          name,
+          from: "",
+          to,
+          brings: { providers },
+          mayChangeLength: may("AppointmentResize") && !before.TimeLocked,
+          isPinned: true,
+        })
+      : { hasArrival: false, hasProviders: false };
+    if (!choice) return;
+    const Path = { AptNum: before.AptNum };
+    const Body = {
+      AptDateTime: timeAt(day, start),
+      Op: operatory.OperatoryNum,
+      ...(choice.hasProviders && providers?.ProvNum !== undefined && { ProvNum: providers.ProvNum }),
+      ...(choice.hasProviders && providers?.ProvHyg !== undefined && { ProvHyg: providers.ProvHyg ?? 0 }),
+      ...(choice.Pattern && { Pattern: choice.Pattern }),
+    };
+    const isPlanned = before.AptStatus === "Planned";
+    const options = { screens: screensOf(memory) };
+    const { saved } = isPlanned
+      ? await saveAsking<"schedulePlannedAppointment">((Answers) =>
+          savePlanned({ Path, Body: { ...Body, Answers } }, options),
+        )
+      : await saveAsking<"moveAppointment">((Answers) =>
+          saveMove({ Path, Body: { ...Body, Source: "Pinboard", Answers } }, { ...options, etag: before.ETag }),
+        );
+    if (!saved.ok) {
+      refused(name, saved.error);
+      return;
+    }
+    unpin(before.AptNum);
+    const { Appointment: after, Warnings, ProcNumsElsewhere } = saved.data;
+    const early = patient?.AskToArriveEarly ?? 0;
+    const texts = [
+      `${name}: ${to}`,
+      ...(early > 0 && !isNote(before)
+        ? [`Ask patient to arrive ${early} minutes early at ${timeText(Math.max(0, start - early))}`]
+        : []),
+      ...(ProcNumsElsewhere.length > 0
+        ? ["One or more procedures could not be scheduled because they were already attached to another appointment"]
+        : []),
+      ...Warnings,
+    ];
+    tell({
+      kind: Warnings.length > 0 || ProcNumsElsewhere.length > 0 ? "warning" : "done",
+      text: texts.join(". "),
+    });
+    if (!after) return;
+    await select(PatNum);
+    await openPanel("appointment", { AptNum: after.AptNum ?? before.AptNum });
+    if (isPlanned || before.AptStatus === "UnschedList")
+      want({ act: "wasScheduled", one: subjectOf({ ...before, ...after, ETag: "" }, patient, before.CodeNums) });
   };
 
   const resize = async (before: Appointment, minutes: number) => {
@@ -200,6 +288,20 @@ export function useMover({ appointments, patients, blocks, lists, step }: MoverO
   };
 
   const onDrop = async (held: Held): Promise<void> => {
+    if (held.isPinned) {
+      const one = pinned.find((other) => other.AptNum === held.appointment.AptNum);
+      const operatory = lists.Operatories.find((each) => each.OperatoryNum === held.operatory);
+      if (!isWhereItWas(one, held.appointment)) {
+        tell({
+          kind: "warning",
+          text: one
+            ? elsewhere
+            : "This appointment has been deleted since it was moved to the pinboard. It was cleared from the pinboard.",
+        });
+        if (!one) unpin(held.appointment.AptNum);
+      } else if (operatory) await place(one, operatory, held.day, held.start);
+      return;
+    }
     const now = appointments.find((one) => one.AptNum === held.appointment.AptNum);
     if (!isWhereItWas(now, held.appointment)) {
       tell({ kind: "warning", text: elsewhere });

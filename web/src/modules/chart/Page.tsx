@@ -149,7 +149,7 @@ export function Everything({
     line.isGroupNote
       ? acts.openGroupNote(line)
       : void open(<RowPanel live={live} line={line.key} />, { name: `chart ${line.key}` });
-  const automations = useAutomations(chart.PatNum, lists);
+  const automations = useAutomations(chart.PatNum);
   const acts = useRowActs({
     live,
     lists,

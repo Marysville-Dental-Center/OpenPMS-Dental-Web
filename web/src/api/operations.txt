@@ -5,6 +5,7 @@ attachClaimsToClaimPayment
 attachEob
 attachEraClaim
 autoProcessEra
+breakAppointment
 cancelClearinghouseMailing
 cancelNewPatient
 cancelReportRun
@@ -25,6 +26,7 @@ createClaimsFromProcedures
 createCommlog
 createDisease
 createDiseaseDef
+createCommlogs
 createDocument
 createEhrMeasureEvent
 createFamilyHealth
@@ -198,6 +200,7 @@ listWorkflowPredeterminations
 logAuditLines
 logPrinting
 logTaskAction
+lookupFee
 markClaimsPrinted
 markClearinghouseMailingMailed
 markClearinghouseMailingPrinted
@@ -231,11 +234,13 @@ saveProcedureNote
 saveTreatPlan
 saveTreatPlanEdit
 saveVitalsign
+schedulePlannedAppointment
 searchPatients
 searchTasks
 sendClaims
 sendClearinghouseDelivery
 sendStatements
+setAppointmentsPriority
 setChartViewOrder
 setClaimPaymentRowOrder
 setClinicPrefs
@@ -259,6 +264,7 @@ unarchiveTaskList
 undoClaimSends
 ungroupProcMultiVisits
 updateAllergy
+unscheduleAppointment
 updateClaimPayment
 updateCommlog
 updateDisease

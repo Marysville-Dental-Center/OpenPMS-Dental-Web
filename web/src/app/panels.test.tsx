@@ -64,6 +64,18 @@ async function start() {
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const heading = (name: string) => screen.findByRole("heading", { name });
 
+const Nothing = () => null;
+
+/** How React asks a lazy component for its code. */
+function codeOf(part: unknown): unknown {
+  const { _payload, _init } = part as { _payload: unknown; _init: (payload: unknown) => unknown };
+  try {
+    return _init(_payload);
+  } catch (promise) {
+    return promise;
+  }
+}
+
 test("what a module has is at a place that exists", () => {
   for (const id of [...pageParts.ids, ...panelParts.ids]) expect(placeOf(id), id).toBeTruthy();
 });
@@ -74,17 +86,20 @@ test("a part comes once, two modules can't have the same, and one that didn't co
   const part = parts.get("commlog");
   expect(parts.get("commlog")).toBe(part);
   expect(parts.get("claim")).toBeUndefined();
-  // How React asks a lazy component for its code.
-  const inside = part as unknown as { _payload: unknown; _init: (payload: unknown) => unknown };
-  let waited: unknown;
-  try {
-    inside._init(inside._payload);
-  } catch (promise) {
-    waited = promise;
-  }
-  await expect(waited).rejects.toBeInstanceOf(PartMissing);
+  await expect(codeOf(part)).rejects.toBeInstanceOf(PartMissing);
+  // By itself once more, before it is said.
+  expect(loader).toHaveBeenCalledTimes(2);
   expect(parts.get("commlog")).not.toBe(part);
   expect(() => new Parts({ "a/panels/x.tsx": loader, "b/panels/x.tsx": loader })).toThrow('Two modules have "x".');
+});
+
+test("a part that comes at the second try is no fault", async () => {
+  const loader = vi.fn(() => Promise.resolve({ default: Nothing }));
+  loader.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  const parts = new Parts({ "../modules/account/panels/claim.tsx": loader });
+  const part = parts.get("claim");
+  await expect(codeOf(part)).resolves.toBeDefined();
+  expect(parts.get("claim")).toBe(part);
 });
 
 test("another module's panel says where it is, until it is built, and the one before comes back", async () => {

@@ -110,6 +110,9 @@ const codes = [
   ["EX013", "Pictures", 80],
   ["EX001", "Filling", 210],
   ["EX002", "Crown", 1240],
+  // By these two numbers the program finds the charge for a broken appointment.
+  ["D9986", "No-show charge", 50],
+  ["D9987", "Short notice charge", 25],
 ];
 
 export const lists = {
@@ -202,6 +205,8 @@ export const lists = {
     SolidBlockouts: "1",
     WaitingRoomAlertTime: "15",
     ApptProvbarShowOnOps: "0",
+    BrokenApptProcedure: "3",
+    BrokenApptCommLog: "1",
   }).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
   ProcedureCodes: codes.map(([ProcCode, Descript], index) => ({
     CodeNum: index + 1,
@@ -209,7 +214,7 @@ export const lists = {
     Descript,
     AbbrDesc: Descript,
     IsHygiene: index === 0,
-    ProcTime: ["/XX/", "X", "/", "/XX/", "/XXXX/"][index],
+    ProcTime: ["/XX/", "X", "/", "/XX/", "/XXXX/", "/", "/"][index],
   })),
   // The second doctor takes longer for a filling.
   ProcCodeNotes: [{ ProcCodeNoteNum: 1, CodeNum: 4, ProvNum: 2, Note: "", ProcTime: "/XXX/", ProcStatus: null }],
@@ -444,10 +449,15 @@ function waitingNow(patients) {
 
 const next = (day) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
-export function period({ DateFrom, DateTo }, patients) {
+export function period({ DateFrom, DateTo, PinnedAptNums = "", ApptViewNum }, patients) {
   const wanted = [];
   for (let day = DateFrom; day <= DateTo; day = next(day)) wanted.push(day);
-  const Appointments = wanted.flatMap((day) => dayOf(day, patients));
+  const pinned = PinnedAptNums.split(",").flatMap((number) => byNumber.get(Number(number))?.one ?? []);
+  // Without a view there are no operatories, and so only what was named.
+  const Appointments =
+    PinnedAptNums && ApptViewNum === undefined
+      ? pinned
+      : [...new Set([...wanted.flatMap((day) => dayOf(day, patients)), ...pinned])];
   const PatNums = [...new Set(Appointments.map((one) => one.PatNum))].sort((one, other) => one - other);
   return {
     DateFrom,
@@ -528,12 +538,13 @@ export function edit(AptNum, patients) {
 function put({ one, day }, changes) {
   const changed = { ...one, ...changes };
   mark(changed);
-  const to = changed.AptDateTime.slice(0, 10);
+  // On the Unscheduled List it keeps its old time, but is on no day.
+  const to = changed.AptStatus === "UnschedList" ? null : changed.AptDateTime.slice(0, 10);
   const all = days.get(day);
   if (to === day) all[all.indexOf(one)] = changed;
   else {
-    all.splice(all.indexOf(one), 1);
-    days.get(to).push(changed);
+    all?.splice(all.indexOf(one), 1);
+    days.get(to)?.push(changed);
   }
   byNumber.set(changed.AptNum, { one: changed, day: to });
   return changed;
@@ -550,6 +561,39 @@ export function confirm(AptNum, Confirmed) {
   }[Confirmed];
   const { day, minutes } = now();
   return put(found, { Confirmed, ...(time && !found.one[time] && { [time]: at(day, minutes) }) });
+}
+
+export const feeOf = (CodeNum) => codes[CodeNum - 1]?.[2] ?? 0;
+
+/** Missed or canceled: it stays as broken, or goes to the Unscheduled List. */
+export function broken(AptNum, { Then = "Stay" }, etag) {
+  const found = byNumber.get(AptNum);
+  if (!found) return no(404, "not_found", "No such appointment");
+  if (etag !== found.one.ETag) return no(412, "precondition_failed", "Changed by somebody else");
+  return {
+    one: put(found, Then === "Unscheduled" ? { AptStatus: "UnschedList", Op: null } : { AptStatus: "Broken" }),
+  };
+}
+
+export function unschedule(AptNum, etag) {
+  const found = byNumber.get(AptNum);
+  if (!found) return no(404, "not_found", "No such appointment");
+  if (etag !== found.one.ETag) return no(412, "precondition_failed", "Changed by somebody else");
+  return { one: put(found, { AptStatus: "UnschedList", Op: null }) };
+}
+
+export function change(AptNum, changes) {
+  const found = byNumber.get(AptNum);
+  return found && put(found, changes);
+}
+
+export function remove(AptNum) {
+  const found = byNumber.get(AptNum);
+  if (!found) return undefined;
+  const all = days.get(found.day);
+  all?.splice(all.indexOf(found.one), 1);
+  byNumber.delete(AptNum);
+  return found.one;
 }
 
 export const saveEdit = (AptNum, changes) => put(byNumber.get(AptNum), changes);
@@ -582,7 +626,9 @@ export function move(AptNum, { AptDateTime, Op, Answers = {}, ...others }, etag)
   const found = byNumber.get(AptNum);
   if (!found) return no(404, "not_found", "No such appointment");
   if (etag !== found.one.ETag) return no(412, "precondition_failed", "Changed by somebody else");
-  const next = { ...found.one, AptDateTime, Op };
+  // An unscheduled or broken one is scheduled from there on.
+  const isBack = found.one.AptStatus === "UnschedList" || found.one.AptStatus === "Broken";
+  const next = { ...found.one, AptDateTime, Op, ...(isBack && { AptStatus: "Scheduled" }) };
   for (const name of ["ProvNum", "ProvHyg", "Pattern", "DateTimeAskedToArrive"])
     if (name in others) next[name] = others[name] || null;
   if (overlap(next, lunch)) return no(409, "blockout", "Appointment overlaps existing appointment or blockout.");

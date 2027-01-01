@@ -160,7 +160,7 @@ waiting room, the day's notes. What is new is the look: all appointments have th
 - **What the view shows** stands below in the view's order and in its letters' colors. A view that colors by something else, such as being late or a color chosen for one
   appointment, shows that as a dot with a word.
 - What nobody needs any more (dismissed, complete) is paler. Closed time and blockouts are gray, a blockout with the strip of its type's color.
-- **Beside the book**: the waiting room, the day in figures, who works. One appointment opens in their place. Where there is no room, a button with the number of those
+- **Beside the book**: the waiting room, the pinboard, the day in figures, who works. One appointment opens in their place. Where there is no room, a button with the number of those
   who wait brings them over the book.
 
 | To do | How | In the Windows app |
@@ -170,7 +170,8 @@ waiting room, the day's notes. What is new is the look: all appointments have th
 | Change a status | The one blue button for the next step, the field **Status** for any other, or right-click | The list at the right |
 | Move | Drag. The box shows time and operatory while moving. Or `M`, arrow keys, Enter | Drag |
 | Longer, shorter | Drag the lower edge, or `+` and `-` | Drag |
-| Move to another week | Drag onto **Pinboard**, or `P`; go there; drop | The same |
+| Move to another week | Drag onto **Pinboard**, or the menu; go there; drag it into the book, or **Put in the book** in its menu, then arrow keys and Enter | The same |
+| Break, unschedule, ASAP, complete, delete | Right-click, or **…** in the panel: the old menu in the old order. What can't be done says why | The same menu |
 | Make a new one | Click on a free time, or **Schedule** from Treatment Plan, Recall, Chart | Make Appt |
 | Find a time | **Find a time** beside the book; openings are marked in the book itself | Search |
 | On a tablet | Tap; long press and move; the panel comes from below | |
@@ -180,13 +181,21 @@ waiting room, the day's notes. What is new is the look: all appointments have th
 **No right to move?** The cursor says so before one drags, not after.
 
 **With keys:** arrow left and right change the day, `T` is today, `F1` to `F12` the first twelve views. Up and down go from one appointment to the
-next, Enter opens it, the menu key has its statuses. **List** shows the same day in words: who is waiting, who is seated, who comes later, who is done.
+next, Enter opens it, the menu key has its menu, with the statuses under **Status**. **List** shows the same day in words: who is waiting, who is seated, who comes later, who is done.
 
 **Arrived with one click**, in the panel or by a right click. The API stamps the time where the practice has tied it to the status. **Undo** shows for ten
 seconds; it does nothing if somebody else has changed the appointment since. Where the time was filled in, it needs the right to edit appointments.
 
-**Here now:** one day as the practice's views show it, the cards beside it, the list, the status, moving within the day and lengths, by mouse and by key, with Undo. **Not yet:** the week, blockouts to change, the pinboard,
-the reminders, the card when the mouse rests, second copies for the other provider, the marks of preauthorizations and of the payer's
+**One window before an appointment is broken**, where the Windows app has up to three: why (missed or canceled, as far as the practice charts them), where it goes
+then, and the charge with its amount, date, provider and notes. Who takes it from the menu finds both chosen. Otherwise nobody chooses missed or canceled for
+them. The same questions stand in the window for Send to Unscheduled List, Delete and a move to another day where the practice wants an appointment broken before.
+
+**The pinboard** holds what is on its way for as long as the window is open. An appointment stays in the book until it has its new place. Clearing one that never
+had a place deletes it, as in the Windows app.
+
+**Here now:** a day and a week as the practice's views show them, the cards beside the day, the list, the status, moving and lengths, by mouse and by key, with Undo; the
+appointment's menu; the pinboard. **Not yet:** blockouts to change, appointment tasks, labels and cards on paper, the confirmation text,
+the reminders, the card when the mouse rests, the provider changed on the pinboard, second copies for the other provider, the marks of preauthorizations and of the payer's
 history, and the choice of a clinic. The book opens with the view that the person used last, on any computer.
 
 ## The chart

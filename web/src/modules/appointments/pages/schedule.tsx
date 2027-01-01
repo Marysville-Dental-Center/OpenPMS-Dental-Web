@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The appointment book: one day, as the practice's views show it. What is built and what isn't: docs/ui.md.
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
@@ -15,6 +16,10 @@ import { Menu, type MenuEntries } from "../../../ui/Menu";
 import { PanelPlace } from "../../../ui/Panel";
 import type { Point } from "../../../ui/popover";
 import { Empty, Failed, Loading } from "../../../ui/States";
+import { want } from "../act/asked";
+import { menuOf as actsMenu } from "../act/menu";
+import { subjectOf } from "../act/rules";
+import { useActs } from "../act/useActs";
 import { type Appointment, type Block, type BookLists, bookLists, type Patient, type Period } from "../book/answers";
 import { Book, stepOf, useInView } from "../book/Book";
 import { DateBar, type Shape } from "../book/DateBar";
@@ -25,7 +30,9 @@ import { type Kind, useHold } from "../book/useHold";
 import { type View, viewFor, viewsOf } from "../book/view";
 import { daysShown, weekOf } from "../book/week";
 import { useMover } from "../move/useMover";
+import { usePins } from "../pins";
 import { DaySide } from "../side/DaySide";
+import { Pinboard, usePinned } from "../side/Pinboard";
 import { useSetStatus, useStatuses } from "../status";
 import { hasNone, none, useView } from "../useView";
 import styles from "./schedule.module.css";
@@ -95,6 +102,7 @@ export default function Schedule() {
   }, [week, lists, period, view]);
 
   const isNarrow = useMedia(narrow);
+  const pins = usePins();
   const [isSide, setSide] = useState(false);
 
   const bar = (
@@ -114,7 +122,9 @@ export default function Schedule() {
     >
       {isNarrow && !week && period && isAllowed && (
         <Button icon="clock" pressed={isSide} onPress={() => setSide(!isSide)}>
-          {`Waiting: ${period.WaitingRoom?.length ?? 0}`}
+          {[`Waiting: ${period.WaitingRoom?.length ?? 0}`, pins.length > 0 && `pinboard: ${pins.length}`]
+            .filter(Boolean)
+            .join(", ")}
         </Button>
       )}
     </DateBar>
@@ -188,17 +198,26 @@ function Days({
   const blocks = (period.Schedules ?? nothing) as readonly Block[];
   const appointments = (period.Appointments ?? nothing) as readonly Appointment[];
   const [day = ""] = days;
+  const pinned = usePinned();
   const patients = useMemo(
-    () => new Map((period.Patients ?? nothing).map((one): [number, Patient] => [one.PatNum, one])),
-    [period.Patients],
+    () =>
+      new Map([...pinned.patients, ...(period.Patients ?? nothing)].map((one): [number, Patient] => [one.PatNum, one])),
+    [period.Patients, pinned.patients],
   );
   const { select } = usePatient();
-  const openPanel = useOpenPanel();
   const selected = useShownAppointment();
-  const statusesOf = useMenu(patients);
+  const statusesOf = useStatusMenu(patients);
   const step = stepOf(lists);
-  const { question, ...mover } = useMover({ appointments, patients, blocks, lists, step });
+  const { question, ...mover } = useMover({
+    appointments,
+    patients,
+    blocks,
+    lists,
+    step,
+    pinned: pinned.appointments,
+  });
   const notShown = (period.OperatoriesNotShown ?? nothing) as readonly number[];
+  const acts = useActs();
   const hold = useHold({
     step,
     columns: days.flatMap((day) =>
@@ -206,16 +225,33 @@ function Days({
         .filter((one) => !notShown.includes(one.OperatoryNum))
         .map((one) => ({ day, operatory: one.OperatoryNum })),
     ),
+    onPin: (appointment) => {
+      const one = subjectOf(appointment, patients.get(appointment.PatNum ?? 0), appointment.CodeNums);
+      const why = blockedText(acts.blocked("pin", one));
+      if (why) mover.onRefused(why);
+      else want({ act: "pin", one });
+    },
     ...mover,
   });
+  const router = useRouter();
+  const openPanel = useOpenPanel();
+  const { missing } = useRights();
   const menuOf = (appointment: Appointment): MenuEntries => {
+    const PatNum = appointment.PatNum ?? 0;
     const entry = (text: string, keys: string, kind: Kind) => {
       const why = mover.whyNot(appointment, kind);
       return { text, keys, onSelect: () => hold.begin(appointment, kind), ...(why && { why }) };
     };
+    const one = subjectOf(appointment, patients.get(PatNum), appointment.CodeNums);
     return [
-      ...statusesOf(appointment),
-      ...(isList ? [] : ["line" as const, entry("Move", "M", "move"), entry("Change length", "+", "length")]),
+      ...actsMenu(one, acts, {
+        onAppointments: () => router.history.push(`/patients/${PatNum}/appointments`),
+        onText: () => void openPanel("text-message", { PatNum }),
+        texting: missing("TextMessageSend"),
+      }),
+      "line",
+      { text: "Status", note: statusesOf.nameOf(appointment), entries: statusesOf.entries(appointment) },
+      ...(isList ? [] : [entry("Move", "M", "move"), entry("Change length", "+", "length")]),
     ];
   };
   const [menu, setMenu] = useState<{ appointment: Appointment; at: Point } | null>(null);
@@ -289,7 +325,14 @@ function Days({
         <div className={`${styles.side} ${isNarrow ? styles.over : ""}`}>
           {!isNarrow && <PanelPlace />}
           <div className={styles.cards}>
-            <DaySide day={day} period={period} view={view} lists={lists} />
+            <DaySide day={day} period={period} view={view} lists={lists}>
+              <Pinboard
+                pinned={pinned}
+                lists={lists}
+                onPlace={isList ? undefined : hold.beginPinned}
+                onDrag={(event, one) => !isList && hold.dragPinned(event, one)}
+              />
+            </DaySide>
           </div>
         </div>
       )}
@@ -297,12 +340,13 @@ function Days({
   );
 }
 
-/** A right click: the statuses, as the list at the right of the old window has them. */
-function useMenu(patients: ReadonlyMap<number, Patient>): (appointment: Appointment) => MenuEntries {
+/** The statuses, as the list at the right of the old window has them. */
+function useStatusMenu(patients: ReadonlyMap<number, Patient>) {
   const statuses = useStatuses();
   const setStatus = useSetStatus();
   const { missing } = useRights();
-  return (appointment) =>
+  const nameOf = (appointment: Appointment): string => statuses.of(appointment.Confirmed)?.name ?? "";
+  const entries = (appointment: Appointment): MenuEntries =>
     statuses.all.map((status) => ({
       text: status.name,
       isChecked: status.number === appointment.Confirmed,
@@ -314,4 +358,5 @@ function useMenu(patients: ReadonlyMap<number, Patient>): (appointment: Appointm
         ),
       ...missing("ApptConfirmStatusEdit"),
     }));
+  return { nameOf, entries };
 }

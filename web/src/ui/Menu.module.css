@@ -52,6 +52,33 @@
   font-size: var(--text-small);
 }
 
+.keys svg {
+  margin-left: var(--space-1);
+  vertical-align: middle;
+}
+
+/* The way back from the entries of an entry */
+.back {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: calc(var(--control) - 2px);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: var(--bold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.back:hover,
+.back:focus {
+  background: var(--subtle-hover);
+}
+
 .line {
   height: 1px;
   margin: var(--space-1) 0;

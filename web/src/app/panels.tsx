@@ -29,6 +29,10 @@ export interface PanelInputs {
   /** A new one. One that is there is the page /claims/{ClaimNum}. */
   claim: { PatNum: number; ClaimType: "P" | "S" | "PreAuth" | "Other" | "Med"; ProcNums: readonly number[] };
   payment: { PayNum: number } | { PatNum: number };
+  /** With what is known of a new one: that for a broken appointment has its type. */
+  adjustment:
+    | { AdjNum: number }
+    | { PatNum: number; AdjType?: number | undefined; ProvNum?: number | undefined; ClinicNum?: number | undefined };
   commlog: { CommlogNum: number } | { PatNum: number };
   "text-message": { PatNum: number };
   "email-compose": { EmailMessageNum: number } | { PatNum: number };

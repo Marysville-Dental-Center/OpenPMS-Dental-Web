@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The menu of an appointment in the order of the Windows app. What can't be done says why, in its place.
+import { later } from "../../../app/later";
+import type { Blocked } from "../../../ui/Button";
+import type { MenuEntries, MenuEntry, MenuMore } from "../../../ui/Menu";
+import { want } from "./asked";
+import { type Kind, kindText, type Next, type Subject } from "./rules";
+import type { Acts } from "./useActs";
+
+const laterEntry = (text: string): MenuEntry => ({ text, why: later, onSelect: () => {} });
+
+const places: readonly { value: Next; text: string }[] = [
+  { value: "Unscheduled", text: "Send to Unscheduled List" },
+  { value: "Pinboard", text: "Copy To Pinboard" },
+  { value: "Stay", text: "Leave on Appt Book" },
+];
+
+/** Missed and canceled, each with where it goes then. What is chosen here stands in the question, which has the charge. */
+function breakEntries(one: Subject, kinds: readonly Kind[]): MenuEntries {
+  return kinds.flatMap((kind, index) => [
+    ...(index > 0 ? ["line" as const] : []),
+    ...places.map(({ value, text }): MenuEntry => {
+      const isDeleted = value === "Unscheduled" && one.isRecall;
+      const next = isDeleted ? "Delete" : value;
+      return {
+        text: `${kindText[kind]} - ${isDeleted ? "Delete Appointment" : text}`,
+        onSelect: () => want({ act: "break", one, kind, next }),
+      };
+    }),
+  ]);
+}
+
+interface Ways {
+  onAppointments: () => void;
+  onText: () => void;
+  /** The right to send texts. */
+  texting: Blocked;
+}
+
+export function menuOf(one: Subject, { blocked, kinds }: Acts, { onAppointments, onText, texting }: Ways): MenuEntries {
+  const broken = { text: "Break Appointment", ...blocked("break", one) };
+  const isAsap = one.Priority === "ASAP";
+  const print: MenuMore = {
+    text: "Print",
+    note: "Label, card, routing slip",
+    entries: ["Print Label", "Print Card", "Print Card for Entire Family", "Routing Slip"].map(laterEntry),
+  };
+  return [
+    { text: "Copy to Pinboard", ...blocked("pin", one), onSelect: () => want({ act: "pin", one }) },
+    {
+      text: "Send to Unscheduled List",
+      ...blocked("unschedule", one),
+      onSelect: () => want({ act: "unschedule", one }),
+    },
+    kinds.length > 0
+      ? {
+          ...broken,
+          note: kinds.map((kind) => (kind === kinds[0] ? kindText[kind] : kindText[kind].toLowerCase())).join(", "),
+          entries: breakEntries(one, kinds),
+        }
+      : { ...broken, onSelect: () => want({ act: "break", one }) },
+    {
+      text: isAsap ? "Take off the ASAP list" : "Mark as ASAP",
+      ...blocked("asap", one),
+      onSelect: () => want({ act: "asap", one, to: isAsap ? "Normal" : "ASAP" }),
+    },
+    { text: "Set Complete", ...blocked("complete", one), onSelect: () => want({ act: "complete", one }) },
+    { text: "Delete", ...blocked("delete", one), onSelect: () => want({ act: "delete", one }) },
+    { text: "Patient Appointments", onSelect: onAppointments },
+    "line",
+    print,
+    laterEntry("Appointment Tasks"),
+    "line",
+    { text: "Send Text", ...texting, onSelect: onText },
+    laterEntry("Send Confirmation Text"),
+  ];
+}

@@ -1293,6 +1293,9 @@ Where both programs show or do something else with the same data, although the w
 | Place | The Windows app | The web app | Until |
 |---|---|---|---|
 | `treatment-plan` | `[PreAuth]` doesn't stand at a procedure whose saved plans the patient has all declined, also when the provider has decided nothing on it. The program finds that out itself, from the saved plans | The mark stays. `listWorkflowPredeterminations` says `DeclinedOption` only for a procedure that has a decision or is in a preauthorization, and the page has no rule of its own for it | The API says it: T3 of [the missing operations](#operations-that-are-missing) |
+| `schedule` | After an appointment was broken, a commlog opens with its text, to be changed or left out (`BrokenApptCommLog`) | A tick in the question writes it with the same text; it is changed afterwards in the patient's communication | It stays so: one window less |
+| `schedule` | The window for the charge of a broken appointment has a clinic | The appointment's clinic. The other fields are there | The choice of a clinic is in the web app |
+| `schedule` | A new appointment that is still on the pinboard when the program closes is deleted | It stays on the Unscheduled List without a date, as a browser can close without a word | It stays so |
 | `perio` | Count Teeth counts a margin above the enamel among the red ones, although it isn't drawn red. A mark at the first place of an exam where nothing is typed yet goes to the second place | Counts what is red. The mark stays where the cursor is | The Windows app does the same |
 | `medical` | A smoking status and a tobacco status chosen together are two assessments. Decision support for an allergy, and for whatever is changed, shows after it is saved | One assessment, with the tobacco status. The rules always show before, so that one can go back | The Windows app does the same |
 
