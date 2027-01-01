@@ -1,0 +1,641 @@
+Place	Entry	Opens	Note
+Main menu	Log Off		
+Main menu	File		group
+Main menu	File > User Password		
+Main menu	File > User Email Address	FormEmailAddressEdit	
+Main menu	File > User Settings		
+Main menu	File > Get a new PIN for the shared devices	FrmFrontDeskPin	
+Main menu	File > Printer	FormPrinterSetup	
+Main menu	File > Graphics	FormGraphics	
+Main menu	File > Choose Database	FormChooseDatabase	
+Main menu	File > Exit		
+Main menu	Setup		group
+Main menu	Setup > Preferences	FormPreferences	
+Main menu	Setup > Definitions	FormDefinitions	
+Main menu	Setup > Display Fields	FormDisplayFieldCategories	
+Main menu	Setup > Practice	FormPractice	
+Main menu	Setup > Appointments		group
+Main menu	Setup > Appointments > Appointment Field Defs	FormApptFieldDefs	
+Main menu	Setup > Appointments > Appointment Rules	FormApptRules	
+Main menu	Setup > Appointments > Appointment Types	FormApptTypes	
+Main menu	Setup > Appointments > Online Scheduling	FrmSchedulingRules	
+Main menu	Setup > Appointments > Appointment Views	FormApptViews	
+Main menu	Setup > Appointments > Confirmations	FormConfirmationSetup	
+Main menu	Setup > Appointments > Operatories	FormOperatories, FormApptConflicts	
+Main menu	Setup > Appointments > Recall	FormRecallSetup	
+Main menu	Setup > Appointments > Recall Types	FormRecallTypes	
+Main menu	Setup > Appointments > Reactivation	FormReactivationSetup	
+Main menu	Setup > Appointments > Schedules	FormSchedule	
+Main menu	Setup > Family / Insurance		group
+Main menu	Setup > Family / Insurance > Claim Forms	FormClaimForms	
+Main menu	Setup > Family / Insurance > Clearinghouses	FormClearinghouses	
+Main menu	Setup > Family / Insurance > Insurance Blue Book	FormInsBlueBookRules	
+Main menu	Setup > Family / Insurance > Insurance Categories	FormInsCatsSetup	
+Main menu	Setup > Family / Insurance > Insurance Filing Codes	FormInsFilingCodes	
+Main menu	Setup > Family / Insurance > Insurance Verification	FormInsVerificationSetup	
+Main menu	Setup > Family / Insurance > Patient Field Defs	FormPatFieldDefs	
+Main menu	Setup > Family / Insurance > Payer IDs	FormClearinghousePayers, FormElectIDs	
+Main menu	Setup > Family / Insurance > Predeterminations	FormPredeterminationSetup	
+Main menu	Setup > Family / Insurance > Required Fields	FormRequiredFields	
+Main menu	Setup > Account		group
+Main menu	Setup > Account > Allocations	FormAllocationsSetup	
+Main menu	Setup > Account > Default CC Procedures	FormDefaultCCProcs	
+Main menu	Setup > Account > Fee Schedules	FormFeeScheds	
+Main menu	Setup > Account > Fee Schedule Groups	FormFeeSchedGroups	
+Main menu	Setup > Account > Pay Plan Templates	FormPayPlanTemplates	
+Main menu	Setup > Chart		group
+Main menu	Setup > Chart > Auto Codes	FormAutoCode	
+Main menu	Setup > Chart > Auto Notes	FormAutoNotes	
+Main menu	Setup > Chart > Code Groups	FormCodeGroups	
+Main menu	Setup > Chart > Dictation		
+Main menu	Setup > Chart > EHR	FormEhrSetup	
+Main menu	Setup > Chart > Laboratories	FormLaboratories	
+Main menu	Setup > Chart > Procedure Buttons	FormProcButtons	
+Main menu	Setup > Imaging		group
+Main menu	Setup > Imaging > Camera		
+Main menu	Setup > Imaging > Devices	FormImagingDevices	
+Main menu	Setup > Imaging > Mounts	FormMountDefs	
+Main menu	Setup > Imaging > Scanning	FormImagingSetup	
+Main menu	Setup > Manage		group
+Main menu	Setup > Manage > Automation	FormAutomation	
+Main menu	Setup > Manage > E-mail	FormEmailAddresses	
+Main menu	Setup > Manage > Inventory	FormInventorySetup	
+Main menu	Setup > Manage > Messaging	FormMessagingSetup	
+Main menu	Setup > Manage > Messaging Buttons	FormMessagingButSetup	
+Main menu	Setup > Manage > Reports	FormReportSetup	
+Main menu	Setup > Manage > Softphone	FormSoftphoneSettings	
+Main menu	Setup > Manage > Tasks	FormTaskPreferences	
+Main menu	Setup > Manage > Time Cards	FormTimeCardSetup	
+Main menu	Setup > Manage > Workflow	FrmWorkflow	
+Main menu	Setup > CRM	FrmCrmSettings	
+Main menu	Setup > Forms and Notes		group
+Main menu	Setup > Forms and Notes > eForms	FrmEFormDefs	
+Main menu	Setup > Forms and Notes > Letters	FormLetters	
+Main menu	Setup > Forms and Notes > Questionnaire	FormQuestionDefs	
+Main menu	Setup > Forms and Notes > Quick Paste Notes	FrmQuickPaste	
+Main menu	Setup > Forms and Notes > Sheets	FormSheetDefs	
+Main menu	Setup > Forms and Notes > Spell Check	FormSpellCheck	
+Main menu	Setup > Users and Security		group
+Main menu	Setup > Users and Security > Alert Categories	FormAlertCategorySetup	
+Main menu	Setup > Users and Security > Front Desk Devices	FrmFrontDeskDevices	
+Main menu	Setup > Users and Security > Security	FormSecurity	
+Main menu	Setup > Users and Security > Security Add User	FormGlobalSecurity, FormUserEdit	
+Main menu	Setup > Users and Security > Security Badges	FrmBadgeEdit	
+Main menu	Setup > Program Links	FormProgramLinks	
+Main menu	Setup > Advanced Setup		group
+Main menu	Setup > Advanced Setup > Computers	FormComputers	
+Main menu	Setup > Advanced Setup > Data Paths	FormPath	
+Main menu	Setup > Advanced Setup > Dental Schools	FormDentalSchoolSetup	
+Main menu	Setup > Advanced Setup > HIE	FormHieSetup	
+Main menu	Setup > Advanced Setup > HL7	FormHL7Defs	
+Main menu	Setup > Advanced Setup > Replication	FormReplicationSetup	
+Main menu	Setup > Advanced Setup > Requirements Needed	FormReqNeededs	
+Main menu	Setup > Advanced Setup > Show Features	FormShowFeatures	
+Main menu	Setup > Advanced Setup > Scheduled Processes	FormScheduledProcesses	
+Main menu	Setup > Advanced Setup > SSH Host Keys	FormSshHostKeys	
+Main menu	Lists		group
+Main menu	Lists > Procedure Codes	FormProcCodes	
+Main menu	Lists > Allergies	FormAllergySetup	
+Main menu	Lists > Clinics	FormClinics	
+Main menu	Lists > Contacts	FormContacts	
+Main menu	Lists > Counties	FormCounties	
+Main menu	Lists > Dental School Classes	FormSchoolClasses	
+Main menu	Lists > Dental School Courses	FormSchoolCourses	
+Main menu	Lists > Discount Plans	FormDiscountPlans	
+Main menu	Lists > Employees	FormEmployeeSelect	
+Main menu	Lists > Employers	FormEmployers	
+Main menu	Lists > Insurance Carriers	FormCarriers	
+Main menu	Lists > Insurance Plans	FormInsPlans	
+Main menu	Lists > Lab Cases	FormLabCases	
+Main menu	Lists > Medications	FormMedications	
+Main menu	Lists > Pharmacies	FormPharmacies	
+Main menu	Lists > Prescriptions	FormRxSetup	
+Main menu	Lists > Problems	FormDiseaseDefs	
+Main menu	Lists > Providers	FormProviderSetup	
+Main menu	Lists > Referrals	FrmReferralSelect	
+Main menu	Lists > Sites	FrmSites	
+Main menu	Lists > State Abbreviations	FormStateAbbrs	
+Main menu	Lists > Postal Codes	FrmZipCodes	
+Main menu	Lists > Zip Codes	FrmZipCodes	
+Main menu	Reports		group
+Main menu	Reports > Standard	FormReportsMore	
+Main menu	Reports > Standard Favorites	FormReportsFiltered	
+Main menu	Reports > Graphic		
+Main menu	Reports > User Query	FormUserQuery, FormQueryFavorites	
+Main menu	Reports > User Query Favorites	FormQueryFavorites	
+Main menu	Reports > Unfinalized Payments	FormRpUnfinalizedInsPay	
+Main menu	Custom Reports		
+Main menu	Tools		group
+Main menu	Tools > Screen Snipping Tool		
+Main menu	Tools > Print Screen Tool	FormPrntScrn	
+Main menu	Tools > Misc Tools		group
+Main menu	Tools > Misc Tools > Close Payment Plans	FrmPayPlansClose	
+Main menu	Tools > Misc Tools > Create A to Z Folders	FrmAtoZFoldersCreate	
+Main menu	Tools > Misc Tools > Database Maintenance Pat	FormDatabaseMaintenancePat	
+Main menu	Tools > Misc Tools > Merge Billing Types	FormBillingTypeMerge	
+Main menu	Tools > Misc Tools > Merge Discount Plans	FormDiscountPlanMerge	
+Main menu	Tools > Misc Tools > Merge Image Categories	FormImageCatMerge	
+Main menu	Tools > Misc Tools > Merge Medications	FormMedicationMerge	
+Main menu	Tools > Misc Tools > Merge Patients	FormPatientMerge	
+Main menu	Tools > Misc Tools > Merge Providers	FormProviderMerge	
+Main menu	Tools > Misc Tools > Merge Referrals	FormReferralMerge	
+Main menu	Tools > Misc Tools > Move Subscribers	FormSubscriberMove	
+Main menu	Tools > Misc Tools > Patient Status Setter	FormPatientStatusTool	
+Main menu	Tools > Misc Tools > Procedure Lock Tool	FormProcLockTool	
+Main menu	Tools > Misc Tools > Service Manager	FormMain	
+Main menu	Tools > Misc Tools > Shutdown All Workstations	FormShutdown	
+Main menu	Tools > Misc Tools > Telephone Numbers	FormTelephone	
+Main menu	Tools > Misc Tools > Test Latency	FormTestLatency	
+Main menu	Tools > Misc Tools > Testing Mode Overrides	FormEditTestModeOverrides	
+Main menu	Tools > Misc Tools > X-Charge Reconcile	FormXChargeReconcile	
+Main menu	Tools > Advertising		group
+Main menu	Tools > Advertising > Postcards		
+Main menu	Tools > Audit Trail	FormAudit	
+Main menu	Tools > Billing/Finance Charges	FormFinanceCharges	
+Main menu	Tools > Card Transactions	FormXWebTransactions	
+Main menu	Tools > CareCredit Transactions	FormCareCreditTransactions	
+Main menu	Tools > CC Recurring Charges	FormCreditRecurringCharges	
+Main menu	Tools > Certifications	FormCertifications	
+Main menu	Tools > Database Maintenance	FormDatabaseMaintenance	
+Main menu	Tools > Evaluations	FormEvaluations	
+Main menu	Tools > Kiosk	FormTerminal	
+Main menu	Tools > Kiosk Manager	FormTerminalManager	
+Main menu	Tools > Language Translation	FormTranslationCat	
+Main menu	Tools > Late Charges	FormLateCharges	
+Main menu	Tools > Ortho Auto Claims	FormOrthoAutoClaims	
+Main menu	Tools > Patient Dashboards		
+Main menu	Tools > Patient Portal Transactions	FormXWebTransactions	
+Main menu	Tools > Online Payments	FormOnlinePayments	
+Main menu	Tools > Public Health Screening	FormScreenGroups	
+Main menu	Tools > Repeating Charges	FormRepeatChargesUpdate	
+Main menu	Tools > Setup Wizard	FormSetupWizard	
+Main menu	Tools > Student Requirements	FormReqStudentOne, FormReqStudentsMany	
+Main menu	Tools > Zoom	FrmZoom	
+Main menu	Clinics		
+Main menu	Alerts (0)	FormAlerts, FormOnlinePayments, FormRadOrderList, FormApptEdit	
+Main menu	Phone		
+Main menu	Help		group
+Main menu	Help > Payload Monitor	FormQueryMonitor	
+Main menu	Help > Query Monitor	FormQueryMonitor	
+Main menu	Help > File Monitor	FormFileMonitor	
+Main menu	Help > Update	FormUpdate	
+Main menu	Help > About	FormAbout	
+Main toolbar	Select Patient	FrmPatientSelect	
+Main toolbar	Commlog		
+Main toolbar	E-mail	FormEmailMessageEdit	
+Main toolbar	Text	FormPath, FrmPatientSelect, FrmDecimalSettings, FormUpdateInProgress	
+Main toolbar	Letter	FrmSheetPicker, FormSheetProcSelect, FormSheetFillEdit	
+Main toolbar	Forms	FormPatientForms	
+Main toolbar	Tasks	FormTaskListSelect, FormTaskEdit	
+Main toolbar	Label		
+Main toolbar	Popups	FormPopupsForFam	
+Main toolbar	Dock to Bottom		
+Main toolbar	Dock to Right		
+Main toolbar	New for [User]		
+Main toolbar	Reminders		
+Main toolbar	Referrals:		
+Main toolbar	Merge	FormLetterMerges, FrmSheetPicker, FormSheetProcSelect, FormSheetFillEdit	
+Main toolbar	LName, FName, Address		
+Main toolbar	Name, PatNum		
+Main toolbar	Radiograph		
+Main toolbar	Show its window		
+Main toolbar	Put back in the main window		
+Main toolbar	Open in its own window		
+Main toolbar	Remove from the right side		
+Main toolbar	Show on the right side		
+Main toolbar	User Password		
+Main toolbar	User Email Address	FormEmailAddressEdit	
+Main toolbar	User Settings		
+Main toolbar	Graphics	FormGraphics	
+Main toolbar	Choose Database	FormChooseDatabase	
+Main toolbar	Exit		
+Main toolbar	Preferences	FormPreferences	
+Main toolbar	Definitions	FormDefinitions	
+Main toolbar	Display Fields	FormDisplayFieldCategories	
+Main toolbar	Practice	FormPractice	
+Main toolbar	Program Links	FormProgramLinks	
+Main toolbar	Appointment Field Defs	FormApptFieldDefs	
+Main toolbar	Appointment Rules	FormApptRules	
+Main toolbar	Appointment Types	FormApptTypes	
+Main toolbar	Appointment Views	FormApptViews	
+Main toolbar	Confirmations	FormConfirmationSetup	
+Main toolbar	Operatories	FormOperatories, FormApptConflicts	
+Main toolbar	Recall	FormRecallSetup	
+Main toolbar	Recall Types	FormRecallTypes	
+Main toolbar	Schedules	FormSchedule	
+Main toolbar	Claim Forms	FormClaimForms	
+Main toolbar	Clearinghouses	FormClearinghouses	
+Main toolbar	Insurance Blue Book	FormInsBlueBookRules	
+Main toolbar	Insurance Categories	FormInsCatsSetup	
+Main toolbar	Insurance Filing Codes	FormInsFilingCodes	
+Main toolbar	Insurance Verification	FormInsVerificationSetup	
+Main toolbar	Patient Field Defs	FormPatFieldDefs	
+Main toolbar	Payer IDs	FormClearinghousePayers, FormElectIDs	
+Main toolbar	Required Fields	FormRequiredFields	
+Main toolbar	Allocations	FormAllocationsSetup	
+Main toolbar	Fee Schedules	FormFeeScheds	
+Main toolbar	Pay Plan Templates	FormPayPlanTemplates	
+Main toolbar	Auto Codes	FormAutoCode	
+Main toolbar	Auto Notes	FormAutoNotes	
+Main toolbar	Code Groups	FormCodeGroups	
+Main toolbar	Laboratories	FormLaboratories	
+Main toolbar	Procedure Buttons	FormProcButtons	
+Main toolbar	Camera		
+Main toolbar	Mounts	FormMountDefs	
+Main toolbar	Scanning	FormImagingSetup	
+Main toolbar	Automation	FormAutomation	
+Main toolbar	E-mail	FormEmailAddresses	
+Main toolbar	Inventory	FormInventorySetup	
+Main toolbar	Messaging	FormMessagingSetup	
+Main toolbar	Messaging Buttons	FormMessagingButSetup	
+Main toolbar	Reports	FormReportSetup	
+Main toolbar	Softphone	FormSoftphoneSettings	
+Main toolbar	Tasks	FormTaskPreferences	
+Main toolbar	Time Cards	FormTimeCardSetup	
+Main toolbar	Computers	FormComputers	
+Main toolbar	Data Paths	FormPath	
+Main toolbar	HIE	FormHieSetup	
+Main toolbar	Show Features	FormShowFeatures	
+Main toolbar	Scheduled Processes	FormScheduledProcesses	
+Main toolbar	SSH Host Keys	FormSshHostKeys	
+Main toolbar	Letters	FormLetters	
+Main toolbar	Questionnaire	FormQuestionDefs	
+Main toolbar	Quick Paste Notes	FrmQuickPaste	
+Main toolbar	Sheets	FormSheetDefs	
+Main toolbar	Spell Check	FormSpellCheck	
+Main toolbar	Alert Categories	FormAlertCategorySetup	
+Main toolbar	Security	FormSecurity	
+Main toolbar	Security Add User	FormGlobalSecurity, FormUserEdit	
+Main toolbar	Security Badges	FrmBadgeEdit	
+Main toolbar	Allergies	FormAllergySetup	
+Main toolbar	Discount Plans	FormDiscountPlans	
+Main toolbar	Employees	FormEmployeeSelect	
+Main toolbar	Employers	FormEmployers	
+Main toolbar	Insurance Carriers	FormCarriers	
+Main toolbar	Insurance Plans	FormInsPlans	
+Main toolbar	Lab Cases	FormLabCases	
+Main toolbar	Medications	FormMedications	
+Main toolbar	Pharmacies	FormPharmacies	
+Main toolbar	Prescriptions	FormRxSetup	
+Main toolbar	Problems	FormDiseaseDefs	
+Main toolbar	Providers	FormProviderSetup	
+Main toolbar	Referrals	FrmReferralSelect	
+Main toolbar	State Abbreviations	FormStateAbbrs	
+Main toolbar	Postal Codes	FrmZipCodes	
+Main toolbar	Zip Codes	FrmZipCodes	
+Main toolbar	Graphic		
+Main toolbar	Screen Snipping Tool		
+Main toolbar	Print Screen Tool	FormPrntScrn	
+Main toolbar	Audit Trail	FormAudit	
+Main toolbar	CC Recurring Charges	FormCreditRecurringCharges	
+Main toolbar	Certifications	FormCertifications	
+Main toolbar	Database Maintenance	FormDatabaseMaintenance	
+Main toolbar	Kiosk	FormTerminal	
+Main toolbar	Kiosk Manager	FormTerminalManager	
+Main toolbar	Ortho Auto Claims	FormOrthoAutoClaims	
+Main toolbar	Setup Wizard	FormSetupWizard	
+Main toolbar	Zoom	FrmZoom	
+Main toolbar	Postcards		
+Main toolbar	Close Payment Plans	FrmPayPlansClose	
+Main toolbar	Database Maintenance Pat	FormDatabaseMaintenancePat	
+Main toolbar	Merge Billing Types	FormBillingTypeMerge	
+Main toolbar	Merge Discount Plans	FormDiscountPlanMerge	
+Main toolbar	Merge Image Categories	FormImageCatMerge	
+Main toolbar	Merge Medications	FormMedicationMerge	
+Main toolbar	Merge Patients	FormPatientMerge	
+Main toolbar	Merge Providers	FormProviderMerge	
+Main toolbar	Merge Referrals	FormReferralMerge	
+Main toolbar	Move Subscribers	FormSubscriberMove	
+Main toolbar	Patient Status Setter	FormPatientStatusTool	
+Main toolbar	Shutdown All Workstations	FormShutdown	
+Main toolbar	Telephone Numbers	FormTelephone	
+Main toolbar	Test Latency	FormTestLatency	
+Main toolbar	File Monitor	FormFileMonitor	
+Main toolbar	Update	FormUpdate	
+Main toolbar	About	FormAbout	
+Appointments: toolbar	Wait Rm	FormWaitingRoom	
+Appointments: toolbar	Print	FormApptPrintSetup	
+Appointments: toolbar	Lists	FrmApptLists	
+Appointments: toolbar	Pat Appts	FormApptsOther	
+Appointments: toolbar	Make Appt	FormApptsOther	
+Appointments: toolbar	Make Recall	FormApptsOther	
+Appointments: toolbar	Unsched	FrmApptBreakRequired	
+Appointments: toolbar	Break	FormApptBreak	
+Appointments: toolbar	Complete		
+Appointments: toolbar	Delete	FrmApptBreakRequired	
+Appointments: toolbar	Rapid Call		
+Appointments: context menu	Done (affects all users)		
+Appointments: context menu	Go To		
+Appointments: button	Hygienists		
+Appointments: button	Providers		
+Appointments: button	Providers...	FormProvidersMultiPick	
+Appointments: button	Search		
+Appointments: button	Close		
+Appointments: button	More		
+Appointments: button	4		
+Appointments: button	6		
+Appointments: button	3		
+Appointments: button	Advanced	FormApptSearchAdvanced	
+Appointments: button	M		
+Appointments: button	W		
+Appointments: button	Today		
+Appointments: button	Lab Cases	FormLabCases	
+Appointments: button	Clear		
+Appointments: context menu	Appointment Tasks	FormTasksForAppt	
+Appointments: context menu	Call Home Phone	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Call Work Phone	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Call Wireless Phone	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Send Text	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Send Confirmation Text	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Missed - Delete Appointment		
+Appointments: context menu	Missed - Send to Unscheduled List		
+Appointments: context menu	Missed - Copy To Pinboard		
+Appointments: context menu	Missed - Leave on Appt Book		
+Appointments: context menu	Cancelled - Delete Appointment		
+Appointments: context menu	Cancelled - Send to Unscheduled List		
+Appointments: context menu	Cancelled - Copy To Pinboard		
+Appointments: context menu	Cancelled - Leave on Appt Book		
+Appointments: context menu	Copy to Pinboard	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Send to Unscheduled List	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Break Appointment	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Mark as ASAP	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Set Complete	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Delete	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Patient Appointments	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Print Label	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Print Card	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Print Card for Entire Family	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Routing Slip	FormRpRouting, FormOrthoChart	
+Appointments: context menu	Edit Blockout	FormScheduleBlockEdit	
+Appointments: context menu	Cut Blockout		
+Appointments: context menu	Copy Blockout		
+Appointments: context menu	Paste Blockout		
+Appointments: context menu	Delete Blockout		
+Appointments: context menu	Add Blockout	FormScheduleBlockEdit	
+Appointments: context menu	Blockout Cut-Copy-Paste	FormBlockoutCutCopyPaste	
+Appointments: context menu	Clear All Blockouts for Day		
+Appointments: context menu	Clear All Blockouts for Day, Op only		
+Appointments: context menu	Clear All Blockouts for Day, Clinic only		
+Appointments: context menu	Edit Blockout Types	FormDefinitions	
+Appointments: context menu	Make Family Recall	FormApptsOther	
+Family: toolbar	Family Members:		
+Family: toolbar	Add	FormPatientEdit	
+Family: toolbar	Delete		
+Family: toolbar	Set Guarantor		
+Family: toolbar	Move	FrmPatientSelect	
+Family: toolbar	Clones:		
+Family: toolbar	Sync		
+Family: toolbar	Break		
+Family: toolbar	Super Family:		
+Family: toolbar	Remove		
+Family: toolbar	Disband		
+Family: toolbar	Add Insurance	FormSubscriberSelect, FrmInsSelectSubscr, FormInsPlan	
+Family: toolbar	Discount Plan	FormDiscountPlans, FormDiscountPlanSubEdit	
+Family: toolbar	Communication	FormPatFieldEdit, FormTaxAddress, FormDiscountPlanSubEdit, FormInsPlan	
+Family: context menu	Plans for Family	FormPlansForFamily	
+Family: context menu	Drop Discount Plan		
+Account: toolbar	Payment	FormRpServiceDateView, FormProcEdit, FormPayPlanDynamic, FormPatFieldEdit	
+Account: toolbar	Adjustment	FormAdjMulti, FormAdjust	
+Account: toolbar	New Claim	FormRpServiceDateView, FormProcEdit, FormPayPlanDynamic, FormPatFieldEdit	
+Account: toolbar	Payment Plan		
+Account: toolbar	Installment Plan	FormInstallmentPlanEdit	
+Account: toolbar	Quick Procs		
+Account: toolbar	Repeating Charge	FormRepeatChargeEdit	
+Account: toolbar	Statement		
+Account: context menu	Primary		
+Account: context menu	Secondary		
+Account: context menu	Medical		
+Account: context menu	Other		
+Account: context menu	Walkout	FormEmailMessageEdit	
+Account: context menu	Email	FormEmailMessageEdit	
+Account: context menu	Receipt	FormEmailMessageEdit	
+Account: context menu	Invoice	FormInvoiceItemSelect, FormStatementOptions	
+Account: context menu	Limited	FormStatementOptions	
+Account: context menu	Limited (Custom)	FormLimitedStatementSelect, FormStatementOptions	
+Account: context menu	More Options	FormStatementOptions	
+Account: context menu	Standard Monthly		
+Account: context menu	Email Monthly		
+Account: context menu	Canada Monthly		
+Account: button	Credit Card Manage	FormCreditCardManage	
+Account: button	Service Date View		
+Account: button	Today		
+Account: button	All Dates		
+Account: button	Last 90 Days		
+Account: button	Last 45 Days		
+Account: button	Refresh		
+Account: context menu	Allocate Unearned		
+Account: context menu	Income Transfer	FormIncomeTransferManage	
+Account: context menu	Get CareCredit Self-Service Link	FormAmountEdit	
+Account: context menu	Payment Plan	FormPayPlanDynamic, FormPayPlan	
+Account: context menu	Insurance Payment Plan	FormPayPlanDynamic, FormPayPlan	
+Account: context menu	Apply Sales Tax		
+Account: context menu	Add Multiple	FormAdjMulti, FormAdjust	
+Account: context menu	Add Adjustment	FormAdjMulti, FormAdjust	
+Account: context menu	Refund		
+Account: context menu	Edit Charge	FormPayPlanChargeEdit	
+Account: context menu	Delete Charge		
+Account: context menu	Snip Attachment for DentalXChange	FormClaimAttachSnipDXC	
+Account: context menu	Select Attachment for DentalXChange	FormImagePickerDXC	
+Account: context menu	Paste Attachment(s) for DentalXChange	FormClaimAttachPasteDXC	
+Account: context menu	View Sent Attachments for DentalXChange	FormClaimAttachHistory	
+Account: context menu	Refund (work not performed)		
+Account: button	Default		
+Account: button	Override		
+Account: button	Make Active		
+Account: button	Add Ortho Case	FormOrthoCase	
+Account: context menu	Sales Tax	FormProcEdit	
+Account: context menu	Service Date View		
+Account: context menu	Service Date View Window	FormRpServiceDateView	
+Account: context menu	No quick charge procedures defined. Go to Setup | Definitions to add.		
+Treatment Plan: toolbar	PreAuthorization	FormInsPlanSelectFam, FormClaimEdit	
+Treatment Plan: toolbar	Discount	FormTreatmentPlanDiscount	
+Treatment Plan: toolbar	Update Fees		
+Treatment Plan: toolbar	LabCase	FormLabCaseEdit	
+Treatment Plan: toolbar	Consent	FormSheetFillEdit	
+Treatment Plan: toolbar	Print TP		
+Treatment Plan: toolbar	Email TP	FormEmailMessageEdit	
+Treatment Plan: toolbar	Sign TP	FormTPsign	
+Treatment Plan: toolbar	Add Procs	FormTreatPlanAddProcs	
+Treatment Plan: context menu	Snip Attachment for DentalXChange	FormClaimAttachSnipDXC	
+Treatment Plan: context menu	Select Attachment for DentalXChange	FormImagePickerDXC	
+Treatment Plan: context menu	Paste Attachment(s) for DentalXChange	FormClaimAttachPasteDXC	
+Treatment Plan: context menu	View Sent Attachments for DentalXChange	FormClaimAttachHistory	
+Treatment Plan: button	Plan Appt		
+Treatment Plan: button	Refresh		
+Treatment Plan: button	Save TP		
+Treatment Plan: button	Delete		
+Treatment Plan: button	New TP	FormTreatPlanCurEdit	
+Treatment Plan: button	Ins Rem	FormInsRemain	
+Treatment Plan: context menu	Withdraw Predetermination...		
+Chart: toolbar	Print		
+Chart: toolbar	New Rx	FormRxSelect	
+Chart: toolbar	eRx	FormErx	
+Chart: toolbar	LabCase	FormLabCaseEdit	
+Chart: toolbar	Perio Chart		
+Chart: toolbar	Consent	FormSheetFillEdit	
+Chart: toolbar	Tooth Chart		
+Chart: toolbar	Exam Sheet	FormExamSheets	
+Chart: toolbar	Commlog	FrmCommItem	
+Chart: toolbar	CCD	FormContinuityOfCareDocument	
+Chart: toolbar	EHR	FormEHR	
+Chart: toolbar	Layout	FormSheetDefs	
+Chart: toolbar	Communication		
+Chart: context menu	Delete		
+Chart: context menu	Set Complete		
+Chart: context menu	Set Existing Current		
+Chart: context menu	Set Existing Other		
+Chart: context menu	Edit All	FormProcEditAll	
+Chart: context menu	Group Note	FormProcGroup	
+Chart: context menu	Print Progress Notes ...		
+Chart: context menu	Print Day for Hospital		
+Chart: context menu	Detach Lab Fee		
+Chart: context menu	Attach Lab Fee		
+Chart: context menu	Print Routing Slip	FormRpRouting	
+Chart: context menu	Group for Multiple Visits		
+Chart: context menu	View Multivisit Group(s)	FormMultiVisitGroup	
+Chart: button	D		
+Chart: button	B/F		
+Chart: button	L		
+Chart: button	L5		
+Chart: button	M		
+Chart: button	OK	FormProcEdit	
+Chart: button	Procedure List	FormProcCodes	
+Chart: button	B5		
+Chart: button	O/I		
+Chart: button	Set Mixed Dentition		
+Chart: button	Set All Permanent		
+Chart: button	Set All Primary		
+Chart: button	Permanent		
+Chart: button	Primary		
+Chart: button	Unhide		
+Chart: button	Not Missing		
+Chart: button	Missing		
+Chart: button	Hidden		
+Chart: button	Edentulous		
+Chart: button	Selected Teeth		
+Chart: button	All Teeth		
+Chart: button	+		
+Chart: button	-		
+Chart: button	Apply		
+Chart: button	Pinboard		
+Chart: button	Delete		
+Chart: button	Add		
+Chart: button	...	FormChartViewDateFilter	
+Chart: button	Down		
+Chart: button	Up		
+Chart: button	All		
+Chart: button	None		
+Chart: button	Move Text		
+Chart: button	Change Color		
+Chart: button	Eraser		
+Chart: button	Pen		
+Chart: button	Pointer		
+Chart: button	Other		
+Chart: button	Hide		
+Chart: button	Prescriptions	FormOrthoRxSelect	
+Chart: button	Add Single	FormOrthoHardwareAdd	
+Chart: button	Copy		
+Chart: context menu	Show Big	FormToothChartingBig	
+Chart: context menu	Save to Images		
+Chart: context menu	Refresh		
+Chart: context menu	Pending Prescriptions	FormErx	
+Chart: context menu	Refill Requests	FormErx	
+Chart: context menu	Transaction Errors	FormErx	
+Chart: context menu	Rx Manage	FormRxManage	
+Chart: button	New TP	FormTreatPlanCurEdit	
+Chart: button	invisible		
+Chart: context menu	New Chart Letter...	FormLetterMerges	
+Chart: context menu	Edit Document		
+Chart: context menu	Properties		
+Chart: context menu	Delete Chart Letter		
+Chart: context menu	Edit Procedure...	FormProcGroup, FormProcEdit, FrmCommItem, FormRxEdit	
+Chart: context menu	Auto Note...	FrmAutoNoteCompose	
+Chart: context menu	Edit Auto Note	FrmAutoNoteCompose	
+Chart: context menu	Append...	FormProcNoteAppend	
+Chart: context menu	Add Procedure...		
+Chart: context menu	Sign Note...	FormSignNotes	
+Chart: context menu	Insert Auto Note...		
+Chart: context menu	Open Group Note...	FormProcGroup, FormProcEdit, FrmCommItem, FormRxEdit	
+Chart: context menu	Scheduling...	FormApptEdit	
+Chart: context menu	Visit Summary...		
+Chart: context menu	Record Visit...		
+Chart: context menu	Add/Edit Layouts	FormSheetDefs	
+Imaging: toolbar	Fit 1		
+Imaging: toolbar	Crop		
+Imaging: toolbar	Pan		
+Imaging: toolbar	Adj		
+Imaging: toolbar	Size/Rotation		
+Imaging: toolbar	FlipH		
+Imaging: toolbar	-90		
+Imaging: toolbar	+90		
+Imaging: toolbar	180		
+Imaging: toolbar	Draw		
+Imaging: toolbar	Unmount		
+Imaging: toolbar	Color		
+Imaging: toolbar	Text		
+Imaging: toolbar	Pen		
+Imaging: toolbar	Line		
+Imaging: toolbar	Polygon		
+Imaging: toolbar	Edit Points		
+Imaging: toolbar	Measure		
+Imaging: toolbar	Set Scale		
+Imaging: toolbar	Eraser		
+Imaging: toolbar	Change Color		
+Imaging: toolbar	Filter		
+Imaging: toolbar	Close		
+Imaging: context menu	Print		
+Imaging: context menu	Delete		
+Imaging: context menu	Info		
+Imaging: context menu	Find Tasks		
+Imaging: button	Go To		
+Imaging: button	Start		
+Imaging: button	Close		
+Imaging: button	Change		
+Imaging: button	Layers	FrmPearlLayers	
+Imaging: context menu	Print All in Category		
+Imaging: toolbar	Print		
+Imaging: toolbar	Delete		
+Imaging: toolbar	Info		
+Imaging: toolbar	Enhance	FormImageEnhance	
+Imaging: toolbar	Teeth		
+Imaging: toolbar	Sign	FrmDocSign	
+Imaging: toolbar	Scan:		
+Imaging: toolbar	Mount / Acquire	FrmMountAndAcquire	
+Imaging: toolbar	Camera	FormDefinitionPicker	
+Imaging: context menu	Import Automatically		
+Imaging: toolbar	Import		
+Imaging: context menu	Move to Patient...	FrmPatientSelect	
+Imaging: context menu	Export TIFF		
+Imaging: toolbar	Export		
+Imaging: context menu	Copy		
+Imaging: context menu	Copy without drawings		
+Imaging: toolbar	Copy		
+Imaging: toolbar	Paste		
+Imaging: toolbar	Forms		
+Imaging: context menu	Quick photos	FormDefinitionPicker	
+Imaging: context menu	Unsaved photos		
+Imaging: context menu	Video window (single photos)...	FormDefinitionPicker	
+Manage: button	ERAs	FormEtrans835s	
+Manage: button	Import Ins Plans	FormEtrans834Import	
+Manage: button	Emails	FormEmailInbox	
+Manage: button	Supply Inventory	FormSupplyInventory	
+Manage: button	Batch Ins	FormClaimPayList	
+Manage: button	Billing	FormBilling, FormBillingOptions	
+Manage: button	Accounting	FormAccounting	
+Manage: button	Backup	FormBackup	
+Manage: button	Deposits	FormDeposits	
+Manage: button	Send Claims	FormClaimsSend	
+Manage: button	Tasks	FormTasks	
+Manage: button	Collections	FormSshHostKeys, FormTransworldSetup, FormArManager	
+Manage: button	Maintenance	FormMaintBoard	
+Manage: button	Workflow		
+Manage: button	Send Message		
+Manage: button	Ack		
+Manage: button	View Schedule	FormSchedule	
+Manage: button	Manage	FormTimeCardManage	
+Manage: button	View Breaks	FormTimeCard	
+Manage: button	Clock Out For:		
+Manage: button	View Time Card	FormTimeCard	
+Manage: button	Clock In		
+Manage: button	Daycare	FrmChildCareMap	
+Manage: button	Daycare Check-In	FrmChildCheckIn	

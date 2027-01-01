@@ -1,0 +1,641 @@
+Where	OldEntry	NewPlace	Address
+Main menu	Log Off	Your name at the top right > Log Off	/signin
+Main menu	File	Group of entries, the same group	
+Main menu	File > User Password	Falls away: staff sign in with their Windows account	(none)
+Main menu	File > User Email Address	My settings > E-mail address	/me
+Main menu	File > User Settings	My settings	/me
+Main menu	File > Get a new PIN for the shared devices	My settings > PIN for shared devices	/me
+Main menu	File > Printer	Setup > This computer > Printers	/setup/this-computer
+Main menu	File > Graphics	Gone: the browser draws the page itself	(none)
+Main menu	File > Choose Database	Gone: one address always leads to the same database	(none)
+Main menu	File > Exit	Gone: close the browser tab, or log off	(none)
+Main menu	Setup	Group of entries, the same group	
+Main menu	Setup > Preferences	Setup > Preferences	/setup/preferences/{Page}
+Main menu	Setup > Definitions	Setup > Definitions	/setup/definitions/{Category}
+Main menu	Setup > Display Fields	Setup > Display Fields	/setup/display-fields
+Main menu	Setup > Practice	Setup > Practice	/setup/practice
+Main menu	Setup > Appointments	Group of entries, the same group	
+Main menu	Setup > Appointments > Appointment Field Defs	Setup > Appointments > Appointment Field Defs	/setup/appointments/{Page}
+Main menu	Setup > Appointments > Appointment Rules	Setup > Appointments > Appointment Rules	/setup/appointments/{Page}
+Main menu	Setup > Appointments > Appointment Types	Setup > Appointments > Appointment Types	/setup/appointments/{Page}
+Main menu	Setup > Appointments > Online Scheduling	Setup > Appointments > Online Scheduling	/setup/appointments/online
+Main menu	Setup > Appointments > Appointment Views	Setup > Appointments > Appointment Views; also from the view's list	/setup/appointments/{Page}
+Main menu	Setup > Appointments > Confirmations	Setup > Appointments > Confirmations	/setup/appointments/{Page}
+Main menu	Setup > Appointments > Operatories	Setup > Appointments > Operatories	/setup/appointments/{Page}
+Main menu	Setup > Appointments > Recall	Setup > Appointments > Recall	/setup/appointments/{Page}
+Main menu	Setup > Appointments > Recall Types	Setup > Appointments > Recall Types	/setup/appointments/{Page}
+Main menu	Setup > Appointments > Reactivation	Setup > Appointments > Reactivation	/setup/appointments/{Page}
+Main menu	Setup > Appointments > Schedules	Appointments > Schedules; also linked in Setup > Appointments	/appointments/schedules
+Main menu	Setup > Family / Insurance	Group of entries, the same group	
+Main menu	Setup > Family / Insurance > Claim Forms	Setup > Family / Insurance > Claim Forms	/setup/insurance/{Page}
+Main menu	Setup > Family / Insurance > Clearinghouses	Setup > Family / Insurance > Clearinghouses	/setup/insurance/{Page}
+Main menu	Setup > Family / Insurance > Insurance Blue Book	Setup > Family / Insurance > Insurance Blue Book	/setup/insurance/{Page}
+Main menu	Setup > Family / Insurance > Insurance Categories	Setup > Family / Insurance > Insurance Categories	/setup/insurance/{Page}
+Main menu	Setup > Family / Insurance > Insurance Filing Codes	Setup > Family / Insurance > Insurance Filing Codes	/setup/insurance/{Page}
+Main menu	Setup > Family / Insurance > Insurance Verification	Setup > Family / Insurance > Insurance Verification	/setup/insurance/{Page}
+Main menu	Setup > Family / Insurance > Patient Field Defs	Setup > Family / Insurance > Patient Field Defs	/setup/patients/{Page}
+Main menu	Setup > Family / Insurance > Payer IDs	Setup > Family / Insurance > Payer IDs	/setup/insurance/{Page}
+Main menu	Setup > Family / Insurance > Predeterminations	Setup > Family / Insurance > Predeterminations	/setup/insurance/{Page}
+Main menu	Setup > Family / Insurance > Required Fields	Setup > Family / Insurance > Required Fields	/setup/patients/{Page}
+Main menu	Setup > Account	Group of entries, the same group	
+Main menu	Setup > Account > Allocations	Setup > Account > Allocations	/setup/account/{Page}
+Main menu	Setup > Account > Default CC Procedures	Setup > Account > Default CC Procedures	/setup/account/{Page}
+Main menu	Setup > Account > Fee Schedules	Setup > Account > Fee Schedules	/setup/fees
+Main menu	Setup > Account > Fee Schedule Groups	Setup > Account > Fee Schedules, tab Groups	/setup/fees
+Main menu	Setup > Account > Pay Plan Templates	Setup > Account > Pay Plan Templates	/setup/account/{Page}
+Main menu	Setup > Chart	Group of entries, the same group	
+Main menu	Setup > Chart > Auto Codes	Setup > Chart > Auto Codes	/setup/chart/{Page}
+Main menu	Setup > Chart > Auto Notes	Setup > Chart > Auto Notes	/setup/notes
+Main menu	Setup > Chart > Code Groups	Setup > Chart > Code Groups	/setup/chart/{Page}
+Main menu	Setup > Chart > Dictation	Setup > Chart > Dictation	/setup/dictation
+Main menu	Setup > Chart > EHR	Setup > Chart > EHR	/setup/ehr
+Main menu	Setup > Chart > Laboratories	Lists > Laboratories; also linked in Setup > Chart	/lists/laboratories
+Main menu	Setup > Chart > Procedure Buttons	Setup > Chart > Procedure Buttons	/setup/chart/{Page}
+Main menu	Setup > Imaging	Group of entries, the same group	
+Main menu	Setup > Imaging > Camera	Setup > Imaging > Camera (local helper)	/setup/imaging/{Page}
+Main menu	Setup > Imaging > Devices	Setup > Imaging > Devices	/setup/imaging/{Page}
+Main menu	Setup > Imaging > Mounts	Setup > Imaging > Mounts	/setup/imaging/{Page}
+Main menu	Setup > Imaging > Scanning	Setup > Imaging > Scanning (local helper)	/setup/imaging/{Page}
+Main menu	Setup > Manage	Group of entries, the same group	
+Main menu	Setup > Manage > Automation	Setup > Manage > Automation	/setup/manage/{Page}
+Main menu	Setup > Manage > E-mail	Setup > Manage > E-mail	/setup/manage/{Page}
+Main menu	Setup > Manage > Inventory	Setup > Manage > Inventory	/setup/manage/{Page}
+Main menu	Setup > Manage > Messaging	Setup > Manage > Messaging	/setup/manage/{Page}
+Main menu	Setup > Manage > Messaging Buttons	Setup > Manage > Messaging Buttons	/setup/manage/{Page}
+Main menu	Setup > Manage > Reports	Setup > Manage > Reports	/setup/manage/{Page}
+Main menu	Setup > Manage > Softphone	Setup > Manage > Softphone	/setup/manage/{Page}
+Main menu	Setup > Manage > Tasks	Setup > Manage > Tasks	/setup/manage/{Page}
+Main menu	Setup > Manage > Time Cards	Setup > Manage > Time Cards	/setup/manage/{Page}
+Main menu	Setup > Manage > Workflow	Manage > Workflow; also linked in Setup > Manage	/workflow
+Main menu	Setup > CRM	Setup > CRM	/setup/crm
+Main menu	Setup > Forms and Notes	Group of entries, the same group	
+Main menu	Setup > Forms and Notes > eForms	Setup > Forms and Notes > eForms	/setup/forms
+Main menu	Setup > Forms and Notes > Letters	Setup > Forms and Notes > Letters	/setup/forms
+Main menu	Setup > Forms and Notes > Questionnaire	Setup > Forms and Notes > Questionnaire	/setup/forms
+Main menu	Setup > Forms and Notes > Quick Paste Notes	Setup > Forms and Notes > Quick Paste Notes	/setup/notes
+Main menu	Setup > Forms and Notes > Sheets	Setup > Forms and Notes > Sheets	/setup/forms
+Main menu	Setup > Forms and Notes > Spell Check	Setup > Forms and Notes > Spell Check	/setup/notes
+Main menu	Setup > Users and Security	Group of entries, the same group	
+Main menu	Setup > Users and Security > Alert Categories	Setup > Users and Security > Alert Categories	/setup/security
+Main menu	Setup > Users and Security > Front Desk Devices	Setup > Users and Security > Front Desk Devices	/setup/devices
+Main menu	Setup > Users and Security > Security	Setup > Users and Security > Security	/setup/security
+Main menu	Setup > Users and Security > Security Add User	Setup > Users and Security > Security, button Add User	/setup/security
+Main menu	Setup > Users and Security > Security Badges	Setup > Users and Security > Security, tab Badges	/setup/security
+Main menu	Setup > Program Links	Setup > Program Links	/setup/program-links
+Main menu	Setup > Advanced Setup	Group of entries, the same group	
+Main menu	Setup > Advanced Setup > Computers	Setup > Users and Security > Front Desk Devices, tab Computers	/setup/devices
+Main menu	Setup > Advanced Setup > Data Paths	Setup > Advanced Setup > Data Paths	/setup/advanced/{Page}
+Main menu	Setup > Advanced Setup > Dental Schools	Dental school > Setup; also linked in Setup > Advanced Setup	/school
+Main menu	Setup > Advanced Setup > HIE	Setup > Advanced Setup > HIE	/setup/advanced/{Page}
+Main menu	Setup > Advanced Setup > HL7	Setup > Advanced Setup > HL7	/setup/hl7
+Main menu	Setup > Advanced Setup > Replication	Gone: the administrator sets it on the database servers	(none)
+Main menu	Setup > Advanced Setup > Requirements Needed	Dental school > Setup > Requirements Needed	/school
+Main menu	Setup > Advanced Setup > Show Features	Setup > Advanced Setup > Show Features	/setup/advanced/{Page}
+Main menu	Setup > Advanced Setup > Scheduled Processes	Setup > Advanced Setup > Scheduled Processes	/setup/advanced/{Page}
+Main menu	Setup > Advanced Setup > SSH Host Keys	Setup > Advanced Setup > SSH Host Keys	/setup/advanced/{Page}
+Main menu	Lists	Group of entries, the same group	
+Main menu	Lists > Procedure Codes	Lists > Procedure Codes	/lists/procedure-codes
+Main menu	Lists > Allergies	Lists > Allergies	/lists/clinical
+Main menu	Lists > Clinics	Lists > Clinics	/lists/clinics
+Main menu	Lists > Contacts	Lists > Contacts	/lists/contacts
+Main menu	Lists > Counties	Lists > Counties	/lists/places
+Main menu	Lists > Dental School Classes	Dental school > Setup > Classes; also linked in Lists	/school
+Main menu	Lists > Dental School Courses	Dental school > Setup > Courses; also linked in Lists	/school
+Main menu	Lists > Discount Plans	Lists > Discount Plans	/insurance/discount-plans
+Main menu	Lists > Employees	Lists > Employees	/lists/employees
+Main menu	Lists > Employers	Lists > Employers	/lists/employers
+Main menu	Lists > Insurance Carriers	Lists > Insurance Carriers	/lists/carriers
+Main menu	Lists > Insurance Plans	Lists > Insurance Plans	/insurance/plans
+Main menu	Lists > Lab Cases	Appointments > Lab Cases; also linked in Lists	/lab-cases
+Main menu	Lists > Medications	Lists > Medications	/lists/clinical
+Main menu	Lists > Pharmacies	Lists > Pharmacies	/lists/pharmacies
+Main menu	Lists > Prescriptions	Setup > Chart > Prescriptions; also linked in Lists	/setup/chart/{Page}
+Main menu	Lists > Problems	Lists > Problems	/lists/clinical
+Main menu	Lists > Providers	Lists > Providers	/lists/providers
+Main menu	Lists > Referrals	Lists > Referrals	/lists/referrals
+Main menu	Lists > Sites	Lists > Sites	/lists/places
+Main menu	Lists > State Abbreviations	Lists > State Abbreviations	/lists/places
+Main menu	Lists > Postal Codes	Lists > Postal Codes	/lists/places
+Main menu	Lists > Zip Codes	Lists > Zip Codes	/lists/places
+Main menu	Reports	Group of entries, the same group	
+Main menu	Reports > Standard	Reports: all standard reports by group, with one search	/reports
+Main menu	Reports > Standard Favorites	Reports > Favorites	/reports
+Main menu	Reports > Graphic	Reports > Graphic Reports	/reports/graphs
+Main menu	Reports > User Query	Ends, as in the Windows app; built-in reports stay	(none)
+Main menu	Reports > User Query Favorites	Ends, as in the Windows app; built-in reports stay	(none)
+Main menu	Reports > Unfinalized Payments	Reports > Unfinalized Insurance Payments, also under Batch Insurance	/reports/{Report}
+Main menu	Custom Reports	Ends, as in the Windows app; built-in reports stay	(none)
+Main menu	Tools	Group of entries, the same group	
+Main menu	Tools > Screen Snipping Tool	Windows+Shift+S, then paste in Imaging or on a claim	(part of Imaging)
+Main menu	Tools > Print Screen Tool	Print of the browser; every page has its own Print	(parts)
+Main menu	Tools > Misc Tools	Group of entries, the same group	
+Main menu	Tools > Misc Tools > Close Payment Plans	Tools > Close Payment Plans	/tools/{Tool}
+Main menu	Tools > Misc Tools > Create A to Z Folders	Gone: the server keeps the document folders	(none)
+Main menu	Tools > Misc Tools > Database Maintenance Pat	Tools > Database Maintenance, choose one patient	/tools/maintenance
+Main menu	Tools > Misc Tools > Merge Billing Types	Tools > Merge > Billing Types	/tools/merge/{Kind}
+Main menu	Tools > Misc Tools > Merge Discount Plans	Tools > Merge > Discount Plans	/tools/merge/{Kind}
+Main menu	Tools > Misc Tools > Merge Image Categories	Tools > Merge > Image Categories	/tools/merge/{Kind}
+Main menu	Tools > Misc Tools > Merge Medications	Tools > Merge > Medications	/tools/merge/{Kind}
+Main menu	Tools > Misc Tools > Merge Patients	Tools > Merge > Patients	/tools/merge/{Kind}
+Main menu	Tools > Misc Tools > Merge Providers	Tools > Merge > Providers	/tools/merge/{Kind}
+Main menu	Tools > Misc Tools > Merge Referrals	Tools > Merge > Referrals	/tools/merge/{Kind}
+Main menu	Tools > Misc Tools > Move Subscribers	Tools > Move Subscribers	/tools/{Tool}
+Main menu	Tools > Misc Tools > Patient Status Setter	Tools > Patient Status Setter	/tools/{Tool}
+Main menu	Tools > Misc Tools > Procedure Lock Tool	Tools > Procedure Lock Tool	/tools/{Tool}
+Main menu	Tools > Misc Tools > Service Manager	Gone: services are managed on the server	(none)
+Main menu	Tools > Misc Tools > Shutdown All Workstations	Gone: no program to close, pages load the new version themselves	(none)
+Main menu	Tools > Misc Tools > Telephone Numbers	Tools > Telephone Numbers	/tools/{Tool}
+Main menu	Tools > Misc Tools > Test Latency	About > measures of speed	/about
+Main menu	Tools > Misc Tools > Testing Mode Overrides	Gone: for developers' tests only	(none)
+Main menu	Tools > Misc Tools > X-Charge Reconcile	Manage > Card Transactions > X-Charge Reconcile	/billing/card-transactions
+Main menu	Tools > Advertising	Group of entries, the same group	
+Main menu	Tools > Advertising > Postcards	Manage > Postcards	/postcards
+Main menu	Tools > Audit Trail	Tools > Audit Trail	/audit
+Main menu	Tools > Billing/Finance Charges	Manage > Billing > Charges > Billing/Finance Charges	/billing/charges
+Main menu	Tools > Card Transactions	Manage > Card Transactions	/billing/card-transactions
+Main menu	Tools > CareCredit Transactions	Manage > Card Transactions, filter CareCredit	/billing/card-transactions
+Main menu	Tools > CC Recurring Charges	Manage > Billing > CC Recurring Charges	/billing/recurring-cards
+Main menu	Tools > Certifications	Manage > Certifications	/certifications
+Main menu	Tools > Database Maintenance	Tools > Database Maintenance	/tools/maintenance
+Main menu	Tools > Evaluations	Manage > Dental School > Evaluations	/school
+Main menu	Tools > Kiosk	Manage > Kiosk, opened on the screen for patients	/kiosk
+Main menu	Tools > Kiosk Manager	Manage > Kiosk > Kiosk Manager	/kiosk
+Main menu	Tools > Language Translation	Setup > Language Translation	/setup/translation
+Main menu	Tools > Late Charges	Manage > Billing > Charges > Late Charges	/billing/charges
+Main menu	Tools > Ortho Auto Claims	Manage > Ortho Auto Claims	/insurance/ortho-claims
+Main menu	Tools > Patient Dashboards	Patient bar > Patient Dashboards	(part of the frame)
+Main menu	Tools > Patient Portal Transactions	Manage > Card Transactions, filter Patient Portal	/billing/card-transactions
+Main menu	Tools > Online Payments	Manage > Card Transactions, filter Online Payments	/billing/card-transactions
+Main menu	Tools > Public Health Screening	Manage > Public Health Screening	/public-health
+Main menu	Tools > Repeating Charges	Manage > Billing > Charges > Repeating Charges	/billing/charges
+Main menu	Tools > Setup Wizard	Setup > Setup Wizard	/setup/wizard
+Main menu	Tools > Student Requirements	Manage > Dental School > Student Requirements	/school
+Main menu	Tools > Zoom	Gone: the browser zooms (Ctrl and plus or minus)	(none)
+Main menu	Clinics	Clinic's name at the top of every page	(every page)
+Main menu	Alerts (0)	Alerts with their count at the top of every page	/alerts
+Main menu	Phone	Phone at the top of every page	(panel)
+Main menu	Help	Group of entries, the same group	
+Main menu	Help > Payload Monitor	Help > About, part Support: requests of this page	/about
+Main menu	Help > Query Monitor	Help > About, part Support: requests of this page	/about
+Main menu	Help > File Monitor	Gone: the browser reads no image folder itself	(none)
+Main menu	Help > Update	Help > About: installed and newest version	/about
+Main menu	Help > About	Help > About	/about
+Main toolbar	Select Patient	Patient field in the top bar, or F2	(F2, panel)
+Main toolbar	Commlog	Button Commlog in the patient bar opens a side panel	(panel)
+Main toolbar	E-mail	Button E-mail in the patient bar opens a side panel	(panel)
+Main toolbar	Text	Button Text in the patient bar opens a side panel	(panel)
+Main toolbar	Letter	Button Letter in the patient bar	(panel)
+Main toolbar	Forms	Button Forms in the patient bar	/patients/{PatNum}/forms
+Main toolbar	Tasks	Tasks in the top bar, with its count	/tasks
+Main toolbar	Label	Patient bar, Letter menu > Label	(panel)
+Main toolbar	Popups	Button Popups in the patient bar	(panel)
+Main toolbar	Dock to Bottom	Tasks stay open beside any page; choose below	/tasks
+Main toolbar	Dock to Right	Tasks stay open beside any page; choose right	/tasks
+Main toolbar	New for [User]	Tasks > New for me	/tasks
+Main toolbar	Reminders	Tasks > Reminders	/tasks
+Main toolbar	Referrals:	Label	(panel)
+Main toolbar	Merge	Letter menu > Letter merge	(panel)
+Main toolbar	LName, FName, Address	Letter menu > Label > LName, FName, Address	(panel)
+Main toolbar	Name, PatNum	Letter menu > Label > Name, PatNum	(panel)
+Main toolbar	Radiograph	Letter menu > Label > Radiograph	(panel)
+Main toolbar	Show its window	Browser's window list, or the module's ... menu	(every page)
+Main toolbar	Put back in the main window	Close the extra window; the module stays in the bar	(every page)
+Main toolbar	Open in its own window	Module's ... menu > Open in its own window	(every page)
+Main toolbar	Remove from the right side	Close button of the right side	(every page)
+Main toolbar	Show on the right side	Module's ... menu > Show on the right side	(every page)
+Main toolbar	User Password	Falls away: staff sign in with their Windows account	(none)
+Main toolbar	User Email Address	My settings > E-mail	/me
+Main toolbar	User Settings	User menu > My settings	/me
+Main toolbar	Graphics	Gone: the browser draws the tooth chart	(none)
+Main toolbar	Choose Database	Gone: the web address decides which server is used	(none)
+Main toolbar	Exit	User menu > Sign out, or close the tab	(every page)
+Main toolbar	Preferences	Setup > Preferences	/setup/preferences/{Page}
+Main toolbar	Definitions	Setup > Definitions	/setup/definitions/{Category}
+Main toolbar	Display Fields	Setup > Display Fields, or Columns in a grid's menu	/setup/display-fields
+Main toolbar	Practice	Setup > Practice	/setup/practice
+Main toolbar	Program Links	Setup > Program Links	/setup/program-links
+Main toolbar	Appointment Field Defs	Setup > Appointments > Appointment Field Defs	/setup/appointments/{Page}
+Main toolbar	Appointment Rules	Setup > Appointments > Appointment Rules	/setup/appointments/{Page}
+Main toolbar	Appointment Types	Setup > Appointments > Appointment Types	/setup/appointments/{Page}
+Main toolbar	Appointment Views	Setup > Appointments > Appointment Views	/setup/appointments/{Page}
+Main toolbar	Confirmations	Setup > Appointments > Confirmations	/setup/appointments/{Page}
+Main toolbar	Operatories	Setup > Appointments > Operatories	/setup/appointments/{Page}
+Main toolbar	Recall	Setup > Appointments > Recall	/setup/appointments/{Page}
+Main toolbar	Recall Types	Setup > Appointments > Recall Types	/setup/appointments/{Page}
+Main toolbar	Schedules	Appointments > Schedules; also found under Setup > Appointments	/appointments/schedules
+Main toolbar	Claim Forms	Setup > Family / Insurance > Claim Forms	/setup/insurance/{Page}
+Main toolbar	Clearinghouses	Setup > Family / Insurance > Clearinghouses	/setup/insurance/{Page}
+Main toolbar	Insurance Blue Book	Setup > Family / Insurance > Insurance Blue Book	/setup/insurance/{Page}
+Main toolbar	Insurance Categories	Setup > Family / Insurance > Insurance Categories	/setup/insurance/{Page}
+Main toolbar	Insurance Filing Codes	Setup > Family / Insurance > Insurance Filing Codes	/setup/insurance/{Page}
+Main toolbar	Insurance Verification	Setup > Family / Insurance > Insurance Verification	/setup/insurance/{Page}
+Main toolbar	Patient Field Defs	Setup > Family / Insurance > Patient Field Defs	/setup/patients/{Page}
+Main toolbar	Payer IDs	Setup > Family / Insurance > Payer IDs	/setup/insurance/{Page}
+Main toolbar	Required Fields	Setup > Family / Insurance > Required Fields	/setup/patients/{Page}
+Main toolbar	Allocations	Setup > Account > Allocations	/setup/account/{Page}
+Main toolbar	Fee Schedules	Setup > Account > Fee Schedules	/setup/fees
+Main toolbar	Pay Plan Templates	Setup > Account > Pay Plan Templates	/setup/account/{Page}
+Main toolbar	Auto Codes	Setup > Chart > Auto Codes	/setup/chart/{Page}
+Main toolbar	Auto Notes	Setup > Chart > Auto Notes	/setup/notes
+Main toolbar	Code Groups	Setup > Chart > Code Groups	/setup/chart/{Page}
+Main toolbar	Laboratories	Lists > Laboratories; also found under Setup > Chart	/lists/laboratories
+Main toolbar	Procedure Buttons	Setup > Chart > Procedure Buttons	/setup/chart/{Page}
+Main toolbar	Camera	Setup > Imaging > Camera	/setup/imaging/{Page}
+Main toolbar	Mounts	Setup > Imaging > Mounts	/setup/imaging/{Page}
+Main toolbar	Scanning	Setup > Imaging > Scanning	/setup/imaging/{Page}
+Main toolbar	Automation	Setup > Manage > Automation	/setup/manage/{Page}
+Main toolbar	E-mail	Setup > Manage > E-mail	/setup/manage/{Page}
+Main toolbar	Inventory	Setup > Manage > Inventory	/setup/manage/{Page}
+Main toolbar	Messaging	Setup > Manage > Messaging	/setup/manage/{Page}
+Main toolbar	Messaging Buttons	Setup > Manage > Messaging Buttons	/setup/manage/{Page}
+Main toolbar	Reports	Setup > Manage > Reports	/setup/manage/{Page}
+Main toolbar	Softphone	Setup > Manage > Softphone	/setup/manage/{Page}
+Main toolbar	Tasks	Setup > Manage > Tasks	/setup/manage/{Page}
+Main toolbar	Time Cards	Setup > Manage > Time Cards	/setup/manage/{Page}
+Main toolbar	Computers	Setup > Shared devices > Computers	/setup/devices
+Main toolbar	Data Paths	Setup > Advanced Setup > Data Paths	/setup/advanced/{Page}
+Main toolbar	HIE	Setup > Advanced Setup > HIE	/setup/advanced/{Page}
+Main toolbar	Show Features	Setup > Advanced Setup > Show Features	/setup/advanced/{Page}
+Main toolbar	Scheduled Processes	Setup > Advanced Setup > Scheduled Processes	/setup/advanced/{Page}
+Main toolbar	SSH Host Keys	Setup > Advanced Setup > SSH Host Keys	/setup/advanced/{Page}
+Main toolbar	Letters	Setup > Forms and Notes > Letters	/setup/forms
+Main toolbar	Questionnaire	Setup > Forms and Notes > Questionnaire	/setup/forms
+Main toolbar	Quick Paste Notes	Setup > Forms and Notes > Quick Paste Notes	/setup/notes
+Main toolbar	Sheets	Setup > Forms and Notes > Sheets	/setup/forms
+Main toolbar	Spell Check	Setup > Forms and Notes > Spell Check; the browser checks spelling	/setup/notes
+Main toolbar	Alert Categories	Setup > Users and Security > Alert Categories	/setup/manage/{Page}
+Main toolbar	Security	Setup > Users and Security > Security	/setup/security
+Main toolbar	Security Add User	Setup > Users and Security > Security > Add User	/setup/security
+Main toolbar	Security Badges	Setup > Users and Security > Security > Badges	/setup/security
+Main toolbar	Allergies	Lists > Allergies	/lists/clinical
+Main toolbar	Discount Plans	Lists > Discount Plans	/insurance/discount-plans
+Main toolbar	Employees	Lists > Employees	/lists/employees
+Main toolbar	Employers	Lists > Employers	/lists/employers
+Main toolbar	Insurance Carriers	Lists > Insurance Carriers	/lists/carriers
+Main toolbar	Insurance Plans	Lists > Insurance Plans	/insurance/plans
+Main toolbar	Lab Cases	Appointments > Lab Cases; also found under Lists	/lab-cases
+Main toolbar	Medications	Lists > Medications	/lists/clinical
+Main toolbar	Pharmacies	Lists > Pharmacies	/lists/pharmacies
+Main toolbar	Prescriptions	Setup > Chart > Prescriptions; also found under Lists	/setup/chart/{Page}
+Main toolbar	Problems	Lists > Problems	/lists/clinical
+Main toolbar	Providers	Lists > Providers	/lists/providers
+Main toolbar	Referrals	Lists > Referrals	/lists/referrals
+Main toolbar	State Abbreviations	Lists > State Abbreviations	/lists/places
+Main toolbar	Postal Codes	Lists > Postal Codes (Canada)	/lists/places
+Main toolbar	Zip Codes	Lists > Zip Codes	/lists/places
+Main toolbar	Graphic	Reports > Graphic	/reports/graphs
+Main toolbar	Screen Snipping Tool	Windows+Shift+S, then paste in Imaging or on a claim	(part of Imaging)
+Main toolbar	Print Screen Tool	Gone: the browser prints any page (Ctrl+P)	(none)
+Main toolbar	Audit Trail	Tools > Audit Trail	/audit
+Main toolbar	CC Recurring Charges	Manage > Billing > CC Recurring Charges; also under Tools	/billing/recurring-cards
+Main toolbar	Certifications	Manage > Certifications; also found under Tools	/certifications
+Main toolbar	Database Maintenance	Tools > Database Maintenance	/tools/maintenance
+Main toolbar	Kiosk	Tools > Kiosk	/kiosk
+Main toolbar	Kiosk Manager	Tools > Kiosk Manager	/kiosk
+Main toolbar	Ortho Auto Claims	Manage > Ortho Auto Claims; also found under Tools	/insurance/ortho-claims
+Main toolbar	Setup Wizard	Setup > Setup Wizard; also found under Tools	/setup/wizard
+Main toolbar	Zoom	Gone: the browser zooms (Ctrl and +)	(none)
+Main toolbar	Postcards	Tools > Advertising > Postcards	/postcards
+Main toolbar	Close Payment Plans	Tools > Misc Tools > Close Payment Plans	/tools/{Tool}
+Main toolbar	Database Maintenance Pat	Tools > Database Maintenance > Patient	/tools/maintenance
+Main toolbar	Merge Billing Types	Tools > Merge > Billing Types	/tools/merge/{Kind}
+Main toolbar	Merge Discount Plans	Tools > Merge > Discount Plans	/tools/merge/{Kind}
+Main toolbar	Merge Image Categories	Tools > Merge > Image Categories	/tools/merge/{Kind}
+Main toolbar	Merge Medications	Tools > Merge > Medications	/tools/merge/{Kind}
+Main toolbar	Merge Patients	Tools > Merge > Patients	/tools/merge/{Kind}
+Main toolbar	Merge Providers	Tools > Merge > Providers	/tools/merge/{Kind}
+Main toolbar	Merge Referrals	Tools > Merge > Referrals	/tools/merge/{Kind}
+Main toolbar	Move Subscribers	Insurance Plans > Move Subscribers; also found under Tools	/insurance/plans
+Main toolbar	Patient Status Setter	Tools > Misc Tools > Patient Status Setter	/tools/{Tool}
+Main toolbar	Shutdown All Workstations	Gone: a new version loads without closing workstations	(none)
+Main toolbar	Telephone Numbers	Tools > Misc Tools > Telephone Numbers	/tools/{Tool}
+Main toolbar	Test Latency	Help > About > Speed	/about
+Main toolbar	File Monitor	Gone: the browser opens no image folder; the server does	(none)
+Main toolbar	Update	Help > About shows the version; the server updates the web app	/about
+Main toolbar	About	Help > About	/about
+Appointments: toolbar	Wait Rm	Waiting Room in the book's side column; opens in its own window	/appointments/book
+Appointments: toolbar	Print	Button Print on the appointment book	(print)
+Appointments: toolbar	Lists	Menu Lists on the appointment book	/appointments/worklist
+Appointments: toolbar	Pat Appts	Button Pat Appts on the appointment book	/patients/{PatNum}/appointments
+Appointments: toolbar	Make Appt	Button Make Appt on the appointment book	/patients/{PatNum}/appointments
+Appointments: toolbar	Make Recall	Button Make Recall on the appointment book	/patients/{PatNum}/appointments
+Appointments: toolbar	Unsched	Button Unsched on the selected appointment	/appointments/{AptNum}
+Appointments: toolbar	Break	Button Break on the selected appointment	/appointments/{AptNum}
+Appointments: toolbar	Complete	Button Complete on the selected appointment	/appointments/{AptNum}
+Appointments: toolbar	Delete	Button Delete in the selected appointment's ... menu	/appointments/{AptNum}
+Appointments: toolbar	Rapid Call	Button Rapid Call, on computers with the local helper	(program)
+Appointments: context menu	Done (affects all users)	Reminders beside the book: right-click or ... menu > Done	/tasks
+Appointments: context menu	Go To	Reminders beside the book: right-click or ... menu > Go To	/tasks
+Appointments: button	Hygienists	Find a time > Hygienists	(panel of the book)
+Appointments: button	Providers	Find a time > Providers	(panel of the book)
+Appointments: button	Providers...	Find a time > provider field with several choices	(panel of the book)
+Appointments: button	Search	Button Search on the appointment book opens Find a time	(panel of the book)
+Appointments: button	Close	Close button of Find a time	(panel of the book)
+Appointments: button	More	Find a time > More	(panel of the book)
+Appointments: button	4	Date bar of the book > 4 months ahead	/appointments/book
+Appointments: button	6	Date bar of the book > 6 months ahead	/appointments/book
+Appointments: button	3	Date bar of the book > 3 months ahead	/appointments/book
+Appointments: button	Advanced	Find a time > Advanced	(panel of the book)
+Appointments: button	M	Date bar of the book > month back or ahead	/appointments/book
+Appointments: button	W	Date bar of the book > week back or ahead	/appointments/book
+Appointments: button	Today	Date bar of the book > Today	/appointments/book
+Appointments: button	Lab Cases	Lab Cases with its count beside the book	/lab-cases
+Appointments: button	Clear	Pinboard > Clear	/appointments/book
+Appointments: context menu	Appointment Tasks	Right-click or ... menu of an appointment > Appointment Tasks	/appointments/{AptNum}
+Appointments: context menu	Call Home Phone	Right-click or ... menu of an appointment > Call Home Phone	(panel)
+Appointments: context menu	Call Work Phone	Right-click or ... menu of an appointment > Call Work Phone	(panel)
+Appointments: context menu	Call Wireless Phone	Right-click or ... menu of an appointment > Call Wireless Phone	(panel)
+Appointments: context menu	Send Text	Right-click or ... menu of an appointment > Send Text	(panel)
+Appointments: context menu	Send Confirmation Text	Right-click or ... menu of an appointment > Send Confirmation Text	(panel)
+Appointments: context menu	Missed - Delete Appointment	Break Appointment > Missed, then Delete	/appointments/{AptNum}
+Appointments: context menu	Missed - Send to Unscheduled List	Break Appointment > Missed, then Unscheduled List	/appointments/{AptNum}
+Appointments: context menu	Missed - Copy To Pinboard	Break Appointment > Missed, then Pinboard	/appointments/{AptNum}
+Appointments: context menu	Missed - Leave on Appt Book	Break Appointment > Missed, then Leave on Appt Book	/appointments/{AptNum}
+Appointments: context menu	Cancelled - Delete Appointment	Break Appointment > Cancelled, then Delete	/appointments/{AptNum}
+Appointments: context menu	Cancelled - Send to Unscheduled List	Break Appointment > Cancelled, then Unscheduled List	/appointments/{AptNum}
+Appointments: context menu	Cancelled - Copy To Pinboard	Break Appointment > Cancelled, then Pinboard	/appointments/{AptNum}
+Appointments: context menu	Cancelled - Leave on Appt Book	Break Appointment > Cancelled, then Leave on Appt Book	/appointments/{AptNum}
+Appointments: context menu	Copy to Pinboard	Right-click or ... menu of an appointment, or drag to pinboard	/appointments/book
+Appointments: context menu	Send to Unscheduled List	Right-click or ... menu of an appointment > Send to Unscheduled List	/appointments/{AptNum}
+Appointments: context menu	Break Appointment	Right-click or ... menu of an appointment > Break Appointment	/appointments/{AptNum}
+Appointments: context menu	Mark as ASAP	Right-click or ... menu of an appointment > Mark as ASAP	/appointments/{AptNum}
+Appointments: context menu	Set Complete	Right-click or ... menu of an appointment > Set Complete	/appointments/{AptNum}
+Appointments: context menu	Delete	Right-click or ... menu of an appointment > Delete	/appointments/{AptNum}
+Appointments: context menu	Patient Appointments	Right-click or ... menu of an appointment > Patient Appointments	/patients/{PatNum}/appointments
+Appointments: context menu	Print Label	Right-click or ... menu of an appointment > Print Label	(panel)
+Appointments: context menu	Print Card	Right-click or ... menu of an appointment > Print Card	(print)
+Appointments: context menu	Print Card for Entire Family	... menu of an appointment > Print Card for Entire Family	(print)
+Appointments: context menu	Routing Slip	Right-click or ... menu of an appointment > Routing Slip	(print)
+Appointments: context menu	Edit Blockout	Click a blockout, or its right-click menu	/appointments/book
+Appointments: context menu	Cut Blockout	Right-click or ... menu of a blockout > Cut; or drag	/appointments/book
+Appointments: context menu	Copy Blockout	Right-click or ... menu of a blockout > Copy	/appointments/book
+Appointments: context menu	Paste Blockout	Right-click an empty time > Paste Blockout	/appointments/book
+Appointments: context menu	Delete Blockout	Right-click or ... menu of a blockout > Delete	/appointments/book
+Appointments: context menu	Add Blockout	Right-click an empty time > Add Blockout	/appointments/book
+Appointments: context menu	Blockout Cut-Copy-Paste	Menu Blockouts of the book > Cut-Copy-Paste opens a panel	/appointments/book
+Appointments: context menu	Clear All Blockouts for Day	Menu Blockouts of the book > Clear All for Day	/appointments/book
+Appointments: context menu	Clear All Blockouts for Day, Op only	Menu Blockouts of the book > Clear Day, Op only	/appointments/book
+Appointments: context menu	Clear All Blockouts for Day, Clinic only	Menu Blockouts of the book > Clear Day, Clinic only	/appointments/book
+Appointments: context menu	Edit Blockout Types	Setup > Definitions > Blockout Types; linked from the Blockouts menu	/setup/definitions/{Category}
+Appointments: context menu	Make Family Recall	Arrow beside Make Recall > Make Family Recall	/patients/{PatNum}/appointments
+Family: toolbar	Family Members:	Label	/patients/{PatNum}/family
+Family: toolbar	Add	Button Add above the family members	/patients/{PatNum}/edit
+Family: toolbar	Delete	... menu of the family member > Delete	/patients/{PatNum}/family
+Family: toolbar	Set Guarantor	... menu of the family member > Set Guarantor	(panel)
+Family: toolbar	Move	... menu of the family member > Move	(panel)
+Family: toolbar	Clones:	Label	(panel)
+Family: toolbar	Sync	Clones section of Family > Sync	(panel)
+Family: toolbar	Break	Clones section of Family > Break	(panel)
+Family: toolbar	Super Family:	Label	(panel)
+Family: toolbar	Remove	Super Family section > Remove	(panel)
+Family: toolbar	Disband	Super Family section > Disband	(panel)
+Family: toolbar	Add Insurance	Button Add Insurance in the Insurance section of Family	/patients/{PatNum}/insurance
+Family: toolbar	Discount Plan	Button Discount Plan in the Insurance section of Family	/patients/{PatNum}/insurance
+Family: toolbar	Communication	Button Communication in the patient bar	/patients/{PatNum}/communication
+Family: context menu	Plans for Family	Insurance section of Family, ... menu > Plans for Family	/patients/{PatNum}/insurance
+Family: context menu	Drop Discount Plan	Insurance section of Family, ... menu > Drop Discount Plan	/patients/{PatNum}/insurance
+Account: toolbar	Payment	Account, button Payment, with patient, insurance and prepayment choices	/payments/{PayNum}
+Account: toolbar	Adjustment	Account, button Adjustment: panel beside the ledger	(panel)
+Account: toolbar	New Claim	Account, button New Claim, for the procedures selected	/claims/{ClaimNum}
+Account: toolbar	Payment Plan	Account, button Payment Plan: patient or insurance	/payment-plans/{PayPlanNum}
+Account: toolbar	Installment Plan	Account, Payment Plan menu > Installment Plan	/patients/{PatNum}/account
+Account: toolbar	Quick Procs	Account, button Quick Procs: type codes or choose from menu	/patients/{PatNum}/account
+Account: toolbar	Repeating Charge	Account, button Repeating Charge	(panel)
+Account: toolbar	Statement	Account, button Statement, with a menu of kinds	(panel)
+Account: context menu	Primary	Account, New Claim menu > Primary	/claims/{ClaimNum}
+Account: context menu	Secondary	Account, New Claim menu > Secondary	/claims/{ClaimNum}
+Account: context menu	Medical	Account, New Claim menu > Medical	/claims/{ClaimNum}
+Account: context menu	Other	Account, New Claim menu > Other: choose the plan	/claims/{ClaimNum}
+Account: context menu	Walkout	Account, Statement menu > Walkout	(panel)
+Account: context menu	Email	Account, Statement menu > Email	(panel)
+Account: context menu	Receipt	Account, Statement menu > Receipt	(panel)
+Account: context menu	Invoice	Account, Statement menu > Invoice	(panel)
+Account: context menu	Limited	Account, Statement menu > Limited	(panel)
+Account: context menu	Limited (Custom)	Account, Statement menu > Limited (Custom)	(panel)
+Account: context menu	More Options	Account, Statement menu > More Options	(panel)
+Account: context menu	Standard Monthly	Gone: this menu is not shown; use Repeating Charge	(none)
+Account: context menu	Email Monthly	Gone: this menu is not shown; use Repeating Charge	(none)
+Account: context menu	Canada Monthly	Gone: this menu is not shown; use Repeating Charge	(none)
+Account: button	Credit Card Manage	Account, button Credit Card Manage	/patients/{PatNum}/cards
+Account: button	Service Date View	Account, switch between Ledger and Service Date View	(view of Account)
+Account: button	Today	Account, date filter > Today	/patients/{PatNum}/account
+Account: button	All Dates	Account, date filter > All Dates	/patients/{PatNum}/account
+Account: button	Last 90 Days	Account, date filter > Last 90 Days	/patients/{PatNum}/account
+Account: button	Last 45 Days	Account, date filter > Last 45 Days	/patients/{PatNum}/account
+Account: button	Refresh	Account updates by itself; date filter applies at once	/patients/{PatNum}/account
+Account: context menu	Allocate Unearned	Account, Payment menu > Allocate Unearned	/payments/{PayNum}
+Account: context menu	Income Transfer	Account, Payment menu > Income Transfer	/patients/{PatNum}/income-transfer
+Account: context menu	Get CareCredit Self-Service Link	Account, Payment menu > Get CareCredit Self-Service Link	(panel)
+Account: context menu	Payment Plan	Account, Payment Plan menu > Payment Plan	/payment-plans/{PayPlanNum}
+Account: context menu	Insurance Payment Plan	Account, Payment Plan menu > Insurance Payment Plan	/payment-plans/{PayPlanNum}
+Account: context menu	Apply Sales Tax	Account, Adjustment menu > Apply Sales Tax to procedures selected	(panel)
+Account: context menu	Add Multiple	Account, Adjustment menu > Add Multiple	(panel)
+Account: context menu	Add Adjustment	Right-click or ... menu of a procedure > Add Adjustment	(panel)
+Account: context menu	Refund	Right-click or ... menu of a payment > Refund	/payments/{PayNum}
+Account: context menu	Edit Charge	Right-click or ... menu of a plan charge > Edit Charge	/payment-plans/{PayPlanNum}
+Account: context menu	Delete Charge	Right-click or ... menu of a plan charge > Delete Charge	/payment-plans/{PayPlanNum}
+Account: context menu	Snip Attachment for DentalXChange	Claim's ... menu > Attachments > Snip, with helper or paste	(panel of Claim)
+Account: context menu	Select Attachment for DentalXChange	Claim's ... menu > Attachments > Select from Imaging	(panel of Claim)
+Account: context menu	Paste Attachment(s) for DentalXChange	Claim's ... menu > Attachments > Paste	(panel of Claim)
+Account: context menu	View Sent Attachments for DentalXChange	Claim's ... menu > Attachments > View Sent	(panel of Claim)
+Account: context menu	Refund (work not performed)	Right-click or ... menu of a payment > Refund (work not performed)	/payments/{PayNum}
+Account: button	Default	Account > Ortho Case, button Default beside date or months	/patients/{PatNum}/ortho-case
+Account: button	Override	Account > Ortho Case: change date or months in place	/patients/{PatNum}/ortho-case
+Account: button	Make Active	Account > Ortho Case, button Make Active	/patients/{PatNum}/ortho-case
+Account: button	Add Ortho Case	Account > Ortho Case, button Add Ortho Case	/patients/{PatNum}/ortho-case
+Account: context menu	Sales Tax	Account, Quick Procs menu > Sales Tax	/patients/{PatNum}/account
+Account: context menu	Service Date View	Right-click or ... menu of the ledger > Service Date View	(view of Account)
+Account: context menu	Service Date View Window	Service Date View > open in a window of its own	(view of Account)
+Account: context menu	No quick charge procedures defined. Go to Setup | Definitions to add.	Label	/patients/{PatNum}/account
+Treatment Plan: toolbar	PreAuthorization	Button PreAuthorization above the plan	(panel)
+Treatment Plan: toolbar	Discount	Button Discount above the plan	/patients/{PatNum}/treatment-plan
+Treatment Plan: toolbar	Update Fees	Button Update Fees above the plan	/patients/{PatNum}/treatment-plan
+Treatment Plan: toolbar	LabCase	Button Lab Case above the plan	/lab-cases/{LabCaseNum}
+Treatment Plan: toolbar	Consent	Button Consent with its list of forms	/forms/{SheetNum}
+Treatment Plan: toolbar	Print TP	Button Print TP	/patients/{PatNum}/treatment-plan
+Treatment Plan: toolbar	Email TP	Button Email TP	(panel)
+Treatment Plan: toolbar	Sign TP	Button Sign TP; also on a tablet	/treatment-plans/{TreatPlanNum}/sign
+Treatment Plan: toolbar	Add Procs	Button Add Procs	/patients/{PatNum}/treatment-plan
+Treatment Plan: context menu	Snip Attachment for DentalXChange	Panel Attachments > Snip, for DentalXChange	(panel of Claim)
+Treatment Plan: context menu	Select Attachment for DentalXChange	Panel Attachments > Select, for DentalXChange	(panel of Claim)
+Treatment Plan: context menu	Paste Attachment(s) for DentalXChange	Panel Attachments > Paste, for DentalXChange	(panel of Claim)
+Treatment Plan: context menu	View Sent Attachments for DentalXChange	Panel Attachments > Sent, for DentalXChange	(panel of Claim)
+Treatment Plan: button	Plan Appt	Button Plan Appt for the marked procedures	/patients/{PatNum}/treatment-plan
+Treatment Plan: button	Refresh	Gone: the page keeps itself current; the browser reloads	/patients/{PatNum}/treatment-plan
+Treatment Plan: button	Save TP	Button Save TP	/patients/{PatNum}/treatment-plan
+Treatment Plan: button	Delete	Button Delete for the marked procedures	/patients/{PatNum}/treatment-plan
+Treatment Plan: button	New TP	Button New TP	/patients/{PatNum}/treatment-plan
+Treatment Plan: button	Ins Rem	Ins Rem beside the plan; opens the remaining benefits	/patients/{PatNum}/treatment-plan
+Treatment Plan: context menu	Withdraw Predetermination...	Right-click or ... menu of a predetermination	(panel)
+Chart: toolbar	Print	Button Print, or Ctrl+P	(part of Chart)
+Chart: toolbar	New Rx	Button New Rx	/patients/{PatNum}/prescriptions
+Chart: toolbar	eRx	Button eRx	(frame or window)
+Chart: toolbar	LabCase	Button Lab Case	/lab-cases/{LabCaseNum}
+Chart: toolbar	Perio Chart	Button Perio Chart, or tab Perio of the patient	/patients/{PatNum}/perio
+Chart: toolbar	Consent	Button Consent with its list of forms	/forms/{SheetNum}
+Chart: toolbar	Tooth Chart	Button Tooth Chart	/patients/{PatNum}/chart/teeth
+Chart: toolbar	Exam Sheet	Button Exam Sheet	(part of Forms)
+Chart: toolbar	Commlog	Button Commlog, on every page of a patient	(panel)
+Chart: toolbar	CCD	Tab EHR of the patient > CCD	/patients/{PatNum}/ehr
+Chart: toolbar	EHR	Tab EHR of the patient	/patients/{PatNum}/ehr
+Chart: toolbar	Layout	Layout in the ... menu of the Chart	/patients/{PatNum}/chart
+Chart: toolbar	Communication	Tab Communication of the patient	/patients/{PatNum}/communication
+Chart: context menu	Delete	Right-click or ... menu of a row; key Delete	(part of Chart)
+Chart: context menu	Set Complete	Right-click or ... menu of a row > Set Complete	(part of Chart)
+Chart: context menu	Set Existing Current	Right-click or ... menu of a row > Set Existing Current	(part of Chart)
+Chart: context menu	Set Existing Other	Right-click or ... menu of a row > Set Existing Other	(part of Chart)
+Chart: context menu	Edit All	Mark rows, then Edit All in the bar above	(part of Chart)
+Chart: context menu	Group Note	Mark rows, then Group Note in the bar above	(part of Chart)
+Chart: context menu	Print Progress Notes ...	Button Print > Progress Notes	(part of Chart)
+Chart: context menu	Print Day for Hospital	Button Print > Day for Hospital	(part of Chart)
+Chart: context menu	Detach Lab Fee	Right-click or ... menu of a row > Detach Lab Fee	(part of Chart)
+Chart: context menu	Attach Lab Fee	Mark rows, then Attach Lab Fee in the ... menu	(part of Chart)
+Chart: context menu	Print Routing Slip	Button Print > Routing Slip	(print)
+Chart: context menu	Group for Multiple Visits	Mark rows, then Group for Multiple Visits	(part of Chart)
+Chart: context menu	View Multivisit Group(s)	Right-click or ... menu of a row > View Multivisit Groups	(part of Chart)
+Chart: button	D	Surface button D in procedure entry	/patients/{PatNum}/chart
+Chart: button	B/F	Surface button B/F in procedure entry	/patients/{PatNum}/chart
+Chart: button	L	Surface button L in procedure entry	/patients/{PatNum}/chart
+Chart: button	L5	Surface button L5 in procedure entry	/patients/{PatNum}/chart
+Chart: button	M	Surface button M in procedure entry	/patients/{PatNum}/chart
+Chart: button	OK	Enter in the code field of procedure entry	/patients/{PatNum}/chart
+Chart: button	Procedure List	Button Procedure List; or type the code's name	/patients/{PatNum}/chart
+Chart: button	B5	Surface button B5 in procedure entry	/patients/{PatNum}/chart
+Chart: button	O/I	Surface button O/I in procedure entry	/patients/{PatNum}/chart
+Chart: button	Set Mixed Dentition	Missing/Primary > Set Mixed Dentition	/patients/{PatNum}/chart/teeth
+Chart: button	Set All Permanent	Missing/Primary > Set All Permanent	/patients/{PatNum}/chart/teeth
+Chart: button	Set All Primary	Missing/Primary > Set All Primary	/patients/{PatNum}/chart/teeth
+Chart: button	Permanent	Missing/Primary, or right-click the tooth > Permanent	/patients/{PatNum}/chart/teeth
+Chart: button	Primary	Missing/Primary, or right-click the tooth > Primary	/patients/{PatNum}/chart/teeth
+Chart: button	Unhide	Missing/Primary > list of hidden teeth > Unhide	/patients/{PatNum}/chart/teeth
+Chart: button	Not Missing	Missing/Primary, or right-click the tooth > Not Missing	/patients/{PatNum}/chart/teeth
+Chart: button	Missing	Missing/Primary, or right-click the tooth > Missing	/patients/{PatNum}/chart/teeth
+Chart: button	Hidden	Missing/Primary, or right-click the tooth > Hidden	/patients/{PatNum}/chart/teeth
+Chart: button	Edentulous	Missing/Primary > Edentulous	/patients/{PatNum}/chart/teeth
+Chart: button	Selected Teeth	Movements > Clear > Selected Teeth	/patients/{PatNum}/chart/teeth
+Chart: button	All Teeth	Movements > Clear > All Teeth	/patients/{PatNum}/chart/teeth
+Chart: button	+	Movements > + beside each shift, rotation and tip	/patients/{PatNum}/chart/teeth
+Chart: button	-	Movements > - beside each shift, rotation and tip	/patients/{PatNum}/chart/teeth
+Chart: button	Apply	Movements > Apply	/patients/{PatNum}/chart/teeth
+Chart: button	Pinboard	Planned appointments > Pinboard, or drag to the pinboard	/patients/{PatNum}/chart
+Chart: button	Delete	Delete in Planned appointments, Draw or Ortho, for the marked	/patients/{PatNum}/chart
+Chart: button	Add	Add in Planned appointments, or for a text in Draw	/patients/{PatNum}/chart
+Chart: button	...	Date range above the progress notes	(part of Chart)
+Chart: button	Down	Planned appointments > drag the row, or Down	/patients/{PatNum}/chart
+Chart: button	Up	Planned appointments > drag the row, or Up	/patients/{PatNum}/chart
+Chart: button	All	Show > All	(part of Chart)
+Chart: button	None	Show > None	(part of Chart)
+Chart: button	Move Text	Draw > Move Text	/patients/{PatNum}/chart/teeth
+Chart: button	Change Color	Draw > Change Color	/patients/{PatNum}/chart/teeth
+Chart: button	Eraser	Draw > Eraser	/patients/{PatNum}/chart/teeth
+Chart: button	Pen	Draw > Pen	/patients/{PatNum}/chart/teeth
+Chart: button	Pointer	Draw > Pointer	/patients/{PatNum}/chart/teeth
+Chart: button	Other	Draw > color > Other	/patients/{PatNum}/chart/teeth
+Chart: button	Hide	Ortho > Hide for the chosen teeth	/patients/{PatNum}/chart/teeth
+Chart: button	Prescriptions	Ortho hardware > Prescriptions	/patients/{PatNum}/ortho
+Chart: button	Add Single	Ortho hardware > Add Single	/patients/{PatNum}/ortho
+Chart: button	Copy	Ortho hardware > Copy from an earlier visit	/patients/{PatNum}/ortho
+Chart: context menu	Show Big	Button Large in the corner of the tooth chart	/patients/{PatNum}/chart/teeth
+Chart: context menu	Save to Images	Right-click or ... menu of the tooth chart > Save to Images	/patients/{PatNum}/chart/teeth
+Chart: context menu	Refresh	Gone: the page keeps itself current; the browser reloads	/patients/{PatNum}/chart
+Chart: context menu	Pending Prescriptions	Arrow at eRx > Pending Prescriptions	(frame or window)
+Chart: context menu	Refill Requests	Arrow at eRx > Refill Requests	(frame or window)
+Chart: context menu	Transaction Errors	Arrow at eRx > Transaction Errors	(frame or window)
+Chart: context menu	Rx Manage	Tab Prescriptions of the patient	/patients/{PatNum}/prescriptions
+Chart: button	New TP	Treatment plans in the Chart > New TP	/patients/{PatNum}/treatment-plan
+Chart: button	invisible	Gone: a hidden button	(none)
+Chart: context menu	New Chart Letter...	Chart letters > New Chart Letter	(panel)
+Chart: context menu	Edit Document	Right-click or ... menu of a chart letter > Edit	(panel)
+Chart: context menu	Properties	Right-click or ... menu of a chart letter > Properties	(panel)
+Chart: context menu	Delete Chart Letter	Right-click or ... menu of a chart letter > Delete	(panel)
+Chart: context menu	Edit Procedure...	Click the row; also in its right-click or ... menu	/procedures/{ProcNum}
+Chart: context menu	Auto Note...	Right-click or ... menu of a note > Auto Note	(part of Chart)
+Chart: context menu	Edit Auto Note	Right-click or ... menu of a note > Edit Auto Note	(part of Chart)
+Chart: context menu	Append...	Right-click or ... menu of a locked note > Append	(part of Chart)
+Chart: context menu	Add Procedure...	Right-click or ... menu > Add Procedure	(part of Chart)
+Chart: context menu	Sign Note...	Right-click or ... menu of a note > Sign Note	(part of Chart)
+Chart: context menu	Insert Auto Note...	Auto Note button of the note field	(part of Chart)
+Chart: context menu	Open Group Note...	Group Note button of the note field	(part of Chart)
+Chart: context menu	Scheduling...	Right-click or ... menu of a planned appointment > Scheduling	/appointments/{AptNum}
+Chart: context menu	Visit Summary...	Button Print > Visit Summary	(panel)
+Chart: context menu	Record Visit...	Button Record Visit beside Dictate	(panel)
+Chart: context menu	Add/Edit Layouts	Layout in the ... menu of the Chart	/patients/{PatNum}/chart
+Imaging: toolbar	Fit 1	Button Fit 1 in the viewer	/images/{DocNum}
+Imaging: toolbar	Crop	Button Crop in the viewer	/images/{DocNum}
+Imaging: toolbar	Pan	Button Pan, or drag with the space bar held	/images/{DocNum}
+Imaging: toolbar	Adj	Button Adjust, for an image in its mount	(part of the viewer)
+Imaging: toolbar	Size/Rotation	Size/Rotation in the ... menu of the viewer	/images/{DocNum}
+Imaging: toolbar	FlipH	Button Flip in the viewer	/images/{DocNum}
+Imaging: toolbar	-90	Button Rotate Left in the viewer	/images/{DocNum}
+Imaging: toolbar	+90	Button Rotate Right in the viewer	/images/{DocNum}
+Imaging: toolbar	180	Rotate > 180 in the viewer	/images/{DocNum}
+Imaging: toolbar	Draw	Button Draw in the viewer	/images/{DocNum}
+Imaging: toolbar	Unmount	Right-click an image in the mount > Unmount, or drag	(part of the viewer)
+Imaging: toolbar	Color	Draw > Color	/images/{DocNum}
+Imaging: toolbar	Text	Draw > Text	/images/{DocNum}
+Imaging: toolbar	Pen	Draw > Pen	/images/{DocNum}
+Imaging: toolbar	Line	Draw > Line	/images/{DocNum}
+Imaging: toolbar	Polygon	Draw > Polygon	/images/{DocNum}
+Imaging: toolbar	Edit Points	Draw > Edit Points	/images/{DocNum}
+Imaging: toolbar	Measure	Draw > Measure	/images/{DocNum}
+Imaging: toolbar	Set Scale	Draw > Set Scale	/images/{DocNum}
+Imaging: toolbar	Eraser	Draw > Eraser	/images/{DocNum}
+Imaging: toolbar	Change Color	Draw > Change Color	/images/{DocNum}
+Imaging: toolbar	Filter	Draw > Filter	/images/{DocNum}
+Imaging: toolbar	Close	Draw > Close, or key Esc	/images/{DocNum}
+Imaging: context menu	Print	Right-click or ... menu of an item > Print	/patients/{PatNum}/images
+Imaging: context menu	Delete	Right-click or ... menu of an item; key Delete	/patients/{PatNum}/images
+Imaging: context menu	Info	Click Info; beside the image	(panel)
+Imaging: context menu	Find Tasks	Right-click or ... menu of an item > Find Tasks	/tasks
+Imaging: button	Go To	Import Automatically > Go To: opens the folder (local helper)	(part of Imaging)
+Imaging: button	Start	Import Automatically > Start (local helper)	(part of Imaging)
+Imaging: button	Close	Import Automatically > Close (local helper)	(part of Imaging)
+Imaging: button	Change	Import Automatically > Change the folder (local helper)	(part of Imaging)
+Imaging: button	Layers	Button Layers beside the Pearl findings	/images/{DocNum}
+Imaging: context menu	Print All in Category	Right-click or ... menu of a category > Print All	/patients/{PatNum}/images
+Imaging: toolbar	Print	Button Print	/patients/{PatNum}/images
+Imaging: toolbar	Delete	Button Delete; key Delete	/patients/{PatNum}/images
+Imaging: toolbar	Info	Button Info	(panel)
+Imaging: toolbar	Enhance	Button Enhance in the viewer	/images/{DocNum}
+Imaging: toolbar	Teeth	Button Teeth, also in the item's info	(panel)
+Imaging: toolbar	Sign	Button Sign, also in the item's info	(panel)
+Imaging: toolbar	Scan:	Label	(part of Imaging)
+Imaging: toolbar	Mount / Acquire	Button Mount / Acquire (local helper)	/patients/{PatNum}/capture
+Imaging: toolbar	Camera	Button Camera (local helper)	/patients/{PatNum}/capture
+Imaging: context menu	Import Automatically	Arrow at Import > Import Automatically (local helper)	(part of Imaging)
+Imaging: toolbar	Import	Button Import, or drop files on the page	(part of Imaging)
+Imaging: context menu	Move to Patient...	Right-click or ... menu of an item > Move to Patient	/patients/{PatNum}/images
+Imaging: context menu	Export TIFF	Arrow at Export > Export TIFF	/patients/{PatNum}/images
+Imaging: toolbar	Export	Button Export	/patients/{PatNum}/images
+Imaging: context menu	Copy	Arrow at Copy > Copy; also Ctrl+C	/patients/{PatNum}/images
+Imaging: context menu	Copy without drawings	Arrow at Copy > Copy without drawings	/patients/{PatNum}/images
+Imaging: toolbar	Copy	Button Copy; also Ctrl+C	/patients/{PatNum}/images
+Imaging: toolbar	Paste	Button Paste; also Ctrl+V	(part of Imaging)
+Imaging: toolbar	Forms	Button Forms with its list of blank forms	/patients/{PatNum}/images
+Imaging: context menu	Quick photos	Arrow at Camera > Quick photos (local helper)	/patients/{PatNum}/capture
+Imaging: context menu	Unsaved photos	Arrow at Camera > Unsaved photos (local helper)	/images/unassigned
+Imaging: context menu	Video window (single photos)...	Arrow at Camera > Single photos (local helper)	/patients/{PatNum}/capture
+Manage: button	ERAs	Manage > ERAs	/insurance/eras
+Manage: button	Import Ins Plans	Manage > Import Ins Plans	/insurance/plan-import
+Manage: button	Emails	Manage > Emails	/email
+Manage: button	Supply Inventory	Manage > Supply Inventory	/supplies
+Manage: button	Batch Ins	Manage > Batch Ins	/insurance/payments
+Manage: button	Billing	Manage > Billing	/billing
+Manage: button	Accounting	Manage > Accounting	/accounting
+Manage: button	Backup	Tools > Backup, also on Manage	/tools/backup
+Manage: button	Deposits	Manage > Deposits	/deposits
+Manage: button	Send Claims	Manage > Send Claims	/insurance/claims
+Manage: button	Tasks	Tasks in the module bar, also on Manage	/tasks
+Manage: button	Collections	Manage > Collections	/collections
+Manage: button	Maintenance	Manage > Maintenance	/maintenance
+Manage: button	Workflow	Manage > Workflow	/workflow
+Manage: button	Send Message	Messages panel, button Send	(panel)
+Manage: button	Ack	Messages panel, button Ack on a message	(panel)
+Manage: button	View Schedule	Manage > Time Clock > View Schedule	/appointments/schedules
+Manage: button	Manage	Manage > Time Clock > Manage time cards	/time-cards
+Manage: button	View Breaks	Manage > Time Clock > employee > Time Card, view Breaks	/time-cards/{EmployeeNum}
+Manage: button	Clock Out For:	Manage > Time Clock, button Clock Out, with a choice	(part of Manage)
+Manage: button	View Time Card	Manage > Time Clock > employee > Time Card	/time-cards/{EmployeeNum}
+Manage: button	Clock In	Manage > Time Clock, button Clock In	(part of Manage)
+Manage: button	Daycare	Manage > Daycare	/daycare
+Manage: button	Daycare Check-In	Manage > Daycare > Check-In	/daycare

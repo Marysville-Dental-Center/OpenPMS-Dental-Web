@@ -1,0 +1,176 @@
+Id	Address	Title	Area	First	Parity	Size	What
+signin	/signin	Sign in	Shell	0	0	M	Windows account, by ticket or by form; who is at this screen
+shell	(every page)	Frame	Shell	0	0	L	Module bar, patient bar, search, alerts, connection, windows beside each other
+search	(Ctrl+K)	Search	Shell	0	6	M	One search for patients, pages, settings, reports, and the old menu paths and window titles
+patient-select	(F2, panel)	Select Patient	Shell	1	2	M	Find a patient by name, phone, birth date, number, subscriber ID; recent patients; add
+popups	(panel)	Popups	Shell	1	2	S	A patient's popups when the patient is opened, and their history
+alerts	/alerts	Alerts	Shell	2	2	M	The program's and the workflow's alerts in one list
+radiology-orders	/chart/radiology-orders	Radiology orders to approve	Chart	7	7	S	Orders that wait for a provider, from all patients
+me	/me	My settings	Shell	0	6	M	The user's own settings, e-mail signature, PIN for shared devices, keys, windows
+about	/about	About	Shell	0	6	S	Versions, licenses, what the server serves, measures of speed for support
+shared	(parts)	Shared parts	Shell	0	0	L	Pickers, dates, messages, progress, notes with auto notes and quick paste, signature, print preview
+windows-app	(none)	Stays with the Windows app	Shell	7	7	S	Nothing in the web app yet: said so, with where to do it
+helper	(program)	Local helper	Shell	4	5	L	The small program on a Windows computer for devices, printers and local programs
+gone	(none)	Falls away	Shell	0	0	S	Mechanics of a Windows program, or a window that nothing opens
+central	(none)	Central Manager	Shell	7	7	L	A separate program of the Windows app for several databases; counted apart
+server-tool	(none)	Server tools	Shell	0	0	S	Work of the server's administrator, done on the server
+schedule	/appointments/book	Appointment book	Appointments	1	2	L	Day and week by operatory, drag and resize, pinboard, waiting room, provider bars, blockouts
+appointment	/appointments/{AptNum}	Appointment	Appointments	1	2	L	One appointment with procedures, times, lab, notes, communication; as panel beside the book or as page
+patient-appointments	/patients/{PatNum}/appointments	Patient appointments	Appointments	2	2	M	All appointments of a patient and family, make one, make recall, planned ones
+appointment-search	(panel of the book)	Find a time	Appointments	2	2	M	Openings that fit, simple and advanced
+confirmations	/appointments/confirmations	Confirmations	Appointments	2	2	M	Who to confirm, by call, text, e-mail or card
+recall	/appointments/recall	Recall list	Appointments	2	2	L	Patients due, reminders, reactivation
+worklist	/appointments/worklist	Unscheduled, Planned, ASAP	Appointments	2	2	M	Three lists of Appointment Lists as one page with a filter
+insurance-verification	/appointments/insurance-verification	Insurance verification	Appointments	2	5	M	Whose coverage is to be checked before the visit, with assignments
+provider-hours	/appointments/schedules	Schedules	Appointments	2	6	M	Hours, notes and holidays of providers and the practice
+lab-cases	/lab-cases	Lab cases	Appointments	3	3	M	All lab cases and one case
+schedule-print	(print)	Schedule on paper	Appointments	2	2	M	Schedule, routing slips, appointment cards
+schedule-copy	/offline	Copy of the schedule	Appointments	2	2	M	Today and the next working day when the server is away
+family	/patients/{PatNum}/family	Family	Family	1	2	L	Patient information, family, insurance, recall, referrals, fields; edited in place
+patient-edit	/patients/{PatNum}/edit	Patient information	Family	2	2	L	Everything of a patient; also a new patient or a whole family
+family-changes	(panel)	Family changes	Family	2	2	M	Move, guarantor, super family, clones, relationships
+patient-insurance	/patients/{PatNum}/insurance	Patient's insurance	Family	2	5	L	Plans of a patient, subscriber, benefits, eligibility, history, remaining
+insurance-plan	/insurance/plans/{PlanNum}	Insurance plan	Family	5	5	L	A plan with carrier, benefits, fees, substitution codes
+insurance-plans	/insurance/plans	Insurance plans	Family	5	5	M	List, combine, overrides
+eligibility	/patients/{PatNum}/eligibility	Eligibility	Family	2	5	M	Ask the payer, answer, raw message, history
+discount-plan	/insurance/discount-plans	Discount plans	Family	5	5	S	List, plan, subscribers
+patient-recall	(section of Family)	Recall of a patient	Family	2	2	S	Recalls of one patient and their edit
+referrals-patient	(section of Family)	Referrals of a patient	Family	2	2	S	Referred from and to, tracking
+commlog	(panel)	Commlog	Family	2	2	M	Write and read communication items
+communication	/patients/{PatNum}/communication	Communication	Family	2	7	M	Calls, texts, e-mail, letters and commlog of a patient in one line
+email-compose	(panel)	E-mail	Family	2	2	M	Write, template, attach, send
+text-message	(panel)	Text message	Family	2	2	S	Send a text, with templates and consent
+email	/email	E-mail inbox	Family	6	6	L	The practice's mailboxes
+letters	(panel)	Letters and labels	Family	2	2	M	Quick letter, letter merge, labels
+patient-forms	/patients/{PatNum}/forms	Forms	Family	2	2	M	Sheets, eForms and medical histories of a patient, import of answers
+form-fill	/forms/{SheetNum}	Fill a form	Family	2	3	L	Fill, sign, print a sheet or eForm
+tasks	/tasks	Tasks	Family	2	2	L	Lists, inbox, reminders, search
+task	/tasks/{TaskNum}	Task	Family	2	2	M	One task with notes, attachments, history; as panel or page
+account	/patients/{PatNum}/account	Account	Account	1	2	L	Ledger of patient and family, balances, notes, claims, plans, quick charges
+payment	/payments/{PayNum}	Payment	Account	2	2	L	Payment with its splits, as a guided page; receipt
+card-entry	(panel)	Card payment	Account	2	5	L	Terminal or hosted page of the card processor, saved cards
+adjustment	(panel)	Adjustment	Account	2	2	M	One or several adjustments
+procedure	/procedures/{ProcNum}	Procedure	Account	1	3	L	A procedure with fee, note, insurance estimates, materials; panel or page
+statement	(panel)	Statement	Account	2	2	M	Statement, receipt, invoice, limited statement, walkout
+payment-plan	/payment-plans/{PayPlanNum}	Payment plan	Account	5	5	L	Terms, charges, credits, signature
+repeat-charge	(panel)	Repeating charge	Account	5	5	S	Repeating charges of a patient
+cards	/patients/{PatNum}/cards	Saved cards	Account	5	5	M	Cards of a patient and their recurring charges
+income-transfer	/patients/{PatNum}/income-transfer	Income transfer	Account	5	5	M	Unearned income and transfers within a family
+claim	/claims/{ClaimNum}	Claim	Account	2	5	L	A claim with procedures, attachments, history, payments, status
+claim-payment	(section of Claim)	Claim payment entry	Account	5	5	L	Receive a claim by total or by procedure
+ortho-case	/patients/{PatNum}/ortho-case	Ortho case	Account	5	5	M	Ortho case, its visits and auto claims
+service-dates	(view of Account)	Service date view	Account	5	5	S	The ledger by date of service
+treatment-plan	/patients/{PatNum}/treatment-plan	Treatment Plan	Treatment Plan	1	3	L	Active and saved plans, priorities, estimates, remaining benefits, preauthorization
+treatment-sign	/treatment-plans/{TreatPlanNum}/sign	Sign a treatment plan	Treatment Plan	3	3	M	Show, compare options, sign on a tablet
+predetermination	(panel)	Predeterminations	Treatment Plan	5	5	S	Which to send, withdraw, answers
+chart	/patients/{PatNum}/chart	Chart	Chart	1	3	L	Tooth chart, procedure entry, progress notes, planned appointments
+progress-notes	(part of Chart)	Progress notes	Chart	1	3	L	Views, filters, notes in the row, group notes, signing
+tooth-chart	/patients/{PatNum}/chart/teeth	Tooth chart	Chart	1	3	L	Drawing of teeth, conditions, movements, drawings; also large in its own window
+perio	/patients/{PatNum}/perio	Perio chart	Chart	3	3	L	Exams by keyboard or voice, graphical chart
+medical	/patients/{PatNum}/medical	Medical	Chart	1	3	M	Problems, medications, allergies, family health, tobacco, vital signs
+prescriptions	/patients/{PatNum}/prescriptions	Prescriptions	Chart	3	3	M	Write, print, templates, alerts, monitoring service
+erx	(frame or window)	Electronic prescriptions	Chart	3	7	M	The prescribing vendor's page
+lab-case	/lab-cases/{LabCaseNum}	Lab case	Chart	3	3	S	One lab case
+ortho-chart	/patients/{PatNum}/ortho	Ortho chart	Chart	3	7	L	Tabs of ortho fields, hardware, prescriptions
+exam-sheets	(part of Forms)	Exam sheets	Chart	3	3	S	Exam sheets of a patient
+dictation	(panel)	Dictation and visit notes	Chart	3	7	L	Dictate, record a visit, review the draft
+decision-support	(panel)	Clinical decision support	Chart	7	7	M	Alerts, education material, triggers
+ehr	/patients/{PatNum}/ehr	EHR	Chart	7	7	L	Summaries, care plans, orders, encounters, vaccines, measures of a patient
+labs	/patients/{PatNum}/labs	Medical labs	Chart	7	7	M	Lab orders and results
+screening-chart	(part of Public health)	Screening chart	Chart	7	7	S	Teeth of a screening
+images	/patients/{PatNum}/images	Imaging	Imaging	1	4	L	Tree of categories, mounts, documents
+viewer	/images/{DocNum}	Image viewer	Imaging	1	4	L	One image or mount, enhance, draw, measure, compare; own window on a second monitor
+mount	(part of the viewer)	Mounts	Imaging	4	4	L	Create, fill, rearrange, regroup
+image-info	(panel)	Item info	Imaging	4	4	S	Category, date, teeth, provider, signature
+image-import	(part of Imaging)	Import, paste, scan	Imaging	2	4	M	Files, clipboard, tablet camera, scanner through the helper
+capture	/patients/{PatNum}/capture	Take X-rays and photos	Imaging	4	4	L	Sensor and intraoral camera through the helper, series into a mount
+unassigned-images	/images/unassigned	Unassigned captures	Imaging	4	4	S	Images whose patient is in doubt
+claim-attachments	(panel of Claim)	Claim attachments	Imaging	5	5	M	Choose, snip, annotate and send images with a claim
+manage	/manage	Manage	Manage	1	6	M	The day's buttons with their counts, time clock, messages
+claims-send	/insurance/claims	Send Claims	Manage	5	5	L	Claims waiting and sent, validate, print, history of transmissions
+claim-message	/insurance/messages/{EtransNum}	Transmission	Manage	5	5	M	One message to or from a payer, raw and readable
+insurance-payments	/insurance/payments	Batch insurance	Manage	5	5	L	Insurance payments with their claims
+eras	/insurance/eras	ERAs	Manage	5	5	L	Electronic remittances and their posting
+plan-import	/insurance/plan-import	Import of plans (834)	Manage	7	7	M	Members' file of an employer or payer
+deposits	/deposits	Deposits	Manage	5	5	M	Deposit slips
+billing	/billing	Billing	Manage	5	5	L	Choose, review, print and send statements
+billing-charges	/billing/charges	Finance, late and repeating charges	Manage	5	5	M	Runs of charges, their reports and undo
+recurring-cards	/billing/recurring-cards	Recurring card charges	Manage	5	5	M	The month's charges to saved cards, and history
+card-transactions	/billing/card-transactions	Card transactions	Manage	5	5	M	All card transactions, those in doubt, reconcile
+collections	/collections	Collections	Manage	5	5	L	Accounts receivable manager and the collection agency
+ortho-claims	/insurance/ortho-claims	Ortho auto claims	Manage	5	5	S	The month's ortho claims
+held-claims	/insurance/held	Claims held	Manage	5	5	M	Claims waiting for something, payer sites that need a person
+time-clock	(part of Manage)	Time clock	Manage	2	6	S	Clock in and out
+time-card	/time-cards/{EmployeeNum}	Time card	Manage	6	6	M	One employee's time card with edits
+time-cards	/time-cards	Manage time cards	Manage	6	6	M	All employees of a pay period, print, export
+messages	(panel)	Office messages	Manage	6	6	M	Short messages and lights between computers
+supplies	/supplies	Supply inventory	Manage	6	6	L	Supplies, orders, receiving, counts, stock
+equipment	/equipment	Equipment	Manage	6	6	S	List of equipment
+maintenance	/maintenance	Maintenance	Manage	6	6	M	Board of routine maintenance, records, history
+accounting	/accounting	Accounting	Manage	6	6	L	Chart of accounts, ledger of one, entries, reconcile, lock
+certifications	/certifications	Certifications	Manage	6	6	S	Employees' certificates
+daycare	/daycare	Daycare	Manage	7	7	M	Children, rooms, check-in
+workflow	/workflow	Workflow	Manage	6	6	L	Runs, history, jobs, templates
+wiki	(link)	Link to the practice's own site	Manage	6	6	S	A link in the menu; addresses in notes open that site
+kiosk	/kiosk	Kiosk	Manage	7	7	M	Forms on a screen for patients, and its manager
+public-health	/public-health	Public health screening	Manage	7	7	M	Screening groups and their entry
+dental-school	/school	Dental school	Manage	7	7	L	Courses, students, requirements, evaluations
+postcards	/postcards	Postcards	Manage	7	7	M	Patients for a mailing and its order
+reports	/reports	Reports	Reports	5	6	L	All standard reports, favorites, one search; each report has its address and its saved choices
+report	/reports/{Report}	A report	Reports	5	6	L	One page for every report: choices, table, totals, print, export
+graphs	/reports/graphs	Graphic reports	Reports	6	6	L	Dashboards of graphs
+patient-dashboard	(part of the frame)	Patient dashboards	Reports	7	7	M	Panels of a patient's facts beside each module
+laser-labels	/reports/labels	Laser labels	Reports	6	6	S	Sheets of labels
+special-reports	/reports/{Report}	Reports with a file	Reports	7	7	M	Files for authorities and measures (UDS, state programs)
+crm	/crm	CRM	CRM	7	7	L	Inbox, contacts, calls, texts, voicemail
+softphone	(panel)	Phone	CRM	7	7	L	Calls in the browser
+procedure-codes	/lists/procedure-codes	Procedure codes	Lists	2	6	L	Codes with fees, notes, settings, tools; also the picker
+list-clinical	/lists/clinical	Problems, medications, allergies	Lists	3	6	M	Definitions with merge
+code-systems	/lists/code-systems	Code systems	Lists	7	7	M	SNOMED, ICD, LOINC, RxNorm and others, import
+contacts	/lists/contacts	Contacts	Lists	6	6	S	Addresses of the practice
+referrals	/lists/referrals	Referrals	Lists	2	6	M	Referral sources, merge
+carriers	/lists/carriers	Insurance carriers	Lists	5	5	M	Carriers, combine, payer IDs
+employers	/lists/employers	Employers	Lists	5	5	S	Employers
+providers	/lists/providers	Providers	Lists	6	6	M	Providers, students, merge, their numbers
+employees	/lists/employees	Employees	Lists	6	6	S	Employees
+clinics	/lists/clinics	Clinics	Lists	6	6	M	Clinics and their own settings
+pharmacies	/lists/pharmacies	Pharmacies	Lists	3	6	S	Pharmacies
+places	/lists/places	Sites, counties, zip codes, states	Lists	6	6	S	Small lists
+laboratories	/lists/laboratories	Laboratories	Lists	3	6	S	Laboratories and turnaround
+setup	/setup	Setup	Setup	6	6	M	All settings on one page with a search, grouped as the old menu
+preferences	/setup/preferences/{Page}	Preferences	Setup	6	6	L	The practice's single choices, by module
+definitions	/setup/definitions/{Category}	Definitions	Setup	6	6	M	Lists of types, colors and categories
+display-fields	/setup/display-fields	Display fields	Setup	6	6	M	Columns of the grids, ortho chart tabs
+practice	/setup/practice	Practice	Setup	6	6	S	Name, address, providers by default
+setup-appointments	/setup/appointments/{Page}	Setup of appointments	Setup	6	6	L	Operatories, views, types, rules, fields, confirmations, recall, reactivation
+online-scheduling	/setup/appointments/online	Online scheduling	Setup	6	6	M	Rule sets for booking online
+setup-insurance	/setup/insurance/{Page}	Setup of insurance	Setup	6	6	L	Claim forms, clearinghouses, categories, filing codes, blue book, payer IDs, predeterminations
+claim-form-editor	/setup/insurance/claim-forms/{ClaimFormNum}	Claim form editor	Setup	7	7	L	Place of each field on the form
+setup-patients	/setup/patients/{Page}	Setup of patients	Setup	6	6	M	Patient fields, required fields
+fees	/setup/fees	Fee schedules	Setup	6	6	L	Fee schedules, groups, tools, import and export of fees
+setup-account	/setup/account/{Page}	Setup of accounts	Setup	6	6	M	Allocations, templates of payment plans, dunning, billing defaults
+setup-cards	/setup/cards	Setup of card processors	Setup	5	5	M	Accounts of the processors, terminals
+setup-chart	/setup/chart/{Page}	Setup of the chart	Setup	6	6	L	Procedure buttons, auto codes, code groups, perio, ortho, prescriptions
+auto-notes	/setup/notes	Auto notes and quick paste	Setup	3	6	M	Texts and prompts for notes
+setup-imaging	/setup/imaging/{Page}	Setup of imaging	Setup	4	6	M	Categories, mounts, devices, shared sensor settings
+mount-editor	/setup/imaging/mounts/{MountDefNum}	Mount editor	Setup	4	4	M	Layout of a mount
+setup-manage	/setup/manage/{Page}	Setup of the office	Setup	6	6	L	Automation, e-mail accounts and templates, inventory, messages, tasks, time cards, reports
+setup-crm	/setup/crm	Setup of the CRM	Setup	7	7	S	Lines, texts, greetings and reasons of the CRM
+forms-setup	/setup/forms	Sheets, eForms and letters	Setup	6	6	M	Lists of forms and letter templates, rules when due
+sheet-editor	/setup/forms/sheets/{SheetDefNum}	Sheet editor	Setup	7	7	L	Layout of a sheet
+eform-editor	/setup/forms/eforms/{EFormDefNum}	eForm editor	Setup	7	7	L	Fields of an eForm
+security	/setup/security	Security	Setup	6	6	L	Users, groups, permissions, lock date, badges, links to Windows accounts
+devices	/setup/devices	Shared devices	Setup	6	6	M	Tablets and kiosks of the front desk, paired computers and their helpers
+this-computer	/setup/this-computer	This computer	Setup	2	4	M	Density, shared or own, printers by kind of paper, scanner, camera, sensor, helper
+program-links	/setup/program-links	Program links	Setup	6	6	L	Other programs and their settings
+setup-dictation	/setup/dictation	Setup of dictation	Setup	7	7	M	Devices, words, reviewers
+setup-ehr	/setup/ehr	Setup of EHR	Setup	7	7	M	Triggers, education material, vaccines, provider keys
+setup-advanced	/setup/advanced/{Page}	Advanced setup	Setup	6	7	M	Features, scheduled processes, host keys, HIE, HL7
+hl7	/setup/hl7	HL7	Setup	7	7	L	Definitions and messages
+setup-wizard	/setup/wizard	Setup wizard	Setup	7	7	M	First setup of a practice, step by step
+translation	/setup/translation	Language translation	Setup	7	7	M	Texts for patients in other languages
+audit	/audit	Audit trail	Tools	6	6	M	The security log, also of one record
+merge	/tools/merge/{Kind}	Merge	Tools	6	6	M	Patients, providers, referrals, medications and others: one page with a kind
+tools	/tools/{Tool}	Tools	Tools	6	6	M	Small jobs on the whole practice: status setter, lock procedures, telephone numbers, income transfers of many families
+database-maintenance	/tools/maintenance	Database maintenance	Tools	6	6	M	Checks and fixes that the server runs
+backup	/tools/backup	Backup	Tools	6	6	S	When the server was last backed up, back up now

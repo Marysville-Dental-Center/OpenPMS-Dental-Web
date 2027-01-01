@@ -1,0 +1,1084 @@
+Class	Page	Form	Size	Reason	Does
+FormASAP	worklist	section	M		Fill openings from patients and recalls wanting an earlier visit
+FormAdvertisingPatientList	postcards	section	M		Choose who gets the mailing by age, status, visits and more
+FormAdvertisingPostcardsSend	postcards	page	M		Pick design and patients, check the cost, order, follow or cancel
+FormAdvertisingPostcardsSetup	program-links	setup	S		PostcardMania account per clinic, sending defaults, test the connection
+FormAlertCategorySetup	setup-manage	setup	S		List alert categories and copy one to adapt it
+FormAlerts	alerts	page	M		Read, open, acknowledge, resolve or delete alerts
+FormApptBreak	appointment	dialog	S		Choose broken procedure, then unscheduled list, pinboard or leave in place
+FormApptConflicts	setup-appointments	section	S		Appointments in conflict after operatory changes; print, send to pinboard
+FormApptEdit	appointment	page	L		Edit procedures, length, status, providers, notes and lab of a visit
+FormApptFieldDefs	setup-appointments	setup	S		List and order the practice's own appointment fields
+FormApptPrintSetup	schedule-print	dialog	M		Choose times, columns, colors and pages, then print schedule or routing slips
+FormApptProcs	gone	gone	-	not in use in the Windows app	Add procedures to an appointment
+FormApptRules	setup-appointments	setup	S		List rules that prevent double booking of procedure codes
+FormApptSearchAdvanced	appointment-search	panel	M		Find openings by dates, times, providers, blockout and view
+FormApptTypeEdit	setup-appointments	setup	M		Name, color, required procedures, blockouts and time pattern of a type
+FormApptTypes	setup-appointments	setup	S		List and order appointment types and how they are used
+FormApptViewEdit	setup-appointments	setup	L		Choose operatories, providers, row contents and sizes of a view
+FormApptViews	setup-appointments	setup	S		List and order views per clinic, set the time increment
+FormApptsOther	patient-appointments	page	L		See all family appointments; make, schedule, recall, pin or jump to one
+FormAutoNoteControlEdit	auto-notes	setup	S		Name, type and answer choices of a prompt
+FormAutoNoteControls	gone	gone	-	not in use in the Windows app	List the prompts of auto notes
+FormAutoNoteEdit	auto-notes	setup	M		Write an auto note's text and insert prompts
+FormAutoNoteExport	auto-notes	dialog	S		Pick auto notes and download them as a file
+FormAutoNoteResponsePicker	auto-notes	picker	S		Pick an auto note to follow from a prompt's answer
+FormAutoNotes	auto-notes	setup	M		Arrange auto notes in categories; add, import and export
+FormBenefitEdit	insurance-plan	inline	M		Set one benefit's category or code, percent, amount, quantity and period
+FormBenefitElectHistory	eligibility	section	S		Past electronic benefit requests of a plan and their answers
+FormBenefitFrequencies	gone	gone	-	not in use in the Windows app	List all frequency limits of a plan
+FormBenefitFrequencyEdit	insurance-plan	inline	S		Set code group, quantity, frequency and treatment area of a limit
+FormBlockoutCutCopyPaste	schedule	panel	M		Copy, paste, repeat or clear a day's or week's blockouts
+FormCalendar	shared	shared	S		Pick a date from a calendar
+FormCarrierCombine	carriers	dialog	S		Choose which of the selected carriers to keep
+FormCarrierEdit	carriers	panel	M		Name, address, phone, payer ID and claim options of a carrier
+FormCarriers	carriers	page	M		Search, add, combine and pick insurance carriers
+FormClinicEdit	clinics	panel	M		Addresses, phone, default providers, e-mail, specialties and region of a clinic
+FormClinics	clinics	page	M		List, order and add clinics; move patients between them
+FormCloneAdd	family-changes	dialog	S		Make a clone of a patient with specialty, provider and clinic
+FormCommPrefPicker	ehr	picker	S		Pick a communication preference for an EHR patient list
+FormConfirmList	confirmations	page	L		Call, text, e-mail or print cards, and set confirmation status
+FormConfirmationSetup	setup-appointments	setup	S		Message texts, statuses and default send methods for confirming
+FormContactEdit	contacts	inline	S		Name, category, phone, fax and notes of a contact
+FormContacts	contacts	page	S		Look up and add addresses by category
+FormCounties	places	section	S		List, add and delete counties
+FormDiscountPlanEdit	discount-plan	panel	M		Fee schedule, adjustment type, yearly maximum and frequency limits
+FormDiscountPlanMerge	merge	section	S		Combine one discount plan into another
+FormDiscountPlanSubEdit	patient-insurance	panel	M		Give a patient a discount plan with dates, or drop it
+FormDiscountPlans	discount-plan	page	S		List, add and pick discount plans
+FormDisplayFieldCategories	display-fields	setup	S		Choose which grid's columns to set
+FormDisplayFieldEdit	display-fields	inline	S		Change a column's heading and width
+FormDisplayFieldOrthoEdit	display-fields	inline	M		Set an ortho column's heading, type, width and pick list
+FormDisplayFields	display-fields	setup	M		Choose and order the columns of one grid
+FormDisplayFieldsOrthoChart	display-fields	setup	M		Arrange ortho chart tabs and their columns
+FormElectIDEdit	setup-insurance	inline	S		Carrier name, payer ID and comments of one entry
+FormElectIDs	setup-insurance	setup	S		Search, add and pick electronic payer IDs
+FormEligibilityResponseDisplay	eligibility	section	S		Read a payer's answer on one patient's coverage
+FormEmailAddressEdit	setup-manage	setup	L		Servers, sign-in, Google or Microsoft authorization and options of a mailbox
+FormEmailAddresses	setup-manage	setup	S		List mailboxes and choose the defaults; also a picker
+FormEmailAutographEdit	setup-manage	setup	S		Write an e-mail signature used by the practice
+FormEmailCertRegister	setup-manage	dialog	S		Upload a Direct certificate and trust anchor for an address
+FormEmailDigitalSignature	email	dialog	S		Check who signed a message and trust the signer
+FormEmailEdit	email-compose	section	M		Format an e-mail as HTML with pictures, links and tables
+FormEmailInbox	email	page	L		Read, search, sort, reply to and file the practice's mail
+FormEmailMessageEdit	email-compose	panel	L		Write, attach, use a template and signature, send; read a sent message
+FormEmailSkipped	recall	dialog	S		See which selected patients got no e-mail, and why
+FormEmailTemplateEdit	setup-manage	setup	M		Subject, text, replacement fields and attachments of a template
+FormEmployers	employers	page	S		Search, add, combine and delete employers
+FormFamilyBalancer	tools	section	L		Balance all families by transfers; run and follow the job
+FormFamilyHealthEdit	medical	inline	S		Record a relative's relationship, name and problem
+FormFamilyMemberSelect	gone	gone	-	not in use in the Windows app	Select a family member
+FormFieldDefLink	setup-patients	setup	S		Hide chosen appointment or patient fields in certain places
+FormFormPatEdit	patient-forms	section	S		Read or delete a patient's old questionnaire answers
+FormGmailApiSetup	program-links	setup	S		Enter the practice's own Google application for Gmail mailboxes
+FormGuardianEdit	gone	gone	-	not in use in the Windows app	Edit a family relationship
+FormHouseCalls	confirmations	helper	S	local files: the other program reads the file from a folder on the computer	Export a date range of appointments for the House Calls program
+FormInsBenefitNotes	insurance-plan	inline	S		Read or edit long benefit notes
+FormInsBenefits	insurance-plan	section	L		Maximums, deductibles, percentages, frequencies, limits and waiting periods of a plan
+FormInsBlueBookRuleEdit	setup-insurance	inline	S		Set how far back a blue book rule looks
+FormInsBlueBookRules	setup-insurance	setup	M		Order and limit rules that estimate what insurance allows
+FormInsCatEdit	setup-insurance	inline	S		Name, default percent and type of a benefit category
+FormInsCatsSetup	setup-insurance	setup	M		Order benefit categories and their ranges of procedure codes
+FormInsEditLogs	insurance-plan	section	S		Who changed what on a plan, between two dates
+FormInsEditPatLog	patient-insurance	section	S		History of changes to a patient's coverage
+FormInsFilingCodeEdit	setup-insurance	inline	S		Name, electronic code, group and subtypes of a claim filing code
+FormInsFilingCodes	setup-insurance	setup	S		List, order and add claim filing codes
+FormInsHistSetup	patient-insurance	panel	M		Enter dates of earlier exams, cleanings and X-rays for limits
+FormInsPlan	insurance-plan	page	L		Edit plan, subscriber, patient's coverage, benefits and notes; request eligibility
+FormInsPlanConvert_7_5_17	gone	gone	-	mechanics: a question during the update of a very old database	Choose how old insurance plans are converted
+FormInsPlanSelectFam	patient-insurance	picker	S		Pick one of the family's insurance plans
+FormInsPlanSubstitution	insurance-plan	section	S		Choose procedure codes for which a plan pays a substitute
+FormInsPlans	insurance-plans	page	M		Search plans by employer or carrier, combine them, hide unused ones
+FormInsPlansMerge	insurance-plans	section	M		Compare similar plans and choose which one remains
+FormInsPlansMergeWarning	insurance-plans	dialog	S		See fields that differ and decide whether to combine
+FormInsRemain	patient-insurance	panel	M		See used, pending and remaining benefits of patient and family
+FormInsSpanEdit	setup-insurance	inline	S		First and last procedure code of a category's range
+FormInsVerificationList	insurance-verification	page	L		Assign, filter and mark coverage checks as done
+FormInsVerificationSetup	setup-insurance	setup	S		Days between checks and which visits need verification
+FormInstallAllocator_Provider	gone	gone	-	not in use in the Windows app	Set up an old tool that allocates income to providers
+FormInterventionEdit	ehr	panel	S		Record counseling or treatment offered, with code, date and refusal
+FormInterventions	ehr	section	S		List interventions recorded for a patient
+FormLanguageAndRegion	preferences	setup	S		Choose the practice's language and region for dates and money
+FormLanguagesUsed	preferences	setup	S		Choose the languages patients can have
+FormLetterEdit	forms-setup	inline	S		Write the text of a quick letter
+FormLetterMergeEdit	forms-setup	setup	M		Template, patient fields, category and image folder of a merge letter
+FormLetterMerges	letters	panel	L		Fill a letter template with patient data; preview, print, keep in chart
+FormLetters	forms-setup	setup	S		List, add, edit and delete quick letters
+FormMarkupTableEdit	email-compose	dialog	M		Edit rows, columns and cells of a table in page or e-mail
+FormMessageReplacementTextEdit	preferences	setup	S		Write payment plan terms with replacement fields
+FormMicrosoft365Setup	program-links	setup	S		Enter the practice's own Microsoft application for its mailboxes
+FormOperatories	setup-appointments	setup	M		List, order, add and combine operatories
+FormOperatoryEdit	setup-appointments	setup	M		Name, type, providers, clinic and hygiene use of an operatory
+FormOperatoryPick	setup-appointments	dialog	S		Choose which operatory remains after combining
+FormOrthoAutoClaims	ortho-claims	page	M		Review due ortho claims and create the selected ones
+FormPatFieldCheckEdit	family	inline	S		Check or clear a patient field
+FormPatFieldCurrencyEdit	family	inline	S		Enter an amount in a patient field
+FormPatFieldDateEdit	family	inline	S		Enter a date in a patient field
+FormPatFieldDefEdit	setup-patients	setup	M		Name, type and pick list of a patient field
+FormPatFieldDefs	setup-patients	setup	S		List and order the practice's own patient fields
+FormPatFieldEdit	family	inline	S		Enter text in a patient field
+FormPatFieldPickEdit	family	inline	S		Choose a patient field's value from its list
+FormPatientEdit	patient-edit	page	L		Name, address, phones, status, billing, providers, consent and more
+FormPatientEmailShared	report	report	S		List, print and export patients who share an e-mail address
+FormPatientForms	patient-forms	page	M		List, add, fill, import and prepare a patient's forms
+FormPatientListDiscount	discount-plan	section	S		See which patients have a discount plan
+FormPatientMerge	merge	page	M		Combine two charts of the same person into one
+FormPatientStatusTool	tools	section	M		Find patients by status and last visit, change their status together
+FormPlansForFamily	patient-insurance	section	S		See all insurance plans of the whole family
+FormPodiumSetup	program-links	setup	M		Podium account, when invitations go out, and to whom
+FormPopupDisplay	popups	dialog	S		Read a popup; silence it for minutes, hours or always; edit it
+FormPopupFade	shared	shared	S		Show a short message that fades by itself
+FormPopupsForFam	popups	panel	S		List, add and edit popups of patient and family
+FormPreAuthReminder	predetermination	dialog	S		Create a preauthorization now for planned work, or later
+FormPredeterminationSetup	setup-insurance	setup	M		Codes to send, waiting times, follow-up and task list
+FormProvidersMultiPick	shared	picker	S		Pick several providers, dentists or hygienists at once
+FormQuestionDefEdit	forms-setup	inline	S		Write one question of the questionnaire and choose its type
+FormQuestionDefs	forms-setup	setup	S		List and order the questions of the old questionnaire
+FormReactivationEdit	recall	panel	S		Status, note and do-not-contact of a patient to win back
+FormReactivationSetup	setup-appointments	setup	S		Statuses, contact intervals, limits and list defaults for reactivation
+FormRecallEdit	patient-recall	inline	S		Due date, interval, status, priority and note of a recall
+FormRecallList	recall	page	L		Filter due patients; send reminders, print cards, schedule, note contacts
+FormRecallListUndo	recall	dialog	S		Remove the reminder entries made for patients on one date
+FormRecallSetup	setup-appointments	setup	M		Reminder texts per language, intervals, counts and list defaults
+FormRecallTypeEdit	setup-appointments	setup	M		Triggers, interval, procedures and time pattern of a recall type
+FormRecallTypes	setup-appointments	setup	S		List recall types and which ones are special
+FormRecallsPat	patient-recall	section	S		List and add recalls of a patient; switch prophy and perio
+FormReferralMerge	merge	section	S		Combine one referral source into another
+FormReminderRuleEdit	setup-ehr	inline	S		Set criterion, value and message of an EHR reminder
+FormReminderRules	setup-ehr	setup	S		List the rules for EHR patient reminders
+FormReqAppt	appointment	section	S		Attach students' course requirements to an appointment
+FormReqFieldCondEdit	setup-patients	inline	M		Set when a patient field is required
+FormSchedule	provider-hours	page	L		See and print hours by month; copy, paste, clear
+FormScheduleBlockEdit	schedule	panel	S		Type, times, operatories and note of a blockout
+FormScheduleCopy	schedule-copy	page	M		See and print a day's appointments while the server is away
+FormScheduleDayEdit	provider-hours	panel	L		Set a day's provider and employee hours, notes and holidays
+FormScheduleEdit	provider-hours	inline	S		Start, stop, operatories and note of one block of hours
+FormSheetDef	sheet-editor	section	S		Description, font, page size and options of a sheet
+FormSheetDefDefaults	forms-setup	setup	S		Choose default sheets for statements, receipts, prescriptions and labels per clinic
+FormSheetDefEdit	sheet-editor	page	L		Place, align, copy and change a sheet's fields; languages and mobile layout
+FormSheetDefs	forms-setup	setup	M		List built-in and own sheets; copy, duplicate and open them
+FormSheetExport	forms-setup	dialog	S		Download a sheet's layout as a file
+FormSheetFieldAdd	sheet-editor	inline	S		Choose the kind of field to add to a sheet
+FormSheetFieldChart	sheet-editor	inline	S		Choose permanent or primary teeth and type of a screening chart
+FormSheetFieldCheckBox	sheet-editor	inline	M		Set a check box's linked field, value, group and required state
+FormSheetFieldComboBox	sheet-editor	inline	S		Set a drop-down's choices, linked field and place
+FormSheetFieldEditPatImage	form-fill	inline	S		Change or delete the patient picture shown on a form
+FormSheetFieldExam	sheet-editor	picker	S		Pick an exam sheet's field to show in static text
+FormSheetFieldGrid	sheet-editor	inline	S		Set a grid's place and growth on the sheet
+FormSheetFieldImage	sheet-editor	inline	M		Upload or choose a fixed picture and set its size
+FormSheetFieldInput	sheet-editor	inline	S		Set an input field's linked field, font and required state
+FormSheetFieldLine	sheet-editor	inline	S		Set a line's place, length and color
+FormSheetFieldOutput	sheet-editor	inline	S		Choose the patient data shown and its font
+FormSheetFieldPatImage	sheet-editor	inline	S		Choose the image category shown and its size
+FormSheetFieldRect	sheet-editor	inline	S		Set a rectangle's place, size and color
+FormSheetFieldSigBox	sheet-editor	inline	S		Set a signature box's place, size and required state
+FormSheetFieldSpecial	sheet-editor	inline	S		Set place and growth of special parts like the tooth chart
+FormSheetFieldStatic	sheet-editor	inline	M		Write fixed text with replacement fields, font and place
+FormSheetFillEdit	form-fill	page	L		Fill, sign, print, e-mail and save a sheet; change its patient
+FormSheetImport	patient-forms	section	L		Compare a form's answers with the chart and take over the chosen
+FormSheetImportEnumPicker	patient-forms	inline	S		Choose the value to import for a field with fixed choices
+FormSheetOutputFormat	form-fill	dialog	S		Choose paper copies and e-mail to patient, referral or lab
+FormSheetProcSelect	form-fill	picker	S		Pick the procedures a sheet is about
+FormSheetTools	forms-setup	section	S		Import or export sheet layouts as files
+FormStateAbbrEdit	places	inline	S		Name, abbreviation and Medicaid ID length of a state
+FormStateAbbrs	places	section	S		List, add and pick state abbreviations
+FormSubscriberMove	insurance-plans	section	M		Move all subscribers from one insurance plan to another
+FormSubscriberSelect	patient-insurance	picker	S		Pick the plan's subscriber from the family or other patients
+FormSubscribersList	insurance-plan	section	S		See the other subscribers of a plan
+FormTaskAttachmentEdit	task	inline	S		Attach an image or text to a task with a description
+FormTaskAttachments	task	section	S		List, open and add attachments of a task
+FormTaskEdit	task	page	L		Write, assign, date, link, answer and finish a task
+FormTaskHist	task	section	S		See earlier versions of a task and who changed it
+FormTaskInboxSetup	setup-manage	setup	S		Choose which task list is each user's inbox
+FormTaskListBlocks	me	section	S		Choose subscribed lists whose popups are silenced
+FormTaskListEdit	tasks	inline	S		Name, type and color of a task list, and what it's for
+FormTaskListSelect	tasks	picker	S		Pick one or several task lists or a user's inbox
+FormTaskNoteEdit	task	inline	S		Add, change or delete a note of a task
+FormTaskOptions	tasks	inline	S		Show finished or archived, collapse, sort; sound of blocked popups
+FormTaskPreferences	setup-manage	setup	S		Defaults for all tasks: filter, categories, tracking, reminders, attachment folder
+FormTaskSearch	tasks	section	M		Search tasks by text, user, list, dates and priority
+FormTaskSubscribers	tasks	inline	S		See who is subscribed to a task's list
+FormTasks	tasks	page	L		Work in all task lists and inboxes, with reminders
+FormTasksForAppt	appointment	section	S		List, open and add tasks of an appointment
+FormTaxAddress	patient-edit	inline	S		Enter the address that decides a patient's sales tax
+FormTerminal	kiosk	page	M		Patients fill out prepared forms on a screen
+FormTerminalManager	kiosk	section	M		See kiosks, load or clear a patient's forms, set the password
+FormTrackNext	worklist	section	M		List planned appointments not yet scheduled; find, pin or print
+FormTrackNextSetup	setup-appointments	setup	S		Default date range of the planned appointment list
+FormTranslation	translation	page	M		List the texts of a category with their translations
+FormTranslationCat	translation	section	S		Choose the category of texts to translate
+FormTranslationEdit	translation	inline	S		Write a text's translation and comments
+FormTxtMsgEdit	text-message	panel	S		Write and send a text to a patient, with replacement fields
+FormUnsched	worklist	page	M		List unscheduled and broken appointments; find, pin, print or delete
+FormUnschedListPatient	patient-appointments	section	S		Pick one of a patient's unscheduled appointments instead of a new one
+FormUnschedListSetup	setup-appointments	setup	S		Default date range of the unscheduled list
+FormUspsAddressSetup	program-links	setup	S		Keys for checking postal addresses, with a test
+FormWaitingRoom	schedule	section	S		See who waits and for how long; also in its own window
+FormWiki	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Read pages, follow links, search, edit, print, set a home page
+FormWikiAllPages	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Browse all pages with a preview; open or insert a link
+FormWikiCompare	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	See differences between two versions of a page
+FormWikiDrafts	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Continue, delete or publish saved drafts
+FormWikiEdit	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Write a page with markup, links, images and tables; save or draft
+FormWikiFileFolder	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Insert a link to a file or folder in a page
+FormWikiHistory	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	See and restore earlier versions of a page
+FormWikiIncomingLinks	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	See which pages link to this one
+FormWikiListEdit	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Edit a list's rows and columns; search and sort
+FormWikiListHeaders	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Names, widths, visibility and choices of a list's columns
+FormWikiListHistory	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	See and restore earlier states of a list
+FormWikiListItemEdit	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Edit one row of a wiki list
+FormWikiLists	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Choose or add a wiki list
+FormWikiSearch	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Search page titles and contents; restore archived pages
+FrmAddressCompare	patient-edit	dialog	S		Keep the typed address or take the postal service's version
+FrmAlertCategoryEdit	setup-manage	setup	S		Choose the types of alert in a category
+FrmApptBreakRequired	appointment	dialog	S		Say whether it was missed or cancelled before moving or deleting
+FrmApptFieldDefEdit	setup-appointments	inline	S		Name, type and pick list of an appointment field
+FrmApptFieldEdit	appointment	inline	S		Enter text in an appointment field
+FrmApptFieldPickEdit	appointment	inline	S		Choose an appointment field's value from its list
+FrmApptLists	worklist	section	S		Choose between recall, confirmations, planned, unscheduled, ASAP, radiology, verification
+FrmApptProvPrompt	schedule	dialog	S		Change the provider when a visit moves to another operatory
+FrmApptRuleEdit	setup-appointments	inline	S		Description, code range and active state of a booking rule
+FrmApptViewItemEdit	setup-appointments	inline	S		Text color and alignment of one line of a view
+FrmAuditOneType	audit	panel	S		See all logged actions on one record
+FrmAutoCodeLessIntrusive	procedure	dialog	S		Accept or refuse the code that fits the teeth or surfaces better
+FrmAutoNoteCompose	shared	shared	M		Choose auto notes and answer prompts to build a note
+FrmAutoNotePromptList	shared	shared	S		Choose one or several answers to an auto note's prompt
+FrmAutoNotePromptPreview	shared	shared	S		Check and change an answer's text before it is used
+FrmAutoNotePromptText	shared	shared	S		Type the answer to an auto note's prompt
+FrmBadgeEdit	security	inline	S		Give a user a badge number
+FrmBasicTemplate	gone	gone	-	mechanics: a building block for programmers	Empty template window
+FrmChartLetterProperties	letters	panel	M		Date, description, provider and signature of a chart letter; save PDF
+FrmColorDialog	shared	shared	S		Pick a color
+FrmCommItem	commlog	panel	M		Write type, mode, times and note of a contact; sign it
+FrmCommItemHistory	commlog	section	S		See earlier versions of a communication item
+FrmCommItemUserPrefs	me	section	S		Choose what a kept-open commlog clears after saving
+FrmCommReferral	referrals	panel	S		Note a contact with a referral source
+FrmCountyEdit	places	inline	S		Name and code of a county
+FrmCrmAddContact	crm	dialog	S		Enter a phone number for a new contact
+FrmCrmContact	crm	section	L		See a contact's calls, texts and notes; write, call, edit, link
+FrmCrmContactPick	crm	picker	S		Find the contact to merge into this one
+FrmCrmNoteVersions	crm	section	S		Read earlier versions of a note
+FrmCrmPatientComm	communication	page	M		Read a patient's calls, texts and notes in one line
+FrmCrmPatientMatch	crm	panel	M		Link a contact to an existing patient or create one
+FrmCrmSettings	setup-crm	setup	M		Change the CRM's settings
+FrmCrmTextPicture	crm	dialog	S		View pictures sent by text and save one to the chart
+FrmDatePicker	shared	shared	S		Jump to a month and year in a calendar
+FrmDecimalSettings	gone	gone	-	mechanics: a Windows setting of the computer; the web app formats amounts itself	Set decimal digits of amounts on this computer
+FrmEFormCheckBoxEdit	eform-editor	inline	M		Set a check box's label, linked field, conditions and layout
+FrmEFormDateFieldEdit	eform-editor	inline	S		Set a date field's label, linked field and conditions
+FrmEFormDef	eform-editor	section	S		Description, type, width, spacing and image category of an eForm
+FrmEFormDefEdit	eform-editor	page	L		Add and arrange fields and pages; languages, conditions, preview
+FrmEFormDefs	forms-setup	setup	M		List built-in and own eForms; copy, import and export them
+FrmEFormFieldChildren	eform-editor	inline	S		See which fields appear when this one is checked
+FrmEFormFieldPicker	eform-editor	picker	S		Pick another field of the form, as for a condition
+FrmEFormFillEdit	form-fill	page	L		Fill, sign, print and save an eForm; change its patient
+FrmEFormImportRuleEdit	gone	gone	-	not in use in the Windows app	Choose what an import rule does with a field
+FrmEFormImportRules	gone	gone	-	not in use in the Windows app	List rules for importing forms
+FrmEFormInsPickEdit	eform-editor	inline	S		Set label and insurance slot of an insurance question
+FrmEFormInsPickExisting	form-fill	inline	S		Choose one of the family's current or pending plans
+FrmEFormLabelEdit	eform-editor	inline	M		Write formatted text and set its conditions and layout
+FrmEFormMedicationListEdit	eform-editor	inline	S		Set title and column headings of a medication list
+FrmEFormPatientAdd	form-fill	inline	S		Add a family member with name and birth date
+FrmEFormPatientListEdit	eform-editor	inline	S		Set the label of a list of family members
+FrmEFormPatientPick	form-fill	inline	S		Choose the family members a form is for
+FrmEFormPicker	patient-forms	picker	S		Pick an eForm for a patient, or one to copy
+FrmEFormRadioButtonsEdit	eform-editor	inline	M		Set a question's choices, stored values, conditions and layout
+FrmEFormSetup	forms-setup	setup	S		Default spacing, and how typed problems and allergies are imported
+FrmEFormSigBoxEdit	eform-editor	inline	S		Set a signature box's label and conditions
+FrmEFormTextBoxEdit	eform-editor	inline	S		Set a text box's label, linked field, lines and conditions
+FrmEmailMasterTemplate	setup-manage	setup	S		Edit the HTML frame used by all formatted e-mails
+FrmEmployerEdit	employers	inline	S		Name of an employer
+FrmExternalLink	email-compose	inline	S		Insert a web link with its display text
+FrmFamilyMemberSelect	family	picker	S		Pick a member of the family
+FrmFont	eform-editor	inline	S		Set color, background and size of selected label text
+FrmFormsDueRuleEdit	forms-setup	inline	M		Set for whom and how often a form is due
+FrmFriendlyException	shared	shared	S		Read what went wrong, with details to copy
+FrmGuardianEdit	family-changes	inline	S		Relationship between two family members, and who is guardian
+FrmInsPendingReview	patient-insurance	panel	L		Check insurance from a form, match the plan, accept or reject
+FrmInsPlanSelect	insurance-plans	picker	M		Find a plan by employer, carrier, group or Trojan ID
+FrmInsSelectSubscr	patient-insurance	picker	S		Pick one of a subscriber's plans or start a new one
+FrmLicenseAccept	gone	gone	-	not in use in the Windows app	Read and accept a license
+FrmLogoffWarning	shell	dialog	S		Stay signed in before the automatic sign-out
+FrmMessageReplacements	shared	picker	S		Pick a replacement field for a message's text
+FrmMsgBoxCopyPaste	shared	shared	S		Read a long message; copy or print it
+FrmParagraph	eform-editor	inline	S		Set alignment, margin and indents of a label's paragraph
+FrmPatFieldPickItem	setup-patients	inline	S		Name, abbreviation and hidden state of a pick list choice
+FrmPatientAddAll	patient-edit	section	L		Enter a new family with insurance and referral on one page
+FrmPatientEditEmail	patient-edit	inline	S		Enter several e-mail addresses of a patient
+FrmPatientRaceEthnicity	patient-edit	inline	S		Choose a patient's races and ethnicities from the standard lists
+FrmPatientSelect	patient-select	panel	L		Search by name, phone, address, birth date and more; add patients
+FrmPopupAudit	popups	section	S		See earlier versions of a popup
+FrmPopupEdit	popups	panel	S		Write a popup for patient, family or super family; end it
+FrmPrintOptions	shared	shared	S		Choose printer, copies and pages before printing
+FrmPrintPreview	shared	shared	S		Look at pages before printing them
+FrmProcNoteMerge	progress-notes	dialog	M		Keep mine, keep theirs or merge when two people wrote
+FrmProcedureCodeGroups	workflow	setup	M		Group preparation and seat codes so claims wait for the seat
+FrmProgressAuto	shared	shared	S		See progress of a long job, and cancel it
+FrmProviderIdentEdit	providers	inline	S		A provider's ID number with one payer
+FrmProviderPick	shared	picker	S		Pick a provider or student
+FrmQuickPaste	auto-notes	setup	M		Arrange short texts in categories; insert one into a note
+FrmQuickPasteCat	auto-notes	inline	S		Name a category and choose where it is the default
+FrmQuickPasteNoteEdit	auto-notes	inline	S		Write a quick paste text and its abbreviation
+FrmRecallMessageEdit	setup-appointments	inline	S		Edit a long reminder or confirmation text
+FrmRefAttachEdit	referrals-patient	panel	M		Date, procedure, status and note of a patient's referral; slip
+FrmReferralEdit	referrals	panel	M		Name, specialty, address, slip and contacts of a referral source
+FrmReferralSelect	referrals	page	M		Search, add and pick doctors, patients and other referral sources
+FrmReferralsPatient	referrals-patient	section	M		List and add referrals from and to; print slips
+FrmSchedulingRuleEdit	online-scheduling	setup	L		Appointment types, providers, hours and limits for online booking
+FrmSchedulingRules	online-scheduling	setup	M		List rule sets for booking online and switch them on
+FrmSheetFieldGridType	sheet-editor	picker	S		Choose which grid to put on a sheet
+FrmSheetPicker	patient-forms	picker	S		Pick one or several sheets for a patient
+FrmSheetSetup	forms-setup	setup	S		Choose whether consent forms show in a patient's forms
+FrmSiteEdit	places	inline	S		Address, contact, provider and place of service of a site
+FrmSites	places	section	S		List, search and pick sites
+FrmTaskFilter	tasks	inline	M		Filter tasks by date, patient, clinic or region
+FrmUserGroupEdit	security	setup	S		Name, add or delete a user group
+FrmUserGroupPicker	security	picker	S		Pick a user group for students or instructors
+FrmUserPick	shared	picker	S		Pick one or several users
+FrmUserSetting	me	section	S		Choose whether closing and logging off ask first
+FrmWikiListAdvancedSearch	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Choose the columns to search in a list
+FrmWikiRename	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Give a page its title
+FrmWikiSetup	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Master page, page links and read-only copy of the wiki
+FrmWikiTableHeaders	wiki	gone	-	ended: the wiki leaves the Windows app too; a link to the practice's own site takes its place	Names and widths of a page table's columns
+FrmZipCodeEdit	places	inline	S		Zip code with city, state and frequent use
+FrmZipCodes	places	section	S		List, add and delete zip codes
+FrmZipSelect	places	picker	S		Pick the city for a zip code
+FrmZoom	gone	gone	-	mechanics: the browser zooms	Scale the program's text and windows on this computer
+FormAccountPick	accounting	picker	S		Choose an account of the chart of accounts, inactive ones if wanted
+FormAccounting	accounting	page	M		Chart of accounts with balances on a date; add, edit, lock, export
+FormAccountingAutoPayEdit	accounting	setup	S		Link a payment type to the accounts staff may choose
+FormAccountingSetup	accounting	setup	M		Choose deposit software, deposit accounts, income account and automatic payment entries
+FormAdjMulti	adjustment	panel	M		Add adjustments to several procedures at once, by amount or percent
+FormAdjust	adjustment	panel	M		Enter or change one adjustment: type, amount, provider, procedure, note
+FormAdjustSelect	payment	picker	S		Choose the adjustment that a payment split pays, with amounts left
+FormAdjustmentPicker	procedure	picker	S		Choose an existing adjustment to attach to the procedure
+FormAllocationsSetup	setup-account	setup	M		Rules for linking payments, adjustments and unearned income to procedures and providers
+FormAmountEdit	account	dialog	S		Type one amount asked for by another step
+FormArManager	collections	page	L		Overdue accounts: filter, send to the agency, suspend, reinstate, exclude
+FormBilling	billing	page	L		Created statements: review, edit, print, e-mail, text or send electronically
+FormBillingDefaults	setup-account	setup	M		Default billing filters, statement notes, messages and ways of sending
+FormBillingOptions	billing	section	L		Choose whose statements to create: dates, balances, billing types, messages
+FormBillingTypeMerge	merge	section	S		Move all patients of one billing type to another
+FormCCDPrint	claim-message	section	L		Read and print a Canadian carrier's answer, dentist's or patient's copy
+FormCanadaOutstandingTransactions	claims-send	dialog	S		Ask a Canadian network or carrier for outstanding answers
+FormCanadaPaymentReconciliation	claims-send	dialog	S		Ask a Canadian carrier for the payments of a date
+FormCanadaSummaryReconciliation	claims-send	dialog	S		Ask a Canadian carrier or network for a day's summary
+FormCardTransactionSettle	card-transactions	panel	M		Say whether a transaction in doubt was charged, and record it
+FormCardTransactions	card-transactions	page	M		All card transactions by date, patient, company; void, return, settle
+FormCardWait	card-entry	section	S		Wait for the terminal; stop waiting and choose what happens if approved
+FormCareCredit	card-entry	panel	M		Start CareCredit for the patient: application, lookup, transactions, reports
+FormCareCreditSetup	setup-cards	setup	M		Connection values, merchant numbers and promotions for CareCredit
+FormCareCreditTransactions	card-transactions	section	M		CareCredit transactions and application answers by date, with payments
+FormCareCreditWeb	card-entry	panel	M		CareCredit's own page for an application, lookup or purchase
+FormCertEmployee	certifications	inline	S		Record the date and note when an employee completed a certification
+FormCertificationEdit	certifications	setup	S		Name, category and wiki page of one certification
+FormCertificationSetup	certifications	setup	S		List of certifications by category, in the order wanted
+FormCertifications	certifications	page	M		Grid of employees and certifications, by employee or by certification
+FormChargeRun	billing-charges	section	S		Go on with or undo a run of charges not finished
+FormClaimAttachHistory	claim-attachments	section	S		Attachments already sent with a claim: view and check status
+FormClaimAttachPasteDXC	claim-attachments	section	M		Paste or drop images, describe them, and send them with a claim
+FormClaimAttachPasteDXCItem	claim-attachments	inline	S		Title, type and date of one pasted attachment
+FormClaimAttachSnipDXC	claim-attachments	helper	M	mechanics: snipping another program's window needs the computer; pasting works in the browser	Snip a picture from the screen, describe it, send with the claim
+FormClaimAttachment	claim-attachments	panel	M		Gather images and a narrative for a claim and send them
+FormClaimAttachmentItemEdit	claim-attachments	inline	S		Title, type, date and orientation of one image for a claim
+FormClaimCreate	claim	picker	S		Choose the insurance plan and relationship for a new claim
+FormClaimCustomTrackingUpdate	claim	panel	S		Add custom tracking status, error and note to one or several claims
+FormClaimEdit	claim	page	L		Claim with procedures, dates, providers, payments, attachments, history; send or print
+FormClaimFormEdit	claim-form-editor	page	L		Place and edit the fields on a claim form over its background
+FormClaimFormItemEdit	claim-form-editor	panel	S		Choose the field, format or image of one item on the form
+FormClaimForms	setup-insurance	setup	M		List of claim forms: copy, import, export, default, reassign plans
+FormClaimOverpay	claim-payment	section	S		Record expected supplemental over- or underpayments of the insurance by procedure
+FormClaimPayBatch	insurance-payments	section	L		One insurance payment with its claims: attach, detach, scan EOB, compare totals
+FormClaimPayEdit	insurance-payments	panel	M		Amount, type, check number, dates, carrier of one insurance payment
+FormClaimPayEditOld	gone	gone	-	not in use in the Windows app	Insurance check with amount, bank, date and its claims
+FormClaimPayList	insurance-payments	page	M		List of insurance payments by date, carrier and clinic; add one
+FormClaimPayPreAuth	claim-payment	section	S		Enter the payer's estimates of a preauthorization by procedure
+FormClaimPayTotal	claim-payment	section	L		Enter insurance paid, deductible and write-off by procedure
+FormClaimPrint	claim	section	L		See a claim on its form, then print or save as PDF
+FormClaimProc	claim	panel	L		Insurance estimate and payment of one procedure: fee, percent, deductible, write-off
+FormClaimProcBlueBookLog	claim	inline	S		History of how the allowed amount was estimated from earlier payments
+FormClaimReports	claims-send	section	M		Get the reports of a clearinghouse and import them
+FormClaimResend	claim	dialog	S		Say whether to resend the claim as original or as replacement
+FormClaimsHeld	held-claims	page	L		Claims held, to mail or failed: retry, send by mail or fax
+FormClaimsSend	claims-send	page	L		Claims waiting and sent: validate, send, print, history, reports
+FormClearinghouseEdit	setup-insurance	setup	L		One clearinghouse: format, sign-in, identifiers, paths, services, by clinic
+FormClearinghousePayerEdit	setup-insurance	panel	M		One payer of a clearinghouse: ID, name, what it supports
+FormClearinghousePayers	setup-insurance	setup	M		Payers of a clearinghouse and how claims go to each
+FormClearinghouses	setup-insurance	setup	M		List of clearinghouses, defaults and automatic receiving of reports
+FormClerriSetup	program-links	setup	S		Turn Clerri on by clinic, with its keys and button
+FormClockEventEdit	time-card	panel	M		One clock event: times in and out, break, adjustments, overtime, note
+FormCreditCardEdit	cards	panel	M		One saved card with its recurring charge, dates, procedures and plan
+FormCreditCardManage	cards	page	M		Saved cards of a patient in order; add, edit, move, delete
+FormCreditRecurringCharges	recurring-cards	page	L		Cards due this month: choose, charge, see results, print
+FormCreditRecurringDateChoose	payment	dialog	S		Choose the month that a recurring payment counts for
+FormDashboardEditCell	graphs	dialog	S		Filter and group one graph of the dashboard
+FormDashboardEditTab	graphs	page	L		Tabs of graphs; arrange, add, refresh and save them
+FormDashboardNamePrompt	graphs	inline	S		Name a new tab of graphs
+FormDefaultCCProcs	setup-cards	setup	S		Procedures allowed for recurring charges when a card is added
+FormDepositEdit	deposits	panel	L		Deposit slip: choose payments, total, print, e-mail, send to QuickBooks
+FormDeposits	deposits	page	S		List of deposit slips by date and clinic; add one
+FormDispensary	dental-school	section	M		Check supplies out to students and back in
+FormDunningEdit	setup-account	panel	S		One message by age of account, billing type and insurance status
+FormDunningSetup	setup-account	setup	S		List of messages for overdue statements, with filters
+FormEbillSetup	setup-account	setup	M		Vendor, sign-in, addresses and card choices for electronic statements, by clinic
+FormEdgeExpressPayPage	card-entry	panel	M		The processor's own page where the card number is typed
+FormEdgeExpressSetup	setup-cards	setup	M		Accounts, terminals and choices of Global Payments V1 by clinic
+FormEdgeExpressTrans	card-entry	helper	M	mechanics: the terminal choice speaks to the processor's program on the computer	Choose sale, return or void, terminal or typed card, signature, receipt
+FormEdsValidation	claims-send	panel	M		Problems found in claims for EDS; correct, check again or send
+FormEmployeeEdit	employees	panel	S		Name, contact, payroll ID and reporting line of an employee
+FormEmployeeSelect	employees	page	S		List of employees; add, hide, delete unused
+FormEquipment	equipment	page	S		List of equipment by purchase or sale date, for property tax
+FormEquipmentEdit	equipment	panel	S		One piece of equipment: serial number, dates, cost, value, location
+FormEtrans270EBraw	eligibility	inline	S		Raw text of one benefit line of the payer's answer
+FormEtrans270Edit	eligibility	section	L		Payer's answer on benefits; import chosen lines into the plan
+FormEtrans277Edit	claim-message	section	S		Payer's status answer: claims accepted and rejected, with amounts
+FormEtrans834Import	plan-import	page	M		Choose the folder and file of members to import
+FormEtrans834Preview	plan-import	section	M		Check members, patients and plans found in the file, then import
+FormEtrans835ClaimEdit	eras	panel	M		One claim of an ERA: amounts, adjustments, remarks, balancing, print
+FormEtrans835ClaimPay	eras	panel	L		Check and change an ERA claim's amounts by procedure, then post
+FormEtrans835ClaimSelect	eras	picker	M		Find the patient's claim that belongs to an ERA claim
+FormEtrans835Edit	eras	section	L		One ERA: payment, claims, adjustments; match, post, finalize, print
+FormEtrans835PickEob	eras	picker	S		Choose one of the EOBs contained in an ERA
+FormEtrans835PickEra	eras	picker	S		Choose one of several ERAs that hold the same claim
+FormEtrans835ProcEdit	eras	inline	M		One procedure of an ERA claim: paid, adjustments, remarks
+FormEtrans835s	eras	page	L		List of ERAs by date, status, carrier, amount; post several automatically
+FormEtransEdit	claim-message	page	M		One message sent or received, its acknowledgment, note and attachments
+FormFeeEdit	procedure-codes	inline	S		Change one fee of a procedure code in a schedule
+FormFeeSchedGroupEdit	fees	panel	M		Clinics that share a fee schedule's fees
+FormFeeSchedGroups	fees	section	S		List of clinic groups by fee schedule
+FormFeeSchedTools	fees	section	L		Copy, clear, raise, round, import, export fees; update estimates
+FormFeeScheds	fees	page	M		Fee schedules in order; add, hide, clean up, by type
+FormFeesForIns	fees	section	M		Find plans with the wrong fee schedule or type and change them
+FormFinanceCharges	billing-charges	page	L		Run or undo finance or billing charges on overdue accounts
+FormGlobalPaymentsV2	card-entry	panel	L		Sale, return or void by terminal, page or saved card
+FormGlobalPaymentsV2Setup	setup-cards	setup	M		Accounts, terminals and test switch of Global Payments V2 by clinic
+FormGraphics	gone	gone	-	mechanics: the browser draws the tooth chart itself	Choose how this computer draws the tooth chart
+FormIncomeTransferManage	income-transfer	page	L		Propose and save transfers between providers, procedures and unearned income
+FormInsAdj	patient-insurance	inline	S		Insurance and deductible already used elsewhere in the benefit year
+FormInsPayFix	database-maintenance	section	S		Create insurance payments for received claims that have none attached
+FormInsPlansOverrides	insurance-plans	section	M		Set for many plans whether a procedure code is billed
+FormInstallmentPlanEdit	account	panel	S		Agreement of a guarantor: date, first payment, monthly amount, APR
+FormInventorySetup	setup-manage	setup	S		Turn stock tracking on and set its choices
+FormInvoiceItemSelect	statement	section	S		Choose the procedures and adjustments of an invoice
+FormJournal	accounting	section	M		Register of one account: entries by date, search, add, reconcile
+FormJournalEntryEdit	accounting	inline	S		One line of a transaction: account, debit or credit, memo, check number
+FormLateCharges	billing-charges	section	L		Run or undo late charges on accounts after statements
+FormLimitedStatementSelect	statement	section	M		Choose the procedures, payments and claims of a limited statement
+FormMaintBoard	maintenance	page	M		Maintenance overdue, due soon and coming; record it as done
+FormMaintFieldEdit	maintenance	inline	S		Name, type, unit and limits of one result to record
+FormMaintHistory	maintenance	section	M		Past maintenance of one or all items, with results; print
+FormMaintItemEdit	maintenance	setup	L		One item: schedule, reminder, person, checklist, results, pictures
+FormMaintRecordEdit	maintenance	panel	M		Record maintenance done: date, checklist, results, files, note
+FormMaintWorkDays	maintenance	setup	S		Weekdays that count as work days for due dates
+FormMaterialsUsed	procedure	panel	M		Confirm the supplies used in completed procedures: quantities, lots, scan
+FormOnlinePayments	card-transactions	section	S		Payments patients made online, processed or waiting, by date
+FormPatienteBill	gone	gone	-	not in use in the Windows app	Send statements to an outside electronic billing company
+FormPayConnect2	card-entry	panel	L		Run a card through PayConnect by terminal, page or saved card
+FormPayConnect2iFrame	card-entry	panel	S		PayConnect's own page where the card number is typed
+FormPayConnectSetup	setup-cards	setup	M		Accounts, payment types, terminals of PayConnect by clinic
+FormPayPeriodEdit	setup-manage	inline	S		Start, end and payday of one pay period
+FormPayPeriodManager	setup-manage	setup	M		Generate many pay periods: weekly, every two weeks, monthly
+FormPayPlan	payment-plan	section	L		Older plans with a fixed schedule: terms, charges, credits, signature
+FormPayPlanChargeEdit	payment-plan	inline	S		One charge of a plan: date, provider, principal, interest, note
+FormPayPlanChargeSelection	payment-plan	section	S		Choose which charges of a plan to edit or set to zero
+FormPayPlanCredits	payment-plan	section	M		Attach procedures and credits to an older plan
+FormPayPlanDynamic	payment-plan	page	L		Plan of a patient: production, terms, charges, overcharge, signature, print
+FormPayPlanRecalculate	payment-plan	dialog	S		Recalculate an older plan: prepay or pay on principal, interest
+FormPayPlanSelect	payment	picker	S		Choose the payment plan a payment or claim belongs to
+FormPayPlanTemplateEdit	setup-account	panel	S		Terms of one payment plan template
+FormPayPlanTemplates	setup-account	setup	S		Templates of payment plans by clinic; also chosen from a plan
+FormPaySimple	card-entry	panel	L		Run a card or bank payment through PaySimple; return, void, receipt
+FormPaySimpleSetup	setup-cards	setup	M		Accounts and payment types of PaySimple by clinic
+FormPaySplitEdit	payment	panel	L		One split: amount, patient, provider, procedure, plan, unearned type
+FormPayTerminalEdit	setup-cards	inline	S		Name and ID of one card terminal
+FormPayment	payment	page	L		Payment with type, amount, splits, card, receipt, deposit, accounting entry
+FormPaymentPlanOptions	payment-plan	inline	S		How often an older plan charges: weekly, monthly, quarterly
+FormPayorTypeEdit	family	inline	S		Start date, payer type and note of one line
+FormPayorTypes	family	panel	S		History of who pays for the patient, by date
+FormPrepaymentEdit	gone	gone	-	not in use in the Windows app	Empty window for a prepayment
+FormProcTPEdit	treatment-plan	panel	S		One procedure of a saved treatment plan: priority, fee, estimates
+FormProdSelect	payment-plan	picker	S		Choose unpaid procedures and adjustments for a payment plan
+FormQBAccountSelect	deposits	dialog	S		Choose deposit and income accounts for sending a deposit to QuickBooks
+FormQuery	report	section	L		Result of a report as a table: sort, totals, print, export
+FormQueryEdit	gone	gone	-	ended: queries typed in SQL end in the Windows app too; built-in reports and chosen fields stay	Title, text, file name and release of one saved query
+FormQueryFavorites	gone	gone	-	ended: queries typed in SQL end in the Windows app too; built-in reports and chosen fields stay	List of saved queries: search, run, add, edit, delete
+FormQueryMonitor	gone	gone	-	mechanics: a web page sends no database queries of its own	Watch and log the queries the program sends
+FormQueryParser	gone	gone	-	ended: queries typed in SQL end in the Windows app too; built-in reports and chosen fields stay	Fill in the values a saved query asks for, then run
+FormQuickBooksOnlineAuthorization	accounting	section	S		Finish connecting QuickBooks Online after consent at the vendor's site
+FormQuickBooksOnlineSetup	accounting	setup	M		Connect QuickBooks Online; choose the accounts and classes staff may pick
+FormQuickBooksSetup	accounting	helper	M	mechanics: QuickBooks Desktop runs on the computer; its choices are a setup page	Connect QuickBooks Desktop: company file, accounts, classes
+FormReconcileEdit	accounting	panel	M		Mark entries against a bank statement until the difference is zero
+FormReconciles	accounting	section	S		List of an account's reconciles; add one
+FormRecurringChargeFailEmailTemplate	preferences	inline	S		Subject and text of the e-mail sent when a card fails
+FormRecurringChargesHistory	recurring-cards	section	M		Past recurring charges by date and status; repeat, open, delete
+FormRepeatChargeEdit	repeat-charge	panel	M		Procedure, amount, start, stop, frequency and card of a charge
+FormRepeatChargeEditMulti	billing-charges	section	S		Change the amount of one repeating procedure for many patients
+FormRepeatChargesUpdate	billing-charges	section	S		Run the repeating charges that are due
+FormReportComplex	report	page	L		Result of a report: table, groups, totals, print, export
+FormReportCustom	gone	gone	-	ended: report files end in the Windows app too; built-in reports stay	Run the practice's own report file (RDL): choices, pages, print
+FormReportForRdl	gone	gone	-	not in use in the Windows app	Viewer for report files (RDL)
+FormReportSetup	setup-manage	setup	M		Which reports show, order, permissions by group, defaults, reporting server
+FormReport_GuarantorAllocationCheck	gone	gone	-	not in use in the Windows app	Trial report of payment allocation for one guarantor
+FormReport_ProviderIncomeReport	gone	gone	-	not in use in the Windows app	Empty window for provider income from allocated payments
+FormReportsFiltered	reports	section	S		Only the reports marked as favorites
+FormReportsMore	reports	page	M		All standard reports by group; choose the period; open one
+FormRpAccountingBalanceSheet	report	report	S		Assets, liabilities and equity as of a date
+FormRpAccountingGenLedg	report	report	S		Entries of all accounts for a range of dates
+FormRpAccountingProfitLoss	report	report	S		Income and expenses for a range of dates
+FormRpActivePatients	report	report	S		Patients with completed procedures in a period, by provider and billing type
+FormRpAdjSheet	report	report	S		Adjustments by date, provider, clinic and type
+FormRpAging	report	report	M		Balances by age, family, provider, billing type, with insurance estimates
+FormRpAppointments	report	report	M		Appointments of a period with phones, by provider, status and clinic
+FormRpArizonaPrimaryCareEligibility	special-reports	report	M		Save Arizona's eligibility file of the patients of a period
+FormRpArizonaPrimaryCareEncounter	special-reports	report	M		Save Arizona's encounter file of the visits of a period
+FormRpBirthday	report	report	M		Patients with birthdays in a period; list, greeting, postcards
+FormRpBrokenAppointments	report	report	M		Broken appointments by provider and clinic, by procedure, adjustment or status
+FormRpCapitation	report	report	S		Use of capitation plans by carrier and dates
+FormRpClaimNotSent	report	report	M		Claims not sent by date and status; open the claim or account
+FormRpConfirm	confirmations	report	S		Choose fields for a printed list of the appointments selected
+FormRpCustomAging	report	report	L		Aging with a choice of what counts, by patient or family
+FormRpDPPOvercharged	report	report	M		Plans that charged more than their production; choose and correct them
+FormRpDentalSealantMeasure	special-reports	report	S		Yearly UDS measure of sealants for children
+FormRpDiscountPlan	report	report	S		Patients with a discount plan, by plan
+FormRpEraAutoProcessed	report	report	M		ERAs posted automatically and their results; acknowledge, open the claim
+FormRpFinanceCharge	report	report	S		Finance charges entered in a period, by billing type and provider
+FormRpHiddenPaySplits	report	report	S		Payment splits of hidden unearned types by provider and clinic
+FormRpInsAging	report	report	M		Insurance estimates outstanding by age, carrier, provider and billing type
+FormRpInsCo	report	report	S		List of insurance plans, by the first letters of the carrier
+FormRpInsOverpaid	report	report	S		Procedures where insurance and write-off exceed the fee
+FormRpInsPayPlansPastDue	report	report	M		Insurance payment plans behind, by days late; open the account
+FormRpInsPendingSupplementals	report	report	M		Supplemental insurance amounts still expected; open the claim
+FormRpLaserLabels	laser-labels	page	M		Choose patients or birthdays and print a sheet of labels
+FormRpNetProdDetail	report	report	M		Each change to net production by date, provider and clinic
+FormRpNewPatients	report	report	S		New patients with first production, referral and address
+FormRpOutstandingIns	report	report	L		Claims sent but not received, by days: assign, track, print, export
+FormRpPHRawPop	special-reports	report	S		Table of public health population data for a period
+FormRpPHRawScreen	special-reports	report	S		Table of public health screening data for a period
+FormRpPPOwriteoffs	report	report	S		Write-offs of PPO plans in a period, by claim or by carrier
+FormRpPatPortionUncollected	report	report	M		Patient portions of completed procedures not yet paid; open the account
+FormRpPatients	report	report	L		Build a patient list from chosen fields and conditions
+FormRpPayPlans	report	report	M		Payment plans with principal, paid, due and balance
+FormRpPaySheet	report	report	M		Payments by date, type, provider, clinic; patient and insurance
+FormRpPrescriptions	report	report	S		Prescriptions by patient or drug
+FormRpPresentedTreatmentProduction	report	report	M		Production from presented treatment plans, by presenter, detail or totals
+FormRpPrintPreview	shared	shared	S		Preview of a printout before printing
+FormRpProcCodes	report	report	S		List of procedure codes with the fees of a schedule
+FormRpProcNotBilledIns	report	report	M		Completed procedures not on a claim; create the claims from it
+FormRpProcNote	report	report	M		Procedures with missing, unfinished or unsigned notes; open the patient
+FormRpProcOverpaid	report	report	M		Procedures paid or adjusted beyond their fee; open the account
+FormRpProcSheet	report	report	S		Production grouped by procedure code, for chosen providers and clinics
+FormRpProcedures	report	report	S		Each completed procedure of a period, by provider and clinic
+FormRpProdGoal	report	report	M		Production against the providers' goal for a period
+FormRpProdInc	report	report	L		Production and income: daily, monthly, annual, by provider and clinic
+FormRpProviderPayroll	report	report	M		Figures for paying providers by pay period, summary or by patient
+FormRpRecall	recall	report	S		Choose fields for a printed list of the recalls selected
+FormRpReceivablesBreakdown	report	report	M		How receivables changed day by day, by provider and clinic
+FormRpReferralAnalysis	report	report	S		Referral sources with patients, production and income
+FormRpReferrals	report	report	M		Build a list of referrals from chosen fields and conditions
+FormRpRouting	schedule-print	section	S		Print routing slips of a date for chosen providers
+FormRpServiceDateView	service-dates	section	M		Charges with the credits applied to each, grouped by service date
+FormRpStatement	gone	gone	-	not in use in the Windows app	Preview of a statement
+FormRpTreatPlanPresentationStatistics	report	report	S		Totals of presented treatment plan procedures and their production, by presenter
+FormRpTreatmentFinder	report	report	L		Patients with unscheduled treatment and insurance left; letters, labels, export
+FormRpUdsPlus	special-reports	report	M		UDS+ counts of visits and patients; save the patient file
+FormRpUdsPlusSetup	special-reports	setup	S		Procedure codes counted on each UDS dental line
+FormRpUnearnedIncome	report	report	M		Unearned income: accounts, allocations, line items, net
+FormRpUnfinalizedInsPay	report	report	M		Insurance payments not finalized; create, open or delete them
+FormRpWriteoffSheet	report	report	S		Insurance write-offs by date, provider and clinic
+FormStatementChoices	statement	inline	S		Choose the kind of statement, each with a short description
+FormStatementOptions	statement	panel	L		Dates, mode, notes and choices of one statement; preview, print, send
+FormSupplierEdit	supplies	panel	S		One supplier: phone, customer ID, website, sign-in, note
+FormSuppliers	supplies	section	S		List of suppliers; add one
+FormSupplies	supplies	section	M		Supplies by category and supplier; search, order, sort, add to orders
+FormSupplyAdjust	supplies	inline	S		Add to or take from the stock, with a reason
+FormSupplyCount	supplies	section	M		Count the stock on the shelf and post the differences
+FormSupplyEdit	supplies	panel	M		One supply: supplier, category, price, level wanted, on hand, barcode
+FormSupplyInventory	supplies	page	M		Supplies running low, with the way to orders, counts, equipment
+FormSupplyOrderEdit	supplies	panel	S		One order: date placed, shipping, total, person, note
+FormSupplyOrderItemEdit	supplies	inline	S		Quantity, price and arrival of one item of an order
+FormSupplyOrders	supplies	section	M		Orders by supplier with their items; new, print, receive
+FormSupplyProcCodes	setup-manage	setup	M		Supplies that each procedure code uses by default
+FormSupplyProcPendings	supplies	section	S		Completed procedures whose materials are not confirmed yet
+FormSupplyReceive	supplies	section	M		Enter what arrived of an order, with lots and expiry dates
+FormSupplyStock	supplies	section	S		Lots, expiry dates and every stock movement of one supply
+FormSupplyUsageReport	report	report	S		Use and cost of supplies in a period, by item or procedure
+FormTimeAdjustEdit	time-card	panel	S		Add or take hours, overtime or time off, with a note
+FormTimeCard	time-card	page	M		Hours, breaks, overtime and notes of an employee by pay period
+FormTimeCardManage	time-cards	page	L		All employees' hours of a pay period: calculate, print, payroll export
+FormTimeCardRuleEdit	setup-manage	panel	S		Overtime and rate rule for employees by hours or time of day
+FormTimeCardSetup	setup-manage	setup	M		Pay periods, overtime rules and choices for time cards
+FormTransactionEdit	accounting	panel	L		One transaction with its entries, invoice attached, in balance
+FormTransworldSetup	program-links	setup	M		Connection, client IDs and choices of the Transworld agency by clinic
+FormTsiHistory	collections	section	M		Messages exchanged with the collection agency, by patient and date
+FormUserQuery	gone	gone	-	ended: queries typed in SQL end in the Windows app too; built-in reports and chosen fields stay	Write a query, run it, save it as favorite, export
+FormXChargeReconcile	card-transactions	section	M		Import X-Charge's list and compare it with the payments entered
+FormXConnectValidation	claims-send	panel	M		Problems DentalXChange found in claims; correct, check again or send
+FormXWeb	card-entry	panel	M		Return money to the card of a payment made online
+FormXWebTransactions	card-transactions	section	M		Patient Portal payments by date and clinic; void, return, open
+FormXchargeSetup	setup-cards	setup	M		Program path, accounts and choices of X-Charge by clinic
+FormXchargeTokenTool	database-maintenance	helper	S	mechanics: X-Charge is a program on the computer	Check that the cards saved at X-Charge are still valid
+FormXchargeTrans	card-entry	helper	S	mechanics: X-Charge is a program on the computer	Choose sale, return or void, with signature, receipt and saved card
+FrmAccountEdit	accounting	panel	S		Name, type, bank number, color, active state of an account
+FrmAccountingLock	accounting	inline	S		Date before which no accounting entry may change
+FrmApiSettingEdit	setup-advanced	inline	S		Change one setting of the service, with hint and limits
+FrmBackupReminder	backup	section	S		Answer how backups are made, kept and proved
+FrmChildCareMap	daycare	page	L		Rooms with children and teachers in them, ratios; move them
+FrmChildCheckIn	daycare	section	M		Check children in and out, by badge or from lists
+FrmChildCheckInBadge	daycare	panel	S		Check in or out the children belonging to a scanned badge
+FrmChildEdit	daycare	panel	S		One child: name, birth date, room, badge, notes, authorized people
+FrmChildMapLog	daycare	section	S		Who was in a classroom at a chosen date and time
+FrmChildParentEdit	daycare	inline	S		Name, badge and notes of one parent
+FrmChildParentLinkEdit	daycare	inline	S		Relationship to a child and whether pickup is allowed
+FrmChildParents	daycare	picker	S		Choose a parent from the list, or add one
+FrmChildRoomEdit	daycare	inline	S		Name of a room, children allowed per teacher, notes
+FrmChildRoomLogEdit	daycare	inline	S		Correct one entry: child, teacher or ratio, room, time
+FrmChildRoomLogs	daycare	section	S		Entries of a classroom for a date; add one, snapshot
+FrmChildRooms	daycare	section	S		List of classrooms; add one
+FrmChildTeacherSelect	daycare	picker	S		Choose a teacher for a room
+FrmChildren	daycare	section	S		List of children; add, edit, choose one
+FrmClearinghouseIntervention	held-claims	panel	M		Answer what a payer's site asked for, or mark it done
+FrmFamilyBalancerSetup	income-transfer	setup	S		When and how the family balancer runs by itself
+FrmFeeSchedEdit	fees	panel	S		One fee schedule: description, type, hidden, global, notes
+FrmFeeSchedNoteEdit	fees	inline	S		One dated note of a fee schedule and its clinics
+FrmFeeSchedNotes	fees	section	S		Dated notes of one fee schedule
+FrmInsFilingCodeSubtypeEdit	setup-insurance	inline	S		Name of one subtype of a claim filing code
+FrmPayPlansClose	tools	section	S		Close all payment plans paid off, with or without insurance plans
+FrmQueryFilters	gone	gone	-	mechanics: belongs to the Query Monitor, which falls away	Groups of texts that hide queries from the Query Monitor
+FrmStatementSendSetup	setup-account	setup	S		Whether new statements are sent by e-mail or text
+FrmSupplyNeededEdit	supplies	inline	S		Note of a supply that is running low
+FrmWorkflow	workflow	page	L		Runs, history, jobs, templates: run now, preview, turn on, edit
+FrmWorkflowForm	workflow	panel	M		Settings of one job or template, with preview
+FrmWorkflowGrid	workflow	section	S		Choose a kind of job, or look at items of a run
+FrmWorkflowRows	workflow	inline	S		Add, change, delete and order the rows of one setting
+BasicTemplate	gone	gone	-	mechanics: a building block for programmers	Blank window that programmers copy from
+FormAbout	about	page	S		Read version, server details and licenses
+FormAdoptDatabase	server-tool	gone	-	server: done once by the administrator on the server	Take over a restored copy of a database
+FormAllergyDefEdit	list-clinical	inline	S		Edit an allergy type with its codes, hide it
+FormAllergyEdit	medical	inline	S		Edit a patient's allergy: reaction, date, active, patient's own entry
+FormAllergySetup	list-clinical	section	M		List allergy types, add, hide, merge; also pick one
+FormAudit	audit	page	M		Search the security log by date, user, patient, permission
+FormAuditOrtho	ortho-chart	panel	S		Read who changed ortho chart entries and when
+FormAutoCode	setup-chart	setup	S		List auto codes, add and delete
+FormAutoCodeEdit	setup-chart	setup	M		Edit an auto code with its codes and conditions
+FormAutoItemEdit	setup-chart	inline	S		Choose a code and the conditions when it applies
+FormAutomation	setup-manage	setup	S		List automation rules: trigger and action
+FormAutomationConditionEdit	setup-manage	inline	S		Set one condition of an automation rule
+FormAutomationEdit	setup-manage	setup	M		Edit a rule: trigger, codes, conditions, what happens
+FormBackup	backup	page	M		See the last backup, start one, remove old log entries
+FormCDSILabResult	setup-ehr	inline	S		Set the lab result that triggers a decision support alert
+FormCDSIntervention	decision-support	panel	S		Read decision support alerts for a patient, open their sources
+FormCDSSetup	setup-ehr	setup	S		Choose which users see which kinds of decision support
+FormCameraSettings	this-computer	helper	M	mechanics: the camera is attached to this computer	Choose camera, picture size, buttons and keys for this computer
+FormCdsTriggerEdit	setup-ehr	setup	M		Define a trigger: problems, medications, labs, vitals; its message and source
+FormCdsTriggers	setup-ehr	setup	S		List decision support triggers, add and edit
+FormCentralChooseDatabase	central	windows	S	a program of its own for several databases, counted apart	Choose the Central Manager's own database
+FormCentralConnectionEdit	central	windows	S	a program of its own for several databases, counted apart	Edit how one practice database is reached
+FormCentralConnectionGroupEdit	central	windows	S	a program of its own for several databases, counted apart	Put practice databases into a group
+FormCentralConnectionGroups	central	windows	S	a program of its own for several databases, counted apart	List groups of practice databases
+FormCentralConnections	central	windows	S	a program of its own for several databases, counted apart	List practice databases, add, order, choose some
+FormCentralGroupPermEdit	central	windows	S	a program of its own for several databases, counted apart	Limit a group's permission by date or days
+FormCentralLogOn	central	windows	S	a program of its own for several databases, counted apart	Sign in to the Central Manager
+FormCentralManager	central	windows	L	a program of its own for several databases, counted apart	See all practice databases, their state, open one, run tools
+FormCentralPasswordChange	gone	gone	-	not in use in the Windows app	Change the Central Manager's password
+FormCentralPasswordCheck	gone	gone	-	not in use in the Windows app	Ask for the Central Manager's password
+FormCentralPatientSearch	central	windows	M	a program of its own for several databases, counted apart	Find a patient in all practice databases
+FormCentralPatientTransfer	central	windows	M	a program of its own for several databases, counted apart	Copy patients from one practice database to others
+FormCentralProdInc	central	windows	M	a program of its own for several databases, counted apart	Production and income of several practice databases together
+FormCentralReportSetup	central	windows	S	a program of its own for several databases, counted apart	Choose which groups may run which reports
+FormCentralSecurity	central	windows	M	a program of its own for several databases, counted apart	Edit central users, groups, permissions and lock date; sync them
+FormCentralUserEdit	central	windows	S	a program of its own for several databases, counted apart	Edit a central user: name, groups, password, hidden
+FormCentralUserGroupEdit	central	windows	S	a program of its own for several databases, counted apart	Rename or delete a central user group
+FormCentralUserGroups	gone	gone	-	not in use in the Windows app	List central user groups
+FormCentralUserPasswordEdit	central	windows	S	a program of its own for several databases, counted apart	Set a central user's password
+FormCentralUserSettings	central	windows	S	a program of its own for several databases, counted apart	Choices of the signed-in central user
+FormChartView	progress-notes	panel	M		Define a chart view: what shows, which columns, which dates
+FormChartViewDateFilter	progress-notes	inline	S		Limit notes to a date range
+FormChooseDatabase	gone	gone	-	mechanics: the browser opens one address, the server knows its database	Choose database server, name and user
+FormCodeGroupEdit	setup-chart	inline	S		Edit a code group: name, codes, where it is used
+FormCodeGroups	setup-chart	setup	S		List and order code groups for benefits, exams, x-rays
+FormCodeSystemsImport	code-systems	section	M		Import or update code systems and value sets, see their counts
+FormComboPicker	shared	shared	S		Long list of a drop-down field with search and multiple choice
+FormCommandLinePassOff	gone	gone	-	not in use in the Windows app	Hand command line arguments to a running program
+FormComputers	devices	section	S		List known computers, remove old ones, reset their settings
+FormConnectionLost	shell	shared	S		Notice that the server is away, retry until it answers
+FormContinuityOfCareDocument	ehr	dialog	S		Save or print a patient's continuity of care document
+FormCpts	code-systems	picker	S		Search CPT codes and pick one
+FormCvxs	code-systems	picker	S		Search vaccine codes and pick one
+FormDashboardWidgetSetup	patient-dashboard	setup	M		Design patient dashboards, copy, choose who may open them
+FormDashboardWidgets	patient-dashboard	picker	S		Choose a patient dashboard to open
+FormDatabaseMaintConvPayDates	database-maintenance	section	S		Find income transfers from a conversion, date them on its day
+FormDatabaseMaintInvalidChars	database-maintenance	section	S		Find and remove characters that cannot be shown
+FormDatabaseMaintTemp	gone	gone	-	not in use in the Windows app	Look for old damage by comparing with a backup
+FormDatabaseMaintenance	database-maintenance	page	L		Run checks and fixes, tools, hide checks, read earlier runs
+FormDatabaseMaintenancePat	database-maintenance	section	M		Run the checks and fixes for one patient
+FormDefEdit	definitions	inline	S		Edit a definition: name, value, color, hidden, delete
+FormDefEditBlockout	definitions	inline	S		Edit a blockout type: name, color, whether it blocks scheduling
+FormDefEditImages	definitions	panel	S		Edit an image category and where it is used
+FormDefinitionPicker	shared	picker	S		Pick one or several definitions of a category
+FormDefinitions	definitions	page	M		List categories and their entries, order, hide, add
+FormDentalSchoolSetup	dental-school	setup	S		Set user groups for students and instructors, open scales and evaluations
+FormDictationLeave	dictation	dialog	S		Decide on lines not yet added before leaving the patient
+FormDiseaseDefEdit	list-clinical	inline	S		Edit a problem type with its codes, hide it
+FormDiseaseDefMerge	list-clinical	dialog	S		Choose which of several problem types stays
+FormDiseaseDefs	list-clinical	section	M		List problem types, search, sort, merge; also pick one
+FormDomainUserPick	security	picker	S		Pick a Windows account for a user
+FormDoseSpotPropertyEdit	program-links	inline	S		Edit a clinic's DoseSpot ID and key
+FormDrCeph	gone	gone	-	not in use in the Windows app	Add details of a patient for Dr. Ceph
+FormDrugManufacturerSetup	setup-ehr	setup	S		List vaccine manufacturers
+FormDrugUnitSetup	setup-ehr	setup	S		List units of drug amounts
+FormEClinicalWorks	program-links	setup	M		Set up the link with eClinicalWorks: mode, folders, options
+FormEHR	ehr	page	M		See a patient's measures and open summaries, orders, vaccines, encounters
+FormEcwDiag	program-links	windows	M	server: it reads the other program's own database directly	Check the link with eClinicalWorks for known problems
+FormEcwDiagAdv	program-links	windows	S	server: it reads the other program's own database directly	Look into tables of the eClinicalWorks link
+FormEditTestModeOverrides	gone	gone	-	test: values for a test database	Override settings while testing
+FormEduResourceEdit	setup-ehr	inline	S		Set when an education link is offered, and its address
+FormEduResourceSetup	setup-ehr	setup	S		List education links by problem, medication, lab result
+FormEhrAmendmentEdit	ehr	panel	S		Record a request to amend: source, dates, accepted, scanned document
+FormEhrAmendments	ehr	section	S		List a patient's requests to amend the record
+FormEhrAptObsEdit	appointment	inline	S		Edit one observation of a visit: question, value, unit
+FormEhrAptObses	appointment	section	S		List observations of an appointment, export them as HL7
+FormEhrCarePlanEdit	ehr	inline	S		Edit a care plan entry: goal, instructions, date
+FormEhrCarePlans	ehr	section	S		List a patient's care plans
+FormEhrClinicalSummary	ehr	section	M		Make a visit's clinical summary, print, export, record it was given
+FormEhrEduBrowser	decision-support	panel	S		Show and print an education page, record it was given
+FormEhrEduResourcesPat	decision-support	section	S		List education material that fits the patient, and what was given
+FormEhrElectronicCopy	ehr	section	S		Record a request for an electronic copy, provide it
+FormEhrEncryption	ehr	panel	S		Encrypt or decrypt a text and send it
+FormEhrExportCCD	ehr	dialog	S		Choose which parts go into the exported summary
+FormEhrGrowthCharts	medical	section	M		Show a child's height and weight as growth charts, print
+FormEhrHash	ehr	panel	S		Make a text's hash and send it
+FormEhrLabImageEdit	labs	picker	S		Choose images that belong to a lab order
+FormEhrLabNoteEdit	labs	inline	S		Edit comments of a lab order or result
+FormEhrLabOrderEdit2014	labs	panel	L		Edit a lab order with specimen, results, notes, images
+FormEhrLabOrderImport	labs	dialog	M		Import lab results from a message, match patient and orders
+FormEhrLabOrders	labs	section	S		List a patient's lab orders, add, import
+FormEhrLabPanelEdit	labs	panel	M		Edit a 2011 lab panel with specimen and results
+FormEhrLabPanelImport	gone	gone	-	not in use in the Windows app	Import lab results of the 2011 edition
+FormEhrLabPanels	labs	section	S		List a patient's 2011 lab panels, send them
+FormEhrLabResultEdit	labs	inline	S		Edit a 2011 lab result: test, value, unit, flag
+FormEhrLabResultEdit2014	labs	panel	M		Edit a lab result with value type, range, flags, notes
+FormEhrLabSpecimenEdit	labs	inline	S		Edit a lab specimen: type, condition, collection time
+FormEhrMeasureCalc	special-reports	report	M		Calculate a provider's EHR measures for a period, print
+FormEhrMeasureCalcDetail	special-reports	panel	S		Explain one measure and list its patients
+FormEhrMeasureEventEdit	ehr	inline	S		Edit one recorded event, such as a tobacco assessment
+FormEhrMeasureEvents	ehr	section	S		List events recorded for EHR measures
+FormEhrMedicalOrderLabEdit	ehr	panel	S		Edit a 2011 lab order with its panels, discontinue it
+FormEhrMedicalOrderRadEdit	ehr	panel	S		Edit a 2011 radiology order, discontinue it
+FormEhrMedicalOrders	ehr	section	S		List a patient's 2011 lab and radiology orders
+FormEhrNotPerformed	ehr	section	S		List care that was not performed, by kind
+FormEhrNotPerformedEdit	ehr	panel	S		Record what was not performed and why
+FormEhrPatListElementEdit	gone	gone	-	not in use in the Windows app	Set a condition of the 2011 patient list
+FormEhrPatListResults	gone	gone	-	not in use in the Windows app	Show the results of the 2011 patient list
+FormEhrPatientConfidentialPrefEdit	ehr	inline	S		Choose how a patient wants confidential contact
+FormEhrPatientExport	special-reports	report	S		Choose patients and export their summaries as files
+FormEhrPatientSelectSimple	gone	gone	-	not in use in the Windows app	Pick a patient while importing 2011 lab results
+FormEhrPatientSmoking	gone	gone	-	not in use in the Windows app	Record tobacco use and counseling
+FormEhrProviderKeyEdit	setup-ehr	inline	S		Enter a provider's EHR key and year
+FormEhrProviderKeys	setup-ehr	setup	S		List providers' EHR keys by year
+FormEhrReminders	ehr	section	S		See reminders due for a patient, send and record them
+FormEhrSettings	setup-ehr	setup	M		Set default encounter and pregnancy codes, alert level, automatic summaries
+FormEhrSetup	setup-ehr	page	S		Entry to all EHR settings and code imports
+FormEhrSummaryCcdEdit	ehr	panel	S		Read a received summary of care, start reconciling
+FormEhrSummaryOfCare	ehr	section	M		Send, receive, import and export summaries of care
+FormEhrTimeSynch	setup-ehr	setup	S		Compare the server's clock with a time server
+FormEhrVaccinePatEdit	ehr	panel	M		Edit a vaccine given: type, amount, lot, provider, observations
+FormEhrVaccines	ehr	section	S		List a patient's vaccines, export or send them as HL7
+FormEncounterEdit	ehr	inline	S		Edit an encounter: date, provider, code, note
+FormEncounterTool	setup-ehr	dialog	S		Insert encounters for procedures of a date range
+FormEncounters	ehr	section	S		List a patient's encounters
+FormErx	erx	page	M		Prescribe on the vendor's own screens for this patient
+FormErxSetup	program-links	setup	L		Set up DoseSpot or NewCrop: accounts, clinics, providers
+FormEvaluationCriterionDefEdit	dental-school	inline	S		Edit a criterion: text, grading scale, points, category
+FormEvaluationDefEdit	dental-school	setup	M		Design an evaluation: course, scale, criteria in order
+FormEvaluationDefs	dental-school	setup	S		List evaluation designs, copy one, filter by course
+FormEvaluationEdit	dental-school	panel	M		Grade a student by criteria, with notes and total grade
+FormEvaluationReport	dental-school	report	S		Evaluations by course, instructor and student for a period
+FormEvaluations	dental-school	section	S		List evaluations, filter, add one
+FormExamSheets	exam-sheets	page	S		List a patient's exam sheets, add one, filter by type
+FormFileMonitor	gone	gone	-	mechanics: the browser reads no image folder itself	Watch this program's reads and writes of image files
+FormFilePicker	shared	picker	S		Pick files of the practice or of this computer
+FormFrame	gone	gone	-	mechanics: a building block for programmers	Window frame around the program's controls
+FormGlidewellAcctEdit	program-links	inline	S		Edit a Glidewell account: number, key, providers who use it
+FormGlidewellSetup	program-links	setup	S		Turn on Glidewell lab cases, list its accounts
+FormGlobalSecurity	security	section	M		Set automatic log-off, sign-in with Windows accounts, lock dates
+FormGradingScaleEdit	dental-school	setup	S		Edit a grading scale: type, grades, points
+FormGradingScales	dental-school	setup	S		List grading scales; also pick one
+FormGridSelection	shared	picker	S		Pick one or several rows from a list
+FormGroupPermEdit	security	inline	S		Limit a permission by date or number of days
+FormHL7DefEdit	hl7	setup	M		Edit an HL7 definition: connection, folders, messages, options
+FormHL7DefFieldEdit	hl7	inline	S		Choose what one HL7 field holds
+FormHL7DefMessageEdit	hl7	setup	S		Edit an HL7 message type: direction, event, segments
+FormHL7DefSegmentEdit	hl7	setup	S		Edit an HL7 segment and the fields in it
+FormHL7Defs	hl7	page	S		List HL7 definitions, copy, enable, open messages
+FormHL7MsgEdit	hl7	panel	S		Read one HL7 message, write a note
+FormHL7Msgs	hl7	section	S		List HL7 messages by date, patient and status
+FormHcpcs	code-systems	picker	S		Search HCPCS codes and pick one
+FormHieSetup	setup-advanced	setup	S		Set clinics' export of summaries for a health information exchange
+FormIcd10s	code-systems	picker	S		Search ICD-10 codes and pick one
+FormIcd9s	code-systems	picker	S		Search ICD-9 codes and pick one
+FormImageCatMerge	merge	section	S		Merge one image category into another
+FormImageDrawColor	viewer	inline	S		Choose text and background color for drawings
+FormImageEnhance	viewer	panel	M		Sharpen and filter the shown image with sliders
+FormImageFloat	viewer	shared	M	mechanics: a browser window of its own on a second monitor	Keep an image open beside others
+FormImagePicker	shared	picker	S		Pick, upload or search a picture for an e-mail
+FormImagePickerDXC	claim-attachments	picker	M		Pick patient images and send them to DentalXChange
+FormImagePickerPatient	images	picker	S		Pick one image or mount of a patient
+FormImageSelect	medical	picker	S		Pick the scanned medication list to reconcile against
+FormImageSelectClaimAttach	claim-attachments	panel	L		Choose, preview and attach a patient's images to a claim
+FormImageViewer	viewer	page	L		View one image large, zoom, adjust, step to the next
+FormImages	viewer	section	M		View, scan, import, print the EOBs of a payment
+FormImagingDeviceEdit	setup-imaging	setup	S		Edit a device: type, computer, driver name, options
+FormImagingDevices	setup-imaging	setup	S		List imaging devices in order, add standard mounts
+FormImagingSetup	this-computer	helper	M	mechanics: the scanner is attached to this computer	Set scanning: source, resolution, color, compression, default windowing
+FormInfobutton	decision-support	panel	M		Ask a knowledge service about a problem, medication or lab result
+FormInnoDb	server-tool	gone	-	server: done by the administrator on the database server	Convert the storage engine of database tables
+FormLabCaseEdit	lab-case	page	L		Edit a lab case: dates, laboratory, instructions, slip, online order
+FormLabCaseProductEdit	lab-case	inline	S		Edit one product of a lab case
+FormLabCaseSelect	lab-case	picker	S		Attach existing lab cases to an appointment, or start one
+FormLabCases	lab-cases	page	S		List lab cases by appointment date and status, print
+FormLabTurnaroundEdit	laboratories	inline	S		Edit days a laboratory needs for a kind of work
+FormLaboratories	laboratories	page	S		List laboratories, show hidden ones
+FormLaboratoryEdit	laboratories	panel	S		Edit a laboratory: address, slip, turnaround times
+FormLicense	about	section	S		Read the license texts of the program and its parts
+FormLogOn	signin	page	M		Sign in, or sign in another person
+FormLoginFailed	signin	dialog	S		Sign in again when the sign-in no longer holds
+FormLoincs	code-systems	picker	S		Search LOINC codes and pick one
+FormMain	server-tool	gone	-	server: services are set up on the server by its administrator	List and install the program's Windows services
+FormMedLabEdit	labs	panel	M		Read a lab report, attach it to a patient, file it
+FormMedLabHL7MsgText	labs	panel	S		Read the original text of a lab message
+FormMedLabPatSelect	labs	dialog	S		Attach a lab report to a patient and existing labs
+FormMedLabResultHist	labs	panel	S		See earlier versions of a lab result
+FormMedLabs	labs	page	M		List lab reports by patient, date and clinic, also unassigned
+FormMedPat	medical	panel	S		Edit a patient's medication: dose, dates, prescriber, order
+FormMedical	medical	page	L		Keep medications, problems, allergies, family health, vitals, tobacco, dental information
+FormMedicationEdit	list-clinical	inline	S		Edit a medication: name, generic, RxNorm code, notes
+FormMedicationMerge	merge	section	S		Merge one medication into another
+FormMedicationReconcile	medical	panel	M		Compare the patient's list with a scanned one, record it
+FormMedications	list-clinical	section	M		List medications, search, import, export; also pick one
+FormMessagingButSetup	setup-manage	setup	S		Arrange message buttons for each computer
+FormMessagingSetup	setup-manage	setup	S		List users, extras and messages for office messages
+FormModuleWindow	shell	shared	S	mechanics: a browser window of its own	Keep a module open in its own window
+FormMountDefEdit	mount-editor	page	L		Lay out a mount: positions, size, color, order
+FormMountDefGenerate	mount-editor	dialog	S		Make a regular mount from rows, columns and sizes
+FormMountDefs	setup-imaging	setup	S		List mount layouts, order, add
+FormMountItemDefEdit	mount-editor	inline	S		Edit one position: size, rotation, teeth, text
+FormMountainside	program-links	setup	S		Set up the link with Mountainside and its folder
+FormMsgBox	shared	shared	S		Question that is read aloud and answered by voice
+FormMultiVisitGroup	progress-notes	dialog	S		See procedures done over several visits, ungroup them
+FormNotePick	insurance-plan	dialog	S		Choose or combine differing plan notes into one
+FormODBase	gone	gone	-	mechanics: a building block for programmers	Base for drawing and scaling every window
+FormOIDRegistryInternal	setup-ehr	setup	S		Set the practice's identifiers (OIDs) for documents and messages
+FormOpenDental	shell	page	L		Main window: modules, menus, patient, alerts, clinic
+FormOrthoCase	ortho-case	page	L		Edit an ortho case: fee, payments, visits, procedures, payment plans
+FormOrthoChart	ortho-chart	page	L		Enter ortho visits in tabs, pictures, sign, print
+FormOrthoChartSetup	display-fields	setup	S		List the tabs of the ortho chart, order, hide
+FormOrthoHardwareAdd	ortho-chart	picker	S		Pick brackets, wires or elastics to add
+FormOrthoHardwareEdit	ortho-chart	inline	S		Edit one piece of ortho hardware: teeth, date, note
+FormOrthoHardwareSpecEdit	setup-chart	inline	S		Edit a kind of ortho hardware: name, color
+FormOrthoHardwareSpecs	setup-chart	setup	S		List kinds of brackets, wires and elastics in order
+FormOrthoPat	ortho-case	panel	S		Set the patient's ortho claim fee and next claim date
+FormOrthoRxEdit	setup-chart	inline	S		Edit an ortho prescription: hardware and teeth
+FormOrthoRxSelect	ortho-chart	picker	S		Pick ortho prescriptions to add their hardware
+FormOrthoRxSetup	setup-chart	setup	S		List ortho prescriptions in order
+FormOryxUserSettings	me	inline	S		Enter your own Oryx user name and password
+FormPatListEHR2014	report	report	M		Build a patient list from problems, medications, labs, demographics
+FormPatListElementEditEHR2014	report	inline	S		Set one condition of the patient list
+FormPatListResultsEHR2014	report	report	S		Show, sort and print the patient list
+FormPath	setup-advanced	setup	M	server: where images are stored is set on the server	Set where images, letters and exported attachments are stored
+FormPdfPreview	shared	shared	S		Preview a PDF before printing
+FormPdmpClientCertificate	program-links	inline	S		Import or remove the prescription monitoring service's certificate
+FormPerioEdit	perio	inline	S		Change an exam's date, provider and notes
+FormPerioGraphical	perio	section	M		Show an exam as drawing, print, save to Images
+FormPerioGraphicalSetup	setup-chart	setup	S		Choose colors of the graphical perio chart
+FormPerioSetup	setup-chart	setup	S		Set the probing path and automatic saving of readings
+FormPharmacies	pharmacies	page	S		List pharmacies, call one; also pick one
+FormPharmacyEdit	pharmacies	panel	S		Edit a pharmacy: address, phones, clinics
+FormPractice	practice	page	M		Set name, addresses, default providers and billing of the practice
+FormPreferences	preferences	page	L		Search and change the practice's settings by module
+FormPrintImage	graphs	shared	S		Set page and margins, print or export a graph
+FormPrintPreview	shared	shared	S		Preview pages before printing, choose pages
+FormPrintSettings	graphs	shared	S		Set page, margins and title, print or export a graph
+FormPrintTrojan	insurance-plans	report	S		Print plans changed or ended after a Trojan import
+FormPrinterEdit	this-computer	helper	S	mechanics: printers of this computer	Choose a printer for one kind of printout
+FormPrinterSetup	this-computer	helper	M	mechanics: printers of this computer	Choose printers by kind of printout, or one for all
+FormPrntScrn	gone	gone	-	mechanics: the computer's own screenshot, pasted into Imaging	Print or save a picture of the screen
+FormProcApptColorEdit	setup-appointments	inline	S		Edit a code range, its color and previous date
+FormProcApptColors	setup-appointments	setup	S		List colors for procedures shown on appointments
+FormProcBandingSelect	ortho-case	picker	S		Pick the banding procedure of an ortho case
+FormProcBroken	appointment	dialog	S		Set fee and notes of the broken appointment procedure
+FormProcButtonEdit	setup-chart	setup	M		Edit a procedure button: codes, auto codes, picture, category
+FormProcButtonQuickEdit	setup-chart	inline	S		Edit a quick button: text, code, surface
+FormProcButtons	setup-chart	setup	S		Arrange procedure buttons by category, and quick buttons
+FormProcCodeEdit	procedure-codes	panel	L		Edit a code: description, area, time pattern, fees, notes
+FormProcCodeEditMore	procedure-codes	section	S		Edit a code's fees by schedule, provider and clinic
+FormProcCodeNew	procedure-codes	dialog	S		Add one or several new codes
+FormProcCodeNoteEdit	procedure-codes	inline	S		Edit a provider's default note and time for a code
+FormProcCodes	procedure-codes	page	L		Search codes, compare and edit fees of three schedules, pick codes
+FormProcCodesOther	procedure-codes	dialog	S		Import another Canadian code system from a file
+FormProcEdit	procedure	page	L		Edit a procedure: teeth, fee, note, signature, estimates, billing, materials
+FormProcEditAll	progress-notes	panel	M		Change date, provider, fee, prosthesis and billing of several procedures
+FormProcGroup	progress-notes	panel	L		Write and sign one note for several procedures
+FormProcLockTool	tools	section	S		Lock completed procedures between two dates
+FormProcNoteAppend	progress-notes	inline	S		Append a signed addition to a locked note
+FormProcSelect	account	picker	M		Pick procedures or account entries with their open amounts
+FormProcTools	procedure-codes	dialog	M		Add, update or reset codes, auto codes, buttons, recall types
+FormProcedureAttachments	claim-attachments	panel	M		Choose pictures and narrative for procedures before their claim
+FormProgramLinkEdit	program-links	setup	M		Set up a program link: path, buttons, properties, clinics
+FormProgramLinkHideClinics	program-links	inline	S		Choose clinics where a link's button is hidden
+FormProgramLinkOutputFile	program-links	inline	S		Edit path and template of a link's output file
+FormProgramLinks	program-links	page	M		List other programs, enabled or not, open their settings
+FormProgramProperty	program-links	inline	S		Edit one property of a program link
+FormProgressBase	gone	gone	-	mechanics: a building block for programmers	Base for windows that show progress
+FormProgressExtended	shared	shared	S		Progress of a long job in parts, pause, cancel
+FormProgressStatus	shared	shared	S		Progress of a running job
+FormProgressViewer	gone	gone	-	not in use in the Windows app	Progress of an income allocation by provider
+FormProvAdditional	providers	inline	S		Edit a provider's numbers and licenses by clinic
+FormProvEdit	providers	panel	L		Edit a provider: names, numbers, colors, fee schedule, clinics
+FormProvStudentBulkEdit	dental-school	dialog	S		Change the color of several students
+FormProvStudentEdit	dental-school	panel	S		Edit a student: name, class, user name
+FormProviderMerge	merge	section	S		Merge one provider into another
+FormProviderSetup	providers	page	M		List providers and students, order, move patients, create users
+FormRadOrderList	radiology-orders	section	S		Radiology procedures waiting for a provider's approval; approve them
+FormReconcileAllergy	ehr	panel	M		Compare received allergies with the patient's, take over
+FormReconcileMedication	ehr	panel	M		Compare received medications with the patient's, take over
+FormReconcileProblem	ehr	panel	M		Compare received problems with the patient's, take over
+FormRecordAudio	setup-manage	inline	S		Record, play and keep a sound for a message
+FormRedundantIndexes	server-tool	gone	-	server: done by the administrator on the database server	Find and drop indexes that repeat others
+FormReferralProcTrack	report	report	S		Procedures referred out, by date, with their state
+FormRegistrationKey	gone	gone	-	not in use in the Windows app	Show license texts
+FormReplicationEdit	server-tool	gone	-	server: set by the administrator on the database servers	Edit one replication server and its key range
+FormReplicationSetup	server-tool	gone	-	server: set by the administrator on the database servers	List replication servers, set key ranges, test
+FormReqNeededEdit	dental-school	inline	S		Edit a requirement of a course
+FormReqNeededs	dental-school	setup	S		List requirements by class and course, copy them
+FormReqStudentEdit	dental-school	inline	S		Mark a requirement done: date, instructor, patient, appointment
+FormReqStudentOne	dental-school	section	S		List one student's requirements
+FormReqStudentsMany	dental-school	section	S		See all students' progress by class and course
+FormRequiredFields	setup-patients	setup	M		Choose fields that must be filled, and under which conditions
+FormRxAlertEdit	setup-chart	inline	S		Edit the alert for a problem, allergy or medication
+FormRxCombine	setup-chart	dialog	S		Choose which prescription template stays when combining
+FormRxDefEdit	setup-chart	setup	S		Edit a prescription template: drug, sig, quantity, alerts
+FormRxEdit	prescriptions	panel	M		Write a prescription, choose pharmacy, print, check the monitoring service
+FormRxManage	prescriptions	page	S		List a patient's prescriptions, add, print several
+FormRxNorms	code-systems	picker	S		Search RxNorm codes and pick one
+FormRxSelect	prescriptions	picker	S		Pick a prescription template or start blank; see alerts
+FormRxSetup	setup-chart	setup	S		List prescription templates, duplicate, combine
+FormScheduledProcesses	setup-advanced	setup	S		List jobs the server runs at set times
+FormScheduledProcessesEdit	setup-advanced	inline	S		Choose a job, how often and when
+FormSchoolClassEdit	dental-school	inline	S		Edit a class: graduation year and name
+FormSchoolClasses	dental-school	setup	S		List school classes
+FormSchoolCourseEdit	dental-school	inline	S		Edit a course: ID and name
+FormSchoolCourses	dental-school	setup	S		List school courses; also pick one
+FormScreenEdit	screening-chart	panel	M		Record one person's screening: age, race, caries, sealants
+FormScreenGroupEdit	public-health	section	M		Edit a screening group: place, date, patients, sheets, permissions
+FormScreenGroups	public-health	page	S		List screening groups by date
+FormSearchPatNotes	report	report	S		Find patients by words in their notes
+FormSecurity	security	page	L		Keep users, user groups and their permissions
+FormSecurityCentralUserEdit	security	section	S		List users made in the Central Manager, edit local settings
+FormSecurityLock	security	inline	S		Set the lock date or days, and whether administrators are included
+FormServiceManage	server-tool	gone	-	server: services are set up on the server by its administrator	Install, start, stop or remove a Windows service
+FormSetupWizard	setup-wizard	page	M		Go through the first settings of a practice, category by category
+FormSetupWizardProgress	setup-wizard	section	S		Step through the chosen settings with back and next
+FormShowFeatures	setup-advanced	setup	S		Turn features on or off for the whole practice
+FormShutdown	devices	section	S		See open sessions, end chosen or all of them
+FormSigButDefEdit	setup-manage	inline	S		Edit a message button: text, computer, light, sound
+FormSigElementDefEdit	setup-manage	inline	S		Edit a message element: text, light, sound
+FormSignNotes	progress-notes	dialog	S		Sign several procedure notes with one signature
+FormSnap	gone	gone	-	mechanics: the operating system arranges browser windows	Place the window on part of a screen
+FormSnomeds	code-systems	picker	S		Search SNOMED codes and pick one, map to ICD-9
+FormSoftphone	softphone	panel	L		Call, answer, hold, mute, transfer; dial pad
+FormSoftphoneIncoming	softphone	panel	S		Notice of a call with caller; answer or open the patient
+FormSoftphoneSettings	setup-manage	setup	S		Turn on this workstation's phone: account, microphone, ringer
+FormSpellCheck	auto-notes	setup	S		Keep the practice's own words for the spell check
+FormSpellChecker	gone	gone	-	not in use in the Windows app	Check the spelling of a text
+FormSplash	gone	gone	-	mechanics: start picture	Show a picture while the program starts
+FormSshHostKeys	setup-advanced	setup	S		Accept or remove keys of the servers files are sent to
+FormSurfacePicker	tooth-chart	inline	S		Choose surfaces for the chosen tooth
+FormTPsign	treatment-sign	page	M		Show a treatment plan, sign it, print or e-mail
+FormTelephone	tools	section	S		Reformat all telephone numbers the same way
+FormTestLatency	about	section	S		Measure how fast the server answers
+FormTimePick	shared	shared	S		Pick a time, and a date
+FormToothChartingBig	tooth-chart	section	S		Show the tooth chart large
+FormToothPicker	image-info	inline	S		Mark the teeth of an image
+FormTreatPlanAddProcs	treatment-plan	panel	M		Type several procedures at once, check, add to the plan
+FormTreatPlanCurEdit	treatment-plan	panel	M		Edit active or inactive plan: heading, note, which procedures belong
+FormTreatPlanEdit	treatment-plan	panel	S		Edit a saved plan: heading, date, note, presenter, signature, document
+FormTreatmentPlanDiscount	treatment-plan	dialog	S		Give a percentage discount on treatment planned procedures
+FormTrophyNamePick	helper	helper	S	mechanics: folders of the imaging program on this computer	Match the patient to a folder of Trophy, or new
+FormUcums	code-systems	picker	S		Search units of measure and pick one
+FormUiMessageBox	shared	shared	S		Message or question with buttons
+FormUpdate	about	section	S	server: installing an update is the administrator's work	See installed and newest version
+FormUpdateHistory	about	section	S		List earlier versions and when they came
+FormUpdateInProgress	gone	gone	-	mechanics: updater; the page says when the server is being updated	Notice that another computer is updating the program
+FormUpdateSetup	server-tool	gone	-	server: updates are set up on the server	Choose how and when updates are installed
+FormUserEdit	security	panel	L		Edit a user: groups, clinics, provider, employee, alerts, Windows account
+FormUserPassword	gone	gone	-	mechanics: staff sign in with their Windows account; its password is changed in Windows	Change your own or another user's password
+FormUserPrefAdditional	security	inline	S		Edit a user's DoseSpot IDs by clinic
+FormVaccineDefEdit	setup-ehr	inline	S		Edit a vaccine: code, name, manufacturer
+FormVaccineDefSetup	setup-ehr	setup	S		List vaccines
+FormVaccineObsEdit	ehr	inline	S		Edit one observation of a vaccine: question, value, date
+FormVideo	capture	helper	M	mechanics: camera and its button are attached to this computer	Take single photos with the intraoral camera
+FormVitalsignEdit2014	medical	panel	M		Enter vital signs: height, weight, blood pressure, pulse, follow-up
+FormWarnToCloseComputers	gone	gone	-	not in use in the Windows app	Warning to close the program on other computers
+FormWebBrowserPrefs	preferences	inline	S		Read more about a setting
+FormWebConfigSettings	server-tool	gone	-	server: the connection of a service to the database	Edit the database connection of a service
+FormWebView	shared	shared	S		Show a vendor's page or a document in its own tab
+FormWindowsAccounts	security	section	S		Link users to their Windows accounts, see who signs in how
+FormXDRSetup	program-links	setup	S		Set up the link with XDR by clinic
+FrmAftercareKeep	dictation	dialog	S		Keep an edited aftercare text for chosen procedure codes
+FrmAtoZFoldersCreate	server-tool	gone	-	server: image folders are made on the server	Create the folder for images and documents
+FrmBencoSetup	program-links	setup	S		Turn on the Benco link, choose its toolbars and button
+FrmCameraSettingsControls	this-computer	helper	S	mechanics: the camera's driver is on this computer	Set the camera's brightness, focus, exposure and more
+FrmCaptureImageWindow	capture	section	S		Show the last X-ray large while taking a series
+FrmCaptureLearn	this-computer	helper	M	mechanics: the camera's button is read on this computer	Teach which camera button takes, retakes or ends
+FrmCaptureQuarantine	unassigned-images	helper	M	mechanics: images kept on the computer that took them	Assign captures without a sure patient, recover recent ones
+FrmCaptureSession	capture	helper	L	mechanics: the sensor is attached to this computer	Take a series of X-rays into a mount, retake, skip
+FrmCaptureSettings	this-computer	helper	M	mechanics: settings of this computer's sensor	Set this computer's sensor, waiting times and picture processing
+FrmDictation	dictation	panel	L		Dictate, follow the words, check the draft, put it in
+FrmDictationAssistantEdit	setup-dictation	inline	S		Choose whose dictations a user may review
+FrmDictationDeviceEdit	setup-dictation	inline	S		Edit a provider's microphone and what its buttons do
+FrmDictationPressButton	this-computer	helper	S	mechanics: buttons of a device near this computer	Press a device's button so that it is learned
+FrmDictationSetup	setup-dictation	page	L		Set devices, reviewers, words, codes and practice choices for dictation
+FrmDictationWordEdit	setup-dictation	inline	S		Choose the code for a spoken kind of work
+FrmDiseaseEdit	medical	inline	S		Edit a patient's problem: dates, status, note
+FrmDocInfo	image-info	page	M		Edit an item's date, category, description, teeth, provider; show its file
+FrmDocSign	image-info	section	S		Write a note on an image or document and sign it
+FrmDocumentDraft	dictation	panel	M		Have a letter, narrative or aftercare drafted, edit, confirm
+FrmDocumentSize	viewer	inline	S		Change an image's crop size and rotation
+FrmDocumentSizeMount	mount	inline	S		Change size, position and rotation of an image in its mount
+FrmDrugManufacturerEdit	setup-ehr	inline	S		Edit a manufacturer: name and code
+FrmDrugUnitEdit	setup-ehr	inline	S		Edit a unit: identifier and text
+FrmFrontDeskDeviceEdit	devices	inline	S		Edit a shared device: name, use, clinic
+FrmFrontDeskDevices	devices	page	M		Keep shared devices, PINs, open sessions and their settings
+FrmFrontDeskEnroll	devices	dialog	S		Add a shared device with a code
+FrmFrontDeskPin	me	dialog	S		Get a new PIN for the shared devices
+FrmGradingScaleItemEdit	dental-school	inline	S		Edit a grade: shown text, number, description
+FrmImageDrawEdit	viewer	inline	S		Edit a text on an image: words, size, color
+FrmImageFilter	viewer	inline	S		Show or hide drawings on images
+FrmImageScale	viewer	inline	S		Set the scale so that measurements are in millimeters
+FrmMountAndAcquire	capture	dialog	S		Choose mount and device, start taking X-rays
+FrmMountEdit	image-info	section	S		Edit a mount's date, category, description, provider, color
+FrmMountGroup	mount	dialog	M		Put single images into a mount, check their positions
+FrmMountItemEdit	mount	inline	S		Edit one position of a mount: teeth, rotation, text
+FrmMountLayoutEdit	mount	section	M		Rearrange, add and remove positions of a mount
+FrmMyDictations	dictation	section	S		List dictations waiting for review, open, retry, throw away
+FrmOrthoChartAddDate	ortho-chart	inline	S		Add a visit date and provider to the ortho chart
+FrmOrthoChartTabEdit	display-fields	inline	S		Rename or hide an ortho chart tab
+FrmPearlLayers	viewer	panel	S		Choose which Pearl findings show on X-rays
+FrmStandardTemplates	setup-imaging	dialog	S		Add the usual full-mouth and bitewing mounts
+FrmTestAllControls	gone	gone	-	test: developer's test window	Try all controls of the program
+FrmTestCapture	this-computer	helper	M	mechanics: the sensor is attached to this computer	Take a test image and check its quality
+FrmTestCombos	gone	gone	-	test: developer's test window	Try drop-down fields
+FrmTestFilters	gone	gone	-	test: developer's test window	Try filters of a list
+FrmTestFocusTabbing	gone	gone	-	test: developer's test window	Try moving between fields with Tab
+FrmTestGrid	gone	gone	-	test: developer's test window	Try the program's grid
+FrmTestSplitters	gone	gone	-	test: developer's test window	Try dividers between parts of a window
+FrmVisit	dictation	panel	M		Record a visit after consent, pause, finish
+FrmVisitConsent	medical	dialog	S		Record the patient's answer about recording visits
+FrmVisitReview	dictation	panel	M		Review a recorded visit's draft, answer questions, add to note
+InputBox	shared	shared	S		Ask for a text, date, choice or several
+ModuleSwitchBlurOverlay	gone	gone	-	mechanics: drawing while a module loads	Cover a module for a moment while it changes
+MsgBoxCopyPaste	shared	shared	S		Show a longer text to read, copy or print
+ToolTip	shared	shared	S		Hint beside the mouse
+ToolTipOD	gone	gone	-	not in use in the Windows app	Hint beside the mouse
+WindowComboPicker	shared	shared	S		List of a drop-down field with search
+WindowImageFloatWindows	viewer	inline	S		Place image windows side by side, dock or close them
+WindowMonthCalendar	shared	shared	S		Month calendar of a date field
