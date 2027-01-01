@@ -43,13 +43,13 @@ import {
   type Way,
   waysOf,
 } from "./charge";
-import { useMayCharge } from "./openCharges";
+import type { MayCharge } from "./openCharges";
 import { jpegOf } from "./signature";
 import { useCardRun } from "./useCardRun";
 
 export type Task =
   /** `draft`: the payment as it stands on the page now, for a charge by this company, or why it can't be charged. */
-  | { is: "sale"; amount: Cents; first?: number | null; draft: (by: Source) => Draft | string }
+  | { is: "sale"; amount: Cents; first?: number | null; draft: (by: Source) => Draft | string; mayCharge: MayCharge }
   /** A payer's card, for an insurance payment. */
   | { is: "insurer"; amount: Cents; carrier: string; day: Day }
   | { is: "undo"; Kind: "Refund" | "Void"; original: Original }
@@ -120,10 +120,9 @@ export function CardEntry({
   };
 
   const clinicName = (number: number) => lists.clinic(number)?.Abbr || "the practice's own";
-  const mayCharge = useMayCharge(lists);
   const { now, begin, stop, sign, again } = useCardRun({
     onApproved,
-    mayCharge: (whose) => mayCharge(whose, "card"),
+    mayCharge: async (whose) => task.is !== "sale" || task.mayCharge(whose, "card"),
     mayAsk: (other) =>
       ask({
         title: "Another clinic's account",

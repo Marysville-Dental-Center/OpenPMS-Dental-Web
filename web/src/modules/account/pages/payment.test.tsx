@@ -809,6 +809,20 @@ test("with several providers one is asked, the patient's first; who chooses none
   expect(purchase()).toMatchObject({ ProvNum: 92 });
 });
 
+test("where no provider works at the payment's clinic that is said, and nothing begins", async () => {
+  const tab = withCareCredit();
+  byProvider();
+  const Charges = window.AccountCharges.Charges.map((one) => ({ ...one, ProvNum: 0 }));
+  window = { ...window, AccountCharges: { ...window.AccountCharges, Charges } };
+  extra.ProviderClinicLinks = [91, 92, 93].map((ProvNum) => ({ ProvNum, ClinicNum: 99 }));
+  open();
+  type(await amount(), "10");
+  press("CareCredit");
+  await screen.findByText("No providers found.");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect([sent, tab.location.replace.mock.calls]).toEqual([[], []]);
+});
+
 test("CareCredit without a payment type in its setup for the clinic opens nothing", async () => {
   withCareCredit();
   extra = {};
@@ -919,6 +933,26 @@ test.each([
   await waitFor(() => expect(isOff("CareCredit")).toBe(false));
   expect(tab.location.replace).not.toHaveBeenCalled();
   expect(sent).toEqual([]);
+});
+
+test.each([
+  ["had CareCredit: a purchase begun before it was switched off is asked about", "0000000000000001", true],
+  ["never had it: nothing is asked", "", false],
+])("a practice that %s", async (_, number, isAsked) => {
+  withCareCredit();
+  programs = [{ ProgramNum: 1, ProgName: "CareCredit", Enabled: false }];
+  extra.ProgramProperties?.push(careCreditSays("CareCreditMerchantNumber", number));
+  begunBefore = [{ ...begun, Source: "CareCredit" }];
+  const asked = vi.spyOn(globalThis, "fetch");
+  open();
+  type(await amount(), "10");
+  press("Charge card...");
+  const charge = await screen.findByRole("button", { name: "Charge $10.00" });
+  await waitFor(() => expect(charge.getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(charge);
+  if (isAsked) within(await screen.findByRole("dialog")).getByText(/CareCredit: \$10\.00/);
+  else await waitFor(() => expect(sent[0]?.name).toBe("POST /cardtransactions/Start"));
+  expect(asked.mock.calls.some(([address]) => String(address).includes("Sources=CareCredit"))).toBe(isAsked);
 });
 
 test("where nobody can tell whether something is open, neither a card nor CareCredit is begun", async () => {

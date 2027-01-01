@@ -2,7 +2,8 @@
 // CareCredit for one patient: the offer or the application, whether there is an account, reports, promotions, and what was done (FormCareCredit). And
 // the page on which the patient pays by themselves (ControlAccount:1372).
 import { useState } from "react";
-import { type CareCreditAsking, careCreditStatus, useCareCredit } from "../../../app/careCredit";
+import { type CareCreditAsking, careCreditStatus, mayNotApply, useCareCredit } from "../../../app/careCredit";
+import { useClinicHere } from "../../../app/clinicHere";
 import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
@@ -18,7 +19,7 @@ import { Loading } from "../../../ui/States";
 import { fixFirst } from "../../../ui/wrong";
 import styles from "../claims/Claim.module.css";
 import { wordsOf } from "../claims/FinalizePayment";
-import { isByProvider } from "./careCreditSetup";
+import { isByProvider, merchantState } from "./careCreditSetup";
 
 interface Patient {
   PatNum: number;
@@ -34,6 +35,24 @@ export function SelfService({ balance, onClose, ...patient }: Patient & { balanc
   const [isWrong, setWrong] = useState(false);
   const { start, isOpening } = useCareCredit();
   const title = "CareCredit Self-Service Link";
+  const { lists, error } = useLists("Programs", "ProgramProperties", "Providers", "Prefs");
+  const byProvider = lists !== undefined && isByProvider(lists);
+  const merchants = useApi("listCareCreditMerchants", {}, { isOn: byProvider });
+  const [chosen, setChosen] = useState<number | null>(null);
+  const own = patient.PriProv ?? 0;
+  const isUsable = (ProvNum: number) =>
+    merchantState(merchants.data?.data.Items ?? [], ProvNum, patient.ClinicNum ?? 0) === "Usable";
+  // Where it can't be known the server decides, as it does in any case.
+  const isOther = byProvider && merchants.data !== undefined && !isUsable(own);
+  const others = (lists?.Providers ?? []).filter((one) => !one.IsHidden && isUsable(one.ProvNum));
+  const isLoading = (!lists && !error) || (byProvider && merchants.isPending);
+  const why = isWrong
+    ? fixFirst
+    : isLoading
+      ? "One moment: CareCredit's setup is looked at."
+      : isOther && chosen === null
+        ? "Select a provider first."
+        : undefined;
   const go = () => {
     onClose();
     void start(
@@ -41,7 +60,7 @@ export function SelfService({ balance, onClose, ...patient }: Patient & { balanc
         LandingPage: "PR",
         PatNum: patient.PatNum,
         ClinicNum: patient.ClinicNum ?? 0,
-        ProvNum: patient.PriProv ?? 0,
+        ProvNum: isOther ? (chosen ?? 0) : own,
         PurchaseAmount: toDollars(amount ?? 0),
       },
       { title },
@@ -53,7 +72,7 @@ export function SelfService({ balance, onClose, ...patient }: Patient & { balanc
       about={patient.who}
       onClose={onClose}
       buttons={
-        <Button kind="primary" busy={isOpening} why={isWrong ? fixFirst : undefined} onPress={go}>
+        <Button kind="primary" busy={isOpening} why={why} onPress={go}>
           OK
         </Button>
       }
@@ -67,9 +86,32 @@ export function SelfService({ balance, onClose, ...patient }: Patient & { balanc
           setAmount(next);
         }}
       />
+      {isOther && (
+        <>
+          <Bar kind="warning">
+            {`Provider '${lists?.Providers.find(({ ProvNum }) => ProvNum === own)?.Abbr ?? ""}' does not have a usable Merchant Number. ${
+              others.length > 0
+                ? "Select a different provider."
+                : "No providers with CareCredit Merchant Numbers found."
+            }`}
+          </Bar>
+          {others.length > 0 && (
+            <PickField
+              label="Provider"
+              value={chosen}
+              choices={others.map(({ ProvNum, Abbr }) => ({ value: ProvNum, text: Abbr }))}
+              onChange={setChosen}
+            />
+          )}
+        </>
+      )}
     </Panel>
   );
 }
+
+/** CareCredit.IsStaffApplicationRestricted; the program has no Apply there. */
+const notHere =
+  "At this location, staff may not submit CareCredit applications for patients. The patient must apply directly with CareCredit.";
 
 export function CareCreditPanel({ onClose, ...patient }: Patient & { onClose: () => void }) {
   const { PatNum } = patient;
@@ -79,23 +121,21 @@ export function CareCreditPanel({ onClose, ...patient }: Patient & { onClose: ()
   const account = useApi("getAccountModule", { Path: { PatNum }, Query: { Parts: ["PatFields"] } });
   const { missing } = useRights();
   const { start, isOpening } = useCareCredit();
-  const [clinic, setClinic] = useState<number>(patient.ClinicNum ?? 0);
+  // The one that one works in, and not the patient's (FormCareCredit, ComboBoxClinicPicker). The self-service link keeps the patient's.
+  const here = useClinicHere();
+  const [other, setClinic] = useState<number | null>(null);
+  const clinic = other ?? here ?? 0;
   const [chosen, setChosen] = useState<number | null>(null);
   const wrong = error ?? merchants.error ?? account.error;
-  if (!lists || !clinics || !merchants.data || !account.data)
+  if (!lists || !clinics || here === undefined || !merchants.data || !account.data)
     return (
       <Panel title="CareCredit" about={patient.who} onClose={onClose}>
         {wrong ? <Bar kind="danger">{wordsOf(wrong)}</Bar> : <Loading />}
       </Panel>
     );
   const byProvider = isByProvider(lists);
-  // A provider has a number for a clinic, or one for all of them.
   const numbers = merchants.data.data.Items;
-  const stateOf = (ProvNum: number) =>
-    (
-      numbers.find((one) => one.ProvNum === ProvNum && one.ClinicNum === clinic) ??
-      numbers.find((one) => one.ProvNum === ProvNum && one.ClinicNum === 0)
-    )?.State;
+  const stateOf = (ProvNum: number) => merchantState(numbers, ProvNum, clinic);
   const providers = lists.Providers.filter((one) => !one.IsHidden && stateOf(one.ProvNum) !== undefined);
   const first = providers.find(({ ProvNum }) => ProvNum === patient.PriProv) ?? providers[0];
   const provider = providers.find(({ ProvNum }) => ProvNum === chosen) ?? first;
@@ -140,7 +180,7 @@ export function CareCreditPanel({ onClose, ...patient }: Patient & { onClose: ()
           <Button
             kind="primary"
             busy={isOpening}
-            {...off}
+            {...(mayNotApply(clinic, lists) ? { why: notHere } : off)}
             onPress={() =>
               go({ LandingPage: isApproved ? "QS" : "AP", PatNum, EstimatedFeeAmount: 1 }, "CareCredit, application")
             }

@@ -26,10 +26,15 @@ export function openText(all: readonly Transaction[]): string {
   return `For this patient there is a charge whose end isn't known yet (${what.join("; ")}). If it goes through, the patient pays that too, and its payment is entered by itself.`;
 }
 
-/** Whether the patient may be charged now. Asked only where the practice has CareCredit: the card companies' own are the server's to hold back. */
-export function useMayCharge(lists: Lists): (PatNum: number, by: "card" | "careCredit") => Promise<boolean | string> {
+export type MayCharge = (PatNum: number, by: "card" | "careCredit") => Promise<boolean | string>;
+
+/**
+ * Whether the patient may be charged now. Asked only where the practice has CareCredit, or had it: a purchase that was begun before it was switched off
+ * may still go through. The card companies' own are the server's to hold back.
+ */
+export function useMayCharge(lists: Lists, hadCareCredit: boolean): MayCharge {
   const ask = useAsk();
-  const isOn = hasCareCredit(lists);
+  const isOn = hasCareCredit(lists) || hadCareCredit;
   return useCallback(
     async (PatNum, by) => {
       if (!isOn) return true;

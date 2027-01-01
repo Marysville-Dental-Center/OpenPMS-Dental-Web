@@ -34,7 +34,7 @@ import { PickField } from "../../../ui/PickField";
 import { worksIn } from "../adjustment/rules";
 import { CardEntry, type Task } from "../cards/CardEntry";
 import { cardText, chargeDays, frequencyText } from "../cards/cards";
-import { careCreditType, isByProvider, providersToAsk } from "../cards/careCreditSetup";
+import { careCreditType, isByProvider, providersToAsk, wasSetUp } from "../cards/careCreditSetup";
 import {
   type Draft,
   draftOf,
@@ -644,7 +644,7 @@ export function PaymentForm({
     const fault = ready();
     if (typeof fault === "string") return setMessage({ text: fault, isDoubt: false });
     setMessage(null);
-    setCard({ is: "sale", amount: fields.amount, draft: () => "" });
+    setCard({ is: "sale", amount: fields.amount, draft: () => "", mayCharge });
   };
   /** As it stands now, and not as it was when the panel opened. */
   const draft = (typeOfCompany?: number): Draft | string => {
@@ -655,7 +655,6 @@ export function PaymentForm({
       return "Save the note first: a card payment leaves the note of a stored payment as it is.";
     return draftOf(body, { hasChosenType: lists.isOn("PaymentsPromptForPayType"), typeOfCompany });
   };
-  const mayCharge = useMayCharge(lists);
   const cardSetup = useLists(
     "Programs",
     "ProgramProperties",
@@ -664,6 +663,7 @@ export function PaymentForm({
     "Userods",
     "UserClinics",
   ).lists;
+  const mayCharge = useMayCharge(lists, cardSetup !== undefined && wasSetUp(cardSetup));
   /** Without the setup the account goes along as it is chosen, and the server refuses one that isn't of the company's type. */
   const draftBy = (Source: Source) => {
     const types = lists.defs("PaymentTypes").filter((one) => !one.IsHidden);
@@ -684,6 +684,10 @@ export function PaymentForm({
     });
     const [only] = numbers;
     if (only !== undefined && numbers.length === 1) return only;
+    if (only === undefined) {
+      setMessage({ text: "No providers found.", isDoubt: false });
+      return null;
+    }
     const choices = numbers.map((value) => ({ value, text: lists.provider(value) || `Provider ${value}` }));
     const chosen = await new Promise<number | null>((resolve) =>
       setPicking({ choices, first: numbers.includes(own) ? own : null, choose: resolve }),
@@ -1154,7 +1158,7 @@ export function PaymentForm({
       {card && (
         <CardEntry
           key={card.is === "undo" ? card.Kind : card.is}
-          task={card.is === "sale" ? { ...card, amount: fields.amount, draft: draftBy } : card}
+          task={card.is === "sale" ? { ...card, amount: fields.amount, draft: draftBy, mayCharge } : card}
           PatNum={payerNum}
           ClinicNum={card.is === "undo" ? card.original.ClinicNum : fields.ClinicNum}
           who={`${nameOf(payerNum)}, payment of ${date(card.is === "sale" ? fields.PayDate : today)}`}

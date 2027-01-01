@@ -348,7 +348,7 @@ const onApproved = vi.fn();
 const onClose = vi.fn();
 const onBusy = vi.fn();
 const draft = { PatNum: 1, PayDate: "2027-01-01", PayType: 21, ClinicNum: null, Splits: [{ PatNum: 1, SplitAmt: 85 }] };
-const charge = (task: Task = { is: "sale", amount: 8500, draft: () => draft }) => {
+const charge = (task: Task = { is: "sale", amount: 8500, draft: () => draft, mayCharge: async () => true }) => {
   for (const one of [onApproved, onClose, onBusy]) one.mockClear();
   open(
     <CardEntry

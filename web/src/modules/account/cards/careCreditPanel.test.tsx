@@ -12,19 +12,24 @@ import { AskProvider } from "../../../ui/Dialog";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { CareCreditPanel, SelfService } from "./CareCreditPanel";
 
+const works = vi.hoisted(() => ({ here: 0 as number | undefined }));
+vi.mock("../../../app/clinicHere", () => ({ useClinicHere: () => works.here }));
+
 giveSizes();
 let asked: Record<string, unknown>[];
 let status: string;
 let byProvider: string;
 let has: string[];
 let noClinics = "1";
+/** That of the practice. */
+let state: string;
 const merchants = [
   { ProvNum: 1, ClinicNum: 0, State: "Closed" },
   { ProvNum: 2, ClinicNum: 0, State: "Usable" },
 ];
 const provider = (ProvNum: number, Abbr: string) => ({ ProvNum, Abbr, IsHidden: false });
 beforeEach(() => {
-  noClinics = "1";
+  [noClinics, works.here, state] = ["1", 0, "OR"];
   [asked, status, byProvider, has] = [[], "", "0", ["AccountModule", "Setup"]];
   vi.spyOn(window, "open").mockReturnValue(null);
   vi.stubGlobal("fetch", async (address: string, { method = "GET", body }: RequestInit = {}) => {
@@ -50,7 +55,14 @@ beforeEach(() => {
         ],
         Providers: [provider(1, "BLUE"), provider(2, "GRAY"), provider(3, "RED")],
         PatFieldDefs: [{ PatFieldDefNum: 5, FieldName: "Financing", FieldType: "CareCreditStatus" }],
-        Prefs: [{ PrefName: "EasyNoClinics", ValueString: noClinics }],
+        Clinics: [
+          { ClinicNum: 3, Abbr: "North" },
+          { ClinicNum: 4, Abbr: "South" },
+        ],
+        Prefs: [
+          { PrefName: "EasyNoClinics", ValueString: noClinics },
+          { PrefName: "PracticeST", ValueString: state },
+        ],
       };
       const names = (searchParams.get("Lists") ?? "").split(",");
       return Response.json({ Items: names.map((Name) => ({ Name, Version: "1", Rows: rows[Name] ?? [] })) });
@@ -64,7 +76,7 @@ beforeEach(() => {
 });
 
 const onClose = vi.fn();
-const patient = { PatNum: 912, who: "Demo, Ines", PriProv: 1, ClinicNum: null, onClose };
+const patient = { PatNum: 912, who: "Demo, Ines", PriProv: 1, ClinicNum: 3, onClose };
 let isLink = false;
 const Page = () => (
   <AskProvider>
@@ -95,7 +107,7 @@ test("the link begins with what the patient owes, by the patient's own provider"
   await expectNoAxeFaults();
   await press("OK");
   await waitFor(() =>
-    expect(asked).toEqual([{ LandingPage: "PR", PatNum: 912, ClinicNum: 0, ProvNum: 1, PurchaseAmount: 120.5 }]),
+    expect(asked).toEqual([{ LandingPage: "PR", PatNum: 912, ClinicNum: 3, ProvNum: 1, PurchaseAmount: 120.5 }]),
   );
 });
 
@@ -107,6 +119,32 @@ test("an amount below zero, which the API doesn't take, goes nowhere", async () 
   await screen.findByText(/^Number must be greater than or equal to/);
   await press("OK");
   expect(asked).toEqual([]);
+});
+
+test("where the patient's provider has no usable number, the link asks for another one who has", async () => {
+  [byProvider, noClinics] = ["1", "0"];
+  start(true);
+  await screen.findByText(/^Provider 'BLUE' does not have a usable Merchant Number\. Select a different provider\.$/);
+  await press("OK");
+  expect(asked).toEqual([]);
+  fireEvent.click(screen.getByLabelText("Provider"));
+  // Only who can take it.
+  expect(screen.queryByRole("option", { name: "RED" })).toBeNull();
+  fireEvent.click(await screen.findByRole("option", { name: "GRAY" }));
+  await expectNoAxeFaults();
+  await press("OK");
+  await waitFor(() => expect(asked).toMatchObject([{ LandingPage: "PR", ProvNum: 2, PurchaseAmount: 120.5 }]));
+});
+
+test("the window begins with the clinic one works in, and not with the patient's", async () => {
+  [works.here, noClinics, state] = [4, "0", "CA"];
+  start();
+  expect((await screen.findByRole("combobox", { name: "Clinic" })).textContent).toContain("South");
+  // In this state the patient applies alone.
+  await press("Apply");
+  expect(screen.getByRole("button", { name: /^Apply/ }).getAttribute("aria-disabled")).toBe("true");
+  await press("Lookup");
+  await waitFor(() => expect(asked).toMatchObject([{ LandingPage: "LU", ClinicNum: 4 }]));
 });
 
 test("an application, a lookup, the reports; promotions need Setup", async () => {
