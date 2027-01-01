@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The practice's lists and settings that Edit patient and Add family ask.
 import { isPrefOn, type ListName, type Lists, prefOf } from "../../../app/lists";
+import { patientInterface } from "../../../app/otherProgram";
 
 export const editListNames = [
   "Prefs",
@@ -52,5 +53,4 @@ export function hasDoseSpot({ Programs, ProgramProperties }: EditLists): boolean
 export const same = (one: string, other: string): boolean => one.toLowerCase() === other.toLowerCase();
 
 /** The connection to another program is set so that patients are changed there only. */
-export const isShownOnly = ({ HL7Defs }: EditLists): boolean =>
-  HL7Defs.some((one) => one.IsEnabled && one.InternalType !== "MedLabv2_3" && one.ShowDemographics === "Show");
+export const isShownOnly = (lists: EditLists): boolean => patientInterface(lists)?.ShowDemographics === "Show";

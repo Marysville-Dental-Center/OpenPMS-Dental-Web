@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Family Members as cards: the guarantor first, each with one line about the person, and with what can be done for this member.
 import type { Schemas } from "../../api/types";
+import { elsewhere } from "../../app/otherProgram";
 import type { Rights } from "../../app/rights";
 import type { Blocked } from "../../ui/Button";
 import type { Day } from "../../ui/dates";
-import { elsewhere } from "./card-actions";
 import type { Lists } from "./lists";
 import { type MemberRow, memberRows } from "./members";
 import { date, gender, nameFL } from "./words";

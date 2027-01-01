@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What can be done on each card: its buttons, and the rest under "...". Without the permission a button goes there too and names it.
 import type { Schemas } from "../../api/types";
+import { elsewhere } from "../../app/otherProgram";
 import type { Rights } from "../../app/rights";
 import type { Blocked } from "../../ui/Button";
 
 type Answer = Schemas["FamilyModule"];
-
-export const elsewhere = "Patients come from the other program.";
 
 export interface CardAction extends Blocked {
   name: string;

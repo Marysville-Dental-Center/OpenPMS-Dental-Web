@@ -3,9 +3,10 @@
 import { expect, test } from "vitest";
 import type { Schemas } from "../../api/types";
 import { changeOf, noWayBack } from "../../app/fields/changes";
+import { elsewhere } from "../../app/otherProgram";
 import { missingIn } from "../../app/rights";
 import type { Blocked } from "../../ui/Button";
-import { cardActions, elsewhere } from "./card-actions";
+import { cardActions } from "./card-actions";
 import { coverageCards, discountCard, pendingCards } from "./coverage";
 import { divide, inTwo } from "./information";
 import { recallLines, referralLines, spokenInterval } from "./lines";

@@ -10,6 +10,7 @@ import {
   prefOf,
   useLists,
 } from "../../app/lists";
+import { comeFromElsewhere } from "../../app/otherProgram";
 import { displayFields } from "./display-fields";
 
 const names = [
@@ -94,17 +95,7 @@ export class Lists {
 
   /** Another program sends the patients here, so none are added, deleted or cloned in this one. */
   get isElsewhere(): boolean {
-    // What brings results of a laboratory sends no patients (HL7Defs.IsExistingHL7Enabled).
-    const sender = this.all("HL7Defs").find((one) => one.IsEnabled && one.InternalType !== "MedLabv2_3");
-    if (sender) return sender.ShowDemographics !== "ChangeAndAdd";
-    const works = this.all("Programs").find((one) => one.ProgName === "eClinicalWorks" && one.Enabled);
-    return this.all("ProgramProperties").some(
-      (one) =>
-        works !== undefined &&
-        one.ProgramNum === works.ProgramNum &&
-        one.PropertyDesc === "eClinicalWorksMode" &&
-        one.PropertyValue === "2",
-    );
+    return comeFromElsewhere(this.#rows, "Family");
   }
 
   /** "CA" and "GB" have words of their own for some fields. */
