@@ -35,6 +35,7 @@ import {
   keepCardBody,
   type Original,
   outcomeOf,
+  type Source,
   saleBody,
   servedBy,
   type Transaction,
@@ -47,8 +48,8 @@ import { jpegOf } from "./signature";
 import { useCardRun } from "./useCardRun";
 
 export type Task =
-  /** `draft`: the payment as it stands on the page now, or why it can't be charged. */
-  | { is: "sale"; amount: Cents; first?: number | null; draft: () => Draft | string }
+  /** `draft`: the payment as it stands on the page now, for a charge by this company, or why it can't be charged. */
+  | { is: "sale"; amount: Cents; first?: number | null; draft: (by: Source) => Draft | string }
   /** A payer's card, for an insurance payment. */
   | { is: "insurer"; amount: Cents; carrier: string; day: Day }
   | { is: "undo"; Kind: "Refund" | "Void"; original: Original }
@@ -177,8 +178,9 @@ export function CardEntry({
     const ComputerName = `Web, ${currentSession()?.Workstation.Name ?? "a browser"}`;
     let body: Parameters<typeof begin>[0];
     if (task.is === "sale") {
-      const draft = task.draft();
-      if (typeof draft === "string" || !way) return setMessage({ text: draft as string, isDoubt: false });
+      if (!way) return;
+      const draft = task.draft(way.Source);
+      if (typeof draft === "string") return setMessage({ text: draft, isDoubt: false });
       body = saleBody(way, { draft, amount: task.amount, served, ComputerName, savesCard });
     } else if (task.is === "insurer") {
       if (!way) return;

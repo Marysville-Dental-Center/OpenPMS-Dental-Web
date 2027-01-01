@@ -8,6 +8,8 @@ Every card that was run, at the desk, in the patient portal or by a recurring ch
 `FormCardTransactions`, `FormCardTransactionSettle`, the patient portal's `FormXWebTransactions`, and, each as a view, `FormOnlinePayments`,
 `FormCareCreditTransactions` and `FormXChargeReconcile`.
 
+Returns and voids, those of portal payments too, and CareCredit's refund page have only been seen with made-up answers, never with a card company or CareCredit itself.
+
 ## What it shows
 
 | What | Rule | Read in |

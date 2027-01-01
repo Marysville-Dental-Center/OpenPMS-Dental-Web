@@ -4,6 +4,8 @@
 
 Deposit slips: the old ones, the payments that a new one takes, and the slip itself. The windows are `FormDeposits` and `FormDepositEdit`.
 
+Sending to QuickBooks Online has only been seen with made-up answers, never with Intuit itself.
+
 ## What it shows
 
 | What | Rule | Read in |

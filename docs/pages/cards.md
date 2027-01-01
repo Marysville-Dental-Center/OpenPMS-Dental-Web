@@ -4,7 +4,7 @@ Saved Cards is opened with **Cards** under **...** in [the account](account.md),
 voids a charge; it opens in [a payment](payment.md).
 
 **Status.** 2027-01-01. The Windows app's windows are read (`FormCreditCardManage`, `FormCreditCardEdit`, and the card part of `FormPayment`). Built in `web/src/modules/account/cards`, against made-up answers. **No card
-company was ever asked**, and it isn't tried with the API's trial server yet.
+company was ever asked, nor was CareCredit**: charges, returns, voids and CareCredit's pages have only been seen with made-up answers. It isn't tried with the API's trial server yet.
 
 **Address** `/patients/{PatNum}/cards`. It needs `AccountModule`. Charging needs `PaymentCreate` by the day of the payment; for a stored payment `PaymentEdit`.
 
@@ -24,6 +24,7 @@ company was ever asked**, and it isn't tried with the API's trial server yet.
 | `cards.ts` | What a card is, its recurring charge in words, the next one, what a save sends, who is asked before |
 | `EditCard.tsx` | Credit Card Edit, and Reuse Existing Card |
 | `saves.ts` | The saves of cards |
+| `companyType.ts` | The payment type that the setup of a card company gives a charge, by clinic |
 | `charge.ts` | The ways to charge a card, what is sent, what the answer is called |
 | `useCardRun.ts` | One transaction from its start to its end |
 | `openCharges.ts` | What may still go through for a patient, before a card or CareCredit is begun |
@@ -58,7 +59,8 @@ A card that X-Charge holds can only be deleted, or get another expiration, in th
 |---|---|---|
 | Which ways there are | `getCapabilities`, `listPayTerminals` | By the features on `/cardtransactions`. A terminal must be of just this clinic |
 | What is open | `listOpenCardApprovals` | Before a charge, a return or a void: a card of this patient that was approved and is on no payment yet. Then nothing is run until that is settled in [Card Transactions](card-transactions.md). If it can't be read, nothing is run either |
-| Start | `startCardTransaction` with `CanRun` and `CanWait` | The API asks its questions here: the same amount today, a page that may still be paid. Nothing is charged yet |
+| Start | `startCardTransaction` with `CanRun` and `CanWait` | The API asks its questions here: the same amount today, a page that may still be paid. Nothing is charged yet. What it refuses stands in the panel, and the payment stays as it is |
+| Its payment type | `ProgramProperties`, by company and clinic (`companyType.ts`) | That of the card company's setup, a clinic's own first, else the first type (`FormPayment`, `GetPayTypeOfSetup`); the one on the page where the practice wants it chosen (`PaymentsPromptForPayType`). **Pay into Account** goes along when the page has the same type; else the API takes the first account of the charge's type |
 | Run | `runCardTransaction` | It is sent to the card company once. If its answer is lost, the page looks at what is on record. Only if that is still `Prepared`, or the company's page is open and its address didn't arrive, it is run again, by the same number: the API sends it once at most. What is refused to that second try alone, as when the sign-in has ended, ends nothing |
 | Wait | `getCardTransaction` with `Watching`, every 2 seconds | It keeps nobody signed in |
 | Stop waiting | `leaveCardTransaction` | It stops nothing at the card company, so one says what becomes of a late approval: enter it, or void it. A page of the card company that was opened, in whatever way, counts as one that can still be paid (`InBrowser`) |
@@ -75,7 +77,7 @@ server. Until it is settled no card is charged again from here, whatever the amo
 ## CareCredit
 
 Where the program link is on. The server talks to CareCredit and gives the address of its page, which holds a session: it opens at once in a tab of its own and is written nowhere. A panel here waits; **Get the
-result**, or closing it, asks what came of it. Built against made-up answers, never tried with an account there.
+result**, or closing it, asks what came of it. Seen with made-up answers only, never with CareCredit itself.
 
 | What | To know |
 |---|---|

@@ -62,7 +62,7 @@ Whoever may open the list may open a payment.
 
 **Charge card...** in the data of a payment, once it has an amount, a date that the practice takes and a carrier, as a charge isn't taken back (`FormClaimPayEdit:316`). The panel is that of a patient's
 card ([cards.md](cards.md#charging-a-card)), at a terminal or on the card company's page. No patient pays and no card is kept. What the company answered goes into the note, and the page says that the
-payment has to be saved now: nothing else knows of the charge but [Card Transactions](card-transactions.md). Before a card is charged once more for the same payment the page asks, also when nobody knows yet how the
+payment has to be saved now: nothing else knows of the charge but [Card Transactions](card-transactions.md). Such a charge has only been seen with made-up answers, never with a card company itself. Before a card is charged once more for the same payment the page asks, also when nobody knows yet how the
 first charge ended.
 
 ## What is missing

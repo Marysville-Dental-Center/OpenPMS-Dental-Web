@@ -7,7 +7,7 @@ The practice's own books: the chart of accounts, the history of each, transactio
 `FormTransactionEdit`, `FormJournalEntryEdit`, `FormReconciles`, `FormReconcileEdit`, `FormAccountPick`, `FormAccountingSetup`, `FormAccountingAutoPayEdit`, `FrmAccountEdit` and
 `FrmAccountingLock`.
 
-**Status.** 2027-01-01. Built, with tests, in `web/src/modules/manage/accounting`, but for what stands under [What is missing](#what-is-missing).
+**Status.** 2027-01-01. Built, with tests, in `web/src/modules/manage/accounting`, but for what stands under [What is missing](#what-is-missing). QuickBooks Online has only been seen with made-up answers, never with Intuit itself.
 
 | What | Rule | Code |
 |---|---|---|

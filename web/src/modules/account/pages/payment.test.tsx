@@ -613,6 +613,61 @@ test("a card that is charged: the payment goes with it, the server writes it, an
   expect(sent.map(({ name }) => name)).toEqual(["POST /cardtransactions/Start", "POST /cardtransactions/5/Run"]);
 });
 
+/** The page's type, 21, has two accounts; the charge gets the type that PayConnect's setup says. */
+const withAccounts = (ofPayConnect: string) => {
+  programs = [{ ProgramNum: 2, ProgName: "PayConnect", Enabled: true }];
+  const { Defs } = rowsOf({ prefs }) as unknown as { Defs: { DefNum: number }[] };
+  const check = Defs.find(({ DefNum }) => DefNum === 21);
+  extra = {
+    Defs: [...Defs, { ...check, DefNum: 22, ItemName: "Card", ItemOrder: 1 }],
+    AccountingAutoPays: [{ AccountingAutoPayNum: 1, PayType: 21, PickList: "12,15" }],
+    Accounts: [
+      { AccountNum: 12, Description: "Made-up bank" },
+      { AccountNum: 15, Description: "Second bank" },
+    ],
+    ProgramProperties: [
+      { ProgramNum: 2, PropertyDesc: "PaymentType", PropertyValue: ofPayConnect, ClinicNum: null } as never,
+    ],
+  };
+};
+const chargeIntoSecondBank = async () => {
+  type(await amount(), "10");
+  fireEvent.change(await screen.findByLabelText("Pay into Account"), { target: { value: "1" } });
+  press("Charge card...");
+  const charge = await screen.findByRole("button", { name: "Charge $10.00" });
+  await waitFor(() => expect(charge.getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(charge);
+  await waitFor(() => expect(sent).not.toEqual([]));
+};
+
+test("Pay into Account goes with a charge whose card company has the same payment type, and stays behind with another", async () => {
+  withAccounts("21");
+  open();
+  await chargeIntoSecondBank();
+  expect(sent[0]?.body).toMatchObject({ Kind: "Sale", Payment: { DepositAccountNum: 15 } });
+  cleanup();
+  sent = [];
+  withAccounts("22");
+  open();
+  await chargeIntoSecondBank();
+  expect(sent[0]).toMatchObject({ name: "POST /cardtransactions/Start", body: { Kind: "Sale" } });
+  expect(sent[0]?.body).not.toHaveProperty("Payment.DepositAccountNum");
+});
+
+test("an account that the server refuses for a charge: the page says so, nothing is charged, and the form stays as it is", async () => {
+  withAccounts("21");
+  refusals["POST /cardtransactions/Start"] = [
+    { status: 422, code: "account_not_offered", title: "The account is not one of the payment type's." },
+  ];
+  open();
+  await chargeIntoSecondBank();
+  expect(await screen.findByText(/The account is not one of the payment type's/)).toBeTruthy();
+  expect(sent.map(({ name }) => name)).toEqual(["POST /cardtransactions/Start"]);
+  expect((await amount()).value).toBe("10.00");
+  expect((screen.getByLabelText("Pay into Account") as HTMLSelectElement).value).toBe("1");
+  expect(screen.getByRole("button", { name: "Charge $10.00" }).getAttribute("aria-disabled")).not.toBe("true");
+});
+
 const careCreditSays = (PropertyDesc: string, PropertyValue: string, ClinicNum: number | null = null) => ({
   ...{ ProgramNum: 1, PropertyDesc, PropertyValue, ClinicNum },
 });

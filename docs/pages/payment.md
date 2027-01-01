@@ -2,7 +2,7 @@
 
 Opened from [the account](account.md): what a patient pays, and which charges it pays. One enters an amount, sees at once what it pays and what is owed afterwards, and saves it, all on one page.
 
-**Status.** 2027-01-01. The Windows app's windows are read (`FormPayment`, `FormPaySplitEdit`, `FormPayPlanSelect`, `PaymentEdit`). The page is `web/src/modules/account/pages/payment.tsx`; its parts and rules are in `web/src/modules/account/payments`.
+**Status.** 2027-01-01. The Windows app's windows are read (`FormPayment`, `FormPaySplitEdit`, `FormPayPlanSelect`, `PaymentEdit`). The page is `web/src/modules/account/pages/payment.tsx`; its parts and rules are in `web/src/modules/account/payments`. Paying by card and with CareCredit has only been seen with made-up answers, never with a card company or CareCredit itself.
 
 **Address** `/payments/{PayNum}`; `/payments/new?patient={PatNum}` for a new one, with `&allocate=1` for Allocate Unearned; `?refund=1` opens Refund. What was selected in the account comes along in memory, not in the address, and is gone when the page is loaded anew. Where the app opens a payment as a panel, as its New menu does, the panel leads to the page.
 

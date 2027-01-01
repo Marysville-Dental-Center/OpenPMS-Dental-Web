@@ -35,7 +35,16 @@ import { worksIn } from "../adjustment/rules";
 import { CardEntry, type Task } from "../cards/CardEntry";
 import { cardText, chargeDays, frequencyText } from "../cards/cards";
 import { careCreditType, isByProvider, providersToAsk } from "../cards/careCreditSetup";
-import { type Draft, draftOf, originalOf, outcomeOf, type Transaction, waitsForPerson } from "../cards/charge";
+import {
+  type Draft,
+  draftOf,
+  originalOf,
+  outcomeOf,
+  type Source,
+  type Transaction,
+  waitsForPerson,
+} from "../cards/charge";
+import { companyType } from "../cards/companyType";
 import { hasCareCredit, useMayCharge } from "../cards/openCharges";
 import { wordsOf } from "../claims/FinalizePayment";
 import { makingAfter } from "../claims/saves";
@@ -647,7 +656,7 @@ export function PaymentForm({
     return draftOf(body, { hasChosenType: lists.isOn("PaymentsPromptForPayType"), typeOfCompany });
   };
   const mayCharge = useMayCharge(lists);
-  const careCreditSetup = useLists(
+  const cardSetup = useLists(
     "Programs",
     "ProgramProperties",
     "Prefs",
@@ -655,15 +664,21 @@ export function PaymentForm({
     "Userods",
     "UserClinics",
   ).lists;
+  /** Without the setup the account goes along as it is chosen, and the server refuses one that isn't of the company's type. */
+  const draftBy = (Source: Source) => {
+    const types = lists.defs("PaymentTypes").filter((one) => !one.IsHidden);
+    const { ClinicNum } = fields;
+    return draft(cardSetup && companyType(cardSetup, { Source, ClinicNum, types: types.map((one) => one.DefNum) }));
+  };
   /** Whose merchant number it goes by; 0 where the practice's or the clinic's counts. `null`: somebody was asked, and chose none. */
   const careCreditProvider = async (all: Draft["Splits"]): Promise<number | null> => {
-    if (!careCreditSetup || !isByProvider(careCreditSetup)) return 0;
+    if (!cardSetup || !isByProvider(cardSetup)) return 0;
     const shown = lists.all("Providers").filter((one) => !one.IsHidden);
     const own = payer.ProvNum;
     const numbers = providersToAsk(all, {
       own,
       atClinic: shown
-        .filter((one) => worksIn(fields.ClinicNum || null, one.ProvNum, careCreditSetup))
+        .filter((one) => worksIn(fields.ClinicNum || null, one.ProvNum, cardSetup))
         .map((one) => one.ProvNum),
       isStrict: !isByHand(lists),
     });
@@ -679,8 +694,8 @@ export function PaymentForm({
   /** Nothing of the payment is saved here: the server writes it when CareCredit has the purchase, also days later (FormPayment:455). */
   const payByCareCredit = async () => {
     if (busy || card) return;
-    if (!careCreditSetup) return setMessage({ text: "One moment: CareCredit's setup is looked at.", isDoubt: false });
-    const type = careCreditType(careCreditSetup, fields.ClinicNum);
+    if (!cardSetup) return setMessage({ text: "One moment: CareCredit's setup is looked at.", isDoubt: false });
+    const type = careCreditType(cardSetup, fields.ClinicNum);
     if (!lists.defs("PaymentTypes").some((one) => one.DefNum === type && !one.IsHidden)) {
       const where = lists.hasClinics ? " for this clinic" : "";
       return setMessage({ text: `CareCredit's setup does not have a payment type${where}.`, isDoubt: false });
@@ -1139,7 +1154,7 @@ export function PaymentForm({
       {card && (
         <CardEntry
           key={card.is === "undo" ? card.Kind : card.is}
-          task={card.is === "sale" ? { ...card, amount: fields.amount, draft } : card}
+          task={card.is === "sale" ? { ...card, amount: fields.amount, draft: draftBy } : card}
           PatNum={payerNum}
           ClinicNum={card.is === "undo" ? card.original.ClinicNum : fields.ClinicNum}
           who={`${nameOf(payerNum)}, payment of ${date(card.is === "sale" ? fields.PayDate : today)}`}

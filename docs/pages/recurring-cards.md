@@ -5,6 +5,8 @@
 Saved cards and bank accounts that are due, their charging, and what was charged before. The windows are `FormCreditRecurringCharges` and
 `FormRecurringChargesHistory`.
 
+Charging has only been seen with made-up answers, never with a card company itself.
+
 ## What it shows
 
 | What | Rule | Read in |
