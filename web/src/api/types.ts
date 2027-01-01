@@ -80,12 +80,14 @@ export interface Schemas {
   EnumOrthoHardwareType: "Bracket" | "Wire" | "Elastic";
   EnumPopupLevel: "Patient" | "Family" | "SuperFamily" | "Automation";
   EnumProcDrugUnit: "None" | "InternationalUnit" | "Gram" | "Milligram" | "Milliliter" | "Unit";
+  EnumTaskFilterType: "Disabled" | "Default" | "None" | "Clinic" | "Region";
   EraBehaviors: "None" | "DownloadDoNotReceive" | "DownloadAndReceive";
   Etrans: { EtransNum?: number; DateTimeTrans?: string | null; ClearingHouseNum?: number | null; Etype?: Schemas["EtransType"]; ClaimNum?: number | null; OfficeSequenceNumber?: number; CarrierTransCounter?: number; CarrierTransCounter2?: number; CarrierNum?: number | null; CarrierNum2?: number | null; PatNum?: number | null; BatchNumber?: number; AckCode?: string; TransSetNum?: number; Note?: string; EtransMessageTextNum?: number | null; AckEtransNum?: number | null; PlanNum?: number | null; InsSubNum?: number | null; TranSetId835?: string; CarrierNameRaw?: string; PatientNameRaw?: string; UserNum?: number | null };
   EtransBenefitAnswer: { SubscriberDates: Array<{ Qualifier: string; DateFrom: string | null; DateTo: string | null }>; IsGroupNumMatch: boolean | null };
   EtransEdit: { Etrans: Schemas["EtransWithText"]; Ack: Schemas["EtransWithText"] | null; Claim: { ClaimNum: number; DateService: string | null; CarrierName: string } | null; IsClaimGone: boolean; HasErasNotListed: boolean; BenefitAnswer: Schemas["EtransBenefitAnswer"] | null; Covers: Schemas["Covers"] };
   EtransType: "ClaimSent" | "ClaimPrinted" | "Claim_CA" | "Claim_Ren" | "ClaimAck_CA" | "ClaimEOB_CA" | "Eligibility_CA" | "EligResponse_CA" | "ClaimReversal_CA" | "Predeterm_CA" | "RequestOutstand_CA" | "RequestSumm_CA" | "RequestPay_CA" | "ClaimCOB_CA" | "ReverseResponse_CA" | "PredetermAck_CA" | "PredetermEOB_CA" | "OutstandingAck_CA" | "EmailResponse_CA" | "PaymentResponse_CA" | "SummaryResponse_CA" | "Acknowledge_997" | "StatusNotify_277" | "TextReport" | "BenefitInquiry270" | "BenefitResponse271" | "AckError" | "ERA_835" | "Acknowledge_999" | "Ack_Interchange" | "Claim_Ramq" | "ItransNcpl" | "HTML" | "DXCAttachments" | "Attachment_CA" | "AttachmentAck_CA" | "Claim_XConnect" | "ClaimAck_XConnect";
   EtransWithText: (Schemas["Etrans"]) & ({ ETag: string; MessageText: string });
+  FamilyPopups: { PatNum: number; Items: Array<(Schemas["Popup"]) & ({ ETag: string; LName: string; FName: string; MiddleI: string; Preferred: string; IsOver: boolean; IsForPatient: boolean })>; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   FieldError: { field: string; code: string; message?: string };
   GuardianRelationship: "None" | "Mother" | "Stepfather" | "Stepmother" | "Grandfather" | "Grandmother" | "Father" | "Brother" | "CareGiver" | "FosterChild" | "Guardian" | "Grandparent" | "Other" | "Parent" | "Stepchild" | "Self" | "Sibling" | "Sister" | "Spouse" | "Child" | "LifePartner" | "Friend" | "Grandchild" | "Sitter";
   ImageAnalysis: { DocNum: number; MountNum?: number | null; Status: Schemas["ImageAnalysisStatus"] | null; RequestId?: string | null; DateTSent?: string | null; DateTChecked?: string | null; Findings: Array<Schemas["ImageFinding"]> };
@@ -104,6 +106,8 @@ export interface Schemas {
   MessageGuarantor: { PatNum: number; Title: string; FName: string; LName: string; MiddleI: string; HmPhone: string; WkPhone: string; Address: string; Address2: string; City: string; State: string; Zip: string };
   MessageProcedure: { ProcNum: number; ProcDate: string | null; ProcCode: string; Descript: string };
   MessageReferral: { ReferralNum: number; IsDoctor: boolean; FName: string; LName: string; Telephone: string; Address: string; Address2: string; City: string; ST: string; Zip: string };
+  MyTask: { Task: Schemas["Task"]; TaskETag: string; IsUnread: boolean; IsNew: boolean; LastNoteUserNum: number | null; IsListBlocked: boolean; IsListArchived: boolean; TaskListDescript?: string | null; About?: Schemas["TaskAbout"] | null };
+  MyTaskList: { TaskListNums: Array<number>; Items: Array<Schemas["MyTask"]>; BlockedMakesSound: boolean; References?: Schemas["TaskReferences"]; ServerDateTime: Schemas["ServerDateTime"] };
   NextLink: string | null;
   NoSendElectType: "SendElect" | "NoSendElect" | "NoSendSecondaryElect";
   OrthoHardware: { OrthoHardwareNum?: number; PatNum?: number | null; DateExam?: string | null; OrthoHardwareType?: Schemas["EnumOrthoHardwareType"]; OrthoHardwareSpecNum?: number | null; ToothRange?: string; Note?: string; IsHidden?: boolean };
@@ -122,6 +126,9 @@ export interface Schemas {
   PatientStatus: "Patient" | "NonPatient" | "Inactive" | "Archived" | "Deleted" | "Deceased" | "Prospective";
   PlaceOfService: "Office" | "PatientsHome" | "InpatHospital" | "OutpatHospital" | "SkilledNursFac" | "CustodialCareFacility" | "OtherLocation" | "MobileUnit" | "School" | "MilitaryTreatFac" | "FederalHealthCenter" | "PublicHealthClinic" | "RuralHealthClinic" | "EmergencyRoomHospital" | "AmbulatorySurgicalCenter" | "TelehealthOutsideHome" | "TelehealthInHome" | "OutreachSiteOrStreet";
   Popup: { PopupNum?: number; PatNum?: number | null; Description?: string; IsDisabled?: boolean; PopupLevel?: Schemas["EnumPopupLevel"]; UserNum?: number | null; DateTimeEntry?: string | null; IsArchived?: boolean; PopupNumArchive?: number | null; DateTimeDisabled?: string | null };
+  PopupCreate: { PatNum: number | null; Description: string; PopupLevel?: Schemas["EnumPopupLevel"]; DateTimeDisabled?: string | null };
+  PopupList: { Items: Array<Schemas["Popup"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  PopupUpdate: { Description?: string; PopupLevel?: Schemas["EnumPopupLevel"]; DateTimeDisabled?: string | null; IsArchived?: boolean };
   Problem: { type: string; title: string; status: number; detail?: string; instance?: string; code: string; errors?: Array<Schemas["FieldError"]>; count?: number; UsedBy?: Array<{ Kind: string; Count: number }>; Reason?: string; CompanyName?: string; Appointments?: Array<{ AptNum: number; AptDateTime: string }>; Accounts?: Array<{ PatNum: number; SentAt: string; IsUnsettled: boolean }>; Permissions?: Array<string>; DateLimit?: string; PregnancyExams?: { Count: number; Dates: Array<string> }; MayBeWithPayer?: Array<{ DeliveryNum: number; ClaimNum: number | null; ClaimIdentifier: string; LookedForUntil: string | null }>; LegacySendNum?: number; Clients?: Array<string>; BatchNum?: number; OperatoryNums?: Array<number>; EhrLabNum?: number; AccountState?: string; AdjNums?: Array<number>; Analysis?: Schemas["ImageAnalysis"]; AptNums?: Array<number>; ClaimNum?: number; ClaimProcNum?: number; CodeNum?: number; DocNum?: number; Entry?: number | null; FeeNums?: Array<number>; Field?: string; GroupNames?: Array<string>; ImportStatus?: string; InFlight?: { ClaimsQueued: number; DeliveriesOpen: number; ImportsRunning: boolean; LegacySendsOpen?: number }; InstallmentPlanNum?: number; JournalEntryNum?: number; Kinds?: Array<{ Kind: string; Count: number }>; LedgerSaveNum?: number; NotBefore?: string; PatNumClone?: number; PatNums?: Array<number>; payments?: { PayNums: Array<number>; ClaimPaymentNums: Array<number> }; PayPlanChargeNums?: Array<number>; PayPlanLinkNums?: Array<number>; ProcNoteNum?: number; ProcNum?: number; ProcNums?: Array<number>; provNums?: Array<number>; Reasons?: Array<string>; Resource?: string; RunNum?: number; State?: string; stopped?: { LedgerSaveNum?: number; StepsDone?: Array<string>; StepsMissing?: Array<string>; Finished?: Array<string>; Failed?: string | null; CarrierNum?: number | null; EmployerNum?: number | null; FeeSchedNum?: number | null; PlanNum?: number | null; IsNewPlan?: boolean; BenefitsAdded?: number; DeletedPlanNum?: number | null; InsSubNum?: number | null; PatPlanNum?: number | null }; Until?: string; question?: { code: string; text: string; choices: Array<{ value: string; label: string }>; claimNums?: Array<number>; deliveryNums?: Array<number> }; references?: Array<{ kind: Schemas["RecordKind"]; num: number; text: string; name?: string; withheld?: boolean; short?: string; subject?: string; patNum?: number; isGone?: boolean }> };
   ProcStat: "TP" | "C" | "EC" | "EO" | "R" | "D" | "Cn" | "TPi";
   ProcStatOfRow: "None" | "TP" | "C" | "EC" | "EO" | "R" | "D" | "Cn" | "TPi";
@@ -146,6 +153,53 @@ export interface Schemas {
   SystemEvent: { EventNum: number; Type: string; Resource?: string; Key?: number | null; PatNum?: number | null; ClinicNum?: number | null; ServerDateTime: Schemas["ServerDateTime"]; Types?: Array<string> | null; Days?: Array<string> | null; TaskListNums?: Array<number> | null; EmailAddressNums?: Array<number> | null; UserNum?: number | null };
   SystemPart: { Name: "core" | "scheduling" | "forms" | "patient" | "frontdesk" | "comm" | "clearinghouse" | "workflow" | "speech" | "auth" | "audit" | "payments" | "analytics" | "system" | "reference" | "reports"; Enabled?: boolean; Resources: Array<{ Path: string; Since: string; Operations?: Array<string>; Features?: Array<string> }> };
   SystemPosition: { Series: string; EventNum: number; ServerDateTime: Schemas["ServerDateTime"] };
+  Task: { TaskNum?: number; TaskListNum?: number | null; DateTask?: string | null; KeyNum?: number | null; Descript?: string; TaskStatus?: Schemas["TaskStatusEnum"]; IsRepeating?: boolean; DateType?: Schemas["TaskDateType"]; FromNum?: number | null; ObjectType?: Schemas["TaskObjectType"]; DateTimeEntry?: string | null; UserNum?: number | null; DateTimeFinished?: string | null; PriorityDefNum?: number | null; ReminderGroupId?: string; ReminderType?: Array<Schemas["TaskReminderType"]>; ReminderFrequency?: number; DateTimeOriginal?: string | null; SecDateTEdit?: string | null; DescriptOverride?: string; IsReadOnly?: boolean; Category?: number | null };
+  TaskAbout: { IsGone: boolean; PatNum: number | null; LName?: string; FName?: string; Preferred?: string; MiddleI?: string; Appointment?: { AptNum: number; AptStatus: Schemas["ApptStatus"]; AptDateTime: string | null; ProcDescript: string; Note: string } };
+  TaskAttachment: { TaskAttachmentNum?: number; TaskNum?: number | null; DocNum?: number | null; TextValue?: string; Description?: string };
+  TaskAttachmentCreate: { TaskNum: number | null; DocNum?: number | null; TextValue?: string; Description: string };
+  TaskAttachmentShown: (Schemas["TaskAttachment"]) & ({ Document?: { Description: string; DateCreated: string | null; DocCategory: number; PatNum: number } | null });
+  TaskAttachmentUpdate: { DocNum?: number | null; TextValue?: string; Description?: string };
+  TaskChange: (Schemas["TaskUpdate"]) & ({ CopyToTaskListNums?: Array<number>; Notify?: boolean; NotesChanged?: boolean; MarkRead?: boolean; MarkUnread?: boolean; Reason?: "Cut" | "SentToMe" | null });
+  TaskCopy: { TaskListNum: number | null; DateTask?: string | null; DateType?: Schemas["TaskDateType"]; IsRepeating?: boolean };
+  TaskCreate: { TaskListNum: number | null; DateTask?: string | null; KeyNum?: number | null; Descript: string; TaskStatus?: Schemas["TaskStatusEnum"]; IsRepeating?: boolean; DateType?: Schemas["TaskDateType"]; ObjectType?: Schemas["TaskObjectType"]; DateTimeEntry?: string | null; UserNum?: number | null; PriorityDefNum?: number | null; ReminderGroupId?: string; ReminderType?: Array<Schemas["TaskReminderType"]>; ReminderFrequency?: number; DescriptOverride?: string; IsReadOnly?: boolean; Category?: number | null };
+  TaskDateType: "None" | "Day" | "Week" | "Month";
+  TaskEditData: { Task: Schemas["Task"]; TaskETag: string; TaskList: Schemas["TaskList"] | null; InboxUserNum: number | null; PatNum: number | null; Notes: Array<Schemas["TaskNote"]>; Attachments: Array<Schemas["TaskAttachmentShown"]>; IsUnread: boolean; TaskListPath?: Array<string>; About?: Schemas["TaskAbout"] | null; References?: Schemas["TaskReferences"]; ReminderCount?: number | null; Readers?: Array<Schemas["TaskReader"]>; History?: Array<Schemas["TaskHist"]>; TaskListNums?: Array<number>; UserNums?: Array<number> | null; Covers?: Schemas["Covers"]; May: { EditDescription: boolean; Change: boolean; Send: boolean; Finish: boolean; Delete: boolean; AddNote: boolean; EditNotes: boolean; DeleteNotes: boolean; SeeHistory: boolean } };
+  TaskHist: { TaskHistNum?: number; UserNumHist?: number | null; DateTStamp?: string | null; IsNoteChange?: boolean; TaskNum?: number; TaskListNum?: number; DateTask?: string | null; KeyNum?: number; Descript?: string; TaskStatus?: Schemas["TaskStatusEnum"]; IsRepeating?: boolean; DateType?: Schemas["TaskDateType"]; FromNum?: number; ObjectType?: Schemas["TaskObjectType"]; DateTimeEntry?: string | null; UserNum?: number; DateTimeFinished?: string | null; PriorityDefNum?: number; ReminderGroupId?: string; ReminderType?: Array<Schemas["TaskReminderType"]>; ReminderFrequency?: number; DateTimeOriginal?: string | null; SecDateTEdit?: string | null; DescriptOverride?: string; IsReadOnly?: boolean; Category?: number };
+  TaskList: { TaskListNum?: number; Descript?: string; Parent?: number | null; DateTL?: string | null; IsRepeating?: boolean; DateType?: Schemas["TaskDateType"]; FromNum?: number | null; ObjectType?: Schemas["TaskObjectType"]; DateTimeEntry?: string | null; GlobalTaskFilterType?: Schemas["EnumTaskFilterType"]; TaskListStatus?: Schemas["TaskListStatusEnum"] };
+  TaskListCount: { TaskListNum: number; OpenCount: number; UnreadCount: number };
+  TaskListCountList: { Items: Array<Schemas["TaskListCount"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  TaskListCreate: { Descript: string; Parent?: number | null; DateTL?: string | null; IsRepeating?: boolean; DateType?: Schemas["TaskDateType"]; ObjectType?: Schemas["TaskObjectType"]; DateTimeEntry?: string | null; GlobalTaskFilterType?: Schemas["EnumTaskFilterType"] };
+  TaskListMove: { Parent: number | null; FromParent?: number | null; DateTL?: string | null; DateType?: Schemas["TaskDateType"]; IsRepeating?: boolean; ClearDates?: boolean };
+  TaskListSaved: (Schemas["TaskList"]) & ({ SignalNums?: Array<number> });
+  TaskListStatusEnum: "Active" | "Archived";
+  TaskListTree: { Items: Array<{ TaskListNum: number; Descript: string; Parent: number | null; DateTL: string | null; DateType: Schemas["TaskDateType"]; IsRepeating: boolean; ObjectType: Schemas["TaskObjectType"]; TaskListStatus: Schemas["TaskListStatusEnum"]; GlobalTaskFilterType: Schemas["EnumTaskFilterType"]; DateTimeEntry: string | null; InboxUserNums: Array<number>; IsArchived: boolean; IsSubscribed: boolean; IsBlocked: boolean }>; ServerDateTime: Schemas["ServerDateTime"] };
+  TaskListUpdate: { Descript?: string; Parent?: number | null; DateTL?: string | null; IsRepeating?: boolean; DateType?: Schemas["TaskDateType"]; ObjectType?: Schemas["TaskObjectType"]; DateTimeEntry?: string | null; GlobalTaskFilterType?: Schemas["EnumTaskFilterType"]; FromNum?: number | null };
+  TaskNew: (Schemas["TaskCreate"]) & ({ Notes?: Array<{ Note: string; DateTimeNote?: string | null }>; Attachments?: Array<{ Description: string; DocNum?: number | null; TextValue?: string | null }>; CopyToTaskListNums?: Array<number>; MarkUnread?: boolean; DateTimeFinished?: string | null });
+  TaskNote: { TaskNoteNum?: number; TaskNum?: number | null; UserNum?: number | null; DateTimeNote?: string | null; Note?: string };
+  TaskNoteChange: (Schemas["TaskNoteUpdate"]) & ({ KeepDone?: boolean });
+  TaskNoteCreate: { TaskNum: number | null; UserNum?: number | null; DateTimeNote?: string | null; Note: string };
+  TaskNoteNew: (Schemas["TaskNoteCreate"]) & ({ Reason?: "ReturnedCall" | null; KeepDone?: boolean });
+  TaskNoteSaved: (Schemas["TaskNote"]) & ({ Task?: Schemas["TaskSaved"]; TaskETag?: string });
+  TaskNoteUpdate: { TaskNum?: number | null; UserNum?: number | null; DateTimeNote?: string | null; Note?: string };
+  TaskObjectType: "None" | "Patient" | "Appointment";
+  TaskReader: { UserNum: number; IsUnread: boolean };
+  TaskReferences: Array<Schemas["RecordReference"]>;
+  TaskReminderType: "NoReminder" | "Daily" | "Weekly" | "Monthly" | "Yearly" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday" | "Once";
+  TaskSaved: (Schemas["Task"]) & ({ IsUnread?: boolean; NoteCount?: number; NextTaskNum?: number | null; CopyTaskNums?: Array<number>; OwnInboxTaskNum?: number | null; SignalNums?: Array<number> });
+  TaskSearch: { Including?: string | null; Excluding?: string | null; IncludeNotes?: boolean | null; IncludeAttachments?: boolean | null; IncludeDone?: boolean | null; TaskNums?: Array<number> | null; TaskListName?: string | null; UserNum?: number | null; PatNum?: number | null; PriorityDefNum?: number | null; DateCreatedStart?: string | null; DateCreatedEnd?: string | null; DateCompletedStart?: string | null; DateCompletedEnd?: string | null; Offset?: number | null; Limit?: number | null };
+  TaskSearchResult: { Items: Array<Schemas["TaskSearchRow"]>; HasMore: boolean; ServerDateTime: Schemas["ServerDateTime"] };
+  TaskSearchRow: { TaskNum: number; TaskListNum: number | null; TaskListPath: string; Descript: string; TaskStatus: Schemas["TaskStatusEnum"]; DateTask: string | null; DateTimeOriginal: string | null; DateTimeEntry: string | null; DateTimeFinished: string | null; UserNum: number | null; ObjectType: Schemas["TaskObjectType"]; KeyNum: number | null; PriorityDefNum: number | null; Notes: Array<Schemas["TaskNote"]> };
+  TaskStatusEnum: "New" | "Viewed" | "Done";
+  TaskSubscription: { TaskSubscriptionNum?: number; UserNum?: number | null; TaskListNum?: number | null; TaskNum?: number | null };
+  TaskSubscriptionCreate: { UserNum?: number | null; TaskListNum: number | null; TaskNum?: number | null };
+  TaskSubscriptionList: { Items: Array<Schemas["TaskSubscription"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  TaskSubscriptionNew: (Schemas["TaskSubscriptionCreate"]) & ({ ClinicNum?: number | null });
+  TaskUpdate: { TaskListNum?: number | null; DateTask?: string | null; KeyNum?: number | null; Descript?: string; TaskStatus?: Schemas["TaskStatusEnum"]; IsRepeating?: boolean; DateType?: Schemas["TaskDateType"]; ObjectType?: Schemas["TaskObjectType"]; DateTimeEntry?: string | null; UserNum?: number | null; PriorityDefNum?: number | null; ReminderGroupId?: string; ReminderType?: Array<Schemas["TaskReminderType"]>; ReminderFrequency?: number; DescriptOverride?: string; IsReadOnly?: boolean; Category?: number | null; DateTimeFinished?: string | null; FromNum?: number | null };
+  TaskView: { Path: Array<{ TaskList: Schemas["TaskList"]; TaskListETag: string; InboxUserNum: number | null; IsArchived: boolean }>; Lists: Array<Schemas["TaskViewList"]>; Tasks: Array<Schemas["TaskViewTask"]>; TaskCount: number; NewCount: number; References: Schemas["TaskReferences"]; Counts: { Open: number; Patient: number | null }; TaskListNums: Array<number> | null; UserNums: Array<number>; Covers: Schemas["Covers"]; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  TaskViewList: { TaskList: Schemas["TaskList"]; TaskListETag: string; Above: Array<string>; InboxUserNum: number | null; NewCount: number; IsSubscribed: boolean; IsBlocked: boolean; IsArchived: boolean };
+  TaskViewTab: "User" | "New" | "Open" | "Patient" | "Appointment" | "Main" | "Reminders" | "Repeating" | "Day" | "Week" | "Month";
+  TaskViewTask: { Task: Schemas["Task"]; TaskETag: string; IsUnread: boolean; IsNew: boolean; TaskListDescript: string | null; TaskListPath: Array<string>; HasAttachments: boolean; Attachments: Array<{ TaskAttachmentNum: number; DocNum: number | null; Description: string }>; About: Schemas["TaskAbout"] | null; Notes: Array<Schemas["TaskNote"]>; NoteCount: number };
+  TasksRefreshed: { TaskListNums: Array<number>; TaskNums: Array<number>; DeletedTaskListNums: Array<number>; DeletedTaskNums: Array<number> };
   ToothChartDrawn: { Procedures: Array<{ ProcNum: number; ProcDate: string | null; CodeNum: number; ProcStatus: Schemas["ProcStatOfRow"]; ToothNum: string; ToothRange: string; Surf: string; IsLingualClassV: boolean; ProvNum: number | null; HideGraphics: boolean }>; ToothInitials: Array<Schemas["ToothInitial"]>; OrthoHardwares: Array<Schemas["OrthoHardware"]> };
   ToothInitial: { ToothInitialNum?: number; PatNum?: number | null; ToothNum?: string; InitialType?: Schemas["ToothInitialType"]; Movement?: number; DrawingSegment?: string; ColorDraw?: number; SecDateTEntry?: string | null; SecDateTEdit?: string | null; DrawText?: string };
   ToothInitialType: "Missing" | "Hidden" | "Primary" | "ShiftM" | "ShiftO" | "ShiftB" | "Rotate" | "TipM" | "TipB" | "Drawing" | "Text";
@@ -163,6 +217,9 @@ export interface Schemas {
   TreatPlanStatus: "Saved" | "Active" | "Inactive";
   TreatPlanType: "Insurance" | "Discount";
   TreatmentUrgency: "Unknown" | "NoProblems" | "NeedsCare" | "Urgent";
+  UserOdFkeyType: "ImageCategoryExpanded" | "ClinicLast" | "WikiHomePage" | "AutoNoteExpandedCats" | "TaskCollapse" | "CommlogPersistClearNote" | "CommlogPersistClearEndDate" | "CommlogPersistUpdateDateTimeWithNewPatient" | "PerioCurrentExamOnly" | "SmsGroupBy" | "TaskListBlock" | "Program" | "SuppressLogOffMessage" | "AcctProcBreakdown" | "ProgramUserName" | "ProgramPassword" | "Dashboard" | "UserTheme" | "DynamicChartLayout" | "PerioAutoAdvanceFacialsFirst" | "LogOffTimerOverride" | "ReceivedSupplyOrders" | "ToothChartUsesDiffColorByProv" | "ShowAutomatedCommlog" | "QueryMonitorHasStackTraces" | "WikiSearchIncludeContent" | "TaskBlockedMakeSound" | "ImageSelectorWidth" | "DefaultMapSetting" | "DefaultTestingTeamJM" | "PerioShowCurrentProbingOnly" | "PatientFormsView";
+  UserOdPref: { UserOdPrefNum?: number; UserNum?: number | null; Fkey?: number; FkeyType?: Schemas["UserOdFkeyType"]; ValueString?: string; ClinicNum?: number | null };
+  UserOdPrefList: { Items: Array<Schemas["UserOdPref"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   UserodApptView: { UserodApptViewNum?: number; UserNum?: number | null; ClinicNum?: number | null; ApptViewNum?: number | null };
   UserodApptViewList: { Items: Array<Schemas["UserodApptView"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   WaitingPatient: { AptNum: number; PatNum: number; LName: string; FName: string; Preferred: string; Op: number | null; AptDateTime: string; DateTimeArrived: string };
@@ -176,10 +233,24 @@ export interface Schemas {
 
 /** The operations that the page may use. */
 export interface Operations {
+  archiveTaskList: { Path: { TaskListNum: number }; Body: {  }; Answer: Schemas["TaskListSaved"] };
   arriveAppointment: { Path: { AptNum: number }; Body: { DateTime?: string | null }; Answer: Schemas["Appointment"] };
   cancelClearinghouseMailing: { Path: { MailingNum: number }; Body?: { Reason?: string }; Answer: Schemas["ClearinghouseMailing"] };
   confirmAppointment: { Path: { AptNum: number }; Body: { Confirmed: number; Source?: Schemas["ConfirmationSource"] }; Answer: Schemas["Appointment"] };
+  copyTask: { Path: { TaskNum: number }; Body: Schemas["TaskCopy"]; Answer: Schemas["TaskSaved"] };
+  createPopup: { Body: Schemas["PopupCreate"]; Answer: Schemas["Popup"] };
+  createTask: { Body: Schemas["TaskNew"]; Answer: Schemas["TaskSaved"] };
+  createTaskAttachment: { Body: Schemas["TaskAttachmentCreate"]; Answer: Schemas["TaskAttachment"] };
+  createTaskList: { Body: Schemas["TaskListCreate"]; Answer: Schemas["TaskListSaved"] };
+  createTaskNote: { Body: Schemas["TaskNoteNew"]; Answer: Schemas["TaskNoteSaved"] };
+  createTaskSubscription: { Body: Schemas["TaskSubscriptionNew"]; Answer: Schemas["TaskSubscription"] };
   deleteClaimWithProcedures: { Path: { ClaimNum: number }; Query?: { Context?: "EditClaim" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteTask: { Path: { TaskNum: number }; Query?: { NotesChanged?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteTaskAttachment: { Path: { TaskAttachmentNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteTaskList: { Path: { TaskListNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteTaskNote: { Path: { TaskNoteNum: number }; Query?: { KeepDone?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteTaskSubscription: { Path: { TaskSubscriptionNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  finishTask: { Path: { TaskNum: number }; Body: {  }; Answer: Schemas["TaskSaved"] };
   getAppointmentEdit: { Path: { AptNum: number }; Query?: { Parts?: Array<"Comms" | "LabCases" | "Requirements" | "Balances" | "EstPatientPortion" | "Prepaid"> }; Answer: Schemas["AppointmentEditWindow"] };
   getAppointmentPeriod: { Query: { DateFrom: string; DateTo: string; ApptViewNum?: number; ClinicNum?: number; OperatoryNums?: Array<number>; ProvNums?: Array<number>; PinnedAptNums?: Array<number>; Parts?: Array<"Appointments" | "Schedules" | "Employees" | "Providers" | "LabCases" | "ProductionGoal" | "VerifyInsurance" | "WaitingRoom" | "PatientPictures" | "MedicalAlerts"> }; Answer: Schemas["AppointmentPeriod"] };
   getAuthMe: { Answer: Schemas["AuthMe"] };
@@ -192,7 +263,15 @@ export interface Operations {
   getClearinghouseMailingDocument: { Path: { MailingNum: number }; Query?: { Part?: "Packet" | "ClaimForm" | "Attachments" | "Label" }; Answer: Blob };
   getDocumentFile: { Path: { DocNum: number }; Query?: { Attachment?: boolean; SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getEtransEdit: { Path: { EtransNum: number }; Query?: { ForPrint?: boolean }; Answer: Schemas["EtransEdit"] };
+  getMyTasks: { Query?: { TaskNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["MyTaskList"] };
   getReferenceData: { Query?: { Lists?: Array<Schemas["ReferenceListName"]>; Have?: Array<string> }; Answer: Schemas["ReferenceLists"] };
+  getTaskAttachment: { Path: { TaskAttachmentNum: number }; Answer: Schemas["TaskAttachment"] };
+  getTaskEdit: { Path: { TaskNum: number }; Query?: { Parts?: Array<"Readers" | "History"> }; Answer: Schemas["TaskEditData"] };
+  getTaskList: { Path: { TaskListNum: number }; Answer: Schemas["TaskList"] };
+  getTaskListTree: { Answer: Schemas["TaskListTree"] };
+  getTaskNote: { Path: { TaskNoteNum: number }; Answer: Schemas["TaskNote"] };
+  getTaskSubscription: { Path: { TaskSubscriptionNum: number }; Answer: Schemas["TaskSubscription"] };
+  getTaskView: { Query: { Tab: Schemas["TaskViewTab"]; TaskListNum?: number; TopTaskListNum?: number; PatNum?: number; AptNum?: number; Date?: string; FinishedSince?: string; IncludeArchived?: boolean; SortByAppointment?: boolean; ClinicNum?: number; Filter?: "None" | "Clinic" | "Region"; FilterClinicNums?: Array<number>; FilterRegions?: Array<number>; FilterPatNum?: number; FilterDateFrom?: string; FilterDateTo?: string; Limit?: number; Offset?: number }; Answer: Schemas["TaskView"] };
   getTreatPlan: { Path: { TreatPlanNum: number }; Answer: Schemas["TreatPlan"] };
   getTreatPlanEdit: { Path: { PatNum: number }; Query?: { TreatPlanNum?: number }; Answer: Schemas["TreatPlanEditWindow"] };
   getTreatPlanModule: { Path: { PatNum: number }; Query?: { AsOf?: string; SortByTooth?: boolean; TreatPlanNum?: number; Parts?: Array<Schemas["TreatPlanModulePart"]> }; Answer: Schemas["TreatPlanModule"] };
@@ -202,25 +281,43 @@ export interface Operations {
   listClearinghouseInterventions: { Query?: { State?: Schemas["ClearinghouseInterventionState"]; PayerNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghouseInterventionList"] };
   listClearinghouseMailings: { Query?: { State?: Schemas["ClearinghouseMailingState"]; PayerNum?: number; ClinicNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghouseMailingList"] };
   listClearinghousePayers: { Query?: { Q?: string; PayerId?: string; CarrierNum?: number; Channel?: Schemas["ClearinghouseChannel"]; Transaction?: Schemas["ClearinghouseTransactionKind"]; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghousePayerList"] };
+  listFamilyPopups: { Query: { PatNum: number; WithArchived?: boolean }; Answer: Schemas["FamilyPopups"] };
+  listPopups: { Query?: { Offset?: number; Limit?: number; PatNum?: number; IsArchived?: boolean; PopupNumArchive?: number; IncludeFamily?: boolean; ActiveOnly?: boolean }; Answer: Schemas["PopupList"] };
+  listTaskListCounts: { Query?: { Parent?: number; Trunk?: "Main" | "Subscribed" | "Repeating" | "Day" | "Week" | "Month"; Date?: string; TaskType?: "Normal" | "Reminder" | "All"; UserNum?: number; TopTaskListNum?: number; ClinicNum?: number; IncludeArchived?: boolean }; Answer: Schemas["TaskListCountList"] };
+  listTaskSubscriptions: { Query?: { Offset?: number; Limit?: number; UserNum?: number; TaskListNum?: number; TaskNum?: number }; Answer: Schemas["TaskSubscriptionList"] };
+  listUserOdPrefs: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; UserNum?: number; FkeyType?: Schemas["UserOdFkeyType"]; Fkey?: number }; Answer: Schemas["UserOdPrefList"] };
   listUserodApptViews: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; UserNum?: number; ApptViewNum?: number }; Answer: Schemas["UserodApptViewList"] };
   listWorkflowPredeterminations: { Query: { PatNum: number; ProcNum?: Array<number> }; Answer: Schemas["WorkflowPredeterminationList"] };
+  logTaskAction: { Path: { TaskNum: number }; Body: { Action: "ReminderShown" | "Copied" }; Answer: undefined };
   markClaimsPrinted: { Body: { ClaimNums: Array<number>; DateSent?: string; AskNextInsurance?: boolean; Answers?: Schemas["ClaimAnswers"] }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   markClearinghouseMailingMailed: { Path: { MailingNum: number }; Body?: { DateMailed?: string; TrackingNumber?: string | null }; Answer: Schemas["ClearinghouseMailing"] };
   markClearinghouseMailingPrinted: { Path: { MailingNum: number }; Answer: Schemas["ClearinghouseMailing"] };
+  markTaskRead: { Path: { TaskNum: number }; Body: { Only?: "Mark" | "Status" | null }; Answer: Schemas["TaskSaved"] };
+  markTaskUnread: { Path: { TaskNum: number }; Body: {  }; Answer: Schemas["TaskSaved"] };
   moveAppointment: { Path: { AptNum: number }; Body: { AptDateTime: string; Op: number; ProvNum?: number | null; ProvHyg?: number | null; Pattern?: string; DateTimeAskedToArrive?: string | null; Source?: "Schedule" | "Pinboard"; FitPlace?: boolean; Broken?: Schemas["AppointmentBroken"]; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
+  moveTaskList: { Path: { TaskListNum: number }; Body: Schemas["TaskListMove"]; Answer: Schemas["TaskListSaved"] };
   printClearinghouseMailings: { Query?: { MailingNums?: Array<number>; Labels?: "Packet" | "Sheet" | "None" }; Answer: Blob };
+  refreshDatedTasks: { Body: { Date: string; DateType: "Day" | "Week" | "Month" }; Answer: Schemas["TasksRefreshed"] };
   releaseClaimSeatHold: { Path: { ClaimNum: number }; Body: { On: "Seat" | "PrepDate"; SeatProcNum?: number | null; ProcNums?: Array<number> | null }; Answer: Schemas["ClaimSeatHoldReleaseResult"] };
   resizeAppointment: { Path: { AptNum: number }; Body: { Pattern: string }; Answer: Schemas["Appointment"] };
   respondClearinghouseIntervention: { Path: { InterventionNum: number }; Body: { Response?: string; Done?: boolean; Dismiss?: boolean }; Answer: Schemas["ClearinghouseIntervention"] };
   retryClaim: { Path: { ClaimNum: number }; Body: { Channel?: "Electronic" | "Fax" | "Mail"; DeliveryNum?: number | null }; Answer: Schemas["Claim"] };
   saveAppointmentEdit: { Body: { AptNum?: number | null; Appointment: Schemas["AppointmentUpdate"]; ProcNums: Array<number>; InsPlan1?: number | null; InsPlan2?: number | null; LabCaseNums?: Array<number>; Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; FitPlace?: boolean; FitFrom?: "Schedule" | "Chart"; IsDraft?: boolean; IsPinned?: boolean; IsNew?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   searchPatients: { Body: Schemas["PatientSearch"]; Answer: Schemas["PatientSearchResult"] };
+  searchTasks: { Body: Schemas["TaskSearch"]; Answer: Schemas["TaskSearchResult"] };
   sendClaims: { Body: { ClaimNums: Array<number>; Answers?: Schemas["ClaimAnswers"]; Context?: "SendClaims" | "EditClaim" }; Answer: Schemas["ClaimSendResult"] };
   sendClearinghouseDelivery: { Path: { DeliveryNum: number }; Body?: { Channel?: Schemas["ClearinghouseChannel"] }; Answer: Schemas["ClearinghouseDelivery"] };
   setUserApptView: { Body: { ApptViewNum: number | null; ClinicNum?: number | null }; Answer: Schemas["UserodApptView"] };
+  setUserOdPrefs: { Body: { UserNum?: number | null; Items: Array<{ FkeyType: Schemas["UserOdFkeyType"]; Fkey?: number; ClinicNum?: number | null; ValueString: string | null }> }; Answer: undefined };
   settleLegacyClaimSend: { Path: { LegacySendNum: number }; Body: { Outcome: "Sent" | "NotSent"; ClaimNums?: Array<number>; ComputerName?: string | null; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["LegacyClaimSend"] };
+  unarchiveTaskList: { Path: { TaskListNum: number }; Body: {  }; Answer: Schemas["TaskListSaved"] };
   undoClaimSends: { Body: { EtransNums: Array<number> }; Answer: { ClaimNums: Array<number> } };
   updateEtransNote: { Path: { EtransNum: number }; Body: { Note?: string; EraWindowClosed?: boolean }; Answer: Schemas["Etrans"] };
+  updatePopup: { Path: { PopupNum: number }; Body: Schemas["PopupUpdate"]; Answer: Schemas["Popup"] };
+  updateTask: { Path: { TaskNum: number }; Body: Schemas["TaskChange"]; Answer: Schemas["TaskSaved"] };
+  updateTaskAttachment: { Path: { TaskAttachmentNum: number }; Body: Schemas["TaskAttachmentUpdate"]; Answer: Schemas["TaskAttachment"] };
+  updateTaskList: { Path: { TaskListNum: number }; Body: Schemas["TaskListUpdate"]; Answer: Schemas["TaskListSaved"] };
+  updateTaskNote: { Path: { TaskNoteNum: number }; Body: Schemas["TaskNoteChange"]; Answer: Schemas["TaskNoteSaved"] };
   uploadDocumentFile: { Body: FormData; Answer: Schemas["DocumentFileStored"] };
   validateClaims: { Body: { ClaimNums: Array<number>; ClearinghouseNum?: number }; Answer: Schemas["ClaimValidationList"] };
   waitClaimSeatHold: { Path: { ClaimNum: number }; Answer: Schemas["Claim"] };
@@ -228,10 +325,24 @@ export interface Operations {
 
 /** Method and path of each. */
 export const PATHS: { readonly [Name in keyof Operations]: readonly [method: string, path: string] } = {
+  archiveTaskList: ["POST", "/tasklists/{TaskListNum}/Archive"],
   arriveAppointment: ["POST", "/appointments/{AptNum}/Arrive"],
   cancelClearinghouseMailing: ["POST", "/clearinghouse/mailings/{MailingNum}/Cancel"],
   confirmAppointment: ["POST", "/appointments/{AptNum}/Confirm"],
+  copyTask: ["POST", "/tasks/{TaskNum}/Copy"],
+  createPopup: ["POST", "/popups"],
+  createTask: ["POST", "/tasks"],
+  createTaskAttachment: ["POST", "/taskattachments"],
+  createTaskList: ["POST", "/tasklists"],
+  createTaskNote: ["POST", "/tasknotes"],
+  createTaskSubscription: ["POST", "/tasksubscriptions"],
   deleteClaimWithProcedures: ["POST", "/claims/{ClaimNum}/Delete"],
+  deleteTask: ["DELETE", "/tasks/{TaskNum}"],
+  deleteTaskAttachment: ["DELETE", "/taskattachments/{TaskAttachmentNum}"],
+  deleteTaskList: ["DELETE", "/tasklists/{TaskListNum}"],
+  deleteTaskNote: ["DELETE", "/tasknotes/{TaskNoteNum}"],
+  deleteTaskSubscription: ["DELETE", "/tasksubscriptions/{TaskSubscriptionNum}"],
+  finishTask: ["POST", "/tasks/{TaskNum}/Done"],
   getAppointmentEdit: ["GET", "/appointments/{AptNum}/Edit"],
   getAppointmentPeriod: ["GET", "/appointments/Period"],
   getAuthMe: ["GET", "/auth/me"],
@@ -244,7 +355,15 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getClearinghouseMailingDocument: ["GET", "/clearinghouse/mailings/{MailingNum}/document"],
   getDocumentFile: ["GET", "/documents/{DocNum}/File"],
   getEtransEdit: ["GET", "/etranss/{EtransNum}/Edit"],
+  getMyTasks: ["GET", "/tasks/Mine"],
   getReferenceData: ["GET", "/referencedata"],
+  getTaskAttachment: ["GET", "/taskattachments/{TaskAttachmentNum}"],
+  getTaskEdit: ["GET", "/tasks/{TaskNum}/Edit"],
+  getTaskList: ["GET", "/tasklists/{TaskListNum}"],
+  getTaskListTree: ["GET", "/tasklists/Tree"],
+  getTaskNote: ["GET", "/tasknotes/{TaskNoteNum}"],
+  getTaskSubscription: ["GET", "/tasksubscriptions/{TaskSubscriptionNum}"],
+  getTaskView: ["GET", "/tasks/View"],
   getTreatPlan: ["GET", "/treatplans/{TreatPlanNum}"],
   getTreatPlanEdit: ["GET", "/patients/{PatNum}/TreatPlanEdit"],
   getTreatPlanModule: ["GET", "/treatplanmodules/{PatNum}"],
@@ -254,25 +373,43 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listClearinghouseInterventions: ["GET", "/clearinghouse/interventions"],
   listClearinghouseMailings: ["GET", "/clearinghouse/mailings"],
   listClearinghousePayers: ["GET", "/clearinghouse/payers"],
+  listFamilyPopups: ["GET", "/popups/ByFamily"],
+  listPopups: ["GET", "/popups"],
+  listTaskListCounts: ["GET", "/tasklists/Counts"],
+  listTaskSubscriptions: ["GET", "/tasksubscriptions"],
+  listUserOdPrefs: ["GET", "/userodprefs"],
   listUserodApptViews: ["GET", "/userodapptviews"],
   listWorkflowPredeterminations: ["GET", "/workflow/predeterminations"],
+  logTaskAction: ["POST", "/tasks/{TaskNum}/Log"],
   markClaimsPrinted: ["POST", "/claims/Printed"],
   markClearinghouseMailingMailed: ["POST", "/clearinghouse/mailings/{MailingNum}/MarkMailed"],
   markClearinghouseMailingPrinted: ["POST", "/clearinghouse/mailings/{MailingNum}/MarkPrinted"],
+  markTaskRead: ["POST", "/tasks/{TaskNum}/MarkRead"],
+  markTaskUnread: ["POST", "/tasks/{TaskNum}/MarkUnread"],
   moveAppointment: ["POST", "/appointments/{AptNum}/Move"],
+  moveTaskList: ["POST", "/tasklists/{TaskListNum}/Move"],
   printClearinghouseMailings: ["GET", "/clearinghouse/mailings/Print"],
+  refreshDatedTasks: ["POST", "/tasks/RefreshDated"],
   releaseClaimSeatHold: ["POST", "/claims/{ClaimNum}/ReleaseSeatHold"],
   resizeAppointment: ["POST", "/appointments/{AptNum}/Resize"],
   respondClearinghouseIntervention: ["POST", "/clearinghouse/interventions/{InterventionNum}/Respond"],
   retryClaim: ["POST", "/claims/{ClaimNum}/Retry"],
   saveAppointmentEdit: ["POST", "/appointments/SaveEdit"],
   searchPatients: ["POST", "/patients/Search"],
+  searchTasks: ["POST", "/tasks/Search"],
   sendClaims: ["POST", "/claims/Send"],
   sendClearinghouseDelivery: ["POST", "/clearinghouse/deliveries/{DeliveryNum}/Send"],
   setUserApptView: ["POST", "/userodapptviews/Set"],
+  setUserOdPrefs: ["POST", "/userodprefs/Set"],
   settleLegacyClaimSend: ["POST", "/claims/LegacySends/{LegacySendNum}/Settle"],
+  unarchiveTaskList: ["POST", "/tasklists/{TaskListNum}/Unarchive"],
   undoClaimSends: ["POST", "/etranss/UndoClaimSend"],
   updateEtransNote: ["POST", "/etranss/{EtransNum}/Note"],
+  updatePopup: ["PUT", "/popups/{PopupNum}"],
+  updateTask: ["PUT", "/tasks/{TaskNum}"],
+  updateTaskAttachment: ["PUT", "/taskattachments/{TaskAttachmentNum}"],
+  updateTaskList: ["PUT", "/tasklists/{TaskListNum}"],
+  updateTaskNote: ["PUT", "/tasknotes/{TaskNoteNum}"],
   uploadDocumentFile: ["POST", "/documents/Files"],
   validateClaims: ["POST", "/claims/Validate"],
   waitClaimSeatHold: ["POST", "/claims/{ClaimNum}/WaitForSeat"],
