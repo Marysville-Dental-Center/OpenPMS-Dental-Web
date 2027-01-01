@@ -5,7 +5,7 @@
 All lab cases by the day of the visit, the one that is open, and the laboratories (`laboratories`, `/lists/laboratories`). Files as [with the book](schedule.md#where-the-rules-were-read).
 
 **Status.** Built in `web/src/modules/lab-cases`: the list with its steps, one case as a page and as a panel, choosing one for an appointment, the laboratories with their turnaround.
-Not yet, and marked "In the Windows app": the lab slip (it needs the page that fills a form), sending to a laboratory and asking there for the status. Not there at all yet:
+Not yet, and marked "In the Windows app": sending to a laboratory and asking there for the status. Not there at all yet:
 dictating the instructions, and *From Procedures* at the teeth of a product.
 
 | File | What |
@@ -35,7 +35,7 @@ dictating the instructions, and *From Procedures* at the teeth of a product.
 | Created, sent, received, checked | With Now, by the server's clock | `FormLabCaseEdit:314–327` |
 | Due | Typed, or from the laboratory's turnaround, which counts working days | `FormLabCaseEdit:283–311` |
 | Instructions, fee, invoice | Text and an amount; instructions can be dictated | `FormLabCaseEdit:458`, `FormLabCaseEdit.Dictated:1–4` |
-| Lab slip | The laboratory's own form, else the program's; made once, then opened | `FormLabCaseEdit:344–379` |
+| New Slip | The case is saved first; then a slip on the laboratory's own layout, else the program's, as the web server's paper ([web-server.md](../web-server.md#papers)). It is printed only, and not kept with the case: that waits until the page that fills a form makes one for a lab case. **Edit Slip** opens the one that is there, as it was stored | `FormLabCaseEdit:344–379` |
 | Delete | Asked | `FormLabCaseEdit:382–396` |
 | Patient gone | To look at or delete only | `FormLabCaseEdit:82` |
 | Choose one for a visit | The patient's cases that aren't attached yet, or a new one | `FormLabCaseSelect:37–174` |
@@ -63,7 +63,7 @@ dictating the instructions, and *From Procedures* at the teeth of a product.
 ## Operations
 
 `listLabCasesShown`, `listLabCases` (when each is due; those of a patient), `getLabCaseEdit`, `saveLabCase`, `deleteLabCase`, `attachLabCases`, `getAppointment`, `listLaboratories`,
-`listLabTurnarounds`, `getLabTurnaroundDueDate`, `getLaboratoryWhole`, `saveLaboratory`, `deleteLaboratory`, `logPrinting`. The slip, later: `fillSheet` and `saveSheet`.
+`listLabTurnarounds`, `getLabTurnaroundDueDate`, `getLaboratoryWhole`, `saveLaboratory`, `deleteLaboratory`, `logPrinting`; `fillSheet` through the web server. To keep a slip, later: `saveSheet`.
 
 Every save takes the version that was read. What somebody else has changed meanwhile is taken over, what one typed stays, and a person saves again. Every product and every service
 goes along by its number, as one that is left out is deleted.
