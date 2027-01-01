@@ -111,6 +111,8 @@ export function recalculated(
       if (isInterestAnew) interest = rounded(toDollars(left) * rate);
       else if (remaining > 0) interest = sharing > 0 ? rounded(toDollars(futureInterest) / sharing) : 0;
       else interest = rounded(toDollars(futureInterest) / ((principal + futureInterest) / payment));
+      // The shares are rounded, and together no more than there is: else the last one would take some back.
+      if (!isInterestAnew) interest = Math.min(interest, Math.max(0, interestLeft));
     }
     let own = Math.min(left, payment - interest);
     let Note = "";

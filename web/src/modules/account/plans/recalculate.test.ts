@@ -127,6 +127,17 @@ describe("Recalculate", () => {
     // 200.00 and 3.01 in two payments of 101.51.
     expect(told(now).slice(1)).toEqual(["2027-02-01 10001 150", "2027-03-01 9999 151"]);
   });
+  test("kept interest is shared in whole cents, and no more than there is", () => {
+    const months = ["02", "03", "04", "05", "06", "07", "08", "09", "10", "11"];
+    const all = [
+      charge(1, "2027-01-01", 1000),
+      ...months.map((month, at) => charge(at + 2, `2027-${month}-01`, 1000, at < 6 ? 1 : 0)),
+    ];
+    const of = terms({ total: 11000, APR: 1, count: 11 });
+    const now = recalculated(all, of, paid(1000), { isPrepay: true, isInterestAnew: false }, today).slice(1);
+    expect(now.map((one) => one.interest)).toEqual([1, 1, 1, 1, 1, 1, 0, 0, 0, 0]);
+    expect(now.map((one) => one.principal)).toEqual([1000, 1000, 1000, 1000, 1000, 1000, 1001, 1001, 1001, 997]);
+  });
   test("less was paid than was due: the next charge has the interest for that as well", () => {
     const all = [charge(1, "2027-01-01", 10000, 300), charge(2, "2027-02-01", 20000, 200)];
     const now = recalculated(all, terms({ APR: 12, count: 2 }), [], prepay, today);
