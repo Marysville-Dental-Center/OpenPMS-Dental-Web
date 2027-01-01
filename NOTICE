@@ -39,6 +39,18 @@ version 2 or later, used here under version 3):
 - web/src/ui/colors.ts: how the color of a selected row is mixed
   (selectedColor), written anew after GridOD.GetSelectedColor in
   OpenPmsDentalBusiness/UI/GridOD.cs
+- crates/paper: how sheets, tables and claim forms are laid out for printing,
+  written anew in Rust after these files:
+  - src/sheet.rs: SheetUtil.cs (CalculateHeights and what it uses), SheetPrinting2.cs
+    (BottomCurPage) and GraphicsHelper.cs (DrawString, MeasureStringH), all in
+    OpenPmsDentalBusiness/SheetFramework; Sheets.cs (CalculatePageCount) in
+    OpenPmsDentalBusiness/Data Interface; SheetPrintingJob.cs in
+    OpenPmsDental/SheetFramework
+  - src/grid.rs: GridOD.cs in OpenPmsDentalBusiness/UI, and SheetDrawingJob.cs
+    (DrawFieldGridHelper) in OpenPmsDentalBusiness/SheetFramework
+  - src/claim.rs: FormClaimPrint.cs in OpenPmsDental/Forms
+  - src/samples.rs: places and fonts of the fields from the layouts Statement.xml,
+    "ClaimFormADA 2024.xml" and LabelPatientMail.xml
 - web/src/app/permissions.data.ts: the names of the permissions and their
   words, by tools/permissions.py from
   OpenPmsDentalBusiness/TableTypes/GroupPermission.cs

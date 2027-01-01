@@ -70,7 +70,7 @@ explained.
 | A sensor whose software exists only for 32 bit | The helper starts a small 32-bit part for it ([helper.md](helper.md#drivers-of-32-bit)) |
 | A sensor that doesn't keep to TWAIN | It is named in the list of devices and stays with the Windows app until its way is known |
 | A practice's scanner is on USB, or speaks only WSD | Not supported. Its own program saves a file, which is uploaded; or the camera. The guide says before the start which words to look for when buying one |
-| A scanner promises more than it does (both sides, feeder) | **Test** in Setup shows it; what it can't do isn't offered |
+| A scanner promises more than it does (both sides, feeder) | What it says it can't do isn't offered; the first scan shows the rest |
 | A label printer on USB | Print dialog, or that computer's default printer |
 
 ## 3. Parity while the Windows app changes
@@ -413,6 +413,25 @@ What it means for the app:
 
 **Open, to be tried before the first practice:** Windows with Chrome and Edge in a real domain, with the policies set there; what Chrome and Edge do on a Windows computer that has no
 policy (a window of their own for name and password is expected, so the page asks by itself only where it has worked before); Active Directory itself in place of Samba.
+
+### What spike 3 showed so far (2026-12-31): paper, measured against the source
+
+**A statement, a claim form and a label come out at the places that the Windows app's source gives. Nothing was laid over a page printed on Windows
+yet,** so whether our paper matches is still open.
+
+[`crates/paper`](../crates/paper) draws them with Typst. `cargo run -p paper --example three_papers` makes the three PDFs, all with made-up content.
+
+- **The reference is the Windows app's print,** not its PDF button.
+- **Tried:** the places in the PDFs are read back and compared with numbers worked out by hand from the source: fields, lines, rows of tables, the
+  place where a page ends. A long description breaks in its column; what grows moves what stands below; a table of 2,000 rows and a text over many
+  pages lose nothing. Letters with accents can be read back from the PDF. Nothing in a text is taken as a command of Typst. A letter that no font has
+  is named, and the paper refused.
+- **Microsoft Sans Serif has no free font of the same widths.** Every table and label uses it. For now Liberation Sans stands in, with the line heights
+  of the real font. So lines stand where they should, but right edges and line breaks can differ from Windows until the real font is there.
+- **Not tried:** a comparison with pages printed on Windows, the half millimeter above all; how Windows breaks lines at tabs and hyphens; any printer.
+- **Not built:** pictures, signature boxes, check boxes, colored rows and cells, titles and feet of other tables, other fonts for scripts that a font
+  lacks, text from right to left.
+- **Still to do for this spike:** the same three papers printed by the Windows app with the same content, laid over ours.
 
 ### What spike 5 showed (2026-12-31)
 

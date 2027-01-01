@@ -25,6 +25,8 @@ jobs:
       - run: |
           rustup toolchain install 1.93.1 --profile minimal --component clippy,rustfmt
           rustup default 1.93.1
+      # Free fonts as wide as the usual ones of Windows. The tests of crates/paper draw with them.
+      - run: sudo apt-get update && sudo apt-get install --yes fonts-liberation
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked

@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Filled layouts. They hold patient data, and so does their `Debug` output: keep both out of logs.
+//!
+//! A layout comes as the API gives it: fields with their places in hundredths of an inch from the page's upper left corner.
+
+use crate::error::PaperError;
+
+/// The longest edge of a page: 50 inches. Nothing that is printed here comes near it.
+const LONGEST_EDGE: i32 = 5_000;
+/// How far from the page's corner a field may be, and how large it may be.
+const FARTHEST: i32 = 1_000_000;
+/// The largest font, in points.
+const LARGEST_FONT: f64 = 300.0;
+/// The most fields of a layout.
+const MOST_FIELDS: usize = 2_000;
+/// The most rows of all tables of a layout.
+const MOST_ROWS: usize = 50_000;
+/// The most bytes of all texts of a layout.
+const MOST_TEXT: usize = 2_000_000;
+/// The most pages of one paper. A year's statement has some ten.
+pub(crate) const MOST_PAGES: usize = 500;
+
+/// The font of a field.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Font {
+    /// The name as the layout has it, usually that of a Windows font.
+    pub family: String,
+    /// In points.
+    pub size: f64,
+    /// Bold or regular.
+    pub bold: bool,
+}
+
+impl Font {
+    /// A regular font.
+    pub fn new(family: &str, size: f64) -> Self {
+        Self { family: family.to_owned(), size, bold: false }
+    }
+
+    /// A bold font.
+    pub fn bold(family: &str, size: f64) -> Self {
+        Self { bold: true, ..Self::new(family, size) }
+    }
+
+    /// Whether the size can be that of a font on paper.
+    pub(crate) fn check(&self) -> Result<(), PaperError> {
+        if self.size > 0.0 && self.size <= LARGEST_FONT { Ok(()) } else { Err(PaperError::Layout("the size of a font")) }
+    }
+
+    /// As a person would say it, without the size.
+    pub(crate) fn spoken(&self) -> String {
+        if self.bold { format!("{} bold", self.family) } else { self.family.clone() }
+    }
+}
+
+/// Red, green, blue.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Color(pub u8, pub u8, pub u8);
+
+impl Color {
+    /// Black.
+    pub const BLACK: Self = Self(0, 0, 0);
+    /// White.
+    pub const WHITE: Self = Self(255, 255, 255);
+}
+
+/// The side on which the lines of a text are even.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Align {
+    /// Left.
+    #[default]
+    Left,
+    /// Center.
+    Center,
+    /// Right.
+    Right,
+}
+
+/// What a field does with the fields around it when its content needs more room than the layout gives.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Growth {
+    /// It keeps its height.
+    #[default]
+    None,
+    /// It grows and moves down what it would touch.
+    DownLocal,
+    /// It grows and moves down everything that begins below its top.
+    DownGlobal,
+}
+
+/// A table column.
+#[derive(Clone, Debug)]
+pub struct Column {
+    /// What stands above it.
+    pub heading: String,
+    /// In hundredths of an inch.
+    pub width: i32,
+    /// How its cells are aligned. Headings are always centered.
+    pub align: Align,
+}
+
+/// A table row.
+#[derive(Clone, Debug, Default)]
+pub struct Row {
+    /// A new part of the table begins here and has this title, like the name of a patient on a statement.
+    pub title: Option<String>,
+    /// The text of each column.
+    pub cells: Vec<String>,
+    /// All cells are bold.
+    pub bold: bool,
+}
+
+/// A table that is as long as its rows need.
+#[derive(Clone, Debug, Default)]
+pub struct Grid {
+    /// The font of the cells. Without one it is the font of every grid of the Windows app.
+    pub font: Option<Font>,
+    /// The columns. Their widths are the table's width, whatever the field says.
+    pub columns: Vec<Column>,
+    /// The rows.
+    pub rows: Vec<Row>,
+    /// Without rows it takes no room, and what is below moves up. The Windows app does this for the payment plans of a statement.
+    pub may_vanish: bool,
+}
+
+/// What a field shows.
+#[derive(Clone, Debug)]
+pub enum Content {
+    /// Text that is broken into lines where the field is full.
+    Text {
+        /// The text, with line breaks and tabs.
+        text: String,
+        /// Its font.
+        font: Font,
+        /// Its even side.
+        align: Align,
+        /// Its color.
+        color: Color,
+    },
+    /// A line from the field's upper left corner to its lower right one.
+    Line(Color),
+    /// The outline of the field.
+    Rectangle(Color),
+    /// A table.
+    Grid(Grid),
+}
+
+/// One field of a layout.
+#[derive(Clone, Debug)]
+pub struct Field {
+    /// From the left edge of the page.
+    pub x: i32,
+    /// From the top of the first page. On later pages it goes on counting, without their margins.
+    pub y: i32,
+    /// Width.
+    pub width: i32,
+    /// Height.
+    pub height: i32,
+    /// What happens when the content needs more.
+    pub growth: Growth,
+    /// What it shows.
+    pub content: Content,
+}
+
+/// A statement, a label, or any other sheet of the Windows app.
+#[derive(Clone, Debug)]
+pub struct Layout {
+    /// Width of the page as one reads it, in hundredths of an inch. For a layout that lies on its side this is the longer edge.
+    pub width: i32,
+    /// Height of the page as one reads it.
+    pub height: i32,
+    /// Labels and prescriptions are always one page and use all of it. Others leave room at the top and bottom when they need several.
+    pub one_page: bool,
+    /// The fields, filled.
+    pub fields: Vec<Field>,
+}
+
+impl Layout {
+    /// Whether the numbers can be those of a paper. Below these limits no sum of places can become too large to count.
+    pub(crate) fn check(&self) -> Result<(), PaperError> {
+        let wrong = |what| Err(PaperError::Layout(what));
+        if ![self.width, self.height].iter().all(|edge| (1..=LONGEST_EDGE).contains(edge)) {
+            return wrong("the size of its page");
+        }
+        if self.fields.len() > MOST_FIELDS {
+            return wrong("it has too many fields");
+        }
+        let (mut rows, mut text) = (0, 0);
+        for field in &self.fields {
+            if ![field.x, field.y, field.width, field.height].iter().all(|n| (-FARTHEST..=FARTHEST).contains(n)) {
+                return wrong("the place or size of a field");
+            }
+            match &field.content {
+                Content::Text { text: shown, .. } => text += shown.len(),
+                Content::Grid(grid) => {
+                    if grid.columns.len() > MOST_FIELDS || !grid.columns.iter().all(|column| (0..=LONGEST_EDGE).contains(&column.width)) {
+                        return wrong("the columns of a table");
+                    }
+                    rows += grid.rows.len();
+                    text += grid.rows.iter().flat_map(|row| &row.cells).map(String::len).sum::<usize>();
+                }
+                Content::Line(_) | Content::Rectangle(_) => {}
+            }
+        }
+        if rows > MOST_ROWS || text > MOST_TEXT {
+            return wrong("it has too much text");
+        }
+        self.fonts().iter().try_for_each(Font::check)
+    }
+
+    /// Every font that is needed, for a check before anything is printed.
+    pub fn fonts(&self) -> Vec<Font> {
+        let mut fonts = Vec::new();
+        for field in &self.fields {
+            match &field.content {
+                Content::Text { font, .. } => fonts.push(font.clone()),
+                Content::Grid(grid) => fonts.extend(crate::grid::fonts(grid)),
+                Content::Line(_) | Content::Rectangle(_) => {}
+            }
+        }
+        fonts
+    }
+}

@@ -416,22 +416,23 @@ sequenceDiagram
   loop until there is no more page
     W->>S: next page
     S-->>W: one page
-    W-->>P: small picture of the page
+    W-->>P: one more page is there
+    P->>W: show it
+    W-->>P: the page
   end
   P->>W: file it: patient, category, pages in this order
   W->>W: one PDF, filed with the API
 ```
 
 - **Set up by address.** Setup has a list of scanners: name, address, which computers offer it first. Nothing searches the network. **Test** in
-  Setup asks the scanner what it can do and scans one page.
-- **Feeder and both sides** are offered when the scanner says it has them. Some scanners say so wrongly or deliver only the front sides; Test shows it.
+  Setup asks the scanner what it can do. It connects only to private networks ([web-server.md](web-server.md#scanners-and-printers-in-the-network)).
+- **Feeder and both sides** are offered when the scanner says it has them. Some scanners say so wrongly or deliver only the front sides; the first scan of both sides shows it.
 - **Pages are shown before they are filed.** One can turn, move, drop and add pages. Until then they are in the web server's memory only and are gone
   after 15 minutes.
 - **HTTPS where the scanner has it.** Scanners make their own certificates, which nobody has signed. So Setup shows the certificate's mark once, and
   from then on only that certificate is accepted. Where a scanner speaks only HTTP, Setup says that pages cross the office's network unlocked.
-- **A scanner that asks for a name and password** gets those from Setup; they are kept in the server's key store. They are sent only over
-  HTTPS: beside an address without it they are refused, and Setup says what to do. A code that is typed at the scanner itself is not supported at
-  first. Whether scanners ask for one over eSCL is not verified.
+- **A scanner that asks for a name and password** isn't supported in the first version, nor one that wants a code typed at the scanner itself. The
+  page says that it asks. Whether scanners do so over eSCL is not verified. `crates/scanning` can sign in already, and only over HTTPS.
 - **The page can't name an address, and neither can a scanner.** The page names a scanner from the list. No redirect is followed, and of the address
   a scanner gives a job only the path is used. Otherwise the web server could be used to reach other machines.
 - **Busy** is said with the scanner's name. A job that was left is ended, so that the next person can scan.
@@ -459,7 +460,9 @@ printing the web page.
 - **Drawing** uses one library, Typst, for running text and for placed fields. Alternatives: [decisions.md](decisions.md#paper).
 - **Fonts.** Layouts name Windows fonts. Those can't be shipped with a Linux server. Free fonts with the same letter widths are used
   (Liberation for Arial, Times New Roman and Courier New, Carlito for Calibri); a practice that owns others can add them to a folder. A
-  layout that uses a font without a match is named in a check at setup.
+  layout that uses a font without a match is named in a check at setup. Until a practice adds the real one, another font can stand in for it: lines
+  stay where they were, but right edges and line breaks can move. This concerns every table and label, as they use Microsoft Sans Serif, which has no
+  free match.
 - **The tooth chart on paper** is drawn by the browser and sent along. A PDF made without a browser uses the flat chart.
 - **Letters from Word templates** are filled by the web server when they are `.docx`; the result is a Word file to open or a PDF. Older `.doc`
   templates have to be saved as `.docx` once.
