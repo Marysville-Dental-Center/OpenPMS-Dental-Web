@@ -174,12 +174,12 @@ impl Fonts {
 
     /// All fonts that are drawn with.
     pub fn files(&self) -> Vec<FontFile<'_>> {
-        let file = |face| {
+        fn file(face: &Face) -> FontFile<'_> {
             let Face { family, bold, units, may_be_given, widths, data, .. } = face;
             let mut widths: Vec<_> = widths.iter().map(|(c, width)| (*c, (width * f64::from(*units)).round() as u16)).collect();
             widths.sort_unstable();
             FontFile { family, bold: *bold, units: *units, widths, data: may_be_given.then_some(data) }
-        };
+        }
         self.faces.iter().map(file).collect()
     }
 
