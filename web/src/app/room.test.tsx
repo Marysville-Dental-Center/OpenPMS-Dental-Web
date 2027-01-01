@@ -11,7 +11,7 @@ let needs: readonly number[];
 let search: number;
 let watchers: (() => void)[];
 beforeEach(() => {
-  [window_, needs, search, watchers] = [1280, [1400, 1250, 1100, 900], 200, []];
+  [window_, needs, search, watchers] = [1280, [1400, 1250, 1100, 900, 800], 200, []];
   const give = (name: string, size: (element: HTMLElement) => number) =>
     vi.spyOn(HTMLElement.prototype, name as "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
       return size(this);
@@ -54,8 +54,9 @@ test("what gives way first goes first, and with more room it comes back", () => 
   for (const [width, is] of [
     [1180, 2],
     [1000, 3],
+    [850, 4],
     // Nothing more can go.
-    [700, 3],
+    [700, 4],
     [1600, 0],
     [1180, 2],
     [1280, 1],
@@ -70,13 +71,13 @@ test("a longer name or another number in it is enough, and so is a search that n
   window_ = 1600;
   render(<Header />);
   expect(step()).toBe("Step 0");
-  needs = [1700, 1650, 1500, 900];
+  needs = [1700, 1650, 1500, 900, 900];
   changed();
   expect(step()).toBe("Step 2");
   cleanup();
   search = 100;
   render(<Header />);
-  expect(step()).toBe("Step 3");
+  expect(step()).toBe("Step 4");
 });
 
 test("a narrow window begins further on", () => {

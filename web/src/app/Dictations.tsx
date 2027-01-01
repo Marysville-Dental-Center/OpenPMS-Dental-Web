@@ -44,7 +44,7 @@ function useWaiting(): { shown: string; text: string; open: () => void } | null 
 export function Dictations() {
   const now = useWaiting();
   const space = useRoom();
-  if (!now || space === room.least) return null;
+  if (!now || space >= room.least) return null;
   if (space === room.whole)
     return (
       <Button kind="onHeader" onPress={now.open}>
@@ -63,5 +63,5 @@ export function Dictations() {
 export function useDictationsInMenu(): readonly MenuEntry[] {
   const now = useWaiting();
   const space = useRoom();
-  return now && space === room.least ? [{ text: now.text, icon: "microphone", onSelect: now.open }] : [];
+  return now && space >= room.least ? [{ text: now.text, icon: "microphone", onSelect: now.open }] : [];
 }

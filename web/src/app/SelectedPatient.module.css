@@ -9,6 +9,10 @@
   white-space: pre;
 }
 
+[data-room="4"] .inWay {
+  max-width: 7.5rem;
+}
+
 .inWay > * {
   flex: none;
 }

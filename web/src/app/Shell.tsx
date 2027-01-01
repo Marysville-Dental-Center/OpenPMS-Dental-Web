@@ -301,7 +301,7 @@ export function Shell() {
               now={now}
               addressOf={addressOf}
               onGo={go}
-              few={space >= room.little ? 3 : undefined}
+              few={space >= room.fewest ? 2 : space >= room.little ? 3 : undefined}
               showsWho={showsWho}
             />
           )}

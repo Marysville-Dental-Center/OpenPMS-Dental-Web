@@ -12,6 +12,8 @@ export const room = {
   little: 2,
   /** As on a phone: the clinic and the dictations stand in the person's menu. */
   least: 3,
+  /** Large letters in a window just wider than a tablet held upright: of the ways only two stand beside More, and the patient's name there is shorter. */
+  fewest: 4,
 } as const;
 export type Room = (typeof room)[keyof typeof room];
 
@@ -37,7 +39,7 @@ export function useMeasuredRoom(top: RefObject<HTMLElement | null>, atLeast: Roo
     if (!row?.clientWidth) return;
     const search = row.querySelector("[data-search]")?.clientWidth ?? searchNeeds;
     const isFull = row.scrollWidth > row.clientWidth || search < searchNeeds;
-    if (isFull && now < room.least) setStep((now + 1) as Room);
+    if (isFull && now < room.fewest) setStep((now + 1) as Room);
   }, [top, now]);
   // Before anything shows, step by step until it fits.
   useLayoutEffect(measure, [measure]);

@@ -146,7 +146,7 @@ const most = { whole: 18, less: 12 };
 export function ClinicMenu() {
   const { name, entries } = useClinicEntries();
   const space = useRoom();
-  if (space === room.least || !name) return null;
+  if (space >= room.least || !name) return null;
   const letters = space === room.whole ? most.whole : most.less;
   return (
     <MenuButton kind="onHeader" label={`Clinic: ${name}`} entries={entries}>
@@ -158,6 +158,6 @@ export function ClinicMenu() {
 /** For the person's menu, without room for it in the header. */
 export function useClinicInMenu(): { name: string; entry: MenuEntries[number] | undefined } {
   const { name, entries } = useClinicEntries();
-  const isHere = useRoom() === room.least && name !== "";
+  const isHere = useRoom() >= room.least && name !== "";
   return isHere ? { name, entry: { text: "Clinic", note: name, entries } } : { name: "", entry: undefined };
 }
