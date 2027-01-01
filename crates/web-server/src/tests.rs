@@ -63,7 +63,7 @@ pub struct Asked {
     /// What came to sign a treatment plan: who signs beside the user, in both places, and whether a screen was asked for.
     signed: Vec<[Option<String>; 3]>,
     /// What it answers there, one after another; then 200. 0: nothing, as if the line broke.
-    answers: Vec<u16>,
+    sign_answers: Vec<u16>,
     /// The tokens whose sessions were closed.
     closed: Vec<String>,
     /// Bodies of what was sent in on the legacy sends.
@@ -194,7 +194,7 @@ async fn sign(State(made): State<Made>, headers: HeaderMap) -> Response {
     let answer = {
         let mut asked = made.lock().expect("no test panics while it holds this");
         asked.signed.push(["openpms-signer", "openpms-signer2", "openpms-screen"].map(|name| of(&headers, name).map(str::to_owned)));
-        if asked.answers.is_empty() { 200 } else { asked.answers.remove(0) }
+        if asked.sign_answers.is_empty() { 200 } else { asked.sign_answers.remove(0) }
     };
     if answer == 0 {
         std::future::pending::<()>().await;

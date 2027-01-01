@@ -90,7 +90,7 @@ async fn a_second_person_signs_one_save() {
     let id = trial.signer().await;
 
     // Refused, and in doubt: the same person can save again.
-    trial.made(|asked| asked.answers = vec![422, 504]);
+    trial.made(|asked| asked.sign_answers = vec![422, 504]);
     for status in [422, 504, 200] {
         let answer = trial.sign(&[("openpms-sign-as-2", &id), ("openpms-signer", "Bearer mine"), ("openpms-signer2", "Bearer mine")]).await;
         assert_eq!(answer.status().as_u16(), status);
@@ -219,7 +219,7 @@ async fn in_hand_a_save_is_done_only_when_an_answer_says_so() {
         trial.ask_with(Method::POST, SIGN, body, set).await
     };
     // Refused, so it isn't done, and another one may come.
-    trial.made(|asked| asked.answers = vec![412, 422, 0, 409]);
+    trial.made(|asked| asked.sign_answers = vec![412, 422, 0, 409]);
     assert_eq!(save("k1", r#"{"A":1}"#).await.status().as_u16(), 412);
     assert_eq!(save("k2", r#"{"A":2}"#).await.status().as_u16(), 422);
     // No answer: from now on only the very same.
@@ -313,7 +313,7 @@ async fn of_several_saves_one_is_done() {
         trial.ask(Method::POST, &format!("/api/v1/treatplans/{plan}/Sign"), set).await
     };
     // Refused: either may come next. In doubt: only the same.
-    trial.made(|asked| asked.answers = vec![412, 0]);
+    trial.made(|asked| asked.sign_answers = vec![412, 0]);
     assert_eq!(save(4, "k1").await.status().as_u16(), 412);
     assert_eq!(code(save(5, "k2").await).await, is(504, "save_in_doubt"));
     assert_eq!(code(save(4, "k2").await).await, is(403, "in_hand"), "the other one is closed meanwhile");
