@@ -3,6 +3,7 @@
 // day on that they are due, or from today when that has passed (FormApptsOther.cs, FormRecallList.cs).
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
+import { ask as read } from "../../../api/client";
 import { wordsFor } from "../../../app/form";
 import { useTell } from "../../../app/notice";
 import { useOpenPanel } from "../../../app/panels";
@@ -31,15 +32,26 @@ export function useScheduling() {
     router.history.push(`/appointments/book${isAhead ? `?date=${dateDue}` : ""}`);
     if (AptNums[0] !== undefined) await openPanel("appointment-search", { AptNum: AptNums[0] });
   };
+  const schedule = async (PatNum: number, RecallNum: number | null, dateDue: Day | null) => {
+    const saved = await one.save({ Body: { PatNum, ...(RecallNum !== null && { RecallNum }) } });
+    if (!saved.ok) tell({ kind: "danger", text: wordsFor(saved.error) });
+    else if (saved.data.Appointment?.AptNum) await toBook(PatNum, [saved.data.Appointment.AptNum], dateDue);
+  };
   return {
     isSaving: one.isSaving || family.isSaving,
+    /** Where nobody has the due date before them: it is looked up, so that the book opens at the right day. */
+    makeRecall: async (PatNum: number) => {
+      try {
+        const { data } = await read("getPatientAppointments", { Path: { PatNum } });
+        const due = data.Family.find((each) => each.PatNum === PatNum)?.Recall?.DateDue ?? null;
+        await schedule(PatNum, null, due);
+      } catch (error) {
+        tell({ kind: "danger", text: wordsFor(error) });
+      }
+    },
     toBook,
     /** Without a number it is the recall for prophy or perio. */
-    schedule: async (PatNum: number, RecallNum: number | null, dateDue: Day | null) => {
-      const saved = await one.save({ Body: { PatNum, ...(RecallNum !== null && { RecallNum }) } });
-      if (!saved.ok) tell({ kind: "danger", text: wordsFor(saved.error) });
-      else if (saved.data.Appointment?.AptNum) await toBook(PatNum, [saved.data.Appointment.AptNum], dateDue);
-    },
+    schedule,
     scheduleFamily: async (PatNum: number) => {
       const saved = await family.save({ Body: { PatNum } });
       if (!saved.ok) {

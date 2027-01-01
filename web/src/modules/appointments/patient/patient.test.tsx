@@ -148,3 +148,22 @@ test("at a free time of the book the one that waits is placed there", async () =
   expect(practice.saves("/Move")[0]?.body).toMatchObject({ Op: 5, AptDateTime: "2027-07-08T18:00:00-07:00" });
   expect(practice.saves("/SaveEdit")).toHaveLength(0);
 });
+
+test("Make Recall in the book is for the selected patient, and for nobody without one", async () => {
+  const menu = async () => {
+    await screen.findByRole("region", { name: /^Appointments on / });
+    fireEvent.click(screen.getByRole("button", { name: "More for the appointment book" }));
+    return screen.findByRole("menuitem", { name: /^Make Recall/ });
+  };
+  await open();
+  history.pushState(null, "", "/appointments/book?date=2027-07-08");
+  await act(async () => void window.dispatchEvent(new PopStateEvent("popstate")));
+  fireEvent.click(await menu());
+  await waitFor(() => expect(practice.saves("/appointments/Recall")).toHaveLength(1));
+  expect(practice.saves("/appointments/Recall")[0]?.body).toEqual({ PatNum: 912 });
+  cleanup();
+
+  history.replaceState(null, "", "/appointments/book?date=2027-07-08");
+  render(<Frame />);
+  expect((await menu()).textContent).toContain("Please select a patient first.");
+});

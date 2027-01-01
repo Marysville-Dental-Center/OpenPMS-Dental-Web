@@ -473,7 +473,7 @@ only WSD, a protocol of Windows. For the common desktop sheet scanners of other 
 ## 10. Printing and PDF
 
 **Paper must look the same from both apps.** Practices have forms, labels and statements set to the millimeter. So printing never means
-printing the web page.
+printing the web page. Lists, the appointment book, labels and cards are drawn by the browser from their data ([why](decisions.md#paper)); all else goes this way:
 
 | Step | What |
 |---|---|

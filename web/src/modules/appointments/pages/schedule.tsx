@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useTimeAt } from "../../../app/clock";
 import { useApi } from "../../../app/data";
-import { later } from "../../../app/later";
 import { isPrefOn, prefOf, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
 import { useSidePanel } from "../../../app/panel";
@@ -52,6 +51,7 @@ import { roomFor } from "../find/room";
 import { useMover } from "../move/useMover";
 import { PrintPanel } from "../paper/PrintPanel";
 import { useMaking } from "../patient/useMaking";
+import { useScheduling } from "../recall/useScheduling";
 import { DaySide } from "../side/DaySide";
 import { Pinboard, usePinned } from "../side/Pinboard";
 import { useSetStatus, useStatuses } from "../status";
@@ -136,6 +136,8 @@ export default function Schedule() {
   const router = useRouter();
   const openPanel = useOpenPanel();
   const panel = useSidePanel();
+  const { PatNum } = usePatient();
+  const { makeRecall, scheduleFamily } = useScheduling();
   const [isSide, setSide] = useState(false);
   const atBlockouts = useBlockouts({
     blocks: (period?.Schedules ?? nothing) as readonly Block[],
@@ -177,7 +179,12 @@ export default function Schedule() {
         icon="more"
         iconOnly
         entries={[
-          { text: "Make Recall", why: later, onSelect: () => {} },
+          ...(["Make Recall", "Make Family Recall"] as const).map((text) => ({
+            text,
+            ...(PatNum === null ? { why: "Please select a patient first." } : missing("AppointmentCreate")),
+            onSelect: () =>
+              PatNum !== null && void (text === "Make Recall" ? makeRecall(PatNum) : scheduleFamily(PatNum)),
+          })),
           ...(blockouts ? [blockouts] : []),
           {
             text: "Print the schedule",

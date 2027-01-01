@@ -458,3 +458,25 @@ test("a practice that has set no status for mailed ones can't print them, and re
   expect(entry.getAttribute("aria-disabled")).toBe("true");
   expect(entry.textContent).toContain("You need to set a status first in the Recall Setup window.");
 });
+
+test("somebody to win back is scheduled from the list, one at a time", async () => {
+  practice.set({ ShowFeatureReactivations: "1" });
+  const list = await start("?list=reactivation");
+  await settle();
+  const [first, second] = rowsOf(list);
+  fireEvent.contextMenu(first as HTMLElement);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Schedule Patient" }));
+  await screen.findByRole("heading", { name: "Procedures" });
+  expect(practice.saves("/SaveEdit")).toHaveLength(0);
+  cleanup();
+
+  const again = await start("?list=reactivation");
+  await settle();
+  const two = rowsOf(again);
+  mark(two[0]);
+  mark(two[1]);
+  expect(second).toBeTruthy();
+  fireEvent.contextMenu(two[1] as HTMLElement);
+  const entry = await screen.findByRole("menuitem", { name: /^Schedule Patient/ });
+  expect(entry.textContent).toContain("Please select only one patient first.");
+});

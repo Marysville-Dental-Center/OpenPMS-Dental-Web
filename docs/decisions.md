@@ -19,7 +19,7 @@ means decided on that day.
 | 9 | [A helper for X-ray sensors, that calls out](#the-helper) | Owner, ways proposed |
 | 10 | [Copy of the schedule on the server, and a printout](#copy-of-the-schedule) | Owner |
 | 11 | [No saving while offline](#11-saving-while-offline) | Proposed |
-| 12 | [Paper as PDF from the server; printed by the browser or the server](#paper) | Proposed |
+| 12 | [Forms as PDF from the server, lists and labels drawn by the browser; printed by the browser or the server](#paper) | Proposed |
 | 13 | [X-rays: small first, then every pixel](#13-x-rays) | Proposed |
 | 14 | [Tooth chart with the same models](#14-tooth-chart) | Proposed |
 | 15 | [Appointment book from page elements](#15-appointment-book) | Proposed |
@@ -39,6 +39,7 @@ means decided on that day.
 | 29 | [No silent saves in phase 1](#29-no-silent-saves-in-phase-1) | 2026-12-31 |
 | 30 | [The columns of a grid come from the practice's Display Fields](#30-columns-of-a-grid) | 2026-12-31 |
 | 31 | [Patient fields are edited in place](#31-patient-fields) | 2026-12-31 |
+| 32 | [One look of our own, in one blue](ui.md#theme) | Owner |
 
 ## 1. Rust and React
 
@@ -218,6 +219,16 @@ Chosen: the second, with the third as its one exception. Changing later: possibl
 | The API makes all PDFs, as it does for statements | One drawing for every client | Work on the API side; each client waits for it | Small: statements are done so already |
 
 Chosen: the third, and wherever the API has a PDF, the API's is used. If a second client needs the same drawing, it moves to the API.
+
+**What the browser draws after all** (2027-01-01, while building; open to a word from the owner): what has no form that somebody has agreed on with others, or needs only places and plain text.
+
+| Drawn by | What | Why |
+|---|---|---|
+| The web server, or the API | Claims, statements, deposit slips, treatment plans | They go to an insurer, a bank or a patient, are kept, and must be the same for everybody |
+| The browser, from data and never from the page itself | Lists (`PrintList`), the appointment book, labels, postcards, appointment cards, and filled layouts without signatures or pictures of teeth (`usePrintSheets`) | It prints at once, in the sizes that the layout says, in hundredths of an inch. Nobody keeps it |
+
+Against the browser speaks still that somebody can set margins or a scale in its print window, and then labels don't meet their places; the panel says which to choose. None of this is tried on real label
+sheets yet. If it doesn't hold there, labels and cards move to the web server: what each has on it is worked out apart from the drawing, so that only the drawing changes.
 
 **How the PDF gets to the printer.** The owner, 2026-12-31: *"Browser can print."*
 

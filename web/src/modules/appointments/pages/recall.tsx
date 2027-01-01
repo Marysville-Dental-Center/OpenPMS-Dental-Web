@@ -9,6 +9,7 @@ import { isPrefOn, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
 import { daysOnPaper, PrintList, type PrintListProps } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
+import { useOpenPanel } from "../../../app/panels";
 import { nameOf, usePatient } from "../../../app/patient";
 import { addressFor as pageFor } from "../../../app/places";
 import { useRights } from "../../../app/rights";
@@ -24,6 +25,7 @@ import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Segments } from "../../../ui/Segments";
 import { Empty, Loading } from "../../../ui/States";
 import { minutesOf } from "../book/answers";
+import { useMaking } from "../patient/useMaking";
 import { ReactivationPanel } from "../recall/ReactivationPanel";
 import { RecallFilters } from "../recall/RecallFilters";
 import {
@@ -640,6 +642,10 @@ function LostList({
   isOld: boolean;
 }) {
   const { missing } = useRights();
+  const openPanel = useOpenPanel();
+  const router = useRouter();
+  const beforeMaking = useMaking();
+  const { toBook } = useScheduling();
   const { open } = useSidePanel();
   const isUpright = useMedia(upright);
   const { isGrouped } = filter;
@@ -704,6 +710,17 @@ function LostList({
       },
     ];
   }, [lists, isGrouped, isUpright]);
+  const whyOne = (chosen: readonly Lost[]): Blocked => {
+    const right = missing("AppointmentCreate");
+    return right.needs || right.why || chosen.length === 1 ? right : { why: "Please select only one patient first." };
+  };
+  /** It has no time yet and goes on the pinboard, unless one that waits is used. */
+  const make = async (number: number) => {
+    const made = await beforeMaking(number);
+    if (!made) return;
+    if (made.AptNum === null) void openPanel("appointment", { PatNum: made.PatNum });
+    else await toBook(made.PatNum, [made.AptNum], null);
+  };
   const edit = (row: Lost) => void open(<ReactivationPanel row={row} />, { name: `reactivation ${row.PatNum}` });
   const ask = (chosen: readonly Lost[], hasStatus: boolean) =>
     void open(
@@ -730,6 +747,14 @@ function LostList({
       onOpen={edit}
       empty="There is nobody to win back."
       menu={(chosen) => [
+        { text: "Schedule Patient", ...whyOne(chosen), onSelect: () => chosen[0] && void make(chosen[0].PatNum) },
+        {
+          text: "Schedule Family",
+          note: "On the page of their appointments",
+          ...whyOne(chosen),
+          onSelect: () => chosen[0] && router.history.push(`/patients/${chosen[0].PatNum}/appointments`),
+        },
+        "line",
         { text: "Set Status", onSelect: () => ask(chosen, true) },
         { text: "Commlog", ...missing("CommlogCreate"), onSelect: () => ask(chosen, false) },
       ]}
