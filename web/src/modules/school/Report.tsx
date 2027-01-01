@@ -16,6 +16,7 @@ import { addMonths, type Day, shortDate } from "../../ui/dates";
 import type { Column } from "../../ui/grid/arrange";
 import { Grid, type GridHandle } from "../../ui/grid/Grid";
 import { PickManyField } from "../../ui/PickField";
+import { ifRead } from "../../ui/wrong";
 import { scaleWords, shown } from "./grades";
 import { courseChoices } from "./Lists";
 import { Part } from "./Part";
@@ -149,8 +150,8 @@ export function EvaluationReport() {
       }}
     >
       <div className={styles.filters}>
-        <DateField label="From" value={choice.from} onChange={(from) => from && set({ from })} />
-        <DateField label="To" value={choice.to} onChange={(to) => to && set({ to })} />
+        <DateField label="From" value={choice.from} onChange={ifRead((from) => from && set({ from }))} />
+        <DateField label="To" value={choice.to} onChange={ifRead((to) => to && set({ to }))} />
         <PickManyField
           label="Courses"
           things="courses"
