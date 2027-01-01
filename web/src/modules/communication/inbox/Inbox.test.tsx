@@ -501,6 +501,20 @@ test("without the right to delete one may still hide what belongs to a patient",
   await waitFor(() => expect(saves().map(({ name }) => name)).toEqual(["PUT /emailmessages/4"]));
 });
 
+test("Delete in the panel beside the inbox only hides what belongs to a patient too, and needs no right to delete", async () => {
+  await open();
+  await press("Question");
+  const beside = within(await screen.findByRole("complementary", { name: "Question" }));
+  await click(beside.getByRole("button", { name: "Delete" }));
+  expect(inDialog().getByText("Hide this email from the inbox?")).toBeTruthy();
+  await expectNoAxeFaults();
+  await click(inDialog().getByRole("button", { name: "Hide" }));
+  await screen.findByText("E-mail hidden");
+  const [hidden, ...others] = saves().filter(({ name }) => !name.endsWith("/Read"));
+  expect(hidden).toMatchObject({ name: "PUT /emailmessages/4", body: { HideIn: ["EmailInbox", "ApptEdit"] } });
+  expect(others).toEqual([]);
+});
+
 test("the first that is refused stops the others, which stay marked", async () => {
   granted = ["EmailSend", "EmailMessageDelete"];
   Object.assign(rows[1] as Row, { PatNum: null, PatientName: null });

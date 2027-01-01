@@ -6,7 +6,7 @@ import { troubleOf } from "../../../app/problems";
 const reasons: Record<string, string> = {
   invalid_address: "One of the addresses can't be written to. Look at To, CC and BCC.",
   address_not_ready:
-    "The address in From has no password or sign-in that works. Whoever looks after Setup can enter it there. Or choose another address.",
+    "The address in From has no password or sign-in that works. Whoever looks after Setup can enter it, and you can for your own address. Or choose another address.",
   attachment_missing: "The file of an attachment isn't there any more. Remove it, and add it again.",
   attachment_unreadable: "No picture can be made of one of the images. Remove it, or attach it as a file.",
   image_missing: "A picture of the message, or of its autograph, is missing among the practice's e-mail pictures.",

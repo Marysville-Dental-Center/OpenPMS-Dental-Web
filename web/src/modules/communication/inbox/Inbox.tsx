@@ -124,7 +124,13 @@ export function Inbox() {
   const head = (
     <PageHead
       title="E-mail inbox"
-      about={isFetching ? <span role="status">Fetching new mail…</span> : undefined}
+      about={
+        isFetching ? (
+          <span role="status">Fetching new mail…</span>
+        ) : box === "Inbox" && own && numbers.includes(own.EmailAddressNum) && !own.CanReceive ? (
+          "This address isn't set up to receive e-mail."
+        ) : undefined
+      }
       actions={
         <>
           <Button kind="primary" icon="mail" {...missing("EmailSend")} onPress={write}>

@@ -12,10 +12,11 @@ import { useAsk } from "../../../ui/Dialog";
 import type { MenuEntry } from "../../../ui/Menu";
 import { ChangePatient } from "../email/ChangePatient";
 import { asksToDelete } from "../email/message";
+import { hideInOfDeleted, isOnlyHidden } from "../email/places";
 import { wordsOf } from "../email/words";
 import type { Box, Row } from "./question";
 import { ShowInMany } from "./ShowInMany";
-import { deletionOf, hideInAfter, hideInOfDeleted, isOnlyHidden, type Outcome, oneByOne, toMark } from "./several";
+import { deletionOf, hideInAfter, type Outcome, oneByOne, toMark } from "./several";
 
 interface Does extends Blocked {
   text: string;

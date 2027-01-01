@@ -27,3 +27,17 @@ export const hiddenText = (message: Message): string =>
     .filter(({ place }) => hiddenIn(message).includes(place))
     .map(({ text }) => text)
     .join(", ");
+
+// ---- Delete in the inbox ---------------------------------------------------------------------------------------------------------------
+
+/** One that is filed under a patient is only hidden there. */
+export const isOnlyHidden = ({ PatNum }: { PatNum?: number | null }): boolean => Boolean(PatNum);
+/**
+ * Other than the Windows app: what hid it in the chart or in the account stays. There these marks are taken off. To have it so, leave out the
+ * marks of `message`.
+ */
+export function hideInOfDeleted(message: Message): Place[] | null {
+  const hidden = hiddenIn(message);
+  const next = new Set<Place>([...hidden, "EmailInbox", "ApptEdit"]);
+  return next.size === hidden.length ? null : hiddenAfter(message, [...next]);
+}

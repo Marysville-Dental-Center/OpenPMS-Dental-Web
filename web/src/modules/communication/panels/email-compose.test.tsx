@@ -24,6 +24,12 @@ vi.mock("../../../app/clinicHere", async (original) => ({
   useClinicHere: () => worksIn,
 }));
 
+// The panel of an address reads who is signed in.
+vi.mock("../../../app/session", async (original) => ({
+  ...(await original<object>()),
+  useSession: () => ({ session }),
+}));
+
 const session = {
   SessionId: "s1",
   CsrfToken: "secret",
@@ -456,7 +462,6 @@ test("changed after that it is another message: it asks first, and goes with a k
 });
 
 test("refused by the mail service: it says why, and the next try corrects the same message", async () => {
-  granted.push("Setup");
   sends = [{ status: 200, body: { SentOrReceived: "SendFailed", FailReason: "No such address", HtmlType: "Regular" } }];
   await open();
   change(await textField(), "Hello");
@@ -466,13 +471,22 @@ test("refused by the mail service: it says why, and the next try corrects the sa
   sends = [no("address_not_ready")];
   press("Send");
   await screen.findByText(/The address in From has no password or sign-in that works/);
-  // Its setup opens in a tab of its own, so what one wrote stays.
-  const opened = vi.fn();
-  vi.stubGlobal("open", opened);
-  press("Email Addresses");
-  expect(opened).toHaveBeenCalledWith("/setup/manage/e-mail", "_blank", "noopener");
+  // Whose address it isn't needs Setup for it.
+  expect(screen.getByText(/You need the permission "Setup"/)).toBeTruthy();
   expect((await textField()).value).toBe("Hello");
   expect(sentOnes()[1]?.body).toEqual({ EmailMessageNum: 801, EmailAddressNum: 1, FromAddress: "office@example.com" });
+});
+
+test("one's own address is put right over the message without Setup, and what one wrote stays", async () => {
+  lists.EmailAddresses = lists.EmailAddresses?.map((one) => ({ ...(one as object), UserNum: 1 })) ?? [];
+  sends = [no("address_not_ready")];
+  await open();
+  change(await textField(), "Hello");
+  press("Send");
+  await screen.findByText(/you can for your own address/);
+  press("Edit Email Address");
+  await screen.findByRole("heading", { name: "E-mail address" });
+  expect(screen.getByDisplayValue("Hello")).toBeTruthy();
 });
 
 test("it may have gone: it can't be changed any more, and goes again only after a question", async () => {

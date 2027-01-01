@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
+import { hideInOfDeleted } from "../email/places";
 import type { Row } from "./question";
-import { deletionOf, hideInAfter, hideInOfDeleted, oneByOne, toMark } from "./several";
+import { deletionOf, hideInAfter, oneByOne, toMark } from "./several";
 
 const row = (more: object) => ({ PatNum: null, HideIn: [], SentOrReceived: "Received", ...more }) as unknown as Row;
 

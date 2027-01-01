@@ -9,6 +9,7 @@ import { type ListRows, type Lists, prefOf } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { sendThisToo } from "../../../app/open";
 import { useUnsaved } from "../../../app/panel";
+import { useOpenPanel } from "../../../app/panels";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -25,6 +26,7 @@ import { autographOf, fromText, isFormatted, offered, simple, split, withAutogra
 import { directOf, useSigner } from "./direct";
 import styles from "./email.module.css";
 import { type FillLists, filler, hasFields } from "./fill";
+import { useHiding } from "./hiding";
 import { useFolder } from "./html/folder";
 import { HtmlField, type HtmlHandle } from "./html/HtmlField";
 import { masterOf, plainOf, toHtml, toHtmlValue, toPlainMarkup } from "./html/translate";
@@ -115,6 +117,7 @@ export function EmailForm({
   const [begun] = useState(written);
   const { PatNum, MsgType } = begun;
   const rights = useRights();
+  const openPanel = useOpenPanel();
   const ask = useAsk();
   const tell = useTell();
   const zone = useInPractice();
@@ -529,9 +532,17 @@ export function EmailForm({
     setBusy(null);
     sayOf(went, "saved");
   };
+  const hiding = useHiding(stored?.message);
   const remove = async () => {
     const EmailMessageNum = stored?.message.EmailMessageNum;
     if (busy || !EmailMessageNum) return;
+    if (hiding.isOnlyHidden) {
+      const hidden = await hiding.hide(stored.etag, isUnsaved);
+      if (!hidden) return;
+      if (!hidden.ok) return setMessage(`Not hidden. ${wordsOf(hidden.error)}`);
+      close();
+      return tell({ kind: "done", text: "E-mail hidden" });
+    }
     if (!(await ask({ title: "Delete this email?", text: "It can't be undone.", yes: "Delete", isDanger: true })))
       return;
     setBusy("deleting");
@@ -543,7 +554,7 @@ export function EmailForm({
   };
 
   const mayDelete =
-    stored && asksToDelete(stored.message)
+    stored && !hiding.isOnlyHidden && asksToDelete(stored.message)
       ? rights.missing("EmailMessageDelete", {
           day: stored.message.MsgDateTime ? zone(stored.message.MsgDateTime).day : undefined,
         })
@@ -569,6 +580,10 @@ export function EmailForm({
       ? "A table is open. Save it first, or cancel it."
       : undefined;
   const shownPaper = madeOf(looksAt);
+  /** One's own address needs no right (FormEmailMessageEdit.OpenAddressSetup). */
+  const isMine = lists.EmailAddresses.some(
+    (one) => one.EmailAddressNum === draft.from && one.UserNum && one.UserNum === me,
+  );
   const messages = [
     taken && (
       <Bar
@@ -595,12 +610,15 @@ export function EmailForm({
         onClose={() => setMessage(null)}
         actions={
           message === ofAddress && (
-            // In a tab of its own: what one wrote stays here, and Send tries again.
+            // Over this panel: what one wrote stays below it, and Send tries again.
             <Button
-              {...rights.missing("Setup")}
-              onPress={() => window.open("/setup/manage/e-mail", "_blank", "noopener")}
+              {...(!isMine && rights.missing("Setup"))}
+              onPress={() => {
+                if (draft.from !== null)
+                  void openPanel("email-address", { EmailAddressNum: draft.from }, { comesBack: true });
+              }}
             >
-              Email Addresses
+              Edit Email Address
             </Button>
           )
         }
@@ -674,7 +692,12 @@ export function EmailForm({
             More for this e-mail
           </MenuButton>
           {stored && (
-            <Button kind="danger" busy={busy === "deleting"} {...mayDelete} onPress={() => void remove()}>
+            <Button
+              kind="danger"
+              busy={busy === "deleting" || hiding.isHiding}
+              {...mayDelete}
+              onPress={() => void remove()}
+            >
               Delete
             </Button>
           )}

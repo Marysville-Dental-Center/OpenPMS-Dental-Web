@@ -5,6 +5,7 @@ import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { type Screen, useSave } from "../../../app/saving";
 import type { Answering } from "../email/EmailRead";
+import { InInbox } from "../email/hiding";
 import { EmailViews } from "../panels/email-compose";
 import { becomesRead } from "./rows";
 
@@ -26,7 +27,9 @@ export function Beside({
 }) {
   return (
     <>
-      <EmailViews first={{ is: "stored", EmailMessageNum, answering }} onClose={onClose} />
+      <InInbox value={true}>
+        <EmailViews first={{ is: "stored", EmailMessageNum, answering }} onClose={onClose} />
+      </InInbox>
       {marksRead && <MarkRead EmailMessageNum={EmailMessageNum} screens={screens} />}
     </>
   );

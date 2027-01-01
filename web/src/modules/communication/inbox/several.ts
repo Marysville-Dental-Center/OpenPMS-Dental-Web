@@ -3,7 +3,7 @@
 // butDelete_Click, butMarkRead_Click).
 import type { Schemas } from "../../../api/types";
 import type { Saved } from "../../../app/saving";
-import { hiddenAfter, hiddenIn, type Place, places } from "../email/places";
+import { hiddenAfter, hiddenIn, isOnlyHidden, type Place, places } from "../email/places";
 import type { Row } from "./question";
 import { becomesRead } from "./rows";
 
@@ -41,18 +41,6 @@ export function hideInAfter(row: Row, changed: ReadonlyMap<Place, boolean>): Hid
 }
 
 // ---- Delete ----------------------------------------------------------------------------------------------------------------------------
-
-/** One that is filed under a patient is only hidden. */
-export const isOnlyHidden = ({ PatNum }: Row): boolean => Boolean(PatNum);
-/**
- * Other than the Windows app: what hid it in the chart or in the account stays. There these marks are taken off. To have it so, leave out the
- * marks of `row`.
- */
-export function hideInOfDeleted(row: Row): HideIn | null {
-  const hidden = hiddenIn(row);
-  const next = new Set<Place>([...hidden, "EmailInbox", "ApptEdit"]);
-  return next.size === hidden.length ? null : hiddenAfter(row, [...next]);
-}
 
 const messages = (count: number) => (count === 1 ? "1 e-mail" : `${count} e-mails`);
 /** The question before it, and its button: nobody deletes more than they know of. */

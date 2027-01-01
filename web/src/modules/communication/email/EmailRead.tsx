@@ -28,6 +28,7 @@ import styles from "./email.module.css";
 import { chooseText, readsText } from "./formatted/choice";
 import { Formatted } from "./formatted/Formatted";
 import { readCame } from "./formatted/mime";
+import { useHiding } from "./hiding";
 import { useFolder } from "./html/folder";
 import { asSent } from "./html/translate";
 import { useLeaving } from "./leaving";
@@ -151,8 +152,11 @@ export function EmailRead({
     chooseText(next === "text");
   };
   const maySend = missing("EmailSend");
+  const hiding = useHiding(stored.message);
   const mayDelete =
-    maySend.needs || maySend.why || !asksToDelete(message) ? maySend : missing("EmailMessageDelete", { day: at?.day });
+    maySend.needs || maySend.why || hiding.isOnlyHidden || !asksToDelete(message)
+      ? maySend
+      : missing("EmailMessageDelete", { day: at?.day });
   const from = behind(lists.EmailAddresses, message.FromAddress ?? "");
   const signing = useSigner(from, !!IsSendInDoubt);
   const userName = lists.Userods.find(({ UserNum }) => message.UserNum && UserNum === message.UserNum)?.UserName;
@@ -179,6 +183,13 @@ export function EmailRead({
     tell({ kind: "done", text: "E-mail sent" });
   };
   const drop = async () => {
+    if (hiding.isOnlyHidden) {
+      const hidden = await hiding.hide(etag);
+      if (!hidden) return;
+      if (!hidden.ok) return setWrong(`Not hidden. ${wordsOf(hidden.error)}`);
+      close();
+      return tell({ kind: "done", text: "E-mail hidden" });
+    }
     if (!(await ask({ title: "Delete this email?", text: "It can't be undone.", yes: "Delete", isDanger: true })))
       return;
     setWrong(null);
@@ -348,7 +359,7 @@ export function EmailRead({
           >
             More for this e-mail
           </MenuButton>
-          <Button kind="danger" busy={isDeleting} {...mayDelete} onPress={() => void drop()}>
+          <Button kind="danger" busy={isDeleting || hiding.isHiding} {...mayDelete} onPress={() => void drop()}>
             Delete
           </Button>
         </>
