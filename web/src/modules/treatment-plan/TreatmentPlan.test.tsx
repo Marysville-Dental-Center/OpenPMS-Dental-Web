@@ -785,6 +785,42 @@ test("a note that can't be saved stays in its field, and holds up what wants to 
   expect(saves().every(({ method }) => method === "PUT")).toBe(true);
 });
 
+test("somebody else's note that came while one wrote isn't overwritten unseen: both stand there, and one chooses", async () => {
+  const versions = (ETag: string, more = {}) => ({
+    ...anna({ TreatPlans: [planAnswer(50, "Active", "First", { Note: "Before", ...more })] }),
+    ETags: [{ Resource: "treatplans", Key: 50, ETag }],
+  });
+  answers[`${screens}912`] = versions('"1"');
+  await open();
+  Stream.last?.say("position", { Series: "a", EventNum: 1 });
+  await waitFor(() => expect(reads()).toHaveLength(2));
+  press("Edit Note");
+  const field = () => screen.getByLabelText("Note") as HTMLTextAreaElement;
+  fireEvent.change(field(), { target: { value: "Mine" } });
+  // The page shows the newer plan already, when one leaves the field.
+  answers[`${screens}912`] = versions('"2"', { Note: "Theirs" });
+  answers["/api/v1/treatplans/50"] = { TreatPlanNum: 50, Heading: "First", Note: "Theirs" };
+  Stream.last?.say("change", { EventNum: 2, Type: "treatplan.updated", PatNum: 912, ServerDateTime: "" });
+  await waitFor(() => expect(reads()).toHaveLength(3));
+  const before = globalThis.fetch;
+  vi.stubGlobal("fetch", async (address: string, init: { method?: string; headers: Headers }) => {
+    const real = await before(address, init as never);
+    if (init?.method !== "PUT" || init.headers.get("If-Match") === '"2"') return real;
+    return new Response(JSON.stringify({ type: "", title: "", status: 412, code: "precondition_failed" }), {
+      status: 412,
+      headers: { "Content-Type": "application/json" },
+    });
+  });
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  act(() => screen.getByRole("button", { name: "New TP" }).focus());
+  await screen.findByText(/Someone else changed this note meanwhile\. It is now: Theirs/);
+  expect(field().value).toBe("Mine");
+  expect(saves().map(({ headers }) => headers.get("If-Match"))).toEqual(['"1"']);
+  press("Keep theirs");
+  expect(await screen.findByRole("button", { name: "Edit Note" })).toBeTruthy();
+  expect(saves()).toHaveLength(1);
+});
+
 test("a click on a preauthorization selects its procedures, and a click on a procedure leaves it", async () => {
   await open();
   const one = () => card("Pre Authorizations").getByRole("button", { name: "12/02/2026" });

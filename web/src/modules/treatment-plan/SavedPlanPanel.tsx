@@ -17,6 +17,7 @@ import { ChoiceField, Fields, NoteField, TextField } from "../../ui/Field";
 import { Panel, Section } from "../../ui/Panel";
 import { savedPlanActions } from "./actions";
 import { isLocked, isSigned, savedDraftOf, savedFaults, savedPlanBody } from "./editing";
+import { clashWords, useOnLatest } from "./latest";
 import type { Lists } from "./lists";
 import { dayOf } from "./plans";
 import { gone, Read, Trouble } from "./Read";
@@ -56,8 +57,8 @@ export function SavedPlanPanel({
   if (answer.data && lists)
     return (
       <SavedPlan
-        // After somebody else's save one begins anew with what there is now.
-        key={answer.data.etag}
+        // Another signature is another question: one begins anew with it. What else somebody changes shows beside what is typed.
+        key={[answer.data.data.Signature, answer.data.data.SignaturePractice].join()}
         PatNum={PatNum}
         read={answer.data}
         lists={lists}
@@ -100,7 +101,7 @@ function SavedPlan({
   const tell = useTell();
   const saves = usePlanSaves(PatNum);
   const router = useRouter();
-  const [draft, setDraft] = useState(() => savedDraftOf(plan));
+  const { draft, change, isClash } = useOnLatest(savedDraftOf(plan), read.etag);
   const [dateFault, setDateFault] = useState<string | null>(null);
   const [trouble, setTrouble] = useState<NotDone | null>(null);
   const isLockedNow = isLocked(plan, draft);
@@ -108,7 +109,6 @@ function SavedPlan({
   useUnsaved(isChanged);
   const may = savedPlanActions({ DateTP: plan.DateTP, isSigned: isSigned(plan), isLocked: isLockedNow }, rights);
   const faults = savedFaults(draft);
-  const change = (next: Partial<typeof draft>) => setDraft({ ...draft, ...next });
   const person = (UserNum: number | null | undefined) => (UserNum ? (lists.user(UserNum) ?? "(unknown)") : "");
   // Whoever is gone or hidden since stays until another one is chosen.
   const presenters = [
@@ -143,9 +143,10 @@ function SavedPlan({
     <Panel
       title="Edit Treatment Plan"
       message={
-        isGone || trouble || isSigned(plan) || reason ? (
+        isGone || trouble || isClash || isSigned(plan) || reason ? (
           <>
             {isGone && <Bar kind="warning">{gone}</Bar>}
+            {isClash && <Bar kind="warning">{clashWords}</Bar>}
             <Trouble of={trouble} />
             {isSigned(plan) && (
               <Bar kind="info">

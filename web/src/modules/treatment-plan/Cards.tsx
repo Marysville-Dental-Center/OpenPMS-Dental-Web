@@ -216,6 +216,7 @@ export function PreAuthsCard({
 
 // ---- Note -------------------------------------------------------------------------------------------------------------------------
 
+type Draft = Parameters<ReturnType<typeof usePlanSaves>["saveNote"]>[1];
 /**
  * The plan's note, changed in place. It is saved when one leaves the field; `register` gives the page a way to save it before something else
  * is done with the plan.
@@ -233,7 +234,8 @@ export function NoteCard({
   saveNote: ReturnType<typeof usePlanSaves>["saveNote"];
   register: (commit: (() => Promise<boolean>) | null) => void;
 }) {
-  const [draft, setDraft] = useState<{ before: string; text: string } | null>(null);
+  /** With the version on which it was begun: when somebody else has changed the note since, the save hears of it, though the page shows it already. */
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [trouble, setTrouble] = useState<NotDone | NoteConflict | null>(null);
   useUnsaved(draft !== null && draft.text !== draft.before);
   const reason = blocked.needs || blocked.why;
@@ -244,8 +246,8 @@ export function NoteCard({
     if (isOpen) box.current?.querySelector("textarea")?.focus();
   }, [isOpen]);
 
-  const take = async (begun: { before: string; text: string }, version: string | null | undefined) => {
-    const done = await saveNote(plan.TreatPlanNum, { ...begun, etag: version });
+  const take = async (begun: Draft) => {
+    const done = await saveNote(plan.TreatPlanNum, begun);
     if (done.is === "done" || done.is === "nothing") {
       setDraft(null);
       setTrouble(null);
@@ -255,14 +257,14 @@ export function NoteCard({
     setTrouble(done);
     return false;
   };
-  const change = (next: { before: string; text: string }) => {
+  const change = (next: Draft) => {
     setDraft(next);
-    register(() => take(next, etag));
+    register(() => take(next));
   };
   const leave = (event: FocusEvent<HTMLDivElement>) => {
     // To the buttons of this card, or to another window: one comes back.
     if (event.currentTarget.contains(event.relatedTarget) || !document.hasFocus() || !draft) return;
-    if (trouble?.is !== "conflict") void take(draft, etag);
+    if (trouble?.is !== "conflict") void take(draft);
   };
   return (
     <section className={styles.note} aria-label="Note of this plan" onBlur={leave}>
@@ -279,7 +281,7 @@ export function NoteCard({
             icon="edit"
             iconOnly
             {...(reason ? blocked : {})}
-            onPress={() => change({ before: plan.Note, text: plan.Note })}
+            onPress={() => change({ before: plan.Note, text: plan.Note, etag })}
           >
             Edit Note
           </Button>
@@ -290,7 +292,7 @@ export function NoteCard({
           kind="warning"
           actions={
             <>
-              <Button onPress={() => void take({ before: trouble.theirs, text: draft.text }, trouble.etag)}>
+              <Button onPress={() => void take({ before: trouble.theirs, text: draft.text, etag: trouble.etag })}>
                 Save mine
               </Button>
               <Button

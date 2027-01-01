@@ -13,11 +13,12 @@ import { Panel } from "../../ui/Panel";
 import type { Plan, SavedRow, Screen } from "./answers";
 import { type RowDraft, rowBody, rowDraftOf, rowFaults } from "./editing";
 import { noPriority } from "./groups";
+import { clashWords, useOnLatest } from "./latest";
 import type { Lists } from "./lists";
 import { Read, Trouble } from "./Read";
 import { useLists, usePlanRows, useScreen } from "./reading";
 import { usePlanSaves, useRowSaves } from "./saves";
-import type { NotDone } from "./sending";
+import { type NotDone, versionOf } from "./sending";
 
 const title = "Edit Treatment Plan Procedure";
 
@@ -100,7 +101,10 @@ function Row({
   const tell = useTell();
   const saves = usePlanSaves(PatNum);
   const rowSaves = useRowSaves(PatNum);
-  const [draft, setDraft] = useState<RowDraft>(() => rowDraftOf(stored));
+  const { draft, change, isClash } = useOnLatest<RowDraft>(
+    rowDraftOf(stored),
+    versionOf(screen, "proctps", stored.ProcTPNum ?? 0),
+  );
   const [wrong, setWrong] = useState<Readonly<Record<string, string | null>>>({});
   const [trouble, setTrouble] = useState<NotDone | null>(null);
   const isChanged = rowBody(stored, draft) !== null;
@@ -116,7 +120,6 @@ function Row({
   const fee = rights.missing("ProcTPEditFee");
   const faults = rowFaults(draft);
   const isDiscount = plan.TPType === "Discount";
-  const change = (next: Partial<RowDraft>) => setDraft({ ...draft, ...next });
   const text = (name: "ToothNumTP" | "Surf" | "ProcCode" | "ProcAbbr" | "Prognosis" | "Dx", label: string) => (
     <TextField
       label={label}
@@ -149,9 +152,10 @@ function Row({
       {...(!isOff && { onSave: save })}
       onClose={onClose}
       message={
-        reason || trouble ? (
+        reason || trouble || isClash ? (
           <>
             {reason && <Bar kind={isGone ? "warning" : "info"}>{reason}</Bar>}
+            {isClash && <Bar kind="warning">{clashWords}</Bar>}
             <Trouble of={trouble} />
           </>
         ) : undefined
