@@ -3,7 +3,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { CatchBoundary, Outlet, useBlocker, useLocation, useRouter } from "@tanstack/react-router";
-import { type RefObject, Suspense, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { readSession, stillActive } from "../api/client";
 import { openLive } from "../api/live";
 import { Bar } from "../ui/Bar";
@@ -20,6 +20,7 @@ import { tellHearers } from "./hear";
 import { KeysPanel } from "./KeysPanel";
 import { Link } from "./Link";
 import { Gated, useGate } from "./mayOpen";
+import { OverPart } from "./OverPart";
 import { PatientHeader } from "./PatientHeader";
 import { useSidePanel } from "./panel";
 import { nameOf, usePatient, usePatients } from "./patient";
@@ -343,9 +344,7 @@ export function Shell() {
             Part && (
               // One that fails is not there; it must not take the page with it.
               <CatchBoundary key={id} getResetKey={() => id} errorComponent={() => null}>
-                <Suspense>
-                  <Part />
-                </Suspense>
+                <OverPart part={Part} />
               </CatchBoundary>
             )
           );
