@@ -2,12 +2,12 @@
 import { Button } from "../ui/Button";
 import { Failed } from "../ui/States";
 import { PartMissing } from "./built";
-import { useSidePanel } from "./panel";
+import { useMayLeave } from "./panel";
 import { troubleOf } from "./problems";
 
 /** In place of a page or panel that couldn't be drawn. The rest still works. */
 export function Wrong({ error, reset }: { error: unknown; reset: () => void }) {
-  const { mayLeave } = useSidePanel();
+  const mayLeave = useMayLeave();
   if (error instanceof PartMissing)
     return (
       <Failed title="This part could not be loaded" onRetry={reset}>

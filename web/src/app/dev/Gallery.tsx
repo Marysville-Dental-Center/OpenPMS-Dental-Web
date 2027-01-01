@@ -3,15 +3,21 @@
 import { type ReactNode, useState } from "react";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
+import { Card, Facts, PageHead } from "../../ui/Card";
 import { DateField } from "../../ui/DateField";
 import { AskProvider, useAsk } from "../../ui/Dialog";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../ui/Field";
 import type { Column } from "../../ui/grid/arrange";
 import { Grid } from "../../ui/grid/Grid";
+import { Icon, type IconName } from "../../ui/Icon";
+import { lines as icons } from "../../ui/icons.data";
+import { Face, Mark, Meter, Status, Tile } from "../../ui/Mark";
 import { MenuButton } from "../../ui/Menu";
 import { MoneyField } from "../../ui/MoneyField";
 import { Panel, Section } from "../../ui/Panel";
+import { Segments } from "../../ui/Segments";
 import { Empty, Failed, Loading } from "../../ui/States";
+import { Tabs } from "../../ui/Tabs";
 import styles from "./Gallery.module.css";
 
 export function Gallery() {
@@ -23,6 +29,7 @@ export function Gallery() {
           <Bars />
           <Buttons />
           <Plan />
+          <Cards />
           <Group title="States">
             <Loading />
             <Empty title="No appointments on this day">
@@ -140,11 +147,86 @@ const lineColumns: readonly Column<Line>[] = [
 const lineKey = (row: Line) => row.id;
 const isSum = (row: Line) => row.id < 0;
 
+const plans = ["Active plan", "With a splint", "Crown option"].map((text, value) => ({ value, text }));
+const views = ["Everybody", "Hygiene", "Doctors", "Mornings", "Evenings", "Saturday"].map((text) => ({
+  value: text,
+  text,
+}));
+
+const tabs = [
+  { text: "Overview", icon: "overview", address: "/dev/overview" },
+  { text: "Treatment Plan", icon: "treatmentPlan", address: "/dev/treatment-plan" },
+  { text: "Forms", icon: "forms", address: "/dev/forms" },
+] as const;
+
+function Cards() {
+  const [plan, setPlan] = useState(0);
+  const [view, setView] = useState("Everybody");
+  const [tab, setTab] = useState("/dev/treatment-plan");
+  return (
+    <Group title="Title row, segments, cards, marks">
+      <PageHead title="Made-up plan" about="2 visits" actions={<Button kind="primary">Present and sign</Button>}>
+        <Segments label="Plan" value={plan} segments={plans} onChange={setPlan} />
+        <Segments label="View" value={view} segments={views} onChange={setView} />
+      </PageHead>
+      <Tabs label="Made-up record" tabs={tabs} now={tab} onGo={setTab} />
+      <div className={styles.cards}>
+        <Card title="Contact" icon="family" actions={<Button>Edit</Button>}>
+          <Facts
+            facts={[
+              { name: "Phone", value: "555-0142" },
+              { name: "E-mail", value: "sample@example.com" },
+              { name: "Work phone", value: "" },
+            ]}
+          />
+        </Card>
+        <Card title="Benefits" icon="insurance">
+          <Meter label="Annual maximum" text="$1,050 of $1,500 left" value={450} max={1500} />
+          <div className={styles.row}>
+            <Face letters="AS" size="large" />
+            <Face letters="AS" />
+            <Mark>Plain</Mark>
+            <Mark kind="accent">Preauthorized</Mark>
+            <Mark kind="good">Signed</Mark>
+            <Mark kind="attention">Premedicate</Mark>
+            <Mark kind="danger" icon="warning">
+              Allergy
+            </Mark>
+            <Status kind="good">Seated</Status>
+            <Status kind="attention">Arrived</Status>
+            <Status kind="accent">Confirmed</Status>
+            <Status kind="danger">Unconfirmed</Status>
+            <Status>Dismissed</Status>
+            <Status color="#c8e6c0">The practice's own</Status>
+            <Tile icon="chat" isRound />
+          </div>
+          <div className={styles.row}>
+            {(Object.keys(icons) as IconName[]).map((name) => (
+              <span key={name} title={name}>
+                <Icon name={name} />
+              </span>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </Group>
+  );
+}
+
 function Plan() {
   return (
     <Group title="A list with subtotals">
       <div className={styles.short}>
-        <Grid label="Plan" rows={lines} columns={lineColumns} rowKey={lineKey} isSum={isSum} selection="many" />
+        <Grid
+          label="Plan"
+          rows={lines}
+          columns={lineColumns}
+          rowKey={lineKey}
+          isSum={isSum}
+          selection="many"
+          menu={() => [{ text: "Schedule", onSelect: () => {} }]}
+          actions={() => <Button kind="primary">Schedule</Button>}
+        />
       </div>
     </Group>
   );

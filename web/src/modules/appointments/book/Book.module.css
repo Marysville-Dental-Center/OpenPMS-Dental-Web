@@ -14,7 +14,7 @@
   scroll-padding: 2rem 0 0 6rem;
 }
 
-:root[data-density="normal"] .book {
+:root[data-density="comfortable"] .book {
   --line-height: calc(var(--letters) * 1.5);
 }
 

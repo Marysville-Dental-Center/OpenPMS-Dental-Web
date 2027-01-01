@@ -18,7 +18,14 @@ import { Wrong } from "./Wrong";
 export interface PanelInputs {
   appointment: { AptNum: number } | { PatNum: number; IsPlanned?: boolean; ProcNums?: readonly number[] };
   procedure: { ProcNum: number };
+  payment: { PayNum: number } | { PatNum: number };
   commlog: { CommlogNum: number } | { PatNum: number };
+  "text-message": { PatNum: number };
+  "email-compose": { EmailMessageNum: number } | { PatNum: number };
+  letters: { PatNum: number };
+  popups: { PatNum: number };
+  /** Without a patient it is a task for somebody in the practice. */
+  task: { TaskNum: number } | { PatNum: number | null };
   "lab-case": { LabCaseNum: number } | { PatNum: number; AptNum?: number; ProcNums?: readonly number[] };
   "treatment-plan": { TreatPlanNum: number } | { PatNum: number };
 }

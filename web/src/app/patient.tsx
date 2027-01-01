@@ -145,3 +145,10 @@ export function nameOf({
   const rest = [Preferred && `'${Preferred}'`, FName, MiddleI].filter(Boolean).join(" ");
   return rest ? `${LName}, ${rest}` : LName;
 }
+
+/** "AS" for Anna Sample: until there is a picture. */
+export function lettersOf(name: string): string {
+  const words = name.match(/[\p{L}\d]+/gu) ?? [];
+  const last = words.length > 1 ? words.at(-1) : undefined;
+  return [words[0], last].map((word) => word?.[0]?.toUpperCase() ?? "").join("");
+}

@@ -98,7 +98,7 @@ export function Panel({
           Close
         </Button>
       </header>
-      {message}
+      {message && <div className={styles.message}>{message}</div>}
       <div className={styles.body}>{children}</div>
       {(buttons || onSave) && (
         <footer className={styles.foot}>
@@ -116,12 +116,24 @@ export function Panel({
 }
 
 /** A part of a panel or page with its own heading. */
-export function Section({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+export function Section({
+  title,
+  level = 3,
+  children,
+  actions,
+}: {
+  title: string;
+  /** Of the heading: 3 in a panel or card, 2 on a page, 4 within another section. */
+  level?: 2 | 3 | 4;
+  children: ReactNode;
+  actions?: ReactNode;
+}) {
   const id = useId();
+  const Heading = `h${level}` as const;
   return (
     <section className={styles.section} aria-labelledby={id}>
       <div className={styles.sectionHead}>
-        <h3 id={id}>{title}</h3>
+        <Heading id={id}>{title}</Heading>
         {actions}
       </div>
       {children}

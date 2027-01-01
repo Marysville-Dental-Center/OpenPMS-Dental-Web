@@ -35,7 +35,7 @@ export function OldNamesOf({ place, address }: { place: Place; address?: string 
   const windows = isOne ? [] : (names?.windows ?? []).filter(([, id]) => id === place.id);
   return (
     <div className={styles.old}>
-      {module && <p>In the bar at the side: {module.short}</p>}
+      {module && <p>In the bar at the left: {module.short}</p>}
       {old.length > 0 && (
         <ul>
           {old.map((entry) => (

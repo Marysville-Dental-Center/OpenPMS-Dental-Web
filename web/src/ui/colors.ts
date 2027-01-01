@@ -46,6 +46,14 @@ export const mix = (one: string, other: string): string => average(toRgb(one), t
 export const mixWithWhite = (color: string, share: number): string =>
   toHex(toRgb(color).map((one) => Math.round((one * 10 + (255 - one) * (share * 10)) / 10)) as unknown as Rgb);
 
+/**
+ * A practice's color as a light ground: for the block of an appointment, the head of a group. The letters of the theme, the gray ones too,
+ * can be read on it: a dark color is made lighter than others.
+ */
+export const tintOf = (color: string): string =>
+  [0.82, 0.86, 0.9].map((share) => mixWithWhite(color, share)).find((one) => luminance(one) >= 0.7) ??
+  mixWithWhite(color, 0.94);
+
 /** The value of a color of tokens.css, for what is worked out with a color and not only painted. */
 export const token = (name: `--${string}`): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#ffffff";
@@ -64,4 +72,33 @@ export function selectedColor(ground: string, selection: string): string {
     return isNear ? average([Math.max(0, chosen[0] - 20), Math.max(0, chosen[1] - 20), chosen[2]], row) : selection;
   }
   return average(chosen, row);
+}
+
+const inks = new Map<string, string>();
+
+/**
+ * The practice's color for the letters of a row, darker where it couldn't be read on the row's ground or on a selected row. The Windows
+ * app writes in the color as it is.
+ */
+export function readableInk(ink: string, ground: string = token("--surface-raised")): string {
+  const key = `${ink} ${ground}`;
+  const known = inks.get(key);
+  if (known) return known;
+  const grounds = [ground, selectedColor(ground, token("--accent-subtle"))];
+  const isReadable = (one: string) => grounds.every((under) => contrast(one, under) >= 4.5);
+  // On a dark ground the way leads to white.
+  const sure = textOn(ground);
+  let found = ink;
+  if (!isReadable(ink)) {
+    // Between black, which can be read, and the color, which can't: as near to the color as it goes.
+    found = sure;
+    let other = ink;
+    for (let step = 0; step < 6; step++) {
+      const between = mix(found, other);
+      if (isReadable(between)) found = between;
+      else other = between;
+    }
+  }
+  inks.set(key, found);
+  return found;
 }

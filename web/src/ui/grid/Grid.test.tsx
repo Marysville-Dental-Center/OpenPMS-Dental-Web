@@ -8,7 +8,10 @@ import { Grid } from "./Grid";
 
 giveSizes();
 beforeEach(cleanup);
-afterEach(() => document.documentElement.removeAttribute("style"));
+afterEach(() => {
+  document.documentElement.removeAttribute("style");
+  delete document.documentElement.dataset.density;
+});
 
 interface Row {
   id: number;
@@ -207,7 +210,7 @@ test("when a colleague deletes the row one is on, the arrows go on from its plac
 });
 
 test("on a tablet there are boxes to tick, and a finger selects when it is lifted", async () => {
-  document.documentElement.style.setProperty("--row", "2.75rem");
+  document.documentElement.dataset.density = "touch";
   render(<List />);
   const row = (name: string) =>
     screen.getByRole("gridcell", { name }).closest("[data-row]")?.firstElementChild as HTMLElement;
@@ -305,4 +308,50 @@ test("what has no room in a cell shows when the mouse rests, on a tap, and from 
   fireEvent.contextMenu(screen.getByRole("gridcell", { name: "Trial" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "More about Amount" }));
   expect(screen.getByText("Once in six months")).toBeTruthy();
+});
+
+test("the button of a row opens its menu, and keeps several marked rows together", () => {
+  const menu = vi.fn(() => []);
+  render(<List menu={menu} />);
+  expect(document.querySelectorAll("[data-more]")).toHaveLength(5);
+  mouse("Example");
+  mouse("Trial", { ctrlKey: true });
+  const more = [...document.querySelectorAll("[data-row]")][2]?.querySelector("[data-more]");
+  if (!more) throw new Error("no button");
+  fireEvent.pointerDown(more, { pointerType: "mouse", button: 0 });
+  fireEvent.click(more);
+  expect(menu).toHaveBeenLastCalledWith([rows[1], rows[2]]);
+  expect(screen.getByRole("menu", { name: "People" })).toBeTruthy();
+});
+
+test("several marked rows bring the bar with what can be done with them", async () => {
+  const actions = vi.fn(() => <button type="button">Schedule</button>);
+  render(<List actions={actions} />);
+  mouse("Example");
+  expect(screen.queryByText("1 selected")).toBeNull();
+  mouse("Test", { ctrlKey: true });
+  expect(screen.getByText("2 selected")).toBeTruthy();
+  expect(actions).toHaveBeenLastCalledWith([rows[1], rows[3]]);
+  await expectNoAxeFaults();
+  // The list is the same as before: one goes on with the keys.
+  expect(selected()).toEqual(["Example", "Test"]);
+  fireEvent.click(screen.getByRole("button", { name: "Select nothing" }));
+  expect(selected()).toEqual([]);
+  expect(screen.queryByText("2 selected")).toBeNull();
+});
+
+test("small rows and large ones, as the list begins or as the person has chosen", () => {
+  const root = document.documentElement.style;
+  root.setProperty("--row", "2.75rem");
+  root.setProperty("--row-compact", "2rem");
+  const arrange = vi.fn();
+  const height = () => document.querySelector<HTMLElement>("[data-row]")?.style.height;
+  const { rerender } = render(<List onArrange={arrange} />);
+  expect(height()).toBe("44px");
+  rerender(<List key="long" startsCompact onArrange={arrange} />);
+  expect(height()).toBe("32px");
+  fireEvent.contextMenu(screen.getByRole("button", { name: "Name" }), { button: 2 });
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Small rows" }));
+  expect(arrange).toHaveBeenLastCalledWith({ isCompact: false });
+  expect(height()).toBe("44px");
 });

@@ -3,7 +3,11 @@
   align-content: start;
   gap: var(--space-3);
   max-width: 50rem;
-  padding: var(--space-4);
+  margin: var(--space-4) var(--page-side);
+  padding: 1.125rem 1.25rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
 }
 
 .part {
@@ -13,7 +17,7 @@
 
 .notice {
   padding: var(--space-2) var(--space-3);
-  border-left: 3px solid var(--warning);
+  border-radius: var(--corner-field);
   background: var(--warning-subtle);
 }
 

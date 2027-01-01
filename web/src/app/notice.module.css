@@ -2,13 +2,13 @@
 .place {
   position: fixed;
   z-index: var(--above-panel);
-  bottom: var(--space-4);
+  bottom: var(--space-6);
   left: 50%;
   max-width: min(36rem, 100vw - 2rem);
   transform: translateX(-50%);
 }
 
 .notice {
-  border-radius: var(--corner);
+  border-radius: var(--corner-card);
   box-shadow: var(--shadow);
 }

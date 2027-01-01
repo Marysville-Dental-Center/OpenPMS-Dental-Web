@@ -49,6 +49,7 @@ function Shown({ kind, text, undo, onClose }: Notice & { onClose: () => void }) 
     <div className={styles.notice} {...hold}>
       <Bar
         kind={kind}
+        isDark={kind === "done" || kind === "info"}
         onClose={onClose}
         actions={
           undo && (

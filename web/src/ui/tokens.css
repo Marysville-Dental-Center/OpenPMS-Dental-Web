@@ -1,92 +1,134 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Colors, sizes and distances, named by purpose. Nothing else in the app names a color by its number. The colors are those of the Windows
-   app (CodeBase/UI/UiTheme.Colors.cs), so that both look alike. Light only: a dark look gets the same names in a block of its own. */
+/* Colors, sizes and distances, named by purpose: the web app's own (docs/ui.md, "Theme"). Nothing else in the app names a color by its
+   number, so that another accent or a dark look is a change of this file alone. */
 :root {
   color-scheme: light;
 
-  /* Surfaces, from the back to the front */
-  --surface: #fafafa;
+  /* Surfaces, from the back to the front: the quiet ground, cards on it, and what lies within a card */
+  --surface: #f4f7fb;
   --surface-raised: #ffffff;
-  --surface-subtle: #f3f3f3;
-  --subtle-hover: #ebebeb;
-  --subtle-pressed: #e0e0e0;
-  --button-hover: #f5f5f5;
-  --button-pressed: #ebebeb;
+  --surface-subtle: #f4f7fb;
+  --subtle-hover: #edf3fd;
+  --subtle-pressed: #e0e8f7;
+  --button-hover: #f4f7fb;
+  --button-pressed: #e0e8f7;
+  --row-hover: #f4f7fb;
+  --row-over: rgb(29 91 219 / 4%);
 
   /* Lines. --stroke and --gridline only decorate; what one must find has --stroke-strong */
-  --stroke: #d1d1d1;
-  --stroke-strong: #8a8a8a;
-  --stroke-strong-hover: #616161;
-  --gridline: #e0e0e0;
+  --stroke: #dce4ef;
+  --stroke-strong: #7b8aa5;
+  --stroke-strong-hover: #52607a;
+  --gridline: #eaeff7;
 
   /* Text */
-  --text: #1f1f1f;
-  --text-secondary: #5c5c5c;
-  --text-disabled: #a0a0a0;
+  --text: #14213d;
+  --text-secondary: #52607a;
+  --text-disabled: #98a3b8;
   --text-on-accent: #ffffff;
-  --text-selected: #1f1f1f;
+  --text-selected: #14213d;
 
-  /* The program's blue, and what is selected */
-  --accent: #3c5a96;
-  --accent-hover: #324c80;
-  --accent-pressed: #2a406c;
-  --accent-subtle: #dce6f5;
-  --row-hover: #f0f4fa;
-  --selection-bar-no-focus: #616161;
+  /* The one color, blue: what one does, what is selected, icons, letters of a person. The same on every page */
+  --accent: #1d5bdb;
+  --accent-hover: #174cba;
+  --accent-pressed: #123c99;
+  --accent-subtle: #e6eefc;
+  --accent-strong: #17469e;
+  --selection-bar-no-focus: #52607a;
+  --ring: rgb(29 91 219 / 20%);
 
-  /* Meaning. Never alone: a word or a picture says the same */
-  --danger: #c42b1c;
-  --danger-subtle: #fde7e9;
-  --warning: #9d5d00;
-  --warning-text: #7a4800;
-  --warning-subtle: #fff4ce;
-  --success: #0f7b0f;
-  --success-subtle: #e6f4e6;
+  /* The header at the top */
+  --header: #17469e;
+  --header-field: #0f3579;
+  --header-text: #e3ecff;
+  --header-text-strong: #ffffff;
+  --header-chosen: #ffffff;
+  --text-on-header-chosen: #17469e;
+
+  /* A person's letters, where there is no picture */
+  --face: #dbe7fb;
+  --text-on-face: #17469e;
+
+  /* Any other color only says something, and is small. Never alone: a word or a picture says the same */
+  --danger: #c0262d;
+  --danger-subtle: #fdeaea;
+  --warning: #8f5200;
+  --warning-text: #8f5200;
+  --warning-subtle: #fdf1d8;
+  --success: #1a7a45;
+  --success-subtle: #e3f4ea;
+  --quiet: #52607a;
+  --quiet-subtle: #e6ebf5;
+  --dot-attention: #e0a100;
+  --dot-quiet: #8492aa;
+
+  /* Above a word that stays for ten seconds */
+  --notice: #14213d;
+  --text-on-notice: #ffffff;
+  --link-on-notice: #a9c6ff;
 
   /* What is drawn on the colors that a practice has chosen: they are made for black lines on white paper, in any look */
   --drawn-line: #000000;
   --drawn-paper: #ffffff;
 
-  /* Letters: the system's own, Segoe UI on Windows. Nothing is loaded */
-  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Liberation Sans", Arial, sans-serif;
-  --font-mono: Consolas, ui-monospace, "Liberation Mono", monospace;
+  /* Letters: Figtree, from our own web server (fonts.css) */
+  --font: "Figtree", system-ui, -apple-system, "Liberation Sans", Arial, sans-serif;
+  --font-mono: ui-monospace, "Liberation Mono", Consolas, monospace;
   --bold: 600;
 
-  /* Distances */
+  /* Distances and shapes */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-6: 1.5rem;
-  --corner: 4px;
-  --shadow: 0 4px 16px rgb(0 0 0 / 18%);
+  /* At the left and right of each page */
+  --page-side: 1.5rem;
+  --corner: 6px;
+  --corner-field: 10px;
+  --corner-card: 12px;
+  --corner-dialog: 14px;
+  --corner-round: 100vmax;
   --focus: 2px solid var(--accent);
+
+  /* Only what floats has a shadow */
+  --shadow: 0 8px 28px rgb(20 33 61 / 18%);
+  --shadow-small: 0 1px 2px rgb(20 33 61 / 16%);
+  --veil: rgb(20 33 61 / 40%);
+
+  /* How long a panel or menu takes to come */
+  --motion: 150ms;
 
   /* What lies over what */
   --above-page: 10;
   --above-panel: 20;
   --above-all: 30;
 
-  /* Dense, for the front desk and a mouse. All in rem, so that it follows the browser's text size */
-  --text-small: 0.75rem;
-  --text-body: 0.8125rem;
-  --text-title: 0.9375rem;
-  --text-page: 1.125rem;
-  --line: 1.35;
-  --row: 1.5rem;
-  --control: 1.625rem;
-  --icon: 1rem;
-  --panel: 24.75rem;
+  /* Comfortable, the usual one. All in rem, so that it follows the browser's text size */
+  --text-small: 0.78125rem;
+  --text-body: 0.90625rem;
+  --text-title: 1rem;
+  --text-page: 1.375rem;
+  --text-large: 1.5rem;
+  --line: 1.42;
+  --row: 2.75rem;
+  --row-compact: 2rem;
+  --control: 2.25rem;
+  --icon: 1.125rem;
+  --panel: min(28.75rem, 36vw);
 }
 
-:root[data-density="normal"] {
-  --text-small: 0.8125rem;
-  --text-body: 0.875rem;
-  --text-title: 1rem;
+/* Compact: more on the screen, for the mouse */
+:root[data-density="compact"] {
+  --text-small: 0.75rem;
+  --text-body: 0.84375rem;
+  --text-title: 0.9375rem;
   --text-page: 1.25rem;
+  --text-large: 1.375rem;
+  --line: 1.38;
   --row: 2rem;
   --control: 2rem;
-  --icon: 1.25rem;
+  --icon: 1.0625rem;
 }
 
 /* Tablets: nothing one taps is smaller than 44 pixels */
@@ -94,8 +136,21 @@
   --text-small: 0.875rem;
   --text-body: 1rem;
   --text-title: 1.125rem;
-  --text-page: 1.375rem;
-  --row: 2.75rem;
+  --text-page: 1.5rem;
+  --text-large: 1.625rem;
+  --row-compact: 2.75rem;
   --control: 2.75rem;
-  --icon: 1.5rem;
+  --icon: 1.375rem;
+}
+
+@media (max-width: 68.75rem) {
+  :root {
+    --page-side: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+  }
 }

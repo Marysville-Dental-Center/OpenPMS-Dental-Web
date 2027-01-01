@@ -36,6 +36,11 @@ export function useSidePanel(): SidePanel {
   return panel;
 }
 
+/** `mayLeave` for what may also stand where there is no frame any more, because the frame itself failed. */
+export function useMayLeave(): () => Promise<boolean> {
+  return use(Context)?.mayLeave ?? (() => Promise.resolve(true));
+}
+
 /** A form says whether it has something that isn't saved. Nobody leaves it then without being asked. */
 export function useUnsaved(isUnsaved: boolean): void {
   const { note } = useSidePanel();

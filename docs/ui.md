@@ -18,7 +18,7 @@ place is in [parity.md](parity.md).
 7. [The appointment book](#the-appointment-book)
 8. [The chart](#the-chart)
 9. [Lists and tables](#lists-and-tables)
-10. [Keyboard](#keyboard)
+10. [Theme](#theme) and [Keyboard](#keyboard)
 11. [Five everyday tasks](#five-everyday-tasks)
 12. [Where the web way differs most](#where-the-web-way-differs-most)
 13. [For someone who comes from Open Dental](#for-someone-who-comes-from-open-dental)
@@ -31,7 +31,7 @@ can still easily find things and low learning curve."* ("od" is Open Dental.)
 
 | It is a web app | It is familiar |
 |---|---|
-| Every patient, appointment, claim and report has an address. Back, forward, tabs and bookmarks work | The modules have their names and their order: Appointments, Family, Account, Treatment Plan, Chart, Imaging, Manage |
+| Every patient, appointment, claim and report has an address. Back, forward, tabs and bookmarks work | The modules have their names and their order: Appointments at the top, Family, Account, Treatment Plan, Chart and Imaging as the tabs of a patient, Manage at the person's letters |
 | Pages and side panels, edited in place. Few windows on top of windows | Open Dental's words: Account, Chart, Treatment Plan, Recall, Claim, Adjustment, Pinboard, Operatory |
 | One search for patients, pages, settings and reports | The same colors and statuses in the appointment book, the same drawing of teeth |
 | Links from each record to the ones it belongs to | The selected patient stays selected from module to module |
@@ -45,9 +45,9 @@ can still easily find things and low learning curve."* ("od" is Open Dental.)
 
 | Part | What |
 |---|---|
-| **Top row** | The menus, the search, tasks, alerts, **?**, the signed-in person |
-| **Patient's row, below it** | **Select Patient**, the selected patient (name, age, number, status; picture, balance mark and alerts to come), then Commlog, E-mail, Text, Letter, Forms, Popups, where Open Dental's toolbar has them |
-| **Module bar, left** | The seven modules, then CRM where a practice uses it. Full names; where there is little room, the Windows app's short ones (Appts, Tx Plan). The search knows both |
+| **Header** | **Appointments, Patients, Tasks, Billing, Reports, CRM**, the search, **New** (an appointment, a payment, a task, a note for the selected patient), alerts, the gear with **Setup, Lists and Tools**, and the person's letters: clock in and out, **Manage**, settings, switch user, help, log off. Where there is little room some of it is behind **More**; on a tablet held upright the six stand at the foot |
+| **The patient's header** | On each page of a patient: name, age, birth date, phone, number, status (picture, allergies and popups to come), **Call, Message, Add note, Schedule**, and the seven tabs **Overview, Family, Account, Treatment Plan, Chart, Imaging, Forms**: the old modules with their names and in their order. It is one line in Chart and Imaging and when the page is scrolled |
+| **Another patient** | The arrow beside the name, or `Ctrl+P` anywhere. On pages that aren't a patient's the selected one stands below **Patients** in the header, one click away |
 | **Page** | One module or record. Its own toolbar stands where the Windows app has it, with the same names |
 | **Side panel, right** | What one does *to* the thing on the page: an appointment, a payment, a commlog. The page stays in view and alive |
 | **Menus** | Setup, Lists, Reports, Tools, Help. Each opens a page with sections and a filter, not a cascade. What File had is at the signed-in person's name |
@@ -55,14 +55,14 @@ can still easily find things and low learning curve."* ("od" is Open Dental.)
 The patient's row looks the same on every page, so one always sees whose record it is. Two rows, as in Open Dental: in one, a long name and the
 menus would push each other away on a small screen.
 
-**What isn't built yet** stands at its place in the menus and the module bar, marked "Windows app". Its page says what it does and where it is in the
+**What isn't built yet** stands at its place in the menus and the tabs, marked "Windows app". Its page says what it does and where it is in the
 Windows app. What is no longer needed stands at the end of its menu, with the reason.
 
 Only a list with many columns scrolls sideways, and only in itself. `npm run look` checks that at 1280, 1024 and 820 pixels.
 
 ### Not built yet
 
-The patient's picture, balance mark and popups; the family and today's patients in Select Patient; numbers at Tasks and Alerts; CRM in the module bar; the
+The patient's picture, allergies and popups; the family and today's patients in Select Patient; numbers at Tasks, Alerts and CRM; the
 choice of a clinic; **Show on the right side**; saved lists; "In the Windows app" as a line on each page; the tour; changing keys.
 
 ### The patient
@@ -141,9 +141,9 @@ How many windows became how many places is counted in [parity.md](parity.md#tota
 
 | | How |
 |---|---|
-| Two modules side by side | The module's **...** menu: **Show on the right side**. Which module stands beside which is remembered for each person |
+| Two modules side by side | The **...** in the patient's header: **Show on the right side**. Which module stands beside which is remembered for each person |
 | A module on the second monitor | **Open in its own window**, or drag the tab out |
-| Who follows whom | A window shows **Follows** or **Stays on this patient** in its patient bar. One opened from the menu follows the selected patient; one opened with `Ctrl`+click stays |
+| Who follows whom | A window shows **Stays on this patient** in the patient's header when it doesn't go along. One opened from the menu follows the selected patient; one opened with `Ctrl`+click stays |
 | Not mistaking the patient | A window that stays has a colored bar with a pin. Each window always shows name, age and picture |
 | An X-ray full screen on the other monitor | The viewer's **Show on second monitor** |
 
@@ -196,7 +196,8 @@ history, and the choice of a clinic. The book opens with the view that the perso
 
 One grid for all lists, because a practice program is mostly lists.
 
-- Dense rows (24 pixels at the front desk, 44 on touch). Head and foot stay in view. Rows and cells have the colors of the practice, a long text may go on
+- A list is a card with rows, without lines between the columns; its heads are small and gray, numbers stand at the right. Rows are 44 pixels high, 32 in
+  compact; a long list (Account, Progress Notes) begins with the small ones, and each person can change that at a column's head. Head and foot stay in view. Rows and cells have the colors of the practice, a long text may go on
   in a second line, and a note may stand below its row.
 - **Selecting is as in the Windows app:** click, `Ctrl`+click, `Shift`+click, or drag over rows. A right click on a selected row keeps all that is
   selected. On a tablet there are boxes to tick.
@@ -204,11 +205,38 @@ One grid for all lists, because a practice program is mostly lists.
   jumps to the row.
 - **Columns:** a click on a head sorts, a second one turns it around. A drag moves the column, its right edge makes it wider, a double click on that edge
   fits it to its longest text. The head's own menu (right click, or the menu key) has all of this and hides and shows columns. It is remembered for the person.
+- **What can be done with a row** is behind its **...** at the right, which shows when the mouse is there, and behind the right click, as before. **Several marked
+  rows** bring a bar at the foot with what can be done with all of them.
+- The first column can stand still while the others are scrolled sideways.
 - A selection stays with its rows when the list is sorted or a colleague changes it.
 - **Subtotals and totals within a list** are no records: keys, mouse and boxes pass them by, and sorting stays within the group above a subtotal.
 - **What has no room in a cell** is underlined with dots. It shows when the mouse rests there, on a tap, and from the menu of the row (**More about …**).
 - Filters above the list, kept in the address. Sums at the foot come from the API.
 - **Export** and **Print** at the same place in each list, if one has the right.
+
+## Theme
+
+The owner, 2026-12-31: *"Also themewise don't copy Windows. Design it separately"*, and then: *"It needs to have a fresher look and look like a web app, but
+retain the familiarity of open dental."* What stays from Open Dental is the words, the order of things, the drawing of teeth, and the practice's own colors where
+they mean something.
+
+- **Letters:** Figtree, from our own web server; the numbers stand under each other. Headings are larger and bolder, names of values small and gray.
+- **Shapes:** buttons and segments are round, fields have corners of 10 pixels, cards of 12, with a thin line around them. Only what floats has a shadow.
+- **One color: blue** (owner, 2026-12-31: *"Have a consistent color throughout and make it blue. It needs to look like app in a professional setting"*). The
+  header, what one does, what is selected, tabs, icons, a person's letters: the same blue on every page, on white cards and a quiet ground. No area has a color of
+  its own.
+- **Any other color only says something, and is small:** red for what is overdue or dangerous, amber for what waits, green for what is good, each on a light ground
+  with its word; a dot before the word of a status; the practice's own colors (providers, priorities, Definitions) as a strip or a dot.
+- **Colors stand in `web/src/ui/tokens.css`** and nowhere else, which a test holds. All letters have a contrast of 4.5 to 1 at least, and a color never says
+  something alone. X-rays lie on black in any theme.
+- **Icons** are our own drawings, lines with round ends.
+- **Three sizes:** comfortable, compact (more on the screen), and large for a tablet, where nothing one taps is smaller than 44 pixels. Each person chooses, for
+  this computer.
+- **Motion:** a panel comes in 150 milliseconds, and at once where somebody has switched motion off.
+- **A page** has a title row (what it is, filters beside it, at the right one filled button at most and two others, the rest behind **...**), then one card for each
+  subject. What can't be done stands there with its reason. One of a few things side by side is chosen by segments, one of more than five in a menu.
+
+`/dev/parts` of the development server shows all parts.
 
 ## Keyboard
 
@@ -220,7 +248,7 @@ Familiar keys stay where the browser lets them be.
 | `Ctrl+P` | Select Patient | The same. Printing is at the **Print** button |
 | `F2` outside Appointments and Chart | Select Patient | |
 | `Ctrl+K` | Search | |
-| `Alt+1` to `Alt+8` | The modules, from top to bottom | |
+| `Alt+1` to `Alt+6` | Appointments, Patients, Tasks, Billing, Reports, CRM | |
 | `Ctrl+S` | Save | |
 | `Ctrl+Enter` | Save and close | |
 | `Esc` | Close the panel; asks when something is unsaved | |
@@ -330,7 +358,7 @@ turns, where the owner stopped to look, words that were searched for. What this 
 
 ## On a tablet
 
-- The same addresses and pages; the module bar goes to the bottom, panels come from below, targets are 44 pixels.
+- The same addresses and pages; the six ways of the header go to the bottom, panels come from below, targets are 44 pixels.
 - Made for chairside first: today's patients, chart, perio, images, signing, medical history, photos with the tablet's camera.
 - Wide lists show the most important columns, the rest opens per row.
 - What shows when the mouse rests on something is also reachable with a tap.

@@ -4,15 +4,19 @@ import { type ComponentProps, useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { Bar } from "./Bar";
 import { Button } from "./Button";
+import { Card, Facts } from "./Card";
 import { DateField } from "./DateField";
 import { AskProvider, useAsk } from "./Dialog";
 import { Today } from "./dates";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "./Field";
 import { useKeys } from "./keys";
+import { Meter } from "./Mark";
 import { MenuButton } from "./Menu";
 import { MoneyField } from "./MoneyField";
 import { Panel, Section } from "./Panel";
+import { Segments } from "./Segments";
 import { Empty, Failed, Loading } from "./States";
+import { Tabs } from "./Tabs";
 import { expectNoAxeFaults } from "./testing";
 
 afterEach(cleanup);
@@ -256,5 +260,58 @@ test("messages and states can be read out", async () => {
     </>,
   );
   expect(screen.getAllByRole("alert")).toHaveLength(2);
+  await expectNoAxeFaults();
+});
+
+test("segments are one choice, by mouse and by key; more than five are a menu", async () => {
+  const onChange = vi.fn();
+  const of = (many: number) => Array.from({ length: many }, (_, value) => ({ value, text: `Plan ${value}` }));
+  const { rerender } = render(<Segments label="Plan" value={1} segments={of(3)} onChange={onChange} />);
+  expect(screen.getByRole("group", { name: "Plan" })).toBeTruthy();
+  expect(screen.getByRole("radio", { name: "Plan 1" })).toHaveProperty("checked", true);
+  fireEvent.click(screen.getByRole("radio", { name: "Plan 2" }));
+  expect(onChange).toHaveBeenLastCalledWith(2);
+  await expectNoAxeFaults();
+  rerender(<Segments label="Plan" value={1} segments={of(6)} onChange={onChange} />);
+  fireEvent.click(screen.getByRole("button", { name: "Plan 1" }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Plan 5" }));
+  expect(onChange).toHaveBeenLastCalledWith(5);
+});
+
+test("a card has its heading, and names without a value show only when one asks", async () => {
+  render(
+    <Card title="Contact" actions={<Button>Edit</Button>}>
+      <Facts
+        facts={[
+          { name: "Phone", value: "555-0142" },
+          { name: "E-mail", value: "" },
+          { name: "Children", value: 0 },
+        ]}
+      />
+      <Meter label="Annual maximum" text="$50 of $100 left" value={50} max={100} />
+    </Card>,
+  );
+  expect(screen.getByRole("region", { name: "Contact" })).toBeTruthy();
+  expect(screen.getAllByRole("term").map((one) => one.textContent)).toEqual(["Phone", "Children"]);
+  fireEvent.click(screen.getByRole("button", { name: "Show all (1 more)" }));
+  expect(screen.getByText("Nothing entered")).toBeTruthy();
+  await expectNoAxeFaults();
+});
+
+test("tabs are links: a plain click stays in the app, with Ctrl the browser opens it beside", async () => {
+  const go = vi.fn();
+  const tabs = [
+    { text: "Family", icon: "family", address: "/records/1/family" },
+    { text: "Account", icon: "account", address: "/records/1/account" },
+  ] as const;
+  render(<Tabs label="Record" tabs={tabs} now="/records/1/family" onGo={go} />);
+  expect(screen.getByRole("link", { current: "page" }).textContent).toBe("Family");
+  const account = screen.getByRole("link", { name: "Account" });
+  // There is no second tab in a test.
+  account.addEventListener("click", (event) => event.ctrlKey && event.preventDefault());
+  fireEvent.click(account, { ctrlKey: true });
+  expect(go).not.toHaveBeenCalled();
+  fireEvent.click(account);
+  expect(go).toHaveBeenCalledWith("/records/1/account");
   await expectNoAxeFaults();
 });

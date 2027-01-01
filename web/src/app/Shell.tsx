@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// What stands around every page: menus and search at the top, the modules at the side, the patient, the panel.
+// What stands around every page: the header, the patient's header on a patient's pages, lines that say something, the panel.
 import { useQueryClient } from "@tanstack/react-query";
 import { Outlet, useBlocker, useLocation, useRouter } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { readSession, stillActive } from "../api/client";
 import { openLive } from "../api/live";
 import { Bar } from "../ui/Bar";
@@ -11,24 +11,29 @@ import { Icon } from "../ui/Icon";
 import { useKeys } from "../ui/keys";
 import { MenuButton } from "../ui/Menu";
 import { takeChange, takePosition } from "./data";
-import { type Density, setDensity, useDensity } from "./density";
+import { NewMenu, PersonMenu } from "./HeaderMenus";
 import { KeysPanel } from "./KeysPanel";
 import { Link } from "./Link";
-import { PatientBar } from "./PatientBar";
+import { PatientHeader } from "./PatientHeader";
 import { useSidePanel } from "./panel";
-import { usePatient } from "./patient";
-import { addressFor, type Module, menus, modules, nameOfPage, placeAt } from "./places";
+import { nameOf, usePatient, usePatients } from "./patient";
+import {
+  addressFor,
+  type Destination,
+  destinationAt,
+  destinations,
+  isBuilt,
+  menus,
+  nameOfPage,
+  openingOf,
+  placeAt,
+} from "./places";
 import { Search } from "./Search";
 import { SelectPatient } from "./SelectPatient";
 import styles from "./Shell.module.css";
 import { useSession } from "./session";
+import { narrow, upright, useMedia } from "./useMedia";
 import { useScroll } from "./useScroll";
-
-const densities: readonly (readonly [Density, string])[] = [
-  ["dense", "Small rows, for the mouse"],
-  ["normal", "Larger rows"],
-  ["touch", "Large rows, for a tablet"],
-];
 
 /** The title says what, and by number whose: browsers keep titles. */
 function titleAt(path: string): string {
@@ -88,17 +93,113 @@ function useLive() {
   return { isConnected, isEnding, version, stay };
 }
 
+/** True once the page below is scrolled, if it is so much longer than the window that a smaller header above doesn't change that. */
+function useIsScrolled(main: RefObject<HTMLElement | null>, path: string): boolean {
+  const [isScrolled, setScrolled] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another page begins at its top
+  useEffect(() => {
+    const element = main.current;
+    if (!element) return;
+    setScrolled(false);
+    const look = () =>
+      setScrolled((was) =>
+        was ? element.scrollTop > 0 : element.scrollTop > 80 && element.scrollHeight - element.clientHeight > 200,
+      );
+    element.addEventListener("scroll", look, { passive: true });
+    return () => element.removeEventListener("scroll", look);
+  }, [main, path]);
+  return isScrolled;
+}
+
+/** The ways at the top: links, so that Ctrl and the middle button open another tab. */
+function Ways({
+  now,
+  addressOf,
+  onGo,
+  few,
+}: {
+  now: Destination["name"] | undefined;
+  /** Nothing where one first has to choose a patient. */
+  addressOf: (way: Destination) => string | null;
+  onGo: (way: Destination) => void;
+  /** So many stand there, the rest behind "More". */
+  few?: number | undefined;
+}) {
+  const { PatNum, follows } = usePatient();
+  const { rows } = usePatients(PatNum === null ? [] : [PatNum]);
+  const patient = rows?.[0];
+  const rest = few === undefined ? [] : destinations.slice(few);
+  return (
+    <nav aria-label="Main" className={styles.ways}>
+      {destinations.slice(0, few).map((way, at) => {
+        const address = addressOf(way);
+        const inside = (
+          <>
+            <Icon name={way.icon} size="large" />
+            <span className={styles.words}>
+              {way.name}
+              {/* The selected patient is never further away than this, also on pages that aren't theirs. */}
+              {way.name === "Patients" && now !== "Patients" && patient && (
+                <small>
+                  {!follows && <Icon name="pin" />}
+                  {nameOf(patient)}
+                </small>
+              )}
+            </span>
+          </>
+        );
+        const shared = {
+          className: styles.way,
+          "aria-keyshortcuts": `Alt+${at + 1}`,
+          "aria-current": way.name === now ? ("page" as const) : undefined,
+        };
+        return address ? (
+          <Link key={way.name} to={address} {...shared}>
+            {inside}
+          </Link>
+        ) : (
+          <button key={way.name} type="button" onClick={() => onGo(way)} {...shared}>
+            {inside}
+          </button>
+        );
+      })}
+      {rest.length > 0 && (
+        <MenuButton
+          kind="onHeader"
+          entries={rest.map((way) => ({
+            text: way.name,
+            icon: way.icon,
+            keys: `Alt+${destinations.indexOf(way) + 1}`,
+            onSelect: () => onGo(way),
+          }))}
+        >
+          {rest.find((way) => way.name === now)?.name ?? "More"}
+        </MenuButton>
+      )}
+    </nav>
+  );
+}
+
+const Tooth = () => (
+  <svg viewBox="0 0 26 26" aria-hidden="true" focusable="false">
+    <path d="M13 3c-2.6-1.8-8.5-1.7-9 4.2-.3 4 1.7 5.6 2.3 9.3.4 2.7.9 6.5 2.7 6.5 2 0 1.4-6.5 4-6.5s2 6.5 4 6.5c1.8 0 2.3-3.8 2.7-6.5.6-3.7 2.6-5.3 2.3-9.3C21.5 1.3 15.6 1.2 13 3z" />
+  </svg>
+);
+
 export function Shell() {
   const router = useRouter();
   const path = useLocation({ select: (location) => location.pathname });
-  const { session, lock, logOff } = useSession();
+  const { lock } = useSession();
   const { PatNum } = usePatient();
   const { panel, open, isUnsaved, mayLeave } = useSidePanel();
-  const density = useDensity();
   const search = useRef<HTMLInputElement>(null);
   const main = useRef<HTMLElement>(null);
   const { isConnected, isEnding, version, stay } = useLive();
-  const area = placeAt(path)?.place.area;
+  const isNarrow = useMedia(narrow);
+  const isUpright = useMedia(upright);
+  const isScrolled = useIsScrolled(main, path);
+  const now = destinationAt(path);
+  const ofPatient = /^\/patients\/(\d+)(\/|$)/.exec(path)?.[1];
 
   useScroll(main);
   useBlocker({
@@ -114,33 +215,41 @@ export function Shell() {
     if (!main.current?.contains(now) && !now?.closest("aside")) main.current?.focus({ preventScroll: true });
   }, [path]);
 
-  /** Where one was in the appointment book and in Manage: one comes back to the same day. */
-  const last = useRef<Partial<Record<string, string>>>({});
+  /** Where one was last under each way: one comes back to the same day of the book, and to the same tab of the patient. */
+  const last = useRef<Partial<Record<Destination["name"], string>>>({});
   const href = useLocation({ select: (location) => location.href });
-  if (area && !href.startsWith("/patients/")) last.current[area] = href;
+  if (now) last.current[now] = href;
 
-  const addressOf = (module: Module): string | null => {
-    const address = addressFor(module.place, "", PatNum);
-    if (address?.startsWith("/where/")) return null;
-    return (module.name !== area && last.current[module.name]) || address;
+  const addressOf = (way: Destination): string | null => {
+    if (way.name !== "Patients") return (way.name !== now && last.current[way.name]) || addressFor(way.place);
+    if (now !== "Patients" && PatNum !== null) {
+      const before = last.current.Patients;
+      if (before?.startsWith(`/patients/${PatNum}/`)) return before;
+      // Somebody else's page, without what was chosen there.
+      const tab = before?.split("?", 1)[0]?.match(/^\/patients\/\d+(\/[a-z-]+)$/)?.[1];
+      return tab ? `/patients/${PatNum}${tab}` : openingOf(PatNum);
+    }
+    return isBuilt(way.place) ? addressFor(way.place) : null;
   };
   const selectPatient = (then?: (PatNum: number) => void) =>
     void open(<SelectPatient key={Date.now()} {...(then && { onSelect: then })} />);
-  const openModule = (module: Module) => {
-    const address = addressOf(module);
+  const go = (way: Destination) => {
+    const address = addressOf(way);
     if (address) router.history.push(address);
     // Without a patient there is nothing to show. Choose one, then it opens.
-    else selectPatient((chosen) => router.history.push(addressFor(module.place, "", chosen) ?? "/"));
+    else if (ofPatient) selectPatient();
+    else selectPatient((chosen) => router.history.push(openingOf(chosen)));
   };
+  const help = () => void open(<KeysPanel />, { name: "keys" });
 
   useKeys(
     [
       { keys: "Ctrl+P", does: "Select Patient", run: () => selectPatient() },
       { keys: "F2", does: "Select Patient", run: () => selectPatient() },
       { keys: "Ctrl+K", does: "Search", run: () => search.current?.focus() },
-      ...modules.map((module, at) => ({ keys: `Alt+${at + 1}`, does: module.name, run: () => openModule(module) })),
+      ...destinations.map((way, at) => ({ keys: `Alt+${at + 1}`, does: way.name, run: () => go(way) })),
       { keys: "Ctrl+Alt+L", does: "Lock, or switch user", run: lock },
-      { keys: "?", does: "Help for this page, and its keys", run: () => void open(<KeysPanel />, { name: "keys" }) },
+      { keys: "?", does: "Help for this page, and its keys", run: help },
     ],
     "below",
   );
@@ -151,92 +260,33 @@ export function Shell() {
         Skip to the page
       </a>
       <header className={styles.top}>
-        <nav aria-label="Menus" className={styles.menus}>
-          {menus
-            .filter((name) => name !== "File")
-            .map((name) => (
-              <Link
-                key={name}
-                to={`/${name.toLowerCase()}`}
-                className={styles.part}
-                aria-current={path === `/${name.toLowerCase()}` ? "page" : undefined}
-              >
-                {name}
-              </Link>
-            ))}
-        </nav>
+        <Link to="/" className={styles.brand} aria-label="Open PMS">
+          <Tooth />
+          <span className={styles.brandName}>Open PMS</span>
+        </Link>
+        {!isUpright && <Ways now={now} addressOf={addressOf} onGo={go} few={isNarrow ? 3 : undefined} />}
         <Search ref={search} />
+        <NewMenu isNarrow={isNarrow} />
         <div className={styles.side}>
-          <Link to="/tasks" className={styles.part} title="Tasks">
-            <Icon name="tasks" />
-            <span className={styles.words}>Tasks</span>
-          </Link>
-          <Link to="/alerts" className={styles.part} title="Alerts">
+          <Link to="/alerts" className={styles.part} aria-label="Alerts" title="Alerts">
             <Icon name="alert" />
-            <span className={styles.words}>Alerts</span>
           </Link>
-          <Button kind="subtle" icon="question" iconOnly onPress={() => void open(<KeysPanel />, { name: "keys" })}>
-            Help for this page
-          </Button>
-          <MenuButton
-            kind="subtle"
-            icon="person"
-            entries={[
-              { text: "My settings", icon: "settings", onSelect: () => router.history.push("/me") },
-              { text: "This computer", onSelect: () => router.history.push("/setup/this-computer") },
-              { text: "The old File menu", onSelect: () => router.history.push("/file") },
-              "line",
-              ...densities.map(([name, text]) => ({
-                text,
-                isChecked: density === name,
-                onSelect: () => setDensity(name),
-              })),
-              "line",
-              {
-                text: session.Workstation.IsShared ? "Switch user" : "Lock",
-                icon: "lock",
-                keys: "Ctrl+Alt+L",
-                onSelect: lock,
-              },
-              { text: "Log Off", icon: "signOut", onSelect: () => void mayLeave().then((may) => may && logOff()) },
-            ]}
+          <Link
+            to="/setup"
+            className={styles.part}
+            aria-label="Setup"
+            title="Setup"
+            aria-current={/^\/(setup|lists|tools)(\/|$)/.test(path) ? "page" : undefined}
           >
-            {session.User.UserName}
-          </MenuButton>
+            <Icon name="settings" />
+          </Link>
+          <PersonMenu onHelp={help} />
         </div>
       </header>
-      <nav aria-label="Modules" className={styles.modules}>
-        {modules.map((module, at) => {
-          const isHere = module.name === area;
-          const address = addressOf(module);
-          const inside = (
-            <>
-              <Icon name={isHere ? `${module.icon}Filled` : module.icon} size="large" />
-              <span className={styles.name}>{module.name}</span>
-              {module.short !== module.name && (
-                <span className={styles.short} aria-hidden="true">
-                  {module.short}
-                </span>
-              )}
-            </>
-          );
-          const shared = {
-            className: styles.module,
-            "aria-keyshortcuts": `Alt+${at + 1}`,
-            "aria-current": isHere ? ("page" as const) : undefined,
-          };
-          return address ? (
-            <Link key={module.name} to={address} {...shared}>
-              {inside}
-            </Link>
-          ) : (
-            <button key={module.name} type="button" onClick={() => openModule(module)} {...shared}>
-              {inside}
-            </button>
-          );
-        })}
-      </nav>
-      <PatientBar onSelectPatient={() => selectPatient()} />
+      {isUpright && <Ways now={now} addressOf={addressOf} onGo={go} />}
+      {ofPatient && (
+        <PatientHeader PatNum={Number(ofPatient)} isScrolled={isScrolled} onSelectPatient={() => selectPatient()} />
+      )}
       <div className={styles.bars}>
         {!isConnected && (
           <Bar kind="warning">What other people change may not show right now. It connects again by itself.</Bar>

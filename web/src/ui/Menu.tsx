@@ -23,11 +23,14 @@ export type MenuEntries = readonly (MenuEntry | "line")[];
 /** A menu at a button or at the mouse. Arrow keys move, a letter jumps, Enter chooses, Escape closes. */
 export function Menu({
   label,
+  head,
   entries,
   at,
   onClose,
 }: {
   label: string;
+  /** A quiet line above the entries: for whom they are. It is part of the menu's name for those who hear the page. */
+  head?: string | undefined;
   entries: MenuEntries;
   at: RefObject<HTMLElement | null> | Point;
   onClose: () => void;
@@ -71,10 +74,15 @@ export function Menu({
       ref={box}
       popover="manual"
       role="menu"
-      aria-label={label}
+      aria-label={head ? `${label}, ${head}` : label}
       className={`${popover.box} ${styles.menu}`}
       onKeyDown={onKeyDown}
     >
+      {head && (
+        <div className={styles.head} aria-hidden="true">
+          {head}
+        </div>
+      )}
       {entries.map((entry, index) => {
         // biome-ignore lint/suspicious/noArrayIndexKey: a line has nothing of its own, and the order never changes while it is open
         if (entry === "line") return <hr key={index} className={styles.line} />;
@@ -119,9 +127,14 @@ export function Menu({
 /** A button that opens a menu. */
 export function MenuButton({
   entries,
+  head,
   children,
   ...button
-}: Omit<ButtonProps, "onPress" | "ref" | "aria" | "children"> & { entries: MenuEntries; children: string }) {
+}: Omit<ButtonProps, "onPress" | "ref" | "aria" | "children"> & {
+  entries: MenuEntries;
+  head?: string | undefined;
+  children: string;
+}) {
   const [isOpen, setOpen] = useState(false);
   const at = useRef<HTMLButtonElement>(null);
   return (
@@ -135,7 +148,7 @@ export function MenuButton({
       >
         {children}
       </Button>
-      {isOpen && <Menu label={children} entries={entries} at={at} onClose={() => setOpen(false)} />}
+      {isOpen && <Menu label={children} head={head} entries={entries} at={at} onClose={() => setOpen(false)} />}
     </>
   );
 }

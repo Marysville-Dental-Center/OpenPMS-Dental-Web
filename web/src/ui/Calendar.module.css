@@ -35,7 +35,7 @@
   height: var(--control);
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--corner);
+  border-radius: var(--corner-round);
   background: transparent;
   cursor: pointer;
 }

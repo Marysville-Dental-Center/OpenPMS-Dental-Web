@@ -28,7 +28,7 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | Windows in the source of the Windows app | 1083 |
 | of them that get a place in the web app | 988 |
 | of them that fall away | 95 |
-| **Places in the web app** (pages, panels, parts with a title) | 173 |
+| **Places in the web app** (pages, panels, parts with a title) | 175 |
 | Entries of menus, toolbars and right-click menus | 631 |
 | of them found by hand, as the script can't see them | 8 |
 | Groups of entries | 17 |
@@ -84,14 +84,14 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | Phase | Places first seen | Places complete | S | M | L | Windows covered | S | M | L |
 |---|---|---|---|---|---|---|---|---|---|
 | 0 Foundation | 6 | 3 | 0 | 1 | 2 | 42 | 39 | 2 | 1 |
-| 1 Look | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2 Front desk's day | 35 | 28 | 4 | 16 | 8 | 99 | 63 | 21 | 15 |
+| 1 Look | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2 Front desk's day | 35 | 30 | 4 | 17 | 9 | 99 | 63 | 21 | 15 |
 | 3 Chairside | 13 | 13 | 2 | 4 | 7 | 47 | 29 | 12 | 6 |
 | 4 Images | 7 | 9 | 2 | 3 | 4 | 35 | 19 | 13 | 3 |
 | 5 Insurance and billing | 29 | 32 | 6 | 15 | 11 | 135 | 55 | 50 | 30 |
 | 6 Running the office | 41 | 56 | 13 | 26 | 17 | 387 | 247 | 111 | 29 |
 | 7 Specialties | 27 | 32 | 3 | 17 | 12 | 243 | 177 | 54 | 12 |
-| **All** | **173** | **173** | **30** | **82** | **61** | **988** | **629** | **263** | **96** |
+| **All** | **175** | **175** | **30** | **83** | **62** | **988** | **629** | **263** | **96** |
 <!-- /generated -->
 
 **By area**
@@ -100,7 +100,7 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 
 | Area | Windows | Places |
 |---|---|---|
-| Shell | 76 | 11 |
+| Shell | 76 | 13 |
 | Chart | 97 | 16 |
 | Appointments | 37 | 12 |
 | Family | 91 | 20 |
@@ -126,9 +126,11 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Place | Address | What it does | Size | First in | Complete in | Windows it takes in |
 |---|---|---|---|---|---|---|
 | Sign in | `/signin` | Windows account, by ticket or by form; who is at this screen | M | 0 | 0 | 2 |
-| Frame | (every page) | Module bar, patient bar, search, alerts, connection, windows beside each other | L | 0 | 0 | 4 |
+| Frame | (every page) | Header with its menus, the patient's header with tabs, search, alerts, connection, windows beside each other | L | 0 | 0 | 4 |
 | Search | (Ctrl+K) | One search for patients, pages, settings, reports, and the old menu paths and window titles | M | 0 | 6 | 0 |
 | Select Patient | (F2, panel) | Find a patient by name, phone, birth date, number, subscriber ID; recent patients; add | M | 1 | 2 | 1 |
+| Patients | `/patients` | No patient is chosen: one field to search, the recent ones, those of today | M | 1 | 2 | 0 |
+| Overview | `/patients/{PatNum}` | Where a patient opens: next visit, balance, insurance, what happened last, what is to do, the family | L | 1 | 2 | 0 |
 | Popups | (panel) | A patient's popups when the patient is opened, and their history | S | 1 | 2 | 4 |
 | Alerts | `/alerts` | The program's and the workflow's alerts in one list | M | 2 | 2 | 1 |
 | My settings | `/me` | The user's own settings, e-mail signature, PIN for shared devices, keys, windows | M | 0 | 6 | 5 |
@@ -537,7 +539,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Tools > Language Translation | Setup > Language Translation | `/setup/translation` |
 | Tools > Late Charges | Manage > Billing > Charges > Late Charges | `/billing/charges` |
 | Tools > Ortho Auto Claims | Manage > Ortho Auto Claims | `/insurance/ortho-claims` |
-| Tools > Patient Dashboards | Patient bar > Patient Dashboards | (part of the frame) |
+| Tools > Patient Dashboards | Patient's header > ... > Patient Dashboards | (part of the frame) |
 | Tools > Patient Portal Transactions | Manage > Card Transactions, filter Patient Portal | `/billing/card-transactions` |
 | Tools > Online Payments | Manage > Card Transactions, filter Online Payments | `/billing/card-transactions` |
 | Tools > Public Health Screening | Manage > Public Health Screening | `/public-health` |
@@ -562,29 +564,29 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 
 | In the Windows app | In the web app | Address |
 |---|---|---|
-| Select Patient | Patient field in the top bar, or F2 | (F2, panel) |
-| Commlog | Button Commlog in the patient bar opens a side panel | (panel) |
-| E-mail | Button E-mail in the patient bar opens a side panel | (panel) |
-| Text | Button Text in the patient bar opens a side panel | (panel) |
-| Letter | Button Letter in the patient bar | (panel) |
-| Forms | Button Forms in the patient bar | `/patients/{PatNum}/forms` |
-| Tasks | Tasks in the top bar, with its count | `/tasks` |
-| Label | Patient bar, Letter menu > Label | (panel) |
-| Popups | Button Popups in the patient bar | (panel) |
+| Select Patient | Ctrl+P, the arrow beside the patient's name, or F2 | (F2, panel) |
+| Commlog | Patient's header > Add note, or New > Commlog: a side panel | (panel) |
+| E-mail | Patient's header > Message > E-mail: a side panel | (panel) |
+| Text | Patient's header > Message > Text: a side panel | (panel) |
+| Letter | Patient's header > Message > Letter | (panel) |
+| Forms | Tab Forms of the patient | `/patients/{PatNum}/forms` |
+| Tasks | Tasks in the header, with its count | `/tasks` |
+| Label | Patient's header > Message > Letter > Label | (panel) |
+| Popups | Patient's header > ... > Popups | (panel) |
 | Dock to Bottom | Tasks stay open beside any page; choose below | `/tasks` |
 | Dock to Right | Tasks stay open beside any page; choose right | `/tasks` |
 | New for [User] | Tasks > New for me | `/tasks` |
 | Reminders | Tasks > Reminders | `/tasks` |
 | Referrals: | Label | (panel) |
-| Merge | Letter menu > Letter merge | (panel) |
-| LName, FName, Address | Letter menu > Label > LName, FName, Address | (panel) |
-| Name, PatNum | Letter menu > Label > Name, PatNum | (panel) |
-| Radiograph | Letter menu > Label > Radiograph | (panel) |
+| Merge | Patient's header > Message > Letter > Letter merge | (panel) |
+| LName, FName, Address | Patient's header > Message > Letter > Label > LName, FName, Address | (panel) |
+| Name, PatNum | Patient's header > Message > Letter > Label > Name, PatNum | (panel) |
+| Radiograph | Patient's header > Message > Letter > Label > Radiograph | (panel) |
 | Show its window | Browser's window list, or the module's ... menu | (every page) |
 | Put back in the main window | Close the extra window; the module stays in the bar | (every page) |
-| Open in its own window | Module's ... menu > Open in its own window | (every page) |
+| Open in its own window | Patient's header > ... > Open in its own window | (every page) |
 | Remove from the right side | Close button of the right side | (every page) |
-| Show on the right side | Module's ... menu > Show on the right side | (every page) |
+| Show on the right side | Patient's header > ... > Show on the right side | (every page) |
 | User Password | Falls away: staff sign in with their Windows account | (none) |
 | User Email Address | My settings > E-mail | `/me` |
 | User Settings | User menu > My settings | `/me` |
@@ -805,7 +807,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Disband | Super Family section > Disband | (panel) |
 | Add Insurance | Button Add Insurance in the Insurance section of Family | `/patients/{PatNum}/insurance` |
 | Discount Plan | Button Discount Plan in the Insurance section of Family | `/patients/{PatNum}/insurance` |
-| Communication | Button Communication in the patient bar | `/patients/{PatNum}/communication` |
+| Communication | Patient's header > ... > Communication | `/patients/{PatNum}/communication` |
 
 </details>
 
@@ -1183,7 +1185,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Backup | Tools > Backup, also on Manage | `/tools/backup` |
 | Deposits | Manage > Deposits | `/deposits` |
 | Send Claims | Manage > Send Claims | `/insurance/claims` |
-| Tasks | Tasks in the module bar, also on Manage | `/tasks` |
+| Tasks | Tasks in the header, also on Manage | `/tasks` |
 | Collections | Manage > Collections | `/collections` |
 | Maintenance | Manage > Maintenance | `/maintenance` |
 | Workflow | Manage > Workflow | `/workflow` |

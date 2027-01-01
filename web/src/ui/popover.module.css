@@ -2,9 +2,9 @@
   position: fixed;
   inset: auto;
   margin: 0;
-  padding: var(--space-1);
-  border: 1px solid var(--stroke-strong);
-  border-radius: var(--corner);
+  padding: 0.375rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
   background: var(--surface-raised);
   box-shadow: var(--shadow);
   color: var(--text);

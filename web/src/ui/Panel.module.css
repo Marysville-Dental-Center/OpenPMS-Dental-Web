@@ -5,8 +5,17 @@
   width: var(--panel);
   max-width: 100%;
   min-height: 0;
-  border-left: 1px solid var(--stroke-strong);
+  overflow: hidden;
+  border-left: 1px solid var(--stroke);
   background: var(--surface-raised);
+  animation: come var(--motion) ease-out;
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
+    translate: 0.75rem 0;
+  }
 }
 
 .wide {
@@ -17,11 +26,12 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-2) var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-3) 1.25rem;
+  border-bottom: 1px solid var(--stroke);
 }
 
 .head h2 {
-  font-size: var(--text-page);
+  font-size: 1.125rem;
   overflow-wrap: anywhere;
 }
 
@@ -38,15 +48,19 @@
   color: var(--text-secondary);
 }
 
+.message {
+  padding: var(--space-3) 1.25rem 0;
+}
+
 .body {
   container-type: inline-size;
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--space-3);
+  gap: 0.875rem;
   min-height: 0;
-  padding: var(--space-2) var(--space-4) var(--space-4);
+  padding: 1.125rem 1.25rem;
   overflow-y: auto;
 }
 
@@ -54,7 +68,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
+  padding: 0.875rem 1.25rem;
   border-top: 1px solid var(--stroke);
 }
 
@@ -78,6 +92,17 @@
   justify-content: space-between;
 }
 
+/* Little room: it covers the page's right side, and the page keeps its width */
+@media (min-width: 52.01rem) and (max-width: 68.75rem) {
+  .panel {
+    position: fixed;
+    z-index: var(--above-panel);
+    inset: 3.625rem 0 0 auto;
+    width: min(28.75rem, 100vw);
+    box-shadow: var(--shadow);
+  }
+}
+
 /* On a tablet held upright or a phone it comes from below and leaves the top of the page in view */
 @media (max-width: 52rem) {
   .panel {
@@ -86,8 +111,9 @@
     inset: auto 0 0;
     width: 100%;
     max-height: 80vh;
-    border-top: 1px solid var(--stroke-strong);
-    border-left: 0;
+    margin: 0;
+    border: 0;
+    border-radius: var(--corner-card) var(--corner-card) 0 0;
     box-shadow: var(--shadow);
   }
 }

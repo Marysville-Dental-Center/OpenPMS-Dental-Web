@@ -3,8 +3,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border-left: 4px solid var(--accent);
+  min-height: 2.5rem;
+  padding: var(--space-1) var(--space-2) var(--space-1) 0.875rem;
+  --line-of: var(--accent);
+  border-radius: var(--corner-field);
   background: var(--accent-subtle);
 }
 
@@ -14,16 +16,47 @@
 }
 
 .done {
-  border-color: var(--success);
+  --line-of: var(--success);
   background: var(--success-subtle);
 }
 
 .warning {
-  border-color: var(--warning);
+  --line-of: var(--warning);
   background: var(--warning-subtle);
 }
 
 .danger {
-  border-color: var(--danger);
+  --line-of: var(--danger);
   background: var(--danger-subtle);
+}
+
+.bar > svg {
+  flex: none;
+  color: var(--line-of);
+}
+
+.dark {
+  --line-of: var(--link-on-notice);
+  padding-left: 1.125rem;
+  border-radius: var(--corner-card);
+  background: var(--notice);
+  box-shadow: var(--shadow);
+  color: var(--text-on-notice);
+}
+
+.dark button,
+.dark button:hover,
+.dark button:active {
+  border-color: transparent;
+  background: transparent;
+  color: var(--link-on-notice);
+  font-weight: var(--bold);
+}
+
+.dark button:hover {
+  text-decoration: underline;
+}
+
+.dark button:focus-visible {
+  outline-color: var(--link-on-notice);
 }

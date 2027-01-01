@@ -161,7 +161,7 @@ test("the day shows, one appointment opens beside it, and its patient is the sel
   if (all[0]) fireEvent.click(all[0]);
   await screen.findByRole("heading", { name: /^Sample\d+, Anna · 40$/ });
   expect(box(numberOf(all[0]))?.getAttribute("aria-pressed")).toBe("true");
-  await screen.findByText(/^40 · #\d+$/);
+  await screen.findByRole("link", { name: /^Patients\s*Sample\d+, Anna$/ });
   await expectNoAxeFaults();
   // Nothing about a patient in the address.
   expect(location.pathname + location.search).toBe(`/appointments/book?date=${day}`);

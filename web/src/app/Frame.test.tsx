@@ -107,20 +107,25 @@ const start = async () => {
 
 test("a page says whose record it is, and its title only the number", async () => {
   await start();
-  expect(bar().textContent).toContain("41 · #912");
+  expect(bar().textContent).toContain("41 years · #912");
   expect(document.title).toBe("Account 912");
   expect(screen.getByRole("link", { name: "Account" }).getAttribute("aria-current")).toBe("page");
   await expectNoAxeFaults();
 });
 
-test("another module keeps the patient, by click and by key", async () => {
+test("the patient stays from tab to tab, and is one click or key away on other pages", async () => {
   await start();
   fireEvent.click(screen.getByRole("link", { name: "Chart" }));
   await screen.findByRole("heading", { level: 1, name: "Chart" });
   expect(location.pathname).toBe("/patients/912/chart");
+  key("3", { altKey: true });
+  await screen.findByRole("heading", { level: 1, name: "Tasks" });
+  expect(screen.queryByRole("region", { name: "Patient" })).toBeNull();
+  await screen.findByRole("link", { name: /^Patients\s*Sample, Anna$/ });
+  await expectNoAxeFaults();
   key("2", { altKey: true });
-  await screen.findByRole("heading", { level: 1, name: "Family" });
-  expect(location.pathname).toBe("/patients/912/family");
+  await screen.findByRole("heading", { level: 1, name: "Chart" });
+  expect(location.pathname).toBe("/patients/912/chart");
 });
 
 test("Select Patient: typing, arrows and Enter; the module stays", async () => {
@@ -177,7 +182,9 @@ test("the search finds a page by its old name", async () => {
 
 test("a menu is a page with a filter, and says what is no longer needed", async () => {
   await start();
-  fireEvent.click(screen.getByRole("link", { name: "Tools" }));
+  fireEvent.click(screen.getByRole("link", { name: "Setup" }));
+  await screen.findByRole("searchbox", { name: "Filter Setup" });
+  fireEvent.click(screen.getByRole("radio", { name: "Tools" }));
   const filter = await screen.findByRole("searchbox", { name: "Filter Tools" });
   expect(document.activeElement).toBe(filter);
   fireEvent.change(filter, { target: { value: "merge p" } });

@@ -43,10 +43,10 @@ test("a column is moved before another one, or to the end", () => {
 });
 
 test("a column somebody sized keeps its width; the last one takes the rest if none grows", () => {
-  expect(layOut(columns, {})).toEqual({ columns: "7.692em minmax(3.077em, 1fr)", least: "10.769em" });
-  expect(layOut(columns, { widths: { count: 5 } })).toEqual({ columns: "7.692em 1.538em", least: "9.231em" });
+  expect(layOut(columns, {})).toEqual({ columns: "8.333em minmax(3.333em, 1fr)", least: "11.667em" });
+  expect(layOut(columns, { widths: { count: 5 } })).toEqual({ columns: "8.333em 1.667em", least: "10em" });
   expect(layOut([{ ...(columns[0] as Column<Row>), grow: 2 }, columns[1] as Column<Row>], {}).columns).toBe(
-    "minmax(7.692em, 2fr) 3.077em",
+    "minmax(8.333em, 2fr) 3.333em",
   );
 });
 

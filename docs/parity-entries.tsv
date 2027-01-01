@@ -163,7 +163,7 @@ Main menu	Tools > Kiosk Manager	Manage > Kiosk > Kiosk Manager	/kiosk
 Main menu	Tools > Language Translation	Setup > Language Translation	/setup/translation
 Main menu	Tools > Late Charges	Manage > Billing > Charges > Late Charges	/billing/charges
 Main menu	Tools > Ortho Auto Claims	Manage > Ortho Auto Claims	/insurance/ortho-claims
-Main menu	Tools > Patient Dashboards	Patient bar > Patient Dashboards	(part of the frame)
+Main menu	Tools > Patient Dashboards	Patient's header > ... > Patient Dashboards	(part of the frame)
 Main menu	Tools > Patient Portal Transactions	Manage > Card Transactions, filter Patient Portal	/billing/card-transactions
 Main menu	Tools > Online Payments	Manage > Card Transactions, filter Online Payments	/billing/card-transactions
 Main menu	Tools > Public Health Screening	Manage > Public Health Screening	/public-health
@@ -180,29 +180,29 @@ Main menu	Help > Query Monitor	Help > About, part Support: requests of this page
 Main menu	Help > File Monitor	Gone: the browser reads no image folder itself	(none)
 Main menu	Help > Update	Help > About: installed and newest version	/about
 Main menu	Help > About	Help > About	/about
-Main toolbar	Select Patient	Patient field in the top bar, or F2	(F2, panel)
-Main toolbar	Commlog	Button Commlog in the patient bar opens a side panel	(panel)
-Main toolbar	E-mail	Button E-mail in the patient bar opens a side panel	(panel)
-Main toolbar	Text	Button Text in the patient bar opens a side panel	(panel)
-Main toolbar	Letter	Button Letter in the patient bar	(panel)
-Main toolbar	Forms	Button Forms in the patient bar	/patients/{PatNum}/forms
-Main toolbar	Tasks	Tasks in the top bar, with its count	/tasks
-Main toolbar	Label	Patient bar, Letter menu > Label	(panel)
-Main toolbar	Popups	Button Popups in the patient bar	(panel)
+Main toolbar	Select Patient	Ctrl+P, the arrow beside the patient's name, or F2	(F2, panel)
+Main toolbar	Commlog	Patient's header > Add note, or New > Commlog: a side panel	(panel)
+Main toolbar	E-mail	Patient's header > Message > E-mail: a side panel	(panel)
+Main toolbar	Text	Patient's header > Message > Text: a side panel	(panel)
+Main toolbar	Letter	Patient's header > Message > Letter	(panel)
+Main toolbar	Forms	Tab Forms of the patient	/patients/{PatNum}/forms
+Main toolbar	Tasks	Tasks in the header, with its count	/tasks
+Main toolbar	Label	Patient's header > Message > Letter > Label	(panel)
+Main toolbar	Popups	Patient's header > ... > Popups	(panel)
 Main toolbar	Dock to Bottom	Tasks stay open beside any page; choose below	/tasks
 Main toolbar	Dock to Right	Tasks stay open beside any page; choose right	/tasks
 Main toolbar	New for [User]	Tasks > New for me	/tasks
 Main toolbar	Reminders	Tasks > Reminders	/tasks
 Main toolbar	Referrals:	Label	(panel)
-Main toolbar	Merge	Letter menu > Letter merge	(panel)
-Main toolbar	LName, FName, Address	Letter menu > Label > LName, FName, Address	(panel)
-Main toolbar	Name, PatNum	Letter menu > Label > Name, PatNum	(panel)
-Main toolbar	Radiograph	Letter menu > Label > Radiograph	(panel)
+Main toolbar	Merge	Patient's header > Message > Letter > Letter merge	(panel)
+Main toolbar	LName, FName, Address	Patient's header > Message > Letter > Label > LName, FName, Address	(panel)
+Main toolbar	Name, PatNum	Patient's header > Message > Letter > Label > Name, PatNum	(panel)
+Main toolbar	Radiograph	Patient's header > Message > Letter > Label > Radiograph	(panel)
 Main toolbar	Show its window	Browser's window list, or the module's ... menu	(every page)
 Main toolbar	Put back in the main window	Close the extra window; the module stays in the bar	(every page)
-Main toolbar	Open in its own window	Module's ... menu > Open in its own window	(every page)
+Main toolbar	Open in its own window	Patient's header > ... > Open in its own window	(every page)
 Main toolbar	Remove from the right side	Close button of the right side	(every page)
-Main toolbar	Show on the right side	Module's ... menu > Show on the right side	(every page)
+Main toolbar	Show on the right side	Patient's header > ... > Show on the right side	(every page)
 Main toolbar	User Password	Falls away: staff sign in with their Windows account	(none)
 Main toolbar	User Email Address	My settings > E-mail	/me
 Main toolbar	User Settings	User menu > My settings	/me
@@ -391,7 +391,7 @@ Family: toolbar	Remove	Super Family section > Remove	(panel)
 Family: toolbar	Disband	Super Family section > Disband	(panel)
 Family: toolbar	Add Insurance	Button Add Insurance in the Insurance section of Family	/patients/{PatNum}/insurance
 Family: toolbar	Discount Plan	Button Discount Plan in the Insurance section of Family	/patients/{PatNum}/insurance
-Family: toolbar	Communication	Button Communication in the patient bar	/patients/{PatNum}/communication
+Family: toolbar	Communication	Patient's header > ... > Communication	/patients/{PatNum}/communication
 Family: context menu	Plans for Family	Insurance section of Family, ... menu > Plans for Family	/patients/{PatNum}/insurance
 Family: context menu	Drop Discount Plan	Insurance section of Family, ... menu > Drop Discount Plan	/patients/{PatNum}/insurance
 Account: toolbar	Payment	Account, button Payment, with patient, insurance and prepayment choices	/payments/{PayNum}
@@ -633,7 +633,7 @@ Manage: button	Accounting	Manage > Accounting	/accounting
 Manage: button	Backup	Tools > Backup, also on Manage	/tools/backup
 Manage: button	Deposits	Manage > Deposits	/deposits
 Manage: button	Send Claims	Manage > Send Claims	/insurance/claims
-Manage: button	Tasks	Tasks in the module bar, also on Manage	/tasks
+Manage: button	Tasks	Tasks in the header, also on Manage	/tasks
 Manage: button	Collections	Manage > Collections	/collections
 Manage: button	Maintenance	Manage > Maintenance	/maintenance
 Manage: button	Workflow	Manage > Workflow	/workflow

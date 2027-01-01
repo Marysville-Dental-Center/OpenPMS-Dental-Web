@@ -23,10 +23,6 @@ say what becomes of each.
 
 From Open PMS - Dental, the fork's own part (GNU Affero General Public
 License, version 3 or later):
-- web/src/ui/tokens.css: the values of the colors, from
-  CodeBase/UI/UiTheme.Colors.cs
-- web/src/ui/icons.data.ts: the outlines "chart" and "chartFilled", from
-  icons/custom/tooth_20.svg and icons/custom/tooth_filled_20.svg
 - crates/helper-sensor: the order of the calls to a TWAIN source, the numbers
   and structures of TWAIN, how a source's faults are borne, how an image is put
   together, and the made-up source of the tests, written anew in Rust after
@@ -98,31 +94,15 @@ Open PMS - Dental contributors, under the GNU Affero General Public License,
 version 3 or (at your option) any later version. So says the NOTICE of Open
 PMS - Dental; the model files carry no copyright line or license of their own.
 
-From Fluent UI System Icons 1.1.348
-(https://github.com/microsoft/fluentui-system-icons): all other outlines in
-web/src/ui/icons.data.ts, under this license:
+The letters that the page is written in, from the package
+@fontsource-variable/figtree 6.0.1 (https://fontsource.org/fonts/figtree),
+unchanged; the built page has the files figtree-latin-wght-normal and
+figtree-latin-ext-wght-normal (.woff2):
 
-  MIT License
-
-  Copyright (c) 2020 Microsoft Corporation
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to deal
-  in the Software without restriction, including without limitation the rights
-  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-  copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-  SOFTWARE.
+  Figtree, Copyright 2022 The Figtree Project Authors
+  (https://github.com/erikdkennedy/figtree)
+  under the SIL Open Font License, Version 1.1, whose text is in the package
+  (LICENSE) and at https://openfontlicense.org. It comes with each release.
 
 Translated from C# of Open PMS - Dental, to show and store images as it does:
 

@@ -1,0 +1,38 @@
+.segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: calc(var(--control) / 2);
+  background: var(--subtle-pressed);
+}
+
+.segment {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(var(--control) - 6px);
+  padding: 0 0.875rem;
+  border-radius: var(--corner-round);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segment:hover {
+  color: var(--text);
+}
+
+.segment:has(:checked) {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-small);
+  color: var(--text);
+  font-weight: var(--bold);
+}
+
+.segment:has(:focus-visible) {
+  outline: var(--focus);
+  outline-offset: 1px;
+}

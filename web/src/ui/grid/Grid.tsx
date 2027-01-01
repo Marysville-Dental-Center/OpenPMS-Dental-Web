@@ -19,9 +19,20 @@ import {
 import { mix, selectedColor, textOn, token } from "../colors";
 import { Hint } from "../Hint";
 import { Icon } from "../Icon";
+import { MarkedBar } from "../MarkedBar";
 import { Menu, type MenuEntries } from "../Menu";
 import type { Point } from "../popover";
-import { type Arrangement, asTable, type Column, inOrder, isShown, type Look, layOut, sorted } from "./arrange";
+import {
+  type Arrangement,
+  asTable,
+  type Column,
+  inOrder,
+  isShown,
+  type Look,
+  layOut,
+  sorted,
+  usualLetters,
+} from "./arrange";
 import styles from "./Grid.module.css";
 import { Head, type HeadMenu } from "./Head";
 import {
@@ -35,7 +46,7 @@ import {
   recordsOf,
   type SelectionMode,
 } from "./select";
-import { useRowHeight } from "./useRowHeight";
+import { useRowHeight, useTouch } from "./useRowHeight";
 
 export interface RowLook extends Look {
   /** A darker line below, where a group of rows ends. */
@@ -72,12 +83,17 @@ export interface GridProps<Row> {
   onArrange?: (arrangement: Arrangement) => void;
   /** Boxes to tick before each row. By themselves where one has no Ctrl key: on a tablet. */
   hasChecks?: boolean;
+  /** Buttons for the marked rows, in a bar at the foot as soon as there is more than one. */
+  actions?: (rows: readonly Row[]) => ReactNode;
+  /** Begins with small rows: for long lists. Each person can change it at the head of any column. */
+  startsCompact?: boolean;
   /** Shown when there are no rows. */
   empty?: ReactNode;
 }
 
 const nobody: ReadonlySet<Key> = new Set();
 const checkWidth = 36;
+const beforeWidth = `${checkWidth / usualLetters}em`;
 
 /**
  * The one grid for all lists. Only the rows in view are drawn, so thousands are no matter. It selects, sorts, copies and colors as the
@@ -96,18 +112,20 @@ export function Grid<Row>(props: GridProps<Row>) {
     rowLook,
     note,
     isSum,
+    actions,
     empty,
   } = props;
   const id = useId();
   const scroller = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
-  const rowHeight = useRowHeight();
-  const isTouch = rowHeight >= 40;
+  const isTouch = useTouch();
   const hasChecks = selection === "many" && (props.hasChecks ?? isTouch);
 
   const [ownArrangement, setOwnArrangement] = useState<Arrangement>({});
   const arrangement = props.arrangement ?? ownArrangement;
+  const isCompact = arrangement.isCompact ?? props.startsCompact ?? false;
+  const rowHeight = useRowHeight(isCompact);
   const arrange = (next: Arrangement) => {
     setOwnArrangement(next);
     props.onArrange?.(next);
@@ -183,11 +201,13 @@ export function Grid<Row>(props: GridProps<Row>) {
   const onDrag = useRef((_: globalThis.PointerEvent) => {});
   const press = useRef<{ from: number; before: ReadonlySet<Key>; isControl: boolean } | null>(null);
 
+  const isMore = (target: EventTarget) => (target as Element).closest("[data-more]") !== null;
+
   const onPointerDown = (event: PointerEvent) => {
     // A finger may be about to scroll. It selects when it is lifted, by the click.
     if (event.pointerType !== "mouse" || event.button !== 0) return;
     const at = rowAt(event.target);
-    if (at < 0 || keys[at] === null) return;
+    if (at < 0 || keys[at] === null || isMore(event.target)) return;
     const withControl = isControl(event) || isCheck(event.target);
     if (selection === "many") {
       press.current = { from: at, before: now.selected, isControl: withControl };
@@ -219,6 +239,11 @@ export function Grid<Row>(props: GridProps<Row>) {
     virtual.scrollToIndex(at);
   };
   const onClick = (event: MouseEvent) => {
+    const more = (event.target as Element).closest("[data-more]")?.getBoundingClientRect();
+    if (more) {
+      openMenu(rowAt(event.target), { x: more.left, y: more.bottom + 2 }, visible[0]);
+      return;
+    }
     if ((event.nativeEvent as globalThis.PointerEvent).pointerType === "mouse") return;
     const cell = (event.target as Element).closest<HTMLElement>("[data-hint]");
     if (cell && cell !== hint?.cell) show(cell, true);
@@ -228,7 +253,7 @@ export function Grid<Row>(props: GridProps<Row>) {
   };
   const onDoubleClick = (event: MouseEvent) => {
     const row = inTurn[rowAt(event.target)];
-    if (row && !isSum?.(row) && !isCheck(event.target)) onOpen?.(row);
+    if (row && !isSum?.(row) && !isCheck(event.target) && !isMore(event.target)) onOpen?.(row);
   };
 
   const show = (cell: HTMLElement, isAsked: boolean) => {
@@ -254,19 +279,21 @@ export function Grid<Row>(props: GridProps<Row>) {
     if (hint && !hint.isAsked) later(() => setHint(null));
     else clearTimeout(resting.current);
   };
+  const openMenu = (index: number, at: Point, column: Column<Row> | undefined) => {
+    const key = keys[index];
+    // A right click on a selected row keeps all that is selected. On another one it selects that.
+    if (key !== undefined && key !== null && !now.selected.has(key)) take(choose(now, keys, index, "only", selection));
+    setMenuAt({ ...at, index, column });
+  };
   const onContextMenu = (event: MouseEvent) => {
     const at = rowAt(event.target);
     if (at >= 0) {
-      const key = keys[at];
-      // A right click on a selected row keeps all that is selected. On another one it selects that.
-      if (key !== undefined && key !== null && !now.selected.has(key)) take(choose(now, keys, at, "only", selection));
       const cell = (event.target as Element).closest<HTMLElement>("[data-column]")?.dataset.column;
-      setMenuAt({
-        x: event.clientX,
-        y: event.clientY,
-        index: at,
-        column: visible.find((column) => column.id === cell),
-      });
+      openMenu(
+        at,
+        { x: event.clientX, y: event.clientY },
+        visible.find((column) => column.id === cell),
+      );
     } else if (event.target === scroller.current && active >= 0) {
       // The menu key
       const box = document.getElementById(`${id}-${active}`)?.getBoundingClientRect();
@@ -350,8 +377,8 @@ export function Grid<Row>(props: GridProps<Row>) {
   const items = virtual.getVirtualItems();
   const records = recordsOf(keys).length;
   const menuRow = menuAt ? inTurn[menuAt.index] : undefined;
-  return (
-    <div className={styles.frame}>
+  const list = (
+    <div className={`${styles.frame} ${isCompact ? styles.compact : ""}`}>
       {/* biome-ignore lint/a11y/useSemanticElements: a table can't draw only the rows in view */}
       <div
         ref={scroller}
@@ -362,8 +389,8 @@ export function Grid<Row>(props: GridProps<Row>) {
         aria-colcount={visible.length + (hasChecks ? 1 : 0)}
         aria-multiselectable={selection === "many" || undefined}
         aria-activedescendant={items.some((item) => item.index === active) ? `${id}-${active}` : undefined}
-        className={styles.grid}
-        style={{ "--columns": widths, "--least": least } as CSSProperties}
+        className={`${styles.grid} ${menu ? styles.withMore : ""}`}
+        style={{ "--columns": widths, "--least": least, "--before": hasChecks ? beforeWidth : "0px" } as CSSProperties}
         onPointerDown={onPointerDown}
         onClick={onClick}
         onDoubleClick={onDoubleClick}
@@ -381,6 +408,7 @@ export function Grid<Row>(props: GridProps<Row>) {
           arrangement={arrangement}
           onArrange={arrange}
           onMenu={setHeadMenu}
+          isCompact={isCompact}
           checks={
             hasChecks
               ? {
@@ -412,6 +440,7 @@ export function Grid<Row>(props: GridProps<Row>) {
                   isSum={keys[item.index] === null}
                   canSelect={selection !== "none"}
                   isActive={item.index === active}
+                  hasMore={menu !== undefined && keys[item.index] !== null}
                 />
               )
             );
@@ -467,6 +496,17 @@ export function Grid<Row>(props: GridProps<Row>) {
       )}
     </div>
   );
+  const marked = actions && now.selected.size > 1 ? rowsSelected() : [];
+  return marked.length > 1 ? (
+    <>
+      {list}
+      <MarkedBar count={marked.length} onClear={() => take({ ...now, selected: nobody })}>
+        {actions?.(marked)}
+      </MarkedBar>
+    </>
+  ) : (
+    list
+  );
 }
 
 const withLine = (entries: MenuEntries): MenuEntries => (entries.length > 0 ? [...entries, "line"] : entries);
@@ -506,6 +546,8 @@ interface RowProps<Row> {
   isSelected: boolean;
   canSelect: boolean;
   isActive: boolean;
+  /** Has a button for its menu, for those who don't think of a right click. */
+  hasMore: boolean;
 }
 
 function colorsOf(look: Look | undefined, isSelected: boolean, under?: string): CSSProperties {
@@ -524,7 +566,8 @@ function colorsOf(look: Look | undefined, isSelected: boolean, under?: string): 
 }
 
 function PlainRow<Row>(props: RowProps<Row>) {
-  const { id, row, index, top, height, measure, columns, hasCheck, isSum, isSelected, canSelect, isActive } = props;
+  const { id, row, index, top, height, measure, columns, hasCheck, isSum, isSelected, canSelect, isActive, hasMore } =
+    props;
   const look = props.look?.(row);
   const note = props.note?.(row);
   const first = hasCheck ? 2 : 1;
@@ -569,10 +612,18 @@ function PlainRow<Row>(props: RowProps<Row>) {
             data-column={column.id}
             data-hint={hint ? "" : undefined}
             aria-description={hint}
-            className={`${styles.cell} ${styles[column.align ?? "left"]} ${column.isWrapped ? styles.wrapped : ""}`}
+            className={`${styles.cell} ${styles[column.align ?? "left"]} ${column.isWrapped ? styles.wrapped : ""} ${at === 0 && column.isFixed ? styles.fixed : ""}`}
             style={own && colorsOf(own, isSelected, own.ground && look?.ground)}
           >
             {column.show ? column.show(row) : column.text(row)}
+            {hasMore && at === columns.length - 1 && (
+              // At the right edge of the row, wherever this cell is. The keyboard has the menu key for it, so nobody hears it.
+              <span className={styles.more} aria-hidden="true">
+                <span data-more="" className={styles.dots}>
+                  <Icon name="more" />
+                </span>
+              </span>
+            )}
           </div>
         );
       })}

@@ -1,15 +1,15 @@
 .dialog {
-  width: min(28rem, calc(100vw - 2rem));
-  padding: var(--space-4);
-  border: 1px solid var(--stroke-strong);
-  border-radius: var(--corner);
+  width: min(28.75rem, calc(100vw - 2rem));
+  padding: 1.375rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-dialog);
   background: var(--surface-raised);
   box-shadow: var(--shadow);
   color: var(--text);
 }
 
 .dialog::backdrop {
-  background: rgb(0 0 0 / 30%);
+  background: var(--veil);
 }
 
 .words {

@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Setup, Lists, Reports, Tools, Help: a page with everything that stood in the menu, in its old order, and a field that filters it.
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { TextField } from "../ui/Field";
+import { Segments } from "../ui/Segments";
 import { Link } from "./Link";
 import styles from "./MenuPage.module.css";
 import { usePatient } from "./patient";
 import { addressFor, isBuilt, type MenuName, menuOf, type OldEntry, placeOf } from "./places";
 
+/** They stand together behind the gear. */
+const settings = (["Setup", "Lists", "Tools"] as const).map((name) => ({ value: name, text: name }));
+
 export function MenuPage({ name }: { name: MenuName }) {
+  const router = useRouter();
   const [filter, setFilter] = useState("");
   const field = useRef<HTMLInputElement>(null);
   const { PatNum } = usePatient();
@@ -24,6 +30,14 @@ export function MenuPage({ name }: { name: MenuName }) {
     <div className={styles.page}>
       <header className={styles.head}>
         <h1>{name}</h1>
+        {(name === "Setup" || name === "Lists" || name === "Tools") && (
+          <Segments
+            label="Part"
+            value={name}
+            segments={settings}
+            onChange={(next) => router.history.push(`/${next.toLowerCase()}`)}
+          />
+        )}
         <TextField
           ref={field}
           label={`Filter ${name}`}

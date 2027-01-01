@@ -21,17 +21,23 @@ export function Bar({
   kind,
   children,
   actions,
+  isDark,
   onClose,
 }: {
   kind: BarKind;
   children: ReactNode;
   /** What one can do about it: buttons. */
   actions?: ReactNode;
+  /** Floats over the page for a few seconds: a word about what was done. */
+  isDark?: boolean;
   onClose?: () => void;
 }) {
   const look = looks[kind];
   return (
-    <div className={`${styles.bar} ${styles[kind]}`} role={kind === "danger" ? "alert" : "status"}>
+    <div
+      className={`${styles.bar} ${styles[kind]} ${isDark ? styles.dark : ""}`}
+      role={kind === "danger" ? "alert" : "status"}
+    >
       <Icon name={look.icon} />
       <span className="only-read">{look.word}: </span>
       <div className={styles.words}>{children}</div>

@@ -2,14 +2,14 @@
 // How large rows and letters are on this computer. One of the two things the browser keeps: it says nothing about anybody.
 import { useSyncExternalStore } from "react";
 
-export type Density = "dense" | "normal" | "touch";
+export type Density = "comfortable" | "compact" | "touch";
 const key = "openpms-density";
 const listeners = new Set<() => void>();
 
 function read(): Density {
   const kept = localStorage.getItem(key);
-  if (kept === "dense" || kept === "normal" || kept === "touch") return kept;
-  return window.matchMedia?.("(pointer: coarse)").matches ? "touch" : "dense";
+  if (kept === "comfortable" || kept === "compact" || kept === "touch") return kept;
+  return window.matchMedia?.("(pointer: coarse)").matches ? "touch" : "comfortable";
 }
 
 /** Before the first drawing, so that nothing jumps. */

@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Whose record it is, the same on each page of a patient: who, what one does for them from anywhere, and the seven tabs.
+import { useLocation, useRouter } from "@tanstack/react-router";
+import { Button } from "../ui/Button";
+import { shortDate } from "../ui/dates";
+import { Icon } from "../ui/Icon";
+import { Face, Mark } from "../ui/Mark";
+import { MenuButton } from "../ui/Menu";
+import { Tabs } from "../ui/Tabs";
+import styles from "./PatientHeader.module.css";
+import { useOpenPanel } from "./panels";
+import { lettersOf, nameOf, usePatient, usePatients } from "./patient";
+import { addressFor, patientTabs, placeAt } from "./places";
+import { narrow, useMedia } from "./useMedia";
+
+/** These need the height for themselves. */
+const tall: ReadonlySet<string> = new Set(["Chart", "Imaging"]);
+
+export function PatientHeader({
+  PatNum,
+  isScrolled,
+  onSelectPatient,
+}: {
+  PatNum: number;
+  /** The page below is scrolled: one line is enough. */
+  isScrolled: boolean;
+  onSelectPatient: () => void;
+}) {
+  const router = useRouter();
+  const openPanel = useOpenPanel();
+  const { follows, setFollows } = usePatient();
+  const address = useLocation({ select: (location) => location.href });
+  const place = useLocation({ select: (location) => placeAt(location.pathname)?.place });
+  const { rows, isError } = usePatients([PatNum]);
+  const row = rows?.[0];
+  const isNarrow = useMedia(narrow);
+  const isSmall = isScrolled || tall.has(place?.area ?? "");
+  const phone = row?.WirelessPhone || row?.HmPhone || row?.WkPhone;
+  const appointments = addressFor("patient-appointments", "", PatNum) ?? "/";
+  return (
+    <section
+      aria-label="Patient"
+      className={`${styles.patient} ${isSmall ? styles.small : ""} ${follows ? "" : styles.stays}`}
+    >
+      <div className={styles.line}>
+        <Face letters={row ? lettersOf(`${row.FName} ${row.LName}`) : ""} size={isSmall ? "small" : "large"} />
+        <div className={styles.who}>
+          <p className={styles.name}>
+            {!follows && <Icon name="pin" />}
+            <strong>{row ? nameOf(row) : isError ? "The name couldn't be read" : ""}</strong>
+            <Button
+              kind="subtle"
+              icon="down"
+              iconOnly
+              onPress={onSelectPatient}
+              aria={{ "aria-keyshortcuts": "Control+P" }}
+            >
+              Select Patient
+            </Button>
+            {row && row.PatStatus !== "Patient" && <Mark kind="attention">{row.PatStatus}</Mark>}
+          </p>
+          <p className={styles.about}>
+            {[row?.Age && `${row.Age} years`, row?.Birthdate && shortDate(row.Birthdate), phone, `#${PatNum}`]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+        <div className={styles.actions}>
+          {!follows && (
+            <Button kind="subtle" icon="pinOff" onPress={() => setFollows(true)}>
+              Stays on this patient
+            </Button>
+          )}
+          <Button icon="call" iconOnly={isNarrow || isSmall} why="Not here yet: use the Windows app.">
+            Call
+          </Button>
+          <MenuButton
+            icon="chat"
+            iconOnly={isNarrow || isSmall}
+            entries={[
+              { text: "Text", icon: "text", onSelect: () => void openPanel("text-message", { PatNum }) },
+              { text: "E-mail", icon: "mail", onSelect: () => void openPanel("email-compose", { PatNum }) },
+              { text: "Letter", icon: "letter", onSelect: () => void openPanel("letters", { PatNum }) },
+            ]}
+          >
+            Message
+          </MenuButton>
+          {!isSmall && <Button onPress={() => void openPanel("commlog", { PatNum })}>Add note</Button>}
+          {!isSmall && (
+            <Button
+              kind={place?.id === "overview" ? "primary" : "plain"}
+              onPress={() => router.history.push(appointments)}
+            >
+              Schedule
+            </Button>
+          )}
+          <MenuButton
+            icon="more"
+            iconOnly
+            entries={[
+              ...(isSmall
+                ? ([
+                    { text: "Add note", icon: "edit", onSelect: () => void openPanel("commlog", { PatNum }) },
+                    { text: "Schedule", icon: "appointments", onSelect: () => router.history.push(appointments) },
+                  ] as const)
+                : []),
+              { text: "Popups", icon: "popup", onSelect: () => void openPanel("popups", { PatNum }) },
+              {
+                text: "Communication",
+                icon: "history",
+                onSelect: () => router.history.push(addressFor("communication", "", PatNum) ?? "/"),
+              },
+              "line",
+              {
+                text: "Open in its own window",
+                icon: "open",
+                onSelect: () => window.open(address, "_blank", "popup,width=1100,height=800"),
+              },
+              { text: "Show on the right side", onSelect: () => {}, why: "Not here yet: open it in its own window." },
+              "line",
+              { text: "Follow the selected patient", isChecked: follows, onSelect: () => setFollows(true) },
+              { text: "Stay on this patient", isChecked: !follows, onSelect: () => setFollows(false) },
+            ]}
+          >
+            More for this patient
+          </MenuButton>
+        </div>
+      </div>
+      <Tabs
+        label="Patient's pages"
+        tabs={patientTabs.map(({ name, place: id, icon }) => ({
+          text: name,
+          icon,
+          address: addressFor(id, "", PatNum) ?? "/",
+        }))}
+        now={address.split("?", 1)[0]}
+        onGo={(to) => router.history.push(to)}
+      />
+    </section>
+  );
+}

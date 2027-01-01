@@ -271,3 +271,21 @@ test("an opening that failed on its way is still one when it is tried again", as
   await waitFor(() => expect(result.current.data).toBeTruthy());
   expect(asked.map(({ headers }) => headers.has("Openpms-Background"))).toEqual([false, false]);
 });
+
+test("whom an answer covers stands in a list, or in an object with that list", async () => {
+  for (const Covers of [[912, 913], { PatNums: [912, 913] }]) {
+    const operation = "getTreatPlanModule";
+    asked.length = 0;
+    memory = newMemory();
+    answerWith = () => json({ Covers });
+    const { result, unmount } = renderHook(() => useApi(operation, { Path: { PatNum: 912 } }), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const change = (PatNum: number) =>
+      act(async () => takeChange(memory, { EventNum: 1, Type: "procedure.updated", PatNum } as never));
+    await change(500);
+    expect(asked).toHaveLength(1);
+    await change(913);
+    await waitFor(() => expect(asked).toHaveLength(2));
+    unmount();
+  }
+});

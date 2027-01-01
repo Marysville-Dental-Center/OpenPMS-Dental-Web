@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
     // The colors are checked for contrast, so the tests get to see them.
     test: {
       environment: "happy-dom",
-      css: { include: /tokens\.css/ },
+      css: { include: /\.css\?raw/ },
       setupFiles: "./src/app/tests.ts",
       testTimeout: 30_000,
     },

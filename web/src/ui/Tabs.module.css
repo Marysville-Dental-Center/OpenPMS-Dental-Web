@@ -1,0 +1,46 @@
+.tabs {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4375rem;
+  min-height: calc(var(--control) + 2px);
+  padding: 0 0.75rem;
+  border-bottom: 3px solid transparent;
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab[aria-current] {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+  font-weight: var(--bold);
+}
+
+/* Its neighbors would cut it off outside */
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
+/* On a tablet held upright all of them have room without their pictures */
+@media (max-width: 52rem) {
+  .tabs {
+    gap: 0;
+  }
+
+  .tab svg {
+    display: none;
+  }
+}

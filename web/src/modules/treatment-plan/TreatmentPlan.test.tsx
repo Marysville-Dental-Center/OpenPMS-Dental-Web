@@ -360,7 +360,7 @@ test("another day is asked for and stands in the address, and is no second openi
   fireEvent.keyDown(day, { key: "Enter" });
   await screen.findByRole("heading", { level: 2, name: "Next year" });
   expect(location.search).toBe("?asOf=2027-02-01");
-  expect(reads().map(({ headers }) => headers.get("Openpms-Background"))).toEqual([null, "true"]);
+  expect(reads().map(({ headers }) => headers.get("Openpms-Background"))).toEqual([null, "reread"]);
   fireEvent.click(screen.getByRole("button", { name: "Today" }));
   await screen.findByRole("heading", { level: 2, name: "Active Treatment Plan" });
   expect(location.search).toBe("");
@@ -386,7 +386,7 @@ test("rows that the first answer left out come when their plan is chosen", async
   mouse("Treatment Plans", "Second");
   await within(grid("Procedures")).findByText(/Cap/);
   expect(column("Fee")).toEqual(["1,000.00", "1,000.00", "1,000.00"]);
-  expect(reads().at(-1)?.headers.get("Openpms-Background")).toBe("true");
+  expect(reads().at(-1)?.headers.get("Openpms-Background")).toBe("reread");
   mouse("Treatment Plans", "First");
   await waitFor(() => expect(column("Fee")).toEqual(["230.00", "230.00", "230.00"]));
 });
@@ -461,7 +461,7 @@ test("what changes something stands in its place and says where it is", async ()
     "Made Up",
   ];
   for (const name of [...buttons, "no priority"]) {
-    const button = screen.getByRole("button", { name });
+    const button = within(screen.getByRole("main")).getByRole("button", { name });
     expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
       "In the Windows app.",

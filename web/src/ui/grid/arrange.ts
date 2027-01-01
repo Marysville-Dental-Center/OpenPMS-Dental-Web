@@ -30,6 +30,8 @@ export interface Column<Row> {
   hint?: (row: Row) => string | undefined;
   /** Long text goes on in the next line, and the row grows. */
   isWrapped?: boolean;
+  /** It stands still at the left while the others are scrolled sideways. Only the first column can. */
+  isFixed?: boolean;
   /** Is there, but shows only when somebody asks for it. */
   isExtra?: boolean;
   /** What stands below the column. Sums come from the API. */
@@ -49,6 +51,8 @@ export interface Arrangement {
   order?: readonly string[];
   /** By id: shown or hidden against what the list says. */
   shown?: Readonly<Record<string, boolean>>;
+  /** Small rows or large ones, against what the list begins with. */
+  isCompact?: boolean;
 }
 
 export const narrowest = 20;
@@ -78,8 +82,8 @@ export function moved<Row>(ordered: readonly Column<Row>[], id: string, before: 
   return ids;
 }
 
-/** The size of the letters for which widths are given: that of dense lists. Widths grow with the letters. */
-export const usualLetters = 13;
+/** The size of the letters for which widths are given; they grow with the letters. Figtree is a little wider than the letters of old. */
+export const usualLetters = 12;
 const em = (pixels: number) => `${Number((pixels / usualLetters).toFixed(3))}em`;
 
 /**

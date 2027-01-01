@@ -17,14 +17,15 @@
 .box {
   display: grid;
   gap: var(--space-4);
-  width: min(26rem, 100%);
-  padding: var(--space-6);
+  width: min(26.25rem, 100%);
+  padding: 1.625rem 1.75rem;
   border: 1px solid var(--stroke);
-  border-radius: var(--corner);
+  border-radius: var(--corner-card);
   background: var(--surface-raised);
 }
 
 .brand {
+  color: var(--accent-strong);
   font-size: var(--text-page);
 }
 

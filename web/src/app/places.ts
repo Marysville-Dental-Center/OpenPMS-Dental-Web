@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What has which address, what it was called in the Windows app, and what is built. The tables come from docs/parity.md.
+import type { IconName } from "../ui/Icon";
 import { pageParts, panelParts } from "./built";
 import { menu, pages } from "./pages.data";
 
@@ -108,7 +109,7 @@ export function recordAt(word: string, number: number): string | undefined {
   return known?.place.address.replace(/\{\w+\}/, String(number));
 }
 
-// ---- Modules ----------------------------------------------------------------------------------------------------------------------
+// ---- The modules of the Windows app ----------------------------------------------------------------------------------------------------------------------
 
 export interface Module {
   /** Also the area of the places that belong to it. */
@@ -117,7 +118,7 @@ export interface Module {
   short: string;
   /** The place it opens. */
   place: string;
-  icon: "appointments" | "family" | "account" | "treatmentPlan" | "chart" | "imaging" | "manage";
+  icon: IconName;
 }
 
 export const modules: readonly Module[] = [
@@ -129,6 +130,51 @@ export const modules: readonly Module[] = [
   { name: "Imaging", short: "Imaging", place: "images", icon: "imaging" },
   { name: "Manage", short: "Manage", place: "manage", icon: "manage" },
 ];
+
+// ---- The header -------------------------------------------------------------------------------------------------------------------
+
+export interface Destination {
+  name: "Appointments" | "Patients" | "Tasks" | "Billing" | "Reports" | "CRM";
+  /** The place it opens. */
+  place: string;
+  icon: IconName;
+}
+
+/** What stands in the header, in the order of Alt+1 to Alt+6. Setup is at the gear, Manage at the person. */
+export const destinations: readonly Destination[] = [
+  { name: "Appointments", place: "schedule", icon: "appointments" },
+  { name: "Patients", place: "patients", icon: "person" },
+  { name: "Tasks", place: "tasks", icon: "tasks" },
+  { name: "Billing", place: "billing", icon: "account" },
+  { name: "Reports", place: "reports", icon: "chart" },
+  { name: "CRM", place: "crm", icon: "chat" },
+];
+
+const billing = /^\/(billing|claims|payments|payment-plans|procedures|insurance|deposits|collections)(\/|$)/;
+
+/** Under which of them a page stands. */
+export function destinationAt(path: string): Destination["name"] | undefined {
+  if (/^\/patients(\/|$)/.test(path)) return "Patients";
+  if (/^\/tasks(\/|$)/.test(path)) return "Tasks";
+  if (billing.test(path)) return "Billing";
+  const area = placeAt(path)?.place.area;
+  return area === "Appointments" || area === "Reports" || area === "CRM" ? area : undefined;
+}
+
+/** The tabs of a patient: the old modules in their old order, with Overview before and Forms behind them. */
+export const patientTabs: readonly { name: string; place: string; icon: IconName }[] = [
+  { name: "Overview", place: "overview", icon: "overview" },
+  { name: "Family", place: "family", icon: "family" },
+  { name: "Account", place: "account", icon: "account" },
+  { name: "Treatment Plan", place: "treatment-plan", icon: "treatmentPlan" },
+  { name: "Chart", place: "chart", icon: "chart" },
+  { name: "Imaging", place: "images", icon: "imaging" },
+  { name: "Forms", place: "patient-forms", icon: "forms" },
+];
+
+/** Where a patient opens: Overview, and until that is here the first tab that is. */
+export const openingOf = (patNum: number): string =>
+  addressFor((patientTabs.find(({ place }) => isBuilt(place)) ?? { place: "overview" }).place, "", patNum) ?? "/";
 
 // ---- Menus ------------------------------------------------------------------------------------------------------------------------
 
@@ -147,7 +193,7 @@ export interface MenuPart {
   entries: readonly OldEntry[];
 }
 
-/** The menus at the top, as the Windows app names and orders them. The entries of File are at the person's name. */
+/** The old main menu, as the Windows app names and orders it. Setup, Lists and Tools are at the gear, File and Help at the person. */
 export const menus = ["File", "Setup", "Lists", "Reports", "Tools", "Help"] as const;
 export type MenuName = (typeof menus)[number];
 

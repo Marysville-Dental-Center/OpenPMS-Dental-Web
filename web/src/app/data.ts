@@ -88,10 +88,12 @@ export function useApi<N extends Name>(
     meta: { operation: name, shown } satisfies Meta,
     queryFn: async ({ client, queryKey, signal }) => {
       const before = client.getQueryData<Answer<Operations[N]["Answer"]>>(queryKey);
-      const isAgain = opens === undefined ? isReread || before !== undefined : opening.isDone;
+      const isOpened = opens === undefined ? isReread : opening.isDone;
+      // By itself, because something changed; or somebody goes on in a patient who is open already: no opening, but somebody is here.
+      const isByItself = before !== undefined && (opens === undefined || isOpened);
       const options = {
         signal,
-        background: isAgain,
+        background: isByItself || (isOpened && "reread"),
         ...(before?.etag && { ifNoneMatch: before.etag }),
       };
       // The types of `ask` ask for inputs only where there are any; here they always come.
@@ -148,11 +150,15 @@ const isIn = (data: unknown, event: Event, series: string | null): boolean =>
 const isBefore = (data: unknown, event: Event, series: string | null): boolean =>
   event.EventNum > (numberOf(data, series) ?? Number.POSITIVE_INFINITY);
 
+/** An object with the list in it; in `getFamilyModule` the list itself. */
+type Covers = readonly number[] | { PatNums: readonly number[] };
+
 /** Whether an event makes an answer in memory old. */
 function concerns({ operation, shown: told, types }: Meta, event: Event, data: unknown): boolean {
   // Most answers say themselves whose they are.
-  const covers = (data as Partial<Answer<{ Covers?: { PatNums?: readonly number[] } }>> | undefined)?.data?.Covers;
-  const shown = covers?.PatNums ? { PatNums: covers.PatNums, ...told } : told;
+  const covers = (data as Partial<Answer<{ Covers?: Covers }>> | undefined)?.data?.Covers;
+  const patients = covers && ("PatNums" in covers ? covers.PatNums : covers);
+  const shown = patients ? { PatNums: patients, ...told } : told;
   // Something changed that no other event names: of these families, or anything at all.
   if (event.Type === "system.changes_unknown") {
     const families = event.Types;

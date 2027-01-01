@@ -1,27 +1,27 @@
 Place	Entry	Page	New	FoundByHand
-Main toolbar	Select Patient	patient-select	Patient field in the top bar, or F2
-Main toolbar	Commlog	commlog	Button Commlog in the patient bar opens a side panel
-Main toolbar	E-mail	email-compose	Button E-mail in the patient bar opens a side panel
-Main toolbar	Text	text-message	Button Text in the patient bar opens a side panel
-Main toolbar	Letter	letters	Button Letter in the patient bar
-Main toolbar	Forms	patient-forms	Button Forms in the patient bar
-Main toolbar	Tasks	tasks	Tasks in the top bar, with its count
-Main toolbar	Label	letters	Patient bar, Letter menu > Label
-Main toolbar	Popups	popups	Button Popups in the patient bar
+Main toolbar	Select Patient	patient-select	Ctrl+P, the arrow beside the patient's name, or F2
+Main toolbar	Commlog	commlog	Patient's header > Add note, or New > Commlog: a side panel
+Main toolbar	E-mail	email-compose	Patient's header > Message > E-mail: a side panel
+Main toolbar	Text	text-message	Patient's header > Message > Text: a side panel
+Main toolbar	Letter	letters	Patient's header > Message > Letter
+Main toolbar	Forms	patient-forms	Tab Forms of the patient
+Main toolbar	Tasks	tasks	Tasks in the header, with its count
+Main toolbar	Label	letters	Patient's header > Message > Letter > Label
+Main toolbar	Popups	popups	Patient's header > ... > Popups
 Main toolbar	Dock to Bottom	tasks	Tasks stay open beside any page; choose below
 Main toolbar	Dock to Right	tasks	Tasks stay open beside any page; choose right
 Main toolbar	New for [User]	tasks	Tasks > New for me
 Main toolbar	Reminders	tasks	Tasks > Reminders
 Main toolbar	Referrals:	letters	Label
-Main toolbar	Merge	letters	Letter menu > Letter merge
-Main toolbar	LName, FName, Address	letters	Letter menu > Label > LName, FName, Address
-Main toolbar	Name, PatNum	letters	Letter menu > Label > Name, PatNum
-Main toolbar	Radiograph	letters	Letter menu > Label > Radiograph
+Main toolbar	Merge	letters	Patient's header > Message > Letter > Letter merge
+Main toolbar	LName, FName, Address	letters	Patient's header > Message > Letter > Label > LName, FName, Address
+Main toolbar	Name, PatNum	letters	Patient's header > Message > Letter > Label > Name, PatNum
+Main toolbar	Radiograph	letters	Patient's header > Message > Letter > Label > Radiograph
 Main toolbar	Show its window	shell	Browser's window list, or the module's ... menu
 Main toolbar	Put back in the main window	shell	Close the extra window; the module stays in the bar
-Main toolbar	Open in its own window	shell	Module's ... menu > Open in its own window
+Main toolbar	Open in its own window	shell	Patient's header > ... > Open in its own window
 Main toolbar	Remove from the right side	shell	Close button of the right side
-Main toolbar	Show on the right side	shell	Module's ... menu > Show on the right side
+Main toolbar	Show on the right side	shell	Patient's header > ... > Show on the right side
 Main toolbar	User Password	gone	Falls away: staff sign in with their Windows account
 Main toolbar	User Email Address	me	My settings > E-mail
 Main toolbar	User Settings	me	User menu > My settings
@@ -210,7 +210,7 @@ Family: toolbar	Remove	family-changes	Super Family section > Remove
 Family: toolbar	Disband	family-changes	Super Family section > Disband
 Family: toolbar	Add Insurance	patient-insurance	Button Add Insurance in the Insurance section of Family
 Family: toolbar	Discount Plan	patient-insurance	Button Discount Plan in the Insurance section of Family
-Family: toolbar	Communication	communication	Button Communication in the patient bar
+Family: toolbar	Communication	communication	Patient's header > ... > Communication
 Family: context menu	Plans for Family	patient-insurance	Insurance section of Family, ... menu > Plans for Family
 Family: context menu	Drop Discount Plan	patient-insurance	Insurance section of Family, ... menu > Drop Discount Plan
 Main menu	Reports > Standard	reports	Reports: all standard reports by group, with one search
@@ -255,7 +255,7 @@ Main menu	Tools > Kiosk Manager	kiosk	Manage > Kiosk > Kiosk Manager
 Main menu	Tools > Language Translation	translation	Setup > Language Translation
 Main menu	Tools > Late Charges	billing-charges	Manage > Billing > Charges > Late Charges
 Main menu	Tools > Ortho Auto Claims	ortho-claims	Manage > Ortho Auto Claims
-Main menu	Tools > Patient Dashboards	patient-dashboard	Patient bar > Patient Dashboards
+Main menu	Tools > Patient Dashboards	patient-dashboard	Patient's header > ... > Patient Dashboards
 Main menu	Tools > Patient Portal Transactions	card-transactions	Manage > Card Transactions, filter Patient Portal
 Main menu	Tools > Online Payments	card-transactions	Manage > Card Transactions, filter Online Payments
 Main menu	Tools > Public Health Screening	public-health	Manage > Public Health Screening
@@ -326,7 +326,7 @@ Manage: button	Accounting	accounting	Manage > Accounting
 Manage: button	Backup	backup	Tools > Backup, also on Manage
 Manage: button	Deposits	deposits	Manage > Deposits
 Manage: button	Send Claims	claims-send	Manage > Send Claims
-Manage: button	Tasks	tasks	Tasks in the module bar, also on Manage
+Manage: button	Tasks	tasks	Tasks in the header, also on Manage
 Manage: button	Collections	collections	Manage > Collections
 Manage: button	Maintenance	maintenance	Manage > Maintenance
 Manage: button	Workflow	workflow	Manage > Workflow

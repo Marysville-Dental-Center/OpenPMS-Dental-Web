@@ -3,6 +3,7 @@ import { useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 import { useActiveKeys } from "../ui/keys";
 import { Panel, Section } from "../ui/Panel";
+import { Link } from "./Link";
 import { OldNamesOf } from "./NotBuilt";
 import { useSidePanel } from "./panel";
 import { placeAt } from "./places";
@@ -34,6 +35,12 @@ export function KeysPanel() {
             </div>
           ))}
         </dl>
+      </Section>
+      <Section title="The old menus">
+        <p>
+          Setup, Lists and Tools are at the gear, Reports at the top. <Link to="/file">File</Link> and{" "}
+          <Link to="/help">Help</Link> are here. The search finds every old menu and window by its name.
+        </p>
       </Section>
     </Panel>
   );

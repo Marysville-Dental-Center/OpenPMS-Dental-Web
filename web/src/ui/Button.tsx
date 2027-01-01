@@ -19,11 +19,12 @@ export function blockedText({ needs, why }: Blocked): string | undefined {
 export interface ButtonProps extends Blocked {
   children: ReactNode;
   onPress?: (() => void) | undefined;
-  /** primary: the one thing most people do here. subtle: in toolbars, without a border. danger: can't be undone. */
-  kind?: "plain" | "primary" | "subtle" | "danger";
+  /** primary: the one thing most people do here. subtle: without a border. danger: can't be undone. calling and
+   * onHeader: New, white, and the others in the header. */
+  kind?: "plain" | "primary" | "subtle" | "danger" | "calling" | "onHeader";
   icon?: IconName;
   /** A second picture behind the words: the arrow of a menu. */
-  iconAfter?: IconName;
+  iconAfter?: IconName | undefined;
   /** Only the picture shows; the words are read out and shown when one points at it. */
   iconOnly?: boolean;
   /** For a button that stays pressed. */

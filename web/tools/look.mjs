@@ -16,8 +16,8 @@ import { createServer } from "vite";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const pictures = process.argv[2];
 const widths = [
-  [1280, 800, "dense"],
-  [1024, 768, "dense"],
+  [1280, 800, "comfortable"],
+  [1024, 768, "compact"],
   [1024, 768, "touch"],
   [820, 1180, "touch"],
 ];
@@ -74,9 +74,12 @@ const browser = spawn(
 );
 
 async function end() {
+  const isGone = new Promise((done) => browser.once("exit", done));
   browser.kill();
   pretend.kill();
   await vite.close();
+  // Its last files are written until the end.
+  await Promise.race([isGone, sleep(10_000)]);
   await sleep(500);
   rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
 }
@@ -213,7 +216,7 @@ try {
   );
   await page.run(press("Select"));
   await page.until(`location.pathname === "/patients/931/account"`);
-  await beside.until(`document.querySelector("[aria-label=Patient]").textContent.includes("#931")`);
+  await beside.until(`document.querySelector("nav [href^='/patients/931/']")`);
   if (!(await staying.run(`document.querySelector("[aria-label=Patient]").textContent.includes("#920")`)))
     faults.push("A window that stays went along.");
 } finally {

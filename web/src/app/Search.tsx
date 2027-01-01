@@ -30,7 +30,7 @@ export function Search({ ref }: { ref: Ref<HTMLInputElement> }) {
     <search ref={box} className={styles.search}>
       <Icon name="search" />
       <Field ref={ref} text={text} isWanted={isWanted} anchor={box} onType={setText} onOpen={setOpen} />
-      <span className={styles.keys}>Ctrl+K</span>
+      <span className={styles.keys}>Ctrl K</span>
     </search>
   );
 }
@@ -130,7 +130,7 @@ function Field({
         aria-activedescendant={items[now] ? `${id}-${now}` : undefined}
         aria-autocomplete="list"
         aria-keyshortcuts="Control+K"
-        placeholder="Patients, pages, settings"
+        placeholder="Search or jump to"
         autoComplete="off"
         spellCheck={false}
         value={text}

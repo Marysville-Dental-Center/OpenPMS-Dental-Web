@@ -7,8 +7,8 @@ import { type Arrangement, type Column, isShown, moved, narrowest, usualLetters 
 import styles from "./Grid.module.css";
 
 /** Room beside a heading for the arrow, and beside a cell's text. In pixels at the usual text size. */
-const headRoom = 28;
-const cellRoom = 12;
+const headRoom = 30;
+const cellRoom = 14;
 const step = 10;
 
 export interface HeadMenu {
@@ -30,6 +30,7 @@ export function Head<Row>({
   onArrange,
   onMenu,
   checks,
+  isCompact,
 }: {
   ref: Ref<HTMLDivElement>;
   ordered: readonly Column<Row>[];
@@ -40,6 +41,7 @@ export function Head<Row>({
   /** The grid draws the menu, because nothing but rows may stand in a grid. */
   onMenu: (menu: HeadMenu) => void;
   checks: { isAll: boolean; onAll: (isAll: boolean) => void } | undefined;
+  isCompact: boolean;
 }) {
   const line = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(0);
@@ -177,6 +179,11 @@ export function Head<Row>({
       },
       ...hidden.map((one) => ({ text: `Show ${one.head}`, onSelect: () => hide(one.id, true) })),
       "line",
+      {
+        text: "Small rows",
+        isChecked: isCompact,
+        onSelect: () => onArrange({ ...arrangement, isCompact: !isCompact }),
+      },
       { text: "All columns as they were", onSelect: () => onArrange(sorting ? { sorting } : {}) },
     ];
   };
@@ -207,7 +214,12 @@ export function Head<Row>({
               aria-colindex={index + first}
               aria-sort={isSorted ? (sorting.isDown ? "descending" : "ascending") : undefined}
               data-head={column.id}
-              className={[styles.title, styles[column.align ?? "left"], dropBefore === column.id && styles.dropBefore]
+              className={[
+                styles.title,
+                styles[column.align ?? "left"],
+                dropBefore === column.id && styles.dropBefore,
+                index === 0 && column.isFixed && styles.fixed,
+              ]
                 .filter(Boolean)
                 .join(" ")}
             >
