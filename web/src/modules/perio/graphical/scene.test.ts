@@ -88,6 +88,49 @@ test("a line goes through sites beside each other, and ends where none was measu
   expect(boxOf(items(junction, "MGJ of")[0]).high - lineOf(junction, "upper facial")).toBeCloseTo(9.25, 1);
 });
 
+test("no value, no point: a blank site in the middle, the palate and a skipped tooth break each line", () => {
+  // Tooth 3 has no number at its middle site, in any of the rows.
+  const measures = (tooth: number, middle: number) => [
+    reading("Probing", tooth, 3, middle, 3, 3, middle, 3),
+    reading("GingMargin", tooth, 1, middle, 1, 1, middle, 1),
+    // Nobody measures it in the palate: an old exam can have -1 there, and a program could store a number.
+    reading("MGJ", tooth, 7, middle, 7, -1, -1, -1),
+  ];
+  const all = [...measures(2, 2), ...measures(3, -1), ...measures(4, 2)];
+  // From left to right: tooth 2 and the first site of 3, then the last site of 3 and tooth 4.
+  const broken = { "margin of": 2, "CAL of": 2, "MGJ of": 1 };
+  for (const [name, sides] of Object.entries(broken)) {
+    const lines = items(drawnOf(all), name);
+    expect(lines).toHaveLength(2 * sides);
+    const [one, other] = lines.filter(({ what }) => what.endsWith("upper facial")).map(boxOf);
+    // Nothing goes across the gap.
+    const middle = xOf("3");
+    expect(one?.right).toBeLessThan(middle);
+    expect(other?.left).toBeGreaterThan(middle);
+    // With the whole tooth skipped the lines end at the teeth beside it.
+    const skipped = items(drawnOf(all, { skipped: [3] }), name).filter(({ what }) => what.endsWith("upper facial"));
+    expect(skipped).toHaveLength(2);
+    expect(boxOf(skipped[0]).right).toBeLessThan(xOf("3") - 3);
+    expect(boxOf(skipped[1]).left).toBeGreaterThan(xOf("3") + 3);
+  }
+  expect(items(drawnOf(all), "MGJ of").some(({ what }) => what.includes("lingual"))).toBe(false);
+});
+
+test("a junction 1 mm above the normal line is a value, and one without a margin goes from the normal line", () => {
+  // 1 mm below a margin that lies 2 mm above the enamel: -1.
+  const above = drawnOf([reading("MGJ", 3, 1, 1, 1), reading("GingMargin", 3, 102, 102, 102)]);
+  const [line, ...others] = items(above, "MGJ of");
+  expect(others).toHaveLength(0);
+  const normal = lineOf(above, "upper facial");
+  // The middle of a line that is 0.4 mm thick.
+  expect((boxOf(line).high + boxOf(line).low) / 2 - normal).toBeCloseTo(-1, 0);
+  expect(boxOf(line).high).toBeLessThan(normal - 0.5);
+
+  const alone = drawnOf([reading("MGJ", 3, 6, 6, 6)]);
+  const [without] = items(alone, "MGJ of");
+  expect(Math.abs(boxOf(without).high - lineOf(alone, "upper facial") - 6.2)).toBeLessThan(0.1);
+});
+
 test("furcations, mobility and marks: by their grade, their limit and their own colors, beside each other where a site has both", () => {
   const drawn = drawnOf([
     reading("Furcation", 3, 1, 2, 3),
