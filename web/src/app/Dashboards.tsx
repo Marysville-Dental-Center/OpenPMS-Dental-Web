@@ -10,7 +10,7 @@ import { useSidePanel } from "./panel";
 import { useOpenPanel } from "./panels";
 import { useRights } from "./rights";
 
-export function Dashboards({ PatNum }: { PatNum: number }) {
+export default function Dashboards({ PatNum }: { PatNum: number }) {
   const { close } = useSidePanel();
   const openPanel = useOpenPanel();
   const { missing, isKnown } = useRights();
@@ -37,7 +37,7 @@ export function Dashboards({ PatNum }: { PatNum: number }) {
       ) : allowed.length === 0 ? (
         <Empty title={all.length === 0 ? "No dashboard is designed yet" : "You may open none of the dashboards"}>
           {all.length === 0
-            ? "They are designed in the Windows app, at Tools, Patient Dashboards, Setup."
+            ? "They are designed in the Windows app: Tools, Patient Dashboards, Dashboard Setup."
             : "Who may open which is set in Setup, Security, at the group's Patient Dashboards."}
         </Empty>
       ) : (

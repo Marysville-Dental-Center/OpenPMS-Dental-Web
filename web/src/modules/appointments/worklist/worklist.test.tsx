@@ -178,15 +178,19 @@ test("what a colleague changes while the question stands isn't deleted with the 
   vi.stubGlobal("fetch", async (...asked: Parameters<typeof usual>) => {
     const answer = await usual(...asked);
     if (!asked[0].includes("/Worklist")) return answer;
-    const body = (await answer.json()) as { Items: { AptNum: number; ETag: string }[] };
-    changed = body.Items[0]?.AptNum ?? 0;
+    const body = (await answer.json()) as {
+      Items: { AptNum: number; PatNum: number; ETag: string }[];
+      Patients: { PatNum: number; LName: string }[];
+    };
+    const who = body.Patients.find(({ LName }) => first?.textContent?.includes(`${LName},`));
+    changed = body.Items.find((one) => one.PatNum === who?.PatNum)?.AptNum ?? changed;
     return Response.json({
       ...body,
-      Items: body.Items.map((one, at) => (at === 0 ? { ...one, ETag: '"other"' } : one)),
+      Items: body.Items.map((one) => (one.AptNum === changed ? { ...one, ETag: '"other"' } : one)),
     });
   });
   fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
-  await screen.findByText(/^Changed or taken away by someone else just now, so not deleted here: /);
+  await screen.findByText(/Changed or taken away by someone else just now, so not deleted here: /);
   await waitFor(() => expect(practice.saves("/Remove")).toHaveLength(before + 1));
   expect(practice.saves("/Remove").at(-1)?.body.AptNums).toHaveLength(1);
   expect(practice.saves("/Remove").at(-1)?.body.AptNums).not.toContain(changed);

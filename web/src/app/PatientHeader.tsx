@@ -7,7 +7,7 @@ import { Icon } from "../ui/Icon";
 import { Face, Mark } from "../ui/Mark";
 import { MenuButton } from "../ui/Menu";
 import { Tabs } from "../ui/Tabs";
-import { Dashboards } from "./Dashboards";
+import { PanelLater, panelCode } from "./PanelLater";
 import { PatientAlerts } from "./PatientAlerts";
 import styles from "./PatientHeader.module.css";
 import { PatientPicture } from "./PatientPicture";
@@ -16,6 +16,8 @@ import { useOpenPanel } from "./panels";
 import { lettersOf, nameOf, usePatient, usePatients, usePictureOf } from "./patient";
 import { addressFor, patientTabs, placeAt, placeOf, tabAt } from "./places";
 import { narrow, phone as onPhone, useMedia } from "./useMedia";
+
+const dashboards = panelCode<{ PatNum: number }>(() => import("./Dashboards"));
 
 /** These need the height for themselves. */
 const tall: ReadonlySet<string> = new Set(["Chart", "Imaging"]);
@@ -128,7 +130,10 @@ export function PatientHeader({
                 : []),
               {
                 text: "Patient Dashboards",
-                onSelect: () => void open(<Dashboards PatNum={PatNum} />, { name: `dashboards ${PatNum}` }),
+                onSelect: () =>
+                  void open(<PanelLater title="Patient Dashboards" code={dashboards} inputs={{ PatNum }} />, {
+                    name: `dashboards ${PatNum}`,
+                  }),
               },
               { text: "Popups", icon: "popup", onSelect: () => void openPanel("popups", { PatNum }) },
               {

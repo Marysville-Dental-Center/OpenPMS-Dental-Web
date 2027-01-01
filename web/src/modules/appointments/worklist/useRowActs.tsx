@@ -61,18 +61,23 @@ export function useRowActs(whoOf: (PatNum: number) => Who | undefined) {
   const remove = async (asked: readonly Row[], keepsNotes: boolean) => {
     const rows = await unchanged(asked);
     const others = asked.filter((row) => !rows.includes(row)).map((row) => nameIn(whoOf(row.PatNum)));
-    if (others.length > 0)
-      tell({
-        kind: "warning",
-        text: `Changed or taken away by someone else just now, so not deleted here: ${[...new Set(others)].join("; ")}`,
-      });
-    if (rows.length === 0) return;
+    // The notices take each other's place, so this is said with what was done.
+    const left =
+      others.length > 0
+        ? `Changed or taken away by someone else just now, so not deleted here: ${[...new Set(others)].join("; ")}`
+        : "";
+    if (rows.length === 0) return tell({ kind: "warning", text: left });
     const saved = await deleting.save({
       Body: { AptNums: rows.map((row) => row.AptNum), Source: "UnscheduledList", SaveNotesInCommlog: keepsNotes },
     });
     readAgain();
     if (saved.ok)
-      tell({ kind: "done", text: rows.length === 1 ? "Appointment deleted" : `${rows.length} appointments deleted` });
+      tell({
+        kind: left ? "warning" : "done",
+        text: [rows.length === 1 ? "Appointment deleted" : `${rows.length} appointments deleted`, left]
+          .filter(Boolean)
+          .join(". "),
+      });
     else refused(saved.error);
   };
 

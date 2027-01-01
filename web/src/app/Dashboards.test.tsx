@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AskProvider } from "../ui/Dialog";
 import { expectNoAxeFaults } from "../ui/testing";
-import { Dashboards } from "./Dashboards";
+import Dashboards from "./Dashboards";
 import { newMemory } from "./data";
 import { NoticeProvider } from "./notice";
 import { SidePanelProvider } from "./panel";

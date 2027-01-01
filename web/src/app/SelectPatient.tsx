@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Select Patient, as the pages open it. The panel itself comes a moment after the frame, as its list is a large part: nobody waits for it before
-// the first page stands, and it is there before somebody has read that page.
-import { CatchBoundary } from "@tanstack/react-router";
-import { Suspense } from "react";
-import { Panel } from "../ui/Panel";
-import { Loading } from "../ui/States";
-import { Parts } from "./built";
-import { useSidePanel } from "./panel";
-import { Wrong } from "./Wrong";
+// Select Patient, as the pages open it. The panel itself has the list, which is a large part.
+import { PanelLater, panelCode } from "./PanelLater";
 
 export interface SelectPatientProps {
   /** What becomes of the patient that is chosen. Without it, it is the one of all pages from then on. */
@@ -15,27 +8,10 @@ export interface SelectPatientProps {
 }
 
 const load = () => import("./SelectPatientPanel");
-const parts = new Parts<SelectPatientProps>({ "SelectPatientPanel.tsx": load });
+const code = panelCode<SelectPatientProps>(load);
+export const SelectPatient = (props: SelectPatientProps) => (
+  <PanelLater title="Select Patient" code={code} inputs={props} />
+);
 
-/** Once the first page stands. Without an answer now it is asked for again when somebody opens it. */
+/** Once the first page stands, so that it is there before somebody wants it. Without an answer now it is asked for again when it is opened. */
 export const loadSelectPatient = (): void => void load().catch(() => {});
-
-export function SelectPatient(props: SelectPatientProps) {
-  const { close } = useSidePanel();
-  const Part = parts.get("SelectPatientPanel");
-  return (
-    Part && (
-      <CatchBoundary getResetKey={() => "select"} errorComponent={Wrong}>
-        <Suspense
-          fallback={
-            <Panel title="Select Patient" onClose={close}>
-              <Loading />
-            </Panel>
-          }
-        >
-          <Part {...props} />
-        </Suspense>
-      </CatchBoundary>
-    )
-  );
-}
