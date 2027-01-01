@@ -85,7 +85,7 @@ fn has_line(page: &reader::Page, from: (f64, f64), to: (f64, f64)) {
 
 fn field(place: [i32; 4], font: Font, align: Align, text: &str) -> Field {
     let [x, y, width, height] = place;
-    let content = Content::Text { text: text.to_owned(), font, align, color: Color::BLACK };
+    let content = Content::Text { text: text.to_owned(), font, align, color: Color::BLACK, whole: None };
     Field { x, y, width, height, growth: Growth::None, content }
 }
 
@@ -445,7 +445,7 @@ fn sums_titles_boxes_and_drawings_stand_where_the_app_prints_them() {
         ..Grid::default()
     };
     let field = |[x, y, width, height]: [i32; 4], growth, content| Field { x, y, width, height, growth, content };
-    let text = Content::Text { text: "Below".to_owned(), font: Font::new("Arial", 9.0), align: Align::Left, color: Color::BLACK };
+    let text = Content::Text { text: "Below".to_owned(), font: Font::new("Arial", 9.0), align: Align::Left, color: Color::BLACK, whole: None };
     let layout = Layout {
         width: 850,
         height: 1100,
@@ -488,6 +488,52 @@ fn sums_titles_boxes_and_drawings_stand_where_the_app_prints_them() {
 
     let nothing = Layout { fields: vec![field([100, 100, 400, 20], Growth::DownGlobal, Content::Grid(Grid { rows: vec![], ..grid }))], ..layout };
     assert!(paper::pages(&nothing, &fonts).expect("a page")[0].marks.is_empty(), "without rows there is no title either");
+}
+
+/// A prescription, 425 by 550: a text of its own in the field for the directions, a name below it, and a line to sign at the foot.
+fn prescription(directions: &str, height: i32, growth: Growth, one_page: bool) -> Result<Vec<Page>, PaperError> {
+    let arial = || Font::new("Arial", 10.0);
+    let mut sig = Field { growth, ..field([50, 200, 300, height], arial(), Align::Left, directions) };
+    if let Content::Text { whole, .. } = &mut sig.content {
+        *whole = Some("the directions".into());
+    }
+    let fields =
+        vec![sig, field([50, 225, 300, 16], arial(), Align::Left, "Refills: 2"), field([50, 500, 300, 16], arial(), Align::Left, "Dr. Example")];
+    pages(&Layout { width: 425, height: 550, one_page, landscape: false, fields }, &fonts())
+}
+
+fn said(pages: &[Page]) -> String {
+    let text = |mark: &Mark| if let Mark::Text { text, .. } = mark { Some(text.clone()) } else { None };
+    pages.iter().flat_map(|page| &page.marks).filter_map(text).collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn directions_are_never_cut_off() {
+    let words = |count: usize| (1..=count).map(|at| format!("word{at}")).collect::<Vec<_>>().join(" ");
+    for growth in [Growth::None, Growth::DownLocal, Growth::DownGlobal] {
+        // Every length, so that one that just fills a line is among them.
+        for count in 1..70 {
+            let made = prescription(&words(count), 20, growth, true).expect("there is room");
+            let said = said(&made);
+            assert!(said.contains(&words(count)) && said.contains("Refills: 2") && said.contains("Dr. Example"), "{count} words: {said}");
+        }
+        let refused = prescription(&words(400), 20, growth, true);
+        assert!(matches!(&refused, Err(PaperError::NoRoom(what)) if what == "the directions"), "they or the signature would be off the paper");
+        let made = said(&prescription(&words(400), 20, growth, false).expect("it goes on on the next page"));
+        assert!(made.contains(&words(400)) && made.contains("Dr. Example"));
+    }
+    let places = |count: usize| {
+        let made = prescription(&words(count), 20, Growth::None, true).expect("there is room");
+        let below = |mark: &Mark| if let Mark::Text { text, baseline, .. } = mark { (text == "Refills: 2").then_some(*baseline) } else { None };
+        made[0].marks.iter().find_map(below).expect("it is there")
+    };
+    assert!((places(3) - 225.0 - ARIAL * 10.0 / 72.0 * 100.0).abs() < 0.01, "what fits moves nothing");
+    assert!(places(20) > places(3) + 10.0);
+
+    // As in the Windows app where nobody has said that it must be whole.
+    let plain = field([50, 200, 300, 20], Font::new("Arial", 10.0), Align::Left, &words(40));
+    let layout = Layout { width: 425, height: 550, one_page: true, landscape: false, fields: vec![plain] };
+    assert!(!said(&pages(&layout, &fonts()).expect("a page")).contains("word40"));
 }
 
 /// Of a box for a signature at this height, with a text above it that grows and one below it: on which page its line stands and how far down, and the same of the

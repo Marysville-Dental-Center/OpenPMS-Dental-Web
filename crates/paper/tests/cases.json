@@ -1507,6 +1507,36 @@
         ]
       ],
       "width": 850
+    },
+    {
+      "fields": [
+        {
+          "height": 0,
+          "kind": "line",
+          "width": 300,
+          "x": 50,
+          "y": 1040
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "below the line",
+          "width": 300,
+          "x": 50,
+          "y": 1090
+        }
+      ],
+      "height": 1100,
+      "name": "a line without height just at the end of a page is on the next one",
+      "pages": [
+        [],
+        [
+          "line 50.0000 40.0000 350.0000 40.0000",
+          "text 52.0833 101.3159 12.5000 whole: below the line"
+        ]
+      ],
+      "width": 850
     }
   ]
 }

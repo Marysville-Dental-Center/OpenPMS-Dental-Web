@@ -147,6 +147,21 @@ impl<'a> Letters<'a> {
         height.map_or(needed, |h| needed.min(h))
     }
 
+    /// Whether a text is drawn to its end in a field, its last line no more than half below the letters' feet outside. A width or height of 0 is no limit.
+    pub(crate) fn shows_all(&self, text: &str, width: f64, height: f64) -> bool {
+        let limit = |length: f64| (length > 0.0).then_some(length);
+        let lines = self.lines(text, limit(width), limit(height), Trim::Letter, TABS);
+        let shown = lines.last().map_or(0, |line| line.next);
+        let foot = (lines.len().max(1) - 1) as f64 * self.pitch() + self.ascent() + self.descent() / 2.0;
+        text[shown..].trim().is_empty() && (height <= 0.0 || foot <= height)
+    }
+
+    /// How wide the widest line of a text is in a field, with the free room at its left.
+    pub(crate) fn widest(&self, text: &str, width: f64) -> f64 {
+        let lines = self.lines(text, (width > 0.0).then_some(width), None, Trim::Letter, TABS);
+        lines.iter().fold(0.0, |most: f64, line| most.max(line.width)) + SIDE * self.size
+    }
+
     /// How wide a text is that nothing breaks, by `MeasureString`.
     pub(crate) fn wide(&self, text: &str) -> f64 {
         let widest = self.lines(text, None, None, Trim::Word, None).iter().fold(0.0, |most: f64, line| most.max(line.width));

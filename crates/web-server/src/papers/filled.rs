@@ -424,7 +424,7 @@ impl FilledSheet {
                     Some(Content::Signature(parts))
                 }
                 "Image" | "PatImage" | "Special" => field.shown(pictures)?,
-                _ => field.paper(&sheet.font_name)?,
+                _ => field.paper(&sheet.font_name, &sheet.sheet_type)?,
             };
             drawn.extend(content.map(|content| field.at(content)));
         }
@@ -435,12 +435,17 @@ impl FilledSheet {
 impl Filled {
     /// The field as who sets up the layout sees it: its name where a text will stand, and a frame with its name for what comes only with a patient.
     pub fn preview(self) -> Vec<Self> {
+        let field = Self { is_preview: true, ..self };
+        field.previewed()
+    }
+
+    fn previewed(self) -> Vec<Self> {
         let name = if self.field_name.is_empty() { self.field_type.clone() } else { self.field_name.clone() };
         match self.field_type.as_str() {
             "OutputText" | "InputField" => vec![Self { field_value: name, ..self }],
             "CheckBox" => vec![Self { field_value: "X".into(), ..self }],
             "StaticText" | "Line" | "Rectangle" | "Image" | "Drawing" => vec![self],
-            "SigBox" | "SigBoxPractice" => vec![Self { is_preview: true, growth_behavior: String::new(), ..self }],
+            "SigBox" | "SigBoxPractice" => vec![Self { growth_behavior: String::new(), ..self }],
             "Parameter" | "MobileHeader" | "MobileStaticText" => Vec::new(),
             _ => {
                 let frame = Self { field_type: "Rectangle".into(), growth_behavior: String::new(), item_color: 0, ..self.clone() };
@@ -462,7 +467,7 @@ impl Filled {
     /// In the box for a signature: its edge, and what it is.
     fn outlined(&self) -> [Field; 2] {
         let name = if self.field_name.is_empty() { &self.field_type } else { &self.field_name };
-        let words = Content::Text { text: name.clone(), font: Font::new("Arial", 8.0), align: Align::Left, color: Color::BLACK };
+        let words = Content::Text { text: name.clone(), font: Font::new("Arial", 8.0), align: Align::Left, color: Color::BLACK, whole: None };
         [
             Field { x: 0, y: 0, width: self.width, height: self.height, growth: Growth::None, content: Content::Rectangle(Color::BLACK) },
             Field { x: 2, y: 2, width: self.width, height: self.height, growth: Growth::None, content: words },
@@ -470,7 +475,7 @@ impl Filled {
     }
 
     /// What it shows; None: nothing.
-    fn paper(&self, sheet_font: &str) -> Result<Option<Content>, Refusal> {
+    fn paper(&self, sheet_font: &str, kind: &str) -> Result<Option<Content>, Refusal> {
         let is_empty = self.field_value.is_empty();
         Ok(Some(match self.field_type.as_str() {
             "OutputText" | "StaticText" | "InputField" => Content::Text {
@@ -482,6 +487,7 @@ impl Filled {
                     _ => Align::Left,
                 },
                 color: color_of(self.item_color),
+                whole: self.whole(kind),
             },
             "Line" => Content::Line(color_of(self.item_color)),
             "Rectangle" => Content::Rectangle(color_of(self.item_color)),
@@ -492,12 +498,34 @@ impl Filled {
                 font: Font::new(sheet_font, f64::from(self.height) * 0.58),
                 align: Align::Left,
                 color: Color::BLACK,
+                whole: self.whole(kind),
             },
             // The points count from the page's corner (`DrawFieldDrawing`).
             "Drawing" if !is_empty => Content::Strokes { strokes: vec![self.points()?], thickness: 2.0 },
             "Parameter" | "CheckBox" | "ComboBox" | "Drawing" | "MobileHeader" | "MobileStaticText" => return Ok(None),
             _ => return Err(not_drawn("a field of a kind")),
         }))
+    }
+
+    /// What a text is, for the person who prints, if its end must never be missing without a word: the directions of a prescription, an allergy, a sentence of a
+    /// consent. That is every text but those of labels and deposit slips, which are as in the Windows app, and the names that a preview shows.
+    fn whole(&self, kind: &str) -> Option<String> {
+        if self.is_preview || kind.starts_with("Label") || kind == "DepositSlip" {
+            return None;
+        }
+        let what = match (self.field_type.as_str(), self.field_name.as_str()) {
+            // In a built-in layout it has its own words as a name.
+            ("StaticText", _) | (_, "" | "misc") => "a text of this sheet".into(),
+            (_, name) => match name.trim_end_matches(|c: char| c.is_ascii_digit()) {
+                "Drug" => "the drug".into(),
+                "Disp" => "the quantity".into(),
+                "Sig" => "the directions".into(),
+                "Refills" => "the refills".into(),
+                "labcase.Instructions" => "the instructions for the laboratory".into(),
+                _ => format!("the field \"{name}\""),
+            },
+        };
+        Some(what)
     }
 
     /// The picture it names, if it is one that can be fetched.
@@ -595,7 +623,7 @@ impl Signature {
             width: field.width - 4,
             height: 14,
             growth: Growth::None,
-            content: Content::Text { text, font: Font::new(font, 8.25), align: Align::Left, color: Color::BLACK },
+            content: Content::Text { text, font: Font::new(font, 8.25), align: Align::Left, color: Color::BLACK, whole: None },
         };
         let mut lines = Vec::new();
         if let Some(when) = field.date_time_sig.as_deref().and_then(moment) {
@@ -623,7 +651,7 @@ impl Signature {
         if let Some(text) = self.text.as_ref().filter(|text| !text.is_empty()) {
             // 8.25 points on a screen of 96 to the inch, each of which is a hundredth of an inch here.
             let font = Font::new("Microsoft Sans Serif", 8.25 * 0.96);
-            let content = Content::Text { text: text.clone(), font, align: Align::Center, color: Color::BLACK };
+            let content = Content::Text { text: text.clone(), font, align: Align::Center, color: Color::BLACK, whole: None };
             // It begins in the middle of its box.
             return Ok(at(field.height / 2, content));
         }

@@ -150,6 +150,9 @@ pub enum Content {
         align: Align,
         /// Its color.
         color: Color,
+        /// What it is, for the person who prints, if its end must never be missing: the field grows then, whatever the layout says, and without room for it
+        /// there is no paper. None: what has no room is cut off, as in the Windows app.
+        whole: Option<String>,
     },
     /// A line from the field's upper left corner to its lower right one.
     Line(Color),

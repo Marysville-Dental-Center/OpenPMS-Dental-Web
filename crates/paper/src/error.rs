@@ -22,6 +22,8 @@ pub enum PaperError {
     RightToLeft,
     /// The layout has a size, place, font size or amount of content that no paper has. What exactly.
     Layout(&'static str),
+    /// A text whose end must not be missing has no room. What it is, such as "the directions".
+    NoRoom(String),
     /// There is no page to print.
     NoPages,
     /// The library that draws refused. Its own words.
@@ -39,6 +41,9 @@ impl fmt::Display for PaperError {
             }
             Self::RightToLeft => write!(f, "Text that runs from right to left can't be drawn yet"),
             Self::Layout(what) => write!(f, "This can't be printed: {what}"),
+            Self::NoRoom(what) => {
+                write!(f, "This layout has no room for all of {what}, so the end would be missing. Make the field larger in the layout")
+            }
             Self::NoPages => write!(f, "There is nothing to print"),
             Self::Drawing(why) => write!(f, "The PDF couldn't be drawn: {why}"),
         }

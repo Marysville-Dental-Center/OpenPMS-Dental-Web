@@ -53,6 +53,7 @@ fn field(given: &Value) -> Field {
                 _ => Align::Left,
             },
             color: Color::BLACK,
+            whole: None,
         },
         other => panic!("a field of an unknown kind: {other}"),
     };

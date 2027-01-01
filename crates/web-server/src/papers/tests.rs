@@ -518,6 +518,37 @@ async fn the_page_gets_the_fonts_with_their_measures() {
     }
 }
 
+#[tokio::test]
+async fn nothing_of_a_prescription_is_cut_off_without_a_word() {
+    let trial = signed_in().await;
+    let words = |count: usize| (1..=count).map(|at| format!("word{at}")).collect::<Vec<_>>().join(" ");
+    let fixed = |name: &str, value: &str, place: [i32; 4]| {
+        let mut field = field("OutputText", name, value, place);
+        field["GrowthBehavior"] = json!("None");
+        field
+    };
+    for (name, what) in
+        [("Sig", "the directions"), ("Drug", "the drug"), ("Disp", "the quantity"), ("prov.stateRxID", "the field \"prov.stateRxID\"")]
+    {
+        let rx = |count: usize| {
+            sheet("Rx", [425, 550], false, &[fixed(name, &words(count), [50, 200, 300, 20]), fixed("prov.nameFL", "Dr. Example", [50, 500, 300, 20])])
+        };
+        trial.says("/sheets/Fill", rx(40));
+        let answer = trial.sheet(&json!({ "SheetDefNum": 5, "PatNum": 912, "RxNums": [3] })).await;
+        assert_eq!(answer.status(), StatusCode::OK);
+        let pdf = Document::load_mem(&to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file")).expect("a PDF");
+        let text = pdf.extract_text(&[1]).expect("its text").replace(char::is_whitespace, "");
+        assert!(text.contains("word39word40") && text.contains("Dr.Example"), "{text}");
+        trial.says("/sheets/Fill", rx(400));
+        let refused = content(trial.sheet(&json!({ "SheetDefNum": 5, "PatNum": 912, "RxNums": [3] })).await).await;
+        assert_eq!(refused["code"], "paper_no_room");
+        assert!(refused["title"].as_str().expect("words").contains(what), "{refused}");
+    }
+    // A label is as the Windows app prints it.
+    trial.says("/sheets/Fill", sheet("LabelPatient", [108, 346], true, &[fixed("nameFL", &words(40), [25, 10, 300, 19])]));
+    assert_eq!(trial.sheet(&json!({ "BuiltIn": "LabelPatientMail", "PatNum": 912 })).await.status(), StatusCode::OK);
+}
+
 /// A patient with a chart of four entries, and what is asked around it.
 async fn with_chart() -> Trial {
     let trial = signed_in().await;

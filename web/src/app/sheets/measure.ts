@@ -259,8 +259,12 @@ class Sheet<Key> {
 
   page(at: number, count: number, spills: boolean): Page<Key> {
     const above = at * this.#printable;
-    const isHere = ({ y, height }: Placed<Key>) =>
-      !(y >= above + this.#height - this.#bottom && at < count - 1) && !(y + height - this.#top <= above && at > 0);
+    const isHere = ({ y, height }: Placed<Key>) => {
+      const isLater = y >= above + this.#height - this.#bottom && at < count - 1;
+      // A line has no height. One just at the end of a page would be on neither of the two, as in the Windows app; here the next page has it.
+      const end = y + height - this.#top;
+      return !isLater && !(at > 0 && (end < above || (end === above && height !== 0)));
+    };
     return {
       fields: this.fields.filter(isHere).map((field) => {
         const here = { ...field, y: field.y - above };

@@ -17,7 +17,14 @@ const VISITS: [usize; 2] = [14, 16];
 
 fn text(place: [i32; 4], font: Font, align: Align, text: &str) -> Field {
     let [x, y, width, height] = place;
-    Field { x, y, width, height, growth: Growth::None, content: Content::Text { text: text.to_owned(), font, align, color: Color::BLACK } }
+    Field {
+        x,
+        y,
+        width,
+        height,
+        growth: Growth::None,
+        content: Content::Text { text: text.to_owned(), font, align, color: Color::BLACK, whole: None },
+    }
 }
 
 fn growing(growth: Growth, field: Field) -> Field {

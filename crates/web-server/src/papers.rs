@@ -97,6 +97,7 @@ impl Desk {
         drawn.map_err(|_| Refusal::from(Failure::Unreadable))?.map_err(|why| {
             let code = match why {
                 PaperError::FontsMissing(_) | PaperError::CharactersMissing { .. } | PaperError::RightToLeft => "paper_font",
+                PaperError::NoRoom(_) => "paper_no_room",
                 _ => "paper_layout",
             };
             unable(code, &format!("{why}."))
