@@ -38,7 +38,7 @@ test("the order of some among all", () => {
 });
 
 test("one is changed in the panel", async () => {
-  const { last } = openAt("/setup/appointments/operatories", { lists });
+  const { last } = openAt("/setup/appointments/operatories");
   const found = await table();
   expect(within(found).getAllByRole("row")).toHaveLength(7);
   // What else is in this part of Setup stands at the left.
@@ -62,7 +62,7 @@ test("one is changed in the panel", async () => {
 });
 
 test("the order is saved with the whole list", async () => {
-  const { last } = openAt("/setup/appointments/operatories", { lists });
+  const { last } = openAt("/setup/appointments/operatories");
   await table();
   fireEvent.keyDown(screen.getByRole("button", { name: /^Move Op 1/ }), { key: "ArrowDown", altKey: true });
   await waitFor(() => expect(last("PUT /api/v1/operatories")).toBeDefined());
@@ -72,7 +72,7 @@ test("the order is saved with the whole list", async () => {
 });
 
 test("appointments get their providers anew, and a new one begins empty", async () => {
-  openAt("/setup/appointments/operatories", { lists, has: ["Setup", "AppointmentEdit"] });
+  openAt("/setup/appointments/operatories", { has: ["Setup", "AppointmentEdit"] });
   await table();
   press("Op 1");
   await screen.findByRole("heading", { name: "Edit Operatory" });
@@ -84,7 +84,7 @@ test("appointments get their providers anew, and a new one begins empty", async 
 });
 
 test("combining", async () => {
-  const { last } = openAt("/setup/appointments/operatories", { lists });
+  const { last } = openAt("/setup/appointments/operatories");
   await table();
   press("Combine");
   await screen.findByRole("heading", { name: "Combine Operatories" });

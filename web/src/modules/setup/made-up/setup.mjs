@@ -267,7 +267,8 @@ export function makeSetup() {
     return {
       [`GET /api/v1/${path}/{}`]: (_user, _given, number) => ({ ...one(number) }),
       [`POST /api/v1/${path}`]: (_user, given) => {
-        next += 1;
+        // Past whatever is in the list already: no two rows have one number.
+        next = Math.max(next, ...lists[name].map((each) => each[key])) + 1;
         const row = { ...start, ItemOrder: next, ...given, [key]: next };
         lists[name].push(row);
         return { ...row };
