@@ -409,8 +409,10 @@ the program (`CT.CreateDocument`). Left out in the web app.
 The note is saved first. Then, before the signing window opens: only a saved plan; not one the patient declined; a signed one whose PDF is there opens that PDF; a
 lost file is asked about. All of this is the neighbor's. This page only offers the button and says for an active or inactive plan: "You may only sign a saved TP".
 
-**Which plans are options of one choice:** all saved plans of the patient that are neither signed nor declined. With the patient's signature on one, `signTreatPlan`
-declines the others and makes the plan it was saved from the active one. Its answer names them, and says when part of that wasn't done.
+**Which plans are options of one choice:** all saved plans of the patient that are neither signed nor declined, and of which something is still planned. Nothing else ties them together: not their day, and
+not that they were handed over together. With the patient's signature on one, `signTreatPlan` declines the others and makes the plan it was saved from the active one. Its answer names them, and says when part
+of that wasn't done. **Of a plan of which nothing is planned any more** (completed or deleted since) a signature chooses nothing: the others stay open, and the answer doesn't say so. So the page does, before
+the signature and after it.
 
 [The page](#sign-tp-the-page) is built.
 

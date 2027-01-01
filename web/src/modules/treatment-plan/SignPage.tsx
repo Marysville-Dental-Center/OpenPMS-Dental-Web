@@ -52,6 +52,7 @@ import {
   signable,
   signBody,
   type signedLines,
+  staysOpenNote,
   useSigning,
 } from "./signing";
 
@@ -190,6 +191,7 @@ function Sign({
     // With the rows that were read for it, when the first answer left them out.
     return [of(plan), ...others.map(of)] as const;
   }, [screen, plan, lists, reading.today, TreatPlanNum]);
+  const staysOpen = staysOpenNote(screen.TreatPlans, TreatPlanNum);
   const [own] = options;
   const can = signable(plan, screen.TreatPlans, lists.keepsSignedCopy);
   const kept = can.is === "signed" ? can.DocNum : copy && plan.IsFileThere ? plan.DocNum : null;
@@ -399,6 +401,7 @@ function Sign({
                   <p className={styles.quiet}>{choiceNote(options.map((one) => one.plan))}</p>
                 </Card>
               )}
+              {staysOpen && <Bar kind="info">{staysOpen}</Bar>}
               {sides.map(({ which, rule }) => (
                 <BoxCard
                   key={which}

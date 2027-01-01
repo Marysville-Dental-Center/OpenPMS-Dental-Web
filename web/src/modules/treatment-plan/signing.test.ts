@@ -12,6 +12,7 @@ import {
   signable,
   signBody,
   signedLines,
+  staysOpenNote,
 } from "./signing";
 import { readTeeth } from "./typing";
 
@@ -45,6 +46,22 @@ test("the options are the saved plans that are neither signed nor declined", () 
   // What is done already is no choice any more.
   const done = planAnswer(8, "Saved", "Done", { SavedRows: [savedAnswer(60, { IsDone: true })] });
   expect(optionsOf([crown, done], 4)).toEqual([crown]);
+  // Nor is what was deleted since, or what a row never had. What is planned stands on the current plans.
+  const saved = (TreatPlanNum: number, ...ProcNums: (number | null)[]) =>
+    planAnswer(TreatPlanNum, "Saved", `Plan ${TreatPlanNum}`, {
+      SavedRows: ProcNums.map((ProcNumOrig, at) => savedAnswer(at + 1, { ProcNumOrig })),
+    });
+  const now = (...ProcNums: number[]) =>
+    planAnswer(2, "Active", "Now", { Rows: ProcNums.map((ProcNum) => ({ ProcNum })) as never });
+  const numbers = (all: Parameters<typeof optionsOf>[0], of: number) =>
+    optionsOf(all, of).map((one) => one.TreatPlanNum);
+  const three = [now(11), saved(4, 11), saved(5, 11, 12), saved(6, 12), saved(7, null)];
+  expect(numbers(three, 4)).toEqual([4, 5]);
+  expect(staysOpenNote(three, 4)).toBe("");
+  // Signing such a one chooses nothing: the others stay open.
+  expect(numbers(three, 6)).toEqual([6]);
+  expect(staysOpenNote(three, 6)).toContain("declines no other plan");
+  expect(staysOpenNote([now(11), saved(6, 12)], 6)).toBe("");
   expect(choiceNote([crown])).toBe("");
   expect(choiceNote([crown, filling])).toContain("the other is marked as declined");
   expect(choiceNote([crown, filling, signed])).toContain("the others are");

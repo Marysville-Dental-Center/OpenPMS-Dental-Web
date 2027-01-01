@@ -49,20 +49,45 @@ export function signable(plan: Plan, plans: readonly Plan[], keepsCopy: boolean)
 }
 
 /**
- * The plans among which the patient can choose, the one to be signed first. They are all saved ones that are neither signed nor declined: with
- * the patient's signature on one the API marks the others as declined. One of which everything is done is no choice any more.
+ * Whether something of a saved plan is still planned, as the API counts it: a procedure that was completed or deleted since, or that the row never had,
+ * is no choice any more. What is planned stands on the current plans. Where those weren't read only what is done is known.
  */
-export function optionsOf(plans: readonly Plan[], TreatPlanNum: number): readonly Plan[] {
-  const own = plans.filter((plan) => plan.TreatPlanNum === TreatPlanNum);
-  const others = plans.filter(
+function isStillPlanned({ SavedRows }: Plan, plans: readonly Plan[]): boolean {
+  if (!SavedRows?.length) return true;
+  const current = plans.filter((plan) => !isSaved(plan));
+  const isKnown = current.length > 0 && current.every((plan) => plan.Rows && !plan.IsRowsLeftOut);
+  if (!isKnown) return !SavedRows.every((row) => row.IsDone);
+  const planned = new Set(current.flatMap((plan) => plan.Rows ?? []).map((row) => row.ProcNum));
+  return SavedRows.some((row) => row.ProcNumOrig && planned.has(row.ProcNumOrig));
+}
+
+/** Saved, neither signed nor declined, and still to be chosen. */
+const openBeside = (plans: readonly Plan[], TreatPlanNum: number): readonly Plan[] =>
+  plans.filter(
     (plan) =>
       isSaved(plan) &&
       plan.TreatPlanNum !== TreatPlanNum &&
       plan.DateTDeclined === null &&
       !plan.IsSignedByPatient &&
-      !(plan.SavedRows?.length && plan.SavedRows.every((row) => row.IsDone)),
+      isStillPlanned(plan, plans),
   );
-  return [...own, ...others];
+
+/**
+ * The plans among which the patient can choose, the one to be signed first. With the patient's signature on one the API marks the others as declined,
+ * but only when something of the signed one is still planned: else it chooses nothing, and stands here alone.
+ */
+export function optionsOf(plans: readonly Plan[], TreatPlanNum: number): readonly Plan[] {
+  const own = plans.filter((plan) => plan.TreatPlanNum === TreatPlanNum);
+  return own.every((plan) => isStillPlanned(plan, plans)) ? [...own, ...openBeside(plans, TreatPlanNum)] : own;
+}
+
+/** That a signature on this one leaves the patient's other open plans as they are. Empty where it doesn't, or there are none. */
+export function staysOpenNote(plans: readonly Plan[], TreatPlanNum: number): string {
+  const own = plans.find((plan) => plan.TreatPlanNum === TreatPlanNum);
+  const isChoice = !own || isStillPlanned(own, plans);
+  return isChoice || openBeside(plans, TreatPlanNum).length === 0
+    ? ""
+    : "Nothing of this plan is planned any more. Signing it declines no other plan of this patient.";
 }
 
 /** Under the options, so that nobody is surprised. Empty for a single one. */
@@ -173,6 +198,20 @@ export function useSigning(PatNum: number, plans: readonly Plan[]) {
     if (done.is !== "done") return done;
     const isSigning = [Body.Patient, Body.Practice].some((box) => box?.Strokes || box?.Digital);
     const said = signedLines(done.data, plans);
+    // The API says nothing of it: the plans that were to be declined are open.
+    const isQuiet = !done.data.ChoiceProblem && !(done.data.DeclinedTreatPlanNums ?? []).length;
+    if (Body.Patient?.Strokes && isQuiet && openBeside(plans, TreatPlanNum).length > 0)
+      return {
+        ...done,
+        data: {
+          kind: "warning",
+          lines: [
+            "The plan is signed.",
+            ...said.lines.filter((one) => !/signed/i.test(one)),
+            "No other plan was declined: nothing of the signed one is planned any more.",
+          ],
+        },
+      };
     return { ...done, data: isSigning || said.kind === "warning" ? said : { ...said, lines: ["Saved"] } };
   };
   return { sign, isSaving };
