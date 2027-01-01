@@ -61,7 +61,16 @@ export function Users() {
   const admin = missing("SecurityAdmin");
   const isAdmin = !admin.needs && !admin.why;
   // Whoever may only add users adds one, and nothing else.
-  const mayAdd = isAdmin ? {} : missing("AddNewUser");
+  const defaultGroup = Number(prefOf(lists.Prefs, "DefaultUserGroup"));
+  const isAdminGroup = lists.GroupPermissions.some(
+    ({ PermType, UserGroupNum }) => PermType === "SecurityAdmin" && UserGroupNum === defaultGroup,
+  );
+  const noGroup = !defaultGroup
+    ? "The default user group is not set. A user with Security Admin sets it in Global Security Settings."
+    : isAdminGroup
+      ? "The default user group for new users has Security Admin, so only a user with Security Admin can add a user now. Ask one to choose another default group in Global Security Settings."
+      : undefined;
+  const mayAdd = isAdmin ? {} : { ...(noGroup && { why: noGroup }), ...missing("AddNewUser") };
   const hasClinics = prefOf(lists.Prefs, "EasyNoClinics") === "0";
   const hasSchool = prefOf(lists.Prefs, "EasyHideDentalSchools") === "0";
   const set = (change: Partial<Sieve>) => setSieve({ ...sieve, ...change });
@@ -147,7 +156,10 @@ export function Users() {
           value={sieve.group}
           choices={[
             { value: 0, text: "All Groups" },
-            ...lists.UserGroups.map((one) => ({ value: one.UserGroupNum, text: one.Description })),
+            ...lists.UserGroups.filter(({ IsFromCentralManager }) => !IsFromCentralManager).map((one) => ({
+              value: one.UserGroupNum,
+              text: one.Description,
+            })),
           ]}
           onChange={(group) => set({ group })}
         />

@@ -8,10 +8,12 @@ import {
   countOf,
   findIn,
   type Grant,
+  givenIn,
   limitWords,
   permissionsIn,
   stateOf,
   takesDates,
+  togetherOf,
   tree,
 } from "./security/tree";
 import {
@@ -81,6 +83,28 @@ test("single reports, and adjustment types that are denied", () => {
   expect(book && countOf(book, [grant("AppointmentEdit"), grant("Setup")]).given).toBe(1);
 });
 
+test("what several groups give together", () => {
+  const grants = [
+    grant("Setup"),
+    grant("AdjustmentTypeDeny", { FKey: 5 }),
+    grant("AdjustmentTypeDeny", { FKey: 6 }),
+    grant("AdjustmentTypeDeny", { UserGroupNum: 2, FKey: 5 }),
+    grant("Reports", { FKey: 4 }),
+    grant("Reports", { UserGroupNum: 2, FKey: 4 }),
+    grant("SecurityAdmin", { UserGroupNum: 3 }),
+  ];
+  const both = togetherOf(grants, [1, 2]);
+  // Denied is only what each of them denies, and nothing is counted twice.
+  expect(both.map(({ PermType, FKey }) => `${PermType} ${FKey}`)).toEqual([
+    "Setup 0",
+    "AdjustmentTypeDeny 5",
+    "Reports 4",
+  ]);
+  expect(togetherOf(grants, [1, 3]).some(({ PermType }) => PermType === "AdjustmentTypeDeny")).toBe(false);
+  expect(permissionsIn(givenIn(tree, both))).toContain("Setup");
+  expect(permissionsIn(givenIn(tree, both))).not.toContain("SecurityAdmin");
+});
+
 const whole: Whole = {
   Userod: { UserNum: 3, UserName: "pfront", EmployeeNum: 12, ClinicNum: 5, DomainUser: "abc\\pfront" },
   UserGroupNums: [22],
@@ -103,11 +127,15 @@ test("what a user can't be saved with", () => {
   expect(faultOf({ ...draft, groups: [] }, rules)).toMatch(/at least one user group/);
   expect(faultOf({ ...draft, logOff: "-1" }, rules)).toMatch(/positive integer/);
   expect(faultOf({ ...draft, clinic: 7 }, rules)).toMatch(/not restricted to/);
-  expect(faultOf({ ...draft, clinic: null }, rules)).toMatch(/not restricted to/);
+  expect(faultOf({ ...draft, clinic: null }, rules)).toMatch(/does not have a User Default Clinic/);
   // Whoever may only add users gives them the first group, and no provider.
   const added = { ...rules, isNew: true, isAdmin: false };
   expect(faultOf({ ...draft, groups: [22] }, added)).toMatch(/default user group/);
   expect(faultOf({ ...draft, groups: [23], provider: 4 }, added)).toMatch(/provider/);
+  // Who is restricted to clinics gives a new user some of them, never all.
+  const open = { ...draft, groups: [23], clinic: null, clinics: [] };
+  expect(faultOf(open, added)).toBeNull();
+  expect(faultOf(open, { ...added, isRestricted: true })).toMatch(/^You are restricted to clinics/);
   expect(opensClinics({ ...draft, clinics: [] }, whole)).toBe(true);
 });
 
@@ -189,6 +217,54 @@ test("a user is found, changed and copied", async () => {
   fireEvent.click(within(grid).getByText("pfront"));
   press("Copy User");
   await screen.findByText(/^pfront\(Copy\) is there/);
+});
+
+test("what the groups of a user give, and whose DoseSpot ID it is", async () => {
+  const { last } = openAt("/setup/security", admin);
+  const grid = await screen.findByRole("grid", { name: "Users" });
+  fireEvent.doubleClick(within(grid).getByText("pfront"));
+  await screen.findByText("User ID 3");
+  fireEvent.click(screen.getByRole("radio", { name: "Permissions" }));
+  const given = within(screen.getByRole("list", { name: "What the user may do" }));
+  expect(given.getByText(/if days newer than 1/)).toBeTruthy();
+  expect(given.queryByText("Security Admin")).toBeNull();
+  await expectNoAxeFaults();
+  type("Find a permission", "security admin");
+  await screen.findByText("Nothing with these words is given.");
+  fireEvent.click(screen.getByRole("radio", { name: "User" }));
+  type(/^DoseSpot User ID/, "77");
+  press("Save");
+  await screen.findByText(/^Another user has one of these eRx user IDs: Dr\. Example\./);
+  await asked("Continue");
+  await waitFor(() => expect(last("POST /api/v1/userods/Save")?.body?.Confirm).toEqual(["erx_ids_in_use"]));
+});
+
+test("nobody adds a user without a group for new ones", async () => {
+  openAt("/setup/security", {
+    has: ["AddNewUser"],
+    lists: { Prefs: [{ PrefName: "DefaultUserGroup", ValueString: "0" }] },
+  });
+  await screen.findByText(/^The default user group is not set/);
+});
+
+test("All takes the clinics away to which a user is restricted", async () => {
+  openAt("/setup/security", {
+    ...admin,
+    lists: {
+      Prefs: [{ PrefName: "EasyNoClinics", ValueString: "0" }],
+      Clinics: [{ ClinicNum: 91, Abbr: "Hill", Description: "Hill", IsHidden: false, ItemOrder: 9 }],
+    },
+  });
+  const grid = await screen.findByRole("grid", { name: "Users" });
+  fireEvent.doubleClick(within(grid).getByText("pfront"));
+  fireEvent.click(await screen.findByRole("radio", { name: "Clinics" }));
+  type("User Default Clinic", "1");
+  const clinics = within(screen.getByRole("group", { name: "Restrict user to these clinics" }));
+  const hill = clinics.getByLabelText<HTMLInputElement>("Hill");
+  fireEvent.click(hill);
+  expect(hill.checked).toBe(true);
+  type("User Default Clinic", "0");
+  expect(hill.checked).toBe(false);
 });
 
 test("a group gets and loses permissions at once", async () => {
@@ -321,6 +397,13 @@ test("the settings for everybody, and the lock", async () => {
   });
   press("Change");
   await screen.findByRole("heading", { name: "Lock Date" });
+  // So many days are asked about; without an answer nothing is saved.
+  const before = last("POST /api/v1/preferences/Save");
+  type("Lock Days", "4000");
+  press("Save");
+  await asked("Cancel");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(last("POST /api/v1/preferences/Save")).toBe(before);
   type("Lock Days", "30");
   press("Save");
   await waitFor(() =>

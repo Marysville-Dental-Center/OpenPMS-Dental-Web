@@ -68,9 +68,14 @@ export interface Rules {
   /** Who adds the user may only add, and only to the practice's own first group. */
   isAdmin: boolean;
   defaultGroup: number;
+  /** Who adds the user is restricted to clinics themself. */
+  isRestricted?: boolean;
 }
 
-export function faultOf(draft: Draft, { isNew, hasClinics, isAdmin, defaultGroup }: Rules): string | null {
+export function faultOf(
+  draft: Draft,
+  { isNew, hasClinics, isAdmin, defaultGroup, isRestricted }: Rules,
+): string | null {
   if (!draft.name) return "Please enter a username.";
   if (isNew && draft.name !== draft.name.trimEnd()) return "User Name cannot end with white space.";
   if (draft.groups.length === 0)
@@ -80,8 +85,12 @@ export function faultOf(draft: Draft, { isNew, hasClinics, isAdmin, defaultGroup
   if (!isAdmin && draft.provider) return "Only a user with Security Admin can choose a provider for a new user.";
   if (draft.logOff.trim() && !/^\d{1,6}$/.test(draft.logOff.trim()))
     return "Invalid 'Automatic logoff time in minutes'. Must be blank, 0, or a positive integer.";
-  if (hasClinics && draft.clinics.length > 0 && (!draft.clinic || !draft.clinics.includes(draft.clinic)))
+  if (hasClinics && draft.clinics.length > 0 && !draft.clinic)
+    return "This user does not have a User Default Clinic set. Please choose one to continue.";
+  if (hasClinics && draft.clinics.length > 0 && !draft.clinics.includes(draft.clinic ?? 0))
     return "User cannot have a default clinic that they are not restricted to.";
+  if (hasClinics && isNew && !isAdmin && isRestricted && draft.clinics.length === 0)
+    return "You are restricted to clinics. Choose a default clinic and the restricted clinics among your own: only a user with Security Admin can give a new user other clinics, or All.";
   return null;
 }
 

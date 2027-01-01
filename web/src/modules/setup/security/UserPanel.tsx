@@ -8,11 +8,12 @@ import { useTell } from "../../../app/notice";
 import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
-import { CheckField, TextField } from "../../../ui/Field";
+import { CheckField, ChoiceField, TextField } from "../../../ui/Field";
 import { Segments } from "../../../ui/Segments";
 import { faultText, useConfirming, useListsAgain } from "../asking";
 import { Opened } from "../Opened";
 import { type FieldOf, RecordPanel } from "../RecordPanel";
+import { Given } from "./Given";
 import { isLastAdmin } from "./lastAdmin";
 import styles from "./Security.module.css";
 import type { UserLists } from "./Users";
@@ -49,11 +50,12 @@ export function UserPanel(props: Props) {
   );
 }
 
-type Part = "user" | "clinics" | "alerts";
+type Part = "user" | "clinics" | "alerts" | "given";
 const questions = {
-  erx_ids_in_use:
-    "Another user has one of these DoseSpot User IDs. Continue takes them from all other users, and only this user has them.",
-  acts_for_client: "A program works as this user. When the user is hidden, that program can't work any more.",
+  erx_ids_in_use: (detail: string) =>
+    `${detail || "Another user has one of these DoseSpot User IDs."} Continue takes them from all other users, and only this user has them.`,
+  acts_for_client: (detail: string) =>
+    `A program works as this user. When the user is hidden, that program can't work any more. ${detail}`.trim(),
 };
 
 /** One box for each: groups, clinics, alerts. */
@@ -258,7 +260,10 @@ function Form({
       show: (_, set) => (
         <Ticks
           title="User Group(s)"
-          rows={lists.UserGroups.map((one) => ({ value: one.UserGroupNum, text: one.Description }))}
+          // Those of the Central Manager are given in its own tool.
+          rows={lists.UserGroups.filter(
+            (one) => !one.IsFromCentralManager || first.groups.includes(one.UserGroupNum),
+          ).map((one) => ({ value: one.UserGroupNum, text: one.Description }))}
           chosen={draft.groups}
           onChange={(groups) => set({ groups })}
         />
@@ -289,10 +294,17 @@ function Form({
   ];
   const ofClinics = (draft: Draft): FieldOf<Draft>[] => [
     {
-      kind: "choice",
-      name: "clinic",
-      label: "User Default Clinic",
-      choices: [{ value: 0, text: "All" }, ...clinics],
+      kind: "own",
+      label: "default",
+      show: (_, set) => (
+        <ChoiceField
+          label="User Default Clinic"
+          value={draft.clinic ?? 0}
+          choices={[{ value: 0, text: "All" }, ...clinics]}
+          // All is for a user who isn't restricted to any.
+          onChange={(next) => set(next === 0 ? { clinic: null, clinics: [] } : { clinic: next })}
+        />
+      ),
     },
     {
       kind: "own",
@@ -338,16 +350,23 @@ function Form({
       ),
     },
   ];
+  const ofGroups = (draft: Draft): FieldOf<Draft>[] => [
+    { kind: "own", label: "given", show: () => <Given grants={lists.GroupPermissions} groups={draft.groups} /> },
+  ];
   const parts: readonly { value: Part; text: string }[] = [
     { value: "user", text: "User" },
     ...(hasClinics ? [{ value: "clinics" as const, text: "Clinics" }] : []),
     { value: "alerts", text: "Alert Subs" },
+    { value: "given", text: "Permissions" },
   ];
   return (
     <RecordPanel
       title={user ? "User Edit" : "Add User"}
+      about={user && `User ID ${user.UserNum}`}
       first={first}
-      faultOf={(draft) => faultOf(draft, { isNew: !user, hasClinics, isAdmin, defaultGroup })}
+      faultOf={(draft) =>
+        faultOf(draft, { isNew: !user, hasClinics, isAdmin, defaultGroup, isRestricted: own?.isRestricted ?? false })
+      }
       onSave={store}
       isSaving={isSaving}
       onClose={onClose}
@@ -357,7 +376,7 @@ function Form({
           label: "parts",
           show: () => <Segments label="Part" value={part} segments={parts} onChange={setPart} />,
         },
-        ...(part === "user" ? people(draft) : part === "clinics" ? ofClinics(draft) : ofAlerts(draft)),
+        ...{ user: people, clinics: ofClinics, alerts: ofAlerts, given: ofGroups }[part](draft),
       ]}
       buttons={() =>
         user && (

@@ -20,7 +20,7 @@ import { Loading, Locked } from "../../../ui/States";
 import { faultText, useListsAgain } from "../asking";
 import { RecordPanel } from "../RecordPanel";
 import styles from "./Security.module.css";
-import { accountOf, domainUserOf, employeeName, lastAdminWords, toLookAt } from "./user";
+import { accountOf, adminsWhoGetIn, domainUserOf, employeeName, lastAdminWords, toLookAt } from "./user";
 
 type User = Required<Schemas["Userod"]>;
 
@@ -73,8 +73,8 @@ export function Accounts() {
     }
   };
   const remove = async (user: User) => {
-    const others = rows.filter((one) => one !== user && !one.IsHidden && isAdmin(one) && accountOf(one.DomainUser));
-    const isLast = isAdmin(user) && others.length === 0;
+    const admins = adminsWhoGetIn(rows, isAdmin, domain);
+    const isLast = admins.length === 1 && admins[0] === user;
     const text = `${user.UserName}: ${accountOf(user.DomainUser)}. Nobody can sign in as them with Windows then.${isLast ? ` ${lastAdminWords}` : ""}`;
     const yes = "Remove Link";
     if (

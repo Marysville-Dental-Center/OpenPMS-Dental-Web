@@ -27,14 +27,17 @@ export function useConfirming() {
   return useCallback(
     async <N extends keyof Operations>(
       send: (confirmed: readonly string[]) => Promise<Saved<N>>,
-      words: Readonly<Record<string, string>>,
+      /** The text, or what makes one of the answer: the API names whom it is about. */
+      words: Readonly<Record<string, string | ((detail: string) => string)>>,
     ): Promise<Saved<N> | null> => {
       const confirmed: string[] = [];
       for (;;) {
         const saved = await send(confirmed);
         const reason = saved.ok ? null : reasonOf(saved.error);
-        const text = reason !== null && !confirmed.includes(reason) ? words[reason] : undefined;
-        if (reason === null || !text) return saved;
+        const word = reason !== null && !confirmed.includes(reason) ? words[reason] : undefined;
+        if (saved.ok || reason === null || !word) return saved;
+        const detail = saved.error instanceof ApiError ? (saved.error.problem.detail ?? "") : "";
+        const text = typeof word === "string" ? word : word(detail);
         if (!(await ask({ title: "Please confirm", text, yes: "Continue", isCareful: true }))) return null;
         confirmed.push(reason);
       }

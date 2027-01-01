@@ -133,7 +133,12 @@ export function makeSecurity({ lists, refuse, check, touch }) {
       ...own[number],
     }),
     "POST /api/v1/userods/Save": (_user, body, _number, ifMatch) => {
-      const { UserNum, UserGroupNums, UserName } = body;
+      const { UserNum, UserGroupNums, UserName, ErxUserIds = [], Confirm = [] } = body;
+      if (ErxUserIds.some(({ ValueString }) => ValueString === "77") && !Confirm.includes("erx_ids_in_use"))
+        throw refuse(409, "confirm_required", "Please confirm", {
+          detail: "Another user has one of these eRx user IDs: Dr. Example.",
+          Reason: "erx_ids_in_use",
+        });
       if (UserNum) check(`userods ${UserNum}`, ifMatch);
       const row = UserNum ? find(UserNum) : add(UserName, {});
       for (const name of fields) if (body[name] !== undefined) row[name] = body[name];

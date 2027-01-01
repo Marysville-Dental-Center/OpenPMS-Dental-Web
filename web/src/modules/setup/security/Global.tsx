@@ -8,7 +8,7 @@ import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
 import { Card, Facts } from "../../../ui/Card";
 import { DateField } from "../../../ui/DateField";
-import { useAsk } from "../../../ui/Dialog";
+import { useChoose } from "../../../ui/Dialog";
 import { shortDate } from "../../../ui/dates";
 import { TextField } from "../../../ui/Field";
 import { Loading } from "../../../ui/States";
@@ -88,7 +88,7 @@ const manyDays = 3650;
 function LockPanel({ prefs, onClose }: { prefs: Prefs; onClose: () => void }) {
   const { save, isSaving } = useSave("savePreferences");
   const again = useListsAgain();
-  const ask = useAsk();
+  const choose = useChoose();
   const [typed, setTyped] = useState<string | null>(null);
   const days = Number(prefOf(prefs, "SecurityLockDays"));
   const first: Draft = {
@@ -101,7 +101,13 @@ function LockPanel({ prefs, onClose }: { prefs: Prefs; onClose: () => void }) {
     let count = Number(draft.days || 0);
     if (count > manyDays) {
       const text = "Lock days set to greater than ten years, would you like to disable lock days instead?";
-      if (await ask({ title: "Lock Days", text, yes: "Disable lock days", no: "Keep the number" })) count = 0;
+      const choices = [
+        { value: "none", label: "Disable lock days" },
+        { value: "keep", label: "Keep the number" },
+      ];
+      const answer = await choose({ title: "Lock Days", text, choices });
+      if (!answer) return undefined;
+      if (answer === "none") count = 0;
     }
     const wanted: Record<string, string> = {
       ...(draft.date !== first.date && { SecurityLockDate: draft.date ?? "0001-01-01" }),

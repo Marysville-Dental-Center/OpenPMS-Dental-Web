@@ -95,6 +95,35 @@ export function limitWords(grants: readonly Grant[], permission: string, today: 
   return best?.NewerDays ? `if days newer than ${best.NewerDays}` : "";
 }
 
+/** What the members of all these groups have: the most that one of them gives, but an adjustment type is denied only when each of them denies it. */
+export function togetherOf(grants: readonly Grant[], groups: readonly number[]): readonly Grant[] {
+  const own = grants.filter(({ UserGroupNum }) => UserGroupNum !== null && groups.includes(UserGroupNum));
+  const isDenied = ({ FKey }: Grant) =>
+    groups.every((group) =>
+      own.some(
+        (one) =>
+          one.PermType === "AdjustmentTypeDeny" && one.UserGroupNum === group && (one.FKey === 0 || one.FKey === FKey),
+      ),
+    );
+  const seen = new Set<string>();
+  return own.filter((one) => {
+    if (!isOfItems(one.PermType)) return true;
+    const key = `${one.PermType} ${one.FKey}`;
+    if (seen.has(key) || (one.PermType === "AdjustmentTypeDeny" && !isDenied(one))) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** The tree without what nobody gives. What stands above something that is given stays. */
+export function givenIn(nodes: readonly Node[], grants: readonly Grant[]): readonly Node[] {
+  return nodes.flatMap((node) => {
+    const children = givenIn(node.children, grants);
+    const isGiven = node.permission !== null && stateOf(grants, node.permission) !== "none";
+    return isGiven || children.length > 0 ? [{ ...node, children }] : [];
+  });
+}
+
 /** How many of a part are given: "9 of 71". */
 export function countOf(node: Node, grants: readonly Grant[]): { given: number; all: number } {
   const names = permissionsIn([node]);

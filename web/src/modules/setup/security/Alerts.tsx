@@ -32,7 +32,7 @@ export function Alerts() {
   const tell = useTell();
   if (!lists) return <Loading />;
   type Category = (typeof lists.AlertCategories)[number];
-  const allowed = missing("Setup");
+  const allowed = missing("SecurityAdmin");
   const mayNot = Boolean(allowed.needs || allowed.why);
   const typesOf = ({ AlertCategoryNum }: Category) =>
     lists.AlertCategoryLinks.filter((one) => one.AlertCategoryNum === AlertCategoryNum).map(
