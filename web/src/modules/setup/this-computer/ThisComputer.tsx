@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What holds only for the computer that one sits at (FormPrinterSetup.cs, FormImagingSetup.cs, FormCameraSettings.cs): as far as a browser
 // and the web server have it today.
+import { Link } from "@tanstack/react-router";
 import { type Density, setDensity, useDensity } from "../../../app/density";
 import { useSession } from "../../../app/session";
 import { Card } from "../../../ui/Card";
@@ -45,9 +46,15 @@ export function ThisComputer() {
       )}
       <Card title="Printers and scanners">
         <p>The browser prints, to any printer of this computer: you choose it in the browser's own window each time.</p>
+        <p>
+          Those in the practice's network stand in{" "}
+          <Link to="/setup/this-computer" search={{ view: "network" }}>
+            Scanners and Printers
+          </Link>
+          .
+        </p>
         <p className={styles.quiet}>
-          Still to come: printers and scanners in the network, and which printer takes which paper. Until then they are
-          set in the Windows app, on each computer.
+          Still to come: which printer takes which paper at this computer. In the Windows app each computer has its own.
         </p>
       </Card>
       <Card title="Images">

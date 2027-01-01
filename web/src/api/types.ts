@@ -3664,6 +3664,7 @@ export interface Operations {
   uploadEmailAttach: { Body: FormData; Answer: Schemas["EmailAttachFileStored"] };
   uploadMaintFile: { Path: { MaintItemNum: number }; Body: FormData; Answer: Schemas["PracticeFile"] };
   uploadPracticeFile: { Body: FormData; Answer: Schemas["PracticeFile"] };
+  useSimplePrinterSetup: { Body: { IsSimple: boolean; CompName: string; PrinterName?: string; IsVirtualPrinter?: boolean; FileExtension?: string }; Answer: undefined };
   validateClaims: { Body: { ClaimNums: Array<number>; ClearinghouseNum?: number }; Answer: Schemas["ClaimValidationList"] };
   verifyInsVerify: { Path: { InsVerifyNum: number }; Body: { DateLastVerified?: string; DefNum?: number | null; Note?: string; AptNum?: number | null; AppointmentScheduledDays?: number | null; PatientEnrollmentDays?: number | null; BenefitEligibilityDays?: number | null }; Answer: Schemas["InsVerify"] };
   waitClaimSeatHold: { Path: { ClaimNum: number }; Answer: Schemas["Claim"] };
@@ -5218,6 +5219,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   uploadEmailAttach: ["POST", "/emailattaches/Files"],
   uploadMaintFile: ["POST", "/maintitems/{MaintItemNum}/Files"],
   uploadPracticeFile: ["POST", "/practicefiles/Files"],
+  useSimplePrinterSetup: ["POST", "/printers/UseSimple"],
   validateClaims: ["POST", "/claims/Validate"],
   verifyInsVerify: ["POST", "/insverifies/{InsVerifyNum}/Verify"],
   waitClaimSeatHold: ["POST", "/claims/{ClaimNum}/WaitForSeat"],

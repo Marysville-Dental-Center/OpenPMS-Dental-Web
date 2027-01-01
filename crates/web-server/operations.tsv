@@ -1557,6 +1557,7 @@ POST	/documents/Files	uploadDocumentFile	file
 POST	/emailattaches/Files	uploadEmailAttach	file
 POST	/maintitems/{MaintItemNum}/Files	uploadMaintFile	file
 POST	/practicefiles/Files	uploadPracticeFile	file
+POST	/printers/UseSimple	useSimplePrinterSetup	save
 POST	/claims/Validate	validateClaims	save
 POST	/insverifies/{InsVerifyNum}/Verify	verifyInsVerify	save
 POST	/claims/{ClaimNum}/WaitForSeat	waitClaimSeatHold	save

@@ -496,3 +496,8 @@ button.word:hover {
   list-style: none;
   overflow-wrap: anywhere;
 }
+
+/* The mark of a certificate: one long word. */
+.sum {
+  overflow-wrap: anywhere;
+}

@@ -18,6 +18,7 @@ import { makeHl7 } from "./hl7.mjs";
 import { makeImaging } from "./imaging.mjs";
 import { makeInsurance } from "./insurance.mjs";
 import { makeManage } from "./manage.mjs";
+import { devices, makeNetwork } from "./network.mjs";
 import { makeNotes } from "./notes.mjs";
 import { makePatients } from "./patients.mjs";
 import { preferences } from "./preferences.mjs";
@@ -229,6 +230,7 @@ export function makeSetup() {
   };
   let links = [];
   let bank = "Sample Bank, account ending 0000";
+  let network = JSON.stringify(devices);
   let sync = {
     State: "None",
     PatientsTotal: 0,
@@ -386,10 +388,17 @@ export function makeSetup() {
       return { ...sync, State: "Queued" };
     },
     /** The bank's number isn't among the lists. */
-    "GET /api/v1/preferences": () => ({
-      Items: bank === null ? [] : [{ PrefNum: 1, PrefName: "PracticeBankNumber", ValueString: bank, Comments: "" }],
-      Next: null,
-    }),
+    "GET /api/v1/preferences": (_user, { PrefName }) => {
+      const ValueString = { PracticeBankNumber: bank, NetworkScannersAndPrinters: network }[PrefName] ?? null;
+      return { Items: ValueString === null ? [] : [{ PrefNum: 1, PrefName, ValueString, Comments: "" }], Next: null };
+    },
+    "POST /api/v1/printers/UseSimple": (_user, { IsSimple }) => {
+      const ValueString = IsSimple ? "1" : "0";
+      const one = lists.Prefs.find(({ PrefName }) => PrefName === "EasyHidePrinters");
+      if (one) one.ValueString = ValueString;
+      else lists.Prefs.push({ PrefNum: 8899, PrefName: "EasyHidePrinters", ValueString, Comments: "" });
+    },
+    ...makeNetwork({ refuse }),
     ...makeTranslation({ lists, table }),
     ...makeServerSettings({ refuse, check, touch }, ofRecalls),
     "POST /api/v1/preferences/Save": (_user, { Items = [], ProgramSettings = [], EbillSignIns }) => {
@@ -399,6 +408,7 @@ export function makeSetup() {
         throw refuse(409, "secret_needed_again", "The server was changed: enter the password again");
       const isOld = ({ PrefName, ValueString, ValueOld }) => {
         if (PrefName === "PracticeBankNumber") return bank !== ValueOld;
+        if (PrefName === "NetworkScannersAndPrinters") return network !== ValueOld;
         const now = lists.Prefs.find((row) => row.PrefName === PrefName)?.ValueString ?? null;
         return now !== ValueOld && now !== ValueString;
       };
@@ -411,6 +421,10 @@ export function makeSetup() {
       for (const { PrefName, ValueString } of Items) {
         if (PrefName === "PracticeBankNumber") {
           bank = ValueString;
+          continue;
+        }
+        if (PrefName === "NetworkScannersAndPrinters") {
+          network = ValueString;
           continue;
         }
         const one = lists.Prefs.find((row) => row.PrefName === PrefName);

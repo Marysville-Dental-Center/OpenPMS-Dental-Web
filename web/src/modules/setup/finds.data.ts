@@ -549,6 +549,19 @@ export const finds: readonly Finds[] = [
     words: ["How close things stand", "Printers and scanners"],
   },
   {
+    where: "Setup > Scanners and Printers",
+    address: "/setup/this-computer?view=network",
+    right: "Setup",
+    files: ["network/NetworkDevices.tsx"],
+    words: [
+      "Scanners",
+      "Printers",
+      "In the print system",
+      "Printers of the Windows app",
+      "One printer for all papers, on each computer",
+    ],
+  },
+  {
     where: "Setup > Program Links",
     address: "/setup/program-links",
     right: "Setup",
@@ -890,6 +903,7 @@ export const plain: readonly string[] = [
   "Scheduling",
   "Search",
   "Shared devices",
+  "What the scanner offers",
   "Sig",
   "Start Date",
   "Subject",

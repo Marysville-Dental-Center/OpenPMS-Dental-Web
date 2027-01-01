@@ -41,6 +41,7 @@ export const rights = [
 export const features = [
   ["/hl7msgs", "Hl7Interface"],
   ["/hl7msgs", "Hl7MedLab"],
+  ["/preferences", "NetworkScannersAndPrinters"],
 ];
 export const looks = [
   "/setup",
@@ -137,6 +138,7 @@ export const looks = [
   "/setup/hl7?Definition=9901",
   "/setup/hl7?view=messages",
   "/setup/this-computer",
+  "/setup/this-computer?view=network",
   "/setup/cards",
   "/setup/dictation",
   "/setup/dictation?view=words",
@@ -161,9 +163,10 @@ export const begin = ({ today }) => {
     return number ? number !== "5971" : query.get("JobType") !== "PredeterminationFollowUp";
   };
   // Workflow has settings of its own behind the same address.
-  const own = "GET /app/hl7/definitions";
+  const own = ["GET /app/hl7/definitions", "GET /app/printers/queues", "POST /app/scanners/test"];
   return (asked) => {
-    if (`${asked.method} ${asked.path}` === own) return { body: setup.routes[own]() };
+    const name = `${asked.method} ${asked.path}`;
+    if (own.includes(name)) return { body: setup.routes[name](0, asked.given) };
     return asked.query.get("Part") === "Workflow" || isOfWorkflow(asked) ? undefined : answer(asked);
   };
 };

@@ -135,6 +135,16 @@ const beside: Readonly<Record<string, readonly Entry[]>> = {
       isBuilt: true,
     },
   ],
+  // Instead of the printers and the scanner of each computer, File > Printer and Setup > Imaging > Scanning.
+  Imaging: [
+    {
+      name: "Scanners and Printers",
+      area: "Imaging",
+      address: "/setup/this-computer?view=network",
+      elsewhere: null,
+      isBuilt: true,
+    },
+  ],
   "Family / Insurance": [
     {
       name: "Clearinghouse Payers",
