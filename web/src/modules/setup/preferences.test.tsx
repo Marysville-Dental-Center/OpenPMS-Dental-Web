@@ -26,6 +26,7 @@ const seeing = (values: Record<string, string> = {}): See => ({
   now: (name) => values[name] ?? "",
   hasClinics: false,
   isProgramOn: () => false,
+  isWorksLinked: false,
   hasFees: () => true,
   isCode: (code) => code.startsWith("EX"),
 });

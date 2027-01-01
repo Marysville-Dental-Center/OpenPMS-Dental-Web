@@ -25,6 +25,7 @@ test("what the practice can't be saved with", () => {
     now: () => "",
     hasClinics: false,
     isProgramOn: () => false,
+    isWorksLinked: false,
     hasFees: (provider) => provider === 1,
     isCode: () => true,
   };
@@ -37,6 +38,24 @@ test("what the practice can't be saved with", () => {
   expect(fault("PracticeDefaultProv", "1")).toBeNull();
   expect(fault("PracticeDefaultProv", "2")).toMatch(/fee schedule/);
   expect(fault("InsBillingProv", "-1")).toBeNull();
+});
+
+test("whether it is a medical practice isn't asked where eClinicalWorks is linked, in its standalone mode it is", async () => {
+  const inMode = (PropertyValue: string) => ({
+    lists: {
+      Programs: [{ ProgramNum: 9904, ProgName: "eClinicalWorks", Enabled: true }],
+      ProgramProperties: [{ ProgramNum: 9904, PropertyDesc: "eClinicalWorksMode", PropertyValue }],
+    },
+  });
+  for (const [mode, isThere] of [
+    ["0", false],
+    ["1", true],
+    ["2", false],
+  ] as const) {
+    openAt("/setup/practice", inMode(mode));
+    await screen.findAllByLabelText("Phone");
+    expect(screen.queryByLabelText("Practice is Medical") !== null, mode).toBe(isThere);
+  }
 });
 
 test("the page saves what was changed, and the bank by itself", async () => {

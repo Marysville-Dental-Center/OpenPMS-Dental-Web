@@ -16,6 +16,7 @@ const see = (now: Record<string, string> = {}): See => ({
   now: (name) => now[name] ?? "",
   hasClinics: false,
   isProgramOn: () => false,
+  isWorksLinked: false,
   hasFees: () => true,
   isCode: () => true,
 });

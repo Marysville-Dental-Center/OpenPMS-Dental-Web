@@ -12,6 +12,7 @@ Name, addresses, defaults and bank of the practice: `FormPractice`. A page of se
 | Default Provider | There is always one, and they need a fee schedule | `FormPractice:160` |
 | Default Insurance Billing Provider | The default provider, whoever treats, or one certain provider | `FormPractice:95` |
 | Default Proc Place Service | Only with public health | `FormPractice:85` |
+| Practice is Medical | Not where eClinicalWorks is on in tight or full mode | `FormPractice:34` |
 | Bank | Isn't among the lists that everybody has: it is read and saved by itself | `FormPractice:60` |
 
 **Operations:** `listPreferences`, `savePreferences`. Right: `Setup`.

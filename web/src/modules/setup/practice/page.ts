@@ -85,7 +85,7 @@ export const practicePage: Page = {
           isShown: ({ now }) => now("EasyHidePublicHealth") !== "1",
         }),
         onOff("PracticeIsMedicalOnly", "Practice is Medical", {
-          isShown: ({ isProgramOn }) => !isProgramOn("eClinicalWorks"),
+          isShown: ({ isWorksLinked }) => !isWorksLinked,
         }),
       ],
     },

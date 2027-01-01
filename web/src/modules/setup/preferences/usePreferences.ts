@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { ApiError, ask as read } from "../../../api/client";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { isWorksLinked } from "../../../app/otherProgram";
 import { useUnsaved } from "../../../app/panel";
 import { type Permission, useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -44,6 +45,7 @@ export function usePreferences(right: Permission = "Setup", within?: string) {
     "ProcedureCodes",
     "RecallTypes",
     "Programs",
+    "ProgramProperties",
     "Clinics",
   );
   const [draft, setDraft] = useState<Draft>(none);
@@ -77,6 +79,7 @@ export function usePreferences(right: Permission = "Setup", within?: string) {
       now: of,
       hasClinics: of("EasyNoClinics") === "0",
       isProgramOn: (name) => lists?.Programs.some(({ ProgName, Enabled }) => ProgName === name && Enabled) ?? false,
+      isWorksLinked: lists !== undefined && isWorksLinked(lists),
       hasFees: (provider) => Boolean(lists?.Providers.find(({ ProvNum }) => ProvNum === provider)?.FeeSched),
       isCode: (code) => codeOf(lists?.ProcedureCodes ?? [], code) !== undefined,
     };

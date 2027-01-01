@@ -9,6 +9,8 @@ export interface See {
   now: (name: string) => string;
   hasClinics: boolean;
   isProgramOn: (name: string) => boolean;
+  /** eClinicalWorks is on, in tight or full mode. */
+  isWorksLinked: boolean;
   isCode: (code: string) => boolean;
   /** Whether the provider has a fee schedule. */
   hasFees: (provider: number) => boolean;
