@@ -2,6 +2,7 @@
 //! What the server must know to start. Everything else is a setting of the practice in Open PMS.
 
 use crate::{
+    hand::LONGEST,
     listen::Certificate,
     scans::Sizes,
     sign_in::{Directory, Tickets, Ways},
@@ -10,7 +11,7 @@ use rustls::{
     ClientConfig, RootCertStore,
     pki_types::{CertificateDer, pem::PemObject},
 };
-use std::{env, error::Error, net::SocketAddr, path::PathBuf, sync::Arc};
+use std::{env, error::Error, net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
 
 /// Where Ubuntu and Debian put Liberation and Carlito.
 const FONTS: &str = "/usr/share/fonts/truetype/liberation:/usr/share/fonts/truetype/crosextra";
@@ -28,6 +29,8 @@ pub struct Settings {
     pub fonts: Vec<PathBuf>,
     /// The print system of this computer.
     pub print_system: SocketAddr,
+    /// So long a patient may have a browser that was handed over.
+    pub longest_hand: Duration,
     /// The file with the pairings of helpers. Without it none can come in.
     #[cfg(feature = "helper")]
     pub helpers: Option<PathBuf>,
@@ -77,6 +80,7 @@ impl Settings {
             scans: scans(given("OPENPMS_WEB_SCAN_MB"), given("OPENPMS_WEB_SCANS_MB"))?,
             fonts: env::split_paths(&given("OPENPMS_WEB_FONTS").unwrap_or_else(|| FONTS.into())).collect(),
             print_system: print_system(given("OPENPMS_WEB_PRINT_SYSTEM"))?,
+            longest_hand: longest_hand(given("OPENPMS_WEB_HAND_MINUTES").as_deref())?,
             names,
             api: needed("OPENPMS_API_ADDRESS")?,
             authority: needed("OPENPMS_API_AUTHORITY")?.into(),
@@ -103,6 +107,13 @@ fn scans(one: Option<String>, all: Option<String>) -> Result<Sizes, Fault> {
 fn print_system(given: Option<String>) -> Result<SocketAddr, Fault> {
     let address = given.as_deref().unwrap_or("127.0.0.1:631").trim().parse::<SocketAddr>().ok().filter(|address| address.ip().is_loopback());
     address.ok_or_else(|| "OPENPMS_WEB_PRINT_SYSTEM must be an address of this computer with its port, such as 127.0.0.1:631.".into())
+}
+
+/// From a minute to as long as a session can last.
+fn longest_hand(minutes: Option<&str>) -> Result<Duration, Fault> {
+    let Some(minutes) = minutes else { return Ok(LONGEST) };
+    let minutes = minutes.trim().parse::<u64>().ok().filter(|minutes| (1..=720).contains(minutes));
+    minutes.map(|minutes| Duration::from_secs(minutes * 60)).ok_or_else(|| "OPENPMS_WEB_HAND_MINUTES is a whole number from 1 to 720.".into())
 }
 
 /// Other computers reach the server only with HTTPS, and a test build never.

@@ -123,18 +123,19 @@ asks with this browser's cookie. Why: [design.md, 3.6](design.md#36-in-a-patient
 
 | Request | Body | Answer |
 |---|---|---|
-| `GET /app/session` | | `"CanHandOver": true`: this server can hold it so. Without that the page doesn't offer it |
-| `POST /app/hand` | `{ "Save": { "Method": "POST", "Address": "/treatplans/4/Sign" }, "Reads": ["/documents/7/File"] }` | 200 `Session` with `"InHand": true`. 400 `not_to_hand_over` |
+| `GET /app/session` | | `"CanHandOver": true`: this server can hold it so, and people can sign in with name and password, without which nobody would get it back. Otherwise the page doesn't offer it |
+| `POST /app/hand` | `{ "Saves": [{ "Method": "POST", "Address": "/treatplans/4/Sign" }], "Reads": ["/documents/7/File"] }` | 200 `Session` with `"InHand": true`. 400 `not_to_hand_over` |
 
-- **The addresses** are those after `/api/v1`, with their query, exactly as the page will ask them: one save, and at most 20 reads (`GET`). Each has to be on the list of operations. So it is
-  this record and no other.
-- **What is answered in hand:** the save, these reads, `GET /app/session`, `GET` and `POST /app/signin`, and `POST /app/signout`. Everything else is 403 `in_hand`, also the live changes, in
+- **The addresses** are those after `/api/v1`, with their query, exactly as the page will ask them: one save, or up to five of which the patient does one, such as the options of a
+  treatment; and at most 20 reads (`GET`). Each has to be on the list of operations. So it is these records and no others.
+- **What is answered in hand:** one of the saves, these reads, `GET /app/session`, `POST /app/active`, `GET` and `POST /app/signin`, and `POST /app/signout`. Everything else is 403 `in_hand`, also the live changes, in
   each tab. An open stream gets `session` with `{ "Is": "InHand" }` and ends.
 - **The save goes alone:** without `Openpms-Screen`, as a screen is another read, and without a second person; whoever had signed in for a signature is signed out.
-- **It is done once,** when an answer says so (2xx). After that it is 403 `in_hand` too. Refused (such as 412 or 422), it can be sent again, changed or not. When no answer says what became of it
-  (`save_in_doubt`, a 409, a 5xx), only the very same may go again: the same `Idempotency-Key` and the same content, which the API does once.
+- **One save is done, and once,** when an answer says so (2xx). After that all of them are 403 `in_hand` too. Refused (such as 412 or 422), it can be sent again, changed or not. When no answer says what became of it
+  (`save_in_doubt`, a 409, a 5xx), only the very same may go again, and none of the others: the same `Idempotency-Key` and the same content, which the API does once.
 - **Nothing changes it or takes it back.** The page's **Give back** is `POST /app/signout`, and then the sign-in of somebody of the staff. If the server can't be reached at that moment, the
-  session is still in hand, and ends by itself after the practice's time without use.
+  session is still in hand, and ends by itself.
+- **It ends** after the practice's time without use, which `POST /app/active` begins anew for one who reads long, and after 30 minutes at the latest (`OPENPMS_WEB_HAND_MINUTES`), with `EndedReason` `InHand`.
 - **The browser stays held** after the session's end, and after a restart of the web server, until somebody signs in there with name and password. It has a cookie for that, `__Host-in-hand`,
   as closed as the session's (`HttpOnly`, `Secure`, `SameSite=Strict`), for 12 hours. Meanwhile `GET /app/signin` has no `"Windows"` among its `Ways`, and `GET /app/signin/windows` is 403
   `in_hand`: a Windows account says who signed in to the computer, and not who holds it.
@@ -441,6 +442,7 @@ Everything is given in the environment. There is no settings file yet.
 | `OPENPMS_DIRECTORY_DOMAIN` | The domain's short name, as before the `\` in `EXAMPLE\anna` |
 | `OPENPMS_DIRECTORY_AUTHORITY` | File (PEM) of the authority that the directory's certificate comes from |
 | `OPENPMS_KERBEROS_REALM` | For the Windows account without typing: the domain as Kerberos writes it, `EXAMPLE.COM`. `KRB5_KTNAME` names the key table with the key of `HTTP/<first of OPENPMS_WEB_NAMES>`. Only in a program built with `--features kerberos` |
+| `OPENPMS_WEB_HAND_MINUTES` | How long a patient may have a browser that was handed over, 30 if nothing is said; 1 to 720 |
 | `OPENPMS_WEB_HELPERS` | Only in a program built with the feature `helper`: the file with the pairings of helpers, which the server writes. Without it no helper can come in. Needs HTTPS |
 | `OPENPMS_WEB_FONTS` | The folders with the fonts for papers, with `:` between them. If nothing is said, those of Ubuntu's packages `fonts-liberation` and `fonts-crosextra-carlito`. A practice's own fonts go into a folder that is added here |
 | `OPENPMS_WEB_PRINT_SYSTEM` | The print system (CUPS) of this computer, `127.0.0.1:631` if nothing is said |

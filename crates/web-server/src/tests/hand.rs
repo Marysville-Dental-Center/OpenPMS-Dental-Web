@@ -8,7 +8,7 @@ const SIGN: &str = "/api/v1/treatplans/4/Sign";
 const TICKET: &str = "Negotiate YW5uYUBFWEFNUExFLlRFU1Q=";
 
 /// What was handed over in these tests: plan 4 to sign, with one file to look at.
-const HANDED: &str = r#"{"Save":{"Method":"POST","Address":"/treatplans/4/Sign"},"Reads":["/documents/1/File?Size=2"]}"#;
+const HANDED: &str = r#"{"Saves":[{"Method":"POST","Address":"/treatplans/4/Sign"}],"Reads":["/documents/1/File?Size=2"]}"#;
 
 fn json_body(headers: &mut HeaderMap) {
     headers.insert("content-type", "application/json".parse().expect("a value"));
@@ -188,7 +188,6 @@ async fn in_hand_only_the_paper_and_its_save_are_answered() {
         (Method::GET, "/app/images/1/Full"),
         (Method::GET, "/app/images/1/Small"),
         (Method::GET, &events),
-        (Method::POST, "/app/active"),
         (Method::POST, "/app/signers"),
         (Method::POST, "/app/hand"),
     ] {
@@ -239,13 +238,14 @@ async fn in_hand_a_save_is_done_only_when_an_answer_says_so() {
 async fn only_what_the_page_may_ask_is_handed_over() {
     let trial = signed_in().await;
     for body in [
-        r#"{"Save":{"Method":"GET","Address":"/auth/me"}}"#,
-        r#"{"Save":{"Method":"POST","Address":"/auth/sessions"}}"#,
-        r#"{"Save":{"Method":"POST","Address":"/patients/Search"}}"#,
-        r#"{"Save":{"Method":"POST","Address":"/documents/Files"}}"#,
-        r#"{"Save":{"Method":"POST","Address":"/treatplans/4/Sign"},"Reads":["/events"]}"#,
-        r#"{"Save":{"Method":"POST","Address":"/treatplans/4/Sign"},"Reads":["/treatplans/4/Sign"]}"#,
-        r#"{"Save":{"Method":"","Address":""}}"#,
+        r#"{"Saves":[{"Method":"GET","Address":"/auth/me"}]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/auth/sessions"}]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/patients/Search"}]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/documents/Files"}]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/treatplans/4/Sign"}],"Reads":["/events"]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/treatplans/4/Sign"}],"Reads":["/treatplans/4/Sign"]}"#,
+        r#"{"Saves":[{"Method":"","Address":""}]}"#,
+        r#"{"Saves":[]}"#,
     ] {
         assert_eq!(code(trial.hand_over(body).await).await, is(400, "not_to_hand_over"), "{body}");
     }
@@ -297,4 +297,48 @@ async fn neither_its_end_nor_a_restart_opens_it() {
     assert_eq!(code(fresh.ask(Method::GET, "/app/session", cookie).await).await, is(401, "not_signed_in"));
     assert_eq!(fresh.windows(&held).await, (false, StatusCode::FORBIDDEN));
     assert_eq!(fresh.type_in(&held).await.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn of_several_saves_one_is_done() {
+    let trial = signed_in().await;
+    let two = r#"{"Saves":[{"Method":"POST","Address":"/treatplans/4/Sign"},{"Method":"POST","Address":"/treatplans/5/Sign"}]}"#;
+    assert_eq!(trial.hand_over(two).await.status(), StatusCode::OK);
+    let save = async |plan: u32, key: &'static str| {
+        let set = |headers: &mut HeaderMap| drop(headers.insert("idempotency-key", key.parse().expect("a value")));
+        trial.ask(Method::POST, &format!("/api/v1/treatplans/{plan}/Sign"), set).await
+    };
+    // Refused: either may come next. In doubt: only the same.
+    trial.made(|asked| asked.answers = vec![412, 0]);
+    assert_eq!(save(4, "k1").await.status().as_u16(), 412);
+    assert_eq!(code(save(5, "k2").await).await, is(504, "save_in_doubt"));
+    assert_eq!(code(save(4, "k2").await).await, is(403, "in_hand"), "the other one is closed meanwhile");
+    assert_eq!(save(5, "k2").await.status(), StatusCode::OK);
+    for plan in [4, 5] {
+        assert_eq!(code(save(plan, "k3").await).await, is(403, "in_hand"));
+    }
+
+    let trial = signed_in().await;
+    let six = r#"{"Saves":[{"Method":"POST","Address":"/treatplans/1/Sign"},{"Method":"POST","Address":"/treatplans/2/Sign"},{"Method":"POST","Address":"/treatplans/3/Sign"},{"Method":"POST","Address":"/treatplans/4/Sign"},{"Method":"POST","Address":"/treatplans/5/Sign"},{"Method":"POST","Address":"/treatplans/6/Sign"}]}"#;
+    assert_eq!(code(trial.hand_over(six).await).await, is(400, "not_to_hand_over"));
+}
+
+#[tokio::test]
+async fn who_reads_long_stays_and_not_for_ever() {
+    let trial = before_with(|app| app.hands = Hands::new(Duration::from_millis(300))).await;
+    assert_eq!(trial.hand_over(HANDED).await.status(), StatusCode::OK);
+    assert_eq!(trial.ask(Method::POST, "/app/active", |_| ()).await.status(), StatusCode::NO_CONTENT);
+    timeout(Duration::from_secs(5), trial.app.sessions.all()[0].over()).await.expect("it ends by itself");
+    let ended = content(trial.ask(Method::GET, "/app/session", |_| ()).await).await;
+    assert_eq!((&ended["code"], &ended["EndedReason"]), (&json!("session_ended"), &json!("InHand")));
+    assert_eq!(trial.windows(&trial.cookie).await, (false, StatusCode::FORBIDDEN), "still held");
+}
+
+#[cfg(not(feature = "trial"))]
+#[tokio::test]
+async fn nothing_is_handed_over_where_nobody_could_take_it_back() {
+    let trial = before_with(|app| app.ways.directory = None).await;
+    assert_eq!(content(trial.ask(Method::GET, "/app/session", |_| ()).await).await["CanHandOver"], false);
+    assert_eq!(code(trial.hand_over(HANDED).await).await, is(400, "not_to_hand_over"));
+    assert_eq!(trial.ask(Method::GET, "/api/v1/auth/me", |_| ()).await.status(), StatusCode::OK);
 }

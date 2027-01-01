@@ -112,7 +112,6 @@ impl Session {
             "EndsAt": self.ends_at,
             "IdleMinutes": self.idle.map(|idle| idle.as_secs().div_ceil(60)),
             "Workstation": { "Name": self.computer, "IsShared": false, "HasHelper": false },
-            "CanHandOver": true,
             "InHand": self.hand.get().is_some(),
             "Version": env!("CARGO_PKG_VERSION"),
         })

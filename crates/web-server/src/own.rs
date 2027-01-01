@@ -49,7 +49,7 @@ pub fn noted(answer: impl IntoResponse, what: &'static str, session: Option<&Ses
 
 async fn session(State(app): Shared, headers: HeaderMap) -> Response {
     match guard::signed_in_or_in_hand(&app, &headers, None) {
-        Ok(session) => noted(Json(session.shown()), "session", Some(&session)),
+        Ok(session) => noted(Json(hand::shown(&app, &session)), "session", Some(&session)),
         Err(refusal) => noted(refusal, "session", None),
     }
 }
@@ -75,7 +75,7 @@ pub async fn begin(app: &App, headers: &HeaderMap, from: IpAddr, new: Session) -
         let _ = before.sign_out(&app.api, "SignedOut").await;
     }
     let session = app.sessions.add(new, &app.api);
-    let mut answer = noted(Json(session.shown()), "sign in", Some(&session));
+    let mut answer = noted(Json(hand::shown(app, &session)), "sign in", Some(&session));
     set_cookie(&mut answer, session.cookie(), "");
     hand::back(app, headers, from, &mut answer);
     answer
@@ -96,8 +96,9 @@ async fn sign_out(State(app): Shared, headers: HeaderMap) -> Result<Response, Re
     Ok(answer)
 }
 
+/// Also in a patient's hands: who reads long isn't signed out meanwhile. That has its own longest time.
 async fn active(State(app): Shared, headers: HeaderMap) -> Result<Response, Refusal> {
-    let session = guard::from_page(&app, &Method::POST, &headers)?;
+    let session = guard::from_page_or_in_hand(&app, &Method::POST, &headers)?;
     session.active(&app.api).await?;
     Ok(noted(StatusCode::NO_CONTENT, "active", Some(&session)))
 }

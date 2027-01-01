@@ -229,9 +229,9 @@ and the page shows what is so**: what a page covers is still there for whoever a
 
 | Question | Decided |
 |---|---|
-| What can be asked | One save of one record, and the reads that the paper needs, all named by the staff's page at the moment of handing over. Nothing else, in no tab and for no program |
+| What can be asked | One save of one record, or one of up to five between which the patient chooses, and the reads that the paper needs, all named by the staff's page at the moment of handing over. Nothing else, in no tab and for no program |
 | How often | Until an answer says that it is done. In doubt only the very same again, so that nothing else is signed in place of a lost answer |
-| How it ends | With the session. There is no request that takes it back, as the patient could send it too |
+| How it ends | With the session: when it is given back, after the practice's time without use, and after 30 minutes at the latest. There is no request that takes it back, as the patient could send it too |
 | Who gets the browser back | Somebody of the staff who signs in with name and password. The Windows account of the computer isn't taken there, as it says nothing about who holds it now |
 | What remembers it | The session; the browser, by a mark that scripts can't read, so that neither the session's end nor a restart opens it; and the address, only to leave out the Windows account for another browser on that computer |
 | What an address never does | Refuse name and password. Many computers can come from one address, and a tablet that was forgotten in a patient's hands must not keep others out |

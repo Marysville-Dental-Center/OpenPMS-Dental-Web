@@ -437,7 +437,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
     let address = format!("http://{}", listener.local_addr().expect("an address"));
     tokio::spawn(async move { axum::serve(listener, api).await });
 
-    let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true, scans, prints, desk());
+    let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true, scans, prints, desk(), Hands::new(LONGEST));
     let issued: Issued = serde_json::from_value(tokens(0)).expect("as the API writes it");
     Trial::of(app, made, &issued)
 }
@@ -683,9 +683,14 @@ async fn too_much_is_refused_and_the_rest_is_the_page() {
 
 /// The same people, before an API at another address.
 async fn before(address: &str) -> Trial {
+    before_with(|app| app.api = Api::plain(address, SHORT)).await
+}
+
+/// The same people at a server that is another in something.
+async fn before_with(change: impl FnOnce(&mut App)) -> Trial {
     let trial = signed_in().await;
-    let app = App {
-        api: Api::plain(address, SHORT),
+    let mut app = App {
+        api: trial.app.api.clone(),
         sessions: Arc::clone(&trial.app.sessions),
         operations: crate::Operations::listed(),
         names: trial.app.names.clone(),
@@ -695,8 +700,9 @@ async fn before(address: &str) -> Trial {
         scans: Arc::clone(&trial.app.scans),
         prints: no_printers(),
         papers: desk(),
-        hands: crate::hand::Hands::default(),
+        hands: Hands::new(LONGEST),
     };
+    change(&mut app);
     Trial { app: Arc::new(app), ..trial }
 }
 

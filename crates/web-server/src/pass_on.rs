@@ -48,7 +48,8 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
     let operation = app.operations.find(&head.method, path).ok_or_else(Refusal::not_allowed)?;
     let path = head.uri.query().map_or_else(|| path.to_owned(), |query| format!("{path}?{query}"));
     let hand = session.hand();
-    if hand.is_some_and(|hand| !hand.knows(&head.method, &path)) {
+    let save = hand.and_then(|hand| hand.save(&head.method, &path));
+    if hand.is_some_and(|hand| save.is_none() && !hand.reads(&head.method, &path)) {
         return Err(Refusal::in_hand());
     }
     let signers = signers::named(&session, &head.headers, operation.saves)?;
@@ -92,9 +93,9 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
             http::Request::from_parts(parts, content)
         };
         let key = head.headers.get("idempotency-key");
-        let on_its_way = match hand {
-            Some(hand) if operation.saves => Some(hand.send(key, &content).await?),
-            _ => None,
+        let on_its_way = match hand.zip(save) {
+            Some((hand, save)) => Some(hand.send(save, key, &content).await?),
+            None => None,
         };
         let mut sent = app.api.send(make(), &path, Some(&token)).await;
         let mut ended = None;
