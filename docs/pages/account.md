@@ -637,7 +637,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 
 Until its phase a button stands in its place and says that it comes later.
 
-**Built:** all but the following. **Not here yet**, each says so where it stands: the entries for attachments in the menu of a claim's row, an old questionnaire of the Communications Log, and quick notes in the two notes.
+**Built:** all but the following. **Not here yet**, each says so where it stands: the entries for attachments in the menu of a claim's row, and an old questionnaire of the Communications Log.
 
 ## 7. Where each old function went
 
@@ -710,7 +710,7 @@ Until its phase a button stands in its place and says that it comes later.
 | 63 | Service Date View details | In that view |
 | 64 | Fam Urgent Fin Note | Right column, in place |
 | 65 | Family Financial Notes | Right column, in place |
-| 66 | Quick notes in both notes | Same, in the shared note field, which doesn't have them yet |
+| 66 | Quick notes in both notes | Same, in the shared note field: **Insert**, Ctrl+Q, or `?` with an abbreviation |
 | 67 | Hover on Unearned | Hover, click or Enter |
 | 68 | Hover on InsEst | Same |
 | 69 | Hover on Ins Rem | Same |

@@ -7,9 +7,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { Frame } from "../../app/Frame";
+import { NoteTools } from "../../app/NoteTools";
 import type * as Places from "../../app/places";
 import { upright } from "../../app/useMedia";
 import { shortDate } from "../../ui/dates";
+import { NoteHelp } from "../../ui/noteHelp";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 // The frame loads it when it is needed; here it is there from the beginning, so that no test waits for it.
 import "./pages/account";
@@ -407,6 +409,42 @@ const writing = async (name: string) => {
   fireEvent.click(await screen.findByRole("button", { name: `Edit ${name}` }));
   return screen.getByLabelText(name) as HTMLTextAreaElement;
 };
+
+test("a quick note goes into a financial note, and looking for it doesn't count as leaving the field", async () => {
+  withNotes();
+  Object.assign(rows, {
+    QuickPasteCats: [
+      { QuickPasteCatNum: 1, Description: "Visits", ItemOrder: 0, DefaultForTypes: "" },
+      { QuickPasteCatNum: 2, Description: "Money", ItemOrder: 1, DefaultForTypes: "20" },
+    ],
+    QuickPasteNotes: [
+      { QuickPasteNoteNum: 1, QuickPasteCatNum: 2, ItemOrder: 0, Abbreviation: "pm", Note: "Pays on Mondays" },
+    ],
+  });
+  window.history.replaceState(null, "", "/patients/912/account");
+  render(
+    <NoteHelp value={NoteTools}>
+      <Frame />
+    </NoteHelp>,
+  );
+  const field = await writing("Family Financial Notes");
+  const section = screen.getByRole("region", { name: "Family Financial Notes, being written" });
+  fireEvent.click(within(section).getByRole("button", { name: /^Insert/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Insert Quick Paste Note/ }));
+  const box = await screen.findByRole("dialog", { name: "Quick Paste Notes" });
+  expect(section.contains(box)).toBe(true);
+  // Beside the words in it, where nothing takes the focus but what is around it.
+  fireEvent.blur(await within(box).findByRole("combobox", { name: "Search Quick Paste Notes" }), {
+    relatedTarget: box.closest("[tabindex]"),
+  });
+  fireEvent.click(within(box).getByRole("option", { name: /Pays on Mondays/ }));
+  await waitFor(() => expect(field.value).toContain("Pays on Mondays"));
+  expect(field.isConnected).toBe(true);
+  expect(noted).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "Save Family Financial Notes" }));
+  await waitFor(() => expect(noted).toHaveLength(1));
+  expect(noted[0]?.body).toEqual({ FamFinancial: expect.stringContaining("Pays on Mondays") });
+});
 
 test("the two notes are the guarantor's whoever is open: leaving the field saves, and only what was changed goes out", async () => {
   withNotes();

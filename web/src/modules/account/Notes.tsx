@@ -132,7 +132,8 @@ function Note({
       </div>
     );
   return (
-    <section aria-label={`${name}, being written`} onBlur={leave}>
+    // A click beside the words of the quick notes stays in here, and doesn't leave the note.
+    <section aria-label={`${name}, being written`} tabIndex={-1} onBlur={leave}>
       <div ref={field}>
         <NoteField kind="FinancialNotes" label={name} rows={6} value={typed} readOnly={isSaving} onChange={setTyped} />
       </div>
