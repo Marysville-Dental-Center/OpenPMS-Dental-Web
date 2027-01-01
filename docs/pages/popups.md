@@ -24,6 +24,7 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 | OK | It doesn't come again for 10 minutes in this window |
 | Disable for | 10 minutes, an hour, or up to a day, in this window. Nothing of it is stored: who loads the page again sees it again. For good: on all computers, for who wrote it or with `PopupEdit` |
 | New popup, Edit | Text, for whom, until when. A new one ends after the time that the practice has set (`PopupsDisableTimeSpan`). Another text keeps the old one in the audit trail |
+| Audit Trail | Every text that the popup had, each with who wrote it, the time of the change, the level and the end. The newest stands first; the window has the oldest first |
 | Delete | It can be seen with **Show Deleted**, so nobody is asked |
 | A task: Open, Done, Later | Done has **Undo**. Later only takes the card away |
 
@@ -39,6 +40,7 @@ event `task.popup`.
 | What | Why |
 |---|---|
 | Disabling for some minutes on all computers | A popup has one time in the database, from which on it is disabled for good. With the server after 1.0.0, if it is wanted |
+| Typing into the text of the card itself | **Edit** in the card opens that popup in the panel, where its text, for whom it is and until when are changed together |
 | Popups of automations in the panel | They only show where the automation runs, see above |
 | Sorting the panel by a column | It is a list in the order of the window, without columns |
 | Quick pastes in the text | They are only kept in Setup so far |
