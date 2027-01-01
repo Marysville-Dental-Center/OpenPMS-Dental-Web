@@ -1,5 +1,5 @@
 {
-  "about": "What an eForm shows with these answers, and what is missing: what web/src/modules/forms/eform/rules.ts and the web server's papers must both make of it, after EFormFields.SetIsHiddenConditFlags, EForms.ValidateRequired and Validate of the Windows app. Written by hand. Fields are as the API has them (EFormField); what is left out is empty or false. day: the day by which ages count, 2026-12-31 where none is named. IsMinor: as getEFormWhole says it; left out where the API doesn't. Signed: the boxes that are signed. pages: each page on which something shows, with its number and the rows of fields that stand side by side. missing: what a save asks for. unseen: fields that have an answer and don't show.",
+  "about": "What an eForm shows with these answers, and what is missing: what web/src/modules/forms/eform/rules.ts and the web server's papers must both make of it, after EFormFields.SetIsHiddenConditFlags, EForms.ValidateRequired and Validate of the Windows app. Written by hand. Fields are as the API has them (EFormField); what is left out is empty or false. day: the day by which an age counts that hangs on a date field (<18): today for a form that isn't signed, and the form's own day (DateTimeShown) once it is signed; 2026-12-31 where none is named. IsMinor: whether the patient was a minor on the form's own day, signed or not, as getEFormWhole says it; it never depends on day, and is left out where the API doesn't say it. Signed: the boxes that are signed. pages: each page on which something shows, with its number and the rows of fields that stand side by side. missing: what a save asks for. unseen: fields that have an answer and don't show.",
   "cases": [
     {
       "name": "a box that isn't checked hides its question, and that one the next; both answers are kept",
@@ -638,6 +638,94 @@
       "unseen": []
     },
     {
+      "name": "a minor on the form's own day who is 18 today, not signed: the question for minors shows, the one by the birth date doesn't",
+      "IsMinor": true,
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "DateField",
+          "ValueLabel": "Birthdate",
+          "ValueString": "12/31/2008"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "Jon Demo",
+          "ConditionalParent": "Birthdate",
+          "ConditionalValue": "<18"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Guardian signs",
+          "ValueString": "X",
+          "ConditionalParent": "{PatientIsMinor}",
+          "ConditionalValue": ""
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [3]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": [2]
+    },
+    {
+      "name": "the same form once it is signed: the birth date counts by the form's own day too, and both show",
+      "IsMinor": true,
+      "Signed": [4],
+      "day": "2026-12-30",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "DateField",
+          "ValueLabel": "Birthdate",
+          "ValueString": "12/31/2008"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "Jon Demo",
+          "ConditionalParent": "Birthdate",
+          "ConditionalValue": "<18"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Guardian signs",
+          "ValueString": "X",
+          "ConditionalParent": "{PatientIsMinor}",
+          "ConditionalValue": ""
+        },
+        {
+          "EFormFieldNum": 4,
+          "FieldType": "SigBox",
+          "ValueLabel": "Signature",
+          "ValueString": "0"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2],
+            [3],
+            [4]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
       "name": "for somebody who is no minor it is hidden with all that hangs on it, and not required",
       "IsMinor": false,
       "Fields": [
@@ -1226,7 +1314,7 @@
       "unseen": []
     },
     {
-      "name": "what stood beside a hidden one moves up",
+      "name": "what stands beside a hidden one keeps its row, and doesn't go up to the one before",
       "Fields": [
         {
           "EFormFieldNum": 1,
@@ -1254,7 +1342,216 @@
         {
           "number": 1,
           "rows": [
+            [1],
+            [3]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "when that one shows again, they stand in one row",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Other?",
+          "ValueString": "X"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Which",
+          "ValueString": "",
+          "ConditionalParent": "Other?",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Since",
+          "ValueString": "",
+          "IsHorizStacking": true
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2, 3]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "one that is hidden between two others: these stay side by side",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Other?",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Which",
+          "ValueString": "",
+          "IsHorizStacking": true,
+          "ConditionalParent": "Other?",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Since",
+          "ValueString": "",
+          "IsHorizStacking": true
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
             [1, 3]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "a row of which all is hidden isn't there",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Other?",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Which",
+          "ValueString": "",
+          "ConditionalParent": "Other?",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Since",
+          "ValueString": "",
+          "IsHorizStacking": true,
+          "ConditionalParent": "Other?",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 4,
+          "FieldType": "TextField",
+          "ValueLabel": "City",
+          "ValueString": ""
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [4]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "a person of the family and an insurance have a row of their own, and so has what comes after them",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "TextField",
+          "ValueLabel": "Name",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "PatientList",
+          "ValueLabel": "{\"Label\":\"Subscriber\"}",
+          "ValueString": "",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Phone",
+          "ValueString": "",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 4,
+          "FieldType": "InsPick",
+          "ValueLabel": "Insurance",
+          "ValueString": "",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 5,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Agree",
+          "ValueString": "",
+          "IsHorizStacking": true
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2],
+            [3],
+            [4],
+            [5]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "choices stand side by side like texts",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "TextField",
+          "ValueLabel": "Name",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "RadioButtons",
+          "ValueLabel": "Gender",
+          "ValueString": "",
+          "PickListVis": "A|B",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "Label",
+          "ValueLabel": "Words",
+          "ValueString": "",
+          "IsHorizStacking": true
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1, 2, 3]
           ]
         }
       ],

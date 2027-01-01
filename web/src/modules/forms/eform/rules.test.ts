@@ -12,6 +12,7 @@ import {
   medicationWords,
   pagesOf,
   unseenIn,
+  widthsOf,
 } from "./rules";
 
 interface Case {
@@ -72,4 +73,38 @@ test("what a patient reads and what is stored are two things where the choice ha
     { text: "Other", stored: "Other" },
     { text: "Nonbinary", stored: "Other" },
   ]);
+});
+
+test("a field has its part of the whole row, whatever shows of it", () => {
+  const field = (EFormFieldNum: number, more: object) => ({ EFormFieldNum, FieldType: "TextField" as const, ...more });
+  const beside = { IsHorizStacking: true };
+  const part = (Width: number) => ({ IsWidthPercentage: true, Width });
+  const { fields } = openedOf(
+    {
+      EForm: {},
+      Fields: [
+        field(1, { ...part(50), MinWidth: 115 }),
+        field(2, { ...part(30), ...beside }),
+        field(3, part(150)),
+        field(4, { ...part(50), ...beside }),
+        field(5, { Width: 230 }),
+        field(6, beside),
+        field(7, {}),
+      ],
+      Signatures: [],
+      IsAutoImportDue: false,
+    },
+    null,
+  );
+  // Nothing about what is hidden goes into it, so nothing of it changes while somebody fills.
+  expect(Object.fromEntries(widthsOf(fields))).toEqual({
+    1: { part: 0.5, least: 10 },
+    2: { part: 0.3, least: 0 },
+    // More than all of the row is made to fit.
+    3: { part: 0.75, least: 0 },
+    4: { part: 0.25, least: 0 },
+    5: { letters: 20 },
+    6: { letters: 100 / 11.5 },
+    7: { part: 1, least: 0 },
+  });
 });

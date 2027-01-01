@@ -81,9 +81,15 @@ function isMet(parent: Field, answer: string, condition: string, on: Day): boole
 
 /** What one knows of the patient for it. */
 export interface Patient {
-  /** On the day of the form, as the API says it. `null`: of nobody whose age is known. `undefined`: a server that doesn't say. */
+  /**
+   * On the form's own day (`DateTimeShown`), signed or not, and only ever as the API says it. `null`: of nobody whose age is known. `undefined`: a
+   * server that doesn't say.
+   */
   isMinor: boolean | null | undefined;
-  /** By which ages count: today while somebody fills it, and the form's own day once it is signed, so that it shows what was signed. */
+  /**
+   * Only for an age that hangs on a date field ("<18"): today while the form isn't signed, and its own day once it is, so that it shows what was
+   * signed.
+   */
   day: Day;
 }
 export const isForMinors = ({ ConditionalParent }: Field): boolean => ConditionalParent === minor;
@@ -115,34 +121,74 @@ export function hiddenIn(fields: readonly Field[], answers: Answers, { isMinor, 
 
 // ---- Pages and rows ----------------------------------------------------------------------------------------------------------------------
 
-const alone: readonly Field["FieldType"][] = ["SigBox", "PageBreak", "MedicationList"];
+/** Only these stand side by side. Each other kind has a row of its own, and so has what comes after it. */
+const canShare: readonly Field["FieldType"][] = ["TextField", "DateField", "CheckBox", "RadioButtons", "Label"];
 export interface Page {
   /** From 1, as the form has them: one of which nothing shows keeps its number. */
   number: number;
   /** What stands side by side where there is room. */
   rows: readonly (readonly Field[])[];
 }
-/** The pages of which something shows. */
-export function pagesOf(fields: readonly Field[], hidden: ReadonlySet<string>): readonly Page[] {
+/** All of them, with the hidden ones. */
+function allPagesOf(fields: readonly Field[]): readonly Page[] {
   let now: { number: number; rows: Field[][] } = { number: 1, rows: [] };
   const pages = [now];
+  let before: Field | undefined;
   for (const field of fields) {
     if (field.FieldType === "PageBreak") {
       now = { number: now.number + 1, rows: [] };
       pages.push(now);
-      continue;
+    } else {
+      const isBeside =
+        field.IsHorizStacking &&
+        canShare.includes(field.FieldType) &&
+        before !== undefined &&
+        canShare.includes(before.FieldType);
+      if (isBeside) now.rows.at(-1)?.push(field);
+      else now.rows.push([field]);
     }
-    if (hidden.has(field.key)) continue;
-    const row = now.rows.at(-1);
-    const isBeside =
-      field.IsHorizStacking &&
-      !alone.includes(field.FieldType) &&
-      row !== undefined &&
-      !row.some((one) => alone.includes(one.FieldType));
-    if (isBeside) row.push(field);
-    else now.rows.push([field]);
+    before = field;
   }
-  return pages.filter(({ rows }) => rows.length > 0);
+  return pages;
+}
+/**
+ * The pages of which something shows. The rows are made of all fields, and the hidden ones are taken out afterwards: so nothing goes up to another row
+ * when an answer hides what stood before it, and nothing moves when that shows again (RefreshLayout, then SetVisibilities in CtrlEFormFill).
+ */
+export const pagesOf = (fields: readonly Field[], hidden: ReadonlySet<string>): readonly Page[] =>
+  allPagesOf(fields)
+    .map(({ number, rows }) => ({
+      number,
+      rows: rows.map((row) => row.filter(({ key }) => !hidden.has(key))).filter((row) => row.length > 0),
+    }))
+    .filter(({ rows }) => rows.length > 0);
+
+/** How wide a field is where there is room: a part of the page, and at least so many letters of the usual size; or just so many letters. */
+export type Width = { part: number; least: number } | { letters: number };
+/** The old program's widths are in units of which a letter of the usual size has so many. */
+const unit = 11.5;
+/** By key. Worked out over the whole row, also over what is hidden in it: so a field keeps its width when the one beside it goes, and nothing jumps. */
+export function widthsOf(fields: readonly Field[]): ReadonlyMap<string, Width> {
+  const widths = new Map<string, Width>();
+  for (const { rows } of allPagesOf(fields))
+    for (const row of rows) {
+      const count = row.length;
+      const inParts = row.filter((one) => one.IsWidthPercentage).length;
+      // A row is of one kind. Where both are in it, the more frequent one counts.
+      const isInParts = inParts > 0 && inParts >= count - inParts;
+      const partOf = (one: Field) => one.Width || 100;
+      const all = Math.max(
+        100,
+        row.reduce((sum, one) => sum + partOf(one), 0),
+      );
+      for (const one of row) {
+        const isAll = count === 1 && one.Width === 0;
+        if (isInParts || isAll)
+          widths.set(one.key, { part: isAll ? 1 : partOf(one) / all, least: isInParts ? one.MinWidth / unit : 0 });
+        else widths.set(one.key, { letters: (one.Width || 100) / unit });
+      }
+    }
+  return widths;
 }
 
 // ---- Lists of medications -----------------------------------------------------------------------------------------------------------------
@@ -259,7 +305,7 @@ export function faultsIn(
   return faults;
 }
 
-/** Answers whose questions don't show any more. The form keeps them, and they are never taken over into the chart. */
+/** Answers whose questions don't show any more. The form keeps them. What is imported by itself leaves them out; the import window names them. */
 export const unseenIn = (fields: readonly Field[], answers: Answers, hidden: ReadonlySet<string>): readonly Field[] =>
   fields.filter(({ key, FieldType }) => {
     if (!hidden.has(key) || FieldType === "Label" || FieldType === "SigBox" || FieldType === "PageBreak") return false;
