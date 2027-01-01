@@ -203,7 +203,7 @@ test("a screen that the save can't bring along isn't named, as the API would ref
     confirmed(address) ? json({ Screen: day({ DateFrom: "after" }) }) : json({ DateFrom: "x" });
   const { result } = renderHook(useBook, { wrapper });
   await waitFor(() => expect(result.current.book.data).toBeTruthy());
-  const unknown = { name: "listEmailAddresses", inputs: {} } as const;
+  const unknown = { name: "getPatient", inputs: { Path: { PatNum: 912 } } } as const;
   const known = { name: "getAppointmentPeriod", inputs: period } as const;
   await act(() => result.current.save(confirm, { screens: [unknown, known] }));
   expect(asked[1]?.headers.get("Openpms-Screen")).toMatch(/^getAppointmentPeriod\?/);
