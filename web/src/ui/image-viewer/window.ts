@@ -10,8 +10,8 @@ export type GrayWindow = { min: number; max: number };
  * below do the same with it, so what is tested here is what is drawn.
  */
 export type WindowSteps = {
-  /** The sample is moved down by so many bits first. */
-  shift: number;
+  /** The sample is divided by this first, and rounded. */
+  divisor: number;
   /** Less than this is black. */
   blackBelow: number;
   /** More than this is white. */
@@ -52,29 +52,29 @@ function dicomSteps(bitsAllocated: 8 | 16, bitsStored: number, window: GrayWindo
   const low = min * perStep;
   const high = max * perStep;
   // 8-bit samples are only cut at the window: 255 * sample / 255 leaves them as they are.
-  if (bitsAllocated === 8) return { shift: 0, blackBelow: low, whiteAbove: high, low: 0, span: 255 };
+  if (bitsAllocated === 8) return { divisor: 1, blackBelow: low, whiteAbove: high, low: 0, span: 255 };
   // A window of one value has nothing to divide by: the value itself is white.
-  if (min === max) return { shift: 0, blackBelow: low, whiteAbove: low - 1, low: 0, span: 255 };
-  return { shift: 0, blackBelow: low, whiteAbove: high, low, span: high - low };
+  if (min === max) return { divisor: 1, blackBelow: low, whiteAbove: low - 1, low: 0, span: 255 };
+  return { divisor: 1, blackBelow: low, whiteAbove: high, low, span: high - low };
 }
 
 /**
  * OpenPmsDentalBusiness/Imaging/ImageHelper.cs, ApplyColorSettings. It differs from DICOM: values above 255 count as 255, and
  * the ends of the window themselves are black and white already. The Windows app opens a 16-bit PNG at 8 bits
- * (docs/specs/xray-16bit-originals.md, section 1), so the upper 8 bits are taken.
+ * (docs/specs/xray-16bit-originals.md, section 1): 65535 becomes 255, and what lies between is divided by 257 and rounded.
  */
 function pictureSteps(bitsStored: number, window: GrayWindow): WindowSteps {
-  const shift = bitsStored - 8;
+  const divisor = Math.round((2 ** bitsStored - 1) / 255);
   const min = clampWindowing(window.min);
   const max = clampWindowing(window.max);
   if (window.max === 0 || (min === 0 && max === 255))
-    return { shift, blackBelow: 0, whiteAbove: 255, low: 0, span: 255 };
-  return { shift, blackBelow: min + 1, whiteAbove: max - 1, low: min, span: Math.max(1, max - min) };
+    return { divisor, blackBelow: 0, whiteAbove: 255, low: 0, span: 255 };
+  return { divisor, blackBelow: min + 1, whiteAbove: max - 1, low: min, span: Math.max(1, max - min) };
 }
 
 /** The gray on the screen, 0 to 255, for one sample. The shader has the same lines. */
 export function sampleToByte(sample: number, steps: WindowSteps): number {
-  const value = sample >> steps.shift;
+  const value = Math.floor((sample + (steps.divisor >> 1)) / steps.divisor);
   if (value < steps.blackBelow) return 0;
   if (value > steps.whiteAbove) return 255;
   return divideHalfToEven(255 * (value - steps.low), steps.span);

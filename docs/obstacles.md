@@ -128,7 +128,7 @@ after the request and a panoramic one 0.21, without a network between; a change 
 
 - **Real devices.** No tablet and no real graphics card was there. In software, in the size of a tablet, the slider ran at 34 frames a second with an intraoral image and 23 with a panoramic one. Before phase 4
   is called done, `trial/` is opened on a tablet and an office computer.
-- **The Windows app itself** beside it: its formulas were compared, not its screen. And how it reads a 16-bit PNG is an assumption.
+- **The Windows app itself** beside it: its formulas were compared, not its screen.
 - **Negatives** (MONOCHROME1) are shown as they are stored, and the page says so. Whether they are to be turned into positives is still to be decided, for both apps together.
 - **A device without WebGL 2.** The page says so and shows nothing. Plain JavaScript would be fast enough as a second way; it is built when such a device turns up.
 - Uncalibrated screens, which is so today; memory on tablets (about 7 MB of textures for an intraoral image, 14 for a panoramic one), so only a few full images are held at a time.

@@ -49,9 +49,18 @@ test("8-bit DICOM is cut at the window and not stretched, unless its samples sta
   expect(grays(dicom(8), 30, 200, [29, 30, 115, 200, 201])).toEqual([0, 0, 128, 255, 255]);
 });
 
-test("a 16-bit picture that isn't DICOM is taken at 8 bits", () => {
+test("a 16-bit picture that isn't DICOM is taken at 8 bits, never more than one step from the Windows app", () => {
   const picture16: Kind = { pixels: new Uint16Array(), bitsStored: 16, kind: "picture" };
-  expect(grays(picture16, 0, 255, [0, 255, 256, 65535])).toEqual([0, 0, 1, 255]);
+  // Seen in the Windows app with a made-up PNG.
+  const seen = [[127, 1], [511, 2], [1000, 4], [20000, 78], [32767, 128], [40000, 156], [65280, 254], [65407, 254], [65535, 255]] as const; // biome-ignore format: a table
+  const ours = grays(
+    picture16,
+    0,
+    255,
+    seen.map(([sample]) => sample),
+  );
+  expect(ours).toEqual([0, 2, 4, 78, 127, 156, 254, 255, 255]);
+  for (const [index, [, gray]] of seen.entries()) expect(Math.abs((ours[index] ?? -9) - gray)).toBeLessThanOrEqual(1);
 });
 
 /** The Windows app's way, with 32-bit floats: first up to 12 or 16 bits, then down to 0 to 255, then Math.Round of .NET. */

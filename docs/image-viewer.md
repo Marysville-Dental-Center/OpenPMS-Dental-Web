@@ -40,7 +40,7 @@ The rules are in `window.ts`, each with the file and function it comes from. In 
 | DICOM, more than 8 bits | The window is on a scale of 0 to 255, whatever the depth. A stored value above 255 is on the older scale of 0 to 4095 and is divided by 16. An upper end of 0 means "never set": the full range |
 | DICOM, 8 bits | Cut at the window, but not stretched. If the 8 bits stand in 16-bit words, it is stretched |
 | PNG, JPEG | Stretched. A value above 255 counts as 255. The two ends of the window are black and white themselves |
-| PNG with 16 bits | The Windows app opens it at 8 bits, so the upper 8 bits are taken |
+| PNG with 16 bits | The Windows app opens it at 8 bits. Here each value is divided by 257 and rounded. Tried on Windows with a made-up file: the same, or one step of 255 beside it where two grays meet, never more; a narrow window then stretches that step |
 | Halves | Rounded to the even neighbor |
 | Negative (MONOCHROME1) | Shown as it is stored, as in the Windows app, and the line under the image says "stored as a negative". Whether such an image is to be turned into a positive is still to be decided, for both apps together |
 
@@ -125,8 +125,8 @@ with 1, 1.5 and 2 pixels to one, turned and flipped, the difference is 0 too.
 | Its textures in graphics memory | 7.4 MB | 14.3 MB |
 | Growth of the browser's graphics process, all included | 26 MB | 35 MB |
 
-**Not tried:** a real graphics card, a real tablet, Firefox, Safari, a slow network, a real X-ray, and the Windows app itself beside it. Its formulas were compared, not its screen.
-How it makes 8 bits of a 16-bit PNG isn't written anywhere, so "the upper 8 bits" is an assumption.
+**Not tried:** a real graphics card, a real tablet, Firefox, Safari, a slow network, a real X-ray, and the Windows app itself beside it. Its formulas were compared, not its screen,
+but for one thing: how it opens a 16-bit PNG was tried with a made-up file (above).
 
 **Without WebGL 2** the same rule in plain JavaScript took 39 ms for the intraoral image and 51 ms for the panoramic one. So a second way to draw without the web server's help is possible, if
 devices without WebGL 2 turn up.

@@ -36,8 +36,8 @@ function asWindowsApp(stored, { bitsAllocated, bitsStored, file }, windowingMin,
   if (!file.endsWith(".dcm")) {
     const min = clampWindowing(windowingMin);
     const max = clampWindowing(windowingMax);
-    // GDI+ gives a 16-bit PNG at 8 bits. That it takes the upper byte is an assumption: it can only be seen on Windows.
-    const byte = bitsAllocated === 16 ? stored >> 8 : stored;
+    // GDI+ gives a 16-bit PNG at 8 bits. Seen on Windows: this, or one step beside it at the borders between two grays.
+    const byte = bitsAllocated === 16 ? Math.round(stored / 257) : stored;
     if (windowingMax === 0 || (max === 255 && min === 0)) return byte;
     if (byte <= min) return 0;
     if (byte >= max) return 255;

@@ -19,7 +19,7 @@ precision highp float;
 precision highp int;
 precision highp usampler2D;
 uniform usampler2D samples;
-uniform int shift, blackBelow, whiteAbove, low, span;
+uniform int divisor, blackBelow, whiteAbove, low, span;
 out vec4 color;
 
 int divideHalfToEven(int dividend, int divisor) {
@@ -35,7 +35,7 @@ int sampleToByte(int value) {
 }
 
 void main() {
-  int value = int(texelFetch(samples, ivec2(gl_FragCoord.xy), 0).r) >> shift;
+  int value = (int(texelFetch(samples, ivec2(gl_FragCoord.xy), 0).r) + divisor / 2) / divisor;
   color = vec4(float(sampleToByte(value)) / 255.0, 0.0, 0.0, 1.0);
 }`;
 
@@ -81,7 +81,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
   const showProgram = link(gl, LAY, SHOW);
   const at = (program: WebGLProgram, names: string[]) =>
     Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(program, name)]));
-  const windowAt = at(windowProgram, ["shift", "blackBelow", "whiteAbove", "low", "span"]);
+  const windowAt = at(windowProgram, ["divisor", "blackBelow", "whiteAbove", "low", "span"]);
   const showAt = at(showProgram, ["turn", "shift", "pictureSize", "viewSize"]);
   const corners = gl.createVertexArray();
   const target = gl.createFramebuffer();
