@@ -13,6 +13,7 @@ import { screensNow, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
+import { addDays, shortDate, useToday } from "../../../ui/dates";
 import { Fields } from "../../../ui/Field";
 import { showMoney, toCents } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
@@ -33,6 +34,19 @@ interface Props {
   /** Of its last send nobody knows whether it arrived. */
   isInDoubt: boolean;
   onClose: () => void;
+}
+
+/** Two weeks before, so that somebody connects it again while a slip can still be sent (FormDepositEdit.WarnIfQboConnectionExpiresSoon). */
+export function EndsSoon() {
+  const today = useToday();
+  const connection = useApi("getQuickBooksOnline", {}).data?.data;
+  const end = connection?.State === "Connected" ? momentOf(connection.ExpiresAt)?.day : undefined;
+  if (!end || end > addDays(today, 14)) return null;
+  return (
+    <Bar kind="warning">
+      {`The QuickBooks Online connection expires on ${shortDate(end)}. Reconnect it in Accounting > Setup > QuickBooks Online.`}
+    </Bar>
+  );
 }
 
 export function QuickBooksOnline({ isInDoubt, ...given }: Props) {

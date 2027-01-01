@@ -239,6 +239,25 @@ test("without QuickBooks Online nothing is said of it", async () => {
   expect(screen.queryByRole("complementary")).toBeNull();
 });
 
+test.each([
+  ["2027-01-14T18:00:00Z", 1],
+  ["2027-01-15T18:00:00Z", 0],
+])("the connection to QuickBooks Online ends on %s: said in the slip two weeks before", async (ExpiresAt, times) => {
+  const { of } = open("/deposits", {
+    ...online,
+    instead: ({ name }) =>
+      name === "GET /quickbooksonline"
+        ? { State: "Connected", CompanyName: "Sample", Environment: "Production", ExpiresAt }
+        : undefined,
+  });
+  await grid("Patient Payments");
+  await waitFor(() => expect(of("GET /quickbooksonline")).toHaveLength(1));
+  const said = /^The QuickBooks Online connection expires on 01\/14\/2027\. Reconnect it in Accounting/;
+  if (times) return void (await screen.findByText(said));
+  await new Promise((done) => setTimeout(done, 50));
+  expect(screen.queryByText(/connection expires/)).toBeNull();
+});
+
 test("no clear answer: a person looks there and says it, and nothing is sent again by itself", async () => {
   const { of } = open("/deposits?deposit=30", {
     ...online,

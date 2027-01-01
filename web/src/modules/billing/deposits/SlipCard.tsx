@@ -19,7 +19,7 @@ import { showMoney } from "../../../ui/money";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { laterEntry } from "../parts";
-import { QuickBooksOnline } from "./QuickBooksOnline";
+import { EndsSoon, QuickBooksOnline } from "./QuickBooksOnline";
 import { accountsOf, type Form, quickBooksOf, type Sum, slipEntry } from "./slip";
 
 export function SlipCard({
@@ -165,6 +165,7 @@ export function SlipCard({
         </Bar>
       )}
       {isOther && !wrong && <Bar kind="warning">{otherText()}</Bar>}
+      {quickBooks === "Online" && <EndsSoon />}
       {isLeft && <Bar kind="warning">Not sent to QuickBooks Online yet.</Bar>}
       <DateField
         label="Date"
