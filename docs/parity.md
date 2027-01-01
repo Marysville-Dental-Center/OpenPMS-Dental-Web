@@ -1284,11 +1284,12 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 1. In both programs: 0.
+New features written down: 2. In both programs: 0.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
 | Windows app | Undo in the perio chart | 2027-01-01 | Perio chart | 3 |
+| Windows app | The day of the last look into the monitoring service | 2027-01-01 | Prescriptions | 3 |
 <!-- /generated -->
 
 ## Known differences
@@ -1304,6 +1305,7 @@ Where both programs show or do something else with the same data, although the w
 | `perio` | Count Teeth counts a margin above the enamel among the red ones, although it isn't drawn red. A mark at the first place of an exam where nothing is typed yet goes to the second place | Counts what is red. The mark stays where the cursor is | The Windows app does the same |
 | `procedure` | With another code for a quadrant, sextant or arch the area goes back to the first one. Lock and Invalidate are done at once | The area stays. Both ask first, as neither can be taken back | The Windows app does the same |
 | `medical` | A smoking status and a tobacco status chosen together are two assessments. Decision support for an allergy, and for whatever is changed, shows after it is saved | One assessment, with the tobacco status. The rules always show before, so that one can go back | The Windows app does the same |
+| `prescriptions` | A prescription counts as printed as soon as it went to the printer. The layout and the rules about procedures are those of the clinic that is chosen in the program | It counts as printed when a person says that it came out of the printer. They are those of the prescription's clinic, and in the list those of the patient's | It stays so: a browser tells nobody whether paper came out, and the web app has no chosen clinic |
 
 ## How this was made, and how far to trust it
 
