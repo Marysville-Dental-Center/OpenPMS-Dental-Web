@@ -7,8 +7,8 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, ask as askApi } from "../../../api/client";
 import { useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
+import { Inside } from "../../../app/Inside";
 import { Link } from "../../../app/Link";
-import { later } from "../../../app/later";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
@@ -17,7 +17,7 @@ import { useRights } from "../../../app/rights";
 import { isInDoubt } from "../../../app/saving";
 import { useWhose } from "../../../app/whose";
 import { Bar } from "../../../ui/Bar";
-import { type Blocked, Button } from "../../../ui/Button";
+import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { useAsk, useChoose } from "../../../ui/Dialog";
 import { shortDate, useToday } from "../../../ui/dates";
@@ -42,6 +42,8 @@ import { HoldBar } from "../claims/HoldBar";
 import { useClaim } from "../claims/OfClaim";
 import { Overpaid } from "../claims/OverpaidPanel";
 import { makingWith, useClaimSaves } from "../claims/saves";
+import { TotalPayment } from "../claims/TotalPaymentPanel";
+import { totalBlock, totalName, totalPayments } from "../claims/total";
 import { Underpaid } from "../claims/Underpaid";
 import { useCarrierLabel, useClaimPaper } from "../claims/useClaimPaper";
 import { useFreshClaim } from "../claims/useFreshClaim";
@@ -267,6 +269,10 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     value: String(ClaimPaymentNum),
     label: [shortDate(CheckDate), dollars(InsPayAmt)].filter(Boolean).join(", "),
   }));
+  const preAuthEobs = () =>
+    void open(<Inside id="preauth-eobs" ClaimNumPreAuth={ClaimNum} onChanged={reread} />, {
+      name: `EOB of claim ${ClaimNum}`,
+    });
   const openPaid = (ClaimPaymentNum: number | string, more = "") =>
     router.history.push(`/insurance/payments?payment=${ClaimPaymentNum}${more}`);
   const eras = data.EraEtransNums.map((num, at) => ({ value: String(num), label: `ERA ${at + 1}` }));
@@ -299,6 +305,25 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
 
   // ---- Buttons --------------------------------------------------------------------------------------------------------------------------
 
+  const openTotal = (of: ClaimProc) => {
+    const ClaimProcNum = of.ClaimProcNum ?? 0;
+    void open(<TotalPayment ClaimNum={ClaimNum} ClaimProcNum={ClaimProcNum} onClose={close} />, {
+      name: `total payment ${ClaimProcNum}`,
+    });
+  };
+  const totals = totalPayments(data).map((of) => ({
+    of,
+    text: ["Total Payment", totalName(of)].join(" of "),
+    off: fresh.isNew ? { why: "Save the new claim first." } : totalBlock(of, rights, blocks.save),
+  }));
+  /** With a double click: a total payment opens. What a procedure was paid is changed with Correct Payment. */
+  const openRow = ({ of }: { of: ClaimProc }) => {
+    const total = totals.find((one) => one.of === of);
+    if (!total) return;
+    const why = blockedText(total.off);
+    if (why) tell({ kind: "info", text: why });
+    else openTotal(of);
+  };
   const main = mainAction(data);
   const payModes = (isPreAuth ? ["ByProcedure"] : ["ByTotal", "ByProcedure", "Supplemental"]) as readonly Mode[];
   const payEntries = payModes.map((mode) => ({
@@ -311,6 +336,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     ...(main === "pay" ? [] : payEntries.map((one) => ({ ...one, text: `Enter Payment: ${one.text}` }))),
     ...(main === "pay" && Claim.ClaimStatus === "P" ? [{ text: "Send", onSelect: send, ...blocks.send }] : []),
     { text: modeNames.InPlace, onSelect: () => pay("InPlace"), ...blocks.correct },
+    ...totals.map(({ of, text, off }) => ({ text, onSelect: () => openTotal(of), ...off })),
     { text: "Split Claim", onSelect: () => void split(), ...blocks.split },
     {
       text: "Ins Overpaid or Underpaid",
@@ -445,6 +471,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
           rows={rows}
           selected={selected}
           onSelect={setSelected}
+          onOpen={openRow}
           actions={
             <Button
               {...blocks.recalculate}
@@ -477,14 +504,18 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
           lists={lists}
           onOpen={openPaid}
           actions={
-            <Button
-              onPress={() => void viewOne("View EOB", eobs, (num) => openPaid(num, "&eob=1"))}
-              {...(isPreAuth && data.HasPreAuthEob
-                ? { why: later }
-                : eobs.length === 0 && { why: "There are no EOBs for this claim." })}
-            >
-              View EOB
-            </Button>
+            isPreAuth ? (
+              <Button onPress={preAuthEobs} {...(fresh.isNew && { why: "Save the new claim first." })}>
+                {data.HasPreAuthEob ? "View EOB" : "Add EOB"}
+              </Button>
+            ) : (
+              <Button
+                onPress={() => void viewOne("View EOB", eobs, (num) => openPaid(num, "&eob=1"))}
+                {...(eobs.length === 0 && { why: "There are no EOBs for this claim." })}
+              >
+                View EOB
+              </Button>
+            )
           }
         >
           <Underpaid

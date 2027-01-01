@@ -57,7 +57,12 @@ is a save of its own; when one fails, Save sends the rest. **To Supplemental** m
 
 **Label** has the address of the carrier, on the practice's first layout for it (`fillSheet`).
 
-**View EOB** leads to the insurance payment and its EOB, **View ERA** to the ERA, **History** to what was sent last; an insurance payment opens with a double click. Of several EOBs or ERAs one chooses.
+**Total Payment** (under **...**, or a double click on its row) opens a payment that was entered as a total: amounts, day, provider, pay tracking, payment plan, remarks; **Delete** takes it off the claim. It needs `ClaimProcReceivedEdit` and `InsPayEdit`, by their
+days. On an insurance check its amount and day stay, and it can't be deleted; the write-off needs `InsWriteOffEdit`.
+
+**The EOB of a preauthorization** belongs to the claim: **Add EOB**, then **View EOB**, opens it beside the claim, where more are added and deleted.
+
+**View EOB** of another claim leads to the insurance payment and its EOB, **View ERA** to the ERA, **History** to what was sent last; an insurance payment opens with a double click. Of several EOBs or ERAs one chooses.
 
 **One person at a time.** Who may change the claim holds it while the page is open (`takeClaimEditLock`, `keepClaimEditLock`, `giveBackClaimEditLock`). For others the page shows it, says who has it since when, and looks again; once it is
 free, **Edit now** takes it, never the page by itself. With `SecurityAdmin` there is **Release**, after a question. Without an answer of the server the claim opens as without a hold, and `If-Match` guards each save.
@@ -111,6 +116,8 @@ Every save goes with an `Idempotency-Key`. "Version" is the `If-Match` of the cl
 | Resend | `resendClaim`, version | `AsReplacement` |
 | Enter Payment | `receiveClaimPayment`, the version at which one began to enter it | The amounts of each row, what it becomes (`Status`) and its `SecDateTEdit`; `InsPayEst` only where it was changed. The payment plan where one is asked for; supplemental and corrected rows keep theirs. As Total: one new row, or the amount spread over the procedures with `ClaimPayByTotalSplitsAuto`. Supplemental: a new row for each chosen procedure |
 | Mark all as received, after By Procedure left rows open | `updateClaimProc` for each, with its version | `Context` `MarkAllReceived`, `Status` |
+| Total Payment: Save, Delete | `saveClaimProc`, `deleteClaimProc`, version of the row | Only what was changed; `Context` `ClaimProcWindow` |
+| EOB of a preauthorization | `attachEob`, `deleteEobAttach` | `ClaimNumPreAuth` |
 | Split | `splitClaim` | The procedures that go to a claim of their own |
 | Status History, Add | `updateClaimsCustomTracking` | Status, error, note |
 | Delete | `deleteClaimWithProcedures`, version | `Context` `EditClaim` |
@@ -129,7 +136,7 @@ fees; and what is left then goes to the first. It stands in the fields, and some
 | | |
 |---|---|
 | The panel for a new claim that another module opens (`openPanel("claim", …)`), and a preauthorization from the treatment plan | With the treatment plan |
-| The EOB of a preauthorization; of attachments: the primary's EOB, a perio chart as a picture, a part cut out of the screen by the program itself, sending them alone to DentalXChange or EDS, Attachment History | Later |
-| Editing one procedure of the claim beyond its payment, and a total payment that was entered; the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
+| Of attachments: the primary's EOB, a perio chart as a picture, a part cut out of the screen by the program itself, sending them alone to DentalXChange or EDS, Attachment History | Later |
+| Editing one procedure of the claim beyond its payment; the status of a total payment; the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
 | Canada: paying lab fees with their procedure | With the claims for Canada |
 | A name for the browser's window in the hold | The hold goes by the address of the computer, with "Web" before it ([G15](../parity.md#operations-that-are-missing)). Two pages of one person at one computer share it |

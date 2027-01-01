@@ -90,7 +90,7 @@ const noCorrection = (entered: readonly ClaimProc[]): string =>
     ? "No payment is entered yet."
     : entered.some((one) => one.ClaimPaymentNum)
       ? "The payment is on an insurance check. Take it off the check first, under Insurance Payments."
-      : "A total payment is changed in the Windows app.";
+      : "A total payment is changed with Total Payment in this menu.";
 
 /** Why it can't be done now, for each; an empty one can. `isNew`: nobody has saved the claim yet. */
 export function claimBlocks(

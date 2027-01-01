@@ -1040,6 +1040,7 @@ POST	/automations/Save	saveAutomation	save
 POST	/chartviews/Save	saveChartView	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
 POST	/claimforms/Save	saveClaimForm	save
+POST	/claimprocs/{ClaimProcNum}/Save	saveClaimProc	save
 POST	/clearinghouses/Save	saveClearinghouse	save
 POST	/clinics/Save	saveClinic	save
 POST	/deposits/Save	saveDeposit	save

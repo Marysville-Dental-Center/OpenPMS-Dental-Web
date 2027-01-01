@@ -215,6 +215,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   runCardTransaction: ["getAccountModule"],
   saveAppointmentEdit: ["getAppointmentPeriod", "getAppointmentEdit", "getChartModule", "getTreatPlanModule", "listConfirmations", "listAppointmentWorklist", "getPatientAppointments"],
   saveClaimEdit: ["getTreatPlanModule", "getAccountModule", "getClaimEdit", "getClaimsToSend"],
+  saveClaimProc: ["getProcedureEditData", "getAccountModule", "getClaimEdit"],
   saveDeposit: ["getDepositList", "getDepositWhole", "getNewDepositEdit"],
   saveDiscountPlanSub: ["getFamilyModule", "getTreatPlanModule"],
   saveDynamicPayPlan: ["getAccountModule", "getPayPlanEdit"],

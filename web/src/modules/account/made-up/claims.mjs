@@ -330,6 +330,22 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
         return row;
       },
     ],
+    [
+      /^POST \/api\/v1\/claimprocs\/(\d+)\/Save$/,
+      (_, { Answers: __, ...body }, number) => {
+        const row = Object.assign(rowOf(number), body);
+        touch(get(row.ClaimNum));
+        return row;
+      },
+    ],
+    [
+      /^DELETE \/api\/v1\/claimprocs\/(\d+)$/,
+      (_, _query, number) => {
+        const claim = get(rowOf(number).ClaimNum);
+        claim.rows = claim.rows.filter((one) => one.ClaimProcNum !== Number(number));
+        touch(claim);
+      },
+    ],
     [/^GET \/api\/v1\/claimprocs$/, (_, query) => estimates(query)],
     [/^GET \/api\/v1\/patients\/(\d+)\/InsPlansToChoose$/, (_, _query, number) => toChoose(number)],
     [/^POST \/api\/v1\/claims\/FromProcedures$/, (_, body) => create(body)],

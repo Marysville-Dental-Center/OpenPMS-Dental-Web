@@ -2869,6 +2869,7 @@ export interface Operations {
   saveChartView: { Body: Schemas["ChartViewSave"]; Answer: Schemas["ChartViewWhole"] };
   saveClaimEdit: { Path: { ClaimNum: number }; Query?: { Context?: "NextInsuranceRecalc" }; Body: Schemas["ClaimEditSave"]; Answer: Schemas["Claim"] };
   saveClaimForm: { Body: Schemas["ClaimFormSave"]; Answer: Schemas["ClaimFormWhole"] };
+  saveClaimProc: { Path: { ClaimProcNum: number }; Query?: { Context?: "ProcEdit" }; Body: (Schemas["ClaimProcUpdate"]) & ({ Answers?: Schemas["ClaimAnswers"] }); Answer: Schemas["ClaimProc"] };
   saveClearinghouse: { Body: Schemas["ClearinghouseSave"]; Answer: Schemas["ClearinghouseEdit"] };
   saveClinic: { Body: Schemas["ClinicSaveRequest"]; Answer: { ClinicNum: number } };
   saveDeposit: { Body: Schemas["DepositSave"]; Answer: Schemas["DepositSaved"] };
@@ -4197,6 +4198,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveChartView: ["POST", "/chartviews/Save"],
   saveClaimEdit: ["POST", "/claims/{ClaimNum}/Save"],
   saveClaimForm: ["POST", "/claimforms/Save"],
+  saveClaimProc: ["POST", "/claimprocs/{ClaimProcNum}/Save"],
   saveClearinghouse: ["POST", "/clearinghouses/Save"],
   saveClinic: ["POST", "/clinics/Save"],
   saveDeposit: ["POST", "/deposits/Save"],

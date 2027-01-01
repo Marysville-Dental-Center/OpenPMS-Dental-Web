@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The scanned explanations of benefits of one payment: looked at, added as a file, and deleted.
+// The scanned explanations of benefits of one payment or of one preauthorization: looked at, added as a file, and deleted.
 import { useRef, useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import { useApi } from "../../../app/data";
@@ -25,30 +25,32 @@ async function sha256(file: Blob): Promise<string> {
 }
 
 /**
- * The keys of files whose answer was lost, by payment and content. With the same key the server answers with the EOB that was made, so that it
+ * The keys of files whose answer was lost, by owner and content. With the same key the server answers with the EOB that was made, so that it
  * isn't there twice; also when the panel was closed meanwhile.
  */
 const lost = new Map<string, string>();
 
-export function Eobs({
-  ClaimPaymentNum,
-  day,
-  onChanged,
-}: {
-  ClaimPaymentNum: number;
-  day: Day | null | undefined;
+/** Whose they are. `day`: that of the check, by which a payment's are deleted. */
+export type EobsProps = ({ ClaimPaymentNum: number; day: Day | null | undefined } | { ClaimNumPreAuth: number }) & {
   onChanged: () => void;
-}) {
+};
+
+export function Eobs(props: EobsProps) {
+  const { onChanged } = props;
+  const isOfPayment = "ClaimPaymentNum" in props;
+  const owner = isOfPayment ? { ClaimPaymentNum: props.ClaimPaymentNum } : { ClaimNumPreAuth: props.ClaimNumPreAuth };
   const { close } = useSidePanel();
   const { missing } = useRights();
   const ask = useAsk();
   const tell = useTell();
-  const answer = useApi("listEobAttaches", { Query: { ClaimPaymentNum } });
+  const answer = useApi("listEobAttaches", { Query: owner });
   const attach = useSave("attachEob");
   const remove = useSave("deleteEobAttach").save;
   const [shown, setShown] = useState<{ num: number; file: Blob } | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const day = isOfPayment ? props.day : undefined;
+  const deleteOff = isOfPayment ? missing("InsPayEdit", day ? { day } : {}) : {};
   const items = answer.data?.data.Items;
   const reread = async () => {
     await answer.refetch();
@@ -66,7 +68,7 @@ export function Eobs({
     if (!file) return;
     setWrong(null);
     const Sha256 = await sha256(file);
-    const name = `${ClaimPaymentNum} ${Sha256}`;
+    const name = `${JSON.stringify(owner)} ${Sha256}`;
     const before = lost.get(name);
     if (before) {
       const isSure = await ask({
@@ -79,7 +81,7 @@ export function Eobs({
     const Extension = /\.[^.]+$/.exec(file.name)?.[0].toLowerCase() ?? "";
     const FileKey = before ?? crypto.randomUUID();
     const Body = new FormData();
-    const Eob = { ClaimPaymentNum, Extension, FileKey, Sha256 };
+    const Eob = { ...owner, Extension, FileKey, Sha256 };
     Body.append("Eob", new Blob([JSON.stringify(Eob)], { type: "application/json" }));
     Body.append("File", file);
     const saved = await attach.save({ Body });
@@ -149,13 +151,7 @@ export function Eobs({
                 <Button pressed={shown?.num === num} onPress={() => void show(num)}>
                   {momentText(momentOf(DateTCreated)) || "EOB"}
                 </Button>
-                <Button
-                  kind="subtle"
-                  icon="delete"
-                  iconOnly
-                  onPress={() => void drop(num)}
-                  {...missing("InsPayEdit", day ? { day } : {})}
-                >
+                <Button kind="subtle" icon="delete" iconOnly onPress={() => void drop(num)} {...deleteOff}>
                   Delete this EOB
                 </Button>
               </li>

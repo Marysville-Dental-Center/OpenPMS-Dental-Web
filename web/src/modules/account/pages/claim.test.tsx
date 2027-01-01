@@ -117,8 +117,16 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     };
     return say(200, { ClaimNum: 14, Holder, KeepSeconds: 30, FreeMinutes: 5, IsMine: !holder });
   }
+  if (method === "GET" && path === "/eobattaches") {
+    const Items = claim.HasPreAuthEob ? [{ EobAttachNum: 5, DateTCreated: "2027-01-12T08:30:00-08:00" }] : [];
+    return say(200, url.searchParams.get("ClaimNumPreAuth") === "14" ? { Items, Next: null } : undefined);
+  }
   if (method === "GET" && path.startsWith("/claimprocs/"))
-    return say(200, {}, `"row ${path.slice("/claimprocs/".length)}"`);
+    return say(
+      200,
+      claim.ClaimProcs.find((one) => path === `/claimprocs/${one.ClaimProcNum}`) ?? {},
+      `"row ${path.slice("/claimprocs/".length)}"`,
+    );
   if (method === "GET") return say(204);
   const given = new Headers(headers);
   const name = `${method} ${path}`;
@@ -131,6 +139,10 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   const refusal = refusals[name];
   if (refusal?.status === 0) throw new TypeError("Failed to fetch");
   if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
+  if (path === "/eobattaches/Files") {
+    claim = dataOf({ claim: { ClaimType: "PreAuth" }, HasPreAuthEob: true });
+    return say(201, { EobAttachNum: 5, ClaimNumPreAuth: 14 });
+  }
   if (path === "/claimattaches/Files") return say(200, { ActualFileName: "f1.png" });
   if (path === "/claims/14/ReceivePayment") {
     const paid = { Status: "Received" as const, ClaimPaymentNum: null };
@@ -296,6 +308,56 @@ test("procedures that stay open after By Procedure: one is asked whether they ar
     etag: '"row 2"',
     body: { Status: "Received" },
   });
+});
+
+test("the EOB of a preauthorization belongs to the claim: added as a file and looked at there", async () => {
+  claim = dataOf({ claim: { ClaimType: "PreAuth" } });
+  open();
+  await list();
+  press("Add EOB");
+  const panel = await screen.findByRole("complementary", { name: "EOB" });
+  await within(panel).findByText("No EOB is scanned yet.");
+  const file = new File(["made up"], "answer.pdf");
+  fireEvent.change(within(panel).getByLabelText("File of the EOB"), { target: { files: [file] } });
+  await within(panel).findByRole("button", { name: "Delete this EOB" });
+  expect(sent.map(({ name }) => name)).toEqual(["POST /eobattaches/Files"]);
+  expect(await screen.findByRole("button", { name: "View EOB" })).toBeTruthy();
+});
+
+test("a total payment that was entered is changed, with only what is different, and deleted", async () => {
+  const entered = { Status: "Received" as const, ClaimPaymentNum: null, DateEntry: "2027-01-12", DateCP: "2027-01-12" };
+  const total = row(7, 0, { ...entered, InsPayAmt: 40, DedApplied: 10, ProvNum: 91 });
+  claim = dataOf({ claim: { ClaimStatus: "R" }, ClaimProcs: [row(1, 11, entered), total] });
+  open();
+  await list();
+  await choose(/^Total Payment of 01\/12\/2027, \$40\.00/);
+  const paid = (await screen.findByLabelText("Insurance Paid")) as HTMLInputElement;
+  const panel = screen.getByRole("complementary", { name: "Total Payment" });
+  expect(paid.value).toBe("40.00");
+  await expectNoAxeFaults();
+  type(paid, "35.5");
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Total Payment" })).toBe(null));
+  expect(sent[0]).toMatchObject({ name: "POST /claimprocs/7/Save", etag: '"row 7"' });
+  expect(sent[0]?.body).toEqual({ InsPayAmt: 35.5, Answers: {} });
+  await choose(/^Total Payment of/);
+  await screen.findByLabelText("Insurance Paid");
+  press("Delete");
+  const question = await screen.findByRole("dialog", { name: "Delete this total payment?" });
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent[1]).toMatchObject({ name: "DELETE /claimprocs/7", etag: '"row 7"' });
+});
+
+test("a total payment on a check keeps its amount and its day", async () => {
+  const entered = { Status: "Received" as const, DateEntry: "2027-01-12", DateCP: "2027-01-12" };
+  const total = row(7, 0, { ...entered, InsPayAmt: 40, ClaimPaymentNum: 70 });
+  claim = dataOf({ claim: { ClaimStatus: "R" }, ClaimProcs: [row(1, 11, entered), total] });
+  open();
+  await list();
+  await choose(/^Total Payment of/);
+  expect(((await screen.findByLabelText("Insurance Paid")) as HTMLInputElement).readOnly).toBe(true);
+  expect(screen.getByRole("button", { name: "Delete" }).getAttribute("aria-disabled")).toBe("true");
 });
 
 test("a check that can't be written: Save goes on from there, and Later takes the payment back", async () => {

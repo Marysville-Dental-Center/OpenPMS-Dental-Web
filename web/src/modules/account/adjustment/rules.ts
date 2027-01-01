@@ -154,7 +154,11 @@ export const signed = (amount: Cents, type: Pick<Def, "ItemValue"> | undefined):
 // ---- Providers -------------------------------------------------------------------------------------------------------------------------
 
 /** Who works in this clinic: neither the provider nor the provider's user is kept to others. Without clinics everybody. */
-export function worksIn(ClinicNum: number | null, ProvNum: number, rows: Rows): boolean {
+export function worksIn(
+  ClinicNum: number | null,
+  ProvNum: number,
+  rows: Pick<Rows, "Prefs" | "ProviderClinicLinks" | "Userods" | "UserClinics">,
+): boolean {
   if (prefOf(rows.Prefs, "EasyNoClinics") === "1") return true;
   const links = rows.ProviderClinicLinks.filter((one) => one.ProvNum === ProvNum);
   if (links.length > 0 && !links.some((one) => (one.ClinicNum ?? 0) === (ClinicNum ?? 0))) return false;

@@ -1040,6 +1040,7 @@ saveAutomation
 saveChartView
 saveClaimEdit
 saveClaimForm
+saveClaimProc
 saveClearinghouse
 saveClinic
 saveDeposit

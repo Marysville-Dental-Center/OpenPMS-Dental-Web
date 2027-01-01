@@ -102,11 +102,13 @@ export function Procedures({
   rows,
   selected,
   onSelect,
+  onOpen,
   actions,
 }: Given & {
   rows: readonly ClaimRow[];
   selected: ReadonlySet<Key>;
   onSelect: (selected: ReadonlySet<Key>) => void;
+  onOpen: (row: ClaimRow) => void;
   actions: ReactNode;
 }) {
   const columns = useMemo(() => columnsOf(storedTotals(data, rows), lists), [data, rows, lists]);
@@ -121,6 +123,7 @@ export function Procedures({
           selection="many"
           selected={selected}
           onSelect={onSelect}
+          onOpen={onOpen}
           startsCompact
         />
       </List>
