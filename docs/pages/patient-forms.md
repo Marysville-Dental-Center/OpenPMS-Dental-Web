@@ -32,7 +32,7 @@ A patient's sheets (patient forms, medical histories; consents where the practic
 | Import | At a form that waits for it, and in the row's menu: [below](#import) |
 | Kiosk, the entries of Setup | Under "…" |
 
-**Add Sheet.** Several can be ticked for the kiosk; they go there in one save, all or none. One at a time is filled here. The window let one choose several for both and opened only the last: here the button says so.
+**Add Sheet.** Several can be ticked for the kiosk; they go there in one save, all or none. One at a time is filled here. The window let one choose several for both and opened only the last: here the button says so. A double click on one fills it here, as long as no other one is ticked.
 
 - **A form with a table of procedures** asks for them: all of the patient, the newest at the end. Without any it can go on too.
 - **A form whose text names an appointment** asks which, when there are several. The only one is taken by itself.

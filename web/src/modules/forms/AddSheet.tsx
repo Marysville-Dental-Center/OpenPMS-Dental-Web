@@ -17,7 +17,7 @@ import { Failed, Loading, Nothing } from "../../ui/States";
 import { Asked, type Choices, choiceOf, type Missing, missingIn, noRecords, type Records, readRecords } from "./Asked";
 import styles from "./Forms.module.css";
 import { later } from "./later";
-import { fillOf, forKiosk, layoutLists, layoutsToAdd, newSheetAddress } from "./layouts";
+import { fillOf, forKiosk, type Layout, layoutLists, layoutsToAdd, newSheetAddress } from "./layouts";
 import { listOf } from "./reading";
 
 /** With more than so many there is a search. */
@@ -77,10 +77,11 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
       setFilling(false);
     }
   };
-  const goOn = (way: Way, choices: Choices, records: Records) => {
-    const missing = missingIn(picked, choices, records);
+  /** `of`: what is ticked, or the one that was pressed twice. */
+  const goOn = (way: Way, choices: Choices, records: Records, of = picked) => {
+    const missing = missingIn(of, choices, records);
     setStep(missing && { ...missing, way, choices, records });
-    const [only] = picked;
+    const [only] = of;
     if (missing) return;
     if (way === "kiosk") void toKiosk(choices, records);
     else if (only) {
@@ -88,22 +89,28 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
       onClose();
     }
   };
-  const start = async (way: Way) => {
+  const start = async (way: Way, of = picked) => {
     if (isBusy) return;
     setMessage(null);
-    if (!picked.some((layout) => layout.asksProcedures || layout.namesAppointment)) {
-      goOn(way, new Map(), noRecords);
+    if (!of.some((layout) => layout.asksProcedures || layout.namesAppointment)) {
+      goOn(way, new Map(), noRecords, of);
       return;
     }
     setReading(true);
     try {
-      goOn(way, new Map(), await readRecords(PatNum));
+      goOn(way, new Map(), await readRecords(PatNum), of);
     } catch (error) {
       const { title, text } = troubleOf(error);
       setMessage(`What the form asks for couldn't be read. ${title}. ${text}`);
     } finally {
       setReading(false);
     }
+  };
+  /** A double click fills that one here, as in the window. With others ticked it isn't clear what is meant: they stay as they are. */
+  const fillAtOnce = (layout: Layout) => {
+    if (isBusy || later("form-fill") || picked.some(({ key }) => key !== layout.key)) return;
+    setChosen(new Set([layout.key]));
+    void start("fill", [layout]);
   };
 
   if (step && lists) {
@@ -137,19 +144,21 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
         {layouts.length > many && <TextField label="Search" value={search} onChange={setSearch} />}
         <fieldset className={styles.choices}>
           <legend className="only-read">Forms</legend>
-          {fits.map(({ key, name }) => (
-            <CheckField
-              key={key}
-              label={name}
-              checked={chosen.has(key)}
-              readOnly={isBusy}
-              onChange={(isOn) => {
-                const now = new Set(chosen);
-                if (isOn) now.add(key);
-                else now.delete(key);
-                setChosen(now);
-              }}
-            />
+          {fits.map((layout) => (
+            // biome-ignore lint/a11y/noStaticElementInteractions: a shorter way with the mouse; with the keyboard it is the button
+            <div key={layout.key} onDoubleClick={() => fillAtOnce(layout)}>
+              <CheckField
+                label={layout.name}
+                checked={chosen.has(layout.key)}
+                readOnly={isBusy}
+                onChange={(isOn) => {
+                  const now = new Set(chosen);
+                  if (isOn) now.add(layout.key);
+                  else now.delete(layout.key);
+                  setChosen(now);
+                }}
+              />
+            </div>
           ))}
         </fieldset>
         {fits.length === 0 && <Nothing>No form has this in its name.</Nothing>}

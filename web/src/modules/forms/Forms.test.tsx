@@ -247,6 +247,30 @@ test("one is filled here: its page opens, with the only appointment taken by its
   expect(made()).toEqual([]);
 });
 
+test("a double click fills that one here, but not while another one is ticked", async () => {
+  /** As the browser does it: both clicks reach the box too. */
+  const twice = (name: string) => {
+    const box = screen.getByRole("checkbox", { name });
+    fireEvent.click(box);
+    fireEvent.click(box);
+    fireEvent.doubleClick(box);
+  };
+  await choose("Registration");
+  twice("Sample consent");
+  expect(wasAsked("/patients/912/RecordsForSheet")).toBe(false);
+  expect((screen.getByRole("checkbox", { name: "Registration" }) as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Registration" }));
+  twice("Sample consent");
+  await panelOf("Procedures for the sheet");
+  press("Without procedures");
+  const visits = await panelOf("Appointment for the sheet");
+  fireEvent.click(within(visits).getByRole("button", { name: "02/01/2027 10:00 AM, Scheduled, Crown" }));
+  await waitFor(() =>
+    expect(location.pathname + location.search).toBe("/forms/0?SheetDefNum=71&PatNum=912&AptNum=9&ProcNums="),
+  );
+  expect(made()).toEqual([]);
+});
+
 test("no answer: the page is closed until one is there, also when the next try is refused for itself", async () => {
   const panel = await choose("Registration");
   troubles = ["lost", [500, "internal"], [429, "too_many_requests"]];
