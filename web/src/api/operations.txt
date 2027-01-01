@@ -13,14 +13,18 @@ attachLabCases
 autoProcessEra
 breakAppointment
 cancelClearinghouseMailing
+cancelFeeToolRun
 cancelNewClaim
 cancelNewPatient
 cancelReportRun
 cancelWorkflowRun
+changeInsPlansFeeSched
+changeInsPlansPlanType
 changeProcedureStatuses
 checkCommTextable
 checkPostalAddress
 classifyCommContact
+cleanUpFeeScheds
 clearTCodes
 completeAppointment
 confirmAppointment
@@ -53,6 +57,8 @@ createDiseaseDef
 createDocument
 createEhrMeasureEvent
 createFamilyHealth
+createFeeSched
+createFeeSchedNote
 createImageAdjustPreset
 createImageDraw
 createIntervention
@@ -101,6 +107,8 @@ deleteEhrMeasureEvent
 deleteEobAttach
 deleteEra
 deleteFamilyHealth
+deleteFeeSchedGroup
+deleteFeeSchedNote
 deleteImageAdjustPreset
 deleteImageAnalysis
 deleteImageDraw
@@ -151,6 +159,7 @@ getAppointmentRule
 getAppointmentType
 getApptFieldDef
 getAuthMe
+getBackupStatus
 getBillingList
 getCapabilities
 getChartModule
@@ -188,6 +197,10 @@ getEraList
 getEtransEdit
 getEtransMessageText
 getFamilyModule
+getFeeSched
+getFeeSchedGroup
+getFeeSchedNote
+getFeeToolRun
 getImageAdjustPreset
 getImageDraw
 getImagesModule
@@ -252,6 +265,7 @@ getWaitingRoom
 groupProcMultiVisits
 handleCommInboxContact
 invalidateProcedure
+hideUnusedFeeScheds
 linkCommContactPatient
 listAllergyDefs
 listAppointmentRules
@@ -291,6 +305,7 @@ listFormsDue
 listGroupPermissions
 listIcd10s
 listImageAdjustPresets
+listInsPlansShown
 listInsurancePayments
 listLabCases
 listLabCasesShown
@@ -327,6 +342,7 @@ listWorkflowTemplates
 lockAllAppointmentTimes
 logAuditLines
 logPrinting
+logStepWithoutBackup
 logTaskAction
 lookupFee
 markClaimsPrinted
@@ -365,6 +381,7 @@ reopenCommInboxItem
 reopenTask
 reorderApptFieldDefs
 reorderPlannedAppointments
+reorderFeeScheds
 reorderProviders
 replaceAppointmentTypes
 replaceOperatorys
@@ -380,6 +397,7 @@ saveAppointmentEdit
 saveChartView
 saveClaimEdit
 saveDeposit
+saveFeeSchedGroup
 saveFees
 saveImageAdjustments
 saveLabCase
@@ -431,6 +449,7 @@ signTreatPlan
 splitClaim
 splitEraClaim
 splitMount
+startFeeToolRun
 startPatient
 synchAllRecalls
 synchronizeTreatPlans
@@ -457,6 +476,8 @@ updateEhrMeasureEvent
 updateEtransNote
 updateFamiliesAging
 updateFamilyHealth
+updateFeeSched
+updateFeeSchedNote
 updateImageAdjustPreset
 updateImageDraw
 updateIntervention

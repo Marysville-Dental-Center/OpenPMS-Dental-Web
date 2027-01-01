@@ -2,6 +2,7 @@
 // Made-up settings of a practice that nobody has, for `npm run pretend` and for the tests. It keeps what one changes as long as it runs.
 
 import { makeCodes } from "./codes.mjs";
+import { makeFees } from "./fees.mjs";
 import { preferences } from "./preferences.mjs";
 import { makeProviders } from "./providers.mjs";
 import { makeSecurity } from "./security.mjs";
@@ -280,6 +281,7 @@ export function makeSetup() {
     ...security,
     ...providers,
     ...makeCodes({ lists, refuse, table }),
+    ...makeFees({ lists, refuse, check, touch, table }),
     "POST /api/v1/appointments/LockTimes": () => ({ Count: 41 }),
     "POST /api/v1/insplans/SetAll": () => ({ Count: 87 }),
     "POST /api/v1/inssubs/SetAllAssignBen": () => ({ Count: 412 }),

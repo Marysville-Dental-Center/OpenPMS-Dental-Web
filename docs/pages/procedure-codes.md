@@ -27,5 +27,5 @@ and `FormProcCodeNew`.
 
 **Changed from the Windows app.** One menu for the clinic, group and provider of a column. A code opens beside the list, to read only without the permission. Notes of providers are edited in the panel.
 
-**Not here yet.** Tools and Other Procedure Codes; Fee Tools, with [Fee schedules](setup.md); InsPlans Overrides, with the insurance plans; Audit Trail of a code. Is Lab Fee and Time Units are only for
+**Not here yet.** Tools and Other Procedure Codes; InsPlans Overrides, with the insurance plans; Audit Trail of a code. Is Lab Fee and Time Units are only for
 Canada. An import leaves the codes that are there already to the server, which counts them.

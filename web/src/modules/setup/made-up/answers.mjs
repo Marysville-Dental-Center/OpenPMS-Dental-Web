@@ -4,8 +4,8 @@ import { byNumber } from "../../../../dev/world.mjs";
 import { makeSetup } from "./setup.mjs";
 
 const setup = makeSetup();
-/** As they are now. The operatories are those of the appointment book. */
-export const lists = () => ({ ...setup.lists, Operatories: [] });
+/** As they are now. The operatories are those of the appointment book, and the made-up practice has no clinics. */
+export const lists = () => ({ ...setup.lists, Operatories: [], Clinics: [] });
 export const rights = [
   "Setup",
   "DefEdit",
@@ -18,6 +18,7 @@ export const rights = [
   "ProcCodeEdit",
   "FeeSchedEdit",
   "ProviderFeeEdit",
+  "InsPlanEdit",
 ];
 export const looks = [
   "/setup",
@@ -28,6 +29,9 @@ export const looks = [
   "/setup/security",
   "/lists/providers",
   "/lists/procedure-codes",
+  "/setup/fees",
+  "/setup/fees?view=tools",
+  "/setup/fees?view=plans",
   "/setup/security?view=groups",
 ];
 

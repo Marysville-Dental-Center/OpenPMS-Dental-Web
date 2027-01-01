@@ -35,12 +35,17 @@ interface Read {
 
 const keyOf = (FeeSched: number, EffectiveOn: Day) => ["listFees", "all", FeeSched, EffectiveOn] as const;
 
-async function readAll(FeeSched: number, EffectiveOn: Day, signal: AbortSignal, background: boolean): Promise<Read> {
+/** Without `EffectiveOn` the fees of all days. */
+export async function readAll(
+  which: { FeeSched: number; EffectiveOn?: Day },
+  signal: AbortSignal | undefined,
+  background: boolean,
+): Promise<Read> {
   const data: Fee[] = [];
   let asOf: string | null = null;
   for (;;) {
-    const Query = { FeeSched, EffectiveOn, Limit: part, Offset: data.length };
-    const answer = await ask("listFees", { Query }, { signal, background });
+    const Query = { ...which, Limit: part, Offset: data.length };
+    const answer = await ask("listFees", { Query }, { ...(signal && { signal }), background });
     if (data.length === 0) asOf = answer.asOf;
     data.push(...answer.data.Items);
     if (!answer.data.Next || answer.data.Items.length === 0) return { asOf, data };
@@ -60,7 +65,7 @@ export function useFees(scheds: readonly number[], day: Day): Fees {
     queries: some.map((FeeSched) => ({
       queryKey: keyOf(FeeSched, day),
       meta: { types: ["fee.*"] },
-      queryFn: ({ signal }: { signal: AbortSignal }) => readAll(FeeSched, day, signal, true),
+      queryFn: ({ signal }: { signal: AbortSignal }) => readAll({ FeeSched, EffectiveOn: day }, signal, true),
       structuralSharing: false,
     })),
   });

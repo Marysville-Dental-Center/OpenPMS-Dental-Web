@@ -46,8 +46,38 @@ export function makeProviders({ lists, refuse, check, touch }) {
     provider(6, "GONE", "Max", "Mock", 0x8a94a6, { ProvStatus: "Deleted", IsHidden: true }),
   ];
   lists.FeeScheds = [
-    { FeeSchedNum: 51, Description: "Standard", FeeSchedType: "Normal", ItemOrder: 0, IsHidden: false },
-    { FeeSchedNum: 52, Description: "Made-up PPO", FeeSchedType: "Normal", ItemOrder: 1, IsHidden: false },
+    {
+      FeeSchedNum: 51,
+      Description: "Standard",
+      FeeSchedType: "Normal",
+      ItemOrder: 0,
+      IsHidden: false,
+      IsGlobal: false,
+    },
+    {
+      FeeSchedNum: 52,
+      Description: "Made-up PPO",
+      FeeSchedType: "Normal",
+      ItemOrder: 1,
+      IsHidden: false,
+      IsGlobal: false,
+    },
+    {
+      FeeSchedNum: 53,
+      Description: "Made-up copay",
+      FeeSchedType: "CoPay",
+      ItemOrder: 2,
+      IsHidden: false,
+      IsGlobal: true,
+    },
+    {
+      FeeSchedNum: 54,
+      Description: "Made-up PPO of old",
+      FeeSchedType: "Normal",
+      ItemOrder: 3,
+      IsHidden: true,
+      IsGlobal: true,
+    },
   ];
   lists.ClaimForms = [{ ClaimFormNum: 61, Description: "Made-up form", IsHidden: false }];
   lists.Programs = [];

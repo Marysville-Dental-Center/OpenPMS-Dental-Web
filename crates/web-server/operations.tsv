@@ -13,14 +13,18 @@ POST	/labcases/Attach	attachLabCases	save
 POST	/etranss/{EtransNum}/AutoProcess	autoProcessEra	save
 POST	/appointments/{AptNum}/Break	breakAppointment	save
 POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
+POST	/fees/ToolRuns/{RunNum}/Cancel	cancelFeeToolRun	save
 POST	/claims/{ClaimNum}/CancelNew	cancelNewClaim	save
 POST	/patients/{PatNum}/CancelNew	cancelNewPatient	save
 POST	/reportruns/{RunId}/Cancel	cancelReportRun	save
 POST	/workflow/runs/{RunNum}/Cancel	cancelWorkflowRun	save
+POST	/insplans/ChangeFeeSched	changeInsPlansFeeSched	save
+POST	/insplans/ChangePlanType	changeInsPlansPlanType	save
 POST	/procedurelogs/ChangeStatus	changeProcedureStatuses	save
 GET	/comm/texts/Check	checkCommTextable	read
 POST	/programs/AddressCheck	checkPostalAddress	save
 POST	/comm/contacts/{ContactNum}/Classify	classifyCommContact	save
+POST	/feescheds/CleanUp	cleanUpFeeScheds	save
 POST	/procedurecodes/ClearTCodes	clearTCodes	save
 POST	/appointments/{AptNum}/Complete	completeAppointment	save
 POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
@@ -53,6 +57,8 @@ POST	/diseasedefs	createDiseaseDef	save
 POST	/documents	createDocument	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
 POST	/familyhealths	createFamilyHealth	save
+POST	/feescheds	createFeeSched	save
+POST	/feeschednotes	createFeeSchedNote	save
 POST	/imageadjustpresets	createImageAdjustPreset	save
 POST	/imagedraws	createImageDraw	save
 POST	/interventions	createIntervention	save
@@ -101,6 +107,8 @@ DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
 DELETE	/eobattaches/{EobAttachNum}	deleteEobAttach	save
 POST	/etranss/{EtransNum}/DeleteEra	deleteEra	save
 DELETE	/familyhealths/{FamilyHealthNum}	deleteFamilyHealth	save
+DELETE	/feeschedgroups/{FeeSchedGroupNum}	deleteFeeSchedGroup	save
+DELETE	/feeschednotes/{FeeSchedNoteNum}	deleteFeeSchedNote	save
 DELETE	/imageadjustpresets/{ImageAdjustPresetNum}	deleteImageAdjustPreset	save
 DELETE	/documents/{DocNum}/Analysis	deleteImageAnalysis	save
 DELETE	/imagedraws/{ImageDrawNum}	deleteImageDraw	save
@@ -151,6 +159,7 @@ GET	/appointmentrules/{AppointmentRuleNum}	getAppointmentRule	read
 GET	/appointmenttypes/{AppointmentTypeNum}	getAppointmentType	read
 GET	/apptfielddefs/{ApptFieldDefNum}	getApptFieldDef	read
 GET	/auth/me	getAuthMe	read
+GET	/backups/Status	getBackupStatus	read
 GET	/statements/BillingList	getBillingList	read
 GET	/capabilities	getCapabilities	read
 GET	/chartmodules/{PatNum}	getChartModule	read
@@ -188,6 +197,10 @@ GET	/etrans835s/List	getEraList	read
 GET	/etranss/{EtransNum}/Edit	getEtransEdit	read
 GET	/etransmessagetexts/{EtransMessageTextNum}	getEtransMessageText	read
 GET	/familymodules/{PatNum}	getFamilyModule	read
+GET	/feescheds/{FeeSchedNum}	getFeeSched	read
+GET	/feeschedgroups/{FeeSchedGroupNum}	getFeeSchedGroup	read
+GET	/feeschednotes/{FeeSchedNoteNum}	getFeeSchedNote	read
+GET	/fees/ToolRuns/{RunNum}	getFeeToolRun	read
 GET	/imageadjustpresets/{ImageAdjustPresetNum}	getImageAdjustPreset	read
 GET	/imagedraws/{ImageDrawNum}	getImageDraw	read
 GET	/imagesmodules/{PatNum}	getImagesModule	read
@@ -252,6 +265,7 @@ GET	/appointments/WaitingRoom	getWaitingRoom	read
 POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
 POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
+POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/allergydefs	listAllergyDefs	read
 GET	/appointmentrules	listAppointmentRules	read
@@ -291,6 +305,7 @@ GET	/forms/due	listFormsDue	read
 GET	/grouppermissions	listGroupPermissions	read
 GET	/icd10s	listIcd10s	read
 GET	/imageadjustpresets	listImageAdjustPresets	read
+GET	/insplans/Shown	listInsPlansShown	read
 GET	/claimpayments/List	listInsurancePayments	read
 GET	/labcases	listLabCases	read
 GET	/labcases/ByAppointment	listLabCasesShown	read
@@ -327,6 +342,7 @@ GET	/workflow/templates	listWorkflowTemplates	read
 POST	/appointments/LockTimes	lockAllAppointmentTimes	save
 POST	/audit/trail/Lines	logAuditLines	save
 POST	/audit/trail/Printing	logPrinting	save
+POST	/backups/StepsWithout	logStepWithoutBackup	save
 POST	/tasks/{TaskNum}/Log	logTaskAction	save
 GET	/fees/Lookup	lookupFee	read
 POST	/claims/Printed	markClaimsPrinted	save
@@ -365,6 +381,7 @@ POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
 POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
 POST	/appointments/Planned/Reorder	reorderPlannedAppointments	save
+POST	/feescheds/Reorder	reorderFeeScheds	save
 POST	/providers/Reorder	reorderProviders	save
 PUT	/appointmenttypes	replaceAppointmentTypes	save
 PUT	/operatories	replaceOperatorys	save
@@ -380,6 +397,7 @@ POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/chartviews/Save	saveChartView	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
 POST	/deposits/Save	saveDeposit	save
+POST	/feeschedgroups/Save	saveFeeSchedGroup	save
 POST	/fees/Save	saveFees	save
 POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/labcases/Save	saveLabCase	save
@@ -431,6 +449,7 @@ POST	/treatplans/{TreatPlanNum}/Sign	signTreatPlan	save
 POST	/claims/{ClaimNum}/Split	splitClaim	save
 POST	/etranss/{EtransNum}/SplitClaim	splitEraClaim	save
 POST	/mounts/{MountNum}/Split	splitMount	save
+POST	/fees/ToolRuns	startFeeToolRun	save
 POST	/patients/Start	startPatient	save
 POST	/recalls/SynchAll	synchAllRecalls	save
 POST	/treatplans/Synchronize	synchronizeTreatPlans	save
@@ -457,6 +476,8 @@ PUT	/ehrmeasureevents/{EhrMeasureEventNum}	updateEhrMeasureEvent	save
 POST	/etranss/{EtransNum}/Note	updateEtransNote	save
 POST	/accountmodules/Aging	updateFamiliesAging	save
 PUT	/familyhealths/{FamilyHealthNum}	updateFamilyHealth	save
+PUT	/feescheds/{FeeSchedNum}	updateFeeSched	save
+PUT	/feeschednotes/{FeeSchedNoteNum}	updateFeeSchedNote	save
 PUT	/imageadjustpresets/{ImageAdjustPresetNum}	updateImageAdjustPreset	save
 PUT	/imagedraws/{ImageDrawNum}	updateImageDraw	save
 PUT	/interventions/{InterventionNum}	updateIntervention	save

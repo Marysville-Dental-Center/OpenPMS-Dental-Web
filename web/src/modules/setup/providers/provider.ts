@@ -2,6 +2,7 @@
 // A provider while they are edited (FormProvEdit.cs): what stands in the panel, what is refused, and what of it is sent.
 import type { Schemas } from "../../../api/types";
 import type { ListRows } from "../../../app/lists";
+import { orderIn } from "../order";
 
 export type Whole = Schemas["ProviderWhole"];
 export type SaveRequest = Schemas["ProviderSaveRequest"];
@@ -190,15 +191,13 @@ export function providersShown(
 }
 
 /** The whole list in its new order, after some of it that are shown were put in another one. */
-export function orderOf(all: readonly Listed[], shown: readonly number[]): readonly number[] {
-  const keys = [...all]
-    .sort((one, other) => one.ItemOrder - other.ItemOrder || one.ProvNum - other.ProvNum)
-    .map(({ ProvNum }) => ProvNum);
-  const places = keys.flatMap((key, at) => (shown.includes(key) ? [at] : []));
-  const next = [...keys];
-  for (const [at, place] of places.entries()) next[place] = shown[at] as number;
-  return next;
-}
+export const orderOf = (all: readonly Listed[], shown: readonly number[]): readonly number[] =>
+  orderIn(
+    [...all]
+      .sort((one, other) => one.ItemOrder - other.ItemOrder || one.ProvNum - other.ProvNum)
+      .map(({ ProvNum }) => ProvNum),
+    shown,
+  );
 
 type Counted = { By: string; Num: number; PatStatus: string; Count: number };
 /** Deleted and deceased patients aren't counted in the list. */

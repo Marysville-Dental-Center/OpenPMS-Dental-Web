@@ -275,6 +275,7 @@ function Codes({ lists, clinics }: { lists: CodeLists; clinics: Schemas["AuthMe"
                   ? [{ text: `View Fee Schedule Notes: ${column.sched.Description}`, onSelect: () => notesOf(column) }]
                   : [],
               ),
+              { text: "Fee Tools", ...missing("FeeSchedEdit"), onSelect: () => go("/setup/fees?view=tools") },
               "line",
               {
                 text: "Import",

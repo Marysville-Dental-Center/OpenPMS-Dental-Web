@@ -127,23 +127,6 @@ export function makeCodes({ lists, refuse, table }) {
       });
       return { FeeNums, Inserted: 0, Updated: FeeNums.length, Deleted: 0 };
     },
-    "GET /api/v1/feeschedgroups": () => ({ Items: [], Next: null }),
-    "GET /api/v1/feeschednotes": (_user, { FeeSchedNum }) => ({
-      Items:
-        Number(FeeSchedNum) === 51
-          ? [
-              {
-                FeeSchedNoteNum: 1,
-                FeeSchedNum: 51,
-                ClinicNums: "",
-                Note: "Made-up note: looked through for the new year.",
-                DateEntry: "2027-01-02",
-                SecUserNumEntry: 1,
-              },
-            ]
-          : [],
-      Next: null,
-    }),
     "GET /api/v1/icd10s": (_user, { Search = "", Icd10Codes = "" }) => ({
       Items: [
         { Icd10Num: 1, Icd10Code: "X00.1", Description: "Made-up finding", IsCode: "1" },
