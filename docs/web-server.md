@@ -141,7 +141,7 @@ Made by the web server from the file that `getDocumentFile` gives for the person
 
 After a break the browser sends the last number by itself (`Last-Event-ID`), and the stream goes on from there; a page that opens it anew gives the number in `After`. The `id` of an event is for that alone; it is not the number of the API.
 
-Which screen an event touches is generated from the specification (`x-changed-by`) into `web/src/api/changed-by.ts`.
+Which screen an event touches is generated from the specification (`x-changed-by`) into `web/src/api/changed-by.ts`, and for each list of `getReferenceData` (`x-lists`) into `web/src/api/lists.ts`.
 
 ## Starting it
 

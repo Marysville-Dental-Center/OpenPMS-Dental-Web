@@ -4,6 +4,7 @@
   web/src/api/operations.txt       the list, written by hand: one operationId in each line
   web/src/api/types.ts             the shapes of these operations
   web/src/api/changed-by.ts        which events make which of them old
+  web/src/api/lists.ts             the rows of the lists of getReferenceData, and which events make each list old
   crates/web-server/operations.tsv method, path, operationId, and whether it reads, saves or carries a file, for the web server
   web/src/api/specification.txt    the commit of the specification that they were made from
 
@@ -31,8 +32,9 @@ def git(spec, *words):
 
 
 class Types:
-    def __init__(self, spec):
+    def __init__(self, spec, place="Schemas"):
         self.spec = spec
+        self.place = place
         self.used = {}
 
     def at(self, ref):
@@ -49,7 +51,7 @@ class Types:
         if name not in self.used:
             self.used[name] = None
             self.used[name] = self.of(self.at(ref))
-        return f'Schemas["{name}"]'
+        return f'{self.place}["{name}"]'
 
     def of(self, s):
         """The TypeScript of a schema."""
@@ -123,6 +125,26 @@ def shape(types, operation, parameters):
     return "{ " + "; ".join(fields) + " }"
 
 
+def lists(spec, operation):
+    """The file about the lists that the page holds: what a row has, and when the list is old."""
+    types = Types(spec, "Shapes")
+    rows, events = "", ""
+    for entry in operation["x-lists"]:
+        row = types.name(f"#/components/schemas/{entry['Row']}")
+        for word, type_name in (("Without", "Omit"), ("Fields", "Pick")):
+            if word in entry:
+                row = f"{type_name}<{row}, {' | '.join(json.dumps(field) for field in entry[word])}>"
+        rows += f"  {entry['Name']}: {row};\n"
+        events += f"  {entry['Name']}: {json.dumps(entry['Events'])},\n"
+    return (
+        "interface Shapes {\n" + "".join(f"  {name}: {body};\n" for name, body in sorted(types.used.items())) + "}\n\n"
+        "/** A row of each list of `getReferenceData`, with the fields that it has there. */\nexport interface ReferenceRows {\n" + rows + "}\n\n"
+        "export type ReferenceListName = keyof ReferenceRows;\n\n"
+        "/** Events after which a list may have changed: their types (`provider.*` is a family). */\n"
+        "export const LIST_EVENTS: { readonly [Name in ReferenceListName]: readonly string[] } = {\n" + events + "};\n"
+    )
+
+
 def kind(method, operation):
     """Whether it reads, saves, or saves a file that it carries."""
     if method == "GET" or operation.get("x-reads-only"):
@@ -167,6 +189,7 @@ def main():
         if changed:
             text += f"  {name}: {json.dumps([{'Types': e['Types'], 'By': e['By']} for e in changed['Events']])},\n"
     (API / "changed-by.ts").write_text(text + "};\n", encoding="utf-8")
+    (API / "lists.ts").write_text(head + lists(spec, find(spec, {"getReferenceData"})["getReferenceData"][2]), encoding="utf-8")
     (ROOT / "crates/web-server/operations.tsv").write_text("".join(f"{m}\t{p}\t{n}\t{kind(m, found[n][2])}\n" for n, m, p, _ in operations), encoding="utf-8")
     (API / "specification.txt").write_text(commit + "\n", encoding="utf-8")
     print(f"{len(lines)} operations, {len(types.used)} shapes, from {commit[:8]}")
