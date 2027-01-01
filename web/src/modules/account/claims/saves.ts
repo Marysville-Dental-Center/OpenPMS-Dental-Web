@@ -120,3 +120,8 @@ export function makingWith(memory: QueryClient, ClaimNum: number): Making | unde
   const making = kept.get(memory);
   return making?.waiting.includes(ClaimNum) ? making : undefined;
 }
+/** Allocate Unearned was asked for by New Claim, which still goes on: no claim waits to be looked at, and the steps aren't at their end. */
+export function makingAfter(memory: QueryClient, PatNum: number): Making | undefined {
+  const making = kept.get(memory);
+  return making?.first.PatNum === PatNum && making.isUnearnedDone && making.waiting.length === 0 ? making : undefined;
+}

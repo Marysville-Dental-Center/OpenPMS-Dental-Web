@@ -11,7 +11,7 @@ What is missing stands under [Not built](#not-built).
 | File | What it knows |
 |---|---|
 | `new-claim.ts` | Which procedures New Claim and its menu take, why there is no claim, and what is sent |
-| `making.ts` | What comes after the first claim: it opens, Unearned, the claims of the other plans |
+| `making.ts`, `useGoOn.ts` | What comes after the first claim: it opens, Unearned, the claims of the other plans |
 | `other-plan.ts` | Create New Claim: the plans in order, the relationships |
 | `claim-rows.ts` | The list of the procedures, and its sums |
 | `claim-state.ts` | How far a claim is; for each action why it can't be done now; the questions before deleting; splitting |
@@ -100,7 +100,6 @@ fees; and what is left then goes to the first. It stands in the fields, and some
 | | |
 |---|---|
 | The panel for a new claim that another module opens (`openPanel("claim", …)`), and a preauthorization from the treatment plan | With the treatment plan |
-| Allocate Unearned after a new claim | With the payment. Until then a message says how much is unearned |
 | Attachments, View EOB, the history, ERA, labels, the preview and print of a claim; Ins Overpaid and Ins Underpaid | Later; the buttons say so |
 | Editing one procedure of the claim, an insurance payment that is there, the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
 | Canada: paying lab fees with their procedure | With the claims for Canada |

@@ -174,6 +174,7 @@ function open(address = "/claims/14", making?: Making) {
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
+  return router;
 }
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const type = (field: HTMLElement, value: string) => {
@@ -392,7 +393,6 @@ const making: Making = {
 };
 
 test("a new claim: Save keeps it, then the claims of the other plans are made, and one is back in the account", async () => {
-  prefs = { ...prefs, ShowAllocateUnearnedPaymentPrompt: "1" };
   claim = dataOf({ claim: { ClaimStatus: "W", DateSent: null, DateSentOrig: null } });
   open("/claims/14", making);
   await list();
@@ -416,6 +416,16 @@ test("a new claim: Save keeps it, then the claims of the other plans are made, a
     ],
   ]);
   expect(screen.queryByRole("dialog")).toBe(null);
+});
+
+test("a new claim with money paid ahead: Allocate Unearned comes before the claims of the other plans", async () => {
+  prefs = { ...prefs, ShowAllocateUnearnedPaymentPrompt: "1" };
+  claim = dataOf({ claim: { ClaimStatus: "W", DateSent: null, DateSentOrig: null } });
+  const router = open("/claims/14", making);
+  await list();
+  press("Save");
+  await waitFor(() => expect(router.state.location.href).toBe("/payments/new?patient=1&allocate=1"));
+  expect(saves().map(([name]) => name)).toEqual(["POST /claims/14/Save"]);
 });
 
 test("a new claim: Cancel takes it back, and nothing more is made", async () => {

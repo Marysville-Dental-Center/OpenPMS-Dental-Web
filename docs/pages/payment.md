@@ -59,6 +59,8 @@ What only the account knows is asked by the API (409 `question`): a charge that 
 | After this payment | The balance of the family as the account shows it, and as the splits change it. Hidden unearned types don't count. With a split on a payment plan it says that the balance shows after Save, as it depends on `PayPlansVersion` |
 | Deposit | The deposit, the accounting entry and the recurring charge, to read |
 
+After a new claim Allocate Unearned opens by itself (`ShowAllocateUnearnedPaymentPrompt`, something Unearned, and a part of the claim that the patient owes). The claims of the other plans are made when one saves or cancels it.
+
 After Save a new payment stays open at its own address, with its receipt to come; Allocate Unearned leads back to the account. When somebody else has saved the payment meanwhile, what was typed stays, and one chooses when to see the newer one.
 
 Return and Void are only for a payment by card. Nothing on this page charges a card or gives money back on one.

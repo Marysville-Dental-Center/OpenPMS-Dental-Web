@@ -3,10 +3,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useCallback } from "react";
+import { forgetMaking } from "../claims/saves";
 import type { Entry } from "../entry-words";
 import { cents } from "../words";
-import { chargeKey } from "./splits";
 import { keepChosen } from "./saves";
+import { chargeKey } from "./splits";
 
 type Key = Pick<Parameters<typeof chargeKey>[0], "Type" | "ProcNum" | "AdjNum" | "PayPlanChargeNum" | "PlanPart">;
 const keyOf = (one: Key) => chargeKey(one as Parameters<typeof chargeKey>[0]);
@@ -32,6 +33,8 @@ export function usePayment(PatNum: number) {
   const router = useRouter();
   const take = useCallback(
     (entries: readonly Entry[], { isAllocating = false } = {}) => {
+      // What New Claim left unfinished somewhere else doesn't go on from here.
+      forgetMaking(memory);
       keepChosen(memory, PatNum, paidFirst(entries));
       router.history.push(`/payments/new?patient=${PatNum}${isAllocating ? "&allocate=1" : ""}`);
     },

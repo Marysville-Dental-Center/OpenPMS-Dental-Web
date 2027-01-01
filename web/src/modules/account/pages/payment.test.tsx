@@ -12,6 +12,8 @@ import { NoticeProvider } from "../../../app/notice";
 import { SidePanelProvider, useSidePanel } from "../../../app/panel";
 import { AskProvider } from "../../../ui/Dialog";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import type { Making } from "../claims/making";
+import { keepMaking } from "../claims/saves";
 import { keepChosen } from "../payments/saves";
 import { work, windowOf } from "../payments/testing";
 import { accountOf, rowsOf } from "../testing";
@@ -123,8 +125,9 @@ function Shown() {
   );
 }
 
-function open(address = "/payments/new?patient=1", first: readonly string[] = []) {
+function open(address = "/payments/new?patient=1", first: readonly string[] = [], making?: Making) {
   const memory = newMemory();
+  if (making) keepMaking(memory, making);
   keepChosen(memory, 1, new Set(first));
   const root = createRootRoute();
   const page = createRoute({
@@ -422,6 +425,21 @@ test("Allocate Unearned: what one checks gets the money that was paid ahead, on 
     [11, 25],
   ]);
   await waitFor(() => expect(history.location.pathname).toBe("/patients/1/account"));
+});
+
+test("after a new claim: the claims of the other plans are made when one leaves, also without allocating", async () => {
+  const making: Making = {
+    first: { PatNum: 1, ProcNums: [11], ClaimType: "P", Step: "Lead", Source: "Account" },
+    waiting: [],
+    lead: 14,
+    isUnearnedDone: true,
+    hasOthers: true,
+  };
+  const history = open("/payments/new?patient=1&allocate=1", [], making);
+  await list();
+  press("Cancel");
+  await waitFor(() => expect(history.location.pathname).toBe("/patients/1/account"));
+  expect(sent).toMatchObject([{ name: "POST /claims/FromProcedures", body: { Step: "Others", LeadClaimNum: 14 } }]);
 });
 
 test("without the permission it names it, and nothing is asked for", async () => {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A payment on its page: what came, what it pays, what is owed afterwards. Everything is typed here first; one Save sends all of it. No card is
 // charged here.
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
@@ -28,6 +29,8 @@ import { type Cents, showMoney } from "../../../ui/money";
 import { PanelPlace } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { wordsOf } from "../claims/FinalizePayment";
+import { makingAfter } from "../claims/saves";
+import { useGoOn } from "../claims/useGoOn";
 import type { Lists } from "../lists";
 import { cents, date, nameLF } from "../words";
 import { AfterPayment } from "./AfterPayment";
@@ -110,6 +113,10 @@ export function PaymentForm({
   const tell = useTell();
   const saves = usePaymentSaves();
   const account = `/patients/${PatNum}/account`;
+  const memory = useQueryClient();
+  const goOn = useGoOn(PatNum);
+  /** New Claim asked for this: the claims of the other plans are made afterwards, also when one allocates nothing. */
+  const [making] = useState(() => (isAllocating ? makingAfter(memory, PatNum) : undefined));
 
   // ---- What is typed --------------------------------------------------------------------------------------------------------------------
 
@@ -142,7 +149,7 @@ export function PaymentForm({
   const [editing, setEditing] = useState<{ split: Split; isNew: boolean } | null>(null);
   const [isRefunding, setRefunding] = useState(wantsRefund);
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
-  const [busy, setBusy] = useState<"save" | "delete" | null>(null);
+  const [busy, setBusy] = useState<"save" | "delete" | "leave" | null>(null);
   /** Saved or gone, and where one goes then. */
   const [end, setEnd] = useState<{ address: string | null } | null>(null);
 
@@ -261,14 +268,18 @@ export function PaymentForm({
     setBusy("save");
     const body = paymentBody({ PatNum: payerNum, Payment: stored }, fields, all, { isFromCollections: source === "Agency" });
     const saved = await saves.save(body, begun.WholeETag);
-    setBusy(null);
-    if (!saved.ok) return setMessage(failed(saved.error));
+    if (!saved.ok) {
+      setBusy(null);
+      return setMessage(failed(saved.error));
+    }
     const { Payment, AccountingTransactionSkipped } = saved.data;
     tell({
       kind: AccountingTransactionSkipped ? "info" : "done",
       text: AccountingTransactionSkipped ? "Payment saved. Its accounting transaction was not made." : "Payment saved.",
     });
-    setEnd({ address: stored ? null : isAllocating ? account : `/payments/${Payment.PayNum}` });
+    const address = making ? await goOn(making) : isAllocating ? account : `/payments/${Payment.PayNum}`;
+    setBusy(null);
+    setEnd({ address: stored ? null : address });
   };
   const remove = async () => {
     if (!stored?.PayNum || !begun.WholeETag || busy) return;
@@ -280,6 +291,15 @@ export function PaymentForm({
     if (!gone.ok) return setMessage(failed(gone.error));
     tell({ kind: "done", text: "The payment was deleted." });
     setEnd({ address: account });
+  };
+  const leave = async () => {
+    if (!making) return router.history.push(account);
+    if (busy) return;
+    if (isChanged && !(await ask({ title: "Leave without allocating?", text: "What you chose here is lost.", yes: "Leave" }))) return;
+    setBusy("leave");
+    const address = await goOn(making);
+    setBusy(null);
+    setEnd({ address });
   };
   useKeys([{ keys: "Ctrl+S", does: "Save", run: () => void save() }]);
 
@@ -323,7 +343,9 @@ export function PaymentForm({
         actions={
           <>
             {isOpen ? (
-              <Button onPress={() => router.history.push(account)}>Cancel</Button>
+              <Button busy={busy === "leave"} onPress={() => void leave()}>
+                Cancel
+              </Button>
             ) : (
               <Button onPress={() => router.history.push(account)}>Back to Account</Button>
             )}
