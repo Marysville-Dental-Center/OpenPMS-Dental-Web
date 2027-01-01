@@ -75,7 +75,7 @@ const wrappers = [
     () => useEntering(PatNum, lists),
     (to) => to.enter([{ CodeNum: codes.crown, TeethSelected: ["14"] }] as never, { ProcStatus: "TP" } as never),
   ),
-  saving("Set Complete", "POST /procedurelogs/ChangeStatus", useActs, (to) => to.setStatus(rows, "C", null)),
+  saving("Set Complete", "POST /procedurelogs/ChangeStatus", useActs, (to) => to.setStatus(rows, "C", null, lists)),
   saving("an appointment complete", "POST /appointments/5/Complete", useActs, (to) =>
     to.completeAppointment(first(only("Appointment", { ObjectNum: 5 }))),
   ),
@@ -252,8 +252,8 @@ test("what was said to a question goes along, and nobody is asked again", async 
   server.answer(path, question, "lost", { body: { Items: [], Warnings: [] } });
   const { result } = open(useActs);
   // Answered with Yes, and then the answer of the save is lost.
-  await act(async () => void (await result.current.setStatus(rows, "C", null)));
-  await act(async () => void (await result.current.setStatus(rows, "C", null)));
+  await act(async () => void (await result.current.setStatus(rows, "C", null, lists)));
+  await act(async () => void (await result.current.setStatus(rows, "C", null, lists)));
   expect(server.saves.map(({ body }) => (body as { Answers: object }).Answers)).toEqual([
     {},
     { made_up: "Yes" },

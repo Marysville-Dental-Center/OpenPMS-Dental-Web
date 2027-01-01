@@ -10,6 +10,7 @@ import type { Lists } from "../lists";
 import { isLabFee } from "../rowMenu";
 import { clock, type Line } from "../rows";
 import { counted, useAskingOnce, useChartSaves } from "../saves";
+import { toldOf } from "../told";
 import { deleteQuestion, etagsOf, outcomeText, toDelete } from "./deleting";
 
 export type NewStatus = "C" | "EC" | "EO";
@@ -42,6 +43,7 @@ export function useActs() {
     lines: readonly Line[],
     ProcStatus: NewStatus,
     day: Day | null,
+    lists: Lists,
   ): Promise<readonly Schemas["Procedure"][] | null> => {
     const body = {
       ProcNums: numbersOf(lines),
@@ -57,7 +59,7 @@ export function useActs() {
       refused(statusWords[ProcStatus], saved.error);
       return null;
     }
-    done(`${statusWords[ProcStatus]}: ${counted(saved.data.Items.length, "procedure")}.`, saved.data.Warnings);
+    done(`${statusWords[ProcStatus]}: ${toldOf(saved.data.Items, lists)}.`, saved.data.Warnings);
     return saved.data.Items;
   };
 

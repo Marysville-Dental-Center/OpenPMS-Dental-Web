@@ -84,7 +84,7 @@ const setComplete = async () => {
   await openChart(server);
   fireEvent.contextMenu(within(screen.getByRole("treegrid")).getByText("Treatment 2"));
   fireEvent.click(screen.getByRole("menuitem", { name: "Set Complete" }));
-  await screen.findByText("Set Complete: 1 procedure.");
+  await screen.findByText("Set Complete: Treatment 2.");
 };
 const asked = () => server.asked.filter(({ path }) => path === "/automations/ToRun");
 

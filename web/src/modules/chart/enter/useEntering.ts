@@ -10,7 +10,8 @@ import { useSave } from "../../../app/saving";
 import type { Blocked } from "../../../ui/Button";
 import type { Day } from "../../../ui/dates";
 import type { Lists } from "../lists";
-import { counted, useChartSaves } from "../saves";
+import { useChartSaves } from "../saves";
+import { toldOf } from "../told";
 
 export const notThere =
   "Entering treatment here comes with the next version of the server. Until then it is entered in the Windows app.";
@@ -50,7 +51,7 @@ export function useEntering(PatNum: number, lists: Lists) {
       );
       if (saved.ok) {
         const { Items, Warnings } = saved.data;
-        done(`Entered: ${counted(Items.length, "procedure")}.`, Warnings);
+        done(`Entered: ${toldOf(Items, lists)}.`, Warnings);
         const isCompleted = body.Common.ProcStatus === "C";
         return {
           kind: "entered",

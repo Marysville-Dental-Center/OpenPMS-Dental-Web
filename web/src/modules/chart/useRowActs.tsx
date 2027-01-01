@@ -144,7 +144,7 @@ export function useRowActs({
             ]);
         } else if (line?.row.ObjectType === "Task") await acts.finishTask(line);
         else {
-          const completed = await acts.setStatus(lines, "C", day);
+          const completed = await acts.setStatus(lines, "C", day, lists);
           if (completed)
             onCompleted([
               {
@@ -156,10 +156,10 @@ export function useRowActs({
         }
         break;
       case "setExistingCurrent":
-        await acts.setStatus(lines, "EC", day);
+        await acts.setStatus(lines, "EC", day, lists);
         break;
       case "setExistingOther":
-        await acts.setStatus(lines, "EO", day);
+        await acts.setStatus(lines, "EO", day, lists);
         break;
       case "addProcedure":
         onAddProcedure();
