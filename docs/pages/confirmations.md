@@ -72,6 +72,16 @@ labels, postcards and the report **hardly**.
 
 **Tablet:** time, patient, reach by, status; the rest opens in the row. **Phone:** useful for calling from elsewhere, the number being a link; the same rows as cards. No sending to many.
 
+**Built** so, and differently here:
+
+- The page opens with **To do**: everybody whose status is neither the one that a patient's own answer sets (`ApptEConfirmStatusAccepted`; without it, a status that is called Confirmed) nor
+  one of somebody who is here. **All** has them all, as the old list had.
+- With nothing marked, two buttons above the list say how many want a text or an email and haven't had it. Either way the panel shows whom it reaches, whom not and why, the text with its
+  fields, and what each one gets. The text can be changed there for this once.
+- Each message reads its appointments again just before it goes, marks only its own, and says at once what became of it. Where nobody knows whether it went, that is said, and it isn't sent
+  again by itself. **Stop** ends after the one that is on its way.
+- Changes show by themselves; what is marked stays marked. Labels, postcards, the report and **Print** aren't here yet, nor a call by a click.
+
 ## What is missing
 
 Nothing.

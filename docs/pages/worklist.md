@@ -53,6 +53,10 @@ with `Source` `UnscheduledList`, `setAppointmentsPriority` with `Source` `AsapLi
 
 **Tablet:** patient, why, length, note. **Phone:** for calling, as cards.
 
+**Built** so, and differently here: the API has no phone number of these patients, nor whether a broken one was missed or canceled, so the columns say less than the picture. The filters stand
+in a panel and count with OK. "Who could come?" opens with `fits=` in the address; the book doesn't lead there yet. The recalls marked ASAP come with the recall list, **Print** with the
+papers of the web server.
+
 **Missing:** a filter by length in `listAppointmentWorklist`, for "who could come?". Until then the page leaves out the longer ones of the pages it has read, and says so.
 
 ## Related

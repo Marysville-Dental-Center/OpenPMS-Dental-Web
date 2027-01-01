@@ -49,6 +49,7 @@ export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: r
   listCareCreditResponses: [{"Types": ["carecredit.response.updated"], "By": "All"}, {"Types": ["patient.updated", "patient.deleted"], "By": "PatNum"}],
   listDueRecurringCharges: [{"Types": ["recurringcharge.*", "creditcard.*", "programproperty.*"], "By": "All"}, {"Types": ["payment.*", "paysplit.*", "procedure.*", "claimproc.*", "adjustment.*", "payplan.*", "payplancharge.*", "patient.*"], "By": "PatNum"}, {"Types": ["system.screens_changed"], "By": "All"}],
   listAppointmentWorklist: [{"Types": ["appointment.*", "procedure.*", "patient.updated", "patient.deleted", "patrestriction.*"], "By": "PatNum"}, {"Types": ["procedurecode.*"], "By": "All"}, {"Types": ["scheduling.release.*", "definition.*", "clinic.*"], "By": "All"}],
+  listConfirmations: [{"Types": ["appointment.*"], "By": "Day"}, {"Types": ["appointment.*", "patient.updated", "patient.deleted", "patient.family_changed"], "By": "PatNum"}, {"Types": ["procedure.*"], "By": "PatNum"}, {"Types": ["procedurecode.*"], "By": "All"}, {"Types": ["clinic.*"], "By": "All"}],
   listFamilyPopups: [{"Types": ["popup.*", "patient.updated", "patient.deleted", "patient.family_changed", "system.screens_changed"], "By": "PatNum"}],
   listInsPlansShown: [{"Types": ["insplan.*", "carrier.*", "employer.*", "inssub.*", "insplanpreference.*", "system.screens_changed"], "By": "All"}],
   listInsurancePayments: [{"Types": ["claimpayment.*", "eobattach.*"], "By": "All"}, {"Types": ["system.screens_changed"], "By": "All"}],

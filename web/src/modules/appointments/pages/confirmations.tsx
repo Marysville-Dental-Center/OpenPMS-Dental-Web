@@ -1,0 +1,423 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Who comes in the next days, who has said so, and how to reach the others: the Confirmation List of the Windows app.
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { useAddress } from "../../../app/address";
+import { useApi } from "../../../app/data";
+import { later } from "../../../app/later";
+import { defsOf, useLists } from "../../../app/lists";
+import { useTell } from "../../../app/notice";
+import { useSidePanel } from "../../../app/panel";
+import { useOpenPanel } from "../../../app/panels";
+import { nameOf, usePatient } from "../../../app/patient";
+import { addressFor as pageFor } from "../../../app/places";
+import { troubleOf } from "../../../app/problems";
+import { useRights } from "../../../app/rights";
+import { useSave } from "../../../app/saving";
+import { narrow, upright, useMedia } from "../../../app/useMedia";
+import { Button, blockedText } from "../../../ui/Button";
+import { PageHead } from "../../../ui/Card";
+import { fromArgb } from "../../../ui/colors";
+import { type Day, dayWords, longDate, shortDate, timeText, useToday } from "../../../ui/dates";
+import type { Arrangement, Column } from "../../../ui/grid/arrange";
+import { Grid } from "../../../ui/grid/Grid";
+import type { Key } from "../../../ui/grid/select";
+import { Icon, type IconName } from "../../../ui/Icon";
+import { Status } from "../../../ui/Mark";
+import { MenuButton, type MenuEntries } from "../../../ui/Menu";
+import { Segments } from "../../../ui/Segments";
+import { Empty, Failed, Loading } from "../../../ui/States";
+import { minutesOf } from "../book/answers";
+import { ConfirmFilters } from "../confirm/ConfirmFilters";
+import {
+  contactOf,
+  doneStatuses,
+  type Filter,
+  filterOf,
+  type Kind,
+  kindNames,
+  medicalOf,
+  queryFor,
+  type Row,
+  usualFor,
+  type Who,
+} from "../confirm/rows";
+import { type ReachLists, useReach } from "../confirm/useReach";
+import { pin } from "../pins";
+import styles from "./lists.module.css";
+
+const none: readonly never[] = [];
+/** Above the appointments of a day. */
+interface Head {
+  day: Day;
+  count: number;
+}
+type Line = Row | Head;
+const isHead = (line: Line): line is Head => "day" in line;
+const isRow = (line: Line): line is Row => !isHead(line);
+const keyOf = (line: Line): Key => (isHead(line) ? line.day : line.AptNum);
+
+export default function Confirmations() {
+  const today = useToday();
+  const [address, setAddress] = useAddress();
+  const { missing } = useRights();
+  const needed = missing("AppointmentsModule");
+  const { lists, error: wrong, refetch } = useLists("Prefs", "Defs", "Clinics", "Providers", "EmailAddresses");
+  const filter = useMemo(() => filterOf(address, lists?.Prefs ?? none, today), [address, lists, today]);
+  const answer = useApi(
+    "listConfirmations",
+    { Query: queryFor(filter) },
+    { isOn: !needed.needs && lists !== undefined, keepsLast: true, isReread: true },
+  );
+  const panel = useSidePanel();
+  const error = wrong ?? (answer.data ? null : answer.error);
+  const trouble = error ? troubleOf(error) : null;
+  const done = useMemo(() => (lists ? doneStatuses(lists) : new Set<number>()), [lists]);
+  const items = answer.data?.data.Items ?? none;
+  const todo = useMemo(() => items.filter((row) => !done.has(row.Confirmed ?? 0)), [items, done]);
+  const counts: Partial<Record<Kind, number>> =
+    filter.kind === "todo" || filter.kind === "all" ? { todo: todo.length, all: items.length } : {};
+  const count = [filter.provider, filter.clinic, filter.status].filter((one) => one !== null).length;
+  const short = (day: Day) => dayWords(day, today);
+  return (
+    <div className={styles.page}>
+      <PageHead
+        title="Confirmations"
+        actions={
+          <>
+            <Button
+              iconAfter="down"
+              {...needed}
+              onPress={() =>
+                void panel.open(
+                  <ConfirmFilters
+                    filter={filter}
+                    onDone={(next) => setAddress(next)}
+                    prefs={lists?.Prefs ?? none}
+                    onClose={panel.close}
+                  />,
+                  { name: "filters" },
+                )
+              }
+            >
+              {count > 0 ? `Filters: ${count}` : "All filters"}
+            </Button>
+            <Button icon="print" why={later}>
+              Print
+            </Button>
+            <MenuButton
+              icon="more"
+              iconOnly
+              entries={["Labels", "Postcards", "Report"].map((text) => ({ text, why: later, onSelect: () => {} }))}
+            >
+              More for the confirmations
+            </MenuButton>
+          </>
+        }
+      >
+        <Segments<Kind>
+          label="Which"
+          value={filter.kind}
+          segments={kindNames.map(({ value, text }) => ({
+            value,
+            text: counts[value] === undefined ? text : `${text} ${counts[value]}`,
+          }))}
+          onChange={(kind) => setAddress({ kind: kind === "todo" ? undefined : kind })}
+        />
+        <span>{filter.from === filter.to ? short(filter.from) : `${short(filter.from)} – ${short(filter.to)}`}</span>
+      </PageHead>
+      {needed.needs ? (
+        <Empty title="Nothing to show">
+          <p>{blockedText(needed)}</p>
+        </Empty>
+      ) : trouble ? (
+        <Failed
+          title={trouble.title}
+          request={trouble.request}
+          onRetry={() => {
+            refetch();
+            if (answer.error) void answer.refetch();
+          }}
+        >
+          <p>{trouble.text}</p>
+        </Failed>
+      ) : answer.data && lists ? (
+        <Rows
+          rows={filter.kind === "todo" ? todo : items}
+          patients={answer.data.data.Patients}
+          filter={filter}
+          lists={lists}
+          isOld={answer.isPlaceholderData}
+        />
+      ) : (
+        <Loading />
+      )}
+    </div>
+  );
+}
+
+const icons: Partial<Record<Who["PreferConfirmMethod"], IconName>> = {
+  TextMessage: "text",
+  Email: "mail",
+  Mail: "letter",
+  None: "call",
+  HmPhone: "call",
+  WkPhone: "call",
+  WirelessPh: "call",
+};
+
+function Rows({
+  rows,
+  patients,
+  filter,
+  lists,
+  isOld,
+}: {
+  rows: readonly Row[];
+  patients: readonly Who[];
+  filter: Filter;
+  lists: ReachLists;
+  isOld: boolean;
+}) {
+  const router = useRouter();
+  const memory = useQueryClient();
+  const tell = useTell();
+  const openPanel = useOpenPanel();
+  const { select } = usePatient();
+  const { missing } = useRights();
+  const { isGrouped } = filter;
+  const people = useMemo(() => new Map(patients.map((one): [number, Who] => [one.PatNum, one])), [patients]);
+  const whoOf = (PatNum: number) => people.get(PatNum);
+  const { reach, whyNot } = useReach(lists, whoOf, isGrouped);
+  const confirming = useSave("confirmAppointments");
+  const isNarrow = useMedia(narrow);
+  const isUpright = useMedia(upright);
+  const [arrangement, setArrangement] = useState<Arrangement>({});
+  const [selected, setSelected] = useState<ReadonlySet<Key>>(new Set());
+  const chosen = rows.filter((row) => selected.has(row.AptNum));
+  const isSorted = Boolean(arrangement.sorting);
+
+  // Families stand together, and so not by days; and somebody's own order has no days either.
+  const lines = useMemo((): readonly Line[] => {
+    if (isGrouped || isSorted) return rows;
+    const days = new Map<Day, Row[]>();
+    for (const row of rows) {
+      const day = row.AptDateTime?.slice(0, 10) ?? "";
+      days.set(day, [...(days.get(day) ?? []), row]);
+    }
+    return [...days].flatMap(([day, all]): Line[] => [{ day, count: all.length }, ...all]);
+  }, [rows, isGrouped, isSorted]);
+
+  const columns = useMemo((): readonly Column<Line>[] => {
+    const less = isNarrow && { isExtra: true };
+    const least = isUpright && { isExtra: true };
+    const of = (say: (row: Row, who: Who | undefined) => string) => (line: Line) =>
+      isHead(line) ? "" : say(line, people.get(line.PatNum));
+    const contact = (who: Who | undefined) => (who ? contactOf(who, people.get(who.Guarantor), isGrouped) : undefined);
+    const status = (row: Row) => lists.Defs.find((one) => one.DefNum === row.Confirmed);
+    return [
+      {
+        id: "time",
+        head: isGrouped || isSorted ? "Date Time" : "Time",
+        width: isGrouped || isSorted ? 140 : 76,
+        isFixed: true,
+        text: of(({ AptDateTime }) =>
+          [(isGrouped || isSorted) && shortDate(AptDateTime?.slice(0, 10)), timeText(minutesOf(AptDateTime))]
+            .filter(Boolean)
+            .join(" "),
+        ),
+        sortBy: (line) => (isHead(line) ? "" : (line.AptDateTime ?? "")),
+      },
+      {
+        id: "patient",
+        head: "Patient",
+        width: 140,
+        grow: 1,
+        text: of((_, who) => (who ? nameOf(who) : "")),
+        look: () => ({ isBold: true }),
+      },
+      { id: "age", head: "Age", width: 40, ...less, text: of((_, who) => String(who?.AgeYears ?? "")) },
+      {
+        id: "contact",
+        head: "Reach by",
+        width: 150,
+        text: of((_, who) => contact(who)?.text ?? ""),
+        show: (line) => {
+          const way = isHead(line) ? undefined : contact(people.get(line.PatNum));
+          const icon = way && icons[way.way];
+          return (
+            way && (
+              <span className={styles.reach}>
+                {icon && <Icon name={icon} />}
+                {way.text}
+              </span>
+            )
+          );
+        },
+      },
+      {
+        id: "addrNote",
+        head: "Addr/Ph Note",
+        width: 110,
+        isExtra: true,
+        isWrapped: true,
+        text: of((_, who) => who?.AddrNote ?? ""),
+      },
+      {
+        id: "status",
+        head: "Status",
+        width: 120,
+        text: of((row) => status(row)?.ItemName ?? ""),
+        show: (line) => {
+          const one = isHead(line) ? undefined : status(line);
+          return one && <Status color={fromArgb(one.ItemColor) ?? undefined}>{one.ItemName}</Status>;
+        },
+      },
+      { id: "procedures", head: "Procedures", width: 130, grow: 1, ...least, text: of((row) => row.ProcDescript) },
+      {
+        id: "medical",
+        head: "Medical",
+        width: 110,
+        grow: 1,
+        // An alert is never cut off.
+        isWrapped: true,
+        text: of((_, who) => (who ? medicalOf(who) : "")),
+        look: () => ({ isBold: true }),
+        show: (line) => {
+          const who = isHead(line) ? undefined : people.get(line.PatNum);
+          const text = who && medicalOf(who);
+          return text && <span className={styles.alert}>{text}</span>;
+        },
+      },
+      { id: "note", head: "Note", width: 130, grow: 1, isWrapped: true, ...least, text: of((row) => row.Note) },
+      {
+        id: "made",
+        head: "Made on",
+        width: 84,
+        ...less,
+        text: of((row) => shortDate(row.DateTimeScheduled?.slice(0, 10)) || "Unknown"),
+        sortBy: (line) => (isHead(line) ? "" : (line.DateTimeScheduled ?? "")),
+      },
+    ];
+  }, [people, lists, isGrouped, isSorted, isNarrow, isUpright]);
+
+  const confirm = async (all: readonly Row[], Confirmed: number, name: string) => {
+    const saved = await confirming.save({
+      Body: { AptNums: all.map((row) => row.AptNum), Confirmed, Source: "ConfirmationList" },
+    });
+    void memory.invalidateQueries({ queryKey: ["listConfirmations"] });
+    if (!saved.ok) {
+      const { title, text } = troubleOf(saved.error);
+      tell({ kind: "danger", text: `${title}. ${text}` });
+      return;
+    }
+    const gone = saved.data.AptNumsGone.length;
+    tell({
+      kind: gone > 0 ? "warning" : "done",
+      text: [
+        all.length === 1 ? name : `${name}: ${all.length - gone} of ${all.length} appointments`,
+        gone > 0 && `Deleted meanwhile: ${gone}`,
+      ]
+        .filter(Boolean)
+        .join(". "),
+    });
+  };
+  const statuses = (all: readonly Row[]): MenuEntries =>
+    defsOf(lists.Defs, "ApptConfirmed").map((one) => ({
+      text: one.ItemName,
+      isChecked: all.length === 1 && all[0]?.Confirmed === one.DefNum,
+      ...missing("ApptConfirmStatusEdit"),
+      onSelect: () => void confirm(all, one.DefNum, one.ItemName),
+    }));
+  const ofWay = (way: "text" | "email") => {
+    const right = missing(way === "text" ? "TextMessageSend" : "EmailSend");
+    const why = whyNot(way);
+    return right.needs || right.why ? right : why ? { why } : {};
+  };
+  const toPinboard = async (all: readonly Row[]) => {
+    for (const row of [...all].reverse()) pin(row.AptNum);
+    await select(all.at(-1)?.PatNum ?? null);
+    router.history.push("/appointments/book");
+  };
+  const menu = (marked: readonly Line[]): MenuEntries => {
+    const all = marked.filter(isRow);
+    const last = all.at(-1);
+    if (!last) return [];
+    const who = people.get(last.PatNum);
+    return [
+      { text: `Select Patient (${who ? nameOf(who) : ""})`, onSelect: () => void select(last.PatNum) },
+      {
+        text: "See Chart",
+        ...missing("ChartModule"),
+        onSelect: () => router.history.push(pageFor("chart", "", last.PatNum) ?? "/"),
+      },
+      { text: "Send to Pinboard", onSelect: () => void toPinboard(all) },
+      "line",
+      { text: "Text", ...ofWay("text"), onSelect: () => void reach("text", all, rows) },
+      { text: "Email", ...ofWay("email"), onSelect: () => void reach("email", all, rows) },
+      { text: "Status", entries: statuses(all) },
+    ];
+  };
+  // With one row marked the others of the family stand out.
+  const family = chosen.length === 1 ? people.get(chosen[0]?.PatNum ?? 0)?.Guarantor : undefined;
+  const isOfFamily = (line: Line) =>
+    family !== undefined &&
+    !isHead(line) &&
+    people.get(line.PatNum)?.Guarantor === family &&
+    rows.filter((row) => people.get(row.PatNum)?.Guarantor === family).length > 1;
+  const wanting = (way: "text" | "email") => usualFor(way, rows, whoOf, isGrouped, lists.Prefs).length;
+  return (
+    <>
+      {chosen.length === 0 && (
+        <div className={styles.tools}>
+          <Button icon="text" onPress={() => void reach("text", none, rows)} {...ofWay("text")}>
+            {`Text: ${wanting("text")}`}
+          </Button>
+          <Button icon="mail" onPress={() => void reach("email", none, rows)} {...ofWay("email")}>
+            {`Email: ${wanting("email")}`}
+          </Button>
+          <span className={styles.quiet}>Those who want it so and haven't had it. Or mark the rows yourself.</span>
+        </div>
+      )}
+      <div className={styles.list} aria-busy={isOld}>
+        <Grid<Line>
+          label="Confirmations"
+          rows={lines}
+          columns={columns}
+          rowKey={keyOf}
+          heading={(line) => (isHead(line) ? `${longDate(line.day)} · ${line.count}` : undefined)}
+          selection="many"
+          hasChecks
+          selected={selected}
+          onSelect={setSelected}
+          arrangement={arrangement}
+          onArrange={setArrangement}
+          rowLook={(line) => (isOfFamily(line) ? { strip: "#c0262d" } : undefined)}
+          onOpen={(line) => {
+            if (!isHead(line)) void select(line.PatNum).then(() => openPanel("appointment", { AptNum: line.AptNum }));
+          }}
+          menu={menu}
+          actions={(marked) => {
+            const all = marked.filter(isRow);
+            return (
+              <>
+                <Button kind="primary" icon="text" onPress={() => void reach("text", all, rows)} {...ofWay("text")}>
+                  Text
+                </Button>
+                <Button onPress={() => void reach("email", all, rows)} {...ofWay("email")}>
+                  Email
+                </Button>
+                <MenuButton entries={statuses(all)}>Status</MenuButton>
+                <MenuButton icon="more" iconOnly entries={menu(all)}>
+                  More for the selected rows
+                </MenuButton>
+              </>
+            );
+          }}
+          empty="Nobody has to be reached for these days."
+        />
+      </div>
+    </>
+  );
+}

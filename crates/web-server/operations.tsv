@@ -24,13 +24,16 @@ POST	/insplans/ChangeFeeSched	changeInsPlansFeeSched	save
 POST	/insplans/ChangePlanType	changeInsPlansPlanType	save
 POST	/appointments/{AptNum}/ChangeProvider	changeAppointmentProvider	save
 POST	/procedurelogs/ChangeStatus	changeProcedureStatuses	save
+POST	/comm/texts/Check	checkCommTextRecipient	read
 GET	/comm/texts/Check	checkCommTextable	read
+POST	/emailmessages/CheckRecipients	checkEmailRecipients	save
 POST	/programs/AddressCheck	checkPostalAddress	save
 POST	/comm/contacts/{ContactNum}/Classify	classifyCommContact	save
 POST	/feescheds/CleanUp	cleanUpFeeScheds	save
 POST	/procedurecodes/ClearTCodes	clearTCodes	save
 POST	/appointments/{AptNum}/Complete	completeAppointment	save
 POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
+POST	/appointments/ConfirmMany	confirmAppointments	save
 POST	/allergies/{AllergyNum}/Convert	convertPatientAllergy	save
 POST	/diseases/{DiseaseNum}/Convert	convertPatientProblem	save
 POST	/alertcategories/{AlertCategoryNum}/Copy	copyAlertCategory	save
@@ -320,6 +323,7 @@ GET	/comm/texts	listCommTexts	read
 GET	/comm/voicemails	listCommVoicemails	read
 GET	/commloghists	listCommlogHists	read
 GET	/commlogs	listCommlogs	read
+GET	/appointments/Confirmations	listConfirmations	read
 GET	/deflinks	listDefLinks	read
 GET	/workflow/billingcharges/DueRecurringCharges	listDueRecurringCharges	read
 GET	/dunnings	listDunnings	read

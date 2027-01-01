@@ -131,6 +131,7 @@ export const lists = {
     operatory(6, "Consult", null),
   ],
   Employees: [{ EmployeeNum: 1, FName: "Fran", LName: "Dummy", IsHidden: false }],
+  EmailAddresses: [{ EmailAddressNum: 1, EmailUsername: "office@example.com", SenderAddress: "", UserNum: null }],
   Carriers: [
     { CarrierNum: 1, CarrierName: "Example Dental", ApptTextBackColor: argb("fff2b3") },
     { CarrierNum: 2, CarrierName: "Sample Mutual", ApptTextBackColor: argb("000000") },
@@ -161,6 +162,9 @@ export const lists = {
       ["Arrived", "e0a100"],
       ["Seated", "1a7a45"],
       ["Dismissed", "8492aa"],
+      ["Left message", "e0a100"],
+      ["Texted", "e0a100"],
+      ["Emailed", "e0a100"],
     ]),
   ],
   ApptViews: [
@@ -213,6 +217,18 @@ export const lists = {
     BrokenApptCommLog: "1",
     UnschedDaysPast: "365",
     UnschedDaysFuture: "-1",
+    ApptEConfirmStatusAccepted: String(statuses.confirmed),
+    ConfirmStatusTextMessaged: "507",
+    ConfirmStatusEmailed: "508",
+    ConfirmTextMessage: "Hello [NameF], you have an appointment on [date] at [time]. Please answer C to confirm.",
+    ConfirmTextFamMessage: "Your family has these appointments:\n[FamilyApptList]",
+    ConfirmEmailSubject: "Your appointment",
+    ConfirmEmailMessage: "Hello [NameF],\n\nwe expect you on [date] at [time].\n\n[PracticeTitle]",
+    ConfirmPostcardFamMessage: "Your family has these appointments:\n[FamilyApptList]",
+    PatientCommunicationDateFormat: "dddd, MMMM d",
+    PracticeTitle: "Sample Dental",
+    PracticePhone: "5035550100",
+    EmailDefaultAddressNum: "1",
   }).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
   ProcedureCodes: codes.map(([ProcCode, Descript], index) => ({
     CodeNum: index + 1,
@@ -653,6 +669,69 @@ export function move(AptNum, { AptDateTime, Op, Answers = {}, ...others }, etag)
     });
   if (Answers.specialty === "No") return no(409, "cancelled", "Nothing was moved.");
   return { one: put(found, next) };
+}
+
+// ---- Who is to be reached ----
+
+const methods = ["TextMessage", "None", "TextMessage", "Email", "WirelessPh", "TextMessage", "Mail"];
+/** Few enough to look at: those of the first three operatories. */
+export function confirmations({ DateFrom, DateTo, Kind, ProvNum, Confirmed, AptNums }, patients) {
+  const wanted = [];
+  for (let day = DateFrom; DateFrom && day <= DateTo; day = next(day)) wanted.push(day);
+  const all = AptNums
+    ? AptNums.split(",").flatMap((number) => byNumber.get(Number(number))?.one ?? [])
+    : wanted
+        .flatMap((day) => dayOf(day, patients))
+        .filter((one) => one.AptStatus === "Scheduled" && one.Op < 4)
+        .filter((one) => !ProvNum || one.ProvNum === Number(ProvNum))
+        .filter((one) => !Confirmed || one.Confirmed === Number(Confirmed))
+        .filter((one) => !Kind || Kind === "All" || (Kind === "NotRecall") === (one.AptNum % 3 !== 0))
+        .toSorted((one, other) => one.AptDateTime.localeCompare(other.AptDateTime) || one.AptNum - other.AptNum);
+  const PatNums = [...new Set(all.map((one) => one.PatNum))];
+  return {
+    Items: all.map(({ AptNum, ETag, PatNum, AptDateTime, AptStatus, ProcDescript, Note, ...one }) => ({
+      AptNum,
+      ETag,
+      PatNum,
+      AptDateTime,
+      AptStatus,
+      DateTimeAskedToArrive: one.DateTimeAskedToArrive,
+      DateTimeScheduled: AptNum % 9 === 0 ? null : at("2026-12-02", 600),
+      Confirmed: one.Confirmed,
+      ProcDescript,
+      Note,
+      ProvNum: one.ProvNum,
+      ProvHyg: one.ProvHyg,
+      IsHygiene: one.IsHygiene,
+      ClinicNum: null,
+    })),
+    Patients: PatNums.map((number) => {
+      const who = patientIn(patients.find((one) => one.PatNum === number));
+      return {
+        PatNum: who.PatNum,
+        Guarantor: who.Guarantor,
+        LName: who.LName,
+        FName: who.FName,
+        MiddleI: who.MiddleI,
+        Preferred: who.Preferred,
+        ClinicNum: null,
+        PriProv: 1,
+        HmPhone: who.HmPhone,
+        WkPhone: who.WkPhone,
+        WirelessPhone: number % 11 === 0 ? "" : `(503)555-01${two(number % 100)}`,
+        TxtMsgOk: number % 13 === 0 ? "No" : "Yes",
+        Email: who.Email ?? "",
+        PreferConfirmMethod: methods[number % methods.length],
+        AgeYears: who.AgeYears,
+        AddrNote: "",
+        Premed: who.Premed,
+        MedUrgNote: who.MedUrgNote,
+      };
+    }),
+    Count: all.length,
+    Next: null,
+    Covers: { PatNums },
+  };
 }
 
 // ---- Who waits for a time ----

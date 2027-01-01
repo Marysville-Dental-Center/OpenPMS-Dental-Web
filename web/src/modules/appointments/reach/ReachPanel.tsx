@@ -1,0 +1,259 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Before anything goes out: whom it reaches, whom not and why, and the text itself. One more click sends, one after the other, and each says
+// at once what became of it.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useUnsaved } from "../../../app/panel";
+import { Bar } from "../../../ui/Bar";
+import { Button } from "../../../ui/Button";
+import { CheckField, ChoiceField, NoteField, TextField } from "../../../ui/Field";
+import { Status } from "../../../ui/Mark";
+import { Panel, Section } from "../../../ui/Panel";
+import { Loading } from "../../../ui/States";
+import styles from "./ReachPanel.module.css";
+
+/** What becomes of one message. */
+export type Outcome =
+  | { is: "sent"; note?: string }
+  | { is: "refused"; why: string }
+  /** Nobody knows whether it went: it is never sent again by itself. */
+  | { is: "doubt"; why: string };
+
+export interface Receiver {
+  key: string;
+  name: string;
+  /** Number or address, and when the visit is. */
+  about: string;
+}
+export interface Draft {
+  subject: string;
+  one: string;
+  family: string;
+  from: number;
+  /** The person wants it although patients are left alone at this hour. */
+  isLateOk: boolean;
+}
+
+export interface Check {
+  left: readonly { key: string; name: string; why: string }[];
+  /** These can be texted only if somebody says so. */
+  isQuiet: boolean;
+}
+
+export function ReachPanel({
+  noun,
+  receivers,
+  left,
+  draft: first,
+  hasFamilies,
+  fromChoices,
+  becomes,
+  check,
+  preview,
+  send,
+  onEnd,
+  onClose,
+}: {
+  noun: "Text" | "Email";
+  receivers: readonly Receiver[];
+  /** Who gets none, as far as the list knows. */
+  left: readonly { key: string; name: string; why: string }[];
+  draft: Draft;
+  hasFamilies: boolean;
+  /** For an email: from which address. */
+  fromChoices?: readonly { value: number; text: string }[];
+  /** The status they get: "Texted". */
+  becomes: string;
+  /** Asks the API beforehand. */
+  check: () => Promise<Check>;
+  /** What this one gets. */
+  preview: (key: string, draft: Draft) => string;
+  send: (key: string, draft: Draft) => Promise<Outcome>;
+  /** After the last one: how many went. */
+  onEnd: (sent: number) => void;
+  onClose: () => void;
+}) {
+  const [draft, setDraft] = useState(first);
+  const [checked, setChecked] = useState<Check | null>(null);
+  const [trouble, setTrouble] = useState("");
+  const [off, setOff] = useState<ReadonlySet<string>>(new Set());
+  const [outcomes, setOutcomes] = useState<ReadonlyMap<string, Outcome>>(new Map());
+  const [now, setNow] = useState<string | null>(null);
+  const [shown, setShown] = useState<string | null>(null);
+  const isStopped = useRef(false);
+  useUnsaved(now !== null);
+  const ask = useRef(check);
+  useEffect(() => {
+    let isHere = true;
+    ask.current().then(
+      (answer) => isHere && setChecked(answer),
+      () => isHere && setTrouble("It can't be read who may be written to, so nothing can be sent now."),
+    );
+    return () => {
+      isHere = false;
+      isStopped.current = true;
+    };
+  }, []);
+
+  const everyLeft = useMemo(() => [...left, ...(checked?.left ?? [])], [left, checked]);
+  const gone = new Set(checked?.left.map(({ key }) => key));
+  const open = receivers.filter(({ key }) => !gone.has(key));
+  const waiting = open.filter(({ key }) => !off.has(key) && !outcomes.has(key));
+  const count = (is: Outcome["is"]) => [...outcomes.values()].filter((one) => one.is === is).length;
+  const isDone = outcomes.size > 0 && now === null;
+  const why = trouble
+    ? trouble
+    : !checked
+      ? "It is being looked up who may be written to."
+      : waiting.length === 0
+        ? "Nobody is marked."
+        : !draft.one.trim() || (hasFamilies && !draft.family.trim())
+          ? "There is no text."
+          : checked.isQuiet && !draft.isLateOk
+            ? "Patients are left alone at this hour. Mark below that it goes out all the same."
+            : null;
+
+  const start = async () => {
+    isStopped.current = false;
+    const results = new Map(outcomes);
+    for (const { key } of waiting) {
+      if (isStopped.current) break;
+      setNow(key);
+      results.set(key, await send(key, draft));
+      setOutcomes(new Map(results));
+    }
+    setNow(null);
+    onEnd([...results.values()].filter((one) => one.is === "sent").length - count("sent"));
+  };
+  const outcomeOf = (key: string) => {
+    const outcome = outcomes.get(key);
+    if (now === key) return <Status>Sending</Status>;
+    if (!outcome) return null;
+    if (outcome.is === "sent")
+      return <Status kind={outcome.note ? "attention" : "good"}>{outcome.note ?? "Sent"}</Status>;
+    return (
+      <Status kind={outcome.is === "doubt" ? "attention" : "danger"}>
+        {outcome.is === "doubt" ? `Not known whether it went. ${outcome.why}` : outcome.why}
+      </Status>
+    );
+  };
+  const words = `${noun} to ${open.length} ${open.length === 1 ? "patient" : "patients"}`;
+  return (
+    <Panel
+      title={words}
+      onClose={onClose}
+      message={trouble ? <Bar kind="danger">{trouble}</Bar> : undefined}
+      buttons={
+        <>
+          {now === null ? (
+            waiting.length > 0 || !isDone ? (
+              <>
+                <Button kind="primary" onPress={() => void start()} {...(why && { why })}>
+                  {`Send to ${waiting.length}`}
+                </Button>
+                <Button onPress={onClose}>{isDone ? "Close" : "Cancel"}</Button>
+              </>
+            ) : (
+              <Button kind="primary" onPress={onClose}>
+                Close
+              </Button>
+            )
+          ) : (
+            <Button
+              onPress={() => {
+                isStopped.current = true;
+              }}
+            >
+              Stop
+            </Button>
+          )}
+          <span className={styles.becomes} role="status">
+            {outcomes.size > 0
+              ? [
+                  `${count("sent")} sent`,
+                  count("refused") > 0 && `${count("refused")} not sent`,
+                  count("doubt") > 0 && `${count("doubt")} not known`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")
+              : `Status becomes ${becomes}`}
+          </span>
+        </>
+      }
+    >
+      {fromChoices && (
+        <ChoiceField
+          label="From"
+          value={draft.from}
+          choices={fromChoices}
+          onChange={(from) => setDraft({ ...draft, from })}
+        />
+      )}
+      {noun === "Email" && (
+        <TextField label="Subject" value={draft.subject} onChange={(subject) => setDraft({ ...draft, subject })} />
+      )}
+      <NoteField
+        label={hasFamilies ? `${noun} to one patient` : noun}
+        rows={noun === "Text" ? 4 : 7}
+        value={draft.one}
+        readOnly={outcomes.size > 0}
+        onChange={(one) => setDraft({ ...draft, one })}
+      />
+      {hasFamilies && (
+        <NoteField
+          label={`${noun} to a family, with [FamilyApptList]`}
+          rows={4}
+          value={draft.family}
+          readOnly={outcomes.size > 0}
+          onChange={(family) => setDraft({ ...draft, family })}
+        />
+      )}
+      {checked?.isQuiet && (
+        <CheckField
+          label="Send now, although patients are left alone at this hour"
+          checked={draft.isLateOk}
+          onChange={(isLateOk) => setDraft({ ...draft, isLateOk })}
+        />
+      )}
+      {!checked && !trouble && <Loading>Looking up who may be written to</Loading>}
+      <ul className={styles.list} aria-label="Who gets it">
+        {open.map(({ key, name, about }) => (
+          <li key={key}>
+            <CheckField
+              label={name}
+              checked={!off.has(key)}
+              readOnly={outcomes.has(key) || now !== null}
+              onChange={(is) => {
+                const next = new Set(off);
+                if (is) next.delete(key);
+                else next.add(key);
+                setOff(next);
+              }}
+            />
+            <span className={styles.about}>{about}</span>
+            {outcomeOf(key)}
+            <Button
+              kind="link"
+              onPress={() => setShown(shown === key ? null : key)}
+              aria={{ "aria-expanded": shown === key }}
+            >
+              {shown === key ? "Hide the text" : "Read it"}
+            </Button>
+            {shown === key && <p className={styles.preview}>{preview(key, draft)}</p>}
+          </li>
+        ))}
+      </ul>
+      {everyLeft.length > 0 && (
+        <Section title={`Left out: ${everyLeft.length}`}>
+          <ul className={styles.list}>
+            {everyLeft.map(({ key, name, why: reason }) => (
+              <li key={key}>
+                <span>{name}</span>
+                <span className={styles.about}>{reason}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+    </Panel>
+  );
+}

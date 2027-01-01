@@ -245,6 +245,7 @@ export interface Schemas {
   CommSourceStatus: { Source: "CallHistory" | "LiveCalls" | "Texts" | "Email" | "Fax" | "ChartMatching" | "Inbox"; State: "Ok" | "Stale" | "Failing" | "Disabled"; DateTimeLastSuccess?: string | null; DateTimeLastRun?: string | null; LastError?: string | null; DateTimeLastError?: string | null; ConsecutiveFailures?: number; LastWarning?: string | null; UnparsedRecords?: number; StoredRecords?: number | null; DateTimeLastWarning?: string | null };
   CommText: { TextNum: number; ContactNum?: number | null; PatNum?: number | null; LineNum?: number | null; ClinicNum?: number | null; Direction: Schemas["CommDirection"]; Channel: "Sms" | "Mms"; Phone: string; Body: string; Media?: Array<{ MediaIndex: number; ContentType: string; Bytes?: number | null }>; HasPicture?: boolean; Keyword?: "Stop" | "Start" | "Help" | null; State: Schemas["CommTextState"]; ErrorCode?: string | null; SentBy?: Schemas["CommSentBy"] | null; SentByUserNum?: number | null; RunItemNum?: number | null; Purpose?: string | null; ProviderMessageId?: string | null; Segments?: number | null; DateTime: string; DateTimeDelivered?: string | null; DateTStamp?: string };
   CommTextList: { Items: Array<Schemas["CommText"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  CommTextRecipient: { ContactNum?: number | null; PatNum?: number | null; Phone?: string | null };
   CommTextSend: { ContactNum?: number | null; PatNum?: number | null; Phone?: string | null; LineNum?: number | null; Body: string; AllowQuietHours?: boolean };
   CommTextState: "Sending" | "Sent" | "Delivered" | "Failed" | "Unknown" | "Received";
   CommTimelineChange: { Action: string; From?: string | null; To?: string | null; PatNum?: number | null; FollowUpAt?: string | null; AssigneeUserNum?: number | null; Reason?: string | null; Fields?: Array<string>; BookedBy?: "Staff" | "Online" | "AnsweringService" | null; EmailLeftOut?: boolean | null; GuarantorSet?: boolean | null; NowPatNum?: number | null; NowMatched?: boolean | null };
@@ -266,6 +267,9 @@ export interface Schemas {
   CommlogList: { Items: Array<Schemas["Commlog"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   CommlogNew: (Schemas["CommlogCreate"]) & ({ Autosave?: boolean; Drawn?: Schemas["CommlogDrawn"] });
   CommlogUpdate: { PatNum?: number | null; CommDateTime?: string | null; CommType?: number | null; Note?: string; Mode_?: Schemas["CommItemMode"]; SentOrReceived?: Schemas["CommSentOrReceived"]; UserNum?: number | null; Signature?: string; SigIsTopaz?: boolean; DateTimeEnd?: string | null; CommSource?: Schemas["CommItemSource"]; ProgramNum?: number | null; ReferralNum?: number | null; CommReferralBehavior?: Schemas["EnumCommReferralBehavior"] };
+  ConfirmationList: { Items: Array<Schemas["ConfirmationListRow"]>; Patients: Array<Schemas["ConfirmationListPatient"]>; Count: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"] };
+  ConfirmationListPatient: { PatNum: number; Guarantor: number; LName: string; FName: string; MiddleI: string; Preferred: string; AgeYears?: number | null; ClinicNum: number | null; PriProv: number | null; HmPhone: string; WkPhone: string; WirelessPhone: string; TxtMsgOk: Schemas["YN"]; Email: string; PreferConfirmMethod: Schemas["ContactMethod"]; AddrNote?: string; Premed?: boolean; MedUrgNote?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string };
+  ConfirmationListRow: { AptNum: number; ETag: string; PatNum: number; AptDateTime: string | null; AptStatus: Schemas["ApptStatus"]; DateTimeAskedToArrive: string | null; DateTimeScheduled: string | null; Confirmed: number | null; ProcDescript: string; Note: string; ProvNum: number | null; ProvHyg: number | null; IsHygiene: boolean; ClinicNum: number | null };
   ConfirmationSource: "Schedule" | "ConfirmationList" | "ConfirmationListMessage" | "ScheduleMessage";
   ContactMethod: "None" | "DoNotCall" | "HmPhone" | "WkPhone" | "WirelessPh" | "Email" | "SeeNotes" | "Mail" | "TextMessage";
   CoverNewPlan: { CarrierNum?: number | null; CarrierName?: string; CarrierPhone?: string; EmployerName?: string; GroupName?: string; GroupNum?: string };
@@ -341,6 +345,12 @@ export interface Schemas {
   EmailMessageUpdate: { PatNum?: number | null; ToAddress?: string; FromAddress?: string; Subject?: string; BodyText?: string; MsgDateTime?: string | null; SentOrReceived?: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; PatNumSubj?: number | null; CcAddress?: string; BccAddress?: string; HideIn?: Array<Schemas["HideInFlags"]>; AptNum?: number | null; UserNum?: number | null; HtmlType?: Schemas["EmailType"]; MsgType?: Schemas["EmailMessageSource"]; FailReason?: string };
   EmailMessageWithAttachments: (Schemas["EmailMessageCreate"]) & ({ Attachments?: Array<Schemas["EmailAttachSource"]> });
   EmailPurpose: "Individual" | "Recall" | "Confirmation" | "Reminder" | "General" | "Statement" | "PaymentFailure";
+  EmailAttachSource: { DisplayedFileName: string; ActualFileName?: string | null; DocNum?: number | null };
+  EmailMessage: { EmailMessageNum?: number; PatNum?: number | null; ToAddress?: string; FromAddress?: string; Subject?: string; BodyText?: string; MsgDateTime?: string | null; SentOrReceived?: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; RawEmailIn?: string; PatNumSubj?: number | null; CcAddress?: string; BccAddress?: string; HideIn?: Array<Schemas["HideInFlags"]>; AptNum?: number | null; UserNum?: number | null; HtmlType?: Schemas["EmailType"]; SecDateTEntry?: string | null; SecDateTEdit?: string | null; MsgType?: Schemas["EmailMessageSource"]; FailReason?: string; IsSendInDoubt?: boolean };
+  EmailMessageSend: { EmailMessageNum?: number | null; EmailAddressNum: number; FromAddress?: string | null; ToAddress?: string | null; CcAddress?: string | null; BccAddress?: string | null; Subject?: string | null; BodyText?: string | null; HtmlType?: Schemas["EmailType"]; HtmlText?: string | null; AreImagesDownloaded?: boolean; EmailAutographNum?: number | null; PatNum?: number | null; PatNumSubj?: number | null; AptNum?: number | null; MsgType?: Schemas["EmailMessageSource"]; HideIn?: Array<Schemas["HideInFlags"]>; Attachments?: Array<Schemas["EmailAttachSource"]>; Sign?: boolean; Direct?: boolean; Purpose?: Schemas["EmailPurpose"]; Confirm?: Array<"send_in_doubt"> };
+  EmailMessageSource: "Undefined" | "Legacy" | "Confirmation" | "Cryo" | "EConfirmation" | "EHR" | "EReminder" | "Forward" | "Hosting" | "JobManager" | "Manual" | "PatPortalInvite" | "PatPortalReset" | "PaymentReceipt" | "Promotion" | "Recall" | "Reply" | "Sheet" | "Statement" | "ThankYou" | "TreatmentPlan" | "Verification" | "WebMail" | "WebSchedASAP" | "WebSchedRecall" | "GeneralMessage" | "NewPatThankYou" | "MsgToPay" | "EClipboardWeb";
+  EmailPurpose: "Individual" | "Recall" | "Confirmation" | "Reminder" | "General" | "Statement" | "PaymentFailure";
+  EmailRecipientCheck: { Items: Array<{ PatNum: number; Address?: string | null; Allowed: boolean; Reason: "None" | "OptedOut" | "DoNotContact" | "NoAddress" | "InvalidAddress" }> };
   EmailSentOrReceived: "Neither" | "Sent" | "Received" | "Read" | "WebMailReceived" | "WebMailRecdRead" | "WebMailSent" | "WebMailSentRead" | "SentDirect" | "ReceivedEncrypted" | "ReceivedDirect" | "ReadDirect" | "AckDirectProcessed" | "AckDirectNotSent" | "SecureEmailSent" | "SecureEmailReceivedUnread" | "SecureEmailReceivedRead" | "SendFailed";
   EmailType: "Regular" | "Html" | "RawHtml";
   Employer: { EmployerNum?: number; EmpName?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; Phone?: string };
@@ -1036,13 +1046,16 @@ export interface Operations {
   changeInsPlansPlanType: { Body: { PlanNums: Array<number>; PlanType: "" | "p" | "f" | "c" }; Answer: Schemas["InsPlanCount"] };
   changeAppointmentProvider: { Path: { AptNum: number }; Body: { ProvNum: number; Pattern?: string; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["Appointment"] };
   changeProcedureStatuses: { Body: { ProcNums: Array<number>; ProcStatus: "C" | "EC" | "EO"; ProcDate?: string; ProvNum?: number; Source?: "Chart" | "Dictation" | "Screening"; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
+  checkCommTextRecipient: { Body: Schemas["CommTextRecipient"]; Answer: Schemas["CommSendCheck"] };
   checkCommTextable: { Query?: { ContactNum?: number; PatNum?: number; Phone?: string }; Answer: Schemas["CommSendCheck"] };
+  checkEmailRecipients: { Body: { Purpose: Schemas["EmailPurpose"]; Recipients: Array<{ PatNum: number; Address?: string | null }> }; Answer: Schemas["EmailRecipientCheck"] };
   checkPostalAddress: { Body: { Address: string; Address2?: string; City?: string; State?: string; Zip?: string }; Answer: Schemas["PostalAddressCheck"] };
   classifyCommContact: { Path: { ContactNum: number }; Body: Schemas["CommClassifyRequest"]; Answer: Schemas["CommContact"] };
   cleanUpFeeScheds: { Answer: Schemas["FeeSchedCount"] };
   clearTCodes: { Body?: { IsRunEntered?: boolean }; Answer: { CountDeleted: number; CountMoved: number } };
   completeAppointment: { Path: { AptNum: number }; Body: { ChangeCompletedProviders?: boolean | null }; Answer: Schemas["AppointmentCompleted"] };
   confirmAppointment: { Path: { AptNum: number }; Body: { Confirmed: number; Source?: Schemas["ConfirmationSource"] }; Answer: Schemas["Appointment"] };
+  confirmAppointments: { Body: { AptNums: Array<number>; Confirmed: number; Source?: Schemas["ConfirmationSource"] }; Answer: { Items: Array<Schemas["Appointment"]>; AptNumsGone: Array<number> } };
   convertPatientAllergy: { Path: { AllergyNum: number }; Body: { AllergyDefNum: number; KeepText?: boolean; Merge?: boolean; Reaction?: string; SnomedReaction?: string; DateAdverseReaction?: string | null; StatusIsActive?: boolean }; Answer: Schemas["Allergy"] };
   convertPatientProblem: { Path: { DiseaseNum: number }; Body: { DiseaseDefNum: number; KeepText?: boolean; Merge?: boolean; PatNote?: string; DateStart?: string | null; DateStop?: string | null; ProbStatus?: Schemas["ProblemStatus"]; SnomedProblemType?: string; FunctionStatus?: Schemas["FunctionalStatus"] }; Answer: Schemas["Disease"] };
   copyAlertCategory: { Path: { AlertCategoryNum: number }; Answer: Schemas["AlertCategory"] };
@@ -1332,6 +1345,7 @@ export interface Operations {
   listCommVoicemails: { Query?: { ContactNum?: number; PatNum?: number; LineNum?: number; From?: string; To?: string; Offset?: number; Limit?: number }; Answer: Schemas["CommVoicemailList"] };
   listCommlogHists: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; CommlogNum?: number; HistSource?: Schemas["CommlogHistSource"] }; Answer: Schemas["CommlogHistList"] };
   listCommlogs: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; CommType?: number; Mode_?: Schemas["CommItemMode"]; SentOrReceived?: Schemas["CommSentOrReceived"]; UserNum?: number; ReferralNum?: number; CommSource?: Schemas["CommItemSource"]; DateStart?: string; DateEnd?: string; PatNums?: Array<number> }; Answer: Schemas["CommlogList"] };
+  listConfirmations: { Query?: { DateFrom?: string; DateTo?: string; ProvNum?: number; ClinicNum?: number; Confirmed?: number; Kind?: "All" | "Recall" | "NotRecall" | "HygienePrescheduled"; IsGroupedByFamily?: boolean; AptNums?: Array<number>; Parts?: Array<"Addresses">; Offset?: number; Limit?: number }; Answer: Schemas["ConfirmationList"] };
   listDefLinks: { Query?: { Offset?: number; Limit?: number; DefNum?: number; FKey?: number; LinkType?: Schemas["DefLinkType"]; FKeys?: Array<number> }; Answer: Schemas["DefLinkList"] };
   listDueRecurringCharges: { Query?: { ClinicNums?: Array<number>; IncludeInactive?: boolean }; Answer: Schemas["WorkflowRecurringChargeDueList"] };
   listDunnings: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; BillingType?: number; AgeAccount?: number }; Answer: Schemas["DunningList"] };
@@ -1624,13 +1638,16 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   changeInsPlansPlanType: ["POST", "/insplans/ChangePlanType"],
   changeAppointmentProvider: ["POST", "/appointments/{AptNum}/ChangeProvider"],
   changeProcedureStatuses: ["POST", "/procedurelogs/ChangeStatus"],
+  checkCommTextRecipient: ["POST", "/comm/texts/Check"],
   checkCommTextable: ["GET", "/comm/texts/Check"],
+  checkEmailRecipients: ["POST", "/emailmessages/CheckRecipients"],
   checkPostalAddress: ["POST", "/programs/AddressCheck"],
   classifyCommContact: ["POST", "/comm/contacts/{ContactNum}/Classify"],
   cleanUpFeeScheds: ["POST", "/feescheds/CleanUp"],
   clearTCodes: ["POST", "/procedurecodes/ClearTCodes"],
   completeAppointment: ["POST", "/appointments/{AptNum}/Complete"],
   confirmAppointment: ["POST", "/appointments/{AptNum}/Confirm"],
+  confirmAppointments: ["POST", "/appointments/ConfirmMany"],
   convertPatientAllergy: ["POST", "/allergies/{AllergyNum}/Convert"],
   convertPatientProblem: ["POST", "/diseases/{DiseaseNum}/Convert"],
   copyAlertCategory: ["POST", "/alertcategories/{AlertCategoryNum}/Copy"],
@@ -1920,6 +1937,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listCommVoicemails: ["GET", "/comm/voicemails"],
   listCommlogHists: ["GET", "/commloghists"],
   listCommlogs: ["GET", "/commlogs"],
+  listConfirmations: ["GET", "/appointments/Confirmations"],
   listDefLinks: ["GET", "/deflinks"],
   listDueRecurringCharges: ["GET", "/workflow/billingcharges/DueRecurringCharges"],
   listDunnings: ["GET", "/dunnings"],

@@ -24,13 +24,16 @@ changeInsPlansFeeSched
 changeInsPlansPlanType
 changeAppointmentProvider
 changeProcedureStatuses
+checkCommTextRecipient
 checkCommTextable
+checkEmailRecipients
 checkPostalAddress
 classifyCommContact
 cleanUpFeeScheds
 clearTCodes
 completeAppointment
 confirmAppointment
+confirmAppointments
 convertPatientAllergy
 convertPatientProblem
 copyAlertCategory
@@ -320,6 +323,7 @@ listCommTexts
 listCommVoicemails
 listCommlogHists
 listCommlogs
+listConfirmations
 listDefLinks
 listDueRecurringCharges
 listDunnings

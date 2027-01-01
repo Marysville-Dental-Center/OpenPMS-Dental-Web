@@ -13,6 +13,7 @@ export const rights = [
   "AppointmentDelete",
   "ProcComplCreate",
   "TextMessageSend",
+  "EmailSend",
 ];
 export const lists = book.lists;
 export const owns = Object.keys(book.lists);
@@ -21,6 +22,7 @@ export const looks = [
   "/appointments/book?show=week",
   "/appointments/book?show=list",
   "/appointments/worklist",
+  "/appointments/confirmations",
 ];
 const page = "/appointments/book";
 /** One of a quarter to ten and later, as what opens at it needs room below. */
@@ -40,6 +42,17 @@ const entry = (words) => `(() => {
 const menu = on("MouseEvent", "contextmenu");
 const pinned = [menu, entry("Copy to Pinboard")];
 export const opened = [
+  {
+    name: "Before the texts go out",
+    address: "/appointments/confirmations",
+    steps: [
+      `(() => {
+        if (!document.querySelector("[aria-label='Who gets it'] li"))
+          [...document.querySelectorAll("main button")].find((each) => /^Text: [1-9]/.test(each.textContent.trim()))?.click();
+        return Boolean(document.querySelector("[aria-label='Who gets it'] li"));
+      })()`,
+    ],
+  },
   { name: "The menu of an appointment", address: page, steps: [menu, `document.querySelector("[role=menu]")`] },
   {
     name: "Break an appointment",
@@ -130,6 +143,29 @@ export function begin({ patients, change, screen }) {
       const { Appointment, Screen } = placed(book.resize(AptNum, body, request.headers["if-match"]), request);
       return { ...Appointment, Screen };
     },
+    "GET /appointments/Confirmations": ({ session, query }) => {
+      needs(session, "AppointmentsModule");
+      return book.confirmations(Object.fromEntries(query), patients);
+    },
+    "POST /appointments/ConfirmMany": ({ session, body: { AptNums, Confirmed } }) => {
+      needs(session, "ApptConfirmStatusEdit");
+      const done = AptNums.flatMap((AptNum) => book.confirm(AptNum, Confirmed) ?? []);
+      for (const one of done)
+        change({ Type: "appointment.updated", Resource: "appointments", Key: one.AptNum, PatNum: one.PatNum });
+      const there = new Set(done.map((one) => one.AptNum));
+      return { Items: done.map(book.plain), AptNumsGone: AptNums.filter((number) => !there.has(number)) };
+    },
+    "POST /comm/texts/Check": ({ body: { PatNum } }) =>
+      PatNum % 10 === 4
+        ? { Allowed: false, Code: "opted_out", NeedsQuietHoursConfirmation: false }
+        : { Allowed: true, Code: null, NeedsQuietHoursConfirmation: false, RemainingToday: 200 },
+    "POST /emailmessages/CheckRecipients": ({ body: { Recipients } }) => ({
+      Items: Recipients.map((one) => ({
+        ...one,
+        Allowed: one.PatNum % 10 !== 4,
+        Reason: one.PatNum % 10 === 4 ? "OptedOut" : "None",
+      })),
+    }),
     "GET /appointments/Worklist": ({ session, query }) => {
       needs(session, "AppointmentsModule");
       return book.worklist(Object.fromEntries(query), patients);
