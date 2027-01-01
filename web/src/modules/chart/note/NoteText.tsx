@@ -4,13 +4,17 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { AutoNotePanel } from "../../../app/AutoNote";
 import { bookOf, hasPrompts, insertAt, withProcedures } from "../../../app/autoNotes";
 import { useApi } from "../../../app/data";
+import { fitted, notePlace } from "../../../app/dictation/jobs";
+import { useDictation } from "../../../app/dictation/useDictation";
 import { useLists } from "../../../app/lists";
 import { useSidePanel } from "../../../app/panel";
+import { nameOf, usePatients } from "../../../app/patient";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { useSession } from "../../../app/session";
 import { Bar } from "../../../ui/Bar";
 import { Button, blockedText } from "../../../ui/Button";
+import { shortDate } from "../../../ui/dates";
 import { NoteField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { Failed, Loading } from "../../../ui/States";
@@ -44,6 +48,7 @@ export function useNoteEdit({
   isAudit,
   window,
   procNums = window.ProcNums,
+  isInPanel = false,
 }: {
   live: Live;
   PatNum: number;
@@ -51,6 +56,8 @@ export function useNoteEdit({
   window: GroupWindow;
   /** The procedures as they are chosen now, where they can be changed beside the text. */
   procNums?: readonly number[];
+  /** Dictation takes the panel's place then, and stands beside the page otherwise. */
+  isInPanel?: boolean;
 }) {
   const { open, close } = useSidePanel();
   const { User } = useSession().session;
@@ -75,11 +82,34 @@ export function useNoteEdit({
     const begun = drafts.of(ProcNum)?.begun ?? { note: stored, ProcNoteNum };
     drafts.type({ PatNum, ProcNum, text: next, begun });
   };
+  const textNow = () => drafts.of(ProcNum)?.text ?? stored;
+  const why = blockedText(whyNotType(facts, isAudit, User.UserNum, rights));
+  const caret = useRef<number | null>(null);
+  const [patient] = usePatients([PatNum]).rows ?? [];
+  const about = {
+    ...{ PatNum, ProcNum, isInPanel },
+    where: `Group note, ${shortDate(window.ProcDate ?? null)}`,
+    patient: patient ? nameOf(patient) : "",
+  };
+  const dictation = useDictation({
+    ...about,
+    place: notePlace("GroupNote", ProcNum),
+    text,
+    why,
+    onInsert: (words) => {
+      const now = textNow();
+      const at = caret.current ?? now.length;
+      type(insertAt(now, fitted(now, at, words), at));
+    },
+  });
 
   /** What came of a save: the draft goes, or stays and says why, or two notes are to be made one. */
   const settle = (saved: NoteSaved): boolean => {
     const now = drafts.of(ProcNum);
-    if (saved.kind === "saved") drafts.drop(ProcNum);
+    if (saved.kind === "saved") {
+      dictation.saved(now?.text ?? text);
+      drafts.drop(ProcNum);
+    }
     if (saved.kind === "doubt" && now) drafts.doubt(ProcNum);
     if (saved.kind === "merge" && now) merge(saved.theirs);
     return saved.kind === "saved";
@@ -116,13 +146,18 @@ export function useNoteEdit({
     isSaving,
     /** Somebody has saved it since one began. */
     isOlder: draft !== undefined && draft.begun.ProcNoteNum !== ProcNoteNum,
-    why: blockedText(whyNotType(facts, isAudit, User.UserNum, rights)),
+    why,
     whyNotAppend: blockedText(whyNotAppend(facts, isAudit, User.UserNum, rights)),
     type,
     procedures,
     filled,
     /** The words of an auto note, where the cursor was. */
-    insert: (words: string, at: number | null) => type(insertAt(drafts.of(ProcNum)?.text ?? stored, words, at)),
+    insert: (words: string, at: number | null) => type(insertAt(textNow(), words, at)),
+    /** Where the cursor was last in its field. */
+    caret,
+    dictation,
+    /** What a dictation says of this note: whose it is, and which. */
+    about,
     drop: () => drafts.drop(ProcNum),
     settle,
     save,
@@ -151,8 +186,7 @@ export function NoteText({
     // What is signed is the note as it is stored.
     if (!draft || (await edit.save())) onSign?.();
   };
-  const { draft, text, fault, why } = edit;
-  const caret = useRef<number | null>(null);
+  const { draft, text, fault, why, caret, dictation } = edit;
   return (
     <div className={styles.editor} onSelect={(event) => (caret.current = caretOf(event.target))}>
       {edit.isOlder && (
@@ -183,6 +217,7 @@ export function NoteText({
             Auto Note
           </Button>
           {hasPrompts(text) && <Button onPress={() => onAutoNote({ text, insert: edit.type })}>Edit Auto Note</Button>}
+          {dictation.isOffered && <Button {...dictation.button}>Dictate</Button>}
           {onSign && (
             <Button busy={edit.isSaving} onPress={() => void sign()} {...(!text.trim() && { why: "Has no note" })}>
               {draft ? "Save and Sign" : "Sign"}
@@ -226,11 +261,21 @@ export function useAddition(edit: NoteEdit) {
   const [text, setText] = useState("");
   const signing = useSigning();
   const isThere = text.trim() !== "";
+  const { ProcNum, ...about } = edit.about;
+  const dictation = useDictation({
+    ...about,
+    place: notePlace("AppendNote", ProcNum),
+    text,
+    // A note that isn't locked has no such field: nothing that waits may go there unseen.
+    why: edit.facts.isLocked ? edit.whyNotAppend : "This note isn't locked.",
+    onInsert: (words) => setText((before) => before + fitted(before, before.length, words)),
+  });
   return {
     text,
     setText,
     signing,
     isThere,
+    dictation,
     /** The words of an auto note, behind what is there. */
     add: (words: string) => setText((before) => before + words),
     drop: () => {
@@ -239,6 +284,7 @@ export function useAddition(edit: NoteEdit) {
     },
     save: async (): Promise<boolean> => {
       if (!isThere || !(await edit.append(edit.filled(text), signing.signature))) return false;
+      dictation.saved(text);
       setText("");
       signing.used();
       return true;
@@ -349,6 +395,7 @@ function Typing(props: Parameters<typeof useNoteEdit>[0]) {
             >
               Auto Note
             </Button>
+            {addition.dictation.isOffered && <Button {...addition.dictation.button}>Dictate</Button>}
             {edit.facts.signers.length > 0 && (
               <span className={styles.quiet}>
                 {`Signed: ${edit.facts.signers.map((signer) => lists.user(signer)?.UserName).join(", ")}`}

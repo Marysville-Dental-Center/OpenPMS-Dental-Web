@@ -4,7 +4,10 @@ import { useRef, useState } from "react";
 import { AutoNotePanel } from "../../../app/AutoNote";
 import { hasPrompts, insertAt } from "../../../app/autoNotes";
 import { useApi } from "../../../app/data";
+import { fitted, notePlace } from "../../../app/dictation/jobs";
+import { useDictation } from "../../../app/dictation/useDictation";
 import { useSidePanel } from "../../../app/panel";
+import { nameOf, usePatients } from "../../../app/patient";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { useSession } from "../../../app/session";
@@ -141,13 +144,28 @@ export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: numb
       .map((line) => line.day ?? "")
       .toSorted()
       .at(-1) || today;
+  const [patient] = usePatients([PatNum]).rows ?? [];
+  const dictation = useDictation({
+    ...{ PatNum, place: notePlace("GroupNote", null), isInPanel: true, text: draft.note },
+    where: "New group note",
+    patient: patient ? nameOf(patient) : "",
+    onInsert: (words) =>
+      setDraft((now) => {
+        const at = caret.current ?? now.note.length;
+        return { ...now, note: insertAt(now.note, fitted(now.note, at, words), at) };
+      }),
+  });
   const save = async (isLocked = false) => {
     if (fault) return false;
     const joined = start.joined.filter((one) => draft.procNums.includes(one));
     const isSaved = await create({ ...draft, joined }, start.procNums, { isLocked, ...boxes.signings });
-    if (isSaved) boxes.used();
+    if (isSaved) {
+      boxes.used();
+      dictation.saved(draft.note);
+    }
     return isSaved;
   };
+  if (dictation.panel) return dictation.panel;
   if (asked) return <Composing asked={asked} procedures={procedures} onClose={() => setAsked(null)} />;
   return (
     <Panel
@@ -195,6 +213,7 @@ export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: numb
               Edit Auto Note
             </Button>
           )}
+          {dictation.isOffered && <Button {...dictation.button}>Dictate</Button>}
         </div>
       </div>
       <Boxes boxes={boxes} lists={lists} />
@@ -243,7 +262,7 @@ function Open(props: OfNote & { window: GroupWindow }) {
   const rights = useRights();
   const groups = useGroupNotes(PatNum);
   const [rest, setRest] = useState<Omit<GroupDraft, "note"> | null>(null);
-  const edit = useNoteEdit({ ...props, procNums: rest?.procNums ?? window.ProcNums });
+  const edit = useNoteEdit({ ...props, procNums: rest?.procNums ?? window.ProcNums, isInPanel: true });
   const [asked, setAsked] = useState<AskedNote | null>(() => {
     if (!composes || edit.why !== undefined) return null;
     return composes === "new"
@@ -281,6 +300,8 @@ function Open(props: OfNote & { window: GroupWindow }) {
     }
     return isSaved;
   };
+  const dictating = edit.dictation.panel ?? addition.dictation.panel;
+  if (dictating) return dictating;
   if (asked) return <Composing asked={asked} procedures={edit.procedures} onClose={() => setAsked(null)} />;
   const isInvalid = window.ProcStatus === "D";
   const removing = isAudit
@@ -348,6 +369,7 @@ function Open(props: OfNote & { window: GroupWindow }) {
                 >
                   Auto Note
                 </Button>
+                {addition.dictation.isOffered && <Button {...addition.dictation.button}>Dictate</Button>}
               </div>
             </>
           )}
