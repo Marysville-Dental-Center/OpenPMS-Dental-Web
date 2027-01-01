@@ -5,7 +5,7 @@
   web/src/api/types.ts             the shapes of these operations
   web/src/api/changed-by.ts        which events make which of them old
   web/src/api/lists.ts             the rows of the lists of getReferenceData, and which events make each list old
-  crates/web-server/operations.tsv method, path, operationId, and whether it reads, saves or carries a file, for the web server
+  crates/web-server/operations.tsv method, path, operationId, whether it reads, saves or carries a file, and where it names the computer, for the web server
   web/src/api/specification.txt    the commit of the specification that they were made from
 
 Run: python3 tools/api_types.py [--spec ../OpenPMS-Dental-API] [--same]
@@ -24,6 +24,13 @@ ROOT = Path(__file__).resolve().parent.parent
 API = ROOT / "web/src/api"
 # These open or end a session or say who somebody is. The web server asks them itself; no page may.
 NEVER = re.compile(r"^(createAuth|refreshAuth|signOutAuth|findAuthDirectory|recordAuthDirectory|getSignInScreen|getAuthDirectory|streamEvents|\w*AuthClient)")
+# The computer that the person is at, which a browser doesn't know: the web server puts its own name for the session in this member of the body.
+AT_THIS_COMPUTER = {name: "ComputerName" for name in (
+    "takeClaimEditLock", "keepClaimEditLock", "giveBackClaimEditLock", "settleLegacyClaimSend", "startCardTransaction", "openFrontdeskKiosk")}
+# The computer is one that staff choose, or that was asked about.
+ANY_COMPUTER = {
+    "createComputerPref", "createImagingDevice", "updateImagingDevice", "createSigButDef", "updateSigButDef", "updateProgramProperty", "saveProgramLink",
+    "setPrinter", "useSimplePrinterSetup"}
 WHOLE = {"integer": "number", "number": "number", "string": "string", "boolean": "boolean", "null": "null"}
 
 
@@ -104,7 +111,7 @@ def find(spec, wanted):
     return found
 
 
-def shape(types, operation, parameters):
+def shape(types, operation_id, operation, parameters):
     fields = []
     opened = [types.open(p) for p in parameters]
     for place, name in (("path", "Path"), ("query", "Query")):
@@ -115,7 +122,10 @@ def shape(types, operation, parameters):
     body = types.open(operation["requestBody"]) if "requestBody" in operation else None
     if body:
         kind, content = next(iter(body["content"].items()))
-        fields.append(f"Body{'' if body.get('required') else '?'}: {types.of(content['schema']) if kind == 'application/json' else 'FormData' if kind == 'multipart/form-data' else 'Blob'}")
+        text = types.of(content["schema"]) if kind == "application/json" else "FormData" if kind == "multipart/form-data" else "Blob"
+        if operation_id in AT_THIS_COMPUTER:
+            text = f"Omit<{text}, {json.dumps(AT_THIS_COMPUTER[operation_id])}>"
+        fields.append(f"Body{'' if body.get('required') else '?'}: {text}")
     answers = []
     for status, answer in operation["responses"].items():
         if status.startswith("2"):
@@ -152,6 +162,28 @@ def kind(method, operation):
     return "file" if "multipart/form-data" in operation.get("requestBody", {}).get("content", {}) else "save"
 
 
+def names_a_computer(types, schema, seen=()):
+    """Whether a body has a member for a computer's name, at whatever depth."""
+    if "$ref" in schema:
+        return schema["$ref"] not in seen and names_a_computer(types, types.at(schema["$ref"]), (*seen, schema["$ref"]))
+    members = schema.get("properties", {})
+    below = [*members.values(), *(part for word in ("allOf", "oneOf", "anyOf") for part in schema.get(word, [])), *([schema["items"]] if "items" in schema else [])]
+    return bool(members.keys() & {"ComputerName", "CompName"}) or any(names_a_computer(types, s, seen) for s in below)
+
+
+def computer_faults(spec, found):
+    """A new operation that names a computer gets its line above: else the page could say what it likes, or not ask at all."""
+    types = Types(spec)
+    for name, (_, _, operation, _) in found.items():
+        content = types.open(operation.get("requestBody", {})).get("content", {}).get("application/json", {})
+        schema = content.get("schema", {})
+        if name in AT_THIS_COMPUTER:
+            if AT_THIS_COMPUTER[name] not in (types.open(schema).get("properties") or {}):
+                yield f"{name}: its body has no {AT_THIS_COMPUTER[name]}"
+        elif name not in ANY_COMPUTER and names_a_computer(types, schema):
+            yield f"{name}: its body names a computer; say in AT_THIS_COMPUTER or ANY_COMPUTER which one"
+
+
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("--spec", default=str(ROOT.parent / "OpenPMS-Dental-API"))
@@ -165,6 +197,7 @@ def main():
     spec = yaml.load(git(args.spec, "show", f"{commit}:dist/openapi.yaml"), getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     found = find(spec, set(lines))
     faults += [f"{name}: the specification has no such operation" for name in lines if name not in found]
+    faults += computer_faults(spec, found)
     if faults:
         print("\n".join("FAULT: " + f for f in faults))
         return 1
@@ -174,7 +207,7 @@ def main():
 
     types = Types(spec)
     head = "// SPDX-License-Identifier: AGPL-3.0-or-later\n// Made by tools/api_types.py from operations.txt and the API's specification. Not changed by hand.\n\n"
-    operations = [(name, *found[name][:2], shape(types, *found[name][2:])) for name in lines]
+    operations = [(name, *found[name][:2], shape(types, name, *found[name][2:])) for name in lines]
     for name in ("SystemEvent", "SystemPosition", "Problem"):
         types.name(f"#/components/schemas/{name}")
     text = head + "/** What the API's specification calls its schemas. */\nexport interface Schemas {\n"
@@ -193,7 +226,7 @@ def main():
             text += f"  {name}: {json.dumps([{'Types': e['Types'], 'By': e['By']} for e in changed['Events']])},\n"
     (API / "changed-by.ts").write_text(text + "};\n", encoding="utf-8")
     (API / "lists.ts").write_text(head + lists(spec, find(spec, {"getReferenceData"})["getReferenceData"][2]), encoding="utf-8")
-    (ROOT / "crates/web-server/operations.tsv").write_text("".join(f"{m}\t{p}\t{n}\t{kind(m, found[n][2])}\n" for n, m, p, _ in operations), encoding="utf-8")
+    (ROOT / "crates/web-server/operations.tsv").write_text("".join("\t".join([m, p, n, kind(m, found[n][2]), *([AT_THIS_COMPUTER[n]] if n in AT_THIS_COMPUTER else [])]) + "\n" for n, m, p, _ in operations), encoding="utf-8")
     (API / "specification.txt").write_text(commit + "\n", encoding="utf-8")
     print(f"{len(lines)} operations, {len(types.used)} shapes, from {commit[:8]}")
     return 0

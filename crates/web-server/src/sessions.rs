@@ -28,6 +28,8 @@ pub struct Session {
     pub csrf: String,
     pub user: SignInUser,
     computer: String,
+    /// What the API is told where it asks for the computer that the person is at. Each session has its own; it says nothing of browser or cookie.
+    pub web_app: String,
     ends_at: String,
     idle: Option<Duration>,
     tokens: tokio::sync::Mutex<Tokens>,
@@ -62,6 +64,13 @@ pub fn random<const N: usize>() -> String {
     })
 }
 
+/// A number of five digits, by chance: after a restart it is hardly one that the API still knows from before.
+fn web_app() -> String {
+    let mut bytes = [0; 4];
+    getrandom::fill(&mut bytes).expect("the system gives random numbers");
+    format!("Web app {}", 10_000 + u32::from_ne_bytes(bytes) % 90_000)
+}
+
 impl Tokens {
     fn new(issued: &Issued) -> Self {
         Self { access: issued.access_token.as_str().into(), refresh: issued.refresh_token.clone(), key: random::<16>(), since: Instant::now() }
@@ -77,6 +86,7 @@ impl Session {
             csrf: random::<32>(),
             user,
             computer,
+            web_app: String::new(),
             ends_at: issued.expires_at.clone(),
             idle: issued.idle(),
             tokens: Tokens::new(issued).into(),
@@ -258,9 +268,20 @@ impl Sessions {
     }
 
     /// Keeps the session, and looks after it until some time after its end.
-    pub fn add(self: &Arc<Self>, session: Session, api: &Api) -> Arc<Session> {
-        let session = Arc::new(session);
-        self.0.write().unwrap_or_else(PoisonError::into_inner).insert(session.cookie.clone(), Arc::clone(&session));
+    pub fn add(self: &Arc<Self>, mut session: Session, api: &Api) -> Arc<Session> {
+        let session = {
+            let mut kept = self.0.write().unwrap_or_else(PoisonError::into_inner);
+            // Two with one name would share a claim that is open for one person in two browsers.
+            session.web_app = loop {
+                let name = web_app();
+                if kept.values().all(|other| other.web_app != name) {
+                    break name;
+                }
+            };
+            let session = Arc::new(session);
+            kept.insert(session.cookie.clone(), Arc::clone(&session));
+            session
+        };
         let (all, kept, api) = (Arc::clone(self), Arc::clone(&session), api.clone());
         tokio::spawn(async move {
             let mut ended = kept.ended.subscribe();

@@ -15,7 +15,8 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use http_body_util::{Empty, Full, Limited};
-use hyper::body::Incoming;
+use hyper::body::{Bytes, Incoming};
+use serde_json::{Map, Value};
 use std::{sync::Arc, time::Duration};
 
 /// What isn't a file.
@@ -70,7 +71,10 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
         }
         answer
     } else {
-        let content = body::to_bytes(content, LARGEST).await.map_err(|_| Refusal::too_large())?;
+        let mut content = body::to_bytes(content, LARGEST).await.map_err(|_| Refusal::too_large())?;
+        if let Some(member) = operation.computer {
+            content = at_computer(&content, member, &session.web_app)?;
+        }
         let make = || {
             let (mut parts, content) = http::Request::new(Full::from(content.clone())).into_parts();
             fill(&mut parts);
@@ -81,6 +85,14 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
     };
 
     Ok(answered(answer, operation.name, &session))
+}
+
+/// The body with the web server's name for the computer, whatever the page said of it.
+fn at_computer(content: &[u8], member: &str, web_app: &str) -> Result<Bytes, Refusal> {
+    let content = if content.is_empty() { b"{}" } else { content };
+    let mut body: Map<String, Value> = serde_json::from_slice(content).map_err(|_| Refusal::no_object())?;
+    body.insert(member.to_owned(), web_app.into());
+    Ok(Value::Object(body).to_string().into())
 }
 
 /// The API's answer for the page: its content as it comes, and of its headers those that are for the page.

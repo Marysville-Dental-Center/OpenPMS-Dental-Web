@@ -65,6 +65,10 @@ impl Refusal {
         Self::new(status, "save_in_doubt", "The answer was lost, so it isn't known whether this was saved.")
     }
 
+    pub fn no_object() -> Self {
+        Self::new(StatusCode::BAD_REQUEST, "malformed_body", "The body is not an object.")
+    }
+
     pub fn too_large() -> Self {
         Self::new(StatusCode::PAYLOAD_TOO_LARGE, "too_large", "The request is larger than 2 MB.")
     }

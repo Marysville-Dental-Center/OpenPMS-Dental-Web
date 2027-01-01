@@ -2007,7 +2007,7 @@ export interface Operations {
   setUserodBadgeId: { Path: { UserNum: number }; Body: { BadgeId: string | null }; Answer: Schemas["Userod"] };
   settleCardTransaction: { Path: { CardTransactionNum: number }; Body: { Action: "Charged" | "NotCharged" | "Link" | "Write" | "Close" | "NoPayment"; TransactionID?: string; Amount?: number; PayNum?: number; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["CardTransaction"] };
   settleLedgerSave: { Path: { LedgerSaveNum: number }; Body: { Action: "Finish" | "Close" }; Answer: Schemas["LedgerSave"] };
-  settleLegacyClaimSend: { Path: { LegacySendNum: number }; Body: { Outcome: "Sent" | "NotSent"; ClaimNums?: Array<number>; ComputerName?: string | null; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["LegacyClaimSend"] };
+  settleLegacyClaimSend: { Path: { LegacySendNum: number }; Body: Omit<{ Outcome: "Sent" | "NotSent"; ClaimNums?: Array<number>; ComputerName?: string | null; Answers?: Schemas["ClaimAnswers"] }, "ComputerName">; Answer: Schemas["LegacyClaimSend"] };
   shareErxMedicationHistory: { Body: { PatNum: number; ClinicNum: number }; Answer: undefined };
   showPatientField: { Path: { PatNum: number }; Body: { Field: "SSN" | "Birthdate"; Place: "PatientEdit" | "FamilyModule" | "ChartModule" | "PatientSelect" | "AppointmentEdit" | "InsVerificationList" | "FormImport" | "OutstandingInsClaims" | "AdvertisingPatientList" | "MedLabEdit" | "Infobutton" | "ScreeningEdit" | "CloneAdd" | "ReferralEdit" | "PatientEmailShared" | "PatientStatusTool" | "EhrPatientList"; ReferralNum?: number; ScreenNum?: number }; Answer: Schemas["PatientFieldShown"] };
   showSupplierPassword: { Path: { SupplierNum: number }; Answer: Schemas["SupplierPassword"] };

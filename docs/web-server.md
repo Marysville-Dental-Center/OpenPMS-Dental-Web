@@ -19,6 +19,11 @@ the start. Both sides are built against this page. Why it is so: [design.md](des
 **The list of operations** is `web/src/api/operations.txt`, one `operationId` in each line, in any place. Whoever needs a new one adds the line and runs `tools/api_types.py`,
 which puts them in order and makes the types of the page and the web server's list. After joining with somebody else's new ones it is run once more, with `--same`. What isn't on it is answered with 404 `operation_not_allowed`.
 
+**The computer that the person is at.** Some operations want its name (`ComputerName` of `takeClaimEditLock`, `keepClaimEditLock`, `giveBackClaimEditLock`,
+`settleLegacyClaimSend`, `startCardTransaction` and `openFrontdeskKiosk`), which a browser doesn't know. The web server puts it in: "Web app 48213", a number
+that it makes by chance for each session and that tells nothing. The page sends no name, and one that it sends is replaced. Which operations these are stands in `tools/api_types.py`,
+which refuses an operation that names a computer until it is said there whose.
+
 ## Session
 
 | Request | Body | Answer |

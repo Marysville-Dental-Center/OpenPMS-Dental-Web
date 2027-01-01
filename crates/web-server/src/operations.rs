@@ -13,6 +13,8 @@ pub struct Operation {
     pub saves: bool,
     /// It carries a file, which is passed on while it comes in and never held whole.
     pub has_file: bool,
+    /// Where its body names the computer that the person is at.
+    pub computer: Option<&'static str>,
 }
 
 impl Operations {
@@ -24,7 +26,8 @@ impl Operations {
         let line = |line: &'static str| {
             let mut fields = line.split('\t');
             let (method, path, name, kind) = (fields.next()?, fields.next()?, fields.next()?, fields.next()?);
-            Some(Operation { method, path: path.trim_start_matches('/').split('/').collect(), name, saves: kind != "read", has_file: kind == "file" })
+            let path = path.trim_start_matches('/').split('/').collect();
+            Some(Operation { method, path, name, saves: kind != "read", has_file: kind == "file", computer: fields.next() })
         };
         Self(text.lines().filter_map(line).collect())
     }
@@ -52,7 +55,7 @@ mod tests {
     use super::*;
 
     const LIST: &str = "GET\t/appointments/{AptNum}\tgetAppointment\tread\nGET\t/appointments/Period\tgetAppointmentPeriod\tread\n\
-                        POST\t/appointments/{AptNum}/Arrive\tarriveAppointment\tsave\n";
+                        POST\t/appointments/{AptNum}/Arrive\tarriveAppointment\tsave\nPOST\t/claims/{ClaimNum}/EditLock\ttakeClaimEditLock\tsave\tComputerName\n";
 
     #[test]
     fn only_what_is_listed_is_found() {
@@ -74,6 +77,8 @@ mod tests {
             assert_eq!(find(Method::GET, path), None, "{path}");
         }
         assert_eq!(find(Method::DELETE, "/appointments/7"), None);
+        let computer = |path| operations.find(&Method::POST, path).and_then(|operation| operation.computer);
+        assert_eq!((computer("/claims/7/EditLock"), computer("/appointments/7/Arrive")), (Some("ComputerName"), None));
     }
 
     #[test]

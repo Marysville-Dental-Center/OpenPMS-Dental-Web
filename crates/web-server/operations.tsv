@@ -718,7 +718,7 @@ POST	/userodprefs/Set	setUserOdPrefs	save
 POST	/userods/{UserNum}/SetBadgeId	setUserodBadgeId	save
 POST	/cardtransactions/{CardTransactionNum}/Settle	settleCardTransaction	save
 POST	/ledgersaves/{LedgerSaveNum}/Settle	settleLedgerSave	save
-POST	/claims/LegacySends/{LegacySendNum}/Settle	settleLegacyClaimSend	save
+POST	/claims/LegacySends/{LegacySendNum}/Settle	settleLegacyClaimSend	save	ComputerName
 POST	/rxpats/ErxConsent	shareErxMedicationHistory	save
 POST	/patients/{PatNum}/ShowField	showPatientField	save
 POST	/suppliers/{SupplierNum}/ShowPassword	showSupplierPassword	save

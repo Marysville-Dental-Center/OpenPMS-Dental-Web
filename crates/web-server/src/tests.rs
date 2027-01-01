@@ -56,6 +56,8 @@ pub struct Asked {
     attempts: Attempts,
     /// Sessions that were opened: the user, and how they were checked.
     opened: Opened,
+    /// Bodies of what was sent in on the legacy sends.
+    settled: Vec<Value>,
     /// The user may set up computers.
     may_set_up: bool,
     /// Document 1 is shown inverted.
@@ -166,6 +168,11 @@ async fn open_session(State(made): State<Made>, Json(body): Json<Value>) -> Json
     let mut asked = made.lock().expect("no test panics while it holds this");
     asked.opened.push((body["UserNum"].as_i64().expect("a number"), body["AuthMethod"].as_str().unwrap_or_default().to_owned()));
     Json(tokens(0))
+}
+
+async fn settle(State(made): State<Made>, Json(body): Json<Value>) -> Json<Value> {
+    made.lock().expect("no test panics while it holds this").settled.push(body);
+    Json(json!({}))
 }
 
 /// A directory and tickets without a domain: the password is "right", or says what is wrong with it; the ticket is the account's name.
@@ -358,6 +365,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/auth/directory/Users", post(directory_users))
         .route("/api/v1/auth/directory/Attempts", post(directory_attempt))
         .route("/api/v1/auth/sessions", post(open_session))
+        .route("/api/v1/claims/LegacySends/{number}/Settle", post(settle))
         .route("/api/v1/documents/Files", post(file))
         .route("/api/v1/documents/Captures", post(capture))
         .route("/api/v1/documents/Captures/Discarded", post(discarded))
@@ -426,10 +434,11 @@ impl Trial {
 
     /// A request as our page sends it, changed by the test.
     async fn ask(&self, method: Method, address: &str, change: impl FnOnce(&mut HeaderMap)) -> Response {
-        self.ask_with(method, address, &json!({}), change).await
+        self.ask_with(method, address, "{}", change).await
     }
 
-    pub async fn ask_with(&self, method: Method, address: &str, body: &Value, change: impl FnOnce(&mut HeaderMap)) -> Response {
+    /// `body` as it stands: a JSON value, or the text of one.
+    pub async fn ask_with(&self, method: Method, address: &str, body: &(impl ToString + ?Sized), change: impl FnOnce(&mut HeaderMap)) -> Response {
         let request = Request::builder()
             .method(method)
             .uri(address)
@@ -491,6 +500,42 @@ async fn a_request_is_passed_on_in_the_name_of_who_is_signed_in() {
     for not in ["cookie", "openpms-signer", "openpms-csrf", "openpms-session"] {
         assert!(!names.contains(&not.to_owned()), "{not}");
     }
+}
+
+#[tokio::test]
+async fn the_web_server_names_the_computer_and_not_the_page() {
+    let trial = signed_in().await;
+    let settle = "/api/v1/claims/LegacySends/7/Settle";
+    let bodies = [
+        r#"{"Outcome":"Sent","ClaimNums":[9007199254740993]}"#,
+        r#"{"Outcome":"Sent","ComputerName":"FRONT-1"}"#,
+        r#"{"ComputerName":"FRONT-1","ComputerName":"FRONT-2"}"#,
+        "",
+    ];
+    for body in bodies {
+        assert_eq!(trial.ask_with(Method::POST, settle, body, |_| ()).await.status(), StatusCode::OK, "{body}");
+    }
+    for body in ["[]", "7", "{\"Outcome\":", "{} {}"] {
+        assert_eq!(code(trial.ask_with(Method::POST, settle, body, |_| ()).await).await, is(400, "malformed_body"), "{body}");
+    }
+    let settled = trial.made.lock().expect("no test panics while it holds this").settled.clone();
+    let name = settled[0]["ComputerName"].as_str().expect("a name").to_owned();
+    assert!(name.strip_prefix("Web app ").is_some_and(|number| number.len() == 5 && number.parse::<u32>().is_ok()), "{name}");
+    assert_eq!(
+        settled,
+        [
+            json!({ "Outcome": "Sent", "ClaimNums": [9_007_199_254_740_993_i64], "ComputerName": name }),
+            json!({ "Outcome": "Sent", "ComputerName": name }),
+            json!({ "ComputerName": name }),
+            json!({ "ComputerName": name }),
+        ]
+    );
+
+    // The same person in another browser is at another computer.
+    let issued: Issued = serde_json::from_value(tokens(0)).expect("as the API writes it");
+    let user = SignInUser { user_num: 3, user_name: "Front Desk".into() };
+    let other = trial.app.sessions.add(crate::sessions::Session::new(user, "192.0.2.7".into(), &issued), &trial.app.api);
+    assert_ne!(other.web_app, name);
 }
 
 #[tokio::test]
