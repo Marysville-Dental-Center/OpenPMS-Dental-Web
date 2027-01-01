@@ -207,6 +207,16 @@ export const codesIn = (
 ): readonly EditLists["ProcedureCodes"][number][] =>
   text.split(",").flatMap((word) => codes.find((one) => one.ProcCode === word.trim().split("#")[0]) ?? []);
 
+/** Codes that somebody types with commas, in capitals or not: all of them, or none when one of them isn't there. */
+export function severalIn(
+  typed: string,
+  codes: EditLists["ProcedureCodes"],
+): readonly EditLists["ProcedureCodes"][number][] {
+  const words = typed.split(",").flatMap((word) => word.trim().toUpperCase() || []);
+  const found = words.map((word) => codes.find((one) => one.ProcCode.toUpperCase() === word));
+  return found.every((one) => one !== undefined) ? found : [];
+}
+
 /** Whether a procedure is on nothing else, so that a type may take it. */
 const isFree = (one: Procedure, AptNum: number, isPlanned: boolean): boolean => {
   const mine = (number: number | null | undefined) => !number || number === AptNum;

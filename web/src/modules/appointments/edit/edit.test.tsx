@@ -136,6 +136,27 @@ test("one that is added is planned at once and attached with the save", async ()
   await settle();
 });
 
+test("several codes with commas between them are planned in one save", async () => {
+  await openOne("2027-07-08");
+  const [one, other] =
+    (made.referenceData(["ProcedureCodes"]) as { Rows: { ProcCode: string; CodeNum: number }[] }[])[0]?.Rows ?? [];
+  const count = boxes().length;
+  fireEvent.click(within(main()).getByRole("combobox", { name: "Add a procedure" }));
+  const typing = await waitFor(() => {
+    const field = document.querySelector<HTMLInputElement>("main [popover] input, [popover] input");
+    expect(field).not.toBeNull();
+    return field as HTMLInputElement;
+  });
+  fireEvent.change(typing, { target: { value: `${one?.ProcCode}, ${other?.ProcCode}` } });
+  fireEvent.click(await screen.findByRole("option", { name: /^All 2/ }));
+  await waitFor(() => expect(boxes()).toHaveLength(count + 2));
+  const all = practice
+    .saves("/procedurelogs/Batch")
+    .map(({ body }) => body.Entries.map((each: { CodeNum: number }) => each.CodeNum));
+  expect(all).toEqual([[one?.CodeNum, other?.CodeNum]]);
+  await settle();
+});
+
 test("without the right everything can be read and nothing changed", async () => {
   practice.has = ["AppointmentsModule", "FamilyModule"];
   await openOne("2027-07-07");

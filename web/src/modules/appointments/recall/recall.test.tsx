@@ -252,7 +252,9 @@ test("a status and a commlog for all that are marked; who is gone gets neither",
     },
   }));
   fireEvent.click(within(panel).getByRole("button", { name: "Save for 2" }));
-  await screen.findByText("Left message: 1 of 2, a commlog is written, Deleted meanwhile: 1");
+  await screen.findByText(
+    /^Left message: 1 of 2, a commlog is written, no status for .+, .+, as their recall was deleted meanwhile$/,
+  );
   const [commlogs] = practice.saves("/commlogs/Batch");
   expect(commlogs?.body.Items).toHaveLength(1);
   expect(commlogs?.body.Items[0]).toMatchObject({

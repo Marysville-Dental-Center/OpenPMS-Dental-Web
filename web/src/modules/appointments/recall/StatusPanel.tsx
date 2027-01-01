@@ -72,7 +72,7 @@ export function StatusPanel({
     };
     setTrouble("");
     let to = rows;
-    let gone = 0;
+    let gone: readonly Marked[] = [];
     if (hasStatus && !isHalf) {
       if (isRecall) {
         const RecallNums = rows.flatMap((row) => row.RecallNum ?? []);
@@ -82,7 +82,7 @@ export function StatusPanel({
           return;
         }
         const lost = new Set(saved.data.NotSet.map((one) => one.RecallNum));
-        gone = lost.size;
+        gone = rows.filter((row) => lost.has(row.RecallNum ?? 0));
         // The others have their status, and they alone get the commlog that names it.
         to = rows.filter((row) => !lost.has(row.RecallNum ?? 0));
       } else {
@@ -119,11 +119,12 @@ export function StatusPanel({
     void memory.invalidateQueries({ queryKey: [isRecall ? "listRecallList" : "listReactivationList"] });
     void memory.invalidateQueries({ queryKey: ["listRecallReminders"] });
     tell({
-      kind: gone > 0 ? "warning" : "done",
+      kind: gone.length > 0 ? "warning" : "done",
       text: [
         hasStatus && `${statusName ?? "No status"}: ${to.length} of ${rows.length}`,
         hasCommlog && (to.length === 1 ? "a commlog is written" : `${to.length} commlogs are written`),
-        gone > 0 && `Deleted meanwhile: ${gone}`,
+        gone.length > 0 &&
+          `no status for ${[...new Set(gone.map((row) => row.name))].join("; ")}, as their recall was deleted meanwhile`,
       ]
         .filter(Boolean)
         .join(", "),

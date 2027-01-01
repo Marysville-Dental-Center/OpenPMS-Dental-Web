@@ -20,7 +20,7 @@ import { FindField } from "../../../ui/FindField";
 import { Menu, MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { dollars } from "../../../ui/money";
 import type { Point } from "../../../ui/popover";
-import { codesIn, type EditLists, joined, numbersIn, type Procedure, rowFee, sumsOf, ticked } from "./draft";
+import { codesIn, type EditLists, joined, numbersIn, type Procedure, rowFee, severalIn, sumsOf, ticked } from "./draft";
 import styles from "./Edit.module.css";
 import type { Edit } from "./useEdit";
 
@@ -242,6 +242,9 @@ export function Procedures({
   );
 }
 
+/** In the place of a code: all that are typed. */
+const all = 0;
+
 /** Add, the practice's quick list, and Attach All. */
 function AddRow({
   edit,
@@ -269,6 +272,8 @@ function AddRow({
         [one.ProcCode, one.Descript, one.AbbrDesc, one.LaymanTerm].some((text) => text.toLowerCase().includes(words)),
       ).slice(0, 30)
     : [];
+  /** Several codes with commas between them go in together, in one save. None, as long as one of them isn't there. */
+  const several = severalIn(typed, lists.ProcedureCodes);
   const { missing } = useRights();
   const isLocked = Boolean(blocked.needs || blocked.why);
   const why: Blocked = isLocked
@@ -293,17 +298,36 @@ function AddRow({
             value={null}
             text=""
             none="Add: code or name"
-            found={found.map((one) => ({
-              value: one.CodeNum,
-              text: one.LaymanTerm || one.Descript,
-              short: one.ProcCode,
-            }))}
+            found={[
+              ...(several.length > 1
+                ? [
+                    {
+                      value: all,
+                      text: several.map((one) => one.LaymanTerm || one.Descript).join(", "),
+                      short: `All ${several.length}`,
+                    },
+                  ]
+                : []),
+              ...found.map((one) => ({
+                value: one.CodeNum,
+                text: one.LaymanTerm || one.Descript,
+                short: one.ProcCode,
+              })),
+            ]}
             search={{
               onType: setTyped,
               isCurrent: true,
-              says: words ? `${found.length} found` : "Type a code or a name.",
+              says:
+                several.length > 1
+                  ? `${several.length} codes`
+                  : words
+                    ? `${found.length} found`
+                    : "Type a code or a name, or several codes with commas.",
             }}
-            onChange={(CodeNum) => CodeNum !== null && void add.run([{ CodeNum }])}
+            onChange={(CodeNum) =>
+              CodeNum !== null &&
+              void add.run(CodeNum === all ? several.map((one) => ({ CodeNum: one.CodeNum })) : [{ CodeNum }])
+            }
           />
           {quick.length > 0 && (
             <MenuButton

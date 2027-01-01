@@ -12,6 +12,7 @@ import {
   type Procedure,
   patternAfter,
   patternOf,
+  severalIn,
   sumsOf,
   ticked,
   timeFor,
@@ -153,4 +154,10 @@ test("procedures that two people put on and take off: each one's ticks count", (
   // I took 2 off and put 9 on. They took 1 off and put 7 on.
   expect(withOwn("1,2,3", "1,3,9", "2,3,7")).toBe("3,7,9");
   expect(withOwn("1,2", "1,2", "1")).toBe("1");
+});
+
+test("several codes typed with commas: all, or none when one of them isn't there", () => {
+  const { ProcedureCodes } = lists();
+  expect(severalIn("ex002, EX001,", ProcedureCodes).map((one) => one.CodeNum)).toEqual([2, 1]);
+  expect(severalIn("EX001, EX009", ProcedureCodes)).toEqual([]);
 });
