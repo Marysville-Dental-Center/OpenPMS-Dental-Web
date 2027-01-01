@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { contrast, fromArgb, selectedColor, textOn } from "./colors";
+import { contrast, fromArgb, mixWithWhite, selectedColor, textOn } from "./colors";
 
 test("colors come from the API as numbers", () => {
   expect(fromArgb(-16711936)).toBe("#00ff00");
@@ -20,4 +20,10 @@ test("a selected row keeps half of its own color", () => {
   expect(selectedColor("#ffc0cb", selection)).toBe("#edd3e0");
   expect(selectedColor("#c8d2ff", selection)).toBe(selectedColor("#c8d2fe", selection));
   expect(selectedColor("#dce6fa", selection)).toBe("#d2dcf7");
+});
+
+test("a color is made lighter as the Windows app does it, a half rounded up", () => {
+  expect(mixWithWhite("#000000", 0.7)).toBe("#b3b3b3");
+  expect(mixWithWhite("#ff0000", 0.7)).toBe("#ffb3b3");
+  expect(mixWithWhite("#3c5a96", 0)).toBe("#3c5a96");
 });

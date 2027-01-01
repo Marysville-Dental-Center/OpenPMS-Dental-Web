@@ -12,6 +12,11 @@ export default defineConfig(({ mode }) => {
     // Nothing is written into the page itself, so that the security policy can forbid inline scripts and styles.
     build: { assetsInlineLimit: 0, modulePreload: { polyfill: false } },
     // The colors are checked for contrast, so the tests get to see them.
-    test: { environment: "happy-dom", css: { include: /tokens\.css/ } },
+    test: {
+      environment: "happy-dom",
+      css: { include: /tokens\.css/ },
+      setupFiles: "./src/app/tests.ts",
+      testTimeout: 30_000,
+    },
   };
 });

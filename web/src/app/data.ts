@@ -45,7 +45,10 @@ export function newMemory(): QueryClient {
     const { queryKey, queryHash, meta, state } = told.query;
     const { series, events } = heardBy(memory);
     const isMissing = ({ event, at }: Heard["events"][number]) =>
-      Date.now() - at < late && isBefore(state.data, event, series) && meta && concerns(meta as Meta, event);
+      Date.now() - at < late &&
+      isBefore(state.data, event, series) &&
+      meta &&
+      concerns(meta as Meta, event, state.data);
     if (!events.some(isMissing)) return;
     // Not at once: the change may still be on its way into the answers.
     setTimeout(() => {
@@ -120,7 +123,10 @@ const isBefore = (data: unknown, event: Event, series: string | null): boolean =
   event.EventNum > (numberOf(data, series) ?? Number.POSITIVE_INFINITY);
 
 /** Whether an event makes an answer in memory old. */
-function concerns({ operation, shown, types }: Meta, event: Event): boolean {
+function concerns({ operation, shown: told, types }: Meta, event: Event, data: unknown): boolean {
+  // Most answers say themselves whose they are.
+  const covers = (data as Partial<Answer<{ Covers?: { PatNums?: readonly number[] } }>> | undefined)?.data?.Covers;
+  const shown = covers?.PatNums ? { PatNums: covers.PatNums, ...told } : told;
   // Something changed that no other event names: of these families, or anything at all.
   if (event.Type === "system.changes_unknown") {
     const families = event.Types;
@@ -152,7 +158,7 @@ export function takeChange(memory: QueryClient, event: Event): void {
   const isNamed = event.Type !== "system.changes_unknown";
   void memory.invalidateQueries({
     predicate: ({ meta, state }) =>
-      meta !== undefined && concerns(meta as Meta, event) && !(isNamed && isIn(state.data, event, series)),
+      meta !== undefined && concerns(meta as Meta, event, state.data) && !(isNamed && isIn(state.data, event, series)),
     refetchType: document.hidden ? "none" : "active",
   });
 }

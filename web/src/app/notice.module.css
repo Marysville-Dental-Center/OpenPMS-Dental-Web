@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.place {
+  position: fixed;
+  z-index: var(--above-panel);
+  bottom: var(--space-4);
+  left: 50%;
+  max-width: min(36rem, 100vw - 2rem);
+  transform: translateX(-50%);
+}
+
+.notice {
+  border-radius: var(--corner);
+  box-shadow: var(--shadow);
+}

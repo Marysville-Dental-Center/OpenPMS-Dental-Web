@@ -59,16 +59,21 @@ function onKeyDown(event: KeyboardEvent) {
   }
 }
 
-/** The keys of a part, as long as it is on the screen. What came last is asked first. */
-export function useKeys(bindings: readonly KeyBinding[], isClosed = false): void {
+/**
+ * The keys of a part, as long as it is on the screen. What came last is asked first. `closed`: nothing below hears a key. `below`: the keys
+ * of the frame, which any page may use for something else.
+ */
+export function useKeys(bindings: readonly KeyBinding[], place?: "closed" | "below"): void {
+  const isClosed = place === "closed";
+  const isBelow = place === "below";
   const layer = useRef<Layer>({ bindings, isClosed });
   layer.current.bindings = bindings;
   layer.current.isClosed = isClosed;
   useEffect(() => {
     const own = layer.current;
-    change([...layers, own]);
+    change(isBelow ? [own, ...layers] : [...layers, own]);
     return () => change(layers.filter((other) => other !== own));
-  }, []);
+  }, [isBelow]);
 }
 
 /** All keys that work now, the nearest first. */

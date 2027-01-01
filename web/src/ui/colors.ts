@@ -42,6 +42,10 @@ const average = (one: Rgb, other: Rgb): string =>
 /** Half of each. */
 export const mix = (one: string, other: string): string => average(toRgb(one), toRgb(other));
 
+/** A color made lighter: 0.7 is seven parts of white in ten. */
+export const mixWithWhite = (color: string, share: number): string =>
+  toHex(toRgb(color).map((one) => Math.round((one * 10 + (255 - one) * (share * 10)) / 10)) as unknown as Rgb);
+
 /** The value of a color of tokens.css, for what is worked out with a color and not only painted. */
 export const token = (name: `--${string}`): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#ffffff";

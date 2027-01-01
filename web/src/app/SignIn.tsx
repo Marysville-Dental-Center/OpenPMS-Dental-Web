@@ -55,7 +55,7 @@ export function SignIn({
   onSignedIn: (session: Session) => void;
 }) {
   // The page under the cover hears no key.
-  useKeys(noKeys, true);
+  useKeys(noKeys, "closed");
   const [ways, setWays] = useState<SignInWays | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [isBusy, setBusy] = useState(false);

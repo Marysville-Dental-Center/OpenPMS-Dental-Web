@@ -101,7 +101,11 @@ export function Shell() {
   const area = placeAt(path)?.place.area;
 
   useScroll(main);
-  useBlocker({ shouldBlockFn: async () => !(await mayLeave()), enableBeforeUnload: isUnsaved });
+  useBlocker({
+    // Another day or filter of the same page leaves the panel, and what is typed in it, where it is.
+    shouldBlockFn: async ({ current, next }) => current.pathname !== next.pathname && !(await mayLeave()),
+    enableBeforeUnload: isUnsaved,
+  });
 
   useEffect(() => {
     document.title = titleAt(path);
@@ -129,14 +133,17 @@ export function Shell() {
     else selectPatient((chosen) => router.history.push(addressFor(module.place, "", chosen) ?? "/"));
   };
 
-  useKeys([
-    { keys: "Ctrl+P", does: "Select Patient", run: () => selectPatient() },
-    { keys: "F2", does: "Select Patient", run: () => selectPatient() },
-    { keys: "Ctrl+K", does: "Search", run: () => search.current?.focus() },
-    ...modules.map((module, at) => ({ keys: `Alt+${at + 1}`, does: module.name, run: () => openModule(module) })),
-    { keys: "Ctrl+Alt+L", does: "Lock, or switch user", run: lock },
-    { keys: "?", does: "Help for this page, and its keys", run: () => void open(<KeysPanel />, { name: "keys" }) },
-  ]);
+  useKeys(
+    [
+      { keys: "Ctrl+P", does: "Select Patient", run: () => selectPatient() },
+      { keys: "F2", does: "Select Patient", run: () => selectPatient() },
+      { keys: "Ctrl+K", does: "Search", run: () => search.current?.focus() },
+      ...modules.map((module, at) => ({ keys: `Alt+${at + 1}`, does: module.name, run: () => openModule(module) })),
+      { keys: "Ctrl+Alt+L", does: "Lock, or switch user", run: lock },
+      { keys: "?", does: "Help for this page, and its keys", run: () => void open(<KeysPanel />, { name: "keys" }) },
+    ],
+    "below",
+  );
 
   return (
     <div className={styles.shell}>

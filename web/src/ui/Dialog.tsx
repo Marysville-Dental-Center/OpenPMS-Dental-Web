@@ -25,7 +25,7 @@ export function Dialog({
 }) {
   const box = useRef<HTMLDialogElement>(null);
   const id = useId();
-  useKeys(noKeys, true);
+  useKeys(noKeys, "closed");
   useLayoutEffect(() => {
     const element = box.current;
     element?.showModal();

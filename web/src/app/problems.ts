@@ -26,6 +26,7 @@ const changed = {
 const known: Record<string, { title: string; text: string }> = {
   api_unreachable: away,
   api_timeout: { title: "The server takes too long to answer", text: "Try again in a moment." },
+  busy: { title: "Many pictures are being fetched", text: "Try again in a moment." },
   sign_in_failed: { title: "The name or the password isn't right", text: "Use the password of your Windows account." },
   locked_out: { title: "Too many wrong passwords", text: "This user is locked for a while. Try again later." },
   too_many_tries: { title: "Too many wrong passwords", text: "Wait a few minutes, then try again." },

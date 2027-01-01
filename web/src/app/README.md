@@ -13,6 +13,8 @@ The frame around every page: addresses, session, search, the selected patient. I
 | `usePatient()`                                           | The selected patient's number, and `select`                                                                             |
 | `useSidePanel()`, `useUnsaved()` in `panel.tsx`          | Opens a panel beside the page; asks before unsaved text is lost                                                         |
 | `useOpenPanel()` in `panels.tsx`                         | Opens a panel that another module has, by the name of its place. With `comesBack` the one before opens again afterwards |
+| `useTell()` in `notice.tsx`                              | Says for ten seconds what was done, with **Undo** where there is a way back                                             |
+| `useAddress()` in `address.ts`                           | What the page keeps in its address: a day, a view, a filter. Numbers and days only                                      |
 | `troubleOf(error)` in `problems.ts`                      | What to tell somebody when a request fails                                                                              |
 | `Link`                                                   | A link to an address                                                                                                    |
 

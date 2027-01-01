@@ -14,6 +14,7 @@ import { pageParts } from "./built";
 import { PracticeTime } from "./clock";
 import { MenuPage } from "./MenuPage";
 import { NoPage, NotBuilt, Where } from "./NotBuilt";
+import { NoticeProvider } from "./notice";
 import { SidePanelProvider } from "./panel";
 import { PatientProvider } from "./patient";
 import { menus, nameOfPage, placeAt } from "./places";
@@ -25,7 +26,9 @@ const root = createRootRoute({
     <PracticeTime>
       <SidePanelProvider>
         <PatientProvider>
-          <Shell />
+          <NoticeProvider>
+            <Shell />
+          </NoticeProvider>
         </PatientProvider>
       </SidePanelProvider>
     </PracticeTime>

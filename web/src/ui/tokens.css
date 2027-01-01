@@ -43,6 +43,10 @@
   --success: #0f7b0f;
   --success-subtle: #e6f4e6;
 
+  /* What is drawn on the colors that a practice has chosen: they are made for black lines on white paper, in any look */
+  --drawn-line: #000000;
+  --drawn-paper: #ffffff;
+
   /* Letters: the system's own, Segoe UI on Windows. Nothing is loaded */
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Liberation Sans", Arial, sans-serif;
   --font-mono: Consolas, ui-monospace, "Liberation Mono", monospace;

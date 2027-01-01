@@ -28,7 +28,7 @@ export function KeysPanel() {
           {own.map((binding) => (
             <div key={binding.keys}>
               <dt>
-                <kbd>{binding.keys}</kbd>
+                <kbd>{binding.keys.replace("ArrowLeft", "←").replace("ArrowRight", "→")}</kbd>
               </dt>
               <dd>{binding.does}</dd>
             </div>

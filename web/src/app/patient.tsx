@@ -133,7 +133,12 @@ export function usePatients(PatNums: readonly number[]) {
 }
 
 /** As the Windows app writes a name: Sample, 'Annie' Anna B */
-export function nameOf({ LName, FName, Preferred, MiddleI }: PatientRow): string {
+export function nameOf({
+  LName,
+  FName,
+  Preferred,
+  MiddleI,
+}: Pick<PatientRow, "LName" | "FName" | "Preferred" | "MiddleI">): string {
   const rest = [Preferred && `'${Preferred}'`, FName, MiddleI].filter(Boolean).join(" ");
   return rest ? `${LName}, ${rest}` : LName;
 }
