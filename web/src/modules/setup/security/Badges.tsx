@@ -14,7 +14,7 @@ import { faultText } from "../asking";
 import { type EditColumn, EditList } from "../EditList";
 import { RecordPanel } from "../RecordPanel";
 import styles from "./Security.module.css";
-import { employeeName, swiped } from "./users";
+import { employeeName, swiped } from "./user";
 
 export function Badges() {
   const { lists } = useLists("Userods", "Employees", "GroupPermissions", "UserGroupAttaches");

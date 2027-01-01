@@ -15,7 +15,7 @@ import { Loading } from "../../../ui/States";
 import { faultText } from "../asking";
 import styles from "./Security.module.css";
 import { UserPanel } from "./UserPanel";
-import { copyName, employeeName, type Filter, providerName, type Sieve, usersShown } from "./users";
+import { copyName, employeeName, type Filter, providerName, type Sieve, usersShown } from "./user";
 
 export const userLists = [
   "Userods",

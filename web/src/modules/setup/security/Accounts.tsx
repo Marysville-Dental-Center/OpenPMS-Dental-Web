@@ -20,7 +20,7 @@ import { Loading, Locked } from "../../../ui/States";
 import { faultText, useListsAgain } from "../asking";
 import { RecordPanel } from "../RecordPanel";
 import styles from "./Security.module.css";
-import { accountOf, domainUserOf, employeeName, toLookAt } from "./users";
+import { accountOf, domainUserOf, employeeName, toLookAt } from "./user";
 
 type User = Required<Schemas["Userod"]>;
 

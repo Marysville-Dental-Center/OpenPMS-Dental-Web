@@ -28,7 +28,7 @@ import {
   requestOf,
   swiped,
   type Whole,
-} from "./users";
+} from "./user";
 
 interface Props {
   user: UserLists["Userods"][number] | undefined;

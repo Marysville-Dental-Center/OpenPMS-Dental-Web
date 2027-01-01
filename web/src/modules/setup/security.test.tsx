@@ -25,7 +25,7 @@ import {
   swiped,
   toLookAt,
   type Whole,
-} from "./security/users";
+} from "./security/user";
 import { openAt } from "./testing";
 
 giveSizes();
