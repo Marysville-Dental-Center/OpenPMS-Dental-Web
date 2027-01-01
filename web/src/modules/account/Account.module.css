@@ -412,19 +412,21 @@
 }
 
 .notes {
-  margin: 0;
+  display: grid;
+  gap: var(--space-3);
 }
 
-.notes dt {
+.noteHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
 
-.notes dd {
-  margin: 0;
-}
-
-.notes dd + dt {
+.noteEnd {
+  display: flex;
+  gap: var(--space-2);
   margin-top: var(--space-2);
 }
 

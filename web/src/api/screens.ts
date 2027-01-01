@@ -259,6 +259,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   setOrthoChartLock: ["getOrthoChartWindow"],
   setOrthoHardwaresHidden: ["getChartModule"],
   setPatientGuarantor: ["getFamilyModule"],
+  setPatientNoteFamilyFinancial: ["getAccountModule"],
   setPendingSupplementalClaimProc: ["getAccountModule", "getClaimEdit"],
   setPerioExamSkippedTeeth: ["getPerioChart"],
   setPlannedAppointmentsDone: ["getChartModule", "getPatientAppointments"],

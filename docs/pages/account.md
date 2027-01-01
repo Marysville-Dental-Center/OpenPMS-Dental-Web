@@ -279,7 +279,7 @@ records (`:298`).
 | Statement by e-mail | `EmailSend`, before anything is made | `:2179`, `:4948` |
 | Patient Information, a row that is no patient field | `PatientEdit` | `:830` |
 | Apply Sales Tax, Installment Plan, statements, overrides in Auto Ortho, Make Active | `AccountModule` | [5.2](#52-saves-of-this-place) |
-| Fam Urgent Fin Note, Family Financial Notes | `AccountModule` | `updatePatient`, `updatePatientNote` (A4) |
+| Fam Urgent Fin Note, Family Financial Notes | `AccountModule` | `updatePatient`, `setPatientNoteFamilyFinancial` |
 
 A missing permission doesn't hide an action: it stands under "…" with the name of the permission that is needed, and nowhere as a button. The panels ask for their own besides.
 
@@ -448,7 +448,7 @@ After each save the page is read again: the save asks for it with `Openpms-Scree
 | Action | Record | Audit line | Operation | Also |
 |---|---|---|---|---|
 | Fam Urgent Fin Note | `patient.FamFinUrgNote` of the guarantor | As a change of a patient | `updatePatient`, `If-Match` | When the field is left, the patient changes or the page closes |
-| Family Financial Notes | `patientnote.FamFinancial` | | `updatePatientNote`, `If-Match` | Same |
+| Family Financial Notes | `patientnote.FamFinancial` | | `setPatientNoteFamilyFinancial`, `If-Match` | Same |
 | Show Proc Breakdowns | `userodpref`, kind `AcctProcBreakdown`, Fkey 0; on without a row | None | `setUserOdPrefs`, Key | Read again with the part |
 | Service Date View; its details | The same kind, Fkey 2 (off at first) and Fkey 1 (on at first) | None | `setUserOdPrefs` | |
 | Show Automated Commlogs | `userodpref`, kind `ShowAutomatedCommlog`; on without a row | None | `setUserOdPrefs` | Shared with the chart and the appointment |
@@ -626,7 +626,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 - **Auto Ortho and Ortho Cases** show for a patient who has something in them, when the practice uses them. For the others **... > Ortho** shows them.
 - **Dialog:** the questions of 2.3. A payment opens on [its own page](payment.md). **Panel beside the page:** adjustment, statement, installment plan, commlog; the page then divides itself by the room that is left.
   **Picker:** Select Procedure.
-- **A note is saved when its field is left**, with "Saved" beside it, and kept as typed text until then ([design.md](../design.md#3-sign-in-and-sessions)). It never stands in the browser's storage.
+- **A note is saved when its field is left**, or with **Save**, and **Cancel** leaves it as it was. Before that the page reads what is stored: another text than the one that somebody began with is shown, and only **Save mine** puts one's own in its place. What is typed is kept as text until then ([design.md](../design.md#3-sign-in-and-sessions)). It never stands in the browser's storage.
 
 | Phase | What |
 |---|---|
@@ -636,8 +636,8 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 
 Until its phase a button stands in its place and says that it comes later.
 
-**Built so far:** reading, all of phase 1, the opened claim, which leads to [its page](claim.md), [payments](payment.md) with Allocate Unearned and Refund, the panel [Adjustment](adjustment.md) for one adjustment, [Statement](statement.md) with its menu except Service Date View Window, and [Payment Plan](payment-plan.md). No other save of this page is built, and the card **Cards** with the saved credit cards comes
-with its page.
+**Built:** all but the following. **Not here yet**, each says so where it stands: Quick Procs with its menu, Installment Plan, Insurance Payment Plan, Add Multiple, Apply Sales Tax, Edit Charge and Delete Charge of a payment plan,
+Service Date View Window, Get CareCredit Self-Service Link, the entries for attachments in the menu of a claim's row, and quick notes in the two notes.
 
 ## 7. Where each old function went
 
@@ -710,7 +710,7 @@ with its page.
 | 63 | Service Date View details | In that view |
 | 64 | Fam Urgent Fin Note | Right column, in place |
 | 65 | Family Financial Notes | Right column, in place |
-| 66 | Quick notes in both notes | Same, in the shared note field |
+| 66 | Quick notes in both notes | Same, in the shared note field, which doesn't have them yet |
 | 67 | Hover on Unearned | Hover, click or Enter |
 | 68 | Hover on InsEst | Same |
 | 69 | Hover on Ins Rem | Same |
@@ -725,7 +725,7 @@ with its page.
 | 78 | Hide Inactive Ortho Cases | Above that list |
 | 79 | Make Active | Above that list; comes with `ortho-case` |
 | 80 | Add Ortho Case (off while one is active) | Above that list |
-| 81 | Tab Auto Ortho, double click on a plan | A list below the ledger; opens `ortho-case` |
+| 81 | Tab Auto Ortho, double click on a plan | A list below the ledger; opens the panel **Auto Ortho** |
 | 82 | Ortho Placement Date: Default, Override | **...** of that list |
 | 83 | Patient Ortho Months Treat: Default, Override | **...** of that list |
 | 84 | Message about incomplete procedures on claims | A bar above the balances, as long as there are some |

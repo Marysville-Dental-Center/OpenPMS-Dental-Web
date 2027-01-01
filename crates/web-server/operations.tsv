@@ -1160,6 +1160,7 @@ POST	/medlabs/{MedLabNum}/Provider	setMedLabProvider	save
 POST	/patientnotes/{PatNum}/SetOrthoLock	setOrthoChartLock	save
 POST	/orthohardwares/SetHidden	setOrthoHardwaresHidden	save
 POST	/patients/{PatNum}/SetGuarantor	setPatientGuarantor	save
+POST	/patientnotes/{PatNum}/FamilyFinancial	setPatientNoteFamilyFinancial	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
 POST	/patients/SetStatuses	setPatientStatuses	save
 POST	/payperiods/{PayPeriodNum}/SetNote	setPayPeriodNote	save

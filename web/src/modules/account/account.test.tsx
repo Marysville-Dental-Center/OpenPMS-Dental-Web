@@ -36,6 +36,10 @@ let asked: { name: string; query: URLSearchParams; isBackground: boolean }[] = [
 /** What was kept for the person who is signed in. */
 let settings: unknown[] = [];
 let granted: string[];
+/** The family's two notes as they are stored, and what was sent for them. */
+let notes: { urgent: string; financial: string };
+let isAnswerLost = false;
+let noted: { name: string; body: unknown; etag: string | null }[] = [];
 /** What was sent for new claims. */
 let made: unknown[] = [];
 let rows: ReturnType<typeof rowsOf>;
@@ -95,6 +99,17 @@ async function serve(
     });
   const ofClaim = name === "GET /api/v1/claims/3/Edit";
   if (ofClaim) return say(200, { ...dataOf(), ClaimNum: 3 });
+  const versioned = (answer: unknown) =>
+    new Response(JSON.stringify(answer), { headers: { "Content-Type": "application/json", ETag: '"n1"' } });
+  if (name === "GET /api/v1/patients/912") return versioned({ PatNum: 912, FamFinUrgNote: notes.urgent });
+  if (name === "GET /api/v1/patientnotes/912") return versioned({ PatNum: 912, FamFinancial: notes.financial });
+  if (name === "PUT /api/v1/patients/912" || name === "POST /api/v1/patientnotes/912/FamilyFinancial") {
+    const sent = JSON.parse(String(body));
+    noted.push({ name, body: sent, etag: new Headers(headers).get("If-Match") });
+    notes = { urgent: sent.FamFinUrgNote ?? notes.urgent, financial: sent.FamFinancial ?? notes.financial };
+    if (isAnswerLost) throw new TypeError("no answer");
+    return say(200, { PatNum: 912 });
+  }
   if (name === "GET /api/v1/popups/ByFamily") return say(200, { Items: [] });
   if (name === "GET /api/v1/claimprocs") {
     // Two answers, although more were asked for.
@@ -156,6 +171,9 @@ class Stream extends EventTarget {
 }
 
 beforeEach(() => {
+  notes = { urgent: "Call first", financial: "Pays on Fridays" };
+  noted = [];
+  isAnswerLost = false;
   asked = [];
   settings = [];
   made = [];
@@ -314,6 +332,74 @@ test("notes keep their lines, whichever way these end", async () => {
   };
   open("/patients/912/account");
   expect((await screen.findByRole("region", { name: "Family Financial Notes" })).textContent).toBe("Mixed\nline\nends");
+});
+
+const withNotes = () => {
+  module = (PatNum, say, query) => {
+    const Members = [{ ...person(912, "Anna"), FamFinUrgNote: notes.urgent }, person(913, "Ben")];
+    const Family = { Guarantor: 912, SuperFamily: null, Members };
+    const answer = account(PatNum, query, { Family });
+    return say(200, { ...answer, PatientNote: { ...answer.PatientNote, FamFinancial: notes.financial } });
+  };
+};
+const writing = async (name: string) => {
+  fireEvent.click(await screen.findByRole("button", { name: `Edit ${name}` }));
+  return screen.getByLabelText(name) as HTMLTextAreaElement;
+};
+
+test("the two notes are the guarantor's whoever is open: leaving the field saves, and only what was changed goes out", async () => {
+  withNotes();
+  open("/patients/913/account");
+  const urgent = await writing("Fam Urgent Fin Note");
+  expect(document.activeElement).toBe(urgent);
+  // Nothing was changed.
+  fireEvent.blur(urgent);
+  await screen.findByRole("button", { name: "Edit Fam Urgent Fin Note" });
+  expect(noted).toEqual([]);
+  const again = await writing("Fam Urgent Fin Note");
+  fireEvent.change(again, { target: { value: "" } });
+  fireEvent.blur(again);
+  await waitFor(() => expect(noted).toHaveLength(1));
+  expect(noted[0]).toEqual({ name: "PUT /api/v1/patients/912", body: { FamFinUrgNote: "" }, etag: '"n1"' });
+  const financial = await writing("Family Financial Notes");
+  fireEvent.change(financial, { target: { value: "Pays on Mondays" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save Family Financial Notes" }));
+  await waitFor(() => expect(noted).toHaveLength(2));
+  expect(noted[1]).toEqual({
+    name: "POST /api/v1/patientnotes/912/FamilyFinancial",
+    body: { FamFinancial: "Pays on Mondays" },
+    etag: '"n1"',
+  });
+  expect((await screen.findByRole("region", { name: "Family Financial Notes" })).textContent).toBe("Pays on Mondays");
+});
+
+test("a colleague has written in the note meanwhile: nothing is sent, theirs shows, and Save mine puts one's own in its place", async () => {
+  withNotes();
+  open("/patients/912/account");
+  const field = await writing("Family Financial Notes");
+  fireEvent.change(field, { target: { value: "Pays on Mondays" } });
+  notes.financial = "Pays in cash";
+  fireEvent.click(screen.getByRole("button", { name: "Save Family Financial Notes" }));
+  await screen.findByText(/^Someone else changed this note meanwhile\. Stored now: Pays in cash/);
+  expect(noted).toEqual([]);
+  expect(field.value).toBe("Pays on Mondays");
+  await expectNoAxeFaults(document.body);
+  fireEvent.click(screen.getByRole("button", { name: "Save Family Financial Notes" }));
+  await waitFor(() => expect(noted.map((one) => one.body)).toEqual([{ FamFinancial: "Pays on Mondays" }]));
+});
+
+test("the answer to the save of a note got lost: saving again finds one's own text there and is done", async () => {
+  withNotes();
+  open("/patients/912/account");
+  const field = await writing("Family Financial Notes");
+  fireEvent.change(field, { target: { value: "Pays on Mondays" } });
+  isAnswerLost = true;
+  fireEvent.click(screen.getByRole("button", { name: "Save Family Financial Notes" }));
+  await screen.findByText(/^No answer came/);
+  fireEvent.click(screen.getByRole("button", { name: "Save Family Financial Notes" }));
+  expect((await screen.findByRole("region", { name: "Family Financial Notes" })).textContent).toBe("Pays on Mondays");
+  expect(screen.queryByText(/Someone else/)).toBeNull();
+  expect(noted).toHaveLength(1);
 });
 
 test("a claim brings its procedures along, and with Ctrl one lets go of a single row", async () => {

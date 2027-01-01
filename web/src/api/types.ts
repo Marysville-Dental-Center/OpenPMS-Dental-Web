@@ -3058,6 +3058,7 @@ export interface Operations {
   setOrthoChartLock: { Path: { PatNum: number }; Body: { Holder: "User" | "Free" | "SameUserTakeover" | "LocalSwitch" }; Answer: Schemas["OrthoChartLock"] };
   setOrthoHardwaresHidden: { Body: { OrthoHardwareNums: Array<number>; IsHidden: boolean }; Answer: Schemas["OrthoHardwareList"] };
   setPatientGuarantor: { Path: { PatNum: number }; Body: {  }; Answer: Schemas["PatientFamily"] };
+  setPatientNoteFamilyFinancial: { Path: { PatNum: number }; Body: { FamFinancial: string }; Answer: Schemas["PatientNote"] };
   setPatientStatus: { Path: { PatNum: number }; Body: { PatStatus: Schemas["PatientStatus"]; Reason: "OtherAppointments" | "NewAppointment" | "AppointmentMoved" | "Automation" | "AppointmentForDeleted"; DeleteFutureAppointments?: boolean }; Answer: Schemas["Patient"] };
   setPatientStatuses: { Body: { PatNums: Array<number>; StatusBefore: Schemas["PatientStatus"]; PatStatus: Schemas["PatientStatus"] }; Answer: Schemas["PatientStatusesResult"] };
   setPayPeriodNote: { Path: { PayPeriodNum: number }; Body: { EmployeeNum: number; Note: string }; Answer: Schemas["PayPeriodNote"] };
@@ -4424,6 +4425,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setOrthoChartLock: ["POST", "/patientnotes/{PatNum}/SetOrthoLock"],
   setOrthoHardwaresHidden: ["POST", "/orthohardwares/SetHidden"],
   setPatientGuarantor: ["POST", "/patients/{PatNum}/SetGuarantor"],
+  setPatientNoteFamilyFinancial: ["POST", "/patientnotes/{PatNum}/FamilyFinancial"],
   setPatientStatus: ["POST", "/patients/{PatNum}/SetStatus"],
   setPatientStatuses: ["POST", "/patients/SetStatuses"],
   setPayPeriodNote: ["POST", "/payperiods/{PayPeriodNum}/SetNote"],
