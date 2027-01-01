@@ -65,6 +65,16 @@ test("numbers, blank ones, and one that is shown as one more", () => {
   expect(fault("PopupsDisableTimeSpan", "3.25:00:00")).toMatch(/invalid/);
   expect(fault("ImagingDefaultScaleValue", "100 2 mm")).toBeUndefined();
   expect(fault("ImagingDefaultScaleValue", "100 21 mm")).toBeTruthy();
+  const windowing = (black: string, white: string) =>
+    Object.keys(
+      faultsOf(
+        { ImageWindowingMin: { value: black, before: null }, ImageWindowingMax: { value: white, before: null } },
+        seeing({ ImageWindowingMin: black, ImageWindowingMax: white }),
+      ),
+    );
+  expect(windowing("64", "192")).toEqual([]);
+  expect(windowing("192", "64")).toEqual(["ImageWindowingMin", "ImageWindowingMax"]);
+  expect(windowing("64", "256")).toEqual(["ImageWindowingMax"]);
 });
 
 test("times have a day that means nothing", () => {

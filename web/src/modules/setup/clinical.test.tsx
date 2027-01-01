@@ -12,6 +12,7 @@ import {
   type Problem,
   problemFault,
   readMedications,
+  rxNormAsked,
 } from "./clinical/clinical";
 import { openAt } from "./testing";
 
@@ -178,4 +179,10 @@ test("allergies can be looked at without the right to change them", async () => 
   expect(within(panel).queryByRole("button", { name: "Save" })).toBeNull();
   expect(within(panel).getByLabelText<HTMLInputElement>(/^UNII/).value).toBe("ABCDE12345");
   await expectNoAxeFaults();
+});
+
+test("a search in RxNorm leaves out names with a strength until a number is typed", () => {
+  expect(rxNormAsked("")).toEqual({});
+  expect(rxNormAsked("samplium")).toEqual({ SearchBy: "Words", HasMmslCode: false, HasDigits: false });
+  expect(rxNormAsked("samplium 20")).toEqual({ SearchBy: "Words", HasMmslCode: false });
 });

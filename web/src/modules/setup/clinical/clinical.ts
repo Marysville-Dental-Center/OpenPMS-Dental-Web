@@ -162,3 +162,7 @@ export function allergyFault({ Description, MedicationNum, UniiCode }: AllergyDr
   if (wrong) return `UNII code has invalid characters: ${wrong}`;
   return UniiCode.length === 10 ? null : "UNII code must be 10 characters in length.";
 }
+
+/** How RxNorm is searched, as Medications does it at first: without a number in the search, names with a strength stay away (Ignore Numbers). */
+export const rxNormAsked = (Search: string): { SearchBy?: "Words"; HasMmslCode?: false; HasDigits?: false } =>
+  Search ? { SearchBy: "Words", HasMmslCode: false, ...(!/\d/.test(Search) && { HasDigits: false }) } : {};

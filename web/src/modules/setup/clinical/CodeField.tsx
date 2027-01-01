@@ -5,6 +5,7 @@ import { useApi } from "../../../app/data";
 import { useSettled } from "../../../app/usePatientSearch";
 import { FindField } from "../../../ui/FindField";
 import { faultText } from "../asking";
+import { rxNormAsked } from "./clinical";
 
 export type System = "icd9" | "icd10" | "snomed" | "rxnorm";
 
@@ -30,7 +31,7 @@ function useCodes(system: System, asked: { Search?: string; code?: string }) {
     {
       Query: {
         ...words,
-        ...(Search && { SearchBy: "Words" as const, HasMmslCode: false }),
+        ...rxNormAsked(Search),
         ...(code && { RxCui: code }),
       },
     },
@@ -81,6 +82,7 @@ export function CodeField({
           : rows.length === most
             ? `The first ${most}. More letters find less.`
             : `${rows.length} found`;
+  const isNarrow = system === "rxnorm" && isLong && rxNormAsked(typed).HasDigits === false;
   return (
     <FindField
       label={label}
@@ -91,7 +93,7 @@ export function CodeField({
       value={value || null}
       text={words ? `${value} - ${words}` : value}
       found={rows.map(({ code, text }) => ({ value: code, text, about: code }))}
-      search={{ onType: setTyped, isCurrent, says }}
+      search={{ onType: setTyped, isCurrent, says: isNarrow ? `${says}. For a strength, type its number too.` : says }}
       onChange={(code) => onChange(code ?? "", rows.find((one) => one.code === code)?.text ?? "")}
     />
   );

@@ -26,6 +26,9 @@ const isEnterprise = hasFeature("ShowFeatureEnterprise");
 const warnOrBlock = ["Allow", "Warn", "Block"];
 const percent = { decimals: 4 };
 
+/** Black has to end before white begins. */
+const darker = (black: string, white: string) =>
+  Number(black) < Number(white) ? null : "Black has to be below white.";
 const visitCodes = (value: string, see: See, other: string) =>
   value && value === see.now(other) ? "'Per Visit' Procedure Codes must be different." : null;
 
@@ -1007,6 +1010,18 @@ const all: readonly Page[] = [
       {
         title: "Default Measurement Scale",
         rows: [{ kind: "scale", name: "ImagingDefaultScaleValue", text: "Scale" }],
+      },
+      {
+        title: "New Radiographs",
+        hint: "The default pixel windowing, from 0 to 255: what is darker than the first is shown black, what is brighter than the second white.",
+        rows: [
+          number("ImageWindowingMin", "Black up to", 0, 255, {
+            fault: (value, see) => darker(value, see.now("ImageWindowingMax")),
+          }),
+          number("ImageWindowingMax", "White from", 0, 255, {
+            fault: (value, see) => darker(see.now("ImageWindowingMin"), value),
+          }),
+        ],
       },
     ],
   },

@@ -67,6 +67,7 @@ Each setting stands once, in `preferences/pages.ts`, with its name in the databa
 |---|---|
 | Preferences: Server Connections | The Windows app reaches the database by itself; the web app only reaches the server |
 | Preferences: Sync code for CEMT, Automatically submit unhandled exceptions, save signed Payment Plans, Canadian lab estimates | They belong to another program, do nothing, or are for Canada only |
+| Preferences, Enterprise: DBM Skip Check Table, DBM Disable Optimize, Update alter large tables directly, Update Streamline Password, Disable setting SQL global variables, Aging Report Show Age Pat Payplan Payments | How the Windows app treats the database itself, and how it updates; the last one is only shown there |
 | Preferences: whether this computer keeps a copy of the schedule | It is a file of the Windows app on that computer |
 | Preferences: Edit Template's tags and default text | With the e-mails (Setup > Manage > E-mail) |
 | Merging two billing types or image categories | It belongs to Tools and comes with them |
