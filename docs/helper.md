@@ -465,6 +465,9 @@ first. No maker's software is in this repository or in the setup.
 1. Choose the sensor from the list the helper gives, and which device of the practice's list (`listImagingDevices`) it is.
 2. **Test image:** one exposure of a test object, without a patient. It shows size, depth, and whether the picture is complete, which end of the values is
    black, and, by a lead mark, left and right. Byte order can be told from it too: TWAIN leaves it open. The result is kept with the API (`saveCaptureChecks`).
+   **Of an image with missing rows nothing is kept**, as it says nothing about the sensor: "The test image is incomplete. Check the sensor and its cable, then
+   take the test image again." So it is in the Windows app since version 1.0.4. The page sees to it, as the record says
+   nothing of rows.
 3. Only then can X-rays be taken with it. It holds for this source, its version and its settings, at this
    depth; after a change the test is asked for again.
 
