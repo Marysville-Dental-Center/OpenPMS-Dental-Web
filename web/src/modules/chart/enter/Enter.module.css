@@ -1,0 +1,132 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.row,
+.fits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.choices > :last-child {
+  flex: 1 1 22rem;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.buttons {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 8.25rem minmax(0, 1fr);
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.categories {
+  display: grid;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.categories button {
+  justify-content: start;
+  width: 100%;
+  min-height: 0;
+  padding: 0.125rem var(--space-2);
+}
+
+.grid {
+  display: grid;
+  align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: var(--space-2);
+}
+
+.grid button {
+  width: 100%;
+  padding-inline: var(--space-2);
+  line-height: 1.2;
+  /* A practice's own names can be long. */
+  white-space: normal;
+}
+
+.row button {
+  padding-inline: 0.75rem;
+}
+
+.surfaces button {
+  min-width: var(--control);
+  padding-inline: 0.5rem;
+}
+
+.label {
+  grid-column: 1 / -1;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.missing {
+  margin: 0;
+  color: var(--warning-text);
+  font-size: var(--text-small);
+}
+
+.question {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.question legend {
+  padding: 0 0 var(--space-1);
+  font-weight: var(--bold);
+}
+
+.question p {
+  margin: 0;
+}
+
+.list {
+  /* A list never makes what it stands in wider. */
+  contain: inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 50vh;
+}
+
+@container (max-width: 46rem) {
+  .fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* For a finger */
+:global(:root[data-density="touch"]) .categories button {
+  min-height: var(--control);
+}

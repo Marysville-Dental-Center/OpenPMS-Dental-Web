@@ -1,0 +1,314 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The tab Enter Treatment: the line to type in, the six statuses, the surfaces, and the practice's buttons.
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useSidePanel } from "../../../app/panel";
+import { type Blocked, Button, blockedText } from "../../../ui/Button";
+import { DateField } from "../../../ui/DateField";
+import { useToday } from "../../../ui/dates";
+import { ChoiceField, TextField } from "../../../ui/Field";
+import type { Lists } from "../lists";
+import { isToothId, numberingOf, type ToothId, teethOf } from "../teeth";
+import styles from "./Enter.module.css";
+import { type Catalog, type Choice, catalogOf, type QuickButton } from "./names";
+import { ProcedureList } from "./ProcedureList";
+import { afterEntering, type Chosen, commonOf, pickOf, statusesFor, understand } from "./picks";
+import { Questions } from "./Questions";
+import type { Common, Picked } from "./server";
+import { buttonsOf, pressed, storedOf, surfaceButtons, surfaceLabel } from "./surfaces";
+import { useEntering } from "./useEntering";
+
+const noPlans: readonly number[] = [];
+
+export interface EnterProps {
+  PatNum: number;
+  lists: Lists;
+  quicks: readonly QuickButton[];
+  /** The teeth that are selected in the tooth chart. */
+  teeth: readonly ToothId[];
+  onTeeth: (teeth: readonly ToothId[]) => void;
+  /** The teeth that the line names, for the tooth chart to mark. None: those selected count. */
+  onTyped: (teeth: readonly ToothId[]) => void;
+  chosen: Chosen;
+  onChosen: (chosen: Chosen) => void;
+  /** The treatment plans that are marked while they show: what is planned goes onto them. */
+  plans?: readonly number[];
+  /** Hidden clinical data: fewer statuses, no diagnosis and prognosis. */
+  isPlain: boolean;
+}
+
+/** All that stands in the tab, and what each of it does. */
+function useEnter({ PatNum, lists, quicks, teeth, onTeeth, chosen, onChosen, plans = noPlans }: EnterProps) {
+  const today = useToday();
+  const { open, close } = useSidePanel();
+  const entering = useEntering(PatNum, lists);
+  const catalog = useMemo(() => catalogOf(lists, quicks), [lists, quicks]);
+  const [text, setText] = useState("");
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const line = useMemo(
+    () =>
+      understand(text, {
+        catalog,
+        numbering: numberingOf(lists.pref("UseInternationalToothNumbers")),
+        selected: teeth,
+        chosen,
+        chosenChoice: choice,
+      }),
+    [text, catalog, lists, teeth, chosen, choice],
+  );
+
+  /** What belonged to this entry is empty again, and the teeth are let go. */
+  const clear = () => {
+    setText("");
+    setChoice(null);
+    onTeeth([]);
+    onChosen(afterEntering(chosen));
+  };
+  const enter = async (picks: readonly Picked[], common: Common, what: string) => {
+    const entered = await entering.enter(picks, common, plans);
+    if (entered.kind === "entered") clear();
+    if (entered.kind !== "asked") return;
+    void open(
+      <Questions
+        lists={lists}
+        what={what}
+        start={entered.asking}
+        send={(asking) => entering.enterAnswered(asking, plans)}
+        onEntered={clear}
+        onClose={close}
+      />,
+      { name: `questions ${PatNum}` },
+    );
+  };
+  const place = { teeth, area: null, surfaces: storedOf(chosen.surfaces, teeth[0]) };
+  return {
+    today,
+    catalog,
+    line,
+    text,
+    type: (next: string) => {
+      setText(next);
+      setChoice(null);
+    },
+    choose: setChoice,
+    isSaving: entering.isSaving,
+    whyNot: entering.whyNot(chosen.status, chosen.day, today),
+    whyNotLine: entering.whyNot(line.status, chosen.day, today),
+    enterLine: () => void enter(line.picks, commonOf(chosen, line.status), text.trim()),
+    enterChoices: (all: readonly Choice[]) =>
+      void enter(
+        all.map((one) => pickOf(one, place)),
+        commonOf(chosen),
+        all.map(({ name }) => name).join(", "),
+      ),
+  };
+}
+
+export function Enter(props: EnterProps) {
+  const { lists, teeth, onTyped, chosen, onChosen, isPlain } = props;
+  const tab = useEnter(props);
+  const { line, whyNot, whyNotLine } = tab;
+  const named = line.typed.places.flatMap((place) => place.teeth).join(",");
+  useEffect(() => onTyped(teethOf(named).filter(isToothId)), [named, onTyped]);
+  useEffect(() => () => onTyped([]), [onTyped]);
+  const choices = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLDivElement>(null);
+  const isCanada = lists.pref("LanguageAndRegion").endsWith("CA");
+  const isBlocked = blockedText(whyNotLine) !== undefined;
+  const shown = line.surfaces && tab.text ? buttonsOf(line.surfaces) : chosen.surfaces;
+  const first = line.teeth[0];
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Enter" && line.isReady && !isBlocked && !tab.isSaving) tab.enterLine();
+    else if (event.key === "ArrowDown" && line.choices.length > 0) choices.current?.querySelector("button")?.focus();
+    else return;
+    event.preventDefault();
+  };
+  const choose = (choice: Choice) => {
+    tab.choose(choice);
+    field.current?.querySelector("input")?.focus();
+  };
+  const ofCategory = (category: string) =>
+    lists
+      .defsOf(category)
+      .filter((one) => !one.IsHidden)
+      .map((one) => ({ value: one.DefNum, text: one.ItemName }));
+  const withNone = (category: string) => [{ value: 0, text: "None" }, ...ofCategory(category)];
+
+  return (
+    <>
+      <div ref={field} className={styles.line}>
+        <TextField
+          label="Teeth and treatment"
+          labelHidden
+          placeholder="Tooth, surfaces, what is done: 12 do fil"
+          hint={line.words}
+          value={tab.text}
+          onChange={(text) => {
+            tab.type(text);
+          }}
+          onKeyDown={onKeyDown}
+        />
+        <Button
+          kind="primary"
+          busy={tab.isSaving}
+          onPress={tab.enterLine}
+          {...(isBlocked ? whyNotLine : line.isReady ? {} : { why: line.words })}
+        >
+          Enter
+        </Button>
+      </div>
+      {line.choices.length > 0 && (
+        // biome-ignore lint/a11y/useSemanticElements: these belong together, and are no form of their own
+        <div role="group" aria-label="What fits" ref={choices} className={styles.fits}>
+          {line.choices.map((one) => (
+            <Button key={`${one.kind} ${one.num}`} kind="subtle" onPress={() => choose(one)}>
+              {one.kind === "code" ? `${one.name}, ${one.code.ProcCode}` : one.name}
+            </Button>
+          ))}
+        </div>
+      )}
+      {/* biome-ignore lint/a11y/useSemanticElements: as above */}
+      <div role="group" aria-label="Entry Status" className={styles.row}>
+        {statusesFor(isPlain).map(([status, name]) => (
+          <Button key={status} pressed={chosen.status === status} onPress={() => onChosen({ ...chosen, status })}>
+            {name}
+          </Button>
+        ))}
+      </div>
+      <div className={styles.choices}>
+        {/* biome-ignore lint/a11y/useSemanticElements: as above */}
+        <div role="group" aria-label="Surfaces" className={`${styles.row} ${styles.surfaces}`}>
+          {surfaceButtons.map((button) => (
+            <Button
+              key={button}
+              pressed={shown.has(button)}
+              onPress={() => onChosen({ ...chosen, surfaces: pressed(chosen.surfaces, button) })}
+              {...(teeth.length === 0 && { why: "Select a tooth first." })}
+            >
+              {surfaceLabel(button, first, isCanada)}
+            </Button>
+          ))}
+        </div>
+        <div className={styles.fields}>
+          <DateField
+            label="Date"
+            value={chosen.day ?? tab.today}
+            onChange={(day) => onChosen({ ...chosen, day: day === tab.today ? null : day })}
+          />
+          {!isPlain && (
+            <>
+              <ChoiceField
+                label="Diagnosis"
+                value={chosen.diagnosis ?? 0}
+                choices={withNone("Diagnosis")}
+                onChange={(number) => onChosen({ ...chosen, diagnosis: number || null })}
+              />
+              <ChoiceField
+                label="Prognosis"
+                value={chosen.prognosis ?? 0}
+                choices={withNone("Prognosis")}
+                onChange={(number) => onChosen({ ...chosen, prognosis: number || null })}
+              />
+            </>
+          )}
+          <ChoiceField
+            label="Priority"
+            value={chosen.priority ?? 0}
+            choices={withNone("TxPriorities")}
+            onChange={(number) => onChosen({ ...chosen, priority: number || null })}
+          />
+        </div>
+      </div>
+      <Buttons catalog={tab.catalog} blocked={whyNot} isSaving={tab.isSaving} onPick={(one) => tab.enterChoices([one])}>
+        <ProcedureListButton lists={lists} catalog={tab.catalog} onPick={tab.enterChoices} blocked={whyNot} />
+      </Buttons>
+    </>
+  );
+}
+
+const quickCategory = 0;
+
+/** The categories at the left, and the buttons of one of them. */
+function Buttons({
+  catalog,
+  blocked,
+  isSaving,
+  onPick,
+  children,
+}: {
+  catalog: Catalog;
+  blocked: Blocked;
+  isSaving: boolean;
+  onPick: (choice: Choice) => void;
+  children: React.ReactNode;
+}) {
+  const [category, setCategory] = useState(quickCategory);
+  const chosen = catalog.categories.find((one) => one.num === category);
+  const quickChoice = (button: QuickButton): Choice | undefined =>
+    catalog.choices.find((one) => one.kind === "quick" && one.num === button.ProcButtonQuickNum);
+  const button = (one: Choice) => (
+    <Button key={`${one.kind} ${one.num}`} busy={isSaving} onPress={() => onPick(one)} {...blocked}>
+      {one.name}
+    </Button>
+  );
+  return (
+    <section aria-label="Procedure Buttons" className={styles.buttons}>
+      <ul className={styles.categories}>
+        {[{ num: quickCategory, name: "Quick Buttons" }, ...catalog.categories].map(({ num, name }) => (
+          <li key={num}>
+            <Button kind="subtle" pressed={num === (chosen?.num ?? quickCategory)} onPress={() => setCategory(num)}>
+              {name}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <div className={styles.grid}>
+        {chosen
+          ? chosen.buttons.map(button)
+          : catalog.quick.flat().map((one) => {
+              const choice = quickChoice(one);
+              return choice ? (
+                button(choice)
+              ) : (
+                <span key={one.ProcButtonQuickNum} className={styles.label}>
+                  {one.Description}
+                </span>
+              );
+            })}
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function ProcedureListButton({
+  lists,
+  catalog,
+  onPick,
+  blocked,
+}: {
+  lists: Lists;
+  catalog: Catalog;
+  onPick: (choices: readonly Choice[]) => void;
+  blocked: Blocked;
+}) {
+  const { open, close } = useSidePanel();
+  const show = () =>
+    void open(
+      <ProcedureList
+        lists={lists}
+        codes={catalog.choices.flatMap((one) => (one.kind === "code" ? [one] : []))}
+        onPick={(picked) => {
+          close();
+          onPick(picked);
+        }}
+        onClose={close}
+      />,
+      { name: "procedure list" },
+    );
+  return (
+    <Button onPress={show} {...blocked}>
+      Procedure List
+    </Button>
+  );
+}
