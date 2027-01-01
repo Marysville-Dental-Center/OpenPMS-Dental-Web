@@ -28,7 +28,7 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | Windows in the source of the Windows app | 1083 |
 | of them that get a place in the web app | 988 |
 | of them that fall away | 95 |
-| **Places in the web app** (pages, panels, parts with a title) | 176 |
+| **Places in the web app** (pages, panels, parts with a title) | 177 |
 | Entries of menus, toolbars and right-click menus | 631 |
 | of them found by hand, as the script can't see them | 8 |
 | Groups of entries | 17 |
@@ -41,8 +41,8 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 
 | What becomes of a window | Windows |
 |---|---|
-| Page | 102 |
-| Section of a page | 174 |
+| Page | 103 |
+| Section of a page | 173 |
 | Side panel | 133 |
 | Edited in place | 194 |
 | Picker in a field | 57 |
@@ -85,13 +85,13 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 |---|---|---|---|---|---|---|---|---|---|
 | 0 Foundation | 6 | 3 | 0 | 1 | 2 | 42 | 39 | 2 | 1 |
 | 1 Look | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2 Front desk's day | 35 | 30 | 4 | 17 | 9 | 99 | 63 | 21 | 15 |
+| 2 Front desk's day | 36 | 31 | 4 | 18 | 9 | 99 | 63 | 21 | 15 |
 | 3 Chairside | 13 | 13 | 2 | 4 | 7 | 47 | 29 | 12 | 6 |
 | 4 Images | 7 | 9 | 2 | 3 | 4 | 35 | 19 | 13 | 3 |
 | 5 Insurance and billing | 30 | 33 | 7 | 15 | 11 | 135 | 55 | 50 | 30 |
 | 6 Running the office | 41 | 56 | 13 | 26 | 17 | 387 | 247 | 111 | 29 |
 | 7 Specialties | 27 | 32 | 3 | 17 | 12 | 243 | 177 | 54 | 12 |
-| **All** | **176** | **176** | **31** | **83** | **62** | **988** | **629** | **263** | **96** |
+| **All** | **177** | **177** | **31** | **84** | **62** | **988** | **629** | **263** | **96** |
 <!-- /generated -->
 
 **By area**
@@ -103,7 +103,7 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | Shell | 76 | 13 |
 | Chart | 97 | 16 |
 | Appointments | 37 | 12 |
-| Family | 91 | 20 |
+| Family | 91 | 21 |
 | Account | 56 | 14 |
 | Treatment Plan | 7 | 3 |
 | Imaging | 34 | 8 |
@@ -182,7 +182,8 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Place | Address | What it does | Size | First in | Complete in | Windows it takes in |
 |---|---|---|---|---|---|---|
 | Family | `/patients/{PatNum}/family` | Patient information, family, insurance, recall, referrals, fields; edited in place | L | 1 | 2 | 8 |
-| Patient information | `/patients/{PatNum}/edit` | Everything of a patient; also a new patient or a whole family | L | 2 | 2 | 6 |
+| Patient information | `/patients/{PatNum}/edit` | Everything of a patient; also a new patient | L | 2 | 2 | 5 |
+| Add family | `/patients/add-family` | A new family with its address, billing and insurance, on one page | M | 2 | 2 | 1 |
 | Family changes | (panel) | Move, guarantor, super family, clones, relationships | M | 2 | 2 | 2 |
 | Patient's insurance | `/patients/{PatNum}/insurance` | Plans of a patient, subscriber, benefits, eligibility, history, remaining | L | 2 | 5 | 10 |
 | Insurance plan | `/insurance/plans/{PlanNum}` | A plan with carrier, benefits, fees, substitution codes | L | 5 | 5 | 9 |

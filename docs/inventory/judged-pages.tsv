@@ -29,7 +29,8 @@ lab-cases	/lab-cases	Lab cases	Appointments	3	3	M	All lab cases and one case
 schedule-print	(print)	Schedule on paper	Appointments	2	2	M	Schedule, routing slips, appointment cards	
 schedule-copy	/offline	Copy of the schedule	Appointments	2	2	M	Today and the next working day when the server is away	
 family	/patients/{PatNum}/family	Family	Family	1	2	L	Patient information, family, insurance, recall, referrals, fields; edited in place	
-patient-edit	/patients/{PatNum}/edit	Patient information	Family	2	2	L	Everything of a patient; also a new patient or a whole family	
+patient-edit	/patients/{PatNum}/edit	Patient information	Family	2	2	L	Everything of a patient; also a new patient	
+add-family	/patients/add-family	Add family	Family	2	2	M	A new family with its address, billing and insurance, on one page	
 family-changes	(panel)	Family changes	Family	2	2	M	Move, guarantor, super family, clones, relationships	
 patient-insurance	/patients/{PatNum}/insurance	Patient's insurance	Family	2	5	L	Plans of a patient, subscriber, benefits, eligibility, history, remaining	
 insurance-plan	/insurance/plans/{PlanNum}	Insurance plan	Family	5	5	L	A plan with carrier, benefits, fees, substitution codes	

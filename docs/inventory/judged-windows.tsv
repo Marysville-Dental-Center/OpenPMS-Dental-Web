@@ -302,7 +302,7 @@ FrmMessageReplacements	shared	picker	S		Pick a replacement field for a message's
 FrmMsgBoxCopyPaste	shared	shared	S		Read a long message; copy or print it
 FrmParagraph	eform-editor	inline	S		Set alignment, margin and indents of a label's paragraph
 FrmPatFieldPickItem	setup-patients	inline	S		Name, abbreviation and hidden state of a pick list choice
-FrmPatientAddAll	patient-edit	section	L		Enter a new family with insurance and referral on one page
+FrmPatientAddAll	add-family	page	L		Enter a new family with insurance and referral on one page
 FrmPatientEditEmail	patient-edit	inline	S		Enter several e-mail addresses of a patient
 FrmPatientRaceEthnicity	patient-edit	inline	S		Choose a patient's races and ethnicities from the standard lists
 FrmPatientSelect	patient-select	panel	L		Search by name, phone, address, birth date and more; add patients

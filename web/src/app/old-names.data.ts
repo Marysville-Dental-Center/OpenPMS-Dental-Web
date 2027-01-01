@@ -1365,7 +1365,7 @@ export const windows: readonly (readonly string[])[] = [
   ["Add New Ortho Chart Date","ortho-chart","Add a visit date and provider to the ortho chart"],
   ["Ortho Chart Tab Edit","display-fields","Rename or hide an ortho chart tab"],
   ["Patient Field Pick Item","setup-patients","Name, abbreviation and hidden state of a pick list choice"],
-  ["Add Family","patient-edit","Enter a new family with insurance and referral on one page"],
+  ["Add Family","add-family","Enter a new family with insurance and referral on one page"],
   ["Edit Email Addresses","patient-edit","Enter several e-mail addresses of a patient"],
   ["Patient Race and Ethnicity","patient-edit","Choose a patient's races and ethnicities from the standard lists"],
   ["Select Patient","patient-select","Search by name, phone, address, birth date and more; add patients"],
