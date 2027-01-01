@@ -31,7 +31,7 @@ import {
   withUnmarkedTicked,
 } from "./draft";
 import { closedWords, failureOf, isClosed, type Job, plain, transcriberWords } from "./jobs";
-import { Said, Sentences } from "./Marked";
+import { Missing, Said, Sentences } from "./Marked";
 import { useOpenNotes } from "./places";
 import { useDraft, useJob, useJobEnds, useTranscriber } from "./use";
 import { useNumbering } from "./Words";
@@ -172,6 +172,7 @@ function Ready({
           {`${problem.text} What was said is below.`}
         </Bar>
       )}
+      <Missing JobNum={job.JobNum} />
       {sections && !note && (
         <Bar kind="info">
           The visit's group note isn't open on this page. Open it in the{" "}

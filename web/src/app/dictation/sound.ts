@@ -33,6 +33,10 @@ export class Cutter {
   }
   #parts: Int16Array<ArrayBuffer>[] = [];
   #length = 0;
+  /** So many samples are in no piece yet. */
+  get length(): number {
+    return this.#length;
+  }
 
   /** The piece that is full now, if one is. */
   add(samples: Int16Array<ArrayBuffer>): Int16Array<ArrayBuffer> | null {

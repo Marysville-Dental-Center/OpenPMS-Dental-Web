@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { bookOf, read } from "../autoNotes";
 import {
   filledOf,
+  gapText,
   marked,
   promptsOf,
   respan,
@@ -11,6 +12,7 @@ import {
   summaryOf,
   visitText,
   whyNotAdd,
+  withGaps,
   withRight,
   withState,
   withText,
@@ -190,4 +192,19 @@ test("what the practice has set, and why a visit can't be recorded", () => {
   expect(why({}, true, { ...today, AppointmentTypeNum: 4 })).toContain("type of appointment");
   expect(why({}, true, { ...today, AptStatus: "Complete" })).toContain("set complete");
   expect(canOf([])).toEqual({ record: false, speaker: false, template: false, kinds: false });
+});
+
+test("where a recording was interrupted its words say so, by the service's times; without them they stay as they are", () => {
+  const Transcript = "The filling is open. We do a crown. See you in May.";
+  const Segments = [
+    { Text: "The filling is open.", Start: 0, End: 3 },
+    { Text: " We do a crown.", Start: 20.2, End: 23 },
+    { Text: " See you in May.", Start: 24, End: 27 },
+  ];
+  expect(withGaps({ Transcript, Segments }, [20])).toBe(
+    `The filling is open. ${gapText} We do a crown. See you in May.`,
+  );
+  expect(withGaps({ Transcript, Segments }, [30])).toBe(`${Transcript} ${gapText}`);
+  expect(withGaps({ Transcript, Segments }, [])).toBe(Transcript);
+  expect(withGaps({ Transcript, Segments: null }, [20])).toBe(Transcript);
 });

@@ -65,6 +65,13 @@ export function VisitPanel(props: VisitProps) {
     return plain(
       <Bar kind="info">Another recording is under way on this page. Stop it first, in the red line above.</Bar>,
     );
+  if (isOwn && state.phase === "kept")
+    return plain(
+      <Bar kind="info">
+        {state.says ? `${state.says} ` : ""}This recording was interrupted. Go on with it, or finish it, in the line
+        above the page.
+      </Bar>,
+    );
   if (isOwn && recording.isGoing && settings) return <Running {...props} recording={recording} settings={settings} />;
   if (!settings)
     return plain(

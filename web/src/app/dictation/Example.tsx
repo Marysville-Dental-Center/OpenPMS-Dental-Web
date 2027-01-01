@@ -32,6 +32,7 @@ const invented = () =>
       sendPiece: async (_, number) => begun(number + 1),
       finish: async () => ({ JobNum: 1 }) as never,
       discard: async () => {},
+      unfinished: async () => [],
     },
   });
 

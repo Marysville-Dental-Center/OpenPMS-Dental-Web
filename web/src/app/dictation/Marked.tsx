@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A text in its sentences, each of which shows the words that it rests on, and beside it what was said.
 import { useEffect, useRef } from "react";
+import { Bar } from "../../ui/Bar";
 import styles from "./Dictation.module.css";
 import { markWords, type Quote, type Sentence } from "./draft";
+import { recording } from "./recording";
 import { lengthText } from "./sound";
 
 export function Sentences({
@@ -35,6 +37,17 @@ export function Sentences({
         </span>
       ))}
     </p>
+  );
+}
+
+/** That it was interrupted, and where. Nothing for any other. */
+export function Missing({ JobNum }: { JobNum: number }) {
+  const gaps = recording.missingIn(JobNum);
+  if (gaps.length === 0) return null;
+  return (
+    <Bar kind="warning">
+      {`The recording was interrupted at ${gaps.map((one) => lengthText(one)).join(" and ")}. Up to 10 seconds may be missing there.`}
+    </Bar>
   );
 }
 

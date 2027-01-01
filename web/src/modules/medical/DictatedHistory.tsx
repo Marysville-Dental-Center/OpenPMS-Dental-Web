@@ -8,7 +8,7 @@ import { useApi } from "../../app/data";
 import { useDecisions } from "../../app/decisions";
 import { markWords, questionsOf } from "../../app/dictation/draft";
 import { type Job, plain } from "../../app/dictation/jobs";
-import { Said } from "../../app/dictation/Marked";
+import { Missing, Said } from "../../app/dictation/Marked";
 import { useDictationSettings } from "../../app/dictation/settings";
 import { useDraft, useJobEnds } from "../../app/dictation/use";
 import { useNumbering } from "../../app/dictation/Words";
@@ -370,6 +370,7 @@ function Dictated({ job, medical, onClose }: { job: Job; medical: Ready; onClose
           </ul>
         </Section>
       )}
+      <Missing JobNum={job.JobNum} />
       <Said transcript={transcript} quotes={chosen?.quotes ?? []} isVisit={false} />
     </Panel>
   );

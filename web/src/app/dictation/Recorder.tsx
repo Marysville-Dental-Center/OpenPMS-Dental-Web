@@ -32,7 +32,7 @@ const phaseWords: Partial<Record<State["phase"], string>> = {
 };
 
 export function Recorder({ state, recording }: { state: State; recording: Recording }) {
-  const { phase, seconds, maxSeconds, isSilent, isOffline, canRetry, says, pause, isLong, levels } = state;
+  const { phase, seconds, maxSeconds, isSilent, isOffline, canRetry, says, pause, isLong, levels, canKeep } = state;
   const left = maxSeconds - seconds;
   return (
     <>
@@ -68,8 +68,9 @@ export function Recorder({ state, recording }: { state: State; recording: Record
       )}
       {(phase === "on" || phase === "paused" || phase === "starting") && (
         <p className={styles.quiet}>
-          This recording is thrown away when you leave or lock this page before it is sent. Nothing of it is kept in the
-          browser.
+          {canKeep
+            ? "When you leave or lock this page the recording stops. What was said is kept on the practice's server for 30 minutes, for you alone: go on, or finish it. Then it is deleted. Nothing of it is written to this computer."
+            : "This recording is thrown away when you leave or lock this page before it is sent. Nothing of it is kept in the browser."}
         </p>
       )}
     </>

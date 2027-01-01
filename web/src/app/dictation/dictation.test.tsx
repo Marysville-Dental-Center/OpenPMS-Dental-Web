@@ -15,6 +15,7 @@ import { SidePanelProvider, useSidePanel } from "../panel";
 import { PatientProvider } from "../patient";
 import { SessionGate } from "../session";
 import { ConsentLine, consentOf } from "./Consent";
+import { brokenOf, brokenWords, Interrupted } from "./Interrupted";
 import { fitted, notePlace } from "./jobs";
 import { recording } from "./recording";
 import { RecordingSign } from "./Sign";
@@ -88,6 +89,9 @@ function answer({ method, path }: Asked): Reply {
         })),
       },
     };
+  // An earlier server has no such read.
+  if (path === "/speech/recordings" && method === "GET")
+    return { status: 404, body: { type: "", title: "", status: 404, code: "operation_not_allowed" } };
   if (path === "/speech/recordings")
     return {
       body: {
@@ -129,6 +133,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  recording.keeps(false);
   recording.cancel();
   recording.clear();
   cleanup();
@@ -196,6 +201,7 @@ function Page() {
       <ConsentLine PatNum={912} patient="Demo, Ines" />
       {panel}
       <RecordingSign PatNum={912} />
+      <Interrupted />
     </main>
   );
 }
@@ -420,7 +426,7 @@ test("No, and nothing was ever sent; who declined isn't offered it", async () =>
   press("No, Stop and Delete");
   expect(microphone.isOn).toBe(false);
   expect(screen.getAllByText("The recording was thrown away. Nothing of it was sent.").length).toBeGreaterThan(0);
-  expect(asked.filter(({ path }) => path.startsWith("/speech/recordings"))).toEqual([]);
+  expect(asked.filter(({ path, method }) => path.startsWith("/speech/recordings") && method !== "GET")).toEqual([]);
   cleanup();
   setSession(null);
   recording.clear();
@@ -505,4 +511,127 @@ test("while another patient is open the sign asks, and without an answer the vis
   } finally {
     vi.useRealTimers();
   }
+});
+
+// ---- Interrupted -------------------------------------------------------------------------------------------------------------------------
+
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+/** As the server has it: the last piece came four minutes ago, so it is there for almost 26 more. */
+const unfinished = (more = {}) => ({
+  ...{ RecordingNum: 9, Kind: "Note", PatNum: 912, AptNum: null, MaxSeconds: 1800, MaxPieceBytes: 400_000 },
+  ...{ NextPiece: 13, Seconds: 130, DateTimeBegun: ago(7.1), DateTimeExpires: ago(-25.9) },
+  ...more,
+});
+const keeps = (...Items: object[]) => {
+  replies["GET /speech/recordings"] = { Items, Next: null, ServerDateTime: "" };
+};
+const line = async () => within(await screen.findByRole("region", { name: "Interrupted recording" }));
+
+test("one's own that broke off: whose, when, how long and for how long; thrown away only after a question", async () => {
+  keeps(unfinished());
+  await start();
+  const own = await line();
+  await waitFor(() =>
+    own.getByText(/A dictation for Demo, Ines was interrupted 4 minutes ago, 2:10 long\. 25 minutes left\./),
+  );
+  await expectNoAxeFaults();
+  replies["DELETE /speech/recordings/9"] = () => ({ status: 204 });
+  fireEvent.click(own.getByRole("button", { name: "Throw Away" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(sent("/speech/recordings/9")).toEqual([]);
+  fireEvent.click(own.getByRole("button", { name: "Throw Away" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Throw Away" }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Interrupted recording" })).toBeNull());
+  expect(sent("/speech/recordings/9").map(({ method }) => method)).toEqual(["DELETE"]);
+});
+
+test("Go On takes the recording up where the server has the last piece", async () => {
+  keeps(unfinished());
+  await start();
+  replies["POST /speech/recordings"] = unfinished();
+  fireEvent.click((await line()).getByRole("button", { name: "Go On" }));
+  await waitFor(() => expect(microphone.isOn).toBe(true));
+  expect(sent("/speech/recordings")[0]?.body).toEqual({ Kind: "Note", PatNum: 912, RecordingNum: 9 });
+  expect(screen.getByRole("region", { name: "Recording" }).textContent).toContain("2:10");
+  expect(screen.queryByRole("region", { name: "Interrupted recording" })).toBeNull();
+  speak(3);
+  press("Stop");
+  await screen.findByText(/It was sent\. Its text waits for you in Dictations/);
+  expect(asked.filter(({ path }) => path.includes("/Pieces/")).map(({ path }) => path)).toEqual([
+    "/speech/recordings/9/Pieces/13",
+  ]);
+  expect(sent("/speech/jobs")[0]?.body).toMatchObject({ RecordingNum: 9, Pieces: 14, Kind: "Note", PatNum: 912 });
+});
+
+test("a visit goes on only after everybody was asked once more, whatever the server would let through", async () => {
+  const one = unfinished({ Kind: "Ambient", AptNum: 801, MaxSeconds: 3600 });
+  keeps(one);
+  await start();
+  replies["POST /speech/recordings"] = one;
+  const own = await line();
+  await own.findByText(/The recording of a visit with Demo, Ines/);
+  fireEvent.click(own.getByRole("button", { name: "Go On" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Does everyone agree once more?" }));
+  fireEvent.click(dialog.getByRole("button", { name: "Not Now" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(sent("/speech/recordings")).toEqual([]);
+  expect(microphone.asked).toBe(0);
+  fireEvent.click(own.getByRole("button", { name: "Go On" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Yes, Everyone Agreed" }));
+  await waitFor(() => expect(microphone.isOn).toBe(true));
+  expect(sent("/speech/recordings")[0]?.body).toMatchObject({ EveryoneAgreed: true, RecordingNum: 9, AptNum: 801 });
+});
+
+test("one that is over on the server meanwhile is said so and goes from the page", async () => {
+  keeps(unfinished());
+  await start();
+  const own = await line();
+  keeps();
+  fireEvent.click(own.getByRole("button", { name: "Finish with What Is There" }));
+  await screen.findByText(/It isn't there any more/);
+  expect(screen.queryByRole("region", { name: "Interrupted recording" })).toBeNull();
+  expect(sent("/speech/jobs")).toEqual([]);
+});
+
+test("locked while one dictates: nothing of it on the cover, and the line comes after the sign-in", async () => {
+  keeps();
+  await start();
+  await isReady();
+  await waitFor(() => expect(recording.now().canKeep).toBe(true));
+  press("Dictate");
+  await waitFor(() => expect(microphone.isOn).toBe(true));
+  expect(screen.getByText(/is kept on the practice's server for 30 minutes, for you alone/)).toBeTruthy();
+  speak(4);
+  act(() => setSession(null));
+  const cover = await screen.findByRole("dialog", { name: "Sign in" });
+  expect(microphone.isOn).toBe(false);
+  expect(cover.textContent).not.toMatch(/recording|dictation|Ines/i);
+  expect(sent("/speech/recordings/5")).toEqual([]);
+  act(() => setSession({ ...session, SessionId: "s2" }));
+  await (await line()).findByText(/A dictation for Demo, Ines was interrupted less than a minute ago, 0:04 long/);
+});
+
+test("with a server that keeps none there is no line, and the page says that it is thrown away", async () => {
+  await start();
+  await isReady();
+  press("Dictate");
+  await waitFor(() => expect(microphone.isOn).toBe(true));
+  expect(screen.getByText(/This recording is thrown away when you leave or lock this page/)).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "Interrupted recording" })).toBeNull();
+});
+
+test("the line shows what broke off, and not what is recorded just now here or elsewhere", () => {
+  const now = Date.now();
+  const all = [
+    unfinished(),
+    unfinished({ RecordingNum: 10 }),
+    // A piece of it came nine seconds ago.
+    unfinished({ RecordingNum: 11, DateTimeExpires: new Date(now + 30 * 60_000 - 9000).toISOString() }),
+    unfinished({ RecordingNum: 12, DateTimeExpires: ago(1) }),
+  ] as Parameters<typeof brokenOf>[0];
+  const found = brokenOf(all, [], new Set([10]), now);
+  expect(found.map(({ RecordingNum }) => RecordingNum)).toEqual([9]);
+  const [one] = found;
+  expect(one && brokenWords({ ...one, at: null }, "Demo, Ines", now)).toContain("that began 7 minutes ago");
 });

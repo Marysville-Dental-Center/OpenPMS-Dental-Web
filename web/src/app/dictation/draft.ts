@@ -9,10 +9,11 @@ import { plain } from "./jobs";
 type Draft = Schemas["SpeechDraft"];
 type Unit = Schemas["SpeechDraftUnit"];
 
-export type Mark = "notFound" | "uncertain" | "takenOut";
+export type Mark = "notFound" | "uncertain" | "takenOut" | "missing";
 export const markWords: Readonly<Record<Mark, string>> = {
   notFound: "Not found in what was said: check",
   uncertain: "Said unclearly: check",
+  missing: "The recording was interrupted here: write in what is missing, or take the brackets out",
   takenOut: "Something of the patient's was taken out before sending. Write it in, or take the brackets out",
 };
 
@@ -27,6 +28,31 @@ export interface Sentence {
   text: string;
   mark: Mark | null;
   quotes: readonly Quote[];
+}
+
+/** Stands in a dictated text where the recording was interrupted. */
+export const gapText = "[interrupted: some seconds may be missing]";
+/** The words with the places where something may be missing. By the service's times; without them the line above the text says when. */
+export function withGaps(
+  { Transcript, Segments }: Pick<Schemas["SpeechJob"], "Transcript" | "Segments">,
+  gaps: readonly number[],
+): string {
+  const text = plain(Transcript);
+  if (!Segments || Segments.length === 0) return text;
+  let [made, done, at] = ["", 0, 0];
+  const left = gaps.toSorted((one, other) => one - other);
+  for (const one of Segments) {
+    const begins = text.indexOf(plain(one.Text).trim(), at);
+    if (begins < 0) continue;
+    // A word that began just before the break ends after it.
+    while (left[0] !== undefined && one.Start >= left[0] - 0.5) {
+      left.shift();
+      made += `${text.slice(done, begins)}${gapText} `;
+      done = begins;
+    }
+    at = begins + plain(one.Text).trim().length;
+  }
+  return `${made}${text.slice(done)}${left.length > 0 ? ` ${gapText}` : ""}`;
 }
 
 const taken = /\[(patient|birth date|phone|email|address|number)\]/i;

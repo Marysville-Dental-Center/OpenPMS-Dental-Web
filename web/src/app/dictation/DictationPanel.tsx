@@ -120,6 +120,15 @@ function Running({
   const ask = useAsk();
   const { phase, says } = state;
   const isRunning = phase === "on" || phase === "paused";
+  if (phase === "kept")
+    return (
+      <Panel title="Dictation" about={patient} onClose={onClose} buttons={<Button onPress={onClose}>Close</Button>}>
+        <Bar kind="info">
+          {says ? `${says} ` : ""}This dictation was interrupted. Go on with it, or finish it, in the line above the
+          page.
+        </Bar>
+      </Panel>
+    );
   const cancel = async () => {
     const isSure =
       state.seconds < 2 ||

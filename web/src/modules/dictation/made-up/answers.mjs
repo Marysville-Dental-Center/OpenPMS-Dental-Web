@@ -219,14 +219,28 @@ export function begin({ patients, change }) {
       });
       return one;
     },
-    "POST /speech/recordings": ({ given }) => {
+    // One's own that broke off. Each is there for half an hour after its last piece.
+    "GET /speech/recordings": ({ session }) => ({
+      Items: [...recordings.values()]
+        .filter((one) => one.by === session.user.UserNum && Date.parse(one.DateTimeExpires) > Date.now())
+        .map(({ by: _, ...one }) => one),
+      Next: null,
+      ServerDateTime: from(0),
+    }),
+    "POST /speech/recordings": ({ given, session }) => {
       const { Kind, PatNum, AptNum = null } = given;
       if (Kind === "Ambient" && !given.EveryoneAgreed) throw refuse(422, "not_everyone_agreed", "Not everyone agreed.");
       if (Kind === "Ambient" && !agreed(PatNum)) throw refuse(409, "no_consent", "There is no agreement.");
+      if (given.RecordingNum) {
+        const old = recordings.get(given.RecordingNum);
+        if (old?.by === session.user.UserNum && old.PatNum === PatNum && old.Kind === Kind) return old;
+        throw refuse(422, "not_this_recording", "There is no such recording.");
+      }
       const MaxSeconds = Kind === "Ambient" ? 3600 : 1800;
       const one = {
         ...{
           RecordingNum: number(),
+          by: session.user.UserNum,
           Kind,
           PatNum,
           AptNum,
@@ -235,7 +249,7 @@ export function begin({ patients, change }) {
           NextPiece: 0,
           Seconds: 0,
         },
-        ...{ DateTimeBegun: from(0), DateTimeExpires: from(2) },
+        ...{ DateTimeBegun: from(0), DateTimeExpires: from(0.5) },
       };
       recordings.set(one.RecordingNum, one);
       return one;
@@ -245,6 +259,7 @@ export function begin({ patients, change }) {
       if (piece !== one.NextPiece) return one;
       one.NextPiece += 1;
       one.Seconds += bytes / 32_000;
+      one.DateTimeExpires = from(0.5);
       return one;
     },
     "DELETE /speech/recordings/{}": ({ nums: [RecordingNum] }) => {

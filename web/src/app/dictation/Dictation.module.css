@@ -31,9 +31,28 @@
   padding-top: 2.75rem;
 }
 
-/* The layer over the page begins below the header all the same */
-:global(div):has(> .onPage) {
-  top: 6.375rem;
+/* One that broke off: in the same place, as it covers nothing either, and without the red of a microphone that is on */
+.broken {
+  position: fixed;
+  inset: 0 0 auto;
+  min-height: 2.75rem;
+  background: var(--warning-subtle);
+  color: var(--text);
+}
+
+:global(#root):has(.broken) {
+  padding-top: 2.75rem;
+}
+
+/* The words above their buttons */
+@media (max-width: 64rem) {
+  .broken p {
+    flex: 1 0 100%;
+  }
+
+  :global(#root):has(.broken) {
+    padding-top: 4.5rem;
+  }
 }
 
 /* ---- Recording ---- */

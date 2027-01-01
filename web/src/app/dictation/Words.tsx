@@ -15,10 +15,21 @@ import { useTell } from "../notice";
 import { useUnsaved } from "../panel";
 import { troubleOf } from "../problems";
 import styles from "./Dictation.module.css";
-import { filledOf, markWords, promptsOf, questionsOf, type Sentence, summaryOf, textOf } from "./draft";
+import {
+  filledOf,
+  gapText,
+  markWords,
+  promptsOf,
+  questionsOf,
+  type Sentence,
+  summaryOf,
+  textOf,
+  withGaps,
+} from "./draft";
 import { closedWords, failureOf, type Insert, isClosed, isList, type Job, plain, transcriberWords } from "./jobs";
-import { Said, Sentences } from "./Marked";
+import { Missing, Said, Sentences } from "./Marked";
 import type { Review } from "./places";
+import { recording } from "./recording";
 import { useDictationCan, useDictationSettings } from "./settings";
 import { useDraft, useJob, useJobEnds, useTranscriber } from "./use";
 
@@ -131,10 +142,11 @@ function Ready({
   const summary = useSummary(job, show === "summary");
   const template = useTemplate(job, show === "template");
   const now = show === "summary" ? summary : show === "template" ? template : null;
-  const made = now ? now.text : transcript;
+  const made = now ? now.text : withGaps(job, recording.missingIn(job.JobNum));
   const text = texts[show] ?? made ?? "";
   // A place that somebody has changed is their own, and marked no more.
-  const marks = (now?.marks ?? []).filter((one) => one.mark && text.includes(one.text));
+  const places: readonly Sentence[] = now ? now.marks : [{ text: gapText, mark: "missing", quotes: [] }];
+  const marks = places.filter((one) => one.mark && text.includes(one.text));
   useUnsaved(Object.values(texts).some((one) => one !== undefined));
 
   const drafts = settings?.hasDrafts ?? false;
@@ -186,6 +198,7 @@ function Ready({
             As dictated. A summary or a filled template needs drafts, which the practice has not turned on.
           </p>
         )}
+        <Missing JobNum={job.JobNum} />
         {show === "template" && template.pick}
         {now?.isMaking && <Loading>Writing the draft. This can take a minute or two.</Loading>}
         {now?.problem && (

@@ -17,6 +17,8 @@ export interface About {
   ProvNum?: number | null;
   /** Of a visit: everybody in the room was asked, and agreed, before anything is sent. */
   EveryoneAgreed?: true;
+  /** One's own unfinished one, to go on with it: the same is checked again, and of a visit everybody has to agree again. */
+  RecordingNum?: number;
 }
 export interface SpeechRecording {
   RecordingNum: number;
@@ -30,10 +32,11 @@ export interface SpeechRecording {
   NextPiece: number;
   Seconds: number;
   DateTimeBegun: string;
+  /** When it is deleted if no other piece comes. */
   DateTimeExpires: string;
 }
 /** What becomes of it. */
-export interface Ending extends Omit<About, "EveryoneAgreed"> {
+export interface Ending extends Omit<About, "EveryoneAgreed" | "RecordingNum"> {
   Place: Schemas["SpeechPlace"];
 }
 
@@ -60,6 +63,10 @@ export const finish = (recording: number, pieces: number, ending: Ending, idempo
     { idempotencyKey },
   );
 
+/** One's own that are neither finished nor thrown away. A server that answers keeps them for a while when a page breaks off; any other deletes them. */
+export const unfinished = async () =>
+  (await sendOwn<{ Items: SpeechRecording[] }>("GET", all, undefined, { background: true })).Items;
+
 /** Nothing of it is kept. `isLeaving`: the page goes away, and the request has to live longer than it. */
 export const discard = (recording: number, isLeaving = false) =>
   sendOwn<void>("DELETE", `${all}/${recording}`, undefined, {
@@ -72,5 +79,6 @@ export type Server = {
   sendPiece: typeof sendPiece;
   finish: typeof finish;
   discard: typeof discard;
+  unfinished: typeof unfinished;
 };
-export const server: Server = { begin, sendPiece, finish, discard };
+export const server: Server = { begin, sendPiece, finish, discard, unfinished };

@@ -45,6 +45,7 @@ const server = {
   sendPiece: vi.fn<Server["sendPiece"]>(),
   finish: vi.fn<Server["finish"]>(),
   discard: vi.fn<Server["discard"]>(),
+  unfinished: vi.fn<Server["unfinished"]>(),
 };
 let recording: Recording;
 let hide: () => void;
@@ -320,6 +321,143 @@ test.each([
   expect(recording.now().phase).toBe("over");
   expect(isOn).toBe(false);
   for (const one of Object.values(server)) expect(one).not.toHaveBeenCalled();
+});
+
+// ---- Interrupted, where the server keeps it ------------------------------------------------------------------------------------------------
+
+const again = { ...session, SessionId: "s2" };
+const pieces = () => server.sendPiece.mock.calls.map(([number, at, piece]) => [number, at, piece.length / rate]);
+
+test("locked: the microphone is off and nothing is thrown away; after the sign-in it goes on and nothing is missing", async () => {
+  recording.keeps(true);
+  await recording.start(aim);
+  await speak(23);
+  setSession(null);
+  expect(isOn).toBe(false);
+  // Nothing that the cover could show.
+  expect(recording.now()).toMatchObject({ phase: "kept", says: null });
+  expect(recording.held()).toEqual([]);
+  expect(server.discard).not.toHaveBeenCalled();
+  setSession(again);
+  expect(recording.held()).toMatchObject([{ RecordingNum: 5, seconds: 23, aim }]);
+  server.begin.mockResolvedValue(begun({ NextPiece: 2, Seconds: 20 }));
+  await recording.goOn(5, aim);
+  expect(server.begin).toHaveBeenLastCalledWith({ Kind: "Note", PatNum: 912, RecordingNum: 5 }, expect.any(String));
+  expect(recording.now()).toMatchObject({ phase: "on", seconds: 23 });
+  await speak(9);
+  await recording.stop();
+  // The three seconds before and the nine after are one piece and the rest.
+  expect(pieces().slice(2)).toEqual([
+    [5, 2, 10],
+    [5, 3, 2],
+  ]);
+  expect(recording.now()).toMatchObject({ phase: "sent", JobNum: 77, seconds: 32 });
+  expect(recording.missingIn(77)).toEqual([]);
+  expect(recording.held()).toEqual([]);
+  expect(kept()).toBe("[{},{}]");
+});
+
+test("loaded anew: it goes on where the server has the last piece, and the place is known where something may be missing", async () => {
+  recording.keeps(true);
+  server.begin.mockResolvedValue(begun({ NextPiece: 2, Seconds: 20 }));
+  await recording.goOn(5, { ...aim, after: "It waits." });
+  await speak(12);
+  await recording.stop();
+  expect(pieces()).toEqual([
+    [5, 2, 10],
+    [5, 3, 2],
+  ]);
+  expect(recording.now()).toMatchObject({ phase: "sent", says: "It waits.", seconds: 32 });
+  expect(recording.missingIn(77)).toEqual([20]);
+});
+
+test("the page goes away: what the server has stays there", async () => {
+  recording.keeps(true);
+  await recording.start(aim);
+  await speak(12);
+  window.dispatchEvent(new Event("pagehide"));
+  expect(isOn).toBe(false);
+  expect(server.discard).not.toHaveBeenCalled();
+});
+
+test("somebody else signs in here: what the page held is gone from it, and so it is after half an hour", async () => {
+  recording.keeps(true);
+  await recording.start(aim);
+  await speak(4);
+  setSession(null);
+  setSession({ ...again, User: { UserNum: 2, UserName: "Gale Dummy" } });
+  expect(recording.held()).toEqual([]);
+  setSession(null);
+  setSession(again);
+  expect(recording.held()).toEqual([]);
+
+  recording.clear();
+  await recording.start(aim);
+  await speak(4);
+  setSession(null);
+  setSession(again);
+  await vi.advanceTimersByTimeAsync(29 * 60_000);
+  expect(recording.held()).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(2 * 60_000);
+  expect(recording.held()).toEqual([]);
+});
+
+test("a line that stays broken interrupts it, and only Throw Away deletes it", async () => {
+  recording.keeps(true);
+  await recording.start(aim);
+  server.sendPiece.mockRejectedValue(new TypeError("no line"));
+  await speak(11);
+  recording.pause();
+  await vi.advanceTimersByTimeAsync(5 * 60_000 + 5000);
+  expect(recording.now()).toMatchObject({
+    phase: "kept",
+    says: expect.stringContaining("the recording was stopped"),
+  });
+  expect(server.discard).not.toHaveBeenCalled();
+  await recording.throwAway(5);
+  expect(server.discard).toHaveBeenCalledTimes(1);
+  expect(recording.now().phase).toBe("off");
+  expect(recording.held()).toEqual([]);
+});
+
+test("a visit: nothing is kept before everybody agreed, and to go on says that they agreed again", async () => {
+  recording.keeps(true);
+  await recording.start(visit);
+  await speak(12);
+  setSession(null);
+  expect(recording.now().phase).toBe("over");
+  expect(server.begin).not.toHaveBeenCalled();
+  setSession(session);
+  recording.clear();
+  await recording.start(visit);
+  await recording.answer(true);
+  await speak(14);
+  setSession(null);
+  setSession(again);
+  const found = begun({ Kind: "Ambient", AptNum: 800, NextPiece: 1, Seconds: 10 });
+  // Ended with what is there: the server takes no more of it from a new sign-in, so the last seconds are marked as missing.
+  await recording.finishKept(found, visit);
+  expect(server.begin).toHaveBeenCalledTimes(1);
+  expect(server.sendPiece).toHaveBeenCalledTimes(1);
+  expect(server.finish.mock.calls[0]?.slice(0, 2)).toEqual([5, 1]);
+  expect(recording.missingIn(77)).toEqual([10]);
+  recording.clear();
+  server.begin.mockResolvedValue(found);
+  await recording.goOn(5, visit);
+  expect(server.begin).toHaveBeenLastCalledWith(
+    { Kind: "Ambient", PatNum: 912, AptNum: 800, RecordingNum: 5, EveryoneAgreed: true },
+    expect.any(String),
+  );
+  expect(recording.now()).toMatchObject({ phase: "on", hasAgreed: true });
+});
+
+test("when another page has gone on with it, this one stops and deletes nothing", async () => {
+  recording.keeps(true);
+  await recording.start(aim);
+  server.sendPiece.mockRejectedValue(fault(409, "piece_differs"));
+  await speak(11);
+  expect(recording.now()).toMatchObject({ phase: "over", says: expect.stringContaining("in another page") });
+  expect(server.discard).not.toHaveBeenCalled();
 });
 
 test("numbers become whole without leaping over, and lengths read as on a watch", () => {
