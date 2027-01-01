@@ -537,7 +537,7 @@ Panel from the right, one at a time: patient-edit, family-changes, patient-recal
 | 13 | Discount Plan | `patient-insurance`: `...` menu of the Insurance section |
 | 14 | Drop Discount Plan | `patient-insurance`: `...` menu of the Insurance section |
 | 15 | Communication | `communication`: button beside the page's title |
-| 16 | Program links | The same toolbar: at the top of Family, as the inventory says. Those that start a program on the computer: question 9 |
+| 16 | Program links | The same toolbar: under `...` beside the title. One that is a web address opens in a new tab; any other one is off: "Opens only from the Windows app" (question 9) |
 | 17 | Oryx: User Settings | `...` beside that program link; question 9 |
 | 18, 30 | Edit Patient | `patient-edit`: button **Edit patient**, and double click or Enter on a row |
 | 19 | Referral row | `referrals-patient`: double click, and **Open** in the Referrals section |
@@ -634,7 +634,7 @@ Decided on 2026-12-31. The numbers start at 2; there is no question 1.
 | 6 | Which values does `DisplayRenamedPatFields` add? | Values of fields that have been renamed or hidden, or whose definition is gone |
 | 7 | Which date is Recall Due for a member with a prophy and a perio recall? | The earliest |
 | 8 | DentalTek dialing (28): does it stay beside the softphone? | No, it is left out |
-| 9 | Program links that start a program on the computer (16, 17) | Show them off, with that reason: the helper opens no other programs (owner, 2027-01-01) |
+| 9 | Program links that start a program on the computer (16, 17) | Show them off: "Opens only from the Windows app"; the helper opens no other programs (owner, 2027-01-01). Web addresses, and what goes through the server, stay on |
 | 10 | Links to paths of files in the text (40): a browser can't open them | Copy the path |
 | 11 | An archived patient without `ArchivedPatientSelect`: Windows selects nobody and says nothing | Name the missing permission |
 | 12 | Where do the referrals of the Patient information row stay, when there is a section of their own? | Only the section, unless the practice has the display field in an own list |

@@ -6,7 +6,8 @@ import type { Blocked } from "../../ui/Button";
 import type { MenuEntry } from "../../ui/Menu";
 
 export const later: Blocked = { why: "Not here yet: use the Windows app." };
-export const startsProgram: Blocked = { why: "This starts a program on the computer: use the Windows app." };
+/** A program link that isn't a web address: the helper opens no programs. */
+export const startsProgram: Blocked = { why: "Opens only from the Windows app" };
 
 export const laterEntry = (text: string, more: Partial<MenuEntry> = {}): MenuEntry => ({
   text,
