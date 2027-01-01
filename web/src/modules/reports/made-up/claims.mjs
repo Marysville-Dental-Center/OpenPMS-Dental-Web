@@ -101,6 +101,14 @@ export function makeClaims(today) {
       };
     },
   );
+  // ProcNum, who, code, place, diagnoses, coverages, claims made, fee
+  let procs = [
+    [9601, 0, "EX001", "Office", [], ["Primary"], [], 180],
+    [9602, 0, "EX002", "Office", [], ["Primary"], [], 95.5],
+    [9603, 2, "EX001", "Office", [], ["Primary", "Secondary"], [], 180],
+    [9604, 3, "EX003", "Office", [], ["Primary", "Secondary"], ["Primary"], 1240],
+    [9605, 5, "EX002", "Office", [], ["Primary"], [], 95.5],
+  ];
   const change = (ClaimNums, more) => {
     claims = claims.map((one) => (ClaimNums.includes(one.ClaimNum) ? { ...one, ...more } : one));
   };
@@ -123,6 +131,7 @@ export function makeClaims(today) {
       );
     },
     usualTo: before(today, 30),
+    notBilled: () => procs,
     routes: {
       "POST /claimtrackings/Assign": ({ given: { ClaimNums, UserNum } }) => {
         change(ClaimNums, { UserNum: UserNum || null });
@@ -134,6 +143,12 @@ export function makeClaims(today) {
           TrackingErrorDefNum: TrackingErrorDefNum || null,
           TrackingDate: TrackingDefNum ? today : null,
         });
+      },
+      "POST /claims/FromProcedures": ({ given: { ProcNums, HasPriClaim } }) => {
+        const own = procs.filter(([ProcNum]) => ProcNums.includes(ProcNum));
+        procs = procs.filter((one) => !own.includes(one));
+        const count = (own[0]?.[5].length ?? 0) - (HasPriClaim ? 1 : 0);
+        return { Claims: Array.from({ length: count }, (_, at) => ({ ClaimNum: 9_700 + at })), Messages: [] };
       },
       "POST /claims/ZeroOut": ({ given: { ClaimNums } }) => {
         claims = claims.filter(({ ClaimNum }) => !ClaimNums.includes(ClaimNum));

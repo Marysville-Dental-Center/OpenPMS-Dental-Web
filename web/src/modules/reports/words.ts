@@ -319,6 +319,8 @@ const valuesOf: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
   Codes: { Practice: "As the practice has set it" },
   Claims: { Holding: "Hold" },
+  ClaimType: { P: "Pri", S: "Sec", PreAuth: "Preauth", Med: "Medical" },
+  ClaimStatus: { U: "Unsent", H: "Hold", W: "WaitQ", I: "InProc" },
 };
 export const valueName = (option: string, value: string): string =>
   valuesOf[option]?.[value] ?? values[value] ?? inWords(value);

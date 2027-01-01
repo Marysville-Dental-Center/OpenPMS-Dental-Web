@@ -5,8 +5,13 @@ import { claimLists, makeClaims } from "./claims.mjs";
 import { displayReports } from "./reports.mjs";
 import { definitionList, payTypes, run } from "./runs.mjs";
 
-export const rights = ["Reports", "UpdateCustomTracking"];
-export const lists = { ...claimLists, DisplayReports: displayReports, Defs: [...payTypes, ...claimLists.Defs] };
+export const rights = ["Reports", "UpdateCustomTracking", "NewClaimsProcNotBilled"];
+export const lists = {
+  ...claimLists,
+  DisplayReports: displayReports,
+  Defs: [...payTypes, ...claimLists.Defs],
+  Prefs: [{ PrefName: "ClearinghouseDefaultDent", ValueString: "1" }],
+};
 export const looks = [
   "/reports",
   "/reports?view=favorites&from=2026-12-01&to=2026-12-31",
@@ -14,6 +19,9 @@ export const looks = [
   "/reports/production-and-income?View=Annual&from=2026-01-01&to=2026-12-31",
   "/reports/aging",
   "/reports/outstanding-insurance-claims",
+  "/reports/procedures-not-billed-to-insurance",
+  "/reports/claims-not-sent",
+  "/reports/unfinalized-insurance-payments",
   "/reports/referred-procedure-tracking",
 ];
 

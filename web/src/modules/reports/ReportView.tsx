@@ -6,8 +6,9 @@ import { isPrefOn, prefOf } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
 import { usePatient } from "../../app/patient";
-import { addressFor } from "../../app/places";
+import { addressFor, recordAt } from "../../app/places";
 import { troubleOf } from "../../app/problems";
+import { useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
 import { Button } from "../../ui/Button";
 import { PageHead } from "../../ui/Card";
@@ -76,7 +77,7 @@ function saidOf(run: Run, definition: Definition, names: Names, hasClinics: bool
 }
 
 /** What every report has whose list is only read. */
-const plain: Pick<Work, "useNames" | "useSheets"> = {
+const plain: Required<Pick<Work, "useNames" | "useSheets">> = {
   useNames: (names) => names,
   useSheets: ({ run }, { Report }, names) =>
     useMemo(
@@ -101,7 +102,8 @@ export function ReportView({
 }) {
   // One view shows one report as long as it lives, so its hooks stay the same.
   const work = works[definition.Report];
-  const { useNames, useSheets } = work ?? plain;
+  const { useNames, useSheets } = { ...plain, ...work };
+  const Filters = work?.Filters;
   const names = useNames(all);
   const today = useToday();
   const router = useRouter();
@@ -218,8 +220,8 @@ export function ReportView({
         )}
       </PageHead>
       <div className={styles.row}>
-        {work ? (
-          <work.Filters choices={choices} take={take} running={running} names={names} />
+        {Filters ? (
+          <Filters choices={choices} take={take} running={running} names={names} />
         ) : has(definition, "AsOf") ? (
           <div className={styles.asOf}>
             <DateField
@@ -240,7 +242,7 @@ export function ReportView({
             <PeriodRow range={range} onChange={(next) => take({ ...choices, range: next }, { replace: true })} />
           ))
         )}
-        {!work && said.map((one) => <Mark key={one}>{one}</Mark>)}
+        {!Filters && said.map((one) => <Mark key={one}>{one}</Mark>)}
         <span className={styles.end}>
           {at && (
             <span className={styles.quiet}>
@@ -252,7 +254,7 @@ export function ReportView({
           </Button>
         </span>
       </div>
-      {!work && run?.Notes.map((code) => notes[code] && <p key={code}>{notes[code]}</p>)}
+      {!Filters && run?.Notes.map((code) => notes[code] && <p key={code}>{notes[code]}</p>)}
       {words && (
         <div className={styles.going}>
           <Loading>{words}</Loading>
@@ -285,7 +287,12 @@ export function ReportView({
                         {sheet.title} <span className={styles.quiet}>{table.Count.toLocaleString("en-US")}</span>
                       </h2>
                     )}
-                    <TableOf table={table} sheet={sheet} name={run.Tables.length > 1 ? sheet.title : opening.title} />
+                    <TableOf
+                      report={definition.Report}
+                      table={table}
+                      sheet={sheet}
+                      name={run.Tables.length > 1 ? sheet.title : opening.title}
+                    />
                   </section>
                 )
               );
@@ -318,18 +325,41 @@ function Trouble({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   );
 }
 
-function TableOf({ table, sheet, name }: { table: Run["Tables"][number]; sheet: Sheet; name: string }) {
+/** A double click opens the claim, and in other reports the account. */
+const opensClaim = new Set(["ClaimsNotSent", "InsPendingSupplementals"]);
+
+function TableOf({
+  report,
+  table,
+  sheet,
+  name,
+}: {
+  report: string;
+  table: Run["Tables"][number];
+  sheet: Sheet;
+  name: string;
+}) {
   const { select } = usePatient();
   const router = useRouter();
   const at = table.Columns.findIndex(({ Key }) => Key === "PatNum");
+  const claimAt = table.Columns.findIndex(({ Key }) => Key === "ClaimNum");
+  const { missing } = useRights();
   const go = async (line: Line) => {
     const PatNum = line.cells[at];
     if (typeof PatNum !== "number") return;
     await select(PatNum);
     router.history.push(addressFor("account", "", PatNum) ?? "/");
   };
-  const menu = ([line]: readonly Line[]): MenuEntries =>
-    line && typeof line.cells[at] === "number" ? [{ text: "Go to Account", onSelect: () => void go(line) }] : [];
+  const openClaim = (line: Line) => {
+    const ClaimNum = line.cells[claimAt];
+    if (typeof ClaimNum === "number") router.history.push(recordAt("claim", ClaimNum) ?? "/");
+  };
+  const menu = ([line]: readonly Line[]): MenuEntries => [
+    ...(line && typeof line.cells[claimAt] === "number"
+      ? [{ text: "Open Claim", ...missing("ClaimView"), onSelect: () => openClaim(line) }]
+      : []),
+    ...(line && typeof line.cells[at] === "number" ? [{ text: "Go to Account", onSelect: () => void go(line) }] : []),
+  ];
   return (
     <div className={styles.list}>
       <Grid
@@ -340,7 +370,10 @@ function TableOf({ table, sheet, name }: { table: Run["Tables"][number]; sheet: 
         isSum={isSum}
         rowLook={lookOf}
         startsCompact
-        {...(at >= 0 && { menu, onOpen: (line: Line) => void go(line) })}
+        {...((at >= 0 || claimAt >= 0) && {
+          menu,
+          onOpen: opensClaim.has(report) ? openClaim : (line: Line) => void go(line),
+        })}
         empty="Nothing in this report with these choices."
       />
     </div>

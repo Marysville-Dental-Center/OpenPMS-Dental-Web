@@ -6,7 +6,7 @@ One page for the report windows of the Windows app: each has a window with quest
 [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383`.
 
 **Status.** 2027-01-01. Built, with its tests (`web/src/modules/reports`): choices, tables, sums, print, files, for the reports of `runReport` below, and the work in
-[Outstanding Insurance Claims](#outstanding-insurance-claims). Not built: the work that some other windows do in their list ([below](#not-here-yet)).
+[Outstanding Insurance Claims](#outstanding-insurance-claims), [Procedures Not Billed to Insurance](#procedures-not-billed-to-insurance), Claims Not Sent and [Unfinalized Insurance Payments](#unfinalized-insurance-payments). Not built: the work that some other windows do in their list ([below](#not-here-yet)).
 
 ## What the windows do
 
@@ -62,6 +62,35 @@ Operations: `assignClaimTrackings`, `updateClaimsCustomTracking`, `zeroOutClaims
 Other than in the Windows app: Update Custom Tracking changes the marked claims, and no longer all of the list; Zero Claims without a marked claim doesn't take the whole list. Who wants all of them
 presses Ctrl+A.
 
+## Procedures Not Billed to Insurance
+
+`/reports/procedures-not-billed-to-insurance` (`FormRpProcNotBilledIns`, `ProcsNotBilledGroups`). Marked procedures become claims with **New Claims**; the list is `ProcsList.tsx`, the panel
+`NewClaimsPanel.tsx`, the rules in `not-billed.ts`.
+
+| | Rule |
+|---|---|
+| Together on a claim | The procedures of one patient; with Automatically Group Procedures only those with the same claims made already, and of one clinic, or else of one place of service where the practice tells these apart |
+| Room on a claim | 4 different diagnoses, 12 on a medical claim; 7 procedures in Canada. The others go on the patient's next claim |
+| Not made | For a patient who no longer exists, and for what is dated before the permission reaches: that is said before anything is made |
+| Before | The panel says how many claims come of it at most |
+| While | One request for each group, with what is done so far; Stop ends it after the one under way. What the server asks, as about a procedure without a fee, is asked with the patient's name |
+| After | How many were made, and by patient's name what was not and why. Then the report runs again |
+
+Operation: `createClaimsFromProcedures`. The tick for the grouping begins as the practice has it, and holds for this visit: here it isn't saved for everybody, as closing the old window did.
+
+**Claims Not Sent** has the words of its window for type and status. A double click opens the claim there, and in Insurance Pending Supplementals.
+
+## Unfinalized Insurance Payments
+
+`/reports/unfinalized-insurance-payments` (`FormRpUnfinalizedInsPay`, here `PaymentsList.tsx`). The menu of a row, and a double click opens it:
+
+| Row | What can be done |
+|---|---|
+| A partial payment | Open Payment; Delete Payment, after a question, and as the payment is at that moment |
+| A claim that was received and is on no payment | Open Claim; Create Check, which attaches every amount that waits for a payment, and opens the new one. Where the practice finalizes only in batches, it says so |
+
+Operations: `createClaimPaymentBatch`, `getClaimPaymentEdit`, `deleteClaimPayment`.
+
 ## Not here yet
 
 These say so at their address, with the way in the Windows app.
@@ -77,8 +106,6 @@ In the Windows app only, for now:
 
 | Report | What one does in its list |
 |---|---|
-| Procedures Not Billed to Insurance | Create Claims |
-| Claims Not Sent, Insurance Pending Supplementals, Unfinalized Insurance Payments | Open the claim or the payment; create and delete payments |
 | Payment Plans Overcharged, Treatment Finder, Birthdays | Correct plans; letters, labels and postcards |
 | UDS+ | The file, and its setup |
 

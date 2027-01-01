@@ -53,7 +53,7 @@ const report = "OutstandingInsClaims";
 
 // ---- Names, columns -------------------------------------------------------------------------------------------------------------------
 
-const useNames: Work["useNames"] = (names) => {
+const useNames: NonNullable<Work["useNames"]> = (names) => {
   const { lists } = useLists("GroupPermissions", "UserGroupAttaches");
   return useMemo(
     () => (lists ? { ...names, users: usersFor(names.users, lists.GroupPermissions, lists.UserGroupAttaches) } : names),
@@ -78,7 +78,7 @@ function useDeliveries(isOn: boolean): (claim: Claim) => Delivery | undefined {
   );
 }
 
-const useSheets: Work["useSheets"] = ({ run }, _, names) => {
+const useSheets: NonNullable<Work["useSheets"]> = ({ run }, _, names) => {
   const { lists } = useLists("DisplayFields");
   const { isKnown, may } = useRights();
   const deliveryOf = useDeliveries(isKnown && (may("ClaimSend") || may("ClaimView")));

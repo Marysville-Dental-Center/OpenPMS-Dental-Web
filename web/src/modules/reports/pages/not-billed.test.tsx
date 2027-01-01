@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The reports in which claims and insurance payments are finished.
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test } from "vitest";
+import { Frame } from "../../../app/Frame";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { makeClaims } from "../made-up/claims.mjs";
+import { definitionList, run } from "../made-up/runs.mjs";
+import { type Answers, type Asked, refuse, serve } from "../testing";
+
+giveSizes();
+
+const today = "2027-01-12";
+let asked: Asked[];
+let answers: Answers;
+let granted: object[];
+const made = () => asked.filter(({ name }) => name === "POST /claims/FromProcedures").map(({ body }) => body);
+
+beforeEach(() => {
+  cleanup();
+  const claims = makeClaims(today);
+  granted = [
+    { PermType: "Reports" },
+    { PermType: "ClaimView" },
+    { PermType: "InsPayCreate" },
+    { PermType: "NewClaimsProcNotBilled", DateLimit: "2027-01-01" },
+  ];
+  answers = { "GET /reports": definitionList };
+  for (const report of ["ProcsNotBilled", "ClaimsNotSent", "UnfinalizedInsPay", "InsPendingSupplementals"])
+    answers[`POST /reports/${report}/Run`] = (body) => run(report, body, today, claims);
+  for (const [name, answer] of Object.entries(claims.routes)) answers[name] = (given) => answer({ given });
+  asked = serve(
+    () => granted,
+    () => answers,
+    {
+      Prefs: [
+        ["EasyNoClinics", "1"],
+        ["EasyHidePublicHealth", "1"],
+        ["ClearinghouseDefaultDent", "1"],
+        ["ClaimProcsNotBilledToInsAutoGroup", "1"],
+      ].map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
+    },
+  );
+});
+
+const start = async (slug: string, title: string) => {
+  history.replaceState(null, "", `/reports/${slug}`);
+  render(<Frame />);
+  return await screen.findByRole("grid", { name: title });
+};
+const notBilled = (query = "") =>
+  start(`procedures-not-billed-to-insurance${query}`, "Procedures Not Billed to Insurance");
+const press = (name: string, at: HTMLElement = document.body) =>
+  fireEvent.click(within(at).getByRole("button", { name }));
+const all = (grid: HTMLElement) => fireEvent.click(within(grid).getByRole("checkbox", { name: "Select all" }));
+const panel = () => screen.findByRole("complementary", { name: "New Claims" });
+
+test("marked procedures become claims, one request for each that goes together", async () => {
+  const grid = await notBilled();
+  // What the claims are grouped by isn't for reading.
+  expect(within(grid).queryByText("Coverages")).toBeNull();
+  all(grid);
+  press("New Claims");
+  const beside = await panel();
+  expect(within(beside).getByText(/up to 5 claims/)).toBeTruthy();
+  expect(made()).toEqual([]);
+  await expectNoAxeFaults();
+  press("Create Claims", beside);
+  expect(await within(beside).findByText("Number of claims created: 5")).toBeTruthy();
+  expect(made().map((body) => body?.ProcNums)).toEqual([[9601, 9602], [9603], [9604], [9605]]);
+  expect(made()[2]).toMatchObject({ PatNum: 915, HasPriClaim: true, HasSecClaim: false, Source: "ProcNotBilled" });
+  expect(await screen.findByText("No procedures in this period that aren't billed.")).toBeTruthy();
+});
+
+test("the server's questions are asked, and what it refuses stands by the patient's name", async () => {
+  const usual = answers["POST /claims/FromProcedures"];
+  answers["POST /claims/FromProcedures"] = (body) => {
+    if (body.PatNum === 914) return refuse(422, "claim_not_made", { detail: "The plan is set not to bill." });
+    if (body.PatNum !== 912 || body.Answers) return usual?.(body);
+    const choices = [
+      { value: "Yes", label: "Yes" },
+      { value: "No", label: "No" },
+    ];
+    return refuse(409, "question", {
+      question: { code: "zero_fee_procedures", text: "One has no fee. Go on?", choices },
+    });
+  };
+  all(await notBilled());
+  press("New Claims");
+  press("Create Claims", await panel());
+  const question = await screen.findByRole("dialog");
+  expect(within(question).getByText("One has no fee. Go on?")).toBeTruthy();
+  press("Yes", question);
+  const beside = await panel();
+  expect(await within(beside).findByText("Number of claims created: 3")).toBeTruthy();
+  expect(made()[1]).toMatchObject({ ProcNums: [9601, 9602], Answers: { zero_fee_procedures: "Yes" } });
+  expect(within(beside).getByText(/^Testcase, Kim: .*The plan is set not to bill\./)).toBeTruthy();
+});
+
+test("nothing is made for what is dated before the permission reaches", async () => {
+  all(await notBilled("?from=2026-12-01&to=2026-12-31"));
+  press("New Claims");
+  expect(await screen.findByText(/all procedure dates extend past the lock date/)).toBeTruthy();
+  expect(screen.queryByRole("complementary", { name: "New Claims" })).toBeNull();
+});
+
+test("Claims Not Sent: the words of the window, and a double click opens the claim", async () => {
+  const grid = await start("claims-not-sent", "Claims Not Sent");
+  expect(within(grid).getAllByText("WaitQ")).toHaveLength(2);
+  expect(within(grid).getByText("Hold").closest("[role=row]")?.textContent).toContain("Sec");
+  fireEvent.doubleClick(within(grid).getByText("Hold"));
+  await waitFor(() => expect(location.pathname).toBe("/claims/9452"));
+});
+
+const menuOf = (row: HTMLElement) => fireEvent.contextMenu(row);
+const choose = (name: string) => fireEvent.click(screen.getByRole("menuitem", { name }));
+
+test("a payment that isn't finished is opened or deleted, and for a claim one is made", async () => {
+  const saved = (word: string) => asked.filter(({ name }) => name.startsWith(word) && !name.endsWith("/Run"));
+  answers["GET /claimpayments/88/Edit"] = () => ({ ClaimPayment: { ClaimPaymentNum: 88, ETag: '"p88"' } });
+  answers["DELETE /claimpayments/88"] = () => refuse(409, "in_use", { title: "An EOB is attached" });
+  answers["POST /claimpayments/Batch"] = () => ({ ClaimPaymentNum: 91 });
+  const grid = await start("unfinalized-insurance-payments", "Unfinalized Insurance Payments");
+  const payment = within(grid).getByText("Mockup, Ada (one of 3 patients)");
+  menuOf(payment);
+  choose("Delete Payment");
+  press("Delete", await screen.findByRole("dialog"));
+  await waitFor(() => expect(saved("DELETE").map(({ name }) => name)).toEqual(["DELETE /claimpayments/88"]));
+  // It is still there, and the report says so.
+  await waitFor(() => expect(asked.filter(({ name }) => name.endsWith("/Run"))).toHaveLength(2));
+
+  menuOf(within(grid).getByText("Stencil, Dan"));
+  choose("Create Check");
+  await waitFor(() => expect(location.search).toBe("?payment=91&new=1"));
+  expect(saved("POST /claimpayments").map(({ body }) => body)).toEqual([
+    { FinalizeClaimNum: 9470, Source: "UnfinalizedInsPay" },
+  ]);
+});
+
+test("a pending supplemental says whether too much or too little was paid", async () => {
+  const grid = await start("insurance-pending-supplementals", "Insurance Pending Supplementals");
+  expect(within(grid).getByText("-12.50").closest("[role=row]")?.textContent).toContain("Overpaid");
+  expect(within(grid).getByText("45.00").closest("[role=row]")?.textContent).toContain("Underpaid");
+});

@@ -39,6 +39,10 @@ const silent: ReadonlySet<Kind> = new Set<Kind>([
 const inner = new Set(["FKey", "LineOrder", "ScreenGroupOrder", "IsFee", "IsNetIncome", "IsOpening"]);
 /** Another form of a name that stands there already, for files. */
 const again = new Set(["PatientFullName", "GuarantorFullName"]);
+/** Only for the work in the list: how procedures go together on a claim. */
+const ofWork: Readonly<Record<string, readonly string[]>> = {
+  ProcsNotBilled: ["PlaceService", "DiagnosticCodes", "Coverages", "ClaimsMade"],
+};
 /** What says whose number it is. */
 const saidBy: Readonly<Record<string, readonly string[]>> = {
   PatNum: ["Patient", "LName"],
@@ -50,7 +54,8 @@ const saidBy: Readonly<Record<string, readonly string[]>> = {
 const withNumber = new Set(["PatPortionUncollected", "PatientsSharingEmail", "FinanceCharge"]);
 
 export function isShown(report: string, { Key, Kind }: ReportColumn, keys: ReadonlySet<string>): boolean {
-  if (silent.has(Kind) || inner.has(Key) || (again.has(Key) && keys.size > 1)) return false;
+  if (silent.has(Kind) || inner.has(Key) || ofWork[report]?.includes(Key) || (again.has(Key) && keys.size > 1))
+    return false;
   if (Kind === "Number" && Key.endsWith("Num")) return false;
   if (Key === "PatNum" && withNumber.has(report)) return true;
   return !saidBy[Key]?.some((other) => keys.has(other));
@@ -60,7 +65,16 @@ const money = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximum
 const plain = new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 });
 const month = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 /** Texts that are codes of the API and not somebody's words. */
-const coded = new Set(["Type", "LinkType", "PatStatus", "Gender", "ClaimType", "AcctType", "PreferRecallMethod"]);
+const coded = new Set([
+  "Type",
+  "LinkType",
+  "PatStatus",
+  "Gender",
+  "ClaimType",
+  "ClaimStatus",
+  "AcctType",
+  "PreferRecallMethod",
+]);
 
 const clock = (text: string): string => timeText(Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5)));
 
@@ -97,7 +111,7 @@ function one({ Key, Kind }: ReportColumn, value: unknown, names: Names): string 
     case "FeeSchedule":
       return names.feeSchedule(Number(value));
     default:
-      return coded.has(Key) ? valueName("", String(value)) : String(value);
+      return coded.has(Key) ? valueName(Key, String(value)) : String(value);
   }
 }
 
@@ -150,6 +164,40 @@ export function linesOf(table: Table, names: Names): readonly Line[] {
 
 export const isSum = (line: Line): boolean => line.sums !== undefined;
 
+type Adjust = (
+  columns: readonly Column<Line>[],
+  cellOf: (line: Line, key: string) => unknown,
+) => readonly Column<Line>[];
+/** What a window said in its own way. */
+const adjusts: Readonly<Record<string, Adjust>> = {
+  // The sign of the amount in a word.
+  InsPendingSupplementals: (columns, cellOf) =>
+    columns.flatMap((column) =>
+      column.id === "Amount"
+        ? [
+            {
+              id: "Kind",
+              head: "Type",
+              width: 90,
+              text: (line: Line) => (line.sums ? "" : Number(cellOf(line, "Amount")) < 0 ? "Overpaid" : "Underpaid"),
+            },
+            column,
+          ]
+        : [column],
+    ),
+  UnfinalizedInsPay: (columns, cellOf) =>
+    columns
+      .filter(({ id }) => id !== "PatCount")
+      .map((column) => {
+        if (column.id !== "Patient") return column;
+        const text = (line: Line) => {
+          const count = Number(cellOf(line, "PatCount"));
+          return column.text(line) + (count > 1 ? ` (one of ${count} patients)` : "");
+        };
+        return { ...column, text, sortBy: text };
+      }),
+};
+
 /** `isAll`: also those that only carry a number, for a list that picks its columns itself. */
 export function columnsOf(report: string, table: Table, names: Names, isAll = false): readonly Column<Line>[] {
   const keys = new Set(table.Columns.map(({ Key }) => Key));
@@ -161,7 +209,7 @@ export function columnsOf(report: string, table: Table, names: Names, isAll = fa
   const isText = ({ Key, Kind }: ReportColumn) => Kind === "Text" && narrow[Key] === undefined;
   // Only amounts: then they share the room, and the last one doesn't stand far away from the others.
   const isEven = !shown.some(({ column }) => isText(column));
-  return shown.map(({ column, at }): Column<Line> => {
+  const columns = shown.map(({ column, at }): Column<Line> => {
     const { Key, Kind } = column;
     const sum = table.Sums[Key];
     const head = headOf(report, Key);
@@ -191,4 +239,6 @@ export function columnsOf(report: string, table: Table, names: Names, isAll = fa
       ...(hasSums && (Key === first ? { total: "Totals" } : sum !== undefined && { total: one(column, sum, names) })),
     };
   });
+  const at = new Map(table.Columns.map(({ Key }, index) => [Key, index]));
+  return adjusts[report]?.(columns, ({ cells }, key) => cells[at.get(key) ?? -1]) ?? columns;
 }

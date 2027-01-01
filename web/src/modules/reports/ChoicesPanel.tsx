@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The questions of the old window before a report, in a panel beside it. What the last run took stands in the fields.
 import { useState } from "react";
+import { isPrefOn } from "../../app/lists";
 import { Button } from "../../ui/Button";
 import { useToday } from "../../ui/dates";
 import { CheckField, ChoiceField, TextField } from "../../ui/Field";
@@ -52,8 +53,13 @@ export function ChoicesPanel({
     onDone(choices);
     onClose();
   };
+  const hasMedical = isPrefOn(names.lists.Prefs, "ShowFeatureMedicalInsurance");
   const options = definition.Options.filter(
-    ({ Name, Kind }) => Kind !== "Conditions" && Kind !== "Numbers" && (hasClinics || !ofClinics.has(Name)),
+    ({ Name, Kind }) =>
+      Kind !== "Conditions" &&
+      Kind !== "Numbers" &&
+      (hasClinics || !ofClinics.has(Name)) &&
+      (hasMedical || Name !== "IncludeMedical"),
   );
   const isRange = has(definition, "DateFrom");
   return (

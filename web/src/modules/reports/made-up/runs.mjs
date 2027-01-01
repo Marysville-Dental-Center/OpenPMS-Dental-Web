@@ -119,6 +119,59 @@ const definitions = [
     [],
     [table("Patients", "PatNum:Patient Patient:Text AddrNote:Text MedUrgNote:Text")],
   ),
+  definition(
+    "ClaimsNotSent",
+    "DateFrom:Today-7 DateTo:Today ClinicNums PatNums",
+    [option("Claims", "Choice", { Values: ["All", "Primary", "Secondary", "Holding"], Default: "All" })],
+    [
+      table(
+        "Claims",
+        "ClaimNum:Claim PatNum:Patient Patient:Text Date:Date ClaimType:Text ClaimStatus:Text Carrier:Text ProcCodes:Text[] Amount:Money+",
+      ),
+    ],
+  ),
+  definition(
+    "InsPendingSupplementals",
+    "DateFrom DateTo ClinicNums PatNums",
+    [option("Supplementals", "Choice", { Values: ["All", "Overpaid", "Underpaid"], Default: "All" })],
+    [
+      table(
+        "ClaimProcs",
+        "ClaimProcNum:Number ClaimNum:Claim PatNum:Patient Patient:Text ProcNum:Procedure Date:Date Carrier:Text DateSent:Date Amount:Money+",
+      ),
+    ],
+  ),
+  definition(
+    "UnfinalizedInsPay",
+    "ClinicNums PatNums Text",
+    [option("Payments", "Choice", { Values: ["All", "PartialPayment", "UnfinalizedPayment"], Default: "All" })],
+    [
+      table(
+        "Payments",
+        "Type:Text ClaimPaymentNum:ClaimPayment ClaimNum:Claim PatCount:Count PatNum:Patient Patient:Text Carrier:Text Date:Date DateService:Date Amount:Money",
+      ),
+    ],
+  ),
+  definition(
+    "ProcsNotBilled",
+    "DateFrom:Today DateTo:Today ClinicNums PatNums",
+    [
+      option("IncludeMedical", "YesNo"),
+      option("BeforeInsurance", "Choice", {
+        Values: ["Exclude", "Include", "WithinEffectiveDates"],
+        Default: "Exclude",
+      }),
+      option("IncludeInProcess", "YesNo"),
+      option("ProcCodes", "Text"),
+      option("ProcCodesAre", "Choice", { Values: ["Only", "Excluded"], Default: "Only" }),
+    ],
+    [
+      table(
+        "Procedures",
+        "ProcNum:Procedure PatNum:Patient Patient:Text IsInProcess:YesNo Date:Date ProcCode:Text Descript:Text ProvNum:Provider PlaceService:Text Fee:Money+ DiagnosticCodes:Text[] Coverages:Text[] ClaimsMade:Text[]",
+      ),
+    ],
+  ),
   definition("OutstandingInsClaims", "DateFrom DateTo:Today-30 ClinicNums ProvNums PatNums Text", claimOptions, [
     table("Claims", claimColumns),
   ]),
@@ -230,7 +283,51 @@ const rows = {
       const estimate = at % 3 === 0 ? sum / 2 : 0;
       return [...person(at), ...parts, sum, estimate, sum - estimate, at % 5 === 4 ? null : addDays(asOf, -at * 9)];
     }),
-  Claims: ({ claims, body }) => claims.rows(body).map((row) => Object.values(row)),
+  Claims: ({ claims, body, report, to }) =>
+    report === "OutstandingInsClaims"
+      ? claims.rows(body).map((row) => Object.values(row))
+      : ["W", "U", "H", "I", "W"].map((status, at) => [
+          9_450 + at,
+          ...person(at),
+          addDays(to, -at),
+          status === "H" ? "S" : "P",
+          status,
+          "Example Dental Plan",
+          at % 2 ? ["EX001"] : ["EX001", "EX002"],
+          112.5 + at * 20,
+        ]),
+  ClaimProcs: () =>
+    [45, -12.5].map((amount, at) => [
+      9_500 + at,
+      9_460 + at,
+      ...person(at),
+      9_510 + at,
+      "2026-12-04",
+      "Example Dental Plan",
+      "2026-12-07",
+      amount,
+    ]),
+  Payments: () => [
+    ["PartialPayment", 88, null, 3, ...person(0), "Example Dental Plan", "2026-12-21", "2026-12-04", 350],
+    ["UnfinalizedPayment", null, 9_470, 1, ...person(3), "Sample Insurance", "2026-12-22", "2026-12-08", 112.4],
+  ],
+  Procedures: ({ claims, to }) =>
+    claims
+      .notBilled()
+      .map(([ProcNum, at, code, place, diagnoses, coverages, made, fee]) => [
+        ProcNum,
+        ...person(at),
+        false,
+        to,
+        code,
+        "Example procedure",
+        1 + (at % 2),
+        place,
+        fee,
+        diagnoses,
+        coverages,
+        made,
+      ]),
   Patients: ({ text }) => [[...person(0), `Gate code 0000 (${text})`, null]],
 };
 const shownIn = { Daily: "Transactions", Monthly: "Days", Annual: "Months", Provider: "Providers" };
@@ -249,6 +346,7 @@ export function run(report, body, today, claims = makeClaims(today)) {
   const asked = {
     body,
     claims,
+    report,
     from: body.DateFrom ?? today,
     to: body.DateTo ?? body.DateFrom ?? today,
     asOf: body.AsOf ?? today,

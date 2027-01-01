@@ -5,6 +5,8 @@ import { claims } from "./ClaimsList";
 import type { Choices, Definition } from "./choices";
 import type { Sheet } from "./file";
 import type { Names } from "./names";
+import { unfinalized } from "./PaymentsList";
+import { notBilled } from "./ProcsList";
 import type { Running } from "./run";
 
 export interface FiltersProps {
@@ -24,11 +26,15 @@ export interface ListProps {
 
 export interface Work {
   /** The names one can choose from, where they are fewer than in other reports. */
-  useNames: (names: Names) => Names;
-  useSheets: (running: Running, definition: Definition, names: Names) => readonly Sheet[];
+  useNames?: (names: Names) => Names;
+  useSheets?: (running: Running, definition: Definition, names: Names) => readonly Sheet[];
   /** In place of the period and of what the run took. */
-  Filters: ComponentType<FiltersProps>;
+  Filters?: ComponentType<FiltersProps>;
   List: ComponentType<ListProps>;
 }
 
-export const works: Readonly<Record<string, Work>> = { OutstandingInsClaims: claims };
+export const works: Readonly<Record<string, Work>> = {
+  OutstandingInsClaims: claims,
+  ProcsNotBilled: notBilled,
+  UnfinalizedInsPay: unfinalized,
+};
