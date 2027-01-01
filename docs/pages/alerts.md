@@ -27,6 +27,7 @@ with what the main window does for it (`FormOpenDental.menuItemAlerts_Click`, `O
 | The five parts | By the page that Open leads to; what opens nothing is under Jobs and system. Each counts what is new | `target.ts` |
 | Mine | What waits for this user, or for the provider whom they are | `alerts.ts` |
 | Open | Leads to what the alert speaks of: by its action, its code, its resource, its run, its job, in this order. The program's own is read with that; online payments only by who may take them in. The page says which permission it needs | `target.ts`, `useAlerts.ts` |
+| The clinic | With clinics one chooses whose alerts are shown beside those for every clinic and for oneself. Somebody who is limited to clinics begins with their first one, also at the bell | `useAlerts.ts` |
 | Names | "claim 4471" stands there by its name, and opens with a click in the details. What one may not know keeps its number | `names.ts` |
 | View Details | All that it says, when and how often, who acknowledged it and with which note, and the numbers for support | `AlertPanel.tsx` |
 | Several at once | **Acknowledge** deletes the program's that can be deleted, after the question, marks the others as read, and acknowledges the workflow's with one note | `useAlerts.ts` |
@@ -41,7 +42,6 @@ with what the main window does for it (`FormOpenDental.menuItemAlerts_Click`, `O
 
 | What | Why |
 |---|---|
-| The alerts of a chosen clinic | The page has no choice of a clinic yet. Until then it shows those of the headquarters, those for every clinic and those for this person |
 | Windows that aren't pages yet | Open leads to the page that says where it is in the Windows app. A delivery, a mailing and a payer's site open the list that they are in |
 | Windows of services that Open PMS doesn't have | They opened nothing in the Windows app either. The button says so |
 | The notice that this computer's program is old | The page says itself when a new version is ready |

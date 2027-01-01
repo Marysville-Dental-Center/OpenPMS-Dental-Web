@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The alerts as they are now, and what one does with them. What goes wrong is said, and nothing goes out again by itself.
-import { useRouter } from "@tanstack/react-router";
+import { useLocation, useRouter } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
+import { useClinics } from "../../../app/clinics";
 import { useInPractice } from "../../../app/clock";
 import { useApi } from "../../../app/data";
 import { wordsFor } from "../../../app/form";
@@ -26,15 +27,30 @@ import { keyText, labelled, type Names, referencesOf, unnamed } from "./names";
 
 const noItems: readonly Program[] = [];
 const noAlerts: readonly Workflow[] = [];
-const mine = {};
 // The server decides who sees which one.
 const forMe = { Query: { ForCaller: true, Limit: 1000 } };
 /** So many the server names at a time. */
 const most = 500;
 
+/**
+ * Whose alerts they are beside those for every clinic and for this person: of the clinic chosen on the page of the alerts, also for the panel
+ * beside it. Anywhere else, as at the bell, of none; of somebody who is limited to clinics their first one.
+ */
+export function useAlertClinic(): number | null {
+  const clinics = useClinics(useLists("Clinics", "Prefs").lists);
+  const usual = clinics?.isOn && clinics.isRestricted ? (clinics.shown[0]?.ClinicNum ?? null) : null;
+  const chosen = useLocation({
+    select: ({ pathname, searchStr }) =>
+      pathname === "/alerts" ? Number(new URLSearchParams(searchStr).get("clinic")) || null : null,
+  });
+  return chosen ?? usual;
+}
+
 /** Both reads, the same for the bell and the page. The one doesn't wait for the other. */
 export function useAlertReads({ isOn = true } = {}) {
-  const program = useApi("getMyAlertItems", mine, { isOn });
+  const clinic = useAlertClinic();
+  const inputs = useMemo(() => (clinic ? { Query: { ClinicNum: clinic } } : {}), [clinic]);
+  const program = useApi("getMyAlertItems", inputs, { isOn });
   const workflow = useApi("listWorkflowAlerts", forMe, { isOn, old: { types: ["workflow.alert.*"] } });
   return { program, workflow };
 }

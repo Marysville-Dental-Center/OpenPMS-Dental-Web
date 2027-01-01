@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One task beside the page: read it, write a note, say that it is done, answer, send it on. Everything else is on its page.
+
 import { useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { AutoNotePanel } from "../../app/AutoNote";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
@@ -12,16 +14,16 @@ import { type Screen, useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { fromArgb } from "../../ui/colors";
-import { NoteField } from "../../ui/Field";
 import { Face, Status } from "../../ui/Mark";
 import { MenuButton } from "../../ui/Menu";
 import { Panel } from "../../ui/Panel";
 import { Failed, Loading } from "../../ui/States";
+import { type AskedNote, AutoNoteField } from "./AutoNoteField";
 import { type Editing, type Practice, userName } from "./answers";
 import { ChooseList } from "./ChooseList";
 import { useDoes } from "./does";
 import { copyText, noInboxOfTheirs, prioritiesOf, replyTo, wordsOf } from "./edit";
-import { Notes } from "./Notes";
+import { type KeptNote, Notes } from "./Notes";
 import { isGone } from "./reading";
 import { aboutWords } from "./rowsOf";
 import styles from "./Tasks.module.css";
@@ -91,6 +93,9 @@ function One({
   const [note, setNote] = useState("");
   const [fault, setFault] = useState<string | null>(null);
   const [isSendingTo, setSendingTo] = useState(false);
+  /** The composer takes the place of the panel, and what is typed in a note that is being changed waits here. */
+  const [asked, setAsked] = useState<AskedNote | null>(null);
+  const kept = useRef<KeptNote | null>(null);
   const field = useRef<HTMLDivElement>(null);
   useUnsaved(note.trim() !== "");
   const own: Screen = { name: "getTaskEdit", inputs: { Path: { TaskNum } } };
@@ -169,6 +174,7 @@ function One({
   const log = useSave("logTaskAction");
   const isBusy = does.isSaving || write.isSaving;
 
+  if (asked) return <AutoNotePanel text={asked.text} onInsert={asked.insert} onClose={() => setAsked(null)} />;
   if (isSendingTo)
     return (
       <Panel title="Send to" about={text.slice(0, 80)} onClose={onClose} isUnsaved={note.trim() !== ""}>
@@ -275,9 +281,10 @@ function One({
           page.
         </p>
       )}
-      <Notes {...{ data, practice, screens }} />
+      <Notes {...{ data, practice, screens, kept }} onAutoNote={setAsked} />
       <div ref={field}>
-        <NoteField
+        <AutoNoteField
+          onAutoNote={setAsked}
           label="Add a note"
           rows={3}
           value={note}

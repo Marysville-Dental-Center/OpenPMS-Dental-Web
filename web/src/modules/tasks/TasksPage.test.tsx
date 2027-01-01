@@ -163,6 +163,42 @@ test("a new task for the open list, about a patient", async () => {
   await screen.findByRole("button", { name: /^Call her/ });
 });
 
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const compose = async (answer: string) => {
+  fireEvent.click(await screen.findByLabelText("Select Auto Note"));
+  fireEvent.click(await screen.findByRole("option", { name: "Call back" }));
+  fireEvent.click(await screen.findByRole("radio", { name: answer }));
+  press("Insert");
+};
+
+test("an auto note goes into a new task, and what was chosen and typed stays", async () => {
+  const { last } = openAt("/tasks?list=110");
+  await screen.findByRole("list", { name: "Front desk" });
+  press("Add Task");
+  const text = await screen.findByLabelText(/^Description/);
+  fireEvent.change(text, { target: { value: "Ann Sample. " } });
+  press("Auto Note, Description");
+  await compose("nobody there");
+  expect(await screen.findByLabelText(/^Description/)).toHaveProperty("value", "Ann Sample. Called, nobody there.");
+  press("Save");
+  await waitFor(() =>
+    expect(last("POST /api/v1/tasks")?.body).toMatchObject({ Descript: "Ann Sample. Called, nobody there." }),
+  );
+});
+
+test("a note that is being changed comes back from the composer as it was typed, and a prompt that is open can be answered", async () => {
+  const { last } = openAt("/tasks");
+  fireEvent.click(within(await row(/insurance card/)).getByRole("button", { name: /^Ask about/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Change the note of R. Muster" }));
+  fireEvent.change(screen.getByLabelText("Note"), { target: { value: 'Was [Prompt:"Reached"]' } });
+  press("Edit Auto Note, Note");
+  fireEvent.click(await screen.findByRole("radio", { name: "spoke with them" }));
+  press("Save");
+  expect(await screen.findByLabelText("Note")).toHaveProperty("value", "Was spoke with them");
+  press("Save note");
+  await waitFor(() => expect(last("PUT /api/v1/tasknotes/{}")?.body).toMatchObject({ Note: "Was spoke with them" }));
+});
+
 test("options are kept for the person, the filter for the list", async () => {
   const { last } = openAt("/tasks");
   await rows("Inbox of Fran Dummy");

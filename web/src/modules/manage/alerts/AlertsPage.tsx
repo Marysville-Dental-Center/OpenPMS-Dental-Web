@@ -2,12 +2,14 @@
 // Alerts: all in one list, in its five parts by what there is to do (FormAlerts; docs/pages/alerts.md).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
+import { useLists } from "../../../app/lists";
 import { troubleOf } from "../../../app/problems";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
-import { CheckField } from "../../../ui/Field";
+import { CheckField, ChoiceField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
@@ -17,7 +19,7 @@ import { Failed, Loading } from "../../../ui/States";
 import styles from "./Alerts.module.css";
 import { isMine, type Line, readText } from "./alerts";
 import type { Tab } from "./target";
-import { useAlerts, useForWhom, useWhen } from "./useAlerts";
+import { useAlertClinic, useAlerts, useForWhom, useWhen } from "./useAlerts";
 import { useDoing } from "./useDoing";
 
 const tabs: readonly { value: Tab | "all"; name: string }[] = [
@@ -38,6 +40,8 @@ export function AlertsPage() {
   const when = useWhen();
   const forWhom = useForWhom();
   const doing = useDoing(refetch);
+  const clinic = useAlertClinic();
+  const clinics = useClinics(useLists("Clinics", "Prefs").lists);
   const [selected, setSelected] = useState(nobody);
   const tab = tabs.find(({ value }) => value === address.tab)?.value ?? "all";
   const own = { UserNum: me?.UserNum ?? 0, ProvNum: me?.ProvNum ?? null };
@@ -131,6 +135,21 @@ export function AlertsPage() {
         title="Alerts"
         actions={
           <>
+            {clinics?.isOn && clinics.choices().length > 0 && (
+              <ChoiceField
+                label="Clinic"
+                labelHidden
+                value={clinic ?? 0}
+                choices={[
+                  ...(clinics.may(null) ? [{ value: 0, text: "No clinic" }] : []),
+                  ...clinics.choices(clinic).filter((one) => !one.isHidden || one.value === clinic),
+                ]}
+                onChange={(num) => {
+                  setSelected(nobody);
+                  setAddress({ clinic: num ? String(num) : undefined });
+                }}
+              />
+            )}
             <CheckField
               label="Mine"
               checked={Boolean(address.mine)}

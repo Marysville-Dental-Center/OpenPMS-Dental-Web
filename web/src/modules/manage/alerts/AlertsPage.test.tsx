@@ -181,3 +181,26 @@ test("what a colleague raises or settles shows by itself", async () => {
   hear("workflow.alert.cleared", { Key: 5 });
   await waitFor(() => expect(screen.queryByText("Stock is low")).toBeNull());
 });
+
+const two = [
+  { ClinicNum: 1, Abbr: "North", Description: "North", ItemOrder: 0, IsHidden: false },
+  { ClinicNum: 2, Abbr: "South", Description: "South", ItemOrder: 1, IsHidden: false },
+];
+
+test("with clinics one chooses whose alerts; somebody who is limited to one begins with it", async () => {
+  const prefs = { EasyNoClinics: "0" };
+  const { asked } = openAt("/alerts", { has, prefs, clinics: two });
+  const choice = await screen.findByLabelText("Clinic");
+  const last = () => asked.filter(({ name }) => name === "GET /alertitems/Mine").at(-1)?.query;
+  await waitFor(() => expect(last()).toEqual({}));
+  fireEvent.change(choice, { target: { value: "2" } });
+  await waitFor(() => expect(last()).toEqual({ ClinicNum: "2" }));
+  const limited = openAt("/alerts", { has, prefs, clinics: two, limits: { IsRestricted: true, ClinicNums: [2] } });
+  expect(await screen.findByLabelText("Clinic")).toBeTruthy();
+  expect(screen.queryByRole("option", { name: "No clinic" })).toBeNull();
+  await waitFor(() =>
+    expect(limited.asked.filter(({ name }) => name === "GET /alertitems/Mine").at(-1)?.query).toEqual({
+      ClinicNum: "2",
+    }),
+  );
+});

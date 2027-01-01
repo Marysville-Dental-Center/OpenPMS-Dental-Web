@@ -42,6 +42,9 @@ export interface Office {
   has: readonly string[];
   prefs: Record<string, string>;
   EmployeeNum: number | null;
+  /** With `prefs.EasyNoClinics` "0". */
+  clinics: readonly object[];
+  limits: { IsRestricted?: boolean; ClinicNums: readonly number[] };
   /** Whether stock is tracked. */
   isTracking: boolean;
   /** Before the made-up office answers: a body, a refusal thrown, or an answer that is lost (`lose`). */
@@ -66,6 +69,8 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     has: ["ManageModule", "TimecardsEditAll"],
     prefs: { ClockEventAllowBreak: "1", TimecardSecurityEnabled: "1", EasyHidePublicHealth: "1" },
     EmployeeNum: 1,
+    clinics: [],
+    limits: { ClinicNums: [] },
     isTracking: true,
     instead: () => undefined,
     ...given,
@@ -112,6 +117,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     Programs: () => [{ ProgName: "PostcardMania", Enabled: true }],
     Userods: () => users,
     Providers: () => [{ ProvNum: 3, Abbr: "DrExample" }],
+    Clinics: () => office.clinics,
   };
   const plain: Record<string, (one: Asked) => unknown> = {
     "GET /app/session": () => ({
@@ -126,7 +132,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     "GET /auth/me": () => ({
       User: { ...User, EmployeeNum: office.EmployeeNum, ProvNum: 3 },
       Permissions: office.has.map((PermType) => ({ PermType })),
-      Clinics: { Enabled: false, ClinicNums: [] },
+      Clinics: { Enabled: office.clinics.length > 0, ...office.limits },
       Locks: { AccountingLockDate: accounting.lock() },
     }),
     "GET /capabilities": () => ({ TimeZone: "America/Los_Angeles" }),

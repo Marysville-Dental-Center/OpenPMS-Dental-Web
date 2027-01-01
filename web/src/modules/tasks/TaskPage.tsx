@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One task as a page: all its fields, notes, attachments, readers and history (FormTaskEdit.cs, FormTaskSubscribers.cs).
+
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { AutoNotePanel } from "../../app/AutoNote";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
 import { useSidePanel, useUnsaved } from "../../app/panel";
@@ -13,7 +15,6 @@ import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Card, Facts, PageHead } from "../../ui/Card";
 import { useAsk } from "../../ui/Dialog";
-import { NoteField } from "../../ui/Field";
 import { useKeys } from "../../ui/keys";
 import { Mark } from "../../ui/Mark";
 import { MenuButton } from "../../ui/Menu";
@@ -21,6 +22,7 @@ import { Panel } from "../../ui/Panel";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { AboutField } from "./About";
 import { Attachments, attachFault } from "./Attachments";
+import { type AskedNote, AutoNoteField } from "./AutoNoteField";
 import { type Editing as Data, type Practice, userName } from "./answers";
 import { ChooseList } from "./ChooseList";
 import { useDoes } from "./does";
@@ -117,6 +119,8 @@ function Fill({
   const how = howOf(practice);
   const { missing } = useRights();
   const { open, close } = useSidePanel();
+  const compose = ({ text, insert }: AskedNote) =>
+    void open(<AutoNotePanel text={text} onInsert={insert} onClose={close} />, { name: "auto note" });
   // What one began with. A colleague's change doesn't fill the fields anew under one's hands: a line says so.
   const [start] = useState(data);
   const [etag, setEtag] = useState(data.TaskETag);
@@ -336,11 +340,18 @@ function Fill({
       <div className={styles.task}>
         <div className={styles.column}>
           <Card title="What to do" icon="tasks">
-            <TextPart {...shared} wasDone={wasDone} readOnly={readOnly || !May.EditDescription} hasShort />
+            <TextPart
+              {...shared}
+              wasDone={wasDone}
+              readOnly={readOnly || !May.EditDescription}
+              hasShort
+              onAutoNote={compose}
+            />
           </Card>
           <Card title="Notes" icon="edit">
-            <Notes {...{ data, practice, screens }} onChanged={noteSaved} />
-            <NoteField
+            <Notes {...{ data, practice, screens }} onChanged={noteSaved} onAutoNote={compose} />
+            <AutoNoteField
+              onAutoNote={compose}
               label="Write a note"
               rows={3}
               value={note}

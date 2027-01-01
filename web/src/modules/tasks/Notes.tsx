@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The notes of a task, the oldest first. Who may change one does it in its place (FormTaskNoteEdit.cs).
 
-import { useState } from "react";
+import { type RefObject, useState } from "react";
 import { useTell } from "../../app/notice";
 import { lettersOf } from "../../app/patient";
 import { troubleOf } from "../../app/problems";
@@ -9,9 +9,9 @@ import { useRights } from "../../app/rights";
 import { type Screen, useSave } from "../../app/saving";
 import { useSure } from "../../app/sure";
 import { Button } from "../../ui/Button";
-import { NoteField } from "../../ui/Field";
 import { Face } from "../../ui/Mark";
 import { ApartFields } from "../../ui/wrong";
+import { type AskedNote, AutoNoteField } from "./AutoNoteField";
 import type { Editing, Note, Practice } from "./answers";
 import { userName } from "./answers";
 import { named, stored } from "./names";
@@ -22,19 +22,35 @@ import { dayAndTime } from "./times";
 
 export const noNote = "Please enter a note, or delete this entry.";
 
+export interface KeptNote {
+  /** As it was when one began to change it. */
+  first: Note;
+  text: string;
+  time: string | null;
+}
+
 export function Notes({
   data,
   practice,
   screens,
   onChanged,
+  onAutoNote,
+  kept,
 }: {
   data: Pick<Editing, "Notes" | "References" | "May">;
   practice: Practice;
   screens: readonly Screen[];
   /** With `KeepDone`: the page saves the history's entry with the task. Without it each change stands for itself. */
   onChanged?: () => void;
+  onAutoNote: (asked: AskedNote) => void;
+  /** Where the composer takes the place of the notes: what was typed, for when they come back. */
+  kept?: RefObject<KeptNote | null>;
 }) {
-  const [edited, setEdited] = useState<number | null>(null);
+  const [edited, setEdited] = useState<number | null>(kept?.current?.first.TaskNoteNum ?? null);
+  const close = () => {
+    if (kept) kept.current = null;
+    setEdited(null);
+  };
   if (data.Notes.length === 0) return null;
   return (
     <ul className={styles.notes}>
@@ -50,7 +66,7 @@ export function Notes({
               </p>
               {edited === note.TaskNoteNum ? (
                 <ApartFields>
-                  <EditNote {...{ note, data, screens, onChanged }} onClose={() => setEdited(null)} />
+                  <EditNote {...{ note, data, screens, onChanged, onAutoNote, kept }} onClose={close} />
                 </ApartFields>
               ) : (
                 <p className={styles.text}>{text}</p>
@@ -73,19 +89,24 @@ function EditNote({
   data,
   screens,
   onChanged,
+  onAutoNote,
+  kept,
   onClose,
 }: {
   note: Note;
   data: Pick<Editing, "References" | "May">;
   screens: readonly Screen[];
   onChanged: (() => void) | undefined;
+  onAutoNote: (asked: AskedNote) => void;
+  kept: RefObject<KeptNote | null> | undefined;
   onClose: () => void;
 }) {
   /** As it was when it was opened: the task is renewed meanwhile, and nobody's newer text is written over. */
-  const [first] = useState(note);
-  const [shown] = useState(() => named(note.Note ?? "", data.References));
-  const [text, setText] = useState(shown.text);
-  const [time, setTime] = useState(note.DateTimeNote ?? null);
+  const [back] = useState(kept?.current);
+  const [first] = useState(back?.first ?? note);
+  const [shown] = useState(() => named(first.Note ?? "", data.References));
+  const [text, setText] = useState(back?.text ?? shown.text);
+  const [time, setTime] = useState(back ? back.time : (first.DateTimeNote ?? null));
   const [isUnread, setUnread] = useState(false);
   const [fault, setFault] = useState<string | null>(null);
   const change = useSave("updateTaskNote");
@@ -136,7 +157,20 @@ function EditNote({
   };
   return (
     <>
-      <NoteField label="Note" labelHidden value={text} fault={fault} onChange={setText} />
+      <AutoNoteField
+        label="Note"
+        labelHidden
+        value={text}
+        fault={fault}
+        onChange={(next) => {
+          setText(next);
+          if (kept?.current) kept.current = { ...kept.current, text: next };
+        }}
+        onAutoNote={(asked) => {
+          if (kept) kept.current = { first, text, time };
+          onAutoNote(asked);
+        }}
+      />
       <TimeField
         label="Date / Time"
         value={time}

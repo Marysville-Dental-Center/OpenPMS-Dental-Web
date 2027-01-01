@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A new task, beside the page. It is filed in a list, or sent to one or several people.
+
 import { useState } from "react";
+import { AutoNotePanel } from "../../app/AutoNote";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
@@ -8,10 +10,10 @@ import { troubleOf } from "../../app/problems";
 import { type Screen, useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
-import { NoteField } from "../../ui/Field";
 import { Panel, Section } from "../../ui/Panel";
 import { Failed, Loading } from "../../ui/States";
 import { AboutField } from "./About";
+import { type AskedNote, AutoNoteField } from "./AutoNoteField";
 import type { Practice, Task } from "./answers";
 import { ChooseList } from "./ChooseList";
 import { DatedPart, type Editing, ListPart, MarksPart, ReminderPart, TextPart } from "./Editor";
@@ -79,6 +81,7 @@ function Fill({ start, screens = [], onClose, practice }: Props & { practice: Pr
   const [unread, setUnread] = useState<Unread>({});
   const [note, setNote] = useState("");
   const [fault, setFault] = useState<string | null>(null);
+  const [asked, setAsked] = useState<AskedNote | null>(null);
   const [step, setStep] = useState<"send" | "choose" | null>(null);
   const tree = useApi("getTaskListTree", {}).data?.data.Items;
   const { save, isSaving } = useSave("createTask");
@@ -127,6 +130,7 @@ function Fill({ start, screens = [], onClose, practice }: Props & { practice: Pr
       </Panel>
     );
   const isSending = step === "send";
+  if (asked) return <AutoNotePanel text={asked.text} onInsert={asked.insert} onClose={() => setAsked(null)} />;
   if (step)
     return (
       <Panel
@@ -164,7 +168,7 @@ function Fill({ start, screens = [], onClose, practice }: Props & { practice: Pr
       onClose={onClose}
       buttons={<Button onPress={startSending}>Send to</Button>}
     >
-      <TextPart {...shared} wasDone={false} readOnly={false} hasShort={false} />
+      <TextPart {...shared} wasDone={false} readOnly={false} hasShort={false} onAutoNote={setAsked} />
       <Section title="About">
         <AboutField
           value={draft.about}
@@ -185,7 +189,7 @@ function Fill({ start, screens = [], onClose, practice }: Props & { practice: Pr
           <ReminderPart {...shared} readOnly={false} />
         </Section>
       )}
-      <NoteField label="Note" rows={2} value={note} onChange={setNote} />
+      <AutoNoteField label="Note" rows={2} value={note} onChange={setNote} onAutoNote={setAsked} />
     </Panel>
   );
 }

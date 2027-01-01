@@ -42,7 +42,8 @@ test("changing and deleting a note", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Change the note of R. Muster" }));
   fireEvent.change(screen.getByLabelText("Note"), { target: { value: "She is here." } });
   press("Save note");
-  await screen.findByText("She is here.");
+  // In the list, and not in the field that is still open.
+  await screen.findByText("She is here.", { selector: "p" });
   expect(last("PUT /api/v1/tasknotes/{}")).toMatchObject({
     body: { Note: "She is here.", KeepDone: true },
     ifMatch: '"1"',

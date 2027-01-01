@@ -27,6 +27,7 @@ readers, `FormTaskListSelect`, `FormTaskListEdit`, `FormTaskOptions`, `FrmTaskFi
 | Done | One tick, for all users, with **Undo**; not where a repeating reminder has made its next one already. A read-only task only by its writer, whoever has it in the inbox, or with `EditReadOnlyTasks` | `menu.ts`, `does.ts` |
 | Read a task | It opens beside the page. Opening isn't reading: **Save**, an answer or **Mark as Read** takes the mark away | `TaskPanel.tsx` |
 | Note, Reply, Send to | Reply goes to whoever else wrote last, and needs words. A done task that somebody writes in or sends on is open again | `edit.ts`, `TaskPanel.tsx` |
+| Auto Note, Edit Auto Note | In the description and in each note. The words go in where the cursor was; **Edit Auto Note** is there as long as a prompt is open. On the page the composer stands beside it, in a panel in its place, and what was typed stays | `AutoNoteField.tsx` |
 | Edit | The page of the task. Only what was changed is saved. Somebody else's change doesn't fill the fields anew: a line says so, and nothing is saved over it | `TaskPage.tsx`, `edit.ts` |
 | New task | For the open list, or sent to one or several people. Priority: the one marked as usual, for a reminder the one marked for it | `NewTask.tsx`, `edit.ts` |
 | Reminder | Once, or every so many days, weeks with their days, months, years | `reminder.ts` |
@@ -61,6 +62,6 @@ ones too, the newest first (`FormTasksForAppt`), for a page of another module.
 |---|---|
 | Attaching, importing and opening a document | With Imaging. Until then a link leads to the patient's pictures |
 | Changing From User | It needs the sign-in of the other user: in the Windows app |
-| The clinic that one works in, for the filter | The web app has no choice of a clinic yet. A person who is limited to clinics gets only theirs, as the API has it |
-| Auto notes, quick paste and colored words in a description | With the notes of the Chart |
+| The clinic that one works in, as the filter at first | The web app has no such choice for all pages. The filter offers the clinics, and a person who is limited to some gets only theirs, as the API has it |
+| Quick paste and colored words in a description | With the notes of the Chart |
 | Run on Report Server, Refresh | Not needed: the search runs while one types, and changes come by themselves |

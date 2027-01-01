@@ -22,6 +22,24 @@ const def = (DefNum, Category, ItemName, more) => ({
   ...more,
 });
 export const lists = {
+  AutoNotes: [
+    {
+      AutoNoteNum: 161,
+      AutoNoteName: "Call back",
+      MainText: 'Called, [Prompt:"Reached"].',
+      Category: null,
+      ProcCodes: "",
+    },
+  ],
+  AutoNoteControls: [
+    {
+      AutoNoteControlNum: 171,
+      Descript: "Reached",
+      ControlType: "OneResponse",
+      ControlLabel: "",
+      ControlOptions: "nobody there\nspoke with them",
+    },
+  ],
   Userods: userods,
   Clinics: [],
   Prefs: Object.entries({ TasksNewTrackedByUser: "1", TaskAttachmentCategory: "7801", TaskCategoryShow: "1" }).map(

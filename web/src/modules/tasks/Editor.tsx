@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The fields of a task, for its page and for a new one (FormTaskEdit.cs). What they hold and what a save says is in edit.ts.
+
 import { Button } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
-import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../ui/Field";
+import { CheckField, ChoiceField, Fields, TextField } from "../../ui/Field";
+import { type AskedNote, AutoNoteField } from "./AutoNoteField";
 import type { DateType, Practice } from "./answers";
 import { userName } from "./answers";
 import { choicesOf, type Draft, type How, type Unread, withDone, withNew, withText } from "./edit";
@@ -25,7 +27,13 @@ export function TextPart({
   wasDone,
   readOnly,
   hasShort,
-}: Editing & { wasDone: boolean; readOnly: boolean; hasShort: boolean }) {
+  onAutoNote,
+}: Editing & {
+  wasDone: boolean;
+  readOnly: boolean;
+  hasShort: boolean;
+  onAutoNote: (asked: AskedNote) => void;
+}) {
   return (
     <>
       {hasShort && (
@@ -38,13 +46,14 @@ export function TextPart({
           onChange={(short) => set({ ...draft, short })}
         />
       )}
-      <NoteField
+      <AutoNoteField
         label="Description"
         required
         rows={5}
         value={draft.text}
         readOnly={readOnly}
         onChange={(text) => set(withText(draft, text, wasDone))}
+        onAutoNote={onAutoNote}
       />
     </>
   );
