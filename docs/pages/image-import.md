@@ -2,7 +2,7 @@
 
 Scan, import, paste, and files that come by themselves from a folder. Part of [Imaging](images.md). X-rays and the camera have their own place (`capture`, phase 4).
 
-**Status.** 2027-01-01. Read in the Windows app at `08423b383`: what `ControlImages*.cs` and `ControlImageDisplay*.cs` do when something is brought in. The drivers of the scanners were not read, as no
+**Status.** 2027-01-01. Read in the Windows app at `87620d5e0d`, version 1.0.4: what `ControlImages*.cs` and `ControlImageDisplay*.cs` do when something is brought in. The drivers of the scanners were not read, as no
 scanner on USB is taken over (owner, 2026-12-31). Built are **Import** with files dropped on a category or a mount, **Paste**, and **Forms** of [Imaging](images.md). The rest: phases 2 and 4.
 
 ## What a new item gets
@@ -46,9 +46,10 @@ Each new document is entered in the log by the API. `FileKey`, made once for eac
 
 ## Decided, so that no image gets into another chart
 
-1. **The patient and the slot are fixed when one begins**: at the click on Scan or Import, when a file is dropped, at Start. They go with the file. Whoever is shown when it is ready changes nothing.
+1. **The patient and the slot are fixed when one begins**: at the click on Scan or Import, when a file is dropped, at Start. They go with the file. Whoever is shown when it is ready changes nothing. When that is another patient by then, a word says to whom it went.
 2. **The panel names the patient** for whom files are being brought in, as long as it goes on.
-3. **Import Automatically stops when another patient is chosen**, when one signs out and when its panel closes, and says so. It doesn't go on for the new patient by itself.
+3. **Import Automatically stops when another patient is chosen**, when one leaves Imaging or signs out, and when its panel closes, and says so. It doesn't go on for the new patient by itself. The files that had come and weren't
+   imported stay in the folder and are named. So it is in the Windows app too. One that may have been imported, or not, is named as such and stays.
 4. **A file leaves the folder only after the API has recorded it.**
 5. **Who signs in after another** never goes on with the other's imports.
 6. **What couldn't be saved stays in the page** with its name and the reason, and can be sent again. Who leaves while files are on their way, or after one that failed, is asked. The one on its way comes to its end and a notice says so, with

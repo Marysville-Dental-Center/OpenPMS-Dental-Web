@@ -2,7 +2,7 @@
 
 The panel beside an image or a mount: what it is, when, of which teeth, by whom; its note and signature. Part of [Imaging](images.md).
 
-**Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`): `FrmDocInfo`, `FrmMountEdit`, `FrmDocSign`, `FormToothPicker`, and `ImageSignaturePermissions.cs`, `ImageTeeth.cs`. Built,
+**Status.** 2027-01-01. The Windows app's windows are read (at `87620d5e0d`, version 1.0.4): `FrmDocInfo`, `FrmMountEdit`, `FrmDocSign`, `FormToothPicker`, and `ImageSignaturePermissions.cs`, `ImageTeeth.cs`. Built,
 in `web/src/modules/imaging` (`Info.tsx`, `ToothPicker.tsx`, `teeth.ts`, `changes/info.ts`): the details of an image and of a mount, and the teeth. Not built: writing a note and signing, which
 stand below the image to read. Against made-up answers so far.
 

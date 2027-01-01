@@ -3,7 +3,7 @@
 `/patients/{PatNum}/images`. The patient's images under their categories, the chosen one beside them, and what one does to whole items: find, print, copy, export, move,
 delete. Its parts: [the viewer](viewer.md), [mounts](mount.md), [an item's details](image-info.md), [new images](image-import.md).
 
-**Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount,
+**Status.** 2027-01-01. The Windows app's windows are read (at `87620d5e0d`, version 1.0.4). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount,
 video or PDF, note and signature, in the look of the design; and what one does to a whole item: the menu of list and strip, Info, Teeth, Delete, Move to Patient, Find Tasks, another category; blank forms of the practice; and to several: Delete, Group into Mount; Print, Export and Copy; and what is opened and how wide the list is stay for the person. Mount / Acquire stands there and says that it is in the Windows app; **Camera** is a menu with the way to the [Unassigned captures](unassigned-images.md). The images of a mount can be moved, turned and taken out ([mounts](mount.md)). Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
 
 **Read for it:** `Main Modules/ControlImages*.cs` (nine files), `ImageSelector.xaml.cs`, `WindowingSlider`, `ZoomSlider`, `Forms/FormImagePickerPatient*.cs`, `Api/Images/ImagesCalls.cs`.

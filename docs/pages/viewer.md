@@ -2,7 +2,7 @@
 
 `/images/{DocNum}`, and the same inside [Imaging](images.md): one image large, or a [mount](mount.md); brightness, filters, drawing, measuring, comparing.
 
-**Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built for phase 1: the page (`web/src/modules/imaging/pages/viewer.tsx`) around the part that shows one gray image
+**Status.** 2027-01-01. The Windows app's windows are read (at `87620d5e0d`, version 1.0.4). Built for phase 1: the page (`web/src/modules/imaging/pages/viewer.tsx`) around the part that shows one gray image
 ([image-viewer.md](../image-viewer.md)). Built of phase 4: **Enhance** (`Enhance.tsx`, `useEnhance.ts`), with presets; **Crop, Flip, -90, +90, 180** (`DocumentPicture.tsx`) and **Size/Rotation** (`SizeRotation.tsx`).
 
 **Read for it:** `FormImageViewer.cs`, `ControlImageEnhance.cs`, `FormImageEnhance.cs`, `FormImageFloat.cs`, `WindowImageFloatWindows`, `ControlImageDisplay*.cs`, `ControlImageDock.cs`,

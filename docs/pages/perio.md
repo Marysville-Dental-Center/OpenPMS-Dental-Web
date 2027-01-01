@@ -2,11 +2,12 @@
 
 Id `perio`, address `/patients/{PatNum}/perio`, phase 3, size L. It belongs to the patient's Chart. Parts and words as in [ui.md](../ui.md).
 
-Read from the Windows app at 6db79b093. Files: **CP** = `OpenPmsDental/User Controls/ContrPerio.cs` with its parts `Direction` and `Voice`; **FP** = `OpenPmsDental/Forms/FormPerio.cs`
+Read from the Windows app at 87620d5e0d, version 1.0.4. Files: **CP** = `OpenPmsDental/User Controls/ContrPerio.cs` with its parts `Direction` and `Voice`; **FP** = `OpenPmsDental/Forms/FormPerio.cs`
 with `AutoSave` and `VoiceCharting`; `FormPerioEdit`, `FormPerioGraphical`, `FormPerioSetup`; the rules in `PerioMeasures`, `PerioExams`, `PerioAutoSave`, `PerioSaves`.
 
 **Status.** Built: the chart with everything around it, in `web/src/modules/perio`. Not yet, and marked "In the Windows app" under "…": the drawing of the graphical chart
-(the shared tooth chart can't draw it yet), Save to Images, Voice Charting.
+(the shared tooth chart can't draw it yet), Save to Images, Voice Charting. Nor yet, on the page and on paper: a shape of its own for each mark, as the Windows app has since that version (plaque a block, calculus two,
+bleeding a drop, suppuration a ring), so that one knows them without their colors.
 
 | File | What |
 |---|---|
