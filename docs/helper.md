@@ -141,7 +141,7 @@ images are random, so that two servers, or one before and after a restart, never
 
 **Before the first exposure**
 
-1. On the patient's Imaging page: **Take X-rays**, a mount or single images. Needs the permission to create images.
+1. On the patient's Imaging page: **Mount / Acquire**, as it is called in the Windows app: a mount or single images. Needs the permission to create images.
 2. The page shows picture, name, birth date, age, mount and provider, and a button that says it: **Start X-rays for Anna Sample**. It can't be pressed by Enter from
    the step before, nor by a pedal. A mount that wasn't made today is asked about.
 3. The web server checks that no other series runs on this helper, and sends `start`.
@@ -173,7 +173,10 @@ stateDiagram-v2
 
 1. **Ready** is said only when the source is enabled. Only if the source itself reports "sensor ready" do the words say so; otherwise they are "The sensor's
    software is open, waiting for the exposure", and never "armed". A wrong "ready" can cost the patient an exposure. Before each enable the helper writes a
-   small record to the disk (series, take, slot) and removes it when the take has ended. So it knows after a crash that an exposure may have been under way.
+   small record to the disk (series, take, slot) and removes it when the take has ended **and** every image of it is on the disk: a second image may come after
+   the first. So it knows after a crash that an exposure may have been under way. If an image is given up, the record becomes the note of that. So it does,
+   though the image for the slot is safe, if the take ends while one more was announced or the source may still hold one, or if it ends with a fault: nobody
+   can know that there wasn't a second. The sensor part says each exposure and each image **before** anything of it can be lost (`state`, `may_hold`).
 2. **Receiving.** The image comes from the driver to the sensor part and over the pipe to the helper.
 3. **Stored.** The helper writes it, locked, and makes sure that it is on the disk. Only then does the sensor part tell the driver "got it", and only then
    does the next slot begin. If it can't be written, the transfer stays open and the image stays in memory, until a person's **Try again** has written it or a
@@ -191,7 +194,8 @@ clicks another slot meanwhile, that is for the next image, and the page says so:
 
 **Held** means: the sensor's software may still have an image that isn't here. Nothing is enabled by itself from there, and no next slot begins. Some sources
 hand their last images over again, but only those of their latest session: a new enable would begin a new one, and the image would be gone for good. So a
-person chooses, *Ask for the image again* first, *Go on without it* second. After the second the slot is the target again.
+person chooses, *Ask for the image again* first, *Go on without it* second. After the second the slot is the target again, **unless it has its image already**:
+no slot is exposed a second time without a person's Retake.
 
 **If the connection goes away in the middle,** the series goes on: the patient sits there with the sensor in the mouth. The helper knows the slots, stores each image
 and shows the last one in its own window. It starts no new series. When the connection is back, the images are filed.
@@ -292,12 +296,13 @@ log.
 | Receiving | "Receiving the image" |
 | Stored, not filed yet | "Saved on this computer. Filing" |
 | Filed | "Slot 3 is filed", with a sound |
-| Ended without an image | "The sensor's software ended without an image: *reason*. **Do not expose again** until you have looked at it" |
-| Held | "The sensor's software may still hold an image. **Do not expose** until you have checked it", and, where the source can do it, **Ask for the image again**, then **Go on without it** |
-| Not stored | "The image couldn't be saved. **Do not expose**", **Try again**, **Give it up** |
-| The sensor's software doesn't answer | "The sensor's software doesn't answer. **Do not expose**", and **End it; an image it holds may be lost** |
+| Ended without an image | "**Do not expose again** until you have looked at it. The sensor's software ended without an image: *reason*" |
+| Held | "**Do not expose.** The sensor's software may still hold an image for slot 7". If the source can hand it over again: **Ask for the image again**, then **Go on without it**. If not: "Look for it in the sensor's own software on this computer. If it is there, save it there and import it here", with **Import** and **Go on without it**, neither of them filled, so that nobody goes on by habit |
+| Not stored | "**Do not expose.** The image couldn't be saved", **Try again**, **Give it up** |
+| The sensor's software doesn't answer | "**Do not expose.** The sensor's software doesn't answer", said again every 30 seconds, and **End it; an image it holds may be lost** |
 | An image came after a stop, or one more than asked for | "An image for slot 3 waits", at once and on the slot itself: it isn't in the slot, and the slot isn't empty either |
-| Rows are missing | "The image is incomplete. **Do not expose again yet**". It is kept |
+| Rows are missing, or the image came over the pipe damaged | "**Do not expose again yet**. The image is incomplete". It is kept |
+| The sensor is unplugged or offline while it is waited for, if the source reports it | "The sensor isn't there", until the source says anything else: some never say that it is back |
 | Stopping | "Waiting for the sensor's software to finish" |
 
 **The most important words are "do not expose again".** Each failure after an exposure begins with them, as the first thing people do is to repeat it.
@@ -409,14 +414,19 @@ standard output, as a driver may print there. Either side may speak at any time.
 |---|---|
 | `hello` | First: version of the pipe, process number, bitness, the TWAIN manager's file and version |
 | `sources`, `opened` | The answers, or why not |
-| `state` | Enabling, ready, sensor ready, exposed, receiving, stopping, finishing |
+| `state` | Enabling, ready, sensor ready, sensor away (unplugged or offline, if the source reports it), exposed, receiving, stopping, finishing |
 | `image`, `data` | An image: its head with size, depth, rows that came, gaps and SHA-256, then its bytes in pieces. What it came for: asked for, extra, late, or handed over again |
 | `ended` | **Exactly one for each `take`**: why, what the source said, how many images, whether it may hold one |
 | `beat` | Every second, from the pipe's own thread: for how long the driver's thread hasn't taken an empty message; for the log, in which call it is, and since when |
 | `log` | One line, numbers and codes only |
 
 If the pipe breaks or the part dies, the helper makes the `ended` itself: "the source is gone, it may hold an image". An image of which only a part came over
-is kept with the rows that came, as incomplete.
+is kept with the rows that came, as incomplete. So is one that came whole but whose SHA-256 isn't right. A part whose pipe broke during a take gets 90 seconds
+to end by itself, as it may still be finishing with the sensor; then it is ended. The words are "The sensor's software may hold an image. Look there", never that
+the image is safe there.
+
+What a part says of itself is compared with what it should be: the pipe's version, its process, 32 or 64 bit, and the source's whole name. If one is wrong, it
+is ended before anything is enabled.
 
 **When the sensor's software doesn't answer.** A source that waits for an exposure is silent, and that may be for many minutes; some do it inside the call that
 enables them. So the time in a call says nothing. It counts as not answering after 30 seconds without a beat, or after 30 seconds in which the driver's thread
@@ -436,7 +446,7 @@ software doesn't answer. Do not expose", and a person decides.
 | The next `data` | 30 s | Say that the image isn't coming, and "do not expose"; a person decides |
 | `stored` | 10 s | The part keeps the image and the transfer open |
 | `ended` after `stop` | 90 s | A person decides |
-| The end after `close` | 10 s | End the part |
+| The end after `close` | 10 s | End the part, and say that the sensor's own software should be closed if the sensor stays taken |
 
 These times are settings.
 
@@ -487,7 +497,7 @@ web server in the person's name.
 | The same, while the image is read out | [Held](#taking-x-rays): "Do not expose"; where the source can do it, **Ask for the image again** | Possible: it never left the sensor. It is logged |
 | **The driver crashes or hangs** | Before the enable the sensor part is [ended by itself](#the-pipe-to-the-sensor-part), after it only by a person's click. The helper and its store go on. Was it enabled, the series is [held](#taking-x-rays) | Possible: what the driver hadn't handed over. It is logged |
 | **Power goes off** | What was stored is there at the next start. A half-written file is set aside and logged | The one under way |
-| The helper is ended or crashes | It starts again at the next sign-in to Windows, or by a click in the Start menu; the page says "The helper isn't running" with the steps. The record it wrote before the enable tells it that an exposure may have been under way: a note for the audit trail, and "do not expose again" for that slot | Possible, from the exposure until "stored". What was stored is there |
+| The helper is ended or crashes | It starts again at the next sign-in to Windows, or by a click in the Start menu; the page says "The helper isn't running" with the steps. The record it wrote before the enable tells it that an exposure may have been under way: a note for the audit trail, and "do not expose again" for that slot. It makes the note also if an image of that take is there, as a second one may have been on its way | Possible, from the exposure until "stored". What was stored is there |
 | **The web server or the network is away** | The running series goes on, images are stored. Nothing new starts | No |
 | The API is away | The same: the web server answers `not_filed`, the helper keeps the image | No |
 | The answer "filed" is lost | The image is sent again with the same key; the API answers with the document that is there | No, and not twice |
@@ -527,7 +537,7 @@ web server in the person's name.
 | 2 | States of a series and of an image, without any clock or network inside | Each line of [When something fails](#when-something-fails) is a test; long random orders of events never lose an image | Linux |
 | 3 | The locked store | Stopped at each step of writing; wrong key; full disk | Linux, with a stand-in for Windows' key; then Windows |
 | 4 | Pairing and connection; the meeting point in the web server, only in test builds; the file it makes from the samples | Wrong code, replayed answer, another server, silence; the same samples give the same bytes | Linux |
-| 5 | The stand-in sensor part: speaks the [pipe](#the-pipe-to-the-sensor-part), behaves well, or in every bad way that is known | The whole way from `start` to `filed` | Linux, and against the API's trial server |
+| 5 | The stand-in sensor part: speaks the [pipe](#the-pipe-to-the-sensor-part), behaves well, or in every bad way that is known | The whole way from `start` to `filed`, in long random orders of faults, clicks and power cuts. At the end each exposure is filed, among the unassigned, or known as lost. It is in test builds only (`stand-in`), never in a helper that is given out | Linux, and against the API's trial server |
 | 6 | The sensor part with TWAIN, 64 and 32 bit | With a made-up TWAIN manager and source that have every bad habit above, one switch for each (on Linux too), translated from the Windows app's tests; then with the TWAIN Working Group's [sample source](https://github.com/twain/twain-samples), which is free software (modified BSD) and has setups for both | Linux, then GitHub's Windows computers |
 | 7 | Window, tray, setup, update; who may read the store's folder, set by the setup and looked at by each start | On clean Windows computers; also with a folder that is open to all | GitHub's Windows computers |
 | 8 | **One real sensor**, with a test object | By the owner's word and hand. Never by us | A practice |

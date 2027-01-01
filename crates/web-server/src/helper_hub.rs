@@ -68,8 +68,8 @@ pub enum Do {
     Say(u64, FromServer),
     /// Close this connection. Nothing more is heard of it.
     Close(u64),
-    /// For the windows of this session.
-    Tell(String, ToPage),
+    /// For the windows of this session that show this series.
+    Tell(String, SeriesKey, ToPage),
     /// The pairings have changed: keep them.
     Keep,
     /// The files of this image are here, as they were announced: make the file and give it to the API, in the name of this session.
@@ -88,6 +88,9 @@ pub enum ToPage {
     Connected(bool),
     State(State),
     NotBegun(Refused),
+    /// The series is over, and the helper has nothing to do with it any more. Images of it may still be on their way. Should it have begun only after
+    /// all, when nobody thought so any more, its state follows.
+    Over,
     /// An image is on the computer with the sensor and goes its way.
     Arrived(ImageKey, Option<Slot>),
     /// An image for this slot waits for a person. The slot isn't empty, or it would be exposed again.
@@ -256,9 +259,8 @@ impl Hub {
     }
 
     fn tell(&mut self, series: Option<SeriesKey>, what: ToPage) {
-        if let Some(session) = series.and_then(|key| self.series.get(&key)).and_then(|s| s.session.clone()) {
-            self.todo.push(Do::Tell(session, what));
-        }
+        let told = series.and_then(|key| Some((self.series.get(&key)?.session.clone()?, key)));
+        self.todo.extend(told.map(|(session, key)| Do::Tell(session, key, what)));
     }
 
     // --- The connections
@@ -307,6 +309,9 @@ impl Hub {
                 // What was said last may not have arrived: neither a stop nor a start. If it has begun after all, its state says so.
                 s.is_stopped = false;
                 s.is_over = !s.is_begun;
+            }
+            if self.series.get(&key).is_some_and(|s| s.is_over) {
+                self.tell(Some(key), ToPage::Over);
             }
         }
     }
@@ -583,14 +588,19 @@ impl Hub {
     }
 
     fn state(&mut self, connection: u64, helper: u64, state: State, now: Now) {
+        let mut over = vec![];
         for (key, s) in self.series.iter_mut().filter(|(_, s)| s.helper == helper) {
             if state.series == Some(*key) {
                 (s.is_begun, s.is_over) = (true, false);
             } else {
                 // Of a series that ran and doesn't any more nothing comes but images. One that hasn't begun yet: this state is older than its start.
-                s.is_over |= s.is_begun;
+                if s.is_begun && !s.is_over {
+                    s.is_over = true;
+                    over.push(*key);
+                }
             }
         }
+        over.into_iter().for_each(|key| self.tell(Some(key), ToPage::Over));
         self.series.retain(|_, s| !s.is_over || s.session.is_some());
         let Some(key) = state.series else { return };
         match self.series.get(&key).filter(|s| s.helper == helper) {

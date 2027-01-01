@@ -16,7 +16,7 @@ use axum::{
     routing::{get, put},
 };
 use futures_util::StreamExt;
-use helper_protocol::{FromServer, Image, ImageKey, MAX_MESSAGE, NotFiled, Note, Role, address};
+use helper_protocol::{FromServer, Image, ImageKey, MAX_MESSAGE, NotFiled, Note, Role, SeriesKey, address};
 use ring::digest::{Context, SHA256};
 use std::{
     collections::HashMap,
@@ -49,7 +49,8 @@ pub trait Around: Send + Sync + 'static {
     fn file(&self, image: Image, files: Files, session: String) -> Answer<'_, Result<u64, NotFiled>>;
     /// Writes the note into the audit trail. `false`: it isn't in it, or nobody knows.
     fn log(&self, note: Note, session: String) -> Answer<'_, bool>;
-    fn tell(&self, session: &str, what: ToPage);
+    /// For the windows of this session that show this series.
+    fn tell(&self, session: &str, series: SeriesKey, what: ToPage);
     /// A line for the log.
     fn line(&self, text: &str);
 }
@@ -163,7 +164,7 @@ impl<A: Around> Meeting<A> {
                         let _ = out.try_send(Out::Close);
                     }
                 }
-                Do::Tell(session, what) => self.around.tell(&session, what),
+                Do::Tell(session, series, what) => self.around.tell(&session, series, what),
                 Do::Keep => {
                     if write_book(&self.book, &inside.hub.book).is_err() {
                         self.around.line("the file with the pairings can't be written: after a restart the helpers must be paired again");

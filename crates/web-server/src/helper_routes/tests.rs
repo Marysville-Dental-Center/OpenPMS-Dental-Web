@@ -26,6 +26,8 @@ use tokio::{
     time::sleep,
 };
 
+mod whole_way;
+
 const SECOND: Duration = Duration::from_secs(1);
 
 /// As it is, and short enough for a test.
@@ -61,7 +63,10 @@ impl Signer for Pair {
 #[derive(Clone, Default)]
 struct Made {
     filed: Arc<Mutex<Vec<(ImageKey, Files, String)>>>,
-    told: Arc<Mutex<Vec<(String, ToPage)>>>,
+    /// The same images as they were announced, and the notes that are in the audit trail.
+    images: Arc<Mutex<Vec<Image>>>,
+    notes: Arc<Mutex<Vec<Note>>>,
+    told: Arc<Mutex<Vec<(SeriesKey, ToPage)>>>,
     /// So many more times it isn't there, and so many more times the code that asks it panics.
     away: Arc<AtomicUsize>,
     panics: Arc<AtomicUsize>,
@@ -86,6 +91,7 @@ impl Around for Made {
                 let place = filed.iter().position(|(key, ..)| *key == image.image).unwrap_or(filed.len());
                 if place == filed.len() {
                     filed.push((image.image, files, session));
+                    self.images.lock().expect("whole").push(image);
                 }
                 place as u64 + 100
             };
@@ -93,11 +99,15 @@ impl Around for Made {
             Ok(number)
         })
     }
-    fn log(&self, _: Note, session: String) -> Answer<'_, bool> {
-        Box::pin(async move { session == "s" })
+    fn log(&self, note: Note, session: String) -> Answer<'_, bool> {
+        Box::pin(async move {
+            self.notes.lock().expect("whole").push(note);
+            session == "s"
+        })
     }
-    fn tell(&self, session: &str, what: ToPage) {
-        self.told.lock().expect("whole").push((session.into(), what));
+    fn tell(&self, session: &str, series: SeriesKey, what: ToPage) {
+        assert_eq!(session, "s");
+        self.told.lock().expect("whole").push((series, what));
     }
     fn line(&self, text: &str) {
         println!("the server's log: {text}");

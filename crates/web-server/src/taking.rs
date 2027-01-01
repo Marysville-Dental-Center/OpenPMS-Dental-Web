@@ -113,10 +113,11 @@ impl Around for Arc<Taking> {
         })
     }
 
-    fn tell(&self, session: &str, what: ToPage) {
+    fn tell(&self, session: &str, series: SeriesKey, what: ToPage) {
         let (kind, line) = shown(&what);
         let line = Line::from(line.to_string());
-        if let Some(told) = self.told().get_mut(session) {
+        // What still comes of the series before has no place in this one.
+        if let Some(told) = self.told().get_mut(session).filter(|told| told.series == series) {
             told.now.insert(kind, Arc::clone(&line));
             // Nobody listening is no fault.
             let _ = told.tell.send(line);
@@ -150,6 +151,8 @@ fn shown(what: &ToPage) -> (String, Value) {
     match what {
         ToPage::Connected(is) => ("connected".into(), json!({ "Is": "Helper", "IsConnected": is })),
         ToPage::NotBegun(why) => ("state".into(), json!({ "Is": "NotBegun", "Why": name(why) })),
+        // In the place of the last state: a window that opens later hears only this.
+        ToPage::Over => ("state".into(), json!({ "Is": "Over" })),
         ToPage::Arrived(key, place) => image(key, place, "Arrived", None),
         ToPage::Waits(key, place) => image(key, place, "Waits", None),
         ToPage::Filed(key, place, document) => image(key, place, "Filed", Some(*document)),
@@ -356,6 +359,7 @@ mod tests {
 
     #[test]
     fn the_page_is_told_in_its_own_words() {
+        assert_eq!(shown(&ToPage::Over), ("state".into(), json!({ "Is": "Over" })));
         let place = Slot { item: 702, number: 2, bits: 8 };
         let failed = Is::Failed { why: Failure::NoImage, code: Some(5), may_be_exposed: true, may_hold: false, can_ask_again: false };
         let state = State { series: None, no: 1, take: 3, slot: Some(place), next: vec![place], is: failed, is_test_due: false };

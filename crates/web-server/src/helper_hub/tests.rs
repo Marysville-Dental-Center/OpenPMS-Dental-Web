@@ -60,7 +60,7 @@ fn said(todo: &[Do], connection: u64) -> Vec<FromServer> {
 }
 
 fn told(todo: Vec<Do>) -> Vec<ToPage> {
-    todo.into_iter().filter_map(|d| if let Do::Tell(_, what) = d { Some(what) } else { None }).collect()
+    todo.into_iter().filter_map(|d| if let Do::Tell(_, _, what) = d { Some(what) } else { None }).collect()
 }
 
 fn random_of(todo: &[Do]) -> [u8; 32] {
@@ -277,6 +277,24 @@ fn a_second_browser_gets_its_own_mark_and_a_removed_number_is_never_given_again(
     assert_eq!((book.beside("a"), book.beside("b")), (Some(1), Some(1)));
     assert!(book.remove(1) && !book.remove(1));
     assert_eq!((book.beside("a"), book.pair(known(&other), "c")), (None, 2));
+}
+
+#[test]
+fn the_page_hears_once_that_its_series_is_over_and_of_which_series_an_image_is() {
+    let (mut bench, id, first) = Bench::running();
+    assert_eq!(told(bench.hear(id, &state(None, Is::Idle), 2)), [ToPage::Over]);
+    assert_eq!(told(bench.hear(id, &state(None, Is::Idle), 3)), [], "once");
+    let second = bench.start("s", 0, 4).expect("the first is over");
+    // An image of the first comes late, and is told as one of the first.
+    let todo = bench.hear(id, &FromHelper::Image(Box::new(image(1, Some(first)))), 5);
+    let about: Vec<_> = todo.iter().filter_map(|d| if let Do::Tell(_, series, _) = d { Some(*series) } else { None }).collect();
+    assert_eq!(about, [first]);
+
+    // The helper goes before the second has begun: it may have heard of it or not. Then it says that it has.
+    assert_eq!(told(bench.hub.closed(id)), [ToPage::Connected(false), ToPage::Over]);
+    let id = bench.connect(1, 6);
+    assert!(matches!(told(bench.hear(id, &state(Some(second), Is::Opening), 6))[..], [ToPage::State(_)]));
+    assert_eq!(told(bench.hear(id, &state(None, Is::Idle), 7)), [ToPage::Over]);
 }
 
 #[test]

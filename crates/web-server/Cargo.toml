@@ -44,7 +44,7 @@ zeroize = { version = "1.9.2", features = ["serde"] }
 
 [dev-dependencies]
 api-client = { path = "../api-client", features = ["plain"] }
-helper = { path = "../helper" }
+helper = { path = "../helper", features = ["stand-in"] }
 png = "0.18"
 rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring"] }
 tokio = { version = "1.55.1", features = ["io-util"] }
