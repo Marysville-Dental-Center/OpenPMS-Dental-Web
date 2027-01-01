@@ -308,8 +308,10 @@ test("Print Check saves first, and the paper is of what was stored; what a check
   expect(of("POST /transactions/Save")).toHaveLength(0);
   type(entry, "Check Number", "2073");
   press(entry, "Print Check");
-  const paper = await panel("Check");
+  // A paper has nothing to save; the new entry's panel is gone, so that it isn't saved a second time.
+  const paper = await panel("Check", "Print");
   await paper.findByTitle("Check on paper");
+  expect(screen.queryByRole("complementary", { name: "Add Entry" })).toBeNull();
   expect(of("POST /transactions/Save")).toHaveLength(1);
   const [drawn] = asked.filter(({ name }) => name.startsWith("GET /app/papers/Checks/"));
   expect(drawn?.query.AccountNum).toBe("1");
