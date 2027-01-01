@@ -10,6 +10,7 @@ import { Button } from "../ui/Button";
 import { showMoney, toCents } from "../ui/money";
 import { Panel } from "../ui/Panel";
 import { useApi } from "./data";
+import { isPrefOn, type Lists, prefOf } from "./lists";
 import { useTell } from "./notice";
 import { useSidePanel } from "./panel";
 import { hasFeature } from "./picking/server";
@@ -87,8 +88,8 @@ export interface Offer {
   asking: (portion: number) => Pick<CareCreditAsking, "LandingPage" | "EstimatedFeeAmount" | "PurchaseAmount">;
 }
 /**
- * What an appointment of a patient with this state offers (ControlAppt:637). `portion`: what the patient is expected to pay for it. Null: nothing. Where
- * staff may not send applications for patients, the API refuses it and says so.
+ * What an appointment of a patient with this state offers (ControlAppt:637). `portion`: what the patient is expected to pay for it. Null: nothing. Nor
+ * where staff may not send applications for patients (`mayNotApply`).
  */
 export function offerOf(status: string | undefined): Offer | null {
   const state = (status ?? "").toLowerCase();
@@ -106,6 +107,32 @@ export function offerOf(status: string | undefined): Offer | null {
         asking: (portion) => ({ LandingPage: "AP", PurchaseAmount: portion, EstimatedFeeAmount: portion }),
       }
     : null;
+}
+
+/**
+ * What the patient's field for CareCredit says: the one that the practice has chosen in CareCredit's setup (PatFieldDefs.GetPatFieldCareCredit), and
+ * not any other of its kind. `undefined` without a chosen one, or when that is of another kind by now.
+ */
+export function careCreditStatus(
+  fields: readonly { FieldName?: string; FieldValue?: string }[],
+  { Programs, ProgramProperties, PatFieldDefs }: Lists<"Programs" | "ProgramProperties" | "PatFieldDefs">,
+): string | undefined {
+  const link = Programs.find(({ ProgName }) => ProgName === "CareCredit")?.ProgramNum;
+  const chosen = ProgramProperties.find(
+    (one) => one.ProgramNum === link && one.PropertyDesc === "CareCreditPatField",
+  )?.PropertyValue;
+  const def = PatFieldDefs.find((one) => String(one.PatFieldDefNum) === chosen && one.FieldType === "CareCreditStatus");
+  return def && fields.find(({ FieldName }) => FieldName === def.FieldName)?.FieldValue;
+}
+
+/**
+ * In California staff may not send an application for a patient (CareCredit.IsStaffApplicationRestricted). The state is that of the clinic, else of
+ * the practice.
+ */
+export function mayNotApply(ClinicNum: number | null, { Clinics, Prefs }: Lists<"Clinics" | "Prefs">): boolean {
+  const clinic = isPrefOn(Prefs, "EasyNoClinics") ? undefined : Clinics.find((one) => one.ClinicNum === ClinicNum);
+  const state = clinic?.State?.trim() || prefOf(Prefs, "PracticeST").trim();
+  return ["ca", "california"].includes(state.toLowerCase());
 }
 
 /** With what came of it; null when somebody left without asking. */

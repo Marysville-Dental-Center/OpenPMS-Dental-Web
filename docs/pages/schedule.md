@@ -167,7 +167,7 @@ The same entries are under right-click, under `…` and, for the frequent ones, 
 | Send Text, Send Confirmation Text | `TextMessageSend`. The second has the practice's text and sets the status "texted", in the panel and with the rules of [the confirmation list](confirmations.md) | `ControlAppt:2383–2404` |
 | Print Label, Print Card, Card for Entire Family, Routing Slip | Print | `ControlAppt:2947–2961` |
 | Ortho Chart | Only if `ApptModuleShowOrthoChartItem`; it has the name of the first tab | `ControlAppt:599–600`, `ControlAppt:2362` |
-| CareCredit | Offer or application, by the patient's state; only where it is in use | `ControlAppt:580–681` |
+| CareCredit | Offer or application, by the state in the patient's field that is chosen in CareCredit's setup; only where the program link is on, and not where staff may not apply for a patient (California, by the clinic's state, else the practice's) | `ControlAppt:580–681` |
 
 ### Buttons of the book
 

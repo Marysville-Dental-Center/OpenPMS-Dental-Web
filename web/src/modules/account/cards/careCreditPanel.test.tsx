@@ -46,6 +46,7 @@ beforeEach(() => {
             PropertyValue: byProvider,
             ClinicNum: null,
           },
+          { ProgramNum: 73, PropertyDesc: "CareCreditPatField", PropertyValue: "5", ClinicNum: null },
         ],
         Providers: [provider(1, "BLUE"), provider(2, "GRAY"), provider(3, "RED")],
         PatFieldDefs: [{ PatFieldDefNum: 5, FieldName: "Financing", FieldType: "CareCreditStatus" }],

@@ -27,6 +27,7 @@ import { subjectOf } from "../act/rules";
 import { TasksPanel } from "../act/TasksPanel";
 import { useActs } from "../act/useActs";
 import { useCalls } from "../act/useCalls";
+import { useOffer } from "../act/useOffer";
 import type { Spot } from "../blockouts/rules";
 import { type Blockouts, useBlockouts } from "../blockouts/useBlockouts";
 import {
@@ -369,6 +370,7 @@ function Days({
   const openPanel = useOpenPanel();
   const { missing } = useRights();
   const callsOf = useCalls();
+  const offersOf = useOffer();
   const menuOf = (appointment: Appointment, isMirror = false): MenuEntries => {
     const PatNum = appointment.PatNum ?? 0;
     const entry = (text: string, keys: string, kind: Kind) => {
@@ -388,6 +390,13 @@ function Days({
         onConfirmText: () => void openAny(<ConfirmText AptNum={one.AptNum} />, { name: `confirm ${one.AptNum}` }),
         texting: missing("TextMessageSend"),
         calls: callsOf(patients.get(PatNum)),
+        offers: offersOf({
+          PatNum,
+          ClinicNum: appointment.ClinicNum,
+          ProvNum: appointment.ProvNum,
+          portion: appointment.PatientPortion,
+          fields: patients.get(PatNum)?.PatFields ?? nothing,
+        }),
       }),
       "line",
       { text: "Status", note: statusesOf.nameOf(appointment), entries: statusesOf.entries(appointment) },

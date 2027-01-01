@@ -50,12 +50,14 @@ interface Ways {
   texting: Blocked;
   /** The patient's numbers that can be dialed (`useCalls`). */
   calls: readonly MenuEntry[];
+  /** CareCredit's offer or application (`useOffer`), where there is one. */
+  offers?: readonly MenuEntry[];
 }
 
 export function menuOf(
   one: Subject,
   { blocked, kinds }: Acts,
-  { isMirror = false, onAppointments, onTasks, onOrtho, onText, onConfirmText, texting, calls }: Ways,
+  { isMirror = false, onAppointments, onTasks, onOrtho, onText, onConfirmText, texting, calls, offers = [] }: Ways,
 ): MenuEntries {
   const there = isMirror ? atCopy : {};
   const broken = { text: "Break Appointment", ...blocked("break", one), ...there };
@@ -96,5 +98,6 @@ export function menuOf(
     ...calls,
     { text: "Send Text", ...texting, onSelect: onText },
     { text: "Send Confirmation Text", ...texting, onSelect: onConfirmText },
+    ...(offers.length > 0 ? ["line" as const, ...offers] : []),
   ];
 }

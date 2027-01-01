@@ -2,7 +2,7 @@
 // CareCredit for one patient: the offer or the application, whether there is an account, reports, promotions, and what was done (FormCareCredit). And
 // the page on which the patient pays by themselves (ControlAccount:1372).
 import { useState } from "react";
-import { type CareCreditAsking, useCareCredit } from "../../../app/careCredit";
+import { type CareCreditAsking, careCreditStatus, useCareCredit } from "../../../app/careCredit";
 import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
@@ -99,10 +99,7 @@ export function CareCreditPanel({ onClose, ...patient }: Patient & { onClose: ()
   const first = providers.find(({ ProvNum }) => ProvNum === patient.PriProv) ?? providers[0];
   const provider = providers.find(({ ProvNum }) => ProvNum === chosen) ?? first;
   const isClosed = byProvider && provider !== undefined && stateOf(provider.ProvNum) === "Closed";
-  const fields = new Set(
-    lists.PatFieldDefs.filter(({ FieldType }) => FieldType === "CareCreditStatus").map(({ FieldName }) => FieldName),
-  );
-  const status = account.data.data.PatFields?.find(({ FieldName = "" }) => fields.has(FieldName))?.FieldValue ?? "";
+  const status = careCreditStatus(account.data.data.PatFields ?? [], lists) ?? "";
   const isApproved = status.toLowerCase() === "pre-approved";
   const go = (asking: Omit<CareCreditAsking, "ClinicNum" | "ProvNum">, title: string) =>
     void start(
