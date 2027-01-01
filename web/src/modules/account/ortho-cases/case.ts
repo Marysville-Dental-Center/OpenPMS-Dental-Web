@@ -232,6 +232,13 @@ export function stepsOf(now: CaseFields, { banding, visits, debond }: Procedures
 /** A procedure is detached with all that came after it. */
 export const fromHere = (steps: readonly Step[], key: string): readonly number[] =>
   steps.slice(steps.findIndex((one) => one.key === key)).flatMap(({ done }) => (done ? [done.ProcNum] : []));
+/** Without these. When the debond is among them, its day is a day to come again: the one that was expected. */
+export function withoutProcedures(now: CaseFields, numbers: readonly number[], stored: Window | undefined): CaseFields {
+  const detached = [...now.detached, ...numbers];
+  if (!stored || !isDebonded(proceduresOf(stored, now.detached)) || isDebonded(proceduresOf(stored, detached)))
+    return { ...now, detached };
+  return { ...now, detached, DebondDate: stored.OrthoCase.DebondDateExpected ?? null };
+}
 export const treatmentDays = ({ BandingDate, DebondDate }: CaseFields): number | null =>
   BandingDate && DebondDate && BandingDate <= DebondDate
     ? (Date.parse(DebondDate) - Date.parse(BandingDate)) / 86_400_000

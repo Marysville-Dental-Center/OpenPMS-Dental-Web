@@ -29,7 +29,7 @@ debond date changes. A case that isn't active is only shown.
 |---|---|---|
 | Open | `getOrthoCaseEdit`; `listProcedures` for the banding; `getAccountModule` for a second insurance and the plans | `RowETag` is the version for the saves |
 | Save | `saveOrthoCase`, version | The whole case |
-| Detach Selected | In the same save | The selected procedure with all after it, after a question. To detach the banding is to delete the case |
+| Detach Selected | In the same save | The selected procedure with all after it, after a question. To detach the banding is to delete the case. When the debond is detached, the expected date shows again |
 | Close Case | `saveOrthoCase` with `IsClosed` | As soon as one procedure is completed, after a question |
 | Delete | `deleteOrthoCase`, version | Only an active case. Procedures, plans and estimates stay |
 | Make Active | `activateOrthoCase` | In the account. What the API warns of shows |

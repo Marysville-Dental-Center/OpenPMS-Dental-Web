@@ -53,6 +53,7 @@ import {
   type Window,
   withCount,
   withFee,
+  withoutProcedures,
   withPart,
   withPortion,
   withTransfer,
@@ -267,7 +268,7 @@ function Shown({
     });
     if (!isSure) return;
     setSelected(new Set());
-    set({ detached: [...mine.detached, ...numbers] });
+    set(withoutProcedures(mine, numbers, window));
   };
   const noDetach: Blocked = !isActive
     ? { why: "The case is not active." }

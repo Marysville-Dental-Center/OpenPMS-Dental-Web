@@ -19,6 +19,7 @@ import {
   type Window,
   withCount,
   withFee,
+  withoutProcedures,
   withPart,
   withPortion,
   withTransfer,
@@ -169,4 +170,10 @@ test("a save has the whole case", () => {
   } as unknown as Window;
   expect(caseFields(over).DebondDate).toBe("2027-12-01");
   expect(caseBody(1, over, caseFields(over)).DebondDateExpected).toBe("2028-02-12");
+  // Once the debond is detached, the day that was expected shows again, and goes with the save. A visit changes no day.
+  const without = withoutProcedures(caseFields(over), [30], over);
+  expect(without).toMatchObject({ detached: [30], DebondDate: "2028-02-12" });
+  expect(caseBody(1, over, without)).toMatchObject({ DetachedProcNums: [30], DebondDateExpected: "2028-02-12" });
+  const typed = { ...stored, DebondDate: "2028-03-01" };
+  expect(withoutProcedures(typed, [21], window)).toEqual({ ...typed, detached: [21] });
 });
