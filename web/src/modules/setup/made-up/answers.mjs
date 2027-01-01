@@ -15,6 +15,9 @@ export const rights = [
   "ProviderEdit",
   "ProviderAdd",
   "PatPriProvEdit",
+  "ProcCodeEdit",
+  "FeeSchedEdit",
+  "ProviderFeeEdit",
 ];
 export const looks = [
   "/setup",
@@ -24,6 +27,7 @@ export const looks = [
   "/setup/preferences/appointment",
   "/setup/security",
   "/lists/providers",
+  "/lists/procedure-codes",
   "/setup/security?view=groups",
 ];
 

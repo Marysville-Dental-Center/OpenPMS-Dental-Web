@@ -222,7 +222,7 @@ function Form({
             label="Automatic logoff time in minutes"
             inputMode="numeric"
             value={draft.logOff}
-            hint={`0 is never, blank is the practice's ${practiceLogOff || "never"}`}
+            hint={practiceLogOff ? `0 is never, blank is the practice's ${practiceLogOff}` : "0 or blank is never"}
             onChange={(logOff) => set({ logOff })}
           />
         </div>

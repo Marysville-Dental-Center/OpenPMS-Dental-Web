@@ -18,7 +18,12 @@ export function openAt(
   {
     has = ["Setup", "DefEdit"],
     lists = {},
-  }: { has?: readonly string[]; lists?: Record<string, readonly object[]> } = {},
+    clinics: Clinics = { Enabled: false, ClinicNums: [] },
+  }: {
+    has?: readonly string[];
+    lists?: Record<string, readonly object[]>;
+    clinics?: { Enabled: boolean; IsRestricted?: boolean; ClinicNums: readonly number[] };
+  } = {},
 ) {
   cleanup();
   const made = makeSetup();
@@ -35,7 +40,7 @@ export function openAt(
       Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
       Version: "0",
     }),
-    "GET /api/v1/auth/me": () => ({ User, Permissions: has.map((PermType) => ({ PermType })) }),
+    "GET /api/v1/auth/me": () => ({ User, Clinics, Permissions: has.map((PermType) => ({ PermType })) }),
     "GET /api/v1/capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
     "GET /api/v1/tasks/Mine": () => ({ Items: [], TaskListNums: [], BlockedMakesSound: false, ServerDateTime: now }),
     "GET /api/v1/referencedata": (query) => ({

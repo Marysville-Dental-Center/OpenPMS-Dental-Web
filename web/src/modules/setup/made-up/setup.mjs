@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up settings of a practice that nobody has, for `npm run pretend` and for the tests. It keeps what one changes as long as it runs.
 
+import { makeCodes } from "./codes.mjs";
 import { preferences } from "./preferences.mjs";
 import { makeProviders } from "./providers.mjs";
 import { makeSecurity } from "./security.mjs";
@@ -60,6 +61,13 @@ export function makeSetup() {
       def(3302, "AutoNoteCats", "Large ones", "3301"),
       def(3401, "MiscColors", "Coverage of the family", "", 0xe6eefc),
       def(3501, "OperatoryTypes", "Hygiene"),
+      def(3601, "ProcCodeCats", "Made-up exams"),
+      def(3602, "ProcCodeCats", "Made-up fillings"),
+      def(3603, "ProcCodeCats", "Made-up old codes", "", 0, { IsHidden: true }),
+      def(3701, "FeeColors", "Default", "", 0x5b6475),
+      def(3702, "FeeColors", "Provider", "", 0x1a7a45),
+      def(3703, "FeeColors", "Provider and Clinic", "", 0xb06a00),
+      def(3704, "FeeColors", "Clinic", "", 0x1d5bdb),
     ],
     Prefs: Object.entries({
       ...preferences,
@@ -271,6 +279,7 @@ export function makeSetup() {
     ...table("usergroups", "UserGroups", "UserGroupNum"),
     ...security,
     ...providers,
+    ...makeCodes({ lists, refuse, table }),
     "POST /api/v1/appointments/LockTimes": () => ({ Count: 41 }),
     "POST /api/v1/insplans/SetAll": () => ({ Count: 87 }),
     "POST /api/v1/inssubs/SetAllAssignBen": () => ({ Count: 412 }),

@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Procedure codes: which fee counts and what is saved when one types, the filters, the file, and the page against the made-up ones.
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+import { makeSetup } from "./made-up/setup.mjs";
+import { draftOf, faultOf, newFault, newOf, requestOf } from "./procedure-codes/code";
+import { type Fee, feeOf, feeText, indexOf, savingOf, undoOf, whose } from "./procedure-codes/fees";
+import { fromFile, toFile } from "./procedure-codes/file";
+import { type Code, codesShown, type Def, rowsOf } from "./procedure-codes/list";
+import { openAt } from "./testing";
+
+giveSizes();
+
+const made = makeSetup().lists as unknown as { ProcedureCodes: readonly Code[]; Defs: readonly Def[] };
+const categories = made.Defs.filter(({ Category }) => Category === "ProcCodeCats");
+const [check, , filling] = made.ProcedureCodes as [Code, Code, Code];
+
+const fee = (FeeNum: number, Amount: number, more: Fee = {}): Fee => ({
+  FeeNum,
+  Amount,
+  FeeSched: 1,
+  CodeNum: 5,
+  ClinicNum: null,
+  ProvNum: null,
+  DateEffective: "0001-01-01",
+  SecDateTEdit: "t",
+  ...more,
+});
+const place = { sched: 1, clinic: 7, provider: 3 };
+const how = { code: 5, place, isGlobal: false, day: null };
+
+test("the fee of the clinic and provider counts, then the provider's, the clinic's, everybody's", () => {
+  const all = [
+    fee(1, 10),
+    fee(2, 20, { ClinicNum: 7 }),
+    fee(3, 30, { ProvNum: 3 }),
+    fee(4, 40, { ClinicNum: 7, ProvNum: 3 }),
+  ];
+  const amount = (fees: readonly Fee[], isGlobal = false) =>
+    feeOf(indexOf(fees, "2027-01-12"), 5, place, isGlobal)?.Amount;
+  expect([amount(all), amount(all.slice(0, 3)), amount(all.slice(0, 2)), amount(all.slice(0, 1))]).toEqual([
+    40, 30, 20, 10,
+  ]);
+  expect(amount(all, true)).toBe(10);
+  const dated = [fee(1, 10), fee(2, 12, { DateEffective: "2027-01-01" }), fee(3, 14, { DateEffective: "2027-06-01" })];
+  expect(amount(dated)).toBe(12);
+  expect(all.map(whose)).toEqual(["Default", "Clinic", "Provider", "Provider and Clinic"]);
+  expect([feeText(fee(1, 1180)), feeText(fee(1, -1)), feeText(undefined)]).toEqual(["1,180.00", "", ""]);
+});
+
+test("what a typed fee saves", () => {
+  const own = fee(4, 40, { ClinicNum: 7, ProvNum: 3 });
+  const others = fee(1, 10);
+  expect(savingOf(4000, own, how)).toBeNull();
+  expect(savingOf(null, undefined, how)).toBeNull();
+  expect(savingOf(null, fee(1, -1), how)).toBeNull();
+  expect(savingOf(4500, own, how)).toEqual({ FeeNum: 4, SecDateTEdit: "t", Amount: 45 });
+  expect(savingOf(null, own, how)).toEqual({ FeeNum: 4, SecDateTEdit: "t", Amount: null });
+  const fresh = { FeeSched: 1, CodeNum: 5, ClinicNum: 7, ProvNum: 3, DateEffective: null };
+  expect(savingOf(4500, others, how)).toEqual({ ...fresh, Amount: 45 });
+  // The fee of everybody stays; here there is none.
+  expect(savingOf(null, others, how)).toEqual({ ...fresh, Amount: -1 });
+  // On another day a fee begins, and the one before stays.
+  const later = { ...how, day: "2027-06-01" };
+  expect(savingOf(null, own, later)).toEqual({ ...fresh, Amount: -1, DateEffective: "2027-06-01" });
+  expect(savingOf(4500, { ...own, DateEffective: "2027-06-01" }, later)).toMatchObject({ FeeNum: 4, Amount: 45 });
+  // A global schedule has one fee for all.
+  expect(savingOf(4500, others, { ...how, isGlobal: true })).toMatchObject({ FeeNum: 1 });
+  expect(savingOf(4500, undefined, { ...how, isGlobal: true })).toMatchObject({ ClinicNum: 0, ProvNum: 0 });
+});
+
+test("the way back from a typed fee", () => {
+  const own = fee(4, 40, { ClinicNum: 7, ProvNum: 3 });
+  const after = { ...own, Amount: 45, SecDateTEdit: "u" };
+  expect(undoOf(own, { FeeNum: 4, Amount: 45 }, after)).toEqual({ FeeNum: 4, SecDateTEdit: "u", Amount: 40 });
+  expect(undoOf(own, { FeeNum: 4, Amount: null }, undefined)).toMatchObject({ Amount: 40, ClinicNum: 7, ProvNum: 3 });
+  expect(undoOf(undefined, { Amount: 45 }, after)).toEqual({ FeeNum: 4, SecDateTEdit: "u", Amount: null });
+});
+
+test("the codes by category, and those of hidden ones only when asked", () => {
+  const sieve = { typed: "", categories: new Set<number>(), withHidden: false, sort: "Category" } as const;
+  const names = (more: object) =>
+    codesShown(made.ProcedureCodes, categories, { ...sieve, ...more }).map((one) => one.ProcCode);
+  expect(names({})).toEqual(["EX501", "EX502", "EX503", "EX504"]);
+  expect(names({ withHidden: true })).toHaveLength(5);
+  expect(names({ typed: "small fill" })).toEqual(["EX504"]);
+  expect(names({ categories: new Set([3601]) })).toEqual(["EX501", "EX502"]);
+  const rows = rowsOf(codesShown(made.ProcedureCodes, categories, sieve), categories, "Category");
+  expect(rows.filter((row) => "heading" in row)).toHaveLength(2);
+  expect(rowsOf([check], categories, "ProcCode")).toHaveLength(1);
+});
+
+test("a code: what can't be saved, and only what was changed is sent", () => {
+  const first = draftOf(filling);
+  const fault = (more: object) => faultOf({ ...first, ...more }, made.ProcedureCodes);
+  expect(fault({})).toBeNull();
+  expect(fault({ MedicalCode: "EX999" })).toMatch(/medical code/);
+  expect(fault({ SubstitutionCode: "EX999" })).toMatch(/substitution/);
+  expect(fault({ baseUnits: "x" })).toMatch(/Base Units/);
+  expect(fault({ icds: ["1", "2", "3", "4", "5"] })).toMatch(/4 ICD-10/);
+  expect(requestOf(first, first)).toEqual({});
+  const next = { ...first, bypasses: true, icds: ["X00.1", "X00.2"], baseUnits: "2" };
+  expect(requestOf(next, first)).toEqual({
+    BypassGlobalLock: "BypassIfZero",
+    DiagnosticCodes: "X00.1,X00.2",
+    BaseUnits: 2,
+  });
+});
+
+test("a new code: its kind fills in the rest", () => {
+  expect(newOf(0, categories)).toMatchObject({ ProcCode: "", PaintType: "None", ProcCat: 3601 });
+  expect(newOf(5, categories)).toMatchObject({
+    ProcCode: "D",
+    PaintType: "Sealant",
+    TreatArea: "Tooth",
+    IsHygiene: true,
+  });
+  const draft = { ...newOf(5, categories), ProcCode: "EX600" };
+  expect(newFault(draft, made.ProcedureCodes)).toBeNull();
+  expect(newFault({ ...draft, ProcCode: "EX-1" }, made.ProcedureCodes)).toMatch(/hyphens/);
+  expect(newFault({ ...draft, ProcCode: "ex501" }, made.ProcedureCodes)).toMatch(/already exists/);
+  expect(newFault({ ...draft, AbbrDesc: "" }, made.ProcedureCodes)).toMatch(/Abbreviation/);
+});
+
+test("the file says the same when it is read again", () => {
+  const text = toFile([{ ...filling, Descript: "A & <b>", ProvNumDefault: 2 }, check]);
+  expect(text).toContain("<ProvNumDefault>0</ProvNumDefault>");
+  const read = fromFile(text, categories);
+  expect(read?.request.Adds).toHaveLength(2);
+  expect(read?.request.Adds?.[0]).toMatchObject({
+    CategoryName: "Made-up fillings",
+    Code: { ProcCode: "EX503", Descript: "A & <b>", TreatArea: "Surf", IsProsth: false, BaseUnits: 0 },
+  });
+  expect(read?.request.Adds?.[0]?.Code).not.toHaveProperty("CodeNum");
+  const wrong = fromFile(toFile([{ ...check, ProcCode: "EX,1" }, check, check]), categories);
+  expect(wrong?.refused).toHaveLength(1);
+  expect(wrong?.request.Adds).toHaveLength(1);
+  expect(fromFile("<other/>", categories)).toBeNull();
+  expect(fromFile("no file", categories)).toBeNull();
+});
+
+const has = ["Setup", "DefEdit", "ProcCodeEdit", "FeeSchedEdit", "ProviderFeeEdit"];
+const feeField = (name: string) => screen.findByRole<HTMLInputElement>("textbox", { name });
+const typeFee = async (name: string, text: string) => {
+  const field = await feeField(name);
+  await waitFor(() => expect(field.value).not.toBe(""));
+  act(() => field.focus());
+  fireEvent.change(field, { target: { value: text } });
+  act(() => field.blur());
+  return field;
+};
+
+test("a fee is typed in the list, and taken back", async () => {
+  const { last, asked } = openAt("/lists/procedure-codes", { has });
+  const field = await typeFee("EX503, Standard", "185");
+  await screen.findByText("EX503, Standard: the new fee is saved.");
+  expect(last("POST /api/v1/fees/Save")?.body).toEqual({
+    Fees: [{ FeeNum: 3, SecDateTEdit: "2027-01-02T08:00:00Z", Amount: 185 }],
+  });
+  await waitFor(() => expect(field.value).toBe("185.00"));
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(field.value).toBe("180.00"));
+  await typeFee("EX503, Standard", "much");
+  await screen.findByText(/"much" is no amount/);
+  await waitFor(() => expect(field.value).toBe("180.00"));
+  expect(asked.filter(({ name }) => name === "POST /api/v1/fees/Save")).toHaveLength(2);
+  await expectNoAxeFaults();
+});
+
+test("without the permission the fees are only read", async () => {
+  openAt("/lists/procedure-codes", { has: ["Setup"] });
+  const field = await feeField("EX501, Standard");
+  expect(field.readOnly).toBe(true);
+  expect(field.getAttribute("aria-description")).toMatch(/Needs the permission/);
+});
+
+test("the fee of a provider: a new one is made, that of everybody stays", async () => {
+  const { last } = openAt("/lists/procedure-codes", { has });
+  await feeField("EX501, Standard");
+  fireEvent.click(screen.getByRole("button", { name: "Fee 1, Provider: None" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /Provider/ }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "GRAY" }).catch(() => screen.getByText("GRAY")));
+  await typeFee("EX501, Standard", "70");
+  await waitFor(() =>
+    expect(last("POST /api/v1/fees/Save")?.body).toEqual({
+      Fees: [{ Amount: 70, FeeSched: 51, CodeNum: 5501, ClinicNum: 0, ProvNum: 1, DateEffective: null }],
+    }),
+  );
+});
+
+test("a code is edited, with the note of a provider and its fees", async () => {
+  const { last } = openAt("/lists/procedure-codes", { has });
+  const row = await screen.findByText("Made-up filling");
+  fireEvent.doubleClick(row);
+  await screen.findByText("Edit Procedure Code");
+  fireEvent.change(screen.getByLabelText("Layman's Term"), { target: { value: "Filling" } });
+  expect(screen.getByText("Filled in one visit.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Add Note for one provider" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save the note" }));
+  await screen.findByText("Please select a provider first.");
+  fireEvent.click(screen.getByRole("button", { name: "Cancel the note" }));
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("radio", { name: "Insurance" }));
+  expect(screen.getByLabelText<HTMLInputElement>("Ins. Subst Code").value).toBe("EX504");
+  fireEvent.click(screen.getByRole("radio", { name: "Fees" }));
+  const more = await screen.findByRole("table", { name: /More Fees/ });
+  expect(within(more).getByRole("textbox")).toHaveProperty("value", "190.00");
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(last("PUT /api/v1/procedurecodes/{}")?.body).toEqual({ LaymanTerm: "Filling" }));
+  await waitFor(() => expect(screen.queryByText("Edit Procedure Code")).toBeNull());
+});
+
+test("new codes, one after the other", async () => {
+  const { last } = openAt("/lists/procedure-codes", { has });
+  await feeField("EX501, Standard");
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  fireEvent.change(await screen.findByLabelText("Type"), { target: { value: "5" } });
+  const code = screen.getByLabelText<HTMLInputElement>(/^Code/);
+  expect(code.value).toBe("D");
+  fireEvent.change(code, { target: { value: "EX610" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save and add another" }));
+  await screen.findByText("Code previous: EX610");
+  expect(last("POST /api/v1/procedurecodes")?.body).toMatchObject({ ProcCode: "EX610", PaintType: "Sealant" });
+  expect(code.value).toBe("D");
+});

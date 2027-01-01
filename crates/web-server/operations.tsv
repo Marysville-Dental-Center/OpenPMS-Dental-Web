@@ -1,5 +1,6 @@
 POST	/etranss/AcknowledgeEras	acknowledgeEras	save
 POST	/patients/AddFamily	addFamily	save
+POST	/procedurecodes/ApplyImport	applyProcedureCodeImport	save
 POST	/recalltypes/{RecallTypeNum}/ApplyInterval	applyRecallTypeInterval	save
 POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save
 POST	/appointments/{AptNum}/Arrive	arriveAppointment	save
@@ -20,6 +21,7 @@ POST	/procedurelogs/ChangeStatus	changeProcedureStatuses	save
 GET	/comm/texts/Check	checkCommTextable	read
 POST	/programs/AddressCheck	checkPostalAddress	save
 POST	/comm/contacts/{ContactNum}/Classify	classifyCommContact	save
+POST	/procedurecodes/ClearTCodes	clearTCodes	save
 POST	/appointments/{AptNum}/Complete	completeAppointment	save
 POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
 POST	/allergies/{AllergyNum}/Convert	convertPatientAllergy	save
@@ -63,6 +65,8 @@ POST	/payortypes	createPayorType	save
 POST	/perioexams	createPerioExam	save
 POST	/appointments/Planned	createPlannedAppointment	save
 POST	/popups	createPopup	save
+POST	/proccodenotes	createProcCodeNote	save
+POST	/procedurecodes	createProcedureCode	save
 POST	/procedurelogs/GroupNote	createProcedureGroupNote	save
 POST	/procedurelogs/Batch	createProcedures	save
 POST	/userods/CreateForProviders	createProviderUsers	save
@@ -108,6 +112,7 @@ DELETE	/patfields/{PatFieldNum}	deletePatField	save
 DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
+DELETE	/proccodenotes/{ProcCodeNoteNum}	deleteProcCodeNote	save
 DELETE	/proctps/{ProcTPNum}	deleteProcTP	save
 DELETE	/procedurelogs/{ProcNum}	deleteProcedure	save
 DELETE	/procedurelogs/{ProcNum}/GroupNote	deleteProcedureGroupNote	save
@@ -207,8 +212,11 @@ GET	/patplans/Summary	getPatientInsuranceSummary	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/practicefiles/File	getPracticeFile	read
+GET	/proccodenotes/{ProcCodeNoteNum}	getProcCodeNote	read
 GET	/procedurelogs/{ProcNum}	getProcedure	read
 GET	/procedurelogs/Amounts	getProcedureAmounts	read
+GET	/procedurecodes/{CodeNum}	getProcedureCode	read
+GET	/procedurecodes/{CodeNum}/Whole	getProcedureCodeWhole	read
 GET	/procedurelogs/{ProcNum}/EditData	getProcedureEditData	read
 GET	/procedurelogs/{ProcNum}/GroupNote	getProcedureGroupNote	read
 GET	/providers/{ProvNum}/Whole	getProviderWhole	read
@@ -275,8 +283,12 @@ GET	/dunnings	listDunnings	read
 GET	/emailmessages	listEmailMessages	read
 GET	/eobattaches	listEobAttaches	read
 GET	/popups/ByFamily	listFamilyPopups	read
+GET	/feeschedgroups	listFeeSchedGroups	read
+GET	/feeschednotes	listFeeSchedNotes	read
+GET	/fees	listFees	read
 GET	/forms/due	listFormsDue	read
 GET	/grouppermissions	listGroupPermissions	read
+GET	/icd10s	listIcd10s	read
 GET	/imageadjustpresets	listImageAdjustPresets	read
 GET	/claimpayments/List	listInsurancePayments	read
 GET	/labcases	listLabCases	read
@@ -367,6 +379,7 @@ POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/chartviews/Save	saveChartView	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
 POST	/deposits/Save	saveDeposit	save
+POST	/fees/Save	saveFees	save
 POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/labcases/Save	saveLabCase	save
 POST	/laboratories/Save	saveLaboratory	save
@@ -454,7 +467,9 @@ PUT	/patfields/{PatFieldNum}	updatePatField	save
 PUT	/payortypes/{PayorTypeNum}	updatePayorType	save
 PUT	/perioexams/{PerioExamNum}	updatePerioExam	save
 PUT	/popups/{PopupNum}	updatePopup	save
+PUT	/proccodenotes/{ProcCodeNoteNum}	updateProcCodeNote	save
 PUT	/proctps/{ProcTPNum}	updateProcTP	save
+PUT	/procedurecodes/{CodeNum}	updateProcedureCode	save
 POST	/procedurelogs/{ProcNum}/GroupNote	updateProcedureGroupNote	save
 POST	/procedurelogs/EditAll	updateProcedures	save
 PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save

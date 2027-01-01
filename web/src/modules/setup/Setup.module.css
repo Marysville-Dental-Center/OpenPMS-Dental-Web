@@ -134,6 +134,7 @@
 /* ---- What was found ---- */
 
 .column {
+  container-type: inline-size;
   display: grid;
   gap: var(--space-3);
   min-width: 0;
@@ -356,7 +357,7 @@ button.word:hover {
   flex-basis: 100%;
 }
 
-@media (max-width: 62rem) {
+@container (max-width: 36rem) {
   .list .extra {
     display: none;
   }
