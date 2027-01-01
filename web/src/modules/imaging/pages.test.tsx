@@ -626,6 +626,16 @@ test("Export: as it shows, by its stored name, and only once it stands in the lo
   expect(crop).not.toEqual([8, 8]);
   const [, , b] = drawn.find(([what]) => what === "setTransform") ?? [];
   expect(b).not.toBe(0);
+  // Each of its points, and what is drawn on it.
+  fireEvent.click(item(/Bitewing right/));
+  await screen.findByRole("heading", { name: /^Bitewing right/ });
+  drawn.length = 0;
+  happened.length = 0;
+  press("More for this image");
+  await chooseRead(/^Export/);
+  await waitFor(() => expect(happened).toHaveLength(2));
+  expect(asked).toContain("GET /app/images/912001/Whole");
+  expect(drawn.filter(([what]) => what === "stroke" || what === "fill")).toHaveLength(2);
   vi.restoreAllMocks();
 });
 
@@ -824,8 +834,11 @@ test("Print All in Category: the images at once, each PDF by itself, and what is
   expect(count).toBeGreaterThan(1);
   expect(box.getByText(/Full mouth/)).toBeTruthy();
   await expectNoAxeFaults();
+  drawn.length = 0;
   fireEvent.click(box.getByRole("button", { name: "Print" }));
   await waitFor(() => expect(happened.at(-1)).toBe("print"), { timeout: 10_000 });
+  // One of them has a line and a finding, which go along.
+  expect(drawn.filter(([what]) => what === "stroke" || what === "fill")).toHaveLength(2);
   expect([pages, happened.length]).toEqual([count, count + 1]);
   expect(happened.slice(0, -1).every((one) => one.includes('"Kind":"Image"'))).toBe(true);
   fireEvent(window, new Event("afterprint"));

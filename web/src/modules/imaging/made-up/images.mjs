@@ -673,6 +673,7 @@ const addresses = [
   ["mountThumbnail", /^\/api\/v1\/mounts\/(\d+)\/Thumbnail$/],
   ["full", /^\/app\/images\/(\d+)\/Full$/],
   ["small", /^\/app\/images\/(\d+)\/Small$/],
+  ["whole", /^\/app\/images\/(\d+)\/Whole$/],
 ];
 
 /** An answer with the practice's lists, and in them the rows that Imaging needs. */
@@ -781,6 +782,9 @@ export function imagesAnswer(method, url, patients) {
     case "small":
       if (!one.width) return noPicture;
       return { bytes: picture(one, Number(url.searchParams.get("Longest")) || 600), type: "image/png", headers };
+    case "whole":
+      if (!one.width) return noPicture;
+      return { bytes: picture(one, Math.max(one.width, one.height)), type: "image/png", headers };
     default:
       if (!one.width) return noPicture;
       if (one.isColor) {
