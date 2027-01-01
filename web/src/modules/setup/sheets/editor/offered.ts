@@ -5,8 +5,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "../../../../api/client";
 import type { Kind } from "../sheets";
-import type { Def, FieldDef } from "./draft";
+import type { Def, FieldDef, Item } from "./draft";
 import { answerOf, captionOf, own, withAutoNote } from "./forms";
+import { newKey } from "./places";
 import { usualFont } from "./rules";
 
 type FieldType = NonNullable<FieldDef["FieldType"]>;
@@ -118,6 +119,11 @@ const filledIn: Readonly<Partial<Record<FieldType, Pick<FieldDef, "Width" | "Hei
   SigBox: { Width: 364, Height: 81 },
   SigBoxPractice: { Width: 364, Height: 81 },
 };
+/** For the list of a phone. It stands nowhere on the paper. */
+export const newHeader = (UiLabelMobile: string, Language: string): Item => ({
+  key: newKey(),
+  field: { FieldType: "MobileHeader", FieldName: "", FieldValue: "", UiLabelMobile, Language },
+});
 /** One entry of the menu Add. */
 export interface New {
   text: string;

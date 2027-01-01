@@ -5,7 +5,7 @@
 The windows are `FormSheetDefs`, `FormSheetDef`, `FormSheetDefEdit` with `SheetEditMobileCtrl`, the windows `FormSheetField…`, `FrmSheetFieldGridType`, `FormSheetDefDefaults`, `FormSheetTools` and
 `FormSheetExport`. A *layout* is what the program calls a sheet def: where each field stands. A *sheet* is one that was filled from it.
 
-**Status.** 2027-01-01. Built are part 1, the list, of part 2 the measure and the browser's print, part 3, [the layout's own properties](#the-layouts-own-properties), part 4, [words, lines and pictures](#by-mouse-and-by-keyboard), and part 5, [forms](#tab-key-required-fields-groups); what of them still waits stands [there](#the-list) and [there](#the-same-on-the-screen-and-on-paper). The rest is planned, and [what was open is decided](#decided).
+**Status.** 2027-01-01. Built are part 1, the list, of part 2 the measure and the browser's print, part 3, [the layout's own properties](#the-layouts-own-properties), part 4, [words, lines and pictures](#by-mouse-and-by-keyboard), part 5, [forms](#tab-key-required-fields-groups), and part 6, [languages](#languages) and [phones](#on-a-phone); what of them still waits stands [there](#the-list) and [there](#the-same-on-the-screen-and-on-paper). The rest is planned, and [what was open is decided](#decided).
 
 ## The parts, in order
 
@@ -219,16 +219,20 @@ Everything that the mouse can do has a key. A screen reader hears the field's na
 
 The usual fields have no language. A further language begins as a copy of all of them, and then each is a field of its own.
 
-- **Change matching fields too** is on at first, as now: a field that is the same in another language (name, place and value) goes along when it is moved, sized, changed or deleted. The page says how many went along.
-- A field that is different from the usual one is marked, and so is one that is missing in a language.
-- A language is taken away with all its fields, after a question. That can be undone.
+- **Change matching fields too** is on at first, as now: a field that is the same in another language (name, place and value) goes along when it is moved, sized, changed or deleted in the usual one, and what is added there comes to the others too.
+  The page says beforehand how many go along, and afterwards how many did. **Only from the usual language:** what one translates stays in that language. Captions for phones are words, so each language keeps its own.
+- **Which languages:** those that the practice has set up for its patients. They are in the menu **Languages**, to add and to take away.
+- **In another language** a card names the fixed texts that are still those of the usual one, and the fields that stand only there, with a button that copies them.
+- A language is taken away with all its fields, after a question that counts them. That can be undone.
 
 ### On a phone
 
 For patient forms, medical histories, consents and exams. A list and no paper: headers, and under them the fields with their captions, in an order of their own.
 
-- Moved by dragging, or with Alt and the arrows. **As on the paper** puts them in the order of the Tab key; what has none comes first and is marked.
-- Boxes that belong together are one entry. Fixed text is there when somebody wants it there.
+- **Paper** and **Phone** are two views of one layout. What is chosen in the list is set beside it, as on the paper.
+- Moved by dragging, or with Alt and the arrows. **As on the paper** puts them in the order of the Tab key; what has none comes first and is marked until it is moved. The other languages follow, field by field, where matching fields go along.
+- Boxes that belong together are one entry: of a group one can be checked, of boxes with one caption and no group several. A medication's box shows with its field, and not by itself. Fixed text is there when its card says so.
+- **A new field** gets its place at the end with the save, where the layout has an order at all. An old layout without one keeps none until somebody moves something.
 - **Use Mobile Layout** can be on only when each entry has its caption. What lacks one is named, and a click goes there.
 
 ### Tab key, required fields, groups

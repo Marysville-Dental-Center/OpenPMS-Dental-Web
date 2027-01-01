@@ -2,6 +2,7 @@
 // What one does with the fields of a layout: choosing, moving, sizing, lining up, copying, deleting, adding, by mouse and by keyboard alike.
 import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 import { useAsk } from "../../../../ui/Dialog";
+import { languagesOf } from "../sheets";
 import type { Draft, FieldDef } from "./draft";
 import {
   alsoOfGroup,
@@ -14,7 +15,8 @@ import {
   withTabPlace,
 } from "./forms";
 import { grownBy } from "./growth";
-import { type New, newField } from "./offered";
+import { type New, newField, newHeader } from "./offered";
+import { alsoOrdered, entriesOf } from "./onPhone";
 import { pageSize, roomOf } from "./pages";
 import { growthOf, placedOf } from "./placed";
 import {
@@ -34,6 +36,7 @@ import {
   withSizeOf,
 } from "./places";
 import { fieldName } from "./rules";
+import { alsoAdded, withLanguage } from "./translated";
 import type { LayoutWork } from "./useLayout";
 
 /** Copies, also from one layout to another. Fields of layouts are about nobody. */
@@ -59,7 +62,13 @@ function withGroups(draft: Draft, keys: ReadonlySet<string>, to: Partial<FieldDe
   };
 }
 
-export function useDesk(work: LayoutWork, language: string, readOnly: boolean) {
+/** Words of one language: what one sets of them in the usual one doesn't go along into the others. */
+const ofLanguage = ["UiLabelMobile", "UiLabelMobileRadioButton"] as const;
+const withoutWords = (to: Partial<FieldDef>): Partial<FieldDef> =>
+  Object.fromEntries(Object.entries(to).filter(([name]) => !(ofLanguage as readonly string[]).includes(name)));
+
+/** `isPhone`: one works on the list of a phone, and not on the paper. */
+export function useDesk(work: LayoutWork, language: string, readOnly: boolean, isPhone = false) {
   const { draft, change } = work;
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [alsoOthers, setAlsoOthers] = useState(true);
@@ -71,8 +80,15 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean) {
   const paper = useRef<SVGSVGElement>(null);
   const desk: Desk = useMemo(() => ({ width: pageSize(draft.def).width, height: roomOf(draft.def) }), [draft.def]);
   const shown = useMemo(
-    () => inReadingOrder(draft.items.filter(({ field }) => (field.Language ?? "") === language)),
-    [draft.items, language],
+    () =>
+      isPhone
+        ? entriesOf(draft, language).flatMap(({ items }) => items)
+        : inReadingOrder(
+            draft.items.filter(
+              ({ field }) => (field.Language ?? "") === language && field.FieldType !== "MobileHeader",
+            ),
+          ),
+    [draft, language, isPhone],
   );
   // What has been undone or deleted meanwhile, or is of another language, isn't chosen any more.
   const keys = useMemo(
@@ -93,8 +109,10 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean) {
     return grownBy(fields, alone, desk.width, desk.height);
   }, [alone, shown, draft.def, desk]);
 
-  /** With the same fields of the other languages, if one wants it so. */
-  const all = (now: Draft, some: ReadonlySet<string>) => (alsoOthers ? withMatches(now, some) : some);
+  /** With the same fields of the other languages, if one wants it so. Only from the usual language: what one translates is meant for that language alone. */
+  const goesAlong = alsoOthers && language === "";
+  const all = (now: Draft, some: ReadonlySet<string>) => (goesAlong ? withMatches(now, some) : some);
+  const languages = languagesOf(draft.items.map(({ field }) => field));
   const also = all(draft, keys).size - keys.size;
   const said = (text: string) => tell(also > 0 ? `${text}, and ${also} in other languages` : text);
   const placeText = (now: Draft, some: ReadonlySet<string>) => {
@@ -134,9 +152,12 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean) {
   };
   const add = (from: Draft, fields: readonly FieldDef[], by: readonly [number, number]) => {
     const { draft: next, keys: fresh } = pasted(from, fields, language, desk, by);
-    change(() => next);
+    const others = goesAlong ? languages : [];
+    change(() => (others.length > 0 ? alsoAdded(next, fresh, others) : next));
     setChosen(fresh);
-    tell(placeText(next, fresh));
+    tell(
+      `${placeText(next, fresh)}${others.length > 0 ? `, and in ${others.length} other ${others.length === 1 ? "language" : "languages"}` : ""}`,
+    );
     // The arrows move it next.
     const [first] = fresh;
     setTimeout(() => paper.current?.querySelector<SVGElement>(`[data-key="${first}"]`)?.focus({ preventScroll: true }));
@@ -165,7 +186,7 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean) {
     const answer = linedUp(draft, keys, how);
     if ("why" in answer) tell(answer.why);
     else {
-      change(() => (alsoOthers ? alsoInOthers(draft, answer.draft, keys) : answer.draft));
+      change(() => (goesAlong ? alsoInOthers(draft, answer.draft, keys) : answer.draft));
       said("Lined up");
     }
   };
@@ -307,6 +328,35 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean) {
       tell("");
     },
     mates,
+    /** The order on a phone. In the usual language the others follow, if one wants it so. */
+    arrange: (to: (now: Draft) => Draft, text: string) => {
+      if (readOnly) return;
+      const others = goesAlong ? languages : [];
+      change((now) => (others.length > 0 ? alsoOrdered(to(now), others) : to(now)));
+      tell(others.length > 0 ? `${text}, and so in the other languages` : text);
+    },
+    addHeader: (words: string) => {
+      if (readOnly) return;
+      const [header, others] = [newHeader(words, language), goesAlong ? languages : []];
+      change((now) => alsoAdded({ ...now, items: [...now.items, header] }, new Set([header.key]), others));
+      setChosen(new Set([header.key]));
+      tell(`Header ${words}: at the top`);
+    },
+    removeKeys: (some: readonly string[]) => {
+      if (readOnly || some.length === 0) return;
+      const gone = new Set(some);
+      change((now) => without(now, gone), { deletes: some });
+      setChosen(new Set());
+      tell(some.length === 1 ? "1 field deleted" : `${some.length} fields deleted`);
+    },
+    addLanguage: (next: string) => {
+      if (readOnly) return;
+      change((now) => withLanguage(now, next));
+      setChosen(new Set());
+    },
+    /** Copies at the places that they have in the usual language. */
+    addHere: (fields: readonly FieldDef[]) => add(draft, fields, [0, 0]),
+    goesAlong,
     counting,
     count,
     startCounting: () => {
@@ -326,7 +376,14 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean) {
       actAloud((now, some) => [...some].reduce((next, one) => withSizeOf(next, one, handle, dx, dy, desk), now)),
     /** What one sets of all that are chosen. `typing`: what belongs to one step. */
     set: (to: Partial<FieldDef>, typing?: string) => {
-      act((now, some) => withGroups(withChange(now, some, to), some, to), typing);
+      act((now, some) => {
+        const others = new Set([...some].filter((key) => !keys.has(key)));
+        const own = withGroups(withChange(now, keys, to), keys, to);
+        const along = withoutWords(to);
+        return others.size === 0 || Object.keys(along).length === 0
+          ? own
+          : withGroups(withChange(own, others, along), others, along);
+      }, typing);
       // What was said of its place before isn't so any more.
       tell("");
     },

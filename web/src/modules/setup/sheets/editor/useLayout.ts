@@ -54,8 +54,8 @@ export interface LayoutWork {
   redo: () => void;
   settle: (clash: Clash, isMine: boolean) => void;
   takeIn: () => Promise<void>;
-  /** `without`: the keys of what is taken out before, as a step of its own, so that Undo brings it back. */
-  save: (without?: readonly string[]) => Promise<boolean>;
+  /** `prepare`: what is put right of itself, once nothing is wrong. `without`: the keys of what is taken out before, as a step of its own, so that Undo brings it back. */
+  save: (without?: readonly string[], prepare?: (draft: Draft) => Draft) => Promise<boolean>;
   /** After somebody else has deleted it: its number, once it is there again. */
   makeAnew: () => Promise<number | null>;
 }
@@ -129,15 +129,18 @@ export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error
     }
   };
 
-  const save = async (without: readonly string[] = []): Promise<boolean> => {
+  const save = async (
+    without: readonly string[] = [],
+    prepare: (draft: Draft) => Draft = (one) => one,
+  ): Promise<boolean> => {
     const gone = new Set(without);
-    const ready =
+    const chosen =
       gone.size === 0
         ? steps
         : step(steps, { def: draft.def, items: draft.items.filter(({ key }) => !gone.has(key)) }, { deletes: without });
     setTried(true);
     // What is taken out can hold nothing up.
-    if (Object.values(faultsOf(ready.now, base)).some(Boolean) || faultsOfFields(ready.now, base).length > 0) {
+    if (Object.values(faultsOf(chosen.now, base)).some(Boolean) || faultsOfFields(chosen.now, base).length > 0) {
       say("Please fix data entry errors first.");
       return false;
     }
@@ -145,6 +148,7 @@ export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error
       say("Choose first what stays of what you both changed.");
       return false;
     }
+    const ready: Steps = { ...chosen, now: prepare(chosen.now) };
     const lost = lostIn(base, ready);
     if (lost > 0) {
       say(
@@ -152,7 +156,7 @@ export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error
       );
       return false;
     }
-    if (ready !== steps) setWork((now) => now && { ...now, steps: ready });
+    if (ready.now !== steps.now) setWork((now) => now && { ...now, steps: ready });
     setBusy(true);
     say("");
     const isDone = await send(waiting ?? { Body: bodyOf(base, ready.now), draft: ready.now, base, etag }, ready);

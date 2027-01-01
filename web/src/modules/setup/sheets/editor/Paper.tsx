@@ -90,7 +90,11 @@ export function Paper({
   const [gesture, setGesture] = useState<Gesture | null>(null);
   const svg = useRef<SVGSVGElement | null>(null);
   const shown = useMemo(
-    () => inReadingOrder(items.filter(({ field }) => (field.Language ?? "") === language)),
+    () =>
+      // Headers are for phones, and stand nowhere on the paper.
+      inReadingOrder(
+        items.filter(({ field }) => (field.Language ?? "") === language && field.FieldType !== "MobileHeader"),
+      ),
     [items, language],
   );
   const { width } = pageSize(def);

@@ -140,7 +140,7 @@ export function Tools({
         />
         {hasLanguages && (
           <CheckField
-            label="Change matching fields of other languages too"
+            label={`Change matching fields of other languages too${work.keys.size > 0 && work.goesAlong ? ` (${work.also} now)` : ""}`}
             checked={work.alsoOthers}
             readOnly={readOnly}
             onChange={work.setAlsoOthers}

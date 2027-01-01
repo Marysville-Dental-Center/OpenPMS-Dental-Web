@@ -94,6 +94,7 @@ export interface FieldFault {
 }
 function faultOfField(field: FieldDef, width: number, height: number): string | null {
   const { FieldType, XPos = 0, YPos = 0, Width = 0, Height = 0, FontSize } = field;
+  if (FieldType === "MobileHeader") return field.UiLabelMobile?.trim() ? null : "It has no words.";
   const isLine = FieldType === "Line";
   if (isLine ? Width === 0 && Height === 0 : Width < 1 || Height < 1)
     return isLine ? "It has no length." : "It has no width or no height.";
@@ -214,8 +215,9 @@ export const propertyNames: Readonly<Partial<Record<keyof Def, string>>> = {
 };
 
 /** "FName", "Welcome to…", "a line": enough to know which one it is. */
-export function fieldName({ FieldType, FieldName, FieldValue }: FieldDef): string {
-  const words = FieldType === "StaticText" ? (FieldValue ?? "").trim().replace(/\s+/g, " ") : "";
+export function fieldName({ FieldType, FieldName, FieldValue, UiLabelMobile }: FieldDef): string {
+  const own = FieldType === "StaticText" ? FieldValue : FieldType === "MobileHeader" ? UiLabelMobile : "";
+  const words = (own ?? "").trim().replace(/\s+/g, " ");
   if (words) return `“${words.length > 40 ? `${words.slice(0, 40)}…` : words}”`;
   return FieldName || kindOfField(FieldType);
 }

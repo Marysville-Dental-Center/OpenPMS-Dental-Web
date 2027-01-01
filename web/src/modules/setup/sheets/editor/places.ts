@@ -292,7 +292,8 @@ const same = ["FieldType", "FieldName", "FieldValue", "RadioButtonValue", "XPos"
 /** With those that are the same in another language: by kind, name, value and place. */
 export function withMatches({ items }: Draft, keys: ReadonlySet<string>): ReadonlySet<string> {
   const markOf = (field: FieldDef) => JSON.stringify(same.map((name) => field[name] ?? null));
-  const chosen = items.filter(({ key }) => keys.has(key));
+  // Headers for phones have no name and no place, only their words: each language has its own.
+  const chosen = items.filter(({ key, field }) => keys.has(key) && field.FieldType !== "MobileHeader");
   const languages = new Map(chosen.map(({ field }) => [markOf(field), field.Language ?? ""]));
   return new Set([
     ...keys,

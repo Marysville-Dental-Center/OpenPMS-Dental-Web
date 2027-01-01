@@ -362,6 +362,54 @@
   background: var(--accent-subtle);
 }
 
+.phone {
+  width: min(100%, 26rem);
+  margin: 0 auto;
+  padding: var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-subtle);
+}
+
+.entry {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+}
+
+.entry button {
+  min-height: 1.75rem;
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--corner-field);
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.entry button:hover {
+  background: var(--row-hover);
+}
+
+.entry button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+}
+
+.entry > :is(span, ul) {
+  margin: 0;
+  padding-left: var(--space-2);
+  list-style: none;
+}
+
+.phoneHead {
+  font-weight: var(--bold);
+}
+
 /* The choices of a list, one below the other */
 .options {
   display: grid;

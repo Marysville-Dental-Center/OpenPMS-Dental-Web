@@ -10,24 +10,27 @@ import { Bar } from "../../../../ui/Bar";
 import { Button } from "../../../../ui/Button";
 import { Card, PageHead } from "../../../../ui/Card";
 import { useAsk } from "../../../../ui/Dialog";
-import { ChoiceField } from "../../../../ui/Field";
 import { Icon } from "../../../../ui/Icon";
 import { useKeys } from "../../../../ui/keys";
+import { Segments } from "../../../../ui/Segments";
 import { Loading, Unread } from "../../../../ui/States";
 import { mayBeOnPhones, ofPublicHealth } from "../kinds";
 import { Texts } from "../LayoutPanel";
 import { usePreview } from "../preview";
 import { type Def, isPaper, languageName, languagesOf, nameOf } from "../sheets";
 import { Clashes } from "./Clashes";
-import type { Whole } from "./draft";
+import type { Draft, Whole } from "./draft";
 import styles from "./Editor.module.css";
 import { FieldCard } from "./FieldCard";
 import { FieldList } from "./FieldList";
 import { unsigned } from "./forms";
+import { LanguageCard, LanguageChoice } from "./Languages";
 import { lyingOn } from "./lying";
 import { addressOf } from "./NewLayout";
 import { useOffered } from "./offered";
+import { lacksPlaces, withPlaces } from "./onPhone";
 import { Paper } from "./Paper";
+import { Phone } from "./Phone";
 import { Properties } from "./Properties";
 import {
   calledOf,
@@ -43,6 +46,14 @@ import { useDesk } from "./useDesk";
 import { type LayoutWork, useLayout } from "./useLayout";
 
 const list = "/setup/forms";
+/** On phones each entry has its place. What is new gets one with the save, at the end, where the list shows it. */
+const withAllPlaces = (draft: Draft): Draft =>
+  mayBeOnPhones(draft.def) && draft.def.HasMobileLayout
+    ? ["", ...languagesOf(draft.items.map(({ field }) => field))].reduce(
+        (now, language) => (lacksPlaces(now, language) ? withPlaces(now, language) : now),
+        draft,
+      )
+    : draft;
 const noSignatureText = "This treatment plan can't be signed: it has no signature box";
 const Back = () => (
   <Link to={list} className={styles.back}>
@@ -77,7 +88,9 @@ function Opened({ work }: { work: LayoutWork }) {
   const unknown = fields.filter(({ FieldType }) => !isFieldKnown(FieldType)).length;
   const isOfChart = !isPaper(base.SheetDef.SheetType ?? "None");
   const readOnly = !may("Setup") || isOfChart;
-  const desk = useDesk(work, language, readOnly);
+  const [view, setView] = useState<"paper" | "phone">("paper");
+  const isPhone = view === "phone" && mayBeOnPhones(def);
+  const desk = useDesk(work, language, readOnly, isPhone);
   const offered = useOffered(base.SheetDef.SheetType);
   const lying = useMemo(() => lyingOn(def, items, base), [def, items, base]);
   const lyingKeys = useMemo(() => new Set(lying.flat().map(({ key }) => key)), [lying]);
@@ -111,7 +124,13 @@ function Opened({ work }: { work: LayoutWork }) {
       hasAsked.current = true;
     }
     const unsignable = noSignature.length > 0 && !hasTold.current ? `${noSignatureText}.` : "";
-    if (!(await work.save(out.map(({ key }) => key)))) return;
+    if (
+      !(await work.save(
+        out.map(({ key }) => key),
+        withAllPlaces,
+      ))
+    )
+      return;
     if (unsignable) hasTold.current = true;
     tell({
       kind: unsignable ? "warning" : "done",
@@ -198,55 +217,72 @@ function Opened({ work }: { work: LayoutWork }) {
       <div className={styles.columns}>
         <div className={styles.main}>
           <Card
-            title="Paper"
+            title={isPhone ? "On a phone" : "Paper"}
             icon="forms"
             actions={
-              languages.length > 0 && (
-                <ChoiceField
-                  label="Language"
-                  value={language}
-                  choices={[
-                    { value: "", text: "Default" },
-                    ...languages.map((value) => ({ value, text: languageName(value) })),
-                  ]}
-                  onChange={setLanguage}
-                />
-              )
-            }
-          >
-            <div className={styles.desk}>
-              <Tools
+              <LanguageChoice
                 work={desk}
-                offered={offered}
-                hasLanguages={languages.length > 0}
-                isHealthHidden={isHealthHidden}
-                readOnly={readOnly}
-              />
-              <Paper
-                ref={desk.paper}
                 draft={draft}
                 language={language}
-                chosen={desk.keys}
+                languages={languages}
                 readOnly={readOnly}
-                grid={desk.grid}
-                isPlacing={desk.isPlacing !== null}
-                grown={desk.grown}
-                lying={lyingKeys}
-                mates={desk.mates}
-                isCounting={desk.counting !== null}
-                onCount={desk.count}
-                onChoose={desk.choose}
-                onMove={desk.move}
-                onSize={desk.size}
-                onPlace={desk.place}
-                onKey={desk.onKey}
+                onLanguage={setLanguage}
               />
-            </div>
+            }
+          >
+            {mayBeOnPhones(def) && (
+              <div className={styles.tools}>
+                <Segments
+                  label="What one works on"
+                  value={view}
+                  segments={[
+                    { value: "paper", text: "Paper" },
+                    { value: "phone", text: "Phone" },
+                  ]}
+                  onChange={setView}
+                />
+              </div>
+            )}
+            {isPhone ? (
+              <div className={styles.desk}>
+                <Phone work={desk} draft={draft} language={language} readOnly={readOnly} />
+              </div>
+            ) : (
+              <div className={styles.desk}>
+                <Tools
+                  work={desk}
+                  offered={offered}
+                  hasLanguages={languages.length > 0 && language === ""}
+                  isHealthHidden={isHealthHidden}
+                  readOnly={readOnly}
+                />
+                <Paper
+                  ref={desk.paper}
+                  draft={draft}
+                  language={language}
+                  chosen={desk.keys}
+                  readOnly={readOnly}
+                  grid={desk.grid}
+                  isPlacing={desk.isPlacing !== null}
+                  grown={desk.grown}
+                  lying={lyingKeys}
+                  mates={desk.mates}
+                  isCounting={desk.counting !== null}
+                  onCount={desk.count}
+                  onChoose={desk.choose}
+                  onMove={desk.move}
+                  onSize={desk.size}
+                  onPlace={desk.place}
+                  onKey={desk.onKey}
+                />
+              </div>
+            )}
           </Card>
         </div>
         <div className={styles.side}>
           {work.fieldFaults.length > 0 && <FieldFaults faults={work.fieldFaults} onGo={goTo} />}
           <FieldCard work={desk} draft={draft} offered={offered} readOnly={readOnly} />
+          <LanguageCard work={desk} draft={draft} language={language} readOnly={readOnly} />
           {!readOnly && <ToRead lines={notes} onGo={goTo} />}
           <Card title="Fields" icon="columns">
             <FieldList work={desk} />

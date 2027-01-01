@@ -284,10 +284,13 @@ test("several at once: copied, pasted and deleted, and nothing else goes", async
   press("Undo");
   press("Save");
   await screen.findByText("The layout is saved.");
-  expect(sentFields(page)).toHaveLength(10);
+  // In the other language too, as both were added in the usual one.
+  expect(sentFields(page)).toHaveLength(12);
   expect(areNew(sentFields(page))).toMatchObject([
-    { FieldType: "StaticText", FieldValue: "Welcome", XPos: 60, YPos: 60 },
-    { FieldType: "InputField", FieldName: "FName", XPos: 60, YPos: 130 },
+    { FieldType: "StaticText", FieldValue: "Welcome", XPos: 60, YPos: 60, Language: "" },
+    { FieldType: "InputField", FieldName: "FName", XPos: 60, YPos: 130, Language: "" },
+    { FieldType: "StaticText", FieldValue: "Welcome", XPos: 60, YPos: 60, Language: "spa" },
+    { FieldType: "InputField", FieldName: "FName", XPos: 60, YPos: 130, Language: "spa" },
   ]);
 });
 
@@ -438,8 +441,9 @@ test("boxes of a group: added one by one, and required and captioned together", 
     const boxes = ((page.last(save)?.body?.Fields ?? []) as { FieldName?: string }[]).filter(
       ({ FieldName }) => FieldName === "Gender",
     );
-    expect(boxes).toHaveLength(2);
-    for (const one of boxes) expect(one).toMatchObject({ UiLabelMobile: "Your gender", IsRequired: false });
+    // Two in the usual language, and the same in the other one.
+    expect(boxes).toHaveLength(4);
+    for (const one of boxes.slice(0, 1)) expect(one).toMatchObject({ UiLabelMobile: "Your gender", IsRequired: false });
   } finally {
     service.read = null;
   }
@@ -506,4 +510,77 @@ test("two that print on each other: marked and said, and it can be saved", async
   await screen.findByText(/^The layout is saved/);
   // Once it is stored so, nobody is told again.
   await waitFor(() => expect(screen.queryByText("To look at")).toBeNull());
+});
+
+const speak = (name: string) => {
+  const choice = screen.getByLabelText<HTMLSelectElement>("Language");
+  const value = [...choice.options].find(({ text }) => text === name)?.value;
+  fireEvent.change(choice, { target: { value } });
+};
+test("a language: added as a copy, translated by itself, counted, and taken away with its fields after a question", async () => {
+  const page = openAt("/setup/forms/sheets/9501");
+  page.lists.Prefs?.unshift({ PrefName: "LanguagesUsedByPatients", ValueString: "spa,vie,Declined to Specify" });
+  await screen.findByText("Properties");
+  press("Languages");
+  expect(screen.queryByRole("menuitem", { name: /Declined/ })).toBeNull();
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Add Vietnamese" }));
+  expect(await screen.findByText(/2 texts still stand there as in the usual language/)).toBeTruthy();
+  await expectNoAxeFaults();
+  // What one translates stays in that language.
+  key(/Welcome/, " ");
+  type("Words", "Xin chào");
+  expect(await screen.findByText(/1 text still stands there/)).toBeTruthy();
+  speak("Default");
+  expect(onPaper(/Welcome/)).toBeTruthy();
+  // What is changed in the usual one goes along where it is still the same.
+  key(/FName/, " ");
+  type("Down", "130");
+  speak("Vietnamese");
+  expect(onPaper(/FName.*130 down/)).toBeTruthy();
+  press("Languages");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Take Vietnamese away" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.textContent).toMatch(/its 6 fields are taken away/);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Take it away" }));
+  await waitFor(() => expect(screen.queryByText("Vietnamese")).toBeNull());
+  press("Save");
+  await screen.findByText("The layout is saved.");
+  expect(JSON.stringify(sentFields(page))).not.toContain("vie");
+});
+
+test("on a phone: a list with its headers, moved by key, and with a caption beside it", async () => {
+  const page = await open();
+  fireEvent.click(screen.getByRole("radio", { name: "Phone" }));
+  const list = await screen.findByRole("table", { name: "The form on a phone" });
+  const names = () =>
+    within(list)
+      .getAllByRole("button", { name: /^Move / })
+      .map((one) => one.getAttribute("aria-label")?.replace(/^Move (.*): .*/, "$1"));
+  // Nobody has set an order yet.
+  expect(names()).toEqual(["Your signature", "First name"]);
+  await expectNoAxeFaults();
+  type("New header", "About you");
+  press("Add header");
+  await waitFor(() => expect(names()).toEqual(["About you", "Your signature", "First name"]));
+  fireEvent.keyDown(within(list).getByRole("button", { name: /^Move Your signature/ }), {
+    key: "ArrowDown",
+    altKey: true,
+  });
+  expect(names()).toEqual(["About you", "First name", "Your signature"]);
+  expect(screen.getByText(/Your signature: place 3 of 3/)).toBeTruthy();
+  fireEvent.click(within(list).getByRole("button", { name: /^First name/ }));
+  type("Caption on phones", "Your first name");
+  fireEvent.blur(screen.getByLabelText("Caption on phones"));
+  expect(names()).toContain("Your first name");
+  press("Save");
+  await screen.findByText("The layout is saved.");
+  const sent = sentFields(page);
+  expect(sent.find(({ SheetFieldDefNum }) => SheetFieldDefNum === 9602)).toMatchObject({
+    TabOrderMobile: 2,
+    UiLabelMobile: "Your first name",
+  });
+  expect(areNew(sent)).toMatchObject([
+    { FieldType: "MobileHeader", UiLabelMobile: "About you", TabOrderMobile: 1, Language: "" },
+    { FieldType: "MobileHeader", Language: "spa" },
+  ]);
 });

@@ -9,14 +9,16 @@ import { linesCutOff } from "../../../../app/sheets/measure";
 import { wordsOf } from "../../../../app/sheets/room";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
-import { CheckField, ChoiceField, NoteField } from "../../../../ui/Field";
+import { CheckField, ChoiceField, NoteField, TextField } from "../../../../ui/Field";
 import { MenuButton } from "../../../../ui/Menu";
 import { fromField, toField } from "../../colors";
 import { ColorCell } from "../../EditList";
+import { mayBeOnPhones } from "../kinds";
 import type { Def, Draft, FieldDef } from "./draft";
 import styles from "./Editor.module.css";
 import { FormPart } from "./FormPart";
 import type { Offered } from "./offered";
+import { withTextOnPhone } from "./onPhone";
 import { growthOf, placedOf } from "./placed";
 import { isLine, isSizable } from "./places";
 import { fieldName, fonts, isFieldKnown, kindOfField } from "./rules";
@@ -58,7 +60,9 @@ export function FieldCard({
   const areTyped = areAll(fields, "InputField");
   const isForm = isOne && areAll(fields, "InputField", "CheckBox", "ComboBox", "SigBox", "SigBoxPractice");
   const areDrawn = areAll(fields, "Line", "Rectangle");
-  const isHere = isForm || areTyped || areTexts || areDrawn || areAll(fields, "Image") || areAll(fields, "PatImage");
+  const isHeader = isOne && areAll(fields, "MobileHeader");
+  const isHere =
+    isHeader || isForm || areTyped || areTexts || areDrawn || areAll(fields, "Image") || areAll(fields, "PatImage");
   const number = (name: "XPos" | "YPos" | "Width" | "Height", label: string, isFixed = false) => (
     <WholeField
       // Another field's number is never the one that somebody has begun to type here.
@@ -97,10 +101,21 @@ export function FieldCard({
           )}
           {isOne && first.FieldType === "Image" && <PictureOf {...{ work, readOnly }} field={first} />}
           {isOne && first.FieldType === "PatImage" && <CategoryOf {...{ work, readOnly }} field={first} />}
-          {number("XPos", "Across")}
-          {number("YPos", "Down")}
-          {number("Width", "Width", noSize)}
-          {number("Height", "Height", noSize)}
+          {isHeader && first && (
+            <div className={styles.wide}>
+              <TextField
+                label="Words"
+                maxLength={255}
+                value={first.UiLabelMobile ?? ""}
+                readOnly={readOnly}
+                onChange={(UiLabelMobile) => work.set({ UiLabelMobile }, "UiLabelMobile")}
+              />
+            </div>
+          )}
+          {!isHeader && number("XPos", "Across")}
+          {!isHeader && number("YPos", "Down")}
+          {!isHeader && number("Width", "Width", noSize)}
+          {!isHeader && number("Height", "Height", noSize)}
           {(areTexts || areTyped) && <Letters {...{ work, def, fields, readOnly }} isTyped={areTyped} />}
           {isForm && own && <FormPart {...{ work, def, draft, offered, readOnly }} field={own.field} key={own.key} />}
           {(areTexts || areDrawn) && (
@@ -111,6 +126,16 @@ export function FieldCard({
             />
           )}
           {isOne && first.FieldType === "StaticText" && <Room {...{ work, def, readOnly }} field={first} />}
+          {isOne && first.FieldType === "StaticText" && mayBeOnPhones(def) && own && (
+            <div className={styles.wide}>
+              <CheckField
+                label="On phones too"
+                checked={(first.TabOrderMobile ?? 0) > 0}
+                readOnly={readOnly}
+                onChange={(is) => work.edit((now, key) => withTextOnPhone(now, key, is))}
+              />
+            </div>
+          )}
           {def.SheetType === "Statement" && areAll(fields, "StaticText", "Line") && (
             <div className={styles.wide}>
               <CheckField
