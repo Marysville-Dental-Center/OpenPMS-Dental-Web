@@ -311,12 +311,15 @@ test("insurance that waits, and a discount plan that has ended, are cards too; a
 });
 
 test("patients come from another program when its messages say so", () => {
-  const sends = (ShowDemographics: "Show" | "ChangeAndAdd", IsEnabled = true) =>
-    listsOf({ HL7Defs: [{ HL7DefNum: 1, IsEnabled, ShowDemographics }] }).isElsewhere;
-  expect([sends("Show"), sends("ChangeAndAdd"), sends("Show", false), listsOf().isElsewhere]).toEqual([
-    true,
-    false,
-    false,
-    false,
-  ]);
+  const sends = (
+    ShowDemographics: "Show" | "ChangeAndAdd",
+    IsEnabled = true,
+    InternalType: "HL7v2_6" | "MedLabv2_3" = "HL7v2_6",
+  ) => listsOf({ HL7Defs: [{ HL7DefNum: 1, IsEnabled, InternalType, ShowDemographics }] }).isElsewhere;
+  expect(sends("Show")).toBe(true);
+  expect(sends("ChangeAndAdd")).toBe(false);
+  expect(sends("Show", false)).toBe(false);
+  // Results of a laboratory come that way too, and no patients.
+  expect(sends("Show", true, "MedLabv2_3")).toBe(false);
+  expect(listsOf().isElsewhere).toBe(false);
 });

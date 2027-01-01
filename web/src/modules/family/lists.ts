@@ -94,8 +94,9 @@ export class Lists {
 
   /** Another program sends the patients here, so none are added, deleted or cloned in this one. */
   get isElsewhere(): boolean {
-    const sender = this.all("HL7Defs").find((one) => one.IsEnabled);
-    if (sender && sender.ShowDemographics !== "ChangeAndAdd") return true;
+    // What brings results of a laboratory sends no patients (HL7Defs.IsExistingHL7Enabled).
+    const sender = this.all("HL7Defs").find((one) => one.IsEnabled && one.InternalType !== "MedLabv2_3");
+    if (sender) return sender.ShowDemographics !== "ChangeAndAdd";
     const works = this.all("Programs").find((one) => one.ProgName === "eClinicalWorks" && one.Enabled);
     return this.all("ProgramProperties").some(
       (one) =>
