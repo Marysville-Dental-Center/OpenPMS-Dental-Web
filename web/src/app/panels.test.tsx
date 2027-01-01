@@ -11,7 +11,16 @@ import { SidePanelProvider, useSidePanel, useUnsaved } from "./panel";
 import { useOpenPanel } from "./panels";
 import { placeOf } from "./places";
 
-beforeEach(cleanup);
+// As if nobody had built this one: which are left changes from week to week.
+vi.mock("./places", async (original) => {
+  const places = await original<typeof import("./places")>();
+  return { ...places, isBuilt: (id: string) => id !== "statement" && places.isBuilt(id) };
+});
+
+beforeEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 function Form({ title, isUnsaved = false }: { title: string; isUnsaved?: boolean }) {
   const { close } = useSidePanel();
@@ -103,6 +112,7 @@ test("a part that comes at the second try is no fault", async () => {
 });
 
 test("another module's panel says where it is, until it is built, and the one before comes back", async () => {
+  vi.spyOn(panelParts, "get").mockReturnValue(undefined);
   await start();
   press("first");
   await heading("First");
