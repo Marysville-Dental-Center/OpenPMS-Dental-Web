@@ -8,12 +8,19 @@ import { setSession } from "../../../api/client";
 import { PracticeTime } from "../../../app/clock";
 import { newMemory } from "../../../app/data";
 import { NoticeProvider } from "../../../app/notice";
-import { SidePanelProvider } from "../../../app/panel";
+import { SidePanelProvider, useSidePanel } from "../../../app/panel";
 import { AskProvider } from "../../../ui/Dialog";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { listsOf } from "../testing";
 import { StoredRepeat } from "./EditRepeat";
 
+vi.mock("../../../app/SelectPatient", () => ({
+  SelectPatient: ({ onSelect }: { onSelect: (PatNum: number) => void }) => (
+    <button type="button" onClick={() => onSelect(2)}>
+      Ben Sample
+    </button>
+  ),
+}));
 giveSizes();
 vi.setConfig({ testTimeout: 20_000 });
 const session = {
@@ -35,6 +42,7 @@ const charge = {
 };
 let sent: { name: string; body: unknown; etag: string | null; key: string | null }[];
 let granted: string[];
+let more: object;
 
 async function serve(address: string, { method = "GET", body, headers }: RequestInit = {}) {
   const say = (status: number, answer?: unknown) =>
@@ -47,7 +55,8 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   if (path === "/auth/me")
     return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
   if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
-  if (path === "/repeatcharges/5" && method === "GET") return say(200, charge);
+  if (path === "/repeatcharges/5" && method === "GET") return say(200, { ...charge, ...more });
+  if (path === "/patients/2") return say(200, { PatNum: 2, LName: "Sample", FName: "Ben", BillingCycleDay: 9 });
   if (method === "GET") return say(204);
   const given = new Headers(headers);
   sent.push({
@@ -64,6 +73,7 @@ class Stream extends EventTarget {
 const onClose = vi.fn();
 beforeEach(async () => {
   sent = [];
+  more = {};
   granted = ["AccountModule", "ProcComplCreate"];
   onClose.mockClear();
   vi.stubGlobal("fetch", vi.fn(serve));
@@ -75,8 +85,16 @@ afterEach(() => {
   setSession(null);
   vi.unstubAllGlobals();
 });
-async function open() {
-  const lists = listsOf({ ProcedureCodes: [{ CodeNum: 7, ProcCode: "EX007", Descript: "Made-up refill" }] } as never);
+const Panel = () => useSidePanel().panel;
+async function open({
+  billingDay = null,
+  prefs = {},
+}: {
+  billingDay?: number | null;
+  prefs?: Record<string, string>;
+} = {}) {
+  const ProcedureCodes = [{ CodeNum: 7, ProcCode: "EX007", Descript: "Made-up refill" }];
+  const lists = listsOf({ ProcedureCodes, prefs } as never);
   const root = createRootRoute({
     component: () => (
       <PracticeTime>
@@ -86,11 +104,12 @@ async function open() {
               <StoredRepeat
                 PatNum={1}
                 who="Sample, Anna"
-                billingDay={null}
+                billingDay={billingDay}
                 lists={lists}
                 RepeatChargeNum={5}
                 onClose={onClose}
               />
+              <Panel />
             </SidePanelProvider>
           </NoticeProvider>
         </AskProvider>
@@ -121,6 +140,45 @@ test("a change is saved with the version, and nothing else is sent", async () =>
     { name: "POST /repeatcharges/Save", etag: '"r1"', body: { PatNum: 1, RepeatChargeNum: 5, ChargeAmt: 20.5 } },
   ]);
   expect(Object.keys(sent[0]?.body as object).sort()).toEqual(["Answers", "ChargeAmt", "PatNum", "RepeatChargeNum"]);
+});
+
+const prefs = { DistributorKey: "1" };
+const erx = { ProcCode: "Z100", Npi: "1234567893", ErxAccountId: "DS;12-AbC45", ProviderName: "Dr. Example" };
+
+test("a practice sees nothing of the distributor's fields, also with such a code", async () => {
+  more = erx;
+  await open();
+  for (const name of ["NPI", "ErxAccountId", "ProviderName", "PatNum"])
+    expect(screen.queryByLabelText(name)).toBe(null);
+  expect(screen.queryByRole("button", { name: "Move To" })).toBe(null);
+});
+
+test("Move To: a distributor's eRx charge goes to another patient with Save, by that patient's billing day", async () => {
+  more = erx;
+  await open({ billingDay: 4, prefs });
+  expect((screen.getByLabelText("NPI") as HTMLInputElement).readOnly).toBe(true);
+  expect(screen.getByRole("switch", { name: /^Enabled/ }).getAttribute("aria-disabled")).toBe("true");
+  await expectNoAxeFaults();
+  await press("Move To");
+  fireEvent.click(await screen.findByRole("button", { name: "Ben Sample" }));
+  await waitFor(() => expect((screen.getByLabelText(/^PatNum/) as HTMLInputElement).value).toBe("2"));
+  expect((screen.getByLabelText(/^Billing Cycle Day/) as HTMLInputElement).value).toBe("9");
+  expect(screen.getByRole("button", { name: "Manual" }).getAttribute("aria-disabled")).toBe("true");
+  expect(sent).toEqual([]);
+  await press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ name: "POST /repeatcharges/Save", etag: '"r1"' });
+  expect(sent[0]?.body).toEqual({ PatNum: 2, RepeatChargeNum: 5, Answers: {} });
+});
+
+test("without a valid account number an eRx charge can't be moved, and the missing one can be typed", async () => {
+  more = { ...erx, ErxAccountId: "" };
+  await open({ prefs });
+  expect(screen.getByRole("button", { name: "Move To" }).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.change(screen.getByLabelText("ErxAccountId"), { target: { value: "12-AbC45" } });
+  await press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toEqual({ PatNum: 1, RepeatChargeNum: 5, ErxAccountId: "12-AbC45", Answers: {} });
 });
 
 test("Manual asks, then charges what the fields say", async () => {

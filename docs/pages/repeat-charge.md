@@ -22,9 +22,20 @@ It needs `AccountModule`; **Manual** needs `ProcComplCreate` by today.
 
 A new one can have only a code for the whole mouth or for none of its parts. Its start can't be more than three days ago. **Calculate Charge Amount from a total** divides a total by the number of charges.
 
+## Only for a distributor of the program
+
+With the preference `DistributorKey`. Nobody else sees these fields, and a charge that has them keeps them when it is saved here.
+
+| What | When | To know |
+|---|---|---|
+| PatNum, NPI, ErxAccountId, ProviderName | The code is Z and three digits or more | NPI has ten digits and has to be there. What a stored charge has is only read, as in the Windows app; what it lacks can be typed |
+| Move To | The same, for a stored charge with a valid ErxAccountId | The charge goes to the other patient with Save (`PatNum`), and the billing day is then that patient's (`getPatient`). Manual waits until it is saved |
+| Zipwhip Amount, Usage Rate (`ChargeAmtAlt`) | The codes 038 and 040, and 050 | Once set it can't be blank |
+| Enabled, Creates Claim | Always | Only read |
+
 ## Not built
 
-The fields that only a distributor of the program has (NPI, eRx account, provider's name, the second amount, Move To). Such a charge keeps them when it is saved here.
+The ErxAccountId that the Windows app finds or makes for a new charge of Z100: the API has no operation that makes one. It is typed.
 
 ## Different from the Windows app
 
@@ -32,4 +43,5 @@ The fields that only a distributor of the program has (NPI, eRx account, provide
 |---|---|---|---|
 | A new one | The list of the codes opens first | The code is chosen in the panel | One step less |
 | Manual, Delete | At once | After a question | One charges something, the other can't be taken back |
+| The second amount | In the window, but never shown | Shown to a distributor | The API takes it |
 | The sentence below | | Says what will be charged, and when | Design |

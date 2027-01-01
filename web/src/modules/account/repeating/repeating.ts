@@ -29,6 +29,13 @@ export interface RepeatFields {
   types: ReadonlySet<number>;
   /** Of the patient, and only where the practice bills by it. */
   billingDay: number | null;
+  /** Another one only by Move To. */
+  PatNum: number;
+  Npi: string;
+  ErxAccountId: string;
+  ProviderName: string;
+  /** `null`: never set. */
+  other: Cents | null;
 }
 
 export const repeatFields = (charge: RepeatCharge, billingDay: number | null): RepeatFields => ({
@@ -44,7 +51,36 @@ export const repeatFields = (charge: RepeatCharge, billingDay: number | null): R
   UsePrepay: charge.UsePrepay ?? false,
   types: new Set((charge.UnearnedTypes ?? "").split(",").map(Number).filter(Boolean)),
   billingDay,
+  PatNum: charge.PatNum ?? 0,
+  Npi: charge.Npi ?? "",
+  ErxAccountId: charge.ErxAccountId ?? "",
+  ProviderName: charge.ProviderName ?? "",
+  other: (charge.ChargeAmtAlt ?? -1) < 0 ? null : cents(charge.ChargeAmtAlt),
 });
+
+// ---- A distributor's own fields ------------------------------------------------------------------------------------------------------------
+
+/** What only a distributor of the program has, by the code. `other` is what the second amount is called. */
+export interface Extras {
+  isDistributor: boolean;
+  isErx: boolean;
+  other: string | null;
+}
+const others: Readonly<Record<string, string>> = {
+  "038": "Zipwhip Amount",
+  "040": "Zipwhip Amount",
+  "050": "Usage Rate",
+};
+export function extrasOf(lists: Lists, ProcCode: string): Extras {
+  const isDistributor = lists.isOn("DistributorKey");
+  return {
+    isDistributor,
+    isErx: isDistributor && /^Z[0-9]{3,}$/.test(ProcCode),
+    other: (isDistributor && others[ProcCode]) || null,
+  };
+}
+export const isNpi = (text: string): boolean => /^[0-9]{10}$/.test(text);
+export const isErxAccount = (text: string): boolean => /^(ds;)?[0-9]+-[a-z0-9]{5}$/i.test(text);
 
 /** Only codes for the whole mouth or for none of its parts. */
 export const codeChoices = (lists: Lists) =>
@@ -63,7 +99,7 @@ export const typeChoices = (lists: Lists, chosen: ReadonlySet<number>) =>
 export function repeatFaults(
   mine: RepeatFields,
   before: RepeatFields,
-  { today, isNew }: { today: Day; isNew: boolean },
+  { today, isNew, extras }: { today: Day; isNew: boolean; extras?: Extras },
 ): { [Field in keyof RepeatFields]?: string | null } {
   const isLate = mine.DateStart !== null && mine.DateStart < addDays(today, -3);
   const isBillingDay = mine.billingDay === null || (mine.billingDay >= 1 && mine.billingDay <= 31);
@@ -79,6 +115,13 @@ export function repeatFaults(
         ? "Start date cannot be more than three days in the past. You should enter previous charges manually in the account."
         : null,
     billingDay: isBillingDay ? null : "Enter a day from 1 to 31.",
+    Npi: extras?.isErx && !isNpi(mine.Npi) ? "Invalid NPI. Must be 10 digits." : null,
+    ErxAccountId:
+      extras?.isErx && mine.ErxAccountId && !isErxAccount(mine.ErxAccountId) ? "Invalid ErxAccountId." : null,
+    other:
+      extras?.other && mine.other === null && before.other !== null
+        ? `${extras.other} must not be blank when it was previously set.`
+        : null,
   };
 }
 
@@ -102,6 +145,7 @@ export function repeatBody(
   RepeatChargeNum: number | undefined,
   mine: RepeatFields,
   before: RepeatFields,
+  extras?: Extras,
 ): Schemas["RepeatChargeSave"] {
   const isNew = RepeatChargeNum === undefined;
   const has = (name: keyof RepeatFields) => isNew || mine[name] !== before[name];
@@ -114,6 +158,8 @@ export function repeatBody(
     ...(has("amount") && { ChargeAmt: toDollars(mine.amount) }),
     ...((isNew || !sameTypes(mine.types, before.types)) && { UnearnedTypes: [...mine.types] }),
     ...(mine.billingDay !== null && has("billingDay") && { BillingCycleDay: mine.billingDay }),
+    ...(extras?.isErx && same("Npi", "ErxAccountId", "ProviderName")),
+    ...(extras?.other && mine.other !== null && has("other") && { ChargeAmtAlt: toDollars(mine.other) }),
   };
 }
 /** Add Manual: as the fields stand, for this one procedure. */

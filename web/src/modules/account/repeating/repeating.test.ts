@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { listsOf } from "../testing";
 import {
   codeChoices,
+  extrasOf,
   firstBillingDay,
   nowBody,
   partOf,
@@ -50,6 +51,35 @@ test("what has to be right", () => {
   expect(faultsOf({}, true)).toEqual(["DateStart"]);
   expect(faultsOf({ billingDay: 32 })).toEqual(["billingDay"]);
   expect(faultsOf({ ProcCode: "" }, true)).toEqual(["ProcCode", "DateStart"]);
+});
+
+test("a distributor's own fields: by the code, checked, and sent only there", () => {
+  const own = listsOf({ prefs: { DistributorKey: "1" } });
+  const erx = extrasOf(own, "Z100");
+  expect(erx).toEqual({ isDistributor: true, isErx: true, other: null });
+  expect(extrasOf(own, "Z10").isErx).toBe(false);
+  expect(extrasOf(own, "038").other).toBe("Zipwhip Amount");
+  expect(extrasOf(own, "050").other).toBe("Usage Rate");
+  expect(extrasOf(listsOf(), "Z100")).toEqual({ isDistributor: false, isErx: false, other: null });
+
+  const faults = (more: object, was: object = {}, extras = erx) => {
+    const first = { ...before, ...was };
+    const { Npi, ErxAccountId, other } = repeatFaults({ ...first, ...more }, first, { today, isNew: false, extras });
+    return [Npi, ErxAccountId, other].map(Boolean);
+  };
+  expect(faults({})).toEqual([true, false, false]);
+  expect(faults({ Npi: "1234567893", ErxAccountId: "DS;12-AbC45" })).toEqual([false, false, false]);
+  expect(faults({ Npi: "1234567893", ErxAccountId: "12-AbC4" })).toEqual([false, true, false]);
+  // Once set, the second amount stays one.
+  const texting = extrasOf(own, "038");
+  expect(faults({ other: null }, { other: 500 }, texting)).toEqual([false, false, true]);
+  expect(faults({ other: null }, {}, texting)).toEqual([false, false, false]);
+
+  const changed = { ...before, Npi: "1234567893", other: 250 };
+  expect(repeatBody(1, 5, changed, before, erx)).toEqual({ PatNum: 1, RepeatChargeNum: 5, Npi: "1234567893" });
+  expect(repeatBody(1, 5, changed, before, texting)).toEqual({ PatNum: 1, RepeatChargeNum: 5, ChargeAmtAlt: 2.5 });
+  expect(repeatBody(1, 5, changed, before)).toEqual({ PatNum: 1, RepeatChargeNum: 5 });
+  expect(repeatFields({ ...stored, ChargeAmtAlt: -1 }, null).other).toBe(null);
 });
 
 test("a stored one sends what was changed, a new one everything", () => {
