@@ -132,9 +132,9 @@ export const lists = {
   ],
   Employees: [{ EmployeeNum: 1, FName: "Fran", LName: "Dummy", IsHidden: false }],
   RecallTypes: [
-    { RecallTypeNum: 1, Description: "Prophy" },
-    { RecallTypeNum: 2, Description: "Pictures" },
-    { RecallTypeNum: 3, Description: "Perio" },
+    { RecallTypeNum: 1, Description: "Prophy", DefaultInterval: { Months: 6 }, TimePattern: "", Procedures: "" },
+    { RecallTypeNum: 2, Description: "Pictures", DefaultInterval: { Years: 2 }, TimePattern: "", Procedures: "" },
+    { RecallTypeNum: 3, Description: "Perio", DefaultInterval: { Months: 3 }, TimePattern: "", Procedures: "" },
   ],
   EmailAddresses: [{ EmailAddressNum: 91, EmailUsername: "office@example.com", SenderAddress: "", UserNum: null }],
   Carriers: [

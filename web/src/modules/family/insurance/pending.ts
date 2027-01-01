@@ -46,6 +46,13 @@ export const tidy = (entry: Entry): Entry => ({
   Employer: entry.Employer.trim(),
 });
 
+/** Only what was typed. */
+export function changesOf(entry: Entry, before: Entry): Partial<Entry> {
+  const tidied = tidy(entry);
+  const typed = Object.keys(entry).filter((name) => entry[name as keyof Entry] !== before[name as keyof Entry]);
+  return Object.fromEntries(typed.map((name) => [name, tidied[name as keyof Entry]]));
+}
+
 /** Why it can't be saved, or nothing. */
 export function faultOf(entry: Entry, PatNum: number): string | undefined {
   if (!entry.PatNumSubscriber) return "A subscriber is required.";

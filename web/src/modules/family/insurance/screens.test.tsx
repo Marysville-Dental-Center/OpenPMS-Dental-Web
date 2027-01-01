@@ -362,7 +362,7 @@ test("pending insurance: the carrier and the plan that fit are chosen, and it is
   others["POST /inspendings/5/Convert"] = (say) => say(200, { IsPlanCreated: false, PatNumsChanged: [912, 914] });
   await press("Convert");
   expect(await screen.findByText(/Converted to insurance\./)).toBeTruthy();
-  expect(sent("PUT /inspendings/5")[0]?.body).toMatchObject({ GroupName: "Example Group", SubscriberID: "SI77" });
+  expect(sent("PUT /inspendings/5")[0]?.body).toEqual({ GroupName: "Example Group" });
   expect(sent("POST /inspendings/5/Convert")[0]?.body).toEqual({
     CarrierNum: 2,
     PlanNum: 8,
@@ -397,7 +397,7 @@ test("a colleague has changed the pending insurance meanwhile: what was typed st
   others["PUT /inspendings/5"] = (say) => say(200, pending);
   await press("Save changes");
   await isClosed("Group Name");
-  expect(sent("PUT /inspendings/5").at(-1)?.body).toMatchObject({ Phone: "555-0199", GroupName: "Example Group" });
+  expect(sent("PUT /inspendings/5").at(-1)?.body).toEqual({ Phone: "555-0199" });
 });
 
 const savings = {
@@ -591,7 +591,7 @@ test("a colleague has changed the same adjustment: theirs is named, and the next
   await waitFor(() => expect(sent("PUT /claimprocs/31")).toHaveLength(2));
   const again = sent("PUT /claimprocs/31")[1];
   expect(again?.headers.get("If-Match")).toBe('"b"');
-  expect(again?.body).toEqual({ ProcDate: "2027-01-05", InsPayAmt: 60, DedApplied: 25 });
+  expect(again?.body).toEqual({ InsPayAmt: 60 });
 });
 
 test("a colleague has dropped the discount plan meanwhile: it is said, and no save gives it back", async () => {
@@ -640,4 +640,92 @@ test("a colleague has changed the discount plan's own note meanwhile: theirs is 
   await press("Save");
   await isClosed("Plan Note");
   expect(sent("POST /discountplansubs/Save")[0]?.body).toMatchObject({ PlanNote: "Monthly" });
+});
+
+const historyOf = (ProcDate: string) => ({
+  CarrierName: "Test Insurance",
+  GroupName: "Sample PPO",
+  GroupNum: "1001",
+  Rows: [
+    {
+      CodeGroupNum: 1,
+      Quadrant: "",
+      Description: "Exam",
+      HasValidHistProcCode: true,
+      Dates: [{ ProcNum: 61, ProcStatus: "EO", ProcDate, MayChange: true, MayRemove: true }],
+    },
+    { CodeGroupNum: 2, Quadrant: "", Description: "Scaling", HasValidHistProcCode: true, Dates: [] },
+  ],
+});
+const typeDate = async (name: string, value: string) => {
+  const input = within(await screen.findByRole("region", { name })).getByLabelText("Most Recent");
+  fireEvent.change(input, { target: { value } });
+  fireEvent.blur(input);
+};
+test("history: a colleague has changed the same date meanwhile: it is said, and the next save puts one's own in its place", async () => {
+  own = insured(item(1, "Sample PPO"));
+  let stored = "2026-01-05";
+  others["GET /procedurelogs/InsuranceHistory/Edit"] = (say) => say(200, historyOf(stored));
+  others["POST /procedurelogs/InsuranceHistory/Save"] = (say) => say(200, { Warnings: [] });
+  open();
+  fireEvent.click(within(await card("Insurance history")).getByRole("button", { name: "Edit" }));
+  await typeDate("Exam", "2/3/2026");
+  stored = "2026-01-20";
+  await press("Save");
+  expect((await screen.findByRole("alert")).textContent).toContain("Exam, Most Recent (theirs: 01/20/2026)");
+  expect(sent("POST /procedurelogs/InsuranceHistory/Save")).toEqual([]);
+  await press("Save");
+  await waitFor(() => expect(sent("POST /procedurelogs/InsuranceHistory/Save")).toHaveLength(1));
+  expect(sent("POST /procedurelogs/InsuranceHistory/Save")[0]?.body?.Items).toEqual([
+    { CodeGroupNum: 1, Quadrant: "", ProcNum: 61, ProcDate: "2026-02-03" },
+  ]);
+});
+
+test("history: a colleague has changed another date meanwhile: only one's own is sent", async () => {
+  own = insured(item(1, "Sample PPO"));
+  let stored = "2026-01-05";
+  others["GET /procedurelogs/InsuranceHistory/Edit"] = (say) => say(200, historyOf(stored));
+  others["POST /procedurelogs/InsuranceHistory/Save"] = (say) => say(200, { Warnings: [] });
+  open();
+  fireEvent.click(within(await card("Insurance history")).getByRole("button", { name: "Edit" }));
+  await typeDate("Scaling", "2/3/2026");
+  stored = "2026-01-20";
+  await press("Save");
+  expect((await screen.findByRole("alert")).textContent).toContain("Somebody else has changed this meanwhile");
+  await press("Save");
+  await waitFor(() => expect(sent("POST /procedurelogs/InsuranceHistory/Save")).toHaveLength(1));
+  expect(sent("POST /procedurelogs/InsuranceHistory/Save")[0]?.body?.Items).toEqual([
+    { CodeGroupNum: 2, Quadrant: "", ProcDate: "2026-02-03" },
+  ]);
+});
+
+test("pending insurance: only what was typed is sent, and one that a colleague has changed isn't converted unseen", async () => {
+  await review();
+  others["POST /inspendings/5/Convert"] = (say) => say(200, { IsPlanCreated: false, PatNumsChanged: [912] });
+  await screen.findByText(/existing one, ID SI77/);
+  others["GET /inspendings/5"] = (say) => say(200, { ...pending, SubscriberID: "SI-99" });
+  await press("Convert");
+  expect((await screen.findByRole("alert")).textContent).toContain("Somebody else has changed this meanwhile");
+  expect(sent("POST /inspendings/5/Convert")).toEqual([]);
+  expect(screen.getByLabelText("Subscriber ID")).toHaveProperty("value", "SI-99");
+  others["PUT /inspendings/5"] = (say) => say(200, { ...pending, SubscriberID: "SI-99", GroupName: "Example Group" });
+  fireEvent.change(screen.getByLabelText("Group Name"), { target: { value: "Example Group" } });
+  await press("Save changes");
+  await waitFor(() => expect(sent("PUT /inspendings/5")).toHaveLength(1));
+  expect(sent("PUT /inspendings/5")[0]?.body).toEqual({ GroupName: "Example Group" });
+});
+
+test("an adjustment sends only what was typed", async () => {
+  own = insured(item(1, "Sample PPO"));
+  others["PUT /claimprocs/31"] = (say) => say(200, {});
+  open();
+  fireEvent.click(await within(await card("Insurance remaining")).findByRole("button", { name: "Details" }));
+  await press(/^Edit the adjustment of/);
+  const used = await screen.findByLabelText("Deductible Used");
+  fireEvent.change(used, { target: { value: "60" } });
+  fireEvent.blur(used);
+  await press("Save adjustment");
+  await waitFor(() => expect(sent("PUT /claimprocs/31")).toHaveLength(1));
+  expect(sent("PUT /claimprocs/31")[0]?.body).toEqual({ DedApplied: 60 });
+  expect(sent("PUT /claimprocs/31")[0]?.headers.get("If-Match")).toBe('"a"');
 });

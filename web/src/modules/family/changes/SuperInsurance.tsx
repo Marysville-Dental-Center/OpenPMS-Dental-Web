@@ -17,6 +17,7 @@ import { Cancel, faultText } from "../insurance/FamilyPanel";
 import type { Lists } from "../lists";
 import { isFinished, noteDoubt, noteMade } from "../plan/opened";
 import { useTakeBack } from "../plan/useTakeBack";
+import { changedBy } from "../useDraft";
 import { nameFL } from "../words";
 
 const title = "Insurance of the super family";
@@ -185,6 +186,8 @@ function Identify({
   const saveAsking = useSaveAsking();
   const tell = useTell();
   const versions = useRef(new Map<number, string | null>());
+  /** The IDs of somebody else that were named. */
+  const told = useRef(new Map<number, string>());
   useUnsaved(needing.some((one) => typed[one.PatPlanNum]) && !isBusy);
 
   const act = async () => {
@@ -213,9 +216,17 @@ function Identify({
   ): Promise<Pick<Schemas["InsPlanEditSaved"], "Warnings"> | { error: string | null }> => {
     try {
       // The same version again after a lost answer, or it would be another save.
-      const etag =
-        versions.current.get(PatPlanNum) ??
-        (await read("getInsPlanEdit", { Path: { PlanNum }, Query: { PatPlanNum } })).etag;
+      let etag = versions.current.get(PatPlanNum);
+      if (etag === undefined) {
+        const newest = await read("getInsPlanEdit", { Path: { PlanNum }, Query: { PatPlanNum } });
+        // It began without one. Who was faster is named, before one's own takes its place.
+        const theirs = newest.data.InsSub?.SubscriberID ?? "";
+        if (theirs && theirs !== SubscriberID && theirs !== told.current.get(PatPlanNum)) {
+          told.current.set(PatPlanNum, theirs);
+          return { error: `${name}: ${changedBy([`Subscriber ID (theirs: ${theirs})`])}` };
+        }
+        etag = newest.etag;
+      }
       const body = { PlanNum, PatPlanNum, IsNewPatPlan: true, CoverageLogged: true, InsSub: { SubscriberID } };
       const { saved } = await saveAsking((Answers) =>
         finish.save({ Body: { ...body, Answers } }, { etag, screens: [onScreen.screen] }),

@@ -10,7 +10,7 @@ import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { type Screen, useSave } from "../../../app/saving";
 import { useFamilyScreen } from "../edit/usePatientForm";
 import { faultText } from "../insurance/FamilyPanel";
-import { changedBy, isChanged } from "../useDraft";
+import { changedBy, clashes, isChanged, typedOver } from "../useDraft";
 import {
   blankOf,
   bodyOf,
@@ -20,6 +20,7 @@ import {
   type Draft,
   draftOf,
   faultOf,
+  isSame,
   isSameDraft,
   mergeOf,
   type Opened,
@@ -114,6 +115,40 @@ export function usePlan({ read, beside, made, lists }: { read: Read; beside: Bes
   };
   const readAnew = (PlanNum: number) => ask("getInsPlanEdit", readOf(PlanNum, beside));
 
+  /**
+   * The carrier is sent whole, and no version of the plan's covers it. So it is read before the save: what a colleague has changed of it
+   * stays, and is said. `null`: nobody has.
+   */
+  const carrierMeanwhile = async (): Promise<string | null> => {
+    try {
+      const was = picked ?? drafted(edit).Carrier;
+      let now: CarrierTyped;
+      if (picked) {
+        now = carrierOf((await ask("getCarrier", { Path: { CarrierNum: draft.Plan.CarrierNum ?? 0 } })).data);
+      } else {
+        const { data } = await readAnew(opened.PlanNum);
+        // The plan has another carrier since: its version says so.
+        if (data.Plan.CarrierNum !== edit.Plan.CarrierNum) return null;
+        now = carrierOf(data.Carrier);
+      }
+      if (isSame(now, was) || isSame(now, draft.Carrier)) return null;
+      const over = (one: Draft): Draft => ({ ...one, Carrier: typedOver(one.Carrier, was, now) });
+      setState((all) => ({
+        ...all,
+        draft: over(all.draft),
+        ...(picked
+          ? { picked: now }
+          : {
+              stored: { ...all.stored, data: { ...all.stored.data, Carrier: { ...all.stored.data.Carrier, ...now } } },
+              start: { ...all.start, Carrier: now },
+            }),
+      }));
+      return changedBy(clashes(draft.Carrier, was, now));
+    } catch (error) {
+      return faultText(error);
+    }
+  };
+
   /** What a screen has to be told: `null` when it is saved, else why not; an empty text when somebody answered No. */
   const saveIt = async (): Promise<{ saved: Schemas["InsPlanEditSaved"] | null; fault: string | null }> => {
     const not = (text: string | null) => {
@@ -131,6 +166,10 @@ export function usePlan({ read, beside, made, lists }: { read: Read; beside: Bes
       picked,
     });
     if (!body) return { saved: null, fault: null };
+    if (body.Carrier && !(isBlank && !picked)) {
+      const meanwhile = await carrierMeanwhile();
+      if (meanwhile !== null) return not(meanwhile);
+    }
     const { saved } = await saveAsking((Answers) =>
       save.save({ Body: { ...body, Answers } }, { etag: stored.etag, screens: familyScreen() }),
     );

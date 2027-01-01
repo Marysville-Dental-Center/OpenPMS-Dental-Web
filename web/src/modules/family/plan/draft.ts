@@ -318,7 +318,7 @@ export function faultOf(
   return undefined;
 }
 
-const isSame = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
+export const isSame = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
 
 /** The members that differ, or nothing. */
 function changed<T extends object>(now: T, before: T): Partial<T> | undefined {

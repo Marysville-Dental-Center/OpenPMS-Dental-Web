@@ -423,3 +423,15 @@ test("who leaves a move without an answer sees the family as it is stored now", 
   fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
   await waitFor(() => expect(screen.queryByText("Ben Sample")).toBeNull());
 });
+
+test("a colleague has entered the subscriber ID meanwhile: theirs is named, and isn't written over unseen", async () => {
+  await withOffer([440]);
+  fireEvent.click(buttonOfPanel("Add the plan"));
+  fireEvent.change(await screen.findByLabelText("Subscriber ID of Carla Model"), { target: { value: "SI-7" } });
+  others["GET /insplans/5/Edit"] = (say) => say(200, { Plan: { PlanNum: 5 }, InsSub: { SubscriberID: "SI-99" } });
+  fireEvent.click(buttonOfPanel("Save"));
+  expect(await alert()).toContain("theirs: SI-99");
+  expect(sent("POST /insplans/Save")).toEqual([]);
+  fireEvent.click(buttonOfPanel("Save"));
+  await waitFor(() => expect(sent("POST /insplans/Save")).toHaveLength(1));
+});

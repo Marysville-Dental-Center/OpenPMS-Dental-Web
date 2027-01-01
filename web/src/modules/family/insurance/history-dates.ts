@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Insurance History: the last two dates of each row. What one changed becomes what is sent.
 import type { Operations, Schemas } from "../../../api/types";
-import type { Day } from "../../../ui/dates";
+import { type Day, shortDate } from "../../../ui/dates";
 
 type Row = Schemas["ProcedureInsuranceHistoryRow"];
 type Item = Operations["saveProcedureInsuranceHistory"]["Body"]["Items"][number];
@@ -59,3 +59,14 @@ export function changesOf(rows: readonly Row[], dates: Dates): Checked {
   }
   return { items };
 }
+
+/** What both have changed, each to another day, with theirs. */
+export const clashesOf = (rows: readonly Row[], mine: Dates, before: Dates, newer: Dates): readonly string[] =>
+  rows.flatMap((row) =>
+    places.flatMap((place, at) => {
+      const of = (dates: Dates) => dates[rowKey(row)]?.[at]?.value ?? null;
+      const theirs = of(newer);
+      if (of(mine) === of(before) || theirs === of(before) || theirs === of(mine)) return [];
+      return [`${row.Description}, ${place} (theirs: ${theirs ? shortDate(theirs) : "empty"})`];
+    }),
+  );

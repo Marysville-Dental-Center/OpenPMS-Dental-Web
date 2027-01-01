@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A plan's page as a person meets it: reading, changing, another plan from the list, a new one, dropping and deleting.
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
 import { Frame } from "../../../app/Frame";
@@ -130,6 +130,11 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
 }
 
 class Stream extends EventTarget {
+  static last: Stream | undefined;
+  constructor() {
+    super();
+    Stream.last = this;
+  }
   close() {}
 }
 
@@ -831,4 +836,49 @@ test("a new limit on a part of the work is stored as counting toward the yearly 
   const { Benefits } = (await saved()).body as { Benefits: { MonetaryAmt: number; YearlyMaximum?: string }[] };
   expect(Benefits.find((one) => one.MonetaryAmt === 900)?.YearlyMaximum).toBe("Counts");
   expect(Benefits.find((one) => one.MonetaryAmt === 750)?.YearlyMaximum).toBe("Undecided");
+});
+
+test("the carrier has no version in the plan's: a colleague's phone number stays when one types another address", async () => {
+  let isNewer = false;
+  others["GET /insplans/5/Edit"] = (say) =>
+    say(200, editOf(isNewer ? { Carrier: { ...carriers[0], Phone: "(503)555-0188" } } : {}));
+  open();
+  await type("Address", "9 Sample Road");
+  isNewer = true;
+  await press("Save");
+  await screen.findByText(/Somebody else has changed this meanwhile/);
+  expect(sent("POST /insplans/Save")).toEqual([]);
+  expect((await field("Phone")).value).toBe("(503)555-0188");
+  await press("Save");
+  expect((await saved()).body).toMatchObject({ Carrier: { Phone: "(503)555-0188", Address: "9 Sample Road" } });
+});
+
+test("both have changed the carrier's address: theirs is named before one's own takes its place", async () => {
+  let isNewer = false;
+  others["GET /insplans/5/Edit"] = (say) =>
+    say(200, editOf(isNewer ? { Carrier: { ...carriers[0], Address: "1 Theirs Street" } } : {}));
+  open();
+  await type("Address", "9 Sample Road");
+  isNewer = true;
+  await press("Save");
+  await screen.findByText(/Address \(theirs: 1 Theirs Street\)/);
+  expect(sent("POST /insplans/Save")).toEqual([]);
+  await press("Save");
+  expect((await saved()).body).toMatchObject({ Carrier: { Address: "9 Sample Road" } });
+});
+
+test("the plan is read again while one types: the save goes with the version on which one began", async () => {
+  let version = 1;
+  others["GET /insplans/5/Edit"] = (say) =>
+    say(200, editOf(version === 1 ? {} : { Plan: planOf(5, "Renamed") }), `"${version}"`);
+  open();
+  await type("Group Num", "1002");
+  version = 2;
+  const before = sent("GET /insplans/5/Edit").length;
+  const data = JSON.stringify({ EventNum: 9, Type: "insplan.updated", Objects: [], Data: { PlanNum: 5 } });
+  act(() => void Stream.last?.dispatchEvent(new MessageEvent("change", { data })));
+  await waitFor(() => expect(sent("GET /insplans/5/Edit").length).toBeGreaterThan(before));
+  await press("Save");
+  expect((await saved()).headers.get("If-Match")).toBe('"1"');
+  expect((await saved()).body).toMatchObject({ Plan: { GroupNum: "1002" } });
 });

@@ -61,7 +61,7 @@ is changed where it stands. An empty date is allowed. Where a colleague has chan
 
 ## Insurance history
 
-The last two dates of each code group with Show In History, for what a plan pays only now and then (`history-dates.ts`). Only what was changed is sent. A date of work that was completed here is
+The last two dates of each code group with Show In History, for what a plan pays only now and then (`history-dates.ts`). Only what was changed is sent. The save names no version, so the page reads the dates once more before it, and names a date that a colleague has changed too. A date of work that was completed here is
 changed in the Chart, and the field says so. Two equal dates in one row and dates outside 1880 to 2100 are refused before anything is sent. What the API could not
 save comes back as a warning, and the panel stays open with it.
 

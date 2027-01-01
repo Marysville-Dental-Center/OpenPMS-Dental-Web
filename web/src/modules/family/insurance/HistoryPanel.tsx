@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Insurance history: the last two dates of exams, cleanings, X-rays and so on, for what a plan pays only now and then.
 import { useState } from "react";
+import { ask } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useUnsaved } from "../../../app/panel";
@@ -15,9 +16,9 @@ import { Fields } from "../../../ui/Field";
 import { Panel } from "../../../ui/Panel";
 import { Empty, Loading } from "../../../ui/States";
 import type { OnScreen } from "../data";
-import { useDraft } from "../useDraft";
+import { changedBy, typedOver, useDraft } from "../useDraft";
 import { faultText, NotNow } from "./FamilyPanel";
-import { changesOf, datesOf, isDoneHere, places, rowKey, type Typed } from "./history-dates";
+import { changesOf, clashesOf, datesOf, isDoneHere, places, rowKey, type Typed } from "./history-dates";
 import styles from "./Insurance.module.css";
 
 type Edit = Schemas["ProcedureInsuranceHistoryEdit"];
@@ -67,7 +68,8 @@ function Form({
   read,
   newest,
 }: Props & { read: { data: Edit; etag: string }; newest: () => Promise<Edit | undefined> }) {
-  const { now, draft: dates, setDraft: setDates, begin } = useDraft(read, datesIn);
+  const form = useDraft(read, datesIn);
+  const { now, draft: dates, setDraft: setDates, begin } = form;
   const { Rows } = now;
   const [said, setSaid] = useState<string | null>(null);
   const [fault, setFault] = useState<{ text: string; key?: string } | null>(null);
@@ -92,6 +94,28 @@ function Form({
     if (checked.items.length === 0) {
       onClose();
       return true;
+    }
+    // The save takes no version, so it is looked here whether a colleague has changed something since one began.
+    try {
+      const { data } = await ask("getProcedureInsuranceHistoryEdit", { Query: { PatNum, InsSubNum } });
+      const stored = { data, etag: JSON.stringify(data.Rows) };
+      const theirs = datesIn(data);
+      const left = changesOf(data.Rows, typedOver(dates, datesIn(now), theirs));
+      if ("items" in left && left.items.length === 0) {
+        // It was saved with the try before, whose answer was lost.
+        onScreen.reread();
+        onClose();
+        return true;
+      }
+      if (stored.etag !== form.etag) {
+        const both = clashesOf(data.Rows, dates, datesIn(now), theirs);
+        form.goOnWith(stored);
+        setFault({ text: changedBy(both) });
+        return false;
+      }
+    } catch (error) {
+      setFault({ text: faultText(error) });
+      return false;
     }
     const body = { PatNum, InsSubNum, Items: checked.items };
     const { saved } = await saveAsking((Answers) =>

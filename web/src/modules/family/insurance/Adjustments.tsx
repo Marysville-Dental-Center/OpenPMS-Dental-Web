@@ -189,9 +189,16 @@ function Form({
       InsPayAmt: toDollars(insurance ?? 0),
       DedApplied: toDollars(deductible ?? 0),
     };
+    const before = now && valuesOf(now);
+    const typed = Object.entries(values).filter(([name, value]) => value !== before?.[name as keyof Values]);
+    if (typed.length === 0) return onDone();
     const saved = now
       ? await update.save(
-          { Path: { ClaimProcNum: now.ClaimProcNum }, Query: { InsEditLog: true }, Body: values },
+          {
+            Path: { ClaimProcNum: now.ClaimProcNum },
+            Query: { InsEditLog: true },
+            Body: Object.fromEntries(typed) as Partial<Values>,
+          },
           { etag: now.ETag },
         )
       : await create.save({ Body: { ...ids, ...values, InsEditLog: true } });

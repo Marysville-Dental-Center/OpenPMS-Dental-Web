@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Pending insurance: what the patient entered, at the left; what it becomes, at the right.
 import { useMemo, useState } from "react";
-import { ApiError } from "../../../api/client";
+import { ApiError, ask as readNow } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
@@ -31,7 +31,17 @@ import {
   Options,
 } from "./FamilyPanel";
 import styles from "./Insurance.module.css";
-import { carriersLike, convertedText, type Entry, entryOf, faultOf, plansLike, sameInsurance, tidy } from "./pending";
+import {
+  carriersLike,
+  changesOf,
+  convertedText,
+  type Entry,
+  entryOf,
+  faultOf,
+  plansLike,
+  sameInsurance,
+  tidy,
+} from "./pending";
 
 const title = "Pending insurance";
 const goneText = "This pending insurance was already converted or deleted by another user.";
@@ -173,7 +183,7 @@ function Form(props: FormProps) {
     if (!check(faultOf(entry, PatNum))) return false;
     if (!isUnsaved) return true;
     const options = { etag: form.etag, screens: [onScreen.screen] };
-    const saved = await store.save({ Path: { InsPendingNum }, Body: tidy(entry) }, options);
+    const saved = await store.save({ Path: { InsPendingNum }, Body: changesOf(entry, entryOf(now)) }, options);
     if (saved.ok) {
       form.begin(saved);
       return true;
@@ -193,6 +203,19 @@ function Form(props: FormProps) {
       : "Please pick an existing carrier and a plan, or the New plan row. Creating a carrier needs the Carrier Create permission.";
     if (!check(faultOf(entry, PatNum) ?? (isChosen ? undefined : choose))) return;
     if (!(await save())) return;
+    // The conversion names no version: what a colleague has changed since is looked at first.
+    if (!isUnsaved) {
+      try {
+        const stored = await readNow("getInsPending", { Path: { InsPendingNum } });
+        if (JSON.stringify(entryOf(stored.data)) !== JSON.stringify(entryOf(now))) {
+          setFault(form.goOnWith(stored));
+          return;
+        }
+      } catch (error) {
+        failed(error);
+        return;
+      }
+    }
     const done = await convert.save(
       {
         Path: { InsPendingNum },
