@@ -90,19 +90,25 @@ export function CodeFilePanel({
               </ul>
             </div>
           )}
-          {read.faults.length > 0 && (
-            <Bar kind="warning">
-              {`Rows that could not be read and are skipped: ${read.faults.length}`}
-              <ul>
-                {read.faults.slice(0, 20).map((one) => (
-                  <li key={one}>{one}</li>
-                ))}
-              </ul>
-            </Bar>
-          )}
+          <Warning title="Rows that could not be read and are skipped" lines={read.faults} />
+          <Warning title="Time units that are no number; the rest of the row is taken" lines={read.notes} />
         </>
       )}
     </Panel>
+  );
+}
+
+function Warning({ title, lines }: { title: string; lines: readonly string[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <Bar kind="warning">
+      {`${title}: ${lines.length}`}
+      <ul>
+        {lines.slice(0, 20).map((one) => (
+          <li key={one}>{one}</li>
+        ))}
+      </ul>
+    </Bar>
   );
 }
 

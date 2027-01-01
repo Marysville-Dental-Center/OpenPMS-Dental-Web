@@ -21,7 +21,7 @@ and `FormProcCodeNew`.
 | New | A kind fills in the rest. Codes have at most 15 characters, without commas and hyphens | `FormProcCodeNew` |
 | Import, Export | The file of the Windows app, each can read the other's. Codes that are there stay as they are; the default provider isn't in it | `FormProcCodes2:1010` |
 
-| D Codes from a file | A licensed code file of the practice, a table or XML. Columns by their heads or in the usual order. New codes come into the file's category, else the one that most codes of their block have; descriptions become the file's, a missing abbreviation is filled in, removed codes go into the hidden category Obsolete. It says beforehand what it will do, and from October 30 on that next year's codes aren't valid yet | `FormProcTools.RunCodeImport`, `ProcCodeImports` |
+| D Codes from a file | A licensed code file of the practice, a table or XML. Columns by their heads or in the usual order. New codes come into the file's category, else the one that most codes of their block have; descriptions become the file's, a missing abbreviation is filled in, removed codes go into the hidden category Obsolete. New codes bring their time units; where those are no number, a warning names the row and the rest of it is taken. It says beforehand what it will do, and from October 30 on that next year's codes aren't valid yet | `FormProcTools.RunCodeImport`, `ProcCodeImports` |
 | N Codes | 27 codes for visits without a fee, in the category No Fee. Those that are there stay | `FormProcTools.butRun_Click`, `NoFeeProcCodes` |
 
 **Operations:** `listFees`, `saveFees`, `getProcedureCode`, `createProcedureCode`, `updateProcedureCode`, `getProcCodeNote`, `createProcCodeNote`, `updateProcCodeNote`, `deleteProcCodeNote`,

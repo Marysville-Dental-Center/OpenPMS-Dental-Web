@@ -208,6 +208,32 @@ test("what a code file changes: words that differ, abbreviations that are missin
   expect([isYearEnd("2026-10-29"), isYearEnd("2026-10-30"), isYearEnd("2027-01-01")]).toEqual([false, true, false]);
 });
 
+test("the time units of a code file go with new codes; what is no number leaves only them out", () => {
+  const { rows, faults, notes } = readCodes(
+    "code,description,time units\nD0201,One,1.5\nD0202,Two,long\nD0203,Three,-1\nD0204,Four,\nD0205,Five,0",
+  );
+  expect(faults).toEqual([]);
+  expect(notes).toEqual([
+    "Line 3: the time units of this row were left as they are: long",
+    "Line 4: the time units of this row were left as they are: -1",
+  ]);
+  const added = planOf(rows, [], categories).request.Adds?.map(({ Code }) => Code);
+  expect(added?.map(({ ProcCode }) => ProcCode)).toEqual(["D0201", "D0202", "D0203", "D0204", "D0205"]);
+  expect(added?.map(({ CanadaTimeUnits }) => CanadaTimeUnits)).toEqual([
+    1.5,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  // In the usual order they stand before the mark of a removed code.
+  expect(readCodes("D0206,Six,,,,,,,,,2,yes").rows).toMatchObject([{ timeUnits: 2, isDeleted: true }]);
+  // A code that is here already keeps its own, and a row that is skipped has no second word.
+  const here = [{ ...check, CodeNum: 1, ProcCode: "D0201", Descript: "One", AbbrDesc: "" }];
+  expect(planOf(rows.slice(0, 1), here, categories)).toMatchObject({ unchanged: 1, request: { Changes: [] } });
+  expect(readCodes("D0207,Seven,elbow,,,,,,,,long")).toMatchObject({ rows: [], notes: [] });
+});
+
 const has = ["Setup", "DefEdit", "ProcCodeEdit", "FeeSchedEdit", "ProviderFeeEdit"];
 const feeField = (name: string) => screen.findByRole<HTMLInputElement>("textbox", { name });
 const typeFee = async (name: string, text: string) => {
@@ -301,10 +327,11 @@ test("the tools: a code file says what it will do, and the N codes are added", a
     fireEvent.click(await screen.findByRole("menuitem", { name: entry }));
   };
   await more("D Codes from a file");
-  const file = new File(["D0001,Made up one\nD0002,Wrong,elbow"], "codes.csv");
+  const file = new File(["D0001,Made up one,,,,,,,,,long\nD0002,Wrong,elbow"], "codes.csv");
   fireEvent.change(await screen.findByLabelText("Code file"), { target: { files: [file] } });
   await screen.findByText("Codes to add: 1");
   await screen.findByText("Line 2: invalid treatment area: elbow");
+  await screen.findByText("Line 1: the time units of this row were left as they are: long");
   await expectNoAxeFaults();
   fireEvent.click(screen.getByRole("button", { name: "Import" }));
   await waitFor(() => expect(last("POST /api/v1/procedurecodes/ApplyImport")?.body).toMatchObject({ Source: "Cdt" }));

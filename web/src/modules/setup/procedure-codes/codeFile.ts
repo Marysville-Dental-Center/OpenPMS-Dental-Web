@@ -45,6 +45,7 @@ export interface CodeRow {
   noBillIns: boolean;
   isProsth: boolean;
   isHygiene: boolean;
+  timeUnits: number;
   /** The code set has removed it. */
   isDeleted: boolean;
 }
@@ -74,7 +75,7 @@ const columns: readonly Column[] = [
   "category",
   "time",
   "abbr",
-  null,
+  "timeUnits",
   "isDeleted",
 ];
 const heads: Readonly<Record<string, Column>> = {
@@ -100,6 +101,8 @@ const heads: Readonly<Record<string, Column>> = {
   nobillins: "noBillIns",
   isprosth: "isProsth",
   ishygiene: "isHygiene",
+  canadatimeunits: "timeUnits",
+  timeunits: "timeUnits",
   deleted: "isDeleted",
   isdeleted: "isDeleted",
   status: "isDeleted",
@@ -152,10 +155,21 @@ const empty: CodeRow = {
   noBillIns: false,
   isProsth: false,
   isHygiene: false,
+  timeUnits: 0,
   isDeleted: false,
 };
+const unitsOf = (text: string): number | null => {
+  const units = Number(text);
+  return Number.isFinite(units) && units >= 0 ? units : null;
+};
+type Fields = readonly (readonly [Column, string])[];
+/** What is left as it is, where the rest of the row is taken. */
+function noteOf(fields: Fields): string | null {
+  const wrong = fields.find(([column, text]) => column === "timeUnits" && unitsOf(text) === null);
+  return wrong ? `the time units of this row were left as they are: ${wrong[1].trim()}` : null;
+}
 /** One code, or why it can't be read. */
-function rowOf(fields: readonly (readonly [Column, string])[]): CodeRow | string {
+function rowOf(fields: Fields): CodeRow | string {
   const row = { ...empty };
   for (const [column, given] of fields) {
     const text = given.trim();
@@ -170,6 +184,7 @@ function rowOf(fields: readonly (readonly [Column, string])[]): CodeRow | string
     } else if (column === "isDeleted")
       row.isDeleted = isYes(text) || ["deleted", "delete", "removed", "d"].includes(text.toLowerCase());
     else if (column === "noBillIns" || column === "isProsth" || column === "isHygiene") row[column] = isYes(text);
+    else if (column === "timeUnits") row.timeUnits = unitsOf(text) ?? 0;
     else if (column) row[column] = text;
   }
   if (row.category.toLowerCase() === "obsolete") row.isDeleted = true;
@@ -186,18 +201,21 @@ export interface ReadCodes {
   rows: readonly CodeRow[];
   /** What was left out, with its line. */
   faults: readonly string[];
+  /** What was left as it is in rows that are taken. */
+  notes: readonly string[];
 }
 export function readCodes(text: string): ReadCodes {
-  const found: { at: string; row: CodeRow | string }[] = [];
+  const found: { at: string; row: CodeRow | string; note: string | null }[] = [];
   if (text.trimStart().startsWith("<")) {
     const root = rootOf(text.trimStart());
-    if (root?.nodeName !== "ArrayOfProcedureCode") return { rows: [], faults: ["The XML file could not be read."] };
+    if (root?.nodeName !== "ArrayOfProcedureCode")
+      return { rows: [], faults: ["The XML file could not be read."], notes: [] };
     for (const [at, element] of [...root.children].entries()) {
       // There a category stands by its name only in ProcCatDescript; ProcCat is a number of another practice.
       const fields = [...element.children]
         .filter(({ nodeName }) => nodeName !== "ProcCat")
         .map((one) => [headOf(one.nodeName), one.textContent ?? ""] as const);
-      found.push({ at: `Code ${at + 1}`, row: rowOf(fields) });
+      found.push({ at: `Code ${at + 1}`, row: rowOf(fields), note: noteOf(fields) });
     }
   } else {
     let named: readonly Column[] | null = null;
@@ -211,19 +229,21 @@ export function readCodes(text: string): ReadCodes {
         if (named === first) continue;
       }
       const order = named;
-      found.push({
-        at: `Line ${at + 1}`,
-        row: rowOf(fields.map((one, place) => [order[place] ?? null, one] as const)),
-      });
+      const own = fields.map((one, place) => [order[place] ?? null, one] as const);
+      found.push({ at: `Line ${at + 1}`, row: rowOf(own), note: noteOf(own) });
     }
   }
   const rows = new Map<string, CodeRow>();
   const faults: string[] = [];
-  for (const { at, row } of found)
+  const notes: string[] = [];
+  for (const { at, row, note } of found)
     if (typeof row === "string") faults.push(`${at}: ${row}`);
     else if (rows.has(row.code)) faults.push(`${at}: code listed twice, skipped: ${row.code}`);
-    else rows.set(row.code, row);
-  return { rows: [...rows.values()], faults };
+    else {
+      rows.set(row.code, row);
+      if (note) notes.push(`${at}: ${note}`);
+    }
+  return { rows: [...rows.values()], faults, notes };
 }
 
 /** Where most codes of the same block are, D27.. with D2741. */
@@ -250,6 +270,7 @@ const codeOfRow = (row: CodeRow): Schemas["ProcedureCode"] => ({
   NoBillIns: row.noBillIns,
   IsProsth: row.isProsth,
   IsHygiene: row.isHygiene,
+  ...(row.timeUnits > 0 && { CanadaTimeUnits: row.timeUnits }),
 });
 
 export interface Plan {
