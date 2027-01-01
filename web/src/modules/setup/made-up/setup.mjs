@@ -376,7 +376,6 @@ export function makeSetup() {
       Items: bank === null ? [] : [{ PrefNum: 1, PrefName: "PracticeBankNumber", ValueString: bank, Comments: "" }],
       Next: null,
     }),
-    ...makeManage({ lists, refuse, check, touch, table }),
     ...makeTranslation({ lists, table }),
     ...makeServerSettings({ refuse, check, touch }, ofRecalls),
     "POST /api/v1/preferences/Save": (_user, { Items = [], ProgramSettings = [] }) => {
@@ -421,6 +420,7 @@ export function makeSetup() {
     ...makeChart({ lists, refuse, check, touch, table }),
     ...makeSheets({ lists, refuse, check, touch }),
     ...makeFees({ lists, refuse, check, touch, table }),
+    ...makeManage({ lists, check, touch, table }),
     "POST /api/v1/appointments/LockTimes": () => ({ Count: 41 }),
     "POST /api/v1/insplans/SetAll": () => ({ Count: 87 }),
     "POST /api/v1/inssubs/SetAllAssignBen": () => ({ Count: 412 }),

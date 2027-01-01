@@ -136,6 +136,8 @@ POST	/patfields	createPatField	save
 POST	/patrestrictions	createPatRestriction	save
 POST	/patients	createPatient	save
 POST	/payplantemplates	createPayPlanTemplate	save
+POST	/payperiods	createPayPeriod	save
+POST	/payperiods/CreateMany	createPayPeriods	save
 POST	/payortypes	createPayorType	save
 POST	/perioexams	createPerioExam	save
 POST	/appointments/Planned	createPlannedAppointment	save
@@ -168,6 +170,7 @@ POST	/tasklists	createTaskList	save
 POST	/tasknotes	createTaskNote	save
 POST	/tasksubscriptions	createTaskSubscription	save
 POST	/timeadjusts	createTimeAdjust	save
+POST	/timecardrules/CreateMany	createTimeCardRules	save
 POST	/toothinitials	createToothInitial	save
 POST	/treatplans	createTreatPlan	save
 POST	/usergroups	createUserGroup	save
@@ -252,6 +255,8 @@ DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
 DELETE	/payplans/{PayPlanNum}	deletePayPlan	save
 POST	/payplancharges/Delete	deletePayPlanCharges	save
 DELETE	/payments/{PayNum}	deletePayment	save
+DELETE	/payperiods/{PayPeriodNum}	deletePayPeriod	save
+POST	/payperiods/DeleteMany	deletePayPeriods	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending	deletePendingRecurringCharge	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
@@ -289,6 +294,7 @@ DELETE	/tasklists/{TaskListNum}	deleteTaskList	save
 DELETE	/tasknotes/{TaskNoteNum}	deleteTaskNote	save
 DELETE	/tasksubscriptions/{TaskSubscriptionNum}	deleteTaskSubscription	save
 DELETE	/timeadjusts/{TimeAdjustNum}	deleteTimeAdjust	save
+DELETE	/timecardrules/{TimeCardRuleNum}	deleteTimeCardRule	save
 DELETE	/toothinitials/{ToothInitialNum}	deleteToothInitial	save
 DELETE	/treatplans/{TreatPlanNum}	deleteTreatPlan	save
 POST	/employees/DeleteUnused	deleteUnusedEmployees	save
@@ -321,6 +327,7 @@ GET	/appointmenttypes/All	getAllAppointmentTypes	read
 GET	/codegroups/All	getAllCodeGroups	read
 GET	/diseasedefs/All	getAllDiseaseDefs	read
 GET	/fielddeflinks/All	getAllFieldDefLinks	read
+GET	/displayreports/All	getAllDisplayReports	read
 GET	/operatories/All	getAllOperatorys	read
 GET	/quickpastecats/All	getAllQuickPasteNotes	read
 GET	/allergydefs/{AllergyDefNum}	getAllergyDef	read
@@ -471,6 +478,7 @@ GET	/patients/Merge	getPatientsToMerge	read
 GET	/payplans/{PayPlanNum}/Edit	getPayPlanEdit	read
 GET	/payplantemplates/{PayPlanTemplateNum}	getPayPlanTemplate	read
 GET	/payments/{PayNum}/Edit	getPaymentEdit	read
+GET	/payperiods/{PayPeriodNum}	getPayPeriod	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/pharmacies/{PharmacyNum}/Whole	getPharmacyWhole	read
@@ -534,6 +542,7 @@ GET	/tasklists/Tree	getTaskListTree	read
 GET	/tasknotes/{TaskNoteNum}	getTaskNote	read
 GET	/tasksubscriptions/{TaskSubscriptionNum}	getTaskSubscription	read
 GET	/tasks/View	getTaskView	read
+GET	/timecardrules/{TimeCardRuleNum}	getTimeCardRule	read
 GET	/toothinitials/{ToothInitialNum}	getToothInitial	read
 GET	/transworld/history/{TsiTransLogNum}/Message	getTransworldMessage	read
 GET	/treatplans/{TreatPlanNum}	getTreatPlan	read
@@ -706,6 +715,8 @@ GET	/supplyneededs/Shown	listSupplyNeededsShown	read
 GET	/supplyorders	listSupplyOrders	read
 GET	/supplyprocpendings/Shown	listSupplyProcPendingsShown	read
 GET	/taskattachments	listTaskAttachments	read
+GET	/supplies	listSupplies	read
+GET	/supplyproccodes	listSupplyProcCodes	read
 GET	/tasklists/Counts	listTaskListCounts	read
 GET	/tasksubscriptions	listTaskSubscriptions	read
 GET	/tasks	listTasks	read
@@ -827,6 +838,7 @@ POST	/databasemaintenances/NullTexts	replaceNullTexts	save
 PUT	/operatories	replaceOperatorys	save
 POST	/orthocharttabs/Replace	replaceOrthoChartTabs	save
 POST	/patientraces/Replace	replacePatientRaces	save
+POST	/supplyproccodes/ReplaceForCode	replaceSupplyProcCodes	save
 POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save
 POST	/carecredit/responses/Reprocess	reprocessCareCreditBatches	save
 POST	/rxpats/PdmpReport	requestPdmpReport	save
@@ -943,6 +955,7 @@ POST	/definitions/SetOrder	setDefinitionOrder	save
 PUT	/displayfields/Categories/{Category}	setDisplayFields	save
 POST	/ebills/{EbillNum}/Credentials	setEbillCredentials	save
 POST	/ehrlabs/{EhrLabNum}/Images	setEhrLabImages	save
+PUT	/displayreports	setDisplayReports	save
 POST	/emailmessages/{EmailMessageNum}/Attachments	setEmailMessageAttachments	save
 POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save
 POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
@@ -972,6 +985,7 @@ POST	/userodapptviews/Set	setUserApptView	save
 POST	/usergroups/{UserGroupNum}/Permissions	setUserGroupPermissions	save
 POST	/userodprefs/Set	setUserOdPrefs	save
 POST	/userods/{UserNum}/SetBadgeId	setUserodBadgeId	save
+POST	/userods/SetInboxes	setUserodInboxes	save
 POST	/cardtransactions/{CardTransactionNum}/Settle	settleCardTransaction	save
 POST	/ledgersaves/{LedgerSaveNum}/Settle	settleLedgerSave	save
 POST	/claims/LegacySends/{LegacySendNum}/Settle	settleLegacyClaimSend	save	ComputerName
@@ -1070,6 +1084,7 @@ PUT	/patfields/{PatFieldNum}	updatePatField	save
 PUT	/patients/{PatNum}	updatePatient	save
 PUT	/patientnotes/{PatNum}	updatePatientNote	save
 PUT	/payplantemplates/{PayPlanTemplateNum}	updatePayPlanTemplate	save
+PUT	/payperiods/{PayPeriodNum}	updatePayPeriod	save
 PUT	/payortypes/{PayorTypeNum}	updatePayorType	save
 PUT	/perioexams/{PerioExamNum}	updatePerioExam	save
 PUT	/popups/{PopupNum}	updatePopup	save
@@ -1101,6 +1116,7 @@ PUT	/taskattachments/{TaskAttachmentNum}	updateTaskAttachment	save
 PUT	/tasklists/{TaskListNum}	updateTaskList	save
 PUT	/tasknotes/{TaskNoteNum}	updateTaskNote	save
 PUT	/timeadjusts/{TimeAdjustNum}	updateTimeAdjust	save
+PUT	/timecardrules/{TimeCardRuleNum}	updateTimeCardRule	save
 PUT	/toothinitials/{ToothInitialNum}	updateToothInitial	save
 POST	/transworld/accounts/Status	updateTransworldAccountStatus	save
 PUT	/treatplans/{TreatPlanNum}	updateTreatPlan	save

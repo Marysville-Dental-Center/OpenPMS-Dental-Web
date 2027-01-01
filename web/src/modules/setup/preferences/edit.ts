@@ -4,6 +4,7 @@
 import { accountPages } from "../account/pages";
 import { chartPages } from "../chart/pages";
 import { insurancePages } from "../insurance/pages";
+import { managePages } from "../manage/pages";
 import { practicePage } from "../practice/page";
 import { reminderPages } from "../reminders/pages";
 import { noLanguage, pages, securityPage } from "./pages";
@@ -26,7 +27,7 @@ const byName = new Map(
       ...pages,
       securityPage,
       practicePage,
-      ...[...reminderPages, ...accountPages, ...insurancePages, ...chartPages].map(({ page }) => page),
+      ...[...reminderPages, ...accountPages, ...insurancePages, ...chartPages, ...managePages].map(({ page }) => page),
     ].flatMap(rowsOfPage),
     ...hidden,
   ].map((row) => [row.name, row]),

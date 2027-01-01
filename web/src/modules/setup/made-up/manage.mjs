@@ -16,8 +16,80 @@ const automation = (AutomationNum, Description, Autotrigger, AutoAction, more = 
   ...more,
 });
 
-export function makeManage({ lists, check, touch }) {
+/** `table`: the five plain operations of a list. */
+export function makeManage({ lists, check, touch, table }) {
   let next = 8500;
+  const people = (lists.Employees ?? []).map(({ EmployeeNum }) => EmployeeNum);
+  lists.PayPeriods = [
+    ["2026-01-04", "2026-01-17", "2026-01-22"],
+    ["2026-12-20", "2027-01-02", "2027-01-07"],
+    ["2027-01-03", "2027-01-16", "2027-01-21"],
+  ].map(([DateStart, DateStop, DatePaycheck], at) => ({ PayPeriodNum: 8601 + at, DateStart, DateStop, DatePaycheck }));
+  const rule = (EmployeeNum, more) => ({
+    TimeCardRuleNum: ++next,
+    EmployeeNum,
+    OverHoursPerDay: "00:00:00",
+    AfterTimeOfDay: "00:00:00",
+    BeforeTimeOfDay: "00:00:00",
+    IsOvertimeExempt: false,
+    MinClockInTime: "00:00:00",
+    HasWeekendRate3: false,
+    ...more,
+  });
+  lists.TimeCardRules = [
+    rule(null, { OverHoursPerDay: "08:00:00", MinClockInTime: "06:45:00" }),
+    rule(people[0] ?? 1, { HasWeekendRate3: true }),
+  ];
+  const report = (DisplayReportNum, InternalName, Description, Category, ItemOrder, more = {}) => ({
+    DisplayReportNum,
+    InternalName,
+    Description,
+    Category,
+    ItemOrder,
+    IsHidden: false,
+    IsVisibleInSubMenu: false,
+    ...more,
+  });
+  // Those of Security are there already, without an order.
+  lists.DisplayReports = [
+    ...lists.DisplayReports.map((one, at) => ({
+      ...report(one.DisplayReportNum, one.Description, one.Description, one.Category, 5 + at),
+      ...one,
+    })),
+    report(8701, "ODToday", "Today", "ProdInc", 0, { IsVisibleInSubMenu: true }),
+    report(8702, "ODMoreOptions", "Any dates", "ProdInc", 1),
+    report(8703, "ODPayments", "Payments of the day", "Daily", 0),
+    report(8704, "ODIncompleteProcNotes", "Notes still missing", "Daily", 1, { IsHidden: true }),
+  ];
+  const taskLists = [
+    [8801, "Made-up front desk", null, false],
+    [8802, "Made-up billing", null, false],
+    [8803, "Inside billing", 8802, false],
+    [8804, "Made-up old list", null, true],
+  ].map(([TaskListNum, Descript, Parent, IsArchived]) => ({
+    TaskListNum,
+    Descript,
+    Parent,
+    DateTL: null,
+    DateType: "None",
+    IsRepeating: false,
+    ObjectType: "None",
+    TaskListStatus: IsArchived ? "Archived" : "Active",
+    GlobalTaskFilterType: "Default",
+    DateTimeEntry: null,
+    InboxUserNums: [],
+    IsArchived,
+    IsSubscribed: false,
+    IsBlocked: false,
+  }));
+  const supplies = [
+    { SupplyNum: 8901, CatalogNumber: "EX-100", Descript: "Example gloves", IsHidden: false },
+    { SupplyNum: 8902, CatalogNumber: "EX-200", Descript: "Example cement", IsHidden: false },
+  ];
+  let materials = [
+    { SupplyProcCodeNum: 1, CodeNum: lists.ProcedureCodes[0]?.CodeNum, SupplyNum: 8901, Quantity: 2, ItemOrder: 0 },
+  ];
+  const rules = table("timecardrules", "TimeCardRules", "TimeCardRuleNum");
   lists.Automations = [
     automation(8301, "Missed, adults", "ApptBreak", "PatRestrictApptSchedTrue"),
     automation(8302, "Made-up reminder", "PatientOpen", "PopUp", {
@@ -53,6 +125,51 @@ export function makeManage({ lists, check, touch }) {
     Conditions: lists.AutomationConditions.filter(({ AutomationNum }) => AutomationNum === number),
   });
   return {
+    ...table("payperiods", "PayPeriods", "PayPeriodNum"),
+    "POST /api/v1/payperiods/CreateMany": (_user, { Items }) => {
+      const made = Items.map((one) => ({ ...one, PayPeriodNum: ++next }));
+      lists.PayPeriods.push(...made);
+      return { Items: made };
+    },
+    "POST /api/v1/payperiods/DeleteMany": (_user, { PayPeriodNums }) => {
+      lists.PayPeriods = lists.PayPeriods.filter(({ PayPeriodNum }) => !PayPeriodNums.includes(PayPeriodNum));
+    },
+    ...rules,
+    "POST /api/v1/timecardrules/CreateMany": (_user, { EmployeeNums, Rule }) => {
+      const made = (EmployeeNums.length > 0 ? EmployeeNums : [null]).map((one) => rule(one, Rule));
+      lists.TimeCardRules.push(...made);
+      return { Items: made };
+    },
+    "GET /api/v1/tasklists/Tree": () => ({ Items: taskLists, ServerDateTime: "2027-01-12T11:59:00-08:00" }),
+    "POST /api/v1/userods/SetInboxes": (_user, { Items }) => {
+      for (const { UserNum, TaskListInBox } of Items)
+        lists.Userods.find((one) => one.UserNum === UserNum).TaskListInBox = TaskListInBox;
+    },
+    "GET /api/v1/displayreports/All": () => ({ Items: lists.DisplayReports.map((one) => ({ ...one })) }),
+    "PUT /api/v1/displayreports": (_user, { Items }, _number, ifMatch) => {
+      check("displayreports all", ifMatch);
+      for (const one of Items)
+        Object.assign(
+          lists.DisplayReports.find(({ DisplayReportNum }) => DisplayReportNum === one.DisplayReportNum),
+          one,
+        );
+      touch("displayreports all");
+      return { Items: lists.DisplayReports };
+    },
+    "GET /api/v1/supplyproccodes": () => ({ Items: [...materials], Next: null }),
+    "POST /api/v1/supplyproccodes/ReplaceForCode": (_user, { CodeNum, Items }) => {
+      materials = [
+        ...materials.filter((one) => one.CodeNum !== CodeNum),
+        ...Items.map((one, ItemOrder) => ({ SupplyProcCodeNum: ++next, CodeNum, ItemOrder, ...one })),
+      ];
+      return { Items };
+    },
+    "GET /api/v1/supplies": (_user, _given, _number, _ifMatch, { Search = "" }) => ({
+      Items: supplies.filter((one) =>
+        `${one.CatalogNumber} ${one.Descript}`.toLowerCase().includes(Search.toLowerCase()),
+      ),
+      Next: null,
+    }),
     "GET /api/v1/automations/{}/Whole": (_user, _given, number) => wholeOf(number),
     "POST /api/v1/automations/Save": (_user, { Conditions, AutomationNum, ...row }, _number, ifMatch) => {
       if (AutomationNum) check(`automations ${AutomationNum}`, ifMatch);

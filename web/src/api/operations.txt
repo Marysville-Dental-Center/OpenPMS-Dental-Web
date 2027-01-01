@@ -136,6 +136,8 @@ createPatField
 createPatRestriction
 createPatient
 createPayPlanTemplate
+createPayPeriod
+createPayPeriods
 createPayorType
 createPerioExam
 createPlannedAppointment
@@ -168,6 +170,7 @@ createTaskList
 createTaskNote
 createTaskSubscription
 createTimeAdjust
+createTimeCardRules
 createToothInitial
 createTreatPlan
 createUserGroup
@@ -252,6 +255,8 @@ deletePatRestriction
 deletePayPlan
 deletePayPlanCharges
 deletePayment
+deletePayPeriod
+deletePayPeriods
 deletePayorType
 deletePendingRecurringCharge
 deletePerioExam
@@ -289,6 +294,7 @@ deleteTaskList
 deleteTaskNote
 deleteTaskSubscription
 deleteTimeAdjust
+deleteTimeCardRule
 deleteToothInitial
 deleteTreatPlan
 deleteUnusedEmployees
@@ -321,6 +327,7 @@ getAllAppointmentTypes
 getAllCodeGroups
 getAllDiseaseDefs
 getAllFieldDefLinks
+getAllDisplayReports
 getAllOperatorys
 getAllQuickPasteNotes
 getAllergyDef
@@ -471,6 +478,7 @@ getPatientsToMerge
 getPayPlanEdit
 getPayPlanTemplate
 getPaymentEdit
+getPayPeriod
 getPayorType
 getPerioChart
 getPharmacyWhole
@@ -534,6 +542,7 @@ getTaskListTree
 getTaskNote
 getTaskSubscription
 getTaskView
+getTimeCardRule
 getToothInitial
 getTransworldMessage
 getTreatPlan
@@ -706,6 +715,8 @@ listSupplyNeededsShown
 listSupplyOrders
 listSupplyProcPendingsShown
 listTaskAttachments
+listSupplies
+listSupplyProcCodes
 listTaskListCounts
 listTaskSubscriptions
 listTasks
@@ -827,6 +838,7 @@ replaceNullTexts
 replaceOperatorys
 replaceOrthoChartTabs
 replacePatientRaces
+replaceSupplyProcCodes
 replaceTreatPlanNotes
 reprocessCareCreditBatches
 requestPdmpReport
@@ -943,6 +955,7 @@ setDefinitionOrder
 setDisplayFields
 setEbillCredentials
 setEhrLabImages
+setDisplayReports
 setEmailMessageAttachments
 setFamilyBillingType
 setImageCategoryShownForClaimAttach
@@ -972,6 +985,7 @@ setUserApptView
 setUserGroupPermissions
 setUserOdPrefs
 setUserodBadgeId
+setUserodInboxes
 settleCardTransaction
 settleLedgerSave
 settleLegacyClaimSend
@@ -1070,6 +1084,7 @@ updatePatField
 updatePatient
 updatePatientNote
 updatePayPlanTemplate
+updatePayPeriod
 updatePayorType
 updatePerioExam
 updatePopup
@@ -1101,6 +1116,7 @@ updateTaskAttachment
 updateTaskList
 updateTaskNote
 updateTimeAdjust
+updateTimeCardRule
 updateToothInitial
 updateTransworldAccountStatus
 updateTreatPlan

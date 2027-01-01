@@ -4,10 +4,18 @@ import type { ComponentType } from "react";
 import type { PageProps } from "../../../app/built";
 import { Where } from "../../../app/NotBuilt";
 import { Automations } from "../manage/Automations";
+import { Inventory } from "../manage/Inventory";
+import { Reports } from "../manage/Reports";
+import { Tasks } from "../manage/Tasks";
+import { TimeCards } from "../manage/TimeCards";
 import { SetupFrame } from "../SetupFrame";
 
 const pages: Readonly<Record<string, ComponentType>> = {
   automation: Automations,
+  inventory: Inventory,
+  reports: Reports,
+  tasks: Tasks,
+  "time-cards": TimeCards,
 };
 
 export default function SetupManagePage({ page = "automation" }: PageProps) {

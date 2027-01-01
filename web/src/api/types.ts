@@ -423,6 +423,9 @@ export interface Schemas {
   DisplayFieldSave: { DisplayFieldNum?: number | null; InternalName?: string; Description?: string; ColumnWidth?: number; PickList?: string; DescriptionOverride?: string };
   DisplayFieldWholeList: { Items: Array<Schemas["DisplayField"]> };
   DisplayFieldWholeListUpdate: { IsDefault?: boolean; Items?: Array<{ InternalName: string; Description?: string; ColumnWidth?: number; PickList?: string; DescriptionOverride?: string }> };
+  DisplayReport: { DisplayReportNum?: number; InternalName?: string; ItemOrder?: number; Description?: string; Category?: Schemas["DisplayReportCategory"]; IsHidden?: boolean; IsVisibleInSubMenu?: boolean };
+  DisplayReportCategory: "ProdInc" | "Daily" | "Monthly" | "Lists" | "PublicHealth" | "ArizonaPrimaryCare";
+  DisplayReportWholeList: { Items: Array<Schemas["DisplayReport"]> };
   Document: { DocNum?: number; Description?: string; DateCreated?: string | null; DocCategory?: number | null; PatNum?: number | null; FileName?: string; ImgType?: Schemas["ImageType"]; IsFlipped?: boolean; DegreesRotated?: number; ToothNumbers?: string; Note?: string; SigIsTopaz?: boolean; Signature?: string; CropX?: number; CropY?: number; CropW?: number; CropH?: number; WindowingMin?: number; WindowingMax?: number; MountItemNum?: number | null; DateTStamp?: string | null; ExternalGUID?: string; ProvNum?: number | null; IsCropOld?: boolean; OcrResponseData?: string; ImageCaptureType?: Schemas["EnumOcrCaptureType"]; PrintHeading?: boolean; ChartLetterStatus?: number; UserNum?: number | null };
   DocumentAdjust: { DocumentAdjustNum?: number; DocNum?: number | null; Gamma?: number; Sharpen?: number; Smooth?: Schemas["ImageSmooth"]; IsAutoContrast?: boolean; IsInverted?: boolean; TrimStartMs?: number; TrimEndMs?: number };
   DocumentAllocation: { PatNum: number; Folder: string; FileName: string; Path: string };
@@ -964,6 +967,10 @@ export interface Schemas {
   PayPeriod: { PayPeriodNum?: number; DateStart?: string | null; DateStop?: string | null; DatePaycheck?: string | null };
   PayPeriodList: { Items: Array<Schemas["PayPeriod"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   PayPeriodNote: { EmployeeNum: number; PayPeriodNum: number; Note: string; TimeAdjustNum: number | null };
+  PayPeriodCreate: { DateStart: string | null; DateStop: string | null; DatePaycheck?: string | null };
+  PayPeriodSettings: { PayPeriodIntervalSetting?: "Weekly" | "BiWeekly" | "Monthly" | "SemiMonthly"; PayPeriodPayDay?: number; PayPeriodPayAfterNumberOfDays?: number; PayPeriodPayDateExcludesWeekends?: boolean; PayPeriodPayDateBeforeWeekend?: boolean };
+  PayPeriodUpdate: { DateStart?: string | null; DateStop?: string | null; DatePaycheck?: string | null };
+  PayPeriodsSaved: { Items: Array<Schemas["PayPeriod"]> };
   PayPlan: { PayPlanNum?: number; PatNum?: number | null; Guarantor?: number | null; PayPlanDate?: string | null; APR?: number; Note?: string; PlanNum?: number | null; CompletedAmt?: number; InsSubNum?: number | null; PaySchedule?: Schemas["PaymentSchedule"]; NumberOfPayments?: number; PayAmt?: number; DownPayment?: number; IsClosed?: boolean; Signature?: string; SigIsTopaz?: boolean; PlanCategory?: number | null; IsDynamic?: boolean; ChargeFrequency?: Schemas["PayPlanFrequency"]; DatePayPlanStart?: string | null; IsLocked?: boolean; DateInterestStart?: string | null; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; MobileAppDeviceNum?: number | null; SheetDefNum?: number | null };
   PayPlanCharge: { PayPlanChargeNum?: number; PayPlanNum?: number | null; Guarantor?: number | null; PatNum?: number | null; ChargeDate?: string | null; Principal?: number; Interest?: number; Note?: string; ProvNum?: number | null; ClinicNum?: number | null; ChargeType?: Schemas["PayPlanChargeType"]; ProcNum?: number | null; SecDateTEntry?: string | null; SecDateTEdit?: string | null; StatementNum?: number | null; FKey?: number; LinkType?: Schemas["PayPlanLinkType"]; IsOffset?: boolean; IsDownPayment?: boolean };
   PayPlanChargeType: "Debit" | "Credit";
@@ -1371,6 +1378,11 @@ export interface Schemas {
   SupplyStock: { Supply: Schemas["SupplyShown"]; QtyWithoutLot: number; Lots: Array<Schemas["SupplyLotShown"]>; Items: Array<Schemas["SupplyLedgerShown"]>; Count: number; Offset: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"] };
   SupplyStockRepaired: { ProcNums: Array<number>; CountAwaiting: number; CountSupplies: number; CountLots: number };
   SupplyUpdate: { SupplierNum?: number | null; CatalogNumber?: string; Descript?: string; Category?: number | null; ItemOrder?: number; LevelDesired?: number; IsHidden?: boolean; Price?: number; BarCodeOrID?: string; DispDefaultQuant?: number; DispUnitsCount?: number; DispUnitDesc?: string; OrderQty?: number };
+  Supply: { SupplyNum?: number; SupplierNum?: number | null; CatalogNumber?: string; Descript?: string; Category?: number | null; ItemOrder?: number; LevelDesired?: number; IsHidden?: boolean; Price?: number; BarCodeOrID?: string; DispDefaultQuant?: number; DispUnitsCount?: number; DispUnitDesc?: string; LevelOnHand?: number; OrderQty?: number };
+  SupplyList: { Items: Array<Schemas["Supply"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  SupplyProcCode: { SupplyProcCodeNum?: number; CodeNum?: number | null; SupplyNum?: number | null; Quantity?: number; ItemOrder?: number };
+  SupplyProcCodeList: { Items: Array<Schemas["SupplyProcCode"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  SupplyProcCodesSaved: { Items: Array<Schemas["SupplyProcCode"]> };
   SupplyUsageReport: { Items: Array<Schemas["SupplyUsageReportRow"]>; Count: number; Next: Schemas["NextLink"]; CostTotal: number };
   SupplyUsageReportRow: { SupplyNum: number; Descript: string; CatalogNumber: string; QtyUsed: number; Cost: number; CodeNum: number | null; ProcCode: string | null; CodeDescript: string | null; CountProcs: number | null };
   SystemBackupStatus: { State: "NotSetUp" | "Unknown" | "Failed" | "Late" | "Good"; CanStart: boolean; RecentEnoughHours: number; IsRecentEnough: boolean; Label: string | null; ExpectedEveryHours: number | null; Covers: Array<"PracticeRecords" | "ServerRecords" | "Files">; LastGoodAt: string | null; LastRunAt: string | null; LastRunResult: "Good" | "Failed" | null; LastFailure: "NoSpace" | "NotReachable" | "CheckFailed" | "Other" | null; LastElsewhereAt: string | null; LastTrialAt: string | null; LastTrialResult: "Good" | "Failed" | null; NotedAt: string | null; ServerDateTime: Schemas["ServerDateTime"] };
@@ -1469,6 +1481,10 @@ export interface Schemas {
   TimeCardManaged: { EmployeeNum: number; FName: string; LName: string; PayrollID: string; Total: number | null; Rate1: number | null; Rate1Overtime: number | null; Rate2: number | null; Rate2Overtime: number | null; Rate3: number | null; Rate3Overtime: number | null; Pto: number | null; ProtectedLeave: number | null; Errors: Array<{ Date: string; Kind: "NoClockOut" | "SeveralDays" }>; Note: string };
   TimeCardsManaged: { Items: Array<Schemas["TimeCardManaged"]> };
   TimeClockStatus: "Home" | "Lunch" | "Break";
+  TimeCardRule: { TimeCardRuleNum?: number; EmployeeNum?: number | null; OverHoursPerDay?: string; AfterTimeOfDay?: string; BeforeTimeOfDay?: string; IsOvertimeExempt?: boolean; MinClockInTime?: string; HasWeekendRate3?: boolean };
+  TimeCardRuleCreate: { EmployeeNum?: number | null; OverHoursPerDay?: string; AfterTimeOfDay?: string; BeforeTimeOfDay?: string; IsOvertimeExempt?: boolean; MinClockInTime?: string; HasWeekendRate3?: boolean };
+  TimeCardRuleUpdate: { EmployeeNum?: number | null; OverHoursPerDay?: string; AfterTimeOfDay?: string; BeforeTimeOfDay?: string; IsOvertimeExempt?: boolean; MinClockInTime?: string; HasWeekendRate3?: boolean };
+  TimeCardRulesSaved: { Items: Array<Schemas["TimeCardRule"]> };
   ToothChartDrawn: { Procedures: Array<{ ProcNum: number; ProcDate: string | null; CodeNum: number; ProcStatus: Schemas["ProcStatOfRow"]; ToothNum: string; ToothRange: string; Surf: string; IsLingualClassV: boolean; ProvNum: number | null; HideGraphics: boolean }>; ToothInitials: Array<Schemas["ToothInitial"]>; OrthoHardwares: Array<Schemas["OrthoHardware"]> };
   ToothInitial: { ToothInitialNum?: number; PatNum?: number | null; ToothNum?: string; InitialType?: Schemas["ToothInitialType"]; Movement?: number; DrawingSegment?: string; ColorDraw?: number; SecDateTEntry?: string | null; SecDateTEdit?: string | null; DrawText?: string };
   ToothInitialCreate: { PatNum: number | null; ToothNum: string; InitialType: Schemas["ToothInitialType"]; Movement?: number; DrawingSegment?: string; ColorDraw?: number; DrawText?: string };
@@ -1768,6 +1784,8 @@ export interface Operations {
   createPatRestriction: { Body: Schemas["PatRestrictionCreate"]; Answer: Schemas["PatRestriction"] };
   createPatient: { Body: Schemas["PatientNew"]; Answer: Schemas["Patient"] };
   createPayPlanTemplate: { Body: Schemas["PayPlanTemplateCreate"]; Answer: Schemas["PayPlanTemplate"] };
+  createPayPeriod: { Body: Schemas["PayPeriodCreate"]; Answer: Schemas["PayPeriod"] };
+  createPayPeriods: { Body: { Items: Array<Schemas["PayPeriodCreate"]>; Settings?: Schemas["PayPeriodSettings"] }; Answer: Schemas["PayPeriodsSaved"] };
   createPayorType: { Body: Schemas["PayorTypeCreate"]; Answer: Schemas["PayorType"] };
   createPerioExam: { Body: Schemas["PerioExamNew"]; Answer: Schemas["PerioExamWhole"] };
   createPlannedAppointment: { Body: { PatNum: number; ProcNums?: Array<number>; AppointmentTypeNum?: number | null; Pattern?: string; ProvNum?: number | null; ProvHyg?: number | null; ClinicNum?: number | null; IsHygiene?: boolean; Priority?: Schemas["ApptPriority"]; Note?: string }; Answer: Schemas["Appointment"] };
@@ -1800,6 +1818,7 @@ export interface Operations {
   createTaskNote: { Body: Schemas["TaskNoteNew"]; Answer: Schemas["TaskNoteSaved"] };
   createTaskSubscription: { Body: Schemas["TaskSubscriptionNew"]; Answer: Schemas["TaskSubscription"] };
   createTimeAdjust: { Body: Schemas["TimeAdjustCreate"]; Answer: Schemas["TimeAdjust"] };
+  createTimeCardRules: { Body: { EmployeeNums: Array<number>; Rule: Schemas["TimeCardRuleCreate"] }; Answer: Schemas["TimeCardRulesSaved"] };
   createToothInitial: { Body: Schemas["ToothInitialCreate"]; Answer: Schemas["ToothInitial"] };
   createTreatPlan: { Body: Schemas["TreatPlanNew"]; Answer: Schemas["TreatPlan"] };
   createUserGroup: { Body: Schemas["UserGroupCreate"]; Answer: Schemas["UserGroup"] };
@@ -1884,6 +1903,8 @@ export interface Operations {
   deletePayPlan: { Path: { PayPlanNum: number }; Query?: { Canceled?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePayPlanCharges: { Body: { PayPlanChargeNums: Array<number> }; Answer: Schemas["PayPlanChargesDeleted"] };
   deletePayment: { Path: { PayNum: number }; Query?: { ConfirmedCardKept?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deletePayPeriod: { Path: { PayPeriodNum: number }; Answer: undefined };
+  deletePayPeriods: { Body: { PayPeriodNums: Array<number> }; Answer: undefined };
   deletePayorType: { Path: { PayorTypeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePendingRecurringCharge: { Path: { RecurringChargeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePerioExam: { Path: { PerioExamNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1921,6 +1942,7 @@ export interface Operations {
   deleteTaskNote: { Path: { TaskNoteNum: number }; Query?: { KeepDone?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteTaskSubscription: { Path: { TaskSubscriptionNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteTimeAdjust: { Path: { TimeAdjustNum: number }; Answer: undefined };
+  deleteTimeCardRule: { Path: { TimeCardRuleNum: number }; Answer: undefined };
   deleteToothInitial: { Path: { ToothInitialNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteTreatPlan: { Path: { TreatPlanNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteUnusedEmployees: { Body: { EmployeeNums: Array<number> }; Answer: Schemas["EmployeesDeleted"] };
@@ -1953,6 +1975,7 @@ export interface Operations {
   getAllCodeGroups: { Answer: Schemas["CodeGroupWholeList"] };
   getAllDiseaseDefs: { Answer: Schemas["DiseaseDefWholeList"] };
   getAllFieldDefLinks: { Answer: Schemas["FieldDefLinkWholeList"] };
+  getAllDisplayReports: { Answer: Schemas["DisplayReportWholeList"] };
   getAllOperatorys: { Answer: Schemas["OperatoryWholeList"] };
   getAllQuickPasteNotes: { Answer: Schemas["QuickPasteWholeList"] };
   getAllergyDef: { Path: { AllergyDefNum: number }; Answer: Schemas["AllergyDef"] };
@@ -2103,6 +2126,7 @@ export interface Operations {
   getPayPlanEdit: { Path: { PayPlanNum: number }; Answer: Schemas["PayPlanEditWindow"] };
   getPayPlanTemplate: { Path: { PayPlanTemplateNum: number }; Answer: Schemas["PayPlanTemplate"] };
   getPaymentEdit: { Path: { PayNum: number }; Query?: { PatNum?: number; Scope?: "Family" | "SuperFamily" }; Answer: Schemas["PaymentEditWindow"] };
+  getPayPeriod: { Path: { PayPeriodNum: number }; Answer: Schemas["PayPeriod"] };
   getPayorType: { Path: { PayorTypeNum: number }; Answer: Schemas["PayorType"] };
   getPerioChart: { Path: { PatNum: number }; Answer: Schemas["PerioChart"] };
   getPharmacyWhole: { Path: { PharmacyNum: number }; Answer: Schemas["PharmacyWhole"] };
@@ -2166,6 +2190,7 @@ export interface Operations {
   getTaskNote: { Path: { TaskNoteNum: number }; Answer: Schemas["TaskNote"] };
   getTaskSubscription: { Path: { TaskSubscriptionNum: number }; Answer: Schemas["TaskSubscription"] };
   getTaskView: { Query: { Tab: Schemas["TaskViewTab"]; TaskListNum?: number; TopTaskListNum?: number; PatNum?: number; AptNum?: number; Date?: string; FinishedSince?: string; IncludeArchived?: boolean; SortByAppointment?: boolean; ClinicNum?: number; Filter?: "None" | "Clinic" | "Region"; FilterClinicNums?: Array<number>; FilterRegions?: Array<number>; FilterPatNum?: number; FilterDateFrom?: string; FilterDateTo?: string; Limit?: number; Offset?: number }; Answer: Schemas["TaskView"] };
+  getTimeCardRule: { Path: { TimeCardRuleNum: number }; Answer: Schemas["TimeCardRule"] };
   getToothInitial: { Path: { ToothInitialNum: number }; Answer: Schemas["ToothInitial"] };
   getTransworldMessage: { Path: { TsiTransLogNum: number }; Answer: Schemas["SystemTransworldMessage"] };
   getTreatPlan: { Path: { TreatPlanNum: number }; Answer: Schemas["TreatPlan"] };
@@ -2338,6 +2363,8 @@ export interface Operations {
   listSupplyOrders: { Query?: { Offset?: number; Limit?: number; SupplierNum?: number; Received?: boolean }; Answer: Schemas["SupplyOrderList"] };
   listSupplyProcPendingsShown: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["SupplyProcPendingsShown"] };
   listTaskAttachments: { Query?: { Offset?: number; Limit?: number; TaskNum?: number; DocNum?: number; TaskNums?: Array<number> }; Answer: Schemas["TaskAttachmentList"] };
+  listSupplies: { Query?: { Offset?: number; Limit?: number; SupplierNum?: number; Category?: number; IsHidden?: boolean; BarCodeOrID?: string; Search?: string; Scan?: string; SupplyNums?: Array<number> }; Answer: Schemas["SupplyList"] };
+  listSupplyProcCodes: { Query?: { Offset?: number; Limit?: number; CodeNum?: number; SupplyNum?: number; CodeNums?: Array<number> }; Answer: Schemas["SupplyProcCodeList"] };
   listTaskListCounts: { Query?: { Parent?: number; Trunk?: "Main" | "Subscribed" | "Repeating" | "Day" | "Week" | "Month"; Date?: string; TaskType?: "Normal" | "Reminder" | "All"; UserNum?: number; TopTaskListNum?: number; ClinicNum?: number; IncludeArchived?: boolean }; Answer: Schemas["TaskListCountList"] };
   listTaskSubscriptions: { Query?: { Offset?: number; Limit?: number; UserNum?: number; TaskListNum?: number; TaskNum?: number }; Answer: Schemas["TaskSubscriptionList"] };
   listTasks: { Query?: { Offset?: number; Limit?: number; TaskListNum?: number; TaskStatus?: Schemas["TaskStatusEnum"]; ObjectType?: Schemas["TaskObjectType"]; KeyNum?: number; UserNum?: number; IsRepeating?: boolean; DateType?: Schemas["TaskDateType"]; PriorityDefNum?: number; Category?: number; ReminderGroupId?: string; IncludeSubLists?: boolean; ExcludeDone?: boolean; DateStart?: string; DateEnd?: string; KeyNums?: Array<number>; DateTaskStart?: string; DateTaskEnd?: string; DateTimeFinishedStart?: string; DescriptContains?: string; HasNotes?: boolean; TaskNums?: Array<number> }; Answer: Schemas["TaskPage"] };
@@ -2459,6 +2486,7 @@ export interface Operations {
   replaceOperatorys: { Body: Schemas["OperatoryWholeListUpdate"]; Answer: Schemas["OperatoryWholeList"] };
   replaceOrthoChartTabs: { Body: { Known: Array<number>; Items: Array<{ OrthoChartTabNum?: number | null; TabName: string; IsHidden?: boolean }> }; Answer: Schemas["OrthoChartTabList"] };
   replacePatientRaces: { Body: { PatNum: number; CdcrecCodes: Array<string> }; Answer: Schemas["PatientRaceList"] };
+  replaceSupplyProcCodes: { Body: { CodeNum: number; Items: Array<{ SupplyNum: number; Quantity: number }> }; Answer: Schemas["SupplyProcCodesSaved"] };
   replaceTreatPlanNotes: { Body: { NoteOld: string; NoteNew?: string; CountOnly?: boolean }; Answer: { Count: number } };
   reprocessCareCreditBatches: { Body: Schemas["SystemCareCreditResponseNums"]; Answer: Schemas["SystemCareCreditResponseChanges"] };
   requestPdmpReport: { Body: { PatNum: number; ProgName: "PDMP" | "Bamboo"; ClinicNum: number }; Answer: Schemas["PdmpReport"] };
@@ -2575,6 +2603,7 @@ export interface Operations {
   setDisplayFields: { Path: { Category: Schemas["DisplayFieldCategory"] }; Body: Schemas["DisplayFieldWholeListUpdate"]; Answer: Schemas["DisplayFieldWholeList"] };
   setEbillCredentials: { Path: { EbillNum: number }; Body: { UserName: string | null; Password: string | null }; Answer: Schemas["Ebill"] };
   setEhrLabImages: { Path: { EhrLabNum: number }; Body: { IsWaiting?: boolean; DocNums: Array<number> }; Answer: { EhrLabNum: number; IsWaiting: boolean; DocNums: Array<number> } };
+  setDisplayReports: { Body: { Items: Array<{ DisplayReportNum: number; Description?: string; ItemOrder?: number; IsHidden?: boolean; IsVisibleInSubMenu?: boolean }> }; Answer: Schemas["DisplayReportWholeList"] };
   setEmailMessageAttachments: { Path: { EmailMessageNum: number }; Body: { Attachments: Array<Schemas["EmailAttachSource"]> }; Answer: Schemas["EmailMessage"] };
   setFamilyBillingType: { Path: { PatNum: number }; Body: { BillingType: number; Reason: "MarkedExcluded" | "MarkedNotExcluded" }; Answer: Schemas["PatientsChanged"] };
   setImageCategoryShownForClaimAttach: { Path: { DefNum: number }; Body: { IsShown: boolean }; Answer: undefined };
@@ -2604,6 +2633,7 @@ export interface Operations {
   setUserGroupPermissions: { Path: { UserGroupNum: number }; Body: Schemas["GroupPermissionChange"]; Answer: Schemas["GroupPermissionsOfGroup"] };
   setUserOdPrefs: { Body: { UserNum?: number | null; Items: Array<{ FkeyType: Schemas["UserOdFkeyType"]; Fkey?: number; ClinicNum?: number | null; ValueString: string | null }> }; Answer: undefined };
   setUserodBadgeId: { Path: { UserNum: number }; Body: { BadgeId: string | null }; Answer: Schemas["Userod"] };
+  setUserodInboxes: { Body: { Items: Array<{ UserNum: number; TaskListInBox: number | null; TaskListInBoxOld: number | null }> }; Answer: undefined };
   settleCardTransaction: { Path: { CardTransactionNum: number }; Body: { Action: "Charged" | "NotCharged" | "Link" | "Write" | "Close" | "NoPayment"; TransactionID?: string; Amount?: number; PayNum?: number; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["CardTransaction"] };
   settleLedgerSave: { Path: { LedgerSaveNum: number }; Body: { Action: "Finish" | "Close" }; Answer: Schemas["LedgerSave"] };
   settleLegacyClaimSend: { Path: { LegacySendNum: number }; Body: Omit<{ Outcome: "Sent" | "NotSent"; ClaimNums?: Array<number>; ComputerName?: string | null; Answers?: Schemas["ClaimAnswers"] }, "ComputerName">; Answer: Schemas["LegacyClaimSend"] };
@@ -2702,6 +2732,7 @@ export interface Operations {
   updatePatient: { Path: { PatNum: number }; Body: Schemas["PatientChange"]; Answer: Schemas["PatientSaved"] };
   updatePatientNote: { Path: { PatNum: number }; Body: Schemas["PatientNoteUpdate"]; Answer: Schemas["PatientNote"] };
   updatePayPlanTemplate: { Path: { PayPlanTemplateNum: number }; Body: Schemas["PayPlanTemplateUpdate"]; Answer: Schemas["PayPlanTemplate"] };
+  updatePayPeriod: { Path: { PayPeriodNum: number }; Body: Schemas["PayPeriodUpdate"]; Answer: Schemas["PayPeriod"] };
   updatePayorType: { Path: { PayorTypeNum: number }; Body: Schemas["PayorTypeUpdate"]; Answer: Schemas["PayorType"] };
   updatePerioExam: { Path: { PerioExamNum: number }; Body: Schemas["PerioExamUpdate"]; Answer: Schemas["PerioExam"] };
   updatePopup: { Path: { PopupNum: number }; Body: Schemas["PopupUpdate"]; Answer: Schemas["Popup"] };
@@ -2733,6 +2764,7 @@ export interface Operations {
   updateTaskList: { Path: { TaskListNum: number }; Body: Schemas["TaskListUpdate"]; Answer: Schemas["TaskListSaved"] };
   updateTaskNote: { Path: { TaskNoteNum: number }; Body: Schemas["TaskNoteChange"]; Answer: Schemas["TaskNoteSaved"] };
   updateTimeAdjust: { Path: { TimeAdjustNum: number }; Body: Schemas["TimeAdjustUpdate"]; Answer: Schemas["TimeAdjust"] };
+  updateTimeCardRule: { Path: { TimeCardRuleNum: number }; Body: Schemas["TimeCardRuleUpdate"]; Answer: Schemas["TimeCardRule"] };
   updateToothInitial: { Path: { ToothInitialNum: number }; Body: Schemas["ToothInitialUpdate"]; Answer: Schemas["ToothInitial"] };
   updateTransworldAccountStatus: { Body: Schemas["SystemTransworldStatusRequest"]; Answer: Schemas["SystemTransworldSendResult"] };
   updateTreatPlan: { Path: { TreatPlanNum: number }; Body: Schemas["TreatPlanChange"]; Answer: Schemas["TreatPlan"] };
@@ -2891,6 +2923,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createPatRestriction: ["POST", "/patrestrictions"],
   createPatient: ["POST", "/patients"],
   createPayPlanTemplate: ["POST", "/payplantemplates"],
+  createPayPeriod: ["POST", "/payperiods"],
+  createPayPeriods: ["POST", "/payperiods/CreateMany"],
   createPayorType: ["POST", "/payortypes"],
   createPerioExam: ["POST", "/perioexams"],
   createPlannedAppointment: ["POST", "/appointments/Planned"],
@@ -2923,6 +2957,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createTaskNote: ["POST", "/tasknotes"],
   createTaskSubscription: ["POST", "/tasksubscriptions"],
   createTimeAdjust: ["POST", "/timeadjusts"],
+  createTimeCardRules: ["POST", "/timecardrules/CreateMany"],
   createToothInitial: ["POST", "/toothinitials"],
   createTreatPlan: ["POST", "/treatplans"],
   createUserGroup: ["POST", "/usergroups"],
@@ -3007,6 +3042,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deletePayPlan: ["DELETE", "/payplans/{PayPlanNum}"],
   deletePayPlanCharges: ["POST", "/payplancharges/Delete"],
   deletePayment: ["DELETE", "/payments/{PayNum}"],
+  deletePayPeriod: ["DELETE", "/payperiods/{PayPeriodNum}"],
+  deletePayPeriods: ["POST", "/payperiods/DeleteMany"],
   deletePayorType: ["DELETE", "/payortypes/{PayorTypeNum}"],
   deletePendingRecurringCharge: ["POST", "/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending"],
   deletePerioExam: ["DELETE", "/perioexams/{PerioExamNum}"],
@@ -3044,6 +3081,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteTaskNote: ["DELETE", "/tasknotes/{TaskNoteNum}"],
   deleteTaskSubscription: ["DELETE", "/tasksubscriptions/{TaskSubscriptionNum}"],
   deleteTimeAdjust: ["DELETE", "/timeadjusts/{TimeAdjustNum}"],
+  deleteTimeCardRule: ["DELETE", "/timecardrules/{TimeCardRuleNum}"],
   deleteToothInitial: ["DELETE", "/toothinitials/{ToothInitialNum}"],
   deleteTreatPlan: ["DELETE", "/treatplans/{TreatPlanNum}"],
   deleteUnusedEmployees: ["POST", "/employees/DeleteUnused"],
@@ -3076,6 +3114,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getAllCodeGroups: ["GET", "/codegroups/All"],
   getAllDiseaseDefs: ["GET", "/diseasedefs/All"],
   getAllFieldDefLinks: ["GET", "/fielddeflinks/All"],
+  getAllDisplayReports: ["GET", "/displayreports/All"],
   getAllOperatorys: ["GET", "/operatories/All"],
   getAllQuickPasteNotes: ["GET", "/quickpastecats/All"],
   getAllergyDef: ["GET", "/allergydefs/{AllergyDefNum}"],
@@ -3226,6 +3265,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getPayPlanEdit: ["GET", "/payplans/{PayPlanNum}/Edit"],
   getPayPlanTemplate: ["GET", "/payplantemplates/{PayPlanTemplateNum}"],
   getPaymentEdit: ["GET", "/payments/{PayNum}/Edit"],
+  getPayPeriod: ["GET", "/payperiods/{PayPeriodNum}"],
   getPayorType: ["GET", "/payortypes/{PayorTypeNum}"],
   getPerioChart: ["GET", "/patients/{PatNum}/PerioChart"],
   getPharmacyWhole: ["GET", "/pharmacies/{PharmacyNum}/Whole"],
@@ -3289,6 +3329,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getTaskNote: ["GET", "/tasknotes/{TaskNoteNum}"],
   getTaskSubscription: ["GET", "/tasksubscriptions/{TaskSubscriptionNum}"],
   getTaskView: ["GET", "/tasks/View"],
+  getTimeCardRule: ["GET", "/timecardrules/{TimeCardRuleNum}"],
   getToothInitial: ["GET", "/toothinitials/{ToothInitialNum}"],
   getTransworldMessage: ["GET", "/transworld/history/{TsiTransLogNum}/Message"],
   getTreatPlan: ["GET", "/treatplans/{TreatPlanNum}"],
@@ -3461,6 +3502,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listSupplyOrders: ["GET", "/supplyorders"],
   listSupplyProcPendingsShown: ["GET", "/supplyprocpendings/Shown"],
   listTaskAttachments: ["GET", "/taskattachments"],
+  listSupplies: ["GET", "/supplies"],
+  listSupplyProcCodes: ["GET", "/supplyproccodes"],
   listTaskListCounts: ["GET", "/tasklists/Counts"],
   listTaskSubscriptions: ["GET", "/tasksubscriptions"],
   listTasks: ["GET", "/tasks"],
@@ -3582,6 +3625,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   replaceOperatorys: ["PUT", "/operatories"],
   replaceOrthoChartTabs: ["POST", "/orthocharttabs/Replace"],
   replacePatientRaces: ["POST", "/patientraces/Replace"],
+  replaceSupplyProcCodes: ["POST", "/supplyproccodes/ReplaceForCode"],
   replaceTreatPlanNotes: ["POST", "/treatplans/ReplaceNotes"],
   reprocessCareCreditBatches: ["POST", "/carecredit/responses/Reprocess"],
   requestPdmpReport: ["POST", "/rxpats/PdmpReport"],
@@ -3698,6 +3742,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setDisplayFields: ["PUT", "/displayfields/Categories/{Category}"],
   setEbillCredentials: ["POST", "/ebills/{EbillNum}/Credentials"],
   setEhrLabImages: ["POST", "/ehrlabs/{EhrLabNum}/Images"],
+  setDisplayReports: ["PUT", "/displayreports"],
   setEmailMessageAttachments: ["POST", "/emailmessages/{EmailMessageNum}/Attachments"],
   setFamilyBillingType: ["POST", "/patients/{PatNum}/SetFamilyBillingType"],
   setImageCategoryShownForClaimAttach: ["POST", "/definitions/{DefNum}/ShowForClaimAttach"],
@@ -3727,6 +3772,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setUserGroupPermissions: ["POST", "/usergroups/{UserGroupNum}/Permissions"],
   setUserOdPrefs: ["POST", "/userodprefs/Set"],
   setUserodBadgeId: ["POST", "/userods/{UserNum}/SetBadgeId"],
+  setUserodInboxes: ["POST", "/userods/SetInboxes"],
   settleCardTransaction: ["POST", "/cardtransactions/{CardTransactionNum}/Settle"],
   settleLedgerSave: ["POST", "/ledgersaves/{LedgerSaveNum}/Settle"],
   settleLegacyClaimSend: ["POST", "/claims/LegacySends/{LegacySendNum}/Settle"],
@@ -3825,6 +3871,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updatePatient: ["PUT", "/patients/{PatNum}"],
   updatePatientNote: ["PUT", "/patientnotes/{PatNum}"],
   updatePayPlanTemplate: ["PUT", "/payplantemplates/{PayPlanTemplateNum}"],
+  updatePayPeriod: ["PUT", "/payperiods/{PayPeriodNum}"],
   updatePayorType: ["PUT", "/payortypes/{PayorTypeNum}"],
   updatePerioExam: ["PUT", "/perioexams/{PerioExamNum}"],
   updatePopup: ["PUT", "/popups/{PopupNum}"],
@@ -3856,6 +3903,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateTaskList: ["PUT", "/tasklists/{TaskListNum}"],
   updateTaskNote: ["PUT", "/tasknotes/{TaskNoteNum}"],
   updateTimeAdjust: ["PUT", "/timeadjusts/{TimeAdjustNum}"],
+  updateTimeCardRule: ["PUT", "/timecardrules/{TimeCardRuleNum}"],
   updateToothInitial: ["PUT", "/toothinitials/{ToothInitialNum}"],
   updateTransworldAccountStatus: ["POST", "/transworld/accounts/Status"],
   updateTreatPlan: ["PUT", "/treatplans/{TreatPlanNum}"],

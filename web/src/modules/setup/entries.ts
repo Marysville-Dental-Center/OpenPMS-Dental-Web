@@ -6,6 +6,7 @@ import { categories } from "./categories";
 import { chartPages } from "./chart/pages";
 import { addressOf } from "./definitions";
 import { insurancePages } from "./insurance/pages";
+import { managePages } from "./manage/pages";
 import { practicePage } from "./practice/page";
 import { addressOfPage, pages, securityPage } from "./preferences/pages";
 import { reminderPages } from "./reminders/pages";
@@ -36,7 +37,7 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
     "recall",
     "recall-types",
   ],
-  "setup-manage": ["automation"],
+  "setup-manage": ["automation", "inventory", "reports", "tasks", "time-cards"],
   "setup-account": [
     "allocations",
     "default-cc-procedures",
@@ -199,6 +200,7 @@ const settings: readonly Found[] = [
   })),
   ...chartPages.map(({ page, address }) => ({ page, where: `Setup > Chart > ${page.name}`, address })),
   ...accountPages.map(({ page, address }) => ({ page, where: `Setup > Account > ${page.name}`, address })),
+  ...managePages,
 ].flatMap(({ page, where, address }) =>
   page.groups.flatMap(({ title, rows }) =>
     rows.flatMap((row) =>
