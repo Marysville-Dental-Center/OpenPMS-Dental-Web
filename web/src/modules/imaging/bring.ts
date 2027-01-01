@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { ApiError, currentSession } from "../../api/client";
 import type { Operations, Schemas } from "../../api/types";
-import { isInDoubt, useSave } from "../../app/saving";
+import { isInDoubt, mayBeDone, useSave } from "../../app/saving";
 import { listOf, viewOf } from "./changes/shown";
 
 /** All of it is decided when somebody begins: for whom, and where it goes. */
@@ -25,8 +25,8 @@ export interface Incoming {
   slot?: { mountNum: number; mountItemNum: number };
 }
 /**
- * Whether it is there when no answer came. `no answer`: it isn't known whether the file arrived, but nothing is recorded, and trying again is
- * safe with the same `FileKey`. `unknown`: perhaps it is recorded, and nothing of it may go again.
+ * Whether it is there when no answer came, or a fault of the server. `no answer`: it isn't known whether the file arrived, but nothing is
+ * recorded, and trying again is safe with the same `FileKey`. `unknown`: perhaps it is recorded, and nothing of it may go again.
  */
 export type Doubt = "no answer" | "unknown";
 export type Brought = { ok: true; docNum: number } | { ok: false; error: unknown; doubt?: Doubt | undefined };
@@ -130,7 +130,8 @@ export function useBring() {
     const shown = slot ? viewOf({ patNum, mountNum: slot.mountNum }) : listOf(patNum);
     const made = await create({ Body: trip.record }, { screens: [shown] });
     if (!made.ok) {
-      trip.isInDoubt = isInDoubt(made.error);
+      // Also after a fault of the server while it was at it.
+      trip.isInDoubt = mayBeDone(made.error);
       return { ...made, doubt: trip.isInDoubt ? "unknown" : undefined };
     }
     // It is there only with its number.

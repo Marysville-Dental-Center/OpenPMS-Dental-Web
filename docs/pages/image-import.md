@@ -33,7 +33,7 @@ scanner on USB is taken over (owner, 2026-12-31). Built are **Import** with file
 
 **Each file by itself**, one after another: waiting, on its way, there, failed. It is "there" only with the number of its document. One that fails doesn't stop the others, and says why; **Try again** goes on where it ended, with the
 same `FileKey`. That is so too when no answer came to `uploadDocumentFile`: nothing is recorded yet, and its line says that it isn't known whether the file arrived and that trying again is safe. It goes again only when somebody
-presses that. When nobody knows whether one was **recorded** (`createDocument`), there is no **Try again**, its file stays, and its line says to look in the list. Forms does both the same way. Each one that is there has **Info**, its details, after which the panel comes back, and **Take back**,
+presses that. When nobody knows whether one was **recorded** (`createDocument`), after no answer or a fault of the server, there is no **Try again**, its file stays, and its line says to look in the list. Forms does both the same way. Each one that is there has **Info**, its details, after which the panel comes back, and **Take back**,
 which asks and then deletes it (`deleteDocument`, `Reason` `Cancelled`). In the Windows app the details open after each file of several in turn, and Cancel there deletes that one.
 
 **What can't go is said at the file, before anything is sent:** an empty one, one that is too large, the same content twice in one choice, a folder, a name whose end can't be a file's (`Extension` of `uploadDocumentFile`), and for a mount

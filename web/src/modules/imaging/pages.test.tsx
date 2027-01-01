@@ -2066,6 +2066,11 @@ const forms = async () => {
 };
 const sent = (name: string) => saves.filter(({ what }) => what === name).map(({ body }) => body);
 
+/** The server lost the answer, or had a fault while it was at it: what it was asked for may be done. */
+const nobodyKnows = [
+  { status: 504, code: "save_in_doubt" },
+  { status: 500, code: "internal" },
+];
 const mayCreate = [{ PermType: "ImageCreate" }, { PermType: "ImageEdit" }];
 
 test("a blank form goes into the chosen category, and its details open; Cancel there takes it back", async () => {
@@ -2263,20 +2268,23 @@ test("a form that failed half way goes on with the same file, and who gives up t
   await waitFor(() => expect(sent("POST /documents/Files/Discard")).toEqual([{ FileKey }]));
 });
 
-test("when nobody knows whether a form was added, it isn't sent again and its file stays", async () => {
-  permissions = mayCreate;
-  start("/patients/912/images?document=912006");
-  await tree();
-  const box = await forms();
-  instead.set("/api/v1/documents", { status: 504, code: "save_in_doubt" });
-  fireEvent.click(box.getByRole("button", { name: "Medical history.pdf" }));
-  await box.findByText(/^Nobody knows whether the form was added/);
-  expect(box.queryByRole("button", { name: "Try again" })).toBeNull();
-  fireEvent.click(box.getByRole("button", { name: "Close" }));
-  await waitFor(() => expect(panel()).toBeNull());
-  expect(asked.filter((one) => one === "POST /api/v1/documents")).toHaveLength(1);
-  expect(sent("POST /documents/Files/Discard")).toEqual([]);
-});
+test.each(nobodyKnows)(
+  "when nobody knows whether a form was added, it isn't sent again and its file stays: $code",
+  async (answer) => {
+    permissions = mayCreate;
+    start("/patients/912/images?document=912006");
+    await tree();
+    const box = await forms();
+    instead.set("/api/v1/documents", answer);
+    fireEvent.click(box.getByRole("button", { name: "Medical history.pdf" }));
+    await box.findByText(/^Nobody knows whether the form was added/);
+    expect(box.queryByRole("button", { name: "Try again" })).toBeNull();
+    fireEvent.click(box.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(panel()).toBeNull());
+    expect(asked.filter((one) => one === "POST /api/v1/documents")).toHaveLength(1);
+    expect(sent("POST /documents/Files/Discard")).toEqual([]);
+  },
+);
 
 test("a form whose upload was lost can be tried again, with the same key", async () => {
   permissions = mayCreate;
@@ -2455,19 +2463,22 @@ test("one that fails doesn't stop the others; it goes on with the same key, and 
   expect(deletes()).toEqual([]);
 });
 
-test("when nobody knows whether a file is there, it isn't sent again, its file stays, and the next one goes", async () => {
-  await startImports();
-  await pick(fileOf("One.pdf"), fileOf("Two.pdf"));
-  const box = await inPlainPanel("Import");
-  instead.set("/api/v1/documents", { status: 504, code: "save_in_doubt" });
-  fireEvent.click(await box.findByRole("button", { name: "Import 2 files" }));
-  await waitFor(() => expect(lines().filter((one) => /Nobody knows whether it is there/.test(one))).toHaveLength(2));
-  expect(box.queryByRole("button", { name: /Try/ })).toBeNull();
-  closePanel();
-  await waitFor(() => expect(panel()).toBeNull());
-  expect(asked.filter((one) => one === "POST /api/v1/documents")).toHaveLength(2);
-  expect(sent("POST /documents/Files/Discard")).toEqual([]);
-});
+test.each(nobodyKnows)(
+  "when nobody knows whether a file is there, it isn't sent again, its file stays, and the next one goes: $code",
+  async (answer) => {
+    await startImports();
+    await pick(fileOf("One.pdf"), fileOf("Two.pdf"));
+    const box = await inPlainPanel("Import");
+    instead.set("/api/v1/documents", answer);
+    fireEvent.click(await box.findByRole("button", { name: "Import 2 files" }));
+    await waitFor(() => expect(lines().filter((one) => /Nobody knows whether it is there/.test(one))).toHaveLength(2));
+    expect(box.queryByRole("button", { name: /Try/ })).toBeNull();
+    closePanel();
+    await waitFor(() => expect(panel()).toBeNull());
+    expect(asked.filter((one) => one === "POST /api/v1/documents")).toHaveLength(2);
+    expect(sent("POST /documents/Files/Discard")).toEqual([]);
+  },
+);
 
 test("a file whose upload was lost can be tried again with the same key, and only when somebody asks for it", async () => {
   await startImports();
