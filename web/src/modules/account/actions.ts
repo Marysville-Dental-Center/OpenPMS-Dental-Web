@@ -26,7 +26,6 @@ export interface Action {
 export type Actions = readonly (Action | "line")[];
 
 const later = "Not here yet: use the Windows app.";
-const ofComputer = "The web app opens no program of the computer: open it there, or use the Windows app.";
 
 const action = (id: string, name: string, more: Partial<Action> = {}): Action => ({
   id,
@@ -105,7 +104,7 @@ export function pageActions(lists: Lists, { isWholeFamily }: { isWholeFamily: bo
     }),
     ...programs
       .filter((one) => lists.find("Programs", "ProgramNum", one.ProgramNum)?.Enabled)
-      .map((one) => action(`program ${one.ToolButItemNum}`, one.ButtonText, { notYet: ofComputer })),
+      .map((one) => action(`program ${one.ToolButItemNum}`, one.ButtonText)),
     action("cards", "Credit Card Manage", { short: "Cards" }),
   ];
 }
