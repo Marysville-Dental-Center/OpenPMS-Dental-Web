@@ -84,6 +84,16 @@ const usesOf = (kind) => [
   },
 ];
 
+const patientSched = 53;
+/** Who uses a fee schedule: two patients the one that is named here, plans every one. */
+const usesOfSched = (sched) => {
+  const Items = sched === patientSched ? [person(901, "Demo", "Ines"), person(902, "Model", "Carla")] : [];
+  return [
+    { Use: "Patients", Count: Items.length, Items, HasMore: false },
+    { Use: "Plans", Count: 2, Items: [], HasMore: false },
+  ];
+};
+
 export function makeSetup() {
   const lists = {
     Defs: [
@@ -352,7 +362,9 @@ export function makeSetup() {
         Kind === "OrthoChartField"
           ? [{ Use: "Entries", Count: FieldName === "Wire up" ? 12 : 0, Items: [], HasMore: false }]
           : Kind !== "RecallType"
-            ? usesOf(Kind)
+            ? Kind === "FeeSched"
+              ? usesOfSched(Number(Num))
+              : usesOf(Kind)
             : [
                 {
                   Use: "Recalls",

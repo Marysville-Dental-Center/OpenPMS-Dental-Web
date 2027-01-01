@@ -80,14 +80,22 @@ export function SchedPanel({
       await ask({ title: "Cannot hide.", text, yes: "OK", no: "Close" });
       return;
     }
-    const plans = await read(
-      "listInsPlansShown",
-      { Query: { FeeSchedType: row.FeeSchedType, FeeSchedNum: key, WithHidden: true, Limit: 0 } },
-      {},
-    ).then(
-      ({ data }) => data.Count,
+    const uses = await read("listRecordUses", { Query: { Kind: "FeeSched", Num: key } }, {}).then(
+      ({ data }) => data.Uses,
       () => null,
     );
+    const countOf = (kind: Schemas["RecordUseKind"]) => uses?.find(({ Use }) => Use === kind)?.Count ?? 0;
+    if (countOf("Patients") > 0) {
+      const names = (uses?.find(({ Use }) => Use === "Patients")?.Items ?? []).map(
+        ({ LName, FName }) => `${LName}, ${FName}`,
+      );
+      const more = countOf("Patients") - names.length;
+      const text = `Fee schedule currently in use by the following non-deleted patients: ${names.join("; ")}${more > 0 ? ` and ${more} more` : ""}`;
+      await ask({ title: "Cannot hide.", text, yes: "OK", no: "Close" });
+      return;
+    }
+    // In any of the four places a plan has for a fee schedule.
+    const plans = uses && countOf("Plans");
     const text =
       plans === null
         ? "How many insurance plans use it can't be said now. Continue?"

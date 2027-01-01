@@ -29,6 +29,9 @@ export function Groups() {
   const [typed, setTyped] = useState("");
   const [clinic, setClinic] = useState(0);
   const own = useClinics(lists);
+  const me = useApi("getAuthMe", {}).data?.data;
+  // A group changes the fees of clinics that such a user may not see.
+  const isRestricted = Boolean(me?.Clinics.Enabled && me.Clinics.IsRestricted);
   const groups = groupsIn(answer.data?.data.Items ?? []);
   const schedOf = (key: number) => lists?.FeeScheds.find(({ FeeSchedNum }) => FeeSchedNum === key)?.Description ?? "";
   const nameOf = (key: number) => lists?.Clinics.find(({ ClinicNum }) => ClinicNum === key)?.Abbr ?? "";
@@ -47,7 +50,7 @@ export function Groups() {
         group={group}
         groups={groups}
         lists={lists}
-        readOnly={!may("FeeSchedEdit")}
+        readOnly={isRestricted || !may("FeeSchedEdit")}
         onSaved={() => void answer.refetch()}
         onClose={close}
       />,
@@ -67,7 +70,11 @@ export function Groups() {
         refetch();
         void answer.refetch();
       }}
-      allowed={missing("FeeSchedEdit")}
+      allowed={
+        isRestricted
+          ? { why: "Only users without clinic restrictions can edit Fee Schedule Groups." }
+          : missing("FeeSchedEdit")
+      }
       onAdd={() => edit()}
     >
       <div className={styles.sieve}>

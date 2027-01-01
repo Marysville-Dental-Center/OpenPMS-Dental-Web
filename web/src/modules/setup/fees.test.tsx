@@ -216,6 +216,24 @@ test("a schedule is changed, with a note; hiding asks first", async () => {
   );
 });
 
+test("a schedule that a patient has can't be hidden, and who it is is said", async () => {
+  openAt("/setup/fees", { has });
+  await screen.findByRole("table", { name: "Fee schedules" });
+  press("Made-up copay");
+  fireEvent.click(await screen.findByRole("switch", { name: /^Hidden/ }));
+  await screen.findByText(/in use by the following non-deleted patients: Demo, Ines; Model, Carla$/);
+  await answer("OK");
+  expect(screen.getByRole("switch", { name: /^Hidden/ })).toHaveProperty("checked", false);
+});
+
+test("somebody restricted to clinics may only look at the groups", async () => {
+  openAt("/setup/fees?view=groups", { has, clinics: { Enabled: true, IsRestricted: true, ClinicNums: [71] } });
+  fireEvent.click(await screen.findByRole("button", { name: "North and West" }));
+  await screen.findByRole("heading", { name: "Clinics in the group" });
+  expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Take out/ })).toBeNull();
+});
+
 test("a group gets another clinic", async () => {
   const clinics = { Enabled: true, ClinicNums: [71, 72, 73] };
   const { last } = openAt("/setup/fees?view=groups", { has, clinics });
