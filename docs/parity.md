@@ -26,9 +26,9 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 |  | Number |
 |---|---|
 | Windows in the source of the Windows app | 1083 |
-| of them that get a place in the web app | 988 |
-| of them that fall away | 95 |
-| **Places in the web app** (pages, panels, parts with a title) | 178 |
+| of them that get a place in the web app | 974 |
+| of them that fall away | 109 |
+| **Places in the web app** (pages, panels, parts with a title) | 177 |
 | Entries of menus, toolbars and right-click menus | 631 |
 | of them found by hand, as the script can't see them | 8 |
 | Groups of entries | 17 |
@@ -41,17 +41,17 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 
 | What becomes of a window | Windows |
 |---|---|
-| Page | 103 |
-| Section of a page | 173 |
-| Side panel | 133 |
-| Edited in place | 194 |
-| Picker in a field | 57 |
+| Page | 102 |
+| Section of a page | 168 |
+| Side panel | 131 |
+| Edited in place | 190 |
+| Picker in a field | 55 |
 | Dialog | 57 |
 | Choices of a report | 68 |
 | Setup page or a part of one | 158 |
 | Shared part | 34 |
 | Needs the helper | 11 |
-| Falls away | 95 |
+| Falls away | 109 |
 <!-- /generated -->
 
 **Why windows fall away**
@@ -60,8 +60,8 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 
 | Why | Windows |
 |---|---|
+| Ends in the Windows app too (wiki, daycare, queries in SQL, report files) | 37 |
 | Not in use in the Windows app | 32 |
-| Ends in the Windows app too (wiki, queries in SQL, report files) | 23 |
 | Windows mechanics: the browser or the server does it | 21 |
 | Work of an administrator, done on the server | 12 |
 | Programmers' test windows | 7 |
@@ -69,7 +69,7 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 
 **Not supported, and so not parity:** document scanners that are attached to a computer by USB (the owner, 2026-12-31: *"USB scanners: don't need to
 support it"*). Scanners in the network, a tablet's or phone's camera, and files take their place
-([design.md](design.md#94-scanning-documents)).
+([design.md](design.md#94-scanning-documents)). Nor is daycare, which leaves the Windows app too (the owner, 2027-01-01, [decisions.md](decisions.md#23-the-rarely-used-areas)).
 
 The list of every window, with what it does, its old and new place, its size and the operations it uses, is
 [parity-windows.tsv](parity-windows.tsv). GitHub shows it as a table with a search field.
@@ -90,8 +90,8 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | 4 Images | 7 | 9 | 2 | 3 | 4 | 35 | 19 | 13 | 3 |
 | 5 Insurance and billing | 30 | 33 | 7 | 15 | 11 | 135 | 55 | 50 | 30 |
 | 6 Running the office | 41 | 56 | 13 | 26 | 17 | 387 | 247 | 111 | 29 |
-| 7 Specialties | 27 | 32 | 3 | 17 | 12 | 243 | 177 | 54 | 12 |
-| **All** | **178** | **178** | **32** | **84** | **62** | **988** | **629** | **263** | **96** |
+| 7 Specialties | 26 | 31 | 3 | 16 | 12 | 229 | 165 | 53 | 11 |
+| **All** | **177** | **177** | **32** | **83** | **62** | **974** | **617** | **262** | **95** |
 <!-- /generated -->
 
 **By area**
@@ -108,7 +108,7 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | Account | 56 | 14 |
 | Treatment Plan | 7 | 3 |
 | Imaging | 34 | 8 |
-| Manage | 137 | 32 |
+| Manage | 123 | 31 |
 | Reports | 78 | 6 |
 | CRM | 8 | 2 |
 | Lists | 57 | 13 |
@@ -310,7 +310,6 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Maintenance | `/maintenance` | Board of routine maintenance, records, history | M | 6 | 6 | 6 |
 | Accounting | `/accounting` | Chart of accounts, ledger of one, entries, reconcile, lock | L | 6 | 6 | 14 |
 | Certifications | `/certifications` | Employees' certificates | S | 6 | 6 | 4 |
-| Daycare | `/daycare` | Children, rooms, check-in | M | 7 | 7 | 14 |
 | Workflow | `/workflow` | Runs, history, jobs, templates | L | 6 | 6 | 5 |
 | Link to the practice's own site | (link) | A link in the menu; addresses in notes open that site | S | 6 | 6 | 0 |
 | Kiosk | `/kiosk` | Forms on a screen for patients, and its manager | M | 7 | 7 | 2 |
@@ -1200,8 +1199,8 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Clock Out For: | Manage > Time Clock, button Clock Out, with a choice | (part of Manage) |
 | View Time Card | Manage > Time Clock > employee > Time Card | `/time-cards/{EmployeeNum}` |
 | Clock In | Manage > Time Clock, button Clock In | (part of Manage) |
-| Daycare | Manage > Daycare | `/daycare` |
-| Daycare Check-In | Manage > Daycare > Check-In | `/daycare` |
+| Daycare | Ends, as in the Windows app | (none) |
+| Daycare Check-In | Ends, as in the Windows app | (none) |
 
 </details>
 
@@ -1320,8 +1319,8 @@ One preference, `NetworkScannersAndPrinters`. Its value is this JSON, or empty: 
 - **Members that somebody doesn't know** are left as they are when the list is saved, so that a later version can add one.
 - **The web server** reads it in its own name, by its certificate, each time it is needed, and checks it once more. An entry that it can't use is left out, and the others count.
 
-**Taken off the list on 2026-12-31** (their numbers aren't given again): that a list was exported is told with `logAuditLines`, which gets a kind for it (G5). Daycare (G8) and accounts
-at a dental laboratory (G9) are not built in the API: a database that Open PMS makes has no tables for daycare, and such accounts come only with the sending of cases, in phase 7.
+**Taken off the list on 2026-12-31** (their numbers aren't given again): that a list was exported is told with `logAuditLines`, which gets a kind for it (G5). Daycare (G8) is
+left out of both programs (the owner, 2027-01-01; [decisions.md](decisions.md#23-the-rarely-used-areas)). Accounts at a dental laboratory (G9) are not built in the API: they come only with the sending of cases, in phase 7.
 
 **In numbers:** 20 additions to what exists (G1 to G4, G6, G10, G13, G14, G16, G17, C1 with C2, C3, C7, T1 to T3, T5, K1, K2 and E1; G6 only if needed), 3 changes of a description (G7, G15 and C6), the messages of the Canadian
 claims networks (G11), sending by HL7 (C4), sending predeterminations (T4), reading a spoken phrase (P1), one read for a screen (O1), and the recordings of dictations (V1). **Only G11, C4, T4, P1, O1 and V1 need new operations, all but O1 with rules of their own.** C1 brings rules into an operation that is there.
@@ -1333,13 +1332,13 @@ windows whose operations couldn't be read from the source, that is the first rea
 
 |  | Number |
 |---|---|
-| Windows with a place whose operations could be read from the source | 613 |
-| Windows with a place without one | 375 |
+| Windows with a place whose operations could be read from the source | 612 |
+| Windows with a place without one | 362 |
 | Different operations reached from all windows | 1090 |
 <!-- /generated -->
 
 Seen from the other side: of the 464 tables in the source of the Windows app, 352 have operations named after them. The other 112 belong mostly to
-services the Windows app no longer offers, to its own upkeep, or are written by operations with another name; daycare and the accounts at a laboratory are the ones found
+services the Windows app no longer offers, to its own upkeep, or are written by operations with another name; the accounts at a laboratory are the ones found
 among them that a page needs.
 
 ## New features, and which program lacks one

@@ -115,7 +115,6 @@ equipment	/equipment	Equipment	Manage	6	6	S	List of equipment
 maintenance	/maintenance	Maintenance	Manage	6	6	M	Board of routine maintenance, records, history	
 accounting	/accounting	Accounting	Manage	6	6	L	Chart of accounts, ledger of one, entries, reconcile, lock	
 certifications	/certifications	Certifications	Manage	6	6	S	Employees' certificates	
-daycare	/daycare	Daycare	Manage	7	7	M	Children, rooms, check-in	8
 workflow	/workflow	Workflow	Manage	6	6	L	Runs, history, jobs, templates	
 wiki	(link)	Link to the practice's own site	Manage	6	6	S	A link in the menu; addresses in notes open that site	
 kiosk	/kiosk	Kiosk	Manage	7	7	M	Forms on a screen for patients, and its manager	4

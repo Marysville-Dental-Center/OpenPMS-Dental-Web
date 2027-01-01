@@ -66,5 +66,5 @@ itself ([design.md](../design.md#82-when-something-is-away)) and keeps nothing i
 
 | What | Why |
 |---|---|
-| With daycare, the teacher's entry in the room's log at clocking out | It comes with [daycare](../parity.md#the-places): there are no operations for its tables |
+| With daycare, the teacher's entry in the room's log at clocking out | Daycare is left out of both programs ([decisions.md](../decisions.md#23-the-rarely-used-areas)) |
 | View Schedule for the marked employees only | The page Schedules isn't built; the link leads to it |

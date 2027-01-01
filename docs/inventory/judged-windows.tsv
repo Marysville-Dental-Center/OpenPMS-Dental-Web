@@ -621,20 +621,20 @@ FrmAccountEdit	accounting	panel	S		Name, type, bank number, color, active state 
 FrmAccountingLock	accounting	inline	S		Date before which no accounting entry may change
 FrmApiSettingEdit	setup-advanced	inline	S		Change one setting of the service, with hint and limits
 FrmBackupReminder	backup	section	S		Answer how backups are made, kept and proved
-FrmChildCareMap	daycare	page	L		Rooms with children and teachers in them, ratios; move them
-FrmChildCheckIn	daycare	section	M		Check children in and out, by badge or from lists
-FrmChildCheckInBadge	daycare	panel	S		Check in or out the children belonging to a scanned badge
-FrmChildEdit	daycare	panel	S		One child: name, birth date, room, badge, notes, authorized people
-FrmChildMapLog	daycare	section	S		Who was in a classroom at a chosen date and time
-FrmChildParentEdit	daycare	inline	S		Name, badge and notes of one parent
-FrmChildParentLinkEdit	daycare	inline	S		Relationship to a child and whether pickup is allowed
-FrmChildParents	daycare	picker	S		Choose a parent from the list, or add one
-FrmChildRoomEdit	daycare	inline	S		Name of a room, children allowed per teacher, notes
-FrmChildRoomLogEdit	daycare	inline	S		Correct one entry: child, teacher or ratio, room, time
-FrmChildRoomLogs	daycare	section	S		Entries of a classroom for a date; add one, snapshot
-FrmChildRooms	daycare	section	S		List of classrooms; add one
-FrmChildTeacherSelect	daycare	picker	S		Choose a teacher for a room
-FrmChildren	daycare	section	S		List of children; add, edit, choose one
+FrmChildCareMap	gone	gone	-	ended: daycare leaves the Windows app too	Rooms with children and teachers in them, ratios; move them
+FrmChildCheckIn	gone	gone	-	ended: daycare leaves the Windows app too	Check children in and out, by badge or from lists
+FrmChildCheckInBadge	gone	gone	-	ended: daycare leaves the Windows app too	Check in or out the children belonging to a scanned badge
+FrmChildEdit	gone	gone	-	ended: daycare leaves the Windows app too	One child: name, birth date, room, badge, notes, authorized people
+FrmChildMapLog	gone	gone	-	ended: daycare leaves the Windows app too	Who was in a classroom at a chosen date and time
+FrmChildParentEdit	gone	gone	-	ended: daycare leaves the Windows app too	Name, badge and notes of one parent
+FrmChildParentLinkEdit	gone	gone	-	ended: daycare leaves the Windows app too	Relationship to a child and whether pickup is allowed
+FrmChildParents	gone	gone	-	ended: daycare leaves the Windows app too	Choose a parent from the list, or add one
+FrmChildRoomEdit	gone	gone	-	ended: daycare leaves the Windows app too	Name of a room, children allowed per teacher, notes
+FrmChildRoomLogEdit	gone	gone	-	ended: daycare leaves the Windows app too	Correct one entry: child, teacher or ratio, room, time
+FrmChildRoomLogs	gone	gone	-	ended: daycare leaves the Windows app too	Entries of a classroom for a date; add one, snapshot
+FrmChildRooms	gone	gone	-	ended: daycare leaves the Windows app too	List of classrooms; add one
+FrmChildTeacherSelect	gone	gone	-	ended: daycare leaves the Windows app too	Choose a teacher for a room
+FrmChildren	gone	gone	-	ended: daycare leaves the Windows app too	List of children; add, edit, choose one
 FrmClearinghouseIntervention	held-claims	panel	M		Answer what a payer's site asked for, or mark it done
 FrmFamilyBalancerSetup	income-transfer	setup	S		When and how the family balancer runs by itself
 FrmFeeSchedEdit	fees	panel	S		One fee schedule: description, type, hidden, global, notes

@@ -43,7 +43,6 @@ export const ways: readonly Way[] = [
     isUsed: ({ Prefs }) => !isPrefOn(Prefs, "EasyHidePublicHealth"),
   },
   { place: "workflow", name: "Workflow", icon: "chain" },
-  { place: "daycare", name: "Daycare", icon: "family", isUsed: ({ Prefs }) => isPrefOn(Prefs, "ChildDaycare") },
 ];
 
 export function Daily() {

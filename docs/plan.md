@@ -25,9 +25,9 @@ Numbers are from [parity.md](parity.md#by-phase-and-size). *Windows covered* cou
 | **2 Front desk's day** | The front desk | 28 | 99 | 14 % |
 | **3 Chairside** | Hygienists, assistants, dentists, but for taking images | 13 | 47 | 19 % |
 | **4 Images** | The operatory completely | 9 | 35 | 23 % |
-| **5 Insurance and billing** | The billing office | 32 | 135 | 36 % |
-| **6 Running the office** | The office manager | 56 | 387 | 75 % |
-| **7 Specialties** | EHR, CRM, school, ortho, public health, daycare, Canada, several practices | 32 | 243 | 100 % |
+| **5 Insurance and billing** | The billing office | 32 | 135 | 37 % |
+| **6 Running the office** | The office manager | 56 | 387 | 76 % |
+| **7 Specialties** | EHR, CRM, school, ortho, public health, Canada, several practices | 31 | 229 | 100 % |
 
 The share by windows looks small at first. It is the wrong measure for use: the windows of phases 2 and 3 are those open all day, and those of
 phase 6 are mostly small setup windows.
@@ -161,7 +161,6 @@ its own. Each step is a project that can be used when it is done; until then its
 | 5 | Exchange with other systems | Medical labs, Code systems, Advanced setup, HL7 | 39 | 17 |
 | 6 | EHR | Clinical decision support, EHR, Reports with a file, Setup of EHR | 68 | 17 |
 | 7 | Public health and dental school | Screening chart, Public health screening, Dental school | 25 | 12 |
-| 8 | Daycare | Daycare | 14 | 3 |
 | 9 | Canadian claims | Canadian claims | 4 | 8 |
 | 10 | Central Manager | Central Manager | 15 | 8 |
 <!-- /generated -->
@@ -172,13 +171,12 @@ its own. Each step is a project that can be used when it is done; until then its
 |---|---|
 | What the most practices use comes first | Every practice has its own forms (1); nearly every one has an ortho patient, a prescription, a phone (2, 3) |
 | What others stand on comes before them | Codes and messages to other systems (5) come before the EHR (6), which uses both |
-| What one kind of practice needs comes after what all need | Public clinics and schools (7), daycare (8), Canada (9) |
+| What one kind of practice needs comes after what all need | Public clinics and schools (7), Canada (9) |
 | What needs several practices on the web app comes last | Central Manager (10): there must be practices to look at |
 
-The steps follow one another, two at a time where they don't meet (1 with 2, 3 with 4, 7 with 8). If a practice waits for a later step, the owner can
+The steps follow one another, two at a time where they don't meet (1 with 2, 3 with 4). If a practice waits for a later step, the owner can
 move it up; only 5 before 6 is fixed. Step 9 needs [additions to the API](parity.md#operations-that-are-missing) first (G11), so they are ordered when the
-step before begins. Step 8 has nothing to stand on so far: a database that Open PMS makes has no tables for daycare, and the API doesn't know them. Before it the owner is asked
-whether a practice needs it.
+step before begins. There is no step 8: it was daycare, which isn't built ([decisions.md](decisions.md#23-the-rarely-used-areas)). The others keep their numbers.
 
 **Parity is measured by:** the same way, one after the other.
 
@@ -342,8 +340,8 @@ Relative sizes, for comparing phases with each other. S counts 1, M counts 3, L 
 | 4 Images and the helper | 9 places | 43 | 6 % |
 | 5 Insurance and billing | 32 places | 139 | 18 % |
 | 6 Running the office | 56 places | 227 | 29 % |
-| 7 Specialties | 32 places | 150 | 19 % |
-| **All** | | **779** | **100 %** |
+| 7 Specialties | 31 places | 147 | 19 % |
+| **All** | | **776** | **100 %** |
 
 New features that come meanwhile aren't in it.
 

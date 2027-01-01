@@ -62,6 +62,5 @@ test("Daily leads to the pages; what a practice doesn't use isn't there", async 
   await rowOf("Kai Pattern");
   expect(daily.getByRole("button", { name: /Send Claims/ })).toBeTruthy();
   expect(daily.queryByRole("button", { name: /Collections/ })).toBeNull();
-  expect(daily.queryByRole("button", { name: /Daycare/ })).toBeNull();
   expect(daily.queryByRole("button", { name: /Import Ins Plans/ })).toBeNull();
 });

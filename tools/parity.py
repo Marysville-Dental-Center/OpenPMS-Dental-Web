@@ -33,9 +33,9 @@ NOT_BUILT = {"gone"}
 PHASES = {"0": "Foundation", "1": "Look", "2": "Front desk's day", "3": "Chairside", "4": "Images", "5": "Insurance and billing",
           "6": "Running the office", "7": "Specialties"}
 NO_PLACE = {"gone", "server-tool", "windows-app"}
-# Phase 7 has an order of its own: column Step of judged-pages.tsv.
+# Phase 7 has an order of its own: column Step of judged-pages.tsv. 8 was daycare, which isn't built; the others keep their numbers.
 STEPS = {"1": "Editors and languages", "2": "Chairside, the rest", "3": "Patients, CRM and phone", "4": "Front office, the rest",
-         "5": "Exchange with other systems", "6": "EHR", "7": "Public health and dental school", "8": "Daycare", "9": "Canadian claims",
+         "5": "Exchange with other systems", "6": "EHR", "7": "Public health and dental school", "9": "Canadian claims",
          "10": "Central Manager"}
 POINTS = {"S": 1, "M": 3, "L": 8}
 
@@ -152,7 +152,7 @@ def main():
             why[w["Why"].split(":")[0]] += 1
     names = {"not in use in the Windows app": "Not in use in the Windows app", "server": "Work of an administrator, done on the server",
              "mechanics": "Windows mechanics: the browser or the server does it", "test": "Programmers' test windows",
-             "ended": "Ends in the Windows app too (wiki, queries in SQL, report files)"}
+             "ended": "Ends in the Windows app too (wiki, daycare, queries in SQL, report files)"}
     parts["gone"] = table(["Why", "Windows"], [[names.get(k, k), n] for k, n in why.most_common()])
     size = Counter((w["Phase"], w["Size"]) for w in built)
     psize = Counter((p["Parity"], p["Size"]) for p in real.values())
@@ -169,7 +169,7 @@ def main():
 
     for i, p in real.items():
         if (p["Parity"] == "7") != (p["Step"] in STEPS):
-            faults.append(f"place {i}: a place that is complete in phase 7 has a step from 1 to {len(STEPS)}, no other place has one")
+            faults.append(f"place {i}: a place that is complete in phase 7 has one of the steps {', '.join(STEPS)}, no other place has one")
     rows = []
     for n, name in STEPS.items():
         mine = [(i, p) for i, p in real.items() if p["Step"] == n]

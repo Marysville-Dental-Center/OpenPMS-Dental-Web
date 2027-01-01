@@ -365,12 +365,13 @@ source, which the AGPL asks for.
 | Updater, choice of the database, graphics settings, scaling | Mechanics of a Windows program |
 | Services, replication, conversion of the database | Work of the administrator on the server |
 | Plug-ins | Programs in the Windows app's own language can't run here. Program links stay. A way to add things to the web app is a design of its own, if ever asked for |
+| Daycare | It leaves the Windows app too (owner, 2027-01-01): [23](#23-the-rarely-used-areas) |
 | Scanning from document scanners on USB | The owner, 2026-12-31: *"USB scanners: don't need to support it."* Scanners in the network, the camera and files take their place ([24](#24-scanning-documents)) |
 | The two windows that examine the link to eClinicalWorks | They read that program's own database. An administrator does that on its server |
 
 ## 23. The rarely used areas
 
-Daycare, dental school, public health screening, the EHR windows, Canadian claims, the Central Manager for several databases, and the rest of phase 7.
+Dental school, public health screening, the EHR windows, Canadian claims, the Central Manager for several databases, and the rest of phase 7.
 
 The owner, 2026-12-31: *"Build all of them in order."*
 
@@ -380,6 +381,10 @@ The owner, 2026-12-31: *"Build all of them in order."*
 | **All, in an order of their own** | Parity is reached and can be shown | About a fifth of the whole work, for areas that few use |
 
 The order with its reasons: [plan.md](plan.md#phase-7-specialties). They still come last, as each of them is used by few.
+
+**Daycare is left out** (owner, 2027-01-01). Asked whether the web app should leave it out, the owner said: *"Yes, and remove it from Windows too"*. Open Dental made it for the staff daycare at its own headquarters: children,
+their parents, rooms with teachers, and check-in. A dental practice has no use for it, and the API has no operation for it. So it isn't missing here: its 14 windows and the two buttons in Manage,
+Daycare and Daycare Check-In, count as falling away, as the wiki's do.
 
 ## 24. Scanning documents
 
@@ -496,6 +501,7 @@ Of 2027-01-01:
 |---|---|---|
 | While somebody writes a commlog, it is saved by itself every ten seconds. If no answer comes, may the page send the same save once more by itself? | *"Yes, send it again (Recommended)"* | It goes as the very same, with its key, so that the API does it once. Every other save in doubt waits for a person |
 | Should Lock ask for the password on a computer that signs in with the Windows account? | *"No, one click is fine"* | As it is: Lock hides the page, and one click with the Windows account opens it again |
+| May daycare be left out of the web app? | *"Yes, and remove it from Windows too"* | [23](#23-the-rarely-used-areas) |
 
 ## Open questions for the owner
 

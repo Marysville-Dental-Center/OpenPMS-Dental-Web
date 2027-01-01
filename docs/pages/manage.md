@@ -18,7 +18,7 @@ Each button is a link, by its old name. What isn't in the web app yet has the ma
 | Tasks, Emails | `tasks`, `email` | |
 | Collections | `collections` | The program link Transworld is on |
 | Import Ins Plans | `plan-import` | Public Health isn't hidden (`EasyHidePublicHealth`) |
-| Daycare, Daycare Check-In | `daycare` | `ChildDaycare` is on |
+| Daycare, Daycare Check-In | None: left out of both programs ([decisions.md](../decisions.md#23-the-rarely-used-areas)) | |
 
 The Windows app asks for the permission at the button; here the page asks for it and names it. What it does besides is done by the pages: whether Billing opens the list or the
 choices first, whether the connection for Collections works, and the entry in the audit trail.

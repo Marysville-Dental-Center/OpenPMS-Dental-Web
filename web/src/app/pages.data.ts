@@ -119,7 +119,6 @@ export const pages: readonly (readonly string[])[] = [
   ["maintenance","/maintenance","Maintenance","Manage","Board of routine maintenance, records, history"],
   ["accounting","/accounting","Accounting","Manage","Chart of accounts, ledger of one, entries, reconcile, lock"],
   ["certifications","/certifications","Certifications","Manage","Employees' certificates"],
-  ["daycare","/daycare","Daycare","Manage","Children, rooms, check-in"],
   ["workflow","/workflow","Workflow","Manage","Runs, history, jobs, templates"],
   ["wiki","(link)","Link to the practice's own site","Manage","A link in the menu; addresses in notes open that site"],
   ["kiosk","/kiosk","Kiosk","Manage","Forms on a screen for patients, and its manager"],

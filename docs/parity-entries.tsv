@@ -645,5 +645,5 @@ Manage: button	View Breaks	Manage > Time Clock > employee > Time Card, view Brea
 Manage: button	Clock Out For:	Manage > Time Clock, button Clock Out, with a choice	(part of Manage)
 Manage: button	View Time Card	Manage > Time Clock > employee > Time Card	/time-cards/{EmployeeNum}
 Manage: button	Clock In	Manage > Time Clock, button Clock In	(part of Manage)
-Manage: button	Daycare	Manage > Daycare	/daycare
-Manage: button	Daycare Check-In	Manage > Daycare > Check-In	/daycare
+Manage: button	Daycare	Ends, as in the Windows app	(none)
+Manage: button	Daycare Check-In	Ends, as in the Windows app	(none)

@@ -908,20 +908,20 @@ FrmCaptureQuarantine	Unassigned Captures	Assign captures without a sure patient,
 FrmCaptureSession	X-ray Capture	Take a series of X-rays into a mount, retake, skip	1	Take X-rays and photos	/patients/{PatNum}/capture	Needs the helper	L	4	mechanics: the sensor is attached to this computer	ensurePatientImageFolder getDocumentThumbnail getMountThumbnail saveDocumentThumbnail getDocumentFile
 FrmCaptureSettings	Capture Settings	Set this computer's sensor, waiting times and picture processing	0	This computer	/setup/this-computer	Needs the helper	M	4	mechanics: settings of this computer's sensor	
 FrmChartLetterProperties	Chart Letter Properties	Date, description, provider and signature of a chart letter; save PDF	1	Letters and labels	(panel)	Side panel	M	2		updateChartLetter getChartLetter logChartLetterMismatch ensurePatientImageFolder getDocumentFile
-FrmChildCareMap	Child Room Map	Rooms with children and teachers in them, ratios; move them	1	Daycare	/daycare	Page	L	7		updateEmployee getProgramStatus
-FrmChildCheckIn	Child Check In	Check children in and out, by badge or from lists	1	Daycare	/daycare	Section of a page	M	7		
-FrmChildCheckInBadge	Child Check In Edit	Check in or out the children belonging to a scanned badge	1	Daycare	/daycare	Side panel	S	7		
-FrmChildEdit	Edit Child	One child: name, birth date, room, badge, notes, authorized people	1	Daycare	/daycare	Side panel	S	7		
-FrmChildMapLog	Classroom Map Log	Who was in a classroom at a chosen date and time	1	Daycare	/daycare	Section of a page	S	7		
-FrmChildParentEdit	Edit Parent	Name, badge and notes of one parent	1	Daycare	/daycare	Edited in place	S	7		
-FrmChildParentLinkEdit	Edit Authorized User	Relationship to a child and whether pickup is allowed	1	Daycare	/daycare	Edited in place	S	7		
-FrmChildParents	Parent Select	Choose a parent from the list, or add one	2	Daycare	/daycare	Picker in a field	S	7		
-FrmChildRoomEdit	Edit Child Room	Name of a room, children allowed per teacher, notes	2	Daycare	/daycare	Edited in place	S	7		
-FrmChildRoomLogEdit	Edit Classroom Log	Correct one entry: child, teacher or ratio, room, time	1	Daycare	/daycare	Edited in place	S	7		
-FrmChildRoomLogs	Child Room Logs	Entries of a classroom for a date; add one, snapshot	1	Daycare	/daycare	Section of a page	S	7		
-FrmChildRooms	Child Rooms	List of classrooms; add one	1	Daycare	/daycare	Section of a page	S	7		
-FrmChildTeacherSelect	Teacher Select	Choose a teacher for a room	2	Daycare	/daycare	Picker in a field	S	7		
-FrmChildren	Children	List of children; add, edit, choose one	2	Daycare	/daycare	Section of a page	S	7		
+FrmChildCareMap	Child Room Map	Rooms with children and teachers in them, ratios; move them	1	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	updateEmployee getProgramStatus
+FrmChildCheckIn	Child Check In	Check children in and out, by badge or from lists	1	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	
+FrmChildCheckInBadge	Child Check In Edit	Check in or out the children belonging to a scanned badge	1	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	
+FrmChildEdit	Edit Child	One child: name, birth date, room, badge, notes, authorized people	1	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	
+FrmChildMapLog	Classroom Map Log	Who was in a classroom at a chosen date and time	1	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	
+FrmChildParentEdit	Edit Parent	Name, badge and notes of one parent	1	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	
+FrmChildParentLinkEdit	Edit Authorized User	Relationship to a child and whether pickup is allowed	1	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	
+FrmChildParents	Parent Select	Choose a parent from the list, or add one	2	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	
+FrmChildRoomEdit	Edit Child Room	Name of a room, children allowed per teacher, notes	2	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	
+FrmChildRoomLogEdit	Edit Classroom Log	Correct one entry: child, teacher or ratio, room, time	1	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	
+FrmChildRoomLogs	Child Room Logs	Entries of a classroom for a date; add one, snapshot	1	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	
+FrmChildRooms	Child Rooms	List of classrooms; add one	1	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	
+FrmChildTeacherSelect	Teacher Select	Choose a teacher for a room	2	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	
+FrmChildren	Children	List of children; add, edit, choose one	2	Falls away	(none)	Falls away	-	0	ended: daycare leaves the Windows app too	
 FrmClearinghouseIntervention	Payer Site Needs a Person	Answer what a payer's site asked for, or mark it done	1	Claims held	/insurance/held	Side panel	M	5		
 FrmColorDialog	OK	Pick a color	5	Shared parts	(parts)	Shared part	S	0		
 FrmCommItem	Communication Item	Write type, mode, times and note of a contact; sign it	10	Commlog	(panel)	Side panel	M	2		deleteCommlog getCommlog updateCommlog createCommlogs

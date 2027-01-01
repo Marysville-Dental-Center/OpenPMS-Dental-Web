@@ -338,8 +338,8 @@ Manage: button	View Breaks	time-card	Manage > Time Clock > employee > Time Card,
 Manage: button	Clock Out For:	time-clock	Manage > Time Clock, button Clock Out, with a choice
 Manage: button	View Time Card	time-card	Manage > Time Clock > employee > Time Card
 Manage: button	Clock In	time-clock	Manage > Time Clock, button Clock In
-Manage: button	Daycare	daycare	Manage > Daycare
-Manage: button	Daycare Check-In	daycare	Manage > Daycare > Check-In
+Manage: button	Daycare	gone	Ends, as in the Windows app
+Manage: button	Daycare Check-In	gone	Ends, as in the Windows app
 Main menu	Log Off	signin	Your name at the top right > Log Off
 Main menu	File > User Password	gone	Falls away: staff sign in with their Windows account
 Main menu	File > User Email Address	me	My settings > E-mail address
