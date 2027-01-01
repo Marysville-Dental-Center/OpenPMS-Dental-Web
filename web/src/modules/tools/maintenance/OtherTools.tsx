@@ -169,21 +169,24 @@ export function OtherTools() {
     },
   ];
   /** Those that the API runs as it runs a check. */
-  const others: readonly Tool[] = viaChecks.map(({ name, does, check, area }) => ({
+  const others: readonly Tool[] = viaChecks.map(({ name, does, check, area, ...more }) => ({
     name,
     does,
     look: async () => {
       const run = runners[area as Area];
+      const fix = async (): Promise<Ending> => {
+        const fixed = await run(check, "Fix", null, false);
+        return fixed.ok ? { kind: "done", text: fixed.found.log.trim() || "Done." } : endingOf(fixed.error, again);
+      };
+      if ("hasNoLook" in more)
+        return { text: `${does} How many there are shows when it has run. It cannot be undone.`, fix };
       const looked = await run(check, "Check", null, false);
       if (!looked.ok) return endingOf(looked.error, again);
       const { count, log } = looked.found;
       if (count === 0) return { nothing: log.trim() || "Nothing was found." };
       return {
         text: `${does} Found: ${count}. It cannot be undone.`,
-        fix: async () => {
-          const fixed = await run(check, "Fix", null, false);
-          return fixed.ok ? { kind: "done", text: fixed.found.log.trim() || "Done." } : endingOf(fixed.error, again);
-        },
+        fix,
       };
     },
   }));

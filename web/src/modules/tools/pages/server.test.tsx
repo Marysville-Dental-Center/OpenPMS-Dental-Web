@@ -87,6 +87,16 @@ test("a tool first says how much there is to do", async () => {
   press("Run Active TP's");
   await answer("Run");
   await screen.findByText("Active TP's: CreateMissingActiveTPs: 3 fixed");
+  // The server takes these with Fix only.
+  for (const [name, area] of [
+    ["Patient Missing", "patients"],
+    ["Ortho Duplicates", "chartmodules"],
+  ]) {
+    press(`Run ${name}`);
+    await answer("Run");
+    await waitFor(() => expect(of(`POST /${area}/MaintenanceCheck`).map(({ body }) => body.Mode)).toEqual(["Fix"]));
+    await screen.findByText(`${name}: Done.`);
+  }
   fireEvent.click(screen.getByText("Runs"));
   await row("12/31/2026 5:00 PMFran DummyCreateMissingActiveTPsFix3 fixed");
 });

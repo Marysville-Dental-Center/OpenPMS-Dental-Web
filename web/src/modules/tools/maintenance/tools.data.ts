@@ -37,12 +37,15 @@ export const viaChecks = [
     does: "Removes all duplicate ortho chart entries.",
     check: "OrthoChartDeleteDuplicates",
     area: "Clinical",
+    hasNoLook: true,
   },
   {
     name: "Patient Missing",
     does: "Creates patients again whom other records still name.",
     check: "PatientMissing",
     area: "Patients",
+    /** The server takes it with Fix only. */
+    hasNoLook: true,
   },
   {
     name: "Raw Emails",

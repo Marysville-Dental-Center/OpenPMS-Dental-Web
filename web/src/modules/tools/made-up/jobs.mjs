@@ -25,10 +25,17 @@ export function jobRoutes({ today, needs, refuse }) {
   });
   const noted = [];
   const checks = () => ({ Items: [...hidden].map(([Check, one]) => ({ Check, ...one })) });
+  /** As the server: a few checks don't have all modes, and one is for a patient's family only. */
+  const hasMode = (name, Check, { Mode, PatNum }) => {
+    if (["PatientMissing", "OrthoChartDeleteDuplicates"].includes(Check)) return Mode === "Fix";
+    if (Check === "ClaimPaymentCheckAmt") return (name === "runpatientsMaintenanceCheck") === (Mode === "Breakdown");
+    return Check !== "ProcedurelogDeletedWithAttachedIncome" || Boolean(PatNum);
+  };
   const check = (name, found) => {
     return ({ body, session }) => {
       needs(session, "Setup");
       const Check = body.Check ?? body.Name ?? name;
+      if (!hasMode(name, Check, body)) throw refuse(400, "validation_failed", "This check does not have the mode.");
       const count = found[Check] ?? 0;
       noted.unshift({
         StartedAt: `${today}T17:00:00-08:00`,
