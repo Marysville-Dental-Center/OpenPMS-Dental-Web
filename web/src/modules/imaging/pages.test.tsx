@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
 import { Frame } from "../../app/Frame";
 import { expectNoAxeFaults } from "../../ui/testing";
-import { imagesAnswer, type PretendFile, type PretendRefusal, withImageLists } from "./dev/pretend.mjs";
+import { imagesAnswer, type PretendFile, type PretendRefusal, withImageLists } from "./made-up/images.mjs";
 import { giveRoom } from "./testing";
 
 giveRoom();

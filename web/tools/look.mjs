@@ -13,6 +13,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
+import { collect } from "../dev/world.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const pictures = process.argv[2];
@@ -24,47 +25,10 @@ const widths = [
   [1024, 768, "touch"],
   [820, 1180, "touch"],
 ];
+/** Those of the frame; each module adds its own (`looks` in its made-up/answers.mjs). */
 const addresses = [
-  "/patients/912/overview",
-  "/patients/1204/overview",
-  "/patients/105/overview",
-  "/patients/917/overview",
-  "/patients/912/family",
-  "/patients/913/family",
-  "/patients/440/family",
+  ...(await collect()).flatMap((part) => part.looks ?? []),
   "/patients/912/account",
-  "/patients/912/chart",
-  "/patients/901/chart",
-  "/patients/911/chart",
-  "/patients/920/chart",
-  "/patients/920/chart/teeth",
-  "/patients/930/chart",
-  "/patients/935/chart",
-  "/patients/912/treatment-plan",
-  "/patients/913/treatment-plan",
-  "/patients/914/treatment-plan",
-  "/patients/915/treatment-plan",
-  "/patients/912/perio",
-  "/patients/913/perio",
-  "/patients/912/images?mount=912",
-  "/patients/912/images?document=912001",
-  "/images/912001",
-  "/images/912705",
-  "/appointments/book",
-  "/tasks",
-  "/tasks/502",
-  "/insurance/claims",
-  "/insurance/claims?view=history",
-  "/reports",
-  "/reports?view=favorites&from=2026-12-01&to=2026-12-31",
-  "/insurance/held",
-  "/insurance/messages/8010",
-  "/insurance/eras",
-  "/insurance/eras?era=700",
-  "/insurance/payments",
-  "/insurance/payments?payment=88",
-  "/billing",
-  "/billing?view=options",
   "/setup",
   "/tools",
   "/setup/appointments/operatories",
@@ -105,6 +69,10 @@ const browser = spawn(
     `--user-data-dir=${folder}`,
     "--no-first-run",
     "--force-device-scale-factor=1",
+    // The tooth chart needs WebGL2, which a browser without a graphics card draws by itself only when it is told to.
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
     "about:blank",
   ],
   { stdio: "ignore" },
@@ -185,6 +153,15 @@ const axe = readFileSync(`${root}node_modules/axe-core/axe.min.js`, "utf8");
 const axeFaults = `axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"] })
   .then(({ violations }) => violations.flatMap((fault) => fault.nodes.map((node) => fault.id + ": " + node.html.slice(0, 200))))`;
 
+/** A patient's popups lie over the upper right of the page. They are looked at once, at the first address. */
+const closePopups = `(async () => {
+  for (let count = 0; count < 20; count++) {
+    const ok = [...document.querySelectorAll("[class*=_over_] button")].find((one) => one.textContent.trim() === "OK");
+    ok?.click();
+    await new Promise((done) => setTimeout(done, ok || count < 6 ? 100 : 0));
+  }
+})()`;
+
 async function check(page, name) {
   await sleep(350);
   for (const fault of await page.run(sideways)) faults.push(`${name}: scrolls sideways: ${fault}`);
@@ -228,6 +205,7 @@ try {
       await page.until(
         `location.pathname + location.search === "${address}" && document.querySelector("main")?.querySelector("h1, h2")`,
       );
+      if (address !== addresses[0]) await page.run(closePopups);
       await check(page, `${address}, ${size}`);
     }
     await page.send("Page.navigate", { url: `${site}/patients/912/account` });

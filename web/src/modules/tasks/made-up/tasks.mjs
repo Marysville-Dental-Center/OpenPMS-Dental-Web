@@ -21,7 +21,7 @@ const def = (DefNum, Category, ItemName, more) => ({
   Supp: "",
   ...more,
 });
-const lists = {
+export const lists = {
   Userods: userods,
   Clinics: [],
   Prefs: Object.entries({ TasksNewTrackedByUser: "1", TaskAttachmentCategory: "7801", TaskCategoryShow: "1" }).map(

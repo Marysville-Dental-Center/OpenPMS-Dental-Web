@@ -16,8 +16,8 @@ the start. Both sides are built against this page. Why it is so: [design.md](des
 | `/healthz` | Is it running |
 | Everything else | The page. Its addresses ([ui.md](ui.md)) are its own matter |
 
-**The list of operations** is `web/src/api/operations.txt`, one `operationId` in each line, in order of the alphabet. Whoever needs a new one adds the line and runs `tools/api_types.py`,
-which makes the types of the page and the web server's list. What isn't on it is answered with 404 `operation_not_allowed`.
+**The list of operations** is `web/src/api/operations.txt`, one `operationId` in each line, in any place. Whoever needs a new one adds the line and runs `tools/api_types.py`,
+which puts them in order and makes the types of the page and the web server's list. After joining with somebody else's new ones it is run once more, with `--same`. What isn't on it is answered with 404 `operation_not_allowed`.
 
 ## Session
 

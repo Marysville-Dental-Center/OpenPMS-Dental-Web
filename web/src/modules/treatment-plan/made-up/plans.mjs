@@ -11,7 +11,7 @@
 //   917  the request fails
 //   918  deleted by somebody else
 //   others  one plan with two procedures, no insurance. Archived ones need a permission
-import { inesDemo, codes as known, staff } from "./people.mjs";
+import { inesDemo, codes as known, staff } from "../../../../dev/people.mjs";
 
 const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 const year = Number(today.slice(0, 4));
@@ -242,7 +242,8 @@ const coverageLeft = (amounts, index) => ({
 });
 
 const visitOn = (day) => inesDemo.Visits.findIndex(({ At }) => At.startsWith(day));
-const booked = (day) => ({ AptNum: 800 + visitOn(day), AptStatus: "Scheduled" });
+/** Overview answers with the visits, and numbers them from 9101 on. */
+const booked = (day) => ({ AptNum: 9101 + visitOn(day), AptStatus: "Scheduled" });
 
 /** Ines Demo, with the amounts of the designs: 1,970.00 in fees, of which 532.00 are hers. */
 function ofInes(PatNum, asOf) {
@@ -370,7 +371,7 @@ function withInsurance(PatNum, asOf) {
       sec: 20,
       writeOff: 30,
       deductible: 50,
-      row: { Priority: 301, ToothNum: "3", Surf: "MO", AptNum: 801, AptStatus: "Scheduled" },
+      row: { Priority: 301, ToothNum: "3", Surf: "MO", AptNum: 9102, AptStatus: "Scheduled" },
     }),
     planned(7002, 1, {
       ...at,
@@ -402,7 +403,7 @@ function withInsurance(PatNum, asOf) {
       fee: 120,
       ...limit,
       writeOff: 0,
-      row: { Priority: 303, ProvNum: 12, PlannedAptNum: 802, PreAuthNeed: "Practice" },
+      row: { Priority: 303, ProvNum: 12, PlannedAptNum: 9103, PreAuthNeed: "Practice" },
     }),
     planned(7006, 9, {
       ...at,
@@ -456,7 +457,7 @@ function withInsurance(PatNum, asOf) {
         Note: "Signed at the visit.",
         SavedRows: [
           saved(8101, 5510, PatNum, 0, buildUp, { IsDone: true }),
-          saved(8102, 5510, PatNum, 1, before, { AptNum: 803, AptStatus: "UnschedList" }),
+          saved(8102, 5510, PatNum, 1, before, { AptNum: 9104, AptStatus: "UnschedList" }),
         ],
       }),
       plan(5511, "Saved", "Filling on 30", {
@@ -810,24 +811,6 @@ export function treatmentPlanAnswers(patients, refuse) {
       /^GET \/api\/v1\/patients\/(\d+)\/TreatPlanEdit$/,
       (session, query, number) =>
         known(editWindow(screenOf(patientOf(session, number), today, wanted(query)), wanted(query))),
-    ],
-    [
-      /^GET \/api\/v1\/patients\/(\d+)\/AppointmentsShown$/,
-      (session, _, number) => {
-        const { PatNum } = patientOf(session, number);
-        const visits = PatNum === 912 ? inesDemo.Visits : [];
-        return {
-          Items: visits.map(({ At, Is }, index) => ({
-            AptNum: 800 + index,
-            AptStatus: Is,
-            AptDateTime: At.length > 10 ? `${At}:00-08:00` : `${At}T00:00:00-08:00`,
-          })),
-          Undated: [],
-          Patient: { PatNum },
-          Family: [],
-          Covers: { PatNums: [PatNum] },
-        };
-      },
     ],
     [
       /^GET \/api\/v1\/workflow\/predeterminations$/,

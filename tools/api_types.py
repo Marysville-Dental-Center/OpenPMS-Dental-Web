@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the files that follow from the API's specification and the list of operations that the page may use.
 
-  web/src/api/operations.txt       the list, written by hand: one operationId in each line
+  web/src/api/operations.txt       the list, written by hand: one operationId in each line; put in order here
   web/src/api/types.ts             the shapes of these operations
   web/src/api/changed-by.ts        which events make which of them old
   web/src/api/lists.ts             the rows of the lists of getReferenceData, and which events make each list old
@@ -157,10 +157,10 @@ def main():
     args.add_argument("--spec", default=str(ROOT.parent / "OpenPMS-Dental-API"))
     args.add_argument("--same", action="store_true")
     args = args.parse_args()
-    lines = (API / "operations.txt").read_text(encoding="utf-8").split()
+    given = (API / "operations.txt").read_text(encoding="utf-8")
+    # When two have added operations at the same time, git keeps the lines of both (.gitattributes), in any order.
+    lines = sorted(set(given.split()))
     faults = [f"{name}: the page may not ask this itself" for name in lines if NEVER.match(name)]
-    if lines != sorted(set(lines)):
-        faults.append("operations.txt: one operation in each line, in order, none twice")
     commit = (API / "specification.txt").read_text(encoding="utf-8").strip() if args.same else git(args.spec, "rev-parse", "origin/main").strip()
     spec = yaml.load(git(args.spec, "show", f"{commit}:dist/openapi.yaml"), getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     found = find(spec, set(lines))
@@ -168,6 +168,9 @@ def main():
     if faults:
         print("\n".join("FAULT: " + f for f in faults))
         return 1
+
+    if (text := "\n".join(lines) + "\n") != given:
+        (API / "operations.txt").write_text(text, encoding="utf-8")
 
     types = Types(spec)
     head = "// SPDX-License-Identifier: AGPL-3.0-or-later\n// Made by tools/api_types.py from operations.txt and the API's specification. Not changed by hand.\n\n"

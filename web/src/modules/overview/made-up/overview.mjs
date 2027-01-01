@@ -8,8 +8,9 @@
 //   917   the account can't be read
 //   918   deleted by somebody else
 //   others  nothing at all. Archived ones need a permission
-import { at, now } from "../src/modules/appointments/made-up/day.mjs";
-import { ageOn, inesDemo, people, staff } from "./people.mjs";
+
+import { ageOn, inesDemo, people, staff } from "../../../../dev/people.mjs";
+import { at, now } from "../../appointments/made-up/day.mjs";
 
 const { day: today } = now();
 const ms = (day) => Date.parse(`${day}T12:00:00Z`);
@@ -169,10 +170,10 @@ const account = (PatNum) => {
   return {
     PatNum,
     IsFamily: false,
-    Aging: isInes ? aging(912, 318.9, Account.InsEst, Account.PatientPart) : aging(PatNum, 0, 0, 0),
+    Aging: isInes ? aging(912, Account.BalTotal, Account.InsEst, Account.PatientPart) : aging(PatNum, 0, 0, 0),
     Balances: isInes
       ? [
-          { PatNum: 911, Balance: 106.5 },
+          { PatNum: 911, Balance: 0 },
           { PatNum: 912, Balance: Account.BalTotal },
           { PatNum: 913, Balance: 0 },
         ]
@@ -211,7 +212,8 @@ const covered = (plan, index, more) => ({
   DeductibleRemaining: plan.IsDeductibleMet ? 0 : 50,
   ...more,
 });
-const coverages = {
+/** What Family, which answers for the insurance, adds to each plan; and whole for who has no plan there. */
+export const coverages = {
   912: inesDemo.Insurance.map((plan, index) => covered(plan, index)),
   105: [
     covered(inesDemo.Insurance[0], 0, { IsTerminated: true, InsSub: { InsSubNum: 125, DateTerm: on("2026-11-30") } }),
@@ -341,22 +343,6 @@ export function overviewAnswers(patients, refuse) {
         const { PatNum } = patientOf(session, number);
         if (PatNum === 917) throw refuse(500, "internal", "Something went wrong in the server.");
         return account(PatNum);
-      },
-    ],
-    [
-      /^GET \/api\/v1\/familymodules\/(\d+)$/,
-      (session, _, number) => {
-        may(session, "FamilyModule");
-        const { PatNum } = patientOf(session, number);
-        const { DiscountPlanSub, DiscountPlan } = account(PatNum);
-        return { PatNum, DiscountPlanSub, DiscountPlan };
-      },
-    ],
-    [
-      /^GET \/api\/v1\/patplans\/Summary$/,
-      (session, query) => {
-        may(session, "FamilyModule", "TPModule", "ClaimView", "AccountModule");
-        return { PatNum: ofPatient(query), Items: coverages[ofPatient(query)] ?? [] };
       },
     ],
     [

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Button } from "../Button";
 import { type ArrangedTeeth, arrangeTeeth } from "./arrange";
 import { type ChartContent, type Surface, surfaces } from "./content";
 import { ChartDrawing, type DrawingStatus, type DrawReport } from "./drawing";
@@ -154,15 +155,11 @@ export function ToothChart(props: ToothChartProps) {
       {!hasDrawing && (
         <>
           <p role="status">{reasons[status]}</p>
-          {status === "noModels" && (
-            <button type="button" onClick={() => setAttempt(attempt + 1)}>
-              Retry
-            </button>
-          )}
+          {status === "noModels" && <Button onPress={() => setAttempt(attempt + 1)}>Retry</Button>}
           <ToothChartWords content={content} />
         </>
       )}
-      <fieldset className={hasDrawing ? styles.onlyRead : undefined}>
+      <fieldset className={hasDrawing ? styles.onlyRead : styles.teeth}>
         <legend>Teeth. Arrow keys go from tooth to tooth, Space selects, the letter of a surface clicks it.</legend>
         {numbers.map((tooth) => (
           <button

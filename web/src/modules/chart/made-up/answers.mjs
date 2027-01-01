@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The Chart for the made-up web server (dev/world.mjs).
+import { File, patterns, refuse } from "../../../../dev/world.mjs";
+import { chartAnswers, chartLists } from "./chart.mjs";
+
+export const lists = chartLists;
+export const rights = [
+  "ChartModule",
+  "ChartViewsEdit",
+  "GroupNoteEditSigned",
+  "ProcComplCreate",
+  "ProcCompleteEdit",
+  "ProcCompleteNote",
+  "ProcCompleteStatusEdit",
+  "ProcDelete",
+  "ProcExistingEdit",
+  "ProcedureNoteFull",
+  "ProcedureNoteUser",
+  "Setup",
+];
+export const without = { "Fran Dummy": ["ChartViewsEdit", "GroupNoteEditSigned", "ProcedureNoteFull", "Setup"] };
+export const looks = [
+  "/patients/912/chart",
+  "/patients/901/chart",
+  "/patients/911/chart",
+  "/patients/920/chart",
+  "/patients/920/chart/teeth",
+  "/patients/930/chart",
+  "/patients/935/chart",
+];
+
+export const begin = ({ patients, change }) =>
+  patterns(chartAnswers(patients, refuse, (type, bytes) => new File(type, bytes), change));

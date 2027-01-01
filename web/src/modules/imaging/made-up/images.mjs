@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// For dev/pretend.mjs: invented images of invented patients, in the shapes of the API and of docs/web-server.md, "Pictures". Every picture
+// For the made-up web server: invented images of invented patients, in the shapes of the API and of docs/web-server.md, "Pictures". Every picture
 // has the number of its document in it, so that one sees at once when it stands at the wrong place.
 import { crc32, deflateSync } from "node:zlib";
 import { staff } from "../../../../dev/people.mjs";
@@ -29,7 +29,7 @@ const categories = [
 /** Dr. Example, who took them. Hidden, so that no other page offers this one beside those of the appointment book. */
 const dentist = { ProvNum: 21, IsHidden: true, ...staff.find((one) => one.Abbr === "EXAM") };
 
-const lists = {
+export const lists = {
   Providers: [dentist],
   Defs: categories,
   Prefs: [

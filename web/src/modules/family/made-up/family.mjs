@@ -8,7 +8,8 @@
 //   440  a discount plan that has ended; 533 insurance that waits to be taken over
 //   940  archived (Front Desk may not see them), 929 deleted, 930 no answer; the user "No Rights" may not open the module
 import { deflateSync } from "node:zlib";
-import { inesDemo, people } from "./people.mjs";
+import { inesDemo, people } from "../../../../dev/people.mjs";
+import { coverages } from "../../overview/made-up/overview.mjs";
 
 const now = new Date();
 const plain = {
@@ -82,7 +83,7 @@ const fieldDefs = [
   ["Courtesy credit", "Currency"],
   ["Parking", "Text"],
 ];
-const lists = {
+export const lists = {
   Prefs: Object.entries({
     AtoZfolderUsed: "1",
     EasyHideDentalSchools: "1",
@@ -175,12 +176,6 @@ const lists = {
     { ToolButItemNum: 2, ProgramNum: 2, ToolBar: "FamilyModule", ButtonText: "Example Portal" },
   ],
 };
-/** Lists that no page here needs yet are empty. */
-const listsNow = (query) => ({
-  Items: (query.get("Lists") ?? "").split(",").map((Name) => ({ Name, Version: "1", Rows: lists[Name] ?? [] })),
-  ServerDateTime: new Date().toISOString(),
-});
-
 // ---- Insurance ----
 
 const none = {
@@ -278,9 +273,12 @@ const summaryOf = (PatNum) => ({
           AnnualMax: one.AnnualMax,
           InsUsed: one.Used,
           PendingInsEst: one.Pending,
-          Remaining: one.Left,
+          Remaining: one.AnnualMax - one.Used,
+          RemainingAfterPending: one.Left,
+          Deductible: coverages[912][at].Deductible,
+          DeductibleRemaining: coverages[912][at].DeductibleRemaining,
         }))
-      : [],
+      : (coverages[PatNum] ?? []),
 });
 
 // ---- One patient ----
@@ -533,7 +531,6 @@ export function familyAnswers(patients, refuse) {
     ],
   ];
   return [
-    [/^GET \/api\/v1\/referencedata$/, (_, query) => listsNow(query)],
     [
       /^GET \/api\/v1\/familymodules\/(\d+)$/,
       ({ user }, _, number) => familyOf(Number(number), patients, user.has, refuse),
@@ -542,7 +539,8 @@ export function familyAnswers(patients, refuse) {
     [
       /^GET \/api\/v1\/patplans\/Summary$/,
       (from, query) => {
-        may(from, "FamilyModule");
+        const any = ["FamilyModule", "TPModule", "ClaimView", "AccountModule"];
+        if (!any.some((one) => from.user.has.includes(one))) may(from, "FamilyModule");
         return summaryOf(Number(query.get("PatNum")));
       },
     ],

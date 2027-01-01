@@ -5,3 +5,8 @@
 Cargo.lock linguist-generated
 web/package-lock.json linguist-generated
 docs/parity-*.tsv linguist-generated
+# Two that add operations at the same time don't meet: the lines of both are kept, and tools/api_types.py --same puts them in order.
+web/src/api/operations.txt merge=union
+web/src/api/types.ts merge=union linguist-generated
+web/src/api/changed-by.ts merge=union linguist-generated
+crates/web-server/operations.tsv merge=union linguist-generated

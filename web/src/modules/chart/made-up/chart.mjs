@@ -9,7 +9,8 @@
 //   911  archived: refused              anybody, as the user "No Rights": refused
 //   every other patient                  a few rows
 
-import { codes, inesDemo, staff } from "./people.mjs";
+import { codes, inesDemo, staff } from "../../../../dev/people.mjs";
+import { pass } from "../../../../dev/world.mjs";
 
 const day = (date) => {
   const two = (number) => String(number).padStart(2, "0");
@@ -1056,6 +1057,8 @@ function savesOf(refuse, change) {
     [
       /^POST \/api\/v1\/procedurelogs\/Remove$/,
       (session, { ProcNums }) => {
+        // Those of Treatment Plan are deleted there.
+        if (!ProcNums.some(chartWith)) return pass;
         needs(session, "ProcDelete");
         const isDone = (number) => find(number).row.Procedure.ProcStatus !== "TP";
         const Deleted = ProcNums.filter((number) => !isDone(number));

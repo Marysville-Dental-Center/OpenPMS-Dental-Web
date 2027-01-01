@@ -112,7 +112,7 @@ const codes = [
   ["X005", "Crown", 1240],
 ];
 
-const lists = {
+export const lists = {
   Providers: [
     provider(1, "GRAY", "Gray", "b7d7f0", { PreferredName: "" }),
     provider(2, "LAKE", "Lake", "f3d9a4"),

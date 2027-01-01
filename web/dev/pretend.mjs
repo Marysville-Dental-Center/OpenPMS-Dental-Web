@@ -2,21 +2,13 @@
 // A web server that isn't one: it gives made-up answers in the shapes of docs/web-server.md, so that the page can be built and tried without
 // any other program. Everybody in it is invented. It checks nothing but that somebody is signed in, and forgets everything when it ends.
 //
+// What each module answers stands in the module itself: dev/world.mjs says how.
+//
 //   node dev/pretend.mjs [port]      then `npm run dev` in another window
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import * as book from "../src/modules/appointments/made-up/day.mjs";
-import { begin as beginBilling, lists as billingLists, Refusal } from "../src/modules/billing/made-up/billing.mjs";
-import { imagesAnswer, withImageLists } from "../src/modules/imaging/dev/pretend.mjs";
-import { makePopups } from "../src/modules/popups/made-up/popups.mjs";
-import * as taskLists from "../src/modules/tasks/made-up/tasks.mjs";
-import { chartAnswers, chartLists } from "./chart.mjs";
-import { overviewAnswers, lists as overviewLists } from "./overview.mjs";
 import { withPeople } from "./people.mjs";
-import { perioLists, perioRoutes } from "./perio.mjs";
-import { familyAnswers } from "./pretend-family.mjs";
-import { displayReports } from "./reports.mjs";
-import { treatmentPlanAnswers, treatmentPlanLists } from "./treatment-plans.mjs";
+import { collect, refuse } from "./world.mjs";
 
 const port = Number(process.argv[2] ?? 5272);
 
@@ -68,93 +60,19 @@ const others = Array.from({ length: 400 }, (_, index) => {
 /** Beside many who only fill the lists, those whom every page knows. */
 const patients = withPeople(others, today);
 
-/** What the tasks ask for. */
-const ofTasks = ["TaskEdit", "TaskDelete", "TaskNoteEdit", "TaskListCreate"];
-
+const parts = await collect();
+const rights = [...new Set(parts.flatMap((part) => part.rights ?? []))];
+const userOf = (UserNum, UserName, has = rights) => ({
+  UserNum,
+  UserName,
+  has: has.filter((right) => !parts.some((part) => part.without?.[UserName]?.includes(right))),
+});
 const users = [
-  {
-    UserNum: 1,
-    UserName: "Fran Dummy",
-    has: [
-      ...ofTasks,
-      "AppointmentsModule",
-      "AppointmentEdit",
-      "ApptConfirmStatusEdit",
-      "AppointmentMove",
-      "AppointmentResize",
-      "ChartModule",
-      "ProcComplCreate",
-      "ProcCompleteEdit",
-      "ProcCompleteNote",
-      "ProcCompleteStatusEdit",
-      "ProcExistingEdit",
-      "ProcedureNoteUser",
-      "TPModule",
-      "AccountModule",
-      "ClaimSend",
-      "ClaimView",
-      "ClaimDelete",
-      "InsPayCreate",
-      "InsPayEdit",
-      "DepositSlips",
-      "Billing",
-      "Reports",
-      "TreatPlanEdit",
-      "TreatPlanSign",
-      "AppointmentCreate",
-      "AdjustmentCreate",
-      "ProcDelete",
-      "FamilyModule",
-      "PaymentCreate",
-      "PerioEdit",
-      "ImageExport",
-      "PatientSSNView",
-      "PatientEdit",
-    ],
-  },
-  {
-    UserNum: 2,
-    UserName: "Dr. Example",
-    has: [
-      "AppointmentsModule",
-      "AppointmentEdit",
-      "ApptConfirmStatusEdit",
-      "AppointmentMove",
-      "AppointmentResize",
-      "ChartModule",
-      "ProcComplCreate",
-      "ProcCompleteEdit",
-      "ProcCompleteNote",
-      "ProcCompleteStatusEdit",
-      "ProcExistingEdit",
-      "ProcedureNoteUser",
-      "TPModule",
-      "TreatPlanEdit",
-      "TreatPlanSign",
-      "AppointmentCreate",
-      "AdjustmentCreate",
-      "ProcDelete",
-      "PredeterminationDecide",
-      "TreatPlanPresenterEdit",
-      "ProcTPEditFee",
-      "FamilyModule",
-      "AccountModule",
-      "PaymentCreate",
-      "PatientSSNView",
-      "PatientEdit",
-      "ArchivedPatientSelect",
-      ...ofTasks,
-      "PerioEdit",
-      "PerioEditCopy",
-      "Setup",
-      "ChartViewsEdit",
-      "GroupNoteEditSigned",
-      "ProcedureNoteFull",
-    ],
-  },
-  { UserNum: 3, UserName: "No Rights", has: ["AppointmentsModule"] },
-  { UserNum: 4, UserName: "Nothing At All", has: [] },
-  { UserNum: 5, UserName: "No Money", has: ["AppointmentsModule", "FamilyModule", "ChartModule", "TPModule"] },
+  userOf(1, "Fran Dummy"),
+  userOf(2, "Dr. Example"),
+  userOf(3, "No Rights", ["AppointmentsModule"]),
+  userOf(4, "Nothing At All", []),
+  userOf(5, "No Money", ["AppointmentsModule", "FamilyModule", "ChartModule", "TPModule"]),
 ];
 
 // ---- Sessions and the stream ----
@@ -174,7 +92,7 @@ setInterval(() => {
 }, 5000).unref();
 
 /** To everybody: something has changed. */
-export function change(event) {
+function change(event) {
   eventNum += 1;
   const now = new Date().toISOString();
   for (const session of sessions.values())
@@ -212,13 +130,6 @@ const shown = (session) => ({
 });
 
 // ---- Answers ----
-
-class Problem extends Error {
-  constructor(status, code, title, more) {
-    super(title);
-    this.body = { type: "about:blank", title, status, code, ...more };
-  }
-}
 
 /** Beginning of the text, and % for any letters, as the API does it. */
 const begins = (value, wanted) => {
@@ -264,137 +175,35 @@ function searchPatients(wanted) {
   return { Items: fits.slice(from, to), HasMore: fits.length > to, ServerDateTime };
 }
 
-const needs = (session, ...permissions) => {
-  if (permissions.some((one) => session.user.has.includes(one))) return;
-  const problem = new Problem(403, "forbidden", "Not permitted");
-  problem.body.Permissions = permissions;
-  throw problem;
-};
-/** An appointment was changed: everybody hears of it, and who asked for it gets the day with the answer. */
-function changed(one, request) {
-  change({
-    Type: "appointment.updated",
-    Resource: "appointments",
-    Key: one.AptNum,
-    PatNum: one.PatNum,
-    Days: [one.AptDateTime.slice(0, 10)],
-  });
+/** With a save comes the screen that the page named, as it is now: `read` gets what the page had asked it with. */
+function screen(request, name, read) {
   const [Operation, query] = (request.headers["openpms-screen"] ?? "").split("?");
-  if (Operation !== "getAppointmentPeriod") return {};
-  const Body = book.period(Object.fromEntries(new URLSearchParams(query)), patients);
+  if (Operation !== name) return {};
+  const Body = read(Object.fromEntries(new URLSearchParams(query)));
   return { Screen: { Operation, Result: "There", Body, AsOf: `${series}.${eventNum}` } };
 }
-function placed({ one, refusal }, request) {
-  if (refusal) throw new Problem(refusal.status, refusal.code, refusal.title, { question: refusal.question });
-  return {
-    Appointment: book.plain(one),
-    Placement: "Kept",
-    PlacementReason: null,
-    DeletedAptNums: [],
-    Warnings: [],
-    ...changed(one, request),
+
+/** Where one chooses a provider only those of the appointment book stand, and of two rows with the same key the first counts. */
+function rowsOf(name) {
+  const seen = new Set();
+  const isFirst = (row, at) => {
+    const key = row.UserNum ? `user ${row.UserNum}` : at > 0 && row.CodeNum ? `code ${row.CodeNum}` : null;
+    if (key === null) return true;
+    return !seen.has(key) && Boolean(seen.add(key));
   };
+  return parts.flatMap(({ lists }, at) => {
+    const rows = (typeof lists === "function" ? lists() : lists)?.[name] ?? [];
+    return rows
+      .filter((row) => isFirst(row, at))
+      .map((row) => (at > 0 && name === "Providers" ? { IsHidden: true, ...row } : row));
+  });
 }
-const gone = () => new Problem(404, "not_found", "No such appointment");
 
-const tasks = taskLists.makeTasks({ today, patients });
-/** As the routes below: who asks is a number, and a refusal is a Problem. */
-const routesOf = (made, etagOf = () => undefined) =>
-  Object.fromEntries(
-    Object.entries(made).map(([name, route]) => [
-      name,
-      ({ user: { UserNum } }, given, answer, request, number) => {
-        try {
-          const body = route(UserNum, given, number, request.headers["if-match"]);
-          const etag = etagOf(name, number);
-          if (etag) answer.setHeader("ETag", etag);
-          return body;
-        } catch (error) {
-          throw error.code ? new Problem(error.status, error.code, error.message, error.more) : error;
-        }
-      },
-    ]),
-  );
-
-/** Another part of the page that came with a save (`Openpms-Screen`), when it is the one of this name. */
-const beside = (request, name, body) => {
-  const [Operation] = (request.headers["openpms-screen"] ?? "").split("?");
-  return Operation === name
-    ? { Screen: { Operation, Result: "There", Body: body(), AsOf: `${series}.${eventNum}` } }
-    : {};
-};
-/** The view of the appointment book that each user had last. */
-const lastViews = new Map();
 const routes = {
-  ...routesOf(tasks.routes, tasks.etagOf),
-  ...routesOf(makePopups({ today, people: patients }).routes),
-  "GET /api/v1/patients/{}": (_session, _given, _answer, _request, PatNum) => ({
-    ...patients.find((one) => one.PatNum === PatNum),
-    SuperFamily: null,
+  "GET /api/v1/referencedata": (_, { Lists = "" }) => ({
+    Items: Lists.split(",").map((Name) => ({ Name, Version: "1", Rows: rowsOf(Name) })),
+    ServerDateTime: new Date().toISOString(),
   }),
-  /** The lists of all made-up parts together. What only another part has is hidden where one chooses. */
-  "GET /api/v1/referencedata": (session, { Lists = "" }) => {
-    const [, others] = patterns.find(([one]) => one.test("GET /api/v1/referencedata"));
-    const { Items } = others(session, new URLSearchParams({ Lists }));
-    const ofTasks = taskLists.referenceData(Lists.split(","));
-    const ofFamilyLists = familyLists?.(session, new URLSearchParams({ Lists }));
-    return withImageLists({
-      Items: book.referenceData(Lists.split(",")).map((one, at) => ({
-        ...one,
-        // Of two rows for the same user the first counts.
-        Rows: [
-          ...one.Rows,
-          ...ofTasks[at].Rows,
-          ...Items[at].Rows.map((row) => ({ IsHidden: one.Name === "Providers", ...row })),
-          ...(billingLists[one.Name] ?? []),
-          ...(one.Name === "DisplayReports" ? displayReports : []),
-          ...(overviewLists[one.Name] ?? []),
-          ...(perioLists[one.Name] ?? []),
-          ...(ofFamilyLists?.Items[at].Rows ?? []),
-        ].filter(
-          (row, index, all) => !row.UserNum || all.findIndex(({ UserNum }) => UserNum === row.UserNum) === index,
-        ),
-      })),
-      ServerDateTime: new Date().toISOString(),
-    });
-  },
-  "GET /api/v1/appointments/Period": (session, query) => {
-    needs(session, "AppointmentsModule");
-    return book.period(query, patients);
-  },
-  "GET /api/v1/appointments/{}/Edit": (_, _query, _answer, _request, AptNum) => {
-    const window = book.edit(AptNum, patients);
-    if (!window) throw gone();
-    return window;
-  },
-  "POST /api/v1/appointments/{}/Confirm": (session, { Confirmed }, _answer, request, AptNum) => {
-    needs(session, "ApptConfirmStatusEdit", "AppointmentEdit");
-    const one = book.confirm(AptNum, Confirmed);
-    if (!one) throw gone();
-    // As the real one: no ETag with it. The day beside it has one for each appointment.
-    return { ...book.plain(one), ...changed(one, request) };
-  },
-  "POST /api/v1/appointments/{}/Move": (session, body, _answer, request, AptNum) => {
-    needs(session, "AppointmentMove");
-    return placed(book.move(AptNum, body, request.headers["if-match"]), request);
-  },
-  "POST /api/v1/appointments/{}/Resize": (session, body, _answer, request, AptNum) => {
-    needs(session, "AppointmentResize");
-    const { Appointment, Screen } = placed(book.resize(AptNum, body, request.headers["if-match"]), request);
-    return { ...Appointment, Screen };
-  },
-  "POST /api/v1/appointments/SaveEdit": (session, { AptNum, Appointment }, _answer, request) => {
-    needs(session, "AppointmentEdit");
-    const found = book.appointment(AptNum);
-    if (!found) throw gone();
-    if (request.headers["if-match"] !== found.one.ETag)
-      throw new Problem(412, "precondition_failed", "Changed by somebody else");
-    const one = book.saveEdit(AptNum, Appointment);
-    return placed({ one }, request);
-  },
-  "POST /api/v1/audit/trail/Lines": (session, { Lines }) => {
-    if (Lines.some((line) => line.Kind === "ImageExported")) needs(session, "ImageExport");
-  },
   "GET /app/signin": () => ({
     Ways: ["Trial"],
     IsNameTyped: false,
@@ -402,7 +211,7 @@ const routes = {
   }),
   "POST /app/signin/trial": (_, body, answer) => {
     const user = users.find((one) => one.UserNum === body.UserNum);
-    if (!user) throw new Problem(401, "sign_in_failed", "Sign-in failed");
+    if (!user) throw refuse(401, "sign_in_failed", "Sign-in failed");
     return shown(begin(user, answer));
   },
   "GET /app/session": (session) => shown(session),
@@ -424,59 +233,16 @@ const routes = {
     Parts: [{ Name: "patient", Resources: [{ Path: "/procedurelogs", Since: "1.0", Features: ["ProcedurePicks"] }] }],
     Limits: {},
   }),
-  "GET /api/v1/userodapptviews": (session) => ({
-    Items: lastViews.has(session.user.UserNum) ? [lastViews.get(session.user.UserNum)] : [],
-    HasMore: false,
-  }),
-  "POST /api/v1/userodapptviews/Set": (session, { ApptViewNum }) => {
-    const { UserNum } = session.user;
-    const row = { UserodApptViewNum: UserNum, UserNum, ClinicNum: null, ApptViewNum: ApptViewNum || null };
-    lastViews.set(UserNum, row);
-    return row;
-  },
   "POST /api/v1/patients/Search": (_, body) => searchPatients(body),
   // Once for all: what somebody chose for themselves or the practice isn't kept here.
   "POST /api/v1/userodprefs/Set": () => undefined,
   "POST /api/v1/preferences/Save": () => ({ Changed: [], ProgramSettingsChanged: [] }),
-  ...perioRoutes({
-    today,
-    problem: (status, code, title) => new Problem(status, code, title),
-    tell: change,
-    beside,
-  }),
 };
-/** The lists of the files beside this one: each adds what its page needs. */
-function practiceLists(names) {
-  const parts = [treatmentPlanLists, chartLists];
-  const all = names ?? [...new Set(parts.flatMap((lists) => Object.keys(lists)))];
-  // A code stands in two of them with one number: once is enough, as the last one has it.
-  const once = (rows) => [...new Map(rows.map((row) => [row.CodeNum ?? row, row])).values()];
-  return {
-    Items: all.map((Name) => ({ Name, Version: "made up", Rows: once(parts.flatMap((lists) => lists[Name] ?? [])) })),
-    ServerDateTime: new Date().toISOString(),
-  };
-}
-
-/** What isn't JSON: a picture. */
-class File {
-  constructor(type, text) {
-    this.type = type;
-    this.text = text;
-  }
-}
-
-/** Addresses with a number in them, or with a query. */
-const refuse = (status, code, title, more) => new Problem(status, code, title, more);
-const ofFamily = familyAnswers(patients, refuse);
-const familyLists = ofFamily.find(([pattern]) => pattern.test("GET /api/v1/referencedata"))?.[1];
-const patterns = [
-  [/^GET \/api\/v1\/referencedata$/, (_, query) => practiceLists(query.get("Lists")?.split(","))],
-  ...treatmentPlanAnswers(patients, refuse),
-  ...ofFamily,
-  ...overviewAnswers(patients, refuse),
-  ...chartAnswers(patients, refuse, (type, text) => new File(type, text), change),
-];
-const billing = beginBilling(today);
+const answers = parts.flatMap((part) => part.begin?.({ patients, today, change, screen }) ?? []);
+/** For what no module has an answer of its own. */
+const last = {
+  "GET /patients/{}": (PatNum) => ({ ...patients.find((one) => one.PatNum === PatNum), SuperFamily: null }),
+};
 const open = new Set(["GET /app/signin", "POST /app/signin/trial"]);
 
 const server = createServer(async (request, answer) => {
@@ -487,18 +253,17 @@ const server = createServer(async (request, answer) => {
   const say = (status, body, type = "application/json") => {
     if (body === undefined) answer.writeHead(204).end();
     else if (String(body).startsWith("%PDF")) answer.writeHead(status, { "Content-Type": "application/pdf" }).end(body);
-    else if (Buffer.isBuffer(body)) answer.writeHead(status, { "Content-Type": "image/png" }).end(body);
     else answer.writeHead(status, { "Content-Type": type }).end(JSON.stringify(body));
   };
   try {
     const cookie = /pretend=([\w-]+)/.exec(request.headers.cookie ?? "")?.[1];
     const session = sessions.get(cookie);
     if (!open.has(name)) {
-      if (!session) throw new Problem(401, "not_signed_in", "Nobody is signed in");
+      if (!session) throw refuse(401, "not_signed_in", "Nobody is signed in");
       const asked = request.headers["openpms-session"] ?? url.searchParams.get("Session");
-      if (asked && asked !== session.id) throw new Problem(409, "another_user", "Somebody else is signed in");
+      if (asked && asked !== session.id) throw refuse(409, "another_user", "Somebody else is signed in");
       if (request.method !== "GET" && request.headers["openpms-csrf"] !== session.csrf)
-        throw new Problem(403, "csrf_failed", "Wrong secret");
+        throw refuse(403, "csrf_failed", "Wrong secret");
     }
     if (name === "GET /app/events") {
       answer.writeHead(200, { "Content-Type": "text/event-stream" });
@@ -507,42 +272,30 @@ const server = createServer(async (request, answer) => {
       request.on("close", () => session.streams.delete(answer));
       return;
     }
-    const ofImages = imagesAnswer(request.method, url, patients);
-    if (ofImages === null) throw new Problem(404, "not_found", "There is no such image");
-    if (ofImages?.refused) throw new Problem(ofImages.refused, ofImages.code, ofImages.title);
-    if (ofImages?.bytes) {
-      const etag = ofImages.headers?.ETag;
-      if (etag && etag === request.headers["if-none-match"]) return answer.writeHead(304).end();
-      answer.writeHead(200, { "Content-Type": ofImages.type, ...ofImages.headers }).end(ofImages.bytes);
-      return;
-    }
-    if (ofImages) return say(200, ofImages);
-    // A number in the address is given to the route on its own.
-    const number = /\/(\d+)(?=\/|$)/.exec(name)?.[1];
-    const [pattern, answers] = patterns.find(([one]) => one.test(name)) ?? [];
-    const route =
-      routes[number ? name.replace(`/${number}`, "/{}") : name] ??
-      (answers &&
-        ((from, given) =>
-          // A read gets its query, a save its body; what a save has besides is with the session, and comes last too.
-          answers(
-            { ...from, given, request, answer },
-            request.method === "GET" ? url.searchParams : given,
-            ...name.match(pattern).slice(1),
-            { given, answer, request },
-          )));
     let text = "";
     for await (const part of request) text += part;
-    const given = text ? JSON.parse(text) : Object.fromEntries(url.searchParams);
-    const made = route ? null : billing(request.method, url.pathname.replace("/api/v1", ""), url.searchParams, given);
-    if (!route && !made) throw new Problem(404, "operation_not_allowed", "Not on the list");
-    const body = route ? await route(session, given, answer, request, Number(number)) : made.body;
-    if (request.method === "GET") answer.setHeader("Openpms-As-Of", `${series}.${eventNum}`);
-    if (body instanceof File) answer.writeHead(200, { "Content-Type": body.type }).end(body.text);
-    else say(200, body);
+    const query = url.searchParams;
+    const body = text ? JSON.parse(text) : undefined;
+    const given = body ?? Object.fromEntries(query);
+    const path = url.pathname.replace("/api/v1", "");
+    const { method } = request;
+    const asked = { name: `${method} ${path}`, method, path, url, query, body, given, session, request, answer };
+    let made = routes[name] && { body: routes[name](session, given, answer) };
+    for (const one of answers) made ??= await one(asked);
+    const number = /^GET \/patients\/(\d+)$/.exec(asked.name)?.[1];
+    if (number) made ??= { body: last["GET /patients/{}"](Number(number)) };
+    if (!made) throw refuse(404, "operation_not_allowed", "Not on the list");
+    const headers = { ...(made.etag && { ETag: made.etag }), ...made.headers };
+    for (const [header, value] of Object.entries(headers)) answer.setHeader(header, value);
+    if (made.bytes !== undefined) {
+      if (headers.ETag && headers.ETag === request.headers["if-none-match"]) answer.writeHead(304).end();
+      else answer.writeHead(200, { "Content-Type": made.type }).end(made.bytes);
+      return;
+    }
+    if (method === "GET") answer.setHeader("Openpms-As-Of", `${series}.${eventNum}`);
+    say(200, made.body);
   } catch (error) {
-    if (error instanceof Problem) say(error.body.status, error.body, "application/problem+json");
-    else if (error instanceof Refusal) say(error.problem.status, error.problem, "application/problem+json");
+    if (error.problem) say(error.problem.status, error.problem, "application/problem+json");
     else
       say(
         500,

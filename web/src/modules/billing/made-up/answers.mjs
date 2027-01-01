@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Billing for the made-up web server (dev/world.mjs).
+import { begin as beginBilling, lists } from "./billing.mjs";
+
+export { lists };
+export const rights = [
+  "AccountModule",
+  "ClaimSend",
+  "ClaimView",
+  "ClaimDelete",
+  "InsPayCreate",
+  "InsPayEdit",
+  "DepositSlips",
+  "Billing",
+];
+
+export const without = {
+  // So that one sees what Billing says to somebody who may not.
+  "Dr. Example": ["ClaimSend", "ClaimView", "ClaimDelete", "InsPayCreate", "InsPayEdit", "DepositSlips", "Billing"],
+};
+export const looks = [
+  "/insurance/claims",
+  "/insurance/claims?view=history",
+  "/insurance/held",
+  "/insurance/messages/8010",
+  "/insurance/eras",
+  "/insurance/eras?era=700",
+  "/insurance/payments",
+  "/insurance/payments?payment=88",
+  "/billing",
+  "/billing?view=options",
+];
+
+export function begin({ today }) {
+  const answer = beginBilling(today);
+  return ({ method, path, query, given }) => answer(method, path, query, given);
+}
