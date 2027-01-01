@@ -381,7 +381,7 @@ export function run(report, body, today, claims = makeClaims(today)) {
     Ahead: null,
     Done: null,
     Total: null,
-    DateTimeAsOf: `${today}T09:12:00-08:00`,
+    DateTimeAsOf: `${today}T17:12:00Z`,
     Error: null,
     Used: {
       DateFrom: !has("DateFrom") ? null : report === "OutstandingInsClaims" ? (body.DateFrom ?? null) : asked.from,

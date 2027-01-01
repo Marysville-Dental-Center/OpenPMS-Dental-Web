@@ -2,6 +2,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAddress } from "../../app/address";
+import { useInPractice } from "../../app/clock";
 import { isPrefOn, prefOf } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
@@ -155,6 +156,7 @@ export function ReportView({
   const isCurrent = run !== undefined && words === undefined;
   const days = run ? daysOf(run.Used) : "";
   const notYet = isCurrent ? undefined : "The report isn't there yet.";
+  const inPractice = useInPractice();
   const at = run?.DateTimeAsOf;
 
   const { print, paper } = usePrint(definition.Report, {
@@ -244,11 +246,7 @@ export function ReportView({
         )}
         {!Filters && said.map((one) => <Mark key={one}>{one}</Mark>)}
         <span className={styles.end}>
-          {at && (
-            <span className={styles.quiet}>
-              {`As of ${timeText(Number(at.slice(11, 13)) * 60 + Number(at.slice(14, 16)))}`}
-            </span>
-          )}
+          {at && <span className={styles.quiet}>{`As of ${timeText(inPractice(at).minutes)}`}</span>}
           <Button onPress={again} why={missing} {...(words && { why: "It is running." })}>
             Refresh
           </Button>

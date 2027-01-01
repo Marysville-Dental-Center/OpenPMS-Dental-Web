@@ -3,6 +3,21 @@
 
 type Rgb = readonly [number, number, number];
 
+/** A color of a style sheet with six digits: the build writes #ffffff as #fff, and some colors by their name. */
+export function sixDigits(color: string): string {
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(color);
+  if (short)
+    return `#${short
+      .slice(1)
+      .map((one) => one + one)
+      .join("")}`;
+  if (color.startsWith("#")) return color.slice(0, 7);
+  const pen = document.createElement("canvas").getContext("2d");
+  if (!pen) return color;
+  pen.fillStyle = color;
+  return String(pen.fillStyle);
+}
+
 function toRgb(color: string): Rgb {
   const number = Number.parseInt(color.slice(1), 16);
   return [(number >> 16) & 255, (number >> 8) & 255, number & 255];
@@ -56,7 +71,7 @@ export const tintOf = (color: string): string =>
 
 /** The value of a color of tokens.css, for what is worked out with a color and not only painted. */
 export const token = (name: `--${string}`): string =>
-  getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#ffffff";
+  sixDigits(getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#ffffff");
 
 /**
  * The ground of a selected row that has a color of its own: half of each, as in the Windows app (GridOD.GetSelectedColor). A light blue

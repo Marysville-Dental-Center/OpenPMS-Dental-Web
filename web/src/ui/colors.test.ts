@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { contrast, fromArgb, mixWithWhite, selectedColor, textOn, tintOf } from "./colors";
+import { contrast, fromArgb, mixWithWhite, selectedColor, sixDigits, textOn, tintOf, token } from "./colors";
 
 test("colors come from the API as numbers", () => {
   expect(fromArgb(-16711936)).toBe("#00ff00");
@@ -12,6 +12,15 @@ test("text on a color of the practice can be read", () => {
   for (const ground of ["#ffff00", "#000080", "#ff0000", "#808080", "#00ffff", "#777777"])
     expect(contrast(textOn(ground), ground)).toBeGreaterThanOrEqual(4.5);
   expect(contrast("#000000", "#ffffff")).toBe(21);
+});
+
+test("a color that the build has written shorter is the same color", () => {
+  expect(sixDigits("#fff")).toBe("#ffffff");
+  expect(sixDigits("#1a2")).toBe("#11aa22");
+  expect(sixDigits("#17469e")).toBe("#17469e");
+  document.documentElement.style.setProperty("--tried", "#fff");
+  expect(token("--tried")).toBe("#ffffff");
+  document.documentElement.style.removeProperty("--tried");
 });
 
 test("a selected row keeps half of its own color", () => {
