@@ -25,6 +25,8 @@ export interface Form {
   fault: { field?: Field | undefined; text: string } | null;
   /** What is wrong, without going to the field. */
   say: (text: string, field?: Field) => void;
+  /** Adds who referred the patient, at once. */
+  refer: (ReferralNum: number) => Promise<boolean>;
   /** Shows what is masked, when somebody asks for it. */
   view: (field: "SSN" | "Birthdate") => void;
 }

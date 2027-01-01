@@ -82,9 +82,12 @@ export function usePatientForm({
   const appointments = useSave("deleteAppointments");
   const consent = useSave("shareErxMedicationHistory");
   const shown = useSave("showPatientField");
+  const source = useSave("createRefAttach");
 
   const { data: answer, etag } = opened;
   const { before, now } = drafts;
+  const latest = useRef(now);
+  latest.current = now;
   const PatNum = answer.Patient.PatNum ?? 0;
   const about = useMemo(() => aboutOf(answer, before, today), [answer, before, today]);
   const labels = useMemo(() => labelsOf(answer, lists), [answer, lists]);
@@ -114,9 +117,11 @@ export function usePatientForm({
     setDrafts((one) => keepShown(one.before, one.now, plain));
   };
 
-  /** A colleague has saved this patient meanwhile: what was typed goes on top of it, and one saves again. */
-  const takeFresh = async (typed: Draft) => {
+  /** The patient as it is stored now, with what was typed on top of it; says which fields somebody else has changed too. */
+  const readAgain = async (saved?: Draft): Promise<readonly string[]> => {
     const fresh = await read("getPatientEdit", { Path: { PatNum } });
+    // One may type on while it is read.
+    const typed = saved ?? latest.current;
     let next = draftOf(fresh.data, lists, { isNew });
     // What somebody had shown stays so.
     if (/^x/i.test(next.SSN) && !/^x/i.test(before.SSN)) next = { ...next, SSN: before.SSN };
@@ -124,13 +129,38 @@ export function usePatientForm({
     const carried = carry(before, typed, next);
     setOpened(fresh);
     setDrafts({ before: next, now: carried.now });
-    const names = carried.both.map((field) => labels[field] ?? field);
+    return carried.both.map((field) => labels[field] ?? field);
+  };
+  /** A colleague has saved this patient meanwhile: one saves again. */
+  const takeFresh = async (typed: Draft) => {
+    const names = await readAgain(typed);
     const sentences = [
       "Somebody else has changed this patient meanwhile. What you typed is still here.",
       names.length > 0 && `Both of you changed: ${names.join(", ")}.`,
       "Please look, and save again.",
     ];
     say(sentences.filter(Boolean).join(" "));
+  };
+
+  /** At once, as in the Windows app: it is a record of its own, and Cancel doesn't take it back. */
+  const refer = async (ReferralNum: number): Promise<boolean> => {
+    if (isBusy.current) return false;
+    isBusy.current = true;
+    setFault(null);
+    try {
+      const IsDoctor = lists.Referrals.find((one) => one.ReferralNum === ReferralNum)?.IsDoctor ?? false;
+      const Body = { PatNum, ReferralNum, RefType: "RefFrom", RefDate: today, IsTransitionOfCare: IsDoctor } as const;
+      const added = await source.save({ Body }, { screens: familyScreen() });
+      if (!added.ok) throw added.error;
+      const names = await readAgain();
+      if (names.length > 0) say(`Somebody else has changed this patient meanwhile. Please look at: ${names.join(", ")}.`);
+      return true;
+    } catch (error) {
+      setFault({ text: troubleText(error) });
+      return false;
+    } finally {
+      isBusy.current = false;
+    }
   };
 
   const save = async (): Promise<boolean> => {
@@ -208,6 +238,7 @@ export function usePatientForm({
     saysMissing,
     fault,
     say,
+    refer,
     view: (field) => void view(field),
   };
   return {

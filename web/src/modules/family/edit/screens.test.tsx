@@ -504,3 +504,35 @@ test("a plan picked from the list fills the insurance, and is saved as that plan
   await waitFor(() => expect(sent("POST /patplans/Cover")).toHaveLength(1));
   expect(sent("POST /patplans/Cover")[0]?.body).toMatchObject({ PlanNum: 5, SubscriberID: "SI-006120" });
 });
+
+test("who referred the patient is added at once, and what was typed stays", async () => {
+  granted.push("RefAttachAdd");
+  rows.Referrals = [
+    { ReferralNum: 5, LName: "Pattern", FName: "Dan", IsDoctor: true, IsHidden: false, PatNum: null },
+  ] as never;
+  await edit();
+  type(/^Preferred Name/, "Annie");
+  others["POST /refattaches"] = (say) => {
+    window912 = { ...window912, RefAttaches: [{ RefAttachNum: 9, ReferralNum: 5, RefType: "RefFrom", ItemOrder: 1 }] };
+    etag = '"2"';
+    return say(200, { RefAttachNum: 9 });
+  };
+  press("Add who referred");
+  fireEvent.click(screen.getByLabelText("Add a source"));
+  fireEvent.click(await screen.findByRole("option", { name: /Pattern, Dan/ }));
+  await waitFor(() => expect(field("Referred From").value).toBe("Pattern, Dan (doctor)"));
+  expect(sent("POST /refattaches").map((one) => one.body)).toEqual([
+    {
+      PatNum: 912,
+      ReferralNum: 5,
+      RefType: "RefFrom",
+      RefDate: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
+      IsTransitionOfCare: true,
+    },
+  ]);
+  expect(field(/^Preferred Name/).value).toBe("Annie");
+  await expectNoAxeFaults();
+  press("Save");
+  await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(1));
+  expect(sent("POST /patients/912/Save")[0]?.headers.get("If-Match")).toBe('"2"');
+});

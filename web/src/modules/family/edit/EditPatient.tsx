@@ -6,7 +6,7 @@ import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { CheckField, TextField } from "../../../ui/Field";
 import { Section } from "../../../ui/Panel";
-import { later } from "../later";
+import { PickField } from "../../../ui/PickField";
 import { mapOf, noAddress, referredFrom } from "./choices";
 import styles from "./Edit.module.css";
 import { EditField, isBox } from "./EditField";
@@ -237,11 +237,24 @@ function Same({
   );
 }
 
-/** What is there; it is changed in a panel of its own. */
+/** What is there. Another source is added at once and comes after the others, as in the Windows app. */
 function ReferredFrom({ form }: { form: Form }) {
   const { answer, lists, missing } = form;
   const { required, fault } = tiesOf(form, "ReferredFrom");
   const lock = referredFromLock(answer, missing);
+  const [isOpen, setOpen] = useState(false);
+  const [isBusy, setBusy] = useState(false);
+  const sources = lists.Referrals.filter((one) => !one.IsHidden).map((one) => ({
+    value: one.ReferralNum,
+    text: [one.LName, one.FName].filter(Boolean).join(", "),
+    ...(one.PatNum && { about: "A patient" }),
+  }));
+  const refer = async (ReferralNum: number | null) => {
+    if (ReferralNum === null) return;
+    setBusy(true);
+    if (await form.refer(ReferralNum)) setOpen(false);
+    setBusy(false);
+  };
   return (
     <div className={styles.half} data-field="ReferredFrom">
       <TextField
@@ -252,11 +265,30 @@ function ReferredFrom({ form }: { form: Form }) {
         required={required}
         fault={fault}
         after={
-          <Button kind="subtle" icon="more" iconOnly {...(lock.needs ? lock : later)}>
-            Change Referred From
+          <Button
+            kind="subtle"
+            icon={isOpen ? "up" : "add"}
+            iconOnly
+            busy={isBusy}
+            aria={{ "aria-expanded": isOpen }}
+            onPress={() => setOpen(!isOpen)}
+            {...lock}
+          >
+            Add who referred
           </Button>
         }
       />
+      {isOpen && (
+        <PickField
+          label="Add a source"
+          none="Choose a source"
+          hint="It is added at once, without Save."
+          readOnly={isBusy}
+          value={null}
+          choices={sources}
+          onChange={(ReferralNum) => void refer(ReferralNum)}
+        />
+      )}
     </div>
   );
 }

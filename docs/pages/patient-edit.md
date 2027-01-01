@@ -124,7 +124,7 @@ the lines. An insurance that fails is told by the name of its carrier: "The fami
 
 ## Operations
 
-Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePatientEdit`, `startPatient`, `cancelNewPatient`, `addFamily`, `coverPatients`. On the way: `showPatientField`,
+Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePatientEdit`, `startPatient`, `cancelNewPatient`, `addFamily`, `coverPatients`, `createRefAttach`. On the way: `showPatientField`,
 `checkPostalAddress`, `createZipCode`, `getNextChartNumber`, `deleteAppointments`, `shareErxMedicationHistory`. Nothing is missing.
 
 ## Where it does something else
@@ -134,5 +134,6 @@ Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePat
 - In Add family a clinic is required of the lines that have a name, and not of empty ones.
 - Employers and carriers that begin with what is typed show at once; new names are made by the save, as in the Windows app.
 - Add family has no age beside the birth date, and no country.
-- Not here yet: changing Referred From in Edit patient (with `referrals-patient`), and in Add family **Comm** (with `commlog`).
+- Referred From asks for no kind of source first: all sources stand in one list, those who are patients marked. It is added at once, as there. A patient who is no source yet is not offered.
+- Not here yet: in Add family **Comm** (with `commlog`).
 - The same question of the API is asked once. If it comes again after a yes, the window stays open.
