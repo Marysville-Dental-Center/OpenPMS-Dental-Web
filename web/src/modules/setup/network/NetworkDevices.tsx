@@ -414,6 +414,7 @@ function QueueField({ queue, onChange }: { queue: string; onChange: (queue: stri
     queryKey: ["print queues"],
     queryFn: ({ signal }) => readQueues(signal),
     staleTime: 0,
+    gcTime: 0,
     retry: false,
   });
   const label = "In the print system";

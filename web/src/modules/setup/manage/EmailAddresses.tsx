@@ -367,9 +367,7 @@ export function AddressPanel({
       }}
     >
       {row && !readOnly && <State row={row} isShared={!mayHaveUser && !row.UserNum} />}
-      {row && !readOnly && hasCertificates && (
-        <Certificates EmailAddressNum={key} address={row.EmailUsername ?? ""} />
-      )}
+      {row && !readOnly && hasCertificates && <Certificates EmailAddressNum={key} address={row.EmailUsername ?? ""} />}
     </RecordPanel>
   );
 }
