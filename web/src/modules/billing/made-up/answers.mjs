@@ -32,6 +32,9 @@ export const looks = [
   "/billing/statements?view=options",
   "/deposits",
   "/deposits?deposit=30",
+  "/collections",
+  "/collections?view=sent",
+  "/collections?view=history",
 ];
 
 export function begin({ today }) {

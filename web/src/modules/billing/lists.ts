@@ -2,6 +2,7 @@
 // The practice's lists as the pages of Billing ask them: a number, and the word that staff know it by.
 import { useMemo } from "react";
 import { defsOf, isPrefOn, type Lists, prefOf, useLists } from "../../app/lists";
+import type { Numbering } from "../../ui/tooth-chart/teeth";
 
 export const billingLists = ["Providers", "Clinics", "Clearinghouses", "Defs", "Prefs", "Userods"] as const;
 type All = Lists<(typeof billingLists)[number]>;
@@ -13,11 +14,18 @@ export interface Words {
   user: (number: number | null) => string;
   def: (number: number | null) => string;
   defs: (category: string) => readonly { num: number; name: string; value: string }[];
+  /** Those who are not hidden, in the practice's order. */
+  providers: readonly { num: number; abbr: string; name: string }[];
   /** In the practice's order. Empty where the practice has none. */
   clinics: readonly { num: number; name: string }[];
+  /** How the practice writes teeth. The API has them in American numbers. */
+  numbering: Numbering;
   isOn: (preference: string) => boolean;
   pref: (preference: string) => string;
 }
+
+/** By the number that the preference keeps. */
+const numberings: readonly Numbering[] = ["universal", "fdi", "haderup", "palmer"];
 
 function wordsOf(lists: All): Words {
   const find = (rows: readonly (readonly [number, string])[]) => {
@@ -39,11 +47,19 @@ function wordsOf(lists: All): Words {
         name: ItemName,
         value: ItemValue,
       })),
+    providers: lists.Providers.filter(({ IsHidden }) => !IsHidden)
+      .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
+      .map(({ ProvNum, Abbr, LName, FName }) => ({
+        num: ProvNum,
+        abbr: Abbr,
+        name: [LName, FName].filter(Boolean).join(", "),
+      })),
     clinics: hasClinics
       ? lists.Clinics.filter(({ IsHidden }) => !IsHidden)
           .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
           .map(({ ClinicNum, Abbr }) => ({ num: ClinicNum, name: Abbr }))
       : [],
+    numbering: numberings[Number(prefOf(lists.Prefs, "UseInternationalToothNumbers"))] ?? "universal",
     isOn: (name) => isPrefOn(lists.Prefs, name),
     pref: (name) => prefOf(lists.Prefs, name),
   };

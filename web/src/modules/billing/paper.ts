@@ -3,7 +3,8 @@
 // that they begin to work together.
 import type { MenuEntry } from "../../ui/Menu";
 
-export type Paper = "claim" | "blank claim" | "labels" | "era" | "message" | "billing list" | "deposit slip";
+export type Paper =
+  "claim" | "blank claim" | "labels" | "era" | "message" | "billing list" | "deposit slip" | "accounts";
 
 const notYet = "In the Windows app.";
 /** Why it can't be printed here yet. */

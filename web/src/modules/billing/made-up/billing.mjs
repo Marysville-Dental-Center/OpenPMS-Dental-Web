@@ -2,6 +2,7 @@
 // Made-up answers for the pages of Billing, in the shapes of the API's specification: for the made-up web server (dev/pretend.mjs) and for
 // the tests. Everybody is invented, codes and amounts too. "Today" is the day that `begin` is given.
 import { claimAnswers } from "./claims.mjs";
+import { collectionAnswers } from "./collections.mjs";
 import { depositAnswers } from "./deposits.mjs";
 import { eraAnswers } from "./eras.mjs";
 import { heldAnswers } from "./held.mjs";
@@ -33,6 +34,18 @@ export const lists = {
     { AccountNum: 101, Description: "Checking Account", AcctType: "Asset" },
     { AccountNum: 109, Description: "Practice Income", AcctType: "Income" },
   ],
+  Programs: [{ ProgramNum: 71, ProgName: "Transworld", ProgDesc: "Transworld", Enabled: true }],
+  ProgramProperties: [
+    ["SelectedServices", "0,1,2"],
+    ["ClientIdAccelerator", "SAMPLE1"],
+    ["ClientIdCollection", "SAMPLE2"],
+  ].map(([PropertyDesc, PropertyValue], at) => ({
+    ProgramPropertyNum: 801 + at,
+    ProgramNum: 71,
+    PropertyDesc,
+    PropertyValue,
+    ClinicNum: null,
+  })),
   InsFilingCodes: [{ InsFilingCodeNum: 7, Descript: "Sample filing code", ItemOrder: 0 }],
   Clearinghouses: [
     { ClearinghouseNum: 1, Description: "Sample Clearinghouse", ClinicNum: null, CommBridge: "OpenPmsApi" },
@@ -49,6 +62,8 @@ export const lists = {
     def(631, "BillingTypes", "Standard"),
     def(632, "BillingTypes", "Payment plan"),
     def(633, "BillingTypes", "No finance charge"),
+    def(634, "BillingTypes", "At the agency", "C"),
+    def(635, "BillingTypes", "Never to the agency", "CE"),
     def(621, "ClaimCustomTracking", "Asked the payer"),
     def(622, "ClaimCustomTracking", "Waits for the patient"),
   ],
@@ -62,6 +77,17 @@ export const lists = {
     ["AccountingSoftware", "0"],
     ["AccountingDepositAccounts", "101"],
     ["AccountingIncomeAccount", "109"],
+    ["ArManagerUnsentAgeOfAccount", "90"],
+    ["ArManagerUnsentMinBal", "100.00"],
+    ["ArManagerUnsentDaysSinceLastPay", "90"],
+    ["ArManagerExcludeBadAddresses", "1"],
+    ["ArManagerSentAgeOfAccount", ""],
+    ["ArManagerSentMinBal", "0"],
+    ["ArManagerSentDaysSinceLastPay", "0"],
+    ["ArManagerExcludedAgeOfAccount", ""],
+    ["ArManagerExcludedMinBal", "0"],
+    ["ArManagerExcludedDaysSinceLastPay", "0"],
+    ["TransworldPaidInFullBillingType", "631"],
     ["BillingDefaultsLastDays", "45"],
     ["BillingDefaultsIntermingle", "1"],
     ["BillingDefaultsNote", "Thank you for your visit this year."],
@@ -92,6 +118,7 @@ export function begin(today) {
     ...payments.answers,
     ...statementAnswers(today, Refusal),
     ...depositAnswers(today, Refusal),
+    ...collectionAnswers(today, Refusal),
   ];
   return (method, path, query, body) => {
     for (const [name, give] of all) {

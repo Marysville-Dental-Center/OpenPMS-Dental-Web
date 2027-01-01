@@ -7,6 +7,7 @@ import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { nameOf } from "../../../app/patient";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { questionOf, type Saved, useSave } from "../../../app/saving";
+import { toothShown } from "../../../app/teeth";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
@@ -445,7 +446,7 @@ function EntryTable({
                 {hasDates && <td>{shortDate(row.of.Date)}</td>}
                 <td>{words.provider(row.of.ProvNum ?? 0)}</td>
                 <td>{code?.ProcCode}</td>
-                <td>{row.of.ToothNum}</td>
+                <td>{toothShown(row.of.ToothNum ?? "", words.numbering)}</td>
                 <td>{name}</td>
                 <td className={tables.amount}>{amountText(row.of, "FeeBilled")}</td>
                 {entry.amountColumns.map((column) => (

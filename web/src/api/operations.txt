@@ -151,6 +151,7 @@ findCommPhoneNumber
 findOrCreateMedication
 finishTask
 getAccountModule
+getAgingRunProgress
 getAlertCategory
 getAllAppointmentTypes
 getAllOperatorys
@@ -259,6 +260,7 @@ getTaskNote
 getTaskSubscription
 getTaskView
 getToothInitial
+getTransworldMessage
 getTreatPlan
 getTreatPlanEdit
 getTreatPlanModule
@@ -324,6 +326,7 @@ listProceduresReferred
 listProviderClinics
 listProviderOpenClaims
 listRecallTypes
+listReceivableAccounts
 listRecordUses
 listReportDefinitions
 listReportRunRows
@@ -336,6 +339,7 @@ listStatementMailings
 listTaskListCounts
 listTaskSubscriptions
 listTasks
+listTransworldHistory
 listUserGroups
 listUserOdPrefs
 listUserodApptViews
@@ -394,7 +398,9 @@ requestPdmpReport
 resendClaim
 resizeAppointment
 respondClearinghouseIntervention
+restrictFamilySchedules
 retryClaim
+runAging
 runReport
 saveAlertCategory
 saveAppointmentEdit
@@ -426,6 +432,7 @@ sendClaims
 sendClearinghouseDelivery
 sendCommText
 sendStatements
+sendTransworldPlacements
 setAllInsPlans
 setAllInsSubsAssignBen
 setAppointmentsPriority
@@ -434,6 +441,7 @@ setClaimPaymentRowOrder
 setClinicPrefs
 setDefLinks
 setDefinitionOrder
+setFamilyBillingType
 setImageCategoryShownForClaimAttach
 setItemPermissions
 setLanguagePat
@@ -509,6 +517,7 @@ updateTaskAttachment
 updateTaskList
 updateTaskNote
 updateToothInitial
+updateTransworldAccountStatus
 updateTreatPlan
 updateTreatPlanFees
 updateUserGroup

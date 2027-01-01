@@ -151,6 +151,7 @@ POST	/comm/contacts/Match	findCommPhoneNumber	read
 POST	/medications/FindOrCreate	findOrCreateMedication	save
 POST	/tasks/{TaskNum}/Done	finishTask	save
 GET	/accountmodules/{PatNum}	getAccountModule	read
+GET	/accountmodules/RunAging	getAgingRunProgress	read
 GET	/alertcategories/{AlertCategoryNum}	getAlertCategory	read
 GET	/appointmenttypes/All	getAllAppointmentTypes	read
 GET	/operatories/All	getAllOperatorys	read
@@ -259,6 +260,7 @@ GET	/tasknotes/{TaskNoteNum}	getTaskNote	read
 GET	/tasksubscriptions/{TaskSubscriptionNum}	getTaskSubscription	read
 GET	/tasks/View	getTaskView	read
 GET	/toothinitials/{ToothInitialNum}	getToothInitial	read
+GET	/transworld/history/{TsiTransLogNum}/Message	getTransworldMessage	read
 GET	/treatplans/{TreatPlanNum}	getTreatPlan	read
 GET	/patients/{PatNum}/TreatPlanEdit	getTreatPlanEdit	read
 GET	/treatplanmodules/{PatNum}	getTreatPlanModule	read
@@ -324,6 +326,7 @@ GET	/refattaches/ProcTrack	listProceduresReferred	read
 GET	/providerclinics	listProviderClinics	read
 GET	/providers/{ProvNum}/OpenClaims	listProviderOpenClaims	read
 GET	/recalltypes	listRecallTypes	read
+GET	/accountmodules/Receivables	listReceivableAccounts	read
 GET	/patients/RecordUses	listRecordUses	read
 GET	/reports	listReportDefinitions	read
 GET	/reportruns/{RunId}/Rows	listReportRunRows	read
@@ -336,6 +339,7 @@ GET	/workflow/statementmailings	listStatementMailings	read
 GET	/tasklists/Counts	listTaskListCounts	read
 GET	/tasksubscriptions	listTaskSubscriptions	read
 GET	/tasks	listTasks	read
+GET	/transworld/history	listTransworldHistory	read
 GET	/usergroups	listUserGroups	read
 GET	/userodprefs	listUserOdPrefs	read
 GET	/userodapptviews	listUserodApptViews	read
@@ -394,7 +398,9 @@ POST	/rxpats/PdmpReport	requestPdmpReport	save
 POST	/claims/{ClaimNum}/Resend	resendClaim	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
 POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouseIntervention	save
+POST	/patients/RestrictFamilySchedules	restrictFamilySchedules	save
 POST	/claims/{ClaimNum}/Retry	retryClaim	save
+POST	/accountmodules/RunAging	runAging	save
 POST	/reports/{Report}/Run	runReport	read
 POST	/alertcategories/{AlertCategoryNum}/Save	saveAlertCategory	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
@@ -426,6 +432,7 @@ POST	/claims/Send	sendClaims	save
 POST	/clearinghouse/deliveries/{DeliveryNum}/Send	sendClearinghouseDelivery	save
 POST	/comm/texts	sendCommText	file
 POST	/workflow/statements/Send	sendStatements	save
+POST	/transworld/placements	sendTransworldPlacements	save
 POST	/insplans/SetAll	setAllInsPlans	save
 POST	/inssubs/SetAllAssignBen	setAllInsSubsAssignBen	save
 POST	/appointments/SetPriority	setAppointmentsPriority	save
@@ -434,6 +441,7 @@ POST	/claimpayments/{ClaimPaymentNum}/PaymentRows	setClaimPaymentRowOrder	save
 POST	/clinicprefs/Set	setClinicPrefs	save
 POST	/deflinks/Set	setDefLinks	save
 POST	/definitions/SetOrder	setDefinitionOrder	save
+POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save
 POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
 POST	/grouppermissions/SetItems	setItemPermissions	save
 POST	/languagepats/Set	setLanguagePat	save
@@ -509,6 +517,7 @@ PUT	/taskattachments/{TaskAttachmentNum}	updateTaskAttachment	save
 PUT	/tasklists/{TaskListNum}	updateTaskList	save
 PUT	/tasknotes/{TaskNoteNum}	updateTaskNote	save
 PUT	/toothinitials/{ToothInitialNum}	updateToothInitial	save
+POST	/transworld/accounts/Status	updateTransworldAccountStatus	save
 PUT	/treatplans/{TreatPlanNum}	updateTreatPlan	save
 POST	/procedurelogs/UpdateFees	updateTreatPlanFees	save
 PUT	/usergroups/{UserGroupNum}	updateUserGroup	save
