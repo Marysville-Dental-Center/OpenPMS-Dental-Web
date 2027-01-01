@@ -81,11 +81,14 @@ const again = [
   "era_same_payment_other_era",
   "same_amount_today",
   "page_may_be_paid",
+  "terminal_clear",
   "sales_tax_exists",
   "charged_recently",
+  "card_transaction",
+  "adjustments_deleted",
 ];
 test.each(again)(
-  "where Yes may do something a second time (%s) neither button is filled, and the keyboard begins at No",
+  "where Yes may do something a second time or take money away (%s) neither button is filled, and the keyboard begins at No",
   async (code) => {
     await start([code, ["Yes", "No"]]);
     expect(document.activeElement?.textContent).toBe("It is No");

@@ -9,7 +9,10 @@ import { questionOf, type Saved } from "./saving";
 /** By the code of the question, the value of the choice. Most know only Yes and No; some have more, such as "WaitingToSend" or "Print". */
 export type Answers<Value extends string = "Yes" | "No"> = Record<string, Value>;
 
-/** Where Yes does something a second time that was done already, or may have been: No is the usual answer, and Enter gives it. Only these, or nobody reads them. */
+/**
+ * Where Yes does something a second time that was done already, or may have been, or takes money off an account for good: No is the usual answer, and
+ * Enter gives it. Only these: where there are too many, nobody reads them.
+ */
 const careful: ReadonlySet<string> = new Set([
   // A claim goes to the payer.
   "may_be_with_payer",
@@ -20,9 +23,13 @@ const careful: ReadonlySet<string> = new Set([
   // A card is charged.
   "same_amount_today",
   "page_may_be_paid",
+  "terminal_clear",
   // Sales tax, and the finance charges of all accounts, are added.
   "sales_tax_exists",
   "charged_recently",
+  // A payment goes though its card stays charged, or a procedure loses its adjustments.
+  "card_transaction",
+  "adjustments_deleted",
 ]);
 
 /** More than any operation asks. It ends also when a server asks the same thing again and again. */
