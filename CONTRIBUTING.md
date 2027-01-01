@@ -23,10 +23,12 @@ cargo deny check                                 # needs cargo-deny
 cd web
 npm ci --ignore-scripts
 npm run check                                    # types, Biome, tests, build
+npm run look                                     # opens the built pages in Chrome: widths, axe, the browser's storage
 
 cd ..
 python3 tools/check_imports.py                   # a module imports only from app, ui and api
 python3 tools/parity.py --spec ../OpenPMS-Dental-API    # the API specification, checked out beside this repository
+python3 tools/places.py --check                 # the page's tables are as new as the parity tables
 ```
 
 Build the page before the server if the server should serve it: `cargo build` puts what is in `web/dist` into the program.

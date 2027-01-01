@@ -64,6 +64,8 @@ jobs:
       - run: npm run lint
       - run: npm run test
       - run: npm run build
+      # Opens the pages in the computer's own Chrome: nothing scrolls sideways, axe finds nothing, the browser keeps nothing.
+      - run: npm run look
 
   documents:
     runs-on: ubuntu-24.04
@@ -80,6 +82,7 @@ jobs:
           persist-credentials: false
       - run: python3 tools/check_imports.py
       - run: python3 tools/parity.py --spec specification
+      - run: python3 tools/places.py --check
       - name: What follows from the API's specification, at the commit it was made from
         run: |
           python3 -c "import yaml" || { sudo apt-get update && sudo apt-get install --yes python3-yaml; }

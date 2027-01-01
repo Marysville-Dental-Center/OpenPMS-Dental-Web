@@ -57,6 +57,7 @@ cargo run -p web-server        # http://127.0.0.1:8080
 |---|---|
 | `tools/inventory.py` | Reads the windows and menus from the source of the Windows app, and the operations from the API specification |
 | `tools/parity.py` | Joins them with the judged places, writes the tables of the parity document, checks links and names of operations |
+| `tools/places.py` | Writes the page's tables of places and old names from the parity tables |
 | `tools/check_imports.py` | Checks that no module of the page imports from another |
 | `tools/wireframes.py` | Draws the wireframes |
 
