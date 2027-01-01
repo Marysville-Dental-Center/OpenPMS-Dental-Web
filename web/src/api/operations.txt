@@ -261,9 +261,9 @@ getProcedureGroupNote
 getProviderWhole
 getRecallSynchProgress
 getRecallType
+getRecallUndoCount
 getRecordAuditTrail
 getRecordsForSheet
-getRecallUndoCount
 getReferenceData
 getReportRun
 getRxPat

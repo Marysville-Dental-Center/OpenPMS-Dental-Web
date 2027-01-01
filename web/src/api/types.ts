@@ -1297,9 +1297,9 @@ export interface Operations {
   getProviderWhole: { Path: { ProvNum: number }; Answer: Schemas["ProviderWhole"] };
   getRecallSynchProgress: { Answer: Schemas["RecallSynchProgress"] };
   getRecallType: { Path: { RecallTypeNum: number }; Answer: Schemas["RecallType"] };
+  getRecallUndoCount: { Query: { Date: string }; Answer: Schemas["CommlogUndoCount"] };
   getRecordAuditTrail: { Query: { Kind: "Appointment" | "Prescription" | "ChartLetter" | "OrthoChart" | "Document" | "ProcedureCode" | "EhrMeasureEvent"; PatNum?: number; Key?: number; After?: string; Limit?: number }; Answer: Schemas["AuditTrailLines"] };
   getRecordsForSheet: { Path: { PatNum: number }; Query?: { Parts?: Array<"Procedures" | "Appointments"> }; Answer: Schemas["RecordsForSheet"] };
-  getRecallUndoCount: { Query: { Date: string }; Answer: Schemas["CommlogUndoCount"] };
   getReferenceData: { Query?: { Lists?: Array<Schemas["ReferenceListName"]>; Have?: Array<string> }; Answer: Schemas["ReferenceLists"] };
   getReportRun: { Path: { RunId: string }; Query?: { Wait?: number }; Answer: Schemas["ReportRun"] };
   getRxPat: { Path: { RxNum: number }; Answer: Schemas["RxPat"] };
@@ -1898,9 +1898,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getProviderWhole: ["GET", "/providers/{ProvNum}/Whole"],
   getRecallSynchProgress: ["GET", "/recalls/SynchAll"],
   getRecallType: ["GET", "/recalltypes/{RecallTypeNum}"],
+  getRecallUndoCount: ["GET", "/commlogs/RecallUndoCount"],
   getRecordAuditTrail: ["GET", "/audit/trail/Record"],
   getRecordsForSheet: ["GET", "/patients/{PatNum}/RecordsForSheet"],
-  getRecallUndoCount: ["GET", "/commlogs/RecallUndoCount"],
   getReferenceData: ["GET", "/referencedata"],
   getReportRun: ["GET", "/reportruns/{RunId}"],
   getRxPat: ["GET", "/rxpats/{RxNum}"],

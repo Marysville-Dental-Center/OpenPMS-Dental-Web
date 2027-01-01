@@ -261,9 +261,9 @@ GET	/procedurelogs/{ProcNum}/GroupNote	getProcedureGroupNote	read
 GET	/providers/{ProvNum}/Whole	getProviderWhole	read
 GET	/recalls/SynchAll	getRecallSynchProgress	read
 GET	/recalltypes/{RecallTypeNum}	getRecallType	read
+GET	/commlogs/RecallUndoCount	getRecallUndoCount	read
 GET	/audit/trail/Record	getRecordAuditTrail	read
 GET	/patients/{PatNum}/RecordsForSheet	getRecordsForSheet	read
-GET	/commlogs/RecallUndoCount	getRecallUndoCount	read
 GET	/referencedata	getReferenceData	read
 GET	/reportruns/{RunId}	getReportRun	read
 GET	/rxpats/{RxNum}	getRxPat	read

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Before anything goes out: whom it reaches, whom not and why, and the text itself. One more click sends, one after the other, and each says
 // at once what became of it.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useUnsaved } from "../../../app/panel";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
@@ -24,10 +24,17 @@ export interface Receiver {
   /** Number or address, and when the visit is. */
   about: string;
 }
+export interface Text {
+  id: string;
+  /** What it is, where there are several: "To a family". */
+  label: string;
+  /** `null`: it has none of its own. */
+  subject: string | null;
+  body: string;
+}
 export interface Draft {
-  subject: string;
-  one: string;
-  family: string;
+  /** Who gets which, the page knows. */
+  texts: readonly Text[];
   from: number;
   /** The person wants it although patients are left alone at this hour. */
   isLateOk: boolean;
@@ -44,7 +51,6 @@ export function ReachPanel({
   receivers,
   left,
   draft: first,
-  hasFamilies,
   fromChoices,
   becomes,
   check,
@@ -58,7 +64,6 @@ export function ReachPanel({
   /** Who gets none, as far as the list knows. */
   left: readonly { key: string; name: string; why: string }[];
   draft: Draft;
-  hasFamilies: boolean;
   /** For an email: from which address. */
   fromChoices?: readonly { value: number; text: string }[];
   /** The status they get: "Texted". */
@@ -106,7 +111,7 @@ export function ReachPanel({
       ? "It is being looked up who may be written to."
       : waiting.length === 0
         ? "Nobody is marked."
-        : !draft.one.trim() || (hasFamilies && !draft.family.trim())
+        : draft.texts.some(({ body }) => !body.trim())
           ? "There is no text."
           : checked.isQuiet && !draft.isLateOk
             ? "Patients are left alone at this hour. Mark below that it goes out all the same."
@@ -136,6 +141,9 @@ export function ReachPanel({
       </Status>
     );
   };
+  const change = (id: string, next: Partial<Text>) =>
+    setDraft({ ...draft, texts: draft.texts.map((text) => (text.id === id ? { ...text, ...next } : text)) });
+  const hasParts = draft.texts.filter(({ subject }) => subject !== null).length > 1;
   const words = `${noun} to ${open.length} ${open.length === 1 ? "patient" : "patients"}`;
   return (
     <Panel
@@ -188,25 +196,34 @@ export function ReachPanel({
           onChange={(from) => setDraft({ ...draft, from })}
         />
       )}
-      {noun === "Email" && (
-        <TextField label="Subject" value={draft.subject} onChange={(subject) => setDraft({ ...draft, subject })} />
-      )}
-      <NoteField
-        label={hasFamilies ? `${noun} to one patient` : noun}
-        rows={noun === "Text" ? 4 : 7}
-        value={draft.one}
-        readOnly={outcomes.size > 0}
-        onChange={(one) => setDraft({ ...draft, one })}
-      />
-      {hasFamilies && (
-        <NoteField
-          label={`${noun} to a family, with [FamilyApptList]`}
-          rows={4}
-          value={draft.family}
-          readOnly={outcomes.size > 0}
-          onChange={(family) => setDraft({ ...draft, family })}
-        />
-      )}
+      {draft.texts.map(({ id, label, subject, body }) => {
+        const fields = (
+          <>
+            {subject !== null && (
+              <TextField
+                label="Subject"
+                value={subject}
+                readOnly={outcomes.size > 0}
+                onChange={(next) => change(id, { subject: next })}
+              />
+            )}
+            <NoteField
+              label={hasParts ? noun : label}
+              rows={noun === "Text" || subject === null ? 4 : 7}
+              value={body}
+              readOnly={outcomes.size > 0}
+              onChange={(next) => change(id, { body: next })}
+            />
+          </>
+        );
+        return hasParts ? (
+          <Section key={id} title={label}>
+            {fields}
+          </Section>
+        ) : (
+          <Fragment key={id}>{fields}</Fragment>
+        );
+      })}
       {checked?.isQuiet && (
         <CheckField
           label="Send now, although patients are left alone at this hour"

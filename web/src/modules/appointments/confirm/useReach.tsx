@@ -19,7 +19,7 @@ import {
   messagesFor,
   type Row,
   reasonText,
-  templatesOf,
+  textsOf,
   usualFor,
   type Way,
   type Who,
@@ -28,7 +28,7 @@ import {
 
 export type ReachLists = Lists<"Prefs" | "Defs" | "Clinics" | "Providers" | "EmailAddresses">;
 
-const wordsOf = (error: unknown): string => {
+export const wordsOf = (error: unknown): string => {
   const code = error instanceof ApiError ? error.code : "";
   if (code === "opted_out" || code === "do_not_contact" || code === "no_text_consent") return reasonText(code);
   const { title, text } = troubleOf(error);
@@ -101,7 +101,7 @@ export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | und
     const [visit] = rows;
     if (!visit) return { is: "refused", why: "The appointment was deleted meanwhile" };
     const now = { ...message, rows, visit, isFamily: rows.length > 1, who: whoOf(visit.PatNum) ?? message.who };
-    const Body = bodyOf(way, now, draft, whoOf, lists);
+    const Body = bodyOf(way, now, draft.texts, whoOf, lists);
     if (way === "text") {
       const saved = await texting.save({
         Body: { PatNum: message.PatNum, Body, ...(draft.isLateOk && { AllowQuietHours: true }) },
@@ -119,7 +119,7 @@ export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | und
           ...from,
           PatNum: message.PatNum,
           ToAddress: message.to,
-          Subject: draft.subject,
+          Subject: draft.texts[0]?.subject ?? "",
           BodyText: Body,
           HtmlType: "Regular",
           MsgType: "Confirmation",
@@ -153,7 +153,7 @@ export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | und
     }
     const { messages, left } = messagesFor(way, rows, whoOf, isGrouped, nameOf, lists.Prefs);
     const byKey = new Map(messages.map((message) => [keyOf(message), message]));
-    const template = templatesOf(way, lists.Prefs);
+    const hasFamilies = messages.some((message) => message.isFamily);
     const at = (key: string) => byKey.get(key) as Message;
     await open(
       <ReachPanel
@@ -170,12 +170,11 @@ export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | und
             .join(" · "),
         }))}
         left={left.map((one, index) => ({ ...one, key: `left ${index}` }))}
-        draft={{ ...template, from: 0, isLateOk: false }}
-        hasFamilies={messages.some((message) => message.isFamily)}
+        draft={{ texts: textsOf(way, hasFamilies, lists.Prefs), from: 0, isLateOk: false }}
         {...(way === "email" && { fromChoices: addressChoices(session.User.UserNum, lists) })}
         becomes={lists.Defs.find((one) => one.DefNum === statusOf(way))?.ItemName ?? ""}
         check={() => checkOf(way, messages)}
-        preview={(key, draft) => bodyOf(way, at(key), draft, whoOf, lists)}
+        preview={(key, draft) => bodyOf(way, at(key), draft.texts, whoOf, lists)}
         send={(key, draft) => sendOf(way, at(key), draft)}
         onEnd={(sent) => {
           void memory.invalidateQueries({ queryKey: ["listConfirmations"] });

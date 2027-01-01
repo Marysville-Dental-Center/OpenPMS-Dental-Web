@@ -6,6 +6,7 @@ import { defsOf, isPrefOn, type Lists, prefOf } from "../../../app/lists";
 import { addDays, type Day, weekday } from "../../../ui/dates";
 import type { MessageLists } from "../reach/message";
 import { familyLine, filled, withPostalAddress } from "../reach/message";
+import type { Text } from "../reach/ReachPanel";
 
 export type Row = Schemas["ConfirmationListRow"];
 export type Who = Schemas["ConfirmationListPatient"];
@@ -220,28 +221,37 @@ export function messagesFor(
 }
 
 /** The practice's texts to begin with. An email to a family has the one of the postcard, as it always had. */
-export function templatesOf(way: Way, prefs: Prefs): { one: string; family: string; subject: string } {
+export function textsOf(way: Way, hasFamilies: boolean, prefs: Prefs): readonly Text[] {
   const pref = (name: string) => prefOf(prefs, name);
-  return way === "text"
-    ? { one: pref("ConfirmTextMessage"), family: pref("ConfirmTextFamMessage"), subject: "" }
-    : {
-        one: pref("ConfirmEmailMessage"),
-        family: pref("ConfirmPostcardFamMessage"),
-        subject: pref("ConfirmEmailSubject"),
-      };
+  const { noun } = wayWords[way];
+  const isText = way === "text";
+  const one = {
+    id: "one",
+    label: hasFamilies ? `${noun} to one patient` : noun,
+    subject: isText ? null : pref("ConfirmEmailSubject"),
+    body: pref(isText ? "ConfirmTextMessage" : "ConfirmEmailMessage"),
+  };
+  const family = {
+    id: "family",
+    label: `${noun} to a family, with [FamilyApptList]`,
+    subject: null,
+    body: pref(isText ? "ConfirmTextFamMessage" : "ConfirmPostcardFamMessage"),
+  };
+  return hasFamilies ? [one, family] : [one];
 }
 
 /** What goes out to this one. */
 export function bodyOf(
   way: Way,
   { isFamily, rows, who, visit }: Message,
-  { one, family }: { one: string; family: string },
+  texts: readonly Pick<Text, "id" | "body">[],
   whoOf: (PatNum: number) => Who | undefined,
   lists: MessageLists,
 ): string {
+  const bodyFor = (id: string) => texts.find((text) => text.id === id)?.body ?? "";
   const visitOf = (row: Row) => ({ ...row, ProvNum: row.ProvNum });
   const body = isFamily
-    ? family.replaceAll("[FamilyApptList]", () =>
+    ? bodyFor("family").replaceAll("[FamilyApptList]", () =>
         rows.flatMap((row) => whoOf(row.PatNum) ?? []).length === 0
           ? ""
           : rows
@@ -252,7 +262,7 @@ export function bodyOf(
               .filter(Boolean)
               .join("\r\n"),
       )
-    : filled(one, who, visitOf(visit), lists);
+    : filled(bodyFor("one"), who, visitOf(visit), lists);
   return way === "email" ? withPostalAddress(body, visit.ClinicNum ?? who.ClinicNum, lists) : body;
 }
 
