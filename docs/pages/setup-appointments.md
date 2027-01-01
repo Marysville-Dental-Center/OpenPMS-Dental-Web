@@ -109,7 +109,9 @@ increment. Right: `Setup`.
 
 **Used** when the practice begins, and a few times a year. **Tablet, phone:** it works, without dragging; not made for it.
 
-**Missing:** the colors of procedures by code (**Proc Colors** in the window); a way here from the book.
+**Proc Colors** of the window is a page of its own beside this one (`FormProcApptColors`, `FormProcApptColorEdit`): ranges of codes, each with the color of its words in the book and whether the day it was last done stands there. The range may not be blank. Permission `Setup`; operations `getProcApptColor`, `createProcApptColor`, `updateProcApptColor`, `deleteProcApptColor`.
+
+**Missing:** a way here from the book.
 
 ## Related
 

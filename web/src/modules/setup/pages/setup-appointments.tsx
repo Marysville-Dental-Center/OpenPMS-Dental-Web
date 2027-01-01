@@ -8,6 +8,7 @@ import { AppointmentTypes } from "../AppointmentTypes";
 import { AppointmentViews } from "../appointment-views/Views";
 import { ApptFieldDefs } from "../FieldDefs";
 import { Operatories } from "../Operatories";
+import { ProcColors } from "../ProcColors";
 import { RecallTypes } from "../RecallTypes";
 import { Confirmations, Reactivation, Recall } from "../reminders/Reminders";
 import { SetupFrame } from "../SetupFrame";
@@ -19,6 +20,7 @@ const pages: Readonly<Record<string, ComponentType>> = {
   "appointment-views": AppointmentViews,
   confirmations: Confirmations,
   operatories: Operatories,
+  "proc-colors": ProcColors,
   reactivation: Reactivation,
   recall: Recall,
   "recall-types": RecallTypes,

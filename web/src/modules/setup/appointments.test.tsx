@@ -142,3 +142,18 @@ test("a type with its time, its procedures and its color", async () => {
     expect(last("PUT /api/v1/appointmenttypes")?.body).toMatchObject({ AppointmentTypeShowPrompt: true }),
   );
 });
+
+test("proc colors: a range needs its codes, and only what changed is saved", async () => {
+  const { last } = openAt("/setup/appointments/proc-colors");
+  fireEvent.click(await screen.findByRole("button", { name: "EX700-EX799" }));
+  const panel = within(await screen.findByRole("complementary"));
+  const range = panel.getByLabelText(/^Code Range/);
+  fireEvent.change(range, { target: { value: " " } });
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await panel.findByText("Code range cannot be blank.");
+  await expectNoAxeFaults();
+  fireEvent.change(range, { target: { value: "EX700-EX750" } });
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(last("PUT /api/v1/procapptcolors/{}")?.body).toEqual({ CodeRange: "EX700-EX750" }));
+  await screen.findByRole("button", { name: "EX700-EX750" });
+});

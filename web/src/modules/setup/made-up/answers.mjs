@@ -49,6 +49,7 @@ export const looks = [
   "/setup/preferences/appointment",
   "/setup/security",
   "/setup/practice",
+  "/setup/appointments/proc-colors",
   "/setup/wizard",
   "/setup/wizard?step=fee-schedules",
   "/setup/insurance/claim-forms/5601",

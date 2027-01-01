@@ -33,6 +33,7 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
     "appointment-views",
     "confirmations",
     "operatories",
+    "proc-colors",
     "reactivation",
     "recall",
     "recall-types",
@@ -103,6 +104,15 @@ const partOf: Readonly<Record<string, string>> = {
 
 /** Windows that were opened from another one, and stand here beside their like. */
 const beside: Readonly<Record<string, readonly Entry[]>> = {
+  Appointments: [
+    {
+      name: "Proc Colors",
+      area: "Appointments",
+      address: "/setup/appointments/proc-colors",
+      elsewhere: null,
+      isBuilt: true,
+    },
+  ],
   "Family / Insurance": [
     {
       name: "Clearinghouse Payers",

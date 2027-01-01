@@ -179,6 +179,10 @@ export function makeSetup() {
       },
     ],
     RecallTriggers: [{ RecallTriggerNum: 1, RecallTypeNum: 91, CodeNum: 4 }],
+    ProcApptColors: [
+      { ProcApptColorNum: 7801, CodeRange: "EX110,EX160-EX169", ColorText: -4_776_932, ShowPreviousDate: true },
+      { ProcApptColorNum: 7802, CodeRange: "EX700-EX799", ColorText: -14_776_091, ShowPreviousDate: false },
+    ],
     AppointmentRules: [
       { AppointmentRuleNum: 51, RuleDesc: "One laser", CodeStart: "EX001", CodeEnd: "EX002", IsEnabled: true },
       { AppointmentRuleNum: 52, RuleDesc: "One scanner", CodeStart: "EX008", CodeEnd: "EX008", IsEnabled: false },
@@ -437,6 +441,7 @@ export function makeSetup() {
     "POST /api/v1/inssubs/SetAllAssignBen": () => ({ Count: 412 }),
     "POST /api/v1/treatplans/ReplaceNotes": () => ({ Count: 6 }),
     "POST /api/v1/patients/RebuildPhoneIndex": () => undefined,
+    ...table("procapptcolors", "ProcApptColors", "ProcApptColorNum"),
     ...table("appointmentrules", "AppointmentRules", "AppointmentRuleNum"),
     ...table("apptfielddefs", "ApptFieldDefs", "ApptFieldDefNum", { PickList: "" }),
     "POST /api/v1/apptfielddefs/Reorder": (_user, { Items }) => {

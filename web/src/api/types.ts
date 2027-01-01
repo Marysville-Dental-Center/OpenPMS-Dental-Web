@@ -1186,6 +1186,9 @@ export interface Schemas {
   PreferencesSaved: { Changed: Array<{ PrefName: string; ValueString: string | null }>; ProgramSettingsChanged: Array<string>; StoredValueReplaced?: boolean };
   Problem: { type: string; title: string; status: number; detail?: string; instance?: string; code: string; errors?: Array<Schemas["FieldError"]>; count?: number; UsedBy?: Array<{ Kind: string; Count: number }>; Reason?: string; CompanyName?: string; Appointments?: Array<{ AptNum: number; AptDateTime: string }>; Accounts?: Array<{ PatNum: number; SentAt: string; IsUnsettled: boolean }>; Permissions?: Array<string>; DateLimit?: string; PregnancyExams?: { Count: number; Dates: Array<string> }; MayBeWithPayer?: Array<{ DeliveryNum: number; ClaimNum: number | null; ClaimIdentifier: string; LookedForUntil: string | null }>; LegacySendNum?: number; Clients?: Array<string>; BatchNum?: number; OperatoryNums?: Array<number>; EhrLabNum?: number; AccountState?: string; AdjNums?: Array<number>; Analysis?: Schemas["ImageAnalysis"]; AptNums?: Array<number>; ClaimNum?: number; ClaimProcNum?: number; CodeNum?: number; DocNum?: number; Entry?: number | null; FeeNums?: Array<number>; Field?: string; GroupNames?: Array<string>; ImportStatus?: string; InFlight?: { ClaimsQueued: number; DeliveriesOpen: number; ImportsRunning: boolean; LegacySendsOpen?: number }; InstallmentPlanNum?: number; JournalEntryNum?: number; Kinds?: Array<{ Kind: string; Count: number }>; LedgerSaveNum?: number; NotBefore?: string; PatNumClone?: number; PatNums?: Array<number>; payments?: { PayNums: Array<number>; ClaimPaymentNums: Array<number> }; PayPlanChargeNums?: Array<number>; PayPlanLinkNums?: Array<number>; ProcNoteNum?: number; ProcNum?: number; ProcNums?: Array<number>; provNums?: Array<number>; Reasons?: Array<string>; Resource?: string; RunNum?: number; State?: string; stopped?: { LedgerSaveNum?: number; StepsDone?: Array<string>; StepsMissing?: Array<string>; Finished?: Array<string>; Failed?: string | null; CarrierNum?: number | null; EmployerNum?: number | null; FeeSchedNum?: number | null; PlanNum?: number | null; IsNewPlan?: boolean; BenefitsAdded?: number; DeletedPlanNum?: number | null; InsSubNum?: number | null; PatPlanNum?: number | null }; Until?: string; question?: { code: string; text: string; choices: Array<{ value: string; label: string }>; claimNums?: Array<number>; deliveryNums?: Array<number> }; references?: Array<{ kind: Schemas["RecordKind"]; num: number; text: string; name?: string; withheld?: boolean; short?: string; subject?: string; patNum?: number; isGone?: boolean }> };
   ProblemStatus: "Active" | "Resolved" | "Inactive";
+  ProcApptColor: { ProcApptColorNum?: number; CodeRange?: string; ShowPreviousDate?: boolean; ColorText?: number };
+  ProcApptColorCreate: { CodeRange: string; ShowPreviousDate?: boolean; ColorText?: number };
+  ProcApptColorUpdate: { CodeRange?: string; ShowPreviousDate?: boolean; ColorText?: number };
   ProcButton: { ProcButtonNum?: number; Description?: string; ItemOrder?: number; Category?: number | null; ButtonImage?: string; IsMultiVisit?: boolean };
   ProcButtonQuick: { ProcButtonQuickNum?: number; Description?: string; CodeValue?: string; Surf?: string; YPos?: number; ItemOrder?: number; IsLabel?: boolean };
   ProcButtonQuickCreate: { Description?: string; CodeValue?: string; Surf?: string; YPos?: number; ItemOrder?: number; IsLabel?: boolean };
@@ -2026,6 +2029,7 @@ export interface Operations {
   createPerioExam: { Body: Schemas["PerioExamNew"]; Answer: Schemas["PerioExamWhole"] };
   createPlannedAppointment: { Body: { PatNum: number; ProcNums?: Array<number>; AppointmentTypeNum?: number | null; Pattern?: string; ProvNum?: number | null; ProvHyg?: number | null; ClinicNum?: number | null; IsHygiene?: boolean; Priority?: Schemas["ApptPriority"]; Note?: string }; Answer: Schemas["Appointment"] };
   createPopup: { Body: Schemas["PopupCreate"]; Answer: Schemas["Popup"] };
+  createProcApptColor: { Body: Schemas["ProcApptColorCreate"]; Answer: Schemas["ProcApptColor"] };
   createProcButtonQuick: { Body: Schemas["ProcButtonQuickCreate"]; Answer: Schemas["ProcButtonQuick"] };
   createProcCodeNote: { Body: Schemas["ProcCodeNoteCreate"]; Answer: Schemas["ProcCodeNote"] };
   createProcedureCode: { Body: Schemas["ProcedureCodeCreate"]; Answer: Schemas["ProcedureCode"] };
@@ -2168,6 +2172,7 @@ export interface Operations {
   deletePendingRecurringCharge: { Path: { RecurringChargeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePerioExam: { Path: { PerioExamNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePharmacy: { Path: { PharmacyNum: number }; Answer: undefined };
+  deleteProcApptColor: { Path: { ProcApptColorNum: number }; Answer: undefined };
   deleteProcButton: { Path: { ProcButtonNum: number }; Answer: undefined };
   deleteProcButtonQuick: { Path: { ProcButtonQuickNum: number }; Answer: undefined };
   deleteProcCodeNote: { Path: { ProcCodeNoteNum: number }; Answer: undefined };
@@ -2436,6 +2441,7 @@ export interface Operations {
   getPostcardCheck: { Query: { CheckID: string }; Answer: Schemas["PostcardAddressCheck"] };
   getPostcards: { Query: { ClinicNum: number }; Answer: Schemas["PostcardsState"] };
   getPracticeFile: { Query: { Folder: Schemas["PracticeFolder"]; Name: string; ClinicNum?: number; Attachment?: boolean }; Answer: Blob };
+  getProcApptColor: { Path: { ProcApptColorNum: number }; Answer: Schemas["ProcApptColor"] };
   getProcButtonQuick: { Path: { ProcButtonQuickNum: number }; Answer: Schemas["ProcButtonQuick"] };
   getProcButtonWhole: { Path: { ProcButtonNum: number }; Answer: Schemas["ProcButtonWhole"] };
   getProcCodeNote: { Path: { ProcCodeNoteNum: number }; Answer: Schemas["ProcCodeNote"] };
@@ -3134,6 +3140,7 @@ export interface Operations {
   updatePayorType: { Path: { PayorTypeNum: number }; Body: Schemas["PayorTypeUpdate"]; Answer: Schemas["PayorType"] };
   updatePerioExam: { Path: { PerioExamNum: number }; Body: Schemas["PerioExamUpdate"]; Answer: Schemas["PerioExam"] };
   updatePopup: { Path: { PopupNum: number }; Body: Schemas["PopupUpdate"]; Answer: Schemas["Popup"] };
+  updateProcApptColor: { Path: { ProcApptColorNum: number }; Body: Schemas["ProcApptColorUpdate"]; Answer: Schemas["ProcApptColor"] };
   updateProcButtonQuick: { Path: { ProcButtonQuickNum: number }; Body: Schemas["ProcButtonQuickUpdate"]; Answer: Schemas["ProcButtonQuick"] };
   updateProcCodeNote: { Path: { ProcCodeNoteNum: number }; Body: Schemas["ProcCodeNoteUpdate"]; Answer: Schemas["ProcCodeNote"] };
   updateProcTP: { Path: { ProcTPNum: number }; Body: Schemas["ProcTPUpdate"]; Answer: Schemas["ProcTP"] };
@@ -3367,6 +3374,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createPerioExam: ["POST", "/perioexams"],
   createPlannedAppointment: ["POST", "/appointments/Planned"],
   createPopup: ["POST", "/popups"],
+  createProcApptColor: ["POST", "/procapptcolors"],
   createProcButtonQuick: ["POST", "/procbuttonquicks"],
   createProcCodeNote: ["POST", "/proccodenotes"],
   createProcedureCode: ["POST", "/procedurecodes"],
@@ -3509,6 +3517,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deletePendingRecurringCharge: ["POST", "/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending"],
   deletePerioExam: ["DELETE", "/perioexams/{PerioExamNum}"],
   deletePharmacy: ["DELETE", "/pharmacies/{PharmacyNum}"],
+  deleteProcApptColor: ["DELETE", "/procapptcolors/{ProcApptColorNum}"],
   deleteProcButton: ["DELETE", "/procbuttons/{ProcButtonNum}"],
   deleteProcButtonQuick: ["DELETE", "/procbuttonquicks/{ProcButtonQuickNum}"],
   deleteProcCodeNote: ["DELETE", "/proccodenotes/{ProcCodeNoteNum}"],
@@ -3777,6 +3786,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getPostcardCheck: ["GET", "/postcards/RecipientCheck"],
   getPostcards: ["GET", "/postcards"],
   getPracticeFile: ["GET", "/practicefiles/File"],
+  getProcApptColor: ["GET", "/procapptcolors/{ProcApptColorNum}"],
   getProcButtonQuick: ["GET", "/procbuttonquicks/{ProcButtonQuickNum}"],
   getProcButtonWhole: ["GET", "/procbuttons/{ProcButtonNum}/Whole"],
   getProcCodeNote: ["GET", "/proccodenotes/{ProcCodeNoteNum}"],
@@ -4475,6 +4485,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updatePayorType: ["PUT", "/payortypes/{PayorTypeNum}"],
   updatePerioExam: ["PUT", "/perioexams/{PerioExamNum}"],
   updatePopup: ["PUT", "/popups/{PopupNum}"],
+  updateProcApptColor: ["PUT", "/procapptcolors/{ProcApptColorNum}"],
   updateProcButtonQuick: ["PUT", "/procbuttonquicks/{ProcButtonQuickNum}"],
   updateProcCodeNote: ["PUT", "/proccodenotes/{ProcCodeNoteNum}"],
   updateProcTP: ["PUT", "/proctps/{ProcTPNum}"],
