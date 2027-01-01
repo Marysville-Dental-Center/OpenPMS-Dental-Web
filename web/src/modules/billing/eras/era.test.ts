@@ -144,6 +144,24 @@ test("a claim on which this payment isn't entered says what insurance has paid o
   expect(one.linesToLook([{ ...typed, MatchKind: "Detached" }])).toEqual([]);
 });
 
+test("what is still to enter is said before the ERA is finalized", () => {
+  const sums = (InsPayAmt: number) => ({ InsPayEst: 0, InsPayAmt, WriteOffEst: 0, WriteOff: 0 });
+  const typed = eraClaim(11, { MatchKind: "Attached", Paid: 105.6, Sums: sums(94.6) });
+  const amounts = "The payer's message says 105.60, the claim has 94.60.";
+  expect(one.stillToEnter([entered])).toEqual([]);
+  expect(one.stillToEnter([entered, typed])).toEqual([
+    "1 claim is still to enter.",
+    `Model, Carla: 11.00 not on this claim. ${amounts}`,
+  ]);
+  // What is on it may be another ERA's: then how much of this one is missing can't be told.
+  const onTop = { ...typed, ClpSegmentIndex: 12, IsSupplemental: true };
+  expect(one.stillToEnter([typed, onTop, { ...typed, ClpSegmentIndex: 13, Sums: null }])).toEqual([
+    "3 claims are still to enter.",
+    `Model, Carla: 11.00 not on this claim. ${amounts}`,
+    `Model, Carla: ${amounts}`,
+  ]);
+});
+
 test("a button that is off says why", () => {
   expect(one.finalizeOff(era())).toBeNull();
   const status = (Status: string) => one.finalizeOff(era({ Summary: { Status } as never }));

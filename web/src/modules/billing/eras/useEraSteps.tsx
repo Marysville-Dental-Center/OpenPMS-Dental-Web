@@ -15,7 +15,7 @@ import { Panel } from "../../../ui/Panel";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { useGo, wordsFor } from "../parts";
-import { type Already, alreadyOf, alreadyText } from "./already";
+import { type Already, alreadyOf, alreadyText, enteredFromThis, hasUnattached } from "./already";
 import { sumOf } from "./amounts";
 import { ChooseClaim } from "./ChooseClaim";
 import { EnterPayment, type Given } from "./EnterPayment";
@@ -23,11 +23,27 @@ import { EraClaimDetails } from "./EraClaimDetails";
 import * as rules from "./era";
 import { leftLines, postedText } from "./list";
 
-const paidBefore: ReadonlySet<string> = new Set([
-  "era_claim_already_entered",
-  "era_same_payment_other_era",
-  "era_supplemental",
-]);
+const mostLines = 5;
+/** So many claims are read at most: mostly the first has something that is on no payment yet. */
+const mostRead = 20;
+/** Whether a new insurance payment would have nothing on it. False, too, where that isn't known: then the server decides. */
+export async function isAllOnPayments(
+  claims: readonly rules.EraClaim[],
+  missing: ReturnType<typeof useRights>["missing"],
+): Promise<boolean> {
+  const nums = new Set(
+    claims.flatMap(({ Claim, MatchKind }) => (Claim && MatchKind !== "Detached" ? [Claim.ClaimNum] : [])),
+  );
+  if (nums.size === 0 || nums.size > mostRead || missing("ClaimView").needs) return false;
+  for (const ClaimNum of nums) {
+    const answer = await askApi("getClaimEdit", { Path: { ClaimNum } }).catch(() => null);
+    const rows = answer?.data.ClaimProcs;
+    if (!rows || hasUnattached(rows)) return false;
+  }
+  return true;
+}
+
+const paidBefore: ReadonlySet<string> = new Set([enteredFromThis, "era_same_payment_other_era", "era_supplemental"]);
 
 function Details({ claim }: { claim: rules.EraClaim }) {
   const { close } = useSidePanel();
@@ -128,7 +144,7 @@ export function useEraSteps({
         return answered;
       },
       // Each of its questions is whether the money is on the claim already.
-      (code) => (paidBefore.has(code) ? alreadyText(already, says, says) : null),
+      (code) => (paidBefore.has(code) ? alreadyText(already, says, says, code === enteredFromThis) : null),
     );
     if (!saved.ok) throw saved.error;
     const after = nextOf(claims, ClpSegmentIndex);
@@ -267,8 +283,18 @@ export function useEraSteps({
       else tell({ kind: "done", text: lines.join(" ") });
     });
 
-  const finish = () =>
+  const finish = (era: rules.Era) =>
     run("finalize", async () => {
+      const claims = era.Message?.Claims ?? [];
+      if (await isAllOnPayments(claims, missing)) return setWrong(rules.nothingToFinalize);
+      const left = rules.stillToEnter(claims);
+      if (left.length > 0) {
+        const more = left.length - mostLines;
+        const lines = [...left.slice(0, mostLines), ...(more > 0 ? [`And ${more} more.`] : [])];
+        const text = lines.map((line) => <p key={line}>{line}</p>);
+        if (!(await ask({ title: "Finalize the payment anyway?", text, yes: "Yes", no: "No", isCareful: true })))
+          return;
+      }
       const { saved } = await saveAsking((Answers) =>
         finalize({ Path, Body: { Partial: true, ...(Object.keys(Answers).length > 0 && { Answers }) } }),
       );

@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { newer, savesMeanwhile } from "../../../app/colleague";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { era, eraClaim, matched, message } from "../eras/invented";
 import { Refusal } from "../made-up/billing.mjs";
 import { open } from "../testing";
 
@@ -110,7 +111,7 @@ test("a payment was typed before its ERA came: the three amounts stand in the qu
   await choose("Model, Carla", "Enter the payment");
   const question = await screen.findByRole("dialog");
   const words =
-    "50.00 was entered on this claim already, not from an ERA. With this payment it has 126.00; the payer's message says 76.00.";
+    "50.00 stands on this claim already, and Open PMS doesn't know from which ERA. With this payment it has 126.00; the payer's message says 76.00.";
   expect(question.textContent).toMatch(new RegExp(`${words}You are about to post supplemental payments`));
   expect(document.activeElement?.textContent).toBe("No");
   await expectNoAxeFaults();
@@ -149,6 +150,44 @@ test("typed from paper with another amount: it stands above the claims, whether 
   expect(within(row("Model, Carla")).getByText("No")).toBeTruthy();
   expect(within(row("Demo, Ines")).getByText("Yes")).toBeTruthy();
   await expectNoAxeFaults();
+});
+
+/** One claim, received, with 94.60 that somebody typed: the server would finalize the ERA. */
+const received = (ClaimPaymentNum: number | null) => (asked: { name: string }) => {
+  const Sums = { InsPayEst: 0, InsPayAmt: 94.6, WriteOffEst: 0, WriteOff: 0 };
+  const claim = eraClaim(10, { MatchKind: "Attached", Paid: 105.6, Claim: matched(501, { ClaimStatus: "R" }), Sums });
+  if (asked.name === "GET /etranss/700/Era") return era({ Message: message({ Claims: [claim] }) });
+  if (asked.name !== "GET /claims/501/Edit") return undefined;
+  return { ClaimNum: 501, ClaimProcs: [{ Status: "Received", InsPayAmt: 94.6, ClaimPaymentNum }] };
+};
+test("a claim is still to enter: finalizing asks first, and begins at No", async () => {
+  const { of } = open(one, { has, instead: received(null) });
+  await claims();
+  press("Finalize Payment");
+  const question = await screen.findByRole("dialog", { name: "Finalize the payment anyway?" });
+  expect(question.textContent).toContain(
+    "1 claim is still to enter.Model, Carla: 11.00 not on this claim. The payer's message says 105.60, the claim has 94.60.",
+  );
+  expect(document.activeElement?.textContent).toBe("No");
+  await expectNoAxeFaults();
+  press("No", question);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(of("POST /etranss/700/Finalize")).toHaveLength(0);
+  press("Finalize Payment");
+  press("Yes", await screen.findByRole("dialog"));
+  await waitFor(() => expect(of("POST /etranss/700/Finalize")).toHaveLength(1));
+});
+
+test("what was entered is on a payment already: there is nothing to finalize", async () => {
+  const { of } = open(one, { has, instead: received(77) });
+  await claims();
+  const button = screen.getByRole("button", { name: "Finalize Payment" });
+  await waitFor(() => expect(button.getAttribute("aria-disabled")).toBe("true"));
+  expect(document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+    "What was entered is on a payment already; there is nothing to finalize.",
+  );
+  fireEvent.click(button);
+  expect(of("POST /etranss/700/Finalize")).toHaveLength(0);
 });
 
 test("a claim without a match is picked, and a deductible goes on the row where one types", async () => {

@@ -280,6 +280,28 @@ export const linesToLook = (claims: readonly EraClaim[]): string[] =>
     return [`${nameText(claim.Patient)}: ${showMoney(gap.missing)} not on this claim. ${amounts}`];
   });
 
+/**
+ * What a person reads before an ERA is finalized on which claims are still to be entered: the server allows it where they are received. Nothing when all
+ * are entered. How much is missing is said only where no earlier payment stands on the claim, as that one may be another ERA's.
+ */
+export function stillToEnter(claims: readonly EraClaim[]): string[] {
+  const left = claims.filter((claim) => ["no", "part", "maybe"].includes(enteredOf(claim)));
+  if (left.length === 0) return [];
+  const lines = left.flatMap((claim) => {
+    if (togetherWith(claims, claim)[0]?.ClpSegmentIndex !== claim.ClpSegmentIndex || !claim.Sums) return [];
+    const paid = sumOf(togetherWith(claims, claim), "Paid");
+    const has = toCents(claim.Sums.InsPayAmt);
+    if (paid === null || has === paid) return [];
+    const missing = has < paid && !claim.IsSupplemental ? `${showMoney(paid - has)} not on this claim. ` : "";
+    return [
+      `${nameText(claim.Patient)}: ${missing}The payer's message says ${showMoney(paid)}, the claim has ${showMoney(has)}.`,
+    ];
+  });
+  return [left.length === 1 ? "1 claim is still to enter." : `${left.length} claims are still to enter.`, ...lines];
+}
+
+export const nothingToFinalize = "What was entered is on a payment already; there is nothing to finalize.";
+
 /** Why a button of the page is off, or null. */
 export function autoProcessOff({ AutoProcessRefusal }: Era): string | null {
   if (AutoProcessRefusal === "Status")

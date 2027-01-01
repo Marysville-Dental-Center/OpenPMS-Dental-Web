@@ -32,7 +32,7 @@ import { amountText, centsOf } from "./amounts";
 import { Table } from "./EraClaimDetails";
 import * as rules from "./era";
 import { statusText } from "./list";
-import { useEraSteps } from "./useEraSteps";
+import { isAllOnPayments, useEraSteps } from "./useEraSteps";
 import { missingToPost } from "./usePosting";
 
 export function OneEra({ EtransNum, set, words }: { EtransNum: number; set: string | undefined; words: Words }) {
@@ -116,6 +116,25 @@ const entered: Record<rules.Entered, { text: string; kind: MarkKind }> = {
   unmatched: { text: "No match", kind: "danger" },
 };
 
+/** Looked at where the server would finalize it: the button is closed when a new payment would have nothing on it. */
+function useIsNothingLeft(era: rules.Era, claims: readonly rules.EraClaim[]): boolean {
+  const { missing } = useRights();
+  const [found, setFound] = useState<{ of: unknown; is: boolean }>();
+  const isOpen = rules.finalizeOff(era) === null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what somebody may do stays as it is while the page is open
+  useEffect(() => {
+    let isGone = false;
+    if (isOpen)
+      void isAllOnPayments(claims, missing).then((is) => {
+        if (!isGone) setFound({ of: claims, is });
+      });
+    return () => {
+      isGone = true;
+    };
+  }, [isOpen, claims]);
+  return isOpen && found?.of === claims && found.is;
+}
+
 function Shown({
   era,
   message,
@@ -138,7 +157,8 @@ function Shown({
   const { open, close } = useSidePanel();
   const steps = useEraSteps({ EtransNum, TransactionSet: set, words, reread, onDeleted });
   const status = era.Summary?.Status;
-  const finalizeOff = rules.finalizeOff(era);
+  const isNothingLeft = useIsNothingLeft(era, message.Claims);
+  const finalizeOff = rules.finalizeOff(era) ?? (isNothingLeft ? rules.nothingToFinalize : null);
   const needsToPost = missingToPost(missing, today, words.isOn("ShowAutoDeposit"));
   const postOff = rules.autoProcessOff(era);
   const unread = rules.unreadOf(message);
@@ -173,7 +193,7 @@ function Shown({
             <Button
               kind="primary"
               busy={steps.busy === "finalize"}
-              onPress={() => void steps.finish()}
+              onPress={() => void steps.finish(era)}
               {...(finalizeOff ? { why: finalizeOff } : missing("InsPayCreate", { day: today }))}
             >
               Finalize Payment

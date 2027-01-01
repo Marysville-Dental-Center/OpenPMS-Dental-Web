@@ -22,7 +22,7 @@ import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { wordsFor } from "../parts";
 import tables from "../Tables.module.css";
-import { type Already, alreadyText } from "./already";
+import { type Already, alreadyText, enteredFromThis } from "./already";
 import { amountText, sumOf } from "./amounts";
 import { EraClaimDetails, Table } from "./EraClaimDetails";
 import * as entry from "./entry";
@@ -150,7 +150,12 @@ export function EnterPayment(props: Entering) {
     if (isSure && isFine()) change(entry.withUnpaidWrittenOff(rows));
   };
   const notice = entry.notice(rows, window);
-  const before = alreadyText(props.already, entry.addedBy(rows), sumOf(window.claims, "Paid"));
+  const before = alreadyText(
+    props.already,
+    entry.addedBy(rows),
+    sumOf(window.claims, "Paid"),
+    enteredFromThis in props.given,
+  );
   const patient = preview.Patient ? nameOf(preview.Patient) : "";
   const toggle = (extra: Extra) =>
     setExtras(extras.includes(extra) ? extras.filter((one) => one !== extra) : [...extras, extra]);
