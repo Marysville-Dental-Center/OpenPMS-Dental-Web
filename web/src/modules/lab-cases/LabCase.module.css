@@ -1,0 +1,307 @@
+.page {
+  /* What only readers hear stands within it, and so scrolls with it */
+  position: relative;
+  padding: 0 var(--page-side) var(--page-side);
+  container: case / inline-size;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(19rem, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+@container case (max-width: 62rem) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.inPanel {
+  /* What only readers hear stands within it, and so scrolls with it */
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+/* ---- Four steps, with a line from one to the next ---- */
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11.25rem, 100%), 1fr));
+  gap: var(--space-3) 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.steps li:not(:last-child)::before {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.5rem;
+  left: 2.25rem;
+  height: 2px;
+  background: var(--face);
+  content: "";
+}
+
+.sign {
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 2px solid var(--stroke-strong);
+  border-radius: 50%;
+}
+
+[data-done] > .sign {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.time {
+  min-height: var(--control);
+  padding: 0 0.4375rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.time:hover {
+  border-color: var(--stroke-strong-hover);
+}
+
+.time:disabled {
+  background: var(--surface-subtle);
+  cursor: default;
+}
+
+.time[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+
+.edit,
+.due,
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.edit {
+  padding: var(--space-3);
+  border-radius: var(--corner-field);
+  background: var(--surface-subtle);
+}
+
+.due > p {
+  align-self: center;
+  margin: 0;
+}
+
+.moment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.moment > * {
+  width: 10.5rem;
+}
+
+/* ---- Products ---- */
+
+.scroller {
+  position: relative;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table :is(th, td) {
+  height: var(--control);
+  padding: 0.125rem var(--space-2);
+  border-top: 1px solid var(--gridline);
+  font-weight: 400;
+  text-align: left;
+}
+
+.table th {
+  border-top: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.table :is(th, td):last-child {
+  width: 1%;
+  padding-right: 0;
+}
+
+.product {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--corner-field);
+  background: var(--surface-subtle);
+}
+
+.product p {
+  margin: 0;
+}
+
+/* ---- The visit ---- */
+
+.visit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.visit + .visit {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--gridline);
+}
+
+.visit > div {
+  display: grid;
+  justify-items: start;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: var(--bold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* ---- The list ---- */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 0;
+  padding: 0 var(--page-side) var(--space-4);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.grid {
+  display: flex;
+  flex: 0 1 auto;
+  min-height: 11rem;
+}
+
+/* Within a cell, whose line is as high as its row */
+.pair {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  line-height: var(--line);
+  vertical-align: top;
+}
+
+.pair button {
+  min-height: calc(var(--control) * 0.85);
+}
+
+/* ---- Choosing for an appointment ---- */
+
+.choices {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choices label,
+.choices button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choices button {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.choices label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+}
+
+.choices span {
+  display: grid;
+}
+
+.choices small {
+  overflow-wrap: anywhere;
+  color: var(--text-secondary);
+}
+
+/* ---- A laboratory's services ---- */
+
+.service {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem 5.5rem auto;
+  align-items: end;
+  gap: var(--space-2);
+}

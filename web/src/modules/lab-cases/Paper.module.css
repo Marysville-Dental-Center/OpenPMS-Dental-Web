@@ -1,0 +1,37 @@
+/* On the screen there is nothing of it, and on the paper nothing else. */
+.paper {
+  display: none;
+}
+
+@media print {
+  :global(body:has([data-paper]) > :not([data-paper])) {
+    display: none;
+  }
+
+  .paper {
+    display: block;
+    color: var(--drawn-line);
+    font-size: 9pt;
+  }
+
+  .paper h1 {
+    font-size: 13pt;
+    text-align: center;
+  }
+
+  .paper table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .paper tr {
+    break-inside: avoid;
+  }
+
+  .paper :is(th, td) {
+    padding: 2pt 4pt;
+    border-bottom: 0.5pt solid var(--stroke);
+    text-align: left;
+    vertical-align: top;
+  }
+}

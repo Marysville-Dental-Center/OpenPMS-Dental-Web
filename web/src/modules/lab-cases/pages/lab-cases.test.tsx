@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The pages in the frame: the list with its steps, one case, the panel that other pages open, and the laboratories.
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { open, refuse } from "../testing";
+
+giveSizes();
+afterEach(() => vi.unstubAllGlobals());
+
+type Inside = ReturnType<typeof within>;
+const click = (element: HTMLElement) => act(async () => void fireEvent.click(element));
+const press = (name: string | RegExp, inside: Inside = screen as never) => click(inside.getByRole("button", { name }));
+const rowOf = (patient: string) =>
+  within(screen.getByRole("gridcell", { name: patient }).closest("[role=row]") as HTMLElement);
+const panel = async (name: string | RegExp) => within(await screen.findByRole("complementary", { name }));
+const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
+const sent = (one: { body: unknown } | undefined) => one?.body;
+
+test("the list: what is open, which case should be here, and when each is due", async () => {
+  const { of } = open("/lab-cases");
+  await screen.findByRole("grid", { name: "Lab cases" });
+  const [asked] = of("GET /labcases/ByAppointment");
+  expect(asked?.query.get("WithUnattached")).toBe("true");
+  expect(asked?.query.get("WithCompleted")).toBe("false");
+  // The one of no visit isn't hidden: it is counted.
+  expect(screen.getByRole("radio", { name: "Without a visit 1" })).toBeTruthy();
+  expect(screen.queryByRole("gridcell", { name: "Test, Gina" })).toBeNull();
+  const late = rowOf("Specimen, Gina");
+  expect(late.getByText("Not here")).toBeTruthy();
+  await waitFor(() => expect(late.getByRole("gridcell", { name: "12/31/2026" })).toBeTruthy());
+  await expectNoAxeFaults();
+  await click(screen.getByRole("radio", { name: "All" }));
+  expect(await screen.findByRole("gridcell", { name: "Test, Gina" })).toBeTruthy();
+  expect(location.search).toBe("?view=all");
+});
+
+test("Received in one click: with the version of this moment, every product named, and Undo", async () => {
+  const { of } = open("/lab-cases");
+  await screen.findByRole("grid", { name: "Lab cases" });
+  await press("Received", rowOf("Specimen, Gina"));
+  await screen.findByText("Specimen, Gina: Received.");
+  const [save] = of("POST /labcases/Save");
+  expect(save?.headers.get("If-Match")).toBe('"c1"');
+  expect(save?.headers.get("Idempotency-Key")).toBeTruthy();
+  expect(sent(save)).toEqual({ LabCaseNum: 2, DateTimeRecd: "2026-12-31T09:08:00-08:00", Products: [] });
+  await waitFor(() => expect(rowOf("Specimen, Gina").queryByText("Not here")).toBeNull());
+  await press("Undo");
+  await screen.findByText("Specimen, Gina: taken back.");
+  expect(sent(of("POST /labcases/Save")[1])).toMatchObject({ LabCaseNum: 2, DateTimeRecd: null });
+});
+
+test("on an upright tablet the steps stand beside the patient", async () => {
+  const heads = () => screen.getAllByRole("columnheader").map((one) => one.textContent);
+  open("/lab-cases");
+  await screen.findByRole("grid", { name: "Lab cases" });
+  expect(heads().slice(0, 4)).toEqual(["Appt Date Time", "Patient", "Procedures", "Due"]);
+  vi.stubGlobal("matchMedia", (media: string) => ({
+    media,
+    matches: true,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  open("/lab-cases");
+  await screen.findByRole("grid", { name: "Lab cases" });
+  expect(heads().slice(0, 4)).toEqual(["Appt Date Time", "Patient", "Status", "Next step"]);
+});
+
+test("a step that somebody else has marked already isn't written over", async () => {
+  const { of } = open("/lab-cases", {
+    instead: ({ name }) =>
+      name === "GET /labcases/2/Edit"
+        ? { LabCase: { LabCaseNum: 2, DateTimeRecd: "2026-12-31T08:00:00-08:00", Products: [], ETag: '"x"' } }
+        : undefined,
+  });
+  await screen.findByRole("grid", { name: "Lab cases" });
+  await press("Received", rowOf("Specimen, Gina"));
+  await screen.findByText(/somebody else has marked this already/);
+  expect(of("POST /labcases/Save")).toHaveLength(0);
+});
+
+test("Print puts the list alone on paper, and the audit trail has a line", async () => {
+  const printed = vi.fn(() => expect(document.querySelectorAll("[data-paper] tbody tr")).toHaveLength(4));
+  vi.stubGlobal("print", printed);
+  const { of } = open("/lab-cases");
+  await screen.findByRole("grid", { name: "Lab cases" });
+  await press("Print");
+  expect(printed).toHaveBeenCalled();
+  await waitFor(() =>
+    expect(sent(of("POST /audit/trail/Printing")[0])).toEqual({ Kind: "LabCases", Action: "Printed" }),
+  );
+  expect(document.querySelector("[data-paper]")).toBeNull();
+});
+
+test("one case: a step with Now, the due date by turnaround, Detach, and only that is saved", async () => {
+  const { of } = open("/lab-cases/1");
+  const tracking = within(await screen.findByRole("region", { name: "Tracking" }));
+  expect(tracking.getByText("One day before the visit. It came in time.")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Ines Demo" }).getAttribute("href")).toBe("/patients/912");
+  await expectNoAxeFaults();
+  await press("Now for Quality Checked", tracking);
+  expect(tracking.getByRole("button", { name: "12/31/2026 9:08 AM" })).toBeTruthy();
+  const turnaround = (await tracking.findByLabelText("Set Due Date")) as HTMLSelectElement;
+  type(turnaround, [...turnaround.options].find((one) => one.text === "Sample crown, 7")?.value ?? "");
+  await waitFor(() => expect((tracking.getByLabelText("Date Due") as HTMLInputElement).value).toBe("01/11/2027"));
+  await press("Detach Planned Appt");
+  await press("Save");
+  await screen.findByText("The lab case is saved.");
+  const [save] = of("POST /labcases/Save");
+  expect(sent(save)).toEqual({
+    LabCaseNum: 1,
+    DateTimeChecked: "2026-12-31T09:08:00-08:00",
+    DateTimeDue: "2027-01-11T17:00:00-08:00",
+    PlannedAptNum: null,
+    Products: [{ LabCaseProductNum: expect.any(Number) }],
+  });
+  // The next save goes with the new version.
+  await press("Detach Appointment");
+  await press("Save");
+  await waitFor(() => expect(of("POST /labcases/Save")).toHaveLength(2));
+  expect(of("POST /labcases/Save")[1]?.headers.get("If-Match")).toBe('"c2"');
+});
+
+test("a product that was added isn't added again by the next save", async () => {
+  const { of } = open("/lab-cases/1");
+  await press("Add product", within(await screen.findByRole("region", { name: "Products" })));
+  await press("Take over");
+  expect(screen.getByText("Enter the material, shade, teeth or notes of the product.")).toBeTruthy();
+  type(screen.getByLabelText("Material"), "Made-up metal");
+  await press("Take over");
+  await press("Save");
+  await waitFor(() => expect(of("POST /labcases/Save")).toHaveLength(1));
+  expect(of("POST /labcases/Save")[0]?.body.Products[1]).toMatchObject({ Material: "Made-up metal" });
+  await screen.findByText("The lab case is saved.");
+  type(screen.getByLabelText("Invoice Number"), "MU-1");
+  await press("Save");
+  await waitFor(() => expect(of("POST /labcases/Save")).toHaveLength(2));
+  expect(of("POST /labcases/Save")[1]?.body.Products).toEqual([
+    { LabCaseProductNum: expect.any(Number) },
+    { LabCaseProductNum: expect.any(Number) },
+  ]);
+});
+
+test("somebody else changed it: what one typed stays, and a person saves again", async () => {
+  let count = 0;
+  const { of } = open("/lab-cases/2", {
+    instead: ({ name }) => {
+      if (name !== "POST /labcases/Save" || count++ > 0) return undefined;
+      throw refuse(412, "precondition_failed");
+    },
+  });
+  await screen.findByRole("region", { name: "Order" });
+  type(screen.getByLabelText("Instructions"), "Mine");
+  await press("Save");
+  expect((await screen.findByRole("alert")).textContent).toContain("Someone else changed this just now");
+  expect((screen.getByLabelText("Instructions") as HTMLTextAreaElement).value).toBe("Mine");
+  await press("Save");
+  await screen.findByText("The lab case is saved.");
+  expect(of("POST /labcases/Save")).toHaveLength(2);
+});
+
+test("Delete: refused beforehand with a slip, asked about without one", async () => {
+  const { of } = open("/lab-cases/4");
+  await screen.findByRole("region", { name: "Order" });
+  await press("More for this lab case");
+  expect(screen.getByRole("menuitem", { name: /Delete/ }).textContent).toContain("lab slip is still attached");
+  const other = open("/lab-cases/3");
+  await screen.findByRole("region", { name: "Order" });
+  await press("More for this lab case");
+  await click(screen.getByRole("menuitem", { name: /Delete/ }));
+  await press("Delete", within(await screen.findByRole("dialog", { name: "Delete Lab Case?" })));
+  await screen.findByRole("grid", { name: "Lab cases" });
+  expect(other.of("DELETE /labcases/3")[0]?.headers.get("If-Match")).toBe('"c1"');
+  expect(of("DELETE /labcases/4")).toHaveLength(0);
+});
+
+test("without the patient, or without a permission, one can only look", async () => {
+  open("/lab-cases/2", { has: ["Setup"] });
+  expect(await screen.findByText(/You need the permission/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  open("/lab-cases/99");
+  expect(await screen.findByText("Lab case no longer exists.")).toBeTruthy();
+});
+
+test("the laboratories: a service is added with its days, and the whole goes back", async () => {
+  const { of } = open("/lists/laboratories");
+  await screen.findByRole("grid", { name: "Laboratories" });
+  fireEvent.doubleClick(screen.getByRole("gridcell", { name: "Example Lab" }));
+  const edit = await panel("Edit Laboratory");
+  await press("Add", edit);
+  await press("Save", edit);
+  expect(edit.getByText("Actual Days cannot be zero.")).toBeTruthy();
+  type(edit.getAllByLabelText("Service Description").at(-1) as HTMLElement, "Made-up repair");
+  type(edit.getAllByLabelText("Actual Days").at(-1) as HTMLElement, "2");
+  await expectNoAxeFaults();
+  await press("Save", edit);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  const [save] = of("POST /laboratories/Save");
+  expect(save?.headers.get("If-Match")).toBe('"l1"');
+  expect(save?.body).toEqual({
+    LaboratoryNum: 1,
+    Turnarounds: [
+      { LabTurnaroundNum: 1, Description: "Sample crown", DaysPublished: 5, DaysActual: 7 },
+      { LabTurnaroundNum: 2, Description: "Made-up night guard", DaysPublished: 0, DaysActual: 3 },
+      { Description: "Made-up repair", DaysPublished: 0, DaysActual: 2 },
+    ],
+  });
+});

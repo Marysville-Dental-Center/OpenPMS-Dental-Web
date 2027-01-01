@@ -7,6 +7,7 @@ assignCommCallNumber
 attachClaimsToClaimPayment
 attachEob
 attachEraClaim
+attachLabCases
 autoProcessEra
 breakAppointment
 cancelClearinghouseMailing
@@ -92,6 +93,8 @@ deleteImageAdjustPreset
 deleteImageAnalysis
 deleteImageDraw
 deleteIntervention
+deleteLabCase
+deleteLaboratory
 deleteMedicationPat
 deletePatField
 deletePatRestriction
@@ -170,6 +173,9 @@ getImageAdjustPreset
 getImageDraw
 getImagesModule
 getInsPlansToChoose
+getLabCaseEdit
+getLabTurnaroundDueDate
+getLaboratoryWhole
 getMedicalHistory
 getMedication
 getMountThumbnail
@@ -244,6 +250,9 @@ listGroupPermissions
 listImageAdjustPresets
 listInsurancePayments
 listLabCases
+listLabCasesShown
+listLabTurnarounds
+listLaboratories
 listLoincs
 listOutstandingClaims
 listPatRestrictions
@@ -311,6 +320,8 @@ saveChartView
 saveClaimEdit
 saveDeposit
 saveImageAdjustments
+saveLabCase
+saveLaboratory
 saveMedicalHistory
 savePatientEdit
 savePerioExam

@@ -7,6 +7,7 @@ POST	/comm/calls/{CallNum}/AssignNumber	assignCommCallNumber	save
 POST	/claimpayments/{ClaimPaymentNum}/Attach	attachClaimsToClaimPayment	save
 POST	/eobattaches/Files	attachEob	file
 POST	/etranss/{EtransNum}/AttachClaim	attachEraClaim	save
+POST	/labcases/Attach	attachLabCases	save
 POST	/etranss/{EtransNum}/AutoProcess	autoProcessEra	save
 POST	/appointments/{AptNum}/Break	breakAppointment	save
 POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
@@ -92,6 +93,8 @@ DELETE	/imageadjustpresets/{ImageAdjustPresetNum}	deleteImageAdjustPreset	save
 DELETE	/documents/{DocNum}/Analysis	deleteImageAnalysis	save
 DELETE	/imagedraws/{ImageDrawNum}	deleteImageDraw	save
 DELETE	/interventions/{InterventionNum}	deleteIntervention	save
+DELETE	/labcases/{LabCaseNum}	deleteLabCase	save
+DELETE	/laboratories/{LaboratoryNum}	deleteLaboratory	save
 DELETE	/medicationpats/{MedicationPatNum}	deleteMedicationPat	save
 DELETE	/patfields/{PatFieldNum}	deletePatField	save
 DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
@@ -170,6 +173,9 @@ GET	/imageadjustpresets/{ImageAdjustPresetNum}	getImageAdjustPreset	read
 GET	/imagedraws/{ImageDrawNum}	getImageDraw	read
 GET	/imagesmodules/{PatNum}	getImagesModule	read
 GET	/patients/{PatNum}/InsPlansToChoose	getInsPlansToChoose	read
+GET	/labcases/{LabCaseNum}/Edit	getLabCaseEdit	read
+GET	/labturnarounds/{LabTurnaroundNum}/DueDate	getLabTurnaroundDueDate	read
+GET	/laboratories/{LaboratoryNum}/Whole	getLaboratoryWhole	read
 GET	/chartmodules/{PatNum}/MedicalHistory	getMedicalHistory	read
 GET	/medications/{MedicationNum}	getMedication	read
 GET	/mounts/{MountNum}/Thumbnail	getMountThumbnail	read
@@ -244,6 +250,9 @@ GET	/grouppermissions	listGroupPermissions	read
 GET	/imageadjustpresets	listImageAdjustPresets	read
 GET	/claimpayments/List	listInsurancePayments	read
 GET	/labcases	listLabCases	read
+GET	/labcases/ByAppointment	listLabCasesShown	read
+GET	/labturnarounds	listLabTurnarounds	read
+GET	/laboratories	listLaboratories	read
 GET	/loincs	listLoincs	read
 GET	/claims/Outstanding	listOutstandingClaims	read
 GET	/patrestrictions	listPatRestrictions	read
@@ -311,6 +320,8 @@ POST	/chartviews/Save	saveChartView	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
 POST	/deposits/Save	saveDeposit	save
 POST	/documents/Adjustments	saveImageAdjustments	save
+POST	/labcases/Save	saveLabCase	save
+POST	/laboratories/Save	saveLaboratory	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 POST	/patients/{PatNum}/Save	savePatientEdit	save
 PUT	/perioexams/{PerioExamNum}/Measures	savePerioExam	save

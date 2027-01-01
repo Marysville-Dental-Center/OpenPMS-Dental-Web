@@ -401,7 +401,23 @@ export interface Schemas {
   InterventionCreate: { PatNum: number | null; ProvNum?: number | null; CodeValue: string; CodeSystem: string; Note?: string; DateEntry?: string | null; CodeSet?: Schemas["InterventionCodeSet"]; IsPatDeclined?: boolean };
   InterventionUpdate: { ProvNum?: number | null; CodeValue?: string; CodeSystem?: string; Note?: string; DateEntry?: string | null; CodeSet?: Schemas["InterventionCodeSet"]; IsPatDeclined?: boolean };
   LabCase: { LabCaseNum?: number; PatNum?: number | null; LaboratoryNum?: number | null; AptNum?: number | null; PlannedAptNum?: number | null; DateTimeDue?: string | null; DateTimeCreated?: string | null; DateTimeSent?: string | null; DateTimeRecd?: string | null; DateTimeChecked?: string | null; ProvNum?: number | null; Instructions?: string; LabFee?: number; DateTStamp?: string | null; InvoiceNum?: string };
+  LabCaseAppointment: { AptNum: number; AptStatus: Schemas["ApptStatus"]; AptDateTime: string | null; ProcDescript: string };
+  LabCaseEditWindow: { LabCase: (Schemas["LabCaseWhole"]) & ({ ETag: string }); Patient: { PatNum: number; LName: string; FName: string; MiddleI: string; Preferred: string } | null; Appointment: Schemas["LabCaseAppointment"] | null; PlannedAppointment: Schemas["LabCaseAppointment"] | null; LabSlipSheetNum: number | null; Glidewell: Schemas["LabCaseGlidewell"] | null; Covers: Schemas["Covers"] };
+  LabCaseGlidewell: { Accounts: Array<{ GlidewellAcctNum: number; AccountNumber: string; ProvNums: Array<number> }>; Sent: { GlidewellAcctNum: number; Scanner: "ITero" | "Medit"; OrderStatus: "Initialized" | "Received" | "InProgress" | "OnHold" | "Shipped" | "Cancelled" | "CreditPending" | "Credited" | null; VendorRxId: string; IsAnswerReadable: boolean; VendorOrderId: string; OutboundCarrier: string; OutboundTrackingNumber: string; Products: string; Shade: string; ToothRange: string; Notes: string } | null };
   LabCaseList: { Items: Array<Schemas["LabCase"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  LabCaseProduct: { LabCaseProductNum?: number; LabCaseNum?: number | null; PatNum?: number | null; Material?: string; Shade?: string; ToothRange?: string; Notes?: string };
+  LabCaseProductSave: { LabCaseProductNum?: number | null; Material?: string; Shade?: string; ToothRange?: string; Notes?: string };
+  LabCaseSave: { LabCaseNum?: number | null; LaboratoryNum?: number | null; AptNum?: number | null; PlannedAptNum?: number | null; DateTimeDue?: string | null; DateTimeCreated?: string | null; DateTimeSent?: string | null; DateTimeRecd?: string | null; DateTimeChecked?: string | null; ProvNum?: number | null; Instructions?: string; LabFee?: number; InvoiceNum?: string; PatNum?: number; Products: Array<Schemas["LabCaseProductSave"]> };
+  LabCaseShown: { LabCaseNum: number; ETag: string; PatNum: number | null; LName: string; FName: string; MiddleI: string; Preferred: string; AptNum: number | null; AptStatus: Schemas["ApptStatus"] | null; AptDateTime: string | null; AptClinicNum: number | null; Op: number | null; ProcDescript: string; LaboratoryNum: number | null; LaboratoryName: string; LaboratoryPhone: string; DateTimeSent: string | null; DateTimeRecd: string | null; DateTimeChecked: string | null; Instructions: string };
+  LabCaseWhole: (Schemas["LabCase"]) & ({ Products?: Array<Schemas["LabCaseProduct"]> });
+  LabCasesShown: { Items: Array<Schemas["LabCaseShown"]>; Next: Schemas["NextLink"]; Count: number; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
+  LabTurnaround: { LabTurnaroundNum?: number; LaboratoryNum?: number | null; Description?: string; DaysPublished?: number; DaysActual?: number };
+  LabTurnaroundList: { Items: Array<Schemas["LabTurnaround"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  LabTurnaroundSave: { LabTurnaroundNum?: number | null; Description?: string; DaysPublished?: number; DaysActual?: number };
+  Laboratory: { LaboratoryNum?: number; Description?: string; Phone?: string; Notes?: string; Slip?: number | null; Address?: string; City?: string; State?: string; Zip?: string; Email?: string; WirelessPhone?: string; IsHidden?: boolean };
+  LaboratoryList: { Items: Array<Schemas["Laboratory"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  LaboratorySave: { LaboratoryNum?: number | null; Description?: string; Phone?: string; Notes?: string; Slip?: number | null; Address?: string; City?: string; State?: string; Zip?: string; Email?: string; WirelessPhone?: string; IsHidden?: boolean; Turnarounds: Array<Schemas["LabTurnaroundSave"]> };
+  LaboratoryWhole: (Schemas["Laboratory"]) & ({ Turnarounds?: Array<Schemas["LabTurnaround"]> });
   LegacyClaimFile: { ClaimNum: number | null; Text: string };
   LegacyClaimSend: { LegacySendNum: number; State: Schemas["LegacySendState"]; ClearinghouseNum: number; BatchNumber: number; Context: "SendClaims" | "EditClaim" | "Predetermination"; IsResend: boolean; UserNum: number; UserName?: string | null; ComputerName: string; DateTimeBegun: string; DateTimeExpected: string; HandedOver?: "Answered" | "FileWritten" | "ProgramStarted" | null; HasMessageText?: boolean; Claims: Array<{ ClaimNum: number; PatNum?: number; State: Schemas["LegacySendState"]; EtransNum?: number | null; SecDateTEdit?: string | null; DateTimeSettled?: string | null; SettledBy?: "Result" | "Evidence" | "Person" | "Interrupted" | null; Reason?: string | null }>; NextInsuranceClaimNums?: Array<number>; References?: Array<Schemas["RecordReference"]>; Files?: Array<Schemas["LegacyClaimFile"]>; SignIn?: Schemas["LegacySignIn"]; Connection?: Schemas["LegacyConnection"] };
   LegacyConnection: { Description: string; CommBridge: Schemas["ClearinghouseBridge"] | null; Eformat: Schemas["ElectronicClaimFormat"] | null; ExportPath: string; ResponsePath: string; ClientProgram: string; ISA08: string; ISA15: string; IsClaimExportAllowed: boolean; IsEraDownloadAllowed: Schemas["EraBehaviors"] | null; IsAttachmentSendAllowed: boolean; EnableXConnect: boolean };
@@ -764,6 +780,7 @@ export interface Operations {
   attachClaimsToClaimPayment: { Path: { ClaimPaymentNum: number }; Body: { ClaimNums: Array<number> }; Answer: Schemas["ClaimPayment"] };
   attachEob: { Body: FormData; Answer: Schemas["EobAttach"] };
   attachEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; ClaimIdentifier?: string | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  attachLabCases: { Body: { LabCaseNums: Array<number>; AptNum?: number | null; PlannedAptNum?: number | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   autoProcessEra: { Path: { EtransNum: number }; Answer: { Status?: Schemas["X835Status"]; Note?: string; ClaimPaymentNum?: number | null; DepositNum?: number | null; PaymentFinalizationError?: string | null; Posted: Array<number>; Left: Array<{ ClpSegmentIndex: number; ClaimNum?: number | null; Reason: string }> } };
   breakAppointment: { Path: { AptNum: number }; Body: { Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; Note?: string; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   cancelClearinghouseMailing: { Path: { MailingNum: number }; Body?: { Reason?: string }; Answer: Schemas["ClearinghouseMailing"] };
@@ -849,6 +866,8 @@ export interface Operations {
   deleteImageAnalysis: { Path: { DocNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteImageDraw: { Path: { ImageDrawNum: number }; Answer: undefined };
   deleteIntervention: { Path: { InterventionNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteLabCase: { Path: { LabCaseNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteLaboratory: { Path: { LaboratoryNum: number }; Answer: undefined };
   deleteMedicationPat: { Path: { MedicationPatNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePatField: { Path: { PatFieldNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePatRestriction: { Path: { PatRestrictionNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -927,6 +946,9 @@ export interface Operations {
   getImageDraw: { Path: { ImageDrawNum: number }; Answer: Schemas["ImageDraw"] };
   getImagesModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["ImagesModulePart"]>; DocNum?: number; MountNum?: number }; Answer: Schemas["ImagesModule"] };
   getInsPlansToChoose: { Path: { PatNum: number }; Query?: { ForForm?: boolean }; Answer: Schemas["InsPlansToChoose"] };
+  getLabCaseEdit: { Path: { LabCaseNum: number }; Answer: Schemas["LabCaseEditWindow"] };
+  getLabTurnaroundDueDate: { Path: { LabTurnaroundNum: number }; Query?: { DateSent?: string; ClinicNum?: number }; Answer: { DateTimeDue: string } };
+  getLaboratoryWhole: { Path: { LaboratoryNum: number }; Answer: Schemas["LaboratoryWhole"] };
   getMedicalHistory: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["MedicalHistoryPart"]> }; Answer: Schemas["MedicalHistory"] };
   getMedication: { Path: { MedicationNum: number }; Answer: Schemas["Medication"] };
   getMountThumbnail: { Path: { MountNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
@@ -1001,6 +1023,9 @@ export interface Operations {
   listImageAdjustPresets: { Query?: { Offset?: number; Limit?: number; IsHidden?: boolean }; Answer: Schemas["ImageAdjustPresetList"] };
   listInsurancePayments: { Query: { DateFrom: string; DateTo: string; ClinicNum?: number; PayGroup?: number; ItemsBefore?: string }; Answer: Schemas["InsurancePaymentList"] };
   listLabCases: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; LaboratoryNum?: number; AptNum?: number; PlannedAptNum?: number; ProvNum?: number; DueFrom?: string; DueTo?: string; Open?: boolean }; Answer: Schemas["LabCaseList"] };
+  listLabCasesShown: { Query?: { DateFrom?: string; DateTo?: string; WithCompleted?: boolean; WithUnattached?: boolean; ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["LabCasesShown"] };
+  listLabTurnarounds: { Query?: { Offset?: number; Limit?: number; LaboratoryNum?: number }; Answer: Schemas["LabTurnaroundList"] };
+  listLaboratories: { Query?: { Offset?: number; Limit?: number; IsHidden?: boolean }; Answer: Schemas["LaboratoryList"] };
   listLoincs: { Query?: { Offset?: number; Limit?: number; LoincCode?: string; ClassType?: string; Search?: string; LoincCodes?: Array<string> }; Answer: Schemas["LoincList"] };
   listOutstandingClaims: { Query?: { CarrierName?: string; PatName?: string; ClaimIdentifier?: string; ItemsBefore?: string }; Answer: Schemas["OutstandingClaimList"] };
   listPatRestrictions: { Query?: { Offset?: number; Limit?: number; PatNum?: number; PatRestrictType?: Schemas["PatRestrict"] }; Answer: Schemas["PatRestrictionList"] };
@@ -1068,6 +1093,8 @@ export interface Operations {
   saveClaimEdit: { Path: { ClaimNum: number }; Query?: { Context?: "NextInsuranceRecalc" }; Body: Schemas["ClaimEditSave"]; Answer: Schemas["Claim"] };
   saveDeposit: { Body: Schemas["DepositSave"]; Answer: Schemas["DepositSaved"] };
   saveImageAdjustments: { Body: { Items: Array<Schemas["ImageAdjustment"]> }; Answer: Schemas["ImageAdjustmentsSaved"] };
+  saveLabCase: { Body: Schemas["LabCaseSave"]; Answer: Schemas["LabCaseWhole"] };
+  saveLaboratory: { Body: Schemas["LaboratorySave"]; Answer: Schemas["LaboratoryWhole"] };
   saveMedicalHistory: { Path: { PatNum: number }; Body: { SmokingSnoMed?: string; Premed?: boolean; MedUrgNote?: string; Medical?: string; Service?: string; MedicalComp?: string; MedsDocumented?: boolean | null }; Answer: { EhrMeasureEventNum?: number | null; MedsNotRecorded: boolean } };
   savePatientEdit: { Path: { PatNum: number }; Body: Schemas["PatientEditSave"]; Answer: Schemas["PatientEdit"] };
   savePerioExam: { Path: { PerioExamNum: number }; Body: { Measures: Array<Schemas["PerioReading"]>; Note?: string }; Answer: Schemas["PerioExamWhole"] };
@@ -1179,6 +1206,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   attachClaimsToClaimPayment: ["POST", "/claimpayments/{ClaimPaymentNum}/Attach"],
   attachEob: ["POST", "/eobattaches/Files"],
   attachEraClaim: ["POST", "/etranss/{EtransNum}/AttachClaim"],
+  attachLabCases: ["POST", "/labcases/Attach"],
   autoProcessEra: ["POST", "/etranss/{EtransNum}/AutoProcess"],
   breakAppointment: ["POST", "/appointments/{AptNum}/Break"],
   cancelClearinghouseMailing: ["POST", "/clearinghouse/mailings/{MailingNum}/Cancel"],
@@ -1264,6 +1292,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteImageAnalysis: ["DELETE", "/documents/{DocNum}/Analysis"],
   deleteImageDraw: ["DELETE", "/imagedraws/{ImageDrawNum}"],
   deleteIntervention: ["DELETE", "/interventions/{InterventionNum}"],
+  deleteLabCase: ["DELETE", "/labcases/{LabCaseNum}"],
+  deleteLaboratory: ["DELETE", "/laboratories/{LaboratoryNum}"],
   deleteMedicationPat: ["DELETE", "/medicationpats/{MedicationPatNum}"],
   deletePatField: ["DELETE", "/patfields/{PatFieldNum}"],
   deletePatRestriction: ["DELETE", "/patrestrictions/{PatRestrictionNum}"],
@@ -1342,6 +1372,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getImageDraw: ["GET", "/imagedraws/{ImageDrawNum}"],
   getImagesModule: ["GET", "/imagesmodules/{PatNum}"],
   getInsPlansToChoose: ["GET", "/patients/{PatNum}/InsPlansToChoose"],
+  getLabCaseEdit: ["GET", "/labcases/{LabCaseNum}/Edit"],
+  getLabTurnaroundDueDate: ["GET", "/labturnarounds/{LabTurnaroundNum}/DueDate"],
+  getLaboratoryWhole: ["GET", "/laboratories/{LaboratoryNum}/Whole"],
   getMedicalHistory: ["GET", "/chartmodules/{PatNum}/MedicalHistory"],
   getMedication: ["GET", "/medications/{MedicationNum}"],
   getMountThumbnail: ["GET", "/mounts/{MountNum}/Thumbnail"],
@@ -1416,6 +1449,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listImageAdjustPresets: ["GET", "/imageadjustpresets"],
   listInsurancePayments: ["GET", "/claimpayments/List"],
   listLabCases: ["GET", "/labcases"],
+  listLabCasesShown: ["GET", "/labcases/ByAppointment"],
+  listLabTurnarounds: ["GET", "/labturnarounds"],
+  listLaboratories: ["GET", "/laboratories"],
   listLoincs: ["GET", "/loincs"],
   listOutstandingClaims: ["GET", "/claims/Outstanding"],
   listPatRestrictions: ["GET", "/patrestrictions"],
@@ -1483,6 +1519,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveClaimEdit: ["POST", "/claims/{ClaimNum}/Save"],
   saveDeposit: ["POST", "/deposits/Save"],
   saveImageAdjustments: ["POST", "/documents/Adjustments"],
+  saveLabCase: ["POST", "/labcases/Save"],
+  saveLaboratory: ["POST", "/laboratories/Save"],
   saveMedicalHistory: ["POST", "/chartmodules/{PatNum}/MedicalHistory"],
   savePatientEdit: ["POST", "/patients/{PatNum}/Save"],
   savePerioExam: ["PUT", "/perioexams/{PerioExamNum}/Measures"],
