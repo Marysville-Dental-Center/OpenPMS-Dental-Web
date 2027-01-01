@@ -20,9 +20,10 @@ What a patient's medical history is made of. The windows are `FormDiseaseDefs`, 
 | Hidden | A switch in the line. Hiding a generic says which of its brands are still offered | `FormMedicationEdit` |
 | Import, Export | A file of this app or of the Windows app, or an older one with tabs. What is there already is left out. An export has its line in the audit trail first | `MedicationL` |
 | Allergy | A description, and either a medication or a UNII code of ten letters and digits | `FormAllergyDefEdit` |
+| Merge | From the menu of a problem or an allergy to the other merges in Tools, where the one that stays is chosen. Medications are merged there too | `FormDiseaseDefs`, `FormAllergySetup` |
 | Delete | Asks first. What is in use stays, and the server says so; it can be hidden instead | all three |
 
-**Permissions:** Problem, Medication and Allergy Definition Edit, each for its own list. Without them the lists can be looked at.
+**Permissions:** Problem, Medication and Allergy Definition Edit, each for its own list; Allergy Merge to merge two allergies. Without them the lists can be looked at.
 
 **Operations:** read, add, change and delete of `DiseaseDef`, `Medication` and `AllergyDef`; `getAllDiseaseDefs`, `replaceDiseaseDefs`, `fillDiseaseDefSnomedCodes`, `listMedicationsInUse`, `listRecordUses`, `importMedications`,
 `logAuditLines`, `listICD9s`, `listIcd10s`, `listSnomeds`, `listRxNorms`.
@@ -31,5 +32,4 @@ What a patient's medical history is made of. The windows are `FormDiseaseDefs`, 
 
 | What | Why |
 |---|---|
-| Merging two problems, medications or allergies | With the other merges, in Tools |
 | More than 1000 allergies | The page says so, and shows the first ones |

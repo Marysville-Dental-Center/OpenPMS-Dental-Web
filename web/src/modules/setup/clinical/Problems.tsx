@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Problems that a patient can have (FormDiseaseDefs.cs, FormDiseaseDefEdit.cs), in the practice's order.
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { ask as read } from "../../../api/client";
 import { useLists } from "../../../app/lists";
@@ -41,6 +42,7 @@ export function Problems() {
   const again = useListsAgain();
   const ask = useAsk();
   const tell = useTell();
+  const { history } = useRouter();
   const [withHidden, setHidden] = useState(false);
   const allowed = missing("ProblemDefEdit");
   const all = (lists?.DiseaseDefs ?? []).toSorted(
@@ -95,6 +97,13 @@ export function Problems() {
       nameOf={(row) => row.DiseaseName}
       wordsOf={(row) => [row.DiseaseName, row.ICD9Code, row.Icd10Code, row.SnomedCode]}
       isQuiet={(row) => row.IsHidden}
+      menuOf={(row) => [
+        {
+          text: "Merge into another one...",
+          ...allowed,
+          onSelect: () => history.push(`/tools/merge/problems?from=${row.DiseaseDefNum}`),
+        },
+      ]}
       onOrder={(keys) =>
         void order(
           orderIn(

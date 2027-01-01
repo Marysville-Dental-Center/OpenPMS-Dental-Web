@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Allergies that a patient can have (FormAllergySetup.cs, FormAllergyDefEdit.cs).
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
@@ -34,6 +35,7 @@ export function Allergies() {
   const { missing } = useRights();
   const { save, remove, isSaving } = useTable<"AllergyDefNum", Allergy>(table);
   const tell = useTell();
+  const { history } = useRouter();
   const [withHidden, setHidden] = useState(false);
   const allowed = missing("AllergyDefEdit");
   const readOnly = Boolean(allowed.needs || allowed.why);
@@ -66,6 +68,13 @@ export function Allergies() {
       nameOf={(row) => row.Description}
       wordsOf={(row) => [row.Description]}
       isQuiet={(row) => row.IsHidden}
+      menuOf={(row) => [
+        {
+          text: "Merge into another one...",
+          ...missing("AllergyMerge"),
+          onSelect: () => history.push(`/tools/merge/allergies?from=${row.AllergyDefNum}`),
+        },
+      ]}
       columns={[
         { id: "name", head: "Description", kind: "show", show: (row) => row.Description },
         {

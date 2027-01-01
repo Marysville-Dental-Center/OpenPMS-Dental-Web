@@ -192,6 +192,19 @@ test("allergies can be looked at without the right to change them", async () => 
   await expectNoAxeFaults();
 });
 
+test("an allergy and a problem go to the merges in Tools", async () => {
+  for (const [view, name, right] of [
+    ["allergies", "Made-up dust", "AllergyMerge"],
+    ["problems", "Made-up high blood pressure", "ProblemDefEdit"],
+  ] as const) {
+    openAt(`/lists/clinical?view=${view}`, { has: [right] });
+    fireEvent.click(await screen.findByRole("button", { name: `What can be done with ${name}` }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Merge into another one..." }));
+    await waitFor(() => expect(location.pathname).toBe(`/tools/merge/${view}`));
+    expect(location.search).toMatch(/^\?from=\d+$/);
+  }
+});
+
 test("a search in RxNorm leaves out names with a strength until a number is typed", () => {
   expect(rxNormAsked("")).toEqual({});
   expect(rxNormAsked("samplium")).toEqual({ SearchBy: "Words", HasMmslCode: false, HasDigits: false });
