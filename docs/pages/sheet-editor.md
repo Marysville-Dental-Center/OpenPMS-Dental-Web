@@ -195,6 +195,7 @@ Everything that the mouse can do has a key. A screen reader hears the field's na
 | Out of it all | Click on an empty place | Escape |
 
 - **Pictures that cover the page** are chosen in the list or with Tab, so that they don't take every click. So is what lies under another field.
+- **Fit height** and **Fit width** make the place of a fixed text as small as all its words allow on paper, at the width or the height that it has. Words in brackets count as they stand.
 - **Mouse and keys** above the paper lists what no button says.
 - **Show** takes kinds of fields out of view while one works on others that lie on or under them. It changes nothing of the layout, and what one adds, or goes to from a list, is in view again.
 - **With Alt** one drags freely, without helping lines and grid.

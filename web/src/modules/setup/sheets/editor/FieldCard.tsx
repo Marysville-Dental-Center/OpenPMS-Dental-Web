@@ -22,7 +22,7 @@ import { FormPart } from "./FormPart";
 import type { Offered } from "./offered";
 import { withTextOnPhone } from "./onPhone";
 import { ProgramPart } from "./ProgramPart";
-import { growthOf, placedOf } from "./placed";
+import { fittingHeight, fittingWidth, growthOf, placedOf } from "./placed";
 import { isLine, isSizable } from "./places";
 import { fieldName, fonts, isFieldKnown, kindOfField } from "./rules";
 import type { DeskWork } from "./useDesk";
@@ -347,20 +347,15 @@ const few = 4;
 /** What becomes of its words on paper where its place is too low, and how far it grows; with the way to give it the room. */
 function Room({ work, def, field, readOnly }: { work: DeskWork; def: Def; field: FieldDef; readOnly: boolean }) {
   const { grown, there } = work;
-  const missingAt = (Height: number) => linesCutOff(placedOf(def, { key: "", field: { ...field, Height } }));
   const now = Math.max(1, field.Height ?? 0);
-  const missing = growthOf(field) === "None" ? missingAt(now) : 0;
+  const missing =
+    growthOf(field) === "None" ? linesCutOff(placedOf(def, { key: "", field: { ...field, Height: now } })) : 0;
   const pushed = there.filter(({ key }) => grown?.pushed.includes(key)).map((one) => fieldName(one.field));
-  const fit = () => {
-    let height = now;
-    while (height < work.desk.height && missingAt(height) > 0) height++;
-    work.set({ Height: height });
-  };
-  if (isDashboard(def) || (missing === 0 && !grown)) return null;
+  const isOnScreen = isDashboard(def);
   return (
     <div className={`${styles.wide} ${styles.ticks}`}>
-      {missing > 0 && <p className={styles.fault}>{`${words.of(missing)}.`}</p>}
-      {grown && (
+      {missing > 0 && !isOnScreen && <p className={styles.fault}>{`${words.of(missing)}.`}</p>}
+      {grown && !isOnScreen && (
         <p className={styles.quiet}>
           {`On paper it is ${grown.height} high, ${grown.more} more than its place, and `}
           {pushed.length === 0
@@ -369,10 +364,22 @@ function Room({ work, def, field, readOnly }: { work: DeskWork; def: Def; field:
           {grown.isOff && " Something stands below the last page then."}
         </p>
       )}
-      {missing > 0 && (
-        <Button {...(readOnly && { needs: "Setup" })} onPress={fit}>
-          Make it high enough
-        </Button>
+      {(field.FieldValue ?? "").trim() !== "" && (
+        // biome-ignore lint/a11y/useSemanticElements: two buttons that belong together, no fields of a form
+        <div role="group" aria-label="Fit its place to the words" className={styles.insert}>
+          <Button
+            {...(readOnly && { needs: "Setup" })}
+            onPress={() => work.set({ Height: fittingHeight(def, field, work.desk.height) })}
+          >
+            Fit height
+          </Button>
+          <Button
+            {...(readOnly && { needs: "Setup" })}
+            onPress={() => work.set({ Width: fittingWidth(def, field, work.desk.width - (field.XPos ?? 0)) })}
+          >
+            Fit width
+          </Button>
+        </div>
       )}
     </div>
   );

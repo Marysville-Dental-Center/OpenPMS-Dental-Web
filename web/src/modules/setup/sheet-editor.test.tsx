@@ -300,8 +300,8 @@ test("a new text: placed, written, and its line ends are those of the Windows ap
   fireEvent.click(await screen.findByRole("menuitem", { name: /^Fixed text/ }));
   press("Put it in the middle");
   fireEvent.change(await screen.findByLabelText("Words"), { target: { value: "one\ntwo" } });
-  press("Make it high enough");
-  expect(screen.queryByRole("button", { name: "Make it high enough" })).toBeNull();
+  press("Fit height");
+  expect(screen.queryByText(/lines? (is|are) missing/)).toBeNull();
   press("Save");
   await screen.findByText("The layout is saved.");
   expect(areNew(sentFields(page))).toMatchObject([

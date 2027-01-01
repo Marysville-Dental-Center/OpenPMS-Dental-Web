@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A field of a layout as app/sheets/measure.ts takes it.
-import { type Growth, type OnPage, type Placed, pagesOf } from "../../../../app/sheets/measure";
+import { type Growth, linesCutOff, type OnPage, type Placed, pagesOf } from "../../../../app/sheets/measure";
 import type { Def, FieldDef, Item } from "./draft";
 import { kindOfField } from "./rules";
 
@@ -50,4 +50,23 @@ export function drawnAlone(def: Def, field: FieldDef): OnPage<string> | undefine
   const drawn = pagesOf({ ...endless, fields }, { spills: field.FieldType === "StaticText" })[0]?.fields[0];
   known.set(field, { by, drawn });
   return drawn;
+}
+
+const showsAll = (def: Def, field: FieldDef): boolean => linesCutOff(placedOf(def, { key: "", field })) === 0;
+/** The least height with which all its words are seen on paper, at the width that it has. Words in brackets count as they stand here. */
+export function fittingHeight(def: Def, field: FieldDef, most: number): number {
+  let Height = 1;
+  while (Height < most && !showsAll(def, { ...field, Height })) Height++;
+  return Height;
+}
+/** The least width, at the height that it has. */
+export function fittingWidth(def: Def, field: FieldDef, most: number): number {
+  const fits = (Width: number) => showsAll(def, { ...field, Width });
+  let Width = 1;
+  // In large steps first: a long text in a low field would take long.
+  for (const step of [64, 8, 1]) {
+    while (Width < most && !fits(Width)) Width += step;
+    if (step > 1) Width = Math.max(1, Width - step);
+  }
+  return Math.min(Width, Math.max(1, most));
 }

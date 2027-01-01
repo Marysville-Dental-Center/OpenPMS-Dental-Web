@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Moving, sizing, lining up and copying of fields, as plain sums.
 import { expect, test } from "vitest";
+import { linesCutOff } from "../../../../app/sheets/measure";
 import type { Draft, FieldDef } from "./draft";
 import { grownBy } from "./growth";
-import { growthOf, placedOf } from "./placed";
+import { fittingHeight, fittingWidth, growthOf, placedOf } from "./placed";
 import {
   alsoInOthers,
   boxOf,
@@ -202,4 +203,28 @@ test("how far a text grows, and what it pushes", () => {
   expect(grownBy(fields, "a", 850, 90)?.isOff).toBe(true);
   expect(grownBy(fields, "b", 850, 1100)).toBeNull();
   expect(grownBy(fields, "d", 850, 1100)).toBeNull();
+});
+
+test("a place that is made to fit its words: the least height, or the least width, that shows them all", () => {
+  const words =
+    "Made-up words of a consent, which take more than one line in a field of this width, and even more in a narrow one.";
+  const text: FieldDef = {
+    FieldType: "StaticText",
+    FieldValue: words,
+    FontName: "Arial",
+    FontSize: 9,
+    Width: 200,
+    Height: 15,
+  };
+  const def = { SheetType: "Consent", FontName: "Arial", FontSize: 9, Width: 850, Height: 1100 } as const;
+  const cut = (more: Partial<FieldDef>) => linesCutOff(placedOf(def, { key: "", field: { ...text, ...more } }));
+  const Height = fittingHeight(def, text, 1100);
+  expect([cut({}) > 0, cut({ Height }), cut({ Height: Height - 1 }) > 0]).toEqual([true, 0, true]);
+  const Width = fittingWidth(def, text, 800);
+  expect([cut({ Width }), cut({ Width: Width - 1 }) > 0]).toEqual([0, true]);
+  // With room for three lines it gets narrower, and it never gets wider than the page.
+  expect(fittingWidth(def, { ...text, Height: 45 }, 800)).toBeLessThan(Width / 2);
+  expect(fittingWidth(def, { ...text, FieldValue: words.repeat(9) }, 300)).toBe(300);
+  // One that is much too large gets smaller.
+  expect(fittingWidth(def, { ...text, FieldValue: "Yes", Width: 500 }, 800)).toBeLessThan(40);
 });
