@@ -234,7 +234,7 @@ test("a reminder rule that a colleague changes while one types: another word sta
   routes["PUT /reminderrules/{}"]?.({ Message: "Theirs" }, num);
   press("Save", rule);
   await rule.findByText(/Someone else has changed this just now/);
-  expect(sent(`PUT /reminderrules/${num}`)).toHaveLength(0);
+  expect(sent("PUT /reminderrules/{}")).toHaveLength(0);
 });
 
 test("a provider key needs the names of a provider, letter for letter", async () => {

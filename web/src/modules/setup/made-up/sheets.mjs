@@ -74,6 +74,30 @@ export function makeSheets({ lists, refuse, check, touch }) {
         field(9632, "OutputText", "address", { YPos: 67 }),
       ]),
       layout(9506, "Consent", "Made-up consent", [field(9641, "SigBox", "")]),
+      layout(
+        9507,
+        "PatientDashboardWidget",
+        "Front desk",
+        [
+          field(9661, "StaticText", "", {
+            FieldValue: "[nameLF], [age]",
+            FontIsBold: true,
+            XPos: 10,
+            YPos: 10,
+            Width: 380,
+          }),
+          field(9662, "Special", "toothChart", { XPos: 10, YPos: 40, Width: 380, Height: 285 }),
+          field(9663, "Grid", "ApptsGrid", { XPos: 10, YPos: 340, Width: 380, Height: 140 }),
+        ],
+        { Width: 400, Height: 800 },
+      ),
+      layout(
+        9508,
+        "PatientDashboardWidget",
+        "Hygiene",
+        [field(9671, "StaticText", "", { FieldValue: "[nameLF]", XPos: 10, YPos: 10 })],
+        { Width: 400, Height: 800, RevID: 2 },
+      ),
     ].map((one) => [one.SheetDef.SheetDefNum, one]),
   );
   Object.defineProperty(lists, "SheetDefs", {

@@ -5,6 +5,7 @@ import { later } from "../../../app/later";
 import { Card } from "../../../ui/Card";
 import { EForms } from "../eforms/FormList";
 import { SetupFrame } from "../SetupFrame";
+import { Dashboards } from "../sheets/Dashboards";
 import { Layouts } from "../sheets/Layouts";
 
 const others: Readonly<Record<string, string>> = {
@@ -24,6 +25,8 @@ export default function FormsSetupPage() {
         </Card>
       ) : view === "eforms" ? (
         <EForms />
+      ) : view === "dashboards" ? (
+        <Dashboards />
       ) : (
         <Layouts />
       )}

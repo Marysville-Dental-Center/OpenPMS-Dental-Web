@@ -22,9 +22,20 @@ Each field of the layout at its place and in its size, and read from the top by 
 
 A dashboard that somebody may not open is refused by the server, and the panel names the permission `Dashboard Widget`. Only somebody's own ones are to be offered.
 
+## Setup
+
+Setup > Forms and Notes > Patient Dashboards, `/setup/forms?view=dashboards` (`web/src/modules/setup/sheets/Dashboards.tsx`), after `FormDashboardWidgetSetup`.
+
+| What | Rule |
+|---|---|
+| Who may open which | For one user group at a time, at first one's own. Each switch is one save, and says what the group had before, so that a colleague's change isn't written over. One taken from a group that may open all leaves it each of the others. Needs `Setup` and `Security Admin` |
+| Add, Duplicate | The chosen group may open the new one, as in the Windows app; `Setup` alone is enough. A new one is 400 by 800, and the editor opens |
+| Delete | After a question, with the version that was read before it |
+| Order | By name, as in the menu of the Windows app: a name that begins with a number comes first. The database keeps no other order |
+
 ## Operations
 
-`getPatientDashboard`, `getSheetDefWhole`, `getDocumentThumbnail`, `getReferenceData`.
+`getPatientDashboard`, `getSheetDefWhole`, `getDocumentThumbnail`, `getReferenceData`; in Setup `saveSheetDef`, `deleteSheetDef`, `setItemPermissions`.
 
 ## Differs from the windows, on purpose
 
@@ -37,7 +48,7 @@ A dashboard that somebody may not open is refused by the server, and the panel n
 
 | What | Why |
 |---|---|
-| Arranging a dashboard, copying one and choosing who may open it | The Windows app does it: a layout of the dashboard arranges its window, and is no paper of the [sheet editor](sheet-editor.md) |
+| What stands on a dashboard | It is set in the [sheet editor](sheet-editor.md), which still has to take this kind. The dashboards that come with the program can be copied once the server says what they have (S1) |
 | The dashboard that somebody had open opens again when they sign in | The Windows app keeps it for each user. The page doesn't ask for it yet |
 | Words of the clinic somebody works in | The page has no such clinic; the practice's words stand there |
 

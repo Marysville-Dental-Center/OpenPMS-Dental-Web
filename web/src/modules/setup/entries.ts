@@ -113,6 +113,16 @@ const beside: Readonly<Record<string, readonly Entry[]>> = {
       isBuilt: true,
     },
   ],
+  // In the Windows app it opens from the menu of the dashboards.
+  "Forms and Notes": [
+    {
+      name: "Patient Dashboards",
+      area: "Forms and Notes",
+      address: "/setup/forms?view=dashboards",
+      elsewhere: null,
+      isBuilt: true,
+    },
+  ],
   "Family / Insurance": [
     {
       name: "Clearinghouse Payers",
