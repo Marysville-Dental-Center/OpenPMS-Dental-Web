@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Before a sheet is printed that has more words than place, one is told which, and that its PDF ends there.
+// Before a sheet is printed that has more words than place, one is told which, and what its PDF does with them.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { AskProvider } from "../../ui/Dialog";
@@ -49,12 +49,20 @@ function open(one: Filled) {
 }
 
 test("a text that is longer than its place is named, and printed once somebody has said so", async () => {
-  const { print, ended } = open(sheet(text(long)));
+  const label = sheet(text(long));
+  const { print, ended } = open({ ...label, Sheet: { ...label.Sheet, SheetType: "LabelPatient" } });
   const question = await screen.findByText(/“Made-up first line second line third line”/);
   expect(question.textContent).toMatch(/the copy that is filed, ends there/);
   expect(print).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Print" }));
   await waitFor(() => expect(ended).toEqual(["printed"]));
+});
+
+test("of a prescription it says that the place grows in a PDF", async () => {
+  const rx = sheet(text(long));
+  open({ ...rx, Sheet: { ...rx.Sheet, SheetType: "Rx" } });
+  const question = await screen.findByText(/“Made-up first line second line third line”/);
+  expect(question.textContent).toMatch(/the place grows, and what is below moves down/);
 });
 
 test("who cancels prints nothing", async () => {
