@@ -2,7 +2,7 @@
 
 Id `medical`, address `/patients/{PatNum}/medical`, phase 1 to look at, phase 3 complete, size M. It belongs to the patient's Chart. Parts and words as in [ui.md](../ui.md).
 
-Read from the Windows app at 6db79b093. Files: `OpenPmsDental/Forms/FormMedical.cs` with its parts `Dictated` and `VisitConsent`; `FormMedPat`, `FormAllergyEdit`,
+Read from the Windows app at 6db79b093, and compared with version 1.0.4. Files: `OpenPmsDental/Forms/FormMedical.cs` with its parts `Dictated` and `VisitConsent`; `FormMedPat`, `FormAllergyEdit`,
 `FormFamilyHealthEdit`, `FormVitalsignEdit2014`, `FormEhrMeasureEventEdit`, `FormInterventionEdit`, `FormEhrNotPerformedEdit`, `FormCDSIntervention`; the pickers `FormMedications`,
 `FormAllergySetup`, `FormDiseaseDefs`; `WpfControlsOD/Frms/FrmDiseaseEdit`, `WpfControlsOD/Logic/OtherEntryConvertL`; the rules in `Vitalsigns`, `OtherEntryConverts`, `HealthSaves`.
 

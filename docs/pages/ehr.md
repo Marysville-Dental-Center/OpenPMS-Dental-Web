@@ -4,7 +4,7 @@
 
 Records about a patient that have no page of their own: vaccines, amendments, encounters, care plans and reminders, and what was recorded about them. Words and parts as in [ui.md](../ui.md).
 
-Read from the Windows app at 6db79b093: `FormEHR`, `FormEhrVaccines`, `FormEhrVaccinePatEdit`, `FormVaccineObsEdit`, `FormEhrAmendments`, `FormEhrAmendmentEdit`, `FormEncounters`, `FormEncounterEdit`,
+Read from the Windows app at 6db79b093, and compared with version 1.0.4: `FormEHR`, `FormEhrVaccines`, `FormEhrVaccinePatEdit`, `FormVaccineObsEdit`, `FormEhrAmendments`, `FormEhrAmendmentEdit`, `FormEncounters`, `FormEncounterEdit`,
 `FormEhrCarePlans`, `FormEhrCarePlanEdit`, `FormEhrReminders`, `FormEhrElectronicCopy`, `FormInterventions`, `FormEhrNotPerformed`, `FormEhrMedicalOrders`, `FormEhrMeasureEvents`, `FormEhrMeasureEventEdit`.
 
 **Status.** Built in `web/src/modules/ehr`. Not yet, and marked "In the Windows app": see [What waits](#what-waits).

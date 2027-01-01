@@ -4,7 +4,7 @@
 
 A patient's prescriptions: **Rx Manage**, **New Rx** and **Edit Rx**, the monitoring service, and the way to the electronic prescribing service. Words and parts as in [ui.md](../ui.md).
 
-Read from the Windows app at 6db79b093: `FormRxManage`, `FormRxSelect`, `FormRxEdit`, `FormPharmacies`, `FormErx`, `Logic/RxAlertL`, `SheetFramework/SheetPrintingJob`, `WebBridges/PDMP`, and the
+Read from the Windows app at 6db79b093, and compared with version 1.0.4: `FormRxManage`, `FormRxSelect`, `FormRxEdit`, `FormPharmacies`, `FormErx`, `Logic/RxAlertL`, `SheetFramework/SheetPrintingJob`, `WebBridges/PDMP`, and the
 buttons of `ControlChart`.
 
 **Status.** Built in `web/src/modules/prescriptions`. Not yet: a layout with a signature box, a picture of the patient or a field with a choice isn't printed here, and the page says so;

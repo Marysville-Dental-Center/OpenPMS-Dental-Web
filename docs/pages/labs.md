@@ -4,7 +4,7 @@
 
 Tests of a medical laboratory: what was ordered, and what came back. Not the dental laboratory's work, which is in [Lab Cases](lab-cases.md). Words and parts as in [ui.md](../ui.md).
 
-Read from the Windows app at 6db79b093: `FormEhrLabOrders`, `FormEhrLabOrderEdit2014`, `FormEhrLabResultEdit2014`, `FormEhrLabNoteEdit`, `FormEhrLabSpecimenEdit`, `FormEhrLabImageEdit`,
+Read from the Windows app at 6db79b093, and compared with version 1.0.4: `FormEhrLabOrders`, `FormEhrLabOrderEdit2014`, `FormEhrLabResultEdit2014`, `FormEhrLabNoteEdit`, `FormEhrLabSpecimenEdit`, `FormEhrLabImageEdit`,
 `FormEhrLabOrderImport`, `FormEhrLabPanels`, `FormEhrLabPanelEdit`, `FormMedLabs`, `FormMedLabEdit`, `FormMedLabPatSelect`, `FormMedLabResultHist`, `FormMedLabHL7MsgText`, and the rules in `EhrLabs`,
 `EhrLabResults`, `MedLabResults`, `MedLabPatientCheck`.
 

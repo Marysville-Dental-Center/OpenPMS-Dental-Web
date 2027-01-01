@@ -2,7 +2,7 @@
 
 Id `letters`, a panel, phase 2, size M. It belongs to the patient's family pages. Parts and words as in [ui.md](../ui.md).
 
-Read from the Windows app at 6db79b093: `FormOpenDental` (Letter, Label and their menus), `LabelSingle`, `FormLetterMerges`, `ChartLetterL`, `DocxMailMerge`,
+Read from the Windows app at 6db79b093, and compared with version 1.0.4: `FormOpenDental` (Letter, Label and their menus), `LabelSingle`, `FormLetterMerges`, `ChartLetterL`, `DocxMailMerge`,
 `FrmChartLetterProperties`, `FormQuery.MakeReadable`, and for letters to many `FormRpTreatmentFinder`.
 
 **Status.** Built, in `web/src/modules/letters`, and the letters to many in `web/src/app/letters`. What is missing stands at the end.
