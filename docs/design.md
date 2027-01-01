@@ -367,7 +367,7 @@ has no key store tied to the Windows user, and its storage may be cleared. So, i
 
 | | Who keeps it | Helps when | Protected by | When it comes |
 |---|---|---|---|---|
-| **A** | The web server, encrypted, renewed every 15 minutes | The API or the database is away | The server's key store; only for a session that was open before | Phase 2 |
+| **A** | The web server, encrypted, renewed every 15 minutes | The API or the database is away | The server's key store; for a session that was open before. Whether others get in with their Windows password is open ([the page](pages/schedule-copy.md#open-questions)) | Phase 2 |
 | **B** | Paper: the web server prints the next day's schedule each evening to a chosen printer in the network | Everything is away | A locked drawer | Phase 2 |
 | Until the Windows app goes | Its own copy on each computer | The server or the network is away | The Windows user's own key | There already |
 | Not done | The browser's own storage | | Nothing a practice could rely on. If ever wanted, it is a decision of its own ([decisions.md](decisions.md#copy-of-the-schedule)) | |

@@ -31,9 +31,76 @@ Not in it: insurance, amounts, the chart, pictures, addresses.
 
 Nothing can be opened, moved or saved in it.
 
+## How it is built
+
+Planned, not built yet. The web server makes the copy, keeps it and shows it; the page is a list over what the server gives.
+
+**What is kept: rows, and no answer of the API.** The web server asks `getAppointmentPeriod` and the lists that name its numbers (`getReferenceData`: operatories, providers, confirmations), and writes only these members into a row; a member that
+isn't named here is never kept:
+
+| Of | Members |
+|---|---|
+| The appointment | Day, time, minutes, operatory, provider, hygienist, status, confirmation, procedures in short, note |
+| The patient | Number, name, phone numbers; the birth date only where this person's book shows it |
+| Medical | Allergies with reaction, problems, urgent note, premedication, in the words of "Medical" above |
+| The copy | Whose it is, of which practice, when it was read, its days, operatories that are not shown to this person |
+
+**Whose copy.** Each person who was signed in has their own, read with their own session, so the API decides what stands in it. Nobody sees another's.
+
+**Who can open it while nobody can sign in anew:**
+
+| Who | How |
+|---|---|
+| Somebody whose session was open when the API went away | As always: the session is the web server's, and it stays open. Loading the page anew is no obstacle |
+| Somebody without a session: in the morning, after signing out, after a restart of the web server | **Open question 1.** Proposed: with the name and password of their Windows account, or with the computer's Windows account, checked by the practice's directory. They get their own copy and nothing else. It needs that they have signed in before, as only the API says which user an account belongs to, and the web server keeps that with the copy |
+| A browser in a patient's hands | Never |
+
+Guessing passwords: the web server's own limits hold (20 tries from a computer, 100 from all in 5 minutes), and 5 for an account until the API counts again.
+
+**On the disk:**
+
+| | |
+|---|---|
+| Where | A folder of the web server's own (`OPENPMS_WEB_COPIES`), which no other account can read and no backup takes. Without the setting there is no copy |
+| How | AES-256-GCM. Each file has a number of chance as its name, and a nonce of its own; user, practice and the form's version are bound to it, so a file can't stand for another one |
+| The key | 32 bytes from the system's key store: `LoadCredentialEncrypted` of systemd, bound to this computer. The program reads it once at its start; it is in no setting and no log. Without the key there is no copy, and the server says so at its start |
+| Written | Whole or not at all: beside the old one first, then in its place. Every 15 minutes, and at once on a new day, while the person's session is open |
+| Gone | After the end of its last day by the practice's clock, looked at every minute and at each start; when the API says that the right is gone; when the practice turns it off; when it can't be read, is of another practice or an older form |
+| In memory | Only what is being shown, wiped after it |
+
+**How old it is** stands on top, in the page and on each sheet: "Copy of Monday, January 11, 10:42 AM, 35 minutes ago". When it is of another day, the day stands first. A copy that is older than its days is never shown.
+
+**The audit trail.** Each look at a day and each printing is written down by the web server before the rows go out, encrypted beside the copies: when, which copy, which day, the numbers of the patients, the computer. When the API answers again the web server hands it over
+with `logScheduleCopyUse`, by the person's next session, and after 7 days by anybody's with `CopyUserNum`. Each has one `Idempotency-Key` until the 204, so it is entered once. Openings within 10 minutes are one; each printing is one.
+
+**The web server's requests:**
+
+| Request | Answer |
+|---|---|
+| `GET /app/schedule-copy` | The days that there are, when the copy was read, and whether the API is back. 404 `no_copy` |
+| `GET /app/schedule-copy/{Day}` | The rows of a day. That it was opened is written down first |
+| `POST /app/schedule-copy/{Day}/printed` | 204. Before the print dialog opens |
+
+**Each evening on paper.** Off until the practice turns it on, with a time and a printer of the practice's list ([web-server.md](../web-server.md#scanners-and-printers-in-the-network)).
+- Nobody is signed in then. The practice names a user for it, whom it makes for this alone, with the right to the schedule and no other. The web server opens a session in the name of this user, reads the next open day, prints it and ends the session. The audit trail has this user with each printing.
+- The server draws the sheets itself ([papers](../web-server.md#papers)): by operatory and time, with "Printed 6:00 PM", the number of the sheet and of how many on each, and "Lock up. Destroy after January 12."
+- When the printer doesn't take it: again after 10 and 30 minutes, then a task for the front desk, so that somebody knows that there is no paper.
+- **What stands on it: open question 2.** Proposed: the same as in the copy.
+
+**Settings:** `ScheduleCopyOn`, `ScheduleCopyMinutes` and `ScheduleCopyDaysAhead` are the practice's, as in the Windows app. Time, printer and user of the evening's paper need a preference of the API ([parity.md](../parity.md)); until it is there the paper isn't.
+
+**In this order:** 1. the server's copy and the page for open sessions, with the audit trail; 2. the way in without a session; 3. the evening's paper.
+
+**Its tests, beside those of every page:** the API gone in the middle of work; the page loaded anew while it is gone; midnight; a holiday after today; another practice's file, a changed one, one with another person's number; the right taken away; the same use handed over twice; no name and no number in the log.
+
+## Open questions
+
+1. May somebody who has no open session see their copy with their Windows password while the server is away, for example in the morning?
+2. What stands on the evening's paper: the same as in the copy, or without allergies and problems?
+
 ## Operations
 
-`getAppointmentPeriod` with `Parts` `Appointments`, `Schedules`, `MedicalAlerts` and the view "none", for all operatories this person may see; `logScheduleCopyUse`. Both are called by the web server.
+`getAppointmentPeriod` with `Parts` `Appointments`, `Schedules`, `MedicalAlerts` and the view "none", for all operatories this person may see; `getReferenceData`; `logScheduleCopyUse`. All are called by the web server.
 `getHealth` says when the API is back.
 
 ## The page
@@ -51,8 +118,6 @@ Nothing can be opened, moved or saved in it.
 **Used** hardly, and then by everybody at once: so it is tried once in every test ([plan.md](../plan.md#the-test-with-the-owner)).
 
 **Tablet:** the same rows as cards, by time. **Phone:** the same.
-
-**To settle in its design:** the evening's printout is made when nobody is signed in, so it needs a right of its own, and the practice chooses what is on it. No operation is missing for the page.
 
 ## Related
 
