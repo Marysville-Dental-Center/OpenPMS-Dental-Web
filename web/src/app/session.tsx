@@ -80,6 +80,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
   /** Whose page this is. It stays when the session ends, under the cover. */
   const [owner, setOwner] = useState<Session | null>(null);
   const [reason, setReason] = useState<string | null>(null);
+  /** Somebody has locked it. The cover is there at once, whether the server has answered or not, and stays until somebody signs in. */
+  const [isEnding, setEnding] = useState(false);
   const hand = useHand();
 
   const begin = useCallback(() => {
@@ -103,7 +105,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const isHeld = session?.InHand === true;
   /** What the web server says counts as much as what this browser knows. */
   const isOfPatient = hand === "here" || hand === "elsewhere" || (isHeld && hand === null);
-  const isCovered = owner !== null && (!isMine || (isOfPatient && hand !== "here"));
+  const isCovered = owner !== null && (isEnding || !isMine || (isOfPatient && hand !== "here"));
   // Whoever touches it, a patient too.
   useSigns(isMine && !isCovered);
 
@@ -126,9 +128,12 @@ export function SessionGate({ children }: { children: ReactNode }) {
 
   const end = useCallback((why: string) => {
     setReason(why);
+    setEnding(true);
     // The cover comes at once, also when the server can't be told. Then the session ends there by itself.
-    signOut().catch(() =>
-      setReason("This page is covered, but the server could not be told. Close the browser when you leave."),
+    signOut().then(
+      // From now on the page knows by itself that nobody is signed in, also when somebody does it in another tab.
+      () => setEnding(false),
+      () => setReason("This page is covered, but the server could not be told. Close the browser when you leave."),
     );
   }, []);
   // What somebody did here says more than what the server calls it.
@@ -148,6 +153,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const signedIn = (now: Session) => {
     backWithStaff();
     setReason(null);
+    setEnding(false);
     setOwner(now);
   };
 
@@ -196,7 +202,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
       )}
       {isCovered && (
         <Cover>
-          {session && !isOfPatient ? (
+          {session && !isOfPatient && !isEnding ? (
             <main className={styles.screen}>
               <div className={styles.box}>
                 <Brand />

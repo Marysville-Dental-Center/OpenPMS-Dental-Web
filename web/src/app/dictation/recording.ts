@@ -4,12 +4,12 @@
 // thrown away; or, where the server keeps it, interrupted: who spoke it can go on for half an hour, and nobody else hears that it exists.
 //
 // The microphone is on only while a sign of it can be seen: whoever shows one says so (`showSign`), and without any it is paused.
-import { ApiError, currentSession, onSession, stillActive } from "../../api/client";
+import { ApiError, beforeSignOut, currentSession, onSession, stillActive } from "../../api/client";
 import { saysSo } from "../open";
 import { troubleOf } from "../problems";
 import { isInDoubt } from "../saving";
 import { type Listen, type Listening, listen, microphoneTrouble } from "./microphone";
-import { type Ending, type Server, type SpeechRecording, server } from "./sending";
+import { type Ending, mostLeaving, type Server, type SpeechRecording, server } from "./sending";
 import { Cutter, floor, levelOf, rate, toWhole } from "./sound";
 
 export interface Aim {
@@ -23,22 +23,19 @@ export interface Aim {
   /** What is said once it is sent, where no panel shows its words. */
   after?: string;
 }
-/** One that was interrupted in this page, as long as the page lives: with what the server doesn't have yet. */
+/** One that was interrupted in this page: whose it is and where its words go. Never its sound: that is with the server, or gone. */
 export interface Held {
   RecordingNum: number;
   aim: Aim;
-  /** Only this person can go on. Whoever else signs in here takes what is held out of the page. */
+  /** Only this person can go on. Whoever else signs in here takes it out of the page. */
   UserNum: number;
   seconds: number;
   /** When it was interrupted, and when it is deleted. */
   at: number;
   expires: number;
 }
-interface HeldSound extends Held {
+interface HeldHere extends Held {
   key: string;
-  next: number;
-  waiting: Int16Array<ArrayBuffer>[];
-  cutter: Cutter;
   gaps: readonly number[];
 }
 
@@ -81,6 +78,8 @@ const patience = 5 * 60_000;
 const longestPause = 10 * 60_000;
 /** So long an interrupted one is there, from the moment when it broke off. The server counts as well, and deletes it. */
 export const keptFor = 30 * 60_000;
+/** So long the last sound is on its way after an interruption, at most. Then the page lets go of it, whatever has become of it. */
+const lastMoments = 3_000;
 const levelsKept = 60;
 const silence = 5;
 
@@ -159,8 +158,11 @@ export class Recording {
   #clock: ReturnType<typeof setInterval> | undefined;
   #user: number | null = null;
   #canKeep = false;
-  readonly #held = new Map<number, HeldSound>();
+  readonly #held = new Map<number, HeldHere>();
   #forget: (() => void) | null = null;
+  /** The piece that is on its way, and what follows an end that nobody wished for. */
+  #flight: Promise<SpeechRecording> | null = null;
+  #last: Promise<unknown> | null = null;
   /** Where something may be missing, in seconds from the beginning. */
   #gaps: readonly number[] = [];
   readonly #gapsOf = new Map<number, readonly number[]>();
@@ -231,12 +233,18 @@ export class Recording {
       if (now?.SessionId === this.#session && !now?.InHand) return;
       this.#breakOff(null, "The session ended, so this recording was thrown away.");
     });
+    // Before the session ends, as afterwards the server takes nothing more.
+    this.#unsay = beforeSignOut(() => {
+      this.#breakOff(null, "The session ended, so this recording was thrown away.");
+      return this.#last;
+    });
     document.addEventListener("visibilitychange", this.#onVisibility);
     window.addEventListener("pagehide", this.#onLeave);
     window.addEventListener("beforeunload", this.#onUnload);
     return this.#run;
   }
   #unwatch = () => {};
+  #unsay = () => {};
 
   async #tellServer(run: object): Promise<void> {
     const { aim } = this.#state;
@@ -332,7 +340,8 @@ export class Recording {
     this.#isSending = true;
     try {
       while (run === this.#run && this.#waiting[0]) {
-        const { NextPiece } = await this.#world.server.sendPiece(this.#number, this.#next, this.#waiting[0]);
+        this.#flight = this.#world.server.sendPiece(this.#number, this.#next, this.#waiting[0]);
+        const { NextPiece } = await this.#flight;
         if (run !== this.#run) return;
         // What the server has is kept here no more. It says itself from where it goes on.
         const has = NextPiece - this.#next;
@@ -399,6 +408,7 @@ export class Recording {
     const { phase, aim, hasAgreed } = this.#state;
     if (phase !== "on") return;
     this.#quiet();
+    this.#cutNow();
     if (aim?.visit && hasAgreed === null && why !== "person")
       this.#away("The recording stopped before everyone was known to agree, so it was thrown away.");
     else {
@@ -493,6 +503,15 @@ export class Recording {
     if (!this.isGoing && this.#state.phase !== "off") this.#let("off", off);
   };
 
+  /** What was said until now goes to the server, though it is no full piece yet. Of a visit nothing, as long as nobody was asked. */
+  #cutNow(): void {
+    if (this.#number === null) return;
+    const rest = this.#cutter.rest();
+    if (!rest) return;
+    this.#waiting.push(rest);
+    void this.#send();
+  }
+
   // ---- Interrupted ----------------------------------------------------------------------------------------------------------------------
 
   /** Whether the server keeps one that breaks off: it does when it says which there are. */
@@ -517,22 +536,17 @@ export class Recording {
     if (this.isGoing) return;
     const now = await this.#askAgain(RecordingNum, aim);
     if (this.isGoing) return;
-    const run = this.#again(now, aim, true);
+    const run = this.#again(now, aim);
     try {
       await this.#open(run);
     } catch (error) {
       if (run === this.#run) this.#breakOff(microphoneTrouble(error), microphoneTrouble(error));
     }
   };
-  /**
-   * Ends it with what is there. What this page still holds of a dictation is sent first; of a visit it isn't, for after a new sign-in the server takes
-   * more of it only when everybody has agreed again.
-   */
+  /** Ends it with what is there. */
   readonly finishKept = async (found: SpeechRecording, aim: Aim): Promise<void> => {
     if (this.isGoing) return;
-    const now = aim.visit ? found : await this.#askAgain(found.RecordingNum, aim);
-    if (this.isGoing) return;
-    this.#again(now, aim, !aim.visit);
+    this.#again(found, aim);
     await this.#end(null);
   };
   #askAgain(RecordingNum: number, aim: Aim): Promise<SpeechRecording> {
@@ -551,25 +565,18 @@ export class Recording {
     if (this.#state.phase === "kept") this.#let("off", off);
   };
 
-  #again(found: SpeechRecording, aim: Aim, takesHeld: boolean): object {
+  #again(found: SpeechRecording, aim: Aim): object {
     const held = this.#held.get(found.RecordingNum);
     const run = this.#begin(aim);
     this.#number = found.RecordingNum;
     this.#next = found.NextPiece;
     this.#expires = Date.parse(found.DateTimeExpires);
-    const done = held ? found.NextPiece - held.next : -1;
-    const isWhole = held !== undefined && done >= 0 && done <= held.waiting.length;
-    const isNothingLeft = isWhole && done === held.waiting.length && held.cutter.length === 0;
-    if (isWhole) this.#key = held.key;
-    if (isWhole && takesHeld) {
-      this.#waiting = held.waiting.slice(done);
-      this.#cutter = held.cutter;
-    }
+    if (held) this.#key = held.key;
     this.#cutter.most = Math.floor(found.MaxPieceBytes / 2);
-    // What was said last is in no page any more: it is less than a piece, and its place is marked.
-    this.#gaps = [...(held?.gaps ?? []), ...(isNothingLeft || (isWhole && takesHeld) ? [] : [found.Seconds])];
-    const unsent = this.#waiting.reduce((sum, piece) => sum + piece.length, this.#cutter.length);
-    this.#samples = Math.round(found.Seconds * rate) + unsent;
+    // Only this page can know that nothing was lost. After a reload some of the last piece may be, and its place is marked.
+    const isWhole = held !== undefined && held.seconds - found.Seconds < 0.1;
+    this.#gaps = [...(held?.gaps ?? []), ...(isWhole ? [] : [found.Seconds])];
+    this.#samples = Math.round(found.Seconds * rate);
     this.#drop(found.RecordingNum);
     this.#set({
       hasAgreed: aim.visit ? true : null,
@@ -619,11 +626,46 @@ export class Recording {
     const now = Date.now();
     this.#held.set(number, {
       ...{ RecordingNum: number, aim, UserNum: user, seconds: this.#samples / rate },
-      ...{ at: now, expires: Math.min(this.#expires, now + keptFor) },
-      ...{ key: this.#key, next: this.#next, waiting: this.#waiting, cutter: this.#cutter, gaps: this.#gaps },
+      ...{ at: now, expires: Math.min(this.#expires, now + keptFor), key: this.#key, gaps: this.#gaps },
     });
+    const rest = this.#cutter.rest();
+    const pieces = [...this.#waiting, ...(rest ? [rest] : [])];
+    this.#last = this.#sendLast(number, this.#next, pieces, this.#isSending ? this.#flight : null, isLeaving);
     this.#let("kept", { says });
     this.#watchHeld();
+  }
+
+  /** What the server doesn't have yet, while there is still a moment. Nothing of it stays here, whatever becomes of it. */
+  async #sendLast(
+    number: number,
+    next: number,
+    pieces: readonly Int16Array<ArrayBuffer>[],
+    flight: Promise<SpeechRecording> | null,
+    isLeaving: boolean,
+  ): Promise<void> {
+    const { sendPiece } = this.#world.server;
+    const [first] = pieces;
+    if (isLeaving) {
+      // Nobody is here any more to wait for an answer, and the browser takes only a little along.
+      if (first && !flight) sendPiece(number, next, first.slice(0, mostLeaving / 2), { isLeaving }).catch(() => {});
+      return;
+    }
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), lastMoments);
+    const isOver = new Promise<never>((_, no) => stop.signal.addEventListener("abort", () => no(stop.signal.reason)));
+    try {
+      let at = next;
+      if (flight) at = (await Promise.race([flight, isOver])).NextPiece;
+      for (const piece of pieces.slice(at - next)) {
+        const now = await Promise.race([sendPiece(number, at, piece, { signal: stop.signal }), isOver]);
+        if (now.NextPiece !== at + 1) return;
+        at = now.NextPiece;
+      }
+    } catch {
+      // What the server has says it itself, when somebody goes on.
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   // ---- The end --------------------------------------------------------------------------------------------------------------------------
@@ -638,7 +680,11 @@ export class Recording {
   readonly #onVisibility = () => {
     if (document.hidden && this.#state.phase === "on") this.#unseen();
   };
-  readonly #onUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+  readonly #onUnload = (event: BeforeUnloadEvent) => {
+    event.preventDefault();
+    // While the browser asks whether to leave there is time for it.
+    this.#cutNow();
+  };
   readonly #onLeave = () => this.#breakOff(null, null, true);
 
   /** Nothing of it is kept, here or there. */
@@ -646,13 +692,14 @@ export class Recording {
     if (!this.isGoing) return;
     const number = this.#number;
     this.#let(says === null ? "off" : "over", says === null ? off : { says });
-    if (number !== null) this.#world.server.discard(number, isLeaving).catch(() => {});
+    if (number !== null) this.#last = this.#world.server.discard(number, isLeaving).catch(() => {});
   }
   #let(phase: State["phase"], more: Partial<State>): void {
     this.#run = {};
     this.#quiet();
     clearInterval(this.#clock);
     this.#unwatch();
+    this.#unsay();
     document.removeEventListener("visibilitychange", this.#onVisibility);
     window.removeEventListener("pagehide", this.#onLeave);
     window.removeEventListener("beforeunload", this.#onUnload);

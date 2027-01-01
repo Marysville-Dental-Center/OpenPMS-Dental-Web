@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A recording from the microphone to the server, and every way in which nothing of it is kept.
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { ApiError, setSession } from "../../api/client";
+import { ApiError, setSession, signOut } from "../../api/client";
 import { type Aim, Recording } from "./recording";
 import type { Server, SpeechRecording } from "./sending";
 import { lengthText, pieceSeconds, rate, toWhole } from "./sound";
@@ -126,7 +126,8 @@ test("a pause lets go of the microphone, and what was said stays", async () => {
   expect(isOn).toBe(true);
   await speak(2);
   await recording.stop();
-  expect(server.sendPiece.mock.calls[0]?.[2]).toHaveLength(6 * rate);
+  // What was said before the pause isn't kept here through it.
+  expect(server.sendPiece.mock.calls.map(([, , piece]) => piece.length / rate)).toEqual([4, 2]);
 });
 
 test("Cancel, the end of the session and leaving the page: nothing is kept, here or there", async () => {
@@ -326,35 +327,76 @@ test.each([
 // ---- Interrupted, where the server keeps it ------------------------------------------------------------------------------------------------
 
 const again = { ...session, SessionId: "s2" };
+const holdsSound = (held: unknown): boolean =>
+  held instanceof Int16Array ||
+  (typeof held === "object" && held !== null && Object.values(held).some((one) => holdsSound(one)));
 const pieces = () => server.sendPiece.mock.calls.map(([number, at, piece]) => [number, at, piece.length / rate]);
 
-test("locked: the microphone is off and nothing is thrown away; after the sign-in it goes on and nothing is missing", async () => {
+test("locked: the piece that is no full one yet goes out before the session ends, and nothing of it stays; then it goes on", async () => {
   recording.keeps(true);
   await recording.start(aim);
   await speak(23);
-  setSession(null);
+  const order: string[] = [];
+  server.sendPiece.mockImplementation(async (_, at) => {
+    order.push(`piece ${at}`);
+    return begun({ NextPiece: at + 1 });
+  });
+  vi.stubGlobal("fetch", async (address: string) => {
+    order.push(address);
+    return new Response(null, { status: 204 });
+  });
+  const over = signOut();
   expect(isOn).toBe(false);
   // Nothing that the cover could show.
   expect(recording.now()).toMatchObject({ phase: "kept", says: null });
+  await over;
+  expect(order).toEqual(["piece 2", "/app/signout"]);
   expect(recording.held()).toEqual([]);
   expect(server.discard).not.toHaveBeenCalled();
   setSession(again);
   expect(recording.held()).toMatchObject([{ RecordingNum: 5, seconds: 23, aim }]);
-  server.begin.mockResolvedValue(begun({ NextPiece: 2, Seconds: 20 }));
+  expect(holdsSound(recording.held())).toBe(false);
+  server.begin.mockResolvedValue(begun({ NextPiece: 3, Seconds: 23 }));
   await recording.goOn(5, aim);
   expect(server.begin).toHaveBeenLastCalledWith({ Kind: "Note", PatNum: 912, RecordingNum: 5 }, expect.any(String));
   expect(recording.now()).toMatchObject({ phase: "on", seconds: 23 });
   await speak(9);
   await recording.stop();
-  // The three seconds before and the nine after are one piece and the rest.
-  expect(pieces().slice(2)).toEqual([
-    [5, 2, 10],
-    [5, 3, 2],
+  expect(pieces()).toEqual([
+    [5, 0, 10],
+    [5, 1, 10],
+    [5, 2, 3],
+    [5, 3, 9],
   ]);
   expect(recording.now()).toMatchObject({ phase: "sent", JobNum: 77, seconds: 32 });
   expect(recording.missingIn(77)).toEqual([]);
   expect(recording.held()).toEqual([]);
   expect(kept()).toBe("[{},{}]");
+});
+
+test("what the server doesn't take within three seconds is let go of, and its place is marked", async () => {
+  recording.keeps(true);
+  await recording.start(aim);
+  await speak(13);
+  server.sendPiece.mockImplementation(() => new Promise(() => {}));
+  let isOut = false;
+  void signOut().then(() => {
+    isOut = true;
+  });
+  await vi.advanceTimersByTimeAsync(2500);
+  expect(isOut).toBe(false);
+  await vi.advanceTimersByTimeAsync(600);
+  expect(isOut).toBe(true);
+  setSession(again);
+  expect(holdsSound(recording.held())).toBe(false);
+  server.sendPiece.mockReset();
+  server.sendPiece.mockImplementation(async (_, at) => begun({ NextPiece: at + 1 }));
+  server.begin.mockResolvedValue(begun({ NextPiece: 1, Seconds: 10 }));
+  await recording.goOn(5, aim);
+  await speak(2);
+  await recording.stop();
+  expect(pieces()).toEqual([[5, 1, 2]]);
+  expect(recording.missingIn(77)).toEqual([10]);
 });
 
 test("loaded anew: it goes on where the server has the last piece, and the place is known where something may be missing", async () => {
@@ -375,9 +417,17 @@ test("the page goes away: what the server has stays there", async () => {
   recording.keeps(true);
   await recording.start(aim);
   await speak(12);
+  // While the browser asks whether to leave, what was said last is on its way.
+  window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(pieces().at(-1)).toEqual([5, 1, 2]);
+  await speak(4);
   window.dispatchEvent(new Event("pagehide"));
   expect(isOn).toBe(false);
   expect(server.discard).not.toHaveBeenCalled();
+  // And of the rest as much as a browser takes along.
+  const [, at, piece, how] = server.sendPiece.mock.calls.at(-1) ?? [];
+  expect([at, piece?.byteLength, how]).toEqual([2, 60_000, { isLeaving: true }]);
 });
 
 test("somebody else signs in here: what the page held is gone from it, and so it is after half an hour", async () => {
@@ -435,10 +485,13 @@ test("a visit: nothing is kept before everybody agreed, and to go on says that t
   setSession(null);
   setSession(again);
   const found = begun({ Kind: "Ambient", AptNum: 800, NextPiece: 1, Seconds: 10 });
-  // Ended with what is there: the server takes no more of it from a new sign-in, so the last seconds are marked as missing.
   await recording.finishKept(found, visit);
   expect(server.begin).toHaveBeenCalledTimes(1);
-  expect(server.sendPiece).toHaveBeenCalledTimes(1);
+  // The last four seconds were tried, and the server didn't have them.
+  expect(pieces()).toEqual([
+    [5, 0, 10],
+    [5, 1, 4],
+  ]);
   expect(server.finish.mock.calls[0]?.slice(0, 2)).toEqual([5, 1]);
   expect(recording.missingIn(77)).toEqual([10]);
   recording.clear();

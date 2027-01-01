@@ -45,13 +45,26 @@ const all = "/api/v1/speech/recordings";
 export const begin = (about: About, idempotencyKey: string) =>
   sendOwn<SpeechRecording>("POST", all, about, { idempotencyKey });
 
-/** The sound itself: 16 kHz, one channel, 16 bits, the lower byte first, and no header. The same piece may come twice. */
-export const sendPiece = (recording: number, number: number, piece: Int16Array<ArrayBuffer>) =>
+/**
+ * The sound itself: 16 kHz, one channel, 16 bits, the lower byte first, and no header. The same piece may come twice. `isLeaving`: the page goes away;
+ * then a browser sends no more than `mostLeaving` bytes.
+ */
+export const mostLeaving = 60_000;
+export const sendPiece = (
+  recording: number,
+  number: number,
+  piece: Int16Array<ArrayBuffer>,
+  { signal, isLeaving = false }: { signal?: AbortSignal; isLeaving?: boolean } = {},
+) =>
   sendOwn<SpeechRecording>(
     "PUT",
     `${all}/${recording}/Pieces/${number}`,
     new Blob([piece], { type: "application/octet-stream" }),
-    { idempotencyKey: `${recording}-${number}` },
+    {
+      idempotencyKey: `${recording}-${number}-${piece.length}`,
+      ...(signal && { signal }),
+      ...(isLeaving && { keepalive: true as const }),
+    },
   );
 
 /** With all its pieces it becomes a job. Asked again it is the same job. */

@@ -256,6 +256,23 @@ test("locking covers the page and ends the session; the same person finds everyt
   expect((field as HTMLInputElement).value).toBe("half a na");
 });
 
+test("the cover comes at once, also when the server can't be told that it is locked, and it stays until somebody signs in", async () => {
+  await start();
+  const before = globalThis.fetch;
+  let isAway = true;
+  vi.stubGlobal("fetch", (address: string, given: RequestInit) =>
+    isAway && address === "/app/signout" ? Promise.reject(new TypeError("no line")) : before(address, given),
+  );
+  key("l", { ctrlKey: true, altKey: true });
+  const cover = await screen.findByRole("dialog", { name: "Sign in" });
+  await within(cover).findByText(/This page is covered, but the server could not be told/);
+  expect(screen.queryByRole("main", { name: "" })?.closest("dialog")).toBe(cover);
+  expect(within(cover).queryByRole("button", { name: /Go on as/ })).toBeNull();
+  isAway = false;
+  fireEvent.click(await within(cover).findByRole("button", { name: "Fran Dummy" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
 test("another person begins with a clean page", async () => {
   await start();
   key("p", { ctrlKey: true });

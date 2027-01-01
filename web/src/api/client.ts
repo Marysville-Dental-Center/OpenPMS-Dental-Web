@@ -356,6 +356,7 @@ export async function handOver(saves: HandedSaves, reads: readonly Named[] = [])
   const api = ({ Method, Address }: ReturnType<typeof of>) => ({ Method, Address: Address.slice("/api/v1".length) });
   const [Saves, Reads] = [saves.map(of), reads.map(of)];
   const bodyOf = (save: HandedSave) => ("Body" in save && save.Body ? { Body: save.Body } : {});
+  await sayLastWords();
   const now = await own<Session>(
     "POST",
     "hand",
@@ -378,8 +379,27 @@ export async function moreTime(): Promise<void> {
   if (session?.SessionId === before?.SessionId) setSession(now);
 }
 
+/** What has to reach the server while this person is still signed in. Each gives back what is waited for, or nothing. */
+const lastWords = new Set<() => Promise<unknown> | null>();
+/** So long the end waits for it. */
+const lastMoments = 3_000;
+/** `task` is called before the sign-out, and before a patient gets the page. Gives back what takes it away. */
+export function beforeSignOut(task: () => Promise<unknown> | null): () => void {
+  lastWords.add(task);
+  return () => void lastWords.delete(task);
+}
+async function sayLastWords(): Promise<void> {
+  const all = [...lastWords].flatMap((task) => task() ?? []);
+  if (all.length === 0) return;
+  await Promise.race([Promise.allSettled(all), new Promise((go) => setTimeout(go, lastMoments))]);
+}
+
 export async function signOut(): Promise<void> {
-  if (session) await own("POST", "signout", undefined, session.CsrfToken);
+  const before = session;
+  if (before) {
+    await sayLastWords();
+    await own("POST", "signout", undefined, before.CsrfToken);
+  }
   setSession(null);
 }
 
