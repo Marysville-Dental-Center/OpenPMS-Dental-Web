@@ -12,6 +12,8 @@ import { SidePanelProvider, useSidePanel } from "../../../app/panel";
 import { AskProvider } from "../../../ui/Dialog";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import type { Data } from "../claims/claim-rows";
+import type { Making } from "../claims/making";
+import { keepMaking } from "../claims/saves";
 import { dataOf, row } from "../claims/testing";
 import Claim from "./claim";
 
@@ -88,6 +90,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
       ClaimProcs: [row(1, 11, { ...paid, InsPayAmt: 51.4 }), row(2, 12, { ...paid, InsPayAmt: 76 })],
     });
   }
+  if (path === "/claims/FromProcedures") return say(200, { Claims: [{ ClaimNum: 15 }], Messages: ["Made-up word."] });
   if (path === "/claimpayments/Batch")
     return say(201, { ClaimPaymentNum: 70, CheckAmt: 127.4, CheckNum: "", CheckDate: "2027-01-12", IsPartial: true });
   return say(200, { ClaimNum: 14 });
@@ -123,7 +126,9 @@ function Shown() {
   );
 }
 
-function open(address = "/claims/14") {
+function open(address = "/claims/14", making?: Making) {
+  const memory = newMemory();
+  if (making) keepMaking(memory, making);
   const root = createRootRoute();
   const page = createRoute({
     getParentRoute: () => root,
@@ -146,7 +151,7 @@ function open(address = "/claims/14") {
     history: createMemoryHistory({ initialEntries: [address] }),
   });
   render(
-    <QueryClientProvider client={newMemory()}>
+    <QueryClientProvider client={memory}>
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
@@ -316,4 +321,50 @@ test("changed by somebody else: the page says so and keeps what was typed", asyn
   await waitFor(() => expect(sent).toHaveLength(1));
   await waitFor(() => expect(document.body.textContent).toMatch(/changed/i));
   expect((within(table).getByRole("textbox", { name: /^Ins Pay, EX001/ }) as HTMLInputElement).value).toBe("50.00");
+});
+
+const making: Making = {
+  first: { PatNum: 1, ProcNums: [11, 12], ClaimType: "P", Step: "Lead", PickMedicalClaim: true, Source: "Account" },
+  waiting: [14],
+  lead: null,
+  isUnearnedDone: false,
+  hasOthers: true,
+  unearned: 25,
+};
+
+test("a new claim: Save keeps it, then the claims of the other plans are made, and one is back in the account", async () => {
+  prefs = { ...prefs, ShowAllocateUnearnedPaymentPrompt: "1" };
+  claim = dataOf({ claim: { ClaimStatus: "W", DateSent: null, DateSentOrig: null } });
+  open("/claims/14", making);
+  await list();
+  expect(screen.getByText(/^This claim was made just now/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Send" })).toBe(null);
+  press("Save");
+  expect(await screen.findByText("Account of 1")).toBeTruthy();
+  expect(saves()).toEqual([
+    ["POST /claims/14/Save", { Claim: {}, IsNew: true, Answers: {} }],
+    [
+      "POST /claims/FromProcedures",
+      { PatNum: 1, ProcNums: [11, 12], ClaimType: "P", Step: "Others", LeadClaimNum: 14, Source: "Account", Answers: {} },
+    ],
+  ]);
+  expect(screen.queryByRole("dialog")).toBe(null);
+});
+
+test("a new claim: Cancel takes it back, and nothing more is made", async () => {
+  open("/claims/14", making);
+  await list();
+  press("Cancel");
+  expect(await screen.findByText("Account of 1")).toBeTruthy();
+  expect(sent).toMatchObject([{ name: "POST /claims/14/CancelNew", etag: '"c1"' }]);
+});
+
+test("a new claim that can't be saved stays, and says why", async () => {
+  refusals = { "POST /claims/14/Save": { status: 422, code: "invalid" } };
+  open("/claims/14", making);
+  await list();
+  press("Save");
+  await waitFor(() => expect(screen.queryByText(/^This claim was made just now/)).toBe(null));
+  expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  expect(saves()).toHaveLength(1);
 });

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A claim: where it stands, what each procedure should bring, what insurance paid (docs/pages/claim.md). Enter Payment takes the place of
 // the procedures, so nothing is hidden while one types.
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
@@ -37,7 +38,8 @@ import { EditClaim } from "../claims/EditClaim";
 import { EnterPayment, modeNames } from "../claims/EnterPayment";
 import { FinalizePayment, wordsOf } from "../claims/FinalizePayment";
 import { useClaim } from "../claims/OfClaim";
-import { useClaimSaves } from "../claims/saves";
+import { makingWith, useClaimSaves } from "../claims/saves";
+import { useFreshClaim } from "../claims/useFreshClaim";
 import type { Lists } from "../lists";
 
 export default function Claim({ number = 0 }: PageProps) {
@@ -90,6 +92,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
   const today = useToday();
   const router = useRouter();
   const rights = useRights();
+  const memory = useQueryClient();
   const tell = useTell();
   const ask = useAsk();
   const choose = useChoose();
@@ -100,7 +103,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
   const chosen = rows.filter((row) => selected.has(row.key)).map(({ of }) => of);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
-  const blocks = claimBlocks(data, lists, rights, { today });
+  const blocks = claimBlocks(data, lists, rights, { today, isNew: makingWith(memory, ClaimNum) !== undefined });
   const isPreAuth = Claim.ClaimType === "PreAuth";
   // By procedure, as the amounts of most EOBs are; as a total where that is the only way.
   const usual: Mode = isOff(blocks.byProcedure) && !isOff(blocks.byTotal) ? "ByTotal" : "ByProcedure";
@@ -160,7 +163,13 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     setWantsCheck(false);
     askForCheck.current(true);
   }, [isCheckDue]);
-  const edit = () => void open(<EditClaim ClaimNum={ClaimNum} onClose={close} />, { name: `edit claim ${ClaimNum}` });
+
+  // A claim that New Claim made just now: it is kept with Save, or taken back. Then come the claims of the other plans.
+  const fresh = useFreshClaim(data, lists);
+  const edit = () =>
+    void open(<EditClaim ClaimNum={ClaimNum} isNew={fresh.isNew} onSaved={fresh.onSaved} onClose={close} />, {
+      name: `edit claim ${ClaimNum}`,
+    });
   const resend = async () => {
     const answer = await choose({
       title: "Resend Claim",
@@ -224,6 +233,16 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
       <PageHead
         title="Claim"
         actions={
+          fresh.isNew ? (
+            <>
+              <Button busy={fresh.busy === "cancel"} onPress={() => void fresh.cancel()}>
+                Cancel
+              </Button>
+              <Button kind="primary" busy={fresh.busy === "save"} onPress={() => void fresh.save()}>
+                Save
+              </Button>
+            </>
+          ) : (
           <>
             <Button icon="print" why={later}>
               Print
@@ -253,6 +272,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
               More actions
             </MenuButton>
           </>
+          )
         }
       >
         <Link to={account} className={styles.back}>
@@ -264,6 +284,11 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
           <Mark>{dollars(data.Totals.FeeBilled)}</Mark>
         </div>
       </PageHead>
+      {fresh.isNew && (
+        <Bar kind={fresh.message ? "danger" : "info"}>
+          {fresh.message ?? "This claim was made just now. Save keeps it, and Cancel takes it back."}
+        </Bar>
+      )}
       {message && (
         <Bar kind={message.isDoubt ? "warning" : "danger"} onClose={() => setMessage(null)}>
           {message.text}

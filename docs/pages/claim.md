@@ -3,7 +3,7 @@
 Opened from [the account](account.md): a claim with its procedures, what it sends and what insurance paid. New Claim begins there ([2.3](account.md#23-each-action-in-its-order)).
 
 **Status.** 2027-01-01. The Windows app's windows are read (`FormClaimEdit`, `ClaimL`, `ClaimPayEntry`, `FormClaimCreate`, `FormClaimResend`). Built in `web/src/modules/account`: the page,
-Enter Payment, Finalize Payment, and the panels Edit Claim and Add Status, against made-up answers; not yet tried with the API's trial server. New Claim is there as functions with tests, without a page.
+Enter Payment, Finalize Payment, and the panels Edit Claim and Add Status, against made-up answers; not yet tried with the API's trial server. New Claim and Create New Claim are built too.
 What is missing stands under [Not built](#not-built).
 
 **Address** `/claims/{ClaimNum}`, with `?enter=payment` when Enter Payment is to be open already; **Enter payment** of a claim that is opened in the account goes there. It needs `ClaimView`.
@@ -20,6 +20,7 @@ What is missing stands under [Not built](#not-built).
 | `finalize.ts` | The insurance payment (check) behind it |
 | `saves.ts` | All saves, with version, key and questions |
 | `claim-facts.ts` | What the cards say |
+| `useNewClaim.tsx`, `useFreshClaim.ts` | New Claim from the account, and the new claim on its page |
 
 ## The page
 
@@ -35,6 +36,9 @@ What is missing stands under [Not built](#not-built).
 **Enter Payment** begins by procedure with what is expected, or as a total for a capitation plan. After Save the panel **Finalize Payment** opens for the check, unless the practice does that for all claims at once
 (`ClaimPaymentBatchOnly`). **Later** leaves the amounts without one. Save there makes the insurance payment, writes the check, then the day on which insurance paid. When a step after the first fails, Save goes
 on from it, and Later takes the payment back.
+
+**A new claim** opens on its page with a bar: **Save** keeps it, **Cancel** takes it back. Then the next new claim opens, or the claims of the other plans are made, and one is back in the account. Nothing else can be done with it before. Who
+goes to another page is asked; the claim then stays as the API made it. After the page is loaded anew it is a claim like any other, and the claims of the other plans are made with Secondary.
 
 **Edit Claim** doesn't change Place of Service and Crown, Bridge, or Denture: in the Windows app both change the procedures too. They show on the page, and are changed there until the page does all of it.
 
@@ -93,7 +97,8 @@ fees; and what is left then goes to the first. It stands in the fields, and some
 
 | | |
 |---|---|
-| The page of New Claim, and Create New Claim | Next |
+| The panel for a new claim that another module opens (`openPanel("claim", …)`), and a preauthorization from the treatment plan | With the treatment plan |
+| Allocate Unearned after a new claim | With the payment. Until then a message says how much is unearned |
 | Attachments, View EOB, the history, ERA, labels, the preview and print of a claim; Ins Overpaid and Ins Underpaid | Later; the buttons say so |
 | Editing one procedure of the claim, an insurance payment that is there, the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
 | Canada: paying lab fees with their procedure | With the claims for Canada |

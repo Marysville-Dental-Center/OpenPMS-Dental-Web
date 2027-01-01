@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The Account module: what a family owes, every entry of its account, payment plans, repeating charges and what was said. Adjustments are
-// made and changed in a panel beside it; all else is only read.
+// made and changed in a panel beside it, and claims are made here; all else is only read.
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import type { PageProps } from "../../../app/built";
@@ -16,7 +16,9 @@ import styles from "../Account.module.css";
 import { AutoOrtho } from "../AutoOrtho";
 import { orthoAction, pageActions } from "../actions";
 import { useAdjust } from "../adjustment/useAdjust";
+import { useNewClaim } from "../claims/useNewClaim";
 import { Balances } from "../Balances";
+import type { ClaimKind } from "../claims/new-claim";
 import { CommLog } from "../CommLog";
 import { DateFilter } from "../DateFilter";
 import { type Account as Read, type Trouble, useAccount } from "../data";
@@ -152,6 +154,8 @@ function Shown({
     marked.current = entries;
   }, []);
   const adjust = useAdjust(PatNum);
+  const newClaim = useNewClaim({ answer, lists, entries: account.entries, hasOlder: account.hasOlderEntries });
+  const make = (kind: ClaimKind) => () => void newClaim(kind, marked.current);
   const ofLedger = {
     entries: account.entries,
     forward: answer.BalanceForward,
@@ -172,7 +176,15 @@ function Shown({
         actions={
           <PageActions
             actions={[...actions, ...(ortho.canAsk ? [orthoAction] : [])]}
-            runs={{ ortho: () => setAsksOrtho(true), adjustment: () => adjust(marked.current) }}
+            runs={{
+              ortho: () => setAsksOrtho(true),
+              adjustment: () => adjust(marked.current),
+              "new-claim": make("New"),
+              "claim-primary": make("Primary"),
+              "claim-secondary": make("Secondary"),
+              "claim-medical": make("Medical"),
+              "claim-other": make("Other"),
+            }}
           />
         }
       />

@@ -293,7 +293,7 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
       );
     const wanted = query.get("Statuses")?.split(",");
     const Items = [...onClaims, ...open].filter((one) => !wanted || wanted.includes(one.Status));
-    return { Items, NextCursor: null };
+    return { Items, Next: null, ServerDateTime: new Date().toISOString() };
   }
 
   function track({ ClaimNums, TrackingDefNum = null, TrackingErrorDefNum = null, Note = "" }) {

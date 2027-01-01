@@ -23,9 +23,14 @@ import { OfClaim, type Opened } from "./OfClaim";
 import { useClaimSaves } from "./saves";
 
 const title = "Edit Claim";
-export const EditClaim = (given: Opened) => (
+interface ForNew {
+  /** Of a claim that was made just now: this save keeps it. */
+  isNew?: boolean;
+  onSaved?: () => void;
+}
+export const EditClaim = (given: Opened & ForNew) => (
   <OfClaim title={title} {...given}>
-    {(read) => <Form {...read} onClose={given.onClose} />}
+    {(read) => <Form {...read} {...given} />}
   </OfClaim>
 );
 
@@ -38,7 +43,13 @@ type Text =
   | "ClaimIdentifier"
   | "OrigRefNum";
 
-function Form({ data: read, lists, onClose }: { data: Data; lists: Lists; onClose: () => void }) {
+function Form({
+  data: read,
+  lists,
+  onClose,
+  isNew = false,
+  onSaved,
+}: { data: Data; lists: Lists; onClose: () => void } & ForNew) {
   /** As it was when one began. Who saves over something newer is told. */
   const [data] = useState(read);
   const { Claim } = data;
@@ -62,7 +73,7 @@ function Form({ data: read, lists, onClose }: { data: Data; lists: Lists; onClos
     if (isSaving) return false;
     setMessage(null);
     if (Object.values(wrong).some(Boolean)) return tell("Please fix data entry errors first.");
-    const body = saveBody(data, edit, { today });
+    const body = saveBody(data, edit, { today, isNew });
     if (!body) {
       onClose();
       return true;
@@ -74,7 +85,10 @@ function Form({ data: read, lists, onClose }: { data: Data; lists: Lists; onClos
     setSaving(true);
     const saved = await saves.save(body);
     setSaving(false);
-    if (saved.ok) onClose();
+    if (saved.ok) {
+      onClose();
+      onSaved?.();
+    }
     else if (saved.error instanceof ApiError && saved.error.status === 412)
       tell("Someone else changed this claim meanwhile. What you typed is not saved; close the panel to see the claim as it is now.");
     else if (!isCancelled(saved.error)) tell(wordsOf(saved.error), isInDoubt(saved.error));

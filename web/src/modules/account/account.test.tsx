@@ -36,6 +36,8 @@ let asked: { name: string; query: URLSearchParams; isBackground: boolean }[] = [
 /** What was kept for the person who is signed in. */
 let settings: unknown[] = [];
 let granted: string[];
+/** What was sent for new claims. */
+let made: unknown[] = [];
 let rows: ReturnType<typeof rowsOf>;
 
 const Entries = [
@@ -92,7 +94,24 @@ async function serve(
       ServerDateTime: new Date().toISOString(),
     });
   const ofClaim = name === "GET /api/v1/claims/3/Edit";
-  if (ofClaim) return say(200, dataOf());
+  if (ofClaim) return say(200, { ...dataOf(), ClaimNum: 3 });
+  if (name === "GET /api/v1/popups/ByFamily") return say(200, { Items: [] });
+  if (name === "GET /api/v1/claimprocs") {
+    // Two answers, although more were asked for.
+    const isFirst = url.searchParams.get("Offset") === "0";
+    const Items = [{ ProcNum: 1, InsSubNum: isFirst ? 71 : 72, Status: "Estimate" }];
+    return say(200, { Items, Next: isFirst ? "/claimprocs?Offset=1" : null });
+  }
+  if (name === "GET /api/v1/patients/912/InsPlansToChoose")
+    return say(200, {
+      PatNum: 912,
+      PatPlans: [{ PatPlanNum: 1, Ordinal: 1, InsSubNum: 71, Relationship: "Spouse" }],
+      InsSubs: [{ InsSubNum: 71, PlanNum: 61, SubscriberName: { LName: "Demo", FName: "Jon" }, CarrierName: "Example Dental", DateEffective: "2024-01-01", DateTerm: null, IsOfPatient: true, IsPlanGone: false }],
+    });
+  if (name === "POST /api/v1/claims/FromProcedures") {
+    made.push(JSON.parse(String(body)));
+    return say(200, { Claims: [{ ClaimNum: 3 }], Messages: [] });
+  }
   if (name === "GET /api/v1/adjustments/NewEdit") {
     const Patients = [{ PatNum: 912, Guarantor: 912, PriProv: null, ClinicNum: null }];
     return say(200, { PatNum: 912, Adjustment: null, RowETag: null, Procedure: null, Splits: [], PayPlanNums: [], Patients });
@@ -116,6 +135,7 @@ class Stream extends EventTarget {
 beforeEach(() => {
   asked = [];
   settings = [];
+  made = [];
   granted = ["AccountModule"];
   rows = rowsOf();
   module = (PatNum, say, query) => say(200, account(PatNum, query));
@@ -406,6 +426,60 @@ test("a procedure older than one may adjust says so, and no panel opens", async 
   await adjust();
   expect(await screen.findByText(/^Adjustment: You need the permission/)).toBeTruthy();
   expect(asked.filter(({ name }) => name.endsWith("/adjustments/NewEdit"))).toEqual([]);
+});
+
+const insured = (PatNum: number, say: Say, query: URLSearchParams) => {
+  const Items = [{ PatPlan: { Ordinal: 1, InsSubNum: 71 }, InsSub: { InsSubNum: 71, PlanNum: 61 }, InsPlan: { PlanNum: 61 } }];
+  return say(200, account(PatNum, query, { Insurance: [{ PatNum, Items }] as never }));
+};
+
+test("New Claim makes the claim of what is selected and opens it, to be kept or taken back", async () => {
+  granted = ["AccountModule", "ClaimView"];
+  rows = rowsOf({ prefs: { ClearinghouseDefaultDent: "1" } });
+  module = insured;
+  open("/patients/912/account");
+  const grid = await ledger();
+  press(row(grid, /Made-up filling/), { ctrlKey: true });
+  await waitFor(() => expect(selected(grid)).toHaveLength(1));
+  fireEvent.click(screen.getByRole("button", { name: "New Claim" }));
+  expect(await screen.findByText(/^This claim was made just now/)).toBeTruthy();
+  expect(made).toEqual([
+    { PatNum: 912, ProcNums: [1], ClaimType: "P", Step: "Lead", PickMedicalClaim: true, Source: "Account", Answers: {} },
+  ]);
+  // All rows of the patient were read, however few came at once.
+  expect(asked.filter(({ name }) => name.endsWith("/claimprocs")).map(({ query }) => query.get("Offset"))).toEqual(["0", "1"]);
+});
+
+test("without a plan no claim is made, and the reason is told", async () => {
+  granted = ["AccountModule", "ClaimView"];
+  rows = rowsOf({ prefs: { ClearinghouseDefaultDent: "1" } });
+  open("/patients/912/account");
+  await ledger();
+  fireEvent.click(screen.getByRole("button", { name: "New Claim" }));
+  expect(await screen.findByText("Patient does not have insurance.")).toBeTruthy();
+  expect(made).toEqual([]);
+});
+
+test("Other asks for the plan and the relationship first", async () => {
+  granted = ["AccountModule", "ClaimView"];
+  rows = rowsOf({ prefs: { ClearinghouseDefaultDent: "1" } });
+  module = insured;
+  open("/patients/912/account");
+  const grid = await ledger();
+  press(row(grid, /Made-up filling/), { ctrlKey: true });
+  await waitFor(() => expect(selected(grid)).toHaveLength(1));
+  fireEvent.click(screen.getByRole("button", { name: "More for New Claim" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Other" }));
+  const plans = await screen.findByRole("grid", { name: "Insurance Plans" });
+  const ok = () => fireEvent.click(screen.getByRole("button", { name: "OK" }));
+  ok();
+  expect(await screen.findByText("Please select a plan first.")).toBeTruthy();
+  press(row(plans, /Example Dental/));
+  await waitFor(() => expect((screen.getByRole("radio", { name: "Spouse" }) as HTMLInputElement).checked).toBe(true));
+  await expectNoAxeFaults();
+  ok();
+  expect(await screen.findByText(/^This claim was made just now/)).toBeTruthy();
+  expect(made).toMatchObject([{ ClaimType: "Other", PlanNum: 61, InsSubNum: 71, PatRelat: "Spouse", ProcNums: [1] }]);
 });
 
 test("what is made of several opens with Enter and closes with Escape", async () => {

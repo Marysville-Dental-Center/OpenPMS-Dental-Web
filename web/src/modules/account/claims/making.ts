@@ -19,6 +19,8 @@ export interface Making {
   isUnearnedDone: boolean;
   /** There are plans whose claims are made after the first. */
   hasOthers: boolean;
+  /** What the family had paid ahead when the claim was made. */
+  unearned?: number;
 }
 
 export type Next =

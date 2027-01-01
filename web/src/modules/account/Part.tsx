@@ -86,11 +86,14 @@ export function ActionButton({
   action,
   icon,
   onPress,
+  runs,
 }: {
   action: Action;
   icon?: IconName;
   /** Does it. Without it the action isn't there yet. */
   onPress?: (() => void) | undefined;
+  /** The same for what is in its menu. */
+  runs?: Doing;
 }) {
   const { missing } = useRights();
   const { notYet, ...rest } = action;
@@ -114,7 +117,7 @@ export function ActionButton({
         kind={action.isMain ? "primary" : "plain"}
         icon="down"
         iconOnly
-        entries={asMenu(action.menu, missing)}
+        entries={asMenu(action.menu, missing, runs)}
       >
         {`More for ${action.short}`}
       </MenuButton>
@@ -136,7 +139,7 @@ export function PageActions({
   return (
     <>
       {buttons.map((one) => (
-        <ActionButton key={one.id} action={one} />
+        <ActionButton key={one.id} action={one} onPress={runs[one.id]} runs={runs} />
       ))}
       <MenuButton
         entries={inOneMenu(
