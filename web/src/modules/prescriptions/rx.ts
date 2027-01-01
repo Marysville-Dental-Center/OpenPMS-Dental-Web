@@ -249,3 +249,9 @@ export function alertWords(alerts: readonly Alert[], isHighOnly: boolean): reado
   });
   return [...sentences, ...new Set(shown.map((one) => one.NotificationMsg).filter(Boolean))];
 }
+
+/** So many lines a field is high that nothing of what stands in it is hidden: how a drug is taken is never cut off. */
+export const linesOf = (text: string, least: number): number => {
+  const needed = text.split("\n").reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 40)), 0);
+  return Math.min(14, Math.max(least, needed));
+};

@@ -23,6 +23,7 @@ import {
   functionalStatuses,
   heightCodes,
   infoFields,
+  linesOf,
   medicationFields,
   numberIn,
   problemFields,
@@ -225,7 +226,7 @@ function OfMedication({
             isPrefOn(lists.Prefs, "ShowFeatureEhr") ? "Count, Instructions, and Refills" : "Notes for this Patient"
           }
           hint="How it is taken and how much. Shows in the list."
-          rows={3}
+          rows={linesOf(mine.PatNote, 3)}
           readOnly={isLocked}
           value={mine.PatNote}
           onChange={(PatNote) => set({ PatNote })}

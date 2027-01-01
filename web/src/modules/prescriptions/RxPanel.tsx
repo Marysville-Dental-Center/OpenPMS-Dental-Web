@@ -35,6 +35,7 @@ import {
   type Faults,
   faultsOf,
   filledBy,
+  linesOf,
   longest,
   prescribers,
   procedureText,
@@ -421,7 +422,7 @@ function Edit({
           />
           <NoteField
             label="Sig"
-            rows={2}
+            rows={linesOf(mine.Sig, 2)}
             value={mine.Sig}
             readOnly={readOnly}
             fault={sigFault(mine.Sig)}
@@ -491,7 +492,7 @@ function Edit({
           )}
           <NoteField
             label="Patient Instructions"
-            rows={2}
+            rows={linesOf(mine.PatientInstruction, 2)}
             value={mine.PatientInstruction}
             readOnly={readOnly}
             onChange={(PatientInstruction) => change({ PatientInstruction })}

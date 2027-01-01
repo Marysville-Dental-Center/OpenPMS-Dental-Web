@@ -12,6 +12,7 @@ import {
   fieldsOf,
   filledBy,
   isStaff,
+  linesOf,
   missingIn,
   type Prescribers,
   parted,
@@ -259,4 +260,12 @@ test("the news from the prescribing service", () => {
     text: "The prescribing service didn't answer. What was prescribed there isn't in the Chart yet.",
   });
   expect(newsOf({ ...answer, PatientStatus: "NotDue", Prescriptions: null }).kind).toBe("done");
+});
+
+test("the field for the directions is as high as they need", () => {
+  expect(linesOf("", 2)).toBe(2);
+  expect(
+    linesOf("1 tablet by mouth every 6 hours as needed for made-up pain, with food, not more than 4 a day", 2),
+  ).toBe(3);
+  expect(linesOf("One\nTwo\nThree\nFour", 2)).toBe(4);
 });

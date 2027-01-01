@@ -228,3 +228,9 @@ export const interventionFields = (one: Partial<Intervention>): InterventionFiel
 export const interventionFaults = ({ DateEntry }: InterventionFields): Faults<InterventionFields> => ({
   DateEntry: DateEntry ? null : "Please enter a date.",
 });
+
+/** So many lines a field is high that nothing of what stands in it is hidden: how a drug is taken is never cut off. */
+export const linesOf = (text: string, least: number): number => {
+  const needed = text.split("\n").reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 40)), 0);
+  return Math.min(14, Math.max(least, needed));
+};
