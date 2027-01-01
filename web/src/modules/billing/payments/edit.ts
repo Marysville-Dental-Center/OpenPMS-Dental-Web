@@ -174,6 +174,12 @@ export function cardOf(
   return { amount: amount.value, carrier, day: day.value, ClinicNum: form.clinic ?? 0 };
 }
 
+/** What the server may refuse of a stored payment: another amount on a deposit, another clinic with claims attached. Saved first, no card is charged for it. */
+export const isSavedFirst = (form: Form, payment: Payment | null): boolean =>
+  payment !== null &&
+  (readMoney(form.amount).value !== toCents(payment.ClaimPayment.CheckAmt ?? 0) ||
+    (form.clinic ?? 0) !== (payment.ClaimPayment.ClinicNum ?? 0));
+
 export const missingQuestion = "Required fields are missing or incorrect. Save anyway?";
 
 /** Asked of a payment that is there already: its claims come to another amount. */

@@ -124,6 +124,8 @@ export function EditPayment({
   const card = rules.cardOf(form, settings);
   const cardOff = (): Blocked => {
     if ("fault" in card) return { why: card.fault };
+    if (rules.isSavedFirst(form, payment))
+      return { why: "Save the other amount or clinic first: it can be refused, and a charge is not taken back." };
     const permission = isNew || !payment ? "InsPayCreate" : "InsPayEdit";
     return missing(permission, { day: card.day });
   };

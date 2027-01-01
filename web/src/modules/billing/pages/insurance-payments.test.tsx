@@ -218,6 +218,37 @@ test.each([
   expect([...of("POST /cardtransactions/Start"), ...of("POST /claimpayments")]).toEqual([]);
 });
 
+test("another amount or clinic of a stored payment is saved before a payer's card is charged", async () => {
+  const { of } = open(`${one}&new=1`, {
+    has,
+    worksIn: 0,
+    cardFeatures: ["CardCallsByServer", "CardCallsByServer.EdgeExpressCNP", "CardWaitsByServer"],
+    instead: ({ name }) => (name === "GET /payterminals" ? { Items: [] } : undefined),
+  });
+  const panel = await screen.findByRole("complementary", { name: "Payment Details" });
+  const isOff = () => button("Charge card...", panel).getAttribute("aria-disabled") === "true";
+  const change = (label: RegExp, value: string) =>
+    fireEvent.change(within(panel).getByLabelText(label), { target: { value } });
+  expect(isOff()).toBe(false);
+  change(/^Amount/, "500");
+  expect(isOff()).toBe(true);
+  press("Charge card...", panel);
+  expect(screen.queryByText("Card company")).toBeNull();
+  change(/^Amount/, "540.00");
+  expect(isOff()).toBe(false);
+  const clinic = within(panel).getByLabelText<HTMLSelectElement>(/^Clinic/);
+  const before = clinic.value;
+  change(/^Clinic/, within(clinic).getByText<HTMLOptionElement>("South").value);
+  expect(isOff()).toBe(true);
+  change(/^Clinic/, before);
+  // What can't be refused needn't be saved first.
+  change(/^Check #/, "77");
+  expect(isOff()).toBe(false);
+  press("Charge card...", panel);
+  await screen.findByText("Card company");
+  expect([...of("PUT /claimpayments/88"), ...of("POST /cardtransactions/Start")]).toEqual([]);
+});
+
 test("a payer's card whose end nobody knows is said at the payment, and charged again only by who says so", async () => {
   const sent = {
     ...{ CardTransactionNum: 5, Reference: "r5", Kind: "Sale", Source: "EdgeExpressCNP", State: "InDoubt" },
