@@ -28,18 +28,22 @@ import styles from "./viewer.module.css";
 
 /** The image to which somebody has just gone within a mount. Each has a page of its own, but the patient was opened with the first. */
 let steppedTo: number | null = null;
+/** Whether the window began with an image, also after such a step. */
+let beganHere = false;
 
 export default function Viewer({ number: docNum }: PageProps) {
-  const { PatNum, setFollows } = usePatient();
-  const [isAlone] = useState(PatNum === null);
+  const { PatNum, stay } = usePatient();
+  const [isAlone] = useState(PatNum === null || (beganHere && steppedTo === docNum));
   const isStep = useRef(steppedTo !== null && steppedTo === docNum);
   useEffect(() => {
     steppedTo = null;
   }, []);
-  // A window that begins with an image shows its patient, and neither leads the other windows to them nor goes along with those.
+  // A window that begins with an image shows its patient, and neither leads the other windows to them nor goes along with those, as long as it
+  // shows images.
   useEffect(() => {
-    if (isAlone) setFollows(false);
-  }, [isAlone, setFollows]);
+    beganHere = isAlone;
+    return isAlone ? stay() : undefined;
+  }, [isAlone, stay]);
   if (!docNum) return <Empty title="There is no such image" />;
   return (
     <Query key={docNum} name="getDocumentView" inputs={{ Path: { DocNum: docNum } }}>

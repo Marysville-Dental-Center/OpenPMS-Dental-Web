@@ -53,3 +53,29 @@ test("where the page is nobody's it stays", async () => {
   await screen.findByText("nobody");
   expect(router.history.location.href).toBe("/appointments/book?date=2027-01-12");
 });
+
+test("a page holds the window at its patient only as long as it is there; what a person chose stays with the window", async () => {
+  await start("/patients/912/overview");
+  const other = new BroadcastChannel("openpms-patient");
+  const shows = (PatNum: number) => waitFor(() => expect(selected.PatNum).toBe(PatNum));
+  let release = () => {};
+  act(() => {
+    release = selected.stay();
+  });
+  expect(selected.follows).toBe(false);
+  expect(window.name).toBe("");
+  act(() => release());
+  expect(selected.follows).toBe(true);
+  other.postMessage({ PatNum: 913 });
+  await shows(913);
+
+  act(() => {
+    selected.stay();
+  });
+  act(() => selected.setFollows(true));
+  expect(selected.follows).toBe(true);
+  act(() => selected.setFollows(false));
+  expect(window.name).not.toBe("");
+  act(() => selected.setFollows(true));
+  other.close();
+});

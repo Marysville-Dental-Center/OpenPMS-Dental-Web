@@ -12,7 +12,10 @@ interface Selected {
   recent: readonly number[];
   /** Whether this window goes along when another patient is selected in another window. */
   follows: boolean;
+  /** What a person chose. It stays with the window. */
   setFollows: (follows: boolean) => void;
+  /** For a page that shows one patient's record alone: the window stays there until what this gives back is called, or a person chooses. */
+  stay: () => () => void;
   /** `null`: nobody, as after a patient was merged into another or may not be opened. A patient's page then gives way to the first page. */
   select: (PatNum: number | null) => Promise<void>;
 }
@@ -43,14 +46,21 @@ export function PatientProvider({ children }: { children: ReactNode }) {
   const here = inAddress(path);
   const [PatNum, setPatNum] = useState(here);
   const [recent, setRecent] = useState<readonly number[]>([]);
-  const [follows, setFollowing] = useState(() => window.name !== staying);
+  const [isToFollow, setFollowing] = useState(() => window.name !== staying);
+  const [isHeld, setHeld] = useState(false);
+  const follows = isToFollow && !isHeld;
   const channel = useRef<BroadcastChannel | null>(null);
   const now = useRef({ path, PatNum, follows });
   now.current = { path, PatNum, follows };
 
   const setFollows = useCallback((is: boolean) => {
     setFollowing(is);
+    setHeld(false);
     window.name = is ? "" : staying;
+  }, []);
+  const stay = useCallback(() => {
+    setHeld(true);
+    return () => setHeld(false);
   }, []);
 
   const take = useCallback((next: number | null) => {
@@ -113,8 +123,8 @@ export function PatientProvider({ children }: { children: ReactNode }) {
   }, [isUnsaved, setFollows, show]);
 
   const value = useMemo(
-    () => ({ PatNum, recent, follows, setFollows, select }),
-    [PatNum, recent, follows, setFollows, select],
+    () => ({ PatNum, recent, follows, setFollows, stay, select }),
+    [PatNum, recent, follows, setFollows, stay, select],
   );
   return <Context value={value}>{children}</Context>;
 }
