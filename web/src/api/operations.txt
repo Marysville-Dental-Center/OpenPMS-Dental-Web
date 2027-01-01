@@ -83,6 +83,7 @@ convertPatientProblem
 copyAlertCategory
 copyApptView
 copyBlockouts
+copyEvaluationDef
 copySchedules
 copyTask
 copyUserod
@@ -203,10 +204,13 @@ createRecallType
 createRefAttach
 createReferral
 createReminderRule
+createReqNeeded
 createRxPat
 createSalesTaxAdjustments
 createScheduledProcess
 createSchedulingRule
+createSchoolClass
+createSchoolCourse
 createScreen
 createSheets
 createSigButDef
@@ -300,9 +304,12 @@ deleteEncounter
 deleteEobAttach
 deleteEquipment
 deleteEra
+deleteEvaluation
+deleteEvaluationDef
 deleteFamilyHealth
 deleteFeeSchedGroup
 deleteFeeSchedNote
+deleteGradingScale
 deleteImageAdjustPreset
 deleteImageAnalysis
 deleteImageDraw
@@ -361,10 +368,14 @@ deleteRefAttach
 deleteReferral
 deleteReminderRule
 deleteRepeatCharge
+deleteReqNeeded
+deleteReqStudent
 deleteRxDef
 deleteRxPat
 deleteScheduledProcess
 deleteSchedulingRule
+deleteSchoolClass
+deleteSchoolCourse
 deleteScreen
 deleteScreenGroup
 deleteSheet
@@ -437,6 +448,7 @@ getAllFieldDefLinks
 getAllHieClinics
 getAllOperatorys
 getAllQuickPasteNotes
+getAllReqNeededs
 getAllergyDef
 getAppointment
 getAppointmentEdit
@@ -545,6 +557,8 @@ getEraEdit
 getEraList
 getEtransEdit
 getEtransMessageText
+getEvaluationDefWhole
+getEvaluationWhole
 getFamilyModule
 getFeeSched
 getFeeSchedGroup
@@ -552,6 +566,7 @@ getFeeSchedNote
 getFeeToolRun
 getFrontdeskDevice
 getFrontdeskPinMe
+getGradingScaleWhole
 getHealth
 getImageAdjustPreset
 getImageDraw
@@ -662,6 +677,8 @@ getReferralWhole
 getReminderRule
 getRepeatCharge
 getReportRun
+getReqNeeded
+getReqStudent
 getRequiredFieldConditions
 getRxDefWhole
 getRxPat
@@ -672,6 +689,8 @@ getScheduleMonth
 getScheduledProcess
 getSchedulingRelease
 getSchedulingRule
+getSchoolClass
+getSchoolCourse
 getScreen
 getScreenGroupEdit
 getServerInfo
@@ -767,6 +786,7 @@ listCerts
 listChartLetters
 listClaimProcs
 listClaimSeatHolds
+listClassRequirements
 listClearinghouseDeliveries
 listClearinghouseInterventions
 listClearinghouseMailings
@@ -797,6 +817,7 @@ listDefLinks
 listDiscountPlanPatients
 listDiscountPlanSubs
 listDiscountPlans
+listDispSuppliesShown
 listDocuments
 listDueRecurringCharges
 listDunnings
@@ -822,6 +843,8 @@ listEncounters
 listEobAttaches
 listEquipments
 listEtrans
+listEvaluationDefs
+listEvaluations
 listFamilyPopups
 listFeeSchedGroups
 listFeeSchedNotes
@@ -831,6 +854,7 @@ listFrontdeskDevices
 listFrontdeskKiosks
 listFrontdeskPins
 listFrontdeskSessions
+listGradingScales
 listGroupPermissions
 listHcpcses
 listICD9s
@@ -922,6 +946,7 @@ listSpeechJobs
 listSpeechReviewAssistants
 listSshHostKeys
 listStatementMailings
+listStudentRequirements
 listSuppliersShown
 listSupplies
 listSuppliesShown
@@ -1066,6 +1091,7 @@ replaceNullTexts
 replaceOperatorys
 replaceOrthoChartTabs
 replacePatientRaces
+replaceReqNeededs
 replaceSupplyProcCodes
 replaceTreatPlanNotes
 reprocessCareCreditBatches
@@ -1134,8 +1160,11 @@ saveDynamicPayPlan
 saveEForm
 saveEhrAmendmentFile
 saveEhrLab
+saveEvaluation
+saveEvaluationDef
 saveFeeSchedGroup
 saveFees
+saveGradingScale
 saveImageAdjustments
 saveInsBlueBookRules
 saveInsPlanEdit
@@ -1201,6 +1230,7 @@ setDashboardGroup
 setDefLinks
 setDefaultCardProcedures
 setDefinitionOrder
+setDentalSchoolUserGroup
 setDisplayFields
 setDisplayReports
 setEbillCredentials
@@ -1385,10 +1415,14 @@ updateRefAttach
 updateReferral
 updateReminderRule
 updateRepeatChargeAmounts
+updateReqNeeded
+updateReqStudent
 updateRxPat
 updateScheduledProcess
 updateSchedulingRelease
 updateSchedulingRule
+updateSchoolClass
+updateSchoolCourse
 updateScreen
 updateSettingValues
 updateSigButDef

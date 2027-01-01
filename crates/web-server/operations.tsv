@@ -83,6 +83,7 @@ POST	/diseases/{DiseaseNum}/Convert	convertPatientProblem	save
 POST	/alertcategories/{AlertCategoryNum}/Copy	copyAlertCategory	save
 POST	/apptviews/{ApptViewNum}/Copy	copyApptView	save
 POST	/schedules/CopyBlockouts	copyBlockouts	save
+POST	/evaluationdefs/{EvaluationDefNum}/Copy	copyEvaluationDef	save
 POST	/schedules/Copy	copySchedules	save
 POST	/tasks/{TaskNum}/Copy	copyTask	save
 POST	/userods/{UserNum}/Copy	copyUserod	save
@@ -203,13 +204,15 @@ POST	/recalltypes	createRecallType	save
 POST	/refattaches	createRefAttach	save
 POST	/referrals	createReferral	save
 POST	/reminderrules	createReminderRule	save
+POST	/reqneededs	createReqNeeded	save
 POST	/rxpats	createRxPat	save
 POST	/adjustments/SalesTax	createSalesTaxAdjustments	save
 POST	/scheduledprocesses	createScheduledProcess	save
 POST	/scheduling/rules	createSchedulingRule	save
-POST	/sheets/SaveNew	createSheets	save		120
+POST	/schoolclasses	createSchoolClass	save
+POST	/schoolcourses	createSchoolCourse	save
 POST	/screens	createScreen	save
-POST	/sheets/SaveNew	createSheets	save
+POST	/sheets/SaveNew	createSheets	save		120
 POST	/sigbutdefs	createSigButDef	save
 POST	/sigelementdefs	createSigElementDef	save
 POST	/sigmessages	createSigMessage	save
@@ -301,9 +304,12 @@ DELETE	/encounters/{EncounterNum}	deleteEncounter	save
 DELETE	/eobattaches/{EobAttachNum}	deleteEobAttach	save
 DELETE	/equipments/{EquipmentNum}	deleteEquipment	save
 POST	/etranss/{EtransNum}/DeleteEra	deleteEra	save
+DELETE	/evaluations/{EvaluationNum}	deleteEvaluation	save
+DELETE	/evaluationdefs/{EvaluationDefNum}	deleteEvaluationDef	save
 DELETE	/familyhealths/{FamilyHealthNum}	deleteFamilyHealth	save
 DELETE	/feeschedgroups/{FeeSchedGroupNum}	deleteFeeSchedGroup	save
 DELETE	/feeschednotes/{FeeSchedNoteNum}	deleteFeeSchedNote	save
+DELETE	/gradingscales/{GradingScaleNum}	deleteGradingScale	save
 DELETE	/imageadjustpresets/{ImageAdjustPresetNum}	deleteImageAdjustPreset	save
 DELETE	/documents/{DocNum}/Analysis	deleteImageAnalysis	save
 DELETE	/imagedraws/{ImageDrawNum}	deleteImageDraw	save
@@ -362,10 +368,14 @@ DELETE	/refattaches/{RefAttachNum}	deleteRefAttach	save
 DELETE	/referrals/{ReferralNum}	deleteReferral	save
 DELETE	/reminderrules/{ReminderRuleNum}	deleteReminderRule	save
 DELETE	/repeatcharges/{RepeatChargeNum}	deleteRepeatCharge	save
+DELETE	/reqneededs/{ReqNeededNum}	deleteReqNeeded	save
+DELETE	/reqstudents/{ReqStudentNum}	deleteReqStudent	save
 DELETE	/rxdefs/{RxDefNum}	deleteRxDef	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
 DELETE	/scheduledprocesses/{ScheduledProcessNum}	deleteScheduledProcess	save
 DELETE	/scheduling/rules/{RuleNum}	deleteSchedulingRule	save
+DELETE	/schoolclasses/{SchoolClassNum}	deleteSchoolClass	save
+DELETE	/schoolcourses/{SchoolCourseNum}	deleteSchoolCourse	save
 DELETE	/screens/{ScreenNum}	deleteScreen	save
 DELETE	/screengroups/{ScreenGroupNum}	deleteScreenGroup	save
 DELETE	/sheets/{SheetNum}	deleteSheet	save
@@ -438,6 +448,7 @@ GET	/fielddeflinks/All	getAllFieldDefLinks	read
 GET	/hieclinics/All	getAllHieClinics	read
 GET	/operatories/All	getAllOperatorys	read
 GET	/quickpastecats/All	getAllQuickPasteNotes	read
+GET	/reqneededs/All	getAllReqNeededs	read
 GET	/allergydefs/{AllergyDefNum}	getAllergyDef	read
 GET	/appointments/{AptNum}	getAppointment	read
 GET	/appointments/{AptNum}/Edit	getAppointmentEdit	read
@@ -546,6 +557,8 @@ GET	/etranss/{EtransNum}/Era	getEraEdit	read
 GET	/etrans835s/List	getEraList	read
 GET	/etranss/{EtransNum}/Edit	getEtransEdit	read
 GET	/etransmessagetexts/{EtransMessageTextNum}	getEtransMessageText	read
+GET	/evaluationdefs/{EvaluationDefNum}/Whole	getEvaluationDefWhole	read
+GET	/evaluations/{EvaluationNum}/Whole	getEvaluationWhole	read
 GET	/familymodules/{PatNum}	getFamilyModule	read
 GET	/feescheds/{FeeSchedNum}	getFeeSched	read
 GET	/feeschedgroups/{FeeSchedGroupNum}	getFeeSchedGroup	read
@@ -553,6 +566,7 @@ GET	/feeschednotes/{FeeSchedNoteNum}	getFeeSchedNote	read
 GET	/fees/ToolRuns/{RunNum}	getFeeToolRun	read
 GET	/frontdesk/devices/{DeviceNum}	getFrontdeskDevice	read
 GET	/frontdesk/pins/Me	getFrontdeskPinMe	read
+GET	/gradingscales/{GradingScaleNum}/Whole	getGradingScaleWhole	read
 GET	/health	getHealth	read
 GET	/imageadjustpresets/{ImageAdjustPresetNum}	getImageAdjustPreset	read
 GET	/imagedraws/{ImageDrawNum}	getImageDraw	read
@@ -663,6 +677,8 @@ GET	/referrals/{ReferralNum}/Whole	getReferralWhole	read
 GET	/reminderrules/{ReminderRuleNum}	getReminderRule	read
 GET	/repeatcharges/{RepeatChargeNum}	getRepeatCharge	read
 GET	/reportruns/{RunId}	getReportRun	read
+GET	/reqneededs/{ReqNeededNum}	getReqNeeded	read
+GET	/reqstudents/{ReqStudentNum}	getReqStudent	read
 GET	/requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}	getRequiredFieldConditions	read
 GET	/rxdefs/{RxDefNum}/Whole	getRxDefWhole	read
 GET	/rxpats/{RxNum}	getRxPat	read
@@ -673,6 +689,8 @@ GET	/schedules/Period	getScheduleMonth	read
 GET	/scheduledprocesses/{ScheduledProcessNum}	getScheduledProcess	read
 GET	/scheduling/releases/{ReleaseNum}	getSchedulingRelease	read
 GET	/scheduling/rules/{RuleNum}	getSchedulingRule	read
+GET	/schoolclasses/{SchoolClassNum}	getSchoolClass	read
+GET	/schoolcourses/{SchoolCourseNum}	getSchoolCourse	read
 GET	/screens/{ScreenNum}	getScreen	read
 GET	/screengroups/{ScreenGroupNum}/Edit	getScreenGroupEdit	read
 GET	/computers/Server	getServerInfo	read
@@ -733,8 +751,7 @@ POST	/mounts/Group	groupImagesIntoMount	save
 POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
 POST	/feescheds/HideUnused	hideUnusedFeeScheds	save		1800
-POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
-POST	/insplans/HideUnused	hideUnusedInsPlans	save
+POST	/insplans/HideUnused	hideUnusedInsPlans	save		1800
 POST	/autonotes/Import	importAutoNotes	save
 POST	/cpts/Import	importCpts	save		600
 POST	/emailaddresses/{EmailAddressNum}/Certificates	importEmailAddressCertificate	save
@@ -769,6 +786,7 @@ GET	/certs	listCerts	read
 GET	/documents/ChartLetters	listChartLetters	read
 GET	/claimprocs	listClaimProcs	read
 GET	/claims/SeatHolds	listClaimSeatHolds	read
+GET	/reqstudents/ClassCounts	listClassRequirements	read
 GET	/clearinghouse/deliveries	listClearinghouseDeliveries	read
 GET	/clearinghouse/interventions	listClearinghouseInterventions	read
 GET	/clearinghouse/mailings	listClearinghouseMailings	read
@@ -799,6 +817,7 @@ GET	/deflinks	listDefLinks	read
 GET	/discountplans/{DiscountPlanNum}/Patients	listDiscountPlanPatients	read
 GET	/discountplansubs	listDiscountPlanSubs	read
 GET	/discountplans	listDiscountPlans	read
+GET	/dispsupplies/Shown	listDispSuppliesShown	read
 GET	/documents	listDocuments	read
 GET	/workflow/billingcharges/DueRecurringCharges	listDueRecurringCharges	read
 GET	/dunnings	listDunnings	read
@@ -824,6 +843,8 @@ GET	/encounters	listEncounters	read
 GET	/eobattaches	listEobAttaches	read
 GET	/equipments	listEquipments	read
 GET	/etranss	listEtrans	read
+GET	/evaluationdefs	listEvaluationDefs	read
+GET	/evaluations	listEvaluations	read
 GET	/popups/ByFamily	listFamilyPopups	read
 GET	/feeschedgroups	listFeeSchedGroups	read
 GET	/feeschednotes	listFeeSchedNotes	read
@@ -833,6 +854,7 @@ GET	/frontdesk/devices	listFrontdeskDevices	read
 GET	/frontdesk/kiosks	listFrontdeskKiosks	read
 GET	/frontdesk/pins	listFrontdeskPins	read
 GET	/frontdesk/sessions	listFrontdeskSessions	read
+GET	/gradingscales	listGradingScales	read
 GET	/grouppermissions	listGroupPermissions	read
 GET	/hcpcses	listHcpcses	read
 GET	/icd9s	listICD9s	read
@@ -924,6 +946,7 @@ GET	/speech/jobs	listSpeechJobs	read
 GET	/speech/reviewassistants	listSpeechReviewAssistants	read
 GET	/sshhostkeys	listSshHostKeys	read
 GET	/workflow/statementmailings	listStatementMailings	read
+GET	/reqstudents/OfStudent	listStudentRequirements	read
 GET	/suppliers/Shown	listSuppliersShown	read
 GET	/supplies	listSupplies	read
 GET	/supplies/Shown	listSuppliesShown	read
@@ -1068,6 +1091,7 @@ POST	/databasemaintenances/NullTexts	replaceNullTexts	save		600
 PUT	/operatories	replaceOperatorys	save
 POST	/orthocharttabs/Replace	replaceOrthoChartTabs	save
 POST	/patientraces/Replace	replacePatientRaces	save
+PUT	/reqneededs	replaceReqNeededs	save
 POST	/supplyproccodes/ReplaceForCode	replaceSupplyProcCodes	save
 POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save		1800
 POST	/carecredit/responses/Reprocess	reprocessCareCreditBatches	save
@@ -1136,8 +1160,11 @@ POST	/payplans/SaveDynamic	saveDynamicPayPlan	save
 POST	/eforms/Save	saveEForm	save
 POST	/ehramendments/{EhrAmendmentNum}/File	saveEhrAmendmentFile	file
 POST	/ehrlabs/Save	saveEhrLab	save
+POST	/evaluations/Save	saveEvaluation	save
+POST	/evaluationdefs/Save	saveEvaluationDef	save
 POST	/feeschedgroups/Save	saveFeeSchedGroup	save		1800
 POST	/fees/Save	saveFees	save		1800
+POST	/gradingscales/Save	saveGradingScale	save
 POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/insbluebookrules/Save	saveInsBlueBookRules	save		1800
 POST	/insplans/Save	saveInsPlanEdit	save
@@ -1203,6 +1230,7 @@ PUT	/dashboardlayouts/Groups/{DashboardGroupName}	setDashboardGroup	save
 POST	/deflinks/Set	setDefLinks	save
 POST	/creditcards/DefaultProcedures	setDefaultCardProcedures	save
 POST	/definitions/SetOrder	setDefinitionOrder	save
+POST	/usergroups/SetDentalSchool	setDentalSchoolUserGroup	save
 PUT	/displayfields/Categories/{Category}	setDisplayFields	save
 PUT	/displayreports	setDisplayReports	save
 POST	/ebills/{EbillNum}/Credentials	setEbillCredentials	save
@@ -1387,10 +1415,14 @@ PUT	/refattaches/{RefAttachNum}	updateRefAttach	save
 PUT	/referrals/{ReferralNum}	updateReferral	save
 PUT	/reminderrules/{ReminderRuleNum}	updateReminderRule	save
 POST	/repeatcharges/ChangeAmounts	updateRepeatChargeAmounts	save
+PUT	/reqneededs/{ReqNeededNum}	updateReqNeeded	save
+PUT	/reqstudents/{ReqStudentNum}	updateReqStudent	save
 PUT	/rxpats/{RxNum}	updateRxPat	save
 PUT	/scheduledprocesses/{ScheduledProcessNum}	updateScheduledProcess	save
 PUT	/scheduling/releases/{ReleaseNum}	updateSchedulingRelease	save
 PUT	/scheduling/rules/{RuleNum}	updateSchedulingRule	save
+PUT	/schoolclasses/{SchoolClassNum}	updateSchoolClass	save
+PUT	/schoolcourses/{SchoolCourseNum}	updateSchoolCourse	save
 PUT	/screens/{ScreenNum}	updateScreen	save
 PUT	/settings/values	updateSettingValues	save
 PUT	/sigbutdefs/{SigButDefNum}	updateSigButDef	save

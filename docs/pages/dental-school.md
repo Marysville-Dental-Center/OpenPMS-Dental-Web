@@ -1,0 +1,58 @@
+# Dental school (`dental-school`)
+
+**Page** `/school`, each part `?part=evaluations` · **size** L · **seen in** phase 7, **complete in** phase 7 · [parity.md](../parity.md#manage)
+
+**Status.** 2027-01-01. Built, with its tests (`web/src/modules/school`), but for what stands [at the end](#what-is-missing).
+
+What the students of a dental school have to do, what they have done, and how they were graded. Students and instructors are providers: a student has a class, an instructor is marked as one. Read from the Windows app at 1.0.4: `FormReqStudentsMany`, `FormReqStudentOne`, `FormReqStudentEdit`, `FormReqNeededs`, `FormReqNeededEdit`, `FormSchoolClasses`, `FormSchoolClassEdit`, `FormSchoolCourses`, `FormSchoolCourseEdit`, `FormEvaluations`, `FormEvaluationEdit`, `FormEvaluationDefs`, `FormEvaluationDefEdit`, `FormEvaluationCriterionDefEdit`, `FormGradingScales`, `FormGradingScaleEdit`, `FormDentalSchoolSetup`, `FormDispensary`.
+
+## The parts
+
+| Part | Rule | Read in |
+|---|---|---|
+| Student Requirements | The students of a class with how much of a course they have done. Open one for all their requirements. A student sees their own at once | `FormReqStudentsMany`, `FormReqStudentOne` |
+| One requirement | The day it was completed, the patient, the appointment, the instructor. A student changes the patient and the appointment of their own only; an instructor none that is another's. Another patient, or none, detaches the appointment | `FormReqStudentEdit` |
+| Evaluations | Of some days, a course, an instructor, a student. An instructor sees their own first, and without `Admin Dental Evaluations` only those. Only an instructor adds one | `FormEvaluations` |
+| One evaluation | A copy of its form. Each criterion gets a grade of its scale, and a note. The overall grade is worked out and can be gone over | `FormEvaluationEdit` |
+| Dispensary | What was given out to a student | `FormDispensary` |
+| Classes, Courses | A class needs its graduation year | `FormSchoolClassEdit`, `FormSchoolCourseEdit` |
+| Requirements Needed | What a class has to do in a course, each once. Copy to another class or course leaves what is there; Delete All takes those of this class in this course. Students keep theirs | `FormReqNeededs` |
+| Evaluation Definitions | Title, course, scale, and the criteria in their order, each with a scale of its own or as a category name without a grade. Duplicate makes a copy. Another title is asked about, as reports go by it | `FormEvaluationDefEdit` |
+| Grading Scales | A pick list of grades, a percentage, or points. One that an evaluation uses is only to read | `FormGradingScaleEdit` |
+| User Groups | The group of new students and new instructors, and whether those there are get it too. The server says first how many, and what forbids it | `FormDentalSchoolSetup` |
+
+## How the overall grade is worked out
+
+`web/src/modules/school/grades.ts`, as `FormEvaluationEdit:RecalculateGrades` does it: of the criteria whose scale is of the same kind as the evaluation's. A percentage is their average. A pick list shows the grade nearest to the average, of two equally near the higher one. Points are a sum, shown with the points that there are, `11.5/15`.
+What somebody types over the number or over what shows is stored in its place, and told apart by comparing it with what is worked out.
+
+## Saves
+
+A record is read when it is opened, and its save goes with that version and with what was changed. Of a record with rows all rows are named, as the server deletes one that isn't, and of each only what was changed is sent. When somebody else has saved meanwhile, their changes come in beside one's own, and the same field is told before it is replaced.
+
+## Operations
+
+`listClassRequirements`, `listStudentRequirements`, `getReqStudent`, `updateReqStudent`, `deleteReqStudent`, `getAllReqNeededs`, `replaceReqNeededs`, `createReqNeeded`, `getReqNeeded`, `updateReqNeeded`, `deleteReqNeeded`, the four of classes and of courses, `listGradingScales`, `getGradingScaleWhole`, `saveGradingScale`, `deleteGradingScale`, `listEvaluationDefs`, `getEvaluationDefWhole`, `saveEvaluationDef`, `copyEvaluationDef`, `deleteEvaluationDef`, `listEvaluations`, `getEvaluationWhole`, `saveEvaluation`, `deleteEvaluation`, `listDispSuppliesShown`, `setDentalSchoolUserGroup`, `getReferenceData`.
+
+## Differs from the windows, on purpose
+
+| What | Why |
+|---|---|
+| Each requirement that a class needs is saved by itself | The Windows app saves the whole list when its window closes |
+| A new scale or form is stored when it is saved | The Windows app stores it as the window opens, and deletes it again when somebody gives up |
+| The notes of an evaluation can be written | The program stores them and has no field for them |
+
+## What is missing
+
+| What | Why |
+|---|---|
+| Students in bulk, and a new student with a user of their own | `FormProvStudentBulkEdit`, `FormProvStudentEdit`. Students and instructors are providers, in Setup, Providers |
+| The report of evaluations | `FormEvaluationReport`. To be built with the other reports |
+| Requirements from an appointment | `FormReqAppt`. It belongs to the appointment's page; `saveAppointmentRequirements` is there for it |
+| Giving supplies out | The Windows app shows them only, too |
+
+**Tablet:** the parts stand above the list. **Phone:** the same, and the panel at the foot.
+
+## Related
+
+[public-health.md](public-health.md)

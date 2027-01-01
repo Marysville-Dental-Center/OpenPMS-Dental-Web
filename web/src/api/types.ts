@@ -257,6 +257,8 @@ export interface Schemas {
   ClaimsMaintenanceCheckResult: { Check: Schemas["ClaimsMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; NumberFound: number; Log: string; References?: Array<Schemas["RecordReference"]> };
   ClaimsOwner: { LegacyProgram: boolean; PreferenceExists: boolean; InFlight: { ClaimsQueued: number; DeliveriesOpen: number; ImportsRunning: boolean; LegacySendsOpen?: number }; SendingOnly?: boolean; OlderProgramComputers?: Array<string> };
   ClaimsToSend: { Items: Array<Schemas["ClaimToSend"]>; Covers: Schemas["Covers"] };
+  ClassRequirementCount: { ProvNum: number; LName: string; FName: string; CountCompleted: number; Count: number };
+  ClassRequirements: { SchoolClassNum: number; SchoolCourseNum: number; Items: Array<Schemas["ClassRequirementCount"]>; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   Clearinghouse: { ClearinghouseNum?: number; Description?: string; ExportPath?: string; Payors?: string; Eformat?: Schemas["ElectronicClaimFormat"]; ISA05?: string; SenderTIN?: string; ISA07?: string; ISA08?: string; ISA15?: string; ResponsePath?: string; LastBatchNumber?: number; SenderName?: string; SenderTelephone?: string; GS03?: string; ISA02?: string; ISA04?: string; ISA16?: string; SeparatorData?: string; SeparatorSegment?: string; ClinicNum?: number | null; HqClearinghouseNum?: number | null; IsEraDownloadAllowed?: Schemas["EraBehaviors"]; IsClaimExportAllowed?: boolean; IsAttachmentSendAllowed?: boolean; LocationID?: string; CommBridge?: Schemas["ClearinghouseBridge"]; HasLocationID?: boolean; HasISA02?: boolean; HasISA04?: boolean };
   ClearinghouseAddress: { Name: string; Attention?: string | null; Address: string; Address2?: string | null; City: string; State: string; Zip: string };
   ClearinghouseAttachmentLimits: { MaxFiles?: number | null; MaxTotalBytes?: number | null; MaxFileBytes?: number | null; ContentTypes?: Array<string>; Supported?: boolean };
@@ -433,6 +435,7 @@ export interface Schemas {
   DefLinkList: { Items: Array<Schemas["DefLink"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   DefLinkType: "ClinicSpecialty" | "Patient" | "AppointmentType" | "Operatory" | "BlockoutType" | "RecallType" | "User";
   DefUpdate: { ItemName?: string; ItemValue?: string; ItemColor?: number; IsHidden?: boolean; Supp?: string };
+  DentalSchoolUserGroupSet: { Count: number; Refusals?: Array<"school_group_admin" | "last_admin" | "central_user"> };
   Deposit: { DepositNum?: number; DateDeposit?: string | null; BankAccountInfo?: string; Amount?: number; Memo?: string; Batch?: string; DepositAccountNum?: number | null; IsSentToQuickBooksOnline?: boolean };
   DepositClaimPayment: (Schemas["DepositSaveClaimPayment"]) & ({ CheckDate?: string | null; CarrierName?: string; PayType?: number; CheckNum?: string; BankBranch?: string; ClinicNum?: number | null });
   DepositListData: { Items: Array<(Schemas["Deposit"]) & ({ ClinicNums: Array<number>; TransactionNum: number | null; IsDraft: boolean; QuickBooksOnlineState?: "Sending" | "InDoubt" })>; ItemsNext: string | null };
@@ -460,6 +463,8 @@ export interface Schemas {
   DiseaseDefWholeList: { Items: Array<Schemas["DiseaseDef"]> };
   DiseaseDefWholeListUpdate: { Items: Array<Schemas["DiseaseDefListItem"]> };
   DiseaseUpdate: { PatNote?: string; ProbStatus?: Schemas["ProblemStatus"]; DateStart?: string | null; DateStop?: string | null; SnomedProblemType?: string; FunctionStatus?: Schemas["FunctionalStatus"] };
+  DispSuppliesShown: { Items: Array<(Schemas["DispSupply"]) & ({ Descript: string })>; Count: number; Next: Schemas["NextLink"] };
+  DispSupply: { DispSupplyNum?: number; SupplyNum?: number | null; ProvNum?: number | null; DateDispensed?: string | null; DispQuantity?: number; Note?: string };
   DisplayField: { DisplayFieldNum?: number; InternalName?: string; ItemOrder?: number; Description?: string; ColumnWidth?: number; Category?: Schemas["DisplayFieldCategory"]; ChartViewNum?: number | null; PickList?: string; DescriptionOverride?: string };
   DisplayFieldCategory: "None" | "PatientSelect" | "PatientInformation" | "AccountModule" | "RecallList" | "ChartPatientInformation" | "ProcedureGroupNote" | "TreatmentPlanModule" | "OrthoChart" | "AppointmentBubble" | "AccountPatientInformation" | "StatementMainGrid" | "FamilyRecallGrid" | "AppointmentEdit" | "PlannedAppointmentEdit" | "OutstandingInsReport" | "CEMTSearchPatients" | "ArManagerSentGrid" | "ArManagerUnsentGrid" | "ArManagerExcludedGrid" | "LimitedCustomStatement" | "SuperFamilyGridCols" | "AccountModuleServiceDateView" | "ERA";
   DisplayFieldSave: { DisplayFieldNum?: number | null; InternalName?: string; Description?: string; ColumnWidth?: number; PickList?: string; DescriptionOverride?: string };
@@ -647,6 +652,7 @@ export interface Schemas {
   EnumProcDrugUnit: "None" | "InternationalUnit" | "Gram" | "Milligram" | "Milliliter" | "Unit";
   EnumRepeatChargeFrequency: "Monthly" | "Quarterly" | "Annually";
   EnumRequiredProcCodesNeeded: "None" | "AtLeastOne" | "All";
+  EnumScaleType: "PickList" | "Percentage" | "Weighted";
   EnumTaskFilterType: "Disabled" | "Default" | "None" | "Clinic" | "Region";
   EnumToolBar: "AccountModule" | "ApptModule" | "ChartModule" | "ImagingModule" | "FamilyModule" | "TreatmentPlanModule" | "ClaimsSend" | "MainToolbar" | "ReportsMenu";
   EnumWaitingRmName: "LastFirst" | "FirstLastI" | "First";
@@ -694,6 +700,18 @@ export interface Schemas {
   EtransMessageText: { EtransMessageTextNum?: number; MessageText?: string };
   EtransType: "ClaimSent" | "ClaimPrinted" | "Claim_CA" | "Claim_Ren" | "ClaimAck_CA" | "ClaimEOB_CA" | "Eligibility_CA" | "EligResponse_CA" | "ClaimReversal_CA" | "Predeterm_CA" | "RequestOutstand_CA" | "RequestSumm_CA" | "RequestPay_CA" | "ClaimCOB_CA" | "ReverseResponse_CA" | "PredetermAck_CA" | "PredetermEOB_CA" | "OutstandingAck_CA" | "EmailResponse_CA" | "PaymentResponse_CA" | "SummaryResponse_CA" | "Acknowledge_997" | "StatusNotify_277" | "TextReport" | "BenefitInquiry270" | "BenefitResponse271" | "AckError" | "ERA_835" | "Acknowledge_999" | "Ack_Interchange" | "Claim_Ramq" | "ItransNcpl" | "HTML" | "DXCAttachments" | "Attachment_CA" | "AttachmentAck_CA" | "Claim_XConnect" | "ClaimAck_XConnect";
   EtransWithText: (Schemas["Etrans"]) & ({ ETag: string; MessageText: string });
+  Evaluation: { EvaluationNum?: number; InstructNum?: number | null; StudentNum?: number | null; SchoolCourseNum?: number | null; EvalTitle?: string; DateEval?: string | null; GradingScaleNum?: number | null; OverallGradeShowing?: string; OverallGradeNumber?: number; Notes?: string };
+  EvaluationCriterion: { EvaluationCriterionNum?: number; EvaluationNum?: number | null; CriterionDescript?: string; IsCategoryName?: boolean; GradingScaleNum?: number | null; GradeShowing?: string; GradeNumber?: number; Notes?: string; ItemOrder?: number; MaxPointsPoss?: number };
+  EvaluationCriterionDef: { EvaluationCriterionDefNum?: number; EvaluationDefNum?: number | null; CriterionDescript?: string; IsCategoryName?: boolean; GradingScaleNum?: number | null; ItemOrder?: number; MaxPointsPoss?: number };
+  EvaluationCriterionDefSave: { EvaluationCriterionDefNum?: number | null; CriterionDescript?: string; IsCategoryName?: boolean; GradingScaleNum?: number | null; MaxPointsPoss?: number };
+  EvaluationCriterionSave: { EvaluationCriterionNum?: number | null; CriterionDescript?: string; IsCategoryName?: boolean; GradingScaleNum?: number | null; GradeShowing?: string; GradeNumber?: number; Notes?: string; ItemOrder?: number; MaxPointsPoss?: number };
+  EvaluationDef: { EvaluationDefNum?: number; SchoolCourseNum?: number | null; EvalTitle?: string; GradingScaleNum?: number | null };
+  EvaluationDefList: { Items: Array<Schemas["EvaluationDef"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  EvaluationDefSave: { EvaluationDefNum?: number | null; SchoolCourseNum?: number | null; EvalTitle?: string; GradingScaleNum?: number | null; Criterions: Array<Schemas["EvaluationCriterionDefSave"]> };
+  EvaluationDefWhole: (Schemas["EvaluationDef"]) & ({ Criterions?: Array<Schemas["EvaluationCriterionDef"]> });
+  EvaluationList: { Items: Array<Schemas["Evaluation"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  EvaluationSave: { EvaluationNum?: number | null; StudentNum?: number | null; SchoolCourseNum?: number | null; EvalTitle?: string; DateEval?: string | null; GradingScaleNum?: number | null; OverallGradeShowing?: string; OverallGradeNumber?: number; Notes?: string; Criterions: Array<Schemas["EvaluationCriterionSave"]> };
+  EvaluationWhole: (Schemas["Evaluation"]) & ({ Criterions?: Array<Schemas["EvaluationCriterion"]> });
   ExclusionRule: "PracticeDefault" | "DoNothing" | "UseUcrFee";
   FamilyHealth: { FamilyHealthNum?: number; PatNum?: number | null; Relationship?: Schemas["FamilyRelationship"]; DiseaseDefNum?: number | null; PersonName?: string };
   FamilyHealthCreate: { PatNum: number | null; Relationship: Schemas["FamilyRelationship"]; DiseaseDefNum: number | null; PersonName: string };
@@ -744,6 +762,12 @@ export interface Schemas {
   FrontdeskSessionKind: "DeviceStaff" | "DevicePatient" | "DeviceEmployee";
   FrontdeskSettings: { StaffIdle?: string; StaffMax?: string; PatientSelfIdle?: string; PatientChairsideIdle?: string; PatientMax?: string; EmployeeIdle?: string; EmployeeMax?: string; EndEmployeeSessionAfterPunch?: boolean; LockoutFailures?: number; LockoutDuration?: string; FailureWindow?: string; PracticePinFailureCap?: number; PracticePinFailureAlert?: number; DeviceUnusedRevokeDays?: number; EnrollCodeLifetime?: string; ScheduleDayRange?: number; HandoffDaysBefore?: number; HandoffDaysAfter?: number; HealthHistoryStaleDays?: number; NewPinsPerHour?: number; DevicesActAsUserNum?: number | null };
   FunctionalStatus: "Problem" | "CognitiveResult" | "CognitiveProblem" | "FunctionalResult" | "FunctionalProblem";
+  GradingScale: { GradingScaleNum?: number; ScaleType?: Schemas["EnumScaleType"]; Description?: string };
+  GradingScaleItem: { GradingScaleItemNum?: number; GradingScaleNum?: number | null; GradeShowing?: string; GradeNumber?: number; Description?: string };
+  GradingScaleItemSave: { GradingScaleItemNum?: number | null; GradeShowing?: string; GradeNumber?: number; Description?: string };
+  GradingScaleList: { Items: Array<Schemas["GradingScale"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  GradingScaleSave: { GradingScaleNum?: number | null; ScaleType?: Schemas["EnumScaleType"]; Description?: string; Items: Array<Schemas["GradingScaleItemSave"]> };
+  GradingScaleWhole: (Schemas["GradingScale"]) & ({ IsInUse?: boolean; Items?: Array<Schemas["GradingScaleItem"]> });
   GroupPermission: { GroupPermKey: string; NewerDate?: string | null; NewerDays?: number; UserGroupNum: number | null; PermType: Schemas["EnumPermType"]; FKey?: number };
   GroupPermissionChange: { Grant?: Array<{ PermType: Schemas["EnumPermType"]; NewerDate?: string | null; NewerDays?: number }>; Revoke?: Array<Schemas["EnumPermType"]>; SetAll?: true; SetNone?: true; DeniedAdjustmentTypes?: Array<number>; AreAllAdjustmentTypesDenied?: true };
   GroupPermissionItemsSet: { PermType: "Reports" | "DashboardWidget"; Groups: Array<{ UserGroupNum: number; FKeys: Array<number>; IsAll?: boolean; FKeysOld: Array<number>; IsAllOld?: boolean }> };
@@ -1420,6 +1444,14 @@ export interface Schemas {
   ReportTotalDefinition: { Key: string; Kind: Schemas["ReportColumnKind"]; When: string | null; Description: string; Of: Array<string>; Less: Array<string> };
   ReportUsed: { DateFrom: string | null; DateTo: string | null; AsOf: string | null; ClinicNums: Array<number> | null; IsAllClinics: boolean; ProvNums: Array<number> | null; IsAllProviders: boolean; PatNums: Array<number> | null; Text: string | null; Options: Record<string, unknown>; IsCopy: boolean };
   ReportValue: unknown;
+  ReqNeeded: { ReqNeededNum?: number; Descript?: string; SchoolCourseNum?: number | null; SchoolClassNum?: number | null };
+  ReqNeededCreate: { Descript: string; SchoolCourseNum: number | null; SchoolClassNum: number | null };
+  ReqNeededListItem: { ReqNeededNum?: number | null; Descript: string; SchoolCourseNum: number | null; SchoolClassNum: number | null };
+  ReqNeededUpdate: { Descript?: string; SchoolCourseNum?: number | null; SchoolClassNum?: number | null };
+  ReqNeededWholeList: { Items: Array<Schemas["ReqNeeded"]> };
+  ReqNeededWholeListUpdate: { Items: Array<Schemas["ReqNeededListItem"]> };
+  ReqStudent: { ReqStudentNum?: number; ReqNeededNum?: number | null; Descript?: string; SchoolCourseNum?: number | null; ProvNum?: number | null; AptNum?: number | null; PatNum?: number | null; InstructorNum?: number | null; DateCompleted?: string | null; ProcNum?: number | null };
+  ReqStudentUpdate: { AptNum?: number | null; PatNum?: number | null; InstructorNum?: number | null; DateCompleted?: string | null; ProcNum?: number | null };
   RequiredField: { RequiredFieldNum?: number; FieldType?: Schemas["RequiredFieldType"]; FieldName?: Schemas["RequiredFieldName"] };
   RequiredFieldCondition: { RequiredFieldConditionNum?: number; RequiredFieldNum?: number | null; ConditionType?: Schemas["RequiredFieldName"]; Operator?: Schemas["ConditionOperator"]; ConditionValue?: string; ConditionRelationship?: Schemas["LogicalOperator"] };
   RequiredFieldName: "Address" | "Address2" | "AddressPhoneNotes" | "AdmitDate" | "AskArriveEarly" | "BatchNumber" | "BillingType" | "Birthdate" | "Carrier" | "ChartNumber" | "CheckDate" | "CheckNumber" | "City" | "Clinic" | "CollegeName" | "County" | "CreditType" | "DateFirstVisit" | "DateTimeDeceased" | "DepositAccountNumber" | "DepositDate" | "DischargeDate" | "EligibilityExceptCode" | "EmailAddress" | "EmergencyName" | "EmergencyPhone" | "Employer" | "Ethnicity" | "FeeSchedule" | "FirstName" | "Gender" | "GenderIdentity" | "GradeLevel" | "GroupName" | "GroupNum" | "HomePhone" | "InsPayEditClinic" | "InsurancePhone" | "InsuranceSubscriber" | "InsuranceSubscriberID" | "Language" | "LastName" | "PaymentAmount" | "PaymentType" | "Position" | "MedicaidID" | "MedicaidState" | "MiddleInitial" | "MothersMaidenFirstName" | "MothersMaidenLastName" | "PatientStatus" | "PreferConfirmMethod" | "PreferContactMethod" | "PreferRecallMethod" | "PreferredName" | "PrimaryProvider" | "Race" | "ReferredFrom" | "ResponsibleParty" | "Salutation" | "SecondaryProvider" | "SexualOrientation" | "Site" | "SocialSecurityNumber" | "State" | "StudentStatus" | "TextOK" | "Title" | "TreatmentUrgency" | "TrophyFolder" | "Ward" | "WirelessPhone" | "WorkPhone" | "Zip";
@@ -1495,6 +1527,12 @@ export interface Schemas {
   SchedulingVisitTypeRule: { AppointmentTypeNum: number; Label?: string | null; Description?: string | null; Audiences: Array<Schemas["SchedulingAudience"]>; Mode: "Book" | "Request" | "Both"; OperatoryNums?: Array<number> | null; ProvNums?: Array<number> | null; IsDefault?: boolean };
   SchedulingWaitlistRules: { Enabled?: boolean; MinDaysOut?: number };
   SchedulingWeekday: "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
+  SchoolClass: { SchoolClassNum?: number; GradYear?: number; Descript?: string };
+  SchoolClassCreate: { GradYear: number; Descript?: string };
+  SchoolClassUpdate: { GradYear?: number; Descript?: string };
+  SchoolCourse: { SchoolCourseNum?: number; CourseID?: string; Descript?: string; DateStart?: string | null; DateEnd?: string | null; SchoolClassNum?: number | null; GradingScaleNum?: number | null };
+  SchoolCourseCreate: { CourseID?: string; Descript?: string; DateStart?: string | null; DateEnd?: string | null; SchoolClassNum?: number | null; GradingScaleNum?: number | null };
+  SchoolCourseUpdate: { CourseID?: string; Descript?: string; DateStart?: string | null; DateEnd?: string | null; SchoolClassNum?: number | null; GradingScaleNum?: number | null };
   Screen: { ScreenNum?: number; Gender?: Schemas["PatientGender"]; RaceOld?: Schemas["PatientRaceOld"]; GradeLevel?: Schemas["PatientGrade"]; Age?: number; Urgency?: Schemas["TreatmentUrgency"]; HasCaries?: Schemas["YN"]; NeedsSealants?: Schemas["YN"]; CariesExperience?: Schemas["YN"]; EarlyChildCaries?: Schemas["YN"]; ExistingSealants?: Schemas["YN"]; MissingAllTeeth?: Schemas["YN"]; Birthdate?: string | null; ScreenGroupNum?: number | null; ScreenGroupOrder?: number; Comments?: string; ScreenPatNum?: number | null; SheetNum?: number | null };
   ScreenChange: (Schemas["ScreenUpdate"]) & ({ BirthdateFromPatient?: boolean });
   ScreenCreate: { Gender?: Schemas["PatientGender"]; RaceOld?: Schemas["PatientRaceOld"]; GradeLevel?: Schemas["PatientGrade"]; Age?: number; Urgency?: Schemas["TreatmentUrgency"]; HasCaries?: Schemas["YN"]; NeedsSealants?: Schemas["YN"]; CariesExperience?: Schemas["YN"]; EarlyChildCaries?: Schemas["YN"]; ExistingSealants?: Schemas["YN"]; MissingAllTeeth?: Schemas["YN"]; Birthdate?: string | null; ScreenGroupNum: number | null; ScreenGroupOrder?: number; Comments?: string; ScreenPatNum?: number | null; SheetNum?: number | null };
@@ -1611,6 +1649,8 @@ export interface Schemas {
   StatementsChange: { DateSent?: string; IsSent?: boolean; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsReceipt?: boolean; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean; IsSinceBalZero?: boolean };
   StatementsUpdated: { Updated: Array<{ StatementNum: number; ETag: string; DateRangeFrom: string | null }>; NotUpdated: Array<{ StatementNum: number; Reason: string }> };
   StmtType: "NotSet" | "LimitedStatement" | "Walkout";
+  StudentRequirement: { ReqStudentNum: number; ETag: string; Descript: string; SchoolCourseNum: number | null; CourseID: string; DateCompleted: string | null; PatNum: number | null; LName: string; FName: string; MiddleI: string; Preferred: string; AptNum: number | null; AptDateTime: string | null; ProcDescript: string };
+  StudentRequirements: { ProvNum: number; Items: Array<Schemas["StudentRequirement"]>; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   SubstitutionCondition: "Always" | "Molar" | "SecondMolar" | "Never" | "Posterior";
   SubstitutionLink: { SubstitutionLinkNum?: number; PlanNum?: number | null; CodeNum?: number | null; SubstitutionCode?: string; SubstOnlyIf?: Schemas["SubstitutionCondition"] };
   SuperFamilyInsurance: { Added: Array<{ PatNum: number; PatPlanNum: number; InsSubNum: number }>; PatNumsNeedingID: Array<number> };
@@ -2034,6 +2074,7 @@ export interface Operations {
   copyAlertCategory: { Path: { AlertCategoryNum: number }; Answer: Schemas["AlertCategory"] };
   copyApptView: { Path: { ApptViewNum: number }; Body: { Description?: string; View?: Schemas["ApptViewSave"] }; Answer: Schemas["ApptView"] };
   copyBlockouts: { Body: { ApptViewNum?: number | null; ClinicNum?: number | null; DateStart: string; DateEnd: string; DateTo: string; Repeat?: number; IncludeWeekends?: boolean; ReplaceExisting?: boolean }; Answer: Schemas["ScheduleChangeCount"] };
+  copyEvaluationDef: { Path: { EvaluationDefNum: number }; Answer: Schemas["EvaluationDefWhole"] };
   copySchedules: { Body: { DateStart: string; DateEnd: string; DateTo: string; Repeat?: number | null; View?: Schemas["ScheduleWeekView"]; ProvNums?: Array<number>; EmployeeNums?: Array<number>; IncludePracticeNotes?: boolean; IncludeClinicNotes?: boolean; ClinicNum?: number | null; ReplaceExisting?: boolean; WarnOverlap?: boolean; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleChangeCount"] };
   copyTask: { Path: { TaskNum: number }; Body: Schemas["TaskCopy"]; Answer: Schemas["TaskSaved"] };
   copyUserod: { Path: { UserNum: number }; Body: { UserName: string; PasswordHash?: Schemas["UserodPasswordHash"]; IsStrong?: boolean; IsPasswordResetRequired?: boolean }; Answer: Schemas["UserodSaved"] };
@@ -2154,10 +2195,13 @@ export interface Operations {
   createRefAttach: { Body: Schemas["RefAttachCreate"]; Answer: Schemas["RefAttach"] };
   createReferral: { Body: Schemas["ReferralNew"]; Answer: Schemas["Referral"] };
   createReminderRule: { Body: Schemas["ReminderRuleCreate"]; Answer: Schemas["ReminderRule"] };
+  createReqNeeded: { Body: Schemas["ReqNeededCreate"]; Answer: Schemas["ReqNeeded"] };
   createRxPat: { Body: Schemas["RxPatNew"]; Answer: Schemas["RxPat"] };
   createSalesTaxAdjustments: { Body: { ProcNums: Array<number> }; Answer: Schemas["AdjustmentsMade"] };
   createScheduledProcess: { Body: Schemas["ScheduledProcessCreate"]; Answer: Schemas["ScheduledProcess"] };
   createSchedulingRule: { Body: Schemas["SchedulingRuleCreate"]; Answer: Schemas["SchedulingRule"] };
+  createSchoolClass: { Body: Schemas["SchoolClassCreate"]; Answer: Schemas["SchoolClass"] };
+  createSchoolCourse: { Body: Schemas["SchoolCourseCreate"]; Answer: Schemas["SchoolCourse"] };
   createScreen: { Body: Schemas["ScreenNew"]; Answer: Schemas["Screen"] };
   createSheets: { Body: { Sheets: Array<{ Sheet: Schemas["SheetUpdate"]; Fields: Array<Schemas["SheetFieldSave"]>; ToKiosk?: boolean }> }; Answer: { SheetNums: Array<number> } };
   createSigButDef: { Body: Schemas["SigButDefCreate"]; Answer: Schemas["SigButDef"] };
@@ -2251,9 +2295,12 @@ export interface Operations {
   deleteEobAttach: { Path: { EobAttachNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEquipment: { Path: { EquipmentNum: number }; Answer: undefined };
   deleteEra: { Path: { EtransNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteEvaluation: { Path: { EvaluationNum: number }; Answer: undefined };
+  deleteEvaluationDef: { Path: { EvaluationDefNum: number }; Answer: undefined };
   deleteFamilyHealth: { Path: { FamilyHealthNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteFeeSchedGroup: { Path: { FeeSchedGroupNum: number }; Answer: undefined };
   deleteFeeSchedNote: { Path: { FeeSchedNoteNum: number }; Answer: undefined };
+  deleteGradingScale: { Path: { GradingScaleNum: number }; Answer: undefined };
   deleteImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Answer: undefined };
   deleteImageAnalysis: { Path: { DocNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteImageDraw: { Path: { ImageDrawNum: number }; Answer: undefined };
@@ -2312,10 +2359,14 @@ export interface Operations {
   deleteReferral: { Path: { ReferralNum: number }; Answer: undefined };
   deleteReminderRule: { Path: { ReminderRuleNum: number }; Answer: undefined };
   deleteRepeatCharge: { Path: { RepeatChargeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteReqNeeded: { Path: { ReqNeededNum: number }; Answer: undefined };
+  deleteReqStudent: { Path: { ReqStudentNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteRxDef: { Path: { RxDefNum: number }; Answer: undefined };
   deleteRxPat: { Path: { RxNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteScheduledProcess: { Path: { ScheduledProcessNum: number }; Answer: undefined };
   deleteSchedulingRule: { Path: { RuleNum: number }; Answer: undefined };
+  deleteSchoolClass: { Path: { SchoolClassNum: number }; Answer: undefined };
+  deleteSchoolCourse: { Path: { SchoolCourseNum: number }; Answer: undefined };
   deleteScreen: { Path: { ScreenNum: number }; Answer: undefined };
   deleteScreenGroup: { Path: { ScreenGroupNum: number }; Answer: undefined };
   deleteSheet: { Path: { SheetNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -2388,6 +2439,7 @@ export interface Operations {
   getAllHieClinics: { Answer: Schemas["HieClinicWholeList"] };
   getAllOperatorys: { Answer: Schemas["OperatoryWholeList"] };
   getAllQuickPasteNotes: { Answer: Schemas["QuickPasteWholeList"] };
+  getAllReqNeededs: { Answer: Schemas["ReqNeededWholeList"] };
   getAllergyDef: { Path: { AllergyDefNum: number }; Answer: Schemas["AllergyDef"] };
   getAppointment: { Path: { AptNum: number }; Answer: Schemas["Appointment"] };
   getAppointmentEdit: { Path: { AptNum: number }; Query?: { Parts?: Array<"Comms" | "LabCases" | "Requirements" | "Balances" | "EstPatientPortion" | "Prepaid"> }; Answer: Schemas["AppointmentEditWindow"] };
@@ -2496,6 +2548,8 @@ export interface Operations {
   getEraList: { Query: { DateFrom: string; DateTo: string; Status?: Array<Schemas["X835Status"]>; CarrierName?: string; TransRefNum?: string; AmountFrom?: number; AmountTo?: number; ControlId?: string; ClinicNums?: Array<number>; AutomatableOnly?: boolean; ItemsBefore?: string; Opened?: boolean }; Answer: Schemas["EraListData"] };
   getEtransEdit: { Path: { EtransNum: number }; Query?: { ForPrint?: boolean }; Answer: Schemas["EtransEdit"] };
   getEtransMessageText: { Path: { EtransMessageTextNum: number }; Query?: { ForPrint?: boolean }; Answer: Schemas["EtransMessageText"] };
+  getEvaluationDefWhole: { Path: { EvaluationDefNum: number }; Answer: Schemas["EvaluationDefWhole"] };
+  getEvaluationWhole: { Path: { EvaluationNum: number }; Answer: Schemas["EvaluationWhole"] };
   getFamilyModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["FamilyModulePart"]> }; Answer: Schemas["FamilyModule"] };
   getFeeSched: { Path: { FeeSchedNum: number }; Answer: Schemas["FeeSched"] };
   getFeeSchedGroup: { Path: { FeeSchedGroupNum: number }; Answer: Schemas["FeeSchedGroup"] };
@@ -2503,6 +2557,7 @@ export interface Operations {
   getFeeToolRun: { Path: { RunNum: number }; Answer: Schemas["FeeToolRun"] };
   getFrontdeskDevice: { Path: { DeviceNum: number }; Answer: Schemas["FrontdeskDevice"] };
   getFrontdeskPinMe: { Answer: { HasPin: boolean; DateTimeSet?: string | null } };
+  getGradingScaleWhole: { Path: { GradingScaleNum: number }; Answer: Schemas["GradingScaleWhole"] };
   getHealth: { Answer: Schemas["SystemHealth"] };
   getImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Answer: Schemas["ImageAdjustPreset"] };
   getImageDraw: { Path: { ImageDrawNum: number }; Answer: Schemas["ImageDraw"] };
@@ -2613,6 +2668,8 @@ export interface Operations {
   getReminderRule: { Path: { ReminderRuleNum: number }; Answer: Schemas["ReminderRule"] };
   getRepeatCharge: { Path: { RepeatChargeNum: number }; Answer: Schemas["RepeatCharge"] };
   getReportRun: { Path: { RunId: string }; Query?: { Wait?: number }; Answer: Schemas["ReportRun"] };
+  getReqNeeded: { Path: { ReqNeededNum: number }; Answer: Schemas["ReqNeeded"] };
+  getReqStudent: { Path: { ReqStudentNum: number }; Answer: Schemas["ReqStudent"] };
   getRequiredFieldConditions: { Path: { RequiredFieldNum: number; ConditionType: Schemas["RequiredFieldName"] }; Answer: { Items: Array<Schemas["RequiredFieldCondition"]> } };
   getRxDefWhole: { Path: { RxDefNum: number }; Answer: Schemas["RxDefWhole"] };
   getRxPat: { Path: { RxNum: number }; Answer: Schemas["RxPat"] };
@@ -2623,6 +2680,8 @@ export interface Operations {
   getScheduledProcess: { Path: { ScheduledProcessNum: number }; Answer: Schemas["ScheduledProcess"] };
   getSchedulingRelease: { Path: { ReleaseNum: number }; Answer: Schemas["SchedulingRelease"] };
   getSchedulingRule: { Path: { RuleNum: number }; Answer: Schemas["SchedulingRule"] };
+  getSchoolClass: { Path: { SchoolClassNum: number }; Answer: Schemas["SchoolClass"] };
+  getSchoolCourse: { Path: { SchoolCourseNum: number }; Answer: Schemas["SchoolCourse"] };
   getScreen: { Path: { ScreenNum: number }; Answer: Schemas["Screen"] };
   getScreenGroupEdit: { Path: { ScreenGroupNum: number }; Answer: Schemas["ScreenGroupEditWindow"] };
   getServerInfo: { Answer: { HostName: string; Version: string; VersionComment: string; DatabaseName: string; DatabaseBytes: number } };
@@ -2718,6 +2777,7 @@ export interface Operations {
   listChartLetters: { Query: { PatNum: number; History?: boolean }; Answer: { Items: Array<Schemas["ChartLetter"]> } };
   listClaimProcs: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; ProcNum?: number; ClaimNum?: number; ClaimPaymentNum?: number; PlanNum?: number; InsSubNum?: number; Status?: Schemas["ClaimProcStatus"]; PayPlanNum?: number; SecDateTEdit?: string; ProcDateFrom?: string; ProcDateTo?: string; PatNums?: Array<number>; ProcNums?: Array<number>; ClaimNums?: Array<number>; PayPlanNums?: Array<number>; Statuses?: Array<Schemas["ClaimProcStatus"]> }; Answer: Schemas["ClaimProcList"] };
   listClaimSeatHolds: { Query?: { State?: "Waiting" | "Released"; PatNum?: number; ClinicNum?: number }; Answer: Schemas["ClaimSeatHoldList"] };
+  listClassRequirements: { Query: { SchoolClassNum: number; SchoolCourseNum: number }; Answer: Schemas["ClassRequirements"] };
   listClearinghouseDeliveries: { Query?: { ClaimIdentifier?: string; ClaimNum?: number; BatchNum?: number; PayerNum?: number; Channel?: Schemas["ClearinghouseChannel"]; State?: Schemas["ClearinghouseDeliveryState"]; Latest?: boolean; WaitingFor?: "Person" | "Attachments" | "Site" | "WorkflowFix" | "WorkerRestart" | "RecentClaimsCheck"; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghouseDeliveryList"] };
   listClearinghouseInterventions: { Query?: { State?: Schemas["ClearinghouseInterventionState"]; PayerNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghouseInterventionList"] };
   listClearinghouseMailings: { Query?: { State?: Schemas["ClearinghouseMailingState"]; PayerNum?: number; ClinicNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghouseMailingList"] };
@@ -2748,6 +2808,7 @@ export interface Operations {
   listDiscountPlanPatients: { Path: { DiscountPlanNum: number }; Answer: Schemas["DiscountPlanPatients"] };
   listDiscountPlanSubs: { Query?: { Offset?: number; Limit?: number; PatNum?: number; DiscountPlanNum?: number }; Answer: Schemas["DiscountPlanSubList"] };
   listDiscountPlans: { Query?: { Offset?: number; Limit?: number; IsHidden?: boolean; FeeSchedNum?: number }; Answer: Schemas["DiscountPlanList"] };
+  listDispSuppliesShown: { Query: { ProvNum: number; Offset?: number; Limit?: number }; Answer: Schemas["DispSuppliesShown"] };
   listDocuments: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; DocCategory?: number; ImgType?: Schemas["ImageType"]; MountItemNum?: number; ProvNum?: number; ExternalGUID?: string; FileName?: string; FileNamePrefix?: string; Extensions?: Array<string>; DateCreatedFrom?: string; DateCreatedTo?: string; HasFile?: boolean; DocNums?: Array<number>; MountItemNums?: Array<number> }; Answer: Schemas["DocumentList"] };
   listDueRecurringCharges: { Query?: { ClinicNums?: Array<number>; IncludeInactive?: boolean }; Answer: Schemas["WorkflowRecurringChargeDueList"] };
   listDunnings: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; BillingType?: number; AgeAccount?: number }; Answer: Schemas["DunningList"] };
@@ -2773,6 +2834,8 @@ export interface Operations {
   listEobAttaches: { Query?: { Offset?: number; Limit?: number; ClaimPaymentNum?: number; ClaimNumPreAuth?: number }; Answer: Schemas["EobAttachList"] };
   listEquipments: { Query?: { Offset?: number; Limit?: number; SerialNumber?: string; Status?: string; ProvNumCheckedOut?: number }; Answer: Schemas["EquipmentList"] };
   listEtrans: { Query?: { Offset?: number; Limit?: number; PatNum?: number; ClaimNum?: number; CarrierNum?: number; PlanNum?: number; InsSubNum?: number; Etype?: Schemas["EtransType"]; BatchNumber?: number; ClearingHouseNum?: number; AckEtransNum?: number; DateFrom?: string; DateTo?: string; ClaimNums?: Array<number>; EtransNums?: Array<number>; OfficeSequenceNumber?: number }; Answer: Schemas["EtransList"] };
+  listEvaluationDefs: { Query?: { Offset?: number; Limit?: number; SchoolCourseNum?: number }; Answer: Schemas["EvaluationDefList"] };
+  listEvaluations: { Query?: { Offset?: number; Limit?: number; StudentNum?: number; InstructNum?: number; SchoolCourseNum?: number; InstructNums?: Array<number>; SchoolCourseNums?: Array<number>; DateStart?: string; DateEnd?: string }; Answer: Schemas["EvaluationList"] };
   listFamilyPopups: { Query: { PatNum: number; WithArchived?: boolean }; Answer: Schemas["FamilyPopups"] };
   listFeeSchedGroups: { Query?: { Offset?: number; Limit?: number; FeeSchedNum?: number }; Answer: Schemas["FeeSchedGroupList"] };
   listFeeSchedNotes: { Query?: { Offset?: number; Limit?: number; FeeSchedNum?: number }; Answer: Schemas["FeeSchedNoteList"] };
@@ -2782,6 +2845,7 @@ export interface Operations {
   listFrontdeskKiosks: { Answer: Schemas["FrontdeskKioskList"] };
   listFrontdeskPins: { Query?: { Kind?: "Staff" | "Employee"; Offset?: number; Limit?: number }; Answer: { Items: Array<Schemas["FrontdeskPin"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] } };
   listFrontdeskSessions: { Query?: { DeviceNum?: number; Kind?: Schemas["FrontdeskSessionKind"]; Offset?: number; Limit?: number }; Answer: { Items: Array<Schemas["FrontdeskSession"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] } };
+  listGradingScales: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["GradingScaleList"] };
   listGroupPermissions: { Query?: { Offset?: number; Limit?: number; UserGroupNum?: number; PermType?: Schemas["EnumPermType"]; FKey?: number; UserGroupNums?: Array<number> }; Answer: Schemas["GroupPermissionList"] };
   listHcpcses: { Query?: { Offset?: number; Limit?: number; HcpcsCode?: string; Search?: string }; Answer: Schemas["HcpcsList"] };
   listICD9s: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; ICD9Code?: string; Search?: string }; Answer: Schemas["ICD9List"] };
@@ -2873,6 +2937,7 @@ export interface Operations {
   listSpeechReviewAssistants: { Answer: Schemas["SpeechReviewAssistantList"] };
   listSshHostKeys: { Query?: { Offset?: number; Limit?: number; Host?: string; Port?: number }; Answer: Schemas["SshHostKeyList"] };
   listStatementMailings: { Query?: { State?: Schemas["WorkflowStatementMailingState"]; ClinicNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowStatementMailingList"] };
+  listStudentRequirements: { Query: { ProvNum: number }; Answer: Schemas["StudentRequirements"] };
   listSuppliersShown: { Answer: Schemas["SuppliersShown"] };
   listSupplies: { Query?: { Offset?: number; Limit?: number; SupplierNum?: number; Category?: number; IsHidden?: boolean; BarCodeOrID?: string; Search?: string; Scan?: string; SupplyNums?: Array<number> }; Answer: Schemas["SupplyList"] };
   listSuppliesShown: { Query?: { SupplierNums?: Array<number>; Categories?: Array<number>; IncludeHidden?: boolean; Search?: string; Parts?: Array<"Suppliers">; Offset?: number; Limit?: number }; Answer: Schemas["SuppliesShown"] };
@@ -3017,6 +3082,7 @@ export interface Operations {
   replaceOperatorys: { Body: Schemas["OperatoryWholeListUpdate"]; Answer: Schemas["OperatoryWholeList"] };
   replaceOrthoChartTabs: { Body: { Known: Array<number>; Items: Array<{ OrthoChartTabNum?: number | null; TabName: string; IsHidden?: boolean }> }; Answer: Schemas["OrthoChartTabList"] };
   replacePatientRaces: { Body: { PatNum: number; CdcrecCodes: Array<string> }; Answer: Schemas["PatientRaceList"] };
+  replaceReqNeededs: { Body: Schemas["ReqNeededWholeListUpdate"]; Answer: Schemas["ReqNeededWholeList"] };
   replaceSupplyProcCodes: { Body: { CodeNum: number; Items: Array<{ SupplyNum: number; Quantity: number }> }; Answer: Schemas["SupplyProcCodesSaved"] };
   replaceTreatPlanNotes: { Body: { NoteOld: string; NoteNew?: string; CountOnly?: boolean }; Answer: { Count: number } };
   reprocessCareCreditBatches: { Body: Schemas["SystemCareCreditResponseNums"]; Answer: Schemas["SystemCareCreditResponseChanges"] };
@@ -3085,8 +3151,11 @@ export interface Operations {
   saveEForm: { Body: Schemas["EFormSaveWhole"]; Answer: Schemas["EFormWhole"] };
   saveEhrAmendmentFile: { Path: { EhrAmendmentNum: number }; Body: FormData; Answer: Schemas["EhrAmendment"] };
   saveEhrLab: { Body: Schemas["EhrLabSave"]; Answer: Schemas["EhrLabSaved"] };
+  saveEvaluation: { Body: Schemas["EvaluationSave"]; Answer: Schemas["EvaluationWhole"] };
+  saveEvaluationDef: { Body: Schemas["EvaluationDefSave"]; Answer: Schemas["EvaluationDefWhole"] };
   saveFeeSchedGroup: { Body: { FeeSchedGroupNum?: number | null; Description: string; FeeSchedNum: number; ClinicNums: Array<number>; CopyFromClinicNum?: number | null }; Answer: Schemas["FeeSchedGroup"] };
   saveFees: { Body: { Fees: Array<{ FeeNum?: number | null; SecDateTEdit?: string | null; Amount: number | null; FeeSched?: number; CodeNum?: number; ClinicNum?: number; ProvNum?: number; DateEffective?: string | null }> }; Answer: Schemas["FeesSaved"] };
+  saveGradingScale: { Body: Schemas["GradingScaleSave"]; Answer: Schemas["GradingScaleWhole"] };
   saveImageAdjustments: { Body: { Items: Array<Schemas["ImageAdjustment"]> }; Answer: Schemas["ImageAdjustmentsSaved"] };
   saveInsBlueBookRules: { Body: { Rules: Array<{ InsBlueBookRuleNum: number; LimitType: Schemas["InsBlueBookRuleLimitType"]; LimitValue: number }>; AllowedFeeSchedsAutomate: "None" | "LegacyBlueBook" | "BlueBook"; InsBlueBookUcrFeePercent: number; InsBlueBookUsePlanNumOverride?: boolean; InsBlueBookAllowedFeeMethod?: number; InsBlueBookAnonShareEnable?: "Off" | "OffNoPrompt" | "On"; GenerateAllowedFeeScheds?: boolean }; Answer: Schemas["InsBlueBookSaved"] };
   saveInsPlanEdit: { Body: { PlanNum: number; PatPlanNum?: number | null; InsSubNum?: number | null; IsNewPlan?: boolean; IsBlankPlan?: boolean; IsNewPatPlan?: boolean; CoverageLogged?: boolean; ForAll?: boolean; Plan?: Schemas["InsPlanUpdate"]; Carrier?: Schemas["InsPlanEditCarrier"] | null; EmployerName?: string | null; Benefits?: Array<Schemas["InsPlanEditBenefit"]> | null; SubstitutionLinks?: Array<Schemas["InsPlanSubstitution"]> | null; InsSub?: Schemas["InsSubUpdate"]; PatPlan?: Schemas["PatPlanUpdate"]; DateBenefitsVerified?: string | null; DateEligibilityVerified?: string | null; HasInsHist?: boolean; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["InsPlanEditSaved"] };
@@ -3152,6 +3221,7 @@ export interface Operations {
   setDefLinks: { Body: { LinkType: Schemas["DefLinkType"]; FKey: number; DefNums: Array<number> }; Answer: { Items: Array<Schemas["DefLink"]> } };
   setDefaultCardProcedures: { Body: { ProcCodes: Array<string> }; Answer: { Changed: number } };
   setDefinitionOrder: { Body: { Category: Schemas["DefCat"]; DefNums: Array<number>; LogEach?: boolean }; Answer: undefined };
+  setDentalSchoolUserGroup: { Body: { IsInstructor: boolean; UserGroupNum: number; MoveUsers?: boolean; IsDryRun?: boolean }; Answer: Schemas["DentalSchoolUserGroupSet"] };
   setDisplayFields: { Path: { Category: Schemas["DisplayFieldCategory"] }; Body: Schemas["DisplayFieldWholeListUpdate"]; Answer: Schemas["DisplayFieldWholeList"] };
   setDisplayReports: { Body: { Items: Array<{ DisplayReportNum: number; Description?: string; ItemOrder?: number; IsHidden?: boolean; IsVisibleInSubMenu?: boolean }> }; Answer: Schemas["DisplayReportWholeList"] };
   setEbillCredentials: { Path: { EbillNum: number }; Body: { UserName: string | null; Password: string | null }; Answer: Schemas["Ebill"] };
@@ -3336,10 +3406,14 @@ export interface Operations {
   updateReferral: { Path: { ReferralNum: number }; Body: Schemas["ReferralChange"]; Answer: Schemas["Referral"] };
   updateReminderRule: { Path: { ReminderRuleNum: number }; Body: Schemas["ReminderRuleUpdate"]; Answer: Schemas["ReminderRule"] };
   updateRepeatChargeAmounts: { Body: { ProcCode: string; ChargeAmt: number; NewChargeAmt: number; SuperFamilyHead?: number | null; DateStartFrom?: string | null; Which?: "Enabled" | "Disabled" | "Both"; PreviewOnly?: boolean }; Answer: Schemas["RepeatChargeAmountsChanged"] };
+  updateReqNeeded: { Path: { ReqNeededNum: number }; Body: Schemas["ReqNeededUpdate"]; Answer: Schemas["ReqNeeded"] };
+  updateReqStudent: { Path: { ReqStudentNum: number }; Body: Schemas["ReqStudentUpdate"]; Answer: Schemas["ReqStudent"] };
   updateRxPat: { Path: { RxNum: number }; Body: Schemas["RxPatUpdate"]; Answer: Schemas["RxPat"] };
   updateScheduledProcess: { Path: { ScheduledProcessNum: number }; Body: Schemas["ScheduledProcessUpdate"]; Answer: Schemas["ScheduledProcess"] };
   updateSchedulingRelease: { Path: { ReleaseNum: number }; Body: Schemas["SchedulingReleaseUpdate"]; Answer: Schemas["SchedulingRelease"] };
   updateSchedulingRule: { Path: { RuleNum: number }; Body: Schemas["SchedulingRuleUpdate"]; Answer: Schemas["SchedulingRule"] };
+  updateSchoolClass: { Path: { SchoolClassNum: number }; Body: Schemas["SchoolClassUpdate"]; Answer: Schemas["SchoolClass"] };
+  updateSchoolCourse: { Path: { SchoolCourseNum: number }; Body: Schemas["SchoolCourseUpdate"]; Answer: Schemas["SchoolCourse"] };
   updateScreen: { Path: { ScreenNum: number }; Body: Schemas["ScreenChange"]; Answer: Schemas["Screen"] };
   updateSettingValues: { Query: { Part: Schemas["SystemSettingsPart"] }; Body: Schemas["SystemSettingValuesUpdate"]; Answer: Schemas["SystemSettingValues"] };
   updateSigButDef: { Path: { SigButDefNum: number }; Body: Schemas["SigButDefUpdate"]; Answer: Schemas["SigButDef"] };
@@ -3468,6 +3542,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   copyAlertCategory: ["POST", "/alertcategories/{AlertCategoryNum}/Copy"],
   copyApptView: ["POST", "/apptviews/{ApptViewNum}/Copy"],
   copyBlockouts: ["POST", "/schedules/CopyBlockouts"],
+  copyEvaluationDef: ["POST", "/evaluationdefs/{EvaluationDefNum}/Copy"],
   copySchedules: ["POST", "/schedules/Copy"],
   copyTask: ["POST", "/tasks/{TaskNum}/Copy"],
   copyUserod: ["POST", "/userods/{UserNum}/Copy"],
@@ -3588,10 +3663,13 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createRefAttach: ["POST", "/refattaches"],
   createReferral: ["POST", "/referrals"],
   createReminderRule: ["POST", "/reminderrules"],
+  createReqNeeded: ["POST", "/reqneededs"],
   createRxPat: ["POST", "/rxpats"],
   createSalesTaxAdjustments: ["POST", "/adjustments/SalesTax"],
   createScheduledProcess: ["POST", "/scheduledprocesses"],
   createSchedulingRule: ["POST", "/scheduling/rules"],
+  createSchoolClass: ["POST", "/schoolclasses"],
+  createSchoolCourse: ["POST", "/schoolcourses"],
   createScreen: ["POST", "/screens"],
   createSheets: ["POST", "/sheets/SaveNew"],
   createSigButDef: ["POST", "/sigbutdefs"],
@@ -3685,9 +3763,12 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteEobAttach: ["DELETE", "/eobattaches/{EobAttachNum}"],
   deleteEquipment: ["DELETE", "/equipments/{EquipmentNum}"],
   deleteEra: ["POST", "/etranss/{EtransNum}/DeleteEra"],
+  deleteEvaluation: ["DELETE", "/evaluations/{EvaluationNum}"],
+  deleteEvaluationDef: ["DELETE", "/evaluationdefs/{EvaluationDefNum}"],
   deleteFamilyHealth: ["DELETE", "/familyhealths/{FamilyHealthNum}"],
   deleteFeeSchedGroup: ["DELETE", "/feeschedgroups/{FeeSchedGroupNum}"],
   deleteFeeSchedNote: ["DELETE", "/feeschednotes/{FeeSchedNoteNum}"],
+  deleteGradingScale: ["DELETE", "/gradingscales/{GradingScaleNum}"],
   deleteImageAdjustPreset: ["DELETE", "/imageadjustpresets/{ImageAdjustPresetNum}"],
   deleteImageAnalysis: ["DELETE", "/documents/{DocNum}/Analysis"],
   deleteImageDraw: ["DELETE", "/imagedraws/{ImageDrawNum}"],
@@ -3746,10 +3827,14 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteReferral: ["DELETE", "/referrals/{ReferralNum}"],
   deleteReminderRule: ["DELETE", "/reminderrules/{ReminderRuleNum}"],
   deleteRepeatCharge: ["DELETE", "/repeatcharges/{RepeatChargeNum}"],
+  deleteReqNeeded: ["DELETE", "/reqneededs/{ReqNeededNum}"],
+  deleteReqStudent: ["DELETE", "/reqstudents/{ReqStudentNum}"],
   deleteRxDef: ["DELETE", "/rxdefs/{RxDefNum}"],
   deleteRxPat: ["DELETE", "/rxpats/{RxNum}"],
   deleteScheduledProcess: ["DELETE", "/scheduledprocesses/{ScheduledProcessNum}"],
   deleteSchedulingRule: ["DELETE", "/scheduling/rules/{RuleNum}"],
+  deleteSchoolClass: ["DELETE", "/schoolclasses/{SchoolClassNum}"],
+  deleteSchoolCourse: ["DELETE", "/schoolcourses/{SchoolCourseNum}"],
   deleteScreen: ["DELETE", "/screens/{ScreenNum}"],
   deleteScreenGroup: ["DELETE", "/screengroups/{ScreenGroupNum}"],
   deleteSheet: ["DELETE", "/sheets/{SheetNum}"],
@@ -3822,6 +3907,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getAllHieClinics: ["GET", "/hieclinics/All"],
   getAllOperatorys: ["GET", "/operatories/All"],
   getAllQuickPasteNotes: ["GET", "/quickpastecats/All"],
+  getAllReqNeededs: ["GET", "/reqneededs/All"],
   getAllergyDef: ["GET", "/allergydefs/{AllergyDefNum}"],
   getAppointment: ["GET", "/appointments/{AptNum}"],
   getAppointmentEdit: ["GET", "/appointments/{AptNum}/Edit"],
@@ -3930,6 +4016,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getEraList: ["GET", "/etrans835s/List"],
   getEtransEdit: ["GET", "/etranss/{EtransNum}/Edit"],
   getEtransMessageText: ["GET", "/etransmessagetexts/{EtransMessageTextNum}"],
+  getEvaluationDefWhole: ["GET", "/evaluationdefs/{EvaluationDefNum}/Whole"],
+  getEvaluationWhole: ["GET", "/evaluations/{EvaluationNum}/Whole"],
   getFamilyModule: ["GET", "/familymodules/{PatNum}"],
   getFeeSched: ["GET", "/feescheds/{FeeSchedNum}"],
   getFeeSchedGroup: ["GET", "/feeschedgroups/{FeeSchedGroupNum}"],
@@ -3937,6 +4025,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getFeeToolRun: ["GET", "/fees/ToolRuns/{RunNum}"],
   getFrontdeskDevice: ["GET", "/frontdesk/devices/{DeviceNum}"],
   getFrontdeskPinMe: ["GET", "/frontdesk/pins/Me"],
+  getGradingScaleWhole: ["GET", "/gradingscales/{GradingScaleNum}/Whole"],
   getHealth: ["GET", "/health"],
   getImageAdjustPreset: ["GET", "/imageadjustpresets/{ImageAdjustPresetNum}"],
   getImageDraw: ["GET", "/imagedraws/{ImageDrawNum}"],
@@ -4047,6 +4136,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getReminderRule: ["GET", "/reminderrules/{ReminderRuleNum}"],
   getRepeatCharge: ["GET", "/repeatcharges/{RepeatChargeNum}"],
   getReportRun: ["GET", "/reportruns/{RunId}"],
+  getReqNeeded: ["GET", "/reqneededs/{ReqNeededNum}"],
+  getReqStudent: ["GET", "/reqstudents/{ReqStudentNum}"],
   getRequiredFieldConditions: ["GET", "/requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}"],
   getRxDefWhole: ["GET", "/rxdefs/{RxDefNum}/Whole"],
   getRxPat: ["GET", "/rxpats/{RxNum}"],
@@ -4057,6 +4148,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getScheduledProcess: ["GET", "/scheduledprocesses/{ScheduledProcessNum}"],
   getSchedulingRelease: ["GET", "/scheduling/releases/{ReleaseNum}"],
   getSchedulingRule: ["GET", "/scheduling/rules/{RuleNum}"],
+  getSchoolClass: ["GET", "/schoolclasses/{SchoolClassNum}"],
+  getSchoolCourse: ["GET", "/schoolcourses/{SchoolCourseNum}"],
   getScreen: ["GET", "/screens/{ScreenNum}"],
   getScreenGroupEdit: ["GET", "/screengroups/{ScreenGroupNum}/Edit"],
   getServerInfo: ["GET", "/computers/Server"],
@@ -4152,6 +4245,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listChartLetters: ["GET", "/documents/ChartLetters"],
   listClaimProcs: ["GET", "/claimprocs"],
   listClaimSeatHolds: ["GET", "/claims/SeatHolds"],
+  listClassRequirements: ["GET", "/reqstudents/ClassCounts"],
   listClearinghouseDeliveries: ["GET", "/clearinghouse/deliveries"],
   listClearinghouseInterventions: ["GET", "/clearinghouse/interventions"],
   listClearinghouseMailings: ["GET", "/clearinghouse/mailings"],
@@ -4182,6 +4276,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listDiscountPlanPatients: ["GET", "/discountplans/{DiscountPlanNum}/Patients"],
   listDiscountPlanSubs: ["GET", "/discountplansubs"],
   listDiscountPlans: ["GET", "/discountplans"],
+  listDispSuppliesShown: ["GET", "/dispsupplies/Shown"],
   listDocuments: ["GET", "/documents"],
   listDueRecurringCharges: ["GET", "/workflow/billingcharges/DueRecurringCharges"],
   listDunnings: ["GET", "/dunnings"],
@@ -4207,6 +4302,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listEobAttaches: ["GET", "/eobattaches"],
   listEquipments: ["GET", "/equipments"],
   listEtrans: ["GET", "/etranss"],
+  listEvaluationDefs: ["GET", "/evaluationdefs"],
+  listEvaluations: ["GET", "/evaluations"],
   listFamilyPopups: ["GET", "/popups/ByFamily"],
   listFeeSchedGroups: ["GET", "/feeschedgroups"],
   listFeeSchedNotes: ["GET", "/feeschednotes"],
@@ -4216,6 +4313,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listFrontdeskKiosks: ["GET", "/frontdesk/kiosks"],
   listFrontdeskPins: ["GET", "/frontdesk/pins"],
   listFrontdeskSessions: ["GET", "/frontdesk/sessions"],
+  listGradingScales: ["GET", "/gradingscales"],
   listGroupPermissions: ["GET", "/grouppermissions"],
   listHcpcses: ["GET", "/hcpcses"],
   listICD9s: ["GET", "/icd9s"],
@@ -4307,6 +4405,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listSpeechReviewAssistants: ["GET", "/speech/reviewassistants"],
   listSshHostKeys: ["GET", "/sshhostkeys"],
   listStatementMailings: ["GET", "/workflow/statementmailings"],
+  listStudentRequirements: ["GET", "/reqstudents/OfStudent"],
   listSuppliersShown: ["GET", "/suppliers/Shown"],
   listSupplies: ["GET", "/supplies"],
   listSuppliesShown: ["GET", "/supplies/Shown"],
@@ -4451,6 +4550,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   replaceOperatorys: ["PUT", "/operatories"],
   replaceOrthoChartTabs: ["POST", "/orthocharttabs/Replace"],
   replacePatientRaces: ["POST", "/patientraces/Replace"],
+  replaceReqNeededs: ["PUT", "/reqneededs"],
   replaceSupplyProcCodes: ["POST", "/supplyproccodes/ReplaceForCode"],
   replaceTreatPlanNotes: ["POST", "/treatplans/ReplaceNotes"],
   reprocessCareCreditBatches: ["POST", "/carecredit/responses/Reprocess"],
@@ -4519,8 +4619,11 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveEForm: ["POST", "/eforms/Save"],
   saveEhrAmendmentFile: ["POST", "/ehramendments/{EhrAmendmentNum}/File"],
   saveEhrLab: ["POST", "/ehrlabs/Save"],
+  saveEvaluation: ["POST", "/evaluations/Save"],
+  saveEvaluationDef: ["POST", "/evaluationdefs/Save"],
   saveFeeSchedGroup: ["POST", "/feeschedgroups/Save"],
   saveFees: ["POST", "/fees/Save"],
+  saveGradingScale: ["POST", "/gradingscales/Save"],
   saveImageAdjustments: ["POST", "/documents/Adjustments"],
   saveInsBlueBookRules: ["POST", "/insbluebookrules/Save"],
   saveInsPlanEdit: ["POST", "/insplans/Save"],
@@ -4586,6 +4689,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setDefLinks: ["POST", "/deflinks/Set"],
   setDefaultCardProcedures: ["POST", "/creditcards/DefaultProcedures"],
   setDefinitionOrder: ["POST", "/definitions/SetOrder"],
+  setDentalSchoolUserGroup: ["POST", "/usergroups/SetDentalSchool"],
   setDisplayFields: ["PUT", "/displayfields/Categories/{Category}"],
   setDisplayReports: ["PUT", "/displayreports"],
   setEbillCredentials: ["POST", "/ebills/{EbillNum}/Credentials"],
@@ -4770,10 +4874,14 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateReferral: ["PUT", "/referrals/{ReferralNum}"],
   updateReminderRule: ["PUT", "/reminderrules/{ReminderRuleNum}"],
   updateRepeatChargeAmounts: ["POST", "/repeatcharges/ChangeAmounts"],
+  updateReqNeeded: ["PUT", "/reqneededs/{ReqNeededNum}"],
+  updateReqStudent: ["PUT", "/reqstudents/{ReqStudentNum}"],
   updateRxPat: ["PUT", "/rxpats/{RxNum}"],
   updateScheduledProcess: ["PUT", "/scheduledprocesses/{ScheduledProcessNum}"],
   updateSchedulingRelease: ["PUT", "/scheduling/releases/{ReleaseNum}"],
   updateSchedulingRule: ["PUT", "/scheduling/rules/{RuleNum}"],
+  updateSchoolClass: ["PUT", "/schoolclasses/{SchoolClassNum}"],
+  updateSchoolCourse: ["PUT", "/schoolcourses/{SchoolCourseNum}"],
   updateScreen: ["PUT", "/screens/{ScreenNum}"],
   updateSettingValues: ["PUT", "/settings/values"],
   updateSigButDef: ["PUT", "/sigbutdefs/{SigButDefNum}"],

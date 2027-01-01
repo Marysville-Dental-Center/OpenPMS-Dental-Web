@@ -15,3 +15,4 @@ What a page has asked the server, by name and time, as a text for support	2027-0
 A rule of decision support can lose one condition without being deleted	2027-01-01	pages/setup-ehr.md#differs-from-the-windows-on-purpose	setup-ehr	-	yes
 The rules that hold for a patient now can be read at any time	2027-01-01	pages/decision-support.md#differs-from-the-windows-on-purpose	decision-support	-	yes
 Screenings of patients begin without the findings of the one before	2027-01-01	pages/public-health.md#differs-from-the-windows-on-purpose	public-health	-	yes
+The notes of an evaluation	2027-01-01	pages/dental-school.md#differs-from-the-windows-on-purpose	dental-school	-	yes
