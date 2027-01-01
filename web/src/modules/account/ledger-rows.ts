@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The rows of the ledger and what stands in them (docs/pages/account.md, 1.4). Which rows there are, their order, charges, credits and
 // balances are the API's.
+import { toothShown } from "../../app/teeth";
 import { fromArgb } from "../../ui/colors";
 import type { Column } from "../../ui/grid/arrange";
 import type { RowLook } from "../../ui/grid/Grid";
@@ -8,7 +9,6 @@ import { headOf } from "./display-fields";
 import { description, type Entry, type Told } from "./entry-words";
 import { type Filter, isIn } from "./filters";
 import type { Lists, Meaning } from "./lists";
-import { toothShown } from "./teeth";
 import { amount, date, nameFirst, type People } from "./words";
 
 export interface LedgerRow {

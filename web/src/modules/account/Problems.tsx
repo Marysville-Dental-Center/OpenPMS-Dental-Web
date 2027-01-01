@@ -2,12 +2,12 @@
 // Procedures that stand on a claim and aren't completed. The bar stays as long as there are some.
 import type { Schemas } from "../../api/types";
 import { useOpenPanel } from "../../app/panels";
+import { toothShown } from "../../app/teeth";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import styles from "./Account.module.css";
 import { procedureName } from "./entry-words";
 import type { Lists } from "./lists";
-import { toothShown } from "./teeth";
 import { date } from "./words";
 
 type Procs = NonNullable<Schemas["AccountModule"]["ProblemProcs"]>;

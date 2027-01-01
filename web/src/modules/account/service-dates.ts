@@ -2,6 +2,7 @@
 // The account by date of service (docs/pages/account.md, 1.7): each day with its procedures, what was paid on them, and the day's total.
 // Which rows there are, their order and every amount are the API's. Here they get words, and days that are settled are folded.
 import type { Schemas } from "../../api/types";
+import { toothShown } from "../../app/teeth";
 import type { Column } from "../../ui/grid/arrange";
 import type { RowLook } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
@@ -10,7 +11,6 @@ import type { Entry } from "./entry-words";
 import { type LedgerRow, widthOf } from "./ledger-rows";
 import type { Lists } from "./lists";
 import { type Opening, openingOf } from "./opening";
-import { toothShown } from "./teeth";
 import { cents, date, type People, plain } from "./words";
 
 export type ServiceItem = Schemas["AccountModuleServiceDateView"]["Items"][number];

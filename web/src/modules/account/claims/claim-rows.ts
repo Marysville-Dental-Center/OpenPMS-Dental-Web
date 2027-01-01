@@ -2,9 +2,9 @@
 // The procedures of a claim with their amounts, and below them the sums: on the claim's page, while a payment is entered, and where a claim
 // is opened within the account.
 import type { Schemas } from "../../../api/types";
+import { toothShown } from "../../../app/teeth";
 import type { Cents } from "../../../ui/money";
 import type { Lists } from "../lists";
-import { toothShown } from "../teeth";
 import { cents, date } from "../words";
 
 export type Data = Schemas["ClaimEditData"];

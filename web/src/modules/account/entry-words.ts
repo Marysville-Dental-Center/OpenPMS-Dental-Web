@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the description of each kind of entry says (docs/pages/account.md, 1.4). The facts and the amounts are the API's; here they get words.
 import type { Schemas } from "../../api/types";
+import { areaShown, rangeShown } from "../../app/teeth";
 import type { Lists } from "./lists";
-import { areaShown, rangeShown } from "./teeth";
 import { cents, currency, date, dollars, lines, type People, plain, shortName } from "./words";
 
 export type Entry = Schemas["AccountEntry"];
@@ -19,13 +19,24 @@ export interface Told {
   ProcNums: ReadonlySet<number>;
 }
 
+/** What stands before a procedure's name: "MOD", "UL-", "S2-", "U-", by what its code is for. */
+export function placeBefore(
+  { Surf = "", ToothNum = "", IsLingualClassV = false }: { Surf?: string; ToothNum?: string; IsLingualClassV?: boolean },
+  area: string | undefined,
+  ways: Parameters<typeof areaShown>[2],
+): string {
+  if (!Surf || !area || !["Quad", "Arch", "Sextant", "Surf"].includes(area)) return "";
+  const shown = areaShown({ Surf, ToothNum, IsLingualClassV }, area, ways);
+  return area === "Surf" ? shown : area === "Sextant" ? `S${shown}-` : `${shown}-`;
+}
+
 /** The name of a procedure with its place: "UL- Made-up crown". */
 export function procedureName(
   procedure: { CodeNum: number | null; Surf?: string; ToothNum?: string; IsLingualClassV?: boolean },
   lists: Lists,
 ): string {
   const code = lists.code(procedure.CodeNum);
-  return [areaShown(procedure, code?.TreatArea, lists), code?.LaymanTerm || code?.Descript].filter(Boolean).join(" ");
+  return [placeBefore(procedure, code?.TreatArea, lists), code?.LaymanTerm || code?.Descript].filter(Boolean).join(" ");
 }
 
 function breakdownLine(of: NonNullable<Of<"Procedure">["Breakdown"]>, lists: Lists): string {

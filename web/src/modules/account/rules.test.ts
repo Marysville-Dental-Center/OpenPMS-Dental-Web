@@ -15,7 +15,7 @@ import {
 } from "./actions";
 import { balances, estimatesTable, leftOfPrimary, remaining, unearnedTable } from "./balance-rows";
 import { type CommRow, commColumns, commShown, noteShown, timeShown } from "./comm-log";
-import { claimState, description, type Entry, type Told } from "./entry-words";
+import { claimState, description, type Entry, placeBefore, type Told } from "./entry-words";
 import { filterOfEntry, filters, isIn } from "./filters";
 import { hiddenSplits } from "./hidden-splits";
 import {
@@ -34,7 +34,6 @@ import { autoOrthoRows, orthoCasesShown, orthoShown, timeBetween } from "./ortho
 import { patientInformation } from "./patient-information";
 import { type PayPlan, payPlanColumns, payPlansShown } from "./pay-plans";
 import { inTurn, repeatTitle } from "./repeat-charges";
-import { areaShown, rangeShown, toothShown } from "./teeth";
 import { accountOf, claim, day, entry, everyKind, listsOf, payment, person, procedure } from "./testing";
 import { viewOf } from "./view";
 import { fitted } from "./widths";
@@ -705,28 +704,14 @@ test("patient information is what the practice has chosen, and nothing without a
   ]);
 });
 
-describe("teeth", () => {
-  test("in the practice's numbers", () => {
-    expect(["universal", "fdi", "palmer"].map((numbering) => toothShown("3", numbering as "fdi"))).toEqual([
-      "3",
-      "16",
-      "UR6",
-    ]);
-    expect(toothShown("99", "fdi")).toBe("-");
-  });
-  test("ranges", () => {
-    expect(rangeShown("5,2,3,4,9", "universal")).toBe("2-5,9");
-    expect(rangeShown("15,16,17,18", "universal")).toBe("15,16,17,18");
-    expect(rangeShown("upper left", "universal")).toBe("upper left");
-  });
-  test("surfaces and sextants", () => {
-    const usual = { numbering: "universal", isCanada: false } as const;
-    expect(areaShown({ Surf: "MOV", ToothNum: "19" }, "Surf", usual)).toBe("MOB5");
-    expect(areaShown({ Surf: "V", ToothNum: "8" }, "Surf", usual)).toBe("F5");
-    expect(areaShown({ Surf: "2" }, "Sextant", usual)).toBe("S2-");
-    expect(areaShown({ Surf: "2" }, "Sextant", { ...usual, numbering: "fdi" })).toBe("S04-");
-    expect(areaShown({ Surf: "U" }, "Mouth", usual)).toBe("");
-  });
+test("what stands before a procedure's name", () => {
+  const usual = { numbering: "universal", isCanada: false } as const;
+  expect(placeBefore({ Surf: "MOV", ToothNum: "19" }, "Surf", usual)).toBe("MOB5");
+  expect(placeBefore({ Surf: "UL" }, "Quad", usual)).toBe("UL-");
+  expect(placeBefore({ Surf: "2" }, "Sextant", usual)).toBe("S2-");
+  expect(placeBefore({ Surf: "2" }, "Sextant", { ...usual, numbering: "fdi" })).toBe("S04-");
+  expect(placeBefore({ Surf: "U" }, "Mouth", usual)).toBe("");
+  expect(placeBefore({ Surf: "" }, "Arch", usual)).toBe("");
 });
 
 test("an address with a wrong date counts for neither", () => {
