@@ -205,7 +205,7 @@ The page must never show one patient's image as another's. So it was decided:
 | Export, with Export TIFF; Copy, with Copy without drawings | The same in the menu; key Ctrl+C. The browser asks where the file goes, or puts it among the downloads |
 | Forms, with the names at its arrow | **Forms**: the names in a panel |
 | Move to Patient... | In the item's menu |
-| Buttons of other programs | The same place in the toolbar |
+| Buttons of other programs | **Other programs**, at the end of the toolbar, when Setup has put any there ([program-links.md](program-links.md)). A web address opens; one that starts a program says that it opens only from the Windows app |
 | Note and signature below the image | The same |
 | Panel of the image analysis below the tree | Layers in the [viewer](viewer.md) |
 | "Loading...", and a notice with Refresh when there is no answer | The states that all pages have; what was shown of the patient goes at once |

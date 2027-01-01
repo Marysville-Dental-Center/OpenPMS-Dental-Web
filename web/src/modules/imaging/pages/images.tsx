@@ -12,6 +12,7 @@ import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { usePatient } from "../../../app/patient";
 import { addressFor } from "../../../app/places";
+import { programLinks } from "../../../app/program-links";
 import { type Permission, useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
 import { Button, blockedText } from "../../../ui/Button";
@@ -138,6 +139,13 @@ function Camera({ patNum, onFiles }: { patNum: number; onFiles: (layout: PhotoLa
       Camera
     </MenuButton>
   );
+}
+
+/** The program links that Setup has put on this page. Nothing when there is none. */
+function OtherPrograms({ patNum }: { patNum: number }) {
+  const { lists } = useLists("ToolButItems", "Programs");
+  const links = lists ? programLinks(lists, "ImagingModule", patNum) : [];
+  return links.length > 0 && <MenuButton entries={links}>Other programs</MenuButton>;
 }
 
 function Checked({
@@ -775,6 +783,7 @@ function ImagesOf({
             <Button icon="imaging" {...mayCreate} onPress={openCapture}>
               Mount / Acquire
             </Button>
+            <OtherPrograms patNum={patNum} />
           </>,
           head,
         )}

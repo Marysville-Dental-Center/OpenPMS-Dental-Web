@@ -3699,6 +3699,43 @@ const withLink = async (link: { Enabled?: boolean; atFirst?: string }, run: () =
   }
 };
 
+test("Other programs: the links that Setup has put on Imaging, and nothing without any", async () => {
+  const opened = vi.spyOn(window, "open").mockReturnValue(null);
+  start("/patients/912/images");
+  await tree();
+  expect(screen.queryByRole("button", { name: "Other programs" })).toBeNull();
+  cleanup();
+  const link = (ProgramNum: number, Path: string) => ({ ProgramNum, ProgName: "", Path, Enabled: true });
+  const button = (ProgramNum: number, ButtonText: string, ToolBar = "ImagingModule") => ({
+    ToolButItemNum: ProgramNum,
+    ProgramNum,
+    ToolBar,
+    ButtonText,
+  });
+  Object.assign(madeUpLists, {
+    Programs: [
+      link(21, "https://example.com/p/[PatNum]"),
+      link(22, "C:\\made\\up.exe"),
+      link(23, "https://example.com"),
+    ],
+    ToolButItems: [button(21, "Made-up 3D"), button(22, "Made-up viewer"), button(23, "Elsewhere", "ChartModule")],
+  });
+  try {
+    start("/patients/912/images");
+    fireEvent.click(await screen.findByRole("button", { name: "Other programs" }, { timeout: 10_000 }));
+    const entries = screen.getAllByRole("menuitem").map(({ textContent }) => textContent);
+    expect(entries).toEqual([
+      expect.stringContaining("Made-up 3D"),
+      expect.stringMatching(/Made-up viewer.*Opens only from the Windows app/),
+    ]);
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Made-up 3D/ }));
+    expect(opened).toHaveBeenCalledWith("https://example.com/p/912", "_blank", "noopener,noreferrer");
+  } finally {
+    Object.assign(madeUpLists, { Programs: [], ToolButItems: [] });
+    opened.mockRestore();
+  }
+});
+
 test("with an image analysis every text has the practice's size, and its own stays stored", () =>
   withLink({}, async () => {
     permissions = mayEdit;
