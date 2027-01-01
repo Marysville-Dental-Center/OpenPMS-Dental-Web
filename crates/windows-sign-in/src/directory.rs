@@ -17,7 +17,10 @@ const CONNECT: Duration = Duration::from_secs(4);
 const ANSWER: Duration = Duration::from_secs(10);
 /// "The name or the password is wrong" (RFC 4511, `invalidCredentials`). Windows says in the text what it is.
 const INVALID: u8 = 49;
-/// No answer to this question is as long.
+/// The kinds of the two answers.
+const BOUND: u8 = 0x61;
+const EXTENDED: u8 = 0x78;
+/// No answer to these questions is as long.
 const LONGEST: usize = 64 << 10;
 /// No password of a Windows account is as long.
 const LONGEST_PASSWORD: usize = 1024;
@@ -116,35 +119,60 @@ impl Directory {
     }
 }
 
-/// Signs in to the directory (a "simple bind", RFC 4511, 4.2), reads whether it worked, and leaves. Nothing else is ever asked, so this small part of LDAP stands here, and no library
-/// for the whole of it.
+/// Signs in to the directory (a "simple bind", RFC 4511, 4.2), asks who that was ("Who am I?", RFC 4532), and leaves. Nothing else is ever asked, so this small part of LDAP stands
+/// here, and no library for the whole of it.
 async fn ask(connection: &mut (impl AsyncRead + AsyncWrite + Unpin), name: &str, password: &str) -> io::Result<Answer> {
-    let unreadable = || io::Error::new(io::ErrorKind::InvalidData, "the answer can't be read");
     connection.write_all(&question(name, password)).await?;
     connection.flush().await?;
+    let message = receive(connection).await?;
+    let (code, text, _) = answer(&message, 1, BOUND).ok_or_else(unreadable)?;
+    let mut result = read(code, &text);
+    if result == Answer::Right {
+        // A directory can say yes for somebody else than the one it was asked about: its guest, for a name that it doesn't know.
+        connection.write_all(&who_am_i()).await?;
+        connection.flush().await?;
+        let message = receive(connection).await?;
+        result = match answer(&message, 2, EXTENDED).ok_or_else(unreadable)? {
+            (0, _, Some(who)) if is_same(&who, name) => Answer::Right,
+            (0, _, Some(_)) => Answer::Wrong,
+            (code, ..) => Answer::NoAnswer(format!("the directory said yes, but not for whom (code {code})")),
+        };
+    }
+    // "I leave": the directory needn't wait. Whether it hears it doesn't matter.
+    let _ = connection.write_all(&[0x30, 5, 2, 1, 3, 0x42, 0]).await;
+    let _ = connection.shutdown().await;
+    Ok(result)
+}
 
+/// Whether the directory's `u:EXAMPLE\anna` is the `EXAMPLE\anna` that was asked about. It writes names as they were made, whatever case was typed.
+fn is_same(who: &str, name: &str) -> bool {
+    who.strip_prefix("u:").is_some_and(|who| who.to_lowercase() == name.to_lowercase())
+}
+
+fn unreadable() -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, "the answer can't be read")
+}
+
+/// The content of the next message.
+async fn receive(connection: &mut (impl AsyncRead + Unpin)) -> io::Result<Vec<u8>> {
     let (kind, first) = (connection.read_u8().await?, connection.read_u8().await?);
-    let length = if first < 0x80 {
-        usize::from(first)
-    } else {
+    if kind != 0x30 {
+        return Err(unreadable());
+    }
+    let mut length = usize::from(first);
+    if first >= 0x80 {
         // The length follows in so many bytes. Windows always writes four.
-        let mut length = 0;
+        length = 0;
         for _ in 0..first & 0x7f {
             length = length << 8 | usize::from(connection.read_u8().await?);
             if length > LONGEST {
                 return Err(unreadable());
             }
         }
-        length
-    };
+    }
     let mut message = vec![0; length];
     connection.read_exact(&mut message).await?;
-    // "I leave": the directory needn't wait. Whether it hears it doesn't matter.
-    let _ = connection.write_all(&[0x30, 5, 2, 1, 2, 0x42, 0]).await;
-    let _ = connection.shutdown().await;
-
-    let (code, text) = (kind == 0x30).then(|| answer(&message)).flatten().ok_or_else(unreadable)?;
-    Ok(read(code, &text))
+    Ok(message)
 }
 
 /// The question as it goes over the wire: message 1, a sign-in by LDAP version 3, name, password.
@@ -154,6 +182,13 @@ fn question(name: &str, password: &str) -> Zeroizing<Vec<u8>> {
     content.extend(part(0x80, password.as_bytes()).iter());
     let mut message = Zeroizing::new(vec![2, 1, 1]);
     message.extend(part(0x60, &content).iter());
+    part(0x30, &message)
+}
+
+/// Message 2: "Who am I?"
+fn who_am_i() -> Zeroizing<Vec<u8>> {
+    let mut message = vec![2, 1, 2];
+    message.extend(part(0x77, &part(0x80, b"1.3.6.1.4.1.4203.1.11.3")).iter());
     part(0x30, &message)
 }
 
@@ -184,14 +219,15 @@ fn take<'a>(rest: &mut &'a [u8], kind: u8) -> Option<&'a [u8]> {
     (found == kind).then_some(content)
 }
 
-/// Code and text of the answer to message 1.
-fn answer(mut message: &[u8]) -> Option<(u8, String)> {
-    let number = take(&mut message, 0x02)?;
-    let mut answer = take(&mut message, 0x61)?;
+/// Code, text and, for "Who am I?", the name in the answer to message `number`.
+fn answer(mut message: &[u8], number: u8, kind: u8) -> Option<(u8, String, Option<String>)> {
+    let to = take(&mut message, 0x02)?;
+    let mut answer = take(&mut message, kind)?;
     let &[code] = take(&mut answer, 0x0a)? else { return None };
     let _name = take(&mut answer, 0x04)?;
     let text = take(&mut answer, 0x04)?;
-    (number == [1]).then(|| (code, String::from_utf8_lossy(text).into_owned()))
+    let who = take(&mut answer, 0x8b).and_then(|who| String::from_utf8(who.to_vec()).ok());
+    (to == [number]).then(|| (code, String::from_utf8_lossy(text).into_owned(), who))
 }
 
 /// The directory's answer. Windows writes the reason into the text: `..., data 52e, v4563`. What isn't known here is no answer, so it never counts as a wrong password.
@@ -251,22 +287,26 @@ mod tests {
     #[test]
     fn the_question_is_as_the_standard_writes_it() {
         let short = question("EX\\anna", "secret");
-        assert_eq!(short[..], *b"\x30\x19\x02\x01\x01\x60\x14\x02\x01\x03\x04\x07EX\\anna\x80\x06secret"[..]);
+        assert_eq!(short[..], b"\x30\x19\x02\x01\x01\x60\x14\x02\x01\x03\x04\x07EX\\anna\x80\x06secret"[..]);
+        assert_eq!(who_am_i()[..], b"\x30\x1e\x02\x01\x02\x77\x19\x80\x171.3.6.1.4.1.4203.1.11.3"[..]);
         let long = question("EX\\anna", &"x".repeat(300));
         assert_eq!(long[..8], [0x30, 0x84, 0, 0, 1, 0x47, 2, 1]);
         assert_eq!(long.len(), 6 + 0x147);
     }
 
-    /// The directory's side of one question.
-    async fn answered(bytes: &'static [u8]) -> io::Result<Answer> {
+    /// What comes of it when the directory answers so to the sign-in, and so to "Who am I?".
+    async fn answered(to_sign_in: &'static [u8], to_who: &'static [u8]) -> io::Result<Answer> {
         let (mut ours, mut theirs) = tokio::io::duplex(4096);
         let other = tokio::spawn(async move {
-            let mut heard = [0; 27];
-            theirs.read_exact(&mut heard).await.expect("a question");
-            theirs.write_all(bytes).await.expect("it listens");
-            theirs.shutdown().await.expect("it listens");
-            let mut rest = Vec::new();
-            theirs.read_to_end(&mut rest).await.expect("it leaves");
+            theirs.read_exact(&mut [0; 27]).await.expect("a question");
+            theirs.write_all(to_sign_in).await.expect("it listens");
+            if to_who.is_empty() {
+                theirs.shutdown().await.expect("it listens");
+            } else {
+                theirs.read_exact(&mut [0; 32]).await.expect("a second question");
+                theirs.write_all(to_who).await.expect("it listens");
+            }
+            let _ = theirs.read_to_end(&mut Vec::new()).await;
         });
         let answer = ask(&mut ours, "EX\\anna", "secret").await;
         drop(ours);
@@ -274,12 +314,27 @@ mod tests {
         answer
     }
 
+    const YES: &[u8] = b"\x30\x0c\x02\x01\x01\x61\x07\x0a\x01\x00\x04\x00\x04\x00";
+
     #[tokio::test]
-    async fn the_answer_is_read_from_the_wire() {
-        let right = b"\x30\x0c\x02\x01\x01\x61\x07\x0a\x01\x00\x04\x00\x04\x00";
-        assert_eq!(answered(right).await.expect("readable"), Answer::Right);
+    async fn yes_counts_only_for_the_one_who_was_asked_about() {
+        let anna = b"\x30\x17\x02\x01\x02\x78\x12\x0a\x01\x00\x04\x00\x04\x00\x8b\x09u:ex\\Anna";
+        assert_eq!(answered(YES, anna).await.expect("readable"), Answer::Right);
+        let guest = b"\x30\x18\x02\x01\x02\x78\x13\x0a\x01\x00\x04\x00\x04\x00\x8b\x0au:EX\\Guest";
+        assert_eq!(answered(YES, guest).await.expect("readable"), Answer::Wrong);
+        // It doesn't know the question, or leaves the name out.
+        let silent: [&[u8]; 2] =
+            [b"\x30\x0c\x02\x01\x02\x78\x07\x0a\x01\x02\x04\x00\x04\x00", b"\x30\x0c\x02\x01\x02\x78\x07\x0a\x01\x00\x04\x00\x04\x00"];
+        for silent in silent {
+            assert!(matches!(answered(YES, silent).await.expect("readable"), Answer::NoAnswer(_)));
+        }
+        assert!(answered(YES, b"").await.is_err(), "the connection breaks");
+    }
+
+    #[tokio::test]
+    async fn the_reason_is_read_from_the_wire() {
         let windows = b"\x30\x84\x00\x00\x00\x1a\x02\x01\x01\x61\x84\x00\x00\x00\x11\x0a\x01\x31\x04\x00\x04\x0a, data 775";
-        assert_eq!(answered(windows).await.expect("readable"), Answer::LockedOut);
+        assert_eq!(answered(windows, b"").await.expect("readable"), Answer::LockedOut);
     }
 
     #[tokio::test]
@@ -293,7 +348,7 @@ mod tests {
             b"",
         ];
         for other in others {
-            assert!(answered(other).await.is_err(), "{other:?}");
+            assert!(answered(other, b"").await.is_err(), "{other:?}");
         }
     }
 

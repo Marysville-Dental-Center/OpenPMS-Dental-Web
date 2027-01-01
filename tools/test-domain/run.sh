@@ -112,11 +112,15 @@ for browser in google-chrome microsoft-edge firefox; do
     if [ "$browser" = firefox ]; then
       timeout 60 firefox --headless --no-remote --profile "$WORK/$browser-$port" --screenshot "$WORK/$browser.png" "https://$HOST:$port/" > "$browser-$port.log" 2>&1 || true
     else
-      timeout 60 "$browser" --headless=new --ignore-certificate-errors --log-net-log="$WORK/$browser-$port.net" --user-data-dir="$WORK/$browser-$port" --dump-dom "https://$HOST:$port/" \
-        > "$browser-$port.log" 2>&1 || true
+      # On Linux, Chrome's network part is walled off from the Kerberos library until the profile has once been asked for a ticket; the next start has it. Windows has no such wall.
+      for start in first second; do
+        timeout 60 "$browser" --headless=new --ignore-certificate-errors --log-net-log="$WORK/$browser-$port.net" --user-data-dir="$WORK/$browser-$port" \
+          --dump-dom "https://$HOST:$port/" > "$browser-$port.log" 2>&1 || true
+        echo "      $start start: $(tail -n "+$((before + 1))" page.log | tail -1)"
+      done
     fi
     tail -n "+$((before + 1))" page.log > asked.txt
-    grep -q account= asked.txt || { tail -5 "$browser-$port.log"; grep -ioE '"(auth|http_auth)[a-z_]*":[^}]{0,200}|"net_error":-[0-9]+' "$WORK/$browser-$port.net" 2> /dev/null | sort | uniq -c | tail -40; } || true
+    grep -q account= asked.txt || { tail -5 "$browser-$port.log"; grep -oE '"net_error":-[0-9]+' "$WORK/$browser-$port.net" 2> /dev/null | sort | uniq -c; } || true
     expect "$browser at $port" "account=anna@$REALM" asked.txt
     sed 's/^/      /' asked.txt
   done
@@ -130,11 +134,18 @@ expect "the page says that it is the clock" "the clock of the server differ" lat
 kill "$PAGE"
 
 say "name and password"
+# Without a lock the domain counts nothing.
+sudo samba-tool domain passwordsettings set --account-lockout-threshold=3 > /dev/null
 check() { echo "$2" | "$ROOT/target/debug/examples/check-password" "${3:-ldaps://$DC}" EXAMPLE "${4:-ca.pem}" "$1" > answer.txt 2>&1 || true; }
 check anna "$PASSWORD"; expect "the right password" "Right" answer.txt
 check anna "not-$PASSWORD"; expect "a wrong one" "Wrong" answer.txt
 sudo samba-tool user show anna --attributes=badPwdCount > count.txt; expect "it counted once" "badPwdCount: 1" count.txt
 check nobody "$PASSWORD"; expect "an account that isn't there" "Wrong" answer.txt
+sudo samba-tool user enable Guest
+check nobody "$PASSWORD"; expect "a name that isn't there, with the guest account switched on" "Wrong" answer.txt
+check Guest "$PASSWORD"; expect "the guest with a password that it doesn't have" "Wrong" answer.txt
+sudo samba-tool user disable Guest
+check ANNA "$PASSWORD"; expect "the name in other letters" "Right" answer.txt
 check anna ""; expect "no password" "Wrong" answer.txt
 check anna "$PASSWORD" "ldaps://$DC" "$HOST.pem"; expect "a server with a certificate that nobody trusts is told nothing" "NoAnswer" answer.txt
 check anna "$PASSWORD" "ldaps://$DC:1"; expect "a directory that is away" "NoAnswer" answer.txt
@@ -144,7 +155,6 @@ sudo samba-tool user setpassword anna --newpassword="$PASSWORD-3" > /dev/null
 sudo samba-tool user disable anna
 check anna "$PASSWORD-3"; expect "an account that is switched off" "AccountOff" answer.txt
 sudo samba-tool user enable anna
-sudo samba-tool domain passwordsettings set --account-lockout-threshold=3 > /dev/null
 for _ in 1 2 3; do check anna "not-$PASSWORD"; done
 check anna "$PASSWORD-3"; expect "a locked account" "LockedOut" answer.txt
 
