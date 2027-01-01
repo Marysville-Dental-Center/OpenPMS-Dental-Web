@@ -55,7 +55,7 @@ is replaced ("This will delete your old file. Proceed?"). Deleting a payment's E
 
 ## Operations
 
-Phase 1: `getDocumentView`, `getMountView`, `getDocumentFile`; `getImagesModule` opens the patient's record first, so that the opening is in the log also when somebody comes by a link. Phase 4: the
+Phase 1: `getDocumentView`, `getMountView`, `getDocumentFile`; `logAuditLines` before a [download](images.md#what-it-checks-asks-and-saves); `getImagesModule` opens the patient's record first, so that the opening is in the log also when somebody comes by a link. Phase 4: the
 table above, `listImageAdjustPresets`, `getImageAnalysis`, `saveImageAnalysis`, `prepareDocumentImage`, `saveDocumentThumbnail`, `saveMountThumbnail`.
 
 **Missing:** none.

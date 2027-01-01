@@ -16,6 +16,7 @@ import { useKeys } from "../../../ui/keys";
 import { Empty, Loading } from "../../../ui/States";
 import { fileKindOf } from "../answers";
 import { dayOf } from "../categories";
+import { Download } from "../Download";
 import { fullPicture, type Shown } from "../full";
 import { DocumentContent } from "../Item";
 import { partsOf } from "../layout";
@@ -105,6 +106,7 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
           <WithLists>{(lists) => <span>{teethWords(document.ToothNumbers, lists.toothNumbers)}</span>}</WithLists>
         )}
         <Link to={list}>{Place ? "The whole mount" : "All images"}</Link>
+        <Download view={view} />
       </div>
       <div className={styles.large}>
         <DocumentContent view={view} />

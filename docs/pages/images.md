@@ -4,7 +4,7 @@
 delete. Its parts: [the viewer](viewer.md), [mounts](mount.md), [an item's details](image-info.md), [new images](image-import.md).
 
 **Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount or
-PDF, note and signature. It only reads, against made-up answers so far. What is still missing stands [below](#not-done-not-tried); everything that saves comes until phase 4.
+PDF, note and signature. It only reads, against made-up answers so far; only a download is entered in the log. What is still missing stands [below](#not-done-not-tried); everything that saves comes until phase 4.
 
 **Read for it:** `Main Modules/ControlImages*.cs` (nine files), `ImageSelector.xaml.cs`, `WindowingSlider`, `ZoomSlider`, `Forms/FormImagePickerPatient*.cs`, `Api/Images/ImagesCalls.cs`.
 Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
@@ -49,6 +49,7 @@ What the security log says is written by the API with the save.
 | Open or close a category, width of the list | | | `setUserOdPrefs`. In phase 1 the page begins as the person has it in the Windows app, and keeps what is changed only until the person logs off | 4 |
 | Move to another category | `ImageEdit` by date; signed: `SignedImageEdit` too | "Move to different category?" Not into a hidden one | `updateDocument` or `updateMount`, `Reason` `Category` | 4 |
 | Print; Print All in Category | | All in Category prints images and PDFs, no mounts, and says when there are none | `logPrinting` | 4 |
+| Download | `ImageExport` by date | The file as it is stored, of any kind. Of an image it says that brightness, turning, crop and drawings aren't in it | `logAuditLines` `ImageExported`, then `getDocumentFile` with `Attachment`. Without the line in the log no file is given out | 1 |
 | Export, Export TIFF | `ImageExport` by date | TIFF only of an image that is one | `logAuditLines` `ImageExported`, before the file is given out | 4 |
 | Copy, Copy without drawings | | | `logAuditLines` `ImageCopied`, before it is copied | 4 |
 | Delete | `ImageDelete` by date; signed: `SignedImageEdit` too | Asks, and says when the other image of a 16-bit pair goes along. Refused while a sheet, a task or a laboratory order has it | `deleteDocument`; `deleteMount` with `WithImages` | 4 |
@@ -152,8 +153,8 @@ The page must never show one patient's image as another's. So it was decided:
 
 ## Not done, not tried
 
-- Every save, and every button for one. So the page doesn't look for files that were put into the patient's folder outside of the program (`adoptPatientFiles`).
-- **Videos and other files** aren't opened: the page says to use the Windows app. A video needs `media-src blob:` in the security policy; **Download** comes with Export, as it has to be logged.
+- Every save but the line in the log for a download, and every button for one. So the page doesn't look for files that were put into the patient's folder outside of the program (`adoptPatientFiles`).
+- **Videos and other files** aren't opened: the page says to use the Windows app. They can be downloaded. A video needs `media-src blob:` in the security policy.
   A file that is still in its note isn't shown either.
 - The web server doesn't make the smaller pictures yet, and reads no DICOM file ([web-server.md](../web-server.md#pictures)). Until then mounts and photos show only against the made-up answers.
 - The width of the list is the one of the Windows app and can't be changed here. Several items can't be chosen. No right-click menu yet.

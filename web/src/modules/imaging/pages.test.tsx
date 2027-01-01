@@ -22,6 +22,8 @@ const instead = new Map<string, { status: number; code: string } | Promise<void>
 const asked: string[] = [];
 /** How each full picture was asked for. */
 const pictures: string[] = [];
+/** What the person may do. */
+let permissions: { PermType: string; DateLimit?: string }[] = [];
 /** Documents that a colleague has deleted. */
 const deleted = new Set<number>();
 
@@ -54,6 +56,7 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
     const wanted: number[] = JSON.parse(String(body ?? "{}")).PatNums ?? [];
     return json(200, { Items: patients.filter((one) => wanted.includes(one.PatNum)), HasMore: false });
   }
+  if (url.pathname === "/api/v1/auth/me") return json(200, { Permissions: permissions });
   if (url.pathname === "/api/v1/capabilities") return json(200, { TimeZone: "America/Los_Angeles" });
   if (url.pathname === "/api/v1/referencedata") {
     const names = url.searchParams.get("Lists")?.split(",") ?? [];
@@ -94,6 +97,7 @@ class Stream extends EventTarget {
 beforeEach(() => {
   instead.clear();
   deleted.clear();
+  permissions = [{ PermType: "ImageExport" }];
   asked.length = 0;
   pictures.length = 0;
   vi.stubGlobal("fetch", serve);
@@ -339,4 +343,36 @@ test("the next image of a mount is fetched ahead, then the one before, and neith
   start("/images/912717");
   await screen.findByText("Beside the mount", {}, { timeout: 5000 });
   await waitFor(() => expect(pictures).toEqual(["912717 opened "]));
+});
+
+test("a download stands in the log before the file is given out, and without that nothing is", async () => {
+  const given: string[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    given.push(this.download);
+  });
+  const since = () => asked.splice(0).filter((one) => /audit|File$/.test(one));
+  start("/images/912003");
+  const button = await screen.findByRole("button", { name: "Download" }, { timeout: 5000 });
+  instead.set("/api/v1/audit/trail/Lines", { status: 503, code: "audit_unavailable" });
+  fireEvent.click(button);
+  await screen.findByText(/couldn't be entered in the log/);
+  expect([since(), given]).toEqual([["POST /api/v1/audit/trail/Lines"], []]);
+
+  instead.clear();
+  fireEvent.click(button);
+  await waitFor(() => expect(given).toEqual(["Invented912003.jpg"]));
+  expect(since()).toEqual(["POST /api/v1/audit/trail/Lines", "GET /api/v1/documents/912003/File"]);
+  await screen.findByText(/^Downloaded as it is stored/);
+  await expectNoAxeFaults();
+  vi.restoreAllMocks();
+});
+
+test("who may not export an image of that day can't download it, and hears why", async () => {
+  permissions = [{ PermType: "ImageExport", DateLimit: "2026-12-31" }];
+  start("/patients/912/images?document=912001");
+  await screen.findByText(/"Image Export" reaches only to what is dated after 12\/31\/2026/, {}, { timeout: 5000 });
+  const button = screen.getByRole("button", { name: "Download" });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(button);
+  expect(asked.some((one) => one.startsWith("POST /api/v1/audit"))).toBe(false);
 });

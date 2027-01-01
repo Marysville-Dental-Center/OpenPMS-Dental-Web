@@ -105,6 +105,7 @@ const users = [
       "FamilyModule",
       "PaymentCreate",
       "PerioEdit",
+      "ImageExport",
     ],
   },
   {
@@ -378,6 +379,9 @@ const routes = {
       throw new Problem(412, "precondition_failed", "Changed by somebody else");
     const one = book.saveEdit(AptNum, Appointment);
     return placed({ one }, request);
+  },
+  "POST /api/v1/audit/trail/Lines": (session, { Lines }) => {
+    if (Lines.some((line) => line.Kind === "ImageExported")) needs(session, "ImageExport");
   },
   "GET /app/signin": () => ({
     Ways: ["Trial"],

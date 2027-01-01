@@ -9,6 +9,7 @@ import { Bar } from "../../ui/Bar";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { fileKindOf } from "./answers";
 import { DocumentPicture, nameOfDocument } from "./DocumentPicture";
+import { Download } from "./Download";
 import styles from "./Item.module.css";
 import { MountLayout } from "./MountLayout";
 import { NoteAndSignature } from "./NoteAndSignature";
@@ -36,6 +37,7 @@ export function ChosenDocument({ patNum, docNum }: { patNum: number; docNum: num
             <div className={styles.head}>
               <h2>{nameOfDocument(view)}</h2>
               {fileKindOf(view.Document) === "picture" && <Link to={`/images/${docNum}`}>Open by itself</Link>}
+              <Download view={view} />
             </div>
             <div className={styles.large}>
               <DocumentContent view={view} />
@@ -72,7 +74,7 @@ export function DocumentContent({ view }: { view: Schemas["DocumentView"] }) {
     <Empty title="Not shown here yet">
       <p>
         {[document.FileName, view.FileSize !== undefined && sizeWords(view.FileSize)].filter(Boolean).join(", ")}. Use
-        the Windows app to open {kind === "video" ? "a video" : "this kind of file"}.
+        the Windows app to open {kind === "video" ? "a video" : "this kind of file"}, or download it.
       </p>
     </Empty>
   );

@@ -34,7 +34,10 @@ export function DocumentPicture({ view }: { view: View }) {
     if (full.error instanceof ApiError && full.error.code === "no_picture")
       return (
         <Empty title="This image can't be shown here">
-          <p>Its file is damaged, too large, or of a kind that this page can't show. Try it in the Windows app.</p>
+          <p>
+            Its file is damaged, too large, or of a kind that this page can't show. Try it in the Windows app, or
+            download it.
+          </p>
         </Empty>
       );
     const trouble = troubleOf(full.error);

@@ -113,6 +113,7 @@ GET	/tasks	listTasks	read
 GET	/userodprefs	listUserOdPrefs	read
 GET	/userodapptviews	listUserodApptViews	read
 GET	/workflow/predeterminations	listWorkflowPredeterminations	read
+POST	/audit/trail/Lines	logAuditLines	save
 POST	/audit/trail/Printing	logPrinting	save
 POST	/tasks/{TaskNum}/Log	logTaskAction	save
 POST	/claims/Printed	markClaimsPrinted	save

@@ -460,7 +460,9 @@ export function imagesAnswer(method, url, patients) {
         KeyTextWithoutFile: "",
       };
     case "file":
-      return Document.FileName.endsWith(".pdf") ? { bytes: pdf(number), type: "application/pdf" } : null;
+      if (Document.FileName.endsWith(".pdf")) return { bytes: pdf(number), type: "application/pdf" };
+      if (one.width) return { bytes: picture(one, Number.POSITIVE_INFINITY), type: "image/png" };
+      return { bytes: new TextEncoder().encode("Made up, and no real file."), type: "application/octet-stream" };
     case "thumbnail":
       return one.HasSmallPicture ? { bytes: picture(one, 150), type: "image/png" } : null;
     case "small":
