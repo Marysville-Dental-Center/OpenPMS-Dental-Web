@@ -1366,7 +1366,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 38. In both programs: 2.
+New features written down: 39. In both programs: 2.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1407,6 +1407,7 @@ New features written down: 38. In both programs: 2.
 | Windows app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
 | Windows app | The earlier versions of a commlog, as the server keeps them | 2027-01-01 | Commlog | 2 |
 | Windows app | Photos that take themselves when they lie on the earlier picture | 2027-01-01 | Take pictures | 4 |
+| Windows app | One button for scanning, one page or many | 2027-01-01 | Import, paste, scan | 4 |
 <!-- /generated -->
 
 ## Known differences
