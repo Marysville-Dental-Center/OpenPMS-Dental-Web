@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A list of the practice's addresses and the like: found by a word, opened in a panel, added, deleted. What one of them is, its page says.
+import { type ReactNode, useState } from "react";
+import { useSidePanel } from "../../../app/panel";
+import type { Blocked } from "../../../ui/Button";
+import { Button } from "../../../ui/Button";
+import { useAsk } from "../../../ui/Dialog";
+import { TextField } from "../../../ui/Field";
+import { Nothing } from "../../../ui/States";
+import { type EditColumn, EditList } from "../EditList";
+import { ListPage } from "../ListPage";
+import { type FieldOf, RecordPanel } from "../RecordPanel";
+import styles from "./Lists.module.css";
+import { countText, has } from "./rules";
+
+/** More rows than this aren't drawn before one asks. */
+const many = 300;
+
+/** What is in the panel of one. */
+export interface Form<Row, Draft> {
+  /** Without a row: of a new one. */
+  first: (row: Row | undefined) => Draft;
+  fields: (row: Row | undefined) => (draft: Draft) => readonly FieldOf<Draft>[];
+  faultOf: (draft: Draft, row: Row | undefined) => string | null;
+  /** Nothing when it is saved, otherwise what is wrong. */
+  save: (row: Row | undefined, draft: Draft) => Promise<string | null>;
+  isSaving?: boolean;
+}
+
+export interface RowsProps<Row, Draft extends object> {
+  title: string;
+  /** "contact" */
+  one: string;
+  about?: string | undefined;
+  rows: readonly Row[] | undefined;
+  error: unknown;
+  onRetry: () => void;
+  /** What is missing to change something. */
+  allowed?: Blocked;
+  columns: readonly EditColumn<Row>[];
+  rowKey: (row: Row) => number;
+  nameOf: (row: Row) => string;
+  /** The words in which one searches. */
+  wordsOf: (row: Row) => readonly string[];
+  form: Form<Row, Draft>;
+  /** Names are changed in the list itself; the panel is only for a new one. */
+  isInPlace?: boolean;
+  /** Nothing when it is gone, otherwise why it isn't. */
+  remove: (row: Row) => Promise<string | null>;
+  /** What one should know before it is deleted. */
+  removeText?: string;
+  /** Beside the search. */
+  sieve?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+  headOf?: ((row: Row) => string) | undefined;
+  isQuiet?: (row: Row) => boolean;
+  nameAt?: number;
+}
+
+export function Rows<Row, Draft extends object>(props: RowsProps<Row, Draft>) {
+  const { title, one, about, rows, error, onRetry, allowed = {}, columns, rowKey, nameOf, wordsOf, form } = props;
+  const { open, close } = useSidePanel();
+  const ask = useAsk();
+  const [typed, setTyped] = useState("");
+  const [isWhole, setWhole] = useState(false);
+  const [fault, setFault] = useState<string | null>(null);
+  const readOnly = Boolean(allowed.needs || allowed.why);
+  const found = (rows ?? []).filter((row) => has(wordsOf(row), typed));
+  const shown = isWhole ? found : found.slice(0, many);
+  const remove = async (row: Row): Promise<string | null | undefined> => {
+    const question = { title: `Delete this ${one}?`, text: [nameOf(row), props.removeText].filter(Boolean).join(". ") };
+    return (await ask({ ...question, yes: "Delete", isDanger: true })) ? props.remove(row) : undefined;
+  };
+  const edit = (row?: Row) =>
+    void open(
+      <RowPanel
+        key={row ? rowKey(row) : 0}
+        {...{ one, row, form, readOnly }}
+        remove={row && (() => remove(row))}
+        onClose={close}
+      />,
+    );
+  return (
+    <ListPage
+      {...{ title, about, error, onRetry, allowed }}
+      where="Lists"
+      isReady={rows !== undefined}
+      onAdd={() => edit()}
+      actions={props.actions}
+    >
+      <div className={styles.sieve}>
+        <TextField label="Find" type="search" letters={22} value={typed} onChange={setTyped} />
+        {props.sieve}
+        <span role="status" className={styles.count}>
+          {countText(found.length, one)}
+        </span>
+      </div>
+      {fault && <p role="alert">{fault}</p>}
+      {found.length === 0 ? (
+        <Nothing>{typed ? "Nothing has these words." : "Nothing here yet."}</Nothing>
+      ) : (
+        <EditList
+          label={title}
+          rows={shown}
+          {...{ columns, rowKey, nameOf }}
+          headOf={props.headOf}
+          nameAt={props.nameAt ?? 0}
+          {...(props.isQuiet && { isQuiet: props.isQuiet })}
+          {...(!props.isInPlace && { onOpen: edit })}
+          menu={(row) => [
+            {
+              text: "Delete",
+              isDanger: true,
+              ...allowed,
+              onSelect: () => void remove(row).then((wrong) => wrong !== undefined && setFault(wrong)),
+            },
+          ]}
+        />
+      )}
+      {shown.length < found.length && (
+        <p>
+          <Button kind="link" onPress={() => setWhole(true)}>
+            {`Show all ${found.length}`}
+          </Button>
+        </p>
+      )}
+      {props.children}
+    </ListPage>
+  );
+}
+
+function RowPanel<Row, Draft extends object>({
+  one,
+  row,
+  form,
+  readOnly,
+  remove,
+  onClose,
+}: {
+  one: string;
+  row: Row | undefined;
+  form: Form<Row, Draft>;
+  readOnly: boolean;
+  remove: (() => Promise<string | null | undefined>) | undefined;
+  onClose: () => void;
+}) {
+  const [fault, setFault] = useState<string | null>(null);
+  const erase = async () => {
+    const wrong = await remove?.();
+    if (wrong === null) onClose();
+    else if (wrong) setFault(wrong);
+  };
+  return (
+    <RecordPanel<Draft>
+      title={`${row ? "Edit" : "Add"} ${one.replace(/\b[a-z]/g, (letter) => letter.toUpperCase())}`}
+      first={form.first(row)}
+      fields={form.fields(row)}
+      faultOf={(draft) => form.faultOf(draft, row)}
+      onSave={(draft) => form.save(row, draft)}
+      isSaving={form.isSaving ?? false}
+      readOnly={readOnly}
+      onClose={onClose}
+      buttons={() =>
+        remove &&
+        !readOnly && (
+          <Button kind="danger" onPress={() => void erase()}>
+            Delete
+          </Button>
+        )
+      }
+    >
+      {fault && <p role="alert">{fault}</p>}
+    </RecordPanel>
+  );
+}

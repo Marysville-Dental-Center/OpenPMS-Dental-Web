@@ -47,6 +47,11 @@ const plainly = { Appointments: "Appointments", General: "The practice" } as Rea
 const partOf: Readonly<Record<string, string>> = {
   "Fee Schedule Groups": "/setup/fees?view=groups",
   "Quick Paste Notes": "/setup/notes?view=quick",
+  Counties: "/lists/places?view=counties",
+  Sites: "/lists/places?view=sites",
+  "State Abbreviations": "/lists/places?view=states",
+  "Postal Codes": "/lists/places?view=zip-codes",
+  "Zip Codes": "/lists/places?view=zip-codes",
 };
 
 const entryOf = (part: Part, area: string, entry: OldEntry): Entry => ({
@@ -78,7 +83,12 @@ export function entryAt<One extends { address: string }>(entries: readonly One[]
 export function groupAt(path: string): { title: string; entries: readonly Entry[] } | undefined {
   const groups = parts.flatMap(groupsOf);
   const has = (own: (entry: Entry) => boolean) => groups.find(({ entries }) => entries.some(own));
-  return has(({ address }) => path === address) ?? has((entry) => entryAt([entry], path) !== undefined);
+  return (
+    has(({ address }) => path === address) ??
+    has((entry) => entryAt([entry], path) !== undefined) ??
+    // A page of which each entry has only a part.
+    has(({ address }) => address.split("?")[0] === path)
+  );
 }
 
 /** What the old menus had and nobody needs any more, with the reason. */

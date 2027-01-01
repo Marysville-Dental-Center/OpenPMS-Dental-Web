@@ -15,7 +15,7 @@ const address = (part: string) => [
 ];
 
 /** In the order of their numbers. */
-const places = [
+export const places = [
   "Office",
   "PatientsHome",
   "InpatHospital",

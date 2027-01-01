@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A list of settings that is changed in its place: words are typed in the row, colors and switches count at once, and rows are dragged.
 // Who has no mouse moves a row with Alt and the arrow keys at its handle.
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
+import { Fragment, type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import type { Blocked } from "../../ui/Button";
 
 import { MenuButton, type MenuEntries } from "../../ui/Menu";
@@ -29,8 +29,8 @@ export type EditColumn<Row> = {
   id: string;
   head: string;
   width?: string;
-  /** Isn't there where there is little room. */
-  isExtra?: boolean;
+  /** Isn't there where there is little room; "wide": only where there is much. */
+  isExtra?: boolean | "wide";
 } & Cell<Row>;
 
 interface Props<Row> {
@@ -48,6 +48,8 @@ interface Props<Row> {
   /** The row whose panel is open. */
   now?: number | null | undefined;
   isQuiet?: (row: Row) => boolean;
+  /** What stands over the rows that have it in common. They come together. */
+  headOf?: ((row: Row) => string) | undefined;
   /** Which column has the name that opens the row, where a box to tick stands before it. */
   nameAt?: number;
 }
@@ -71,6 +73,7 @@ export function EditList<Row>({
   onOrder,
   now,
   isQuiet,
+  headOf,
   nameAt = 0,
 }: Props<Row>) {
   const body = useRef<HTMLTableSectionElement>(null);
@@ -103,7 +106,8 @@ export function EditList<Row>({
       order(at, at + (event.key === "ArrowUp" ? -1 : 1));
     },
   });
-  const extra = (column: EditColumn<Row>) => (column.isExtra ? styles.extra : undefined);
+  const extra = (column: EditColumn<Row>) =>
+    column.isExtra === "wide" ? styles.wide : column.isExtra ? styles.extra : undefined;
   return (
     <table className={styles.list} aria-label={label}>
       <thead>
@@ -134,63 +138,74 @@ export function EditList<Row>({
         {rows.map((row, at) => {
           const key = rowKey(row);
           const isTarget = drag && drag.from !== drag.to && drag.to === at;
+          const before = rows[at - 1];
+          const head = headOf?.(row);
+          const isFirst = head !== undefined && (!before || headOf?.(before) !== head);
           return (
-            <tr
-              key={key}
-              className={[
-                now === key && styles.now,
-                isQuiet?.(row) && styles.hidden,
-                drag?.from === at && styles.dragged,
-                isTarget && (drag.to > drag.from ? styles.after : styles.before),
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            >
-              {onOrder && (
-                <td className={styles.grip}>
-                  <button
-                    type="button"
-                    className={styles.handle}
-                    aria-label={`Move ${nameOf(row)}: Alt and the arrow keys, or drag`}
-                    {...grip(at)}
-                  >
-                    <span aria-hidden="true">⠿</span>
-                  </button>
-                </td>
+            <Fragment key={key}>
+              {isFirst && (
+                <tr className={styles.head}>
+                  <th scope="colgroup" colSpan={columns.length + (menu ? 1 : 0)}>
+                    {head}
+                  </th>
+                </tr>
               )}
-              {columns.map((column, place) => (
-                <td key={column.id} className={extra(column)}>
-                  {column.kind === "text" ? (
-                    <TextCell
-                      column={column}
-                      row={row}
-                      name={`${column.head} of ${nameOf(row)}`}
-                      isFirst={place === nameAt}
-                    />
-                  ) : column.kind === "switch" ? (
-                    <SwitchCell
-                      name={`${column.head}: ${nameOf(row)}`}
-                      isOn={column.isOn(row)}
-                      why={column.why?.(row)}
-                      onChange={(isOn) => column.onChange(row, isOn)}
-                    />
-                  ) : place === nameAt && onOpen ? (
-                    <button type="button" className={styles.name} onClick={() => onOpen(row)}>
-                      {column.show(row)}
+              <tr
+                className={[
+                  now === key && styles.now,
+                  isQuiet?.(row) && styles.hidden,
+                  drag?.from === at && styles.dragged,
+                  isTarget && (drag.to > drag.from ? styles.after : styles.before),
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              >
+                {onOrder && (
+                  <td className={styles.grip}>
+                    <button
+                      type="button"
+                      className={styles.handle}
+                      aria-label={`Move ${nameOf(row)}: Alt and the arrow keys, or drag`}
+                      {...grip(at)}
+                    >
+                      <span aria-hidden="true">⠿</span>
                     </button>
-                  ) : (
-                    column.show(row)
-                  )}
-                </td>
-              ))}
-              {menu && (
-                <td className={styles.menu}>
-                  <MenuButton icon="more" iconOnly iconAfter={undefined} kind="subtle" entries={menu(row)}>
-                    {`What can be done with ${nameOf(row)}`}
-                  </MenuButton>
-                </td>
-              )}
-            </tr>
+                  </td>
+                )}
+                {columns.map((column, place) => (
+                  <td key={column.id} className={extra(column)}>
+                    {column.kind === "text" ? (
+                      <TextCell
+                        column={column}
+                        row={row}
+                        name={`${column.head} of ${nameOf(row)}`}
+                        isFirst={place === nameAt}
+                      />
+                    ) : column.kind === "switch" ? (
+                      <SwitchCell
+                        name={`${column.head}: ${nameOf(row)}`}
+                        isOn={column.isOn(row)}
+                        why={column.why?.(row)}
+                        onChange={(isOn) => column.onChange(row, isOn)}
+                      />
+                    ) : place === nameAt && onOpen ? (
+                      <button type="button" className={styles.name} onClick={() => onOpen(row)}>
+                        {column.show(row)}
+                      </button>
+                    ) : (
+                      column.show(row)
+                    )}
+                  </td>
+                ))}
+                {menu && (
+                  <td className={styles.menu}>
+                    <MenuButton icon="more" iconOnly iconAfter={undefined} kind="subtle" entries={menu(row)}>
+                      {`What can be done with ${nameOf(row)}`}
+                    </MenuButton>
+                  </td>
+                )}
+              </tr>
+            </Fragment>
           );
         })}
       </tbody>

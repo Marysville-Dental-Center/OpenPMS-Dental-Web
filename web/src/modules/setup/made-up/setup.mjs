@@ -8,6 +8,7 @@ import { makeNotes } from "./notes.mjs";
 import { preferences } from "./preferences.mjs";
 import { makeProviders } from "./providers.mjs";
 import { makeSecurity } from "./security.mjs";
+import { makeSmall } from "./small.mjs";
 import { makeViews } from "./views.mjs";
 
 const def = (DefNum, Category, ItemName, ItemValue = "", color = 0, more = {}) => ({
@@ -314,6 +315,7 @@ export function makeSetup() {
     ...makeCodes({ lists, refuse, table }),
     ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),
+    ...makeSmall({ lists, refuse, check, touch, table }),
     ...makeChart({ lists, refuse, check, touch, table }),
     ...makeFees({ lists, refuse, check, touch, table }),
     "POST /api/v1/appointments/LockTimes": () => ({ Count: 41 }),

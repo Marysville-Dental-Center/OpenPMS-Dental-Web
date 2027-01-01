@@ -185,6 +185,13 @@
   border-bottom: 1px solid var(--gridline);
 }
 
+.list .head th {
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-size: inherit;
+  font-weight: var(--bold);
+}
+
 .list tbody tr:hover {
   background: var(--row-hover);
 }
@@ -234,7 +241,7 @@
   border: 0;
   background: transparent;
   text-align: left;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .name {
@@ -359,6 +366,12 @@ button.word:hover {
 
 @container (max-width: 36rem) {
   .list .extra {
+    display: none;
+  }
+}
+
+@container (max-width: 52rem) {
+  .list .wide {
     display: none;
   }
 }

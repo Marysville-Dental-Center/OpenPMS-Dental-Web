@@ -35,6 +35,7 @@ POST	/comm/contacts/{ContactNum}/Classify	classifyCommContact	save
 POST	/feescheds/CleanUp	cleanUpFeeScheds	save
 POST	/schedules/ClearBlockouts	clearBlockouts	save
 POST	/procedurecodes/ClearTCodes	clearTCodes	save
+POST	/employers/Combine	combineEmployers	save
 POST	/appointments/{AptNum}/Complete	completeAppointment	save
 POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
 POST	/appointments/ConfirmMany	confirmAppointments	save
@@ -66,12 +67,15 @@ POST	/comm/notes	createCommNote	save
 POST	/comm/optouts	createCommOptOut	save
 POST	/commlogs	createCommlog	save
 POST	/commlogs/Batch	createCommlogs	save
+POST	/contacts	createContact	save
+POST	/counties	createCounty	save
 POST	/definitions	createDefinition	save
 POST	/diseases	createDisease	save
 POST	/diseasedefs	createDiseaseDef	save
 POST	/documents	createDocument	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
 POST	/emailmessages	createEmailMessage	save
+POST	/employees	createEmployee	save
 POST	/employers	createEmployer	save
 POST	/familyhealths	createFamilyHealth	save
 POST	/appointments/RecallFamily	createFamilyRecallAppointments	save
@@ -102,6 +106,8 @@ POST	/recalltypes	createRecallType	save
 POST	/rxpats	createRxPat	save
 POST	/sheets/SaveNew	createSheets	save
 POST	/statements/{StatementNum}/Document	createStatementDocument	save
+POST	/sites	createSite	save
+POST	/stateabbrs	createStateAbbr	save
 POST	/tasks	createTask	save
 POST	/taskattachments	createTaskAttachment	save
 POST	/tasklists	createTaskList	save
@@ -129,12 +135,16 @@ DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
 DELETE	/commlogs/{CommlogNum}	deleteCommlog	save
+DELETE	/contacts/{ContactNum}	deleteContact	save
+DELETE	/counties/{CountyNum}	deleteCounty	save
 DELETE	/definitions/{DefNum}	deleteDefinition	save
 DELETE	/deposits/{DepositNum}	deleteDeposit	save
 DELETE	/diseases/{DiseaseNum}	deleteDisease	save
 DELETE	/documents/{DocNum}	deleteDocument	save
 DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
 DELETE	/emailmessages/{EmailMessageNum}	deleteEmailMessage	save
+DELETE	/employees/{EmployeeNum}	deleteEmployee	save
+DELETE	/employers/{EmployerNum}	deleteEmployer	save
 DELETE	/eobattaches/{EobAttachNum}	deleteEobAttach	save
 POST	/etranss/{EtransNum}/DeleteEra	deleteEra	save
 DELETE	/familyhealths/{FamilyHealthNum}	deleteFamilyHealth	save
@@ -154,6 +164,7 @@ DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending	deletePendingRecurringCharge	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
+DELETE	/pharmacies/{PharmacyNum}	deletePharmacy	save
 DELETE	/procbuttons/{ProcButtonNum}	deleteProcButton	save
 DELETE	/procbuttonquicks/{ProcButtonQuickNum}	deleteProcButtonQuick	save
 DELETE	/proccodenotes/{ProcCodeNoteNum}	deleteProcCodeNote	save
@@ -166,6 +177,8 @@ POST	/recalltypes/{RecallTypeNum}/DeleteRecalls	deleteRecallTypeRecalls	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
 DELETE	/sheets/{SheetNum}	deleteSheet	save
 POST	/statements/{StatementNum}/DeleteDocument	deleteStatementDocument	save
+DELETE	/sites/{SiteNum}	deleteSite	save
+DELETE	/stateabbrs/{StateAbbrNum}	deleteStateAbbr	save
 POST	/statements/Delete	deleteStatements	save
 DELETE	/tasks/{TaskNum}	deleteTask	save
 DELETE	/taskattachments/{TaskAttachmentNum}	deleteTaskAttachment	save
@@ -174,10 +187,12 @@ DELETE	/tasknotes/{TaskNoteNum}	deleteTaskNote	save
 DELETE	/tasksubscriptions/{TaskSubscriptionNum}	deleteTaskSubscription	save
 DELETE	/toothinitials/{ToothInitialNum}	deleteToothInitial	save
 DELETE	/treatplans/{TreatPlanNum}	deleteTreatPlan	save
+POST	/employees/DeleteUnused	deleteUnusedEmployees	save
 DELETE	/usergroups/{UserGroupNum}	deleteUserGroup	save
 DELETE	/vitalsigns/{VitalsignNum}	deleteVitalsign	save
 DELETE	/workflow/jobs/{JobNum}	deleteWorkflowJob	save
 DELETE	/workflow/templates/{TemplateNum}	deleteWorkflowTemplate	save
+DELETE	/zipcodes/{ZipCodeNum}	deleteZipCode	save
 POST	/claimpayments/{ClaimPaymentNum}/Detach	detachClaimsFromClaimPayment	save
 POST	/etranss/{EtransNum}/DetachClaim	detachEraClaim	save
 POST	/procedurelogs/Discount	discountProcedures	save
@@ -233,6 +248,8 @@ GET	/comm/status	getCommStatus	read
 GET	/comm/texts/{TextNum}/media/{MediaIndex}	getCommTextMedia	read
 GET	/comm/voicemails/{VoicemailNum}/audio	getCommVoicemailAudio	read
 GET	/commlogs/{CommlogNum}	getCommlog	read
+GET	/contacts/{ContactNum}	getContact	read
+GET	/counties/{CountyNum}	getCounty	read
 GET	/definitions/{DefNum}	getDefinition	read
 GET	/deposits/List	getDepositList	read
 GET	/deposits/{DepositNum}/Whole	getDepositWhole	read
@@ -242,6 +259,8 @@ GET	/documents/{DocNum}/Thumbnail	getDocumentThumbnail	read
 GET	/documents/{DocNum}/View	getDocumentView	read
 GET	/emailattaches/{EmailAttachNum}/File	getEmailAttachFile	read
 GET	/emailmessages/{EmailMessageNum}	getEmailMessage	read
+GET	/employees/{EmployeeNum}	getEmployee	read
+GET	/employers/{EmployerNum}	getEmployer	read
 GET	/eobattaches/{EobAttachNum}	getEobAttach	read
 GET	/eobattaches/{EobAttachNum}/File	getEobFile	read
 GET	/etrans835s/AutoProcessed	getEraAutoProcessedReport	read
@@ -288,6 +307,7 @@ GET	/patplans/Summary	getPatientInsuranceSummary	read
 GET	/patients/{PatNum}/Referrals	getPatientReferrals	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
+GET	/pharmacies/{PharmacyNum}/Whole	getPharmacyWhole	read
 GET	/practicefiles/File	getPracticeFile	read
 GET	/procbuttonquicks/{ProcButtonQuickNum}	getProcButtonQuick	read
 GET	/procbuttons/{ProcButtonNum}/Whole	getProcButtonWhole	read
@@ -318,6 +338,8 @@ GET	/sheets/{SheetNum}	getSheet	read
 GET	/sheetdefs/{SheetDefNum}/Whole	getSheetDefWhole	read
 GET	/sheets/{SheetNum}/Whole	getSheetWhole	read
 GET	/statements/{StatementNum}	getStatement	read
+GET	/sites/{SiteNum}	getSite	read
+GET	/stateabbrs/{StateAbbrNum}	getStateAbbr	read
 GET	/workflow/statementmailings/{MailingNum}/document	getStatementMailingDocument	read
 GET	/workflow/statementruns/{RunNum}	getStatementRun	read
 GET	/workflow/statementruns/{RunNum}/files/{FileNum}	getStatementRunFile	read
@@ -342,6 +364,7 @@ GET	/workflow/jobs/{JobNum}	getWorkflowJob	read
 GET	/workflow/sending	getWorkflowSending	read
 GET	/workflow/templates/{TemplateNum}	getWorkflowTemplate	read
 POST	/mounts/Group	groupImagesIntoMount	save
+GET	/zipcodes/{ZipCodeNum}	getZipCode	read
 POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
 POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
@@ -381,12 +404,14 @@ GET	/comm/voicemails	listCommVoicemails	read
 GET	/commloghists	listCommlogHists	read
 GET	/commlogs	listCommlogs	read
 GET	/appointments/Confirmations	listConfirmations	read
+GET	/contacts	listContacts	read
 GET	/deflinks	listDefLinks	read
 GET	/workflow/billingcharges/DueRecurringCharges	listDueRecurringCharges	read
 GET	/dunnings	listDunnings	read
 GET	/emailattaches	listEmailAttaches	read
 POST	/emailmessages/Contacts	listEmailContacts	read
 GET	/emailmessages	listEmailMessages	read
+GET	/employees	listEmployees	read
 GET	/employers	listEmployers	read
 GET	/eobattaches	listEobAttaches	read
 GET	/popups/ByFamily	listFamilyPopups	read
@@ -412,6 +437,7 @@ GET	/patrestrictions	listPatRestrictions	read
 POST	/patients/ForLabels	listPatientsForLabels	read
 GET	/payments	listPayments	read
 GET	/payortypes	listPayorTypes	read
+GET	/pharmclinics	listPharmClinics	read
 GET	/popups	listPopups	read
 GET	/cardtransactions/Portal	listPortalPayments	read
 GET	/preferences	listPreferences	read
@@ -543,6 +569,7 @@ POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 POST	/orthocharts/Save	saveOrthoChart	save
 POST	/patients/{PatNum}/Save	savePatientEdit	save
 PUT	/perioexams/{PerioExamNum}/Measures	savePerioExam	save
+POST	/pharmacies/Save	savePharmacy	save
 POST	/preferences/Save	savePreferences	save
 POST	/procbuttons/Save	saveProcButton	save
 POST	/procedurelogs/{ProcNum}/Save	saveProcedure	save
@@ -629,11 +656,15 @@ POST	/claims/CustomTracking	updateClaimsCustomTracking	save
 PUT	/comm/contacts/{ContactNum}	updateCommContact	save
 PUT	/comm/notes/{NoteNum}	updateCommNote	save
 PUT	/commlogs/{CommlogNum}	updateCommlog	save
+PUT	/contacts/{ContactNum}	updateContact	save
+PUT	/counties/{CountyNum}	updateCounty	save
 PUT	/definitions/{DefNum}	updateDefinition	save
 PUT	/diseases/{DiseaseNum}	updateDisease	save
 PUT	/documents/{DocNum}	updateDocument	save
 PUT	/ehrmeasureevents/{EhrMeasureEventNum}	updateEhrMeasureEvent	save
 PUT	/emailmessages/{EmailMessageNum}	updateEmailMessage	save
+PUT	/employees/{EmployeeNum}	updateEmployee	save
+PUT	/employers/{EmployerNum}	updateEmployer	save
 POST	/etranss/{EtransNum}/Note	updateEtransNote	save
 POST	/accountmodules/Aging	updateFamiliesAging	save
 PUT	/familyhealths/{FamilyHealthNum}	updateFamilyHealth	save
@@ -665,6 +696,8 @@ POST	/repeatcharges/ChangeAmounts	updateRepeatChargeAmounts	save
 PUT	/rxpats/{RxNum}	updateRxPat	save
 PUT	/scheduling/releases/{ReleaseNum}	updateSchedulingRelease	save
 PUT	/settings/values	updateSettingValues	save
+PUT	/sites/{SiteNum}	updateSite	save
+PUT	/stateabbrs/{StateAbbrNum}	updateStateAbbr	save
 POST	/statements/UpdateMany	updateStatements	save
 PUT	/tasks/{TaskNum}	updateTask	save
 PUT	/taskattachments/{TaskAttachmentNum}	updateTaskAttachment	save
@@ -679,6 +712,7 @@ PUT	/workflow/calendar	updateWorkflowCalendar	save
 PUT	/workflow/jobs/{JobNum}	updateWorkflowJob	save
 PUT	/workflow/sending	updateWorkflowSending	save
 PUT	/workflow/templates/{TemplateNum}	updateWorkflowTemplate	save
+PUT	/zipcodes/{ZipCodeNum}	updateZipCode	save
 POST	/documents/Files	uploadDocumentFile	file
 POST	/emailattaches/Files	uploadEmailAttach	file
 POST	/claims/Validate	validateClaims	save

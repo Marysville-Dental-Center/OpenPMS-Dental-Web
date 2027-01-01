@@ -35,6 +35,7 @@ classifyCommContact
 cleanUpFeeScheds
 clearBlockouts
 clearTCodes
+combineEmployers
 completeAppointment
 confirmAppointment
 confirmAppointments
@@ -66,12 +67,15 @@ createCommNote
 createCommOptOut
 createCommlog
 createCommlogs
+createContact
+createCounty
 createDefinition
 createDisease
 createDiseaseDef
 createDocument
 createEhrMeasureEvent
 createEmailMessage
+createEmployee
 createEmployer
 createFamilyHealth
 createFamilyRecallAppointments
@@ -102,6 +106,8 @@ createRecallType
 createRxPat
 createSheets
 createStatementDocument
+createSite
+createStateAbbr
 createTask
 createTaskAttachment
 createTaskList
@@ -129,12 +135,16 @@ deleteChartView
 deleteClaimPayment
 deleteClaimWithProcedures
 deleteCommlog
+deleteContact
+deleteCounty
 deleteDefinition
 deleteDeposit
 deleteDisease
 deleteDocument
 deleteEhrMeasureEvent
 deleteEmailMessage
+deleteEmployee
+deleteEmployer
 deleteEobAttach
 deleteEra
 deleteFamilyHealth
@@ -154,6 +164,7 @@ deletePatRestriction
 deletePayorType
 deletePendingRecurringCharge
 deletePerioExam
+deletePharmacy
 deleteProcButton
 deleteProcButtonQuick
 deleteProcCodeNote
@@ -166,6 +177,8 @@ deleteRecallTypeRecalls
 deleteRxPat
 deleteSheet
 deleteStatementDocument
+deleteSite
+deleteStateAbbr
 deleteStatements
 deleteTask
 deleteTaskAttachment
@@ -174,10 +187,12 @@ deleteTaskNote
 deleteTaskSubscription
 deleteToothInitial
 deleteTreatPlan
+deleteUnusedEmployees
 deleteUserGroup
 deleteVitalsign
 deleteWorkflowJob
 deleteWorkflowTemplate
+deleteZipCode
 detachClaimsFromClaimPayment
 detachEraClaim
 discountProcedures
@@ -233,6 +248,8 @@ getCommStatus
 getCommTextMedia
 getCommVoicemailAudio
 getCommlog
+getContact
+getCounty
 getDefinition
 getDepositList
 getDepositWhole
@@ -242,6 +259,8 @@ getDocumentThumbnail
 getDocumentView
 getEmailAttachFile
 getEmailMessage
+getEmployee
+getEmployer
 getEobAttach
 getEobFile
 getEraAutoProcessedReport
@@ -288,6 +307,7 @@ getPatientInsuranceSummary
 getPatientReferrals
 getPayorType
 getPerioChart
+getPharmacyWhole
 getPracticeFile
 getProcButtonQuick
 getProcButtonWhole
@@ -318,6 +338,8 @@ getSheet
 getSheetDefWhole
 getSheetWhole
 getStatement
+getSite
+getStateAbbr
 getStatementMailingDocument
 getStatementRun
 getStatementRunFile
@@ -342,6 +364,7 @@ getWorkflowJob
 getWorkflowSending
 getWorkflowTemplate
 groupImagesIntoMount
+getZipCode
 groupProcMultiVisits
 handleCommInboxContact
 hideUnusedFeeScheds
@@ -381,12 +404,14 @@ listCommVoicemails
 listCommlogHists
 listCommlogs
 listConfirmations
+listContacts
 listDefLinks
 listDueRecurringCharges
 listDunnings
 listEmailAttaches
 listEmailContacts
 listEmailMessages
+listEmployees
 listEmployers
 listEobAttaches
 listFamilyPopups
@@ -412,6 +437,7 @@ listPatRestrictions
 listPatientsForLabels
 listPayments
 listPayorTypes
+listPharmClinics
 listPopups
 listPortalPayments
 listPreferences
@@ -543,6 +569,7 @@ saveMedicalHistory
 saveOrthoChart
 savePatientEdit
 savePerioExam
+savePharmacy
 savePreferences
 saveProcButton
 saveProcedure
@@ -629,11 +656,15 @@ updateClaimsCustomTracking
 updateCommContact
 updateCommNote
 updateCommlog
+updateContact
+updateCounty
 updateDefinition
 updateDisease
 updateDocument
 updateEhrMeasureEvent
 updateEmailMessage
+updateEmployee
+updateEmployer
 updateEtransNote
 updateFamiliesAging
 updateFamilyHealth
@@ -665,6 +696,8 @@ updateRepeatChargeAmounts
 updateRxPat
 updateSchedulingRelease
 updateSettingValues
+updateSite
+updateStateAbbr
 updateStatements
 updateTask
 updateTaskAttachment
@@ -679,6 +712,7 @@ updateWorkflowCalendar
 updateWorkflowJob
 updateWorkflowSending
 updateWorkflowTemplate
+updateZipCode
 uploadDocumentFile
 uploadEmailAttach
 validateClaims

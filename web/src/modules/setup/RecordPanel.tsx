@@ -20,6 +20,8 @@ export type FieldOf<Draft> = { label: string; hint?: string | undefined; isOff?:
       letters?: number;
       required?: boolean;
       isNumber?: boolean;
+      /** So many letters at the start become capital ones while one types them. */
+      capitals?: 1 | 2;
     }
   | { kind: "note"; name: NamesOf<Draft, string>; rows?: number }
   | {
@@ -104,7 +106,7 @@ export function RecordPanel<Draft extends object>({
           {...(field.isNumber && { inputMode: "numeric" as const })}
           required={field.required}
           maxLength={field.maxLength ?? 255}
-          onChange={(next) => put(field.name, next)}
+          onChange={(next) => put(field.name, next.length <= (field.capitals ?? 0) ? next.toUpperCase() : next)}
         />
       );
     if (field.kind === "note")
