@@ -26,7 +26,7 @@ use axum::{
     routing::{get, post},
 };
 use deposit::{Around, DepositWhole, LayoutWhole, built_in, day, fill};
-use filled::{ClaimForms, FilledSheet, Form};
+use filled::{ClaimForms, FilledSheet, Form, Typed};
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
 use measures::Measures;
@@ -46,6 +46,8 @@ use tokio::{sync::Semaphore, task::spawn_blocking};
 const AT_ONCE: usize = 2;
 /// The largest answer that is taken from the API: a statement with its pictures.
 const LARGEST: usize = 32 << 20;
+/// The largest sheet that the page sends, with its tooth chart.
+const LARGEST_SHEET: usize = 8 << 20;
 /// The most claims in one PDF.
 const CLAIMS: usize = 100;
 /// The two boxes of the statement window, and whether it is drawn anew.
@@ -128,7 +130,8 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/app/papers/PerioExams/{exam}", get(perio_exam))
         .route("/app/papers/SheetDefs", post(unsaved_layout))
         .route("/app/papers/SheetDefs/{layout}", get(sheet_layout))
-        .route("/app/papers/Sheets", post(sheet))
+        // With a tooth chart as a picture.
+        .route("/app/papers/Sheets", post(sheet).layer(DefaultBodyLimit::max(LARGEST_SHEET)))
         .route("/app/papers/Sheets/{sheet}", get(stored_sheet))
 }
 
@@ -689,16 +692,23 @@ async fn sheet(
         Some(Value::String(chart)) => Some(chart),
         Some(_) => return Err(bad("`ToothChartPicture` is a PNG in Base64.")),
     };
+    let typed = wanted.remove("Typed").filter(|typed| !typed.is_null());
+    let about = typed.as_ref().map(Value::to_string).unwrap_or_default();
+    let typed: Option<Typed> = typed.map(serde_json::from_value).transpose().map_err(|_| bad("`Typed` has `Fields`, `Grids` and `Signatures`."))?;
     if let Some(plan) = wanted.get("TreatPlanNum").and_then(Value::as_i64) {
         is_not_signed(&app, &session, plan).await?;
     }
     let answer = filled(&app, &session, "/sheets/Fill", &wanted.into()).await?;
-    let sheet: FilledSheet = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
+    let mut sheet: FilledSheet = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
+    if let Some(typed) = typed {
+        let answer: Value = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
+        sheet.take(typed, &answer["Grids"])?;
+    }
     let has_chart = chart.is_some() && sheet.has_tooth_chart() && !are_left_out;
     let title = if has_chart { "Sheet with a tooth chart drawn by the page" } else { "Sheet" };
     let (layout, pictures) = laid_out(&app, &session, sheet, are_left_out, chart.as_deref()).await?;
     let pdf = app.papers.draw(title, move |fonts| pages(&layout, fonts)).await?;
-    Ok(shown(Some(pdf.into()), mark_of(&[&answer[..], &pictures].concat()), "sheet as PDF", &session))
+    Ok(shown(Some(pdf.into()), mark_of(&[&answer[..], &pictures, about.as_bytes()].concat()), "sheet as PDF", &session))
 }
 
 #[cfg(test)]

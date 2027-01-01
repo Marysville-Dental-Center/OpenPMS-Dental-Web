@@ -2,6 +2,8 @@
 //! What the API has filled in, as `crates/paper` takes it. What can't be drawn yet is refused by its name: a paper that lacks something without a word would be
 //! sent.
 
+mod typed;
+
 use super::{
     deposit::{cents, day, money},
     pictures::{Pictures, Wanted},
@@ -10,6 +12,7 @@ use super::{
 use crate::refusal::Refusal;
 use paper::{Align, ClaimField, ClaimForm, Color, Column, Content, Field, Font, Grid, Growth, Layout, Row};
 use serde::Deserialize;
+pub use typed::Typed;
 
 /// Pictures of forms that the Windows app doesn't draw either, as they are bought with the form printed on them (`ClaimFormItems.IsUnshippedBackground`).
 const PREPRINTED: [&str; 7] =
@@ -161,6 +164,8 @@ pub struct Sheet {
     pub doc_num: Option<i64>,
     #[serde(default)]
     pub is_deleted: bool,
+    #[serde(default)]
+    pub date_time_sheet: Option<String>,
 }
 
 #[derive(Clone, Default, Deserialize)]
@@ -197,6 +202,9 @@ pub struct Filled {
     /// Of a layout: for which language the field is. Blank: for all that have none of their own.
     #[serde(default)]
     pub language: String,
+    /// Nobody may change its text in the sheet.
+    #[serde(default)]
+    pub is_locked: bool,
     /// It is drawn for who sets up the layout.
     #[serde(skip)]
     pub is_preview: bool,

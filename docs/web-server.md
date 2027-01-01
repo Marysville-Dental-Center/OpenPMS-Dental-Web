@@ -281,7 +281,8 @@ no restart and no new pairing.
 
 ## Papers
 
-**`POST /app/papers/Sheets` is for a new sheet that nobody has typed into; one that is stored, filled or signed always goes by its number** (`GET /app/papers/Sheets/{SheetNum}`), as otherwise the paper would have today's words and not those that stand there.
+**`POST /app/papers/Sheets` is for a new sheet that nobody has typed into; one that is stored, filled or signed always goes by its number** (`GET /app/papers/Sheets/{SheetNum}`), as otherwise the paper would have today's words and not those that stand there. Only [a letter that is kept as its PDF](#a-letter-that-is-kept-as-its-pdf)
+is made with what was typed into it.
 
 What is printed, as a PDF for the page's viewer. The API says what stands on a paper, asked with the signed-in person's token, so it decides who sees it. [`crates/paper`](../crates/paper) draws it at
 the places of the Windows app's print. Nothing is kept on the server.
@@ -331,8 +332,25 @@ the places of the Windows app's print. Nothing is kept on the server.
 - **What is stored and what is today's.** A perio exam, a deposit slip: the readings and amounts are the stored ones; names, limits, colors and the layout are today's. A statement: the filed document, if
   there is one and `Fresh` isn't `true`. A claim form is always filled from today's records, so it need not be what the payer got; the page says so at a claim that was sent. All this is as in the Windows
   app.
-- **The tooth chart of a treatment plan** is drawn by the page, which sends it with the request as one more member of the body, `ToothChartPicture`: a PNG of at most 1 MB in Base64. The PDF's title then
+- **The tooth chart of a treatment plan or of a referral letter** is drawn by the page, which sends it with the request as one more member of the body, `ToothChartPicture`: a PNG of at most 1 MB in Base64. The PDF's title then
   says that the page has drawn it. Its legend is drawn here. Without the picture the page sends `ShowToothChart` false in `TreatPlanShow`, and says that the paper has none.
+
+### A letter that is kept as its PDF
+
+The API keeps a referral letter with a tooth chart, or with the table `ReferralLetterProceduresCompleted`, as its PDF and none of its fields. So its paper is made before it is saved, and what was typed
+into it comes from the page: `POST /app/papers/Sheets` with the members of `fillSheet`, `ToothChartPicture`, and `Typed`:
+
+| Member of `Typed` | |
+|---|---|
+| `Fields` | All fields in the order in which `fillSheet` gave them, each with `FieldType`, `FieldName` and `FieldValue` as it stands on the page; after them the lines that somebody has drawn on the letter (`Drawing`) |
+| `Grids` | The tables, as `fillSheet` gave them |
+| `Signatures` | Those by hand: `Field`, the place of the box in `Fields` from 0; `Strokes`, `BoxWidth`, `BoxHeight`. The day under it is the letter's. The value of a box itself stays empty |
+
+- **The web server fills the letter once more** and takes from the page only what a person may change there, as in the Windows app: texts that aren't locked (`IsLocked`), check boxes, and lists with one
+  of their own choices. Font, place and everything else are those of the layout.
+- **Anything else that differs, and there is no paper:** 409 `sheet_changed` with `Fields`, the places of those that differ, and `Grids`, whether the tables do. Never a text. The page opens the letter anew.
+- For any other sheet 422 `sheet_not_saved`: it is saved first and printed by its number.
+- **Not built yet:** an electronic signature on such a letter, and one by a person who signed in beside the first.
 
 ### The chart on paper
 
