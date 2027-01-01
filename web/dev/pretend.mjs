@@ -491,6 +491,8 @@ const server = createServer(async (request, answer) => {
     if (ofImages === null) throw new Problem(404, "not_found", "There is no such image");
     if (ofImages?.refused) throw new Problem(ofImages.refused, ofImages.code, ofImages.title);
     if (ofImages?.bytes) {
+      const etag = ofImages.headers?.ETag;
+      if (etag && etag === request.headers["if-none-match"]) return answer.writeHead(304).end();
       answer.writeHead(200, { "Content-Type": ofImages.type, ...ofImages.headers }).end(ofImages.bytes);
       return;
     }

@@ -116,7 +116,9 @@ The page must never show one patient's image as another's. So it was decided:
 5. **A picture that can't be read** leaves words in its place, never the picture before it.
 6. **The bar and the page agree, or the page is empty.** Between the moment another patient is selected and the one when that patient's page stands, nothing of the one before shows.
 7. **After a "no" nothing stays:** when the server refuses (a right was taken away, a patient archived), what was read before goes too.
-8. **Nothing of a picture is kept** once its element is gone: the browser's memory for it is given back.
+8. **Each opening asks the server,** in the person's name and not as something the page does by itself. What is still in memory shows only once the server has said that it is the right one
+   (`If-None-Match`).
+9. **Nothing of a picture is kept** once its element is gone: the browser's memory for it is given back. Only the full picture of an image stays for 5 seconds, for who goes there and back.
 
 ## Where each old function went
 

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The place "Imaging" (docs/pages/images.md): a patient's images under their categories, the chosen one beside them. It reads only.
-import { useLocation, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { type InAddress, useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
 import { usePatient } from "../../../app/patient";
 import { Button } from "../../../ui/Button";
@@ -45,13 +46,12 @@ function Checked({ patNum, module, lists }: { patNum: number; module: Schemas["I
 
 // ---- What is chosen stands in the address, so that Back, a bookmark and a second tab come to the same image ----
 
-function chosenIn(search: string): Chosen | null {
-  const wanted = new URLSearchParams(search);
+function chosenIn(wanted: InAddress): Chosen | null {
   for (const [name, kind] of [
     ["document", "document"],
     ["mount", "mount"],
   ] as const) {
-    const number = wanted.get(name);
+    const number = wanted[name];
     if (number && /^\d+$/.test(number)) return { item: `${kind} ${Number(number)}` };
   }
   return null;
@@ -63,26 +63,28 @@ const REST = 300;
 
 function useChosen(): [Chosen | null, (chosen: Chosen) => void, () => void] {
   const router = useRouter();
-  const search = useLocation({ select: (location) => location.searchStr });
+  const [address] = useAddress();
   const [chosen, setChosen] = useState<Chosen | null>(() => {
     const { category } = remembered();
-    return chosenIn(search) ?? (category === null ? null : { category });
+    return chosenIn(address) ?? (category === null ? null : { category });
   });
-  const written = useRef(search);
+  const written = useRef(searchOf(chosenIn(address)));
 
   // A link on this page, or the button Back, leads to another image.
   useEffect(() => {
-    if (search === written.current) return;
-    written.current = search;
-    const wanted = chosenIn(search);
+    const wanted = chosenIn(address);
+    const now = searchOf(wanted);
+    if (now === written.current) return;
+    written.current = now;
     if (wanted) setChosen(wanted);
-  }, [search]);
+  }, [address]);
 
   const write = () => {
     const now = searchOf(chosen);
     if (now === written.current) return;
     written.current = now;
-    // At once, and without asking about what isn't saved: nobody leaves the page by it, and what follows may be a step to another one.
+    // Not by `useAddress`: it writes only after the question about what isn't saved. Nobody leaves the page by this, and it must stand before
+    // the step to another page that may follow at once.
     router.history.replace(`${router.history.location.pathname}${now}`, undefined, { ignoreBlocker: true });
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: written once the choice rests

@@ -20,6 +20,8 @@ const patients = [912, 913, 920].map((PatNum) => ({
 /** What the server says to an address in place of the usual: a status and code, or a promise to wait for. */
 const instead = new Map<string, { status: number; code: string } | Promise<void>>();
 const asked: string[] = [];
+/** How each full picture was asked for. */
+const pictures: string[] = [];
 /** Documents that a colleague has deleted. */
 const deleted = new Set<number>();
 
@@ -29,9 +31,15 @@ const json = (status: number, body?: unknown) =>
     headers: { "Content-Type": "application/json" },
   });
 
-async function serve(address: string, { method = "GET", body }: { method?: string; body?: string }) {
+async function serve(address: string, { method = "GET", body, headers: sent }: RequestInit = {}) {
   const url = new URL(address, "http://localhost");
   asked.push(`${method} ${url.pathname}`);
+  const given = new Headers(sent);
+  const isOpening = !given.has("Openpms-Background");
+  if (url.pathname.endsWith("/Full"))
+    pictures.push(
+      [url.pathname.split("/")[3], isOpening ? "opened" : "by itself", given.get("If-None-Match")].join(" "),
+    );
   if (url.pathname === "/app/session")
     return json(200, {
       SessionId: "s1",
@@ -43,7 +51,7 @@ async function serve(address: string, { method = "GET", body }: { method?: strin
       Version: "0",
     });
   if (url.pathname === "/api/v1/patients/Search") {
-    const wanted: number[] = JSON.parse(body ?? "{}").PatNums ?? [];
+    const wanted: number[] = JSON.parse(String(body ?? "{}")).PatNums ?? [];
     return json(200, { Items: patients.filter((one) => wanted.includes(one.PatNum)), HasMore: false });
   }
   if (url.pathname === "/api/v1/capabilities") return json(200, { TimeZone: "America/Los_Angeles" });
@@ -63,6 +71,7 @@ async function serve(address: string, { method = "GET", body }: { method?: strin
   }
   if ("bytes" in answer) {
     const { bytes, type, headers } = answer as PretendFile;
+    if (headers?.ETag && headers.ETag === given.get("If-None-Match")) return new Response(null, { status: 304 });
     return new Response(bytes, { headers: { "Content-Type": type, ...headers } });
   }
   if ("Images" in answer && Array.isArray(answer.Images))
@@ -86,6 +95,7 @@ beforeEach(() => {
   instead.clear();
   deleted.clear();
   asked.length = 0;
+  pictures.length = 0;
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal("EventSource", Stream);
 });
@@ -287,4 +297,22 @@ test("a photo shows with the look of its record, and a file that is no picture s
   cleanup();
   start("/images/912011");
   await screen.findByRole("heading", { name: "This image can't be shown here" }, { timeout: 5000 });
+});
+
+test("each opening asks the server anew, and an image that is still in memory shows only if it agrees", async () => {
+  start("/patients/912/images?document=912001");
+  await tree();
+  const viewer = (name: RegExp) => screen.findByRole("application", { name });
+  await viewer(/^Bitewing right/);
+  fireEvent.click(item(/Periapical/));
+  await viewer(/^Periapical/);
+  fireEvent.click(item(/Bitewing right/));
+  await viewer(/^Bitewing right/);
+  expect(pictures).toEqual(["912001 opened ", "912002 opened ", '912001 opened "f912001"']);
+  // Meanwhile the right is taken away.
+  instead.set("/app/images/912002/Full", { status: 403, code: "forbidden" });
+  fireEvent.click(item(/Periapical/));
+  await screen.findByRole("heading", { name: "The image can't be shown" });
+  expect(pictures.at(-1)).toBe('912002 opened "f912002"');
+  expect(screen.queryByRole("application")).toBeNull();
 });

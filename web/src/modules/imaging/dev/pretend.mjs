@@ -431,7 +431,11 @@ export function imagesAnswer(method, url, patients) {
   const one = documentOf(number, patients);
   if (!one) return null;
   const { Document } = one;
-  const headers = { "Openpms-Image-Width": String(one.width), "Openpms-Image-Height": String(one.height) };
+  const headers = {
+    "Openpms-Image-Width": String(one.width),
+    "Openpms-Image-Height": String(one.height),
+    ETag: `"s${number}"`,
+  };
   switch (what) {
     case "document":
       return {
@@ -465,6 +469,6 @@ export function imagesAnswer(method, url, patients) {
     default:
       if (!one.width) return noPicture;
       if (one.isColor) return { refused: 415, code: "not_gray", title: "This picture has colors." };
-      return { bytes: pixelForm(one), type: "application/octet-stream" };
+      return { bytes: pixelForm(one), type: "application/octet-stream", headers: { ETag: `"f${number}"` } };
   }
 }

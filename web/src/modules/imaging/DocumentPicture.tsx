@@ -13,7 +13,8 @@ import { spacingOfScale } from "../../ui/image-viewer/measure";
 import { Empty, Failed } from "../../ui/States";
 import { dayOf } from "./categories";
 import styles from "./DocumentPicture.module.css";
-import { LARGEST, loadFull, loadSmaller } from "./pictures";
+import { useOpened } from "./full";
+import { LARGEST, loadSmaller } from "./pictures";
 import { Still } from "./Still";
 import { useLoaded } from "./useLoaded";
 
@@ -25,10 +26,7 @@ export const nameOfDocument = ({ Document }: Pick<View, "Document">): string =>
 /** One image at its full depth. Whoever uses it gives a `key` for each image. */
 export function DocumentPicture({ view }: { view: View }) {
   const { Document: document } = view;
-  const docNum = document.DocNum ?? 0;
-  const version = `${view.ETag} ${JSON.stringify(view.Adjustments)}`;
-  // A colleague who writes a note changes the version too. The image stays meanwhile, and so does the place one looks at.
-  const full = useLoaded((signal) => loadFull(docNum, signal), version, { keepsLast: true });
+  const full = useOpened(view);
   const label = nameOfDocument(view);
 
   if (full.is === "failed") {
@@ -64,7 +62,7 @@ export function DocumentPicture({ view }: { view: View }) {
 /** The small picture until the full one is there, and words so that nobody reads from it. */
 function FirstLook({ view }: { view: View }) {
   const { Document: document } = view;
-  const small = useLoaded((signal) => loadSmaller(document.DocNum ?? 0, signal), "");
+  const small = useLoaded((signal) => loadSmaller(document.DocNum ?? 0, { signal, background: true }), "");
   return (
     <>
       {small.is === "here" && (

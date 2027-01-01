@@ -85,7 +85,7 @@ const sizeWords = (bytes: number) =>
 function Pdf({ view }: { view: Schemas["DocumentView"] }) {
   const { DocNum = 0 } = view.Document;
   const file = useLoaded(async (signal) => {
-    const answer = await api("getDocumentFile", { Path: { DocNum } }, { signal, background: true });
+    const answer = await api("getDocumentFile", { Path: { DocNum } }, { signal });
     // Said by the page and not by the file: whatever is in it, the browser takes it for a PDF and never for a page that runs something.
     return new Blob([answer], { type: "application/pdf" });
   }, "");
@@ -142,7 +142,7 @@ export function ChosenMount({
                 chosen={slot}
                 onChoose={setSlot}
                 onOpen={onOpen}
-                loadPicture={(document, signal) => loadSmaller(document.DocNum ?? 0, signal)}
+                loadPicture={(document, signal) => loadSmaller(document.DocNum ?? 0, { signal, background: true })}
                 teethWords={(stored) => teethWords(stored, toothNumbers)}
               />
             </div>
