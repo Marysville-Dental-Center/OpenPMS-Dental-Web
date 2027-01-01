@@ -28,6 +28,7 @@ const names = [
   "Referrals",
   "SheetDefs",
   "Sops",
+  "UserClinics",
   "UserOdPrefs",
   "Userods",
 ] as const satisfies readonly ListName[];
@@ -75,6 +76,13 @@ export function readLists(rows: Given) {
     form: (number: number | null | undefined) => at(forms, number),
     providers: inOrder(rows.Providers).filter((one) => !one.IsHidden),
     clinics: inOrder(rows.Clinics).filter((one) => !one.IsHidden),
+    /** Those that somebody can choose: all, or their own ones for a user who is kept to some. */
+    clinicsFor: (UserNum: number) => {
+      const all = inOrder(rows.Clinics).filter((one) => !one.IsHidden);
+      if (!users.get(UserNum)?.ClinicIsRestricted) return all;
+      const own = new Set(rows.UserClinics.filter((one) => one.UserNum === UserNum).map((one) => one.ClinicNum));
+      return all.filter((one) => own.has(one.ClinicNum));
+    },
     user: (number: number | null | undefined) => at(users, number),
     clinic: (number: number | null | undefined) => at(clinics, number),
     hasClinics: !isTrue(prefOf(rows.Prefs, "EasyNoClinics")) && rows.Clinics.some((one) => !one.IsHidden),

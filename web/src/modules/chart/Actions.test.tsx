@@ -199,6 +199,23 @@ test("a routing slip is filled from what the records say now, by the practice's 
   expect(paper?.body).toEqual({ SheetDefNum: 32, PatNum, AptNum: 77 });
 });
 
+test("who is kept to some clinics chooses among those, and the one that is set stays there", async () => {
+  const clinic = (ClinicNum: number, Abbr: string) => ({ ClinicNum, Abbr, ItemOrder: ClinicNum, IsHidden: false });
+  server.chart = makeChart({ ProgressNotes: [procedure(codes.crown, "TP", {}, { ObjectNum: 12, ClinicNum: 3 })] });
+  server.lists = {
+    prefs: { EasyNoClinics: "0" },
+    Clinics: [clinic(1, "ONE"), clinic(2, "TWO"), clinic(3, "THREE")],
+    Userods: [{ UserNum: 1, UserName: "Front Desk", ClinicIsRestricted: true }],
+    UserClinics: [{ UserClinicNum: 1, UserNum: 1, ClinicNum: 1 }],
+  };
+  await openChart(server);
+  choose("Treatment 2", "Edit All");
+  const edit = await panel("Edit All Procs");
+  const field = within(edit).getByRole("combobox", { name: "Clinic" }) as HTMLSelectElement;
+  expect([...field.options].map((one) => one.text)).toEqual(["THREE", "ONE"]);
+  expect(field.selectedOptions[0]?.text).toBe("THREE");
+});
+
 // ---- Notes -----------------------------------------------------------------------------------------------------------------------------
 
 const field = (place: HTMLElement) => within(place).getByRole("textbox", { name: "Notes" }) as HTMLTextAreaElement;

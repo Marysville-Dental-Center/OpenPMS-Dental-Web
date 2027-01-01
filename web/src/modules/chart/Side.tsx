@@ -8,15 +8,15 @@ import { Card } from "../../ui/Card";
 import { Panel, Section } from "../../ui/Panel";
 import styles from "./Chart.module.css";
 import { type Fact, type Summary, summaryOf } from "./info";
-import { Later } from "./Later";
 import { type Live, useNow } from "./live";
+import { useTreatmentNote } from "./note/TreatmentNotePanel";
 import { useRoom } from "./useRoom";
 import { WholeText } from "./WholeText";
 
-const EditNote = () => (
-  <Later icon="edit" iconOnly>
+const EditNote = ({ live }: { live: Live }) => (
+  <Button kind="subtle" icon="edit" iconOnly onPress={useTreatmentNote(live)}>
     Edit the treatment note
-  </Later>
+  </Button>
 );
 
 /** The line of what else there is: "Medications 2 · Problems 1". */
@@ -55,7 +55,7 @@ export function Side({ note, facts, live }: { note: string; facts: readonly Fact
   const { step, box } = useRoom(isAny ? 2 : 0, JSON.stringify(summary));
   return (
     <div className={styles.side}>
-      <Card title="Treatment Note" actions={<EditNote />}>
+      <Card title="Treatment Note" actions={<EditNote live={live} />}>
         {note ? (
           <WholeText text={note} title="Treatment Note" button="Read the treatment note" onOpen={openInfo} />
         ) : (
@@ -77,12 +77,10 @@ export function Side({ note, facts, live }: { note: string; facts: readonly Fact
 
 /** In the head of the page, where the cards beside the teeth have no room: what warns, in as many lines as it takes, and two buttons. */
 export function SideLine({
-  note,
   facts,
   live,
   isAlone,
 }: {
-  note: string;
   facts: readonly Fact[] | null;
   live: Live;
   /** The list has the whole page, and the cards are away at any width. */
@@ -90,6 +88,7 @@ export function SideLine({
 }) {
   const { alerts } = useMemo(() => summaryOf(facts ?? []), [facts]);
   const openInfo = useOpenInfo(live);
+  const editNote = useTreatmentNote(live);
   /** 0: beside the title. 1: below it, over the whole width. 2: as a number. */
   const { step, box } = useRoom(2, JSON.stringify(alerts));
   return (
@@ -100,7 +99,7 @@ export function SideLine({
       <div ref={box} className={`${styles.alerts} ${step === 1 ? styles.below : ""}`}>
         {alerts.length > 0 && <Alerts alerts={alerts} fits={step < 2} onOpen={openInfo} />}
       </div>
-      {note && <Button onPress={openInfo}>Treatment Note</Button>}
+      <Button onPress={editNote}>Treatment Note</Button>
       {facts && <Button onPress={openInfo}>Patient Info</Button>}
     </section>
   );
@@ -117,7 +116,7 @@ export function InfoPanel({ live }: { live: Live }) {
       onClose={close}
       buttons={facts && <Button onPress={() => router.history.push(`/patients/${PatNum}/medical`)}>Medical</Button>}
     >
-      <Section title="Treatment Note" actions={<EditNote />}>
+      <Section title="Treatment Note" actions={<EditNote live={live} />}>
         <p className={styles.text}>{treatment || "None"}</p>
       </Section>
       {facts && (

@@ -2,6 +2,7 @@
 // Edit All Procs: one day, provider or clinic for all marked procedures.
 import { useState } from "react";
 import { useSidePanel } from "../../../app/panel";
+import { useSession } from "../../../app/session";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
@@ -17,6 +18,7 @@ const unchanged = 0;
 
 export function EditAllPanel({ live, keys }: { live: Live; keys: readonly string[] }) {
   const { close } = useSidePanel();
+  const { User } = useSession().session;
   const { lines: all, lists } = useNow(live);
   const lines = keys.flatMap((key) => all.get(key) ?? []);
   const today = useToday();
@@ -35,6 +37,10 @@ export function EditAllPanel({ live, keys }: { live: Live; keys: readonly string
     if (isSaved) close();
     return isSaved;
   };
+  // A procedure can be of a clinic that isn't one's own. It stays there as long as nobody chooses another.
+  const ofAll = lists.clinic(start.clinic);
+  const own = lists.clinicsFor(User.UserNum);
+  const clinics = ofAll && !own.includes(ofAll) ? [ofAll, ...own] : own;
   return (
     <Panel
       title="Edit All Procs"
@@ -79,7 +85,7 @@ export function EditAllPanel({ live, keys }: { live: Live; keys: readonly string
           {...(start.clinic === null && { hint: keepsOwn })}
           choices={[
             ...(start.clinic === null ? [{ value: unchanged, text: "" }] : []),
-            ...lists.clinics.map((one) => ({ value: one.ClinicNum, text: one.Abbr })),
+            ...clinics.map((one) => ({ value: one.ClinicNum, text: one.Abbr })),
           ]}
           none={lists.clinic(edit.clinic)?.Abbr ?? ""}
           onChange={(clinic) => setEdit({ ...edit, clinic: clinic || null })}

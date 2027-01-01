@@ -429,6 +429,7 @@ GET	/patients/{PatNum}/FormImport	getPatientFormImport	read
 GET	/patients/{PatNum}/Forms	getPatientForms	read
 GET	/patplans/Summary	getPatientInsuranceSummary	read
 GET	/patients/{PatNum}/MergedInto	getPatientMergedInto	read
+GET	/patientnotes/{PatNum}	getPatientNote	read
 GET	/patients/{PatNum}/Referrals	getPatientReferrals	read
 GET	/patients/Merge	getPatientsToMerge	read
 GET	/payplantemplates/{PayPlanTemplateNum}	getPayPlanTemplate	read
@@ -976,6 +977,7 @@ PUT	/orthorxs/{OrthoRxNum}	updateOrthoRx	save
 PUT	/patfields/{PatFieldNum}	updatePatField	save
 PUT	/patients/{PatNum}	updatePatient	save
 PUT	/payplantemplates/{PayPlanTemplateNum}	updatePayPlanTemplate	save
+PUT	/patientnotes/{PatNum}	updatePatientNote	save
 PUT	/payortypes/{PayorTypeNum}	updatePayorType	save
 PUT	/perioexams/{PerioExamNum}	updatePerioExam	save
 PUT	/popups/{PopupNum}	updatePopup	save

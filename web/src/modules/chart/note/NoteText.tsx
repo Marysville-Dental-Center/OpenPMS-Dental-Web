@@ -312,6 +312,12 @@ function Typing(props: Parameters<typeof useNoteEdit>[0]) {
   const { isLocked } = edit.facts;
   const key = `Procedure ${props.window.ProcNum}`;
   const compose = useComposer(edit.procedures);
+  // Of the last row that shows, its field and buttons would stand below the list's edge.
+  const own = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // In braces: newer browsers answer with a promise, which an effect must not give back.
+    own.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
   const sign = () =>
     void open(<SignPanel live={props.live} keys={[key]} isAudit={props.isAudit} />, { name: `sign ${key}` });
   const onKeyDown = (event: KeyboardEvent) => {
@@ -324,7 +330,7 @@ function Typing(props: Parameters<typeof useNoteEdit>[0]) {
   };
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the keys belong to the field in it
-    <div className={styles.inRow} onKeyDown={onKeyDown}>
+    <div ref={own} className={styles.inRow} onKeyDown={onKeyDown}>
       {isLocked ? (
         <>
           <Addition edit={edit} addition={addition} lists={lists} />

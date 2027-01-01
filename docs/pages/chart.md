@@ -458,7 +458,7 @@ signature for all; afterwards how many were signed and skipped.
 - **Visits:** at least two procedures, no group note, none in a group already. Ungroup: when one would be left, all go.
 - **Chart views:** `ChartViewsEdit`; a name is needed; "Delete this chart view?"
 - **Printing** while older rows are missing: "The oldest progress notes are not loaded yet. Go on without them?"
-- **Treatment note** changed by somebody else: both texts are shown; one is kept.
+- **Treatment note** changed by somebody else: both texts are shown; one is kept, or both are joined.
 - **Ortho hardware:** questions when no or another day than today is shown before adding, before copying, hiding and deleting.
 
 ## What it saves
@@ -483,7 +483,7 @@ Each save names the Chart as its screen (`Openpms-Screen: getChartModule?PatNum=
 | Visits | `groupProcMultiVisits`, `ungroupProcMultiVisits` | Claims wait or go |
 | One button of Missing, Primary, Movements | **One** `setToothMarks`: `ClearTypes` first, then `Changes` (`Set`, `Add`, `Clear`) | |
 | Drawing, text | `createToothInitial`, `updateToothInitial`, `deleteToothInitial`; the place is counted in 410 x 307 | |
-| Treatment note | `updatePatientNote`, field `Treatment`, with its `If-Match` | |
+| Treatment note | `updatePatientNote`, field `Treatment`, with its `If-Match`; refused, `getPatientNote` says what stands there now | |
 | Planned: new | `getNewAppointmentEdit`, then `saveAppointmentEdit`, as the appointment's panel does | The hygienist, and Done goes off |
 | Planned: delete, order, done | `deleteAppointments` with `Source` `Chart`, `reorderPlannedAppointments`, `setPlannedAppointmentsDone` | Procedures are let go |
 | Priorities in a plan | `setTreatPlanPriorities` | The active plan's go to the procedures |
@@ -662,7 +662,7 @@ Address `/patients/{PatNum}/chart`. **Large** makes the teeth large within this 
 |---|---|
 | **Side panel**, one at a time, with **Open as page** where a page exists | Procedure (also a new one that lacks something), Group Note, two people in one note (Theirs, Mine, Merged), Edit All, Sign Notes, Chart Views, Appointment (planned), Commlog, Lab Case, Treatment plan with its procedures, Group of visits |
 | **Dialog** | Another code fits better; Set Complete with adjustments; Delete; another user's signature goes; the reminder of preauthorizations; planned appointment before leaving |
-| **In place** | Append under a locked note; dates; boxes; priority of marked procedures; treatment note; texts on the tooth chart |
+| **In place** | Append under a locked note; dates; boxes; priority of marked procedures; texts on the tooth chart |
 | **A bar that goes by itself** | "Entered: 2 procedures", "3 deleted, 1 skipped: completed" with the rows named. Several refusals are one bar, not one box each |
 
 **What is still open after a procedure was completed** (attachments, materials) is a list, not a row of windows: a bar says "2 completed procedures need something",
@@ -740,7 +740,7 @@ what the teeth were like follows from the rows that are there ([which procedures
 | Date slider and its date | The same; also with the arrow keys. A line says what was planned, done and found on that day. New: [Play](#the-teeth-through-time) |
 | Line of text below the chart | The same |
 | Grip at the corner; double click on it | The line between left and right; double click for the usual size |
-| Treatment note; saved when the mouse or cursor leaves | The same field; saved when the cursor leaves and with `Ctrl+S`. When only the mouse leaves: left out |
+| Treatment note; saved when the mouse or cursor leaves | The pencil at the note, or **Treatment Note** in the head of the page, opens it beside the page; saved with **Save**. Nothing is saved by leaving: what isn't saved is asked about |
 | Patient Info, double click on a row | A click on the value: the field's own place (Medical, Referrals, Edit Patient) |
 | Right click > View DOB | **Show** at the field |
 | Copying cells and rows (menu of every list) | `Ctrl+C` in the grid |
@@ -833,6 +833,7 @@ What is different from the drawing, and what isn't there:
 | The practice's ground | The teeth stand on the color that the practice has chosen for the chart, in a framed field of its own; where that is white, or none, on the card. A letter or a number that couldn't be read on it is black or white |
 | Save to Images | In the menu of the tooth chart: the teeth as they show, with what is drawn on them and nothing selected, 1,230 by 921 points, as a PNG in the category for tooth charts. Without the file's name or its contents saying whose it is. On an earlier day of the slider the description says which. The same picture sent again, after an answer that was lost, is the same file; a file that couldn't be recorded is taken back (`discardDocumentFile`) |
 | Printing | The routing slip of an appointment, from its row: filled from what the records say now, by the practice's first layout for it. Progress notes, the day for the hospital and letters not yet |
+| Clinics | Edit Procedure and Edit All offer those that one may choose: for a user who is kept to some clinics, these, and the one that is set |
 | The list beside a panel | The columns grow narrower together as far as they may, and the row that the panel is about stays in sight |
 | Missing/Primary, Movements | All of it. The field of a movement that was typed stays when another movement is changed by its button |
 | Planned Appts | Adding, deleting, the order, Done, Show Completed, Scheduling and the lab case. The question for a planned appointment when the Chart is left: it comes before the page is left, and after Yes one goes on. **Pinboard** puts the marked ones on that of the appointment book and goes there, with the checks of the Windows app; one without an appointment stays planned, and a new one is made from it |

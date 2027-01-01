@@ -144,6 +144,7 @@ const empty = Object.fromEntries(
       "CovSpans",
       "Sites",
       "Sops",
+      "UserClinics",
       "UserOdPrefs",
     ])
     .map((name) => [name, []]),

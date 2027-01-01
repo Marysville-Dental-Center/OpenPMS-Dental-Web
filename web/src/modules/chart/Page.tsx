@@ -147,13 +147,14 @@ export function Everything({
   const openPanel = useOpenPanel();
   const { missing } = useRights();
   const treatment = chart.PatientNote?.Treatment ?? "";
+  const noteETag = chart.ETags.find(({ Resource }) => Resource === "patientnotes")?.ETag;
   const facts = useMemo(
     () => (lists.isOn("EasyHideClinical") ? null : factsOf(chart, lists, today)),
     [chart, lists, today],
   );
   const now = useMemo(
-    () => ({ PatNum: chart.PatNum, lines: byKey, lists, treatment, facts }),
-    [chart.PatNum, byKey, lists, treatment, facts],
+    () => ({ PatNum: chart.PatNum, lines: byKey, lists, treatment, noteETag, facts }),
+    [chart.PatNum, byKey, lists, treatment, noteETag, facts],
   );
   const [live] = useState(() => new Live(now));
   useEffect(() => live.set(now), [live, now]);
@@ -298,7 +299,7 @@ export function Everything({
             </>
           }
         >
-          <SideLine note={treatment} facts={facts} live={live} isAlone={isLarge || kept.isNotesOnly} />
+          <SideLine facts={facts} live={live} isAlone={isLarge || kept.isNotesOnly} />
         </PageHead>
         {trouble}
         {(isLarge || !kept.isNotesOnly) && (

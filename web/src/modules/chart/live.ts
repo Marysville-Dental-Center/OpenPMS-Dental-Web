@@ -10,6 +10,8 @@ export interface Now {
   lines: ReadonlyMap<string, Line>;
   lists: Lists;
   treatment: string;
+  /** The version of the patient's notes, of which that is one. */
+  noteETag: string | undefined;
   /** Of Patient Info. Null where the practice hides clinical data. */
   facts: readonly Fact[] | null;
 }

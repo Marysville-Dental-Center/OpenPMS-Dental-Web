@@ -1135,6 +1135,11 @@ function savesOf(refuse, change) {
     return view;
   };
   const columnsOf = (number) => chartLists.DisplayFields.filter((one) => one.ChartViewNum === number);
+  const notesOf = (PatNum) => {
+    const chart = chartOf(PatNum);
+    chart.PatientNote ??= {};
+    return chart.PatientNote;
+  };
   const changedView = (number) => change({ Type: "chartview.updated", Resource: "chartviews", Key: number });
   return [
     [
@@ -1235,6 +1240,17 @@ function savesOf(refuse, change) {
         chart.ToothInitials = marks;
         touch({ PatNum }, "toothinitial.updated");
         return { Items: marks };
+      },
+    ],
+    [/^GET \/api\/v1\/patientnotes\/(\d+)$/, (_session, _query, number) => notesOf(Number(number))],
+    [
+      /^PUT \/api\/v1\/patientnotes\/(\d+)$/,
+      (session, fields, number) => {
+        needs(session, "ChartModule");
+        const PatNum = Number(number);
+        Object.assign(notesOf(PatNum), fields);
+        touch({ PatNum }, "patientnote.updated");
+        return notesOf(PatNum);
       },
     ],
     [

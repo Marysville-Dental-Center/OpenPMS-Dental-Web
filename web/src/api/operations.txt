@@ -429,6 +429,7 @@ getPatientFormImport
 getPatientForms
 getPatientInsuranceSummary
 getPatientMergedInto
+getPatientNote
 getPatientReferrals
 getPatientsToMerge
 getPayPlanTemplate
@@ -976,6 +977,7 @@ updateOrthoRx
 updatePatField
 updatePatient
 updatePayPlanTemplate
+updatePatientNote
 updatePayorType
 updatePerioExam
 updatePopup

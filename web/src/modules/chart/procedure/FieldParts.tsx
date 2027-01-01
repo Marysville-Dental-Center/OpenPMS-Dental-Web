@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { RangeField, SurfacesField, surfacesFor, ToothField } from "../../../app/picking/PlaceFields";
+import { useSession } from "../../../app/session";
 import { DateField } from "../../../ui/DateField";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
@@ -192,6 +193,7 @@ function DefField({
 export function WhoPart({ isNew = false, ...props }: PartProps & { isNew?: boolean }) {
   const { values, lists, closed, onEdit } = props;
   const provider = lists.provider(values.ProvNum);
+  const { User } = useSession().session;
   const clinic = lists.clinic(values.ClinicNum);
   const withOwn = <T,>(all: readonly T[], own: T | undefined) => (own && !all.includes(own) ? [own, ...all] : all);
   return (
@@ -209,7 +211,10 @@ export function WhoPart({ isNew = false, ...props }: PartProps & { isNew?: boole
           label="Clinic"
           value={values.ClinicNum || null}
           none={isNew ? "As usual" : "None"}
-          choices={withOwn(lists.clinics, clinic).map((one) => ({ value: one.ClinicNum, text: one.Abbr }))}
+          choices={withOwn(lists.clinicsFor(User.UserNum), clinic).map((one) => ({
+            value: one.ClinicNum,
+            text: one.Abbr,
+          }))}
           readOnly={closed("clinic") !== undefined}
           onChange={(ClinicNum) => ClinicNum && onEdit({ ClinicNum })}
         />

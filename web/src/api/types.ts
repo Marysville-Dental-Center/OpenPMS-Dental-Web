@@ -903,6 +903,7 @@ export interface Schemas {
   PatientNames: { PatNum: number; LName: string; FName: string; MiddleI: string; Preferred: string };
   PatientNew: (Schemas["PatientCreate"]) & ({ DuplicateOk?: boolean; Source?: "Api" | "SelectPatient" | "FamilyModule" | "Hl7" | "Ins834" | "EForm" | "Clone"; EFormNum?: number | null; WhenEmailTaken?: Schemas["WhenEmailTaken"] });
   PatientNote: { PatNum?: number | null; FamFinancial?: string; Medical?: string; Service?: string; MedicalComp?: string; Treatment?: string; ICEName?: string; ICEPhone?: string; OrthoMonthsTreatOverride?: number; DateOrthoPlacementOverride?: string | null; SecDateTEntry?: string | null; SecDateTEdit?: string | null; Consent?: Array<Schemas["PatConsentFlags"]>; UserNumOrthoLocked?: number | null; Pronoun?: Schemas["PronounPreferred"] };
+  PatientNoteUpdate: { Medical?: string; Service?: string; MedicalComp?: string; Treatment?: string; ICEName?: string; ICEPhone?: string; OrthoMonthsTreatOverride?: number; DateOrthoPlacementOverride?: string | null; Consent?: Array<Schemas["PatConsentFlags"]>; Pronoun?: Schemas["PronounPreferred"] };
   PatientPosition: "Single" | "Married" | "Child" | "Widowed" | "Divorced";
   PatientProviderChanges: { Run: boolean; Patients: Array<{ PatNum: number; PriProv: number; SeenMost: number }> };
   PatientRace: { PatientRaceNum?: number; PatNum?: number | null; Race?: Schemas["PatRace"]; CdcrecCode?: string; Description?: string; HeirarchicalCode?: string; IsEthnicity?: boolean };
@@ -1960,6 +1961,7 @@ export interface Operations {
   getPatientForms: { Path: { PatNum: number }; Answer: Schemas["PatientForms"] };
   getPatientInsuranceSummary: { Query: { PatNum: number; AsOf?: string }; Answer: Schemas["PatPlanSummary"] };
   getPatientMergedInto: { Path: { PatNum: number }; Answer: Schemas["PatientMergedInto"] };
+  getPatientNote: { Path: { PatNum: number }; Answer: Schemas["PatientNote"] };
   getPatientReferrals: { Path: { PatNum: number }; Answer: Schemas["PatientReferrals"] };
   getPatientsToMerge: { Query: { PatNums: Array<number> }; Answer: Schemas["PatientsToMerge"] };
   getPayPlanTemplate: { Path: { PayPlanTemplateNum: number }; Answer: Schemas["PayPlanTemplate"] };
@@ -2507,6 +2509,7 @@ export interface Operations {
   updatePatField: { Path: { PatFieldNum: number }; Body: Schemas["PatFieldUpdate"]; Answer: Schemas["PatField"] };
   updatePatient: { Path: { PatNum: number }; Body: Schemas["PatientChange"]; Answer: Schemas["PatientSaved"] };
   updatePayPlanTemplate: { Path: { PayPlanTemplateNum: number }; Body: Schemas["PayPlanTemplateUpdate"]; Answer: Schemas["PayPlanTemplate"] };
+  updatePatientNote: { Path: { PatNum: number }; Body: Schemas["PatientNoteUpdate"]; Answer: Schemas["PatientNote"] };
   updatePayorType: { Path: { PayorTypeNum: number }; Body: Schemas["PayorTypeUpdate"]; Answer: Schemas["PayorType"] };
   updatePerioExam: { Path: { PerioExamNum: number }; Body: Schemas["PerioExamUpdate"]; Answer: Schemas["PerioExam"] };
   updatePopup: { Path: { PopupNum: number }; Body: Schemas["PopupUpdate"]; Answer: Schemas["Popup"] };
@@ -2988,6 +2991,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getPatientForms: ["GET", "/patients/{PatNum}/Forms"],
   getPatientInsuranceSummary: ["GET", "/patplans/Summary"],
   getPatientMergedInto: ["GET", "/patients/{PatNum}/MergedInto"],
+  getPatientNote: ["GET", "/patientnotes/{PatNum}"],
   getPatientReferrals: ["GET", "/patients/{PatNum}/Referrals"],
   getPatientsToMerge: ["GET", "/patients/Merge"],
   getPayPlanTemplate: ["GET", "/payplantemplates/{PayPlanTemplateNum}"],
@@ -3535,6 +3539,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updatePatField: ["PUT", "/patfields/{PatFieldNum}"],
   updatePatient: ["PUT", "/patients/{PatNum}"],
   updatePayPlanTemplate: ["PUT", "/payplantemplates/{PayPlanTemplateNum}"],
+  updatePatientNote: ["PUT", "/patientnotes/{PatNum}"],
   updatePayorType: ["PUT", "/payortypes/{PayorTypeNum}"],
   updatePerioExam: ["PUT", "/perioexams/{PerioExamNum}"],
   updatePopup: ["PUT", "/popups/{PopupNum}"],
