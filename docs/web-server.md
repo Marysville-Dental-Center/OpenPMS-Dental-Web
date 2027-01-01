@@ -189,7 +189,7 @@ passed on as they are. The web server's own:
 | 403 | `csrf_failed` | Loads `/app/session` once and tries again; then says so |
 | 404 | `operation_not_allowed` | A page that is newer than its web server, for a moment at each update; else a fault of ours. What a page asks by itself stays quiet then. For what somebody pressed it says that the server is being updated |
 | 409 | `another_user` | This tab belongs to somebody who was signed in before. It covers itself |
-| 413 | `too_large` | More than 2 MB in a request that isn't a file. A file's limit is the practice's (`MaxFileBytes` of `getDocumentStore`), and the API says 422 `file_too_large` |
+| 413 | `too_large` | More than 2 MB in a request that isn't a file, or 16 MB in `importLegacyReport`, whose text may have 15 MB. A file's limit is the practice's (`MaxFileBytes` of `getDocumentStore`), and the API says 422 `file_too_large` |
 | 503 | `send_again` | Nothing was saved. The page sends the same file once more, with the same key |
 | 502 | `api_unreachable` | "Open PMS can't reach its server". A save was not done: it can be sent again. No connection within 4 seconds counts as this too |
 | 504 | `api_timeout` | The server was asked and didn't answer in time. Only for what reads |

@@ -888,17 +888,23 @@ async fn a_window_hears_changes_and_the_end() {
 #[tokio::test]
 async fn too_much_is_refused_and_the_rest_is_the_page() {
     let trial = signed_in().await;
-    let mut request = Request::post("/api/v1/appointments/SaveEdit").body(Body::from(vec![b'1'; (2 << 20) + 1])).expect("a valid request");
-    for (name, value) in [
-        ("host", "pms.example.com"),
-        ("cookie", &trial.cookie),
-        ("sec-fetch-site", "same-origin"),
-        ("openpms-session", &trial.session),
-        ("openpms-csrf", &trial.csrf),
-    ] {
-        request.headers_mut().insert(name, value.parse().expect("a value"));
-    }
-    assert_eq!(code(routes(&trial.app, Router::new()).oneshot(request).await.expect("an answer")).await, is(413, "too_large"));
+    let send = async |path: &str, bytes: usize| {
+        let mut request = Request::post(format!("/api/v1{path}")).body(Body::from(vec![b'1'; bytes])).expect("a valid request");
+        for (name, value) in [
+            ("host", "pms.example.com"),
+            ("cookie", &trial.cookie),
+            ("sec-fetch-site", "same-origin"),
+            ("openpms-session", &trial.session),
+            ("openpms-csrf", &trial.csrf),
+        ] {
+            request.headers_mut().insert(name, value.parse().expect("a value"));
+        }
+        code(routes(&trial.app, Router::new()).oneshot(request).await.expect("an answer")).await
+    };
+    // Only a clearinghouse's report may be larger, and it has an end too.
+    assert_eq!(send("/appointments/SaveEdit", (2 << 20) + 1).await, is(413, "too_large"));
+    assert_ne!(send("/etranss/ImportReport", (2 << 20) + 1).await, is(413, "too_large"));
+    assert_eq!(send("/etranss/ImportReport", (16 << 20) + 1).await, is(413, "too_large"));
     let health = trial.ask(Method::GET, "/healthz", |headers| drop(headers.insert("host", "127.0.0.1".parse().expect("a value")))).await;
     assert_eq!(health.status(), StatusCode::OK);
     assert_eq!(trial.ask(Method::POST, "/patients/912/account", |_| ()).await.status(), StatusCode::METHOD_NOT_ALLOWED);

@@ -57,6 +57,16 @@ are `FormXConnectValidation` and `FormEdsValidation`, the reports `FormClaimRepo
   **Refresh** are under `…`.
 - On a small screen what a claim lacks stays in view. How it is sent is in the menu of a column's head.
 
+**Import Report File**, under `…`, is for a practice whose claims go out through a clearinghouse of its own (`FormClaimReports`):
+
+- One chooses the clearinghouse, at first the one for dental claims, and a file. The panel says what the file is, by what is in it: ERA (835), claim status (277),
+  acknowledgment (997, 999, TA1), another X12 file, or a text. Nothing goes out before Import. What is empty, no text, or larger than 15 MB is refused at once. Where an X12 file lacks its last line (IEA), the panel says that part of it may be missing.
+- The server reads the file, files it, and matches it with the claims (`importLegacyReport`). Where the practice posts ERAs fully automatically, it posts them at once.
+  The panel says for each file what came of it, with the way to the ERA.
+- The same X12 file again makes nothing and posts nothing: the server knows it, and the panel says so, also when its ERA was deleted since. A text is filed each time.
+- Off where the server sends the claims, as it fetches their reports by itself, and where the Windows app keeps the claims.
+- The file's text goes to the server and nowhere else; its name stays in the panel.
+
 **Keys:** arrows move, Space marks, Enter opens the claim, `/` goes to the filter.
 
 **Used** daily: send, correct, look at what was rejected. Weekly: paper. Hardly: undo, delete, labels.
@@ -71,7 +81,9 @@ are `FormXConnectValidation` and `FormEdsValidation`, the reports `FormClaimRepo
 | Sending where the Windows app sends the claims itself | The button says so; the claims are sent there |
 | The warning that attachments are set to go by mail though the payer takes them electronically | With the server after 1.0.0 |
 | Blank Form | Of a claim form nothing but its picture is printed, and the web server can't draw those yet. In the Windows app for now |
-| Get Reports | The reports of claims that the server sends come by themselves. Files in a folder of a computer are for the Windows app |
+| A report file that isn't whole: the question whether to show it all the same | With server 1.1.0. It will say what is missing, and mark the file as incomplete; such a one is never posted by itself. Until then the panel warns where the last line is missing |
+| A file whose ERA was deleted, once more | With server 1.1.0. Until then the panel says that the same file can't bring it back |
+| Fetching reports from a clearinghouse of the practice's own (Retrieve), and a folder with many files | The Windows app connects to it, and goes through its report folder. Single files can be imported here |
 
 ## Related
 

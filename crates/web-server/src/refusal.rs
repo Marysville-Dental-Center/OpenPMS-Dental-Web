@@ -81,8 +81,8 @@ impl Refusal {
         Self::new(StatusCode::BAD_REQUEST, "malformed_body", "The body is not an object.")
     }
 
-    pub fn too_large() -> Self {
-        Self::new(StatusCode::PAYLOAD_TOO_LARGE, "too_large", "The request is larger than 2 MB.")
+    pub fn too_large(megabytes: usize) -> Self {
+        Self::new(StatusCode::PAYLOAD_TOO_LARGE, "too_large", &format!("The request is larger than {megabytes} MB."))
     }
 }
 

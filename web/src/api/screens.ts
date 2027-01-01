@@ -192,6 +192,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   groupImagesIntoMount: ["getImagesModule"],
   groupProcMultiVisits: ["getChartModule"],
   hideUnusedInsPlans: ["listInsPlansShown"],
+  importLegacyReport: ["getClaimHistory"],
   importPatientForm: ["getPatientForms"],
   invalidateProcedure: ["getChartModule"],
   issueDynamicPayPlanCharges: ["getAccountModule", "getPayPlanEdit"],

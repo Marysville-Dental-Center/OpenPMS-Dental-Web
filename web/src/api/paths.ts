@@ -810,6 +810,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   importEmailTrustAnchor: ["POST", "/emailaddresses/TrustAnchors"],
   importHealthHistory: ["POST", "/chartmodules/{PatNum}/HealthHistory/Import"],
   importInsPlanMember: ["POST", "/insplans/ImportMember"],
+  importLegacyReport: ["POST", "/etranss/ImportReport"],
   importMedications: ["POST", "/medications/Import"],
   importPatientForm: ["POST", "/patients/{PatNum}/ImportForm"],
   importPdmpCertificate: ["POST", "/programs/PdmpCertificate"],

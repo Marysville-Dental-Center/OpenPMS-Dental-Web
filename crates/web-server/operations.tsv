@@ -803,6 +803,7 @@ POST	/emailaddresses/{EmailAddressNum}/Certificates	importEmailAddressCertificat
 POST	/emailaddresses/TrustAnchors	importEmailTrustAnchor	save
 POST	/chartmodules/{PatNum}/HealthHistory/Import	importHealthHistory	save
 POST	/insplans/ImportMember	importInsPlanMember	save
+POST	/etranss/ImportReport	importLegacyReport	save
 POST	/medications/Import	importMedications	save
 POST	/patients/{PatNum}/ImportForm	importPatientForm	save
 POST	/programs/PdmpCertificate	importPdmpCertificate	save

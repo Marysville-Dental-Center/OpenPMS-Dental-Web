@@ -25,6 +25,9 @@ use std::{sync::Arc, time::Duration};
 const LARGEST: usize = 2 << 20;
 /// Of an answer that is read here: a form with all its strokes.
 const LARGEST_ANSWER: usize = 32 << 20;
+/// A clearinghouse's report goes as text in the body. The API takes 15 MB of it, and the rest is room for what stands around it.
+const REPORT: &str = "importLegacyReport";
+const LARGEST_REPORT: usize = 16 << 20;
 /// The practice sets the limit for files, and the API holds to it. This one is only against what never ends.
 const LARGEST_FILE: usize = 2 << 30;
 
@@ -88,7 +91,8 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
         }
         answer.map(Body::new)
     } else {
-        let mut content = body::to_bytes(content, LARGEST).await.map_err(|_| Refusal::too_large())?;
+        let largest = if operation.name == REPORT { LARGEST_REPORT } else { LARGEST };
+        let mut content = body::to_bytes(content, largest).await.map_err(|_| Refusal::too_large(largest >> 20))?;
         let save = match hand_saves {
             Some(hand) => {
                 let save;

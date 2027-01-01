@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { useTell } from "../../../app/notice";
+import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -18,6 +19,8 @@ import styles from "../Billing.module.css";
 import { clinicsAtFirst, type Words } from "../lists";
 import { Find, Foot, useGo, wordsFor } from "../parts";
 import { firstQuestion, weekOf } from "./history";
+import { ReportFile } from "./ReportFile";
+import { importOff } from "./report";
 import { WeekSums } from "./Sent";
 import { useCarrierLabels } from "./useCarrierLabels";
 import { useChecks } from "./useChecks";
@@ -57,6 +60,7 @@ export function ToSend({
 }) {
   const today = useToday();
   const go = useGo();
+  const { open } = useSidePanel();
   const { missing } = useRights();
   // FormClaimsSend:178: at the headquarters the claims without a clinic.
   const [filter, setFilter] = useState<Filter>(() => ({ clinics: [...clinicsAtFirst(words, "Unassigned")] }));
@@ -144,6 +148,11 @@ export function ToSend({
               { text: "Outstanding Claims", onSelect: () => go("/reports/outstanding-insurance-claims") },
               { text: "Procs Not Billed", onSelect: () => go("/reports/procedures-not-billed-to-insurance") },
               "line",
+              {
+                text: "Import Report File",
+                why: importOff(owner),
+                onSelect: () => void open(<ReportFile words={words} />),
+              },
               { text: "Refresh", onSelect: () => void reread() },
             ]}
           >

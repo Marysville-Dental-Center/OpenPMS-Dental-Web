@@ -803,6 +803,7 @@ importEmailAddressCertificate
 importEmailTrustAnchor
 importHealthHistory
 importInsPlanMember
+importLegacyReport
 importMedications
 importPatientForm
 importPdmpCertificate
