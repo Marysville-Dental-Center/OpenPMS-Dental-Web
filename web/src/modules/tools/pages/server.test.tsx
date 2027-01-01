@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What the server does for its records: Database Maintenance and Backup.
+import { fireEvent, screen, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { lost, open } from "../testing";
+
+giveSizes();
+
+const has = ["Setup", "Backup", "SecurityAdmin"];
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const answer = async (name: string) =>
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name }));
+const row = async (words: string) => {
+  const grid = await screen.findByRole("grid");
+  const found = within(grid)
+    .getAllByRole("row")
+    .find((one) => one.textContent?.startsWith(words));
+  if (!found) throw new Error(`No row ${words}`);
+  return found;
+};
+const mark = async (words: string) => fireEvent.pointerDown(await row(words), { pointerType: "mouse", button: 0 });
+const posts = (asked: readonly { name: string }[]) => asked.filter(({ name }) => name.endsWith("/MaintenanceCheck"));
+
+test("one check is run alone, says what it found, and a fix looks for a backup first", async () => {
+  const { asked, of } = open("/tools/maintenance", { has });
+  await mark("AppointmentsNoDateOrProcs");
+  await screen.findByText(/1 marked/);
+  press("Check");
+  await screen.findByText("AppointmentsNoDateOrProcs: 2 found");
+  expect(posts(asked)).toMatchObject([{ body: { Check: "AppointmentsNoDateOrProcs", Mode: "Check" } }]);
+  await expectNoAxeFaults();
+  press("Fix");
+  const question = within(await screen.findByRole("dialog"));
+  expect(question.getByText(/Last good backup: 12\/31\/2026 3:00 AM/)).toBeTruthy();
+  fireEvent.click(question.getByRole("button", { name: "Fix" }));
+  await screen.findByText("AppointmentsNoDateOrProcs: 2 fixed");
+  expect(posts(asked)).toHaveLength(2);
+  // It was recent enough, so there is nothing to enter.
+  expect(of("POST /backups/StepsWithout")).toHaveLength(0);
+});
+
+test("all are run in turn until an answer is lost; then it stops and says so", async () => {
+  const { asked } = open("/tools/maintenance", {
+    has,
+    instead: ({ name, body }) =>
+      name === "POST /appointments/MaintenanceCheck" && body.Check !== "DatesNoZeros" ? lost() : undefined,
+  });
+  await screen.findByRole("grid");
+  press("Check");
+  await screen.findByText(/was lost, and nothing is run again by itself/);
+  const count = posts(asked).length;
+  await new Promise((done) => setTimeout(done, 50));
+  expect(posts(asked)).toHaveLength(count);
+});
+
+test("for one patient only the checks that can, and hidden ones stay away until asked for", async () => {
+  const { asked } = open("/tools/maintenance?patient=912", { has });
+  await mark("ClaimDeleteWithNoClaimProcs");
+  press("Check");
+  await screen.findByText("ClaimDeleteWithNoClaimProcs: 1 found");
+  expect(posts(asked)).toMatchObject([{ body: { PatNum: 912 } }]);
+  open("/tools/maintenance", { has });
+  await row("AppointmentsNoDateOrProcs");
+  expect(screen.queryByText("AppointmentsNoPattern")).toBeNull();
+  fireEvent.click(screen.getByLabelText("Show hidden"));
+  await screen.findByText("AppointmentsNoPattern");
+  open("/tools/maintenance?view=old", { has });
+  await row("PerioMeasureDuplicateMissingTeeth");
+});
+
+test("a tool first says how much there is to do", async () => {
+  const { of } = open("/tools/maintenance?view=tools", { has });
+  await screen.findByRole("button", { name: "Run Etrans" });
+  await expectNoAxeFaults();
+  press("Run Etrans");
+  const question = within(await screen.findByRole("dialog"));
+  expect(question.getByText(/1,200 electronic transactions from before 12\/31\/2025/)).toBeTruthy();
+  fireEvent.click(question.getByRole("button", { name: "Run" }));
+  await screen.findByText(/Etrans: The message texts of more than a year ago are removed/);
+  expect(of("POST /databasemaintenances/OldTransactionTexts").map(({ body }) => body)).toEqual([
+    { Mode: "Check" },
+    { Mode: "Fix", NumberExpected: 1200 },
+  ]);
+  press("Run Remove Nulls");
+  await screen.findByText("Remove Nulls: No text is missing.");
+  press("Run Active TP's");
+  await answer("Run");
+  await screen.findByText("Active TP's: CreateMissingActiveTPs: 3 fixed");
+  fireEvent.click(screen.getByText("Runs"));
+  await row("12/31/2026 5:00 PMFran DummyCreateMissingActiveTPsFix3 fixed");
+});
+
+test("Backup: how it went, and asking for one", async () => {
+  const { of } = open("/tools/backup", { has });
+  await screen.findByText("The backups are as they should be.");
+  expect(screen.getByText("every 24 hours (Nightly)")).toBeTruthy();
+  expect(screen.getByText("the practice's records, the practice's files")).toBeTruthy();
+  await expectNoAxeFaults();
+  press("Back Up Now");
+  await screen.findByText(/A backup was asked for/);
+  expect(of("POST /backups/Start")).toHaveLength(1);
+});
+
+test("old data goes up to the end of the day, in as many turns as the server needs", async () => {
+  let turns = 0;
+  const { of } = open("/tools/backup", {
+    has,
+    prefs: { ArchiveDate: "2023-12-31" },
+    instead: ({ name }) => {
+      if (name !== "POST /securitylogs/DeleteOld") return undefined;
+      turns += 1;
+      return { DeletedCount: 500, IsDone: turns === 2 };
+    },
+  });
+  fireEvent.click(await screen.findByLabelText("Audit Trail"));
+  fireEvent.click(screen.getByLabelText("E-mails"));
+  press("Remove Old Data");
+  await answer("Remove");
+  await screen.findByText("1,000 entries of the Audit Trail removed. 40 e-mails removed.");
+  expect(of("POST /securitylogs/DeleteOld").map(({ body }) => body)).toEqual([
+    { DateTo: "2023-12-31" },
+    { DateTo: "2023-12-31" },
+  ]);
+  const keys = of("POST /securitylogs/DeleteOld").map(({ headers }) => headers.get("Idempotency-Key"));
+  expect(new Set(keys).size).toBe(2);
+  expect(of("POST /emailmessages/DeleteBefore")[0]?.body).toEqual({ DateTime: "2023-12-31T23:59:59-08:00" });
+  expect(of("POST /taskhists/DeleteBefore")).toHaveLength(0);
+});
+
+test("without Security Admin the Audit Trail's entries stay; without Backup nothing is asked", async () => {
+  open("/tools/backup", { has: ["Backup"] });
+  const box = await screen.findByLabelText<HTMLInputElement>(/Audit Trail \(needs the permission/);
+  expect(box.disabled).toBe(true);
+  const { asked } = open("/tools/backup", { has: ["Setup"] });
+  await screen.findByRole("heading", { name: "You may not do this" });
+  expect(asked.filter(({ name }) => /backups|DeleteOld/.test(name))).toEqual([]);
+});

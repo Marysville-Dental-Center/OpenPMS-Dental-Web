@@ -1,0 +1,47 @@
+# Tools (`tools`)
+
+**Address** `/tools`, and a word for each job: `/tools/patient-status-setter` · **size** M · **phase** 6 · [parity.md](../parity.md#tools)
+
+The menu Tools as a page, and the small jobs on the whole practice. The windows are `FormPatientStatusTool`, `FormProcLockTool`, `FormTelephone`, `FrmPayPlansClose`, `FormSubscriberMove` and
+`FormFamilyBalancer`.
+
+**Status.** 2027-01-01. Built, but for what stands at the end.
+
+## The first page
+
+It has every entry of the old menu: what belongs here, by what one does (look up, merge, jobs, server); what is **somewhere else now**, with its new place; and what is **no longer needed**, with the reason.
+The entries come from the tables of [parity.md](../parity.md#every-menu-entry-old-and-new), so a new one shows by itself. A filter looks in the names and the new places.
+
+At the left of each page of the Tools stand the others.
+
+## The jobs
+
+| Job | What it does | What is checked and asked | Permission | Operations |
+|---|---|---|---|---|
+| `patient-status-setter` | Lists patients of a status who had no planned procedures, completed procedures or appointments since a day, two years ago at first. Those who are marked get another status | One of the three at least. Deleted is no status to change to. Who can't be changed is named with the reason | `SecurityAdmin` | `listPatientsForStatus`, `setPatientStatuses` |
+| `procedure-lock-tool` | Locks all Complete, EC, and EO procedures between two days, at first the last three | The order of the days. More than 7 days need `SecurityAdmin`. It can't be taken back, so it is asked | `Setup` | `lockProcedures` |
+| `telephone-numbers` | Gives all phone numbers the form (###)###-#### | That it is meant for the United States | `Setup` | `reformatPhoneNumbers` |
+| `close-payment-plans` | Closes all payment plans that are paid off and have no future charges; old plans and insurance plans on request | Plans that somebody is saving at the moment are counted and left | `Setup` | `closePaidPayPlans` |
+| `move-subscribers` | Everybody of one insurance plan gets another one | Two plans, not the same. What isn't copied, and when the last good backup was | `InsPlanChangeSubsc` | `listInsPlansShown`, `getBackupStatus`, `moveInsPlanSubscribers`, `getInsPlanMoveRun` |
+| `family-balancer` | Income transfers (Rigorous, FIFO), Recreate Splits, Insurance Overpayments, for every family, the changed ones, or one (`?patient=`) | The dates of each tool; that it also runs by itself; an As of Date before the transfer date; a backup before transfers are deleted | `SecurityAdmin`, and `PaymentCreate` for the transfer date | `runFamilyBalancer`, `getBillingChargeRun`, `cancelWorkflowRun`, `getBackupStatus`, `logStepWithoutBackup` |
+
+- **What the server does by itself for a while** (moving subscribers, the balancer) has a number in the address. Who leaves and comes back sees how far it is. The balancer can be stopped between two families.
+- **When an answer is lost** nothing is done again by itself. The page says what to look at.
+- **Many patients at once** go to the server 100 at a time, and the page says how many are changed so far.
+- **Log** of the balancer writes the server's lines into a file, unchanged.
+
+## Differs from the windows, on purpose
+
+| What | Why |
+|---|---|
+| The lock and the phone numbers are asked before | One press would change records of the whole practice |
+| Who leaves a running job isn't asked whether to stop it | It is shown again at the same address, with **Stop** |
+| A canceled move of subscribers isn't entered in the audit trail | Nothing happened |
+
+## What is missing
+
+| What | Why |
+|---|---|
+| **Configure Automation** of the balancer | It belongs to the setup of income transfers. The button says where it is in the Windows app |
+| **View** of a plan in Move Subscribers | The page of an insurance plan isn't built yet |
+| The button that opens the balancer for one family | It belongs to the Account; the address takes the patient |

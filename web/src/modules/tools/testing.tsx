@@ -3,7 +3,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 import { Frame } from "../../app/Frame";
-import { makeTools, people } from "./made-up/tools.mjs";
+import { makeLists, makeTools, people } from "./made-up/tools.mjs";
 
 export const today = "2026-12-31";
 afterEach(cleanup);
@@ -51,7 +51,7 @@ export function open(
     has: readonly string[];
     instead?: (asked: Asked) => object | undefined;
     prefs?: Record<string, string>;
-    rows?: Record<string, readonly object[]>;
+    rows?: Record<string, Record<string, unknown>[]>;
   },
 ) {
   cleanup();
@@ -59,8 +59,10 @@ export function open(
   const User = { UserNum: 1, UserName: "Fran Dummy" };
   const session = { user: { ...User, has } };
   const pass = Symbol("pass");
+  const own = { ...makeLists(), ...rows };
   const all = makeTools({
     today,
+    lists: own,
     refuse: (status, code, title, more) => new Refusal(status, code, title, more),
     needs: ({ user }, ...permissions) => {
       if (!permissions.some((one) => user.has.includes(one)))
@@ -74,7 +76,7 @@ export function open(
           PrefName,
           ValueString,
         }))
-      : (rows[name] ?? lists[name] ?? []);
+      : (own[name] ?? lists[name] ?? []);
   const fixed: Record<string, (query: URLSearchParams, body: { PatNums?: number[]; LName?: string }) => object> = {
     "GET /app/session": () => ({
       SessionId: "s1",

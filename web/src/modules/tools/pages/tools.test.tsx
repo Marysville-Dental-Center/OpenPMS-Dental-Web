@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The first page of the Tools, and the small jobs on the whole practice.
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { lost, open, Refusal } from "../testing";
+
+giveSizes();
+
+const has = ["Setup", "SecurityAdmin", "InsPlanChangeSubsc", "PaymentCreate"];
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const answer = async (name: string) =>
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name }));
+
+test("the first page has every entry of the old menu: here, somewhere else, or no longer needed", async () => {
+  open("/tools", { has });
+  const link = async (name: string) => (await screen.findByRole("link", { name })).getAttribute("href");
+  expect(await link("Audit Trail")).toBe("/audit");
+  expect(await link("Patients")).not.toBeNull();
+  expect(await link("Procedure Lock Tool")).toBe("/tools/procedure-lock-tool");
+  expect(screen.getByText(/Manage > Billing > Charges > Late Charges/)).toBeTruthy();
+  const over = within(screen.getByRole("region", { name: "No longer needed" }));
+  expect(over.getByText(/the browser zooms/)).toBeTruthy();
+  await expectNoAxeFaults();
+  fireEvent.change(screen.getByLabelText("Filter Tools"), { target: { value: "kiosk" } });
+  expect(screen.getAllByRole("link", { name: /Kiosk/ })).toHaveLength(2);
+  expect(screen.queryByRole("link", { name: "Procedure Lock Tool" })).toBeNull();
+});
+
+test("Telephone Numbers asks, runs once and counts", async () => {
+  const { of } = open("/tools/telephone-numbers", { has });
+  await screen.findByRole("button", { name: "Reformat" });
+  press("Reformat");
+  await answer("Reformat");
+  await screen.findByText(/reformatted: 12 patients, 1 emergency contact, 0 carriers/);
+  expect(of("POST /patients/ReformatPhoneNumbers")).toHaveLength(1);
+});
+
+test("Close Payment Plans goes on until the server has looked at all, and says where it stopped", async () => {
+  const { of } = open("/tools/close-payment-plans", { has });
+  fireEvent.click(await screen.findByLabelText("Include Insurance Payment Plans"));
+  press("Close the plans");
+  await answer("Close the plans");
+  await screen.findByText("Success. 3 plans closed.");
+  const body = { OlderPlans: false, InsurancePlans: true };
+  expect(of("POST /payplans/ClosePaid").map((one) => one.body)).toEqual([
+    { ...body, AfterPayPlanNum: 0 },
+    { ...body, AfterPayPlanNum: 50 },
+  ]);
+  await expectNoAxeFaults();
+  open("/tools/close-payment-plans", {
+    has,
+    instead: ({ name, body: sent }) => (name.endsWith("/ClosePaid") && sent.AfterPayPlanNum ? lost() : undefined),
+  });
+  await screen.findByRole("button", { name: "Close the plans" });
+  press("Close the plans");
+  await answer("Close the plans");
+  await screen.findByText(/2 plans closed before it stopped\. The answer was lost/);
+});
+
+test("the lock: more than 7 days need another permission, and the order of the days counts", async () => {
+  const { of } = open("/tools/procedure-lock-tool", { has: ["Setup"] });
+  const from = await screen.findByLabelText("From");
+  const set = (text: string) => {
+    fireEvent.change(from, { target: { value: text } });
+    fireEvent.blur(from);
+  };
+  const isOff = () => screen.getByRole("button", { name: "Lock" }).getAttribute("aria-disabled");
+  expect(isOff()).toBeNull();
+  set("12/01/2026");
+  expect(isOff()).toBe("true");
+  set("12/31/2026");
+  await screen.findByText("This is before the first date.");
+  set("12/28/2026");
+  press("Lock");
+  await answer("Lock");
+  await screen.findByText("23 procedures locked.");
+  expect(of("POST /procedurelogs/Lock")[0]?.body).toEqual({ DateFrom: "2026-12-28", DateTo: "2026-12-30" });
+});
+
+test("the status setter: a list on demand, a question, and who could not be changed by name", async () => {
+  const { of } = open("/tools/patient-status-setter", { has });
+  await screen.findByRole("button", { name: "Create List" });
+  expect(of("GET /patients/ForStatus")).toHaveLength(0);
+  fireEvent.click(screen.getByLabelText("Planned Procedures"));
+  press("Create List");
+  const list = await screen.findByRole("grid", { name: "Patients" });
+  const before = within(list).getAllByRole("row").length;
+  expect(of("GET /patients/ForStatus")[0]?.query).toMatchObject({
+    PatStatus: "Patient",
+    Since: "2024-12-31",
+    Without: "Completed,Appointments",
+  });
+  await expectNoAxeFaults();
+  press("Select All");
+  press("Change status");
+  await answer("Change status");
+  await screen.findByText(/changed from Patient to Inactive\. Not changed: .*another patient has the e-mail address\./);
+  expect(of("POST /patients/SetStatuses")[0]?.body).toMatchObject({ StatusBefore: "Patient", PatStatus: "Inactive" });
+  // Only the one who was refused is still in the list.
+  await waitFor(() => expect(within(screen.getByRole("grid")).getAllByRole("row")).toHaveLength(2));
+  expect(before).toBeGreaterThan(2);
+});
+
+test("Move Subscribers is followed to its end, by a number that stands in the address", async () => {
+  const { of } = open("/tools/move-subscribers?from=802&into=801", { has });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Move" }).getAttribute("aria-disabled")).toBeNull());
+  press("Move");
+  await answer("Move");
+  await screen.findByText("Count of Subscribers Moved: 4.");
+  expect(window.location.search).toContain("run=88");
+  expect(of("POST /insplans/802/MoveSubscribers").map(({ body }) => body)).toEqual([{ IntoPlanNum: 801 }]);
+});
+
+test("a move that runs already is shown, and nothing new begins", async () => {
+  const run = { RunNum: 70, State: "Done", Done: 9, Total: 9, SubscribersMoved: 9, Message: "" };
+  open("/tools/move-subscribers?from=802&into=801", {
+    has,
+    instead: ({ name }) => {
+      if (name === "GET /insplans/MoveRuns/70") return run;
+      if (name.endsWith("/MoveSubscribers"))
+        throw new Refusal(409, "already_running", "It runs already", { RunNum: 70 });
+      return undefined;
+    },
+  });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Move" }).getAttribute("aria-disabled")).toBeNull());
+  press("Move");
+  await answer("Move");
+  await screen.findByText("Count of Subscribers Moved: 9.");
+});
+
+test("the Family Balancer: deleting transfers looks for a backup first, and going on without one is entered", async () => {
+  const { of } = open("/tools/family-balancer", {
+    has,
+    instead: ({ name }) => (name === "GET /backups/Status" ? { IsRecentEnough: false, LastGoodAt: null } : undefined),
+  });
+  fireEvent.click(await screen.findByLabelText(/Delete All Transfers, regardless of date/));
+  press("Start FIFO");
+  const question = within(await screen.findByRole("dialog"));
+  expect(question.getByText(/No good backup is known\. It is not recent/)).toBeTruthy();
+  fireEvent.click(question.getByRole("button", { name: "Start FIFO" }));
+  await screen.findByText("4 families, 2 payments.");
+  expect(of("POST /backups/StepsWithout").map(({ body }) => body)).toEqual([{ Step: "FamilyBalancer" }]);
+  expect(of("POST /workflow/billingcharges/FamilyBalancer").map(({ body }) => body)).toEqual([
+    { Tool: "IncomeTransferFifo", DateIncomeTransfer: "2026-12-31", DateAsOf: "2026-12-31", DeleteTransfers: true },
+  ]);
+  expect(screen.getByRole("region", { name: "Output" }).textContent).toContain("Guarantor 911: 2 transfers");
+  await expectNoAxeFaults();
+});
+
+test("without the permission each job names it and asks nothing", async () => {
+  const { of } = open("/tools/patient-status-setter", { has: [] });
+  await screen.findByRole("heading", { name: "You may not do this" });
+  expect(of("GET /patients/ForStatus")).toEqual([]);
+});

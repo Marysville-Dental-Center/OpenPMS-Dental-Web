@@ -98,6 +98,15 @@
   gap: var(--space-2);
 }
 
+/* As high as the fields beside them. */
+.boxes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+}
+
 .list {
   display: flex;
   flex: 0 1 auto;
@@ -157,6 +166,71 @@
   }
 
   .side {
-    max-height: 9rem;
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: transparent;
   }
+
+  .side section {
+    display: none;
+  }
+}
+
+/* The server's own lines, unchanged. */
+.output {
+  overflow: auto;
+  max-height: 20rem;
+  padding: var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.plain,
+.tools {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tools li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--gridline);
+}
+
+.tools li:first-child {
+  border-top: 0;
+}
+
+/* ---- All of Tools ---- */
+
+.cards {
+  columns: 19rem;
+  column-gap: var(--space-3);
+}
+
+.cards > * {
+  margin-bottom: var(--space-3);
+  break-inside: avoid;
+}
+
+.plain li {
+  padding: 0.1875rem 0;
+}
+
+.ways {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.ways [aria-current] {
+  color: var(--text);
+  font-weight: var(--bold);
+  text-decoration: none;
 }

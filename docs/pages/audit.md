@@ -12,17 +12,17 @@ Who did what and when, for the practice, for one patient, or for one record. The
 | What | Rule | Read in |
 |---|---|---|
 | Who may read it | `AuditTrail`. Without it nothing is asked, and the page names the permission | `FormAudit`, the API |
-| From Date, To Date | The last ten days at first. Both are needed | `FormAudit:60`, `FormAudit:134` |
-| Permission | All, or one of those under which something is ever entered | `FormAudit:38`, `GroupPermissions.HasAuditTrail` |
-| User | All, None (what the server or a patient did), or one, hidden ones too | `FormAudit:75` |
-| Patient | All, one that is searched, or **Current**: the selected one. Entries of patients who were merged into that one come too | `FormAudit:112`, the API |
-| LogSource | All, None, or one | `FormAudit:45` |
-| Previous From Date, To Date | By when the record was changed before. With the first one entries without that day are left out | `FormAudit:144`, the API |
-| Limit Rows | The newest so many, 1 to 99,999. At first the preference **Number of Audit Trail entries displayed** | `FormAudit:89`, `FormAudit.designer:94` |
+| From Date, To Date | The last ten days at first. Both are needed | `FormAudit:61`, `FormAudit:144` |
+| Permission | All, or one of those under which something is ever entered | `FormAudit:43`, `GroupPermissions.HasAuditTrail` |
+| User | All, None (what the server or a patient did), or one, hidden ones too | `FormAudit:78` |
+| Patient | All, one that is searched, or **Current**: the selected one. Entries of patients who were merged into that one come too | `FormAudit:106`, the API |
+| LogSource | All, None, or one | `FormAudit:51` |
+| Previous From Date, To Date | By when the record was changed before. With the first one entries without that day are left out | `FormAudit:150`, the API |
+| Limit Rows | The newest so many, 1 to 99,999. At first the preference **Number of Audit Trail entries displayed** | `FormAudit:90`, `FormAudit.designer:94` |
 | The columns | Date, Time, Patient, User, Permission, Computer, Log Text; Log Source and Last Edit when one shows them | `AuditTrailGrid` |
-| A view | The permission of a module stands there when somebody opened a patient in it: "Chart Module Viewed" | `AuditTrailGrid:36` |
-| A user who is no longer there | "Unknown" with the number | `FormAudit:190` |
-| A query | 200 letters in the list, all of it in the entry | `AuditTrailGrid:20` |
+| A view | The permission of a module stands there when somebody opened a patient in it: "Chart Module Viewed" | `AuditTrailGrid:34` |
+| A user who is no longer there | "Unknown" with the number | `FormAudit:188` |
+| A query | 200 letters in the list, all of it in the entry | `AuditTrailGrid:16` |
 | What is masked | Birth dates and Social Security numbers, by the API | the API |
 
 - **One entry** opens with a double click or Enter: all its values and its whole text.

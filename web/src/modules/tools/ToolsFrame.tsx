@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Around every page of the Tools: its title, and at the left the others.
 import { useLocation } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Link } from "../../app/Link";
 import { troubleOf } from "../../app/problems";
 import { type Blocked, blockedText } from "../../ui/Button";
@@ -28,11 +28,17 @@ export function ToolsFrame({
 }) {
   const path = useLocation({ select: (location) => location.pathname });
   const why = blocked && blockedText(blocked);
+  const list = useRef<HTMLElement>(null);
+  // The list is longer than most windows: it begins where one is.
+  useEffect(() => {
+    // In braces: newer browsers give a promise back.
+    list.current?.querySelector("[aria-current]")?.scrollIntoView?.({ block: "nearest" });
+  }, []);
   return (
     <div className={`${styles.page} ${isFull ? styles.full : ""}`}>
       <PageHead title={title} actions={!why && actions} />
       <div className={styles.parts}>
-        <nav aria-label="Tools" className={styles.side}>
+        <nav ref={list} aria-label="Tools" className={styles.side}>
           <Link to="/tools" className={`${styles.entry} ${styles.back}`}>
             <Icon name="left" />
             All of Tools
