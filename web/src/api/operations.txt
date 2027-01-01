@@ -216,6 +216,7 @@ createReqNeeded
 createRxPat
 createSalesTaxAdjustments
 createScheduledProcess
+createSchedulingRelease
 createSchedulingRule
 createSchoolClass
 createSchoolCourse
@@ -1075,6 +1076,7 @@ postSupplyCount
 prepareDocumentImage
 previewClaimEstimates
 previewEraClaim
+previewSchedulingReleaseSlots
 previewStatementEmail
 previewWorkflowJob
 previewWorkflowTemplate
@@ -1525,4 +1527,5 @@ uploadPracticeFile
 validateClaims
 verifyInsVerify
 waitClaimSeatHold
+withdrawSchedulingRelease
 zeroOutClaims

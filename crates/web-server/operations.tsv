@@ -216,6 +216,7 @@ POST	/reqneededs	createReqNeeded	save
 POST	/rxpats	createRxPat	save
 POST	/adjustments/SalesTax	createSalesTaxAdjustments	save
 POST	/scheduledprocesses	createScheduledProcess	save
+POST	/scheduling/releases	createSchedulingRelease	save
 POST	/scheduling/rules	createSchedulingRule	save
 POST	/schoolclasses	createSchoolClass	save
 POST	/schoolcourses	createSchoolCourse	save
@@ -1075,6 +1076,7 @@ POST	/supplycounts/{SupplyCountNum}/Post	postSupplyCount	save
 POST	/documents/{DocNum}/Prepare	prepareDocumentImage	save
 POST	/claimprocs/Preview	previewClaimEstimates	save
 POST	/etranss/{EtransNum}/PreviewClaim	previewEraClaim	save
+POST	/scheduling/releases/Preview	previewSchedulingReleaseSlots	save
 GET	/statements/{StatementNum}/EmailPreview	previewStatementEmail	read
 POST	/workflow/jobs/{JobNum}/Preview	previewWorkflowJob	save
 POST	/workflow/templates/{TemplateNum}/Preview	previewWorkflowTemplate	save
@@ -1525,4 +1527,5 @@ POST	/practicefiles/Files	uploadPracticeFile	file
 POST	/claims/Validate	validateClaims	save
 POST	/insverifies/{InsVerifyNum}/Verify	verifyInsVerify	save
 POST	/claims/{ClaimNum}/WaitForSeat	waitClaimSeatHold	save
+POST	/scheduling/releases/{ReleaseNum}/Withdraw	withdrawSchedulingRelease	save
 POST	/claims/ZeroOut	zeroOutClaims	save

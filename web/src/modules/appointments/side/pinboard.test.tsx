@@ -29,8 +29,10 @@ test("Change Provider saves the provider with the version that one saw, and what
   const one = period.Appointments.find((each) => each.AptStatus === "Scheduled" && !each.IsHygiene) as One;
   history.replaceState(null, "", `/appointments/book?date=${day}`);
   render(<Frame />);
-  const board = within(await screen.findByRole("region", { name: "Pinboard" }));
   act(() => pin(one.AptNum));
+  // In a narrow window it lies over the book as soon as somebody asks for it.
+  fireEvent.click(await screen.findByRole("button", { name: /^Waiting: / }));
+  const board = within(await screen.findByRole("region", { name: "Pinboard" }));
   fireEvent.click(await board.findByRole("button", { name: /on the pinboard$/ }));
   fireEvent.click(await screen.findByRole("menuitem", { name: "Change Provider" }));
   const panel = within(

@@ -1585,10 +1585,12 @@ export interface Schemas {
   SchedulingPacking: { Enabled?: boolean; MaxDeadAir?: string; MinUsableGap?: string; EmptyDayWallsOnly?: boolean };
   SchedulingRelease: { ReleaseNum: number; PatNum: number; PlannedAptNum: number; Mode: Schemas["SchedulingReleaseMode"]; State: Schemas["SchedulingReleaseState"]; WaitingFor: Array<Schemas["SchedulingReleaseWaitingFor"]>; ProvNum?: number | null; ProviderName?: string | null; OperatoryNums?: Array<number>; Windows?: Array<Schemas["SchedulingReleaseWindow"]>; AnyTime?: boolean; Preferences?: Schemas["SchedulingReleasePreferences"] | null; Minutes: number; VisitLabel?: string | null; ProcNums?: Array<number>; DateEarliest: string; DateLatest: string; After?: Schemas["SchedulingReleaseSequence"] | null; NotePatient?: string | null; NoteStaff?: string | null; ReleasedBy: "User" | "Rule"; ReleasedByUserNum?: number | null; RuleName?: string | null; ClinicNum?: number | null; RequestNum?: number | null; BookedAptNum?: number | null; ExhaustedTaskNum?: number | null; DateTimeCreated: string; DateTimeOpened?: string | null; DateTimeNotified?: string | null; DateTimeExhausted?: string | null; DateTimeClosed?: string | null; DateTStamp?: string };
   SchedulingReleaseAutoRule: { Name: string; IsEnabled?: boolean; ProcCodes: Array<string>; Mode: Schemas["SchedulingReleaseMode"]; UseProviderPreset?: boolean; Windows?: Array<Schemas["SchedulingReleaseWindowPattern"]>; LatestDays?: number | null; MaxMinutes?: number; Preferences?: Schemas["SchedulingReleasePreferences"] };
+  SchedulingReleaseCreate: { PlannedAptNum: number; Mode: Schemas["SchedulingReleaseMode"]; ProvNum?: number | null; OperatoryNums?: Array<number> | null; Windows?: Array<Schemas["SchedulingReleaseWindow"]> | null; AnyTime?: boolean; Preferences?: Schemas["SchedulingReleasePreferences"]; DateEarliest?: string | null; DateLatest?: string | null; After?: Schemas["SchedulingReleaseSequence"] | null; NotePatient?: string | null; NoteStaff?: string | null; Notify?: boolean };
   SchedulingReleaseList: { Items: Array<Schemas["SchedulingRelease"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   SchedulingReleaseMode: "SelfSchedule" | "StaffSchedule";
   SchedulingReleasePreferences: { Urgency?: "Routine" | "Soon" | "Asap" | "ByDate"; PartsOfDay?: Array<"Morning" | "Afternoon" | "Evening">; WithNextRecall?: boolean; NeedsAssistant?: boolean };
   SchedulingReleasePreset: { ProvNum: number; OperatoryNums?: Array<number>; Windows?: Array<Schemas["SchedulingReleaseWindowPattern"]>; LatestDays?: number | null };
+  SchedulingReleasePreview: { Items: Array<Schemas["SchedulingSlot"]>; Count: number; From: string; To: string; WaitingFor: Array<Schemas["SchedulingReleaseWaitingFor"]>; ServerDateTime: Schemas["ServerDateTime"] };
   SchedulingReleaseRules: { Enabled?: boolean; DefaultLatestDays?: number; SoonDays?: number; ReopenOnCancel?: boolean; NotifyStaffSchedule?: boolean; NotifyWaitingSignature?: boolean; ExpiryStaffTask?: boolean; ExhaustedTaskListNum?: number | null; Presets?: Array<Schemas["SchedulingReleasePreset"]>; AutoRules?: Array<Schemas["SchedulingReleaseAutoRule"]> };
   SchedulingReleaseSequence: { AptNum: number; MinDays: number; MaxDays?: number | null };
   SchedulingReleaseState: "Waiting" | "Open" | "Exhausted" | "Booked" | "Expired" | "Withdrawn";
@@ -1601,6 +1603,7 @@ export interface Schemas {
   SchedulingRuleCreate: { Name: string; IsEnabled?: boolean; ClinicNum?: number | null; Audiences: Array<Schemas["SchedulingAudience"]>; OperatoryNums: Array<number>; BusyOperatoryNums?: Array<number> | null; BlockingBlockoutTypes?: Array<number> | null; VisitTypes: Array<Schemas["SchedulingVisitTypeRule"]>; Days: Array<Schemas["SchedulingDayRule"]>; SlotStep: string; LeadTime: string; MaxDaysAhead: number; MaxFutureAppointments?: number | null; Packing?: Schemas["SchedulingPacking"]; Confirmation?: Schemas["SchedulingConfirmation"]; Cancellation?: Schemas["SchedulingCancellationRule"]; Requests?: Schemas["SchedulingRequestRules"]; Waitlist?: Schemas["SchedulingWaitlistRules"]; StaffTasks?: Schemas["SchedulingStaffTasks"]; Links?: Schemas["SchedulingLinkRules"]; Releases?: Schemas["SchedulingReleaseRules"] };
   SchedulingRuleList: { Items: Array<Schemas["SchedulingRule"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   SchedulingRuleUpdate: { Name?: string; IsEnabled?: boolean; ClinicNum?: number | null; Audiences?: Array<Schemas["SchedulingAudience"]>; OperatoryNums?: Array<number>; BusyOperatoryNums?: Array<number> | null; BlockingBlockoutTypes?: Array<number> | null; VisitTypes?: Array<Schemas["SchedulingVisitTypeRule"]>; Days?: Array<Schemas["SchedulingDayRule"]>; SlotStep?: string; LeadTime?: string; MaxDaysAhead?: number; MaxFutureAppointments?: number | null; Packing?: Schemas["SchedulingPacking"]; Confirmation?: Schemas["SchedulingConfirmation"]; Cancellation?: Schemas["SchedulingCancellationRule"]; Requests?: Schemas["SchedulingRequestRules"]; Waitlist?: Schemas["SchedulingWaitlistRules"]; StaffTasks?: Schemas["SchedulingStaffTasks"]; Links?: Schemas["SchedulingLinkRules"]; Releases?: Schemas["SchedulingReleaseRules"] };
+  SchedulingSlot: { DateTimeStart: string; DateTimeEnd: string; Minutes: number; OperatoryNum: number; ProvNum?: number | null };
   SchedulingStaffTasks: { Booked?: boolean; Cancelled?: boolean; BookedFromLink?: boolean; WaitlistJoined?: boolean; BookedFromRelease?: boolean; TaskListNum?: number | null; TaskLists?: { NewPatientBooked?: number | null; Booked?: number | null; BookedFromLink?: number | null; Cancelled?: number | null; WaitlistJoined?: number | null; BookedFromRelease?: number | null } };
   SchedulingTimeRange: { Start: string; End: string };
   SchedulingVisitTypeRule: { AppointmentTypeNum: number; Label?: string | null; Description?: string | null; Audiences: Array<Schemas["SchedulingAudience"]>; Mode: "Book" | "Request" | "Both"; OperatoryNums?: Array<number> | null; ProvNums?: Array<number> | null; IsDefault?: boolean };
@@ -2289,6 +2292,7 @@ export interface Operations {
   createRxPat: { Body: Schemas["RxPatNew"]; Answer: Schemas["RxPat"] };
   createSalesTaxAdjustments: { Body: { ProcNums: Array<number> }; Answer: Schemas["AdjustmentsMade"] };
   createScheduledProcess: { Body: Schemas["ScheduledProcessCreate"]; Answer: Schemas["ScheduledProcess"] };
+  createSchedulingRelease: { Body: Schemas["SchedulingReleaseCreate"]; Answer: Schemas["SchedulingRelease"] };
   createSchedulingRule: { Body: Schemas["SchedulingRuleCreate"]; Answer: Schemas["SchedulingRule"] };
   createSchoolClass: { Body: Schemas["SchoolClassCreate"]; Answer: Schemas["SchoolClass"] };
   createSchoolCourse: { Body: Schemas["SchoolCourseCreate"]; Answer: Schemas["SchoolCourse"] };
@@ -3148,6 +3152,7 @@ export interface Operations {
   prepareDocumentImage: { Path: { DocNum: number }; Body: { Size?: { PixelWidth: number; PixelHeight: number }; Window?: { WindowingMin: number; WindowingMax: number }; Crop?: { CropX: number; CropY: number; CropW: number; CropH: number } }; Answer: Schemas["Document"] };
   previewClaimEstimates: { Body: Schemas["ClaimEstimatePreviewRequest"]; Answer: Schemas["ClaimEstimatePreview"] };
   previewEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["EraClaimPreview"] };
+  previewSchedulingReleaseSlots: { Query: { From: string; Days?: number }; Body: Schemas["SchedulingReleaseCreate"]; Answer: Schemas["SchedulingReleasePreview"] };
   previewStatementEmail: { Path: { StatementNum: number }; Query?: { ExcludeTransfers?: boolean; IncludeAutograph?: boolean }; Answer: Schemas["StatementEmailPreview"] };
   previewWorkflowJob: { Path: { JobNum: number }; Query?: { Offset?: number; Limit?: number }; Body?: Schemas["WorkflowPreviewRequest"]; Answer: Schemas["WorkflowPreview"] };
   previewWorkflowTemplate: { Path: { TemplateNum: number }; Body?: Schemas["WorkflowTemplatePreviewRequest"]; Answer: Schemas["WorkflowTemplatePreview"] };
@@ -3598,6 +3603,7 @@ export interface Operations {
   validateClaims: { Body: { ClaimNums: Array<number>; ClearinghouseNum?: number }; Answer: Schemas["ClaimValidationList"] };
   verifyInsVerify: { Path: { InsVerifyNum: number }; Body: { DateLastVerified?: string; DefNum?: number | null; Note?: string; AptNum?: number | null; AppointmentScheduledDays?: number | null; PatientEnrollmentDays?: number | null; BenefitEligibilityDays?: number | null }; Answer: Schemas["InsVerify"] };
   waitClaimSeatHold: { Path: { ClaimNum: number }; Answer: Schemas["Claim"] };
+  withdrawSchedulingRelease: { Path: { ReleaseNum: number }; Body?: { HandToStaff?: boolean; Preferences?: Schemas["SchedulingReleasePreferences"]; NoteStaff?: string | null; Notify?: boolean }; Answer: Schemas["SchedulingRelease"] };
   zeroOutClaims: { Body: { ClaimNums: Array<number> }; Answer: undefined };
 }
 
@@ -3821,6 +3827,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createRxPat: ["POST", "/rxpats"],
   createSalesTaxAdjustments: ["POST", "/adjustments/SalesTax"],
   createScheduledProcess: ["POST", "/scheduledprocesses"],
+  createSchedulingRelease: ["POST", "/scheduling/releases"],
   createSchedulingRule: ["POST", "/scheduling/rules"],
   createSchoolClass: ["POST", "/schoolclasses"],
   createSchoolCourse: ["POST", "/schoolcourses"],
@@ -4680,6 +4687,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   prepareDocumentImage: ["POST", "/documents/{DocNum}/Prepare"],
   previewClaimEstimates: ["POST", "/claimprocs/Preview"],
   previewEraClaim: ["POST", "/etranss/{EtransNum}/PreviewClaim"],
+  previewSchedulingReleaseSlots: ["POST", "/scheduling/releases/Preview"],
   previewStatementEmail: ["GET", "/statements/{StatementNum}/EmailPreview"],
   previewWorkflowJob: ["POST", "/workflow/jobs/{JobNum}/Preview"],
   previewWorkflowTemplate: ["POST", "/workflow/templates/{TemplateNum}/Preview"],
@@ -5130,5 +5138,6 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   validateClaims: ["POST", "/claims/Validate"],
   verifyInsVerify: ["POST", "/insverifies/{InsVerifyNum}/Verify"],
   waitClaimSeatHold: ["POST", "/claims/{ClaimNum}/WaitForSeat"],
+  withdrawSchedulingRelease: ["POST", "/scheduling/releases/{ReleaseNum}/Withdraw"],
   zeroOutClaims: ["POST", "/claims/ZeroOut"],
 };

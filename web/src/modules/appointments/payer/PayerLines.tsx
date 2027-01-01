@@ -39,13 +39,13 @@ export function PayerLines({ PatNum, AptNum, day, isScheduled, procedures, canAs
     "listWorkflowPredeterminations",
     { Query: { PatNum } },
     { isOn: mayRead && procedures.length > 0, isReread: true, old: { types: ofDecisions, PatNum } },
-  ).data?.data.Items;
+  ).data?.data?.Items;
   const checks = { Query: { AptNum } };
   const check = useApi("listWorkflowFrequencyChecks", checks, {
     isOn: hasHistory,
     isReread: true,
     old: { types: ofHistory, PatNum },
-  }).data?.data.Items.find((one) => one.AptNum === AptNum);
+  }).data?.data?.Items.find((one) => one.AptNum === AptNum);
   const asking = useSave("readWorkflowFrequencyCheck", {
     record: "the question to the payer",
     words: { done: "sent", again: "Ask again" },

@@ -8,6 +8,7 @@ import { useApi } from "../../../app/data";
 import { type From, InPlace, InPlaceList, ReadOnly, type Sent } from "../../../app/fields/InPlace";
 import { wordsFor } from "../../../app/form";
 import { defsOf, prefOf, useLists } from "../../../app/lists";
+import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { nameOf } from "../../../app/patient";
 import { useRights } from "../../../app/rights";
@@ -21,6 +22,8 @@ import { ActivityRow, LinkRow, Rows } from "../../../ui/Rows";
 import { minutesOf } from "../book/answers";
 import { PayerLines } from "../payer/PayerLines";
 import { plannedIn } from "../payer/words";
+import { ReleasePanel, useRelease } from "../release/ReleasePanel";
+import { stateText } from "../release/rules";
 import { screensOf } from "../saved";
 import { type EditLists, isNote, numbersIn, sumsOf, type Window } from "./draft";
 import styles from "./Edit.module.css";
@@ -85,6 +88,29 @@ export function Money({
           canAsk
         />
       )}
+    </Card>
+  );
+}
+
+/** Of a planned one: who gives it its date. */
+export function Scheduling({ AptNum, others }: { AptNum: number; others: Window["OtherAppointments"] }) {
+  const { open } = useSidePanel();
+  const release = useRelease(AptNum, true);
+  const booked = others.find((one) => one.AptNum === release?.BookedAptNum)?.AptDateTime?.slice(0, 10);
+  return (
+    <Card
+      title="Scheduling"
+      icon="appointments"
+      actions={
+        <Button
+          kind="link"
+          onPress={() => void open(<ReleasePanel AptNum={AptNum} />, { name: `release ${AptNum}`, keepsPage: true })}
+        >
+          Change
+        </Button>
+      }
+    >
+      <p>{stateText(release, booked) || "Not released"}</p>
     </Card>
   );
 }

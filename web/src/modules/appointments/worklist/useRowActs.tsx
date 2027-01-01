@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { type Answer, ask as read } from "../../../api/client";
+import type { Answer } from "../../../api/client";
 import { useTell } from "../../../app/notice";
 import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
@@ -16,6 +16,7 @@ import { Dialog, useAsk } from "../../../ui/Dialog";
 import { CheckField } from "../../../ui/Field";
 import { startOf } from "../act/rules";
 import { useFindTime } from "../find/useFindTime";
+import { useFollowAsap } from "../release/useFollowAsap";
 import { nameIn, pinningOf, type Row, type Who } from "./rows";
 
 export function useRowActs(whoOf: (PatNum: number) => Who | undefined) {
@@ -28,7 +29,7 @@ export function useRowActs(whoOf: (PatNum: number) => Who | undefined) {
   const { select } = usePatient();
   const deleting = useSave("deleteAppointments");
   const marking = useSave("setAppointmentsPriority");
-  const lowering = useSave("updateSchedulingRelease");
+  const followAsap = useFollowAsap();
   const [asked, setAsked] = useState<readonly Row[] | null>(null);
   const readAgain = () => void memory.invalidateQueries({ queryKey: ["listAppointmentWorklist"] });
   const refused = (error: unknown) => {
@@ -85,26 +86,10 @@ export function useRowActs(whoOf: (PatNum: number) => Who | undefined) {
 
   /** A planned one that staff are to schedule soon is no longer so urgent there either. */
   const lowerReleases = async (rows: readonly Row[]) => {
-    let count = 0;
-    for (const { AptNum } of rows) {
-      try {
-        const { data } = await read("listSchedulingReleases", { Query: { PlannedAptNum: AptNum } });
-        const open = data.Items.find(
-          ({ Mode, State, Preferences }) =>
-            Mode === "StaffSchedule" &&
-            ["Waiting", "Open", "Exhausted"].includes(State) &&
-            Preferences?.Urgency === "Asap",
-        );
-        if (!open) continue;
-        const Path = { ReleaseNum: open.ReleaseNum };
-        const { etag } = await read("getSchedulingRelease", { Path });
-        const Preferences = { ...open.Preferences, Urgency: "Routine" as const };
-        const saved = await lowering.save({ Path, Body: { Preferences } }, { etag });
-        if (!saved.ok) count += 1;
-      } catch {
-        count += 1;
-      }
-    }
+    const count = await followAsap(
+      rows.map((row) => row.AptNum),
+      false,
+    );
     if (count > 0)
       tell({
         kind: "warning",

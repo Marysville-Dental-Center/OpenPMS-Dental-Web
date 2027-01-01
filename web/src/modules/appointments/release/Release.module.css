@@ -1,0 +1,35 @@
+.option,
+.ticks {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.option {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--stroke);
+}
+
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+.ticks legend {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.quiet {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.fault {
+  color: var(--danger);
+  font-size: var(--text-small);
+}

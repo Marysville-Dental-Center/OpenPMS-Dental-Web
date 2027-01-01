@@ -5,6 +5,7 @@ import type { PageProps } from "../../../app/built";
 import { useApi } from "../../../app/data";
 import { isPrefOn, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
+import { useTell } from "../../../app/notice";
 import { PatientAlerts } from "../../../app/PatientAlerts";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
@@ -28,6 +29,7 @@ import { EditAppointment } from "../edit/Edit";
 import styles from "../edit/Edit.module.css";
 import { stepsAfter, useAfterSave } from "../edit/useAfterSave";
 import { useEdit } from "../edit/useEdit";
+import { useFollowAsap } from "../release/useFollowAsap";
 
 export default function AppointmentPage({ number: AptNum = 0 }: PageProps) {
   const answer = useApi("getAppointmentEdit", { Path: { AptNum } });
@@ -73,6 +75,8 @@ function Stored({ window, lists }: { window: Window; lists: EditLists }) {
   const openPanel = useOpenPanel();
   const { open } = useSidePanel();
   const { after, dialog } = useAfterSave();
+  const followAsap = useFollowAsap();
+  const tell = useTell();
   const stored = window.Appointment;
   const { Patient: patient } = window;
   const { PatNum } = patient;
@@ -80,9 +84,17 @@ function Stored({ window, lists }: { window: Window; lists: EditLists }) {
   const edit = useEdit({
     window,
     lists,
-    onSaved: (placed, mine, before) =>
-      after(name, placed, PatNum, stepsAfter(placed, mine, before, window.Procedures, lists, false), false),
+    onSaved: (placed, mine, before) => {
+      if (mine.AptStatus === "Planned" && mine.isAsap !== before.isAsap)
+        void followAsap([stored?.AptNum ?? 0], mine.isAsap).then(
+          (count) =>
+            count > 0 &&
+            tell({ kind: "warning", text: "It is saved, but its scheduling release still has the old urgency." }),
+        );
+      after(name, placed, PatNum, stepsAfter(placed, mine, before, window.Procedures, lists, false), false);
+    },
   });
+
   const { form, AptNum } = edit;
   const status = stored?.AptStatus ?? "None";
   const blocked = missing(status === "Complete" ? "AppointmentCompleteEdit" : "AppointmentEdit");

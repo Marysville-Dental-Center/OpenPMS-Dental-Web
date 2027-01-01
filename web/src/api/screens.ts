@@ -91,6 +91,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   createRefAttach: ["getFamilyModule", "getChartModule", "getPatientReferrals", "getProcedureEditData"],
   createRxPat: ["getChartModule"],
   createSalesTaxAdjustments: ["getAccountModule"],
+  createSchedulingRelease: ["getChartModule"],
   createStatement: ["getAccountModule", "getBillingList"],
   createStatementDocument: ["getAccountModule", "getStatementEdit"],
   createStatementInvoice: ["getAccountModule"],
@@ -364,4 +365,5 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   updateTreatPlanFees: ["getTreatPlanModule"],
   verifyInsVerify: ["listInsVerifyWorklist"],
   waitClaimSeatHold: ["getAccountModule", "getClaimEdit", "getClaimsToSend"],
+  withdrawSchedulingRelease: ["getChartModule"],
 };

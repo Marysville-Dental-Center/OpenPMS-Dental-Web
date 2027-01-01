@@ -35,10 +35,13 @@ import { ConfirmText } from "../confirm/ConfirmText";
 import { NewAppointment } from "../edit/NewAppointment";
 import { PayerLines } from "../payer/PayerLines";
 import { plannedIn } from "../payer/words";
+import { ReleasePanel } from "../release/ReleasePanel";
 import { useSetStatus, useStatuses } from "../status";
 import styles from "./appointment.module.css";
 
 export default function AppointmentPanel({ inputs, onClose }: PanelProps<"appointment">) {
+  // From the chart and the treatment plan: how a planned one gets its date.
+  if ("AptNum" in inputs && inputs.opensAt === "Scheduling") return <ReleasePanel AptNum={inputs.AptNum} />;
   if ("AptNum" in inputs) return <One key={inputs.AptNum} AptNum={inputs.AptNum} onClose={onClose} />;
   return <NewAppointment key={inputs.PatNum} inputs={inputs} onClose={onClose} />;
 }

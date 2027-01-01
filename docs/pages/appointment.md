@@ -178,7 +178,12 @@ time from the API; answers already given are sent again with them.
 - With `AppointmentTypeShowPrompt` the keyboard begins at the type, in place of a window before the window.
 - Procedures are added where the server lists `NewProcedureDefaults`; before that the line says so.
 
-**Not yet:** the Scheduling tab of a planned appointment, Visit Summary and Record Visit, and picking a lab case that is there.
+**Scheduling** of a planned appointment (`UserControlSchedulingRelease`) is a card with how it stands, and a panel with a save of its own, which the chart's **Scheduling...** opens too: not
+released, the patient books online from options or at any time, or staff schedule it with what they are to keep to. What is left empty isn't sent, so the provider's own defaults count. From the
+patient to staff is one save; the other way the release is withdrawn and a new one made. Soon and ASAP are the appointment's ASAP: where the one is changed, the other follows.
+Operations: `listSchedulingReleases`, `getSchedulingRelease`, `createSchedulingRelease`, `updateSchedulingRelease`, `withdrawSchedulingRelease`, `previewSchedulingReleaseSlots`.
+
+**Not yet:** Visit Summary and Record Visit, and picking a lab case that is there.
 
 ## Used daily, and hardly
 

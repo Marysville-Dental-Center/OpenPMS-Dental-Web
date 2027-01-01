@@ -18,8 +18,10 @@ export const ofHistory = ["workflow.frequencycheck.*", "appointment.*", "claimpr
 
 /** Whether this server reads what the payers have on record, and this person may see it. */
 export function useHasHistory(): boolean {
-  const features = useApi("getCapabilities", {}).data?.data.Parts ?? [];
-  return !useRights().missingAny(both).needs && hasFeature(features, "/workflow/jobs", "PayerHistory");
+  const features = useApi("getCapabilities", {}).data?.data?.Parts ?? [];
+  const { missing } = useRights();
+  // The API is content with one of them. The program wants both, as the line leads to the Treatment Plan.
+  return both.every((one) => !missing(one).needs) && hasFeature(features, "/workflow/jobs", "PayerHistory");
 }
 
 /** The same answer, with its marks on the appointments that have any. */
@@ -51,7 +53,7 @@ export function useMarked(
     "listWorkflowFrequencyChecks",
     { Query: { DateFrom: period?.DateFrom ?? "", DateTo: period?.DateTo ?? "", Limit: 1000 } },
     { isOn: hasHistory && period !== undefined, old: { types: ofHistory } },
-  ).data?.data.Items;
+  ).data?.data?.Items;
   return useMemo(() => {
     if (!period) return period;
     const states = new Map(

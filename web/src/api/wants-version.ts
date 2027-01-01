@@ -359,4 +359,5 @@ export const WANTS_VERSION: readonly (keyof Operations)[] = [
   "updateWorkflowTemplate",
   "updateZipCode",
   "waitClaimSeatHold",
+  "withdrawSchedulingRelease",
 ];

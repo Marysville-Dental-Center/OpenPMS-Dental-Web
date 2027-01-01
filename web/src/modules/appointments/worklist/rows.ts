@@ -5,6 +5,7 @@ import type { InAddress } from "../../../app/address";
 import { type Lists, prefOf } from "../../../app/lists";
 import { nameOf } from "../../../app/patient";
 import { addDays, type Day, shortDate } from "../../../ui/dates";
+import { stateText } from "../release/rules";
 
 export type Row = Schemas["AppointmentWorklistRow"];
 export type Who = Schemas["AppointmentWorklistPatient"];
@@ -150,24 +151,10 @@ export const countOf = (list: List, filter: Filter, prefs: Prefs, today: Day): n
 
 export const nameIn = (who: Who | undefined): string => (who ? nameOf(who) : "UNKNOWN");
 
-const needs = { SavedPlan: "a saved plan", Signature: "signature", PriorVisit: "prior visit" } as const;
-const urgencies = { Routine: "Routine", Soon: "Soon", Asap: "ASAP", ByDate: "By date" } as const;
-const and = (words: readonly string[]) =>
-  words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
-
 /** In the place of the note, for released ones: how it stands with the release, and what staff are to keep to. */
 export function releaseText(release: NonNullable<Row["Release"]>): string {
-  const { State, WaitingFor, Mode, Preferences, DateLatest, RuleName, NoteStaff } = release;
-  const waits = (["SavedPlan", "Signature", "PriorVisit"] as const).filter((one) => WaitingFor.includes(one));
+  const { Mode, Preferences, DateLatest, NoteStaff } = release;
   const isStaff = Mode === "StaffSchedule";
-  const state =
-    State === "Waiting"
-      ? `Waiting for ${and(waits.length > 0 ? waits.map((one) => needs[one]) : ["signature"])}`
-      : State === "Exhausted"
-        ? "Options all taken"
-        : isStaff
-          ? `Staff - ${urgencies[Preferences?.Urgency ?? "Routine"]}`
-          : `Online until ${shortDate(DateLatest)}`;
   const { PartsOfDay = [], NeedsAssistant, WithNextRecall, Urgency } = Preferences ?? {};
   const wishes = isStaff
     ? [
@@ -177,13 +164,7 @@ export function releaseText(release: NonNullable<Row["Release"]>): string {
         Urgency === "ByDate" && `by ${shortDate(DateLatest)}`,
       ].filter(Boolean)
     : [];
-  return [
-    RuleName ? `Auto: ${RuleName}, ${state[0]?.toLowerCase()}${state.slice(1)}` : state,
-    wishes.join(", "),
-    NoteStaff ?? "",
-  ]
-    .filter(Boolean)
-    .join("; ");
+  return [stateText(release), wishes.join(", "), NoteStaff ?? ""].filter(Boolean).join("; ");
 }
 
 export interface Pinning {

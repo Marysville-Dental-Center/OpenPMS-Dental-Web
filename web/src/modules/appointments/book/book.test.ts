@@ -477,6 +477,7 @@ test("a second copy stands where the other provider works, for the time that the
   expect(shown([], { ...one, AptStatus: "UnschedList" })).toEqual([]);
   expect(shown([], { ...one, IsMirrored: false })).toEqual([]);
   expect(shown([], { ...one, PatternSecondary: "////" })).toEqual([]);
-  // At hygiene the dentist is the other one: provider 1 has the first operatories, and it stands in one of them.
-  expect(shown([], { ...one, IsHygiene: true, Op: 3 })[0]).toEqual([2, 490, 500, 1]);
+  // At hygiene the dentist is the other one. Of several operatories the first in the practice's order counts.
+  expect(shown([], { ...one, IsHygiene: true })[0]).toEqual([3, 490, 500, 1]);
+  expect(shown([], { ...one, IsHygiene: true, Op: 3 })).toEqual([]);
 });
