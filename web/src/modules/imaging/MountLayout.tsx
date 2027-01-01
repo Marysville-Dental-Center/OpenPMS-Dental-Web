@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { fromArgb } from "../../ui/colors";
+import { onPicture } from "../../ui/image-viewer/onPicture";
 import { Failed } from "../../ui/States";
 import { type MountAnswer, type MountedDocument, wordsOf } from "./answers";
 import { type Place, partsOf, placeBeyond, placeInSlot, type Size } from "./layout";
@@ -46,30 +47,43 @@ function Layout({ patNum, mount, chosen, onChoose, onOpen, loadPicture, teethWor
   const { Width = 0, Height = 0, Description, ColorBack = 0, ColorFore = 0, ColorTextBack = 0 } = mount.Mount;
   const back = fromArgb(ColorBack) ?? "#000000";
   const common = { patNum, chosen, onChoose, onOpen, loadPicture, teethWords, mount };
+  const choice = [...places, ...beside].find((place) => place.slot.MountItemNum === chosen);
   const full = places.filter((place) => place.hidden > 0).map((place) => `Slot ${place.slot.ItemOrder}`);
   return (
-    <div className={styles.around}>
-      <div className={styles.sheet} style={{ aspectRatio: `${Width} / ${Height}`, background: back }}>
-        {texts.map((text) => (
-          <p
-            key={text.MountItemNum}
-            className={styles.text}
-            style={{
-              ...boxOf(text, mount.Mount),
-              color: fromArgb(ColorFore) ?? "#ffffff",
-              background: isClear(ColorTextBack) ? "transparent" : fromArgb(ColorTextBack),
-              // Points of 96 to the inch, measured in the mount's pixels and not in those of the screen.
-              fontSize: inSheet(((text.FontSize ?? 0) * 96) / 72, Width),
-            }}
-          >
-            {wordsOf(text)}
-          </p>
-        ))}
-        {places.length > 0 && (
-          <Places {...common} places={places} label={Description || "Mount"} className={styles.slots} />
-        )}
+    <div className={`${styles.around} ${onPicture}`}>
+      <div className={styles.stage}>
+        <div
+          className={styles.sheet}
+          style={{ aspectRatio: `${Width} / ${Height}`, "--shape": Width / Height, background: back } as CSSProperties}
+        >
+          {texts.map((text) => (
+            <p
+              key={text.MountItemNum}
+              className={styles.text}
+              style={{
+                ...boxOf(text, mount.Mount),
+                color: fromArgb(ColorFore) ?? "#ffffff",
+                background: isClear(ColorTextBack) ? "transparent" : fromArgb(ColorTextBack),
+                // Points of 96 to the inch, measured in the mount's pixels and not in those of the screen.
+                fontSize: inSheet(((text.FontSize ?? 0) * 96) / 72, Width),
+              }}
+            >
+              {wordsOf(text)}
+            </p>
+          ))}
+          {places.length > 0 && (
+            <Places {...common} places={places} label={Description || "Mount"} className={styles.slots} />
+          )}
+        </div>
       </div>
-      <p className={styles.note}>Small pictures. Open one to read it.</p>
+      <p className={styles.note}>
+        {[
+          choice && nameOf(choice, beside.includes(choice), choice.document?.PatNum === patNum, teethWords),
+          "These pictures are small: a double click opens one to read it",
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
       {beside.length > 0 && (
         <section className={styles.beside} aria-label="Unmounted">
           <h3>Unmounted</h3>
@@ -203,7 +217,7 @@ function Places({
 }
 
 /** Of an image beside the mount; its old slot says nothing any more. */
-const BESIDE: Size = { width: 180, height: 180 };
+const BESIDE: Size = { width: 84, height: 56 };
 
 /** Changes when the image looks different. Its filters are a row of their own, of which the image's `ETag` knows nothing. */
 function versionOf(mount: MountAnswer, document: MountedDocument): string {

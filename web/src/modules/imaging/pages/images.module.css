@@ -1,26 +1,32 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 .page {
+  display: flex;
+  flex-direction: column;
   height: 100%;
+  padding: 0 var(--page-side) 1.25rem;
 }
 
 .parts {
   display: flex;
-  height: 100%;
+  flex: 1;
+  gap: 0.875rem;
+  min-height: 0;
 }
 
 .list {
   display: flex;
   flex: none;
   flex-direction: column;
-  width: var(--list, 16rem);
-  border-right: 1px solid var(--stroke);
+  width: var(--list, 16.5rem);
+  padding: 0.375rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
   background: var(--surface-raised);
 }
 
 .bar {
   display: flex;
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--stroke);
 }
 
 .tree {
@@ -33,6 +39,10 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
 }
 
 .toggle {
@@ -53,14 +63,13 @@
 
   .toggle {
     display: block;
-    padding: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--stroke);
   }
 
   .list {
     width: auto;
     height: 40%;
-    border-top: 1px solid var(--stroke);
-    border-right: 0;
   }
 
   .parts[data-list="closed"] .list {

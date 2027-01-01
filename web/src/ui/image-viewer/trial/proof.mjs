@@ -249,7 +249,7 @@ async function proveUse(browser) {
     const page = await newPage(other);
     await openImage(page, sample.name);
     let orientation = { turn: 0, flipped: false };
-    for (const press of [[], ["Rotate Right"], ["Flip"], ["Rotate Left", "Rotate Left"]]) {
+    for (const press of [[], ["+90, Rotate Right"], ["Flip"], ["-90, Rotate Left", "-90, Rotate Left"]]) {
       for (const name of press) await button(page, name).click();
       const saved = await page.evaluate(() => JSON.parse(document.body.dataset.saved ?? "null"));
       if (saved) orientation = saved;

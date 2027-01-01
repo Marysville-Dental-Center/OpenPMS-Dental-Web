@@ -7,10 +7,12 @@ import { type InAddress, useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
 import { usePatient } from "../../../app/patient";
 import { Button } from "../../../ui/Button";
+import { PageHead } from "../../../ui/Card";
 import { Empty, Loading } from "../../../ui/States";
-import { fileKindOf, type ImageRow, keyOf } from "../answers";
+import { type ImageRow, keyOf } from "../answers";
 import { categoriesOf, type Lists } from "../categories";
 import { ChosenDocument, ChosenMount, NotHere } from "../Item";
+import { hasOwnPage, ItemHead } from "../ItemHead";
 import { PictureStrip } from "../PictureStrip";
 import { loadSmallOf } from "../pictures";
 import { Query } from "../Query";
@@ -26,10 +28,23 @@ export default function Images({ number: patNum }: PageProps) {
   return <OnePatient key={patNum} patNum={patNum} />;
 }
 
+const NOT_YET = "Not here yet: use the Windows app.";
+
 function OnePatient({ patNum }: { patNum: number }) {
   return (
     <div className={styles.page}>
-      <h1 className="only-read">Imaging</h1>
+      <PageHead
+        title="Imaging"
+        actions={
+          <>
+            <Button why={NOT_YET}>Camera</Button>
+            <Button why={NOT_YET}>Import</Button>
+            <Button icon="imaging" why={NOT_YET}>
+              Mount / Acquire
+            </Button>
+          </>
+        }
+      />
       <Query
         name="getImagesModule"
         inputs={{ Path: { PatNum: patNum }, Query: { Parts: ["List"] } }}
@@ -168,10 +183,8 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
     writeAddress();
     router.history.push(`/images/${docNum}`);
   };
-  /** A mount shows large already, and another file has no page of its own. */
   const open = (one: ImageRow) => {
-    if (one.DocNum !== undefined && one.MountNum === undefined && fileKindOf(one) === "picture")
-      openDocument(one.DocNum);
+    if (one.DocNum !== undefined && hasOwnPage(one)) openDocument(one.DocNum);
   };
   const all = categories.map((one) => one.number);
 
@@ -185,11 +198,11 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
         }
       >
         <div className={styles.bar}>
-          <Button kind="subtle" onPress={() => setOpened(all, false)}>
-            Collapse All
-          </Button>
           <Button kind="subtle" onPress={() => setOpened(all, true)}>
             Expand All
+          </Button>
+          <Button kind="subtle" onPress={() => setOpened(all, false)}>
+            Collapse All
           </Button>
         </div>
         <div className={styles.tree}>
@@ -210,6 +223,7 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
             List
           </Button>
         </div>
+        {row && <ItemHead row={row} patNum={patNum} onOpen={open} />}
         {category && (
           <PictureStrip
             key={category.number}

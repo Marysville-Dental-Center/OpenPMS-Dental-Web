@@ -17,12 +17,14 @@ below of a PNG or JPEG, and the web server sends it; not yet of a DICOM file.
 | `settings` | What is stored with the image: the window (`min`, `max`), the turn (0, 90, 180, 270), flipped or not |
 | `onSettings` | Is told each change. While a slider moves, `isSettled` is false; it is true when the slider is let go, and only then the page saves |
 | `readOnlyReason` | If given, the image can't be changed, and its buttons say this, for example which permission is needed |
+| `isPlain` | Without the bar above the image, for a small place. Mouse and keys do the same |
 
 - **Zoom, pan and the measured line** belong to the viewer and aren't stored. They stay when the small first picture is replaced by the full one. For another X-ray
   the page gives another `key`.
 - **Keys**, when the image has the focus: `+`, `-`, `Home` (whole image), `Shift` with an arrow (move). While measuring: arrows, `Shift` with an arrow for ten
   pixels, `Enter` for each end, `Esc`. Left and Right alone are left to the page, as they go to the next image of a mount in the Windows app.
 - **Mouse:** wheel, dragging, and dragging with the right button for contrast (sideways) and brightness (up and down). **Fingers:** one moves, two zoom.
+- **Colors** on a picture and beside it (ground, chosen, a drawn line) are in `ImageViewer.module.css`, and whoever shows pictures takes them from there by `onPicture`.
 - **100%** is one pixel of the image on one pixel of the screen, and then nothing is mixed.
 - **It says in words** when WebGL 2 is missing, when the graphics card was reset (the image comes back by itself), when an image is too large for the device or
   isn't complete.

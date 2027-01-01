@@ -15,7 +15,7 @@
 | The line above | Of a mount "Image i of n"; "Taken 1/12/2027"; "Tooth: 3" or "Teeth: 3, 4" in the practice's numbering; the keys |
 | The image | Whole, at its full depth, with crop, turn, flip, brightness, contrast, filters and drawings |
 | Order in a mount | Slots with an image, by their number. Not the images beside the mount |
-| The patient | In the patient's bar, as on every page. The browser's own title has no name |
+| The patient | In the patient's header, as on every page of theirs. The page brings it itself, as its address has no patient in it. The browser's own title has no name |
 | While the full image is on its way | The small one, and "Loading full image" |
 | Findings of the image analysis | In their colors, by layer. Until an answer comes: how far it is |
 

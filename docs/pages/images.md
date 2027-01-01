@@ -4,7 +4,7 @@
 delete. Its parts: [the viewer](viewer.md), [mounts](mount.md), [an item's details](image-info.md), [new images](image-import.md).
 
 **Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount or
-PDF, note and signature. It only reads, against made-up answers so far; only a download is entered in the log. What is still missing stands [below](#not-done-not-tried); everything that saves comes until phase 4.
+PDF, note and signature, in the look of the design. Camera, Import and Mount / Acquire stand there and say that they are in the Windows app. It only reads, against made-up answers so far; only a download is entered in the log. What is still missing stands [below](#not-done-not-tried); everything that saves comes until phase 4.
 
 **Read for it:** `Main Modules/ControlImages*.cs` (nine files), `ImageSelector.xaml.cs`, `WindowingSlider`, `ZoomSlider`, `Forms/FormImagePickerPatient*.cs`, `Api/Images/ImagesCalls.cs`.
 Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
@@ -77,18 +77,20 @@ What the security log says is written by the API with the save.
 ## How the page is divided
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ Print Delete Info Enhance Teeth Sign | Scan Mount/Acquire Camera Import Export Copy Paste Forms │
-├────────────────┬────────────────────────────────────────────────────────────────────────────────┤
-│ > Forms        │ Small pictures of the chosen category                                          │
-│ v X-rays       ├────────────────────────────────────────────────────────────────────────────────┤
-│   1/12: Bite.. │                                                                                │
-│   1/12: Full.. │ The chosen item: viewer, mount, PDF, video                                     │
-│ > Photos       │                                                                                │
-│                ├────────────────────────────────────────────────────────────────────────────────┤
-│                │ Note and signature, if there are any                                           │
-└────────────────┴────────────────────────────────────────────────────────────────────────────────┘
+ Imaging                                                           Camera  Import  Mount / Acquire
+╭────────────────╮ ╭───────────────────────────────────────────────────────────────────────────────╮
+│ Expand All ... │ │ Full mouth   11/20/2026 · provider · 17 images               Open large  ...  │
+│ > Forms      2 │ ├───────────────────────────────────────────────────────────────────────────────┤
+│ v X-rays     3 │ │ Small pictures of the chosen category                                         │
+│   1/12: Bite.. │ ├───────────────────────────────────────────────────────────────────────────────┤
+│   1/12: Full.. │ │ The chosen item on a dark ground: viewer, mount, PDF, video                   │
+│ > Photos     3 │ ├───────────────────────────────────────────────────────────────────────────────┤
+│                │ │ Note and signature, or the unmounted images, if there are any                 │
+╰────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────╯
 ```
+
+The image beside the list has the buttons for its size and no others; brightness, turning and measuring are in the viewer (**Open large**, double click or `Enter`). A mount shows whole,
+as large as there is room. Download is in the image's menu.
 
 On a tablet held upright the list is away until **List** is pressed, and the strip is how one goes from image to image.
 

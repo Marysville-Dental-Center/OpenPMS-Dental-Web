@@ -8,10 +8,27 @@
 
 .head {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--space-4);
-  padding: var(--space-1) var(--space-2);
+  gap: var(--space-1) var(--space-2);
+  min-height: 3.5rem;
+  padding: 0.5rem 0.75rem 0.5rem 1.125rem;
+  border-bottom: 1px solid var(--stroke);
+}
+
+.head h2 {
+  overflow-wrap: anywhere;
+}
+
+.about {
+  color: var(--text-secondary);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
 }
 
 .large {
@@ -23,8 +40,7 @@
 .mount {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  padding: 0 var(--space-2) var(--space-2);
+  overflow: auto;
 }
 
 .pdf {

@@ -43,6 +43,8 @@ export type ImageViewerProps = {
   onSettings: (settings: ViewSettings, isSettled: boolean) => void;
   /** Why brightness, contrast, turning and flipping can't be changed, for example the permission that is needed. */
   readOnlyReason?: string;
+  /** Without the bar above the picture, where there is little room. The mouse and the keys do the same as with it. */
+  isPlain?: boolean;
 };
 
 type Line = { points: Point[]; cursor: Point };
@@ -55,7 +57,7 @@ const STILL = 4;
  * Shows one gray picture at its full depth. Zoom, pan and the measured line belong to the viewer and stay when the picture is
  * replaced by a better one of the same X-ray; for another X-ray the page gives another `key`.
  */
-export function ImageViewer({ image, label, settings, onSettings, readOnlyReason }: ImageViewerProps) {
+export function ImageViewer({ image, label, settings, onSettings, readOnlyReason, isPlain }: ImageViewerProps) {
   const ids = useId();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<Renderer | null>(null);
@@ -339,53 +341,58 @@ export function ImageViewer({ image, label, settings, onSettings, readOnlyReason
   // Not "disabled": the keyboard must reach a button to hear why it can't be used.
   const change = { "aria-disabled": isFixed, "aria-describedby": readOnlyReason ? `${ids}reason` : undefined };
   return (
-    <section className={styles.viewer} aria-label={label}>
-      <div className={styles.bar}>
-        <button type="button" onClick={showWhole}>
-          Fit
-        </button>
-        <button type="button" onClick={() => zoomBy(1 / matrix.scale)}>
-          100%
-        </button>
-        <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / ZOOM_STEP)}>
-          -
-        </button>
-        <button type="button" aria-label="Zoom in" onClick={() => zoomBy(ZOOM_STEP)}>
-          +
-        </button>
-        <Slider
-          name="Brightness"
-          min={-100}
-          max={100}
-          value={levels.brightness}
-          {...change}
-          onValue={(brightness, isSettled) => setLevels({ ...levels, brightness }, isSettled)}
-        />
-        <Slider
-          name="Contrast"
-          min={0}
-          max={100}
-          value={levels.contrast}
-          {...change}
-          onValue={(contrast, isSettled) => setLevels({ ...levels, contrast }, isSettled)}
-        />
-        <button type="button" {...change} onClick={() => setLevels({ brightness: 0, contrast: 0 }, true)}>
-          Reset
-        </button>
-        <button type="button" {...change} onClick={() => orient(turnedBy(settings, -90))}>
-          Rotate Left
-        </button>
-        <button type="button" {...change} onClick={() => orient(turnedBy(settings, 90))}>
-          Rotate Right
-        </button>
-        <button type="button" {...change} onClick={() => orient(flippedOver(settings))}>
-          Flip
-        </button>
-        <button type="button" aria-pressed={line !== null} onClick={line ? stopMeasuring : startMeasuring}>
-          Measure
-        </button>
-        {readOnlyReason && <span id={`${ids}reason`}>{readOnlyReason}</span>}
-      </div>
+    <section className={`${styles.viewer} ${styles.onPicture}`} aria-label={label}>
+      {!isPlain && (
+        <div className={styles.bar}>
+          <div className={styles.tools}>
+            <Slider
+              name="Brightness"
+              min={-100}
+              max={100}
+              value={levels.brightness}
+              {...change}
+              onValue={(brightness, isSettled) => setLevels({ ...levels, brightness }, isSettled)}
+            />
+            <Slider
+              name="Contrast"
+              min={0}
+              max={100}
+              value={levels.contrast}
+              {...change}
+              onValue={(contrast, isSettled) => setLevels({ ...levels, contrast }, isSettled)}
+            />
+            <button type="button" {...change} onClick={() => setLevels({ brightness: 0, contrast: 0 }, true)}>
+              Reset
+            </button>
+          </div>
+          <div className={styles.tools}>
+            <button
+              type="button"
+              {...change}
+              aria-label="-90, Rotate Left"
+              onClick={() => orient(turnedBy(settings, -90))}
+            >
+              -90
+            </button>
+            <button
+              type="button"
+              {...change}
+              aria-label="+90, Rotate Right"
+              onClick={() => orient(turnedBy(settings, 90))}
+            >
+              +90
+            </button>
+            <button type="button" {...change} onClick={() => orient(flippedOver(settings))}>
+              Flip
+            </button>
+            <hr />
+            <button type="button" aria-pressed={line !== null} onClick={line ? stopMeasuring : startMeasuring}>
+              Measure
+            </button>
+          </div>
+          {readOnlyReason && <span id={`${ids}reason`}>{readOnlyReason}</span>}
+        </div>
+      )}
       <div className={styles.stage}>
         {/* biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: it has keys of its own, and "application" lets them through */}
         <canvas
@@ -427,9 +434,27 @@ export function ImageViewer({ image, label, settings, onSettings, readOnlyReason
           </p>
         )}
       </div>
-      <p id={`${ids}facts`} className={styles.facts}>
-        {facts}
-      </p>
+      <div className={styles.foot}>
+        <p id={`${ids}facts`} className={styles.facts}>
+          {facts}
+        </p>
+        <div className={styles.zoom}>
+          <button type="button" onClick={showWhole}>
+            Fit
+          </button>
+          <button type="button" onClick={() => zoomBy(1 / matrix.scale)}>
+            100%
+          </button>
+          <hr />
+          <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / ZOOM_STEP)}>
+            −
+          </button>
+          <span className={styles.percent}>{`${percent}%`}</span>
+          <button type="button" aria-label="Zoom in" onClick={() => zoomBy(ZOOM_STEP)}>
+            +
+          </button>
+        </div>
+      </div>
       <p id={`${ids}keys`} hidden>
         Plus and minus zoom, Home shows the whole image, Shift with an arrow key moves it.
       </p>

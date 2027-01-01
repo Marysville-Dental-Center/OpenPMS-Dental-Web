@@ -1,35 +1,134 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* What lies on a picture or beside it. Not of tokens.css: these stand out on any X-ray, in any theme. A mount takes them from here
+   (onPicture.ts). Two are in TypeScript too: the ground in renderer.ts, a new line's color where it is saved. */
+.onPicture {
+  --picture-ground: #17181a;
+  --picture-text: #d5d8dd;
+  --picture-bar: #26282c;
+  --picture-bar-hover: #3c3f45;
+  --picture-stroke: #565a61;
+  --picture-chosen: #6ea0ff;
+  --picture-line: #a9c6ff;
+  --picture-edge: #000000;
+  --picture-number: #8b919b;
+}
+
 .viewer {
   display: flex;
   flex-direction: column;
   min-height: 0;
   height: 100%;
+  background: var(--picture-ground);
+  color: var(--picture-text);
+}
+
+.viewer :focus-visible {
+  outline-color: var(--picture-chosen);
+}
+
+.bar,
+.foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
 }
 
 .bar {
+  justify-content: center;
+}
+
+.foot {
+  justify-content: space-between;
+}
+
+/* Pills beside the picture, so that nothing of it is covered. Where there is no room for two in a row, the second goes below as a whole. */
+.tools,
+.zoom {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.5rem;
+  justify-content: center;
+  gap: 2px;
   padding: 0.25rem;
+  border: 1px solid var(--picture-bar-hover);
+  border-radius: 1.375rem;
+  background: var(--picture-bar);
+  color: var(--picture-text);
+}
+
+.zoom {
+  margin-left: auto;
+}
+
+.tools button,
+.zoom button {
+  min-width: calc(var(--control) - 0.25rem);
+  min-height: calc(var(--control) - 0.25rem);
+  padding: 0 0.6875rem;
+  border: 0;
+  border-radius: var(--corner-round);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tools button:hover,
+.zoom button:hover {
+  background: var(--picture-bar-hover);
+}
+
+.tools button[aria-pressed="true"] {
+  background: var(--picture-text);
+  color: var(--picture-ground);
+}
+
+.tools button[aria-disabled="true"] {
+  color: var(--picture-number);
+  cursor: default;
+}
+
+.tools hr,
+.zoom hr {
+  width: 1px;
+  height: 1.125rem;
+  margin: 0 0.25rem;
+  border: 0;
+  background: var(--picture-stroke);
+}
+
+.percent {
+  min-width: 3.25rem;
+  font-weight: var(--bold);
+  text-align: center;
 }
 
 .slider {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.375rem;
+  min-height: calc(var(--control) - 0.25rem);
+  padding: 0 0.5rem;
+}
+
+.slider input {
+  width: 5rem;
+  accent-color: var(--picture-chosen);
 }
 
 .slider output {
-  min-width: 2.5em;
+  min-width: 2.25em;
 }
 
 /* Dark and without a tint around an X-ray, whatever the theme: a bright frame makes the eye miss the dark grays. */
 .stage {
   position: relative;
   flex: 1;
-  min-height: 12rem;
-  background: #17181a;
+  min-height: 8rem;
+  background: var(--picture-ground);
 }
 
 .picture,
@@ -49,13 +148,8 @@
 
 .picture:focus-visible,
 .measuring:focus-visible {
-  outline: 3px solid #6ea0ff;
+  outline: 3px solid var(--picture-chosen);
   outline-offset: -3px;
-}
-
-/* A photo has no dark grays to miss, and a scanned letter would glare. */
-.plain {
-  background: none;
 }
 
 .content {
@@ -75,18 +169,18 @@
 .line,
 .lineEdge {
   fill: none;
-  stroke: #a9c6ff;
+  stroke: var(--picture-line);
   stroke-width: 2px;
 }
 
 .lineEdge {
-  stroke: #000;
+  stroke: var(--picture-edge);
   stroke-width: 5px;
 }
 
 .length {
-  fill: #a9c6ff;
-  stroke: #000;
+  fill: var(--picture-line);
+  stroke: var(--picture-edge);
   stroke-width: 4px;
   paint-order: stroke;
   font-family: inherit;
@@ -100,8 +194,8 @@
   place-content: center;
   margin: 0;
   padding: 1rem;
-  background: #17181a;
-  color: #fff;
+  background: var(--picture-ground);
+  color: var(--picture-text);
 }
 
 .facts {
@@ -120,7 +214,8 @@
 }
 
 @media (pointer: coarse) {
-  .bar button,
+  .tools button,
+  .zoom button,
   .slider,
   .slider input {
     min-width: 44px;

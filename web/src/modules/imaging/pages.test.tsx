@@ -141,7 +141,7 @@ test("categories, what is in them, and one document with its note and signature"
 
   fireEvent.click(item(/Bitewing right/));
   await screen.findByRole("heading", { name: /^Bitewing right/ });
-  expect(screen.getByRole("textbox", { name: "Note" }).textContent).toContain("between 3 and 4");
+  expect((await screen.findByRole("textbox", { name: "Note" })).textContent).toContain("between 3 and 4");
   await within(main()).findByText(/Not shown here yet: 1 drawing, 1 finding of the image analysis\./);
   await waitFor(() => expect(location.search).toBe("?document=912001"));
   await expectNoAxeFaults();
@@ -272,7 +272,7 @@ test("the viewer shows nothing of an image whose opening can't be entered", asyn
 test("the viewer's image goes when somebody selects another patient", async () => {
   start("/patients/912/images?document=912001");
   await screen.findByRole("heading", { name: /^Bitewing right/ });
-  fireEvent.click(screen.getByRole("link", { name: "Open by itself" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open large" }));
   await screen.findByRole("heading", { level: 1, name: "Bitewing right" }, { timeout: 5000 });
   await selectElsewhere(913);
   expect(main().textContent).not.toContain("Bitewing");
@@ -345,6 +345,10 @@ test("the next image of a mount is fetched ahead, then the one before, and neith
   await waitFor(() => expect(pictures).toEqual(["912717 opened "]));
 });
 
+const more = async () =>
+  fireEvent.click(await screen.findByRole("button", { name: "More for this image" }, { timeout: 5000 }));
+const download = () => screen.getByRole("menuitem", { name: /^Download/ });
+
 test("a download stands in the log before the file is given out, and without that nothing is", async () => {
   const given: string[] = [];
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
@@ -352,14 +356,15 @@ test("a download stands in the log before the file is given out, and without tha
   });
   const since = () => asked.splice(0).filter((one) => /audit|File$/.test(one));
   start("/images/912003");
-  const button = await screen.findByRole("button", { name: "Download" }, { timeout: 5000 });
+  await more();
   instead.set("/api/v1/audit/trail/Lines", { status: 503, code: "audit_unavailable" });
-  fireEvent.click(button);
+  fireEvent.click(download());
   await screen.findByText(/couldn't be entered in the log/);
   expect([since(), given]).toEqual([["POST /api/v1/audit/trail/Lines"], []]);
 
   instead.clear();
-  fireEvent.click(button);
+  await more();
+  fireEvent.click(download());
   await waitFor(() => expect(given).toEqual(["Invented912003.jpg"]));
   expect(since()).toEqual(["POST /api/v1/audit/trail/Lines", "GET /api/v1/documents/912003/File"]);
   await screen.findByText(/^Downloaded as it is stored/);
@@ -370,10 +375,10 @@ test("a download stands in the log before the file is given out, and without tha
 test("who may not export an image of that day can't download it, and hears why", async () => {
   permissions = [{ PermType: "ImageExport", DateLimit: "2026-12-31" }];
   start("/patients/912/images?document=912001");
-  await screen.findByText(/"Image Export" reaches only to what is dated after 12\/31\/2026/, {}, { timeout: 5000 });
-  const button = screen.getByRole("button", { name: "Download" });
-  expect(button.getAttribute("aria-disabled")).toBe("true");
-  fireEvent.click(button);
+  await more();
+  await screen.findByText(/"Image Export" reaches only to what is dated after 12\/31\/2026/);
+  expect(download().getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(download());
   expect(asked.some((one) => one.startsWith("POST /api/v1/audit"))).toBe(false);
 });
 
@@ -382,7 +387,7 @@ test("the patient is opened once by the list, once by the viewer, and not by eac
   start("/patients/912/images?document=912001");
   await tree();
   expect(openings()).toBe(1);
-  fireEvent.click(await screen.findByRole("link", { name: "Open by itself" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Open large" }));
   await screen.findByRole("heading", { level: 1, name: "Bitewing right" }, { timeout: 5000 });
   await waitFor(() => expect(openings()).toBe(2));
   cleanup();
@@ -394,7 +399,7 @@ test("the patient is opened once by the list, once by the viewer, and not by eac
     await screen.findByRole("application", { name: new RegExp(`^Full mouth ${number}`) });
   }
   expect(openings()).toBe(1);
-  fireEvent.click(screen.getByRole("link", { name: "The whole mount" }));
+  fireEvent.click(screen.getByRole("button", { name: "The whole mount" }));
   await tree();
   await waitFor(() => expect(openings()).toBe(2));
 });

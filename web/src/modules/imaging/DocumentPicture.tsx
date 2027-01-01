@@ -10,6 +10,7 @@ import type { Turn } from "../../ui/image-viewer/geometry";
 import { ImageViewer, type ViewSettings } from "../../ui/image-viewer/ImageViewer";
 import type { ViewerImage } from "../../ui/image-viewer/image";
 import { spacingOfScale } from "../../ui/image-viewer/measure";
+import { onPicture } from "../../ui/image-viewer/onPicture";
 import { ZoomView } from "../../ui/image-viewer/ZoomView";
 import { Empty, Failed } from "../../ui/States";
 import { dayOf } from "./categories";
@@ -25,7 +26,13 @@ export const nameOfDocument = ({ Document }: Pick<View, "Document">): string =>
   [Document.Description || "Image", shortDate(dayOf(Document))].filter(Boolean).join(", ");
 
 /** One image at its full depth. Whoever uses it gives a `key` for each image. */
-export function DocumentPicture({ view }: { view: View }) {
+export function DocumentPicture({
+  view,
+  isSmall = false,
+}: {
+  view: View /** Beside the list, where the picture needs the room. */;
+  isSmall?: boolean;
+}) {
   const { Document: document } = view;
   const full = useOpened(view);
   const label = nameOfDocument(view);
@@ -48,7 +55,7 @@ export function DocumentPicture({ view }: { view: View }) {
     );
   }
   if (full.is === "here" && full.value.is === "gray")
-    return <Gray view={view} image={full.value.image} label={label} />;
+    return <Gray view={view} isSmall={isSmall} image={full.value.image} label={label} />;
   const color = full.is === "here" && full.value.is === "color" ? full.value.picture : null;
   const notes = notShownOf(view, false);
   if (color && Math.max(color.width, color.height) > LARGEST)
@@ -56,7 +63,7 @@ export function DocumentPicture({ view }: { view: View }) {
   return (
     <div className={styles.picture}>
       <Notes notes={notes} />
-      <div className={styles.stage}>
+      <div className={`${styles.stage} ${onPicture}`}>
         {color ? (
           <ZoomView size={shownSize(color, document)} label={label}>
             <Placed picture={color} document={document} />
@@ -100,7 +107,7 @@ function storedLook({ WindowingMin = 0, WindowingMax = 0, IsFlipped, DegreesRota
   } satisfies ViewSettings;
 }
 
-function Gray({ view, image, label }: { view: View; image: ViewerImage; label: string }) {
+function Gray({ view, image, label, isSmall }: { view: View; image: ViewerImage; label: string; isSmall: boolean }) {
   const stored = storedLook(view.Document);
   const version = JSON.stringify(stored);
   const [changed, setChanged] = useState<{ from: string; settings: ViewSettings } | null>(null);
@@ -122,10 +129,11 @@ function Gray({ view, image, label }: { view: View; image: ViewerImage; label: s
           Changed for looking only. Nothing is saved.
         </Bar>
       )}
-      <div className={styles.stage}>
+      <div className={`${styles.stage} ${onPicture}`}>
         <ImageViewer
           image={shown}
           label={label}
+          isPlain={isSmall}
           settings={settings}
           onSettings={(next) => setChanged({ from: version, settings: next })}
         />

@@ -5,25 +5,25 @@ import { useCanGoBack, useRouter } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import type { PageProps } from "../../../app/built";
-import { Link } from "../../../app/Link";
+import { prefOf, useLists } from "../../../app/lists";
 import { PatientHeader } from "../../../app/PatientHeader";
 import { useSidePanel } from "../../../app/panel";
 import { usePatient } from "../../../app/patient";
 import { SelectPatient } from "../../../app/SelectPatient";
 import { Button } from "../../../ui/Button";
+import { PageHead } from "../../../ui/Card";
 import { shortDate } from "../../../ui/dates";
 import { useKeys } from "../../../ui/keys";
 import { Empty, Loading } from "../../../ui/States";
 import { fileKindOf } from "../answers";
 import { dayOf } from "../categories";
-import { Download } from "../Download";
 import { fullPicture, type Shown } from "../full";
 import { DocumentContent } from "../Item";
+import { MoreOf } from "../ItemHead";
 import { partsOf } from "../layout";
 import { NoteAndSignature } from "../NoteAndSignature";
 import { Query } from "../Query";
 import { teethWords } from "../teeth";
-import { WithLists } from "../WithLists";
 import styles from "./viewer.module.css";
 
 /** The image to which somebody has just gone within a mount. Each has a page of its own, but the patient was opened with the first. */
@@ -117,6 +117,11 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const { Document: document, Place } = view;
+  const { lists } = useLists("Prefs");
+  const teeth =
+    document.ToothNumbers &&
+    lists &&
+    teethWords(document.ToothNumbers, Number(prefOf(lists.Prefs, "UseInternationalToothNumbers")) || 0);
   const list = `/patients/${patNum}/images?${Place ? `mount=${Place.MountNum}` : `document=${document.DocNum}`}`;
   useKeys([
     {
@@ -127,24 +132,28 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
   ]);
   return (
     <div className={styles.page}>
-      <div className={styles.line}>
-        <h1>{document.Description || "Image"}</h1>
+      <PageHead
+        title={document.Description || "Image"}
+        about={[document.DateCreated && `Taken ${shortDate(dayOf(document))}`, teeth].filter(Boolean).join(" · ")}
+        actions={
+          <>
+            <Button onPress={() => router.history.push(list)}>{Place ? "The whole mount" : "All images"}</Button>
+            <MoreOf view={view} />
+          </>
+        }
+      >
         {Place && (
           <Query name="getMountView" inputs={{ Path: { MountNum: Place.MountNum } }} patNum={patNum}>
             {(mount) => <InMount mount={mount} patNum={patNum} view={view} />}
           </Query>
         )}
-        <span>{document.DateCreated && `Taken ${shortDate(dayOf(document))}`}</span>
-        {document.ToothNumbers && (
-          <WithLists>{(lists) => <span>{teethWords(document.ToothNumbers, lists.toothNumbers)}</span>}</WithLists>
-        )}
-        <Link to={list}>{Place ? "The whole mount" : "All images"}</Link>
-        <Download view={view} />
+      </PageHead>
+      <div className={styles.card}>
+        <div className={styles.large}>
+          <DocumentContent view={view} />
+        </div>
+        <NoteAndSignature view={view} />
       </div>
-      <div className={styles.large}>
-        <DocumentContent view={view} />
-      </div>
-      <NoteAndSignature view={view} />
     </div>
   );
 }

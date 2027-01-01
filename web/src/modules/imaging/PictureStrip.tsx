@@ -3,7 +3,6 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, type MouseEvent, useCallback, useEffect, useId, useRef } from "react";
 import { shortDate } from "../../ui/dates";
 import { remInPixels } from "../../ui/grid/useRowHeight";
-import { Icon } from "../../ui/Icon";
 import { Empty } from "../../ui/States";
 import { type ImageRow, keyOf, kindOf } from "./answers";
 import { dayOf } from "./categories";
@@ -29,7 +28,7 @@ export interface PictureStripProps {
 }
 
 /** An item and the gap behind it, in rem. */
-const STEP = 8.5;
+const STEP = 5.75;
 
 /** Images as small pictures in a row. Arrow keys choose, Enter opens. Only those near the view are made, however many there are. */
 export function PictureStrip(props: PictureStripProps) {
@@ -131,15 +130,10 @@ function Strip({ label, rows, chosen, onChoose, onOpen, onMenu, loadPicture }: P
             >
               <RowPicture row={row} loadPicture={loadPicture} />
               <span className={styles.words}>{row.Description || "No description"}</span>
-              <span className={styles.about}>
-                {shortDate(dayOf(row))}
-                <span className="only-read">, {kindOf(row)}</span>
-                {row.IsSigned && (
-                  <>
-                    <Icon name="edit" />
-                    <span className="only-read">, signed</span>
-                  </>
-                )}
+              <span className="only-read">
+                {[shortDate(dayOf(row)), kindOf(row), row.IsSigned && "signed"]
+                  .filter(Boolean)
+                  .map((one) => `, ${one}`)}
               </span>
             </div>
           );

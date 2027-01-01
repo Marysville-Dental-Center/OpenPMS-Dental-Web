@@ -94,7 +94,7 @@ test("an image beside the mount stands the right way around, and uncropped", asy
       .getByRole("option", { name: /Retake: slot 2/ })
       .querySelector("image")
       ?.getAttribute("transform"),
-  ).toBe("matrix(-0.225 0 0 -0.225 180 135)");
+  ).toBe("matrix(-0.105 0 0 -0.105 84 49)");
 });
 
 test("the keys go by number and by place, and open what there is", () => {

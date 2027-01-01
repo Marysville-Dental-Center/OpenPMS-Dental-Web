@@ -6,12 +6,12 @@ import { useTell } from "../../app/notice";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
-import { Button } from "../../ui/Button";
+import type { MenuEntry } from "../../ui/Menu";
 import { fileKindOf } from "./answers";
 import { dayOf } from "./categories";
 
 /** Gives somebody the file as it is stored. It leaves the program by this, so it stands in the log before anything is given out. */
-export function Download({ view }: { view: Schemas["DocumentView"] }) {
+export function useDownload(view: Schemas["DocumentView"]): MenuEntry | null {
   const { Document: document, Place } = view;
   const { missing } = useRights();
   const { save: enter } = useSave("logAuditLines");
@@ -53,16 +53,13 @@ export function Download({ view }: { view: Schemas["DocumentView"] }) {
       })
       .finally(() => setBusy(false));
   };
-  return (
-    <Button
-      kind="subtle"
-      busy={isBusy}
-      onPress={press}
-      {...missing("ImageExport", { day: dayOf(document) || undefined })}
-    >
-      Download
-    </Button>
-  );
+  const needed = missing("ImageExport", { day: dayOf(document) || undefined });
+  return {
+    text: "Download",
+    onSelect: press,
+    ...needed,
+    ...(isBusy && !needed.needs && !needed.why && { why: "It is on its way." }),
+  };
 }
 
 function give(file: Blob, name: string) {

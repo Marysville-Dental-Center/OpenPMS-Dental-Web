@@ -3,13 +3,11 @@
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { Schemas } from "../../api/types";
-import { Link } from "../../app/Link";
 import { troubleOf } from "../../app/problems";
 import { Bar } from "../../ui/Bar";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { fileKindOf } from "./answers";
 import { DocumentPicture, nameOfDocument } from "./DocumentPicture";
-import { Download } from "./Download";
 import styles from "./Item.module.css";
 import { MountLayout } from "./MountLayout";
 import { NoteAndSignature } from "./NoteAndSignature";
@@ -34,13 +32,8 @@ export function ChosenDocument({ patNum, docNum }: { patNum: number; docNum: num
           <NotHere />
         ) : (
           <div className={styles.item}>
-            <div className={styles.head}>
-              <h2>{nameOfDocument(view)}</h2>
-              {fileKindOf(view.Document) === "picture" && <Link to={`/images/${docNum}`}>Open by itself</Link>}
-              <Download view={view} />
-            </div>
             <div className={styles.large}>
-              <DocumentContent view={view} />
+              <DocumentContent view={view} isSmall />
             </div>
             <NoteAndSignature view={view} />
           </div>
@@ -51,7 +44,7 @@ export function ChosenDocument({ patNum, docNum }: { patNum: number; docNum: num
 }
 
 /** The file of a document, whatever it is. */
-export function DocumentContent({ view }: { view: Schemas["DocumentView"] }) {
+export function DocumentContent({ view, isSmall = false }: { view: Schemas["DocumentView"]; isSmall?: boolean }) {
   const { Document: document } = view;
   const kind = fileKindOf(document);
   if (view.IsNoteFile)
@@ -68,7 +61,7 @@ export function DocumentContent({ view }: { view: Schemas["DocumentView"] }) {
         <p>The document names no file.</p>
       </Empty>
     );
-  if (kind === "picture") return <DocumentPicture key={document.DocNum} view={view} />;
+  if (kind === "picture") return <DocumentPicture key={document.DocNum} view={view} isSmall={isSmall} />;
   if (kind === "pdf") return <Pdf key={`${document.DocNum} ${document.FileName}`} view={view} />;
   return (
     <Empty title="Not shown here yet">
@@ -128,9 +121,6 @@ export function ChosenMount({
           <NotHere />
         ) : (
           <div className={styles.item}>
-            <div className={styles.head}>
-              <h2>{mount.Mount.Description || "Mount"}</h2>
-            </div>
             {mount.Drawings.length > 0 && (
               <Bar kind="warning">
                 Not shown here yet: what is drawn or was found on this mount ({mount.Drawings.length}). The Windows app

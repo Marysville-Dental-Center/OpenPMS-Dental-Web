@@ -10,21 +10,24 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-}
-
-.line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-4);
-  padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--stroke);
+  padding: 0 var(--page-side) 1.25rem;
 }
 
 .steps {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
 }
 
 .large {

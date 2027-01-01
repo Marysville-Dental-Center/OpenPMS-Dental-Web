@@ -65,11 +65,11 @@ test("names the picture and says what is shown", async () => {
 
 test("turns and flips as the Windows app stores it", () => {
   render(<Page />);
-  press("Rotate Right");
+  press("+90, Rotate Right");
   expect(settings()).toMatchObject({ turn: 90, flipped: false });
   press("Flip");
   expect(settings()).toMatchObject({ turn: 270, flipped: true });
-  press("Rotate Left");
+  press("-90, Rotate Left");
   expect(settings()).toMatchObject({ turn: 180, flipped: true });
   expect(screen.getAllByRole("status").at(-1)?.textContent).toBe("turned 180° clockwise, flipped");
 });

@@ -12,7 +12,7 @@ export function NoteAndSignature({ view }: { view: Schemas["DocumentView"] }) {
   return (
     <section className={styles.both} aria-label="Note and signature">
       {/* A field, as the keyboard can reach a long note in it, and as its text can be copied */}
-      {Note && <textarea readOnly aria-label="Note" className={styles.note} value={Note} rows={3} />}
+      {Note && <textarea readOnly aria-label="Note" className={styles.note} value={Note} rows={2} />}
       {Signature && <Signed docNum={DocNum} version={view.ETag} />}
     </section>
   );

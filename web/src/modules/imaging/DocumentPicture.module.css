@@ -9,7 +9,8 @@
 .stage {
   position: relative;
   flex: 1;
-  min-height: 12rem;
+  min-height: 8rem;
+  background: var(--picture-ground);
 }
 
 .loading {

@@ -98,22 +98,8 @@ export function ZoomView({ size, label, children }: { size: Size; label: string;
   }
 
   return (
-    <section className={styles.viewer} aria-label={label}>
-      <div className={styles.bar}>
-        <button type="button" onClick={showWhole}>
-          Fit
-        </button>
-        <button type="button" onClick={() => zoomBy(1 / scale)}>
-          100%
-        </button>
-        <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / ZOOM_STEP)}>
-          -
-        </button>
-        <button type="button" aria-label="Zoom in" onClick={() => zoomBy(ZOOM_STEP)}>
-          +
-        </button>
-      </div>
-      <div className={`${styles.stage} ${styles.plain}`}>
+    <section className={`${styles.viewer} ${styles.onPicture}`} aria-label={label}>
+      <div className={styles.stage}>
         <div
           ref={stage}
           className={styles.picture}
@@ -147,9 +133,27 @@ export function ZoomView({ size, label, children }: { size: Size; label: string;
           )}
         </div>
       </div>
-      <p id={`${ids}facts`} className={styles.facts}>
-        {`${size.width} × ${size.height} · zoom ${Math.round(100 * scale)}%`}
-      </p>
+      <div className={styles.foot}>
+        <p id={`${ids}facts`} className={styles.facts}>
+          {`${size.width} × ${size.height} · zoom ${Math.round(100 * scale)}%`}
+        </p>
+        <div className={styles.zoom}>
+          <button type="button" onClick={showWhole}>
+            Fit
+          </button>
+          <button type="button" onClick={() => zoomBy(1 / scale)}>
+            100%
+          </button>
+          <hr />
+          <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / ZOOM_STEP)}>
+            −
+          </button>
+          <span className={styles.percent}>{`${Math.round(100 * scale)}%`}</span>
+          <button type="button" aria-label="Zoom in" onClick={() => zoomBy(ZOOM_STEP)}>
+            +
+          </button>
+        </div>
+      </div>
       <p id={`${ids}keys`} hidden>
         Plus and minus zoom, Home shows the whole image, Shift with an arrow key moves it.
       </p>
