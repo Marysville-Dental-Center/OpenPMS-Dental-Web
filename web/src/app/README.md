@@ -42,6 +42,9 @@ The frame around every page: addresses, session, search, the selected patient. I
 | `useDecisions(PatNum)` in `decisions.tsx`                      | Decision support: `await mayGoOn([{ Kind: "Problem", … }], "Add")` shows the practice's rules that hold, before something is saved                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `usePrintSheets()` in `sheets/`                                | Puts on paper what `fillSheet` or `fillSheets` has filled, each on a page of its own. `NotPrinted` says why it couldn't, as with a layout that can't be drawn yet                                                                                                                                                                                                                                                                                                                                                                                                           |
 
+**The same again after a lost answer** is what was sent, not what the page would send now. A page that reads the record anew in between and builds the save from what it read makes another save of it, with another
+key. So keep what was sent until it is answered, and send that.
+
 **For a patient's hands** (`InHand`) the web server holds the session, so the button needs `{...handOverBlocked(session)}`. `saves` names what the
 patient may do, one of them and once, and `reads` what the children read. It ends after 30 minutes at the latest. Everything else that the page below asks by itself waits until the staff is back.
 
