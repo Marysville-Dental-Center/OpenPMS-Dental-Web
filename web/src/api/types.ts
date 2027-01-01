@@ -745,9 +745,11 @@ export interface Schemas {
   ProviderUsersCreated: { Items: Array<{ ProvNum: number; UserNum: number; UserName: string }> };
   ProviderWhole: { Provider: Schemas["Provider"]; Defaults: Schemas["ProviderNumbers"]; ProviderClinics: Array<Schemas["ProviderClinicNumbers"]>; IsAllClinics: boolean; IsNoClinic: boolean; ClinicNums: Array<number>; Idents: Array<Schemas["ProviderIdentItem"]>; User: null | { UserNum: number; UserName: string } };
   Reactivation: { ReactivationNum?: number; PatNum?: number | null; ReactivationStatus?: number | null; ReactivationNote?: string; DoNotContact?: boolean };
+  ReactivationCreate: { PatNum: number | null; ReactivationStatus?: number | null; ReactivationNote?: string; DoNotContact?: boolean };
   ReactivationList: { Items: Array<Schemas["Reactivation"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   ReactivationListRow: { PatNum: number; LName: string; FName: string; MiddleI: string; Preferred: string; Birthdate?: string | null; AgeYears: number | null; PatStatus: Schemas["PatientStatus"]; Guarantor: number; GuarantorLName?: string; GuarantorFName?: string; GuarantorPreferred: string; GuarantorEmail?: string; DateLastSeen: string | null; PriProv?: number | null; ClinicNum?: number | null; SiteNum?: number | null; BillingType?: number | null; NumContacts: number; DateTimeLastContact: string | null; HmPhone?: string; WkPhone?: string; WirelessPhone?: string; Email?: string; PreferRecallMethod?: Schemas["ContactMethod"]; TxtMsgOk?: Schemas["YN"]; Language?: string; ReactivationNum: number | null; ReactivationStatus?: number | null; ReactivationNote?: string; DoNotContact?: boolean; ETag: string | null; PatientAddress?: Schemas["RecallListAddress"]; GuarantorAddress?: Schemas["RecallListAddress"] };
   ReactivationListRowList: { Items: Array<Schemas["ReactivationListRow"]>; Next: Schemas["NextLink"]; Count: number; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
+  ReactivationUpdate: { ReactivationStatus?: number | null; ReactivationNote?: string; DoNotContact?: boolean };
   Recall: { RecallNum?: number; PatNum?: number | null; DateDueCalc?: string | null; DateDue?: string | null; DatePrevious?: string | null; RecallInterval?: Schemas["Interval"]; RecallStatus?: number | null; Note?: string; IsDisabled?: boolean; DateTStamp?: string | null; RecallTypeNum?: number | null; DisableUntilBalance?: number; DisableUntilDate?: string | null; DateScheduled?: string | null; Priority?: Schemas["RecallPriority"]; TimePatternOverride?: string };
   RecallListAddress: { Address: string; Address2: string; City: string; State: string; Zip: string; ClinicNum: number | null; Language: string };
   RecallListRow: { RecallNum: number; PatNum: number; Guarantor?: number; LName?: string; FName?: string; Preferred?: string; MiddleI?: string; Language?: string; Birthdate?: string | null; AgeYears?: number | null; BillingType?: number | null; GuarantorLName?: string; GuarantorFName?: string; GuarantorEmail?: string; FamilyDateDue?: string | null; CarrierNames?: Array<string>; RecallTypeNum: number; RecallInterval?: Schemas["Interval"]; DateDue: string | null; DatePrevious?: string | null; RecallStatus?: number | null; Note?: string; Priority?: Schemas["RecallPriority"]; NumReminders?: number; DateLastReminder?: string | null; HmPhone?: string; WkPhone?: string; WirelessPhone?: string; Email?: string; PreferRecallMethod?: Schemas["ContactMethod"]; TxtMsgOk?: Schemas["YN"]; ClinicNum?: number | null; DateScheduled?: string | null; ETag: string; PatientAddress?: Schemas["RecallListAddress"]; GuarantorAddress?: Schemas["RecallListAddress"] };
@@ -1123,6 +1125,7 @@ export interface Operations {
   createProcedureGroupNote: { Body: Schemas["ProcedureGroupNoteNew"]; Answer: Schemas["ProcedureGroupNote"] };
   createProcedures: { Body: { PatNum: number; Source?: "Chart" | "TreatmentPlan" | "Dictation" | "QuickCharge" | "SalesTax" | "Screening" | "RepeatingCharge" | "Hl7" | "OrthoAuto" | "Appointment"; AptDate?: string | null; SalesTaxProcNums?: Array<number>; TreatPlanNums?: Array<number>; TeethSelected?: Array<string>; MultiVisitGroups?: Array<Array<number>>; IsDraft?: boolean; Entries: Array<Schemas["ProcedureEntry"]>; Edited?: Schemas["ProcedureEntryEdited"]; EditedEntries?: Array<Schemas["ProcedureEntryEdited"]> }; Answer: Schemas["ProceduresWritten"] };
   createProviderUsers: { Body: { UserGroupNums: Array<number>; Items: Array<{ ProvNum: number; PasswordHash?: Schemas["UserodPasswordHash"]; IsStrong?: boolean }> }; Answer: Schemas["ProviderUsersCreated"] };
+  createReactivation: { Body: Schemas["ReactivationCreate"]; Answer: Schemas["Reactivation"] };
   createRecallAppointment: { Body: { PatNum: number; RecallNum?: number | null; AptDateTime?: string | null; Op?: number | null; FitPlace?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   createRecallType: { Body: Schemas["RecallTypeCreate"]; Answer: Schemas["RecallType"] };
   createRxPat: { Body: Schemas["RxPatNew"]; Answer: Schemas["RxPat"] };
@@ -1177,6 +1180,7 @@ export interface Operations {
   deleteProcedure: { Path: { ProcNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteProcedureGroupNote: { Path: { ProcNum: number }; Query?: { Invalidate?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteProcedures: { Body: { ProcNums: Array<number>; Source: "Chart" | "TreatmentPlan" | "Appointment"; AptNum?: number; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresDeleted"] };
+  deleteReactivation: { Path: { ReactivationNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteRecallTypeRecalls: { Path: { RecallTypeNum: number }; Answer: { RecallsDeleted: number } };
   deleteRxPat: { Path: { RxNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteSheet: { Path: { SheetNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1295,6 +1299,7 @@ export interface Operations {
   getProcedureEditData: { Path: { ProcNum: number }; Answer: Schemas["ProcedureEditData"] };
   getProcedureGroupNote: { Path: { ProcNum: number }; Answer: Schemas["ProcedureGroupNoteWindow"] };
   getProviderWhole: { Path: { ProvNum: number }; Answer: Schemas["ProviderWhole"] };
+  getReactivation: { Path: { ReactivationNum: number }; Answer: Schemas["Reactivation"] };
   getRecallSynchProgress: { Answer: Schemas["RecallSynchProgress"] };
   getRecallType: { Path: { RecallTypeNum: number }; Answer: Schemas["RecallType"] };
   getRecallUndoCount: { Query: { Date: string }; Answer: Schemas["CommlogUndoCount"] };
@@ -1611,6 +1616,7 @@ export interface Operations {
   updateProcedureCode: { Path: { CodeNum: number }; Body: Schemas["ProcedureCodeUpdate"]; Answer: Schemas["ProcedureCode"] };
   updateProcedureGroupNote: { Path: { ProcNum: number }; Body: Schemas["ProcedureGroupNoteSave"]; Answer: Schemas["ProcedureGroupNote"] };
   updateProcedures: { Body: { ProcNums: Array<number>; ProcDate?: string; ProvNum?: number; ClinicNum?: number; Source?: "EditAll" | "EditClaim"; PlaceService?: Schemas["PlaceOfService"]; Prosthesis?: "I" | "R"; DateOriginalProsth?: string | null; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
+  updateReactivation: { Path: { ReactivationNum: number }; Body: Schemas["ReactivationUpdate"]; Answer: Schemas["Reactivation"] };
   updateRecallType: { Path: { RecallTypeNum: number }; Body: Schemas["RecallTypeUpdate"]; Answer: Schemas["RecallType"] };
   updateRepeatChargeAmounts: { Body: { ProcCode: string; ChargeAmt: number; NewChargeAmt: number; SuperFamilyHead?: number | null; DateStartFrom?: string | null; Which?: "Enabled" | "Disabled" | "Both"; PreviewOnly?: boolean }; Answer: Schemas["RepeatChargeAmountsChanged"] };
   updateRxPat: { Path: { RxNum: number }; Body: Schemas["RxPatUpdate"]; Answer: Schemas["RxPat"] };
@@ -1724,6 +1730,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createProcedureGroupNote: ["POST", "/procedurelogs/GroupNote"],
   createProcedures: ["POST", "/procedurelogs/Batch"],
   createProviderUsers: ["POST", "/userods/CreateForProviders"],
+  createReactivation: ["POST", "/reactivations"],
   createRecallAppointment: ["POST", "/appointments/Recall"],
   createRecallType: ["POST", "/recalltypes"],
   createRxPat: ["POST", "/rxpats"],
@@ -1778,6 +1785,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteProcedure: ["DELETE", "/procedurelogs/{ProcNum}"],
   deleteProcedureGroupNote: ["DELETE", "/procedurelogs/{ProcNum}/GroupNote"],
   deleteProcedures: ["POST", "/procedurelogs/Remove"],
+  deleteReactivation: ["DELETE", "/reactivations/{ReactivationNum}"],
   deleteRecallTypeRecalls: ["POST", "/recalltypes/{RecallTypeNum}/DeleteRecalls"],
   deleteRxPat: ["DELETE", "/rxpats/{RxNum}"],
   deleteSheet: ["DELETE", "/sheets/{SheetNum}"],
@@ -1896,6 +1904,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getProcedureEditData: ["GET", "/procedurelogs/{ProcNum}/EditData"],
   getProcedureGroupNote: ["GET", "/procedurelogs/{ProcNum}/GroupNote"],
   getProviderWhole: ["GET", "/providers/{ProvNum}/Whole"],
+  getReactivation: ["GET", "/reactivations/{ReactivationNum}"],
   getRecallSynchProgress: ["GET", "/recalls/SynchAll"],
   getRecallType: ["GET", "/recalltypes/{RecallTypeNum}"],
   getRecallUndoCount: ["GET", "/commlogs/RecallUndoCount"],
@@ -2212,6 +2221,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateProcedureCode: ["PUT", "/procedurecodes/{CodeNum}"],
   updateProcedureGroupNote: ["POST", "/procedurelogs/{ProcNum}/GroupNote"],
   updateProcedures: ["POST", "/procedurelogs/EditAll"],
+  updateReactivation: ["PUT", "/reactivations/{ReactivationNum}"],
   updateRecallType: ["PUT", "/recalltypes/{RecallTypeNum}"],
   updateRepeatChargeAmounts: ["POST", "/repeatcharges/ChangeAmounts"],
   updateRxPat: ["PUT", "/rxpats/{RxNum}"],

@@ -87,6 +87,7 @@ POST	/procedurecodes	createProcedureCode	save
 POST	/procedurelogs/GroupNote	createProcedureGroupNote	save
 POST	/procedurelogs/Batch	createProcedures	save
 POST	/userods/CreateForProviders	createProviderUsers	save
+POST	/reactivations	createReactivation	save
 POST	/appointments/Recall	createRecallAppointment	save
 POST	/recalltypes	createRecallType	save
 POST	/rxpats	createRxPat	save
@@ -141,6 +142,7 @@ DELETE	/proctps/{ProcTPNum}	deleteProcTP	save
 DELETE	/procedurelogs/{ProcNum}	deleteProcedure	save
 DELETE	/procedurelogs/{ProcNum}/GroupNote	deleteProcedureGroupNote	save
 POST	/procedurelogs/Remove	deleteProcedures	save
+DELETE	/reactivations/{ReactivationNum}	deleteReactivation	save
 POST	/recalltypes/{RecallTypeNum}/DeleteRecalls	deleteRecallTypeRecalls	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
 DELETE	/sheets/{SheetNum}	deleteSheet	save
@@ -259,6 +261,7 @@ GET	/procedurecodes/{CodeNum}/Whole	getProcedureCodeWhole	read
 GET	/procedurelogs/{ProcNum}/EditData	getProcedureEditData	read
 GET	/procedurelogs/{ProcNum}/GroupNote	getProcedureGroupNote	read
 GET	/providers/{ProvNum}/Whole	getProviderWhole	read
+GET	/reactivations/{ReactivationNum}	getReactivation	read
 GET	/recalls/SynchAll	getRecallSynchProgress	read
 GET	/recalltypes/{RecallTypeNum}	getRecallType	read
 GET	/commlogs/RecallUndoCount	getRecallUndoCount	read
@@ -575,6 +578,7 @@ PUT	/proctps/{ProcTPNum}	updateProcTP	save
 PUT	/procedurecodes/{CodeNum}	updateProcedureCode	save
 POST	/procedurelogs/{ProcNum}/GroupNote	updateProcedureGroupNote	save
 POST	/procedurelogs/EditAll	updateProcedures	save
+PUT	/reactivations/{ReactivationNum}	updateReactivation	save
 PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save
 POST	/repeatcharges/ChangeAmounts	updateRepeatChargeAmounts	save
 PUT	/rxpats/{RxNum}	updateRxPat	save

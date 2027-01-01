@@ -18,7 +18,7 @@ import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { narrow, upright, useMedia } from "../../../app/useMedia";
 import { Bar } from "../../../ui/Bar";
-import { Button, blockedText } from "../../../ui/Button";
+import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { type Day, dayWords, shortDate, timeText, useToday } from "../../../ui/dates";
 import type { Arrangement, Column } from "../../../ui/grid/arrange";
@@ -28,6 +28,7 @@ import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Segments } from "../../../ui/Segments";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import { minutesOf } from "../book/answers";
+import { ReactivationPanel } from "../recall/ReactivationPanel";
 import { RecallFilters } from "../recall/RecallFilters";
 import {
   addressFor,
@@ -50,11 +51,22 @@ import {
   wayText,
 } from "../recall/rows";
 import { type Marked, StatusPanel } from "../recall/StatusPanel";
+import { UndoDialog } from "../recall/UndoDialog";
+import { useMail } from "../recall/useMail";
 import styles from "./lists.module.css";
 
 const none: readonly never[] = [];
 const partNames: Readonly<Record<Part, string>> = { due: "Due", reminded: "Reminded", reactivation: "Reactivation" };
-const named = ["Prefs", "Defs", "RecallTypes", "DisplayFields", "Providers"] as const;
+const named = [
+  "Prefs",
+  "Defs",
+  "RecallTypes",
+  "DisplayFields",
+  "Providers",
+  "Clinics",
+  "LanguagePats",
+  "EmailAddresses",
+] as const;
 type Named = NonNullable<ReturnType<typeof useLists<(typeof named)[number]>>["lists"]>;
 
 export default function Recall() {
@@ -87,6 +99,7 @@ export default function Recall() {
   const total = answer.data?.data.Count ?? 0;
   const count = countOf(part, filter, prefs, today);
   const short = (day: Day | null) => (day ? dayWords(day, today) : "");
+  const [isUndoing, setUndoing] = useState(false);
   const range =
     filter.from && filter.to
       ? `${short(filter.from)} – ${short(filter.to)}`
@@ -97,6 +110,7 @@ export default function Recall() {
           : "all dates";
   return (
     <div className={styles.page}>
+      {isUndoing && <UndoDialog onClose={() => setUndoing(false)} />}
       <PageHead
         title="Recall"
         actions={
@@ -127,7 +141,16 @@ export default function Recall() {
             <MenuButton
               icon="more"
               iconOnly
-              entries={["Labels", "Postcards", "Report"].map((text) => ({ text, why: later, onSelect: () => {} }))}
+              entries={[
+                ...["Labels", "Postcards", "Report"].map((text) => ({ text, why: later, onSelect: () => {} })),
+                "line" as const,
+                {
+                  text: "Undo",
+                  note: "Deletes the commlogs of the reminders of one day",
+                  ...missing("SecurityAdmin"),
+                  onSelect: () => setUndoing(true),
+                },
+              ]}
             >
               More for the recall list
             </MenuButton>
@@ -209,6 +232,8 @@ function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | null }>({
   isOld,
   menu,
   actions,
+  email,
+  onOpen,
   empty,
 }: {
   label: string;
@@ -218,6 +243,10 @@ function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | null }>({
   isOld: boolean;
   menu: (rows: readonly Row[]) => MenuEntries;
   actions?: (rows: readonly Row[]) => ReactNode;
+  /** Of those that can be written to: how many it is for when none are marked. */
+  email?: { count: number; why: Blocked; run: (marked: readonly Row[]) => Promise<void> };
+  /** Otherwise the family's page opens, where the recalls and their edit stand. */
+  onOpen?: (row: Row) => void;
   empty: string;
 }) {
   const [arrangement, setArrangement] = useState<Arrangement>({});
@@ -234,6 +263,7 @@ function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | null }>({
     if (!last) return [];
     return [
       ...menu(chosen),
+      ...(email ? [{ text: "Email", ...email.why, onSelect: () => void email.run(chosen) }] : []),
       "line",
       { text: "Select Patient", onSelect: () => void select(last.PatNum) },
       { text: "Go to Family", ...missing("FamilyModule"), onSelect: () => go("family", last) },
@@ -242,36 +272,70 @@ function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | null }>({
     ];
   };
   return (
-    <div className={styles.list} aria-busy={isOld}>
-      <Grid
-        label={label}
-        rows={rows}
-        columns={columns}
-        rowKey={rowKey}
-        selection="many"
-        hasChecks
-        selected={selected}
-        onSelect={setSelected}
-        arrangement={arrangement}
-        onArrange={setArrangement}
-        rowLook={(row) => (!isAlone && row.Guarantor === family ? { strip: "#c0262d" } : undefined)}
-        // The recalls and their edit stand on the family's page.
-        onOpen={(row) => go("family", row)}
-        menu={all}
-        {...(actions && {
-          actions: (chosen: readonly Row[]) => (
-            <>
-              {actions(chosen)}
-              <MenuButton icon="more" iconOnly entries={all(chosen)}>
-                More for the selected rows
-              </MenuButton>
-            </>
-          ),
-        })}
-        empty={empty}
-      />
-    </div>
+    <>
+      {email && (
+        <div className={styles.tools}>
+          <Button icon="mail" {...email.why} onPress={() => void email.run([])}>
+            {`Email: ${email.count}`}
+          </Button>
+          <span className={styles.quiet}>Those without a status who want it so. Or mark the rows yourself.</span>
+        </div>
+      )}
+      <div className={styles.list} aria-busy={isOld}>
+        <Grid
+          label={label}
+          rows={rows}
+          columns={columns}
+          rowKey={rowKey}
+          selection="many"
+          hasChecks
+          selected={selected}
+          onSelect={setSelected}
+          arrangement={arrangement}
+          onArrange={setArrangement}
+          rowLook={(row) => (!isAlone && row.Guarantor === family ? { strip: "#c0262d" } : undefined)}
+          onOpen={onOpen ?? ((row) => go("family", row))}
+          menu={all}
+          {...(actions && {
+            actions: (chosen: readonly Row[]) => (
+              <>
+                {actions(chosen)}
+                {email && (
+                  <Button icon="mail" {...email.why} onPress={() => void email.run(chosen)}>
+                    Email
+                  </Button>
+                )}
+                <MenuButton icon="more" iconOnly entries={all(chosen)}>
+                  More for the selected rows
+                </MenuButton>
+              </>
+            ),
+          })}
+          empty={empty}
+        />
+      </div>
+    </>
   );
+}
+
+/** For the button above either list. */
+function useEmail<Row extends { PreferRecallMethod: Due["PreferRecallMethod"] }>(
+  isRecall: boolean,
+  { isGrouped }: Filter,
+  lists: Named,
+  rows: readonly Row[],
+  keyOf: (row: Row) => number,
+  statusOf: (row: Row) => number | null,
+) {
+  const { missing } = useRights();
+  const { mail, whyNot } = useMail(isRecall, isGrouped, lists);
+  const usual = rows.filter((row) => !statusOf(row) && row.PreferRecallMethod === "Email");
+  const right = missing("EmailSend");
+  return {
+    count: usual.length,
+    why: right.needs || right.why ? right : whyNot ? { why: whyNot } : {},
+    run: (marked: readonly Row[]) => mail(marked.map(keyOf), usual.map(keyOf)),
+  };
 }
 
 const definition = (lists: Named, number: number | null | undefined) =>
@@ -303,6 +367,15 @@ function DueList({
   const isNarrow = useMedia(narrow);
   const isUpright = useMedia(upright);
   const { isGrouped } = filter;
+
+  const email = useEmail(
+    true,
+    filter,
+    lists,
+    rows,
+    (row) => row.RecallNum,
+    (row) => row.RecallStatus,
+  );
 
   const columns = useMemo((): readonly Column<Due>[] => {
     const own = columnNames(lists.DisplayFields);
@@ -468,6 +541,7 @@ function DueList({
       columns={columns}
       rowKey={(row) => row.RecallNum}
       isOld={isOld}
+      email={email}
       empty="No recall is due in these days."
       menu={(chosen) => [
         { text: "Schedule Patient", ...whyOne(chosen), onSelect: () => chosen[0] && void schedule(chosen[0]) },
@@ -475,7 +549,6 @@ function DueList({
         "line",
         { text: "Set Status", onSelect: () => ask(chosen, true) },
         { text: "Commlog", ...missing("CommlogCreate"), onSelect: () => ask(chosen, false) },
-        { text: "Email", why: later, onSelect: () => {} },
       ]}
       actions={(chosen) => (
         <>
@@ -551,6 +624,14 @@ function LostList({
   const { open } = useSidePanel();
   const isUpright = useMedia(upright);
   const { isGrouped } = filter;
+  const email = useEmail(
+    false,
+    filter,
+    lists,
+    rows,
+    (row) => row.PatNum,
+    (row) => row.ReactivationStatus,
+  );
   const columns = useMemo((): readonly Column<Lost>[] => {
     const less = isUpright && { isExtra: true };
     return [
@@ -604,6 +685,7 @@ function LostList({
       },
     ];
   }, [lists, isGrouped, isUpright]);
+  const edit = (row: Lost) => void open(<ReactivationPanel row={row} />, { name: `reactivation ${row.PatNum}` });
   const ask = (chosen: readonly Lost[], hasStatus: boolean) =>
     void open(
       <StatusPanel
@@ -624,11 +706,12 @@ function LostList({
       columns={columns}
       rowKey={(row) => row.PatNum}
       isOld={isOld}
+      email={email}
+      onOpen={edit}
       empty="There is nobody to win back."
       menu={(chosen) => [
         { text: "Set Status", onSelect: () => ask(chosen, true) },
         { text: "Commlog", ...missing("CommlogCreate"), onSelect: () => ask(chosen, false) },
-        { text: "Email", why: later, onSelect: () => {} },
       ]}
       actions={(chosen) => (
         <>

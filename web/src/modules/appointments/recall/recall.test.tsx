@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { Practice, Stream, settle } from "../testing";
+import { type MailLists, mailBody, mailsFor, type One, reminderNote } from "./mail";
 import {
   addressFor,
   columnNames,
@@ -93,11 +94,118 @@ test("the words of the old list", () => {
   ]);
 });
 
+const address = (Language: string) => ({
+  Address: "",
+  Address2: "",
+  City: "",
+  State: "",
+  Zip: "",
+  ClinicNum: null,
+  Language,
+});
+const person = (key: number, more: Partial<One> = {}): One => ({
+  key,
+  PatNum: 900 + key,
+  Guarantor: 901,
+  FName: `Name${key}`,
+  MiddleI: "",
+  LName: "Sample",
+  Preferred: "",
+  Email: `own${key}@example.com`,
+  GuarantorEmail: "family@example.com",
+  DateDue: "2027-02-03",
+  count: 0,
+  ClinicNum: null,
+  own: address(""),
+  guarantor: address(""),
+  ...more,
+});
+const mailLists = {
+  Prefs: [
+    ...prefsOf({
+      EasyNoClinics: "1",
+      PracticeTitle: "Sample [NameF] Dental",
+      RecallEmailSubject: "First",
+      RecallEmailSubject2: "Second",
+      RecallEmailSubject3: "Third",
+      RecallEmailMessage: "Hello [NameF] ([NameFL]), due [DueDate], [namef] [URL]. [PracticeName]",
+      RecallEmailFamMsg3: "Due:\n[FamilyList]",
+      ReactivationEmailSubject: "Back",
+      ReactivationEmailFamMsg: "See [FamilyList] again",
+    }),
+  ],
+  LanguagePats: [{ PrefName: "RecallEmailMessage", Language: "spa", Translation: "Hola [NameF]" }],
+  Clinics: [],
+  Providers: [],
+} as unknown as MailLists;
+
+test("each reminder has its own text, in the patient's language where the practice has it", () => {
+  const rows = [
+    person(1),
+    person(2, { own: address("spa"), Preferred: "Nina" }),
+    person(3, { own: address("fra") }),
+    person(4, { Email: " " }),
+    person(5, { count: 7 }),
+  ];
+  const { mails, texts, left } = mailsFor(true, rows, false, mailLists);
+  expect(texts.map(({ label, subject }) => [label, subject])).toEqual([
+    ["First reminder", "First"],
+    ["First reminder, Spanish", "First"],
+    ["Third reminder and later", "Third"],
+  ]);
+  expect(left).toEqual([{ key: "4", name: "Name4 Sample", why: "No email address" }]);
+  const body = (at: number) => {
+    const mail = mails[at] as (typeof mails)[number];
+    const text = texts.find(({ id }) => id === mail.textId)?.body ?? "";
+    return mailBody(true, mail, text, false, mailLists, null);
+  };
+  // A field that is none stays, and what is filled in isn't looked through again.
+  expect(body(0)).toBe("Hello Name1 (Name1 Sample), due 2/3/2027, [namef] [URL]. Sample [NameF] Dental");
+  expect(body(1)).toBe("Hola Nina");
+});
+
+test("a family gets one email, to the guarantor, with the text of the one who was reminded most", () => {
+  const rows = [person(1), person(2, { count: 2 }), person(3, { Guarantor: 999 })];
+  const { mails, texts } = mailsFor(true, rows, true, mailLists);
+  expect(mails.map(({ key, PatNum, to }) => [key, PatNum, to])).toEqual([
+    ["1,2", 901, "family@example.com"],
+    ["3", 999, "family@example.com"],
+  ]);
+  const family = mails[0] as (typeof mails)[number];
+  const text = texts.find(({ id }) => id === family.textId);
+  expect(text).toMatchObject({ label: "Third reminder and later to a family", subject: "Third" });
+  expect(mailBody(true, family, text?.body ?? "", true, mailLists, null)).toBe(
+    "Due:\nName1:  2/3/2027\r\nName2:  2/3/2027",
+  );
+  const back = mailsFor(false, rows.slice(0, 2), true, mailLists);
+  expect(back.texts).toMatchObject([{ label: "Email", subject: "Back" }]);
+  expect(mailBody(false, back.mails[0] as never, back.texts[0]?.body ?? "", true, mailLists, null)).toBe(
+    "See Name1, Name2 again",
+  );
+});
+
+test("the commlog counts the reminders", () => {
+  expect([0, 1, 2, 3].map((count) => reminderNote(true, count, "Emailed"))).toEqual([
+    "Recall reminder.  Emailed",
+    "Second Recall reminder.  Emailed",
+    "Third Recall reminder.  Emailed",
+    "Recall reminder: 4  Emailed",
+  ]);
+  expect(reminderNote(false, 0, "")).toBe("Reactivation reminder.  Status None");
+});
+
 // ---- Through the page -------------------------------------------------------------------------------------------------------------------
 
 let practice: Practice;
 beforeEach(() => {
-  practice = new Practice(["AppointmentsModule", "AppointmentCreate", "CommlogCreate", "FamilyModule"]);
+  practice = new Practice([
+    "AppointmentsModule",
+    "AppointmentCreate",
+    "CommlogCreate",
+    "FamilyModule",
+    "EmailSend",
+    "SecurityAdmin",
+  ]);
   vi.stubGlobal("fetch", practice.fetch);
   vi.stubGlobal("EventSource", Stream);
   Element.prototype.scrollIntoView = () => {};
@@ -188,4 +296,79 @@ test("reminded ones and those to win back, as far as the practice has that", asy
   await start("?list=reactivation");
   await screen.findByRole("grid", { name: "Recalls that are due" });
   expect(screen.queryByRole("radio", { name: /^Reactivation/ })).toBeNull();
+});
+
+test("emails: each has its commlog and its status at once, one that fails has neither", async () => {
+  let count = 0;
+  practice.instead.set("/emailmessages/Send", () => {
+    count += 1;
+    return count === 2
+      ? { status: 409, body: { code: "no", title: "The mail server refused it", status: 409 } }
+      : { status: 201, body: { EmailMessageNum: count } };
+  });
+  await start("?families=0&from=none&to=none");
+  fireEvent.click(await screen.findByRole("button", { name: /^Email: [1-9]/ }));
+  const panel = await screen.findByRole("complementary", { name: /^Email to \d+ patients?$/ });
+  await waitFor(() =>
+    expect(
+      within(panel)
+        .getByRole("button", { name: /^Send to [2-9]/ })
+        .getAttribute("aria-disabled"),
+    ).toBeNull(),
+  );
+  await expectNoAxeFaults();
+  expect(practice.saves("/emailmessages/Send")).toHaveLength(0);
+  fireEvent.click(within(panel).getByRole("button", { name: /^Send to / }));
+  await within(panel).findByText(/^\d+ sent, 1 not sent$/);
+  const sent = practice.saves("/emailmessages/Send");
+  expect(sent[0]?.body).toMatchObject({ Purpose: "Recall", MsgType: "Recall" });
+  expect(sent[0]?.body.BodyText).toMatch(/^Hello Anna,/);
+  const commlogs = practice.saves("/commlogs/Batch");
+  expect(commlogs).toHaveLength(sent.length - 1);
+  expect(commlogs[0]?.body).toMatchObject({
+    Origin: "RecallList",
+    Items: [{ Mode_: "Email", SentOrReceived: "Sent" }],
+  });
+  expect(commlogs[0]?.body.Items[0].Note).toMatch(/Recall reminder\. {2}Emailed$/);
+  expect(practice.saves("/recalls/SetStatus")).toHaveLength(sent.length - 1);
+  await waitFor(() =>
+    expect(practice.saves("/audit/trail/Lines")[0]?.body).toEqual({
+      Lines: [{ Kind: "EmailsSent", List: "Recall", Count: sent.length - 1 }],
+    }),
+  );
+  await settle();
+});
+
+test("a reactivation is written down; with a new status comes its commlog", async () => {
+  const list = await start("?list=reactivation");
+  fireEvent.doubleClick(within(rowsOf(list)[0] as HTMLElement).getAllByRole("gridcell")[1] as HTMLElement);
+  const panel = await screen.findByRole("complementary", { name: "Edit Reactivation" });
+  await expectNoAxeFaults();
+  fireEvent.click(within(panel).getByRole("combobox", { name: "Status" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Left message" }));
+  fireEvent.change(within(panel).getByRole("textbox", { name: "Administrative Note" }), {
+    target: { value: "Moved, may come back" },
+  });
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  const commlog = await screen.findByRole("complementary", { name: "Commlog for 1 patient" });
+  expect(practice.saves("/reactivations")[0]?.body).toMatchObject({
+    ReactivationStatus: 602,
+    ReactivationNote: "Moved, may come back",
+    DoNotContact: false,
+  });
+  expect((within(commlog).getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement).value).toBe(
+    "Reactivation reminder. Left message",
+  );
+  await settle();
+});
+
+test("the reminders of a day are taken back only as many as were counted", async () => {
+  await start();
+  fireEvent.click(await screen.findByRole("button", { name: "More for the recall list" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Undo/ }));
+  const dialog = await screen.findByRole("dialog", { name: "Undo recall reminders" });
+  await expectNoAxeFaults();
+  fireEvent.click(await within(dialog).findByRole("button", { name: "Delete 3 commlogs" }));
+  await screen.findByText("3 commlogs are deleted");
+  expect(practice.saves("/commlogs/UndoRecall")[0]?.body).toMatchObject({ ExpectedCount: 3 });
 });

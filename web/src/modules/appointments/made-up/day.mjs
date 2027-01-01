@@ -160,6 +160,7 @@ export const lists = {
     ...defs("RecallUnschedStatus", 601, [
       ["Call in January", "ffffff"],
       ["Left message", "ffffff"],
+      ["Emailed", "ffffff"],
     ]),
     ...defs("ApptConfirmed", statuses.unconfirmed, [
       ["Unconfirmed", "c0262d"],
@@ -235,6 +236,20 @@ export const lists = {
     RecallDaysFuture: "30",
     RecallTypeSpecialProphy: "1",
     RecallTypeSpecialPerio: "3",
+    RecallStatusEmailed: "603",
+    RecallEmailSubject: "It is time for your cleaning",
+    RecallEmailSubject2: "Your cleaning is waiting",
+    RecallEmailSubject3: "We miss you",
+    RecallEmailMessage: "Hello [NameF],\n\nyour cleaning is due on [DueDate]. Call us at [PracticePhone].",
+    RecallEmailMessage2: "Hello [NameF],\n\nyour cleaning was due on [DueDate]. Call us at [PracticePhone].",
+    RecallEmailMessage3: "Hello [NameF],\n\nplease call us at [PracticePhone].",
+    RecallEmailFamMsg: "These members of your family are due:\n[FamilyList]",
+    RecallEmailFamMsg2: "These members of your family were due:\n[FamilyList]",
+    RecallEmailFamMsg3: "Please call us for:\n[FamilyList]",
+    ReactivationStatusEmailed: "603",
+    ReactivationEmailSubject: "We miss you",
+    ReactivationEmailMessage: "Hello [NameF],\n\nwe would like to see you again. Call us at [PracticePhone].",
+    ReactivationEmailFamMsg: "We would like to see [FamilyList] again.",
     ShowFeatureReactivations: "1",
     ReactivationDaysPast: "1095",
     PracticeTitle: "Sample Dental",
@@ -749,6 +764,15 @@ export function confirmations({ DateFrom, DateTo, Kind, ProvNum, Confirmed, AptN
 
 const plus = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
 const due = new Map();
+const address = {
+  Address: "1 Example Street",
+  Address2: "",
+  City: "Sampletown",
+  State: "OR",
+  Zip: "97000",
+  ClinicNum: null,
+  Language: "",
+};
 function dueRows(patients) {
   if (due.size > 0) return [...due.values()];
   const today = now().day;
@@ -785,7 +809,9 @@ function dueRows(patients) {
       HmPhone: who.HmPhone,
       WkPhone: "",
       WirelessPhone: who.WirelessPhone,
-      Email: who.Email ?? "",
+      Email: who.Email || (methods[index % methods.length] === "Email" ? `patient${who.PatNum}@example.com` : ""),
+      PatientAddress: address,
+      GuarantorAddress: address,
       PreferRecallMethod: methods[index % methods.length],
       TxtMsgOk: "Yes",
       ClinicNum: null,
@@ -802,10 +828,11 @@ const pages = (Items, PatNums = Items.map((one) => one.PatNum)) => ({
   Covers: { PatNums: [...new Set(PatNums)] },
   ServerDateTime: new Date().toISOString(),
 });
-export const recalls = ({ DateStart = "", DateEnd = "9999", NumReminders, RecallTypeNums }, patients) =>
+export const recalls = ({ DateStart = "", DateEnd = "9999", NumReminders, RecallTypeNums, RecallNums }, patients) =>
   pages(
     dueRows(patients).filter(
       (one) =>
+        (!RecallNums || RecallNums.split(",").includes(String(one.RecallNum))) &&
         one.DateDue >= DateStart &&
         one.DateDue <= DateEnd &&
         (NumReminders === undefined || one.NumReminders === Number(NumReminders)) &&
@@ -837,10 +864,27 @@ export const reminders = (patients) =>
         RecallStatus: one.RecallStatus,
       })),
   );
-export const lost = (patients) =>
+/** What somebody wrote about winning a patient back, by PatNum. */
+const reactivations = new Map();
+export const reactivationOf = (number) =>
+  [...reactivations.values()].find((one) => one.ReactivationNum === Number(number));
+export function keepReactivation(PatNum, fields) {
+  const before = reactivations.get(PatNum) ?? {
+    ReactivationNum: 700 + reactivations.size,
+    PatNum,
+    ReactivationStatus: null,
+    ReactivationNote: "",
+    DoNotContact: false,
+  };
+  reactivations.set(PatNum, { ...before, ...fields });
+  return reactivations.get(PatNum);
+}
+export const dropReactivation = (PatNum) => reactivations.delete(PatNum);
+export const lost = ({ PatNums, IncludeDoNotContact }, patients) =>
   pages(
     dueRows(patients)
       .slice(0, 12)
+      .filter((one) => !PatNums || PatNums.split(",").includes(String(one.PatNum)))
       .map((one, index) => ({
         ...one,
         PatStatus: "Patient",
@@ -853,8 +897,13 @@ export const lost = (patients) =>
         ReactivationNum: null,
         ReactivationStatus: null,
         ReactivationNote: "",
-        DoNotContact: index === 4,
-      })),
+        DoNotContact: false,
+        ...reactivations.get(one.PatNum),
+        ETag: reactivations.has(one.PatNum)
+          ? JSON.stringify(JSON.stringify(reactivations.get(one.PatNum)).length)
+          : null,
+      }))
+      .filter((one) => PatNums || IncludeDoNotContact === "true" || !one.DoNotContact),
   );
 export function setRecalls(RecallNums, RecallStatus) {
   const there = RecallNums.filter((number) => due.has(number));

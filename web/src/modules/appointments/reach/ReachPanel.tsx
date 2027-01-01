@@ -2,6 +2,7 @@
 // Before anything goes out: whom it reaches, whom not and why, and the text itself. One more click sends, one after the other, and each says
 // at once what became of it.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { wordsFor } from "../../../app/form";
 import { useUnsaved } from "../../../app/panel";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
@@ -91,7 +92,8 @@ export function ReachPanel({
     let isHere = true;
     ask.current().then(
       (answer) => isHere && setChecked(answer),
-      () => isHere && setTrouble("It can't be read who may be written to, so nothing can be sent now."),
+      (error) =>
+        isHere && setTrouble(`It can't be read who may be written to, so nothing can be sent now. ${wordsFor(error)}`),
     );
     return () => {
       isHere = false;

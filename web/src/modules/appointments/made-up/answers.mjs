@@ -91,6 +91,8 @@ export const opened = [
   },
 ];
 
+/** The day whose reminders were taken back last. */
+let undone = "";
 const gone = () => refuse(404, "not_found", "No such appointment");
 
 export function begin({ patients, change, screen }) {
@@ -172,9 +174,43 @@ export function begin({ patients, change, screen }) {
     }),
     "GET /recalls/List": ({ query }) => book.recalls(Object.fromEntries(query), patients),
     "GET /recalls/Reminders": () => book.reminders(patients),
-    "GET /reactivations/List": () => book.lost(patients),
+    "GET /reactivations/List": ({ query }) => book.lost(Object.fromEntries(query), patients),
     "POST /recalls/SetStatus": ({ body: { RecallNums, RecallStatus } }) => book.setRecalls(RecallNums, RecallStatus),
-    "POST /reactivations/SetStatus": () => ({ Items: [], Next: null, ServerDateTime: new Date().toISOString() }),
+    "POST /reactivations/SetStatus": ({ body: { PatNums, ReactivationStatus } }) => ({
+      Items: PatNums.map((PatNum) => book.keepReactivation(PatNum, { ReactivationStatus })),
+      Next: null,
+      ServerDateTime: new Date().toISOString(),
+    }),
+    "POST /reactivations": ({ body: { PatNum, ...fields } }) => book.keepReactivation(PatNum, fields),
+    "PUT /reactivations/{}": ({ body, nums: [number] }) => {
+      const one = book.reactivationOf(number);
+      if (!one) throw gone();
+      return book.keepReactivation(one.PatNum, body);
+    },
+    "GET /reactivations/{}": ({ nums: [number] }) => {
+      const one = book.reactivationOf(number);
+      if (!one) throw gone();
+      return one;
+    },
+    "DELETE /reactivations/{}": ({ nums: [number] }) => {
+      const one = book.reactivationOf(number);
+      if (!one) throw gone();
+      book.dropReactivation(one.PatNum);
+      return undefined;
+    },
+    "POST /emailmessages/Send": ({ session, body }) => {
+      needs(session, "EmailSend");
+      return { EmailMessageNum: 5000, ...body };
+    },
+    "GET /commlogs/RecallUndoCount": ({ session, query }) => {
+      needs(session, "SecurityAdmin");
+      return { Count: query.get("Date") === undone ? 0 : 3 };
+    },
+    "POST /commlogs/UndoRecall": ({ session, body }) => {
+      needs(session, "SecurityAdmin");
+      undone = body.Date;
+      return { DeletedCount: body.ExpectedCount };
+    },
     "POST /appointments/Recall": ({ session, body: { PatNum } }) => {
       needs(session, "AppointmentCreate");
       return {

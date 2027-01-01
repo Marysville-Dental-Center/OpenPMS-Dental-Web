@@ -87,6 +87,7 @@ createProcedureCode
 createProcedureGroupNote
 createProcedures
 createProviderUsers
+createReactivation
 createRecallAppointment
 createRecallType
 createRxPat
@@ -141,6 +142,7 @@ deleteProcTP
 deleteProcedure
 deleteProcedureGroupNote
 deleteProcedures
+deleteReactivation
 deleteRecallTypeRecalls
 deleteRxPat
 deleteSheet
@@ -259,6 +261,7 @@ getProcedureCodeWhole
 getProcedureEditData
 getProcedureGroupNote
 getProviderWhole
+getReactivation
 getRecallSynchProgress
 getRecallType
 getRecallUndoCount
@@ -575,6 +578,7 @@ updateProcTP
 updateProcedureCode
 updateProcedureGroupNote
 updateProcedures
+updateReactivation
 updateRecallType
 updateRepeatChargeAmounts
 updateRxPat

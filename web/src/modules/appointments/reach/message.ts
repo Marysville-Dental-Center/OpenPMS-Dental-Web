@@ -39,7 +39,7 @@ export function dayIn(day: Day, format: string): string {
 }
 
 /** (503)555-0101 */
-const phoneText = (text: string): string => text.replace(/^1?(\d{3})(\d{3})(\d{4})$/, "($1)$2-$3");
+export const phoneText = (text: string): string => text.replace(/^1?(\d{3})(\d{3})(\d{4})$/, "($1)$2-$3");
 
 function addressText(one: Record<"Address" | "Address2" | "City" | "State" | "Zip", string>): string {
   return [one.Address, one.Address2, `${one.City}, ${one.State} ${one.Zip}`].filter(Boolean).join("\r\n");

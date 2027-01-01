@@ -33,12 +33,15 @@ export function StatusPanel({
   rows,
   isRecall,
   hasStatus,
+  status: first,
 }: {
   rows: readonly Marked[];
   /** Otherwise these are patients to win back. */
   isRecall: boolean;
   /** Not for a commlog alone. */
   hasStatus: boolean;
+  /** The one that was just saved: the commlog names it. */
+  status?: number | null;
 }) {
   const memory = useQueryClient();
   const tell = useTell();
@@ -48,13 +51,13 @@ export function StatusPanel({
   const ofRecalls = useSave("setRecallStatuses");
   const ofPatients = useSave("setReactivationStatus");
   const commlogs = useSave("createCommlogs");
-  const [status, setStatus] = useState<number | null>(null);
+  const [status, setStatus] = useState<number | null>(first ?? null);
   const right = missing("CommlogCreate");
   const isBlocked = Boolean(right.needs || right.why);
   const [hasCommlog, setCommlog] = useState(!isBlocked);
   const [mode, setMode] = useState<Mode>("Phone");
   /** As long as nobody has typed, the text names the status. */
-  const [typed, setTyped] = useState<string | null>(hasStatus ? null : "");
+  const [typed, setTyped] = useState<string | null>(hasStatus || first !== undefined ? null : "");
   const [trouble, setTrouble] = useState("");
   /** The status is saved, and only the commlogs are still to be written. */
   const [isHalf, setHalf] = useState(false);
