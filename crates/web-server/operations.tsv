@@ -142,6 +142,7 @@ DELETE	/apptviews/{ApptViewNum}	deleteApptView	save
 DELETE	/autocodes/{AutoCodeNum}	deleteAutoCode	save
 DELETE	/autonotes/{AutoNoteNum}	deleteAutoNote	save
 DELETE	/autonotecontrols/{AutoNoteControlNum}	deleteAutoNoteControl	save
+DELETE	/automations/{AutomationNum}	deleteAutomation	save
 POST	/schedules/{ScheduleNum}/DeleteBlockout	deleteBlockout	save
 DELETE	/carriers/{CarrierNum}	deleteCarrier	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
@@ -245,6 +246,7 @@ GET	/auth/me	getAuthMe	read
 GET	/autocodes/{AutoCodeNum}/Whole	getAutoCodeWhole	read
 GET	/autonotes/{AutoNoteNum}	getAutoNote	read
 GET	/autonotecontrols/{AutoNoteControlNum}	getAutoNoteControl	read
+GET	/automations/{AutomationNum}/Whole	getAutomationWhole	read
 GET	/backups/Status	getBackupStatus	read
 GET	/workflow/billingchargeruns/{RunNum}	getBillingChargeRun	read
 GET	/statements/BillingList	getBillingList	read
@@ -402,8 +404,8 @@ POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
 POST	/autonotes/Import	importAutoNotes	save
 POST	/cpts/Import	importCpts	save
 POST	/insplans/ImportMember	importInsPlanMember	save
-POST	/patients/{PatNum}/ImportForm	importPatientForm	save
 POST	/medications/Import	importMedications	save
+POST	/patients/{PatNum}/ImportForm	importPatientForm	save
 POST	/xchargetransactions/Import	importXChargeTransactions	save
 POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
@@ -610,6 +612,7 @@ POST	/alertcategories/{AlertCategoryNum}/Save	saveAlertCategory	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/apptviews/Save	saveApptView	save
 POST	/autocodes/Save	saveAutoCode	save
+POST	/automations/Save	saveAutomation	save
 POST	/chartviews/Save	saveChartView	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
 POST	/clinics/Save	saveClinic	save

@@ -25,6 +25,10 @@ export const rights = [
   "CarrierCreate",
   "CarrierEdit",
   "InsCarrierCombine",
+  "ProblemDefEdit",
+  "MedicationDefEdit",
+  "AllergyDefEdit",
+  "ClinicEdit",
 ];
 export const looks = [
   "/setup",
@@ -56,6 +60,14 @@ export const looks = [
   "/setup/fees?view=tools",
   "/setup/fees?view=plans",
   "/setup/security?view=groups",
+  "/lists/clinical?view=problems",
+  "/lists/clinical?view=medications",
+  "/lists/clinical?view=allergies",
+  "/lists/clinics",
+  "/lists/code-systems",
+  "/setup/crm",
+  "/setup/translation",
+  "/setup/manage/automation",
 ];
 
 export const begin = () => {

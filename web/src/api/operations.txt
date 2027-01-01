@@ -142,6 +142,7 @@ deleteApptView
 deleteAutoCode
 deleteAutoNote
 deleteAutoNoteControl
+deleteAutomation
 deleteBlockout
 deleteCarrier
 deleteChartView
@@ -245,6 +246,7 @@ getAuthMe
 getAutoCodeWhole
 getAutoNote
 getAutoNoteControl
+getAutomationWhole
 getBackupStatus
 getBillingChargeRun
 getBillingList
@@ -402,8 +404,8 @@ hideUnusedFeeScheds
 importAutoNotes
 importCpts
 importInsPlanMember
-importPatientForm
 importMedications
+importPatientForm
 importXChargeTransactions
 invalidateProcedure
 linkCommContactPatient
@@ -610,6 +612,7 @@ saveAlertCategory
 saveAppointmentEdit
 saveApptView
 saveAutoCode
+saveAutomation
 saveChartView
 saveClaimEdit
 saveClinic

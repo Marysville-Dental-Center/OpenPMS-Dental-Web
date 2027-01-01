@@ -6,6 +6,7 @@ import { makeClinical } from "./clinical.mjs";
 import { makeClinics } from "./clinics.mjs";
 import { makeCodes } from "./codes.mjs";
 import { makeFees } from "./fees.mjs";
+import { makeManage } from "./manage.mjs";
 import { makeNotes } from "./notes.mjs";
 import { preferences } from "./preferences.mjs";
 import { makeProviders } from "./providers.mjs";
@@ -311,6 +312,7 @@ export function makeSetup() {
       Items: bank === null ? [] : [{ PrefNum: 1, PrefName: "PracticeBankNumber", ValueString: bank, Comments: "" }],
       Next: null,
     }),
+    ...makeManage({ lists, refuse, check, touch, table }),
     ...makeTranslation({ lists, table }),
     ...makeServerSettings({ refuse, check, touch }, ofRecalls),
     "POST /api/v1/preferences/Save": (_user, { Items = [], ProgramSettings = [] }) => {

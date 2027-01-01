@@ -10,7 +10,7 @@
 //
 //   npm run look              CHROME=/path/to/chrome where it isn't found by itself
 //   LOOK_PORT=5391 npm run look   beside another one on the same computer
-//   LOOK_ONLY=book npm run look   only the pages with this in their address or name
+//   LOOK_ONLY=book npm run look   only the pages with this in their address or name; several with commas
 //   LOOK_DEV=1 npm run look       the page as `npm run dev` has it: it starts at once, and React says more in the console
 //   LOOK_WIDTH=1280 npm run look  only in this width
 //   npm run look -- pictures  puts a picture of each page into the folder `pictures`
@@ -34,7 +34,7 @@ const widths = [
 ].filter(([width]) => !process.env.LOOK_WIDTH || Number(process.env.LOOK_WIDTH) === width);
 const only = process.env.LOOK_ONLY ?? "";
 const modules = await collect();
-const isWanted = (name) => name.includes(only);
+const isWanted = (name) => only.split(",").some((one) => name.includes(one));
 /** Those of the frame; each module adds its own (`looks` in its made-up/answers.mjs). */
 const addresses = [
   ...modules.flatMap((part) => part.looks ?? []),

@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The pages of Setup > Manage, by the word in the address. docs/pages/setup-manage.md.
+import type { ComponentType } from "react";
+import type { PageProps } from "../../../app/built";
+import { Where } from "../../../app/NotBuilt";
+import { Automations } from "../manage/Automations";
+import { SetupFrame } from "../SetupFrame";
+
+const pages: Readonly<Record<string, ComponentType>> = {
+  automation: Automations,
+};
+
+export default function SetupManagePage({ page = "automation" }: PageProps) {
+  const Page = Object.hasOwn(pages, page) ? pages[page] : undefined;
+  return <SetupFrame>{Page ? <Page key={page} /> : <Where id="setup-manage" isPart />}</SetupFrame>;
+}
