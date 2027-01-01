@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// From the click on Save to the saved patient. What asks somebody or the API is given to it, so the order can be tested without a screen.
+import type { Operations, Schemas } from "../../../api/types";
+import type { Saved } from "../../../app/saving";
+import type { Day } from "../../../ui/dates";
+import { type Address, addressOf, type Checked, checked, notChecked, prepare } from "./address";
+import type { Draft, Field } from "./draft";
+import { isOn } from "./lists";
+import { appointmentsGone, optOutNote, refusalOf } from "./refusals";
+import { type Said, saveOf } from "./save";
+import { type Answered, type Editing, nextStep, withAddress } from "./steps";
+
+type Answer<Name extends keyof Operations> = Promise<Saved<Name>>;
+
+export interface Tools {
+  ask: (question: { title?: string; text: string; yes: string; no: string }) => Promise<boolean>;
+  /** Yes takes the recommended address, No keeps the typed one, and closing it goes back to the window. */
+  compare: (typed: Address, recommended: Address, note: string) => Promise<"Yes" | "No" | "back">;
+  checkAddress: (body: Address) => Answer<"checkPostalAddress">;
+  /** With the `ETag` of the last answer. */
+  save: (body: Schemas["PatientEditSave"], etag: string | null) => Answer<"savePatientEdit">;
+  deleteAppointments: (inputs: Pick<Operations["deleteAppointments"], "Body">) => Answer<"deleteAppointments">;
+  /** Tells the prescribing service that the patient agreed. */
+  share: (body: Operations["shareErxMedicationHistory"]["Body"]) => Answer<"shareErxMedicationHistory">;
+}
+
+export type Outcome =
+  /** `now` has the address that was chosen, also when nothing was saved. */
+  | { kind: "stays"; now: Draft; fault?: { field?: Field; title?: string; text: string } }
+  /** `notes`: what didn't go as wanted, although the patient is saved. */
+  | { kind: "saved"; answer: Schemas["PatientEdit"]; etag: string | null; notes: readonly string[] };
+
+export interface Opened {
+  PatNum: number;
+  /** Of the answer with which the window opened. */
+  etag: string | null;
+  today: Day;
+  /** The clinic one works in. */
+  worksIn: number;
+}
+
+const anyway = { yes: "Yes", no: "No" };
+
+/** The address to go on with, or nothing when somebody wants to go back. */
+async function checkAddress(now: Draft, { lists }: Editing, tools: Tools): Promise<Draft | undefined> {
+  const typed = addressOf(now);
+  const prepared = prepare(typed, lists);
+  const goOn = async (text: string) => ((await tools.ask({ text, ...anyway })) ? now : undefined);
+  if ("ask" in prepared) return goOn(prepared.ask);
+  const answer = await tools.checkAddress(prepared.send);
+  const found: Checked = answer.ok ? checked(answer.data) : notChecked(answer.error);
+  if (found.kind === "off") return now;
+  if (found.kind === "ask") return goOn(found.text);
+  const choice = await tools.compare(prepared.send, found.recommended, found.note);
+  if (choice === "back") return undefined;
+  return withAddress(now, choice === "Yes" ? found.recommended : prepared.send);
+}
+
+export async function runSave(editing: Editing, opened: Opened, tools: Tools): Promise<Outcome> {
+  const answered: Answered = {};
+  let { now } = editing;
+  for (let step = nextStep(editing, answered); step.kind !== "save"; step = nextStep({ ...editing, now }, answered)) {
+    if (step.kind === "fault") return { kind: "stays", now, fault: step };
+    if (step.kind === "ask") {
+      if (!(await tools.ask({ text: step.text, yes: "OK", no: "Cancel" }))) return { kind: "stays", now };
+      answered[step.answer] = true;
+      continue;
+    }
+    const next = await checkAddress(now, editing, tools);
+    if (!next) return { kind: "stays", now };
+    now = next;
+    answered.isAddressDone = true;
+  }
+
+  const said: Said = { ...(answered.isMissingOk && { isMissingOk: true }) };
+  let AptNums: readonly number[] = [];
+  // Each question comes once: who was asked and said yes isn't asked again.
+  for (;;) {
+    const { before, isNew, lists } = editing;
+    const saved = await tools.save(saveOf(before, now, { lists, isNew, today: opened.today, said }), opened.etag);
+    if (saved.ok)
+      return {
+        kind: "saved",
+        answer: saved.data,
+        etag: saved.etag,
+        notes: await finish({ ...editing, now }, opened, AptNums, saved, tools),
+      };
+    const refusal = refusalOf(saved.error);
+    if (refusal.kind === "say") return { kind: "stays", now, fault: refusal };
+    const isAsked = Object.keys(refusal.said).some((name) => said[name as keyof Said]);
+    if (isAsked || !(await tools.ask(refusal))) return { kind: "stays", now };
+    Object.assign(said, refusal.said);
+    AptNums = refusal.AptNums ?? AptNums;
+  }
+}
+
+/** What follows the save. The patient is saved whatever becomes of it. */
+async function finish(
+  { before, now, lists }: Editing,
+  { PatNum, worksIn }: Opened,
+  AptNums: readonly number[],
+  { data: answer, etag }: { data: Schemas["PatientEdit"]; etag: string | null },
+  tools: Tools,
+): Promise<readonly string[]> {
+  const notes = [optOutNote(answer.OptOutText)];
+  if (AptNums.length > 0) {
+    const gone = await tools.deleteAppointments(appointmentsGone(AptNums));
+    if (!gone.ok) {
+      const { text } = refusalOf(gone.error);
+      notes.push(`The patient was saved, but the scheduled appointments were not deleted. ${text}`);
+    }
+  }
+  if (now.SharesHistory && !before.SharesHistory) {
+    const isOwnClinic = !isOn(lists, "EasyNoClinics") && !isOn(lists, "ElectronicRxClinicUseSelected");
+    const shared = await tools.share({ PatNum, ClinicNum: isOwnClinic ? now.ClinicNum : worksIn });
+    // It is stored only once the service knows of it.
+    const stored = shared.ok ? await tools.save({ Note: { Consent: ["ShareMedicationHistoryErx"] } }, etag) : shared;
+    if (!stored.ok) {
+      const { text } = refusalOf(stored.error);
+      notes.push(`The patient was saved.\nUnable to set patient medication access consent for DoseSpot: ${text}`);
+    }
+  }
+  return notes.filter((note) => note !== undefined);
+}
