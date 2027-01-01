@@ -955,6 +955,47 @@ test.each([
   expect(asked.mock.calls.some(([address]) => String(address).includes("Sources=CareCredit"))).toBe(isAsked);
 });
 
+test("with CareCredit switched off no card is charged before it is known whether the practice had it", async () => {
+  withCareCredit();
+  programs = [{ ProgramNum: 1, ProgName: "CareCredit", Enabled: false }];
+  extra.ProgramProperties?.push(careCreditSays("CareCreditMerchantNumber", "0000000000000001"));
+  begunBefore = [{ ...begun, Source: "CareCredit" }];
+  const answer = globalThis.fetch;
+  let setup: "waits" | "fails" | "is there" = "waits";
+  let goOn = () => {};
+  const waited = new Promise<void>((done) => {
+    goOn = done;
+  });
+  vi.stubGlobal("fetch", async (address: string, how: RequestInit = {}) => {
+    if (!new URL(address, "http://localhost").searchParams.get("Lists")?.includes("ProgramProperties"))
+      return answer(address, how);
+    if (setup === "waits") await waited;
+    return setup === "fails"
+      ? Response.json({ title: "Made-up fault", status: 403 }, { status: 403 })
+      : answer(address, how);
+  });
+  open();
+  type(await amount(), "10");
+  press("Charge card...");
+  const charge = await screen.findByRole("button", { name: "Charge $10.00" });
+  await waitFor(() => expect(charge.getAttribute("aria-disabled")).not.toBe("true"));
+  const again = async () => fireEvent.click(await screen.findByRole("button", { name: "Charge $10.00" }));
+  await again();
+  await screen.findByText("One moment: CareCredit's setup is looked at.");
+  setup = "fails";
+  goOn();
+  await new Promise((done) => setTimeout(done, 50));
+  setup = "is there";
+  await again();
+  await screen.findByText(/^Nothing was charged, as it isn't known whether another charge/);
+  expect([sent, screen.queryByRole("dialog")]).toEqual([[], null]);
+  // That press has asked for it again, so the next one finds it, and is asked as ever.
+  await new Promise((done) => setTimeout(done, 50));
+  await again();
+  within(await screen.findByRole("dialog")).getByText(/CareCredit: \$10\.00/);
+  expect(sent).toEqual([]);
+});
+
 test("where nobody can tell whether something is open, neither a card nor CareCredit is begun", async () => {
   const tab = withCareCredit();
   begunBefore = null;

@@ -45,7 +45,7 @@ import {
   waitsForPerson,
 } from "../cards/charge";
 import { companyType } from "../cards/companyType";
-import { hasCareCredit, useMayCharge } from "../cards/openCharges";
+import { hasCareCredit, notKnown, useMayCharge } from "../cards/openCharges";
 import { wordsOf } from "../claims/FinalizePayment";
 import { makingAfter } from "../claims/saves";
 import { useGoOn } from "../claims/useGoOn";
@@ -655,15 +655,15 @@ export function PaymentForm({
       return "Save the note first: a card payment leaves the note of a stored payment as it is.";
     return draftOf(body, { hasChosenType: lists.isOn("PaymentsPromptForPayType"), typeOfCompany });
   };
-  const cardSetup = useLists(
-    "Programs",
-    "ProgramProperties",
-    "Prefs",
-    "ProviderClinicLinks",
-    "Userods",
-    "UserClinics",
-  ).lists;
-  const mayCharge = useMayCharge(lists, cardSetup !== undefined && wasSetUp(cardSetup));
+  const readSetup = useLists("Programs", "ProgramProperties", "Prefs", "ProviderClinicLinks", "Userods", "UserClinics");
+  const cardSetup = readSetup.lists;
+  /** Why nothing can be charged yet. What couldn't be read is asked for again, so that the next press may find it. */
+  const withoutSetup = (): string => {
+    if (!readSetup.error) return "One moment: CareCredit's setup is looked at.";
+    readSetup.refetch();
+    return notKnown(readSetup.error);
+  };
+  const mayCharge = useMayCharge(lists, { hadCareCredit: cardSetup && wasSetUp(cardSetup), why: withoutSetup });
   /** Without the setup the account goes along as it is chosen, and the server refuses one that isn't of the company's type. */
   const draftBy = (Source: Source) => {
     const types = lists.defs("PaymentTypes").filter((one) => !one.IsHidden);
@@ -698,7 +698,7 @@ export function PaymentForm({
   /** Nothing of the payment is saved here: the server writes it when CareCredit has the purchase, also days later (FormPayment:455). */
   const payByCareCredit = async () => {
     if (busy || card) return;
-    if (!cardSetup) return setMessage({ text: "One moment: CareCredit's setup is looked at.", isDoubt: false });
+    if (!cardSetup) return setMessage({ text: withoutSetup(), isDoubt: false });
     const type = careCreditType(cardSetup, fields.ClinicNum);
     if (!lists.defs("PaymentTypes").some((one) => one.DefNum === type && !one.IsHidden)) {
       const where = lists.hasClinics ? " for this clinic" : "";
