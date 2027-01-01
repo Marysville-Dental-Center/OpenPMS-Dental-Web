@@ -52,7 +52,16 @@ const entry = (words) => `(() => {
 })()`;
 const menu = on("MouseEvent", "contextmenu");
 const pinned = [menu, entry("Copy to Pinboard")];
+/** Mail, and there postcards or labels, as far as the panel. */
+const toMail = (kind) => `(() => {
+  if (document.querySelector("[data-panel] h2")?.textContent === "${kind}") return true;
+  const entry = [...document.querySelectorAll("[role=menuitem]")].find((each) => each.textContent.trim() === "${kind}");
+  (entry ?? [...document.querySelectorAll("main button")].find((each) => /^Mail/.test(each.textContent.trim())))?.click();
+  return false;
+})()`;
 export const opened = [
+  { name: "Postcards to those who are due", address: "/appointments/recall", steps: [toMail("Postcards")] },
+  { name: "Labels for the confirmations", address: "/appointments/confirmations", steps: [toMail("Labels")] },
   {
     name: "Before the texts go out",
     address: "/appointments/confirmations",

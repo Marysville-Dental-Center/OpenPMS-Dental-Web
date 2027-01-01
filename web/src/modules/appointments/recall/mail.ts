@@ -3,8 +3,10 @@
 // which of the practice's texts, and what stands in it.
 import type { Schemas } from "../../../api/types";
 import { isPrefOn, type Lists, prefOf } from "../../../app/lists";
+import { hasAddress, type LeftOut, type Piece } from "../../../app/post/post";
 import type { Day } from "../../../ui/dates";
-import { dayIn, type MessageLists, phoneText, withPostalAddress } from "../reach/message";
+import { phoneText } from "../../../ui/phone";
+import { dayIn, type MessageLists, withPostalAddress } from "../reach/message";
 import type { Text } from "../reach/ReachPanel";
 import type { Due, Lost } from "./rows";
 
@@ -23,6 +25,7 @@ export interface One {
   Preferred: string;
   Email: string;
   GuarantorEmail: string;
+  GuarantorLName: string;
   DateDue: Day | null;
   /** How often they were reminded, or contacted. */
   count: number;
@@ -44,6 +47,7 @@ const shared = (row: Due | Lost) => ({
   Preferred: row.Preferred,
   Email: row.Email,
   GuarantorEmail: row.GuarantorEmail,
+  GuarantorLName: row.GuarantorLName,
   own: row.PatientAddress,
   guarantor: row.GuarantorAddress,
 });
@@ -92,6 +96,24 @@ function languageText(language: string): string {
   }
 }
 
+/** The practice's texts, in the language of whom one writes to where it has them so. Only recalls are written to in another language. */
+const translator =
+  ({ LanguagePats }: MailLists) =>
+  (name: string, language: string): string | undefined => {
+    const text = language
+      ? LanguagePats.find((one) => one.PrefName === name && one.Language === language)?.Translation
+      : "";
+    return text?.trim() ? text : undefined;
+  };
+const inGroups = (rows: readonly One[], isGrouped: boolean): readonly One[][] => {
+  const groups = new Map<number, One[]>();
+  for (const row of rows) {
+    const key = isGrouped ? row.Guarantor : row.key;
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  return [...groups.values()];
+};
+
 /** Every email to be, and the texts that they need. */
 export function mailsFor(
   isRecall: boolean,
@@ -99,23 +121,13 @@ export function mailsFor(
   isGrouped: boolean,
   lists: MailLists,
 ): { mails: readonly Mail[]; texts: readonly Text[]; left: readonly { key: string; name: string; why: string }[] } {
-  const groups = new Map<number, One[]>();
-  for (const row of rows) {
-    const key = isGrouped ? row.Guarantor : row.key;
-    groups.set(key, [...(groups.get(key) ?? []), row]);
-  }
-  const translation = (name: string, language: string): string | undefined => {
-    const text = language
-      ? lists.LanguagePats.find((one) => one.PrefName === name && one.Language === language)?.Translation
-      : "";
-    return text?.trim() ? text : undefined;
-  };
+  const translation = translator(lists);
   const textFor = (name: string, language: string) => translation(name, language) ?? prefOf(lists.Prefs, name);
 
   const texts = new Map<string, Text>();
   const mails: Mail[] = [];
   const left: { key: string; name: string; why: string }[] = [];
-  for (const all of groups.values()) {
+  for (const all of inGroups(rows, isGrouped)) {
     const [first] = all;
     if (!first) continue;
     const isFamily = all.length > 1;
@@ -164,7 +176,7 @@ export function mailsFor(
 /** "1/12/2027", as Windows writes it to patients. */
 const dueText = (day: Day | null) => (day ? dayIn(day, "d") : "");
 
-/** What goes out. Only these fields are known here, with exactly these capitals, and no value is looked through for fields itself. */
+/** What goes out. */
 export function mailBody(
   isRecall: boolean,
   { rows, ClinicNum }: Mail,
@@ -174,10 +186,22 @@ export function mailBody(
   /** Whose postal address stands below. */
   sender: number | null,
 ): string {
+  const number = isRecall ? (rows[0]?.ClinicNum ?? null) : ClinicNum;
+  return withPostalAddress(filled(isRecall, rows, number, body, isGrouped, lists), sender, lists);
+}
+
+/** Only these fields are known here, with exactly these capitals, and no value is looked through for fields itself. */
+function filled(
+  isRecall: boolean,
+  rows: readonly One[],
+  number: number | null,
+  body: string,
+  isGrouped: boolean,
+  lists: MailLists,
+): string {
   const [first] = rows;
   if (!first) return "";
   const { Prefs, Clinics } = lists;
-  const number = isRecall ? first.ClinicNum : ClinicNum;
   const clinic = isPrefOn(Prefs, "EasyNoClinics") ? undefined : Clinics.find((one) => one.ClinicNum === number);
   const practice = prefOf(Prefs, "PracticeTitle");
   const mainPhone = phoneText(prefOf(Prefs, "PracticePhone"));
@@ -203,10 +227,47 @@ export function mailBody(
     PracticePhone: mainPhone,
     OfficePhone: phone,
   };
-  const filled = body.replace(/\[([A-Za-z]+)\]/g, (found, name: string) =>
+  return body.replace(/\[([A-Za-z]+)\]/g, (found, name: string) =>
     Object.hasOwn(fields, name) ? (fields[name] ?? "") : found,
   );
-  return withPostalAddress(filled, sender, lists);
+}
+
+/** One label or card for each, or for each family; with the text of a card. */
+export function piecesFor(
+  isRecall: boolean,
+  rows: readonly One[],
+  isGrouped: boolean,
+  lists: MailLists,
+): { pieces: readonly (Piece & { rows: readonly One[] })[]; left: readonly LeftOut[] } {
+  const translation = translator(lists);
+  const pieces: (Piece & { rows: readonly One[] })[] = [];
+  const left: LeftOut[] = [];
+  for (const all of inGroups(rows, isGrouped)) {
+    const [first] = all;
+    if (!first) continue;
+    const isFamily = all.length > 1;
+    const key = all.map((one) => one.key).join();
+    const name = isFamily ? `${first.GuarantorLName || first.LName} Household` : fullName(first);
+    // One of a family alone has the address of their own.
+    const to = isFamily ? first.guarantor : first.own;
+    if (!hasAddress(to)) {
+      left.push({ key, name, why: "No address" });
+      continue;
+    }
+    const ending = isRecall ? (endings[levelOf(all)] ?? "") : "";
+    const pref = `${isRecall ? "Recall" : "Reactivation"}Postcard${isFamily ? "FamMsg" : "Message"}${ending}`;
+    const spoken = ((isGrouped && first.guarantor) || first.own)?.Language ?? "";
+    const text = (isRecall && translation(pref, spoken)) || prefOf(lists.Prefs, pref);
+    pieces.push({
+      key,
+      name,
+      address: to,
+      ClinicNum: to.ClinicNum,
+      body: filled(isRecall, all, to.ClinicNum, text, isGrouped, lists),
+      rows: all,
+    });
+  }
+  return { pieces, left };
 }
 
 /** The words of the commlog that each one gets who was written to. */

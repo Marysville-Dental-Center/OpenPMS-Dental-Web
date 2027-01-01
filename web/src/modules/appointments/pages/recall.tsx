@@ -48,6 +48,7 @@ import {
 import { type Marked, StatusPanel } from "../recall/StatusPanel";
 import { UndoDialog } from "../recall/UndoDialog";
 import { useMail } from "../recall/useMail";
+import { usePost } from "../recall/usePost";
 import { useScheduling } from "../recall/useScheduling";
 import styles from "./lists.module.css";
 
@@ -150,7 +151,7 @@ export default function Recall() {
               icon="more"
               iconOnly
               entries={[
-                ...["Labels", "Postcards", "Report"].map((text) => ({ text, why: later, onSelect: () => {} })),
+                { text: "Report", why: later, onSelect: () => {} },
                 "line" as const,
                 {
                   text: "Undo",
@@ -254,7 +255,12 @@ function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | null }>({
   menu: (rows: readonly Row[]) => MenuEntries;
   actions?: (rows: readonly Row[]) => ReactNode;
   /** Of those that can be written to: how many it is for when none are marked. */
-  email?: { count: number; why: Blocked; run: (marked: readonly Row[]) => Promise<void> };
+  email?: {
+    count: number;
+    why: Blocked;
+    run: (marked: readonly Row[]) => Promise<void>;
+    onPaper: { count: number; entries: (marked: readonly Row[]) => MenuEntries };
+  };
   /** Otherwise the family's page opens, where the recalls and their edit stand. */
   onOpen?: (row: Row) => void;
   empty: string;
@@ -273,7 +279,12 @@ function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | null }>({
     if (!last) return [];
     return [
       ...menu(chosen),
-      ...(email ? [{ text: "Email", ...email.why, onSelect: () => void email.run(chosen) }] : []),
+      ...(email
+        ? [
+            { text: "Email", ...email.why, onSelect: () => void email.run(chosen) },
+            { text: "Mail", entries: email.onPaper.entries(chosen) },
+          ]
+        : []),
       "line",
       { text: "Select Patient", onSelect: () => void select(last.PatNum) },
       { text: "Go to Family", ...missing("FamilyModule"), onSelect: () => go("family", last) },
@@ -288,6 +299,9 @@ function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | null }>({
           <Button icon="mail" {...email.why} onPress={() => void email.run([])}>
             {`Email: ${email.count}`}
           </Button>
+          <MenuButton icon="letter" entries={email.onPaper.entries([])}>
+            {`Mail: ${email.onPaper.count}`}
+          </MenuButton>
           <span className={styles.quiet}>Those without a status who want it so. Or mark the rows yourself.</span>
         </div>
       )}
@@ -329,7 +343,7 @@ function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | null }>({
   );
 }
 
-/** For the button above either list. */
+/** For the buttons above either list. */
 function useEmail<Row extends { PreferRecallMethod: Due["PreferRecallMethod"] }>(
   isRecall: boolean,
   { isGrouped }: Filter,
@@ -340,12 +354,26 @@ function useEmail<Row extends { PreferRecallMethod: Due["PreferRecallMethod"] }>
 ) {
   const { missing } = useRights();
   const { mail, whyNot } = useMail(isRecall, isGrouped, lists);
-  const usual = rows.filter((row) => !statusOf(row) && row.PreferRecallMethod === "Email");
+  const { post, whyNot: whyNoPost } = usePost(isRecall, isGrouped, lists);
+  const open = rows.filter((row) => !statusOf(row));
+  const usual = open.filter((row) => row.PreferRecallMethod === "Email");
+  // Who hasn't said how gets mail, as before.
+  const mailed = open.filter((row) => row.PreferRecallMethod === "Mail" || row.PreferRecallMethod === "None");
   const right = missing("EmailSend");
   return {
     count: usual.length,
     why: right.needs || right.why ? right : whyNot ? { why: whyNot } : {},
     run: (marked: readonly Row[]) => mail(marked.map(keyOf), usual.map(keyOf)),
+    onPaper: {
+      count: mailed.length,
+      entries: (marked: readonly Row[]): MenuEntries =>
+        (["postcards", "labels"] as const).map((kind) => ({
+          text: kind === "postcards" ? "Postcards" : "Labels",
+          icon: kind === "postcards" ? "letter" : "print",
+          ...(whyNoPost && { why: whyNoPost }),
+          onSelect: () => void post(kind, marked.map(keyOf), mailed.map(keyOf)),
+        })),
+    },
   };
 }
 

@@ -339,8 +339,12 @@ const closePopups = `(async () => {
   }
 })()`;
 
+/** A panel that still slides in is too wide for the page, and only then. */
+const isStill = `document.getAnimations().every((one) => one.playState !== "running" || one.effect?.getTiming().iterations === Infinity)`;
+
 async function check(page, name) {
   await sleep(350);
+  await page.until(isStill);
   for (const fault of await page.run(sideways)) faults.push(`${name}: scrolls sideways: ${fault}`);
   for (const fault of await page.run(apart)) faults.push(`${name}: rows lie over each other or apart: ${fault}`);
   await page.run(`typeof axe === "undefined" && (() => { ${axe} })()`);

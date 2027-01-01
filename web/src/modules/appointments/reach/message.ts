@@ -4,6 +4,7 @@
 import type { ListRows, Lists } from "../../../app/lists";
 import { isPrefOn, prefOf } from "../../../app/lists";
 import { type Day, parts, timeText, weekday } from "../../../ui/dates";
+import { phoneText } from "../../../ui/phone";
 import { minutesOf } from "../book/answers";
 
 export type MessageLists = Lists<"Prefs" | "Clinics" | "Providers">;
@@ -37,9 +38,6 @@ export function dayIn(day: Day, format: string): string {
     token ? (words[token === "yyy" ? "yyyy" : token] ?? found) : (one ?? other ?? letter ?? ""),
   );
 }
-
-/** (503)555-0101 */
-export const phoneText = (text: string): string => text.replace(/^1?(\d{3})(\d{3})(\d{4})$/, "($1)$2-$3");
 
 function addressText(one: Record<"Address" | "Address2" | "City" | "State" | "Zip", string>): string {
   return [one.Address, one.Address2, `${one.City}, ${one.State} ${one.Zip}`].filter(Boolean).join("\r\n");

@@ -46,6 +46,7 @@ import {
   usualFor,
   type Who,
 } from "../confirm/rows";
+import { usePost } from "../confirm/usePost";
 import { type ReachLists, useReach } from "../confirm/useReach";
 import styles from "./lists.module.css";
 
@@ -114,11 +115,7 @@ export default function Confirmations() {
               isRead={answer.data !== undefined && !answer.isPlaceholderData}
               {...needed}
             />
-            <MenuButton
-              icon="more"
-              iconOnly
-              entries={["Labels", "Postcards", "Report"].map((text) => ({ text, why: later, onSelect: () => {} }))}
-            >
+            <MenuButton icon="more" iconOnly entries={[{ text: "Report", why: later, onSelect: () => {} }]}>
               More for the confirmations
             </MenuButton>
           </>
@@ -338,6 +335,11 @@ function Rows({
       ...missing("ApptConfirmStatusEdit"),
       onSelect: () => void confirm(all, one.DefNum, one.ItemName),
     }));
+  const post = usePost(isGrouped, lists);
+  const mail = (all: readonly Row[]): MenuEntries => [
+    { text: "Postcards", icon: "letter", onSelect: () => void post("postcards", all, rows, whoOf) },
+    { text: "Labels", icon: "print", onSelect: () => void post("labels", all, rows, whoOf) },
+  ];
   const ofWay = (way: "text" | "email") => {
     const right = missing(way === "text" ? "TextMessageSend" : "EmailSend");
     const why = whyNot(way);
@@ -364,6 +366,7 @@ function Rows({
       "line",
       { text: "Text", ...ofWay("text"), onSelect: () => void reach("text", all, rows) },
       { text: "Email", ...ofWay("email"), onSelect: () => void reach("email", all, rows) },
+      { text: "Mail", entries: mail(all) },
       { text: "Status", entries: statuses(all) },
     ];
   };
@@ -385,6 +388,9 @@ function Rows({
           <Button icon="mail" onPress={() => void reach("email", none, rows)} {...ofWay("email")}>
             {`Email: ${wanting("email")}`}
           </Button>
+          <MenuButton icon="letter" entries={mail(none)}>
+            Mail
+          </MenuButton>
           <span className={styles.quiet}>Those who want it so and haven't had it. Or mark the rows yourself.</span>
         </div>
       )}

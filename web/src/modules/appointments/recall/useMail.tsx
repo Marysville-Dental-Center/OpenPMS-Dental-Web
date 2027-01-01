@@ -13,24 +13,15 @@ import { type Outcome, outcomeOf, reasonText } from "../reach/outcomes";
 import { type Check, type Draft, ReachPanel } from "../reach/ReachPanel";
 import { isUnsure } from "../reach/unsure";
 import { useEmail } from "../reach/useEmail";
-import {
-  changedSince,
-  type Mail,
-  type MailLists,
-  mailBody,
-  mailsFor,
-  type One,
-  oneDue,
-  oneLost,
-  reminderNote,
-} from "./mail";
+import { changedSince, type Mail, type MailLists, mailBody, mailsFor, type One, oneDue, oneLost } from "./mail";
 import type { Due, Lost } from "./rows";
+import { useMarks } from "./useMarks";
 
 type Needed = MailLists & Lists<"Defs" | "EmailAddresses">;
 
 const perCall = 500;
 /** The rows as they are now, with the addresses, in the order in which they were given. One that is gone is left out. */
-async function readAgain(isRecall: boolean, keys: readonly number[]): Promise<readonly One[]> {
+export async function readAgain(isRecall: boolean, keys: readonly number[]): Promise<readonly One[]> {
   const found = new Map<number, One>();
   for (let at = 0; at < keys.length; at += perCall) {
     const some = keys.slice(at, at + perCall);
@@ -53,9 +44,7 @@ export function useMail(isRecall: boolean, isGrouped: boolean, lists: Needed) {
   const { open, close } = useSidePanel();
   const { session } = useSession();
   const email = useEmail();
-  const commlogs = useSave("createCommlogs");
-  const ofRecalls = useSave("setRecallStatuses");
-  const ofPatients = useSave("setReactivationStatus");
+  const marks = useMarks(isRecall);
   const logging = useSave("logAuditLines");
   const status = Number(prefOf(lists.Prefs, isRecall ? "RecallStatusEmailed" : "ReactivationStatusEmailed"));
   const statusName = lists.Defs.find((one) => one.DefNum === status)?.ItemName ?? "";
@@ -86,22 +75,9 @@ export function useMail(isRecall: boolean, isGrouped: boolean, lists: Needed) {
 
   /** The commlog and the status. The API makes one commlog a day for each patient, however often this is asked. */
   const markOf = async (mail: Mail): Promise<Outcome> => {
-    const logged = await commlogs.save({
-      Body: {
-        Origin: isRecall ? "RecallList" : "ReactivationList",
-        Items: mail.rows.map(({ PatNum, count }) => ({
-          PatNum,
-          Mode_: "Email" as const,
-          SentOrReceived: "Sent" as const,
-          Note: reminderNote(isRecall, count, statusName),
-        })),
-      },
-    });
-    const keys = mail.rows.map((one) => one.key);
-    const marked = isRecall
-      ? await ofRecalls.save({ Body: { RecallNums: keys, RecallStatus: status } })
-      : await ofPatients.save({ Body: { PatNums: keys, ReactivationStatus: status } });
-    const what = [!logged.ok && "the commlog", !marked.ok && "the status"].filter(Boolean).join(" and ");
+    const isLogged = await marks.log(mail.rows, "Email", statusName);
+    const marked = await marks.setStatus(mail.rows, status);
+    const what = [!isLogged && "the commlog", !marked.ok && "the status"].filter(Boolean).join(" and ");
     return what ? { is: "unmarked", what } : { is: "sent" };
   };
   const sendOf = async (mail: Mail, draft: Draft, isSure: boolean): Promise<Outcome> => {

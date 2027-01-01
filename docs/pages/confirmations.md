@@ -87,7 +87,8 @@ labels, postcards and the report **hardly**.
   not ticked. For emails this is known only as long as the window is open.
 - One that went but whose status wasn't saved says so, with **Save the status again**. Who was refused can be tried again there. **Stop** ends after the one that is on its way. All of this
   holds for the emails of the [recall list](recall.md) too, with commlog and status.
-- Changes show by themselves; what is marked stays marked. **Print** puts the list on paper as it stands there. Labels, postcards and the report aren't here yet, nor a call by a click.
+- Changes show by themselves; what is marked stays marked. **Print** puts the list on paper as it stands there. Labels and postcards stand under **Mail**, for the marked rows, or else labels for all and cards for those who
+  want mail or haven't said how. Who has no address is listed and gets none. After printing, a question: only with Yes each card has its commlog. The report isn't here yet, nor a call by a click.
 
 ## What is missing
 

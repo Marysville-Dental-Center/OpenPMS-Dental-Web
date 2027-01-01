@@ -114,6 +114,7 @@ const person = (key: number, more: Partial<One> = {}): One => ({
   Preferred: "",
   Email: `own${key}@example.com`,
   GuarantorEmail: "family@example.com",
+  GuarantorLName: "Sample",
   DateDue: "2027-02-03",
   count: 0,
   status: null,
@@ -411,4 +412,49 @@ test("the reminders of a day are taken back only as many as were counted", async
   fireEvent.click(await within(dialog).findByRole("button", { name: "Delete 3 commlogs" }));
   await screen.findByText("3 commlogs are deleted");
   expect(practice.saves("/commlogs/UndoRecall")[0]?.body).toMatchObject({ ExpectedCount: 3 });
+});
+
+test("postcards: nothing is written down before somebody says that they came out well, and then once", async () => {
+  const print = vi.fn(() => void setTimeout(() => window.dispatchEvent(new Event("afterprint"))));
+  vi.stubGlobal("print", print);
+  await start();
+  fireEvent.click(screen.getByRole("button", { name: /^Mail: \d/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Postcards" }));
+  const panel = await screen.findByRole("complementary", { name: "Postcards" });
+  await expectNoAxeFaults();
+  const press = (name: string) => fireEvent.click(within(panel).getByRole("button", { name }));
+  press("Print");
+  await within(panel).findByText(/^Did all the postcards finish printing correctly\?/);
+  expect(print).toHaveBeenCalledTimes(1);
+  expect(practice.saves("/audit/trail/Printing")[0]?.body).toEqual({ Kind: "RecallPostcards", Action: "Previewed" });
+  expect(practice.saves("/commlogs/Batch")).toHaveLength(0);
+  expect(practice.saves("/recalls/SetStatus")).toHaveLength(0);
+
+  // The commlogs are made and the status isn't: trying again sets only the status.
+  let fails = true;
+  const end = "/recalls/SetStatus";
+  practice.instead.set(end, () => {
+    if (!fails) return undefined;
+    fails = false;
+    return { status: 500, body: { type: "about:blank", title: "No", status: 500, code: "internal" } };
+  });
+  press("Yes, write it down");
+  await within(panel).findByText(/^The commlogs were made, but the status was not set/);
+  press("Yes, write it down");
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Postcards" })).toBeNull());
+  expect(practice.saves("/commlogs/Batch")).toHaveLength(1);
+  const logged = practice.saves("/commlogs/Batch")[0]?.body as { Origin: string; Items: { Mode_: string }[] };
+  expect(logged.Origin).toBe("RecallList");
+  expect(logged.Items.length).toBeGreaterThan(0);
+  expect(logged.Items.every(({ Mode_ }) => Mode_ === "Mail")).toBe(true);
+  expect(practice.saves(end)).toHaveLength(2);
+});
+
+test("a practice that has set no status for mailed ones can't print them, and reads why", async () => {
+  practice.set({ RecallStatusMailed: "0" });
+  await start();
+  fireEvent.click(screen.getByRole("button", { name: /^Mail: \d/ }));
+  const entry = await screen.findByRole("menuitem", { name: /^Labels/ });
+  expect(entry.getAttribute("aria-disabled")).toBe("true");
+  expect(entry.textContent).toContain("You need to set a status first in the Recall Setup window.");
 });

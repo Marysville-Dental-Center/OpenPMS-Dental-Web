@@ -57,7 +57,7 @@ export function SheetPaper({
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: they are drawn once
             key={at}
-            className={`${styles.sheet} ${IsLandscape ? styles.across : ""}`}
+            className={`${styles.sheet} ${isCard(width, height) ? styles.card : IsLandscape ? styles.across : ""}`}
             style={{ width: inches(width), height: inches(height) }}
           >
             <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
@@ -96,6 +96,9 @@ export function SheetPaper({
     document.body,
   );
 }
+
+/** A postcard is a paper of its own, 7 by 5 inches. */
+const isCard = (width: number, height: number) => width === 700 && height === 500;
 
 /** Lines, frames and crosses, all in one drawing. */
 function pathOf({ FieldType, FieldValue, XPos = 0, YPos = 0, Width = 0, Height = 0 }: SheetField): string | undefined {

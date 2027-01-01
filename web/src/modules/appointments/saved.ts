@@ -3,7 +3,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Answer } from "../../api/client";
 import type { Schemas } from "../../api/types";
-import type { Screen } from "../../app/saving";
+import { type Screen, screensNow } from "../../app/saving";
 import type { Period } from "./book/answers";
 
 const isOfPins = ({ name, inputs }: Screen): boolean =>
@@ -12,14 +12,10 @@ const isOfPins = ({ name, inputs }: Screen): boolean =>
 
 /** The day that is on the screen comes with the answer of a save. The appointment in the panel is read again. */
 export const screensOf = (memory: QueryClient): Screen[] =>
-  (["getAppointmentPeriod", "getAppointmentEdit"] as const).flatMap((operation) =>
-    memory
-      .getQueryCache()
-      .findAll({ queryKey: [operation], type: "active" })
-      .map(({ queryKey }) => ({ name: operation, inputs: queryKey[1] }) as Screen)
-      // The first one comes with the answer: the book, and not the pinboard beside it.
-      .sort((one, other) => Number(isOfPins(one)) - Number(isOfPins(other))),
-  );
+  screensNow(memory, ["getAppointmentPeriod", "getAppointmentEdit"])
+    // The first one comes with the answer: the book, and not the pinboard beside it.
+    .toSorted((one, other) => rank(one) - rank(other));
+const rank = (one: Screen): number => (one.name === "getAppointmentEdit" ? 2 : isOfPins(one) ? 1 : 0);
 
 /**
  * The version of an appointment after one's own save. The answer itself has none, but the day that came with it has one for each appointment.

@@ -47,6 +47,11 @@
   margin: 0;
 }
 
+@page card {
+  size: 7in 5in;
+  margin: 0;
+}
+
 @media print {
   :global(body:has([data-paper]) > :not([data-paper])) {
     display: none;
@@ -64,6 +69,10 @@
 
   .across {
     page: across;
+  }
+
+  .card {
+    page: card;
   }
 
   .sheet:not(:last-child) {

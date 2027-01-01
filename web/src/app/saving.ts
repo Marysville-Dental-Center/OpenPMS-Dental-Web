@@ -15,6 +15,15 @@ export interface Screen<N extends Name = Name> {
   inputs: Inputs<N>;
 }
 
+/** The reads of these operations that are on the screen just now, for the `screens` of a save: the first of them comes with its answer. */
+export const screensNow = (memory: QueryClient, names: readonly Name[]): Screen[] =>
+  names.flatMap((name) =>
+    memory
+      .getQueryCache()
+      .findAll({ queryKey: [name], type: "active" })
+      .map(({ queryKey }) => ({ name, inputs: queryKey[1] }) as Screen),
+  );
+
 /** As the header `Openpms-Screen` wants it: every input written as a query. */
 export function screenText({ name, inputs }: Screen): string {
   const { Path, Query, Body } = inputs as Record<string, Record<string, unknown> | undefined>;
