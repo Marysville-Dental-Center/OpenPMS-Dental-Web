@@ -148,7 +148,7 @@
 /* A field shows its frame when one is in its row; else the table looks like a list. */
 .grow {
   display: grid;
-  min-width: 4rem;
+  min-width: 3rem;
 }
 
 .grow::after,
@@ -268,8 +268,8 @@
   white-space: pre-wrap;
 }
 
-/* Where there is little room one thing stands below the other, and the page scrolls. */
-@container (max-width: 56rem) {
+/* The table has to fit with room to spare, also with wider letters than these. Where there is little room one thing stands below the other, and the page scrolls. */
+@container (max-width: 66rem) {
   .page > .whole {
     flex: none;
     grid-template-columns: minmax(0, 1fr);
@@ -285,16 +285,21 @@
   }
 }
 
-/* For a finger all is larger, so the cards go below the table sooner. */
-@container (max-width: 64rem) {
-  :global(:root[data-density="touch"]) .page > .whole {
-    flex: none;
-    grid-template-columns: minmax(0, 1fr);
+/* On an upright tablet the fields stand closer together. */
+@container (max-width: 56rem) {
+  .table :is(th, td) {
+    padding-inline: 0.125rem;
   }
 
-  :global(:root[data-density="touch"]) .card {
-    flex: none;
-    max-height: 32rem;
+  .grow::after,
+  .grow > textarea,
+  .pick {
+    padding-inline: 0.3125rem;
+  }
+
+  .table .text,
+  .table thead .field {
+    padding-inline: calc(0.125rem + 0.3125rem);
   }
 }
 

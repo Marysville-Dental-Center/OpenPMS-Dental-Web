@@ -90,6 +90,7 @@ export const rows = {
     { PatFieldDefNum: 1, FieldName: "Retainer", FieldType: "Text", ItemOrder: 0, IsHidden: false },
     { PatFieldDefNum: 2, FieldName: "Not here", FieldType: "Text", ItemOrder: 1, IsHidden: false },
   ],
+  PatFieldPickItems: [],
   Providers: [{ ProvNum: 7, Abbr: "SAMP", ItemOrder: 0, IsHidden: false }],
   Userods: [
     { UserNum: 1, UserName: "fdummy", ProvNum: 0 },

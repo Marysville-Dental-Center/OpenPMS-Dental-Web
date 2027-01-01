@@ -84,12 +84,7 @@ export function VisitTable(props: Inputs) {
           <tr>
             <th scope="col">Date</th>
             {columns.map((column) => (
-              <th
-                key={column.name}
-                scope="col"
-                className={styles.field}
-                style={{ width: `${column.width / 16}rem`, minWidth: `${column.width / 32}rem` }}
-              >
+              <th key={column.name} scope="col" className={styles.field} style={{ width: `${column.width / 16}rem` }}>
                 {column.head}
               </th>
             ))}

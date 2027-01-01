@@ -225,6 +225,7 @@ export function useVisits(window: Window, lists: Lists, { today, mayEdit }: { to
     change,
     isUnsaved,
     isSaving,
+    readAgain: () => void readAgain(),
     /** Somebody has the chart now, and what was typed here couldn't be saved. It is still here. */
     isLeftUnsaved: isLeftUnsaved && isUnsaved,
     lock,
@@ -248,7 +249,7 @@ export function useVisits(window: Window, lists: Lists, { today, mayEdit }: { to
         return true;
       }
       const { error } = result;
-      if (error instanceof ApiError && error.code === "not_locked_by_you") void lock.look();
+      if (error instanceof ApiError && error.code === "not_locked_by_you") lock.notOurs();
       if (isInDoubt(error)) void readAgain();
       tell({ kind: "danger", text: isInDoubt(error) ? wordsOf(error) : `Nothing was saved. ${wordsOf(error)}` });
       return false;

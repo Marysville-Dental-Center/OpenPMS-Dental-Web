@@ -5,7 +5,7 @@ Id `ortho-chart`, address `/patients/{PatNum}/ortho`, phase 7, size L. It belong
 Read from the Windows app: `OpenPmsDental/Forms/FormOrthoChart.cs` with its part `Reads`, `FormOrthoHardwareAdd`, `FormOrthoHardwareEdit`, `FormOrthoRxSelect`,
 `FormAuditOrtho`, `FrmOrthoChartAddDate`, and the tab Ortho in `ControlChart.cs`.
 
-**Status.** Built, in `web/src/modules/ortho`. Not there: signing on a signature pad; changing the patient's own fields in place (**Edit** leads to Family); Setup, whose page is
+**Status.** Built, in `web/src/modules/ortho`. Not there: signing on a signature pad; Setup, whose page is
 [Display fields](../parity.md#the-places).
 
 | File | What |
@@ -30,7 +30,8 @@ What is on the teeth besides treatment (missing, primary and moved teeth, hardwa
 - **Today has a row by itself** for whoever has the chart, with the patient's primary provider. It is stored once something stands in it.
 - **Add Row:** a day, a time if it matters, and a provider.
 - **Under "…":** Auto Note into the field where one was (not into a pick list), Range of Dates, Print, Audit Trail, Setup.
-- **Beside it:** the figures of the treatment (preference `OrthoCaseInfoInOrthoChart`), and the practice's own patient fields that show here.
+- **Beside it:** the figures of the treatment (preference `OrthoCaseInfoInOrthoChart`), and the practice's own patient fields that show here. Whoever has
+  the chart changes them where they stand, with the shared part (`app/fields`).
 
 **Delete** takes what stands on this tab. Only when nothing is left on the other tabs the whole row goes. It asks first, and is done with Save.
 
@@ -66,7 +67,8 @@ The page hears `patientnote.updated`, and asks every four seconds as well, like 
 **Save** or because somebody takes control, first sends the same once more, with the same key, which the API does only once; then what was typed since goes into the rows that there are. So
 no visit stands there twice. Saves go one after the other: when somebody takes the chart while one is on its way, what came of it is known first.
 
-A browser that is closed, or a page that is loaded anew, can't say that it leaves. Then the chart stays with its user until somebody takes control.
+A window that is closed or loaded anew gives the chart back too (`giveBack`). When nobody hears that, as when the computer is switched off, the chart stays with its user until
+somebody takes control. A page gives back only what it holds by all it knows: once it has heard that somebody else may have the chart, never, as that would take it from them.
 
 ## Audit Trail
 
@@ -96,6 +98,7 @@ visit and stands by itself below. 1,000 entries come at once, older ones when on
 | `saveOrthoChart` | Of each changed row the changed cells; rows deleted; signatures; `TakenOver` |
 | `getChartModule` with `ToothChart` and `Ortho` | The teeth and all hardware. No second opening |
 | `addOrthoHardwares`, `setOrthoHardwaresHidden`, `deleteOrthoHardwares`, `getOrthoHardware`, `updateOrthoHardware` | The hardware; a change with `If-Match` |
+| `createPatField`, `updatePatField`, `deletePatField`, `getPatField` | The patient's own fields |
 | `getRecordAuditTrail` with `OrthoChart`, `logPrinting` with `OrthoChart` | Audit Trail; Print |
 
 `startOrthoChartDay` isn't used: today's row is made with the save, so none is left empty when a browser is closed.

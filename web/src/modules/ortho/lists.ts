@@ -13,6 +13,7 @@ const names = [
   "OrthoHardwareSpecs",
   "OrthoRxs",
   "PatFieldDefs",
+  "PatFieldPickItems",
   "Prefs",
   "Providers",
   "Userods",
@@ -62,6 +63,7 @@ export function readLists(rows: Given) {
             link.FieldDefNum === PatFieldDefNum,
         ),
     ),
+    patFieldItems: rows.PatFieldPickItems,
     chartColors: defsOf(rows.Defs, "ChartGraphicColors", { withHidden: true }),
     /** With American numbers, hardware is written the way of Palmer: UR6. */
     numbering: (numbering === "universal" ? "palmer" : numbering) as Numbering,

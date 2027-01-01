@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { Frame } from "../../app/Frame";
+import { tellHearers } from "../../app/hear";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import { PatNum, prefs, rows, stored, today, UserNum } from "./testing";
 import { times } from "./useLock";
@@ -23,6 +24,8 @@ let hardware: Schemas["OrthoHardware"][];
 let permissions: string[];
 let refusal: object | null;
 let asked: { method: string; path: string; body: unknown; key: string | null }[];
+/** Of each word about who has the chart: whether the browser sends it though the page is gone. */
+let kept: boolean[];
 /** Pages of the audit trail. */
 let trail: object[];
 /** Of saves, one after the other: done without an answer, or not done and without one. */
@@ -81,6 +84,8 @@ function answer(method: string, path: string, body: Record<string, unknown>): un
   if (path.endsWith("/SetOrthoLock"))
     lock = { Holder: body.Holder as Lock["Holder"], UserNum: body.Holder === "User" ? UserNum : null };
   if (path.endsWith("OrthoLock")) return { PatNum, ...lock };
+  if (path === "/patfields/1" && method === "GET")
+    return { PatFieldNum: 1, PatNum, FieldName: "Retainer", FieldValue: "Lower" };
   if (path === "/audit/trail/Record") return trail.shift() ?? { Items: [], Next: null };
   if (path === "/orthohardwares/Add") {
     const Items = (body.CopyFrom as number[]).map((one, at) => ({
@@ -128,6 +133,7 @@ beforeEach(() => {
   refusal = null;
   asked = [];
   losing = [];
+  kept = [];
   slow = 0;
   trail = [];
   made = new Map();
@@ -137,6 +143,7 @@ beforeEach(() => {
     const body = typeof init.body === "string" ? JSON.parse(init.body) : undefined;
     const key = new Headers(init.headers).get("Idempotency-Key");
     asked.push({ method, path, body, key });
+    if (path.endsWith("/SetOrthoLock")) kept.push(init.keepalive === true);
     const json = { "Content-Type": "application/json" };
     if (path === "/orthocharts/Save" && refusal) {
       const problem = { type: "about:blank", title: "Refused", status: 409, ...refusal };
@@ -279,6 +286,55 @@ describe("the visits", () => {
     expect(await screen.findByText("9 months, 19 days")).toBeTruthy();
     expect(screen.getByText("Lower")).toBeTruthy();
     expect(screen.queryByText("Not here")).toBeNull();
+  });
+
+  test("a field of the patient is changed where it stands, by whoever has the chart", async () => {
+    await open();
+    await field("Upper Wire, 12/31/2026");
+    fireEvent.click(screen.getByRole("button", { name: /Retainer/ }));
+    const box = await screen.findByRole("textbox", { name: /Retainer/ });
+    type(box, "Upper");
+    fireEvent.keyDown(box, { key: "Enter" });
+    // The version is looked up before the save.
+    await waitFor(() => expect(savesOf("/patfields/1")).toEqual([undefined, { FieldValue: "Upper" }]));
+    cleanup();
+    lock = theirs;
+    await open();
+    await screen.findByText("Locked by: sample.");
+    expect(screen.getByText("Lower")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Retainer/ })).toBeNull();
+  });
+
+  test("a window that is closed gives the chart back, without waiting for an answer", async () => {
+    await open();
+    await field("Upper Wire, 12/31/2026");
+    act(() => void window.dispatchEvent(new Event("pagehide")));
+    await waitFor(() => expect(holders()).toEqual(["User", "Free"]));
+    expect(kept.at(-1)).toBe(true);
+  });
+
+  test("once somebody else has it, a closing window gives nothing back: that would take it from them", async () => {
+    await open();
+    await field("Upper Wire, 12/31/2026");
+    lock = theirs;
+    await screen.findByText("Locked by: sample.");
+    act(() => void window.dispatchEvent(new Event("pagehide")));
+    cleanup();
+    await new Promise((done) => setTimeout(done, 50));
+    expect(holders()).toEqual(["User"]);
+  });
+
+  test("nor while it was only told that it may have changed hands", async () => {
+    times.look = 60_000;
+    await open();
+    await field("Upper Wire, 12/31/2026");
+    lock = theirs;
+    act(() => {
+      tellHearers({ EventNum: 1, Type: "patientnote.updated", PatNum, ServerDateTime: "" });
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    await new Promise((done) => setTimeout(done, 50));
+    expect(holders()).toEqual(["User"]);
   });
 
   test("who may only read takes nothing", async () => {

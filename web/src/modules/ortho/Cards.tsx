@@ -3,12 +3,15 @@
 import { useState } from "react";
 import type { Schemas } from "../../api/types";
 import { useNow } from "../../app/clock";
+import { type PatientFieldRow, PatientFields } from "../../app/fields/PatientFields";
+import type { Screen } from "../../app/saving";
 import { Button } from "../../ui/Button";
 import { Card, Facts } from "../../ui/Card";
 import { DateField } from "../../ui/DateField";
 import { DateTimeField, type DayTime } from "../../ui/DateTimeField";
 import { type Day, shortDate } from "../../ui/dates";
 import { ChoiceField } from "../../ui/Field";
+import { dollars } from "../../ui/money";
 import { Nothing } from "../../ui/States";
 import type { Lists } from "./lists";
 import styles from "./Ortho.module.css";
@@ -37,15 +40,47 @@ export function TreatmentCard({ ortho, today }: { ortho: NonNullable<Window["Ort
   );
 }
 
-export function FieldsCard({ window, lists, onEdit }: { window: Window; lists: Lists; onEdit: () => void }) {
-  const facts = lists.patFields.map(({ FieldName, FieldType }) => {
-    const value = window.PatFields.find((one) => one.FieldName === FieldName)?.FieldValue ?? "";
-    return { name: FieldName, value: FieldType === "Checkbox" ? (value === "1" ? "X" : "") : value };
+/** What a field shows: X only for what is ticked, and an amount with its sign. */
+const shownOf = (type: string | undefined, value: string): string => {
+  if (type === "Checkbox") return value === "1" ? "X" : "";
+  const amount = type === "Currency" && value.trim() ? Number(value.replaceAll(/[$,\s]/g, "")) : Number.NaN;
+  return Number.isFinite(amount) ? dollars(amount) : value;
+};
+
+export function FieldsCard({
+  window,
+  lists,
+  isOpen,
+  screens,
+  onOld,
+}: {
+  window: Window;
+  lists: Lists;
+  /** Whoever has the chart may change them, each in its place; for the others they are to be read. */
+  isOpen: boolean;
+  screens: readonly Screen[];
+  onOld: () => void;
+}) {
+  const rows = lists.patFields.map((def): PatientFieldRow => {
+    const value = window.PatFields.find((one) => one.FieldName === def.FieldName)?.FieldValue ?? "";
+    return {
+      key: String(def.PatFieldDefNum),
+      name: def.FieldName,
+      def: isOpen ? def : undefined,
+      shown: shownOf(def.FieldType, value),
+    };
   });
-  if (facts.length === 0) return null;
+  if (rows.length === 0) return null;
   return (
-    <Card title="Patient Fields" icon="person" actions={<Button onPress={onEdit}>Edit</Button>}>
-      <Facts facts={facts} />
+    <Card title="Patient Fields" icon="person">
+      <PatientFields
+        rows={rows}
+        PatNum={window.PatNum}
+        stored={window.PatFields}
+        items={lists.patFieldItems}
+        screens={screens}
+        onOld={onOld}
+      />
     </Card>
   );
 }

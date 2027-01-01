@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The ortho chart of a patient (docs/pages/ortho-chart.md): the hardware on the teeth, and the visits in the practice's own tabs and fields.
-import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import type { Schemas } from "../../api/types";
 import { AutoNotePanel } from "../../app/AutoNote";
@@ -98,7 +97,6 @@ const hardware = 0;
 function Whole({ window, lists }: { window: Window; lists: Lists }) {
   const { PatNum, Patient } = window;
   const today = useToday();
-  const router = useRouter();
   const ask = useAsk();
   const rights = useRights();
   const { User } = useSession().session;
@@ -350,7 +348,9 @@ function Whole({ window, lists }: { window: Window; lists: Lists }) {
               <FieldsCard
                 window={window}
                 lists={lists}
-                onEdit={() => router.history.push(`/patients/${PatNum}/family`)}
+                isOpen={isMine}
+                screens={[{ name: "getOrthoChartWindow", inputs: windowInputs(PatNum) }]}
+                onOld={visits.readAgain}
               />
             </div>
           </div>
