@@ -2,7 +2,7 @@
 // The markup of the practice's own e-mails ("HTML" as their type), read for a look at it (MarkupEdit.TranslateToXhtml): a few tags, [[color:red|…]],
 // [[font:courier|…]], [[img:…]], lists with * and #, and tables. What comes out are names and words. The page makes its own elements of them, so nothing
 // of a text ever gets into the page as markup: no script, no address, no picture from elsewhere.
-import { rootOf } from "./xml";
+import { areTagsClosed, rootOf } from "./xml";
 
 const tags = [
   "b",
@@ -125,6 +125,7 @@ function partsOf(node: Node): readonly Part[] {
 
 /** `null`: its tags aren't whole, so it can't be shown, nor sent. `isRaw`: HTML as it was written, without the markup of the practice's own. */
 export function formattedOf(body: string, { isRaw = false } = {}): readonly Part[] | null {
+  if (!isRaw && !areTagsClosed(body)) return null;
   const root = rootOf(`<body>${isRaw ? body : withSpans(withBlocks(escaped(body)))}</body>`);
   return root && partsOf(root);
 }

@@ -26,7 +26,20 @@ export function rootOf(text: string): Element | null {
   return read.getElementsByTagName("parsererror").length > 0 ? null : read.documentElement;
 }
 
-/** Whether each tag in the text of an e-mail has its end. A lone "&" is no fault, and "&<" and "&>" are the signs themselves. */
-export const areTagsClosed = (body: string): boolean =>
-  rootOf(`<body>${body.replaceAll("&", "&amp;").replaceAll("&amp;<", "&lt;").replaceAll("&amp;>", "&gt;")}</body>`) !==
-  null;
+/**
+ * Whether each tag in the text of an e-mail has its end. A lone "&" is no fault, and "&<" and "&>" are the signs themselves. A tag that is its own end,
+ * such as "<br/>", counts as open (MarkupEdit.TranslateToXhtml): no e-mail is made with it, but in another tag and in a table it is one.
+ */
+export function areTagsClosed(body: string): boolean {
+  const text = body.replaceAll("&", "&amp;").replaceAll("&amp;<", "&lt;").replaceAll("&amp;>", "&gt;");
+  if (!rootOf(`<body>${text}</body>`)) return false;
+  const around = text.replace(/\{\|\r?\n[\s\S]*?\n\|\}/g, "");
+  for (let at = around.indexOf("<"); at >= 0; at = around.indexOf("<", at)) {
+    const tag = /^<[^>]*/.exec(around.slice(at))?.[0] ?? "";
+    if (tag.endsWith("/")) return false;
+    const end = `</${tag.slice(1).split(/\s/)[0]}>`;
+    const closes = tag.startsWith("</") ? -1 : around.indexOf(end, at);
+    at = closes < 0 ? at + tag.length : closes + end.length;
+  }
+  return true;
+}

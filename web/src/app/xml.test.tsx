@@ -22,7 +22,14 @@ test("what has a document type isn't read at all", () => {
 });
 
 test("the tags of an e-mail", () => {
-  expect(areTagsClosed("<b>Hello</b> & <br/> &< 5 &> 4")).toBe(true);
+  expect(areTagsClosed('<b>Hello</b> & <br></br> &< 5 &> 4 <span style="color:red">x</span>')).toBe(true);
+  for (const wrong of ["Hello<br/>you", "<br />", "<b>one</b><br/>"]) expect(areTagsClosed(wrong)).toBe(false);
+  for (const right of [
+    "<b>one <b>two</b> three</b>",
+    "<b>one<br/>two</b>",
+    '{|\n!Width="100"|Day\n|-\n|One<br/>two\n|}',
+  ])
+    expect(areTagsClosed(right)).toBe(true);
   expect(areTagsClosed("<b>Hello")).toBe(false);
   expect(areTagsClosed("<b><i>Hello</b></i>")).toBe(false);
 });

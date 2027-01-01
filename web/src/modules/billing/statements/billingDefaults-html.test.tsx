@@ -23,7 +23,8 @@ test("what can't be: both of two, a number of days that is none, HTML without it
   expect(rules.faultOfPractice(stored, { ...rules.noDraft, prefs: { BillingDefaultsLastDays: "256" } })).toMatch(/255/);
   expect(rules.faultOfPractice(stored, rules.noDraft)).toBeNull();
   expect(rules.faultOfBody("<b>Hello", "1")).toMatch(/not valid HTML/);
-  expect(rules.faultOfBody("<b>Hello</b> & <br/> &< 5", "1")).toBeNull();
+  expect(rules.faultOfBody("<b>Hello</b> & <br></br> &< 5", "1")).toBeNull();
+  expect(rules.faultOfBody("Hello<br/>you", "1")).toMatch(/not valid HTML/);
   expect(rules.faultOfBody("[[color:red|Hello", "1")).toMatch(/\[\[/);
   expect(rules.faultOfBody("<b>Hello", "0")).toBeNull();
   const draft = rules.withMessage(
