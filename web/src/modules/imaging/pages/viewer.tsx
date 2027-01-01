@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The place "Image viewer" (docs/pages/viewer.md): one image by itself, and the others of its mount by the keys Left and Right.
+import { useQuery } from "@tanstack/react-query";
 import { useCanGoBack, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { Schemas } from "../../../api/types";
@@ -13,7 +14,9 @@ import { Button } from "../../../ui/Button";
 import { shortDate } from "../../../ui/dates";
 import { useKeys } from "../../../ui/keys";
 import { Empty, Loading } from "../../../ui/States";
+import { fileKindOf } from "../answers";
 import { dayOf } from "../categories";
+import { fullPicture, type Shown } from "../full";
 import { DocumentContent } from "../Item";
 import { partsOf } from "../layout";
 import { NoteAndSignature } from "../NoteAndSignature";
@@ -94,7 +97,7 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
         <h1>{document.Description || "Image"}</h1>
         {Place && (
           <Query name="getMountView" inputs={{ Path: { MountNum: Place.MountNum } }} patNum={patNum}>
-            {(mount) => <InMount mount={mount} patNum={patNum} docNum={document.DocNum ?? 0} />}
+            {(mount) => <InMount mount={mount} patNum={patNum} view={view} />}
           </Query>
         )}
         <span>{document.DateCreated && `Taken ${shortDate(dayOf(document))}`}</span>
@@ -112,13 +115,24 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
 }
 
 /** "Image 3 of 18", and the way to the one before and after: the slots with an image, by their number. It stops at both ends. */
-function InMount({ mount, patNum, docNum }: { mount: Schemas["MountView"]; patNum: number; docNum: number }) {
+function InMount({
+  mount,
+  patNum,
+  view,
+}: {
+  mount: Schemas["MountView"];
+  patNum: number;
+  view: Schemas["DocumentView"];
+}) {
   const router = useRouter();
   const inSlots = partsOf(mount)
     .places.map(({ document }) => document)
     .filter((document) => document?.PatNum === patNum)
     .map((document) => document?.DocNum);
-  const at = inSlots.indexOf(docNum);
+  const at = inSlots.indexOf(view.Document.DocNum);
+  const [before, next] = [-1, 1].map((by) =>
+    mount.Documents.find(({ Document }) => at >= 0 && Document.DocNum === inSlots[at + by]),
+  );
   const go = (by: number) => {
     const next = at < 0 ? undefined : inSlots[at + by];
     // In place of this address, so that Back leads out of the mount and not through all of it.
@@ -131,6 +145,8 @@ function InMount({ mount, patNum, docNum }: { mount: Schemas["MountView"]; patNu
   if (at < 0) return <span>Beside the mount</span>;
   return (
     <span className={styles.steps}>
+      {next && <Ahead shown={next} after={view} />}
+      {before && <Ahead shown={before} after={next ?? view} />}
       <Button
         kind="subtle"
         icon="left"
@@ -153,3 +169,11 @@ function InMount({ mount, patNum, docNum }: { mount: Schemas["MountView"]; patNu
     </span>
   );
 }
+
+/** Fetches an image that somebody will probably open next, once the one named `after` is there or has failed: one at a time. */
+function Ahead({ shown, after }: { shown: Shown; after: Shown }) {
+  const isDue = useQuery({ ...fullPicture(after), enabled: false }).isFetched || !canShow(after);
+  useQuery({ ...fullPicture(shown), enabled: isDue && canShow(shown) });
+  return null;
+}
+const canShow = ({ Document, IsNoteFile }: Shown) => fileKindOf(Document) === "picture" && !IsNoteFile;

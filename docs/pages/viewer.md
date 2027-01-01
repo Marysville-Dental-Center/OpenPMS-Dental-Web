@@ -89,6 +89,9 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 - **Another patient is selected meanwhile,** here or in another window: the image goes at once, and the page says so, with a button that selects its patient again.
 - **A window that begins with an image** (a second tab, a bookmark) stays on its patient, with the pin and the colored bar. It neither leads other windows to that patient nor goes along.
 
+- **Ahead of time** the page fetches the next image of the mount and then the one before, each once the one before it in this order is there. Only images of this patient. They show only when
+  somebody opens them and the server has agreed, and leave the memory 5 seconds after the page doesn't need them any more.
+
 ## Where each old function went
 
 | In the Windows app | In the web app |
@@ -115,7 +118,6 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 - **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long; of a larger one the page says so. Not the file itself: it lacks these,
   and a browser would turn it as the camera says, which the record does already. They show turned and cropped as stored, but can't be made larger but by the browser's own zoom, and not changed for looking.
 - The small pictures below, the keys `A`, `T`, `M`, `S`, `O`, **Show on second monitor**, presets, layers, the other image of a pair, the state of an image analysis.
-- The next image of a mount isn't fetched ahead.
 - How findings of the image analysis were drawn in the Windows app was read only as far as a mount needs it.
 - The sending of images to the service, and the routines that print EOBs, were not read.
 

@@ -118,7 +118,8 @@ The page must never show one patient's image as another's. So it was decided:
 7. **After a "no" nothing stays:** when the server refuses (a right was taken away, a patient archived), what was read before goes too.
 8. **Each opening asks the server,** in the person's name and not as something the page does by itself. What is still in memory shows only once the server has said that it is the right one
    (`If-None-Match`).
-9. **Nothing of a picture is kept** once its element is gone: the browser's memory for it is given back. Only the full picture of an image stays for 5 seconds, for who goes there and back.
+9. **Nothing of a picture is kept** once its element is gone: the browser's memory for it is given back. Only the full picture of an image stays for 5 seconds, for who goes there and back,
+   and in the viewer those of the [next image and the one before](viewer.md#whose-image-it-is).
 
 ## Where each old function went
 

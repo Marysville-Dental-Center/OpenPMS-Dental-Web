@@ -316,3 +316,26 @@ test("each opening asks the server anew, and an image that is still in memory sh
   expect(pictures.at(-1)).toBe('912002 opened "f912002"');
   expect(screen.queryByRole("application")).toBeNull();
 });
+
+test("the next image of a mount is fetched ahead, then the one before, and neither a second time", async () => {
+  start("/images/912705");
+  await screen.findByText("Image 5 of 16", {}, { timeout: 5000 });
+  const first = ["912705 opened ", "912706 by itself ", "912704 by itself "];
+  await waitFor(() => expect(pictures).toEqual(first));
+  fireEvent.keyDown(document.body, { key: "ArrowRight" });
+  await screen.findByText("Image 6 of 16");
+  // Somebody has opened it now, so the server hears of it, and only says that the picture is the right one.
+  await waitFor(() => expect(pictures.slice(3).sort()).toEqual(['912706 opened "f912706"', "912707 by itself "]));
+  await screen.findByRole("application", { name: /^Full mouth 6/ });
+
+  // At the end there is none after it, and one that lies beside the mount has no neighbors.
+  cleanup();
+  pictures.length = 0;
+  start("/images/912716");
+  await waitFor(() => expect(pictures).toEqual(["912716 opened ", "912715 by itself "]), { timeout: 5000 });
+  cleanup();
+  pictures.length = 0;
+  start("/images/912717");
+  await screen.findByText("Beside the mount", {}, { timeout: 5000 });
+  await waitFor(() => expect(pictures).toEqual(["912717 opened "]));
+});

@@ -14,11 +14,12 @@ const STEP = 5_000;
 
 const versionOf = ({ ETag, Adjustments }: Shown) => `${ETag} ${JSON.stringify(Adjustments)}`;
 
-/** Its place in memory, by the number and the version of its document, so that it can't show as another's. */
+/** For one that is fetched ahead, and its place in memory: by the number and the version of its document, so that it can't show as another's. */
 export function fullPicture(shown: Shown) {
   const docNum = shown.Document.DocNum ?? 0;
   return queryOptions({
     queryKey: ["full picture", docNum, versionOf(shown)],
+    // It isn't given up when the page changes, as the next page mostly is the one that wants it.
     queryFn: () => loadFull(docNum, { background: true }),
     gcTime: STEP,
     retry: false,
