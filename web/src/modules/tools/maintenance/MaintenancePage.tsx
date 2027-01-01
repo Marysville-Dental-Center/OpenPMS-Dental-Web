@@ -52,6 +52,12 @@ interface Row {
   lastFix: string | null;
 }
 const rowKey = ({ name }: Row) => name;
+/** What a fix does that nobody would expect of it. Said before, whenever the check is among those that are fixed. */
+const unexpected: Readonly<Record<string, string>> = {
+  PaymentMissingPaySplit:
+    "A payment without splits is deleted, whatever its amount, unless it is on a deposit: Check says how many there are.",
+  ProcedurelogToothNums: "A tooth number that doesn't exist becomes tooth 1: look at these procedures afterwards.",
+};
 /** `count`: what a look found, and `of` whom. */
 type Said = { text: string; isTrouble?: boolean; count?: number; of?: number | null };
 
@@ -156,7 +162,7 @@ function Checks({ isOld, head }: { isOld: boolean; head: React.ReactNode }) {
           : `The last Check found something in ${found} of ${some.length}: the results say what.`;
       const decided = await before("DatabaseMaintenance", {
         title: `Fix what ${some.length === 1 ? "this check finds" : `these ${some.length} checks find`}?`,
-        text: `${PatNum ? `Only for patient #${PatNum}. ` : ""}${number} What a fix changes can't be taken back.`,
+        text: `${PatNum ? `Only for patient #${PatNum}. ` : ""}${[number, ...some.map(({ name }) => unexpected[name])].filter(Boolean).join(" ")} What a fix changes can't be taken back.`,
         yes: "Fix",
       });
       setRunning(null);

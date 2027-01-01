@@ -197,6 +197,31 @@ test("a check whose break down is another area's is checked where it is fixed", 
   expect(modes("claims")).toEqual(["Check"]);
 });
 
+test("before a fix it says what nobody would expect of it", async () => {
+  open("/tools/maintenance", { has });
+  await screen.findByRole("grid");
+  press("Fix");
+  const question = within(await screen.findByRole("dialog"));
+  question.getByText(
+    /isn't known, as not all of it was checked just before.*A payment without splits is deleted.*becomes tooth 1/,
+  );
+  fireEvent.click(question.getByRole("button", { name: "Cancel" }));
+  await mark("AppointmentsNoDateOrProcs");
+  press("Fix");
+  const other = within(await screen.findByRole("dialog"));
+  expect(other.queryByText(/A payment without splits|tooth 1/)).toBeNull();
+});
+
+test("Notes White Space says that words can be joined", async () => {
+  open("/tools/maintenance?view=tools", {
+    has,
+    instead: ({ name }) => (name.endsWith("/NotesWhiteSpace") ? { NumberFound: 4, Columns: [] } : undefined),
+  });
+  await screen.findByRole("button", { name: "Run Notes White Space" });
+  press("Run Notes White Space");
+  within(await screen.findByRole("dialog")).getByText(/^4 runs of white space .* the two are joined without a space\./);
+});
+
 test("a check that has an explanation shows it, and one that only a patient's run knows isn't in the list", async () => {
   open("/tools/maintenance", { has });
   const grid = within(await screen.findByRole("grid"));

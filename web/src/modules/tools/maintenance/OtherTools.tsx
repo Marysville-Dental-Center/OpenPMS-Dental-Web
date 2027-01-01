@@ -220,7 +220,7 @@ export function OtherTools() {
         const { NumberFound } = saved.data;
         if (NumberFound === 0) return { nothing: "No note has such a run." };
         return {
-          text: `${counted(NumberFound, "run")} of white space found in notes. What is trimmed can't be brought back.`,
+          text: `${counted(NumberFound, "run")} of white space found in notes. Where a long run of spaces alone, or of tabs alone, stands between two words, nothing is left there: the two are joined without a space. What is trimmed can't be brought back.`,
           fix: async () => {
             const fixed = await spaces({ Body: { Columns: [...spaceColumns], Mode: "Fix" } });
             return fixed.ok

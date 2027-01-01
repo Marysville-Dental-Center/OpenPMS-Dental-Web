@@ -10,7 +10,7 @@ Checks and fixes that the server runs over the practice's records. The windows a
 |---|---|
 | Who may | `Setup` |
 | Checks | By name, as in the window. Without a mark all are run, one after the other. Hidden ones show on request, and can be hidden and shown again |
-| Check, Fix | Check only looks. Before Fix stands in how many checks the last Check found something, or that not all of them were checked just before; and when the last good backup was; who goes on without a recent one is entered in the audit trail |
+| Check, Fix | Check only looks. Before Fix stands in how many checks the last Check found something, or that not all of them were checked just before; and when the last good backup was; who goes on without a recent one is entered in the audit trail. Two fixes are named before, as nobody would expect it of them: a payment without splits is deleted, and a tooth number that doesn't exist becomes tooth 1 |
 | Results | What the server says of each, or that nothing was needed. **Show me everything** has it say more |
 | Stop DBM | After the check that is running |
 | A check that fails | The run ends there, as in the window. When its answer was lost, the page says to look at **Runs** and runs nothing again |

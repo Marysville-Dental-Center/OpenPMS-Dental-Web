@@ -14,7 +14,7 @@ The fee schedules, clinics that share fees, the tools that change many fees at o
 | Notes | A day and a text, for some clinics or all. Clinics that one may not see stay in a note | `FrmFeeSchedNoteEdit` |
 | Clean Up Allowed, Hide Unused | Both with Security Admin, and asked. Before hiding, the last good backup is named; going on without a recent one is entered in the audit trail | `FormFeeScheds:330`, `BackupBefore` |
 | Groups | A clinic is in one group of a schedule at most. A new group, or one that gets another schedule, begins with the fees of one of its clinics or with the default ones. Clinics that are added get the fees of the group | `FormFeeSchedGroupEdit:240` |
-| Fee Tools | One at a time, each asked; Clear and Increase with the number of fees. The server does the work, and the page follows it; it goes on when one leaves the page, and can be stopped | `FormFeeSchedTools` |
+| Fee Tools | One at a time, each asked; Clear and Increase with the number of fees. Update Fees says before how many codes have no fee in the providers' fee schedules, as planned procedures with such a code get $0.00; which schedule counts for a procedure decides the server. The server does the work, and the page follows it; it goes on when one leaves the page, and can be stopped | `FormFeeSchedTools` |
 | Increase | Shows each fee as it is and as it will be before anything is changed. Only the fees of just this clinic and provider; 0 and "no fee" stay | `Fees.IncreaseNew` |
 | Export, Import | The text file of the Windows app. Every code has a line, and one without a fee deletes that fee on import | `FeeScheds.ExportFeeSchedule`, `Fees.ParseImportLines` |
 | Copy Code | In every schedule or in one; not for somebody restricted to clinics | `FormFeeSchedTools:900` |

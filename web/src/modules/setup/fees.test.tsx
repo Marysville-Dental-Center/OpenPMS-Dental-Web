@@ -8,7 +8,7 @@ import { beginsAnew, faultOf as groupFault, questionOf, takenIn } from "./fee-sc
 import { blueBookOf, type Plan, queryOf, schedFault, schedText, toChange } from "./fee-schedules/planRules";
 import { byTypeAndName, draftOf, type FeeSched, faultOf, placesOf, schedsIn } from "./fee-schedules/sched";
 import { orderIn } from "./order";
-import { type Fee, indexOf } from "./procedure-codes/fees";
+import { countWithoutFee, type Fee, indexOf } from "./procedure-codes/fees";
 import { openAt } from "./testing";
 
 giveSizes();
@@ -278,6 +278,31 @@ test("Clear says how many fees go: of the chosen clinic and provider alone, also
   );
   await answer("Clear");
   await waitFor(() => expect(last("POST /api/v1/fees/ToolRuns")?.body).toMatchObject({ Kind: "Clear", ProvNum: 1 }));
+});
+
+test("Update Fees says which codes have no fee, as their procedures get $0.00", async () => {
+  const { last, routes } = openAt("/setup/fees?view=tools", { has });
+  const row = (CodeNum: number, Amount: number, DateEffective: string | null = null) => ({
+    ...{ FeeNum: CodeNum, FeeSched: 51, CodeNum, ClinicNum: null, ProvNum: null, Amount, DateEffective },
+  });
+  routes["GET /api/v1/fees"] = () => ({ Items: [row(1, 10), row(2, 0), row(4, -1)], Next: null });
+  await screen.findByText("Select Fees");
+  fireEvent.click(screen.getByRole("radio", { name: "Global Updates" }));
+  press("Update Fees");
+  const question = within(await screen.findByRole("dialog"));
+  question.getByText(
+    /is set to \$0\.00, also where its fee was typed by hand\. Codes without a fee in the providers' fee schedules: \d+ in /,
+  );
+  expect(last("POST /api/v1/fees/ToolRuns")).toBeUndefined();
+  fireEvent.click(question.getByRole("button", { name: "Continue" }));
+  await waitFor(() => expect(last("POST /api/v1/fees/ToolRuns")?.body).toMatchObject({ Kind: "UpdateFees" }));
+});
+
+test("a code without a fee: none at all, one that says so, or one that is only to come", () => {
+  const fee = (CodeNum: number, Amount: number, DateEffective: string | null = null) =>
+    ({ FeeNum: CodeNum, FeeSched: 51, CodeNum, ClinicNum: null, ProvNum: null, Amount, DateEffective }) as Fee;
+  const fees = [fee(1, 10), fee(2, 0), fee(3, -1), fee(4, 50, "2030-01-01")];
+  expect(countWithoutFee([1, 2, 3, 4, 5], fees, "2027-01-12")).toBe(3);
 });
 
 test("marked plans get another fee schedule", async () => {

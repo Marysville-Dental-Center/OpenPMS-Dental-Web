@@ -38,6 +38,13 @@ export function indexOf(fees: readonly Fee[], day: Day): FeeIndex {
   return index;
 }
 
+/** How many of these codes have no fee in effect on the day, for no clinic and no provider. */
+export function countWithoutFee(codes: readonly number[], fees: readonly Fee[], day: Day): number {
+  const some = [...indexOf(fees, day).values()].filter(({ Amount }) => (Amount ?? noFee) >= 0);
+  const known = new Set(some.map(({ CodeNum }) => CodeNum));
+  return codes.filter((one) => !known.has(one)).length;
+}
+
 /** How many stand at exactly these clinics and this provider, whenever they take effect. */
 export const countAt = (fees: readonly Fee[], clinics: readonly number[], provider: number): number =>
   fees.filter(({ ClinicNum, ProvNum }) => clinics.includes(ClinicNum ?? 0) && (ProvNum ?? 0) === provider).length;

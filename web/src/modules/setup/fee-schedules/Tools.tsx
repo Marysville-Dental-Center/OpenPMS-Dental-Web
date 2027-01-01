@@ -4,7 +4,7 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { clinicsOf } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
-import { isPrefOn, type Lists, useLists } from "../../../app/lists";
+import { defsOf, isPrefOn, type Lists, useLists } from "../../../app/lists";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
@@ -26,6 +26,7 @@ import { CodesField } from "../CodesField";
 import { codeOf } from "../codes";
 import {
   countAt,
+  countWithoutFee,
   type FeeSched,
   type Group,
   groupsIn,
@@ -60,7 +61,7 @@ type Tool = (typeof tools)[number]["value"];
 /** The one that was open last. */
 let lastTool: Tool = "Copy";
 
-type Given = Lists<"FeeScheds" | "Clinics" | "Providers" | "Prefs" | "ProcedureCodes">;
+type Given = Lists<"FeeScheds" | "Clinics" | "Providers" | "Prefs" | "ProcedureCodes" | "Defs">;
 
 /** Whose fees: of a group in the place of a clinic, where the practice has them. */
 interface Of {
@@ -71,7 +72,7 @@ interface Of {
 }
 
 export function Tools() {
-  const { lists, error, refetch } = useLists("FeeScheds", "Clinics", "Providers", "Prefs", "ProcedureCodes");
+  const { lists, error, refetch } = useLists("FeeScheds", "Clinics", "Providers", "Prefs", "ProcedureCodes", "Defs");
   const me = useApi("getAuthMe", {}).data?.data;
   if (lists && me) return <Ready lists={lists} clinics={me.Clinics} />;
   return error ? (
@@ -643,7 +644,30 @@ function CopyCode({ lists, sched, isRestricted, blocked, tool }: Common) {
   );
 }
 
-function Updates({ lists, clinics, isRestricted, blocked, tool }: Common) {
+/** What would be set to $0.00. Which schedule counts for a procedure decides the server; those of the providers can be looked at before. */
+async function zeroes({ lists, scheds }: Pick<Common, "lists" | "scheds">, today: Day): Promise<string> {
+  const rule =
+    "A procedure whose code has no fee in the fee schedule that counts for it is set to $0.00, also where its fee was typed by hand.";
+  const shown = new Set(defsOf(lists.Defs, "ProcCodeCats").map(({ DefNum }) => DefNum));
+  const codes = lists.ProcedureCodes.filter(({ ProcCat }) => shown.has(ProcCat ?? 0)).map(({ CodeNum }) => CodeNum);
+  const used = new Set(lists.Providers.filter(({ IsHidden }) => !IsHidden).map(({ FeeSched }) => FeeSched));
+  const own = scheds.filter(({ FeeSchedNum }) => used.has(FeeSchedNum));
+  try {
+    const counts = await Promise.all(
+      own.map(async (one) => {
+        const { data } = await readAll({ FeeSched: one.FeeSchedNum, EffectiveOn: today }, undefined, false);
+        return `${countWithoutFee(codes, data, today).toLocaleString("en-US")} in ${schedName(one)}`;
+      }),
+    );
+    return `${rule} Codes without a fee in the providers' fee schedules: ${counts.join(", ") || "no provider has a schedule"}. In those of insurance plans and patients there can be others.`;
+  } catch {
+    return `${rule} How many codes have none can't be told now.`;
+  }
+}
+
+function Updates({ lists, scheds, clinics, isRestricted, blocked, tool }: Common) {
+  const today = useToday();
+  const [isCounting, setCounting] = useState(false);
   const all = (clinics ?? []).map(({ ClinicNum }) => ClinicNum);
   const choices = [
     ...(isRestricted ? [] : [{ value: 0, text: "No clinic" }]),
@@ -657,12 +681,15 @@ function Updates({ lists, clinics, isRestricted, blocked, tool }: Common) {
   const none: Blocked =
     clinics && some.size === 0 && !blocked.why && !blocked.needs ? { why: "Please select a clinic." } : {};
   const run = async (Kind: "UpdateFees" | "UpdateWriteoffs") => {
+    setCounting(true);
+    const zero = Kind === "UpdateFees" ? await zeroes({ lists, scheds }, today) : "";
+    setCounting(false);
     const whose = clinics
       ? "The treatment planned procedures of all patients in the chosen clinics"
       : "All treatment planned procedures for all patients";
     const text =
       Kind === "UpdateFees"
-        ? `${whose} will be updated.${left} Only the fee will be updated, not the insurance estimate. It might take a few minutes. Continue?`
+        ? `${whose} will be updated.${left} Only the fee will be updated, not the insurance estimate. ${zero} It can't be undone. It might take a few minutes. Continue?`
         : "The insurance estimates of all treatment planned procedures will be recalculated: not the write-offs alone, but also what insurance covers and pays. This tool should only be run if you have updated fee schedules and want to run reports on write-off estimates for patients that have not been viewed. This could take a very long time. Continue?";
     if (!(await ask({ title: "For all patients?", text, yes: "Continue", isCareful: true }))) return;
     void tool.start({
@@ -677,7 +704,7 @@ function Updates({ lists, clinics, isRestricted, blocked, tool }: Common) {
         <PickManyField label="Clinics" things="clinics" values={some} choices={choices} onChange={setSome} />
       )}
       <div className={styles.line}>
-        <Button {...blocked} {...none} onPress={() => void run("UpdateFees")}>
+        <Button busy={isCounting} {...blocked} {...none} onPress={() => void run("UpdateFees")}>
           Update Fees
         </Button>
         <Button {...blocked} {...none} onPress={() => void run("UpdateWriteoffs")}>
