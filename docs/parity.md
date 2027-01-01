@@ -1355,7 +1355,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 13. In both programs: 0.
+New features written down: 15. In both programs: 0.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1373,6 +1373,8 @@ New features written down: 13. In both programs: 0.
 | Windows app | Who has a discount plan leads to each patient's insurance | 2027-01-01 | Discount plans | 5 |
 | Windows app | What each person may choose stands on one page | 2027-01-01 | My settings | 6 |
 | Windows app | What a page has asked the server, by name and time, as a text for support | 2027-01-01 | About | 6 |
+| Windows app | A rule of decision support can lose one condition without being deleted | 2027-01-01 | Setup of EHR | 7 |
+| Windows app | The rules that hold for a patient now can be read at any time | 2027-01-01 | Clinical decision support | 7 |
 <!-- /generated -->
 
 ## Known differences

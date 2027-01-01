@@ -12,3 +12,5 @@ An import by itself only fills what is empty and adds allergies and problems; th
 Who has a discount plan leads to each patient's insurance	2027-01-01	pages/discount-plan.md#where-each-old-function-is	discount-plan	-	yes
 What each person may choose stands on one page	2027-01-01	pages/me.md#the-parts	me	-	yes
 What a page has asked the server, by name and time, as a text for support	2027-01-01	pages/about.md#what-it-shows	about	-	yes
+A rule of decision support can lose one condition without being deleted	2027-01-01	pages/setup-ehr.md#differs-from-the-windows-on-purpose	setup-ehr	-	yes
+The rules that hold for a patient now can be read at any time	2027-01-01	pages/decision-support.md#differs-from-the-windows-on-purpose	decision-support	-	yes
