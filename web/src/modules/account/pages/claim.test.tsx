@@ -802,7 +802,7 @@ test("Release is for the one that the question named: who has taken the claim si
   const dialog = await screen.findByRole("dialog", { name: "Take the claim from Dr. Example?" });
   holder = "Pat Model";
   fireEvent.click(within(dialog).getByRole("button", { name: "Release" }));
-  await screen.findByText(/^Pat Model has this claim open/);
+  await screen.findByText(/^Pat Model has this claim open since/);
   expect(holds).not.toContain("ReleaseEditLock");
 });
 
