@@ -12,5 +12,8 @@ export type BenefitsLeft = Schemas["PatPlanBenefitsLeft"];
 export type EditWindow = Operations["getTreatPlanEdit"]["Answer"];
 export type EditProcedure = EditWindow["Procedures"][number];
 
+/** Where a procedure's predetermination is. */
+export type Decided = Schemas["WorkflowPredeterminationState"];
+
 /** A plan whose rows are copies, and no longer the patient's planned procedures themselves. */
 export const isSaved = (plan: Pick<Plan, "TPStatus">): boolean => plan.TPStatus === "Saved";

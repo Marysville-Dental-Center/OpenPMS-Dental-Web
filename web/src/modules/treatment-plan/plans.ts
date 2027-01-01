@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The plans of a patient, the benefits, and the two lists of a plan's panel: what is shown of each.
-import type { Schemas } from "../../api/types";
 import type { Day } from "../../ui/dates";
 import { type Cents, toCents } from "../../ui/money";
 import type { BenefitsLeft, EditProcedure, EditWindow, Plan, Screen } from "./answers";
@@ -10,13 +9,6 @@ import { areaShown, placeOfTooth, toothShown } from "./teeth";
 
 /** The day of a moment. The API writes moments with the practice's offset, so it stands in the text. */
 export const dayOf = (moment: string | null | undefined): Day | null => moment?.slice(0, 10) || null;
-
-/** Last name first: Sample, 'Annie' Anna B */
-export function personName(names: Schemas["PatientNames"] | null | undefined): string {
-  if (!names) return "";
-  const rest = [names.Preferred && `'${names.Preferred}'`, names.FName, names.MiddleI].filter(Boolean).join(" ");
-  return rest ? `${names.LName}, ${rest}` : names.LName;
-}
 
 /** The plan with this number, else the first: one is always chosen. */
 export const chosenPlan = (plans: readonly Plan[], number: number | null): Plan | undefined =>

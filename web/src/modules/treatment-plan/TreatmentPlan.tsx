@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The module Treatment Plan (docs/pages/treatment-plan.md): what is planned for a patient, what it costs, and who is expected to pay it.
 // It only shows. What changes something stands in its place and says that it is in the Windows app.
-import { useLocation, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { useAddress } from "../../app/address";
 import type { PageProps } from "../../app/built";
 import { useDensity } from "../../app/density";
 import { useSidePanel } from "../../app/panel";
@@ -24,7 +25,7 @@ import type { Lists } from "./lists";
 import { Plans, PreAuths } from "./PlanLists";
 import { Procedures } from "./Procedures";
 import { chosenPlan } from "./plans";
-import { type Reading, refusalOf, useLists, usePlanRows, useScreen } from "./reading";
+import { type Reading, refusalOf, useDecided, useLists, usePlanRows, useScreen } from "./reading";
 import { type ProcedureRow, rowsOf, sumOf, together } from "./rows";
 import { SavedRowPanel } from "./SavedRowPanel";
 import { AsOf, Benefits, orders, ShowBoxes, SortField } from "./Side";
@@ -34,22 +35,15 @@ import styles from "./TreatmentPlan.module.css";
 // ---- The address ------------------------------------------------------------------------------------------------------------------
 
 /** `?plan=5531&asOf=2027-01-12`. What can't be read is as if it weren't there. */
-function useAddress() {
-  const router = useRouter();
-  const { pathname, searchStr } = useLocation();
-  const given = new URLSearchParams(searchStr);
-  const plan = /^[1-9]\d{0,15}$/.test(given.get("plan") ?? "") ? Number(given.get("plan")) : null;
-  const day = given.get("asOf") ?? "";
+function usePlace() {
+  const [given, set] = useAddress();
+  const plan = /^[1-9]\d{0,15}$/.test(given.plan ?? "") ? Number(given.plan) : null;
+  const day = given.asOf ?? "";
   const asOf = /^\d{4}-\d\d-\d\d$/.test(day) && readDate(day, day).value === day ? day : null;
-  /** In the place of this address: a click on a plan is no step that Back goes through. */
-  const change = (next: { plan?: number; asOf?: Day | null }) => {
-    const wanted = { plan, asOf, ...next };
-    const query = [wanted.plan && `plan=${wanted.plan}`, wanted.asOf && `asOf=${wanted.asOf}`]
-      .filter(Boolean)
-      .join("&");
-    router.history.replace(query ? `${pathname}?${query}` : pathname);
-  };
-  return { plan, asOf, change };
+  // In the place of this address: a click on a plan is no step that Back goes through.
+  const choosePlan = (next: number) => set({ plan: String(next) }, { replace: true });
+  const chooseDay = (next: Day | null) => set({ asOf: next ?? undefined }, { replace: true });
+  return { plan, asOf, choosePlan, chooseDay };
 }
 
 // ---- Who is shown, and whether there is something to show --------------------------------------------------------------------------
@@ -71,7 +65,7 @@ export function TreatmentPlan({ number }: PageProps) {
 const Name = () => <h1 className="only-read">Treatment Plan</h1>;
 
 function OfPatient({ PatNum }: { PatNum: number }) {
-  const address = useAddress();
+  const address = usePlace();
   const { lists, error, retry } = useLists();
   // Another day counts only where the practice checks frequencies, which is in the lists.
   const asOf = lists?.checksFrequency ? address.asOf : null;
@@ -146,7 +140,7 @@ function Everything({
   reading: Reading;
   lists: Lists;
   asOf: Day | null;
-  address: ReturnType<typeof useAddress>;
+  address: ReturnType<typeof usePlace>;
 }) {
   const { PatNum } = screen;
   const router = useRouter();
@@ -166,11 +160,13 @@ function Everything({
   const { plan, isReading, error, retry } = usePlanRows(PatNum, asOf, chosenPlan(screen.TreatPlans, address.plan));
   const fields = useMemo(() => chosenFields(lists.fields), [lists]);
   const { limits } = show.boxes;
+  const wantsPreAuth = plan?.Rows?.some((row) => row.PreAuthNeed !== null) ?? false;
+  const decided = useDecided(PatNum, wantsPreAuth, reading.readAt);
   const rows = useMemo((): readonly ProcedureRow[] => {
     if (!plan) return [];
-    const how = { isLimited: limits, hasTaxColumn: hasTaxColumn(fields), hasBothFees: hasBothFees(fields) };
+    const how = { decided, isLimited: limits, hasTaxColumn: hasTaxColumn(fields), hasBothFees: hasBothFees(fields) };
     return rowsOf(screen, plan, lists, how, byTooth);
-  }, [screen, plan, lists, fields, limits, byTooth]);
+  }, [screen, plan, lists, fields, limits, byTooth, decided]);
   const sum = useMemo(() => sumOf(rows), [rows]);
 
   // A click on a plan shows the columns that it has amounts for, as soon as its rows are there.
@@ -199,7 +195,7 @@ function Everything({
     setClicked(TreatPlanNum);
     if (TreatPlanNum === plan?.TreatPlanNum) return;
     setChosen(nobody);
-    address.change({ plan: TreatPlanNum });
+    address.choosePlan(TreatPlanNum);
   };
   const openPlan = ({ TreatPlanNum }: Plan) => void openPanel("treatment-plan", { TreatPlanNum });
   const openRow = ({ key }: ProcedureRow) => {
@@ -289,7 +285,7 @@ function Everything({
       today={reading.today}
       isReading={reading.isOld}
       lists={lists}
-      onDay={(next) => address.change({ asOf: next })}
+      onDay={address.chooseDay}
     />
   );
   const choices = {

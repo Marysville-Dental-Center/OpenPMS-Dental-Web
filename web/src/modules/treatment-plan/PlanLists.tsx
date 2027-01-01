@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The two lists on top: the patient's plans, and the preauthorizations.
 import { useMemo } from "react";
+import { nameOf } from "../../app/patient";
 import { shortDate } from "../../ui/dates";
 import type { Column } from "../../ui/grid/arrange";
 import { Grid } from "../../ui/grid/Grid";
@@ -8,7 +9,7 @@ import type { Key } from "../../ui/grid/select";
 import { isSaved, type Plan, type PreAuth } from "./answers";
 import { Later, laterEntry } from "./Later";
 import type { Lists } from "./lists";
-import { chosenInstead, dayOf, personName, planColumns } from "./plans";
+import { chosenInstead, dayOf, planColumns } from "./plans";
 import styles from "./TreatmentPlan.module.css";
 
 const planKey = (plan: Plan) => plan.TreatPlanNum;
@@ -47,7 +48,12 @@ export function Plans({
         : []),
       ...(hasResponsible
         ? ([
-            { id: "responsible", head: "Resp Party", width: 120, text: (plan) => personName(plan.ResponsPartyName) },
+            {
+              id: "responsible",
+              head: "Resp Party",
+              width: 120,
+              text: (plan) => (plan.ResponsPartyName ? nameOf(plan.ResponsPartyName) : ""),
+            },
           ] satisfies Column<Plan>[])
         : []),
     ];

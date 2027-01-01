@@ -110,6 +110,10 @@ export interface Schemas {
   UserodApptViewList: { Items: Array<Schemas["UserodApptView"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   WaitingPatient: { AptNum: number; PatNum: number; LName: string; FName: string; Preferred: string; Op: number | null; AptDateTime: string; DateTimeArrived: string };
   WaitingRoom: { Items: Array<Schemas["WaitingPatient"]>; Covers: Schemas["Covers"] };
+  WorkflowPredetermination: { ProcNum: number; PatNum: number; State: Schemas["WorkflowPredeterminationState"]; Decision: Schemas["WorkflowPredeterminationDecision"] | null; DecidedByUserNum: number | null; DateTDecided: string | null; ClaimNum: number | null; DateSent: string | null; DateExpected: string | null; DateAnswered: string | null; PlanPays: number | null; PatientPays: number | null; DateLapses: string | null; PayerNotes: string | null; MayHaveBeenSent?: boolean };
+  WorkflowPredeterminationDecision: "Yes" | "No";
+  WorkflowPredeterminationList: { Items: Array<Schemas["WorkflowPredetermination"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  WorkflowPredeterminationState: "Waiting" | "Declined" | "Sent" | "Answered" | "Lapsed" | "DeclinedOption";
   YN: "Unknown" | "Yes" | "No";
 }
 
@@ -128,6 +132,7 @@ export interface Operations {
   getTreatPlanModule: { Path: { PatNum: number }; Query?: { AsOf?: string; SortByTooth?: boolean; TreatPlanNum?: number; Parts?: Array<Schemas["TreatPlanModulePart"]> }; Answer: Schemas["TreatPlanModule"] };
   getWaitingRoom: { Answer: Schemas["WaitingRoom"] };
   listUserodApptViews: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; UserNum?: number; ApptViewNum?: number }; Answer: Schemas["UserodApptViewList"] };
+  listWorkflowPredeterminations: { Query: { PatNum: number; ProcNum?: Array<number> }; Answer: Schemas["WorkflowPredeterminationList"] };
   moveAppointment: { Path: { AptNum: number }; Body: { AptDateTime: string; Op: number; ProvNum?: number | null; ProvHyg?: number | null; Pattern?: string; DateTimeAskedToArrive?: string | null; Source?: "Schedule" | "Pinboard"; FitPlace?: boolean; Broken?: Schemas["AppointmentBroken"]; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   saveAppointmentEdit: { Body: { AptNum?: number | null; Appointment: Schemas["AppointmentUpdate"]; ProcNums: Array<number>; InsPlan1?: number | null; InsPlan2?: number | null; LabCaseNums?: Array<number>; Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; FitPlace?: boolean; FitFrom?: "Schedule" | "Chart"; IsDraft?: boolean; IsPinned?: boolean; IsNew?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   searchPatients: { Body: Schemas["PatientSearch"]; Answer: Schemas["PatientSearchResult"] };
@@ -150,6 +155,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getTreatPlanModule: ["GET", "/treatplanmodules/{PatNum}"],
   getWaitingRoom: ["GET", "/appointments/WaitingRoom"],
   listUserodApptViews: ["GET", "/userodapptviews"],
+  listWorkflowPredeterminations: ["GET", "/workflow/predeterminations"],
   moveAppointment: ["POST", "/appointments/{AptNum}/Move"],
   saveAppointmentEdit: ["POST", "/appointments/SaveEdit"],
   searchPatients: ["POST", "/patients/Search"],

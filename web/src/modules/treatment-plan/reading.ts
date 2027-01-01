@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the page and its panels read, and what they say when it can't be read.
-import { useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
-import { type Answer, ApiError } from "../../api/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef } from "react";
+import { type Answer, ApiError, ask } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useApi } from "../../app/data";
 import { useLists as useAppLists } from "../../app/lists";
 import { troubleOf } from "../../app/problems";
 import { permissionName } from "../../app/rights";
 import { type Day, useToday } from "../../ui/dates";
-import type { Plan, Screen } from "./answers";
+import type { Decided, Plan, Screen } from "./answers";
 import { type Lists, listNames, listsOf } from "./lists";
 
 /** What this page looks up in the practice's lists. */
@@ -26,13 +26,6 @@ const inputsOf = (PatNum: number, asOf: Day | null): Omit<Asked, "Answer"> => ({
   Query: { Parts: ["Summary", "PreAuths", "SavedRows"], ...(asOf && { AsOf: asOf }) },
 });
 
-/** Everybody whose claims count toward a limit of the family: what changes at theirs changes here. */
-function useShown(PatNum: number, inputs: Omit<Asked, "Answer">) {
-  const memory = useQueryClient();
-  const before = memory.getQueryData<Answer<Screen>>(["getTreatPlanModule", inputs]);
-  return { PatNums: before?.data.Covers.PatNums ?? [PatNum] };
-}
-
 /** Whether the patient's screen was read already: another day, or the rows of one more plan, is then no second opening of the patient. */
 function useIsOpen(PatNum: number): boolean {
   const memory = useQueryClient();
@@ -47,6 +40,8 @@ export interface Reading {
   isOld: boolean;
   /** Today in the practice. */
   today: Day;
+  /** When it was read, or read again. */
+  readAt: number;
   error: unknown;
   retry: () => void;
 }
@@ -56,7 +51,6 @@ export function useScreen(PatNum: number, asOf: Day | null, isOn = true): Readin
   const today = useToday();
   const inputs = inputsOf(PatNum, asOf);
   const answer = useApi("getTreatPlanModule", inputs, {
-    shown: useShown(PatNum, inputs),
     isOn,
     keepsLast: true,
     isReread: useIsOpen(PatNum),
@@ -68,6 +62,7 @@ export function useScreen(PatNum: number, asOf: Day | null, isOn = true): Readin
     screen: isOwn ? screen : undefined,
     isOld: isOwn && answer.isPlaceholderData,
     today,
+    readAt: answer.dataUpdatedAt,
     error: answer.error,
     retry: () => void answer.refetch(),
   };
@@ -84,7 +79,7 @@ export function usePlanRows(
     Path: { PatNum },
     Query: { TreatPlanNum: plan?.TreatPlanNum ?? 0, Parts: ["SavedRows"], ...(asOf && { AsOf: asOf }) },
   };
-  const answer = useApi("getTreatPlanModule", inputs, { shown: useShown(PatNum, inputs), isOn, isReread: true });
+  const answer = useApi("getTreatPlanModule", inputs, { isOn, isReread: true });
   if (!plan || !isOn) return { plan, isReading: false, error: null, retry: () => {} };
   const own = answer.data?.data.TreatPlans.find((one) => one.TreatPlanNum === plan.TreatPlanNum);
   // Only the rows are taken: everything else is in the first answer, and may be newer there.
@@ -100,6 +95,28 @@ export function usePlanRows(
     error: whole ? null : answer.error,
     retry: () => void answer.refetch(),
   };
+}
+
+/**
+ * What the provider decided on the predeterminations of a patient, by procedure. `undefined` as long as nobody knows, also when it can't be
+ * read or the permission is missing: then the marks are as they were without any decision.
+ */
+export function useDecided(PatNum: number, isOn: boolean, readAt: number): ReadonlyMap<number, Decided> | undefined {
+  const { data, refetch } = useQuery({
+    queryKey: ["listWorkflowPredeterminations", PatNum],
+    enabled: isOn,
+    // The specification names no events for this operation. A decision has one of its own; that a claim went out or was answered makes the
+    // patient's screen old, and with it this.
+    meta: { types: ["workflow.predetermination.updated"] },
+    queryFn: ({ signal }) => ask("listWorkflowPredeterminations", { Query: { PatNum } }, { signal, background: true }),
+  });
+  const last = useRef(readAt);
+  useEffect(() => {
+    if (last.current === readAt) return;
+    last.current = readAt;
+    if (isOn) void refetch();
+  }, [readAt, isOn, refetch]);
+  return useMemo(() => data && new Map(data.data.Items.map((one) => [one.ProcNum, one.State])), [data]);
 }
 
 export interface Refusal {

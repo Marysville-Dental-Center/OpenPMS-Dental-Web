@@ -103,10 +103,14 @@
 
 /* ---- In the list ---- */
 
-.preAuth {
+.needed {
   /* Darker than the others of its kind, so that it can be read on a selected row too */
   color: color-mix(in srgb, var(--danger) 85%, black);
   font-weight: var(--bold);
+}
+
+.onItsWay {
+  color: var(--text-secondary);
 }
 
 .arrow {

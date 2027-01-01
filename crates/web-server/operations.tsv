@@ -11,6 +11,7 @@ GET	/patients/{PatNum}/TreatPlanEdit	getTreatPlanEdit	read
 GET	/treatplanmodules/{PatNum}	getTreatPlanModule	read
 GET	/appointments/WaitingRoom	getWaitingRoom	read
 GET	/userodapptviews	listUserodApptViews	read
+GET	/workflow/predeterminations	listWorkflowPredeterminations	read
 POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/patients/Search	searchPatients	read

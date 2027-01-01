@@ -588,3 +588,61 @@ test("where Pat has no room, Done and Sub make it, the row still says what they 
   expect(heads()).toEqual(all);
   expect(column("Description")[0]).toBe("As it was");
 });
+
+test("the provider's decision takes the mark away or says that it is on its way", async () => {
+  const wants = [2, 3, 4].map((ProcNum) => ({ ...crown, ProcNum }));
+  answers[`${screens}912`] = anna({ TreatPlans: [planAnswer(50, "Active", "Crowns", { Rows: wants })] });
+  const decided = (states: Record<number, string>) => ({
+    Items: Object.entries(states).map(([ProcNum, State]) => ({ ProcNum: Number(ProcNum), PatNum: 912, State })),
+    Next: null,
+    ServerDateTime: "",
+  });
+  const marks = () =>
+    column("Description")
+      .filter((text) => text?.includes("Cap"))
+      .map((text) => /^\[.*?\]/.exec(text ?? "")?.[0] ?? "");
+  answers["/api/v1/workflow/predeterminations"] = decided({ 3: "Waiting", 4: "Declined" });
+  await open();
+  await waitFor(() => expect(marks()).toEqual(["[PreAuth]", "[PreAuth on its way]", ""]));
+  await expectNoAxeFaults();
+  // A decision elsewhere shows by itself, and so does a claim that went out.
+  answers["/api/v1/workflow/predeterminations"] = decided({ 2: "Declined", 3: "Waiting", 4: "Declined" });
+  Stream.last?.say("change", {
+    EventNum: 7,
+    Type: "workflow.predetermination.updated",
+    PatNum: 912,
+    ServerDateTime: "",
+  });
+  await waitFor(() => expect(marks()).toEqual(["", "[PreAuth on its way]", ""]));
+  answers["/api/v1/workflow/predeterminations"] = decided({ 2: "Declined", 3: "Sent", 4: "Declined" });
+  Stream.last?.say("change", { EventNum: 8, Type: "claim.updated", PatNum: 912, ServerDateTime: "" });
+  await waitFor(() => expect(marks()).toEqual(["", "", ""]));
+});
+
+test("who may not read the decisions sees the marks as before, and no error; without a mark nobody asks", async () => {
+  const asks = () => asked.filter(({ address }) => address.includes("/workflow/")).length;
+  // Nothing is under that address here: it is refused.
+  await open();
+  await waitFor(() => expect(asks()).toBe(1));
+  expect(column("Description")[2]).toContain("[PreAuth] Cap");
+  expect(screen.queryByRole("alert")).toBeNull();
+  cleanup();
+  answers[`${screens}912`] = anna({ TreatPlans: [planAnswer(50, "Active", "No crown", { Rows: [filling] })] });
+  await open();
+  expect(asks()).toBe(1);
+});
+
+test("another patient begins with today", async () => {
+  answers[`${screens}912 2027-02-01`] = anna({ AsOf: "2027-02-01" });
+  await open("/patients/912/treatment-plan?asOf=2027-02-01");
+  const day = () => (screen.getByLabelText("Estimates as of") as HTMLInputElement).value;
+  expect(day()).toBe("2/1/2027");
+  fireEvent.click(screen.getByRole("button", { name: "Select Patient" }));
+  const panel = await screen.findByRole("complementary", { name: "Select Patient" });
+  fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "ben" } });
+  fireEvent.doubleClick(await within(panel).findByText("Ben"));
+  await screen.findByText("No treatment plans.");
+  expect(location.href).toMatch(/\/patients\/913\/treatment-plan$/);
+  expect(day()).toBe("12/31/2026");
+  expect(reads().at(-1)?.address).not.toContain("AsOf");
+});

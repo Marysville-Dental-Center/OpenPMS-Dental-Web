@@ -11,6 +11,7 @@ getTreatPlanEdit
 getTreatPlanModule
 getWaitingRoom
 listUserodApptViews
+listWorkflowPredeterminations
 moveAppointment
 saveAppointmentEdit
 searchPatients

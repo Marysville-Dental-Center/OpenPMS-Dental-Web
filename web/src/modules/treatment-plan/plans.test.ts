@@ -4,7 +4,7 @@ import type { EditWindow } from "./answers";
 import { chosenFields, hasBothFees, hasTaxColumn, shownFields } from "./fields";
 import { readableInk } from "./ink";
 import { listsFor, planAnswer, screenAnswer } from "./invented";
-import { benefitsOf, chosenInstead, chosenPlan, dayOf, personName, planColumns, procedureLists } from "./plans";
+import { benefitsOf, chosenInstead, chosenPlan, dayOf, planColumns, procedureLists } from "./plans";
 
 const lists = listsFor();
 
@@ -100,12 +100,6 @@ test("declined plans name the one that was signed instead, as long as it is ther
 test("a day is the practice's and not the computer's", () => {
   expect(dayOf("2026-12-14T23:30:00-08:00")).toBe("2026-12-14");
   expect([dayOf(null), dayOf(undefined)]).toEqual([null, null]);
-});
-
-test("a name as the Windows app writes it", () => {
-  const names = { PatNum: 8, LName: "Sample", FName: "Anna", MiddleI: "B", Preferred: "Annie" };
-  expect(personName(names)).toBe("Sample, 'Annie' Anna B");
-  expect(personName(null)).toBe("");
 });
 
 // ---- Benefits ----

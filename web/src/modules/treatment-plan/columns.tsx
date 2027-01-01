@@ -38,7 +38,8 @@ const texts: Readonly<Record<string, (row: ProcedureRow) => string>> = {
 };
 
 const centered = new Set(["Done", "Sub", "Appt"]);
-const mark = "[PreAuth]";
+/** What stands before the name of a procedure that wants a preauthorization. */
+const marks = { needed: "[PreAuth]", onItsWay: "[PreAuth on its way]" } as const;
 
 /** X: it isn't billed to insurance. */
 const amountText = (amount: Cents | null) => (amount === null ? "X" : showMoney(amount));
@@ -57,7 +58,7 @@ function Name({ row, text, away }: { row: ProcedureRow; text: string; away: read
   const more = unseen(row, away);
   return (
     <>
-      {row.needsPreAuth && <span className={styles.preAuth}>{mark} </span>}
+      {row.preAuth && <span className={styles[row.preAuth]}>{marks[row.preAuth]} </span>}
       {text}
       {more.length > 0 && <span className="only-read"> ({more.join(" ")})</span>}
     </>
@@ -107,7 +108,8 @@ export function columnsOf(
       ...(centered.has(name) && { align: "center" as const }),
       // It keeps its place among the others, and the menu of a head can show it all the same.
       ...(away.includes(name) && { isExtra: true }),
-      text: (row) => (name === markedName && !row.isSum && row.needsPreAuth ? `${mark} ${plain(row)}` : plain(row)),
+      text: (row) =>
+        name === markedName && !row.isSum && row.preAuth ? `${marks[row.preAuth]} ${plain(row)}` : plain(row),
       ...(name === markedName && {
         show: (row: ShownRow) => (row.isSum ? plain(row) : <Name row={row} text={plain(row)} away={away} />),
         hint: (row: ShownRow) =>

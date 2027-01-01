@@ -257,7 +257,14 @@ function withInsurance(PatNum, asOf) {
       writeOff: 30,
       row: { Priority: 301, ToothNum: "19", Surf: "V", HasSubstCode: true },
     }),
-    planned(7003, 3, { ...at, fee: 260, pri: 130, sec: 65, writeOff: 20, row: { Priority: 302, ToothNum: "14" } }),
+    planned(7003, 3, {
+      ...at,
+      fee: 260,
+      pri: 130,
+      sec: 65,
+      writeOff: 20,
+      row: { Priority: 302, ToothNum: "14", PreAuthNeed: "Practice" },
+    }),
     planned(7004, 2, {
       ...at,
       fee: 1180,
@@ -272,7 +279,7 @@ function withInsurance(PatNum, asOf) {
       fee: 120,
       ...limit,
       writeOff: 0,
-      row: { Priority: 303, ProvNum: 12, PlannedAptNum: 802 },
+      row: { Priority: 303, ProvNum: 12, PlannedAptNum: 802, PreAuthNeed: "Practice" },
     }),
     planned(7006, 6, {
       ...at,
@@ -369,7 +376,7 @@ function withInsurance(PatNum, asOf) {
       }),
     ],
     PreAuths: [
-      { ClaimNum: 4471, DateSent: day(25), ClaimStatus: "S", PlanNum: 21, CarrierNum: 41, ProcNums: [7003, 7004] },
+      { ClaimNum: 4471, DateSent: day(25), ClaimStatus: "S", PlanNum: 21, CarrierNum: 41, ProcNums: [7001, 7002] },
       { ClaimNum: 4402, DateSent: day(210), ClaimStatus: "R", PlanNum: null, CarrierNum: null, ProcNums: [6901] },
     ].map((one) => ({ ...one, ClinicNum: null, MedType: "Dental" })),
   };
@@ -560,11 +567,37 @@ function editWindow(screen, TreatPlanNum) {
   };
 }
 
+/** What the provider decided. The crown of 912 is undecided; its build-up is on its way, its cleaning declined. */
+const decided = (PatNum) =>
+  PatNum === 912
+    ? [
+        [7001, "Sent"],
+        [7002, "Sent"],
+        [7003, "Waiting"],
+        [7005, "Declined"],
+      ].map(([ProcNum, State]) => ({
+        ProcNum,
+        PatNum,
+        State,
+        Decision: State === "Declined" ? "No" : "Yes",
+        DecidedByUserNum: 2,
+        DateTDecided: `${day(26)}T10:00:00-08:00`,
+        ClaimNum: State === "Sent" ? 4471 : null,
+        DateSent: State === "Sent" ? day(25) : null,
+        DateExpected: null,
+        DateAnswered: null,
+        PlanPays: null,
+        PatientPays: null,
+        DateLapses: null,
+        PayerNotes: null,
+      }))
+    : [];
+
 /** What answers these addresses. `refuse(status, code, title, more)` makes the error. */
 export function treatmentPlanAnswers(patients, refuse) {
-  const may = (session, permission) => {
-    if (!session.user.has.includes(permission))
-      throw refuse(403, "permission_denied", "You are not authorized for this.", { Permissions: [permission] });
+  const may = (session, ...permissions) => {
+    if (!permissions.some((permission) => session.user.has.includes(permission)))
+      throw refuse(403, "permission_denied", "You are not authorized for this.", { Permissions: permissions });
   };
   const patientOf = (session, number) => {
     may(session, "TPModule");
@@ -609,6 +642,13 @@ export function treatmentPlanAnswers(patients, refuse) {
       /^GET \/api\/v1\/patients\/(\d+)\/TreatPlanEdit$/,
       (session, query, number) =>
         known(editWindow(screenOf(patientOf(session, number), today, wanted(query)), wanted(query))),
+    ],
+    [
+      /^GET \/api\/v1\/workflow\/predeterminations$/,
+      (session, query) => {
+        may(session, "TPModule", "AppointmentsModule");
+        return { Items: decided(Number(query.get("PatNum"))), Next: null, ServerDateTime: new Date().toISOString() };
+      },
     ],
     [
       /^GET \/api\/v1\/treatplans\/(\d+)$/,

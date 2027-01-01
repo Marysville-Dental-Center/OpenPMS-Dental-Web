@@ -4,6 +4,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
+import { nameOf } from "../../app/patient";
 import { Bar } from "../../ui/Bar";
 import { shortDate } from "../../ui/dates";
 import { Fields, NoteField, TextField } from "../../ui/Field";
@@ -13,7 +14,7 @@ import { Panel, Section } from "../../ui/Panel";
 import { Failed, Loading } from "../../ui/States";
 import { Later, laterEntry } from "./Later";
 import type { Lists } from "./lists";
-import { dayOf, type PlanProcedure, personName, procedureLists } from "./plans";
+import { dayOf, type PlanProcedure, procedureLists } from "./plans";
 import { refusalOf, useLists } from "./reading";
 import styles from "./TreatmentPlan.module.css";
 
@@ -224,7 +225,9 @@ function SavedPlan({ plan, lists }: { plan: Schemas["TreatPlan"]; lists: Lists }
         <Shown label="Date">{shortDate(plan.DateTP)}</Shown>
         <Shown label="Heading">{plan.Heading ?? ""}</Shown>
         <NoteField label="Note" value={plan.Note ?? ""} onChange={nothing} rows={4} readOnly />
-        {!lists.hidesPublicHealth && <Shown label="Responsible Party">{personName(plan.ResponsPartyName)}</Shown>}
+        {!lists.hidesPublicHealth && (
+          <Shown label="Responsible Party">{plan.ResponsPartyName ? nameOf(plan.ResponsPartyName) : ""}</Shown>
+        )}
         <Shown label="Presenter">{person(plan.UserNumPresenter)}</Shown>
         <Shown label="User Entry">{person(plan.SecUserNumEntry)}</Shown>
       </Fields>

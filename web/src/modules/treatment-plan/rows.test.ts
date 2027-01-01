@@ -121,6 +121,30 @@ test("a limit of the program's own is said shortly, and its amount is 0 with and
   expect(plannedRow(both, row, lists, usual).description).toBe("Sample filling - Frequency Limitation");
 });
 
+test("a preauthorization is wanted until the provider has declined it or it went out", () => {
+  const marks = (decided: How["decided"]) =>
+    [1, 2, 3, 4, 5, 6].map(
+      (number) =>
+        plannedRow(both, plannedAnswer(number, { PreAuthNeed: "Practice" }), lists, { ...usual, decided }).preAuth,
+    );
+  const needed = "needed";
+  // Nobody knows, or nothing is decided.
+  expect(marks(undefined)).toEqual([needed, needed, needed, needed, needed, needed]);
+  expect(marks(new Map())).toEqual([needed, needed, needed, needed, needed, needed]);
+  const states = ["Waiting", "Declined", "Sent", "Answered", "Lapsed"] as const;
+  expect(marks(new Map(states.map((state, at) => [at + 1, state])))).toEqual([
+    "onItsWay",
+    null,
+    null,
+    null,
+    null,
+    needed,
+  ]);
+  // Nobody wants one.
+  const row = plannedAnswer(1, { PreAuthNeed: null });
+  expect(plannedRow(both, row, lists, { ...usual, decided: new Map([[1, "Waiting"]]) }).preAuth).toBeNull();
+});
+
 test("letters for the appointment", () => {
   const letter = (more: Parameters<typeof plannedAnswer>[1]) =>
     plannedRow(nobodyPays, plannedAnswer(1, more), lists, usual).appointment;

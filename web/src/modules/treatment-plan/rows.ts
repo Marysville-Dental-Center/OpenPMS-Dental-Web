@@ -4,7 +4,15 @@
 import { shortDate } from "../../ui/dates";
 import type { Key } from "../../ui/grid/select";
 import { type Cents, showMoney, toCents } from "../../ui/money";
-import { type Coverage, isSaved, type Plan, type PlannedRow, type SavedRow, type Screen } from "./answers";
+import {
+  type Coverage,
+  type Decided,
+  isSaved,
+  type Plan,
+  type PlannedRow,
+  type SavedRow,
+  type Screen,
+} from "./answers";
 import type { Lists } from "./lists";
 import { areaShown, placeOfTooth, rangeShown, toothShown } from "./teeth";
 
@@ -38,7 +46,8 @@ export interface ProcedureRow extends Amounts {
   description: string;
   /** The whole sentence of each insurance that pays nothing because of a frequency limit. */
   why: string;
-  needsPreAuth: boolean;
+  /** A preauthorization is wanted, and there is none; or the provider has asked for one that isn't sent yet. */
+  preAuth: "needed" | "onItsWay" | null;
   abbreviation: string;
   prognosis: string;
   diagnosis: string;
@@ -106,11 +115,21 @@ function coverageOf(screen: Screen, row: PlannedRow, at: 0 | 1): Coverage | unde
   );
 }
 
+/** Without a decision it is needed as before. One the provider declined, or that went out, isn't needed any more. */
+function preAuthOf(row: PlannedRow, decided: How["decided"]): ProcedureRow["preAuth"] {
+  if (row.PreAuthNeed === null) return null;
+  const state = decided?.get(row.ProcNum);
+  if (state === undefined) return "needed";
+  return state === "Waiting" ? "onItsWay" : null;
+}
+
 export interface How {
   /** The box "Use Ins Max and Deduct". */
   isLimited: boolean;
   /** Whether the practice has a column for the tax. Otherwise the description says it. */
   hasTaxColumn: boolean;
+  /** Where the predetermination of a procedure is, if it has one. Left out while nobody knows. */
+  decided?: ReadonlyMap<number, Decided> | undefined;
   /** Whether the practice shows both the fee and the fee without insurance. Then what lies between them counts as discount. */
   hasBothFees: boolean;
 }
@@ -182,7 +201,7 @@ export function plannedRow(screen: Screen, row: PlannedRow, lists: Lists, how: H
             )
             .filter(Boolean)
             .join("\n"),
-    needsPreAuth: row.PreAuthNeed !== null,
+    preAuth: preAuthOf(row, how.decided),
     abbreviation: code?.AbbrDesc ?? "",
     prognosis: lists.prognosis(row.Prognosis),
     diagnosis: lists.diagnosis(row.Dx),
@@ -220,7 +239,7 @@ export function savedRow(row: SavedRow, lists: Lists): ProcedureRow {
     isSubstituted: row.HasSubstCode,
     description: row.Descript ?? "",
     why: "",
-    needsPreAuth: false,
+    preAuth: null,
     abbreviation: row.ProcAbbr ?? "",
     prognosis: row.Prognosis ?? "",
     diagnosis: row.Dx ?? "",
