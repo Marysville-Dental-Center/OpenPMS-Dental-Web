@@ -27,16 +27,25 @@ export function refusalOf(address: string, { method = "GET", headers, body }: Re
   return Response.json({ ...problem, code: "validation_failed", errors }, { status: 400 });
 }
 
-// What was refused since the last test: a test that looks at something else is red by it too, and says which member it was.
-const refused: string[] = [];
-export const takeRefused = (): readonly string[] => refused.splice(0);
+const own = Symbol.for("openpms: what is refused in tests");
+/**
+ * The files of the unit suite share `vi`, and this module only until one of them resets the modules: those after it have a copy of their own. So
+ * what there is once stands at `vi`.
+ */
+const shared = (): { refused: string[]; stub: typeof vi.stubGlobal } => {
+  const at = vi as typeof vi & { [own]?: ReturnType<typeof shared> };
+  at[own] ??= { refused: [], stub: vi.stubGlobal.bind(vi) };
+  return at[own];
+};
+/** What was refused since the last test: a test that looks at something else is red by it too, and says which member it was. */
+export const takeRefused = (): readonly string[] => shared().refused.splice(0);
 
 /** What the server says to a request that doesn't fit the specification: a member that is missing or unknown, a time without its offset, a text too long. */
 export function refusalOfShape(address: string, how: RequestInit = {}): Response | null {
   const errors = faultsOfRequest(address, how).map((one) => ({ ...one, code: "invalid" }));
   if (errors.length === 0) return null;
   const { pathname } = new URL(address, "http://localhost");
-  refused.push(
+  shared().refused.push(
     `The API's specification doesn't allow ${how.method ?? "GET"} ${pathname}: ${errors.map(({ field, message }) => `${field}: ${message}`).join("; ")}`,
   );
   const problem = { type: "/problems/validation-failed", title: "The request is not valid", status: 400 };
@@ -45,7 +54,7 @@ export function refusalOfShape(address: string, how: RequestInit = {}): Response
 
 /** From now on `vi.stubGlobal("fetch", ...)` puts the refusal before the test's own server, which still hears of every request that isn't refused. */
 export function refuseAsTheServer({ hasVersions }: { hasVersions: () => boolean }): void {
-  const stub = vi.stubGlobal.bind(vi);
+  const { stub } = shared();
   vi.stubGlobal = (name, value) => {
     if (name !== "fetch" || typeof value !== "function") return stub(name, value);
     const guarded = new Proxy(value as typeof fetch, {

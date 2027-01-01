@@ -67,3 +67,13 @@ test("a time without its offset is refused, wherever the specification has one, 
   await send("/api/v1/patients/9/Save", { Patient: { Birthdate: "1990-12-31", AddrNote: "2026-12-31T14:05:00" } });
   expect(heard).toHaveLength(6);
 });
+
+test("one list for every copy of this module, as another file may have reset the modules before", async () => {
+  vi.resetModules();
+  const another = await import("./tests-server");
+  another.refuseAsTheServer({ hasVersions: () => false });
+  vi.stubGlobal("fetch", async () => Response.json({}));
+  await fetch("/api/v1/patients/9/Save", { method: "POST", body: JSON.stringify({ Nonsense: 1 }) });
+  expect(takeRefused()).toHaveLength(1);
+  expect(another.takeRefused()).toEqual([]);
+});
