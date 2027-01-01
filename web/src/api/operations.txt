@@ -7,6 +7,7 @@ addOrthoHardwares
 addRequiredFields
 addSupplyOrderItems
 adjustSupplyStock
+adoptPatientFiles
 applyProcedureCodeImport
 applyRecallTypeInterval
 archiveTaskList
@@ -55,6 +56,7 @@ completeAppointment
 confirmAppointment
 confirmAppointments
 confirmSupplyMaterials
+convertDocumentNote
 convertPatientAllergy
 convertPatientProblem
 copyAlertCategory
@@ -815,6 +817,7 @@ saveClaimForm
 saveClearinghouse
 saveClinic
 saveDeposit
+saveDocumentThumbnail
 saveEhrAmendmentFile
 saveEhrLab
 saveFeeSchedGroup
@@ -824,6 +827,7 @@ saveInsBlueBookRules
 saveLabCase
 saveLaboratory
 saveMedicalHistory
+saveMountThumbnail
 saveOrthoChart
 savePatFieldDef
 savePatientEdit

@@ -7,6 +7,7 @@ POST	/orthohardwares/Add	addOrthoHardwares	save
 POST	/requiredfields/Add	addRequiredFields	save
 POST	/supplyorders/{SupplyOrderNum}/AddItems	addSupplyOrderItems	save
 POST	/supplies/{SupplyNum}/Adjust	adjustSupplyStock	save
+POST	/documents/Adopt	adoptPatientFiles	save
 POST	/procedurecodes/ApplyImport	applyProcedureCodeImport	save
 POST	/recalltypes/{RecallTypeNum}/ApplyInterval	applyRecallTypeInterval	save
 POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save
@@ -55,6 +56,7 @@ POST	/appointments/{AptNum}/Complete	completeAppointment	save
 POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
 POST	/appointments/ConfirmMany	confirmAppointments	save
 POST	/supplyprocpendings/Confirm	confirmSupplyMaterials	save
+POST	/documents/{DocNum}/ConvertNote	convertDocumentNote	save
 POST	/allergies/{AllergyNum}/Convert	convertPatientAllergy	save
 POST	/diseases/{DiseaseNum}/Convert	convertPatientProblem	save
 POST	/alertcategories/{AlertCategoryNum}/Copy	copyAlertCategory	save
@@ -815,6 +817,7 @@ POST	/claimforms/Save	saveClaimForm	save
 POST	/clearinghouses/Save	saveClearinghouse	save
 POST	/clinics/Save	saveClinic	save
 POST	/deposits/Save	saveDeposit	save
+PUT	/documents/{DocNum}/Thumbnail	saveDocumentThumbnail	save
 POST	/ehramendments/{EhrAmendmentNum}/File	saveEhrAmendmentFile	file
 POST	/ehrlabs/Save	saveEhrLab	save
 POST	/feeschedgroups/Save	saveFeeSchedGroup	save
@@ -824,6 +827,7 @@ POST	/insbluebookrules/Save	saveInsBlueBookRules	save
 POST	/labcases/Save	saveLabCase	save
 POST	/laboratories/Save	saveLaboratory	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
+PUT	/mounts/{MountNum}/Thumbnail	saveMountThumbnail	save
 POST	/orthocharts/Save	saveOrthoChart	save
 POST	/patfielddefs/Save	savePatFieldDef	save
 POST	/patients/{PatNum}/Save	savePatientEdit	save

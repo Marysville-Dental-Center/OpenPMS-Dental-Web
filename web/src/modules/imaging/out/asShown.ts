@@ -8,7 +8,7 @@ import { placement, shownSize, WHOLE } from "../../../ui/image-viewer/geometry";
 import { type MountAnswer, type MountedDocument, type MountSlot, wordsOf } from "../answers";
 import { lieInViewer, partsOf, placeInSlot, type Size } from "../layout";
 import type { MountPicture } from "../MountLayout";
-import { LARGEST, loadSmaller } from "../pictures";
+import { type Asking, LARGEST, loadSmaller } from "../pictures";
 import { newSheet, readPicture, type Sheet } from "./canvas";
 
 /** What shows, and what is to leave the program. */
@@ -30,6 +30,7 @@ export interface How {
   longest?: number;
   /** Where the picture leaves something free, as one that is turned by a few degrees does. */
   ground?: string;
+  asking?: Asking;
 }
 
 /** More of a mount no browser draws for sure. */
@@ -43,7 +44,7 @@ export async function asShown(item: Item, patNum: number, how: How = {}): Promis
   const { Mount } = item.mount;
   if (Mount.PatNum !== patNum) throw new NotTheirs();
   const back = fromArgb(Mount.ColorBack ?? 0) ?? "#000000";
-  if (item.is === "mount") return mountAsShown(item.mount, patNum, back);
+  if (item.is === "mount") return mountAsShown(item.mount, patNum, back, how);
   const size = sizeOf(item.slot);
   const sheet = sheetOf(size, back);
   const isThere = await drawInSlot(sheet, sheet.width / size.width, item.slot, { x: 0, y: 0 }, item.document, patNum);
@@ -69,8 +70,8 @@ const sizeOf = ({ Width = 0, Height = 0 }: { Width?: number; Height?: number }):
   height: Math.max(1, Height),
 });
 
-function sheetOf(size: Size, ground: string): Sheet {
-  const scale = Math.min(1, LARGEST_SHEET / Math.max(size.width, size.height));
+function sheetOf(size: Size, ground: string, longest = LARGEST_SHEET): Sheet {
+  const scale = Math.min(1, longest / Math.max(size.width, size.height));
   const sheet = newSheet(Math.max(1, Math.round(size.width * scale)), Math.max(1, Math.round(size.height * scale)));
   sheet.pen.fillStyle = ground;
   sheet.pen.fillRect(0, 0, sheet.width, sheet.height);
@@ -80,10 +81,10 @@ function sheetOf(size: Size, ground: string): Sheet {
 async function imageAsShown(
   document: MountedDocument,
   patNum: number,
-  { longest = LARGEST, ground = "#000000" }: How,
+  { longest = LARGEST, ground = "#000000", asking = {} }: How,
 ): Promise<Drawn> {
   if (document.PatNum !== patNum) throw new NotTheirs();
-  const picture = await loadSmaller(document.DocNum ?? 0, {}, { longest });
+  const picture = await loadSmaller(document.DocNum ?? 0, asking, { longest });
   const bitmap = await readPicture(picture.file).catch(() => {
     throw new NotReadable();
   });
@@ -99,9 +100,14 @@ async function imageAsShown(
   return { sheet, notes: isSmaller ? [`It was made smaller, to ${LARGEST} pixels on its longer side.`] : [] };
 }
 
-async function mountAsShown(mount: MountAnswer, patNum: number, back: string): Promise<Drawn> {
+async function mountAsShown(
+  mount: MountAnswer,
+  patNum: number,
+  back: string,
+  { longest, asking }: How,
+): Promise<Drawn> {
   const { Mount } = mount;
-  const sheet = sheetOf(sizeOf(Mount), back);
+  const sheet = sheetOf(sizeOf(Mount), back, longest);
   const { pen } = sheet;
   const scale = sheet.width / Math.max(1, Mount.Width ?? 0);
   const { places, texts } = partsOf(mount);
@@ -111,7 +117,7 @@ async function mountAsShown(mount: MountAnswer, patNum: number, back: string): P
     const at = { x: slot.Xpos ?? 0, y: slot.Ypos ?? 0 };
     if (!document) return drawNumber(pen, scale, slot);
     if (document.PatNum !== patNum) notes.push(`Slot ${slot.ItemOrder} stays empty: its image isn't this patient's.`);
-    else if (!(await drawInSlot(sheet, scale, slot, at, document, patNum)))
+    else if (!(await drawInSlot(sheet, scale, slot, at, document, patNum, asking)))
       notes.push(`Slot ${slot.ItemOrder} stays empty: its image can't be read.`);
   });
   pen.strokeStyle = OUTLINE;
@@ -134,10 +140,11 @@ async function drawInSlot(
   at: { x: number; y: number },
   document: MountedDocument,
   patNum: number,
+  asking?: Asking,
 ): Promise<boolean> {
   if (document.PatNum !== patNum) throw new NotTheirs();
   const size = sizeOf(slot);
-  const picture = await pictureFor(document, size, scale);
+  const picture = await pictureFor(document, size, scale, asking);
   if (!picture) return false;
   const bitmap = await readPicture(picture.file).catch(() => null);
   if (!bitmap) return false;
@@ -155,8 +162,13 @@ async function drawInSlot(
 }
 
 /** As large as the slot needs it. Of a strongly cropped one that shows only from its first picture, so it comes a second time then. */
-async function pictureFor(document: MountedDocument, slot: Size, scale: number): Promise<MountPicture | null> {
-  const load = (longest: number) => loadSmaller(document.DocNum ?? 0, {}, { longest });
+async function pictureFor(
+  document: MountedDocument,
+  slot: Size,
+  scale: number,
+  asking: Asking = {},
+): Promise<MountPicture | null> {
+  const load = (longest: number) => loadSmaller(document.DocNum ?? 0, asking, { longest });
   try {
     const first = Math.min(LARGEST, Math.ceil(Math.max(slot.width, slot.height) * scale));
     const picture = await load(first);

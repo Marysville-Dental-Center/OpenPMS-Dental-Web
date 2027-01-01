@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // For the made-up web server: invented images of invented patients, in the shapes of the API and of docs/web-server.md, "Pictures". Every picture
 // has the number of its document in it, so that one sees at once when it stands at the wrong place.
+import { createCipheriv } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import { staff } from "../../../../dev/people.mjs";
 import { needs, refuse } from "../../../../dev/world.mjs";
+import { film } from "./film.mjs";
 
 const day = (number) =>
   `2026-${String(1 + (number % 12)).padStart(2, "0")}-${String(1 + (number % 28)).padStart(2, "0")}`;
@@ -62,6 +64,17 @@ const drawing = (more) => ({
   DrawingSegment: "10,10;90,90",
   ...more,
 });
+/** What is signed is the key of a signature: the document and its note, made into 16 letters. */
+const signedText = "made-up document";
+const scribble = Array.from({ length: 60 }, (_, at) => [
+  20 + at * 5,
+  Math.round(40 + 26 * Math.sin(at / 2.1) * Math.cos(at / 9)),
+]);
+const signature = (() => {
+  const points = [...scribble, [0, 0], [30, 66], [320, 62]].map((one) => one.join(",")).join(";");
+  const lock = createCipheriv("aes-128-cbc", signedText, Buffer.alloc(16));
+  return Buffer.concat([lock.update(points), lock.final()]).toString("base64");
+})();
 const xray = { DocCategory: 102, ImgType: "Radiograph", ending: "dcm", width: 900, height: 700 };
 const singles = [
   {
@@ -103,7 +116,7 @@ const singles = [
     ImgType: "Document",
     ending: "pdf",
     Description: "Consent",
-    Signature: "made up",
+    Signature: signature,
     Note: "Signed at the front desk.",
   },
   {
@@ -116,7 +129,13 @@ const singles = [
     Signature: "changed",
   },
   { DocCategory: 105, ImgType: "File", ending: "docx", Description: "Draft of a letter" },
-  { DocCategory: 103, ImgType: "File", ending: "mp4", Description: "Film of the bite" },
+  {
+    DocCategory: 103,
+    ImgType: "File",
+    ending: "mp4",
+    Description: "Film of the bite",
+    Adjustments: { Gamma: 1, Sharpen: 0, Smooth: "Off", IsAutoContrast: false, IsInverted: false, TrimEndMs: 3000 },
+  },
   {
     DocCategory: 104,
     ImgType: "Document",
@@ -140,7 +159,29 @@ const singles = [
     HasSmallPicture: false,
     Description: "Scan that was cut off",
   },
+  {
+    DocCategory: 104,
+    ImgType: "Document",
+    ending: "png",
+    width: 850,
+    height: 1100,
+    Description: "From a laboratory, still in its note",
+    isInNote: true,
+    HasSmallPicture: false,
+  },
+  {
+    DocCategory: 101,
+    ImgType: "Document",
+    ending: "png",
+    width: 850,
+    height: 1100,
+    Description: "Scan_0042.png",
+    isInFolder: true,
+    HasSmallPicture: false,
+  },
 ];
+/** In the folder of this patient lies a file that nobody has recorded yet. */
+const withFile = 913;
 const slots = Array.from({ length: 18 }, (_, index) => ({
   MountItemNum: index + 1,
   ItemOrder: index + 1,
@@ -205,8 +246,17 @@ const keepMount = (MountNum, fields, teeth) => {
 const mountVersion = (MountNum) => `"m${MountNum}-${keptMounts.get(MountNum)?.count ?? 0}"`;
 /** The practice's own presets of Enhance. */
 const presets = new Map();
+/** Patients whose folder was looked through, and documents whose note a file was made of. */
+const adopted = new Set();
+const converted = new Set();
+/** Small pictures that a page has given: of which version, and the bytes. By "d912004" and "m912". */
+const smalls = new Map();
+const smallOf = (key, version) => (smalls.get(key)?.version === version ? smalls.get(key).bytes : undefined);
 /** As it was at the beginning, for the next test. */
 export function forgetSaves() {
+  adopted.clear();
+  converted.clear();
+  smalls.clear();
   kept.clear();
   gone.clear();
   keptMounts.clear();
@@ -262,19 +312,34 @@ function documentOf(DocNum, patients) {
     };
   if (!isMany && slot === 17) made = { ...xray, Description: "Retake", MountItemNum: beside };
   if (!made) return undefined;
-  const { ending, width, height, drawings = [], Adjustments = null, HasSmallPicture = true, ...Document } = made;
+  const {
+    ending,
+    width,
+    height,
+    drawings = [],
+    Adjustments = null,
+    HasSmallPicture = true,
+    isInFolder = false,
+    isInNote = false,
+    ...Document
+  } = made;
+  if (isInFolder && !(PatNum === withFile && adopted.has(PatNum))) return undefined;
+  const IsNoteFile = isInNote && !converted.has(DocNum);
   return {
+    IsNoteFile,
     width,
     height,
     drawings: drawings.map((one) => ({ ...one, DocNum })),
     Adjustments: kept.get(DocNum)?.Adjustments ?? Adjustments,
-    HasSmallPicture: HasSmallPicture && ["dcm", "jpg", "png"].includes(ending),
+    HasSmallPicture:
+      (HasSmallPicture && ["dcm", "jpg", "png"].includes(ending)) ||
+      smallOf(`d${DocNum}`, versionOf(DocNum)) !== undefined,
     isColor: Document.ImgType === "Photo",
     Document: {
       DocNum,
       PatNum,
       DateCreated: `${day(at)}T10:${String(at % 60).padStart(2, "0")}:00-08:00`,
-      FileName: `Invented${DocNum}.${ending}`,
+      FileName: IsNoteFile ? "" : `Invented${DocNum}.${ending}`,
       Note: "",
       Signature: "",
       SigIsTopaz: false,
@@ -301,10 +366,10 @@ const mountDocuments = (MountNum, patients) =>
     ? [...kept.keys()].map((DocNum) => documentOf(DocNum, patients)).filter(Boolean)
     : madeFor(MountNum, patients)
   ).filter(({ Document }) => Document.MountItemNum && mountNumOf(Document) === MountNum);
-const shown = ({ Document, Adjustments }) => ({
+const shown = ({ Document, Adjustments, IsNoteFile }) => ({
   Document,
   ETag: versionOf(Document.DocNum),
-  IsNoteFile: false,
+  IsNoteFile,
   Adjustments,
   Pair: null,
   Analysis: null,
@@ -356,7 +421,8 @@ function imagesModule(PatNum, patients) {
       DocCategory: mount.DocCategory,
       Description: mount.Description,
       DateCreated: mount.DateCreated,
-      HasSmallPicture: true,
+      // Of one that was just made there is none.
+      HasSmallPicture: !made.has(MountNum) || smallOf(`m${MountNum}`, mountVersion(MountNum)) !== undefined,
       SmallPictureVersion: mountVersion(MountNum),
     });
   }
@@ -539,6 +605,8 @@ export function imagesAnswer(method, url, patients) {
   if (what === "module") return imagesModule(number, patients) ?? null;
   if (what === "mount" || what === "mountThumbnail") {
     if (!hasMount(number, patients)) return null;
+    const own = smallOf(`m${number}`, mountVersion(number));
+    if (what === "mountThumbnail" && own) return { bytes: own, type: "image/jpeg" };
     if (what === "mountThumbnail") return { bytes: png(150, 100, draw(150, 100, number), false), type: "image/png" };
     const inMount = mountDocuments(number, patients);
     return {
@@ -601,14 +669,17 @@ export function imagesAnswer(method, url, patients) {
       return {
         IsSigned: Document.Signature !== "",
         Valid: Document.Signature === "" ? null : Document.Signature !== "changed",
-        KeyText: null,
+        KeyText: Document.Signature === signature ? Buffer.from(signedText).toString("base64") : null,
         KeyTextWithoutFile: "",
       };
     case "file":
       if (Document.FileName.endsWith(".pdf")) return { bytes: pdf(number), type: "application/pdf" };
+      if (Document.FileName.endsWith(".mp4")) return { bytes: film, type: "video/mp4" };
       if (one.width) return { bytes: picture(one, Number.POSITIVE_INFINITY), type: "image/png" };
       return { bytes: new TextEncoder().encode("Made up, and no real file."), type: "application/octet-stream" };
     case "thumbnail":
+      if (smallOf(`d${number}`, versionOf(number)))
+        return { bytes: smallOf(`d${number}`, versionOf(number)), type: "image/jpeg" };
       return one.HasSmallPicture ? { bytes: picture(one, 150), type: "image/png" } : null;
     case "small":
       if (!one.width) return noPicture;
@@ -680,6 +751,31 @@ export function savesOf({ patients, change }) {
   const tellPreset = (Key, what) =>
     change({ Type: `imageadjustpreset.${what}`, Resource: "imageadjustpresets", Key, PatNum: null });
   return {
+    "POST /documents/Adopt": ({ given: { PatNum } }) => {
+      const before = madeFor(PatNum, patients).map(({ Document }) => Document.DocNum);
+      adopted.add(PatNum);
+      const Items = madeFor(PatNum, patients)
+        .map(({ Document }) => Document)
+        .filter(({ DocNum }) => !before.includes(DocNum));
+      for (const { DocNum } of Items) tellDocument(DocNum, "created");
+      return { Items, CountRecategorized: 0 };
+    },
+    "POST /documents/{}/ConvertNote": ({ nums: [DocNum] }) => {
+      if (!documentOf(DocNum, patients)?.IsNoteFile)
+        throw refuse(409, "no_note_file", "The note of this document holds no file");
+      converted.add(DocNum);
+      keep(DocNum, { Document: {} });
+      tellDocument(DocNum);
+      return documentOf(DocNum, patients).Document;
+    },
+    "PUT /documents/{}/Thumbnail": ({ nums: [DocNum], request, given: { Picture } }) => {
+      anyOf({ DocNum, ETag: request.headers["if-match"] });
+      smalls.set(`d${DocNum}`, { version: versionOf(DocNum), bytes: Buffer.from(Picture, "base64") });
+    },
+    "PUT /mounts/{}/Thumbnail": ({ nums: [MountNum], request, given: { Picture } }) => {
+      mountSeen(MountNum, request.headers["if-match"]);
+      smalls.set(`m${MountNum}`, { version: mountVersion(MountNum), bytes: Buffer.from(Picture, "base64") });
+    },
     "POST /documents/Adjustments": ({ session, given: { Items } }) => {
       needs(session, "ImageEdit");
       return {

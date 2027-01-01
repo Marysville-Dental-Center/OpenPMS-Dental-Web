@@ -65,6 +65,9 @@ const json = (status: number, body?: unknown) =>
 const saves: { what: string; body: Record<string, unknown> }[] = [];
 /** What was kept for the person. */
 const settings: unknown[] = [];
+/** What the page gives by itself and nobody has asked for: it may come at any time. */
+const byItself: { what: string; body: Record<string, unknown> }[] = [];
+const isByItself = (name: string) => /\/documents\/Adopt$|\/Thumbnail$|\/userodprefs\/Set$/.test(name);
 const answers = begin({ patients, change: () => {} });
 
 /** Saves, and what only they need, as the made-up web server answers them. */
@@ -80,6 +83,7 @@ async function saveAnswer(method: string, url: URL, text: string, sent: Headers)
     const made = await answers({ name, method, url, given, body: given, session, request, answer });
     // What is open and how wide the list is goes a little later by itself, perhaps in the next test.
     if (name === "POST /userodprefs/Set") settings.push(given.Items);
+    else if (isByItself(name)) byItself.push({ what: name, body: given });
     else if (made && method !== "GET") saves.push({ what: name, body: given });
     return made && new Response(JSON.stringify(made.body ?? {}), { headers });
   } catch (error) {
@@ -165,6 +169,7 @@ beforeEach(() => {
   asked.length = 0;
   pictures.length = 0;
   saves.length = 0;
+  byItself.length = 0;
   forgetSaves();
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal("EventSource", Stream);
@@ -216,11 +221,9 @@ test("categories, what is in them, and one document with its note and signature"
   fireEvent.doubleClick(item(/^Letters/));
   fireEvent.click(item(/Referral letter/));
   await screen.findByText("Document or note has changed since it was signed");
-  // Nothing of this page saves, and nothing on it says so. Which categories are open is kept for the person, a moment later.
+  // Nothing of this page saves but what it does by itself, and nothing on it says so.
   expect(
-    asked.filter(
-      (one) => !one.startsWith("GET") && !one.endsWith("/userodprefs/Set") && !one.includes("/patients/Search"),
-    ),
+    asked.filter((one) => !one.startsWith("GET") && !one.includes("/patients/Search") && !isByItself(one)),
   ).toEqual([]);
 });
 
@@ -1787,6 +1790,139 @@ test("a layout of the practice has its own slots, and what it has no room for st
     DocCategory: 103,
     Unmounted: [{ DocNum: expect.any(Number) }],
   });
+});
+
+// ---- What the page does by itself --------------------------------------------------------------------------------------------------------
+
+/** Everything is near the view at once. */
+const allNear = () =>
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(readonly seen: (entries: { isIntersecting: boolean }[]) => void) {}
+      observe() {
+        this.seen([{ isIntersecting: true }]);
+      }
+      disconnect() {}
+    },
+  );
+const thumbnails = () => byItself.filter(({ what }) => what.endsWith("/Thumbnail")).map(({ what }) => what);
+
+test("a small picture that isn't there is made once, and then it is everybody's", async () => {
+  allNear();
+  start("/patients/912/images");
+  await tree();
+  fireEvent.click(item(/^Photos/));
+  const strip = await screen.findByRole("listbox", { name: "Photos" });
+  const lower = () => within(strip).getByRole("option", { name: /^Lower jaw/ });
+  await waitFor(() => expect(thumbnails()).toEqual(["PUT /documents/912004/Thumbnail"]), { timeout: 5000 });
+  expect(atob(String(byItself.find(({ what }) => what.endsWith("/Thumbnail"))?.body.Picture))).toBe("image/jpeg");
+  // It shows as the API gives it back.
+  await waitFor(() => expect(lower().querySelector("img")).toBeTruthy());
+  expect(asked).toContain("GET /api/v1/documents/912004/Thumbnail");
+  // Of a film one is made only when somebody opens it.
+  expect(within(strip).getByRole("option", { name: /^Film/ }).textContent).toContain("MP4 file");
+});
+
+test("a small picture that the API doesn't take shows nowhere, and its kind stands there", async () => {
+  allNear();
+  instead.set("/api/v1/documents/912004/Thumbnail", { status: 412, code: "precondition_failed" });
+  start("/patients/912/images");
+  await tree();
+  fireEvent.click(item(/^Photos/));
+  const strip = await screen.findByRole("listbox", { name: "Photos" });
+  await waitFor(() => expect(asked).toContain("PUT /api/v1/documents/912004/Thumbnail"), { timeout: 5000 });
+  await waitFor(() => expect(within(strip).getByRole("option", { name: /^Lower jaw/ }).textContent).toMatch(/^Photo/));
+  expect(
+    within(strip)
+      .getByRole("option", { name: /^Lower jaw/ })
+      .querySelector("img"),
+  ).toBeNull();
+});
+
+test("files in the patient's folder come into the list, once for each opening and behind the open page", async () => {
+  start("/patients/913/images");
+  await tree();
+  press("Expand All");
+  await waitFor(() => expect(item(/Scan_0042\.png/)).toBeTruthy());
+  expect(byItself.filter(({ what }) => what === "POST /documents/Adopt")).toEqual([
+    { what: "POST /documents/Adopt", body: { PatNum: 913 } },
+  ]);
+  expect(asked.indexOf("POST /api/v1/documents/Adopt")).toBeGreaterThan(asked.indexOf("GET /api/v1/imagesmodules/913"));
+});
+
+test("when the folder can't be looked through nobody hears of it", async () => {
+  instead.set("/api/v1/documents/Adopt", { status: 409, code: "no_image_category" });
+  start("/patients/913/images?document=913001");
+  await screen.findByRole("heading", { name: /^Bitewing right/ });
+  await waitFor(() => expect(asked).toContain("POST /api/v1/documents/Adopt"));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a file that is still in the note is made by who chooses it, and then it shows", async () => {
+  start("/patients/912/images?document=912012");
+  await screen.findByRole("application", {}, { timeout: 5000 });
+  expect(saves.map(({ what }) => what)).toEqual(["POST /documents/912012/ConvertNote"]);
+});
+
+test("a note with only an address, or one that can't be read, says so", async () => {
+  instead.set("/api/v1/documents/912012/ConvertNote", { status: 409, code: "no_note_file" });
+  start("/patients/912/images?document=912012");
+  await screen.findByRole("heading", { name: "The file of this document isn't here yet" }, { timeout: 5000 });
+  cleanup();
+  instead.set("/api/v1/documents/912012/ConvertNote", { status: 422, code: "note_unreadable" });
+  start("/patients/912/images?document=912012");
+  await screen.findByRole("heading", { name: "No file can be made of this document's note" }, { timeout: 5000 });
+  expect(asked.filter((one) => one.endsWith("/ConvertNote"))).toHaveLength(2);
+});
+
+test("a film opens where it begins to play, stops where it ends, and gives its file to nobody", async () => {
+  start("/patients/912/images?document=912008");
+  const video = (await screen.findByLabelText(/^Film of the bite/, { selector: "video" })) as HTMLVideoElement;
+  const play = () => screen.getByRole("button", { name: "Play" });
+  expect(isOff(play())).toBe(true);
+  Object.defineProperties(video, { duration: { value: 4 }, videoWidth: { value: 96 }, videoHeight: { value: 72 } });
+  let at = 0;
+  Object.defineProperty(video, "currentTime", { get: () => at, set: (to: number) => (at = to) });
+  video.play = async () => void fireEvent.play(video);
+  video.pause = () => void fireEvent.pause(video);
+  fireEvent.loadedData(video);
+  expect(isOff(play())).toBe(false);
+  expect(screen.getByText("Plays 0:00 to 0:03")).toBeTruthy();
+  expect(screen.getByRole("slider", { name: "Position" }).getAttribute("aria-valuetext")).toBe("0:00 / 0:04");
+  // The frame where it begins is the small picture of it, for everybody.
+  fireEvent.seeked(video);
+  await waitFor(() => expect(thumbnails()).toContain("PUT /documents/912008/Thumbnail"));
+
+  fireEvent.click(play());
+  expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+  at = 3.2;
+  await screen.findByRole("button", { name: "Play" });
+  expect(at).toBe(3);
+  // From the end it begins anew.
+  fireEvent.click(play());
+  expect(at).toBe(0);
+  press("Forward 1 frame");
+  expect(at).toBeCloseTo(0.033);
+  press("Half speed");
+  expect(video.playbackRate).toBe(0.5);
+  // No way around Download, which stands in the log.
+  expect(video.controls).toBe(false);
+  expect(fireEvent.contextMenu(video)).toBe(false);
+  await expectNoAxeFaults();
+  fireEvent.error(video);
+  await screen.findByRole("heading", { name: "This browser can't play this video" });
+});
+
+test("a signature is drawn as it was signed, as long as it is valid", async () => {
+  start("/patients/912/images?document=912005");
+  const drawing = await screen.findByRole("img", { name: "Signature" }, { timeout: 5000 });
+  expect(drawing.querySelectorAll("polyline")).toHaveLength(2);
+  expect(screen.getByText("Signed")).toBeTruthy();
+  cleanup();
+  start("/patients/912/images?document=912006");
+  await screen.findByText("Document or note has changed since it was signed");
+  expect(screen.queryByRole("img", { name: "Signature" })).toBeNull();
 });
 
 test("Unassigned captures are at Camera, for who may file, change or delete images", async () => {

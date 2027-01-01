@@ -419,6 +419,7 @@ export interface Schemas {
   DocumentSignatureState: { IsSigned: boolean; Valid: boolean | null; KeyText: string | null; KeyTextWithoutFile: string };
   DocumentUpdate: { Description?: string; DateCreated?: string | null; DocCategory?: number | null; PatNum?: number | null; FileName?: string; ImgType?: Schemas["ImageType"]; IsFlipped?: boolean; DegreesRotated?: number; ToothNumbers?: string; Note?: string; SigIsTopaz?: boolean; Signature?: string; CropX?: number; CropY?: number; CropW?: number; CropH?: number; WindowingMin?: number; WindowingMax?: number; MountItemNum?: number | null; ExternalGUID?: string; ProvNum?: number | null; OcrResponseData?: string; ImageCaptureType?: Schemas["EnumOcrCaptureType"]; PrintHeading?: boolean };
   DocumentView: (Schemas["DocumentShown"]) & ({ Drawings: Array<Schemas["ImageDrawingShown"]>; Place: { MountNum: number; Description: string; MountItemNum: number; ItemOrder: number } | null; FileSize?: number; Covers: Schemas["Covers"] });
+  DocumentsAdopted: { Items: Array<Schemas["Document"]>; CountRecategorized: number };
   DroppedPlanEstimatesResult: { Mode: "Check" | "Fix"; NumberFound: number; Procedures: number; StillToCompute: number; Log: string };
   Dunning: { DunningNum?: number; DunMessage?: string; BillingType?: number | null; AgeAccount?: number; InsIsPending?: Schemas["YN"]; MessageBold?: string; EmailSubject?: string; EmailBody?: string; DaysInAdvance?: number; ClinicNum?: number | null; IsSuperFamily?: boolean; EmailType?: Schemas["EmailType"] };
   DunningCreate: { DunMessage: string; BillingType?: number | null; AgeAccount?: number; InsIsPending?: Schemas["YN"]; MessageBold?: string; EmailSubject?: string; EmailBody?: string; DaysInAdvance?: number; ClinicNum?: number | null; IsSuperFamily?: boolean; EmailType?: Schemas["EmailType"] };
@@ -1543,6 +1544,7 @@ export interface Operations {
   addRequiredFields: { Body: { FieldType: Schemas["RequiredFieldType"]; FieldNames: Array<Schemas["RequiredFieldName"]> }; Answer: { Items: Array<Schemas["RequiredField"]> } };
   addSupplyOrderItems: { Path: { SupplyOrderNum: number }; Body: { SupplyNums: Array<number> }; Answer: Schemas["SupplyOrder"] };
   adjustSupplyStock: { Path: { SupplyNum: number }; Body: { SupplyLotNum?: number | null; Quantity: number; Reason: string }; Answer: Schemas["Supply"] };
+  adoptPatientFiles: { Body: { PatNum: number }; Answer: Schemas["DocumentsAdopted"] };
   applyProcedureCodeImport: { Body: Schemas["ProcedureCodeImport"]; Answer: Schemas["ProcedureCodeImportResult"] };
   applyRecallTypeInterval: { Path: { RecallTypeNum: number }; Body: { IntervalBefore: Schemas["Interval"] }; Answer: { RecallsChanged: number } };
   archiveTaskList: { Path: { TaskListNum: number }; Body: {  }; Answer: Schemas["TaskListSaved"] };
@@ -1591,6 +1593,7 @@ export interface Operations {
   confirmAppointment: { Path: { AptNum: number }; Body: { Confirmed: number; Source?: Schemas["ConfirmationSource"] }; Answer: Schemas["Appointment"] };
   confirmAppointments: { Body: { AptNums: Array<number>; Confirmed: number; Source?: Schemas["ConfirmationSource"] }; Answer: { Items: Array<Schemas["Appointment"]>; AptNumsGone: Array<number> } };
   confirmSupplyMaterials: { Body: { ProcNums: Array<number>; Lines: Array<{ ProcNum: number; SupplyNum: number; SupplyLotNum?: number | null; LotNumber?: string; DateExpiry?: string | null; Lot?: "Auto" | "None"; Quantity: number }>; ReasonImplantWithoutLot?: string; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["SupplyMaterialsConfirmed"] };
+  convertDocumentNote: { Path: { DocNum: number }; Body?: { FileName?: string }; Answer: Schemas["Document"] };
   convertPatientAllergy: { Path: { AllergyNum: number }; Body: { AllergyDefNum: number; KeepText?: boolean; Merge?: boolean; Reaction?: string; SnomedReaction?: string; DateAdverseReaction?: string | null; StatusIsActive?: boolean }; Answer: Schemas["Allergy"] };
   convertPatientProblem: { Path: { DiseaseNum: number }; Body: { DiseaseDefNum: number; KeepText?: boolean; Merge?: boolean; PatNote?: string; DateStart?: string | null; DateStop?: string | null; ProbStatus?: Schemas["ProblemStatus"]; SnomedProblemType?: string; FunctionStatus?: Schemas["FunctionalStatus"] }; Answer: Schemas["Disease"] };
   copyAlertCategory: { Path: { AlertCategoryNum: number }; Answer: Schemas["AlertCategory"] };
@@ -2351,6 +2354,7 @@ export interface Operations {
   saveClearinghouse: { Body: Schemas["ClearinghouseSave"]; Answer: Schemas["ClearinghouseEdit"] };
   saveClinic: { Body: Schemas["ClinicSaveRequest"]; Answer: { ClinicNum: number } };
   saveDeposit: { Body: Schemas["DepositSave"]; Answer: Schemas["DepositSaved"] };
+  saveDocumentThumbnail: { Path: { DocNum: number }; Body: { Picture: string }; Answer: undefined };
   saveEhrAmendmentFile: { Path: { EhrAmendmentNum: number }; Body: FormData; Answer: Schemas["EhrAmendment"] };
   saveEhrLab: { Body: Schemas["EhrLabSave"]; Answer: Schemas["EhrLabSaved"] };
   saveFeeSchedGroup: { Body: { FeeSchedGroupNum?: number | null; Description: string; FeeSchedNum: number; ClinicNums: Array<number>; CopyFromClinicNum?: number | null }; Answer: Schemas["FeeSchedGroup"] };
@@ -2360,6 +2364,7 @@ export interface Operations {
   saveLabCase: { Body: Schemas["LabCaseSave"]; Answer: Schemas["LabCaseWhole"] };
   saveLaboratory: { Body: Schemas["LaboratorySave"]; Answer: Schemas["LaboratoryWhole"] };
   saveMedicalHistory: { Path: { PatNum: number }; Body: { SmokingSnoMed?: string; Premed?: boolean; MedUrgNote?: string; Medical?: string; Service?: string; MedicalComp?: string; MedsDocumented?: boolean | null }; Answer: { EhrMeasureEventNum?: number | null; MedsNotRecorded: boolean } };
+  saveMountThumbnail: { Path: { MountNum: number }; Body: { Picture: string }; Answer: undefined };
   saveOrthoChart: { Body: { PatNum: number; Rows: Array<Schemas["OrthoChartRowSave"]>; DeletedRows?: Array<number>; TakenOver?: boolean; ReleaseLock?: boolean }; Answer: Schemas["OrthoChartWhole"] };
   savePatFieldDef: { Body: Schemas["PatFieldDefSave"]; Answer: Schemas["PatFieldDefWhole"] };
   savePatientEdit: { Path: { PatNum: number }; Body: Schemas["PatientEditSave"]; Answer: Schemas["PatientEdit"] };
@@ -2575,6 +2580,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   addRequiredFields: ["POST", "/requiredfields/Add"],
   addSupplyOrderItems: ["POST", "/supplyorders/{SupplyOrderNum}/AddItems"],
   adjustSupplyStock: ["POST", "/supplies/{SupplyNum}/Adjust"],
+  adoptPatientFiles: ["POST", "/documents/Adopt"],
   applyProcedureCodeImport: ["POST", "/procedurecodes/ApplyImport"],
   applyRecallTypeInterval: ["POST", "/recalltypes/{RecallTypeNum}/ApplyInterval"],
   archiveTaskList: ["POST", "/tasklists/{TaskListNum}/Archive"],
@@ -2623,6 +2629,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   confirmAppointment: ["POST", "/appointments/{AptNum}/Confirm"],
   confirmAppointments: ["POST", "/appointments/ConfirmMany"],
   confirmSupplyMaterials: ["POST", "/supplyprocpendings/Confirm"],
+  convertDocumentNote: ["POST", "/documents/{DocNum}/ConvertNote"],
   convertPatientAllergy: ["POST", "/allergies/{AllergyNum}/Convert"],
   convertPatientProblem: ["POST", "/diseases/{DiseaseNum}/Convert"],
   copyAlertCategory: ["POST", "/alertcategories/{AlertCategoryNum}/Copy"],
@@ -3383,6 +3390,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveClearinghouse: ["POST", "/clearinghouses/Save"],
   saveClinic: ["POST", "/clinics/Save"],
   saveDeposit: ["POST", "/deposits/Save"],
+  saveDocumentThumbnail: ["PUT", "/documents/{DocNum}/Thumbnail"],
   saveEhrAmendmentFile: ["POST", "/ehramendments/{EhrAmendmentNum}/File"],
   saveEhrLab: ["POST", "/ehrlabs/Save"],
   saveFeeSchedGroup: ["POST", "/feeschedgroups/Save"],
@@ -3392,6 +3400,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveLabCase: ["POST", "/labcases/Save"],
   saveLaboratory: ["POST", "/laboratories/Save"],
   saveMedicalHistory: ["POST", "/chartmodules/{PatNum}/MedicalHistory"],
+  saveMountThumbnail: ["PUT", "/mounts/{MountNum}/Thumbnail"],
   saveOrthoChart: ["POST", "/orthocharts/Save"],
   savePatFieldDef: ["POST", "/patfielddefs/Save"],
   savePatientEdit: ["POST", "/patients/{PatNum}/Save"],

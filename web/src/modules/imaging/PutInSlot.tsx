@@ -8,9 +8,9 @@ import { Empty } from "../../ui/States";
 import { type ImageRow, keyOf } from "./answers";
 import { categoriesOf, type Lists } from "./categories";
 import styles from "./PutInSlot.module.css";
-import { loadSmallOf } from "./pictures";
 import { Query } from "./Query";
 import { type Chosen, Selector } from "./Selector";
+import { useSmallPictures } from "./small";
 import { fitsInSlot } from "./useListDrag";
 import { WithLists } from "./WithLists";
 
@@ -35,8 +35,16 @@ export function PutInSlot(props: PutInSlotProps) {
   );
 }
 
-function Choice({ place, isTaken, onPut, rows, lists }: PutInSlotProps & { rows: readonly ImageRow[]; lists: Lists }) {
+function Choice({
+  patNum,
+  place,
+  isTaken,
+  onPut,
+  rows,
+  lists,
+}: PutInSlotProps & { rows: readonly ImageRow[]; lists: Lists }) {
   const { close } = useSidePanel();
+  const loadSmall = useSmallPictures(patNum);
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [closed, setClosed] = useState<ReadonlySet<number>>(new Set());
   const categories = useMemo(
@@ -84,7 +92,7 @@ function Choice({ place, isTaken, onPut, rows, lists }: PutInSlotProps & { rows:
             chosen={chosen}
             onChoose={setChosen}
             onOpen={put}
-            loadPicture={loadSmallOf}
+            loadPicture={loadSmall}
           />
         </div>
       )}

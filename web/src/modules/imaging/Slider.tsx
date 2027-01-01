@@ -18,6 +18,7 @@ export function Slider({
   text,
   isFixed,
   describedBy,
+  isQuiet = false,
   onValue,
 }: {
   name: string;
@@ -30,6 +31,8 @@ export function Slider({
   /** It can be reached, and `describedBy` names the words that say why it doesn't move. */
   isFixed: boolean;
   describedBy?: string | undefined;
+  /** It moves by itself, and each step of that isn't read out. */
+  isQuiet?: boolean;
   onValue: (value: number, isSettled: boolean) => void;
 }) {
   const id = useId();
@@ -72,7 +75,9 @@ export function Slider({
   return (
     <div className={styles.slider}>
       <label htmlFor={id}>{name}</label>
-      <output htmlFor={id}>{text}</output>
+      <output htmlFor={id} aria-live={isQuiet ? "off" : undefined}>
+        {text}
+      </output>
       <input
         ref={input}
         id={id}

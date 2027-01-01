@@ -10,6 +10,7 @@ import { dayOf } from "./categories";
 import { isByKey, menuPlace } from "./menuPlace";
 import styles from "./PictureStrip.module.css";
 import { type LoadPicture, usePicture } from "./picture";
+import { canBeMade } from "./small";
 import type { DragEvents } from "./useListDrag";
 
 export interface PictureStripProps {
@@ -30,7 +31,7 @@ export interface PictureStripProps {
   onMenu?: (row: ImageRow, at: Point) => void;
   /** An item can be dragged from here. */
   dragOf?: (row: ImageRow) => DragEvents;
-  /** Asks for the small picture as the API keeps it: cropped, turned and with its brightness already. */
+  /** Asks for the small picture as the API keeps it: cropped, turned and with its brightness already (`useSmallPictures`). */
   loadPicture: (row: ImageRow, signal: AbortSignal) => Promise<Blob | null>;
 }
 
@@ -168,13 +169,14 @@ function Strip({
 
 /** The small picture of a row, or words in its place. What stands beside it names the image for those who hear the page. */
 export function RowPicture({ row, loadPicture }: Pick<PictureStripProps, "loadPicture"> & { row: ImageRow }) {
+  // Where the API has none, one may be made of the image. Of a PDF none is.
   const isMissing = row.HasSmallPicture === false;
   return (
     <SmallPicture
       // Another look of the same image is another picture.
       key={isMissing ? "none" : (row.SmallPictureVersion ?? "")}
       kind={kindOf(row)}
-      load={isMissing ? null : (signal) => loadPicture(row, signal)}
+      load={isMissing && !canBeMade(row) ? null : (signal) => loadPicture(row, signal)}
     />
   );
 }

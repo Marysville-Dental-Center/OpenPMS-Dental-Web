@@ -16,6 +16,7 @@ import { PageHead } from "../../../ui/Card";
 import type { Point } from "../../../ui/image-viewer/geometry";
 import { Menu, MenuButton, type MenuEntries, type MenuEntry } from "../../../ui/Menu";
 import { Empty, Loading } from "../../../ui/States";
+import { useAdopted } from "../adopt";
 import { type ImageRow, keyOf } from "../answers";
 import { type Category, categoriesOf, type Lists } from "../categories";
 import { NOT_YET } from "../changes/rights";
@@ -28,12 +29,12 @@ import { ListEdge, withinWidth } from "../ListEdge";
 import { ChosenMount } from "../Mounted";
 import { usePrintAll } from "../out/PrintAll";
 import { PictureStrip } from "../PictureStrip";
-import { loadSmallOf } from "../pictures";
 import { Query } from "../Query";
 import { remember, remembered } from "../remembered";
 import { type Chosen, Selector } from "../Selector";
 import severalStyles from "../Several.module.css";
 import { countOf, SeveralHead } from "../SeveralHead";
+import { useSmallPictures } from "../small";
 import { byRow, hasOwnPage, useEntries, useSeveralEntries } from "../useEntries";
 import { type Filing, type Receiver, useListDrag } from "../useListDrag";
 import { useWhole } from "../useWhole";
@@ -176,6 +177,7 @@ function useRested(item: string | null): string | null {
 // ---- The page -------------------------------------------------------------------------------------------------------------------------
 
 function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly ImageRow[]; lists: Lists }) {
+  useAdopted(patNum);
   const router = useRouter();
   const tell = useTell();
   const categories = useMemo(() => categoriesOf(rows, lists), [rows, lists]);
@@ -293,6 +295,7 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
   const [menu, setMenu] = useState<Point | null>(null);
   // Who opens the menu of a row chooses it, so that what it names is what shows.
   const onMenu = (_: ImageRow, at: Point) => setMenu(at);
+  const loadSmall = useSmallPictures(patNum);
   const printAllOf = usePrintAll(patNum);
   const [categoryMenu, setCategoryMenu] = useState<{ category: Category; at: Point } | null>(null);
   const receiver = useRef<Receiver | null>(null);
@@ -359,7 +362,7 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
             onMenu={onMenu}
             onCategoryMenu={(category, at) => setCategoryMenu({ category, at })}
             {...(!isSeveral && { dragOf: eventsOf })}
-            loadPicture={loadSmallOf}
+            loadPicture={loadSmall}
           />
         </div>
       </nav>
@@ -406,7 +409,7 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
             onOpen={open}
             onMenu={onMenu}
             {...(!isSeveral && { dragOf: eventsOf })}
-            loadPicture={loadSmallOf}
+            loadPicture={loadSmall}
           />
         )}
         <div className={styles.item}>

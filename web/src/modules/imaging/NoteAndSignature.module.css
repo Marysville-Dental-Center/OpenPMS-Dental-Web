@@ -18,7 +18,35 @@
 }
 
 .signed {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.signed p {
   display: flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+/* As large as the box in which one signs */
+.box {
+  width: 22.625rem;
+  max-width: 100%;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner);
+  background: var(--surface-raised);
+}
+
+.box polyline {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.signed .typed {
+  justify-content: center;
+  min-height: 4.9375rem;
+  padding: var(--space-2);
 }

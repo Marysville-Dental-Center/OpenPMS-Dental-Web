@@ -29,7 +29,7 @@ export const LARGEST = 4096;
 /** So often a picture is asked for again while the web server has no place for it. */
 const PATIENT = 5;
 
-interface Asking {
+export interface Asking {
   signal?: AbortSignal;
   /** The page asks by itself, and nobody has opened the image. */
   background?: boolean;

@@ -224,6 +224,25 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       (SaveExpandedPref, SaveExpandedPrefAll) and
       OpenPmsDental/Main Modules/ControlImages.cs (panelSplitter_MouseUp)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/small.ts
+    a small picture of an image or a mount that has none, written anew
+      from OpenPmsDentalBusiness/Imaging/ImageHelper.cs (GetBitmapSquare) and
+      OpenPmsDental/User Controls/ControlImageDisplay.cs (CreateMountThumbnail)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
+      OpenPmsDentalBusiness/Api/Images/ImageFiles.cs (GetSmallPicture,
+      MakeSmall, SendSmall), the fork's own part, AGPL-3.0-or-later
+  web/src/modules/imaging/Video.tsx, trim.ts, smallVideo.ts
+    which part of a video plays, its times in words, and its small picture,
+    written anew
+      from OpenPmsDentalBusiness/Imaging/VideoMedia.cs (FormatTime,
+      GetPlayStartMs, GetPlayEndMs, DescribeTrim, MakeThumbnail) and
+      OpenPmsDental/User Controls/ControlVideoPlayer.cs (timerPoll_Tick,
+      TogglePlay, StepFrame, SaveThumbnailIfMissing), the fork's own part,
+      AGPL-3.0-or-later
+  web/src/modules/imaging/signature.ts
+    a stored signature, opened with the text of what was signed, written anew
+      from OpenPmsDentalBusiness/UI/SignatureBox.cs (SetSigString, OnPaint)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
 
   crates/pixels/src/jpeg.rs (check, next_marker)
       from CheckStream, CheckFrameHeader and FindMarker in

@@ -3,8 +3,8 @@
 `/patients/{PatNum}/images`. The patient's images under their categories, the chosen one beside them, and what one does to whole items: find, print, copy, export, move,
 delete. Its parts: [the viewer](viewer.md), [mounts](mount.md), [an item's details](image-info.md), [new images](image-import.md).
 
-**Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount or
-PDF, note and signature, in the look of the design; and what one does to a whole item: the menu of list and strip, Info, Teeth, Delete, Move to Patient, another category; and to several: Delete, Group into Mount; Print, Export and Copy; and what is opened and how wide the list is stay for the person. Import and Mount / Acquire stand there and say that they are in the Windows app; **Camera** is a menu with the way to the [Unassigned captures](unassigned-images.md). The images of a mount can be moved, turned and taken out ([mounts](mount.md)). Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
+**Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount,
+video or PDF, note and signature, in the look of the design; and what one does to a whole item: the menu of list and strip, Info, Teeth, Delete, Move to Patient, another category; and to several: Delete, Group into Mount; Print, Export and Copy; and what is opened and how wide the list is stay for the person. Import and Mount / Acquire stand there and say that they are in the Windows app; **Camera** is a menu with the way to the [Unassigned captures](unassigned-images.md). The images of a mount can be moved, turned and taken out ([mounts](mount.md)). Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
 
 **Read for it:** `Main Modules/ControlImages*.cs` (nine files), `ImageSelector.xaml.cs`, `WindowingSlider`, `ZoomSlider`, `Forms/FormImagePickerPatient*.cs`, `Api/Images/ImagesCalls.cs`.
 Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
@@ -25,16 +25,17 @@ Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
 | Width of the list | Kept for each person. One drags the edge between list and image, or moves it with the arrow keys; 160 to 480 points |
 | A chosen category | Stays chosen from patient to patient |
 
-**The chosen item** is in the viewer beside the list. Below it, for a document only: its note and its signature, and "Document or note has changed since it was signed" when that is so.
+**The chosen item** is in the viewer beside the list. Below it, for a document only: its note, and its signature as it was drawn, or "Document or note has changed since it was signed". The signature is opened in the page with the text that the API gives for what
+is signed now; the name of who signed by a button stands there in letters.
 
 | What is chosen | What opens |
 |---|---|
 | Image, X-ray, mount | The viewer |
 | PDF | The browser's own PDF view, in its place, without the browser's buttons: **Print** above it enters the print in the log, and a copy is given out by **Download** alone |
-| Video | The browser's player, with the part that plays (`Trim`) |
+| Video | The film with buttons of the page: **Play**, one frame back or forward, **Half speed**, and where it is. It opens paused where the chosen part (`Trim`) begins and stops where that ends; with the slider one comes to the rest. The browser's own buttons aren't there, as they would give the file out without a line in the log. A kind that the browser can't play says so |
 | Any other file | Its name and size, and **Download** |
 | No file in the store | "File not found" and its name. Everything else about the item still shows |
-| The note holds the file | `convertDocumentNote` makes a file of it first |
+| The note holds the file | `convertDocumentNote` makes a file of it first, for whoever chooses it. When the note has only an address where the file lies, or can't be read, it says so. Such an address the page doesn't open: it asks no other server for anything, so the Windows app fetches the file |
 
 ## What it checks, asks and saves
 
@@ -44,7 +45,7 @@ What the security log says is written by the API with the save.
 | One does | Permission | It asks or says | Saved with | Phase |
 |---|---|---|---|---|
 | Open the page | `ImagingModule` | The patient was deleted, or is archived and `ArchivedPatientSelect` is missing: says so and shows nobody | `getImagesModule`, which enters the opening in the log | 1 |
-| | | | Then, behind the open page, `adoptPatientFiles`. It makes documents, so it is a save | 4 |
+| | | Nothing, also when it can't be done: the next opening does it again | Then, behind the open page, `adoptPatientFiles`, marked as something the page does by itself: files that somebody has put into the patient's folder come into the list, and what lies in a category that is gone into the first one | 4, built |
 | Choose an item | | "Document was previously deleted", "Mount was previously deleted": the list is read again | | 1 |
 | Open or close a category, width of the list | | Nothing. If it can't be kept, it lasts until the person logs off | `setUserOdPrefs`, a moment after the last change and marked as something the page does by itself: a row `ImageCategoryExpanded` for each open category, and `ImageSelectorWidth` | 4, built |
 | Move to another category | `ImageEdit` by date; signed: `SignedImageEdit` too | "Move to another category?", with the item and the category. Not into a hidden one. A mount goes with its images | `updateDocument` or `updateMount`, `Reason` `Category` | 4, built |
@@ -92,7 +93,7 @@ remembers of the first one: not its row, its details, its pictures, nor a mount 
 |---|---|
 | The list | `getImagesModule` with `Parts=List`; with `DocNum` or `MountNum` the chosen item comes along |
 | Small pictures | `getDocumentThumbnail`, `getMountThumbnail`, for rows with `HasSmallPicture`; `If-None-Match` with `SmallPictureVersion` |
-| Small pictures that aren't there | `saveDocumentThumbnail`, `saveMountThumbnail`: whoever draws the item first gives one. Until that is built, the strip says the kind in words |
+| Small pictures that aren't there | `saveDocumentThumbnail`, `saveMountThumbnail`, with the version that the picture was made of. See [below](#small-pictures) |
 | The chosen item | `getDocumentView`, `getMountView`, `getDocumentFile`; its signature: `getDocumentSignature` |
 | The heading of a print | `getPatient` with `ForPrint`, which gives the whole birth date for paper; the providers from `getReferenceData` |
 | Group into Mount | `getMountDefWhole`, and the layouts from `getReferenceData` with `MountDefs` |
@@ -137,6 +138,12 @@ of the image is empty and doesn't show the one before.
 
 **The strip** (`PictureStrip`) is a list of small pictures: arrows choose, `Home` and `End` go to the ends, `Enter` or a double click opens, a right click or the menu key asks for the
 menu. It gets rows and a function that asks for a picture. Pictures are asked for when they come near the view.
+
+### Small pictures
+
+They are the API's, and the same for everybody: 100 by 100 points, the item as it looks without drawings. Where there is none, as for a new image or one that somebody has just turned, the first page that has the item in view makes one of
+the record and the picture of it, one after another, and gives it to the API; then the list shows it. That is no opening and has no line in the log. If the item has changed meanwhile, the picture isn't taken and shows nowhere. Of a
+video it is the frame where it begins to play, with a play mark and the length, made when somebody first opens it. Of a PDF or another file there is none, and of an image that can't be read neither: the strip says the kind in words.
 
 ## Whose image it is
 
@@ -189,14 +196,15 @@ The page must never show one patient's image as another's. So it was decided:
 
 ## Not done, not tried
 
-- Forms and Find Tasks. Nor does the page look for files that were put into the patient's folder outside of the program (`adoptPatientFiles`).
-- **Videos and other files** aren't opened: the page says to use the Windows app. They can be downloaded. A video needs `media-src blob:` in the security policy.
-  A file that is still in its note isn't shown either.
+- Forms and Find Tasks.
+- **Videos:** which part plays is chosen in the Windows app (**Set start**, **Set end**), and so is **Save frame as photo**. The whole file comes before it plays, so a long film lets one wait. Tried with a made-up film in Chromium.
+- Other files aren't opened: one downloads them.
+- A DICOM file that came by the folder gets its first brightness and contrast (`prepareDocumentImage`) in the Windows app, as the web server doesn't read the file yet.
 - The web server reads no DICOM file yet ([web-server.md](../web-server.md#pictures)): such an X-ray says that it can't be shown.
 - Print, Export and Copy leave out what is drawn or found on an image, and say so first. An image of more than 4,096 points is made smaller for them; **Download** gives the file as it is stored.
 - All images and PDFs of a category in one print: the web server would have to join them in one PDF.
 - Printing was tried as far as the browser's print window, and its pages as a PDF; not on a printer.
-- A signature is said in words, not drawn. One from a signature pad can't be checked here.
+- A signature from a signature pad can't be opened or checked here.
 - Tried in Chromium at 1280, 1024 and 820 pixels with made-up answers, by keyboard and with axe. Not in another browser, not on a real tablet, not against the API's trial server, and not
   compared with the Windows app on the same data.
 

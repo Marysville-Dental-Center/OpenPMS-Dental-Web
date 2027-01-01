@@ -6,9 +6,11 @@ import { fileKindOf } from "./answers";
 import { DocumentPicture, nameOfDocument } from "./DocumentPicture";
 import styles from "./Item.module.css";
 import { NoteAndSignature } from "./NoteAndSignature";
+import { NoteFile } from "./NoteFile";
 import { StoredPdf } from "./out/PdfPaper";
 import { Query } from "./Query";
 import { type Enhancing, useEnhance } from "./useEnhance";
+import { Video } from "./Video";
 
 export const NotHere = () => (
   <Empty title="This image is not in the patient's list">
@@ -55,14 +57,7 @@ export function DocumentContent({
 }) {
   const { Document: document } = view;
   const kind = fileKindOf(document);
-  if (view.IsNoteFile)
-    return (
-      <Empty title="Not shown here yet">
-        <p>
-          This document's file is still kept in its note. Open it once in the Windows app, which makes a file of it.
-        </p>
-      </Empty>
-    );
+  if (view.IsNoteFile) return <NoteFile key={document.DocNum} view={view} />;
   if (kind === "none")
     return (
       <Empty title="File not found">
@@ -77,11 +72,12 @@ export function DocumentContent({
         <StoredPdf docNum={document.DocNum ?? 0} title={nameOfDocument(view)} />
       </div>
     );
+  if (kind === "video") return <Video key={`${document.DocNum} ${document.FileName}`} view={view} />;
   return (
     <Empty title="Not shown here yet">
       <p>
-        {[document.FileName, view.FileSize !== undefined && sizeWords(view.FileSize)].filter(Boolean).join(", ")}. Use
-        the Windows app to open {kind === "video" ? "a video" : "this kind of file"}, or download it.
+        {[document.FileName, view.FileSize !== undefined && sizeWords(view.FileSize)].filter(Boolean).join(", ")}. To
+        open this kind of file, download it, or use the Windows app.
       </p>
     </Empty>
   );
