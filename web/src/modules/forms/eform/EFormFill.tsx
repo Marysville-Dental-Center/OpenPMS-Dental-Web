@@ -152,7 +152,7 @@ export function EFormFill({
       drawn={isInHand ? null : (opened.signatures.get(field.key)?.drawn ?? null)}
       // A patient takes away nothing that is signed.
       isLocked={isInHand || isLocked(opened, draft)}
-      why={whyNot ?? (isBusy || saves.isOpen ? "It is being saved." : undefined)}
+      why={whyNot ?? (isBusy ? "It is being saved." : saves.isOpen ? "Retry first." : undefined)}
       onSign={(strokes) => sign(field.key, strokes)}
     />
   );
