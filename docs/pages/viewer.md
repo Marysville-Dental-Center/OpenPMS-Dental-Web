@@ -20,7 +20,7 @@
 | Findings of the image analysis | In their colors, by layer. Until an answer comes: how far it is |
 
 **Moving around.** `Left`, `Right`: previous and next image, and it stops at the ends. `Home`: fit. `+`, `-`, wheel: zoom at the pointer. 100% is one pixel of the image on one of the screen.
-`A`: to the Enhance controls. `T`: teeth. `M`: magnifying glass (2 times, 4 times, off). `S`: spotlight. `O`: the original, until the next click. `Esc`: back to where one came from.
+`A`: to the Enhance controls. `T`: teeth. `O`: the original, until the next click. `Esc`: back to where one came from. Not built: `M`, the magnifying glass (2 times, 4 times, off), and `S`, the spotlight.
 While a slider or a field has the focus, the keys are its own.
 
 ## What it checks, asks and saves
