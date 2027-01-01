@@ -33,10 +33,11 @@ Request benefits on the plan's page and on Patient's insurance leads here. Openi
 
 In network or out of network, and whether the payer sends the patient's or the insurance's percentage, are choices above the benefits. The second begins as the carrier is set up. Changing one of them takes the ticks away.
 
-The raw text of a line opens with a click on it, each part with its meaning. The whole message is on Transmission.
+The raw text of a line opens with a click on it, each part with its meaning; the address of a page that the payer names there can be opened. **Print** prints all lines in the order of the answer, each with its note and what it would be in the plan, after the line in the audit trail (`BenefitRequest`). The group number of the answer stands in Coverage. The whole message is on Transmission.
 
 ## Taking benefits over
 
+- **Change the benefit** opens the plan's form for it, and **Make a benefit** does so for a line that can't be taken over as it came. What is made there is taken over like any other line; for whom it is follows from the answer, as always. **As the payer says** takes it back, and so does another choice of network or percentage.
 - Each line has a box. Nothing is ticked at the start. Select all takes those that differ from the plan and are clear: not where the answer says two values for one thing, and not where the plan has several lines for it or one that is nearly the same.
 - **Before** is what the plan has for the same thing: kind, category or code, period, person or family, the plan's or the patient's own, and what is counted. All of it has to be alike; only no category and General are the same, as in the Windows app. A percentage for which the answer names no period, as is usual, is for the plan's line whatever its period, and that line keeps it: no estimate looks at the period of a percentage (`Benefits.GetPercent`), and of two for one category it takes the one that it meets first, so an added line would change nothing. A period that the answer does name has to match. Elsewhere, where just the period, the person or the count differs, both lines would stand, so the page names the one that is nearly the same. **After** is the answer. The same on both sides: "As in the plan", no box.
 - Where the plan has one such line, it takes the new value. Where it has none, the line is added. Where it has several, the line is added and the page says so. Nothing is ever removed.
@@ -73,7 +74,7 @@ Taking over and Delete need `InsPlanEdit`.
 
 ## Operations
 
-`getFamilyModule`, `getInsPlanEdit`, `saveInsPlanEdit`, `getProcedureInsuranceHistoryEdit`, `saveProcedureInsuranceHistory`, `getEtransEdit`, `updateEtransNote`; new to the web app: `requestEligibility`, `listInsPlanBenefitRequests`, `deleteEligibilityRequest`.
+`getFamilyModule`, `getInsPlanEdit`, `saveInsPlanEdit`, `getProcedureInsuranceHistoryEdit`, `saveProcedureInsuranceHistory`, `getEtransEdit`, `updateEtransNote`, `logPrinting`; new to the web app: `requestEligibility`, `listInsPlanBenefitRequests`, `deleteEligibilityRequest`.
 
 `getEtransEdit` has the dates and the match of the group number (`BenefitAnswer`). The lines of benefits are in the message only: the page reads them from there, by the codes that the Windows app knows. What it makes of them is held by made-up answers in `web/src/modules/family/eligibility/cases.json`: plain data, so that the service can be held against the same ones.
 
@@ -87,6 +88,8 @@ Taking over and Delete need `InsPlanEdit`.
 | A code that it doesn't know is left out | The line stands first as "Not read", with its raw text |
 | How often (`HSD`): the parts for days, another measure and a pattern (03, 04, 07, 08) are ignored | With one of them the line is "Not read": taken over without a part of its condition, the limit would say something else than the payer |
 | Dates go into the note, the subscription and the history with the import | Each is a line to tick |
+| The plan's benefits stand below the answer and can be changed there | Before shows them beside the line that is about the same; the others are on the plan's page, one click away |
+| A Canadian request opens Edit Transaction | It opens Transmission from the list of requests, and the page shows the newest of the others |
 | A plan that has ended: drop it? | Says that it has ended, and leads to Drop on the plan's page |
 | The benefits are saved with the plan's window | Saved here |
 | The clearinghouse is the one of the clinic one works in | The one of the patient's clinic |
@@ -96,6 +99,5 @@ Taking over and Delete need `InsPlanEdit`.
 
 | What | Why |
 | --- | --- |
-| Print | The Windows app prints its grid. It comes with the printing of the other tables |
 | The page that some clearinghouses send beside the answer | It is a web page of somebody else with its own scripts, and has to be shown apart from this one |
 | ClaimConnect's own eligibility window (`FormEligibilityResponseDisplay`) | Another kind of answer than the 271, which the service doesn't give |

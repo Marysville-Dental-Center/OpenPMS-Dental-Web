@@ -518,3 +518,82 @@ test("who may not change plans can read everything and take nothing over", async
   for (const name of ["Save", "Select all", "Delete"])
     expect((await button(name)).getAttribute("aria-disabled")).toBe("true");
 });
+
+/** What can be done with a line of the answer, beside its tick. */
+const act = async (what: string, of: RegExp) => {
+  await waitFor(() => {
+    const all = screen.getAllByRole("button", { name: new RegExp(`^${what} `) });
+    const one = all.find((each) => of.test(each.textContent ?? "")) as HTMLElement;
+    expect(one.getAttribute("aria-disabled")).not.toBe("true");
+    fireEvent.click(one);
+  });
+};
+
+test("a benefit is put right by hand before it is taken over, and can be again as the payer says", async () => {
+  open();
+  await act("Change the benefit", /Restorative/);
+  const percent = await screen.findByLabelText("Percent");
+  expect((percent as HTMLInputElement).value).toBe("50");
+  fireEvent.change(percent, { target: { value: "60" } });
+  await press("OK");
+  await waitFor(async () => expect((await line(/Restorative/)).textContent).toMatch(/60%/));
+  await act("As the payer says", /Restorative/);
+  await waitFor(async () => expect((await line(/Restorative/)).textContent).not.toMatch(/60%/));
+  await act("Change the benefit", /Restorative/);
+  fireEvent.change(await screen.findByLabelText("Percent"), { target: { value: "60" } });
+  await press("OK");
+  await waitFor(async () => expect((await line(/Restorative/)).textContent).toMatch(/60%/));
+  await tick(/Restorative/);
+  await press("Save");
+  await waitFor(() => expect(planSaves()).toHaveLength(1));
+  const [stored] = (planSaves()[0]?.body?.Benefits ?? []) as Made[];
+  expect(stored).toMatchObject({ BenefitNum: 1, CovCatNum: 5, Percent: 60 });
+});
+
+test("a benefit is made of a line that could not be read", async () => {
+  open();
+  await screen.findByRole("table", { name: "Not read" });
+  await act("Make a benefit", /ZZ|Not read/);
+  fireEvent.change(await screen.findByLabelText("Percent"), { target: { value: "40" } });
+  await press("OK");
+  await waitFor(() => expect(screen.queryByRole("table", { name: "Not read" })).toBeNull());
+  await tick(/Not read/);
+  await press("Save");
+  await waitFor(() => expect(planSaves()).toHaveLength(1));
+  const stored = (planSaves()[0]?.body?.Benefits ?? []) as Made[];
+  expect(stored.at(-1)).toMatchObject({ BenefitType: "CoInsurance", Percent: 40 });
+});
+
+test("the answer is printed with what each line would be in the plan, and the audit trail has it first", async () => {
+  const print = vi.fn();
+  vi.stubGlobal("print", print);
+  open();
+  await press("Print");
+  await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+  expect(sent("POST /audit/trail/Printing")[0]?.body).toEqual({
+    Kind: "BenefitRequest",
+    EtransNum: 70,
+    Action: "Previewed",
+  });
+  const paper = document.querySelector("[data-paper]")?.textContent;
+  expect(paper).toContain("Subscriber: Anna Sample");
+  expect(paper).toMatch(/Restorative.*50%/);
+});
+
+test("the payer's group number stands beside the plan's, and a page that a line names can be opened", async () => {
+  message = answerText("REF*6P*2002~EB*1*IND*30~MSG*https%3A%2F%2Fexample.com%2Fplan~");
+  open();
+  expect(await screen.findByText("2002")).toBeTruthy();
+  await press("Raw text");
+  const link = screen.getByRole("link", { name: "https://example.com/plan" });
+  expect(link.getAttribute("rel")).toBe("noreferrer");
+});
+
+test("a Canadian request is opened on its own page, and the answer shown is the newest of the others", async () => {
+  items = [{ ...request, EtransNum: 75, Etype: "Eligibility_CA", DateTimeTrans: "2027-03-09T09:00:00" }, ...items];
+  open();
+  await line(/Restorative/);
+  const links = screen.getAllByRole("link").map((one) => one.getAttribute("href"));
+  expect(links).toContain("/insurance/messages/75");
+  expect(sent("GET /etranss/75/Edit")).toHaveLength(0);
+});

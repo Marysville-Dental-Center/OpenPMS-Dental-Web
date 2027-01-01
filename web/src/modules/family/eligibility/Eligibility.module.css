@@ -29,6 +29,14 @@
   white-space: pre-line;
 }
 
+/* What one can do with a line. Here the words that are only read aloud keep their place, or they would make the page wider. */
+.acts {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
 .choices {
   display: flex;
   flex-wrap: wrap;

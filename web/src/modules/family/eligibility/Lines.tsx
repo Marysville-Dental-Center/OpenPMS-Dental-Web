@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The lines of a payer's answer in a table: what it says, what the plan has now, what it would have, and the raw text behind a click.
 import { type ReactNode, useState } from "react";
-import { Button } from "../../../ui/Button";
+import { type Blocked, Button } from "../../../ui/Button";
 import { CheckField } from "../../../ui/Field";
 import { informations, insurances, levels, periods, quantities, services } from "./codes";
 import styles from "./Eligibility.module.css";
-import { at, type Segment } from "./x12";
+import { at, linksIn, readable, type Segment } from "./x12";
 
 export interface Row {
   key: string;
@@ -16,6 +16,8 @@ export interface Row {
   after?: string;
   /** Small, below what the plan has now. */
   hint?: string | undefined;
+  /** What can be done with it beside a tick: "Change the benefit". */
+  acts?: readonly (Blocked & { text: string; onPress: () => void })[];
   /** It has a box. */
   canTake?: boolean;
   /** Why it has none. */
@@ -62,7 +64,14 @@ function Raw({ segments }: { segments: readonly Segment[] }) {
       {segments.map((one, place) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: they never change their order
         <div key={place}>
-          <code>{one.join("*")}</code>
+          <code>{one.map(readable).join("*")}</code>
+          {linksIn(one).map((link) => (
+            <div key={link}>
+              <a href={link} target="_blank" rel="noreferrer">
+                {link}
+              </a>
+            </div>
+          ))}
         </div>
       ))}
       <table>
@@ -78,7 +87,7 @@ function Raw({ segments }: { segments: readonly Segment[] }) {
             element > 0 && at(main, element) ? (
               <tr key={name}>
                 <th scope="row">{`${element} ${name}`}</th>
-                <td>{at(main, element)}</td>
+                <td>{readable(at(main, element))}</td>
                 <td>{meaning(main, element)}</td>
               </tr>
             ) : null,
@@ -101,10 +110,20 @@ function Said({ row }: { row: Row }) {
         </div>
       ))}
       {row.why && <div className={styles.quiet}>{row.why}</div>}
-      {row.raw && (
-        <Button kind="link" aria={{ "aria-expanded": isOpen }} onPress={() => setOpen(!isOpen)}>
-          {isOpen ? "Hide raw text" : "Raw text"}
-        </Button>
+      {(row.raw || row.acts) && (
+        <div className={styles.acts}>
+          {row.raw && (
+            <Button kind="link" aria={{ "aria-expanded": isOpen }} onPress={() => setOpen(!isOpen)}>
+              {isOpen ? "Hide raw text" : "Raw text"}
+            </Button>
+          )}
+          {row.acts?.map(({ text, ...act }) => (
+            <Button key={text} kind="link" {...act}>
+              {text}
+              <span className="only-read">{` for ${row.what}`}</span>
+            </Button>
+          ))}
+        </div>
       )}
       {isOpen && row.raw && <Raw segments={row.raw} />}
     </>

@@ -8,14 +8,15 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { isPrefOn, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
-import { useUnsaved } from "../../../app/panel";
+import { listOf, usePrintList } from "../../../app/PrintList";
+import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { addressFor } from "../../../app/places";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { isInDoubt, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
-import { Card } from "../../../ui/Card";
+import { Card, Facts } from "../../../ui/Card";
 import { shortDate, useToday } from "../../../ui/dates";
 import { RadioField } from "../../../ui/Field";
 import { Nothing, Unread } from "../../../ui/States";
@@ -23,9 +24,12 @@ import { useFamilyScreen } from "../edit/usePatientForm";
 import { faultSentence, faultText } from "../insurance/FamilyPanel";
 import type { Lists } from "../lists";
 import { categoryNum } from "../plan/benefits";
+import type { Benefit } from "../plan/draft";
+import { EditBenefit } from "../plan/EditBenefit";
 import { planAddress } from "../plan/opened";
+import { usePlanLists } from "../plan/usePlan";
 import { isChanged } from "../useDraft";
-import { spaced } from "../words";
+import { nameFL, spaced } from "../words";
 import { answerOf, type Options, type Reading, readingOf } from "./answer";
 import { services } from "./codes";
 import { dateLines, type Item, subWith, visitLines } from "./dates";
@@ -45,7 +49,7 @@ import {
   widerWords,
 } from "./rule";
 import { benefitWords } from "./words";
-import { masked, messageOf } from "./x12";
+import { groupNumOf, masked, messageOf } from "./x12";
 
 type Plan = Schemas["InsPlanEdit"];
 type Edit = Schemas["EtransEdit"];
@@ -67,8 +71,17 @@ interface Props {
 
 const needed = Object.values(services).flatMap(({ is }) => (is && is !== "None" ? [is] : []));
 const nothing: ReadonlySet<string> = new Set();
+const unchanged: ReadonlyMap<string, Benefit> = new Map();
 const others =
   "Somebody else has changed the plan meanwhile. Before and After are worked out anew: look at them, and save again.";
+
+/** As a new one on the plan's page begins. */
+const fresh = ({ Plan }: Plan, lists: Parameters<typeof categoryNum>[0]): Benefit => ({
+  BenefitType: "CoInsurance",
+  CoverageLevel: "None",
+  TimePeriod: Plan.MonthRenew === 0 ? "CalendarYear" : "ServiceYear",
+  CovCatNum: categoryNum(lists, "General") ?? null,
+});
 
 export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists, ...props }: Props) {
   const { PatNum, PatPlanNum, readPlan } = props;
@@ -84,6 +97,11 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
     pays: plan.Carrier?.IsCoinsuranceInverted ? "insurance" : "patient",
   });
   const [ticked, setTicked] = useState<ReadonlySet<string>>(nothing);
+  /** What somebody has made of a line by hand, by the line's key. */
+  const [byHand, setByHand] = useState(unchanged);
+  const { open, close } = useSidePanel();
+  const formLists = usePlanLists().lists;
+  const { print, isSaving: isPrinting, paper } = usePrintList();
   const [forAll, setForAll] = useState(() => isPrefOn(lists.all("Prefs"), "InsurancePlansShared"));
   const [fault, setFault] = useState<string | null>(null);
   const [hasPlanOnly, setPlanOnly] = useState(false);
@@ -105,8 +123,15 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
     [lists, spans],
   );
   const readings = useMemo(
-    () => (message && read ? read.lines.map((line) => readingOf(line, message, options, names)) : []),
-    [message, read, options, names],
+    () =>
+      !read
+        ? []
+        : read.lines.map((line): Reading => {
+            const reading = readingOf(line, read.message, options, names);
+            const benefit = byHand.get(line.key);
+            return benefit ? { ...reading, group: "benefit", benefit, why: null } : reading;
+          }),
+    [read, options, names, byHand],
   );
 
   const InsSubNum = plan.InsSub?.InsSubNum ?? 0;
@@ -128,6 +153,43 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
 
   // ---- The lines with what they would do ----
 
+  const needs = missing("InsPlanEdit");
+  const setHand = (key: string, benefit: Benefit | null) => {
+    setByHand((all) => {
+      const next = new Map(all);
+      if (benefit) next.set(key, benefit);
+      else next.delete(key);
+      return next;
+    });
+    // It may be for another thing now, and a tick was for what stood there.
+    setTicked((all) => new Set([...all].filter((one) => one !== `line ${key}`)));
+  };
+  /** What a plan would have of a line can be put right, or made where the line alone isn't enough, as in the Windows app. */
+  const actsOf = ({ line: { key }, benefit }: Reading): NonNullable<Row["acts"]> => [
+    {
+      text: benefit ? "Change the benefit" : "Make a benefit",
+      ...(formLists || needs.needs || needs.why ? needs : { why: "The practice's lists are still being read." }),
+      onPress: () => {
+        if (!formLists) return;
+        void open(
+          <EditBenefit
+            benefit={benefit ?? fresh(now, names)}
+            benefits={now.Benefits}
+            lists={formLists}
+            // Whose it is follows from the answer.
+            patient={undefined}
+            onDone={(next) => {
+              setHand(key, next);
+              close();
+            }}
+            onCancel={close}
+          />,
+          { keepsPage: true, name: `line ${key}` },
+        );
+      },
+    },
+    ...(byHand.has(key) ? [{ text: "As the payer says", onPress: () => setHand(key, null) }] : []),
+  ];
   const benefitRows: (Row & { thing?: string; reading: Reading })[] = [];
   const seen = new Set<string>();
   const isOfOther = (one: Reading) =>
@@ -139,8 +201,9 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
       key: `line ${one.line.key}`,
       what: one.what,
       value: one.value,
-      notes: one.notes,
+      notes: byHand.has(one.line.key) ? [...one.notes, "The benefit was changed here by hand"] : one.notes,
       raw: [one.line.segment, ...one.line.more],
+      acts: actsOf(one),
       why: one.why,
       reading: one,
     };
@@ -258,6 +321,7 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
   };
   const choose = (next: Partial<Options>) => {
     setOptions((all) => ({ ...all, ...next }));
+    setByHand(unchanged);
     setTicked((all) => new Set([...all].filter((key) => !key.startsWith("line "))));
   };
   const counts = new Map<string, number>();
@@ -269,8 +333,7 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
   };
   /** What is in the plan already has no box any more, and no tick. */
   const count = [...benefitRows, ...dateRows].filter((one) => one.canTake && ticked.has(one.key)).length;
-  useUnsaved(count > 0);
-  const needs = missing("InsPlanEdit");
+  useUnsaved(count > 0 || benefitRows.some((one) => one.canTake && byHand.has(one.reading.line.key)));
   const isLocked = Boolean(needs.needs);
 
   // ---- The save ----
@@ -372,18 +435,39 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
   const plain = (group: Reading["group"]): readonly Row[] =>
     readings
       .filter((one) => one.group === group)
-      .map(({ line, what, value, notes, why }) => ({
-        key: line.key,
-        what,
-        value,
-        notes,
-        why,
-        raw: [line.segment, ...line.more],
+      .map((one) => ({
+        key: one.line.key,
+        what: one.what,
+        value: one.value,
+        notes: one.notes,
+        why: one.why,
+        raw: [one.line.segment, ...one.line.more],
+        acts: actsOf(one),
         isOpen: group === "unread",
       }));
   const [coverage, left, other, unread] = [plain("coverage"), plain("left"), plain("other"), plain("unread")];
   const lost = [...new Set(needed)].filter((one) => categoryNum(names, one) === undefined).map(spaced);
   const isMatch = answer.BenefitAnswer?.IsGroupNumMatch;
+  const groupNum = groupNumOf(message);
+  /** All lines in the order of the answer, as the Windows app prints them. */
+  const printAll = () =>
+    print({
+      grid: listOf(
+        ["Response", "Note", "Import As Benefit"],
+        readings.map(({ line, what, value, notes, benefit }) => ({
+          key: line.key,
+          cells: [[what, value].filter(Boolean).join(", "), notes.join("; "), benefit ? benefitWords(benefit) : ""],
+        })),
+      ),
+      log: { Kind: "BenefitRequest", EtransNum: answer.Etrans.EtransNum ?? 0 },
+      title: "Electronic Benefits Response",
+      about: [
+        plan.Subscriber ? `Subscriber: ${nameFL(plan.Subscriber)}` : "",
+        about.isDependent ? `About: ${about.name}` : "",
+        plan.Carrier?.CarrierName ?? "",
+      ].filter(Boolean),
+      isAcross: true,
+    });
   const end = dates.find((one) => one.goes?.to === "end" && one.goes.day < today);
   const canAll = clear.some((one) => !ticked.has(one.key));
   const theirPage = aboutNum === null ? null : addressFor("eligibility", "", aboutNum);
@@ -396,6 +480,7 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
     return refused || <Bar kind="warning">The answer says nothing about benefits.</Bar>;
   return (
     <>
+      {paper}
       {refused}
       {unread.length > 0 && (
         <Bar kind="warning">
@@ -418,7 +503,11 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
           {theirPage && <Link to={theirPage}>{`Eligibility of ${about.name}`}</Link>}
         </Bar>
       )}
-      {isMatch === false && <Bar kind="warning">The group number in the answer is not the plan's.</Bar>}
+      {isMatch === false && (
+        <Bar kind="warning">
+          {`The group number in the answer is not the plan's: ${groupNum || "none"} there, ${plan.Plan.GroupNum || "none"} in the plan.`}
+        </Bar>
+      )}
       {end && (
         <Bar kind="warning">
           {`This plan has ended on ${end.value}. To drop it, `}
@@ -430,7 +519,16 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
           <LineTable label="Not read" rows={unread} />
         </Card>
       )}
-      <Card title="Coverage" icon="insurance">
+      <Card
+        title="Coverage"
+        icon="insurance"
+        actions={
+          <Button icon="print" busy={isPrinting} onPress={() => void printAll()}>
+            Print
+          </Button>
+        }
+      >
+        {groupNum && <Facts facts={[{ name: "Group number in the answer", value: groupNum }]} />}
         {coverage.length > 0 ? (
           <LineTable label="Coverage" rows={coverage} />
         ) : (

@@ -33,6 +33,26 @@ export const at = (segment: Segment, element: number): string => segment[element
 export const partAt = (segment: Segment, element: number, part: number, { component }: Message): string =>
   at(segment, element).split(component)[part - 1]?.trim() ?? "";
 
+/** Some payers write addresses of pages with "%3A" and the like, as their signs would cut the line. */
+export function readable(text: string): string {
+  if (!text.includes("%")) return text;
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+/** The pages that a line names. */
+export const linksIn = (segment: Segment): readonly string[] => [
+  ...new Set(segment.flatMap((element) => readable(element).match(/https?:\/\/[^\s"<>]+/gi) ?? [])),
+];
+
+/** The group number that the payer has. "" when it names none. */
+export const groupNumOf = ({ segments }: Message): string => {
+  const found = segments.find((one) => one[0] === "REF" && at(one, 1) === "6P");
+  return found ? at(found, 2) : "";
+};
+
 // ---- What isn't shown to everybody ----
 
 export interface Hidden {

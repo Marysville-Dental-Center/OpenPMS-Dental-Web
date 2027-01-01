@@ -97,7 +97,8 @@ function OfCoverage({
   // The requests are listed by the plan. After a save that gave the subscriber a plan of their own the list is empty, and the answer stays.
   const [last, setLast] = useState<number | null>(null);
   const items = requests.data?.data.Items;
-  const newest = items?.[0]?.EtransNum ?? null;
+  // One of Canada opens on Transmission.
+  const newest = items?.find((one) => one.Etype !== "Eligibility_CA")?.EtransNum ?? null;
   if (newest !== null && newest !== last) setLast(newest);
   const shown = chosen ?? newest ?? last;
   const edit = useApi("getEtransEdit", { Path: { EtransNum: shown ?? 0 } }, { isOn: shown !== null });
@@ -193,7 +194,11 @@ function OfCoverage({
           {shown !== null && !data && edit.isPending && <Loading />}
           {shown === null && items && (
             <Card title="Answer" icon="insurance">
-              <Nothing>No payer was asked yet about this insurance.</Nothing>
+              <Nothing>
+                {items.length > 0
+                  ? "The answers to these requests open on their own page, from the list Requests."
+                  : "No payer was asked yet about this insurance."}
+              </Nothing>
             </Card>
           )}
           {data && !Ack && <Bar kind="info">The payer has not answered yet. The answer comes here by itself.</Bar>}

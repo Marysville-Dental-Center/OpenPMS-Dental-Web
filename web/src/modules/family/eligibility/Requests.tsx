@@ -138,14 +138,22 @@ export const EarlierCard = ({
       <Nothing>No payer was asked yet.</Nothing>
     ) : (
       <ul className={styles.list}>
-        {items.map(({ EtransNum, DateTimeTrans, PatientName, Note }) => (
-          <li key={EtransNum}>
-            <Button kind="link" pressed={EtransNum === shown} onPress={() => onChoose(EtransNum)}>
-              {`${dateTime(DateTimeTrans)}, ${PatientName ? nameFL(PatientName) : subscriber}`}
-            </Button>
-            {Note && <div className={styles.quiet}>{Note}</div>}
-          </li>
-        ))}
+        {items.map(({ EtransNum, Etype, DateTimeTrans, PatientName, Note }) => {
+          const name = `${dateTime(DateTimeTrans)}, ${PatientName ? nameFL(PatientName) : subscriber}`;
+          return (
+            <li key={EtransNum}>
+              {Etype === "Eligibility_CA" ? (
+                // Canada's answers are no list of benefits. They are read where every message is.
+                <Link to={`/insurance/messages/${EtransNum}`}>{name}</Link>
+              ) : (
+                <Button kind="link" pressed={EtransNum === shown} onPress={() => onChoose(EtransNum)}>
+                  {name}
+                </Button>
+              )}
+              {Note && <div className={styles.quiet}>{Note}</div>}
+            </li>
+          );
+        })}
       </ul>
     )}
   </Card>
