@@ -451,6 +451,7 @@ Everything is given in the environment. There is no settings file yet.
 
 **Against the API's trial server:** build the page (`npm run build` in `web`), then `cargo run -p web-server --features trial`. Only with `trial` can one sign in, by choosing one of the
 made-up users, without a password. Such a program says so when it starts, and is never given to anybody.
+With `OPENPMS_WEB_PAGE=<the folder web/dist>` such a program shows the page of that folder, so that a page that was built anew is there without building the program again.
 
 **Limits:** 800 connections open at once, 200 from one address; 10 seconds for the beginning of HTTPS. What is above is closed, and the log says so.
 
