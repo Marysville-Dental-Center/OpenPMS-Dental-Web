@@ -12,7 +12,6 @@ import { Mark, type MarkKind, Meter } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import { Nothing } from "../../../ui/States";
 import type { PlanCard } from "../coverage";
-import { later } from "../later";
 import { Value } from "../Value";
 import { type Coverage, dayOrNever, type Line } from "./coverages";
 import { faultText } from "./FamilyPanel";
@@ -92,6 +91,8 @@ export interface CoverageDoing {
   history: (coverage: Coverage) => void;
   changes: (coverage: Coverage) => void;
   remaining: () => void;
+  plan: (coverage: Coverage) => void;
+  drop: (coverage: Coverage) => void;
 }
 
 /** With `isWhole` everything of the coverage is in its card, because another one stands beside it. */
@@ -114,14 +115,14 @@ export function CoverageCard({
       actions={
         <>
           <Marks marks={marks} />
-          <Button {...later}>Open plan</Button>
+          <Button onPress={() => doing.plan(coverage)}>Open plan</Button>
           <MenuButton
             icon="more"
             iconOnly
             entries={[
               { text: "Insurance history", icon: "history", onSelect: () => doing.history(coverage) },
               { text: "Changes of this coverage", onSelect: () => doing.changes(coverage) },
-              { text: "Drop", isDanger: true, onSelect: () => {}, ...later },
+              { text: "Drop", isDanger: true, onSelect: () => doing.drop(coverage) },
             ]}
           >
             {`More for ${title}`}

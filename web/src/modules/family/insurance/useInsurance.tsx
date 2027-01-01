@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the buttons for insurance do, on Family and on the patient's insurance alike.
+import { useRouter } from "@tanstack/react-router";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import type { Doing } from "../Actions";
+import { useDropCoverage } from "../plan/endings";
+import { planAddress } from "../plan/opened";
 import { AddInsurance } from "./AddInsurance";
 import type { Coverage } from "./coverages";
 import { DiscountPlanPanel, useDropDiscountPlan } from "./DiscountPlan";
@@ -17,6 +20,8 @@ export function useInsurance({ answer, onScreen }: Omit<Given, "onClose" | "list
   const { open, close } = useSidePanel();
   const tell = useTell();
   const { drop } = useDropDiscountPlan(onScreen);
+  const router = useRouter();
+  const { drop: dropCoverage } = useDropCoverage(() => [onScreen.screen]);
   const given = { PatNum, onClose: close };
   const dropIt = async () => {
     if (!sub) return;
@@ -31,6 +36,12 @@ export function useInsurance({ answer, onScreen }: Omit<Given, "onClose" | "list
   };
   return {
     doing,
+    plan: ({ PlanNum, PatPlanNum }: Coverage) => router.history.push(planAddress(PlanNum, { PatPlanNum })),
+    drop: async (coverage: Coverage) => {
+      const trouble = await dropCoverage(coverage);
+      if (trouble) tell({ kind: "danger", text: trouble });
+      else if (trouble === undefined) tell({ kind: "done", text: "Dropped." });
+    },
     remaining: () => void open(<RemainingPanel {...given} />, { name: "insurance remaining" }),
     history: ({ InsSubNum }: Coverage) =>
       void open(<HistoryPanel {...given} {...{ InsSubNum, onScreen }} />, { name: `insurance history ${InsSubNum}` }),

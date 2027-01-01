@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Plans for family, and the history of what was changed on a coverage: two lists beside the page.
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
@@ -12,7 +13,7 @@ import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
 import { Panel } from "../../../ui/Panel";
 import { Loading } from "../../../ui/States";
-import { later } from "../later";
+import { planAddress } from "../plan/opened";
 import { date, dateTime, nameLF, spaced } from "../words";
 import type { Coverage } from "./coverages";
 import { NotNow, type OfPatient } from "./FamilyPanel";
@@ -55,6 +56,8 @@ const plans: readonly Column<Plan>[] = [
 export function PlansForFamily({ PatNum, onClose }: OfPatient) {
   const read = useApi("getInsPlansToChoose", { Path: { PatNum }, Query: {} });
   const rows = read.data?.data.InsSubs;
+  const router = useRouter();
+  const openPlan = ({ PlanNum, InsSubNum }: Plan) => router.history.push(planAddress(PlanNum, { InsSubNum }));
   return (
     <Panel title="Plans for family" isWide onClose={onClose}>
       {rows ? (
@@ -63,7 +66,8 @@ export function PlansForFamily({ PatNum, onClose }: OfPatient) {
           rows={rows}
           columns={plans}
           rowKey={(one) => one.InsSubNum}
-          menu={() => [{ text: "Open plan", onSelect: () => {}, ...later }]}
+          onOpen={openPlan}
+          menu={([one]) => (one ? [{ text: "Open plan", onSelect: () => openPlan(one) }] : [])}
           empty="No insurance plans in this family."
         />
       ) : read.isError ? (

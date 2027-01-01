@@ -9,6 +9,7 @@ import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import "../pages/family";
 import "../pages/patient-insurance";
 import { familyOf, person, rowsOf } from "../testing";
+import "../pages/insurance-plan";
 
 giveSizes();
 vi.setConfig({ testTimeout: 20_000 });
@@ -178,7 +179,7 @@ test("without insurance it says so; Add insurance begins with the patient as the
   open();
   expect(await screen.findByText("No insurance.")).toBeTruthy();
   await press("Add insurance");
-  expect(await screen.findByRole("radio", { name: /New plan/ })).toHaveProperty("disabled", true);
+  expect(await screen.findByRole("radio", { name: /New plan/ })).toHaveProperty("disabled", false);
   await press("Save");
   expect((await screen.findByRole("alert")).textContent).toContain("Please select a plan first.");
   await expectNoAxeFaults();
@@ -426,4 +427,27 @@ test("without Insurance Plan Edit pending insurance can be read, and its buttons
   expect(convert.getAttribute("aria-disabled")).toBe("true");
   fireEvent.click(convert);
   expect(sent("POST /inspendings/5/Convert")).toEqual([]);
+});
+
+test("a new plan is made for the subscriber, and its page opens with what was chosen", async () => {
+  others["POST /patplans/Add"] = (say) => say(200, { Plan: { PlanNum: 40 }, PatPlan: { PatPlanNum: 41 } });
+  open();
+  await press("Add insurance");
+  await pick(/New plan/);
+  await press("Save");
+  await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/insurance/plans/40?patplan=41"));
+  expect(sent("POST /patplans/Add")[0]?.body).toEqual({ PatNum: 912, Subscriber: 912 });
+  expect(sent("POST /insplans/Save")).toEqual([]);
+});
+
+test("Open plan leads to its page, and Drop takes the coverage away after a question", async () => {
+  own = insured(item(1, "Sample PPO"));
+  others["GET /patplans/1"] = (say) => say(200, {});
+  open();
+  await press("More for Sample PPO");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Drop" }));
+  fireEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Drop" }));
+  await waitFor(() => expect(sent("DELETE /patplans/1")).toHaveLength(1));
+  await press("Open plan");
+  await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/insurance/plans/1?patplan=1"));
 });

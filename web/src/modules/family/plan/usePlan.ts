@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The plan as it is stored, what somebody has typed over it, another plan picked instead of it, and the save of it all.
+import { useState } from "react";
+import { type Answer, ask } from "../../../api/client";
+import type { Schemas } from "../../../api/types";
+import { type Lists, type ListRows, useLists } from "../../../app/lists";
+import { isCancelled, useSaveAsking } from "../../../app/questions";
+import { type Screen, useSave } from "../../../app/saving";
+import { useFamilyScreen } from "../edit/usePatientForm";
+import { faultText } from "../insurance/FamilyPanel";
+import { changedText, isChanged } from "../useDraft";
+import {
+  blankOf,
+  bodyOf,
+  type CarrierTyped,
+  carrierOf,
+  type Draft,
+  draftOf,
+  faultOf,
+  isSameDraft,
+  mergeOf,
+  type Opened,
+  pickCarrier,
+  startOf,
+} from "./draft";
+import type { Made } from "./opened";
+
+type Edit = Schemas["InsPlanEdit"];
+export type Read = Pick<Answer<Edit>, "data" | "etag">;
+
+const names = [
+  "Prefs",
+  "Defs",
+  "Carriers",
+  "Employers",
+  "ElectIDs",
+  "ClaimForms",
+  "FeeScheds",
+  "InsFilingCodes",
+  "InsFilingCodeSubtypes",
+  "ProcedureCodes",
+] as const;
+export type PlanLists = Lists<(typeof names)[number]>;
+export const usePlanLists = () => useLists(...names);
+
+export interface Beside {
+  PatPlanNum: number | null;
+  InsSubNum: number | null;
+}
+
+/** As `useApi` has it, so that the answer that comes with a save takes the place of the one on the screen. */
+export const readOf = (PlanNum: number, { PatPlanNum, InsSubNum }: Beside): Screen<"getInsPlanEdit">["inputs"] => ({
+  Path: { PlanNum },
+  ...(PatPlanNum !== null ? { Query: { PatPlanNum } } : InsSubNum !== null && { Query: { InsSubNum } }),
+});
+
+interface State {
+  stored: Read;
+  /** What the form began with: as it is stored, or for a new plan as the practice wants it. */
+  start: Draft;
+  draft: Draft;
+  isPicked: boolean;
+  isBlank: boolean;
+  picked: CarrierTyped | null;
+}
+
+export function usePlan({
+  read,
+  beside,
+  made,
+  lists,
+}: {
+  read: Read;
+  beside: Beside;
+  made: Made;
+  lists: PlanLists;
+}) {
+  const drafted = (edit: Edit) => draftOf(edit, lists.FeeScheds);
+  const openedOf = (from: Read): Opened => ({
+    PlanNum: from.data.Plan.PlanNum ?? 0,
+    PatPlanNum: beside.PatPlanNum,
+    isNewPlan: made.isNewPlan,
+    isNewCoverage: made.isNewCoverage,
+  });
+  const begin = (stored: Read): State => {
+    const wanted = startOf(drafted(stored.data), stored.data, openedOf(stored), lists.Prefs);
+    const start = { ...wanted, Pat: { ...wanted.Pat, ...made.given } };
+    return { stored, start, draft: start, isPicked: false, isBlank: false, picked: null };
+  };
+  const [state, setState] = useState(() => begin(read));
+  const [seen, setSeen] = useState(read.etag);
+  const [forAll, setForAll] = useState(() => lists.Prefs.some((one) => one.PrefName === "InsurancePlansShared" && one.ValueString === "1"));
+  const [fault, setFault] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
+  const save = useSave("saveInsPlanEdit");
+  const saveAsking = useSaveAsking();
+  const familyScreen = useFamilyScreen();
+
+  const { stored, start, draft, isPicked, isBlank, picked } = state;
+  const isUnsaved = isPicked || isBlank || !isSameDraft(draft, start);
+  // A colleague's change shows by itself as long as nobody has typed here; else the save says so.
+  if (read.etag !== seen) {
+    setSeen(read.etag);
+    if (!isUnsaved && read.etag !== stored.etag) setState(begin(read));
+  }
+
+  const edit = stored.data;
+  const opened = openedOf(stored);
+  const change = (next: (draft: Draft) => Draft) => {
+    setFault(null);
+    setState((now) => ({ ...now, draft: next(now.draft) }));
+  };
+  const readAnew = (PlanNum: number) => ask("getInsPlanEdit", readOf(PlanNum, beside));
+
+  /** What a screen has to be told: `null` when it is saved, else why not; an empty text when somebody answered No. */
+  const saveIt = async (): Promise<{ saved: Schemas["InsPlanEditSaved"] | null; fault: string | null }> => {
+    const not = (text: string | null) => {
+      setFault(text);
+      return { saved: null, fault: text };
+    };
+    const missing = faultOf(draft, opened, edit.InsSub != null, wrong.size > 0);
+    if (missing) return not(missing);
+    const body = bodyOf(draft, drafted(edit), opened, {
+      InsSubNum: beside.InsSubNum,
+      isPicked,
+      isBlank,
+      ForAll: forAll || edit.OtherSubscriptionCount === 0,
+      picked,
+    });
+    if (!body) return { saved: null, fault: null };
+    const screens: Screen[] = [
+      ...familyScreen(),
+      ...(isPicked ? [] : [{ name: "getInsPlanEdit" as const, inputs: readOf(opened.PlanNum, beside) }]),
+    ];
+    const { saved } = await saveAsking((Answers) =>
+      save.save({ Body: { ...body, Answers } }, { etag: stored.etag, screens }),
+    );
+    if (saved.ok) {
+      setFault(null);
+      const after = drafted(saved.data.Edit);
+      const stored = { data: saved.data.Edit, etag: saved.etag };
+      setState({ stored, start: after, draft: after, isPicked: false, isBlank: false, picked: null });
+      return { saved: saved.data, fault: null };
+    }
+    if (isCancelled(saved.error)) return not(null);
+    if (!isChanged(saved.error)) return not(faultText(saved.error));
+    try {
+      const newer = await readAnew(opened.PlanNum);
+      const was = drafted(edit);
+      const now = drafted(newer.data);
+      setState((all) => ({ ...all, stored: newer, start: now, draft: mergeOf(all.draft, was, now) }));
+      return not(changedText);
+    } catch (error) {
+      return not(faultText(error));
+    }
+  };
+
+  return {
+    edit,
+    opened,
+    draft,
+    lists,
+    change,
+    isUnsaved,
+    isPicked,
+    isBlank,
+    forAll,
+    setForAll,
+    fault,
+    setFault,
+    isSaving: save.isSaving,
+    save: saveIt,
+    /** A field that can't be read keeps the save back. */
+    note: (name: string, text: string | null) => {
+      setWrong((all) => new Set([...[...all].filter((one) => one !== name), ...(text === null ? [] : [name])]));
+    },
+    pickCarrier: (carrier: ListRows["Carriers"]) => {
+      setFault(null);
+      setState((now) => ({ ...now, draft: pickCarrier(now.draft, carrier), picked: carrierOf(carrier) }));
+    },
+    /** Another plan of the practice's list: who is covered, and by which ID, stays as it was typed. */
+    pickPlan: async (PlanNum: number): Promise<string | null> => {
+      try {
+        const other = await readAnew(PlanNum);
+        setState((now) => {
+          const next = drafted(other.data);
+          const { Sub, Pat, DateEligibilityVerified } = now.draft;
+          const draft = { ...next, Sub, Pat, DateEligibilityVerified };
+          return { stored: other, start: next, draft, isPicked: true, isBlank: false, picked: null };
+        });
+        setWrong(new Set());
+        setFault(null);
+        return null;
+      } catch (error) {
+        return faultText(error);
+      }
+    },
+    /** The plan begins anew, as an empty one. It is always the subscription's own. */
+    startOver: () => {
+      setWrong(new Set());
+      setFault(null);
+      setState((now) => {
+        const own = now.isPicked ? read : now.stored;
+        const { Sub, Pat, DateEligibilityVerified } = now.draft;
+        return {
+          stored: own,
+          start: drafted(own.data),
+          // The filing code stays that of the plan that was shown.
+          draft: { ...blankOf(now.draft), Sub, Pat, DateEligibilityVerified },
+          isPicked: false,
+          isBlank: true,
+          picked: null,
+        };
+      });
+    },
+  };
+}
+
+export type PlanForm = ReturnType<typeof usePlan>;

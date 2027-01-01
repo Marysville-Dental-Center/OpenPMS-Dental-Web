@@ -5,7 +5,6 @@ import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
 import { PatientField } from "../../../app/PatientField";
-import { useUnsaved } from "../../../app/panel";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -16,7 +15,8 @@ import { Panel } from "../../../ui/Panel";
 import { Segments } from "../../../ui/Segments";
 import { Empty, Loading } from "../../../ui/States";
 import { relationship } from "../coverage";
-import { later } from "../later";
+import { noteMade, planAddress } from "../plan/opened";
+import { useGoTo } from "../plan/useGoTo";
 import { nameFL } from "../words";
 import {
   Cancel,
@@ -83,6 +83,9 @@ function usePlansOf(Subscriber: number | null) {
   return { choices, own, plans: plans.data?.data.Items };
 }
 
+/** In the place of a subscription: none of the plans that are there. */
+const newPlan = 0;
+
 function Form({ answer, onScreen, onClose }: Given) {
   const { PatNum, Family, MemberFacts } = answer;
   const mine = answer.Insurance?.find((one) => one.PatNum === PatNum)?.Items ?? [];
@@ -105,7 +108,7 @@ function Form({ answer, onScreen, onClose }: Given) {
   const tell = useTell();
 
   const isUnsaved = chosen !== null;
-  useUnsaved(isUnsaved);
+  const goTo = useGoTo(isUnsaved);
 
   const change = (what: () => void) => {
     setFault(null);
@@ -149,6 +152,15 @@ function Form({ answer, onScreen, onClose }: Given) {
     if (Subscriber === null) return stop("Please pick a patient first.");
     if (chosen === null) return stop("Please select a plan first.");
     const Relationship = isSelf ? "Self" : relation;
+    if (chosen === newPlan) {
+      const made = await add.save({ Body: { PatNum, Subscriber } });
+      if (!made.ok) return stop(faultText(made.error));
+      const { Plan, PatPlan } = made.data;
+      const PatPlanNum = PatPlan?.PatPlanNum ?? 0;
+      noteMade(PatPlanNum, { isNewPlan: true, given: { Relationship, Ordinal: order } });
+      goTo(planAddress(Plan.PlanNum ?? 0, { PatPlanNum }));
+      return true;
+    }
     if (Relationship === null) return stop("Please select a relationship first.");
     const added = await add.save({ Body: { PatNum, Subscriber, InsSubNum: chosen } });
     if (!added.ok) return stop(faultText(added.error));
@@ -247,7 +259,7 @@ function Form({ answer, onScreen, onClose }: Given) {
           <Options
             label={`Plan of ${subscriberName || "the subscriber"}`}
             value={chosen}
-            options={[...options, { value: 0, title: "New plan", why: later.why }]}
+            options={[...options, { value: newPlan, title: "New plan", about: "Its page opens, to be filled in." }]}
             onChange={(value) => change(() => setChosen(value))}
           />
         ) : (

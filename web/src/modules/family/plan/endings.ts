@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// How a coverage ends: dropped for one patient; or the subscription, or the plan itself, deleted.
+import { ask as read } from "../../../api/client";
+import type { Schemas } from "../../../api/types";
+import { type Screen, useSave } from "../../../app/saving";
+import { useAsk } from "../../../ui/Dialog";
+import { useFamilyScreen } from "../edit/usePatientForm";
+import { faultText } from "../insurance/FamilyPanel";
+
+/** Nothing: it is done. An empty text: somebody answered No. Else what was in the way. */
+type Ended = string | undefined;
+
+const noCarrier =
+  "This plan doesn't have a carrier attached and probably is being created by another user right now. ";
+
+export function useDropCoverage(screens: () => readonly Screen[]) {
+  const ask = useAsk();
+  const { save, isSaving } = useSave("deletePatPlan");
+  const drop = async ({ PatPlanNum, title }: { PatPlanNum: number; title: string }): Promise<Ended> => {
+    const question = {
+      title: `Drop ${title}?`,
+      text: "Drop a plan when a patient changes carriers or is no longer covered. This does not delete the plan.",
+      yes: "Drop",
+    };
+    if (!(await ask({ ...question, isDanger: true }))) return "";
+    try {
+      const { etag } = await read("getPatPlan", { Path: { PatPlanNum } });
+      const gone = await save({ Path: { PatPlanNum } }, { etag, screens: screens() });
+      return gone.ok ? undefined : faultText(gone.error);
+    } catch (error) {
+      return faultText(error);
+    }
+  };
+  return { drop, isSaving };
+}
+
+/** One button for two things, as in the Windows app: with others on the plan only this subscription goes, else the plan. */
+export function useDeletePlan() {
+  const ask = useAsk();
+  const familyScreen = useFamilyScreen();
+  const removePlan = useSave("deleteInsPlan");
+  const removeSub = useSave("deleteInsSub");
+  const deleteIt = async ({ Plan, InsSub, PatPlan }: Schemas["InsPlanEdit"]): Promise<Ended> => {
+    const PlanNum = Plan.PlanNum ?? 0;
+    const InsSubNum = InsSub?.InsSubNum;
+    const PatNum = PatPlan?.PatNum ?? 0;
+    try {
+      // Counted now, not when the page was opened: somebody may have been added since.
+      const { Count } = (
+        await read("listInsPlanSubscribers", {
+          Path: { PlanNum },
+          Query: { Limit: 0, ...(InsSubNum && { ExceptInsSubNum: InsSubNum }) },
+        })
+      ).data;
+      const begin = Plan.CarrierNum ? "" : noCarrier;
+      const screens = familyScreen();
+      if (Count > 0 && !InsSubNum) return "Subscribers must be removed individually before deleting plan.";
+      if (Count > 0 && InsSubNum) {
+        const text = `${begin}All patients attached to this subscription will be dropped and the subscription for this plan will be deleted. Continue?`;
+        if (!(await ask({ title: "Delete the subscription?", text, yes: "Delete", isDanger: true }))) return "";
+        const { etag } = await read("getInsSub", { Path: { InsSubNum } });
+        const gone = await removeSub.save({ Path: { InsSubNum }, Query: { PatNum } }, { etag, screens });
+        return gone.ok ? undefined : faultText(gone.error);
+      }
+      const text = `${begin}The plan goes with its benefits, and nobody is covered by it any more.`;
+      if (!(await ask({ title: "Delete Plan?", text, yes: "Delete", isDanger: true }))) return "";
+      const { etag } = await read("getInsPlan", { Path: { PlanNum } });
+      const gone = await removePlan.save({ Path: { PlanNum }, Query: { PatNum } }, { etag, screens });
+      return gone.ok ? undefined : faultText(gone.error);
+    } catch (error) {
+      return faultText(error);
+    }
+  };
+  return { deleteIt, isSaving: removePlan.isSaving || removeSub.isSaving };
+}

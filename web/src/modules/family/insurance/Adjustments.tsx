@@ -7,6 +7,7 @@ import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
+import { Card } from "../../../ui/Card";
 import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
 import { type Day, useToday } from "../../../ui/dates";
@@ -25,7 +26,16 @@ type Adjustment = Schemas["InsPlanEditAdjustment"];
 /** How the API takes a date that is left empty. */
 const noDate = "0001-01-01";
 
-export function Adjustments({ PatNum, coverage }: { PatNum: number; coverage: Coverage }) {
+export function Adjustments({
+  PatNum,
+  coverage,
+  isCard = false,
+}: {
+  PatNum: number;
+  coverage: Pick<Coverage, "PlanNum" | "PatPlanNum" | "InsSubNum">;
+  /** On a page, where it stands by itself. */
+  isCard?: boolean;
+}) {
   const { PlanNum, PatPlanNum, InsSubNum } = coverage;
   const read = useApi("getInsPlanEdit", { Path: { PlanNum }, Query: { PatPlanNum } }, { shown: { PatNums: [PatNum] } });
   /** The entry that is open; 0 is a new one. */
@@ -44,16 +54,13 @@ export function Adjustments({ PatNum, coverage }: { PatNum: number; coverage: Co
     />
   );
   const rows = read.data?.data.Adjustments;
-  return (
-    <Section
-      title="Adjustments to Insurance Benefits"
-      level={4}
-      actions={
-        <Button kind="subtle" icon="add" onPress={() => setOpen(0)}>
-          Add
-        </Button>
-      }
-    >
+  const add = (
+    <Button kind="subtle" icon="add" onPress={() => setOpen(0)}>
+      Add
+    </Button>
+  );
+  const inside = (
+    <>
       {read.isError && (
         <Nothing
           action={
@@ -88,6 +95,15 @@ export function Adjustments({ PatNum, coverage }: { PatNum: number; coverage: Co
         </ul>
       )}
       {open === 0 && form()}
+    </>
+  );
+  return isCard ? (
+    <Card title="Adjustments" icon="account" actions={add}>
+      {inside}
+    </Card>
+  ) : (
+    <Section title="Adjustments to Insurance Benefits" level={4} actions={add}>
+      {inside}
     </Section>
   );
 }

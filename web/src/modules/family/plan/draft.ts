@@ -157,6 +157,7 @@ export function startOf(draft: Draft, edit: Edit, { isNewPlan, isNewCoverage }: 
       Plan: {
         ...Plan,
         PlanType,
+        ClaimFormNum: Plan.ClaimFormNum ?? (Number(prefOf(prefs, "DefaultClaimForm")) || null),
         CobRule: rules[Number(prefOf(prefs, "InsDefaultCobRule"))] ?? "Basic",
         ClaimsUseUCR: Plan.ClaimsUseUCR || (PlanType === "" && isPrefOn(prefs, "InsDefaultShowUCRonClaims")),
       },
@@ -361,3 +362,17 @@ export function bodyOf(
     ...parts,
   };
 }
+
+/** What was typed over the stored one, put on a newer one: field by field, so that only what both have changed is the typed one. */
+export function mergeOf(draft: Draft, before: Draft, newer: Draft): Draft {
+  const over = <T extends object>(now: T, was: T, next: T): T => ({ ...next, ...changed(now, was) });
+  return {
+    ...over(draft, before, newer),
+    Plan: over(draft.Plan, before.Plan, newer.Plan),
+    Carrier: over(draft.Carrier, before.Carrier, newer.Carrier),
+    Sub: over(draft.Sub, before.Sub, newer.Sub),
+    Pat: over(draft.Pat, before.Pat, newer.Pat),
+  };
+}
+
+export const isSameDraft = (one: Draft, other: Draft): boolean => isSame(one, other);

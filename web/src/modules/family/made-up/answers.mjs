@@ -21,9 +21,14 @@ export const rights = [
   "PatientApptRestrict",
   "RefAttachAdd",
   "RefAttachDelete",
+  "InsPlanChangeAssign",
+  "InsPlanChangeSubsc",
   "InsPlanEdit",
+  "InsPlanOrthoEdit",
+  "InsPlanPickListExisting",
   "InsuranceVerification",
   "CarrierCreate",
+  "CarrierEdit",
 ];
 export const looks = [
   "/patients/912/family",

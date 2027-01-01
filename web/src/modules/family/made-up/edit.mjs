@@ -37,9 +37,27 @@ export const editLists = {
     { EmployerNum: 2, EmpName: "Test Works" },
   ],
   Carriers: [
-    { CarrierNum: 1, CarrierName: "Sample Insurance", Phone: "(503)555-0119", IsHidden: false },
-    { CarrierNum: 2, CarrierName: "Test Insurance", Phone: "(503)555-0120", IsHidden: false },
+    {
+      CarrierNum: 1,
+      CarrierName: "Sample Insurance",
+      Phone: "(503)555-0119",
+      Address: "100 Sample Plaza",
+      City: "Exampleville",
+      State: "OR",
+      Zip: "97001",
+      ElectID: "EX001",
+      NoSendElect: "SendElect",
+      IsHidden: false,
+    },
+    { CarrierNum: 2, CarrierName: "Test Insurance", Phone: "(503)555-0120", ElectID: "EX002", IsHidden: false },
   ],
+  ElectIDs: [
+    { ElectIDNum: 1, PayorID: "EX001", CarrierName: "Sample Insurance" },
+    { ElectIDNum: 2, PayorID: "EX002", CarrierName: "Test Insurance" },
+  ],
+  ClaimForms: [{ ClaimFormNum: 1, Description: "Sample claim form", IsHidden: false }],
+  InsFilingCodes: [{ InsFilingCodeNum: 7, Descript: "Sample filing code", ItemOrder: 0 }],
+  InsFilingCodeSubtypes: [{ InsFilingCodeSubtypeNum: 1, InsFilingCodeNum: 7, Descript: "Sample subtype" }],
 };
 
 /** Somebody's columns; all else of a save belongs to other tables. */

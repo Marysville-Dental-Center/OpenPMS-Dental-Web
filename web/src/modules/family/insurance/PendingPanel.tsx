@@ -7,7 +7,6 @@ import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { PatientField } from "../../../app/PatientField";
-import { useUnsaved } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -29,6 +28,8 @@ import {
   Options,
 } from "./FamilyPanel";
 import { changedText, isChanged, useDraft } from "../useDraft";
+import { planAddress } from "../plan/opened";
+import { useGoTo } from "../plan/useGoTo";
 import styles from "./Insurance.module.css";
 import {
   carriersLike,
@@ -127,7 +128,7 @@ function Form(props: FormProps) {
   const form = useDraft(read, entryOf);
   const { now, draft: entry, setDraft: setEntry, isUnsaved } = form;
   const [fault, setFault] = useState<string | null>(null);
-  useUnsaved(isUnsaved);
+  const goTo = useGoTo(isUnsaved);
   const change = (part: Partial<Entry>) => {
     setFault(null);
     setEntry((all) => ({ ...all, ...part }));
@@ -219,7 +220,11 @@ function Form(props: FormProps) {
       return;
     }
     tell({ kind: "done", text: convertedText(done.data) });
-    onClose();
+    const { IsPlanCreated, PlanNum: made, PatPlanNums, InsSubNum } = done.data;
+    const review = { title: "Converted to insurance", text: "Open the new insurance plan to review it?", yes: "Open plan" };
+    if (IsPlanCreated && (await ask({ ...review, no: "Not now" })))
+      goTo(planAddress(made, { PatPlanNum: PatPlanNums[0] ?? null, InsSubNum }));
+    else onClose();
   };
   const deleteNow = async () => {
     const question = { title: "Delete this pending insurance?", text: "What the patient entered is then gone." };

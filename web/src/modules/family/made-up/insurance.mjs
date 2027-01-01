@@ -88,25 +88,62 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
     return PatPlan;
   };
 
+  const takeAway = (PatPlanNum) => {
+    const { PatPlan } = coverageOf(PatPlanNum) ?? {};
+    if (!PatPlan) throw gone();
+    const items = itemsOf(PatPlan.PatNum);
+    items.splice(
+      items.findIndex((one) => one.PatPlan === PatPlan),
+      1,
+    );
+    items.sort((one, other) => one.PatPlan.Ordinal - other.PatPlan.Ordinal);
+    for (const [at, one] of items.entries()) one.PatPlan.Ordinal = at + 1;
+  };
+  const noted = { Written: "None", PatNumsRecomputed: [], Warnings: [] };
+
   // ---- What the plan's window reads ----
+
+  const benefits = [
+    { BenefitNum: 1, BenefitType: "Limitations", CoverageLevel: "Individual", MonetaryAmt: 1500 },
+    { BenefitNum: 2, BenefitType: "Deductible", CoverageLevel: "Individual", MonetaryAmt: 50 },
+  ].map((one) => ({ Percent: null, TimePeriod: "CalendarYear", QuantityQualifier: "None", Quantity: 0, ...one }));
 
   const adjustments = [{ ClaimProcNum: 1, PatPlanNum: 1, ProcDate: "2026-03-02", InsPayAmt: 120, DedApplied: 50 }];
   const verified = new Map([[1, { DateEligibilityVerified: "2026-12-29", DateBenefitsVerified: "2026-06-02" }]]);
-  const editOf = (PatPlanNum) => {
-    const one = coverageOf(PatPlanNum);
-    if (!one) throw gone();
+  /** Two that are covered by the first plan through somebody else. */
+  const strangers = [
+    { InsSubNum: 801, PatNum: 801, LName: "Model", FName: "Carla" },
+    { InsSubNum: 802, PatNum: 802, LName: "Pattern", FName: "Dan" },
+  ];
+  const subscribers = (PlanNum, except) => {
+    const own = shelf
+      .filter((one) => one.InsSub.PlanNum === PlanNum && one.InsSub.InsSubNum !== except)
+      .map(({ InsSub }) => {
+        const { LName = "", FName = "" } = names(InsSub.Subscriber) ?? {};
+        return { InsSubNum: InsSub.InsSubNum, PatNum: InsSub.Subscriber, LName, FName };
+      });
+    const Items = [...own, ...(PlanNum === 1 ? strangers : [])];
+    return { Count: Items.length, Items, HasMore: false };
+  };
+  /** `PlanNum`: another plan than the coverage's own, picked from the list. */
+  const editOf = (PatPlanNum, PlanNum) => {
+    const own = coverageOf(PatPlanNum);
+    if (!own) throw gone();
+    const one = { ...own, ...planRow(PlanNum || own.InsPlan.PlanNum), InsSub: own.InsSub };
+    const { CarrierNum } = one.Carrier ?? {};
+    const others = subscribers(one.InsPlan.PlanNum, one.InsSub.InsSubNum);
     return {
       Plan: one.InsPlan,
-      Carrier: one.Carrier,
-      EmployerName: one.Employer.EmpName,
-      Benefits: [],
+      Carrier: one.Carrier && { ...carriers.find((row) => row.CarrierNum === CarrierNum), ...one.Carrier },
+      EmployerName: one.Employer?.EmpName ?? "",
+      Benefits: one.InsPlan.PlanNum === 1 ? benefits : [],
       SubstitutionLinks: [],
       InsSub: one.InsSub,
       PatPlan: one.PatPlan,
-      OtherSubscriptionCount: 0,
-      OtherSubscribers: { Count: 0, Items: [] },
+      OtherSubscriptionCount: others.Count,
+      OtherSubscribers: others,
       Subscriber: names(one.InsSub.Subscriber),
-      SubscriberFamily: [],
+      SubscriberFamily: familyNums(one.InsSub.Subscriber).map(names),
       Patient: names(one.PatPlan.PatNum),
       Adjustments: adjustments
         .filter((row) => row.PatPlanNum === PatPlanNum)
@@ -122,10 +159,40 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
       Covers: [one.PatPlan.PatNum],
     };
   };
-  const planEdit = (from, PatPlanNum) => {
-    const body = editOf(PatPlanNum);
+  const planEdit = (from, PatPlanNum, PlanNum) => {
+    const body = editOf(PatPlanNum, PlanNum);
     from.answer.setHeader("ETag", etagOf(`coverage ${PatPlanNum}`));
     return body;
+  };
+  /** A plan opened on a subscription, and nobody's coverage: from the plans of a family. */
+  const planOfSub = (from, InsSubNum, PlanNum) => {
+    const one = shelf.find((row) => (InsSubNum ? row.InsSub.InsSubNum === InsSubNum : row.InsPlan.PlanNum === PlanNum));
+    if (!one) throw gone();
+    const others = subscribers(one.InsPlan.PlanNum, InsSubNum);
+    from.answer.setHeader("ETag", etagOf(`coverage ${InsSubNum}`));
+    return {
+      Plan: one.InsPlan,
+      Carrier: one.Carrier,
+      EmployerName: one.Employer?.EmpName ?? "",
+      Benefits: one.InsPlan.PlanNum === 1 ? benefits : [],
+      SubstitutionLinks: [],
+      InsSub: InsSubNum ? one.InsSub : null,
+      PatPlan: null,
+      OtherSubscriptionCount: others.Count,
+      OtherSubscribers: others,
+      Subscriber: InsSubNum ? names(one.InsSub.Subscriber) : null,
+      SubscriberFamily: InsSubNum ? familyNums(one.InsSub.Subscriber).map(names) : [],
+      Patient: null,
+      Adjustments: [],
+      DateLastBenefitRequest: null,
+      DateBenefitsVerified: null,
+      DateEligibilityVerified: null,
+      Covers: [],
+    };
+  };
+  const planRow = (PlanNum) => {
+    const one = shelf.find((row) => row.InsPlan.PlanNum === PlanNum);
+    return one ? { InsPlan: one.InsPlan, Carrier: one.Carrier, Employer: one.Employer } : {};
   };
 
   // ---- History ----
@@ -323,11 +390,101 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
     read(/^GET \/api\/v1\/inssubs$/, (_, query) =>
       list(shelf.map((one) => one.InsSub).filter((one) => one.Subscriber === Number(query.get("Subscriber")))),
     ),
-    read(/^GET \/api\/v1\/insplans\/\d+\/Edit$/, (from, query) => planEdit(from, Number(query.get("PatPlanNum")))),
+    read(/^GET \/api\/v1\/insplans\/(\d+)\/Edit$/, (from, query, number) =>
+      query.get("PatPlanNum")
+        ? planEdit(from, Number(query.get("PatPlanNum")), Number(number))
+        : planOfSub(from, Number(query.get("InsSubNum")), Number(number)),
+    ),
+    read(/^GET \/api\/v1\/insplans\/Shown$/, (_, query) => {
+      const has = (name, text) => (text ?? "").toLowerCase().includes((query.get(name) ?? "").toLowerCase());
+      const Items = shelf
+        .filter((one, at) => shelf.findIndex((row) => row.InsPlan.PlanNum === one.InsPlan.PlanNum) === at)
+        .map(({ InsPlan, Carrier, Employer }) => ({
+          ...Carrier,
+          PlanNum: InsPlan.PlanNum,
+          ETag: '"1"',
+          Phone: Carrier.Phone ?? "",
+          Address: Carrier.Address ?? "",
+          City: Carrier.City ?? "",
+          State: Carrier.State ?? "",
+          Zip: Carrier.Zip ?? "",
+          ElectID: Carrier.ElectID ?? "",
+          EmployerNum: Employer?.EmployerNum ?? null,
+          EmpName: Employer?.EmpName ?? null,
+          GroupNum: InsPlan.GroupNum ?? "",
+          GroupName: InsPlan.GroupName ?? "",
+          PlanType: InsPlan.PlanType ?? "",
+          IsHidden: InsPlan.IsHidden ?? false,
+          SubscriberCount: subscribers(InsPlan.PlanNum).Count,
+        }))
+        .filter(
+          (one) =>
+            has("EmpName", one.EmpName) &&
+            has("CarrierName", one.CarrierName) &&
+            has("GroupName", one.GroupName) &&
+            has("GroupNum", one.GroupNum),
+        );
+      return { ...list(Items), Count: Items.length, Covers: [] };
+    }),
+    read(/^GET \/api\/v1\/insplans\/(\d+)\/Subscribers$/, (_, query, number) => ({
+      ...subscribers(Number(number), Number(query.get("ExceptInsSubNum"))),
+      Covers: [],
+    })),
+    read(/^GET \/api\/v1\/inssubs\/(\d+)\/Use$/, (_, __, number) => ({
+      ClaimCount: number === "1" ? 2 : 0,
+      ClaimProcCount: 0,
+      EtransCount: 0,
+      PayPlanCount: 0,
+      StopsChange: number === "1",
+      StopsDelete: number === "1",
+    })),
+    read(/^GET \/api\/v1\/patplans\/(\d+)$/, (from, _, number) => {
+      from.answer.setHeader("ETag", etagOf(`patplan ${number}`));
+      return coverageOf(Number(number))?.PatPlan ?? refuse(404, "not_found", "It is gone");
+    }),
+    [
+      /^DELETE \/api\/v1\/patplans\/(\d+)$/,
+      (from, _, number) => {
+        check(from, `patplan ${number}`);
+        takeAway(Number(number));
+        return withScreen(from);
+      },
+    ],
+    read(/^GET \/api\/v1\/(inssubs|insplans)\/(\d+)$/, (from, _, what, number) => {
+      from.answer.setHeader("ETag", etagOf(`${what} ${number}`));
+      return {};
+    }),
+    [
+      /^DELETE \/api\/v1\/(inssubs|insplans)\/(\d+)$/,
+      (from, _, what, number) => {
+        check(from, `${what} ${number}`);
+        if (number === "1")
+          throw refuse(409, "in_use", "Not allowed to delete: there are claims with this insurance. Delete them first.");
+        const name = what === "inssubs" ? "InsSubNum" : "PlanNum";
+        for (const one of all().filter(({ InsSub }) => InsSub[name] === Number(number)))
+          takeAway(one.PatPlan.PatPlanNum);
+        shelf.splice(
+          shelf.findIndex((one) => one.InsSub[name] === Number(number)),
+          1,
+        );
+        return withScreen(from);
+      },
+    ],
     [
       /^POST \/api\/v1\/patplans\/Add$/,
       (from) => {
         const { PatNum, InsSubNum, Subscriber } = from.given;
+        if (!InsSubNum) {
+          const PlanNum = ++last;
+          const row = {
+            InsSub: { InsSubNum: ++last, PlanNum, Subscriber, SubscriberID: "", SubscNote: "", AssignBen: true },
+            InsPlan: { PlanNum, GroupName: "", GroupNum: "", PlanType: "", MonthRenew: 0, CarrierNum: null },
+            Carrier: null,
+            Employer: null,
+          };
+          shelf.push(row);
+          return planEdit(from, cover(PatNum, row, "Self").PatPlanNum);
+        }
         const found = shelf.find((one) => one.InsSub.InsSubNum === InsSubNum);
         if (!found) throw gone();
         const PatPlan = cover(PatNum, found, PatNum === Subscriber ? "Self" : "Spouse");
@@ -337,19 +494,16 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
     [
       /^POST \/api\/v1\/patplans\/(\d+)\/CancelNew$/,
       (from, _, number) => {
-        const { PatPlan } = coverageOf(Number(number));
-        const items = itemsOf(PatPlan.PatNum);
-        items.splice(
-          items.findIndex((one) => one.PatPlan === PatPlan),
-          1,
-        );
+        takeAway(Number(number));
         return withScreen(from);
       },
     ],
     [
       /^POST \/api\/v1\/insplans\/Save$/,
       (from) => {
-        const { PatPlanNum, PatPlan = {}, DateEligibilityVerified, DateBenefitsVerified } = from.given;
+        const { PlanNum, PatPlanNum, PatPlan = {}, DateEligibilityVerified, DateBenefitsVerified } = from.given;
+        const { Plan, Carrier, EmployerName, InsSub, ForAll = true } = from.given;
+        if (!PatPlanNum) return withScreen(from, { ...noted, Edit: planOfSub(from, from.given.InsSubNum, PlanNum) });
         const one = coverageOf(PatPlanNum);
         if (!one) throw gone();
         check(from, `coverage ${PatPlanNum}`);
@@ -364,12 +518,30 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
           if (other !== one && other.PatPlan.Ordinal >= Ordinal && other.PatPlan.Ordinal < one.PatPlan.Ordinal)
             other.PatPlan.Ordinal += 1;
         Object.assign(one.PatPlan, PatPlan);
+        Object.assign(one, planRow(PlanNum));
+        const isShared = subscribers(PlanNum, one.InsSub.InsSubNum).Count > 0;
+        const isCopied = isShared && !ForAll && (Plan || Carrier || EmployerName !== undefined);
+        // Everybody on the plan has the same object, so a change shows with all of them.
+        if (isCopied) one.InsPlan = { ...one.InsPlan, PlanNum: ++last };
+        Object.assign(one.InsPlan, Plan);
+        if (Carrier) {
+          const found = carriers.find((row) => row.CarrierName === Carrier.CarrierName);
+          one.Carrier = { ...found, CarrierNum: found?.CarrierNum ?? ++last, ...Carrier };
+        } else if (Plan?.CarrierNum) one.Carrier = carriers.find((row) => row.CarrierNum === Plan.CarrierNum);
+        one.InsPlan.CarrierNum = one.Carrier?.CarrierNum ?? null;
+        if (EmployerName !== undefined) one.Employer = EmployerName ? { EmployerNum: ++last, EmpName: EmployerName } : null;
+        one.InsSub = Object.assign(one.InsSub, InsSub, { PlanNum: one.InsPlan.PlanNum });
+        const kept = { InsSub: one.InsSub, InsPlan: one.InsPlan, Carrier: one.Carrier, Employer: one.Employer };
+        for (const row of shelf)
+          if (row.InsSub === one.InsSub || (row.InsPlan === one.InsPlan && !isCopied))
+            Object.assign(row, { ...kept, InsSub: row.InsSub });
         changed(`coverage ${PatPlanNum}`);
+        from.answer.setHeader("ETag", etagOf(`coverage ${PatPlanNum}`));
         return withScreen(from, {
+          ...noted,
           Edit: editOf(PatPlanNum),
-          Written: "None",
+          Written: isCopied ? "InsertCopy" : Plan ? "Update" : "None",
           PatNumsRecomputed: [one.PatPlan.PatNum],
-          Warnings: [],
         });
       },
     ],

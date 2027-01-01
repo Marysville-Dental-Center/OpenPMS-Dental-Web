@@ -1,7 +1,7 @@
 # Patient's insurance
 
 Id `patient-insurance`, address `/patients/{PatNum}/insurance`, size L. Parts and words as in [ui.md](../ui.md); what is around it stands in [Family](family.md), a plan itself in
-`insurance-plan`.
+[Insurance plan](insurance-plan.md).
 
 Read from the Windows app: the grid Insurance Plans and its buttons in `ControlFamily.cs`, and the windows `FormInsRemain`, `FormInsAdj`, `FormInsHistSetup`,
 `FormInsEditPatLog`, `FormPlansForFamily`, `FormSubscriberSelect`, `FrmInsSelectSubscr`, `FrmInsPendingReview`, `FormDiscountPlanSubEdit`. The rules are functions in
@@ -119,5 +119,5 @@ A patient has either insurance or a discount plan, never both. The button that c
 
 ## What comes later
 
-New plan, Open plan, and Drop of a coverage come with `insurance-plan`; Request benefits with `eligibility`. Until then they stand in their place and say "Not here yet: use the
+Request benefits with `eligibility`. Until then it stands in its place and says "Not here yet: use the
 Windows app."
