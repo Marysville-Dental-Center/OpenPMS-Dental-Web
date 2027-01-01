@@ -317,6 +317,11 @@ struct Definition {
     item_color: i32,
 }
 
+/// Where a patient is read for a paper: with the whole birth date, also for a person from whom the screen hides it. The API writes the line in the audit trail then.
+fn whole_patient(patient: i64) -> String {
+    format!("/patients/{patient}?ForPrint=true")
+}
+
 /// A perio exam beside the earlier ones, as its chart shows it.
 async fn perio_exam(State(app): Shared, Path(exam): Path<i64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
     const PREFERENCES: &str = "/preferences?PrefNames=PracticeTitle&PrefNames=PerioRedProb&PrefNames=PerioRedMGJ&PrefNames=PerioRedGing&PrefNames=PerioRedCAL\
@@ -337,7 +342,7 @@ async fn perio_exam(State(app): Shared, Path(exam): Path<i64>, RawQuery(query): 
 
     let ExamOf { pat_num } = serde_json::from_slice(&ask(&format!("/perioexams/{exam}")).await?).map_err(unread)?;
     let chart = ask(&format!("/patients/{pat_num}/PerioChart")).await?;
-    let person: Named = serde_json::from_slice(&ask(&format!("/patients/{pat_num}")).await?).map_err(unread)?;
+    let person: Named = serde_json::from_slice(&ask(&whole_patient(pat_num)).await?).map_err(unread)?;
     let said: List<Preference> = serde_json::from_slice(&ask(PREFERENCES).await?).map_err(unread)?;
     let mut colors: List<Definition> = serde_json::from_slice(&ask("/definitions?Category=MiscColors").await?).map_err(unread)?;
     let value = |name: &str| said.items.iter().find(|one| one.pref_name == name).map_or("", |one| one.value_string.trim());
@@ -424,7 +429,7 @@ async fn sheet_layout(State(app): Shared, Path(layout): Path<i64>, RawQuery(quer
     Ok(shown(Some(pdf.into()), mark, "sheet layout as PDF", &session))
 }
 
-/// The patient, as the person may see them: a birth date that is hidden from them is hidden on the paper too.
+/// The patient, with the whole birth date, which a paper has for everybody (docs/decisions.md, 33). None: an older API that hides it from this person.
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct OfChart {
@@ -492,9 +497,11 @@ async fn chart_paper(State(app): Shared, headers: HeaderMap, Json(wanted): Json<
     if is_report && hides_hospitals {
         return Err(unable("nothing_to_print", "This practice doesn't use the day report for hospitals."));
     }
-    let person: OfChart = api_client::read_json(pass_on::read_again(&app, &session, &format!("/patients/{patient}")).await?).await?;
     let (without_picture, filter, of_day) = (wanted.without_picture, wanted.filter.clone(), wanted.day.clone());
     let chart::Compared { columns, rows, left_out } = wanted.compare(&stored, matches!(value("UseInternationalToothNumbers"), "" | "0"))?;
+    // Only now, as the API may write a line in the audit trail for the birth date.
+    let of_patient = if is_report { whole_patient(patient) } else { format!("/patients/{patient}") };
+    let person: OfChart = api_client::read_json(pass_on::read_again(&app, &session, &of_patient).await?).await?;
 
     let now = filled::moment(&said.server_date_time).ok_or(Failure::Unreadable)?;
     let (today, name) = (day(said.server_date_time.get(..10)), format!("{} {}", person.f_name, person.l_name));

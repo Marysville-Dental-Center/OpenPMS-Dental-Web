@@ -506,6 +506,24 @@ async fn progress_notes_leave_their_trace_before_the_paper_is_given_out() {
 }
 
 #[tokio::test]
+async fn a_birth_date_is_whole_on_paper_also_when_the_screen_hides_it() {
+    let trial = with_chart().await;
+    let mut wanted = chart::wanted();
+    (wanted["Kind"], wanted["Day"], wanted["Filter"]) = (json!("HospitalDayReport"), json!("2026-12-11"), Value::Null);
+    wanted["Rows"] = json!([wanted["Rows"][0]]);
+    let person = |birthdate: Value| json!({ "FName": "Maria", "LName": "Muster", "Birthdate": birthdate, "ClinicNum": null, "Ward": "B" });
+    let shows = async |words: &str| {
+        let pdf = to_bytes(trial.chart(&wanted).await.into_body(), usize::MAX).await.expect("a whole file");
+        let text = Document::load_mem(&pdf).and_then(|pdf| pdf.extract_text(&[1])).expect("its text");
+        // Whether a space stands between two words is up to the reader of the PDF.
+        text.replace(char::is_whitespace, "").contains(&words.replace(' ', ""))
+    };
+    assert!(shows("Birthdate: not shown").await, "an older API, which doesn't know that it is for a paper");
+    trial.says("/patients/912?ForPrint=true", person(json!("1990-01-05")));
+    assert!(shows("Birthdate: 1/5/1990").await);
+}
+
+#[tokio::test]
 async fn the_day_report_is_for_practices_that_use_it() {
     let trial = with_chart().await;
     let mut wanted = chart::wanted();

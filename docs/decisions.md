@@ -40,6 +40,7 @@ means decided on that day.
 | 30 | [The columns of a grid come from the practice's Display Fields](#30-columns-of-a-grid) | 2026-12-31 |
 | 31 | [Patient fields are edited in place](#31-patient-fields) | 2026-12-31 |
 | 32 | [One look of our own, in one blue](ui.md#theme) | Owner |
+| 33 | [Birth dates and Social Security numbers are whole on paper](#33-birth-dates-and-social-security-numbers-on-paper) | Owner, 2026-12-27 |
 
 ## 1. Rust and React
 
@@ -465,6 +466,11 @@ Against "each person's own from the start": staff who help each other would look
 
 2026-12-31. The practice's own patient fields are changed where they stand, in [Family](pages/family.md) and [Account](pages/account.md): click or Enter, type, Enter
 or leave the field. Only these. Address, phone and the like open `patient-edit`, as it asks whether a change holds for the family too.
+
+## 33. Birth dates and Social Security numbers on paper
+
+2026-12-27, by the owner, for both programs. Should letters, labels, sheets and insurance forms hide them from who may not see them on the screen? *"No, print in full (Recommended)"*. So they are
+whole on paper, as before, whoever prints it. The screen goes on hiding them.
 
 ## The owner's answers
 

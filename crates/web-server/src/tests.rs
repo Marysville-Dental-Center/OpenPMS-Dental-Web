@@ -257,7 +257,9 @@ async fn said(State(made): State<Made>, uri: Uri, headers: HeaderMap) -> Respons
         return (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "not_granted" }))).into_response();
     }
     let asked = made.lock().expect("no test panics while it holds this");
-    match asked.says.get(uri.path().trim_start_matches("/api/v1")) {
+    let of_path = || asked.says.get(uri.path().trim_start_matches("/api/v1"));
+    // What is said for an address with its query goes first.
+    match uri.path_and_query().and_then(|all| asked.says.get(all.as_str().trim_start_matches("/api/v1"))).or_else(of_path) {
         Some(answer) => Json(answer.clone()).into_response(),
         None => (StatusCode::NOT_FOUND, Json(json!({ "title": "No", "status": 404, "code": "not_found" }))).into_response(),
     }

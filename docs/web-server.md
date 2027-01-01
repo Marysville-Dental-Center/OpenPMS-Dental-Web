@@ -360,7 +360,9 @@ text printed under a patient's name:
 
 - **Nothing is cut off:** a note goes on on the next page, and a letter that no font has, or a cell longer than a page, makes no paper (`paper_font`, `paper_layout`). Below an e-mail whose text goes on (`IsNoteCut`) the
   page puts "This e-mail goes on. Only its beginning is here."
-- **The birth date** on the day report is as the person may see it. Where it is hidden from them, the paper says "not shown". The Windows app prints it whole.
+- **Birth dates and Social Security numbers are printed in full** on every paper, also for a person from whom the screen hides them ([decisions.md, 33](decisions.md#33-birth-dates-and-social-security-numbers-on-paper)).
+  The API fills sheets and claim forms that way. For the day report and the perio exam the web server reads the patient with `ForPrint`, and the API then writes the line in the audit trail itself. An
+  API before the version that serves `getTreatPlanModule` answers as for the screen: then the day report says "not shown", and the perio exam has no birth date.
 - 422 `nothing_to_print`: no entries, or a practice that hides what is for hospitals (`EasyHideHospitals`).
 
 **Not built yet:** the teeth of the chart on paper, the graphical perio chart, a blank claim form.
