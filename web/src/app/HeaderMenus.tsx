@@ -4,6 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { Face } from "../ui/Mark";
 import { Menu, MenuButton, type MenuEntries } from "../ui/Menu";
+import { panelParts } from "./built";
 import { type Density, setDensity, useDensity } from "./density";
 import { useSidePanel } from "./panel";
 import { useOpenPanel } from "./panels";
@@ -73,9 +74,12 @@ export function PersonMenu({ onHelp }: { onHelp: () => void }) {
   const [isOpen, setOpen] = useState(false);
   const at = useRef<HTMLButtonElement>(null);
   const go = (to: string) => () => router.history.push(to);
+  const openPanel = useOpenPanel();
+  const clock = () =>
+    panelParts.ids.includes("time-clock") ? void openPanel("time-clock", {}) : go("/where/time-clock")();
   const name = session.User.UserName;
   const entries: MenuEntries = [
-    { text: "Clock In, Clock Out", icon: "clock", onSelect: go("/where/time-clock") },
+    { text: "Clock In, Clock Out", icon: "clock", onSelect: clock },
     { text: "Manage", icon: "manage", onSelect: go("/manage") },
     "line",
     { text: "My settings", icon: "settings", onSelect: go("/me") },

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { useToday } from "../ui/dates";
-import { nowIn, PracticeTime } from "./clock";
+import { noteServerTime, nowIn, PracticeTime, serverNow } from "./clock";
 
 afterEach(cleanup);
 
@@ -23,6 +23,18 @@ const start = () =>
 
 test("the tests run in another zone than the practice", () => {
   expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe("Pacific/Auckland");
+});
+
+test("the moment is the server's, and nobody is told one before an answer has said it", () => {
+  expect(serverNow()).toBeNull();
+  noteServerTime("no time");
+  expect(serverNow()).toBeNull();
+  const off = (moment: number) => Math.abs((serverNow() ?? 0) - Date.now() - moment);
+  noteServerTime(new Date(Date.now() + 90_000).toISOString());
+  expect(off(90_000)).toBeLessThan(1_000);
+  // Less than a few seconds is the way here, and was measured all the same.
+  noteServerTime(new Date(Date.now() + 2_000).toISOString());
+  expect(off(0)).toBeLessThan(1_000);
 });
 
 test("no page is drawn before the practice's zone is known, and none with a wrong day; afterwards it is kept", async () => {

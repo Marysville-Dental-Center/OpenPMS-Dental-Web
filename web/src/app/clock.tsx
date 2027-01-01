@@ -14,11 +14,17 @@ export interface Now {
 
 /** What the server's clock is ahead of this computer's, in milliseconds. */
 let ahead = 0;
+let isMeasured = false;
 /** Each answer that carries the server's time sets the clock. Less than a few seconds is only the way here. */
 export function noteServerTime(time: string): void {
   const difference = Date.parse(time) - Date.now();
-  if (!Number.isNaN(difference)) ahead = Math.abs(difference) < 5_000 ? 0 : difference;
+  if (Number.isNaN(difference)) return;
+  ahead = Math.abs(difference) < 5_000 ? 0 : difference;
+  isMeasured = true;
 }
+
+/** This moment by the server's clock, in milliseconds. Null: no answer has told it yet, and nobody knows how far this computer's is off. */
+export const serverNow = (): number | null => (isMeasured ? Date.now() + ahead : null);
 
 /** Without a zone it is that of the computer: only for a part that stands alone in a test. Every page has the practice's (`PracticeTime`). */
 export function nowIn(timeZone: string | undefined, at = Date.now() + ahead): Now {

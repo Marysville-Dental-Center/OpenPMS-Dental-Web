@@ -69,6 +69,8 @@ export interface PanelInputs {
    */
   task: { TaskNum: number } | { PatNum: number | null; AptNum?: number; Descript?: string };
   "lab-case": { LabCaseNum: number } | { PatNum: number; AptNum?: number; ProcNums?: readonly number[] };
+  /** Of whoever is signed in. */
+  "time-clock": Record<string, never>;
   "treatment-plan": { TreatPlanNum: number } | { PatNum: number };
 }
 

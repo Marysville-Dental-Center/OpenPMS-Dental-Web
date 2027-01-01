@@ -194,6 +194,7 @@ function screen(request, name, read) {
 const keys = {
   Carriers: "CarrierNum",
   Defs: "DefNum",
+  Employees: "EmployeeNum",
   Operatories: "OperatoryNum",
   Prefs: "PrefName",
   ProcedureCodes: "CodeNum",
@@ -228,7 +229,9 @@ function madeUp(name) {
   const inOrder = owner ? [owner, ...parts.filter((part) => part !== owner)] : parts;
   return inOrder.flatMap(({ lists }, at) => {
     const rows = (typeof lists === "function" ? lists() : lists)?.[name] ?? [];
-    return rows.filter(isFirst).map((row) => (at > 0 && name === "Providers" ? { IsHidden: true, ...row } : row));
+    return rows
+      .filter(isFirst)
+      .map((row) => (at > 0 && ["Providers", "Employees"].includes(name) ? { IsHidden: true, ...row } : row));
   });
 }
 
@@ -270,7 +273,13 @@ const routes = {
   },
   "GET /api/v1/auth/me": (session) => ({
     Kind: "Staff",
-    User: { UserNum: session.user.UserNum, UserName: session.user.UserName, IsSecurityAdmin: false },
+    User: {
+      UserNum: session.user.UserNum,
+      UserName: session.user.UserName,
+      IsSecurityAdmin: false,
+      // The first two are employees with the same numbers, and can clock in.
+      EmployeeNum: session.user.UserNum <= 2 ? session.user.UserNum : null,
+    },
     Client: { ClientNum: 1, Name: "Made up", Kind: "Web" },
     Session: { SessionNum: 1, ExpiresAt: session.endsAt },
     Permissions: session.user.has.map((PermType) => ({ PermType })),

@@ -47,6 +47,9 @@ export const slug = (text: string): string => wordsOf(text).join("-");
 /** The last part of "Setup > Chart > Auto Codes; also from the chart": "Auto Codes". */
 const lastPart = (path: string) => path.split(/[;:,]/, 1)[0]?.split(">").at(-1)?.trim() ?? "";
 
+/** What stands on the page of another place, as soon as that one is built. */
+const partOf: Readonly<Record<string, string>> = { "time-clock": "manage" };
+
 /**
  * Where an old entry leads now. An address with a patient in it gets the selected one; without a patient, and for a place without an
  * address, it is the page that says where to find it.
@@ -54,7 +57,8 @@ const lastPart = (path: string) => path.split(/[;:,]/, 1)[0]?.split(">").at(-1)?
 export function addressFor(id: string, now = "", patNum: number | null = null): string | null {
   const place = places.get(id);
   if (!place || without.has(id)) return null;
-  let address = place.address;
+  const whole = partOf[id];
+  let address = (whole && pageParts.ids.includes(whole) && places.get(whole)?.address) || place.address;
   if (patNum !== null) address = address.replace("{PatNum}", String(patNum));
   const name = lastPart(now);
   // {Page}, {Tool}, {Kind}, {Category}, {Report} are words. "Setup > Preferences" is the page itself, "Setup > Chart > Auto Codes" one in it.
