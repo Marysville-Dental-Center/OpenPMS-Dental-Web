@@ -242,7 +242,7 @@ provider. The book opens with the view that the person used last, on any compute
 - **Entering by mouse** stays: status, tooth, surfaces, button.
 - **Entering by typing** is new: one line, `3 mo comp`, Enter. Tooth, surfaces, and a practice's own button name or a code. What was understood
   shows while one types. It is the quick way at a keyboard, and nobody has to use it.
-- **Touch:** a tooth is tapped and grows; surfaces are large fields around it.
+- **Touch:** a tooth is tapped, and its surfaces are large buttons beside the teeth.
 - The tooth chart can be made large, switched to primary or mixed teeth, and played back by date.
 - Progress notes: one list, filtered by the chart views. A group note opens in place; a procedure's own note is edited in its panel. Signed notes show
   their signature. Nothing typed is lost when one goes to another patient; it is kept as a draft as long as one is signed in. It is in this page alone: closing the tab,

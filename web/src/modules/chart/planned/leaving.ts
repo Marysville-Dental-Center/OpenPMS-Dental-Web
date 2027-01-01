@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The question when one leaves the Chart (PlannedApptPromptHelper in the Windows app): something was planned today, and the patient has no next
 // visit for it yet. Diagnostics, X-rays and prevention don't count, as these come with the recall.
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { type ListRows, useLists } from "../../../app/lists";
 import { useRights } from "../../../app/rights";
@@ -49,6 +50,22 @@ export function toPlanBeforeLeaving(
   return open.filter((row) => place(row) === highest).map((row) => row.ObjectNum);
 }
 
+/**
+ * For whom somebody has said No, with what was planned then. One goes in and out of the Chart all day, so it is asked once for each patient as long as
+ * one is signed in, and again only when something was planned since.
+ */
+const answered = new WeakMap<QueryClient, Map<number, ReadonlySet<number>>>();
+function answersOf(memory: QueryClient): Map<number, ReadonlySet<number>> {
+  const all = answered.get(memory) ?? new Map<number, ReadonlySet<number>>();
+  answered.set(memory, all);
+  return all;
+}
+/** What is planned and counts for it, by number. */
+const plannedIn = (rows: readonly Row[], lists: Pick<Lists, "code">, isLeftOut: (code: string) => boolean) =>
+  rows.flatMap(({ ObjectNum, Procedure: procedure }) =>
+    procedure?.ProcStatus === "TP" && !isLeftOut(lists.code(procedure.CodeNum)?.ProcCode ?? "") ? ObjectNum : [],
+  );
+
 export function useLeaving({
   chart,
   rows,
@@ -67,21 +84,26 @@ export function useLeaving({
   const all: readonly Planned[] = chart.PlannedAppts ?? [];
   const { create } = usePlanned(chart.PatNum, all);
   const own = `/patients/${chart.PatNum}/chart`;
+  const memory = useQueryClient();
   useBlocker({
     disabled: !isWanted,
     enableBeforeUnload: false,
     shouldBlockFn: async ({ next }) => {
       if (next.pathname.startsWith(own) || !more || !may("AppointmentCreate")) return false;
-      const ProcNums = toPlanBeforeLeaving({ rows, appointments: chart.Appointments, today }, lists, (code) =>
-        isCheckup(code, more.CovCats, more.CovSpans),
-      );
+      const isLeftOut = (code: string) => isCheckup(code, more.CovCats, more.CovSpans);
+      const ProcNums = toPlanBeforeLeaving({ rows, appointments: chart.Appointments, today }, lists, isLeftOut);
       if (ProcNums.length === 0) return false;
+      const answers = answersOf(memory);
+      const planned = plannedIn(rows, lists, isLeftOut);
+      const before = answers.get(chart.PatNum);
+      if (before && planned.every((number) => before.has(number))) return false;
       const isYes = await ask({
         title: "Planned appointment",
         text: "Create Planned Appointment with highest priority planned treatment selected?",
         yes: "Yes",
         no: "No",
       });
+      if (!isYes) answers.set(chart.PatNum, new Set(planned));
       // When it is refused one stays, and reads why.
       return isYes && !(await create(ProcNums, ""));
     },

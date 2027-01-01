@@ -98,6 +98,28 @@ describe("on the page", () => {
     expect(server.saves).toEqual([]);
   });
 
+  test("after No it isn't asked again for this patient, until something else is planned", async () => {
+    await leave();
+    await answer("No");
+    await waitFor(() => expect(location.pathname).toBe(`/patients/${PatNum}/perio`));
+    const again = async () => {
+      fireEvent.click(screen.getByRole("link", { name: "Chart" }));
+      await screen.findByRole("treegrid", { name: "Progress Notes" });
+      await act(() => new Promise((done) => setTimeout(done, 100)));
+      fireEvent.click(screen.getByRole("button", { name: "Perio Chart" }));
+    };
+    await again();
+    await waitFor(() => expect(location.pathname).toBe(`/patients/${PatNum}/perio`));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const other = procedure(codes.crown, "TP", { ToothNum: "19", DateTP: today });
+    server.chart = makeChart({ ProgressNotes: [crown, other] });
+    act(() => server.tells("procedure.created"));
+    await again();
+    await answer("No");
+    await waitFor(() => expect(location.pathname).toBe(`/patients/${PatNum}/perio`));
+    expect(server.saves).toEqual([]);
+  });
+
   test("when it is refused one stays, and reads why", async () => {
     server.answer("POST /appointments/Planned", server.refuse("patient_restricted", { title: "May not be scheduled" }));
     await leave();

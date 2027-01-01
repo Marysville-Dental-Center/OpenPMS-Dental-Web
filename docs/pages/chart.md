@@ -450,7 +450,7 @@ signature for all; afterwards how many were signed and skipped.
 | Delete | `AppointmentDelete`; "Delete planned appointment(s)?" |
 | Done on | `AppointmentDelete` if there are any; "ALL planned appointment(s) will be deleted. Continue?" |
 | Pinboard | Not archived or deceased; `AppointmentMove` only if an appointment was made from it already; not with completed procedures; asked if that appointment is complete or on the schedule |
-| Leaving the Chart, preference `ShowPlannedAppointmentPrompt` | If anything was planned today, an exam too; there is planned treatment other than diagnostics and prevention that is on no appointment; none of it is on a planned appointment; and no later appointment has such work: "Create Planned Appointment with highest priority planned treatment selected?" (`PlannedApptPromptHelper`) |
+| Leaving the Chart, preference `ShowPlannedAppointmentPrompt` | If anything was planned today, an exam too; there is planned treatment other than diagnostics and prevention that is on no appointment; none of it is on a planned appointment; and no later appointment has such work: "Create Planned Appointment with highest priority planned treatment selected?" (`PlannedApptPromptHelper`). Who says No is asked once for this patient as long as they are signed in, and again when something was planned since; the Windows app asks each time |
 
 ### The rest
 
@@ -691,7 +691,7 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 - **The upper row keeps its height for a finger too.** What doesn't fit in the tabs scrolls by itself, so the teeth stay beside what one presses for them and the notes begin in view. Held across, the cards at the
   side give their room to the tabs.
 - **What was entered or set complete is said with its teeth, surfaces and name**, as the row itself can lie below: "Entered: #14 MOD White filling, three surfaces."
-- **A tooth is tapped and grows**; its surfaces are large fields around it. Buttons of 44 pixels. Marked rows with boxes.
+- **A tooth is tapped**, and its surfaces are buttons beside the teeth, which **Large** makes about twice as wide. Buttons of 44 pixels. Marked rows with boxes.
 - Panels come from below. Signing takes the whole width.
 
 ### Parts of `web/src/ui` used
