@@ -8,6 +8,7 @@ import { ColorField } from "../../ui/ColorField";
 import { DateField } from "../../ui/DateField";
 import { AskProvider, useAsk } from "../../ui/Dialog";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../ui/Field";
+import { FindField } from "../../ui/FindField";
 import type { Column } from "../../ui/grid/arrange";
 import { Grid } from "../../ui/grid/Grid";
 import { Icon, type IconName } from "../../ui/Icon";
@@ -16,8 +17,10 @@ import { Face, Mark, Meter, Status, Tile } from "../../ui/Mark";
 import { MenuButton, SplitButton } from "../../ui/Menu";
 import { MoneyField } from "../../ui/MoneyField";
 import { Panel, Section } from "../../ui/Panel";
+import { PdfViewer } from "../../ui/PdfViewer";
 import { PickField, PickManyField } from "../../ui/PickField";
 import { Segments } from "../../ui/Segments";
+import { SignatureBox, type Stroke } from "../../ui/SignatureBox";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { Tabs } from "../../ui/Tabs";
 import { TimeField } from "../../ui/TimeField";
@@ -33,6 +36,9 @@ export function Gallery() {
           <Buttons />
           <Plan />
           <Cards />
+          <Signing />
+          <Finding />
+          <Paper />
           <Group title="States">
             <Loading />
             <Empty title="No appointments on this day">
@@ -72,6 +78,82 @@ function Bars() {
     </Group>
   );
 }
+
+function Signing() {
+  const [strokes, setStrokes] = useState<readonly Stroke[]>([]);
+  return (
+    <Group title="A box to sign in">
+      <div className={styles.half}>
+        <SignatureBox label="Please Sign Here" strokes={strokes} onChange={setStrokes} />
+        <SignatureBox
+          label="Practice Sign Here"
+          strokes={[]}
+          onChange={() => {}}
+          why="This signature box is restricted to providers, and you are not linked to a provider."
+          actions={<Button>Change User</Button>}
+        />
+      </div>
+    </Group>
+  );
+}
+
+const people = [
+  { value: 912, text: "Demo, Ines", about: "3/14/1979 · #912" },
+  { value: 911, text: "Demo, Jon", about: "8/22/1977 · #911" },
+  { value: 440, text: "Model, Carla", about: "7/19/1974 · #440" },
+];
+function Finding() {
+  const [value, setValue] = useState<number | null>(911);
+  const [typed, setTyped] = useState("");
+  const found = people.filter(({ text }) => text.toLowerCase().includes(typed.toLowerCase()));
+  return (
+    <Group title="A field that searches">
+      <Fields>
+        <FindField
+          label="Responsible Party"
+          value={value}
+          text={people.find((one) => one.value === value)?.text ?? ""}
+          found={found}
+          search={{
+            onType: setTyped,
+            isCurrent: true,
+            says: typed ? `${found.length} found` : "Type a name, birth date, phone, or number.",
+            head: typed ? undefined : "Recent",
+          }}
+          canBeNone
+          onChange={setValue}
+        />
+      </Fields>
+    </Group>
+  );
+}
+
+/** One page with two words on it. */
+function madeUpPdf(): Blob {
+  const words = "BT /F1 28 Tf 60 220 Td (Made-up paper) Tj ET";
+  const parts = [
+    "<</Type/Catalog/Pages 2 0 R>>",
+    "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 300]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+    `<</Length ${words.length}>>\nstream\n${words}\nendstream`,
+    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+  ];
+  let text = "%PDF-1.4\n";
+  const starts = parts.map((part, at) => {
+    const start = text.length;
+    text += `${at + 1} 0 obj\n${part}\nendobj\n`;
+    return `${String(start).padStart(10, "0")} 00000 n \n`;
+  });
+  const table = text.length;
+  text += `xref\n0 6\n0000000000 65535 f \n${starts.join("")}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${table}\n%%EOF`;
+  return new Blob([text]);
+}
+const paper = madeUpPdf();
+const Paper = () => (
+  <Group title="A PDF">
+    <PdfViewer title="Made-up paper" file={paper} print={{}} save={{ name: "Paper.pdf" }} />
+  </Group>
+);
 
 function Buttons() {
   const ask = useAsk();
