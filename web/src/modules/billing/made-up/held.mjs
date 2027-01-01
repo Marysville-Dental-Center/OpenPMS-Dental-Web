@@ -6,7 +6,8 @@ const pdf =
   "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\ntrailer<</Root 1 0 R>>\n";
 
 export function heldAnswers(today, Refusal) {
-  const at = (back, time) => `${before(today, back)}T${time}:00-08:00`;
+  // The server writes the times of its own work in UTC.
+  const at = (back, time) => new Date(`${before(today, back)}T${time}:00-08:00`).toISOString();
   const delivery = (DeliveryNum, ClaimNum, PayerNum, State, DateTimeCreated, part) => ({
     DeliveryNum,
     BatchNum: 11,

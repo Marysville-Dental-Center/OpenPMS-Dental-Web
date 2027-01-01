@@ -9,11 +9,16 @@ export interface Moment {
   minutes: number;
 }
 
-/** `zoned` is `nowIn` of the clock with the practice's zone. Nothing for what is no time. */
-export function momentOf(
-  time: string | null | undefined,
-  zoned?: (at: number) => { day: Day; minutes: number },
-): Moment | null {
+/** `useInPractice` of the clock: a moment in the practice's zone. */
+export type Zoned = (at: number) => Moment;
+let practice: Zoned | undefined;
+/** Each page of billing says it when it opens, so that no list shows a time of the server's own work (runs, batches, holds) in UTC. */
+export const knowZone = (zoned: Zoned): void => {
+  practice = zoned;
+};
+
+/** Nothing for what is no time. */
+export function momentOf(time: string | null | undefined, zoned = practice): Moment | null {
   const parts = /^(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)/.exec(time ?? "");
   if (!time || !parts) return null;
   if (time.endsWith("Z") && zoned) return zoned(Date.parse(time));

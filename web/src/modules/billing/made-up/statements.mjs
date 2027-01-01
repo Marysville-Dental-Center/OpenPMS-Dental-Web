@@ -125,7 +125,8 @@ export function statementAnswers(today, Refusal) {
             State: "Waiting",
             StatementNums: mail,
             Pages: mail.length + 1,
-            DateTimeCreated: `${today}T09:10:00-08:00`,
+            // As the server writes the times of its own work: in UTC.
+            DateTimeCreated: `${today}T17:10:00Z`,
           },
           ...batches,
         ];

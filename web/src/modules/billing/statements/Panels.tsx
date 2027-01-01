@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Beside the Billing List: how a send goes and what it did, the print batches that wait, and changing several statements.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
-import { useSave } from "../../../app/saving";
+import { isInDoubt, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Card, Facts } from "../../../ui/Card";
@@ -23,39 +23,55 @@ import { PrintBatch } from "./PrintBatch";
 import * as rules from "./run";
 import { goesOn, useRun } from "./useRun";
 
+const notKnown =
+  "No answer came, so it isn't known what was sent. Look again asks for the same once more: nothing goes out twice.";
+
 /** Starts at once, and stays until it is closed. The run goes on without it. */
 export function Sending({ rows, onDone }: { rows: readonly Row[]; onDone: () => void }) {
   const { close } = useSidePanel();
   const { save } = useSave("sendStatements");
   const { run, follow, stop } = useRun();
   const [ended, setEnded] = useState<readonly rules.Run[]>([]);
-  const [isOver, setOver] = useState(false);
+  /** What is open: nothing yet, all of it is known, or nobody knows how the part at hand went. */
+  const [state, setState] = useState<"going" | "over" | "unknown">("going");
   const [wrong, setWrong] = useState<string | null>(null);
   const isStarted = useRef(false);
+  const parts = useMemo(() => partsOf(rows.map(({ StatementNum }) => StatementNum)), [rows]);
+  /** The part at hand, and its run as soon as there is one. */
+  const at = useRef<{ part: number; run: rules.Run | null }>({ part: 0, run: null });
+  const send = useCallback(async () => {
+    setState("going");
+    setWrong(null);
+    try {
+      for (let StatementNums = parts[at.current.part]; StatementNums; StatementNums = parts[at.current.part]) {
+        if (!at.current.run) {
+          // After a lost answer it goes with the same key, so that the server tells of the same run.
+          const started = await save({ Body: { StatementNums: [...StatementNums] } });
+          if (!started.ok) throw started.error;
+          at.current.run = started.data;
+        }
+        const done = await follow(at.current.run);
+        if (!done) return;
+        setEnded((before) => [...before, done]);
+        at.current = { part: at.current.part + 1, run: null };
+        if (done.State === "Cancelled") break;
+      }
+    } catch (error) {
+      if (at.current.run || isInDoubt(error)) {
+        setWrong(at.current.run ? `${wordsFor(error)} ${goesOn}` : notKnown);
+        setState("unknown");
+        return;
+      }
+      setWrong(wordsFor(error));
+    }
+    setState("over");
+    onDone();
+  }, [parts, save, follow, onDone]);
   useEffect(() => {
     if (isStarted.current) return;
     isStarted.current = true;
-    const send = async () => {
-      let isRunning = false;
-      try {
-        for (const StatementNums of partsOf(rows.map(({ StatementNum }) => StatementNum))) {
-          isRunning = false;
-          const started = await save({ Body: { StatementNums } });
-          if (!started.ok) throw started.error;
-          isRunning = true;
-          const done = await follow(started.data);
-          if (!done) return;
-          setEnded((before) => [...before, done]);
-          if (done.State === "Cancelled") break;
-        }
-      } catch (error) {
-        setWrong([wordsFor(error), isRunning ? goesOn : "Look in the Billing List before you try again."].join(" "));
-      }
-      setOver(true);
-      onDone();
-    };
     void send();
-  }, [rows, save, follow, onDone]);
+  }, [send]);
   const byNum = useMemo(() => new Map(rows.map((row) => [row.StatementNum, row])), [rows]);
   const { printed, emailed, electronic, skipped, mailings, files, failed } = rules.sumOfRuns(ended);
   return (
@@ -63,10 +79,16 @@ export function Sending({ rows, onDone }: { rows: readonly Row[]; onDone: () => 
       title={`${rows.length} ${rows.length === 1 ? "statement" : "statements"}`}
       onClose={close}
       message={wrong && <Bar kind="danger">{wrong}</Bar>}
-      buttons={!isOver && run && <Button onPress={stop}>Stop</Button>}
+      buttons={
+        state === "unknown" ? (
+          <Button onPress={() => void send()}>Look again</Button>
+        ) : (
+          state === "going" && run && <Button onPress={stop}>Stop</Button>
+        )
+      }
     >
       <div className={styles.stack}>
-        {!isOver ? (
+        {state === "unknown" ? null : state === "going" ? (
           <>
             <p role="status">{run ? rules.progressText(run) : "Waiting to start"}</p>
             <progress

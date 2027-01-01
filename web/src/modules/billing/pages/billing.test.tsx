@@ -39,6 +39,52 @@ test("one button sends all that wait, and afterwards it says what went, what did
   await waitFor(() => expect(screen.queryByText("Blank, Otto")).toBeNull());
 });
 
+test("an answer that is lost is no result: the marks stay, and the same send is asked for again", async () => {
+  let tries = 0;
+  const { of } = open("/billing/statements", {
+    has,
+    instead: ({ name }) => {
+      if (name !== "POST /workflow/statements/Send" || tries > 0) return undefined;
+      tries += 1;
+      throw new TypeError("lost");
+    },
+  });
+  await list();
+  mark("Demo, Jon");
+  press("Send 1 statement");
+  press("Send", await dialog());
+  const panel = await screen.findByRole("complementary", { name: "1 statement" });
+  await within(panel).findByText(/No answer came, so it isn't known what was sent/);
+  expect(within(panel).queryByText(/0 sent/)).toBeNull();
+  screen.getByRole("button", { name: "Send 1 statement" });
+  press("Look again", panel);
+  await within(panel).findByText(/\d+ sent, \d+ to print/);
+  const keys = of("POST /workflow/statements/Send").map(({ headers }) => headers.get("Idempotency-Key"));
+  expect(keys).toHaveLength(2);
+  expect(keys[1]).toBe(keys[0]);
+});
+
+test("a print batch says when it was made in the practice's time", async () => {
+  const batch = {
+    MailingNum: 7,
+    DateTimeCreated: "2026-12-31T17:10:00Z",
+    ClinicNum: null,
+    Pages: 1,
+    StatementNums: [901],
+  };
+  open("/billing/statements", {
+    has,
+    instead: ({ name }) =>
+      name === "GET /workflow/statementmailings"
+        ? { Items: [batch], ServerDateTime: "2026-12-31T17:11:00Z" }
+        : undefined,
+  });
+  await list();
+  press("More for Billing");
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Print Batches/ }));
+  await screen.findByText(/^12\/31\/2026 9:10 AM/);
+});
+
 test("marked ones go alone, and electronic ones with the whole account are asked about", async () => {
   const Options = { DateRangeFrom: null };
   const { of } = open("/billing/statements", {

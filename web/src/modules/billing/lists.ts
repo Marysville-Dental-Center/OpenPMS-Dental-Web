@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The practice's lists as the pages of Billing ask them: a number, and the word that staff know it by.
 import { useMemo } from "react";
+import { useInPractice } from "../../app/clock";
 import { defsOf, isPrefOn, type Lists, prefOf, useLists } from "../../app/lists";
 import type { Numbering } from "../../ui/tooth-chart/teeth";
+import { knowZone } from "./moments";
 
 export const billingLists = ["Providers", "Clinics", "Clearinghouses", "Defs", "Prefs", "Userods"] as const;
 type All = Lists<(typeof billingLists)[number]>;
@@ -66,6 +68,7 @@ function wordsOf(lists: All): Words {
 }
 
 export function useWords(): { words: Words | undefined; error: unknown; refetch: () => void } {
+  knowZone(useInPractice());
   const { lists, error, refetch } = useLists(...billingLists);
   return { words: useMemo(() => lists && wordsOf(lists), [lists]), error, refetch };
 }

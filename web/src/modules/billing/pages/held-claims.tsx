@@ -2,6 +2,7 @@
 // Claims held: every claim that was sent and isn't at its payer yet, with its next step (docs/pages/held-claims.md).
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
+import { useInPractice } from "../../../app/clock";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { narrow, useMedia } from "../../../app/useMedia";
@@ -21,10 +22,11 @@ import { countViews, type HeldRow, inView, rowTexts } from "../claims/held-rows"
 import { Respond } from "../claims/Respond";
 import { type Held, useHeld } from "../claims/useHeld";
 import { type Labels, useHeldSaves } from "../claims/useHeldSaves";
-import { momentOf, momentText } from "../moments";
+import { knowZone, momentOf, momentText } from "../moments";
 import { Needs, Trouble, useGo, useGoToAccount } from "../parts";
 
 export default function ClaimsHeld() {
+  knowZone(useInPractice());
   const { missing, isKnown } = useRights();
   const { needs } = missing("ClaimSend");
   // Nothing is asked for that the server would refuse.
