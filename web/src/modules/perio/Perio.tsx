@@ -59,7 +59,8 @@ export function Perio({ number }: PageProps) {
 }
 
 function OfPatient({ PatNum }: { PatNum: number }) {
-  const perio = usePerio(PatNum);
+  const tell = useTell();
+  const perio = usePerio(PatNum, (text) => tell({ kind: "danger", text }));
   const { error, retry, settings, isReady } = perio;
   // What somebody may not see any more isn't shown, also when it was read before.
   const trouble = error ? troubleOf(error) : null;
@@ -343,7 +344,13 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
             onPrevious={(next) => void perio.choosePrevious(next).then(say)}
           />
           {exam && entering && (
-            <ExamNotes key={now.opening} exam={exam} canEdit={entering.canEdit} describe={perio.describe} />
+            <ExamNotes
+              key={now.opening}
+              PatNum={perio.PatNum}
+              exam={exam}
+              canEdit={entering.canEdit}
+              describe={perio.describe}
+            />
           )}
           {exam && <PlaqueHistory exams={exams} shown={exam} />}
         </div>

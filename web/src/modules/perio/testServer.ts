@@ -16,6 +16,8 @@ export const known = {
   exams: [] as Exam[],
   granted: [] as { PermType: string; DateLimit?: string }[],
   prefs: {} as Record<string, string>,
+  /** `false`: numbers go out when one leaves the exam. */
+  savesWhileTyping: true,
   /** Hears of each change, as the stream tells it: before the answer of the save that made it. */
   tell: null as ((event: { EventNum: number; Type: string; PatNum: number; ServerDateTime: string }) => void) | null,
   eventNum: 0,
@@ -30,6 +32,7 @@ export function begin(): void {
   known.exams = [exam(1, "2026-06-15"), exam(2, "2026-12-31", [reading("Probing", 3, 3, 2, 3)])];
   known.granted = [{ PermType: "PerioEdit" }, { PermType: "PerioEditCopy" }, { PermType: "Setup" }];
   known.prefs = { PerioRedProb: "4" };
+  known.savesWhileTyping = true;
 }
 
 const json = (body: unknown, status = 200, headers = {}) =>
@@ -62,7 +65,7 @@ const lists = (): Record<string, unknown[]> => ({
     { DefNum: 131, Category: "ImageCats", ItemOrder: 1, ItemName: "Tooth charts", ItemValue: "XT", IsHidden: false },
   ],
   Providers: [{ ProvNum: 7, Abbr: "MUST", IsHidden: false }],
-  ForkSettings: [],
+  ForkSettings: known.savesWhileTyping ? [] : [{ SettingKey: "PerioAutoSaveSeconds", SettingValue: "0" }],
   UserOdPrefs: [],
 });
 

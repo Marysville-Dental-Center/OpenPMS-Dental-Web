@@ -6,12 +6,13 @@ import type { Operations } from "../../api/types";
 import { useApi } from "../../app/data";
 import { useLists } from "../../app/lists";
 import { useOpening } from "../../app/opening";
+import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { isInDoubt, type Saved, type Screen, useSave } from "../../app/saving";
 import { useToday } from "../../ui/dates";
 import type { Sequence } from "./advance";
 import { usualOptions, withOptions } from "./entering";
-import { changesOf, clashes, type Described, type Exam, type Previous } from "./exams";
+import { changesOf, clashes, type Described, type Exam, type Previous, whichExam } from "./exams";
 import { pictureForm, pictureRecord, toothChartCategory } from "./filing";
 import { type Act, acted } from "./keys";
 import type { Kind } from "./places";
@@ -48,8 +49,11 @@ export function useLimits() {
   return { settings, changeLimit };
 }
 
-/** For one patient; a page gives it a `key` by the patient, so that nothing of one is left for the next. */
-export function usePerio(PatNum: number) {
+/**
+ * For one patient; a page gives it a `key` by the patient, so that nothing of one is left for the next. `onLost`: what to say when the page is
+ * left and its last numbers can't be saved.
+ */
+export function usePerio(PatNum: number, onLost: (text: string) => void = () => {}) {
   const today = useToday();
   const rights = useRights();
   const { lists, error: listError, refetch: readLists } = useLists(...listNames);
@@ -107,12 +111,25 @@ export function usePerio(PatNum: number) {
   }, [isReady, settings, exams, keeper]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the rights themselves are what it is about
   useEffect(() => keeper.checkRights(), [rights, keeper]);
-  // Leaving saves, as closing the window did.
+  const lost = useRef(onLost);
+  lost.current = onLost;
+  // Leaving saves, as closing the window did. Nobody sees the chart any more then, so what wasn't saved is said.
   useEffect(
     () => () => {
-      if (!keeper.now.trouble) void keeper.save();
+      const { exam, trouble } = keeper.now;
+      if (trouble || !exam || !keeper.isUnsaved) return;
+      void keeper.save().then((isSaved) => {
+        if (isSaved) return;
+        const { trouble: what } = keeper.now;
+        const why = what?.is === "refused" ? troubleOf(what.error) : null;
+        const text =
+          why === null
+            ? "may have been saved, or not. Look at the exam before you enter them again."
+            : `were not saved. ${why.title}. ${why.text}`;
+        lost.current(`The last numbers of the perio exam of ${whichExam(exam, PatNum)} ${text}`);
+      });
     },
-    [keeper],
+    [keeper, PatNum],
   );
 
   const [chosen, setChosen] = useState<Previous | null>(null);
@@ -177,6 +194,7 @@ export function usePerio(PatNum: number) {
   };
 
   return {
+    PatNum,
     isReady,
     error: opening.error ?? chart.error ?? listError,
     retry: () => {

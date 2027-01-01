@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The exams of a patient: which stand beside the one that is shown, what shows of them in gray, and what the list says.
 import type { Schemas } from "../../api/types";
+import { shortDate } from "../../ui/dates";
 import { type Chart, chartOf, noChart, placesOf, withNumber } from "./chart";
 
 export type Exam = Schemas["PerioChart"]["Exams"][number];
 
+/** For what is read later, when another patient may be on the screen. */
+export const whichExam = ({ ExamDate }: Pick<Exam, "ExamDate">, PatNum: number): string =>
+  `${shortDate(ExamDate)} of patient #${PatNum}`;
 export const numberOf = (exam: Exam): number => exam.PerioExamNum ?? 0;
 
 /** Show previous exams, Show previous probing values. Without the first there is nothing for the second to show. */

@@ -15,7 +15,7 @@ import { type Direction, forwardOrReverse, type Sequence } from "./advance";
 import styles from "./Cards.module.css";
 import { type Chart, chartOf, type Flag } from "./chart";
 import { directionChosen, type Entering, type Options, withOptions } from "./entering";
-import { type Exam, examsBefore, numberOf, type Previous, shortNote } from "./exams";
+import { type Exam, examsBefore, numberOf, type Previous, shortNote, whichExam } from "./exams";
 import type { Act } from "./keys";
 import type { Colors } from "./PerioGrid";
 import type { GingMarginTerm, Kind } from "./places";
@@ -94,7 +94,17 @@ export function describeTrouble(done: DescribeDone): string {
 }
 
 /** Saved when one leaves it, as in the old window. */
-export function ExamNotes({ exam, canEdit, describe }: { exam: Exam; canEdit: boolean; describe: Perio["describe"] }) {
+export function ExamNotes({
+  PatNum,
+  exam,
+  canEdit,
+  describe,
+}: {
+  PatNum: number;
+  exam: Exam;
+  canEdit: boolean;
+  describe: Perio["describe"];
+}) {
   const stored = exam.Note ?? "";
   /** What it was when somebody began to type; `null`: nobody has. */
   const [draft, setDraft] = useState<{ before: Exam; text: string } | null>(null);
@@ -112,7 +122,7 @@ export function ExamNotes({ exam, canEdit, describe }: { exam: Exam; canEdit: bo
     !done.ok &&
     tell({
       kind: "danger",
-      text: `The note of the exam of ${shortDate(typed.before.ExamDate)} was not saved. ${describeTrouble(done)} You typed: ${typed.text}`,
+      text: `The note of the perio exam of ${whichExam(typed.before, PatNum)} was not saved. ${describeTrouble(done)} You typed: ${typed.text}`,
     });
   const leave = async () => {
     const { draft: typed } = now.current;

@@ -106,8 +106,29 @@ test("a note whose save is refused is said with its words when its exam is no lo
   fireEvent.change(note, { target: { value: "Made-up note" } });
   known.instead = [["PUT", "/perioexams/2", () => problem(422, "validation_failed")]];
   await press("06/15/2026 MUST");
-  await screen.findByText(/The note of the exam of .* was not saved\..*You typed: Made-up note/);
+  await screen.findByText(
+    /The note of the perio exam of 12\/31\/2026 of patient #912 was not saved\..*You typed: Made-up note/,
+  );
   expect(saves().filter(({ body }) => (body as { Note?: string })?.Note === "Made-up note")).toHaveLength(1);
+});
+
+test("numbers that are refused keep their exam on the screen, and are said when the whole page is left", async () => {
+  await open();
+  known.instead = [["PUT", "/perioexams/2/Measures", () => problem(422, "validation_failed")]];
+  key("3");
+  await press("06/15/2026 MUST");
+  // The exam with what was typed stays.
+  await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeTruthy());
+  expect(screen.getByRole("button", { name: "12/31/2026 MUST" }).getAttribute("aria-current")).toBe("true");
+});
+
+test("numbers that are refused when one leaves the page are not lost without a word", async () => {
+  known.savesWhileTyping = false;
+  await open();
+  key("3");
+  known.instead = [["PUT", "/perioexams/2/Measures", () => problem(422, "validation_failed")]];
+  await act(async () => void fireEvent.click(screen.getByRole("link", { name: /^Family/ })));
+  await screen.findByText(/The last numbers of the perio exam of 12\/31\/2026 of patient #912 were not saved\./);
 });
 
 test("the marks are known by their shapes", async () => {
