@@ -941,6 +941,7 @@ GET	/scheduledprocesses	listScheduledProcesses	read
 GET	/scheduling/releases	listSchedulingReleases	read
 GET	/scheduling/rules	listSchedulingRules	read
 GET	/screengroups	listScreenGroups	read
+GET	/sheets	listSheets	read
 GET	/sigmessages	listSigMessages	read
 GET	/sites	listSites	read
 GET	/snomeds	listSnomeds	read

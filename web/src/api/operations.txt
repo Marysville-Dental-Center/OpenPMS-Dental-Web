@@ -941,6 +941,7 @@ listScheduledProcesses
 listSchedulingReleases
 listSchedulingRules
 listScreenGroups
+listSheets
 listSigMessages
 listSites
 listSnomeds

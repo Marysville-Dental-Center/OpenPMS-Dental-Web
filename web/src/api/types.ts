@@ -1586,6 +1586,7 @@ export interface Schemas {
   SheetFill: { SheetDefNum?: number; BuiltIn?: "LabelPatientMail" | "LabelPatientLFAddress" | "LabelPatientLFChartNumber" | "LabelPatientLFPatNum" | "LabelPatientRadiograph" | "LabelText" | "LabelCarrier" | "LabelReferral" | "LabelAppointment" | "ReferralSlip" | "ReferralLetter" | "Rx" | "RxMulti" | "RxInstruction" | "Consent" | "PatientLetter" | "PatientLetterTxFinder" | "PatientRegistration" | "FinancialAgreement" | "HIPAA" | "COVID19" | "RoutingSlip" | "MedicalHist" | "LabSlip" | "ExamSheet" | "Screening" | "MedLabResults"; PatNum?: number; AptNum?: number; ProcNums?: Array<number>; TreatmentPlanProcNums?: Array<number>; ReferralNum?: number; ProvNum?: number; RxNums?: Array<number>; LabCaseNum?: number; CarrierNum?: number; ScreenGroupNum?: number; MedLabNum?: number; Text?: string; ClinicNum?: number | null; FromSheetNum?: number };
   SheetFilled: { Sheet: Schemas["Sheet"]; Fields: Array<Schemas["SheetField"]>; Grids: Array<Schemas["SheetGrid"]> };
   SheetGrid: { FieldName: "ProcsWithFee" | "ProcsNoFee" | "ReferralLetterProceduresCompleted"; Rows: Array<{ ProcNum: number; ProcDate: string | null; ProvAbbr?: string; ProcCode: string; Descript: string; ToothNum: string; Surf: string; ProcFee?: number; Note?: string }> };
+  SheetList: { Items: Array<Schemas["Sheet"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   SheetSave: { SheetNum?: number | null; Sheet: Schemas["SheetUpdate"]; Fields?: Array<Schemas["SheetFieldSave"]>; ClearSignatures?: boolean; RequiredSkipped?: boolean; ToKiosk?: boolean; InKiosk?: boolean };
   SheetSignatureState: { SheetFieldNum: number; IsSigned: boolean; Valid: boolean | null };
   SheetTypeEnum: "LabelPatient" | "LabelCarrier" | "LabelReferral" | "ReferralSlip" | "LabelAppointment" | "Rx" | "Consent" | "PatientLetter" | "ReferralLetter" | "PatientForm" | "RoutingSlip" | "MedicalHistory" | "LabSlip" | "ExamSheet" | "DepositSlip" | "Statement" | "MedLabResults" | "TreatmentPlan" | "Screening" | "PaymentPlan" | "RxMulti" | "ERA" | "ERAGridHeader" | "RxInstruction" | "PatientDashboard" | "PatientDashboardWidget" | "ChartModule" | "None" | "Check";
@@ -2949,6 +2950,7 @@ export interface Operations {
   listSchedulingReleases: { Query?: { PatNum?: number; ProvNum?: number; Mode?: Schemas["SchedulingReleaseMode"]; State?: Schemas["SchedulingReleaseState"]; PlannedAptNum?: number; ClinicNum?: number; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["SchedulingReleaseList"] };
   listSchedulingRules: { Query?: { ClinicNum?: number; IsEnabled?: boolean; Offset?: number; Limit?: number }; Answer: Schemas["SchedulingRuleList"] };
   listScreenGroups: { Query?: { Offset?: number; Limit?: number; ProvNum?: number; DateFrom?: string; DateTo?: string }; Answer: Schemas["ScreenGroupList"] };
+  listSheets: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; SheetType?: Schemas["SheetTypeEnum"]; SheetDefNum?: number; DocNum?: number; IsWebForm?: boolean; IsDeleted?: boolean; ShowInTerminal?: number; DateFrom?: string; DateTo?: string; SheetNums?: Array<number>; ImageDocNum?: number; ImageMountNum?: number; LabCaseNum?: number; ReferralNum?: number; RxNum?: number }; Answer: Schemas["SheetList"] };
   listSigMessages: { Query?: { Offset?: number; Limit?: number; ButtonIndex?: number; Acknowledged?: boolean; SentSince?: string; OpenOrSince?: string; SigMessageNums?: Array<number> }; Answer: Schemas["SigMessageList"] };
   listSites: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["SiteList"] };
   listSnomeds: { Query?: { Offset?: number; Limit?: number; SnomedCode?: string; Search?: string; SnomedCodes?: Array<string> }; Answer: Schemas["SnomedList"] };
@@ -4424,6 +4426,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listSchedulingReleases: ["GET", "/scheduling/releases"],
   listSchedulingRules: ["GET", "/scheduling/rules"],
   listScreenGroups: ["GET", "/screengroups"],
+  listSheets: ["GET", "/sheets"],
   listSigMessages: ["GET", "/sigmessages"],
   listSites: ["GET", "/sites"],
   listSnomeds: ["GET", "/snomeds"],
