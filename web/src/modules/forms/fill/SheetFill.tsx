@@ -422,7 +422,12 @@ export function SheetFill({
   };
   /** What the patient has given in. With that their session ends, and the copies are filed once somebody of the staff has signed in. */
   const [given, setGiven] = useState<{ opened: Opened; session: string } | null>(null);
-  const giveOver = (stored: Stored) => setGiven({ opened: take(stored), session: session.SessionId });
+  /** In a patient's hands the answer is without what the staff has noted (docs/web-server.md): that stays as it was read before. */
+  const fromHand = ({ whole, etag }: Stored): Stored => ({
+    whole: { ...whole, Sheet: { ...opened.sheet, ...whole.Sheet }, LaboratoryEmail: opened.laboratoryEmail },
+    etag,
+  });
+  const giveOver = (stored: Stored) => setGiven({ opened: take(fromHand(stored)), session: session.SessionId });
   const isStaffBack = given !== null && session.SessionId !== given.session;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, when somebody is back
   useEffect(() => {

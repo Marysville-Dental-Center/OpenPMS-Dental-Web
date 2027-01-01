@@ -229,6 +229,42 @@ async fn settle(State(made): State<Made>, Json(body): Json<Value>) -> Json<Value
     Json(json!({}))
 }
 
+/// The forms that are handed over in tests: sheets 71 and 72, and eForms 81 to 83, each with fields of all who have to do with one.
+async fn handed_form(State(made): State<Made>, uri: Uri, headers: HeaderMap) -> Response {
+    let field = |key: &str, number: u32, kind: &str| json!({ key: number, "FieldType": kind, "FieldValue": "" });
+    let with = |mut field: Value, name: &str| {
+        field[name] = true.into();
+        field
+    };
+    let sheet = |number, kind| field("SheetFieldNum", number, kind);
+    let eform = |number, kind| field("EFormFieldNum", number, kind);
+    let number: u32 = uri.path().split('/').nth(4).and_then(|number| number.parse().ok()).unwrap_or_default();
+    let fields = match number {
+        71 | 72 => json!([
+            sheet(1, "Parameter"),
+            sheet(2, "StaticText"),
+            sheet(3, "InputField"),
+            sheet(4, "CheckBox"),
+            sheet(5, "ComboBox"),
+            sheet(6, "SigBox"),
+            sheet(7, "SigBoxPractice"),
+            with(sheet(8, "SigBox"), "IsSigProvRestricted"),
+            with(sheet(9, "InputField"), "IsLocked"),
+            sheet(10, "Drawing"),
+        ]),
+        81..=83 => json!([eform(4, "Label"), eform(5, "TextField"), eform(6, "SigBox"), with(eform(7, "TextField"), "IsLocked")]),
+        _ => return said(State(made), uri, headers).await,
+    };
+    Json(json!({ "Fields": fields })).into_response()
+}
+
+/// As the API answers it: with what the staff has noted.
+async fn save_sheet(State(made): State<Made>, Json(body): Json<Value>) -> Json<Value> {
+    let sheet = json!({ "SheetNum": body["SheetNum"], "Description": "History", "InternalNote": "For the staff", "SomethingNew": 1 });
+    made.lock().expect("no test panics while it holds this").settled.push(body);
+    Json(json!({ "Sheet": sheet, "Fields": [{ "SheetFieldNum": 3 }], "Signatures": [], "LaboratoryEmail": "lab@example.com" }))
+}
+
 /// Form 83 was signed in the meantime.
 async fn save_eform(State(made): State<Made>, Json(body): Json<Value>) -> Response {
     let is_signed = body["EFormNum"] == 83;
@@ -551,7 +587,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/auth/sessions/Refresh", post(refresh))
         .route("/api/v1/auth/sessions/SignOut", post(sign_out))
         .route("/api/v1/treatplans/{number}/Sign", post(sign))
-        .route("/api/v1/sheets/Save", post(settle))
+        .route("/api/v1/sheets/Save", post(save_sheet))
         .route("/api/v1/eforms/Save", post(save_eform))
         .route("/api/v1/capabilities", get(capabilities))
         .route("/api/v1/auth/directory/Users", post(directory_users))
@@ -579,12 +615,12 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/sheetdefs", get(said))
         .route("/api/v1/claimforms/{number}/Whole", get(said))
         .route("/api/v1/treatplans/{number}", get(said))
-        .route("/api/v1/sheets/{number}/Whole", get(said))
+        .route("/api/v1/sheets/{number}/Whole", get(handed_form))
         .route("/api/v1/perioexams/{number}", get(said))
         .route("/api/v1/patients/{number}", get(said))
         .route("/api/v1/patients/{number}/PerioChart", get(said))
         .route("/api/v1/clinics/{number}", get(said))
-        .route("/api/v1/eforms/{number}/Whole", get(said))
+        .route("/api/v1/eforms/{number}/Whole", get(handed_form))
         .route("/api/v1/inssubs/{number}", get(said))
         .route("/api/v1/insplans/{number}", get(said))
         .route("/api/v1/carriers/{number}", get(said))

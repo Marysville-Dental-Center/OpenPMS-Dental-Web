@@ -10,7 +10,8 @@ use crate::{
 };
 use api_client::Failure;
 use axum::{
-    body::{self, Body},
+    BoxError,
+    body::{self, Body, HttpBody},
     extract::{Request, State},
     http::{self, HeaderMap, HeaderName, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
@@ -22,6 +23,8 @@ use std::{sync::Arc, time::Duration};
 
 /// What isn't a file.
 const LARGEST: usize = 2 << 20;
+/// Of an answer that is read here: a form with all its strokes.
+const LARGEST_ANSWER: usize = 32 << 20;
 /// The practice sets the limit for files, and the API holds to it. This one is only against what never ends.
 const LARGEST_FILE: usize = 2 << 30;
 
@@ -60,7 +63,9 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
         for (_, name, value) in &signers {
             request.headers.insert(*name, value.clone());
         }
-        for name in ASKED.into_iter().filter(|name| *name != SCREEN || hand.is_none()) {
+        // The answer to a patient's save is read here, so it comes as it is.
+        let goes = |name: &&str| if *name == SCREEN { hand.is_none() } else { *name != "accept-encoding" || hand_saves.is_none() };
+        for name in ASKED.into_iter().filter(goes) {
             if let Some(value) = head.headers.get(name) {
                 request.headers.insert(name, value.clone());
             }
@@ -81,7 +86,7 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
                 Refusal::new(StatusCode::SERVICE_UNAVAILABLE, "send_again", "The file has to be sent once more.").after(Duration::from_secs(1))
             );
         }
-        answer
+        answer.map(Body::new)
     } else {
         let mut content = body::to_bytes(content, LARGEST).await.map_err(|_| Refusal::too_large())?;
         let save = match hand_saves {
@@ -118,6 +123,11 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
                 Err(refusal) => ended = Some(refusal),
             }
         }
+        // In a patient's hands the answer is read here, before the save counts as done: when it breaks off, nobody knows what became of it.
+        let sent = match (sent, save) {
+            (Ok(answer), Some((hand, save))) if answer.status().is_success() => read_for(answer, |content| hand.answer(save, content)).await,
+            (sent, _) => sent.map(|answer| answer.map(Body::new)),
+        };
         if let Some(save) = on_its_way {
             save.answered(sent.as_ref().map(|answer| answer.status()));
         }
@@ -135,6 +145,15 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
     Ok(answered(answer, operation.name, &session))
 }
 
+/// The same answer with what `of` leaves of its content, or all of it where it says none.
+async fn read_for(answer: http::Response<Incoming>, of: impl FnOnce(&[u8]) -> Option<Bytes>) -> Result<http::Response<Body>, Failure> {
+    let (mut head, content) = answer.into_parts();
+    let content = api_client::read_up_to(http::Response::new(content), LARGEST_ANSWER).await?;
+    let content = of(&content).unwrap_or(content);
+    head.headers.insert(header::CONTENT_LENGTH, content.len().into());
+    Ok(http::Response::from_parts(head, Body::from(content)))
+}
+
 /// The body with the web server's name for the computer, whatever the page said of it.
 fn at_computer(content: &[u8], member: &str, web_app: &str) -> Result<Bytes, Refusal> {
     let content = if content.is_empty() { b"{}" } else { content };
@@ -144,7 +163,11 @@ fn at_computer(content: &[u8], member: &str, web_app: &str) -> Result<Bytes, Ref
 }
 
 /// The API's answer for the page: its content as it comes, and of its headers those that are for the page.
-pub fn answered(answer: http::Response<Incoming>, what: &'static str, session: &Session) -> Response {
+pub fn answered<B>(answer: http::Response<B>, what: &'static str, session: &Session) -> Response
+where
+    B: HttpBody<Data = Bytes> + Send + 'static,
+    B::Error: Into<BoxError>,
+{
     let (from, content) = answer.into_parts();
     let mut headers = HeaderMap::new();
     for (name, value) in &from.headers {

@@ -374,8 +374,9 @@ export function bodyOf(opened: Opened, draft: Draft, own: number, how: How = {})
     const isTyped = field.FieldValue !== was.FieldValue;
     const value = isText(field) ? asStored(field.FieldValue) : field.FieldValue;
     const isNew = value !== opened.stored.get(field.key) && plain(value) !== plain(opened.stored.get(field.key) ?? "");
-    // The text of an auto note takes the place of its number with the first save that may change a value.
-    const isSent = isNew && (isTyped || (!isStillLocked && autoNoteOf(opened.stored.get(field.key) ?? "") !== null));
+    // The text of an auto note takes the place of its number with the first save of the staff that may change a value.
+    const isNote = !how.InKiosk && !isStillLocked && autoNoteOf(opened.stored.get(field.key) ?? "") !== null;
+    const isSent = isNew && (isTyped || isNote);
     const FontSize = field.FontSize === was.FontSize ? undefined : field.FontSize;
     if ((isTyped && isNew) || Signature || FontSize !== undefined) isAnyField = true;
     return {

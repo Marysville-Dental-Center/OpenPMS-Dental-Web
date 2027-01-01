@@ -20,7 +20,7 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     net::{IpAddr, SocketAddr},
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, Instant},
@@ -89,23 +89,41 @@ struct Kind {
     operation: &'static str,
     /// What `Body` has to say where the record isn't in the address.
     needs: &'static [Need],
-    /// What a save may have only when `Body` says it: it isn't the patient's.
-    not_theirs: &'static [&'static [&'static str]],
-    /// Of some saves only these members are a patient's, and with any other one the save is refused.
-    only: Option<Only>,
+    /// The members that a patient may send. With any other one the save is refused.
+    only: Members,
+    /// Where the record has fields, which of them are the patient's.
+    record: Option<&'static Record>,
+    /// Of the API's answer only these members go to the page; without it all of them, as all are the patient's.
+    answered: Option<Members>,
     /// Handed over by itself: no other save beside it, and nothing to read. The page has read it all before.
     alone: bool,
     in_kiosk: Knows,
 }
 
+/// A form with fields, which the web server reads itself when it is handed over.
+struct Record {
+    /// Its number in `Body`, and where it is read.
+    number: &'static str,
+    address: [&'static str; 2],
+    /// The number of a field.
+    field: &'static str,
+    /// The kinds of fields that a patient answers, unless one is locked, and the kind that they sign.
+    answers: &'static [&'static str],
+    signs: &'static str,
+    /// A save has each field of the form, as the API deletes or refuses it without.
+    is_whole: bool,
+}
+
 /// What a value may hold.
+type Members = &'static [(&'static str, Only)];
+
 #[derive(Clone, Copy)]
 enum Only {
     /// A text, a number, yes, no or nothing.
     Plain,
     /// Whatever the API takes there.
     Any,
-    Members(&'static [(&'static str, Only)]),
+    Members(Members),
     Each(&'static Only),
     Either(&'static [Only]),
 }
@@ -125,6 +143,16 @@ impl Only {
     fn all(these: &[(&str, Self)], sent: &Map<String, Value>) -> bool {
         sent.iter().all(|(name, value)| these.iter().any(|(one, only)| one == name && only.fits(value)))
     }
+
+    /// Without every member that isn't named.
+    fn left(these: &[(&str, Self)], answer: Map<String, Value>) -> Map<String, Value> {
+        let named = |name: &str| these.iter().find(|(one, _)| *one == name).map(|(_, only)| *only);
+        let left = answer.into_iter().filter_map(|(name, value)| match (named(&name)?, value) {
+            (Self::Members(below), Value::Object(value)) => Some((name, Self::left(below, value).into())),
+            (_, value) => Some((name, value)),
+        });
+        left.collect()
+    }
 }
 
 /// A field of an eForm: its answer, or what a hand draws in its box.
@@ -134,38 +162,160 @@ const EFORM_FIELD: Only = Only::Either(&[
 ]);
 const STROKES: Only = Only::Members(&[("Strokes", Only::Any), ("BoxWidth", Only::Plain), ("BoxHeight", Only::Plain)]);
 
+/// A field of a sheet. One that isn't the patient's has only its number, as the API wants each of them.
+const SHEET_FIELD: Only = Only::Either(&[
+    Only::Members(&[("SheetFieldNum", Only::Plain), ("FieldValue", Only::Plain), ("FontSize", Only::Plain)]),
+    Only::Members(&[("SheetFieldNum", Only::Plain), ("Signature", STROKES)]),
+]);
+/// Of a sheet what its paper needs, and nothing that the staff notes beside it.
+const SHEET: Only = Only::Members(&[
+    ("SheetNum", Only::Plain),
+    ("SheetType", Only::Plain),
+    ("SheetDefNum", Only::Plain),
+    ("PatNum", Only::Plain),
+    ("ClinicNum", Only::Plain),
+    ("DocNum", Only::Plain),
+    ("Description", Only::Plain),
+    ("DateTimeSheet", Only::Plain),
+    ("DateTimeSubmitted", Only::Plain),
+    ("DateTSheetEdited", Only::Plain),
+    ("ShowInTerminal", Only::Plain),
+    ("IsDeleted", Only::Plain),
+    ("FontSize", Only::Plain),
+    ("FontName", Only::Plain),
+    ("Width", Only::Plain),
+    ("Height", Only::Plain),
+    ("IsLandscape", Only::Plain),
+    ("IsMultiPage", Only::Plain),
+    ("HasMobileLayout", Only::Plain),
+    ("RevID", Only::Plain),
+]);
+/// What a patient does in their own box of a treatment plan.
+const PLAN_BOX: Only =
+    Only::Members(&[("SignatureText", Only::Plain), ("Strokes", Only::Any), ("BoxWidth", Only::Plain), ("BoxHeight", Only::Plain)]);
+
 fn is_number(value: &Value) -> bool {
     value.as_u64().is_some_and(|number| number > 0)
 }
 
 /// No other save is handed over. A new one comes here with what it takes to hold it to one record.
 const SAVES: &[Kind] = &[
-    Kind { operation: "signTreatPlan", needs: &[], not_theirs: &[&["Practice"], &["Signer"]], only: None, alone: false, in_kiosk: Knows::No },
+    Kind {
+        operation: "signTreatPlan",
+        needs: &[],
+        only: &[("Patient", PLAN_BOX), ("ExpectedPatAmt", Only::Plain), ("ExpectedKeyText", Only::Plain), ("ClinicNum", Only::Plain)],
+        record: None,
+        answered: None,
+        alone: false,
+        in_kiosk: Knows::No,
+    },
     Kind {
         operation: "saveSheet",
         needs: &[("SheetNum", is_number)],
-        not_theirs: &[&["Sheet", "PatNum"], &["Sheet", "DocNum"], &["Sheet", "IsDeleted"]],
-        only: None,
+        only: &[
+            ("SheetNum", Only::Plain),
+            ("Sheet", Only::Members(&[])),
+            ("Fields", Only::Each(&SHEET_FIELD)),
+            ("RequiredSkipped", Only::Plain),
+            (IN_KIOSK, Only::Plain),
+        ],
+        record: Some(&Record {
+            number: "SheetNum",
+            address: ["/sheets/", "/Whole"],
+            field: "SheetFieldNum",
+            answers: &["InputField", "CheckBox", "ComboBox"],
+            signs: "SigBox",
+            is_whole: true,
+        }),
+        answered: Some(&[("Sheet", SHEET), ("Fields", Only::Any), ("Signatures", Only::Any), ("Grids", Only::Any), ("Pictures", Only::Any)]),
         alone: false,
         in_kiosk: Knows::Yes,
     },
     Kind {
         operation: "saveEForm",
         needs: &[("EFormNum", is_number)],
-        not_theirs: &[],
-        only: Some(Only::Members(&[
+        only: &[
             ("EFormNum", Only::Plain),
             ("EForm", Only::Members(&[("DateTimeSubmitted", Only::Plain)])),
             ("Fields", Only::Each(&EFORM_FIELD)),
             ("IsMedicationNone", Only::Plain),
-        ])),
+        ],
+        record: Some(&Record {
+            number: "EFormNum",
+            address: ["/eforms/", "/Whole"],
+            field: "EFormFieldNum",
+            answers: &["TextField", "DateField", "CheckBox", "RadioButtons", "MedicationList", "PatientList", "InsPick"],
+            signs: "SigBox",
+            is_whole: false,
+        }),
+        answered: Some(&[
+            ("EForm", Only::Any),
+            ("Fields", Only::Any),
+            ("Signatures", Only::Any),
+            ("IsAutoImportDue", Only::Plain),
+            ("IsMinor", Only::Plain),
+        ]),
         alone: true,
         in_kiosk: Knows::With("UnfinishedForms"),
     },
 ];
 
-/// The reads that can be handed over: each answers one record or one file, and none a list.
-const READS: &[&str] = &["getDocumentFile", "getPracticeFile", "getSheet", "getSheetWhole", "getTreatPlan"];
+/// The fields of a form that was handed over, by their numbers.
+#[derive(Default)]
+struct Ours {
+    all: HashSet<u64>,
+    answers: HashSet<u64>,
+    signs: HashSet<u64>,
+}
+
+impl Ours {
+    /// None: the API's answer isn't such a form.
+    fn of(record: &Record, form: &Value) -> Option<Self> {
+        let mut ours = Self::default();
+        for field in form["Fields"].as_array()? {
+            let number = field[record.field].as_u64()?;
+            let kind = field["FieldType"].as_str()?;
+            ours.all.insert(number);
+            if record.answers.contains(&kind) && field["IsLocked"] != true {
+                ours.answers.insert(number);
+            }
+            // A box that only a provider signs isn't the patient's.
+            if kind == record.signs && field["IsSigProvRestricted"] != true {
+                ours.signs.insert(number);
+            }
+        }
+        Some(ours)
+    }
+
+    /// Whether each of the fields that are sent is there once, and has only what a patient may give it.
+    fn fits(&self, record: &Record, sent: &Map<String, Value>) -> bool {
+        let Some(fields) = sent.get("Fields") else { return true };
+        let mut seen = HashSet::new();
+        let each = fields.as_array().is_some_and(|fields| {
+            fields
+                .iter()
+                .filter_map(Value::as_object)
+                .filter(|field| {
+                    field.get(record.field).and_then(Value::as_u64).is_some_and(|number| {
+                        let of = if field.contains_key("Signature") {
+                            &self.signs
+                        } else if field.len() > 1 {
+                            &self.answers
+                        } else {
+                            &self.all
+                        };
+                        of.contains(&number) && seen.insert(number)
+                    })
+                })
+                .count()
+                == fields.len()
+        });
+        each && (!record.is_whole || seen.len() == self.all.len())
+    }
+}
+
+/// The reads that can be handed over: the pictures of a paper, each one file. Its words the page has read before.
+const READS: &[&str] = &["getDocumentFile", "getPracticeFile"];
 
 /// One save in a patient's hands.
 struct Held {
@@ -175,6 +325,8 @@ struct Held {
     kind: &'static Kind,
     /// It goes on with `IN_KIOSK`.
     in_kiosk: bool,
+    /// Which fields of the form are the patient's. Of one with a record it is there before anything can be saved.
+    ours: Option<Ours>,
 }
 
 impl Held {
@@ -185,15 +337,15 @@ impl Held {
         let is_one_record = kind.needs.iter().all(|(name, fits)| one.body.get(*name).is_some_and(fits));
         // A page that says it too says the same.
         let fits = is_one_record && one.body.remove(IN_KIOSK).is_none_or(|is| is == true);
-        fits.then_some(Self { method, address: one.address, body: one.body, kind, in_kiosk: matches!(kind.in_kiosk, Knows::Yes) })
+        fits.then_some(Self { method, address: one.address, body: one.body, kind, in_kiosk: matches!(kind.in_kiosk, Knows::Yes), ours: None })
     }
 
     /// Whether this is the save that was handed over.
     fn is(&self, sent: &Map<String, Value>) -> bool {
         has(sent, &self.body)
             && sent.get(IN_KIOSK).is_none_or(|is| *is == true)
-            && self.kind.not_theirs.iter().all(|path| at(sent, path).is_none() || at(&self.body, path).is_some())
-            && self.kind.only.is_none_or(|only| matches!(only, Only::Members(these) if Only::all(these, sent)))
+            && Only::all(self.kind.only, sent)
+            && self.kind.record.is_none_or(|record| self.ours.as_ref().is_some_and(|ours| ours.fits(record, sent)))
     }
 }
 
@@ -203,11 +355,6 @@ fn has(sent: &Map<String, Value>, wanted: &Map<String, Value>) -> bool {
         (Some(Value::Object(sent)), Value::Object(wanted)) => has(sent, wanted),
         (sent, value) => sent == Some(value),
     })
-}
-
-fn at<'a>(body: &'a Map<String, Value>, path: &[&str]) -> Option<&'a Value> {
-    let (last, before) = path.split_last()?;
-    before.iter().try_fold(body, |body, name| body.get(*name)?.as_object())?.get(*last)
 }
 
 /// An address without its query.
@@ -321,6 +468,14 @@ impl Hand {
         Ok((save, Value::Object(sent).to_string().into()))
     }
 
+    /// What of the answer to this save is for who holds the browser. None: all of it.
+    pub fn answer(&self, save: usize, content: &[u8]) -> Option<Bytes> {
+        let named = self.saves[save].kind.answered?;
+        // What can't be read isn't given out.
+        let answer: Map<String, Value> = serde_json::from_slice(content).unwrap_or_default();
+        Some(Value::Object(Only::left(named, answer)).to_string().into())
+    }
+
     /// Lets a save go out, unless one is done, or may be and this is another.
     pub async fn send(&self, save: usize, key: Option<&HeaderValue>, content: &Bytes) -> Result<OnItsWay<'_>, Refusal> {
         let mut is = self.is.lock().await;
@@ -401,6 +556,15 @@ pub fn is_listed(said: &Value, list: &str, name: &str) -> bool {
     all(said, "Parts").iter().flat_map(|part| all(part, "Resources")).flat_map(|one| all(&one, list)).any(|one| one == name)
 }
 
+/// Reads the form that is handed over, for its fields. It isn't another opening of it, as the page has it open.
+async fn fields_of(app: &App, session: &Session, record: &Record, body: &Map<String, Value>) -> Result<Ours, Refusal> {
+    let number = body.get(record.number).and_then(Value::as_u64).ok_or_else(Refusal::not_to_hand_over)?;
+    let [before, after] = record.address;
+    let (api, address) = (&app.api, &format!("{before}{number}{after}"));
+    let form: Value = session.ask(api, |token| async move { api.get_by_itself(&token, address).await }).await?;
+    Ok(Ours::of(record, &form).ok_or(Failure::Unreadable)?)
+}
+
 /// Whether the API says that it has this.
 async fn has_feature(app: &App, session: &Session, feature: &str) -> Result<bool, Failure> {
     let api = &app.api;
@@ -419,6 +583,9 @@ pub async fn over(
     let rest = Rest::new(app.hands.time, &session);
     let mut hand = Hand::read(wanted, &app.operations, rest).filter(|_| can_hand_over(&app)).ok_or_else(Refusal::not_to_hand_over)?;
     for save in &mut hand.saves {
+        if let Some(record) = save.kind.record {
+            save.ours = Some(fields_of(&app, &session, record, &save.body).await?);
+        }
         if let Knows::With(feature) = save.kind.in_kiosk {
             save.in_kiosk = has_feature(&app, &session, feature).await?;
         }

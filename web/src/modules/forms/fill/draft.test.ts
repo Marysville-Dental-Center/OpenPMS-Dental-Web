@@ -313,6 +313,19 @@ test("on a sheet that is locked here the answers of somebody else stay, with the
   expect([unlocked?.Fields?.[1]?.FieldValue, unlocked?.ClearSignatures]).toEqual(["a\r\nb", true]);
 });
 
+test("of a patient goes only what they have filled in", () => {
+  const opened = open();
+  const body = bodyOf(opened, put(draftOf(opened), "2", "c"), 1, { InKiosk: true });
+  const numbers = fields.map(({ SheetFieldNum }) => ({ SheetFieldNum }));
+  // Each field is there by its number, and the auto note waits for the staff.
+  expect(body).toEqual({
+    SheetNum: 7,
+    Sheet: {},
+    Fields: numbers.map((one) => (one.SheetFieldNum === 2 ? { ...one, FieldValue: "c" } : one)),
+    InKiosk: true,
+  });
+});
+
 test("a patient clears no signature, and isn't asked for what the practice signs", () => {
   const opened = open(true);
   const draft = { ...put(draftOf(opened), "2", "c"), isUnlocked: true };

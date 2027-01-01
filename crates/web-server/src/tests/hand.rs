@@ -221,17 +221,17 @@ async fn in_hand_a_save_is_done_only_when_an_answer_says_so() {
     };
     // Refused, so it isn't done, and another one may come.
     trial.made(|asked| asked.sign_answers = vec![412, 422, 0, 409]);
-    assert_eq!(save("k1", r#"{"A":1}"#).await.status().as_u16(), 412);
-    assert_eq!(save("k2", r#"{"A":2}"#).await.status().as_u16(), 422);
+    assert_eq!(save("k1", r#"{"ExpectedPatAmt":1}"#).await.status().as_u16(), 412);
+    assert_eq!(save("k2", r#"{"ExpectedPatAmt":2}"#).await.status().as_u16(), 422);
     // No answer: from now on only the very same.
-    assert_eq!(code(save("k3", r#"{"A":3}"#).await).await, is(504, "save_in_doubt"));
-    for (key, body) in [("k4", r#"{"A":3}"#), ("k3", r#"{"A":4}"#)] {
+    assert_eq!(code(save("k3", r#"{"ExpectedPatAmt":3}"#).await).await, is(504, "save_in_doubt"));
+    for (key, body) in [("k4", r#"{"ExpectedPatAmt":3}"#), ("k3", r#"{"ExpectedPatAmt":4}"#)] {
         assert_eq!(code(save(key, body).await).await, is(403, "in_hand"), "{key} {body}");
     }
     assert_eq!(code(trial.sign(&[]).await).await, is(403, "in_hand"), "nor one without a key");
-    assert_eq!(save("k3", r#"{"A":3}"#).await.status().as_u16(), 409);
-    assert_eq!(save("k3", r#"{"A":3}"#).await.status().as_u16(), 200);
-    assert_eq!(code(save("k3", r#"{"A":3}"#).await).await, is(403, "in_hand"));
+    assert_eq!(save("k3", r#"{"ExpectedPatAmt":3}"#).await.status().as_u16(), 409);
+    assert_eq!(save("k3", r#"{"ExpectedPatAmt":3}"#).await.status().as_u16(), 200);
+    assert_eq!(code(save("k3", r#"{"ExpectedPatAmt":3}"#).await).await, is(403, "in_hand"));
     assert_eq!(trial.made(|asked| asked.signed.len()), 5);
 }
 
@@ -345,44 +345,118 @@ async fn a_form_is_held_to_its_record() {
         assert_eq!(code(trial.hand_over(body).await).await, is(400, "not_to_hand_over"), "{body}");
     }
 
-    let sheet = r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":71}}],"Reads":["/sheets/71/Whole"]}"#;
+    let sheet = r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":71}}],"Reads":["/documents/1/File?SheetNum=71"]}"#;
     assert_eq!(trial.hand_over(sheet).await.status(), StatusCode::OK);
+    assert_eq!(code(trial.ask(Method::GET, "/api/v1/sheets/71/Whole", |_| ()).await).await, is(403, "in_hand"));
     let asked = trial.requests().len();
-    let save = async |body: &'static str| trial.ask_with(Method::POST, "/api/v1/sheets/Save", body, json_body).await;
+    let save = async |body: &str| trial.ask_with(Method::POST, "/api/v1/sheets/Save", body, json_body).await;
     for body in [
         r#"{"SheetNum":72,"InKiosk":true,"Sheet":{}}"#,
         r#"{"SheetNum":71,"InKiosk":false,"Sheet":{}}"#,
         r#"{"InKiosk":true,"Sheet":{}}"#,
         r#"{"SheetNum":"71","InKiosk":true,"Sheet":{}}"#,
         r#"{"SheetNum":71,"InKiosk":true,"SheetNum":72,"Sheet":{}}"#,
-        r#"{"SheetNum":71,"InKiosk":true,"Sheet":{"PatNum":913}}"#,
-        r#"{"SheetNum":71,"InKiosk":true,"Sheet":{"IsDeleted":true}}"#,
+        r#"{"SheetNum":71,"Sheet":{},"ToKiosk":true}"#,
+        r#"{"SheetNum":71,"Sheet":{},"ClearSignatures":true}"#,
+        r#"{"SheetNum":71,"Sheet":{},"SomethingNew":true}"#,
         "",
     ] {
         assert_eq!(code(save(body).await).await, is(403, "in_hand"), "{body}");
+    }
+    for member in
+        [r#""PatNum":913"#, r#""DocNum":5"#, r#""IsDeleted":true"#, r#""InternalNote":"A""#, r#""Description":"A""#, r#""ShowInTerminal":1"#]
+    {
+        assert_eq!(code(save(&format!(r#"{{"SheetNum":71,"Sheet":{{{member}}}}}"#)).await).await, is(403, "in_hand"), "{member}");
     }
     for body in ["[]", "{"] {
         assert_eq!(code(save(body).await).await, is(400, "malformed_body"), "{body}");
     }
     assert_eq!(trial.requests().len(), asked, "none of it came to the API");
 
-    assert_eq!(save(r#"{"SheetNum":72,"Fields":[{"XPos":10.35}],"SheetNum":71,"Sheet":{}}"#).await.status(), StatusCode::OK);
-    let sent = json!({ "SheetNum": 71, "InKiosk": true, "Sheet": {}, "Fields": [{ "XPos": 10.35 }] });
+    let answer = save(r#"{"SheetNum":72,"SheetNum":71,"Sheet":{}}"#).await;
+    assert_eq!(answer.status(), StatusCode::OK);
+    let theirs = json!({ "Sheet": { "SheetNum": 71, "Description": "History" }, "Fields": [{ "SheetFieldNum": 3 }], "Signatures": [] });
+    assert_eq!(content(answer).await, theirs, "without what the staff has noted");
+    let sent = json!({ "SheetNum": 71, "InKiosk": true, "Sheet": {} });
     assert_eq!(trial.made(|asked| asked.settled.clone()), [sent], "what was looked at is what goes on, with the word that a patient has it");
     assert_eq!(code(save(r#"{"SheetNum":71,"InKiosk":true,"Sheet":{}}"#).await).await, is(403, "in_hand"));
+}
+
+/// The ten fields of sheet 71, each with its number alone, but for the one that is changed.
+fn with_field(number: usize, change: &str) -> String {
+    let field = |one| if one == number { format!(r#"{{"SheetFieldNum":{one}{change}}}"#) } else { format!(r#"{{"SheetFieldNum":{one}}}"#) };
+    format!(r#"{{"SheetNum":71,"Sheet":{{}},"Fields":[{}]}}"#, (1..=10).map(field).collect::<Vec<_>>().join(","))
+}
+
+#[tokio::test]
+async fn of_a_sheet_a_patient_fills_their_own_fields() {
+    const DRAWN: &str = r#","Signature":{"Strokes":[[[1,2],[3,4]]],"BoxWidth":300,"BoxHeight":80}"#;
+    const TYPED: &str = r#","FieldValue":"A""#;
+    let trial = signed_in().await;
+    let sheet = r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":71}}]}"#;
+    assert_eq!(trial.hand_over(sheet).await.status(), StatusCode::OK);
+    let asked = trial.requests().len();
+    let save = async |body: &str| trial.ask_with(Method::POST, "/api/v1/sheets/Save", body, json_body).await;
+    // Printed words, a parameter, a locked field, a drawing and a box; and the boxes of the practice and of a provider.
+    let mut bodies: Vec<_> = [1, 2, 6, 7, 8, 9, 10].map(|number| with_field(number, TYPED)).into();
+    bodies.extend([1, 2, 3, 4, 5, 7, 8, 9, 10].map(|number| with_field(number, DRAWN)));
+    bodies.extend([2, 7].map(|number| with_field(number, r#","FontSize":3"#)));
+    let others = [
+        r#","XPos":10"#,
+        r#","FieldType":"StaticText""#,
+        r#","FieldName":"A""#,
+        r#","IsRequired":false"#,
+        r#","FieldValue":{"A":1}"#,
+        r#","FieldValue":"A","XPos":10"#,
+    ];
+    bodies.extend(others.map(|change| with_field(3, change)));
+    let signatures = [r#"{"Digital":true}"#, r#"{"Clear":true}"#, r#"{"Strokes":[],"SignerUserNum":4}"#, r#"{"Device":{}}"#];
+    bodies.extend(signatures.map(|signature| with_field(6, &format!(r#","Signature":{signature}"#))));
+    bodies.push(with_field(6, &format!("{TYPED}{DRAWN}")));
+    // One that is new, of another sheet, there twice, or left out, by which the API would delete a drawing.
+    let all = with_field(3, TYPED);
+    bodies.push(all.replace(r#"{"SheetFieldNum":10}"#, r#"{"SheetFieldNum":10},{"FieldType":"StaticText","FieldValue":"A"}"#));
+    bodies.push(all.replace(r#"{"SheetFieldNum":10}"#, r#"{"SheetFieldNum":10},{"SheetFieldNum":null,"FieldValue":"A"}"#));
+    bodies.push(all.replace(r#"{"SheetFieldNum":10}"#, r#"{"SheetFieldNum":11}"#));
+    bodies.push(all.replace(r#"{"SheetFieldNum":10}"#, r#"{"SheetFieldNum":9}"#));
+    bodies.push(all.replace(r#",{"SheetFieldNum":10}"#, ""));
+    bodies.push(r#"{"SheetNum":71,"Fields":[]}"#.into());
+    bodies.push(r#"{"SheetNum":71,"Fields":{"SheetFieldNum":3}}"#.into());
+    for body in bodies {
+        assert_eq!(code(save(&body).await).await, is(403, "in_hand"), "{body}");
+    }
+    assert_eq!(trial.requests().len(), asked, "none of it came to the API");
+
+    let mut theirs = with_field(3, r#","FieldValue":"A","FontSize":9.5"#);
+    for (number, change) in [(4, r#","FieldValue":"X""#), (5, r#","FieldValue":"B;A;B""#), (6, DRAWN)] {
+        theirs = theirs.replace(&format!(r#"{{"SheetFieldNum":{number}}}"#), &format!(r#"{{"SheetFieldNum":{number}{change}}}"#));
+    }
+    theirs = theirs.replace(r#""Sheet":{}"#, r#""Sheet":{},"RequiredSkipped":true"#);
+    assert_eq!(save(&theirs).await.status(), StatusCode::OK);
+    let mut sent: Value = serde_json::from_str(&theirs).expect("JSON");
+    sent["InKiosk"] = true.into();
+    assert_eq!(trial.made(|asked| asked.settled.clone()), [sent]);
+}
+
+#[tokio::test]
+async fn a_form_that_cannot_be_read_is_not_handed_over() {
+    let trial = signed_in().await;
+    let unknown = r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":79}}]}"#;
+    assert_eq!(code(trial.hand_over(unknown).await).await, is(404, "not_found"));
+    trial.made(|asked| asked.says.insert("/sheets/79/Whole".into(), json!({ "Fields": [{ "SheetFieldNum": 1 }] })));
+    assert_eq!(code(trial.hand_over(unknown).await).await, is(502, "api_unreadable"));
+    assert_eq!(trial.ask(Method::GET, "/api/v1/auth/me", |_| ()).await.status(), StatusCode::OK, "the staff still has it");
 }
 
 #[tokio::test]
 async fn of_two_forms_the_body_says_which() {
     let trial = signed_in().await;
-    let two = r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":71,"InKiosk":true,"Sheet":{"PatNum":912}}},{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":72,"InKiosk":true}}]}"#;
+    let two = r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":71,"InKiosk":true}},{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":72}}]}"#;
     assert_eq!(trial.hand_over(two).await.status(), StatusCode::OK);
     let save = async |body: &'static str| trial.ask_with(Method::POST, "/api/v1/sheets/Save", body, json_body).await;
-    // Of an object only what is named has to be so, and what is named may be sent.
-    assert_eq!(code(save(r#"{"SheetNum":71,"InKiosk":true,"Sheet":{"PatNum":913}}"#).await).await, is(403, "in_hand"));
-    assert_eq!(code(save(r#"{"SheetNum":72,"InKiosk":true,"Sheet":{"PatNum":912}}"#).await).await, is(403, "in_hand"));
-    assert_eq!(save(r#"{"SheetNum":71,"InKiosk":true,"Sheet":{"PatNum":912,"Description":"A"}}"#).await.status(), StatusCode::OK);
-    assert_eq!(code(save(r#"{"SheetNum":72,"InKiosk":true}"#).await).await, is(403, "in_hand"), "one of them, and once");
+    assert_eq!(code(save(r#"{"SheetNum":73,"Sheet":{}}"#).await).await, is(403, "in_hand"));
+    assert_eq!(save(r#"{"SheetNum":72,"Sheet":{}}"#).await.status(), StatusCode::OK);
+    assert_eq!(code(save(r#"{"SheetNum":71,"InKiosk":true}"#).await).await, is(403, "in_hand"), "one of them, and once");
 }
 
 const EFORM: &str = r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save","Body":{"EFormNum":81}}]}"#;
@@ -425,7 +499,13 @@ async fn an_eform_takes_a_patients_answers_and_nothing_else() {
         r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"IsRequired":false}]}"#,
         r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"Signature":{"Digital":true}}]}"#,
         r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"Signature":{"Strokes":[],"SignerUserNum":4}}]}"#,
-        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"Signature":{"Device":{}}}]}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":6,"Signature":{"Device":{}}}]}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":4,"ValueString":"A"}]}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":6,"ValueString":"A"}]}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":7,"ValueString":"A"}]}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":8,"ValueString":"A"}]}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"Signature":{"Strokes":[]}}]}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"ValueString":"A"}]}"#,
         r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"Signature":{"Clear":true}}]}"#,
         r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"ValueString":"A","Signature":{"Strokes":[]}}]}"#,
     ] {
@@ -472,7 +552,19 @@ async fn a_patient_signs_in_their_own_box() {
     let trial = signed_in().await;
     assert_eq!(trial.hand_over(HANDED).await.status(), StatusCode::OK);
     let sign = async |body: &'static str| trial.ask_with(Method::POST, SIGN, body, json_body).await;
-    for body in [r#"{"Practice":{"Strokes":[]}}"#, r#"{"Signer":"Practice","Strokes":[]}"#] {
+    for body in [
+        r#"{"Practice":{"Strokes":[]}}"#,
+        r#"{"Signer":"Practice","Strokes":[]}"#,
+        r#"{"Signer":"Patient","Strokes":[]}"#,
+        r#"{"Patient":{"Strokes":[]},"Pdf":"QQ=="}"#,
+        r#"{"Patient":{"Strokes":[]},"PdfFileKey":"A"}"#,
+        r#"{"Patient":{"Strokes":[]},"NoCopy":true}"#,
+        r#"{"Patient":{"Strokes":[]},"ResponsParty":913}"#,
+        r#"{"Patient":{"Strokes":[]},"SomethingNew":1}"#,
+        r#"{"Patient":{"Digital":true}}"#,
+        r#"{"Patient":{"Clear":true}}"#,
+        r#"{"Patient":{"Topaz":{}}}"#,
+    ] {
         assert_eq!(code(sign(body).await).await, is(403, "in_hand"), "{body}");
     }
     assert_eq!(sign(r#"{"Patient":{"Strokes":[]},"ExpectedPatAmt":10.35}"#).await.status(), StatusCode::OK);

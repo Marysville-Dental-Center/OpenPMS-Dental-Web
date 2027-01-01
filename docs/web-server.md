@@ -133,22 +133,30 @@ asks with this browser's cookie. Why: [design.md, 3.6](design.md#36-in-a-patient
 
 - **The addresses** are those after `/api/v1`, with their query, exactly as the page will ask them: one save, or up to five of which the patient does one, such as the options of a
   treatment; and at most 20 reads (`GET`). So it is these records and no others.
-- **What can be handed over** is a list, and nothing else is: the saves `signTreatPlan`, `saveSheet` and `saveEForm`, and the reads `getDocumentFile`, `getPracticeFile`, `getSheet`, `getSheetWhole` and `getTreatPlan`,
-  each of which answers one record or one file. Nothing that lists or searches is on it.
+- **What can be handed over** is a list, and nothing else is: the saves `signTreatPlan`, `saveSheet` and `saveEForm`, and the reads `getDocumentFile` and `getPracticeFile`,
+  each of which answers one file: the pictures of a paper. Its words the page has read before.
 - **`Body` of a save** is what the save must have in its body, exactly so: `{ "Method": "POST", "Address": "/sheets/Save", "Body": { "SheetNum": 71 } }`. Of an object in it only the members that are
   named. `saveSheet` has its record there and not in its address, so it is handed over only with the number of a sheet that is there already. A new form is saved before it is handed over.
 - **`InKiosk`** tells the API to hold a save to what a patient may do. The web server adds it to each `saveSheet`, and to `saveEForm` where `getCapabilities` lists the feature `UnfinishedForms`, which it
   asks when it is handed over. The page needn't send it.
-- **What isn't the patient's** a save may have only when `Body` names it: of `signTreatPlan` `Practice` and `Signer`, of `saveSheet` `PatNum`, `DocNum` and `IsDeleted` of its `Sheet`.
-- **An eForm** is handed over with `{ "EFormNum": 81 }` as the save's `Body`, by itself: one save and no `Reads`, as the page has read all that it shows before. The save has nothing but the patient's
-  answers: of `EForm` `DateTimeSubmitted`, of each of its `Fields` `EFormFieldNum` with either `ValueString` or `Signature` (`Strokes`, `BoxWidth` and `BoxHeight`), and `IsMedicationNone`. With any other
-  member, such as `PatNum` or `ClearSignatures`, the save is refused whole: 403 `in_hand`.
+- **What a patient may send** is a list for each save. With any other member the save is refused whole, 403 `in_hand`, and nothing of it is dropped or passed on:
+
+  | Save | What it may have |
+  |---|---|
+  | `signTreatPlan` | `Patient` with `SignatureText`, `Strokes`, `BoxWidth` and `BoxHeight`; `ExpectedPatAmt`, `ExpectedKeyText`, `ClinicNum` |
+  | `saveSheet` | `SheetNum`, an empty `Sheet`, `RequiredSkipped`, `InKiosk`, and `Fields`: each field of the sheet once, by its `SheetFieldNum`. Beside the number a field that the patient answers has `FieldValue` and `FontSize`, and their box has `Signature` (`Strokes`, `BoxWidth`, `BoxHeight`) |
+  | `saveEForm` | `EFormNum`, `EForm` with `DateTimeSubmitted`, `IsMedicationNone`, and `Fields`: of those that were answered `EFormFieldNum` with `ValueString`, of their box with `Signature` as above |
+
+- **Which fields are the patient's** the web server reads from the form itself when it is handed over (`getSheetWhole`, `getEFormWhole`): of a sheet `InputField`, `CheckBox` and `ComboBox`, of an eForm what one answers, unless it `IsLocked`; and to sign a `SigBox`
+  that isn't for a provider. A form that can't be read isn't handed over.
+- **The answer** to a sheet's save has of `Sheet` what its paper needs, and not what the staff notes beside it (`InternalNote`), nor `LaboratoryEmail`. The page keeps what it has read of those before.
+- **An eForm** is handed over with `{ "EFormNum": 81 }` as the save's `Body`, by itself: one save and no `Reads`.
 - **For another save to come onto the list** (`SAVES` in `crates/web-server/src/hand.rs`, such as a consent's):
   1. It saves one record that is there already. Its number is in the address, or in a member of the body that `Body` has to name.
   2. The API checks by the record that it is still open to a patient, and refuses one that is signed or taken back, whoever asks.
-  3. Every member that moves the record to somebody else, deletes it, reopens it or speaks for the staff is known, and stands among what isn't the patient's; or the members that are the patient's are named, and no other one is taken.
+  3. The members that a patient may send are named, and no other one is taken. Where a member names a part of the record, such as a field, the web server knows which parts are the patient's.
   4. It is done once by its `Idempotency-Key`, or the version of the record (`If-Match`) refuses the second one.
-  5. Its body is JSON and no file, and its answer has nothing beyond this record.
+  5. Its body is JSON and no file, and its answer has nothing beyond this record and nothing that is for the staff alone.
   6. It has a test through the whole server that another record, and each of those members, is refused.
 - **What is answered in hand:** one of the saves, these reads, `GET /app/session`, `POST /app/active`, `POST /app/hand/more`, `GET` and `POST /app/signin`, and `POST /app/signout`. Everything else is 403 `in_hand`, also the live changes, in
   each tab. An open stream gets `session` with `{ "Is": "InHand" }` and ends.
