@@ -28,6 +28,7 @@ patients, accounts, treatment plans, charts, images, insurance, reports and setu
 | [Design](docs/design.md) | How it is built: sign-in, data, live changes, outages, images, paper, devices, security, speed, tests |
 | [How it looks and works](docs/ui.md) | Navigation, search, pages and panels, appointment book, chart, keys, five everyday tasks old and new |
 | [Web server](docs/web-server.md) | The contract between page and web server: addresses, session, errors, live changes |
+| [Image viewer](docs/image-viewer.md) | X-rays at full depth: the rules for their grays, the form in which pixels are sent, what was measured |
 | [Helper](docs/helper.md) | The small Windows program beside an X-ray sensor: what it does, and what happens when something fails |
 | [Parity](docs/parity.md) | Every window and menu entry of the Windows app with its new place, size and phase; what the API still lacks |
 | [Plan](docs/plan.md) | Phases, the first slice to click, working in parallel, the test at the end of each phase |

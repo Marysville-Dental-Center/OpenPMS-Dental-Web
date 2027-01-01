@@ -372,7 +372,7 @@ All copies are read only, hold at most the days the practice's settings say (`Sc
   image; only the work of making it smaller is saved.
 - Three-dimensional scans open in their own program: by its web-style link where it has one, later through the helper.
 
-**Spike 2** proves quality and speed with 16-bit images.
+**Tried** with made-up 16-bit images, not yet on a tablet: [image-viewer.md](image-viewer.md).
 
 ### 9.2 Other files
 

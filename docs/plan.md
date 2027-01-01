@@ -41,7 +41,7 @@ flowchart LR
   P2 --> P3["3 Chairside"]
   S67["Spikes 6, 7<br/>tooth chart, signature"] --> P3
   P3 --> P4["4 Images"]
-  S2["Spike 2<br/>X-rays on the screen"] --> P4
+  S2["Image viewer<br/>on a real tablet"] --> P4
   S4["Spike 4<br/>helper, already begun"] --> P4
   P2 --> P5["5 Insurance and billing"]
   P2 --> P6["6 Running the office"]
@@ -123,7 +123,7 @@ them (mount, slots, live pictures) is the rest of phase 4. Left out of the helpe
 schedule, the camera, watched folders. Other jobs may be added later without a new program: card terminals (phase 5), other programs, buttons of
 cameras and microphones (phase 6).
 
-**Needs:** spikes 2 and 4; a list of the sensors at the practices that take part.
+**Needs:** spike 4; the [image viewer](image-viewer.md) tried on a tablet and beside the Windows app; a list of the sensors at the practices that take part.
 
 **Parity is measured by:** a full-mouth series taken in both apps with the same source; no image lost when server, network or helper stop in the middle; images equal point by point.
 

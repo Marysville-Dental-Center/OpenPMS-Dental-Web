@@ -1,0 +1,136 @@
+# Image viewer
+
+**What this is.** How the page shows X-rays at their full depth: what the component `web/src/ui/image-viewer` takes and does, which rules of the Windows
+app it follows, in which form the web server should send pixels, and how all this was tried and measured.
+
+**Status.** 2027-01-01. The component is built and tried in Chromium without a graphics card. No page uses it yet, and the web server doesn't send pixels yet.
+
+## The component
+
+`ImageViewer` shows one gray image.
+
+| Given to it | What it is |
+|---|---|
+| `image` | Width, height, samples (8 or 16 bits), bits stored (8 to 16), positive or negative, DICOM or another picture, size of a pixel if known |
+| `label` | What the image is, in words, for who doesn't see it |
+| `settings` | What is stored with the image: the window (`min`, `max`), the turn (0, 90, 180, 270), flipped or not |
+| `onSettings` | Is told each change. While a slider moves, `isSettled` is false; it is true when the slider is let go, and only then the page saves |
+| `readOnlyReason` | If given, the image can't be changed, and its buttons say this, for example which permission is needed |
+
+- **Zoom, pan and the measured line** belong to the viewer and aren't stored. They stay when the small first picture is replaced by the full one. For another X-ray
+  the page gives another `key`.
+- **Keys**, when the image has the focus: `+`, `-`, `Home` (whole image), `Shift` with an arrow (move). While measuring: arrows, `Shift` with an arrow for ten
+  pixels, `Enter` for each end, `Esc`. Left and Right alone are left to the page, as they go to the next image of a mount in the Windows app.
+- **Mouse:** wheel, dragging, and dragging with the right button for contrast (sideways) and brightness (up and down). **Fingers:** one moves, two zoom.
+- **100%** is one pixel of the image on one pixel of the screen, and then nothing is mixed.
+- **It says in words** when WebGL 2 is missing, when the graphics card was reset (the image comes back by itself), when an image is too large for the device or
+  isn't complete.
+- **A length** is given in the unit of the scale. Without a scale it says "pixels", and the line under the image says "scale not known". `spacingOfScale` reads the
+  scale as the Windows app stores it.
+
+Not in it: color photos, noise reduction, sharpening, local contrast, gamma, invert, crop, turns other than by 90 degrees, drawings that are stored. The 8-bit picture
+between its two drawing steps is the place where the filters will go in; noise reduction and sharpening of DICOM come before the window.
+
+## The same gray as in the Windows app
+
+The rules are in `window.ts`, each with the file and function it comes from. In short:
+
+| Image | Rule |
+|---|---|
+| DICOM, more than 8 bits | The window is on a scale of 0 to 255, whatever the depth. A stored value above 255 is on the older scale of 0 to 4095 and is divided by 16. An upper end of 0 means "never set": the full range |
+| DICOM, 8 bits | Cut at the window, but not stretched. If the 8 bits stand in 16-bit words, it is stretched |
+| PNG, JPEG | Stretched. A value above 255 counts as 255. The two ends of the window are black and white themselves |
+| PNG with 16 bits | The Windows app opens it at 8 bits, so the upper 8 bits are taken |
+| Halves | Rounded to the even neighbor |
+| **Negative (MONOCHROME1)** | **Shown as it is stored, not turned into a positive.** The Windows app does so, and DICOM asks for the opposite. The line under the image says "stored as a negative" |
+
+The Windows app counts in 32-bit floats, the graphics card here in whole numbers, as a division of floats may come out differently on another card. Both give the same
+for every window and every sample of 8 to 16 bits: all 1.43 billion pairs were compared once, by a small program that isn't kept; the tests repeat it for some windows.
+
+**Where the two apps can still differ:** between 100% and other sizes. There the Windows app mixes neighboring pixels with its own method (GDI+), this viewer with that
+of the graphics card. The grays that are mixed are the same.
+
+## What the web server should send
+
+A proposal; `trial/pixelForm.ts` reads it. One answer for one image, `application/octet-stream`, never kept (`Cache-Control: no-store`). All numbers are little-endian.
+
+| Byte | Holds |
+|---|---|
+| 0 | `OPX1`, the name of the form and its version |
+| 4, 8 | Width and height, 32 bits each |
+| 12 | Bits allocated: 8 or 16 |
+| 13 | Bits stored: 8 to 16 |
+| 14 | 1 MONOCHROME1, 2 MONOCHROME2 |
+| 15 | 0 DICOM, 1 another picture |
+| 16 | Packing: 0 as they are, 1 packed |
+| 17 to 19 | 0 |
+| 20, 24 | Width and height of a pixel in millimeters, as 32-bit floats; 0 if not known |
+| 28 to 31 | 0 |
+| 32 | The samples, row by row from the top left |
+
+- **Packed** means: each sample less the one left of it (in the first column, the sample itself), cut to 8 or 16 bits; of 16-bit samples first all lower bytes, then
+  all upper ones.
+- **Compressed** by `Content-Encoding`: zstd where the browser takes it, else gzip at its fastest level. The browser undoes it beside the page's work.
+- **The web server has done before:** bits that don't belong to a sample are cleared; signed values are moved up by half their range; fewer than 8 bits are moved up to 8;
+  the byte that fills up an odd length is dropped; color DICOM becomes gray as in the Windows app. Other depths stay as they are, the viewer knows 9 to 16.
+- **No name, number or date** is in it. Window, turn, flip and scale are values of the document and its drawings and come with them from the API.
+- **The size of a pixel** in a DICOM file is measured at the sensor, not at the tooth. The Windows app doesn't use it for measuring, only the scale that somebody has
+  set. The page should do the same and show a length from the file only with a word about it.
+
+**Sizes in KB.** The made-up images are smooth and compress far too well, so made-up noise of about one gray of 256 was added for the second number. A real X-ray will be
+nearer to that one, but none was measured.
+
+| Image | Not compressed | gzip, not packed | Packed, gzip | Packed, zstd |
+|---|---|---|---|---|
+| Intraoral, 901 x 1201, 8 bit | 1,057 | 90 / 447 | 89 / 369 | 71 / 329 |
+| Intraoral, 1300 x 1800, 12 bit | 4,570 | 588 / 2,838 | 390 / 2,218 | 286 / 2,157 |
+| The same as a negative | 4,570 | 587 / 2,837 | 392 / 2,218 | 293 / 2,157 |
+| The same, 14 bit | 4,570 | 1,137 / 3,654 | 401 / 2,751 | 234 / 2,693 |
+| The same, 16 bit | 4,570 | 2,002 / 4,106 | 422 / 3,059 | 179 / 2,977 |
+| The same, 16 bit, as a negative | 4,570 | 2,002 / 4,106 | 423 / 3,058 | 179 / 2,973 |
+| Panoramic, 3000 x 1500, 16 bit | 8,789 | 3,527 / 8,033 | 752 / 5,872 | 484 / 5,708 |
+| PNG, 1300 x 1800, 8 bit | 2,285 | 155 / 941 | 154 / 778 | 122 / 684 |
+| PNG, 1300 x 1800, 16 bit | 4,570 | 2,002 / 4,106 | 422 / 3,059 | 178 / 2,977 |
+| JPEG, 901 x 1201, 8 bit | 1,057 | 90 / 447 | 89 / 369 | 71 / 328 |
+
+gzip is at level 1, zstd at level 3. With noise, compressing took 4 to 28 ms with zstd and 8 to 100 ms with gzip. Brotli and higher levels of gzip save at most a tenth more
+and take longer. A PNG with 16 bits would be about as small, but browsers hand out only 8 of its bits, so the page would need a reader of its own.
+
+JPEGs and 8-bit PNGs could also go to the browser as they are. Then the browser's reader decides the last gray of a JPEG, and not the same one for all.
+
+## Trying and measuring
+
+```sh
+python3 tools/xray_samples.py <folder>
+PLAYWRIGHT=<folder of playwright-core>/index.mjs node web/src/ui/image-viewer/trial/proof.mjs <folder>
+```
+
+The first makes ten images: 8, 12, 14 and 16 bits, positive and negative, DICOM, PNG and JPEG. The second builds the page in `trial/`, serves it with the security policy of
+[design.md](design.md#15-security), and opens it in headless Chromium. `node web/src/ui/image-viewer/trial/serve.mjs <folder>` only serves it, to look at. Playwright lies
+outside the repository.
+
+**The same picture.** `proof.mjs` has the Windows app's formulas a second time, with its floats and steps, and compares each point of what the graphics side made: 10 images,
+11 windows each, 253 million points. **The largest difference is 0.** With the rounding of halves taken out of the drawing on purpose, it finds differences of 1. On the screen at 100%,
+with 1, 1.5 and 2 pixels to one, turned and flipped, the difference is 0 too.
+
+**Fast.** Drawn in software by the processor (SwiftShader), on a busy computer: the worst case. Milliseconds, the middle of 5 runs.
+
+| | Intraoral, 1300 x 1800, 16 bit | Panoramic, 3000 x 1500, 16 bit |
+|---|---|---|
+| From the request to the drawn image, web server on the same computer | 113 | 206 |
+| of this: fetch and decompress / undo the packing / to the graphics side and drawn | 25 / 11 / 76 | 38 / 22 / 95 |
+| One change of the window, with the slowest of 60 | 33 (58) | 51 (95) |
+| Frames a second while the slider is dragged, 1280 x 900 | 47 | 34 |
+| The same in the size of a tablet, 1180 x 820 with 2 pixels to one | 34 | 23 |
+| Its textures in graphics memory | 7.4 MB | 14.3 MB |
+| Growth of the browser's graphics process, all included | 26 MB | 35 MB |
+
+**Not tried:** a real graphics card, a real tablet, Firefox, Safari, a slow network, a real X-ray, and the Windows app itself beside it. Its formulas were compared, not its screen.
+How it makes 8 bits of a 16-bit PNG isn't written anywhere, so "the upper 8 bits" is an assumption.
+
+**Without WebGL 2** the same rule in plain JavaScript took 39 ms for the intraoral image and 51 ms for the panoramic one. So a second way to draw without the web server's help is possible, if
+devices without WebGL 2 turn up.
+
+## Related
+
+[design.md](design.md#9-files-and-images) · [obstacles.md](obstacles.md#5-x-rays-quality-size-speed) · [decisions.md](decisions.md#13-x-rays)

@@ -115,9 +115,13 @@ Translated from C# of Open PMS - Dental, to show images as it does:
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
       from GetRawPerWindowingStep, ClampWindowing and GetWindowingOnDisplayScale
       in BitmapDicom.cs, the fork's own part, AGPL-3.0-or-later
+  web/src/ui/image-viewer/trial/proof.mjs (asWindowsApp) and
   web/src/ui/image-viewer/window.test.ts (withFloats)
       from the same functions, and from GetGrayBitsShown and ReadGray in
       DicomImageReader.cs, the fork's own part, AGPL-3.0-or-later
+  web/src/ui/image-viewer/ImageViewer.tsx (draggedLevels)
+      from OpenPmsDental/User Controls/ControlImageDisplay.cs (RightDrag), the
+      fork's own part, AGPL-3.0-or-later
 
 When more code, tooth models or other files are taken over from Open PMS - Dental,
 they are named here, with their place and their license: Open Dental's part is

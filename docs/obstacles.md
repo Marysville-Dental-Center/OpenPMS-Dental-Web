@@ -3,7 +3,7 @@
 **What this is.** What can go wrong with the Open PMS web app, how one notices early, which ways around there are, and which one is taken. And
 the [spikes](#spikes): small try-outs that answer a question before much is built on it.
 
-**Status.** 2026-12-31, before anything is built.
+**Status.** 2027-01-01. Spikes 2 and 5 are done; nothing else was tried yet.
 
 *Likely*: how likely it is that it costs us something. *Bad*: how much. Both low, middle, high.
 
@@ -111,7 +111,7 @@ withdraw, the API's own checks, limits and audit for each request.
 
 Dentists decide from these pictures. A picture that is a little wrong is worse than none.
 
-**Noticed early by:** spike 2; a set of test images, drawn by both apps and compared point by point.
+**Noticed early by:** a set of test images, drawn by both apps and compared point by point.
 
 | Way | For | Against |
 |---|---|---|
@@ -119,8 +119,19 @@ Dentists decide from these pictures. A picture that is a little wrong is worse t
 | Compressed like photos | Fast | Loses what may matter |
 | **Small for the overview, full and lossless to read, with a word until it is there** | Fast and exact | Two paths to test |
 
-**What can still hurt:** 16-bit images on weak graphics cards (then the web server prepares them in 8 bit for the chosen brightness range and the page
-says so); uncalibrated screens, which is so today; memory on tablets, so only a few full images are held at a time.
+**Tried** (spike 2, 2027-01-01): 16-bit X-rays are right in a browser, and fast enough even without a graphics card. Ten made-up images through eleven windows
+each gave the same gray as the Windows app's formulas in all of 253 million points. Drawn in software, the worst case, an intraoral image of 16 bits stood 0.11 seconds
+after the request and a panoramic one 0.21, without a network between; a change of brightness took 33 and 51 ms. Numbers, and what they don't cover:
+[image-viewer.md](image-viewer.md#trying-and-measuring).
+
+**What can still hurt**
+
+- **Real devices.** No tablet and no real graphics card was there. In software, in the size of a tablet, the slider ran at 34 frames a second with an intraoral image and 23 with a panoramic one. Before phase 4
+  is called done, `trial/` is opened on a tablet and an office computer.
+- **The Windows app itself** beside it: its formulas were compared, not its screen. And how it reads a 16-bit PNG is an assumption.
+- **Negatives.** The Windows app shows MONOCHROME1 as it is stored, and so does the viewer. Whoever changes that changes it in both.
+- **A device without WebGL 2.** The page says so and shows nothing. Plain JavaScript would be fast enough as a second way; it is built when such a device turns up.
+- Uncalibrated screens, which is so today; memory on tablets (about 7 MB of textures for an intraoral image, 14 for a panoramic one), so only a few full images are held at a time.
 
 ## 6. Paper that matches
 
@@ -364,7 +375,6 @@ A spike is a small try-out that is thrown away. Each answers one question. They 
 | | Question | It proves | As small as | Before |
 |---|---|---|---|---|
 | **1** | Can people sign in with their Windows account without typing? | A ticket from Chrome, Edge and Firefox is accepted; without one the form comes; a wrong clock is explained; HTTP/2 doesn't get in the way | One page, a test domain of two virtual machines. Size S | Phase 0 ends |
-| **2** | Are 16-bit X-rays fast and right in a browser? | Ten made-up images of all kinds look the same as in the Windows app, opened within a second, brightness moves without stutter, also on a tablet | One page with one image, no sign-in. Size M | Phase 3 ends |
 | **3** | Does our paper match? | One statement, one claim form, one label, laid over the Windows app's: nothing off by more than half a millimeter; same line breaks | A command that makes three PDFs. Size M | Phase 2 |
 | **4** | Can the helper take an X-ray? | From a click in the page to an image filed in the trial server, with one sensor source: first the TWAIN Working Group's sample source, later one real sensor; stopping anything in the middle loses nothing | The helper with its one job. Size M | Phase 4 |
 | **6** | Does the tooth chart look the same? | The Windows app's models in the browser; five made-up mouths side by side; under 50 ms for a change | One page. Size M | Phase 3 |
@@ -372,9 +382,9 @@ A spike is a small try-out that is thrown away. Each answers one question. They 
 
 | **8** | Do scanning and printing work with nothing on the computer? | Ten sheets, both sides, from a scanner in the network by its address, over HTTPS with its own certificate; a PDF printed from Chrome and Edge without the dialog; a label on a printer in the network, its size right | A command that scans and prints, and one page. Size S | Phase 2 |
 
-**Order:** 1 first, as sign-in depends on it; 3 and 8 next, as they are needed for the first phase in which people work; 2, 6, 7. Spike 4 runs
+**Order:** 1 first, as sign-in depends on it; 3 and 8 next, as they are needed for the first phase in which people work; 6, 7. Spike 4 runs
 beside them, as the owner has asked for the helper and it depends on no other part.
-What a spike shows is written into this file, and the question is taken out.
+What a spike shows is written into this file, and the question is taken out: spike 2 is in [section 5](#5-x-rays-quality-size-speed).
 
 ### What spike 5 showed (2026-12-31)
 
@@ -420,4 +430,4 @@ browser on purpose. Windows itself keeps some keys (`Alt+F4`, those with the Win
 
 ## Related
 
-[design.md](design.md) · [helper.md](helper.md) · [ui.md](ui.md) · [parity.md](parity.md) · [plan.md](plan.md) · [decisions.md](decisions.md)
+[design.md](design.md) · [image-viewer.md](image-viewer.md) · [helper.md](helper.md) · [ui.md](ui.md) · [parity.md](parity.md) · [plan.md](plan.md) · [decisions.md](decisions.md)
