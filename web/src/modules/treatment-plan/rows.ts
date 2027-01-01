@@ -203,11 +203,12 @@ export function plannedRow(screen: Screen, row: PlannedRow, lists: Lists, how: H
 }
 
 /** A row of a saved plan: every text and amount as it was stored. */
-export function savedRow(row: SavedRow, lists: Lists): ProcedureRow {
+/** `at`: its place in the plan. A row without a number of its own goes by that, below 0: no other row has it, and no server knows it. */
+export function savedRow(row: SavedRow, lists: Lists, at: number): ProcedureRow {
   const cents = (amount: number | undefined) => toCents(amount ?? 0);
   const [name = "", ...facts] = (row.Descript ?? "").split(/\r?\n/);
   return {
-    key: row.ProcTPNum ?? 0,
+    key: row.ProcTPNum || -1 - at,
     ProcNum: row.ProcNumOrig ?? null,
     ownerNum: row.ProcNumLab,
     Priority: row.Priority ?? null,
@@ -288,7 +289,7 @@ export function inChosenOrder(
 
 /** Everything on a plan, as it is shown. `byTooth` left out: in the practice's order. A saved plan stays as it was saved. */
 export function rowsOf(screen: Screen, plan: Plan, lists: Lists, how: How, byTooth = screen.IsSortedByTooth) {
-  if (isSaved(plan)) return (plan.SavedRows ?? []).map((row) => savedRow(row, lists));
+  if (isSaved(plan)) return (plan.SavedRows ?? []).map((row, at) => savedRow(row, lists, at));
   return inChosenOrder(screen, plan.Rows ?? [], lists, byTooth).map((row) => plannedRow(screen, row, lists, how));
 }
 

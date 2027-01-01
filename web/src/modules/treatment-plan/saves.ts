@@ -152,6 +152,10 @@ export function useRowSaves(PatNum: number) {
         ? deleteRowQuestion
         : `Delete these ${rows.length} rows of the saved plan? The procedures themselves stay as they are.`;
     if (rows.length === 0 || !(await askFirst({ title: "Delete", text, yes: "Delete", isDanger: true }))) return false;
+    if (rows.some(({ key }) => key <= 0)) {
+      report(numberless());
+      return false;
+    }
     for (const { key } of rows) {
       const done = await savedRows.send({ Path: { ProcTPNum: key } }, { etag: versionOf(screen, "proctps", key) });
       if (done.is !== "done") {
@@ -322,9 +326,11 @@ export function usePlanSaves(PatNum: number) {
     draft: RowDraft,
   ): Promise<Outcome<unknown> | Nothing> => {
     const Body = rowBody(stored, draft);
-    const ProcTPNum = stored.ProcTPNum ?? 0;
+    const { ProcTPNum } = stored;
+    if (!Body) return nothing;
+    if (!ProcTPNum) return numberless();
     const etag = versionOf(screen, "proctps", ProcTPNum);
-    return Body ? row.send({ Path: { ProcTPNum }, Body }, { etag, about: [ProcTPNum, Body] }) : nothing;
+    return row.send({ Path: { ProcTPNum }, Body }, { etag, about: [ProcTPNum, Body] });
   };
 
   return {
@@ -339,6 +345,9 @@ export function usePlanSaves(PatNum: number) {
 }
 
 const readPlan = (TreatPlanNum: number) => ask("getTreatPlan", { Path: { TreatPlanNum } });
+/** A row of a saved plan that the server can't be asked about (`savedRow`). */
+export const numberless = () =>
+  notDone(new ApiError({ type: "", title: "No number", status: 0, code: "no_number" }, null));
 const signedMeanwhile = () =>
   new ApiError({ type: "", title: "The plan is signed", status: 409, code: "plan_signed" }, null);
 

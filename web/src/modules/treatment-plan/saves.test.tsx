@@ -8,7 +8,7 @@ import { newMemory } from "../../app/data";
 import { NoticeProvider } from "../../app/notice";
 import { AskProvider } from "../../ui/Dialog";
 import type { Screen } from "./answers";
-import { draftOf } from "./editing";
+import { draftOf, rowDraftOf } from "./editing";
 import { listsFor, planAnswer, plannedAnswer, savedAnswer, screenAnswer } from "./invented";
 import { useDecide } from "./predetermination";
 import { usePredeterminations, useScreen } from "./reading";
@@ -282,6 +282,34 @@ test("rows of a saved plan go one by one with their versions, and the first refu
     ["DELETE", "/proctps/50", '"r50"'],
   ]);
   expect(screen.getByText(/The plan is signed. Nothing is saved/)).toBeTruthy();
+});
+
+test("rows that were saved without a number each have a key of their own, and nothing is ever sent for one", async () => {
+  const bare = (Descript: string, more = {}) => {
+    const { ProcTPNum: _, ...row } = savedAnswer(1, { Descript });
+    return { ...row, ...more } as ReturnType<typeof savedAnswer>;
+  };
+  const SavedRows = [bare("One"), bare("Two", { ProcTPNum: 0 }), savedAnswer(50)];
+  const keys = rowsOf(shown, planAnswer(4, "Saved", "Old", { SavedRows }), listsFor(), how, false).map(
+    (row) => row.key,
+  );
+  expect(keys).toEqual([-1, -2, 50]);
+  const result = await onPage(() => ({ ...useRowSaves(912), ...usePlanSaves(912) }));
+  let done: Promise<boolean> | undefined;
+  act(() => {
+    done = result.current.use.deleteRows(shown, [{ key: 50 }, { key: -1 }]);
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  expect(await act(async () => done)).toBe(false);
+  const [first] = SavedRows;
+  const changed = { ...rowDraftOf(first as (typeof SavedRows)[number]), Descript: "Another" };
+  expect(
+    await act(() => result.current.use.saveRow(shown, first as (typeof SavedRows)[number], changed)),
+  ).toMatchObject({
+    is: "refused",
+    title: "This row can't be changed",
+  });
+  expect(saves()).toEqual([]);
 });
 
 test("updating fees is asked first, and shows today", async () => {

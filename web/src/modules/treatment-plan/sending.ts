@@ -44,6 +44,7 @@ const words: Readonly<Record<string, readonly [title: string, text: string]>> = 
   unassigned_plan: ["This plan is only for procedures on no other plan", "It can't be renamed or deleted."],
   saved_plan: ["A saved plan is a record and does not change", "Select the active plan."],
   plan_saved: ["A saved plan is a record and does not change", "Select the active plan."],
+  no_number: ["This row can't be changed", "It was saved without a number of its own, so nothing was sent."],
   patient_missing: ["Selected patient has been deleted by another workstation.", ""],
   on_appointment: [
     "A procedure on an appointment stays on the active plan",

@@ -53,7 +53,7 @@ import { type Reading, refusalOf, useLists, usePlanRows, usePredeterminations, u
 import { labCase, planAppointment, plannedAlready, savedHeading, savedOtherwise } from "./requests";
 import { type ProcedureRow, rowsOf, sumOf, together } from "./rows";
 import { SavedRowPanel } from "./SavedRowPanel";
-import { useInStep, usePlanSaves, useReport, useRowSaves } from "./saves";
+import { numberless, useInStep, usePlanSaves, useReport, useRowSaves } from "./saves";
 import { appointmentsOf, scheduleOf, useAppointments } from "./scheduled";
 import { planChoices } from "./segments";
 import { versionOf } from "./sending";
@@ -261,6 +261,7 @@ function Everything({
   const openRow = ({ key }: ProcedureRow) => {
     if (!plan) return;
     if (isCurrent) void openPanel("procedure", { ProcNum: key });
+    else if (key <= 0) report(numberless());
     else
       void open(
         <SavedRowPanel {...{ PatNum, asOf, TreatPlanNum: plan.TreatPlanNum, ProcTPNum: key }} onClose={close} />,
