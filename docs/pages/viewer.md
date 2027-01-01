@@ -49,6 +49,7 @@ say which permission is missing.
 sharpen 20, smooth low). Then the practice's own.
 
 **Brightness and contrast of DICOM** are changed like those of any other image; presets, Reset and the key `O` don't touch its window, and the page says so there.
+One that has none yet gets its first ones from who opens it: [the first window](../image-viewer.md#the-first-window). That is no change that somebody made, so it needs no permission to change images, and `Ctrl+Z` doesn't take it back.
 
 **How Enhance works**
 

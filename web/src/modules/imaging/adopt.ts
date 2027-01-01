@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { ask } from "../../api/client";
 import { listOf } from "./changes/shown";
+import { giveWindows, needsWindow } from "./firstWindows";
 
 /** Once for each opening of the page, when its list is there. Nobody waits for it: the API looks through a folder, which can take long. */
 export function useAdopted(patNum: number): void {
@@ -15,10 +16,13 @@ export function useAdopted(patNum: number): void {
     isAsked.current = true;
     // It goes on when somebody leaves the page: what it files is filed.
     ask("adoptPatientFiles", { Body: { PatNum: patNum } }, { background: true, idempotencyKey: crypto.randomUUID() })
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         if (data.Items.length === 0 && data.CountRecategorized === 0) return;
         const { name, inputs } = listOf(patNum);
-        return memory.invalidateQueries({ queryKey: [name, inputs], exact: true });
+        const readAgain = () => memory.invalidateQueries({ queryKey: [name, inputs], exact: true });
+        await readAgain();
+        // Another look is another small picture.
+        if (await giveWindows(data.Items.filter(needsWindow).map(({ DocNum = 0 }) => DocNum))) await readAgain();
       })
       // Nobody has asked for it, and the next opening does it again.
       .catch(() => {});

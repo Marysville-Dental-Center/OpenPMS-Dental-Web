@@ -4,6 +4,7 @@ import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within }
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
 import { Frame } from "../../app/Frame";
+import { levelsOfWindow } from "../../ui/image-viewer/window";
 import { expectNoAxeFaults } from "../../ui/testing";
 import { begin } from "./made-up/answers.mjs";
 import {
@@ -82,7 +83,7 @@ const saves: { what: string; body: Record<string, unknown> }[] = [];
 const settings: unknown[] = [];
 /** What the page gives by itself and nobody has asked for: it may come at any time. */
 const byItself: { what: string; body: Record<string, unknown> }[] = [];
-const isByItself = (name: string) => /\/documents\/Adopt$|\/Thumbnail$|\/userodprefs\/Set$/.test(name);
+const isByItself = (name: string) => /\/documents\/Adopt$|\/Prepare$|\/Thumbnail$|\/userodprefs\/Set$/.test(name);
 const answers = begin({ patients, change: () => {} });
 
 /** Saves, and what only they need, as the made-up web server answers them. */
@@ -1028,6 +1029,45 @@ test("without the right everything of Enhance stays, moves nothing, and says wha
   expect(slider("Gamma").value).toBe("1");
   expect(saves).toEqual([]);
   await expectNoAxeFaults(main());
+});
+
+/** The images that got their first brightness and contrast, with what the page worked out. */
+const prepared = () =>
+  byItself.flatMap(({ what, body }) =>
+    what.endsWith("/Prepare") ? [{ docNum: Number(what.split("/")[2]), ...(body.Window as object) }] : [],
+  );
+
+test("an X-ray that came by the folder shows all its grays until its first brightness and contrast are given", async () => {
+  const unavailable = { status: 503, code: "unavailable" };
+  instead.set("/api/v1/documents/913014/Prepare", unavailable);
+  const tries = () => asked.filter((one) => one.endsWith("/Prepare")).length;
+  start("/patients/913/images?document=913001");
+  await waitFor(() => expect(tries()).toBe(1));
+  cleanup();
+
+  // Who opens it tries again, and hears nothing of it when it fails.
+  await enhance("/images/913014");
+  await waitFor(() => expect(tries()).toBe(2));
+  expect(slider("Contrast").value).toBe("0");
+  expect(screen.queryByRole("alert")).toBeNull();
+  cleanup();
+
+  instead.clear();
+  await enhance("/images/913014");
+  await waitFor(() => expect(slider("Contrast").value).not.toBe("0"));
+  const [given] = prepared() as { docNum: number; WindowingMin: number; WindowingMax: number }[];
+  const window = { min: given?.WindowingMin ?? 0, max: given?.WindowingMax ?? 0 };
+  expect(slider("Contrast").value).toBe(String(levelsOfWindow(window).contrast));
+  expect(screen.queryByRole("button", { name: /^Undo/ })?.getAttribute("aria-disabled")).not.toBe("false");
+  cleanup();
+  for (const docNum of [913014, 913001, 913003]) {
+    start(`/images/${docNum}`);
+    await screen.findByRole("application");
+    cleanup();
+  }
+  expect(prepared()).toHaveLength(1);
+  expect(tries()).toBe(3);
+  expect(saves).toEqual([]);
 });
 
 // ---- Flip, rotate, crop ----------------------------------------------------------------------------------------------------------------
@@ -2089,6 +2129,8 @@ test("files in the patient's folder come into the list, once for each opening an
     { what: "POST /documents/Adopt", body: { PatNum: 913 } },
   ]);
   expect(asked.indexOf("POST /api/v1/documents/Adopt")).toBeGreaterThan(asked.indexOf("GET /api/v1/imagesmodules/913"));
+  // The X-ray among them gets its first brightness and contrast without being opened.
+  await waitFor(() => expect(prepared().map(({ docNum }) => docNum)).toEqual([913014]));
 });
 
 test("when the folder can't be looked through nobody hears of it", async () => {
@@ -2640,6 +2682,7 @@ test("several files: what can't go says why, the category can be changed, and ea
   expect(records[1]).toMatchObject({ PrintHeading: true });
   expect(sent("POST /documents/Files").map(({ Extension }) => Extension)).toEqual([".pdf", ".dcm", ".txt"]);
   expect(lines()[0]).toMatch(/There.*number 912900/);
+  await waitFor(() => expect(prepared().map(({ docNum }) => docNum)).toEqual([912901]));
   // The last one is chosen, and the panel stays with what couldn't go.
   await waitFor(() => expect(brought()).toBe(912902));
   await expectNoAxeFaults();

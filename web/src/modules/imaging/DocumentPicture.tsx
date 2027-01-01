@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { prefOf, useLists } from "../../app/lists";
@@ -24,6 +24,7 @@ import { dayOf } from "./categories";
 import { crop, flip, isRectangle, type Lie, lieOf, rotate } from "./changes/lie";
 import { drawnFilters, isDicom } from "./changes/look";
 import styles from "./DocumentPicture.module.css";
+import { needsWindow } from "./firstWindows";
 import { useOpened } from "./full";
 import { lieInViewer, type Size } from "./layout";
 import type { MountPicture } from "./MountLayout";
@@ -212,12 +213,21 @@ function FirstLook({ view }: { view: View }) {
 
 function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
   const { view, enhancing, label, isSmall = false } = props;
-  const { shown: look, choose, blocked, isOriginal, toggleOriginal } = enhancing;
+  const { shown: look, choose, blocked, isOriginal, toggleOriginal, prepareWindow } = enhancing;
   const why = blockedText(blocked);
   const { filters } = look;
   const aids = useAids();
   const drawn = useMemo(() => drawnFilters(filters), [filters]);
   useKeys([{ keys: "O", does: "The image without what Enhance does, until the next click", run: toggleOriginal }]);
+
+  const { DocNum: docNum = 0 } = view.Document;
+  const isPrepared = useRef(false);
+  const isToPrepare = needsWindow(view.Document);
+  useEffect(() => {
+    if (!isToPrepare || isPrepared.current) return;
+    isPrepared.current = true;
+    void prepareWindow(docNum, image);
+  }, [isToPrepare, prepareWindow, docNum, image]);
 
   const turning = useTurning(view, enhancing, image);
   const { acts, menu } = usePictureMenu(props, turning);

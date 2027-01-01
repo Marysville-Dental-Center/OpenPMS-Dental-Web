@@ -2,6 +2,7 @@
 // Files go among a patient's images, one after the other (docs/pages/image-import.md). What is on its way stands here and not in the panel, which
 // goes while the details of one of them are open. After ControlImageDisplay.cs (ToolBarImportSingle, ToolBarImportMount, panelMain_DragDrop) and
 // ControlImages.cs (imageSelector_DragDropImport).
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ApiError, currentSession } from "../../api/client";
@@ -12,6 +13,9 @@ import { troubleOf, wordsFor } from "../../app/problems";
 import { isInDoubt } from "../../app/saving";
 import { type Doubt, type Incoming, useBring } from "./bring";
 import type { Definition } from "./categories";
+import { isDicom } from "./changes/look";
+import { listOf, viewOf } from "./changes/shown";
+import { giveWindows } from "./firstWindows";
 import { type Checked, check, type Given, readStore, type Store } from "./incoming";
 import type { PhotoLayout } from "./newMount";
 import { type Beside, useBeside } from "./useBeside";
@@ -104,6 +108,7 @@ const whyNone = (files: readonly Checked[], { takesFiles }: Store, into: Order["
 /** Null while others are still on their way. */
 export function useImport(patNum: number): (order: Order) => Batch | null {
   const tell = useTell();
+  const memory = useQueryClient();
   const inPractice = useInPractice();
   const timeAt = useTimeAt();
   const { bring, forget } = useBring();
@@ -135,6 +140,8 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
     const listeners = new Set<() => void>();
     /** Each file as it was begun, so that the next try goes on with the same one. */
     const begun = new Map<number, Incoming>();
+    /** X-rays in DICOM that are there and have no brightness and contrast yet. */
+    const withoutWindow: number[] = [];
 
     const show = (next: Shown) => {
       now = next;
@@ -173,6 +180,8 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
       if (!incoming) return put(at, { is: "here" });
       put(at, { is: "going" });
       const made = await bring(incoming);
+      // One by itself opens, and gets it there.
+      if (made.ok && isDicom(incoming.name) && (mount || given.length > 1)) withoutWindow.push(made.docNum);
       put(at, made.ok ? { is: "there", docNum: made.docNum } : { is: "failed", error: made.error, doubt: made.doubt });
     };
     /** The mount first, if it is a new one. Without it none of them can go, and all of them can be tried again. */
@@ -198,6 +207,11 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
       } else into.onMade(mount);
       return true;
     };
+    const prepare = async () => {
+      if (!(await giveWindows(withoutWindow.splice(0)))) return;
+      const screens = [listOf(patNum), ...(mount ? [viewOf({ patNum, mountNum: mount.mountNum })] : [])];
+      for (const { name, inputs } of screens) void memory.invalidateQueries({ queryKey: [name, inputs], exact: true });
+    };
     const nextOne = () => (now.is === "read" ? now.states.findIndex(({ is }) => is === "waiting") : -1);
     /** One after the other, also those that are asked for again meanwhile. */
     const send = async (which: readonly number[]) => {
@@ -218,6 +232,7 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
       } finally {
         isBusy.current = false;
       }
+      void prepare();
       if (isLeft) return afterwards(last);
       const { files, states } = now;
       const there = states.findLast((one) => one.is === "there");

@@ -105,7 +105,16 @@ const signatureFrom = (...points) => {
   return Buffer.concat([lock.update(points.map((one) => one.join(",")).join(";")), lock.final()]).toString("base64");
 };
 const signature = signatureFrom(...scribble, [0, 0], [30, 66], [320, 62]);
-const xray = { DocCategory: 102, ImgType: "Radiograph", ending: "dcm", width: 900, height: 700 };
+/** All grays show, and that is stored: whoever brought it in has worked out its first brightness and contrast. */
+const xray = {
+  DocCategory: 102,
+  ImgType: "Radiograph",
+  ending: "dcm",
+  width: 900,
+  height: 700,
+  WindowingMin: 0,
+  WindowingMax: 255,
+};
 const singles = [
   {
     ...xray,
@@ -209,8 +218,17 @@ const singles = [
     isInFolder: true,
     HasSmallPicture: false,
   },
+  {
+    ...xray,
+    width: 1800,
+    height: 1400,
+    WindowingMax: 0,
+    Description: "Scan_0043.dcm",
+    isInFolder: true,
+    HasSmallPicture: false,
+  },
 ];
-/** In the folder of this patient lies a file that nobody has recorded yet. */
+/** In the folder of this patient lie two files that nobody has recorded yet. */
 const withFile = 913;
 const slots = Array.from({ length: 18 }, (_, index) => ({
   MountItemNum: index + 1,
@@ -520,7 +538,8 @@ function draw(width, height, number) {
       const [u, v] = [x / width, y / height];
       const crown = Math.max(0, 1 - ((((u * 4) % 1) - 0.5) / 0.42) ** 2 - ((v - 0.66) / 0.24) ** 2);
       const value = 0.08 + 0.25 * v + 0.6 * Math.sqrt(crown) * (0.7 + 0.3 * Math.sin(number + u * 9));
-      points[y * width + x] = isInk(x, y) ? 1 : Math.min(0.97, value);
+      // The number isn't all of one gray, as that would be what most of the picture has.
+      points[y * width + x] = isInk(x, y) ? 1 - ((x + y) % 64) / 3200 : Math.min(0.97, value);
     }
   return points;
 }
@@ -857,6 +876,17 @@ export function savesOf({ patients, change }) {
       converted.add(DocNum);
       keep(DocNum, { Document: {} });
       tellDocument(DocNum);
+      return documentOf(DocNum, patients).Document;
+    },
+    "POST /documents/{}/Prepare": ({ nums: [DocNum], answer, given: { Window } }) => {
+      const { Document } = documentOf(DocNum, patients) ?? {};
+      if (!Document) throw refuse(404, "not_found", "There is no such document");
+      // Once, and only for DICOM.
+      if (Window && !Document.WindowingMax && Document.FileName.endsWith(".dcm")) {
+        keep(DocNum, { Document: Window });
+        tellDocument(DocNum);
+      }
+      answer.setHeader("ETag", versionOf(DocNum));
       return documentOf(DocNum, patients).Document;
     },
     "PUT /documents/{}/Thumbnail": ({ nums: [DocNum], request, given: { Picture } }) => {

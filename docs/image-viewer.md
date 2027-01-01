@@ -60,6 +60,18 @@ The rules are in `window.ts`, each with the file and function it comes from. In 
 The Windows app counts in 32-bit floats, the graphics card here in whole numbers, as a division of floats may come out differently on another card. Both give the same
 for every window and every sample of 8 to 16 bits: all 1.43 billion pairs were compared once, by a small program that isn't kept; the tests repeat it for some windows.
 
+## The first window
+
+A DICOM file says nothing of brightness and contrast that the practice's programs use. So each such image gets a first window, worked out from its own grays (`firstWindow.ts`), after the Windows app:
+
+1. Of 9 to 12 bits the points of each gray are counted, on the scale of 12 bits. The gray with the most points is left out when it is the black around the teeth, close to the end of the scale.
+2. From the gray with the most points of what is left it goes down, and up, to the first that fewer than 150 points have. Those are the two ends. With fewer bits it steps over the grays that no point can have.
+3. Of 8 bits, of more than 12, and where the two ends would be less than 20 apart on the scale of 0 to 255, as with a small image, all grays show.
+4. Of a negative `min` is the darker end too, and its black may be at the upper end.
+
+Who has the image first gives it (`prepareDocumentImage`), and the API keeps it only where there is none yet: after a file came by the patient's folder, after an import, or else when somebody opens the image.
+Nobody waits for it. When it can't be given, all grays show, and the next who opens the image tries again.
+
 ## The same filters
 
 `filters.ts` has them, after `ImageAdjust.cs` of the Windows app: the same order, the same rounding, and 32-bit floats where that has them.

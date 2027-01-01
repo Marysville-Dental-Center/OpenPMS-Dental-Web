@@ -4,6 +4,8 @@ import { useCallback } from "react";
 import type { Schemas } from "../../../api/types";
 import { useTell } from "../../../app/notice";
 import { useSave } from "../../../app/saving";
+import type { ViewerImage } from "../../../ui/image-viewer/image";
+import { giveWindow, needsWindow } from "../firstWindows";
 import { cropOf, type Size } from "../layout";
 import { isSameLie, type Lie, lieChange, lieOf, type Made, needsNewCrop, wayBack } from "./lie";
 import { inRow, type Outcome } from "./steps";
@@ -53,6 +55,17 @@ export function useLie({ memory, view, list, inTurn, refused, addStep }: Turns) 
     },
     [putDocument, refused, saveCrop],
   );
+  /** That of a DICOM image without one, from whoever opens it first. It is no step either, and what goes wrong is told to nobody. */
+  const prepareWindow = useCallback(
+    (docNum: number, pixels: ViewerImage) =>
+      inTurn(async () => {
+        const image = memory.image(docNum);
+        if (!image || !needsWindow(image.Document)) return;
+        const given = await giveWindow(docNum, pixels).catch(() => null);
+        if (given) await putDocument(docNum, given);
+      }),
+    [inTurn, memory, putDocument],
+  );
   const lie = useCallback(
     (docNum: number, make: (from: Lie) => Made, does: string, size: Size) => {
       const walkTo = async (start: Lie, changes: readonly DocumentChange[]): Promise<Outcome> => {
@@ -81,5 +94,5 @@ export function useLie({ memory, view, list, inTurn, refused, addStep }: Turns) 
     [change, inTurn, addStep, memory, renewCrop, tell],
   );
 
-  return { change, lie };
+  return { change, lie, prepareWindow };
 }

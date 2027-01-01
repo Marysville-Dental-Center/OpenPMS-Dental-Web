@@ -14,7 +14,7 @@ import { useTurns } from "./useTurns";
 export function useChanges(opened: Opened) {
   const turns = useTurns(opened);
   const { look, lookOfAll } = useLook(turns);
-  const { change, lie } = useLie(turns);
+  const { change, lie, prepareWindow } = useLie(turns);
   const slots = useSlots(turns, { change });
   const drawn = useDrawn(turns);
   const { steps, walk, isSaving } = turns;
@@ -26,5 +26,5 @@ export function useChanges(opened: Opened) {
     ...(canRedo ? [{ keys: "Ctrl+Y", does: `Redo: ${steps.undone[0]?.does}`, run: redo }] : []),
   ]);
 
-  return { look, lookOfAll, lie, ...slots, ...drawn, undo, redo, canUndo, canRedo, isSaving };
+  return { look, lookOfAll, lie, prepareWindow, ...slots, ...drawn, undo, redo, canUndo, canRedo, isSaving };
 }

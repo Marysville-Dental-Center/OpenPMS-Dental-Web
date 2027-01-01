@@ -135,6 +135,19 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       from OpenPmsDentalBusiness/Imaging/ImageAdjust.cs (StretchContrast) and
       OpenPmsDental/User Controls/ControlImageDisplay.cs (DrawViewingAids,
       panelMain_MouseWheel), the fork's own part, AGPL-3.0-or-later
+  web/src/ui/image-viewer/firstWindow.ts
+    the first window of a DICOM image
+      from OpenPmsDentalBusiness/Imaging/BitmapDicom.cs
+      (CalculateWindowingOnImport, GetWindowingMin, GetWindowingMax,
+      GetIndexForValue)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
+      from GetHistogramStep beside them, the fork's own part,
+      AGPL-3.0-or-later
+  web/src/modules/imaging/firstWindows.ts
+    when an image gets it
+      from OpenPmsDentalBusiness/Imaging/ImageStore.cs (GetFirstWindow,
+      SetDicomImportFields) and Api/Images/DocumentSaves.cs beside it
+      (PrepareWindow, Adopt), the fork's own part, AGPL-3.0-or-later
   web/src/ui/image-viewer/trial/proof.mjs (asWindowsApp) and
   web/src/ui/image-viewer/window.test.ts (withFloats)
       from the same functions, and from GetGrayBitsShown and ReadGray in

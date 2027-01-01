@@ -46,7 +46,7 @@ What the security log says is written by the API with the save.
 | One does | Permission | It asks or says | Saved with | Phase |
 |---|---|---|---|---|
 | Open the page | `ImagingModule` | The patient was deleted, or is archived and `ArchivedPatientSelect` is missing: says so and shows nobody | `getImagesModule`, which enters the opening in the log | 1 |
-| | | Nothing, also when it can't be done: the next opening does it again | Then, behind the open page, `adoptPatientFiles`, marked as something the page does by itself: files that somebody has put into the patient's folder come into the list, and what lies in a category that is gone into the first one | 4, built |
+| | | Nothing, also when it can't be done: the next opening does it again | Then, behind the open page, `adoptPatientFiles`, marked as something the page does by itself: files that somebody has put into the patient's folder come into the list, and what lies in a category that is gone into the first one. An X-ray in DICOM among them gets its [first brightness and contrast](../image-viewer.md#the-first-window) (`prepareDocumentImage`) | 4, built |
 | Choose an item | | "Document was previously deleted", "Mount was previously deleted": the list is read again | | 1 |
 | Open or close a category, width of the list | | Nothing. If it can't be kept, it lasts until the person logs off | `setUserOdPrefs`, a moment after the last change and marked as something the page does by itself: a row `ImageCategoryExpanded` for each open category, and `ImageSelectorWidth` | 4, built |
 | Move to another category | `ImageEdit` by date; signed: `SignedImageEdit` too | "Move to another category?", with the item and the category. Not into a hidden one. A mount goes with its images | `updateDocument` or `updateMount`, `Reason` `Category` | 4, built |
@@ -210,7 +210,6 @@ The page must never show one patient's image as another's. So it was decided:
 
 - **Videos:** which part plays is chosen in the Windows app (**Set start**, **Set end**), and so is **Save frame as photo**. The whole file comes before it plays, so a long film lets one wait. Tried with a made-up film in Chromium.
 - Other files aren't opened: one downloads them.
-- A DICOM file that came by the folder gets its first brightness and contrast (`prepareDocumentImage`) in the Windows app. Until then it is shown with its full range of grays.
 - Print, Export and Copy leave out what is drawn or found on an image, and say so first. An image of more than 4,096 points is made smaller for them; **Download** gives the file as it is stored.
 - All images and PDFs of a category in one print: the web server would have to join them in one PDF.
 - Printing was tried as far as the browser's print window, and its pages as a PDF; not on a printer.

@@ -47,8 +47,8 @@ their first bytes, begin ticked; others say that they are neither and can be tic
 does. Each one that is there leads to its image and has **Take back**. **Done** tells the page which came in, with their `DocNum`; when none did it
 is **Cancel**. Without `ImageCreate` the button **Import** names the permission.
 
-**DICOM:** such a file goes in as it is. The Windows app reads it at the import and keeps its first brightness and contrast (`WindowingMin`, `WindowingMax`) with the record; one that it can't read is taken all the same. Here they stay 0, until
-the Windows app works them out (`prepareDocumentImage`).
+**DICOM:** such a file goes in as it is. The Windows app reads it at the import and keeps its first brightness and contrast (`WindowingMin`, `WindowingMax`) with the record; one that it can't read is taken all the same. Here the page
+works them out from the same grays right after the file is there (`prepareDocumentImage`), behind the open page: [the first window](../image-viewer.md#the-first-window). Until then, and when it can't, all grays show.
 
 Each new document is entered in the log by the API. `FileKey`, made once for each file, makes it safe to send again. A file that was given but not recorded is taken back with `discardDocumentFile`, but not while nobody knows whether it was recorded.
 
