@@ -1,0 +1,194 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Clearinghouses, their payers and predeterminations: what the rules say, and the pages against the made-up ones.
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+import {
+  clearingFault,
+  clinicOf,
+  draftOf,
+  followUpFault,
+  followUpOf,
+  followUpTo,
+  idsIn,
+  orderOf,
+  type Payer,
+  payerBody,
+  payerChange,
+  payerDraft,
+  payerFault,
+  savingOf,
+  withBridge,
+} from "./insurance/clearing";
+import { openAt } from "./testing";
+
+giveSizes();
+
+const x12 = draftOf({
+  Description: "A",
+  Eformat: "x837D_5010_dental",
+  ISA05: "ZZ",
+  ISA07: "30",
+  ISA08: "AB",
+  ISA15: "P",
+  GS03: "AB",
+  LoginID: "me",
+});
+
+test("the fields of X12 are checked in the order of the window", () => {
+  const fault = (more: object, senders = {}) => clearingFault({ ...x12, ...more }, senders);
+  expect(fault({})).toBeNull();
+  expect(fault({ Description: "" })).toMatch(/Description/);
+  expect(fault({ ISA05: "99" })).toMatch(/ISA05 is not valid/);
+  expect(fault({ ISA15: "X" })).toMatch(/ISA15/);
+  expect(fault({ ISA16: "3G" })).toMatch(/Component element/);
+  expect(fault({ Eformat: "Renaissance", ISA05: "" })).toBeNull();
+  expect(fault({ CommBridge: "OpenPmsApi", Eformat: "x837D_4010" })).toMatch(/5010 claims only/);
+  expect(fault({}, { "0": true })).toMatch(/Sender TIN/);
+  const sender = { SenderTIN: "000000001", SenderName: "A", SenderTelephone: "555-555-0100" };
+  expect(fault(sender, { "0": true })).toMatch(/10 digits/);
+  expect(fault({ clinics: { 7: { ...clinicOf(x12, 7), ...sender } } }, { 7: true })).toMatch(/10 digits/);
+});
+
+test("only what was changed is sent, and a secret only when somebody touched it", () => {
+  expect(savingOf({ ...x12, ISA08: "CD" }, x12, 5)).toEqual({
+    ClearinghouseNum: 5,
+    Description: "A",
+    Eformat: "x837D_5010_dental",
+    ISA08: "CD",
+  });
+  expect(savingOf({ ...x12, Password: "" }, x12, 5)).toMatchObject({ Password: "" });
+  const fresh = savingOf(x12, draftOf({}), null);
+  expect(fresh).toMatchObject({ LoginID: "me", ModemPort: 0 });
+  expect(fresh).not.toHaveProperty("Password");
+  expect(fresh).not.toHaveProperty("ClearinghouseNum");
+  const own = { ...clinicOf(x12, 7), LoginID: "other" };
+  expect(savingOf({ ...x12, clinics: { 7: own } }, x12, 5).Clinics).toMatchObject([{ ClinicNum: 7, LoginID: "other" }]);
+});
+
+test("the connection to the API brings its own values", () => {
+  expect(withBridge({ ...x12, Eformat: "None", ISA05: "" }, "OpenPmsApi")).toMatchObject({
+    Eformat: "x837D_5010_dental",
+    ISA05: "ZZ",
+    ISA08: "OPENPMSAPI",
+    LoginID: "",
+    Password: "",
+  });
+  expect(withBridge(x12, "EDS")).toEqual({ ...x12, CommBridge: "EDS" });
+});
+
+const payer = {
+  PayerNum: 1,
+  Name: "A",
+  PayerIds: ["X1"],
+  CarrierNums: [],
+  Channels: [
+    { Channel: "Fax", State: "Ok", Transactions: [], FaxNumber: "+15555550123" },
+    { Channel: "Electronic", State: "Ok", Transactions: [] },
+  ],
+} as unknown as Payer;
+
+test("a payer can be reached, and with carriers the address is theirs", () => {
+  const first = payerDraft(payer, false);
+  expect(first).toMatchObject({ fax: "555-555-0123", isAutomatic: true, order: ["Electronic", "Fax"] });
+  expect(orderOf({ ...payer, ChannelOrder: ["Fax"] })).toEqual(["Fax", "Electronic"]);
+  expect([idsIn("a1, b2"), idsIn("a1,A1"), idsIn("a-1")]).toEqual([["a1", "b2"], null, null]);
+  const fresh = { ...payerDraft(undefined, false), Name: "B", ids: "X2" };
+  expect(payerFault(fresh, true)).toMatch(/needs a claims fax number/);
+  expect(payerFault({ ...fresh, fax: "555 555 0100" }, true)).toBeNull();
+  expect(payerFault({ ...fresh, Address: "1 Way" }, true)).toMatch(/mailing address/);
+  expect(payerFault({ ...fresh, CarrierNums: [3], Address: "1 Way" }, true)).toBeNull();
+  expect(payerBody({ ...fresh, CarrierNums: [3], Address: "1 Way", tax: "000000001" })).toMatchObject({
+    Address: null,
+    TaxId: null,
+  });
+  expect(payerChange({ ...first, isAutomatic: false, order: ["Fax", "Electronic"] }, first)).toEqual({
+    ElectronicClaims: "Held",
+    ChannelOrder: ["Fax", "Electronic"],
+  });
+});
+
+test("the follow-up keeps what the job has beside it", () => {
+  const settings = { PortionRiseTolerance: 25, Other: 1, Task: { TaskListNum: 4, PriorityDefNum: 9 } };
+  const draft = followUpOf(settings);
+  expect(draft).toMatchObject({ PortionRiseTolerance: "25.00", DaysBeforeAppointment: "2", TaskListNum: 4 });
+  expect(followUpTo(draft, settings)).toMatchObject({ Other: 1, Task: { TaskListNum: 4, PriorityDefNum: 9 } });
+  expect(followUpTo({ ...draft, TaskListNum: 0 }, settings).Task).toBeNull();
+  expect(followUpFault(draft)).toBeNull();
+  expect(followUpFault({ ...draft, AnswersNeeded: "0" })).toMatch(/1 to 200/);
+  expect(followUpFault({ ...draft, PortionRiseTolerance: "x" })).toMatch(/amount/);
+});
+
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const yes = async (name: string) =>
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name }));
+
+test("a clearinghouse: the password is never shown, and is replaced when one types", async () => {
+  const { last } = openAt("/setup/insurance/clearinghouses");
+  fireEvent.click(await screen.findByRole("button", { name: "Example Clearing" }));
+  const password = await screen.findByLabelText<HTMLInputElement>("Password");
+  expect(password.value).toBe("");
+  await screen.findByText("Saved, and never shown. Blank keeps it.");
+  await expectNoAxeFaults();
+  fireEvent.change(password, { target: { value: "made-up" } });
+  press("Save");
+  await waitFor(() =>
+    expect(last("POST /api/v1/clearinghouses/Save")?.body).toEqual({
+      ClearinghouseNum: 5901,
+      Description: "Example Clearing",
+      Eformat: "x837D_5010_dental",
+      Password: "made-up",
+    }),
+  );
+});
+
+test("the usual clearinghouse has the right format, and the API can take the claims", async () => {
+  const { last } = openAt("/setup/insurance/clearinghouses");
+  fireEvent.click(await screen.findByRole("button", { name: "What can be done with Sample Exchange" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Set Default: Dental" }));
+  await screen.findByText(/must first be set to a dental e-claim format/);
+  expect(last("POST /api/v1/preferences/Save")).toBeUndefined();
+  fireEvent.click(await screen.findByRole("switch", { name: /^Legacy Open Dental claims/ }));
+  await yes("Change it");
+  await waitFor(() => expect(last("PUT /api/v1/claims/Owner")?.body).toEqual({ LegacyProgram: false }));
+  await waitFor(() => expect(screen.queryByText("Automatic Report Settings")).toBeNull());
+  expect(screen.getByText("Claims")).toBeTruthy();
+});
+
+test("payers: claims are held again, and a new one needs a way", async () => {
+  const { last } = openAt("/setup/insurance/clearinghouse-payers", { has: ["CarrierEdit"] });
+  fireEvent.click(await screen.findByRole("switch", { name: "Send claims automatically: Sample Insurance" }));
+  await waitFor(() => expect(last("PUT /api/v1/clearinghouse/payers/{}")?.body).toEqual({ ElectronicClaims: "Held" }));
+  press("Add");
+  fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: "Trial Union" } });
+  await expectNoAxeFaults();
+  press("Save");
+  await screen.findByText(/needs a claims fax number or a claims mailing address/);
+  fireEvent.change(screen.getByLabelText(/^Payer IDs/), { target: { value: "TU1" } });
+  fireEvent.change(screen.getByLabelText(/^Claims fax number/), { target: { value: "555-555-0177" } });
+  press("Save");
+  await waitFor(() =>
+    expect(last("POST /api/v1/clearinghouse/payers")?.body).toMatchObject({
+      Name: "Trial Union",
+      PayerIds: ["TU1"],
+      FaxNumber: "+15555550177",
+    }),
+  );
+});
+
+test("predeterminations: the settings of the practice, and those of the server by their own right", async () => {
+  const { last } = openAt("/setup/insurance/predeterminations", { has: ["Setup", "WorkflowSetup"] });
+  const days = await screen.findByLabelText("Answers needed to measure");
+  await expectNoAxeFaults();
+  fireEvent.change(days, { target: { value: "6" } });
+  press("Save the follow-up");
+  await waitFor(() =>
+    expect(last("PUT /api/v1/workflow/jobs/{}")?.body).toMatchObject({
+      Settings: { AnswersNeeded: 6, Other: "stays" },
+    }),
+  );
+  fireEvent.change(screen.getByLabelText(/^Candidate procedure codes/), { target: { value: "EX501,EX999" } });
+  await screen.findByText("These procedure codes do not exist yet: EX999.");
+  openAt("/setup/insurance/predeterminations", { has: ["Setup"] });
+  await screen.findByText(/need the Workflow Setup permission/);
+});

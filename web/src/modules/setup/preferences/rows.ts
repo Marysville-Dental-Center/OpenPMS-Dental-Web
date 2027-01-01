@@ -46,8 +46,8 @@ export type Row =
   | (Common & { kind: "number"; min: number; max: number; add?: number; blank?: string; decimals?: number })
   /** `isLong`: as wide as the card, with so many lines. With one of them it is one line of text. */
   | (Common & { kind: "text"; letters?: number; maxLength?: number; isLong?: boolean; lines?: number })
-  /** With the day before it. Without `day`, the day of the change. */
-  | (Common & { kind: "time"; day?: string; mayBeBlank?: boolean })
+  /** With the day before it. Without `day`, the day of the change. `isPlain`: no day at all. */
+  | (Common & { kind: "time"; day?: string; mayBeBlank?: boolean; isPlain?: boolean })
   | (Common & { kind: "color" })
   /** A definition by its number. `none`: the words for 0, where there may be none. */
   | (Common & {
@@ -210,7 +210,7 @@ export function isSame(row: Row, one: string, other: string): boolean {
 
 export const minutesOf = (value: string): number | null => timeFrom(value.replace(" ", "T"));
 export const timeValue = (row: Extract<Row, { kind: "time" }>, minutes: number | null, today: string): string =>
-  minutes === null ? "" : `${row.day ?? today} ${timeTo(minutes)}`;
+  minutes === null ? "" : row.isPlain ? timeTo(minutes) : `${row.day ?? today} ${timeTo(minutes)}`;
 
 export const marksIn = (row: Extract<Row, { kind: "marks" }>, value: string): readonly string[] => {
   const words = value.split(",").map((one) => one.trim());

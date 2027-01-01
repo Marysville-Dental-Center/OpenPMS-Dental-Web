@@ -80,6 +80,7 @@ createCarrier
 createClaimPayment
 createClaimPaymentBatch
 createClaimsFromProcedures
+createClearinghousePayer
 createCommContact
 createCommContactPatient
 createCommNote
@@ -179,6 +180,7 @@ deleteClaimForm
 deleteClaimPayment
 deleteClaimWithProcedures
 deleteClockEvent
+deleteClearinghouse
 deleteCommlog
 deleteContact
 deleteCounty
@@ -316,11 +318,14 @@ getClaimHistory
 getClaimPaymentEdit
 getClaimsOwner
 getClaimsToSend
+getClearinghouse
 getClearinghouseDelivery
+getClearinghouseEdit
 getClearinghouseIntervention
 getClearinghouseMailingDocument
 getClinicWhole
 getClockEventTimecard
+getClearinghousePayer
 getCodeGroupsReset
 getCommCall
 getCommCallRecording
@@ -667,6 +672,7 @@ markClaimsPrinted
 markClearinghouseMailingMailed
 markClearinghouseMailingPrinted
 markCommContactNotAFit
+markElectIDsMedicaid
 markStatementMailingPrinted
 markTaskRead
 markTaskUnread
@@ -785,6 +791,7 @@ saveChartView
 saveClaimEdit
 saveClinic
 saveClaimForm
+saveClearinghouse
 saveDeposit
 saveEhrAmendmentFile
 saveEhrLab
@@ -830,6 +837,7 @@ setAppointmentField
 setAppointmentsPriority
 setChartViewOrder
 setClaimPaymentRowOrder
+setClaimsOwner
 setClinicPrefs
 setDefLinks
 setDefaultCardProcedures
@@ -898,6 +906,7 @@ updateCarrier
 updateClaimPayment
 updateClaimsCustomTracking
 updateClockEvent
+updateClearinghousePayer
 updateCommContact
 updateCommNote
 updateCommlog

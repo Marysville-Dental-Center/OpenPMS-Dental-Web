@@ -45,11 +45,14 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
   ],
   "setup-insurance": [
     "claim-forms",
+    "clearinghouse-payers",
+    "clearinghouses",
     "insurance-blue-book",
     "insurance-categories",
     "insurance-filing-codes",
     "insurance-verification",
     "payer-ids",
+    "predeterminations",
   ],
   "setup-chart": ["auto-codes", "code-groups", "procedure-buttons"],
 };
@@ -77,6 +80,15 @@ const partOf: Readonly<Record<string, string>> = {
 
 /** Windows that were opened from another one, and stand here beside their like. */
 const beside: Readonly<Record<string, readonly Entry[]>> = {
+  "Family / Insurance": [
+    {
+      name: "Clearinghouse Payers",
+      area: "Family / Insurance",
+      address: "/setup/insurance/clearinghouse-payers",
+      elsewhere: null,
+      isBuilt: true,
+    },
+  ],
   Account: [
     ...["Dunning Messages", "Electronic Billing"].map((name) => ({
       name,

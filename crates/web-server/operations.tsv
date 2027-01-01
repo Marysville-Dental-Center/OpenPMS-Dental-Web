@@ -80,6 +80,7 @@ POST	/carriers	createCarrier	save
 POST	/claimpayments	createClaimPayment	save
 POST	/claimpayments/Batch	createClaimPaymentBatch	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
+POST	/clearinghouse/payers	createClearinghousePayer	save
 POST	/comm/contacts	createCommContact	save
 POST	/comm/contacts/{ContactNum}/CreatePatient	createCommContactPatient	save
 POST	/comm/notes	createCommNote	save
@@ -179,6 +180,7 @@ DELETE	/claimforms/{ClaimFormNum}	deleteClaimForm	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
 DELETE	/clockevents/{ClockEventNum}	deleteClockEvent	save
+DELETE	/clearinghouses/{ClearinghouseNum}	deleteClearinghouse	save
 DELETE	/commlogs/{CommlogNum}	deleteCommlog	save
 DELETE	/contacts/{ContactNum}	deleteContact	save
 DELETE	/counties/{CountyNum}	deleteCounty	save
@@ -316,11 +318,14 @@ GET	/claims/History	getClaimHistory	read
 GET	/claimpayments/{ClaimPaymentNum}/Edit	getClaimPaymentEdit	read
 GET	/claims/Owner	getClaimsOwner	read
 GET	/claims/ToSend	getClaimsToSend	read
+GET	/clearinghouses/{ClearinghouseNum}	getClearinghouse	read
 GET	/clearinghouse/deliveries/{DeliveryNum}	getClearinghouseDelivery	read
+GET	/clearinghouses/{ClearinghouseNum}/Edit	getClearinghouseEdit	read
 GET	/clearinghouse/interventions/{InterventionNum}	getClearinghouseIntervention	read
 GET	/clearinghouse/mailings/{MailingNum}/document	getClearinghouseMailingDocument	read
 GET	/clinics/{ClinicNum}/Whole	getClinicWhole	read
 GET	/clockevents/Timecard	getClockEventTimecard	read
+GET	/clearinghouse/payers/{PayerNum}	getClearinghousePayer	read
 GET	/codegroups/Reset	getCodeGroupsReset	read
 GET	/comm/calls/{CallNum}	getCommCall	read
 GET	/comm/calls/{CallNum}/recording	getCommCallRecording	read
@@ -667,6 +672,7 @@ POST	/claims/Printed	markClaimsPrinted	save
 POST	/clearinghouse/mailings/{MailingNum}/MarkMailed	markClearinghouseMailingMailed	save
 POST	/clearinghouse/mailings/{MailingNum}/MarkPrinted	markClearinghouseMailingPrinted	save
 POST	/comm/inbox/{ContactNum}/NotAFit	markCommContactNotAFit	save
+POST	/electids/MarkMedicaid	markElectIDsMedicaid	save
 POST	/workflow/statementmailings/{MailingNum}/MarkPrinted	markStatementMailingPrinted	save
 POST	/tasks/{TaskNum}/MarkRead	markTaskRead	save
 POST	/tasks/{TaskNum}/MarkUnread	markTaskUnread	save
@@ -785,6 +791,7 @@ POST	/chartviews/Save	saveChartView	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
 POST	/clinics/Save	saveClinic	save
 POST	/claimforms/Save	saveClaimForm	save
+POST	/clearinghouses/Save	saveClearinghouse	save
 POST	/deposits/Save	saveDeposit	save
 POST	/ehramendments/{EhrAmendmentNum}/File	saveEhrAmendmentFile	file
 POST	/ehrlabs/Save	saveEhrLab	save
@@ -830,6 +837,7 @@ POST	/appointments/{AptNum}/SetField	setAppointmentField	save
 POST	/appointments/SetPriority	setAppointmentsPriority	save
 POST	/chartviews/SetOrder	setChartViewOrder	save
 POST	/claimpayments/{ClaimPaymentNum}/PaymentRows	setClaimPaymentRowOrder	save
+PUT	/claims/Owner	setClaimsOwner	save
 POST	/clinicprefs/Set	setClinicPrefs	save
 POST	/deflinks/Set	setDefLinks	save
 POST	/creditcards/DefaultProcedures	setDefaultCardProcedures	save
@@ -898,6 +906,7 @@ PUT	/carriers/{CarrierNum}	updateCarrier	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 POST	/claims/CustomTracking	updateClaimsCustomTracking	save
 PUT	/clockevents/{ClockEventNum}	updateClockEvent	save
+PUT	/clearinghouse/payers/{PayerNum}	updateClearinghousePayer	save
 PUT	/comm/contacts/{ContactNum}	updateCommContact	save
 PUT	/comm/notes/{NoteNum}	updateCommNote	save
 PUT	/commlogs/{CommlogNum}	updateCommlog	save

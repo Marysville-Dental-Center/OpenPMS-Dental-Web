@@ -6,19 +6,25 @@ import { Where } from "../../../app/NotBuilt";
 import { BlueBookPage } from "../insurance/BlueBookPage";
 import { Categories } from "../insurance/Categories";
 import { ClaimForms } from "../insurance/ClaimForms";
+import { Clearinghouses } from "../insurance/Clearinghouses";
 import { FilingCodes } from "../insurance/FilingCodes";
 import { PayerIds } from "../insurance/PayerIds";
+import { Payers } from "../insurance/Payers";
+import { Predeterminations } from "../insurance/Predeterminations";
 import { verificationPage } from "../insurance/pages";
 import { SettingsPage } from "../preferences/SettingsPage";
 import { SetupFrame } from "../SetupFrame";
 
 const pages: Readonly<Record<string, ComponentType>> = {
   "claim-forms": ClaimForms,
+  "clearinghouse-payers": Payers,
+  clearinghouses: Clearinghouses,
   "insurance-blue-book": BlueBookPage,
   "insurance-categories": Categories,
   "insurance-filing-codes": FilingCodes,
   "insurance-verification": () => <SettingsPage page={verificationPage} where="Setup > Family / Insurance" />,
   "payer-ids": PayerIds,
+  predeterminations: Predeterminations,
 };
 
 export default function SetupInsurance({ page = "insurance-categories" }: PageProps) {
