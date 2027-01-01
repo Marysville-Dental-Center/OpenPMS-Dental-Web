@@ -5,7 +5,7 @@
 
 What the practice's addresses have received and sent: read, answer, file under a patient, hide, search. One message opens in the panel [E-mail](email-compose.md), beside the list.
 
-**Status.** 2027-01-01. Built, but for the files for a patient's images, which are planned. Read in the Windows app at `87620d5e0d`, version 1.0.4.
+**Status.** 2027-01-01. Built. Read in the Windows app at `87620d5e0d`, version 1.0.4.
 
 ## What it shows
 
@@ -46,12 +46,13 @@ everywhere ([web-server.md](../web-server.md)).
 
 New: in the Windows app one opens the file, saves it on the computer and imports it from there.
 
-- **Save to Images** stands below the attachments of a received message in the panel. All pictures and PDFs are ticked, others can be; a signature isn't offered. So five photos that a patient has sent are one step.
-- **The patient** is the one of the message and is named. Without one it is chosen here, and "File the e-mail under this patient too" is ticked.
+- **Save to Images** stands below the attachments of a received message in the panel. All pictures and PDFs are ticked, others can be, but no programs; a signature isn't offered. So five photos
+  that a patient has sent are one step. The attachments are read only when one presses it.
+- **The patient** is the one of the message and is named. Without one it is chosen here, and "File the e-mail under this patient too" is ticked. **Continue** files it, before any file goes; if that is refused, none goes.
 - **The category** is one for all, the usual one of [new images](image-import.md#what-a-new-item-gets). The date is that of the message; the description is the file's name, and can be changed.
 - **Each file by itself**, as in [Import](image-import.md#what-it-checks-asks-and-saves): what is there says so and leads to the image, one that failed says why and can be tried again with the same key, and one of which nobody knows
   isn't sent again.
-- What a file is, its first bytes say and not its name. A file whose name doesn't fit them isn't ticked, and says so.
+- What a file is, its first bytes say and not its name ([files of another page](image-import.md#what-it-checks-asks-and-saves)). The part is Imaging's, so the rules are the same as everywhere.
 - It needs `ImageCreate`. The message keeps its attachments.
 
 ## Operations

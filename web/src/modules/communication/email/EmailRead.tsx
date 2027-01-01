@@ -31,6 +31,7 @@ import {
   forwardOf,
   isFailedDirect,
   isReceived,
+  isSignature,
   isWebMail,
   othersOf,
   replyTo,
@@ -39,6 +40,7 @@ import {
 } from "./message";
 import type { Stored } from "./outbox";
 import { hiddenText } from "./places";
+import { SaveToImages } from "./SaveToImages";
 import { ShowIn } from "./ShowIn";
 import { readable } from "./text";
 import { later, wordsOf } from "./words";
@@ -117,6 +119,7 @@ export function EmailRead({
   const write = (start: Draft, MsgType: "Reply" | "Forward") =>
     onWrite({ ...start, from: mine?.EmailAddressNum ?? null }, MsgType);
   const isEncrypted = SentOrReceived === "ReceivedEncrypted";
+  const attaches = files.filter((one) => !isSignature(one));
   const noAnswer = !isReceived(message)
     ? "Only for a message that was received."
     : isWebMail(message)
@@ -150,13 +153,17 @@ export function EmailRead({
     if (why) setWrong(why);
     else go();
   }, []);
-  const file = async (to: number) => {
+  const file = async (to: number): Promise<boolean> => {
     setWrong(null);
     const screens = screensNow(memory, ["searchEmailMessages", "getEmailMessage"]);
     const moved = await move({ Path: { EmailMessageNum }, Body: { PatNum: to } }, { screens });
     setFiling(false);
-    if (!moved.ok) return setWrong(`Not moved. ${wordsOf(moved.error)}`);
+    if (!moved.ok) {
+      setWrong(`Not moved. ${wordsOf(moved.error)}`);
+      return false;
+    }
     tell({ kind: "done", text: "Email messages moved successfully: 1" });
+    return true;
   };
   const copy = draftOf(message, files, from?.EmailAddressNum ?? null);
 
@@ -270,6 +277,9 @@ export function EmailRead({
           {text || "Without text"}
         </section>
         <Attached files={files} />
+        {isReceived(message) && !isEncrypted && attaches.length > 0 && (
+          <SaveToImages attaches={attaches} date={message.MsgDateTime ?? ""} PatNum={PatNum} onFile={file} />
+        )}
       </div>
       {isFiling && (
         <ChangePatient

@@ -156,6 +156,7 @@ beforeEach(() => {
     };
     asked.push(one);
     const given = await answer(one);
+    if (given instanceof Response) return given;
     const [status, said] = Array.isArray(given)
       ? [given[0], { type: "about:blank", title: "No", status: given[0], code: given[1] }]
       : [200, given];
@@ -621,4 +622,44 @@ test("New E-mail is to nobody yet, from the address that is open", async () => {
   expect(beside.getByText(/lab@example\.com/)).toBeTruthy();
   // No patient is asked for, as there is none.
   expect(asked.some(({ name }) => /^GET \/patients\//.test(name))).toBe(false);
+});
+
+test("the files of one without a patient go on to the images of whom one chooses, and the message is filed there", async () => {
+  granted = ["EmailSend", "ImageCreate"];
+  files = [
+    { EmailAttachNum: 1, DisplayedFileName: "Smile.jpg" },
+    { EmailAttachNum: 2, DisplayedFileName: "smime.p7s" },
+  ];
+  instead = ({ name }) =>
+    name === "GET /emailattaches/1/File"
+      ? new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 0]), { headers: { "Content-Type": "image/jpeg" } })
+      : name === "GET /documents/Store"
+        ? { Kind: "Folder", AcceptsFiles: true, IsAvailable: true }
+        : undefined;
+  await open();
+  await press("Photos");
+  const beside = within(await screen.findByRole("complementary", { name: "Photos" }));
+  await click(await beside.findByRole("button", { name: "Save to Images" }));
+  await click(beside.getByRole("combobox", { name: "Patient" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Search Patient" }), { target: { value: "Demo" } });
+  await click(await screen.findByRole("option", { name: /Demo, Ines/ }));
+  await click(beside.getByRole("button", { name: "Continue" }));
+  // The message comes anew with its patient, and what was begun stays.
+  expect(await beside.findByText("Demo, Ines")).toBeTruthy();
+  expect(await beside.findByText(/^For Demo, Ines/, undefined, { timeout: 15_000 })).toBeTruthy();
+  expect(saves().at(-1)).toMatchObject({ name: "POST /emailmessages/5/Patient", body: { PatNum: 912 } });
+  expect(await beside.findByRole("button", { name: "Import 1 file" })).toBeTruthy();
+  expect(asked.filter(({ name }) => name.endsWith("/File")).map(({ name }) => name)).toEqual([
+    "GET /emailattaches/1/File",
+  ]);
+}, 30_000);
+
+test("a signature alone is nothing for the images", async () => {
+  files = [{ EmailAttachNum: 2, DisplayedFileName: "smime.p7s" }];
+  await open();
+  await press("Crown");
+  const beside = within(await screen.findByRole("complementary", { name: "Crown" }));
+  await beside.findByRole("button", { name: "Reply" });
+  expect(of("GET /emailattaches")).toHaveLength(1);
+  expect(beside.queryByRole("button", { name: "Save to Images" })).toBeNull();
 });

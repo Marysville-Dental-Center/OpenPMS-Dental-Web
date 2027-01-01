@@ -53,6 +53,28 @@ export const opened = [
     ],
   },
   {
+    name: "Files of an e-mail for the patient's images",
+    address: "/email",
+    steps: [
+      pressRow("Re: Statement"),
+      click("aside button", "Save to Images"),
+      `(() => {
+        const one = [...document.querySelectorAll("aside button")].find((b) => b.textContent === "Import 1 file");
+        one?.scrollIntoView({ block: "center" });
+        return Boolean(one);
+      })()`,
+    ],
+  },
+  {
+    name: "Whose files those of an e-mail are",
+    address: "/email",
+    steps: [
+      pressRow("Photos before the visit"),
+      click("aside button", "Save to Images"),
+      `Boolean([...document.querySelectorAll("aside button")].find((b) => b.textContent === "Continue"))`,
+    ],
+  },
+  {
     name: "Sending on an e-mail",
     address: "/patients/912/communication",
     steps: [
