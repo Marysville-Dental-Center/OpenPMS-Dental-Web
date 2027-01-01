@@ -356,3 +356,69 @@ button.word:hover {
     max-height: 14rem;
   }
 }
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: var(--space-2);
+}
+
+.step,
+.provider {
+  width: 1.5rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--accent-subtle);
+  color: var(--text-on-face);
+  cursor: pointer;
+}
+
+.provider {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+/* A few codes or records, each with its button */
+.some {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.some ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.some li > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.some ul:not(.picks) > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+}
+
+.beside {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-4);
+}
+
+.swatch {
+  display: inline-block;
+  width: 1.5rem;
+  height: 0.5rem;
+  border-radius: 3px;
+}

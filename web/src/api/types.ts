@@ -672,6 +672,7 @@ export interface Operations {
   createAppointmentRule: { Body: Schemas["AppointmentRuleCreate"]; Answer: Schemas["AppointmentRule"] };
   createAppointmentType: { Body: Schemas["AppointmentTypeCreate"]; Answer: Schemas["AppointmentType"] };
   createApptFieldDef: { Body: Schemas["ApptFieldDefCreate"]; Answer: Schemas["ApptFieldDef"] };
+  createBillingStatements: { Body: Schemas["WorkflowStatementBillingOptions"]; Answer: Schemas["WorkflowStatementRun"] };
   createClaimPayment: { Body: Schemas["ClaimPaymentToCreate"]; Answer: Schemas["ClaimPayment"] };
   createClaimsFromProcedures: { Body: { PatNum: number; ProcNums: Array<number>; ClaimType: "P" | "S" | "PreAuth" | "Med" | "Other"; PlanNum?: number | null; InsSubNum?: number | null; PatRelat?: string | null; HasPriClaim?: boolean; HasSecClaim?: boolean; HasTertiaryClaim?: boolean; Source?: "Account" | "TreatPlan" | "ProcNotBilled" | "OrthoAuto" | "RepeatCharge"; IsTickedByProvider?: boolean; PatPlanNum?: number | null; OrthoDateBanding?: string | null; OrthoMonthsTreat?: number | null; Step?: "Lead" | "Others"; LeadClaimNum?: number | null; PickMedicalClaim?: boolean; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["ClaimCreateResult"] };
   createCommlog: { Body: Schemas["CommlogNew"]; Answer: Schemas["Commlog"] };
@@ -718,6 +719,7 @@ export interface Operations {
   deleteEhrMeasureEvent: { Path: { EhrMeasureEventNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEobAttach: { Path: { EobAttachNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteDefinition: { Path: { DefNum: number }; Query?: { Confirm?: Array<"auto_notes_uncategorized"> }; Answer: undefined };
+  deleteEobAttach: { Path: { EobAttachNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEra: { Path: { EtransNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteFamilyHealth: { Path: { FamilyHealthNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Answer: undefined };
@@ -860,6 +862,7 @@ export interface Operations {
   listSnomeds: { Query?: { Offset?: number; Limit?: number; SnomedCode?: string; Search?: string; SnomedCodes?: Array<string> }; Answer: Schemas["SnomedList"] };
   listStatementMailings: { Query?: { State?: Schemas["WorkflowStatementMailingState"]; ClinicNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowStatementMailingList"] };
   listRecallTypes: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["RecallTypeList"] };
+  listStatementMailings: { Query?: { State?: Schemas["WorkflowStatementMailingState"]; ClinicNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowStatementMailingList"] };
   listTaskListCounts: { Query?: { Parent?: number; Trunk?: "Main" | "Subscribed" | "Repeating" | "Day" | "Week" | "Month"; Date?: string; TaskType?: "Normal" | "Reminder" | "All"; UserNum?: number; TopTaskListNum?: number; ClinicNum?: number; IncludeArchived?: boolean }; Answer: Schemas["TaskListCountList"] };
   listTaskSubscriptions: { Query?: { Offset?: number; Limit?: number; UserNum?: number; TaskListNum?: number; TaskNum?: number }; Answer: Schemas["TaskSubscriptionList"] };
   listTasks: { Query?: { Offset?: number; Limit?: number; TaskListNum?: number; TaskStatus?: Schemas["TaskStatusEnum"]; ObjectType?: Schemas["TaskObjectType"]; KeyNum?: number; UserNum?: number; IsRepeating?: boolean; DateType?: Schemas["TaskDateType"]; PriorityDefNum?: number; Category?: number; ReminderGroupId?: string; IncludeSubLists?: boolean; ExcludeDone?: boolean; DateStart?: string; DateEnd?: string; KeyNums?: Array<number>; DateTaskStart?: string; DateTaskEnd?: string; DateTimeFinishedStart?: string; DescriptContains?: string; HasNotes?: boolean; TaskNums?: Array<number> }; Answer: Schemas["TaskPage"] };
@@ -970,8 +973,8 @@ export interface Operations {
   updateProcTP: { Path: { ProcTPNum: number }; Body: Schemas["ProcTPUpdate"]; Answer: Schemas["ProcTP"] };
   updateProcedureGroupNote: { Path: { ProcNum: number }; Body: Schemas["ProcedureGroupNoteSave"]; Answer: Schemas["ProcedureGroupNote"] };
   updateProcedures: { Body: { ProcNums: Array<number>; ProcDate?: string; ProvNum?: number; ClinicNum?: number; Source?: "EditAll" | "EditClaim"; PlaceService?: Schemas["PlaceOfService"]; Prosthesis?: "I" | "R"; DateOriginalProsth?: string | null; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
-  updateStatements: { Body: { StatementNums: Array<number>; Changes: Schemas["StatementsChange"] }; Answer: Schemas["StatementsUpdated"] };
   updateRecallType: { Path: { RecallTypeNum: number }; Body: Schemas["RecallTypeUpdate"]; Answer: Schemas["RecallType"] };
+  updateStatements: { Body: { StatementNums: Array<number>; Changes: Schemas["StatementsChange"] }; Answer: Schemas["StatementsUpdated"] };
   updateTask: { Path: { TaskNum: number }; Body: Schemas["TaskChange"]; Answer: Schemas["TaskSaved"] };
   updateTaskAttachment: { Path: { TaskAttachmentNum: number }; Body: Schemas["TaskAttachmentUpdate"]; Answer: Schemas["TaskAttachment"] };
   updateTaskList: { Path: { TaskListNum: number }; Body: Schemas["TaskListUpdate"]; Answer: Schemas["TaskListSaved"] };
@@ -1012,6 +1015,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createAppointmentRule: ["POST", "/appointmentrules"],
   createAppointmentType: ["POST", "/appointmenttypes"],
   createApptFieldDef: ["POST", "/apptfielddefs"],
+  createBillingStatements: ["POST", "/workflow/statements/Create"],
   createClaimPayment: ["POST", "/claimpayments"],
   createClaimsFromProcedures: ["POST", "/claims/FromProcedures"],
   createCommlog: ["POST", "/commlogs"],
@@ -1058,6 +1062,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteEhrMeasureEvent: ["DELETE", "/ehrmeasureevents/{EhrMeasureEventNum}"],
   deleteEobAttach: ["DELETE", "/eobattaches/{EobAttachNum}"],
   deleteDefinition: ["DELETE", "/definitions/{DefNum}"],
+  deleteEobAttach: ["DELETE", "/eobattaches/{EobAttachNum}"],
   deleteEra: ["POST", "/etranss/{EtransNum}/DeleteEra"],
   deleteFamilyHealth: ["DELETE", "/familyhealths/{FamilyHealthNum}"],
   deleteImageAdjustPreset: ["DELETE", "/imageadjustpresets/{ImageAdjustPresetNum}"],
@@ -1200,6 +1205,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listSnomeds: ["GET", "/snomeds"],
   listStatementMailings: ["GET", "/workflow/statementmailings"],
   listRecallTypes: ["GET", "/recalltypes"],
+  listStatementMailings: ["GET", "/workflow/statementmailings"],
   listTaskListCounts: ["GET", "/tasklists/Counts"],
   listTaskSubscriptions: ["GET", "/tasksubscriptions"],
   listTasks: ["GET", "/tasks"],
@@ -1310,8 +1316,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateProcTP: ["PUT", "/proctps/{ProcTPNum}"],
   updateProcedureGroupNote: ["POST", "/procedurelogs/{ProcNum}/GroupNote"],
   updateProcedures: ["POST", "/procedurelogs/EditAll"],
-  updateStatements: ["POST", "/statements/UpdateMany"],
   updateRecallType: ["PUT", "/recalltypes/{RecallTypeNum}"],
+  updateStatements: ["POST", "/statements/UpdateMany"],
   updateTask: ["PUT", "/tasks/{TaskNum}"],
   updateTaskAttachment: ["PUT", "/taskattachments/{TaskAttachmentNum}"],
   updateTaskList: ["PUT", "/tasklists/{TaskListNum}"],

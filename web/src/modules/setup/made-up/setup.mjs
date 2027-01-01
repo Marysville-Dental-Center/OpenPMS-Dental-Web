@@ -14,6 +14,20 @@ const def = (DefNum, Category, ItemName, ItemValue = "", color = 0, more = {}) =
   ...more,
 });
 
+const type = (AppointmentTypeNum, AppointmentTypeName, color, Pattern, CodeStr, more) => ({
+  AppointmentTypeNum,
+  AppointmentTypeName,
+  AppointmentTypeColor: color && color - 0x1000000,
+  ItemOrder: AppointmentTypeNum - 81,
+  IsHidden: false,
+  Pattern,
+  CodeStr,
+  CodeStrRequired: "",
+  RequiredProcCodesNeeded: "None",
+  BlockoutTypes: "",
+  ...more,
+});
+
 export function makeSetup() {
   const lists = {
     Defs: [
@@ -33,6 +47,20 @@ export function makeSetup() {
       def(3302, "AutoNoteCats", "Large ones", "3301"),
       def(3401, "MiscColors", "Coverage of the family", "", 0xe6eefc),
       def(3501, "OperatoryTypes", "Hygiene"),
+    ],
+    Prefs: [["AppointmentTimeIncrement", "10"]].map(([PrefName, ValueString], at) => ({
+      PrefNum: 8800 + at,
+      PrefName,
+      ValueString,
+      Comments: "",
+    })),
+    AppointmentRules: [
+      { AppointmentRuleNum: 51, RuleDesc: "One laser", CodeStart: "EX001", CodeEnd: "EX002", IsEnabled: true },
+      { AppointmentRuleNum: 52, RuleDesc: "One scanner", CodeStart: "EX008", CodeEnd: "EX008", IsEnabled: false },
+    ],
+    ApptFieldDefs: [
+      { ApptFieldDefNum: 61, FieldName: "Needs a ride", FieldType: "PickList", PickList: "Yes\r\nNo", ItemOrder: 0 },
+      { ApptFieldDefNum: 62, FieldName: "Interpreter", FieldType: "Text", PickList: "", ItemOrder: 1 },
     ],
     ForkSettings: [{ SettingKey: "ClaimAttachImageCats", SettingValue: "3203" }],
     Operatories: [
@@ -58,6 +86,15 @@ export function makeSetup() {
       OperatoryType: null,
       ...more,
     })),
+  };
+  const types = {
+    Items: [
+      type(81, "New patient", 0x1d5bdb, "/XXXXXXXXXX/", "EX012"),
+      type(82, "Cleaning", 0x1a7a45, "", "EX004", { CodeStrRequired: "EX004", RequiredProcCodesNeeded: "All" }),
+      type(83, "Long session (old)", 0, "", "", { IsHidden: true }),
+    ],
+    AppointmentTypeShowPrompt: false,
+    AppointmentTypeShowWarning: true,
   };
   let next = 9000;
   let version = 1;
@@ -132,6 +169,23 @@ export function makeSetup() {
       lists.Operatories = Items.map((one, ItemOrder) => ({ ...one, ItemOrder }));
       touch("operatories all");
       return wholeOperatories();
+    },
+    ...table("appointmentrules", "AppointmentRules", "AppointmentRuleNum"),
+    ...table("apptfielddefs", "ApptFieldDefs", "ApptFieldDefNum", { PickList: "" }),
+    "POST /api/v1/apptfielddefs/Reorder": (_user, { Items }) => {
+      for (const { ApptFieldDefNum, ItemOrder } of Items)
+        lists.ApptFieldDefs.find((one) => one.ApptFieldDefNum === ApptFieldDefNum).ItemOrder = ItemOrder;
+    },
+    "GET /api/v1/appointmenttypes/All": () => ({ ...types }),
+    "PUT /api/v1/appointmenttypes": (_user, { Items, ...prompts }, _number, ifMatch) => {
+      check("appointmenttypes all", ifMatch);
+      types.Items = Items.map(({ UpdateFutureAppointmentColor: _, ...one }, ItemOrder) => {
+        next += 1;
+        return { ...one, ItemOrder, AppointmentTypeNum: one.AppointmentTypeNum ?? next };
+      });
+      Object.assign(types, prompts);
+      touch("appointmenttypes all");
+      return { ...types };
     },
     "POST /api/v1/operatories/{}/UpdateProviders": () => ({ AptNumsChanged: [71, 72], AptNumsSkipped: [] }),
     "POST /api/v1/operatories/Merge": (_user, { OperatoryNumInto, OperatoryNums }) => {

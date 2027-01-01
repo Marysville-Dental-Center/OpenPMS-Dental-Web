@@ -25,6 +25,7 @@ POST	/workflow/statements/Create	createBillingStatements	save
 POST	/appointmentrules	createAppointmentRule	save
 POST	/appointmenttypes	createAppointmentType	save
 POST	/apptfielddefs	createApptFieldDef	save
+POST	/workflow/statements/Create	createBillingStatements	save
 POST	/claimpayments	createClaimPayment	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
 POST	/commlogs	createCommlog	save
@@ -71,6 +72,7 @@ DELETE	/diseases/{DiseaseNum}	deleteDisease	save
 DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
 DELETE	/eobattaches/{EobAttachNum}	deleteEobAttach	save
 DELETE	/definitions/{DefNum}	deleteDefinition	save
+DELETE	/eobattaches/{EobAttachNum}	deleteEobAttach	save
 POST	/etranss/{EtransNum}/DeleteEra	deleteEra	save
 DELETE	/familyhealths/{FamilyHealthNum}	deleteFamilyHealth	save
 DELETE	/imageadjustpresets/{ImageAdjustPresetNum}	deleteImageAdjustPreset	save
@@ -213,6 +215,7 @@ GET	/rxnorms	listRxNorms	read
 GET	/snomeds	listSnomeds	read
 GET	/workflow/statementmailings	listStatementMailings	read
 GET	/recalltypes	listRecallTypes	read
+GET	/workflow/statementmailings	listStatementMailings	read
 GET	/tasklists/Counts	listTaskListCounts	read
 GET	/tasksubscriptions	listTaskSubscriptions	read
 GET	/tasks	listTasks	read
@@ -323,8 +326,8 @@ PUT	/popups/{PopupNum}	updatePopup	save
 PUT	/proctps/{ProcTPNum}	updateProcTP	save
 POST	/procedurelogs/{ProcNum}/GroupNote	updateProcedureGroupNote	save
 POST	/procedurelogs/EditAll	updateProcedures	save
-POST	/statements/UpdateMany	updateStatements	save
 PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save
+POST	/statements/UpdateMany	updateStatements	save
 PUT	/tasks/{TaskNum}	updateTask	save
 PUT	/taskattachments/{TaskAttachmentNum}	updateTaskAttachment	save
 PUT	/tasklists/{TaskListNum}	updateTaskList	save

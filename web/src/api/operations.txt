@@ -25,6 +25,7 @@ createBillingStatements
 createAppointmentRule
 createAppointmentType
 createApptFieldDef
+createBillingStatements
 createClaimPayment
 createClaimsFromProcedures
 createCommlog
@@ -71,6 +72,7 @@ deleteDisease
 deleteEhrMeasureEvent
 deleteEobAttach
 deleteDefinition
+deleteEobAttach
 deleteEra
 deleteFamilyHealth
 deleteImageAdjustPreset
@@ -213,6 +215,7 @@ listRxNorms
 listSnomeds
 listStatementMailings
 listRecallTypes
+listStatementMailings
 listTaskListCounts
 listTaskSubscriptions
 listTasks
@@ -323,8 +326,8 @@ updatePopup
 updateProcTP
 updateProcedureGroupNote
 updateProcedures
-updateStatements
 updateRecallType
+updateStatements
 updateTask
 updateTaskAttachment
 updateTaskList

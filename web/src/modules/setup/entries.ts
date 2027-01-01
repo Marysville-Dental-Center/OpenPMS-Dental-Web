@@ -19,7 +19,7 @@ export interface Entry {
 
 /** Places with many pages, of which only these are here. The others say where they are in the Windows app. */
 export const pagesHere: Readonly<Record<string, readonly string[]>> = {
-  "setup-appointments": ["operatories"],
+  "setup-appointments": ["appointment-field-defs", "appointment-rules", "appointment-types", "operatories"],
 };
 
 const isHere = (place: string, address: string | null): boolean => {

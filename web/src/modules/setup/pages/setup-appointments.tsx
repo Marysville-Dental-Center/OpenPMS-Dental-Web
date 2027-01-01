@@ -3,10 +3,16 @@
 import type { ComponentType } from "react";
 import type { PageProps } from "../../../app/built";
 import { Where } from "../../../app/NotBuilt";
+import { AppointmentRules } from "../AppointmentRules";
+import { AppointmentTypes } from "../AppointmentTypes";
+import { ApptFieldDefs } from "../FieldDefs";
 import { Operatories } from "../Operatories";
 import { SetupFrame } from "../SetupFrame";
 
 const pages: Readonly<Record<string, ComponentType>> = {
+  "appointment-field-defs": ApptFieldDefs,
+  "appointment-rules": AppointmentRules,
+  "appointment-types": AppointmentTypes,
   operatories: Operatories,
 };
 

@@ -2,7 +2,7 @@
 
 **Address** `/setup/appointments/{Page}` · the place has size L and **phase** 6 · [parity.md](../parity.md#setup)
 
-**Status.** 2027-01-01. Built: Operatories. Designed: the views of the book. Types, rules, fields, confirmations, recall and reactivation follow. How a list of settings works: [Setup](setup.md).
+**Status.** 2027-01-01. Built: Operatories, Appointment Types, Rules and Field Defs. Designed: the views of the book. Confirmations, recall and reactivation follow. How a list of settings works: [Setup](setup.md).
 Files as [with the book](schedule.md#where-the-rules-were-read).
 
 A view says which operatories and providers stand in the book, and what an appointment shows. Each clinic has its own; the first twelve have `F1` to `F12`.
@@ -20,6 +20,19 @@ A view says which operatories and providers stand in the book, and what an appoi
 **Operations:** `getAllOperatorys`, `getOperatory`, `createOperatory`, `updateOperatory`, `replaceOperatorys`, `mergeOperatories`, `updateOperatoryAppointmentProviders`. Right: `Setup`.
 
 **Missing:** the list of the appointments that overlap after Combine; the page says how many there are.
+
+## Types, rules, fields
+
+| | Rule | Read in |
+|---|---|---|
+| Appointment Types | The list is saved as a whole with its two switches, as the window does when it closes. Time in the steps of the book; without one the procedures say it. With the first required procedure all are needed, until one says that one is enough. A new color: whether future appointments take it is asked. Blockout types on which nobody may schedule aren't offered | `FormApptTypes:391`, `FormApptTypeEdit:80`, `FormApptTypeEdit:418` |
+| Delete a type | Refused while it is in use; hide it instead | `FormApptTypeEdit:118` |
+| Appointment Rules | Description and two codes that exist; changed in the row. Enabled counts at once | `FrmApptRuleEdit` |
+| Appointment Field Defs | A name that no other field has, large and small letters being the same; text or a list with a value on each line. Delete is refused while an appointment has something in it | `FrmApptFieldDefEdit` |
+
+**Operations:** `getAllAppointmentTypes`, `replaceAppointmentTypes`; `getAppointmentRule` and its three saves; `getApptFieldDef` and its three saves, `reorderApptFieldDefs`. Right: `Setup`.
+
+**Missing:** which fields show in Edit Appointment (**Setup** in the window's menu). It comes with that page.
 
 ## The views: the list
 
