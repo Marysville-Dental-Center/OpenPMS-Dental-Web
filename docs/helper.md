@@ -222,7 +222,8 @@ place. Three of them:
 - Samples of 14 bits are written as 16-bit ones, unchanged, and the 14 is noted.
 - It is made so that the same samples give the same bytes. So an upload to the API that is repeated is the same document, also after the web server was restarted.
 
-Some sources give an image for display beside the 16-bit one; then both are kept and filed as a pair. Both apps show the same picture if both took it with the
+Some sources give an image for display beside the 16-bit one; then both are kept and filed as a pair, if the office has a category for originals. One that doesn't
+fit the original (other size, turned without a word) is left out, and the original is filed alone: no X-ray waits because of it. Both apps show the same picture if both took it with the
 same depth and the same settings of the source, and with the pair switched on in both.
 
 ## The locked store

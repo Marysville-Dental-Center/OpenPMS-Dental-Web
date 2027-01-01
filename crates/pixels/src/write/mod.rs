@@ -6,9 +6,10 @@
 //! made from the keys of the image, its series and its mount. No name and no birth date is in the file.
 //!
 //! Follows `RadiographSavePlanner` of the Windows app, with its DICOM writer. An image of 8 bits is stored as it came; only if 0 is white in it
-//! and the turning is confirmed, each value is taken from 255.
+//! and the turning is confirmed, each value is taken from 255. [`files`] says what is filed of one X-ray, and [`write()`] makes one file.
 
 mod dicom;
+mod pair;
 mod place;
 mod png;
 mod set;
@@ -17,6 +18,7 @@ mod uid;
 
 use std::fmt;
 
+pub use pair::{Display, Files, Unused, files};
 pub use place::{Mount, Place, Slot};
 
 use crate::read::MAX_POINTS;
@@ -260,7 +262,8 @@ pub fn write(capture: &Capture) -> Result<Written, NotWritten> {
         return Err(NotWritten::WrongLength);
     }
     match (capture.turning, s.black) {
-        // The setting is about images with more than 8 bits. One of 8 in which 0 is black goes its way: until a test image has passed, all are taken so.
+        // The setting is about images with more than 8 bits. One of 8 in which 0 is black goes its way: until a test image has passed, all are taken
+        // so.
         (Turning::Unconfirmed, black) if s.bits_per_sample > 8 || black == Black::Highest => return Err(NotWritten::TurningNotConfirmed),
         (Turning::Off, Black::Highest) => return Err(NotWritten::ZeroIsWhite),
         _ => {}

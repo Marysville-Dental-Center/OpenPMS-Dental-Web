@@ -62,8 +62,8 @@ impl Given {
         self.values.iter().flat_map(|v| of(*v)).collect()
     }
 
-    fn write_bytes(&self, bytes: &[u8]) -> Result<Written, NotWritten> {
-        write(&Capture {
+    fn capture<'a>(&'a self, bytes: &'a [u8]) -> Capture<'a> {
+        Capture {
             samples: &self.samples,
             bytes,
             turning: self.turning,
@@ -73,7 +73,11 @@ impl Given {
             taken: at(31, 14, 25, 31, 0),
             made: at(31, 14, 25, 32, 500),
             source: &self.source,
-        })
+        }
+    }
+
+    fn write_bytes(&self, bytes: &[u8]) -> Result<Written, NotWritten> {
+        write(&self.capture(bytes))
     }
 
     fn write(&self) -> Result<Written, NotWritten> {
@@ -490,4 +494,55 @@ fn made_up_images_are_in_their_files() {
         }
         assert!(found == g.values, "{width} x {rows}, {bits} bits");
     }
+}
+
+/// What is filed of `g` with a picture for display of this size, turned so far.
+fn files_with(g: &Given, size: [u32; 2], degrees: u16, bytes: &[u8]) -> Files {
+    let display = Display { width: size[0], height: size[1], bytes, degrees };
+    files(&g.capture(&g.bytes()), Some(&display)).unwrap()
+}
+
+#[test]
+fn an_xray_with_a_picture_for_display_is_filed_as_a_pair() {
+    let (mut g, shown) = (given(), (0..WIDTH * HEIGHT).map(|i| (i % 251) as u8).collect::<Vec<_>>());
+    g.samples.per_meter = Some([50_000, 40_000]);
+    let alone = g.write().unwrap();
+    for (degrees, size, per_meter) in
+        [(0, [WIDTH, HEIGHT], [50_000, 40_000]), (180, [WIDTH, HEIGHT], [50_000, 40_000]), (90, [HEIGHT, WIDTH], [40_000, 50_000])]
+    {
+        let Files::Pair { original, display } = files_with(&g, size, degrees, &shown) else { panic!("{degrees}: not a pair") };
+        assert_eq!(original, alone, "the original is the same as without it");
+        assert_eq!((display.format, display.window_min, display.window_max, display.is_turned), (Format::Png, 0, 0, false));
+        let read = crate::read(&display.bytes).unwrap();
+        assert_eq!(([read.width, read.height], read.values), (size, crate::Values::Eight(shown.clone())));
+        let png = ::png::Decoder::new(std::io::Cursor::new(&display.bytes)).read_info().unwrap();
+        assert_eq!(png.info().pixel_dims.map(|d| [d.xppu, d.yppu]), Some(per_meter));
+    }
+    assert_eq!(files(&g.capture(&g.bytes()), None), Ok(Files::Single { file: alone, unused: None }));
+}
+
+/// Never does an X-ray wait because of its picture for display, and never is a doubtful one shown in its place.
+#[test]
+fn a_picture_for_display_that_does_not_fit_is_left_out() {
+    let (mut g, shown) = (given(), vec![7; (WIDTH * HEIGHT) as usize]);
+    let alone = g.write().unwrap();
+    for (size, degrees, length, why) in [
+        ([HEIGHT, WIDTH], 0, shown.len(), Unused::OtherSize),
+        ([WIDTH, HEIGHT], 90, shown.len(), Unused::OtherSize),
+        ([WIDTH / 2, HEIGHT * 2], 0, shown.len(), Unused::OtherSize),
+        ([0, 0], 0, 0, Unused::OtherSize),
+        ([WIDTH, HEIGHT], 45, shown.len(), Unused::Wrong),
+        ([WIDTH, HEIGHT], 0, shown.len() - 1, Unused::Wrong),
+    ] {
+        assert_eq!(files_with(&g, size, degrees, &shown[..length]), Files::Single { file: alone.clone(), unused: Some(why) });
+    }
+    // What a person must look at stays so, with a picture for display too.
+    g.source.is_processed = true;
+    let display = Display { width: WIDTH, height: HEIGHT, bytes: &shown, degrees: 0 };
+    assert_eq!(files(&g.capture(&g.bytes()), Some(&display)), Err(NotWritten::Processed));
+    // An X-ray of 8 bits goes to the place itself.
+    g.samples.bits_per_sample = 8;
+    g.samples.bits_per_point = 8;
+    let made = files(&g.capture(&shown), Some(&display)).unwrap();
+    assert!(matches!(made, Files::Single { file: Written { format: Format::Png, .. }, unused: Some(Unused::NotNeeded) }));
 }
