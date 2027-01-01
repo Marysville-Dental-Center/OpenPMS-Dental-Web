@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  # On main a run that has begun ends; of those that wait, GitHub keeps the newest. Otherwise many pushes in a row leave none that is checked.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   rust:
