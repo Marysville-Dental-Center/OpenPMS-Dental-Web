@@ -206,6 +206,8 @@ function changed(one, request) {
 }
 const gone = () => new Problem(404, "not_found", "No such appointment");
 
+/** The view of the appointment book that each user had last. */
+const lastViews = new Map();
 const routes = {
   /** The lists of all made-up parts together. What only another part has is hidden where one chooses. */
   "GET /api/v1/referencedata": (session, { Lists = "" }) => {
@@ -281,6 +283,16 @@ const routes = {
     Parts: [],
     Limits: {},
   }),
+  "GET /api/v1/userodapptviews": (session) => ({
+    Items: lastViews.has(session.user.UserNum) ? [lastViews.get(session.user.UserNum)] : [],
+    HasMore: false,
+  }),
+  "POST /api/v1/userodapptviews/Set": (session, { ApptViewNum }) => {
+    const { UserNum } = session.user;
+    const row = { UserodApptViewNum: UserNum, UserNum, ClinicNum: null, ApptViewNum: ApptViewNum || null };
+    lastViews.set(UserNum, row);
+    return row;
+  },
   "POST /api/v1/patients/Search": (_, body) => searchPatients(body),
 };
 /** Addresses with a number in them, or with a query. */

@@ -10,7 +10,9 @@ getTreatPlan
 getTreatPlanEdit
 getTreatPlanModule
 getWaitingRoom
+listUserodApptViews
 moveAppointment
 saveAppointmentEdit
 searchPatients
+setUserApptView
 uploadDocumentFile

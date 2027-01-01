@@ -20,6 +20,7 @@ import { nameIn } from "../book/facts";
 import { useShownAppointment } from "../book/selected";
 import { viewFor, viewsOf } from "../book/view";
 import { useSetStatus, useStatuses } from "../status";
+import { hasNone, none, useView } from "../useView";
 import styles from "./schedule.module.css";
 
 const isDay = (text: string | undefined): text is string => /^\d{4}-\d\d-\d\d$/.test(text ?? "");
@@ -35,15 +36,15 @@ export default function Schedule() {
 
   const { lists, error, refetch } = useLists(...bookLists);
   const views = useMemo(() => (lists ? viewsOf(lists) : nothing), [lists]);
-  // The first view, until the person has chosen one.
-  const number = wanted !== undefined && /^\d+$/.test(wanted) ? Number(wanted) : lists && (views[0]?.ApptViewNum ?? 0);
+  const { number, keep } = useView(wanted, lists, isAllowed);
   const answer = useApi(
     "getAppointmentPeriod",
     {
       Query: {
         DateFrom: day,
         DateTo: day,
-        ApptViewNum: number ?? 0,
+        // Always named, also the view "none": without operatories the API has no appointments.
+        ApptViewNum: number ?? none,
         Parts: ["Appointments", "Schedules", "VerifyInsurance"],
       },
     },
@@ -59,8 +60,12 @@ export default function Schedule() {
       day={day}
       onDay={(next) => setAddress({ date: next === today ? undefined : next })}
       views={views}
-      view={number ?? 0}
-      onView={(next) => setAddress({ view: String(next) })}
+      view={number}
+      hasNone={!lists || hasNone(lists)}
+      onView={(next) => {
+        setAddress({ view: String(next) });
+        keep(next);
+      }}
       isList={list === "1"}
       onList={(is) => setAddress({ list: is ? "1" : undefined }, { replace: true })}
     />

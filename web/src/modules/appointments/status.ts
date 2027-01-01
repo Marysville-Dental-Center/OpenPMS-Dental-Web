@@ -85,7 +85,7 @@ export function useSetStatus(): (before: Before, status: Status, name: string) =
           // Taken back only if nobody has changed it since.
           const now = await ask("getAppointmentEdit", { Path: { AptNum } });
           const version = now.data.Appointment?.ETag;
-          if (!version || (done.etag && bare(version) !== bare(done.etag))) {
+          if (!version || !done.etag || bare(version) !== bare(done.etag)) {
             tell({ kind: "warning", text: `${name}: someone else changed this meanwhile. It stays as it is.` });
             return;
           }
@@ -116,8 +116,10 @@ export function useSetStatus(): (before: Before, status: Status, name: string) =
           failed(error);
         }
       };
-      // Without the right to edit, the time that was filled in can't be taken away again.
-      const canUndo = was !== status.number && (isStamped || !was ? may("AppointmentEdit") : true);
+      // Without the right to edit, the time that was filled in can't be taken away again. Without a version nobody could tell whether somebody
+      // else has changed the appointment since.
+      const canUndo =
+        Boolean(done.etag) && was !== status.number && (isStamped || !was ? may("AppointmentEdit") : true);
       tell({ kind: "done", text: `${name}: ${status.name}`, ...(canUndo && { undo: () => void undo() }) });
     },
     [memory, tell, statuses, may, confirm, saveEdit],

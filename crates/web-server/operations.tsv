@@ -10,7 +10,9 @@ GET	/treatplans/{TreatPlanNum}	getTreatPlan	read
 GET	/patients/{PatNum}/TreatPlanEdit	getTreatPlanEdit	read
 GET	/treatplanmodules/{PatNum}	getTreatPlanModule	read
 GET	/appointments/WaitingRoom	getWaitingRoom	read
+GET	/userodapptviews	listUserodApptViews	read
 POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/patients/Search	searchPatients	read
+POST	/userodapptviews/Set	setUserApptView	save
 POST	/documents/Files	uploadDocumentFile	file

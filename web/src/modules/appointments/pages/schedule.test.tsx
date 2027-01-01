@@ -23,7 +23,10 @@ const patients = Array.from({ length: 300 }, (_, index) => ({
 }));
 let has: string[] = [];
 let eventNum = 1;
-const asked: { name: string; headers: Headers; body: unknown }[] = [];
+/** The view that the user had last. */
+let mine: object[] = [];
+let isBroken = false;
+const asked: { name: string; headers: Headers; body: unknown; view: string | null }[] = [];
 const names = () => asked.map((one) => one.name);
 
 /** What a save answers with, as the real web server does it. */
@@ -41,7 +44,7 @@ async function serve(
   const { pathname, searchParams } = new URL(address, "http://localhost");
   const name = `${method} ${pathname}`;
   const sent = body ? JSON.parse(body) : undefined;
-  asked.push({ name, headers, body: sent });
+  asked.push({ name, headers, body: sent, view: searchParams.get("ApptViewNum") });
   const say = (answer?: unknown, { status = 200, etag }: { status?: number; etag?: string } = {}) =>
     new Response(answer === undefined ? null : JSON.stringify(answer), {
       status,
@@ -71,6 +74,10 @@ async function serve(
     });
   if (pathname === "/api/v1/appointments/Period")
     return say(made.period({ DateFrom: searchParams.get("DateFrom") ?? day, DateTo: day }, patients));
+  if (pathname === "/api/v1/userodapptviews")
+    return isBroken
+      ? say({ code: "internal", title: "", status: 500 }, { status: 500 })
+      : say({ Items: mine, HasMore: false });
   if (pathname === "/api/v1/patients/Search")
     return say({
       Items: patients.filter((one) => sent.PatNums?.includes(one.PatNum)),
@@ -108,6 +115,8 @@ class Stream extends EventTarget {
 beforeEach(() => {
   cleanup();
   has = ["AppointmentsModule", "AppointmentEdit", "ApptConfirmStatusEdit"];
+  mine = [];
+  isBroken = false;
   asked.length = 0;
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal("EventSource", Stream);
@@ -248,4 +257,36 @@ test("up and down go from one appointment to the next", async () => {
   expect(inFirst).toContain(second);
   if (second) fireEvent.keyDown(second, { key: "ArrowUp" });
   expect(document.activeElement).toBe(first);
+});
+
+const viewButton = () => screen.findByRole("button", { name: /^View: ./ });
+const viewAsked = () => asked.filter((one) => one.name.endsWith("/Period")).map((one) => one.view);
+
+test("the book opens with the view that the person had last, and keeps the next one", async () => {
+  mine = [{ UserNum: 1, ClinicNum: null, ApptViewNum: 2 }];
+  await start();
+  const second = (await viewButton()).textContent;
+  expect(viewAsked()).toEqual(["2"]);
+  await act(async () => void fireEvent.keyDown(document.body, { key: "F1" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: /^View: ./ }).textContent).not.toBe(second));
+  await waitFor(() => expect(asked.find((one) => one.name.endsWith("/Set"))?.body).toMatchObject({ ApptViewNum: 1 }));
+});
+
+test('a chosen "none" comes back, and is named to the API', async () => {
+  mine = [{ UserNum: 1, ClinicNum: null, ApptViewNum: null }];
+  await start();
+  expect((await viewButton()).textContent).toBe("View: none");
+  expect(viewAsked()).toEqual(["0"]);
+});
+
+test("a view that is gone never shows as an empty day", async () => {
+  const book = await start(`/appointments/book?date=${day}&view=99`);
+  expect(viewAsked()).toEqual(["1"]);
+  expect(boxes(book).length).toBeGreaterThan(0);
+});
+
+test("when nobody knows the last view, the first one opens", async () => {
+  isBroken = true;
+  await start();
+  expect(viewAsked()).toEqual(["1"]);
 });

@@ -178,7 +178,7 @@ seconds; it does nothing if somebody else has changed the appointment since. Whe
 
 **Here now:** one day as the practice's views show it, and the status. **Not yet:** the week, moving, lengths, blockouts to change, the pinboard, the side column
 (waiting room, production, staff, lab), the card when the mouse rests, second copies for the other provider, the marks of preauthorizations and of the payer's
-history, the choice of a clinic, and the view that a person used last: until then the first one opens.
+history, and the choice of a clinic. The book opens with the view that the person used last, on any computer.
 
 ## The chart
 

@@ -51,6 +51,7 @@ export interface Schemas {
   MessageGuarantor: { PatNum: number; Title: string; FName: string; LName: string; MiddleI: string; HmPhone: string; WkPhone: string; Address: string; Address2: string; City: string; State: string; Zip: string };
   MessageProcedure: { ProcNum: number; ProcDate: string | null; ProcCode: string; Descript: string };
   MessageReferral: { ReferralNum: number; IsDoctor: boolean; FName: string; LName: string; Telephone: string; Address: string; Address2: string; City: string; ST: string; Zip: string };
+  NextLink: string | null;
   OrthoHardware: { OrthoHardwareNum?: number; PatNum?: number | null; DateExam?: string | null; OrthoHardwareType?: Schemas["EnumOrthoHardwareType"]; OrthoHardwareSpecNum?: number | null; ToothRange?: string; Note?: string; IsHidden?: boolean };
   PatPlanBenefitsLeft: { PatPlanNum: number; FamilyAnnualMax: number | null; FamilyDeductible: number | null; AnnualMax: number | null; Deductible: number | null; DeductibleRemaining: number | null; Remaining: number | null; PendingInsEst: number; InsUsed: number };
   PatPlanInvalid: { PatPlanNum: number; PatNum: number; InsSubNum: number; IsSubscriptionGone: boolean };
@@ -105,6 +106,8 @@ export interface Schemas {
   TreatPlanStatus: "Saved" | "Active" | "Inactive";
   TreatPlanType: "Insurance" | "Discount";
   TreatmentUrgency: "Unknown" | "NoProblems" | "NeedsCare" | "Urgent";
+  UserodApptView: { UserodApptViewNum?: number; UserNum?: number | null; ClinicNum?: number | null; ApptViewNum?: number | null };
+  UserodApptViewList: { Items: Array<Schemas["UserodApptView"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   WaitingPatient: { AptNum: number; PatNum: number; LName: string; FName: string; Preferred: string; Op: number | null; AptDateTime: string; DateTimeArrived: string };
   WaitingRoom: { Items: Array<Schemas["WaitingPatient"]>; Covers: Schemas["Covers"] };
   YN: "Unknown" | "Yes" | "No";
@@ -124,9 +127,11 @@ export interface Operations {
   getTreatPlanEdit: { Path: { PatNum: number }; Query?: { TreatPlanNum?: number }; Answer: Schemas["TreatPlanEditWindow"] };
   getTreatPlanModule: { Path: { PatNum: number }; Query?: { AsOf?: string; SortByTooth?: boolean; TreatPlanNum?: number; Parts?: Array<Schemas["TreatPlanModulePart"]> }; Answer: Schemas["TreatPlanModule"] };
   getWaitingRoom: { Answer: Schemas["WaitingRoom"] };
+  listUserodApptViews: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; UserNum?: number; ApptViewNum?: number }; Answer: Schemas["UserodApptViewList"] };
   moveAppointment: { Path: { AptNum: number }; Body: { AptDateTime: string; Op: number; ProvNum?: number | null; ProvHyg?: number | null; Pattern?: string; DateTimeAskedToArrive?: string | null; Source?: "Schedule" | "Pinboard"; FitPlace?: boolean; Broken?: Schemas["AppointmentBroken"]; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   saveAppointmentEdit: { Body: { AptNum?: number | null; Appointment: Schemas["AppointmentUpdate"]; ProcNums: Array<number>; InsPlan1?: number | null; InsPlan2?: number | null; LabCaseNums?: Array<number>; Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; FitPlace?: boolean; FitFrom?: "Schedule" | "Chart"; IsDraft?: boolean; IsPinned?: boolean; IsNew?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   searchPatients: { Body: Schemas["PatientSearch"]; Answer: Schemas["PatientSearchResult"] };
+  setUserApptView: { Body: { ApptViewNum: number | null; ClinicNum?: number | null }; Answer: Schemas["UserodApptView"] };
   uploadDocumentFile: { Body: FormData; Answer: Schemas["DocumentFileStored"] };
 }
 
@@ -144,8 +149,10 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getTreatPlanEdit: ["GET", "/patients/{PatNum}/TreatPlanEdit"],
   getTreatPlanModule: ["GET", "/treatplanmodules/{PatNum}"],
   getWaitingRoom: ["GET", "/appointments/WaitingRoom"],
+  listUserodApptViews: ["GET", "/userodapptviews"],
   moveAppointment: ["POST", "/appointments/{AptNum}/Move"],
   saveAppointmentEdit: ["POST", "/appointments/SaveEdit"],
   searchPatients: ["POST", "/patients/Search"],
+  setUserApptView: ["POST", "/userodapptviews/Set"],
   uploadDocumentFile: ["POST", "/documents/Files"],
 };

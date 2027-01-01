@@ -26,6 +26,7 @@ export function DateBar({
   onDay,
   views,
   view,
+  hasNone,
   onView,
   isList,
   onList,
@@ -33,8 +34,9 @@ export function DateBar({
   day: Day;
   onDay: (day: Day) => void;
   views: BookLists["ApptViews"];
-  /** 0 is the view "none". */
-  view: number;
+  /** 0 is the view "none"; `undefined` while it isn't known yet. */
+  view: number | undefined;
+  hasNone: boolean;
   onView: (view: number) => void;
   /** As a list, in words. */
   isList: boolean;
@@ -87,10 +89,10 @@ export function DateBar({
             ...(index < 12 && { keys: `F${index + 1}` }),
             onSelect: () => onView(one.ApptViewNum),
           })),
-          { text: "none", isChecked: view === 0, onSelect: () => onView(0) },
+          ...(hasNone ? [{ text: "none", isChecked: view === 0, onSelect: () => onView(0) }] : []),
         ]}
       >
-        {`View: ${views.find((one) => one.ApptViewNum === view)?.Description ?? "none"}`}
+        {`View: ${views.find((one) => one.ApptViewNum === view)?.Description ?? (view === 0 ? "none" : "")}`}
       </MenuButton>
       <Button pressed={isList} onPress={() => onList(!isList)}>
         As a list
