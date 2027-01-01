@@ -319,6 +319,7 @@ export function useMover({ appointments, patients, blocks, lists, step, pinned }
   return {
     whyNot,
     onDrop,
+    place,
     onRefused: (text: string) => tell({ kind: "warning", text }),
     question: asked && <MoveQuestion asked={asked} lists={lists} step={step} onAnswer={asked.answer} />,
   };

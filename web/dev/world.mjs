@@ -4,9 +4,12 @@
 //
 //   rights       permissions that the made-up users have, by their names in the API: ["AccountModule", ...]
 //   without      those that one of them lacks, so that one sees what is said then: { "Fran Dummy": ["ArchivedPatientSelect"] }
-//   lists        rows for getReferenceData, { Defs: [...], Prefs: [...] }, or a function that gives them as they are now. They stand
-//                behind those of the appointment book; of two with the same key the first counts
+//   lists        rows for getReferenceData, { Defs: [...], Prefs: [...] }, or a function that gives them as they are now
+//   owns         the names of the lists whose rows come first: ["Providers"]. Of two rows with the same key the first counts. Each list
+//                has one owner; the others add to it
 //   begin(world) called once at the start; gives back `(asked) => result | undefined`: routes({ ... }), patterns([...]), or one's own
+//   opened       what opens on a page, for the same look: [{ name, address, steps }]. Each step is an expression that does one thing in the
+//                page and is true when it could: it is tried until then
 //   looks        addresses that `npm run look` opens in each size: ["/patients/912/chart"]
 //
 //   world:  { patients, today, change(event), screen(request, name, read) }

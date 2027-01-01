@@ -185,6 +185,7 @@ export function Grid<Row>(props: GridProps<Row>) {
   const [hint, setHint] = useState<{ cell: HTMLElement; text: string; isAsked: boolean } | null>(null);
   const resting = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(resting.current), []);
+  useEffect(() => () => clearTimeout(resting.current), []);
 
   const [headMenu, setHeadMenu] = useState<HeadMenu | null>(null);
 

@@ -7,6 +7,7 @@ import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
 import { troubleOf } from "../../../app/problems";
 import { useSave } from "../../../app/saving";
+import { Button } from "../../../ui/Button";
 import { useToday } from "../../../ui/dates";
 import { MenuButton } from "../../../ui/Menu";
 import { type Appointment, type BookLists, lengthOf, type Patient } from "../book/answers";
@@ -70,6 +71,7 @@ export function Pinboard({
     if (one.PatNum) await select(one.PatNum);
     await openPanel("appointment", { AptNum: one.AptNum });
   };
+  const find = (one: Appointment) => void openPanel("appointment-search", { AptNum: one.AptNum });
   const clear = async (one: Appointment) => {
     if (isNew(one)) {
       const saved = await save({ Body: { AptNums: [one.AptNum], Source: "PinboardClear" } });
@@ -85,7 +87,11 @@ export function Pinboard({
     <section className={styles.part} aria-label="Pinboard" data-pinboard="">
       <header>
         <h2>Pinboard</h2>
-        {appointments.length > 1 && <span>{appointments.length}</span>}
+        {appointments[0] && (
+          <Button kind="link" onPress={() => appointments[0] && find(appointments[0])}>
+            Find a time
+          </Button>
+        )}
       </header>
       {appointments.length === 0 ? (
         <p className={styles.quiet}>Nothing is on it. Drag an appointment here to take it to another day.</p>
@@ -130,6 +136,7 @@ export function Pinboard({
                       onSelect: () => onPlace?.(one),
                       ...(!onPlace && { why: "Show the day or the week first." }),
                     },
+                    { text: "Find a time", onSelect: () => find(one) },
                     { text: "Clear", onSelect: () => void clear(one) },
                   ]}
                 >

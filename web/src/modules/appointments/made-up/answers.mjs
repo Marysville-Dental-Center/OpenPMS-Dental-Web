@@ -15,7 +15,57 @@ export const rights = [
   "TextMessageSend",
 ];
 export const lists = book.lists;
-export const looks = ["/appointments/book"];
+export const owns = Object.keys(book.lists);
+export const looks = ["/appointments/book", "/appointments/book?show=week", "/appointments/book?show=list"];
+const page = "/appointments/book";
+/** One of a quarter to ten and later, as what opens at it needs room below. */
+const one = `[...document.querySelectorAll("[data-appointment]")].filter((one) => one.offsetWidth > 80)[3]`;
+const on = (
+  name,
+  more = "",
+) => `${one} && (${one}.dispatchEvent(new ${name}("${more}", { bubbles: true, cancelable: true,
+  pointerType: "mouse", clientX: ${one}.getBoundingClientRect().right - 20, clientY: ${one}.getBoundingClientRect().top + 20 })), true)`;
+const entry = (words) => `(() => {
+  const found = [...document.querySelectorAll("[role=menuitem]")].find((each) => each.textContent.startsWith("${words}"));
+  found?.click();
+  return Boolean(found);
+})()`;
+const menu = on("MouseEvent", "contextmenu");
+const pinned = [menu, entry("Copy to Pinboard")];
+export const opened = [
+  { name: "The menu of an appointment", address: page, steps: [menu, `document.querySelector("[role=menu]")`] },
+  {
+    name: "Break an appointment",
+    address: page,
+    steps: [
+      menu,
+      // While the page is still reading, the menu may begin anew.
+      `${entry("Missed - Send")} || (${entry("Break Appointment")}, false)`,
+      `document.querySelector("dialog input[inputmode=decimal]")?.value`,
+    ],
+  },
+  { name: "The card of an appointment", address: page, steps: [on("PointerEvent", "pointerover"), "true"] },
+  {
+    name: "Find a time",
+    address: page,
+    steps: [
+      ...pinned,
+      `(() => {
+        const button = [...document.querySelectorAll("button")].find((each) => /^Find a time$|pinboard: 1$/.test(each.textContent.trim()) && !each.ariaDisabled);
+        if (!document.querySelector("[data-opening]")) button?.click();
+        return Boolean(document.querySelector("[data-opening]"));
+      })()`,
+    ],
+  },
+  {
+    name: "The pinboard",
+    address: page,
+    steps: [
+      ...pinned,
+      `document.querySelector("[data-pinboard] li") ?? [...document.querySelectorAll("button")].find((each) => each.textContent.includes("pinboard: 1"))`,
+    ],
+  },
+];
 
 const gone = () => refuse(404, "not_found", "No such appointment");
 
@@ -73,6 +123,7 @@ export function begin({ patients, change, screen }) {
       const { Appointment, Screen } = placed(book.resize(AptNum, body, request.headers["if-match"]), request);
       return { ...Appointment, Screen };
     },
+    "POST /appointments/SearchOpenings": ({ body }) => book.openings(body, patients),
     "POST /appointments/{}/Break": ({ session, body, request, nums: [AptNum] }) => {
       needs(session, "AppointmentEdit");
       const done = placed(book.broken(AptNum, body, request.headers["if-match"]), request);

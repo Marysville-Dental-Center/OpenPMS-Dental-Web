@@ -118,7 +118,7 @@ In the Windows app a window opens on a window on a window: Account, Edit Claim, 
 1. Never two panels on top of each other. A panel can turn into its page (**Open as page**), and a page has one panel at most.
    It closes with its page. A panel that was opened from another one leads back to it.
 2. A dialog never opens another dialog.
-3. **Save** is at the same place everywhere: top right of a page, bottom right of a panel, and `Ctrl+S`. A status is saved at once, with
+3. **Save** is at the same place everywhere: top right of a page, first at the left in the foot of a panel or dialog, and `Ctrl+S`. **Cancel** stands beside it, **Delete** at the right. A status is saved at once, with
    **Undo** for ten seconds where the API can take it back.
 4. Leaving with unsaved text asks once. Typed text survives a lost connection and a log-off ([design.md](design.md#3-sign-in-and-sessions)).
 5. What belongs together is on one page with sections. A list of sections at the left shows what is filled and what is missing.
@@ -159,12 +159,16 @@ waiting room, the day's notes. What is new is the look: all appointments have th
 
 - **The strip at the left** has the provider's color: full where the appointment needs them, pale where it doesn't. The same color is a dot at the head of the
   operatory and the narrow bar beside the hours, hatched where a provider is needed twice.
+- **The name goes before everything.** Where it needs the whole line, the time stands before what is done. An amount stands beside the status or on the next line, and
+  one that doesn't fit isn't there at all, as half an amount would be a wrong one.
 - **The status** is a word with the dot of the practice's color. Where there is no room for the word, as on half an hour in a narrow column, only the dot stands.
 - **What the view shows** stands below in the view's order and in its letters' colors. A view that colors by something else, such as being late or a color chosen for one
   appointment, shows that as a dot with a word.
 - What nobody needs any more (dismissed, complete) is paler. Closed time and blockouts are gray, a blockout with the strip of its type's color.
 - **Beside the book**: the waiting room, the pinboard, the day in figures, who works. One appointment opens in their place. Where there is no room, a button with the number of those
-  who wait brings them over the book.
+  who wait brings them over the book. The page isn't veiled then: one goes on working in it.
+- **The week** leaves out the days at its ends on which nobody works and nobody comes.
+- **The card** comes beside an appointment when the mouse rests on it, with the fields that the practice has chosen for it. A view or the practice can switch it off.
 
 | To do | How | In the Windows app |
 |---|---|---|
@@ -176,7 +180,7 @@ waiting room, the day's notes. What is new is the look: all appointments have th
 | Move to another week | Drag onto **Pinboard**, or the menu; go there; drag it into the book, or **Put in the book** in its menu, then arrow keys and Enter | The same |
 | Break, unschedule, ASAP, complete, delete | Right-click, or **…** in the panel: the old menu in the old order. What can't be done says why | The same menu |
 | Make a new one | Click on a free time, or **Schedule** from Treatment Plan, Recall, Chart | Make Appt |
-| Find a time | **Find a time** beside the book; openings are marked in the book itself | Search |
+| Find a time | **Find a time** for what is on the pinboard: openings of its own provider first, marked in the book itself. **Take it** puts it there | Search |
 | On a tablet | Tap; long press and move; the panel comes from below | |
 
 **Unasked news** (a colleague moves something) slides into place. What somebody holds with the mouse at that moment isn't moved.
@@ -198,7 +202,7 @@ had a place deletes it, as in the Windows app.
 
 **Here now:** a day and a week as the practice's views show them, the cards beside the day, the list, the status, moving and lengths, by mouse and by key, with Undo; the
 appointment's menu; the pinboard. **Not yet:** blockouts to change, appointment tasks, labels and cards on paper, the confirmation text,
-the reminders, the card when the mouse rests, the provider changed on the pinboard, second copies for the other provider, the marks of preauthorizations and of the payer's
+the reminders, the provider changed on the pinboard, second copies for the other provider, the marks of preauthorizations and of the payer's
 history, and the choice of a clinic. The book opens with the view that the person used last, on any computer.
 
 ## The chart

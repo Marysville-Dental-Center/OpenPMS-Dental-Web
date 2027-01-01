@@ -85,7 +85,8 @@ export const Box = memo(function Box(props: BoxProps) {
   // Another color than the provider's says something: late, or a color chosen for this one.
   const isOther = !isPlain && AptStatus !== "Complete" && color !== strip;
   // No room for a line of its own for the status, nor for what the view has in the corners. All of it is in the panel.
-  const isShort = (length / step) * view.linesPerStep < 4;
+  const lines = (length / step) * view.linesPerStep;
+  const isShort = lines < 4;
   const main = view.facts.filter((one) => one.at === "Main" && one.name !== "ConfirmedColor");
   const title = main.find((one) => names.has(one.name)) ?? main[0];
   const does = main.find((one) => procedures.has(one.name));
@@ -94,6 +95,13 @@ export const Box = memo(function Box(props: BoxProps) {
     view.facts
       .filter((one) => one.at === corner && one.name !== "ConfirmedColor")
       .map((fact) => <Mark key={fact.key} fact={fact} {...about} />);
+  const state = status && (
+    <span className={styles.state}>
+      <Status isMark color={fromArgb(status.ItemColor)}>
+        {status.ItemName}
+      </Status>
+    </span>
+  );
   return (
     <button
       type="button"
@@ -138,25 +146,26 @@ export const Box = memo(function Box(props: BoxProps) {
         ))}
       </span>
       <span className={styles.words}>
-        <span className={styles.first}>
+        {/* Where the name needs the line, the time goes before what is done. */}
+        <span className={`${styles.top} ${lines < 2 ? styles.single : ""}`}>
           <strong style={{ color: title && inkOf(title.color) }}>
             {isSmall && patient && title && names.has(title.name)
               ? initialAndLast(patient)
               : title && textOf(title, about)}
           </strong>
           <span className={styles.time}>{timeText(start, { isShort: true })}</span>
-        </span>
-        {(does || status) && (
-          <span className={styles.what}>
+          {does && (
             <span className={styles.does}>
-              {does && <Procedures fact={does} {...about} />}
+              <Procedures fact={does} {...about} />
               {!isShort && !isSmall && marks("UR")}
             </span>
-            {status && (
-              <Status isMark color={fromArgb(status.ItemColor)}>
-                {status.ItemName}
-              </Status>
-            )}
+          )}
+          {(isShort || isSmall) && state}
+        </span>
+        {!isShort && !isSmall && (
+          <span className={styles.foot}>
+            {state}
+            <span className={styles.amounts}>{marks("LR")}</span>
           </span>
         )}
         {isOther && !isSmall && (
@@ -166,7 +175,6 @@ export const Box = memo(function Box(props: BoxProps) {
         )}
         {AptStatus === "Broken" && !isSmall && <span className={styles.line}>Broken</span>}
         {!isSmall && rest.map((fact) => <Line key={fact.key} fact={fact} {...about} />)}
-        {!isShort && !isSmall && <span className={styles.corner}>{marks("LR")}</span>}
       </span>
       <span className={styles.edge} data-edge />
     </button>

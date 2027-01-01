@@ -320,10 +320,10 @@ test("dates apply at once, and with a wrong one nothing changes", async () => {
   fireEvent.change(start, { target: { value: "13/45/2027" } });
   fireEvent.blur(start);
   const end = screen.getByRole("textbox", { name: "End Date" });
-  fireEvent.change(end, { target: { value: "3/9/2027" } });
+  fireEvent.change(end, { target: { value: "03/09/2027" } });
   fireEvent.blur(end);
   expect(window.location.search).toBe("");
-  fireEvent.change(start, { target: { value: "3/1/2027" } });
+  fireEvent.change(start, { target: { value: "03/01/2027" } });
   fireEvent.blur(start);
   await waitFor(() => expect(window.location.search).toBe("?from=2027-03-01&to=2027-03-09"));
   await waitFor(() => expect(reads().at(-1)?.query.get("DateFrom")).toBe("2027-03-01"));

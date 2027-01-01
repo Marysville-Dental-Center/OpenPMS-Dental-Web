@@ -23,9 +23,9 @@ interface SidePanel {
   close: () => void;
   /** Whether something anywhere on the page isn't saved. */
   isUnsaved: () => boolean;
-  /** Asks, if something isn't saved, whether to leave it. */
-  mayLeave: () => Promise<boolean>;
-  note: (form: object, isUnsaved: boolean) => void;
+  /** Asks, if something isn't saved, whether to leave it. Going `to` an address within a form's own pages leaves nothing. */
+  mayLeave: (to?: string) => Promise<boolean>;
+  note: (form: object, isUnsaved: boolean, within?: string) => void;
 }
 
 const Context = createContext<SidePanel | null>(null);
@@ -41,16 +41,22 @@ export function useMayLeave(): () => Promise<boolean> {
   return use(Context)?.mayLeave ?? (() => Promise.resolve(true));
 }
 
-/** A form says whether it has something that isn't saved. Nobody leaves it then without being asked. */
-export function useUnsaved(isUnsaved: boolean): void {
+/**
+ * A form says whether it has something that isn't saved. Nobody leaves it then without being asked. One form on several pages says under
+ * which address they are (`within: "/setup/preferences"`): from one to the other nobody is asked.
+ */
+export function useUnsaved(isUnsaved: boolean, { within }: { within?: string } = {}): void {
   const { note } = useSidePanel();
   const form = useRef({});
   useEffect(() => {
     const own = form.current;
-    note(own, isUnsaved);
+    note(own, isUnsaved, within);
     return () => note(own, false);
-  }, [isUnsaved, note]);
+  }, [isUnsaved, note, within]);
 }
+
+const isWithin = (to: string, within: string | undefined): boolean =>
+  within !== undefined && (to === within || to.startsWith(`${within}/`));
 
 interface Shown {
   panel: ReactNode;
@@ -70,13 +76,13 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     now.current = next;
     setShown(next);
   }, []);
-  const forms = useRef(new Set<object>());
+  const forms = useRef(new Map<object, string | undefined>());
   const count = useRef(0);
 
   const isUnsaved = useCallback(() => forms.current.size > 0, []);
   const mayLeave = useCallback(
-    async () =>
-      forms.current.size === 0 ||
+    async (to?: string) =>
+      [...forms.current.values()].every((within) => to !== undefined && isWithin(to, within)) ||
       (await ask({
         title: "Leave without saving?",
         text: "What you changed isn't saved yet.",
@@ -85,8 +91,8 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
       })),
     [ask],
   );
-  const note = useCallback((form: object, is: boolean) => {
-    if (is) forms.current.add(form);
+  const note = useCallback((form: object, is: boolean, within?: string) => {
+    if (is) forms.current.set(form, within);
     else forms.current.delete(form);
   }, []);
   const close = useCallback(() => show(now.current?.before ?? null), [show]);

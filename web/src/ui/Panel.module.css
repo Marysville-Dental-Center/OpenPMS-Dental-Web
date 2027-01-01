@@ -72,8 +72,13 @@
   border-top: 1px solid var(--stroke);
 }
 
-.space {
-  flex: 1;
+.foot > [data-danger] {
+  margin-left: auto;
+}
+
+/* Of two only the first makes the room */
+.foot > [data-danger] ~ [data-danger] {
+  margin-left: 0;
 }
 
 .section {

@@ -2,6 +2,7 @@
 // What the modules have. A file at the right place is enough, so nobody changes anything here for it:
 //   modules/<module>/pages/<place>.tsx    the page of that place, at the address of docs/parity.md
 //   modules/<module>/panels/<place>.tsx   the panel of that place, which any module may open (panels.tsx)
+//   modules/<module>/inside/<name>.tsx    a part that pages of other modules have within them (Inside.tsx)
 //   modules/<module>/over/<name>.tsx      what may come up over any page: a task's popup, a patient's popups
 // Each has one component as its default export and comes when it is needed.
 import { type ComponentType, type LazyExoticComponent, lazy } from "react";
@@ -74,6 +75,11 @@ export const panelParts = new Parts<AnyPanelProps>(
     string,
     Loader<AnyPanelProps>
   >,
+);
+
+/** A part of one module that a page of another has within it, by `Inside` (Inside.tsx). */
+export const insideParts = new Parts<never>(
+  import.meta.glob(["../modules/*/inside/*.tsx", "!../modules/*/inside/*.test.tsx"]) as Record<string, Loader<never>>,
 );
 
 /**

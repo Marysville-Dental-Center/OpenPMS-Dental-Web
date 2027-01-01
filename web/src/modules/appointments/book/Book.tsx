@@ -17,6 +17,7 @@ import { fromArgb, mixWithWhite } from "../../../ui/colors";
 import { type Day, longDate, timeText, weekDay } from "../../../ui/dates";
 import { useKeys } from "../../../ui/keys";
 import type { Point } from "../../../ui/popover";
+import { type Finding, useFinding } from "../find/finding";
 import {
   type Appointment,
   type Block,
@@ -200,6 +201,7 @@ export function Book(props: BookProps) {
   const notes = notesOf(blocks);
   // The practice's size in points, beside the 8 that the program begins with.
   const letters = (Number.parseFloat(prefOf(lists.Prefs, "ApptFontSize")) || 8) / 8;
+  const finding = useFinding();
   const needsNow = view.facts.some((one) => one.name === "LateColor" || one.name === "IsLate_L");
   const lineColor = fromArgb(Number(prefOf(lists.Prefs, "AppointmentTimeLineColor"))) ?? "#c0262d";
   return (
@@ -295,6 +297,7 @@ export function Book(props: BookProps) {
               line={now.day === day ? now.minutes : null}
               lineColor={lineColor}
               held={held}
+              finding={finding}
               heldNumber={
                 held && here.some((one) => one.AptNum === held.appointment.AptNum) ? held.appointment.AptNum : null
               }
@@ -462,13 +465,18 @@ interface ColumnProps {
   stop: number | null | undefined;
   line: number | null;
   lineColor: string;
+  /** The times that were found for an appointment. */
+  finding: Finding | null;
   held: Held | null;
   /** The one that is held, if it is from this column. */
   heldNumber: number | null;
 }
 
 function Column(props: ColumnProps) {
-  const { day, operatory, line, lineColor, isHidden, held } = props;
+  const { day, operatory, line, lineColor, isHidden, held, finding } = props;
+  const marked = finding?.openings.filter(
+    (one) => one.OperatoryNum === operatory.OperatoryNum && one.DateTimeAvail.slice(0, 10) === day,
+  );
   return (
     <div
       className={`${styles.column} ${props.isFirst ? styles.firstOfDay : ""}`}
@@ -478,6 +486,19 @@ function Column(props: ColumnProps) {
       {isHidden ? <p className={styles.notShown}>Not shown to you</p> : <Ground {...props} />}
       {line !== null && <NowLine minutes={line} color={lineColor} />}
       {!isHidden && <Boxes {...props} />}
+      {marked?.map((one) => {
+        const start = minutesOf(one.DateTimeAvail);
+        return (
+          <div
+            key={one.DateTimeAvail}
+            className={`${styles.opening} ${one === finding?.chosen ? styles.chosen : ""}`}
+            style={ofTime(start, start + (finding?.length ?? 30))}
+            aria-hidden="true"
+          >
+            {timeText(start, { isShort: true })}
+          </div>
+        );
+      })}
       {held?.operatory === operatory.OperatoryNum && held.day === day && (
         <div className={styles.held} style={ofTime(held.start, held.start + held.length)} aria-hidden="true">
           {held.kind === "length" ? `${held.length} min` : timeText(held.start)}

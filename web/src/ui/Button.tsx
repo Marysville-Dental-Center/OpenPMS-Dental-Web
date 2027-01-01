@@ -76,6 +76,7 @@ export function Button(props: ButtonProps) {
       aria-busy={busy || undefined}
       tabIndex={tabIndex}
       data-first={props.isFirst || undefined}
+      data-danger={kind === "danger" || undefined}
       onClick={(event) => {
         if (reason || busy) event.preventDefault();
         else onPress?.();
@@ -89,7 +90,7 @@ export function Button(props: ButtonProps) {
   );
   if (!reason && !iconOnly) return button;
   return (
-    <span className={styles.wrap}>
+    <span className={styles.wrap} data-danger={kind === "danger" || undefined}>
       {button}
       {/* The words of a picture are its name already; only the reason is said besides. */}
       <span

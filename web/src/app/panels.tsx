@@ -37,6 +37,8 @@ export interface PanelInputs {
   appointment:
     | { AptNum: number; opensAt?: "Scheduling" }
     | { PatNum: number; IsPlanned?: boolean; ProcNums?: readonly number[] };
+  /** Beside the book: a time for one that is on the pinboard. */
+  "appointment-search": { AptNum: number };
   procedure: { ProcNum: number };
   /** A new one. One that is there is the page /claims/{ClaimNum}. */
   claim: { PatNum: number; ClaimType: "P" | "S" | "PreAuth" | "Other" | "Med"; ProcNums: readonly number[] };

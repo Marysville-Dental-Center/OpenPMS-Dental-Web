@@ -57,6 +57,10 @@ Then the appointment is put in place with `moveAppointment` or `schedulePlannedA
 
 **Tablet:** the panel from below, the list first, the book above it. **Phone:** not needed.
 
+**Built** so, but for these: the openings of the providers of a view are found with **All dentists**, **All hygienists** or **Anybody**; what was chosen is not remembered;
+the rows are chosen with a click or the arrow keys, not by resting on them. Where the API names no operatory (`ProviderTime`), the page takes the first of the view in which
+that provider works then and nobody else is. What lies outside of the operatories of the view can't be taken, and that is said.
+
 ## What is missing
 
 Both are members of `searchAppointmentOpenings`; neither needs a new operation.

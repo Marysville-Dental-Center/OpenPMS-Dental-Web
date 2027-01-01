@@ -63,7 +63,7 @@ test("days old in the address, and what is asked with them", () => {
   });
   expect(ageOf("2026-12-13", today)).toBe(30);
   expect(ageOf(today, today)).toBeUndefined();
-  expect(["1/5/2027", "12/30/2026", ""].map((day) => briefDay(day, today))).toEqual(["1/5", "12/30/26", ""]);
+  expect(["01/05/2027", "12/30/2026", ""].map((day) => briefDay(day, today))).toEqual(["1/5", "12/30/26", ""]);
 });
 
 test("after a save each claim of the patient stays in its place, or goes, and the sum goes with it", () => {

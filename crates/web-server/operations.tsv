@@ -22,6 +22,7 @@ POST	/reportruns/{RunId}/Cancel	cancelReportRun	save
 POST	/workflow/runs/{RunNum}/Cancel	cancelWorkflowRun	save
 POST	/insplans/ChangeFeeSched	changeInsPlansFeeSched	save
 POST	/insplans/ChangePlanType	changeInsPlansPlanType	save
+POST	/appointments/{AptNum}/ChangeProvider	changeAppointmentProvider	save
 POST	/procedurelogs/ChangeStatus	changeProcedureStatuses	save
 GET	/comm/texts/Check	checkCommTextable	read
 POST	/programs/AddressCheck	checkPostalAddress	save
@@ -464,6 +465,7 @@ POST	/userods/Save	saveUserod	save
 POST	/vitalsigns/Save	saveVitalsign	save
 POST	/appointments/{AptNum}/SchedulePlanned	schedulePlannedAppointment	save
 POST	/comm/contacts/Search	searchCommContacts	read
+POST	/appointments/SearchOpenings	searchAppointmentOpenings	read
 POST	/patients/Search	searchPatients	read
 POST	/tasks/Search	searchTasks	read
 POST	/claims/Send	sendClaims	save

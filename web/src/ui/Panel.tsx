@@ -25,8 +25,8 @@ const usePlace = () =>
 export const PanelPlace = () => <div ref={putPlace} className={styles.place} />;
 
 /**
- * A short task beside the page, which stays in view and alive. There is one at most; what is large opens as a page. Save stands at the
- * bottom right, Escape closes, and what isn't saved is asked about once.
+ * A short task beside the page, which stays in view and alive. There is one at most; what is large opens as a page. In its foot
+ * Save stands first at the left, then Cancel, then what else there is, and Delete at the right. Escape closes, and what isn't saved is asked about once.
  */
 export function Panel({
   title,
@@ -48,7 +48,7 @@ export function Panel({
   children: ReactNode;
   /** A Bar: why a save was refused. */
   message?: ReactNode;
-  /** At the bottom left. */
+  /** In the foot, after Save and Cancel. One with `kind="danger"`, as Delete, stands at the right, so it comes last. */
   buttons?: ReactNode;
   /** Saves; the answer says whether it worked. Without it there is no Save button. */
   onSave?: () => Promise<boolean>;
@@ -132,13 +132,15 @@ export function Panel({
       <div className={styles.body}>{children}</div>
       {(buttons || onSave) && (
         <footer className={styles.foot}>
-          {buttons}
-          {onSave && <span className={styles.space} />}
           {onSave && (
-            <Button kind="primary" busy={isSaving ?? false} onPress={() => void save(false)}>
-              {isSaving ? "Saving" : "Save"}
-            </Button>
+            <>
+              <Button kind="primary" busy={isSaving ?? false} onPress={() => void save(false)}>
+                {isSaving ? "Saving" : "Save"}
+              </Button>
+              <Button onPress={() => void close()}>Cancel</Button>
+            </>
           )}
+          {buttons}
         </footer>
       )}
     </Tag>

@@ -4,6 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
+import { later } from "../../../app/later";
 import { isPrefOn, useLists } from "../../../app/lists";
 import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
@@ -12,7 +13,7 @@ import { useRights } from "../../../app/rights";
 import { narrow, useMedia } from "../../../app/useMedia";
 import { Button, blockedText } from "../../../ui/Button";
 import { type Day, longDate, useToday } from "../../../ui/dates";
-import { Menu, type MenuEntries } from "../../../ui/Menu";
+import { Menu, MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { PanelPlace } from "../../../ui/Panel";
 import type { Point } from "../../../ui/popover";
 import { Empty, Failed, Loading } from "../../../ui/States";
@@ -20,7 +21,16 @@ import { want } from "../act/asked";
 import { menuOf as actsMenu } from "../act/menu";
 import { subjectOf } from "../act/rules";
 import { useActs } from "../act/useActs";
-import { type Appointment, type Block, type BookLists, bookLists, type Patient, type Period } from "../book/answers";
+import {
+  type Appointment,
+  type Block,
+  type BookLists,
+  bookLists,
+  lengthOf,
+  minutesOf,
+  type Patient,
+  type Period,
+} from "../book/answers";
 import { Book, stepOf, useInView } from "../book/Book";
 import { DateBar, type Shape } from "../book/DateBar";
 import { DayList } from "../book/DayList";
@@ -29,6 +39,8 @@ import { useMoves, useShownAppointment } from "../book/selected";
 import { type Kind, useHold } from "../book/useHold";
 import { type View, viewFor, viewsOf } from "../book/view";
 import { daysShown, weekOf } from "../book/week";
+import { type Opening, useTakes } from "../find/finding";
+import { roomFor } from "../find/room";
 import { useMover } from "../move/useMover";
 import { usePins } from "../pins";
 import { DaySide } from "../side/DaySide";
@@ -39,6 +51,15 @@ import styles from "./schedule.module.css";
 
 const isDay = (text: string | undefined): text is string => /^\d{4}-\d\d-\d\d$/.test(text ?? "");
 const nothing: readonly never[] = [];
+/** The working lists, in the order of the old buttons. */
+const listPages = [
+  ["Recall", "/appointments/recall"],
+  ["Confirmations", "/appointments/confirmations"],
+  ["Unscheduled, Planned, ASAP", "/appointments/worklist"],
+  ["Insurance verification", "/appointments/insurance-verification"],
+  ["Lab cases", "/lab-cases"],
+  ["Schedules", "/appointments/schedules"],
+] as const;
 /** One read for all that the page shows. */
 const parts = [
   "Appointments",
@@ -103,6 +124,8 @@ export default function Schedule() {
 
   const isNarrow = useMedia(narrow);
   const pins = usePins();
+  const router = useRouter();
+  const openPanel = useOpenPanel();
   const [isSide, setSide] = useState(false);
 
   const bar = (
@@ -120,6 +143,30 @@ export default function Schedule() {
       shape={shape}
       onShape={(next) => setAddress({ show: next === usual ? undefined : next, list: undefined }, { replace: true })}
     >
+      <MenuButton
+        entries={listPages.map(([text, address]) => ({ text, onSelect: () => router.history.push(address) }))}
+      >
+        Lists
+      </MenuButton>
+      {!isNarrow && (
+        <Button
+          onPress={() => pins[0] !== undefined && void openPanel("appointment-search", { AptNum: pins[0] })}
+          {...(pins.length === 0 && { why: "There is no appointment on the pinboard." })}
+        >
+          Find a time
+        </Button>
+      )}
+      <MenuButton
+        icon="more"
+        iconOnly
+        entries={[
+          { text: "Make Recall", why: later, onSelect: () => {} },
+          { text: "Blockouts", why: later, onSelect: () => {} },
+          { text: "Print the schedule", why: later, onSelect: () => {} },
+        ]}
+      >
+        More for the appointment book
+      </MenuButton>
       {isNarrow && !week && period && isAllowed && (
         <Button icon="clock" pressed={isSide} onPress={() => setSide(!isSide)}>
           {[`Waiting: ${period.WaitingRoom?.length ?? 0}`, pins.length > 0 && `pinboard: ${pins.length}`]
@@ -155,6 +202,7 @@ export default function Schedule() {
             onDay={(next) =>
               setAddress({ date: next === today ? undefined : next, show: usual === "day" ? undefined : "day" })
             }
+            isOld={isOld}
             hasSide={!week && (!isNarrow || isSide)}
             isNarrow={isNarrow}
           />
@@ -184,6 +232,7 @@ function Days({
   onDay,
   hasSide,
   isNarrow,
+  isOld,
 }: {
   days: readonly Day[];
   view: View;
@@ -194,6 +243,8 @@ function Days({
   /** Without room for it, it lies over the book as soon as somebody asks for it. */
   hasSide: boolean;
   isNarrow: boolean;
+  /** Another day is on its way. */
+  isOld: boolean;
 }) {
   const blocks = (period.Schedules ?? nothing) as readonly Block[];
   const appointments = (period.Appointments ?? nothing) as readonly Appointment[];
@@ -215,6 +266,25 @@ function Days({
     lists,
     step,
     pinned: pinned.appointments,
+  });
+  // One that is taken from Find a time is put there as soon as its day is here: what the place brings with it depends on who works then.
+  const [taken, setTaken] = useState<{ AptNum: number; opening: Opening } | null>(null);
+  useTakes((AptNum, opening) => {
+    setTaken({ AptNum, opening });
+    const to = opening.DateTimeAvail.slice(0, 10);
+    if (!days.includes(to)) onDay(to);
+  });
+  useEffect(() => {
+    const to = taken?.opening.DateTimeAvail.slice(0, 10) ?? "";
+    if (!taken || isOld || !days.includes(to)) return;
+    setTaken(null);
+    const one = pinned.appointments.find((each) => each.AptNum === taken.AptNum);
+    const { operatories } = view;
+    const room = one && roomFor(taken.opening, lengthOf(one), { operatories, appointments, blocks, lists });
+    if (!one) mover.onRefused("This appointment isn't on the pinboard any more.");
+    else if (!room)
+      mover.onRefused("That operatory isn't in this view. Choose another view, or drag the appointment there.");
+    else void mover.place(one, room, to, minutesOf(taken.opening.DateTimeAvail));
   });
   const notShown = (period.OperatoriesNotShown ?? nothing) as readonly number[];
   const acts = useActs();

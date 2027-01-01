@@ -235,6 +235,8 @@ The production of the day and of an operatory is added up in the page from `Prod
 
 ## The page
 
+Built: the day, the week and the list, moving, the appointment's menu, the pinboard, the card at the mouse, Find a time ([ui.md](../ui.md#the-appointment-book)).
+
 ```
 ┌ Date bar: ‹ M ‹ W ‹ D  Today  D › W › M ›  +3 +4 +6   Day|Week   View ▾   Lists ▾  Make ▾  Blockouts ▾  Find a time  Print ┐
 ├──────────────────────────────────────────────────────────────┬──────────────────┬───────────────────────────────────────┤

@@ -191,7 +191,6 @@ function screen(request, name, read) {
   return { Screen: { Operation, Result: "There", Body, AsOf: `${series}.${eventNum}` } };
 }
 
-/** Where one chooses a provider only those of the appointment book stand, and of two rows with the same key the first counts. */
 /**
  * Some parts have codes of their own, only to name what they show. Where another part has the same code with its area, that is the one to
  * choose: the double stands in a hidden category.
@@ -206,6 +205,8 @@ function rowsOf(name) {
   if (name === "Defs") return [...madeUp(name), doubles];
   return name === "ProcedureCodes" ? withoutDoubles(madeUp(name)) : madeUp(name);
 }
+
+/** First the rows of the module that owns the list (`owns`): only its providers can be chosen, and of two rows with the same key the first counts. */
 function madeUp(name) {
   const seen = new Set();
   const isFirst = (row, at) => {
@@ -220,7 +221,9 @@ function madeUp(name) {
     if (key === null) return true;
     return !seen.has(key) && Boolean(seen.add(key));
   };
-  return parts.flatMap(({ lists }, at) => {
+  const owner = parts.find((part) => part.owns?.includes(name));
+  const inOrder = owner ? [owner, ...parts.filter((part) => part !== owner)] : parts;
+  return inOrder.flatMap(({ lists }, at) => {
     const rows = (typeof lists === "function" ? lists() : lists)?.[name] ?? [];
     return rows
       .filter((row) => isFirst(row, at))

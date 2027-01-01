@@ -33,6 +33,9 @@ export interface Schemas {
   AppointmentEditProcedure: (Schemas["Procedure"]) & ({ ETag: string; Note: string; NoteUserNum: number | null; IsNoteSigned: boolean; PatientPortion?: number });
   AppointmentEditWindow: { Appointment?: (Schemas["Appointment"]) & ({ ETag: string; IsRecallAppointment: boolean | null }); ApptInsPlan1?: Schemas["AppointmentEditPlan"] | null; ApptInsPlan2?: Schemas["AppointmentEditPlan"] | null; PatInsPlan1: Schemas["AppointmentEditPlan"] | null; PatInsPlan2: Schemas["AppointmentEditPlan"] | null; HasInvalidPatPlans: boolean; InvalidPatPlans: Array<{ PatPlanNum: number; PatNum: number; InsSubNum: number; IsSubscriptionGone: boolean }>; IsHL7MessageSent?: boolean; Patient: Schemas["AppointmentEditPatient"]; Balances?: { EstBalance: number; FamilyBalance: number }; PatientPortion?: number; PrepaidAmount?: number; Procedures: Array<Schemas["AppointmentEditProcedure"]>; OtherAppointments: Array<{ AptNum: number; AptStatus: Schemas["ApptStatus"]; AptDateTime: string | null; NextAptNum: number | null; ProcDescript: string; ProcedureCount: number }>; ApptFields: Array<{ FieldName: string; ApptFieldNum: number | null; FieldValue: string }>; Comms?: Array<Schemas["AppointmentEditComm"]>; HasMoreComms?: boolean; LabCases?: Array<{ LabCaseNum: number; LaboratoryNum: number | null; Laboratory: string; ProvNum: number | null; Instructions: string; DateTimeDue: string | null; DateTimeSent: string | null; DateTimeRecd: string | null; DateTimeChecked: string | null }>; Requirements?: Array<{ ReqStudentNum: number; ProvNum: number | null; Descript: string; DateCompleted: string | null }>; Covers: Schemas["Covers"] };
   AppointmentInPeriod: (Schemas["Appointment"]) & ({ ETag: string; CodeNums: Array<number>; CarrierNum1: number | null; CarrierNum2: number | null; Production: number; NetProduction: number; PatientPortion: number; LabCases: Array<{ LabCaseNum: number; LaboratoryNum: number | null; Laboratory: string; DateTimeDue: string | null; DateTimeSent: string | null; DateTimeRecd: string | null; DateTimeChecked: string | null }>; ApptFields: Array<Schemas["AppointmentPeriodField"]>; IsProphyOrPerioPastDue: boolean; IsRecallPastDue: boolean; IsRecallAppointment: boolean | null; IsInsuranceToVerify?: boolean; PreAuths: Array<{ ProcNum: number; ProcCode: string; PlanNum: number; CarrierNum: number; Ordinal: number; IsPracticeListOnly: boolean }> });
+  AppointmentOpening: { DateTimeAvail: string; ProvNum: number | null; OperatoryNum: number | null; BlockoutType: number | null };
+  AppointmentOpeningSearch: { AptNum: number; DateFrom: string; DateTo: string; ProvNums?: Array<number>; BlockoutTypes?: Array<number>; ByAppointmentType?: boolean; ForRecall?: boolean; ClinicNums?: Array<number>; ApptViewNum?: number | null; StartsBefore?: string | null; StartsAfter?: string | null; MaxResults?: number };
+  AppointmentOpenings: { Items: Array<Schemas["AppointmentOpening"]>; DateSearchedTo: string; HasMore: boolean };
   AppointmentPeriod: { DateFrom: string; DateTo: string; Appointments?: Array<Schemas["AppointmentInPeriod"]>; Patients?: Array<Schemas["AppointmentPeriodPatient"]>; Schedules?: Array<(Schemas["ScheduleBlock"]) & ({ ETag: string })>; Employees?: Array<Schemas["AppointmentPeriodHours"]>; Providers?: Array<Schemas["AppointmentPeriodHours"]>; LabCases?: Array<{ OperatoryNum: number | null; NotReceived: number }>; OperatoriesNotShown?: Array<number>; WaitingRoom?: Array<Schemas["WaitingPatient"]>; MedicalAlertsShown?: boolean; MedicalAlerts?: Array<Schemas["AppointmentPeriodMedicalAlerts"]>; ProductionGoal?: number; Covers: Schemas["Covers"] };
   AppointmentPeriodField: { FieldName: string; FieldValue: string };
   AppointmentPeriodHours: { ScheduleNum: number; SchedDate: string; ProvNum: number | null; EmployeeNum: number | null; StartTime: string; StopTime: string; Note: string };
@@ -1015,6 +1018,7 @@ export interface Operations {
   cancelWorkflowRun: { Path: { RunNum: number }; Answer: Schemas["WorkflowRun"] };
   changeInsPlansFeeSched: { Body: { PlanNums: Array<number>; FeeSchedType: Schemas["FeeScheduleType"]; FeeSchedNum?: number | null; IsBlueBookEnabled?: boolean | null }; Answer: Schemas["InsPlanCount"] };
   changeInsPlansPlanType: { Body: { PlanNums: Array<number>; PlanType: "" | "p" | "f" | "c" }; Answer: Schemas["InsPlanCount"] };
+  changeAppointmentProvider: { Path: { AptNum: number }; Body: { ProvNum: number; Pattern?: string; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["Appointment"] };
   changeProcedureStatuses: { Body: { ProcNums: Array<number>; ProcStatus: "C" | "EC" | "EO"; ProcDate?: string; ProvNum?: number; Source?: "Chart" | "Dictation" | "Screening"; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
   checkCommTextable: { Query?: { ContactNum?: number; PatNum?: number; Phone?: string }; Answer: Schemas["CommSendCheck"] };
   checkPostalAddress: { Body: { Address: string; Address2?: string; City?: string; State?: string; Zip?: string }; Answer: Schemas["PostalAddressCheck"] };
@@ -1457,6 +1461,7 @@ export interface Operations {
   saveVitalsign: { Body: { VitalsignNum?: number | null; PatNum: number; DateTaken: string; Height?: number; Weight?: number; BpSystolic?: number; BpDiastolic?: number; Pulse?: number; HeightExamCode?: string; WeightExamCode?: string; Documentation?: string; IsPregnant?: boolean; DiseaseDefNum?: number | null; EhrNotPerformedNum?: number | null; KeepNotPerformed?: boolean }; Answer: Schemas["Vitalsign"] };
   schedulePlannedAppointment: { Path: { AptNum: number }; Body: { AptDateTime: string; Op: number; ProvNum?: number | null; ProvHyg?: number | null; Pattern?: string; DateTimeAskedToArrive?: string | null; Confirmed?: number | null; Note?: string; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   searchCommContacts: { Body: Schemas["CommContactSearch"]; Answer: Schemas["CommContactSearchResult"] };
+  searchAppointmentOpenings: { Body: Schemas["AppointmentOpeningSearch"]; Answer: Schemas["AppointmentOpenings"] };
   searchPatients: { Body: Schemas["PatientSearch"]; Answer: Schemas["PatientSearchResult"] };
   searchTasks: { Body: Schemas["TaskSearch"]; Answer: Schemas["TaskSearchResult"] };
   sendClaims: { Body: { ClaimNums: Array<number>; Answers?: Schemas["ClaimAnswers"]; Context?: "SendClaims" | "EditClaim" }; Answer: Schemas["ClaimSendResult"] };
@@ -1595,6 +1600,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   cancelWorkflowRun: ["POST", "/workflow/runs/{RunNum}/Cancel"],
   changeInsPlansFeeSched: ["POST", "/insplans/ChangeFeeSched"],
   changeInsPlansPlanType: ["POST", "/insplans/ChangePlanType"],
+  changeAppointmentProvider: ["POST", "/appointments/{AptNum}/ChangeProvider"],
   changeProcedureStatuses: ["POST", "/procedurelogs/ChangeStatus"],
   checkCommTextable: ["GET", "/comm/texts/Check"],
   checkPostalAddress: ["POST", "/programs/AddressCheck"],
@@ -2037,6 +2043,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveVitalsign: ["POST", "/vitalsigns/Save"],
   schedulePlannedAppointment: ["POST", "/appointments/{AptNum}/SchedulePlanned"],
   searchCommContacts: ["POST", "/comm/contacts/Search"],
+  searchAppointmentOpenings: ["POST", "/appointments/SearchOpenings"],
   searchPatients: ["POST", "/patients/Search"],
   searchTasks: ["POST", "/tasks/Search"],
   sendClaims: ["POST", "/claims/Send"],

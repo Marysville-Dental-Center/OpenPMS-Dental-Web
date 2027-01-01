@@ -22,6 +22,7 @@ cancelReportRun
 cancelWorkflowRun
 changeInsPlansFeeSched
 changeInsPlansPlanType
+changeAppointmentProvider
 changeProcedureStatuses
 checkCommTextable
 checkPostalAddress
@@ -464,6 +465,7 @@ saveUserod
 saveVitalsign
 schedulePlannedAppointment
 searchCommContacts
+searchAppointmentOpenings
 searchPatients
 searchTasks
 sendClaims

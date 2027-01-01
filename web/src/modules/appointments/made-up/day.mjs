@@ -649,6 +649,40 @@ export function move(AptNum, { AptDateTime, Op, Answers = {}, ...others }, etag)
   return { one: put(found, next) };
 }
 
+/** The first free time of each day in the first two operatories, for as many days as are asked for. */
+export function openings({ AptNum, DateFrom, DateTo, MaxResults, ProvNums = [], StartsAfter, StartsBefore }, patients) {
+  const own = byNumber.get(AptNum)?.one;
+  const Items = [];
+  const minutes = (time, none) => (time ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) : none);
+  let day = DateFrom;
+  let last = DateFrom;
+  for (let count = 0; own && count < 30 && Items.length < MaxResults && day <= DateTo; count++) {
+    dayOf(day, patients);
+    const free = [1, 2].flatMap((Op) => {
+      for (
+        let start = Math.max(480, minutes(StartsAfter, 0));
+        start <= Math.min(1000, minutes(StartsBefore, 1440));
+        start += 10
+      ) {
+        const next = { ...own, Op, AptDateTime: at(day, start) };
+        if (!overlap(next, lunch) && !inTheWay(next, day)) return [{ Op, start }];
+      }
+      return [];
+    });
+    const first = free.toSorted((one, other) => one.start - other.start)[0];
+    if (first && ![0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay()))
+      Items.push({
+        DateTimeAvail: at(day, first.start),
+        OperatoryNum: first.Op,
+        ProvNum: ProvNums[0] ?? 1,
+        BlockoutType: null,
+      });
+    last = day;
+    day = next(day);
+  }
+  return { Items, DateSearchedTo: last, HasMore: day <= DateTo };
+}
+
 /** Cut where the next one begins. */
 export function resize(AptNum, { Pattern }, etag) {
   const found = byNumber.get(AptNum);

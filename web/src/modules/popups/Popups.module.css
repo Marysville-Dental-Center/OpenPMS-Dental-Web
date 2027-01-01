@@ -1,14 +1,14 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
-/* Over the page: at the upper right, where no list has its names */
+/* Over the page: at the upper right, below the title and its buttons */
 .card {
   position: absolute;
-  top: var(--space-4);
+  top: var(--over-top, var(--space-4));
   right: var(--page-side);
   display: grid;
   gap: var(--space-3);
   width: min(25rem, calc(100vw - 2rem));
-  max-height: calc(100% - 2rem);
+  max-height: calc(100% - var(--over-top, 1rem) - 1rem);
   overflow: auto;
   padding: var(--space-4) 1.125rem;
   border: 1px solid var(--stroke);

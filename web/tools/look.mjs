@@ -8,6 +8,7 @@
 //
 //   npm run look              CHROME=/path/to/chrome where it isn't found by itself
 //   LOOK_PORT=5391 npm run look   beside another one on the same computer
+//   LOOK_ONLY=book npm run look   only the pages with this in their address or name
 //   npm run look -- pictures  puts a picture of each page into the folder `pictures`
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -25,9 +26,12 @@ const widths = [
   [1024, 768, "touch"],
   [820, 1180, "touch"],
 ];
+const only = process.env.LOOK_ONLY ?? "";
+const modules = await collect();
+const isWanted = (name) => name.includes(only);
 /** Those of the frame; each module adds its own (`looks` in its made-up/answers.mjs). */
 const addresses = [
-  ...(await collect()).flatMap((part) => part.looks ?? []),
+  ...modules.flatMap((part) => part.looks ?? []),
   "/patients/912/account",
   "/setup",
   "/tools",
@@ -36,7 +40,9 @@ const addresses = [
   "/no/such/page",
   "/dev/parts",
   "/dev/grid",
-];
+].filter(isWanted);
+/** And what opens on a page with a few clicks: { name, address, steps } (`opened` there). */
+const opened = modules.flatMap((part) => part.opened ?? []).filter(({ name, address }) => isWanted(name + address));
 const sleep = (milliseconds) => new Promise((done) => setTimeout(done, milliseconds));
 const faults = [];
 
@@ -192,7 +198,7 @@ const cutAlerts = `(async () => {
   return found;
 })()`;
 const sideways = `[...document.querySelectorAll("*")]
-  .filter((one) => one.scrollWidth > one.clientWidth + 1 && !/grid$/.test(one.role ?? ""))
+  .filter((one) => one.scrollWidth > one.clientWidth + 1 && !/grid$/.test(one.role ?? "") && !one.matches("[data-scrolls-sideways]"))
   .filter((one) => one === document.documentElement || ["auto", "scroll"].includes(getComputedStyle(one).overflowX))
   .map((one) => one.tagName + "." + one.className + ": " + one.scrollWidth + " in " + one.clientWidth)`;
 const axe = readFileSync(`${root}node_modules/axe-core/axe.min.js`, "utf8");
@@ -220,6 +226,26 @@ async function check(page, name) {
     const { data } = await page.send("Page.captureScreenshot", { format: "png" });
     writeFileSync(`${pictures}/${name.replace(/[^a-z0-9]+/gi, "-")}.png`, Buffer.from(data, "base64"));
   }
+}
+
+async function windows(page) {
+  await page.send("Page.navigate", { url: `${site}/patients/912/account` });
+  await page.until(`document.querySelector("main h1")`);
+  const beside = await tab(`${site}/appointments/book`);
+  const staying = await tab(`${site}/patients/920/chart`);
+  await staying.until(`document.body.textContent.includes("Stays on this patient")`);
+  await beside.until(`document.querySelector("main h1")`);
+  await page.run(press("Select Patient"));
+  await page.until(`document.querySelector("aside input")`);
+  await page.send("Input.insertText", { text: "#931" });
+  await page.until(
+    `document.querySelectorAll("aside [data-row]").length === 1 && document.querySelector("aside").textContent.includes("1 found")`,
+  );
+  await page.run(press("Select"));
+  await page.until(`location.pathname === "/patients/931/account"`);
+  await beside.until(`document.querySelector("nav [href^='/patients/931/']")`);
+  if (!(await staying.run(`document.querySelector("[aria-label=Patient]").textContent.includes("#920")`)))
+    faults.push("A window that stays went along.");
 }
 
 try {
@@ -258,6 +284,14 @@ try {
         for (const promise of promises[address] ?? [])
           if (!(await page.run(promise))) faults.push(`${address}, ${size}: not as promised: ${promise}`);
     }
+    for (const { name, address, steps } of opened) {
+      await page.send("Page.navigate", { url: site + address });
+      await page.until(`location.pathname + location.search === "${address}" && document.querySelector("main h1")`);
+      // Each is tried until it is true.
+      for (const step of steps) await page.until(step);
+      await check(page, `${name}, ${size}`);
+    }
+    if (only) continue;
     await page.send("Page.navigate", { url: `${site}/appointments/book` });
     await page.until(`(() => {
       const one = document.querySelectorAll("[data-appointment]")[6];
@@ -277,26 +311,12 @@ try {
   }
 
   // Three windows: one that goes along, and one that somebody opened at a patient beside the first.
-  await page.send("Page.navigate", { url: `${site}/patients/912/account` });
-  await page.until(`document.querySelector("main h1")`);
-  const beside = await tab(`${site}/appointments/book`);
-  const staying = await tab(`${site}/patients/920/chart`);
-  await staying.until(`document.body.textContent.includes("Stays on this patient")`);
-  await beside.until(`document.querySelector("main h1")`);
-  await page.run(press("Select Patient"));
-  await page.until(`document.querySelector("aside input")`);
-  await page.send("Input.insertText", { text: "#931" });
-  await page.until(
-    `document.querySelectorAll("aside [data-row]").length === 1 && document.querySelector("aside").textContent.includes("1 found")`,
-  );
-  await page.run(press("Select"));
-  await page.until(`location.pathname === "/patients/931/account"`);
-  await beside.until(`document.querySelector("nav [href^='/patients/931/']")`);
-  if (!(await staying.run(`document.querySelector("[aria-label=Patient]").textContent.includes("#920")`)))
-    faults.push("A window that stays went along.");
+  if (!only) await windows(page);
 } finally {
   await end();
 }
 for (const fault of faults) console.error(`FAULT: ${fault}`);
-console.log(`${widths.length} sizes, ${addresses.length + 2} pages, ${faults.length} faults`);
+console.log(
+  `${widths.length} sizes, ${addresses.length + opened.length + (only ? 0 : 2)} pages, ${faults.length} faults`,
+);
 process.exit(faults.length > 0 ? 1 : 0);

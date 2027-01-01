@@ -9,11 +9,13 @@
   height: 100%;
 }
 
-/* What comes up over any page. Clicks go through it but on what is in it */
+/* What comes up over any page, below the headers. Clicks go through it but on what is in it. `--over-top` is below the page's title */
 .over {
-  position: fixed;
+  position: relative;
   z-index: var(--above-all);
-  inset: 3.625rem 0 0;
+  grid-row: page;
+  grid-column: 1 / -1;
+  min-height: 0;
   pointer-events: none;
 }
 
@@ -249,10 +251,6 @@
       "page" minmax(0, 1fr)
       "ways" auto
       / minmax(0, 1fr);
-  }
-
-  .over {
-    bottom: 3.75rem;
   }
 
   .ways {

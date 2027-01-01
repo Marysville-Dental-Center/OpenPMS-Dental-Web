@@ -301,6 +301,27 @@
   pointer-events: none;
 }
 
+/* A time that was found */
+.opening {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--from) * var(--minute) + 1px);
+  right: 6px;
+  left: 4px;
+  height: calc(var(--length) * var(--minute) - 2px);
+  padding: 0.125rem 0.625rem;
+  border: 2px dashed var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  font-weight: var(--bold);
+  pointer-events: none;
+}
+
+.opening.chosen {
+  border-style: solid;
+  background: color-mix(in srgb, var(--accent-subtle) 80%, transparent);
+}
+
 .move,
 .move * {
   cursor: grabbing;
@@ -357,38 +378,47 @@
   padding: 0.125rem 0.4375rem 0 0.5rem;
 }
 
-.first,
-.what {
+/*
+ * The name, the time and what is done, without a line of text being cut: where name and time fit side by side, what is done has the next line
+ * for itself. Where they don't, the time begins that line.
+ */
+.top {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem;
+  column-gap: 0.25rem;
   min-width: 0;
   white-space: nowrap;
 }
 
-.first strong {
+.top strong {
   overflow: hidden;
-  flex: 1;
+  flex: 1 1 auto;
+  max-width: 100%;
   font-weight: 650;
   text-overflow: ellipsis;
 }
 
-.time {
-  color: var(--text-secondary);
+.single {
+  flex-wrap: nowrap;
 }
 
-.what {
-  flex-wrap: wrap;
-  row-gap: 0.125rem;
+.time {
+  flex: none;
+  color: var(--text-secondary);
 }
 
 .does {
   display: flex;
   align-items: baseline;
+  flex: 1 1 calc(100% - 3rem);
   gap: 0.25rem;
   overflow: hidden;
-  max-width: 100%;
   min-width: 0;
+}
+
+.short .does {
+  flex-basis: calc(100% - 5rem);
 }
 
 .names {
@@ -397,29 +427,43 @@
   white-space: nowrap;
 }
 
-/* On its own line, unless the appointment is short */
-.what .does {
-  flex: 1 0 100%;
+/* The status, and at the right the amounts, which go to the next line where there is no room beside it */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.25rem;
 }
 
-.what > :last-child:not(.does) {
+.state {
+  display: flex;
   overflow: hidden;
+  align-items: center;
   max-width: 100%;
+  height: var(--line-height);
+}
+
+.state > * {
   font-size: 0.86em;
   line-height: 1.3;
 }
 
-.short .what {
-  flex-wrap: nowrap;
-  justify-content: space-between;
+/* What is wider than the appointment goes below the edge as a whole, as half an amount would be a wrong one */
+.amounts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  overflow: hidden;
+  max-width: 100%;
+  height: var(--line-height);
+  margin-left: auto;
 }
 
-.short .what .does {
-  flex: 1 1 0;
-}
-
-.short .what > :last-child:not(.does) {
-  flex: none;
+.amounts::before {
+  width: 0;
+  height: var(--line-height);
+  content: "";
 }
 
 .line {
@@ -431,17 +475,6 @@
 
 .strong {
   font-weight: var(--bold);
-}
-
-.corner {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  gap: 0.25rem;
-  max-width: 100%;
-  padding-right: 0.375rem;
-  background: var(--block);
 }
 
 .mark {
@@ -456,7 +489,9 @@
   white-space: nowrap;
 }
 
-.corner .mark {
+.amounts .mark {
+  flex: none;
+  max-width: none;
   background: none;
 }
 
@@ -503,10 +538,23 @@
   display: none;
 }
 
-.small .what > :last-child:not(.does) {
+.small .top strong,
+.small .does {
+  flex-basis: 100%;
+}
+
+/* Beside the dot */
+.small .does {
+  padding-right: 0.75rem;
+}
+
+.small .state {
   position: absolute;
   right: 0.3125rem;
-  bottom: 0.25rem;
+  bottom: 0;
+}
+
+.small .state > * {
   gap: 0;
   padding: 0;
   background: none;
@@ -519,24 +567,24 @@
   opacity: 0.68;
 }
 
-/* Little width: the time goes first, then the word of the status; both are in what is read out */
+/* Little width: the word of the status goes, then the time; both are in what is read out */
 @container (max-width: 9.25rem) {
-  .short .what > :last-child:not(.does) {
+  .short .state > * {
     gap: 0;
     padding: 0.25rem;
     font-size: 0;
   }
 }
 
-@container (max-width: 7.75rem) {
+@container (max-width: 5.5rem) {
   .time {
     display: none;
   }
 
-  .what > :last-child:not(.does) {
-    padding-right: 0.25rem;
-    padding-left: 0.25rem;
-    font-size: 0.8em;
+  .state > * {
+    gap: 0;
+    padding: 0.25rem;
+    font-size: 0;
   }
 }
 

@@ -18,7 +18,7 @@ export function Dialog({
 }: {
   title: string;
   children: ReactNode;
-  /** From left to right, the harmless one last, as in the Windows app. */
+  /** From left to right: what it is for first, as Save, then Cancel. */
   buttons: ReactNode;
   /** Escape: the same as the harmless button. */
   onClose: () => void;

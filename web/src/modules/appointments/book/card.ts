@@ -167,6 +167,8 @@ function textFor(name: string, about: CardAbout): string {
 
 export function cardOf(fields: readonly string[], about: CardAbout): Card {
   const lines = fields.flatMap((field): CardLine[] => {
+    // It is the same number as the one before it.
+    if (field === "ChartNum" && fields.includes("PatNum")) return [];
     if (field === "Patient Name" || field === "Patient Picture") return [];
     if (field === "Horizontal Line") return [{ kind: "line" }];
     if (field === "Insurance" || field === "Insurance Color")

@@ -35,6 +35,7 @@ import { Search } from "./Search";
 import { SelectPatient } from "./SelectPatient";
 import styles from "./Shell.module.css";
 import { useSession } from "./session";
+import { useBelowTitle } from "./useBelowTitle";
 import { narrow, upright, useMedia } from "./useMedia";
 import { useScroll } from "./useScroll";
 import { useShownWhose } from "./whose";
@@ -214,9 +215,11 @@ export function Shell() {
   const now = ofPatient ? "Patients" : destinationAt(path);
 
   useScroll(main);
+  const over = useRef<HTMLDivElement>(null);
+  useBelowTitle(main, over);
   useBlocker({
     // Another day or filter of the same page leaves the panel, and what is typed in it, where it is.
-    shouldBlockFn: async ({ current, next }) => current.pathname !== next.pathname && !(await mayLeave()),
+    shouldBlockFn: async ({ current, next }) => current.pathname !== next.pathname && !(await mayLeave(next.pathname)),
     enableBeforeUnload: isUnsaved,
   });
 
@@ -328,7 +331,7 @@ export function Shell() {
         <Outlet />
       </main>
       {panel}
-      <div className={styles.over}>
+      <div ref={over} className={styles.over}>
         {overParts.ids.map((id) => {
           const Part = overParts.get(id);
           return (
