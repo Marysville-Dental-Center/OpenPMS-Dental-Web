@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { AskProvider } from "../ui/Dialog";
 import { SidePanelProvider, useSidePanel, useUnsaved } from "./panel";
@@ -37,6 +37,42 @@ test("one form on several pages: nobody is asked between them, and everybody who
     fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
     expect(await asked).toBe(false);
   }
+});
+
+let open: ReturnType<typeof useSidePanel>["open"] = () => Promise.resolve(false);
+function Split() {
+  useUnsaved(true);
+  return <p>Split</p>;
+}
+function Payment() {
+  useUnsaved(true);
+  const side = useSidePanel();
+  ({ open } = side);
+  return <h1>Payment{side.panel}</h1>;
+}
+
+test("a panel that belongs to the page's form opens without a question, until something in a panel isn't saved", async () => {
+  const routeTree = createRootRoute({
+    component: () => (
+      <SidePanelProvider>
+        <Payment />
+      </SidePanelProvider>
+    ),
+  });
+  render(
+    <AskProvider>
+      <RouterProvider router={createRouter({ routeTree, history: createMemoryHistory() }) as never} />
+    </AskProvider>,
+  );
+  await screen.findByRole("heading", { name: "Payment" });
+  const asked = open(<p>Commlog</p>);
+  fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
+  expect(await asked).toBe(false);
+  await act(async () => expect(await open(<Split />, { keepsPage: true })).toBe(true));
+  await screen.findByText("Split");
+  const again = open(<p>Another split</p>, { keepsPage: true });
+  fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
+  expect(await again).toBe(false);
 });
 
 test("what comes over a page begins below its title and the buttons beside it", () => {

@@ -2,6 +2,7 @@
 // The practice's time. The API writes each time with the practice's offset, so day and time stand in the text; only "now" needs the zone.
 import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useState } from "react";
 import { type Day, Today } from "../ui/dates";
+import { Loading } from "../ui/States";
 import { useApi } from "./data";
 
 export interface Now {
@@ -89,11 +90,13 @@ export function useTimeAt(): (day: Day, minutes: number) => string {
   return useCallback((day, minutes) => timeAt(day, minutes, zone), [zone]);
 }
 
-/** Tells everything in it which day it is in the practice, also over midnight. */
+/** Tells everything in it which day it is in the practice, also over midnight. Nothing in it is there before the practice's zone is known. */
 export function PracticeTime({ children }: { children: ReactNode }) {
-  const zone = useApi("getCapabilities", {}).data?.data.TimeZone;
+  const { data, error } = useApi("getCapabilities", {});
+  // Until it is known, "today" could be another day, and a page would ask for that one. Can't it be read, this computer's clock has to do.
+  if (!data && !error) return <Loading />;
   return (
-    <Zone value={zone}>
+    <Zone value={data?.data.TimeZone}>
       <TheDay>{children}</TheDay>
     </Zone>
   );

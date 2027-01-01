@@ -5,13 +5,7 @@ import { usePatient } from "../../../app/patient";
 import { Panel } from "../../../ui/Panel";
 import styles from "../edit/Edit.module.css";
 import type { Shell } from "../edit/EditPatient";
-import { OpenPatient, type Who } from "../edit/OpenPatient";
-
-declare module "../../../app/panels" {
-  interface PanelInputs {
-    "patient-edit": Who;
-  }
-}
+import { OpenPatient } from "../edit/OpenPatient";
 
 export default function PatientEdit({ inputs, onClose }: PanelProps<"patient-edit">) {
   const { select } = usePatient();

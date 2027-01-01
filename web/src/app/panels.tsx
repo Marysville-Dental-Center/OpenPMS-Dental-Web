@@ -28,9 +28,9 @@ export type EmailAttach =
  *     declare module "../../../app/panels" { interface PanelInputs { "referral": { ReferralNum: number } } }
  */
 export interface PanelInputs {
-  /** Everything of one patient; somebody new in the family of another; or somebody new, with what is known already. */
+  /** Everything of one patient, beginning at a `section`; somebody new in the family of another; or somebody new, with what is known already. */
   "patient-edit":
-    | { PatNum: number }
+    | { PatNum: number; section?: "Relationships" }
     | { JoinPatNum: number }
     | { isNew: true; LName?: string; FName?: string; Birthdate?: string; ClinicNum?: number };
   /** `opensAt`: where the keyboard begins, when somebody came to give it a time. */

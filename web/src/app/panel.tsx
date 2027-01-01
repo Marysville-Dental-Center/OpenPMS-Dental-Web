@@ -10,6 +10,8 @@ export interface Opening {
   name?: string;
   /** When it closes, the panel from before opens again: a procedure opened from an appointment. */
   comesBack?: boolean;
+  /** It belongs to the form on the page, as one split does to a payment: what isn't saved there stays, and nobody is asked about it. */
+  keepsPage?: boolean;
 }
 
 interface SidePanel {
@@ -25,10 +27,16 @@ interface SidePanel {
   isUnsaved: () => boolean;
   /** Asks, if something isn't saved, whether to leave it. Going `to` an address within a form's own pages leaves nothing. */
   mayLeave: (to?: string) => Promise<boolean>;
-  note: (form: object, isUnsaved: boolean, within?: string) => void;
+  note: (form: object, isUnsaved: boolean, at?: Place) => void;
+}
+interface Place {
+  within?: string | undefined;
+  /** The form is in the panel, not on the page. */
+  isInPanel?: boolean;
 }
 
 const Context = createContext<SidePanel | null>(null);
+const InPanel = createContext(false);
 
 export function useSidePanel(): SidePanel {
   const panel = use(Context);
@@ -47,12 +55,13 @@ export function useMayLeave(): () => Promise<boolean> {
  */
 export function useUnsaved(isUnsaved: boolean, { within }: { within?: string } = {}): void {
   const { note } = useSidePanel();
+  const isInPanel = use(InPanel);
   const form = useRef({});
   useEffect(() => {
     const own = form.current;
-    note(own, isUnsaved, within);
+    note(own, isUnsaved, { within, isInPanel });
     return () => note(own, false);
-  }, [isUnsaved, note, within]);
+  }, [isUnsaved, note, within, isInPanel]);
 }
 
 const isWithin = (to: string, within: string | undefined): boolean =>
@@ -76,13 +85,13 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     now.current = next;
     setShown(next);
   }, []);
-  const forms = useRef(new Map<object, string | undefined>());
+  const forms = useRef(new Map<object, Place>());
   const count = useRef(0);
 
   const isUnsaved = useCallback(() => forms.current.size > 0, []);
-  const mayLeave = useCallback(
-    async (to?: string) =>
-      [...forms.current.values()].every((within) => to !== undefined && isWithin(to, within)) ||
+  const mayLose = useCallback(
+    async (isLost: (place: Place) => boolean) =>
+      ![...forms.current.values()].some(isLost) ||
       (await ask({
         title: "Leave without saving?",
         text: "What you changed isn't saved yet.",
@@ -91,22 +100,30 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
       })),
     [ask],
   );
-  const note = useCallback((form: object, is: boolean, within?: string) => {
-    if (is) forms.current.set(form, within);
+  const mayLeave = useCallback(
+    (to?: string) => mayLose(({ within }) => to === undefined || !isWithin(to, within)),
+    [mayLose],
+  );
+  const note = useCallback((form: object, is: boolean, at: Place = {}) => {
+    if (is) forms.current.set(form, at);
     else forms.current.delete(form);
   }, []);
   const close = useCallback(() => show(now.current?.before ?? null), [show]);
   const open = useCallback(
-    async (panel: ReactNode, { name, comesBack }: Opening = {}) => {
+    async (panel: ReactNode, { name, comesBack, keepsPage }: Opening = {}) => {
       if (name !== undefined && name === now.current?.name) return true;
-      if (!(await mayLeave())) return false;
+      if (!(await mayLose(({ isInPanel }) => isInPanel || !keepsPage))) return false;
       const before = comesBack ? now.current : null;
       count.current += 1;
-      const inside = <Fragment key={count.current}>{panel}</Fragment>;
+      const inside = (
+        <Fragment key={count.current}>
+          <InPanel value>{panel}</InPanel>
+        </Fragment>
+      );
       show({ panel: inside, name, before, path: router.history.location.pathname });
       return true;
     },
-    [mayLeave, router, show],
+    [mayLose, router, show],
   );
   useEffect(() => {
     if (now.current && now.current.path !== path) show(null);

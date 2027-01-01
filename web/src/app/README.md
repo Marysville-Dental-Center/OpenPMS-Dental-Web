@@ -33,6 +33,7 @@ The frame around every page: addresses, session, search, the selected patient. I
 | `<Inside id="appointment-tasks" AptNum={…} />` in `Inside.tsx` | A part of another module within the page, from its folder `inside` |
 | `asCsv`, `asText`, `keep` in `exports.ts` | A list as a file for a spreadsheet. What was exported is a line in the audit trail (`logAuditLines`) |
 | `pin(AptNum)`, `usePins()` in `pins.ts` | The pinboard of the appointment book, for as long as the window is open |
+| `worksIn(ClinicNum, ProvNum, lists)` in `providers.ts` | Whether a provider works in a clinic |
 
 **For a patient's hands** (`InHand`) the web server holds the session, so the button needs `{...handOverBlocked(session)}`. `saves` names what the
 patient may do, one of them and once, and `reads` what the children read. It ends after 30 minutes at the latest. Everything else that the page below asks by itself waits until the staff is back.
