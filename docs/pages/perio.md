@@ -1,0 +1,178 @@
+# Perio Chart
+
+Id `perio`, address `/patients/{PatNum}/perio`, phase 3, size L. It belongs to the patient's Chart. Parts and words as in [ui.md](../ui.md).
+
+Read from the Windows app at 6db79b093. Files: **CP** = `OpenPmsDental/User Controls/ContrPerio.cs` with its parts `Direction` and `Voice`; **FP** = `OpenPmsDental/Forms/FormPerio.cs`
+with `AutoSave` and `VoiceCharting`; `FormPerioEdit`, `FormPerioGraphical`, `FormPerioSetup`; the rules in `PerioMeasures`, `PerioExams`, `PerioAutoSave`, `PerioSaves`.
+
+**Status.** Built: everything that doesn't depend on the look, in `web/src/modules/perio`: reading, every save, the order of entering, keys, red numbers, sums, earlier exams,
+the words on paper. Not yet: the page itself, the drawing of the graphical chart, paper, voice.
+
+| File | What |
+|---|---|
+| `places.ts` | Sections, rows, 48 columns; which tooth, side and site each place is |
+| `advance.ts` | Which place comes next; the arrow keys |
+| `chart.ts` | The numbers and marks of an exam, from the API's readings and back; auto CAL, auto Att Ging |
+| `entering.ts`, `keys.ts` | What each key does; dragging, selected teeth, Undo |
+| `red.ts`, `exams.ts`, `paper.ts` | Red numbers, Count Teeth, indexes, comparing; earlier exams; printed words |
+| `saving.ts` | Keeps one exam while it is typed: when it is saved, and what becomes of a save that fails |
+| `usePerio.ts`, `actions.ts` | All requests; what can be done, and why not |
+
+## What it shows
+
+### The chart
+
+Four sections from top to bottom, the patient's right at the left: upper facial, upper lingual, lower lingual, lower facial. Three places for a tooth: distal, middle, mesial, from the
+outside in.
+
+| Row, from the teeth outward | Upper facial | Upper lingual | Lower lingual | Lower facial |
+|---|---|---|---|---|
+| Mobility, one for a tooth | yes | | | yes |
+| Furc | yes | yes | yes | yes |
+| auto CAL | yes | yes | yes | yes |
+| Ging Marg, or Recession | yes | yes | yes | yes |
+| auto Att Ging | yes | | yes | yes |
+| MGJ | yes | | yes | yes |
+| Probing: the earlier exams, the oldest next to the teeth, then the one that is shown | yes | yes | yes | yes |
+
+- **auto CAL** is probing and margin together, **auto Att Ging** is MGJ less probing. Each only where both are there. Shown only, never saved.
+- **A margin above the enamel** is saved as 100 and the millimeters and shown as `+2`. It counts as -2.
+- **Recession** in place of Ging Marg: when the practice chose the word (`PerioRecessionInsteadOfGM`) and no margin of this exam is above the enamel.
+- **Marks** at a site of probing: bleeding, suppuration, plaque, calculus, in the practice's colors (Definitions, *Misc Colors*).
+- **An implant** has an `i` behind the tooth's number (`ImplantTeeth`). Teeth are written as the practice writes them.
+- **Skipped teeth** are gray.
+- **Earlier exams:** up to five rows of probing. In the other rows, where this exam has nothing yet, the last exam with such a reading of the tooth shows in gray; an empty site of that
+  reading stays empty. *Show previous exams* and *Show previous probing values* switch these off; the second counts only with the first.
+
+### Beside it
+
+| What | How |
+|---|---|
+| Exams | Date, provider, note (five lines or 90 letters, then `(...)`). By date, then by number; the last one opens |
+| Exam Notes | Of the exam that is shown |
+| Index | On how many of 100 sites each mark is: six sites for each tooth that isn't skipped, rounded down |
+| Numbers in red | For each kind the limit and on how many teeth. Probing, Ging Marg, CAL, Furc and Mobility are red from the limit up, MGJ and auto Att Ging from it down. auto Att Ging may have no limit, and is never red then |
+| Advance Sequence | Maxillary First or Facials First |
+| Current Direction | Left, Right, and whether that is Forward or Reverse |
+| Plaque Index History | New: the plaque index of the exams before |
+| Against the exam before | New, beside the drawing: sites that are deeper, less deep, and red ones |
+
+## Entering
+
+**Maxillary First:** teeth 1 to 16 facial, 16 to 1 lingual, 32 to 17 facial, 17 to 32 lingual. **Facials First:** 1 to 16 facial, 17 to 32 facial, 32 to 17 lingual, 16 to 1 lingual.
+Skipped teeth are passed; MGJ passes the palate, mobility everything lingual. An exam opens at the first tooth that isn't skipped.
+
+| Key | Does |
+|---|---|
+| `0` to `9` | Enters the number and goes on |
+| `Ctrl` with a number | 10 more; in the row of the margin: above the enamel. So does the button **10** for the next number |
+| `B` or space, `S`, `P`, `C` | Bleeding, suppuration, plaque, calculus; again takes it off. It belongs to the number typed last: at an empty place it goes to the one before, and the cursor stays |
+| `.`, `G`, `J`, `F`, `M` | To the row Probing, Ging Marg, MGJ, Furc, Mobility of the same tooth and side |
+| `Backspace` | One place back, and its number goes. Marks stay |
+| `Delete` | The number under the cursor goes |
+| Arrows | One place or row. Past what is worked out and earlier exams. They never change the direction |
+| `Ctrl+Z` | New: undoes the last number or mark, and the cursor goes back with it |
+
+- **A click** sets the cursor and the direction: Left in the facial rows, Right in the lingual ones. Places that take no number can't be clicked.
+- **Dragging** selects places of one kind of row, without skipped teeth. One number or mark then goes into all of them, and the cursor stays.
+- **A click on tooth numbers** selects teeth. A mark then goes on all six sites of each, or off when all have it. **SkipTeeth** skips them, or takes them in again.
+- **Triplets:** each number goes in three times, each mark goes on to the next place, arrows and Backspace go by three.
+- **Ging Marg +:** numbers in the row of the margin are above the enamel.
+- **Left and Right:** a chosen direction holds for entering and Backspace until entry leaves the section.
+- **Somebody without the right** sees the chart and can't type.
+
+## What it checks and asks
+
+| When | Check or question | Who |
+|---|---|---|
+| Add, Default, Copy | `PerioEdit` for today; Copy also `PerioEditCopy` | Page |
+| Typing, notes, Edit Perio Date, SkipTeeth, Delete | `PerioEdit` for the exam's date | Page, API |
+| Copy | No exam: "Please use the Add button to create an initial exam." Otherwise "A copy will be made of the previous exam. Continue?" It copies the last exam, whichever is shown | Page, API `no_exam` |
+| Default | "You have not set up a default exam. Please click Setup to set up a default exam." | Page, API `no_default_exam` |
+| Delete | "Delete Exam?" | Page |
+| SkipTeeth | "Please select teeth first." | Page |
+| Anything of an exam | "Please select an exam first." | Page |
+| Edit Perio Date | A date that is none, or empty | Page |
+| The limits | `Setup`. Nothing goes below 0; auto Att Ging has no limit below that, and 20 at most | Page, API |
+| Save to Images | "No image category set for tooth charts in definitions." | Page |
+
+Every save is asked by the API again. Which teeth a new exam skips is the API's to know: those of the last exam; of a first exam, or where the practice wants it always, also the missing
+ones without the implants.
+
+## What it saves
+
+| What | Operation | With |
+|---|---|---|
+| Numbers and marks | `savePerioExam`: each kind and tooth that changed, whole; the marks go with probing | `If-Match`, `Idempotency-Key`, `Openpms-Screen` |
+| Add, Default, Copy; readings of an exam that somebody else changed | `createPerioExam`, by `Kind` | `Idempotency-Key`, `Openpms-Screen` |
+| Skipped teeth | `setPerioExamSkippedTeeth`, all of them | All three |
+| Notes, date, provider | `updatePerioExam`, only what changed | `If-Match`, `Openpms-Screen` |
+| Delete | `deletePerioExam` | `If-Match`, `Openpms-Screen` |
+| A limit | `savePreferences`, with the value that was seen | `Idempotency-Key` |
+| Sequence, previous exams | `setUserOdPrefs`: `PerioAutoAdvanceFacialsFirst`, `PerioCurrentExamOnly`, `PerioShowCurrentProbingOnly`; the same rows as the Windows app's | `Idempotency-Key` |
+| Save to Images | `uploadDocumentFile`, `createDocument`, both with `Origin` `PerioChart` | `Idempotency-Key`; one `FileKey` for a picture |
+| It was printed | `logPrinting`: `PerioChart`, `GraphicalPerioChart` | |
+
+Everything is read with `getPerioChart`.
+
+**When.** After each number. While a save is under way the next numbers wait and go together. Where the practice has switched saving while charting off (`PerioAutoSaveSeconds` 0), and in any
+case before another exam, Add, Default, Copy and SkipTeeth, and on leaving the page.
+
+| What comes back | What happens |
+|---|---|
+| Somebody else changed or deleted the exam (412, 404) | Nothing of theirs is written over. All that is shown becomes a new exam, with the same date, provider, note and skipped teeth, and one goes on typing there: "Another user changed this exam. Your readings were saved as a new exam." |
+| Refused, or the server is away | What was typed stays. It goes with the next number, or with **Save** |
+| The answer was lost | Nothing is sent again by itself. The chart is read: with the readings in it, all is well and one goes on; without, it says that they weren't saved, and a person presses **Save** |
+| Another save on the same record (`record_busy`) | Tried again twice |
+| A note that somebody else has changed too | Both are shown. Where the other changed something else, Save puts one's own beside it |
+
+Another exam, or Add, doesn't come before the numbers are saved. A colleague's numbers show by themselves while nothing of one's own waits, and the cursor stays.
+
+## The page
+
+The pictures are perio, perio-2 and perio-3 of the design. Not built yet. From the rules above:
+
+- The chart has the focus when the page opens and after each button, so that one types at once. The note has keys of its own.
+- **Add** is the filled button, **Voice Charting** and **Graphical** stand beside it, the rest is under "…", with the reason where it can't be done.
+- On a tablet the number pad with 0 to 9 and 10, the four marks, and Forward or Reverse.
+
+## Where each old function went
+
+| Old function | New place |
+|---|---|
+| Add, Graphical | The same buttons |
+| Copy, Default, Delete, Copy Note, Save to Images, Print, SkipTeeth | Under "…", by the same names |
+| Double click on an exam | The same, and **Edit Perio Date** under "…": a panel |
+| Exam Notes | A card; saved when one leaves it |
+| Show previous exams, Show previous probing values | In the card Exams |
+| Maxillary First, Facials First, Left, Right, Forward/Reverse | In the card Advance Sequence |
+| Triplets, Ging Marg + | The same card |
+| 0 to 10, Bleeding, Suppuration, Plaque, Calculus | Keys; buttons on a tablet |
+| Calc Index % | Left out: the indexes are always right |
+| Count Teeth | The numbers are always right. Under "…" it says which teeth |
+| Arrows at the limits | **Numbers in red** under "…" |
+| Edit Color at the four marks | Setup > Definitions, *Misc Colors*; `setup-chart` leads there |
+| Setup | `setup-chart` |
+| Listen, Start Voice Charting | **Voice Charting**, see below |
+| Bola AI | Only in the Windows app: it starts a program on the computer |
+| Graphical Perio Chart: Print, Save, Setup | The switch **Graphical**; the same buttons; its colors in `setup-chart` |
+
+## Voice
+
+The Windows app hears readings through the practice's own transcription computer: a phrase goes out, its text comes back (`transcribeSpeechPhrase`), and a reader in the program
+(`PerioReader`, `PerioGrammar`, `PerioWalk`) makes readings, marks and moves of it. That reader is a large set of rules, and rules belong in the API, so that both programs hear the same
+([parity.md](../parity.md#operations-that-are-missing), P1). Until then the button says "In the Windows app".
+
+## Where the web app differs
+
+| | Windows app | Here |
+|---|---|---|
+| Saving | Every 60 seconds or as the practice set it, and on leaving | After each number; 0 switches it off in both |
+| A mark at the very first place, with nothing typed yet | Goes to the second place, and the cursor too | Stays where the cursor is |
+| Count Teeth, Ging Marg | Counts a margin above the enamel, which isn't red | Counts what is red |
+| A colleague changes the exams | The last exam shows, from its first place | The same exam stays, and the cursor |
+| Mobility | Only the middle of a tooth can be clicked | The whole tooth |
+
+## Related
+
+[chart.md](chart.md) · [parity.md](../parity.md#chart) · [ui.md](../ui.md#the-chart)
