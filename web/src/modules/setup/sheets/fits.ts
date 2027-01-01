@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Fixed texts that are too long for their place, so that nobody sees their end on paper; and fonts that the web server can't draw. Measured as the paper is
+// Fixed texts that are too long for their place, so that nobody sees their end on paper; and fonts that the web server draws with another one. Measured as the paper is
 // (app/sheets/measure.ts). That comes with the numbers of all fonts, so it is read only when a list or a panel stands already.
 import { useEffect, useState } from "react";
 import type { Schemas } from "../../../api/types";
@@ -47,7 +47,7 @@ const fontOf = (layout: Schemas["SheetDef"], field: FieldDef) => ({
 const isWritten = ({ FieldType }: FieldDef) =>
   FieldType === "StaticText" || FieldType === "OutputText" || FieldType === "InputField";
 
-/** Fonts for which the web server makes no paper, as it has neither them nor one that stands in. */
+/** Fonts for which the web server takes the nearest one, as it has neither them nor one that stands in. */
 export const unknownFontsIn = (
   { isKnown }: typeof import("../../../app/sheets/letters"),
   layout: Schemas["SheetDef"],

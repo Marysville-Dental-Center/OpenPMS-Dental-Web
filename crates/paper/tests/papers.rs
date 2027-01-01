@@ -302,20 +302,40 @@ fn nothing_in_a_text_is_a_command() {
 }
 
 #[test]
-fn a_font_that_nobody_has_is_named() {
+fn a_font_that_nobody_has_is_drawn_with_the_nearest_and_named() {
     let fonts = bare_fonts();
-    let fields = vec![
-        field([0, 0, 100, 14], Font::new("Nobody Sans", 9.0), Align::Left, "a"),
-        field([0, 20, 100, 14], Font::bold("Nobody Sans", 9.0), Align::Left, "b"),
-        field([0, 40, 100, 14], Font::new("Arial", 9.0), Align::Left, "c"),
-    ];
-    match pages(&sheet(fields), &fonts) {
-        Err(PaperError::FontsMissing(names)) => assert_eq!(names, ["Nobody Sans", "Nobody Sans bold"]),
-        other => panic!("{other:?}"),
-    }
-    // Labels need Microsoft Sans Serif, and nothing takes its place unless somebody has said so.
+    let text = |y: i32, font: Font| field([0, y, 300, 14], font, Align::Left, "Words of a letter");
+    let layout = sheet(vec![
+        text(0, Font::new("Nobody Sans", 9.0)),
+        text(20, Font::bold("Tahoma", 9.0)),
+        text(40, Font::new("georgia", 9.0)),
+        text(60, Font::new("Consolas", 9.0)),
+        text(80, Font::new("Arial", 9.0)),
+    ]);
+    assert_eq!(fonts.replaced(&layout.fonts()), ["Consolas", "Nobody Sans", "Tahoma", "georgia"]);
+    let like = ["Arial", "Arial", "Times New Roman", "Courier New", "Arial"];
+    let drawn = |layout: &Layout| -> Vec<(usize, String)> {
+        let marks = pages(layout, &fonts).expect("a page").remove(0).marks;
+        marks.into_iter().filter_map(|mark| if let Mark::Text { face, text, .. } = mark { Some((face, text)) } else { None }).collect()
+    };
+    let known = like.iter().enumerate().map(|(at, name)| text(at as i32 * 20, Font { bold: at == 1, ..Font::new(name, 9.0) }));
+    assert_eq!(drawn(&layout), drawn(&sheet(known.collect())));
+    // Of Tahoma the heights are known: its first line stands 2049 / 2048 of the size lower, in points 9 / 72 of an inch.
+    let marks = pages(&layout, &fonts).expect("a page").remove(0).marks;
+    let baselines: Vec<f64> = marks.iter().filter_map(|mark| if let Mark::Text { baseline, .. } = mark { Some(*baseline) } else { None }).collect();
+    assert!((baselines[0] - ARIAL * 12.5).abs() < 0.01 && (baselines[1] - 20.0 - 2049.0 / 2048.0 * 12.5).abs() < 0.01, "{baselines:?}");
+    // A letter that the nearest one lacks is still named and never left out.
+    let other = sheet(vec![field([0, 0, 100, 14], Font::new("Nobody Sans", 9.0), Align::Left, "字")]);
+    assert!(matches!(pages(&other, &fonts), Err(PaperError::CharactersMissing { .. })));
+    // Without any font there is no paper.
+    assert!(matches!(pages(&layout, &Fonts::default()), Err(PaperError::FontsMissing(_))));
+
+    // All fonts of the layouts that come with the Windows app.
+    let built_in = ["Arial", "Courier New", "Microsoft Sans Serif", "Tahoma", "Times New Roman"].map(|name| Font::new(name, 9.0));
+    assert!(fonts.missing(&built_in).is_empty());
+    assert_eq!(self::fonts().replaced(&built_in), ["Tahoma"]);
     let label = samples::sample_label();
-    assert!(matches!(pages(&label, &fonts), Err(PaperError::FontsMissing(names)) if names == ["Microsoft Sans Serif"]));
+    assert_eq!(fonts.replaced(&label.fonts()), ["Microsoft Sans Serif"], "nobody has said here what stands in for it");
     let fonts = self::fonts();
     assert!(pages(&label, &fonts).is_ok());
     assert_eq!(fonts.standing_in(&label.fonts()), [("Microsoft Sans Serif".to_owned(), "Liberation Sans".to_owned())]);

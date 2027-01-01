@@ -14,6 +14,33 @@ export const standIns: readonly { named: string; drawn: string; ascent: number; 
   {"named":"Microsoft Sans Serif","drawn":"Liberation Sans","ascent":0.921875,"descent":0.2099609375,"pitch":1.1318359375},
 ];
 
+/** What looks most like a usual font that is neither here nor above. Whoever prints is told. */
+export const nearest: readonly (readonly [named: string, drawn: string])[] = [
+  ["Baskerville Old Face","Liberation Serif"],
+  ["Book Antiqua","Liberation Serif"],
+  ["Bookman Old Style","Liberation Serif"],
+  ["Cambria","Liberation Serif"],
+  ["Century","Liberation Serif"],
+  ["Century Schoolbook","Liberation Serif"],
+  ["Constantia","Liberation Serif"],
+  ["Garamond","Liberation Serif"],
+  ["Georgia","Liberation Serif"],
+  ["Palatino Linotype","Liberation Serif"],
+  ["Times","Liberation Serif"],
+  ["Cascadia Mono","Liberation Mono"],
+  ["Consolas","Liberation Mono"],
+  ["Courier","Liberation Mono"],
+  ["Lucida Console","Liberation Mono"],
+  ["Lucida Sans Typewriter","Liberation Mono"],
+  ["OCR A Extended","Liberation Mono"],
+];
+/** And for any other. */
+export const otherwise = "Liberation Sans";
+/** Fonts that are drawn with the nearest one, but whose own heights are known, as parts of their size: then the lines stand where they would. */
+export const knownHeights: readonly { named: string; ascent: number; descent: number; pitch: number }[] = [
+  {"named":"Tahoma","ascent":1.00048828125,"descent":0.20654296875,"pitch":1.20703125},
+];
+
 /**
  * The fonts that are drawn: heights and widths in units, of which `em` are the font's size. `from`: whose numbers they are; where the heights aren't proved,
  * they are those of a font that only has the same widths. `widths`: `20 569*2 727;a0 569` are characters that follow each other from a place on, which is

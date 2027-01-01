@@ -3,7 +3,7 @@
 // crates/paper/tests/papers.rs works out by hand, and that the numbers of the fonts are those that the sources name.
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { faces, matches, standIns } from "../font-measures.data";
+import { faces, matches, nearest, otherwise, standIns } from "../font-measures.data";
 import { readCases, workedOut } from "./cases";
 import { type Font, isKnown, Letters, paperInch } from "./letters";
 import { endOf, linesCutOff, type Placed, pagesOf, unknownFonts, widthOf } from "./measure";
@@ -63,17 +63,16 @@ test("a label, as it is worked out by hand in the crate's tests", () => {
 
 test("the widths are read as they are packed: some that everybody knows of Arial", () => {
   const arial = Letters.of(font("arial", 72), paperInch);
-  const wide = (words: string) => arial?.drawn(words, { x: 0, y: 0, width: 0, height: 0 }, "Left")[0]?.width ?? 0;
+  const wide = (words: string) => arial.drawn(words, { x: 0, y: 0, width: 0, height: 0 }, "Left")[0]?.width ?? 0;
   expect([wide("A"), wide("i"), wide("0"), wide("W")].map((one) => Math.round(one * 20.48))).toEqual([
     1366, 455, 1139, 1933,
   ]);
-  expect(arial?.family).toBe("Liberation Sans");
-  expect(arial?.lacking("A字\n")).toEqual(["字"]);
+  expect(arial.family).toBe("Liberation Sans");
+  expect(arial.lacking("A字\n")).toEqual(["字"]);
 });
 
 test("a letter counts 3 percent more where a line is broken: measured on Windows, and by a heading that lost its colon there", () => {
   const letters = Letters.of(font("Arial", 10), paperInch);
-  if (!letters) throw new Error("no Arial");
   const heading = "Reason for today's visit:";
   const drawn = letters.drawn(heading, { x: 0, y: 0, width: 0, height: 0 }, "Left")[0]?.width ?? 0;
   const needed = drawn * 1.03 + letters.size / 3;
@@ -83,7 +82,23 @@ test("a letter counts 3 percent more where a line is broken: measured on Windows
   expect([count(150 * 1.04), count(153 * 1.04)]).toEqual([2, 1]);
 });
 
-test("a font that no paper can be drawn with is named, and measured as another meanwhile", () => {
+test("a font that nobody has is named, and drawn with the nearest as the web server does it", () => {
+  const source = readFileSync("../crates/paper/src/fonts.rs", "utf8");
+  const table = /pub const NEAREST:[^=]*=\s*\[([\s\S]*?)\];/.exec(source)?.[1] ?? "";
+  expect(nearest).toEqual([...table.matchAll(/\("([^"]+)", "([^"]+)"\)/g)].map(([, named, drawn]) => [named, drawn]));
+  expect(source).toContain(`pub const OTHERWISE: &str = "${otherwise}";`);
+  const drawn = (family: string, isBold = false) => Letters.of(font(family, 9, isBold), paperInch).family;
+  expect(["Nobody Sans", "Tahoma", "georgia", "Consolas"].map((name) => drawn(name, true))).toEqual([
+    "Liberation Sans",
+    "Liberation Sans",
+    "Liberation Serif",
+    "Liberation Mono",
+  ]);
+  // As GDI+ gives them on Windows.
+  const tahoma = Letters.of(font("Tahoma", 72), paperInch);
+  expect([tahoma.ascent, tahoma.descent, tahoma.pitch].map((one) => Math.round(one * 20.48))).toEqual([
+    2049, 423, 2472,
+  ]);
   const odd = text(10, 19, "Words", {
     content: { kind: "text", text: "Words", font: font("Nobody Sans", 9), align: "Left" },
   });

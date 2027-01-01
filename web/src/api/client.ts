@@ -542,8 +542,13 @@ async function fileOf(answer: Response): Promise<Blob> {
   if (cut) cuts.set(file, JSON.parse(cut) as readonly CutText[]);
   const missing = Number(answer.headers.get("Openpms-Missing-Pictures"));
   if (missing > 0) lacks.set(file, missing);
+  const others = answer.headers.get("Openpms-Other-Fonts");
+  if (others) otherFonts.set(file, JSON.parse(others) as readonly string[]);
   return file;
 }
+const otherFonts = new WeakMap<Blob, readonly string[]>();
+/** The fonts that a paper's layout asks for and nobody has: it is drawn with the nearest ones. */
+export const otherFontsOn = (file: Blob): readonly string[] => otherFonts.get(file) ?? [];
 const lacks = new WeakMap<Blob, number>();
 /** How many pictures of a paper that `readPaper` has read aren't in the practice's files any more. */
 export const missingOn = (file: Blob): number => lacks.get(file) ?? 0;

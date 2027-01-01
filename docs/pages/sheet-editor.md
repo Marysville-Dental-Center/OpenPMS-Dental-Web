@@ -45,7 +45,7 @@ Built, in `web/src/modules/setup/sheets`. Two lists, each by kind and then by na
 **Preview** is the layout as the web server prints it, with the name of each field in its place: `GET /app/papers/SheetDefs/{SheetDefNum}`. So it isn't a second drawing, and it has nobody's data. In the editor it is that of the language that one looks at, as it is saved.
 
 **Texts that don't fit.** A fixed text that is too long for its place is cut off on paper, and nobody sees it in the list of a program. So once the list stands, every layout is measured, and says "2 texts don't fit". The panel names them, with the language and how many lines are missing,
-and also the fonts for which the web server makes no paper. Counted are fixed texts that don't grow, as they stand: what the words in brackets become can be longer.
+and also the fonts for which the web server takes the nearest one. Counted are fixed texts that don't grow, as they stand: what the words in brackets become can be longer.
 
 **In use by** says before one deletes what the layout is for:
 

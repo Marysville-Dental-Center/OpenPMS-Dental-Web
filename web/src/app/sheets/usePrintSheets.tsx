@@ -3,8 +3,10 @@
 import { type ReactNode, useCallback, useState } from "react";
 import { ask as read } from "../../api/client";
 import { useAsk } from "../../ui/Dialog";
+import { useTell } from "../notice";
 import { type Filled, layoutOf, undrawn } from "./drawing";
-import { laidOut } from "./measure";
+import { laidOut, unknownFonts } from "./measure";
+import { fontWords } from "./room";
 import { SheetPaper } from "./SheetPaper";
 import { isName } from "./whole";
 
@@ -43,6 +45,7 @@ export function usePrintSheets(ClinicNum: number | null = null): {
 } {
   const [job, setJob] = useState<Job | null>(null);
   const confirm = useAsk();
+  const tell = useTell();
   const put = useCallback(
     async (sheets: readonly Filled[]) => {
       const fields = sheets.flatMap((one) => one.Fields);
@@ -52,7 +55,10 @@ export function usePrintSheets(ClinicNum: number | null = null): {
           `This layout has a ${first}, which the web app can't print yet. Use the Windows app for it.`,
         );
       // As the web server's papers: what is prescribed is whole or there is no paper, and nothing else ends without a word.
-      const laid = sheets.map((one) => laidOut(layoutOf(one)));
+      const layouts = sheets.map(layoutOf);
+      const fonts = [...new Set(layouts.flatMap(({ fields }) => unknownFonts(fields)))];
+      if (fonts.length > 0) tell({ kind: "info", text: fontWords(fonts) });
+      const laid = layouts.map((one) => laidOut(one));
       const refused = named(laid.map((one) => one.refused));
       if (refused)
         throw new NotPrinted(
@@ -80,7 +86,7 @@ export function usePrintSheets(ClinicNum: number | null = null): {
         for (const address of pictures.values()) URL.revokeObjectURL(address);
       }
     },
-    [ClinicNum, confirm],
+    [ClinicNum, confirm, tell],
   );
   return {
     put,

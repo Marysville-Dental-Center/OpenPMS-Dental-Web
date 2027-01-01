@@ -2,7 +2,7 @@
 // A filled layout on its pages: what grows with its text and moves what is below, where a text goes on on the next page, and where each line
 // stands. As crates/paper/src/sheet.rs does it for the web server's PDFs, step for step; crates/paper/tests/cases.json holds both together. The
 // editor, the page that fills a sheet and the browser's print have all this from here, and no rule of their own.
-import { type Align, type Font, Letters, type Piece, paperInch, screenInch } from "./letters";
+import { type Align, type Font, isKnown, Letters, type Piece, paperInch, screenInch } from "./letters";
 
 /** `FillDown`: it gets as high as its text and moves nothing, as the word in an empty place of a sheet for several prescriptions. */
 export type Growth = "None" | "DownLocal" | "DownGlobal" | "FillDown";
@@ -80,19 +80,16 @@ const smallerBy = 0.5;
 const nearly = 0.1;
 
 const fontOf = ({ content }: Placed<unknown>): Font | null => (content.kind === "text" ? content.font : null);
-/** The fonts that no paper can be drawn with, each once. */
+/** The fonts that nobody has and that are drawn with the nearest one, each once. Whoever prints is told. */
 export const unknownFonts = (fields: readonly Placed<unknown>[]): readonly string[] => [
   ...new Set(
     fields.flatMap((field) => {
       const font = fontOf(field);
-      return font && !Letters.of(font, paperInch) ? [font.family] : [];
+      return font && !isKnown(font) ? [font.family] : [];
     }),
   ),
 ];
-/** What a font is measured and drawn as that no paper can be drawn with. Whoever shows it says so (`unknownFonts`). */
-const instead = "Arial";
-const lettersOf = (font: Font, inch: number): Letters =>
-  Letters.of(font, inch) ?? (Letters.of({ ...font, family: instead }, inch) as Letters);
+const lettersOf = Letters.of;
 
 const marginsOf = ({ isOnePage }: Layout<unknown>) => (isOnePage ? { top: 0, bottom: 0 } : { top: 40, bottom: 60 });
 

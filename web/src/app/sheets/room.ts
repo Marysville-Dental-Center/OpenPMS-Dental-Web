@@ -13,3 +13,7 @@ export const words = {
   about: "Their place is too low, so their end isn't on the paper.",
   of: (lines: number): string => counted(lines, "line is missing", "lines are missing"),
 };
+
+/** For whoever prints, in the browser or the web server's PDF: fonts that nobody has. */
+export const fontWords = (fonts: readonly string[]): string =>
+  `The layout asks for ${fonts.length === 1 ? "a font" : "fonts"} that the web app doesn't have: ${fonts.join(", ")}. The nearest one is printed instead, so lines can end elsewhere than in the Windows app.`;

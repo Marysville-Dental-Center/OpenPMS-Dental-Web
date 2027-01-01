@@ -2,7 +2,7 @@
 // A paper that the web server draws: to look at and to print, beside the page (docs/design.md, 10). The PDF is in the memory of the page only, and
 // is gone with the panel.
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, ask, type CutText, cutOn, missingOn, type Paper } from "../api/client";
+import { ApiError, ask, type CutText, cutOn, missingOn, otherFontsOn, type Paper } from "../api/client";
 import type { Operations, Schemas } from "../api/types";
 import { Bar } from "../ui/Bar";
 import { type Blocked, Button } from "../ui/Button";
@@ -15,6 +15,7 @@ import { useTell } from "./notice";
 import { useSidePanel } from "./panel";
 import styles from "./paper.module.css";
 import { troubleOf } from "./problems";
+import { fontWords } from "./sheets/room";
 
 /** What was printed, by numbers: `{ Kind: "Statement", StatementNum }`. */
 export type PrintEntry = Omit<Operations["logPrinting"]["Body"], "Action">;
@@ -218,6 +219,7 @@ export function PaperView({
       )}
       {isFiled(file) && <Bar kind="info">This is the PDF that was filed.</Bar>}
       {missingOn(file) > 0 && <Bar kind="warning">{missingWords(missingOn(file))}</Bar>}
+      {otherFontsOn(file).length > 0 && <Bar kind="info">{fontWords(otherFontsOn(file))}</Bar>}
       {cutOn(file).map((cut, _, all) => (
         <Bar key={cut.ClaimNum} kind="warning">
           {cutWords(cut, all.length > 1 || ("Claims" in paper && paper.Claims.length > 1))}

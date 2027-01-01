@@ -132,7 +132,7 @@ fn this_crate_and_the_page_break_and_move_texts_alike() {
     for case in file["cases"].as_array_mut().expect("cases") {
         let name = words(&case["name"]).to_owned();
         let needed = words(&case["font"]);
-        if !needed.is_empty() && !fonts.missing(&[Font::new(needed, 9.0)]).is_empty() {
+        if !needed.is_empty() && !fonts.replaced(&[Font::new(needed, 9.0)]).is_empty() {
             assert!(env::var_os("CI").is_none(), "{needed} isn't installed");
             println!("SKIPPED, as {needed} isn't here: {name}");
             continue;

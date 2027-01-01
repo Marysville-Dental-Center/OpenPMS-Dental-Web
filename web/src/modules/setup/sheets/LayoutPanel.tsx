@@ -200,7 +200,7 @@ export function Texts({ whole: { SheetDef, Fields } }: { whole: Whole }) {
         </Section>
       )}
       {fonts.length > 0 && (
-        <p>{`The web app can't print this layout, as it has no such font: ${fonts.join(", ")}. The Windows app can.`}</p>
+        <p>{`On paper this font is replaced by the nearest one, as the web app doesn't have it: ${fonts.join(", ")}. Lines can end elsewhere than in the Windows app.`}</p>
       )}
     </>
   );

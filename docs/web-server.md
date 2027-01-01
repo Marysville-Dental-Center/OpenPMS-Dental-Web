@@ -333,8 +333,8 @@ the places of the Windows app's print. Nothing is kept on the server.
 | `POST /app/papers/Sheets` | The body of `fillSheet`, as it is: the layout, and what it is about. It is a POST because such a body can have a text of somebody's, which doesn't belong in an address. It changes nothing | `fillSheet`: labels, letters, consents, routing slips, prescriptions, and the paper of a treatment plan where the API's version has it (an older one says 422 `not_filled_here`) |
 
 - **`ETag`** stands for what is on the paper. With `If-None-Match` a `GET` is answered 304 while nothing has changed; the API is asked each time. `Cache-Control: no-store`: the browser keeps nothing on a disk.
-- **A paper is whole or there is none.** What can't be drawn yet is refused, with words for the person: 422 `paper_picture` (a picture that is no PNG or JPEG or has too many points, an image that was turned, cropped or changed, a mount, a claim form with a picture of its own, a signature that only the pad's own software reads, a tooth chart that the page didn't send), `paper_font` (a font or a
-  letter that the server lacks), `paper_layout`; 422 `claim_not_filled` with `ClaimNum` and `Reason` (`not_found`, `patient_gone`, `no_claim_form`). 503 `no_fonts`: the server has none.
+- **A paper is whole or there is none.** What can't be drawn yet is refused, with words for the person: 422 `paper_picture` (a picture that is no PNG or JPEG or has too many points, an image that was turned, cropped or changed, a mount, a claim form with a picture of its own, a signature that only the pad's own software reads, a tooth chart that the page didn't send), `paper_font` (a
+  letter that the server's fonts lack, or a server without any font), `paper_layout`; 422 `claim_not_filled` with `ClaimNum` and `Reason` (`not_found`, `patient_gone`, `no_claim_form`). 503 `no_fonts`: the server has none.
 - **The audit trail.** The web server can't know whether somebody prints what the viewer shows, and the browser's viewer can print by itself, which no page hears of. So the page tells the API `Previewed`
   once when a paper is shown, and `Printed` each time that its own **Print** is pressed:
 
@@ -360,6 +360,8 @@ the places of the Windows app's print. Nothing is kept on the server.
 - **Without its pictures** a claim, a deposit slip or a sheet is made with `Pictures=false` in the address. The page says so before, and a person chooses it; it never happens by itself.
 - **A stored sheet** is printed as it is stored. A signature is drawn with its day, and with the signer's name where a user signed. One that no longer fits what stands on the sheet is an empty box
   above these lines, as in the Windows app. Refused are a signature that the server doesn't give as it is drawn (before the version after 1.0.0, and a signature pad's at all times), 409 `sheet_deleted`, and 409 `sheet_filed` with the `DocNum` of the PDF that was made of it, which is then its paper.
+- **No layout is refused for its font.** In this order: the font itself; the free one with the same widths (`MATCHES` in `crates/paper/src/fonts.rs`); what somebody has said that stands in, as for Microsoft Sans Serif; the nearest one (`NEAREST`): with serifs
+  Liberation Serif, of one width Liberation Mono, for every other name Liberation Sans. Only the last is told, in the header `Openpms-Other-Fonts` (`["Tahoma"]`), and the page says it above the paper: lines can end elsewhere than in the Windows app. The page has the same table.
 - **No text of a sheet ends without a word,** by the rule of the Windows app from 1.0.5 on. What becomes of a text that is too long for its field:
 
   | | On a prescription (`Rx`, `RxMulti`, `RxInstruction`) | On any other sheet, labels and deposit slips too |

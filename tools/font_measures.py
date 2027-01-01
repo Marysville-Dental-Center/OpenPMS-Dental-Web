@@ -56,7 +56,7 @@ def say(value):
 
 
 def sources():
-    """Which font is drawn for which name, and what stands in for one, with the heights of the one that it stands for."""
+    """Which font is drawn for which name, what stands in for one, with the heights of the one that it stands for, and which is the nearest for the others."""
     fonts = (ROOT / "crates/paper/src/fonts.rs").read_text(encoding="utf-8")
     table = re.search(r"pub const MATCHES:[^=]*=\s*\[(.*?)\];", fonts, re.S)
     matches = re.findall(r'\("([^"]+)", "([^"]+)"\)', table.group(1)) if table else []
@@ -66,9 +66,14 @@ def sources():
     }
     papers = (ROOT / "crates/web-server/src/papers.rs").read_text(encoding="utf-8")
     found = re.findall(r'StandIn \{\s*named: "([^"]+)"\.into\(\),\s*drawn: "([^"]+)"\.into\(\),\s*heights: Some\((\w+)\)', papers)
-    if not matches or not found or any(len(heights.get(name, [])) != 3 for _, _, name in found):
+    table = re.search(r"pub const NEAREST:[^=]*=\s*\[(.*?)\];", fonts, re.S)
+    nearest = re.findall(r'\("([^"]+)", "([^"]+)"\)', table.group(1)) if table else []
+    otherwise = re.search(r'pub const OTHERWISE: &str = "([^"]+)";', fonts)
+    table = re.search(r"pub const KNOWN_HEIGHTS:[^=]*=\s*\[(.*?)\];", fonts, re.S)
+    known = [(name, heights[which]) for name, which in re.findall(r'\("([^"]+)", (\w+)\)', table.group(1))] if table else []
+    if not matches or not found or not nearest or not otherwise or not known or any(len(heights.get(name, [])) != 3 for _, _, name in found):
         fault("the sources don't look as this tool knows them")
-    return matches, [(named, drawn, heights[name]) for named, drawn, name in found]
+    return matches, [(named, drawn, heights[name]) for named, drawn, name in found], (nearest, otherwise.group(1), known)
 
 
 # ---- One font file ------------------------------------------------------------------------------------------------------------------------
@@ -216,7 +221,7 @@ def kept():
     return {(one["family"], one["isBold"]): {**one, "widths": unpacked(one["widths"])} for one in lines}
 
 
-def text_of(matches, stand_ins, faces):
+def text_of(matches, stand_ins, nearest, faces):
     text = HEAD + "\n/** A name in a layout, and the font with the same widths that is drawn for it. */\n"
     text += "export const matches: readonly (readonly [named: string, drawn: string])[] = [\n"
     text += "".join(f"  {say(list(pair))},\n" for pair in matches) + "];\n"
@@ -224,6 +229,14 @@ def text_of(matches, stand_ins, faces):
     text += "export const standIns: readonly { named: string; drawn: string; ascent: number; descent: number; pitch: number }[] = [\n"
     for named, drawn, (ascent, descent, pitch) in stand_ins:
         text += "  " + say({"named": named, "drawn": drawn, "ascent": ascent, "descent": descent, "pitch": pitch}) + ",\n"
+    text += "];\n\n/** What looks most like a usual font that is neither here nor above. Whoever prints is told. */\n"
+    text += "export const nearest: readonly (readonly [named: string, drawn: string])[] = [\n"
+    text += "".join(f"  {say(list(pair))},\n" for pair in nearest[0]) + "];\n"
+    text += f"/** And for any other. */\nexport const otherwise = {say(nearest[1])};\n"
+    text += "/** Fonts that are drawn with the nearest one, but whose own heights are known, as parts of their size: then the lines stand where they would. */\n"
+    text += "export const knownHeights: readonly { named: string; ascent: number; descent: number; pitch: number }[] = [\n"
+    for named, (ascent, descent, pitch) in nearest[2]:
+        text += "  " + say({"named": named, "ascent": ascent, "descent": descent, "pitch": pitch}) + ",\n"
     text += "];\n" + FACES
     for _, one in sorted(faces.items()):
         names = ("family", "isBold", "from", "areHeightsProved", "em", "ascent", "descent", "pitch")
@@ -251,7 +264,7 @@ def main():
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--compare", type=Path, metavar="WINDOWS")
     given = parser.parse_args()
-    matches, stand_ins = sources()
+    matches, stand_ins, nearest = sources()
     drawn = {drawn for _, drawn in matches} | {drawn for _, drawn, _ in stand_ins}
     likes = {drawn: named for named, drawn in matches}
     wanted = [(family, is_bold) for family in sorted(drawn) for is_bold in (False, True)]
@@ -283,7 +296,7 @@ def main():
         if given.all and lacking:
             fault("fonts lack, so their numbers can't be proved")
         wrong = []
-        if MADE.exists() and MADE.read_text(encoding="utf-8") != text_of(matches, stand_ins, now):
+        if MADE.exists() and MADE.read_text(encoding="utf-8") != text_of(matches, stand_ins, nearest, now):
             wrong.append("the file isn't as this tool writes it, or not as the sources are now")
         for key, real in found.items():
             one = now.get(key)
@@ -318,7 +331,7 @@ def main():
             # What was taken from the font itself is never written over.
             if other and not faces.get((family, is_bold), {}).get("areHeightsProved"):
                 faces[family, is_bold] = {**other, "family": family, "from": other["family"], "areHeightsProved": False}
-    text = text_of(matches, stand_ins, {key: one for key, one in faces.items() if key in wanted})
+    text = text_of(matches, stand_ins, nearest, {key: one for key, one in faces.items() if key in wanted})
     MADE.write_text(text, encoding="utf-8", newline="\n")
     print(f"written: {MADE.relative_to(ROOT).as_posix()}, {len(text.encode()) // 1024} KB")
     for key in wanted:

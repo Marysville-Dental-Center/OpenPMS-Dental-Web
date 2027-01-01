@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Where a text is broken into lines, and how high it is: as crates/paper/src/text.rs does it for the web server's PDFs, rule for rule and in the same
 // order, so that both come to the same numbers. crates/paper/tests/cases.json holds them together. Change neither alone.
-import { faces, matches, standIns } from "../font-measures.data";
+import { faces, knownHeights, matches, nearest, otherwise, standIns } from "../font-measures.data";
 
 export interface Font {
   /** As the layout names it. */
@@ -71,7 +71,8 @@ function drawnFace(family: string, isBold: boolean): Face | null {
   return face;
 }
 
-function faceOf({ family, isBold }: Font): Face | null {
+/** The font itself, the one with the same widths, or what somebody has said that stands in. */
+function ownFace({ family, isBold }: Font): Face | null {
   const match = matches.find(([named]) => isSame(named, family))?.[1];
   const exact = drawnFace(family, isBold) ?? (match ? drawnFace(match, isBold) : null);
   if (exact) return exact;
@@ -80,8 +81,19 @@ function faceOf({ family, isBold }: Font): Face | null {
   return other && face ? { ...face, ascent: other.ascent, descent: other.descent, pitch: other.pitch } : null;
 }
 
-/** Whether papers can be drawn with it. Otherwise the web server makes none and names the font. */
-export const isKnown = (font: Font): boolean => faceOf(font) !== null;
+/** For any other name the nearest one, as the web server does it. All that is drawn is in `faces`. */
+function faceOf(font: Font): Face {
+  const own = ownFace(font);
+  if (own) return own;
+  const family = font.family.trim();
+  const like = nearest.find(([named]) => isSame(named, family))?.[1] ?? otherwise;
+  const face = drawnFace(like, font.isBold) as Face;
+  const known = knownHeights.find(({ named }) => isSame(named, family));
+  return known ? { ...face, ascent: known.ascent, descent: known.descent, pitch: known.pitch } : face;
+}
+
+/** Whether papers are drawn with it or its like. Otherwise it is the nearest one, and whoever prints is told. */
+export const isKnown = (font: Font): boolean => ownFace(font) !== null;
 
 // ---- Lines ----------------------------------------------------------------------------------------------------------------------------
 
@@ -135,10 +147,8 @@ export class Letters {
     this.#widths = face.widths;
   }
 
-  /** `null`: no paper can be drawn with this font. */
-  static of(font: Font, inch: number): Letters | null {
-    const face = faceOf(font);
-    return face && new Letters(face, (font.size / 72) * inch);
+  static of(font: Font, inch: number): Letters {
+    return new Letters(faceOf(font), (font.size / 72) * inch);
   }
 
   /** The characters that the font lacks, each once. */

@@ -62,7 +62,7 @@ export function Properties({ work, readOnly }: { work: LayoutWork; readOnly: boo
         <div className={styles.wide}>
           <ChoiceField
             label="Font"
-            hint={isFontKnown(family) ? "For new fields" : "The web app can't print it: it has no such font"}
+            hint={isFontKnown(family) ? "For new fields" : "The web app doesn't have it and prints the nearest font"}
             fault={faults.FontName}
             value={family}
             choices={[

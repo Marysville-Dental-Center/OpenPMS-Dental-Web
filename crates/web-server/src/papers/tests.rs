@@ -600,6 +600,20 @@ async fn the_page_gets_the_fonts_with_their_measures() {
 }
 
 #[tokio::test]
+async fn a_font_that_nobody_has_is_told_with_the_paper() {
+    let trial = signed_in().await;
+    let wanted = json!({ "BuiltIn": "PaymentPlan", "PatNum": 912 });
+    for (font, told) in [("Arial", None), ("Tahoma", Some(r#"["Tahoma"]"#)), ("Nobody \u{e9} Sans", Some(r#"["Nobody ? Sans"]"#))] {
+        let mut words = field("StaticText", "", "Words of a plan", [25, 10, 300, 19]);
+        words["FontName"] = json!(font);
+        trial.says("/sheets/Fill", sheet("PaymentPlan", [850, 1100], false, &[words]));
+        let answer = trial.sheet(&wanted).await;
+        assert_eq!(answer.status(), StatusCode::OK, "{font}");
+        assert_eq!(answer.headers().get("openpms-other-fonts").map(|names| names.to_str().expect("plain letters")), told);
+    }
+}
+
+#[tokio::test]
 async fn nothing_is_cut_off_without_a_word() {
     let trial = signed_in().await;
     let words = |count: usize| (1..=count).map(|at| format!("word{at}")).collect::<Vec<_>>().join(" ");

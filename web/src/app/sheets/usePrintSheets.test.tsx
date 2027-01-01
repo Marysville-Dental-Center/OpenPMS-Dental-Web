@@ -3,6 +3,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { AskProvider } from "../../ui/Dialog";
+import { NoticeProvider } from "../notice";
 import type { Filled, SheetField } from "./drawing";
 import { usePrintSheets } from "./usePrintSheets";
 
@@ -40,9 +41,11 @@ function open(...all: Filled[]) {
   vi.stubGlobal("print", print);
   const ended: string[] = [];
   render(
-    <AskProvider>
-      <Page all={all} onEnd={(how) => ended.push(how)} />
-    </AskProvider>,
+    <NoticeProvider>
+      <AskProvider>
+        <Page all={all} onEnd={(how) => ended.push(how)} />
+      </AskProvider>
+    </NoticeProvider>,
   );
   fireEvent.click(screen.getByRole("button", { name: "Go" }));
   return { print, ended };
@@ -95,6 +98,12 @@ test("of the patient's name the last one is never what is missing", async () => 
   await waitFor(() => expect(ended).toEqual(["printed"]));
   expect(texts).toEqual(["M. Papertrail-Longlastname"]);
   expect(fetched).toHaveBeenCalledTimes(1);
+});
+
+test("a font that nobody has is told, and another one printed", async () => {
+  const { ended } = open(label(output("nameFL", "one line", { FontName: "Nobody Sans" })));
+  await screen.findByText(/asks for a font that the web app doesn't have: Nobody Sans\./);
+  await waitFor(() => expect(ended).toEqual(["printed"]));
 });
 
 test("who cancels prints nothing", async () => {

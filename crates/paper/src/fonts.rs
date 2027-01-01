@@ -2,8 +2,8 @@
 //! The fonts of a folder, and which of them is used for a font that a layout names.
 //!
 //! Layouts name Windows fonts, which don't come with a Linux server. For some there are free fonts whose letters are equally wide ([`MATCHES`]).
-//! Everything else is either in the folder itself, or somebody has said what stands in for it ([`StandIn`]), or it is named as missing.
-//! It is never replaced in silence.
+//! Everything else is in the folder itself, or somebody has said what stands in for it ([`StandIn`]), or the nearest one is taken ([`NEAREST`]): a paper in other
+//! letters is better than none. That is never done in silence: [`Fonts::replaced`] names it, for whoever prints.
 
 use crate::{error::PaperError, layout::Font};
 use std::{
@@ -16,6 +16,29 @@ use std::{
 /// Windows fonts and the free fonts with the same letter widths.
 pub const MATCHES: [(&str, &str); 4] =
     [("Arial", "Liberation Sans"), ("Times New Roman", "Liberation Serif"), ("Courier New", "Liberation Mono"), ("Calibri", "Carlito")];
+
+/// Usual fonts of Windows that no free font matches, and what looks most like them. For any other it is [`OTHERWISE`].
+pub const NEAREST: [(&str, &str); 17] = [
+    ("Baskerville Old Face", "Liberation Serif"),
+    ("Book Antiqua", "Liberation Serif"),
+    ("Bookman Old Style", "Liberation Serif"),
+    ("Cambria", "Liberation Serif"),
+    ("Century", "Liberation Serif"),
+    ("Century Schoolbook", "Liberation Serif"),
+    ("Constantia", "Liberation Serif"),
+    ("Garamond", "Liberation Serif"),
+    ("Georgia", "Liberation Serif"),
+    ("Palatino Linotype", "Liberation Serif"),
+    ("Times", "Liberation Serif"),
+    ("Cascadia Mono", "Liberation Mono"),
+    ("Consolas", "Liberation Mono"),
+    ("Courier", "Liberation Mono"),
+    ("Lucida Console", "Liberation Mono"),
+    ("Lucida Sans Typewriter", "Liberation Mono"),
+    ("OCR A Extended", "Liberation Mono"),
+];
+/// What is drawn for a font that nobody here knows.
+pub const OTHERWISE: &str = "Liberation Sans";
 
 /// Heights of a font, as parts of its size. They decide where lines stand; the widths of letters are another matter.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -32,6 +55,11 @@ pub struct Heights {
 ///
 /// The Windows app uses this font for labels and for the cells of every grid, and no free font has its letter widths. These are the numbers of the real file.
 pub const MICROSOFT_SANS_SERIF: Heights = Heights { ascent: 1888.0 / 2048.0, descent: 430.0 / 2048.0, pitch: 2318.0 / 2048.0 };
+
+/// The heights of Tahoma, as GDI+ gives them on Windows, bold the same: 2049, 423 and 2472 of 2048. The Windows app's payment plan is written in it.
+pub const TAHOMA: Heights = Heights { ascent: 2049.0 / 2048.0, descent: 423.0 / 2048.0, pitch: 2472.0 / 2048.0 };
+/// Fonts that are drawn with the nearest one, but whose own heights are known: then the lines stand where they would.
+pub const KNOWN_HEIGHTS: [(&str, Heights); 1] = [("Tahoma", TAHOMA)];
 
 /// Somebody's decision that one font is drawn with another whose letters are not equally wide. Left edges and lines stay where they were;
 /// right edges, centers and line breaks can move.
@@ -156,7 +184,7 @@ impl Fonts {
         &self.unreadable
     }
 
-    /// The names of these fonts that can't be drawn, each once. For a check at setup.
+    /// The names of these fonts that can't be drawn, each once: all of them where there is no font at all.
     pub fn missing<'a>(&self, wanted: impl IntoIterator<Item = &'a Font>) -> Vec<String> {
         let missing: BTreeSet<String> = wanted.into_iter().filter(|font| self.find(font).is_none()).map(Font::spoken).collect();
         missing.into_iter().collect()
@@ -175,6 +203,13 @@ impl Fonts {
         pairs.into_iter().collect()
     }
 
+    /// The names of these fonts that are drawn with the nearest one, as nobody has them or has said what stands in, each once. Whoever prints is told.
+    pub fn replaced<'a>(&self, wanted: impl IntoIterator<Item = &'a Font>) -> Vec<String> {
+        let is_replaced = |font: &&Font| self.exact(font).is_none() && self.stand_in(font).is_none();
+        let names: BTreeSet<&str> = wanted.into_iter().filter(is_replaced).map(|font| font.family.as_str()).collect();
+        names.into_iter().map(str::to_owned).collect()
+    }
+
     /// All fonts that layouts are drawn with. Layouts have no slanted text.
     pub fn files(&self) -> Vec<FontFile<'_>> {
         fn file(face: &Face) -> FontFile<'_> {
@@ -186,7 +221,7 @@ impl Fonts {
         self.faces.iter().filter(|face| !face.slanted).map(file).collect()
     }
 
-    /// All names that a layout can use, regular and bold, each once. Any other is [missing](Self::missing).
+    /// All names that a layout can use, regular and bold, each once. Any other is [replaced](Self::replaced).
     pub fn names(&self) -> Vec<NamedFont> {
         let known = self.faces.iter().filter(|face| !face.slanted).map(|face| face.family.as_str());
         let known = known.chain(MATCHES.iter().map(|(windows, _)| *windows)).chain(self.stand_ins.iter().map(|one| one.named.as_str()));
@@ -207,8 +242,12 @@ impl Fonts {
         if let Some(at) = self.exact(font) {
             return Some(self.found(at, self.faces[at].heights));
         }
-        let (stand_in, at) = self.stand_in(font)?;
-        Some(self.found(at, stand_in.heights.unwrap_or(self.faces[at].heights)))
+        if let Some((stand_in, at)) = self.stand_in(font) {
+            return Some(self.found(at, stand_in.heights.unwrap_or(self.faces[at].heights)));
+        }
+        let at = self.nearest(font)?;
+        let known = KNOWN_HEIGHTS.iter().find(|(named, _)| named.eq_ignore_ascii_case(font.family.trim()));
+        Some(self.found(at, known.map_or(self.faces[at].heights, |(_, heights)| *heights)))
     }
 
     /// The font, and that it has a picture for each character of the text.
@@ -255,6 +294,16 @@ impl Fonts {
     fn stand_in(&self, font: &Font) -> Option<(&StandIn, usize)> {
         let stand_in = self.stand_ins.iter().find(|s| s.named.eq_ignore_ascii_case(&font.family))?;
         Some((stand_in, self.named(&stand_in.drawn, font.bold)?))
+    }
+
+    /// Of the kind that is asked for and as bold, as far as there is one. None: there is no font.
+    fn nearest(&self, font: &Font) -> Option<usize> {
+        let like = NEAREST.iter().find(|(named, _)| named.eq_ignore_ascii_case(font.family.trim())).map_or(OTHERWISE, |(_, drawn)| *drawn);
+        let upright = |is_it: &dyn Fn(&Face) -> bool| self.faces.iter().position(|face| !face.slanted && is_it(face));
+        self.named(like, font.bold)
+            .or_else(|| self.named(like, !font.bold))
+            .or_else(|| upright(&|face| face.bold == font.bold))
+            .or_else(|| upright(&|_| true))
     }
 
     fn named(&self, family: &str, bold: bool) -> Option<usize> {

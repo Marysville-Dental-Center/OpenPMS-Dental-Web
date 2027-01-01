@@ -36,7 +36,7 @@ use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
 use measures::Measures;
 use paper::{
-    ChartHead, ChartPaper, Color, Drawer, Fonts, Layout, MICROSOFT_SANS_SERIF, Page, PaperError, StandIn, TypstDrawer, chart_pages, claim_cuts,
+    ChartHead, ChartPaper, Color, Drawer, Font, Fonts, Layout, MICROSOFT_SANS_SERIF, Page, PaperError, StandIn, TypstDrawer, chart_pages, claim_cuts,
     claim_pages, form_pages, pages, perio_page,
 };
 use perio::{Choices, Limits};
@@ -93,6 +93,11 @@ impl Desk {
         });
         let measures = tools.as_ref().map(|(fonts, _)| Measures::new(fonts));
         Self { tools: tools.map(Arc::new), measures, places: Semaphore::new(AT_ONCE) }
+    }
+
+    /// The names of these fonts that are drawn with the nearest one.
+    fn replaced(&self, fonts: &[Font]) -> Vec<String> {
+        self.tools.as_ref().map(|tools| tools.0.replaced(fonts)).unwrap_or_default()
     }
 
     async fn draw(
@@ -256,6 +261,8 @@ async fn claims(State(app): Shared, RawQuery(query): RawQuery, headers: HeaderMa
     // A payer's form has boxes of a fixed size, and the claim has to go out. So what has no room is cut as in the Windows app, but not without a word.
     let cut = Arc::new(Mutex::new(Vec::new()));
     let found = Arc::clone(&cut);
+    let asked: Vec<Font> = claims.iter().map(|(_, (form, _))| form.font.clone()).collect();
+    let others = app.papers.replaced(&asked);
     let make = move |fonts: &Fonts| {
         let mut pages = Vec::new();
         for (claim, (form, texts)) in &claims {
@@ -270,14 +277,12 @@ async fn claims(State(app): Shared, RawQuery(query): RawQuery, headers: HeaderMa
     let pdf = app.papers.draw("Claim", make).await?;
     let mut answer = shown(Some(pdf.into()), mark, "claims as PDF", &session);
     let cut = Value::from(std::mem::take(&mut *cut.lock().unwrap_or_else(PoisonError::into_inner)));
-    // Names of the form's fields are plain letters. One that isn't can't stand in a header, and the whole would be lost with it: then it is a question mark.
-    let words: String = cut.to_string().chars().map(|c| if c.is_ascii() && !c.is_ascii_control() { c } else { '?' }).collect();
-    if let (Value::Array(all), Ok(words)) = (&cut, HeaderValue::try_from(words))
+    if let (Value::Array(all), Some(words)) = (&cut, plain(&cut))
         && !all.is_empty()
     {
         answer.headers_mut().insert("openpms-cut", words);
     }
-    Ok(answer)
+    Ok(with_other_fonts(answer, others))
 }
 
 /// A page of a list, as the API answers it.
@@ -331,14 +336,14 @@ async fn deposit_slip(State(app): Shared, Path(number): Path<i64>, RawQuery(quer
     };
     layout.fields.retain(|field| field.language.is_empty());
     let sheet = fill(&deposit, layout, &Around { today, practice, cash: cash.parse().unwrap_or(0) });
-    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, chosen, None).await?;
+    let LaidOut { layout, pictures, told } = laid_out(&app, &session, sheet, chosen, None).await?;
     let about = format!("\0{practice}\0{cash}\0{today}");
     let mark = mark_of(&[&answer[..], own.as_deref().unwrap_or_default(), about.as_bytes(), &pictures, chosen.mark()].concat());
     if is_held(&headers, &mark) {
-        return Ok(lacking(shown(None, mark, "deposit slip as PDF", &session), missing));
+        return Ok(telling(shown(None, mark, "deposit slip as PDF", &session), told));
     }
     let pdf = app.papers.draw("Deposit slip", move |fonts| pages(&layout, fonts)).await?;
-    Ok(lacking(shown(Some(pdf.into()), mark, "deposit slip as PDF", &session), missing))
+    Ok(telling(shown(Some(pdf.into()), mark, "deposit slip as PDF", &session), told))
 }
 
 #[derive(Deserialize)]
@@ -417,14 +422,14 @@ async fn check_paper(State(app): Shared, Path(transaction): Path<i64>, RawQuery(
     let clock = practice::clock(&app, &session, &said.server_date_time).await?;
     let sheet = check::fill(&transaction, account, &accounts, &payer, clock.get(..10).unwrap_or_default(), layout)
         .map_err(|(reason, title)| unable("check_not_printed", title).with("Reason", Some(reason)))?;
-    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, chosen, None).await?;
+    let LaidOut { layout, pictures, told } = laid_out(&app, &session, sheet, chosen, None).await?;
     // All that decides how it looks is in it, but for the pictures.
     let mark = mark_of(&[format!("{layout:?}").as_bytes(), &pictures].concat());
     if is_held(&headers, &mark) {
-        return Ok(lacking(shown(None, mark, "check as PDF", &session), missing));
+        return Ok(telling(shown(None, mark, "check as PDF", &session), told));
     }
     let pdf = app.papers.draw("Check", move |fonts| pages(&layout, fonts)).await?;
-    Ok(lacking(shown(Some(pdf.into()), mark, "check as PDF", &session), missing))
+    Ok(telling(shown(Some(pdf.into()), mark, "check as PDF", &session), told))
 }
 
 #[derive(Deserialize)]
@@ -665,8 +670,9 @@ async fn claim_form(State(app): Shared, Path(form): Path<i64>, RawQuery(query): 
         return Ok(shown(None, mark, "claim form as PDF", &session));
     }
     let (form, texts) = serde_json::from_slice::<Form>(&answer).map_err(|_| Failure::Unreadable)?.preview(are_left_out)?;
+    let others = app.papers.replaced(std::slice::from_ref(&form.font));
     let pdf = app.papers.draw("Claim form, a preview", move |fonts| claim_pages(&form, &texts, fonts)).await?;
-    Ok(shown(Some(pdf.into()), mark, "claim form as PDF", &session))
+    Ok(with_other_fonts(shown(Some(pdf.into()), mark, "claim form as PDF", &session), others))
 }
 
 /// The same for a sheet's layout that is stored.
@@ -706,13 +712,13 @@ async fn previewed(
     }
     let chosen = Chosen { without_pictures: are_left_out, may_cut: true };
     let fields = fields.into_iter().filter(|field| field.language == language).flat_map(filled::Filled::preview).collect();
-    let LaidOut { layout, pictures, missing } = laid_out(app, session, FilledSheet::new(sheet_def, fields), chosen, None).await?;
+    let LaidOut { layout, pictures, told } = laid_out(app, session, FilledSheet::new(sheet_def, fields), chosen, None).await?;
     let mark = mark_of(&[read, language.as_bytes(), &pictures, b"preview"].concat());
     if is_held(headers, &mark) {
-        return Ok(lacking(shown(None, mark, "sheet layout as PDF", session), missing));
+        return Ok(telling(shown(None, mark, "sheet layout as PDF", session), told));
     }
     let pdf = app.papers.draw("Sheet layout, a preview", move |fonts| pages(&layout, fonts)).await?;
-    Ok(lacking(shown(Some(pdf.into()), mark, "sheet layout as PDF", session), missing))
+    Ok(telling(shown(Some(pdf.into()), mark, "sheet layout as PDF", session), told))
 }
 
 /// The patient, with the whole birth date, which a paper has for everybody (docs/decisions.md, 33). None: an older API that hides it from this person.
@@ -863,16 +869,35 @@ struct LaidOut {
     layout: Layout,
     /// Their bytes, for the paper's mark.
     pictures: Vec<u8>,
-    /// How many aren't in the practice's store any more.
-    missing: usize,
+    told: Told,
 }
 
-/// Says with the paper how many of its pictures are missing, so that the page tells it before anybody prints.
-fn lacking(mut answer: Response, missing: usize) -> Response {
+/// What is otherwise on a paper than its layout asks for. The page says it before anybody prints.
+struct Told {
+    /// So many of its pictures aren't in the practice's store any more.
+    missing: usize,
+    /// The fonts that nobody here has, and that are drawn with another one.
+    fonts: Vec<String>,
+}
+
+fn telling(mut answer: Response, Told { missing, fonts }: Told) -> Response {
     if missing > 0 {
         answer.headers_mut().insert("openpms-missing-pictures", missing.into());
     }
+    with_other_fonts(answer, fonts)
+}
+
+fn with_other_fonts(mut answer: Response, fonts: Vec<String>) -> Response {
+    if let (false, Some(names)) = (fonts.is_empty(), plain(&json!(fonts))) {
+        answer.headers_mut().insert("openpms-other-fonts", names);
+    }
     answer
+}
+
+/// For a header, which takes plain letters only. Any other is a question mark there: without it all the rest would be lost.
+fn plain(words: &Value) -> Option<HeaderValue> {
+    let words: String = words.to_string().chars().map(|c| if c.is_ascii() && !c.is_ascii_control() { c } else { '?' }).collect();
+    HeaderValue::try_from(words).ok()
 }
 
 /// Once somebody has agreed that texts are cut: of the patient's name the first and middle names give way then, so that the last one is never what is missing.
@@ -905,7 +930,9 @@ async fn laid_out(app: &App, session: &Session, sheet: FilledSheet, chosen: Chos
         pictures::fetch(app, session, needed).await?
     };
     let missing = sheet.pictures().into_iter().filter(|one| pictures.lacks(Some(one.clone()))).count();
-    Ok(LaidOut { layout: sheet.layout(&pictures, may_cut)?, pictures: bytes, missing })
+    let layout = sheet.layout(&pictures, may_cut)?;
+    let fonts = app.papers.replaced(&layout.fonts());
+    Ok(LaidOut { layout, pictures: bytes, told: Told { missing, fonts } })
 }
 
 /// Of `getTreatPlan`.
@@ -974,13 +1001,13 @@ async fn stored_sheet(State(app): Shared, Path(number): Path<i64>, RawQuery(quer
         let patient = sheet.patient();
         keep_last_name(&app, &session, &mut sheet, patient).await?;
     }
-    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, chosen, None).await?;
+    let LaidOut { layout, pictures, told } = laid_out(&app, &session, sheet, chosen, None).await?;
     let mark = mark_of(&[&answer[..], &pictures, chosen.mark()].concat());
     if is_held(&headers, &mark) {
-        return Ok(lacking(shown(None, mark, "stored sheet as PDF", &session), missing));
+        return Ok(telling(shown(None, mark, "stored sheet as PDF", &session), told));
     }
     let pdf = app.papers.draw("Sheet", move |fonts| pages(&layout, fonts)).await?;
-    Ok(lacking(shown(Some(pdf.into()), mark, "stored sheet as PDF", &session), missing))
+    Ok(telling(shown(Some(pdf.into()), mark, "stored sheet as PDF", &session), told))
 }
 
 /// Who has made the signatures of a letter, one for each, and what an electronic one says, as the Windows app writes it (`SignatureBoxWrapper.butESign_Click`). The page
@@ -1084,10 +1111,10 @@ async fn sheet(
     }
     let has_chart = chart.is_some() && sheet.has_tooth_chart() && !chosen.without_pictures;
     let title = if has_chart { "Sheet with a tooth chart drawn by the page" } else { "Sheet" };
-    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, chosen, chart.as_deref()).await?;
+    let LaidOut { layout, pictures, told } = laid_out(&app, &session, sheet, chosen, chart.as_deref()).await?;
     let pdf = app.papers.draw(title, move |fonts| pages(&layout, fonts)).await?;
     let mark = mark_of(&[&answer[..], &pictures, about.as_bytes(), chosen.mark()].concat());
-    Ok(lacking(shown(Some(pdf.into()), mark, "sheet as PDF", &session), missing))
+    Ok(telling(shown(Some(pdf.into()), mark, "sheet as PDF", &session), told))
 }
 
 #[cfg(test)]
