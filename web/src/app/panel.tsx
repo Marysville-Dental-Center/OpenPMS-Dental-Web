@@ -24,6 +24,8 @@ export interface Opening {
   comesBack?: boolean;
   /** It belongs to the form on the page, as one split does to a payment: what isn't saved there stays, and nobody is asked about it. */
   keepsPage?: boolean;
+  /** It shows something beside whatever page one goes to, as a dashboard of the patient does. Nothing is typed in it. */
+  staysOpen?: boolean;
 }
 
 interface SidePanel {
@@ -88,6 +90,10 @@ const without = (shown: Shown | null, number: number): Shown | null =>
     ? (shown?.before ?? null)
     : { ...shown, before: without(shown.before, number) };
 
+/** The first one that may be there on this page. */
+const onPage = (shown: Shown, path: string): Shown | null =>
+  shown.path === null || shown.path === path ? shown : shown.before && onPage(shown.before, path);
+
 const isWithin = (to: string, within: string | undefined): boolean =>
   within !== undefined && (to === within || to.startsWith(`${within}/`));
 
@@ -110,8 +116,8 @@ interface Shown {
   panel: ReactNode;
   name: string | undefined;
   before: Shown | null;
-  /** The page it belongs to. */
-  path: string;
+  /** The page it belongs to. Null: it stays from page to page. */
+  path: string | null;
 }
 
 export function SidePanelProvider({ children }: { children: ReactNode }) {
@@ -150,7 +156,7 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     show(now.current?.before ?? null);
   }, [show]);
   const open = useCallback(
-    async (panel: ReactNode, { name, comesBack, keepsPage }: Opening = {}) => {
+    async (panel: ReactNode, { name, comesBack, keepsPage, staysOpen }: Opening = {}) => {
       if (name !== undefined && name === now.current?.name) return true;
       if (!(await mayLose(({ isInPanel }) => isInPanel || !keepsPage))) return false;
       const before = comesBack ? now.current : null;
@@ -168,7 +174,7 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
           </PanelEnd>
         </Fragment>
       );
-      show({ number, panel: inside, name, before, path: router.history.location.pathname });
+      show({ number, panel: inside, name, before, path: staysOpen ? null : router.history.location.pathname });
       return true;
     },
     [mayLose, router, show],
@@ -183,7 +189,9 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     [close, router],
   );
   useEffect(() => {
-    if (now.current && now.current.path !== path) show(null);
+    const there = now.current;
+    const stays = there && onPage(there, path);
+    if (stays !== there) show(stays);
   }, [path, show]);
   const panel = shown?.panel ?? null;
   const value = useMemo(

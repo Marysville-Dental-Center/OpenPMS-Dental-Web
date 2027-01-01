@@ -72,6 +72,7 @@ function Page() {
   const entries = {
     extra: () => open(extra),
     above: () => open(extra, { comesBack: true }),
+    staying: () => open(<Form title="Staying" />, { staysOpen: true }),
     first: () => open(<Form title="First" />, { name: "first" }),
     unsaved: () => open(<Form title="Unsaved" isUnsaved />, { name: "unsaved" }),
     second: () => open(<Form title="Second" />, { comesBack: true }),
@@ -155,6 +156,20 @@ test("a save closes its own panel once, and never the one that is there by then"
   await heading("Over");
   press("Close");
   await heading("First");
+});
+
+test("one that stays goes along to the next page, and is there again when one over it closes with its page", async () => {
+  const router = await start();
+  press("staying");
+  await heading("Staying");
+  await act(() => router.navigate({ to: "/two" as never }));
+  expect(screen.getByRole("heading", { name: "Staying" })).toBeTruthy();
+  press("second");
+  await heading("Second");
+  await act(() => router.navigate({ to: "/three" as never }));
+  await heading("Staying");
+  press("Close");
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Staying" })).toBeNull());
 });
 
 test("what a module has is at a place that exists", () => {
