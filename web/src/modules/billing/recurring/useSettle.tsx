@@ -48,6 +48,8 @@ export function useSettle() {
           { value: "Charged", label: "It was charged" },
           { value: "NotCharged", label: "It was not charged" },
         ],
+        // Enter would say that it was charged, and a charge that never happened would stand as one.
+        isCareful: true,
       });
       if (answer === null) return { outcome: null };
       const outcome = answer as "Charged" | "NotCharged";

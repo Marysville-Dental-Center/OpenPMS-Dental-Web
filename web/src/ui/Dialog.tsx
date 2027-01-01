@@ -73,6 +73,8 @@ export interface ManyQuestion {
   choices: readonly { value: string; label: string }[];
   /** The one that most people take. */
   usual?: string;
+  /** Each answer is believed, and a wrong one does harm: the keyboard begins at Cancel. */
+  isCareful?: boolean;
 }
 
 interface Asked extends Omit<ManyQuestion, "choices"> {
@@ -109,7 +111,7 @@ export function useAsk(): (question: Question) => Promise<boolean> {
 export function useChoose(): (question: ManyQuestion) => Promise<string | null> {
   const ask = useAsker();
   return useCallback(
-    ({ title, text, choices, usual }) =>
+    ({ title, text, choices, usual, isCareful = false }) =>
       ask({
         title,
         text,
@@ -120,7 +122,7 @@ export function useChoose(): (question: ManyQuestion) => Promise<string | null> 
             kind: value === usual ? ("primary" as const) : ("plain" as const),
             isFirst: value === usual,
           })),
-          { value: null, label: "Cancel", kind: "plain" },
+          { value: null, label: "Cancel", kind: "plain", isFirst: isCareful },
         ],
       }),
     [ask],

@@ -44,6 +44,23 @@ test("one in doubt is settled first, then it says how many cards and how much, a
   expect(of("POST /workflow/billingcharges/recurringcharges/61/Resolve")[0]?.body).toEqual({ Outcome: "NotCharged" });
 });
 
+test("whether a card was charged: no answer is filled, and the keyboard begins at Cancel", async () => {
+  const { of } = open("/billing/recurring-cards", { has });
+  await list();
+  press(/^Charge 7 cards/);
+  const question = within(await screen.findByRole("dialog", { name: "Was this card charged?" }));
+  const [charged, notCharged, cancel] = question.getAllByRole("button");
+  expect([charged, notCharged, cancel].map((one) => one?.textContent)).toEqual([
+    "It was charged",
+    "It was not charged",
+    "Cancel",
+  ]);
+  expect(document.activeElement).toBe(cancel);
+  expect(new Set([charged, notCharged, cancel].map((one) => one?.className)).size).toBe(1);
+  await answer(/Was this card charged/, "Cancel");
+  expect(of("POST /workflow/billingcharges/recurringcharges/61/Resolve")).toHaveLength(0);
+});
+
 test("a mistyped date in the filter charges nothing: the list would be another one than the date says", async () => {
   const { of } = open("/billing/recurring-cards", { has });
   await list();
