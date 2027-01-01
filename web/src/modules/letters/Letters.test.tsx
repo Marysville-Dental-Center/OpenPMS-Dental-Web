@@ -263,6 +263,19 @@ test("the changed file becomes the next version", async () => {
   expect(of("POST /documents/7801/ChartLetter/Versions")).toHaveLength(1);
 });
 
+test("a letter that a colleague has changed while the question was open isn't deleted", async () => {
+  const { of, colleague } = await start({ DocNum: 7801 });
+  await press("Delete Chart Letter");
+  await screen.findByRole("dialog");
+  const at = "/documents/7801/ChartLetter";
+  await savedByColleague(at, at, { Description: "Theirs" });
+  await colleague("document.updated");
+  await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("Description").value).toBe("Theirs"));
+  await press("Delete");
+  await shows(/Someone else/);
+  expect(of("DELETE /documents/7801/ChartLetter")[0]?.headers.get("If-Match")).toBe('"1"');
+});
+
 test("a chart letter is deleted after a question", async () => {
   const { of } = await start({ DocNum: 7801 });
   await press("Delete Chart Letter");

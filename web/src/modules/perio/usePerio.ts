@@ -167,8 +167,9 @@ export function usePerio(PatNum: number, onLost: (text: string) => void = () => 
     return { ok: false, error: saved.error, clash: clashes(began, mine, theirs), theirs };
   };
 
-  const deleteExam = async (): Promise<Done> => {
-    const saved = await keeper.delete();
+  /** `asked`: `keeper.asked` from when the question was put. */
+  const deleteExam = async (asked = keeper.asked): Promise<Done> => {
+    const saved = await keeper.delete(asked);
     if (!saved) return { ok: false, error: null };
     if (!saved.ok) void readAgain();
     return doneOf(saved);

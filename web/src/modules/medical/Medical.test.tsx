@@ -133,6 +133,20 @@ test("somebody else was faster: theirs is taken over, mine stays, and a person s
   expect(saves()[1]?.body).toEqual({ Reaction: "Mine" });
 });
 
+test("Delete goes with the version about which one was asked", async () => {
+  await open();
+  await press("Made-up pills");
+  const edit = await panel("Allergy Edit");
+  await press("Delete", edit);
+  const question = within(await screen.findByRole("dialog"));
+  known.history = structuredClone(known.history);
+  const mark = known.history.ETags.find((one) => one.Key === 31);
+  if (mark) mark.ETag = '"31.9"';
+  await press("Delete", question);
+  await edit.findByText(/Someone else/);
+  expect(saves().map(({ method, headers }) => [method, headers.get("If-Match")])).toEqual([["DELETE", '"31.1"']]);
+});
+
 test("a lost answer is said, the history is read once, and nothing is sent again", async () => {
   await open();
   known.instead.push(["PUT", "/allergies/31", () => Promise.reject(new TypeError("Failed to fetch"))]);

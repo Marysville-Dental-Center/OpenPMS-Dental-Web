@@ -4,7 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { newer, savesMeanwhile } from "../../../app/colleague";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
-import { open, refuse } from "../testing";
+import { colleague, open, refuse } from "../testing";
 
 giveSizes();
 const printed = vi.fn(() => void window.dispatchEvent(new Event("afterprint")));
@@ -333,6 +333,27 @@ test("Delete is asked about", async () => {
   await press("Delete", await dialog("Delete Prescription?"));
   expect(await screen.findByText("5 prescriptions")).toBeTruthy();
   expect(of("DELETE /rxpats/302")[0]?.headers.get("If-Match")).toBe('"r1"');
+});
+
+test("Delete goes with the version about which one was asked, also when a newer one was read meanwhile", async () => {
+  let isChanged = false;
+  const { of } = open("/patients/912/prescriptions", {
+    instead: ({ name }) => {
+      if (name !== "GET /rxpats/302/EditData" || !isChanged) return undefined;
+      const RxPat = { RxNum: 302, PatNum: 912, RxDate: "2026-11-12", Drug: "Theirs", Refills: "9", ProvNum: 1 };
+      return { PatNum: 912, RxPat, RowETag: '"r9"', SheetNum: null, PriProv: 1, Procedures: [] };
+    },
+  });
+  const edit = await openRow("Sample rinse 0.1%");
+  await edit.findByLabelText("Refills");
+  await press("More for this prescription", edit);
+  await click(screen.getByRole("menuitem", { name: "Delete" }));
+  const question = await dialog("Delete Prescription?");
+  isChanged = true;
+  colleague("rxpat.updated");
+  await waitFor(() => expect(textIn(edit.getByLabelText("Refills"))).toBe("9"));
+  await press("Delete", question);
+  await waitFor(() => expect(of("DELETE /rxpats/302")[0]?.headers.get("If-Match")).toBe('"r1"'));
 });
 
 test("without the permissions one can look, and it says what is missing", async () => {

@@ -210,13 +210,15 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
         yes: "Copy",
       }).then(async (isYes) => isYes && say(await perio.add("Copy"))),
     Default: () => void perio.add("Default").then(say),
-    Delete: () =>
+    Delete: () => {
+      const asked = perio.keeper.asked;
       void ask({
         title: "Delete Exam?",
         text: `The exam of ${shortDate(exam?.ExamDate)} goes with all its numbers. Nothing brings it back.`,
         yes: "Delete",
         isDanger: true,
-      }).then(async (isYes) => isYes && say(await perio.deleteExam(), "The perio exam is deleted.")),
+      }).then(async (isYes) => isYes && say(await perio.deleteExam(asked), "The perio exam is deleted."));
+    },
     "Edit Perio Date": () => exam && openExam(numberOf(exam)),
     "Copy Note": () =>
       void navigator.clipboard.writeText(exam?.Note ?? "").then(

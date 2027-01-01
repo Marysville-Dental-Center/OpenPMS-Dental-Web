@@ -35,7 +35,10 @@ export function ReportPanel({ MedLabNum, onClose }: { MedLabNum: number; onClose
       <Shown
         MedLabNum={MedLabNum}
         report={report}
-        readAgain={() => void answer.refetch({ cancelRefetch: false })}
+        readAgain={async () => {
+          const { data, error } = await answer.refetch({ cancelRefetch: false });
+          return error ? { error } : { report: data?.data };
+        }}
         onClose={onClose}
       />
     );
@@ -72,7 +75,7 @@ function Shown({
 }: {
   MedLabNum: number;
   report: Report;
-  readAgain: () => void;
+  readAgain: () => Promise<{ report?: typeof report | undefined; error?: unknown }>;
   onClose: () => void;
 }) {
   const ask = useAsk();
@@ -128,7 +131,7 @@ function Shown({
     const saved = await setting.save({ Path: { MedLabNum }, Body: { ProvNum } });
     if (!saved.ok) return setTrouble(wordsFor(saved.error));
     setChanges(null);
-    readAgain();
+    void readAgain();
   };
   const remove = async () => {
     const isYes = await ask({
@@ -138,6 +141,13 @@ function Shown({
       isDanger: true,
     });
     if (!isYes) return;
+    // The operation knows no version, and results can come in at any time: what is deleted has to be what somebody was asked about.
+    const now = await readAgain();
+    if (now.error) return setTrouble(wordsFor(now.error));
+    if (JSON.stringify(now.report) !== JSON.stringify(report))
+      return setTrouble(
+        "This report has changed just now, and nothing was deleted. Look at it, and then delete it again.",
+      );
     const saved = await deleting.save({ Path: { MedLabNum } });
     if (!saved.ok) return setTrouble(wordsFor(saved.error));
     const { DocumentsLeft } = saved.data;

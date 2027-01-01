@@ -8,9 +8,18 @@ import { expectNoAxeFaults } from "../../ui/testing";
 import { exam, reading } from "./invented";
 import { asked, begin, known, problem, saves, serve } from "./testServer";
 
+let stream: Stream | undefined;
 class Stream extends EventTarget {
+  constructor() {
+    super();
+    stream = this;
+  }
   close() {}
 }
+const colleague = (Type: string) => {
+  const change = { EventNum: 99, Type, PatNum: 912, ServerDateTime: "2026-12-31T18:00:00Z" };
+  act(() => void stream?.dispatchEvent(new MessageEvent("change", { data: JSON.stringify(change) })));
+};
 beforeEach(() => {
   begin();
   vi.stubGlobal("fetch", serve);
@@ -264,4 +273,24 @@ test("a colleague's note is shown, and mine takes its place only when a person s
   await press("Save mine");
   await waitFor(() => expect(known.exams.find((one) => one.PerioExamNum === 2)?.Note).toBe("Mine"));
   expect(screen.queryByText(/Someone else changed this note/)).toBeNull();
+});
+
+test("Delete Exam takes nothing that a colleague has entered while the question was open", async () => {
+  await open();
+  await choose(/Delete/);
+  const question = await screen.findByRole("dialog", { name: "Delete Exam?" });
+  known.exams = known.exams.map((one) => (one.PerioExamNum === 2 ? { ...one, Note: "Theirs", ETag: '"2.9"' } : one));
+  colleague("perioexam.updated");
+  await waitFor(() =>
+    expect((screen.getByLabelText("Exam Notes", { selector: "textarea" }) as HTMLTextAreaElement).value).toBe("Theirs"),
+  );
+  await act(async () => void fireEvent.click(within(question).getByRole("button", { name: "Delete" })));
+  await screen.findByText(/Someone else/);
+  expect(saves()).toHaveLength(0);
+  expect(known.exams).toHaveLength(2);
+  await choose(/Delete/);
+  await act(
+    async () => void fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" })),
+  );
+  await waitFor(() => expect(known.exams).toHaveLength(1));
 });

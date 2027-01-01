@@ -84,6 +84,8 @@ export class Keeper {
   #exams: readonly Exam[] = [];
   /** Exams made here that no reading has had yet. */
   #made = new Set<number>();
+  /** How often a colleague's change came into the exam that is shown. */
+  #theirs = 0;
   /** Versions of the exam that were here already. One of them that comes again is an answer from before. */
   #had = new Set<string>();
 
@@ -168,6 +170,7 @@ export class Keeper {
   #renew(exam: Exam): void {
     const { entering } = this.#now;
     if (!entering) return;
+    this.#theirs += 1;
     this.#set({
       exam,
       entering: renewed(entering, chartOf(exam.Measures), exam.SkippedTeeth, this.mayEdit(exam)),
@@ -385,11 +388,22 @@ export class Keeper {
     });
   }
 
-  /** Delete: what was typed and isn't saved goes with the exam. Afterwards the one shows that stands in its place. */
-  delete(): Promise<Saved<"deletePerioExam"> | null> {
+  /** What somebody is asked about: the exam as it is now. One's own numbers that are still on their way belong to it. */
+  get asked(): { PerioExamNum: number; theirs: number } | null {
+    const { exam } = this.#now;
+    return exam && { PerioExamNum: numberOf(exam), theirs: this.#theirs };
+  }
+
+  /**
+   * Delete, after the question: what was typed and isn't saved goes with the exam, but nothing that a colleague has entered since somebody was
+   * asked. Afterwards the one shows that stands in its place.
+   */
+  delete(asked = this.asked): Promise<Saved<"deletePerioExam"> | null> {
     return this.#inTurn(async () => {
       const { exam } = this.#now;
-      if (!exam) return null;
+      if (!exam || !asked) return null;
+      if (numberOf(exam) !== asked.PerioExamNum || this.#theirs !== asked.theirs)
+        return { ok: false, error: altered() };
       const at = this.#exams.findIndex((one) => numberOf(one) === numberOf(exam));
       const left = this.#exams.filter((one) => numberOf(one) !== numberOf(exam));
       const saved = await this.sends.deleted(numberOf(exam), exam.ETag);

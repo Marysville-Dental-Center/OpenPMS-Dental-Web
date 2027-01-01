@@ -335,6 +335,43 @@ test("the ordering provider is changed for the whole specimen, and Delete says w
   await waitFor(() => expect(of("POST /medlabs/11/DeleteReport")).toHaveLength(1));
 });
 
+test("a report with results that came in while the question was open isn't deleted", async () => {
+  let more: object | undefined;
+  const { of } = open("/patients/912/labs?view=reports", {
+    instead: ({ name }) => (name === "GET /medlabs/11/Report" ? more : undefined),
+  });
+  await openRow(/Sample blood count, Sample sugar test/);
+  await screen.findByRole("button", { name: "More for this lab" });
+  const report = await panel("Medical Lab");
+  await press("More for this lab", report);
+  await click(screen.getByRole("menuitem", { name: "Delete" }));
+  const question = await dialog("Delete this MedLab?");
+  const now = await (await fetch("/api/v1/medlabs/11/Report", {})).json();
+  more = { ...now, Reports: now.Reports.map((one: object) => ({ ...one, NotePat: "Came in just now" })) };
+  await press("Delete", question);
+  await report.findByText(/This report has changed just now/);
+  expect(of("POST /medlabs/11/DeleteReport")).toHaveLength(0);
+  expect(await report.findAllByText(/Came in just now/)).toBeTruthy();
+});
+
+test("an order is deleted with the version about which one was asked", async () => {
+  const { of } = open("/patients/912/labs");
+  const edit = await openOrder("Sample sugar test");
+  await press("More for this order", edit);
+  await click(screen.getByRole("menuitem", { name: "Delete" }));
+  const question = await dialog("Delete this lab order?");
+  const order = await (await fetch("/api/v1/ehrlabs/3/Whole", {})).json();
+  const theirs = { order: { PlacerOrderNum: "EX-9" }, notes: [], results: new Map(), added: [], deleted: new Set() };
+  const body = bodyOf(order, theirs as never, { PatNum: 912, isAuto: false });
+  await savedByColleague("/ehrlabs/3/Whole", "/ehrlabs/Save", body, "POST");
+  const reads = of("GET /ehrlabs/3/Whole").length;
+  colleague("ehrlab.updated");
+  await waitFor(() => expect(of("GET /ehrlabs/3/Whole").length).toBeGreaterThan(reads));
+  await press("Delete", question);
+  await edit.findByText(/Someone else changed this just now/);
+  expect(of("DELETE /ehrlabs/3")[0]?.headers.get("If-Match")).toBe('"o1"');
+});
+
 test("nothing else is read when the chart may not be opened", async () => {
   const { of } = open("/patients/912/labs", {
     instead: ({ name }) => {

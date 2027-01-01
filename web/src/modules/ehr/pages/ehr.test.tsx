@@ -392,6 +392,21 @@ test("interventions and what was not performed are shown and deleted, not added"
   expect(await screen.findByText("Nothing is entered as not performed.")).toBeTruthy();
 });
 
+test("a row that a colleague has changed while the question was open isn't deleted", async () => {
+  let isChanged = false;
+  const { of } = open(at("interventions"), {
+    instead: ({ name }) =>
+      isChanged && name === "GET /interventions/1" ? { InterventionNum: 1, Note: "Theirs" } : undefined,
+  });
+  const items = await table("Interventions");
+  await press(/^More for/, items);
+  await click(await screen.findByRole("menuitem", { name: "Delete" }));
+  isChanged = true;
+  await sayYes();
+  expect(await screen.findByText(/Someone else/)).toBeTruthy();
+  expect(of("DELETE /interventions/1")).toHaveLength(0);
+});
+
 test("the orders of 2011, without the discontinued ones until one asks", async () => {
   open(at("orders-2011"), {
     instead: ({ name }) =>

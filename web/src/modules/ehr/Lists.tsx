@@ -2,7 +2,7 @@
 // The parts that are only lists: interventions, what was not performed, the orders of 2011, what was recorded about a copy and about reminders,
 // and the measures as links.
 import { type ReactNode, useRef, useState } from "react";
-import { ask as askApi } from "../../api/client";
+import { ApiError, ask as askApi } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useNow, useTimeAt } from "../../app/clock";
 import { useApi } from "../../app/data";
@@ -41,6 +41,17 @@ const Limit = 1000;
 const newest = (one: string | null | undefined, other: string | null | undefined) =>
   (other ?? "").localeCompare(one ?? "");
 const withSystem = ({ code, system }: Coded) => [code, system && `(${system})`].filter(Boolean).join(" ");
+
+/** The lists have no versions: each row is read once more before it is deleted, and it has to be still what somebody was asked about. */
+const isAsShown = (shown: object, now: object): boolean =>
+  Object.entries(shown).every(([name, value]) => {
+    const other = (now as Record<string, unknown>)[name];
+    return other === undefined || JSON.stringify(other) === JSON.stringify(value);
+  });
+const changed: AnySaved = {
+  ok: false,
+  error: new ApiError({ type: "", title: "Changed", status: 412, code: "precondition_failed" }, null),
+};
 
 /** Asks, deletes and reads the list again. */
 function useDrop(readAgain: () => unknown) {
@@ -115,8 +126,8 @@ export function Interventions({ PatNum }: { PatNum: number }) {
           onSelect: () =>
             void drop("Intervention", nameOf(one), async () => {
               const Path = { InterventionNum: one.InterventionNum ?? 0 };
-              const { etag } = await askApi("getIntervention", { Path });
-              return remove({ Path }, { etag });
+              const now = await askApi("getIntervention", { Path });
+              return isAsShown(one, now.data) ? remove({ Path }, { etag: now.etag }) : changed;
             }),
         },
       ]}
@@ -177,8 +188,8 @@ export function NotPerformedItems({ PatNum }: { PatNum: number }) {
               `${nameOf(one)}. Where a vital signs exam refers to it, the exam no longer does.`,
               async () => {
                 const Path = { EhrNotPerformedNum: one.EhrNotPerformedNum ?? 0 };
-                const { etag } = await askApi("getEhrNotPerformed", { Path });
-                return remove({ Path }, { etag });
+                const now = await askApi("getEhrNotPerformed", { Path });
+                return isAsShown(one, now.data) ? remove({ Path }, { etag: now.etag }) : changed;
               },
             ),
         },
@@ -296,8 +307,8 @@ function useEvents(PatNum: number, ...types: readonly EventType[]) {
         onSelect: () =>
           void drop("Record", name, async () => {
             const Path = { EhrMeasureEventNum: one.EhrMeasureEventNum ?? 0 };
-            const { etag } = await askApi("getEhrMeasureEvent", { Path });
-            return remove({ Path }, { etag });
+            const now = await askApi("getEhrMeasureEvent", { Path });
+            return isAsShown(one, now.data) ? remove({ Path }, { etag: now.etag }) : changed;
           }),
       },
     ],
