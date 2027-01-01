@@ -55,6 +55,7 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
     "payer-ids",
     "predeterminations",
   ],
+  "setup-imaging": ["devices", "mounts"],
   "setup-patients": ["field-display", "patient-field-defs", "required-fields"],
   "setup-chart": ["auto-codes", "code-groups", "ortho", "perio", "prescriptions", "procedure-buttons"],
 };

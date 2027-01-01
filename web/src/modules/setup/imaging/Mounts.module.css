@@ -1,0 +1,213 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.stack {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.plan {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan li {
+  display: grid;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--gridline);
+}
+
+/* All layouts as small pictures */
+.mounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mounts > li {
+  display: grid;
+  grid-template-rows: 6.5rem auto;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+}
+
+.mounts > li[draggable="true"] {
+  cursor: grab;
+}
+
+.mounts > li[data-dragged="true"] {
+  opacity: 0.5;
+}
+
+.mounts > li[data-over="true"] {
+  border-color: var(--accent);
+}
+
+.small {
+  place-self: center;
+  max-width: 100%;
+  max-height: 6.5rem;
+  border: 1px solid var(--stroke);
+  border-radius: 0.25rem;
+}
+
+.named {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.named > span {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.named a {
+  color: inherit;
+  font-weight: var(--bold);
+}
+
+.named small {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+/* The editor: what the mount is, the mount, and the chosen place */
+.editor {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr) 16rem;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.middle {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-subtle);
+  text-align: center;
+}
+
+.begin {
+  display: grid;
+  place-content: center;
+  gap: var(--space-3);
+  min-height: 20rem;
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  height: min(34rem, 70vh);
+  container-type: size;
+}
+
+/* All of it is to be seen: as wide as there is room, or as high. The texts go by its width */
+.sheet {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--shape));
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.place {
+  position: absolute;
+}
+
+.place > button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid currentcolor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+
+.place > button[style] {
+  line-height: 1.2;
+  text-align: left;
+  white-space: pre;
+}
+
+.place > button:disabled {
+  cursor: default;
+}
+
+.place[data-chosen="true"] {
+  z-index: 1;
+}
+
+.place[data-chosen="true"] > button {
+  border-color: var(--text-on-accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+  color: var(--text-on-accent);
+}
+
+.corner {
+  position: absolute;
+  right: -0.25rem;
+  bottom: -0.25rem;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--text-on-accent);
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+@media (max-width: 75rem) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr) 16rem;
+  }
+
+  .middle {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 40rem) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -116,6 +116,7 @@ POST	/feescheds	createFeeSched	save
 POST	/feeschednotes	createFeeSchedNote	save
 POST	/imageadjustpresets	createImageAdjustPreset	save
 POST	/imagedraws	createImageDraw	save
+POST	/imagingdevices	createImagingDevice	save
 POST	/insfilingcodes	createInsFilingCode	save
 POST	/insfilingcodesubtypes	createInsFilingCodeSubtype	save
 POST	/interventions	createIntervention	save
@@ -216,6 +217,7 @@ DELETE	/feeschednotes/{FeeSchedNoteNum}	deleteFeeSchedNote	save
 DELETE	/imageadjustpresets/{ImageAdjustPresetNum}	deleteImageAdjustPreset	save
 DELETE	/documents/{DocNum}/Analysis	deleteImageAnalysis	save
 DELETE	/imagedraws/{ImageDrawNum}	deleteImageDraw	save
+DELETE	/imagingdevices/{ImagingDeviceNum}	deleteImagingDevice	save
 DELETE	/insfilingcodes/{InsFilingCodeNum}	deleteInsFilingCode	save
 DELETE	/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}	deleteInsFilingCodeSubtype	save
 DELETE	/interventions/{InterventionNum}	deleteIntervention	save
@@ -228,6 +230,7 @@ DELETE	/medications/{MedicationNum}	deleteMedication	save
 DELETE	/medicationpats/{MedicationPatNum}	deleteMedicationPat	save
 DELETE	/mounts/{MountNum}	deleteMount	save
 POST	/securitylogs/DeleteOld	deleteOldSecurityLogs	save
+DELETE	/mountdefs/{MountDefNum}	deleteMountDef	save
 DELETE	/orthohardwarespecs/{OrthoHardwareSpecNum}	deleteOrthoHardwareSpec	save
 POST	/orthohardwares/Delete	deleteOrthoHardwares	save
 DELETE	/orthorxs/{OrthoRxNum}	deleteOrthoRx	save
@@ -392,6 +395,7 @@ GET	/imageadjustpresets/{ImageAdjustPresetNum}	getImageAdjustPreset	read
 GET	/imagedraws/{ImageDrawNum}	getImageDraw	read
 GET	/imagesmodules/{PatNum}	getImagesModule	read
 GET	/patients/{PatNum}/ImagesToChoose	getImagesToChoose	read
+GET	/imagingdevices/{ImagingDeviceNum}	getImagingDevice	read
 GET	/insfilingcodes/{InsFilingCodeNum}	getInsFilingCode	read
 GET	/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}	getInsFilingCodeSubtype	read
 GET	/insplans/{PlanNum}	getInsPlan	read
@@ -752,7 +756,9 @@ POST	/apptviews/Reorder	reorderApptViews	save
 POST	/clinics/Reorder	reorderClinics	save
 POST	/covcats/Reorder	reorderCovCats	save
 POST	/feescheds/Reorder	reorderFeeScheds	save
+POST	/imagingdevices/Reorder	reorderImagingDevices	save
 POST	/insfilingcodes/Reorder	reorderInsFilingCodes	save
+POST	/mountdefs/Reorder	reorderMountDefs	save
 POST	/orthohardwarespecs/Reorder	reorderOrthoHardwareSpecs	save
 POST	/orthorxs/Reorder	reorderOrthoRxs	save
 POST	/patfielddefs/Reorder	reorderPatFieldDefs	save
@@ -830,6 +836,7 @@ POST	/labcases/Save	saveLabCase	save
 POST	/laboratories/Save	saveLaboratory	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 PUT	/mounts/{MountNum}/Thumbnail	saveMountThumbnail	save
+POST	/mountdefs/Save	saveMountDef	save
 POST	/orthocharts/Save	saveOrthoChart	save
 POST	/patfielddefs/Save	savePatFieldDef	save
 POST	/patients/{PatNum}/Save	savePatientEdit	save
@@ -969,6 +976,7 @@ PUT	/feescheds/{FeeSchedNum}	updateFeeSched	save
 PUT	/feeschednotes/{FeeSchedNoteNum}	updateFeeSchedNote	save
 PUT	/imageadjustpresets/{ImageAdjustPresetNum}	updateImageAdjustPreset	save
 PUT	/imagedraws/{ImageDrawNum}	updateImageDraw	save
+PUT	/imagingdevices/{ImagingDeviceNum}	updateImagingDevice	save
 PUT	/insfilingcodes/{InsFilingCodeNum}	updateInsFilingCode	save
 PUT	/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}	updateInsFilingCodeSubtype	save
 PUT	/interventions/{InterventionNum}	updateIntervention	save

@@ -521,6 +521,7 @@ export interface Schemas {
   EnumCodeGroupFixed: "None" | "BW" | "PanoFMX" | "Exam" | "Perio" | "Prophy" | "SRP" | "FMDebride" | "Fluoride" | "Sealant";
   EnumCommReferralBehavior: "None" | "TopAnchored" | "Hidden";
   EnumEFormStatus: "None" | "ShowInEClipboard" | "Filled";
+  EnumImgDeviceType: "TwainRadiograph" | "XDR" | "TwainMulti";
   EnumLimitedCustomFamily: "None" | "Patient" | "Family" | "SuperFamily";
   EnumOcrCaptureType: "Miscellaneous" | "PrimaryInsFront" | "PrimaryInsBack" | "SecondaryInsFront" | "SecondaryInsBack";
   EnumOrthoHardwareType: "Bracket" | "Wire" | "Elastic";
@@ -668,6 +669,9 @@ export interface Schemas {
   ImagesMove: { PatNum: number; Documents?: Array<Schemas["ImageSeen"]>; Mount?: { MountNum: number; ETag: string; Documents: Array<Schemas["ImageSeen"]> }; Partners?: Array<Schemas["ImageSeen"]> };
   ImagesMoved: { DocNums: Array<number>; MountNum?: number | null; FilesLeft: number };
   ImagesToChoose: { PatNum: number; Images: Array<Schemas["ImagesModuleRow"]>; Covers: Schemas["Covers"] };
+  ImagingDevice: { ImagingDeviceNum?: number; Description?: string; ComputerName?: string; DeviceType?: Schemas["EnumImgDeviceType"]; TwainName?: string; ItemOrder?: number; ShowTwainUI?: boolean };
+  ImagingDeviceCreate: { Description: string; ComputerName?: string; DeviceType: Schemas["EnumImgDeviceType"]; TwainName?: string; ItemOrder?: number; ShowTwainUI?: boolean };
+  ImagingDeviceUpdate: { Description?: string; ComputerName?: string; DeviceType?: Schemas["EnumImgDeviceType"]; TwainName?: string; ItemOrder?: number; ShowTwainUI?: boolean };
   InsBenefitType: "ActiveCoverage" | "CoInsurance" | "Deductible" | "CoPayment" | "Exclusions" | "Limitations" | "WaitingPeriod";
   InsBlueBookRule: { InsBlueBookRuleNum?: number; ItemOrder?: number; RuleType?: Schemas["InsBlueBookRuleType"]; LimitValue?: number; LimitType?: Schemas["InsBlueBookRuleLimitType"] };
   InsBlueBookRuleLimitType: "None" | "Years" | "Months" | "Weeks" | "Days";
@@ -794,12 +798,14 @@ export interface Schemas {
   Mount: { MountNum?: number; PatNum?: number | null; DocCategory?: number | null; DateCreated?: string | null; Description?: string; Note?: string; Width?: number; Height?: number; ColorBack?: number; ProvNum?: number | null; ColorFore?: number; ColorTextBack?: number; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean };
   MountChange: (Schemas["MountUpdate"]) & ({ Reason?: "MountInfo" | "Category" });
   MountDef: { MountDefNum?: number; Description?: string; ItemOrder?: number; Width?: number; Height?: number; ColorBack?: number; ColorFore?: number; ColorTextBack?: number; ScaleValue?: string; DefaultCat?: number | null; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean };
+  MountDefSave: { MountDefNum?: number | null; Description?: string; ItemOrder?: number; Width?: number; Height?: number; ColorBack?: number; ColorFore?: number; ColorTextBack?: number; ScaleValue?: string; DefaultCat?: number | null; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean; IsPhotoMount?: boolean; Items: Array<Schemas["MountItemDefSave"]> };
   MountDefWhole: (Schemas["MountDef"]) & ({ IsPhotoMount?: boolean; Items?: Array<Schemas["MountItemDefWhole"]> });
   MountImagePlace: { Gesture: "MoveToSlot" | "Unmount" | "Remount"; Document: Schemas["ImageSeen"]; MountItemNum?: number; InSlot?: Schemas["ImageSeen"] | null; Crop?: { CropX: number; CropY: number; CropW: number; CropH: number } };
   MountImagesPlaced: { MountNum: number; Documents: Array<Schemas["Document"]>; Items?: Array<Schemas["MountItem"]> };
   MountItem: { MountItemNum?: number; MountNum?: number | null; Xpos?: number; Ypos?: number; ItemOrder?: number; Width?: number; Height?: number; RotateOnAcquire?: number; ToothNumbers?: string; TextShowing?: string; FontSize?: number };
   MountItemDef: { MountItemDefNum?: number; MountDefNum?: number | null; Xpos?: number; Ypos?: number; Width?: number; Height?: number; ItemOrder?: number; RotateOnAcquire?: number; ToothNumbers?: string; TextShowing?: string; FontSize?: number };
   MountItemDefGuide: { MountItemDefGuideNum?: number; MountItemDefNum?: number | null; GuideLabel?: string; IsMirror?: boolean; SlotKind?: Schemas["MountSlotKind"] };
+  MountItemDefSave: { MountItemDefNum?: number | null; Xpos?: number; Ypos?: number; Width?: number; Height?: number; RotateOnAcquire?: number; ToothNumbers?: string; TextShowing?: string; FontSize?: number; Guide?: { GuideLabel?: string; IsMirror?: boolean; SlotKind?: Schemas["MountSlotKind"] } | null };
   MountItemDefWhole: (Schemas["MountItemDef"]) & ({ Guide?: Schemas["MountItemDefGuide"] | null });
   MountItemGuide: { MountItemGuideNum?: number; MountItemNum?: number | null; GuideLabel?: string; IsMirror?: boolean; SlotKind?: Schemas["MountSlotKind"] };
   MountSlotKind: "Radiograph" | "Intraoral" | "Extraoral";
@@ -1656,6 +1662,7 @@ export interface Operations {
   createFeeSchedNote: { Body: Schemas["FeeSchedNoteCreate"]; Answer: Schemas["FeeSchedNote"] };
   createImageAdjustPreset: { Body: Schemas["ImageAdjustPresetCreate"]; Answer: Schemas["ImageAdjustPreset"] };
   createImageDraw: { Body: Schemas["ImageDrawCreate"]; Answer: Schemas["ImageDraw"] };
+  createImagingDevice: { Body: Schemas["ImagingDeviceCreate"]; Answer: Schemas["ImagingDevice"] };
   createInsFilingCode: { Body: Schemas["InsFilingCodeCreate"]; Answer: Schemas["InsFilingCode"] };
   createInsFilingCodeSubtype: { Body: Schemas["InsFilingCodeSubtypeCreate"]; Answer: Schemas["InsFilingCodeSubtype"] };
   createIntervention: { Body: Schemas["InterventionCreate"]; Answer: Schemas["Intervention"] };
@@ -1756,6 +1763,7 @@ export interface Operations {
   deleteImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Answer: undefined };
   deleteImageAnalysis: { Path: { DocNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteImageDraw: { Path: { ImageDrawNum: number }; Answer: undefined };
+  deleteImagingDevice: { Path: { ImagingDeviceNum: number }; Answer: undefined };
   deleteInsFilingCode: { Path: { InsFilingCodeNum: number }; Answer: undefined };
   deleteInsFilingCodeSubtype: { Path: { InsFilingCodeSubtypeNum: number }; Answer: undefined };
   deleteIntervention: { Path: { InterventionNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1768,6 +1776,7 @@ export interface Operations {
   deleteMedicationPat: { Path: { MedicationPatNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteMount: { Path: { MountNum: number }; Query?: { WithImages?: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteOldSecurityLogs: { Body: { DateTo: string }; Answer: Schemas["OldSecurityLogsDeleted"] };
+  deleteMountDef: { Path: { MountDefNum: number }; Answer: undefined };
   deleteOrthoHardwareSpec: { Path: { OrthoHardwareSpecNum: number }; Answer: undefined };
   deleteOrthoHardwares: { Body: { OrthoHardwareNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteOrthoRx: { Path: { OrthoRxNum: number }; Answer: undefined };
@@ -1932,6 +1941,7 @@ export interface Operations {
   getImageDraw: { Path: { ImageDrawNum: number }; Answer: Schemas["ImageDraw"] };
   getImagesModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["ImagesModulePart"]>; DocNum?: number; MountNum?: number }; Answer: Schemas["ImagesModule"] };
   getImagesToChoose: { Path: { PatNum: number }; Query: { For: Schemas["ImageChosenFor"]; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Schemas["ImagesToChoose"] };
+  getImagingDevice: { Path: { ImagingDeviceNum: number }; Answer: Schemas["ImagingDevice"] };
   getInsFilingCode: { Path: { InsFilingCodeNum: number }; Answer: Schemas["InsFilingCode"] };
   getInsFilingCodeSubtype: { Path: { InsFilingCodeSubtypeNum: number }; Answer: Schemas["InsFilingCodeSubtype"] };
   getInsPlan: { Path: { PlanNum: number }; Answer: Schemas["InsPlan"] };
@@ -2292,7 +2302,9 @@ export interface Operations {
   reorderClinics: { Body: { ClinicNums: Array<number> }; Answer: undefined };
   reorderCovCats: { Body: { Items: Array<{ CovCatNum: number; CovOrder: number }> }; Answer: undefined };
   reorderFeeScheds: { Body: { Items: Array<{ FeeSchedNum: number; ItemOrder: number }> }; Answer: undefined };
+  reorderImagingDevices: { Body: { Items: Array<{ ImagingDeviceNum: number; ItemOrder: number }> }; Answer: undefined };
   reorderInsFilingCodes: { Body: { Items: Array<{ InsFilingCodeNum: number; ItemOrder: number }> }; Answer: undefined };
+  reorderMountDefs: { Body: { Items: Array<{ MountDefNum: number; ItemOrder: number }> }; Answer: undefined };
   reorderOrthoHardwareSpecs: { Body: { OrthoHardwareSpecNums: Array<number> }; Answer: undefined };
   reorderOrthoRxs: { Body: { OrthoRxNums: Array<number> }; Answer: undefined };
   reorderPatFieldDefs: { Body: { Items: Array<{ PatFieldDefNum: number; ItemOrder: number }> }; Answer: undefined };
@@ -2370,6 +2382,7 @@ export interface Operations {
   saveLaboratory: { Body: Schemas["LaboratorySave"]; Answer: Schemas["LaboratoryWhole"] };
   saveMedicalHistory: { Path: { PatNum: number }; Body: { SmokingSnoMed?: string; Premed?: boolean; MedUrgNote?: string; Medical?: string; Service?: string; MedicalComp?: string; MedsDocumented?: boolean | null }; Answer: { EhrMeasureEventNum?: number | null; MedsNotRecorded: boolean } };
   saveMountThumbnail: { Path: { MountNum: number }; Body: { Picture: string }; Answer: undefined };
+  saveMountDef: { Body: Schemas["MountDefSave"]; Answer: Schemas["MountDefWhole"] };
   saveOrthoChart: { Body: { PatNum: number; Rows: Array<Schemas["OrthoChartRowSave"]>; DeletedRows?: Array<number>; TakenOver?: boolean; ReleaseLock?: boolean }; Answer: Schemas["OrthoChartWhole"] };
   savePatFieldDef: { Body: Schemas["PatFieldDefSave"]; Answer: Schemas["PatFieldDefWhole"] };
   savePatientEdit: { Path: { PatNum: number }; Body: Schemas["PatientEditSave"]; Answer: Schemas["PatientEdit"] };
@@ -2509,6 +2522,7 @@ export interface Operations {
   updateFeeSchedNote: { Path: { FeeSchedNoteNum: number }; Body: Schemas["FeeSchedNoteUpdate"]; Answer: Schemas["FeeSchedNote"] };
   updateImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Body: Schemas["ImageAdjustPresetUpdate"]; Answer: Schemas["ImageAdjustPreset"] };
   updateImageDraw: { Path: { ImageDrawNum: number }; Body: Schemas["ImageDrawUpdate"]; Answer: Schemas["ImageDraw"] };
+  updateImagingDevice: { Path: { ImagingDeviceNum: number }; Body: Schemas["ImagingDeviceUpdate"]; Answer: Schemas["ImagingDevice"] };
   updateInsFilingCode: { Path: { InsFilingCodeNum: number }; Body: Schemas["InsFilingCodeUpdate"]; Answer: Schemas["InsFilingCode"] };
   updateInsFilingCodeSubtype: { Path: { InsFilingCodeSubtypeNum: number }; Body: Schemas["InsFilingCodeSubtypeUpdate"]; Answer: Schemas["InsFilingCodeSubtype"] };
   updateIntervention: { Path: { InterventionNum: number }; Body: Schemas["InterventionUpdate"]; Answer: Schemas["Intervention"] };
@@ -2694,6 +2708,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createFeeSchedNote: ["POST", "/feeschednotes"],
   createImageAdjustPreset: ["POST", "/imageadjustpresets"],
   createImageDraw: ["POST", "/imagedraws"],
+  createImagingDevice: ["POST", "/imagingdevices"],
   createInsFilingCode: ["POST", "/insfilingcodes"],
   createInsFilingCodeSubtype: ["POST", "/insfilingcodesubtypes"],
   createIntervention: ["POST", "/interventions"],
@@ -2794,6 +2809,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteImageAdjustPreset: ["DELETE", "/imageadjustpresets/{ImageAdjustPresetNum}"],
   deleteImageAnalysis: ["DELETE", "/documents/{DocNum}/Analysis"],
   deleteImageDraw: ["DELETE", "/imagedraws/{ImageDrawNum}"],
+  deleteImagingDevice: ["DELETE", "/imagingdevices/{ImagingDeviceNum}"],
   deleteInsFilingCode: ["DELETE", "/insfilingcodes/{InsFilingCodeNum}"],
   deleteInsFilingCodeSubtype: ["DELETE", "/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}"],
   deleteIntervention: ["DELETE", "/interventions/{InterventionNum}"],
@@ -2806,6 +2822,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteMedicationPat: ["DELETE", "/medicationpats/{MedicationPatNum}"],
   deleteMount: ["DELETE", "/mounts/{MountNum}"],
   deleteOldSecurityLogs: ["POST", "/securitylogs/DeleteOld"],
+  deleteMountDef: ["DELETE", "/mountdefs/{MountDefNum}"],
   deleteOrthoHardwareSpec: ["DELETE", "/orthohardwarespecs/{OrthoHardwareSpecNum}"],
   deleteOrthoHardwares: ["POST", "/orthohardwares/Delete"],
   deleteOrthoRx: ["DELETE", "/orthorxs/{OrthoRxNum}"],
@@ -2970,6 +2987,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getImageDraw: ["GET", "/imagedraws/{ImageDrawNum}"],
   getImagesModule: ["GET", "/imagesmodules/{PatNum}"],
   getImagesToChoose: ["GET", "/patients/{PatNum}/ImagesToChoose"],
+  getImagingDevice: ["GET", "/imagingdevices/{ImagingDeviceNum}"],
   getInsFilingCode: ["GET", "/insfilingcodes/{InsFilingCodeNum}"],
   getInsFilingCodeSubtype: ["GET", "/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}"],
   getInsPlan: ["GET", "/insplans/{PlanNum}"],
@@ -3330,7 +3348,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   reorderClinics: ["POST", "/clinics/Reorder"],
   reorderCovCats: ["POST", "/covcats/Reorder"],
   reorderFeeScheds: ["POST", "/feescheds/Reorder"],
+  reorderImagingDevices: ["POST", "/imagingdevices/Reorder"],
   reorderInsFilingCodes: ["POST", "/insfilingcodes/Reorder"],
+  reorderMountDefs: ["POST", "/mountdefs/Reorder"],
   reorderOrthoHardwareSpecs: ["POST", "/orthohardwarespecs/Reorder"],
   reorderOrthoRxs: ["POST", "/orthorxs/Reorder"],
   reorderPatFieldDefs: ["POST", "/patfielddefs/Reorder"],
@@ -3408,6 +3428,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveLaboratory: ["POST", "/laboratories/Save"],
   saveMedicalHistory: ["POST", "/chartmodules/{PatNum}/MedicalHistory"],
   saveMountThumbnail: ["PUT", "/mounts/{MountNum}/Thumbnail"],
+  saveMountDef: ["POST", "/mountdefs/Save"],
   saveOrthoChart: ["POST", "/orthocharts/Save"],
   savePatFieldDef: ["POST", "/patfielddefs/Save"],
   savePatientEdit: ["POST", "/patients/{PatNum}/Save"],
@@ -3547,6 +3568,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateFeeSchedNote: ["PUT", "/feeschednotes/{FeeSchedNoteNum}"],
   updateImageAdjustPreset: ["PUT", "/imageadjustpresets/{ImageAdjustPresetNum}"],
   updateImageDraw: ["PUT", "/imagedraws/{ImageDrawNum}"],
+  updateImagingDevice: ["PUT", "/imagingdevices/{ImagingDeviceNum}"],
   updateInsFilingCode: ["PUT", "/insfilingcodes/{InsFilingCodeNum}"],
   updateInsFilingCodeSubtype: ["PUT", "/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}"],
   updateIntervention: ["PUT", "/interventions/{InterventionNum}"],

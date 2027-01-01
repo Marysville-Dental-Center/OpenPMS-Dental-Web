@@ -8,6 +8,7 @@ import { makeClinical } from "./clinical.mjs";
 import { makeClinics } from "./clinics.mjs";
 import { makeCodes } from "./codes.mjs";
 import { makeFees } from "./fees.mjs";
+import { makeImaging } from "./imaging.mjs";
 import { makeInsurance } from "./insurance.mjs";
 import { makeManage } from "./manage.mjs";
 import { makeNotes } from "./notes.mjs";
@@ -390,6 +391,7 @@ export function makeSetup() {
     ...makeCodes({ lists, refuse, table }),
     ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),
+    ...makeImaging({ lists, table, refuse, check, touch }),
     ...makeClinicLists({ lists, table, refuse, check, touch }),
     ...makeClinical({ lists, refuse, check, touch, table }),
     ...makePatients({ lists, table, check, touch }),

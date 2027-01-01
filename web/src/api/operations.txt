@@ -116,6 +116,7 @@ createFeeSched
 createFeeSchedNote
 createImageAdjustPreset
 createImageDraw
+createImagingDevice
 createInsFilingCode
 createInsFilingCodeSubtype
 createIntervention
@@ -216,6 +217,7 @@ deleteFeeSchedNote
 deleteImageAdjustPreset
 deleteImageAnalysis
 deleteImageDraw
+deleteImagingDevice
 deleteInsFilingCode
 deleteInsFilingCodeSubtype
 deleteIntervention
@@ -228,6 +230,7 @@ deleteMedication
 deleteMedicationPat
 deleteMount
 deleteOldSecurityLogs
+deleteMountDef
 deleteOrthoHardwareSpec
 deleteOrthoHardwares
 deleteOrthoRx
@@ -392,6 +395,7 @@ getImageAdjustPreset
 getImageDraw
 getImagesModule
 getImagesToChoose
+getImagingDevice
 getInsFilingCode
 getInsFilingCodeSubtype
 getInsPlan
@@ -752,7 +756,9 @@ reorderApptViews
 reorderClinics
 reorderCovCats
 reorderFeeScheds
+reorderImagingDevices
 reorderInsFilingCodes
+reorderMountDefs
 reorderOrthoHardwareSpecs
 reorderOrthoRxs
 reorderPatFieldDefs
@@ -830,6 +836,7 @@ saveLabCase
 saveLaboratory
 saveMedicalHistory
 saveMountThumbnail
+saveMountDef
 saveOrthoChart
 savePatFieldDef
 savePatientEdit
@@ -969,6 +976,7 @@ updateFeeSched
 updateFeeSchedNote
 updateImageAdjustPreset
 updateImageDraw
+updateImagingDevice
 updateInsFilingCode
 updateInsFilingCodeSubtype
 updateIntervention
