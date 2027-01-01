@@ -133,12 +133,15 @@ export interface Schemas {
   Document: { DocNum?: number; Description?: string; DateCreated?: string | null; DocCategory?: number | null; PatNum?: number | null; FileName?: string; ImgType?: Schemas["ImageType"]; IsFlipped?: boolean; DegreesRotated?: number; ToothNumbers?: string; Note?: string; SigIsTopaz?: boolean; Signature?: string; CropX?: number; CropY?: number; CropW?: number; CropH?: number; WindowingMin?: number; WindowingMax?: number; MountItemNum?: number | null; DateTStamp?: string | null; ExternalGUID?: string; ProvNum?: number | null; IsCropOld?: boolean; OcrResponseData?: string; ImageCaptureType?: Schemas["EnumOcrCaptureType"]; PrintHeading?: boolean; ChartLetterStatus?: number; UserNum?: number | null };
   DocumentAdjust: { DocumentAdjustNum?: number; DocNum?: number | null; Gamma?: number; Sharpen?: number; Smooth?: Schemas["ImageSmooth"]; IsAutoContrast?: boolean; IsInverted?: boolean; TrimStartMs?: number; TrimEndMs?: number };
   DocumentAllocation: { PatNum: number; Folder: string; FileName: string; Path: string };
+  DocumentChange: (Schemas["DocumentUpdate"]) & ({ Reason?: Schemas["DocumentChangeReason"]; SlotTeethToo?: boolean });
+  DocumentChangeReason: "ItemInfo" | "Flip" | "RotateLeft" | "RotateRight" | "Rotate180" | "Crop" | "Size" | "Adjust" | "Teeth" | "Category";
   DocumentCreate: { Description?: string; DateCreated?: string | null; DocCategory: number | null; PatNum: number | null; FileName: string; ImgType?: Schemas["ImageType"]; IsFlipped?: boolean; DegreesRotated?: number; ToothNumbers?: string; Note?: string; SigIsTopaz?: boolean; Signature?: string; CropX?: number; CropY?: number; CropW?: number; CropH?: number; WindowingMin?: number; WindowingMax?: number; MountItemNum?: number | null; ExternalGUID?: string; ProvNum?: number | null; OcrResponseData?: string; ImageCaptureType?: Schemas["EnumOcrCaptureType"]; PrintHeading?: boolean };
   DocumentFileStored: (Schemas["DocumentAllocation"]) & ({ FileKey: string; Size: number; Sha256: string; DocNum?: number | null });
   DocumentOrigin: "TreatPlan" | "PayPlan" | "Sheet" | "EForm" | "LetterMerge" | "MedLab" | "PerioChart" | "ToothChart" | "TaskAttachment" | "ClaimAttachment" | "ClaimResponse" | "ServiceDateView" | "ImagesForm" | "MountDrop" | "NoteFile" | "TigerView" | "StatementCsv";
   DocumentRecord: (Schemas["DocumentCreate"]) & ({ Sha256?: string; FillDocNum?: boolean; Origin?: Schemas["DocumentOrigin"]; TaskNum?: number });
   DocumentShown: { Document: Schemas["Document"]; ETag: string; IsNoteFile: boolean; Adjustments: Schemas["DocumentAdjust"] | null; Pair: { DocNum: number; Is: "Original" | "Display"; IsGone: boolean } | null; IsPairOfAnotherPatient?: boolean; Analysis: { Status: Schemas["ImageAnalysisStatus"]; DateTSent: string | null; DateTChecked: string | null } | null };
   DocumentSignatureState: { IsSigned: boolean; Valid: boolean | null; KeyText: string | null; KeyTextWithoutFile: string };
+  DocumentUpdate: { Description?: string; DateCreated?: string | null; DocCategory?: number | null; PatNum?: number | null; FileName?: string; ImgType?: Schemas["ImageType"]; IsFlipped?: boolean; DegreesRotated?: number; ToothNumbers?: string; Note?: string; SigIsTopaz?: boolean; Signature?: string; CropX?: number; CropY?: number; CropW?: number; CropH?: number; WindowingMin?: number; WindowingMax?: number; MountItemNum?: number | null; ExternalGUID?: string; ProvNum?: number | null; OcrResponseData?: string; ImageCaptureType?: Schemas["EnumOcrCaptureType"]; PrintHeading?: boolean };
   DocumentView: (Schemas["DocumentShown"]) & ({ Drawings: Array<Schemas["ImageDrawingShown"]>; Place: { MountNum: number; Description: string; MountItemNum: number; ItemOrder: number } | null; FileSize?: number; Covers: Schemas["Covers"] });
   EclaimCobInsPaidBehavior: "Default" | "ClaimLevel" | "ProcedureLevel" | "Both";
   ElectronicClaimFormat: "None" | "x837D_4010" | "Renaissance" | "Canadian" | "Dutch" | "x837D_5010_dental" | "x837_5010_med_inst" | "Ramq";
@@ -198,13 +201,22 @@ export interface Schemas {
   Guardian: { GuardianNum?: number; PatNumChild?: number | null; PatNumGuardian?: number | null; Relationship?: Schemas["GuardianRelationship"]; IsGuardian?: boolean };
   GuardianRelationship: "None" | "Mother" | "Stepfather" | "Stepmother" | "Grandfather" | "Grandmother" | "Father" | "Brother" | "CareGiver" | "FosterChild" | "Guardian" | "Grandparent" | "Other" | "Parent" | "Stepchild" | "Self" | "Sibling" | "Sister" | "Spouse" | "Child" | "LifePartner" | "Friend" | "Grandchild" | "Sitter";
   HideInFlags: "None" | "EmailInbox" | "ApptEdit" | "ChartProgNotes" | "AccountProgNotes" | "AccountCommLog";
+  ImageAdjustPreset: { ImageAdjustPresetNum?: number; Description?: string; ItemOrder?: number; WindowingMin?: number; WindowingMax?: number; Gamma?: number; Sharpen?: number; Smooth?: Schemas["ImageSmooth"]; IsAutoContrast?: boolean; IsInverted?: boolean; IsHidden?: boolean };
+  ImageAdjustPresetCreate: { Description: string; ItemOrder?: number; WindowingMin?: number; WindowingMax?: number; Gamma?: number; Sharpen?: number; Smooth?: Schemas["ImageSmooth"]; IsAutoContrast?: boolean; IsInverted?: boolean; IsHidden?: boolean };
+  ImageAdjustPresetList: { Items: Array<Schemas["ImageAdjustPreset"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  ImageAdjustPresetUpdate: { Description?: string; ItemOrder?: number; WindowingMin?: number; WindowingMax?: number; Gamma?: number; Sharpen?: number; Smooth?: Schemas["ImageSmooth"]; IsAutoContrast?: boolean; IsInverted?: boolean; IsHidden?: boolean };
+  ImageAdjustment: { DocNum: number; WindowingMin?: number; WindowingMax?: number; Filters?: { Gamma: number; Sharpen: number; Smooth: Schemas["ImageSmooth"]; IsAutoContrast: boolean; IsInverted: boolean }; Trim?: { StartMs: number; EndMs: number } };
+  ImageAdjustmentsSaved: { Items: Array<{ DocNum: number; Saved: boolean; Refused?: "not_granted" | "date_locked" | "signed" | "not_found" | null; WindowingMin?: number; WindowingMax?: number }> };
   ImageAnalysis: { DocNum: number; MountNum?: number | null; Status: Schemas["ImageAnalysisStatus"] | null; RequestId?: string | null; DateTSent?: string | null; DateTChecked?: string | null; Findings: Array<Schemas["ImageFinding"]> };
   ImageAnalysisStatus: "Polling" | "Received" | "Error" | "TimedOut" | "Uploading" | "ErrorUploading" | "ErrorProcessing" | "NoResults";
   ImageChosenFor: "Sheet" | "Email" | "Task" | "Claim" | "Medications" | "LabOrder" | "Procedure";
   ImageDraw: { ImageDrawNum?: number; DocNum?: number | null; MountNum?: number | null; ColorDraw?: number; ColorBack?: number; DrawingSegment?: string; DrawText?: string; FontSize?: number; DrawType?: Schemas["ImageDrawType"] };
+  ImageDrawCreate: { DocNum?: number | null; MountNum?: number | null; ColorDraw?: number; ColorBack?: number; DrawingSegment?: string; DrawText?: string; FontSize?: number; DrawType: Schemas["ImageDrawType"] };
   ImageDrawType: "Text" | "Line" | "Pen" | "ScaleValue" | "Polygon";
+  ImageDrawUpdate: { DocNum?: number | null; MountNum?: number | null; ColorDraw?: number; ColorBack?: number; DrawingSegment?: string; DrawText?: string; FontSize?: number; DrawType?: Schemas["ImageDrawType"] };
   ImageDrawingShown: (Schemas["ImageDraw"]) & ({ Finding?: { Service: "Pearl" | "BetterDiagnostics" | "BetterDiagnosticsPatientView"; Layer: number; Details?: string } });
   ImageFinding: { DrawType: Schemas["ImageDrawType"]; ColorDraw?: number; ColorBack?: number; DrawingSegment?: string; DrawText?: string; FontSize?: number; Details?: string; Layer: number };
+  ImageSeen: { DocNum: number; ETag: string; PixelWidth?: number; PixelHeight?: number };
   ImageSmooth: "Off" | "Low" | "High";
   ImageType: "Document" | "Radiograph" | "Photo" | "File" | "Attachment";
   ImagesModule: { PatNum: number; Family: Schemas["PatientFamily"]; MemberFacts: Array<Schemas["PatientMemberFacts"]>; Images?: Array<Schemas["ImagesModuleRow"]>; MountedImages?: Array<Schemas["MountedImageRow"]>; Capture?: { ProvNumRadiograph: number | null }; Chosen?: { Document?: Schemas["DocumentView"]; Mount?: Schemas["MountView"] } | null; ETags: Array<{ Resource: "patients"; Key: number; ETag: string }>; Covers: Schemas["Covers"] };
@@ -233,6 +245,8 @@ export interface Schemas {
   MessageProcedure: { ProcNum: number; ProcDate: string | null; ProcCode: string; Descript: string };
   MessageReferral: { ReferralNum: number; IsDoctor: boolean; FName: string; LName: string; Telephone: string; Address: string; Address2: string; City: string; ST: string; Zip: string };
   Mount: { MountNum?: number; PatNum?: number | null; DocCategory?: number | null; DateCreated?: string | null; Description?: string; Note?: string; Width?: number; Height?: number; ColorBack?: number; ProvNum?: number | null; ColorFore?: number; ColorTextBack?: number; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean };
+  MountImagePlace: { Gesture: "MoveToSlot" | "Unmount" | "Remount"; Document: Schemas["ImageSeen"]; MountItemNum?: number; InSlot?: Schemas["ImageSeen"] | null; Crop?: { CropX: number; CropY: number; CropW: number; CropH: number } };
+  MountImagesPlaced: { MountNum: number; Documents: Array<Schemas["Document"]>; Items?: Array<Schemas["MountItem"]> };
   MountItem: { MountItemNum?: number; MountNum?: number | null; Xpos?: number; Ypos?: number; ItemOrder?: number; Width?: number; Height?: number; RotateOnAcquire?: number; ToothNumbers?: string; TextShowing?: string; FontSize?: number };
   MountItemGuide: { MountItemGuideNum?: number; MountItemNum?: number | null; GuideLabel?: string; IsMirror?: boolean; SlotKind?: Schemas["MountSlotKind"] };
   MountSlotKind: "Radiograph" | "Intraoral" | "Extraoral";
@@ -461,6 +475,8 @@ export interface Operations {
   createClaimPayment: { Body: Schemas["ClaimPaymentToCreate"]; Answer: Schemas["ClaimPayment"] };
   createClaimsFromProcedures: { Body: { PatNum: number; ProcNums: Array<number>; ClaimType: "P" | "S" | "PreAuth" | "Med" | "Other"; PlanNum?: number | null; InsSubNum?: number | null; PatRelat?: string | null; HasPriClaim?: boolean; HasSecClaim?: boolean; HasTertiaryClaim?: boolean; Source?: "Account" | "TreatPlan" | "ProcNotBilled" | "OrthoAuto" | "RepeatCharge"; IsTickedByProvider?: boolean; PatPlanNum?: number | null; OrthoDateBanding?: string | null; OrthoMonthsTreat?: number | null; Step?: "Lead" | "Others"; LeadClaimNum?: number | null; PickMedicalClaim?: boolean; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["ClaimCreateResult"] };
   createDocument: { Body: Schemas["DocumentRecord"]; Answer: Schemas["Document"] };
+  createImageAdjustPreset: { Body: Schemas["ImageAdjustPresetCreate"]; Answer: Schemas["ImageAdjustPreset"] };
+  createImageDraw: { Body: Schemas["ImageDrawCreate"]; Answer: Schemas["ImageDraw"] };
   createPerioExam: { Body: Schemas["PerioExamNew"]; Answer: Schemas["PerioExamWhole"] };
   createPopup: { Body: Schemas["PopupCreate"]; Answer: Schemas["Popup"] };
   createProcedureGroupNote: { Body: Schemas["ProcedureGroupNoteNew"]; Answer: Schemas["ProcedureGroupNote"] };
@@ -476,6 +492,9 @@ export interface Operations {
   deleteClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { DeleteEobs?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteClaimWithProcedures: { Path: { ClaimNum: number }; Query?: { Context?: "EditClaim" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEra: { Path: { EtransNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Answer: undefined };
+  deleteImageAnalysis: { Path: { DocNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteImageDraw: { Path: { ImageDrawNum: number }; Answer: undefined };
   deletePerioExam: { Path: { PerioExamNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteProcTP: { Path: { ProcTPNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteProcedureGroupNote: { Path: { ProcNum: number }; Query?: { Invalidate?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -491,6 +510,7 @@ export interface Operations {
   detachClaimsFromClaimPayment: { Path: { ClaimPaymentNum: number }; Body: { ClaimNums: Array<number> }; Answer: Schemas["ClaimPayment"] };
   detachEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   discountProcedures: { Body: { ProcNums: Array<number>; Percent: number; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
+  dropImageIntoMount: { Path: { MountNum: number }; Body: { Document: Schemas["ImageSeen"]; MountItemNum?: number | null; InSlot?: Schemas["ImageSeen"] | null }; Answer: Schemas["MountImagesPlaced"] };
   finalizeClaimPaymentDates: { Path: { ClaimPaymentNum: number }; Body: { OnlyClaimNum?: number | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   finalizeEraPayment: { Path: { EtransNum: number }; Body: { PayType?: number | null; Note?: string; Partial?: boolean; Answers?: Schemas["ClaimAnswers"] }; Answer: { ClaimPaymentNum: number; DepositNum?: number | null } };
   finishTask: { Path: { TaskNum: number }; Body: {  }; Answer: Schemas["TaskSaved"] };
@@ -520,6 +540,8 @@ export interface Operations {
   getEtransEdit: { Path: { EtransNum: number }; Query?: { ForPrint?: boolean }; Answer: Schemas["EtransEdit"] };
   getEtransMessageText: { Path: { EtransMessageTextNum: number }; Query?: { ForPrint?: boolean }; Answer: Schemas["EtransMessageText"] };
   getFamilyModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["FamilyModulePart"]> }; Answer: Schemas["FamilyModule"] };
+  getImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Answer: Schemas["ImageAdjustPreset"] };
+  getImageDraw: { Path: { ImageDrawNum: number }; Answer: Schemas["ImageDraw"] };
   getImagesModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["ImagesModulePart"]>; DocNum?: number; MountNum?: number }; Answer: Schemas["ImagesModule"] };
   getInsPlansToChoose: { Path: { PatNum: number }; Query?: { ForForm?: boolean }; Answer: Schemas["InsPlansToChoose"] };
   getMountThumbnail: { Path: { MountNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
@@ -553,6 +575,7 @@ export interface Operations {
   listCommlogs: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; CommType?: number; Mode_?: Schemas["CommItemMode"]; SentOrReceived?: Schemas["CommSentOrReceived"]; UserNum?: number; ReferralNum?: number; CommSource?: Schemas["CommItemSource"]; DateStart?: string; DateEnd?: string; PatNums?: Array<number> }; Answer: Schemas["CommlogList"] };
   listFamilyPopups: { Query: { PatNum: number; WithArchived?: boolean }; Answer: Schemas["FamilyPopups"] };
   listFormsDue: { Query?: { PatNum?: number; AptNum?: number; IncludeNotDue?: boolean; Language?: string }; Answer: { PatNum: number; GuardianRequired?: boolean; Items: Array<Schemas["FormsDueItem"]>; ServerDateTime: Schemas["ServerDateTime"] } };
+  listImageAdjustPresets: { Query?: { Offset?: number; Limit?: number; IsHidden?: boolean }; Answer: Schemas["ImageAdjustPresetList"] };
   listInsurancePayments: { Query: { DateFrom: string; DateTo: string; ClinicNum?: number; PayGroup?: number; ItemsBefore?: string }; Answer: Schemas["InsurancePaymentList"] };
   listLabCases: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; LaboratoryNum?: number; AptNum?: number; PlannedAptNum?: number; ProvNum?: number; DueFrom?: string; DueTo?: string; Open?: boolean }; Answer: Schemas["LabCaseList"] };
   listOutstandingClaims: { Query?: { CarrierName?: string; PatName?: string; ClaimIdentifier?: string; ItemsBefore?: string }; Answer: Schemas["OutstandingClaimList"] };
@@ -573,6 +596,8 @@ export interface Operations {
   markTaskUnread: { Path: { TaskNum: number }; Body: {  }; Answer: Schemas["TaskSaved"] };
   moveAppointment: { Path: { AptNum: number }; Body: { AptDateTime: string; Op: number; ProvNum?: number | null; ProvHyg?: number | null; Pattern?: string; DateTimeAskedToArrive?: string | null; Source?: "Schedule" | "Pinboard"; FitPlace?: boolean; Broken?: Schemas["AppointmentBroken"]; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   moveTaskList: { Path: { TaskListNum: number }; Body: Schemas["TaskListMove"]; Answer: Schemas["TaskListSaved"] };
+  placeMountImage: { Path: { MountNum: number }; Body: Schemas["MountImagePlace"]; Answer: Schemas["MountImagesPlaced"] };
+  prepareDocumentImage: { Path: { DocNum: number }; Body: { Size?: { PixelWidth: number; PixelHeight: number }; Window?: { WindowingMin: number; WindowingMax: number }; Crop?: { CropX: number; CropY: number; CropW: number; CropH: number } }; Answer: Schemas["Document"] };
   previewEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["EraClaimPreview"] };
   printClearinghouseMailings: { Query?: { MailingNums?: Array<number>; Labels?: "Packet" | "Sheet" | "None" }; Answer: Blob };
   receiveEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; Payment: Schemas["ClaimPaymentEntry"]; InsPayPlanNum?: number | null; IncludeWriteOffPercCoPay?: boolean | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -584,6 +609,7 @@ export interface Operations {
   retryClaim: { Path: { ClaimNum: number }; Body: { Channel?: "Electronic" | "Fax" | "Mail"; DeliveryNum?: number | null }; Answer: Schemas["Claim"] };
   saveAppointmentEdit: { Body: { AptNum?: number | null; Appointment: Schemas["AppointmentUpdate"]; ProcNums: Array<number>; InsPlan1?: number | null; InsPlan2?: number | null; LabCaseNums?: Array<number>; Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; FitPlace?: boolean; FitFrom?: "Schedule" | "Chart"; IsDraft?: boolean; IsPinned?: boolean; IsNew?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   saveChartView: { Body: Schemas["ChartViewSave"]; Answer: Schemas["ChartViewWhole"] };
+  saveImageAdjustments: { Body: { Items: Array<Schemas["ImageAdjustment"]> }; Answer: Schemas["ImageAdjustmentsSaved"] };
   savePerioExam: { Path: { PerioExamNum: number }; Body: { Measures: Array<Schemas["PerioReading"]>; Note?: string }; Answer: Schemas["PerioExamWhole"] };
   savePreferences: { Body: { Items?: Array<{ PrefName: string; ValueString: string; ValueOld?: string | null }>; ProgramSettings?: Array<{ SettingKey: string; SettingValue: string; ValueOld?: string | null }> }; Answer: Schemas["PreferencesSaved"] };
   saveProcedureNote: { Path: { ProcNum: number }; Body: { Note: string; AppendNote?: boolean; ProcNoteNumSeen?: number; MergeChoice?: Schemas["ProcNoteMergeChoice"]; ProcNoteNumMerged?: number; NoteMerged?: string; ConfirmSignaturesCleared?: boolean; Signature?: Schemas["ProcNoteSignature"]; DeviceSignature?: Schemas["ProcNoteDeviceSignature"]; AppendedAt?: string }; Answer: Schemas["ProcNoteSaved"] };
@@ -603,13 +629,18 @@ export interface Operations {
   signProcedureNotes: { Body: { ProcNums: Array<number>; Box?: 1 | 2; IsLocked?: boolean; IsSameSave?: boolean; Signature?: Schemas["ProcNoteSignature"]; Signatures?: Array<{ ProcNum: number; ProcNoteNum?: number; Signature: string; SigIsTopaz?: boolean }> }; Answer: Schemas["ProcNotesSigned"] };
   signTreatPlan: { Path: { TreatPlanNum: number }; Body: Schemas["TreatPlanSignature"]; Answer: Schemas["TreatPlanSigned"] };
   splitEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; Split: Array<{ ClaimProcNum: number; RowKey?: string | null }>; Payment?: Schemas["ClaimPaymentEntry"]; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["ClaimSplitResult"] };
+  splitMount: { Path: { MountNum: number }; Body: { Documents: Array<Schemas["ImageSeen"]> }; Answer: { DocNums: Array<number>; MountDeleted: boolean; KeptFor?: "Note" | "Drawings" | null } };
   synchronizeTreatPlans: { Body: { PatNum: number; StoreEstimates?: boolean; SortByTooth?: boolean | null }; Answer: Schemas["TreatPlansInStep"] };
+  takeImageOutOfMount: { Path: { MountNum: number }; Body: { Document: Schemas["ImageSeen"] }; Answer: Schemas["MountImagesPlaced"] };
   unarchiveTaskList: { Path: { TaskListNum: number }; Body: {  }; Answer: Schemas["TaskListSaved"] };
   undoClaimSends: { Body: { EtransNums: Array<number> }; Answer: { ClaimNums: Array<number> } };
   ungroupProcMultiVisits: { Body: Schemas["ProcMultiVisitProcs"]; Answer: Schemas["ProcMultiVisitGroup"] };
   updateClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { Context?: "DepositEdit" }; Body: Schemas["ClaimPaymentToUpdate"]; Answer: Schemas["ClaimPayment"] };
+  updateDocument: { Path: { DocNum: number }; Body: Schemas["DocumentChange"]; Answer: Schemas["Document"] };
   updateEtransNote: { Path: { EtransNum: number }; Body: { Note?: string; EraWindowClosed?: boolean }; Answer: Schemas["Etrans"] };
   updateFamiliesAging: { Body: { PatNums: Array<number> }; Answer: Schemas["AccountModuleAgingUpdate"] };
+  updateImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Body: Schemas["ImageAdjustPresetUpdate"]; Answer: Schemas["ImageAdjustPreset"] };
+  updateImageDraw: { Path: { ImageDrawNum: number }; Body: Schemas["ImageDrawUpdate"]; Answer: Schemas["ImageDraw"] };
   updatePerioExam: { Path: { PerioExamNum: number }; Body: Schemas["PerioExamUpdate"]; Answer: Schemas["PerioExam"] };
   updatePopup: { Path: { PopupNum: number }; Body: Schemas["PopupUpdate"]; Answer: Schemas["Popup"] };
   updateProcTP: { Path: { ProcTPNum: number }; Body: Schemas["ProcTPUpdate"]; Answer: Schemas["ProcTP"] };
@@ -641,6 +672,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createClaimPayment: ["POST", "/claimpayments"],
   createClaimsFromProcedures: ["POST", "/claims/FromProcedures"],
   createDocument: ["POST", "/documents"],
+  createImageAdjustPreset: ["POST", "/imageadjustpresets"],
+  createImageDraw: ["POST", "/imagedraws"],
   createPerioExam: ["POST", "/perioexams"],
   createPopup: ["POST", "/popups"],
   createProcedureGroupNote: ["POST", "/procedurelogs/GroupNote"],
@@ -656,6 +689,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteClaimPayment: ["DELETE", "/claimpayments/{ClaimPaymentNum}"],
   deleteClaimWithProcedures: ["POST", "/claims/{ClaimNum}/Delete"],
   deleteEra: ["POST", "/etranss/{EtransNum}/DeleteEra"],
+  deleteImageAdjustPreset: ["DELETE", "/imageadjustpresets/{ImageAdjustPresetNum}"],
+  deleteImageAnalysis: ["DELETE", "/documents/{DocNum}/Analysis"],
+  deleteImageDraw: ["DELETE", "/imagedraws/{ImageDrawNum}"],
   deletePerioExam: ["DELETE", "/perioexams/{PerioExamNum}"],
   deleteProcTP: ["DELETE", "/proctps/{ProcTPNum}"],
   deleteProcedureGroupNote: ["DELETE", "/procedurelogs/{ProcNum}/GroupNote"],
@@ -671,6 +707,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   detachClaimsFromClaimPayment: ["POST", "/claimpayments/{ClaimPaymentNum}/Detach"],
   detachEraClaim: ["POST", "/etranss/{EtransNum}/DetachClaim"],
   discountProcedures: ["POST", "/procedurelogs/Discount"],
+  dropImageIntoMount: ["POST", "/mounts/{MountNum}/Drop"],
   finalizeClaimPaymentDates: ["POST", "/claimpayments/{ClaimPaymentNum}/FinalizeDates"],
   finalizeEraPayment: ["POST", "/etranss/{EtransNum}/Finalize"],
   finishTask: ["POST", "/tasks/{TaskNum}/Done"],
@@ -700,6 +737,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getEtransEdit: ["GET", "/etranss/{EtransNum}/Edit"],
   getEtransMessageText: ["GET", "/etransmessagetexts/{EtransMessageTextNum}"],
   getFamilyModule: ["GET", "/familymodules/{PatNum}"],
+  getImageAdjustPreset: ["GET", "/imageadjustpresets/{ImageAdjustPresetNum}"],
+  getImageDraw: ["GET", "/imagedraws/{ImageDrawNum}"],
   getImagesModule: ["GET", "/imagesmodules/{PatNum}"],
   getInsPlansToChoose: ["GET", "/patients/{PatNum}/InsPlansToChoose"],
   getMountThumbnail: ["GET", "/mounts/{MountNum}/Thumbnail"],
@@ -733,6 +772,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listCommlogs: ["GET", "/commlogs"],
   listFamilyPopups: ["GET", "/popups/ByFamily"],
   listFormsDue: ["GET", "/forms/due"],
+  listImageAdjustPresets: ["GET", "/imageadjustpresets"],
   listInsurancePayments: ["GET", "/claimpayments/List"],
   listLabCases: ["GET", "/labcases"],
   listOutstandingClaims: ["GET", "/claims/Outstanding"],
@@ -753,6 +793,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   markTaskUnread: ["POST", "/tasks/{TaskNum}/MarkUnread"],
   moveAppointment: ["POST", "/appointments/{AptNum}/Move"],
   moveTaskList: ["POST", "/tasklists/{TaskListNum}/Move"],
+  placeMountImage: ["POST", "/mounts/{MountNum}/Place"],
+  prepareDocumentImage: ["POST", "/documents/{DocNum}/Prepare"],
   previewEraClaim: ["POST", "/etranss/{EtransNum}/PreviewClaim"],
   printClearinghouseMailings: ["GET", "/clearinghouse/mailings/Print"],
   receiveEraClaim: ["POST", "/etranss/{EtransNum}/ReceiveClaim"],
@@ -764,6 +806,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   retryClaim: ["POST", "/claims/{ClaimNum}/Retry"],
   saveAppointmentEdit: ["POST", "/appointments/SaveEdit"],
   saveChartView: ["POST", "/chartviews/Save"],
+  saveImageAdjustments: ["POST", "/documents/Adjustments"],
   savePerioExam: ["PUT", "/perioexams/{PerioExamNum}/Measures"],
   savePreferences: ["POST", "/preferences/Save"],
   saveProcedureNote: ["POST", "/procedurelogs/{ProcNum}/Note"],
@@ -783,13 +826,18 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   signProcedureNotes: ["POST", "/procedurelogs/SignNotes"],
   signTreatPlan: ["POST", "/treatplans/{TreatPlanNum}/Sign"],
   splitEraClaim: ["POST", "/etranss/{EtransNum}/SplitClaim"],
+  splitMount: ["POST", "/mounts/{MountNum}/Split"],
   synchronizeTreatPlans: ["POST", "/treatplans/Synchronize"],
+  takeImageOutOfMount: ["POST", "/mounts/{MountNum}/TakeOut"],
   unarchiveTaskList: ["POST", "/tasklists/{TaskListNum}/Unarchive"],
   undoClaimSends: ["POST", "/etranss/UndoClaimSend"],
   ungroupProcMultiVisits: ["POST", "/procmultivisits/Ungroup"],
   updateClaimPayment: ["PUT", "/claimpayments/{ClaimPaymentNum}"],
+  updateDocument: ["PUT", "/documents/{DocNum}"],
   updateEtransNote: ["POST", "/etranss/{EtransNum}/Note"],
   updateFamiliesAging: ["POST", "/accountmodules/Aging"],
+  updateImageAdjustPreset: ["PUT", "/imageadjustpresets/{ImageAdjustPresetNum}"],
+  updateImageDraw: ["PUT", "/imagedraws/{ImageDrawNum}"],
   updatePerioExam: ["PUT", "/perioexams/{PerioExamNum}"],
   updatePopup: ["PUT", "/popups/{PopupNum}"],
   updateProcTP: ["PUT", "/proctps/{ProcTPNum}"],

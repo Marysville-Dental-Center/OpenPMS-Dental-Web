@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Images in the slots of a mount: where one may go, what is sent for it, and how it gets back. After the Windows app
+// (ControlImageDisplay.cs, panelMain_MouseUp and ToolBarUnmount_Click; MountSaves.cs). What an image takes from its new slot the API decides.
+import type { Operations, Schemas } from "../../../api/types";
+
+type Mount = Pick<Schemas["MountView"], "Items" | "Documents">;
+type Shown = Mount["Documents"][number];
+type Place = Operations["placeMountImage"]["Body"];
+type Change = Schemas["DocumentChange"];
+
+const numberOf = ({ Document }: Shown) => Document.DocNum ?? 0;
+export const imageIn = ({ Documents }: Mount, docNum: number): Shown | undefined =>
+  Documents.find((one) => numberOf(one) === docNum);
+
+/** What the slot shows: the first by number, if there are several. */
+export const imageAt = ({ Documents }: Mount, slot: number): Shown | undefined =>
+  Documents.filter(({ Document }) => Document.MountItemNum === slot).sort((a, b) => numberOf(a) - numberOf(b))[0];
+
+const orderOf = ({ Items }: Mount, slot: number | null | undefined) =>
+  Items.find((one) => one.MountItemNum === slot)?.ItemOrder ?? null;
+/** A slot for an image has a number from 1 on. 0 is a text, and below are the unmounted images. */
+const isSlot = (mount: Mount, slot: number | null | undefined) => (orderOf(mount, slot) ?? 0) > 0;
+
+export const seen = ({ Document, ETag }: Shown): Schemas["ImageSeen"] => ({ DocNum: Document.DocNum ?? 0, ETag });
+
+/** What somebody does with an image. */
+export type Gesture = { does: "move"; docNum: number; slot: number } | { does: "unmount"; docNum: number };
+
+/** What is sent for it. Null: it changes nothing, or there is no such place. */
+export function placeOf(mount: Mount, gesture: Gesture): Place | null {
+  const image = imageIn(mount, gesture.docNum);
+  if (!image) return null;
+  const isInSlot = isSlot(mount, image.Document.MountItemNum);
+  if (gesture.does === "unmount") return isInSlot ? { Gesture: "Unmount", Document: seen(image) } : null;
+  const { slot } = gesture;
+  if (!isSlot(mount, slot) || image.Document.MountItemNum === slot) return null;
+  const there = imageAt(mount, slot);
+  return {
+    Gesture: isInSlot ? "MoveToSlot" : "Remount",
+    Document: seen(image),
+    MountItemNum: slot,
+    InSlot: there ? seen(there) : null,
+  };
+}
+
+/** Where the images of a gesture are: to see afterwards whether a colleague has moved one. An unmounted one is in `null`. */
+export type Places = ReadonlyMap<number, number | null>;
+export function placesOf(mount: Mount, docNums: Iterable<number>): Places {
+  return new Map(
+    [...docNums].flatMap((docNum) => {
+      const image = imageIn(mount, docNum);
+      const at = image?.Document.MountItemNum ?? null;
+      return image ? [[docNum, isSlot(mount, at) ? at : null] as const] : [];
+    }),
+  );
+}
+export const areSamePlaces = (one: Places, other: Places): boolean =>
+  one.size === other.size && [...one].every(([docNum, at]) => other.has(docNum) && other.get(docNum) === at);
+
+/** The gesture that takes one back. `moved` is what it was done with, `other` the image that was in the slot. */
+export function wayBack(before: Places, moved: number, other: number | null): Gesture {
+  const at = before.get(moved) ?? null;
+  // It was in a slot: there it goes again, and who is there now was there before and changes places with it.
+  if (at !== null) return { does: "move", docNum: moved, slot: at };
+  // It was unmounted. The one that it drove out takes its slot again and drives it out.
+  const slot = other === null ? null : (before.get(other) ?? null);
+  return other !== null && slot !== null ? { does: "move", docNum: other, slot } : { does: "unmount", docNum: moved };
+}
+
+/** A move takes away the crop and may change the teeth. This gives both again, one save for each. */
+export function repairs(before: Shown["Document"], now: Shown["Document"]): Change[] {
+  const { CropX = 0, CropY = 0, CropW = 0, CropH = 0, ToothNumbers = "" } = before;
+  const isCropped =
+    CropX !== (now.CropX ?? 0) ||
+    CropY !== (now.CropY ?? 0) ||
+    CropW !== (now.CropW ?? 0) ||
+    CropH !== (now.CropH ?? 0);
+  return [
+    ...(isCropped ? [{ CropX, CropY, CropW, CropH, Reason: "Adjust" as const }] : []),
+    ...(ToothNumbers !== (now.ToothNumbers ?? "") ? [{ ToothNumbers, Reason: "Teeth" as const }] : []),
+  ];
+}
+
+// ---- Words -----------------------------------------------------------------------------------------------------------------------------
+
+/** "slot 3", "the unmounted images". */
+export const placeWords = (mount: Mount, slot: number | null): string => {
+  const order = orderOf(mount, slot);
+  return order && order > 0 ? `slot ${order}` : "the unmounted images";
+};
+
+const images = (count: number) => (count === 1 ? "1 image" : `${count} images`);
+
+/** Before "Split": it can't be undone. */
+export const splitQuestion = ({ Documents }: Mount) => ({
+  title: "Split the mount?",
+  text: `${images(Documents.length)} will stand in the list one by one. The empty mount is deleted, unless it has a note or drawings.`,
+});
+export function splitWords({ DocNums, MountDeleted, KeptFor }: Operations["splitMount"]["Answer"]): string {
+  const kept = KeptFor === "Note" ? " because of its note" : KeptFor === "Drawings" ? " because of its drawings" : "";
+  return `${images(DocNums.length)} taken out. ${MountDeleted ? "The empty mount is deleted." : `The empty mount stays${kept}.`}`;
+}

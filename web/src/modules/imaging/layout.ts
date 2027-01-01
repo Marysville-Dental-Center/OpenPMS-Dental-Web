@@ -9,12 +9,12 @@ export interface Size {
 }
 
 /** Of .NET's Math.Round: a half goes to the even neighbor. */
-function roundHalfToEven(value: number): number {
+export function roundHalfToEven(value: number): number {
   const near = Math.round(value);
   return Math.abs(value % 1) === 0.5 && near % 2 !== 0 ? near - 1 : near;
 }
 
-function cosAndSin(degrees: number): [number, number] {
+export function cosAndSin(degrees: number): [number, number] {
   const quarters = degrees / 90;
   // Exact for the quarter turns, which nearly all are.
   if (Number.isInteger(quarters)) {

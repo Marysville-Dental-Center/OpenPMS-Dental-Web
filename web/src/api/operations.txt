@@ -11,6 +11,8 @@ copyTask
 createClaimPayment
 createClaimsFromProcedures
 createDocument
+createImageAdjustPreset
+createImageDraw
 createPerioExam
 createPopup
 createProcedureGroupNote
@@ -26,6 +28,9 @@ deleteChartView
 deleteClaimPayment
 deleteClaimWithProcedures
 deleteEra
+deleteImageAdjustPreset
+deleteImageAnalysis
+deleteImageDraw
 deletePerioExam
 deleteProcTP
 deleteProcedureGroupNote
@@ -41,6 +46,7 @@ deleteTreatPlan
 detachClaimsFromClaimPayment
 detachEraClaim
 discountProcedures
+dropImageIntoMount
 finalizeClaimPaymentDates
 finalizeEraPayment
 finishTask
@@ -70,6 +76,8 @@ getEraList
 getEtransEdit
 getEtransMessageText
 getFamilyModule
+getImageAdjustPreset
+getImageDraw
 getImagesModule
 getInsPlansToChoose
 getMountThumbnail
@@ -103,6 +111,7 @@ listClearinghousePayers
 listCommlogs
 listFamilyPopups
 listFormsDue
+listImageAdjustPresets
 listInsurancePayments
 listLabCases
 listOutstandingClaims
@@ -123,6 +132,8 @@ markTaskRead
 markTaskUnread
 moveAppointment
 moveTaskList
+placeMountImage
+prepareDocumentImage
 previewEraClaim
 printClearinghouseMailings
 receiveEraClaim
@@ -134,6 +145,7 @@ respondClearinghouseIntervention
 retryClaim
 saveAppointmentEdit
 saveChartView
+saveImageAdjustments
 savePerioExam
 savePreferences
 saveProcedureNote
@@ -153,13 +165,18 @@ settleLegacyClaimSend
 signProcedureNotes
 signTreatPlan
 splitEraClaim
+splitMount
 synchronizeTreatPlans
+takeImageOutOfMount
 unarchiveTaskList
 undoClaimSends
 ungroupProcMultiVisits
 updateClaimPayment
+updateDocument
 updateEtransNote
 updateFamiliesAging
+updateImageAdjustPreset
+updateImageDraw
 updatePerioExam
 updatePopup
 updateProcTP

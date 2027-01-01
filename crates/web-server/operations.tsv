@@ -11,6 +11,8 @@ POST	/tasks/{TaskNum}/Copy	copyTask	save
 POST	/claimpayments	createClaimPayment	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
 POST	/documents	createDocument	save
+POST	/imageadjustpresets	createImageAdjustPreset	save
+POST	/imagedraws	createImageDraw	save
 POST	/perioexams	createPerioExam	save
 POST	/popups	createPopup	save
 POST	/procedurelogs/GroupNote	createProcedureGroupNote	save
@@ -26,6 +28,9 @@ DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
 POST	/etranss/{EtransNum}/DeleteEra	deleteEra	save
+DELETE	/imageadjustpresets/{ImageAdjustPresetNum}	deleteImageAdjustPreset	save
+DELETE	/documents/{DocNum}/Analysis	deleteImageAnalysis	save
+DELETE	/imagedraws/{ImageDrawNum}	deleteImageDraw	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
 DELETE	/proctps/{ProcTPNum}	deleteProcTP	save
 DELETE	/procedurelogs/{ProcNum}/GroupNote	deleteProcedureGroupNote	save
@@ -41,6 +46,7 @@ DELETE	/treatplans/{TreatPlanNum}	deleteTreatPlan	save
 POST	/claimpayments/{ClaimPaymentNum}/Detach	detachClaimsFromClaimPayment	save
 POST	/etranss/{EtransNum}/DetachClaim	detachEraClaim	save
 POST	/procedurelogs/Discount	discountProcedures	save
+POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
 POST	/claimpayments/{ClaimPaymentNum}/FinalizeDates	finalizeClaimPaymentDates	save
 POST	/etranss/{EtransNum}/Finalize	finalizeEraPayment	save
 POST	/tasks/{TaskNum}/Done	finishTask	save
@@ -70,6 +76,8 @@ GET	/etrans835s/List	getEraList	read
 GET	/etranss/{EtransNum}/Edit	getEtransEdit	read
 GET	/etransmessagetexts/{EtransMessageTextNum}	getEtransMessageText	read
 GET	/familymodules/{PatNum}	getFamilyModule	read
+GET	/imageadjustpresets/{ImageAdjustPresetNum}	getImageAdjustPreset	read
+GET	/imagedraws/{ImageDrawNum}	getImageDraw	read
 GET	/imagesmodules/{PatNum}	getImagesModule	read
 GET	/patients/{PatNum}/InsPlansToChoose	getInsPlansToChoose	read
 GET	/mounts/{MountNum}/Thumbnail	getMountThumbnail	read
@@ -103,6 +111,7 @@ GET	/clearinghouse/payers	listClearinghousePayers	read
 GET	/commlogs	listCommlogs	read
 GET	/popups/ByFamily	listFamilyPopups	read
 GET	/forms/due	listFormsDue	read
+GET	/imageadjustpresets	listImageAdjustPresets	read
 GET	/claimpayments/List	listInsurancePayments	read
 GET	/labcases	listLabCases	read
 GET	/claims/Outstanding	listOutstandingClaims	read
@@ -123,6 +132,8 @@ POST	/tasks/{TaskNum}/MarkRead	markTaskRead	save
 POST	/tasks/{TaskNum}/MarkUnread	markTaskUnread	save
 POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
+POST	/mounts/{MountNum}/Place	placeMountImage	save
+POST	/documents/{DocNum}/Prepare	prepareDocumentImage	save
 POST	/etranss/{EtransNum}/PreviewClaim	previewEraClaim	save
 GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read
 POST	/etranss/{EtransNum}/ReceiveClaim	receiveEraClaim	save
@@ -134,6 +145,7 @@ POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouse
 POST	/claims/{ClaimNum}/Retry	retryClaim	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/chartviews/Save	saveChartView	save
+POST	/documents/Adjustments	saveImageAdjustments	save
 PUT	/perioexams/{PerioExamNum}/Measures	savePerioExam	save
 POST	/preferences/Save	savePreferences	save
 POST	/procedurelogs/{ProcNum}/Note	saveProcedureNote	save
@@ -153,13 +165,18 @@ POST	/claims/LegacySends/{LegacySendNum}/Settle	settleLegacyClaimSend	save
 POST	/procedurelogs/SignNotes	signProcedureNotes	save
 POST	/treatplans/{TreatPlanNum}/Sign	signTreatPlan	save
 POST	/etranss/{EtransNum}/SplitClaim	splitEraClaim	save
+POST	/mounts/{MountNum}/Split	splitMount	save
 POST	/treatplans/Synchronize	synchronizeTreatPlans	save
+POST	/mounts/{MountNum}/TakeOut	takeImageOutOfMount	save
 POST	/tasklists/{TaskListNum}/Unarchive	unarchiveTaskList	save
 POST	/etranss/UndoClaimSend	undoClaimSends	save
 POST	/procmultivisits/Ungroup	ungroupProcMultiVisits	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
+PUT	/documents/{DocNum}	updateDocument	save
 POST	/etranss/{EtransNum}/Note	updateEtransNote	save
 POST	/accountmodules/Aging	updateFamiliesAging	save
+PUT	/imageadjustpresets/{ImageAdjustPresetNum}	updateImageAdjustPreset	save
+PUT	/imagedraws/{ImageDrawNum}	updateImageDraw	save
 PUT	/perioexams/{PerioExamNum}	updatePerioExam	save
 PUT	/popups/{PopupNum}	updatePopup	save
 PUT	/proctps/{ProcTPNum}	updateProcTP	save
