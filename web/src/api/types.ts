@@ -354,8 +354,6 @@ export interface Schemas {
   EraUnreadable: { Kind: string; Place: string; SegmentIndex: number; ClpSegmentIndex: number | null; SvcSegmentIndex: number | null; Text: string | null; Leaves: "Claim" | "Era" | "Nothing"; Words: string };
   ErxAsked: "Asked" | "NotDue" | "NotConfigured" | "NotAllowed" | "Paused" | "Incomplete" | "Rejected" | "Unreachable" | "Failed";
   ErxEnabledStatus: "Disabled" | "Enabled" | "EnabledWithLegacy";
-  ErxAsked: "Asked" | "NotDue" | "NotConfigured" | "NotAllowed" | "Paused" | "Incomplete" | "Rejected" | "Unreachable" | "Failed";
-  ErxEnabledStatus: "Disabled" | "Enabled" | "EnabledWithLegacy";
   ErxPageAddress: { Url: string };
   ErxRefreshed: { IsChanged: boolean; CountsStatus: Schemas["ErxAsked"]; Counts: { RefillRequests: number; TransactionErrors: number; PendingPrescriptions: number; AsOf: string } | null; PatientStatus: Schemas["ErxAsked"]; Prescriptions: Schemas["ErxSynced"] | null; RetryAfter?: number };
   ErxSynced: { Changed: boolean; New: Array<{ ExternalId: string; RxNum: number | null; MedicationPatNum: number; IsControlled?: boolean }>; DeletedRxNums: Array<number>; StoppedMedicationPatNums: Array<number> };
@@ -730,7 +728,6 @@ export interface Schemas {
   SheetFieldSave: (Schemas["SheetFieldUpdate"]) & ({ SheetFieldNum?: number | null; FieldType?: Schemas["SheetFieldType"]; Signature?: Schemas["FormBoxSignature"] });
   SheetFieldType: "OutputText" | "InputField" | "StaticText" | "Parameter" | "Image" | "Drawing" | "Line" | "Rectangle" | "CheckBox" | "SigBox" | "PatImage" | "Special" | "Grid" | "ComboBox" | "ScreenChart" | "MobileHeader" | "SigBoxPractice" | "MobileStaticText";
   SheetFieldUpdate: { FieldName?: string; FieldValue?: string; FontSize?: number; FontName?: string; FontIsBold?: boolean; XPos?: number; YPos?: number; Width?: number; Height?: number; GrowthBehavior?: Schemas["GrowthBehaviorEnum"]; RadioButtonValue?: string; RadioButtonGroup?: string; IsRequired?: boolean; TabOrder?: number; ReportableName?: string; TextAlign?: "Left" | "Center" | "Right"; IsLocked?: boolean; ItemColor?: number; DateTimeSig?: string | null; TabOrderMobile?: number; UiLabelMobile?: string; UiLabelMobileRadioButton?: string; SheetFieldDefNum?: number | null; CanElectronicallySign?: boolean; IsSigProvRestricted?: boolean; UserSigned?: number | null };
-  SheetFieldType: "OutputText" | "InputField" | "StaticText" | "Parameter" | "Image" | "Drawing" | "Line" | "Rectangle" | "CheckBox" | "SigBox" | "PatImage" | "Special" | "Grid" | "ComboBox" | "ScreenChart" | "MobileHeader" | "SigBoxPractice" | "MobileStaticText";
   SheetFill: { SheetDefNum?: number; BuiltIn?: "LabelPatientMail" | "LabelPatientLFAddress" | "LabelPatientLFChartNumber" | "LabelPatientLFPatNum" | "LabelPatientRadiograph" | "LabelText" | "LabelCarrier" | "LabelReferral" | "LabelAppointment" | "ReferralSlip" | "ReferralLetter" | "Rx" | "RxMulti" | "RxInstruction" | "Consent" | "PatientLetter" | "PatientLetterTxFinder" | "PatientRegistration" | "FinancialAgreement" | "HIPAA" | "COVID19" | "RoutingSlip" | "MedicalHist" | "LabSlip" | "ExamSheet" | "Screening" | "MedLabResults"; PatNum?: number; AptNum?: number; ProcNums?: Array<number>; TreatmentPlanProcNums?: Array<number>; ReferralNum?: number; ProvNum?: number; RxNums?: Array<number>; LabCaseNum?: number; CarrierNum?: number; ScreenGroupNum?: number; MedLabNum?: number; Text?: string; ClinicNum?: number | null; FromSheetNum?: number };
   SheetFilled: { Sheet: Schemas["Sheet"]; Fields: Array<Schemas["SheetField"]>; Grids: Array<Schemas["SheetGrid"]> };
   SheetGrid: { FieldName: "ProcsWithFee" | "ProcsNoFee" | "ReferralLetterProceduresCompleted"; Rows: Array<{ ProcNum: number; ProcDate: string | null; ProvAbbr?: string; ProcCode: string; Descript: string; ToothNum: string; Surf: string; ProcFee?: number; Note?: string }> };
@@ -1190,8 +1187,6 @@ export interface Operations {
   listPopups: { Query?: { Offset?: number; Limit?: number; PatNum?: number; IsArchived?: boolean; PopupNumArchive?: number; IncludeFamily?: boolean; ActiveOnly?: boolean }; Answer: Schemas["PopupList"] };
   listProcButtonQuicks: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProcButtonQuickList"] };
   listProceduresReferred: { Query: { DateFrom: string; DateTo: string; WithCompleted?: boolean; Offset?: number; Limit?: number; Opened?: boolean }; Answer: Schemas["ProceduresReferred"] };
-  listProviderClinics: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; ProvNum?: number; ClinicNums?: Array<number>; ProvNums?: Array<number> }; Answer: Schemas["ProviderClinicList"] };
-  listProviderOpenClaims: { Path: { ProvNum: number }; Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProviderOpenClaims"] };
   listProviderClinics: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; ProvNum?: number; ClinicNums?: Array<number>; ProvNums?: Array<number> }; Answer: Schemas["ProviderClinicList"] };
   listProviderOpenClaims: { Path: { ProvNum: number }; Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProviderOpenClaims"] };
   listRecallTypes: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["RecallTypeList"] };
@@ -1687,8 +1682,6 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listPopups: ["GET", "/popups"],
   listProcButtonQuicks: ["GET", "/procbuttonquicks"],
   listProceduresReferred: ["GET", "/refattaches/ProcTrack"],
-  listProviderClinics: ["GET", "/providerclinics"],
-  listProviderOpenClaims: ["GET", "/providers/{ProvNum}/OpenClaims"],
   listProviderClinics: ["GET", "/providerclinics"],
   listProviderOpenClaims: ["GET", "/providers/{ProvNum}/OpenClaims"],
   listRecallTypes: ["GET", "/recalltypes"],

@@ -305,8 +305,6 @@ listProcButtonQuicks
 listProceduresReferred
 listProviderClinics
 listProviderOpenClaims
-listProviderClinics
-listProviderOpenClaims
 listRecallTypes
 listRecordUses
 listReportDefinitions
