@@ -216,6 +216,7 @@ function Edit({ window: first, of, AccountNum, onDone, onClose }: Props & { wind
     if (saved.ok) {
       await onDone();
       tell({ kind: "done", text: "The reconcile is saved." });
+      onClose();
       return true;
     }
     setTrouble(accountingWords(saved.error));

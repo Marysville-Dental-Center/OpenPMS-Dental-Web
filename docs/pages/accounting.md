@@ -38,5 +38,5 @@ A card number that somebody types into a memo, a payee or a note is masked by th
 |---|---|
 | Print of the history and of a reconcile, Print Check | Their paper isn't made yet. The buttons say so |
 | Setup of QuickBooks | QuickBooks Desktop runs on a computer, so it needs the helper |
-| QuickBooks Online Setup | Comes later. Until then it is in the Windows app |
+| QuickBooks Online Setup | Its settings and keys are those of the program link, and [Program Links](program-links.md) leads here for it. It comes later: the API has the operations (`getQuickBooksOnline`, `startQuickBooksOnlineSignIn`). Until then it is in the Windows app |
 | More than 1,000 rows of a history at once | The newest are shown, and how many lie before them. Other days show those |

@@ -209,7 +209,9 @@ function Edit({
         onSave: async () => {
           const isDone = await form.save();
           await onDone();
-          if (isDone) tell({ kind: "done", text: "The transaction is saved." });
+          if (!isDone) return false;
+          tell({ kind: "done", text: "The transaction is saved." });
+          onClose();
           return isDone;
         },
       })}

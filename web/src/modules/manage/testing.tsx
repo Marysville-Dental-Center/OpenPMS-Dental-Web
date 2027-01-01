@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // For tests only: the whole app at one address, with a made-up office behind it.
-import { act, cleanup, render } from "@testing-library/react";
-import { vi } from "vitest";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { expect, vi } from "vitest";
 import { Frame } from "../../app/Frame";
 import { makeAccounting } from "./made-up/accounting.mjs";
 import { makeAlerts } from "./made-up/alerts.mjs";
@@ -53,6 +53,10 @@ export class Lost extends Error {
     super("lost");
   }
 }
+
+/** After a save its panel is gone, so that nobody saves the same a second time. */
+export const isPanelGone = () =>
+  waitFor(() => expect(screen.queryByRole("button", { name: /^Sav(e|ing)$/ })).toBeNull());
 
 /** Opens the app. What is changed in `office` afterwards counts from then on. */
 export function openAt(address: string, given: Partial<Office> = {}) {

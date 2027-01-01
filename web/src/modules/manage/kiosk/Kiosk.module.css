@@ -29,13 +29,8 @@
 .edit {
   display: flex;
   flex-wrap: wrap;
-  align-items: start;
+  align-items: end;
   gap: var(--space-3);
-}
-
-/* Beside the field and not beside its label. */
-.edit > button {
-  margin-top: calc(var(--text-small) * 1.5 + var(--space-1));
 }
 
 .scrolled {

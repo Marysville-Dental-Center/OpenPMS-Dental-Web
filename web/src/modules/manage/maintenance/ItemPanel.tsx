@@ -238,6 +238,7 @@ function Edit({
         const isDone = await form.save();
         onDone();
         if (isDone && !isTold.current) tell({ kind: "done", text: `${mine.name.trim()} is saved.` });
+        if (isDone) onClose();
         return isDone;
       }}
       buttons={

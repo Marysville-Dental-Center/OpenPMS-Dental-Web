@@ -2,7 +2,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
-import { Lost, openAt } from "../testing";
+import { isPanelGone, Lost, openAt } from "../testing";
 
 giveSizes();
 const has = ["Accounting", "AccountingCreate", "AccountingEdit", "SecurityAdmin"];
@@ -77,6 +77,7 @@ test("a new entry is saved once, also when its answer was lost", async () => {
   office.instead = () => undefined;
   press(entry, "Save");
   await screen.findByText("The transaction is saved.");
+  await isPanelGone();
   const [first, second] = of("POST /transactions/Save");
   expect(second?.headers.get("Idempotency-Key")).toBe(first?.headers.get("Idempotency-Key"));
   expect(first?.body).toMatchObject({
@@ -104,6 +105,7 @@ test("splits: they have to balance, and are saved with the version that was read
   type(third, "Memo", "Late fee");
   press(edit, "Save");
   await screen.findByText("The transaction is saved.");
+  await isPanelGone();
   const [sent] = of("POST /transactions/Save");
   expect(sent?.headers.get("If-Match")).toMatch(/^"\d+"$/);
   expect(sent?.body.Entries.map((one: { Memo: string }) => one.Memo)).toEqual(["Card paid", "Card paid", "Late fee"]);
@@ -118,6 +120,7 @@ test("what is locked or older than the permission reaches can only be looked at"
   type(lock, "Lock Date", "01/08/2027");
   press(lock, "Save");
   await screen.findByText("The lock date is saved.");
+  await isPanelGone();
   expect(accounting.lock()).toBe("2027-01-08");
   await screen.findByText("Locked up to 01/08/2027");
   await openRow("Checking Account", assets);
@@ -153,6 +156,7 @@ test("an invoice goes along only where the practice keeps it in the database", a
   await edit.findByText("invoice.pdf");
   press(edit, "Save");
   await screen.findByText("The transaction is saved.");
+  await isPanelGone();
   expect(of("POST /transactions/Save")[0]?.body.Invoice).toEqual({ FileName: "invoice.pdf", InvoiceData: "YWJj" });
 });
 
@@ -174,6 +178,7 @@ test("a reconcile: entries are marked until it fits, and then it can be locked",
   await waitFor(() => expect(edit.getAllByRole("row")).toHaveLength(3));
   press(edit, "Save");
   await screen.findByText("The reconcile is saved.");
+  await isPanelGone();
   const sent = of("POST /reconciles/Save")[0]?.body;
   expect(sent).toMatchObject({ AccountNum: 1, StartingBal: 5200, EndingBal: 6253.6, IsLocked: true });
   expect(sent.JournalEntryNums).toHaveLength(2);
@@ -238,6 +243,7 @@ test("the setup: accounts of deposits and of payment types, and what lacks", asy
   await pick(added, "Pick List: add", /Checking Account/);
   press(setup, "Save");
   await screen.findByText("The setup of accounting is saved.");
+  await isPanelGone();
   expect(accounting.setup()).toMatchObject({
     DepositAccountNums: [1, 2],
     PayTypes: [

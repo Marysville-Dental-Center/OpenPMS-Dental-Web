@@ -236,6 +236,7 @@ function New({ whole, due, onDone, onClose }: Common & { whole: Whole; due: Day 
       return false;
     }
     tell({ kind: "done", text: `${whole.Item.ItemName} is recorded.` });
+    onClose();
     return true;
   };
   return (
@@ -364,6 +365,7 @@ function Correct({
       return false;
     }
     tell({ kind: "done", text: "The corrections are saved." });
+    onClose();
     return true;
   };
   return (

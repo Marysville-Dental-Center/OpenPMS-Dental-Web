@@ -35,8 +35,10 @@ export function LockPanel({
         const saved = await save({ Body: { DateLock: day } });
         await onDone();
         setTrouble(saved.ok ? null : accountingWords(saved.error));
-        if (saved.ok)
+        if (saved.ok) {
           tell({ kind: "done", text: day ? "The lock date is saved." : "Accounting isn't locked any more." });
+          onClose();
+        }
         return saved.ok;
       }}
       onClose={onClose}

@@ -2,7 +2,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
-import { Lost, openAt } from "../testing";
+import { isPanelGone, Lost, openAt } from "../testing";
 
 giveSizes();
 vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:made-up", revokeObjectURL: () => {} }));
@@ -65,6 +65,7 @@ test("recording: what lacks is said at its line, a failed check wants its correc
   press(entry, "Save");
   await answer("Record it");
   await screen.findByText("Steam sterilizer spore test is recorded.");
+  await isPanelGone();
   const sent = of("POST /maintrecords").map(({ body }) => body);
   expect(sent).toHaveLength(1);
   expect(sent[0]).toMatchObject({
@@ -107,6 +108,7 @@ test("an answer is lost: saved again it is the same one, with the same file", as
   office.instead = () => undefined;
   press(entry, "Save");
   await screen.findByText("Steam sterilizer spore test is recorded.");
+  await isPanelGone();
   const [first, second] = of("POST /maintrecords");
   expect(second?.body).toEqual(first?.body);
   expect(second?.headers.get("Idempotency-Key")).toBe(first?.headers.get("Idempotency-Key"));
@@ -140,6 +142,7 @@ test("the history of all, the results of one, and a correction that says what it
   question.getByText("The completion will no longer be flagged.");
   press(question, "Save the corrections");
   await screen.findByText("The corrections are saved.");
+  await isPanelGone();
   const [sent] = of("POST /maintrecords/31/Correct");
   expect(sent?.body.Values).toHaveLength(4);
   expect(sent?.body.Values[2]).toMatchObject({ MaintFieldNum: 21, ValueText: "1", IsFlagged: false });
@@ -161,6 +164,7 @@ test("an item is set up with its checklist and results, with the version that wa
   choose(within(edit.getByRole("group", { name: "Result 1" })), "Type", "Yes/No");
   press(edit, "Save");
   await screen.findByText("Emergency kit check is saved.");
+  await isPanelGone();
   const sent = asked.filter(({ name }) => name === "POST /maintitems/2/Setup");
   expect(sent).toHaveLength(1);
   expect(sent[0]?.headers.get("If-Match")).toMatch(/^"\d+"$/);
@@ -197,6 +201,7 @@ test("the work days are a setting of the practice", async () => {
   fireEvent.click(days.getByRole("checkbox", { name: "Sat" }));
   press(days, "Save");
   await screen.findByText("The work days are saved.");
+  await isPanelGone();
   expect(maintenance.weekdays()).toBe(62 + 64);
   expect(of("PUT /settings/values")[0]?.headers.get("If-Match")).toMatch(/^"\d+"$/);
 });

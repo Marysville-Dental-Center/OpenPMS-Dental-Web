@@ -96,6 +96,7 @@ function Edit({
         if (isDone) {
           onDone();
           tell({ kind: "done", text: "The work days are saved." });
+          onClose();
         }
         return isDone;
       }}

@@ -130,6 +130,7 @@ function Edit({
       }
     }
     tell({ kind: "done", text: "The setup of accounting is saved." });
+    onClose();
     return true;
   };
   return (

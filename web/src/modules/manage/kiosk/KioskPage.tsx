@@ -270,7 +270,6 @@ function Password({ isStored, onDone }: { isStored: boolean; onDone: () => Promi
             letters={24}
             maxLength={255}
             value={typed}
-            hint={isStored ? "One is saved. Blank keeps it." : "None is saved."}
             readOnly={Boolean(blocked.needs)}
             onChange={setTyped}
           />
@@ -291,6 +290,7 @@ function Password({ isStored, onDone }: { isStored: boolean; onDone: () => Promi
             Clear
           </Button>
         </div>
+        <p className={styles.forms}>{isStored ? "One is saved. Blank keeps it." : "None is saved."}</p>
       </div>
     </Card>
   );

@@ -144,7 +144,6 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   deleteReconcile: ["listReconcilesShown", "getAccountRegister", "listAccountChoices"],
   deleteRefAttach: ["getFamilyModule", "getChartModule", "getPatientReferrals", "getProcedureEditData", "listProceduresReferred"],
   deleteRepeatCharge: ["getAccountModule"],
-  deleteReconcile: ["listReconcilesShown", "getAccountRegister", "listAccountChoices"],
   deleteRxPat: ["getChartModule"],
   deleteSheet: ["getChartModule", "getPatientForms"],
   deleteStatementDocument: ["getAccountModule", "getStatementEdit"],

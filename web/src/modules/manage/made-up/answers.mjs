@@ -79,7 +79,7 @@ export const looks = [
   "/kiosk",
 ];
 const openRow = (words) =>
-  `(() => { const one = [...document.querySelectorAll('[role="row"]')].find((row) => row.textContent.includes("${words}")); [...(one?.children ?? [])].find((cell) => !cell.querySelector("input, button"))?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); return Boolean(document.querySelector("aside h2")); })()`;
+  `(() => { const one = [...document.querySelectorAll('[role="row"]')].find((row) => row.textContent.includes("${words}")); [...(one?.children ?? [])].find((cell) => !cell.matches("[data-check]") && !cell.querySelector("input, button, [data-check]"))?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); return Boolean(document.querySelector("aside h2")); })()`;
 const press = (words) =>
   `(() => { const one = [...document.querySelectorAll("button")].find((one) => one.textContent === "${words}"); one?.click(); return Boolean(one); })()`;
 export const opened = [
