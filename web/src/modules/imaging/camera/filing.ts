@@ -31,8 +31,6 @@ export interface Entry {
   trouble: string | null;
 }
 interface Item extends Entry {
-  /** Until then it may still be taken back: somebody sees it was blurred and takes it again. */
-  from: number;
   lie: Lie;
   file: Blob | null;
   at: string;
@@ -50,8 +48,7 @@ interface Item extends Entry {
 /** One mount of each layout, however many photos go into it. Null: it can't be made, and its photos are filed without one. */
 type Mounts = Map<number, { key: string; number?: number; slots?: ReadonlyMap<number, number> } | null>;
 
-/** So long a photo waits for its "Again", and between the tries without a network, in milliseconds. */
-export const rest = 10_000;
+/** Between the tries without a network, in milliseconds. */
 const pauses = [2_000, 5_000, 10_000, 20_000];
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : "");
@@ -90,7 +87,6 @@ export class Filing {
       shot,
       state: "waits",
       trouble: null,
-      from: Date.now() + rest,
       lie: lieOf(shot, photo),
       mounts: this.#mounts,
       file: photo.file,
@@ -107,22 +103,13 @@ export class Filing {
     return id;
   }
 
-  /** It was taken again before it went. False: it is on its way or there already, and the new one comes beside it. */
-  takeBack(id: string): boolean {
-    const item = this.#items.find((one) => one.id === id);
-    if (item?.state !== "waits" || item.form) return false;
-    this.#drop(item);
-    return true;
-  }
-
   /** What is taken from now on goes into mounts of its own. */
   newSet(): void {
     this.#mounts = new Map();
   }
 
-  /** All that waits for an "Again" goes now: the last view is taken, or somebody leaves. */
+  /** The network is back: what waits for it goes now. */
   flush(): void {
-    for (const item of this.#items) item.from = 0;
     this.#tries = 0;
     this.#goOn();
   }
@@ -169,9 +156,8 @@ export class Filing {
     const next = this.#items.find(({ state }) => state === "waits");
     if (!next) return;
     // Under the cover of a sign-in they wait; of another person they never go.
-    const wait = this.#ways.userNow() === this.#user ? next.from - Date.now() : (pauses[1] ?? 0);
-    if (wait > 0) {
-      this.#timer = setTimeout(() => this.#goOn(), wait);
+    if (this.#ways.userNow() !== this.#user) {
+      this.#timer = setTimeout(() => this.#goOn(), pauses[1]);
       return;
     }
     this.#isBusy = true;

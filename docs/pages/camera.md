@@ -19,10 +19,10 @@ While pictures are taken the camera has the whole window: whose they are, the li
 | Holds the camera | The earlier picture lies over the live one at 35 percent. Words say what to do: closer, further away, move, turn. When both lie on each other and the hand is still, the photo is taken |
 | **Take now** | Takes it at once. Without an earlier picture only this does, with a faint outline where one fits |
 | **Hide the earlier picture**, and its slider | It goes away or gets weaker. The photo is taken by itself all the same |
-| **Again** | The photo is thrown away. For 2 seconds nothing is taken by itself |
+| **Again** | The photo is thrown away, and nothing of it was filed. For 2 seconds nothing is taken by itself |
 | **Next**, or nothing for 4 seconds | The photo is filed, and the next view comes |
-| **Skip**, or a click on a view | Another view. A view that was taken can be taken once more |
-| **Close**, or Escape | The end. A photo that is being looked at is kept |
+| **Skip**, or a click on a view | Another view. A view that was taken can be taken once more; the new photo comes beside the one before |
+| **Close**, or Escape | The end. A photo that is being looked at is filed too |
 
 Permission: Image Create.
 
@@ -40,7 +40,8 @@ know whose mouth it is**: that is why the name stands there. What lines up the p
 
 ## Into the chart
 
-Each photo rests 10 seconds, so that Again still finds it here, or until the last view is done. Then the file goes (`uploadDocumentFile`) and the photo (`fileCapture`, with `ViewOfDocNum`, the earlier picture).
+A photo is filed when Next is pressed or its 4 seconds are over, also when somebody closes the camera meanwhile. Until then nothing of it is in the chart, so Again needs no right of its own. First the
+file goes (`uploadDocumentFile`), then the photo (`fileCapture`, with `ViewOfDocNum`, the earlier picture).
 Views that were in a layout go into one new mount of it, made with the first photo; the others are single photos with the view's name.
 
 | What | What the page does |
@@ -54,6 +55,10 @@ Views that were in a layout go into one new mount of it, made with the first pho
 | The sign-in ends | The camera goes off. The photos wait under the cover for the same person, and nobody else sends them |
 
 Photos are in the browser's memory until they are filed, and nowhere else. Which camera was chosen isn't kept either. The camera is off whenever another window or tab is in front, and at the end.
+
+## Differs from the Windows app
+
+A browser that is ended within the 4 seconds loses the photo that shows, as nothing of it is kept on the device.
 
 ## To try on real devices
 

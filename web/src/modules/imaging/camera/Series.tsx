@@ -64,8 +64,8 @@ export function Series({
   const [plan, setPlan] = useState(first);
   const [at, setAt] = useState(0);
   const [still, setStill] = useState<{ photo: Photo; when: string; about: string } | null>(null);
-  /** What was filed for each view, by its place in the plan. */
-  const [taken, setTaken] = useState<ReadonlyMap<number, string>>(new Map());
+  /** The views that were taken, by their place in the plan. */
+  const [taken, setTaken] = useState<ReadonlySet<number>>(new Set());
   const [from, setFrom] = useState(0);
   const { filing, entries } = useFiling(patNum);
   const shot = plan.shots[at];
@@ -80,14 +80,11 @@ export function Series({
     setStill(null);
     setFrom(0);
     setAt(next);
-    if (next >= plan.shots.length) filing.flush();
   };
   const accept = () => {
     if (!still || !shot) return;
-    const before = taken.get(at);
-    if (before) filing.takeBack(before);
-    const id = filing.add(shot, still.photo, { at: still.when, about: still.about });
-    setTaken(new Map(taken).set(at, id));
+    filing.add(shot, still.photo, { at: still.when, about: still.about });
+    setTaken(new Set(taken).add(at));
     goTo(at + 1);
   };
   const again = () => {
@@ -95,10 +92,9 @@ export function Series({
     setFrom(performance.now() + REST);
   };
   const begin = (next: Plan) => {
-    filing.flush();
     filing.newSet();
     setPlan(next);
-    setTaken(new Map());
+    setTaken(new Set());
     setStill(null);
     setFrom(0);
     setAt(0);
@@ -109,7 +105,6 @@ export function Series({
     if (still) accept();
     else if (entries.length === 0) router.history.push(imaging);
     setAt(plan.shots.length);
-    filing.flush();
   };
   const refused = (
     <Refused entries={entries} onAgain={(id) => filing.again(id)} onAway={(id) => filing.throwAway(id)} />

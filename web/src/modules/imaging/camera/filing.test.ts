@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "../../../api/client";
-import { Filing, rest, type ToFile, type Ways } from "./filing";
+import { Filing, type ToFile, type Ways } from "./filing";
 import { type Photo, upright } from "./jpeg";
 import type { Shot } from "./views";
 
@@ -71,16 +71,9 @@ afterEach(() => {
 const states = () => filing.entries().map(({ state }) => state);
 const pass = (time = 0) => vi.advanceTimersByTimeAsync(time);
 
-test("a photo rests a moment, so that it may be taken again, and goes at once at the end", async () => {
-  const first = filing.add(shot("Front"), photo, taken);
-  await pass(rest - 1);
-  expect(asked).toEqual([]);
-  expect(filing.takeBack(first)).toBe(true);
-  expect(filing.entries()).toEqual([]);
-  const second = filing.add(shot("Front", { earlier: { docNum: 7, turn: 0, day: "" }, teeth: "8" }), photo, taken);
-  filing.flush();
+test("a photo is filed at once, with what belongs to it", async () => {
+  filing.add(shot("Front", { earlier: { docNum: 7, turn: 0, day: "" }, teeth: "8" }), photo, taken);
   await pass();
-  expect(filing.takeBack(second)).toBe(false);
   expect(states()).toEqual(["filed"]);
   expect(filed[0]).toMatchObject({
     ...{ PatNum: 912, ImgType: "Photo", DateCreated: taken.at, DegreesRotated: 0, IsFlipped: false },
@@ -92,7 +85,6 @@ test("a photo rests a moment, so that it may be taken again, and goes at once at
 test("photos of one layout go into one mount, each into its slot; the next set gets another", async () => {
   filing.add(inSlot(1), photo, taken);
   filing.add(inSlot(2), photo, taken);
-  filing.flush();
   await pass();
   expect(asked).toEqual(["mount", "slots", "upload", "file", "upload", "file"]);
   expect(filed.map(({ MountNum, MountItemNum }) => [MountNum, MountItemNum])).toEqual([
@@ -101,7 +93,6 @@ test("photos of one layout go into one mount, each into its slot; the next set g
   ]);
   filing.newSet();
   filing.add(inSlot(1), photo, taken);
-  filing.flush();
   await pass();
   expect(new Set(mounts).size).toBe(2);
 });
@@ -111,7 +102,6 @@ test("a lost answer: the same goes again by itself with the same keys, and nothi
   refuse("upload", no(503, "store_unavailable"));
   refuse("file", lost());
   filing.add(inSlot(1), photo, taken);
-  filing.flush();
   await pass();
   expect(states()).toEqual(["waits"]);
   expect(filing.entries()[0]?.trouble).toMatch("by itself");
@@ -125,7 +115,6 @@ test("a lost answer: the same goes again by itself with the same keys, and nothi
 test("a slot that somebody has filled: the photo comes beside it in the same mount", async () => {
   refuse("file", no(409, "slot_taken"));
   filing.add(inSlot(1), photo, taken);
-  filing.flush();
   await pass();
   expect(states()).toEqual(["filed"]);
   expect(filed[1]).toMatchObject({ MountNum: 50, Extra: true, Description: "Slot 1" });
@@ -137,14 +126,12 @@ test("no mount, or one that was deleted: the photo is filed all the same", async
   refuse("mount", no(404, "not_found"));
   filing.add(inSlot(1), photo, taken);
   filing.add(inSlot(2), photo, taken);
-  filing.flush();
   await pass();
   expect(asked.filter((one) => one === "mount")).toHaveLength(1);
   expect(filed.every((one) => !("MountNum" in one))).toBe(true);
   filing.newSet();
   refuse("file", no(404, "not_found"));
   filing.add(inSlot(1), photo, taken);
-  filing.flush();
   await pass();
   expect(states()).toEqual(["filed", "filed", "filed"]);
   expect(filed.at(-1)).not.toHaveProperty("MountNum");
@@ -153,7 +140,6 @@ test("no mount, or one that was deleted: the photo is filed all the same", async
 test("a merged patient: the file is given anew for the one that was kept", async () => {
   refuse("file", no(409, "patient_merged", { references: [{ kind: "Patient", num: 913 }] }));
   filing.add(inSlot(1), photo, taken);
-  filing.flush();
   await pass();
   expect(states()).toEqual(["filed"]);
   expect(filed[1]).toMatchObject({ PatNum: 913, CaptureKey: filed[0]?.CaptureKey });
@@ -165,7 +151,6 @@ test("what is refused a person decides, and the others go on", async () => {
   refuse("file", no(422, "category_invalid"));
   filing.add(shot("Front"), photo, taken);
   filing.add(shot("Left"), photo, taken);
-  filing.flush();
   await pass(60_000);
   expect(states()).toEqual(["refused", "filed"]);
   const id = filing.entries()[0]?.id ?? "";
@@ -174,16 +159,14 @@ test("what is refused a person decides, and the others go on", async () => {
   expect(states()).toEqual(["filed", "filed"]);
   refuse("file", no(422, "category_invalid"));
   filing.add(shot("Right"), photo, taken);
-  filing.flush();
   await pass();
   filing.throwAway(filing.entries()[2]?.id ?? "");
   expect(states()).toEqual(["filed", "filed"]);
 });
 
 test("nobody sends another's photos: they wait until the same person is back", async () => {
-  filing.add(shot("Front"), photo, taken);
   user = null;
-  filing.flush();
+  filing.add(shot("Front"), photo, taken);
   await pass(30_000);
   user = 2;
   await pass(30_000);
