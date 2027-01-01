@@ -8,6 +8,8 @@ import popover from "./popover.module.css";
 
 export interface MenuEntry extends Blocked {
   text: string;
+  /** A quiet line below it: what it does, in few words. */
+  note?: string;
   onSelect: () => void;
   icon?: IconName;
   /** The key that does the same, for those who want to learn it. */
@@ -188,7 +190,11 @@ export function Menu({
             </span>
             <span>
               {entry.text}
-              {reason && <span className={styles.reason}> {reason}</span>}
+              {reason ? (
+                <span className={styles.reason}> {reason}</span>
+              ) : (
+                entry.note && <span className={styles.note}> {entry.note}</span>
+              )}
             </span>
             {entry.keys && <kbd className={styles.keys}>{entry.keys}</kbd>}
           </button>

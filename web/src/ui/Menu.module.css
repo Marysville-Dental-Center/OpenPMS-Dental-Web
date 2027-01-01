@@ -39,9 +39,15 @@
   color: var(--danger);
 }
 
-.reason {
+.reason,
+.note {
   display: block;
   font-size: var(--text-small);
+}
+
+.note {
+  padding-bottom: var(--space-1);
+  color: var(--text-secondary);
 }
 
 .keys {

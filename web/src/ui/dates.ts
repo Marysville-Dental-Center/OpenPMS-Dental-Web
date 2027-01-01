@@ -7,7 +7,7 @@ export type Day = string;
 /** Today in the practice's time zone, given by whoever knows that zone. */
 export const Today = createContext<Day | null>(null);
 
-/** Today in the practice. As long as nobody has said which zone that is, the computer's day. */
+/** Today in the practice. Only a part that stands alone in a test has the computer's day: no page is drawn before the practice's zone is known. */
 export function useToday(): Day {
   return use(Today) ?? dayOf(new Date());
 }

@@ -2,8 +2,9 @@
 // The practice's time. The API writes each time with the practice's offset, so day and time stand in the text; only "now" needs the zone.
 import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useState } from "react";
 import { type Day, Today } from "../ui/dates";
-import { Loading } from "../ui/States";
+import { Failed, Loading } from "../ui/States";
 import { useApi } from "./data";
+import { troubleOf } from "./problems";
 
 export interface Now {
   day: Day;
@@ -19,7 +20,7 @@ export function noteServerTime(time: string): void {
   if (!Number.isNaN(difference)) ahead = Math.abs(difference) < 5_000 ? 0 : difference;
 }
 
-/** Without a zone that the browser knows: the computer's own. */
+/** Without a zone it is that of the computer: only for a part that stands alone in a test. Every page has the practice's (`PracticeTime`). */
 export function nowIn(timeZone: string | undefined, at = Date.now() + ahead): Now {
   let format: Intl.DateTimeFormat;
   const two = "2-digit";
@@ -90,13 +91,41 @@ export function useTimeAt(): (day: Day, minutes: number) => string {
   return useCallback((day, minutes) => timeAt(day, minutes, zone), [zone]);
 }
 
+/** As long as this window is open, also when it can't be read anew. */
+let lastZone: string | undefined;
+function isZone(name: string | undefined): name is string {
+  try {
+    return Boolean(name) && Boolean(new Intl.DateTimeFormat("en-CA", { timeZone: name }));
+  } catch {
+    return false;
+  }
+}
+
 /** Tells everything in it which day it is in the practice, also over midnight. Nothing in it is there before the practice's zone is known. */
 export function PracticeTime({ children }: { children: ReactNode }) {
-  const { data, error } = useApi("getCapabilities", {});
-  // Until it is known, "today" could be another day, and a page would ask for that one. Can't it be read, this computer's clock has to do.
-  if (!data && !error) return <Loading />;
+  const { data, error, refetch } = useApi("getCapabilities", {});
+  const told = data?.data.TimeZone;
+  if (isZone(told)) lastZone = told;
+  const zone = lastZone;
+  // By this computer's zone "today" could be another day, and a page would ask for that one.
+  if (zone === undefined) {
+    if (!data && !error) return <Loading />;
+    const trouble = error ? troubleOf(error) : null;
+    return (
+      <main>
+        <Failed
+          title={trouble?.title ?? "The practice's time zone isn't known"}
+          request={trouble?.request}
+          onRetry={() => void refetch()}
+        >
+          <p>{trouble?.text ?? "The server names none that this browser knows."}</p>
+          <p>Without it nobody can say which day it is in the practice, so nothing is shown.</p>
+        </Failed>
+      </main>
+    );
+  }
   return (
-    <Zone value={data?.data.TimeZone}>
+    <Zone value={zone}>
       <TheDay>{children}</TheDay>
     </Zone>
   );
