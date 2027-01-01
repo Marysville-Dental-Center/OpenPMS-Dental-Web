@@ -4,7 +4,7 @@ import type { Schemas } from "../../api/types";
 import { fromArgb } from "../../ui/colors";
 import type { Column } from "../../ui/grid/arrange";
 import type { Lists } from "./lists";
-import { date, type People } from "./words";
+import { date, type People, withLines } from "./words";
 
 export type CommRow = Schemas["AccountCommRow"];
 
@@ -57,7 +57,7 @@ function shortened(note: string): string {
 
 export function noteShown(row: CommRow, lists: Lists): string {
   const note = row.Note ?? "";
-  return `${row.IsUnsent ? "(Unsent) " : ""}${isAutomated(row, lists) ? shortened(note) : note.replaceAll("\r\n", "\n")}`;
+  return `${row.IsUnsent ? "(Unsent) " : ""}${isAutomated(row, lists) ? shortened(note) : withLines(note)}`;
 }
 
 export function modeShown({ Type, Mode_ }: CommRow): string {

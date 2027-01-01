@@ -6,6 +6,7 @@ import type { Lists } from "./lists";
 import { useOpening } from "./opening";
 import { Add, List, Part, ticked } from "./Part";
 import { inTurn, type RepeatCharge, repeatColumns, repeatTitle } from "./repeat-charges";
+import { fitted } from "./widths";
 
 const rowKey = (row: RepeatCharge) => row.RepeatChargeNum ?? 0;
 
@@ -23,7 +24,7 @@ export function RepeatCharges({
 }) {
   const open = useOpening();
   const rows = useMemo(() => inTurn(charges), [charges]);
-  const columns = useMemo(() => ticked(repeatColumns(lists), "Enabled"), [lists]);
+  const columns = useMemo(() => ticked(fitted(repeatColumns(lists), rows), "Enabled"), [lists, rows]);
   if (rows.length === 0 && !action) return null;
   return (
     <Part

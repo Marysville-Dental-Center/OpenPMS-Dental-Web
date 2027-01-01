@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { Schemas } from "../../api/types";
 import { Card } from "../../ui/Card";
 import styles from "./Account.module.css";
+import { withLines } from "./words";
 
 export function Notes({ answer: { Family, PatientNote } }: { answer: Schemas["AccountModule"] }) {
   const urgent = Family?.Members.find((one) => one.PatNum === Family.Guarantor)?.FamFinUrgNote ?? "";
@@ -49,7 +50,7 @@ function Note({
       tabIndex={0}
       className={isUrgent ? `${styles.note} ${styles.urgent}` : styles.note}
     >
-      {text}
+      {withLines(text)}
     </section>
   );
 }

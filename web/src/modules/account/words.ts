@@ -37,10 +37,13 @@ export const nameFirst = ({ FName = "", Preferred = "" }: Named = {}): string =>
 /** Who paid. */
 export const shortName = ({ FName, Preferred, LName }: Named = {}): string => FName || Preferred || LName || "";
 
+/** A note with its lines, whichever way they end: old rows have all three, and a browser shows nothing for the oldest. */
+export const withLines = (note: string): string => note.replace(/\r\n?/g, "\n");
+
 export const lines = (...parts: readonly (string | false | undefined)[]): string =>
   parts
     .filter(Boolean)
-    .map((part) => (part as string).replaceAll("\r\n", "\n"))
+    .map((part) => withLines(part as string))
     .join("\n");
 
 /** Everybody whom the rows of an answer name by number. */

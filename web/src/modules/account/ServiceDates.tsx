@@ -2,6 +2,7 @@
 // The account by date of service, in place of the ledger. What one chooses here is chosen among the entries too, so the same can be done.
 import { useMemo, useState } from "react";
 import { useRights } from "../../app/rights";
+import { upright, useMedia } from "../../app/useMedia";
 import { Button } from "../../ui/Button";
 import { CheckField } from "../../ui/Field";
 import type { Arrangement, Column } from "../../ui/grid/arrange";
@@ -25,6 +26,7 @@ import {
   serviceLook,
   serviceRows,
 } from "./service-dates";
+import { fitted } from "./widths";
 
 const rowKey = (row: ServiceRow) => row.key;
 
@@ -52,6 +54,7 @@ export function ServiceDates({
 }) {
   const { missing } = useRights();
   const open = useOpening();
+  const isNarrow = useMedia(upright);
   const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
   const [chosen, setChosen] = useState<ReadonlySet<Key>>(new Set());
   const [arrangement, setArrangement] = useState<Arrangement>({});
@@ -68,17 +71,25 @@ export function ServiceDates({
       if (!next.delete(day)) next.add(day);
       setTurned(next);
     };
-    return serviceColumns({ lists, people, isFamily, hasDetails }).map((column): Column<ServiceRow> => {
+    const known = fitted(serviceColumns({ lists, people, isFamily, hasDetails }), rows);
+    const isNamed = isFamily && isNarrow && !arrangement.shown?.["Patient"];
+    const who = isNamed ? known.find(({ id }) => id === "Patient") : undefined;
+    return known.map((column): Column<ServiceRow> => {
       if (column.id === "Service Date") {
         return { ...column, show: (row) => <Day row={row} text={column.text(row)} onTurn={turn} /> };
       }
+      // On an upright tablet they give way to what is still open. In a family the name stands below the words, as in the ledger.
+      if (column.id === "Prov" || column.id === "Patient") return { ...column, isExtra: isNarrow };
       if (column.id !== "Reference") return column;
       const show = (row: ServiceRow) => (
-        <span className={isBelowProcedure(row) ? styles.below : undefined}>{column.text(row)}</span>
+        <span className={isBelowProcedure(row) ? styles.below : undefined}>
+          {column.text(row)}
+          {who && who.text(row) !== "" && <span className={styles.more}>{who.text(row)}</span>}
+        </span>
       );
       return { ...column, show };
     });
-  }, [lists, people, isFamily, hasDetails, turned]);
+  }, [lists, people, isFamily, hasDetails, turned, rows, isNarrow, arrangement]);
 
   const menuOf = (some: readonly ServiceRow[]) => {
     const keys = new Set<Key>(some.map(rowKey));

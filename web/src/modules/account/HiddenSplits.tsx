@@ -6,6 +6,7 @@ import { type HiddenSplit, hiddenColumns, hiddenSplits } from "./hidden-splits";
 import type { Lists } from "./lists";
 import { useOpening } from "./opening";
 import { List, Part } from "./Part";
+import { fitted } from "./widths";
 import type { People } from "./words";
 
 const rowKey = (row: HiddenSplit) => row.SplitNum;
@@ -22,7 +23,7 @@ export function HiddenSplits({
 }) {
   const open = useOpening();
   const rows = useMemo(() => hiddenSplits(splits), [splits]);
-  const columns = useMemo(() => hiddenColumns(lists, people), [lists, people]);
+  const columns = useMemo(() => fitted(hiddenColumns(lists, people), rows), [lists, people, rows]);
   if (rows.length === 0) return null;
   const isLeft = rows.at(-1)?.total !== 0;
   return (

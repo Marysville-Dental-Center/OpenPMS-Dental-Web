@@ -9,6 +9,7 @@ import type { Lists } from "./lists";
 import { useOpening } from "./opening";
 import { Add, List, Part } from "./Part";
 import { hasCompleted, payPlanColumns, payPlanKey, payPlanLook, payPlansShown } from "./pay-plans";
+import { fitted } from "./widths";
 import type { People } from "./words";
 
 /** `marked`: the plans of what is selected elsewhere, which then are selected here. */
@@ -33,8 +34,8 @@ export function PayPlans({
   const open = useOpening();
   const rows = useMemo(() => payPlansShown(answer, showsCompleted), [answer, showsCompleted]);
   const columns = useMemo(
-    () => payPlanColumns(lists, people, answer.Family?.Guarantor ?? 0),
-    [lists, people, answer.Family?.Guarantor],
+    () => fitted(payPlanColumns(lists, people, answer.Family?.Guarantor ?? 0), rows),
+    [lists, people, answer.Family?.Guarantor, rows],
   );
   const [selected, setSelected] = useState<ReadonlySet<Key>>(new Set());
   const [given, setGiven] = useState(marked);

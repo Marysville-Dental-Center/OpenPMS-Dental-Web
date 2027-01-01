@@ -37,6 +37,7 @@ import { inTurn, repeatTitle } from "./repeat-charges";
 import { areaShown, rangeShown, toothShown } from "./teeth";
 import { accountOf, claim, day, entry, everyKind, listsOf, payment, person, procedure } from "./testing";
 import { viewOf } from "./view";
+import { fitted } from "./widths";
 import { peopleOf } from "./words";
 
 const lists = listsOf();
@@ -581,6 +582,8 @@ describe("the Communications Log", () => {
     expect(noteShown(reminder, lists)).toBe("See you soon(...)");
     expect(noteShown({ ...reminder, Note: "x".repeat(50) }, lists)).toBe(`${"x".repeat(38)}(...)`);
     expect(noteShown(log(1, { Note: "a\nb" }), lists)).toBe("a\nb");
+    // Old rows end their lines in all three ways.
+    expect(noteShown(log(1, { Note: "a\rb\r\nc" }), lists)).toBe("a\nb\nc");
     expect(noteShown(log(1, { CommSource: "ApptReminder", CommType: 52, Note: "a\nb" }), lists)).toBe("a\nb");
     expect(noteShown(log(1, { Type: "Email", IsUnsent: true, Note: "Hello" }), lists)).toBe("(Unsent) Hello");
   });
@@ -879,4 +882,25 @@ describe("actions", () => {
     expect(kinds(true, false)).toEqual(["notNow", "notNow"]);
     expect(kinds(false, true)).toEqual(["notYet", "notYet"]);
   });
+});
+
+test("an amount of five digits has its room, and one odd word doesn't take all of it", () => {
+  const rows = ledgerRows(
+    [procedure(1, {}, { Charge: 12_345.67, Balance: -12_345.67 }), procedure(2, {}, { ProvNum: 92 })],
+    { forward: null, hasOlder: false },
+  );
+  const lists = listsOf({
+    Providers: [
+      { ProvNum: 91, Abbr: "GRAY" },
+      { ProvNum: 92, Abbr: "A MUCH TOO LONG NAME FOR IT" },
+    ],
+  });
+  const columns = ledgerColumns({ lists, people: new Map(), hasBreakdown: true, ProcNums: new Set() });
+  const before = new Map(columns.map(({ id, width }) => [id, width]));
+  const after = new Map(fitted(columns, rows).map(({ id, width }) => [id, width]));
+  // Ten letters of 15 pixels: 73 pixels at the size in which widths are given, with the edges.
+  expect(after.get("Balance")).toBeGreaterThanOrEqual(73);
+  expect(after.get("Credits")).toBe(before.get("Credits"));
+  expect(after.get("Prov")).toBe(110);
+  expect(after.get("Description")).toBe(before.get("Description"));
 });

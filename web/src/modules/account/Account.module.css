@@ -137,7 +137,10 @@
 }
 
 /* A name that says more when one points at it or presses it */
+/* As high as a name without one, so that all amounts stand in one line */
 .balances dt button {
+  vertical-align: top;
+  height: 1.5em;
   min-height: 0;
   margin-left: -0.375rem;
   padding: 0 0.375rem;
@@ -289,7 +292,7 @@
 
 .day {
   --control: 1.5rem;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.25rem;
 }
@@ -298,7 +301,9 @@
   --control: 2.75rem;
 }
 
+/* As a block, so that its second line begins where the first does */
 .below {
+  display: block;
   padding-inline-start: var(--space-4);
 }
 

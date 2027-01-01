@@ -209,6 +209,66 @@ test("on an upright tablet the name stands with the description instead of in a 
   media.mockRestore();
 });
 
+test("there the account by date of service keeps what is still open in view, with the name below the words", async () => {
+  const wide = window.matchMedia.bind(window);
+  const media = vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+    const list = wide(query);
+    if (query === upright) Object.defineProperty(list, "matches", { value: true });
+    return list;
+  });
+  // As the server gives a day that is still open: what was paid stands below its procedure.
+  const day = "2027-03-09";
+  const row = { ServiceDate: day, PatNum: 913, ProvNum: 91, ProcNum: 1, CodeNum: 1 };
+  const ServiceDateView = {
+    Items: [
+      {
+        ...row,
+        RowType: "Procedure" as const,
+        TransDate: day,
+        Description: "EX001-Filling",
+        Charge: 1310,
+        Credit: 0,
+        InsBal: 0,
+        AcctBal: 210,
+      },
+      {
+        ...row,
+        RowType: "Attached" as const,
+        Type: "InsPayment" as const,
+        TransDate: day,
+        Description: "InsPay- Insurance Check",
+        Charge: 0,
+        Credit: 1100,
+      },
+      { RowType: "DayTotal" as const, ServiceDate: day, Charge: 1310, Credit: 1100, InsBal: 0, AcctBal: 210 },
+      { RowType: "OverallTotal" as const, Charge: 1310, Credit: 1100, InsBal: 0, AcctBal: 210 },
+    ],
+  };
+  module = (PatNum, say, query) =>
+    say(200, account(PatNum, query, query.get("Parts")?.includes("ServiceDateView") ? { ServiceDateView } : {}));
+  open("/patients/912/account?family=1");
+  await ledger();
+  fireEvent.click(screen.getByRole("button", { name: "Service Date View" }));
+  const grid = await list("Service Date View");
+  expect((await within(grid).findByText("InsPay- Insurance Check")).textContent).toBe("InsPay- Insurance CheckBen");
+  const heads = within(grid)
+    .getAllByRole("columnheader")
+    .map((one) => one.textContent);
+  expect(heads).toEqual(expect.arrayContaining(["InsBal", "AcctBal"]));
+  expect(heads).not.toContain("Prov");
+  expect(heads).not.toContain("Patient");
+  media.mockRestore();
+});
+
+test("notes keep their lines, whichever way these end", async () => {
+  module = (PatNum, say, query) => {
+    const answer = account(PatNum, query);
+    return say(200, { ...answer, PatientNote: { ...answer.PatientNote, FamFinancial: "Mixed\r\nline\rends" } });
+  };
+  open("/patients/912/account");
+  expect((await screen.findByRole("region", { name: "Family Financial Notes" })).textContent).toBe("Mixed\nline\nends");
+});
+
 test("a claim brings its procedures along, and with Ctrl one lets go of a single row", async () => {
   open("/patients/912/account");
   const grid = await ledger();

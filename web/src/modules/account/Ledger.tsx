@@ -30,6 +30,7 @@ import { Linked } from "./linked";
 import type { Lists } from "./lists";
 import { openingOf, useOpening } from "./opening";
 import { List, Part, striped } from "./Part";
+import { fitted } from "./widths";
 import type { People } from "./words";
 
 const nobody: ReadonlySet<Key> = new Set();
@@ -101,7 +102,7 @@ export function Ledger({
 
   const columns = useMemo(() => {
     const hasPatient = onlyPatNum === null || hasOthers(all, onlyPatNum);
-    const known = ledgerColumns(toldBy(all, { lists, people, hasBreakdown }));
+    const known = fitted(ledgerColumns(toldBy(all, { lists, people, hasBreakdown })), all);
     // On an upright tablet the name stands below the description, so that the balance stays in view.
     const isNamed = hasPatient && isNarrow && !arrangement.shown?.["Patient"];
     const who = isNamed ? known.find(({ id }) => id === "Patient") : undefined;
