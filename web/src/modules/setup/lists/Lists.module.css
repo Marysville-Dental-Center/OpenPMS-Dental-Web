@@ -45,3 +45,52 @@
 .phone {
   white-space: nowrap;
 }
+
+.quiet {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entries li {
+  border-top: 1px solid var(--gridline);
+}
+
+.entries li[data-anchored] {
+  background: var(--accent-subtle);
+}
+
+.entries button {
+  display: block;
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.entries button:hover {
+  background: var(--row-hover);
+}
+
+.entries button > span {
+  display: block;
+  white-space: pre-wrap;
+}
+
+.entry {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+}

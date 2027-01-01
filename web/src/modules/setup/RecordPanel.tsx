@@ -12,7 +12,7 @@ import styles from "./Setup.module.css";
 
 type NamesOf<Draft, Value> = { [Name in keyof Draft]: Draft[Name] extends Value ? Name : never }[keyof Draft];
 
-export type FieldOf<Draft> = { label: string; hint?: string | undefined; isOff?: boolean } & (
+export type FieldOf<Draft> = { label: string; hint?: string | undefined; isOff?: boolean; readOnly?: boolean } & (
   | {
       kind: "text";
       name: NamesOf<Draft, string>;
@@ -49,7 +49,7 @@ export function RecordPanel<Draft extends object>({
   faultOf,
   onSave,
   isSaving,
-  readOnly = false,
+  readOnly: isReadOnly = false,
   buttons,
   children,
   onClose,
@@ -95,6 +95,7 @@ export function RecordPanel<Draft extends object>({
   const isBeside = (field: FieldOf<Draft>) => ["text", "choice", "record"].includes(field.kind);
   const draw = (field: FieldOf<Draft>): ReactNode => {
     const { label, hint } = field;
+    const readOnly = isReadOnly || (field.readOnly ?? false);
     if (field.kind === "own") return <div key={label}>{field.show(draft, set)}</div>;
     const key = String(field.name);
     const value = draft[field.name] as unknown;
@@ -148,7 +149,7 @@ export function RecordPanel<Draft extends object>({
           key={key}
           {...{ label, hint }}
           checked={value as boolean}
-          why={readOnly ? "You may look at it only." : undefined}
+          why={isReadOnly ? "You may look at it only." : readOnly ? "It can't be changed here." : undefined}
           onChange={(next) => put(field.name, next)}
         />
       );
@@ -183,7 +184,7 @@ export function RecordPanel<Draft extends object>({
       title={title}
       about={about}
       message={fault && <Bar kind="danger">{fault}</Bar>}
-      {...(!readOnly && { onSave: save })}
+      {...(!isReadOnly && { onSave: save })}
       isSaving={isSaving ?? false}
       isUnsaved={isChanged}
       onClose={onClose}

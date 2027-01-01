@@ -11,6 +11,8 @@ export function makeSmall({ lists, refuse, check, touch, table, etagAt }) {
       ["ContactCategories", 4102, "Supplies"],
       ["EmployeeTitles", 4201, "Hygienist"],
       ["EmployeeTitles", 4202, "Front desk"],
+      ["ProviderSpecialties", 4221, "Endodontics"],
+      ["CommLogReferralTypes", 4241, "Thank-you card"],
     ].map(([Category, DefNum, ItemName]) => ({
       DefNum,
       Category,
@@ -83,6 +85,45 @@ export function makeSmall({ lists, refuse, check, touch, table, etagAt }) {
         ["Mock Mail Pharmacy", "(555)555-0108", "", "PO Box 77", "", "Mocktown", "EX", "00003", "By mail, 3 days"],
       ],
     ),
+    Referrals: [
+      [
+        "Example",
+        "Chris",
+        { MName: "Q", Title: "DDS", Specialty: 4221, IsDoctor: true, IsPreferred: true, SSN: "000000001" },
+      ],
+      ["Demo", "Ines", { PatNum: 901, SSN: "***-**-0002" }],
+      ["Website", "", { NotPerson: true, Note: "Asked on the first form" }],
+      ["Old Practice", "", { IsHidden: true }],
+    ].map(([LName, FName, more], at) => ({
+      ReferralNum: 4581 + at,
+      LName,
+      FName,
+      MName: "",
+      SSN: "",
+      UsingTIN: false,
+      Specialty: null,
+      ST: "EX",
+      Telephone: "5555550131",
+      Address: "12 Sample Street",
+      Address2: "",
+      City: "Exampletown",
+      Zip: "00001",
+      Note: "",
+      Phone2: "",
+      IsHidden: false,
+      NotPerson: false,
+      Title: "",
+      EMail: "",
+      PatNum: null,
+      NationalProvID: "",
+      Slip: null,
+      IsDoctor: false,
+      IsTrustedDirect: false,
+      IsPreferred: false,
+      BusinessName: at === 0 ? "Example Root Care" : "",
+      DisplayNote: "",
+      ...more,
+    })),
     Carriers: [
       ["Sample Insurance", "(555)555-0190", "100 Sample Plaza", "Exampletown", "X0001", {}],
       ["Sample Insurance Co.", "(555)555-0190", "PO Box 10", "Exampletown", "X0001", {}],
@@ -179,6 +220,27 @@ export function makeSmall({ lists, refuse, check, touch, table, etagAt }) {
     Clinics: lists.PharmClinics.filter(({ PharmacyNum }) => PharmacyNum === key),
   });
   let link = 4660;
+  const entry = (CommlogNum, day, Note, CommReferralBehavior) => ({
+    CommlogNum,
+    PatNum: null,
+    ReferralNum: 4581,
+    CommDateTime: `${day}T09:00:00-08:00`,
+    DateTEntry: `${day}T09:00:00-08:00`,
+    CommType: 4241,
+    Mode_: "Mail",
+    SentOrReceived: "Sent",
+    UserNum: 1,
+    Note,
+    CommReferralBehavior,
+  });
+  Object.defineProperty(lists, "ReferralEntries", {
+    writable: true,
+    value: [
+      entry(1, "2026-10-02", "Card for three patients", "None"),
+      entry(2, "2026-05-04", "Sends the pictures by mail only", "TopAnchored"),
+      entry(3, "2026-12-18", "Old number", "Hidden"),
+    ],
+  });
   const plans = { 4551: 42, 4552: 3, 4553: 11 };
   return {
     ...table("contacts", "Contacts", "ContactNum"),
@@ -202,6 +264,38 @@ export function makeSmall({ lists, refuse, check, touch, table, etagAt }) {
       [4551],
       "Plans use Sample Insurance",
     ),
+    ...inUse(table("referrals", "Referrals", "ReferralNum"), "referrals", [4581], "Patients name Chris Example"),
+    "POST /api/v1/referrals": (user, { DuplicateOk, ClinicNums: _, ...given }) => {
+      const isThere = lists.Referrals.some((one) => one.LName === given.LName && one.FName === (given.FName ?? ""));
+      if (isThere && DuplicateOk === false) throw refuse(409, "duplicate_referral", "The same name");
+      return table("referrals", "Referrals", "ReferralNum", { ...lists.Referrals[2], Note: "", FName: "" })[
+        "POST /api/v1/referrals"
+      ](user, given);
+    },
+    "GET /api/v1/referrals/{}/Whole": (_user, _given, key) => ({
+      Referral: {
+        ...lists.Referrals.find(({ ReferralNum }) => ReferralNum === key),
+        ETag: etagAt(`referrals ${key}`),
+      },
+      ClinicNums: [],
+      Commlogs: lists.ReferralEntries.filter(({ ReferralNum }) => ReferralNum === key),
+      Covers: {},
+    }),
+    "GET /api/v1/referralcliniclinks": () => ({ Items: [], Next: null }),
+    "GET /api/v1/commlogs/{}": (_user, _given, key) => lists.ReferralEntries.find((one) => one.CommlogNum === key),
+    "PUT /api/v1/commlogs/{}": (_user, given, key) =>
+      Object.assign(
+        lists.ReferralEntries.find((one) => one.CommlogNum === key),
+        given,
+      ),
+    "POST /api/v1/commlogs/Batch": (_user, { Items }) => {
+      link += 1;
+      lists.ReferralEntries = [
+        ...lists.ReferralEntries,
+        ...Items.map((one) => ({ ...entry(link, "2027-01-12", "", "None"), ...one })),
+      ];
+      return { Items: [{ CommlogNum: link, Created: true }] };
+    },
     "GET /api/v1/carriers/Shown": (_user, _given, _number, _ifMatch, query = {}) => {
       const has = (text, word = "") => text.toLowerCase().includes(word.toLowerCase());
       const digits = (text = "") => text.replace(/\D/g, "");

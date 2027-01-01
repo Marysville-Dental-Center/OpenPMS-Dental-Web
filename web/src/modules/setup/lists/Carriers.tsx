@@ -22,6 +22,7 @@ import { RecordPanel } from "../RecordPanel";
 import { type Carrier, carrierFault, changeOf, type Draft, draftOf, mismatches, preAuthOf } from "./carrier";
 import styles from "./Lists.module.css";
 import { Rows } from "./Rows";
+import { UsedBy } from "./UsedBy";
 
 type Shown = Schemas["CarrierShown"];
 type Practice = Lists<"Defs" | "Prefs" | "ProcedureCodes">;
@@ -386,48 +387,5 @@ function CarrierPanel({
       {fault && <p role="alert">{fault}</p>}
       {carrier && <UsedBy Kind="Carrier" Num={carrier.CarrierNum} />}
     </RecordPanel>
-  );
-}
-
-const useWords: Partial<Record<Schemas["RecordUseKind"], string>> = {
-  Subscribers: "Ins Plan Subscribers",
-  Patients: "Patients",
-};
-
-/** Who has it: how many, and their names when one asks. */
-export function UsedBy({ Kind, Num }: { Kind: "Carrier" | "Medication" | "Referral"; Num: number }) {
-  const [isOpen, setOpen] = useState(false);
-  const answer = useApi("listRecordUses", { Query: { Kind, Num } }, { old: { types: [] } });
-  const few = 3;
-  return (
-    <section aria-label="In Use By">
-      <h3>In Use By</h3>
-      {answer.error && <p>{faultText(answer.error)}</p>}
-      {answer.data?.data.Uses.map(({ Use, Count, Items, HasMore }) => {
-        const names = Items.map(
-          ({ LName, FName, CarrierName }) => `${LName}, ${FName}${CarrierName ? ` (${CarrierName})` : ""}`,
-        );
-        const shown = isOpen ? names : names.slice(0, few);
-        return (
-          <div key={Use}>
-            <p>{`${useWords[Use] ?? Use}: ${Count}`}</p>
-            {shown.length > 0 && (
-              <ul className={styles.users}>
-                {shown.map((name, at) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: two patients can have the same name
-                  <li key={`${name} ${at}`}>{name}</li>
-                ))}
-              </ul>
-            )}
-            {isOpen && HasMore && <p>{`The first ${names.length} are here.`}</p>}
-          </div>
-        );
-      })}
-      {answer.data?.data.Uses.some(({ Items }) => Items.length > few) && (
-        <Button kind="link" onPress={() => setOpen(!isOpen)}>
-          {isOpen ? "Show fewer" : "Show all"}
-        </Button>
-      )}
-    </section>
   );
 }

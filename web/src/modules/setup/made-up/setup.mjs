@@ -48,9 +48,10 @@ const recallType = (RecallTypeNum, Description, interval, TimePattern, Procedure
 });
 
 const person = (PatNum, LName, FName) => ({ PatNum, LName, FName, MiddleI: "", Preferred: "", Times: 1 });
+const useOf = { Carrier: "Subscribers", Referral: "ReferredTo", Medication: "Patients" };
 const usesOf = (kind) => [
   {
-    Use: kind === "Carrier" ? "Subscribers" : "Patients",
+    Use: useOf[kind],
     Count: 4,
     Items: [
       person(901, "Demo", "Ines"),

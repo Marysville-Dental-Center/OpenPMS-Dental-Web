@@ -105,11 +105,12 @@ createProviderUsers
 createReactivation
 createRecallAppointment
 createRecallType
+createReferral
 createRxPat
 createSheets
-createStatementDocument
 createSite
 createStateAbbr
+createStatementDocument
 createTask
 createTaskAttachment
 createTaskList
@@ -177,11 +178,12 @@ deleteProcedureGroupNote
 deleteProcedures
 deleteReactivation
 deleteRecallTypeRecalls
+deleteReferral
 deleteRxPat
 deleteSheet
-deleteStatementDocument
 deleteSite
 deleteStateAbbr
+deleteStatementDocument
 deleteStatements
 deleteTask
 deleteTaskAttachment
@@ -331,6 +333,8 @@ getRecordAuditTrail
 getRecordNames
 getRecordsForSheet
 getReferenceData
+getReferral
+getReferralWhole
 getReportRun
 getRxPat
 getRxPatEdit
@@ -341,9 +345,9 @@ getSettingsCatalog
 getSheet
 getSheetDefWhole
 getSheetWhole
-getStatement
 getSite
 getStateAbbr
+getStatement
 getStatementMailingDocument
 getStatementRun
 getStatementRunFile
@@ -367,8 +371,8 @@ getWorkflowCalendar
 getWorkflowJob
 getWorkflowSending
 getWorkflowTemplate
-groupImagesIntoMount
 getZipCode
+groupImagesIntoMount
 groupProcMultiVisits
 handleCommInboxContact
 hideUnusedFeeScheds
@@ -457,6 +461,7 @@ listRecallTypes
 listReceivableAccounts
 listRecordUses
 listRecurringChargeHistory
+listReferralClinicLinks
 listReportDefinitions
 listReportRunRows
 listRxAlertMatches
@@ -698,6 +703,7 @@ updateProcedureGroupNote
 updateProcedures
 updateReactivation
 updateRecallType
+updateReferral
 updateRepeatChargeAmounts
 updateRxPat
 updateSchedulingRelease

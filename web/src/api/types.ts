@@ -82,13 +82,13 @@ export interface Schemas {
   AuthPatientScope: "read" | "write" | "book" | "forms" | "pay" | "intake";
   AuthPermission: { PermType: string; FKey?: number; NewerDate?: string | null; NewerDays?: number | null; DateLimit?: string | null };
   AuthSessionKind: "Staff" | "Service" | "Patient" | "DeviceStaff" | "DevicePatient" | "DeviceEmployee";
-  AutoCommStatus: "Undefined" | "DoNotSend" | "SendNotAttempted" | "SendSuccessful" | "SendFailed" | "SentAwaitingReceipt";
   AutoCode: { AutoCodeNum?: number; Description?: string; IsHidden?: boolean; LessIntrusive?: boolean };
   AutoCodeItem: { AutoCodeItemNum?: number; AutoCodeNum?: number | null; CodeNum?: number | null };
   AutoCodeItemSave: { AutoCodeItemNum?: number | null; CodeNum?: number | null; Conditions?: Array<Schemas["AutoCondition"]> };
   AutoCodeItemWhole: (Schemas["AutoCodeItem"]) & ({ Conditions?: Array<Schemas["AutoCondition"]> });
   AutoCodeSave: { AutoCodeNum?: number | null; Description?: string; IsHidden?: boolean; LessIntrusive?: boolean; Items: Array<Schemas["AutoCodeItemSave"]> };
   AutoCodeWhole: (Schemas["AutoCode"]) & ({ Items?: Array<Schemas["AutoCodeItemWhole"]> });
+  AutoCommStatus: "Undefined" | "DoNotSend" | "SendNotAttempted" | "SendSuccessful" | "SendFailed" | "SentAwaitingReceipt";
   AutoCondition: "Anterior" | "Posterior" | "Premolar" | "Molar" | "One_Surf" | "Two_Surf" | "Three_Surf" | "Four_Surf" | "Five_Surf" | "First" | "EachAdditional" | "Maxillary" | "Mandibular" | "Primary" | "Permanent" | "Pontic" | "Retainer" | "AgeOver18";
   AutoNote: { AutoNoteNum?: number; AutoNoteName?: string; MainText?: string; Category?: number | null; ProcCodes?: string };
   AutoNoteControl: { AutoNoteControlNum?: number; Descript?: string; ControlType?: string; ControlLabel?: string; ControlOptions?: string };
@@ -853,8 +853,16 @@ export interface Schemas {
   ReferenceLists: { Items: Array<Schemas["ReferenceList"]>; ServerDateTime: Schemas["ServerDateTime"] };
   ReferenceRecordNameRequest: { Records: Array<{ Kind: Schemas["RecordKind"]; Num: number }> };
   ReferenceRecordNames: { References: Array<Schemas["RecordReference"]> };
+  Referral: { ReferralNum?: number; LName?: string; FName?: string; MName?: string; SSN?: string; UsingTIN?: boolean; Specialty?: number | null; ST?: string; Telephone?: string; Address?: string; Address2?: string; City?: string; Zip?: string; Note?: string; Phone2?: string; IsHidden?: boolean; NotPerson?: boolean; Title?: string; EMail?: string; PatNum?: number | null; NationalProvID?: string; Slip?: number | null; IsDoctor?: boolean; IsTrustedDirect?: boolean; DateTStamp?: string | null; IsPreferred?: boolean; BusinessName?: string; DisplayNote?: string };
+  ReferralChange: (Schemas["ReferralUpdate"]) & ({ ClinicNums?: Array<number> });
+  ReferralClinicLink: { ReferralClinicLinkNum?: number; ReferralNum?: number | null; ClinicNum?: number | null };
+  ReferralClinicLinkList: { Items: Array<Schemas["ReferralClinicLink"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  ReferralCreate: { LName: string; FName?: string; MName?: string; SSN?: string; UsingTIN?: boolean; Specialty?: number | null; ST?: string; Telephone?: string; Address?: string; Address2?: string; City?: string; Zip?: string; Note?: string; Phone2?: string; IsHidden?: boolean; NotPerson?: boolean; Title?: string; EMail?: string; PatNum?: number | null; NationalProvID?: string; Slip?: number | null; IsDoctor?: boolean; IsTrustedDirect?: boolean; IsPreferred?: boolean; BusinessName?: string; DisplayNote?: string };
+  ReferralNew: (Schemas["ReferralCreate"]) & ({ ClinicNums?: Array<number>; CommlogNums?: Array<number>; SSNFromPatient?: boolean; DuplicateOk?: boolean });
   ReferralToStatus: "None" | "Declined" | "Scheduled" | "Consulted" | "InTreatment" | "Complete";
   ReferralType: "RefTo" | "RefFrom" | "RefCustom";
+  ReferralUpdate: { LName?: string; FName?: string; MName?: string; SSN?: string; UsingTIN?: boolean; Specialty?: number | null; ST?: string; Telephone?: string; Address?: string; Address2?: string; City?: string; Zip?: string; Note?: string; Phone2?: string; IsHidden?: boolean; NotPerson?: boolean; Title?: string; EMail?: string; PatNum?: number | null; NationalProvID?: string; Slip?: number | null; IsDoctor?: boolean; IsTrustedDirect?: boolean; IsPreferred?: boolean; BusinessName?: string; DisplayNote?: string };
+  ReferralWhole: { Covers: Schemas["Covers"]; Referral: (Schemas["Referral"]) & ({ ETag: string }); ClinicNums: Array<number>; Commlogs: Array<Schemas["Commlog"]> };
   Relat: "Self" | "Spouse" | "Child" | "Employee" | "HandicapDep" | "SignifOther" | "InjuredPlaintiff" | "LifePartner" | "Dependent";
   RepeatCharge: { RepeatChargeNum?: number; PatNum?: number | null; ProcCode?: string; ChargeAmt?: number; DateStart?: string | null; DateStop?: string | null; Note?: string; CopyNoteToProc?: boolean; CreatesClaim?: boolean; IsEnabled?: boolean; UsePrepay?: boolean; Npi?: string; ErxAccountId?: string; ProviderName?: string; ChargeAmtAlt?: number; UnearnedTypes?: string; Frequency?: Schemas["EnumRepeatChargeFrequency"] };
   RepeatChargeAmountsChanged: { Changed: Array<{ RepeatChargeNum: number; PatNum: number; IsEnabled: boolean; PatientName?: Schemas["PatientNames"] | null }>; LedgerSaveNum: number };
@@ -938,10 +946,10 @@ export interface Schemas {
   Snomed: { SnomedNum?: number; SnomedCode?: string; Description?: string };
   SnomedAllergy: "None" | "AllergyToSubstance" | "DrugAllergy" | "DrugIntolerance" | "FoodAllergy" | "FoodIntolerance" | "AdverseReactions" | "AdverseReactionsToDrug" | "AdverseReactionsToFood" | "AdverseReactionsToSubstance";
   SnomedList: { Items: Array<Schemas["Snomed"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
-  Statement: { StatementNum?: number; PatNum?: number | null; SuperFamily?: number | null; DateSent?: string | null; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsSent?: boolean; DocNum?: number | null; DateTStamp?: string | null; IsReceipt?: boolean; IsInvoice?: boolean; IsInvoiceCopy?: boolean; EmailSubject?: string; EmailBody?: string; IsBalValid?: boolean; InsEst?: number; BalTotal?: number; StatementType?: Schemas["StmtType"]; SmsSendStatus?: Schemas["AutoCommStatus"]; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"]; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean };
   StateAbbr: { StateAbbrNum?: number; Description?: string; Abbr?: string; MedicaidIDLength?: number };
   StateAbbrCreate: { Description: string; Abbr: string; MedicaidIDLength?: number };
   StateAbbrUpdate: { Description?: string; Abbr?: string; MedicaidIDLength?: number };
+  Statement: { StatementNum?: number; PatNum?: number | null; SuperFamily?: number | null; DateSent?: string | null; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsSent?: boolean; DocNum?: number | null; DateTStamp?: string | null; IsReceipt?: boolean; IsInvoice?: boolean; IsInvoiceCopy?: boolean; EmailSubject?: string; EmailBody?: string; IsBalValid?: boolean; InsEst?: number; BalTotal?: number; StatementType?: Schemas["StmtType"]; SmsSendStatus?: Schemas["AutoCommStatus"]; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"]; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean };
   StatementDeleteResult: { Deleted: Array<number>; DocumentsKept?: Array<number>; NotDeleted: Array<{ StatementNum: number; Reason: string }> };
   StatementMode: "Mail" | "InPerson" | "Email" | "Electronic" | "API";
   StatementsChange: { DateSent?: string; IsSent?: boolean; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsReceipt?: boolean; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean; IsSinceBalZero?: boolean };
@@ -1267,11 +1275,12 @@ export interface Operations {
   createReactivation: { Body: Schemas["ReactivationCreate"]; Answer: Schemas["Reactivation"] };
   createRecallAppointment: { Body: { PatNum: number; RecallNum?: number | null; AptDateTime?: string | null; Op?: number | null; FitPlace?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   createRecallType: { Body: Schemas["RecallTypeCreate"]; Answer: Schemas["RecallType"] };
+  createReferral: { Body: Schemas["ReferralNew"]; Answer: Schemas["Referral"] };
   createRxPat: { Body: Schemas["RxPatNew"]; Answer: Schemas["RxPat"] };
   createSheets: { Body: { Sheets: Array<{ Sheet: Schemas["SheetUpdate"]; Fields: Array<Schemas["SheetFieldSave"]>; ToKiosk?: boolean }> }; Answer: { SheetNums: Array<number> } };
-  createStatementDocument: { Path: { StatementNum: number }; Body: { IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }; Answer: Schemas["Statement"] };
   createSite: { Body: Schemas["SiteCreate"]; Answer: Schemas["Site"] };
   createStateAbbr: { Body: Schemas["StateAbbrCreate"]; Answer: Schemas["StateAbbr"] };
+  createStatementDocument: { Path: { StatementNum: number }; Body: { IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }; Answer: Schemas["Statement"] };
   createTask: { Body: Schemas["TaskNew"]; Answer: Schemas["TaskSaved"] };
   createTaskAttachment: { Body: Schemas["TaskAttachmentCreate"]; Answer: Schemas["TaskAttachment"] };
   createTaskList: { Body: Schemas["TaskListCreate"]; Answer: Schemas["TaskListSaved"] };
@@ -1339,11 +1348,12 @@ export interface Operations {
   deleteProcedures: { Body: { ProcNums: Array<number>; Source: "Chart" | "TreatmentPlan" | "Appointment"; AptNum?: number; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresDeleted"] };
   deleteReactivation: { Path: { ReactivationNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteRecallTypeRecalls: { Path: { RecallTypeNum: number }; Answer: { RecallsDeleted: number } };
+  deleteReferral: { Path: { ReferralNum: number }; Answer: undefined };
   deleteRxPat: { Path: { RxNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteSheet: { Path: { SheetNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
-  deleteStatementDocument: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
   deleteSite: { Path: { SiteNum: number }; Answer: undefined };
   deleteStateAbbr: { Path: { StateAbbrNum: number }; Answer: undefined };
+  deleteStatementDocument: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
   deleteStatements: { Body: { StatementNums: Array<number>; Documents?: "WhenPermitted" | "Cancelled" | "Never"; From?: "BillingList" | "StatementWindow" | "AccountModule"; UnsentOnly?: boolean }; Answer: Schemas["StatementDeleteResult"] };
   deleteTask: { Path: { TaskNum: number }; Query?: { NotesChanged?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteTaskAttachment: { Path: { TaskAttachmentNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1493,6 +1503,8 @@ export interface Operations {
   getRecordNames: { Body: Schemas["ReferenceRecordNameRequest"]; Answer: Schemas["ReferenceRecordNames"] };
   getRecordsForSheet: { Path: { PatNum: number }; Query?: { Parts?: Array<"Procedures" | "Appointments"> }; Answer: Schemas["RecordsForSheet"] };
   getReferenceData: { Query?: { Lists?: Array<Schemas["ReferenceListName"]>; Have?: Array<string> }; Answer: Schemas["ReferenceLists"] };
+  getReferral: { Path: { ReferralNum: number }; Answer: Schemas["Referral"] };
+  getReferralWhole: { Path: { ReferralNum: number }; Answer: Schemas["ReferralWhole"] };
   getReportRun: { Path: { RunId: string }; Query?: { Wait?: number }; Answer: Schemas["ReportRun"] };
   getRxPat: { Path: { RxNum: number }; Answer: Schemas["RxPat"] };
   getRxPatEdit: { Path: { RxNum: number }; Answer: Schemas["RxPatEditWindow"] };
@@ -1503,9 +1515,9 @@ export interface Operations {
   getSheet: { Path: { SheetNum: number }; Answer: Schemas["Sheet"] };
   getSheetDefWhole: { Path: { SheetDefNum: number }; Answer: Schemas["SheetDefWhole"] };
   getSheetWhole: { Path: { SheetNum: number }; Answer: Schemas["SheetWhole"] };
-  getStatement: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
   getSite: { Path: { SiteNum: number }; Answer: Schemas["Site"] };
   getStateAbbr: { Path: { StateAbbrNum: number }; Answer: Schemas["StateAbbr"] };
+  getStatement: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
   getStatementMailingDocument: { Path: { MailingNum: number }; Query?: { StatementNums?: Array<number> }; Answer: Blob };
   getStatementRun: { Path: { RunNum: number }; Answer: Schemas["WorkflowStatementRun"] };
   getStatementRunFile: { Path: { RunNum: number; FileNum: number }; Answer: Blob };
@@ -1529,8 +1541,8 @@ export interface Operations {
   getWorkflowJob: { Path: { JobNum: number }; Answer: Schemas["WorkflowJob"] };
   getWorkflowSending: { Answer: Schemas["WorkflowSending"] };
   getWorkflowTemplate: { Path: { TemplateNum: number }; Answer: Schemas["WorkflowTemplate"] };
-  groupImagesIntoMount: { Body: { PatNum: number; MountDefNum?: number | null; GridColumns?: number | null; DocCategory: number; DateCreated: string; Description?: string; Slots: Array<Schemas["ImageSeen"] | null>; Unmounted?: Array<Schemas["ImageSeen"]> }; Answer: Schemas["Mount"] };
   getZipCode: { Path: { ZipCodeNum: number }; Answer: Schemas["ZipCode"] };
+  groupImagesIntoMount: { Body: { PatNum: number; MountDefNum?: number | null; GridColumns?: number | null; DocCategory: number; DateCreated: string; Description?: string; Slots: Array<Schemas["ImageSeen"] | null>; Unmounted?: Array<Schemas["ImageSeen"]> }; Answer: Schemas["Mount"] };
   groupProcMultiVisits: { Body: Schemas["ProcMultiVisitProcs"]; Answer: Schemas["ProcMultiVisitGroup"] };
   handleCommInboxContact: { Path: { ContactNum: number }; Body: { InboxItemNums: Array<number>; Note: string; SeenAt: string; ReadAt?: string }; Answer: Schemas["CommInboxItemList"] };
   hideUnusedFeeScheds: { Answer: Schemas["FeeSchedCount"] };
@@ -1619,6 +1631,7 @@ export interface Operations {
   listReceivableAccounts: { Query?: { ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["ReceivableAccounts"] };
   listRecordUses: { Query: { Kind: "Medication" | "Carrier" | "Employer" | "Referral" | "FeeSched" | "RecallType" | "OrthoChartField" | "Operatory"; Num?: number; FieldName?: string; Use?: Schemas["RecordUseKind"]; Offset?: number; Limit?: number }; Answer: Schemas["RecordUses"] };
   listRecurringChargeHistory: { Query: { DateFrom: string; DateTo: string; ClinicNums?: Array<number>; Statuses?: Array<"NotYetCharged" | "ChargeSuccessful" | "ChargeFailed" | "ChargeDeclined">; IsAutomated?: boolean; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowRecurringChargeHistory"] };
+  listReferralClinicLinks: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; ReferralNum?: number }; Answer: Schemas["ReferralClinicLinkList"] };
   listReportDefinitions: { Answer: Schemas["ReportDefinitionList"] };
   listReportRunRows: { Path: { RunId: string }; Query: { Table: string; After: number }; Answer: Schemas["ReportRows"] };
   listRxAlertMatches: { Path: { RxDefNum: number }; Query: { PatNum: number }; Answer: Schemas["RxAlertMatches"] };
@@ -1860,6 +1873,7 @@ export interface Operations {
   updateProcedures: { Body: { ProcNums: Array<number>; ProcDate?: string; ProvNum?: number; ClinicNum?: number; Source?: "EditAll" | "EditClaim"; PlaceService?: Schemas["PlaceOfService"]; Prosthesis?: "I" | "R"; DateOriginalProsth?: string | null; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
   updateReactivation: { Path: { ReactivationNum: number }; Body: Schemas["ReactivationUpdate"]; Answer: Schemas["Reactivation"] };
   updateRecallType: { Path: { RecallTypeNum: number }; Body: Schemas["RecallTypeUpdate"]; Answer: Schemas["RecallType"] };
+  updateReferral: { Path: { ReferralNum: number }; Body: Schemas["ReferralChange"]; Answer: Schemas["Referral"] };
   updateRepeatChargeAmounts: { Body: { ProcCode: string; ChargeAmt: number; NewChargeAmt: number; SuperFamilyHead?: number | null; DateStartFrom?: string | null; Which?: "Enabled" | "Disabled" | "Both"; PreviewOnly?: boolean }; Answer: Schemas["RepeatChargeAmountsChanged"] };
   updateRxPat: { Path: { RxNum: number }; Body: Schemas["RxPatUpdate"]; Answer: Schemas["RxPat"] };
   updateSchedulingRelease: { Path: { ReleaseNum: number }; Body: Schemas["SchedulingReleaseUpdate"]; Answer: Schemas["SchedulingRelease"] };
@@ -1997,11 +2011,12 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createReactivation: ["POST", "/reactivations"],
   createRecallAppointment: ["POST", "/appointments/Recall"],
   createRecallType: ["POST", "/recalltypes"],
+  createReferral: ["POST", "/referrals"],
   createRxPat: ["POST", "/rxpats"],
   createSheets: ["POST", "/sheets/SaveNew"],
-  createStatementDocument: ["POST", "/statements/{StatementNum}/Document"],
   createSite: ["POST", "/sites"],
   createStateAbbr: ["POST", "/stateabbrs"],
+  createStatementDocument: ["POST", "/statements/{StatementNum}/Document"],
   createTask: ["POST", "/tasks"],
   createTaskAttachment: ["POST", "/taskattachments"],
   createTaskList: ["POST", "/tasklists"],
@@ -2069,11 +2084,12 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteProcedures: ["POST", "/procedurelogs/Remove"],
   deleteReactivation: ["DELETE", "/reactivations/{ReactivationNum}"],
   deleteRecallTypeRecalls: ["POST", "/recalltypes/{RecallTypeNum}/DeleteRecalls"],
+  deleteReferral: ["DELETE", "/referrals/{ReferralNum}"],
   deleteRxPat: ["DELETE", "/rxpats/{RxNum}"],
   deleteSheet: ["DELETE", "/sheets/{SheetNum}"],
-  deleteStatementDocument: ["POST", "/statements/{StatementNum}/DeleteDocument"],
   deleteSite: ["DELETE", "/sites/{SiteNum}"],
   deleteStateAbbr: ["DELETE", "/stateabbrs/{StateAbbrNum}"],
+  deleteStatementDocument: ["POST", "/statements/{StatementNum}/DeleteDocument"],
   deleteStatements: ["POST", "/statements/Delete"],
   deleteTask: ["DELETE", "/tasks/{TaskNum}"],
   deleteTaskAttachment: ["DELETE", "/taskattachments/{TaskAttachmentNum}"],
@@ -2223,6 +2239,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getRecordNames: ["POST", "/records/Names"],
   getRecordsForSheet: ["GET", "/patients/{PatNum}/RecordsForSheet"],
   getReferenceData: ["GET", "/referencedata"],
+  getReferral: ["GET", "/referrals/{ReferralNum}"],
+  getReferralWhole: ["GET", "/referrals/{ReferralNum}/Whole"],
   getReportRun: ["GET", "/reportruns/{RunId}"],
   getRxPat: ["GET", "/rxpats/{RxNum}"],
   getRxPatEdit: ["GET", "/rxpats/{RxNum}/EditData"],
@@ -2233,9 +2251,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getSheet: ["GET", "/sheets/{SheetNum}"],
   getSheetDefWhole: ["GET", "/sheetdefs/{SheetDefNum}/Whole"],
   getSheetWhole: ["GET", "/sheets/{SheetNum}/Whole"],
-  getStatement: ["GET", "/statements/{StatementNum}"],
   getSite: ["GET", "/sites/{SiteNum}"],
   getStateAbbr: ["GET", "/stateabbrs/{StateAbbrNum}"],
+  getStatement: ["GET", "/statements/{StatementNum}"],
   getStatementMailingDocument: ["GET", "/workflow/statementmailings/{MailingNum}/document"],
   getStatementRun: ["GET", "/workflow/statementruns/{RunNum}"],
   getStatementRunFile: ["GET", "/workflow/statementruns/{RunNum}/files/{FileNum}"],
@@ -2259,8 +2277,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getWorkflowJob: ["GET", "/workflow/jobs/{JobNum}"],
   getWorkflowSending: ["GET", "/workflow/sending"],
   getWorkflowTemplate: ["GET", "/workflow/templates/{TemplateNum}"],
-  groupImagesIntoMount: ["POST", "/mounts/Group"],
   getZipCode: ["GET", "/zipcodes/{ZipCodeNum}"],
+  groupImagesIntoMount: ["POST", "/mounts/Group"],
   groupProcMultiVisits: ["POST", "/procmultivisits/Group"],
   handleCommInboxContact: ["POST", "/comm/inbox/{ContactNum}/Handle"],
   hideUnusedFeeScheds: ["POST", "/feescheds/HideUnused"],
@@ -2349,6 +2367,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listReceivableAccounts: ["GET", "/accountmodules/Receivables"],
   listRecordUses: ["GET", "/patients/RecordUses"],
   listRecurringChargeHistory: ["GET", "/workflow/billingcharges/RecurringChargeHistory"],
+  listReferralClinicLinks: ["GET", "/referralcliniclinks"],
   listReportDefinitions: ["GET", "/reports"],
   listReportRunRows: ["GET", "/reportruns/{RunId}/Rows"],
   listRxAlertMatches: ["GET", "/rxdefs/{RxDefNum}/AlertMatches"],
@@ -2590,6 +2609,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateProcedures: ["POST", "/procedurelogs/EditAll"],
   updateReactivation: ["PUT", "/reactivations/{ReactivationNum}"],
   updateRecallType: ["PUT", "/recalltypes/{RecallTypeNum}"],
+  updateReferral: ["PUT", "/referrals/{ReferralNum}"],
   updateRepeatChargeAmounts: ["POST", "/repeatcharges/ChangeAmounts"],
   updateRxPat: ["PUT", "/rxpats/{RxNum}"],
   updateSchedulingRelease: ["PUT", "/scheduling/releases/{ReleaseNum}"],

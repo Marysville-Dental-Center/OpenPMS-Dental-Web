@@ -105,11 +105,12 @@ POST	/userods/CreateForProviders	createProviderUsers	save
 POST	/reactivations	createReactivation	save
 POST	/appointments/Recall	createRecallAppointment	save
 POST	/recalltypes	createRecallType	save
+POST	/referrals	createReferral	save
 POST	/rxpats	createRxPat	save
 POST	/sheets/SaveNew	createSheets	save
-POST	/statements/{StatementNum}/Document	createStatementDocument	save
 POST	/sites	createSite	save
 POST	/stateabbrs	createStateAbbr	save
+POST	/statements/{StatementNum}/Document	createStatementDocument	save
 POST	/tasks	createTask	save
 POST	/taskattachments	createTaskAttachment	save
 POST	/tasklists	createTaskList	save
@@ -177,11 +178,12 @@ DELETE	/procedurelogs/{ProcNum}/GroupNote	deleteProcedureGroupNote	save
 POST	/procedurelogs/Remove	deleteProcedures	save
 DELETE	/reactivations/{ReactivationNum}	deleteReactivation	save
 POST	/recalltypes/{RecallTypeNum}/DeleteRecalls	deleteRecallTypeRecalls	save
+DELETE	/referrals/{ReferralNum}	deleteReferral	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
 DELETE	/sheets/{SheetNum}	deleteSheet	save
-POST	/statements/{StatementNum}/DeleteDocument	deleteStatementDocument	save
 DELETE	/sites/{SiteNum}	deleteSite	save
 DELETE	/stateabbrs/{StateAbbrNum}	deleteStateAbbr	save
+POST	/statements/{StatementNum}/DeleteDocument	deleteStatementDocument	save
 POST	/statements/Delete	deleteStatements	save
 DELETE	/tasks/{TaskNum}	deleteTask	save
 DELETE	/taskattachments/{TaskAttachmentNum}	deleteTaskAttachment	save
@@ -331,6 +333,8 @@ GET	/audit/trail/Record	getRecordAuditTrail	read
 POST	/records/Names	getRecordNames	read
 GET	/patients/{PatNum}/RecordsForSheet	getRecordsForSheet	read
 GET	/referencedata	getReferenceData	read
+GET	/referrals/{ReferralNum}	getReferral	read
+GET	/referrals/{ReferralNum}/Whole	getReferralWhole	read
 GET	/reportruns/{RunId}	getReportRun	read
 GET	/rxpats/{RxNum}	getRxPat	read
 GET	/rxpats/{RxNum}/EditData	getRxPatEdit	read
@@ -341,9 +345,9 @@ GET	/settings/catalog	getSettingsCatalog	read
 GET	/sheets/{SheetNum}	getSheet	read
 GET	/sheetdefs/{SheetDefNum}/Whole	getSheetDefWhole	read
 GET	/sheets/{SheetNum}/Whole	getSheetWhole	read
-GET	/statements/{StatementNum}	getStatement	read
 GET	/sites/{SiteNum}	getSite	read
 GET	/stateabbrs/{StateAbbrNum}	getStateAbbr	read
+GET	/statements/{StatementNum}	getStatement	read
 GET	/workflow/statementmailings/{MailingNum}/document	getStatementMailingDocument	read
 GET	/workflow/statementruns/{RunNum}	getStatementRun	read
 GET	/workflow/statementruns/{RunNum}/files/{FileNum}	getStatementRunFile	read
@@ -367,8 +371,8 @@ GET	/workflow/calendar	getWorkflowCalendar	read
 GET	/workflow/jobs/{JobNum}	getWorkflowJob	read
 GET	/workflow/sending	getWorkflowSending	read
 GET	/workflow/templates/{TemplateNum}	getWorkflowTemplate	read
-POST	/mounts/Group	groupImagesIntoMount	save
 GET	/zipcodes/{ZipCodeNum}	getZipCode	read
+POST	/mounts/Group	groupImagesIntoMount	save
 POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
 POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
@@ -457,6 +461,7 @@ GET	/recalltypes	listRecallTypes	read
 GET	/accountmodules/Receivables	listReceivableAccounts	read
 GET	/patients/RecordUses	listRecordUses	read
 GET	/workflow/billingcharges/RecurringChargeHistory	listRecurringChargeHistory	read
+GET	/referralcliniclinks	listReferralClinicLinks	read
 GET	/reports	listReportDefinitions	read
 GET	/reportruns/{RunId}/Rows	listReportRunRows	read
 GET	/rxdefs/{RxDefNum}/AlertMatches	listRxAlertMatches	read
@@ -698,6 +703,7 @@ POST	/procedurelogs/{ProcNum}/GroupNote	updateProcedureGroupNote	save
 POST	/procedurelogs/EditAll	updateProcedures	save
 PUT	/reactivations/{ReactivationNum}	updateReactivation	save
 PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save
+PUT	/referrals/{ReferralNum}	updateReferral	save
 POST	/repeatcharges/ChangeAmounts	updateRepeatChargeAmounts	save
 PUT	/rxpats/{RxNum}	updateRxPat	save
 PUT	/scheduling/releases/{ReleaseNum}	updateSchedulingRelease	save
