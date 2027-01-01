@@ -88,7 +88,7 @@ export function ToSend({
   const { remove, settle } = useRowSaves(setWrong);
 
   const owner = useApi("getClaimsOwner", {}).data?.data;
-  const isElsewhere = Boolean(owner?.LegacyProgram || owner?.SendingOnly);
+  const isElsewhere = owner?.LegacyProgram ?? false;
   const nums = useMemo(() => new Set([...marked].map(Number)), [marked]);
   const chosen = chosenOf(shown, nums, "send");
   const count = countToSend(chosen, checks);

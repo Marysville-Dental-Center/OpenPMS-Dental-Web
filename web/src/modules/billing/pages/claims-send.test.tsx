@@ -76,13 +76,24 @@ test("marked claims go alone, and a claim that somebody else sent meanwhile is s
   await waitFor(() => expect(screen.queryByText("Demo, Ines")).toBeNull());
 });
 
-test("where the Windows app sends the claims, the button says so", async () => {
-  open(address, {
+// The table of `getClaimsOwner`: the first member says who sends. The second says only who keeps the claims where the program sends them.
+test.each([
+  { LegacyProgram: false, isOfProgram: false },
+  { LegacyProgram: false, SendingOnly: true, isOfProgram: false },
+  { LegacyProgram: true, SendingOnly: false, isOfProgram: true },
+  { LegacyProgram: true, SendingOnly: true, isOfProgram: true },
+])("the claims are sent here unless the Windows app sends them: %o", async ({ isOfProgram, ...owner }) => {
+  const { of } = open(address, {
     has,
-    instead: ({ name }) => (name === "GET /claims/Owner" ? { LegacyProgram: true, PreferenceExists: true } : undefined),
+    instead: ({ name }) => (name === "GET /claims/Owner" ? { ...owner, PreferenceExists: true } : undefined),
   });
   await list();
-  await screen.findByText(/^The claims are sent in the Windows app/);
+  await screen.findByText("Missing: SubscriberID");
+  await waitFor(() => expect(of("GET /claims/Owner")).toHaveLength(1));
+  const button = screen.getByRole("button", { name: "Send 11 E-Claims" });
+  if (isOfProgram) await screen.findByText(/^The claims are sent in the Windows app/);
+  await waitFor(() => expect(button.getAttribute("aria-disabled") === "true").toBe(isOfProgram));
+  expect(screen.queryAllByText(/^The claims are sent in the Windows app/).length > 0).toBe(isOfProgram);
 });
 
 test("the history shows what came back, and a claim goes back to waiting", async () => {
