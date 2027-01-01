@@ -94,6 +94,8 @@ POST	/diseasedefs	createDiseaseDef	save
 POST	/documents	createDocument	save
 POST	/ehramendments	createEhrAmendment	save
 POST	/ehrcareplans	createEhrCarePlan	save
+POST	/dunnings	createDunning	save
+POST	/ebills	createEbill	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
 POST	/ehrnotperformeds	createEhrNotPerformed	save
 POST	/emailmessages	createEmailMessage	save
@@ -115,6 +117,7 @@ POST	/operatories	createOperatory	save
 POST	/patfields	createPatField	save
 POST	/patrestrictions	createPatRestriction	save
 POST	/patients	createPatient	save
+POST	/payplantemplates	createPayPlanTemplate	save
 POST	/payortypes	createPayorType	save
 POST	/perioexams	createPerioExam	save
 POST	/appointments/Planned	createPlannedAppointment	save
@@ -182,6 +185,7 @@ DELETE	/ehramendments/{EhrAmendmentNum}	deleteEhrAmendment	save
 DELETE	/ehramendments/{EhrAmendmentNum}/File	deleteEhrAmendmentFile	save
 DELETE	/ehrcareplans/{EhrCarePlanNum}	deleteEhrCarePlan	save
 DELETE	/ehrlabs/{EhrLabNum}	deleteEhrLab	save
+DELETE	/dunnings/{DunningNum}	deleteDunning	save
 DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
 DELETE	/ehrnotperformeds/{EhrNotPerformedNum}	deleteEhrNotPerformed	save
 DELETE	/emailmessages/{EmailMessageNum}	deleteEmailMessage	save
@@ -211,6 +215,7 @@ POST	/securitylogs/DeleteOld	deleteOldSecurityLogs	save
 POST	/orthohardwares/Delete	deleteOrthoHardwares	save
 DELETE	/patfields/{PatFieldNum}	deletePatField	save
 DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
+DELETE	/payplantemplates/{PayPlanTemplateNum}	deletePayPlanTemplate	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending	deletePendingRecurringCharge	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
@@ -333,6 +338,8 @@ GET	/ehrlabs/{EhrLabNum}/Whole	getEhrLabWhole	read
 GET	/ehrmeasureevents/{EhrMeasureEventNum}	getEhrMeasureEvent	read
 GET	/ehrnotperformeds/{EhrNotPerformedNum}	getEhrNotPerformed	read
 GET	/ehrpatients/{PatNum}	getEhrPatient	read
+GET	/dunnings/{DunningNum}	getDunning	read
+GET	/ebills/{EbillNum}	getEbill	read
 GET	/emailattaches/{EmailAttachNum}/File	getEmailAttachFile	read
 GET	/emailmessages/{EmailMessageNum}	getEmailMessage	read
 GET	/employees/{EmployeeNum}	getEmployee	read
@@ -393,6 +400,7 @@ GET	/patplans/Summary	getPatientInsuranceSummary	read
 GET	/patients/{PatNum}/MergedInto	getPatientMergedInto	read
 GET	/patients/{PatNum}/Referrals	getPatientReferrals	read
 GET	/patients/Merge	getPatientsToMerge	read
+GET	/payplantemplates/{PayPlanTemplateNum}	getPayPlanTemplate	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/pharmacies/{PharmacyNum}/Whole	getPharmacyWhole	read
@@ -523,6 +531,7 @@ GET	/ehrlabimages	listEhrLabImages	read
 GET	/ehrlabs	listEhrLabs	read
 GET	/ehrmeasureevents	listEhrMeasureEvents	read
 GET	/ehrnotperformeds	listEhrNotPerformeds	read
+GET	/ebills	listEbills	read
 GET	/emailattaches	listEmailAttaches	read
 POST	/emailmessages/Contacts	listEmailContacts	read
 GET	/emailmessages	listEmailMessages	read
@@ -569,6 +578,7 @@ GET	/patrestrictions	listPatRestrictions	read
 POST	/patients/ForLabels	listPatientsForLabels	read
 GET	/patients/ForStatus	listPatientsForStatus	read
 GET	/payperiods	listPayPeriods	read
+GET	/payplantemplates	listPayPlanTemplates	read
 GET	/payments	listPayments	read
 GET	/payortypes	listPayorTypes	read
 GET	/pharmclinics	listPharmClinics	read
@@ -800,8 +810,10 @@ POST	/chartviews/SetOrder	setChartViewOrder	save
 POST	/claimpayments/{ClaimPaymentNum}/PaymentRows	setClaimPaymentRowOrder	save
 POST	/clinicprefs/Set	setClinicPrefs	save
 POST	/deflinks/Set	setDefLinks	save
+POST	/creditcards/DefaultProcedures	setDefaultCardProcedures	save
 POST	/definitions/SetOrder	setDefinitionOrder	save
 POST	/ehrlabs/{EhrLabNum}/Images	setEhrLabImages	save
+POST	/ebills/{EbillNum}/Credentials	setEbillCredentials	save
 POST	/emailmessages/{EmailMessageNum}/Attachments	setEmailMessageAttachments	save
 POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save
 POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
@@ -875,6 +887,8 @@ PUT	/diseasedefs/{DiseaseDefNum}	updateDiseaseDef	save
 PUT	/documents/{DocNum}	updateDocument	save
 PUT	/ehramendments/{EhrAmendmentNum}	updateEhrAmendment	save
 PUT	/ehrcareplans/{EhrCarePlanNum}	updateEhrCarePlan	save
+PUT	/dunnings/{DunningNum}	updateDunning	save
+PUT	/ebills/{EbillNum}	updateEbill	save
 PUT	/ehrmeasureevents/{EhrMeasureEventNum}	updateEhrMeasureEvent	save
 PUT	/ehrpatients/{PatNum}	updateEhrPatient	save
 PUT	/emailmessages/{EmailMessageNum}	updateEmailMessage	save
@@ -900,6 +914,7 @@ POST	/operatories/{OperatoryNum}/UpdateProviders	updateOperatoryAppointmentProvi
 PUT	/orthohardwares/{OrthoHardwareNum}	updateOrthoHardware	save
 PUT	/patfields/{PatFieldNum}	updatePatField	save
 PUT	/patients/{PatNum}	updatePatient	save
+PUT	/payplantemplates/{PayPlanTemplateNum}	updatePayPlanTemplate	save
 PUT	/payortypes/{PayorTypeNum}	updatePayorType	save
 PUT	/perioexams/{PerioExamNum}	updatePerioExam	save
 PUT	/popups/{PopupNum}	updatePopup	save

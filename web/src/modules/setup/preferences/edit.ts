@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What was changed on the pages of Preferences and isn't saved yet. All pages together are saved at once, as the window does it, and only
 // what was changed goes to the server, each with what stood there before.
+import { accountPages } from "../account/pages";
 import { practicePage } from "../practice/page";
 import { reminderPages } from "../reminders/pages";
 import { noLanguage, pages, securityPage } from "./pages";
-import { faultOf, type Group, isOn, isSame, minutesOf, type Page, type Row, type See, words } from "./rows";
+import { faultOf, type Group, isOn, isSame, marksIn, minutesOf, type Page, type Row, type See, words } from "./rows";
 
 export interface Change {
   value: string;
@@ -19,7 +20,9 @@ const rowsOfPage = ({ groups }: Page): readonly Row[] =>
 const hidden = [words(noLanguage, "Indicator that patient has no specified language")];
 const byName = new Map(
   [
-    ...[...pages, securityPage, practicePage, ...reminderPages.map(({ page }) => page)].flatMap(rowsOfPage),
+    ...[...pages, securityPage, practicePage, ...[...reminderPages, ...accountPages].map(({ page }) => page)].flatMap(
+      rowsOfPage,
+    ),
     ...hidden,
   ].map((row) => [row.name, row]),
 );
@@ -55,13 +58,18 @@ export function faultsOf(draft: Draft, see: See): Readonly<Record<string, string
     const fault = row && (row.isShown?.(see) ?? true) ? faultOf(row, value, see) : null;
     if (fault) faults[name] = fault;
   }
-  // These depend on a box beside them: turning it on needs a time.
+  // These depend on what is chosen beside them: turning it on needs a time, or a folder.
   for (const [box, name] of [
     ["RecurringChargesAutomatedEnabled", "RecurringChargesAutomatedTime"],
     ["RepeatingChargesAutomated", "RepeatingChargesAutomatedTime"],
+    ["BillingUseElectronic", "BillingElectStmtUploadURL"],
+    ["BillingUseElectronic", "BillingElectStmtOutputPathPos"],
+    ["BillingUseElectronic", "BillingElectStmtOutputPathClaimX"],
+    ["BillingUseElectronic", "BillingElectStmtOutputPathEds"],
   ] as const) {
     const row = rowOf(name);
-    const fault = draft[box] && row ? faultOf(row, see.now(name), see) : null;
+    const isNeeded = draft[box] && row && (row.isShown?.(see) ?? true);
+    const fault = isNeeded ? faultOf(row, see.now(name), see) : null;
     if (fault) faults[name] = fault;
   }
   return faults;
@@ -140,6 +148,13 @@ export function wordsOf(row: Row, value: string, nameOf: (row: Row, value: strin
       return isOn(row, value) ? "on" : "off";
     case "choice":
       return row.choices.find(([one]) => isSame(row, one, value))?.[1] ?? (value || "nothing");
+    case "marks":
+      return (
+        row.choices
+          .filter(([one]) => marksIn(row, value).includes(one))
+          .map(([, text]) => text)
+          .join(", ") || "none"
+      );
     case "text":
       return row.isLong ? "another text" : value || "blank";
     default:

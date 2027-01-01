@@ -5,30 +5,18 @@ import { type Lists, prefOf, useLists } from "../../../app/lists";
 import { useSave } from "../../../app/saving";
 import { Card } from "../../../ui/Card";
 import { ChoiceField, NoteField, TextField } from "../../../ui/Field";
-import { Loading } from "../../../ui/States";
-import { faultText, useListsAgain, useSaid } from "../asking";
-import { groupsShown } from "../preferences/edit";
+import { useListsAgain, useSaid } from "../asking";
 import { languageName, languagesIn } from "../preferences/languages";
 import type { Page, Row } from "../preferences/rows";
-import { Changed, Groups } from "../preferences/Settings";
-import { usePreferences } from "../preferences/usePreferences";
+import { SettingsPage } from "../preferences/SettingsPage";
 import styles from "../Setup.module.css";
 import { confirmationPage, reactivationPage, recallPage, translated } from "./pages";
 
 function Reminders({ page }: { page: Page }) {
-  const settings = usePreferences("Setup");
-  if (!settings.lists) return settings.error ? <p role="alert">{faultText(settings.error)}</p> : <Loading />;
   return (
-    <>
-      <div>
-        <h2>{page.title}</h2>
-        <p className={styles.quiet}>{`Setup > Appointments > ${page.title}`}</p>
-        {settings.isLocked && <p className={styles.quiet}>You may look at it only.</p>}
-      </div>
-      <Groups groups={groupsShown(page, settings.see)} settings={settings} />
-      {page === recallPage && <Translations readOnly={settings.isLocked} />}
-      <Changed settings={settings} />
-    </>
+    <SettingsPage page={page} where="Setup > Appointments">
+      {({ isLocked }) => page === recallPage && <Translations readOnly={isLocked} />}
+    </SettingsPage>
   );
 }
 export const Recall = () => <Reminders page={recallPage} />;

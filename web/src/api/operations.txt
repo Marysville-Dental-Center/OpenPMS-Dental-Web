@@ -94,6 +94,8 @@ createDiseaseDef
 createDocument
 createEhrAmendment
 createEhrCarePlan
+createDunning
+createEbill
 createEhrMeasureEvent
 createEhrNotPerformed
 createEmailMessage
@@ -115,6 +117,7 @@ createOperatory
 createPatField
 createPatRestriction
 createPatient
+createPayPlanTemplate
 createPayorType
 createPerioExam
 createPlannedAppointment
@@ -182,6 +185,7 @@ deleteEhrAmendment
 deleteEhrAmendmentFile
 deleteEhrCarePlan
 deleteEhrLab
+deleteDunning
 deleteEhrMeasureEvent
 deleteEhrNotPerformed
 deleteEmailMessage
@@ -211,6 +215,7 @@ deleteOldSecurityLogs
 deleteOrthoHardwares
 deletePatField
 deletePatRestriction
+deletePayPlanTemplate
 deletePayorType
 deletePendingRecurringCharge
 deletePerioExam
@@ -333,6 +338,8 @@ getEhrLabWhole
 getEhrMeasureEvent
 getEhrNotPerformed
 getEhrPatient
+getDunning
+getEbill
 getEmailAttachFile
 getEmailMessage
 getEmployee
@@ -393,6 +400,7 @@ getPatientInsuranceSummary
 getPatientMergedInto
 getPatientReferrals
 getPatientsToMerge
+getPayPlanTemplate
 getPayorType
 getPerioChart
 getPharmacyWhole
@@ -523,6 +531,7 @@ listEhrLabImages
 listEhrLabs
 listEhrMeasureEvents
 listEhrNotPerformeds
+listEbills
 listEmailAttaches
 listEmailContacts
 listEmailMessages
@@ -569,6 +578,7 @@ listPatRestrictions
 listPatientsForLabels
 listPatientsForStatus
 listPayPeriods
+listPayPlanTemplates
 listPayments
 listPayorTypes
 listPharmClinics
@@ -800,8 +810,10 @@ setChartViewOrder
 setClaimPaymentRowOrder
 setClinicPrefs
 setDefLinks
+setDefaultCardProcedures
 setDefinitionOrder
 setEhrLabImages
+setEbillCredentials
 setEmailMessageAttachments
 setFamilyBillingType
 setImageCategoryShownForClaimAttach
@@ -875,6 +887,8 @@ updateDiseaseDef
 updateDocument
 updateEhrAmendment
 updateEhrCarePlan
+updateDunning
+updateEbill
 updateEhrMeasureEvent
 updateEhrPatient
 updateEmailMessage
@@ -900,6 +914,7 @@ updateOperatoryAppointmentProviders
 updateOrthoHardware
 updatePatField
 updatePatient
+updatePayPlanTemplate
 updatePayorType
 updatePerioExam
 updatePopup

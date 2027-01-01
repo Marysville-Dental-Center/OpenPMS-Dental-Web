@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What stands in Setup, Lists and Tools, from the old menus (docs/parity.md), and finding in it by any word, old or new.
-import { addressFor, allPlaces, isBuilt, menuOf, type OldEntry } from "../../app/places";
+import { addressFor, allPlaces, isBuilt, menuOf, type OldEntry, slug } from "../../app/places";
+import { accountPages } from "./account/pages";
 import { categories } from "./categories";
 import { addressOf } from "./definitions";
 import { practicePage } from "./practice/page";
@@ -34,6 +35,13 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
     "recall-types",
   ],
   "setup-manage": ["automation"],
+  "setup-account": [
+    "allocations",
+    "default-cc-procedures",
+    "dunning-messages",
+    "electronic-billing",
+    "pay-plan-templates",
+  ],
   "setup-chart": ["auto-codes", "code-groups", "procedure-buttons"],
 };
 
@@ -58,6 +66,26 @@ const partOf: Readonly<Record<string, string>> = {
   "Zip Codes": "/lists/places?view=zip-codes",
 };
 
+/** Windows that were opened from another one, and stand here beside their like. */
+const beside: Readonly<Record<string, readonly Entry[]>> = {
+  Account: [
+    ...["Dunning Messages", "Electronic Billing"].map((name) => ({
+      name,
+      area: "Account",
+      address: `/setup/account/${slug(name)}`,
+      elsewhere: null,
+      isBuilt: true,
+    })),
+    {
+      name: "Billing Defaults",
+      area: "Account",
+      address: "/billing/statements",
+      elsewhere: "Billing",
+      isBuilt: isBuilt("billing"),
+    },
+  ],
+};
+
 const entryOf = (part: Part, area: string, entry: OldEntry): Entry => ({
   name: entry.name,
   area,
@@ -70,7 +98,7 @@ const entryOf = (part: Part, area: string, entry: OldEntry): Entry => ({
 export function groupsOf(part: Part): readonly { title: string; entries: readonly Entry[] }[] {
   return menuOf(part).parts.map(({ title, entries }) => {
     const area = part === "Setup" ? (plainly[title] ?? title) : title === "General" ? part : title;
-    return { title: area, entries: entries.map((entry) => entryOf(part, area, entry)) };
+    return { title: area, entries: [...entries.map((entry) => entryOf(part, area, entry)), ...(beside[area] ?? [])] };
   });
 }
 
@@ -120,6 +148,7 @@ const settings: readonly Found[] = [
   },
   { page: practicePage, where: "Setup > Practice", address: "/setup/practice" },
   ...reminderPages.map(({ page, address }) => ({ page, where: `Setup > Appointments > ${page.title}`, address })),
+  ...accountPages.map(({ page, address }) => ({ page, where: `Setup > Account > ${page.name}`, address })),
 ].flatMap(({ page, where, address }) =>
   page.groups.flatMap(({ title, rows }) =>
     rows.flatMap((row) =>

@@ -5,7 +5,7 @@ import { useApi } from "../../../app/data";
 import { defsOf, type Lists, useLists } from "../../../app/lists";
 import { Button } from "../../../ui/Button";
 import { ColorField } from "../../../ui/ColorField";
-import { ChoiceField, NoteField, SwitchField, TextField } from "../../../ui/Field";
+import { CheckField, ChoiceField, NoteField, RadioField, SwitchField, TextField } from "../../../ui/Field";
 import { PickField, PickManyField } from "../../../ui/PickField";
 import { TimeField } from "../../../ui/TimeField";
 import { CodesField } from "../CodesField";
@@ -15,7 +15,18 @@ import { dayIn } from "./day";
 import { wordsOf } from "./edit";
 import { allLanguages, isOwnWord, languageName, languagesIn } from "./languages";
 import styles from "./Preferences.module.css";
-import { isOn, isSame, minutesOf, phoneShown, phoneStored, type Row, shownOf, storedOf, timeValue } from "./rows";
+import {
+  isOn,
+  isSame,
+  marksIn,
+  minutesOf,
+  phoneShown,
+  phoneStored,
+  type Row,
+  shownOf,
+  storedOf,
+  timeValue,
+} from "./rows";
 
 export type Practice = Lists<"Defs" | "Providers" | "ProcedureCodes" | "RecallTypes">;
 
@@ -52,6 +63,8 @@ const isBlock = (row: Row): boolean =>
   row.kind === "languages" ||
   row.kind === "scale" ||
   row.kind === "span" ||
+  row.kind === "marks" ||
+  (row.kind === "choice" && Boolean(row.isOpen)) ||
   (row.kind === "text" && Boolean(row.isLong));
 
 /** The record that a number means. */
@@ -130,6 +143,15 @@ function Control({
         />
       );
     case "choice":
+      if (row.isOpen)
+        return (
+          <RadioField
+            label={row.text}
+            value={row.choices.find(([one]) => isSame(row, one, value))?.[0] ?? null}
+            choices={row.choices.map(([one, text]) => ({ value: one, text, why }))}
+            onChange={onChange}
+          />
+        );
       return (
         <ChoiceField
           {...common}
@@ -139,6 +161,31 @@ function Control({
           onChange={onChange}
         />
       );
+    case "marks": {
+      const now = marksIn(row, value);
+      return (
+        <fieldset className={styles.marks}>
+          <legend>{row.text}</legend>
+          {row.choices.map(([one, text]) => (
+            <CheckField
+              key={one}
+              label={text}
+              checked={now.includes(one)}
+              readOnly={common.readOnly}
+              onChange={(isOn) =>
+                onChange(
+                  row.choices
+                    .map(([other]) => other)
+                    .filter((other) => (other === one ? isOn : now.includes(other)))
+                    .join(","),
+                )
+              }
+            />
+          ))}
+          {hint && <p className={styles.hint}>{hint}</p>}
+        </fieldset>
+      );
+    }
     case "number":
       return (
         <TextField

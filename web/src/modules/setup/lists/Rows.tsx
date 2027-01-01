@@ -30,6 +30,8 @@ export interface Form<Row, Draft> {
 
 export interface RowsProps<Row, Draft extends object> {
   title: string;
+  /** In which menu: "Lists" without it. */
+  where?: string;
   /** "contact" */
   one: string;
   about?: string | undefined;
@@ -52,10 +54,10 @@ export interface RowsProps<Row, Draft extends object> {
   panelOf?: (row: Row | undefined, remove: () => Promise<string | null | undefined>) => ReactNode;
   /** Names are changed in the list itself; the panel is only for a new one. */
   isInPlace?: boolean;
-  /** Nothing when it is gone, otherwise why it isn't. */
-  remove: (row: Row) => Promise<string | null>;
-  /** What else can be done with a row, before Delete. */
+  /** Before Delete, in the menu of a row. */
   menuOf?: (row: Row) => MenuEntries;
+  /** Nothing when it is gone, otherwise why it isn't. Left out where one is only hidden. */
+  remove?: (row: Row) => Promise<string | null>;
   /** The keys in their new order, where the list has one of its own. Only while all rows are in view. */
   onOrder?: ((keys: readonly number[]) => void) | undefined;
   /** What one should know before it is deleted. */
@@ -82,7 +84,7 @@ export function Rows<Row, Draft extends object>(props: RowsProps<Row, Draft>) {
   const shown = isWhole ? found : found.slice(0, many);
   const remove = async (row: Row): Promise<string | null | undefined> => {
     const question = { title: `Delete this ${one}?`, text: [nameOf(row), props.removeText].filter(Boolean).join(". ") };
-    return (await ask({ ...question, yes: "Delete", isDanger: true })) ? props.remove(row) : undefined;
+    return (await ask({ ...question, yes: "Delete", isDanger: true })) ? props.remove?.(row) : undefined;
   };
   const edit = (row?: Row) => {
     const erase = async () => (row ? remove(row) : undefined);
@@ -90,12 +92,14 @@ export function Rows<Row, Draft extends object>(props: RowsProps<Row, Draft>) {
     const key = row ? rowKey(row) : 0;
     if (own) void open(<Fragment key={key}>{own}</Fragment>);
     else if (form)
-      void open(<RowPanel key={key} {...{ one, row, form, readOnly }} remove={row && erase} onClose={close} />);
+      void open(
+        <RowPanel key={key} {...{ one, row, form, readOnly }} remove={row && props.remove && erase} onClose={close} />,
+      );
   };
   return (
     <ListPage
       {...{ title, about, error, onRetry, allowed }}
-      where="Lists"
+      where={props.where ?? "Lists"}
       isReady={rows !== undefined}
       onAdd={() => edit()}
       actions={props.actions}
@@ -122,15 +126,21 @@ export function Rows<Row, Draft extends object>(props: RowsProps<Row, Draft>) {
           onOrder={
             found.length === rows?.length && shown.length === found.length && !readOnly ? props.onOrder : undefined
           }
-          menu={(row) => [
-            ...(props.menuOf?.(row) ?? []),
-            {
-              text: "Delete",
-              isDanger: true,
-              ...allowedDelete,
-              onSelect: () => void remove(row).then((wrong) => wrong !== undefined && setFault(wrong)),
-            },
-          ]}
+          {...((props.remove || props.menuOf) && {
+            menu: (row: Row) => [
+              ...(props.menuOf?.(row) ?? []),
+              ...(props.remove
+                ? [
+                    {
+                      text: "Delete",
+                      isDanger: true,
+                      ...allowedDelete,
+                      onSelect: () => void remove(row).then((wrong) => wrong !== undefined && setFault(wrong)),
+                    },
+                  ]
+                : []),
+            ],
+          })}
         />
       )}
       {shown.length < found.length && (

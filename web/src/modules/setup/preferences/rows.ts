@@ -38,7 +38,10 @@ export type Row =
       /** Other settings that change with it. */
       also?: (isOn: boolean) => Readonly<Record<string, string>>;
     })
-  | (Common & { kind: "choice"; choices: readonly (readonly [value: string, text: string])[] })
+  /** `isOpen`: all of them stand there, as each needs a few words. */
+  | (Common & { kind: "choice"; choices: readonly (readonly [value: string, text: string])[]; isOpen?: boolean })
+  /** Any of a few words, stored with commas between them in this order. */
+  | (Common & { kind: "marks"; choices: readonly (readonly [value: string, text: string])[] })
   /** `add`: so much more is shown than is stored. `blank`: what is stored when nothing stands there. */
   | (Common & { kind: "number"; min: number; max: number; add?: number; blank?: string; decimals?: number })
   /** `isLong`: as wide as the card, with so many lines. With one of them it is one line of text. */
@@ -206,6 +209,11 @@ export function isSame(row: Row, one: string, other: string): boolean {
 export const minutesOf = (value: string): number | null => timeFrom(value.replace(" ", "T"));
 export const timeValue = (row: Extract<Row, { kind: "time" }>, minutes: number | null, today: string): string =>
   minutes === null ? "" : `${row.day ?? today} ${timeTo(minutes)}`;
+
+export const marksIn = (row: Extract<Row, { kind: "marks" }>, value: string): readonly string[] => {
+  const words = value.split(",").map((one) => one.trim());
+  return row.choices.map(([one]) => one).filter((one) => words.includes(one));
+};
 
 const invalid = "Please fix data entry errors first.";
 

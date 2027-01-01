@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up settings of a practice that nobody has, for `npm run pretend` and for the tests. It keeps what one changes as long as it runs.
 
+import { makeAccount } from "./account.mjs";
 import { makeChart } from "./chart.mjs";
 import { makeClinical } from "./clinical.mjs";
 import { makeClinics } from "./clinics.mjs";
@@ -105,6 +106,22 @@ export function makeSetup() {
       RecallTypeSpecialChildProphy: "92",
       RecallTypeSpecialPerio: "0",
       RecallAgeAdult: "13",
+      RigorousAccounting: "1",
+      RigorousAdjustments: "1",
+      PrePayAllowedForTpProcs: "0",
+      TpPrePayIsNonRefundable: "0",
+      TpUnearnedType: "4272",
+      PrepaymentUnearnedType: "4271",
+      ShowIncomeTransferManager: "1",
+      ClaimPayByTotalSplitsAuto: "1",
+      AdjustmentsOffsetEachOther: "1",
+      IncomeTransfersMadeUponClaimReceived: "0",
+      DefaultCCProcs: "EX501,EX502",
+      BillingUseElectronic: "1",
+      BillingElectVendorId: "EX-01",
+      BillingElectVendorPMSCode: "EX-02",
+      BillingElectCreditCardChoices: "MC,V",
+      BillingElectStmtUploadURL: "https://example.com/upload",
     }).map(([PrefName, ValueString], at) => ({
       PrefNum: 8800 + at,
       PrefName,
@@ -346,6 +363,7 @@ export function makeSetup() {
     ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),
     ...makeClinical({ lists, refuse, check, touch, table }),
+    ...makeAccount({ lists, table }),
     ...makeSmall({ lists, refuse, check, touch, table, etagAt }),
     ...makeChart({ lists, refuse, check, touch, table }),
     ...makeFees({ lists, refuse, check, touch, table }),
