@@ -159,7 +159,7 @@ function Preview({ file: { name, members, plans, matches }, onClose }: { file: F
 
   const start = async () => {
     setWrong(null);
-    const { doesDrop, createsPatients, createsEmployers } = choices;
+    const { doesDrop, createsPatients } = choices;
     const isNew = unknown > 0 && createsPatients;
     try {
       const done = await run(shown, chosen, choices, () =>
@@ -180,10 +180,12 @@ function Preview({ file: { name, members, plans, matches }, onClose }: { file: F
           // The choices are kept for the next file. Refused, the import goes on all the same.
           if (isSure && prefs) {
             const Items = [
-              ["Ins834DropExistingPatPlans", doesDrop] as const,
-              ["Ins834IsPatientCreate", createsPatients] as const,
-              ["Ins834IsEmployerCreate", createsEmployers] as const,
+              ["Ins834DropExistingPatPlans", given.doesDrop] as const,
+              ["Ins834IsPatientCreate", given.createsPatients] as const,
+              ["Ins834IsEmployerCreate", given.createsEmployers] as const,
             ].flatMap(([PrefName, is]) => {
+              // Only what somebody ticked here: another computer may have another last choice by now.
+              if (is === undefined) return [];
               const old = prefs.find((one) => one.PrefName === PrefName)?.ValueString ?? null;
               const ValueString = is ? "1" : "0";
               return old === ValueString ? [] : [{ PrefName, ValueString, ValueOld: old }];

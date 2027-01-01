@@ -161,9 +161,20 @@ export function Chart() {
                   icon: "lock",
                   ...missing("SecurityAdmin"),
                   onSelect: () =>
-                    void open(<LockPanel lock={lock} onDone={() => me.refetch()} onClose={close} />, {
-                      name: "accounting lock",
-                    }),
+                    void open(
+                      <LockPanel
+                        lock={lock}
+                        readLock={async () => {
+                          const { data } = await me.refetch();
+                          return data && (data.data.Locks?.AccountingLockDate ?? null);
+                        }}
+                        onDone={() => me.refetch()}
+                        onClose={close}
+                      />,
+                      {
+                        name: "accounting lock",
+                      },
+                    ),
                 },
                 "line",
                 {

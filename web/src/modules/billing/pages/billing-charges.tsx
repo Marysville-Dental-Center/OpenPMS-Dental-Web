@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Charges: finance and billing charges, late charges, and repeating charges, each with its run (docs/pages/billing-charges.md).
+
 import { useEffect, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
+import { useLists } from "../../../app/lists";
 import { useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -14,6 +16,7 @@ import { shortDate, useToday } from "../../../ui/dates";
 import { Segments } from "../../../ui/Segments";
 import { Loading } from "../../../ui/States";
 import { useWrongFields } from "../../../ui/wrong";
+import { useAsDefault } from "../asDefault";
 import styles from "../Billing.module.css";
 import { Finance, useFinanceForm } from "../charges/Finance";
 import * as forms from "../charges/forms";
@@ -55,6 +58,7 @@ function Charges({ words }: { words: Words }) {
 
   const [finance, setFinance] = useFinanceForm(words);
   const [late, setLate] = useLateForm(words);
+  const lateDefaults = useAsDefault(useLists("Prefs").lists?.Prefs);
   const fields = useWrongFields();
   const [runsAging, setRunsAging] = useState(() => words.isOn("RepeatingChargesRunAging"));
   const aging = useAging(() => {}, { isOn: view !== "repeating" && !setupOff.needs });
@@ -218,7 +222,7 @@ function Charges({ words }: { words: Words }) {
       ) : (
         <div className={styles.sides}>
           {view === "late" ? (
-            <Late words={words} form={late} onChange={setLate} />
+            <Late words={words} form={late} defaults={lateDefaults} onChange={setLate} />
           ) : (
             <Finance words={words} form={finance} onChange={setFinance} />
           )}

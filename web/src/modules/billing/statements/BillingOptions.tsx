@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Billing Options: whose statements are made, and what stands on them.
+
 import { useMemo, useState } from "react";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
@@ -17,6 +18,7 @@ import { PickManyField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
 import { Loading } from "../../../ui/States";
 import { ifRead, useWrongFields } from "../../../ui/wrong";
+import { useAsDefault } from "../asDefault";
 import styles from "../Billing.module.css";
 import { Table } from "../eras/EraClaimDetails";
 import type { Words } from "../lists";
@@ -56,6 +58,12 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
   const [wrong, setWrong] = useState<string | null>(null);
   const [isCreating, setCreating] = useState(false);
   const { save } = useSave("createBillingStatements");
+  const ownOf = (clinics: readonly number[]) => {
+    const only = rules.defaultsOf(clinics);
+    return only ? lists.ClinicPrefs.filter((one) => one.ClinicNum === only) : undefined;
+  };
+  const practiceDefaults = useAsDefault(lists.Prefs);
+  const clinicDefaults = useAsDefault(ownOf(options.clinics));
   const savePractice = useSave("savePreferences").save;
   const saveClinic = useSave("setClinicPrefs").save;
   const tell = useTell();
@@ -67,10 +75,19 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
   const choose = (clinics: readonly number[]) => {
     const pref = rules.prefOfClinic(words.pref, lists.ClinicPrefs, clinics);
     set({ ...rules.filterFrom(pref, known), clinics, isByClinic: options.isByClinic && clinics.length > 1 });
+    practiceDefaults.restart(lists.Prefs);
+    clinicDefaults.restart(ownOf(clinics) ?? []);
   };
   const openDefaults = () => {
-    const onSaved = (stored: Stored) =>
+    const onSaved = (stored: Stored) => {
+      const rows = (values: Readonly<Record<string, string | undefined>> = {}) =>
+        Object.entries(values).flatMap(([PrefName, ValueString]) =>
+          ValueString === undefined ? [] : [{ PrefName, ValueString }],
+        );
+      practiceDefaults.take(rows(stored.prefs));
+      clinicDefaults.take(rows(stored.clinics.get(options.clinics[0] ?? 0)));
       setOptions((now) => rules.withDefaults(now, prefOfStored(stored, now.clinics), today));
+    };
     void open(<Defaults words={words} onSaved={onSaved} />, { name: "defaults" });
   };
   const create = async () => {
@@ -101,14 +118,11 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
     setFault(found);
     setWrong(null);
     if (found) return;
-    const own = ClinicNum ? lists.ClinicPrefs.filter((one) => one.ClinicNum === ClinicNum) : undefined;
-    const Items = rules.defaultsToSave(options, lists.Prefs, own);
-    if (Items.length > 0) {
-      const saved = ClinicNum
-        ? await saveClinic({ Body: { ClinicNum, Items } })
-        : await savePractice({ Body: { Items } });
-      if (!saved.ok) return setWrong(wordsFor(saved.error));
-    }
+    const changed = rules.defaultsToSave(options, practiceDefaults.begun, ClinicNum ? clinicDefaults.begun : undefined);
+    const saved = ClinicNum
+      ? await clinicDefaults.send(changed, (Items) => saveClinic({ Body: { ClinicNum, Items } }))
+      : await practiceDefaults.send(changed, (Items) => savePractice({ Body: { Items } }));
+    if (saved && !saved.ok) return setWrong(wordsFor(saved.error));
     tell({ kind: "done", text: "Settings saved." });
   };
   const check = (

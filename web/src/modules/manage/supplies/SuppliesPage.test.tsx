@@ -100,6 +100,23 @@ test("the stock of a supply: lots, movements, and an adjustment with its reason"
   expect(of("POST /supplies/31/Adjust")[0]?.body).toEqual({ Quantity: -1, Reason: "Broken" });
 });
 
+test("a lot that a colleague has changed meanwhile: only mine is sent, and theirs comes in", async () => {
+  const { of, store } = openAt("/supplies", { has });
+  await openRow("Composite A2, 10 capsules");
+  fireEvent.click((await panel("Supply")).getByRole("button", { name: "Stock..." }));
+  const stock = await panel("Supply Stock", "Adjust");
+  fireEvent.click(stock.getByRole("button", { name: "Edit lot A101" }));
+  fireEvent.change(field(stock, "Lot number"), { target: { value: "B7" } });
+  Object.assign(store.lots.find((one) => one.LotNumber === "A101") ?? {}, { DateExpiry: "2029-05-31" });
+  const save = () => fireEvent.click(stock.getByRole("button", { name: "Save lot" }));
+  save();
+  await stock.findByText(/Someone else changed this just now/);
+  expect(field(stock, /Expiry date/)).toHaveProperty("value", "05/31/2029");
+  save();
+  await waitFor(() => expect(stock.queryByRole("button", { name: "Save lot" })).toBeNull());
+  expect(of("PUT /supplylots/2").map((one) => one.body)).toEqual([{ LotNumber: "B7" }, { LotNumber: "B7" }]);
+});
+
 test("what runs low is noted by anybody, and changed", async () => {
   const { of, asked } = openAt("/supplies", { has: [] });
   const needed = within(await screen.findByRole("region", { name: "Supplies Needed" }));

@@ -73,6 +73,28 @@ test("of a stored slip the payments stay, and its text may change", async () => 
   expect(saved?.headers.get("If-Match")).toBe('"1"');
 });
 
+test("a colleague saves the same slip meanwhile: nothing typed is lost, and nothing of theirs is written over unseen", async () => {
+  let theirs: object | null = null;
+  const { of } = open("/deposits?deposit=30", {
+    has,
+    instead: ({ name, headers }) => {
+      if (name === "GET /deposits/30/Whole" && theirs) return theirs;
+      if (name === "POST /deposits/Save" && theirs && headers.get("If-Match") === '"1"')
+        throw new Refusal(412, "changed_elsewhere", "Changed");
+      return undefined;
+    },
+  });
+  const card = await slip("Deposit Slip");
+  const memo = within(card).getByLabelText("Memo");
+  fireEvent.change(memo, { target: { value: "Two bags" } });
+  const Deposit = { DepositNum: 30, DateDeposit: "2026-12-24", Amount: 920, Batch: "77", Memo: "Theirs" };
+  theirs = { Deposit, Payments: [], ClaimPayments: [], People: [], IsDraft: false };
+  press("Save", card);
+  await waitFor(() => expect(within(card).getByLabelText("Batch #")).toHaveProperty("value", "77"));
+  expect(memo).toHaveProperty("value", "Two bags");
+  expect(of("POST /deposits/Save")[0]?.headers.get("If-Match")).toBe('"1"');
+});
+
 test("a deleted slip leaves the list", async () => {
   const { of } = open("/deposits?deposit=30", { has });
   const card = await slip("Deposit Slip");

@@ -42,6 +42,20 @@ export const isChanged = (mine: Draft, before: Draft): boolean =>
   mine.isLocked !== before.isLocked ||
   !areSame(mine.cleared, before.cleared);
 
+/** What others have saved meanwhile, with what this person changed over it. An entry that is gone, or that isn't free any more, can't be cleared. */
+export const mergedDraft = (before: Draft, mine: Draft, now: Draft, entries: ReadonlySet<number>): Draft => {
+  const cleared = new Set(now.cleared);
+  for (const num of mine.cleared) if (!before.cleared.has(num) && entries.has(num)) cleared.add(num);
+  for (const num of before.cleared) if (!mine.cleared.has(num)) cleared.delete(num);
+  return {
+    date: mine.date === before.date ? now.date : mine.date,
+    start: mine.start === before.start ? now.start : mine.start,
+    end: mine.end === before.end ? now.end : mine.end,
+    isLocked: mine.isLocked === before.isLocked ? now.isLocked : mine.isLocked,
+    cleared,
+  };
+};
+
 export const bodyOf = (
   mine: Draft,
   before: Draft,

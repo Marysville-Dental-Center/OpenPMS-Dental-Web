@@ -201,6 +201,40 @@ test("an entry that somebody else has cleared meanwhile: the entries are read ag
   expect((edit.getByRole("checkbox", { name: /2072/ }) as HTMLInputElement).checked).toBe(true);
 });
 
+test("a colleague has changed the same reconcile: theirs comes in, mine stays beside it, and nothing is unlocked unseen", async () => {
+  const { accounting, of } = openAt("/accounting?account=1", { has });
+  const [one] = accounting.reconciles;
+  Object.assign(one ?? {}, { IsLocked: false });
+  await rowOf("Sample bite", history);
+  press(body(), "Reconcile");
+  await panel("Reconciles", "Add");
+  await openRow("5,200.00", "Reconciles");
+  const edit = await panel("Edit Reconcile");
+  type(edit, "Ending Balance", "5300");
+  Object.assign(one ?? {}, { StartingBal: 100 });
+  press(edit, "Save");
+  await waitFor(() => expect(edit.getByLabelText("Starting Balance")).toHaveProperty("value", "100.00"));
+  expect(edit.getByLabelText("Ending Balance")).toHaveProperty("value", "5,300.00");
+  press(edit, "Save");
+  await screen.findByText("The reconcile is saved.");
+  expect(of("POST /reconciles/Save").at(-1)?.body).toMatchObject({ StartingBal: 100, EndingBal: 5300 });
+});
+
+test("the lock date: a colleague's is said before it is written over, and none is sent unchanged", async () => {
+  const { accounting, of } = openAt("/accounting", { has });
+  await rowOf("Checking Account", assets);
+  await fromMenu("Lock");
+  const lock = await panel("Lock Accounting");
+  type(lock, "Lock Date", "12/31/2026");
+  accounting.routes["POST /transactions/LockDate"]?.({ body: { DateLock: "2026-11-30" } } as never);
+  press(lock, "Save");
+  await lock.findByText(/Someone else changed this just now\. Stored now: 11\/30\/2026/);
+  expect(of("POST /transactions/LockDate")).toHaveLength(0);
+  press(lock, "Save");
+  await isPanelGone();
+  expect(of("POST /transactions/LockDate").map((one) => one.body)).toEqual([{ DateLock: "2026-12-31" }]);
+});
+
 test("an account gets another name after a question, and one with entries isn't deleted", async () => {
   const { asked } = openAt("/accounting", { has });
   fireEvent.pointerDown((await rowOf("Savings Account", assets)).children[0] as Element, {

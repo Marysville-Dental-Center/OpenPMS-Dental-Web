@@ -42,11 +42,11 @@ export function OldSlip({
   const [search, setSearch] = useState({ checkNum: "", amount: "" });
   const [wrong, setWrong] = useState<string | null>(null);
 
-  const keep = async (form: rules.Form): Promise<string | null> => {
+  const keep = async (form: rules.Form, begun: string | null | undefined) => {
     if (!whole) return null;
-    const saved = await save({ Body: rules.storedBody(form, whole, today) }, { etag });
+    const saved = await save({ Body: rules.storedBody(form, whole, today) }, { etag: begun });
     await answer.refetch();
-    if (!saved.ok) return wordsFor(saved.error);
+    if (!saved.ok) return { text: wordsFor(saved.error), error: saved.error };
     tell({ kind: "done", text: "The deposit slip is saved." });
     return null;
   };
@@ -129,7 +129,7 @@ export function OldSlip({
               ))}
             </div>
             <SlipCard
-              key={etag ?? ""}
+              etag={etag}
               words={words}
               first={rules.formOf(whole)}
               sum={{ count: rules.sumOf(payments, null).count, amount: toCents(whole.Deposit.Amount ?? 0) }}

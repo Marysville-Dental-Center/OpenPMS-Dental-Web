@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The slip itself: its sum, its day, and what is written on it.
+
 import { useState } from "react";
+import { otherText, useBegun } from "../../../app/begun";
 import { useLists } from "../../../app/lists";
 import { useUnsaved } from "../../../app/panel";
 import { useOpenPaper } from "../../../app/paper";
@@ -24,6 +26,7 @@ export function SlipCard({
   first,
   sum,
   isNew,
+  etag,
   DepositNum,
   into,
   deleteOff,
@@ -36,30 +39,36 @@ export function SlipCard({
   first: Form;
   sum: Sum;
   isNew: boolean;
+  /** Of a stored one. The save goes with the one on which somebody began to type. */
+  etag?: string | null | undefined;
   /** Of a stored one. */
   DepositNum?: number;
   /** Where a stored one went in accounting, in words. */
   into?: string;
   deleteOff?: string | null;
   /** The answer says what is wrong, or null when it is saved. */
-  onSave: (form: Form) => Promise<string | null>;
+  onSave: (form: Form, etag: string | null | undefined) => Promise<{ text: string; error?: unknown } | null>;
   onCancel: () => void;
   onDelete?: () => void;
 }) {
   const today = useToday();
   const { missing } = useRights();
-  const [form, setForm] = useState(first);
+  /** Only what somebody changed: the rest shows what is stored, also when a colleague has changed it meanwhile. */
+  const [typed, setTyped] = useState<Partial<Form>>({});
+  const form: Form = { ...first, ...typed };
   /** Another clinic has another bank account. What is typed elsewhere stays. */
   const [bank, setBank] = useState(first.bankAccount);
   if (bank !== first.bankAccount) {
     setBank(first.bankAccount);
-    setForm({ ...form, bankAccount: first.bankAccount });
+    if (isNew) setTyped(({ bankAccount: _, ...others }) => others);
   }
   const [fault, setFault] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
   const isChanged = JSON.stringify(form) !== JSON.stringify(first);
   useUnsaved(isChanged);
+  const { from, refused } = useBegun(!isNew && isChanged, { first, etag });
+  const isOther = JSON.stringify(from.first) !== JSON.stringify(first);
   const { lists } = useLists("Accounts", "SheetDefs");
   const openPaper = useOpenPaper();
   const print = () => {
@@ -80,7 +89,7 @@ export function SlipCard({
       : missing("DepositSlips", { ...(first.date && { day: first.date }) });
   const accounts = isNew ? accountsOf(words.pref) : [];
   const nameOf = (num: number) => lists?.Accounts.find(({ AccountNum }) => AccountNum === num)?.Description ?? "";
-  const set = (more: Partial<Form>) => setForm({ ...form, ...more });
+  const set = (more: Partial<Form>) => setTyped({ ...typed, ...more });
   /** For the day that it has, and for the one that it gets. */
   const may: Blocked =
     [form.date, first.date]
@@ -89,8 +98,11 @@ export function SlipCard({
   const save = async () => {
     if (fault) return setWrong("Please fix data entry errors first.");
     setSaving(true);
-    setWrong(await onSave({ ...form, account: form.account ?? accounts[0] ?? null }));
+    const left = await onSave({ ...form, account: form.account ?? accounts[0] ?? null }, from.etag);
     setSaving(false);
+    setWrong(left?.text ?? null);
+    if (left) refused(left.error);
+    else if (!isNew) setTyped({});
   };
   return (
     <Card title={isNew ? "New deposit slip" : "Deposit Slip"}>
@@ -111,6 +123,7 @@ export function SlipCard({
           {wrong}
         </Bar>
       )}
+      {isOther && !wrong && <Bar kind="warning">{otherText()}</Bar>}
       <DateField
         label="Date"
         value={form.date}
@@ -152,7 +165,8 @@ export function SlipCard({
         {(isNew || isChanged) && (
           <Button
             onPress={() => {
-              setForm(first);
+              setTyped({});
+              setFault(null);
               setWrong(null);
               if (isNew) onCancel();
             }}

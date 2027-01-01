@@ -12,6 +12,7 @@ import { useToday } from "../../../ui/dates";
 import { CheckField, TextField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
 import { ifRead, useWrongFields } from "../../../ui/wrong";
+import type { AsDefault } from "../asDefault";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { wordsFor } from "../parts";
@@ -35,7 +36,18 @@ export function useLateForm(words: Words) {
   return useState<LateForm>(() => firstLate(words.pref, new Set(types.map(({ value }) => value)), today));
 }
 
-export function Late({ words, form, onChange }: { words: Words; form: LateForm; onChange: (form: LateForm) => void }) {
+export function Late({
+  words,
+  form,
+  defaults,
+  onChange,
+}: {
+  words: Words;
+  form: LateForm;
+  /** It lives as long as the form, on the page. */
+  defaults: AsDefault;
+  onChange: (form: LateForm) => void;
+}) {
   const set = (more: Partial<LateForm>) => onChange({ ...form, ...more });
   const { lists } = useLists("Prefs");
   const types = useLateTypes(words);
@@ -47,12 +59,10 @@ export function Late({ words, form, onChange }: { words: Words; form: LateForm; 
     const unread = fields.refuse();
     setWrong(unread);
     if (unread) return;
-    const made = lateDefaults(form, lists?.Prefs ?? []);
+    const made = lateDefaults(form, defaults.begun);
     if ("fault" in made) return setWrong(made.fault);
-    if (made.items.length > 0) {
-      const saved = await save({ Body: { Items: made.items } });
-      if (!saved.ok) return setWrong(wordsFor(saved.error));
-    }
+    const saved = await defaults.send(made.items, (Items) => save({ Body: { Items } }));
+    if (saved && !saved.ok) return setWrong(wordsFor(saved.error));
     tell({ kind: "done", text: "Settings saved." });
   };
   const number = (name: "percent" | "from" | "to", label: string) => (

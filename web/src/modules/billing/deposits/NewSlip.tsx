@@ -91,8 +91,8 @@ export function NewSlip({
     if (from !== started)
       void remember({ Body: { Items: [{ PrefName: "DateDepositsStarted", ValueString: from, ValueOld: started }] } });
   };
-  const keep = async (form: rules.Form): Promise<string | null> => {
-    if (!payments || sum.count === 0) return rules.noPayment;
+  const keep = async (form: rules.Form): Promise<{ text: string } | null> => {
+    if (!payments || sum.count === 0) return { text: rules.noPayment };
     const { saved } = await saveAsking((answers) =>
       save({ Body: rules.newBody(form, payments, marked, today, answers) }),
     );
@@ -104,7 +104,7 @@ export function NewSlip({
     }
     if (isCancelled(saved.error)) return null;
     void answer.refetch();
-    return wordsFor(saved.error);
+    return { text: wordsFor(saved.error) };
   };
   const types = (name: "payTypes" | "insPayTypes", category: string, label: string, none: string) => (
     <PickManyField

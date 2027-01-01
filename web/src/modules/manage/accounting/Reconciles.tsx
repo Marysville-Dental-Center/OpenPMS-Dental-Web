@@ -26,7 +26,17 @@ import { ifRead } from "../../../ui/wrong";
 import { printLater } from "../later";
 import styles from "./Accounting.module.css";
 import { amountText, type Entry } from "./ledger";
-import { bodyOf, draftOf, isChanged, isFound, type Reconcile, sumOf, target, type Window } from "./reconcile";
+import {
+  bodyOf,
+  draftOf,
+  isChanged,
+  isFound,
+  mergedDraft,
+  type Reconcile,
+  sumOf,
+  target,
+  type Window,
+} from "./reconcile";
 import { accountingWords } from "./useAccounts";
 
 interface Props {
@@ -157,7 +167,7 @@ function Edit({ window: first, of, AccountNum, onDone, onClose }: Props & { wind
   const { save: remove, isSaving: isDeleting } = useSave("deleteReconcile");
   const [known, setKnown] = useState(first);
   const ReconcileNum = first.Reconcile?.ReconcileNum ?? null;
-  const [before] = useState(() => draftOf(first.Reconcile, first.Items, today));
+  const [before, setBefore] = useState(() => draftOf(first.Reconcile, first.Items, today));
   const [mine, setMine] = useState(before);
   /** The free entries are here too: not while one is opened locked. */
   const [hasFree, setHasFree] = useState(!before.isLocked);
@@ -179,13 +189,17 @@ function Edit({ window: first, of, AccountNum, onDone, onClose }: Props & { wind
     setMine({ ...mine, cleared });
   };
   /** The entries as they are now, with the marks of this person. */
-  const readAgain = async () => {
+  const readAgain = async (doesUnlock = false) => {
     const now = await readAll(of, true);
+    const stored = draftOf(now.Reconcile, now.Items, today);
     setKnown(now);
+    setBefore(stored);
     setHasFree(true);
-    const there = new Set(now.Items.map(entryKey));
-    setMine((was) => ({ ...was, isLocked: false, cleared: new Set([...was.cleared].filter((num) => there.has(num))) }));
-    if (mine.isLocked) setUnlocked(true);
+    setMine((was) => ({
+      ...mergedDraft(before, was, stored, new Set(now.Items.map(entryKey))),
+      isLocked: !doesUnlock && stored.isLocked,
+    }));
+    if (doesUnlock || (mine.isLocked && !stored.isLocked)) setUnlocked(true);
   };
   const lock = async (is: boolean) => {
     setTrouble(null);
@@ -196,12 +210,12 @@ function Edit({ window: first, of, AccountNum, onDone, onClose }: Props & { wind
     }
     if (!hasFree) {
       try {
-        setKnown(await readAll(of, true));
-        setHasFree(true);
+        // Somebody else may have saved it since it was opened here.
+        await readAgain(true);
       } catch (error) {
         setTrouble(accountingWords(error));
-        return;
       }
+      return;
     }
     setUnlocked(true);
     setMine({ ...mine, isLocked: false });
@@ -221,7 +235,7 @@ function Edit({ window: first, of, AccountNum, onDone, onClose }: Props & { wind
       return true;
     }
     setTrouble(accountingWords(saved.error));
-    if (saved.error instanceof ApiError && meanwhile.includes(saved.error.code ?? ""))
+    if (saved.error instanceof ApiError && (saved.error.status === 412 || meanwhile.includes(saved.error.code ?? "")))
       await readAgain().catch((error: unknown) => setTrouble(accountingWords(error)));
     return false;
   };

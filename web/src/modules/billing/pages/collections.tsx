@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Collections: accounts that are late, those at the agency, and those that never go there (docs/pages/collections.md).
+
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { asCsv, asText, keep, type Sheet } from "../../../app/exports";
@@ -20,6 +21,7 @@ import { PickManyField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
 import { Loading } from "../../../ui/States";
 import { ifRead } from "../../../ui/wrong";
+import { useAsDefault } from "../asDefault";
 import styles from "../Billing.module.css";
 import { AccountList } from "../collections/AccountList";
 import * as rules from "../collections/accounts";
@@ -195,12 +197,11 @@ function Accounts({ words, lists }: { words: Words; lists: Lists }) {
   };
 
   const savePrefs = useSave("savePreferences").save;
+  const defaults = useAsDefault(lists.Prefs);
   const saveDefaults = async () => {
-    const Items = rules.defaultsToSave(filters, lists.Prefs);
-    if (Items.length > 0) {
-      const saved = await savePrefs({ Body: { Items } });
-      if (!saved.ok) return setTold({ kind: "danger", lines: [wordsFor(saved.error)] });
-    }
+    const changed = rules.defaultsToSave(filters, defaults.begun);
+    const saved = await defaults.send(changed, (Items) => savePrefs({ Body: { Items } }));
+    if (saved && !saved.ok) return setTold({ kind: "danger", lines: [wordsFor(saved.error)] });
     tell({ kind: "done", text: "Settings saved." });
   };
 

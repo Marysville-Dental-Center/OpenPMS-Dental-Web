@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
+import { useForm } from "../../../app/form";
 import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
@@ -11,7 +12,7 @@ import { type Screen, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
-import { type Day, shortDate, useToday } from "../../../ui/dates";
+import { shortDate, useToday } from "../../../ui/dates";
 import { CheckField, TextField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
@@ -107,7 +108,16 @@ export function StockPanel({
           />
         )}
         {doing !== null && doing !== "adjust" && (
-          <EditLot key={doing.SupplyLotNum} lot={doing} screens={all} onDone={() => setDoing(null)} />
+          <EditLot
+            key={doing.SupplyLotNum}
+            lot={doing}
+            screens={all}
+            readAgain={async () => {
+              const { data } = await answer.refetch();
+              return data && (data.data.Lots.find((one) => one.SupplyLotNum === doing.SupplyLotNum) ?? null);
+            }}
+            onDone={() => setDoing(null)}
+          />
         )}
         <Section title="Lots">
           <CheckField label="Show lots without stock" checked={withEmpty} onChange={setWithEmpty} />
@@ -241,38 +251,61 @@ function Adjust({
   );
 }
 
-function EditLot({ lot, screens, onDone }: { lot: Lot; screens: readonly Screen[]; onDone: () => void }) {
-  const { save, isSaving } = useSave("updateSupplyLot");
-  const [number, setNumber] = useState(lot.LotNumber ?? "");
-  const [expires, setExpires] = useState<{ day: Day | null; fault: string | null }>({
-    day: lot.DateExpiry ?? null,
-    fault: null,
+const fieldsOf = (lot: Lot) => ({ LotNumber: lot.LotNumber ?? "", DateExpiry: lot.DateExpiry ?? null });
+
+function EditLot({
+  lot,
+  screens,
+  readAgain,
+  onDone,
+}: {
+  lot: Lot;
+  screens: readonly Screen[];
+  /** Null: it is gone. */
+  readAgain: () => Promise<Lot | null | undefined>;
+  onDone: () => void;
+}) {
+  const { save } = useSave("updateSupplyLot");
+  const form = useForm({
+    stored: { fields: fieldsOf(lot), etag: lot.ETag },
+    isNew: false,
+    check: ({ LotNumber }) => ({ LotNumber: LotNumber.trim() ? null : "Please enter a lot number." }),
+    send: (_, { LotNumber, ...others }, etag) =>
+      save(
+        {
+          Path: { SupplyLotNum: lot.SupplyLotNum ?? 0 },
+          Body: { ...others, ...(LotNumber !== undefined && { LotNumber: LotNumber.trim() }) },
+        },
+        { etag, screens },
+      ),
+    readAgain: async () => {
+      const now = await readAgain();
+      return now && { fields: fieldsOf(now), etag: now.ETag };
+    },
+    words: supplyWords,
   });
-  const [trouble, setTrouble] = useState("");
-  useUnsaved(number !== lot.LotNumber || expires.day !== (lot.DateExpiry ?? null));
-  const go = async () => {
-    if (!number.trim()) {
-      setTrouble("Please enter a lot number.");
-      return;
-    }
-    if (expires.fault) return;
-    const Body = { LotNumber: number.trim(), DateExpiry: expires.day };
-    const saved = await save({ Path: { SupplyLotNum: lot.SupplyLotNum ?? 0 }, Body }, { etag: lot.ETag, screens });
-    if (saved.ok) onDone();
-    else setTrouble(supplyWords(saved.error));
-  };
   return (
     <Section title="Edit lot">
-      {trouble && <Bar kind="danger">{trouble}</Bar>}
-      <TextField label="Lot number" maxLength={255} value={number} onChange={setNumber} />
+      {form.trouble && <Bar kind="danger">{form.trouble}</Bar>}
+      <TextField
+        label="Lot number"
+        maxLength={255}
+        value={form.mine.LotNumber}
+        fault={form.faults.LotNumber}
+        onChange={form.take("LotNumber")}
+      />
       <DateField
         label="Expiry date (blank for none)"
-        value={expires.day}
-        fault={expires.fault}
-        onChange={(day, fault) => setExpires({ day, fault })}
+        value={form.mine.DateExpiry}
+        fault={form.faults.DateExpiry}
+        onChange={form.take("DateExpiry")}
       />
       <div className={styles.buttons}>
-        <Button kind="primary" busy={isSaving} onPress={() => void go()}>
+        <Button
+          kind="primary"
+          busy={form.isSaving}
+          onPress={() => void form.save().then((isDone) => isDone && onDone())}
+        >
           Save lot
         </Button>
         <Button onPress={onDone}>Cancel</Button>
