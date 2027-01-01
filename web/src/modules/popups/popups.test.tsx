@@ -162,6 +162,8 @@ test("changing and deleting one", async () => {
   await card(/Ines/);
   press("Edit");
   const text = await screen.findByLabelText("Text");
+  // Who wrote it and when, and when its text was changed last.
+  await screen.findByText(/^Dr\. Example, 06\/14\/2026 \d+:\d\d [AP]M · changed 11\/03\/2026 \d+:\d\d [AP]M$/);
   press("Audit Trail");
   await screen.findByText("Needs a ride home.");
   fireEvent.change(text, { target: { value: "Needs a ride home, always." } });
@@ -170,6 +172,10 @@ test("changing and deleting one", async () => {
     expect(last("PUT /api/v1/popups/{}")?.body).toEqual({ Description: "Needs a ride home, always." }),
   );
   await waitFor(() => expect(screen.queryByLabelText("Text")).toBeNull());
+  // The one that came up says when; the one of Leo didn't.
+  const lines = screen.getAllByRole("listitem").map((one) => one.textContent ?? "");
+  expect(lines.find((one) => one.includes("Needs a ride home"))).toMatch(/last viewed \d+:\d\d [AP]M/);
+  expect(lines.find((one) => one.includes("Afraid of the chair"))).not.toMatch(/last viewed/);
   press("Open the popup for Demo, Leo");
   press("Delete");
   await waitFor(() => expect(last("PUT /api/v1/popups/{}")?.body).toEqual({ IsArchived: true }));

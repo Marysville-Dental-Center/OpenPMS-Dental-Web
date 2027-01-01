@@ -13,7 +13,7 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 |---|---|---|
 | The card at the upper right | When a patient is selected: the patient's own popups, those for the family by anybody in it, and those for the super family, unless they are disabled or deleted. One after the other, by number. It stands until somebody answers it, also on another page. One that is written meanwhile comes up the next time | `over/patient-popups.tsx`, `rules.ts` |
 | Under the text | Who wrote it and when, and when it was changed last | `rules.ts` |
-| The panel | All popups of the family and the super family, in the order of the API, with the level and until when they come up. **Show Deleted** | `PopupsPanel.tsx` |
+| The panel | All popups of the family and the super family, in the order of the API, with the level, until when they come up, and at what time each came up last in this window. **Show Deleted**. An open one says who wrote it and when, and when its text was changed last | `PopupsPanel.tsx`, `seen.ts` |
 | The card at the lower left | A task that somebody has just filed for the person or answered, and a reminder at its time. Not one's own words, and nothing of a list that is blocked; that one may be heard all the same. Three at once, the others as a number | `over/task-popups.tsx`, `mine.ts` in `tasks` |
 | The number beside Tasks | New tasks of the lists that one follows, without reminders and archived lists | `mine.ts` in `tasks` |
 

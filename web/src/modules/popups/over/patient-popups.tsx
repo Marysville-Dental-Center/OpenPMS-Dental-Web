@@ -18,12 +18,14 @@ import { useEnd } from "../End";
 import styles from "../Popups.module.css";
 import { PopupsPanel } from "../PopupsPanel";
 import { afterOk, comingUp, isOwn, lastEdit, type Row, Silences, silenceFault, titleOf } from "../rules";
+import { cameUp, forgetSeen } from "../seen";
 
 const none: readonly number[] = [];
 
 export default function PatientPopups() {
   const { PatNum } = usePatient();
   const [silences] = useState(() => new Silences());
+  useEffect(() => forgetSeen, []);
   const answer = useApi("listFamilyPopups", { Query: { PatNum: PatNum ?? 0 } }, { isOn: PatNum !== null });
   const items = answer.data?.data.Items;
   /** What was there when the patient was opened. One that is written meanwhile comes up the next time. */
@@ -70,7 +72,10 @@ function Card({
   const [fault, setFault] = useState<string | null>(null);
   // Read out when it comes up: what stands in such a place from the beginning is not.
   const [isRead, setRead] = useState(false);
-  useEffect(() => setRead(true), []);
+  useEffect(() => {
+    setRead(true);
+    cameUp(PopupNum);
+  }, [PopupNum]);
 
   const title = titleOf(row);
   const author = lists?.Userods.find((one) => one.UserNum === row.UserNum)?.UserName ?? "";

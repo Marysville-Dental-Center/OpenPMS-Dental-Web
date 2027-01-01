@@ -2,6 +2,7 @@
 // The popups of a patient and of everybody in the family and the super family, and writing one (FormPopupsForFam, FrmPopupEdit, FrmPopupAudit).
 import { useState } from "react";
 import { otherText, useBegun } from "../../app/begun";
+import { useInPractice } from "../../app/clock";
 import { useApi } from "../../app/data";
 import { type Lists, prefOf, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
@@ -13,7 +14,7 @@ import { type Screen, useSave } from "../../app/saving";
 import { useSession } from "../../app/session";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
-import { dayWords, shortDate, useToday } from "../../ui/dates";
+import { dayWords, shortDate, timeText, useToday } from "../../ui/dates";
 import { CheckField, ChoiceField, Fields, NoteField } from "../../ui/Field";
 import { Mark } from "../../ui/Mark";
 import { Panel } from "../../ui/Panel";
@@ -26,6 +27,7 @@ import {
   draftOf,
   faultOf,
   isOwn,
+  lastEdit,
   levelChoices,
   levelNames,
   newBody,
@@ -34,6 +36,7 @@ import {
   usualMinutes,
   versionsOf,
 } from "./rules";
+import { lastSeen } from "./seen";
 
 type Known = Lists<"Userods" | "Prefs">;
 const userName = ({ Userods }: Known, number: number | null | undefined): string =>
@@ -122,6 +125,8 @@ function Line({ row, lists, onEdit }: { row: Row; lists: Known; onEdit: () => vo
   const state = stateOf(row, today);
   const isEnded = state === "Deleted" || state === "Disabled";
   const day = row.DateTimeEntry?.slice(0, 10);
+  const inPractice = useInPractice();
+  const seen = lastSeen(row.PopupNum ?? 0);
   return (
     <>
       <div className={styles.line}>
@@ -130,7 +135,12 @@ function Line({ row, lists, onEdit }: { row: Row; lists: Known; onEdit: () => vo
         {state && <Mark kind={isEnded ? "plain" : "attention"}>{state}</Mark>}
         <span className={styles.space} />
         <span className={styles.quiet}>
-          {[userName(lists, row.UserNum), day && dayWords(day, today)].filter(Boolean).join(", ")}
+          {[
+            [userName(lists, row.UserNum), day && dayWords(day, today)].filter(Boolean).join(", "),
+            seen !== null && `last viewed ${timeText(inPractice(new Date(seen).toISOString()).minutes)}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
         <Button kind="subtle" icon={row.IsArchived ? "history" : "edit"} iconOnly onPress={onEdit}>
           {`Open the popup for ${nameOf(row)}`}
@@ -207,6 +217,7 @@ function Form({
   return (
     <div className={styles.form}>
       <h3>{row ? `Popup for ${nameOf(row)}` : "New popup"}</h3>
+      {row && <Dates row={row} lists={lists} />}
       {row && !row.IsArchived && began.isOther && <Bar kind="warning">{otherText(row.Description)}</Bar>}
       <NoteField
         label="Text"
@@ -256,6 +267,27 @@ function Form({
       </div>
       {row && hasHistory && <Versions row={row} lists={lists} />}
     </div>
+  );
+}
+
+/** Who wrote it and when, and when its text was changed last. */
+function Dates({ row, lists }: { row: Row; lists: Known }) {
+  const inPractice = useInPractice();
+  const older = useApi("listPopups", { Query: { PopupNumArchive: row.PopupNum ?? 0 } }).data?.data.Items;
+  const changed = older && lastEdit(older);
+  const at = (time: string) => {
+    const { day, minutes } = inPractice(time);
+    return `${shortDate(day)} ${timeText(minutes)}`;
+  };
+  return (
+    <p className={styles.quiet}>
+      {[
+        [userName(lists, row.UserNum), row.DateTimeEntry && at(row.DateTimeEntry)].filter(Boolean).join(", "),
+        changed && `changed ${at(changed)}`,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+    </p>
   );
 }
 
