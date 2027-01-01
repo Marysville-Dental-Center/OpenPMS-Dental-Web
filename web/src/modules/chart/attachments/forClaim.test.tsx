@@ -194,7 +194,8 @@ describe("the procedure's page, where the alert leads", () => {
     });
     const part = await open();
     await part.findByText(/held until you have completed these/);
-    fireEvent.click(part.getByRole("button", { name: "Complete" }));
+    // Once it is known that its patient may be opened.
+    fireEvent.click(await part.findByRole("button", { name: "Complete" }));
     await part.findByText(/Completed by Front Desk 01\/01\/2027 12:58 PM/);
     expect(sent()).toEqual([
       ["PUT", "/procedurelogs/12/Attachments", { DocNums: [31], Narrative: null }, '"v1"'],
@@ -223,7 +224,7 @@ describe("the procedure's page, where the alert leads", () => {
     });
     const part = await open();
     fireEvent.change(await part.findByLabelText(/^Narrative/), { target: { value: "Made up" } });
-    fireEvent.click(part.getByRole("button", { name: "Save Draft" }));
+    fireEvent.click(await part.findByRole("button", { name: "Save Draft" }));
     await screen.findByText(/somebody else has changed these attachments meanwhile/);
     fireEvent.click(part.getByRole("button", { name: "Save Draft" }));
     await screen.findByText("The draft is saved. Its provider completes it.");
