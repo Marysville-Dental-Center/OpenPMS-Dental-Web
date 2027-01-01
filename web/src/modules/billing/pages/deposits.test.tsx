@@ -247,7 +247,8 @@ test("no clear answer: a person looks there and says it, and nothing is sent aga
         return { State: "Connected", CompanyName: "Sample", Environment: "Production" };
       if (name === "POST /deposits/30/SendToQuickBooksOnline") return answerOf("InDoubt");
       const there = { ID: "901", CreatedAt: null, TotalAmt: 920, AccountName: "Bank", Memo: "", IsSinceSend: true };
-      if (name === "GET /deposits/30/QuickBooksOnlineSend") return answerOf("InDoubt", { Found: [there] });
+      const before = { ...there, ID: "900", IsSinceSend: false };
+      if (name === "GET /deposits/30/QuickBooksOnlineSend") return answerOf("InDoubt", { Found: [before, there] });
       return name === "POST /deposits/30/ResolveQuickBooksOnlineSend" ? answerOf("Sent") : undefined;
     },
   });
@@ -256,8 +257,11 @@ test("no clear answer: a person looks there and says it, and nothing is sent aga
   await waitFor(async () => expect((await send()).getAttribute("aria-disabled")).not.toBe("true"));
   fireEvent.click(await send());
   await screen.findByText(/nobody knows whether QuickBooks Online has it/);
-  fireEvent.click(screen.getByRole("button", { name: /^Show what is there/ }));
-  fireEvent.click(await screen.findByRole("radio", { name: /\$920\.00, Bank, since it was sent/ }));
+  // It is looked up at once. Only one that was made since can be it, and the other can't be chosen.
+  await screen.findByRole("radio", { name: /\$920\.00, Bank, since it was sent/, checked: true });
+  screen.getByText(/before it was sent: another one/);
+  expect(screen.getAllByRole("radio")).toHaveLength(1);
+  expect(of("GET /deposits/30/QuickBooksOnlineSend").map(({ query }) => query.get("Look"))).toEqual(["true"]);
   await expectNoAxeFaults();
   fireEvent.click(screen.getByRole("button", { name: "It is there" }));
   await screen.findByText("The deposit counts as sent to QuickBooks Online.");
@@ -266,6 +270,28 @@ test("no clear answer: a person looks there and says it, and nothing is sent aga
     Outcome: "Created",
     QuickBooksID: "901",
   });
+});
+
+test("where QuickBooks Online can't be asked a person looks there alone, and still says it", async () => {
+  const { of } = open("/deposits?deposit=30", {
+    ...online,
+    instead: ({ name }) => {
+      if (name === "GET /quickbooksonline")
+        return { State: "Connected", CompanyName: "Sample", Environment: "Production" };
+      if (name === "POST /deposits/30/SendToQuickBooksOnline") return answerOf("InDoubt");
+      if (name === "GET /deposits/30/QuickBooksOnlineSend") throw new Refusal(502, "link_unreachable", "Made-up fault");
+      return name === "POST /deposits/30/ResolveQuickBooksOnlineSend" ? answerOf("Refused") : undefined;
+    },
+  });
+  await more("Send QBO");
+  const send = () => screen.findByRole("button", { name: "Send" });
+  await waitFor(async () => expect((await send()).getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(await send());
+  await screen.findByText(/^QuickBooks Online could not be asked\. Look there yourself\./);
+  expect([screen.queryByRole("radio"), screen.queryByText(/There is no deposit/)]).toEqual([null, null]);
+  press("It isn't there");
+  await screen.findByText("The deposit counts as not sent. It can be sent again.");
+  expect(of("POST /deposits/30/ResolveQuickBooksOnlineSend")[0]?.body).toEqual({ Outcome: "NotCreated" });
 });
 
 test.each([

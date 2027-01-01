@@ -2,7 +2,7 @@
 // A saved deposit slip on its way to QuickBooks Online, which the server sends, and one of which nobody knows whether it arrived (FormDepositEdit with
 // .Routed, FormQBAccountSelect). It is never sent twice without a person who has looked there.
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ask as read } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
@@ -198,36 +198,46 @@ function Send({ DepositNum, etag, isSent, onDoubt, onClose }: Omit<Props, "isInD
   );
 }
 
+const noDoubt = "This deposit is no longer in doubt. Close this, and look at the list again.";
+
 /** A person looks there, and says what there is. */
 function Settle({ DepositNum, onClose }: Pick<Props, "DepositNum" | "onClose">) {
   const tell = useTell();
   const memory = useQueryClient();
   const [looked, setLooked] = useState<Sent | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
-  const [isLooking, setLooking] = useState(false);
+  const [isLooking, setLooking] = useState(true);
+  const [notAsked, setNotAsked] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const { save, isSaving } = useSave("resolveDepositQuickBooksOnlineSend");
   const look = async () => {
     setLooking(true);
     setTrouble(null);
+    setNotAsked(null);
     try {
       const inputs = { Path: { DepositNum }, Query: { Look: true } };
-      setLooked((await read("getDepositQuickBooksOnlineSend", inputs)).data);
+      const { data } = await read("getDepositQuickBooksOnlineSend", inputs);
+      setLooked(data);
+      const since = (data.Found ?? []).filter(({ IsSinceSend }) => IsSinceSend);
+      // It can only be that one (QuickBooksOnlineCalls.GetFoundID).
+      setChosen(since.length === 1 ? (since[0]?.ID ?? null) : null);
+      if (data.State !== "InDoubt") setTrouble(noDoubt);
     } catch (error) {
-      setTrouble(quickBooksWords(error));
+      setNotAsked(quickBooksWords(error));
     } finally {
       setLooking(false);
     }
   };
+  // Once, and not with each reading of this page: QuickBooks Online counts how often it is asked.
+  const first = useRef<(() => Promise<void>) | null>(look);
+  useEffect(() => {
+    void first.current?.();
+    first.current = null;
+  }, []);
   const say = async (Outcome: "Created" | "NotCreated") => {
     const Body = { Outcome, ...(Outcome === "Created" && chosen && { QuickBooksID: chosen }) };
     const saved = await save({ Path: { DepositNum }, Body }, { screens: screensNow(memory, shown) });
-    if (!saved.ok)
-      return setTrouble(
-        codeOf(saved.error) === "not_in_doubt"
-          ? "This deposit is no longer in doubt. Close this, and look at the list again."
-          : quickBooksWords(saved.error),
-      );
+    if (!saved.ok) return setTrouble(codeOf(saved.error) === "not_in_doubt" ? noDoubt : quickBooksWords(saved.error));
     tell({
       kind: "done",
       text:
@@ -259,31 +269,38 @@ function Settle({ DepositNum, onClose }: Pick<Props, "DepositNum" | "onClose">) 
         No clear answer came when it was sent, so nobody knows whether QuickBooks Online has it. Look there before you
         answer: one that is sent again would be there twice.
       </p>
-      <div>
-        <Button busy={isLooking} onPress={() => void look()}>
-          Show what is there of this date and amount
-        </Button>
-      </div>
-      {looked && found.length === 0 && <Nothing>There is no deposit of this date and amount.</Nothing>}
+      {isLooking && !looked && <Loading />}
+      {notAsked && <p>{`QuickBooks Online could not be asked. Look there yourself. ${notAsked}`}</p>}
+      {!notAsked && looked && found.length === 0 && <Nothing>There is no deposit of this date and amount.</Nothing>}
       {found.length > 0 && (
         <fieldset className={styles.part}>
           <legend>Of the same date and amount. That they are alike proves nothing.</legend>
-          {found.map((one) => (
-            <label key={one.ID}>
-              <input type="radio" name="found" checked={chosen === one.ID} onChange={() => setChosen(one.ID)} />
-              {` ${[
-                `$${showMoney(toCents(one.TotalAmt))}`,
-                one.AccountName,
-                one.Memo,
-                one.CreatedAt && `made ${momentText(momentOf(one.CreatedAt))}`,
-                one.IsSinceSend ? "since it was sent" : "before it was sent: another one",
-              ]
-                .filter(Boolean)
-                .join(", ")}`}
-            </label>
-          ))}
+          {found.map((one) => {
+            const text = [
+              `$${showMoney(toCents(one.TotalAmt))}`,
+              one.AccountName,
+              one.Memo,
+              one.CreatedAt && `made ${momentText(momentOf(one.CreatedAt))}`,
+              one.IsSinceSend ? "since it was sent" : "before it was sent: another one",
+            ]
+              .filter(Boolean)
+              .join(", ");
+            return one.IsSinceSend ? (
+              <label key={one.ID}>
+                <input type="radio" name="found" checked={chosen === one.ID} onChange={() => setChosen(one.ID)} />
+                {` ${text}`}
+              </label>
+            ) : (
+              <p key={one.ID}>{text}</p>
+            );
+          })}
         </fieldset>
       )}
+      <div>
+        <Button busy={isLooking} onPress={() => void look()}>
+          Look again
+        </Button>
+      </div>
     </Panel>
   );
 }
