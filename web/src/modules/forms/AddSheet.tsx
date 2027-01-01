@@ -2,13 +2,13 @@
 // Chooses sheets for the patient: one to fill here, or several for the kiosk. A sheet with a table of procedures asks for them first, and one
 // that names an appointment asks for which, where there are several.
 import { useRouter } from "@tanstack/react-router";
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { ask } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { type Lists, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { troubleOf } from "../../app/problems";
-import { isInDoubt, useSave } from "../../app/saving";
+import { useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { shortDate } from "../../ui/dates";
@@ -79,18 +79,17 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
   const [step, setStep] = useState<Step | null>(null);
   const [isReading, setReading] = useState(false);
   const [isFilling, setFilling] = useState(false);
-  const [message, setMessage] = useState<{ text: string; isOpen: boolean } | null>(null);
-  const { save, isSaving } = useSave("createSheets", { hasOwnRule: true });
-  /** As it was sent while nobody knows what became of it: the same again goes only once. */
-  const sent = useRef<NewSheets | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const { save, isSaving } = useSave("createSheets", {
+    record: "the forms",
+    words: { done: "in the kiosk", again: "Send again" },
+  });
 
   const picked = (layouts ?? []).filter(({ key }) => chosen.has(key));
 
-  const isOpen = message?.isOpen ?? false;
   const isBusy = isReading || isFilling || isSaving;
 
   const send = async (body: NewSheets) => {
-    sent.current = body;
     const answer = await save({ Body: body }, { screens: [listOf(PatNum)] });
     if (answer.ok) {
       const count = answer.data.SheetNums.length;
@@ -98,15 +97,8 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
       onClose();
       return;
     }
-    const isOpen = isInDoubt(answer.error);
-    if (!isOpen) sent.current = null;
     const { title, text } = troubleOf(answer.error);
-    setMessage({
-      isOpen,
-      text: isOpen
-        ? "The server hasn't answered. The forms may be in the kiosk already: Retry finds out."
-        : `${title}. ${text}`,
-    });
+    setMessage(`${title}. ${text}`);
   };
   const toKiosk = async (choices: Choices, records: Records) => {
     setFilling(true);
@@ -117,7 +109,7 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
       await send({ Sheets: filled.map(({ data }) => forKiosk(data)) });
     } catch (error) {
       const { title, text } = troubleOf(error);
-      setMessage({ text: `The form can't be filled now. ${title}. ${text}`, isOpen: false });
+      setMessage(`The form can't be filled now. ${title}. ${text}`);
     } finally {
       setFilling(false);
     }
@@ -134,7 +126,7 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
     }
   };
   const start = async (way: Way) => {
-    if (isBusy || isOpen) return;
+    if (isBusy) return;
     setMessage(null);
     if (!picked.some((layout) => layout.asksProcedures || layout.namesAppointment)) {
       goOn(way, new Map(), noRecords);
@@ -146,7 +138,7 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
       goOn(way, new Map(), { procedures: data.Procedures ?? [], appointments: data.Appointments ?? [] });
     } catch (error) {
       const { title, text } = troubleOf(error);
-      setMessage({ text: `What the form asks for couldn't be read. ${title}. ${text}`, isOpen: false });
+      setMessage(`What the form asks for couldn't be read. ${title}. ${text}`);
     } finally {
       setReading(false);
     }
@@ -208,7 +200,7 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
               key={key}
               label={name}
               checked={chosen.has(key)}
-              readOnly={isBusy || isOpen}
+              readOnly={isBusy}
               onChange={(isOn) => {
                 const now = new Set(chosen);
                 if (isOn) now.add(key);
@@ -226,22 +218,7 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
     <Panel
       title="Add Sheet"
       onClose={onClose}
-      message={
-        message ? (
-          <Bar
-            kind="danger"
-            actions={
-              isOpen && (
-                <Button busy={isBusy} onPress={() => sent.current && void send(sent.current)}>
-                  Retry
-                </Button>
-              )
-            }
-          >
-            {message.text}
-          </Bar>
-        ) : undefined
-      }
+      message={message ? <Bar kind="danger">{message}</Bar> : undefined}
       buttons={
         <>
           <Button

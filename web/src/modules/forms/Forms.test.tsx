@@ -63,7 +63,8 @@ const appointment = (AptNum: number, AptDateTime: string) => ({
 let granted: string[];
 let records: { Procedures: unknown[]; Appointments: unknown[] };
 let openingIs: number;
-let lost: number;
+/** What the next forms for the kiosk get in place of an answer. */
+let troubles: ("lost" | [number, string])[];
 let asked: { method: string; path: string; body: Record<string, unknown> | undefined; key: string | null }[];
 const made = () => asked.filter(({ path }) => path === "/sheets/SaveNew");
 const filled = () => asked.filter(({ path }) => path === "/sheets/Fill").map(({ body }) => body);
@@ -99,10 +100,9 @@ async function serve(
   if (plain === "/sheets/Fill")
     return say(200, { Sheet: { PatNum: 912, SheetDefNum: given.SheetDefNum }, Fields: [], Grids: [] });
   if (plain === "/sheets/SaveNew") {
-    if (lost > 0) {
-      lost -= 1;
-      throw new TypeError("Failed to fetch");
-    }
+    const trouble = troubles.shift();
+    if (trouble === "lost") throw new TypeError("Failed to fetch");
+    if (trouble) return no(...trouble);
     return say(200, { SheetNums: given.Sheets.map((_: unknown, index: number) => 90 + index) });
   }
   return no(404, "not_found");
@@ -116,7 +116,7 @@ beforeEach(() => {
     Appointments: [appointment(8, "2027-01-12T10:00:00-08:00"), appointment(9, "2027-02-01T10:00:00-08:00")],
   };
   openingIs = 200;
-  lost = 0;
+  troubles = [];
   asked = [];
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal(
@@ -247,19 +247,26 @@ test("one is filled here: its page opens, with the only appointment taken by its
   expect(made()).toEqual([]);
 });
 
-test("no answer: nothing can be changed, and Retry sends the same with the same key", async () => {
-  lost = 1;
+test("no answer: the page is closed until one is there, also when the next try is refused for itself", async () => {
   const panel = await choose("Registration");
+  troubles = ["lost", [500, "internal"], [429, "too_many_requests"]];
   press("To Kiosk");
-  await within(panel).findByText(/The forms may be in the kiosk already/);
-  press("To Kiosk");
-  expect(made()).toHaveLength(1);
-  press("Retry");
+  const dialog = await screen.findByRole("dialog", { name: "Send again?" });
+  within(dialog).getByText(/the forms may be in the kiosk already/);
+  for (const count of [2, 3, 4]) {
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Send again" }));
+    await waitFor(() => expect(made()).toHaveLength(count));
+    if (count < 4)
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Send again" }).getAttribute("aria-busy")).not.toBe("true"),
+      );
+  }
   await screen.findByText("1 form is in the kiosk");
-  const [first, again, ...others] = made();
+  const [first, ...others] = made();
   expect(first?.key).toBeTruthy();
-  expect(again).toEqual(first);
-  expect(others).toEqual([]);
+  expect(others).toEqual([first, first, first]);
+  expect(filled()).toHaveLength(1);
+  expect(panel.isConnected).toBe(false);
 });
 
 test("an eForm opens on its page", async () => {
