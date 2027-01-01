@@ -5,6 +5,7 @@ import { ApiError, ask as read } from "../../../../api/client";
 import { useApi } from "../../../../app/data";
 import { useUnsaved } from "../../../../app/panel";
 import { isInDoubt, useSave } from "../../../../app/saving";
+import { recordOf } from "../../../../app/version";
 import { faultText, useListsAgain } from "../../asking";
 import {
   afterSave,
@@ -63,6 +64,9 @@ export interface LayoutWork {
 const putTogether =
   "Someone else has saved this layout meanwhile. What you both changed stands here now. Look at it, and save it again.";
 
+const meet = (seen: Set<string>, etag: string | null): void => {
+  if (etag) seen.add(recordOf(etag));
+};
 export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error: unknown; retry: () => void } {
   const Path = { SheetDefNum };
   const answer = useApi("getSheetDefWhole", { Path }, { old: { types: ["sheetdef.*"] } });
@@ -75,11 +79,11 @@ export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error
   const [isBusy, setBusy] = useState(false);
   /** A save whose answer was lost. Whether it was done only the same save can tell, sent once more: so it goes first, whatever was typed since. */
   const [waiting, setWaiting] = useState<{ Body: Body; draft: Draft; base: Whole; etag: string | null } | null>(null);
-  /** Versions that were here before: when one of them comes late, it is no news. */
-  const seen = useRef(new Set<string | null>());
+  /** Versions that were here before, each by the part that is the record's own: when one of them comes late, it is no news. */
+  const seen = useRef(new Set<string>());
 
   const begin = useCallback((base: Whole, etag: string | null) => {
-    seen.current.add(etag);
+    meet(seen.current, etag);
     setWork({ base, etag, steps: beginning(draftOf(base)), clashes: [] });
   }, []);
   const stored = answer.data;
@@ -87,7 +91,7 @@ export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error
   // The server can write the version of one and the same layout in two ways, after a save and after a read. So what counts is what came.
   const isOther =
     stored !== undefined &&
-    !seen.current.has(stored.etag) &&
+    !(stored.etag && seen.current.has(recordOf(stored.etag))) &&
     (work === null || hasChanges(work.base, draftOf(stored.data)));
   const mayAdopt = !isUnsaved && !isBusy;
   useEffect(() => {
@@ -111,7 +115,7 @@ export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error
   };
 
   const join = (theirs: Whole, version: string | null) => {
-    seen.current.add(version);
+    meet(seen.current, version);
     setWork((now) => {
       if (!now) return now;
       const both = stepsTogether(now.base, now.steps, theirs);
@@ -170,7 +174,7 @@ export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error
     if (saved.ok) {
       setWaiting(null);
       // What the next read brings is no news then.
-      seen.current.add(saved.etag);
+      meet(seen.current, saved.etag);
       const after = afterSave(mine, one.draft, one.base, saved.data);
       setWork(
         (now) =>

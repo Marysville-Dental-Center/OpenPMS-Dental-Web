@@ -58,6 +58,11 @@
 }
 
 @media print {
+  /* Also where somebody prints backgrounds: the paper has the color of paper. */
+  :global(:is(html, body):has([data-paper])) {
+    background: none;
+  }
+
   :global(body:has([data-paper]) > :not([data-paper])) {
     display: none;
   }

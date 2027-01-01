@@ -4,7 +4,7 @@
 import { type Layout, type Placed, pagesOf } from "../../../../app/sheets/measure";
 
 export interface Grown {
-  /** So high it is on paper, and so much more that is than its place. */
+  /** So high it is on paper, and so much more that is than its place: by that it moves what is below. */
   height: number;
   more: number;
   /** The keys of what it moves down. */
@@ -23,15 +23,25 @@ export function grownBy(fields: readonly Placed<string>[], key: string, width: n
     const layout: Layout<string> = { width, height: Math.max(room, 1) * 20, isOnePage: false, fields: all };
     return new Map(pagesOf(layout)[0]?.fields.map((field) => [field.key, field]));
   };
+  // Printed it is a little higher than it was measured. By how much it moves others says a line far below.
+  const far = one.y + one.height + 1;
+  const line: Placed<string> = {
+    ...one,
+    key: `${key} line`,
+    y: far,
+    height: 0,
+    growth: "None",
+    content: { kind: "line" },
+  };
+  const more = (placesOf([{ ...one, growth: "DownGlobal" }, line]).get(line.key)?.y ?? far) - far;
+  if (one.growth === "None" || more <= 0) return null;
   const withWords = placesOf(fields);
   const withoutWords = placesOf(
     fields.map((field) => (field === one ? { ...one, content: { ...content, text: "" } } : field)),
   );
-  const height = withWords.get(key)?.height ?? one.height;
-  if (height <= one.height) return null;
   const pushed = fields
     .filter((field) => field.key !== key && (withWords.get(field.key)?.y ?? 0) > (withoutWords.get(field.key)?.y ?? 0))
     .map((field) => field.key);
   const foot = Math.max(...[...withWords.values()].map((field) => field.y + field.height));
-  return { height, more: height - one.height, pushed, isOff: foot > room };
+  return { height: one.height + more, more, pushed, isOff: foot > room };
 }

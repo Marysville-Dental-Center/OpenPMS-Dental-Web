@@ -164,7 +164,7 @@ function Opened({ work }: { work: LayoutWork }) {
               {...(isUnsaved
                 ? { why: "The preview shows what is saved. Save first." }
                 : preview.blockedOf(base.SheetDef as Def))}
-              onPress={() => preview.show(base.SheetDef as Def)}
+              onPress={() => preview.show(base.SheetDef as Def, language)}
             >
               Preview
             </Button>

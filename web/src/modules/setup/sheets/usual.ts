@@ -82,6 +82,21 @@ export const hasChanges = (stored: Stored, chosen: Chosen): boolean =>
   practiceItems(stored, chosen).length > 0 ||
   clinicsIn(chosen).some((clinic) => clinicItems(stored, chosen, clinic).length > 0);
 
+/** What others have stored meanwhile where one has chosen too: whose it is (0: the practice's), and the layout that stands there now. */
+export const metBy = (
+  before: Stored,
+  now: Stored,
+  chosen: Chosen,
+): readonly { clinic: number; usual: Usual; value: number | null }[] =>
+  Object.keys(chosen)
+    .map(Number)
+    .flatMap((clinic) =>
+      usuals
+        .filter(({ name }) => chosen[clinic]?.[name] !== undefined)
+        .filter(({ name }) => valueNow(before, {}, clinic, name) !== valueNow(now, {}, clinic, name))
+        .map((usual) => ({ clinic, usual, value: valueNow(now, {}, clinic, usual.name) })),
+    );
+
 const builtIn = "Built-in";
 /** What one can choose. A layout that is gone stands there as long as a setting names it. */
 export function choicesOf(

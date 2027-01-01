@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 .page {
   position: relative;
+  container-type: inline-size;
   padding: 0 var(--page-side) var(--space-6);
 }
 
@@ -29,7 +30,8 @@
   min-width: 0;
 }
 
-@media (max-width: 56rem) {
+/* By the room that the page has: a panel beside it, as the preview, takes some */
+@container (max-width: 56rem) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The usual layouts of the practice and of its clinics. What one has chosen for several clinics is saved together.
 
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { type Clinics, useClinics } from "../../../app/clinics";
 import { useLists } from "../../../app/lists";
@@ -31,18 +32,28 @@ export function DefaultsPanel() {
 
 type Read = NonNullable<ReturnType<typeof useLists<(typeof rules.listsOfUsual)[number]>>["lists"]>;
 
+/** The preferences as the server has them now. Nothing when they can't be read. */
+async function readAgain(memory: QueryClient): Promise<Pick<Read, "Prefs" | "ClinicPrefs"> | null> {
+  const keyOf = (name: string) => ["getReferenceData", name];
+  const names = ["Prefs", "ClinicPrefs"];
+  await Promise.all(names.map((name) => memory.invalidateQueries({ queryKey: keyOf(name) })));
+  const [Prefs, ClinicPrefs] = names.map((name) =>
+    memory.getQueryState(keyOf(name))?.isInvalidated
+      ? undefined
+      : memory.getQueryData<{ rows: unknown }>(keyOf(name))?.rows,
+  );
+  return Prefs && ClinicPrefs ? ({ Prefs, ClinicPrefs } as Pick<Read, "Prefs" | "ClinicPrefs">) : null;
+}
+
 function Defaults({ lists, clinics }: { lists: Read; clinics: Clinics }) {
   const { close } = useSidePanel();
   const [stored, setStored] = useState(() => rules.storedOf(lists));
   const [chosen, setChosen] = useState<rules.Chosen>({});
   const [clinic, setClinic] = useState(0);
   const [wrong, setWrong] = useState<string | null>(null);
-  /** The lists from before a save that was refused. Once newer ones are there, what others have changed shows, and what one has chosen stays. */
-  const [old, setOld] = useState<Read | null>(null);
-  if (old && lists !== old) {
-    setStored(rules.storedOf(lists));
-    setOld(null);
-  }
+  /** What others have stored meanwhile where one has chosen too. */
+  const [theirs, setTheirs] = useState<readonly string[]>([]);
+  const memory = useQueryClient();
   const practice = useSave("savePreferences");
   const ofClinic = useSave("setClinicPrefs");
   const again = useListsAgain();
@@ -54,12 +65,24 @@ function Defaults({ lists, clinics }: { lists: Read; clinics: Clinics }) {
 
   const save = async (): Promise<boolean> => {
     setWrong(null);
+    setTheirs([]);
     let now = stored;
-    const refuse = (error: unknown, whose: string) => {
+    const refuse = async (error: unknown, whose: string) => {
       // What is saved already isn't sent again.
       setStored(now);
-      setOld(lists);
-      again("Prefs", "ClinicPrefs");
+      const rows = await readAgain(memory);
+      if (rows) {
+        // What stands there now shows, and what one has chosen stays.
+        const newest = rules.storedOf(rows);
+        setStored(newest);
+        setTheirs(
+          rules.metBy(now, newest, chosen).map(({ clinic: one, usual, value }) => {
+            const choices = rules.choicesOf(lists, usual, { stored: newest, chosen: {}, clinic: one });
+            const text = choices.find((choice) => choice.value === (value ?? rules.asPractice))?.text ?? "";
+            return `${one === 0 ? "" : `${clinics.nameOf(one)}, `}${usual.label}: ${text}`;
+          }),
+        );
+      }
       setWrong(`${whose} ${faultText(error)}`);
       return false;
     };
@@ -110,7 +133,14 @@ function Defaults({ lists, clinics }: { lists: Read; clinics: Clinics }) {
     <Panel
       title={title}
       about="Which layout is taken when nobody chooses one"
-      message={wrong && <Bar kind="danger">{wrong}</Bar>}
+      message={
+        wrong && (
+          <Bar kind="danger">
+            {wrong}
+            {theirs.length > 0 && ` Stored now: ${theirs.join("; ")}. Save again to put yours in their place.`}
+          </Bar>
+        )
+      }
       {...(!readOnly && { onSave: save })}
       isSaving={practice.isSaving || ofClinic.isSaving}
       isUnsaved={isUnsaved}

@@ -234,6 +234,8 @@ test("the preview has the address of the web server", async () => {
   await own();
   await readPaper({ SheetDef: 9501 }).catch(() => {});
   expect(asked.at(-1)?.name).toBe("GET /app/papers/SheetDefs/{}");
+  await readPaper({ SheetDef: 9501, Language: "spa" }).catch(() => {});
+  expect(asked.at(-1)?.query).toEqual({ Language: "spa" });
 });
 
 test("a copy of a built-in layout has its fields, no numbers, and is made today", async () => {
@@ -340,4 +342,11 @@ test("a default that somebody else has changed meanwhile isn't written over", as
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByText(/The practice's defaults aren't saved/)).toBeTruthy();
   expect(page.lists.Prefs?.[0]?.ValueString).toBe("9777");
+  // What stands there now is said before one puts one's own in its place.
+  expect(await screen.findByText(/Stored now: Receipts: \(missing\)\. Save again/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("The default layouts are saved.")).toBeTruthy();
+  expect(page.last("POST /api/v1/preferences/Save")?.body).toEqual({
+    Items: [{ PrefName: "SheetsDefaultReceipt", ValueString: "9503", ValueOld: "9777" }],
+  });
 });

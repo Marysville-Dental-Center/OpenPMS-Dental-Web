@@ -2,7 +2,17 @@
 // Which layout is the usual one: what is sent for the practice and for a clinic.
 import { expect, test } from "vitest";
 import type { Lists } from "../../../app/lists";
-import { asPractice, choicesOf, clinicItems, hasChanges, practiceItems, storedOf, usuals, valueNow } from "./usual";
+import {
+  asPractice,
+  choicesOf,
+  clinicItems,
+  hasChanges,
+  metBy,
+  practiceItems,
+  storedOf,
+  usuals,
+  valueNow,
+} from "./usual";
 
 const lists = {
   Prefs: [
@@ -51,4 +61,17 @@ test("the choices are of its kind, and one that is gone is said", () => {
   expect(texts(2)).toEqual(["As the practice: Small", "Built-in", "Large", "Small"]);
   expect(choicesOf(lists, rx, { stored, chosen: {}, clinic: 2 })[0]?.value).toBe(asPractice);
   expect(texts(0, { 0: { SheetsDefaultRx: 99 } })).toContain("(missing)");
+});
+
+test("what others have stored meanwhile is told where one has chosen too", () => {
+  const now = { practice: { ...stored.practice, SheetsDefaultRx: "0" }, clinics: { 2: { SheetsDefaultRx: "13" } } };
+  const met = metBy(stored, now, {
+    0: { SheetsDefaultRx: 12 },
+    2: { SheetsDefaultRx: 0, SheetsDefaultTreatmentPlan: 0 },
+  });
+  expect(met.map(({ clinic, usual, value }) => [clinic, usual.label, value])).toEqual([
+    [0, "Prescriptions", 0],
+    [2, "Prescriptions", 13],
+  ]);
+  expect(metBy(stored, now, {})).toEqual([]);
 });

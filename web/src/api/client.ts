@@ -477,7 +477,8 @@ export type Paper =
   /** A sheet that is stored, as it was filled and signed. */
   | { StoredSheet: number; Pictures?: boolean }
   /** A layout of the practice's, with the name of each field in its place. */
-  | { SheetDef: number }
+  /** `Language`: the fields of one language; without it those of the usual one. */
+  | { SheetDef: number; Language?: string }
   /** A claim form of the practice's, with the name of each item in its place. */
   | { ClaimForm: number }
   /** A new sheet that nobody has typed into: what `fillSheet` takes. It can have a text of somebody's, so it goes in the body. */
@@ -507,7 +508,7 @@ export async function readPaper(paper: Paper, options: Options = {}): Promise<Bl
   } else if ("Deposit" in paper) address = at("Deposits", paper.Deposit, { Pictures: paper.Pictures });
   else if ("StoredSheet" in paper) address = at("Sheets", paper.StoredSheet, { Pictures: paper.Pictures });
   else if ("EForm" in paper) address = at("EForms", paper.EForm, {});
-  else if ("SheetDef" in paper) address = at("SheetDefs", paper.SheetDef, {});
+  else if ("SheetDef" in paper) address = at("SheetDefs", paper.SheetDef, { Language: paper.Language });
   else if ("ClaimForm" in paper) address = at("ClaimForms", paper.ClaimForm, {});
   else {
     const { PerioExam, ...choices } = paper;

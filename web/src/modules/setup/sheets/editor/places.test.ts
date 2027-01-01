@@ -197,8 +197,8 @@ test("how far a text grows, and what it pushes", () => {
     field(300, 60, 100, 0, { FieldType: "Line" }),
   );
   const fields = items.map((item) => placedOf(def, item, growthOf(item.field)));
-  // Four lines on the screen are 56 high.
-  expect(grownBy(fields, "a", 850, 1100)).toEqual({ height: 56, more: 41, pushed: ["b", "d"], isOff: false });
+  // Four lines on the screen are 56 high, and printed 59: so far down goes what is below, also on the web server's paper.
+  expect(grownBy(fields, "a", 850, 1100)).toEqual({ height: 59, more: 44, pushed: ["b", "d"], isOff: false });
   expect(grownBy(fields, "a", 850, 90)?.isOff).toBe(true);
   expect(grownBy(fields, "b", 850, 1100)).toBeNull();
   expect(grownBy(fields, "d", 850, 1100)).toBeNull();
