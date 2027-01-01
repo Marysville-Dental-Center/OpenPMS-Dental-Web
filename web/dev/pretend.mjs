@@ -383,7 +383,7 @@ const routes = {
   "GET /app/signin": () => ({
     Ways: ["Trial"],
     IsNameTyped: false,
-    Users: users.map((UserNum, UserName ) => (UserNum, UserName )),
+    Users: users.map(({ UserNum, UserName }) => ({ UserNum, UserName })),
   }),
   "POST /app/signin/trial": (_, body, answer) => {
     const user = users.find((one) => one.UserNum === body.UserNum);
@@ -395,19 +395,19 @@ const routes = {
   "POST /app/active": () => undefined,
   "GET /api/v1/auth/me": (session) => ({
     Kind: "Staff",
-    User: UserNum: session.user.UserNum, UserName: session.user.UserName, IsSecurityAdmin: false ,
-    Client: ClientNum: 1, Name: "Made up", Kind: "Web" ,
-    Session: SessionNum: 1, ExpiresAt: session.endsAt ,
-    Permissions: session.user.has.map((PermType) => (PermType )),
-    Clinics: Enabled: false, ClinicNums: [] ,
+    User: { UserNum: session.user.UserNum, UserName: session.user.UserName, IsSecurityAdmin: false },
+    Client: { ClientNum: 1, Name: "Made up", Kind: "Web" },
+    Session: { SessionNum: 1, ExpiresAt: session.endsAt },
+    Permissions: session.user.has.map((PermType) => ({ PermType })),
+    Clinics: { Enabled: false, ClinicNums: [] },
   }),
   "GET /api/v1/capabilities": () => ({
     Implementation: "Made up",
     Version: "0.0.0",
     ApiVersion: "1.0",
     TimeZone: "America/Los_Angeles",
-    Parts: [Name: "patient", Resources: [Path: "/procedurelogs", Since: "1.0", Features: ["ProcedurePicks"] ] ],
-    Limits: ,
+    Parts: [{ Name: "patient", Resources: [{ Path: "/procedurelogs", Since: "1.0", Features: ["ProcedurePicks"] }] }],
+    Limits: {},
   }),
   "GET /api/v1/userodapptviews": (session) => ({
     Items: lastViews.has(session.user.UserNum) ? [lastViews.get(session.user.UserNum)] : [],
