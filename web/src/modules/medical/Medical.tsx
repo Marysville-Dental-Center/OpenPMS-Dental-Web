@@ -9,6 +9,7 @@ import { useDictation } from "../../app/dictation/useDictation";
 import { isPrefOn } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
+import { useOpenPanel } from "../../app/panels";
 import { nameOf, usePatients } from "../../app/patient";
 import { useRights } from "../../app/rights";
 import { isInDoubt } from "../../app/saving";
@@ -217,6 +218,7 @@ function Page({ medical }: { medical: Ready }) {
   };
   const isBlocked = ({ needs, why }: Blocked) => Boolean(needs || why);
   const later = (text: string): MenuEntry => ({ text, ...inWindowsApp, onSelect: () => {} });
+  const openPanel = useOpenPanel();
   const more: (MenuEntry | "line")[] = [
     ...[adds.allergy, adds.medication, adds.problem, ...(Tobacco ? [adds.assessment] : [])]
       .filter(isBlocked)
@@ -235,6 +237,7 @@ function Page({ medical }: { medical: Ready }) {
           },
         ]
       : []),
+    { text: "Decision Support", onSelect: () => void openPanel("decision-support", { PatNum }) },
     later("Growth Chart"),
     later("Medication Reconcile"),
     later("Print Medications"),

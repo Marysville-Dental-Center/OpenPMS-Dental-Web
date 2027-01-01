@@ -339,6 +339,7 @@ test("without the permissions nothing is hidden: it says which one is missing", 
   await open();
   expect(screen.queryByRole("button", { name: "Add Allergy" })).toBeNull();
   await press("More for the medical history");
+  screen.getByRole("menuitem", { name: "Decision Support" });
   const entry = screen.getByRole("menuitem", { name: /Add Allergy/ });
   expect(entry.getAttribute("aria-disabled")).toBe("true");
   expect(entry.textContent).toContain("You need the permission");

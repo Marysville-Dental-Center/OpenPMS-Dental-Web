@@ -288,6 +288,7 @@ export function Everything({
                   printNotes ? { text: "Print", onSelect: printNotes } : laterEntry("Print"),
                   { text: "Lab Case", onSelect: () => void openPanel("lab-case", { PatNum: chart.PatNum }) },
                   { text: "Medical", onSelect: () => router.history.push(`/patients/${PatNum}/medical`) },
+                  { text: "Decision Support", onSelect: () => void openPanel("decision-support", { PatNum }) },
                   laterEntry("Consent"),
                   laterEntry("Exam Sheet"),
                   { text: "Rx Manage", onSelect: () => router.history.push(`/patients/${PatNum}/prescriptions`) },

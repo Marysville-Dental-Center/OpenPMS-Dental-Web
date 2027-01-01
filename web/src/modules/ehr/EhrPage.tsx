@@ -5,6 +5,7 @@ import type { PageProps } from "../../app/built";
 import { Link } from "../../app/Link";
 import { useLists } from "../../app/lists";
 import { useOpening } from "../../app/opening";
+import { useOpenPanel } from "../../app/panels";
 import { usePatients } from "../../app/patient";
 import { troubleOf } from "../../app/problems";
 import { useMedia } from "../../app/useMedia";
@@ -36,6 +37,7 @@ export function EhrPage({ number }: PageProps) {
 
 function OfPatient({ PatNum }: { PatNum: number }) {
   const opening = useOpening(PatNum);
+  const openPanel = useOpenPanel();
   const [address, setAddress] = useAddress();
   const part = partOf(address.part);
   const { lists } = useLists("Providers");
@@ -58,7 +60,13 @@ function OfPatient({ PatNum }: { PatNum: number }) {
             icon="more"
             iconOnly
             iconAfter={undefined}
-            entries={[{ text: "Edit Events", isChecked: part === "events", onSelect: () => go("events") }]}
+            entries={[
+              { text: "Edit Events", isChecked: part === "events", onSelect: () => go("events") },
+              {
+                text: "Decision support and education resources",
+                onSelect: () => void openPanel("decision-support", { PatNum }),
+              },
+            ]}
           >
             More about the EHR
           </MenuButton>

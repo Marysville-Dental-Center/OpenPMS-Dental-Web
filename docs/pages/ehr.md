@@ -46,7 +46,6 @@ Whatever is deleted is asked about first. When somebody else has changed a recor
 | Part | Why |
 |---|---|
 | Clinical Summ., Summary of Care, the copy itself in Electronic Copy | H1, H2: the API makes and reads such documents for a folder, not for a page |
-| Education Resources | The web app doesn't choose the links that fit a patient yet |
 | Adding in Interventions and Not Performed | H4: which codes fit |
 | Export and Submit of vaccines | H5 |
 | Whether a measure is met | H3, only if wanted |

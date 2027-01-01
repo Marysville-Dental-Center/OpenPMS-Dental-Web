@@ -7,6 +7,8 @@
 Two things go by this name. Before a problem, a medication, an allergy, a lab result or a vital sign is saved, the rules that hold show in a question; that is `app/decisions.tsx`, and the pages that save call it. This panel shows
 for one patient what holds now, what there is to read, and what was given. Files in `OpenPmsDental/Forms/` of the Windows app.
 
+It opens from the menus "…" of the [Chart](chart.md), of [Medical](medical.md) and of the [EHR](ehr.md).
+
 ## What it shows
 
 | | Rule | Read in |
@@ -39,7 +41,6 @@ for one patient what holds now, what there is to read, and what was given. Files
 | What | Why |
 |---|---|
 | The info button | It asks a service outside of the practice about a code of the patient. Whether a page may do that is to be decided first |
-| A way in from the Chart and from [EHR](ehr.md) | They are to open the panel |
 
 **Tablet:** the panel at the foot. **Phone:** the same.
 
