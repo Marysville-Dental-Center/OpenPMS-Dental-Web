@@ -21,6 +21,9 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 
 With `EnterpriseCommlogOmitDefaults` a new one begins without type, mode and direction, and all three are required.
 
+**Auto Note** below the note composes one (`app/AutoNote.tsx`) and puts it where the cursor is; the window put it at the end. **Edit Auto Note** is there while a prompt in the note is still to
+be answered. Both only change the field: Save stores it.
+
 ## Saving by itself
 
 Only a **new** entry, and only where the practice wants it (`CommLogAutoSave`): every ten seconds, if something changed since the last time.
@@ -75,7 +78,6 @@ Only a **new** entry, and only where the practice wants it (`CommLogAutoSave`): 
 |---|---|
 | End | The window keeps it, but doesn't show it. What is stored stays as it is |
 | The commlog that stays open, and its User Prefs (`FrmCommItemUserPrefs`) | On purpose: nothing in the Windows app opens the window that way any more, and the preferences only say what such a one clears after saving |
-| Auto Note, Edit Auto Note | They come with the shared parts. The buttons say so |
 | Whether a stored signature still fits | [K1](../parity.md#operations-that-are-missing). The panel says "Signed" |
 | A signature pad | It comes with [the helper](../helper.md) |
 

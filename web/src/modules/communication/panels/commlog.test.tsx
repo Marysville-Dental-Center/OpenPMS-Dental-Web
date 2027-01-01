@@ -78,6 +78,16 @@ async function serve(
     const rows: Record<string, unknown[]> = {
       Defs: [def(1, "Insurance"), def(2, "Misc", "MISC")],
       Prefs: Object.entries(prefs).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
+      AutoNotes: [{ AutoNoteNum: 1, AutoNoteName: "Call", MainText: 'Called [Prompt:"Who"] back.' }],
+      AutoNoteControls: [
+        {
+          AutoNoteControlNum: 1,
+          Descript: "Who",
+          ControlType: "OneResponse",
+          ControlLabel: "Who was called?",
+          ControlOptions: "Ines\nher mother",
+        },
+      ],
       Userods: [
         { UserNum: 1, UserName: "Fran Dummy" },
         { UserNum: 2, UserName: "R. Muster" },
@@ -220,6 +230,34 @@ test("a new one: what stands there, the cursor in the note, and Save closes it",
       },
     ],
   ]);
+});
+
+test("an auto note goes in where the cursor is, and what was skipped is answered later", async () => {
+  prefs = {};
+  const { panel, note } = await open("New");
+  expect(within(panel).queryByRole("button", { name: "Edit Auto Note" })).toBeNull();
+  write(note, "Before. After.");
+  note.setSelectionRange(8, 8);
+  press("Auto Note");
+  fireEvent.click(await screen.findByLabelText("Select Auto Note"));
+  fireEvent.click(await screen.findByRole("option", { name: "Call" }));
+  press("Skip For Now");
+  press("Insert");
+  const mixed = (await screen.findByLabelText("Note")) as HTMLTextAreaElement;
+  expect(mixed.value).toBe('Before. Called [Prompt:"Who"] back.After.');
+  expect(document.activeElement).toBe(mixed);
+  press("Edit Auto Note");
+  fireEvent.click(await screen.findByRole("radio", { name: "her mother" }));
+  press("Save");
+  expect(((await screen.findByLabelText("Note")) as HTMLTextAreaElement).value).toBe(
+    "Before. Called her mother back.After.",
+  );
+  expect(screen.queryByRole("button", { name: "Edit Auto Note" })).toBeNull();
+  // Nothing was stored by either of them.
+  expect(saves()).toEqual([]);
+  press("Save");
+  await isGone();
+  expect(saves().map(({ body }) => body?.Note)).toEqual(["Before. Called her mother back.After."]);
 });
 
 test("it saves itself every ten seconds, only when something was written, and Save ends it", async () => {

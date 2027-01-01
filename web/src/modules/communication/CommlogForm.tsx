@@ -3,6 +3,8 @@
 // deleted again. One that was there before is only changed by Save.
 import { useEffect, useRef, useState } from "react";
 import { ApiError, ask as askApi, currentSession } from "../../api/client";
+import { AutoNotePanel } from "../../app/AutoNote";
+import { hasPrompts, insertAt } from "../../app/autoNotes";
 import { useInPractice, useNow } from "../../app/clock";
 import { isPrefOn, type Lists } from "../../app/lists";
 import { useTell } from "../../app/notice";
@@ -45,9 +47,6 @@ import { SignBox } from "./SignBox";
 /** As in the Windows app: every ten seconds, if there is something new. */
 const pause = 10_000;
 const title = "Commlog";
-const later = "Not here yet: use the Windows app.";
-/** What an auto note asks when it is used, and nobody has answered yet. */
-const hasPrompt = (note: string) => /\[Prompt:"[a-zA-Z_0-9 ]+"\]/.test(note);
 
 const wordsOf = (error: unknown): string => {
   if (error instanceof ApiError && error.code === "card_number")
@@ -126,6 +125,8 @@ export function CommlogForm({
   const [isRetrying, setRetrying] = useState(false);
   const [busy, setBusy] = useState<"saving" | "deleting" | null>(null);
   const [wasTried, setTried] = useState(false);
+  /** An auto note is composed: where in the note it goes, or the note whose prompts are answered. */
+  const [auto, setAuto] = useState<{ at: number } | { text: string } | null>(null);
 
   const PatNum = stored ? stored.commlog.PatNum : "PatNum" in of ? of.PatNum : null;
   const { rows } = usePatients(PatNum ? [PatNum] : []);
@@ -283,13 +284,14 @@ export function CommlogForm({
   // ---- What one sees ---------------------------------------------------------------------------------------------------------------
 
   const form = useRef<HTMLDivElement>(null);
-  // One begins in the note, at its end.
+  const isComposing = auto !== null;
+  // One begins in the note, at its end, and comes back there from an auto note.
   useEffect(() => {
-    const note = form.current?.querySelector("textarea");
+    const note = isComposing ? null : form.current?.querySelector("textarea");
     if (!note || note.readOnly) return;
     note.focus();
     note.setSelectionRange(note.value.length, note.value.length);
-  }, []);
+  }, [isComposing]);
 
   const change = (next: Partial<Draft>) => setDraft((before) => ({ ...before, ...next }));
   const shown: Faults = wasTried ? faults : faults.note ? { note: faults.note } : {};
@@ -304,6 +306,18 @@ export function CommlogForm({
     : commlog?.Signature && !isSigned
       ? "The signature goes with what you changed. Sign again if it shall be signed."
       : undefined;
+
+  if (auto !== null) {
+    const insert = (words: string) => {
+      if (!("text" in auto)) return change({ note: insertAt(draft.note, words, auto.at) });
+      // Somebody else has changed the note while its prompts were answered.
+      if (draft.note !== auto.text) setBoth(["the note"]);
+      change({ note: words });
+    };
+    return (
+      <AutoNotePanel {...("text" in auto && { text: auto.text })} onInsert={insert} onClose={() => setAuto(null)} />
+    );
+  }
 
   const messages = [
     !isNew && why && (
@@ -366,7 +380,6 @@ export function CommlogForm({
                 onSelect: () => change({ note: "" }),
                 ...(readOnly && { why: why ?? "It is being saved." }),
               },
-              ...(hasPrompt(draft.note) ? [{ text: "Edit Auto Note", onSelect: () => {}, why: later }] : []),
             ]}
           >
             More for this commlog
@@ -452,7 +465,19 @@ export function CommlogForm({
         />
         {!why && (
           <div className={styles.buttons}>
-            <Button why={later}>Auto Note</Button>
+            <Button
+              {...(readOnly && { why: "It is being saved." })}
+              onPress={() =>
+                setAuto({ at: form.current?.querySelector("textarea")?.selectionStart ?? draft.note.length })
+              }
+            >
+              Auto Note
+            </Button>
+            {hasPrompts(draft.note) && (
+              <Button {...(readOnly && { why: "It is being saved." })} onPress={() => setAuto({ text: draft.note })}>
+                Edit Auto Note
+              </Button>
+            )}
           </div>
         )}
         <SignBox
