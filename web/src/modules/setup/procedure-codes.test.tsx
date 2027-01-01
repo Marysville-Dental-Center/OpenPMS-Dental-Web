@@ -306,6 +306,37 @@ test("a code is edited, with the note of a provider and its fees", async () => {
   await waitFor(() => expect(screen.queryByText("Edit Procedure Code")).toBeNull());
 });
 
+test("the audit trail of a code comes over its panel, which keeps what was typed", async () => {
+  const { last, routes } = openAt("/lists/procedure-codes", { has });
+  const line = { SecurityLogNum: 1, LogDateTime: "2027-01-11T10:00:00-08:00", PermType: "ProcFeeEdit", FKey: 5502 };
+  const nobody = { UserNum: 1, UserName: "Fran Dummy", PatNum: null, PatientName: null, CompName: "FRONT-1" };
+  const LogText = "Fee changed from $180.00 to $190.00";
+  Object.assign(routes, {
+    "GET /api/v1/audit/trail/Record": () => ({
+      Items: [{ ...line, ...nobody, LogText, LogSource: "None", DateTPrevious: null, DateService: null }],
+      Next: null,
+    }),
+  });
+  fireEvent.doubleClick(await screen.findByText("Made-up filling"));
+  await screen.findByText("Edit Procedure Code");
+  fireEvent.click(screen.getByRole("radio", { name: "Procedure" }));
+  fireEvent.change(screen.getByLabelText("Layman's Term"), { target: { value: "Filling" } });
+  fireEvent.click(screen.getByRole("button", { name: "Audit Trail" }));
+  await screen.findByText("All changes of this code's fees");
+  await screen.findByText(LogText);
+  expect(last("GET /api/v1/audit/trail/Record")?.query).toMatchObject({ Kind: "ProcedureCode" });
+  fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0] as HTMLElement);
+  expect((await screen.findByLabelText<HTMLInputElement>("Layman's Term")).value).toBe("Filling");
+});
+
+test("the menu says which permission its entries need", async () => {
+  openAt("/lists/procedure-codes", { has: ["Setup", "DefEdit", "SecurityAdmin", "FeeSchedEdit"] });
+  await feeField("EX501, Standard");
+  fireEvent.click(screen.getByRole("button", { name: "More for procedure codes" }));
+  for (const name of [/^Import/, /^Export/, /^D Codes from a file/, /^Add the N codes/, /^Delete the T codes/])
+    expect((await screen.findByRole("menuitem", { name })).getAttribute("aria-disabled")).toBe("true");
+});
+
 test("new codes, one after the other", async () => {
   const { last } = openAt("/lists/procedure-codes", { has });
   await feeField("EX501, Standard");

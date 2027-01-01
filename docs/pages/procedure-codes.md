@@ -18,18 +18,19 @@ and `FormProcCodeNew`.
 | Edit Procedure Code | The medical and the substitution code must be there; four ICD-10 codes at most, and one that the list lacks is only said; paint text for `Text` and `TextBelow`; & Tooth Range for an arch or a quadrant | `FormProcCodeEdit:560` |
 | Notes of providers | The note and time of one provider in the place of the usual ones, for completed and for planned procedures, each saved by itself | `FormProcCodeNoteEdit` |
 | Fees of a code | The default of each schedule, and those of a clinic or provider with the day from which they go | `FormProcCodeEditMore` |
+| Audit Trail of a code | The lines about its fees, above its panel, which shows again when one closes them | `FormProcCodeEdit:383` |
 | New | A kind fills in the rest. Codes have at most 15 characters, without commas and hyphens | `FormProcCodeNew` |
 | Import, Export | The file of the Windows app, each can read the other's. Codes that are there stay as they are; the default provider isn't in it | `FormProcCodes2:1010` |
 
 | D Codes from a file | A licensed code file of the practice, a table or XML. Columns by their heads or in the usual order. New codes come into the file's category, else the one that most codes of their block have; descriptions become the file's, a missing abbreviation is filled in, removed codes go into the hidden category Obsolete. New codes bring their time units; where those are no number, a warning names the row and the rest of it is taken. It says beforehand what it will do, and from October 30 on that next year's codes aren't valid yet | `FormProcTools.RunCodeImport`, `ProcCodeImports` |
 | N Codes | 27 codes for visits without a fee, in the category No Fee. Those that are there stay | `FormProcTools.butRun_Click`, `NoFeeProcCodes` |
 
-**Operations:** `listFees`, `saveFees`, `getProcedureCode`, `createProcedureCode`, `updateProcedureCode`, `getProcCodeNote`, `createProcCodeNote`, `updateProcCodeNote`, `deleteProcCodeNote`,
+**Operations:** `listFees`, `saveFees`, `getProcedureCode`, `getRecordAuditTrail`, `createProcedureCode`, `updateProcedureCode`, `getProcCodeNote`, `createProcCodeNote`, `updateProcCodeNote`, `deleteProcCodeNote`,
 `listFeeSchedGroups`, `listFeeSchedNotes`, `listIcd10s`, `applyProcedureCodeImport`, `clearTCodes`, `savePreferences`.
-**Permissions:** `ProcCodeEdit` for codes, with `SecurityAdmin` for the tools; `DefEdit` for the categories and Import; `FeeSchedEdit` and `ProviderFeeEdit` for fees; `Setup` for the preference.
+**Permissions:** `ProcCodeEdit` for codes, Export and the Audit Trail of a code; with `SecurityAdmin` for the tools, with `DefEdit` for Import; `DefEdit` for the categories; `FeeSchedEdit` and `ProviderFeeEdit` for fees; `Setup` for the preference.
 
 **Changed from the Windows app.** One menu for the clinic, group and provider of a column. A code opens beside the list, to read only without the permission. Notes of providers are edited in the panel.
 
 **Not here yet.** Of the Tools the defaults of the list to add procedures quickly in an appointment: the server has no operation for them, and the list is in Setup > Definitions. CDA Codes and Other Procedure Codes are for Canada. T Codes are in the menu here; the
-defaults of auto codes, code groups and buttons stand [with those](setup-chart.md). InsPlans Overrides is a link to the plans, which have it; Audit Trail of a code. Is Lab Fee and Time Units are only for
+defaults of auto codes, code groups and buttons stand [with those](setup-chart.md). InsPlans Overrides is a link to the plans, which have it. Is Lab Fee and Time Units are only for
 Canada. An import leaves the codes that are there already to the server, which counts them.

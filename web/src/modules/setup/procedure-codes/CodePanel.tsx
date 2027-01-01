@@ -7,6 +7,8 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { defsOf, prefOf, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { useOpenPanel } from "../../../app/panels";
+import { useRights } from "../../../app/rights";
 import { Button } from "../../../ui/Button";
 import { ChoiceField, NoteField, TextField } from "../../../ui/Field";
 import { PickField } from "../../../ui/PickField";
@@ -75,6 +77,9 @@ export function CodePanel({
   const [note, setNote] = useState<"C" | "TP">("C");
   const { save, isSaving } = useTable<"CodeNum", Code>(table);
   const tell = useTell();
+  const { missing } = useRights();
+  const openPanel = useOpenPanel();
+  const about = `${code.ProcCode} · ${code.Descript}`;
   const minutes = stepOf(prefOf(lists.Prefs, "AppointmentTimeIncrement"));
   const categories = defsOf(lists.Defs, "ProcCodeCats", { withHidden: true });
   const isHiddenOne = categories.some(({ DefNum, IsHidden }) => DefNum === code.ProcCat && IsHidden);
@@ -256,13 +261,23 @@ export function CodePanel({
   return (
     <RecordPanel
       title="Edit Procedure Code"
-      about={`${code.ProcCode} · ${code.Descript}`}
+      about={about}
       first={first}
       readOnly={readOnly}
       faultOf={(draft) => faultOf(draft, lists.ProcedureCodes)}
       onSave={store}
       isSaving={isSaving}
       onClose={onClose}
+      buttons={() => (
+        <Button
+          {...missing("ProcCodeEdit")}
+          onPress={() =>
+            void openPanel("audit", { Kind: "ProcedureCode", Key: code.CodeNum, about }, { comesBack: true })
+          }
+        >
+          Audit Trail
+        </Button>
+      )}
       fields={(draft) => [
         {
           kind: "own",

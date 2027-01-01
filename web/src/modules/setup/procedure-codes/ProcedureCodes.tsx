@@ -309,6 +309,7 @@ function Codes({ lists, clinics }: { lists: CodeLists; clinics: Schemas["AuthMe"
               "line",
               {
                 text: "Import",
+                ...missing("ProcCodeEdit"),
                 ...missing("DefEdit"),
                 onSelect: () =>
                   void open(<ImportPanel categories={categories} codes={lists.ProcedureCodes} onClose={close} />, {
@@ -317,6 +318,7 @@ function Codes({ lists, clinics }: { lists: CodeLists; clinics: Schemas["AuthMe"
               },
               {
                 text: "Export",
+                ...missing("ProcCodeEdit"),
                 ...(codes.length === 0 && { why: "No procedure codes are displayed for export." }),
                 onSelect: () => void save(),
               },
@@ -337,7 +339,7 @@ function Codes({ lists, clinics }: { lists: CodeLists; clinics: Schemas["AuthMe"
               {
                 text: "Delete the T codes",
                 isDanger: true,
-                ...missing("SecurityAdmin"),
+                ...forTools,
                 onSelect: () => void clearTs(),
               },
               "line",
