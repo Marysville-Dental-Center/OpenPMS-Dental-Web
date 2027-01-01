@@ -122,8 +122,11 @@ export function shownDrawing(drawing: Drawing, hidden: Hidden): Drawing {
 }
 
 /** A text of a mount. Where its fields aren't filled in, the two private ones have their mask. */
-export function shownSlotText(slot: MountSlot, hidden: Hidden): string {
-  let text = shownText(wordsOf(slot), hidden);
+export const shownSlotText = (slot: MountSlot, hidden: Hidden): string => shownMountText(wordsOf(slot), hidden);
+
+/** The same of its words alone, such as the name of a view that the camera takes. */
+export function shownMountText(words: string, hidden: Hidden): string {
+  let text = shownText(words, hidden);
   if (hidden.birthdate)
     text = text.replace(/\[Birthdate\]/gi, "xx/xx/xxxx").replace(/\[Birthdate_yyyyMMdd\]/gi, "xxxxxxxx");
   return hidden.ssn ? text.replace(/\[SSN\]/gi, "xxx-xx-xxxx") : text;

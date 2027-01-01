@@ -217,6 +217,32 @@ test("the same views as last time: each is taken by itself when it fits, and fil
   await expectNoAxeFaults();
 });
 
+test("a view named by a mount's text shows no birth date and no number to who may not see them, and is filed as it is called", async () => {
+  const Label = "Front, born 3/17/1984, SSN 000-45-1234";
+  now.views = [
+    { ...views[0], Label },
+    { ...views[1], Label: "Upper [Birthdate]" },
+  ];
+  open();
+  await live();
+  const strip = () => within(screen.getByRole("list", { name: "Views" })).getAllByRole("button");
+  expect(strip().map((one) => one.textContent)).toEqual(["Front, born x/xx/xxxx, SSN xxx-xx-1234", "Upper xx/xx/xxxx"]);
+  expect(document.body.textContent).not.toMatch(/1984|000-45/);
+  press("Take now");
+  await screen.findByAltText("What was just taken");
+  expect(document.body.textContent).not.toMatch(/1984|000-45/);
+  press("Next");
+  await live();
+  press("Close");
+  await screen.findByText("1 photo is filed. Nothing else to do.", undefined, { timeout: 3_000 });
+  expect(captures()).toMatchObject([{ Description: Label }]);
+  cleanup();
+  granted = [...granted, "PatientDOBView", "PatientSSNView"];
+  open();
+  await live();
+  await waitFor(() => expect(strip()[0]?.textContent).toBe(Label));
+});
+
 test("Again takes it once more, nothing of the first is filed; who does nothing goes on", async () => {
   open();
   await live();

@@ -15,6 +15,8 @@ import { ChoiceField } from "../../../ui/Field";
 import { Icon } from "../../../ui/Icon";
 import { type KeyBinding, useKeys } from "../../../ui/keys";
 import { Failed, Loading } from "../../../ui/States";
+import { shownMountText } from "../drawing/masks";
+import { useHidden } from "../drawing/useHidden";
 import { Slider } from "../Slider";
 import { Whose } from "../taking/Whose";
 import styles from "./Camera.module.css";
@@ -180,7 +182,7 @@ export function Series({
               onClick={() => goTo(index)}
             >
               {taken.has(index) && <Icon name="check" />}
-              {one.label}
+              <ViewName shot={one} />
               {taken.has(index) && <span className="only-read">, taken</span>}
             </button>
           </li>
@@ -188,7 +190,7 @@ export function Series({
       </ol>
       {taken.has(at) && !still ? (
         <p className={styles.way} role="status">
-          {againWords(shot, may("ImageEdit"))}
+          <ViewName shot={shot} /> {againWords(shot, may("ImageEdit"))}
         </p>
       ) : (
         <Way entries={entries} />
@@ -197,11 +199,16 @@ export function Series({
   );
 }
 
+/** What the practice calls the view. A text of a mount can have the patient's birth date or number in it: who may not see them sees their mask. */
+function ViewName({ shot }: { shot: Pick<Shot, "label"> }) {
+  return shownMountText(shot.label, useHidden());
+}
+
 /** Said as soon as somebody comes back to a view that was taken. */
 const againWords = (shot: Shot, mayReplace: boolean): string =>
   shot.slot && mayReplace
-    ? `${shot.label} is taken. A new photo takes its place; the one before stays in the mount, beside the slots.`
-    : `${shot.label} is taken. A new photo ${shot.slot ? "goes into the mount, beside the slots" : "comes beside the one before"}; both stay in the chart.`;
+    ? "is taken. A new photo takes its place; the one before stays in the mount, beside the slots."
+    : `is taken. A new photo ${shot.slot ? "goes into the mount, beside the slots" : "comes beside the one before"}; both stay in the chart.`;
 
 /** The picture needs all the room that a tablet has, and nothing else is to be pressed by mistake meanwhile. */
 function WholeWindow({ onClose, children }: { onClose: () => void; children: ReactNode }) {
@@ -332,7 +339,10 @@ function Taking({
           {!shot.earlier && shot.guide && !isHidden && <Outline guide={shot.guide} />}
         </Sheet>
         <p className={styles.hint} role="status">
-          <strong>{shot.label}</strong> {words}
+          <strong>
+            <ViewName shot={shot} />
+          </strong>{" "}
+          {words}
         </p>
       </div>
       <div className={styles.actions}>
@@ -386,7 +396,10 @@ function Look({ shot, photo, onAgain, onNext }: { shot: Shot; photo: Photo; onAg
           <Still file={photo.file} showing={lieOf(shot, photo)} />
         </Sheet>
         <p className={styles.hint} role="status">
-          <strong>{shot.label}</strong> Taken. It goes on by itself
+          <strong>
+            <ViewName shot={shot} />
+          </strong>{" "}
+          Taken. It goes on by itself
         </p>
       </div>
       <div className={styles.actions}>
@@ -442,7 +455,7 @@ function Refused({
     .filter(({ state }) => state === "refused")
     .map(({ id, shot, trouble }) => (
       <Bar key={id} kind="danger">
-        "{shot.label}" wasn't filed. {trouble}{" "}
+        "<ViewName shot={shot} />" wasn't filed. {trouble}{" "}
         <Button kind="link" onPress={() => onAgain(id)}>
           Try again
         </Button>{" "}
@@ -472,7 +485,9 @@ function Done({ entries, imaging, onMore }: { entries: readonly Entry[]; imaging
       {entries
         .filter(({ isBeside, state }) => isBeside && state === "filed")
         .map(({ id, shot }) => (
-          <p key={id}>"{shot.label}" is beside the slots of the mount, as another photo is in its slot.</p>
+          <p key={id}>
+            "<ViewName shot={shot} />" is beside the slots of the mount, as another photo is in its slot.
+          </p>
         ))}
       <p>
         <Link to={imaging}>Show them in Imaging</Link>
