@@ -3,6 +3,7 @@
 
 import { makeCodes } from "./codes.mjs";
 import { makeFees } from "./fees.mjs";
+import { makeNotes } from "./notes.mjs";
 import { preferences } from "./preferences.mjs";
 import { makeProviders } from "./providers.mjs";
 import { makeSecurity } from "./security.mjs";
@@ -310,6 +311,7 @@ export function makeSetup() {
     ...security,
     ...providers,
     ...makeCodes({ lists, refuse, table }),
+    ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),
     ...makeFees({ lists, refuse, check, touch, table }),
     "POST /api/v1/appointments/LockTimes": () => ({ Count: 41 }),

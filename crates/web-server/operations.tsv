@@ -53,6 +53,8 @@ POST	/allergydefs	createAllergyDef	save
 POST	/appointmentrules	createAppointmentRule	save
 POST	/appointmenttypes	createAppointmentType	save
 POST	/apptfielddefs	createApptFieldDef	save
+POST	/autonotes	createAutoNote	save
+POST	/autonotecontrols	createAutoNoteControl	save
 POST	/workflow/statements/Create	createBillingStatements	save
 POST	/schedules/Blockout	createBlockout	save
 POST	/claimpayments	createClaimPayment	save
@@ -119,6 +121,8 @@ POST	/appointments/Remove	deleteAppointments	save
 DELETE	/apptfielddefs/{ApptFieldDefNum}	deleteApptFieldDef	save
 DELETE	/apptviews/{ApptViewNum}	deleteApptView	save
 POST	/schedules/{ScheduleNum}/DeleteBlockout	deleteBlockout	save
+DELETE	/autonotes/{AutoNoteNum}	deleteAutoNote	save
+DELETE	/autonotecontrols/{AutoNoteControlNum}	deleteAutoNoteControl	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
@@ -186,6 +190,7 @@ GET	/accountmodules/RunAging	getAgingRunProgress	read
 GET	/alertcategories/{AlertCategoryNum}	getAlertCategory	read
 GET	/appointmenttypes/All	getAllAppointmentTypes	read
 GET	/operatories/All	getAllOperatorys	read
+GET	/quickpastecats/All	getAllQuickPasteNotes	read
 GET	/appointments/{AptNum}	getAppointment	read
 GET	/appointments/{AptNum}/Edit	getAppointmentEdit	read
 GET	/appointments/Period	getAppointmentPeriod	read
@@ -195,6 +200,8 @@ GET	/apptfielddefs/{ApptFieldDefNum}	getApptFieldDef	read
 GET	/apptviews/{ApptViewNum}/Whole	getApptViewWhole	read
 GET	/audit/trail	getAuditTrail	read
 GET	/auth/me	getAuthMe	read
+GET	/autonotes/{AutoNoteNum}	getAutoNote	read
+GET	/autonotecontrols/{AutoNoteControlNum}	getAutoNoteControl	read
 GET	/backups/Status	getBackupStatus	read
 GET	/workflow/billingchargeruns/{RunNum}	getBillingChargeRun	read
 GET	/statements/BillingList	getBillingList	read
@@ -332,6 +339,7 @@ POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
 POST	/insplans/ImportMember	importInsPlanMember	save
 POST	/patients/{PatNum}/ImportForm	importPatientForm	save
 POST	/xchargetransactions/Import	importXChargeTransactions	save
+POST	/autonotes/Import	importAutoNotes	save
 POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/allergydefs	listAllergyDefs	read
@@ -561,6 +569,7 @@ PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/appointments/Planned/Done	setPlannedAppointmentsDone	save
 POST	/reactivations/SetStatus	setReactivationStatus	save
 POST	/recalls/SetStatus	setRecallStatuses	save
+PUT	/quickpastecats	setQuickPasteNotes	save
 POST	/recalltypes/{RecallTypeNum}/Triggers	setRecallTypeTriggers	save
 POST	/toothinitials/SetMarks	setToothMarks	save
 POST	/treatplans/Priorities	setTreatPlanPriorities	save
@@ -597,6 +606,8 @@ PUT	/appointmentrules/{AppointmentRuleNum}	updateAppointmentRule	save
 PUT	/appointmenttypes/{AppointmentTypeNum}	updateAppointmentType	save
 PUT	/apptfielddefs/{ApptFieldDefNum}	updateApptFieldDef	save
 POST	/schedules/{ScheduleNum}/Blockout	updateBlockout	save
+PUT	/autonotes/{AutoNoteNum}	updateAutoNote	save
+PUT	/autonotecontrols/{AutoNoteControlNum}	updateAutoNoteControl	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 POST	/claims/CustomTracking	updateClaimsCustomTracking	save
 PUT	/comm/contacts/{ContactNum}	updateCommContact	save

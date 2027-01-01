@@ -42,10 +42,16 @@ const isHere = (place: string, address: string | null): boolean => {
 
 const plainly = { Appointments: "Appointments", General: "The practice" } as Readonly<Record<string, string>>;
 
+/** Entries that are a part of a page, which has the whole address of it. */
+const partOf: Readonly<Record<string, string>> = {
+  "Fee Schedule Groups": "/setup/fees?view=groups",
+  "Quick Paste Notes": "/setup/notes?view=quick",
+};
+
 const entryOf = (part: Part, area: string, entry: OldEntry): Entry => ({
   name: entry.name,
   area,
-  address: addressFor(entry.place, entry.now) ?? "/setup",
+  address: partOf[entry.name] ?? addressFor(entry.place, entry.now) ?? "/setup",
   elsewhere: entry.now.startsWith(part) ? null : (entry.now.split(" > ")[0] ?? null),
   isBuilt: isHere(entry.place, addressFor(entry.place, entry.now)),
 });
@@ -58,11 +64,20 @@ export function groupsOf(part: Part): readonly { title: string; entries: readonl
   });
 }
 
+/** The entry of an address: that of the part of a page, else of the page. */
+export function entryAt<One extends { address: string }>(entries: readonly One[], path: string): One | undefined {
+  const [page = ""] = path.split("?");
+  return (
+    entries.find(({ address }) => address === path) ??
+    entries.find(({ address }) => page === address || page.startsWith(`${address}/`))
+  );
+}
+
 /** The group that an address belongs to: what stands at the left of a page. */
 export function groupAt(path: string): { title: string; entries: readonly Entry[] } | undefined {
   const groups = parts.flatMap(groupsOf);
-  const isAt = ({ address }: Entry) => path === address || path.startsWith(`${address}/`);
-  return groups.find(({ entries }) => entries.some(isAt));
+  const has = (own: (entry: Entry) => boolean) => groups.find(({ entries }) => entries.some(own));
+  return has(({ address }) => path === address) ?? has((entry) => entryAt([entry], path) !== undefined);
 }
 
 /** What the old menus had and nobody needs any more, with the reason. */

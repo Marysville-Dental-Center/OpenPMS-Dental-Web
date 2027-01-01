@@ -7,6 +7,7 @@ import { makeSetup } from "./made-up/setup.mjs";
 
 // The whole app stands behind each of these tests, and the computer has much to do meanwhile.
 configure({ asyncUtilTimeout: 5_000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 export interface Asked {
   name: string;

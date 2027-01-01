@@ -53,6 +53,8 @@ createAllergyDef
 createAppointmentRule
 createAppointmentType
 createApptFieldDef
+createAutoNote
+createAutoNoteControl
 createBillingStatements
 createBlockout
 createClaimPayment
@@ -119,6 +121,8 @@ deleteAppointments
 deleteApptFieldDef
 deleteApptView
 deleteBlockout
+deleteAutoNote
+deleteAutoNoteControl
 deleteChartView
 deleteClaimPayment
 deleteClaimWithProcedures
@@ -186,6 +190,7 @@ getAgingRunProgress
 getAlertCategory
 getAllAppointmentTypes
 getAllOperatorys
+getAllQuickPasteNotes
 getAppointment
 getAppointmentEdit
 getAppointmentPeriod
@@ -195,6 +200,8 @@ getApptFieldDef
 getApptViewWhole
 getAuditTrail
 getAuthMe
+getAutoNote
+getAutoNoteControl
 getBackupStatus
 getBillingChargeRun
 getBillingList
@@ -332,6 +339,7 @@ hideUnusedFeeScheds
 importInsPlanMember
 importPatientForm
 importXChargeTransactions
+importAutoNotes
 invalidateProcedure
 linkCommContactPatient
 listAllergyDefs
@@ -561,6 +569,7 @@ setPerioExamSkippedTeeth
 setPlannedAppointmentsDone
 setReactivationStatus
 setRecallStatuses
+setQuickPasteNotes
 setRecallTypeTriggers
 setToothMarks
 setTreatPlanPriorities
@@ -597,6 +606,8 @@ updateAppointmentRule
 updateAppointmentType
 updateApptFieldDef
 updateBlockout
+updateAutoNote
+updateAutoNoteControl
 updateClaimPayment
 updateClaimsCustomTracking
 updateCommContact

@@ -7,7 +7,7 @@ import { Card, PageHead } from "../../ui/Card";
 import { TextField } from "../../ui/Field";
 import { Icon } from "../../ui/Icon";
 import { Empty } from "../../ui/States";
-import { find, findGone, groupAt, marked } from "./entries";
+import { entryAt, find, findGone, groupAt, marked } from "./entries";
 import styles from "./Setup.module.css";
 
 export function SetupFrame({
@@ -24,6 +24,7 @@ export function SetupFrame({
   children: ReactNode;
 }) {
   const path = useLocation({ select: (location) => location.pathname });
+  const whole = useLocation({ select: (location) => `${location.pathname}${location.searchStr}` });
   const [typed, setTyped] = useState("");
   const [at, setAt] = useState(path);
   // Another page was chosen from what was found.
@@ -53,7 +54,7 @@ export function SetupFrame({
       )}
       {/* It stays alive meanwhile, with what was typed in it. */}
       <div className={styles.parts} hidden={typed.trim() !== ""}>
-        {side ?? <Group path={path} />}
+        {side ?? <Group path={whole} />}
         <div className={styles.column}>{children}</div>
       </div>
     </div>
@@ -71,7 +72,7 @@ function Group({ path }: { path: string }) {
           <h2>{group.title}</h2>
           <Entries
             entries={group.entries.map(({ name, address }) => ({ name, address }))}
-            now={group.entries.find(({ address }) => path === address || path.startsWith(`${address}/`))?.address}
+            now={entryAt(group.entries, path)?.address}
           />
         </>
       )}

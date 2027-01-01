@@ -1,0 +1,35 @@
+# Auto notes and quick paste (`auto-notes`)
+
+**Address** `/setup/notes`, with `?view=quick` for the quick paste notes · **size** M · **phase** 6 · [parity.md](../parity.md#setup)
+
+The texts that staff put into notes. The windows are `FormAutoNotes`, `FormAutoNoteEdit`, `FormAutoNoteControlEdit`, `FormAutoNoteResponsePicker`, `FormAutoNoteExport`; `FrmQuickPaste`, `FrmQuickPasteCat`
+and `FrmQuickPasteNoteEdit`. Composing a note with them is a shared part (`web/src/app/AutoNote.tsx`).
+
+**Status.** 2027-01-01. Built, but for what stands at the end.
+
+| Auto notes | Rule | Read in |
+|---|---|---|
+| The tree | By the categories, which lie in each other; notes without one stand last. A note changes its category in its own field; categories are in [Definitions](setup.md) | `AutoNoteL.FillListTree` |
+| Procedure codes | Codes and ranges, tidied by the server. On arrival the note goes into the visit's group note, once | `FormAutoNoteEdit:195` |
+| Prompts | A click puts one where the cursor was. Completed Procedures is built in, unless the practice has one by this name | `FormAutoNoteEdit:80` |
+| Delete | Asked; fields of sheets that are filled from the note go with it | `FormAutoNoteEdit:160` |
+| A prompt | Text with a usual text, one response, or several. Letters, digits, `_` and spaces in its name. One of a list can bring in another auto note | `FormAutoNoteControlEdit:230` |
+| Import, Export | The file of the Windows app, each can read the other's. Chosen notes, with the prompts that they ask for. An export is entered in the audit trail | `FormAutoNoteExport` |
+
+| Quick paste | Rule | Read in |
+|---|---|---|
+| The list | Categories and notes in their order, saved as a whole with each change | `FrmQuickPaste:330` |
+| Abbreviation | Without `?` and `*`. One that another note has is asked about | `FrmQuickPasteNoteEdit:60` |
+| Category | For which kinds of text it opens first | `FrmQuickPasteCat` |
+| Alphabetize | A category by abbreviation or by note, asked | `FrmQuickPaste:240` |
+
+**Operations:** `createAutoNote`, `getAutoNote`, `updateAutoNote`, `deleteAutoNote`, `importAutoNotes`, `getAutoNoteControl` and its three saves, `logAuditLines`, `getAllQuickPasteNotes`, `setQuickPasteNotes`.
+**Permission:** `AutoNoteQuickNoteEdit`; without it one may look at everything.
+
+**New:** below a note stands how it will read, with the first answer of each prompt.
+
+## What is missing
+
+| What | Why |
+|---|---|
+| Which categories are open, kept for each person | They are all open when one comes |

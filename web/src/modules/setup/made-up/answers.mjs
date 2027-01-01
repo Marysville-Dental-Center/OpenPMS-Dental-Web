@@ -19,6 +19,7 @@ export const rights = [
   "FeeSchedEdit",
   "ProviderFeeEdit",
   "InsPlanEdit",
+  "AutoNoteQuickNoteEdit",
 ];
 export const looks = [
   "/setup",
@@ -32,6 +33,8 @@ export const looks = [
   "/setup/preferences/appointment",
   "/setup/security",
   "/setup/practice",
+  "/setup/notes",
+  "/setup/notes?view=quick",
   "/lists/providers",
   "/lists/procedure-codes",
   "/setup/fees",
