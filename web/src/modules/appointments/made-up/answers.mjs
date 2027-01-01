@@ -30,6 +30,7 @@ export const looks = [
   "/appointments/book?show=list",
   "/appointments/worklist",
   "/appointments/confirmations",
+  "/patients/912/appointments",
   "/appointments/recall",
   "/appointments/recall?list=reminded",
   "/appointments/recall?list=reactivation",
@@ -404,6 +405,11 @@ export function begin({ patients, change, screen }) {
       if (Source !== "Appointment") return pass;
       book.unplan(ProcNums);
       return { Deleted: ProcNums, Skipped: [], AptNumsDeleted: [] };
+    },
+    "GET /patients/{}/AppointmentsShown": ({ nums: [PatNum] }) => {
+      const all = book.ofPatient(PatNum, patients);
+      if (!all) throw gone();
+      return all;
     },
     "GET /appointments/NewEdit": ({ query }) => book.newEdit(Number(query.get("PatNum")), patients),
     "POST /appointments/CancelUnsaved": () => undefined,

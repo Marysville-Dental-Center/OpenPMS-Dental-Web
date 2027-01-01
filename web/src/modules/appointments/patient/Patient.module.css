@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--page-side) var(--space-4);
+  container-type: inline-size;
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+@container (min-width: 66rem) {
+  .parts {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+  }
+}
+
+.list {
+  display: flex;
+  min-width: 0;
+  max-height: 70vh;
+}
+
+.list:not(:has([data-row])) {
+  min-height: calc(3 * var(--row));
+}
+
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.urgent {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.due {
+  color: var(--danger);
+}
+
+/* A button within a row: as high as the row lets it be */
+.act {
+  min-height: 1.625rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--stroke);
+  border-radius: 1rem;
+  background: var(--surface-raised);
+  font-size: var(--text-small);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.act:hover {
+  background: var(--subtle-hover);
+}

@@ -3,6 +3,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
+import { useTimeAt } from "../../../app/clock";
 import { useApi } from "../../../app/data";
 import { later } from "../../../app/later";
 import { isPrefOn, prefOf, useLists } from "../../../app/lists";
@@ -10,7 +11,7 @@ import { NotRead } from "../../../app/NotRead";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { nameOf, usePatient, usePatients } from "../../../app/patient";
-import { usePins } from "../../../app/pins";
+import { pin, usePins } from "../../../app/pins";
 import { useRights } from "../../../app/rights";
 import { SelectPatient } from "../../../app/SelectPatient";
 import { narrow, useMedia } from "../../../app/useMedia";
@@ -49,6 +50,7 @@ import { daysShown, weekOf } from "../book/week";
 import { type Opening, useTakes } from "../find/finding";
 import { roomFor } from "../find/room";
 import { useMover } from "../move/useMover";
+import { useMaking } from "../patient/useMaking";
 import { DaySide } from "../side/DaySide";
 import { Pinboard, usePinned } from "../side/Pinboard";
 import { useSetStatus, useStatuses } from "../status";
@@ -284,8 +286,10 @@ function Days({
   useEffect(() => {
     const to = taken?.opening.DateTimeAvail.slice(0, 10) ?? "";
     if (!taken || isOld || !days.includes(to)) return;
-    setTaken(null);
     const one = pinned.appointments.find((each) => each.AptNum === taken.AptNum);
+    // It was put there a moment ago, and is still being read.
+    if (!one && pins.includes(taken.AptNum) && !pinned.isRead) return;
+    setTaken(null);
     const { operatories } = view;
     const room = one && roomFor(taken.opening, lengthOf(one), { operatories, appointments, blocks, lists });
     if (!one) mover.onRefused("This appointment isn't on the pinboard any more.");
@@ -339,6 +343,9 @@ function Days({
   };
   const [menu, setMenu] = useState<{ appointment: Appointment; at: Point } | null>(null);
   const [spot, setSpot] = useState<{ spot: Spot; at: Point } | null>(null);
+  const beforeMaking = useMaking();
+  const timeAt = useTimeAt();
+  const pins = usePins();
   const creating = missing("AppointmentCreate");
   const opNameOf = (one: Spot) => view.operatories.find((each) => each.OperatoryNum === one.operatory)?.OpName ?? "";
   /** An appointment begins on a line of the book. */
@@ -364,12 +371,24 @@ function Days({
   const named = usePatients(PatNum === null ? nothing : [PatNum]).rows?.[0];
   const patientName = named ? nameOf(named) : "";
   const makeNew = (one: Spot, isNote = false) => {
-    const start = (number: number) =>
-      void openPanel("appointment", { PatNum: number, at: atStep(one), ...(isNote && { isNote: true }) });
+    const start = async (number: number) => {
+      const made = await beforeMaking(number, { isNote });
+      if (!made) return;
+      const at = atStep(one);
+      if (made.AptNum === null)
+        void openPanel("appointment", { PatNum: made.PatNum, at, ...(isNote && { isNote: true }) });
+      else {
+        // One that waits comes here, as if it were dropped from the pinboard.
+        pin(made.AptNum);
+        const DateTimeAvail = timeAt(at.day, at.minutes);
+        const opening = { DateTimeAvail, OperatoryNum: at.operatory, ProvNum: null, BlockoutType: null };
+        setTaken({ AptNum: made.AptNum, opening });
+      }
+    };
     // Nobody is selected yet: then that comes first.
     if (PatNum === null)
       void openAny(<SelectPatient onSelect={(number) => void select(number).then(() => start(number))} />);
-    else start(PatNum);
+    else void start(PatNum);
   };
   useInView(selected);
   useMoves((AptNum) => {

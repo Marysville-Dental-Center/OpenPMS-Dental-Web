@@ -23,23 +23,26 @@ const slack = 7;
 export interface Pinned {
   appointments: readonly Appointment[];
   patients: readonly Patient[];
+  /** What lies there now is here, and not what lay there before. */
+  isRead: boolean;
 }
 
 /** One read for all that is on the pinboard, whatever day the book shows. */
 export function usePinned(): Pinned {
   const pins = usePins();
   const today = useToday();
-  const { data } = useApi(
+  const { data, isPlaceholderData } = useApi(
     "getAppointmentPeriod",
     { Query: { DateFrom: today, DateTo: today, PinnedAptNums: [...pins], Parts: ["Appointments"] } },
     { isOn: pins.length > 0, keepsLast: true },
   );
-  if (pins.length === 0) return { appointments: none, patients: none };
+  if (pins.length === 0) return { appointments: none, patients: none, isRead: true };
   const rows = (data?.data.Appointments ?? none) as readonly Appointment[];
   return {
     // In the order in which they were put there.
     appointments: pins.flatMap((number) => rows.find((one) => one.AptNum === number) ?? none),
     patients: data?.data.Patients ?? none,
+    isRead: data !== undefined && !isPlaceholderData,
   };
 }
 

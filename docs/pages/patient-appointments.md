@@ -55,6 +55,17 @@ Making one needs `AppointmentCreate`, and isn't for a patient with the restricti
 
 **Missing:** nothing.
 
+**Built**, in `web/src/modules/appointments/patient`, and differently here:
+
+- The past stands with its newest first, and the page begins at the top; the old list was by time and began at its end.
+- **Make Appt** asks about one that waits in a single question, with each of them as a button and **Make a new one** beside them. What lies on the pinboard isn't counted, as before. The same
+  question comes before a new one at a free time of the book; the one chosen is then placed there.
+- **Make Recall** and **Find a time** put the appointment on the pinboard and open the search beside the book, from the day on that the recall is due, or from today.
+- A scheduled one, and a planned one that is scheduled already, are asked about before they go on the pinboard, in the old words.
+- The note is saved with its own button. If a colleague has changed it meanwhile, theirs is shown and nothing is written over.
+
+**Not yet:** choosing one for a task.
+
 ## Related
 
 [schedule.md](schedule.md) · [recall.md](recall.md) · [worklist.md](worklist.md)

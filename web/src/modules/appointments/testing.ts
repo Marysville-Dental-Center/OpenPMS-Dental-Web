@@ -101,6 +101,7 @@ export class Practice {
         HasMore: false,
         ServerDateTime: new Date().toISOString(),
       });
+    if (path === "/popups/ByFamily") return say({ Items: [] });
     // Those of today whose outcome isn't known: none, unless a test says so.
     if (path === "/comm/texts" && method === "GET")
       return say({ Items: [], Next: null, ServerDateTime: new Date().toISOString() });

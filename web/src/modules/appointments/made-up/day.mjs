@@ -679,6 +679,98 @@ export function newEdit(PatNum, patients) {
     Covers: { PatNums: [PatNum] },
   };
 }
+const histories = new Set();
+/** Made once, when somebody looks: [days from today, status, code, note, place among the planned ones]. */
+function makeHistory(PatNum, patients) {
+  // Only the patient whose page is looked at: who has one that waits is asked about it before each new one.
+  if (PatNum !== 912 || histories.has(PatNum)) return;
+  histories.add(PatNum);
+  const today = now().day;
+  const found = dayOf(today, patients)[0];
+  const all = [
+    [-480, "Complete", 1, ""],
+    [-300, "Complete", 2, "First visit of two"],
+    [-180, "Broken", 1, "Missed"],
+    [-120, "Complete", 3, ""],
+    [-32, "UnschedList", 2, "Canceled, travelling"],
+    [0, "Planned", 3, "", 1],
+    [45, "Scheduled", 1, "Mornings are best."],
+  ];
+  for (const [days, AptStatus, CodeNum, Note, ItemOrderPlanned = 0] of all) {
+    const AptNum = 8_000_000 + byNumber.size;
+    const AptDateTime = ItemOrderPlanned ? null : at(plus(today, days), 540 + (CodeNum - 1) * 60);
+    const own = { AptNum, PatNum, AptDateTime, AptStatus, CodeNums: [CodeNum], Note, ItemOrderPlanned, ETag: '"1"' };
+    byNumber.set(AptNum, { one: { ...found, ...own, ...(AptStatus !== "Scheduled" && { Op: null }) }, day: null });
+  }
+}
+
+/** Other Appointments: what there is of the last and the next days, one that waits, and the family. */
+export function ofPatient(PatNum, patients) {
+  const who = patients.find((one) => one.PatNum === PatNum);
+  if (!who) return null;
+  makeHistory(PatNum, patients);
+  const own = [...byNumber.values()].map(({ one }) => one).filter((one) => one.PatNum === PatNum);
+  const shown = (one) => ({
+    AptNum: one.AptNum,
+    ETag: one.ETag,
+    AptStatus: one.AptStatus,
+    UnschedStatus: null,
+    AptDateTime: one.AptDateTime,
+    Pattern: one.Pattern,
+    ProvNum: one.ProvNum,
+    ProvHyg: one.ProvHyg,
+    IsHygiene: one.IsHygiene,
+    ClinicNum: null,
+    Op: one.Op,
+    NextAptNum: null,
+    ItemOrderPlanned: one.ItemOrderPlanned ?? 0,
+    ProcDescript: one.CodeNums.map((number) => codes[number - 1][1]).join(", "),
+    Note: one.Note,
+    Procedures: [],
+  });
+  const family = patients.filter((one) => one.Guarantor === who.Guarantor).slice(0, 5);
+  return {
+    Items: own.filter((one) => one.AptDateTime || one.AptStatus === "Planned").map(shown),
+    Undated: own.filter((one) => !one.AptDateTime && one.AptStatus !== "Planned").map(shown),
+    Patient: {
+      PatNum,
+      LName: who.LName,
+      FName: who.FName,
+      MiddleI: who.MiddleI,
+      Preferred: who.Preferred,
+      PatStatus: "Patient",
+      ApptModNote: "Mornings are best.",
+      PlannedIsDone: false,
+      AskToArriveEarly: 0,
+      PriProv: 1,
+      SecProv: null,
+      ClinicNum: null,
+      DateFirstVisit: "2020-01-02",
+      HasCompletedProcedures: true,
+      IsScheduleRestricted: false,
+      MergedInto: [],
+    },
+    Family: family.map((one, index) => ({
+      PatNum: one.PatNum,
+      LName: one.LName,
+      FName: one.FName,
+      MiddleI: one.MiddleI,
+      Preferred: one.Preferred,
+      Position: "Single",
+      Gender: "Unknown",
+      AgeYears: one.Age,
+      Recall: {
+        RecallNum: 8000 + index,
+        DateDue: plus(now().day, index * 40 - 20),
+        DateScheduled: index === 1 ? plus(now().day, 30) : null,
+        IsDisabled: index === 3,
+      },
+    })),
+    FamFinUrgNote: "Payment plan ends in March.",
+    Covers: { PatNums: family.map((one) => one.PatNum) },
+  };
+}
+
 /** As Edit Appointment saves it. */
 export function saveWhole({ AptNum, Appointment, ProcNums }, patients, etag) {
   if (!AptNum) {

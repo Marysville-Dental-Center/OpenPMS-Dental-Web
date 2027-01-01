@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Who is due for a recall, who was reminded, and whom to win back: the Recall List of the Windows app.
-import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
@@ -8,15 +7,10 @@ import { useApi } from "../../../app/data";
 import { later } from "../../../app/later";
 import { isPrefOn, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
-import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
-import { useOpenPanel } from "../../../app/panels";
 import { nameOf, usePatient } from "../../../app/patient";
-import { pin } from "../../../app/pins";
 import { addressFor as pageFor } from "../../../app/places";
-import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
-import { useSave } from "../../../app/saving";
 import { narrow, upright, useMedia } from "../../../app/useMedia";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
@@ -48,12 +42,12 @@ import {
   queryLost,
   queryReminded,
   type Reminded,
-  skippedText,
   wayText,
 } from "../recall/rows";
 import { type Marked, StatusPanel } from "../recall/StatusPanel";
 import { UndoDialog } from "../recall/UndoDialog";
 import { useMail } from "../recall/useMail";
+import { useScheduling } from "../recall/useScheduling";
 import styles from "./lists.module.css";
 
 const none: readonly never[] = [];
@@ -352,15 +346,8 @@ function DueList({
   isOld: boolean;
 }) {
   const { missing } = useRights();
+  const { schedule, scheduleFamily } = useScheduling();
   const { open } = useSidePanel();
-  const openPanel = useOpenPanel();
-  const router = useRouter();
-  const memory = useQueryClient();
-  const today = useToday();
-  const tell = useTell();
-  const { select } = usePatient();
-  const one = useSave("createRecallAppointment");
-  const family = useSave("createFamilyRecallAppointments");
   const isNarrow = useMedia(narrow);
   const isUpright = useMedia(upright);
   const { isGrouped } = filter;
@@ -471,43 +458,6 @@ function DueList({
     ];
   }, [lists, isGrouped, isNarrow, isUpright]);
 
-  /** The appointments wait on the pinboard, and a time is looked for from the day on that they are due. */
-  const toBook = async (row: Due, AptNums: readonly number[], dateDue: Day | null) => {
-    void memory.invalidateQueries({ queryKey: ["listRecallList"] });
-    for (const number of [...AptNums].reverse()) pin(number);
-    await select(row.PatNum);
-    const isAhead = dateDue !== null && dateDue > today;
-    router.history.push(`/appointments/book${isAhead ? `?date=${dateDue}` : ""}`);
-    if (AptNums[0] !== undefined) await openPanel("appointment-search", { AptNum: AptNums[0] });
-  };
-  const failed = (error: unknown) => {
-    const { title, text } = troubleOf(error);
-    tell({ kind: "danger", text: `${title}. ${text}`.replaceAll("..", ".") });
-  };
-  const schedule = async (row: Due) => {
-    const saved = await one.save({ Body: { PatNum: row.PatNum, RecallNum: row.RecallNum } });
-    if (!saved.ok) failed(saved.error);
-    else if (saved.data.Appointment?.AptNum) await toBook(row, [saved.data.Appointment.AptNum], row.DateDue);
-  };
-  const scheduleFamily = async (row: Due) => {
-    const saved = await family.save({ Body: { PatNum: row.PatNum } });
-    if (!saved.ok) {
-      failed(saved.error);
-      return;
-    }
-    const { Items, Skipped = [] } = saved.data;
-    // That one member has no recall is nothing to say; that one may not be scheduled is.
-    const told = Skipped.filter((each) => each.Reason !== "no_recall_due");
-    if (Items.length === 0)
-      tell({ kind: "info", text: told[0] ? `${skippedText(told[0].Reason)}.` : "No recall is due." });
-    else if (told.length > 0)
-      tell({
-        kind: "warning",
-        text: `Family members skipped: ${told.length}. ${[...new Set(told.map((each) => skippedText(each.Reason)))].join(". ")}.`,
-      });
-    const numbers = Items.flatMap((each) => each.Appointment.AptNum ?? []);
-    if (numbers.length > 0) await toBook(row, numbers, Items.at(-1)?.DateDue ?? null);
-  };
   const marked = (chosen: readonly Due[]): Marked[] =>
     chosen.map((row) => ({
       PatNum: row.PatNum,
@@ -541,8 +491,16 @@ function DueList({
       email={email}
       empty="No recall is due in these days."
       menu={(chosen) => [
-        { text: "Schedule Patient", ...whyOne(chosen), onSelect: () => chosen[0] && void schedule(chosen[0]) },
-        { text: "Schedule Family", ...whyFamily(chosen), onSelect: () => chosen[0] && void scheduleFamily(chosen[0]) },
+        {
+          text: "Schedule Patient",
+          ...whyOne(chosen),
+          onSelect: () => chosen[0] && void schedule(chosen[0].PatNum, chosen[0].RecallNum, chosen[0].DateDue),
+        },
+        {
+          text: "Schedule Family",
+          ...whyFamily(chosen),
+          onSelect: () => chosen[0] && void scheduleFamily(chosen[0].PatNum),
+        },
         "line",
         { text: "Set Status", onSelect: () => ask(chosen, true) },
         { text: "Commlog", ...missing("CommlogCreate"), onSelect: () => ask(chosen, false) },
