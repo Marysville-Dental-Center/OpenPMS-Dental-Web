@@ -36,6 +36,8 @@ export function openAt(
   const made = makeTasks({ today: "2027-01-12", patients });
   const asked: Asked[] = [];
   const User = { UserNum: 1, UserName: "Fran Dummy" };
+  /** Signs in beside who is signed in. */
+  const second = { UserNum: 5, UserName: "R. Muster" };
   const plain: Record<string, (body: Record<string, unknown>, query: URLSearchParams) => unknown> = {
     "GET /app/session": () => ({
       SessionId: "s1",
@@ -46,6 +48,8 @@ export function openAt(
       Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
       Version: "0",
     }),
+    "GET /app/signin": () => ({ Ways: ["Trial"], IsNameTyped: false, HasSigners: true, Users: [second] }),
+    "POST /app/signers/trial": () => ({ SignerId: "k1", User: second }),
     "GET /api/v1/auth/me": () => ({ User, Permissions: has.map((PermType) => ({ PermType })) }),
     "GET /api/v1/capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
     "GET /api/v1/referencedata": (_body, query) => ({

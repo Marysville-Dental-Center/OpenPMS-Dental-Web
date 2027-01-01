@@ -102,6 +102,21 @@ test("a task that is gone", async () => {
   await screen.findByText("The task has been deleted.");
 });
 
+test("From User changes with the sign-in of the other user, and the save is one's own", async () => {
+  const { last, asked } = openAt("/tasks/502");
+  await ready();
+  press("Change From User");
+  fireEvent.click(await screen.findByRole("button", { name: "R. Muster" }));
+  await waitFor(() => expect(screen.getByLabelText("From User")).toHaveProperty("value", "R. Muster"));
+  // That sign-in has done its work, and nothing is saved yet.
+  await waitFor(() => expect(asked.some(({ name }) => name === "DELETE /app/signers/k1")).toBe(true));
+  expect(last("PUT /api/v1/tasks/{}")).toBeUndefined();
+  await expectNoAxeFaults();
+  press("Save");
+  await screen.findByText("The task is saved.");
+  expect(last("PUT /api/v1/tasks/{}")?.body).toEqual({ UserNum: 5 });
+});
+
 test("deleting asks first", async () => {
   const { last } = openAt("/tasks/505");
   await ready();

@@ -56,6 +56,11 @@ ones too, the newest first (`FormTasksForAppt`), for a page of another module.
 
 **Used** all day. **Tablet:** the lists fold above the tasks.
 
+## From User
+
+**Change From User** needs the sign-in of whoever the task shall be from, and stands in the task until it is saved. Who is signed in stays so, and saves it (`FormTaskEdit:866`). A new task
+is saved first.
+
 ## Documents
 
 An attachment is a text, a document of the patient, or both. **Choose a document** opens the patient's images beside the task; a mount can't be taken. **Import** puts a file of this
@@ -66,7 +71,6 @@ computer into the category that Setup has for it, at once, whatever becomes of t
 
 | What | Why |
 |---|---|
-| Changing From User | It needs the sign-in of the other user: in the Windows app |
 | The clinic that one works in, as the filter at first | The web app has no such choice for all pages. The filter offers the clinics, and a person who is limited to some gets only theirs, as the API has it |
 | Quick paste and colored words in a description | With the notes of the Chart |
 | Run on Report Server, Refresh | Not needed: the search runs while one types, and changes come by themselves |

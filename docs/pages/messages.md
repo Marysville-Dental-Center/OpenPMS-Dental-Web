@@ -45,6 +45,5 @@ Everybody may send and acknowledge; there is no permission for it.
 
 | What | Why |
 |---|---|
-| The way from the header, with a mark while a light is on | The header's bell gets a second tab. Until then the cards on Manage |
 | The nine fields in the icon of the program | A browser has no icon of its own in the taskbar |
 | Setting up buttons, elements and sounds | In Setup > Manage > Messaging |

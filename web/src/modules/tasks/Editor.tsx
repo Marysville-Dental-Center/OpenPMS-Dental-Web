@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The fields of a task, for its page and for a new one (FormTaskEdit.cs). What they hold and what a save says is in edit.ts.
-
+import { useEffect, useRef } from "react";
+import { useSigner } from "../../app/Signer";
 import { Button } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
 import { CheckField, ChoiceField, Fields, TextField } from "../../ui/Field";
@@ -97,14 +98,13 @@ export function MarksPart({
             onChange={(category) => set({ ...draft, category: category || null })}
           />
         )}
-        <TextField
-          label="From User"
-          value={userName(practice.Userods, draft.author)}
-          readOnly
-          onChange={() => {}}
-          hint={isNewTask ? undefined : "Changing it needs the sign-in of the other user: in the Windows app."}
-        />
+        <TextField label="From User" value={userName(practice.Userods, draft.author)} readOnly onChange={() => {}} />
       </Fields>
+      <FromUser
+        why={isNewTask ? "From User cannot be changed on new tasks. Save the task first." : undefined}
+        readOnly={readOnly}
+        onChange={(author) => set({ ...draft, author })}
+      />
       {draft.reminding?.repeat !== "Once" && (
         <TimeField
           label="Date/Time Task"
@@ -276,5 +276,36 @@ export function ListPart({ name, why, onChoose }: { name: string; why?: string |
         Choose
       </Button>
     </div>
+  );
+}
+
+/** Nobody can make a task somebody else's without them: whoever it shall be from signs in for it (FormTaskEdit:866). */
+function FromUser({
+  why,
+  readOnly,
+  onChange,
+}: {
+  why: string | undefined;
+  readOnly: boolean;
+  onChange: (author: number) => void;
+}) {
+  const { signer, open, clear, form } = useSigner();
+  const now = useRef(onChange);
+  now.current = onChange;
+  useEffect(() => {
+    if (!signer) return;
+    now.current(signer.User.UserNum);
+    // The save is that of who is signed in, so the other sign-in has done its work.
+    clear();
+  }, [signer, clear]);
+  if (readOnly) return null;
+  return (
+    form ?? (
+      <div className={styles.line}>
+        <Button icon="person" why={why} onPress={open}>
+          Change From User
+        </Button>
+      </div>
+    )
   );
 }

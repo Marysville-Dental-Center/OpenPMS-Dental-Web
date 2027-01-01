@@ -80,11 +80,6 @@ accounts may have arrived, and does not send them again by itself.
 
 **Print**, under `…`: the accounts of the view as they stand, across, with the day (`FormArManager:1260`, `:1842`). The line in the audit trail goes first; without it nothing is printed.
 
-## What is missing
-
-| What | Why |
-|---|---|
-
 ## Related
 
 [billing-home.md](billing-home.md)

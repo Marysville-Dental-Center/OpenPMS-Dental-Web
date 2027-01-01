@@ -54,6 +54,7 @@ Completed procedures whose materials nobody has confirmed: nothing was deducted 
 | Materials | For one or several procedures: what the code expects, or what is held already where that is more. Quantities are changed, items scanned or added for the procedure of the marked row, rows removed | `MaterialsPanel.tsx`, `materials.ts` |
 | The lot | The one that expires first, chosen by the API when it is confirmed; or one that is named, or a number from the package, which makes a lot with the confirmation and not before | `materials.ts` |
 | Implants | Their lot is recorded with the procedure. Without one a reason is needed, which the audit trail keeps | `materials.ts` |
+| From the procedure | **Materials** on a completed procedure: what it holds, or what its code expects while nobody has confirmed it. Changing what was confirmed needs `ProcCompleteEditMisc` by its day; without it, or where stock isn't tracked any more, one reads it, with the lots of the implants | `panels/supplies.tsx` |
 | No Materials | After a question; nothing is deducted | `AwaitingTab.tsx` |
 
 ## Suppliers
@@ -95,5 +96,4 @@ The supplies as they are filtered, what is needed, and an order with its number,
 | What | Why |
 |---|---|
 | The lots from which the materials will be taken, before OK | The API chooses them when it is confirmed. The Windows app shows beforehand which it would be |
-| Materials that were confirmed before, from the procedure | It comes with the procedure's page |
 | Inventory setup, default materials | In Setup > Manage |

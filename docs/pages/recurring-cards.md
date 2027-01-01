@@ -72,11 +72,6 @@ Who leaves instead and comes back finds a run that still goes refused, and after
 
 **Print List**, under `…`: the cards that are due, across (`FormCreditRecurringCharges:354`). The line in the audit trail goes first; without it nothing is printed.
 
-## What is missing
-
-| What | Why |
-|---|---|
-
 ## Related
 
 [billing-home.md](billing-home.md), [billing-charges.md](billing-charges.md)
