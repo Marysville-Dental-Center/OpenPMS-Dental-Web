@@ -4,9 +4,12 @@ import { type ReactNode, useState } from "react";
 import type { PageProps } from "../../app/built";
 import { useInPractice } from "../../app/clock";
 import { useDecisions } from "../../app/decisions";
+import { listPlace } from "../../app/dictation/jobs";
+import { useDictation } from "../../app/dictation/useDictation";
 import { isPrefOn } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
+import { nameOf, usePatients } from "../../app/patient";
 import { useRights } from "../../app/rights";
 import { isInDoubt } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
@@ -18,6 +21,7 @@ import { CheckField } from "../../ui/Field";
 import { MenuButton, type MenuEntry } from "../../ui/Menu";
 import { Segments } from "../../ui/Segments";
 import { Empty, Failed, Loading } from "../../ui/States";
+import { reviewOf } from "./DictatedHistory";
 import type { Ready } from "./Entry";
 import { refusalWords } from "./form";
 import {
@@ -143,6 +147,17 @@ function Page({ medical }: { medical: Ready }) {
   const assessments = useAssessments(medical);
   const interventions = useInterventions(medical);
   const [premed, setPremed] = useState<boolean | null>(null);
+  const [own] = usePatients([PatNum]).rows ?? [];
+  const dictation = useDictation({
+    PatNum,
+    place: listPlace("MedHistory"),
+    where: "the lists of the medical history",
+    patient: own ? nameOf(own) : "",
+    // Its words go into no text: each line is added by itself.
+    text: "",
+    onInsert: () => {},
+    list: { kind: "MedHistory", review: reviewOf(PatNum) },
+  });
 
   const show = (panel: ReactNode, name: string) => void open(panel, { name });
   /** What one does without a panel. Afterwards the page shows what is stored. */
@@ -308,9 +323,12 @@ function Page({ medical }: { medical: Ready }) {
       <PageHead
         title="Medical"
         actions={
-          <MenuButton icon="more" iconOnly iconAfter={undefined} entries={more}>
-            More for the medical history
-          </MenuButton>
+          <>
+            {dictation.isOffered && <Button {...dictation.button}>Dictate</Button>}
+            <MenuButton icon="more" iconOnly iconAfter={undefined} entries={more}>
+              More for the medical history
+            </MenuButton>
+          </>
         }
       />
       <div className={styles.body}>

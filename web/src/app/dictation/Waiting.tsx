@@ -55,7 +55,7 @@ export function DictationsPanel({ onClose }: { onClose: () => void }) {
   const key = placeKey(job.PatNum, job.Place);
   const note = notes.find((one) => one.key === key);
   return (
-    <Words JobNum={job.JobNum} onInsert={note ? note.insert : null} onClose={back}>
+    <Words JobNum={job.JobNum} onInsert={note ? note.insert : null} onClose={back} review={note?.review}>
       {({ body, buttons }) => (
         <Panel title="Dictation" about={`${patient}, ${note?.where ?? whereOf(job)}`} onClose={back} buttons={buttons}>
           {body}

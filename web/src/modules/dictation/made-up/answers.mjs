@@ -26,8 +26,11 @@ const values = {
 };
 const said =
   "Exam and cleaning in one visit. The gums are calmer than in May. Up here, on three, the filling has opened a little at the front. Twenty eight we watch, no change. We do the build up and the crown on fourteen before the new year.";
-const quote = (Text) => {
-  const Offset = said.indexOf(Text);
+const saidOfHistory =
+  "Allergic to made-up latex, the hands swell. Otherwise no known allergies. Takes Sample tablets 10 mg, one each morning with food. And made-up vitamin, one a day. Made-up asthma since childhood. The mother has diabetes.";
+const saidAs = (kind) => (kind === "MedHistory" ? saidOfHistory : said);
+const quote = (Text, whole = said) => {
+  const Offset = whole.indexOf(Text);
   return {
     Text,
     Verified: Offset >= 0,
@@ -41,7 +44,28 @@ const unit = (Text, words, more = {}) => {
   return { Text, Quotes, Verified: Quotes.length > 0 && Quotes[0].Verified, ...more };
 };
 
+/** With a wrong word in it, as a machine hears one: "vitamine" is in no list. */
+const flag = (Kind, Text, words, Question = null) => {
+  const Quotes = words ? [quote(words, saidOfHistory)] : [];
+  return { Kind, Text, Question, Quotes, Verified: Quotes.length > 0 };
+};
+
 const drafts = {
+  MedHistory: () => ({
+    Flags: [
+      flag("Allergy", "Made-up latex, the hands swell", "Allergic to made-up latex, the hands swell"),
+      flag("Allergy", "No known allergies", "Otherwise no known allergies"),
+      flag(
+        "Medication",
+        "Sample tablets 10 mg, one each morning with food",
+        "Takes Sample tablets 10 mg, one each morning with food",
+      ),
+      flag("Medication", "Made-up vitamine, one a day", "made-up vitamin, one a day", "Which vitamin is it?"),
+      flag("Condition", "Made-up asthma since childhood", "Made-up asthma since childhood"),
+      flag("Condition", "The mother has diabetes", "The mother has diabetes"),
+    ],
+    Questions: ["Since when are the tablets taken?"],
+  }),
   Summary: () => ({
     Note: "",
     Sentences: [
@@ -127,6 +151,7 @@ export function begin({ patients, change }) {
     ...{ DateTimeCreated: from(-3), DateTimeExpires: from(5 * 24) },
     ...more,
   });
+  const ofHistory = { Kind: "MedHistory", Place: { Window: "ControlChart", Field: "MedHistory" } };
   const visit = { Window: "VisitRecording", Field: "Note", Keys: { AptNum: 801, DateTimeRecorded: 202612311030 } };
   const jobs = new Map(
     [
@@ -134,6 +159,7 @@ export function begin({ patients, change }) {
       job(42, { PatNum: patients[3].PatNum, DateTimeExpires: from(30) }),
       job(43, { PatNum: patients[5].PatNum, State: "Failed", Failure: { Reason: "lease_lapsed" }, Transcript: null }),
       job(44, { PatNum: patients[6].PatNum, State: "Failed", Failure: { Reason: "no_speech" }, Transcript: null }),
+      job(45, { ...ofHistory, Transcript: saidOfHistory }),
     ].map((one) => [one.JobNum, one]),
   );
   const tell = (Type, Key) => change({ Type, Resource: "speech/jobs", Key, PatNum: null });
@@ -141,7 +167,7 @@ export function begin({ patients, change }) {
   const transcribe = (one) =>
     setTimeout(() => {
       if (one.State !== "Waiting") return;
-      Object.assign(one, { State: "Ready", Transcript: said });
+      Object.assign(one, { State: "Ready", Transcript: saidAs(one.Kind) });
       tell("speech.job.transcribed", one.JobNum);
     }, 4000).unref();
   const jobOf = (JobNum) => {

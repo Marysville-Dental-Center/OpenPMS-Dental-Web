@@ -10,7 +10,7 @@ import { useDictationCan, useWhyNotRecord } from "./settings";
 import { useJobEnds } from "./use";
 
 export interface DictatedNote
-  extends Pick<DictationProps, "PatNum" | "AptNum" | "ProvNum" | "place" | "where" | "patient"> {
+  extends Pick<DictationProps, "PatNum" | "AptNum" | "ProvNum" | "place" | "where" | "patient" | "list"> {
   /** The note as it stands now. */
   text: string;
   /** Puts these words into it, where the cursor is (`fitted` gives them the space that they need). */
@@ -51,11 +51,11 @@ export function useDictation(note: DictatedNote): {
     inserts.current = [...inserts.current.filter(({ JobNum }) => JobNum !== one.JobNum), one];
     onInsert(one.text);
   }, []);
-  const { PatNum, AptNum, ProvNum, place, where, patient, text, why, isInPanel = false } = note;
-  useOpenNote(why === undefined ? { PatNum, place, where, insert } : null);
+  const { PatNum, AptNum, ProvNum, place, where, patient, list, text, why, isInPanel = false } = note;
+  useOpenNote(why === undefined ? { PatNum, place, where, insert, review: list?.review } : null);
   const panelWith = (onClose: () => void) => (
     <DictationPanel
-      {...{ PatNum, AptNum, ProvNum, place, where, patient }}
+      {...{ PatNum, AptNum, ProvNum, place, where, patient, list }}
       note={text}
       onInsert={insert}
       onClose={onClose}

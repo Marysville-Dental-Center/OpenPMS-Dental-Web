@@ -62,7 +62,8 @@ patient may do, one of them and once, and `reads` what the children read. It end
 
 **Dictation** (`dictation/`): `const dictation = useDictation({ PatNum, place: notePlace("GroupNote", ProcNum), where, patient, text, onInsert })`, then
 `{dictation.isOffered && <Button {...dictation.button}>Dictate</Button>}`, and `dictation.saved(text)` after each save of the note. A note in a panel says `isInPanel` and gives
-`dictation.panel` back in its place while there is one. `openPanel("dictation", {})` shows what waits,
+`dictation.panel` back in its place while there is one. What is no note but a list of lines (Medical) gives `list: { kind, review }` along with `listPlace(kind)`: its own panel to read them in.
+`openPanel("dictation", {})` shows what waits,
 `openPanel("dictation", { visit, patient })` records a visit, and `ConsentLine` is the patient's answer for Medical. The sound is in the memory of the page
 only, and the microphone is on only while the red line can be seen. The requests for it stand in `dictation/sending.ts` alone until the specification has them.
 

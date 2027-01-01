@@ -133,6 +133,8 @@ export const known = {
   granted: rights,
   prefs: {} as Record<string, string>,
   rules: [] as Partial<Schemas["EhrTrigger"]>[],
+  /** What the draft says of a dictated history. Null: the server takes no recordings. */
+  dictated: null as Schemas["SpeechDraftMedHistory"] | null,
   /** An answer that comes instead, once, by the beginning of its address. */
   instead: [] as [method: string, begins: string, answer: () => Response | Promise<Response>][],
 };
@@ -143,6 +145,7 @@ export function begin(): void {
     granted: rights,
     prefs: { ShowFeatureEhr: "1" },
     rules: [],
+    dictated: null,
     instead: [],
   });
 }
@@ -222,6 +225,13 @@ function save({ method, address, headers, body }: Asked): Response {
   if (num && headers.get("If-Match") !== own?.ETag) return problem(412, "precondition_failed");
   if (own) own.ETag = `"${num}.${asked.length}"`;
   known.history = structuredClone(known.history);
+  const made = 1000 + asked.length;
+  if (Resource === "allergies" && method === "POST") {
+    const Description = allergyDefs.find((one) => one.AllergyDefNum === body.AllergyDefNum)?.Description ?? null;
+    known.history.Allergies.push({ ...body, AllergyNum: made, Description } as Allergy);
+  }
+  if (Resource === "medicationpats" && method === "POST")
+    known.history.Medications.push({ ...body, MedicationPatNum: made } as (typeof known.history.Medications)[number]);
   if (Resource === "allergies" && method === "PUT")
     known.history.Allergies = known.history.Allergies.map((one) =>
       one.AllergyNum === Number(num) ? ({ ...one, ...body } as Allergy) : one,
@@ -237,7 +247,16 @@ function answer(one: Asked): Response | Promise<Response> {
   const is = (begins: string) => address.startsWith(`/api/v1${begins}`);
   if (address === "/app/session") return json(session);
   if (is("/auth/me")) return json({ User: session.User, Permissions: known.granted.map((PermType) => ({ PermType })) });
-  if (is("/capabilities")) return json({ TimeZone: "America/Los_Angeles" });
+  if (is("/capabilities")) {
+    const Resources = [{ Path: "/speech/recordings", Since: "1.0", Features: ["TakesRecordings"] }];
+    const Parts = known.dictated ? [{ Name: "speech", Resources }] : [];
+    return json({ TimeZone: "America/Los_Angeles", Parts });
+  }
+  if (is("/settings/values"))
+    return json({ Part: "Speech", Values: { "Speech.Enabled": true, "Speech.DraftsEnabled": true } });
+  if (is("/speech/jobs/77/Drafts"))
+    return json({ Kind: "MedHistory", Content: known.dictated, Model: "made up", Redactions: 0, DateTimeCreated: "" });
+  if (is("/speech/jobs/77")) return json({ JobNum: 77, State: "Accepted" });
   if (is("/patients/Search")) return json({ Items: [ines], HasMore: false, ServerDateTime: "" });
   if (is("/referencedata")) {
     const names = new URL(address, "http://x").searchParams.get("Lists")?.split(",") ?? [];

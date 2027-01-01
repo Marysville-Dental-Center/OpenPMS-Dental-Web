@@ -53,17 +53,20 @@ Somebody speaks a note instead of typing it, or records a visit, and reads what 
 | A group note: in its row of the progress notes, in its panel, and a new one | `FormProcGroup` with its number; a new one has none yet |
 | What is added to a locked group note | `FormProcNoteAppend` |
 
-Edit Procedure has no button: there the note is only read, and written in the progress notes. In Medical and at a lab case the Windows app dictates no note but a list or an order
-(`MedHistory`, `LabSlip`), which is read beside the lists or filled into fields. That is a view of its own and still to come.
+Edit Procedure has no button: there the note is only read, and written in the progress notes. At a lab case the Windows app dictates no note but an order
+(`LabSlip`), which is filled into fields. That is a view of its own and still to come.
+
+**A list** is dictated on the page Medical (`MedHistory`, kept under `ControlChart` as the Windows app does it): allergies, medications and problems. Whoever calls `useDictation` with `list` gives its kind and the
+panel in which its lines are read, instead of the text for a note ([medical.md](medical.md#what-was-dictated)). The same dictation opens from Dictations as long as that page of the patient is open.
 
 ## What waits
 
 | What | For |
 |---|---|
 | Recording | The server that takes a recording from the page (V1 in [parity.md](../parity.md#operations-that-are-missing)). Its requests stand in `sending.ts` alone |
-| The button at the notes of the Chart, Medical and a lab case; Record Visit at an appointment | Each of these places puts it in |
+| The button at a lab case; Record Visit at an appointment | Each of these places puts it in |
 | Play | The sound isn't given out by anybody. What was said shows as text |
-| Treatment, next steps, a lab case or medical history by voice; letters, Visit Summary and aftercare | Panels of their own. They take the same recording |
+| Treatment, next steps or a lab case by voice; letters, Visit Summary and aftercare | Panels of their own. They take the same recording |
 | The terms of the practice for the transcription | `getSpeechTranscriber` with `PracticeTerms` |
 | A visit that is stopped when its appointment is set complete or moved | The appointment's events |
 | The worn microphone's own buttons | The helper, phase 6 |

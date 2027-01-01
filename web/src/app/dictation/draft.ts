@@ -35,12 +35,16 @@ const quotesOf = (unit: Pick<Unit, "Quotes">): readonly Quote[] =>
     Verified && Offset !== null && Length !== null ? [{ at: Offset, length: Length, start: Start }] : [],
   );
 
-/** Null for a text that would read as a prompt once it is in the note: it isn't used. */
-function sentenceOf(unit: Unit): Sentence | null {
+/** One line of a list, whole, with what there is to check about it. */
+export function lineOf(unit: Unit): Sentence {
   const text = plain(unit.Text).trim();
-  if (!text || hasPrompts(text)) return null;
   const mark = taken.test(text) ? "takenOut" : unit.Verified === true ? null : "notFound";
   return { text, mark, quotes: quotesOf(unit) };
+}
+/** Null for a text that would read as a prompt once it is in the note: it isn't used. */
+function sentenceOf(unit: Unit): Sentence | null {
+  const line = lineOf(unit);
+  return !line.text || hasPrompts(line.text) ? null : line;
 }
 const sentencesOf = (units: readonly Unit[] | undefined, whole: string | null): readonly Sentence[] => {
   const found = (units ?? []).map(sentenceOf).filter((one) => one !== null);

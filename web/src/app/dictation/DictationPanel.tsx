@@ -9,7 +9,8 @@ import { Panel } from "../../ui/Panel";
 import { useLists } from "../lists";
 import { useUnsaved } from "../panel";
 import styles from "./Dictation.module.css";
-import type { Insert, Place } from "./jobs";
+import type { Insert, ListKind, Place } from "./jobs";
+import type { Review } from "./places";
 import { Recorder } from "./Recorder";
 import { type Recording, recording as usual } from "./recording";
 import { useRecording } from "./Sign";
@@ -30,6 +31,8 @@ export interface DictationProps {
   /** What stands in the note already. */
   note: string;
   onInsert: (insert: Insert) => void;
+  /** A list and no note: its kind, and the panel in which its lines are read. */
+  list?: { kind: ListKind; review: Review } | undefined;
   onClose: () => void;
   recording?: Recording;
 }
@@ -44,9 +47,9 @@ export function DictationPanel(props: DictationProps) {
   const ProvNum = useRef(props.ProvNum ?? null);
   const begin = () => {
     setJobNum(null);
-    const { PatNum, AptNum, place, where, patient } = props;
+    const { PatNum, AptNum, place, where, patient, list } = props;
     const ending = {
-      ...{ Kind: "Note" as const, PatNum, Place: place },
+      ...{ Kind: list?.kind ?? ("Note" as const), PatNum, Place: place },
       ...(AptNum && { AptNum }),
       ...(ProvNum.current && { ProvNum: ProvNum.current }),
     };
@@ -78,7 +81,13 @@ export function DictationPanel(props: DictationProps) {
     );
   if (JobNum !== null)
     return (
-      <Words JobNum={JobNum} onInsert={props.onInsert} onClose={onClose} onAgain={begin}>
+      <Words
+        JobNum={JobNum}
+        onInsert={props.onInsert}
+        onClose={onClose}
+        onAgain={begin}
+        review={props.list?.review}
+      >
         {({ body, buttons }) => (
           <Panel title={title} about={`${props.patient}, ${props.where}`} onClose={onClose} buttons={buttons}>
             {body}
@@ -103,6 +112,7 @@ function Running({
   where,
   patient,
   note,
+  list,
   onClose,
   recording = usual,
   state,
@@ -174,8 +184,8 @@ function Running({
       )}
       <div className={styles.goesInto}>
         <p>
-          Goes into <strong>{where}</strong>. When it is written out you read it first: nothing is in the note before
-          you add it.
+          Goes into <strong>{where}</strong>. When it is written out you read it first:{" "}
+          {list ? "nothing is entered before you tick its line." : "nothing is in the note before you add it."}
         </p>
       </div>
     </Panel>

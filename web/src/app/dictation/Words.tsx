@@ -16,8 +16,9 @@ import { useUnsaved } from "../panel";
 import { troubleOf } from "../problems";
 import styles from "./Dictation.module.css";
 import { filledOf, markWords, promptsOf, questionsOf, type Sentence, summaryOf, textOf } from "./draft";
-import { closedWords, failureOf, type Insert, isClosed, type Job, plain, transcriberWords } from "./jobs";
+import { closedWords, failureOf, type Insert, isClosed, isList, type Job, plain, transcriberWords } from "./jobs";
 import { Said, Sentences } from "./Marked";
+import type { Review } from "./places";
 import { useDictationCan, useDictationSettings } from "./settings";
 import { useDraft, useJob, useJobEnds, useTranscriber } from "./use";
 
@@ -28,6 +29,8 @@ export interface WordsProps {
   onInsert: ((insert: Insert) => void) | null;
   onClose: () => void;
   onAgain?: (() => void) | undefined;
+  /** Of a list: what shows once it is written out. */
+  review?: Review | undefined;
   children: (parts: { body: React.ReactNode; buttons: React.ReactNode }) => React.ReactNode;
 }
 
@@ -102,6 +105,7 @@ export function Words(props: WordsProps) {
       ),
       buttons: away,
     });
+  if (props.review) return props.review(job, props.onClose);
   return <Ready {...props} job={job} again={again} away={away} />;
 }
 
@@ -219,8 +223,9 @@ function Ready({
         {show !== "said" && <Said transcript={transcript} quotes={chosen?.quotes ?? []} isVisit={false} />}
         {!onInsert && (
           <Bar kind="info">
-            The note it was dictated for isn't open on this page. Open it in the Chart, then press Add to Note; or copy
-            the text.
+            {isList(job.Kind)
+              ? "Its lines are read on the page Medical of this patient. Go there, then open this dictation again."
+              : "The note it was dictated for isn't open on this page. Open it in the Chart, then press Add to Note; or copy the text."}
           </Bar>
         )}
       </>

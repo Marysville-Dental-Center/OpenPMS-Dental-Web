@@ -7,7 +7,7 @@ Read from the Windows app at 6db79b093. Files: `OpenPmsDental/Forms/FormMedical.
 `FormAllergySetup`, `FormDiseaseDefs`; `WpfControlsOD/Frms/FrmDiseaseEdit`, `WpfControlsOD/Logic/OtherEntryConvertL`; the rules in `Vitalsigns`, `OtherEntryConverts`, `HealthSaves`.
 
 **Status.** Built in `web/src/modules/medical`: the seven tabs on one page, each entry with its panel, and every save. Not yet, and marked "In the Windows app" under "…": Growth Chart,
-Medication Reconcile, Print Medications, Print Medical. Not there at all yet: dictating beside the lists, the patient's answer on recording visits, the info button for reference links.
+Medication Reconcile, Print Medications, Print Medical. Not there at all yet: the patient's answer on recording visits, the info button for reference links.
 
 | File | What |
 |---|---|
@@ -17,6 +17,7 @@ Medication Reconcile, Print Medications, Print Medical. Not there at all yet: di
 | `saves.ts`, `decisions.tsx` | All saves; the practice's decision support rules |
 | `Medical.tsx`, `ListCard.tsx` | The page and its lists |
 | `Entry.tsx`, `Panels.tsx`, `Tobacco.tsx`, `Lookups.tsx` | The panels; finding a code, and adding to the practice's lists |
+| `DictatedHistory.tsx`, `dictated.ts` | What was dictated, read beside the chart; the rules by which a heard line is one to enter |
 
 ## What it shows
 
@@ -51,6 +52,21 @@ Medication Reconcile, Print Medications, Print Medical. Not there at all yet: di
 | Smoking status, Assessed, the filters, all SNOMED CT codes | One panel, **Assessment** |
 | Intervention, Patient Declined | **Cessation Intervention** |
 | Save | There is none for the whole page: each panel has its own |
+
+## What was dictated
+
+**Dictate**, at the top of the page, is there with a server that takes recordings. It makes lines of what was said about allergies, medications and problems. A machine heard them, so:
+
+- **Nothing goes into the chart without a tick at its line**, and no line is ticked beforehand. Each is saved by the same operation as with Add, with the practice's decision support asked first. Another choice from the list, or another text, takes the tick away.
+- **The heard words** stand beside each line, and the whole text below. What wasn't found in it is marked.
+- **It only adds.** "No known allergies" while the chart has active ones is shown as a contradiction that names each, and changes nothing. What is said with a no, as over, or of the family can't be ticked.
+- **What the chart has already** is marked so, also when it isn't active any more, and isn't added a second time.
+- **An entry of the practice's list is offered only when its whole name was said.** Otherwise a person looks for it. Names that sound or read alike, in the chart and in the list, are shown beside it, each whole.
+- **Dose and directions** go along as they were heard, whole: with a medication and a problem as the note, with an allergy as the reaction. A reaction of more than 255 characters is shortened by a person.
+- **When one isn't saved** the rest stays ticked, and the page says why. After a lost answer nothing of that line can be changed until it is known.
+- **Done** deletes the recording and its text. It asks first when lines are left.
+
+In the Windows app staff read the words and type the entry by themselves; the rest is the same.
 
 ## What it checks and asks
 
