@@ -15,6 +15,7 @@ import { setSession } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { PracticeTime } from "../../../app/clock";
 import { newMemory } from "../../../app/data";
+import { DoubtProvider } from "../../../app/doubt";
 import { NoticeProvider } from "../../../app/notice";
 import { SidePanelProvider, useSidePanel } from "../../../app/panel";
 import { AskProvider } from "../../../ui/Dialog";
@@ -44,9 +45,9 @@ let granted: string[];
 let prefs: Record<string, string>;
 let programs: object[];
 let window: Window;
-let sent: { name: string; body: Record<string, unknown> | undefined; etag: string | null }[];
-/** What a save answers instead, by its path: one after the other. */
-let refusals: Record<string, { status: number; code: string; [more: string]: unknown }[]>;
+let sent: { name: string; body: Record<string, unknown> | undefined; etag: string | null; key: string | null }[];
+/** What a save answers instead, by its path, one after the other: "lost" is no answer. */
+let refusals: Record<string, ("lost" | { status: number; code: string; [more: string]: unknown })[]>;
 let asked: string[];
 
 /** The practice's day, as the page has it. */
@@ -114,8 +115,11 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   if (path === "/adjustments/NewEdit") return say(200, { IsGuarantorInCollections: true });
   if (method === "GET") return say(204);
   const name = `${method} ${path}${url.search}`;
-  sent.push({ name, body: body ? JSON.parse(String(body)) : undefined, etag: new Headers(headers).get("If-Match") });
+  const head = new Headers(headers);
+  const [etag, key] = [head.get("If-Match"), head.get("Idempotency-Key")];
+  sent.push({ name, body: body ? JSON.parse(String(body)) : undefined, etag, key });
   const refusal = refusals[name]?.shift();
+  if (refusal === "lost") throw new TypeError("no answer");
   if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
   if (method === "DELETE") return say(204);
   if (path === "/cardtransactions/Start") return say(201, { CardTransaction: cardTransaction });
@@ -170,7 +174,9 @@ function open(address = "/payments/new?patient=1", first: readonly string[] = []
         <AskProvider>
           <NoticeProvider>
             <SidePanelProvider>
-              <Shown />
+              <DoubtProvider>
+                <Shown />
+              </DoubtProvider>
             </SidePanelProvider>
           </NoticeProvider>
         </AskProvider>
@@ -235,6 +241,31 @@ test("an amount pays the oldest first, and Save sends the payment with its split
   ]);
   await waitFor(() => expect(history.location.pathname).toBe("/payments/7"));
   expect(await screen.findByText("Saved")).toBeTruthy();
+});
+
+test("no answer, and then something is changed: the first payment goes again, and the change is an edit of the stored one", async () => {
+  refusals["POST /payments/Save"] = ["lost"];
+  const history = open();
+  type(await amount(), "50");
+  await waitFor(() => expect(part(filling).value).toBe("38.80"));
+  type(screen.getByLabelText("Check #"), "77");
+  window = stored();
+  press("Save");
+  await screen.findByText(
+    /^No answer came, so the payment may be saved already\. Press Save again: it is saved only once\./,
+  );
+  type(screen.getByLabelText("Check #"), "78");
+  press("Save again");
+  await waitFor(() => expect(history.location.pathname).toBe("/payments/7"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toEqual(sent[0]);
+  await waitFor(() => expect((screen.getByLabelText("Check #") as HTMLInputElement).value).toBe("77"));
+  type(screen.getByLabelText("Check #"), "78");
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(3));
+  expect(sent[2]).toMatchObject({ etag: '"w1"', body: { PayNum: 7, CheckNum: "78" } });
+  expect(sent[2]?.key).not.toBe(sent[0]?.key);
 });
 
 test("what was selected in the account is paid first", async () => {
@@ -408,7 +439,7 @@ test("Delete asks, and leads back to the account", async () => {
   const question = await screen.findByRole("dialog");
   expect(question.textContent).toContain("This will delete the entire payment and all splits.");
   fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
-  await waitFor(() => expect(sent).toEqual([{ name: "DELETE /payments/7", body: undefined, etag: '"w1"' }]));
+  await waitFor(() => expect(sent).toMatchObject([{ name: "DELETE /payments/7", body: undefined, etag: '"w1"' }]));
   await waitFor(() => expect(history.location.pathname).toBe("/patients/1/account"));
 });
 

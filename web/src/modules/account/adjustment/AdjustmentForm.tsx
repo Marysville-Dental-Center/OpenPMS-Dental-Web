@@ -102,7 +102,7 @@ export function AdjustmentForm({
   const ask = useAsk();
   const rights = useRights();
   const saveAsking = useSaveAsking();
-  const { save: create } = useSave("createAdjustment");
+  const { save: create } = useSave("createAdjustment", { record: "the adjustment" });
   const { save: update } = useSave("updateAdjustment");
   const { save: remove } = useSave("deleteAdjustment");
   const me = useApi("getAuthMe", {}).data?.data.User;

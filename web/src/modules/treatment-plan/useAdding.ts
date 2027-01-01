@@ -23,7 +23,7 @@ export function useAdding(PatNum: number, lists: Lists) {
   const memory = useQueryClient();
   const tell = useTell();
   const choose = useChoose();
-  const { save } = useSave("createProcedures");
+  const { save } = useSave("createProcedures", { record: "the treatment" });
   const isBusy = useRef(false);
   const [isAdding, setAdding] = useState(false);
 

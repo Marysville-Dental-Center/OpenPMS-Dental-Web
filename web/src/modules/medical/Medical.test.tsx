@@ -334,8 +334,8 @@ test("Current Meds Documented back to No: the reason is chosen and goes first, a
   // The No itself is lost at first: then only that is sent again.
   known.instead.push(["POST", "/chartmodules/912/MedicalHistory", () => Promise.reject(new TypeError("lost"))]);
   await press("Save", edit);
-  await edit.findByRole("alert");
-  await press("Save", edit);
+  await screen.findByRole("dialog");
+  await press("Save again");
   await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
   expect(sent()).toEqual([
     [

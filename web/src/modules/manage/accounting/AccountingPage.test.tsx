@@ -73,9 +73,9 @@ test("a new entry is saved once, also when its answer was lost", async () => {
     if (name === "POST /transactions/Save") throw new Lost(false);
   };
   press(entry, "Save");
-  await entry.findByRole("alert");
+  await screen.findByText(/^No answer came, so the transaction may be saved already\./);
   office.instead = () => undefined;
-  press(entry, "Save");
+  fireEvent.click(screen.getByRole("button", { name: "Save again" }));
   await screen.findByText("The transaction is saved.");
   await isPanelGone();
   const [first, second] = of("POST /transactions/Save");

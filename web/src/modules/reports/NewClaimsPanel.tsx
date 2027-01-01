@@ -37,7 +37,7 @@ export function NewClaimsPanel({
   const [result, setResult] = useState<Result>();
   const [isRunning, setRunning] = useState(false);
   const isStopped = useRef(false);
-  const { save } = useSave("createClaimsFromProcedures");
+  const { save } = useSave("createClaimsFromProcedures", { record: "the claim" });
   const choose = useChoose();
   useUnsaved(isRunning);
   const most = groups.reduce((sum, { count }) => sum + count, 0);

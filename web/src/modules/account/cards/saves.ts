@@ -9,7 +9,7 @@ import { screensNow, useSave } from "../../../app/saving";
 export function useCardSaves() {
   const memory = useQueryClient();
   const asking = useSaveAsking();
-  const { save: create } = useSave("createCreditCard");
+  const { save: create } = useSave("createCreditCard", { record: "the card" });
   const { save: update } = useSave("updateCreditCard");
   const { save: remove } = useSave("deleteCreditCard");
   const { save: move } = useSave("moveCreditCard");

@@ -33,7 +33,10 @@ export function useWork(filter: Filter, usual: Filter["days"]) {
   const ask = useAsk();
   const tell = useTell();
   const verifying = useSave("verifyInsVerify");
-  const assigning = useSave("assignInsVerifies");
+  const assigning = useSave("assignInsVerifies", {
+    record: "the change",
+    words: { done: "saved", again: "Save again" },
+  });
   const reread = useCallback(() => void memory.invalidateQueries({ queryKey: ["listInsVerifyWorklist"] }), [memory]);
 
   /** Two verifications are two saves. When the second fails, the row that is left says what is still to do. */

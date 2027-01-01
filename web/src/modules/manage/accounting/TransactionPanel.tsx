@@ -109,7 +109,7 @@ function Edit({
   const when = useWhen();
   const { accountOf, choices } = useAccounts();
   const { mayChange } = useLocked();
-  const { save: saveIt } = useSave("saveTransaction");
+  const { save: saveIt } = useSave("saveTransaction", { record: "the transaction" });
   const { save: remove } = useSave("deleteTransaction");
   const number = useRef(0);
   const nextKey = () => {

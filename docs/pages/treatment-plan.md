@@ -357,8 +357,8 @@ In the web app the API makes the rows. The page sends the procedures by number, 
 maximum and deductible, and the day (`AsOf`). If the sum isn't what the API works out, nothing is saved (409 `plan_changed`): the page shows the new amounts, says
 so, and waits for another click.
 
-**No answer to a save that makes something new** (Save TP, New TP, Add Procs): it may have been done. The page says so, never sends it again by itself, and shows the
-plans as they are now before one saves again, so that there are not two ([design.md](../design.md#7-two-people-one-record)).
+**No answer to a save that makes something new** (Save TP, New TP, Add Procs): it may have been done. The page is closed until an answer is there, and only the
+very same can be sent again, so that there are not two ([design.md](../design.md#7-two-people-one-record)).
 
 ### Print TP, Email TP
 

@@ -110,7 +110,7 @@ const sentKinds: ReadonlySet<string> = new Set([
 /** What is said when a payment could not be entered. */
 const payFault = (error: unknown): string => {
   if (isInDoubt(error))
-    return "No answer came, so the payment may be entered already. Press Save Payment again without a change: it is entered only once. Or press Cancel and look at the procedures.";
+    return "No answer came, so the payment may be entered already. Press Save Payment again: it is entered only once. Or press Cancel and look at the procedures.";
   if (error instanceof ApiError && error.status === 412)
     return "This claim was changed meanwhile, perhaps by this payment itself. Press Cancel, look at the procedures, and enter the payment again if it isn't there.";
   return wordsOf(error);

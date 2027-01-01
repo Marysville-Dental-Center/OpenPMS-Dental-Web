@@ -27,7 +27,7 @@ const ranOf = (saved: Saved<keyof Operations>): Ran => {
 
 /** Each has the same body; which names it takes stands in checks.data.ts, and a test holds that against the specification. */
 function useArea(name: MaintenanceOperation): Run {
-  const { save } = useSave(name);
+  const { save } = useSave(name, { hasOwnRule: true });
   return useMemo(() => {
     const send = save as unknown as (inputs: { Body: object }) => Promise<Saved<keyof Operations>>;
     return async (Check, Mode, PatNum, Verbose) =>
@@ -35,7 +35,7 @@ function useArea(name: MaintenanceOperation): Run {
   }, [save]);
 }
 function useEmail(): Run {
-  const { save } = useSave("runEmailMaintenance");
+  const { save } = useSave("runEmailMaintenance", { hasOwnRule: true });
   return useMemo(() => {
     const send = save as unknown as (inputs: { Body: object }) => Promise<Saved<keyof Operations>>;
     return async (Name, Mode) => ranOf(await send({ Body: { Name, Mode } }));
@@ -44,8 +44,8 @@ function useEmail(): Run {
 
 /** The two about recalls have operations of their own, which count under other names and have no break down. */
 function useRecalls(): Run {
-  const types = useSave("repairRecallsWithMissingType").save;
-  const triggers = useSave("repairRecallTriggersWithBadCode").save;
+  const types = useSave("repairRecallsWithMissingType", { hasOwnRule: true }).save;
+  const triggers = useSave("repairRecallTriggersWithBadCode", { hasOwnRule: true }).save;
   return useMemo(
     () => async (Check, Mode) => {
       const Body = { Mode: Mode === "Fix" ? ("Fix" as const) : ("Check" as const) };

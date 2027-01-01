@@ -20,7 +20,7 @@ export default function ProgramLinks() {
   const { lists, error, refetch } = useLists("Programs", "ToolButItems");
   const { missing, may } = useRights();
   const { close } = useSidePanel();
-  const ensure = useSave("ensureProgramLinks").save;
+  const ensure = useSave("ensureProgramLinks", { hasOwnRule: true }).save;
   const again = useListsAgain();
   const [isOn, setOn] = useState(false);
   const allowed = missing("Setup");

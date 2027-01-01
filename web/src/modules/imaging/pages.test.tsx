@@ -1201,16 +1201,16 @@ test("to the list as a single image, and an unmounted one deleted, each after a 
   expect(saves.at(-1)?.what).toBe("DELETE /documents/912717");
 });
 
-test("a move that nobody knows of is said and never sent again, and another's change is shown", async () => {
+test("a move that nobody knows of is asked about and never sent again by itself, and another's change is shown", async () => {
   permissions = mayAll;
   await openMount();
   const posts = () => asked.filter((one) => one === "POST /api/v1/mounts/912/Place").length;
   instead.set("/api/v1/mounts/912/Place", { status: 503, code: "save_in_doubt" });
   drag(slot(1), slot(7));
-  await screen.findByText(/It may have been saved/);
+  await screen.findByText(/^No answer came, so it may be done already\./);
   expect(posts()).toBe(1);
   instead.set("/api/v1/mounts/912/Place", { status: 412, code: "precondition_failed" });
-  drag(slot(1), slot(7));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await screen.findByText(/^Not saved\./);
   expect(words(1)).toContain("Full mouth 1,");
 });

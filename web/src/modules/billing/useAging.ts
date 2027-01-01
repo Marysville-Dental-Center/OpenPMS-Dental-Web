@@ -46,7 +46,7 @@ export interface Aging {
 export function useAging(onDone: () => void, { isOn = true }: { isOn?: boolean } = {}): Aging {
   const today = useToday();
   const askPerson = useAsk();
-  const { save } = useSave("runAging");
+  const { save } = useSave("runAging", { hasOwnRule: true });
   const [progress, setProgress] = useState<string | null>(isOn ? "Calculating aging for all patients" : null);
   const [wrong, setWrong] = useState<string | null>(null);
   const [last, setLast] = useState<string | null>(null);

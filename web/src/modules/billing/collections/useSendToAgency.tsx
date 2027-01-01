@@ -23,7 +23,7 @@ export function useSendToAgency(served: rules.Served) {
   const today = useToday();
   const ask = useAsk();
   const choose = useChoose();
-  const place = useSave("sendTransworldPlacements").save;
+  const place = useSave("sendTransworldPlacements", { hasOwnRule: true }).save;
   const restrict = useSave("restrictFamilySchedules").save;
   const isRunning = useRef(false);
   const [isSending, setSending] = useState(false);

@@ -45,7 +45,7 @@ export async function readTheirs(ProcNum: number): Promise<Theirs> {
 }
 
 export function useNoteSaves() {
-  const { save, isSaving } = useSave("saveProcedureNote");
+  const { save, isSaving } = useSave("saveProcedureNote", { hasOwnRule: true });
   const { withNote, refused, done, readAgain } = useChartSaves();
   const ask = useAsk();
   /** Additions that got no answer, by the note that they are for. */

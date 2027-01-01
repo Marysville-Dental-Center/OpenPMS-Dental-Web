@@ -44,7 +44,7 @@ export function SendText({
   const isBlocked = Boolean(blocked.needs || blocked.why);
   const ask = useAsk();
   const tell = useTell();
-  const { save, isSaving } = useSave("sendCommText");
+  const { save, isSaving } = useSave("sendCommText", { hasOwnRule: true });
   const [words, setWords] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const whom = contact ? { ContactNum: contact.ContactNum } : { PatNum };

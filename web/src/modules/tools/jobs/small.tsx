@@ -59,7 +59,7 @@ export function TelephoneNumbers() {
 export function ClosePaymentPlans() {
   const { missing } = useRights();
   const { ending, setEnding, clear } = useEnding();
-  const { save } = useSave("closePaidPayPlans");
+  const { save } = useSave("closePaidPayPlans", { hasOwnRule: true });
   const ask = useAsk();
   const [older, setOlder] = useState(false);
   const [insurance, setInsurance] = useState(false);

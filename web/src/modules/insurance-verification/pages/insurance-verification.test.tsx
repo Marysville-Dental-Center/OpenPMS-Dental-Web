@@ -174,18 +174,24 @@ test("of several rows with different notes nothing is replaced unless somebody w
   expect(of(assign)[0]?.body).toEqual({ InsVerifyNums: [302, 313], UserNum: 2 });
 });
 
-test("the answer is lost: it is said, nothing is sent again, and the list is read", async () => {
-  const { of } = open(page, { instead: ({ name }) => (name === assign ? lost() : undefined) });
+test("the answer is lost: nothing is sent again by itself, and by hand it is the very same", async () => {
+  let isLost = true;
+  const { of } = open(page, { instead: ({ name }) => (name === assign && isLost ? lost() : undefined) });
   await pick("Sample, Ben");
   press("Status and note", await beside("Sample, Ben"));
   const change = await panel("Sample, Ben");
   fireEvent.change(change.getByLabelText("Note"), { target: { value: "Active." } });
   press("Save", change);
-  await change.findByText(/The answer was lost, so it may have been saved/);
+  await screen.findByText(/^No answer came, so the change may be saved already\./);
   expect(of(assign)).toHaveLength(1);
-  await waitFor(() => expect(of(list).length).toBeGreaterThan(1));
-  // What was typed is still there.
   expect(change.getByLabelText<HTMLTextAreaElement>("Note").value).toBe("Active.");
+  isLost = false;
+  press("Save again");
+  await waitFor(() => expect(of(assign)).toHaveLength(2));
+  const [first, second] = of(assign);
+  expect(second?.headers.get("Idempotency-Key")).toBe(first?.headers.get("Idempotency-Key"));
+  expect(second?.body).toEqual(first?.body);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
 test("filters count with OK, and a wrong day says why it can't", async () => {

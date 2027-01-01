@@ -57,7 +57,7 @@ that the history has the hours there were to do it.
 
 **The days** come from the setup and aren't sent, so the server takes its own. Only what somebody types goes along. It stands in the address as numbers and lasts as long as that.
 
-**When an answer is lost**, nothing is sent again. The list is read anew, and a note that was typed stays in its panel.
+**When an answer is lost**, the page is closed until an answer is there, and only the very same can go again. Who leaves instead is warned, and the list is read anew.
 
 **New:** the history of a coverage and its plan, in the menu of the row; and where the server reads from the payers by itself, when it did, what it found about limits, and **Read again**.
 

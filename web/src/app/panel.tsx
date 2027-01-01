@@ -39,15 +39,21 @@ interface SidePanel {
   /** Asks, if something isn't saved, whether to leave it. Going `to` an address within a form's own pages leaves nothing. */
   mayLeave: (to?: string) => Promise<boolean>;
   note: (form: object, isUnsaved: boolean, at?: Place) => void;
+  /** Leaves what isn't saved, without a question: closes the panel, or goes back from the page. Who calls it has asked. */
+  giveUp: (isInPanel: boolean) => void;
 }
 interface Place {
   within?: string | undefined;
   /** The form is in the panel, not on the page. */
   isInPanel?: boolean;
+  /** It was sent, and no answer came (doubt.tsx). */
+  isInDoubt?: boolean;
 }
 
 const Context = createContext<SidePanel | null>(null);
 const InPanel = createContext(false);
+/** Whether this stands in the panel, and not on the page. */
+export const useIsInPanel = (): boolean => use(InPanel);
 
 export function useSidePanel(): SidePanel {
   const panel = use(Context);
@@ -78,6 +84,20 @@ export function useUnsaved(isUnsaved: boolean, { within }: { within?: string } =
 const isWithin = (to: string, within: string | undefined): boolean =>
   within !== undefined && (to === within || to.startsWith(`${within}/`));
 
+const unsaved = {
+  title: "Leave without saving?",
+  text: "What you changed isn't saved yet.",
+  yes: "Leave without saving",
+  no: "Stay",
+};
+const inDoubt = {
+  title: "Leave without an answer?",
+  text: "What you saved here may be saved already. Look whether it is there before you enter it again.",
+  yes: "Leave",
+  no: "Stay",
+  isCareful: true,
+};
+
 interface Shown {
   panel: ReactNode;
   name: string | undefined;
@@ -101,14 +121,11 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
 
   const isUnsaved = useCallback(() => forms.current.size > 0, []);
   const mayLose = useCallback(
-    async (isLost: (place: Place) => boolean) =>
-      ![...forms.current.values()].some(isLost) ||
-      (await ask({
-        title: "Leave without saving?",
-        text: "What you changed isn't saved yet.",
-        yes: "Leave without saving",
-        no: "Stay",
-      })),
+    async (isLost: (place: Place) => boolean) => {
+      const lost = [...forms.current.values()].filter(isLost);
+      if (lost.length === 0) return true;
+      return ask(lost.some(({ isInDoubt }) => isInDoubt) ? inDoubt : unsaved);
+    },
     [ask],
   );
   const mayLeave = useCallback(
@@ -136,13 +153,22 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     },
     [mayLose, router, show],
   );
+  const giveUp = useCallback(
+    (isInPanel: boolean) => {
+      for (const [form, place] of forms.current) if (!isInPanel || place.isInPanel) forms.current.delete(form);
+      if (isInPanel) close();
+      else if (router.history.canGoBack()) router.history.back();
+      else router.history.push("/");
+    },
+    [close, router],
+  );
   useEffect(() => {
     if (now.current && now.current.path !== path) show(null);
   }, [path, show]);
   const panel = shown?.panel ?? null;
   const value = useMemo(
-    () => ({ panel, open, close, isUnsaved, mayLeave, note }),
-    [panel, open, close, isUnsaved, mayLeave, note],
+    () => ({ panel, open, close, isUnsaved, mayLeave, note, giveUp }),
+    [panel, open, close, isUnsaved, mayLeave, note, giveUp],
   );
   return <Context value={value}>{children}</Context>;
 }

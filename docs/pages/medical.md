@@ -89,7 +89,7 @@ Beside them it reads `listAllergyDefs`, `listSnomeds`, `listRxNorms`, `listLoinc
 |---|---|
 | Somebody else changed the record (412) | What they changed is taken over, what one typed stays, and a person saves again. Where both changed the same, it says so first |
 | Somebody else deleted it | It says so; nothing is made anew |
-| The answer was lost | It says so and reads the history. Nothing is sent again by itself |
+| The answer was lost | It says so and reads the history. Nothing is sent again by itself. What makes something new: the page is closed until an answer is there, and only the very same can go again |
 | The notes of Medical Info | The operation takes no version. The page compares what it began with and what is stored now, and asks a person when both changed the same note |
 | One of several problems is refused | Those before it are added and aren't sent again |
 

@@ -276,7 +276,7 @@ test("repeating a week far ahead: nothing is there, so nothing is removed; fault
   await screen.findByRole("button", { name: /March 1, 2027/ });
 });
 
-test("the answer of a copy is lost: it isn't sent again, and the calendar is read anew", async () => {
+test("the answer of a copy is lost: it isn't sent again by itself, and who leaves sees the calendar read anew", async () => {
   const { of } = open("/appointments/schedules", {
     instead: ({ name }) => (name === "POST /schedules/Copy" ? lost() : undefined),
   });
@@ -287,7 +287,9 @@ test("the answer of a copy is lost: it isn't sent again, and the calendar is rea
   press(/^Copy to/, copy);
   const before = of(month).length;
   await answer("Replace");
-  await copy.findByText(/The answer was lost, so it may have been done/);
+  await screen.findByText(/^No answer came, so it may be done already\./);
+  press("Close the panel");
+  press("Leave", within(await screen.findByRole("dialog", { name: "Leave without an answer?" })));
   expect(of("POST /schedules/Copy")).toHaveLength(1);
   await waitFor(() => expect(of(month).length).toBeGreaterThan(before));
 });

@@ -17,7 +17,7 @@ export function useRun(): {
 } {
   const [run, setRun] = useState<Run | null>(null);
   const isHere = useRef(true);
-  const { save } = useSave("cancelWorkflowRun");
+  const { save } = useSave("cancelWorkflowRun", { hasOwnRule: true });
   useEffect(() => {
     isHere.current = true;
     return () => {

@@ -49,10 +49,10 @@ const isSameFile = (one: Source) => (other: Source) =>
 
 /** How the page talks to the API about one message. */
 function useWire(): Wire {
-  const { save: create } = useSave("createEmailMessage");
+  const { save: create } = useSave("createEmailMessage", { hasOwnRule: true });
   const { save: update } = useSave("updateEmailMessage");
-  const { save: attach } = useSave("setEmailMessageAttachments");
-  const { save: send } = useSave("sendEmailMessage");
+  const { save: attach } = useSave("setEmailMessageAttachments", { hasOwnRule: true });
+  const { save: send } = useSave("sendEmailMessage", { hasOwnRule: true });
   return {
     create: (Body) => create({ Body }),
     update: (EmailMessageNum, Body, etag) => update({ Path: { EmailMessageNum }, Body }, { etag }),

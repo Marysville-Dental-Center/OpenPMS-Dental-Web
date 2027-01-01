@@ -80,7 +80,7 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
   const [isReading, setReading] = useState(false);
   const [isFilling, setFilling] = useState(false);
   const [message, setMessage] = useState<{ text: string; isOpen: boolean } | null>(null);
-  const { save, isSaving } = useSave("createSheets");
+  const { save, isSaving } = useSave("createSheets", { hasOwnRule: true });
   /** As it was sent while nobody knows what became of it: the same again goes only once. */
   const sent = useRef<NewSheets | null>(null);
 

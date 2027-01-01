@@ -32,8 +32,8 @@ export function useCardRun({
 }) {
   const memory = useQueryClient();
   const asking = useSaveAsking();
-  const { save: start } = useSave("startCardTransaction");
-  const { save: run } = useSave("runCardTransaction");
+  const { save: start } = useSave("startCardTransaction", { record: "the card payment" });
+  const { save: run } = useSave("runCardTransaction", { hasOwnRule: true });
   const { save: leave } = useSave("leaveCardTransaction");
   const { save: sign } = useSave("signCardTransaction");
   const [now, setNow] = useState<Run>({ is: "idle" });

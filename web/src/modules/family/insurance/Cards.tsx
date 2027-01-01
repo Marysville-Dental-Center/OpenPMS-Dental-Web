@@ -195,7 +195,7 @@ function Verified({ PatNum, coverage, hasName }: { PatNum: number; coverage: Cov
   const tell = useTell();
   const needs = useRights().missing("InsuranceVerification");
   const read = useApi("getInsPlanEdit", { Path: { PlanNum }, Query: { PatPlanNum } }, { shown: { PatNums: [PatNum] } });
-  const { save, isSaving } = useSave("saveInsPlanEdit");
+  const { save, isSaving } = useSave("saveInsPlanEdit", { record: "the insurance" });
   if (!read.data)
     return read.isError ? (
       <Nothing

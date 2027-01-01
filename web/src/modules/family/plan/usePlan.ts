@@ -91,7 +91,7 @@ export function usePlan({ read, beside, made, lists }: { read: Read; beside: Bes
   );
   const [fault, setFault] = useState<string | null>(null);
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
-  const save = useSave("saveInsPlanEdit");
+  const save = useSave("saveInsPlanEdit", { record: "the insurance" });
   const saveAsking = useSaveAsking();
   const familyScreen = useFamilyScreen();
   const memory = useQueryClient();

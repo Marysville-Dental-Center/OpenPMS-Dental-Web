@@ -101,12 +101,12 @@ test("an answer is lost: the list is read, and what is done doesn't go out again
     if (name === "POST /workflow/alerts/7/Resolve") throw new Lost(true);
   };
   fireEvent.click(settle.getByRole("button", { name: "Resolve" }));
-  await settle.findByRole("alert");
+  await screen.findByText(/^No answer came, so it may be done already\./);
+  fireEvent.click(screen.getByRole("button", { name: "Close the panel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
   await waitFor(() =>
     expect(screen.queryByText("Claims were rejected", { selector: '[role="gridcell"] *' })).toBeNull(),
   );
-  expect(settle.getByRole("button", { name: "Resolve" }).getAttribute("aria-disabled")).toBe("true");
-  fireEvent.click(settle.getByRole("button", { name: "Resolve" }));
   expect(of("POST /workflow/alerts/7/Resolve")).toHaveLength(1);
 });
 

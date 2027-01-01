@@ -59,7 +59,7 @@ export function useRx(shown: Window, first: Partial<RxFields>, today: Day): Rx {
   const own = Object.fromEntries(changed.map((field) => [field, typed[field]?.value])) as Partial<RxFields>;
   const mine = { ...stored, ...own };
 
-  const creating = useSave("createRxPat");
+  const creating = useSave("createRxPat", { record: "the prescription" });
   const updating = useSave("updateRxPat");
   const deleting = useSave("deleteRxPat");
   const RxNum = number ?? 0;

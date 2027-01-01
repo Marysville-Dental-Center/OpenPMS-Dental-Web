@@ -288,22 +288,27 @@ test("somebody else was faster: theirs shows beside what one typed, and a person
   expect(of("PUT /rxpats/302")[1]?.body).toEqual({ Refills: "1" });
 });
 
-test("a new one of which nobody knows whether it was saved isn't sent again by itself", async () => {
+test("a new one of which nobody knows whether it was saved: after a change too it is the first that goes again", async () => {
+  let isLost = true;
   const { of } = open("/patients/912/prescriptions", {
     instead: ({ name }) => {
-      if (name === "POST /rxpats") throw refuse(503, "save_in_doubt");
+      if (name === "POST /rxpats" && isLost) throw refuse(503, "save_in_doubt");
       return undefined;
     },
   });
   const edit = await withTemplate("rinse");
   await press("Save", edit);
-  await edit.findByRole("alert");
+  await screen.findByText(/^No answer came, so the prescription may be saved already\./);
   const keys = () => of("POST /rxpats").map((one) => one.headers.get("Idempotency-Key"));
   expect(keys()).toHaveLength(1);
-  // A person's second try is the same save, so the API does it once at most.
-  await press("Save", edit);
+  type(edit.getByLabelText("Refills"), "9");
+  isLost = false;
+  await press("Save again");
   await waitFor(() => expect(keys()).toHaveLength(2));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Save again?" })).toBeNull());
   expect(new Set(keys()).size).toBe(1);
+  const [first, second] = of("POST /rxpats");
+  expect(second?.body).toEqual(first?.body);
 });
 
 test("a refusal in the old window's words", async () => {

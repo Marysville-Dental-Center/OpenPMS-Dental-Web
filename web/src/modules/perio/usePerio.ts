@@ -63,7 +63,7 @@ export function usePerio(PatNum: number) {
   const screens = useMemo<readonly Screen[]>(() => [{ name: "getPerioChart", inputs }], [inputs]);
 
   const { save: saveReadings } = useSave("savePerioExam");
-  const { save: create, isSaving: isAdding } = useSave("createPerioExam");
+  const { save: create, isSaving: isAdding } = useSave("createPerioExam", { hasOwnRule: true });
   const { save: setSkips, isSaving: isSkipping } = useSave("setPerioExamSkippedTeeth");
   const { save: update, isSaving: isDescribing } = useSave("updatePerioExam");
   const { save: remove, isSaving: isDeleting } = useSave("deletePerioExam");

@@ -36,7 +36,7 @@ test("nothing typed is no message; what couldn't be sent stays", async () => {
     if (name === create) throw new Lost();
   };
   fireEvent.click(messaging.getByRole("button", { name: "Send Message" }));
-  await messaging.findByText(/It may have been saved/);
+  await screen.findByText(/^No answer came, so the message may be saved already\./);
   expect(field.value).toBe("Carla Model is in Op 1");
   expect(of(create)).toHaveLength(1);
 });

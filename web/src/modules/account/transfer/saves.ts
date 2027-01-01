@@ -8,7 +8,7 @@ import { screensOf } from "../claims/saves";
 
 export function useTransferSaves() {
   const memory = useQueryClient();
-  const { save: transfer } = useSave("createIncomeTransfer");
+  const { save: transfer } = useSave("createIncomeTransfer", { record: "the transfer" });
   const { save: fix } = useSave("transferClaimsPayAsTotal");
   return useMemo(() => {
     const options = () => ({ screens: screensOf(memory, "getAccountModule") });

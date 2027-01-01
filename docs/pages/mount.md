@@ -85,7 +85,7 @@ One or several single images of the list, by their menu or the button above the 
 
 Each image keeps its own date and description, gets the category of the mount, and the teeth of its slot when it has none. Drawings made on a single image stay on that image and don't show in the mount; the panel says so
 when there are any. Afterwards the new mount is chosen. When one of the images was changed meanwhile, nothing is grouped: they are read again, the arrangement stays, and one presses the button
-once more. When no answer comes, the page says to look in the list, and doesn't send it again. To take it back, **Split into Single Images**.
+once more. When no answer comes, the page is closed until one is there, and only the very same can go again. To take it back, **Split into Single Images**.
 
 ### Decided, so that nobody mistakes an image
 

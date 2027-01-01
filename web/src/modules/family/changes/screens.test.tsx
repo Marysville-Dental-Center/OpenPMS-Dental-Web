@@ -383,35 +383,33 @@ test("a subscriber ID whose save got no answer: the coverage stays, and the same
   fireEvent.change(await screen.findByLabelText("Subscriber ID of Carla Model"), { target: { value: "SI-7" } });
   others["POST /insplans/Save"] = lost;
   fireEvent.click(buttonOfPanel("Save"));
-  expect(await alert()).toContain("It may have been saved");
-  fireEvent.click(buttonOfPanel("Save"));
+  await screen.findByText(/^No answer came, so the insurance may be saved already\./);
+  fireEvent.click(buttonOfPanel("Save again"));
   await waitFor(() => expect(sent("POST /insplans/Save")).toHaveLength(2));
   const [first, second] = sent("POST /insplans/Save").map((one) => one.headers.get("Idempotency-Key"));
   expect(second).toBe(first);
-  await waitFor(() => expect(buttonOfPanel("Cancel").getAttribute("aria-disabled")).not.toBe("true"));
-  fireEvent.click(buttonOfPanel("Cancel"));
-  await answer("Leave without saving?", "Leave without saving");
+  await waitFor(() => expect(buttonOfPanel("Close the panel").getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(buttonOfPanel("Close the panel"));
+  await answer("Leave without an answer?", "Leave");
   expect(await screen.findByText(/Nobody knows yet whether the new insurance was saved/)).toBeTruthy();
   expect(sent("POST /patplans/4400/CancelNew")).toEqual([]);
 });
 
-test("a move whose answer was lost reads the family again, and the same once more is the same move", async () => {
+test("a move whose answer was lost: the same once more is the same move", async () => {
   await open();
   others["POST /patients/913/Move"] = lost;
   await act("More for Ben Sample", /Move to another family/);
   await chooseCarla("Family");
-  const before = sent("GET /familymodules/912").length;
   fireEvent.click(buttonOfPanel("Move"));
-  expect(await alert()).toContain("It may have been saved");
-  await waitFor(() => expect(sent("GET /familymodules/912").length).toBeGreaterThan(before));
+  await screen.findByText(/^No answer came, so it may be done already\./);
   others["POST /patients/913/Move"] = (say) => say(200, person(913, "Ben"));
-  fireEvent.click(buttonOfPanel("Move"));
-  expect(await screen.findByText("Ben Sample is in the family of Carla Model now.")).toBeTruthy();
+  fireEvent.click(buttonOfPanel("Try again"));
+  expect(await screen.findByText(/^Ben Sample is in .* family .*now\.$/)).toBeTruthy();
   const [first, second] = sent("POST /patients/913/Move").map((one) => one.headers.get("Idempotency-Key"));
   expect(second).toBe(first);
 });
 
-test("after a lost answer the family may show already that the move is done: the panel keeps the name and says it", async () => {
+test("who leaves a move without an answer sees the family as it is stored now", async () => {
   await open();
   others["POST /patients/913/Move"] = () => {
     others["GET /familymodules/912"] = (say) =>
@@ -421,5 +419,7 @@ test("after a lost answer the family may show already that the move is done: the
   await act("More for Ben Sample", /Move to another family/);
   await chooseCarla("Family");
   fireEvent.click(buttonOfPanel("Move"));
-  expect(await screen.findByText("Ben Sample isn't in this family any more.")).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Close the panel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
+  await waitFor(() => expect(screen.queryByText("Ben Sample")).toBeNull());
 });

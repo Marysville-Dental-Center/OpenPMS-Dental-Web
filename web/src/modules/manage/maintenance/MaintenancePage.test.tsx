@@ -104,9 +104,9 @@ test("an answer is lost: saved again it is the same one, with the same file", as
     if (name === "POST /maintrecords") throw new Lost(false);
   };
   press(entry, "Save");
-  await entry.findByRole("alert");
+  await screen.findByText(/^No answer came, so the completion may be saved already\./);
   office.instead = () => undefined;
-  press(entry, "Save");
+  fireEvent.click(screen.getByRole("button", { name: "Save again" }));
   await screen.findByText("Steam sterilizer spore test is recorded.");
   await isPanelGone();
   const [first, second] = of("POST /maintrecords");

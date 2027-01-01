@@ -44,7 +44,7 @@ export function Eobs(props: EobsProps) {
   const ask = useAsk();
   const tell = useTell();
   const answer = useApi("listEobAttaches", { Query: owner });
-  const attach = useSave("attachEob");
+  const attach = useSave("attachEob", { hasOwnRule: true });
   const remove = useSave("deleteEobAttach").save;
   const [shown, setShown] = useState<{ num: number; file: Blob } | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);

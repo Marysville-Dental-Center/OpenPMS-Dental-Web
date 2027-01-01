@@ -180,20 +180,15 @@ test("a plain refusal is said, and what was typed stays", async () => {
   expect((line() as HTMLInputElement).value).toBe("12 do filling");
 });
 
-test("without an answer it is said that it may be there; the same goes again only when somebody wants it, with its own key", async () => {
+test("without an answer the page is closed; the same goes again when somebody presses, with its own key", async () => {
   server.answer(batch, "lost", { body: { Items: [{ ProcNum: 7001 }], Warnings: [] } });
   await start();
   type("12 do filling");
   enter();
-  await screen.findByText(/^Enter Treatment\./);
+  const dialog = await screen.findByRole("dialog", { name: "Save again?" });
+  within(dialog).getByText(/^No answer came, so the treatment may be saved already\./);
   expect(server.saves).toHaveLength(1);
-  enter();
-  const dialog = await screen.findByRole("dialog");
-  press("Cancel", dialog);
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(server.saves).toHaveLength(1);
-  enter();
-  press("Send it again", await screen.findByRole("dialog"));
+  press("Save again", dialog);
   await screen.findByText("Entered: 1 procedure.");
   const keys = server.saves.map(({ headers }) => headers.get("Idempotency-Key"));
   expect(keys).toHaveLength(2);

@@ -6,6 +6,8 @@ import { type Answer, ApiError, ask, type Signer } from "../api/client";
 import { SCREENS } from "../api/screens";
 import type { Operations, Schemas } from "../api/types";
 import { leave } from "./data";
+import { type DoubtWords, type Held, useHolding, wordsOf } from "./doubt";
+import { useIsInPanel } from "./panel";
 
 type Name = keyof Operations;
 type Inputs<N extends Name> = Omit<Operations[N], "Answer">;
@@ -120,6 +122,32 @@ const inDoubt = new Set(["save_in_doubt", "idempotency_in_progress"]);
 export const isInDoubt = (error: unknown): boolean =>
   error instanceof ApiError ? inDoubt.has(error.code) : error instanceof TypeError;
 
+/** A no for that try alone. Of the first one it says nothing: nobody is signed in any more, or the server is away. */
+const isForThisTry = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  (error.status === 401 || error.status === 429 || error.status >= 500 || ofThisTry.has(error.code));
+const ofThisTry = new Set(["another_user", "in_hand", "csrf_failed", "send_again", "operation_not_allowed"]);
+
+/**
+ * They make no record that could be there twice, and the page asks for most of them by itself: a line in a log, what is read or tried out, a small
+ * choice of one's own, the mark that one has seen something. Nobody is kept from the page because of them.
+ */
+const isSmall = (name: string): boolean =>
+  /^(log|preview|validate|check|test|list)[A-Z]/.test(name) ||
+  ["markTaskRead", "refreshDatedTasks", "setUserOdPrefs", "setUserApptView"].includes(name);
+
+export interface Doubt {
+  /** As one speaks of it: "the payment". Without it, "it". */
+  record?: string;
+  /** The button and what it does, where the operation's name doesn't say it. */
+  words?: Omit<DoubtWords, "record">;
+  /**
+   * The page has a rule of its own for a save without an answer, and gets the error at once: what saves by itself while one writes, a log that
+   * nobody waits for, or what asks the server what became of it. It must not let anything else go out in place of the lost one.
+   */
+  hasOwnRule?: boolean;
+}
+
 export interface SaveOptions {
   /** The `ETag` with which the record was read. */
   etag?: string | null | undefined;
@@ -145,37 +173,48 @@ export type Saved<N extends Name> =
 /**
  * `const { save, isSaving } = useSave("confirmAppointment")`, then `await save({ Path, Body }, { etag, screens })`. It never throws: what
  * went wrong is in the answer, for `troubleOf`.
+ *
+ * A save without a version makes something new or does something, so a second one would do it twice. When no answer comes to it, it doesn't come
+ * back: the page is closed under a question, and the same save goes once more, until an answer is there (doubt.tsx). With a version the API refuses a
+ * second one by itself.
  */
 export function useSave<N extends Name>(
   name: N,
+  { record, words, hasOwnRule = false }: Doubt = {},
 ): { save: (inputs: Inputs<N>, options?: SaveOptions) => Promise<Saved<N>>; isSaving: boolean } {
   const memory = useQueryClient();
   const [running, setRunning] = useState(0);
   const keys = useRef(new SaveKeys());
   const isHere = useRef(true);
+  const hold = useHolding();
+  const isInPanel = useIsInPanel();
+  const held = useRef(new Set<Held>());
   useEffect(() => {
     isHere.current = true;
+    const all = held.current;
     return () => {
       isHere.current = false;
+      for (const one of all) one.end();
     };
   }, []);
+  const spoken = useRef({ record, words });
+  spoken.current = { record, words };
 
-  const send = useCallback(
+  /** Goes out once, with its key. */
+  const sendOnce = useCallback(
     async (
       inputs: Inputs<N>,
-      { etag, screens = [], deletes = [], signers = [], act }: SaveOptions = {},
+      { etag, screens = [], deletes = [], signers = [] }: SaveOptions,
+      all: string,
     ): Promise<Saved<N>> => {
       // The API refuses a save that names a screen which it can't bring along. So any other one is read again.
       const first = screens.find((one) => SCREENS[name]?.includes(one.name));
       const others = screens.filter((one) => one !== first);
       const signing = signers.some(Boolean) ? ([signers[0]?.SignerId, signers[1]?.SignerId] as const) : undefined;
-      // By the person and not by the sign-in: whoever signs in again for the same save doesn't make it another one.
-      const all = textOf({ inputs, etag, act, by: signing && [signers[0]?.User.UserNum, signers[1]?.User.UserNum] });
       const isGoing = (is: boolean) => {
         for (const one of deletes) leave(memory, [one.name, one.inputs], is);
       };
       isGoing(true);
-      setRunning((count) => count + 1);
       try {
         const answer: Answer<Operations[N]["Answer"]> = await (
           ask as (name: N, inputs: Inputs<N>, options: object) => Promise<Answer<Operations[N]["Answer"]>>
@@ -196,11 +235,57 @@ export function useSave<N extends Name>(
         // Nobody knows whether it was saved: then the words for that, and not those for a read.
         const isLost = error instanceof TypeError;
         return { ok: false, error: isLost ? lostAnswer(error) : error };
-      } finally {
-        if (isHere.current) setRunning((count) => count - 1);
       }
     },
     [memory, name],
+  );
+  /** In doubt, and the page is open again: a second person has to sign once more. */
+  const kept = useRef<{ inputs: Inputs<N>; options: SaveOptions; all: string } | null>(null);
+  const send = useCallback(
+    async (asked: Inputs<N>, options: SaveOptions = {}): Promise<Saved<N>> => {
+      const { etag, act, signers } = options;
+      const by = signers?.some(Boolean) ? [signers[0]?.User.UserNum, signers[1]?.User.UserNum] : undefined;
+      const now = kept.current ?? {
+        inputs: asked,
+        options,
+        // By the person and not by the sign-in: whoever signs in again for the same save doesn't make it another one.
+        all: textOf({ inputs: asked, etag, act, by }),
+      };
+      const of = { ...now.options, ...(signers && { signers }) };
+      const asks = of.etag || hasOwnRule || isSmall(name) ? null : hold;
+      /** No answer came to an earlier try. */
+      let isOld = kept.current !== null;
+      let waits: Held | null = null;
+      setRunning((count) => count + 1);
+      try {
+        for (;;) {
+          const saved = await sendOnce(now.inputs, of, now.all);
+          kept.current = null;
+          if (saved.ok) return saved;
+          const { error } = saved;
+          if (!asks || !isHere.current) return saved;
+          if (isOld && error instanceof ApiError && error.code === "signer_ended") {
+            kept.current = now;
+            return saved;
+          }
+          if (!isInDoubt(error) && !(isOld && isForThisTry(error))) return saved;
+          isOld = true;
+          if (!waits) {
+            const { record, words } = spoken.current;
+            waits = asks({ ...wordsOf(name, record), ...words }, isInPanel);
+            held.current.add(waits);
+          }
+          if (!(await waits.wait(error))) return saved;
+        }
+      } finally {
+        if (waits) {
+          held.current.delete(waits);
+          waits.end();
+        }
+        if (isHere.current) setRunning((count) => count - 1);
+      }
+    },
+    [name, sendOnce, hold, hasOwnRule, isInPanel],
   );
   // A second click before the answer is no second save.
   const sent = useRef<{ text: string; answer: Promise<Saved<N>> } | null>(null);

@@ -30,7 +30,7 @@ export function useMessages(days: number | null) {
     },
     { keepsLast: true, old: { types: ["sigmessage.*"] } },
   );
-  const { save: create, isSaving: isSending } = useSave("createSigMessage");
+  const { save: create, isSaving: isSending } = useSave("createSigMessage", { record: "the message" });
   const { save: ack, isSaving: isAcking } = useSave("ackSigMessages");
   const { save: ackButton, isSaving: isSwitching } = useSave("ackSigMessageButton");
   const [trouble, setTrouble] = useState<string | null>(null);

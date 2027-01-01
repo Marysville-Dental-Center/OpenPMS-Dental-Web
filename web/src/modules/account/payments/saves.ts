@@ -13,9 +13,9 @@ import { planOverpayment } from "./payment-save";
 export function usePaymentSaves() {
   const memory = useQueryClient();
   const asking = useSaveAsking();
-  const { save } = useSave("savePayment");
+  const { save } = useSave("savePayment", { record: "the payment" });
   const { save: remove } = useSave("deletePayment");
-  const { save: refund } = useSave("refundPayment");
+  const { save: refund } = useSave("refundPayment", { record: "the refund" });
   return useMemo(() => {
     const options = (etag?: string | null) => ({
       ...(etag && { etag }),

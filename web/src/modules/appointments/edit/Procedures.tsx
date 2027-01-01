@@ -350,7 +350,7 @@ interface Wanted {
 export function useAddProcedures(edit: Edit, procedures: readonly Procedure[], lists: EditLists) {
   const memory = useQueryClient();
   const tell = useTell();
-  const { save, isSaving } = useSave("createProcedures");
+  const { save, isSaving } = useSave("createProcedures", { record: "the treatment" });
   const capabilities = useApi("getCapabilities", {}).data?.data;
   const canAdd = capabilities && hasFeature(capabilities.Parts, "/procedurelogs", "NewProcedureDefaults");
   const { form, day, AptNum, PatNum } = edit;

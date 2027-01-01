@@ -38,7 +38,7 @@ function withLists<const Name extends ListName>(
 export const Providers = withLists("Merge Providers", ["Providers"], ({ lists }) => {
   const chosen = useChosen();
   const again = useListAgain();
-  const { save } = useSave("mergeProviders");
+  const { save } = useSave("mergeProviders", { hasOwnRule: true });
   const rows = lists.Providers;
   const isGone = (one: (typeof rows)[number] | undefined) => one?.ProvStatus === "Deleted";
   const all = useMemo(
@@ -117,7 +117,7 @@ export const Providers = withLists("Merge Providers", ["Providers"], ({ lists })
 export const Referrals = withLists("Merge Referrals", ["Referrals"], ({ lists }) => {
   const chosen = useChosen();
   const again = useListAgain();
-  const { save } = useSave("mergeReferrals");
+  const { save } = useSave("mergeReferrals", { hasOwnRule: true });
   const rows = lists.Referrals;
   const nameIn = (one: { LName: string; FName: string } | undefined) =>
     [one?.LName, one?.FName].filter(Boolean).join(", ") || "Referral";
@@ -192,7 +192,7 @@ export const Referrals = withLists("Merge Referrals", ["Referrals"], ({ lists })
 export const Medications = withLists("Merge Medications", ["Medications"], ({ lists }) => {
   const chosen = useChosen();
   const again = useListAgain();
-  const { save } = useSave("mergeMedications");
+  const { save } = useSave("mergeMedications", { hasOwnRule: true });
   const rows = lists.Medications;
   const all = useMemo(() => {
     const names = new Map(rows.map((one) => [one.MedicationNum, one.MedName]));
@@ -285,7 +285,7 @@ function ofDefinitions(kind: {
   return withLists(title, ["Defs", "Prefs"], ({ lists }) => {
     const chosen = useChosen();
     const again = useListAgain();
-    const { save } = useSave("mergeDefinitions");
+    const { save } = useSave("mergeDefinitions", { hasOwnRule: true });
     const rows = useMemo(() => defsOf(lists.Defs, category), [lists.Defs]);
     const all = useMemo(
       () =>
@@ -374,7 +374,7 @@ export const ImageCategories = ofDefinitions({
 export const Problems = withLists("Merge Problems", ["DiseaseDefs"], ({ lists }) => {
   const chosen = useChosen();
   const again = useListAgain();
-  const { save } = useSave("mergeDiseaseDefs");
+  const { save } = useSave("mergeDiseaseDefs", { hasOwnRule: true });
   const rows = lists.DiseaseDefs;
   const all = useMemo(
     () =>
@@ -472,7 +472,7 @@ export function problemsDone(result: {
 export const Carriers = withLists("Combine Carriers", ["Carriers"], ({ lists }) => {
   const chosen = useChosen();
   const again = useListAgain();
-  const { save } = useSave("combineCarriers");
+  const { save } = useSave("combineCarriers", { hasOwnRule: true });
   const rows = lists.Carriers;
   const all = useMemo(
     () =>
@@ -578,7 +578,7 @@ export function carriersDiffer(from: Carrier | undefined, into: Carrier | undefi
 export const Employers = withLists("Combine Employers", ["Employers"], ({ lists }) => {
   const chosen = useChosen();
   const again = useListAgain();
-  const { save } = useSave("combineEmployers");
+  const { save } = useSave("combineEmployers", { hasOwnRule: true });
   const rows = lists.Employers;
   const all = useMemo(
     () => rows.map(({ EmployerNum, EmpName }) => ({ num: EmployerNum, text: EmpName, about: `#${EmployerNum}` })),

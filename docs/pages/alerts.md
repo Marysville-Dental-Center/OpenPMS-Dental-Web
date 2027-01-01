@@ -31,7 +31,7 @@ with what the main window does for it (`FormOpenDental.menuItemAlerts_Click`, `O
 | View Details | All that it says, when and how often, who acknowledged it and with which note, and the numbers for support | `AlertPanel.tsx` |
 | Several at once | **Acknowledge** deletes the program's that can be deleted, after the question, marks the others as read, and acknowledges the workflow's with one note | `useAlerts.ts` |
 | Mark all as read | New. The program's, for this person. The workflow's stay, as acknowledging counts for everybody, and that is said | `useAlerts.ts` |
-| A lost answer | The list is read, and what was settled meanwhile doesn't go out again | `SettlePanel.tsx` |
+| A lost answer | The page is closed until an answer is there, and only the very same can go again | `SettlePanel.tsx` |
 | One half can't be read | The other is there, and a bar says what lacks | `useAlerts.ts` |
 | At the bell | `inside/alert-list.tsx`: the eight newest. `over/alerts.tsx` says the number, as "Alerts (4)" did: what one hasn't read, and what is open | `AlertList.tsx` |
 

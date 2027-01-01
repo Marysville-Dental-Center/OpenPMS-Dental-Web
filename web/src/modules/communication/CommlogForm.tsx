@@ -63,7 +63,7 @@ const wordsOf = (error: unknown): string => {
 
 /** How the page talks to the API about one entry. */
 function useWire(): Wire {
-  const { save: create } = useSave("createCommlog");
+  const { save: create } = useSave("createCommlog", { hasOwnRule: true });
   const { save: update } = useSave("updateCommlog");
   const { save: remove } = useSave("deleteCommlog");
   return {

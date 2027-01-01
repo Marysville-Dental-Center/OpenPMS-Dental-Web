@@ -65,7 +65,7 @@ export function DueList({
   /** All of the first list. A card that comes later is not marked by itself: nobody has looked at it. */
   const [chosen, setChosen] = useState<ReadonlySet<Key> | null>(null);
   const [told, setTold] = useState<readonly string[]>([]);
-  const run = useSave("runRecurringCharges").save;
+  const run = useSave("runRecurringCharges", { hasOwnRule: true }).save;
   const isAsking = useRef(false);
 
   const shown = useMemo(() => (items ?? []).filter((due) => rules.isShown(due, filter)), [items, filter]);

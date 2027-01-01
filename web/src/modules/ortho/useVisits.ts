@@ -64,7 +64,7 @@ export function useVisits(window: Window, lists: Lists, { today, mayEdit }: { to
   const { UserNum } = useSession().session.User;
   const memory = useQueryClient();
   const tell = useTell();
-  const { save, isSaving } = useSave("saveOrthoChart");
+  const { save, isSaving } = useSave("saveOrthoChart", { hasOwnRule: true });
   const [changes, setChanges] = useState(noChanges);
   const [added, setAdded] = useState(noVisits);
   const [isLeftUnsaved, setLeftUnsaved] = useState(false);

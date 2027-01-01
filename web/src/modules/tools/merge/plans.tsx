@@ -32,7 +32,7 @@ export function DiscountPlans() {
     { Query: { Limit } },
     { old: { types: ["discountplan.*", "discountplansub.*"] } },
   );
-  const { save } = useSave("mergeDiscountPlans");
+  const { save } = useSave("mergeDiscountPlans", { hasOwnRule: true });
   const plans = read.data?.data.Items;
   const all = useMemo(
     () =>
@@ -128,7 +128,7 @@ export function Allergies() {
   const chosen = useChosen();
   const { from, into } = chosen;
   const read = useApi("listAllergyDefs", { Query: { Limit } }, { old: { types: ["allergydef.*"] } });
-  const { save } = useSave("mergeAllergyDefs");
+  const { save } = useSave("mergeAllergyDefs", { hasOwnRule: true });
   const defs = read.data?.data.Items;
   const all = useMemo(
     () =>
@@ -358,7 +358,7 @@ export function InsurancePlans() {
       names,
     );
   }, [lists, one.plan, one.benefits, one.row, other.plan, other.benefits, other.row]);
-  const { save } = useSave("mergeInsPlans");
+  const { save } = useSave("mergeInsPlans", { hasOwnRule: true });
   const saveAsking = useSaveAsking();
   const nameOf = (num: number | null, row: PlanRow | undefined) => `${row ? planText(row) : "Plan"} (#${num})`;
   const side = (num: number | null, each: typeof one, set: typeof chosen.setFrom): Side => ({

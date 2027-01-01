@@ -83,17 +83,23 @@ test("clearing asks first, and names who was on it", async () => {
   expect(of("POST /frontdesk/kiosks/1/Clear").map(({ body }) => body)).toEqual([{ PatNum: 440 }]);
 });
 
-test("a row is deleted after a question; after a lost answer the page shows what the server has", async () => {
+test("a row is deleted after a question; after a lost answer the same goes again", async () => {
+  let isLost = true;
   const { of } = openKiosk({
     instead: ({ name }) => {
-      if (name === "DELETE /frontdesk/kiosks/3") throw new Lost(true);
+      if (name !== "DELETE /frontdesk/kiosks/3" || !isLost) return;
+      isLost = false;
+      throw new Lost(true);
     },
   });
   await press("More for HYGIENE-ROOM");
   fireEvent.click(await screen.findByRole("menuitem", { name: /Delete/ }));
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
+  await screen.findByText(/^No answer came, so it may be done already\./);
+  await press("Try again");
   await waitFor(() => expect(screen.queryByRole("rowheader", { name: "SERVER-2" })).toBeNull());
-  expect(of("DELETE /frontdesk/kiosks/3")).toHaveLength(1);
+  const [first, second] = of("DELETE /frontdesk/kiosks/3");
+  expect(second?.headers.get("Idempotency-Key")).toBe(first?.headers.get("Idempotency-Key"));
 });
 
 test("the password is sent and never shown; without Setup it can't be changed", async () => {

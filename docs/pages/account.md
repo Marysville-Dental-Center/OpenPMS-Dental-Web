@@ -474,7 +474,7 @@ as a transfer. Once, for the first claim that was saved, and **before** New Clai
 | A note (412) | "Somebody else changed this while it was open here. Stored now:" *text* "You entered:" *text* "Replace it with what you entered?" Yes saves over it. No: nothing is saved, and the typed text stays in the field as unsaved |
 | A note that can't be saved and has no field any more | Its text is shown to be copied: "This note was not saved:" |
 | An emptied note | Is saved as empty, like any other change |
-| No answer to a money save | The panel's rule: the same key again. `save_in_doubt` is shown and never repeated by the page |
+| No answer to a money save | What makes something new: the page is closed until an answer is there, and **Save again** sends that very save with its key ([design.md](../design.md#7-two-people-one-record)). With a version: `save_in_doubt` is shown and never repeated by the page |
 | Somebody else works on the account | An event of `x-changed-by` reads the page again. Selection, scroll position and typed notes stay |
 
 ## 4. What one can do

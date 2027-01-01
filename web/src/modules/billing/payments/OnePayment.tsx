@@ -85,7 +85,7 @@ function Shown({
   const detach = useSave("detachClaimsFromClaimPayment").save;
   const setOrder = useSave("setClaimPaymentRowOrder").save;
   const update = useSave("updateClaimPayment").save;
-  const finalizeDates = useSave("finalizeClaimPaymentDates").save;
+  const finalizeDates = useSave("finalizeClaimPaymentDates", { record: "the insurance payment" }).save;
   const remove = useSave("deleteClaimPayment").save;
 
   const isLocked = rules.isFinished(payment);

@@ -35,7 +35,7 @@ export function useSending({
   setWrong: (wrong: string | null) => void;
   send: (chosen: Chosen) => Promise<void>;
 } {
-  const { save } = useSave("sendClaims");
+  const { save } = useSave("sendClaims", { record: "the claims" });
   const saveAsking = useSaveAsking();
   const { open } = useSidePanel();
   const ask = useAsk();

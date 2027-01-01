@@ -13,9 +13,9 @@ export type Boxes = NonNullable<Operations["createStatementDocument"]["Body"]>;
 
 export function useStatementSaves() {
   const memory = useQueryClient();
-  const { save: create } = useSave("createStatement");
-  const { save: invoice } = useSave("createStatementInvoice");
-  const { save: limited } = useSave("createLimitedStatement");
+  const { save: create } = useSave("createStatement", { record: "the statement" });
+  const { save: invoice } = useSave("createStatementInvoice", { record: "the invoice" });
+  const { save: limited } = useSave("createLimitedStatement", { record: "the statement" });
   const { save: update } = useSave("updateStatement");
   const { save: draw } = useSave("createStatementDocument");
   const { save: clear } = useSave("deleteStatementDocument");

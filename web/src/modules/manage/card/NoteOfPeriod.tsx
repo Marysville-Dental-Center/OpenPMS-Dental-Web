@@ -25,7 +25,7 @@ export function NoteOfPeriod({
   onSaved: () => void;
 }) {
   const tell = useTell();
-  const { save, isSaving } = useSave("setPayPeriodNote");
+  const { save, isSaving } = useSave("setPayPeriodNote", { hasOwnRule: true });
   const [typed, setTyped] = useState(plain(stored));
   const [trouble, setTrouble] = useState<string | null>(null);
   const before = useRef(plain(stored));

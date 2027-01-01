@@ -514,11 +514,14 @@ test("what was used elsewhere and got no answer: the list is read again, so that
   await press("Add");
   const before = sent("GET /insplans/1/Edit").length;
   await press("Save adjustment");
-  expect(await screen.findByText(/It may have been saved/)).toBeTruthy();
+  expect(await screen.findByText(/^No answer came, so the adjustment may be saved already/)).toBeTruthy();
+  // Who leaves it there sees what is stored now.
+  await press("Close the panel");
+  await press("Leave");
   await waitFor(() => expect(sent("GET /insplans/1/Edit").length).toBeGreaterThan(before));
 });
 
-test("a discount plan whose save got no answer and is there: Save once more is done, and nobody else is blamed", async () => {
+test("a discount plan whose save got no answer: the same goes again, and then it is done", async () => {
   others["GET /discountplans"] = (say) => say(200, { Items: [savings], Next: null });
   others["POST /discountplansubs/Save"] = lost;
   open();
@@ -527,10 +530,10 @@ test("a discount plan whose save got no answer and is there: Save once more is d
   fireEvent.click(await screen.findByLabelText(/^Discount Plan/));
   fireEvent.click(await screen.findByRole("option", { name: "Sample Savings" }));
   await press("Save");
-  expect((await screen.findByRole("alert")).textContent).toContain("It may have been saved");
-  others["GET /discountplansubs"] = (say) =>
-    say(200, { Items: [{ DiscountSubNum: 4, DiscountPlanNum: 1, DateEffective: null, DateTerm: null, SubNote: "" }] });
-  await press("Save");
+  await screen.findByText(/^No answer came, so the discount plan may be saved already\./);
+  others["POST /discountplansubs/Save"] = (say) => say(200, { DiscountSubNum: 4, DiscountPlanNum: 1 });
+  await press("Save again");
   await isClosed("Plan Note");
-  expect(sent("POST /discountplansubs/Save")).toHaveLength(1);
+  const [first, second] = sent("POST /discountplansubs/Save").map((one) => one.headers.get("Idempotency-Key"));
+  expect(second).toBe(first);
 });

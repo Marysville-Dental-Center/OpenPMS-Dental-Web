@@ -47,6 +47,11 @@ The frame around every page: addresses, session, search, the selected patient. I
 **The same again after a lost answer** is what was sent, not what the page would send now. A page that reads the record anew in between and builds the save from what it read makes another save of it, with another
 key. So keep what was sent until it is answered, and send that.
 
+**`useSave` does that by itself for every save without a version**, as a second one of those would make a second record. When no answer comes, `save` doesn't come back: a question closes the page
+(`doubt.tsx`), its button sends the very same with its key, and `save` comes back with the answer. So the page sees only a slow save, and needs nothing for it. Say what the record is called:
+`useSave("savePayment", { record: "the payment" })`. A no to that one save opens the page again. A no for the one try alone (the sign-in has ended, the server is away, the first try still runs) doesn't. What saves by itself, or
+asks the server what became of its save, says `hasOwnRule: true` and gets the lost answer at once; then it must not let another save go out in place of the lost one.
+
 **For a patient's hands** (`InHand`) the web server holds the session, so the button needs `{...handOverBlocked(session)}`. `saves` names what the
 patient may do, one of them and once, and `reads` what the children read. It ends after 30 minutes at the latest. Everything else that the page below asks by itself waits until the staff is back.
 

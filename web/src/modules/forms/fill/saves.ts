@@ -56,7 +56,7 @@ export function wentWrong(error: unknown, wasLost: boolean): "open" | "look" | "
 export function useSheetSaves(own: number, notes: AutoNotes) {
   const memory = useQueryClient();
   const question = useAsk();
-  const { save, isSaving } = useSave("saveSheet");
+  const { save, isSaving } = useSave("saveSheet", { hasOwnRule: true });
   const [message, setMessage] = useState<Message | null>(null);
   const lost = useRef<Try | null>(null);
 

@@ -108,7 +108,7 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
   const { PatNum, DiscountPlanSub: sub } = answer;
   const { missing } = useRights();
   const mayEditPlan = missing("InsPlanEdit");
-  const { save, isSaving } = useSave("saveDiscountPlanSub");
+  const { save, isSaving } = useSave("saveDiscountPlanSub", { record: "the discount plan" });
   const { drop, isDropping } = useDropDiscountPlan(onScreen);
   const [first] = useState(sub?.DiscountPlanNum ?? null);
   const form = useDraft(versioned(sub), entryOf);

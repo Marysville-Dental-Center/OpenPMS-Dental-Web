@@ -26,7 +26,7 @@ function List({ title, sheet, running, names }: ListProps) {
   const { missing } = useRights();
   const tell = useTell();
   const ask = useAsk();
-  const create = useSave("createClaimPaymentBatch");
+  const create = useSave("createClaimPaymentBatch", { record: "the insurance payment" });
   const remove = useSave("deleteClaimPayment");
   if (!table) return null;
   const cell = (line: Line, key: string): number | undefined => {

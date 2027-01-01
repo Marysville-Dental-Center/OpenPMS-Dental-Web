@@ -128,7 +128,7 @@ function Mailing({ ClinicNum, picker }: { ClinicNum: number; picker: React.React
   const [trouble, setTrouble] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Schemas["PostcardOrder"] | null>(null);
   const [doing, setDoing] = useState<string | null>(null);
-  const { save: order } = useSave("orderPostcards");
+  const { save: order } = useSave("orderPostcards", { hasOwnRule: true });
   const orders = useRef<{ refetch: () => Promise<void> }>(null);
   const turn = useRef(0);
 

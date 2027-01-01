@@ -10,9 +10,9 @@ import { screensOf } from "../claims/saves";
 export function useRepeatSaves() {
   const memory = useQueryClient();
   const asking = useSaveAsking();
-  const { save } = useSave("saveRepeatCharge");
+  const { save } = useSave("saveRepeatCharge", { record: "the repeating charge" });
   const { save: remove } = useSave("deleteRepeatCharge");
-  const { save: add } = useSave("addRepeatChargeNow");
+  const { save: add } = useSave("addRepeatChargeNow", { record: "the charge" });
   return useMemo(() => {
     const screens = () => ({ screens: screensOf(memory, "getAccountModule") });
     return {

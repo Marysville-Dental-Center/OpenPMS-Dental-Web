@@ -169,7 +169,7 @@ function New({ whole, due, onDone, onClose }: Common & { whole: Whole; due: Day 
     () => newLines(whole.Steps, whole.Fields),
     MaintItemNum,
   );
-  const { save: create, isSaving } = useSave("createMaintRecord");
+  const { save: create, isSaving } = useSave("createMaintRecord", { record: "the completion" });
   const [done, setDone] = useState<Day | null>(today);
   const [doneFault, setDoneFault] = useState<string | null>(null);
   const [note, setNote] = useState("");

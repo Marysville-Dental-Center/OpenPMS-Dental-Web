@@ -87,7 +87,7 @@ function Receive({
   const ask = useAsk();
   const tell = useTell();
   const saveAsking = useSaveAsking();
-  const { save, isSaving } = useSave("receiveSupplies");
+  const { save, isSaving } = useSave("receiveSupplies", { hasOwnRule: true });
   const [arrivals, setArrivals] = useState(() => arrivalsOf(whole.Items));
   const [marked, setMarked] = useState<number | null>(null);
   const [trouble, setTrouble] = useState<{ text: string; key?: number | undefined } | null>(null);

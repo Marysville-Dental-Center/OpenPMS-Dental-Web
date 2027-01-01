@@ -74,11 +74,11 @@ function Charges({ words }: { words: Words }) {
   const alerts = useApi("listWorkflowAlerts", alertsAsked, { isOn: !setupOff.needs });
   const [waiting] = stoppedRuns(alerts.data?.data.Items ?? []).filter((num) => num !== shown);
 
-  const runFinance = useSave("runFinanceCharges").save;
+  const runFinance = useSave("runFinanceCharges", { hasOwnRule: true }).save;
   const undoFinance = useSave("undoFinanceCharges").save;
-  const runLate = useSave("runLateCharges").save;
+  const runLate = useSave("runLateCharges", { hasOwnRule: true }).save;
   const undoLate = useSave("undoLateCharges").save;
-  const runRepeating = useSave("runRepeatingCharges").save;
+  const runRepeating = useSave("runRepeatingCharges", { hasOwnRule: true }).save;
   const [wrong, setWrong] = useState<string | null>(null);
   const mayBeLater = words.isOn("FutureTransDatesAllowed");
   const isSet = (pref: string) => !["", "0"].includes(words.pref(pref));

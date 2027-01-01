@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Enters treatment: one request for one click. What the API asks is asked in one panel, and nothing is entered before all of it is answered.
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
 import type { Operations } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { type Asking, askingOf, type Entered } from "../../../app/picking/asking";
 import { type Common, canPick, type EnterBody, type EntryStatus, type Picked } from "../../../app/picking/server";
 import { useRights } from "../../../app/rights";
-import { isInDoubt, useSave } from "../../../app/saving";
+import { useSave } from "../../../app/saving";
 import type { Blocked } from "../../../ui/Button";
-import { useAsk } from "../../../ui/Dialog";
 import type { Day } from "../../../ui/dates";
 import type { Lists } from "../lists";
 import { counted, useChartSaves } from "../saves";
@@ -37,34 +36,18 @@ export function whyNotEnter(
 }
 
 export function useEntering(PatNum: number, lists: Lists) {
-  const { save, isSaving } = useSave("createProcedures");
+  const { save, isSaving } = useSave("createProcedures", { record: "the treatment" });
   const { screens, refused, done } = useChartSaves();
   const { missing } = useRights();
-  const ask = useAsk();
   const capabilities = useApi("getCapabilities", {}).data?.data;
-  /** What was sent without an answer, until it is known to be done. */
-  const inDoubt = useRef(new Set<string>());
   const isThere = capabilities === undefined || canPick(capabilities.Parts ?? []);
 
   const send = useCallback(
     async (body: EnterBody, before?: Asking): Promise<Entered> => {
-      const text = JSON.stringify(body);
-      if (inDoubt.current.has(text)) {
-        // With the same key, so the API does it once. Who means another one enters it after that.
-        const isAgain = await ask({
-          title: "The same was sent before",
-          text: "No answer came, so it may have been entered. Sent again, it is entered only if it wasn't.",
-          yes: "Send it again",
-          no: "Cancel",
-        });
-        if (!isAgain) return { kind: "not" };
-      }
       const saved = await save(
         { Body: body as unknown as Operations["createProcedures"]["Body"] },
         { screens: screens() },
       );
-      if (saved.ok) inDoubt.current.delete(text);
-      else if (isInDoubt(saved.error)) inDoubt.current.add(text);
       if (saved.ok) {
         const { Items, Warnings } = saved.data;
         done(`Entered: ${counted(Items.length, "procedure")}.`, Warnings);
@@ -76,7 +59,7 @@ export function useEntering(PatNum: number, lists: Lists) {
       refused("Enter Treatment", saved.error);
       return { kind: "not" };
     },
-    [ask, save, screens, done, refused, lists],
+    [save, screens, done, refused, lists],
   );
 
   const base = useCallback(

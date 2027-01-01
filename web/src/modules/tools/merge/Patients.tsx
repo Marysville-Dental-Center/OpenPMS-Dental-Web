@@ -86,7 +86,7 @@ export function Patients() {
   const [oneChart, otherChart] = [useChart(from, isPair), useChart(into, isPair)];
   const [first, second] = [oneChart.data?.data, otherChart.data?.data];
   const { PatNum: selected, select } = usePatient();
-  const { save } = useSave("mergePatients");
+  const { save } = useSave("mergePatients", { hasOwnRule: true });
   const programs = useLists("Programs").lists?.Programs;
   const conflicts = useMemo(() => (first && second ? conflictsOf(first, second) : noConflicts), [first, second]);
   /** The fields for which the value of the one that goes was chosen, for these two alone. */

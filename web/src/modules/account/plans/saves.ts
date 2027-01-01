@@ -12,11 +12,11 @@ import { screensOf } from "../claims/saves";
 export function usePlanSaves() {
   const memory = useQueryClient();
   const asking = useSaveAsking();
-  const { save } = useSave("saveDynamicPayPlan");
+  const { save } = useSave("saveDynamicPayPlan", { record: "the payment plan" });
   const { save: takeOff } = useSave("removePayPlanProduction");
   const { save: remove } = useSave("deletePayPlan");
   const { save: removeCharges } = useSave("deletePayPlanCharges");
-  const { save: issue } = useSave("issueDynamicPayPlanCharges");
+  const { save: issue } = useSave("issueDynamicPayPlanCharges", { record: "the charges" });
   return useMemo(() => {
     const options = (etag?: string | null) => ({
       ...(etag && { etag }),

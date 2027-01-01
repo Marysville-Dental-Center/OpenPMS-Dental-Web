@@ -88,7 +88,7 @@ function Form({
     setMessage({
       // The same save has the same key, so a second try finishes the first one and makes no second check.
       text: isDoubt
-        ? "No answer came, so this may be saved already. Press Save again without a change: it is done only once."
+        ? "No answer came, so the insurance payment may be saved already. Press Save again: it is saved only once."
         : wordsOf(error),
       isDoubt,
     });

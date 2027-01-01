@@ -39,7 +39,7 @@ export function usePunch({
 }) {
   const now = useNow();
   const tell = useTell();
-  const { save } = useSave("punchClockEvent");
+  const { save } = useSave("punchClockEvent", { hasOwnRule: true });
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [isBusy, setBusy] = useState(false);
   const isPunching = useRef(false);

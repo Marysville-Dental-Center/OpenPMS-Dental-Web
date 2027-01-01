@@ -8,7 +8,7 @@ import { screensOf } from "../claims/saves";
 
 export function useCaseSaves() {
   const memory = useQueryClient();
-  const { save } = useSave("saveOrthoCase");
+  const { save } = useSave("saveOrthoCase", { record: "the ortho case" });
   const { save: activate } = useSave("activateOrthoCase");
   const { save: remove } = useSave("deleteOrthoCase");
   return useMemo(() => {

@@ -84,7 +84,7 @@ the numbers of what was new are known, so a second save makes nothing twice. The
 which holidays stay. The same stands in the question, whose first button is Cancel. It also says how many of the people chosen have nothing to copy and nothing to lose. What the question has said isn't asked again by the server; an overlap is. Without the notes of the practice a
 holiday isn't seen by the copy, and its day gets hours: that is said too.
 
-**When the answer of a copy or a clear is lost**, nothing is sent again. The calendar is read anew and shows what is there.
+**When the answer of a copy or a clear is lost**, the page is closed until an answer is there, and only the very same can go again. Who leaves instead is warned, and the calendar is read anew.
 
 **The panel** `provider-hours` opens one day from anywhere: `openPanel("provider-hours", { day, ClinicNum })`.
 

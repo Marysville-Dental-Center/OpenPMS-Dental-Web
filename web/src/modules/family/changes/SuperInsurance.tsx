@@ -181,7 +181,7 @@ function Identify({
   const [saved, setSaved] = useState<readonly number[]>([]);
   const [fault, setFault] = useState(trouble);
   const [isBusy, setBusy] = useState(false);
-  const finish = useSave("saveInsPlanEdit");
+  const finish = useSave("saveInsPlanEdit", { record: "the insurance" });
   const saveAsking = useSaveAsking();
   const tell = useTell();
   const versions = useRef(new Map<number, string | null>());

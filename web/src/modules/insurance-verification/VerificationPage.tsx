@@ -98,7 +98,7 @@ export function VerificationPage() {
 
 /** Assignments of more than 30 days ago go when the list opens, as in the window. Nobody waits for it: it only tidies. */
 function useTidying(isOn: boolean) {
-  const { save } = useSave("clearExpiredInsVerifies");
+  const { save } = useSave("clearExpiredInsVerifies", { hasOwnRule: true });
   const isDone = useRef(false);
   useEffect(() => {
     if (!isOn || isDone.current) return;

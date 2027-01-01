@@ -52,7 +52,7 @@ export function EditPayment({
   const [wrong, setWrong] = useState<string | null>(null);
   const isChanged = JSON.stringify(form) !== JSON.stringify(first());
   useUnsaved(isChanged);
-  const create = useSave("createClaimPayment");
+  const create = useSave("createClaimPayment", { record: "the insurance payment" });
   const update = useSave("updateClaimPayment");
 
   const set = (more: Partial<rules.Form>) => {

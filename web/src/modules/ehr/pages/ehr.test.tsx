@@ -406,10 +406,8 @@ test("what was lost is recorded again as the very same, also in a later minute",
   await press("Requested");
   await waitFor(() => expect(of("POST /ehrmeasureevents")).toHaveLength(1));
   vi.setSystemTime(new Date("2026-12-31T09:15:00-08:00"));
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Requested" }).getAttribute("aria-disabled")).toBeNull(),
-  );
-  await press("Requested");
+  await screen.findByText(/^No answer came, so it may be saved already\./);
+  await press("Save again");
   await waitFor(() => expect(of("POST /ehrmeasureevents")).toHaveLength(2));
   const [first, second] = of("POST /ehrmeasureevents");
   expect(second?.body).toEqual(first?.body);

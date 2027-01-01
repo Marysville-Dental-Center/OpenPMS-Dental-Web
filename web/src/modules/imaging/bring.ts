@@ -94,9 +94,9 @@ async function begin({ file, name, patNum, origin }: Incoming): Promise<Trip> {
  * is there twice. `forget` takes back from the store what was given and never recorded; else the API would record it by itself after a day.
  */
 export function useBring() {
-  const { save: upload } = useSave("uploadDocumentFile");
-  const { save: create } = useSave("createDocument");
-  const { save: discard } = useSave("discardDocumentFile");
+  const { save: upload } = useSave("uploadDocumentFile", { hasOwnRule: true });
+  const { save: create } = useSave("createDocument", { hasOwnRule: true });
+  const { save: discard } = useSave("discardDocumentFile", { hasOwnRule: true });
   const trips = useRef(new Map<Incoming, Trip>());
 
   const bring = async (incoming: Incoming): Promise<Brought> => {

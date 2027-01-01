@@ -50,7 +50,7 @@ export function CountTab({ practice }: { practice: Practice }) {
   const rows = useMemo(() => (open ? rowsOf(open, { order, found, left }) : []), [open, order, found, left]);
   const last = useRef({ open, rows, marked, order, found, left });
   last.current = { open, rows, marked, order, found, left };
-  const { save: saveLine } = useSave("saveSupplyCountLine");
+  const { save: saveLine } = useSave("saveSupplyCountLine", { hasOwnRule: true });
   const { save: deleteLine } = useSave("deleteSupplyCountLine");
   const { save: post, isSaving: isPosting } = useSave("postSupplyCount");
   const { save: resume, isSaving: isResuming } = useSave("resumeSupplyCount");

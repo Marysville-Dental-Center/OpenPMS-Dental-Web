@@ -45,7 +45,7 @@ export function TextCard({
   const box = useRef<HTMLDivElement>(null);
   const memory = useQueryClient();
   const reread = useReread();
-  const send = useSave("sendCommText");
+  const send = useSave("sendCommText", { hasOwnRule: true });
   const fill = useSave("previewWorkflowTemplate");
   const check = useApi("checkCommTextable", { Query: { ContactNum } }, { isOn: may("TextMessageView") });
   const lines = (useApi("listCommLines", {}).data?.data.Items ?? []).filter(

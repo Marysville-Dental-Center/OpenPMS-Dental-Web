@@ -12,6 +12,7 @@ import { Suspense } from "react";
 import { Loading } from "../ui/States";
 import { pageParts } from "./built";
 import { PracticeTime } from "./clock";
+import { DoubtProvider } from "./doubt";
 import { MenuPage } from "./MenuPage";
 import { NoPage, NotBuilt, Where } from "./NotBuilt";
 import { NoticeProvider } from "./notice";
@@ -27,7 +28,9 @@ const root = createRootRoute({
       <SidePanelProvider>
         <PatientProvider>
           <NoticeProvider>
-            <Shell />
+            <DoubtProvider>
+              <Shell />
+            </DoubtProvider>
           </NoticeProvider>
         </PatientProvider>
       </SidePanelProvider>

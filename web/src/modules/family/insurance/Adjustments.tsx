@@ -128,7 +128,7 @@ function Form({
   const [now] = useState(given);
   const today = useToday();
   const ask = useAsk();
-  const create = useSave("createInsuranceAdjustment");
+  const create = useSave("createInsuranceAdjustment", { record: "the adjustment" });
   const update = useSave("updateClaimProc");
   const remove = useSave("deleteClaimProc");
   const [day, setDay] = useState<Day | null>(now ? now.ProcDate : today);

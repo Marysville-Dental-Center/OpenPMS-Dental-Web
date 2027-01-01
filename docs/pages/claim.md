@@ -124,7 +124,8 @@ Every save goes with an `Idempotency-Key`. "Version" is the `If-Match` of the cl
 | Finalize Payment | `createClaimPaymentBatch`, then `updateClaimPayment` with its version, then `finalizeClaimPaymentDates` | This claim only, or all that wait. Cancel takes the new payment back: `deleteClaimPayment` |
 
 **Questions** of the API (409 `question`) are asked in its words, and the same is sent again with the answers. **A lost answer** (`save_in_doubt`) is shown and never sent again by the page. A payment that
-somebody sends again without a change is the same save, with the same key and version, so it is entered once; also when the claim on the screen has changed by then. The same goes for the check.
+somebody sends again is the same save, with the same key and version, so it is entered once; also when the claim on the screen has changed by then. After a change the version is an old one, and the API refuses it.
+The check has no version: until its answer is there, the page is closed and only that save can go again ([design.md](../design.md#7-two-people-one-record)).
 
 Write-offs are changed with `InsWriteOffEdit`, by the day on which the oldest of the procedures was entered.
 

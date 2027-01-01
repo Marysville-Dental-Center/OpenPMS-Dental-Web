@@ -134,7 +134,7 @@ function Answers({ PatNum, SheetNum, onClose, around, about }: Place & { around:
   const memory = useQueryClient();
   const tell = useTell();
   const { may } = useRights();
-  const { save, isSaving } = useSave("importPatientForm");
+  const { save, isSaving } = useSave("importPatientForm", { hasOwnRule: true });
   const [edits, setEdits] = useState<Edits>({});
   const [changing, setChanging] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);

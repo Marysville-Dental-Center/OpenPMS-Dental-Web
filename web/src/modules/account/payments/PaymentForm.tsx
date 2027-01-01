@@ -269,7 +269,7 @@ export function PaymentForm({
     const text = isOld
       ? "Someone else changed this payment meanwhile. What you typed is not saved."
       : isInDoubt(error)
-        ? "No answer came, so the payment may be saved already. Press Save again without a change: it is saved only once. Or look at the account first."
+        ? "No answer came, so the payment may be saved already. Press Save again: it is saved only once. Or look at the account first."
         : wordsOf(error);
     return { text, isDoubt: isInDoubt(error) };
   };

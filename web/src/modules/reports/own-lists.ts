@@ -68,7 +68,7 @@ export function storedTime(text: string): string {
 /** Each condition has its own columns, and their heads say which it was. */
 export const ehrPatients: Work = {
   useSheets: ({ run }, { Report }, names) => {
-    const { save } = useSave("createEhrMeasureEvent");
+    const { save } = useSave("createEhrMeasureEvent", { hasOwnRule: true });
     const tell = useTell();
     const counted = useRef<string>(undefined);
     // The measures count how often the practice makes such a list.

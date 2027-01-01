@@ -29,7 +29,7 @@ export const screensOf = (memory: QueryClient, ...names: readonly Shown[]): Scre
 export function useNewClaims() {
   const memory = useQueryClient();
   const asking = useSaveAsking();
-  const { save: create } = useSave("createClaimsFromProcedures");
+  const { save: create } = useSave("createClaimsFromProcedures", { record: "the claim" });
   const { save: cancel } = useSave("cancelNewClaim");
   return useMemo(() => {
     const screens = () => screensOf(memory, "getAccountModule", "getClaimEdit");
@@ -49,18 +49,18 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
   const memory = useQueryClient();
   const asking = useSaveAsking();
   const { save } = useSave("saveClaimEdit");
-  const { save: send } = useSave("sendClaims");
+  const { save: send } = useSave("sendClaims", { record: "the claim" });
   const { save: resend } = useSave("resendClaim");
   const { save: receive } = useSave("receiveClaimPayment");
   const { save: writeRow } = useSave("updateClaimProc");
   const { save: mark } = useSave("markClaimsPrinted");
-  const { save: split } = useSave("splitClaim");
+  const { save: split } = useSave("splitClaim", { record: "the split" });
   const { save: remove } = useSave("deleteClaimWithProcedures");
   const { save: track } = useSave("updateClaimsCustomTracking");
-  const { save: batch } = useSave("createClaimPaymentBatch");
+  const { save: batch } = useSave("createClaimPaymentBatch", { record: "the insurance payment" });
   const { save: writeCheck } = useSave("updateClaimPayment");
   const { save: dropCheck } = useSave("deleteClaimPayment");
-  const { save: finish } = useSave("finalizeClaimPaymentDates");
+  const { save: finish } = useSave("finalizeClaimPaymentDates", { record: "the insurance payment" });
   return useMemo(() => {
     const Path = { ClaimNum };
     const options = (...names: readonly Shown[]) => ({

@@ -11,7 +11,7 @@ import { noteUnsure, OpenSends } from "./unsure";
 type Fields = Operations["sendEmailMessage"]["Body"] & { ToAddress: string; PatNum: number };
 
 export function useEmail() {
-  const { save } = useSave("sendEmailMessage");
+  const { save } = useSave("sendEmailMessage", { hasOwnRule: true });
   const opens = useRef(new OpenSends());
   /** Those that are stored and didn't go, or may have. */
   const stored = useRef(new Map<string, { number: number; isInDoubt: boolean }>());

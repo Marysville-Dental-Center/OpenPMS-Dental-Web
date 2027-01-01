@@ -14,7 +14,11 @@ import TreatmentPlanPanel from "./treatment-plan";
 
 giveSizes();
 // Without the page around it there is nothing that it could leave.
-vi.mock("../../../app/panel", () => ({ useUnsaved: () => {}, useSidePanel: () => ({ open: async () => true }) }));
+vi.mock("../../../app/panel", () => ({
+  useUnsaved: () => {},
+  useIsInPanel: () => true,
+  useSidePanel: () => ({ open: async () => true }),
+}));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
