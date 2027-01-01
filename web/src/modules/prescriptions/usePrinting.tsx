@@ -11,7 +11,7 @@ import { NotPrinted, usePrintSheets } from "../../app/sheets/usePrintSheets";
 import { useAsk } from "../../ui/Dialog";
 import { shortDate } from "../../ui/dates";
 import { asksForProcedure, missingIn, type RxPat } from "./rx";
-import { builtInPlaces, inBatches, isTorn, type Kind, type Layout, layoutFor, neverCut, placesIn } from "./sheet";
+import { builtInPlaces, inBatches, isTorn, type Kind, type Layout, layoutFor, placesIn } from "./sheet";
 import { useReadAgain } from "./useReadAgain";
 import { wordsFor } from "./words";
 
@@ -52,7 +52,7 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
         throw new NotPrinted("MultiRx sheet is invalid. It has no place for a whole prescription: change it in Setup.");
     }
     const filled = async (layout: Layout, RxNums: number[]) =>
-      neverCut((await askApi("fillSheet", { Body: { ...layout, PatNum, ClinicNum, RxNums } })).data);
+      (await askApi("fillSheet", { Body: { ...layout, PatNum, ClinicNum, RxNums } })).data;
     const sheets: Filled[] = [];
     let isApart = false;
     for (const batch of inBatches(RxNums, places)) {

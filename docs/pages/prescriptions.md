@@ -67,8 +67,8 @@ them; here one chooses the printer in the browser's window.
 ## On paper
 
 The API fills the practice's layout (`fillSheet`), and the page draws it: texts, lines, frames, check marks and the practice's pictures. For one prescription it is the clinic's default, else the practice's
-(`SheetsDefaultRx`), else the one that is built in. For several, and for the patient's instructions, it is the first of its kind. A text that needs more lines than its place has pushes down what is below it. Drug, Sig,
-Disp, Refills and the instructions do so also where the layout gives them a fixed place, so that nothing of a prescription is cut off. What the page can't draw it names, and prints nothing then.
+(`SheetsDefaultRx`), else the one that is built in. For several, and for the patient's instructions, it is the first of its kind. A text that is too long for its place is set
+smaller. If the drug, the directions, the quantity or any other text has no room even then, the page names it and prints nothing; of a name or an address that has none it asks ([the rule](../web-server.md#papers)). What the page can't draw it names, and prints nothing then.
 
 After the browser's window for printing the page asks **Did the prescription print?** Only with Yes it counts as printed (`printRxPats`).
 

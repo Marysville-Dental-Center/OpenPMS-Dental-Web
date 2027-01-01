@@ -17,6 +17,7 @@ use crate::{
     log, pass_on, practice,
     refusal::Refusal,
     sessions::{Session, random},
+    signers, utc,
 };
 use api_client::Failure;
 use axum::{
@@ -29,7 +30,7 @@ use axum::{
 };
 use deposit::{Around, DepositWhole, LayoutWhole, built_in, day, fill};
 use eform::ByNumber;
-use filled::{ClaimForms, FilledSheet, Form, Typed};
+use filled::{ClaimForms, FilledSheet, Form, SignedBy, Typed};
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
 use measures::Measures;
@@ -103,9 +104,17 @@ impl Desk {
         let _place = self.places.acquire().await;
         let drawn = spawn_blocking(move || tools.1.pdf(title, &make(&tools.0)?)).await;
         drawn.map_err(|_| Refusal::from(Failure::Unreadable))?.map_err(|why| {
-            let code = match why {
+            let code = match &why {
                 PaperError::FontsMissing(_) | PaperError::CharactersMissing { .. } | PaperError::RightToLeft => "paper_font",
-                PaperError::NoRoom(_) => "paper_no_room",
+                PaperError::NoRoom(fields) => {
+                    let title = format!(
+                        "The prescription isn't made, because a part of it would be missing. This text doesn't fit into its field: {}. Shorten the text, or \
+                         have the field made larger in Setup, Sheets.",
+                        fields.join(", ")
+                    );
+                    return unable("paper_no_room", &title).with("Fields", Some(fields.clone()));
+                }
+                PaperError::Cut(fields) => return unable("paper_cut", &format!("{why}.")).with("Fields", Some(fields.clone())),
                 _ => "paper_layout",
             };
             unable(code, &format!("{why}."))
@@ -299,7 +308,7 @@ async fn deposit_slip(State(app): Shared, Path(number): Path<i64>, RawQuery(quer
     let ask = async |path: &str| Ok::<_, Refusal>(whole(pass_on::read(&app, &session, path, None).await?).await?);
     let unread = |_| Refusal::from(Failure::Unreadable);
 
-    let are_left_out = leaves_pictures_out(query.as_deref())?;
+    let chosen = Chosen::from(query.as_deref())?;
     let answer = ask(&format!("/deposits/{number}/Whole")).await?;
     let mut layouts: List<LayoutName> = serde_json::from_slice(&ask("/sheetdefs?SheetType=DepositSlip").await?).map_err(unread)?;
     layouts.items.sort_by_key(|one| (one.description.to_lowercase(), one.sheet_def_num));
@@ -320,9 +329,9 @@ async fn deposit_slip(State(app): Shared, Path(number): Path<i64>, RawQuery(quer
     };
     layout.fields.retain(|field| field.language.is_empty());
     let sheet = fill(&deposit, layout, &Around { today, practice, cash: cash.parse().unwrap_or(0) });
-    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, are_left_out, None).await?;
+    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, chosen, None).await?;
     let about = format!("\0{practice}\0{cash}\0{today}");
-    let mark = mark_of(&[&answer[..], own.as_deref().unwrap_or_default(), about.as_bytes(), &pictures].concat());
+    let mark = mark_of(&[&answer[..], own.as_deref().unwrap_or_default(), about.as_bytes(), &pictures, chosen.mark()].concat());
     if is_held(&headers, &mark) {
         return Ok(lacking(shown(None, mark, "deposit slip as PDF", &session), missing));
     }
@@ -561,7 +570,7 @@ async fn service_dates(State(app): Shared, Path(patient): Path<i64>, RawQuery(qu
 /// A claim form for who sets it up: really drawn, with the names of its items in place of a claim's texts.
 async fn claim_form(State(app): Shared, Path(form): Path<i64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = asks(&app, &headers)?;
-    let are_left_out = leaves_pictures_out(query.as_deref())?;
+    let are_left_out = Chosen::from(query.as_deref())?.without_pictures;
     let answer = whole(pass_on::read(&app, &session, &format!("/claimforms/{form}/Whole"), None).await?).await?;
     let mark = mark_of(&[&answer[..], if are_left_out { &b"preview without"[..] } else { b"preview" }].concat());
     if is_held(&headers, &mark) {
@@ -607,8 +616,9 @@ async fn previewed(
             _ => return Err(bad("The address of a layout takes `Language` and `Pictures`.")),
         }
     }
+    let chosen = Chosen { without_pictures: are_left_out, may_cut: true };
     let fields = fields.into_iter().filter(|field| field.language == language).flat_map(filled::Filled::preview).collect();
-    let LaidOut { layout, pictures, missing } = laid_out(app, session, FilledSheet::new(sheet_def, fields), are_left_out, None).await?;
+    let LaidOut { layout, pictures, missing } = laid_out(app, session, FilledSheet::new(sheet_def, fields), chosen, None).await?;
     let mark = mark_of(&[read, language.as_bytes(), &pictures, b"preview"].concat());
     if is_held(headers, &mark) {
         return Ok(lacking(shown(None, mark, "sheet layout as PDF", session), missing));
@@ -732,13 +742,32 @@ async fn chart_paper(State(app): Shared, headers: HeaderMap, Json(wanted): Json<
     Ok(shown(Some(pdf.into()), mark_of(check.as_bytes()), "chart as PDF", &session))
 }
 
-/// Whether the page wants the paper without its pictures, as a person has chosen. Only for what has no other question in its address.
-fn leaves_pictures_out(query: Option<&str>) -> Result<bool, Refusal> {
-    given(query).try_fold(false, |_, one| match one {
-        ("Pictures", "false") => Ok(true),
-        ("Pictures", "true") => Ok(false),
-        _ => Err(bad("The address of this paper takes `Pictures`, `true` or `false`.")),
-    })
+/// What a person has chosen for a paper, after they were told what would be missing. It never happens by itself.
+#[derive(Clone, Copy, Default)]
+struct Chosen {
+    without_pictures: bool,
+    /// Texts may end at the foot of their fields.
+    may_cut: bool,
+}
+
+impl Chosen {
+    /// From the address of a paper that has no other question in it.
+    fn from(query: Option<&str>) -> Result<Self, Refusal> {
+        let mut chosen = Self::default();
+        for one in given(query) {
+            match one {
+                ("Pictures", is @ ("true" | "false")) => chosen.without_pictures = is == "false",
+                ("Cut", is @ ("true" | "false")) => chosen.may_cut = is == "true",
+                _ => return Err(bad("The address of this paper takes `Pictures` and `Cut`, each `true` or `false`.")),
+            }
+        }
+        Ok(chosen)
+    }
+
+    /// For the paper's mark: one that is held in the page isn't taken for one that somebody hasn't agreed to.
+    fn mark(self) -> &'static [u8] {
+        if self.may_cut { b"cut" } else { b"" }
+    }
 }
 
 /// A sheet with its pictures in their places.
@@ -758,8 +787,23 @@ fn lacking(mut answer: Response, missing: usize) -> Response {
     answer
 }
 
+/// Once somebody has agreed that texts are cut: of the patient's name the first and middle names give way then, so that the last one is never what is missing.
+async fn keep_last_name(app: &App, session: &Session, sheet: &mut FilledSheet, patient: Option<i64>) -> Result<(), Refusal> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "PascalCase")]
+    struct Person {
+        l_name: String,
+    }
+    if let Some(patient) = patient {
+        let person: Person = api_client::read_json(pass_on::read(app, session, &format!("/patients/{patient}"), None).await?).await?;
+        sheet.keep_last_name(&person.l_name);
+    }
+    Ok(())
+}
+
 /// Fetches the pictures of a sheet and lays it out.
-async fn laid_out(app: &App, session: &Session, sheet: FilledSheet, are_left_out: bool, chart: Option<&str>) -> Result<LaidOut, Refusal> {
+async fn laid_out(app: &App, session: &Session, sheet: FilledSheet, chosen: Chosen, chart: Option<&str>) -> Result<LaidOut, Refusal> {
+    let Chosen { without_pictures: are_left_out, may_cut } = chosen;
     let (pictures, bytes) = if are_left_out {
         (Pictures { are_left_out, ..Pictures::default() }, b"without".to_vec())
     } else {
@@ -773,7 +817,7 @@ async fn laid_out(app: &App, session: &Session, sheet: FilledSheet, are_left_out
         pictures::fetch(app, session, needed).await?
     };
     let missing = sheet.pictures().into_iter().filter(|one| pictures.lacks(Some(one.clone()))).count();
-    Ok(LaidOut { layout: sheet.layout(&pictures)?, pictures: bytes, missing })
+    Ok(LaidOut { layout: sheet.layout(&pictures, may_cut)?, pictures: bytes, missing })
 }
 
 /// Of `getTreatPlan`.
@@ -824,9 +868,9 @@ const OF_OTHER_WINDOWS: [&str; 9] =
 /// A sheet as it is stored: what was typed, ticked, drawn and signed. Nothing is filled from the records.
 async fn stored_sheet(State(app): Shared, Path(number): Path<i64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = asks(&app, &headers)?;
-    let are_left_out = leaves_pictures_out(query.as_deref())?;
+    let chosen = Chosen::from(query.as_deref())?;
     let answer = whole(pass_on::read(&app, &session, &format!("/sheets/{number}/Whole"), None).await?).await?;
-    let sheet: FilledSheet = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
+    let mut sheet: FilledSheet = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
     let conflict = |code, title: &str| Refusal::new(StatusCode::CONFLICT, code, title);
     if sheet.is_deleted() {
         return Err(conflict("sheet_deleted", "This sheet was deleted. Restore it first."));
@@ -838,13 +882,80 @@ async fn stored_sheet(State(app): Shared, Path(number): Path<i64>, RawQuery(quer
     if OF_OTHER_WINDOWS.contains(&sheet.kind()) {
         return Err(unable("paper_layout", "This kind of sheet is printed from its own page."));
     }
-    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, are_left_out, None).await?;
-    let mark = mark_of(&[&answer[..], &pictures].concat());
+    if chosen.may_cut {
+        let patient = sheet.patient();
+        keep_last_name(&app, &session, &mut sheet, patient).await?;
+    }
+    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, chosen, None).await?;
+    let mark = mark_of(&[&answer[..], &pictures, chosen.mark()].concat());
     if is_held(&headers, &mark) {
         return Ok(lacking(shown(None, mark, "stored sheet as PDF", &session), missing));
     }
     let pdf = app.papers.draw("Sheet", move |fonts| pages(&layout, fonts)).await?;
     Ok(lacking(shown(Some(pdf.into()), mark, "stored sheet as PDF", &session), missing))
+}
+
+/// Who has made the signatures of a letter, one for each, and what an electronic one says, as the Windows app writes it (`SignatureBoxWrapper.butESign_Click`). The page
+/// only says which person it is, and when the button was pressed: at most a day ago, as the same letter may be drawn more than once.
+async fn who_signed(app: &App, session: &Session, typed: &Typed) -> Result<Vec<SignedBy>, Refusal> {
+    const PREFERENCES: &str = "/preferences?PrefNames=EasyHideDentalSchools";
+    const DAY: i64 = 24 * 60 * 60 * 1000;
+    const AHEAD: i64 = 2 * 60 * 1000;
+    #[derive(Deserialize)]
+    #[serde(rename_all = "PascalCase")]
+    struct Me {
+        user: Linked,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "PascalCase")]
+    struct Linked {
+        prov_num: Option<i64>,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "PascalCase")]
+    struct Provider {
+        abbr: String,
+        l_name: String,
+        f_name: String,
+        #[serde(default)]
+        is_hidden: bool,
+    }
+    let mut people = Vec::with_capacity(typed.signatures.len());
+    for signing in &typed.signatures {
+        let other = signing.signer_id.as_ref().map(|id| signers::find(session, id.as_bytes())).transpose()?;
+        let (me, user): (Me, _) = match &other {
+            Some((_, token, user)) => (app.api.get_by_itself(token, "/auth/me").await?, user),
+            None => (api_client::read_json(pass_on::read(app, session, "/auth/me", None).await?).await?, &session.user),
+        };
+        let provider = me.user.prov_num.filter(|number| *number > 0);
+        let mut by = SignedBy {
+            user_num: user.user_num,
+            user_name: user.user_name.clone(),
+            is_provider: provider.is_some(),
+            is_other: other.is_some(),
+            digital: None,
+        };
+        if signing.digital {
+            let said: List<Preference> = api_client::read_json(pass_on::read(app, session, PREFERENCES, None).await?).await?;
+            let now = utc::read(&said.server_date_time).ok_or(Failure::Unreadable)?;
+            let at = signing.digital_at.as_deref().map_or(Some(now), utc::read).filter(|at| (now - DAY..=now + AHEAD).contains(at));
+            let at = at.ok_or_else(|| bad("`DigitalAt` is a time of the last day."))?;
+            let clock = practice::zone(app, session).await?.clock(at).ok_or(Failure::Unreadable)?;
+            let who = match provider {
+                Some(number) => {
+                    let one: Provider = api_client::read_json(pass_on::read(app, session, &format!("/providers/{number}"), None).await?).await?;
+                    let has_schools = said.items.iter().any(|one| one.pref_name == "EasyHideDentalSchools" && one.value_string == "0");
+                    let short = if has_schools { number.to_string() } else { one.abbr };
+                    format!("{short}- {}, {}{}", one.l_name, one.f_name, if one.is_hidden { " (hidden)" } else { "" })
+                }
+                None => format!("{} (UserNum:{})", user.user_name, user.user_num),
+            };
+            let when = filled::moment(&clock).ok_or(Failure::Unreadable)?;
+            by.digital = Some((format!("Digitally Signed by {who}\r\nDate Signed: {when}"), clock));
+        }
+        people.push(by);
+    }
+    Ok(people)
 }
 
 /// Any sheet that the API fills anew: labels, letters, slips, and the paper of a treatment plan. What it is about can be a text of somebody's, so it stands in the
@@ -857,7 +968,7 @@ async fn sheet(
 ) -> Result<Response, Refusal> {
     let session = guard::from_page(&app, &Method::POST, &headers)?;
     pass_on::touch(&session, &headers);
-    let are_left_out = leaves_pictures_out(query.as_deref())?;
+    let chosen = Chosen::from(query.as_deref())?;
     let mut wanted = wanted;
     // The page's own, which the API doesn't know.
     let chart = match wanted.remove("ToothChartPicture") {
@@ -871,17 +982,23 @@ async fn sheet(
     if let Some(plan) = wanted.get("TreatPlanNum").and_then(Value::as_i64) {
         is_not_signed(&app, &session, plan).await?;
     }
+    let patient = wanted.get("PatNum").and_then(Value::as_i64).filter(|number| *number > 0);
     let answer = filled(&app, &session, "/sheets/Fill", &wanted.into()).await?;
     let mut sheet: FilledSheet = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
     if let Some(typed) = typed {
         let answer: Value = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
-        sheet.take(typed, &answer["Grids"])?;
+        let people = who_signed(&app, &session, &typed).await?;
+        sheet.take(typed, &answer["Grids"], people)?;
     }
-    let has_chart = chart.is_some() && sheet.has_tooth_chart() && !are_left_out;
+    if chosen.may_cut {
+        let patient = sheet.patient().or(patient);
+        keep_last_name(&app, &session, &mut sheet, patient).await?;
+    }
+    let has_chart = chart.is_some() && sheet.has_tooth_chart() && !chosen.without_pictures;
     let title = if has_chart { "Sheet with a tooth chart drawn by the page" } else { "Sheet" };
-    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, are_left_out, chart.as_deref()).await?;
+    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, chosen, chart.as_deref()).await?;
     let pdf = app.papers.draw(title, move |fonts| pages(&layout, fonts)).await?;
-    let mark = mark_of(&[&answer[..], &pictures, about.as_bytes()].concat());
+    let mark = mark_of(&[&answer[..], &pictures, about.as_bytes(), chosen.mark()].concat());
     Ok(lacking(shown(Some(pdf.into()), mark, "sheet as PDF", &session), missing))
 }
 

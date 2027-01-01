@@ -6,7 +6,7 @@ import { useApi } from "../../../../app/data";
 import { later } from "../../../../app/later";
 import { useLists } from "../../../../app/lists";
 import { linesCutOff } from "../../../../app/sheets/measure";
-import { wordsOf } from "../../../../app/sheets/room";
+import { words } from "../../../../app/sheets/room";
 import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { CheckField, ChoiceField, NoteField, TextField } from "../../../../ui/Field";
@@ -358,7 +358,7 @@ function Room({ work, def, field, readOnly }: { work: DeskWork; def: Def; field:
   if (isDashboard(def) || (missing === 0 && !grown)) return null;
   return (
     <div className={`${styles.wide} ${styles.ticks}`}>
-      {missing > 0 && <p className={styles.fault}>{`${wordsOf(def.SheetType).of(missing)}.`}</p>}
+      {missing > 0 && <p className={styles.fault}>{`${words.of(missing)}.`}</p>}
       {grown && (
         <p className={styles.quiet}>
           {`On paper it is ${grown.height} high, ${grown.more} more than its place, and `}

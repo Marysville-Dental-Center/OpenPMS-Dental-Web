@@ -156,10 +156,11 @@ impl<'a> Letters<'a> {
         text[shown..].trim().is_empty() && (height <= 0.0 || foot <= height)
     }
 
-    /// How wide the widest line of a text is in a field, with the free room at its left.
-    pub(crate) fn widest(&self, text: &str, width: f64) -> f64 {
-        let lines = self.lines(text, (width > 0.0).then_some(width), None, Trim::Letter, TABS);
-        lines.iter().fold(0.0, |most: f64, line| most.max(line.width)) + SIDE * self.size
+    /// How far down a text reaches in a field of this width: where the letters of its last line stand, and where their tails end.
+    pub(crate) fn reach(&self, text: &str, width: f64) -> (f64, f64) {
+        let lines = self.lines(text, Some(width), None, Trim::Word, TABS).len().max(1);
+        let baseline = (lines - 1) as f64 * self.pitch() + self.ascent();
+        (baseline, baseline + self.descent())
     }
 
     /// How wide a text is that nothing breaks, by `MeasureString`.

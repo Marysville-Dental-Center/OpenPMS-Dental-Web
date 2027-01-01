@@ -148,7 +148,7 @@ const columnsWith = (tooLong: TooLongCounts): readonly EditColumn<Def>[] => [
       return (
         <span className={styles.kind}>
           {kindName(SheetType)}
-          {count > 0 && <Mark kind="attention">{markOf(SheetType, count)}</Mark>}
+          {count > 0 && <Mark kind="attention">{markOf(count)}</Mark>}
         </span>
       );
     },

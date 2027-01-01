@@ -138,7 +138,13 @@ async function serve(
       headers: { "Content-Type": "application/json", ...(etag && { ETag: etag }) },
     });
   const no = (status: number, code: string) =>
-    say(status, { type: "about:blank", title: "It went wrong", status, code });
+    say(status, {
+      type: "about:blank",
+      title: "It went wrong",
+      status,
+      code,
+      ...(code === "paper_cut" && { Fields: ["Address"] }),
+    });
   const path = address.replace("/api/v1", "");
   const part = body instanceof FormData ? (body.get("Document") as Blob) : null;
   const given = part ? JSON.parse(await textIn(part)) : body ? JSON.parse(body as string) : undefined;
@@ -977,6 +983,19 @@ test("a copy that is refused is told, and the page goes on", async () => {
   await waitFor(() => expect(where()).toBe("/patients/912/forms"));
   await screen.findByText(/its copy isn't in the patient's images\. It went wrong/);
   expect(filed()).toEqual([]);
+});
+
+test("a copy on which a part of a text would be missing is filed once somebody has said so", async () => {
+  layoutWith(copied);
+  troubles = { "/app/papers/Sheets/7": [[422, "paper_cut"]] };
+  await open();
+  await type("City", "Salem");
+  await press("Save");
+  await screen.findByText(/A part of this text will be missing in the PDF.*: Address\./);
+  expect(filed()).toEqual([]);
+  await press("Make the PDF");
+  await waitFor(() => expect(filed()).toHaveLength(1));
+  expect(papers()).toEqual(["/app/papers/Sheets/7", "/app/papers/Sheets/7?Cut=true"]);
 });
 
 test("a new examination files its copy from its own address", async () => {

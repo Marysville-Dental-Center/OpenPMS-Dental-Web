@@ -4,12 +4,27 @@
 // editor, the page that fills a sheet and the browser's print have all this from here, and no rule of their own.
 import { type Align, type Font, Letters, type Piece, paperInch, screenInch } from "./letters";
 
-export type Growth = "None" | "DownLocal" | "DownGlobal";
+/** `FillDown`: it gets as high as its text and moves nothing, as the word in an empty place of a sheet for several prescriptions. */
+export type Growth = "None" | "DownLocal" | "DownGlobal" | "FillDown";
+
+/** A text whose end is never missing without a word (`wholeOf` in whole.ts). */
+export interface Whole {
+  /** What it is, for the person who prints: "Directions (Sig)". */
+  name: string;
+  /** Where it has no room it is set smaller, down to so many points, if it has room then. `null`: it keeps its size. */
+  smallest: number | null;
+  /** Without room there is no paper. Otherwise somebody is asked whether it may be cut. */
+  refuses: boolean;
+  /** Half of the tails of its last line's letters have to be there. Otherwise its feet are enough, as everybody can read that. */
+  tails: boolean;
+  /** What stands there instead where it has no room, the first of these that has: of a name, so that the last name is never what is missing. */
+  shorter?: readonly string[];
+}
 
 /** What is drawn first lies lowest. */
 const layers = ["picture", "strokes", "line", "table", "text", "cross", "signature", "legend"] as const;
 export type Content =
-  | { kind: "text"; text: string; font: Font; align: Align }
+  | { kind: "text"; text: string; font: Font; align: Align; whole?: Whole }
   /** `heightAt`: how high it is when it begins there. `mayVanish`: without rows it takes no room, and what is below moves up. */
   | { kind: "table"; heightAt: (y: number) => number; mayVanish: boolean }
   /** What keeps its size. `line` is also a frame. `signature` is a box to sign in: where the end of a page would cut it, it goes to the next page. */
@@ -43,6 +58,8 @@ export interface OnPage<Key> extends Placed<Key> {
   pieces: readonly (Piece & { cut: boolean })[];
   /** Of the letters on paper: their size in hundredths of an inch, and the font that is drawn. */
   letters: { size: number; family: string } | null;
+  /** Where its last line is cut, if it is. */
+  foot: number | null;
 }
 export interface Page<Key> {
   fields: readonly OnPage<Key>[];
@@ -54,6 +71,10 @@ const printLarger = 1.04;
 const printRoom = 0.96;
 /** More rounds than any text has pages. */
 const rounds = 1000;
+/** By how much a text gets smaller at a time, in points. */
+const smallerBy = 0.5;
+/** What counting alone can make of a difference, as the Windows app allows it. */
+const nearly = 0.1;
 
 const fontOf = ({ content }: Placed<unknown>): Font | null => (content.kind === "text" ? content.font : null);
 /** The fonts that no paper can be drawn with, each once. */
@@ -112,11 +133,12 @@ class Sheet<Key> {
       const { content, growth, height } = field;
       if (content.kind === "signature") this.#keepWhole(at);
       if (growth === "None" || (content.kind !== "text" && content.kind !== "table")) continue;
-      const needed = content.kind === "text" ? textHeight(field, null) : content.heightAt(field.y);
+      const needed = content.kind === "text" ? printedHeight(content, field.width) : content.heightAt(field.y);
       // What is below makes room for the field as it is printed, but the field keeps the height that was measured.
       const printed = Math.ceil(needed * printLarger);
       if (printed <= height && !(content.kind === "table" && content.mayVanish)) continue;
       field.height = needed;
+      if (growth === "FillDown") continue;
       if (growth === "DownLocal") this.#moveTouched(at, printed - height);
       else if (printed < height) this.#moveUp(at, height);
       else this.#moveBelow(at, printed - height);
@@ -224,12 +246,12 @@ class Sheet<Key> {
     const letters = lettersOf(font, screenInch);
     const pageEnd = this.#pageEnd(field.y);
     const room = pageEnd - field.y;
-    const needed = textHeight(field, room);
+    const needed = textHeight(content, field.width, room);
     const more = needed - field.height;
     if (field.growth !== "None" && more > 0) {
       field.height = needed;
       if (field.growth === "DownLocal") this.#moveTouched(at, more);
-      else this.#moveBelow(at, more);
+      else if (field.growth === "DownGlobal") this.#moveBelow(at, more);
     }
     const { y, width, height } = field;
     const fontHeight = Math.ceil(letters.pitch);
@@ -246,7 +268,7 @@ class Sheet<Key> {
     field.content = { ...content, text: text.slice(0, keeps) };
     field.height = needed;
     rest.y += needed;
-    rest.height = Math.floor(letters.height(text.slice(keeps), width));
+    rest.height = printedHeight({ text: text.slice(keeps), font }, width);
     // What is below was placed for one field of the old height; both together can be higher.
     const growth = rest.height + needed - height;
     rest.height -= growth;
@@ -257,13 +279,59 @@ class Sheet<Key> {
     return this.fields.length - 1;
   }
 
+  /** Whether a text that isn't to end without a word isn't on the paper to its end. */
+  #lacks({ y, width, height, content }: Placed<Key>): boolean {
+    if (content.kind !== "text" || !content.whole) return false;
+    const text = content.text.trimEnd();
+    // One of 1 by 1 is one that nobody is to see.
+    if (!text || width <= 0 || height <= 0 || (width <= 2 && height <= 2)) return false;
+    // On a paper that is always one page, what a field that grew has below its end is lost.
+    const page = this.#isOnePage ? this.#height - y : Number.POSITIVE_INFINITY;
+    if (page <= 0) return true;
+    const letters = lettersOf(content.font, paperInch);
+    const { baseline, foot } = letters.reach(text, widthToPrint(letters, text, width, height) * printLarger);
+    return (content.whole.tails ? (baseline + foot) / 2 : baseline) > Math.min(height * printLarger, page) + nearly;
+  }
+
+  /** Sets a text as much smaller as it has to be. Without room in any size that it may have it stays as large as the layout has it, as it is cut anyway. */
+  #hasRoom(field: Placed<Key>, smallest: number | null): boolean {
+    const { content } = field;
+    if (content.kind !== "text") return true;
+    const { font } = content;
+    for (let size = font.size - smallerBy; this.#lacks(field); size -= smallerBy) {
+      if (smallest === null || size < smallest) {
+        field.content = content;
+        return false;
+      }
+      field.content = { ...content, font: { ...font, size } };
+    }
+    return true;
+  }
+
+  /** Sets smaller or shorter what may be. Returns what has no room as it is: nothing moves for it any more. */
+  makeFit(): readonly Whole[] {
+    return this.fields.flatMap((field) => {
+      const { content } = field;
+      if (content.kind !== "text" || !content.whole) return [];
+      const { smallest, shorter = [] } = content.whole;
+      if (this.#hasRoom(field, smallest)) return [];
+      for (const text of shorter) {
+        field.content = { ...content, text };
+        if (this.#hasRoom(field, smallest)) break;
+      }
+      return [content.whole];
+    });
+  }
+
   page(at: number, count: number, spills: boolean): Page<Key> {
     const above = at * this.#printable;
-    const isHere = ({ y, height }: Placed<Key>) => {
-      const isLater = y >= above + this.#height - this.#bottom && at < count - 1;
-      // A line has no height. One just at the end of a page would be on neither of the two, as in the Windows app; here the next page has it.
+    const foot = above + this.#height - this.#bottom;
+    const isHere = ({ y, height, content }: Placed<Key>) => {
+      // A line without height just at the end of a page belongs to this one.
+      const isLevel = content.kind === "line" && height === 0;
+      if (at < count - 1 && y >= foot) return isLevel && y === foot;
       const end = y + height - this.#top;
-      return !isLater && !(at > 0 && (end < above || (end === above && height !== 0)));
+      return !(at > 0 && (end < above || (end === above && (height !== 0 || isLevel))));
     };
     return {
       fields: this.fields.filter(isHere).map((field) => {
@@ -274,36 +342,72 @@ class Sheet<Key> {
   }
 }
 
-function textHeight({ content, width, height }: Placed<unknown>, room: number | null): number {
-  if (content.kind !== "text") return height;
-  return Math.floor(lettersOf(content.font, screenInch).height(content.text, width, room));
+type Words = Pick<Extract<Content, { kind: "text" }>, "text" | "font">;
+
+const textHeight = ({ text, font }: Words, width: number, room: number | null): number =>
+  Math.floor(lettersOf(font, screenInch).height(text, width, room));
+
+/** The same for a field that grows. A printer sometimes needs a line more than was measured on the screen. */
+function printedHeight({ text, font }: Words, width: number): number {
+  const height = textHeight({ text, font }, width, null);
+  const { baseline, foot } = lettersOf(font, paperInch).reach(text.trimEnd(), width * printLarger);
+  return !text.trim() || baseline <= height * printLarger ? height : Math.ceil(foot / printLarger);
+}
+
+/** Up to 2 percent more than the field has, if the text then keeps a line that it would lose. */
+function widthToPrint(letters: Letters, words: string, width: number, height: number): number {
+  const text = words.trimEnd();
+  const more = Math.ceil(width * 1.02);
+  const hasRoom = (wide: number) => letters.reach(text, wide * printLarger).baseline <= height * printLarger;
+  return !text || width <= 0 || height <= 0 || hasRoom(width) || !hasRoom(more) ? width : more;
 }
 
 function linesOf(
   { content, x, y, width, height }: Placed<unknown>,
   spills: boolean,
 ): Omit<OnPage<unknown>, keyof Placed<unknown>> {
-  if (content.kind !== "text") return { pieces: [], letters: null };
+  if (content.kind !== "text") return { pieces: [], letters: null, foot: null };
   const letters = lettersOf(content.font, paperInch);
-  const room = { x, y, width: width * printLarger, height: spills ? 0 : height * printLarger };
+  const wide = widthToPrint(letters, content.text, width, height);
+  const room = { x, y, width: wide * printLarger, height: spills ? 0 : height * printLarger };
+  const pieces = content.text.trim() ? letters.drawn(content.text, room, content.align) : [];
   return {
-    pieces: content.text.trim() ? letters.drawn(content.text, room, content.align) : [],
+    pieces,
     letters: { size: letters.size, family: letters.family },
+    foot: pieces.some(({ cut }) => cut) ? y + room.height : null,
   };
 }
 
-/**
- * The pages of a filled layout, what lies lowest first. `spills`: a text that is too long for a field that doesn't grow goes on below it. Otherwise
- * it ends there, as on the web server's paper of a label; on that of other sheets its place grows.
- */
-export function pagesOf<Key>(layout: Layout<Key>, { spills = false }: { spills?: boolean } = {}): readonly Page<Key>[] {
+export interface LaidOut<Key> {
+  /** What lies lowest first. */
+  pages: readonly Page<Key>[];
+  /** Texts that have no room and without which there is no paper, by their names, each once. */
+  refused: readonly string[];
+  /** Texts that end at the foot of their place, so that their end is missing. Somebody is asked before. */
+  cut: readonly string[];
+}
+
+/** A filled layout as it is printed. `spills`: a text that is too long for its field goes on below it, which no paper does. */
+export function laidOut<Key>(layout: Layout<Key>, { spills = false }: { spills?: boolean } = {}): LaidOut<Key> {
   const sheet = new Sheet(layout);
   sheet.grow();
   sheet.cut();
   sheet.fields.sort(byLayer);
   const count = sheet.pageCount();
-  return Array.from({ length: count }, (_, at) => sheet.page(at, count, spills));
+  const lacking = sheet.makeFit();
+  const named = (refuses: boolean) => [
+    ...new Set(lacking.filter((one) => one.refuses === refuses).map(({ name }) => name)),
+  ];
+  return {
+    pages: Array.from({ length: count }, (_, at) => sheet.page(at, count, spills)),
+    refused: named(true),
+    cut: named(false),
+  };
 }
+
+/** Its pages alone. */
+export const pagesOf = <Key>(layout: Layout<Key>, how: { spills?: boolean } = {}): readonly Page<Key>[] =>
+  laidOut(layout, how).pages;
 
 /**
  * How many lines of a text aren't seen on paper, as its field is too low and doesn't grow: lines that are gone, and a last one of which the foot
@@ -314,7 +418,8 @@ export function linesCutOff(field: Omit<Placed<unknown>, "key">): number {
   if (content.kind !== "text" || growth !== "None" || height <= 0) return 0;
   const letters = lettersOf(content.font, paperInch);
   const text = content.text.trimEnd();
-  const all = letters.lines(text, width * printLarger, null, "word").length;
+  const wide = widthToPrint(letters, text, width, height) * printLarger;
+  const all = letters.lines(text, wide, null, "word").length;
   const seen = Math.floor((height * printLarger - letters.ascent) / letters.pitch + 1 + 1e-6);
   return Math.max(0, all - Math.max(0, seen));
 }
@@ -332,7 +437,9 @@ export function endOf(layout: Layout<unknown>): number {
   const sheet = new Sheet(layout);
   sheet.grow();
   return sheet.fields.reduce((end, field) => {
-    const needed = linesCutOff(field) > 0 ? textHeight(field, null) * printLarger : 0;
+    const { content, width } = field;
+    const isLonger = content.kind === "text" && linesCutOff(field) > 0;
+    const needed = isLonger ? textHeight(content, width, null) * printLarger : 0;
     return Math.max(end, field.y + Math.max(field.height, needed));
   }, 0);
 }

@@ -22,8 +22,10 @@ pub enum PaperError {
     RightToLeft,
     /// The layout has a size, place, font size or amount of content that no paper has. What exactly.
     Layout(&'static str),
-    /// A text whose end must not be missing has no room. What it is, such as "the directions".
-    NoRoom(String),
+    /// Texts whose end must not be missing have no room. What they are, such as "Directions (Sig)".
+    NoRoom(Vec<String>),
+    /// Texts have no room, and nobody has said yet that they may be cut ([`Layout::may_cut`](crate::Layout::may_cut)). What they are.
+    Cut(Vec<String>),
     /// There is no page to print.
     NoPages,
     /// The library that draws refused. Its own words.
@@ -41,9 +43,8 @@ impl fmt::Display for PaperError {
             }
             Self::RightToLeft => write!(f, "Text that runs from right to left can't be drawn yet"),
             Self::Layout(what) => write!(f, "This can't be printed: {what}"),
-            Self::NoRoom(what) => {
-                write!(f, "This layout has no room for all of {what}, so the end would be missing. Make the field larger in the layout")
-            }
+            Self::NoRoom(what) => write!(f, "A part would be missing, because this text doesn't fit into its field: {}", what.join(", ")),
+            Self::Cut(what) => write!(f, "A part of this text will be missing, because it doesn't fit into its field: {}", what.join(", ")),
             Self::NoPages => write!(f, "There is nothing to print"),
             Self::Drawing(why) => write!(f, "The PDF couldn't be drawn: {why}"),
         }

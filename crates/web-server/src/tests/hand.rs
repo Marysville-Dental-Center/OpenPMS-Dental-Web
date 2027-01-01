@@ -133,7 +133,8 @@ async fn a_second_person_can_go_again_and_belongs_to_one_session() {
 async fn a_second_person_ends_with_the_session_and_after_a_while() {
     let trial = signed_in().await;
     let session = Arc::clone(&trial.app.sessions.all()[0]);
-    let id = signers::keep(&session, &trial.app.api, "s4", Duration::from_millis(50)).expect("there is a place");
+    let anna = api_client::SignInUser { user_num: 2, user_name: "anna".into() };
+    let id = signers::keep(&session, &trial.app.api, "s4", anna, Duration::from_millis(50)).expect("there is a place");
     trial.closed().await;
     assert_eq!(code(trial.sign(&[("openpms-sign-as", &id)]).await).await, is(403, "signer_ended"));
 

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, ask, type Paper, readPaper } from "../api/client";
 import type { Operations } from "../api/types";
+import { useAsk } from "../ui/Dialog";
 
 /** A file as a text, for where it goes in a body of JSON. */
 export async function base64Of(file: Blob): Promise<string> {
@@ -50,6 +51,33 @@ export async function readWholePaper(paper: Paper, options: { signal?: AbortSign
     filed.add(data);
     return data;
   }
+}
+
+/** Texts that would end before they do on the paper, as the server names them. None: it is refused for something else. */
+export const cutIn = (error: unknown): readonly string[] => {
+  const { Fields } = (error instanceof ApiError && error.code === "paper_cut" ? error.problem : {}) as {
+    Fields?: readonly string[];
+  };
+  return Fields ?? [];
+};
+
+/** As `readWholePaper`, for a paper that is filed or sent and that nobody sees before: asks first if a part of a text would be missing on it. */
+export function useWholePaper(): typeof readWholePaper {
+  const confirm = useAsk();
+  return useCallback(
+    async (paper, options) => {
+      try {
+        return await readWholePaper(paper, options);
+      } catch (error) {
+        const fields = cutIn(error).join(", ");
+        const text = `A part of this text will be missing in the PDF, because it doesn't fit into its field: ${fields}. It fits when the text is shorter, or when the field is made larger or its font smaller in Setup, Sheets.`;
+        if (!fields || !(await confirm({ title: "Make the PDF anyway?", text, yes: "Make the PDF", no: "Cancel" })))
+          throw error;
+        return readWholePaper({ ...paper, Cut: true } as Paper, options);
+      }
+    },
+    [confirm],
+  );
 }
 
 /** A sheet whose PDF was filed, and a signed treatment plan: the file is the paper, and none is drawn anew. */

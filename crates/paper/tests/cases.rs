@@ -7,7 +7,7 @@
 //!
 //! The fonts: the folders of `OPENPMS_WEB_FONTS`, otherwise those of Ubuntu's packages `fonts-liberation` and `fonts-crosextra-carlito`.
 
-use paper::{Align, Color, Content, Field, Font, Fonts, Grid, Growth, Layout, MICROSOFT_SANS_SERIF, Mark, StandIn, pages};
+use paper::{Align, Color, Content, Field, Font, Fonts, Grid, Growth, Layout, MICROSOFT_SANS_SERIF, Mark, PaperError, StandIn, Whole, pages};
 use serde_json::{Value, json};
 use std::{env, fs, path::PathBuf};
 
@@ -53,29 +53,50 @@ fn field(given: &Value) -> Field {
                 _ => Align::Left,
             },
             color: Color::BLACK,
-            whole: None,
+            whole: given.get("whole").map(|one| Whole {
+                name: words(&one["name"]).to_owned(),
+                smallest: one["smallest"].as_f64(),
+                refuses: one["refuses"] == true,
+                tails: one["tails"] == true,
+                shorter: one["shorter"].as_array().into_iter().flatten().map(|one| words(one).to_owned()).collect(),
+            }),
         },
         other => panic!("a field of an unknown kind: {other}"),
     };
     let growth = match words(&given["growth"]) {
         "DownLocal" => Growth::DownLocal,
         "DownGlobal" => Growth::DownGlobal,
+        "FillDown" => Growth::FillDown,
         _ => Growth::None,
     };
     Field { x: whole(&given["x"]), y: whole(&given["y"]), width: whole(&given["width"]), height: whole(&given["height"]), growth, content }
 }
 
-/// Each page, each mark of it as a line of words.
-fn worked_out(case: &Value, fonts: &Fonts) -> Vec<Vec<String>> {
+/// Each page, each mark of it as a line of words, and the texts that have no room: those without which there is no paper, and those that are cut.
+fn worked_out(case: &Value, fonts: &Fonts) -> (Vec<Vec<String>>, [Vec<String>; 2]) {
     let fields = case["fields"].as_array().expect("fields").iter().map(field).collect();
-    let layout = Layout {
+    let mut layout = Layout {
         width: whole(&case["width"]),
         height: whole(&case["height"]),
         one_page: case["onePage"] == true,
         landscape: case["landscape"] == true,
+        may_cut: false,
         fields,
     };
-    let pages = pages(&layout, fonts).unwrap_or_else(|why| panic!("{}: {why}", case["name"]));
+    let mut lacking = [Vec::new(), Vec::new()];
+    let made = match pages(&layout, fonts) {
+        Err(PaperError::NoRoom(names)) => {
+            lacking[0] = names;
+            Ok(Vec::new())
+        }
+        Err(PaperError::Cut(names)) => {
+            lacking[1] = names;
+            layout.may_cut = true;
+            pages(&layout, fonts)
+        }
+        other => other,
+    };
+    let pages = made.unwrap_or_else(|why| panic!("{}: {why}", case["name"]));
     let mark = |mark: &Mark| match mark {
         Mark::Text { x, baseline, size, text, clip, .. } => {
             Some(format!("text {x:.4} {baseline:.4} {size:.4} {}: {text}", if clip.is_some() { "cut" } else { "whole" }))
@@ -86,7 +107,7 @@ fn worked_out(case: &Value, fonts: &Fonts) -> Vec<Vec<String>> {
         // Only the margins between two pages.
         _ => None,
     };
-    pages.iter().map(|page| page.marks.iter().filter_map(mark).collect()).collect()
+    (pages.iter().map(|page| page.marks.iter().filter_map(mark).collect()).collect(), lacking)
 }
 
 /// Whether two marks say the same: numbers up to the limit, everything else exactly.
@@ -116,10 +137,21 @@ fn this_crate_and_the_page_break_and_move_texts_alike() {
             println!("SKIPPED, as {needed} isn't here: {name}");
             continue;
         }
-        let made = worked_out(case, &fonts);
+        let (made, [refused, cut]) = worked_out(case, &fonts);
         if is_writing {
             case["pages"] = json!(made);
+            for (name, texts) in [("refused", refused), ("cut", cut)] {
+                if !texts.is_empty() {
+                    case[name] = json!(texts);
+                }
+            }
             continue;
+        }
+        for (what, texts) in [("refused", refused), ("cut", cut)] {
+            let expected = case.get(what).cloned().unwrap_or_else(|| json!([]));
+            if json!(texts) != expected {
+                wrong.push(format!("{name}: {what} {texts:?}, not {expected}"));
+            }
         }
         let expected: Vec<Vec<String>> = serde_json::from_value(case["pages"].clone()).expect("pages");
         if made.len() != expected.len() {

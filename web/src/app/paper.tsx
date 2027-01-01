@@ -10,7 +10,7 @@ import { Panel } from "../ui/Panel";
 import { PdfViewer } from "../ui/PdfViewer";
 import { Failed, Loading } from "../ui/States";
 import { useApi } from "./data";
-import { isFiled, usePaper } from "./files";
+import { cutIn, isFiled, usePaper } from "./files";
 import { useTell } from "./notice";
 import { useSidePanel } from "./panel";
 import styles from "./paper.module.css";
@@ -149,7 +149,13 @@ export function PaperView({
   save,
 }: PaperProps) {
   const [isBare, setBare] = useState(false);
-  const paper = useMemo((): Paper => (isBare ? { ...wanted, Pictures: false } : wanted), [wanted, isBare]);
+  /** The texts of which somebody has agreed that they are cut. */
+  const [cut, setCut] = useState<readonly string[]>([]);
+  const isCut = cut.length > 0;
+  const paper = useMemo(
+    () => ({ ...wanted, ...(isBare && { Pictures: false }), ...(isCut && { Cut: true }) }) as Paper,
+    [wanted, isBare, isCut],
+  );
   const { file, error, isReading, retry } = usePaper(paper);
   const { enter, left, isEntering } = useTrail();
   const place = useRef<HTMLDivElement>(null);
@@ -187,6 +193,14 @@ export function PaperView({
     return (
       <Failed title={what} request={request} onRetry={retry}>
         <p>{[typeof claim === "number" && `Claim ${claim}.`, text].filter(Boolean).join(" ")}</p>
+        {cutIn(error).length > 0 && (
+          <>
+            <p>
+              It fits when the text is shorter, or when the field is made larger or its font smaller in Setup, Sheets.
+            </p>
+            <Button onPress={() => setCut(cutIn(error))}>Show it anyway</Button>
+          </>
+        )}
         {isOfPicture && canBeBare(paper) && <WithoutPictures paper={paper} onChoose={() => setBare(true)} />}
       </Failed>
     );
@@ -199,6 +213,9 @@ export function PaperView({
     <div ref={place} className={styles.paper}>
       {note && !isFiled(file) && <Bar kind="info">{note}</Bar>}
       {isBare && <Bar kind="warning">This paper is without its pictures.</Bar>}
+      {isCut && !isFiled(file) && (
+        <Bar kind="warning">{`A part of this text is missing on this paper: ${cut.join(", ")}.`}</Bar>
+      )}
       {isFiled(file) && <Bar kind="info">This is the PDF that was filed.</Bar>}
       {missingOn(file) > 0 && <Bar kind="warning">{missingWords(missingOn(file))}</Bar>}
       {cutOn(file).map((cut, _, all) => (

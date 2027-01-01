@@ -600,7 +600,7 @@ async fn the_page_gets_the_fonts_with_their_measures() {
 }
 
 #[tokio::test]
-async fn nothing_of_a_prescription_is_cut_off_without_a_word() {
+async fn nothing_is_cut_off_without_a_word() {
     let trial = signed_in().await;
     let words = |count: usize| (1..=count).map(|at| format!("word{at}")).collect::<Vec<_>>().join(" ");
     let fixed = |name: &str, value: &str, place: [i32; 4]| {
@@ -608,26 +608,78 @@ async fn nothing_of_a_prescription_is_cut_off_without_a_word() {
         field["GrowthBehavior"] = json!("None");
         field
     };
-    for (name, what) in
-        [("Sig", "the directions"), ("Drug", "the drug"), ("Disp", "the quantity"), ("prov.stateRxID", "the field \"prov.stateRxID\"")]
-    {
-        let rx = |count: usize| {
-            sheet("Rx", [425, 550], false, &[fixed(name, &words(count), [50, 200, 300, 20]), fixed("prov.nameFL", "Dr. Example", [50, 500, 300, 20])])
-        };
-        trial.says("/sheets/Fill", rx(40));
-        let answer = trial.sheet(&json!({ "SheetDefNum": 5, "PatNum": 912, "RxNums": [3] })).await;
+    let wanted = json!({ "SheetDefNum": 5, "PatNum": 912, "RxNums": [3] });
+    let text = async |answer: Response| {
         assert_eq!(answer.status(), StatusCode::OK);
         let pdf = Document::load_mem(&to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file")).expect("a PDF");
-        let text = pdf.extract_text(&[1]).expect("its text").replace(char::is_whitespace, "");
-        assert!(text.contains("word39word40") && text.contains("Dr.Example"), "{text}");
-        trial.says("/sheets/Fill", rx(400));
-        let refused = content(trial.sheet(&json!({ "SheetDefNum": 5, "PatNum": 912, "RxNums": [3] })).await).await;
-        assert_eq!(refused["code"], "paper_no_room");
-        assert!(refused["title"].as_str().expect("words").contains(what), "{refused}");
+        pdf.extract_text(&[1]).expect("its text").replace(char::is_whitespace, "")
+    };
+    // What is prescribed: smaller if it has room then, otherwise no paper, also if somebody says so.
+    for (name, said) in [("Sig", "Directions (Sig)"), ("Drug2", "Drug 2"), ("Disp", "Quantity (Disp)"), ("DaysOfSupply", "DaysOfSupply")] {
+        let rx = |count: usize| {
+            sheet("Rx", [425, 550], false, &[fixed(name, &words(count), [50, 200, 300, 40]), fixed("prov.nameFL", "Dr. Example", [50, 500, 300, 20])])
+        };
+        trial.says("/sheets/Fill", rx(19));
+        let paper = text(trial.sheet(&wanted).await).await;
+        assert!(paper.contains("word18word19") && paper.contains("Dr.Example"), "{paper}");
+        trial.says("/sheets/Fill", rx(60));
+        for address in ["/app/papers/Sheets", "/app/papers/Sheets?Cut=true"] {
+            let refused = content(trial.sheet_at(address, &wanted).await).await;
+            assert_eq!((&refused["code"], &refused["Fields"]), (&json!("paper_no_room"), &json!([said])));
+            assert!(refused["title"].as_str().expect("words").contains(said), "{refused}");
+        }
     }
-    // A label is as the Windows app prints it.
-    trial.says("/sheets/Fill", sheet("LabelPatient", [108, 346], true, &[fixed("nameFL", &words(40), [25, 10, 300, 19])]));
-    assert_eq!(trial.sheet(&json!({ "BuiltIn": "LabelPatientMail", "PatNum": 912 })).await.status(), StatusCode::OK);
+    trial.says("/patients/912", json!({ "PatNum": 912, "FName": "Maximiliana", "LName": "Papertrail-Longlastname" }));
+    // A name on it, and any text of another sheet: somebody is asked first.
+    for (kind, name) in [("Rx", "pat.nameFL"), ("LabelPatient", "nameFL"), ("Consent", "misc")] {
+        trial.says("/sheets/Fill", sheet(kind, [850, 1100], false, &[fixed(name, &words(60), [25, 10, 300, 19])]));
+        let asked = content(trial.sheet(&wanted).await).await;
+        let named = if name == "misc" { "“word1 word2 word3 word4 word5 word6 word…”" } else { name };
+        assert_eq!((&asked["code"], &asked["Fields"]), (&json!("paper_cut"), &json!([named])), "{kind}");
+        let paper = text(trial.sheet_at("/app/papers/Sheets?Cut=true", &wanted).await).await;
+        assert!(paper.contains("word1word2") && !paper.contains("word60"), "{paper}");
+    }
+    // Of the patient's name the last one is never what is missing.
+    let name = "Dr. Maximiliana Wilhelmina Q Papertrail-Longlastname";
+    trial.says("/sheets/Fill", sheet("LabelPatient", [850, 1100], false, &[fixed("nameFL", name, [25, 10, 250, 19])]));
+    assert_eq!(content(trial.sheet(&wanted).await).await["Fields"], json!(["nameFL"]));
+    assert_eq!(text(trial.sheet_at("/app/papers/Sheets?Cut=true", &wanted).await).await, "M.Papertrail-Longlastname");
+    assert_eq!(trial.sheet_at("/app/papers/Sheets?Cut=yes", &wanted).await.status(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn an_electronic_signature_on_a_letter_is_written_by_the_server() {
+    let trial = signed_in().await;
+    let mut signing = field("SigBox", "", "", [50, 300, 400, 79]);
+    signing["CanElectronicallySign"] = json!(true);
+    let table = field("Grid", "ReferralLetterProceduresCompleted", "", [50, 50, 700, 30]);
+    let mut letter = sheet("ReferralLetter", [850, 1100], false, &[table, signing]);
+    letter["Grids"] = json!([{ "FieldName": "ReferralLetterProceduresCompleted", "Rows": [] }]);
+    trial.says("/sheets/Fill", letter.clone());
+    trial.says("/providers/3", json!({ "ProvNum": 3, "Abbr": "DOC", "LName": "Muster", "FName": "Maria", "IsHidden": false }));
+    trial.says(
+        "/preferences?PrefNames=EasyHideDentalSchools",
+        json!({ "Items": [{ "PrefName": "EasyHideDentalSchools", "ValueString": "1" }], "ServerDateTime": "2026-01-06T00:04:05Z" }),
+    );
+    let fields = [
+        json!({ "FieldType": "Grid", "FieldName": "ReferralLetterProceduresCompleted", "FieldValue": "" }),
+        json!({ "FieldType": "SigBox", "FieldName": "", "FieldValue": "" }),
+    ];
+    let signed = |at: &str| {
+        let signature = json!({ "Field": 1, "Digital": true, "DigitalAt": at });
+        json!({ "BuiltIn": "ReferralLetter", "PatNum": 912, "Typed": { "Fields": fields, "Grids": letter["Grids"], "Signatures": [signature] } })
+    };
+    for (linked, who) in [(json!(3), "DOC- Muster, Maria"), (json!(null), "(UserNum:")] {
+        trial.says("/auth/me", json!({ "User": { "UserNum": 1, "ProvNum": linked } }));
+        let answer = trial.sheet(&signed("2026-01-05T23:04:05Z")).await;
+        assert_eq!(answer.status(), StatusCode::OK);
+        let pdf = Document::load_mem(&to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file")).expect("a PDF");
+        let text = pdf.extract_text(&[1]).expect("its text").split_whitespace().collect::<Vec<_>>().join(" ");
+        for part in ["Digitally Signed by", who, "Date Signed: 1/5/2026 3:04:05 PM", "Signed: 1/5/2026 3:04:05 PM"] {
+            assert!(text.contains(part), "{part}: {text}");
+        }
+    }
+    assert_eq!(trial.sheet(&signed("2026-01-04T23:04:05Z")).await.status(), StatusCode::BAD_REQUEST, "more than a day ago");
 }
 
 /// An electronic form with one of each kind of field, in two columns where it says so.

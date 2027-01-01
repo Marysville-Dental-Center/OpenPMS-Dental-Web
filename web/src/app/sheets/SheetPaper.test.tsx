@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// What the browser prints of filled sheets: a page of paper for each page, each line at its place, and nothing of a text left out.
+// What the browser prints of filled sheets: a page of paper for each page, each line at its place.
 import { render } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import type { Filled, SheetField } from "./drawing";
@@ -40,14 +40,18 @@ test("a sheet that grows over its page goes on on a second one, and no line is l
   expect(pages.flatMap(({ texts }) => texts)).toEqual([...many.split("\n"), "end"]);
 });
 
-test("a label is one page, and a text that is too long for its place shows all the same", async () => {
+test("a label is one page, and a text that is too long for its place ends at its foot", async () => {
   const label = { Sheet: { SheetType: "LabelPatient", Width: 108, Height: 346, IsLandscape: true } } as const;
   const [first, second, ...others] = await drawn([
     { ...label, Fields: [text(10, "one\ntwo\nthree")] },
     { ...label, Fields: [text(10, "next"), { FieldType: "Image", FieldName: "logo.png" }] },
   ]);
   expect(others).toEqual([]);
-  expect(first?.texts).toEqual(["one", "two", "three"]);
+  expect(first?.texts).toEqual(["one", "two"]);
+  // The field's height as it is printed.
+  const edge = first?.paper.querySelector("clipPath rect");
+  expect([edge?.getAttribute("y"), Number(edge?.getAttribute("height")).toFixed(2)]).toEqual(["10", "15.60"]);
+  expect(second?.paper.querySelector("clipPath")).toBeNull();
   expect([first?.paper.style.width, first?.paper.style.height]).toEqual(["3.46in", "1.08in"]);
   expect(second?.paper.querySelector("img")?.src).toBe("blob:made-up");
 });

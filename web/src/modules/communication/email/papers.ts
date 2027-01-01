@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import type { Operations } from "../../../api/types";
-import { readWholePaper } from "../../../app/files";
+import { type readWholePaper, useWholePaper } from "../../../app/files";
 import type { EmailAttach } from "../../../app/panels";
 import type { Saved } from "../../../app/saving";
 import { attachForm, kindOf } from "./images";
@@ -16,10 +16,10 @@ export const papersIn = (attach: readonly EmailAttach[]): readonly PaperAttach[]
   attach.filter((one) => "paper" in one);
 
 /** What is attached, as a PDF. A statement is the one that is filed, else as it is drawn now; a sheet is as it is stored. */
-const fileOf = async ({ paper }: PaperAttach, signal: AbortSignal): Promise<Blob> =>
+const fileOf = async ({ paper }: PaperAttach, read: typeof readWholePaper, signal: AbortSignal): Promise<Blob> =>
   paper.kind === "Made"
     ? paper.file
-    : readWholePaper(paper.kind === "Statement" ? { Statement: paper.StatementNum } : { StoredSheet: paper.SheetNum }, {
+    : read(paper.kind === "Statement" ? { Statement: paper.StatementNum } : { StoredSheet: paper.SheetNum }, {
         signal,
       });
 
@@ -48,8 +48,9 @@ export function usePapers({
   onMade: (file: Source) => void;
 }) {
   const [all, setAll] = useState<readonly Making[]>(() => attach.map(beginning));
-  const now = useRef({ upload, onMade });
-  now.current = { upload, onMade };
+  const read = useWholePaper();
+  const now = useRef({ upload, onMade, read });
+  now.current = { upload, onMade, read };
   const first = all.find(({ is }) => is === "waiting")?.attach;
   // One after the other, so that they stand in the order in which they were given.
   useEffect(() => {
@@ -57,7 +58,7 @@ export function usePapers({
     const stop = new AbortController();
     const become = (next: Making) => setAll((before) => before.map((one) => (one.attach === first ? next : one)));
     const run = async () => {
-      const file = await fileOf(first, stop.signal);
+      const file = await fileOf(first, now.current.read, stop.signal);
       if ((await kindOf(file)) !== "pdf") throw new ApiError(noPdf, null);
       const Body = await attachForm(new File([file], first.name, { type: "application/pdf" }));
       if (stop.signal.aborted) return;

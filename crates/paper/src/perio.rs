@@ -119,6 +119,27 @@ fn area(x: f64, y: f64, width: f64, height: f64) -> Area {
     Area { x, y, width, height }
 }
 
+/// Where the lines below the chart begin and end, and how far to the right they may go.
+const BELOW: (i32, i32) = (860, 1085);
+const BELOW_RIGHT: i32 = 800;
+/// Further lines of one begin so much to the right.
+const INSIDE: f64 = 12.0;
+
+/// A line below the chart, broken only behind a comma or a space: half a number would be another tooth. The Windows app lets it run off the paper.
+fn broken(text: &str, letters: &Letters<'_>, room: f64) -> Vec<String> {
+    let mut lines = vec![String::new()];
+    for part in text.split_inclusive([',', ' ']) {
+        let (at, line) = (lines.len(), lines.last_mut().expect("there is always one"));
+        let room = if at == 1 { room } else { room - INSIDE };
+        if line.is_empty() || letters.wide(&format!("{line}{}", part.trim_end())) <= room {
+            line.push_str(part);
+        } else {
+            lines.push(part.to_owned());
+        }
+    }
+    lines
+}
+
 struct Drawing<'a> {
     fonts: &'a Fonts,
     marks: Vec<Mark>,
@@ -128,6 +149,41 @@ impl Drawing<'_> {
     fn text(&mut self, text: &str, font: &Font, room: Area, align: Align, color: Color) -> Result<(), PaperError> {
         if !text.is_empty() {
             Letters::new(self.fonts.find_for(font, text)?, font, PAPER).draw(text, room, align, None, color, &mut self.marks);
+        }
+        Ok(())
+    }
+
+    fn letters(&self, text: &str, font: &Font) -> Result<Letters<'_>, PaperError> {
+        Ok(Letters::new(self.fonts.find_for(font, text)?, font, PAPER))
+    }
+
+    /// The lines below the chart. As long as each has room in one line they stand as in the Windows app; with more lines they move closer, and get smaller if need be.
+    fn below(&mut self, below: &[(Option<(PerioMark, Color)>, String)]) -> Result<(), PaperError> {
+        let (x, room) = (f64::from(CHART.0), f64::from(BELOW_RIGHT - CHART.0));
+        let high = f64::from(BELOW.1 - BELOW.0);
+        let mut size = 9.0;
+        let (font, lines, step) = loop {
+            let font = Font::new("Arial", size);
+            let mut lines = Vec::new();
+            for (_, text) in below {
+                lines.push(broken(text, &self.letters(text, &font)?, room - INSIDE));
+            }
+            let step = (high / lines.iter().map(Vec::len).sum::<usize>().max(1) as f64).min(20.0);
+            if step >= self.letters("", &font)?.pitch() || size <= 6.0 {
+                break (font, lines, step);
+            }
+            size -= 0.5;
+        };
+        let mut y = f64::from(BELOW.0);
+        for ((mark, _), lines) in below.iter().zip(lines) {
+            if let Some((mark, color)) = mark {
+                self.marks.push(perio_marks::one(area(x, y + 3.0, 9.0, 9.0), *mark, *color));
+            }
+            for (at, line) in lines.iter().enumerate() {
+                let begin = if mark.is_some() || at > 0 { x + INSIDE } else { x };
+                self.text(line, &font, area(begin, y, 0.0, 0.0), Align::Left, Color::BLACK)?;
+                y += step;
+            }
         }
         Ok(())
     }
@@ -268,24 +324,50 @@ pub fn perio_page(exam: &PerioPage, fonts: &Fonts) -> Result<Page, PaperError> {
         drawing.text(letter, &Font::new("Arial", 15.0), corner, Align::Left, Color::BLACK)?;
     }
     for (at, text) in exam.heading.iter().enumerate() {
-        let (size, y) = if at == 0 { (15.0, 67) } else { (11.0, 72 + 20 * at as i32) };
+        let (mut size, y) = if at == 0 { (15.0, 67) } else { (11.0, 72 + 20 * at as i32) };
+        // Of a long name nothing is missing: there is one line for it.
+        while size > 6.0 && drawing.letters(text, &Font::new("Arial", size))?.wide(text) > 650.0 {
+            size -= 0.5;
+        }
         drawing.text(text, &Font::new("Arial", size), area(CHART.0.into(), y.into(), 650.0, 25.0), Align::Center, Color::BLACK)?;
     }
-    for (at, (mark, text)) in exam.below.iter().enumerate() {
-        let y = f64::from(860 + 20 * at as i32);
-        let x = f64::from(CHART.0);
-        if let Some((mark, color)) = mark {
-            drawing.marks.push(perio_marks::one(area(x, y + 3.0, 9.0, 9.0), *mark, *color));
-        }
-        let begin = if mark.is_some() { x + 12.0 } else { x };
-        drawing.text(text, &Font::new("Arial", 9.0), area(begin, y, 0.0, 0.0), Align::Left, Color::BLACK)?;
-    }
+    drawing.below(&exam.below)?;
     Ok(Page { width: 850.0, height: 1100.0, marks: drawing.marks })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fonts::Fonts;
+    use std::path::Path;
+
+    #[test]
+    fn a_long_list_of_teeth_goes_on_on_the_next_line_between_two_numbers() {
+        let fonts = Fonts::read(&[Path::new("/usr/share/fonts/truetype/liberation")]).expect("the folder with the fonts");
+        let list = (1..=32).map(|tooth| tooth.to_string()).collect::<Vec<_>>().join(",");
+        let long = format!("Teeth with Gingival Margin greater than or equal to 0 mm: {list}");
+        for count in [1, 7] {
+            let mut below: Vec<(Option<(PerioMark, Color)>, String)> = vec![(None, "Plaque Index: 0 %".into()); 4];
+            below.extend(vec![(None, long.clone()); count]);
+            let mut drawing = Drawing { fonts: &fonts, marks: Vec::new() };
+            drawing.below(&below).expect("the lines");
+            let lines: Vec<(f64, f64, f64, String)> = drawing
+                .marks
+                .iter()
+                .filter_map(
+                    |mark| if let Mark::Text { x, baseline, size, text, .. } = mark { Some((*x, *baseline, *size, text.clone())) } else { None },
+                )
+                .collect();
+            let font = Font::new("Arial", lines[0].2 * 0.72);
+            for (x, baseline, _, text) in &lines {
+                assert!(x + drawing.letters(text, &font).expect("Arial").wide(text) <= 801.0 && *baseline < 1085.0, "{text}");
+            }
+            let of_list: Vec<_> = lines[4..].iter().map(|line| line.3.as_str()).collect();
+            assert_eq!(of_list.concat(), long.repeat(count));
+            assert!(of_list.len() > count && of_list.iter().all(|line| line.ends_with(',') || line.ends_with("32")), "{of_list:?}");
+            assert!(lines.windows(2).all(|two| two[1].1 - two[0].1 >= lines[0].2), "no line stands on another one");
+        }
+    }
 
     /// The Windows app gives the chart a size of 602 by 681 for the print, and draws its lines one before the edge.
     #[test]

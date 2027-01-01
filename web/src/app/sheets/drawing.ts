@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A sheet that the API has filled, as it goes on paper: what can be drawn, and as what it is measured.
 import type { Schemas } from "../../api/types";
-import { type Content, type Growth, type Layout, linesCutOff } from "./measure";
-import { endsAtFoot } from "./room";
+import type { Content, Growth, Layout } from "./measure";
+import { isName, shorterNames, wholeOf } from "./whole";
 
-export type Filled = Pick<Schemas["SheetFilled"], "Sheet" | "Fields">;
+export type Filled = Pick<Schemas["SheetFilled"], "Sheet" | "Fields"> & {
+  /** The patient's, once somebody has agreed that texts are cut: then the first and middle names give way and never this one. */
+  lastName?: string;
+};
 export type SheetField = Schemas["SheetField"];
 
 export const isText = ({ FieldType }: SheetField): boolean =>
@@ -53,7 +56,10 @@ const onePage: readonly (string | undefined)[] = [
 /** Sheets of this kind are always one page and use all of it (`Sheets.SheetTypeIsSinglePage`). */
 export const isOnePageKind = (kind: string | undefined): boolean => onePage.includes(kind);
 
-const contentOf = (field: SheetField, { FontName, FontSize }: Filled["Sheet"]): Content | null => {
+const contentOf = (
+  field: SheetField,
+  { Sheet: { FontName, FontSize, SheetType }, lastName }: Filled,
+): Content | null => {
   if (isText(field))
     return {
       kind: "text",
@@ -64,17 +70,23 @@ const contentOf = (field: SheetField, { FontName, FontSize }: Filled["Sheet"]): 
         isBold: field.FontIsBold ?? false,
       },
       align: field.TextAlign ?? "Left",
+      whole: {
+        ...wholeOf(field, SheetType),
+        ...(lastName && isName(field) && { shorter: shorterNames(field.FieldValue ?? "", lastName) }),
+      },
     };
   if (field.FieldType === "Line" || field.FieldType === "Rectangle") return { kind: "line" };
   if (field.FieldType === "CheckBox" && field.FieldValue === "X") return { kind: "cross" };
   return field.FieldType === "Image" ? { kind: "picture" } : null;
 };
 
+const growths: readonly unknown[] = ["DownLocal", "DownGlobal", "FillDown"] satisfies Growth[];
 const growthOf = ({ GrowthBehavior }: SheetField): Growth =>
-  GrowthBehavior === "DownLocal" || GrowthBehavior === "DownGlobal" ? GrowthBehavior : "None";
+  growths.includes(GrowthBehavior) ? (GrowthBehavior as Growth) : "None";
 
 /** A filled sheet as it is measured (`pagesOf`). What shows nothing isn't in it, as on the web server's paper. */
-export function layoutOf({ Sheet, Fields }: Filled): Layout<SheetField> {
+export function layoutOf(filled: Filled): Layout<SheetField> {
+  const { Sheet, Fields } = filled;
   const { SheetType, Width = 850, Height = 1100, IsLandscape } = Sheet;
   return {
     width: IsLandscape ? Height : Width,
@@ -82,22 +94,9 @@ export function layoutOf({ Sheet, Fields }: Filled): Layout<SheetField> {
     isOnePage: isOnePageKind(SheetType),
     isLandscape: IsLandscape ?? false,
     fields: Fields.flatMap((field) => {
-      const content = contentOf(field, Sheet);
+      const content = contentOf(field, filled);
       const { XPos: x = 0, YPos: y = 0, Width: width = 0, Height: height = 0 } = field;
       return content ? [{ key: field, x, y, width, height, growth: growthOf(field), content }] : [];
     }),
   };
 }
-
-/** Texts that are longer than a place which doesn't grow. The browser's print has all of them. So has the web server's PDF, whose places grow then, but for labels and deposit slips. */
-export const longerThanPlace = (sheets: readonly Filled[]): readonly string[] => [
-  ...new Set(
-    sheets
-      .filter(({ Sheet }) => endsAtFoot(Sheet.SheetType))
-      .flatMap((sheet) =>
-        layoutOf(sheet).fields.flatMap((field) =>
-          field.content.kind === "text" && linesCutOff(field) > 0 ? [field.content.text] : [],
-        ),
-      ),
-  ),
-];

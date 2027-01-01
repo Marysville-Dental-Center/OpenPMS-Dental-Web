@@ -17,8 +17,9 @@ pub struct Typed {
     /// Its tables, as `fillSheet` gave them.
     #[serde(default)]
     grids: Value,
+    /// What was signed on it.
     #[serde(default)]
-    signatures: Vec<Drawn>,
+    pub signatures: Vec<Signing>,
 }
 
 #[derive(Deserialize)]
@@ -31,15 +32,39 @@ struct TypedField {
     field_value: String,
 }
 
-/// A signature by hand.
+/// A signature, by hand or by the button.
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
-struct Drawn {
+pub struct Signing {
     /// The place of its box among the fields.
     field: usize,
+    #[serde(default)]
     strokes: Vec<Vec<(f64, f64)>>,
+    #[serde(default)]
     box_width: f64,
+    #[serde(default)]
     box_height: f64,
+    /// By the button. Then it is written here who signs, and when.
+    #[serde(default)]
+    pub digital: bool,
+    /// When the button was pressed.
+    #[serde(default)]
+    pub digital_at: Option<String>,
+    /// The number of a person who has signed in beside the one who is signed in.
+    #[serde(default)]
+    pub signer_id: Option<String>,
+}
+
+/// Who has signed, as the API knows them. None of it comes from the page.
+#[derive(Clone, Debug, Default)]
+pub struct SignedBy {
+    pub user_num: i64,
+    pub user_name: String,
+    pub is_provider: bool,
+    /// Somebody who has signed in beside the one who is signed in.
+    pub is_other: bool,
+    /// What an electronic signature says, and when it was made.
+    pub digital: Option<(String, String)>,
 }
 
 impl FilledSheet {
@@ -49,8 +74,8 @@ impl FilledSheet {
         self.sheet.sheet_type == "ReferralLetter" && (has_table || self.has_tooth_chart())
     }
 
-    /// Takes what was typed, ticked, chosen, drawn and signed. `grids` are the tables as they were filled just now.
-    pub fn take(&mut self, typed: Typed, grids: &Value) -> Result<(), Refusal> {
+    /// Takes what was typed, ticked, chosen, drawn and signed. `grids` are the tables as they were filled just now, `people` those who signed, one for each signature.
+    pub fn take(&mut self, typed: Typed, grids: &Value, people: Vec<SignedBy>) -> Result<(), Refusal> {
         if !self.is_kept_as_pdf() {
             let title = "This sheet is saved first, and its paper is made of what is stored.";
             return Err(Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, "sheet_not_saved", title));
@@ -66,12 +91,27 @@ impl FilledSheet {
             return Err(refusal.with("Fields", Some(json!(changed))).with("Grids", Some(shown != *grids)));
         }
         let day = self.sheet.date_time_sheet.clone();
-        for Drawn { field: at, strokes, box_width, box_height } in signatures {
+        let bad = || Refusal::new(StatusCode::BAD_REQUEST, "bad_request", "A signature has no box, or is neither by hand nor electronic.");
+        for (Signing { field: at, strokes, box_width, box_height, .. }, by) in signatures.into_iter().zip(people) {
             let field = self.fields.get_mut(at).filter(|field| field.field_type.starts_with("SigBox") && field.sheet_field_num.is_none());
-            let field = field.ok_or_else(|| Refusal::new(StatusCode::BAD_REQUEST, "bad_request", "A signature has no box."))?;
+            let field = field.ok_or_else(bad)?;
+            let not_allowed = |title: &str| Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, "signature_not_allowed", title);
+            if field.is_sig_prov_restricted && !by.is_provider {
+                return Err(not_allowed("This signature box is restricted to providers, and who signs isn't linked to one."));
+            }
+            if by.digital.is_some() && !field.can_electronically_sign {
+                return Err(not_allowed("This signature box takes no electronic signature."));
+            }
+            let (text, at_time) = by.digital.map_or((None, day.clone()), |(text, at)| (Some(text), Some(at)));
+            if text.is_some() != strokes.is_empty() {
+                return Err(bad());
+            }
             // It has no number yet. Its place leads from the box to the signature.
             field.sheet_field_num = i64::try_from(at).ok();
-            field.date_time_sig.clone_from(&day);
+            field.date_time_sig = at_time;
+            // `SheetSignatureSigners.GetUserSignedToSave`.
+            let is_named = by.is_other && by.is_provider && (field.can_electronically_sign || field.is_sig_prov_restricted);
+            field.user_signed = is_named.then_some(by.user_num);
             self.signatures.push(Signature {
                 r#box: String::new(),
                 sheet_field_num: field.sheet_field_num,
@@ -80,8 +120,8 @@ impl FilledSheet {
                 strokes: Some(strokes),
                 box_width,
                 box_height,
-                text: None,
-                signed_by: None,
+                text,
+                signed_by: is_named.then_some(by.user_name),
                 is_typed_in_web_forms: false,
             });
         }
@@ -153,7 +193,7 @@ mod tests {
         }
         fields.extend_from_slice(more);
         let typed = json!({ "Fields": fields, "Grids": [], "Signatures": [{ "Field": 5, "Strokes": [[[1, 2], [30, 40]]], "BoxWidth": 300, "BoxHeight": 79 }] });
-        letter.take(serde_json::from_value(typed).expect("as the page sends it"), &json!([])).map_err(Refusal::told)?;
+        letter.take(serde_json::from_value(typed).expect("as the page sends it"), &json!([]), vec![SignedBy::default()]).map_err(Refusal::told)?;
         Ok(letter)
     }
 
@@ -178,6 +218,48 @@ mod tests {
         let mut other = letter();
         other.sheet.sheet_type = "Consent".into();
         let typed = serde_json::from_value(json!({ "Fields": [] })).expect("as the page sends it");
-        assert_eq!(other.take(typed, &json!([])).expect_err("it is kept as a sheet").told()["code"], "sheet_not_saved");
+        assert_eq!(other.take(typed, &json!([]), Vec::new()).expect_err("it is kept as a sheet").told()["code"], "sheet_not_saved");
+    }
+
+    /// The letter with this signature by this person: the text in the box, whose name stands below it and when, or the code of the refusal.
+    fn signed(rules: &Value, more: &Value, by: SignedBy) -> Result<[Option<String>; 3], Value> {
+        let mut letter = letter();
+        letter.fields[5].can_electronically_sign = rules["Electronic"] == true;
+        letter.fields[5].is_sig_prov_restricted = rules["Providers"] == true;
+        let fields: Vec<Value> = letter
+            .fields
+            .iter()
+            .map(|one| json!({ "FieldType": one.field_type, "FieldName": one.field_name, "FieldValue": one.field_value }))
+            .collect();
+        let mut signature = json!({ "Field": 5 });
+        signature.as_object_mut().expect("an object").extend(more.as_object().expect("members").clone());
+        let typed = json!({ "Fields": fields, "Grids": [], "Signatures": [signature] });
+        letter.take(serde_json::from_value(typed).expect("as the page sends it"), &json!([]), vec![by]).map_err(|no| no.told()["code"].clone())?;
+        let signature = letter.signatures.remove(0);
+        Ok([signature.text, signature.signed_by, letter.fields[5].date_time_sig.clone()])
+    }
+
+    #[test]
+    fn who_signs_is_written_here_and_a_box_takes_what_its_layout_allows() {
+        let by_hand = json!({ "Strokes": [[[1, 2], [30, 40]]], "BoxWidth": 300, "BoxHeight": 79 });
+        let button = json!({ "Digital": true });
+        let words = ("Digitally Signed by DOC- Muster, Maria".to_owned(), "2026-01-05T16:00:00-08:00".to_owned());
+        let doctor = SignedBy { user_num: 2, user_name: "anna".into(), is_provider: true, is_other: true, digital: None };
+        let by_button = SignedBy { digital: Some(words.clone()), ..doctor.clone() };
+        let (any, electronic, providers) = (json!({}), json!({ "Electronic": true }), json!({ "Providers": true }));
+
+        let [text, name, when] = signed(&electronic, &button, by_button.clone()).expect("a signature");
+        assert_eq!((text, name, when), (Some(words.0), Some("anna".into()), Some(words.1)));
+        let [text, name, when] = signed(&providers, &by_hand, doctor.clone()).expect("a signature");
+        assert_eq!((text, name.as_deref(), when.as_deref()), (None, Some("anna"), Some("2026-01-05T15:04:05-08:00")));
+        // Nobody is named who signs in their own session, or in a box that anybody may sign.
+        assert_eq!(signed(&electronic, &by_hand, SignedBy { is_other: false, ..doctor.clone() }).expect("a signature")[1], None);
+        assert_eq!(signed(&any, &by_hand, doctor.clone()).expect("a signature")[1], None);
+
+        let no = |rules: &Value, more: &Value, by: SignedBy| signed(rules, more, by).expect_err("a refusal");
+        assert_eq!(no(&any, &button, by_button.clone()), "signature_not_allowed");
+        assert_eq!(no(&providers, &by_hand, SignedBy { is_provider: false, ..doctor.clone() }), "signature_not_allowed");
+        assert_eq!(no(&electronic, &by_hand, by_button), "bad_request");
+        assert_eq!(no(&electronic, &button, doctor), "bad_request");
     }
 }

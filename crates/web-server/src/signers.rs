@@ -27,15 +27,16 @@ const HEADERS: [(&str, &str); 2] = [("openpms-sign-as", "openpms-signer"), ("ope
 /// Who signs. Once it is dropped, its session of the API is closed.
 pub struct Signer {
     id: String,
+    user: SignInUser,
     token: Arc<str>,
     _here: Sender<()>,
 }
 
 /// Keeps a second person's session beside this one, until they have signed, until it is ended, and for `life` at most. Gives the number for it.
-pub fn keep(session: &Arc<Session>, api: &Api, token: &str, life: Duration) -> Result<String, Refusal> {
+pub fn keep(session: &Arc<Session>, api: &Api, token: &str, user: SignInUser, life: Duration) -> Result<String, Refusal> {
     let (token, id): (Arc<str>, _) = (token.into(), crate::sessions::random::<8>());
     let (here, gone) = oneshot::channel();
-    let signer = Signer { id: id.clone(), token: Arc::clone(&token), _here: here };
+    let signer = Signer { id: id.clone(), user, token: Arc::clone(&token), _here: here };
     let kept = session.signers(|all| {
         if session.hand().is_some() {
             return Err(Refusal::in_hand());
@@ -70,6 +71,17 @@ fn too_many() -> Refusal {
     Refusal::new(StatusCode::CONFLICT, "too_many_signers", "Three other people have signed in for a signature already. Let one of them go first.")
 }
 
+fn ended() -> Refusal {
+    Refusal::new(StatusCode::FORBIDDEN, "signer_ended", "The sign-in of the person who signs has ended. They have to sign in once more.")
+}
+
+/// Who has this number: it, their token, and who they are.
+pub fn find(session: &Session, id: &[u8]) -> Result<(String, Arc<str>, SignInUser), Refusal> {
+    let found =
+        session.signers(|all| all.iter().find(|one| one.id.as_bytes() == id).map(|one| (one.id.clone(), Arc::clone(&one.token), one.user.clone())));
+    found.ok_or_else(ended)
+}
+
 /// Those whom the page names with a request: their numbers, and the headers for the API.
 pub fn named(session: &Session, headers: &HeaderMap, is_save: bool) -> Result<Vec<(String, &'static str, HeaderValue)>, Refusal> {
     let mut signers = Vec::new();
@@ -78,11 +90,7 @@ pub fn named(session: &Session, headers: &HeaderMap, is_save: bool) -> Result<Ve
         if !is_save {
             return Err(Refusal::new(StatusCode::BAD_REQUEST, "signer_not_taken", "Nobody signs what is only read."));
         }
-        let ended =
-            || Refusal::new(StatusCode::FORBIDDEN, "signer_ended", "The sign-in of the person who signs has ended. They have to sign in once more.");
-        let found =
-            session.signers(|all| all.iter().find(|one| one.id.as_bytes() == id.as_bytes()).map(|one| (one.id.clone(), Arc::clone(&one.token))));
-        let (id, token) = found.ok_or_else(ended)?;
+        let (id, token, _) = find(session, id.as_bytes())?;
         let mut value = HeaderValue::try_from(format!("Bearer {token}")).map_err(|_| ended())?;
         value.set_sensitive(true);
         signers.push((id, to_api, value));
@@ -98,7 +106,7 @@ async fn let_in(app: &App, session: &Arc<Session>, from: SocketAddr, user: SignI
     let computer = from.ip().to_string();
     // They sign and don't log on: the security log has the signature.
     let issued = app.api.open_session(&NewSession { user_num: user.user_num, how, computer: &computer, is_logged: false }).await?;
-    let id = keep(session, &app.api, &issued.access_token, LIFE)?;
+    let id = keep(session, &app.api, &issued.access_token, user.clone(), LIFE)?;
     Ok(noted(Json(json!({ "SignerId": id, "User": user })), "second sign in", Some(session)))
 }
 

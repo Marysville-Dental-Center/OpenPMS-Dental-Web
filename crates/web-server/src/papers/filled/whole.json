@@ -1,0 +1,298 @@
+[
+  {
+    "kind": "Rx",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "Sig",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "Directions (Sig)",
+      "smallest": 8,
+      "refuses": true,
+      "tails": true
+    }
+  },
+  {
+    "kind": "RxMulti",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "Sig2",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "Directions (Sig) 2",
+      "smallest": 8,
+      "refuses": true,
+      "tails": true
+    }
+  },
+  {
+    "kind": "RxMulti",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "Drug3",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "Drug 3",
+      "smallest": 8,
+      "refuses": true,
+      "tails": true
+    }
+  },
+  {
+    "kind": "Rx",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "Disp",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "Quantity (Disp)",
+      "smallest": 8,
+      "refuses": true,
+      "tails": true
+    }
+  },
+  {
+    "kind": "Rx",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "Refills",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "Refills",
+      "smallest": 8,
+      "refuses": true,
+      "tails": true
+    }
+  },
+  {
+    "kind": "RxInstruction",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "rxpat.PatientInstruction",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "rxpat.PatientInstruction",
+      "smallest": 8,
+      "refuses": true,
+      "tails": true
+    }
+  },
+  {
+    "kind": "Rx",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "pat.nameFL",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "pat.nameFL",
+      "smallest": 6,
+      "refuses": false,
+      "tails": true
+    }
+  },
+  {
+    "kind": "RxMulti",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "pat.nameFL4",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "pat.nameFL4",
+      "smallest": 6,
+      "refuses": false,
+      "tails": true
+    }
+  },
+  {
+    "kind": "RxInstruction",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "patient.Salutation",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "patient.Salutation",
+      "smallest": 6,
+      "refuses": false,
+      "tails": true
+    }
+  },
+  {
+    "kind": "Rx",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "prov.dEANum",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "prov.dEANum",
+      "smallest": 6,
+      "refuses": false,
+      "tails": true
+    }
+  },
+  {
+    "kind": "Rx",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "clinic.phone",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "clinic.phone",
+      "smallest": 6,
+      "refuses": false,
+      "tails": true
+    }
+  },
+  {
+    "kind": "RxInstruction",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "practice.Title",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "practice.Title",
+      "smallest": 6,
+      "refuses": false,
+      "tails": true
+    }
+  },
+  {
+    "kind": "Rx",
+    "field": {
+      "FieldType": "InputField",
+      "FieldName": "pat.nameFL",
+      "FieldValue": "Typed"
+    },
+    "whole": {
+      "name": "pat.nameFL",
+      "smallest": 8,
+      "refuses": true,
+      "tails": true
+    }
+  },
+  {
+    "kind": "Rx",
+    "field": {
+      "FieldType": "StaticText",
+      "FieldName": "Refills:",
+      "FieldValue": "Refills:"
+    },
+    "whole": {
+      "name": "“Refills:”",
+      "smallest": 8,
+      "refuses": true,
+      "tails": true
+    }
+  },
+  {
+    "kind": "Rx",
+    "field": {
+      "FieldType": "ComboBox",
+      "FieldName": "misc",
+      "FieldValue": "Chosen;One;Two"
+    },
+    "whole": {
+      "name": "“Chosen”",
+      "smallest": null,
+      "refuses": true,
+      "tails": true
+    }
+  },
+  {
+    "kind": "LabelPatient",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "nameFL",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "nameFL",
+      "smallest": null,
+      "refuses": false,
+      "tails": false
+    }
+  },
+  {
+    "kind": "Consent",
+    "field": {
+      "FieldType": "StaticText",
+      "FieldValue": "Made-up  words of a\nconsent that are longer than forty letters"
+    },
+    "whole": {
+      "name": "“Made-up words of a consent that are long…”",
+      "smallest": null,
+      "refuses": false,
+      "tails": false
+    }
+  },
+  {
+    "kind": "PatientForm",
+    "field": {
+      "FieldType": "InputField",
+      "FieldName": "misc",
+      "FieldValue": "Typed",
+      "ReportableName": "Hobbies"
+    },
+    "whole": {
+      "name": "Hobbies",
+      "smallest": null,
+      "refuses": false,
+      "tails": false
+    }
+  },
+  {
+    "kind": "PatientForm",
+    "field": {
+      "FieldType": "InputField",
+      "FieldName": "misc",
+      "FieldValue": "Typed",
+      "ReportableName": " ",
+      "UiLabelMobile": "Your job"
+    },
+    "whole": {
+      "name": "Your job",
+      "smallest": null,
+      "refuses": false,
+      "tails": false
+    }
+  },
+  {
+    "kind": "PatientForm",
+    "field": {
+      "FieldType": "InputField",
+      "FieldName": "misc",
+      "FieldValue": "Typed"
+    },
+    "whole": {
+      "name": "“Typed”",
+      "smallest": null,
+      "refuses": false,
+      "tails": false
+    }
+  },
+  {
+    "kind": "LabSlip",
+    "field": {
+      "FieldType": "OutputText",
+      "FieldName": "Sig",
+      "FieldValue": "Made-up words"
+    },
+    "whole": {
+      "name": "Directions (Sig)",
+      "smallest": null,
+      "refuses": false,
+      "tails": false
+    }
+  }
+]

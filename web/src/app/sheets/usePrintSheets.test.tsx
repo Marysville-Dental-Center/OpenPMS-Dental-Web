@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Before a sheet is printed that has more words than place, one is told which, and what its PDF does with them.
+// Before a sheet is printed that has more words than place, one is told which fields; a prescription that would lack a part isn't printed.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { AskProvider } from "../../ui/Dialog";
@@ -18,10 +18,10 @@ const text = (FieldValue: string, more: SheetField = {}): SheetField => ({
 const sheet = (...Fields: SheetField[]): Filled => ({ Sheet: { SheetType: "Consent" }, Fields });
 const long = "Made-up first line\nsecond line\nthird line";
 
-function Page({ one, onEnd }: { one: Filled; onEnd: (how: string) => void }) {
+function Page({ all, onEnd }: { all: readonly Filled[]; onEnd: (how: string) => void }) {
   const { put, paper } = usePrintSheets();
   const go = () =>
-    put([one]).then(
+    put(all).then(
       () => onEnd("printed"),
       (error: Error) => onEnd(error.message),
     );
@@ -35,34 +35,66 @@ function Page({ one, onEnd }: { one: Filled; onEnd: (how: string) => void }) {
   );
 }
 
-function open(one: Filled) {
+function open(...all: Filled[]) {
   const print = vi.fn(() => window.dispatchEvent(new Event("afterprint")));
   vi.stubGlobal("print", print);
   const ended: string[] = [];
   render(
     <AskProvider>
-      <Page one={one} onEnd={(how) => ended.push(how)} />
+      <Page all={all} onEnd={(how) => ended.push(how)} />
     </AskProvider>,
   );
   fireEvent.click(screen.getByRole("button", { name: "Go" }));
   return { print, ended };
 }
 
-test("a text that is longer than its place is named, and printed once somebody has said so", async () => {
-  const label = sheet(text(long));
-  const { print, ended } = open({ ...label, Sheet: { ...label.Sheet, SheetType: "LabelPatient" } });
-  const question = await screen.findByText(/“Made-up first line second line third line”/);
-  expect(question.textContent).toMatch(/the copy that is filed, ends there/);
+const label = (...fields: SheetField[]): Filled => ({ Sheet: { SheetType: "LabelPatient" }, Fields: fields });
+const rx = (...fields: SheetField[]): Filled => ({ Sheet: { SheetType: "Rx" }, Fields: fields });
+const output = (FieldName: string, FieldValue: string, more: SheetField = {}) =>
+  text(FieldValue, { FieldType: "OutputText", FieldName, ...more });
+
+test("a text that is longer than its place is named, and ends there once somebody has said so", async () => {
+  const { print, ended } = open(label(output("nameFL", long)), label(output("nameFL", long), text(long, { YPos: 50 })));
+  const question = await screen.findByText(/will be missing on paper/);
+  expect(question.textContent).toContain("nameFL (2 sheets), “Made-up first line second line third lin…” (1 sheet).");
   expect(print).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Print" }));
+  await waitFor(() => expect(ended).toEqual(["printed"]));
+  expect(print).toHaveBeenCalledTimes(1);
+});
+
+test("a prescription that would lack a part of what is prescribed isn't printed, and nobody is asked", async () => {
+  const { print, ended } = open(rx(output("Sig", long), output("pat.nameFL", long, { YPos: 50 })));
+  await waitFor(() => expect(ended).toHaveLength(1));
+  expect(ended[0]).toMatch(/^The prescription isn't printed.*into its field: Directions \(Sig\)\. Shorten/);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(print).not.toHaveBeenCalled();
+});
+
+test("of a long name on a prescription somebody is asked, and a text that fits when it is smaller is just printed", async () => {
+  const { ended } = open(
+    rx(output("pat.nameFL", long), output("Sig", "one\ntwo", { YPos: 50, FontSize: 11, Height: 27 })),
+  );
+  expect((await screen.findByText(/will be missing on paper/)).textContent).toContain("field: pat.nameFL.");
   fireEvent.click(screen.getByRole("button", { name: "Print" }));
   await waitFor(() => expect(ended).toEqual(["printed"]));
 });
 
-test("of a prescription it says that the place grows in a PDF", async () => {
-  const rx = sheet(text(long));
-  open({ ...rx, Sheet: { ...rx.Sheet, SheetType: "Rx" } });
-  const question = await screen.findByText(/“Made-up first line second line third line”/);
-  expect(question.textContent).toMatch(/the place grows, and what is below moves down/);
+test("of the patient's name the last one is never what is missing", async () => {
+  const fetched = vi.fn(async () => Response.json({ PatNum: 912, LName: "Papertrail-Longlastname" }));
+  vi.stubGlobal("fetch", fetched);
+  const name = "Dr. Maximiliana Wilhelmina Q Papertrail-Longlastname";
+  const one = label(output("nameFL", name, { Width: 165 }));
+  const { ended } = open({ ...one, Sheet: { ...one.Sheet, PatNum: 912 } });
+  const texts: (string | null)[] = [];
+  vi.stubGlobal("print", () => {
+    texts.push(...[...document.querySelectorAll("[data-paper] text")].map((line) => line.textContent));
+    window.dispatchEvent(new Event("afterprint"));
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Print" }));
+  await waitFor(() => expect(ended).toEqual(["printed"]));
+  expect(texts).toEqual(["M. Papertrail-Longlastname"]);
+  expect(fetched).toHaveBeenCalledTimes(1);
 });
 
 test("who cancels prints nothing", async () => {

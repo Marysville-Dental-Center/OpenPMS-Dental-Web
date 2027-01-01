@@ -3,9 +3,10 @@
 //!
 //! 1. From top to bottom each field that may grow is measured and moves others down ([`grow`]). In the same round a box for a signature that the end of a page
 //!    would cut moves to the next page, with all that is below it.
-//!    A text that must be whole ([`Content::Text`]) grows here too if its field would cut it.
 //! 2. Texts that reach over the end of a page are cut between two lines ([`cut`]).
-//! 3. Each page is drawn. Fields go on counting from the first page's top; a later page begins at the height of a page less both margins.
+//! 3. A text that has no room in its field now gets smaller if it may and has room then; any other is refused or named (`SheetTextFit`, [`make_fit`]). Nothing
+//!    moves any more for it.
+//! 4. Each page is drawn. Fields go on counting from the first page's top; a later page begins at the height of a page less both margins.
 //!
 //! The app's **PDF** of a sheet is not its **print**. `GraphicsHelper.DrawStringX` begins text at the field's edge and not a sixth of the
 //! font's size further right, sets lines 4 percent closer, and its grids have offsets of their own. This is the print, which is
@@ -16,7 +17,7 @@ use crate::{
     error::PaperError,
     fonts::Fonts,
     grid,
-    layout::{Align, Color, Content, Field, Font, Growth, Layout, MOST_PAGES, legend_font},
+    layout::{Align, Color, Content, Field, Font, Growth, Layout, MOST_PAGES, Whole, legend_font},
     text::{Letters, PAPER, SCREEN, TABS},
 };
 use std::{cmp::Ordering, collections::HashSet};
@@ -29,6 +30,10 @@ const PRINT_ROOM: f64 = 0.96;
 const CROSS: f64 = 1.6;
 /// More rounds than any text has pages. Only a font as high as a page would need more.
 const ROUNDS: usize = 1000;
+/// By how much a text gets smaller at a time, in points.
+const SMALLER: f64 = 0.5;
+/// What counting alone can make of a difference, as the Windows app allows it.
+const NEARLY: f64 = 0.1;
 
 /// What stays free on each page when there are several.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,8 +56,8 @@ pub fn pages(layout: &Layout, fonts: &Fonts) -> Result<Vec<Page>, PaperError> {
         sheet.cut()?;
     }
     sheet.layout.fields.sort_by(layers);
-    sheet.check_whole()?;
     let count = sheet.check_pages()?;
+    sheet.make_fit()?;
     let rows = sheet.rows()?;
     (0..count).map(|at| sheet.page(at, count, &rows)).collect()
 }
@@ -70,6 +75,18 @@ fn layers(a: &Field, b: &Field) -> Ordering {
         Content::ToothChartLegend { .. } => 7,
     };
     layer(a).cmp(&layer(b)).then(a.y.cmp(&b.y))
+}
+
+fn is_level_line(field: &Field) -> bool {
+    matches!(field.content, Content::Line(_)) && field.height == 0
+}
+
+/// `SheetTextDrawing.GetWidthToPrint`: up to 2 percent more than the field has, if the text then keeps a line that it would lose.
+fn width_to_print(letters: &Letters<'_>, text: &str, field: &Field) -> i32 {
+    let (width, text) = (field.width, text.trim_end());
+    let more = (f64::from(width) * 1.02).ceil() as i32;
+    let has_room = |width: i32| letters.reach(text, f64::from(width) * PRINT_LARGER).0 <= f64::from(field.height) * PRINT_LARGER;
+    if text.is_empty() || width <= 0 || field.height <= 0 || has_room(width) || !has_room(more) { width } else { more }
 }
 
 struct Sheet<'a> {
@@ -99,17 +116,13 @@ impl Sheet<'_> {
                 self.keep_whole(at);
                 continue;
             }
-            if self.layout.fields[at].growth == Growth::None && self.cuts(at)? {
-                self.layout.fields[at].growth = Growth::DownLocal;
-            }
             let field = &self.layout.fields[at];
             let growth = field.growth;
             if growth == Growth::None {
                 continue;
             }
-            let inside = self.inside();
             let (needed, may_vanish) = match &field.content {
-                Content::Text { .. } => (self.text_height(at, None)?, false),
+                Content::Text { text, font, .. } => (self.printed_height(text, font, field.width)?, false),
                 Content::Grid(grid) => (grid::height(grid, self.spot(field), self.fonts)?, grid.may_vanish),
                 _ => continue,
             };
@@ -120,62 +133,81 @@ impl Sheet<'_> {
                 continue;
             }
             self.layout.fields[at].height = needed;
-            let places: Vec<i32> = self.layout.fields.iter().map(|field| field.y).collect();
             match growth {
                 Growth::DownLocal => self.move_touched(at, printed - old),
                 Growth::DownGlobal if printed < old => self.move_up(at, old),
                 Growth::DownGlobal => self.move_below(at, printed - old),
-                Growth::None => {}
-            }
-            let Content::Text { whole: Some(what), .. } = &self.layout.fields[at].content else { continue };
-            // What it has moved off a paper that is one page would be missing too. So everything moves only as far as it has to, if that is enough.
-            let what = what.clone();
-            if self.layout.one_page && self.inside() < inside {
-                self.layout.fields.iter_mut().zip(places).for_each(|(field, y)| field.y = y);
-                self.make_room(at, printed);
-            }
-            if self.layout.one_page && self.inside() < inside {
-                return Err(PaperError::NoRoom(what));
+                Growth::None | Growth::FillDown => {}
             }
         }
         Ok(())
     }
 
-    /// How many fields end on the first page.
-    fn inside(&self) -> usize {
-        self.layout.fields.iter().filter(|field| field.y + field.height <= self.layout.height).count()
-    }
-
-    /// Whether a text that must be whole would be cut by its field.
-    fn cuts(&self, at: usize) -> Result<bool, PaperError> {
+    /// `SheetTextFit.IsCut`: whether a text that isn't to end without a word isn't on the paper to its end.
+    fn lacks(&self, at: usize) -> Result<bool, PaperError> {
         let field = &self.layout.fields[at];
-        let Content::Text { text, font, whole: Some(_), .. } = &field.content else { return Ok(false) };
+        let Content::Text { text, font, whole: Some(Whole { tails, .. }), .. } = &field.content else { return Ok(false) };
+        let text = text.trim_end();
+        // One of 1 by 1 is one that nobody is to see.
+        if text.is_empty() || field.width <= 0 || field.height <= 0 || field.width <= 2 && field.height <= 2 {
+            return Ok(false);
+        }
+        // On a paper that is always one page, what a field that grew has below its end is lost.
+        let page = if self.layout.one_page { self.layout.height - field.y } else { i32::MAX };
+        if page <= 0 {
+            return Ok(true);
+        }
         let letters = Letters::new(self.fonts.find_for(font, text)?, font, PAPER);
-        Ok(!letters.shows_all(text, f64::from(field.width) * PRINT_LARGER, f64::from(field.height) * PRINT_LARGER))
+        let (baseline, foot) = letters.reach(text, f64::from(width_to_print(&letters, text, field)) * PRINT_LARGER);
+        let needed = if *tails { f64::midpoint(baseline, foot) } else { baseline };
+        Ok(needed > (f64::from(field.height) * PRINT_LARGER).min(page.into()) + NEARLY)
     }
 
-    /// At the end every text that must be whole has to be there, on the paper.
-    fn check_whole(&self) -> Result<(), PaperError> {
-        for (at, field) in self.layout.fields.iter().enumerate() {
-            let Content::Text { text, font, align, whole: Some(what), .. } = &field.content else { continue };
-            if text.trim().is_empty() {
+    /// `SheetTextFit.MakeFit` and `SheetTextCutL.Ask`: sets smaller what may be and has room then. Refuses the paper, or names what is cut on it, unless somebody
+    /// has said that it may be.
+    fn make_fit(&mut self) -> Result<(), PaperError> {
+        let (mut refused, mut asked) = (Vec::new(), Vec::new());
+        for at in 0..self.layout.fields.len() {
+            let Content::Text { font, whole: Some(whole), .. } = &self.layout.fields[at].content else { continue };
+            let (own, whole) = (font.size, whole.clone());
+            if self.has_room(at, own, whole.smallest)? {
                 continue;
             }
-            let letters = Letters::new(self.fonts.find_for(font, text)?, font, PAPER);
-            let (wide, widest) = (f64::from(field.width) * PRINT_LARGER, letters.widest(text, f64::from(field.width) * PRINT_LARGER));
-            let right = match align {
-                Align::Center if wide > 0.0 => (wide + widest) / 2.0,
-                Align::Right => wide,
-                Align::Left | Align::Center => widest,
-            };
-            let is_outside = field.x < 0 || field.y < 0 || f64::from(field.x) + right > f64::from(self.layout.width);
-            // The eighth below its last line is no letter's.
-            let end = f64::from(field.y) + letters.height(text, wide, None) - letters.size / 8.0;
-            if is_outside || self.layout.one_page && end > f64::from(self.layout.height) || self.cuts(at)? {
-                return Err(PaperError::NoRoom(what.clone()));
+            for words in &whole.shorter {
+                set_text(&mut self.layout.fields[at], words);
+                if self.has_room(at, own, whole.smallest)? {
+                    break;
+                }
+            }
+            let names = if whole.refuses { &mut refused } else { &mut asked };
+            if !names.contains(&whole.name) {
+                names.push(whole.name);
             }
         }
-        Ok(())
+        if !refused.is_empty() {
+            return Err(PaperError::NoRoom(refused));
+        }
+        if asked.is_empty() || self.layout.may_cut { Ok(()) } else { Err(PaperError::Cut(asked)) }
+    }
+
+    /// Sets a text as much smaller as it has to be. Without room in any size that it may have it stays as large as the layout has it, as it is cut anyway.
+    fn has_room(&mut self, at: usize, own: f64, smallest: Option<f64>) -> Result<bool, PaperError> {
+        let mut size = own;
+        while self.lacks(at)? {
+            size -= SMALLER;
+            if smallest.is_none_or(|smallest| size < smallest) {
+                self.set_size(at, own);
+                return Ok(false);
+            }
+            self.set_size(at, size);
+        }
+        Ok(true)
+    }
+
+    fn set_size(&mut self, at: usize, size: f64) {
+        if let Content::Text { font, .. } = &mut self.layout.fields[at].content {
+            font.size = size;
+        }
     }
 
     /// A box for a signature goes to the next page if the end of its page would cut it. One that is higher than a page stays, and so does one on a paper that is
@@ -200,23 +232,17 @@ impl Sheet<'_> {
     }
 
     /// `GraphicsHelper.MeasureStringH`.
-    fn text_height(&self, at: usize, room: Option<i32>) -> Result<i32, PaperError> {
-        let field = &self.layout.fields[at];
-        let Content::Text { text, font, whole, .. } = &field.content else { return Ok(field.height) };
-        self.height_of(text, font, whole.is_some(), field.width, room)
+    fn text_height(&self, text: &str, font: &Font, width: i32, room: Option<i32>) -> Result<i32, PaperError> {
+        let letters = Letters::new(self.fonts.find_for(font, text)?, font, SCREEN);
+        Ok(letters.height(text, width.into(), room.map(f64::from)).floor() as i32)
     }
 
-    fn height_of(&self, text: &str, font: &Font, is_whole: bool, width: i32, room: Option<i32>) -> Result<i32, PaperError> {
-        let found = self.fonts.find_for(font, text)?;
-        let wide = f64::from(width);
-        let height = Letters::new(found, font, SCREEN).height(text, wide, room.map(f64::from)).floor() as i32;
-        // In print a field is a little narrower than its letters are larger, so now and then a text has one line more than was measured.
-        let printed = Letters::new(found, font, PAPER);
-        if !is_whole || height <= 0 || printed.shows_all(text, wide * PRINT_LARGER, f64::from(height) * PRINT_LARGER) {
-            return Ok(height);
-        }
-        let needed = (printed.height(text, wide * PRINT_LARGER, None) / PRINT_LARGER).ceil() as i32;
-        Ok(room.map_or(needed, |room| needed.min(room)).max(height))
+    /// The same for a field that grows. A printer sometimes needs a line more than was measured on the screen.
+    fn printed_height(&self, text: &str, font: &Font, width: i32) -> Result<i32, PaperError> {
+        let height = self.text_height(text, font, width, None)?;
+        let (baseline, foot) = Letters::new(self.fonts.find_for(font, text)?, font, PAPER).reach(text.trim_end(), f64::from(width) * PRINT_LARGER);
+        let is_enough = text.trim().is_empty() || baseline <= f64::from(height) * PRINT_LARGER;
+        Ok(if is_enough { height } else { (foot / PRINT_LARGER).ceil() as i32 })
     }
 
     /// `SheetUtil.MoveAllDownBelowThis`.
@@ -254,32 +280,6 @@ impl Sheet<'_> {
         }
         for other in moved {
             self.layout.fields[other].y += amount;
-        }
-    }
-
-    /// Moves what is below only so far that nothing stands on a field that has become so high, nor on what was moved for it. What stands side by side stays so. The
-    /// Windows app has no such way: it moves all by the whole growth, and counts that twice where it looks for what is in the way.
-    fn make_room(&mut self, at: usize, height: i32) {
-        let fields = &mut self.layout.fields;
-        let Field { x, y: top, width, .. } = fields[at];
-        // Left and right edge, and the foot.
-        let mut in_the_way = vec![(x, x + width, top + height)];
-        let mut below: Vec<(i32, usize)> =
-            fields.iter().enumerate().filter(|(other, field)| *other != at && field.y > top).map(|(other, field)| (field.y, other)).collect();
-        below.sort_unstable();
-        for beside in below.chunk_by(|one, other| one.0 == other.0) {
-            let down = |&(y, other): &(i32, usize)| {
-                let Field { x, width, .. } = fields[other];
-                in_the_way.iter().filter(|(left, right, _)| *left < x + width && x < *right).map(|(_, _, foot)| foot - y).max().unwrap_or(0)
-            };
-            let down = beside.iter().map(down).max().unwrap_or(0);
-            if down > 0 {
-                for (_, other) in beside {
-                    let field = &mut fields[*other];
-                    field.y += down;
-                    in_the_way.push((field.x, field.x + field.width, field.y + field.height));
-                }
-            }
         }
     }
 
@@ -362,11 +362,11 @@ impl Sheet<'_> {
 
     /// Cuts one text at the end of its page, or moves it to the next. Returns the field that has to be looked at again.
     fn cut_one(&mut self, at: usize) -> Result<Option<usize>, PaperError> {
-        let Content::Text { text, font, whole, .. } = self.layout.fields[at].content.clone() else { return Ok(None) };
+        let Content::Text { text, font, .. } = self.layout.fields[at].content.clone() else { return Ok(None) };
         let letters = Letters::new(self.fonts.find_for(&font, &text)?, &font, SCREEN);
         let page_end = self.page_end(self.layout.fields[at].y);
         let room = page_end - self.layout.fields[at].y;
-        let needed = self.text_height(at, Some(room))?;
+        let needed = self.text_height(&text, &font, self.layout.fields[at].width, Some(room))?;
         let field = &mut self.layout.fields[at];
         let growth = field.growth;
         let more = needed - field.height;
@@ -375,7 +375,7 @@ impl Sheet<'_> {
             match growth {
                 Growth::DownLocal => self.move_touched(at, more),
                 Growth::DownGlobal => self.move_below(at, more),
-                Growth::None => {}
+                Growth::None | Growth::FillDown => {}
             }
         }
         let Field { y, width, height, .. } = self.layout.fields[at];
@@ -396,7 +396,7 @@ impl Sheet<'_> {
         set_text(&mut self.layout.fields[at], &text[..kept]);
         self.layout.fields[at].height = needed;
         rest.y += needed;
-        rest.height = self.height_of(&text[kept..], &font, whole.is_some(), width, None)?;
+        rest.height = self.printed_height(&text[kept..], &font, width)?;
         // What is below was placed for one field of the old height; both together can be higher.
         let growth = rest.height + needed - height;
         rest.height -= growth;
@@ -414,13 +414,19 @@ impl Sheet<'_> {
         let Margins { top, bottom } = self.margins();
         let (width, height) = (f64::from(self.layout.width), f64::from(self.layout.height));
         let mut marks = Vec::new();
+        // A line without height just at the end of a page belongs to this one, over the white of the margin.
+        let mut last_lines = Vec::new();
         for (field, rows) in self.layout.fields.iter().zip(rows) {
-            let later = field.y >= above + self.layout.height - bottom && at < count - 1;
-            // A line has no height. One just at the end of a page would be on neither of the two, as in the Windows app; here the next page has it.
+            let foot = above + self.layout.height - bottom;
+            let is_last_line = is_level_line(field) && field.y == foot && at < count - 1;
+            let later = field.y >= foot && at < count - 1;
             let end = field.y + field.height - top;
-            let earlier = at > 0 && (end < above || end == above && field.height != 0);
+            let earlier = at > 0 && (end < above || end == above && (field.height != 0 || is_level_line(field)));
             if !later && !earlier {
                 self.draw(field, rows, above, &mut marks)?;
+            }
+            if is_last_line {
+                last_lines.push(field);
             }
         }
         // What reaches into the margins between two pages is covered.
@@ -429,6 +435,9 @@ impl Sheet<'_> {
         }
         if count > 1 {
             marks.push(Mark::Fill(Area { x: 0.0, y: height - f64::from(bottom), width, height: f64::from(bottom) }, Color::WHITE));
+        }
+        for line in last_lines {
+            self.draw(line, &[], above, &mut marks)?;
         }
         Ok(Page { width, height, marks })
     }
@@ -440,7 +449,8 @@ impl Sheet<'_> {
                 if !text.trim().is_empty() {
                     let letters = Letters::new(self.fonts.find_for(font, text)?, font, PAPER);
                     let larger = |length: i32| f64::from(length) * PRINT_LARGER;
-                    let room = Area { x: field.x.into(), y: y.into(), width: larger(field.width), height: larger(field.height) };
+                    let width = larger(width_to_print(&letters, text, field));
+                    let room = Area { x: field.x.into(), y: y.into(), width, height: larger(field.height) };
                     letters.draw(text, room, *align, TABS, *color, marks);
                 }
             }

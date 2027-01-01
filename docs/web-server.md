@@ -355,12 +355,27 @@ the places of the Windows app's print. Nothing is kept on the server.
   by `crates/pixels` first: PNG or JPEG, 16 million points at most for all of a paper. A patient's picture that is gone or damaged leaves a frame
   with "This picture is missing.", and so does any on a signed sheet, as in the Windows app since 1.0.4. A logo on a sheet that nobody has signed leaves its place empty. How many are missing stands in the header
   `Openpms-Missing-Pictures`, and the page says it above the paper. One that is there and can't be read is no missing one: then there is no paper, and the refusal says why.
+- **What a person has chosen** stands in the address: `Pictures=false` and `Cut=true`, for a deposit slip and for a sheet, stored or new. Neither happens by itself.
 - **Without its pictures** a claim, a deposit slip or a sheet is made with `Pictures=false` in the address. The page says so before, and a person chooses it; it never happens by itself.
 - **A stored sheet** is printed as it is stored. A signature is drawn with its day, and with the signer's name where a user signed. One that no longer fits what stands on the sheet is an empty box
   above these lines, as in the Windows app. Refused are a signature that the server doesn't give as it is drawn (before the version after 1.0.0, and a signature pad's at all times), 409 `sheet_deleted`, and 409 `sheet_filed` with the `DocNum` of the PDF that was made of it, which is then its paper.
-- **No text of a sheet ends without a word. This is a knowing difference from the Windows app,** where a field that doesn't grow cuts what has no room: the directions of a prescription, an allergy, a sentence of a consent.
-  If the field of the layout is too small, it grows and moves down what it meets. If then it or anything else would leave the paper, there is none: 422 `paper_no_room`, and its words name the field.
-  Labels and deposit slips are as the Windows app prints them.
+- **No text of a sheet ends without a word,** by the rule of the Windows app from 1.0.5 on. What becomes of a text that is too long for its field:
+
+  | | On a prescription (`Rx`, `RxMulti`, `RxInstruction`) | On any other sheet, labels and deposit slips too |
+  |---|---|---|
+  | A filled field whose name begins with `pat.`, `patient.`, `prov.`, `clinic.` or `practice.` | Set smaller by half a point at a time, not below 6 points. If it has no room even then it keeps its own size, and somebody is asked | Somebody is asked |
+  | Everything else: the drug, the directions, the quantity, refills, fixed and typed texts | The same, not below 8 points. If it has no room even then there is no paper: 422 `paper_no_room` | Somebody is asked |
+
+  Asking: 422 `paper_cut`, until the page sends `Cut=true`, because a person has agreed. Then the text ends at the foot of its field. Both answers name the texts in `Fields`, as the staff know them: "Directions (Sig) 2" is that of the
+  second prescription on a page, others have their name in the layout, and a text without one is named by its first 40 letters. A font that is smaller already stays. A field that grows does so first, and nothing moves for a text that is
+  set smaller; what then lies below the end of a paper that is always one page counts as cut. A text that misses its room by no more than 2 percent of the field's width is set that much wider. On a prescription half of the tails of its
+  last line's letters have to be there, elsewhere its feet are enough.
+
+  **A patient's last name is never what is missing.** Where the name has no room and somebody has agreed, its first and middle names give way: the preferred name goes, then initials stand for the others, then the first
+  initial alone, then the last name alone (`papers/filled/names.json`). This is a knowing difference from the Windows app.
+
+  The browser's print has the same rule ([the sheet editor](pages/sheet-editor.md)); `crates/paper/tests/cases.json` and
+  `crates/web-server/src/papers/filled/whole.json` hold both together.
 - **A claim form** has boxes of a fixed size, and the claim has to go out. So a text that is too long for its box is cut there, as in the Windows app, and the answer says so in the header `Openpms-Cut`:
   `[{ "ClaimNum": 71, "Fields": ["Remarks"] }]`. The page shows it above the paper, before anybody prints.
 - **The box for a signature is never cut** by the end of a page: it goes to the next one with all that is below it, signed or not, as in the Windows app.
@@ -371,6 +386,7 @@ the places of the Windows app's print. Nothing is kept on the server.
   app.
 - **The marks of a perio exam** have a shape each, as in the Windows app since 1.0.4: plaque a block, calculus two, bleeding a drop, suppuration a ring. So they are known on a print in gray too. The lines
   with the indexes below the chart have the same shapes before them and say what each means.
+- **The lists of teeth below the chart** go on on a second line where they have no room, broken between two numbers, and then stand closer. In the Windows app they run off the paper.
 - **The tooth chart of a treatment plan or of a referral letter** is drawn by the page, which sends it with the request as one more member of the body, `ToothChartPicture`: a PNG of at most 1 MB in Base64. The PDF's title then
   says that the page has drawn it. Its legend is drawn here. Without the picture the page sends `ShowToothChart` false in `TreatPlanShow`, and says that the paper has none.
 
@@ -396,13 +412,15 @@ into it comes from the page: `POST /app/papers/Sheets` with the members of `fill
 |---|---|
 | `Fields` | All fields in the order in which `fillSheet` gave them, each with `FieldType`, `FieldName` and `FieldValue` as it stands on the page; after them the lines that somebody has drawn on the letter (`Drawing`) |
 | `Grids` | The tables, as `fillSheet` gave them |
-| `Signatures` | Those by hand: `Field`, the place of the box in `Fields` from 0; `Strokes`, `BoxWidth`, `BoxHeight`. The day under it is the letter's. The value of a box itself stays empty |
+| `Signatures` | Each with `Field`, the place of the box in `Fields` from 0. By hand: `Strokes`, `BoxWidth`, `BoxHeight`; the day under it is the letter's. By the button: `Digital` `true`, and `DigitalAt`, when it was pressed (at most a day ago; now if nothing is said), so that the same letter drawn twice says the same. By [a second person](#a-second-person): `SignerId` too. The value of a box itself stays empty |
 
 - **The web server fills the letter once more** and takes from the page only what a person may change there, as in the Windows app: texts that aren't locked (`IsLocked`), check boxes, and lists with one
   of their own choices. Font, place and everything else are those of the layout.
 - **Anything else that differs, and there is no paper:** 409 `sheet_changed` with `Fields`, the places of those that differ, and `Grids`, whether the tables do. Never a text. The page opens the letter anew.
 - For any other sheet 422 `sheet_not_saved`: it is saved first and printed by its number.
-- **Not built yet:** an electronic signature on such a letter, and one by a person who signed in beside the first.
+- **Who signs is never the page's word.** The web server asks the API who the person is, and writes an electronic signature as the Windows app does: "Digitally Signed by DOC- Muster, Maria" (without a provider the user's name and number),
+  and the time on the practice's clock. Under a signature of a second person who is a provider stands "By:" with their name, as on a stored sheet. What the layout doesn't allow is refused: 422 `signature_not_allowed` (a box only for
+  providers, a box without the button), 403 `signer_ended`. The second person's sign-in goes on, as the letter may be drawn again until it is saved; the page ends it then.
 
 ### The chart on paper
 

@@ -41,7 +41,10 @@ version 2 or later, used here under version 3):
     (BottomCurPage) and GraphicsHelper.cs (DrawString, MeasureStringH), all in
     OpenPmsDentalBusiness/SheetFramework; Sheets.cs (CalculatePageCount) in
     OpenPmsDentalBusiness/Data Interface; SheetPrintingJob.cs in
-    OpenPmsDental/SheetFramework
+    OpenPmsDental/SheetFramework; and of the fork, AGPL-3.0-or-later, as of release
+    1.0.5: SheetTextFit.cs and SheetTextDrawing.cs (MeasurePrinted, GetWidthToPrint) in
+    OpenPmsDentalBusiness/SheetFramework, also for
+    crates/web-server/src/papers/filled/whole.rs and web/src/app/sheets/whole.ts
   - src/grid.rs: GridOD.cs in OpenPmsDentalBusiness/UI, and SheetDrawingJob.cs
     (DrawFieldGridHelper) in OpenPmsDentalBusiness/SheetFramework
   - src/claim.rs: FormClaimPrint.cs in OpenPmsDental/Forms

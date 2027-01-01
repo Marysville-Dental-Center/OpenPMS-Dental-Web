@@ -93,6 +93,8 @@ pub enum Growth {
     DownLocal,
     /// It grows and moves down everything that begins below its top.
     DownGlobal,
+    /// It grows and moves nothing: what is below stands on it. So is the word in an empty place of a sheet for several prescriptions.
+    FillDown,
 }
 
 /// A table column.
@@ -137,6 +139,22 @@ pub struct Grid {
     pub may_vanish: bool,
 }
 
+/// A text whose end is never missing without a word.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Whole {
+    /// What it is, for the person who prints: "Directions (Sig)".
+    pub name: String,
+    /// Where it has no room it is set smaller, down to so many points, if it has room then. None: it keeps its size.
+    pub smallest: Option<f64>,
+    /// Without room there is no paper ([`PaperError::NoRoom`]). Otherwise somebody is asked whether it may be cut ([`PaperError::Cut`]).
+    pub refuses: bool,
+    /// Half of the tails of its last line's letters have to be there. Otherwise its feet are enough, as everybody can read that.
+    pub tails: bool,
+    /// What stands there instead once somebody has agreed that it is cut, the first of these that has room: of a name, so that the last name is never what is
+    /// missing. None: its end is missing.
+    pub shorter: Vec<String>,
+}
+
 /// What a field shows.
 #[derive(Clone, Debug)]
 pub enum Content {
@@ -150,9 +168,8 @@ pub enum Content {
         align: Align,
         /// Its color.
         color: Color,
-        /// What it is, for the person who prints, if its end must never be missing: the field grows then, whatever the layout says, and without room for it
-        /// there is no paper. None: what has no room is cut off, as in the Windows app.
-        whole: Option<String>,
+        /// What becomes of it when its field has no room for all of it. None: it is cut off there, without a word.
+        whole: Option<Whole>,
     },
     /// A line from the field's upper left corner to its lower right one.
     Line(Color),
@@ -221,6 +238,8 @@ pub struct Layout {
     pub one_page: bool,
     /// It lies on its side. Its width and height are given as one reads it all the same; only the place of a signature on a later page needs this.
     pub landscape: bool,
+    /// Somebody was asked and wants the paper also where texts end at the foot of their fields ([`PaperError::Cut`]).
+    pub may_cut: bool,
     /// The fields, filled.
     pub fields: Vec<Field>,
 }

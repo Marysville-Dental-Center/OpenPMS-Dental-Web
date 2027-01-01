@@ -25,7 +25,8 @@ function expectSame(made: string, expected: string) {
 }
 
 test.each(readCases().map((one) => [one.name, one] as const))("as crates/paper: %s", (_, one) => {
-  const made = workedOut(one);
+  const { pages: made, refused, cut } = workedOut(one);
+  expect([refused, cut]).toEqual([one.refused ?? [], one.cut ?? []]);
   expect(made.map(({ length }) => length)).toEqual(one.pages.map(({ length }) => length));
   for (const [page, marks] of made.entries())
     for (const [at, mark] of marks.entries()) expectSame(mark, one.pages[page]?.[at] ?? "");

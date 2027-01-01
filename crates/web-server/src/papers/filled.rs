@@ -3,6 +3,7 @@
 //! sent.
 
 mod typed;
+mod whole;
 
 use super::{
     deposit::{cents, day, money},
@@ -10,9 +11,10 @@ use super::{
     unable,
 };
 use crate::refusal::Refusal;
-use paper::{Align, ClaimField, ClaimForm, Color, Column, Content, Field, Font, Grid, Growth, Layout, Row};
+use paper::{Align, ClaimField, ClaimForm, Color, Column, Content, Field, Font, Grid, Growth, Layout, Row, Whole};
 use serde::Deserialize;
-pub use typed::Typed;
+pub use typed::{SignedBy, Typed};
+use whole::whole_of;
 
 /// Pictures of forms that the Windows app doesn't draw either, as they are bought with the form printed on them (`ClaimFormItems.IsUnshippedBackground`).
 const PREPRINTED: [&str; 7] =
@@ -159,6 +161,8 @@ pub struct Sheet {
     #[serde(default)]
     pub font_name: String,
     #[serde(default)]
+    pub pat_num: Option<i64>,
+    #[serde(default)]
     pub clinic_num: Option<i64>,
     #[serde(default)]
     pub sheet_num: Option<i64>,
@@ -201,12 +205,24 @@ pub struct Filled {
     pub date_time_sig: Option<String>,
     #[serde(default)]
     pub user_signed: Option<i64>,
+    #[serde(default)]
+    pub reportable_name: String,
+    #[serde(default)]
+    pub ui_label_mobile: String,
     /// Of a layout: for which language the field is. Blank: for all that have none of their own.
     #[serde(default)]
     pub language: String,
+    /// Of a box for a signature: it takes an electronic one, and only providers sign there.
+    #[serde(default)]
+    pub can_electronically_sign: bool,
+    #[serde(default)]
+    pub is_sig_prov_restricted: bool,
     /// Nobody may change its text in the sheet.
     #[serde(default)]
     pub is_locked: bool,
+    /// Of a patient's name what may stand in its place where it has no room (`keep_last_name`).
+    #[serde(skip)]
+    pub shorter: Vec<String>,
     /// It is drawn for who sets up the layout.
     #[serde(skip)]
     pub is_preview: bool,
@@ -368,6 +384,18 @@ impl FilledSheet {
         self.has_special("toothChartLegend")
     }
 
+    /// Whose sheet it is, if it is a patient's.
+    pub fn patient(&self) -> Option<i64> {
+        self.sheet.pat_num.filter(|number| *number > 0)
+    }
+
+    /// Where the patient's name has no room, the first and middle names give way and never this one.
+    pub fn keep_last_name(&mut self, last: &str) {
+        for field in self.fields.iter_mut().filter(|field| whole::is_name(field)) {
+            field.shorter = whole::shorter(&field.field_value, last);
+        }
+    }
+
     pub fn kind(&self) -> &str {
         &self.sheet.sheet_type
     }
@@ -390,7 +418,8 @@ impl FilledSheet {
         self.sheet.clinic_num.unwrap_or(0)
     }
 
-    pub fn layout(self, pictures: &Pictures) -> Result<Layout, Refusal> {
+    /// `may_cut`: somebody was asked and wants it also where texts are cut.
+    pub fn layout(self, pictures: &Pictures, may_cut: bool) -> Result<Layout, Refusal> {
         let Self { sheet, fields, grids, mut treat_plan_grids, treat_plan_signatures, signatures } = self;
         // `Sheet.WidthPage` and `Sheet.HeightPage`.
         let (width, height) = if sheet.is_landscape { (sheet.height, sheet.width) } else { (sheet.width, sheet.height) };
@@ -437,7 +466,7 @@ impl FilledSheet {
             };
             drawn.extend(content.map(|content| field.at(content)));
         }
-        Ok(Layout { width, height, one_page, landscape: sheet.is_landscape, fields: drawn })
+        Ok(Layout { width, height, one_page, landscape: sheet.is_landscape, may_cut, fields: drawn })
     }
 }
 
@@ -537,25 +566,9 @@ impl Filled {
         }))
     }
 
-    /// What a text is, for the person who prints, if its end must never be missing without a word: the directions of a prescription, an allergy, a sentence of a
-    /// consent. That is every text but those of labels and deposit slips, which are as in the Windows app, and the names that a preview shows.
-    fn whole(&self, kind: &str) -> Option<String> {
-        if self.is_preview || kind.starts_with("Label") || kind == "DepositSlip" {
-            return None;
-        }
-        let what = match (self.field_type.as_str(), self.field_name.as_str()) {
-            // In a built-in layout it has its own words as a name.
-            ("StaticText", _) | (_, "" | "misc") => "a text of this sheet".into(),
-            (_, name) => match name.trim_end_matches(|c: char| c.is_ascii_digit()) {
-                "Drug" => "the drug".into(),
-                "Disp" => "the quantity".into(),
-                "Sig" => "the directions".into(),
-                "Refills" => "the refills".into(),
-                "labcase.Instructions" => "the instructions for the laboratory".into(),
-                _ => format!("the field \"{name}\""),
-            },
-        };
-        Some(what)
+    /// What becomes of a text that has no room. None: it is a name that a preview shows.
+    fn whole(&self, kind: &str) -> Option<Whole> {
+        (!self.is_preview).then(|| whole_of(self, kind))
     }
 
     /// The picture it names, if it is one that can be fetched.
@@ -601,6 +614,7 @@ impl Filled {
         let growth = match self.growth_behavior.as_str() {
             "DownLocal" => Growth::DownLocal,
             "DownGlobal" => Growth::DownGlobal,
+            "FillDown" => Growth::FillDown,
             _ => Growth::None,
         };
         Field { x: self.x_pos, y: self.y_pos, width: self.width, height: self.height, growth, content }

@@ -3,7 +3,7 @@
 // is expected.
 import { readFileSync } from "node:fs";
 import type { Align } from "./letters";
-import { type Content, type Growth, type Layout, type Page, type Placed, pagesOf } from "./measure";
+import { type Content, type Growth, type Layout, laidOut, type Page, type Placed, type Whole } from "./measure";
 
 interface Given {
   x: number;
@@ -17,6 +17,7 @@ interface Given {
   size?: number;
   bold?: boolean;
   align?: Align;
+  whole?: Whole;
   kind?: "line" | "emptyTable" | "signature";
 }
 export interface Case {
@@ -28,13 +29,18 @@ export interface Case {
   fields: readonly Given[];
   /** For each page its marks, each a line of words: "text X BASELINE SIZE whole: words", "line X Y X Y". */
   pages: readonly (readonly string[])[];
+  /** Texts without room: without these there is no paper, and no pages here. */
+  refused?: readonly string[];
+  /** And these are cut. */
+  cut?: readonly string[];
 }
 
 export const casesFile = "../crates/paper/tests/cases.json";
 export const readCases = (): readonly Case[] => JSON.parse(readFileSync(casesFile, "utf8")).cases;
 
-const contentOf = ({ text, font = "", size = 0, bold = false, align = "Left", kind }: Given): Content => {
-  if (text !== undefined) return { kind: "text", text, font: { family: font, size, isBold: bold }, align };
+const contentOf = ({ text, font = "", size = 0, bold = false, align = "Left", whole, kind }: Given): Content => {
+  if (text !== undefined)
+    return { kind: "text", text, font: { family: font, size, isBold: bold }, align, ...(whole && { whole }) };
   if (kind === "emptyTable") return { kind: "table", heightAt: () => 0, mayVanish: true };
   return { kind: kind === "signature" ? "signature" : "line" };
 };
@@ -72,4 +78,7 @@ const marksOf = ({ fields }: Page<Given["kind"]>): readonly string[] =>
         `text ${[one.x, one.baseline, letters?.size ?? 0].map(number).join(" ")} ${one.cut ? "cut" : "whole"}: ${one.text}`,
     );
   });
-export const workedOut = (one: Case): readonly (readonly string[])[] => pagesOf(layoutOf(one)).map(marksOf);
+export function workedOut(one: Case): Required<Pick<Case, "pages" | "refused" | "cut">> {
+  const { pages, refused, cut } = laidOut(layoutOf(one));
+  return refused.length > 0 ? { pages: [], refused, cut: [] } : { pages: pages.map(marksOf), refused, cut };
+}

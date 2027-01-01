@@ -8,7 +8,7 @@ import { useLists } from "../../../app/lists";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
-import { wordsOf } from "../../../app/sheets/room";
+import { words } from "../../../app/sheets/room";
 import { Button } from "../../../ui/Button";
 import { Facts } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
@@ -182,7 +182,6 @@ const beginning = (text: string) => {
 export function Texts({ whole: { SheetDef, Fields } }: { whole: Whole }) {
   const tools = useMeasure();
   if (!tools) return null;
-  const words = wordsOf(SheetDef.SheetType);
   const tooLong = tooLongIn(tools.measure, SheetDef, Fields);
   const fonts = unknownFontsIn(tools.letters, SheetDef, Fields);
   return (

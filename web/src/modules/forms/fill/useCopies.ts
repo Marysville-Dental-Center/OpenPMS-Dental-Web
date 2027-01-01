@@ -4,7 +4,7 @@
 import { useRef, useState } from "react";
 import { ApiError, currentSession } from "../../../api/client";
 import type { Operations } from "../../../api/types";
-import { readWholePaper } from "../../../app/files";
+import { useWholePaper } from "../../../app/files";
 import { useTell } from "../../../app/notice";
 import { troubleOf } from "../../../app/problems";
 import { isForThisTry, isInDoubt, mayBeDone, useSave } from "../../../app/saving";
@@ -44,6 +44,7 @@ export function useCopies() {
   const { save: upload } = useSave("uploadDocumentFile", { hasOwnRule: true });
   const { save: create } = useSave("createDocument", { hasOwnRule: true });
   const { save: discard } = useSave("discardDocumentFile", { hasOwnRule: true });
+  const readWholePaper = useWholePaper();
   const tell = useTell();
   const waiting = useRef<Work[]>([]);
   const isGoing = useRef(false);

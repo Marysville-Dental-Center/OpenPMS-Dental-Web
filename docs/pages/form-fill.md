@@ -124,6 +124,7 @@ patient's address never takes its place. A sheet that belongs to no patient can'
 - **The server couldn't draw or take it:** a bar says why, and waits for **Retry**. When the sheet is saved again meanwhile, the newer copy takes its place.
 - **No answer came:** a bar says so, and **Retry** sends the very same again, so no second copy comes of it. Nothing else sends it again. A refusal of that try alone, as when the server is away, leaves the bar there. Save
   waits for that before it goes back to Forms; closing the bar goes on without the copy.
+- A copy on which a part of a text would be missing is made only after somebody was asked. With Cancel there is none, and the page says so.
 - A sheet that was filed as a PDF gets none.
 
 ## In a patient's hands

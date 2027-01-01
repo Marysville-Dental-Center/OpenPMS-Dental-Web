@@ -198,6 +198,13 @@ export class Letters {
     return height === null ? needed : Math.min(needed, height);
   }
 
+  /** How far down a text reaches in a field of this width: where the letters of its last line stand, and where their tails end. */
+  reach(text: string, width: number): { baseline: number; foot: number } {
+    const lines = Math.max(1, this.lines(text, width, null, "word").length);
+    const baseline = (lines - 1) * this.pitch + this.ascent;
+    return { baseline, foot: baseline + this.descent };
+  }
+
   /** How much of a text fits into so many whole lines. */
   fitting(text: string, width: number, lines: number): number {
     // Half a line less, so that counting can't make one too many of it.

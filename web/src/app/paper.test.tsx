@@ -259,3 +259,22 @@ test("a picture that can't be drawn: a person chooses the paper without it, and 
     expect(trail().map(({ body }) => body)).toEqual([{ Kind: "Sheet", SheetNum: 77, Action: "Previewed" }]),
   );
 });
+
+test("texts that would be cut: a person is told which, chooses the paper all the same, and it says so", async () => {
+  const Fields = ["nameFL", "address"];
+  answerWith = ({ name }) =>
+    name.includes("Cut=true")
+      ? pdf()
+      : refusal(422, "paper_cut", { title: "A part of this text will be missing.", Fields });
+  show(sheet);
+  await screen.findByText("A part of this text will be missing.");
+  fireEvent.click(screen.getByRole("button", { name: "Show it anyway" }));
+  await shown("Consent");
+  screen.getByText("A part of this text is missing on this paper: nameFL, address.");
+  cleanup();
+  // What is prescribed is whole or there is no paper: nothing can be chosen.
+  answerWith = () => refusal(422, "paper_no_room", { title: "The prescription isn't made.", Fields });
+  show(sheet);
+  await screen.findByText("The prescription isn't made.");
+  expect(screen.queryByRole("button", { name: "Show it anyway" })).toBeNull();
+});

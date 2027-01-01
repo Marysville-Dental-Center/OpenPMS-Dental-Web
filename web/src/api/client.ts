@@ -465,33 +465,38 @@ export type ImageReason = Omit<NonNullable<Operations["getDocumentFile"]["Query"
 /** The most claims in one PDF. */
 export const mostClaims = 100;
 /** The papers that the web server draws from what the API has filled (docs/web-server.md, "Papers"). */
-/** `Pictures: false` only once a person has chosen it, where the server can't draw one of them. */
+/**
+ * `Pictures: false` only once a person has chosen it, where the server can't draw one of them. `Cut: true` only once a person has agreed that the texts which the
+ * server has named (`paper_cut`) end at the foot of their fields.
+ */
 export type Paper =
   /** One after the other in one PDF. */
   | { Claims: readonly number[]; Pictures?: boolean }
   | { Statement: number; Fresh?: boolean; IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }
-  | { Deposit: number; Pictures?: boolean }
+  | { Deposit: number; Pictures?: boolean; Cut?: boolean }
   | { PerioExam: number; Previous?: boolean; PreviousProbing?: boolean }
   /** An electronic form that is stored, with the questions that show with its answers. */
   | { EForm: number }
   /** The account of this patient by date of service, or of the whole family. `Details`: what is still open stands at each procedure too. */
   | { ServiceDates: number; Family: boolean; Details: boolean }
   /** A sheet that is stored, as it was filled and signed. */
-  | { StoredSheet: number; Pictures?: boolean }
+  | { StoredSheet: number; Pictures?: boolean; Cut?: boolean }
   /** A layout of the practice's, with the name of each field in its place. */
   /** `Language`: the fields of one language; without it those of the usual one. */
   | { SheetDef: number; Language?: string }
   /** A claim form of the practice's, with the name of each item in its place. */
   | { ClaimForm: number }
   /** A new sheet that nobody has typed into: what `fillSheet` takes. It can have a text of somebody's, so it goes in the body. */
-  | { Sheet: object }
+  | { Sheet: object; Cut?: boolean }
   /** The progress notes, or the day report for the hospital: the rows as the page shows them. The server reads them again and compares. */
   | { Chart: object };
 
 /** A paper as a PDF. Nothing is stored by it. */
 export async function readPaper(paper: Paper, options: Options = {}): Promise<Blob> {
   if ("Sheet" in paper)
-    return fileOf(await send("POST", "/app/papers/Sheets", paper.Sheet, options, session?.CsrfToken));
+    return fileOf(
+      await send("POST", `/app/papers/Sheets${paper.Cut ? "?Cut=true" : ""}`, paper.Sheet, options, session?.CsrfToken),
+    );
   if ("Chart" in paper)
     return (await send("POST", "/app/papers/Chart", paper.Chart, options, session?.CsrfToken)).blob();
   const query = new URLSearchParams();
@@ -507,11 +512,12 @@ export async function readPaper(paper: Paper, options: Options = {}): Promise<Bl
   } else if ("Statement" in paper) {
     const { Statement, ...choices } = paper;
     address = at("Statements", Statement, choices);
-  } else if ("Deposit" in paper) address = at("Deposits", paper.Deposit, { Pictures: paper.Pictures });
+  } else if ("Deposit" in paper) address = at("Deposits", paper.Deposit, { Pictures: paper.Pictures, Cut: paper.Cut });
   else if ("ServiceDates" in paper) {
     const { ServiceDates, ...choices } = paper;
     address = at("ServiceDates", ServiceDates, choices);
-  } else if ("StoredSheet" in paper) address = at("Sheets", paper.StoredSheet, { Pictures: paper.Pictures });
+  } else if ("StoredSheet" in paper)
+    address = at("Sheets", paper.StoredSheet, { Pictures: paper.Pictures, Cut: paper.Cut });
   else if ("EForm" in paper) address = at("EForms", paper.EForm, {});
   else if ("SheetDef" in paper) address = at("SheetDefs", paper.SheetDef, { Language: paper.Language });
   else if ("ClaimForm" in paper) address = at("ClaimForms", paper.ClaimForm, {});

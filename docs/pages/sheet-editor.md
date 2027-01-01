@@ -118,8 +118,9 @@ The rules, as `crates/paper` has them:
 - **Each line is drawn by itself** at the place that was worked out. The browser never breaks a text again. Only the field in which somebody types now is broken by the browser; when one leaves it, it is drawn as all others.
 - **A signature box** that the end of a page would cut goes to the next page, with everything below it. On a page that lies on its side it stands lower there than it has to, as the program counts the pages by the longer edge here. On a paper that is always one page it stays.
 
-**A knowing difference:** the browser's print cuts nothing off. A text that is too long for a place that doesn't grow goes on below it. In the web server's PDF its place grows and what is below moves down, but for labels and deposit slips, which end there as in the Windows app. A label with a long address is worth more with all of it.
-So that two papers of the same sheet never say different things without a word, the page tells it **before it prints**: which texts are longer than their place, and what a PDF does with them. Then one prints or cancels.
+- **A text without room** ends at the foot of its field, in the browser's print as in the web server's PDF and in the Windows app, and never without a word: [which texts are set smaller, refused or asked about](../web-server.md#papers)
+  is one rule (`whole.ts`, `laidOut` in `measure.ts`). The page asks **before it prints**, once for all sheets of a print, and names the fields.
+- **A line without height** just at the end of a page belongs to that page.
 
 **Why not one program for both?** `crates/paper` could run in the browser as WebAssembly. Then the page's rule for scripts (`script-src 'self'`) would have to allow it, every build would need the Rust tools, and the page would be larger by the fonts' reading. And asking the server for
 each letter that is typed would be slow. Two programs with the same cases are less to carry.

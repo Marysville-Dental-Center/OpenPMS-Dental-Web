@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The filled layouts as the printer gets them, each page on paper of its own. It is there only while the browser prints. Where each line of a text stands
 // comes from `measure.ts`, as on the web server's papers: the browser breaks nothing. A layout counts in hundredths of an inch.
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { fromArgb } from "../../ui/colors";
 import { matches } from "../font-measures.data";
@@ -32,8 +32,7 @@ export function SheetPaper({
     () =>
       sheets.flatMap((sheet) => {
         const layout = layoutOf(sheet);
-        // Here nothing is cut off: a label with a long address shows all of it, also below its place.
-        return pagesOf(layout, { spills: true }).map(({ fields }) => ({ ...layout, sheet: sheet.Sheet, fields }));
+        return pagesOf(layout).map(({ fields }) => ({ ...layout, sheet: sheet.Sheet, fields }));
       }),
     [sheets],
   );
@@ -80,8 +79,12 @@ export function SheetPaper({
 /** A postcard is a paper of its own, 7 by 5 inches. */
 const isCard = (width: number, height: number) => width === 700 && height === 500;
 
+/** Farther than any paper is wide: a cut line ends at the foot of its field only. */
+const far = 5000;
+
 function Drawn({ field }: { field: OnPage<SheetField> }) {
-  const { key, x, y, width, height, content, pieces, letters } = field;
+  const { key, x, y, width, height, content, pieces, letters, foot } = field;
+  const edge = useId();
   const color = colorOf(key);
   if (content.kind === "line") {
     const isFrame = key.FieldType === "Rectangle";
@@ -91,7 +94,7 @@ function Drawn({ field }: { field: OnPage<SheetField> }) {
   if (content.kind === "cross")
     return <path className={styles.cross} d={`M${x} ${y}l${width} ${height}M${x + width} ${y}l${-width} ${height}`} />;
   if (content.kind !== "text" || !letters) return null;
-  return pieces.map((piece, at) => (
+  const lines = pieces.map((piece, at) => (
     <text
       // biome-ignore lint/suspicious/noArrayIndexKey: they are drawn once
       key={at}
@@ -110,4 +113,14 @@ function Drawn({ field }: { field: OnPage<SheetField> }) {
       {piece.text}
     </text>
   ));
+  if (foot === null) return lines;
+  // Whoever prints has been asked: what has no room ends at the foot of its field.
+  return (
+    <>
+      <clipPath id={edge}>
+        <rect x={-far} y={y} width={2 * far} height={foot - y} />
+      </clipPath>
+      <g clipPath={`url(#${edge})`}>{lines}</g>
+    </>
+  );
 }

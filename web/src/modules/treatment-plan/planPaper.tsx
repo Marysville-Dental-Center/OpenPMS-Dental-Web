@@ -2,7 +2,7 @@
 // A plan on the practice's own layout, as the web server draws it: to look at, to print, and in Sign TP in the place of what is signed.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
-import { readWholePaper } from "../../app/files";
+import { useWholePaper } from "../../app/files";
 import { useTell } from "../../app/notice";
 import { useOpenPanel } from "../../app/panels";
 import { type PaperProps, PaperView } from "../../app/paper";
@@ -141,6 +141,7 @@ export function EmailPlanPanel({ body, onFile, onClose }: { body: Body; onFile: 
   const picture = usePlanPicture(body);
   const openPanel = useOpenPanel();
   const tell = useTell();
+  const readWholePaper = useWholePaper();
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   const text = JSON.stringify(body);
@@ -165,7 +166,7 @@ export function EmailPlanPanel({ body, onFile, onClose }: { body: Body; onFile: 
       if (!stop.signal.aborted) setError(fault);
     });
     return () => stop.abort();
-  }, [picture, text, attempt, openPanel, tell]);
+  }, [picture, text, attempt, openPanel, tell, readWholePaper]);
   const trouble = error ? troubleOf(error) : null;
   return (
     <Panel title="Email TP" isWide onClose={onClose}>

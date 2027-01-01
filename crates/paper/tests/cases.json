@@ -1528,7 +1528,7 @@
         }
       ],
       "height": 1100,
-      "name": "a line without height just at the end of a page is on the next one",
+      "name": "a line without height just at the end of a page belongs to that page",
       "pages": [
         [],
         [
@@ -1537,6 +1537,498 @@
         ]
       ],
       "width": 850
+    },
+    {
+      "name": "a prescription: directions are set smaller until they have room, a long name too",
+      "width": 550,
+      "height": 425,
+      "onePage": true,
+      "fields": [
+        {
+          "x": 90,
+          "y": 105,
+          "width": 150,
+          "height": 14,
+          "text": "Maximiliana Sampletonhaugh",
+          "font": "Microsoft Sans Serif",
+          "size": 8,
+          "whole": {
+            "name": "pat.nameFL",
+            "smallest": 6,
+            "refuses": false,
+            "tails": true
+          }
+        },
+        {
+          "x": 90,
+          "y": 205,
+          "width": 300,
+          "height": 14,
+          "text": "Made-up 500 mg tablets",
+          "font": "Microsoft Sans Serif",
+          "size": 8,
+          "whole": {
+            "name": "Drug",
+            "smallest": 8,
+            "refuses": true,
+            "tails": true
+          }
+        },
+        {
+          "x": 120,
+          "y": 247,
+          "width": 390,
+          "height": 50,
+          "text": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42",
+          "font": "Microsoft Sans Serif",
+          "size": 11,
+          "whole": {
+            "name": "Directions (Sig)",
+            "smallest": 8,
+            "refuses": true,
+            "tails": true
+          }
+        },
+        {
+          "x": 90,
+          "y": 299,
+          "width": 45,
+          "height": 14,
+          "text": "Refills:",
+          "font": "Microsoft Sans Serif",
+          "size": 8,
+          "whole": {
+            "name": "“Refills:”",
+            "smallest": 8,
+            "refuses": true,
+            "tails": true
+          }
+        }
+      ],
+      "pages": []
+    },
+    {
+      "name": "a prescription: directions that have no room at 8 points",
+      "width": 550,
+      "height": 425,
+      "onePage": true,
+      "fields": [
+        {
+          "x": 90,
+          "y": 105,
+          "width": 150,
+          "height": 14,
+          "text": "Maximiliana-Alexandrina Sampleton-Featherstonehaugh von Muster",
+          "font": "Microsoft Sans Serif",
+          "size": 8,
+          "whole": {
+            "name": "pat.nameFL",
+            "smallest": 6,
+            "refuses": false,
+            "tails": true
+          }
+        },
+        {
+          "x": 120,
+          "y": 247,
+          "width": 325,
+          "height": 28,
+          "text": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60",
+          "font": "Microsoft Sans Serif",
+          "size": 8,
+          "whole": {
+            "name": "Directions (Sig)",
+            "smallest": 8,
+            "refuses": true,
+            "tails": true
+          }
+        },
+        {
+          "x": 90,
+          "y": 282,
+          "width": 45,
+          "height": 14,
+          "text": "Refills:",
+          "font": "Microsoft Sans Serif",
+          "size": 8
+        }
+      ],
+      "pages": []
+    },
+    {
+      "name": "a prescription: a name that has no room at 6 points is as large as the layout has it",
+      "width": 550,
+      "height": 425,
+      "onePage": true,
+      "fields": [
+        {
+          "x": 90,
+          "y": 105,
+          "width": 150,
+          "height": 14,
+          "text": "Maximiliana-Alexandrina Sampleton-Featherstonehaugh von Muster",
+          "font": "Microsoft Sans Serif",
+          "size": 8,
+          "whole": {
+            "name": "pat.nameFL",
+            "smallest": 6,
+            "refuses": false,
+            "tails": true
+          }
+        },
+        {
+          "x": 120,
+          "y": 247,
+          "width": 390,
+          "height": 50,
+          "text": "Once a day",
+          "font": "Microsoft Sans Serif",
+          "size": 8,
+          "whole": {
+            "name": "Directions (Sig)",
+            "smallest": 8,
+            "refuses": true,
+            "tails": true
+          }
+        }
+      ],
+      "pages": []
+    },
+    {
+      "name": "a prescription: a font that is smaller already stays",
+      "width": 550,
+      "height": 425,
+      "onePage": true,
+      "fields": [
+        {
+          "x": 120,
+          "y": 247,
+          "width": 300,
+          "height": 11,
+          "text": "Once a day, and word1 word2 word3 word4",
+          "font": "Microsoft Sans Serif",
+          "size": 7,
+          "whole": {
+            "name": "Directions (Sig)",
+            "smallest": 8,
+            "refuses": true,
+            "tails": true
+          }
+        }
+      ],
+      "pages": []
+    },
+    {
+      "name": "a prescription: directions that grow over the end of the only page are set smaller",
+      "width": 550,
+      "height": 425,
+      "onePage": true,
+      "fields": [
+        {
+          "x": 50,
+          "y": 20,
+          "width": 300,
+          "height": 14,
+          "text": "Above",
+          "font": "Microsoft Sans Serif",
+          "size": 8
+        },
+        {
+          "x": 50,
+          "y": 300,
+          "width": 300,
+          "height": 20,
+          "text": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70",
+          "font": "Microsoft Sans Serif",
+          "size": 11,
+          "growth": "DownLocal",
+          "whole": {
+            "name": "Directions (Sig)",
+            "smallest": 8,
+            "refuses": true,
+            "tails": true
+          }
+        }
+      ],
+      "pages": []
+    },
+    {
+      "name": "a prescription: what grows moves another text off the only page",
+      "width": 550,
+      "height": 425,
+      "onePage": true,
+      "fields": [
+        {
+          "x": 50,
+          "y": 300,
+          "width": 300,
+          "height": 20,
+          "text": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60",
+          "font": "Microsoft Sans Serif",
+          "size": 8,
+          "growth": "DownLocal",
+          "whole": {
+            "name": "Directions (Sig)",
+            "smallest": 8,
+            "refuses": true,
+            "tails": true
+          }
+        },
+        {
+          "x": 50,
+          "y": 380,
+          "width": 300,
+          "height": 14,
+          "text": "Dr. Example",
+          "font": "Microsoft Sans Serif",
+          "size": 8,
+          "whole": {
+            "name": "prov.nameFL",
+            "smallest": 6,
+            "refuses": false,
+            "tails": true
+          }
+        }
+      ],
+      "pages": []
+    },
+    {
+      "name": "a prescription: half of the tails have to be there",
+      "width": 550,
+      "height": 425,
+      "onePage": true,
+      "fields": [
+        {
+          "x": 50,
+          "y": 50,
+          "width": 300,
+          "height": 11,
+          "text": "a gray pygmy",
+          "font": "Arial",
+          "size": 9,
+          "whole": {
+            "name": "Drug",
+            "smallest": 8,
+            "refuses": true,
+            "tails": true
+          }
+        },
+        {
+          "x": 50,
+          "y": 100,
+          "width": 300,
+          "height": 11,
+          "text": "a gray pygmy",
+          "font": "Arial",
+          "size": 8,
+          "whole": {
+            "name": "Drug",
+            "smallest": 8,
+            "refuses": true,
+            "tails": true
+          }
+        }
+      ],
+      "pages": []
+    },
+    {
+      "name": "another sheet: a text that is cut is named, and the tails alone aren't missed",
+      "width": 850,
+      "height": 1100,
+      "fields": [
+        {
+          "x": 50,
+          "y": 50,
+          "width": 300,
+          "height": 15,
+          "text": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30",
+          "font": "Arial",
+          "size": 9,
+          "whole": {
+            "name": "nameFL",
+            "smallest": null,
+            "refuses": false,
+            "tails": false
+          }
+        },
+        {
+          "x": 50,
+          "y": 100,
+          "width": 300,
+          "height": 11,
+          "text": "a gray pygmy",
+          "font": "Arial",
+          "size": 9,
+          "whole": {
+            "name": "city",
+            "smallest": null,
+            "refuses": false,
+            "tails": false
+          }
+        }
+      ],
+      "pages": []
+    },
+    {
+      "name": "up to 2 percent wider, where a line would be lost otherwise",
+      "width": 850,
+      "height": 1100,
+      "fields": [
+        {
+          "x": 50,
+          "y": 50,
+          "width": 98,
+          "height": 14,
+          "text": "Made-up heading:",
+          "font": "Arial",
+          "size": 9,
+          "whole": {
+            "name": "nameFL",
+            "smallest": null,
+            "refuses": false,
+            "tails": false
+          }
+        },
+        {
+          "x": 50,
+          "y": 100,
+          "width": 97,
+          "height": 14,
+          "text": "Made-up heading:",
+          "font": "Arial",
+          "size": 9,
+          "whole": {
+            "name": "nameFL",
+            "smallest": null,
+            "refuses": false,
+            "tails": false
+          }
+        },
+        {
+          "x": 50,
+          "y": 150,
+          "width": 92,
+          "height": 14,
+          "text": "Made-up heading:",
+          "font": "Arial",
+          "size": 9,
+          "whole": {
+            "name": "nameFL",
+            "smallest": null,
+            "refuses": false,
+            "tails": false
+          }
+        }
+      ],
+      "pages": []
+    },
+    {
+      "name": "a name that has no room: the first and middle names give way, never the last one",
+      "width": 550,
+      "height": 425,
+      "onePage": true,
+      "fields": [
+        {
+          "x": 90,
+          "y": 105,
+          "width": 150,
+          "height": 14,
+          "font": "Microsoft Sans Serif",
+          "size": 8,
+          "text": "Maximiliana Wilhelmina Q Papertrail-Longlastname-Hyphenated",
+          "whole": {
+            "name": "pat.nameFL",
+            "smallest": 6,
+            "refuses": false,
+            "tails": true,
+            "shorter": [
+              "M. W. Q Papertrail-Longlastname-Hyphenated",
+              "M. Papertrail-Longlastname-Hyphenated",
+              "Papertrail-Longlastname-Hyphenated"
+            ]
+          }
+        },
+        {
+          "x": 90,
+          "y": 130,
+          "width": 210,
+          "height": 14,
+          "font": "Microsoft Sans Serif",
+          "size": 8,
+          "text": "Maximiliana Wilhelmina Q Papertrail-Longlastname-Hyphenated",
+          "whole": {
+            "name": "nameFL",
+            "smallest": null,
+            "refuses": false,
+            "tails": false,
+            "shorter": [
+              "M. W. Q Papertrail-Longlastname-Hyphenated",
+              "M. Papertrail-Longlastname-Hyphenated",
+              "Papertrail-Longlastname-Hyphenated"
+            ]
+          }
+        },
+        {
+          "x": 90,
+          "y": 160,
+          "width": 100,
+          "height": 14,
+          "font": "Microsoft Sans Serif",
+          "size": 8,
+          "text": "Maximiliana Wilhelmina Q Papertrail-Longlastname-Hyphenated",
+          "whole": {
+            "name": "a name without any room",
+            "smallest": 6,
+            "refuses": false,
+            "tails": true,
+            "shorter": [
+              "M. W. Q Papertrail-Longlastname-Hyphenated",
+              "M. Papertrail-Longlastname-Hyphenated",
+              "Papertrail-Longlastname-Hyphenated"
+            ]
+          }
+        }
+      ],
+      "pages": []
+    },
+    {
+      "name": "a word that fills its place downward is as large as it is, and moves nothing",
+      "width": 1100,
+      "height": 850,
+      "fields": [
+        {
+          "x": 639,
+          "y": 205,
+          "width": 300,
+          "height": 14,
+          "text": "VOID",
+          "font": "Microsoft Sans Serif",
+          "size": 50,
+          "growth": "FillDown",
+          "whole": {
+            "name": "Drug 2",
+            "smallest": 8,
+            "refuses": true,
+            "tails": true
+          }
+        },
+        {
+          "x": 639,
+          "y": 226,
+          "width": 35,
+          "height": 14,
+          "text": "Disp:",
+          "font": "Microsoft Sans Serif",
+          "size": 8,
+          "whole": {
+            "name": "“Disp:”",
+            "smallest": 8,
+            "refuses": true,
+            "tails": true
+          }
+        }
+      ],
+      "pages": []
     }
   ]
 }
