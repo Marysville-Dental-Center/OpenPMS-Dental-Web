@@ -1326,7 +1326,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 4. In both programs: 0.
+New features written down: 5. In both programs: 0.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
