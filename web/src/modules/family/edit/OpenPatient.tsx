@@ -14,6 +14,7 @@ import { NotAuthorized, useLock } from "../lock";
 import { definitions, noBillingTypes } from "./choices";
 import { EditPatient, type Shell, type ShellProps } from "./EditPatient";
 import { type EditLists, editListNames } from "./lists";
+import { useOwnClinics } from "./own-clinics";
 import type { SectionName } from "./sections";
 import { type Opened, useFamilyScreen } from "./usePatientForm";
 
@@ -31,10 +32,10 @@ interface Given {
   onSaved: (PatNum: number) => void;
 }
 
-const bodyOf = (who: Exclude<Who, { PatNum: number }>): Operations["startPatient"]["Body"] => {
+const bodyOf = (who: Exclude<Who, { PatNum: number }>, worksIn: number): Operations["startPatient"]["Body"] => {
   if ("JoinPatNum" in who) return { From: "FamilyModule", JoinPatNum: who.JoinPatNum };
   const { isNew, ...typed } = who;
-  return { From: "SelectPatient", ...typed };
+  return { From: "SelectPatient", ...(worksIn && { ClinicNum: worksIn }), ...typed };
 };
 
 export function OpenPatient({ who, ...given }: Given & { who: Who }) {
@@ -138,6 +139,7 @@ function Started({ who, ...shared }: Shared & { who: Exclude<Who, { PatNum: numb
   const start = useSave("startPatient");
   const cancel = useSave("cancelNewPatient");
   const familyScreen = useFamilyScreen();
+  const { worksIn } = useOwnClinics();
   const [PatNum, setPatNum] = useState<number>();
   const [error, setError] = useState<unknown>();
   const now = useRef({ isHere: false, isStarted: false, PatNum: 0, isSaved: false });
@@ -145,7 +147,7 @@ function Started({ who, ...shared }: Shared & { who: Exclude<Who, { PatNum: numb
     const state = now.current;
     state.isStarted = true;
     setError(undefined);
-    const made = await start.save({ Body: bodyOf(who) });
+    const made = await start.save({ Body: bodyOf(who, worksIn) });
     if (!made.ok) {
       state.isStarted = false;
       setError(made.error);

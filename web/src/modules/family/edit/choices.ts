@@ -131,8 +131,13 @@ export const providers = (lists: EditLists, ClinicNum: number, now: number): rea
       text: [one.LName, one.FName].filter(Boolean).join(", ") + (one.IsHidden ? " (hidden)" : ""),
     }));
 
-export const clinics = ({ Clinics }: EditLists, now: number): readonly Choice<number>[] =>
-  Clinics.filter((one) => !one.IsHidden || one.ClinicNum === now)
+/** The patient's own stays among them, whoever looks. */
+export const clinics = (
+  { Clinics }: EditLists,
+  now: number,
+  mayChoose: (ClinicNum: number) => boolean,
+): readonly Choice<number>[] =>
+  Clinics.filter((one) => (!one.IsHidden && mayChoose(one.ClinicNum)) || one.ClinicNum === now)
     .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
     .map((one) => ({ value: one.ClinicNum, text: one.Abbr }));
 

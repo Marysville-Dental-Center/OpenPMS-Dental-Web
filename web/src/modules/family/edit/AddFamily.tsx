@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Add family: up to five at once, what they share, and up to two insurances. Nothing is made before Save.
 import { type ReactNode, useMemo, useRef, useState } from "react";
-import { useApi } from "../../../app/data";
 import type { ListRows } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
@@ -36,6 +35,7 @@ import styles from "./Edit.module.css";
 import { Suggestions } from "./EditField";
 import { troubleText } from "./form";
 import { type EditLists, isOn, regionOf } from "./lists";
+import { useOwnClinics } from "./own-clinics";
 import { inLines } from "./said";
 import { missingQuestion } from "./steps";
 import { leaveSsn, typed } from "./typing";
@@ -75,7 +75,7 @@ export function AddFamily({
   const ask = useAsk();
   const tell = useTell();
   const { missing } = useRights();
-  const worksIn = useApi("getAuthMe", {}).data?.data.Device?.ClinicNum ?? 0;
+  const { worksIn } = useOwnClinics();
   const [first] = useState(() => newFamily(worksIn, lists));
   const [family, setFamily] = useState(first);
   const [count, setCount] = useState(atFirst);
@@ -327,6 +327,7 @@ function LineFields({ family, lists, change, tiesOf, line, at }: Shared & { line
 function BillingFields({ family, lists, change, tiesOf, line, at }: Shared & { line: Line; at: number }) {
   const put = (changes: Partial<Line>) => change(changeLine(family, at, changes, lists));
   const hasToChoose = isOn(lists, "PriProvDefaultToSelectProv");
+  const { mayChoose } = useOwnClinics();
   return (
     <>
       <PickField
@@ -360,7 +361,7 @@ function BillingFields({ family, lists, change, tiesOf, line, at }: Shared & { l
           value={line.ClinicNum || null}
           none="Unassigned"
           canBeNone
-          choices={clinics(lists, line.ClinicNum)}
+          choices={clinics(lists, line.ClinicNum, mayChoose)}
           onChange={(ClinicNum) => put({ ClinicNum: ClinicNum ?? 0 })}
           {...tiesOf("line", "ClinicNum", at)}
         />

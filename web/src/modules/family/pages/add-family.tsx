@@ -13,11 +13,13 @@ import { AddFamily } from "../edit/AddFamily";
 import { definitions, noBillingTypes } from "../edit/choices";
 import styles from "../edit/Edit.module.css";
 import { editListNames } from "../edit/lists";
+import { NotAuthorized, useLock } from "../lock";
 
 export default function AddFamilyPage() {
   const router = useRouter();
   const { PatNum } = usePatient();
   const { lists, error, refetch } = useLists(...editListNames, "Carriers");
+  const lock = useLock("PatientEdit");
   const [saved, setSaved] = useState<{ guarantor: number; wantsComm: boolean }>();
   const openPanel = useOpenPanel();
   // Not before the form is gone, or it would ask whether to leave it.
@@ -36,7 +38,7 @@ export default function AddFamilyPage() {
   // The frame asks about what isn't saved, as for every way out of a page.
   const cancel = () => router.history.push((PatNum && addressFor("family", "", PatNum)) || "/");
   const hasBillingTypes = lists && definitions(lists, "BillingTypes", 0).length > 0;
-  if (lists && hasBillingTypes && !saved)
+  if (lists && hasBillingTypes && !saved && lock === "")
     return (
       <AddFamily
         lists={lists}
@@ -48,7 +50,9 @@ export default function AddFamilyPage() {
   return (
     <div className={styles.page}>
       <PageHead title="Add family" />
-      {lists && !hasBillingTypes ? (
+      {lock ? (
+        <NotAuthorized lock={lock} />
+      ) : lists && !hasBillingTypes ? (
         <Failed title="No family can be added now.">
           <p>{noBillingTypes}</p>
         </Failed>

@@ -36,6 +36,7 @@ import { type Draft, type Field, showDayTime } from "./draft";
 import styles from "./Edit.module.css";
 import { type Form, tiesOf, troubleText } from "./form";
 import { isOn } from "./lists";
+import { useOwnClinics } from "./own-clinics";
 import { Races } from "./Races";
 import { isSsnHidden } from "./sections";
 import { leaveSsn, typed } from "./typing";
@@ -81,6 +82,7 @@ export function EditField({
 
 function Control({ form, field, label }: { form: Form; field: Field; label: string }) {
   const { now, before, lists, region, change } = form;
+  const { mayChoose } = useOwnClinics();
   const ties = tiesOf(form, field);
   // Who may press View beside the field needs no words about it.
   const canView = !form.locks[field]?.needs;
@@ -198,7 +200,7 @@ function Control({ form, field, label }: { form: Form; field: Field; label: stri
     case "FeeSched":
       return row(field, feeSchedules(lists, now.FeeSched));
     case "ClinicNum":
-      return row(field, clinics(lists, now.ClinicNum), "Unassigned");
+      return row(field, clinics(lists, now.ClinicNum, mayChoose), "Unassigned");
     case "SpecialtyDefNum":
       return row(field, definitions(lists, "ClinicSpecialty", now.SpecialtyDefNum), "Unspecified");
     case "ResponsParty":

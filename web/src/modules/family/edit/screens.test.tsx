@@ -36,11 +36,14 @@ const given = {
     { ZipCodeNum: 1, ZipCodeDigits: "97000", City: "Sampletown", State: "OR", IsFrequent: true },
     { ZipCodeNum: 2, ZipCodeDigits: "97002", City: "Demo Falls", State: "OR" },
     { ZipCodeNum: 3, ZipCodeDigits: "97002", City: "Muster Creek", State: "OR" },
+    { ZipCodeNum: 5, ZipCodeDigits: "97003", City: "", State: "OR" },
+    { ZipCodeNum: 6, ZipCodeDigits: "97003", City: "Demo Falls", State: "" },
   ],
   Carriers: [{ CarrierNum: 7, CarrierName: "Sample Insurance", Phone: "(503)555-0119" }],
 } as const;
 let rows: ReturnType<typeof rowsOf>;
 let granted: string[];
+let own: Schemas["AuthMe"]["Clinics"];
 let window912: Schemas["PatientEditWindow"];
 let etag: string;
 let asked: { name: string; body?: Record<string, unknown>; headers: Headers }[] = [];
@@ -72,7 +75,8 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
   if (other) return other(say);
   if (name === "GET /app/session") return say(200, session);
   if (name === "GET /capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
-  if (name === "GET /auth/me") return say(200, { Permissions: granted.map((PermType) => ({ PermType })) });
+  if (name === "GET /auth/me")
+    return say(200, { Permissions: granted.map((PermType) => ({ PermType })), Clinics: own, Device: null });
   if (name === "GET /referencedata")
     return say(200, {
       Items: (url.searchParams.get("Lists") ?? "")
@@ -99,6 +103,7 @@ beforeEach(() => {
   asked = [];
   others = {};
   rows = rowsOf(given);
+  own = { Enabled: false, IsRestricted: false, ClinicNums: [], DefaultClinicNum: null };
   granted = ["FamilyModule", "PatientEdit", "PatientBillingEdit", "PatPriProvEdit", "PatientSSNView", "PatientDOBView"];
   window912 = windowOf({}, { WirelessPhone: "(503)555-0101", SSN: "xxxxx0001" });
   etag = '"1"';
@@ -224,6 +229,14 @@ test("a zip code brings its town; of several one chooses, and a new one can be a
   pressIn(await screen.findByRole("dialog"), "97002 Muster Creek, OR");
   await waitFor(() => expect(field(/^City/).value).toBe("Muster Creek"));
   type(/^City/, "");
+  type(/^ST/, "");
+  // Old rows without a city or a state say what they have.
+  type(/^City/, "");
+  type(/^ST/, "");
+  type("Zip", "97003");
+  fireEvent.blur(field("Zip"));
+  pressIn(await screen.findByRole("dialog"), "97003 OR");
+  await waitFor(() => expect(field(/^ST/).value).toBe("OR"));
   type(/^ST/, "");
   type("Zip", "97009");
   fireEvent.blur(field("Zip"));
@@ -579,4 +592,49 @@ test("a patient who is deleted, or whom nobody knows, can't be edited", async ()
   open("/patients/912/edit");
   expect(await screen.findByText("Selected patient has been deleted by another workstation.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+});
+
+test("who is kept to clinics chooses only among those, and somebody new begins in one of them", async () => {
+  rows = rowsOf({
+    ...given,
+    prefs: { ...given.prefs, EasyNoClinics: "0" },
+    Clinics: [
+      { ClinicNum: 1, Abbr: "NORTH", ItemOrder: 0, IsHidden: false },
+      { ClinicNum: 2, Abbr: "SOUTH", ItemOrder: 1, IsHidden: false },
+      { ClinicNum: 3, Abbr: "EAST", ItemOrder: 2, IsHidden: false },
+    ],
+  });
+  own = { Enabled: true, IsRestricted: true, ClinicNums: [2], DefaultClinicNum: 2 };
+  const offered = async () => {
+    fireEvent.click(await screen.findByLabelText("Clinic"));
+    return (await screen.findAllByRole("option")).map((one) => one.textContent);
+  };
+  open("/patients/add-family");
+  expect((await screen.findByLabelText("Clinic")).textContent).toContain("SOUTH");
+  expect(await offered()).not.toContain("NORTH");
+  cleanup();
+
+  // The patient's clinic stays, though it isn't one's own.
+  window912 = windowOf({}, { ClinicNum: 3 });
+  open("/patients/912/edit");
+  await formIsThere();
+  const all = await offered();
+  expect(all).toContain("EAST");
+  expect(all).not.toContain("NORTH");
+  cleanup();
+
+  window912 = windowOf({}, { PatNum: 1300, PatStatus: "Deleted", FName: "", ClinicNum: 2 });
+  open("/patients/912/family");
+  await screen.findByRole("region", { name: "Family members" });
+  press("New");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "New patient" }));
+  await formIsThere();
+  expect(sent("POST /patients/Start")[0]?.body).toEqual({ From: "SelectPatient", ClinicNum: 2 });
+});
+
+test("who may not edit patients can't fill in a family in vain", async () => {
+  granted = ["FamilyModule"];
+  open("/patients/add-family");
+  expect(await screen.findByText('You need the permission "Patient Edit".')).toBeTruthy();
+  expect(screen.queryByLabelText(/^Last Name/)).toBeNull();
 });

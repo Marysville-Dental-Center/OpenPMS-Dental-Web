@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { type Answer, ApiError, ask as read } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
-import { useApi } from "../../../app/data";
 import { useRights } from "../../../app/rights";
 import { type Screen, useSave } from "../../../app/saving";
 import { useAsk, useChoose } from "../../../ui/Dialog";
@@ -14,6 +13,7 @@ import { type Draft, draftOf, type Field, keepShown } from "./draft";
 import { runSave, type Tools } from "./flow";
 import { type Form, troubleText } from "./form";
 import { type EditLists, isOn, regionOf } from "./lists";
+import { useOwnClinics } from "./own-clinics";
 import { checkRelationship, ofPatient } from "./relationships";
 import { aboutOf, requiredFields } from "./required";
 import { addressCompare, inLines } from "./said";
@@ -65,7 +65,7 @@ export function usePatientForm({
   const choose = useChoose();
   const { missing } = useRights();
   const familyScreen = useFamilyScreen();
-  const worksIn = useApi("getAuthMe", {}).data?.data.Device?.ClinicNum ?? 0;
+  const { worksIn } = useOwnClinics();
   const [opened, setOpened] = useState(first);
   const [drafts, setDrafts] = useState(() => {
     const before = draftOf(first.data, lists, { isNew });

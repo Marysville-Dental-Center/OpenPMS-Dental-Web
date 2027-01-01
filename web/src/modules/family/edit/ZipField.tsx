@@ -15,7 +15,8 @@ import { leaveZip, townOf, zipChoices } from "./typing";
 type ZipCode = ListRows["ZipCodes"];
 type Town = Pick<Draft, "Zip" | "City" | "State">;
 
-const nameOf = ({ ZipCodeDigits, City, State }: ZipCode) => `${ZipCodeDigits} ${City}, ${State}`;
+const nameOf = ({ ZipCodeDigits, City, State }: ZipCode) =>
+  [ZipCodeDigits, [City, State].filter(Boolean).join(", ")].filter(Boolean).join(" ");
 export const noZip = "Please enter a zipcode first.";
 
 /** What happens around the field. The line for a new code stands below the address, so the form places it. */
