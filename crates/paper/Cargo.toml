@@ -10,3 +10,13 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+comemo = "0.5.1"
+ttf-parser = "0.25.1"
+typst = "0.15.1"
+typst-layout = "0.15.1"
+typst-pdf = "0.15.1"
+
+[dev-dependencies]
+lopdf = { version = "0.48.0", default-features = false }

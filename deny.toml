@@ -8,12 +8,16 @@ yanked = "deny"
 [licenses]
 # Each fits AGPL-3.0-or-later. One that isn't here stops the build until somebody has looked at it.
 allow = [
+    "0BSD",
     "AGPL-3.0-or-later",
     "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
     "BSD-3-Clause",
     "ISC",
     "MIT",
     "Unicode-3.0",
+    "Zlib",
 ]
 
 [bans]
