@@ -83,10 +83,10 @@ async fn anything(State(made): State<Made>, method: Method, uri: Uri, headers: H
     ([("etag", "\"2\""), ("openpms-as-of", "a-5"), ("x-of-the-api", "1"), ("set-cookie", "a=b")], Json(json!({ "AptNum": 7 }))).into_response()
 }
 
-/// The users of an account, as the API tells them: anna is one, twin two, old one that is locked out.
+/// The users of an account, as the API tells them, with or without a domain before it: anna is one, twin two, old one that is locked out.
 fn linked(account: &str, wrong: usize) -> Value {
     let user = |number: i64, name: &str, is_locked: bool| json!({ "UserNum": number, "UserName": name, "DisplayName": name, "IsLockedOut": is_locked, "FailedAttempts": wrong, "LockedUntil": is_locked.then_some("2027-01-01T08:05:00-08:00") });
-    match account {
+    match name_of(account) {
         "anna" => json!([user(4, "Anna", wrong >= 5)]),
         "twin" => json!([user(5, "Twin Desk", false), user(6, "Twin Office", false)]),
         "old" => json!([user(7, "Old", true)]),
@@ -94,10 +94,13 @@ fn linked(account: &str, wrong: usize) -> Value {
     }
 }
 
+fn name_of(account: &str) -> &str {
+    account.rsplit('\\').next().unwrap_or_default()
+}
+
 async fn directory_users(Json(body): Json<Value>) -> Json<Value> {
-    let typed = body["Account"].as_str().expect("an account");
-    let account = typed.rsplit('\\').next().unwrap_or_default();
-    Json(json!({ "Account": account, "Items": linked(account, 0) }))
+    let account = body["Account"].as_str().expect("an account");
+    Json(json!({ "Account": name_of(account), "Items": linked(account, 0) }))
 }
 
 async fn directory_attempt(State(made): State<Made>, Json(body): Json<Value>) -> Json<Value> {
