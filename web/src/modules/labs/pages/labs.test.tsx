@@ -213,6 +213,8 @@ test("images: attached or waiting, but not both", async () => {
   await cell("Sample blood count");
   await click(await screen.findByRole("button", { name: "Images 1" }));
   await screen.findByLabelText("11/12/2026 · Made-up photos · Made-up photo");
+  // A DICOM X-ray belongs to them too.
+  expect(of("GET /documents").some(({ query }) => query.get("Extensions")?.split(",").includes("dcm"))).toBe(true);
   const images = await panel("Lab Images");
   await click(images.getByLabelText("Waiting for Images"));
   await press("Save", images);

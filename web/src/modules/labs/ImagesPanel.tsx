@@ -18,7 +18,7 @@ import styles from "./Labs.module.css";
 import { useImages } from "./OrderCard";
 import { wordsFor } from "./words";
 
-const Extensions = ["jpg", "jpeg", "png", "bmp", "gif", "tif", "tiff"];
+const Extensions = ["jpg", "jpeg", "png", "bmp", "gif", "tif", "tiff", "dcm"];
 
 export function ImagesPanel({
   PatNum,
