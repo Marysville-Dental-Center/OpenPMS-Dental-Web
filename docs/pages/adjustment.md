@@ -43,7 +43,7 @@
 
 From **Adjustment > Add Multiple** of the account, and from Add Adjustment for several procedures: a wide panel with the patient's completed procedures that have something left, those selected in the account ticked (`getAccountCharges`, with what insurance paid too much counted whole). The **Credit Filter** is as in Attach; without credits all show. Type, **Fixed Amount**, **% of Remaining** or **% of Fee**, date, provider and clinic (**Inherit**: the procedure's, or else the patient's) and note make one adjustment for each ticked procedure, or one that is on none. They stand in the list with what is left then, until **Save** sends all at once (`createAdjustments`). A type with a percent of its own brings it along. Save with an empty list adds what stands in the form first.
 
-**Update** gives the ticked adjustments of the list what stands in the form; each keeps its procedure. Ticking one brings its note into the form. A percent of what is left goes by the adjustments before it, and one that is on no procedure stays as it is then. Each line has its own **Delete**.
+**Update** gives the ticked adjustments of the list what stands in the form; each keeps its procedure. Ticking one brings its note into the form. A percent of what is left goes by the adjustments before it, and one that is on no procedure stays as it is then. **Delete** beside it takes the ticked ones out of the list; each line has its own as well.
 
 Said before anything is added: what is missing, a procedure of an ortho case, and what the preference `AdjustmentBlockNegativeExceedingPatPortion` says of an adjustment that takes off more than is left.
 

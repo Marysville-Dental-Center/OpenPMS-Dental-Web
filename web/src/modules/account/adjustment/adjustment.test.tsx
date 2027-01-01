@@ -447,6 +447,24 @@ test("Add Multiple: Update changes a ticked one of the list, whose note comes in
   expect(saves()[0]?.body).toMatchObject({ Items: [{ AdjAmt: -8, AdjNote: "First", ProcNum: 7 }] });
 });
 
+test("Add Multiple: Delete takes the ticked ones out of the list, and leaves the others", async () => {
+  const table = await many([7]);
+  await pickType(/Copy of records/);
+  for (const amount of ["5", "6", "7"]) {
+    type(screen.getByRole("textbox", { name: /^Amount/ }), amount);
+    press("Add");
+    await table.findByRole("checkbox", { name: `Copy of records ${amount}.00` });
+  }
+  expect(screen.getByRole("button", { name: "Delete" }).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(table.getByRole("checkbox", { name: "Copy of records 5.00" }));
+  fireEvent.click(table.getByRole("checkbox", { name: "Copy of records 7.00" }));
+  press("Delete 2 adjustments");
+  await waitFor(() => expect(table.queryByRole("checkbox", { name: "Copy of records 5.00" })).toBeNull());
+  press("Save");
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(saves()[0]?.body).toMatchObject({ Items: [{ AdjAmt: 6 }] });
+});
+
 test("Attach shows what came to a procedure and what was taken off it", async () => {
   await opened({ PatNum: 912 });
   press("Attach");

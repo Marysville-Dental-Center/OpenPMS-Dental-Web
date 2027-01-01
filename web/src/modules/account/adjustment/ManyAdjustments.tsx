@@ -249,6 +249,10 @@ function Form({
     setItems(next.items);
     if (next.isHeld) say("Adjustment amount has to be 0.00 due to security permission.");
   };
+  const takeOut = (keys: ReadonlySet<number>) => {
+    setItems(items.filter((one) => !keys.has(one.key)));
+    setPicked(new Set([...picked].filter((key) => !keys.has(key))));
+  };
   const save = async () => {
     if (isSaving) return false;
     setMessage(null);
@@ -326,15 +330,7 @@ function Form({
             checked={picked.has(item.key)}
             onChange={(is) => pick(item, is)}
           />
-          <Button
-            icon="delete"
-            iconOnly
-            kind="subtle"
-            onPress={() => {
-              setItems(items.filter((one) => one.key !== item.key));
-              setPicked(new Set([...picked].filter((key) => key !== item.key)));
-            }}
-          >
+          <Button icon="delete" iconOnly kind="subtle" onPress={() => takeOut(new Set([item.key]))}>
             {`Delete ${called(item)}`}
           </Button>
         </div>
@@ -513,6 +509,12 @@ function Form({
             onPress={update}
           >
             {picked.size > 1 ? `Update ${picked.size} adjustments` : "Update"}
+          </Button>
+          <Button
+            why={picked.size === 0 ? "Tick the adjustments in the list that are to be taken out." : undefined}
+            onPress={() => takeOut(picked)}
+          >
+            {picked.size > 1 ? `Delete ${picked.size} adjustments` : "Delete"}
           </Button>
         </div>
       </div>
