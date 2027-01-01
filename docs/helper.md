@@ -70,8 +70,10 @@ flowchart LR
 | **Updater** | A task of Windows with administrator's rights, once a day | The helper itself needs none |
 
 Code: `crates/helper-protocol` (the messages, used by server and helper, and those on the pipe), `crates/helper` (the helper), `crates/helper-sensor` (the
-sensor part: a crate of its own, as calling a driver needs `unsafe`, which is forbidden everywhere else; it holds TWAIN calls and memory, and decides
-nothing). Everything but the sensor part, the key store and the window also runs on Linux, so it can be tested there.
+sensor part: a crate of its own, as calling a driver needs `unsafe`, which is forbidden everywhere else). In it, what decides (the states of the source, the
+order of a stop, the image) is safe code and runs on Linux, where a made-up TWAIN manager and source with every bad habit test it. Only its folder `win`
+touches Windows, the TWAIN manager and its memory, and it decides nothing; on Windows the same tests run through it as well, in 64 and in 32 bit. Everything
+but that folder, the key store and the window also runs on Linux.
 
 ## Pairing
 

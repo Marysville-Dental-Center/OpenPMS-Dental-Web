@@ -396,15 +396,34 @@ pub fn device() -> Device {
     }
 }
 
-/// Lets a part run in this world until it ends.
+/// Lets a part run in this world until it ends. On Windows it runs there three times, and must do the same each time: as it is, and through the real
+/// structures and handles of a manager, with Windows' memory and with the manager's own.
 pub fn play(world: World) -> Ending {
+    #[cfg(windows)]
+    let raw = [false, true].map(|has_own_memory| {
+        use crate::win::fake::RawDesk;
+        let steps: Vec<Step> = world.steps.iter().copied().collect();
+        let copy = World { stores_after: world.stores_after, ..World::new(world.habits.clone(), &steps) };
+        let ending = play_on(copy, |sim| RawDesk::new(sim, has_own_memory));
+        assert_eq!(RawDesk::end(), (vec![], 0), "through the real structures");
+        ending
+    });
+    let ending = play_on(world, |sim| sim);
+    #[cfg(windows)]
+    for raw in raw {
+        assert_eq!((&raw.world.said, &raw.world.calls), (&ending.world.said, &ending.world.calls), "through the real structures");
+        assert_eq!((&raw.world.images, &raw.world.faults, raw.state), (&ending.world.images, &ending.world.faults, ending.state));
+    }
+    ending
+}
+
+fn play_on<D: Desk>(world: World, desk: impl FnOnce(SimDesk) -> D) -> Ending {
     let world = Shared::new(RefCell::new(world));
     world.borrow_mut().walk();
     let manager = Some(Manager { file: "made up".to_owned(), version: "1".to_owned() });
     let hello = Hello { version: VERSION, process: 4, bits: 64, manager };
-    Part::new(SimDesk(world.clone()), SimPipe(world.clone()), hello).run();
-    let Ok(world) = Shared::try_unwrap(world) else { unreachable!("the part is gone") };
-    let world = world.into_inner();
+    Part::new(desk(SimDesk(world.clone())), SimPipe(world.clone()), hello).run();
+    let world = world.replace(World::new(Habits::default(), &[]));
     let state = world.source.state;
     Ending { world, state }
 }

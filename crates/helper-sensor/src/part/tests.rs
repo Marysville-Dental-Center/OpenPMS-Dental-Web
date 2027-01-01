@@ -268,7 +268,7 @@ fn words_display_and_black_are_read_before_got_it() {
     let whole = &world.images[0];
     assert_eq!((whole.image.description.as_deref(), whole.image.black), (Some("{\"a\":1}"), Black::Highest));
     assert_eq!(whole.display(), Some(shot.bytes(false).as_slice()));
-    let odd = Shot { display: Some(vec![1; 50]), words: Some(vec![0xff, 0xfe]), ..Shot::default() };
+    let odd = Shot { display: Some(crate::sim::bitmap::gray8(3, 3, &[9; 9], 0.0)), words: Some(vec![0xff, 0xfe]), ..Shot::default() };
     let world = takes(gives(vec![odd]), open_all, &[take16]);
     let whole = &world.images[0];
     assert_eq!((whole.display(), whole.image.description.as_deref(), whole.picture().len()), (None, None, 180), "the X-ray is kept without them");

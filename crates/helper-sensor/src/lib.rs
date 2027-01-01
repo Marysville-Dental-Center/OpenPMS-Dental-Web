@@ -8,3 +8,5 @@ pub mod picture;
 pub mod sim;
 pub mod source;
 pub mod twain;
+#[cfg(windows)]
+pub mod win;
