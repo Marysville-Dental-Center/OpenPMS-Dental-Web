@@ -712,7 +712,7 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 | In the Windows app | In the web app |
 |---|---|
 | Print; Print Progress Notes | **Print** > Progress Notes, a PDF with preview |
-| Print > Visit Summary, Record Visit | Under `...`, where the practice dictates: **Record Visit** when an appointment of today is recorded ([dictation.md](dictation.md)); Visit Summary is in the Windows app, and says so |
+| Print > Visit Summary, Record Visit | Under `...`, where the practice dictates: **Record Visit** when an appointment of today is recorded ([dictation.md](dictation.md)); **Visit Summary** writes the page that the patient takes home ([visit-summary.md](visit-summary.md)) |
 | New Rx; Rx Manage | Button **New Rx**; **Rx Manage** under `...` ([prescriptions.md](prescriptions.md)) |
 | eRx; Refresh, Pending Prescriptions, Refill Requests, Transaction Errors | **eRx** under `...`, and one entry for the service's list of the other three. Refresh: left out, the page does it when eRx is closed |
 | LabCase, Perio Chart, Consent, Exam Sheet | The same: Perio Chart as a button, the others under "...". A consent form opens on the page [Fill a form](form-fill.md); one with a table of procedures takes the marked ones, and asks when none is marked |

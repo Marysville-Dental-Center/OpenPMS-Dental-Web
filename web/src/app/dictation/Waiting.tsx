@@ -75,7 +75,9 @@ function Waiting({ onClose, onOpen }: { onClose: () => void; onOpen: (job: Job, 
   const others = (assistants?.find((one) => one.UserNum === User.UserNum)?.ProvNums ?? []).filter((one) => one !== own);
   const [ProvNum, setProvNum] = useState(0);
   const jobs = (read.data?.data.Items ?? [])
-    .filter((one) => !isClosed(one) && (ProvNum === 0 ? isMine(one, User.UserNum, own) : one.ProvNum === ProvNum))
+    // A text that is being written from the chart is no dictation: whoever asked for it has it open.
+    .filter((one) => one.Kind !== "Document" && !isClosed(one))
+    .filter((one) => (ProvNum === 0 ? isMine(one, User.UserNum, own) : one.ProvNum === ProvNum))
     .toSorted((one, other) => other.DateTimeCreated.localeCompare(one.DateTimeCreated) || other.JobNum - one.JobNum);
   const { rows: patients } = usePatients([...new Set(jobs.map(({ PatNum }) => PatNum))]);
   const words = transcriberWords(transcriber);

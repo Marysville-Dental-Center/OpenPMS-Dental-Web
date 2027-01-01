@@ -28,7 +28,7 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | Windows in the source of the Windows app | 1083 |
 | of them that get a place in the web app | 974 |
 | of them that fall away | 109 |
-| **Places in the web app** (pages, panels, parts with a title) | 182 |
+| **Places in the web app** (pages, panels, parts with a title) | 183 |
 | Entries of menus, toolbars and right-click menus | 631 |
 | of them found by hand, as the script can't see them | 8 |
 | Groups of entries | 17 |
@@ -90,8 +90,8 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | 4 Images | 8 | 10 | 2 | 4 | 4 | 35 | 19 | 13 | 3 |
 | 5 Insurance and billing | 31 | 34 | 7 | 16 | 11 | 133 | 54 | 50 | 29 |
 | 6 Running the office | 41 | 56 | 13 | 26 | 17 | 388 | 248 | 111 | 29 |
-| 7 Specialties | 28 | 33 | 5 | 16 | 12 | 232 | 168 | 53 | 11 |
-| **All** | **182** | **182** | **34** | **86** | **62** | **974** | **617** | **262** | **95** |
+| 7 Specialties | 29 | 34 | 5 | 17 | 12 | 232 | 168 | 53 | 11 |
+| **All** | **183** | **183** | **34** | **87** | **62** | **974** | **617** | **262** | **95** |
 <!-- /generated -->
 
 **By area**
@@ -101,7 +101,7 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | Area | Windows | Places |
 |---|---|---|
 | Shell | 76 | 13 |
-| Chart | 99 | 17 |
+| Chart | 99 | 18 |
 | Appointments | 34 | 12 |
 | Family | 91 | 21 |
 | Setup | 288 | 33 |
@@ -147,6 +147,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Chart | `/patients/{PatNum}/chart` | Tooth chart, procedure entry, progress notes, planned appointments | L | 1 | 3 | 0 |
 | Progress notes | (part of Chart) | Views, filters, notes in the row, group notes, signing | L | 1 | 3 | 8 |
 | Tooth chart | `/patients/{PatNum}/chart/teeth` | Drawing of teeth, conditions, movements, drawings; also large in its own window | L | 1 | 3 | 1 |
+| Visit Summary | (panel) | Written from the chart for the patient to take home: what was done, what comes next, aftercare; checked, printed, e-mailed, kept | M | 7 | 7 | 0 |
 | Perio chart | `/patients/{PatNum}/perio` | Exams by keyboard or voice, graphical chart | L | 3 | 3 | 2 |
 | Medical | `/patients/{PatNum}/medical` | Problems, medications, allergies, family health, tobacco, vital signs | M | 1 | 3 | 10 |
 | Prescriptions | `/patients/{PatNum}/prescriptions` | Write, print, templates, alerts, monitoring service | M | 3 | 3 | 3 |
@@ -1040,7 +1041,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Insert Auto Note... | Auto Note button of the note field | (part of Chart) |
 | Open Group Note... | Group Note button of the note field | (part of Chart) |
 | Scheduling... | Right-click or ... menu of a planned appointment > Scheduling | `/appointments/{AptNum}` |
-| Visit Summary... | Button Print > Visit Summary | (panel) |
+| Visit Summary... | Chart > ... > Visit Summary... | (panel) |
 | Record Visit... | Button Record Visit beside Dictate | (panel) |
 | Add/Edit Layouts | Left out: the Chart has one arrangement; Layout in its ... menu says so | `/patients/{PatNum}/chart` |
 

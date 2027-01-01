@@ -1,0 +1,118 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.both {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* What it is written from and the text beside each other, where there is room */
+@container (min-width: 44rem) {
+  .both {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.sources,
+.checks {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sources li {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.sources li > .quiet {
+  padding-left: 1.5rem;
+  font-size: var(--text-small);
+}
+
+.checks li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--stroke);
+}
+
+.checks li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.checks small {
+  display: block;
+}
+
+.place {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rests summary {
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.rests section {
+  max-height: 20rem;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  overflow-y: auto;
+  border-radius: var(--corner-field);
+  background: var(--surface-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.buttons,
+.change,
+.doing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.change > :first-child:not(:last-child) {
+  flex: 1 1 14rem;
+}
+
+.doing {
+  padding: var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+}
+
+.codes {
+  display: grid;
+  flex: 1 1 100%;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

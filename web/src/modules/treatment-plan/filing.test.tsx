@@ -19,7 +19,7 @@ beforeEach(() => {
     asked.push({ method, path, body: typeof body === "string" ? JSON.parse(body) : body });
     const say = (status: number, answer: object) =>
       new Response(JSON.stringify(answer), { status, headers: { "Content-Type": "application/json" } });
-    if (body instanceof FormData) return say(201, { PatNum: 912, FileName: "made.pdf", Sha256: "ab" });
+    if (body instanceof FormData) return say(201, { PatNum: 912, FileName: "made.pdf", Sha256: "ab".repeat(32) });
     return refusal ? say(refusal, { type: "", title: "No", status: refusal, code: "no" }) : say(201, { DocNum: 8 });
   });
 });
@@ -55,7 +55,7 @@ test("one copy for each category, and the same paper isn't filed twice", async (
       PatNum: 912,
       DocCategory,
       FileName: "made.pdf",
-      Sha256: "ab",
+      Sha256: "ab".repeat(32),
       ImgType: "Document",
       Description: "TPArchive{DocNum}",
       FillDocNum: true,

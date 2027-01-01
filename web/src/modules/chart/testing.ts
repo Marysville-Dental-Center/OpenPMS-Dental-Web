@@ -138,6 +138,7 @@ const empty = Object.fromEntries(
       "ProcButtons",
       "Referrals",
       "SheetDefs",
+      "SheetFieldDefs",
       "Automations",
       "Carriers",
       "CovCats",

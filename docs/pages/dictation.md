@@ -60,6 +60,11 @@ It is there as soon as the server answers which unfinished recordings one has (`
 - **Who spoke** isn't told: a recording is written out without names.
 - **Drafts.** Summary, Filled Template and recorded visits need the drafts that a practice turns on. Without them there is As Dictated.
 
+## What is walked
+
+Against a real server: **Record Visit** from the Chart up to the question to the patient, with the server's feature for recordings put into the answers in the browser, as that server had no folder for them. It
+proves the entry, the practice's settings and the panel, and not the recording: no sound has gone to a real server yet.
+
 ## Operations
 
 `listSpeechJobs`, `getSpeechJob`, `createSpeechDraft`, `acceptSpeechJob`, `discardSpeechJob`, `retrySpeechJob`, `listSpeechConsents`, `recordSpeechConsent`, `getSpeechTranscriber`,
@@ -105,7 +110,7 @@ At a lab case, on its page and in its panel, it is an order (`LabSlip`): its wor
 | Keeping what broke off | The read of one's own unfinished recordings, and `beginSpeechRecording` with a recording's number. Until then it is thrown away, as the page says |
 | That a text has a gap, also for who reads it later or elsewhere | The service would have to keep it with the job; the page knows it only until it is loaded anew |
 | Play | The sound isn't given out by anybody. What was said shows as text |
-| Treatment or next steps by voice; letters, Visit Summary and aftercare | Panels of their own. They take the same recording |
+| Treatment or next steps by voice; a claim's narrative and a referral letter from the chart | Panels of their own. The [Visit Summary](visit-summary.md) is there |
 | The practice's own terms for the transcription (V2) | `getSpeechTranscriber` with `PracticeTerms`; the page then sends them as the `Prompt` of `createSpeechJob` |
 | A visit that is stopped when its appointment is set complete or moved | The appointment's events |
 | The worn microphone's own buttons | The helper, phase 6 |

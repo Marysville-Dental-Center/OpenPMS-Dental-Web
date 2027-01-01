@@ -1715,6 +1715,7 @@ export interface Schemas {
   SpeechDraftUnit: { Text: string; Quotes?: Array<Schemas["SpeechDraftQuote"]>; Verified?: boolean; Aftercare?: boolean };
   SpeechFailure: { Attempt?: number; Reason: "missing_file" | "wrong_hash" | "bad_format" | "too_long" | "bad_name" | "outside_folder" | "engine_error" | "no_speech" | "lease_lapsed"; DateTimeFailed?: string | null };
   SpeechJob: { JobNum: number; Kind: Schemas["SpeechJobKind"]; State: Schemas["SpeechJobState"]; PatNum: number; AptNum?: number | null; Place: Schemas["SpeechPlace"]; AuthorUserNum: number; ProvNum?: number | null; AudioFileName?: string | null; AudioSha256?: string | null; AudioSeconds?: number | null; AudioDeleted?: boolean; Prompt?: string | null; Attempt?: number; LeaseExpires?: string | null; Transcript?: string | null; Segments?: Array<{ Text: string; Start: number; End: number }> | null; Drafts?: Array<Schemas["SpeechDraft"]>; Failure?: Schemas["SpeechFailure"] | null; AcceptedDraftKind?: Schemas["SpeechDraftKind"] | null; DateTimeCreated: string; DateTimeClaimed?: string | null; DateTimeTranscribed?: string | null; WaitMs?: number | null; RunMs?: number | null; DateTimeClosed?: string | null; DateTimeExpires: string; DateTStamp?: string };
+  SpeechJobCreate: { Kind: Schemas["SpeechJobKind"]; PatNum: number; AptNum?: number | null; ProvNum?: number | null; Place: Schemas["SpeechPlace"]; AudioFileName?: string | null; AudioSha256?: string | null; AudioSeconds?: number | null; Prompt?: string | null; SourceText?: string | null };
   SpeechJobKind: "Note" | "Template" | "Perio" | "Conditions" | "Measurements" | "TreatmentPlan" | "CompleteProcedure" | "NextSteps" | "LabSlip" | "Prescription" | "MedHistory" | "Document" | "Ambient";
   SpeechJobList: { Items: Array<Schemas["SpeechJob"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   SpeechJobState: "Waiting" | "Transcribing" | "Ready" | "Failed" | "Accepted" | "Discarded" | "Expired";
@@ -2318,6 +2319,7 @@ export interface Operations {
   createSigMessage: { Body: Schemas["SigMessageCreate"]; Answer: Schemas["SigMessage"] };
   createSite: { Body: Schemas["SiteCreate"]; Answer: Schemas["Site"] };
   createSpeechDraft: { Path: { JobNum: number }; Body: Schemas["SpeechDraftRequest"]; Answer: Schemas["SpeechDraft"] };
+  createSpeechJob: { Body: Schemas["SpeechJobCreate"]; Answer: Schemas["SpeechJob"] };
   createStateAbbr: { Body: Schemas["StateAbbrCreate"]; Answer: Schemas["StateAbbr"] };
   createStatement: { Body: Schemas["StatementNew"]; Answer: Schemas["Statement"] };
   createStatementDocument: { Path: { StatementNum: number }; Body: { IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }; Answer: Schemas["Statement"] };
@@ -3868,6 +3870,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createSigMessage: ["POST", "/sigmessages"],
   createSite: ["POST", "/sites"],
   createSpeechDraft: ["POST", "/speech/jobs/{JobNum}/Drafts"],
+  createSpeechJob: ["POST", "/speech/jobs"],
   createStateAbbr: ["POST", "/stateabbrs"],
   createStatement: ["POST", "/statements"],
   createStatementDocument: ["POST", "/statements/{StatementNum}/Document"],

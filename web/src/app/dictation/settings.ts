@@ -82,6 +82,10 @@ export interface Can {
   template: boolean;
   /** What is taken out of a draft says of which kind it was. */
   kinds: boolean;
+  /** It marks general aftercare in what it writes for a patient. */
+  aftercare: boolean;
+  /** What to change in a draft, and the draft before, go beside the text that it is written from. */
+  change: boolean;
 }
 export function canOf(parts: Schemas["SystemCapabilities"]["Parts"]): Can {
   const has = (path: string, feature: string) =>
@@ -93,6 +97,8 @@ export function canOf(parts: Schemas["SystemCapabilities"]["Parts"]): Can {
     speaker: has("/speech/jobs", "SpeakingProvider"),
     template: has("/speech/jobs", "TemplateAnswers"),
     kinds: has("/speech/jobs", "PlaceholderKinds"),
+    aftercare: has("/speech/jobs", "Aftercare"),
+    change: has("/speech/jobs", "DocumentChange"),
   };
 }
 export const useDictationCan = (): Can => canOf(useApi("getCapabilities", {}).data?.data.Parts ?? []);

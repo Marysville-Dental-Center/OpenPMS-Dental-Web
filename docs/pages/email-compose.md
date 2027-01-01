@@ -14,6 +14,7 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 |---|---|
 | `{ PatNum }` | A new message to the patient |
 | `{ PatNum, Attach, Subject, MsgType }` | The same with attachments, a subject, and what kind of message it is for the lists (`EmailMessageSource`; without it `Manual`) |
+| `{ PatNum, Text, onSent }` | `Text` stands in it above the autograph, as a visit summary. `onSent` comes when it went out |
 | the same with `To` | To somebody else, as the laboratory of a lab slip. Empty: nobody is known, and one types the address. It never becomes the patient's by itself. The title says that it is about the patient |
 | `{ EmailMessageNum }` | A draft, or one that didn't go, to go on with; any other to read |
 

@@ -76,6 +76,7 @@ export const pages: readonly (readonly string[])[] = [
   ["chart","/patients/{PatNum}/chart","Chart","Chart","Tooth chart, procedure entry, progress notes, planned appointments"],
   ["progress-notes","(part of Chart)","Progress notes","Chart","Views, filters, notes in the row, group notes, signing"],
   ["tooth-chart","/patients/{PatNum}/chart/teeth","Tooth chart","Chart","Drawing of teeth, conditions, movements, drawings; also large in its own window"],
+  ["visit-summary","(panel)","Visit Summary","Chart","Written from the chart for the patient to take home: what was done, what comes next, aftercare; checked, printed, e-mailed, kept"],
   ["perio","/patients/{PatNum}/perio","Perio chart","Chart","Exams by keyboard or voice, graphical chart"],
   ["medical","/patients/{PatNum}/medical","Medical","Chart","Problems, medications, allergies, family health, tobacco, vital signs"],
   ["prescriptions","/patients/{PatNum}/prescriptions","Prescriptions","Chart","Write, print, templates, alerts, monitoring service"],

@@ -81,6 +81,10 @@ export interface PanelInputs {
         /** To somebody else than the patient, as a laboratory. Empty: nobody yet, and one types the address. */
         To?: string;
         MsgType?: Schemas["EmailMessageSource"];
+        /** What stands in it already, above the autograph. */
+        Text?: string;
+        /** It went out. Who opened the panel is done with what stood in it. */
+        onSent?: () => void;
       };
   /** A patient's letters and labels, or the properties of one chart letter. */
   letters: { PatNum: number; tab?: "letter" | "merge" | "chart" | "labels" } | { DocNum: number };
@@ -111,6 +115,11 @@ export interface PanelInputs {
   supplies: { ProcNums: readonly number[] };
   /** Attachments for the Claim: what the payers want for these procedures, before there is a claim. */
   "procedure-attachments": { ProcNums: readonly number[] };
+  /**
+   * Visit Summary: what was done at a visit, what comes next and the aftercare, for the patient to take home. `day`: of the visit; without it the last
+   * one on which something was completed. With the appointment, where it is opened from one.
+   */
+  "visit-summary": { PatNum: number; AptNum?: number; day?: string };
 }
 
 /** For the component of a panel: `export default function Commlog({ inputs, onClose }: PanelProps<"commlog">)`. */

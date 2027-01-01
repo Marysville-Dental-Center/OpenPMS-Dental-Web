@@ -565,7 +565,7 @@ Chart: context menu	Sign Note...	Right-click or ... menu of a note > Sign Note	(
 Chart: context menu	Insert Auto Note...	Auto Note button of the note field	(part of Chart)
 Chart: context menu	Open Group Note...	Group Note button of the note field	(part of Chart)
 Chart: context menu	Scheduling...	Right-click or ... menu of a planned appointment > Scheduling	/appointments/{AptNum}
-Chart: context menu	Visit Summary...	Button Print > Visit Summary	(panel)
+Chart: context menu	Visit Summary...	Chart > ... > Visit Summary...	(panel)
 Chart: context menu	Record Visit...	Button Record Visit beside Dictate	(panel)
 Chart: context menu	Add/Edit Layouts	Left out: the Chart has one arrangement; Layout in its ... menu says so	/patients/{PatNum}/chart
 Imaging: toolbar	Fit 1	Button Fit 1 in the viewer	/images/{DocNum}

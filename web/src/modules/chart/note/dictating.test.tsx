@@ -169,7 +169,7 @@ test("the Chart offers to record the visit of today that the practice records, a
     screen.getByRole("menuitem", { name: "Record Visit..." });
   });
   const waiting = screen.getByRole("menuitem", { name: /^Visit Summary/ });
-  expect(waiting.textContent).toContain("In the Windows app.");
+  expect(waiting.textContent).toContain("This comes with a later version of the server.");
   fireEvent.click(screen.getByRole("menuitem", { name: "Record Visit..." }));
   await panel("Record Visit");
 });

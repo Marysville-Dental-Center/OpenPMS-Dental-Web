@@ -576,6 +576,16 @@ test("a file that the page has made and given to the API already goes along unde
   });
 });
 
+test("a text that another page has written stands in it, and that page hears when it went out", async () => {
+  const onSent = vi.fn();
+  await open({ PatNum: 912, Subject: "Your visit", Text: "Your visit on Monday", onSent });
+  expect((await textField()).value).toContain("Your visit on Monday");
+  expect(onSent).not.toHaveBeenCalled();
+  press("Send");
+  await isGone();
+  expect(onSent).toHaveBeenCalledOnce();
+});
+
 test("a paper that is made already goes along, and whoever made it hears when the message went out with it", async () => {
   sends = [1, 2].map(() => ({ status: 200, body: {} }));
   const onSent = vi.fn();

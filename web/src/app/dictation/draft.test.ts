@@ -191,7 +191,14 @@ test("what the practice has set, and why a visit can't be recorded", () => {
   expect(why({}, true, null)).toContain("today's scheduled");
   expect(why({}, true, { ...today, AppointmentTypeNum: 4 })).toContain("type of appointment");
   expect(why({}, true, { ...today, AptStatus: "Complete" })).toContain("set complete");
-  expect(canOf([])).toEqual({ record: false, speaker: false, template: false, kinds: false });
+  expect(canOf([])).toEqual({
+    record: false,
+    speaker: false,
+    template: false,
+    kinds: false,
+    aftercare: false,
+    change: false,
+  });
 });
 
 test("where a recording was interrupted its words say so, by the service's times; without them they stay as they are", () => {

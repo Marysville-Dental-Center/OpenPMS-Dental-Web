@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the Chart has of dictation beside its notes, where the practice uses it: Record Visit for the appointment of today that is nearest, as under
-// the button Print of the Windows app, and what waits there. Without dictation there is none of it.
+// the button Print of the Windows app, and the Visit Summary that the patient takes home. Without dictation there is none of it.
 import {
+  comesLater,
   useDictationCan,
   useDictationSettings,
   type VisitAppointment,
   whyNotVisit,
 } from "../../app/dictation/settings";
 import { useOpenPanel } from "../../app/panels";
+import { useRights } from "../../app/rights";
 import type { Day } from "../../ui/dates";
 import type { MenuEntry } from "../../ui/Menu";
 import { type Chart, dayOf } from "./rows";
@@ -34,17 +36,29 @@ export function visitsToday(
 
 export function useDictationEntries(chart: Chart, today: Day): readonly MenuEntry[] {
   const can = useDictationCan();
-  const { settings } = useDictationSettings({ isOn: can.record });
+  const { settings } = useDictationSettings({ isOn: can.record || can.aftercare });
   const openPanel = useOpenPanel();
-  if (!can.record || !settings?.isOn) return [];
-  const visit = visitsToday(chart, today, Date.now()).find(
-    (one) => whyNotVisit(settings.visits, settings.hasDrafts, one) === null,
-  );
+  const { missing } = useRights();
+  if (!settings?.isOn) return [];
+  const visit = can.record
+    ? visitsToday(chart, today, Date.now()).find(
+        (one) => whyNotVisit(settings.visits, settings.hasDrafts, one) === null,
+      )
+    : undefined;
   const person = chart.Family.Members.find((one) => one.PatNum === chart.PatNum);
   const patient = [person?.LName, person?.FName].filter(Boolean).join(", ");
   return [
     ...(visit ? [{ text: "Record Visit...", onSelect: () => void openPanel("dictation", { visit, patient }) }] : []),
-    { text: "Visit Summary...", ...inWindows },
+    // Written from the chart, so it needs no recording.
+    ...(settings.hasDrafts
+      ? [
+          {
+            text: "Visit Summary...",
+            ...(can.aftercare ? missing("SpeechDictate") : { why: comesLater }),
+            onSelect: () => void openPanel("visit-summary", { PatNum: chart.PatNum }),
+          },
+        ]
+      : []),
     { text: "Exam and treatment by voice", ...inWindows },
   ];
 }

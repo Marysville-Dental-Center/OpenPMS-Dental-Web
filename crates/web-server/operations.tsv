@@ -228,6 +228,7 @@ POST	/sigelementdefs	createSigElementDef	save
 POST	/sigmessages	createSigMessage	save
 POST	/sites	createSite	save
 POST	/speech/jobs/{JobNum}/Drafts	createSpeechDraft	save		150
+POST	/speech/jobs	createSpeechJob	save
 POST	/stateabbrs	createStateAbbr	save
 POST	/statements	createStatement	save
 POST	/statements/{StatementNum}/Document	createStatementDocument	save

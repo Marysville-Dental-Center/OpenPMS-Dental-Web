@@ -72,6 +72,7 @@ predetermination	(panel)	Predeterminations	Treatment Plan	5	5	S	Which to send, w
 chart	/patients/{PatNum}/chart	Chart	Chart	1	3	L	Tooth chart, procedure entry, progress notes, planned appointments	
 progress-notes	(part of Chart)	Progress notes	Chart	1	3	L	Views, filters, notes in the row, group notes, signing	
 tooth-chart	/patients/{PatNum}/chart/teeth	Tooth chart	Chart	1	3	L	Drawing of teeth, conditions, movements, drawings; also large in its own window	
+visit-summary	(panel)	Visit Summary	Chart	7	7	M	Written from the chart for the patient to take home: what was done, what comes next, aftercare; checked, printed, e-mailed, kept	
 perio	/patients/{PatNum}/perio	Perio chart	Chart	3	3	L	Exams by keyboard or voice, graphical chart	
 medical	/patients/{PatNum}/medical	Medical	Chart	1	3	M	Problems, medications, allergies, family health, tobacco, vital signs	
 prescriptions	/patients/{PatNum}/prescriptions	Prescriptions	Chart	3	3	M	Write, print, templates, alerts, monitoring service	

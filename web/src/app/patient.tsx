@@ -156,7 +156,9 @@ export const notOpen =
   "appointment in your clinic to avoid patient duplication.";
 
 /** Who the patients with these numbers are. */
-export function usePatients(PatNums: readonly number[]) {
+export function usePatients(all: readonly number[]) {
+  // An address that somebody types can have a number that none has.
+  const PatNums = all.filter((one) => one > 0);
   const answer = useApi(
     "searchPatients",
     { Body: { PatNums: [...PatNums], IncludeInactive: true, IncludeArchived: true, AllClinics: true } },

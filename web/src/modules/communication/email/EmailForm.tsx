@@ -56,6 +56,7 @@ export interface Written {
   isMeantAsDirect?: boolean | undefined;
   /** What is to be made and attached. */
   papers?: readonly PaperAttach[];
+  onSent?: (() => void) | undefined;
 }
 const isSameFile = (one: Source) => (other: Source) =>
   one.ActualFileName ? one.ActualFileName === other.ActualFileName : one.DocNum === other.DocNum;
@@ -343,7 +344,10 @@ export function EmailForm({
 
   /** What became of it. What one wrote stays in every case but the good one. */
   const sayOf = (went: Went, did: "sent" | "saved") => {
-    if (went.is === "sent") papers.sent(draft.files);
+    if (went.is === "sent") {
+      papers.sent(draft.files);
+      begun.onSent?.();
+    }
     if (!isHere() && went.is !== "sent" && went.is !== "saved") {
       // Somebody has left meanwhile, and would take it for done.
       const words =
