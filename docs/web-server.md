@@ -63,7 +63,7 @@ Then the page asks the API, through the web server: `getAuthMe` (rights), `getCa
 |---|---|
 | `Openpms-Session: <SessionId>` | Always, to `/app` and `/api` |
 | `Openpms-Csrf: <CsrfToken>` | With everything but `GET` |
-| `Idempotency-Key` | With each save, made when the form opens |
+| `Idempotency-Key` | With each save: one for what goes out, kept until that save is answered |
 | `If-Match`, `If-None-Match`, `Openpms-Screen` | As the API describes them |
 | `Openpms-Background` | `true` when the page asks by itself, not because somebody did something: no activity. `reread` when somebody wants to see the same patient again, such as another day: activity, but no new opening in the audit trail |
 

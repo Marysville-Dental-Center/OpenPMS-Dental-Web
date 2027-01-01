@@ -255,7 +255,8 @@ the same in both.
    somebody types is shown as *not saved*, and the saved answer replaces it.
 4. Money is kept in cents, dates in the practice's time zone (`TimeZone` of `getCapabilities`), never in the computer's.
 5. A save names the screen it belongs to (`Openpms-Screen`), and the answer brings the new state of that screen. No second request.
-6. Every save has an `Idempotency-Key` made when the form opens, so a second click or a retry can't save twice.
+6. Every save has an `Idempotency-Key`. The same save sent again after a lost answer has the same key, also when another one was tried in
+   between, so a second click or a retry can't save twice. Another text or another file is another save, with a key of its own.
 7. Long lists are fetched in pages and drawn only where they are seen.
 
 **Start of the app.** Session, `getReferenceData` and the first screen are asked for at the same time. The program code is split by module:
