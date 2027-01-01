@@ -43,10 +43,17 @@ export const referring = (
 ): number | null => userProvNum || LastVisitProvNum || PriProv || null;
 
 /** Another source: a doctor makes it a transition of care, but never one that is neither "to" nor "from". */
-export function chooseSource(draft: Draft, ReferralNum: number | null, lists: Lists, isNew: boolean): Draft {
-  const source = lists.find("Referrals", "ReferralNum", ReferralNum);
+export function chooseSource(
+  draft: Draft,
+  source: { ReferralNum: number; IsDoctor: boolean } | undefined,
+  isNew: boolean,
+): Draft {
   const isTransition = draft.RefType !== "RefCustom" && (source?.IsDoctor ?? false);
-  return { ...draft, ReferralNum, ...(isNew && { IsTransitionOfCare: isTransition }) };
+  return {
+    ...draft,
+    ReferralNum: source?.ReferralNum ?? null,
+    ...(isNew && { IsTransitionOfCare: isTransition }),
+  };
 }
 
 export const faultOf = (draft: Draft, hasFault: boolean): string | undefined =>

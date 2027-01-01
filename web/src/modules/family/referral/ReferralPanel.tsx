@@ -8,7 +8,7 @@ import { Link } from "../../../app/Link";
 import { useLists } from "../../../app/lists";
 import { mayHaveGone } from "../../../app/open";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
-import { addressFor } from "../../../app/places";
+import { useOpenPanel } from "../../../app/panels";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useSession } from "../../../app/session";
@@ -50,8 +50,6 @@ type Answer = Schemas["PatientReferrals"];
 type Kind = Schemas["ReferralType"];
 
 const title = "Referrals";
-/** The practice's sources. */
-const listOfSources = addressFor("referrals");
 const aboutCustom = "Neither To nor From. It is on no referral report, but can get a letter.";
 
 interface Opening {
@@ -345,6 +343,12 @@ function Form({
     setFault(null);
     setDraft((all) => ({ ...all, ...part }));
   };
+  const openPanel = useOpenPanel();
+  /** From the field, or from the list of the sources, which has one that was just added too. */
+  const take = (source: Parameters<typeof chooseSource>[1]) => {
+    setFault(null);
+    setDraft((all) => chooseSource(all, source, !RefAttachNum));
+  };
   const stop = (text: string) => {
     setFault(text);
     return false;
@@ -432,7 +436,7 @@ function Form({
           readOnly={readOnly}
           isWide
           required
-          onChange={(ReferralNum) => change(chooseSource(draft, ReferralNum, lists, !RefAttachNum))}
+          onChange={(ReferralNum) => take(lists.find("Referrals", "ReferralNum", ReferralNum))}
         />
         <ChoiceField
           label="Referral Type"
@@ -486,10 +490,12 @@ function Form({
           />
         )}
       </Fields>
-      {!readOnly && listOfSources && (
-        <p className={styles.quiet}>
-          A source is added or changed in <Link to={listOfSources}>Referrals</Link>.
-        </p>
+      {!readOnly && (
+        <div className={styles.buttons}>
+          <Button onPress={() => void openPanel("referrals", { onPick: take }, { comesBack: true, keepsPage: true })}>
+            Select Referral
+          </Button>
+        </div>
       )}
       {source?.Note && (
         <NoteField

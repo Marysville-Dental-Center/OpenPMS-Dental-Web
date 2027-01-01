@@ -23,7 +23,7 @@ Opened from a procedure, it has only that procedure's referrals, with **Show All
 ## What one can do
 
 - **Referred from, Refer to,** and a custom one that is neither. A new one begins today. A source who is a doctor makes it a transition of care, except a custom one. A referral out begins with who refers: the user who is a provider, else the provider of the last visit, else the patient's own.
-- **Change one.** Only what was changed is sent, with its version. Another source can be chosen; only a referral out has a Referring Provider. The notes of the source itself are only read here.
+- **Change one.** Only what was changed is sent, with its version. Another source can be chosen in the field Name, or with **Select Referral**, which opens the [list of the sources](referrals.md) over the panel: there one is added or changed too, and what was typed here stays. Only a referral out has a Referring Provider. The notes of the source itself are only read here.
 - **Up, Down** change the order. From a procedure, the order among its own.
 - **Detach** asks. The source stays in the practice's list.
 
@@ -39,7 +39,7 @@ Adding, changing and ordering need "Referral, Attach to Patient", Detach needs "
 
 ## Operations
 
-`getPatientReferrals` for the list with its versions, `createRefAttach`, `updateRefAttach`, `deleteRefAttach`, `moveRefAttach`. The sources come from the reference data.
+`getPatientReferrals` for the list with its versions, `createRefAttach`, `updateRefAttach`, `deleteRefAttach`, `moveRefAttach`; those of the [sources](referrals.md) in their list. The sources come from the reference data.
 
 ## Not here yet
 
@@ -50,11 +50,9 @@ Adding, changing and ordering need "Referral, Attach to Patient", Detach needs "
 
 **Referral slip** opens filled, on the source's own layout or the usual one, with the provider who refers. Nothing is kept before Save there. The slips that are kept stand with the referral and open by a click.
 
-A new source, or changing one, is at the page `referrals`, where a link leads; a source made there can be chosen here at once.
-
 ## Where it does something else
 
 | Windows app | Here |
 | --- | --- |
-| Two windows, one over the other, and a third to choose the source | One panel; the source is chosen in the field Name |
+| Two windows, one over the other, and a third to choose the source | One panel; the source is chosen in the field Name, or in the list that opens over it |
 | The dates of the slips in a list beside the form | One line below the form |

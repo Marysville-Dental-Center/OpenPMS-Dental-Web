@@ -40,10 +40,12 @@ test("the one who refers is the user who is a provider, else the last visit's, e
 
 test("a doctor makes a new one a transition of care, but not one that is neither to nor from, nor one that is stored", () => {
   const blank = draftOf({ RefType: "RefFrom" });
-  expect(chooseSource(blank, 1, lists, true).IsTransitionOfCare).toBe(true);
-  expect(chooseSource(blank, 2, lists, true).IsTransitionOfCare).toBe(false);
-  expect(chooseSource({ ...blank, RefType: "RefCustom" }, 1, lists, true).IsTransitionOfCare).toBe(false);
-  expect(chooseSource(out, 2, lists, false)).toEqual({ ...out, ReferralNum: 2 });
+  const [doctor, other] = [1, 2].map((ReferralNum) => ({ ReferralNum, IsDoctor: ReferralNum === 1 }));
+  expect(chooseSource(blank, doctor, true).IsTransitionOfCare).toBe(true);
+  expect(chooseSource(blank, other, true).IsTransitionOfCare).toBe(false);
+  expect(chooseSource({ ...blank, RefType: "RefCustom" }, doctor, true).IsTransitionOfCare).toBe(false);
+  expect(chooseSource(out, other, false)).toEqual({ ...out, ReferralNum: 2 });
+  expect(chooseSource(out, undefined, false).ReferralNum).toBeNull();
 });
 
 test("only what was changed is sent, and only a referral out keeps who refers", () => {

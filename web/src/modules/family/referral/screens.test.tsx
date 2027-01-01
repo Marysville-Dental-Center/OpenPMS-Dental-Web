@@ -49,6 +49,7 @@ const referral = (
   ...more,
 });
 
+const clinics = { Enabled: false, IsRestricted: false, DefaultClinicNum: null, ClinicNums: [] };
 let referrals: Row[];
 let slips: Schemas["PatientReferrals"]["Slips"];
 let permissions: string[];
@@ -79,7 +80,8 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
   if (other) return other(say);
   if (name === "GET /app/session") return say(200, session);
   if (name === "GET /capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
-  if (name === "GET /auth/me") return say(200, { Permissions: permissions.map((PermType) => ({ PermType })) });
+  if (name === "GET /auth/me")
+    return say(200, { Permissions: permissions.map((PermType) => ({ PermType })), Clinics: clinics });
   if (name === "GET /referencedata")
     return say(200, {
       Items: (url.searchParams.get("Lists") ?? "")
@@ -215,6 +217,45 @@ test("a referral out that the measure for the summary of care won't count is ask
   fireEvent.click(within(question).getByRole("button", { name: "Continue" }));
   await isClosed();
   expect(sent("POST /refattaches")).toHaveLength(1);
+});
+
+test("the source comes from the list of them all, also one that is added there, and what was typed stays", async () => {
+  permissions.push("ReferralAdd", "ReferralEdit");
+  await open();
+  await type(note, "Saw it twice");
+  const typed = await field(note);
+  await press("Select Referral");
+  await screen.findByRole("heading", { name: "Select Referral" });
+  // The referral waits below as it is.
+  expect(typed.closest("aside")?.hidden).toBe(true);
+  await screen.findByText("2 results found");
+  await expectNoAxeFaults();
+  fireEvent.click(within(screen.getByRole("complementary")).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(typed.closest("aside")?.hidden).toBe(false));
+  expect((await field(note)).value).toBe("Saw it twice");
+
+  await press("Select Referral");
+  choose((await screen.findByRole("gridcell", { name: "Pattern" })).textContent ?? "");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "OK" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  await press("OK");
+  await screen.findByRole("heading", { name: "Dan Pattern, DMD" });
+  expect(typed.isConnected && typed.value).toBe("Saw it twice");
+
+  await press("Select Referral");
+  await screen.findByRole("heading", { name: "Select Referral" });
+  fireEvent.click(within(screen.getByRole("complementary")).getByRole("button", { name: "Add" }));
+  await press("No, somebody else");
+  await type(/^Last Name/, "Muster");
+  others["POST /referrals"] = (say) => say(201, { ReferralNum: 194 });
+  fireEvent.click(within(screen.getByRole("complementary")).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(typed.closest("aside")?.hidden).toBe(false));
+  expect(typed.isConnected && typed.value).toBe("Saw it twice");
+  fireEvent.click(within(screen.getByRole("complementary")).getByRole("button", { name: "Save" }));
+  await isClosed();
+  // Nothing was stored on the way, and the transition of care of one that was there isn't touched.
+  expect(sent("PUT /refattaches/1").map((one) => one.body)).toEqual([{ ReferralNum: 194, Note: "Saw it twice" }]);
 });
 
 test("one moves up and down the list, and not past its ends", async () => {
