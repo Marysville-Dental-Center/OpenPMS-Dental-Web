@@ -2,23 +2,32 @@
 // The tab Enter Treatment: the line to type in, the six statuses, the surfaces, and the practice's buttons.
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useSidePanel } from "../../../app/panel";
+import { type Catalog, type Choice, catalogOf, type QuickButton } from "../../../app/picking/names";
+import { type Practice, Questions } from "../../../app/picking/Questions";
+import type { Common, Picked } from "../../../app/picking/server";
+import { buttonsOf, pressed, storedOf, surfaceButtons, surfaceLabel } from "../../../app/picking/surfaces";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
 import { useToday } from "../../../ui/dates";
 import { ChoiceField, TextField } from "../../../ui/Field";
 import { LongSegments } from "../LongSegments";
 import type { Lists } from "../lists";
+import { EntryPanel } from "../procedure/EntryPanel";
 import { isToothId, numberingOf, type ToothId, teethOf } from "../teeth";
 import styles from "./Enter.module.css";
-import { type Catalog, type Choice, catalogOf, type QuickButton } from "./names";
 import { ProcedureList } from "./ProcedureList";
-import { afterEntering, type Chosen, commonOf, pickOf, statusesFor, understand } from "./picks";
-import { Questions } from "./Questions";
-import type { Common, Picked } from "./server";
-import { buttonsOf, pressed, storedOf, surfaceButtons, surfaceLabel } from "./surfaces";
+import { afterEntering, type Chosen, commonOf, pickOf, statusesFor, statusName, understand } from "./picks";
 import { useEntering } from "./useEntering";
 
 const noPlans: readonly number[] = [];
+
+/** For the questions that are shared with the Treatment Plan. */
+const practiceOf = (lists: Lists): Practice => ({
+  codes: lists.codes,
+  numbering: numberingOf(lists.pref("UseInternationalToothNumbers")),
+  isCanada: lists.pref("LanguageAndRegion").endsWith("CA"),
+  requiresAutoCode: lists.isOn("ProcEditRequireAutoCodes"),
+});
 
 export interface EnterProps {
   PatNum: number;
@@ -86,11 +95,13 @@ function useEnter({
     if (answer.kind !== "asked") return;
     void open(
       <Questions
-        PatNum={PatNum}
-        lists={lists}
-        what={what}
+        practice={practiceOf(lists)}
+        what={`${what}, ${statusName(common.ProcStatus)}`}
         start={answer.asking}
         send={(asking) => entering.enterAnswered(asking, plans)}
+        editor={(entry, asking, ways) => (
+          <EntryPanel PatNum={PatNum} lists={lists} entry={entry} common={asking.common} {...ways} />
+        )}
         onEntered={entered}
         onClose={close}
       />,

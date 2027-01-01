@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // How a row of the progress notes is worded and colored (ChartModules.MakeProgNotes and GridProgRowConstruction in the Windows app).
 import type { Schemas } from "../../api/types";
+import { groupCode } from "../../app/picking/names";
 import { fromArgb } from "../../ui/colors";
 import { type Day, shortDate } from "../../ui/dates";
 import { showMoney, toCents } from "../../ui/money";
@@ -21,8 +22,7 @@ export type Row = Schemas["ChartModuleRow"];
 export type Procedure = Schemas["ChartModuleProcedure"];
 export type ProcNote = Schemas["ChartModuleProcNote"];
 
-/** The code of a note for several procedures. */
-export const groupCode = "~GRP~";
+export { groupCode };
 
 export interface Words {
   time: string;

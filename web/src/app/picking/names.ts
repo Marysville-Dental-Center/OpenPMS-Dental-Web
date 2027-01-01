@@ -1,8 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What can be entered, and how it is found by what somebody types: a code, the short name of a code, or the beginning of a name.
-import type { Schemas } from "../../../api/types";
-import type { Code, Lists } from "../lists";
-import { groupCode } from "../rows";
+import type { Schemas } from "../../api/types";
+import type { ListRows } from "../lists";
+
+export type Code = ListRows["ProcedureCodes"];
+
+/** The code of a note for several procedures. It is no treatment. */
+export const groupCode = "~GRP~";
+
+/** What is asked of the practice's lists. */
+export interface PickLists {
+  codes: readonly Code[];
+  /** In their order. */
+  buttons: readonly ListRows["ProcButtons"][];
+  def: (number: number | null | undefined) => ListRows["Defs"] | undefined;
+  /** All of a category, hidden ones too. */
+  defsOf: (category: string) => readonly ListRows["Defs"][];
+}
 
 export type QuickButton = Schemas["ProcButtonQuick"];
 
@@ -21,7 +35,7 @@ export interface Catalog {
 
 const nameOf = (code: Code) => code.LaymanTerm || code.Descript;
 
-export function catalogOf(lists: Lists, quicks: readonly QuickButton[]): Catalog {
+export function catalogOf(lists: PickLists, quicks: readonly QuickButton[]): Catalog {
   const inLines = new Map<number, QuickButton[]>();
   for (const one of quicks.toSorted((a, b) => (a.ItemOrder ?? 0) - (b.ItemOrder ?? 0)))
     inLines.set(one.YPos ?? 0, [...(inLines.get(one.YPos ?? 0) ?? []), one]);

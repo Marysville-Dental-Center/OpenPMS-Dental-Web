@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState, useSyncExter
 import { useDensity } from "../../app/density";
 import { useSidePanel } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
+import type { QuickButton } from "../../app/picking/names";
 import { useSession } from "../../app/session";
 import { Button } from "../../ui/Button";
 import { PageHead } from "../../ui/Card";
@@ -19,7 +20,6 @@ import { columnsOf } from "./columns";
 import { DrawTab, firstPen, toolFor } from "./draw/DrawTab";
 import { useDrawings } from "./draw/useDrawings";
 import { Enter } from "./enter/Enter";
-import type { QuickButton } from "./enter/names";
 import { factsOf } from "./info";
 import { chosenFor, type Kept, type Tab } from "./kept";
 import { Later, LaterPart, laterEntry } from "./Later";

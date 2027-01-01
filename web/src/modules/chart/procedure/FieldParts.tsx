@@ -2,6 +2,7 @@
 // The fields of a procedure, in the order in which staff need them. The same for one that is stored and for one that isn't entered yet.
 import { useMemo, useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { RangeField, SurfacesField, surfacesFor, ToothField } from "../../../app/picking/PlaceFields";
 import { DateField } from "../../../ui/DateField";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
@@ -9,7 +10,6 @@ import { showMoney, toCents, toDollars } from "../../../ui/money";
 import { PickField } from "../../../ui/PickField";
 import { TimeField } from "../../../ui/TimeField";
 import { timeFrom, timeTo } from "../../../ui/times";
-import { RangeField, SurfacesField, surfacesFor, ToothField } from "../enter/PlaceFields";
 import type { Code, Lists } from "../lists";
 import { dayOf, groupCode } from "../rows";
 import { numberingOf, showSextant, showSurfaces } from "../teeth";

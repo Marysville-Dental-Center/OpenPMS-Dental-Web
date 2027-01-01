@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The surfaces as one clicks or types them, and as they are stored: M, O or I, D, B or F, V for the band at the gum line of the cheek's side, L;
 // the band at the tongue's side is L with a mark of its own (UpdateSurf and SurfFromDisplayCharting in the Windows app).
-import { isFront, type ToothId } from "../teeth";
+import { isFront, type ToothId } from "../../ui/tooth-chart/teeth";
 
 export type SurfaceButton = "M" | "OI" | "D" | "BF" | "L" | "B5" | "L5";
 export type Pressed = ReadonlySet<SurfaceButton>;

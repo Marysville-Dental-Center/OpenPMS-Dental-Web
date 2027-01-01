@@ -3,6 +3,8 @@
 import { useCallback, useRef } from "react";
 import type { Operations } from "../../../api/types";
 import { useApi } from "../../../app/data";
+import { type Asking, askingOf, type Entered } from "../../../app/picking/asking";
+import { type Common, canPick, type EnterBody, type EntryStatus, type Picked } from "../../../app/picking/server";
 import { useRights } from "../../../app/rights";
 import { isInDoubt, useSave } from "../../../app/saving";
 import type { Blocked } from "../../../ui/Button";
@@ -10,16 +12,6 @@ import { useAsk } from "../../../ui/Dialog";
 import type { Day } from "../../../ui/dates";
 import type { Lists } from "../lists";
 import { counted, useChartSaves } from "../saves";
-import { type Asking, askingOf } from "./asking";
-import { type Common, canPick, type EnterBody, type EntryStatus, type Picked } from "./server";
-
-/** What came of a request. */
-export type Entered =
-  /** `codes`: of what was entered as completed. */
-  | { kind: "entered"; codes: readonly string[] }
-  /** Something has to be answered first. */
-  | { kind: "asked"; asking: Asking }
-  | { kind: "not" };
 
 export const notThere = "This needs a newer server of Open PMS. Until then, treatment is entered in the Windows app.";
 export const completeIsOff =

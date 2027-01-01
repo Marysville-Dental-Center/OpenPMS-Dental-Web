@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The list of all codes that aren't hidden. Several can be taken at once: they go in like a button of these codes, in one save.
 import { useMemo, useState } from "react";
+import type { Choice } from "../../../app/picking/names";
 import { Button } from "../../../ui/Button";
 import { ChoiceField, TextField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
@@ -10,7 +11,6 @@ import { Panel } from "../../../ui/Panel";
 import type { Lists } from "../lists";
 import { counted } from "../saves";
 import styles from "./Enter.module.css";
-import type { Choice } from "./names";
 
 type CodeChoice = Choice & { kind: "code" };
 

@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What `createProcedures` takes and answers beside what the page's types have: the server makes the procedures from what was picked. With the
 // server after 1.0.0; an earlier one doesn't list the feature, and then nothing can be entered here. These types go when the specification has them.
-import type { Schemas } from "../../../api/types";
+import type { Schemas } from "../../api/types";
 
 export type EntryStatus = "TP" | "C" | "EC" | "EO" | "R" | "Cn";
 
-/** The feature on `/procedurelogs`, as `getCapabilities` lists it. */
-const feature = "ProcedurePicks";
+type Parts = Schemas["SystemCapabilities"]["Parts"];
 
-export const canPick = (Parts: Schemas["SystemCapabilities"]["Parts"]): boolean =>
-  Parts.some(({ Resources }) =>
-    Resources.some(({ Path, Features }) => Path === "/procedurelogs" && Features?.includes(feature)),
+/** Whether the server lists this feature at this path, in `getCapabilities`. */
+export const hasFeature = (parts: Parts, path: string, feature: string): boolean =>
+  parts.some(({ Resources }) =>
+    Resources.some(({ Path, Features }) => Path === path && Boolean(Features?.includes(feature))),
   );
+
+/** Whether it makes the procedures of what was picked. */
+export const canPick = (parts: Parts): boolean => hasFeature(parts, "/procedurelogs", "ProcedurePicks");
 
 /** One thing that was picked: exactly one of the first four, with the teeth and surfaces chosen for it. */
 export interface Picked {
@@ -54,7 +57,7 @@ export type PickProblem = Schemas["Problem"] & {
 
 export interface EnterBody {
   PatNum: number;
-  Source: "Chart";
+  Source: "Chart" | "TreatmentPlan";
   TreatPlanNums?: readonly number[];
   Picks: readonly Picked[];
   Common: Common;

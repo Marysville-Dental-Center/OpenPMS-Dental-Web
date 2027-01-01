@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Where something is done, as one says it: a tooth, its surfaces, the teeth of a range. For what is asked before entering, and for Edit Procedure.
 import { useState } from "react";
-import { Button } from "../../../ui/Button";
-import { TextField } from "../../../ui/Field";
-import { isToothId, type Numbering, showRange, showTooth, type ToothId } from "../teeth";
-import styles from "./Enter.module.css";
+import { Button } from "../../ui/Button";
+import { TextField } from "../../ui/Field";
+import { isToothId, type Numbering, type ToothId } from "../../ui/tooth-chart/teeth";
+import { rangeShown, toothShown } from "../teeth";
+import styles from "./Picking.module.css";
 import { buttonsOf, pressed, type Surfaces, storedOf, surfaceButtons, surfaceLabel } from "./surfaces";
 import { readTyped } from "./typed";
 
@@ -78,7 +79,7 @@ export function RangeField({
   /** Empty for what are no teeth. */
   onChange: (teeth: string) => void;
 }) {
-  const [text, setText] = useState(value ? showRange(value, numbering) : "");
+  const [text, setText] = useState(value ? rangeShown(value, numbering) : "");
   return (
     <TextField
       label={title}
@@ -109,7 +110,7 @@ export function ToothField({
   readOnly?: boolean;
   onChange: (tooth: string) => void;
 }) {
-  const show = (tooth: string) => (isToothId(tooth) ? showTooth(tooth, numbering) : tooth);
+  const show = (tooth: string) => (isToothId(tooth) ? toothShown(tooth, numbering) : tooth);
   const [text, setText] = useState(show(value));
   const read = (next: string): string => {
     const teeth = teethTyped(next, numbering);

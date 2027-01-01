@@ -7,10 +7,10 @@ import {
   isUpper,
   type Numbering,
   placeNumber,
-  showTooth,
   type ToothId,
   teethInDrawingOrder,
-} from "../teeth";
+} from "../../ui/tooth-chart/teeth";
+import { toothShown } from "../teeth";
 import type { EntryStatus } from "./server";
 import { readSurfaces, type Surfaces } from "./surfaces";
 
@@ -48,7 +48,7 @@ const known = new Map<Numbering, ReadonlyMap<string, ToothId>>();
 function namesOf(numbering: Numbering): ReadonlyMap<string, ToothId> {
   const before = known.get(numbering);
   if (before) return before;
-  const names = new Map(teethInDrawingOrder.map((tooth) => [showTooth(tooth, numbering).toLowerCase(), tooth]));
+  const names = new Map(teethInDrawingOrder.map((tooth) => [toothShown(tooth, numbering).toLowerCase(), tooth]));
   known.set(numbering, names);
   return names;
 }

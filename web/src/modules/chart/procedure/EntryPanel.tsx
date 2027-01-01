@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Edit Procedure for one that isn't entered yet. Nothing is stored here: what is changed goes back to the questions, and is entered with the rest.
 import { useState } from "react";
+import type { Common, Entry } from "../../../app/picking/server";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { Button, blockedText } from "../../../ui/Button";
 import { useToday } from "../../../ui/dates";
 import { Fields } from "../../../ui/Field";
 import { Panel, Section } from "../../../ui/Panel";
-import type { Common, Entry } from "../enter/server";
 import type { Lists } from "../lists";
 import type { Part } from "./closing";
 import { changesOf, type Values } from "./editing";

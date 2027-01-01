@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // From what is typed, clicked and chosen to what is sent. The page says what was picked and for which teeth; which procedures come of it, with
 // which codes, areas, visits and fees, is the API's to decide.
+
+import { type Catalog, type Choice, findChoices } from "../../../app/picking/names";
+import type { Common, EntryStatus, Picked } from "../../../app/picking/server";
+import { noSurfaces, type Pressed, type Surfaces, storedOf } from "../../../app/picking/surfaces";
+import { readTyped, type Typed } from "../../../app/picking/typed";
 import type { Day } from "../../../ui/dates";
 import { type Numbering, showRange, showSurfaces, type ToothId } from "../teeth";
-import { type Catalog, type Choice, findChoices } from "./names";
-import type { Common, EntryStatus, Picked } from "./server";
-import { noSurfaces, type Pressed, type Surfaces, storedOf } from "./surfaces";
-import { readTyped, type Typed } from "./typed";
 
 export const statuses: readonly (readonly [EntryStatus, string])[] = [
   ["TP", "TreatPlan"],

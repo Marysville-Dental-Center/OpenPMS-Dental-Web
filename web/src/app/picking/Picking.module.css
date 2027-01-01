@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.row button {
+  padding-inline: 0.75rem;
+}
+
+.surfaces button {
+  min-width: var(--control);
+  padding-inline: 0.5rem;
+}
+
+.missing {
+  margin: 0;
+  color: var(--warning-text);
+  font-size: var(--text-small);
+}
+
+.question {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.question legend {
+  padding: 0 0 var(--space-1);
+  font-weight: var(--bold);
+}
+
+.asField {
+  grid-column: 1 / -1;
+  gap: 0;
+}
+
+.asField legend {
+  color: var(--text-secondary);
+  font-weight: normal;
+  font-size: var(--text-small);
+}
+
+.question p {
+  margin: 0;
+}

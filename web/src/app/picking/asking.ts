@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the API wants to know before it enters anything. It names everything that lacks at once, with the entries it has made; they are filled in
 // here and go back with the same picks. Questions about a better code and refusals come after that, one at a time, each about one entry.
-import { ApiError } from "../../../api/client";
+import { ApiError } from "../../api/client";
 import type { Common, Entry, Lacking, Picked, PickProblem } from "./server";
 
 /** What one entry needs from the person. */
@@ -22,6 +22,14 @@ export interface Asking {
   /** One for each entry. */
   cards: readonly Card[];
 }
+
+/** What came of a request. */
+export type Entered =
+  /** `codes`: of what was entered as completed. */
+  | { kind: "entered"; codes: readonly string[] }
+  /** Something has to be answered first. */
+  | { kind: "asked"; asking: Asking }
+  | { kind: "not" };
 
 const plainCard: Card = { lacks: [], code: null, refusal: null };
 
