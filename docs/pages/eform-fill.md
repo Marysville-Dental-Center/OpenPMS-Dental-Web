@@ -79,9 +79,16 @@ whose it is and for how long, so the page lets one try.
 | `deleteEForm` | **Delete**, after a question | `EFormDelete` with its limit by the date |
 | `createPatient` | Add family member | `PatientEdit` |
 
-## The import: a plan
+## The import
 
-Nothing of this is built yet. What goes by itself, the API does; the page asks for it, says what came of it, and has the window. Read from `EFormImport`, `HealthImportMatch`, `HealthImports`, `EFormImportLater` and `FormSheetImport`.
+Built, against made-up answers. What goes by itself, the API does (`ImportsByItself` of `/eforms`); the page asks for it, says what came of it, and has the window. Read from `EFormImport`, `HealthImportMatch`, `HealthImports`, `EFormImportLater` and `FormSheetImport`.
+
+| File | What |
+|---|---|
+| `eform/ByItself.tsx`, `eform/waits.ts` | Asks the API for what goes by itself, and says what went in and what waits, each reason in words |
+| `import/ImportEForm.tsx` | Reads the form, the chart beside it, the lists, and an insurance that was picked |
+| `import/eform-rows.ts` | The lines of an eForm: what each does, and whether it is ticked at the start |
+| `import/ImportAnswers.tsx` | The table and the saving, the same for a sheet |
 
 ### Two ways into the chart
 
@@ -116,8 +123,10 @@ API reads the stored form itself. It does so once for a form, and writes the aud
 
 **The page**
 
-- asks for it after a save that says `IsAutoImportDue`, and sends the same with the same key when no answer came;
-- says what went into the chart and what waits, with the reasons in words, and leads to the import window;
+- asks for it when the list of the patient's forms says that it is due (`IsImportDue`): after Save one is there anyway. A server that doesn't say so is never asked;
+- sends the same with the same key when no answer came. Whoever asks a second time gets what waits, and nothing is done twice;
+- says what went into the chart and what waits, with the reasons in words, and leads to the import window. A reason that it doesn't know reads "please look at this answer";
+- names first what the chart has and the patient's list on the form doesn't: one asks the patient, and nothing of it is changed;
 - works nothing of it out itself.
 
 **After a hand-over:** the staff's save before it makes nothing due. The patient's own save does, once. The patient's browser can't import anything. So the staff's page asks for it when somebody has
@@ -132,7 +141,7 @@ the browser back, in their name and only if they may; else the form waits in the
 | Allergies and problems | `importHealthHistory`, or `Health` of `importPatientForm`: finds the definition by its name, doesn't add what is active already, writes the audit trail | Works out what is to be added and what is to be stopped, and what nobody can tell |
 | Medications | The same | Matches the form's list with the patient's by name and strength; the note, by the layout of the list |
 | Insurance | `createInsPending`: only ever an entry that waits; refuses one that the patient has already (409) | Works out subscriber, relationship, carrier and numbers from the questions below the choice |
-| Vital signs, patient fields | One record for a day, unless the same is there; each field as it is sent | Reads a number with its unit; only in the window |
+| Vital signs, patient fields | One record for a day, unless the same is there; each field as it is sent | Reads a number with its unit, or an amount |
 | The line in the audit trail | One for each save | Nothing |
 
 ### What can't be taken twice, in the window
@@ -148,9 +157,9 @@ the browser back, in their name and only if they may; else the form waits in the
 | Vital signs of a day | Not added when the same are there | Nothing to do |
 
 - **A lost answer** is asked for again with the same key and the same body, and nothing else goes before. What was sent is kept as it was: worked out anew it could be another request.
-- **The parts go one after the other:** the patient, then allergies and problems, then each insurance. A part that is done isn't sent again. What was refused is
-  named, and the other parts go on.
-- **When nobody can say** whether a part was saved, the page says so and names the import window. It doesn't go on trying later, as a page can be closed at any moment.
+- **Each insurance goes first**, as a save of its own; one that the patient has already counts as added. Then all the rest in one save, which also marks the form as imported. What is refused
+  stops what comes after it, so the form stays among those to import.
+- **When nobody can say** whether it was saved, the lines begin again with what the chart has then.
 
 ### Rules that are easily missed
 
@@ -160,15 +169,11 @@ the browser back, in their name and only if they may; else the form waits in the
 - What the patient took off a box that was filled from the chart: none is ticked. The staff reads the names, and asks.
 - An entry of the chart counts as left out by the patient only when the form had shown it: it is older than the form.
 - A typed name that the practice's list doesn't have becomes "Other" with these words, or is left out and named, by the two settings for it.
-- A name that looks almost like another one is pointed out, for somebody to decide (`alike.ts` of the sheets' import has this already).
+- A name that looks almost like another one is pointed out, for somebody to decide.
+- Who has an insurance from somebody else, and the form doesn't say how they are related: a person chooses it before it can be ticked.
+- A form that was filled on a tablet or another device doesn't say what it had shown. So a box that isn't checked there is never ticked at the start.
 - A Social Security number that the form shows masked is no answer.
 - A form that is unfinished is never imported.
-
-### In which order
-
-1. The lines of an eForm in the import window, in `forms/import`, beside those of a sheet: patient, emergency contact, referral, then allergies, problems and medications, then insurance, vital signs and patient fields.
-   Table, questions, the look just before the save and the saving are there already.
-2. The asking for what goes by itself, and what came of it: after Save, after a hand-over, and from the list.
 
 ## Differs from the window, on purpose
 
@@ -177,7 +182,7 @@ the browser back, in their name and only if they may; else the form waits in the
 | On a signed form an age that hangs on a date field counts by the form's own day, and no longer by today | Else what a guardian signed would be gone from the page once the patient is of age. While an unsigned form is filled, today counts, as before |
 | A changed answer takes an earlier signature away with the save, and not at once | The page says so beforehand, and an answer that is put back leaves it |
 | Hidden answers are named | So that the staff knows of everything that the form keeps |
-| By itself an import only fills what is empty and adds allergies and problems ([plan](#the-import-a-plan)) | Decided on January 1, 2027. The Windows app gets the same with its next version |
+| By itself an import only fills what is empty and adds allergies and problems ([above](#what-goes-by-itself)) | Decided on January 1, 2027. The Windows app gets the same with its next version |
 | Everything that is missing is named at once | The window names one after the other |
 | The size of letters of a single field isn't followed | All are large enough to read and to tap. Labels keep their sizes |
 
@@ -186,6 +191,6 @@ the browser back, in their name and only if they may; else the form waits in the
 | | Why |
 |---|---|
 | Print, Save to Images | They need a PDF of the form as it is stored, which the web server is to make |
-| Answers that go into the chart by themselves (`AutoImport`), and the import window for eForms | The first is the API's part, which it doesn't have yet; the second isn't built. When a form has such answers, the page says so after it is saved |
+| Insurance that is typed without the field that picks one | In the Windows app, as with the sheets. The form stays among those to import |
 | A signature pad | It comes with [the helper](../helper.md) |
 | The built-in forms | The window for a new one offers the practice's own, as before |

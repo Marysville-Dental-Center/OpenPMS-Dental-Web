@@ -138,6 +138,7 @@ const wasShown = (around: AroundEForm, changedAt: string | null | undefined): bo
 const whichOne = "The patient has several of this name: choose which one is meant.";
 const newerWords = "It was entered or changed in the chart after the form.";
 const noneToo = 'The form says "None" as well: ask the patient.';
+const notChecked = "The form may not have shown that the chart has it. Ask the patient before you make it inactive.";
 const askFirst =
   "The chart has it, and the patient's list on the form doesn't. Ask the patient: until then nothing is changed.";
 
@@ -215,7 +216,7 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
       if (isUnknown) return stop(box.field, box.isNo ? "No" : "Not checked", false, whichOne);
       if (box.isNo) return stop(box.field, "No", !isLater, isLater ? newerWords : undefined);
       const isSeen = wasShown(around, entry.changedAt);
-      return stop(box.field, "Not checked", isSeen, isSeen ? undefined : isLater ? newerWords : askFirst);
+      return stop(box.field, "Not checked", isSeen, isSeen ? undefined : isLater ? newerWords : notChecked);
     }
     if (box && !box.isEmpty) return [row];
     if (saysBoth && !isNamed(entry))

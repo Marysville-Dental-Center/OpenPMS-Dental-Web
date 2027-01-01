@@ -39,7 +39,7 @@ A patient's sheets (patient forms, medical histories; consents where the practic
 
 ## Import
 
-`/patients/{PatNum}/forms?Import={SheetNum}`, in the place of the list. Each answer of a patient form or a medical history stands beside what the chart has, and what is ticked goes to
+`/patients/{PatNum}/forms?Import={SheetNum}`, in the place of the list; `&Is=eForm` for [an eForm](eform-fill.md#the-import). Each answer of a patient form or a medical history stands beside what the chart has, and what is ticked goes to
 the chart in one save.
 
 - **Ticked at the start** is what differs. An answer that is empty takes nothing away: the chart's value stays until somebody empties the import value.
@@ -79,7 +79,6 @@ Layouts, their fields, eForms and the image categories come with the practice's 
 
 | | Why |
 |---|---|
-| Import of eForms | Comes with them |
-| Import of insurance | It needs choosing a plan, which comes with the page of the insurance. Until then in the Windows app |
+| Import of insurance from a sheet | It needs choosing a plan, which comes with the page of the insurance. Until then in the Windows app |
 | Checking an address with the post on import | In Edit Patient |
 | Kiosk, Setup | With their own pages |
