@@ -3,7 +3,7 @@
 **What this is.** How the page shows X-rays at their full depth: what the component `web/src/ui/image-viewer` takes and does, which rules of the Windows
 app it follows, in which form the web server should send pixels, and how all this was tried and measured.
 
-**Status.** 2027-01-01. The component is built and tried in Chromium without a graphics card. No page uses it yet, and the web server doesn't send pixels yet.
+**Status.** 2026-12-31. The component is built and tried in Chromium without a graphics card. No page uses it yet, and the web server doesn't send pixels yet.
 
 ## The component
 
@@ -42,7 +42,7 @@ The rules are in `window.ts`, each with the file and function it comes from. In 
 | PNG, JPEG | Stretched. A value above 255 counts as 255. The two ends of the window are black and white themselves |
 | PNG with 16 bits | The Windows app opens it at 8 bits, so the upper 8 bits are taken |
 | Halves | Rounded to the even neighbor |
-| **Negative (MONOCHROME1)** | **Shown as it is stored, not turned into a positive.** The Windows app does so, and DICOM asks for the opposite. The line under the image says "stored as a negative" |
+| Negative (MONOCHROME1) | Shown as it is stored, as in the Windows app, and the line under the image says "stored as a negative". Whether such an image is to be turned into a positive is still to be decided, for both apps together |
 
 The Windows app counts in 32-bit floats, the graphics card here in whole numbers, as a division of floats may come out differently on another card. Both give the same
 for every window and every sample of 8 to 16 bits: all 1.43 billion pairs were compared once, by a small program that isn't kept; the tests repeat it for some windows.

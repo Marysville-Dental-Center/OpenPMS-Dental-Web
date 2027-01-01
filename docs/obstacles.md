@@ -3,7 +3,7 @@
 **What this is.** What can go wrong with the Open PMS web app, how one notices early, which ways around there are, and which one is taken. And
 the [spikes](#spikes): small try-outs that answer a question before much is built on it.
 
-**Status.** 2027-01-01. Spikes 2 and 5 are done; nothing else was tried yet.
+**Status.** 2026-12-31. Spikes 2, 5 and 6 are done; nothing else was tried yet.
 
 *Likely*: how likely it is that it costs us something. *Bad*: how much. Both low, middle, high.
 
@@ -119,7 +119,7 @@ Dentists decide from these pictures. A picture that is a little wrong is worse t
 | Compressed like photos | Fast | Loses what may matter |
 | **Small for the overview, full and lossless to read, with a word until it is there** | Fast and exact | Two paths to test |
 
-**Tried** (spike 2, 2027-01-01): 16-bit X-rays are right in a browser, and fast enough even without a graphics card. Ten made-up images through eleven windows
+**Tried** (spike 2, 2026-12-31): 16-bit X-rays are right in a browser, and fast enough even without a graphics card. Ten made-up images through eleven windows
 each gave the same gray as the Windows app's formulas in all of 253 million points. Drawn in software, the worst case, an intraoral image of 16 bits stood 0.11 seconds
 after the request and a panoramic one 0.21, without a network between; a change of brightness took 33 and 51 ms. Numbers, and what they don't cover:
 [image-viewer.md](image-viewer.md#trying-and-measuring).
@@ -129,7 +129,7 @@ after the request and a panoramic one 0.21, without a network between; a change 
 - **Real devices.** No tablet and no real graphics card was there. In software, in the size of a tablet, the slider ran at 34 frames a second with an intraoral image and 23 with a panoramic one. Before phase 4
   is called done, `trial/` is opened on a tablet and an office computer.
 - **The Windows app itself** beside it: its formulas were compared, not its screen. And how it reads a 16-bit PNG is an assumption.
-- **Negatives.** The Windows app shows MONOCHROME1 as it is stored, and so does the viewer. Whoever changes that changes it in both.
+- **Negatives** (MONOCHROME1) are shown as they are stored, and the page says so. Whether they are to be turned into positives is still to be decided, for both apps together.
 - **A device without WebGL 2.** The page says so and shows nothing. Plain JavaScript would be fast enough as a second way; it is built when such a device turns up.
 - Uncalibrated screens, which is so today; memory on tablets (about 7 MB of textures for an intraoral image, 14 for a panoramic one), so only a few full images are held at a time.
 
