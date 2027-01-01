@@ -171,9 +171,9 @@ const paidColumns: readonly Column<Paid>[] = [
 ];
 const paidKey = (row: Paid) => row.key;
 
-export function Payments({ data, lists, actions }: Given & { actions: ReactNode }) {
+/** `children`: below the payments. */
+export function Payments({ data, lists, actions, children }: Given & { actions: ReactNode; children: ReactNode }) {
   const rows = useMemo(() => paymentRows(data, lists), [data, lists]);
-  const reasons = data.Claim.ReasonUnderPaid;
   return (
     <Part title="Insurance Payments" actions={actions}>
       {rows.length > 0 ? (
@@ -186,11 +186,7 @@ export function Payments({ data, lists, actions }: Given & { actions: ReactNode 
           <p className={styles.quiet}>{noPaymentText(data)}</p>
         </div>
       )}
-      {reasons && (
-        <div className={styles.padded}>
-          <FactList facts={[{ name: "Reasons underpaid (shows on patient bill)", value: reasons }]} />
-        </div>
-      )}
+      <div className={styles.padded}>{children}</div>
     </Part>
   );
 }

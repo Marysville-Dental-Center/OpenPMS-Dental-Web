@@ -285,6 +285,44 @@ test("Edit sends only what was changed", async () => {
   await waitFor(() => expect(screen.queryByRole("complementary", { name: "Edit Claim" })).toBe(null));
 });
 
+const reasons = async () =>
+  (await screen.findByLabelText("Reasons underpaid (shows on patient bill)")) as HTMLTextAreaElement;
+
+test("Reasons underpaid is saved by itself, where the payments stand", async () => {
+  // Received with a row that is still open: a save of the note leaves that row alone.
+  claim = dataOf({ claim: { ClaimStatus: "R", DateReceived: "2026-12-20", ReasonUnderPaid: "Made-up reason" } });
+  open();
+  expect((await reasons()).value).toBe("Made-up reason");
+  expect(screen.queryByRole("button", { name: "Save the reasons" })).toBe(null);
+  type(await reasons(), "Other reason");
+  press("Save the reasons");
+  await waitFor(() =>
+    expect(saves()).toEqual([["POST /claims/14/Save", { Claim: { ReasonUnderPaid: "Other reason" }, Answers: {} }]]),
+  );
+  expect(sent[0]?.etag).toBe('"c1"');
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Save the reasons" })).toBe(null));
+});
+
+test("Reasons underpaid: changed by somebody else, what was typed stays; without the permission it is only read", async () => {
+  refusals = { "POST /claims/14/Save": { status: 412, code: "precondition_failed" } };
+  open();
+  type(await reasons(), "Other reason");
+  claim = dataOf({ claim: { ReasonUnderPaid: "Their reason", ETag: '"c2"' } });
+  press("Save the reasons");
+  await waitFor(() => expect(document.body.textContent).toMatch(/Someone else changed this claim/));
+  await waitFor(() => expect(document.body.textContent).toContain("They are now: Their reason"));
+  expect((await reasons()).value).toBe("Other reason");
+  refusals = {};
+  press("Save the reasons");
+  await waitFor(() => expect(sent.at(-1)?.etag).toBe('"c2"'));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Save the reasons" })).toBe(null));
+  expect((await reasons()).value).toBe("Their reason");
+  cleanup();
+  granted = all.filter((one) => one !== "ClaimSentEdit");
+  open();
+  expect((await reasons()).readOnly).toBe(true);
+});
+
 test("a line for the status history", async () => {
   open();
   await list();

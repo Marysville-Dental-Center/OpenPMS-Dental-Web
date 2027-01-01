@@ -39,6 +39,7 @@ import { EnterPayment, modeNames } from "../claims/EnterPayment";
 import { FinalizePayment, wordsOf } from "../claims/FinalizePayment";
 import { useClaim } from "../claims/OfClaim";
 import { makingWith, useClaimSaves } from "../claims/saves";
+import { Underpaid } from "../claims/Underpaid";
 import { useFreshClaim } from "../claims/useFreshClaim";
 import type { Lists } from "../lists";
 
@@ -348,7 +349,13 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
             </Button>
           }
         />
-        <Payments data={data} lists={lists} actions={<Button why={later}>View EOB</Button>} />
+        <Payments data={data} lists={lists} actions={<Button why={later}>View EOB</Button>}>
+          <Underpaid
+            text={Claim.ReasonUnderPaid ?? ""}
+            blocked={fresh.isNew ? { why: "Save the claim first." } : blocks.save}
+            save={saves.save}
+          />
+        </Payments>
       </div>
       <MoreOfClaim data={data} edit={editButton} />
     </div>

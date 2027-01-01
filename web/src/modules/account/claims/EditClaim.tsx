@@ -213,12 +213,9 @@ function Form({
             value={now.ClaimNote ?? ""}
             onChange={(ClaimNote) => change({ ClaimNote })}
           />
-          <NoteField
-            label="Reasons underpaid (shows on patient bill)"
-            rows={2}
-            value={now.ReasonUnderPaid ?? ""}
-            onChange={(ReasonUnderPaid) => change({ ReasonUnderPaid })}
-          />
+          <p className={styles.quiet}>
+            Place of Service and Crown, Bridge, or Denture are changed in the Windows app for now, as the claim's procedures change with them.
+          </p>
         </Section>
         <Section title="Misc">
           <Fields>

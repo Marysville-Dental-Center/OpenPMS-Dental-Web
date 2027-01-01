@@ -30,7 +30,7 @@ What is missing stands under [Not built](#not-built).
 | First card | The three steps; plan, relationship, claim form, other coverage, days, providers. **Edit** opens the panel Edit Claim beside the page |
 | Procedures | The list below. Selected rows are those for Split Claim, By Procedure and Supplemental. **Enter Payment** takes its place, with the comparison with the EOB below |
 | Status History | What somebody noted, the oldest first. **Add** needs `UpdateCustomTracking` |
-| Insurance Payments | The checks; or what is expected, or what was entered and has no check yet |
+| Insurance Payments | The checks; or what is expected, or what was entered and has no check yet. Below them Reasons underpaid, which the patient's bill shows: changed there and saved by itself, with the permission that Edit needs |
 | General, Attachments, Misc | What goes along with the claim |
 
 **Enter Payment** begins by procedure with what is expected, or as a total for a capitation plan. After Save the panel **Finalize Payment** opens for the check, unless the practice does that for all claims at once
@@ -40,7 +40,8 @@ on from it, and Later takes the payment back.
 **A new claim** opens on its page with a bar: **Save** keeps it, **Cancel** takes it back. Then the next new claim opens, or the claims of the other plans are made, and one is back in the account. Nothing else can be done with it before. Who
 goes to another page is asked; the claim then stays as the API made it. After the page is loaded anew it is a claim like any other, and the claims of the other plans are made with Secondary.
 
-**Edit Claim** doesn't change Place of Service and Crown, Bridge, or Denture: in the Windows app both change the procedures too. They show on the page, and are changed there until the page does all of it.
+**Edit Claim** doesn't change Place of Service and Crown, Bridge, or Denture, and says so: in the Windows app the claim's procedures change with them, and `saveClaimEdit` doesn't do that ([G16](../parity.md#operations-that-are-missing)).
+They show on the page.
 
 ## The procedures
 
@@ -79,6 +80,7 @@ Every save goes with an `Idempotency-Key`. "Version" is the `If-Match` of the cl
 | Each claim of New Claim | `createClaimsFromProcedures` | [The account](account.md#52-saves-of-this-place) |
 | Cancel on a new claim | `cancelNewClaim`, version | That claim alone; the others stay |
 | Save | `saveClaimEdit`, version | Only the fields that were changed. Received: the day, if there is none, and every procedure that is still open, as received today. Sent by hand: the first day of sending. Another clinic: that of the procedures too. A new claim also without a change, with `IsNew` |
+| Reasons underpaid | `saveClaimEdit`, version | `ReasonUnderPaid` alone |
 | Recalculate Estimates | `saveClaimEdit`, version | `Recalculate`, and no field |
 | Send | `sendClaims` | The claim, `Context` `EditClaim` |
 | Resend | `resendClaim`, version | `AsReplacement` |
