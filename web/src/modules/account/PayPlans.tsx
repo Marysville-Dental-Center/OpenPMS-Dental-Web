@@ -4,13 +4,14 @@ import type { Schemas } from "../../api/types";
 import { CheckField } from "../../ui/Field";
 import { Grid } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
+import type { Action } from "./actions";
 import type { Lists } from "./lists";
 import { useOpening } from "./opening";
-import { Part, Whole } from "./Part";
+import { Add, List, Part } from "./Part";
 import { hasCompleted, payPlanColumns, payPlanKey, payPlanLook, payPlansShown } from "./pay-plans";
 import type { People } from "./words";
 
-/** Nothing when there are none. `marked`: the plans of what is selected elsewhere, which then are selected here. */
+/** `marked`: the plans of what is selected elsewhere, which then are selected here. */
 export function PayPlans({
   answer,
   lists,
@@ -18,6 +19,7 @@ export function PayPlans({
   marked,
   showsCompleted,
   onShowCompleted,
+  action,
 }: {
   answer: Schemas["AccountModule"];
   lists: Lists;
@@ -25,6 +27,8 @@ export function PayPlans({
   marked: ReadonlySet<number>;
   showsCompleted: boolean;
   onShowCompleted: (shows: boolean) => void;
+  /** Makes one of the three kinds. */
+  action: Action | undefined;
 }) {
   const open = useOpening();
   const rows = useMemo(() => payPlansShown(answer, showsCompleted), [answer, showsCompleted]);
@@ -38,13 +42,21 @@ export function PayPlans({
     setGiven(marked);
     setSelected(new Set(rows.filter((row) => marked.has(row.PayPlanNum ?? 0)).map(payPlanKey)));
   }
-  if (rows.length === 0 && !hasCompleted(answer)) return null;
+  const hasHidden = hasCompleted(answer);
   return (
     <Part
       title="Payment Plans"
-      actions={<CheckField label="Show Completed Pay Plans" checked={showsCompleted} onChange={onShowCompleted} />}
+      actions={
+        <>
+          {(hasHidden || showsCompleted) && (
+            <CheckField label="Show Completed Pay Plans" checked={showsCompleted} onChange={onShowCompleted} />
+          )}
+          <Add action={action} />
+        </>
+      }
+      none={rows.length === 0 && (hasHidden ? "All payment plans are completed." : "No payment plan yet.")}
     >
-      <Whole>
+      <List>
         <Grid
           label="Payment Plans"
           rows={rows}
@@ -54,11 +66,11 @@ export function PayPlans({
           selection="many"
           hasChecks={false}
           selected={selected}
-          onSelect={setSelected}
+          onSelect={(next) => setSelected(next)}
+          startsCompact
           onOpen={(row) => open({ name: row.Type === "Installment" ? "Installment Plan" : "Payment Plan" })}
-          empty="All payment plans are completed."
         />
-      </Whole>
+      </List>
     </Part>
   );
 }

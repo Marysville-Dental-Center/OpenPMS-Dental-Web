@@ -9,6 +9,7 @@ import { Frame } from "../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 // The frame loads it when it is needed; here it is there from the beginning, so that no test waits for it.
 import "./pages/account";
+import { dataOf } from "./claims/testing";
 import { accountOf, claim, day, entry, payment, person, procedure, rowsOf } from "./testing";
 
 giveSizes();
@@ -87,6 +88,8 @@ async function serve(
       HasMore: false,
       ServerDateTime: new Date().toISOString(),
     });
+  const ofClaim = name === "GET /api/v1/claims/3/Edit";
+  if (ofClaim) return say(200, dataOf());
   const PatNum = /accountmodules\/(\d+)$/.exec(name)?.[1];
   return PatNum ? module(Number(PatNum), say, url.searchParams) : say(204);
 }
@@ -124,7 +127,10 @@ const open = (address: string) => {
   render(<Frame />);
 };
 const list = (name: string) => screen.findByRole("grid", { name });
-const ledger = () => list("Patient Account");
+const ledger = () => screen.findByRole("treegrid", { name: "Patient Account" });
+const show = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
+/** The dates stand below their button, which says which days show. */
+const dates = () => fireEvent.click(screen.getByRole("button", { name: /^(From|Until|All Dates|\d)/ }));
 const row = (grid: HTMLElement, text: string | RegExp) =>
   within(grid).getByText(text).closest<HTMLElement>('[role="row"]') as HTMLElement;
 const selected = (grid: HTMLElement) =>
@@ -162,18 +168,21 @@ test("one reads, chooses the whole family, goes to a member and back", async () 
   open("/patients/912/account");
   const grid = await ledger();
   expect(within(grid).getByText("Made-up filling")).toBeTruthy();
-  expect(screen.getByText("1154.20")).toBeTruthy();
+  expect(screen.getByText("$1,164.30")).toBeTruthy();
 
-  fireEvent.click(within(await list("Patients")).getByRole("link", { name: "Entire Family" }));
+  fireEvent.click(await screen.findByRole("link", { name: /^Entire Family/ }));
   await waitFor(() => expect(reads().at(-1)?.query.get("IsFamily")).toBe("true"));
-  await waitFor(() => expect(screen.queryByText("1154.20")).toBeNull());
+  // Two people have entries, so each says whose it is.
+  await waitFor(() =>
+    expect(screen.getByRole("link", { name: /^Entire Family/ }).getAttribute("aria-current")).toBe("true"),
+  );
   expect(window.location.search).toBe("?family=1");
 
-  fireEvent.click(within(await list("Patients")).getByRole("link", { name: "Sample, Ben" }));
-  expect(await screen.findByText("No entries.")).toBeTruthy();
+  fireEvent.click(await screen.findByRole("link", { name: /^Sample, Ben/ }));
+  expect(await screen.findByText("No entries yet")).toBeTruthy();
   expect(window.location.pathname + window.location.search).toBe("/patients/913/account");
 
-  fireEvent.click(within(await list("Patients")).getByRole("link", { name: "Sample, Anna" }));
+  fireEvent.click(await screen.findByRole("link", { name: /^Sample, Anna/ }));
   expect(await screen.findByText("Made-up filling")).toBeTruthy();
 });
 
@@ -204,17 +213,38 @@ test("an address can name a claim", async () => {
   await waitFor(() => expect(selected(grid)).toHaveLength(2));
 });
 
-test("a claim opens, and filters leave only their kind", async () => {
+test("a claim opens and shows its amounts, and filters leave only their kind", async () => {
+  granted = ["AccountModule", "ClaimView"];
   open("/patients/912/account");
   const grid = await ledger();
-  fireEvent.click(screen.getByRole("button", { name: "Claims" }));
-  await waitFor(() => expect(within(grid).queryByText("Made-up filling")).toBeNull());
-  const opener = within(grid).getByRole("button", { name: "Show procedures" });
-  expect(opener.getAttribute("aria-expanded")).toBe("false");
-  fireEvent.click(opener);
-  expect(await within(grid).findByText("Made-up filling")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Statements" }));
+  show("Claims");
+  await waitFor(() => expect(screen.queryByText("Made-up filling")).toBeNull());
+  const filteredGrid = await ledger();
+  filteredGrid.focus();
+  fireEvent.keyDown(filteredGrid, { key: "End" });
+  fireEvent.keyDown(filteredGrid, { key: "ArrowRight" });
+  const table = await screen.findByRole("table", { name: "Procedures of this claim" });
+  expect(row(filteredGrid, /Pri Claim/).getAttribute("aria-expanded")).toBe("true");
+  expect(within(table).getByRole("row", { name: /^Totals/ }).textContent).toBe(
+    "Totals159.25159.250.00127.400.000.00159.25",
+  );
+  expect(screen.getByRole("button", { name: "Enter payment" }).getAttribute("aria-disabled")).toBe("true");
+  await expectNoAxeFaults();
+  show("Statements");
   expect(await screen.findByText("No entries under Statements.")).toBeTruthy();
+  expect(grid).toBeTruthy();
+});
+
+test("a claim opened without the permission names it", async () => {
+  open("/patients/912/account");
+  const grid = await ledger();
+  grid.focus();
+  fireEvent.keyDown(grid, { key: "End" });
+  fireEvent.keyDown(grid, { key: "ArrowUp" });
+  fireEvent.keyDown(grid, { key: "ArrowRight" });
+  await waitFor(() => expect(row(grid, /Pri Claim/).getAttribute("aria-expanded")).toBe("true"));
+  expect(within(grid).getByText(/Claim View/)).toBeTruthy();
+  expect(asked.filter(({ name }) => name.includes("/claims/"))).toEqual([]);
 });
 
 test("the menu of a row and the one for what is selected are the same", async () => {
@@ -227,7 +257,7 @@ test("the menu of a row and the one for what is selected are the same", async ()
   expect(ofRow.slice(0, 2).join()).toMatch(/^Add Adjustment.*Refund/);
   expect(ofRow.slice(-2).join()).toMatch(/Copy Cell Text.*Copy Rows/);
   fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
-  fireEvent.click(screen.getByRole("button", { name: /Actions for the selected entries/ }));
+  fireEvent.click(screen.getByRole("button", { name: "More for the entries" }));
   await screen.findByRole("menu");
   expect(texts()).toEqual(ofRow.slice(0, -2));
 });
@@ -262,6 +292,7 @@ test("a plan's credit selects its plan, and the next click lets it go", async ()
 test("dates apply at once, and with a wrong one nothing changes", async () => {
   open("/patients/912/account");
   await ledger();
+  dates();
   const start = screen.getByRole("textbox", { name: "Start Date" });
   fireEvent.change(start, { target: { value: "13/45/2027" } });
   fireEvent.blur(start);
@@ -306,11 +337,12 @@ test("another choice reads again in the background, and lasts for the next patie
   open("/patients/912/account");
   await ledger();
   expect(reads()[0]?.query.get("Parts")).toContain("Breakdown");
-  fireEvent.click(screen.getByRole("checkbox", { name: "Show Proc Breakdowns" }));
+  fireEvent.click(screen.getByRole("button", { name: "More for the entries" }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Show Proc Breakdowns" }));
   await waitFor(() => expect(reads().at(-1)?.query.get("Parts")).not.toContain("Breakdown"));
   expect(reads().at(-1)?.isBackground).toBe(true);
-  fireEvent.click(within(await list("Patients")).getByRole("link", { name: "Sample, Ben" }));
-  await screen.findByText("No entries.");
+  fireEvent.click(await screen.findByRole("link", { name: /^Sample, Ben/ }));
+  await screen.findByText("No entries yet");
   expect(reads().at(-1)?.query.get("Parts")).not.toContain("Breakdown");
 });
 
@@ -365,7 +397,7 @@ test("without an answer it says so, and that it keeps trying", async () => {
   expect(await screen.findByText("The account cannot be shown now.")).toBeTruthy();
   expect(screen.getByText(/Open PMS keeps trying/)).toBeTruthy();
   module = (PatNum, say, query) => say(200, account(PatNum, query));
-  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(await ledger()).toBeTruthy();
 });
 

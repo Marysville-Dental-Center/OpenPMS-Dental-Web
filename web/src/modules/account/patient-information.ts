@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the practice wants to see of the patient beside the account (docs/pages/account.md, 1.3). Nothing, unless it has chosen something.
 import type { Schemas } from "../../api/types";
-import type { Look } from "../../ui/grid/arrange";
 import { headOf } from "./display-fields";
 import type { Lists } from "./lists";
-import { fieldWithoutDefinition } from "./looks";
 import { currency } from "./words";
 
 type Answer = Schemas["AccountModule"];
@@ -14,7 +12,8 @@ export interface InfoRow {
   label: string;
   value: string;
   kind: "patient" | "field";
-  look?: Look;
+  /** The practice has renamed or hidden this field since. */
+  isOld?: boolean;
 }
 
 export function fieldValue(type: string | undefined, value: string): string {
@@ -55,7 +54,7 @@ function fieldRows({ PatFields = [] }: Answer, lists: Lists): readonly InfoRow[]
         label: one.FieldName ?? "",
         value: one.FieldValue ?? "",
         kind: "field",
-        look: fieldWithoutDefinition(),
+        isOld: true,
       }),
     ),
   ];

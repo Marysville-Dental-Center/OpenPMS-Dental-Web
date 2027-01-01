@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
+import { useOpenPanel } from "../../app/panels";
+import { Button } from "../../ui/Button";
 import { CheckField } from "../../ui/Field";
 import { Grid } from "../../ui/grid/Grid";
 import styles from "./Account.module.css";
-import { type CommInputs, type CommRow, commColumns, commKey, commLook, commShown } from "./comm-log";
+import { type CommInputs, type CommRow, commColumns, commKey, commShown, commStrip } from "./comm-log";
 import { openingOfCommunication, useOpening } from "./opening";
-import { Part, Tall } from "./Part";
-import { useEnd } from "./scroll";
+import { List, Part, striped } from "./Part";
 
 export function CommLog({
   rows: all,
@@ -28,16 +29,10 @@ export function CommLog({
   onOfAutomation: (shows: boolean) => void;
 }) {
   const open = useOpening();
-  const box = useRef<HTMLDivElement>(null);
+  const openPanel = useOpenPanel();
   const inputs = useMemo(() => ({ lists, people, PatNum, isFamily }), [lists, people, PatNum, isFamily]);
   const rows = useMemo(() => commShown(all, inputs, { ofFamily, ofAutomation }), [all, inputs, ofFamily, ofAutomation]);
-  const columns = useMemo(() => commColumns(inputs), [inputs]);
-  const look = useMemo(() => commLook(lists), [lists]);
-  useEnd(
-    box,
-    useMemo(() => rows.map(commKey), [rows]),
-    `${PatNum} ${isFamily} ${ofFamily} ${ofAutomation}`,
-  );
+  const columns = useMemo(() => striped(commColumns(inputs), commStrip(lists)), [inputs, lists]);
   return (
     <Part
       title="Communications Log"
@@ -45,6 +40,9 @@ export function CommLog({
         <>
           <CheckField label="Show Family Comm Entries" checked={ofFamily} onChange={onOfFamily} />
           <CheckField label="Show Automated Commlogs" checked={ofAutomation} onChange={onOfAutomation} />
+          <Button icon="add" onPress={() => void openPanel("commlog", { PatNum })}>
+            Commlog
+          </Button>
         </>
       }
     >
@@ -53,18 +51,19 @@ export function CommLog({
           (older entries are being loaded)
         </p>
       )}
-      <Tall ref={box}>
+      <List isTall>
         <Grid
+          key={`${PatNum} ${isFamily} ${ofFamily} ${ofAutomation}`}
           label="Communications Log"
           rows={rows}
           columns={columns}
           rowKey={commKey}
-          rowLook={look}
-          selection="one"
+          startsAtEnd
+          startsCompact
           onOpen={(row) => open(openingOfCommunication(row))}
           empty="No communication."
         />
-      </Tall>
+      </List>
     </Part>
   );
 }

@@ -1,38 +1,46 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useMemo } from "react";
 import { Grid } from "../../ui/grid/Grid";
+import type { Action } from "./actions";
 import type { Lists } from "./lists";
 import { useOpening } from "./opening";
-import { Part, Whole } from "./Part";
+import { Add, List, Part, ticked } from "./Part";
 import { inTurn, type RepeatCharge, repeatColumns, repeatTitle } from "./repeat-charges";
 
 const rowKey = (row: RepeatCharge) => row.RepeatChargeNum ?? 0;
 
-/** Nothing when there are none. */
 export function RepeatCharges({
   charges,
   billingDay,
   lists,
+  action,
 }: {
   charges: readonly RepeatCharge[] | undefined;
   billingDay: number | undefined;
   lists: Lists;
+  /** Makes one. Nothing where the practice doesn't use them: then the section shows only when there are some. */
+  action: Action | undefined;
 }) {
   const open = useOpening();
   const rows = useMemo(() => inTurn(charges), [charges]);
-  const columns = useMemo(() => repeatColumns(lists), [lists]);
-  if (rows.length === 0) return null;
+  const columns = useMemo(() => ticked(repeatColumns(lists), "Enabled"), [lists]);
+  if (rows.length === 0 && !action) return null;
   return (
-    <Part title={repeatTitle(lists, billingDay)}>
-      <Whole>
+    <Part
+      title={repeatTitle(lists, billingDay)}
+      actions={<Add action={action} />}
+      none={rows.length === 0 && "No repeating charge yet."}
+    >
+      <List>
         <Grid
           label="Repeat Charges"
           rows={rows}
           columns={columns}
           rowKey={rowKey}
+          startsCompact
           onOpen={() => open({ name: "Repeating Charge" })}
         />
-      </Whole>
+      </List>
     </Part>
   );
 }

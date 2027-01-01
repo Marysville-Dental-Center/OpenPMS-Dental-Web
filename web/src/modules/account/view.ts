@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Which part of the account shows, as the address says it: /patients/912/account?family=1&from=2027-01-01&to=2027-01-31&claim=4471
 import { type InAddress, useAddress } from "../../app/address";
-import { addDays, type Day, parts } from "../../ui/dates";
+import { addDays, type Day, parts, shortDate } from "../../ui/dates";
 
 export interface View {
   /** The whole family is chosen. It always is in the list of the super family. */
@@ -36,7 +36,14 @@ export interface Dates {
   to: Day | null;
 }
 
-/** The buttons beside the two dates. */
+/** Which days show, in few words. */
+export function datesText({ from, to }: Dates): string {
+  if (from && to) return from === to ? shortDate(from) : `${shortDate(from)} - ${shortDate(to)}`;
+  if (from) return `From ${shortDate(from)}`;
+  return to ? `Until ${shortDate(to)}` : "All Dates";
+}
+
+/** The buttons below the two dates. */
 export const ranges: readonly { name: string; of: (today: Day) => Dates }[] = [
   { name: "Today", of: (today) => ({ from: today, to: today }) },
   { name: "Last 45 Days", of: (today) => ({ from: addDays(today, -45), to: null }) },
@@ -51,9 +58,6 @@ export function useView() {
     view,
     setDates: ({ from, to }: Dates) => {
       if (from !== view.from || to !== view.to) set({ from: from ?? undefined, to: to ?? undefined });
-    },
-    setFamily: (is: boolean) => {
-      if (is !== (view.isFamily && !view.isSuper)) set({ family: is ? "1" : undefined, super: undefined });
     },
     setSuper: (is: boolean, how?: { replace: boolean }) => set({ super: is ? "1" : undefined, family: undefined }, how),
   };

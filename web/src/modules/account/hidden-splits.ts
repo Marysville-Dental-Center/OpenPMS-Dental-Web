@@ -36,7 +36,7 @@ export function hiddenColumns(lists: Lists, people: People): readonly Column<Hid
     text: (row) => lists.clinic(row.ClinicNum)?.Abbr ?? "",
   };
   return [
-    { id: "Date", head: "Date", width: 70, text: (row) => date(row.DatePay) },
+    { id: "Date", head: "Date", width: 84, text: (row) => date(row.DatePay) },
     { id: "Patient", head: "Patient", width: 110, isWrapped: true, text: patient },
     { id: "Provider", head: "Provider", width: 70, text: (row) => lists.provider(row.ProvNum) },
     ...(lists.hasClinics ? [clinic] : []),

@@ -3,7 +3,7 @@
 import type { Schemas } from "../../api/types";
 import { type Cents, showMoney, toCents } from "../../ui/money";
 import type { Lists } from "./lists";
-import { cents, currency, date, plain } from "./words";
+import { cents, currency, date, dollars, plain } from "./words";
 
 type Answer = Schemas["AccountModule"];
 
@@ -16,7 +16,10 @@ export interface Balance {
   text: string;
   /** The one that is to be paid now. */
   isMain?: boolean;
-  isStrong?: boolean;
+  /** It waits for somebody. */
+  isWaiting?: boolean;
+  /** One of the four by age. */
+  isAge?: boolean;
 }
 
 /** In the order in which they are read: what is to be paid now, how it comes about, and last how old it is. Blank where there is nothing to say. */
@@ -25,14 +28,14 @@ export function balances({ Aging: aging, IsFamily }: Answer, lists: Lists): read
   const show = (value: number) => plain(cents(value));
   // Then the insurance's part is still in the balance, and the balance is what the practice goes by.
   const isWhole = lists.isOn("BalancesDontSubtractIns");
-  const main = { isMain: true, isStrong: true };
+  const main = (value: number) => ({ isMain: true, text: dollars(value) });
   const all: readonly Balance[] = [
     {
       id: "total",
       name: isWhole ? "Balance" : "Total",
       field: "Aging.BalTotal",
       text: show(aging.BalTotal),
-      ...(isWhole && main),
+      ...(isWhole && main(aging.BalTotal)),
     },
     {
       id: "insurance",
@@ -45,7 +48,7 @@ export function balances({ Aging: aging, IsFamily }: Answer, lists: Lists): read
       name: isWhole ? "After Ins" : "=Est Bal",
       field: "Aging.EstBal",
       text: show(aging.EstBal),
-      ...(!isWhole && main),
+      ...(!isWhole && main(aging.EstBal)),
     },
     // Of one patient, so it says nothing about a family.
     { id: "patient", name: "Pat Est Bal", field: "Aging.PatEstBal", text: IsFamily ? "" : show(aging.PatEstBal) },
@@ -54,12 +57,12 @@ export function balances({ Aging: aging, IsFamily }: Answer, lists: Lists): read
       name: "Unearned",
       field: "Aging.Unearned",
       text: show(aging.Unearned),
-      isStrong: cents(aging.Unearned) > 0,
+      isWaiting: cents(aging.Unearned) > 0,
     },
-    { id: "0-30", name: "0-30", field: "Aging.Bal0To30", text: show(aging.Bal0To30) },
-    { id: "31-60", name: "31-60", field: "Aging.Bal31To60", text: show(aging.Bal31To60) },
-    { id: "61-90", name: "61-90", field: "Aging.Bal61To90", text: show(aging.Bal61To90) },
-    { id: "90", name: "over 90", field: "Aging.BalOver90", text: show(aging.BalOver90) },
+    { id: "0-30", name: "0-30", field: "Aging.Bal0To30", text: show(aging.Bal0To30), isAge: true },
+    { id: "31-60", name: "31-60", field: "Aging.Bal31To60", text: show(aging.Bal31To60), isAge: true },
+    { id: "61-90", name: "61-90", field: "Aging.Bal61To90", text: show(aging.Bal61To90), isAge: true },
+    { id: "90", name: "over 90", field: "Aging.BalOver90", text: show(aging.BalOver90), isAge: true },
   ];
   return all.toSorted((one, other) => Number(other.isMain ?? false) - Number(one.isMain ?? false));
 }

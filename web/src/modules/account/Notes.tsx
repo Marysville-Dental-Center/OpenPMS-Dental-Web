@@ -2,44 +2,54 @@
 // The two notes about the family's money. They can be read; writing comes later.
 import { useEffect, useRef } from "react";
 import type { Schemas } from "../../api/types";
-import { NoteField } from "../../ui/Field";
+import { Card } from "../../ui/Card";
 import styles from "./Account.module.css";
-import { Part } from "./Part";
 
-const nothing = () => {};
-
-export function UrgentNote({ answer: { Family } }: { answer: Schemas["AccountModule"] }) {
-  const guarantor = Family?.Members.find((one) => one.PatNum === Family.Guarantor);
+export function Notes({ answer: { Family, PatientNote } }: { answer: Schemas["AccountModule"] }) {
+  const urgent = Family?.Members.find((one) => one.PatNum === Family.Guarantor)?.FamFinUrgNote ?? "";
   return (
-    <Part title="Fam Urgent Fin Note">
-      <div className={styles.urgent}>
-        <NoteField
-          label="Fam Urgent Fin Note"
-          labelHidden
-          value={guarantor?.FamFinUrgNote ?? ""}
-          onChange={nothing}
-          rows={3}
-          readOnly
-        />
-      </div>
-    </Part>
+    <Card title="Notes">
+      <dl className={styles.notes}>
+        <dt>Fam Urgent Fin Note</dt>
+        <dd>
+          <Note name="Fam Urgent Fin Note" text={urgent} isUrgent />
+        </dd>
+        <dt>Family Financial Notes</dt>
+        <dd>
+          <Note name="Family Financial Notes" text={PatientNote?.FamFinancial ?? ""} startsAtEnd />
+        </dd>
+      </dl>
+    </Card>
   );
 }
 
-export function FinancialNotes({ answer: { PatientNote } }: { answer: Schemas["AccountModule"] }) {
-  const box = useRef<HTMLDivElement>(null);
-  const text = PatientNote?.FamFinancial ?? "";
-  // The newest is written at the end.
+/** A long one scrolls by itself. `startsAtEnd`: there the newest is written at the end. */
+function Note({
+  name,
+  text,
+  isUrgent = false,
+  startsAtEnd = false,
+}: {
+  name: string;
+  text: string;
+  isUrgent?: boolean;
+  startsAtEnd?: boolean;
+}) {
+  const box = useRef<HTMLElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: with another text again
   useEffect(() => {
-    const field = box.current?.querySelector("textarea");
-    if (field) field.scrollTop = field.scrollHeight;
-  }, [text]);
+    if (startsAtEnd && box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [text, startsAtEnd]);
+  if (!text.trim()) return <span className={styles.nothing}>Nothing entered</span>;
   return (
-    <Part title="Family Financial Notes">
-      <div ref={box}>
-        <NoteField label="Family Financial Notes" labelHidden value={text} onChange={nothing} rows={6} readOnly />
-      </div>
-    </Part>
+    <section
+      ref={box}
+      aria-label={name}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: so that the arrow keys scroll a long one
+      tabIndex={0}
+      className={isUrgent ? `${styles.note} ${styles.urgent}` : styles.note}
+    >
+      {text}
+    </section>
   );
 }

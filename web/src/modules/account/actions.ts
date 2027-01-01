@@ -20,12 +20,20 @@ export interface Action {
   notYet?: string;
   /** The one thing that most people do here. */
   isMain?: boolean;
+  /** Stands as a button, from the left: 1, 2, 3. All others are under "...". */
+  button?: number;
+  /** It does nothing itself and only opens its menu. */
+  isOnlyMenu?: boolean;
+  /** What is in its menu says nothing without its name. */
+  isPrefix?: boolean;
   /** What it opens to choose from. */
   menu?: readonly Action[];
 }
 export type Actions = readonly (Action | "line")[];
 
 const later = "Not here yet: use the Windows app.";
+/** A program on the computer. */
+const onlyThere = "Opens only from the Windows app";
 
 const action = (id: string, name: string, more: Partial<Action> = {}): Action => ({
   id,
@@ -48,6 +56,7 @@ export function pageActions(lists: Lists, { isWholeFamily }: { isWholeFamily: bo
     action("payment", "Payment", {
       short: "Take payment",
       isMain: true,
+      button: 3,
       menu: [
         action("allocate-unearned", "Allocate Unearned"),
         ...(lists.isOn("ShowIncomeTransferManager") ? [action("income-transfer", "Income Transfer")] : []),
@@ -59,6 +68,8 @@ export function pageActions(lists: Lists, { isWholeFamily }: { isWholeFamily: bo
     }),
     action("new-claim", "New Claim", {
       ...claim,
+      button: 1,
+      isPrefix: true,
       menu: [
         action("claim-primary", "Primary", claim),
         action("claim-secondary", "Secondary", claim),
@@ -67,6 +78,7 @@ export function pageActions(lists: Lists, { isWholeFamily }: { isWholeFamily: bo
       ],
     }),
     action("payment-plan", "Payment Plan", {
+      isOnlyMenu: true,
       menu: [
         action("patient-plan", "Payment Plan", { needs: "PayPlanEdit" }),
         action("insurance-plan", "Insurance Payment Plan", { needs: "PayPlanEdit" }),
@@ -75,6 +87,7 @@ export function pageActions(lists: Lists, { isWholeFamily }: { isWholeFamily: bo
     }),
     action("quick-procs", "Quick Procs", {
       needs: "AccountProcsQuickAdd",
+      isPrefix: true,
       menu: [
         ...(lists.text("SalesTaxProcCode")
           ? [action("sales-tax", "Sales Tax", { needs: "AccountProcsQuickAdd" })]
@@ -91,6 +104,7 @@ export function pageActions(lists: Lists, { isWholeFamily }: { isWholeFamily: bo
     }),
     ...(lists.isOn("EasyHideRepeatCharges") ? [] : [action("repeating-charge", "Repeating Charge")]),
     action("statement", "Statement", {
+      button: 2,
       menu: [
         action("walkout", "Walkout"),
         action("email", "Email", { needs: "EmailSend" }),
@@ -104,13 +118,21 @@ export function pageActions(lists: Lists, { isWholeFamily }: { isWholeFamily: bo
     }),
     ...programs
       .filter((one) => lists.find("Programs", "ProgramNum", one.ProgramNum)?.Enabled)
-      .map((one) => action(`program ${one.ToolButItemNum}`, one.ButtonText)),
+      .map((one) => {
+        const isWeb = /^https?:/i.test(lists.find("Programs", "ProgramNum", one.ProgramNum)?.Path ?? "");
+        return action(`program ${one.ToolButItemNum}`, one.ButtonText, isWeb ? {} : { notYet: onlyThere });
+      }),
     action("cards", "Credit Card Manage", { short: "Cards" }),
   ];
 }
 
 /** Of one entry or of all that are marked: for a right click and for "...", the same. In the order of the Windows app. */
-export function entryActions(entries: readonly Entry[], lists: Lists): Actions {
+export function entryActions(
+  entries: readonly Entry[],
+  lists: Lists,
+  /** There the same entry leads back. */
+  { isByServiceDate = false } = {},
+): Actions {
   const payments = new Set(entries.flatMap(({ Payment }) => Payment?.PayNum ?? []));
   const claims = entries.filter(({ Claim }) => Claim).length;
   const charges = entries.filter(({ PayPlan }) => PayPlan?.PayPlanChargeNum);
@@ -153,15 +175,32 @@ export function entryActions(entries: readonly Entry[], lists: Lists): Actions {
           }),
         ]),
     "line",
-    action("service-date-view", "Service Date View"),
+    action("service-date-view", isByServiceDate ? "Transaction View" : "Service Date View"),
     action("service-date-window", "Service Date View Window"),
   ];
 }
 
-/** Of the section Ortho Cases. */
-export const orthoCaseActions: readonly Action[] = [
-  action("make-active", "Make Active"),
-  action("add-ortho-case", "Add Ortho Case"),
+/** Of a claim that is opened in the list. */
+export const claimActions: readonly Action[] = [
+  action("open-claim", "Open claim"),
+  action("enter-payment", "Enter payment"),
+  action("claim-attachments", "Attachments"),
+  action("print-claim", "Print"),
+];
+
+/** Shows the two sections about ortho for a patient who has none yet. */
+export const orthoAction: Action = action("ortho", "Ortho");
+
+/** Of the section Ortho Cases: one case is active at a time. */
+export const orthoCaseActions = ({
+  hasActive,
+  hasSelected,
+}: {
+  hasActive: boolean;
+  hasSelected: boolean;
+}): readonly Action[] => [
+  action("make-active", "Make Active", { ...(!hasSelected && { notNow: "Select a case first." }) }),
+  action("add-ortho-case", "Add Ortho Case", { ...(hasActive && { notNow: "Not while a case is active." }) }),
 ];
 
 /** Of the section Auto Ortho. */
@@ -175,7 +214,7 @@ export const autoOrthoActions: readonly Action[] = [
 /** Whether it can be done, and if not, why: the permission first, as nothing else helps without it. */
 export type State =
   | { kind: "can" }
-  | { kind: "missing"; permission: string }
+  | { kind: "missing"; permission: NonNullable<Blocked["needs"]> }
   | { kind: "notNow"; why: string }
   | { kind: "notYet"; why: string };
 
@@ -188,9 +227,11 @@ export function stateOf({ needs, notNow, notYet }: Checked, missing: Rights["mis
   return notYet ? { kind: "notYet", why: notYet } : { kind: "can" };
 }
 
-/** What stands as a button: the main ones that one may do. Without the permission it stands only under "...", which names the permission. */
+/** What stands as a button: those that one may do. Without the permission it stands only under "...", which names the permission. */
 export const buttonsOf = (actions: readonly Action[], missing: Rights["missing"]): readonly Action[] =>
-  actions.filter((one) => one.isMain && stateOf(one, missing).kind !== "missing");
+  actions
+    .filter((one) => one.button && stateOf(one, missing).kind !== "missing")
+    .toSorted((one, other) => (one.button ?? 0) - (other.button ?? 0));
 
 /** The same for a button or an entry of a menu. */
 export function blockOf(one: Checked, missing: Rights["missing"]): Blocked {
@@ -209,6 +250,16 @@ export const asMenu = (actions: Actions, missing: Rights["missing"], doing: Doin
     const { notYet, ...rest } = one;
     return { text: one.name, onSelect: onSelect ?? (() => {}), ...blockOf(onSelect ? rest : one, missing) };
   });
+
+/** Of several actions one menu, each with what is below it. */
+export const inOneMenu = (actions: readonly Action[], missing: Rights["missing"], doing: Doing = {}): MenuEntries =>
+  actions.flatMap((one, index) => [
+    ...(index > 0 && (one.menu || actions[index - 1]?.menu) ? (["line"] as const) : []),
+    ...(one.isOnlyMenu ? [] : asMenu([one], missing, doing)),
+    ...asMenu(one.menu ?? [], missing, doing).map((entry) =>
+      entry === "line" || !one.isPrefix ? entry : { ...entry, text: `${one.name} > ${entry.text}` },
+    ),
+  ]);
 
 /** "Claim: You need the permission ..." for somebody who tries all the same. */
 export const sentenceOf = (one: Pick<Action, "name"> & Checked, missing: Rights["missing"]): string =>

@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up answers for the Account module: getReferenceData and getAccountModule. Everybody and everything in it is invented, the codes too.
 //
-//   912  each kind of entry, payment plans, repeating charges, ortho, hidden splits, communication, two insurance plans, a super family
-//   913  a child whose payment plan stands on the guarantor
+//   912  Ines Demo as the designs show her: a payment plan paid by card, and a claim that waits for the insurance
+//   950  each kind of entry, payment plans, repeating charges, ortho, hidden splits, communication, two insurance plans, a super family
+//   951  a child whose payment plan stands on the guarantor, 950
 //   914  a discount plan
 //   916  nothing at all
 //   917  5,000 entries, which come in parts
 //   911  archived (Front Desk may not see them), 929 deleted, 930 no answer; the user "No Rights" may not open the module
+import { codes } from "./people.mjs";
 import { claimAnswers } from "./pretend-claims.mjs";
 
 const today = new Date();
@@ -31,6 +33,18 @@ const defs = (Category, first, rows) =>
     ItemColor: argb(color),
     IsHidden: false,
   }));
+/** Where each is done; the others in the whole mouth. */
+const areas = {
+  EX001: "Surf",
+  EX002: "Tooth",
+  EX003: "Tooth",
+  EX005: "Tooth",
+  EX006: "Surf",
+  EX008: "ToothRange",
+  EX009: "Quad",
+  EX010: "Surf",
+  EX011: "Surf",
+};
 const lists = {
   Prefs: Object.entries({
     OrthoEnabled: "1",
@@ -53,8 +67,8 @@ const lists = {
       ["Insurance Payment", 0x00688b],
       ["Received Claim", 0x5f6b7a],
     ]),
-    ...defs("PaymentTypes", 1021, [["Check"], ["Cash"], ["Card"]]),
-    ...defs("AdjTypes", 1031, [["Made-up Discount"], ["Made-up Late Fee"]]),
+    ...defs("PaymentTypes", 1021, [["Check"], ["Cash"], ["Credit Card"]]),
+    ...defs("AdjTypes", 1031, [["Made-up Discount"], ["Made-up Late Fee"], ["Copy of records"]]),
     ...defs("PaySplitUnearnedType", 1041, [["Prepayment"], ["Plan Prepayment", 0, "X"]]),
     ...defs("CommLogTypes", 1051, [
       ["Financial", 0x8b2500, "FIN"],
@@ -62,7 +76,7 @@ const lists = {
       ["Misc", 0x000000, "MISC"],
     ]),
     ...defs("PayPlanCategories", 1061, [["Ortho"]]),
-    ...defs("AccountQuickCharge", 1071, [["Toothbrush", 0, "EX006"]]),
+    ...defs("AccountQuickCharge", 1071, [["Whitening", 0, "EX007"]]),
   ],
   DisplayFields: [{ InternalName: "Billing Type" }, { InternalName: "PatFields" }].map((row, ItemOrder) => ({
     Description: "",
@@ -75,22 +89,14 @@ const lists = {
   Carriers: [
     { CarrierNum: 1001, CarrierName: "Example Dental" },
     { CarrierNum: 1002, CarrierName: "Sample Mutual" },
+    { CarrierNum: 1003, CarrierName: "Sample Insurance" },
   ],
   UserOdPrefs: [],
-  ProcedureCodes: [
-    ["EX001", "Made-up filling", "MuFil", "Surf"],
-    ["EX002", "Made-up crown", "MuCr", "Tooth"],
-    ["EX003", "Made-up cleaning", "MuCl", "Mouth"],
-    ["EX004", "Made-up gum care", "MuGc", "Quad"],
-    ["EX005", "Made-up partial", "MuPa", "ToothRange"],
-    ["EX006", "Made-up toothbrush", "MuTb", "Mouth"],
-    ["EX007", "Made-up monthly care", "MuMc", "Mouth"],
-  ].map(([ProcCode, Descript, AbbrDesc, TreatArea], at) => ({
+  ProcedureCodes: codes.map((code, at) => ({
+    ...code,
     CodeNum: 1001 + at,
-    ProcCode,
-    Descript,
-    AbbrDesc,
-    TreatArea,
+    AbbrDesc: code.Descript,
+    TreatArea: areas[code.ProcCode] ?? "Mouth",
     LaymanTerm: "",
   })),
   ToolButItems: [{ ToolButItemNum: 1001, ProgramNum: 1, ToolBar: "AccountModule", ButtonText: "Made-Up Viewer" }],
@@ -127,22 +133,22 @@ const check = (PatNum, Credit, ProcNums) =>
   entry(day(-8, -4), PatNum, "Payment", {
     Credit,
     ProcNums,
-    Payment: { PayNum: 2201, PatNum: 912, PayAmt: 130, PayType: 1021, CheckNum: "77", PayNote: "Brought in by hand" },
+    Payment: { PayNum: 2201, PatNum: 950, PayAmt: 130, PayType: 1021, CheckNum: "77", PayNote: "Brought in by hand" },
   });
 
 /** In the order of the API. */
-const ofSamples = [
+const ofMany = [
   procedure(
     day(0, -5),
-    912,
+    950,
     2001,
-    1004,
+    1009,
     240,
     { Surf: "UL", IsSigned: true },
     { InsPaid: 120, WriteOff: 40, PatPaid: 80 },
   ),
-  procedure(day(0, -5), 912, 2002, 1003, 95, {}, { InsPaid: 95, PatPortion: 0 }),
-  claim(day(0, -5), 912, 2101, [2001, 2002], {
+  procedure(day(0, -5), 950, 2002, 1004, 95, {}, { InsPaid: 95, PatPortion: 0 }),
+  claim(day(0, -5), 950, 2101, [2001, 2002], {
     ClaimStatus: "R",
     DateReceived: day(-10, -4),
     ClaimFee: 335,
@@ -150,75 +156,119 @@ const ofSamples = [
     InsPayAmt: 215,
     WriteOff: 40,
   }),
-  entry(day(-10, -4), 912, "InsPayment", {
+  entry(day(-10, -4), 950, "InsPayment", {
     Credit: 255,
     ProcNums: [2001, 2002],
     InsPayment: { ClaimNum: 2101, ProcDate: day(0, -5), InsPayAmt: 215, WriteOff: 40, IsNotFinalized: true },
   }),
-  check(912, 80, [2001]),
-  check(913, 50, [2003]),
+  check(950, 80, [2001]),
+  check(951, 50, [2003]),
   procedure(
     day(0, -3),
-    913,
+    951,
     2003,
     1001,
     180,
     { ToothNum: "19", Surf: "MOD" },
     { PatPaid: 50, InsEst: 100, PatPortion: 30 },
   ),
-  claim(day(0, -3), 913, 2102, [2003], { ClaimFee: 180, InsPayEst: 100, PatPortion: 80 }),
+  claim(day(0, -3), 951, 2102, [2003], { ClaimFee: 180, InsPayEst: 100, PatPortion: 80 }),
   procedure(
     day(0, -2),
-    912,
+    950,
     2004,
     1002,
     1240,
     { ToothNum: "3", BillingNote: "Shade to be checked" },
     { Adjustments: -40, InsEst: 600, PatPortion: 600 },
   ),
-  procedure(day(0, -2), 912, 2005, 1005, 900, { ToothRange: "2,3,4,5,9", IsUnsent: true }),
-  entry(day(0, -2), 912, "Adjustment", {
+  procedure(day(0, -2), 950, 2005, 1008, 900, { ToothRange: "2,3,4,5,9", IsUnsent: true }),
+  entry(day(0, -2), 950, "Adjustment", {
     Credit: 40,
     ProcNums: [2004],
     Adjustment: { AdjNum: 2301, AdjType: 1031, AdjNote: "Made up for waiting" },
   }),
-  claim(day(0, -2), 912, 2103, [2004], {
+  claim(day(0, -2), 950, 2103, [2004], {
     ClaimFee: 1240,
     InsPayEst: 600,
     InsPayAmt: 150,
     PatPortion: 600,
     Delivery: { DeliveryNum: 1, State: "Confirmed", ConfirmationNumber: "MADEUP-31" },
   }),
-  claim(day(0, -2), 912, 2104, [2004], { ClaimType: "S", ClaimStatus: "H", CarrierNum: 1002, ClaimFee: 1240 }),
-  entry(day(-12, -1), 912, "InsPayment", {
+  claim(day(0, -2), 950, 2104, [2004], { ClaimType: "S", ClaimStatus: "H", CarrierNum: 1002, ClaimFee: 1240 }),
+  entry(day(-12, -1), 950, "InsPayment", {
     Credit: 150,
     ProcNums: [2004],
     InsPayment: { ClaimNum: 2103, ProcDate: day(0, -2), InsPayAmt: 150 },
   }),
-  entry(day(-12, -1), 912, "Statement", { Statement: { StatementNum: 2401, Mode_: "Mail", IsSent: true } }),
-  entry(day(-20), 912, "Adjustment", { Charge: 15, Adjustment: { AdjNum: 2302, AdjType: 1032, PatPaid: 5 } }),
-  entry(day(-20), 912, "Payment", {
+  entry(day(-12, -1), 950, "Statement", { Statement: { StatementNum: 2401, Mode_: "Mail", IsSent: true } }),
+  entry(day(-20), 950, "Adjustment", { Charge: 15, Adjustment: { AdjNum: 2302, AdjType: 1032, PatPaid: 5 } }),
+  entry(day(-20), 950, "Payment", {
     Credit: 25,
-    Payment: { PayNum: 2202, PatNum: 912, PayAmt: 25, PayType: 1023, UnearnedType: 1041 },
+    Payment: { PayNum: 2202, PatNum: 950, PayAmt: 25, PayType: 1023, UnearnedType: 1041 },
   }),
-  entry(day(-15), 912, "PayPlanCharge", {
+  entry(day(-15), 950, "PayPlanCharge", {
     Charge: 100,
     ProcNums: [2005],
-    PayPlan: { PayPlanNum: 2501, PayPlanChargeNum: 2512, PatNum: 913, Note: "Down Payment" },
+    PayPlan: { PayPlanNum: 2501, PayPlanChargeNum: 2512, PatNum: 951, Note: "Down Payment" },
   }),
-  entry(day(-15), 912, "PayPlanCredit", {
+  entry(day(-15), 950, "PayPlanCredit", {
     Credit: 400,
     ProcNums: [2005],
-    PayPlan: { PayPlanNum: 2501, PayPlanChargeNum: 2511, PatNum: 913 },
+    PayPlan: { PayPlanNum: 2501, PayPlanChargeNum: 2511, PatNum: 951 },
   }),
-  procedure(day(-3), 914, 2006, 1003, 95),
-  entry(day(-3), 912, "Payment", {
+  procedure(day(-3), 952, 2006, 1004, 95),
+  entry(day(-3), 950, "Payment", {
     Credit: 0,
-    Payment: { PayNum: 2203, PatNum: 912, PayAmt: 0, PayNote: "Moved to the plan" },
+    Payment: { PayNum: 2203, PatNum: 950, PayAmt: 0, PayNote: "Moved to the plan" },
   }),
-  procedure(day(), 912, 2007, 1006, 7.5, { IsInProcess: true }),
-  entry(day(), 912, "Statement", { Statement: { StatementNum: 2402, IsInvoice: true, Mode_: "InPerson" } }),
+  procedure(day(), 950, 2007, 1007, 7.5, { IsInProcess: true }),
+  entry(day(), 950, "Statement", { Statement: { StatementNum: 2402, IsInvoice: true, Mode_: "InPerson" } }),
 ].sort((one, other) => one.Date.localeCompare(other.Date));
+
+/** Ines Demo's, as the designs show it: a card pays the plan each month, and the last visit waits for the insurance. */
+const tenth = (months) => `${day(1 - today.getDate(), -months).slice(0, 8)}10`;
+const monthly = Array.from({ length: 10 }, (_, index) => {
+  const when = tenth(10 - index);
+  return [
+    entry(when, 912, "Payment", {
+      Credit: 70,
+      Payment: { PayNum: 3200 + index, PatNum: 912, PayAmt: 70, PayType: 1023, PayPlanNum: 3501 },
+    }),
+    entry(when, 912, "PayPlanCharge", {
+      Charge: 70,
+      PayPlan: { PayPlanNum: 3501, PayPlanChargeNum: 3510 + index, PatNum: 912, Note: `Payment ${index + 1} of 12` },
+    }),
+  ];
+}).flat();
+const ofInes = [
+  procedure(day(-108), 912, 3001, 1010, 310, { ToothNum: "19", Surf: "MOD" }, { InsPaid: 271.2, PatPortion: 38.8 }),
+  claim(day(-108), 912, 3101, [3001], {
+    ClaimStatus: "R",
+    CarrierNum: 1003,
+    DateReceived: day(-90),
+    ClaimFee: 310,
+    InsPayEst: 271.2,
+    InsPayAmt: 271.2,
+  }),
+  entry(day(-90), 912, "InsPayment", {
+    Credit: 271.2,
+    ProcNums: [3001],
+    InsPayment: { ClaimNum: 3101, ProcDate: day(-108), InsPayAmt: 271.2 },
+  }),
+  entry(day(-56), 912, "Adjustment", { Charge: 14.35, Adjustment: { AdjNum: 3301, AdjType: 1033 } }),
+  ...monthly,
+  procedure(day(-15), 912, 3002, 1005, 64.25, { ToothNum: "30" }, { InsEst: 51.4, PatPortion: 12.85 }),
+  procedure(day(-15), 912, 3003, 1006, 95, { ToothNum: "31", Surf: "O" }, { InsEst: 76, PatPortion: 19 }),
+  claim(day(-15), 912, 3102, [3002, 3003], {
+    CarrierNum: 1003,
+    ClaimFee: 159.25,
+    InsPayEst: 127.4,
+    PatPortion: 31.85,
+  }),
+  entry(day(-14), 912, "Statement", { Statement: { StatementNum: 3401, Mode_: "Email", IsSent: true } }),
+];
+const ofSamples = [...ofMany, ...ofInes].sort((one, other) => one.Date.localeCompare(other.Date));
 
 /** Two a day, for years. */
 const many = Array.from({ length: 5000 }, (_, index) => {
@@ -242,8 +292,8 @@ const many = Array.from({ length: 5000 }, (_, index) => {
 const payPlan = (PayPlanNum, more) => ({
   Type: "Patient",
   PayPlanNum,
-  PatNum: 912,
-  Guarantor: 912,
+  PatNum: 950,
+  Guarantor: 950,
   Date: day(-15),
   IsClosed: false,
   Principal: 400,
@@ -256,39 +306,39 @@ const payPlan = (PayPlanNum, more) => ({
 });
 const closed = { IsClosed: true, Due: 0 };
 const payPlans = [
-  payPlan(2501, { Type: "Dynamic", PatNum: 913, PlanCategory: 1061 }),
+  payPlan(2501, { Type: "Dynamic", PatNum: 951, PlanCategory: 1061 }),
   payPlan(2502, { ...closed, Date: day(0, -11), Paid: 420, PrincipalPaid: 400, Balance: 0 }),
   payPlan(2503, { ...closed, Date: day(0, -9), Paid: 415, PrincipalPaid: 395, Balance: 5, IsOvercharged: true }),
-  { Type: "Installment", InstallmentPlanNum: 2504, PatNum: 913, Date: day(-40), IsClosed: false, Due: 45 },
+  { Type: "Installment", InstallmentPlanNum: 2504, PatNum: 951, Date: day(-40), IsClosed: false, Due: 45 },
 ];
 const comm = (Type, number, PatNum, DateTime, more) => ({ Type, Number: number, PatNum, DateTime, ...more });
 const communication = [
-  comm("Commlog", 2601, 912, `${day(0, -5)}T09:05:00-07:00`, {
+  comm("Commlog", 2601, 950, `${day(0, -5)}T09:05:00-07:00`, {
     CommType: 1051,
     Mode_: "Phone",
     Note: "Asked about the balance.\nWill pay by check.",
   }),
-  comm("Commlog", 2602, 912, `${day(0, -3)}T18:00:00-07:00`, {
+  comm("Commlog", 2602, 950, `${day(0, -3)}T18:00:00-07:00`, {
     CommType: 1052,
     CommSource: "ApptReminder",
     Mode_: "Text",
     Note: "Reminder sent: see you soon\nReply C to confirm",
   }),
-  comm("Email", 2603, 912, `${day(0, -2)}T14:20:00-07:00`, { Note: "Your statement", IsUnsent: true }),
-  comm("Commlog", 2604, 913, `${day(0, -1)}T00:00:00-07:00`, { CommType: 1053, Mode_: "InPerson", Note: "Was brave" }),
-  comm("Sheet", 2605, 912, `${day(-20)}T10:15:00-07:00`, { Note: "Made-up financial agreement" }),
+  comm("Email", 2603, 950, `${day(0, -2)}T14:20:00-07:00`, { Note: "Your statement", IsUnsent: true }),
+  comm("Commlog", 2604, 951, `${day(0, -1)}T00:00:00-07:00`, { CommType: 1053, Mode_: "InPerson", Note: "Was brave" }),
+  comm("Sheet", 2605, 950, `${day(-20)}T10:15:00-07:00`, { Note: "Made-up financial agreement" }),
 ];
 
 const planOf = (number, CarrierNum, more) => ({
   PatPlan: {
     PatPlanNum: number,
-    PatNum: 912,
+    PatNum: 950,
     Ordinal: number - 1000,
     InsSubNum: number,
     OrthoAutoFeeBilledOverride: -1,
     ...more,
   },
-  InsSub: { InsSubNum: number, PlanNum: number, Subscriber: 912, SubscriberID: `MADEUP${number}` },
+  InsSub: { InsSubNum: number, PlanNum: number, Subscriber: 950, SubscriberID: `MADEUP${number}` },
   InsPlan: {
     PlanNum: number,
     CarrierNum,
@@ -311,7 +361,7 @@ const benefits = (PatPlanNum, more) => ({
 const split = (SplitNum, more) => ({
   SplitNum,
   PayNum: SplitNum,
-  PatNum: 912,
+  PatNum: 950,
   UnearnedType: 1042,
   ProvNum: 91,
   CodeNum: null,
@@ -319,7 +369,7 @@ const split = (SplitNum, more) => ({
   ...more,
 });
 const own = {
-  912: {
+  950: {
     PatientNote: {
       FamFinancial: "Pays by check on the first of the month.\nAsked for statements by mail.\nPlan for Ben begun.",
     },
@@ -337,7 +387,7 @@ const own = {
     RepeatCharges: [
       {
         RepeatChargeNum: 2701,
-        ProcCode: "EX007",
+        ProcCode: "EX012",
         ChargeAmt: 29,
         DateStart: day(0, -2),
         DateStop: null,
@@ -345,7 +395,7 @@ const own = {
       },
       {
         RepeatChargeNum: 2702,
-        ProcCode: "EX006",
+        ProcCode: "EX007",
         ChargeAmt: 1007.5,
         DateStart: day(0, -6),
         DateStop: day(0, -1),
@@ -354,7 +404,7 @@ const own = {
         Npi: "0000000000",
       },
     ],
-    Insurance: [{ PatNum: 912, Items: [planOf(1001, 1001, { OrthoAutoNextClaimDate: day(12) }), planOf(1002, 1002)] }],
+    Insurance: [{ PatNum: 950, Items: [planOf(1001, 1001, { OrthoAutoNextClaimDate: day(12) }), planOf(1002, 1002)] }],
     BenefitsLeft: [
       benefits(1001, {
         FamilyDeductible: 150,
@@ -391,6 +441,36 @@ const own = {
     PatFields: [
       { PatFieldNum: 1, FieldName: "Newsletter", FieldValue: "1" },
       { PatFieldNum: 2, FieldName: "Shoe Deposit", FieldValue: "12.5" },
+    ],
+  },
+  912: {
+    PatientNote: { FamFinancial: "Plan is paid by card each month." },
+    PayPlans: [
+      payPlan(3501, {
+        PatNum: 912,
+        Guarantor: 912,
+        Date: tenth(10),
+        Principal: 840,
+        TotalCost: 840,
+        Paid: 700,
+        PrincipalPaid: 700,
+        Balance: 140,
+        Due: 0,
+      }),
+    ],
+    Insurance: [{ PatNum: 912, Items: [planOf(1003, 1003, { PatNum: 912, Ordinal: 1 })] }],
+    BenefitsLeft: [benefits(1003, { AnnualMax: 1500, Remaining: 1050, PendingInsEst: 127.4, InsUsed: 322.6 })],
+    InsEstimates: [
+      { ClaimProcNum: 11, CodeNum: 1005, DateService: day(-15), InsPayEst: 51.4, WriteOff: 0 },
+      { ClaimProcNum: 12, CodeNum: 1006, DateService: day(-15), InsPayEst: 76, WriteOff: 0 },
+    ],
+    CommLog: [
+      comm("Commlog", 3601, 912, `${day(-108)}T15:10:00-07:00`, {
+        CommType: 1051,
+        Mode_: "Phone",
+        Note: "Asked how the plan is paid.",
+      }),
+      comm("Email", 3602, 912, `${day(-14)}T09:30:00-08:00`, { Note: "Your statement" }),
     ],
   },
   914: {
@@ -475,13 +555,21 @@ function byServiceDate(entries, from, to) {
         const adjusted = { Type: "Adjustment", PrimaryKey: AdjNum, ProcNum, Description: "Adjust" };
         add(TransDate, { ...row, ...adjusted, RowType: "Attached", Charge: 0, Credit: -Adjustments }, none);
       }
-    } else if ((Type === "Adjustment" || Type === "Payment") && ProcNums.length === 0 && (Charge || Credit)) {
-      const own = Type === "Payment" ? { ParentNum: one.Payment.PayNum } : { PrimaryKey: one.Adjustment.AdjNum };
+    } else if (
+      ["Adjustment", "Payment", "PayPlanCharge"].includes(Type) &&
+      ProcNums.length === 0 &&
+      (Charge || Credit)
+    ) {
       const other = {
-        ...own,
-        Type: Type === "Payment" ? "PaySplit" : Type,
-        Description: Type === "Payment" ? "PatPay" : "Adjust",
-      };
+        Payment: () => ({ ParentNum: one.Payment.PayNum, Type: "PaySplit", Description: "PatPay" }),
+        Adjustment: () => ({ PrimaryKey: one.Adjustment.AdjNum, Type, Description: "Adjust" }),
+        PayPlanCharge: () => ({
+          PrimaryKey: one.PayPlan.PayPlanChargeNum,
+          ParentNum: one.PayPlan.PayPlanNum,
+          Type,
+          Description: "PayPlan Charge",
+        }),
+      }[Type]();
       add(TransDate, { ...row, ...other, RowType: "Unattached" }, [0, cents(Charge - Credit)]);
     }
   }
@@ -544,10 +632,13 @@ function answerOf(PatNum, query, patients, has, refuse) {
   const Covers = { PatNums: Members.map((one) => one.PatNum) };
   if (query.has("EntriesBefore")) return { PatNum, IsFamily, ...page, ETags: [], Covers };
 
-  const isSample = isMember(912);
-  const InsEst = isSample ? 700 : 0;
+  const isSample = isMember(950);
+  const isInes = isMember(912);
+  const InsEst = isSample ? 700 : isInes ? 127.4 : 0;
   const BalTotal = sum(Members.map((one) => owed(one.PatNum)));
-  const Bal0To30 = isSample ? 102.5 : BalTotal;
+  const Bal31To60 = isInes ? 14.35 : 0;
+  const BalOver90 = isInes ? 38.8 : 0;
+  const Bal0To30 = isSample ? 102.5 : cents(BalTotal - Bal31To60 - BalOver90);
   const estimate = (ClaimProcNum, CodeNum, DateService, InsPayEst) => ({
     ClaimProcNum,
     CodeNum,
@@ -572,20 +663,20 @@ function answerOf(PatNum, query, patients, has, refuse) {
       Guarantor: shown.Guarantor,
       DateAsOf: day(),
       Bal0To30,
-      Bal31To60: 0,
-      Bal61To90: cents(BalTotal - Bal0To30),
-      BalOver90: 0,
+      Bal31To60,
+      Bal61To90: cents(BalTotal - Bal0To30 - Bal31To60 - BalOver90),
+      BalOver90,
       BalTotal,
       InsEst,
       InsWriteOffEst: 0,
       EstBal: cents(BalTotal - InsEst),
-      PatEstBal: cents(owed(PatNum) - ({ 912: 600, 913: 100 }[PatNum] ?? 0)),
+      PatEstBal: cents(owed(PatNum) - ({ 950: 600, 951: 100, 912: 127.4 }[PatNum] ?? 0)),
       Unearned: isSample ? 25 : 0,
     },
     InsEstimates: isSample
       ? [estimate(1, 1001, day(0, -3), 100), estimate(2, 1002, day(0, -2), 600), estimate(3, 1003, day(0, -5), 0)]
       : [],
-    Unearned: isSample ? [{ PatNum: 912, UnearnedType: 1041, SplitAmt: 25 }] : [],
+    Unearned: isSample ? [{ PatNum: 950, UnearnedType: 1041, SplitAmt: 25 }] : [],
     Balances: Members.map((one) => ({ PatNum: one.PatNum, Balance: owed(one.PatNum) })),
     BalanceForward: from ? sum(all.filter((one) => one.Date < from).map(amountOf)) : null,
     ...page,
@@ -618,8 +709,18 @@ function answerOf(PatNum, query, patients, has, refuse) {
   };
 }
 
+/** Three of those who only fill the lists are one family, so that one account has everything. */
+function makeFamily(patients) {
+  for (const row of patients)
+    if ([950, 951, 952].includes(row.PatNum)) Object.assign(row, { Guarantor: 950, SuperFamily: 950 });
+  const ines = patients.find((one) => one.PatNum === 912);
+  const guarantor = patients.find((one) => one.PatNum === ines.Guarantor);
+  guarantor.FamFinUrgNote = "Call Jon before sending a statement by mail.";
+}
+
 /** What is asked, as `METHOD address`, and what answers it. `refuse` makes what is thrown for a refusal. */
 export function accountAnswers(patients, refuse) {
+  makeFamily(patients);
   return [
     [/^GET \/api\/v1\/referencedata$/, (_, query) => listsNow(query)],
     [/^POST \/api\/v1\/userodprefs\/Set$/, (_, _query, body) => keep(body)],

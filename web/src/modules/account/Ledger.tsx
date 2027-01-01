@@ -1,41 +1,42 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The entries of the account. It selects what belongs together, opens claims and filters by kind; the days to show come from outside.
-import { type SyntheticEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useRights } from "../../app/rights";
+import { upright, useMedia } from "../../app/useMedia";
 import { Button } from "../../ui/Button";
 import type { Arrangement, Column } from "../../ui/grid/arrange";
-import { Grid } from "../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
-import { MenuButton, type MenuEntry } from "../../ui/Menu";
+import { MenuButton } from "../../ui/Menu";
+import { Segments } from "../../ui/Segments";
+import { Empty } from "../../ui/States";
 import styles from "./Account.module.css";
 import { asMenu, entryActions } from "./actions";
-import type { Entry } from "./entry-words";
+import { ClaimDetails } from "./ClaimDetails";
+import { claimState, claimTone, type Entry } from "./entry-words";
 import { type Filter, filters } from "./filters";
 import {
   filtered,
+  hasOthers,
   isNoRecord,
   type LedgerRow,
   ledgerColumns,
   ledgerLook,
   ledgerRows,
+  ledgerStrip,
   toldBy,
-  withOpened,
 } from "./ledger";
 import { Linked } from "./linked";
 import type { Lists } from "./lists";
 import { openingOf, useOpening } from "./opening";
-import { Part, Tall } from "./Part";
-import { showRow, useEnd } from "./scroll";
+import { List, Part, striped } from "./Part";
 import type { People } from "./words";
 
 const nobody: ReadonlySet<Key> = new Set();
 const rowKey = (row: LedgerRow) => row.key;
-
-/** Of several rows, or of one: Ctrl, a box or the space bar takes one more or one less. */
-const isToggling = (event: SyntheticEvent): boolean => {
-  const { ctrlKey, metaKey, key } = event.nativeEvent as KeyboardEvent;
-  return ctrlKey || metaKey || key === " " || (event.target as Element).closest("[data-check]") !== null;
-};
+const segments = filters.map((value) => ({ value, text: value }));
+/** For the arrow of a claim, beside the day. */
+const arrow = 26;
 
 export interface LedgerProps {
   entries: readonly Entry[];
@@ -47,182 +48,187 @@ export interface LedgerProps {
   isOther: boolean;
   lists: Lists;
   people: People;
-  hasBreakdown: boolean;
-  /** Whose account it is, and which days. With another one it goes to its end. */
+  /** Whose account it is, and which days. With another one the list begins anew, at its end. */
   about: string;
+  /** Only some days show. */
+  hasDates: boolean;
+  /** Of whom all is. `null`: the whole family. */
+  onlyPatNum: number | null;
+  /** The button for the days to show. */
+  dates: ReactNode;
+}
+
+export function Ledger({
+  entries,
+  forward,
+  hasOlder,
+  isOther,
+  lists,
+  people,
+  about,
+  hasDates,
+  onlyPatNum,
+  dates,
+  hasBreakdown,
+  onBreakdown,
+  ClaimNum,
+  onPayPlans,
+  onServiceDates,
+}: LedgerProps & {
+  /** What was paid on each procedure shows below it. */
+  hasBreakdown: boolean;
+  onBreakdown: (has: boolean) => void;
   /** Selected when the list comes, by an address that names it. */
   ClaimNum: number | null;
   /** Shows the account by date of service instead. */
   onServiceDates: () => void;
   /** The payment plans that belong to what is selected. */
   onPayPlans: (PayPlanNums: ReadonlySet<number>) => void;
-}
-
-export function Ledger(props: LedgerProps) {
-  const { entries, forward, hasOlder, lists, people, hasBreakdown, about, ClaimNum, onPayPlans, onServiceDates } =
-    props;
+}) {
   const { missing } = useRights();
+  // There the amounts need the room that the provider has.
+  const isNarrow = useMedia(upright);
   const open = useOpening();
-  const box = useRef<HTMLDivElement>(null);
+  const list = useRef<GridHandle>(null);
   const [filter, setFilter] = useState<Filter>("All");
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [chosen, setChosen] = useState(nobody);
-  const isToggle = useRef(false);
+  const [arrangement, setArrangement] = useState<Arrangement>({});
 
   const all = useMemo(() => ledgerRows(entries, { forward, hasOlder }), [entries, forward, hasOlder]);
-  const shown = useMemo(() => filtered(all, filter), [all, filter]);
-  const rows = useMemo(() => withOpened(shown, all, opened), [shown, all, opened]);
-  const linked = useMemo(() => new Linked(shown), [shown]);
+  const rows = useMemo(() => filtered(all, filter), [all, filter]);
+  const linked = useMemo(() => new Linked(rows), [rows]);
   const selected = useMemo(() => linked.still(chosen), [linked, chosen]);
 
   const columns = useMemo(() => {
-    const own = ledgerColumns(toldBy(all, { lists, people, hasBreakdown }));
-    const at = own.find((one) => one.id === "Code") ?? own.find((one) => one.id === "Description");
-    return own.map((column): Column<LedgerRow> => {
-      if (column !== at) return column;
-      return { ...column, show: (row) => <Openable row={row} text={column.text(row)} {...{ opened, setOpened }} /> };
-    });
-  }, [all, lists, people, hasBreakdown, opened]);
-  const look = useMemo(() => ledgerLook(lists), [lists]);
+    const hasPatient = onlyPatNum === null || hasOthers(all, onlyPatNum);
+    const own = ledgerColumns(toldBy(all, { lists, people, hasBreakdown }))
+      .filter(({ id }) => hasPatient || id !== "Patient")
+      .map((column, at): Column<LedgerRow> => {
+        const width = column.width + (at === 0 ? arrow : 0);
+        if (column.id === "Prov") return { ...column, width, isExtra: isNarrow };
+        if (column.id !== "Description") return { ...column, width };
+        return { ...column, width, show: (row) => <Words entry={row.entry} text={column.text(row)} /> };
+      });
+    return striped(own, ledgerStrip(lists), arrangement);
+  }, [all, lists, people, hasBreakdown, arrangement, onlyPatNum, isNarrow]);
+  const details = useMemo(
+    () =>
+      ({ entry }: LedgerRow) => {
+        const number = entry?.Claim?.ClaimNum;
+        return number ? () => <ClaimDetails ClaimNum={number} lists={lists} /> : undefined;
+      },
+    [lists],
+  );
 
-  // The balance follows the order, so the heads don't sort; widths and columns can be changed as everywhere.
-  const [arrangement, setArrangement] = useState<Arrangement>({});
-
-  const select = (next: ReadonlySet<Key>) => {
-    const now = linked.select(selected, next, isToggle.current);
+  const select = (next: ReadonlySet<Key>, { withControl }: { withControl: boolean }) => {
+    const now = linked.select(selected, next, withControl);
     setChosen(now);
     onPayPlans(linked.payPlans(now));
   };
-
-  useEnd(
-    box,
-    useMemo(() => rows.map(rowKey), [rows]),
-    `${about} ${filter}`,
-  );
 
   const [found, setFound] = useState<number | null>(null);
   useEffect(() => {
     if (ClaimNum === null || found === ClaimNum) return;
     const keys = linked.claim(ClaimNum);
-    if (keys.length === 0) return;
+    const [first] = keys;
+    if (first === undefined) return;
     setFound(ClaimNum);
     setChosen(new Set(keys));
-    const index = rows.findIndex((row) => row.entry?.Claim?.ClaimNum === ClaimNum);
-    showRow(box.current, index, rows.length);
-  }, [ClaimNum, found, linked, rows]);
+    list.current?.scrollTo(first);
+  }, [ClaimNum, found, linked]);
 
-  const entriesOf = (chosenRows: readonly LedgerRow[]) => chosenRows.flatMap(({ entry }) => entry ?? []);
-  const menuOf = (chosenRows: readonly LedgerRow[]) => {
-    const [one] = chosenRows.filter(({ entry }) => entry?.Claim);
-    const toggle: MenuEntry | undefined = one && {
-      text: opened.has(one.key) ? hide : show,
-      onSelect: () => setOpened(toggled(opened, one.key)),
-    };
-    return [
-      ...asMenu(entryActions(entriesOf(chosenRows), lists), missing, { "service-date-view": onServiceDates }),
-      ...(toggle ? ["line" as const, toggle] : []),
-    ];
+  const menuOf = (some: readonly LedgerRow[]) => {
+    const chosenEntries = some.flatMap(({ entry }) => entry ?? []);
+    return asMenu(entryActions(chosenEntries, lists), missing, { "service-date-view": onServiceDates });
   };
   const marked = rows.filter((row) => !isNoRecord(row) && selected.has(row.key));
-  const note = (event: SyntheticEvent) => {
-    isToggle.current = isToggling(event);
-  };
 
   return (
     <Part
       title="Patient Account"
       actions={
         <>
-          {filters.map((one) => (
-            <Button
-              key={one}
-              kind="subtle"
-              pressed={filter === one}
-              onPress={() => {
+          <div className={styles.kinds}>
+            <Segments
+              label="Entries shown"
+              value={filter}
+              segments={segments}
+              onChange={(one) => {
                 setFilter(one);
                 // What one no longer sees must not stay selected.
                 setChosen(new Linked(filtered(all, one)).still(selected));
               }}
-            >
-              {one}
-            </Button>
-          ))}
+            />
+          </div>
+          {dates}
           <Button onPress={onServiceDates}>Service Date View</Button>
           <MenuButton
-            entries={menuOf(marked)}
+            entries={[
+              ...(marked.length > 0 ? [...menuOf(marked), "line" as const] : []),
+              { text: "Show Proc Breakdowns", isChecked: hasBreakdown, onSelect: () => onBreakdown(!hasBreakdown) },
+            ]}
             icon="more"
             iconOnly
-            kind="subtle"
-            why={marked.length === 0 ? "Select an entry first." : undefined}
           >
-            Actions for the selected entries
+            More for the entries
           </MenuButton>
         </>
       }
     >
-      <p role="status" className={hasOlder || props.isOther ? styles.quiet : "only-read"}>
-        {props.isOther ? "Loading..." : hasOlder ? "(older entries are being loaded)" : ""}
+      <p role="status" className={hasOlder || isOther ? styles.quiet : "only-read"}>
+        {isOther ? "Loading..." : hasOlder ? "(older entries are being loaded)" : ""}
       </p>
-      <Tall ref={box}>
-        <div className={styles.fill} onPointerDownCapture={note} onClickCapture={note} onKeyDownCapture={note}>
-          <Grid
-            label="Patient Account"
-            rows={rows}
-            columns={columns}
-            rowKey={rowKey}
-            rowLook={look}
-            isSum={isNoRecord}
-            selection="many"
-            selected={selected}
-            onSelect={select}
-            onOpen={({ entry }) => entry && open(openingOf(entry))}
-            menu={menuOf}
-            arrangement={arrangement}
-            onArrange={({ sorting, ...rest }) => setArrangement(rest)}
-            isSortedOutside
-            empty={filter === "All" ? "No entries." : `No entries under ${filter}.`}
-          />
-        </div>
-      </Tall>
+      <List isTall>
+        <Grid
+          key={`${about} ${filter}`}
+          handle={list}
+          label="Patient Account"
+          rows={rows}
+          columns={columns}
+          rowKey={rowKey}
+          rowLook={ledgerLook}
+          isSum={isNoRecord}
+          details={details}
+          selection="many"
+          selected={selected}
+          onSelect={select}
+          onOpen={({ entry }) => entry && open(openingOf(entry))}
+          menu={menuOf}
+          arrangement={arrangement}
+          onArrange={setArrangement}
+          // The balance follows the order.
+          keepsOrder
+          startsAtEnd
+          startsCompact
+          empty={
+            filter !== "All" ? (
+              `No entries under ${filter}.`
+            ) : hasDates ? (
+              "No entries in these days."
+            ) : (
+              <Empty title="No entries yet">
+                <p>Work completed in the Chart, payments, adjustments and claims stand here, the newest at the foot.</p>
+              </Empty>
+            )
+          }
+        />
+      </List>
     </Part>
   );
 }
 
-const [show, hide] = ["Show procedures", "Hide procedures"];
-
-function toggled(keys: ReadonlySet<string>, key: string): ReadonlySet<string> {
-  const next = new Set(keys);
-  if (!next.delete(key)) next.add(key);
-  return next;
-}
-
-/** The cell that opens a claim. By keyboard the menu of the row does it, as the list is one stop for the Tab key. */
-function Openable({
-  row: { key, entry, isBelow },
-  text,
-  opened,
-  setOpened,
-}: {
-  row: LedgerRow;
-  text: string;
-  opened: ReadonlySet<string>;
-  setOpened: (opened: ReadonlySet<string>) => void;
-}) {
-  if (!entry?.Claim) return <span className={isBelow ? styles.below : undefined}>{text}</span>;
-  const isOpen = opened.has(key);
+/** What it is, and below it smaller what else is known, with a dot where a claim says how far it is. */
+function Words({ entry, text }: { entry: Entry | null; text: string }) {
+  const [first, ...rest] = text.split("\n");
+  if (rest.length === 0) return first;
+  const claim = entry?.Claim;
   return (
-    <span className={styles.openable}>
-      <Button
-        kind="subtle"
-        icon={isOpen ? "down" : "right"}
-        iconOnly
-        tabIndex={-1}
-        aria={{ "aria-expanded": isOpen }}
-        onPress={() => setOpened(toggled(opened, key))}
-      >
-        {isOpen ? hide : show}
-      </Button>
-      {text}
-    </span>
+    <>
+      {first}
+      <span className={styles.more}>
+        {claim && claimState(claim) === rest[0] && <i className={`${styles.dot} ${styles[claimTone(claim)]}`} />}
+        {rest.join(" \u00b7 ")}
+      </span>
+    </>
   );
 }

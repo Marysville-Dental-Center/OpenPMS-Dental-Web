@@ -59,7 +59,7 @@ export function payPlanColumns(lists: Lists, people: People, guarantor: number):
     id: "Due",
     head: hidesDue ? "Closed" : "Due Now",
     width: hidesDue ? 51 : 60,
-    align: hidesDue ? "center" : "right",
+    align: hidesDue ? "left" : "right",
     text: (plan) => {
       if (plan.IsClosed) return "Closed";
       if (hidesDue) return "";
@@ -67,12 +67,10 @@ export function payPlanColumns(lists: Lists, people: People, guarantor: number):
     },
     sortBy: (plan) => (plan.IsClosed || hidesDue ? null : cents(plan.Due)),
     look: (plan): Look | undefined =>
-      isAlarming && !hidesDue && !plan.IsClosed && plan.Type !== "Insurance"
-        ? due({ isOvercharged: Boolean(plan.IsOvercharged) })
-        : undefined,
+      isAlarming && !hidesDue && !plan.IsClosed && plan.Type !== "Insurance" ? due() : undefined,
   };
   return [
-    { id: "Date", head: "Date", width: 70, text: (plan) => date(plan.Date), sortBy: (plan) => plan.Date },
+    { id: "Date", head: "Date", width: 84, text: (plan) => date(plan.Date), sortBy: (plan) => plan.Date },
     {
       id: "Guarantor",
       head: "Guarantor",
@@ -94,12 +92,17 @@ export function payPlanColumns(lists: Lists, people: People, guarantor: number):
       isWrapped: true,
       text: (plan) => nameLF(people.get(plan.PatNum)),
     },
-    { id: "Type", head: "Type", width: 35, align: "center", text: (plan) => types[plan.Type] },
+    {
+      id: "Type",
+      head: "Type",
+      width: 38,
+      text: (plan) => types[plan.Type],
+      hint: (plan) => (plan.IsOvercharged ? "More was charged than this plan may charge." : undefined),
+    },
     {
       id: "Category",
       head: "Category",
       width: 60,
-      align: "center",
       isWrapped: true,
       text: (plan) => (plan.PlanCategory ? lists.defName(plan.PlanCategory) : "None"),
     },

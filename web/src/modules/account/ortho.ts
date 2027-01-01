@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Auto Ortho and Ortho Cases (docs/pages/account.md, 1.6).
 import type { Schemas } from "../../api/types";
+import { fromArgb } from "../../ui/colors";
 import { addDays, addMonths, type Day } from "../../ui/dates";
 import type { Column } from "../../ui/grid/arrange";
 import type { RowLook } from "../../ui/grid/Grid";
 import type { Lists } from "./lists";
-import { groundOf, orthoHeading } from "./looks";
+import { heading } from "./looks";
 import { cents, date, plain } from "./words";
 
 type Answer = Schemas["AccountModule"];
@@ -15,6 +16,8 @@ export interface OrthoRow {
   label: string;
   value: string;
   look?: RowLook;
+  /** The practice's color for what insurance covers, as in Family. */
+  strip?: string | undefined;
   /** For the rows of an insurance plan: whether it is paid in installments, which is what can be set up. */
   isPeriodic?: boolean;
 }
@@ -48,7 +51,7 @@ const places = ["Primary Ins", "Secondary Ins", "Tertiary Ins"];
 function planRows({ PatNum, Insurance = [], Ortho }: Answer, lists: Lists): readonly OrthoRow[] {
   const plans = Insurance.find((one) => one.PatNum === PatNum)?.Items ?? [];
   if (plans.length === 0) return [{ key: "none", label: "", value: "Patient has no insurance." }];
-  const ground = groundOf(lists.coverageColor);
+  const strip = fromArgb(lists.coverageColor);
   const rows = plans.flatMap(({ PatPlan, InsPlan }, index): OrthoRow[] => {
     const isPeriodic = InsPlan?.OrthoType === "InitialPlusPeriodic";
     const lastClaim = Ortho?.LastClaims.find((one) => one.PatPlanNum === PatPlan.PatPlanNum)?.DateLastClaim;
@@ -57,7 +60,8 @@ function planRows({ PatNum, Insurance = [], Ortho }: Answer, lists: Lists): read
       key: `${PatPlan.PatPlanNum} ${label}`,
       label,
       value,
-      look: { ...ground, isBold },
+      look: { isBold },
+      strip,
       isPeriodic,
     });
     return [
@@ -78,7 +82,7 @@ function planRows({ PatNum, Insurance = [], Ortho }: Answer, lists: Lists): read
 
 export function autoOrthoRows(answer: Answer, lists: Lists, today: Day): readonly OrthoRow[] {
   const { Ortho } = answer;
-  const title: OrthoRow = { key: "info", label: "Pat Ortho Info", value: "", look: { ...orthoHeading, isLast: true } };
+  const title: OrthoRow = { key: "info", label: "Pat Ortho Info", value: "", look: { ...heading(), isLast: true } };
   const first = Ortho?.DateFirstProc;
   const info: readonly OrthoRow[] = first
     ? [
@@ -111,8 +115,23 @@ export const orthoCasesShown = ({ IsFamily, Ortho }: Answer, hidesInactive: bool
   IsFamily ? [] : (Ortho?.OrthoCases ?? []).filter((one) => one.IsActive || !hidesInactive);
 
 export const orthoCaseColumns: readonly Column<OrthoCase>[] = [
-  { id: "Active", head: "Is Active", width: 70, align: "center", text: (one) => (one.IsActive ? "X" : "") },
-  { id: "Transfer", head: "Is Transfer", width: 70, align: "center", text: (one) => (one.IsTransfer ? "X" : "") },
-  { id: "Start", head: "Start Date", width: 130, grow: 1, align: "center", text: startOf },
-  { id: "Completion", head: "Completion Date", width: 120, grow: 1, align: "center", text: completionOf },
+  { id: "Active", head: "Is Active", width: 70, text: (one) => (one.IsActive ? "X" : "") },
+  { id: "Transfer", head: "Is Transfer", width: 70, text: (one) => (one.IsTransfer ? "X" : "") },
+  { id: "Start", head: "Start Date", width: 130, grow: 1, text: startOf },
+  { id: "Completion", head: "Completion Date", width: 120, grow: 1, text: completionOf },
 ];
+
+/** Which of the two sections show: those of the practice, for a patient who has something in them or once somebody `asks` for them. */
+export function orthoShown({ Ortho, PatientNote }: Answer, lists: Lists, asks: boolean) {
+  const usesAuto = lists.isOn("OrthoEnabled");
+  const usesCases = lists.hasOrthoCases;
+  const hasAuto =
+    Boolean(Ortho?.DateFirstProc || Ortho?.LastClaims?.length || PatientNote?.DateOrthoPlacementOverride) ||
+    (PatientNote?.OrthoMonthsTreatOverride ?? -1) >= 0;
+  const hasCases = Boolean(Ortho?.OrthoCases?.length);
+  return {
+    hasAuto: usesAuto && (asks || hasAuto),
+    hasCases: usesCases && (asks || hasCases),
+    canAsk: !asks && ((usesAuto && !hasAuto) || (usesCases && !hasCases)),
+  };
+}

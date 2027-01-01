@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The Communications Log (docs/pages/account.md, 1.5): which rows show and what stands in them.
 import type { Schemas } from "../../api/types";
+import { fromArgb } from "../../ui/colors";
 import type { Column } from "../../ui/grid/arrange";
-import type { RowLook } from "../../ui/grid/Grid";
 import type { Lists } from "./lists";
-import { inkOf } from "./looks";
 import { date, type People } from "./words";
 
 export type CommRow = Schemas["AccountCommRow"];
@@ -72,14 +71,14 @@ export function commColumns({ lists, people, PatNum, isFamily }: CommInputs): re
     {
       id: "Date",
       head: "Date",
-      width: 70,
+      width: 84,
       text: (row) => date(row.DateTime?.slice(0, 10)),
       sortBy: (row) => row.DateTime,
     },
     {
       id: "Time",
       head: "Time",
-      width: 42,
+      width: 56,
       text: (row) => timeShown(row.DateTime),
       sortBy: (row) => row.DateTime?.slice(11) ?? null,
     },
@@ -102,7 +101,8 @@ export function commColumns({ lists, people, PatNum, isFamily }: CommInputs): re
   ];
 }
 
-export const commLook =
+/** The practice's color for the type, as a strip before the row. */
+export const commStrip =
   (lists: Lists) =>
-  ({ Type, CommType }: CommRow): RowLook | undefined =>
-    Type === "Commlog" ? inkOf(lists.find("Defs", "DefNum", CommType)?.ItemColor ?? 0) : undefined;
+  ({ Type, CommType }: CommRow): string | undefined =>
+    Type === "Commlog" ? fromArgb(lists.find("Defs", "DefNum", CommType)?.ItemColor ?? 0) : undefined;

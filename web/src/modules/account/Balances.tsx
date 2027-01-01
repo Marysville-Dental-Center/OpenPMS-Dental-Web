@@ -5,41 +5,62 @@ import type { Schemas } from "../../api/types";
 import { Button } from "../../ui/Button";
 import { Hint } from "../../ui/Hint";
 import styles from "./Account.module.css";
-import { balances, estimatesTable, leftOfPrimary, remaining, type Table, unearnedTable } from "./balances";
+import {
+  type Balance,
+  balances,
+  estimatesTable,
+  leftOfPrimary,
+  remaining,
+  type Table,
+  unearnedTable,
+} from "./balances";
 import type { Lists } from "./lists";
-import { Part } from "./Part";
 
 export function Balances({ answer, lists }: { answer: Schemas["AccountModule"]; lists: Lists }) {
-  const [estimates, unearned, rest] = [
-    estimatesTable(answer, lists),
-    unearnedTable(answer, lists),
-    remaining(answer),
-  ] as const;
-  const tables = { insurance: estimates, unearned } as Partial<Record<string, Table | null>>;
+  const estimates = estimatesTable(answer, lists);
+  const unearned = unearnedTable(answer, lists);
+  const rest = remaining(answer);
+  const tables: Partial<Record<Balance["id"], Table | null>> = { insurance: estimates, unearned };
   const all = balances(answer, lists);
-  const left = leftOfPrimary(answer);
   return (
-    <Part title="Balances">
-      <dl className={styles.balances}>
-        {all.map((one) => {
-          const table = tables[one.id];
-          return (
-            <div key={one.id} data-field={one.field} className={one.isMain ? styles.main : undefined}>
-              <dt>{table ? <More name={one.name} tables={[table]} /> : one.name}</dt>
-              <dd className={one.isStrong ? styles.strong : undefined}>{one.text}</dd>
-            </div>
-          );
-        })}
+    <section aria-label="Balances" className={styles.balances}>
+      <dl>
+        {all
+          .filter((one) => !one.isAge)
+          .map((one) => {
+            const table = tables[one.id];
+            return (
+              <div key={one.id} data-field={one.field} className={one.isMain ? styles.main : undefined}>
+                <dt>{table ? <More name={one.name} tables={[table]} /> : one.name}</dt>
+                <dd className={one.isWaiting ? styles.waiting : undefined}>{one.text}</dd>
+              </div>
+            );
+          })}
+        <div>
+          <dt>
+            <More name={rest.name} tables={rest.tables} />
+          </dt>
+          <dd>{leftOfPrimary(answer)}</dd>
+        </div>
       </dl>
-      <div className={styles.actions}>
-        <More name={rest.name} tables={rest.tables} />
-        {left && <span>{left}</span>}
+      <div className={styles.aging}>
+        <h2>Family Aging</h2>
+        <dl>
+          {all
+            .filter((one) => one.isAge)
+            .map((one) => (
+              <div key={one.id} data-field={one.field}>
+                <dt>{one.name}</dt>
+                <dd>{one.text}</dd>
+              </div>
+            ))}
+        </dl>
       </div>
-    </Part>
+    </section>
   );
 }
 
-const rest = 300;
+const moment = 300;
 
 /** A word that says more when the mouse rests on it, and with a click, Enter or a tap. */
 function More({ name, tables }: { name: string; tables: readonly Table[] }) {
@@ -49,7 +70,7 @@ function More({ name, tables }: { name: string; tables: readonly Table[] }) {
   useEffect(() => () => clearTimeout(timer.current), []);
   const wait = (next: "byMouse" | null) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen((now) => (now === "asked" ? now : next)), rest);
+    timer.current = setTimeout(() => setOpen((now) => (now === "asked" ? now : next)), moment);
   };
   // Any key closes what is open. The one that would open it again must not.
   const onKeyDown = (event: KeyboardEvent) => {

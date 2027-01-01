@@ -42,19 +42,17 @@ export const repeatColumns = (lists: Lists): readonly Column<RepeatCharge>[] => 
   {
     id: "Start",
     head: "Start Date",
-    width: 71,
-    align: "center",
+    width: 80,
     text: (row) => date(row.DateStart),
     sortBy: (row) => row.DateStart ?? null,
   },
   {
     id: "Stop",
     head: "Stop Date",
-    width: 71,
-    align: "center",
+    width: 80,
     text: (row) => date(row.DateStop),
     sortBy: (row) => row.DateStop ?? null,
   },
-  { id: "Enabled", head: "Enabled", width: 55, align: "center", text: (row) => (row.IsEnabled ? "X" : "") },
+  { id: "Enabled", head: "Enabled", width: 55, text: (row) => (row.IsEnabled ? "X" : "") },
   { id: "Note", head: "Note", width: 150, grow: 2, isWrapped: true, text: noteOf },
 ];

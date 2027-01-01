@@ -17,23 +17,27 @@ export function Problems({ procedures = [], lists }: { procedures: Procs | undef
   if (procedures.length === 0) return null;
   return (
     <Bar kind="warning">
-      <p>
-        The following procedure(s) are incomplete and attached to claim(s). It is recommended that all procedures
-        attached to claims be completed:
-      </p>
-      <ul className={styles.problems}>
-        {procedures.map((one) => {
-          const tooth = toothShown(one.ToothNum, lists.numbering);
-          const words = [date(one.ProcDate), tooth && `#${tooth}`, procedureName(one, lists)].filter(Boolean).join(" ");
-          return (
-            <li key={`${one.ClaimNum} ${one.ProcNum}`}>
-              <Button kind="subtle" onPress={() => void openPanel("procedure", { ProcNum: one.ProcNum })}>
-                {words}
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
+      <div className={styles.problems}>
+        <p>
+          The following procedure(s) are incomplete and attached to claim(s). It is recommended that all procedures
+          attached to claims be completed:
+        </p>
+        <ul>
+          {procedures.map((one) => {
+            const tooth = toothShown(one.ToothNum, lists.numbering);
+            const words = [date(one.ProcDate), tooth && `#${tooth}`, procedureName(one, lists)]
+              .filter(Boolean)
+              .join(" ");
+            return (
+              <li key={`${one.ClaimNum} ${one.ProcNum}`}>
+                <Button kind="subtle" onPress={() => void openPanel("procedure", { ProcNum: one.ProcNum })}>
+                  {words}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </Bar>
   );
 }

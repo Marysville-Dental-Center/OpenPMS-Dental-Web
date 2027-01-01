@@ -7,7 +7,7 @@ import type { RowLook } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
 import { headOf } from "./display-fields";
 import type { Entry } from "./entry-words";
-import type { LedgerRow } from "./ledger";
+import { type LedgerRow, widthOf } from "./ledger";
 import type { Lists } from "./lists";
 import { type Opening, openingOf } from "./opening";
 import { toothShown } from "./teeth";
@@ -124,7 +124,7 @@ export function serviceColumns({
     .map((field) => ({
       id: field.InternalName,
       head: headOf(field),
-      width: field.ColumnWidth || 60,
+      width: widthOf(field),
       text: () => "",
       ...cells[field.InternalName],
     }));
@@ -144,7 +144,7 @@ export const isBelowProcedure = ({ item }: ServiceRow): boolean => item?.RowType
 /** The same record among the entries of the ledger, so that everything one can do there works here. Nothing when it isn't there. */
 export function entryRowOf(item: ServiceItem, rows: readonly LedgerRow[]): LedgerRow | undefined {
   const { Type, PrimaryKey, ParentNum, ProcNum } = item;
-  const find = (is: (entry: Entry) => boolean) => rows.find(({ entry, isBelow }) => entry && !isBelow && is(entry));
+  const find = (is: (entry: Entry) => boolean) => rows.find(({ entry }) => entry && is(entry));
   if (item.RowType === "Procedure") return find(({ Procedure }) => Procedure?.ProcNum === ProcNum);
   switch (Type) {
     case "Adjustment":

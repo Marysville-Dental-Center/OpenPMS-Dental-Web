@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The account by date of service, in place of the ledger. What one chooses here is chosen among the entries too, so the same can be done.
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRights } from "../../app/rights";
 import { Button } from "../../ui/Button";
 import { CheckField } from "../../ui/Field";
 import type { Arrangement, Column } from "../../ui/grid/arrange";
 import { Grid } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
-import { MenuButton } from "../../ui/Menu";
 import styles from "./Account.module.css";
 import { asMenu, entryActions } from "./actions";
 import type { LedgerProps } from "./Ledger";
 import { ledgerRows } from "./ledger";
 import { useOpening } from "./opening";
-import { Part, Tall } from "./Part";
-import { useEnd } from "./scroll";
+import { List, Part } from "./Part";
 import {
   entryRowsOf,
   folded,
@@ -40,10 +38,11 @@ export function ServiceDates({
   lists,
   people,
   about,
+  dates,
   hasDetails,
   onDetails,
   onLedger,
-}: Pick<LedgerProps, "entries" | "forward" | "hasOlder" | "isOther" | "lists" | "people" | "about"> & {
+}: Pick<LedgerProps, "entries" | "forward" | "hasOlder" | "isOther" | "lists" | "people" | "about" | "dates"> & {
   /** Nothing as long as the answer with them is on its way. */
   items: readonly ServiceItem[] | undefined;
   isFamily: boolean;
@@ -53,7 +52,6 @@ export function ServiceDates({
 }) {
   const { missing } = useRights();
   const open = useOpening();
-  const box = useRef<HTMLDivElement>(null);
   const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
   const [chosen, setChosen] = useState<ReadonlySet<Key>>(new Set());
   const [arrangement, setArrangement] = useState<Arrangement>({});
@@ -82,16 +80,12 @@ export function ServiceDates({
     });
   }, [lists, people, isFamily, hasDetails, turned]);
 
-  useEnd(
-    box,
-    useMemo(() => rows.map(rowKey), [rows]),
-    about,
-  );
-
   const menuOf = (some: readonly ServiceRow[]) => {
     const keys = new Set<Key>(some.map(rowKey));
     const chosenEntries = entryRowsOf(keys, rows, ledger).flatMap(({ entry }) => entry ?? []);
-    return asMenu(entryActions(chosenEntries, lists), missing, { "service-date-view": onLedger });
+    return asMenu(entryActions(chosenEntries, lists, { isByServiceDate: true }), missing, {
+      "service-date-view": onLedger,
+    });
   };
   const isComing = isOther || !items;
 
@@ -101,43 +95,36 @@ export function ServiceDates({
       actions={
         <>
           <CheckField label="Service Date View details" checked={hasDetails} onChange={onDetails} />
+          {dates}
           <Button onPress={onLedger}>Transaction View</Button>
-          <MenuButton
-            entries={menuOf(marked)}
-            icon="more"
-            iconOnly
-            kind="subtle"
-            why={marked.length === 0 ? "Select an entry first." : undefined}
-          >
-            Actions for the selected entries
-          </MenuButton>
         </>
       }
     >
       <p role="status" className={isComing ? styles.quiet : "only-read"}>
         {isComing ? "Loading..." : ""}
       </p>
-      <Tall ref={box}>
-        <div className={styles.fill}>
-          <Grid
-            label="Service Date View"
-            rows={rows}
-            columns={columns}
-            rowKey={rowKey}
-            rowLook={serviceLook}
-            isSum={isNoTransaction}
-            selection="many"
-            selected={selected}
-            onSelect={setChosen}
-            onOpen={(row) => open(openingOfService(row, ledger))}
-            menu={menuOf}
-            arrangement={arrangement}
-            onArrange={({ sorting, ...rest }) => setArrangement(rest)}
-            isSortedOutside
-            empty={isComing ? "Loading..." : "No entries."}
-          />
-        </div>
-      </Tall>
+      <List isTall>
+        <Grid
+          key={about}
+          label="Service Date View"
+          rows={rows}
+          columns={columns}
+          rowKey={rowKey}
+          rowLook={serviceLook}
+          isSum={isNoTransaction}
+          selection="many"
+          selected={selected}
+          onSelect={(next) => setChosen(next)}
+          onOpen={(row) => open(openingOfService(row, ledger))}
+          menu={menuOf}
+          arrangement={arrangement}
+          onArrange={setArrangement}
+          keepsOrder
+          startsAtEnd
+          startsCompact
+          empty={isComing ? "Loading..." : "No entries."}
+        />
+      </List>
     </Part>
   );
 }
@@ -146,7 +133,7 @@ export function ServiceDates({
 function Day({ row, text, onTurn }: { row: ServiceRow; text: string; onTurn: (day: string) => void }) {
   if (row.item?.RowType !== "DayTotal") return text;
   return (
-    <span className={styles.openable}>
+    <span className={styles.day}>
       <Button
         kind="subtle"
         icon={row.isFolded ? "right" : "down"}

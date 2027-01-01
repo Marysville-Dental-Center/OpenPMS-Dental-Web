@@ -2,7 +2,15 @@
 // The rules of the lists, by the cases of docs/pages/account.md, part 8.
 import { describe, expect, test } from "vitest";
 import type { Permission } from "../../app/rights";
-import { asMenu, autoOrthoActions, buttonsOf, entryActions, orthoCaseActions, pageActions, stateOf } from "./actions";
+import {
+  autoOrthoActions,
+  buttonsOf,
+  entryActions,
+  inOneMenu,
+  orthoCaseActions,
+  pageActions,
+  stateOf,
+} from "./actions";
 import { balances, estimatesTable, leftOfPrimary, remaining, unearnedTable } from "./balances";
 import { type CommRow, commColumns, commShown, noteShown, timeShown } from "./comm-log";
 import { claimState, description, type Entry, type Told } from "./entry-words";
@@ -13,14 +21,14 @@ import {
   codeShown,
   filtered,
   forwardKey,
+  hasOthers,
   ledgerColumns,
   ledgerRows,
   meaningOf,
-  withOpened,
 } from "./ledger";
 import { Linked } from "./linked";
 import { members, superFamily } from "./members";
-import { autoOrthoRows, orthoCasesShown, timeBetween } from "./ortho";
+import { autoOrthoRows, orthoCasesShown, orthoShown, timeBetween } from "./ortho";
 import { patientInformation } from "./patient-information";
 import { type PayPlan, payPlanColumns, payPlansShown } from "./pay-plans";
 import { inTurn, repeatTitle } from "./repeat-charges";
@@ -271,26 +279,50 @@ describe("filters", () => {
   });
 });
 
-describe("a claim opens", () => {
-  const entries = [procedure(1), procedure(2), claim(3, {}, { ProcNums: [1, 2, 99] }), claim(4)];
-  const rows = ledgerRows(entries, nothingOlder);
-
-  test("its procedures stand below it, also under a filter that leaves them out", () => {
-    const shown = withOpened(filtered(rows, "Claims"), rows, new Set(["Claim 3"]));
-    expect(shown.map(({ key }) => key)).toEqual([
-      "Claim 3",
-      "Claim 3 Procedure 1",
-      "Claim 3 Procedure 2",
-      "Claim 3 text",
-      "Claim 4",
-    ]);
-    expect(shown[3]?.text).toBe("1 more is not in the dates shown.");
-    const balance = ledgerColumns(told()).find(({ id }) => id === "Balance");
-    expect(shown.map((row) => balance?.text(row))).toEqual(["", "", "", "", ""]);
+describe("the columns", () => {
+  test("a narrow one of the practice gets room for a day, a code and an amount; a wide one stays", () => {
+    const fields = [
+      { InternalName: "Date", ColumnWidth: 70 },
+      { InternalName: "Code", ColumnWidth: 150 },
+      { InternalName: "Description", ColumnWidth: 500 },
+    ].map((row, ItemOrder) => ({
+      ...row,
+      ItemOrder,
+      Description: "",
+      DescriptionOverride: "",
+      Category: "AccountModule" as const,
+    }));
+    const columns = ledgerColumns(told({ lists: listsOf({ DisplayFields: fields }) }));
+    expect(columns.map(({ width }) => width)).toEqual([84, 150, 90]);
   });
 
-  test("one without procedures says so", () => {
-    expect(withOpened(rows, rows, new Set(["Claim 4"])).at(-1)?.text).toBe("No procedures on this claim.");
+  test("whose entry it is shows only where there is somebody else's", () => {
+    const rows = (...entries: Entry[]) => ledgerRows(entries, nothingOlder);
+    expect(hasOthers(rows(procedure(1, {}, { PatNum: 912 })), 912)).toBe(false);
+    expect(hasOthers(rows(procedure(1, {}, { PatNum: 913 })), 912)).toBe(true);
+    const plan = entry("PayPlanCharge", { PatNum: 912, PayPlan: { PayPlanNum: 1, PayPlanChargeNum: 2, PatNum: 913 } });
+    expect(hasOthers(rows(plan), 912)).toBe(true);
+  });
+});
+
+describe("ortho", () => {
+  const both = listsOf({ prefs: { OrthoEnabled: "1", OrthoBandingCodes: "T1" } });
+  const nothing = { DateFirstProc: null, MonthsTotal: 24, MonthsInTreatment: null, LastClaims: [], OrthoCases: [] };
+
+  test("shows for those who have it, and for the others once somebody asks", () => {
+    const of = (more: Parameters<typeof accountOf>[0], asks = false, by = both) =>
+      orthoShown(accountOf({ Ortho: nothing, ...more }), by, asks);
+    expect(of({})).toEqual({ hasAuto: false, hasCases: false, canAsk: true });
+    expect(of({}, true)).toEqual({ hasAuto: true, hasCases: true, canAsk: false });
+    expect(of({}, true, listsOf())).toEqual({ hasAuto: false, hasCases: false, canAsk: false });
+    expect(of({ Ortho: { ...nothing, DateFirstProc: day } })).toMatchObject({
+      hasAuto: true,
+      hasCases: false,
+      canAsk: true,
+    });
+    expect(of({ PatientNote: { OrthoMonthsTreatOverride: 20 } })).toMatchObject({ hasAuto: true });
+    const OrthoCases = [{ OrthoCaseNum: 1, IsActive: true, IsTransfer: false, Procedures: [] }] as never;
+    expect(of({ Ortho: { ...nothing, OrthoCases } })).toMatchObject({ hasAuto: false, hasCases: true });
   });
 });
 
@@ -353,7 +385,7 @@ describe("balances", () => {
 
   test("each has its name and says where it is from", () => {
     expect(shown({})).toEqual([
-      "=Est Bal 1164.30",
+      "=Est Bal $1,164.30",
       "Total 1244.60",
       "-InsEst 80.30",
       "Pat Est Bal 1154.20",
@@ -369,7 +401,7 @@ describe("balances", () => {
   test("where the practice doesn't subtract insurance, the balance itself is the large one", () => {
     const whole = listsOf({ prefs: { BalancesDontSubtractIns: "1" } });
     expect(shown({ BalancesDontSubtractIns: "1" }).slice(0, 3)).toEqual([
-      "Balance 1244.60",
+      "Balance $1,244.60",
       "Ins Pending 80.30",
       "After Ins 1164.30",
     ]);
@@ -811,7 +843,12 @@ describe("actions", () => {
   });
 
   test("each has a full name and a short one, and one is the main one", () => {
-    const all = [...page(), ...page().flatMap((one) => one.menu ?? []), ...orthoCaseActions, ...autoOrthoActions];
+    const all = [
+      ...page(),
+      ...page().flatMap((one) => one.menu ?? []),
+      ...orthoCaseActions({ hasActive: true, hasSelected: false }),
+      ...autoOrthoActions,
+    ];
     for (const one of all) expect([one.name, one.short].every((text) => text.trim() !== "")).toBe(true);
     expect(all.filter((one) => one.isMain)).toMatchObject([{ name: "Payment", short: "Take payment" }]);
   });
@@ -825,11 +862,19 @@ describe("actions", () => {
     expect(new Set(states(false))).toEqual(new Set(["notYet"]));
   });
 
-  test("what one may not do is no button, and stays in the menu with the permission", () => {
-    const actions = page().map((one) => ({ ...one, isMain: one.name === "New Claim" }));
-    expect(buttonsOf(actions, without()).map(({ name }) => name)).toEqual(["New Claim"]);
-    expect(buttonsOf(actions, without("ClaimView"))).toEqual([]);
-    const entries = asMenu(page(), without("ClaimView"));
-    expect(entries.find((one) => one !== "line" && one.text === "New Claim")).toMatchObject({ needs: "ClaimView" });
+  test("three stand as buttons, in their order; what one may not do is none, and stays in the menu with the permission", () => {
+    expect(buttonsOf(page(), without()).map(({ name }) => name)).toEqual(["New Claim", "Statement", "Payment"]);
+    expect(buttonsOf(page(), without("ClaimView")).map(({ name }) => name)).toEqual(["Statement", "Payment"]);
+    const entries = inOneMenu(page(), without("ClaimView")).filter((one) => one !== "line");
+    expect(entries.find(({ text }) => text === "New Claim > Primary")).toMatchObject({ needs: "ClaimView" });
+    // Their names are what the menu knows them by.
+    expect(new Set(entries.map(({ text }) => text)).size).toBe(entries.length);
+  });
+
+  test("an ortho case is made active only when one is selected, and added only when none is active", () => {
+    const kinds = (hasActive: boolean, hasSelected: boolean) =>
+      orthoCaseActions({ hasActive, hasSelected }).map((one) => stateOf(one, without()).kind);
+    expect(kinds(true, false)).toEqual(["notNow", "notNow"]);
+    expect(kinds(false, true)).toEqual(["notYet", "notYet"]);
   });
 });

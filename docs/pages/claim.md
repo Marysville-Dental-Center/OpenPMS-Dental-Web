@@ -76,4 +76,4 @@ fees; and what is left then goes to the first. It stands in the fields, and some
 | Attachments, the history, ERA, labels, the print of a claim | With the page |
 | Canada: paying lab fees with their procedure | With the claims for Canada |
 | The income transfer after a claim was received | With Income Transfer |
-| Who has the claim open | `takeClaimEditLock` asks for the computer's name ([G13](../parity.md#operations-that-are-missing)). Until then a claim opens without a hold, as the operation allows; `If-Match` guards each save |
+| Who has the claim open | `takeClaimEditLock` needs the computer's name ([G13](../parity.md#operations-that-are-missing)). The page never sends one: the web server will fill it in. Until then a claim opens without a hold, as the operation allows, and `If-Match` guards each save. What is lost: the server's own sending doesn't wait for a claim that is open in the web app |

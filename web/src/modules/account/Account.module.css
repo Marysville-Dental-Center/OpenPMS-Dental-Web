@@ -1,87 +1,125 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Only what each section needs to be read. How they stand on the page comes with the new layout. */
+/* Its own width decides how it is divided, and not the window's: a panel may stand beside it. */
 .page {
   /* What is only read out is placed absolutely: it must stay in here and not make the window scroll. */
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-4) var(--space-6);
+  gap: var(--space-3);
+  padding: 0 var(--page-side) var(--space-6);
+  container-type: inline-size;
 }
 
-.head,
-.partHead,
-.actions,
-.filter {
+.page > header {
+  margin-bottom: calc(-1 * var(--space-3));
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16.5rem;
+  align-items: start;
+  gap: var(--space-3) 0.875rem;
+}
+
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.side {
+  position: sticky;
+  top: var(--space-3);
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Then the family and its notes stand side by side below the lists. */
+@container (max-width: 66rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    position: static;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    align-items: start;
+  }
+}
+
+.actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
-.filter {
-  align-items: end;
+/* ---- A button and the arrow of its menu, as one ---- */
+
+.split {
+  display: inline-flex;
+  gap: 1px;
 }
 
-.part {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
+.split > :first-child:is(button),
+.split > :first-child > button {
+  padding-right: 0.625rem;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 
-.partHead {
-  justify-content: space-between;
+.split > :last-child > button {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 
-/* A list in here gets the height of its rows, and room for a word when it has none. */
-.whole {
-  display: flex;
-}
-
-.whole:not(:has([data-row])) {
-  min-height: calc(3 * var(--row));
-}
-
-/* It never scrolls up or down by itself, so the wheel over it must move the page. */
-.whole [role="grid"] {
-  overscroll-behavior-y: auto;
-}
-
-.tall,
-.fill {
-  display: flex;
-  min-width: 0;
-}
-
-.tall {
-  height: clamp(14rem, 60vh, 48rem);
-}
-
-.fill {
-  flex: 1;
-}
-
-.quiet {
-  margin: 0;
-  color: var(--text-secondary);
-}
+/* ---- What is owed ---- */
 
 .balances {
+  overflow: hidden;
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-2) var(--space-4);
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  padding: 0.625rem 1.125rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+.balances dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) 0;
   margin: 0;
 }
 
-.balances dt {
+/* Each has a line at its left. Where a row of them begins, it lies beyond the edge and isn't seen. */
+.balances > dl:first-child,
+.balances > .aging {
+  margin-left: calc(-1.25rem - 1px);
+}
+
+.balances > dl > div {
+  padding-inline: 1.25rem;
+  border-left: 1px solid var(--stroke);
+}
+
+.balances dt,
+.aging h2 {
   color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: normal;
+  line-height: 1.5;
 }
 
 .balances dd {
   margin: 0;
-  font-variant-numeric: tabular-nums;
+  font-size: 1.0625rem;
+  font-weight: var(--bold);
+  line-height: 1.75rem;
+  white-space: nowrap;
 }
 
 /* Blank for a family: the line stays as high as the others. */
@@ -89,13 +127,37 @@
   content: "\00a0";
 }
 
-.main dd {
-  font-size: 2em;
+.balances .main dd {
+  font-size: var(--text-large);
+  font-weight: 700;
 }
 
-.strong {
-  color: var(--danger);
-  font-weight: var(--bold);
+.balances .waiting {
+  color: var(--warning-text);
+}
+
+/* A name that says more when one points at it or presses it */
+.balances dt button {
+  min-height: 0;
+  margin-left: -0.375rem;
+  padding: 0 0.375rem;
+  color: inherit;
+  text-decoration: underline dotted var(--stroke-strong);
+  text-underline-offset: 3px;
+}
+
+.aging {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--stroke);
+}
+
+.aging dl {
+  gap: 0 1.375rem;
+}
+
+.aging dd {
+  font-size: inherit;
+  line-height: 1.3;
 }
 
 .small {
@@ -129,50 +191,250 @@
   border-top: 1px solid var(--text);
 }
 
-.problems {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* ---- Lists in cards ---- */
+
+/* Where there is no room for all in one line, the kinds of entries have one of their own. */
+@container (max-width: 52rem) {
+  .kinds {
+    flex-basis: 100%;
+    order: 1;
+  }
 }
 
-.urgent textarea {
-  color: var(--danger);
+.list {
+  display: flex;
+  min-width: 0;
+}
+
+/* The card is its frame. */
+.list > div {
+  border: 0;
+  border-radius: 0;
+}
+
+.list:not(:has([data-row])) {
+  min-height: calc(3 * var(--row));
+}
+
+/* As much as fits below what stands above it, so that the newest entries are in view. */
+.tall {
+  max-height: max(18rem, 100vh - 25rem);
+}
+
+.none {
+  padding: var(--space-3) 1.125rem;
+}
+
+.foot {
+  margin: 0;
+  padding: var(--space-3) 1.125rem;
+  border-top: 1px solid var(--gridline);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.quiet {
+  margin: 0;
+  padding: var(--space-2) 1.125rem;
+  color: var(--text-secondary);
+}
+
+/* By the edge of the row and not of its cell */
+.strip {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 4px;
+}
+
+.more {
+  display: block;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: normal;
+}
+
+.dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4375rem;
+  border-radius: 50%;
+}
+
+.good {
+  background: var(--success);
+}
+
+.accent {
+  background: var(--accent);
 }
 
 .attention {
-  color: var(--danger);
-  font-weight: var(--bold);
+  background: var(--dot-attention);
 }
 
-.openable {
+.danger {
+  background: var(--danger);
+}
+
+.day {
+  --control: 1.5rem;
   display: inline-flex;
   align-items: center;
-  margin-block: -4px;
+  gap: 0.25rem;
+}
+
+:root[data-density="touch"] .day {
+  --control: 2.75rem;
 }
 
 .below {
   padding-inline-start: var(--space-4);
 }
 
-/* As wide as its cell and as high as a row, so that a finger finds it. */
-.person {
-  display: block;
-  margin-block: calc((1lh - var(--row)) / 2);
-  padding-block: calc((var(--row) - 1lh) / 2);
-  overflow: hidden;
-  color: inherit;
-  text-decoration-color: var(--stroke-strong);
-  text-overflow: ellipsis;
-  text-underline-offset: 2px;
+/* ---- A claim that is opened ---- */
+
+.claim {
+  display: grid;
+  gap: var(--space-3);
 }
 
-.person:hover {
-  text-decoration-color: currentcolor;
+/* No width, so that it brings the foot into view and moves nothing sideways */
+.end {
+  justify-self: start;
+  height: 1px;
 }
 
-.other {
-  display: block;
-  padding-left: var(--space-3);
-  color: var(--text);
+.claim table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.claim th,
+.claim td {
+  padding: 0.375rem 0.5rem 0.375rem 0;
+  border-bottom: 1px solid var(--gridline);
+  text-align: start;
+}
+
+.claim thead th {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
   font-weight: normal;
+  vertical-align: bottom;
+}
+
+.claim tfoot > tr > * {
+  border-bottom: 0;
+  font-weight: var(--bold);
+}
+
+.claim .amount {
+  text-align: end;
+}
+
+/* ---- The days to show ---- */
+
+.dates {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.ranges {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---- Beside the lists ---- */
+
+.people {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 1.6875rem;
+  margin-inline: -0.625rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--corner);
+  color: inherit;
+  text-decoration: none;
+}
+
+:root[data-density="touch"] .people a {
+  min-height: 2.75rem;
+}
+
+.people a:hover {
+  background: var(--subtle-hover);
+}
+
+.people a[aria-current] {
+  background: var(--accent-subtle);
+  color: var(--accent-strong);
+  font-weight: var(--bold);
+}
+
+.people .strong {
+  font-weight: var(--bold);
+}
+
+.others {
+  padding-left: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  white-space: pre-line;
+}
+
+.notes {
+  margin: 0;
+}
+
+.notes dt {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.notes dd {
+  margin: 0;
+}
+
+.notes dd + dt {
+  margin-top: var(--space-2);
+}
+
+.note {
+  max-height: 12rem;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.urgent {
+  color: var(--danger);
+}
+
+.nothing {
+  color: var(--text-secondary);
+}
+
+.problems {
+  padding-block: var(--space-2);
+}
+
+.problems :is(p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

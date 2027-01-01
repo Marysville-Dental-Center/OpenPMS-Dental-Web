@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The rows of the ledger and what stands in them (docs/pages/account.md, 1.4). Which rows there are, their order, charges, credits and
 // balances are the API's.
+import { fromArgb } from "../../ui/colors";
 import type { Column } from "../../ui/grid/arrange";
 import type { RowLook } from "../../ui/grid/Grid";
 import { headOf } from "./display-fields";
 import { description, type Entry, type Told } from "./entry-words";
 import { type Filter, isIn } from "./filters";
 import type { Lists, Meaning } from "./lists";
-import { inkOf } from "./looks";
 import { toothShown } from "./teeth";
 import { amount, date, nameFirst, type People } from "./words";
 
@@ -20,10 +20,6 @@ export interface LedgerRow {
   Balance: number;
   /** The last one of its day. */
   isLast: boolean;
-  /** It stands once more, below the claim that somebody opened. */
-  isBelow?: boolean;
-  /** Said instead of an entry. */
-  text?: string;
 }
 
 /** The record of a row, by its number. It stays the same when the account is read again. */
@@ -87,41 +83,6 @@ const withDays = (rows: readonly LedgerRow[]): readonly LedgerRow[] =>
 export const filtered = (rows: readonly LedgerRow[], filter: Filter): readonly LedgerRow[] =>
   filter === "All" ? rows : withDays(rows.filter(({ entry }) => isIn(filter, entry?.Type)));
 
-/** Below each opened claim its procedures, out of `all` rows, whichever of them show. */
-export function withOpened(
-  shown: readonly LedgerRow[],
-  all: readonly LedgerRow[],
-  opened: ReadonlySet<string>,
-): readonly LedgerRow[] {
-  if (opened.size === 0) return shown;
-  const byProcNum = new Map(all.flatMap((row) => (row.entry?.Procedure ? [[row.entry.Procedure.ProcNum, row]] : [])));
-  return withDays(
-    shown.flatMap((row) => {
-      if (!row.entry?.Claim || !opened.has(row.key)) return [row];
-      const ProcNums = row.entry.ProcNums ?? [];
-      const found = ProcNums.flatMap((ProcNum) => byProcNum.get(ProcNum) ?? []);
-      const missing = ProcNums.length - found.length;
-      // By the day of the claim, where they stand now.
-      const below = found.map((one) => ({ ...one, key: `${row.key} ${one.key}`, day: row.day, isBelow: true }));
-      const say = (text: string): LedgerRow => ({
-        key: `${row.key} text`,
-        entry: null,
-        day: row.day,
-        Balance: 0,
-        isLast: false,
-        isBelow: true,
-        text,
-      });
-      return [
-        row,
-        ...below,
-        ...(ProcNums.length === 0 ? [say("No procedures on this claim.")] : []),
-        ...(missing > 0 ? [say(`${missing} more ${missing === 1 ? "is" : "are"} not in the dates shown.`)] : []),
-      ];
-    }),
-  );
-}
-
 const codes: Readonly<Record<Exclude<Entry["Type"], "Procedure">, string>> = {
   Adjustment: "Adjust",
   Payment: "Pay",
@@ -146,9 +107,7 @@ export function amountsShown({ Type, Charge = 0, Credit = 0 }: Entry): { charge:
   return isCharge ? { charge: amount(Charge), credit: "" } : { charge: "", credit: amount(Credit) };
 }
 
-/** A procedure below its claim has its balance where it stands by its day. */
-const hasBalance = ({ entry, isBelow }: LedgerRow) =>
-  !isBelow && entry?.Type !== "Claim" && entry?.Type !== "Statement";
+const hasBalance = ({ entry }: LedgerRow) => entry?.Type !== "Claim" && entry?.Type !== "Statement";
 
 const meanings: Readonly<Record<Exclude<Entry["Type"], "Procedure" | "Claim">, Meaning>> = {
   Adjustment: "adjustment",
@@ -169,22 +128,17 @@ export function meaningOf(entry: Entry, lists: Lists): Meaning {
   return code === "D9987" ? "canceledAppointment" : "procedure";
 }
 
-export function ledgerLook(lists: Lists): (row: LedgerRow) => RowLook {
-  const looks = new Map<string, RowLook>();
-  return ({ entry, isLast }) => {
-    const meaning = entry && meaningOf(entry, lists);
-    const key = `${meaning} ${isLast}`;
-    let look = looks.get(key);
-    if (!look) {
-      look = { ...(meaning && inkOf(lists.colorFor(meaning))), isBold: false, isLast };
-      looks.set(key, look);
-    }
-    return look;
-  };
-}
+/** A line closes each day. */
+export const ledgerLook = ({ entry, isLast }: LedgerRow): RowLook => ({ isLast, ...(!entry && { isBold: true }) });
 
-/** They are no records of their own: the balance from before, and what stands below an opened claim. */
-export const isNoRecord = ({ entry, isBelow }: LedgerRow): boolean => entry === null || isBelow === true;
+/** The practice's color for this kind of entry, as a strip before the row. */
+export const ledgerStrip =
+  (lists: Lists) =>
+  ({ entry }: LedgerRow): string | undefined =>
+    entry ? fromArgb(lists.colorFor(meaningOf(entry, lists))) : undefined;
+
+/** The balance from before is no record. */
+export const isNoRecord = ({ entry }: LedgerRow): boolean => entry === null;
 
 export function toldBy(
   rows: readonly LedgerRow[],
@@ -197,6 +151,28 @@ export const hasSigned = (lists: Lists): boolean =>
   lists.fields("AccountModule").some((field) => field.InternalName === "Signed");
 
 /** The columns that the practice has chosen. Of a field that this list doesn't know, the head stays and the cells are blank. */
+/** What an everyday value needs here. A practice's narrower widths are made for the letters of the Windows app. */
+const least = new Map([
+  ...["Date", "Trans Date"].map((name) => [name, 84] as const),
+  // With the button of its day.
+  ["Service Date", 112],
+  ...["Prov", "Clinic"].map((name) => [name, 56] as const),
+  ["Code", 76],
+  ...["Charge", "Charges", "Credits", "Production", "Balance", "InsBal", "AcctBal"].map((name) => [name, 62] as const),
+]);
+/** These get all room that is left, so this is only the least. */
+const words = new Map([
+  ["Description", 90],
+  ["Reference", 120],
+]);
+
+export const widthOf = ({ InternalName, ColumnWidth }: { InternalName: string; ColumnWidth: number }): number =>
+  words.get(InternalName) ?? Math.max(ColumnWidth || 60, least.get(InternalName) ?? 0);
+
+/** With one patient's own entries each row would say the same. */
+export const hasOthers = (rows: readonly LedgerRow[], PatNum: number): boolean =>
+  rows.some(({ entry }) => entry && (entry.PayPlan?.PatNum || entry.PatNum) !== PatNum);
+
 export function ledgerColumns(told: Told): readonly Column<LedgerRow>[] {
   const { lists, people } = told;
   const of =
@@ -215,7 +191,7 @@ export function ledgerColumns(told: Told): readonly Column<LedgerRow>[] {
     Code: { text: of((entry) => codeShown(entry, lists)), isWrapped: true },
     Tth: { text: of((entry) => toothShown(entry.Procedure?.ToothNum ?? "", lists.numbering)) },
     Description: {
-      text: ({ entry, text }) => text ?? (entry ? description(entry, told) : "Balance Forward"),
+      text: ({ entry }) => (entry ? description(entry, told) : "Balance Forward"),
       isWrapped: true,
       grow: 1,
     },
@@ -232,7 +208,7 @@ export function ledgerColumns(told: Told): readonly Column<LedgerRow>[] {
     .map((field) => ({
       id: field.InternalName,
       head: headOf(field),
-      width: field.ColumnWidth || 60,
+      width: widthOf(field),
       text: () => "",
       ...cells[field.InternalName],
     }));

@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useMemo } from "react";
 import { Grid } from "../../ui/grid/Grid";
-import styles from "./Account.module.css";
+import { Mark } from "../../ui/Mark";
 import { type HiddenSplit, hiddenColumns, hiddenSplits } from "./hidden-splits";
 import type { Lists } from "./lists";
-import { inkOf } from "./looks";
 import { useOpening } from "./opening";
-import { Part, Whole } from "./Part";
+import { List, Part } from "./Part";
 import type { People } from "./words";
 
 const rowKey = (row: HiddenSplit) => row.SplitNum;
@@ -24,28 +23,25 @@ export function HiddenSplits({
   const open = useOpening();
   const rows = useMemo(() => hiddenSplits(splits), [splits]);
   const columns = useMemo(() => hiddenColumns(lists, people), [lists, people]);
-  const look = useMemo(() => inkOf(lists.colorFor("payment")), [lists]);
   if (rows.length === 0) return null;
   const isLeft = rows.at(-1)?.total !== 0;
   return (
     <Part
       title="Hidden Splits"
-      actions={isLeft && <span className={styles.attention}>Payments Hidden on Account and Reports</span>}
+      actions={isLeft && <Mark kind="attention">Payments Hidden on Account and Reports</Mark>}
     >
-      <Whole>
+      <List>
         <Grid
           label="Payments Hidden on Account and Reports"
           rows={rows}
           columns={columns}
           rowKey={rowKey}
-          rowLook={() => look}
           // The last column adds up from the first row on.
-          isSortedOutside
-          arrangement={unsorted}
+          keepsOrder
+          startsCompact
           onOpen={() => open({ name: "Payment" })}
         />
-      </Whole>
+      </List>
     </Part>
   );
 }
-const unsorted = {};

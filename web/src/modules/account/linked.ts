@@ -12,8 +12,8 @@ export class Linked {
 
   /** Of the rows that show: what one doesn't see isn't selected. */
   constructor(rows: readonly LedgerRow[]) {
-    for (const { key, entry, isBelow } of rows) {
-      if (!entry || isBelow) continue;
+    for (const { key, entry } of rows) {
+      if (!entry) continue;
       this.#entries.set(key, entry);
       const { Procedure, Adjustment, Payment } = entry;
       this.#note("claim", claimOf(entry), key);

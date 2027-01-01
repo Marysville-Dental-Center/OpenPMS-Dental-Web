@@ -591,25 +591,37 @@ In the order of preference of [CLAUDE.md](../../CLAUDE.md). Nothing here needs a
 The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to=2027-01-31&claim=4471`. `claim` selects the claim's rows once the page is there (`:2870`).
 
 ```
-+ Patient bar (shared) -----------------------------------------------------------------------+
-| Payment v  Adjustment v  New Claim v | Payment Plan v  Quick Procs v  Repeating Charge |     |
-| Statement v | program links ...                                                         ...  |
-+---------------------------------------------------------------------------------------------+
-| 0-30  31-60  61-90  over 90 | Total  -InsEst  =Est Bal | Pat Est Bal | Unearned | Ins Rem   |
-+-------------------------------------------------------------------------+-------------------+
-| (bar: incomplete procedures on claims)                                  | Patients          |
-| Repeat Charges      (only if any)                                       |  Entire Family    |
-| Payment Plans       (only if any)        [ ] Show Completed Pay Plans   | Fam Urgent Fin N. |
-| [Patient Account | Auto Ortho | Ortho Cases | Hidden Splits]            | Family Financial  |
-| From __ To __  Today  45  90  All   [x] Breakdowns  Ledger / Service    |   Notes           |
-|  ledger, scrolled to its end                                            | Patient Inform.   |
-| Communications Log  [ ] Family  [x] Automated                           | Cards             |
-+-------------------------------------------------------------------------+-------------------+
++ Patient (shared) ---------------------------------------------------------------------------+
+| Account                            [New Claim|v]  [Statement|v]  [Take payment|v]  [...]   |
++--------------------------------------------------------------------------------------------+
+| =Est Bal $ | Total | -InsEst | Pat Est Bal | Unearned | Ins Rem      | Family Aging, by age |
++--------------------------------------------------------------------------+-----------------+
+| (bar: incomplete procedures on claims, above the balances)               | Patients        |
+| Patient Account  [All Charges Payments Claims Statements] [days] [...]   |  Entire Family  |
+|  the entries, at their end; a claim opens to its procedures              | Notes           |
+| Hidden Splits       (only if any)                                        |  Fam Urgent ... |
+| Repeat Charges      [+ Add]                                              |  Family Fin...  |
+| Payment Plans       [ ] Show Completed Pay Plans  [+ Add]                | Patient Inform. |
+| Auto Ortho, Ortho Cases   (for those who have them)                      |                 |
+| Communications Log  [ ] Family  [x] Automated   [+ Commlog]              |                 |
++--------------------------------------------------------------------------+-----------------+
 ```
 
-- **Page** with sections. The side panel (payment, adjustment, statement, installment plan, commlog) takes the place of the right column; the ledger and the balances stay in view.
-- **In place:** the two notes, a patient field, the ortho overrides, the options. **Dialog:** the questions of 2.3. **Picker:** Select Procedure.
-- On a tablet held upright the right column goes below the balances.
+- **Buttons.** New Claim, Statement and Take payment, each with its menu beside it. All else stands under **...** in the order of the Windows app, the program links too. What one
+  may not do is no button and stands there with the name of the permission.
+- **Every list is a card.** The page scrolls; only the entries and the Communications Log scroll by themselves. The cards at the right stay in view; on a narrow
+  page (a tablet held upright, a panel beside it) they stand below the lists.
+- **A claim opens in the list** by its arrow or the right arrow key: Code, Tth, Description, Fee, Billed to Ins, Deduct, Ins Est, Ins Pay, Write-off and Pat Resp of each procedure, as
+  `getClaimEdit` has them when it is opened, with the stored totals. Pat Resp is the window's: the fee less what insurance paid and wrote off. It needs `ClaimView`.
+- **The days** stand on one button, which opens the two dates and Today, Last 45 Days, Last 90 Days, All Dates.
+- **Colors.** The practice's color of a kind of entry (`AccountColors`), of a commlog's type and of insurance in Auto Ortho is a strip at the left of the row; the letters keep the
+  color of the page. Of the app's own: red and bold is what is due, or a plan at the wrong patient; amber is what waits (Unearned, hidden splits, a plan that charged more than it may,
+  which also says so); gray is closed. A claim has a dot before its state: green received, blue sent, amber waiting, red failed.
+- **Patient** is a column of the entries only where there is an entry of somebody else. A column that the practice made narrower than a day, a code or an amount needs here gets that
+  much room.
+- **Auto Ortho and Ortho Cases** show for a patient who has something in them, when the practice uses them. For the others **... > Ortho** shows them.
+- **Dialog:** the questions of 2.3. **Panel beside the page:** payment, adjustment, statement, installment plan, commlog; the page then divides itself by the room that is left.
+  **Picker:** Select Procedure.
 - **A note is saved when its field is left**, with "Saved" beside it, and kept as typed text until then ([design.md](../design.md#3-sign-in-and-sessions)). It never stands in the browser's storage.
 
 | Phase | What |
@@ -619,6 +631,8 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 | 5 | Payment Plan, Edit and Delete Charge, Repeating Charge, Credit Card Manage, Income Transfer, CareCredit, ortho cases and Auto Ortho's saves, Service Date View, attachments of claims as the plan has them |
 
 Until its phase a button stands in its place and says that it comes later.
+
+**Built so far:** reading, all of phase 1, and the opened claim. No save of this page is built, and the card **Cards** with the saved credit cards comes with its page.
 
 ## 7. Where each old function went
 
@@ -641,7 +655,7 @@ Until its phase a button stands in its place and says that it comes later.
 | 13 | Payment Plan (the button opens its menu) | Same |
 | 14 | Payment Plan > Payment Plan | Same: `payment-plan` |
 | 15 | Payment Plan > Insurance Payment Plan | Same: `payment-plan` |
-| 16 | Installment Plan (a button) | Payment Plan menu > Installment Plan: a panel here |
+| 16 | Installment Plan (a button) | **...** > Installment Plan, or Add at Payment Plans: a panel here |
 | 17 | Quick Procs, a code typed in | Same: a field in the button's place, Enter |
 | 18 | Quick Procs menu, the practice's entries | Same |
 | 19 | Quick Procs > Sales Tax (preference `SalesTaxProcCode`) | Same |
@@ -658,7 +672,7 @@ Until its phase a button stands in its place and says that it comes later.
 | 30 | > Limited (Custom) | Statement menu |
 | 31 | > More Options | Statement menu |
 | 32 | > Service Date View Window | `service-dates` in its own window |
-| 33 | Buttons of program links | Same toolbar. Which can run: Q4 |
+| 33 | Buttons of program links | **...** Which can run: Q4 |
 | 34 | Right click: Add Adjustment | Same: right click or **...** of a procedure |
 | 35 | Right click: Refund | Same: of a payment |
 | 36 | Refund (work not performed) | In `payment` |
@@ -668,14 +682,14 @@ Until its phase a button stands in its place and says that it comes later.
 | 40 | Right click: Select Attachment for DentalXChange | Same as 39 |
 | 41 | Right click: Paste Attachment(s) for DentalXChange | Same as 39 |
 | 42 | Right click: View Sent Attachments for DentalXChange | Same as 39 |
-| 43 | Right click: Service Date View | Switch Ledger / Service Date View |
+| 43 | Right click: Service Date View | Same, and the button Service Date View above the entries; there Transaction View leads back |
 | 44 | Right click: Service Date View Window | As 32 |
 | 45 | Right click: Copy Cell Text, Copy Rows, links in the text | The grid: `Ctrl+C`, its menu, links |
 | 46 | Click on a row, with its linked rows | Same (4.1) |
 | 47 | Double click in the ledger | Same, also Enter (4.3) |
 | 48 | Click on a member | Selects that patient: another address |
 | 49 | Click on Entire Family | `family=1` |
-| 50 | Show SuperFamily; click on a family | A switch above Patients |
+| 50 | Show SuperFamily; click on a family | A box in Patients |
 | 51 | Credit Card Manage | **Cards** in the right column: `cards` |
 | 52 | Service Date View / Transaction View (the button) | As 43 |
 | 53 | Start Date, End Date | Date filter |
@@ -684,7 +698,7 @@ Until its phase a button stands in its place and says that it comes later.
 | 56 | Last 45 Days | Date filter |
 | 57 | Last 90 Days | Date filter |
 | 58 | All Dates | Date filter |
-| 59 | Show Proc Breakdowns | Above the ledger |
+| 59 | Show Proc Breakdowns | **...** of the ledger |
 | 60 | Show Family Comm Entries | Above the Communications Log. Starts from the preference `ShowAccountFamilyCommEntries` |
 | 61 | Show Automated Commlogs | Same place |
 | 62 | Show Completed Pay Plans | Above Payment Plans: Q2 |
@@ -701,15 +715,15 @@ Until its phase a button stands in its place and says that it comes later.
 | 73 | Double click in Repeat Charges | Same |
 | 74 | Double click in Communications Log | Same |
 | 75 | Double click in Patient Information | Patient field in place; else `family` |
-| 76 | Tab Hidden Splits, double click | Tab of the ledger |
-| 77 | Tab Ortho Cases, double click | Tab of the ledger; opens `ortho-case` |
-| 78 | Hide Inactive Ortho Cases | Same tab |
-| 79 | Make Active | Same tab; comes with `ortho-case` |
-| 80 | Add Ortho Case (off while one is active) | Same tab |
-| 81 | Tab Auto Ortho, double click on a plan | Tab of the ledger; opens `ortho-case` |
-| 82 | Ortho Placement Date: Default, Override | Same tab, in place |
-| 83 | Patient Ortho Months Treat: Default, Override | Same tab, in place |
-| 84 | Message about incomplete procedures on claims | A bar above the ledger, as long as there are some |
+| 76 | Tab Hidden Splits, double click | A list below the ledger, while there are some |
+| 77 | Tab Ortho Cases, double click | A list below the ledger; opens `ortho-case` |
+| 78 | Hide Inactive Ortho Cases | Above that list |
+| 79 | Make Active | Above that list; comes with `ortho-case` |
+| 80 | Add Ortho Case (off while one is active) | Above that list |
+| 81 | Tab Auto Ortho, double click on a plan | A list below the ledger; opens `ortho-case` |
+| 82 | Ortho Placement Date: Default, Override | **...** of that list |
+| 83 | Patient Ortho Months Treat: Default, Override | **...** of that list |
+| 84 | Message about incomplete procedures on claims | A bar above the balances, as long as there are some |
 | 85 | Popups of the patient | The patient bar |
 | 86 | Jump to a claim from elsewhere (`:2870`) | `claim=` in the address |
 | 87 | Go to the patient of a task (`:2392`) | The task's link to the patient |
@@ -734,7 +748,7 @@ Made-up people: Anna Sample (1, guarantor), Ben Sample (2), Cara Sample (3, merg
 | 8 | Claim `S`, estimate 80.00, no delivery | "Pri Claim $100.00 Example Dental", "Sent", "Estimated Payment Pending: $80.00", "Est. Patient Portion:" |
 | 9 | The same with `BalancesDontSubtractIns` on | Neither of the last two; the strip has "Balance", "Ins Pending", "After Ins" |
 | 10 | Claim `S`, 30.00 paid of 80.00 | "Remaining Est. Payment Pending: $50.00", "Payment: $30.00" |
-| 11 | Claim `R`, nothing paid, no date | Color [8], "Received (no date)", "NO PAYMENT" |
+| 11 | Claim `R`, nothing paid, no date | The strip has color [8]; "Received (no date)", "NO PAYMENT" |
 | 12 | Claim `S`, each delivery of 1.4; then `W` | Each line of the table; `W` with `IsRetried` stays "Waiting to Send" |
 | 13 | Capitation claim | "Cap Claim", no estimate, no "NO PAYMENT"; no "Pat Port: " in the procedure |
 | 14 | Insurance payment not finalized, with a write-off and the practice's word "Discount" | "Payment: …", "Discount: …", "PAYMENT NEEDS TO BE FINALIZED" |
@@ -743,7 +757,7 @@ Made-up people: Anna Sample (1, guarantor), Ben Sample (2), Cara Sample (3, merg
 | 17 | "13/45/2027" as start date, a good end date | All dates |
 | 18 | 1,500 entries | The newest at once, the title's addition, the older ones added above without the list jumping |
 | 19 | The family | Cara isn't listed; she is when she is the selected one. Entire Family is the sum, "Pat Est Bal" blank |
-| 20 | Unearned 25.00, 25.00 of a hidden type besides | "Unearned 25.00" bold red; tab Hidden Splits in coral |
+| 20 | Unearned 25.00, 25.00 of a hidden type besides | "Unearned 25.00" in amber; Hidden Splits says "Payments Hidden on Account and Reports" |
 | 21 | Closed plan with balance 0; another with 5.00 | Only the second, gray, "Closed". Ticked: both |
 | 22 | Installment plan on Ben | "Invalid Guarantor" |
 | 23 | Automated commlog with three lines | The first and "(...)"; gone without the box |
@@ -787,7 +801,7 @@ Decided on 2026-12-31, except Q2, which is the owner's. There is no Q5 or Q6.
 | Q1 | The permission of the two notes | `AccountModule` for both, with the API's version after 1.0.0 (A4) |
 | Q2 | **Show Completed Pay Plans:** whose choice is it? | **Open.** Recommended: each person's own; the preference is the start value |
 | Q3 | **Amount asked before the payment:** the Windows app always asks "Please enter an amount: " before the window. The panel has the amount as its first field. Leave the question out? | Yes; "Prefer this patient" becomes a choice in the panel |
-| Q4 | **Program links:** some start a program on the computer or write a file for it. Which run in a browser, and what do the others show? No document says it yet | Those with a web address run; the others say that they need the Windows app |
+| Q4 | **Program links:** some start a program on the computer or write a file for it. Which run in a browser, and what do the others show? No document says it yet | Those with a web address run; the others say "Opens only from the Windows app" |
 | Q7 | **Columns:** the practice's display fields say which columns there are, [ui.md](../ui.md#lists-and-tables) lets each person change them. Which goes first? | The practice's columns are the start; a person's widths and hidden columns on top; the order can't be sorted |
 | Q8 | **The new claim is there before it is saved**, and Cancel takes it back. In a browser a tab can be closed without Cancel. Does it stay then? | It stays, marked "Waiting to Send" as any other, and the page asks before it closes |
 | Q9 | The box **Show SuperFamily** always counts as the whole family. Shall a click on a family open its guarantor, as there? | As there |

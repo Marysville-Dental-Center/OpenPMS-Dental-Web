@@ -108,6 +108,15 @@ export function claimState({ ClaimStatus, DateReceived, Delivery }: Of<"Claim">)
   return MayBeWithPayer ? "Waiting to Send (check with the payer first)" : "Waiting to Send (last try failed)";
 }
 
+/** What the color beside that says: done, on its way, waiting, or in need of somebody. */
+export function claimTone({ ClaimStatus, Delivery }: Of<"Claim">): "good" | "accent" | "attention" | "danger" {
+  if (ClaimStatus === "R") return "good";
+  const isTried = ClaimStatus === "S" || ClaimStatus === "W";
+  if (isTried && Delivery?.State === "Failed")
+    return Delivery.IsLookedFor || Delivery.IsRetried ? "attention" : "danger";
+  return ClaimStatus === "S" ? "accent" : "attention";
+}
+
 function claimWords(of: Of<"Claim">, { lists }: Told): string {
   const isCapitation = of.ClaimType === "Cap";
   const isOpen = of.ClaimStatus === "W" || of.ClaimStatus === "S";
