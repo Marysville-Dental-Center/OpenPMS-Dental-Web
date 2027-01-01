@@ -4,6 +4,15 @@ import { patterns, refuse } from "../../../../dev/world.mjs";
 import { accountAnswers, lists } from "./account.mjs";
 
 export { lists };
+export const features = [
+  ["/creditcards", "RemovedAtProcessor"],
+  ["/creditcards", "ChangedAtProcessor"],
+  ["/cardtransactions", "CardCallsByServer"],
+  ["/cardtransactions", "CardCallsByServer.PayConnect"],
+  ["/cardtransactions", "CardCallsByServer.EdgeExpressCNP"],
+  ["/cardtransactions", "CardWaitsByServer"],
+  ["/cardtransactions", "SignedByServer"],
+];
 export const rights = [
   "AccountModule",
   "AccountProcsQuickAdd",

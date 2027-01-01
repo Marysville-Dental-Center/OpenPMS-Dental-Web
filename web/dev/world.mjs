@@ -8,13 +8,14 @@
 //   lists        rows for getReferenceData, { Defs: [...], Prefs: [...] }, or a function that gives them as they are now
 //   owns         the names of the lists whose rows come first: ["Providers"]. Of two rows with the same key the first counts. Each list
 //                has one owner; the others add to it
+//   features     what the server can beside what every one can: [["/procedurelogs", "ProcedurePicks"], ...]
 //   begin(world) called once at the start; gives back `(asked) => result | undefined`: routes({ ... }), patterns([...]), or one's own
 //   opened       what opens on a page, for the same look: [{ name, address, steps }]. Each step is an expression that does one thing in the
 //                page and is true when it could: it is tried until then
 //   looks        addresses that `npm run look` opens in each size: ["/patients/912/chart"]
 //
 //   world:  { patients, today, change(event), screen(request, name, read) }
-//   asked:  { name: "GET /patients/912/x", method, path, query: URLSearchParams, body, given, session, request, answer }
+//   asked:  { name: "GET /patients/912/x", method, path, query: URLSearchParams, body, bytes, given, session, request, answer }
 //           `given` is the body of a save and the query of a read, as an object
 //   result: { body, etag? } as JSON, or { bytes, type, headers? }: a picture, a file
 import { readdirSync } from "node:fs";

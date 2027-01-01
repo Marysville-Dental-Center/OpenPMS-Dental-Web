@@ -24,6 +24,7 @@ export const rights = [
   "ProcedureNoteUser",
   "Setup",
 ];
+export const features = [["/procedurelogs", "NewProcedureDefaults"]];
 export const without = { "Fran Dummy": ["ChartViewsEdit", "GroupNoteEditSigned", "ProcedureNoteFull", "Setup"] };
 export const looks = [
   "/patients/912/chart",

@@ -271,6 +271,14 @@ function madeUp(name) {
   });
 }
 
+/** What this server can beside what every one can: first for the frame, then each module says it for its own. */
+const resources = Object.entries(
+  Object.groupBy(
+    [["/patients", "SearchPictures"], ...parts.flatMap((part) => part.features ?? [])],
+    ([path]) => path,
+  ),
+).map(([Path, all]) => ({ Path, Since: "1.0", Features: all.map(([, feature]) => feature) }));
+
 const routes = {
   "GET /api/v1/referencedata": (_, { Lists = "" }) => ({
     Items: Lists.split(",").map((Name) => ({ Name, Version: "1", Rows: rowsOf(Name) })),
@@ -326,29 +334,7 @@ const routes = {
     Version: "0.0.0",
     ApiVersion: "1.0",
     TimeZone: "America/Los_Angeles",
-    Parts: [
-      {
-        Name: "patient",
-        Resources: [
-          { Path: "/procedurelogs", Since: "1.0", Features: ["ProcedurePicks", "NewProcedureDefaults"] },
-          { Path: "/treatplans", Since: "1.0", Features: ["SaveAsShown"] },
-          { Path: "/patients", Since: "1.0", Features: ["SearchPictures"] },
-          { Path: "/eforms", Since: "1.0", Features: ["UnfinishedForms", "SignatureStrokes"] },
-          { Path: "/creditcards", Since: "1.0", Features: ["RemovedAtProcessor", "ChangedAtProcessor"] },
-          {
-            Path: "/cardtransactions",
-            Since: "1.0",
-            Features: [
-              "CardCallsByServer",
-              "CardCallsByServer.PayConnect",
-              "CardCallsByServer.EdgeExpressCNP",
-              "CardWaitsByServer",
-              "SignedByServer",
-            ],
-          },
-        ],
-      },
-    ],
+    Parts: [{ Name: "patient", Resources: resources }],
     Limits: {},
   }),
   "POST /api/v1/patients/Search": (_, body) => searchPatients(body),
@@ -416,9 +402,13 @@ const server = createServer(async (request, answer) => {
       request.on("close", () => session.streams.delete(answer));
       return;
     }
-    const bytes = [];
-    for await (const part of request) bytes.push(part);
-    const text = await textOf(Buffer.concat(bytes), request.headers["content-type"] ?? "");
+    const sent = [];
+    for await (const part of request) sent.push(part);
+    const whole = Buffer.concat(sent);
+    /** A sound or a file: only how long it is. */
+    const bytes = whole.length;
+    const kind = request.headers["content-type"] ?? "";
+    const text = kind.startsWith("application/octet-stream") ? "" : await textOf(whole, kind);
     const query = url.searchParams;
     const body = text ? JSON.parse(text) : undefined;
     const given = body ?? Object.fromEntries(query);
@@ -427,7 +417,7 @@ const server = createServer(async (request, answer) => {
     const [wanted] = (request.headers["openpms-screen"] ?? "").split("?");
     if (wanted && !screensOf[operationOf(method, path)]?.includes(wanted))
       throw refuse(422, "screen_not_offered", `This save does not answer with ${wanted}`);
-    const asked = { name: `${method} ${path}`, method, path, url, query, body, given, session, request, answer };
+    const asked = { name: `${method} ${path}`, method, path, url, query, body, bytes, given, session, request, answer };
     let made = routes[name] && { body: routes[name](session, given, answer) };
     for (const one of answers) made ??= await one(asked);
     const number = /^GET \/patients\/(\d+)$/.exec(asked.name)?.[1];

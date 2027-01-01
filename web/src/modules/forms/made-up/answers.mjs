@@ -8,6 +8,10 @@ import { formsAnswers, lists, startNumbers } from "./forms.mjs";
 import { importAnswers } from "./importing.mjs";
 
 export { lists };
+export const features = [
+  ["/eforms", "UnfinishedForms"],
+  ["/eforms", "SignatureStrokes"],
+];
 export const rights = ["SheetEdit", "SheetDelete", "EFormEdit", "EFormDelete"];
 /** The two that can be imported; a stored sheet in the kiosk's queue, a signed one, and a new one with a table of procedures. */
 export const looks = [

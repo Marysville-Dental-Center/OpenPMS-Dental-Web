@@ -13,6 +13,10 @@ export const rights = [
   "TreatPlanPresenterEdit",
   "TreatPlanSign",
 ];
+export const features = [
+  ["/procedurelogs", "ProcedurePicks"],
+  ["/treatplans", "SaveAsShown"],
+];
 export const without = {
   "Fran Dummy": ["ArchivedPatientSelect", "PredeterminationDecide", "ProcTPEditFee", "TreatPlanPresenterEdit"],
 };
