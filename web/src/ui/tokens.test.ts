@@ -43,7 +43,9 @@ test("outlines one must find stand out (3 to 1)", () => {
 
 test("only tokens.css names a color by its number", () => {
   // X-rays and mounts lie on black with marks that stand out on any picture, in any theme.
-  const exempt = /(tokens|image-viewer\/ImageViewer\.module|imaging\/MountLayout\.module)\.css$/;
+  // A formatted message stands as on its reader's page: dark on white, in any theme.
+  const exempt =
+    /(tokens|image-viewer\/ImageViewer\.module|imaging\/MountLayout\.module|app\/FormattedText\.module)\.css$/;
   const files = import.meta.glob("../**/*.css", { query: "?raw", import: "default", eager: true }) as Record<
     string,
     string

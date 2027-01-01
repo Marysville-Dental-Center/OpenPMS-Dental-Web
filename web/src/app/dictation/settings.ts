@@ -60,7 +60,8 @@ export function useDictationSettings({ version = false, isOn = true }: { version
   const values = useApi("getSettingValues", ofSpeech, { ...changing, isOn });
   const catalog = useApi("getSettingsCatalog", ofSpeech, { ...changing, isOn: isOn && version });
   const consent = catalog.data?.data.Items.find((one) => one.Key === "Speech.Ambient.ConsentVersion")?.Value;
-  const isRead = values.data !== undefined && (!version || catalog.data !== undefined);
+  // Another part of the page may have read them already: that alone turns nothing on here.
+  const isRead = isOn && values.data !== undefined && (!version || catalog.data !== undefined);
   return {
     settings: isRead ? settingsOf(values.data.data.Values, consent) : undefined,
     error: values.error ?? catalog.error,
