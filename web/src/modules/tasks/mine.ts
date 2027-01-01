@@ -35,6 +35,16 @@ export const comingUp = (items: readonly MyTask[], { me, usesRepeating, now }: H
 export const mineAsked = (clinic: number | undefined): Omit<Operations["getMyTasks"], "Answer"> =>
   clinic ? { Query: { ClinicNum: clinic } } : {};
 
+/** What stands beside the appointment book: reminders up to the end of that day, also those that are overdue; the oldest first. */
+export const remindersUntil = (
+  items: readonly MyTask[],
+  { usesRepeating, day }: { usesRepeating: boolean; day: string },
+): readonly MyTask[] =>
+  items
+    .filter((one) => isReminder(one.Task, usesRepeating) && !one.IsListArchived)
+    .filter(({ Task }) => (Task.DateTimeEntry ?? "").slice(0, 10) <= day)
+    .toSorted((one, other) => Date.parse(one.Task.DateTimeEntry ?? "") - Date.parse(other.Task.DateTimeEntry ?? ""));
+
 /** Of a blocked list nothing is seen; who wants it still hears it. */
 export const isSeen = ({ IsListBlocked }: MyTask): boolean => !IsListBlocked;
 export const isHeard = ({ IsListBlocked }: MyTask, blockedMakesSound: boolean): boolean =>

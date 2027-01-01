@@ -5,6 +5,7 @@ import { weekTitle } from "./DateBar";
 import { ageOf, coloredProcedures, labOf, textOf } from "./facts";
 import { firstOf, hoursIn, loadsOf, steps, tintsOf } from "./hours";
 import { bookColors, colorOf, isLate, timeBar } from "./look";
+import { mirrorsOf } from "./mirrors";
 import { place } from "./place";
 import { type Fact, viewFor } from "./view";
 import { daysShown, weekOf } from "./week";
@@ -452,4 +453,30 @@ test("the title of a week", () => {
   expect(title("2027-01-04", "2027-01-08")).toBe("January 4 – 8");
   expect(title("2027-03-29", "2027-04-02")).toBe("March 29 – April 2");
   expect(title("2027-12-27", "2028-01-01")).toBe("December 27 – January 1, 2028");
+});
+
+// ---- The second copy --------------------------------------------------------------------------------------------------------------------
+
+test("a second copy stands where the other provider works, for the time that they are needed", () => {
+  const one = appointment({ IsMirrored: true, PatternSecondary: "//XX/X//" });
+  const all = [operatory(1), operatory(2), operatory(3, { ProvHygienist: 2 })];
+  const shown = (blocks: readonly Block[], own = one) =>
+    mirrorsOf(own, all, blocks).map(({ operatory: op, start, stop, provider: number }) => [op, start, stop, number]);
+  // Whose operatory it is, where the day's hours say nothing.
+  expect(shown([])).toEqual([
+    [3, 490, 500, 2],
+    [3, 505, 510, 2],
+  ]);
+  const hours = (start: string, stop: string, ...OperatoryNums: number[]) =>
+    block(start, stop, { ProvNum: 2, SchedDate: "2026-12-31", OperatoryNums });
+  expect(shown([hours("10:00", "12:00", 2)])[0]?.[0]).toBe(2);
+  // At that time goes before elsewhere on the day.
+  expect(shown([hours("10:00", "12:00", 2), hours("08:00", "09:00", 3)])[0]?.[0]).toBe(3);
+  // In its own operatory there is nothing to copy.
+  expect(shown([hours("08:00", "09:00", 1)])).toEqual([]);
+  expect(shown([], { ...one, AptStatus: "UnschedList" })).toEqual([]);
+  expect(shown([], { ...one, IsMirrored: false })).toEqual([]);
+  expect(shown([], { ...one, PatternSecondary: "////" })).toEqual([]);
+  // At hygiene the dentist is the other one: provider 1 has the first operatories, and it stands in one of them.
+  expect(shown([], { ...one, IsHygiene: true, Op: 3 })[0]).toEqual([2, 490, 500, 1]);
 });

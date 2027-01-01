@@ -467,3 +467,20 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
 }
+
+/* ---- Beside the appointment book ---- */
+
+.reminders {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.reminders li {
+  border-left: 3px solid transparent;
+  padding-left: 0.375rem;
+}
+
+.reminders .isNew {
+  color: var(--accent);
+  font-size: var(--text-small);
+}

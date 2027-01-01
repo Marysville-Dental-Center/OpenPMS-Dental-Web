@@ -360,7 +360,7 @@ function Days({
   const router = useRouter();
   const openPanel = useOpenPanel();
   const { missing } = useRights();
-  const menuOf = (appointment: Appointment): MenuEntries => {
+  const menuOf = (appointment: Appointment, isMirror = false): MenuEntries => {
     const PatNum = appointment.PatNum ?? 0;
     const entry = (text: string, keys: string, kind: Kind) => {
       const why = mover.whyNot(appointment, kind);
@@ -369,6 +369,7 @@ function Days({
     const one = subjectOf(appointment, patients.get(PatNum), appointment.CodeNums);
     return [
       ...actsMenu(one, acts, {
+        isMirror,
         onAppointments: () => void select(PatNum).then(() => router.history.push(`/patients/${PatNum}/appointments`)),
         onTasks: () => void openAny(<TasksPanel one={one} />, { name: `tasks ${one.AptNum}` }),
         onOrtho: isPrefOn(lists.Prefs, "ApptModuleShowOrthoChartItem")
@@ -380,10 +381,10 @@ function Days({
       }),
       "line",
       { text: "Status", note: statusesOf.nameOf(appointment), entries: statusesOf.entries(appointment) },
-      ...(isList ? [] : [entry("Move", "M", "move"), entry("Change length", "+", "length")]),
+      ...(isList || isMirror ? [] : [entry("Move", "M", "move"), entry("Change length", "+", "length")]),
     ];
   };
-  const [menu, setMenu] = useState<{ appointment: Appointment; at: Point } | null>(null);
+  const [menu, setMenu] = useState<{ appointment: Appointment; at: Point; isMirror?: boolean } | null>(null);
   const [spot, setSpot] = useState<{ spot: Spot; at: Point } | null>(null);
   const beforeMaking = useMaking();
   const timeAt = useTimeAt();
@@ -488,7 +489,7 @@ function Days({
             hold={hold}
             selected={selected}
             onOpen={(one) => void open(one)}
-            onMenu={(appointment, at) => setMenu({ appointment, at })}
+            onMenu={(appointment, at, isMirror) => setMenu({ appointment, at, isMirror })}
             onSpot={(spot, at) => setSpot({ spot, at })}
             onBlockout={(ScheduleNum) => blockouts.edit({ ScheduleNum })}
             onNew={(spot) => !creating.needs && !creating.why && makeNew(spot)}
@@ -498,7 +499,7 @@ function Days({
       {menu && inMenu && (
         <Menu
           label={nameIn(patients.get(inMenu.PatNum ?? 0))}
-          entries={menuOf(inMenu)}
+          entries={menuOf(inMenu, menu.isMirror)}
           at={menu.at}
           onClose={() => setMenu(null)}
         />

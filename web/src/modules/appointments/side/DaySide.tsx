@@ -2,6 +2,7 @@
 // The column beside the book: the waiting room, the day in figures, who works. An opened appointment takes its place.
 import type { ReactNode } from "react";
 import { useNow } from "../../../app/clock";
+import { Inside } from "../../../app/Inside";
 import { defsOf } from "../../../app/lists";
 import { useOpenPanel } from "../../../app/panels";
 import { lettersOf, usePatient } from "../../../app/patient";
@@ -52,6 +53,9 @@ export function DaySide({
     <>
       <WaitingRoom day={day} rows={waitingOf(period.WaitingRoom ?? nobody, view, lists)} view={view} lists={lists} />
       {children}
+      <Part title="Reminders">
+        <Inside id="reminders" />
+      </Part>
       <Part title="The day">
         <dl>
           <Pair name="Booked">{booked}</Pair>

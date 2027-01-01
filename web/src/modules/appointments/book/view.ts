@@ -31,6 +31,8 @@ export interface View {
   startsWithWork: boolean;
   /** In pixels. */
   narrowestOperatory: number;
+  /** An appointment stands in the operatory of its other provider too (mirrors.ts). */
+  hasMirrors: boolean;
 }
 
 /** In a view's record some have a longer name. */
@@ -105,6 +107,7 @@ export function viewFor(number: number, lists: BookLists, blocks: readonly Block
       startsAt: 8 * 60,
       startsWithWork: false,
       narrowestOperatory: 0,
+      hasMirrors: false,
     };
   const items = lists.ApptViewItems.filter((one) => one.ApptViewNum === number && !one.IsMobile).sort(
     (one, other) => one.ElementOrder - other.ElementOrder,
@@ -137,5 +140,6 @@ export function viewFor(number: number, lists: BookLists, blocks: readonly Block
     startsAt: minutesOf(view.ApptTimeScrollStart),
     startsWithWork: view.IsScrollStartDynamic,
     narrowestOperatory: view.WidthOpMinimum,
+    hasMirrors: view.ShowMirroredAppts === true,
   };
 }

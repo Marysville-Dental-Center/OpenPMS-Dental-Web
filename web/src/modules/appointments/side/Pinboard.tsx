@@ -3,6 +3,7 @@
 import { type PointerEvent, useRef } from "react";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
+import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
 import { unpin, usePins } from "../../../app/pins";
@@ -14,6 +15,7 @@ import { MenuButton } from "../../../ui/Menu";
 import { type Appointment, type BookLists, lengthOf, type Patient } from "../book/answers";
 import { nameIn } from "../book/facts";
 import { stripOf } from "../book/look";
+import { ChangeProvider } from "./ChangeProvider";
 import styles from "./DaySide.module.css";
 
 const none: readonly never[] = [];
@@ -66,6 +68,7 @@ export function Pinboard({
   const tell = useTell();
   const { select } = usePatient();
   const openPanel = useOpenPanel();
+  const panel = useSidePanel();
   const { save } = useSave("deleteAppointments");
   const from = useRef<{ x: number; y: number; one: Appointment } | null>(null);
   const patientOf = (one: Appointment) => pinned.patients.find(({ PatNum }) => PatNum === one.PatNum);
@@ -143,6 +146,14 @@ export function Pinboard({
                       ...(!onPlace && { why: "Show the day or the week first." }),
                     },
                     { text: "Find a time", onSelect: () => find(one) },
+                    {
+                      text: "Change Provider",
+                      onSelect: () =>
+                        void panel.open(
+                          <ChangeProvider appointment={one} name={name} lists={lists} onClose={panel.close} />,
+                          { name: `provider ${one.AptNum}` },
+                        ),
+                    },
                     { text: "Clear", onSelect: () => void clear(one) },
                   ]}
                 >

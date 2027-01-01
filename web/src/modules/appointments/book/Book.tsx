@@ -33,6 +33,7 @@ import {
 import styles from "./Book.module.css";
 import { Box } from "./Box";
 import { hasCards } from "./card";
+import { nameIn } from "./facts";
 import { HoverCard } from "./HoverCard";
 import {
   asapSlotsIn,
@@ -46,6 +47,7 @@ import {
   tintsOf,
 } from "./hours";
 import { type BookColors, bookColors, isLate } from "./look";
+import { type Mirror, mirrorsOf } from "./mirrors";
 import { place } from "./place";
 import { dayOf, type Held, type Hold } from "./useHold";
 import type { View } from "./view";
@@ -73,7 +75,8 @@ export interface BookProps {
   /** Moving, and making longer or shorter (useHold.ts). */
   hold: Hold;
   onOpen: (appointment: Appointment) => void;
-  onMenu: (appointment: Appointment, at: Point) => void;
+  /** `isMirror`: at its second copy, from which it isn't moved. */
+  onMenu: (appointment: Appointment, at: Point, isMirror: boolean) => void;
   /** The menu of a time at which no appointment stands. */
   onSpot: (spot: Spot, at: Point) => void;
   onBlockout: (ScheduleNum: number) => void;
@@ -115,6 +118,16 @@ function useColumns({ view, lists, appointments, blocks, days }: BookProps) {
       }),
     [days, view.operatories, blocksOf, appointments],
   );
+  const mirrors = useMemo(() => {
+    const all = new Map<string, readonly Mirror[]>();
+    if (!view.hasMirrors) return all;
+    for (const one of appointments)
+      for (const mirror of mirrorsOf(one, view.operatories, blocks)) {
+        const key = `${dayOf(one)} ${mirror.operatory}`;
+        all.set(key, [...(all.get(key) ?? []), mirror]);
+      }
+    return all;
+  }, [appointments, view, blocks]);
   const before = useRef(new Map<string, readonly Appointment[]>());
   const columns = useMemo(() => {
     const next = new Map<string, readonly Appointment[]>();
@@ -130,13 +143,13 @@ function useColumns({ view, lists, appointments, blocks, days }: BookProps) {
     before.current = next;
     return next;
   }, [appointments, places, days.length]);
-  return { step, unassigned, colors, columns, places, blocksOf };
+  return { step, unassigned, colors, columns, places, blocksOf, mirrors };
 }
 
 export function Book(props: BookProps) {
   const { label, days, view, lists, appointments, patients, blocks, notShown, selected, hold, onOpen, onMenu, onSpot } =
     props;
-  const { step, unassigned, colors, columns, places, blocksOf } = useColumns(props);
+  const { step, unassigned, colors, columns, places, blocksOf, mirrors } = useColumns(props);
   const isWeek = days.length > 1;
   const { scroller, held } = hold;
   const now = useNow();
@@ -166,6 +179,10 @@ export function Book(props: BookProps) {
     const number = (target as Element).closest<HTMLElement>("[data-appointment]")?.getAttribute("data-appointment");
     return number ? order.find((one) => one.AptNum === Number(number)) : undefined;
   };
+  const mirrorAt = (target: EventTarget): Appointment | undefined => {
+    const number = (target as Element).closest<HTMLElement>("[data-mirror]")?.dataset.mirror;
+    return number ? order.find((one) => one.AptNum === Number(number)) : undefined;
+  };
   const blockoutAt = (target: EventTarget) => {
     const element = (target as Element).closest<HTMLElement>("[data-blockout]");
     const blockout = element && blocks.find((one) => one.ScheduleNum === Number(element.dataset.blockout));
@@ -191,7 +208,8 @@ export function Book(props: BookProps) {
     return { day: column.dataset.day ?? "", operatory, minutes: Math.min(Math.max(minutes, 0), 24 * 60 - 1) };
   };
   const onContextMenu = (event: MouseEvent) => {
-    const here = at(event.target);
+    const original = mirrorAt(event.target);
+    const here = original ?? at(event.target);
     if (!here) {
       const spot = spotAt(event);
       if (!spot) return;
@@ -203,7 +221,8 @@ export function Book(props: BookProps) {
     // The menu key has no place of its own: then it is below the appointment.
     const box = (event.target as Element).closest("[data-appointment]")?.getBoundingClientRect();
     const isKey = event.clientX === 0 && event.clientY === 0;
-    onMenu(here, isKey && box ? { x: box.left, y: box.bottom } : { x: event.clientX, y: event.clientY });
+    const point = isKey && box ? { x: box.left, y: box.bottom } : { x: event.clientX, y: event.clientY };
+    onMenu(here, point, original !== undefined);
   };
 
   /** The one with the cursor, otherwise the one in the panel. */
@@ -257,13 +276,13 @@ export function Book(props: BookProps) {
       onPointerCancel={hold.handlers.onPointerCancel}
       onClick={(event) => {
         if (hold.isDragged()) return;
-        const here = at(event.target);
+        const here = at(event.target) ?? mirrorAt(event.target);
         const blockout = (event.target as Element).closest<HTMLElement>("[data-blockout]")?.dataset.blockout;
         if (here) onOpen(here);
         else if (blockout) props.onBlockout(Number(blockout));
       }}
       onDoubleClick={(event) => {
-        const isFree = !at(event.target) && !(event.target as Element).closest("[data-blockout]");
+        const isFree = !at(event.target) && !(event.target as Element).closest("[data-blockout], [data-mirror]");
         const spot = isFree && spotAt(event);
         if (spot) props.onNew(spot);
       }}
@@ -326,6 +345,7 @@ export function Book(props: BookProps) {
               day={day}
               operatory={operatory}
               appointments={here}
+              mirrors={mirrors.get(key) ?? nobody}
               patients={patients}
               blocks={ofDay}
               view={view}
@@ -493,6 +513,8 @@ interface ColumnProps {
   isFirst: boolean;
   operatory: Operatory;
   appointments: readonly Appointment[];
+  /** Of appointments that stand in another operatory. */
+  mirrors: readonly Mirror[];
   patients: ReadonlyMap<number, Patient>;
   blocks: readonly Block[];
   view: View;
@@ -529,6 +551,10 @@ function Column(props: ColumnProps) {
       {isHidden ? <p className={styles.notShown}>Not shown to you</p> : <Ground {...props} />}
       {line !== null && <NowLine minutes={line} color={lineColor} />}
       {!isHidden && <Boxes {...props} />}
+      {!isHidden &&
+        props.mirrors.map((one) => (
+          <MirrorBox key={`${one.appointment.AptNum} ${one.start}`} mirror={one} {...props} />
+        ))}
       {marked?.map((one) => {
         const start = minutesOf(one.DateTimeAvail);
         return (
@@ -547,6 +573,30 @@ function Column(props: ColumnProps) {
           {held.kind === "length" ? `${held.length} min` : timeText(held.start)}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Light and hatched in the color of the other provider, so that nobody takes it for an appointment of its own. */
+function MirrorBox({ mirror, appointments, patients, lists }: ColumnProps & { mirror: Mirror }) {
+  const { appointment, start, stop, provider } = mirror;
+  // An appointment of this operatory stays readable beside it.
+  const isOver = appointments.some((one) => {
+    const from = minutesOf(one.AptDateTime);
+    return from < stop && from + lengthOf(one) > start;
+  });
+  const color = fromArgb(colorOfProvider(lists.Providers, provider)) ?? "#8492aa";
+  return (
+    <div
+      data-mirror={appointment.AptNum}
+      className={`${styles.ground} ${styles.mirror} ${isOver ? styles.besides : ""}`}
+      // For the eyes: the appointment itself is in the book already.
+      aria-hidden="true"
+      style={{ ...ofTime(start, stop), "--strip": color } as CSSProperties}
+    >
+      {`Mirror: ${nameIn(patients.get(appointment.PatNum ?? 0))}`}
+      <br />
+      {appointment.ProcDescript}
     </div>
   );
 }

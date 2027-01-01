@@ -212,6 +212,15 @@ export function begin({ patients, change, screen }) {
       // As the real one: no ETag with it. The day beside it has one for each appointment.
       return { ...book.plain(one), ...changed(one, request) };
     },
+    "POST /appointments/{}/ChangeProvider": ({ body: { ProvNum, Pattern }, request, nums: [AptNum] }) => {
+      if (!book.isNow(AptNum, request.headers["if-match"])) throw refuse(412, "precondition_failed", "Changed since.");
+      const { Appointment } = book.edit(AptNum, patients);
+      const one = book.saveEdit(AptNum, {
+        [Appointment.IsHygiene ? "ProvHyg" : "ProvNum"]: ProvNum,
+        ...(Pattern && { Pattern }),
+      });
+      return { ...book.plain(one), ...changed(one, request) };
+    },
     "POST /appointments/{}/Move": ({ session, body, request, nums: [AptNum] }) => {
       needs(session, "AppointmentMove");
       return placed(book.move(AptNum, body, request.headers["if-match"]), request);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import { mine } from "./invented";
-import { comingUp, DueReminders, isHeard, isSeen, newCount } from "./mine";
+import { comingUp, DueReminders, isHeard, isSeen, newCount, remindersUntil } from "./mine";
 
 const now = "2027-01-12T11:00:00-08:00";
 const reminder = (TaskNum: number, time: string, more: object = {}) =>
@@ -13,6 +13,19 @@ test("the number beside Tasks", () => {
   expect(newCount(items, { usesRepeating: false, now })).toBe(1);
   // Practices with the older repeating lists have no reminders: there it is a task like others, from its time on.
   expect(newCount([...items, reminder(6, "12:00")], { usesRepeating: true, now })).toBe(2);
+});
+
+test("beside the book: one's reminders up to the end of the day, also read ones and those that are overdue", () => {
+  const items = [
+    mine({ TaskNum: 9 }),
+    reminder(5, "23:59"),
+    reminder(6, "08:00", { IsNew: false }),
+    reminder(7, "08:00", { IsListArchived: true }),
+    mine({ TaskNum: 8, ReminderGroupId: "b", ReminderType: ["Once"], DateTimeEntry: "2027-01-13T00:00:00-08:00" }),
+    mine({ TaskNum: 4, ReminderGroupId: "c", ReminderType: ["Daily"], DateTimeEntry: "2026-12-30T09:00:00-08:00" }),
+  ];
+  expect(numbers(remindersUntil(items, { usesRepeating: false, day: "2027-01-12" }))).toEqual([4, 6, 5]);
+  expect(remindersUntil(items, { usesRepeating: true, day: "2027-01-12" })).toEqual([]);
 });
 
 test("what comes up when the server says so", () => {

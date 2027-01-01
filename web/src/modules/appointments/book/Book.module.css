@@ -197,6 +197,23 @@
   white-space: pre-line;
 }
 
+.mirror {
+  overflow: hidden;
+  padding: 0.125rem 0.375rem;
+  border: 1px dashed var(--text-secondary);
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--strip) 35%, transparent) 0 1px, transparent 1px 0.375rem),
+    color-mix(in srgb, var(--strip) 14%, var(--surface-raised));
+  font-size: 0.9em;
+  cursor: pointer;
+}
+
+.besides {
+  left: 50%;
+  width: 50%;
+}
+
 .outline {
   background: none;
   outline: 2px solid var(--strip);

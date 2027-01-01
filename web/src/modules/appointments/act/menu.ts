@@ -34,7 +34,12 @@ function breakEntries(one: Subject, kinds: readonly Kind[]): MenuEntries {
   ]);
 }
 
+/** The program moves and copies an appointment only from itself. */
+const atCopy: Blocked = { why: "This is its second copy. Do it at the appointment itself." };
+
 interface Ways {
+  /** The menu of its second copy, in the operatory of the other provider. */
+  isMirror?: boolean;
   onAppointments: () => void;
   onTasks: () => void;
   /** Where the practice wants the chart of orthodontics in this menu (`ApptModuleShowOrthoChartItem`). */
@@ -48,9 +53,10 @@ interface Ways {
 export function menuOf(
   one: Subject,
   { blocked, kinds }: Acts,
-  { onAppointments, onTasks, onOrtho, onText, onConfirmText, texting }: Ways,
+  { isMirror = false, onAppointments, onTasks, onOrtho, onText, onConfirmText, texting }: Ways,
 ): MenuEntries {
-  const broken = { text: "Break Appointment", ...blocked("break", one) };
+  const there = isMirror ? atCopy : {};
+  const broken = { text: "Break Appointment", ...blocked("break", one), ...there };
   const isAsap = one.Priority === "ASAP";
   const print: MenuMore = {
     text: "Print",
@@ -58,10 +64,11 @@ export function menuOf(
     entries: papers.map(({ paper, text }) => ({ text, onSelect: () => want({ act: "print", one, paper }) })),
   };
   return [
-    { text: "Copy to Pinboard", ...blocked("pin", one), onSelect: () => want({ act: "pin", one }) },
+    { text: "Copy to Pinboard", ...blocked("pin", one), ...there, onSelect: () => want({ act: "pin", one }) },
     {
       text: "Send to Unscheduled List",
       ...blocked("unschedule", one),
+      ...there,
       onSelect: () => want({ act: "unschedule", one }),
     },
     kinds.length > 0

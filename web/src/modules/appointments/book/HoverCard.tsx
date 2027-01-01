@@ -39,12 +39,12 @@ export function HoverCard({
       setOver(null);
     };
     const onOver = (event: PointerEvent) => {
-      const box = (event.target as Element).closest("[data-appointment]");
+      const box = (event.target as Element).closest<HTMLElement>("[data-appointment], [data-mirror]");
       if (event.pointerType !== "mouse" || event.buttons !== 0 || !box) {
         hide();
         return;
       }
-      const AptNum = Number(box.getAttribute("data-appointment"));
+      const AptNum = Number(box.dataset.appointment ?? box.dataset.mirror);
       clearTimeout(timer);
       timer = window.setTimeout(() => setOver({ AptNum, element: box }), isWaiting ? rest : 0);
     };
