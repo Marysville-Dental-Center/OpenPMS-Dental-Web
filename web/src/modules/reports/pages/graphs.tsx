@@ -115,10 +115,11 @@ function Arranged({
   const names = useMemo(() => seriesNames(lists), [lists]);
   const graphOf = (placed: Placed) => (draft ? undefined : trials.get(placed)) ?? placed.graph;
   const seesAll = may("ReportProdIncAllProviders");
+  const isOfSomeClinics = useApi("getAuthMe", {}).data?.data.Clinics?.IsRestricted ?? false;
   const lockedOf = ({ type }: Graph) =>
     !kindOf(type)
       ? "This kind of graph isn't shown here."
-      : type === "AccountsReceivableGraph" && !seesAll
+      : type === "AccountsReceivableGraph" && (!seesAll || isOfSomeClinics)
         ? "Accounts receivable is one sum for the whole practice. It is shown only to users with the permission for all providers and all clinics."
         : undefined;
   const shown = (tab?.placed ?? []).map((placed) => ({ placed, graph: graphOf(placed) }));

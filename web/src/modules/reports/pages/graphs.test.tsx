@@ -117,6 +117,18 @@ test("without the right for all providers nothing is asked about accounts receiv
   expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 });
 
+test("who works for some clinics alone isn't asked about the whole practice either", async () => {
+  answers["GET /auth/me"] = () => ({
+    User: { UserNum: 1, UserName: "Front Desk" },
+    Permissions: granted.map((PermType) => ({ PermType })),
+    Clinics: { Enabled: true, IsRestricted: true, ClinicNums: [1] },
+  });
+  await start();
+  await drawing("Production - Last 12 Months");
+  expect(screen.getByText(/one sum for the whole practice/)).toBeTruthy();
+  expect(runs("AccountsReceivable")).toEqual([]);
+});
+
 test("a report that fails leaves the other graphs, and can be asked again", async () => {
   answers["POST /reports/Graph.NewPatients/Run"] = () => refuse(403, "clinic_restricted");
   await start();
