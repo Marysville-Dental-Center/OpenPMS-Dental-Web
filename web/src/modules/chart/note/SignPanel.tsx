@@ -9,13 +9,13 @@ import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
 import { Status } from "../../../ui/Mark";
 import { Panel } from "../../../ui/Panel";
-import { later } from "../Later";
 import { type Live, useNow } from "../live";
 import { counted } from "../saves";
 import { useDrafts } from "./drafts";
 import styles from "./Note.module.css";
 import { maySignNotes } from "./rights";
-import { type ToSign, toSign } from "./signing";
+import { SignBox, useSigning } from "./Sign";
+import { type ToSign, toSign, useSignNotes } from "./signing";
 
 const columns: readonly Column<ToSign>[] = [
   { id: "date", head: "Date", width: 84, text: (one) => shortDate(one.day), sortBy: (one) => one.day },
@@ -39,6 +39,8 @@ export function SignPanel({ live, keys, isAudit }: { live: Live; keys: readonly 
   const { User } = useSession().session;
   const rights = useRights();
   const { drafts } = useDrafts();
+  const signing = useSigning();
+  const { sign, isSaving } = useSignNotes();
   const rows = toSign(
     keys.flatMap((key) => lines.get(key) ?? []),
     lines,
@@ -46,22 +48,33 @@ export function SignPanel({ live, keys, isAudit }: { live: Live; keys: readonly 
       isAudit,
       UserNum: User.UserNum,
       rights,
-      maySign: maySignNotes(lists, User.UserNum),
+      maySign: maySignNotes(lists, signing.user.UserNum),
       blocksPrompts: lists.isOn("ProcNoteSigsBlockedAutoNoteIncomplete"),
       hasDraft: (ProcNum) => drafts.of(ProcNum) !== undefined,
     },
   );
-  const count = rows.filter(({ why }) => why === null).length;
+  const ready = rows.filter(({ why }) => why === null).map(({ ProcNum }) => ProcNum);
+  const count = ready.length;
+  const none = "None of these notes can be signed.";
+  const save = async () => {
+    const { signature, change, used } = signing;
+    if (!signature || !(await sign(ready, signature, change.signer))) return;
+    used();
+    close();
+  };
   return (
     <Panel
       title="Sign Note"
       onClose={close}
+      isUnsaved={signing.isSigned}
       isWide
       buttons={
         <>
           <Button
             kind="primary"
-            why={count === 0 ? "None of these notes can be signed." : `The box to sign in isn't there. ${later}`}
+            busy={isSaving}
+            onPress={() => void save()}
+            {...(count === 0 ? { why: none } : !signing.isSigned && { why: "Please sign in the box first." })}
           >
             {`Sign ${counted(count, "Note")}`}
           </Button>
@@ -76,9 +89,13 @@ export function SignPanel({ live, keys, isAudit }: { live: Live; keys: readonly 
         A note is skipped too when a prompt of an auto note is still open, when somebody has a draft of it, or when one
         may not change it.
       </p>
-      <p>
-        <strong>{`Sign ${counted(count, "note")} as: ${User.UserName}`}</strong>
-      </p>
+      <SignBox
+        signing={signing}
+        lists={lists}
+        label={`Sign ${counted(count, "note")} as`}
+        why={count === 0 && maySignNotes(lists, signing.user.UserNum) ? none : undefined}
+      />
+      {count > 1 && <p className={styles.quiet}>One signature for all of them.</p>}
     </Panel>
   );
 }

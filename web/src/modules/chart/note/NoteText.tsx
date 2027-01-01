@@ -12,16 +12,17 @@ import { NoteField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { Failed, Loading } from "../../../ui/States";
 import { later } from "../Later";
+import type { Lists } from "../lists";
 import { type Live, useNow } from "../live";
 import { useDrafts } from "./drafts";
 import { MergePanel } from "./MergePanel";
 import { faultOf, plain } from "./merge";
 import styles from "./Note.module.css";
 import { type NoteFacts, whyNotAppend, whyNotType } from "./rights";
+import { SignBox, useSigning } from "./Sign";
+import { SignPanel } from "./SignPanel";
 import type { GroupWindow } from "./useGroupNotes";
-import { type Merging, type NoteSaved, type Theirs, useNoteSaves } from "./useNoteSaves";
-
-const signLater = `The box to sign in isn't there. ${later}`;
+import { type Merging, type NoteSaved, type NoteSignature, type Theirs, useNoteSaves } from "./useNoteSaves";
 
 export const factsOfWindow = (window: GroupWindow): NoteFacts => ({
   isGroupNote: true,
@@ -105,14 +106,28 @@ export function useNoteEdit({
     drop: () => drafts.drop(ProcNum),
     settle,
     save,
-    append: async (addition: string) => (await append(ProcNum, addition, ProcNoteNum)).kind === "saved",
+    append: async (addition: string, signature?: NoteSignature) =>
+      (await append(ProcNum, addition, ProcNoteNum, signature)).kind === "saved",
   };
 }
 
 export type NoteEdit = ReturnType<typeof useNoteEdit>;
 
 /** The field with its buttons. */
-export function NoteText({ edit, isInRow }: { edit: NoteEdit; isInRow?: boolean }) {
+export function NoteText({
+  edit,
+  isInRow,
+  onSign,
+}: {
+  edit: NoteEdit;
+  isInRow?: boolean;
+  /** Opens Sign Note. Not where the boxes stand below. */
+  onSign?: () => void;
+}) {
+  const sign = async () => {
+    // What is signed is the note as it is stored.
+    if (!draft || (await edit.save())) onSign?.();
+  };
   const { draft, text, fault, why } = edit;
   return (
     <div className={styles.editor}>
@@ -141,7 +156,11 @@ export function NoteText({ edit, isInRow }: { edit: NoteEdit; isInRow?: boolean 
             {isInRow ? "Save" : "Save Notes"}
           </Button>
           <Button why={later}>Auto Note</Button>
-          <Button why={signLater}>Sign</Button>
+          {onSign && (
+            <Button busy={edit.isSaving} onPress={() => void sign()} {...(!text.trim() && { why: "Has no note" })}>
+              {draft ? "Save and Sign" : "Sign"}
+            </Button>
+          )}
           {draft && (
             <Button kind="subtle" onPress={edit.drop}>
               Drop
@@ -155,31 +174,53 @@ export function NoteText({ edit, isInRow }: { edit: NoteEdit; isInRow?: boolean 
   );
 }
 
-/** What is added to a locked note. */
+/** What is added to a locked note, until it is saved. */
+export function useAddition(edit: NoteEdit) {
+  const [text, setText] = useState("");
+  const signing = useSigning();
+  const isThere = text.trim() !== "";
+  return {
+    text,
+    setText,
+    signing,
+    isThere,
+    drop: () => {
+      setText("");
+      signing.sign([]);
+    },
+    save: async (): Promise<boolean> => {
+      if (!isThere || !(await edit.append(text, signing.signature))) return false;
+      setText("");
+      signing.used();
+      return true;
+    },
+  };
+}
+
+/** Its field, and the box to sign what is added: for who is signed in, as their name goes before it. */
 export function Addition({
   edit,
-  value,
-  onChange,
+  addition: { text, setText, signing, isThere },
+  lists,
 }: {
   edit: NoteEdit;
-  value: string;
-  onChange: (value: string) => void;
+  addition: ReturnType<typeof useAddition>;
+  lists: Lists;
 }) {
   const { whyNotAppend: why, facts } = edit;
+  const goes = facts.signers.length > 0 ? " The signature above goes." : "";
   return (
-    <NoteField
-      label="Appended Note"
-      rows={3}
-      value={value}
-      onChange={onChange}
-      readOnly={why !== undefined}
-      hint={
-        why ??
-        (facts.signers.length > 0
-          ? "Time and name go before it. The signature above goes."
-          : "Time and name go before it.")
-      }
-    />
+    <>
+      <NoteField
+        label="Appended Note"
+        rows={3}
+        value={text}
+        onChange={setText}
+        readOnly={why !== undefined}
+        hint={why ?? `Time and name go before it.${goes}`}
+      />
+      {isThere && <SignBox signing={signing} lists={lists} label="Sign as" why={why} isOwnOnly />}
+    </>
   );
 }
 
@@ -217,14 +258,15 @@ export function NoteInRow({
 function Typing(props: Parameters<typeof useNoteEdit>[0]) {
   const edit = useNoteEdit(props);
   const { lists } = useNow(props.live);
-  const [addition, setAddition] = useState("");
+  const { open } = useSidePanel();
+  const addition = useAddition(edit);
   const { isLocked } = edit.facts;
-  const append = async () => {
-    if (addition.trim() && (await edit.append(addition))) setAddition("");
-  };
+  const key = `Procedure ${props.window.ProcNum}`;
+  const sign = () =>
+    void open(<SignPanel live={props.live} keys={[key]} isAudit={props.isAudit} />, { name: `sign ${key}` });
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void (isLocked ? append() : edit.save());
-    else if (event.key === "Escape" && isLocked && addition) setAddition("");
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void (isLocked ? addition.save() : edit.save());
+    else if (event.key === "Escape" && isLocked && addition.text) addition.drop();
     else if (event.key === "Escape" && edit.draft) edit.drop();
     else return;
     event.preventDefault();
@@ -235,13 +277,13 @@ function Typing(props: Parameters<typeof useNoteEdit>[0]) {
     <div className={styles.inRow} onKeyDown={onKeyDown}>
       {isLocked ? (
         <>
-          <Addition edit={edit} value={addition} onChange={setAddition} />
+          <Addition edit={edit} addition={addition} lists={lists} />
           <div className={styles.row}>
             <Button
               kind="primary"
               busy={edit.isSaving}
-              onPress={() => void append()}
-              {...(edit.whyNotAppend ? { why: edit.whyNotAppend } : !addition.trim() && { why: "Nothing is typed." })}
+              onPress={() => void addition.save()}
+              {...(edit.whyNotAppend ? { why: edit.whyNotAppend } : !addition.isThere && { why: "Nothing is typed." })}
             >
               Save
             </Button>
@@ -254,7 +296,7 @@ function Typing(props: Parameters<typeof useNoteEdit>[0]) {
           </div>
         </>
       ) : (
-        <NoteText edit={edit} isInRow />
+        <NoteText edit={edit} isInRow onSign={sign} />
       )}
     </div>
   );

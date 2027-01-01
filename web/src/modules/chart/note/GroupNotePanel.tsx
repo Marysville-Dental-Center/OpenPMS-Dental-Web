@@ -6,6 +6,7 @@ import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { useSession } from "../../../app/session";
+import { Bar } from "../../../ui/Bar";
 import { Button, blockedText } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
 import { shortDate, useToday } from "../../../ui/dates";
@@ -16,14 +17,15 @@ import type { Key } from "../../../ui/grid/select";
 import { Mark } from "../../../ui/Mark";
 import { Panel, Section } from "../../../ui/Panel";
 import { Failed, Loading } from "../../../ui/States";
-import type { Lists } from "../lists";
+import { isTrue, type Lists } from "../lists";
 import { type Live, useNow } from "../live";
-import { dateAndTime, type Line } from "../rows";
+import { dateAndTime, dayOf, type Line } from "../rows";
 import { counted } from "../saves";
 import { faultOf } from "./merge";
 import styles from "./Note.module.css";
-import { Addition, NoteText, useNoteEdit } from "./NoteText";
-import { whyNotRearrange } from "./rights";
+import { Addition, NoteText, useAddition, useNoteEdit } from "./NoteText";
+import { hasPrompts, promptsLeft, sameSigner, whyNotRearrange, whyNotSecond } from "./rights";
+import { SignBox, type Stored, useSigning } from "./Sign";
 import { draftOf, type GroupDraft, type GroupWindow, newDraft, useGroupNotes, whyNotAttach } from "./useGroupNotes";
 
 const providerChoices = (lists: Lists, now: number | null) =>
@@ -31,6 +33,79 @@ const providerChoices = (lists: Lists, now: number | null) =>
     value,
     text: lists.provider(value)?.Abbr ?? String(value),
   }));
+
+// ---- The two boxes -------------------------------------------------------------------------------------------------------------------
+
+function useBoxes(lists: Lists) {
+  const first = useSigning();
+  const second = useSigning();
+  const faultOfSigned = (text: string, [one, two]: readonly [number | null, number | null]): string | null => {
+    if (!first.isSigned && !second.isSigned) return null;
+    if (hasPrompts(text) && lists.isOn("ProcNoteSigsBlockedAutoNoteIncomplete")) return promptsLeft;
+    const signers = [
+      first.isSigned ? first.user.UserNum : first.isCleared ? null : one,
+      second.isSigned ? second.user.UserNum : second.isCleared ? null : two,
+    ];
+    return signers[0] !== null && signers[0] === signers[1] ? sameSigner : null;
+  };
+  return {
+    signings: { first, second },
+    isChanged: first.signature !== undefined || second.signature !== undefined,
+    /** Why the note can't be saved with what is signed. `stored`: who has signed it already. */
+    faultOf: faultOfSigned,
+    used: () => {
+      first.used();
+      second.used();
+    },
+  };
+}
+
+const storedOf = (
+  UserNum: number | null | undefined,
+  signed: GroupWindow["Signed"],
+  { EntryDateTime }: GroupWindow,
+): Stored => ({ UserNum: UserNum ?? null, day: dayOf(EntryDateTime), isValid: signed?.IsValid ?? null });
+
+function Boxes({
+  boxes: {
+    signings: { first, second },
+  },
+  lists,
+  stored = [null, null],
+  isTextChanged = false,
+  why = [undefined, undefined],
+}: {
+  boxes: ReturnType<typeof useBoxes>;
+  lists: Lists;
+  stored?: readonly [Stored | null, Stored | null];
+  isTextChanged?: boolean;
+  why?: readonly [string | undefined, string | undefined];
+}) {
+  // The practice says whether there is a second one. One that is signed shows in any case.
+  const hasSecond = isTrue(lists.setting("GroupNoteShowSecondSignature")) || stored[1] !== null;
+  return (
+    <>
+      <SignBox
+        signing={first}
+        lists={lists}
+        label={hasSecond ? "Signature 1" : "Signature"}
+        stored={stored[0]}
+        isTextChanged={isTextChanged}
+        why={why[0]}
+      />
+      {hasSecond && (
+        <SignBox
+          signing={second}
+          lists={lists}
+          label="Signature 2"
+          stored={stored[1]}
+          isTextChanged={isTextChanged}
+          why={why[1]}
+        />
+      )}
+    </>
+  );
+}
 
 // ---- A new one -------------------------------------------------------------------------------------------------------------------------
 
@@ -41,7 +116,8 @@ export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: numb
   const { create, isSaving } = useGroupNotes(PatNum);
   const [start] = useState(() => newDraft(lines, lists.isOn("ProcGroupNoteDoesAggregate")));
   const [draft, setDraft] = useState<GroupDraft>(start);
-  const fault = faultOf(draft.note);
+  const boxes = useBoxes(lists);
+  const fault = faultOf(draft.note) ?? boxes.faultOf(draft.note, [null, null]);
   // As the API fills it in when nothing is chosen: the last day of its procedures.
   const day =
     lines
@@ -51,7 +127,8 @@ export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: numb
   const save = async (isLocked = false) => {
     if (fault) return false;
     const joined = start.joined.filter((one) => draft.procNums.includes(one));
-    const isSaved = await create({ ...draft, joined }, start.procNums, { isLocked });
+    const isSaved = await create({ ...draft, joined }, start.procNums, { isLocked, ...boxes.signings });
+    if (isSaved) boxes.used();
     return isSaved;
   };
   return (
@@ -65,7 +142,7 @@ export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: numb
         return isSaved;
       }}
       isSaving={isSaving}
-      isUnsaved={draft !== start}
+      isUnsaved={draft !== start || boxes.isChanged}
       buttons={
         lists.isOn("ProcLockingIsAllowed") && (
           <Button busy={isSaving} onPress={() => void save(true).then((isSaved) => isSaved && close())}>
@@ -82,6 +159,7 @@ export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: numb
         fault={fault}
         {...(!start.note && { hint: "Left empty, the practice's default note goes in." })}
       />
+      <Boxes boxes={boxes} lists={lists} />
       <Structure live={live} day={day} draft={draft} onChange={setDraft} />
     </Panel>
   );
@@ -120,28 +198,31 @@ function Open(props: { live: Live; PatNum: number; isAudit: boolean; window: Gro
   const groups = useGroupNotes(PatNum);
   const edit = useNoteEdit(props);
   const [rest, setRest] = useState<Omit<GroupDraft, "note"> | null>(null);
-  const [addition, setAddition] = useState("");
+  const addition = useAddition(edit);
+  const boxes = useBoxes(lists);
 
-  const { draft, facts, fault } = edit;
+  const { draft, facts } = edit;
+  const second = window.IsSigned2 ? (window.UserNum2 ?? null) : null;
+  // With another text both signatures go by themselves.
+  const first = window.IsSigned ? (window.UserNum ?? null) : null;
+  const fault = edit.fault ?? boxes.faultOf(edit.text, draft ? [null, null] : [first, second]);
   const arranging = whyNotRearrange(facts, isAudit, User.UserNum, rights);
   const isSaving = edit.isSaving || groups.isSaving;
   const whole: GroupDraft = { ...draftOf(window), ...rest, note: edit.text };
 
   /** The day, provider and procedures, with the text when that is changed too: one save for all of it. */
   const saveAll = async (isLocked = false) => {
-    if (!rest && !isLocked) return edit.save();
+    if (!rest && !isLocked && !boxes.isChanged) return edit.save();
     if (fault) return false;
     const before = draft ? { ...window, Note: draft.begun.note, ProcNoteNum: draft.begun.ProcNoteNum } : window;
-    const isSaved = edit.settle(await groups.save(before, whole, { isLocked }));
-    if (isSaved) setRest(null);
+    const mayType = edit.why === undefined;
+    const isSaved = edit.settle(await groups.save(before, whole, { isLocked, mayType, ...boxes.signings }));
+    if (isSaved) {
+      setRest(null);
+      boxes.used();
+    }
     return isSaved;
   };
-  const append = async () => {
-    const isSaved = addition.trim() !== "" && (await edit.append(addition));
-    if (isSaved) setAddition("");
-    return isSaved;
-  };
-
   const isInvalid = window.ProcStatus === "D";
   const removing = isAudit
     ? arranging
@@ -166,9 +247,9 @@ function Open(props: { live: Live; PatNum: number; isAudit: boolean; window: Gro
         </span>
       }
       onClose={close}
-      onSave={() => (window.IsLocked ? append() : saveAll())}
+      onSave={() => (window.IsLocked ? addition.save() : saveAll())}
       isSaving={isSaving}
-      isUnsaved={rest !== null || addition.trim() !== ""}
+      isUnsaved={rest !== null || addition.isThere || boxes.isChanged}
       buttons={
         !isInvalid && (
           <>
@@ -198,10 +279,23 @@ function Open(props: { live: Live; PatNum: number; isAudit: boolean; window: Gro
       {window.IsLocked ? (
         <>
           <p className={styles.words}>{window.Note}</p>
-          {!isInvalid && <Addition edit={edit} value={addition} onChange={setAddition} />}
+          {!isInvalid && <Addition edit={edit} addition={addition} lists={lists} />}
         </>
       ) : (
-        <NoteText edit={edit} />
+        <>
+          <NoteText edit={edit} />
+          {fault && !edit.fault && <Bar kind="warning">{fault}</Bar>}
+          <Boxes
+            boxes={boxes}
+            lists={lists}
+            isTextChanged={draft !== undefined}
+            stored={[
+              window.IsSigned ? storedOf(window.UserNum, window.Signed, window) : null,
+              window.IsSigned2 ? storedOf(window.UserNum2, window.Signed2, window) : null,
+            ]}
+            why={[edit.why, blockedText(whyNotSecond(facts, second, isAudit, User.UserNum, rights))]}
+          />
+        </>
       )}
       <Structure
         live={live}

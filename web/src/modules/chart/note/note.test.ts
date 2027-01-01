@@ -5,7 +5,7 @@ import type { Line } from "../rows";
 import { codes, linesOf, makeLists, procedure, today } from "../testing";
 import { Drafts, draftsText } from "./drafts";
 import { faultOf, isSame, mergedNote, withAddition } from "./merge";
-import { factsOf, type NoteFacts, whyNotAppend, whyNotSign, whyNotType } from "./rights";
+import { factsOf, type NoteFacts, whyNotAppend, whyNotSecond, whyNotSign, whyNotType } from "./rights";
 import { signedText, toSign } from "./signing";
 import { changeOf, type GroupWindow, newDraft, whyNotAttach } from "./useGroupNotes";
 
@@ -74,11 +74,19 @@ test("nothing is typed in audit or in a locked note; a locked one is added to", 
   expect(whyNotType(facts({ isLocked: true }), false, me, all).why).toContain("Append...");
   expect(whyNotAppend(facts({ isLocked: true }), false, me, all)).toEqual({});
   expect(whyNotAppend(facts(), false, me, all).why).toBe("Only a locked note is added to.");
-  const neither = without("ProcedureNoteFull", "ProcedureNoteUser");
-  expect(whyNotAppend(facts({ isLocked: true }), false, me, neither).needs).toEqual([
-    "ProcedureNoteFull",
-    "ProcedureNoteUser",
-  ]);
+  // To a locked group note by its own right, which goes by what is attached to it.
+  const locked = facts({ isLocked: true, attached: ["TP"] });
+  expect(whyNotAppend(locked, false, me, without("ProcDelete")).needs).toBe("ProcDelete");
+});
+
+test("the second box is open to somebody else, also when the first is signed; what another has signed in it stays", () => {
+  const may = without("GroupNoteEditSigned");
+  expect(whyNotType(facts({ signers: [3] }), false, me, may).why).toContain("Signed by another user");
+  expect(whyNotSecond(facts({ signers: [3] }), null, false, me, may)).toEqual({});
+  expect(whyNotSecond(facts({ signers: [3, me] }), me, false, me, may)).toEqual({});
+  expect(whyNotSecond(facts({ signers: [3, 4] }), 4, false, me, may).why).toContain("Signed by another user");
+  expect(whyNotSecond(facts({ signers: [3, 4] }), 4, false, me, all)).toEqual({});
+  expect(whyNotSecond(facts({ isLocked: true }), null, false, me, all).why).toContain("Append...");
 });
 
 test("the facts of a note come from its row and the rows of its procedures", () => {

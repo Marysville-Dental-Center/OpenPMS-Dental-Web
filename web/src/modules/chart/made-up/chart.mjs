@@ -329,10 +329,10 @@ const inOrder = (rows) =>
     (one, two) => one.Date.localeCompare(two.Date) || (ranks[one.ObjectType] ?? 4) - (ranks[two.ObjectType] ?? 4) || 0,
   );
 
-/** As in the pictures of the design, so many days before today as they are before December 31, 2026. */
+/** As in the pictures of the design, on the fixed days of people.mjs. */
 function ines() {
-  const drawn = Date.parse("2026-12-31T12:00:00Z");
-  const back = (date) => Math.round((Date.parse(`${date}T12:00:00Z`) - drawn) / 86_400_000);
+  const today = Date.parse(`${from(0)}T12:00:00Z`);
+  const back = (date) => Math.round((Date.parse(`${date}T12:00:00Z`) - today) / 86_400_000);
   const exam = { ProvNum: provNum("EXAM") };
   const hygienist = { ProvNum: provNum("MUST") };
   const [may, september, november, december] = ["2026-05-14", "2026-09-15", "2026-11-12", "2026-12-16"].map(back);
@@ -381,7 +381,7 @@ function ines() {
       AptDateTime: `${from(back(at.slice(0, 10)))}${at.slice(10)}:00`,
     },
   });
-  const [today, next] = inesDemo.Visits.slice(-2);
+  const [last, next] = inesDemo.Visits.slice(-2);
   const { Treatment, MedUrgNote } = {
     Treatment: "Begin at the upper left. Wants to see pictures, not hear words. Crown first, then the fillings.",
     MedUrgNote: "Made-up alert: sits up slowly",
@@ -445,11 +445,11 @@ function ines() {
         Note: `Ask ${inesDemo.LabCase.Laboratory} when the crown comes`,
         Task: { TaskStatus: "Viewed", TaskListNum: 1, TaskListPath: "Office", AttachmentCount: 0, Notes: [] },
       }),
-      visit(today.At.slice(0, 10), today.Was, "Scheduled", 173, "09:00:00", today.Minutes),
+      visit(last.At.slice(0, 10), last.Was, "Scheduled", 173, "09:00:00", last.Minutes),
       visit(next.At.slice(0, 10), next.Was, "Scheduled", 174, "10:00:00", next.Minutes),
     ],
     PlannedAppts: [
-      planning(181, "14 build-up, 14 crown", [buildUp, crown], "Laboratory first", 173, today.At),
+      planning(181, "14 build-up, 14 crown", [buildUp, crown], "Laboratory first", 173, last.At),
       planning(182, "3-MO, 19-B5 fillings", [filling3, filling19], "", 174, next.At),
     ],
     TreatPlans: [
@@ -1142,6 +1142,18 @@ function savesOf(refuse, change) {
     ],
     [/^GET \/api\/v1\/procedurelogs\/(\d+)\/GroupNote$/, (_session, _query, number) => windowOf(find(number))],
     [
+      /^POST \/api\/v1\/procedurelogs\/SignNotes$/,
+      (session, { ProcNums }) => {
+        needs(session, "ProcedureNoteUser", "ProcedureNoteFull");
+        const Signed = ProcNums.map((number) => {
+          const found = find(number);
+          write(found, session, newest(found.row).Note);
+          return Object.assign(newest(found.row), { IsSigned: true });
+        });
+        return { Signed, Skipped: [] };
+      },
+    ],
+    [
       /^POST \/api\/v1\/procedurelogs\/GroupNote$/,
       (session, { PatNum, ProcNums = [], Note, ProcDate, ProvNum, IsLocked }) => {
         needs(session, "ProcedureNoteUser", "ProcedureNoteFull");
@@ -1161,13 +1173,24 @@ function savesOf(refuse, change) {
     ],
     [
       /^POST \/api\/v1\/procedurelogs\/(\d+)\/GroupNote$/,
-      (session, { Note, NoteMerged, ProcDate, ProvNum, ProcNums, IsLocked }, number) => {
+      (session, { Note, NoteMerged, ProcDate, ProvNum, ProcNums, IsLocked, Signature, Signature2 }, number) => {
         needs(session, "ProcedureNoteUser", "ProcedureNoteFull");
         const found = find(number);
         Object.assign(found.row, ProcDate && { Date: ProcDate }, ProvNum && { ProvNum });
         Object.assign(found.row.Procedure, ProcNums && { GroupProcNums: ProcNums }, IsLocked && { IsLocked });
-        if (Note !== undefined) write(found, session, NoteMerged ?? Note);
+        const before = newest(found.row);
+        if (Note !== undefined || Signature || Signature2)
+          write(found, session, NoteMerged ?? Note ?? before?.Note ?? "");
         else touch(found);
+        // A signature that isn't made again stays with the same text.
+        const isSame = Note === undefined || Note === before?.Note;
+        if (before && isSame && newest(found.row) !== before)
+          Object.assign(newest(found.row), {
+            UserNum: Signature ? session.user.UserNum : before.UserNum,
+            IsSigned: Signature ? Signature.Strokes.length > 0 : before.IsSigned,
+            UserNum2: Signature2 ? session.user.UserNum : before.UserNum2,
+            IsSigned2: Signature2 ? Signature2.Strokes.length > 0 : before.IsSigned2,
+          });
         return windowOf(found);
       },
     ],

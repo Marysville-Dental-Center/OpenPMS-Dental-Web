@@ -48,3 +48,10 @@
   gap: var(--space-2);
   max-width: 40rem;
 }
+
+/* As wide as the box of a note, so that a signature isn't drawn larger than it is kept. */
+.sign {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 30rem;
+}

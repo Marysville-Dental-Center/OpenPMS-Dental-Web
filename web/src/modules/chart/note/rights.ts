@@ -57,6 +57,8 @@ function ofGroupNote({ attached, day, dayOfEntry }: NoteFacts, { missing }: Aske
 
 const noteUser = ({ missingAny }: Asked): Blocked => missingAny(["ProcedureNoteFull", "ProcedureNoteUser"]);
 
+const signedByOther = `Signed by another user: you need "${permissionName("GroupNoteEditSigned")}" to change it.`;
+
 /** Nothing when the person may change the text. A locked note is added to, by who could change it otherwise. */
 function forText(facts: NoteFacts, UserNum: number, rights: Asked): Blocked {
   const { missing } = rights;
@@ -66,9 +68,7 @@ function forText(facts: NoteFacts, UserNum: number, rights: Asked): Blocked {
     if (isBlocked(own)) return own;
     if (!isOthers) return {};
     const signed = missing("GroupNoteEditSigned");
-    return signed.needs
-      ? { why: `Signed by another user: you need "${permissionName("GroupNoteEditSigned")}" to change it.` }
-      : signed;
+    return signed.needs ? { why: signedByOther } : signed;
   }
   const typing = noteUser(rights);
   if (isBlocked(typing)) return typing;
@@ -103,9 +103,28 @@ export function whyNotRearrange(facts: NoteFacts, isAudit: boolean, UserNum: num
 export function whyNotAppend(facts: NoteFacts, isAudit: boolean, UserNum: number, rights: Asked): Blocked {
   if (isAudit) return { why: inAudit };
   if (!facts.isLocked) return { why: "Only a locked note is added to." };
-  const typing = noteUser(rights);
-  return isBlocked(typing) ? typing : forText(facts, UserNum, rights);
+  return forText(facts, UserNum, rights);
 }
+
+/**
+ * The second box of a group note. Who signs there changes no text, so somebody else's signature in the first one doesn't stand in the way; one
+ * in this box does.
+ */
+export function whyNotSecond(
+  facts: NoteFacts,
+  second: number | null,
+  isAudit: boolean,
+  UserNum: number,
+  rights: Asked,
+): Blocked {
+  const text = whyNotType({ ...facts, signers: [] }, isAudit, UserNum, rights);
+  if (isBlocked(text) || second === null || second === UserNum) return text;
+  return isBlocked(rights.missing("GroupNoteEditSigned")) ? { why: signedByOther } : {};
+}
+
+export const sameSigner = "The second signature must be made by a different user than the first signature.";
+export const promptsLeft =
+  "Remaining auto note prompts must be completed to sign this note. Use Edit Auto Note to resume.";
 
 /** Left open when an auto note was inserted: [Prompt:"Shade"] */
 export const hasPrompts = (note: string): boolean => /\[Prompt:"[a-zA-Z_0-9 ]+"\]/.test(note);
@@ -130,9 +149,7 @@ export function whyNotSign(facts: NoteFacts, note: string, about: SignAbout): st
   if (why) return why;
   if (facts.signers.length > 0) return "Is signed already";
   if (!note.trim()) return "Has no note";
-  return blocksPrompts && hasPrompts(note)
-    ? "Remaining auto note prompts must be completed to sign this note. Use Edit Auto Note to resume."
-    : null;
+  return blocksPrompts && hasPrompts(note) ? promptsLeft : null;
 }
 
 /** Where the practice lets only providers sign, a user needs to be one. */

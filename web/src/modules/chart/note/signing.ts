@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Sign Note: what will be done with each of the marked notes, and the one request that signs them (FormSignNotes in the Windows app).
+import type { Signer } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useSave } from "../../../app/saving";
 import type { Day } from "../../../ui/dates";
@@ -52,11 +53,17 @@ export function signedText({ Signed, Skipped }: Schemas["ProcNotesSigned"]): str
     : [`Signed: ${Signed.length}. Skipped: ${Skipped.length}.`, ...reasons].join(" ");
 }
 
-export function useSigning() {
+export function useSignNotes() {
   const { save, isSaving } = useSave("signProcedureNotes");
   const { screens, refused, done } = useChartSaves();
-  const sign = async (ProcNums: readonly number[], Signature: NoteSignature): Promise<boolean> => {
-    const saved = await save({ Body: { ProcNums: [...ProcNums], Signature } }, { screens: screens() });
+  /** `signer`: who signs, where it is somebody else than who is signed in. */
+  const sign = async (
+    ProcNums: readonly number[],
+    Signature: NoteSignature,
+    signer: Signer | null,
+  ): Promise<boolean> => {
+    const Body = { ProcNums: [...ProcNums], Signature };
+    const saved = await save({ Body }, { screens: screens(), signers: [signer] });
     if (!saved.ok) refused("Sign Note", saved.error);
     else done(signedText(saved.data), [], saved.data.Skipped.length > 0);
     return saved.ok;

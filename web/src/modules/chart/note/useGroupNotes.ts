@@ -8,7 +8,8 @@ import type { Day } from "../../../ui/dates";
 import type { Line } from "../rows";
 import { useChartSaves } from "../saves";
 import { isSame, plain } from "./merge";
-import { type Merging, type NoteSaved, type NoteSignature, readTheirs } from "./useNoteSaves";
+import type { Signing } from "./Sign";
+import { type NoteSaved, readTheirs } from "./useNoteSaves";
 
 export type GroupWindow = Schemas["ProcedureGroupNoteWindow"];
 
@@ -65,6 +66,18 @@ export function changeOf(before: GroupWindow, now: GroupDraft): Omit<Schemas["Pr
   };
 }
 
+/** What is signed in the two boxes. */
+interface TwoSignings {
+  first?: Signing;
+  second?: Signing;
+}
+const signaturesOf = (first: Signing | undefined, second: Signing | undefined) => ({
+  ...(first?.signature && { Signature: first.signature }),
+  ...(second?.signature && { Signature2: second.signature }),
+});
+const signersOf = (first: Signing | undefined, second: Signing | undefined) =>
+  [first?.change.signer, second?.change.signer] as const;
+
 export function useGroupNotes(PatNum: number) {
   const creating = useSave("createProcedureGroupNote");
   const changing = useSave("updateProcedureGroupNote");
@@ -75,7 +88,7 @@ export function useGroupNotes(PatNum: number) {
   const create = async (
     draft: GroupDraft & { joined: readonly number[] },
     opened: readonly number[],
-    { isLocked = false, signature }: { isLocked?: boolean; signature?: NoteSignature } = {},
+    { isLocked = false, first, second }: { isLocked?: boolean } & TwoSignings = {},
   ): Promise<boolean> => {
     const saved = await creating.save(
       {
@@ -88,10 +101,10 @@ export function useGroupNotes(PatNum: number) {
           ...(draft.day && { ProcDate: draft.day }),
           ...(draft.provider && { ProvNum: draft.provider }),
           ...(isLocked && { IsLocked: true }),
-          ...(signature && { Signature: signature }),
+          ...signaturesOf(first, second),
         },
       },
-      { screens: screens() },
+      { screens: screens(), signers: signersOf(first, second) },
     );
     if (!saved.ok) refused("Group Note", saved.error);
     else done("Group note: saved.");
@@ -101,22 +114,24 @@ export function useGroupNotes(PatNum: number) {
   const save = async (
     before: GroupWindow,
     now: GroupDraft,
-    { isLocked = false, signature, merging }: { isLocked?: boolean; signature?: NoteSignature; merging?: Merging } = {},
+    { isLocked = false, first, second, mayType = true }: { isLocked?: boolean; mayType?: boolean } & TwoSignings = {},
   ): Promise<NoteSaved> => {
     const change = changeOf(before, now);
-    if (Object.keys(change).length === 0 && !isLocked && !signature) return { kind: "saved" };
+    const signatures = signaturesOf(first, second);
+    const isSigned = Object.keys(signatures).length > 0;
+    if (Object.keys(change).length === 0 && !isLocked && !isSigned) return { kind: "saved" };
     const Path = { ProcNum: before.ProcNum };
     const Body: Schemas["ProcedureGroupNoteSave"] = {
       ...change,
-      // With a signature the text goes along, so that a newer note is seen.
-      ...(signature && { Note: now.note, Signature: signature }),
+      // With a signature the text goes along, so that a newer note is seen; but not from somebody who may only sign in the second box.
+      ...(isSigned && mayType && { Note: now.note }),
+      ...signatures,
       ...(isLocked && { IsLocked: true }),
       ProcNoteNumSeen: before.ProcNoteNum ?? 0,
       ETags: { [before.ProcNum]: before.ETag },
-      ...(merging && { MergeChoice: merging.choice, ProcNoteNumMerged: merging.ProcNoteNum }),
-      ...(merging?.merged !== undefined && { NoteMerged: merging.merged }),
     };
-    let saved = await changing.save({ Path, Body }, { screens: withNote(before.ProcNum) });
+    const options = { screens: withNote(before.ProcNum), signers: signersOf(first, second) };
+    let saved = await changing.save({ Path, Body }, options);
     if (!saved.ok && questionOf(saved.error)?.code === "signature_cleared") {
       const isYes = await ask({
         title: "Another user has signed this note",
@@ -125,10 +140,7 @@ export function useGroupNotes(PatNum: number) {
         no: "Go back",
       });
       if (!isYes) return { kind: "not" };
-      saved = await changing.save(
-        { Path, Body: { ...Body, ConfirmSignaturesCleared: true } },
-        { screens: withNote(before.ProcNum) },
-      );
+      saved = await changing.save({ Path, Body: { ...Body, ConfirmSignaturesCleared: true } }, options);
     }
     if (saved.ok) {
       done(isLocked ? "Group note: saved and locked." : "Group note: saved.");
