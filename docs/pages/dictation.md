@@ -1,0 +1,59 @@
+# Dictation and visit notes (`dictation`)
+
+**Address** none: a panel beside any note, and a red line over every page · **size** L · **phase** 7 · [parity.md](../parity.md#the-places)
+
+Somebody speaks a note instead of typing it, or records a visit, and reads what was written out before any of it is in the note. Read from the Windows app at 6db79b093: `FrmDictation`,
+`FrmMyDictations`, `FrmVisit`, `FrmVisitReview`, and the rules in `OpenPmsDentalBusiness/Api/Speech`.
+
+## What staff see
+
+| What | Rule | Code |
+|---|---|---|
+| **Dictate** beside a note | Closed with its reason where the server, the practice or a right doesn't allow it. Then nobody is asked for the microphone | `useDictation.tsx`, `settings.ts` |
+| The panel Dictation | That it records, how long, how loud, who speaks, what is in the note already, and into which note it goes | `DictationPanel.tsx`, `Recorder.tsx` |
+| The red line | Above every page, which makes room for it, so that it covers nothing of a patient; and over the cover of the sign-in, as long as something is recorded: what, whose, how long, **Pause**, **Stop** | `Sign.tsx` |
+| The text | As Dictated, Summary or Filled Template. What wasn't found in what was said is marked and listed. It can be corrected, and goes in with **Add to Note** | `Words.tsx`, `draft.ts` |
+| Record Visit | The patient's answer, once for each text of the practice. Then the announcement to read aloud, and "Did everyone agree?" | `VisitPanel.tsx`, `Consent.tsx` |
+| Review Visit Note | The sections of the draft, each with its tick or left out. A click on a sentence shows the words that it rests on. **Add to Note** comes when none is open | `VisitReview.tsx` |
+| Dictations | What waits: one's own, and those of the providers for whom one may review. Open, Retry, Throw Away | `Waiting.tsx` |
+| Recording visits, for Medical | The patient's last answer, when and who asked, and **Record a New Answer** | `ConsentLine` in `Consent.tsx` |
+
+## The recording
+
+- **In the memory of the page only.** Pieces of ten seconds go to the server while one speaks; what it has is let go of in the page. Nothing is written into the browser's storage or a file.
+- **The microphone is on only while the red line can be seen.** When the page is hidden, or the line can't show, the recording is paused until somebody presses **Resume**. A pause lets go of the microphone.
+- **What isn't finished is thrown away** when the page is left, the session ends, or the server can't be reached for five minutes. The page says so beforehand, and asks before one leaves.
+- **While it runs or is paused nobody is signed out** for not touching a key. After nine minutes of pause it asks whether anybody is still there; after ten it is stopped and sent.
+- **A dictation** is 30 minutes long at most, a visit as long as the practice has set. Five minutes before, a line says so.
+- **Of a visit nothing leaves the page** before "Yes, Everyone Agreed". A no, no answer in time, a hidden page or the end of the session before it: the recording is gone, and the server never heard of it.
+- **When another patient is opened** during a visit, the line asks whether to stop. Without an answer it is paused.
+
+## Into the note
+
+- Nothing is in a note before somebody has read it and pressed **Add to Note**, and a dictation is done only when that note is saved: with at least half of its words still in it. Then its text and its
+  recording are deleted. One that was taken out again waits on.
+- The note of a visit ends with "Written from a recorded conversation, reviewed by" and the name. A number, a tooth or a code in any draft is a word of the text and nothing else.
+- A dictation finds its note again only while that note is open on the page. Else its text can be copied.
+
+## Where the pictures can't be followed
+
+- **Sections.** They are those of the API: Chief complaint, History, Findings discussed, Plan discussed, Patient's questions.
+- **Who spoke** isn't told: a recording is written out without names.
+- **Drafts.** Summary, Filled Template and recorded visits need the drafts that a practice turns on. Without them there is As Dictated.
+
+## Operations
+
+`listSpeechJobs`, `getSpeechJob`, `createSpeechDraft`, `acceptSpeechJob`, `discardSpeechJob`, `retrySpeechJob`, `listSpeechConsents`, `recordSpeechConsent`, `getSpeechTranscriber`,
+`listSpeechReviewAssistants`, `getSettingValues` and `getSettingsCatalog` for the part Speech. The events `speech.job.*`, `speech.consent.recorded`, `speech.transcriber.changed`.
+
+## What waits
+
+| What | For |
+|---|---|
+| Recording | The server that takes a recording from the page (V1 in [parity.md](../parity.md#operations-that-are-missing)). Its requests stand in `sending.ts` alone |
+| The button at the notes of the Chart, Medical and a lab case; Record Visit at an appointment | Each of these places puts it in |
+| Play | The sound isn't given out by anybody. What was said shows as text |
+| Treatment, next steps, a lab case or medical history by voice; letters, Visit Summary and aftercare | Panels of their own. They take the same recording |
+| The terms of the practice for the transcription | `getSpeechTranscriber` with `PracticeTerms` |
+| A visit that is stopped when its appointment is set complete or moved | The appointment's events |
+| The worn microphone's own buttons | The helper, phase 6 |
