@@ -48,6 +48,8 @@ let attaches: Record<string, unknown>[];
 let lists: Record<string, unknown[]>;
 /** What the next sends are answered with; null: no answer comes. */
 let sends: ({ status: number; body: Record<string, unknown> } | null)[];
+/** What the next papers are. */
+let papers: (string | Promise<string> | { status: number; code: string })[];
 let asked: {
   method: string;
   path: string;
@@ -116,6 +118,14 @@ async function serve(
       ],
       Covers: { PatNums: [912] },
     });
+  if (plain.startsWith("/app/papers/")) {
+    const next = await papers.shift();
+    if (next === undefined) throw new TypeError("Failed to fetch");
+    return typeof next === "string"
+      ? new Response(next, { headers: { "Content-Type": "application/pdf" } })
+      : say(next.status, { type: "about:blank", title: "No", ...next });
+  }
+  if (plain === "/emailattaches/Files") return say(200, { ActualFileName: "b/77", DisplayedFileName: "" });
   if (plain === "/emailattaches") return say(200, { Items: path.includes("TemplateNum") ? [] : attaches, Next: null });
   if (plain === "/emailattaches/1/File") return new Response(new Blob(["<script>1</script>"]), { status: 200 });
   if (plain === "/emailmessages/Contacts")
@@ -157,6 +167,7 @@ beforeEach(() => {
   row = sent;
   attaches = [];
   asked = [];
+  papers = ["%PDF-1.4 made up"];
   sends = [{ status: 200, body: {} }];
   lists = {
     EmailAddresses: [
@@ -410,7 +421,7 @@ test("a template is filled in; what one may not see keeps the message back; a fo
   expect(sentOnes()).toEqual([]);
 });
 
-test("images of the patient go along, by their number; a paper that can't be made yet is named", async () => {
+test("images of the patient go along, by their number; a paper of a treatment plan can't be made yet, and is named", async () => {
   await open({
     PatNum: 912,
     Subject: "Treatment Plan",
@@ -421,7 +432,10 @@ test("images of the patient go along, by their number; a paper that can't be mad
     ],
   });
   await textField();
-  screen.getByText(/TreatmentPlan.pdf isn't attached/);
+  screen.getByText(/TreatmentPlan.pdf isn't attached. It can't be made here yet/);
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  // No other paper is made in its place.
+  expect(asked.some(({ path }) => path.startsWith("/app/papers"))).toBe(false);
   press("Add image");
   const card = await screen.findByRole("button", { name: /Card/ });
   // A mount can't be attached.
@@ -442,6 +456,115 @@ test("images of the patient go along, by their number; a paper that can't be mad
       { DisplayedFileName: "x-ray.jpg", DocNum: 30 },
       { DisplayedFileName: "card.jpg", DocNum: 31 },
     ],
+  });
+});
+
+const statement = {
+  PatNum: 912,
+  Subject: "Statement",
+  MsgType: "Statement",
+  Attach: [{ name: "Statement.pdf", paper: { kind: "Statement", StatementNum: 5 } }],
+} as const;
+
+test("a statement is made as the panel opens and goes along; until then nothing is sent", async () => {
+  let isDrawn = (_paper: string) => {};
+  papers = [new Promise((done) => (isDrawn = done))];
+  await open(statement);
+  await textField();
+  expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
+  press("Send");
+  screen.getByText("Making the paper");
+  isDrawn("%PDF-1.4 made up");
+  const file = await screen.findByRole("button", { name: "Statement.pdf" });
+  expect(sentOnes()).toEqual([]);
+  expect(asked.filter(({ path }) => path.startsWith("/app/papers")).map(({ path }) => path)).toEqual([
+    "/app/papers/Statements/5",
+  ]);
+  expect(asked.filter(({ path }) => path === "/emailattaches/Files")).toHaveLength(1);
+  fireEvent.click(file);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Show" }));
+  await waitFor(() => expect(document.querySelector("iframe")?.title).toContain("Statement.pdf"));
+  await expectNoAxeFaults();
+  press("Send");
+  await isGone();
+  expect(sentOnes()[0]?.body?.Attachments).toEqual([{ DisplayedFileName: "Statement.pdf", ActualFileName: "b/77" }]);
+});
+
+test("closing asks nothing for a paper that nobody has added by hand", async () => {
+  await open(statement);
+  await screen.findByRole("button", { name: "Statement.pdf" });
+  press("Close");
+  await isGone();
+});
+
+test("a paper that fails says why; Retry makes it, and without it one is asked", async () => {
+  papers = [{ status: 422, code: "layout_unusable" }, "no paper at all", "%PDF-1.4 made up"];
+  await open(statement);
+  await screen.findByText(/Statement.pdf isn't attached/);
+  press("Send");
+  await screen.findByRole("dialog", { name: "Send it without Statement.pdf?" });
+  press("Don't send");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  press("Retry");
+  await screen.findByText(/What the server answered is no PDF/);
+  press("Retry");
+  await screen.findByRole("button", { name: "Statement.pdf" });
+  expect(screen.queryByText(/isn't attached/)).toBeNull();
+  expect(sentOnes()).toEqual([]);
+});
+
+test("Reply All goes to everybody who had it, without oneself and each once", async () => {
+  row = {
+    ...sent,
+    SentOrReceived: "Read",
+    FromAddress: "Ines Demo <ines@example.com>",
+    ToAddress: '"Office" <Office@example.com>, lab@example.com',
+    CcAddress: "jon@example.com, LAB@example.com, ines@example.com",
+    RecipientAddress: "office@example.com",
+  };
+  await open({ EmailMessageNum: 801 });
+  fireEvent.click(await screen.findByRole("button", { name: "More for this e-mail" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Reply All" }));
+  await screen.findByRole("heading", { name: "Reply to Ines Demo" });
+  await textField();
+  press("Send");
+  await isGone();
+  expect(sentOnes()[0]?.body).toMatchObject({
+    MsgType: "Reply",
+    EmailAddressNum: 1,
+    Subject: "RE: Statement",
+    ToAddress: "Ines Demo <ines@example.com>, lab@example.com",
+    CcAddress: "jon@example.com",
+  });
+});
+
+test("Forward begins without an address, and takes the files along but for a signature", async () => {
+  row = { ...sent, SentOrReceived: "Read", FromAddress: "ines@example.com", RecipientAddress: "office@example.com" };
+  attaches = [
+    { EmailAttachNum: 1, DisplayedFileName: "card.pdf", ActualFileName: "a/1" },
+    { EmailAttachNum: 2, DisplayedFileName: "smime.p7s", ActualFileName: "a/2" },
+  ];
+  await open({ EmailMessageNum: 801 });
+  fireEvent.click(await screen.findByRole("button", { name: "More for this e-mail" }));
+  // Nobody else had it.
+  expect((await screen.findByRole("menuitem", { name: /^Reply All/ })).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(screen.getByRole("menuitem", { name: "Forward" }));
+  await screen.findByRole("heading", { name: "Forward" });
+  expect((await textField()).value).toContain("On 01/11/2027 10:05 AM ines@example.com sent:\n>Attached.");
+  press("Send");
+  await screen.findByText("At least one recipient is required.");
+  expect(sentOnes()).toEqual([]);
+  const to = screen.getByRole("combobox", { name: "To" });
+  change(to, "finn@example.com");
+  fireEvent.keyDown(to, { key: "Enter" });
+  press("Send");
+  await isGone();
+  expect(sentOnes()[0]?.body).toMatchObject({
+    MsgType: "Forward",
+    PatNum: 912,
+    Subject: "FWD: Statement",
+    ToAddress: "finn@example.com",
+    Attachments: [{ DisplayedFileName: "card.pdf", ActualFileName: "a/1" }],
   });
 });
 

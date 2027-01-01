@@ -101,7 +101,13 @@ let messages = [
     "2026-12-23T08:20",
     "Re: Statement",
     '<html><head><style>p { color: red }</style></head><body><p>Hello,</p><p>thank you. Could I pay half of it in <b>January</b>?</p><p><img src="https://example.com/seen.png">Ines Demo<br><a href="https://example.com/ines">My page</a></p></body></html>',
-    { FromAddress: "Ines Demo <ines@example.com>", ToAddress: office, RecipientAddress: office, UserNum: null },
+    {
+      FromAddress: "Ines Demo <ines@example.com>",
+      ToAddress: office,
+      CcAddress: "jon@example.com",
+      RecipientAddress: office,
+      UserNum: null,
+    },
   ),
   message(803, "SendFailed", "2026-12-28T15:40", "How to find us", "Hello Ines,\r\n\r\nattached is how to find us.", {
     ToAddress: "ines@example.com, nobody@example.com",
@@ -142,6 +148,7 @@ let attaches = [
     ActualFileName: "a/3.pdf",
   },
 ];
+let files = 0;
 const images = [
   [8101, "Document", "Insurance card", "card.jpg", "2026-12-22T10:20"],
   [8102, "Radiograph", "Bitewing", "bitewing.jpg", "2026-05-14T09:20"],
@@ -317,6 +324,14 @@ export function emailAnswers({ may, refuse, tell, file, family }) {
         attach(one, given.Attachments);
         changed(one, "updated");
         return one;
+      },
+    ],
+    [
+      /^POST \/api\/v1\/emailattaches\/Files$/,
+      (session) => {
+        may(session, "EmailSend");
+        files += 1;
+        return { ActualFileName: `a/given${files}` };
       },
     ],
     [

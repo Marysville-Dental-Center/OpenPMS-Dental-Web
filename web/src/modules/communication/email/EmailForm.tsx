@@ -9,7 +9,6 @@ import { type ListRows, type Lists, prefOf } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { sendThisToo } from "../../../app/open";
 import { useUnsaved } from "../../../app/panel";
-import type { EmailAttach } from "../../../app/panels";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -20,6 +19,7 @@ import { ChoiceField, NoteField, TextField } from "../../../ui/Field";
 import { useKeys } from "../../../ui/keys";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Panel } from "../../../ui/Panel";
+import { PdfViewer } from "../../../ui/PdfViewer";
 import { AddressField, type Person } from "./AddressField";
 import { autographOf, fromText, isFormatted, offered, split, withAutograph } from "./address";
 import styles from "./email.module.css";
@@ -29,6 +29,7 @@ import { attachForm } from "./images";
 import { useLeaving } from "./leaving";
 import { asksToDelete, type Draft, faultsOf, isSame, type Message, type Source, sourcesOf } from "./message";
 import { type About, Outbox, type Stored, type Went, type Wire } from "./outbox";
+import { type PaperAttach, usePapers } from "./papers";
 import { inDoubt, later, openSave, takenWords, wordsOf } from "./words";
 
 export type WriteLists = FillLists & Lists<"EmailAddresses" | "EmailAutographs" | "EmailTemplates" | "Referrals">;
@@ -40,15 +41,11 @@ export interface Written {
   PatNum: number | null;
   AptNum?: number | null | undefined;
   MsgType: Schemas["EmailMessageSource"];
-  /** What the web server should have made, by name. */
-  notAttached?: readonly string[];
+  /** What is to be made and attached. */
+  papers?: readonly PaperAttach[];
 }
 const isSameFile = (one: Source) => (other: Source) =>
   one.ActualFileName ? one.ActualFileName === other.ActualFileName : one.DocNum === other.DocNum;
-
-/** The papers in what somebody wants to attach. None can be made yet. */
-export const papersIn = (attach: readonly EmailAttach[]): readonly string[] =>
-  attach.filter((one) => "paper" in one).map(({ name }) => name);
 
 /** How the page talks to the API about one message. */
 function useWire(): Wire {
@@ -118,11 +115,26 @@ export function EmailForm({
   const [hasCopies, setCopies] = useState(begun.start.cc.length + begun.start.bcc.length > 0);
   const [isChoosing, setChoosing] = useState(false);
   const [renamed, setRenamed] = useState<number | null>(null);
-  const notAttached = begun.notAttached ?? [];
   const [formatted, setFormatted] = useState<number | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const { save: upload, isSaving: isUploading } = useSave("uploadEmailAttach");
   const { save: removeIt } = useSave("deleteEmailMessage");
+
+  /** The paper that one looks at, by its file's name. */
+  const [looksAt, setLooksAt] = useState<string | null>(null);
+  const papers = usePapers({
+    attach: begun.papers ?? [],
+    upload,
+    onMade: (made) => {
+      // Nobody has written it: closing asks nothing about it.
+      const withIt = (now: Draft): Draft => ({ ...now, files: [...now.files, made] });
+      setDraft(withIt);
+      setBase(withIt);
+    },
+  });
+  const notAttached = papers.all.filter((one) => one.is === "failed").map(({ attach }) => attach.name);
+  const madeOf = (ActualFileName: string | null | undefined) =>
+    papers.all.find((one) => one.is === "made" && one.ActualFileName === ActualFileName);
 
   const isUnsaved = !isSame(draft, base) || isOpen !== null;
   useUnsaved(isUnsaved);
@@ -335,12 +347,12 @@ export function EmailForm({
 
   const send = async () => {
     setTried(true);
-    if (busy || isUploading || taken || Object.keys(faults).length > 0) return;
+    if (busy || isUploading || papers.isMaking || taken || Object.keys(faults).length > 0) return;
     if (
       notAttached.length > 0 &&
       !(await ask({
         title: `Send it without ${notAttached.join(", ")}?`,
-        text: "It can't be attached here yet, and whoever gets the message may look for it.",
+        text: "It isn't attached, and whoever gets the message may look for it.",
         yes: "Send without it",
         no: "Don't send",
         isCareful: true,
@@ -364,7 +376,7 @@ export function EmailForm({
     sayOf(went, "sent");
   };
   const save = async () => {
-    if (busy || isUploading || taken) return;
+    if (busy || isUploading || papers.isMaking || taken) return;
     setMessage(null);
     setBusy("saving");
     const went = await outbox.save(draft, about);
@@ -405,6 +417,8 @@ export function EmailForm({
   // ---- What one sees -----------------------------------------------------------------------------------------------------------------
 
   const why = busy ? "One moment." : undefined;
+  const making = papers.isMaking ? "One moment: what is attached is still being made." : undefined;
+  const shownPaper = madeOf(looksAt);
   const messages = [
     taken && (
       <Bar
@@ -430,16 +444,26 @@ export function EmailForm({
         {isOpen === "send" ? inDoubt : openSave}
       </Bar>
     ),
-    notAttached.length > 0 && (
-      <Bar key="papers" kind="warning">
-        {`${notAttached.join(", ")} isn't attached: papers can't be made here yet. Send it from the Windows app, or add the file.`}
-      </Bar>
+    ...papers.all.map(
+      (one) =>
+        one.is === "failed" && (
+          <Bar
+            key={one.attach.name}
+            kind="warning"
+            actions={one.canRetry && <Button onPress={() => papers.retry(one.attach)}>Retry</Button>}
+          >
+            {`${one.attach.name} isn't attached. ${one.why}`}
+          </Bar>
+        ),
     ),
   ].filter(Boolean);
   const name = patient ? `${patient.FName} ${patient.LName}` : "";
   const title = stored
     ? ["E-mail, not sent yet", name].filter(Boolean).join(": ")
-    : [MsgType === "Reply" ? "Reply" : "New e-mail", name].filter(Boolean).join(" to ");
+    : // It goes to somebody else than the patient.
+      MsgType === "Forward"
+      ? "Forward"
+      : [MsgType === "Reply" ? "Reply" : "New e-mail", name].filter(Boolean).join(" to ");
 
   return (
     <Panel
@@ -450,10 +474,10 @@ export function EmailForm({
       message={messages.length > 0 ? <div className={styles.part}>{messages}</div> : undefined}
       buttons={
         <>
-          <Button kind="primary" icon="mail" busy={busy === "sending"} onPress={() => void send()}>
+          <Button kind="primary" icon="mail" busy={busy === "sending"} why={making} onPress={() => void send()}>
             {busy === "sending" ? "Sending" : "Send"}
           </Button>
-          <Button busy={busy === "saving"} onPress={() => void save()}>
+          <Button busy={busy === "saving"} why={making} onPress={() => void save()}>
             Save
           </Button>
           <span className={styles.space} />
@@ -583,6 +607,9 @@ export function EmailForm({
                   <MenuButton
                     icon="attach"
                     entries={[
+                      ...(madeOf(one.ActualFileName)
+                        ? [{ text: "Show", onSelect: () => setLooksAt(one.ActualFileName ?? null) }]
+                        : []),
                       { text: "Rename", onSelect: () => setRenamed(index) },
                       { text: "Remove", onSelect: () => atFile(index, null), isDanger: true },
                     ]}
@@ -593,6 +620,7 @@ export function EmailForm({
               ))}
             </ul>
           )}
+          {papers.isMaking && <span role="status">Making the paper</span>}
           <Button icon="add" busy={isUploading} onPress={() => file.current?.click()}>
             {isUploading ? "Adding" : "Add file"}
           </Button>
@@ -624,6 +652,13 @@ export function EmailForm({
               if (one) atFile(renamed, { ...one, DisplayedFileName: next });
             }}
             onCancel={() => setRenamed(null)}
+          />
+        )}
+        {shownPaper?.is === "made" && draft.files.some((one) => one.ActualFileName === looksAt) && (
+          <PdfViewer
+            title={shownPaper.attach.name}
+            file={shownPaper.file}
+            actions={<Button onPress={() => setLooksAt(null)}>Close</Button>}
           />
         )}
         {isChoosing && PatNum !== null && (

@@ -11,10 +11,11 @@ import { useRights } from "../../../app/rights";
 import { Panel } from "../../../ui/Panel";
 import { Failed, Loading, Locked } from "../../../ui/States";
 import { autographOf, behind, fromText, isFormatted, split, usual, withAutograph } from "../email/address";
-import { EmailForm, papersIn, type WriteLists, type Written } from "../email/EmailForm";
+import { EmailForm, type WriteLists, type Written } from "../email/EmailForm";
 import { EmailRead } from "../email/EmailRead";
 import { type Draft, draftOf, emptyDraft, isUnsent } from "../email/message";
 import type { Stored } from "../email/outbox";
+import { papersIn } from "../email/papers";
 
 /** What the panel shows now. An answer, or a message that went on as another one, takes the place of the one before. */
 type View =
@@ -206,7 +207,7 @@ function Writing({
       PatNum,
       AptNum: stored?.message.AptNum,
       MsgType,
-      notAttached: papersIn(attach),
+      papers: papersIn(attach),
     };
   }, [isThere, lists, patient, me, stored, start, attach, subject, PatNum, MsgType]);
   if (!lists || !written)

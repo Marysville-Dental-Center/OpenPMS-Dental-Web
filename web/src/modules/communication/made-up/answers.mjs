@@ -16,5 +16,26 @@ export const rights = [
 ];
 export const looks = [912, 1204, 105].map((number) => `/patients/${number}/communication`);
 
+/** Once it is there, each step is true. */
+const click = (within, words) => `(() => {
+  const one = [...document.querySelectorAll(${JSON.stringify(within)})].find((b) => b.textContent.includes(${JSON.stringify(words)}));
+  one?.click();
+  return Boolean(one);
+})()`;
+const received = [click("main li button", "Re: Statement"), `Boolean(document.querySelector("aside section"))`];
+export const opened = [
+  { name: "An e-mail that came", address: "/patients/912/communication", steps: received },
+  {
+    name: "Sending on an e-mail",
+    address: "/patients/912/communication",
+    steps: [
+      ...received,
+      click("aside footer button", "More for this e-mail"),
+      click("[role=menuitem]", "Forward"),
+      `Boolean(document.querySelector("aside textarea"))`,
+    ],
+  },
+];
+
 export const begin = ({ patients, change }) =>
   patterns(communicationAnswers(patients, refuse, change, (type, bytes) => new File(type, bytes)));

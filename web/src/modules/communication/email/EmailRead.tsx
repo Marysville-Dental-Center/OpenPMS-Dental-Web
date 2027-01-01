@@ -13,14 +13,25 @@ import { Facts } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
 import { shortDate, timeText } from "../../../ui/dates";
 import { Status } from "../../../ui/Mark";
-import { MenuButton } from "../../../ui/Menu";
+import { MenuButton, type MenuEntry } from "../../../ui/Menu";
 import { Panel } from "../../../ui/Panel";
 import { Attached } from "./Attached";
 import { behind } from "./address";
 import { sendAgain } from "./EmailForm";
 import styles from "./email.module.css";
 import { useLeaving } from "./leaving";
-import { asksToDelete, type Draft, draftOf, isReceived, isWebMail, replyTo, stateOf } from "./message";
+import {
+  asksToDelete,
+  type Draft,
+  draftOf,
+  forwardOf,
+  isReceived,
+  isWebMail,
+  othersOf,
+  replyTo,
+  replyToAll,
+  stateOf,
+} from "./message";
 import type { Stored } from "./outbox";
 import { readable } from "./text";
 import { later, wordsOf } from "./words";
@@ -33,8 +44,8 @@ export function EmailRead({
 }: {
   stored: Stored;
   lists: Lists<"Userods" | "EmailAddresses">;
-  /** An answer, or the same once more as a new message. */
-  onWrite: (start: Draft, MsgType: "Reply" | "Manual") => void;
+  /** An answer, the message sent on, or the same once more as a new one. */
+  onWrite: (start: Draft, MsgType: "Reply" | "Forward" | "Manual") => void;
   onClose: () => void;
 }) {
   const { message, etag, files } = stored;
@@ -81,11 +92,25 @@ export function EmailRead({
     close();
     tell({ kind: "done", text: "E-mail deleted" });
   };
-  // From the address to which it came.
-  const answer = () => {
-    const to = behind(lists.EmailAddresses, message.RecipientAddress ?? "");
-    onWrite({ ...replyTo(message, when), from: to?.EmailAddressNum ?? null }, "Reply");
-  };
+  // An answer, and what is sent on, goes from the address to which it came.
+  const mine = behind(lists.EmailAddresses, message.RecipientAddress ?? "");
+  const own = [message.RecipientAddress, mine?.EmailUsername, mine?.SenderAddress];
+  const write = (start: Draft, MsgType: "Reply" | "Forward") =>
+    onWrite({ ...start, from: mine?.EmailAddressNum ?? null }, MsgType);
+  const isEncrypted = SentOrReceived === "ReceivedEncrypted";
+  const noAnswer = !isReceived(message)
+    ? "Only for a message that was received."
+    : isWebMail(message)
+      ? "Web mail is answered in the Windows app."
+      : undefined;
+  const others = othersOf(message, own);
+  const noOthers = others.to.length + others.cc.length === 0 ? "Nobody else had this message." : undefined;
+  const entry = (text: string, why: string | undefined, onSelect: () => void): MenuEntry => ({
+    text,
+    onSelect,
+    ...(maySend.needs && { needs: maySend.needs }),
+    ...((why || maySend.why) && { why: why ?? maySend.why }),
+  });
   const copy = draftOf(message, files, from?.EmailAddressNum ?? null);
 
   const messages = [
@@ -109,7 +134,7 @@ export function EmailRead({
         This message is formatted, so it can only be changed and sent in the Windows app.
       </Bar>
     ),
-    SentOrReceived === "ReceivedEncrypted" && (
+    isEncrypted && (
       <Bar key="encrypted" kind="info">
         This message is encrypted. It can be read in the Windows app.
       </Bar>
@@ -125,8 +150,8 @@ export function EmailRead({
       message={messages.length > 0 ? <div className={styles.part}>{messages}</div> : undefined}
       buttons={
         <>
-          {isReceived(message) && !isWebMail(message) && (
-            <Button kind="primary" icon="mail" {...maySend} onPress={answer}>
+          {!noAnswer && (
+            <Button kind="primary" icon="mail" {...maySend} onPress={() => write(replyTo(message, when), "Reply")}>
               Reply
             </Button>
           )}
@@ -155,8 +180,10 @@ export function EmailRead({
             icon="more"
             iconOnly
             entries={[
-              { text: "Reply All", onSelect: () => {}, why: later },
-              { text: "Forward", onSelect: () => {}, why: later },
+              entry("Reply All", noAnswer ?? noOthers, () => write(replyToAll(message, when, own), "Reply")),
+              entry("Forward", noAnswer ?? (isEncrypted ? later : undefined), () =>
+                write(forwardOf(message, when, files), "Forward"),
+              ),
               { text: "Show as it came", onSelect: () => {}, why: later },
             ]}
           >

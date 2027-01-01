@@ -269,7 +269,8 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
     what a message needs to be sent, what an answer begins with, and the words
     for both (message.ts, EmailForm.tsx)
       from OpenPmsDental/Forms/FormEmailMessageEdit.cs, EmailMessages.cs
-      (CreateReply) and OpenPmsDentalBusiness/Cache/PrefC.cs
+      (CreateReply, FillEmailAddressesForReply, FillCCAddressesForReply,
+      CreateForward) and OpenPmsDentalBusiness/Cache/PrefC.cs
       (GetListShortURLs)
     which images can be attached (images.ts)
       from OpenPmsDental/Logic/EmailAttachL.cs

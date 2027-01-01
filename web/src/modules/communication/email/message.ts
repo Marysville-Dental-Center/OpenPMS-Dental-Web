@@ -2,7 +2,7 @@
 // One e-mail: what it is, what one writes in it, and what of that goes to the API (the window Edit Email Message, FormEmailMessageEdit).
 import type { Schemas } from "../../../api/types";
 import { type Lists, prefOf } from "../../../app/lists";
-import { isAddress, join, simple, split } from "./address";
+import { isAddress, isSame as isSameAddress, join, simple, split } from "./address";
 import { hiddenIn } from "./fill";
 import { readable } from "./text";
 
@@ -135,20 +135,57 @@ export function faultsOf(
   return faults;
 }
 
-// ---- An answer -------------------------------------------------------------------------------------------------------------------------
+// ---- An answer, and sending on ---------------------------------------------------------------------------------------------------------
 
-/** What an answer to a received message begins with. `when`: "01/12/2027 9:05 AM". */
-export function replyTo(message: Message, when: string): Draft {
-  const from = message.FromAddress ?? "";
-  const subject = message.Subject ?? "";
-  const quoted = readable(message)
+/** The signature of a signed message: nothing for people, and it signs that message alone. */
+export const isSignature = ({ DisplayedFileName = "" }: Pick<Schemas["EmailAttach"], "DisplayedFileName">): boolean =>
+  DisplayedFileName.toLowerCase() === "smime.p7s";
+
+const startingWith = (word: string, subject: string) =>
+  subject.trim().toLowerCase().startsWith(word.toLowerCase()) ? subject : `${word} ${subject}`;
+
+/** The text that came, below the place for one's own. `when`: "01/12/2027 9:05 AM". */
+function quoted(message: Message, when: string): string {
+  const lines = readable(message)
     .text.split("\n")
     .map((line) => `>${line}`)
     .join("\n");
-  return {
-    ...emptyDraft,
-    to: split(from),
-    subject: /^\s*re:/i.test(subject) ? subject : `RE: ${subject}`,
-    text: `\n\n\nOn ${when} ${simple(from)} sent:\n${quoted}`,
-  };
+  return `\n\n\nOn ${when} ${simple(message.FromAddress)} sent:\n${lines}`;
 }
+
+/** What an answer to a received message begins with: to who wrote it. */
+export const replyTo = (message: Message, when: string): Draft => ({
+  ...emptyDraft,
+  to: split(message.FromAddress ?? ""),
+  subject: startingWith("RE:", message.Subject ?? ""),
+  text: quoted(message, when),
+});
+
+/**
+ * Who else had the message, without oneself: `own` are the names of the address to which it came. Each stands there once.
+ */
+export function othersOf(message: Message, own: readonly (string | undefined)[]): Pick<Draft, "to" | "cc"> {
+  const known = [...split(message.FromAddress ?? ""), ...own.flatMap((one) => one || [])];
+  const others = (text: string | undefined) =>
+    split(text ?? "").filter((one) => {
+      const isNew = !known.some((other) => isSameAddress(other, one));
+      if (isNew) known.push(one);
+      return isNew;
+    });
+  return { to: others(message.ToAddress), cc: others(message.CcAddress) };
+}
+
+/** The same to everybody who had it. */
+export function replyToAll(message: Message, when: string, own: readonly (string | undefined)[]): Draft {
+  const reply = replyTo(message, when);
+  const { to, cc } = othersOf(message, own);
+  return { ...reply, to: [...reply.to, ...to], cc };
+}
+
+/** Sent on to somebody else, with what was attached. */
+export const forwardOf = (message: Message, when: string, files: readonly Schemas["EmailAttach"][]): Draft => ({
+  ...emptyDraft,
+  subject: startingWith("FWD:", message.Subject ?? ""),
+  text: quoted(message, when),
+  files: sourcesOf(files.filter((one) => !isSignature(one))),
+});

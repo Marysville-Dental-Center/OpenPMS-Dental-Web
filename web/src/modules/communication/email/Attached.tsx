@@ -11,14 +11,13 @@ import { Failed, Loading } from "../../../ui/States";
 import styles from "./email.module.css";
 import { useAddress } from "./ImageChooser";
 import { kindOf } from "./images";
+import { isSignature } from "./message";
 
 type Attach = Schemas["EmailAttach"];
-/** The signature of a signed message: nothing for people. */
-const isForPeople = ({ DisplayedFileName = "" }: Attach) => DisplayedFileName.toLowerCase() !== "smime.p7s";
 
 export function Attached({ files }: { files: readonly Attach[] }) {
   const [open, setOpen] = useState<number | null>(null);
-  const shown = files.filter(isForPeople);
+  const shown = files.filter((one) => !isSignature(one));
   const one = shown.find(({ EmailAttachNum }) => EmailAttachNum === open);
   if (shown.length === 0) return null;
   return (

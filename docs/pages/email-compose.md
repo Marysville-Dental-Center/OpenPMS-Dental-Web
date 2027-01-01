@@ -17,9 +17,12 @@
 `Attach` is a list of either
 
 - **an image of the patient**, `{ name, DocNum }`. The API copies its file; or
-- **a paper that the web server makes**, `{ name, paper: { kind: "TreatmentPlan", TreatPlanNum } }` or `{ name, paper: { kind: "Statement", StatementNum } }`. **This part isn't built.** Once
-  the web server makes such a paper, the panel has it made when it opens, hands it to `uploadEmailAttach`, and attaches it under `name`. Until then it says above the message which
-  one isn't attached, and Send asks whether the message shall go without it.
+- **a paper that the web server makes**, `{ name, paper: { kind: "TreatmentPlan", TreatPlanNum } }` or `{ name, paper: { kind: "Statement", StatementNum } }`. The panel has it made
+  as it opens, gives it to the API (`uploadEmailAttach`), and attaches it under `name`. Nothing is sent or saved before that, and **Show** in its menu shows it. One that fails is named above the
+  message with the reason and **Retry**, and Send asks whether the message shall go without it.
+  - **A statement** is the filed one, else as it is drawn now. That it was sent is for the statement's own panel to save.
+  - **A treatment plan isn't made yet:** the panel says so. Its paper is a sheet, and the web server can only fill a new one from the records, which needn't be what is stored. A plan whose signed
+    copy is kept comes by its `DocNum`. What is made of what stands in one place (`paperOf` in `email/papers.ts`).
 
 ## Writing
 
@@ -56,7 +59,13 @@ kept in the browser, and none of it stands in an address or a title.
 
 ## Reading
 
-State, From, To, CC, BCC, who sent it, the text and the attachments; **Reply** to a received one, with its text below.
+State, From, To, CC, BCC, who sent it, the text and the attachments. A received one can be answered and sent on, from the address to which it came, with its text below:
+
+| | To | Takes along |
+|---|---|---|
+| **Reply** | Who wrote it | |
+| **Reply All**, behind "…" | The same and whoever else stood in To; CC as it was. Each once, and oneself not. Without anybody else the entry says so | |
+| **Forward**, behind "…" | Empty | The attachments, but not the signature of a signed message (`smime.p7s`). Each can be removed |
 
 - **Of a formatted message only the text shows**, and the panel says so. What came from outside is read letter by letter and becomes text: no picture is fetched, no link can be pressed, nothing runs. Where a link leads stands
   behind its words. The web server's rules for the page let no such message show in a frame either.
@@ -71,7 +80,8 @@ State, From, To, CC, BCC, who sent it, the text and the attachments; **Reply** t
 | `createEmailMessage`, `updateEmailMessage`, `setEmailMessageAttachments` | Save, and what was changed in a draft before it is sent | `EmailSend` |
 | `deleteEmailMessage` | **Delete**, after a question | `EmailSend`; for any but a draft also `EmailMessageDelete`, with its limit by the date |
 | `getEmailMessage` (without the message as it came), `listEmailAttaches`, `getEmailAttachFile` | A stored message; again after `emailmessage.*` | `EmailSend` or `ChartModule` |
-| `uploadEmailAttach` | A file from this computer | `EmailSend` |
+| `uploadEmailAttach` | A file from this computer, and a paper | `EmailSend` |
+| The web server's `GET /app/papers/Statements/{StatementNum}` ([Papers](../web-server.md#papers)) | A statement | `AccountModule` or `Billing` |
 | `getImagesToChoose`, `getDocumentThumbnail`, both with `For=Email` | Images of the patient | `EmailSend` |
 | `listEmailContacts` | Addresses of the mailbox | Only for a mailbox that one may read |
 | `getPatient`; `getPatientFamily`; `getPatientReferrals` | Name, address and facts; the family; the referral sources | A module of the patient; `FamilyModule`; as `getPatient` |
@@ -87,10 +97,10 @@ State, From, To, CC, BCC, who sent it, the text and the attachments; **Reply** t
 |---|---|
 | Edit HTML with pictures, links and tables; templates that are formatted; a formatted draft | They come with the editor for formatted text. The entries say so |
 | The look of a formatted message | It would need a frame that the web server allows for it alone |
-| A paper that the web server makes | [How it is opened](#how-it-is-opened) |
+| The paper of a treatment plan, and of any stored sheet | [How it is opened](#how-it-is-opened) |
 | A mount as an attachment | [E1](../parity.md#operations-that-are-missing) |
 | Direct Message, Signed, and opening an encrypted message | They come later. The entries say so |
-| Reply All, Forward, Show as it came | The same |
+| Show as it came, and sending on an encrypted message | The same |
 | Templates and autographs: making and changing them | They belong to Setup |
 | Answering web mail | It goes through the patient portal, not by e-mail |
 
