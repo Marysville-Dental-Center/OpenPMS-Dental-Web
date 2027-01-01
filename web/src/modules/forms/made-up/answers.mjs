@@ -15,6 +15,11 @@ export const looks = [
   "/forms/0?PatNum=912&SheetDefNum=71&ProcNums=7404.7405&AptNum=9102",
 ];
 
+const click = (within, text) => `(() => {
+  const one = [...document.querySelectorAll(${JSON.stringify(within)})].find((it) => it.textContent.trim() === ${JSON.stringify(text)});
+  one?.click();
+  return Boolean(one);
+})()`;
 const inQueue = `/forms/${startNumbers.inQueue}?PatNum=912`;
 export const opened = [
   {
@@ -25,6 +30,24 @@ export const opened = [
         if (!document.querySelector("dialog[open]")) document.querySelector("main button[data-state]")?.click();
         return Boolean(document.querySelector("dialog[open]"));
       })()`,
+    ],
+  },
+  {
+    name: "A form on paper, with Save a copy",
+    address: inQueue,
+    steps: [
+      click("main button", "More"),
+      click("[role=menuitem]", "Create PDF"),
+      `Boolean(document.querySelector("[data-panel] iframe"))`,
+    ],
+  },
+  {
+    name: "A form that goes out by e-mail",
+    address: inQueue,
+    steps: [
+      click("main button", "More"),
+      click("[role=menuitem]", "Email"),
+      `Boolean(document.querySelector("[data-panel] textarea"))`,
     ],
   },
 ];

@@ -287,7 +287,7 @@ export function SheetPaper({
   };
 
   return (
-    <div className={styles.around}>
+    <div className={styles.around} data-scrolls-sideways="">
       <div
         ref={page}
         className={styles.paper}

@@ -184,7 +184,8 @@ const layout = (SheetDefNum, Description, SheetType, fields) => ({
     BypassGlobalLock: "NeverBypass",
     HasMobileLayout: false,
     RevID: 1,
-    AutoCheckSaveImage: false,
+    // A copy in the patient's images with each save.
+    AutoCheckSaveImage: SheetType === "PatientForm",
     AutoCheckSaveImageDocCategory: null,
   },
   fields: fields().map((one, index) => ({ ...one, SheetFieldDefNum: SheetDefNum * 100 + index })),

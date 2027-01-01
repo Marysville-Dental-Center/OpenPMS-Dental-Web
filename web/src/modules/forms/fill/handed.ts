@@ -3,12 +3,15 @@
 // page at that address takes over what the save has answered. It hangs on the memory of this sign-in, for that one moment.
 import type { QueryClient } from "@tanstack/react-query";
 import type { Opened } from "./draft";
+import type { Output } from "./useOutput";
 
 /** For what it was saved a moment ago, when that is still to be done. */
-export type Next = "hand" | null;
+export type Next = "hand" | Output | null;
 export interface Handed {
   opened: Opened;
   next: Next;
+  /** The save has changed it: where its layout wants that, a copy goes to the patient's images. */
+  isCopyDue: boolean;
 }
 
 const moments = new WeakMap<QueryClient, Handed>();

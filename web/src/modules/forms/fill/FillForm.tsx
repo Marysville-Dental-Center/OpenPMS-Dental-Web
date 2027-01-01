@@ -58,14 +58,14 @@ function Form({ PatNum, wanted }: Given & { PatNum: number | null }) {
   return <Whose PatNum={PatNum} wanted={wanted} />;
 }
 
-function GoesOn({ opened, next }: Handed) {
+function GoesOn({ opened, next, isCopyDue }: Handed) {
   const { lists, error, refetch } = useLists(...needed);
   useWhose(opened.head.PatNum, "patient-forms");
   if (error) return <Refused error={error} onRetry={refetch} />;
-  return lists ? <SheetFill start={opened} lists={lists} isMadeHere next={next} /> : <Loading />;
+  return lists ? <SheetFill start={opened} lists={lists} isMadeHere next={next} isCopyDue={isCopyDue} /> : <Loading />;
 }
 
-const needed = ["AutoNotes", "Prefs", "SheetDefs", "Userods"] as const;
+const needed = ["AutoNotes", "Defs", "Prefs", "SheetDefs", "Userods"] as const;
 
 /** Reads something once, and again only when somebody asks for it: what one types on must not change below the hands. */
 function useOnce<T>(load: ((signal: AbortSignal) => Promise<T>) | null) {

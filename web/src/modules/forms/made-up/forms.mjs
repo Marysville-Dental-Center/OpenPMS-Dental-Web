@@ -14,7 +14,7 @@ export const lists = {
       Category: "ImageCats",
       ItemOrder: 90,
       ItemName: "Forms",
-      ItemValue: "F",
+      ItemValue: "FU",
       ItemColor: -1,
       IsHidden: false,
     },

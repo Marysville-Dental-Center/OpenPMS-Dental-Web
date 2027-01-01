@@ -15,6 +15,23 @@ vi.mock("../later", async (original) => ({
   },
 }));
 
+/** With what the e-mail's panel was opened. The panel itself has its own tests. */
+const emails = vi.hoisted(() => [] as unknown[]);
+vi.mock("../../../app/panels", async (original) => {
+  const panels = await original<typeof import("../../../app/panels")>();
+  return {
+    ...panels,
+    useOpenPanel: () => {
+      const open = panels.useOpenPanel();
+      return async (...given: Parameters<typeof open>) => {
+        if (given[0] !== "email-compose") return open(...given);
+        emails.push(given[1]);
+        return true;
+      };
+    },
+  };
+});
+
 giveSizes();
 // What a browser knows by itself.
 document.head.append(Object.assign(document.createElement("style"), { textContent: "[hidden] { display: none }" }));
@@ -70,7 +87,15 @@ const lists: Record<string, unknown[]> = {
     { SheetDefNum: 72, Description: "Registration", SheetType: "PatientForm", BypassGlobalLock: "NeverBypass" },
   ],
   Userods: [{ UserNum: 1, UserName: "Fran Dummy", ProvNum: null }],
+  Defs: [
+    { DefNum: 81, Category: "ImageCats", ItemOrder: 1, ItemName: "Forms", ItemValue: "FU", IsHidden: false },
+    { DefNum: 82, Category: "ImageCats", ItemOrder: 2, ItemName: "Lab slips", ItemValue: "B", IsHidden: false },
+    { DefNum: 83, Category: "ImageCats", ItemOrder: 3, ItemName: "Histories", ItemValue: "", IsHidden: false },
+    { DefNum: 84, Category: "ImageCats", ItemOrder: 4, ItemName: "Old", ItemValue: "U", IsHidden: true },
+  ],
 };
+/** As `lists` has it, but each save that changes the sheet puts a copy into the patient's images. */
+const copied = { AutoCheckSaveImage: true };
 
 interface Asked {
   method: string;
@@ -82,15 +107,23 @@ interface Asked {
 }
 let granted: string[];
 let asked: Asked[];
-let stored: { sheet: ReturnType<typeof sheet>; isSigned: boolean; version: number };
+let stored: {
+  sheet: ReturnType<typeof sheet>;
+  isSigned: boolean;
+  version: number;
+  more: object[];
+  laboratory?: string;
+};
 /** What the next save comes to: lost on the way, or a refusal. */
 let next: ("lost" | [status: number, code: string])[];
+/** The same for whatever else is asked, by its path. */
+let troubles: Record<string, typeof next>;
 const saves = () => asked.filter(({ path }) => path === "/sheets/Save");
 const wasAsked = (path: string) => asked.filter((one) => one.path.startsWith(path)).length;
 
 async function serve(
   address: string,
-  { method = "GET", body, headers }: { method?: string; body?: string; headers?: HeadersInit } = {},
+  { method = "GET", body, headers }: { method?: string; body?: string | FormData; headers?: HeadersInit } = {},
 ) {
   const say = (status: number, answer: unknown, etag?: string) =>
     new Response(answer === undefined ? null : JSON.stringify(answer), {
@@ -100,17 +133,22 @@ async function serve(
   const no = (status: number, code: string) =>
     say(status, { type: "about:blank", title: "It went wrong", status, code });
   const path = address.replace("/api/v1", "");
-  const given = body ? JSON.parse(body) : undefined;
+  const part = body instanceof FormData ? (body.get("Document") as Blob) : null;
+  const given = part ? JSON.parse(await textIn(part)) : body ? JSON.parse(body as string) : undefined;
   const sent = new Headers(headers);
   asked.push({ method, path, body: given, key: sent.get("Idempotency-Key"), match: sent.get("If-Match") });
   const [plain = ""] = path.split("?");
+  const trouble = troubles[plain]?.shift();
+  if (trouble === "lost") throw new TypeError("Failed to fetch");
+  if (trouble) return no(...trouble);
   const whole = (SheetNum: number) =>
     say(
       200,
       {
         Sheet: { ...stored.sheet, SheetNum },
-        Fields: layout().map((one, index) => ({ ...one, SheetFieldNum: index + 1, SheetNum })),
+        Fields: [...layout(), ...stored.more].map((one, index) => ({ ...one, SheetFieldNum: index + 1, SheetNum })),
         Signatures: [{ SheetFieldNum: 9, IsSigned: stored.isSigned, Valid: stored.isSigned || null }],
+        ...(stored.laboratory !== undefined && { LaboratoryEmail: stored.laboratory }),
       },
       `"${stored.version}"`,
     );
@@ -118,7 +156,10 @@ async function serve(
   if (plain === "/auth/me") return say(200, { Permissions: granted.map((PermType) => ({ PermType })) });
   if (plain === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   if (plain === "/patients/Search")
-    return say(200, { Items: [{ PatNum: 912, LName: "Demo", FName: "Ines", PatStatus: "Patient" }], HasMore: false });
+    return say(200, {
+      Items: [{ PatNum: 912, LName: "Demo", FName: "Ines", Email: "ines@example.com", PatStatus: "Patient" }],
+      HasMore: false,
+    });
   if (plain === "/referencedata") {
     const names = new URL(address, "http://x").searchParams.get("Lists")?.split(",") ?? [];
     return say(200, {
@@ -139,18 +180,38 @@ async function serve(
     stored.version += 1;
     return whole(given.SheetNum ?? 31);
   }
-  if (plain.startsWith("/audit/trail")) return say(204, undefined);
+  if (plain.startsWith("/audit/trail") || plain === "/sheets/Log") return say(204, undefined);
+  if (plain.startsWith("/app/papers/Sheets/"))
+    return new Response(new Blob(["%PDF-1.7"]), { headers: { "Content-Type": "application/pdf" } });
+  if (plain === "/documents/Files")
+    return say(200, { PatNum: 912, FileName: `${given.FileKey}.pdf`, FileKey: given.FileKey, Sha256: given.Sha256 });
+  if (plain === "/documents") return say(201, { ...given, DocNum: 61 });
+  if (plain === "/referrals/5") return say(200, { ReferralNum: 5, LName: "Sample", EMail: "doctor@example.com" });
+  if (plain === "/referrals/6") return say(200, { ReferralNum: 6, LName: "Dummy", EMail: "" });
   if (plain === "/app/hand") return say(200, { ...session, CanHandOver: true, InHand: true });
   if (plain === "/app/signout") return say(204, undefined);
   if (plain === "/app/signin") return say(200, { Ways: ["Form"], IsNameTyped: true, Users: [] });
   return no(404, "not_found");
 }
 
+/** jsdom's own Blob has no `text`. */
+const textIn = (blob: Blob) =>
+  new Promise<string>((done) => {
+    const reader = new FileReader();
+    reader.onload = () => done(String(reader.result));
+    reader.readAsText(blob);
+  });
+
 beforeEach(() => {
-  granted = ["AccountModule", "SheetEdit", "SheetDelete"];
+  granted = ["AccountModule", "SheetEdit", "SheetDelete", "EmailSend"];
   asked = [];
   next = [];
-  stored = { sheet: sheet(), isSigned: false, version: 1 };
+  troubles = {};
+  emails.length = 0;
+  stored = { sheet: sheet(), isSigned: false, version: 1, more: [] };
+  Object.assign(lists.SheetDefs?.[0] as object, { AutoCheckSaveImage: false, AutoCheckSaveImageDocCategory: null });
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:made-up");
+  vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-12T17:05:30Z") });
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal(
@@ -169,7 +230,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const press = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+const press = (name: string) =>
+  act(async () => {
+    // The viewer beside the page has a Print of its own.
+    const all = name === "Print" ? within(screen.getByRole("main")) : screen;
+    fireEvent.click(all.getByRole("button", { name }));
+  });
 const choose = async (name: string) => {
   await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: "More" }).at(-1) as Element));
   await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name })));
@@ -475,17 +541,268 @@ test("an examination stays open after Save, and a new one goes on with its numbe
   ]);
 });
 
-test("without the permission one reads; nothing is printed here yet", async () => {
+test("without the permission one reads and prints what is stored", async () => {
   granted = ["AccountModule"];
   await open();
   screen.getByText(/This sheet can only be read/);
   expect(text("City").readOnly).toBe(true);
-  const print = screen.getByRole("button", { name: "Print" });
-  expect(print.getAttribute("aria-disabled")).toBe("true");
-  expect(document.getElementById(print.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
-    "Not here yet: use the Windows app.",
-  );
+  await press("Print");
+  await paper();
   expect(saves()).toEqual([]);
+});
+
+// ---- On paper --------------------------------------------------------------------------------------------------------------------------
+
+const papers = () => asked.filter(({ path }) => path.startsWith("/app/papers/")).map(({ path }) => path);
+const paper = (title = "Patient form") => screen.findByTitle(`${title} on paper`);
+const printed = () => asked.filter(({ path }) => path === "/audit/trail/Printing").map(({ body }) => body);
+
+test("Print saves first, also with something missing, and shows the sheet as it is stored", async () => {
+  await open();
+  await type("Physician", "Dr. Sample");
+  await press("Print");
+  await paper();
+  expect(saves().map(({ body }) => body.RequiredSkipped)).toEqual([true]);
+  expect(papers()).toEqual(["/app/papers/Sheets/7"]);
+  expect(asked.findIndex(({ path }) => path === "/sheets/Save")).toBeLessThan(
+    asked.findIndex(({ path }) => path.startsWith("/app/papers/")),
+  );
+  await waitFor(() => expect(printed()).toEqual([{ Kind: "Sheet", SheetNum: 7, Action: "Previewed" }]));
+  // The page is still there, and what somebody typed in the description is in no title.
+  expect(where()).toBe("/forms/7?PatNum=912");
+  expect(screen.queryByTitle(/Registration/)).toBeNull();
+  await expectNoAxeFaults();
+  // After another change the paper is another one.
+  await type("Physician", "Dr. Dummy");
+  await choose("Create PDF");
+  await waitFor(() => expect(papers()).toHaveLength(2));
+  await paper();
+  expect(screen.getAllByTitle(/on paper/)).toHaveLength(1);
+});
+
+test("an unchanged sheet is printed without a save, and a refused save prints nothing", async () => {
+  await open();
+  await press("Print");
+  await paper();
+  expect(saves()).toEqual([]);
+  next = [[422, "state_invalid"]];
+  await type("Physician", "Dr. Sample");
+  await press("Print");
+  await screen.findByText(/Not saved\. It went wrong/);
+  expect(papers()).toHaveLength(1);
+});
+
+test("a new sheet goes on at its own address, and its paper opens there", async () => {
+  await open("/forms/0?PatNum=912&SheetDefNum=72");
+  await press("Print");
+  await paper();
+  expect(where()).toBe("/forms/31?PatNum=912");
+  expect(saves()).toHaveLength(1);
+  expect(papers()).toEqual(["/app/papers/Sheets/31"]);
+});
+
+test("when the answer of the save is lost, the paper comes with Retry", async () => {
+  next = ["lost"];
+  await open();
+  await type("Physician", "Dr. Sample");
+  await press("Print");
+  await screen.findByText(/The sheet may be saved already/);
+  expect(papers()).toEqual([]);
+  await press("Retry");
+  await paper();
+  expect(new Set(saves().map(({ key }) => key)).size).toBe(1);
+});
+
+test("Create PDF enters that one was created", async () => {
+  await open();
+  await choose("Create PDF");
+  await paper();
+  expect(wasAsked("/sheets/Log")).toBe(0);
+  let name = "";
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    name = this.download;
+  });
+  await press("Save a copy");
+  click.mockRestore();
+  expect(name).toBe("Patient form.pdf");
+  await waitFor(() => expect(wasAsked("/sheets/Log")).toBe(1));
+  expect(asked.find(({ path }) => path === "/sheets/Log")?.body).toEqual({ Kind: "PdfCreated", SheetNum: 7 });
+});
+
+// ---- The copies for the patient's images ------------------------------------------------------------------------------------------------
+
+const filed = () => asked.filter(({ path }) => path === "/documents");
+const layoutWith = (more: object) => Object.assign(lists.SheetDefs?.[0] as object, more);
+
+test("a save that changes the sheet puts a copy into the patient's images, where the layout wants that", async () => {
+  layoutWith(copied);
+  await open();
+  await type("City", "Salem");
+  await press("Save");
+  await waitFor(() => expect(where()).toBe("/patients/912/forms"));
+  const [file] = asked.filter(({ path }) => path === "/documents/Files");
+  expect(file?.body).toMatchObject({ PatNum: 912, Extension: ".pdf", Label: "PatientForm", Origin: "Sheet" });
+  expect(filed().map(({ body }) => body)).toEqual([
+    {
+      PatNum: 912,
+      DocCategory: 81,
+      FileName: `${file?.body.FileKey}.pdf`,
+      Sha256: file?.body.Sha256,
+      ImgType: "Document",
+      Description: "PatientForm{DocNum}",
+      FillDocNum: true,
+      Origin: "Sheet",
+    },
+  ]);
+});
+
+test("the category of the layout goes before the usual one; printing what is unchanged files nothing, nor does the kiosk", async () => {
+  layoutWith({ ...copied, AutoCheckSaveImageDocCategory: 83 });
+  await open();
+  await press("Print");
+  await paper();
+  expect(filed()).toEqual([]);
+  await type("City", "Salem");
+  await press("Print");
+  await waitFor(() => expect(filed().map(({ body }) => body.DocCategory)).toEqual([83]));
+  await type("City", "Bend");
+  await press("To Kiosk");
+  await waitFor(() => expect(where()).toBe("/patients/912/forms"));
+  expect(filed()).toHaveLength(1);
+});
+
+test("a copy whose answer is lost waits for Retry, and is made once", async () => {
+  layoutWith(copied);
+  troubles = { "/documents": ["lost"] };
+  await open();
+  await type("City", "Salem");
+  await press("Save");
+  await screen.findByText(/no answer about its copy/);
+  expect(where()).toBe("/forms/7?PatNum=912");
+  await press("Retry");
+  await waitFor(() => expect(where()).toBe("/patients/912/forms"));
+  const [first, second, ...others] = filed();
+  expect(others).toEqual([]);
+  expect(second).toEqual(first);
+  expect([wasAsked("/documents/Files"), saves().length, papers().length]).toEqual([1, 1, 1]);
+});
+
+test("who goes on without the copy closes the bar", async () => {
+  layoutWith(copied);
+  troubles = { "/documents/Files": [[503, "store_unavailable"]] };
+  await open();
+  await type("City", "Salem");
+  await press("Save");
+  const bar = (await screen.findByText(/no answer about its copy/)).closest("[role=alert]") as HTMLElement;
+  // What is in the copy doesn't change any more.
+  expect(text("City").readOnly).toBe(true);
+  await act(async () => void fireEvent.click(within(bar).getByRole("button", { name: /Close|Dismiss/ })));
+  await waitFor(() => expect(where()).toBe("/patients/912/forms"));
+  expect(filed()).toEqual([]);
+});
+
+test("what a patient has given in is filed when somebody of the staff is back", async () => {
+  layoutWith(copied);
+  await open();
+  await handOver();
+  const city = handed().getByRole("textbox", { name: "City" });
+  await act(async () => void fireEvent.change(city, { target: { value: "Bend" } }));
+  await act(async () => void fireEvent.click(handed().getByRole("button", { name: "Done" })));
+  await waitFor(() => expect(wasAsked("/app/signout")).toBe(1));
+  expect(filed()).toEqual([]);
+  await act(async () => setSession({ ...session, SessionId: "s2" }));
+  localStorage.clear();
+  await act(async () => void window.dispatchEvent(new StorageEvent("storage", { key: null })));
+  await waitFor(() => expect(filed()).toHaveLength(1));
+});
+
+test("a copy that is refused is told, and the page goes on", async () => {
+  layoutWith(copied);
+  troubles = { "/app/papers/Sheets/7": [[422, "paper_picture"]] };
+  await open();
+  await type("City", "Salem");
+  await press("Save");
+  await waitFor(() => expect(where()).toBe("/patients/912/forms"));
+  await screen.findByText(/its copy isn't in the patient's images\. It went wrong/);
+  expect(filed()).toEqual([]);
+});
+
+test("a new examination files its copy from its own address", async () => {
+  layoutWith(copied);
+  stored.sheet = sheet({ SheetType: "ExamSheet" });
+  await open("/forms/0?PatNum=912&SheetDefNum=72");
+  await type("City", "Salem");
+  await press("Save");
+  await waitFor(() => expect(filed()).toHaveLength(1));
+  expect(where()).toBe("/forms/31?PatNum=912");
+  expect(papers()).toEqual(["/app/papers/Sheets/31"]);
+});
+
+test("a lab slip is archived each time that it goes out", async () => {
+  stored.sheet = sheet({ SheetType: "LabSlip" });
+  await open();
+  await press("Print");
+  await paper("Lab slip");
+  await waitFor(() => expect(filed()).toHaveLength(1));
+  await choose("Create PDF");
+  await waitFor(() => expect(filed()).toHaveLength(2));
+  for (const { body } of filed())
+    expect(body).toMatchObject({ DocCategory: 82, Description: "LabSlipArchive{DocNum}" });
+});
+
+// ---- By e-mail --------------------------------------------------------------------------------------------------------------------------
+
+const email = async () => {
+  await choose("Email");
+  await waitFor(() => expect(emails).toHaveLength(1));
+  return emails[0];
+};
+
+test("Email opens a message to the patient, with the sheet as it is stored", async () => {
+  stored.sheet = sheet({ Description: "Registration: 1/2" });
+  await open();
+  await type("City", "Salem");
+  expect(await email()).toEqual({
+    PatNum: 912,
+    Attach: [{ name: "Registration12.pdf", paper: { kind: "Sheet", SheetNum: 7 } }],
+    Subject: "Registration: 1/2",
+    MsgType: "Sheet",
+  });
+  expect(saves()).toHaveLength(1);
+});
+
+test.each([
+  ["lab@example.com", "lab@example.com"],
+  ["", ""],
+])("a lab slip goes to its laboratory: '%s'", async (laboratory, To) => {
+  stored.sheet = sheet({ SheetType: "LabSlip" });
+  stored.laboratory = laboratory;
+  await open();
+  expect(await email()).toMatchObject({ To, Subject: "Registration" });
+  expect(screen.queryByText(/No e-mail address of the laboratory is known/) === null).toBe(To !== "");
+});
+
+test.each([
+  ["with an address", "5", null, "doctor@example.com"],
+  ["without an address", "6", /The referral has no e-mail address/, ""],
+  ["that is gone", "9", /The referral isn't there any more/, ""],
+  ["of which the sheet has no number", "", /doesn't say to whom the patient is referred/, ""],
+])("a referral %s: never the patient's address", async (_, number, words, To) => {
+  stored.sheet = sheet({ SheetType: "ReferralLetter" });
+  stored.more = number ? [field("Parameter", 0, { FieldName: "ReferralNum", FieldValue: number })] : [];
+  await open();
+  expect(await email()).toMatchObject({ PatNum: 912, To, Subject: "RE: Demo, Ines" });
+  if (words) await screen.findByText(words);
+});
+
+test("who may not send e-mail reads which permission is missing", async () => {
+  granted = ["AccountModule", "SheetEdit"];
+  await open();
+  await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: "More" }).at(-1) as Element));
+  const entry = screen.getByRole("menuitem", { name: /^Email/ });
+  expect(entry.getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(entry);
+  expect(emails).toEqual([]);
 });
 
 test("Delete asks first", async () => {

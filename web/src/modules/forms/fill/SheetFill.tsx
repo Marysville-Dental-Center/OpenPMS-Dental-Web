@@ -23,6 +23,7 @@ import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { notYet, whyNotHanded } from "../later";
 import { listOf } from "../reading";
 import { momentText } from "../records";
+import { copiesOf } from "./copies";
 import {
   boxOf,
   type Draft,
@@ -52,6 +53,8 @@ import { SheetCard } from "./SheetCard";
 import { SheetPaper, type Tool } from "./SheetPaper";
 import { SignField } from "./SignField";
 import { type Stored, useSheetSaves } from "./saves";
+import { useCopies } from "./useCopies";
+import { type Output, useOutput } from "./useOutput";
 
 /** So many pictures a patient's page may read (`InHand`). */
 const mostPictures = 20;
@@ -62,13 +65,16 @@ export function SheetFill({
   lists,
   isMadeHere = start.SheetNum === null,
   next = null,
+  isCopyDue = false,
 }: {
   start: Opened;
-  lists: Lists<"AutoNotes" | "Prefs" | "SheetDefs" | "Userods">;
+  lists: Lists<"AutoNotes" | "Defs" | "Prefs" | "SheetDefs" | "Userods">;
   /** Who has just made a sheet here goes on with it, whatever they may do with others. */
   isMadeHere?: boolean;
   /** For what it was saved a moment ago. */
   next?: Next;
+  /** That save has changed it. */
+  isCopyDue?: boolean;
 }) {
   const { history } = useRouter();
   const memory = useQueryClient();
@@ -87,6 +93,8 @@ export function SheetFill({
   /** One more with each save. */
   const [count, setCount] = useState(0);
   const [isLeaving, setLeaving] = useState(false);
+  /** It is saved, and goes once the copies are filed. */
+  const [isClosing, setClosing] = useState(false);
   /** `given`: the patient has pressed Done, and it is saved. */
   const [hand, setHand] = useState<"here" | "given" | null>(null);
   /** The patient gave it back without that. */
@@ -95,6 +103,8 @@ export function SheetFill({
   const saves = useSheetSaves(User.UserNum, notes);
   const remove = useSave("deleteSheet");
   const logs = useSave("logAuditLines");
+  const copies = useCopies();
+  const give = useOutput();
   const text = useRef<{ key: string; at: number | null } | null>(null);
 
   const { sheet, SheetNum } = opened;
@@ -107,13 +117,14 @@ export function SheetFill({
   const about = isLimited ? { day } : {};
   const missing = isMadeHere ? {} : rights.missing("SheetEdit", about);
   const whyNot = blockedText(missing);
-  const isBusy = saves.isSaving || remove.isSaving;
-  const isDoubt = saves.isOpen;
+  const isBusy = saves.isSaving || remove.isSaving || (isClosing && copies.isGoing);
+  /** Retry is first: for the save, or for a copy before the page goes. */
+  const isDoubt = saves.isOpen || (isClosing && copies.isOpen);
   const isShut = whyNot !== undefined || isBusy || isDoubt;
   const isPaperLocked = isShut || isLocked(opened, draft);
   const isExam = sheet.SheetType === "ExamSheet";
   const unsaved = isChanged(opened, draft);
-  useUnsaved(unsaved || isDoubt);
+  useUnsaved(unsaved || isDoubt || copies.isGoing || copies.isOpen);
   /** For what comes back from a panel, which was opened when it may have been another way. */
   const isShutNow = useRef(isPaperLocked);
   isShutNow.current = isPaperLocked;
@@ -224,18 +235,29 @@ export function SheetFill({
     }
     return next;
   };
-  /** After a save that stays here. A sheet that was new goes on at the address with its number. True: with what is still to be done. */
-  const stay = (stored: Stored, then: Next = null): boolean => {
+  /** The copies for the patient's images that are due now. */
+  const fileCopies = (now: Opened, due: { isChanged: boolean; isOutput: boolean }) =>
+    copies.add(now, copiesOf(now, lists, due));
+  /** Print, Create PDF or Email, for what is stored. */
+  const putOut = (what: Output, now: Opened, isChanged: boolean) => {
+    void give(what, now);
+    fileCopies(now, { isChanged, isOutput: true });
+  };
+  /**
+   * After a save that stays here. A sheet that was new goes on at the address with its number: then null, and the page there does what is still
+   * to be done.
+   */
+  const stay = (stored: Stored, then: Next, isCopyDue: boolean): Opened | null => {
     const next = take(stored);
-    if (opened.SheetNum !== null || next.SheetNum === null) return false;
-    handOver(memory, { opened: next, next: then });
+    if (opened.SheetNum !== null || next.SheetNum === null) return next;
+    handOver(memory, { opened: next, next: then, isCopyDue });
     const { PatNum } = next.head;
     const address = `/forms/${next.SheetNum}${PatNum ? `?PatNum=${PatNum}` : ""}`;
     history.replace(address, undefined, { ignoreBlocker: true });
-    return true;
+    return null;
   };
   // It goes once nothing of this page is unsaved any more. What a panel beside it has is still asked about.
-  const isReady = isLeaving && !unsaved && !isDoubt;
+  const isReady = isLeaving && !unsaved && !isDoubt && !copies.isGoing && !copies.isOpen;
   useEffect(() => {
     if (!isReady) return;
     setLeaving(false);
@@ -268,21 +290,38 @@ export function SheetFill({
     const stored = await saves.save(opened, draft, how);
     if (stored) next(stored);
   };
-  const close = (word: string) => (stored: Stored | "same") => {
-    if (stored !== "same") {
-      take(stored);
+  const close =
+    (word: string, hasCopies = true) =>
+    (stored: Stored | "same") => {
+      if (stored === "same") return setLeaving(true);
+      const now = take(stored);
       tell({ kind: "done", text: word });
-    }
-    setLeaving(true);
-  };
+      const due = hasCopies ? copiesOf(now, lists, { isChanged: true, isOutput: false }) : [];
+      if (due.length === 0) return setLeaving(true);
+      setClosing(true);
+      copies.add(now, due, () => {
+        setClosing(false);
+        setLeaving(true);
+      });
+    };
   const save = () =>
     saveThen({}, (stored) => {
       // One goes on with an examination while it is being done.
       if (!isExam) return close("Saved")(stored);
       if (stored === "same") return;
-      stay(stored);
+      const now = stay(stored, null, true);
+      if (now) fileCopies(now, { isChanged: true, isOutput: false });
       tell({ kind: "done", text: "Saved" });
     });
+  /** What is on paper is what is stored, so what was typed is saved first. Something may still be missing. */
+  const output = (what: Output) => {
+    if (!isNew && !unsaved && wrong.size === 0) return putOut(what, opened, false);
+    void saveThen({ RequiredSkipped: true }, (stored) => {
+      if (stored === "same") return putOut(what, opened, false);
+      const now = stay(stored, what, true);
+      if (now) putOut(what, now, true);
+    });
+  };
   // ---- In the patient's hands ----
 
   const handNow = () => {
@@ -294,26 +333,36 @@ export function SheetFill({
   };
   /** What the staff has done so far is saved first: what the patient does comes back as a save of its own, or not at all. */
   const giveAway = (stored: Stored | "same") => {
-    if (stored === "same" || !stay(stored, "hand")) handNow();
+    if (stored === "same" || stay(stored, "hand", false)) handNow();
   };
+  /** What the patient has given in. With that their session ends, and the copies are filed once somebody of the staff has signed in. */
+  const [given, setGiven] = useState<{ opened: Opened; session: string } | null>(null);
+  const giveOver = (stored: Stored) => setGiven({ opened: take(stored), session: session.SessionId });
+  const isStaffBack = given !== null && session.SessionId !== given.session;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when somebody is back
+  useEffect(() => {
+    if (!isStaffBack) return;
+    setGiven(null);
+    fileCopies(given.opened, { isChanged: true, isOutput: false });
+  }, [isStaffBack]);
   const giveIn = async () => {
     if (isBusy) return;
     if (isDoubt) {
       const found = await saves.retry();
       if (!found) return;
-      take(found);
+      giveOver(found);
     } else {
       if (!check({ InKiosk: true })) return;
       // What is still missing then is what the practice signs.
       // When the answer comes only to the staff's Retry.
       after.current = (late) => {
-        if (late !== "same") take(late);
+        if (late !== "same") fileCopies(take(late), { isChanged: true, isOutput: false });
         tell({ kind: "done", text: "Saved" });
       };
       const skips = missingIn(opened, draft) ? { RequiredSkipped: true as const } : {};
       const stored = await saves.save(opened, draft, { InKiosk: true, ...skips });
       if (!stored) return;
-      if (stored !== "same") take(stored);
+      if (stored !== "same") giveOver(stored);
     }
     setHand("given");
   };
@@ -326,12 +375,14 @@ export function SheetFill({
     else setHalfDone(isLeft.current);
   }, [wasGiven, tell]);
 
-  const first = useRef(next);
+  const first = useRef<{ next: Next; isCopyDue: boolean } | null>({ next, isCopyDue });
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the page begins
   useEffect(() => {
     const then = first.current;
     first.current = null;
-    if (then === "hand") handNow();
+    if (then?.next === "hand") handNow();
+    else if (then?.next) putOut(then.next, start, then.isCopyDue);
+    else if (then?.isCopyDue) fileCopies(start, { isChanged: true, isOutput: false });
   }, []);
 
   const erase = async () => {
@@ -396,6 +447,13 @@ export function SheetFill({
         : {};
   const letter = isKeptAsPdf(opened) ? notYet : undefined;
   const whySave = letter ?? whyNot ?? (isDoubt ? "Retry first." : undefined);
+  // Who may not change it may still have it on paper, as long as nothing needs saving.
+  const whyNoPaper = letter ?? (isDoubt ? "Retry first." : isNew || unsaved ? whyNot : undefined);
+  const noEmail = whyNoPaper
+    ? { why: whyNoPaper }
+    : head.PatNum === null
+      ? { why: "It belongs to no patient." }
+      : rights.missing("EmailSend");
   const unlock = () => setDraft((before) => ({ ...before, isUnlocked: true }));
   const onPaper = { why: isPaperLocked ? (whyNot ?? signedText) : undefined };
   const menu: MenuEntries = [
@@ -419,8 +477,8 @@ export function SheetFill({
       onSelect: () => setDraft((before) => ({ ...before, fields: smaller(before.fields) })),
     },
     "line",
-    { text: "Email", why: notYet, onSelect: () => {} },
-    { text: "Create PDF", why: notYet, onSelect: () => {} },
+    { text: "Email", ...noEmail, onSelect: () => output("email") },
+    { text: "Create PDF", why: whyNoPaper, onSelect: () => output("pdf") },
     { text: "Change Pat", why: isNew ? "Save it first." : whySave, onSelect: () => setMoving(true) },
     "line",
     opened.head.IsDeleted
@@ -461,11 +519,13 @@ export function SheetFill({
             <Button
               why={whySave}
               busy={isBusy}
-              onPress={() => void saveThen({ RequiredSkipped: true, ToKiosk: true }, close("The form is in the kiosk"))}
+              onPress={() =>
+                void saveThen({ RequiredSkipped: true, ToKiosk: true }, close("The form is in the kiosk", false))
+              }
             >
               To Kiosk
             </Button>
-            <Button icon="print" why={notYet}>
+            <Button icon="print" why={whyNoPaper} busy={isBusy} onPress={() => output("print")}>
               Print
             </Button>
             {isExam && (
@@ -520,6 +580,11 @@ export function SheetFill({
                   : { onClose: () => saves.say(null) })}
             >
               {saves.message.text}
+            </Bar>
+          )}
+          {copies.isOpen && (
+            <Bar kind="danger" onClose={copies.leave} actions={<Button onPress={copies.retry}>Retry</Button>}>
+              The sheet is saved, but there was no answer about its copy for the patient's images. Retry files it once.
             </Bar>
           )}
           {opened.head.IsDeleted && (

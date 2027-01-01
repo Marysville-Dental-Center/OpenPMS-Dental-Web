@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 .page {
+  container-type: inline-size;
   padding: 0 var(--page-side) var(--space-6);
 }
 
@@ -29,8 +30,8 @@
   min-width: 0;
 }
 
-/* The paper comes first, and the card lies below it, where both would be too narrow */
-@media (max-width: 68.75rem) {
+/* The paper comes first, and the card lies below it, where both would be too narrow, also beside a panel */
+@container (max-width: 65.75rem) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -54,10 +55,18 @@
   container-type: inline-size;
 }
 
+/* Beside a panel it stays as wide as one can still read and press it, and moves sideways in its own place */
+.main .around {
+  --least: 44rem;
+
+  overflow-x: auto;
+}
+
 .paper {
-  --unit: calc(100cqw / var(--wide));
+  --unit: calc(max(100cqw, var(--least, 0rem)) / var(--wide));
 
   position: relative;
+  min-width: var(--least, 0rem);
   overflow: hidden;
   border: 1px solid var(--stroke);
   border-radius: var(--corner);

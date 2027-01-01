@@ -41,7 +41,8 @@ The sheet stands on its paper as the layout has it: every field at its place, as
 | OK | **Save**: saves and goes back to Forms. An examination stays open; **Save & Close** leaves it |
 | To Kiosk | The same |
 | Fill it in the kiosk | **To Kiosk**. **Hand to patient**, on this tablet, isn't here yet, see [below](#in-a-patients-hands) |
-| Print | Not here yet; the button says so. See [Left out](#left-out) |
+| Print, Create PDF, Email | **Print** at the top; **Create PDF** and **Email** behind "…". See [On paper](#on-paper) |
+| Print/Email, which asks for the number of copies and to whom | No button of its own: **Print** and **Email**, one after the other. The browser asks for the copies |
 | Unlock | At the top of a signed sheet |
 | Auto Note, Pen, Eraser Tool, Reduce Font Size, Change Pat, Delete, UnDelete | Behind "…" |
 
@@ -61,6 +62,41 @@ One save for the whole sheet, with only what has changed.
   on once somebody says that it isn't there. A stored one has its version, so the next save asks before it overwrites anything.
 - **Refused:** the page says why, and everything stays.
 - **Leaving** asks when something isn't saved, also in a panel beside the page.
+
+## On paper
+
+**Print, Create PDF and Email save first** what was changed, also where something required is still missing, and then take what is stored. When nothing was changed nothing is
+saved, so whoever may not edit sheets can still print one. A new sheet goes on at its own number, and its paper opens there. When the save is refused or its answer is lost, no
+paper comes; after **Retry** it does.
+
+- **The paper opens beside the page**, in the same viewer as every other ([design.md](../design.md)). The page stays open after Print, as everywhere in the web app. The
+  sheet keeps a width at which it can be read and moves sideways in its own place, and its card goes below it. The title is
+  the kind of sheet and never its description, which people type. **Create PDF** has **Save a copy** too, and that is entered with `logSheetOutput`.
+- **A sheet with a valid signature** may be refused by the web server until the API gives the drawn signature; the viewer shows the web server's words. A sheet that was filed as
+  a PDF shows that PDF.
+- **Email** opens [a new e-mail](email-compose.md) beside the page with the sheet attached. Its name there is the description with letters and digits only.
+
+| Sheet | To | Subject |
+|---|---|---|
+| Lab slip | The laboratory of its lab case | The description |
+| Referral slip, referral letter | The referral it was made for | "RE:" and the patient's name |
+| Any other | The patient | The description |
+
+An address that isn't known stays empty, and the page says why: the sheet doesn't say to whom the patient is referred, the referral is gone, or it has no e-mail address. The
+patient's address never takes its place. A sheet that belongs to no patient can't be e-mailed from here.
+
+**Copies in the patient's images.** They are made by the page after the save, as PDFs with the origin `Sheet`:
+
+| When | Into which category |
+|---|---|
+| Save, Print, Create PDF or Email has changed the sheet, and its layout has "Copy to Imaging when saved" | The one that the layout names, unless it is hidden; else each with the use "Autosave Forms" (U). Without any such category there is no copy |
+| A lab slip is printed, made a PDF or e-mailed, changed or not. With Email as soon as the e-mail opens | Each with the use for lab slips (B) |
+
+- To Kiosk makes none. What a patient gave in on a tablet is copied once somebody of the staff has signed in on it again.
+- **Refused:** the page says so and goes on, as the sheet itself is saved.
+- **No answer came:** a bar says so, and **Retry** sends the very same again, so no second copy comes of it. Save waits for that before it goes back to Forms; closing the bar goes
+  on without the copy.
+- A sheet that was filed as a PDF gets none.
 
 ## In a patient's hands
 
@@ -89,6 +125,11 @@ the paper and nothing else of Open PMS ([design.md](../design.md#3-sign-in-and-s
 | `deleteSheet` | **Delete**, after a question | `SheetDelete` |
 | `getPracticeFile`, `getDocumentFile` | Pictures of the layout and of the patient; kept nowhere | As the sheet |
 | `logAuditLines` | From which sheet it was copied | Anybody |
+| `/app/papers/Sheets/{SheetNum}` of [the web server](../web-server.md) | The paper, for the viewer, the e-mail and the copies | As the sheet |
+| `logPrinting` | That the paper was shown or printed | Anybody |
+| `logSheetOutput` | That a PDF was created | Anybody |
+| `getReferral`, `searchPatients` | The address and the subject of an e-mail about a referral | The referral's; the patient's |
+| `uploadDocumentFile`, `createDocument`, `discardDocumentFile` | The copies in the patient's images | `SheetEdit`, or the patient |
 
 Without `SheetEdit` a sheet can be read, and the page names what is missing.
 
@@ -100,8 +141,7 @@ Without `SheetEdit` a sheet can be read, and the page names what is missing.
 |---|---|
 | eForms | Not here yet; the Windows app fills them |
 | Hand to patient | [In a patient's hands](#in-a-patients-hands) |
-| Print, Email, Create PDF, and the copy in the patient's images | They need a PDF of the sheet as it is stored and signed, which the web server is to make. `fillSheet` fills a new one from the records and can't take its place. The button and the entries say so |
-| A new referral letter with a tooth chart or a table of procedures | The Windows app keeps it as a PDF. Its Save says so |
+| A new referral letter with a tooth chart or a table of procedures | The Windows app keeps it as a PDF. Its Save, Print, Create PDF and Email say so |
 | Tooth charts, mounts, and tables other than those of procedures | Their place on the paper says so. They stay as they are when the sheet is saved |
 | Changing, adding, turning or cutting an image of the patient | It comes with [Imaging](images.md) |
 | Choosing another layout at Pre-Fill | On purpose for now: it fills the same layout |

@@ -388,6 +388,14 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
     what a save sends, and that somebody else may sign
       from SheetSaves.cs and SheetSignatureSigners.cs, the fork's own part,
       AGPL-3.0-or-later
+  web/src/modules/forms/fill/useOutput.tsx and copies.ts
+    to whom a sheet is e-mailed, the subject and the name of its attachment, and
+    which copies go to the images of the patient
+      from OpenPmsDental/Forms/FormSheetFillEdit.cs
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+    when such a copy is due
+      from FormSheetFillEdit.AutoSaveImages.cs, the fork's own part,
+      AGPL-3.0-or-later
   web/src/modules/forms/layouts.ts and records.ts
     which layouts are offered, which of them ask for procedures or an
     appointment (layouts.ts), and how a surface is written (records.ts)

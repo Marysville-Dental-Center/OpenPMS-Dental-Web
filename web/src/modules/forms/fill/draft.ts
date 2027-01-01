@@ -49,6 +49,8 @@ export interface Opened {
   pictures: PicturesOf | null;
   /** The sheet that this one was copied from. */
   from: { SheetNum: number; IsPreFill: boolean } | null;
+  /** Of a lab slip: the address of its laboratory. Empty when there is none. */
+  laboratoryEmail: string;
 }
 
 export interface Draft {
@@ -93,7 +95,8 @@ function shown(all: readonly Schemas["SheetField"][], autoNotes: AutoNotes) {
 const sized = (fields: readonly Field[], sheet: Sheet): readonly Field[] =>
   fields.map((one) => (isText(one) && !one.FontSize ? { ...one, FontSize: sheet.FontSize || 10 } : one));
 
-export function openedOf({ Sheet, Fields, Signatures, Grids }: Whole, etag: string | null, notes: AutoNotes): Opened {
+export function openedOf(whole: Whole, etag: string | null, notes: AutoNotes): Opened {
+  const { Sheet, Fields, Signatures, Grids } = whole;
   const { stored, fields } = shown(Fields, notes);
   const SheetNum = Sheet.SheetNum ?? null;
   return {
@@ -112,6 +115,7 @@ export function openedOf({ Sheet, Fields, Signatures, Grids }: Whole, etag: stri
     grids: Grids ?? [],
     pictures: SheetNum === null ? null : { SheetNum },
     from: null,
+    laboratoryEmail: whole.LaboratoryEmail ?? "",
   };
 }
 
@@ -129,6 +133,7 @@ export function newSheet({ Sheet, Fields, Grids }: Schemas["SheetFilled"], notes
     grids: Grids,
     pictures: SheetDefNum && PatNum ? { SheetDefNum, PatNum } : null,
     from: null,
+    laboratoryEmail: "",
   };
 }
 

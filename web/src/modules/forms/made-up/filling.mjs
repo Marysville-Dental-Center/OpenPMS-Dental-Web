@@ -93,6 +93,8 @@ export function fillingAnswers({ sheets, keep, gridsOf, lastInQueue, tell }, ref
   return async (asked) => {
     const [, number, rest] = /^\/sheets\/(\d+)(\/Whole)?$/.exec(asked.path) ?? [];
     if (asked.name === "POST /sheets/Save") return save(asked);
+    // That a PDF was made of one.
+    if (asked.name === "POST /sheets/Log") return { body: {} };
     if (!number) return undefined;
     const one = find(Number(number));
     if (asked.method === "GET") return rest ? wholeOf(one) : { body: one.Sheet, etag: etagOf(one) };
