@@ -62,6 +62,7 @@ export function SendText({
   const rights = useRights();
   const blocked = rights.missing("TextMessageSend");
   const isBlocked = Boolean(blocked.needs || blocked.why);
+  const noContacts = rights.missing("CommContacts");
   const ask = useAsk();
   const tell = useTell();
   const { save, isSaving } = useSave("sendCommText", { hasOwnRule: true });
@@ -186,11 +187,25 @@ export function SendText({
           {contact ? to : [to, patient.phone].filter(Boolean).join(", ")}
         </p>
       )}
-      {contact && (
-        <p>
-          <Link to={`/crm?contact=${contact.ContactNum}`}>Open contact</Link>
-        </p>
-      )}
+      <div className={styles.links}>
+        {noContacts.needs || noContacts.why ? (
+          // Whether there is a contact isn't known without the permission either.
+          <>
+            <Button kind="link" {...noContacts}>
+              Open contact
+            </Button>
+            <Button kind="link" {...noContacts}>
+              Text another person
+            </Button>
+          </>
+        ) : (
+          <>
+            {contact && <Link to={`/crm?contact=${contact.ContactNum}`}>Open contact</Link>}
+            {/* "Another Person" of the window: a text belongs to a contact, and the CRM makes one of a number. */}
+            <Link to="/crm?tab=All">Text another person</Link>
+          </>
+        )}
+      </div>
       {stop ? (
         <Bar kind="info">{stop}</Bar>
       ) : (

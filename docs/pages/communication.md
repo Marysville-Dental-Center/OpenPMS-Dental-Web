@@ -27,6 +27,7 @@ was sent. A text of today whose outcome nobody knows is told before one writes.
 
 **Send a text** goes to the contact of the CRM that is linked to the patient, as in the window; with several one chooses, and the notes are those of the chosen one. Without one it goes to the mobile number of the chart.
 **Template** has the practice's templates for texts. The API fills one in for the patient (`previewWorkflowTemplate`), and it stands below what was written already, to be read and changed before it is sent. **Open contact** leads to the contact's page in the CRM.
+**Text another person** leads to the CRM's contacts, where one searches for the number, or adds it, and texts from its page. Without `CommContacts` both stay and name the permission. So each text stands with whom it went to; one from the window to another person left no entry.
 **Contact** has the numbers, the address for e-mail, the way the patient prefers, the language, and the note to address and phone in red.
 
 ## Sending

@@ -1,3 +1,9 @@
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
 /* The list beside what one writes; by the room that the page has, which a panel beside it makes smaller */
 .page {
   container-type: inline-size;

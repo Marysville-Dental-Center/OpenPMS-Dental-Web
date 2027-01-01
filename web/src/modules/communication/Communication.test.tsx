@@ -326,6 +326,24 @@ test("a template comes filled in for the patient, below what was written; the co
   await screen.findByText(/^The template couldn't be filled in\./);
   expect(field.value).toBe("Hello\nInes, we run late.");
   expect(screen.getByRole("link", { name: "Open contact" }).getAttribute("href")).toBe("/crm?contact=301");
+  expect(screen.getByRole("link", { name: "Text another person" }).getAttribute("href")).toBe("/crm?tab=All");
+  await expectNoAxeFaults();
+});
+
+test("without the right to contacts both ways to the CRM stay, and name the permission", async () => {
+  granted = everything.filter((one) => one !== "CommContacts");
+  await open();
+  await write("Hello");
+  for (const name of ["Open contact", "Text another person"]) {
+    const way = screen.getByRole("button", { name });
+    expect(way.getAttribute("aria-disabled")).toBe("true");
+    expect(document.getElementById(way.getAttribute("aria-describedby") ?? "")?.textContent).toMatch(
+      /^You need the permission ".+"\.$/,
+    );
+    fireEvent.click(way);
+  }
+  expect(location.pathname).toBe("/patients/912/communication");
+  expect(screen.queryByRole("link", { name: "Text another person" })).toBeNull();
   await expectNoAxeFaults();
 });
 
