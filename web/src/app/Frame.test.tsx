@@ -135,8 +135,10 @@ test("the patient stays from tab to tab, and is one click or key away on other p
 test("Select Patient: typing, arrows and Enter; the module stays", async () => {
   await start();
   key("p", { ctrlKey: true });
-  const panel = await screen.findByRole("complementary", { name: "Select Patient" });
-  fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "samp" } });
+  // The first time its code has to come.
+  const field = await screen.findByRole("searchbox", {}, { timeout: 10_000 });
+  const panel = screen.getByRole("complementary", { name: "Select Patient" });
+  fireEvent.change(field, { target: { value: "samp" } });
   await within(panel).findByText("2 found");
   await expectNoAxeFaults();
   key("ArrowDown");
@@ -151,7 +153,7 @@ test("Enter never opens somebody from a list that is older than what is typed", 
   await start();
   key("p", { ctrlKey: true });
   const panel = await screen.findByRole("complementary", { name: "Select Patient" });
-  const field = within(panel).getByRole("searchbox");
+  const field = await within(panel).findByRole("searchbox");
   fireEvent.change(field, { target: { value: "samp" } });
   await within(panel).findByText("2 found");
   fireEvent.change(field, { target: { value: "sampl" } });
@@ -165,7 +167,7 @@ test("a patient of a clinic without the right can't be chosen, and the page says
   await start();
   key("p", { ctrlKey: true });
   const panel = await screen.findByRole("complementary", { name: "Select Patient" });
-  fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "exam" } });
+  fireEvent.change(await within(panel).findByRole("searchbox"), { target: { value: "exam" } });
   await within(panel).findByText(/you are not authorized for/);
   key("Enter");
   expect(location.pathname).toBe("/patients/912/account");
@@ -175,7 +177,7 @@ test("somebody who isn't found is added with what was typed, and nothing of it i
   await start();
   key("p", { ctrlKey: true });
   const panel = await screen.findByRole("complementary", { name: "Select Patient" });
-  fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "trial, mona" } });
+  fireEvent.change(await within(panel).findByRole("searchbox"), { target: { value: "trial, mona" } });
   const add = within(panel).getByRole("button", { name: "Add Pt" });
   await waitFor(() => expect(add.getAttribute("aria-disabled")).toBeNull());
   await act(async () => void fireEvent.click(add));
@@ -223,7 +225,7 @@ test("the old menus Setup, Lists and Tools are one page with a search, which say
 test("locking covers the page and ends the session; the same person finds everything as it was", async () => {
   await start();
   key("p", { ctrlKey: true });
-  const field = within(await screen.findByRole("complementary")).getByRole("searchbox");
+  const field = await within(await screen.findByRole("complementary")).findByRole("searchbox");
   fireEvent.change(field, { target: { value: "half a na" } });
   key("l", { ctrlKey: true, altKey: true });
   const cover = await screen.findByRole("dialog", { name: "Sign in" });
@@ -284,7 +286,7 @@ test("nothing about anybody is kept in the browser or stands in an address or ti
   await start();
   key("p", { ctrlKey: true });
   const panel = await screen.findByRole("complementary", { name: "Select Patient" });
-  fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "samp" } });
+  fireEvent.change(await within(panel).findByRole("searchbox"), { target: { value: "samp" } });
   await within(panel).findByText("2 found");
   expect(localStorage.length + sessionStorage.length).toBe(0);
   expect(asked.every(({ name }) => !/samp/i.test(name))).toBe(true);

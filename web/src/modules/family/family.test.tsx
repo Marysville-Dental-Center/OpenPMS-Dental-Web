@@ -174,8 +174,10 @@ test("one selects a patient, reads, goes to a member of the family and back", as
   open("/patients/913/family");
   await card("Recall");
   fireEvent.keyDown(document.body, { key: "p", ctrlKey: true });
-  const panel = await screen.findByRole("complementary", { name: "Select Patient" });
-  fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "samp" } });
+  // The first time its code has to come.
+  const field = await screen.findByRole("searchbox", {}, { timeout: 10_000 });
+  const panel = screen.getByRole("complementary", { name: "Select Patient" });
+  fireEvent.change(field, { target: { value: "samp" } });
   fireEvent.doubleClick(await within(panel).findByRole("gridcell", { name: "Anna" }));
   await waitFor(() => expect(window.location.pathname).toBe("/patients/912/family"));
   expect(await screen.findByText("Prefers mornings")).toBeTruthy();

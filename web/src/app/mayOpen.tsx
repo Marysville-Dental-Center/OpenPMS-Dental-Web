@@ -6,11 +6,11 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { ask as read } from "../api/client";
 import { Button } from "../ui/Button";
 import { Empty, Loading } from "../ui/States";
-import { wordsFor } from "./form";
 import styles from "./mayOpen.module.css";
 import { NotRead } from "./NotRead";
 import { useTell } from "./notice";
 import { notOpen, usePatient, usePatients } from "./patient";
+import { wordsFor } from "./problems";
 import { useShownWhose } from "./whose";
 
 interface Gate {

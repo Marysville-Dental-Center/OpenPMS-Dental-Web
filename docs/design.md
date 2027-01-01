@@ -634,7 +634,8 @@ measurement confirms or corrects them.
 
 - One request per screen; unchanged answers come back as 304 without content.
 - Program files have a mark of their content in the name and are kept by the browser for a year. They hold no patient data.
-- First load at most 250 KB compressed for the frame, 200 KB for a module. The build fails above it (`web/tools/size.mjs`).
+- First load at most 250 KB compressed for the frame, 200 KB for a module. The build fails above it (`web/tools/size.mjs`). It names the ten largest
+  parts of the frame. What only some pages need comes with them, and a panel that any page may open comes a moment after the first page, as Select Patient does.
 - Pointing at a day in the calendar for a moment starts loading it. Patients are not loaded ahead: opening a patient is written in the audit
   trail, and a line there must mean that somebody opened the patient.
 - Lists draw only the rows in view.

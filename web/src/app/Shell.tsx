@@ -36,7 +36,7 @@ import {
   placeAt,
 } from "./places";
 import { Search } from "./Search";
-import { SelectPatient } from "./SelectPatient";
+import { loadSelectPatient, SelectPatient } from "./SelectPatient";
 import styles from "./Shell.module.css";
 import { useSession } from "./session";
 import { useBelowTitle } from "./useBelowTitle";
@@ -261,6 +261,10 @@ export function Shell() {
     else if (ofPatient) selectPatient();
     else selectPatient((chosen) => router.history.push(openingOf(chosen)));
   };
+  useEffect(() => {
+    const soon = setTimeout(loadSelectPatient, 1500);
+    return () => clearTimeout(soon);
+  }, []);
   const help = () => void open(<KeysPanel />, { name: "keys" });
 
   useKeys(

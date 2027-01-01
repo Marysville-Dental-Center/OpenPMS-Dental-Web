@@ -121,3 +121,9 @@ export function troubleOf(error: unknown): Trouble {
   const words = known[error.code] ?? { title: problem.title, text: problem.detail ?? "" };
   return { ...words, request, isAway: error.code.startsWith("api_") };
 }
+
+/** In one sentence or two, for a line beside what was tried. */
+export function wordsFor(error: unknown): string {
+  const { title, text } = troubleOf(error);
+  return [title, text].filter(Boolean).join(". ").replace(/\.\. /, ". ");
+}

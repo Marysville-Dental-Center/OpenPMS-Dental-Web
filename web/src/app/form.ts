@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { ApiError } from "../api/client";
 import type { Operations } from "../api/types";
 import { useUnsaved } from "./panel";
-import { troubleOf } from "./problems";
+import { wordsFor } from "./problems";
 import { isInDoubt, type Saved } from "./saving";
+
+export { wordsFor };
 
 export type AnySaved = Saved<keyof Operations>;
 const keysOf = <F extends object>(fields: F) => Object.keys(fields) as (keyof F)[];
@@ -22,11 +24,6 @@ export function merged<F extends object>(before: F, mine: F, theirs: F): { mine:
   const isSame = (field: keyof F, other: F) => JSON.stringify(theirs[field]) === JSON.stringify(other[field]);
   const clashes = keysOf(mine).filter((field) => field in own && !isSame(field, before) && !isSame(field, mine));
   return { mine: { ...theirs, ...own }, clashes };
-}
-
-export function wordsFor(error: unknown): string {
-  const { title, text } = troubleOf(error);
-  return [title, text].filter(Boolean).join(". ").replace(/\.\. /, ". ");
 }
 
 export interface Stored<F> {
