@@ -51,6 +51,20 @@ export const headChoices: readonly {
   },
 ];
 
+/** The families that came along: with a whole super family each of its families, else the chosen one. */
+export const joinedOf = (
+  family: Schemas["PatientFamily"],
+  what: "MoveAll" | "Disband" | null,
+): readonly { Guarantor: number; name: string }[] => {
+  const { Guarantor, Members, SuperFamilyGuarantors = [] } = family;
+  const own = Members.find((one) => one.PatNum === Guarantor) ?? {};
+  const heads = what === "MoveAll" ? SuperFamilyGuarantors.filter((one) => one.PatNum !== Guarantor) : [];
+  return [
+    { Guarantor, name: nameFL(own) },
+    ...heads.flatMap((one) => (one.PatNum ? [{ Guarantor: one.PatNum, name: nameFL(one) }] : [])),
+  ];
+};
+
 /** "Appointments, Images: 3": only some are counted, and the API says them as they are. */
 export function inUseText({ problem }: ApiError): string {
   const kinds = (problem.Kinds ?? []).map(({ Kind, Count }) =>

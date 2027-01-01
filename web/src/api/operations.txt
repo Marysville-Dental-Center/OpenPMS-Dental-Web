@@ -13,6 +13,7 @@ adjustSupplyStock
 adoptPatientFiles
 applyProcedureCodeImport
 addPatientInsurance
+addSuperFamilyInsurance
 addToSuperFamily
 applyRecallTypeInterval
 archiveTaskList

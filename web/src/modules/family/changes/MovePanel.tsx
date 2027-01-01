@@ -14,7 +14,8 @@ import { nameFL } from "../words";
 import { ActPanel } from "./ActPanel";
 import { ChooseFamily, useChosenFamily } from "./ChooseFamily";
 import { familyName, moveFacts, moveFault, type Way } from "./changes";
-import { NotAddedYet } from "./SuperFamilyPanel";
+import { SuperInsurance } from "./SuperInsurance";
+import { useOffer } from "./useOffer";
 
 const collections =
   "The guarantor of this family has been sent to TSI for a past due balance. Moving a family member could change the balance and result in a charge by TSI. We recommend canceling TSI professional collection before moving a family member.";
@@ -36,7 +37,8 @@ function Form({ answer, lists, onScreen, onClose, of }: Given & { of: number }) 
   const move = useSave("movePatient");
   const ask = useAsk();
   const tell = useTell();
-  useUnsaved(chosen.PatNum !== null);
+  const { offer, offerThen } = useOffer(lists, onClose);
+  useUnsaved(chosen.PatNum !== null && !move.isSaving && !offer);
 
   const isNew = way === "new";
   const same = isNew ? undefined : moveFault(Family, chosen.family);
@@ -59,9 +61,11 @@ function Form({ answer, lists, onScreen, onClose, of }: Given & { of: number }) 
     }
     if (!moved.ok) return setFault(faultText(moved.error));
     const where = isNew ? "a family of their own" : chosen.family ? familyName(chosen.family) : "the other family";
-    onClose();
     tell({ kind: "done", text: `${name} is in ${where} now.` });
+    // The super family stays with who begins a new family in it.
+    await offerThen(isNew ? Family.SuperFamily : null, [{ Guarantor: of, name }]);
   };
+  if (offer) return <SuperInsurance {...{ offer, onScreen, onClose }} />;
   return (
     <ActPanel
       title={`Move ${name} to another family`}
@@ -93,7 +97,6 @@ function Form({ answer, lists, onScreen, onClose, of }: Given & { of: number }) 
       <Section title="What happens">
         <Facts facts={moveFacts(isGuarantor, way)} />
       </Section>
-      {isNew && Family.SuperFamily && <NotAddedYet lists={lists} />}
     </ActPanel>
   );
 }

@@ -7,6 +7,7 @@ import {
   familyName,
   headsAnother,
   inUseText,
+  joinedOf,
   joinFault,
   moveFacts,
   moveFault,
@@ -129,4 +130,12 @@ test("a family has the name of its guarantor", () => {
   expect(familyName({ Guarantor: 1, Members: [{ PatNum: 2 }, { PatNum: 1, FName: "Jon", LName: "Demo" }] })).toBe(
     "the family of Jon Demo",
   );
+});
+
+test("with a whole super family each of its families came along, else the chosen one", () => {
+  const Members = [{ PatNum: 1, FName: "Eve", LName: "Example" }];
+  const SuperFamilyGuarantors = [...Members, { PatNum: 7, FName: "Dan", LName: "Pattern" }];
+  const family = { Guarantor: 1, Members, SuperFamilyGuarantors } as never;
+  expect(joinedOf(family, "MoveAll").map((one) => one.Guarantor)).toEqual([1, 7]);
+  expect(joinedOf(family, "Disband")).toEqual([{ Guarantor: 1, name: "Eve Example" }]);
 });

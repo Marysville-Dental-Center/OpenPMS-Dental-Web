@@ -8,11 +8,12 @@ import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { FamilyPanel, faultText, type Given, type OfPatient, Options } from "../insurance/FamilyPanel";
-import type { Lists } from "../lists";
 import { nameFL } from "../words";
 import { ActPanel } from "./ActPanel";
 import { ChooseFamily, useChosenFamily } from "./ChooseFamily";
-import { familyName, headChoices, headsAnother, joinFault } from "./changes";
+import { familyName, headChoices, headsAnother, joinedOf, joinFault } from "./changes";
+import { SuperInsurance } from "./SuperInsurance";
+import { useOffer } from "./useOffer";
 
 type What = NonNullable<Operations["addToSuperFamily"]["Body"]["WhenHeadOfAnother"]>;
 const title = "Add to the super family";
@@ -32,13 +33,16 @@ function Form({ answer, lists, onScreen, onClose }: Given) {
   const [fault, setFault] = useState<string | null>(null);
   const add = useSave("addToSuperFamily");
   const tell = useTell();
-  useUnsaved(chosen.PatNum !== null);
+  const { offer, offerThen } = useOffer(lists, onClose);
+  useUnsaved(chosen.PatNum !== null && !add.isSaving && !offer);
 
   const head = family?.Members.find((one) => one.PatNum === family.Guarantor);
   const mustSay = isHead || (family !== undefined && headsAnother(family));
   const already = joinFault(answer.Family, family);
   const act = async () => {
     if (chosen.PatNum === null) return setFault("Please select a patient first.");
+    // Nothing is decided before the chosen family is there: who comes along can only be seen before they join.
+    if (!family) return setFault("The chosen family is still being read. Please try again in a moment.");
     if (already) return setFault(already);
     if (mustSay && !what) return setFault("Please choose what happens to the other super family.");
     const added = await add.save(
@@ -49,13 +53,14 @@ function Form({ answer, lists, onScreen, onClose }: Given) {
       { screens: [onScreen.screen] },
     );
     if (added.ok) {
-      onClose();
-      const who = family ? familyName(family) : "the family";
-      return tell({ kind: "done", text: `${who.charAt(0).toUpperCase()}${who.slice(1)} is in this super family now.` });
+      const who = familyName(family);
+      tell({ kind: "done", text: `${who.charAt(0).toUpperCase()}${who.slice(1)} is in this super family now.` });
+      return offerThen(answer.Family.SuperFamily, joinedOf(family, what));
     }
     if (added.error instanceof ApiError && added.error.code === "heads_super_family") return setHead(true);
     setFault(faultText(added.error));
   };
+  if (offer) return <SuperInsurance {...{ offer, onScreen, onClose }} />;
   return (
     <ActPanel title={title} word="Add" isBusy={add.isSaving} fault={fault} onAct={() => void act()} onClose={onClose}>
       <ChooseFamily
@@ -82,16 +87,6 @@ function Form({ answer, lists, onScreen, onClose }: Given) {
           />
         </>
       )}
-      <NotAddedYet lists={lists} />
     </ActPanel>
   );
 }
-
-/** Where the practice wants to be asked about the insurance of the super family's head. */
-export const NotAddedYet = ({ lists }: { lists: Lists }) =>
-  lists.isOn("SuperFamNewPatAddIns") && (
-    <Bar kind="info">
-      The super family guarantor's primary insurance plan isn't added to these patients from here yet. Add it in the
-      Windows app.
-    </Bar>
-  );

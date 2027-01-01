@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The changes of a family from its page: guarantor, delete, move, super family, clones, and what each asks before.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { Frame } from "../../../app/Frame";
@@ -293,4 +293,79 @@ test("breaking the original's clones says that all links go", async () => {
   await act("More for clones", /Break/);
   expect(await answer("Break the clones?", "Break")).toContain("all clone links");
   expect(await screen.findByText("This patient has no clones any more.")).toBeTruthy();
+});
+
+/** Anna Sample heads the super family and has a plan of her own; the practice wants to be asked about it. */
+const withOffer = async (needing: number[]) => {
+  const { Prefs } = rows;
+  rows.Prefs = [...(Prefs ?? []), { PrefName: "SuperFamNewPatAddIns", ValueString: "1" }] as typeof Prefs;
+  onTestFinished(() => {
+    rows.Prefs = Prefs;
+  });
+  more.Family = { Guarantor: 912, SuperFamily: 912, Members: familyOf().Family.Members };
+  await open();
+  others["GET /patplans/Summary"] = (say) =>
+    say(200, {
+      PatNum: 912,
+      Items: [
+        {
+          PatPlan: { PatPlanNum: 1, PatNum: 912 },
+          InsSub: { InsSubNum: 3, Subscriber: 912 },
+          InsPlan: { PlanNum: 5, GroupName: "Sample PPO" },
+          Carrier: null,
+          SubscriberName: "Anna Sample",
+        },
+      ],
+    });
+  others["POST /patients/440/AddToSuperFamily"] = (say) => say(200, other);
+  others["POST /patplans/AddSuperFamilyPlan"] = (say) =>
+    say(200, {
+      Added: [440, 441].map((PatNum) => ({ PatNum, PatPlanNum: PatNum * 10, InsSubNum: PatNum * 10 + 1 })),
+      PatNumsNeedingID: needing,
+    });
+  others["GET /insplans/5/Edit"] = (say) => say(200, { Plan: { PlanNum: 5 } });
+  others["POST /insplans/Save"] = (say) => say(200, { Edit: {}, Written: "None", PatNumsRecomputed: [], Warnings: [] });
+  fireEvent.click((await card("Super family")).getByRole("button", { name: "Add" }));
+  await chooseCarla("Family to add");
+  await screen.findByText(/Finn Model/);
+  fireEvent.click(buttonOfPanel("Add"));
+  expect(await screen.findByText("Sample PPO of Anna Sample")).toBeTruthy();
+};
+
+test("who joins is offered the plan of the super family's head, and who has an ID is done", async () => {
+  await withOffer([]);
+  await expectNoAxeFaults();
+  fireEvent.click(buttonOfPanel("Add the plan"));
+  expect(await screen.findByText("The plan was added to 2 patients.")).toBeTruthy();
+  expect(sent("POST /patplans/AddSuperFamilyPlan").map((one) => one.body)).toEqual([{ Guarantor: 440 }]);
+});
+
+test("the IDs that are missing are asked for, and who gets none loses the plan again", async () => {
+  await withOffer([440, 441]);
+  fireEvent.click(buttonOfPanel("Add the plan"));
+  const carlas = await screen.findByLabelText("Subscriber ID of Carla Model");
+  await expectNoAxeFaults();
+  fireEvent.click(buttonOfPanel("Save"));
+  expect(await alert()).toContain("at least one");
+  fireEvent.change(carlas, { target: { value: "SI-7" } });
+  fireEvent.click(buttonOfPanel("Save"));
+  expect(await screen.findByText("The plan was added.")).toBeTruthy();
+  expect(sent("POST /insplans/Save").map((one) => one.body)).toEqual([
+    expect.objectContaining({
+      PlanNum: 5,
+      PatPlanNum: 4400,
+      IsNewPatPlan: true,
+      CoverageLogged: true,
+      InsSub: { SubscriberID: "SI-7" },
+    }),
+  ]);
+  await waitFor(() => expect(sent("POST /patplans/4410/CancelNew").map((one) => one.body)).toEqual([{ IsNewPlan: false }]));
+  expect(sent("POST /patplans/4400/CancelNew")).toEqual([]);
+});
+
+test("No adds nothing", async () => {
+  await withOffer([]);
+  fireEvent.click(buttonOfPanel("No"));
+  await waitFor(() => expect(screen.queryByText("Sample PPO of Anna Sample")).toBeNull());
+  expect(sent("POST /patplans/AddSuperFamilyPlan")).toEqual([]);
 });

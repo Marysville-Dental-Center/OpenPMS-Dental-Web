@@ -1496,6 +1496,7 @@ export interface Schemas {
   SupplyUsageReport: { Items: Array<Schemas["SupplyUsageReportRow"]>; Count: number; Next: Schemas["NextLink"]; CostTotal: number };
   SupplyUsageReportRow: { SupplyNum: number; Descript: string; CatalogNumber: string; QtyUsed: number; Cost: number; CodeNum: number | null; ProcCode: string | null; CodeDescript: string | null; CountProcs: number | null };
   SystemBackupStatus: { State: "NotSetUp" | "Unknown" | "Failed" | "Late" | "Good"; CanStart: boolean; RecentEnoughHours: number; IsRecentEnough: boolean; Label: string | null; ExpectedEveryHours: number | null; Covers: Array<"PracticeRecords" | "ServerRecords" | "Files">; LastGoodAt: string | null; LastRunAt: string | null; LastRunResult: "Good" | "Failed" | null; LastFailure: "NoSpace" | "NotReachable" | "CheckFailed" | "Other" | null; LastElsewhereAt: string | null; LastTrialAt: string | null; LastTrialResult: "Good" | "Failed" | null; NotedAt: string | null; ServerDateTime: Schemas["ServerDateTime"] };
+  SuperFamilyInsurance: { Added: Array<{ PatNum: number; PatPlanNum: number; InsSubNum: number }>; PatNumsNeedingID: Array<number> };
   SystemCapabilities: { Implementation: string; Version: string; ApiVersion: string; TimeZone: string; SchemaVersion?: string | null; Parts: Array<Schemas["SystemPart"]>; Limits: { MaxPageSize?: number; MaxUploadBytes?: number; EventRetentionDays?: number }; Clinics?: boolean };
   SystemCareCreditResponse: { CareCreditWebResponseNum: number; PatNum: number; PayNum: number; ClinicNum: number; ProcessingStatus: string; ServiceType: "Batch" | "Prefill" | "IndividualQS"; TransType: "None" | "Purchase" | "Refund"; RefNumber?: string; MerchantNumber?: string; Amount?: number; DateTimeEntry?: string; DateTimePending?: string | null; DateTimeCompleted?: string | null; DateTimeExpired?: string | null; DateTimeLastError?: string | null; PaymentNote?: string; MerchantFee?: number; ErrorDescription?: string | null; PulledBack?: boolean };
   SystemCareCreditResponseChanges: { Changed: number; Unchanged: number; SkippedMerchantClosed?: number };
@@ -1773,6 +1774,7 @@ export interface Operations {
   adoptPatientFiles: { Body: { PatNum: number }; Answer: Schemas["DocumentsAdopted"] };
   applyProcedureCodeImport: { Body: Schemas["ProcedureCodeImport"]; Answer: Schemas["ProcedureCodeImportResult"] };
   addPatientInsurance: { Body: { PatNum: number; Subscriber?: number | null; InsSubNum?: number | null }; Answer: Schemas["InsPlanEdit"] };
+  addSuperFamilyInsurance: { Body: { Guarantor: number }; Answer: Schemas["SuperFamilyInsurance"] };
   addToSuperFamily: { Path: { PatNum: number }; Body: { SuperFamily?: number | null; WhenHeadOfAnother?: "MoveAll" | "Disband" }; Answer: Schemas["PatientFamily"] };
   applyRecallTypeInterval: { Path: { RecallTypeNum: number }; Body: { IntervalBefore: Schemas["Interval"] }; Answer: { RecallsChanged: number } };
   archiveTaskList: { Path: { TaskListNum: number }; Body: {  }; Answer: Schemas["TaskListSaved"] };
@@ -3042,6 +3044,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   adoptPatientFiles: ["POST", "/documents/Adopt"],
   applyProcedureCodeImport: ["POST", "/procedurecodes/ApplyImport"],
   addPatientInsurance: ["POST", "/patplans/Add"],
+  addSuperFamilyInsurance: ["POST", "/patplans/AddSuperFamilyPlan"],
   addToSuperFamily: ["POST", "/patients/{PatNum}/AddToSuperFamily"],
   applyRecallTypeInterval: ["POST", "/recalltypes/{RecallTypeNum}/ApplyInterval"],
   archiveTaskList: ["POST", "/tasklists/{TaskListNum}/Archive"],

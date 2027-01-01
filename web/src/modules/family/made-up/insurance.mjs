@@ -41,7 +41,7 @@ const discountPlans = [
 }));
 
 /** `own`: what Family has of each patient; `plans`: everything that somebody is covered by at the start. */
-export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, withScreen }) {
+export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, withScreen, superOf }) {
   // Two more plans: one that nobody uses, and one of the subscriber who entered it on a form.
   const shelf = [
     ...plans.map(({ InsSub, InsPlan, Carrier, Employer }) => ({ InsSub, InsPlan, Carrier, Employer })),
@@ -87,6 +87,8 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
     items.push({ PatPlan, InsSub, InsPlan, Carrier, Employer });
     return PatPlan;
   };
+  // Who heads the super family is covered by the plan too, so it can be offered to those who join.
+  cover(shelf[0].InsSub.Subscriber, shelf[0], "Self");
 
   const takeAway = (PatPlanNum) => {
     const { PatPlan } = coverageOf(PatPlanNum) ?? {};
@@ -530,6 +532,23 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
         if (!found) throw gone();
         const PatPlan = cover(PatNum, found, PatNum === Subscriber ? "Self" : "Spouse");
         return planEdit(from, PatPlan.PatPlanNum);
+      },
+    ],
+    [
+      /^POST \/api\/v1\/patplans\/AddSuperFamilyPlan$/,
+      (from) => {
+        // Nobody has an ID with Medicaid here, so each is asked for.
+        const head = from.given.Guarantor && superOf(from.given.Guarantor);
+        const [first] = head ? itemsOf(head) : [];
+        const Added = (first ? familyNums(from.given.Guarantor) : [])
+          .filter((PatNum) => !itemsOf(PatNum).some((one) => one.InsPlan.PlanNum === first.InsPlan.PlanNum))
+          .map((PatNum) => {
+            const { PlanNum } = first.InsPlan;
+            const row = { ...first, InsSub: { ...first.InsSub, InsSubNum: ++last, PlanNum, Subscriber: PatNum, SubscriberID: "" } };
+            shelf.push(row);
+            return { PatNum, PatPlanNum: cover(PatNum, row, "Self").PatPlanNum, InsSubNum: row.InsSub.InsSubNum };
+          });
+        return withScreen(from, { Added, PatNumsNeedingID: Added.map((one) => one.PatNum) });
       },
     ],
     [

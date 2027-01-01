@@ -29,6 +29,12 @@ To an existing family, found by any of its members, or to a new one. Below the f
 
 The family is chosen in the same way. One that is in this super family already is refused. One that heads another super family asks for one of two things: all of that super family comes along, or it is disbanded and only this family comes.
 
+## The insurance of the super family's guarantor
+
+With `SuperFamNewPatAddIns`, when the guarantor of the super family is the subscriber of an own primary plan, the panel goes on after a family has joined, also after a move to a new family that stays in the super family: would one like to add that plan to the patients of this family? When a whole super family joins, each of its families can be left out.
+
+Everybody becomes the subscriber of their own coverage. Who has a `MedicaidID` is done with that as the subscriber ID. The others stand in the panel with a field each, where the Windows app opens the plan's window for one after the other. Who gets no ID loses the coverage again.
+
 ## Add a clone
 
 Names and birth date to read; specialty, primary provider (the practice's default at first) and, with clinics, the clinic. A specialty that another clone has isn't offered. With clinics a specialty is offered only where a clinic has it, and Unspecified for the clinics that are left without one. The clone is the selected patient afterwards. If its insurance could not be copied it is there all the same, and a line says how to copy it.
@@ -39,8 +45,4 @@ Names and birth date to read; specialty, primary provider (the practice's defaul
 
 ## Operations
 
-`getFamilyModule` for the family shown, `getPatientFamily` for the one that is chosen, `setPatientGuarantor`, `movePatient`, `deletePatient`, `addToSuperFamily`, `removeFromSuperFamily`, `disbandSuperFamily`, `createPatientClone`, `syncPatientClones`, `breakPatientClones`.
-
-## Not here yet
-
-The offer to add the insurance of the super family's guarantor to those who join (`SuperFamNewPatAddIns`) comes with the insurance plan, which has to ask for each member ID. Until then the panels say so, where the practice has it switched on.
+`getFamilyModule` for the family shown, `getPatientFamily` for the one that is chosen, `setPatientGuarantor`, `movePatient`, `deletePatient`, `addToSuperFamily`, `removeFromSuperFamily`, `disbandSuperFamily`, `createPatientClone`, `syncPatientClones`, `breakPatientClones`, `getPatientInsuranceSummary`, `addSuperFamilyInsurance`, and for the IDs `getInsPlanEdit`, `saveInsPlanEdit`, `cancelNewInsPlanEdit`.
