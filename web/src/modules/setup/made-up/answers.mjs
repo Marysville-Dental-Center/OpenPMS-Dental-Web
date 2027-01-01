@@ -98,6 +98,12 @@ export const begin = () => {
     body: route(session.user.UserNum, given, number, request.headers["if-match"], Object.fromEntries(query)),
     etag: setup.etagOf(key, number),
   }));
+  /** Setup has one job of the server. Of all others, and of all together, Workflow tells. */
+  const isOfWorkflow = ({ path, query }) => {
+    const [, number] = /^\/workflow\/jobs(?:\/(\d+)|$)/.exec(path) ?? [null, null];
+    if (number === null) return false;
+    return number ? number !== "5971" : query.get("JobType") !== "PredeterminationFollowUp";
+  };
   // Workflow has settings of its own behind the same address.
-  return (asked) => (asked.query.get("Part") === "Workflow" ? undefined : answer(asked));
+  return (asked) => (asked.query.get("Part") === "Workflow" || isOfWorkflow(asked) ? undefined : answer(asked));
 };
