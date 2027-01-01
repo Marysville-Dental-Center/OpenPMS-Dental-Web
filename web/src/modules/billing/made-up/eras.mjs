@@ -354,7 +354,7 @@ export function eraAnswers(today, Refusal, onPayment, notOurs) {
         return {
           Status: "Partial",
           Posted: left.slice(1),
-          Left: [{ ClpSegmentIndex: 180, ClaimNum: null, Reason: "Pattern, Dan: no claim was found." }],
+          Left: [{ ClpSegmentIndex: 180, ClaimNum: null, Reason: "No claim was found." }],
         };
       }
       eras = eras.map((one) => (one.EtransNum === nums[0] ? { ...one, Status: "Finalized" } : one));

@@ -21,7 +21,7 @@ import { ChooseClaim } from "./ChooseClaim";
 import { EnterPayment, type Given } from "./EnterPayment";
 import { EraClaimDetails } from "./EraClaimDetails";
 import * as rules from "./era";
-import { postedText } from "./list";
+import { leftLines, postedText } from "./list";
 
 const paidBefore: ReadonlySet<string> = new Set([
   "era_claim_already_entered",
@@ -260,9 +260,9 @@ export function useEraSteps({
     run("auto", async () => {
       const saved = await autoProcess({ Path });
       if (!saved.ok) throw saved.error;
-      await reread();
+      const now = await reread();
       const { Left, PaymentFinalizationError } = saved.data;
-      const lines = [postedText(saved.data), ...Left.map(({ Reason }) => Reason)];
+      const lines = [postedText(saved.data), ...leftLines(Left, now?.Message?.Claims ?? [])];
       if (Left.length > 0 || PaymentFinalizationError) setWrong(lines.join("\n"));
       else tell({ kind: "done", text: lines.join(" ") });
     });

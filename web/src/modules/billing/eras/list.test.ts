@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { eraRow } from "./invented";
+import { eraClaim, eraRow } from "./invented";
 import * as list from "./list";
 
 const first = list.firstFilter("2026-12-31");
@@ -61,6 +61,17 @@ test("the sum leaves out an amount that can't be read, and says so", () => {
   const rows = [eraRow(1), eraRow(2, { InsPaid: 0, UnknownAmounts: ["InsPaid"] }), eraRow(3, { InsPaid: 0.1 })];
   expect(list.togetherOf(rows)).toEqual({ count: 3, amount: 120_550, unread: 1 });
   expect(list.withOlder([eraRow(3)], [eraRow(1), eraRow(3)]).map(({ EtransNum }) => EtransNum)).toEqual([1, 3]);
+});
+
+test("each claim that is left says whose it is, as the reasons are the same words", () => {
+  const Reason = "The carrier is not set to allow automated ERA processing.";
+  const left = [
+    { ClpSegmentIndex: 1, ClaimNum: 501, Reason: `One reason.\r\n${Reason}` },
+    { ClpSegmentIndex: 2, Reason },
+    { ClpSegmentIndex: 99, Reason },
+  ];
+  const claims = [eraClaim(1), eraClaim(2, { Patient: { ...eraClaim(2).Patient, LName: "Test", FName: "Ben" } })];
+  expect(list.leftLines(left, claims)).toEqual([`Model, Carla: One reason. ${Reason}`, `Test, Ben: ${Reason}`, Reason]);
 });
 
 test("after several ERAs it says how many payments were made and what is left", () => {

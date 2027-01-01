@@ -4,6 +4,7 @@ import type { Operations, Schemas } from "../../../api/types";
 import { addDays, type Day } from "../../../ui/dates";
 import { type Cents, toDollars } from "../../../ui/money";
 import { centsOf } from "./amounts";
+import { type EraClaim, nameText } from "./era";
 
 export type EraRow = Schemas["EraListItem"];
 export type Status = Schemas["X835Status"];
@@ -143,6 +144,13 @@ export function postedText({ Posted, Left, ClaimPaymentNum, PaymentFinalizationE
     ...(PaymentFinalizationError ? [PaymentFinalizationError] : []),
   ].join("\n");
 }
+
+/** Why a claim is left for somebody, with whose it is: the server's reasons are often the same words for several. */
+export const leftLines = (left: Posting["Left"], claims: readonly EraClaim[]): string[] =>
+  left.map(({ ClpSegmentIndex, Reason }) => {
+    const claim = claims.find((one) => one.ClpSegmentIndex === ClpSegmentIndex);
+    return [claim && nameText(claim.Patient), Reason.replace(/\s*\r?\n\s*/g, " ")].filter(Boolean).join(": ");
+  });
 
 export type Done = { era: EraRow } & ({ posting: Posting } | { refused: string });
 
