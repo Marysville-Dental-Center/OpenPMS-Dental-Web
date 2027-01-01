@@ -41,10 +41,14 @@ export function ServiceDates({
   people,
   about,
   dates,
+  onAdjust,
   hasDetails,
   onDetails,
   onLedger,
-}: Pick<LedgerProps, "entries" | "forward" | "hasOlder" | "isOther" | "lists" | "people" | "about" | "dates"> & {
+}: Pick<
+  LedgerProps,
+  "entries" | "forward" | "hasOlder" | "isOther" | "lists" | "people" | "about" | "dates" | "onAdjust"
+> & {
   /** Nothing as long as the answer with them is on its way. */
   items: readonly ServiceItem[] | undefined;
   isFamily: boolean;
@@ -96,6 +100,7 @@ export function ServiceDates({
     const chosenEntries = entryRowsOf(keys, rows, ledger).flatMap(({ entry }) => entry ?? []);
     return asMenu(entryActions(chosenEntries, lists, { isByServiceDate: true }), missing, {
       "service-date-view": onLedger,
+      "add-adjustment": chosenEntries.length > 1 ? undefined : () => onAdjust(chosenEntries),
     });
   };
   const isComing = isOther || !items;

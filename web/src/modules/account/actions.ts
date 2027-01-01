@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What one can do here, as a list and not as buttons: where each action stands is the page's matter. The names and their order are those of
-// Open PMS. Nothing of it writes yet, so each says why not; what else speaks against it goes before.
+// Open PMS. Each says why it can't be done here yet, unless the page does it (`Doing`); what else speaks against it goes before.
 import type { Permission, Rights } from "../../app/rights";
 import { type Blocked, blockedText } from "../../ui/Button";
 import type { MenuEntry } from "../../ui/Menu";

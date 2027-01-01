@@ -10,6 +10,7 @@
 //   911  archived (Front Desk may not see them), 929 deleted, 930 no answer; the user "No Rights" may not open the module
 import { codes } from "../../../../dev/people.mjs";
 import { pass } from "../../../../dev/world.mjs";
+import { adjustmentAnswers } from "./adjustments.mjs";
 import { claimAnswers } from "./claims.mjs";
 
 const today = new Date();
@@ -41,6 +42,7 @@ export const lists = {
     OrthoEnabled: "1",
     OrthoBandingCodes: "EX010",
     PayPlansVersion: "2",
+    RigorousAdjustments: "1",
     ClearinghouseDefaultDent: "1",
     SalesTaxProcCode: "EX009",
     ShowIncomeTransferManager: "1",
@@ -59,7 +61,14 @@ export const lists = {
       ["Received Claim", 0x5f6b7a],
     ]),
     ...defs("PaymentTypes", 1021, [["Check"], ["Cash"], ["Credit Card"]]),
-    ...defs("AdjTypes", 1031, [["Made-up Discount"], ["Made-up Late Fee"], ["Copy of records"]]),
+    ...defs("AdjTypes", 1031, [
+      ["Made-up Discount", 0, "-"],
+      ["Made-up Late Fee", 0, "+"],
+      ["Copy of records", 0, "+"],
+      ["Returned check", 0, "+"],
+      ["Courtesy discount", 0, "-"],
+      ["Small balance", 0, "-"],
+    ]).map((one) => ({ ...one, Supp: one.ItemName === "Courtesy discount" ? "10" : "" })),
     ...defs("PaySplitUnearnedType", 1041, [["Prepayment"], ["Plan Prepayment", 0, "X"]]),
     ...defs("CommLogTypes", 1051, [
       ["Financial", 0x8b2500, "FIN"],
@@ -689,7 +698,7 @@ function makeFamily(patients) {
 }
 
 /** What is asked, as `METHOD address`, and what answers it. `refuse` makes what is thrown for a refusal. */
-export function accountAnswers(patients, refuse) {
+export function accountAnswers(patients, refuse, change = () => {}) {
   makeFamily(patients);
   return [
     [
@@ -698,6 +707,7 @@ export function accountAnswers(patients, refuse) {
       ({ user }, query, number) =>
         query.has("IsFamily") ? answerOf(Number(number), query, patients, user.has, refuse) : pass,
     ],
+    ...adjustmentAnswers({ entries: ofSamples, patients, codes: numbered, refuse, change }),
     ...claimAnswers({
       entries: ofSamples,
       plansOf: (PatNum) => own[PatNum]?.Insurance?.find((one) => one.PatNum === PatNum)?.Items ?? [],

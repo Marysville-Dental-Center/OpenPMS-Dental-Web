@@ -57,6 +57,8 @@ export interface LedgerProps {
   onlyPatNum: number | null;
   /** The button for the days to show. */
   dates: ReactNode;
+  /** Add Adjustment, for these. */
+  onAdjust: (entries: readonly Entry[]) => void;
 }
 
 export function Ledger({
@@ -70,10 +72,12 @@ export function Ledger({
   hasDates,
   onlyPatNum,
   dates,
+  onAdjust,
   hasBreakdown,
   onBreakdown,
   ClaimNum,
   onPayPlans,
+  onMarked,
   onServiceDates,
 }: LedgerProps & {
   /** What was paid on each procedure shows below it. */
@@ -83,6 +87,8 @@ export function Ledger({
   ClaimNum: number | null;
   /** Shows the account by date of service instead. */
   onServiceDates: () => void;
+  /** What is selected, for the actions of the page. Always the same function. */
+  onMarked: (entries: readonly Entry[]) => void;
   /** The payment plans that belong to what is selected. */
   onPayPlans: (PayPlanNums: ReadonlySet<number>) => void;
 }) {
@@ -148,9 +154,17 @@ export function Ledger({
 
   const menuOf = (some: readonly LedgerRow[]) => {
     const chosenEntries = some.flatMap(({ entry }) => entry ?? []);
-    return asMenu(entryActions(chosenEntries, lists), missing, { "service-date-view": onServiceDates });
+    return asMenu(entryActions(chosenEntries, lists), missing, {
+      "service-date-view": onServiceDates,
+      // Of several procedures it is Add Multiple, which isn't here yet.
+      "add-adjustment": chosenEntries.length > 1 ? undefined : () => onAdjust(chosenEntries),
+    });
   };
   const marked = rows.filter((row) => !isNoRecord(row) && selected.has(row.key));
+  useEffect(() => {
+    onMarked(marked.flatMap(({ entry }) => entry ?? []));
+  });
+  useEffect(() => () => onMarked([]), [onMarked]);
 
   return (
     <Part

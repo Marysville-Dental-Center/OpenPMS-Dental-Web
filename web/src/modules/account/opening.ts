@@ -15,14 +15,17 @@ export interface Opening {
   name: string;
   needs?: Permission;
   why?: string;
-  /** These two are panels that the app knows already. */
-  panel?: { id: "procedure"; ProcNum: number } | { id: "commlog"; CommlogNum: number };
+  /** These are panels that the app knows already. */
+  panel?:
+    | { id: "procedure"; ProcNum: number }
+    | { id: "adjustment"; AdjNum: number }
+    | { id: "commlog"; CommlogNum: number };
   address?: string;
 }
 
 export function openingOf({ Procedure, Adjustment, Payment, Claim, InsPayment, PayPlan }: Entry): Opening {
   if (Procedure) return { name: "Procedure", panel: { id: "procedure", ProcNum: Procedure.ProcNum } };
-  if (Adjustment) return { name: "Adjustment" };
+  if (Adjustment) return { name: "Adjustment", panel: { id: "adjustment", AdjNum: Adjustment.AdjNum } };
   if (Payment) return { name: "Payment" };
   if (Claim || InsPayment) return { name: "Claim", needs: "ClaimView" };
   return { name: PayPlan ? "Payment Plan" : "Statement" };
@@ -62,6 +65,7 @@ export function useOpening(): (opening: Opening | null) => void {
           text: sentenceOf({ name, ...(why && { notNow: why }), notYet: later, ...(needs && { needs }) }, missing),
         });
       else if (panel.id === "procedure") void openPanel("procedure", { ProcNum: panel.ProcNum });
+      else if (panel.id === "adjustment") void openPanel("adjustment", { AdjNum: panel.AdjNum });
       else void openPanel("commlog", { CommlogNum: panel.CommlogNum });
     },
     [tell, openPanel, router, missing],

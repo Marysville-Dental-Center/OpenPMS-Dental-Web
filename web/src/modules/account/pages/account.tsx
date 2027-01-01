@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The Account module: what a family owes, every entry of its account, payment plans, repeating charges and what was said. It reads and
-// changes nothing.
-import { type ReactNode, useMemo, useRef, useState } from "react";
+// The Account module: what a family owes, every entry of its account, payment plans, repeating charges and what was said. Adjustments are
+// made and changed in a panel beside it; all else is only read.
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import type { PageProps } from "../../../app/built";
 import { useSidePanel } from "../../../app/panel";
@@ -15,10 +15,12 @@ import { Empty, Failed, Loading } from "../../../ui/States";
 import styles from "../Account.module.css";
 import { AutoOrtho } from "../AutoOrtho";
 import { orthoAction, pageActions } from "../actions";
+import { useAdjust } from "../adjustment/useAdjust";
 import { Balances } from "../Balances";
 import { CommLog } from "../CommLog";
 import { DateFilter } from "../DateFilter";
 import { type Account as Read, type Trouble, useAccount } from "../data";
+import type { Entry } from "../entry-words";
 import { HiddenSplits } from "../HiddenSplits";
 import { Ledger } from "../Ledger";
 import type { Lists } from "../lists";
@@ -144,6 +146,12 @@ function Shown({
   const about = useRef("");
   if (!isOther) about.current = [PatNum, IsFamily, view.from, view.to].join(" ");
   const shared = { answer, lists, people };
+  // What is selected among the entries: an action of the page is for that.
+  const marked = useRef<readonly Entry[]>([]);
+  const mark = useCallback((entries: readonly Entry[]) => {
+    marked.current = entries;
+  }, []);
+  const adjust = useAdjust(PatNum);
   const ofLedger = {
     entries: account.entries,
     forward: answer.BalanceForward,
@@ -154,6 +162,7 @@ function Shown({
     about: about.current,
     hasDates: Boolean(view.from || view.to),
     onlyPatNum: IsFamily ? null : PatNum,
+    onAdjust: adjust,
     dates: <DateFilter from={view.from} to={view.to} onChange={setDates} />,
   };
   return (
@@ -163,7 +172,7 @@ function Shown({
         actions={
           <PageActions
             actions={[...actions, ...(ortho.canAsk ? [orthoAction] : [])]}
-            runs={{ ortho: () => setAsksOrtho(true) }}
+            runs={{ ortho: () => setAsksOrtho(true), adjustment: () => adjust(marked.current) }}
           />
         }
       />
@@ -192,6 +201,7 @@ function Shown({
               onBreakdown={(hasBreakdown) => setOptions({ hasBreakdown })}
               ClaimNum={view.ClaimNum}
               onPayPlans={setPayPlans}
+              onMarked={mark}
               onServiceDates={() => setOptions({ isByServiceDate: true })}
             />
           )}

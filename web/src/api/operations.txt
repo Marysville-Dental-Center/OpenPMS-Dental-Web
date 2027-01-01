@@ -70,6 +70,7 @@ countCommInbox
 countPatientsBy
 countProviderUses
 coverPatients
+createAdjustment
 createAllergy
 createAllergyDef
 createAppointmentRule
@@ -168,6 +169,7 @@ createWorkflowTemplate
 createZipCode
 decideWorkflowPredeterminations
 deleteAlertCategory
+deleteAdjustment
 deleteAllergy
 deleteAllergyDef
 deleteAppointmentRule
@@ -296,9 +298,11 @@ finalizeEraPayment
 findCommPhoneNumber
 findOrCreateMedication
 finishTask
+getAccountCharges
 getAccountModule
 getAgingRunProgress
 getAlertCategory
+getAdjustmentEdit
 getAllAppointmentTypes
 getAllCodeGroups
 getAllDiseaseDefs
@@ -419,6 +423,7 @@ getMountThumbnail
 getMountView
 getMyTasks
 getNewAppointmentEdit
+getNewAdjustmentEdit
 getNewDepositEdit
 getNewRxPatEdit
 getNextChartNumber
@@ -952,6 +957,7 @@ ungroupProcMultiVisits
 unlinkCommContactPatient
 unlockUserod
 unscheduleAppointment
+updateAdjustment
 updateAllergy
 updateAllergyDef
 updateAppointmentRule

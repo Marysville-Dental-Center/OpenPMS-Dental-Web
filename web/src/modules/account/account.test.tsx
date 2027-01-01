@@ -93,6 +93,10 @@ async function serve(
     });
   const ofClaim = name === "GET /api/v1/claims/3/Edit";
   if (ofClaim) return say(200, dataOf());
+  if (name === "GET /api/v1/adjustments/NewEdit") {
+    const Patients = [{ PatNum: 912, Guarantor: 912, PriProv: null, ClinicNum: null }];
+    return say(200, { PatNum: 912, Adjustment: null, RowETag: null, Procedure: null, Splits: [], PayPlanNums: [], Patients });
+  }
   const PatNum = /accountmodules\/(\d+)$/.exec(name)?.[1];
   return PatNum ? module(Number(PatNum), say, url.searchParams) : say(204);
 }
@@ -343,6 +347,49 @@ test("the menu of a row and the one for what is selected are the same", async ()
   fireEvent.click(screen.getByRole("button", { name: "More for the entries" }));
   await screen.findByRole("menu");
   expect(texts()).toEqual(ofRow.slice(0, -2));
+});
+
+const adjust = async () => {
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Adjustment" }));
+};
+
+test("Adjustment is for the procedure that is selected, or else for the patient", async () => {
+  granted = ["AccountModule", "AdjustmentCreate", "ProcCompleteAddAdj"];
+  open("/patients/912/account");
+  const grid = await ledger();
+  const begun = () =>
+    asked.filter(({ name }) => name.endsWith("/adjustments/NewEdit")).map(({ query }) => Object.fromEntries(query));
+  await adjust();
+  await waitFor(() => expect(begun()).toEqual([{ PatNum: "912" }]));
+  expect(await screen.findByRole("complementary", { name: "Edit Adjustment" })).toBeTruthy();
+  press(row(grid, /Made-up filling/), { ctrlKey: true });
+  await waitFor(() => expect(selected(grid)).toHaveLength(1));
+  await adjust();
+  await waitFor(() => expect(begun()).toHaveLength(2));
+  expect(begun()[1]).toMatchObject({ PatNum: "912", ProcNum: expect.stringMatching(/^\d+$/) });
+});
+
+test("an adjustment of anything but a procedure is refused in words", async () => {
+  granted = ["AccountModule", "AdjustmentCreate"];
+  open("/patients/912/account");
+  const grid = await ledger();
+  press(row(grid, /Pri Claim/));
+  await waitFor(() => expect(selected(grid)).toHaveLength(2));
+  await adjust();
+  expect(await screen.findByText("You can only select procedures.")).toBeTruthy();
+  expect(asked.filter(({ name }) => name.endsWith("/adjustments/NewEdit"))).toEqual([]);
+});
+
+test("a procedure older than one may adjust says so, and no panel opens", async () => {
+  granted = ["AccountModule", "AdjustmentCreate"];
+  open("/patients/912/account");
+  const grid = await ledger();
+  press(row(grid, /Made-up filling/), { ctrlKey: true });
+  await waitFor(() => expect(selected(grid)).toHaveLength(1));
+  await adjust();
+  expect(await screen.findByText(/^Adjustment: You need the permission/)).toBeTruthy();
+  expect(asked.filter(({ name }) => name.endsWith("/adjustments/NewEdit"))).toEqual([]);
 });
 
 test("what is made of several opens with Enter and closes with Escape", async () => {

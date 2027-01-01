@@ -70,6 +70,7 @@ GET	/comm/inbox/Count	countCommInbox	read
 GET	/patients/Counts	countPatientsBy	read
 GET	/providers/{ProvNum}/Uses	countProviderUses	read
 POST	/patplans/Cover	coverPatients	save
+POST	/adjustments	createAdjustment	save
 POST	/allergies	createAllergy	save
 POST	/allergydefs	createAllergyDef	save
 POST	/appointmentrules	createAppointmentRule	save
@@ -168,6 +169,7 @@ POST	/workflow/templates	createWorkflowTemplate	save
 POST	/zipcodes	createZipCode	save
 POST	/workflow/predeterminations/Decide	decideWorkflowPredeterminations	save
 DELETE	/alertcategories/{AlertCategoryNum}	deleteAlertCategory	save
+DELETE	/adjustments/{AdjNum}	deleteAdjustment	save
 DELETE	/allergies/{AllergyNum}	deleteAllergy	save
 DELETE	/allergydefs/{AllergyDefNum}	deleteAllergyDef	save
 DELETE	/appointmentrules/{AppointmentRuleNum}	deleteAppointmentRule	save
@@ -296,9 +298,11 @@ POST	/etranss/{EtransNum}/Finalize	finalizeEraPayment	save
 POST	/comm/contacts/Match	findCommPhoneNumber	read
 POST	/medications/FindOrCreate	findOrCreateMedication	save
 POST	/tasks/{TaskNum}/Done	finishTask	save
+GET	/accountmodules/{PatNum}/Charges	getAccountCharges	read
 GET	/accountmodules/{PatNum}	getAccountModule	read
 GET	/accountmodules/RunAging	getAgingRunProgress	read
 GET	/alertcategories/{AlertCategoryNum}	getAlertCategory	read
+GET	/adjustments/{AdjNum}/Edit	getAdjustmentEdit	read
 GET	/appointmenttypes/All	getAllAppointmentTypes	read
 GET	/codegroups/All	getAllCodeGroups	read
 GET	/diseasedefs/All	getAllDiseaseDefs	read
@@ -419,6 +423,7 @@ GET	/mounts/{MountNum}/Thumbnail	getMountThumbnail	read
 GET	/mounts/{MountNum}/View	getMountView	read
 GET	/tasks/Mine	getMyTasks	read
 GET	/appointments/NewEdit	getNewAppointmentEdit	read
+GET	/adjustments/NewEdit	getNewAdjustmentEdit	read
 GET	/deposits/NewEdit	getNewDepositEdit	read
 GET	/rxpats/NewEditData	getNewRxPatEdit	read
 GET	/patients/NextChartNumber	getNextChartNumber	read
@@ -952,6 +957,7 @@ POST	/procmultivisits/Ungroup	ungroupProcMultiVisits	save
 POST	/comm/contacts/{ContactNum}/UnlinkPatient	unlinkCommContactPatient	save
 POST	/userods/{UserNum}/Unlock	unlockUserod	save
 POST	/appointments/{AptNum}/Unschedule	unscheduleAppointment	save
+PUT	/adjustments/{AdjNum}	updateAdjustment	save
 PUT	/allergies/{AllergyNum}	updateAllergy	save
 PUT	/allergydefs/{AllergyDefNum}	updateAllergyDef	save
 PUT	/appointmentrules/{AppointmentRuleNum}	updateAppointmentRule	save

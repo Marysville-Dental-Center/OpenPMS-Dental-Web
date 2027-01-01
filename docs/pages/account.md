@@ -633,7 +633,8 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 
 Until its phase a button stands in its place and says that it comes later.
 
-**Built so far:** reading, all of phase 1, and the opened claim. No save of this page is built, and the card **Cards** with the saved credit cards comes with its page.
+**Built so far:** reading, all of phase 1, the opened claim, and the panel [Adjustment](adjustment.md) for one adjustment. No other save of this page is built, and the card **Cards** with the saved credit cards comes
+with its page.
 
 ## 7. Where each old function went
 
