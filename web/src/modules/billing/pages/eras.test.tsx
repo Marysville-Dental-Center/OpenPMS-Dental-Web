@@ -135,13 +135,18 @@ test("who answers No enters nothing", async () => {
   expect(screen.queryByRole("complementary")).toBeNull();
 });
 
-test("typed with less than the payer says: the claim counts as entered, and what is missing stands above it", async () => {
+test("typed from paper with another amount: it stands above the claims, whether the claim counts as entered or not", async () => {
   open(one, { has });
   await claims();
   await screen.findByText(
     "Test, Gina: 40.00 not on this claim. The payer's message says 140.00, the claim has 100.00.",
   );
   expect(within(row("Test, Gina")).getByText("Yes, look")).toBeTruthy();
+  screen.getByText(
+    "Example, Eva: 90.00 was entered on this claim already, this payment isn't. The payer's message says 140.00.",
+  );
+  expect(within(row("Example, Eva")).getByText("No, look")).toBeTruthy();
+  expect(within(row("Model, Carla")).getByText("No")).toBeTruthy();
   expect(within(row("Demo, Ines")).getByText("Yes")).toBeTruthy();
   await expectNoAxeFaults();
 });

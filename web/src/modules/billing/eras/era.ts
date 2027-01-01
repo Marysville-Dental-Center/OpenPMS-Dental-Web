@@ -253,12 +253,29 @@ export function notOnClaim(
   return paid !== null && has < paid ? { paid, has, missing: paid - has } : null;
 }
 
-/** A line for each such claim, and one for the parts that the payer made of it. */
-export const notOnClaimLines = (claims: readonly EraClaim[]): string[] =>
+/**
+ * What insurance has paid on a claim on which this payment isn't entered. The server says "No" of it also when somebody typed the payer's paper with the
+ * number of this check. Null: nothing.
+ */
+export function onClaimBefore(claim: EraClaim): Cents | null {
+  if (!["no", "maybe"].includes(enteredOf(claim)) || claim.IsPreauth || claim.IsReversal) return null;
+  return toCents(claim.Sums?.InsPayAmt ?? 0) || null;
+}
+
+/** A line for each claim at which somebody has to look, and one for the parts that the payer made of it. */
+export const linesToLook = (claims: readonly EraClaim[]): string[] =>
   claims.flatMap((claim) => {
+    if (togetherWith(claims, claim)[0]?.ClpSegmentIndex !== claim.ClpSegmentIndex) return [];
+    const before = onClaimBefore(claim);
+    if (before !== null) {
+      const paid = sumOf(togetherWith(claims, claim), "Paid");
+      const message = paid === null ? "" : ` The payer's message says ${showMoney(paid)}.`;
+      return [
+        `${nameText(claim.Patient)}: ${showMoney(before)} was entered on this claim already, this payment isn't.${message}`,
+      ];
+    }
     const gap = notOnClaim(claims, claim);
-    const isFirst = togetherWith(claims, claim)[0]?.ClpSegmentIndex === claim.ClpSegmentIndex;
-    if (!gap || !isFirst) return [];
+    if (!gap) return [];
     const amounts = `The payer's message says ${showMoney(gap.paid)}, the claim has ${showMoney(gap.has)}.`;
     return [`${nameText(claim.Patient)}: ${showMoney(gap.missing)} not on this claim. ${amounts}`];
   });

@@ -392,7 +392,7 @@ function Claims({
       .columnsOf(setUp.map(({ InternalName }) => InternalName))
       .map((name) => columnOf(name, titles.get(name) || name, claims, { isNarrow, isUpright }));
   }, [lists, claims, isNarrow, isUpright]);
-  const short = rules.notOnClaimLines(claims);
+  const short = rules.linesToLook(claims);
   const entriesFor = (marked: readonly rules.EraClaim[]): MenuEntries => {
     const [one] = marked;
     return [
@@ -435,7 +435,7 @@ function Claims({
             {short.slice(0, 4).map((text) => (
               <li key={text}>{text}</li>
             ))}
-            {short.length > 4 && <li>{`And ${short.length - 4} more, marked "Yes, look".`}</li>}
+            {short.length > 4 && <li>{`And ${short.length - 4} more, marked "look".`}</li>}
           </ul>
         </Bar>
       )}
@@ -495,8 +495,12 @@ const widths: Partial<Record<rules.Column, number>> = {
 const lessNeeded: readonly rules.Column[] = ["Payor Control#", "Status", "Subscriber ID"];
 const leastNeeded: readonly rules.Column[] = ["Claim Identifier", "PatPort", "Deduct", "Writeoff"];
 
-const stateOf = (claims: readonly rules.EraClaim[], claim: rules.EraClaim): { text: string; kind: MarkKind } =>
-  rules.notOnClaim(claims, claim) ? { text: "Yes, look", kind: "attention" } : entered[rules.enteredOf(claim)];
+function stateOf(claims: readonly rules.EraClaim[], claim: rules.EraClaim): { text: string; kind: MarkKind } {
+  const state = entered[rules.enteredOf(claim)];
+  if (rules.notOnClaim(claims, claim) || (state === entered.no && rules.onClaimBefore(claim) !== null))
+    return { text: `${state.text}, look`, kind: "attention" };
+  return state;
+}
 
 function columnOf(
   name: rules.Column,

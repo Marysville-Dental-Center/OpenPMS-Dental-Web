@@ -109,7 +109,7 @@ test("money of the payer's message that isn't on the claim is told, also of a cl
   const sums = (InsPayAmt: number) => ({ InsPayEst: 0, InsPayAmt, WriteOffEst: 0, WriteOff: 0 });
   const less = eraClaim(1, { IsEntered: true, MatchKind: "Attached", Paid: 113.6, Sums: sums(80) });
   expect(one.notOnClaim([less], less)).toEqual({ paid: 11360, has: 8000, missing: 3360 });
-  expect(one.notOnClaimLines([less])).toEqual([
+  expect(one.linesToLook([less])).toEqual([
     "Model, Carla: 33.60 not on this claim. The payer's message says 113.60, the claim has 80.00.",
   ]);
   const nothing = (more: object) => {
@@ -128,8 +128,20 @@ test("money of the payer's message that isn't on the claim is told, also of a cl
     { ...less, Paid: 50, SplitWith: [2] },
     { ...less, ClpSegmentIndex: 2, Paid: 63.6, SplitWith: [1] },
   ];
-  expect(one.notOnClaimLines(parts)).toHaveLength(1);
-  expect(one.notOnClaimLines(parts.map((part) => ({ ...part, Sums: sums(113.6) })))).toEqual([]);
+  expect(one.linesToLook(parts)).toHaveLength(1);
+  expect(one.linesToLook(parts.map((part) => ({ ...part, Sums: sums(113.6) })))).toEqual([]);
+});
+
+test("a claim on which this payment isn't entered says what insurance has paid on it already", () => {
+  const Sums = { InsPayEst: 0, InsPayAmt: 165.2, WriteOffEst: 0, WriteOff: 0 };
+  const typed = eraClaim(1, { MatchKind: "Attached", Paid: 183.2, Sums });
+  const line =
+    "Model, Carla: 165.20 was entered on this claim already, this payment isn't. The payer's message says 183.20.";
+  expect(one.linesToLook([typed])).toEqual([line]);
+  expect(one.linesToLook([{ ...typed, MayBeEntered: true }])).toEqual([line]);
+  expect(one.linesToLook([{ ...typed, Sums: { ...Sums, InsPayAmt: 0 } }])).toEqual([]);
+  expect(one.linesToLook([{ ...typed, IsReversal: true }])).toEqual([]);
+  expect(one.linesToLook([{ ...typed, MatchKind: "Detached" }])).toEqual([]);
 });
 
 test("a button that is off says why", () => {
