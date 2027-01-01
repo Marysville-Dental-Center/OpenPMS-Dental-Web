@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The narrative of a claim: where a payer wants one, the claim is sent once all of it stands in Claim Note, or goes along as a file of that name.
 import { ApiError } from "../../../api/client";
-import { inch, linesOn, type Paper, textPdf } from "../text-pdf";
+import { inch, linesOn, notWritten, type Paper, textPdf } from "../text-pdf";
 import { flagsOf, goesThroughApi } from "./claim-more";
 import type { Data } from "./claim-rows";
 
@@ -20,14 +20,9 @@ const plain: Readonly<Record<string, string>> = {
   "\u00a0": " ",
   "\u2022": "-",
 };
+const withPlain = (text: string): string => [...text].map((one) => plain[one] ?? one).join("");
 /** The text as a claim's note: one paragraph, with the quotes and dashes that an electronic claim can carry. */
-export const toNote = (text: string): string =>
-  [...text]
-    .map((one) => plain[one] ?? one)
-    .join("")
-    .split(/\s+/)
-    .filter(Boolean)
-    .join(" ");
+export const toNote = (text: string): string => withPlain(text).split(/\s+/).filter(Boolean).join(" ");
 
 /** How many letters of the note reach the payer, by how the claim goes. What is sent in front of it takes its part. */
 export function noteRoom({ Claim, Sending }: Pick<Data, "Claim" | "Sending">): number {
@@ -46,7 +41,7 @@ export function noteRoom({ Claim, Sending }: Pick<Data, "Claim" | "Sending">): n
 const lettersOf = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 export const isInNote = (note: string | undefined, narrative: string): boolean =>
   lettersOf(note ?? "").includes(lettersOf(narrative));
-export const isNarrativeFile = (name: string | undefined): boolean => /^narrative/i.test(name ?? "");
+export const isNarrativeFile = (name: string | undefined): boolean => /^\s*narrative/i.test(name ?? "");
 
 export interface OpenNarrative {
   narrative: string;
@@ -54,14 +49,18 @@ export interface OpenNarrative {
   note: string;
   /** So many letters more than reach the payer with the note. It is never cut: a part of it doesn't count. */
   tooMany: number;
+  /** The note can have it: the claim is sent once all of it stands there, also where less reaches the payer. */
+  fits: boolean;
+  /** Letters that the file can't show. */
+  notShown: readonly string[];
   /** Why it can't go along as a file. */
   noFile: string | undefined;
 }
-/** Nothing where there is none, where it stands in the note or goes along already, and once the claim was sent. */
+/** Nothing for a preauthorization, which waits for none, where there is none, where it stands in the note or goes along already, and once the claim was sent. */
 export function openNarrative(data: Data): OpenNarrative | undefined {
   const { Claim, Attachments } = data;
   const narrative = Claim.Narrative?.trim() ?? "";
-  const isOut = Claim.ClaimStatus === "S" || Claim.ClaimStatus === "R";
+  const isOut = Claim.ClaimStatus === "S" || Claim.ClaimStatus === "R" || Claim.ClaimType === "PreAuth";
   if (!lettersOf(narrative) || isOut || isInNote(Claim.ClaimNote, narrative)) return undefined;
   const isByMail = flagsOf(Claim.AttachedFlags).includes("Mail");
   if (!isByMail && Attachments.some((one) => isNarrativeFile(one.DisplayedFileName))) return undefined;
@@ -70,6 +69,8 @@ export function openNarrative(data: Data): OpenNarrative | undefined {
     narrative,
     note,
     tooMany: Math.max(0, note.length - noteRoom(data)),
+    fits: note.length <= longestNote,
+    notShown: notWritten(withPlain(narrative)),
     noFile: !goesThroughApi(data)
       ? "The files of this claim don't go with it."
       : isByMail
@@ -101,6 +102,6 @@ const letter: Paper = {
 };
 /** By its name it is known as the narrative. */
 export const narrativeFile = (narrative: string): File =>
-  new File([textPdf(linesOn(narrative, letter, { byWords: true }), letter)], "Narrative.pdf", {
+  new File([textPdf(linesOn(withPlain(narrative), letter, { byWords: true }), letter)], "Narrative.pdf", {
     type: "application/pdf",
   });

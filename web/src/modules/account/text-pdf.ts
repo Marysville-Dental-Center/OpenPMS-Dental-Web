@@ -30,9 +30,15 @@ export const linesOn = (text: string, paper: Paper, { byWords = false } = {}): r
     );
 };
 
-/** The letters that the font has, and a question mark for any other. Brackets and the backslash mean something in a PDF. */
-const written = (line: string) =>
-  [...line].map((one) => (/[ -~\u00a0-\u00ff]/.test(one) ? one : "?").replace(/[()\\]/, "\\$&")).join("");
+/** The font has the letters of Western Europe. */
+const has = (one: string) => /[ -~\u00a0-\u00ff]/.test(one);
+/** Letters of the text that it doesn't have, each once. */
+export const notWritten = (text: string): readonly string[] => [
+  ...new Set([...text].filter((one) => !has(one) && !/\s/.test(one))),
+];
+
+/** A question mark stands for a letter that the font doesn't have. Brackets and the backslash mean something in a PDF. */
+const written = (line: string) => [...line].map((one) => (has(one) ? one : "?").replace(/[()\\]/, "\\$&")).join("");
 
 export function textPdf(lines: readonly string[], paper: Paper): Blob {
   const { width, margin, size, lineHeight } = paper;

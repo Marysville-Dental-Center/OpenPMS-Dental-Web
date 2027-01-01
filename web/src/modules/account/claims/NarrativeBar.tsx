@@ -2,12 +2,13 @@
 // On the page of a claim that isn't sent yet: its narrative is in no place where the payer reads it.
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button } from "../../../ui/Button";
-import type { OpenNarrative } from "./narrative";
+import { useAsk } from "../../../ui/Dialog";
+import { longestNote, type OpenNarrative } from "./narrative";
 
 const letters = (count: number) => (count === 1 ? "1 character" : `${count} characters`);
 
 export function NarrativeBar({
-  open: { narrative, note, tooMany, noFile },
+  open: { narrative, note, tooMany, fits, notShown, noFile },
   blocked,
   onNote,
   onFile,
@@ -19,6 +20,12 @@ export function NarrativeBar({
   onNote: (note: string) => void;
   onFile: (narrative: string) => void;
 }) {
+  const ask = useAsk();
+  const attach = async () => {
+    const text = `The file can't show these letters: ${notShown.join(" ")}. A question mark stands in their place.`;
+    if (notShown.length > 0 && !(await ask({ title: "Attach the narrative?", text, yes: "Attach" }))) return;
+    onFile(narrative);
+  };
   const isBlocked = Boolean(blocked.needs || blocked.why);
   return (
     <Bar
@@ -29,12 +36,14 @@ export function NarrativeBar({
             onPress={() => onNote(note)}
             {...(isBlocked
               ? blocked
-              : tooMany > 0 && { why: `It is ${letters(tooMany)} too long, and a part of it doesn't count.` })}
+              : !fits && {
+                  why: `A note has ${longestNote} characters at most, and a part of the narrative doesn't count.`,
+                })}
           >
             Copy the narrative into the note
           </Button>
           {tooMany > 0 && (
-            <Button onPress={() => onFile(narrative)} {...(isBlocked ? blocked : noFile && { why: noFile })}>
+            <Button onPress={() => void attach()} {...(isBlocked ? blocked : noFile && { why: noFile })}>
               Attach it as a file
             </Button>
           )}
