@@ -24,7 +24,6 @@ import { NOT_YET } from "../changes/rights";
 import { choosing, only, type Several } from "../changes/several";
 import { nameOfRow } from "../changes/whole";
 import { FormsPanel } from "../Forms";
-import { useInfo } from "../Info";
 import { ChosenDocument, NotHere } from "../Item";
 import { ItemHead } from "../ItemHead";
 import { keep, openedSetting, widthSetting } from "../keep";
@@ -40,6 +39,7 @@ import { countOf, SeveralHead } from "../SeveralHead";
 import { useSmallPictures } from "../small";
 import { byRow, hasOwnPage, useEntries, useSeveralEntries } from "../useEntries";
 import { type Filing, type Receiver, useListDrag } from "../useListDrag";
+import { useNew } from "../useNew";
 import { useWhole } from "../useWhole";
 import { WithLists } from "../WithLists";
 import styles from "./images.module.css";
@@ -329,19 +329,22 @@ function ImagesOf({
   // ---- New ones ---------------------------------------------------------------------------------------------------------------------------
 
   const { open: openBeside } = useSidePanel();
-  const openInfo = useInfo(patNum);
+  const openNew = useNew(patNum);
+  /** It is chosen and its details open. Who leaves them without saving takes it back, and what was chosen before is chosen again. */
+  const showNew = (docNum: number, word: string, into: number, about: { name: string; who: string }) => {
+    const before = latest.current.chosen;
+    flushSync(() => choose({ item: `document ${docNum}` }));
+    const onTakenBack = () => {
+      const { chosen: now } = latest.current;
+      if (now && "item" in now && now.item === `document ${docNum}`)
+        flushSync(() => choose(before ?? { category: into }));
+    };
+    void openNew({ docNum, word, ...about, onTakenBack });
+  };
   const openForms = () => {
     const into = categoryForNew(category?.number, lists);
-    const onAdded = (docNum: number) => {
-      const before = latest.current.chosen;
-      flushSync(() => choose({ item: `document ${docNum}` }));
-      const onTakenBack = () => {
-        const { chosen: now } = latest.current;
-        if (now && "item" in now && now.item === `document ${docNum}`)
-          flushSync(() => choose(before ?? { category: into?.DefNum ?? 0 }));
-      };
-      openInfo({ docNum }, { word: "form", kept: { current: false }, onTakenBack });
-    };
+    const onAdded = (docNum: number, form: { name: string; who: string }) =>
+      showNew(docNum, "form", into?.DefNum ?? 0, form);
     void openBeside(<FormsPanel patNum={patNum} category={into} onAdded={onAdded} />, {
       name: `forms for ${patNum} into ${into?.DefNum}`,
     });

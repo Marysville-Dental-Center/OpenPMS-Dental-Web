@@ -4,18 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, api, ask, currentSession } from "../../api/client";
 import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
-import { nameOf, usePatients } from "../../app/patient";
 import { troubleOf } from "../../app/problems";
 import { isInDoubt } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
-import { shortDate } from "../../ui/dates";
 import { Panel } from "../../ui/Panel";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { type Incoming, useBring } from "./bring";
 import type { Definition } from "./categories";
 import styles from "./Forms.module.css";
 import { useLoaded } from "./useLoaded";
+import { useWho } from "./who";
 
 const HOW = "Copy files into the folder Forms of the practice's A to Z folder, and they stand here.";
 
@@ -27,11 +26,11 @@ export function FormsPanel({
   patNum: number;
   /** Where the form goes. It stays so, whatever is chosen meanwhile. */
   category: Definition | undefined;
-  onAdded: (docNum: number) => void;
+  onAdded: (docNum: number, form: { name: string; who: string }) => void;
 }) {
   const { close } = useSidePanel();
   const tell = useTell();
-  const patient = usePatients([patNum]).rows?.[0];
+  const who = useWho(patNum);
   const forms = useLoaded(
     async (signal) => (await ask("listPracticeFiles", { Query: { Folder: "Forms" } }, { signal })).data.Items,
     "",
@@ -58,9 +57,6 @@ export function FormsPanel({
     };
   }, []);
 
-  const who = patient
-    ? [nameOf(patient), patient.Birthdate && `born ${shortDate(patient.Birthdate)}`].filter(Boolean).join(", ")
-    : `patient #${patNum}`;
   const add = async (name: string) => {
     if (!category || isBusy.current) return;
     isBusy.current = true;
@@ -78,7 +74,7 @@ export function FormsPanel({
       const made = await bring(begun.current);
       if (!made.ok) throw made.error;
       begun.current = null;
-      if (isHere.current) onAdded(made.docNum);
+      if (isHere.current) onAdded(made.docNum, { name, who });
       else tell({ kind: "done", text: `"${name}" was added to the images of ${who}.` });
     } catch (error) {
       if (currentSession() !== began) return;

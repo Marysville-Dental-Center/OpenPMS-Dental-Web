@@ -32,7 +32,7 @@ stand below the image to read. Against made-up answers so far.
 | Save a mount's details | `ImageEdit` by the mount's date; `SignedImageEdit` if an image in it is signed | Lengths; a category; date and time; a later date as above. A new category is that of its images too | `updateMount` `MountInfo` | Yes, and each signed image that got another category |
 | Teeth | As for the details | Typed or clicked; "Also change this slot's teeth in this mount" | `updateDocument` `Teeth`, with `SlotTeethToo` | Yes |
 | Write a note, sign | Not signed yet: `ImageSignatureCreate`; signed: `SignedImageEdit`. Without a limit by date | A changed note takes the signature away unless one signs again. The API signs over the file and the note; without the file nothing is signed | `signDocument` | Added, changed, removed, or the note changed |
-| Cancel right after an import, a scan or a form | | The new item is taken back | `deleteDocument` with `Reason` `Cancelled` | Yes |
+| Cancel right after an import, a scan or a form, or leaving without saving | | The new item is taken back ([what then](images.md#what-it-checks-asks-and-saves)) | `deleteDocument` with `Reason` `Cancelled` | Yes |
 
 - **The button that can't be used says why.**
 - **A later date**, in words: "Not allowed to future date this image", both dates, and the permission `ImageDelete`.

@@ -1976,7 +1976,7 @@ test("a blank form goes into the chosen category, and its details open; Cancel t
   await expectNoAxeFaults();
   fireEvent.click(box.getByRole("button", { name: "Medical history.pdf" }));
   const info = await inPanel("Item Info");
-  await info.findByText("This form is new. Save keeps it, Cancel takes it back.");
+  await info.findByText(/^This form is new\. Save keeps it\. Cancel takes it back/);
   await waitFor(() => expect(location.search).toBe("?document=912900"));
   const [file] = sent("POST /documents/Files");
   const [record] = sent("POST /documents");
@@ -2007,6 +2007,130 @@ test("a form whose details are saved stays, also after its audit trail", async (
   fireEvent.click((await inPanel("Item Info")).getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(panel()).toBeNull());
   expect(asked.some((one) => one.startsWith("DELETE"))).toBe(false);
+});
+
+/** A blank form is there, and its details are open. */
+const newForm = async () => {
+  fireEvent.click((await forms()).getByRole("button", { name: "Medical history.pdf" }));
+  const info = await inPanel("Item Info");
+  await info.findByText(/^This form is new\./);
+  return info;
+};
+/** The number of the one that was brought in last. */
+const brought = () => Number(new URLSearchParams(location.search).get("document"));
+const deletes = () => asked.filter((one) => one.startsWith("DELETE"));
+const leavePage = async (answer: "Stay" | "Leave without saving") => {
+  press("Camera");
+  fireEvent.click(await entry(/^Unassigned captures/));
+  await pressIn(/^Leave without saving\?$/, answer);
+};
+
+test("who leaves a new form without saving is asked, and then it is taken back once", async () => {
+  permissions = [{ PermType: "ImageDelete" }];
+  start("/patients/912/images?document=912006");
+  await tree();
+  await newForm();
+  await leavePage("Stay");
+  expect(location.pathname).toBe("/patients/912/images");
+  expect(deletes()).toEqual([]);
+  // Another window's patient isn't taken over meanwhile.
+  await selectElsewhere(913);
+  expect(location.pathname).toBe("/patients/912/images");
+  // Another panel in its place.
+  press("Forms");
+  await pressIn(/^Leave without saving\?$/, "Leave without saving");
+  await screen.findByText("The form was taken back.");
+  expect(deletes()).toEqual(["DELETE /api/v1/documents/912900"]);
+  await inPlainPanel("Forms");
+  await waitFor(() => expect(item(/Referral letter/).getAttribute("aria-selected")).toBe("true"));
+
+  fireEvent.click(await within(panel()).findByRole("button", { name: "Medical history.pdf" }));
+  await (await inPanel("Item Info")).findByText(/^This form is new\./);
+  await leavePage("Leave without saving");
+  await waitFor(() => expect(location.pathname).toBe("/images/unassigned"));
+  await waitFor(() => expect(deletes()).toHaveLength(2));
+  await screen.findByText("The form was taken back.");
+});
+
+test("the audit trail of a new form is no leaving, but who leaves from there takes it back", async () => {
+  permissions = [{ PermType: "ImageDelete" }];
+  start("/patients/912/images?document=912006");
+  await tree();
+  const info = await newForm();
+  fireEvent.click(info.getByRole("button", { name: "Audit Trail" }));
+  const trail = await inPlainPanel("Audit Trail for Document");
+  fireEvent.click(trail.getAllByRole("button", { name: "Close" })[0] as HTMLElement);
+  const again = await inPanel("Item Info");
+  await again.findByText(/^This form is new\./);
+  expect(deletes()).toEqual([]);
+  fireEvent.click(again.getByRole("button", { name: "Audit Trail" }));
+  await inPlainPanel("Audit Trail for Document");
+  await leavePage("Leave without saving");
+  await waitFor(() => expect(deletes()).toHaveLength(1));
+});
+
+test("a new form whose details are being saved, or may be saved, is never deleted, and that is said", async () => {
+  permissions = [{ PermType: "ImageDelete" }];
+  start("/patients/912/images?document=912006");
+  await tree();
+  const info = await newForm();
+  let answer = () => {};
+  instead.set("/api/v1/documents/912900", new Promise((done) => (answer = done)));
+  fireEvent.change(info.getByRole("textbox", { name: /^Description/ }), { target: { value: "To sign" } });
+  fireEvent.click(info.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(asked).toContain("PUT /api/v1/documents/912900"));
+  await leavePage("Leave without saving");
+  await screen.findByText(
+    'The form "Medical history.pdf" stays among the images of Sample, P912, born 03/12/1985: its details were being saved.',
+  );
+  answer();
+  cleanup();
+
+  start("/patients/912/images?document=912006");
+  await tree();
+  const other = await newForm();
+  instead.set("/api/v1/documents/912901", { status: 504, code: "save_in_doubt" });
+  fireEvent.change(other.getByRole("textbox", { name: /^Description/ }), { target: { value: "To sign" } });
+  fireEvent.click(other.getByRole("button", { name: "Save" }));
+  await other.findByText(/It may have been saved/);
+  fireEvent.click(other.getByRole("button", { name: "Cancel" }));
+  await pressIn(/^Leave without saving\?$/, "Leave without saving");
+  await screen.findByText(/stays among the images of .*: nobody knows whether its details were saved\.$/);
+  expect(panel()).toBeNull();
+  expect(deletes()).toEqual([]);
+});
+
+test("a new form that couldn't be taken back after the page was left: said with its patient and name", async () => {
+  permissions = [{ PermType: "ImageDelete" }];
+  for (const [refusal, words] of [
+    [{ status: 503, code: "store_unavailable" }, /^The form "Medical history\.pdf" wasn't taken back\. It is still/],
+    [{ status: 504, code: "save_in_doubt" }, /^Nobody knows whether the form "Medical history\.pdf" was taken back/],
+  ] as const) {
+    start("/patients/912/images?document=912006");
+    await tree();
+    await newForm();
+    await waitFor(() => expect(brought()).toBeGreaterThanOrEqual(912900));
+    const number = brought();
+    instead.set(`/api/v1/documents/${number}`, refusal);
+    asked.length = 0;
+    await leavePage("Leave without saving");
+    expect((await screen.findByText(words)).textContent).toContain("the images of Sample, P912, born 03/12/1985");
+    expect(deletes()).toEqual([`DELETE /api/v1/documents/${number}`]);
+    cleanup();
+  }
+});
+
+test("who signs out, or closes the tab, is asked, and nothing is deleted on the way out", async () => {
+  start("/patients/912/images?document=912006");
+  await tree();
+  await newForm();
+  const closing = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(closing);
+  expect(closing.defaultPrevented).toBe(true);
+  act(() => setSession(null));
+  cleanup();
+  await new Promise((done) => setTimeout(done, 50));
+  expect(deletes()).toEqual([]);
 });
 
 test("a form that failed half way goes on with the same file, and who gives up takes the file back", async () => {

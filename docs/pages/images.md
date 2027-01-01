@@ -58,12 +58,17 @@ What the security log says is written by the API with the save.
 | Delete several | As above, for each | One question with each by name and day, and what goes along; below them those that stay, each with the reason | The same, one after another, as the API has no save for several | 4, built |
 | Group into Mount... | `ImageCreate`; `ImageEdit` by date and `SignedImageEdit` for each | Only single images ([mounts](mount.md#group-into-mount)) | `groupImagesIntoMount` | 4, built |
 | Move to Patient... | `ImageDelete` by date; signed: `SignedImageEdit` too | Not to the same patient; not while a task, a laboratory order, a sheet, a statement or a saved treatment plan has it. Asks, and says what goes along: a whole mount, the other image of a pair | `moveImagesToPatient`, which enters it in the log of both patients | 4, built |
-| Forms | `ImagingModule` | A panel that names the patient and the category, with the practice's blank forms (`listPracticeFiles`); each press adds one. Without any: says how they get into the list | `getPracticeFile`, then as a [new image](image-import.md) with `Origin` `ImagesForm`. Its [details](image-info.md) open; Cancel there takes it back | 4, built |
+| Forms | `ImagingModule` | A panel that names the patient and the category, with the practice's blank forms (`listPracticeFiles`); each press adds one. Without any: says how they get into the list | `getPracticeFile`, then as a [new image](image-import.md) with `Origin` `ImagesForm`. Its [details](image-info.md) open; Cancel there takes it back, and so does leaving without saving | 4, built |
 | Find Tasks | | The tasks that have this document attached, in a panel; a press opens the task. Not for a mount, as none can be attached | `listTaskAttachments`, `searchTasks` | 4, built |
 
 **Delete and Move to Patient can't be taken back.** Right before the question the item is read from the server, so the question names what is there now, and the save goes with that
 version. If somebody changed it since, nothing is done. When no answer comes, the page says that it may have been deleted or moved, reads the list again, and never sends it a
 second time by itself.
+
+**A new one stays when its details are saved.** Until then, whoever goes to another page or patient, opens another panel or logs off is asked "Leave without saving?", and leaving takes it back as Cancel does, once. The audit
+trail over the details is no leaving. While a save of them is on its way, or nobody knows whether it was saved, nothing is deleted: the page says that it stays. When it can't be taken back, or nobody knows whether it was,
+a notice names the file and the patient. Of a tab or browser that is closed, a page that is loaded anew and somebody who logs off or is logged off nothing is promised: the browser or the page asks, nothing is deleted on
+the way out, and the new one stays in the list.
 
 **Several, one after another.** `Ctrl` and a click adds an item or takes it away, `Shift` and a click takes all from the last one on, among the items of the open categories. By keyboard `Shift` with up and
 down takes more, `Ctrl` with up and down goes along without choosing, and `Ctrl+Space` adds. For a finger there is **Choose several** above the list: each tap adds or takes away until it is pressed again.

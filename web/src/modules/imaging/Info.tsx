@@ -3,7 +3,7 @@
 // and FormToothPicker.cs.
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Answer, ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { useTimeAt } from "../../app/clock";
@@ -14,7 +14,7 @@ import { useSidePanel, useUnsaved } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
-import { type Screen, useSave } from "../../app/saving";
+import { isInDoubt, type Screen, useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { Button, blockedText } from "../../ui/Button";
 import { ColorField } from "../../ui/ColorField";
@@ -50,20 +50,12 @@ import styles from "./Info.module.css";
 import { sizeWords } from "./Item";
 import { ToothPicker } from "./ToothPicker";
 import { numberingOf, teethWords } from "./teeth";
+import type { IsNew } from "./useNew";
 
 export type Described = { docNum: number } | { mountNum: number };
 
-/** Something that was just brought in. Until its details are saved, closing the panel takes it back. */
-export interface IsNew {
-  /** What it is, as in "The form was taken back." */
-  word: string;
-  /** Saved, or it couldn't be taken back. It is kept here as the panel may be drawn anew, as after the audit trail. */
-  kept: { current: boolean };
-  onTakenBack: () => void;
-}
-
 /** `openInfo({ docNum }, "teeth")`: with the keyboard at the teeth. */
-export function useInfo(patNum: number): (what: Described, part?: "teeth" | IsNew) => void {
+export function useInfo(patNum: number): (what: Described, part?: "teeth" | IsNew) => Promise<boolean> {
   const { open } = useSidePanel();
   return useCallback(
     (what, part) => {
@@ -79,7 +71,7 @@ export function useInfo(patNum: number): (what: Described, part?: "teeth" | IsNe
       ) : (
         <MountPanel patNum={patNum} mountNum={what.mountNum} />
       );
-      void open(panel, { name });
+      return open(panel, { name });
     },
     [open, patNum],
   );
@@ -98,6 +90,13 @@ function ImagePanel({
   isAtTeeth: boolean;
   isNew: IsNew | undefined;
 }) {
+  useLayoutEffect(() => {
+    if (!isNew) return;
+    isNew.isShown = true;
+    return () => {
+      isNew.isShown = false;
+    };
+  }, [isNew]);
   const view = useApi("getDocumentView", { Path: { DocNum: docNum } }, { shown: { PatNums: [patNum] } });
   const practice = useLists("Defs", "Prefs", "UserOdPrefs", "Providers");
   const shown = view.data?.data;
@@ -248,11 +247,9 @@ function OfImage({
   const [isTried, setTried] = useState(false);
   const [isForSlot, setForSlot] = useState(false);
   const { save, isSaving } = useSave("updateDocument");
-  const { save: takeBack } = useSave("deleteDocument");
-  const isTaking = useRef(false);
-  const [isKept, setKept] = useState(isNew?.kept.current ?? true);
+  const [isKept, setKept] = useState(!isNew || isNew.is === "kept");
   const keepIt = () => {
-    if (isNew) isNew.kept.current = true;
+    isNew?.keep();
     setKept(true);
   };
   const { refused, clear, message } = useSending();
@@ -279,8 +276,13 @@ function OfImage({
     const mount = Place ? [viewOf({ patNum, mountNum: Place.MountNum })] : [];
     let etag: string | undefined = view.ETag;
     for (const Body of imageSaves(stored, draft, isForSlot)) {
+      if (isNew?.is === "new") isNew.is = "saving";
       const saved = await save({ Path: { DocNum }, Body }, { etag, screens: [own, ...mount, listOf(patNum)] });
-      if (!saved.ok) return refused(saved.error, own);
+      if (!saved.ok) {
+        if (isNew?.is === "saving") isNew.is = isInDoubt(saved.error) ? "doubt" : "new";
+        return refused(saved.error, own);
+      }
+      keepIt();
       type View = Answer<Schemas["DocumentView"]>;
       etag = saved.etag ?? memory.getQueryData<View>([own.name, own.inputs])?.data.ETag;
     }
@@ -292,22 +294,27 @@ function OfImage({
   };
   /** Closes it; something new that nobody saved goes with it. One that can't be taken back stays, and the next time the panel closes. */
   const leave = async () => {
-    if (isTaking.current) return;
-    if (!isNew || isNew.kept.current) return close();
-    isTaking.current = true;
-    const { name, inputs } = viewOf({ patNum, docNum: DocNum });
-    const gone = await takeBack(
-      { Path: { DocNum }, Query: { Reason: "Cancelled" } },
-      { etag: view.ETag, screens: [listOf(patNum)], deletes: [{ name, inputs }] },
-    );
-    isTaking.current = false;
-    if (!gone.ok) {
-      keepIt();
-      return void refused(gone.error, { name, inputs });
+    if (isNew?.is === "taken") return;
+    if (isNew?.is === "new") {
+      const failed = await isNew.takeBack();
+      if (failed) {
+        setKept(true);
+        return void refused(failed.error, viewOf({ patNum, docNum: DocNum }));
+      }
     }
-    tell({ kind: "done", text: `The ${isNew.word} was taken back.` });
+    // One whose save is on its way, or in doubt, stays, and that is said.
+    else isNew?.leave();
     close();
-    isNew.onTakenBack();
+  };
+  const openTrail = async () => {
+    const isToCome = isNew !== undefined && isNew.is !== "kept" && isNew.is !== "taken";
+    if (isToCome) isNew.goesAside = true;
+    const isOpen = await openPanel(
+      "audit",
+      { Kind: "Document", Key: DocNum, about: whenWords(stored.DateCreated) },
+      { comesBack: true, keepsPage: isToCome },
+    );
+    if (isNew && !isOpen) isNew.goesAside = false;
   };
 
   const slot = Place && (Place.ItemOrder > 0 ? `Slot ${Place.ItemOrder}` : "Unmounted image");
@@ -334,22 +341,12 @@ function OfImage({
         (why ? (
           <Bar kind="info">To read only. {why}</Bar>
         ) : (
-          !isKept && <Bar kind="info">{`This ${isNew?.word} is new. Save keeps it, Cancel takes it back.`}</Bar>
+          !isKept && (
+            <Bar kind="info">{`This ${isNew?.word} is new. Save keeps it. Cancel takes it back, and so does leaving without saving.`}</Bar>
+          )
         ))
       }
-      buttons={
-        <Button
-          onPress={() =>
-            void openPanel(
-              "audit",
-              { Kind: "Document", Key: DocNum, about: whenWords(stored.DateCreated) },
-              { comesBack: true },
-            )
-          }
-        >
-          Audit Trail
-        </Button>
-      }
+      buttons={<Button onPress={() => void openTrail()}>Audit Trail</Button>}
       {...(!readOnly && { onSave })}
     >
       <Fields>
