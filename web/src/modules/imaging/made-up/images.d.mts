@@ -17,3 +17,5 @@ export function imagesAnswer(
 export function withImageLists<Answer>(answer: Answer): Answer;
 /** As it was at the beginning. */
 export function forgetSaves(): void;
+/** What `withImageLists` adds. */
+export const lists: { Prefs: { PrefNum: number; PrefName: string; ValueString: string }[] };

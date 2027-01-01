@@ -33,7 +33,7 @@ below of a DICOM file, a PNG or a JPEG, and the web server sends it.
 - **100%** is one pixel of the image on one pixel of the screen, and then nothing is mixed, unless the image is turned by another angle than a quarter.
 - **It says in words** when WebGL 2 is missing, when the graphics card was reset (the image comes back by itself), when an image is too large for the device or
   isn't complete.
-- **A length** is given in the unit of the scale. Without a scale it says "pixels", and the line under the image says "scale not known". `spacingOfScale` reads the
+- **A length** is given in the unit of the scale. Without a scale it says "pixels", and the line under the image says "scale not known". A page that gives a scale which wasn't set on this picture says where it comes from (`scaleWords`). `spacingOfScale` reads the
   scale as the Windows app stores it.
 
 `ZoomView` is for pictures in color: the same buttons, keys, wheel and fingers, turns and crops, without WebGL. It gets the picture as SVG, as it was taken, and lays it. What it doesn't have it says: `whyNoMeasure` is the reason at the button Measure, and `onRightDrag` hears that somebody dragged with the right button, which changes nothing here. What both do on the screen is in `useStage.ts`, their buttons in

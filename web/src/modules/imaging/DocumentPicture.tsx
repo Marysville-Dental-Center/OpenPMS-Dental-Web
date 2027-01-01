@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
+import { prefOf, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { troubleOf } from "../../app/problems";
 import { Bar } from "../../ui/Bar";
@@ -215,7 +216,11 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
 
   const turning = useTurning(view, enhancing, image);
   const { acts, menu } = usePictureMenu(props, turning);
-  const scale = view.Drawings.find((drawing) => drawing.DrawType === "ScaleValue")?.DrawingSegment ?? "";
+  const ownScale = view.Drawings.find((drawing) => drawing.DrawType === "ScaleValue")?.DrawingSegment;
+  const { lists } = useLists("Prefs");
+  // ControlImageDisplay.cs, ToolBarMeasure_Click: only for a single image. That of a mount was set when the mount was made.
+  const usual = view.Place || !lists ? "" : prefOf(lists.Prefs, "ImagingDefaultScaleValue");
+  const scale = ownScale ?? usual;
   const shown = useMemo((): ViewerImage => {
     // Only a scale that somebody has set counts. A file's own is measured at the sensor and not at the tooth.
     const { spacing: _, ...pixels } = image;
@@ -240,6 +245,7 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
           readOnlyReason={why}
           onWindow={(window, isSettled) => void choose({ window, filters }, isSettled)}
           acts={acts}
+          scaleWords={ownScale === undefined ? "measured by the practice's usual scale" : undefined}
         />
         {menu}
       </div>

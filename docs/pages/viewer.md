@@ -38,7 +38,7 @@ say which permission is missing.
 | Size/Rotation | Image rule | Flipped, degrees (of a single image also parts of one), Reset of the crop or of all; in a slot Zoom, Fit, 100% Pix, Expand Fill | `updateDocument` `Size` | Yes |
 | Text, Pen, Line, Polygon, Edit Points, Eraser, Change Color | Image rule | "Text is required." A finding of the image analysis can't be erased singly | `createImageDraw`, `updateImageDraw`, `deleteImageDraw`, when the pen is let go | No |
 | Set Scale | Image rule | Known length of a line that one clicks, or pixels for each unit; decimals; unit | The same, one scale for each image or mount | No |
-| Measure | Image rule to keep it, none to look | "A scale must be set before using measure." A single image without one takes the practice's (`ImagingDefaultScaleValue`) | As a text, if one wants | No |
+| Measure | Image rule to keep it, none to look | "A scale must be set before using measure." A single image without one takes the practice's (`ImagingDefaultScaleValue`), and the line below it says so | As a text, if one wants | No |
 | Color of the next drawing, Filter (drawings shown or not), Layers | | | Not stored: for this session | |
 | Delete annotations | Image rule | "Delete annotations for the currently selected ...?" | `deleteImageAnalysis` | As the API says |
 

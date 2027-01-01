@@ -6,7 +6,14 @@ import { setSession } from "../../api/client";
 import { Frame } from "../../app/Frame";
 import { expectNoAxeFaults } from "../../ui/testing";
 import { begin } from "./made-up/answers.mjs";
-import { forgetSaves, imagesAnswer, type PretendFile, type PretendRefusal, withImageLists } from "./made-up/images.mjs";
+import {
+  forgetSaves,
+  imagesAnswer,
+  lists as madeUpLists,
+  type PretendFile,
+  type PretendRefusal,
+  withImageLists,
+} from "./made-up/images.mjs";
 import { giveRoom } from "./testing";
 
 giveRoom();
@@ -1066,6 +1073,30 @@ test("a right click on the image beside the list turns it or does what its menu 
   const menu = await screen.findByRole("menu");
   expect(within(menu).getByRole("menuitem", { name: /^Size/ })).toBeTruthy();
   await expectNoAxeFaults(menu);
+});
+
+test("a single X-ray without a scale is measured by the practice's usual one, and says so; one in a mount isn't", async () => {
+  const usual = { PrefNum: 3, PrefName: "ImagingDefaultScaleValue", ValueString: "10 1 mm" };
+  madeUpLists.Prefs.push(usual);
+  try {
+    start("/images/912002");
+    await facts(/measured by the practice's usual scale/);
+    press("Measure");
+    const picture = screen.getByRole("application");
+    fireEvent.keyDown(picture, { key: "Enter" });
+    for (let i = 0; i < 2; i++) fireEvent.keyDown(picture, { key: "ArrowRight", shiftKey: true });
+    fireEvent.keyDown(picture, { key: "Enter" });
+    await screen.findByText(/^Length [\d.]+ mm$/);
+    cleanup();
+    // Its own goes first.
+    start("/images/912001");
+    await facts(/zoom \d+%((?!scale).)*$/);
+    cleanup();
+    start("/images/912705");
+    await facts(/scale not known/);
+  } finally {
+    madeUpLists.Prefs.splice(madeUpLists.Prefs.indexOf(usual), 1);
+  }
 });
 
 test("an image in a slot keeps showing the same part when it is turned, and one cropped aside isn't turned", async () => {

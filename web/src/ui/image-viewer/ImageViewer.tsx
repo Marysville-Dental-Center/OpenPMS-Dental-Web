@@ -35,6 +35,8 @@ export type ImageViewerProps = {
   /** Without the buttons above the picture, where there is little room. */
   isPlain?: boolean;
   acts?: PictureActs | undefined;
+  /** Where the scale of `image.spacing` comes from, when it was not set on this picture. */
+  scaleWords?: string | undefined;
 };
 
 type Graphics = "starting" | "ready" | "missing" | "lost";
@@ -46,7 +48,7 @@ const ALL_GRAYS: GrayWindow = { min: 0, max: 255 };
  * replaced by a better one of the same X-ray; for another X-ray the page gives another `key`.
  */
 export function ImageViewer(props: ImageViewerProps) {
-  const { image, label, settings, onWindow, turning, readOnlyReason, isPlain, acts } = props;
+  const { image, label, settings, onWindow, turning, readOnlyReason, isPlain, acts, scaleWords } = props;
   const ids = useId();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<Renderer | null>(null);
@@ -172,8 +174,10 @@ export function ImageViewer(props: ImageViewerProps) {
     ...(isBehind && !message ? ["filters on their way"] : []),
     ...lieWords(settings),
     ...(image.photometric === "MONOCHROME1" ? ["stored as a negative"] : []),
-    ...(image.spacing ? [] : ["scale not known"]),
-  ].join(" · ");
+    image.spacing ? scaleWords : "scale not known",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <section className={`${styles.viewer} ${styles.onPicture}`} aria-label={label}>
       {!isPlain && (
