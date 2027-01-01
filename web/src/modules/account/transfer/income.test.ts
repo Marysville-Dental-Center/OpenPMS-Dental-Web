@@ -71,6 +71,23 @@ test("what goes away and what comes are the same sum", () => {
   ]);
 });
 
+test("what a prepayment has for a moment only isn't shown, and doesn't count twice", () => {
+  const Splits = [
+    { PatNum: 1, SplitAmt: -10, ProvNum: 92, AdjNum: 13, ClinicNum: 4 },
+    { PatNum: 1, SplitAmt: 10, ProvNum: 92, UnearnedType: 288, ClinicNum: 4 },
+    { PatNum: 1, SplitAmt: 10, ProvNum: 91, AdjNum: 12, ClinicNum: 4 },
+    { PatNum: 1, SplitAmt: -10, ProvNum: 92, UnearnedType: 288, ClinicNum: 4 },
+  ];
+  const charges = of([adjusted(12, 10), adjusted(13, -10)]);
+  const { from, to, sum } = movesOf({ Splits }, charges, lists);
+  expect([sum, from.length, to.length]).toEqual([1000, 1, 1]);
+  expect([from[0]?.where, to[0]?.where].every((where) => where?.endsWith(": Adjustment"))).toBe(true);
+  // Were it all that there is, it shows.
+  expect(movesOf({ Splits: Splits.filter(({ UnearnedType }) => UnearnedType) }, charges, lists).to).toHaveLength(1);
+  const withClinics = listsOf({ prefs: { EasyNoClinics: "0" }, Clinics: [{ ClinicNum: 4, Abbr: "North" }] as never });
+  expect(movesOf({ Splits }, charges, withClinics).to[0]?.where).toContain(", North, ");
+});
+
 test("a transfer names what was shown, and the clinic only when there is one", () => {
   const body = { PatNum: 1, DateAsOf: "2026-12-31", Logic: "Fifo", Basis: "b1" };
   expect(transferBody(1, "2026-12-31", "Fifo", "b1", 0)).toEqual(body);

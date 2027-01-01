@@ -129,7 +129,10 @@ export interface Move {
   /** "EXAM, Demo, Ines: Proc: #19 Filling" */
   where: string;
 }
-/** What goes away from somebody, and what somebody gets. Both come to the same. */
+/**
+ * What goes away from somebody, and what somebody gets. Both come to the same. A transfer goes over a prepayment, which has the money for
+ * a moment only: what comes to nothing at one place isn't shown, and doesn't count.
+ */
 export function movesOf(
   { Splits }: Pick<Made, "Splits">,
   of: Charges,
@@ -139,12 +142,25 @@ export function movesOf(
     (split.ProcNum && one.ProcNum === split.ProcNum && one.Type !== "PaySplit") ||
     (split.AdjNum && one.AdjNum === split.AdjNum && one.Type !== "PaySplit") ||
     (split.PayPlanChargeNum && one.PayPlanChargeNum === split.PayPlanChargeNum);
-  const all = Splits.map((split, key): Move => {
+  const placeOf = (one: Made["Splits"][number]) =>
+    [one.PatNum, one.ProvNum, one.ClinicNum, one.ProcNum, one.AdjNum, one.PayPlanChargeNum, one.UnearnedType]
+      .map((number) => number || 0)
+      .join(" ");
+  const places = new Map<string, { split: Made["Splits"][number]; amount: Cents }>();
+  for (const split of Splits) {
+    const place = placeOf(split);
+    places.set(place, { split, amount: (places.get(place)?.amount ?? 0) + cents(split.SplitAmt) });
+  }
+  const left = [...places.values()].filter(({ amount }) => amount !== 0);
+  // Were nothing left at all, each part shows as the API has it.
+  const shown = left.length > 0 ? left : Splits.map((split) => ({ split, amount: cents(split.SplitAmt) }));
+  const all = shown.map(({ split, amount }, key): Move => {
     const charge = of.Charges.find((one) => isOf(one, split));
     const unearned = split.UnearnedType ? lists.defName(split.UnearnedType) || "Unearned" : "Unallocated";
     const what = charge ? chargeText(charge, lists) : unearned;
-    const who = [lists.provider(split.ProvNum) || "No provider", nameFor(of, split.PatNum)].join(", ");
-    return { key, amount: cents(split.SplitAmt), where: `${who}: ${what}` };
+    const clinic = lists.hasClinics && lists.clinic(split.ClinicNum)?.Abbr;
+    const who = [lists.provider(split.ProvNum) || "No provider", clinic, nameFor(of, split.PatNum)].filter(Boolean);
+    return { key, amount, where: `${who.join(", ")}: ${what}` };
   });
   const to = all.filter(({ amount }) => amount > 0);
   return { from: all.filter(({ amount }) => amount < 0), to, sum: to.reduce((sum, { amount }) => sum + amount, 0) };

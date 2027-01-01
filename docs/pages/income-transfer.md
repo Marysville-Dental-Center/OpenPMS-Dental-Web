@@ -3,7 +3,7 @@
 Opened from the menu of **Take payment** in [the account](account.md), where the practice shows it (`ShowIncomeTransferManager`). It moves money that is there to the provider, the patient or the procedure
 that it belongs to. Nobody is charged, and what the family owes stays the same.
 
-**Status.** 2027-01-01. The Windows app's window is read (`FormIncomeTransferManage`). Built in `web/src/modules/account`, against made-up answers; not yet tried with the API's trial server.
+**Status.** 2027-01-01. The Windows app's window is read (`FormIncomeTransferManage`). Built in `web/src/modules/account`, against made-up answers, and tried with the API's trial server: preview, transfer, and the payment that it makes.
 
 **Address** `/patients/{PatNum}/income-transfer`. It needs `AccountModule`; a transfer needs `PaymentCreate`, by the day that is chosen.
 
@@ -32,7 +32,7 @@ When the API names a problem of the account, both can be pressed, and the API sa
 | The balances | `getAccountCharges` with `Scope=Family`, `Transfer` and `AsOf` | On opening, for each day, after a save |
 | The transfers | `listPayments` with the family and `PayType=0` | As above |
 | What insurance paid by total goes onto its procedures | `transferClaimsPayAsTotal` | Before the preview, when there is some, after a question, with `PaymentCreate` for today. A refusal is named, and the rest goes on |
-| The preview | `createIncomeTransfer` with `PreviewOnly` | At Transfer. Nothing is written |
+| The preview | `createIncomeTransfer` with `PreviewOnly` | At Transfer. Nothing is written. What a prepayment has for a moment only isn't shown, and doesn't count in the sum |
 | The transfer | `createIncomeTransfer` with the preview's `Basis` | After Yes. With `account_changed` the preview is made and shown anew |
 | After a claim was received | `createIncomeTransfer` with `Logic` `ClaimReceived` | After Enter Payment in [a claim](claim.md), before Finalize Payment begins. Who may not enter payments hears nothing of it |
 
