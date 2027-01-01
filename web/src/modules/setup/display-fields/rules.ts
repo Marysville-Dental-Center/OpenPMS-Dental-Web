@@ -3,6 +3,7 @@
 // shows, in which order, under which heading and how wide.
 import type { Operations, Schemas } from "../../../api/types";
 import type { ListRows } from "../../../app/lists";
+import { Letters, screenInch } from "../../../app/sheets/letters";
 import { available, type Condition, usual } from "./columns.data";
 
 export type Category = Schemas["DisplayFieldCategory"];
@@ -124,6 +125,27 @@ export function columnsFault(columns: readonly Column[]): string | null {
     ? "Display Fields cannot have duplicate descriptions or descriptions matching FieldName. Fix all entries before saving."
     : null;
 }
+/**
+ * One line of a pick list changes places with the one above or below it. `at`: where the cursor stands; afterwards it stands in the same line.
+ */
+export function withLineMoved(text: string, at: number, by: -1 | 1): { text: string; at: number } {
+  const lines = text.split("\n");
+  const before = text.slice(0, at).split("\n");
+  const from = before.length - 1;
+  const [moved, other] = [lines[from], lines[from + by]];
+  if (moved === undefined || other === undefined) return { text, at };
+  const next = lines.map((line, place) => (place === from ? other : place === from + by ? moved : line));
+  const column = before.at(-1)?.length ?? 0;
+  return {
+    text: next.join("\n"),
+    at: next.slice(0, from + by).reduce((sum, { length }) => sum + length + 1, column),
+  };
+}
+const headings = Letters.of({ family: "Microsoft Sans Serif", size: 8.25, isBold: false }, screenInch);
+/** As wide as a heading is in the letters of the Windows app's lists. */
+export const leastWidth = (heading: string): number =>
+  Math.ceil(headings?.lines(heading, null, null, "word")[0]?.width ?? 0);
+
 export const widthFault = (text: string): string | null =>
   /^\d{1,4}$/.test(text.trim()) && Number(text) >= 1 && Number(text) <= 2000 ? null : "1 to 2000";
 

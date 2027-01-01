@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The fields of the ortho chart (FormDisplayFieldsOrthoChart.cs, FormDisplayFieldOrthoEdit.cs): each tab has its own, and one may stand on several.
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { type Lists, useLists } from "../../../app/lists";
@@ -12,7 +12,7 @@ import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
-import { TextField } from "../../../ui/Field";
+import { NoteField, TextField } from "../../../ui/Field";
 import { Segments } from "../../../ui/Segments";
 import { Loading, Nothing } from "../../../ui/States";
 import { faultText, useListsAgain } from "../asking";
@@ -26,6 +26,7 @@ import {
   fieldFault,
   isOnOther,
   joinedOrtho,
+  leastWidth,
   type Ortho,
   orthoBody,
   orthoFault,
@@ -34,6 +35,7 @@ import {
   typeOf,
   widthFault,
   withField,
+  withLineMoved,
 } from "./rules";
 
 type Practice = Lists<"DisplayFields" | "OrthoChartTabs" | "OrthoChartTabLinks">;
@@ -249,6 +251,56 @@ interface FieldDraft {
   PickList: string;
 }
 
+/** The entries of a pick list. Up and Down move the line in which the cursor stands. */
+function PickLines({
+  value,
+  readOnly,
+  onChange,
+}: {
+  value: string;
+  readOnly: boolean;
+  onChange: (value: string) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  /** Where the cursor goes once the lines have changed places. */
+  const next = useRef<number | null>(null);
+  const area = () => box.current?.querySelector("textarea");
+  useLayoutEffect(() => {
+    if (next.current === null || !value) return;
+    area()?.setSelectionRange(next.current, next.current);
+    next.current = null;
+  });
+  const move = (by: -1 | 1) => {
+    const moved = withLineMoved(value, area()?.selectionStart ?? 0, by);
+    next.current = moved.at;
+    area()?.focus();
+    onChange(moved.text);
+  };
+  const why = value.includes("\n") ? {} : { why: "Write two entries or more." };
+  return (
+    <div ref={box}>
+      <NoteField
+        label="Pick List"
+        hint="One entry per line, in the order in which they are offered"
+        rows={8}
+        value={value}
+        readOnly={readOnly}
+        onChange={onChange}
+      />
+      {!readOnly && (
+        <div className={styles.fresh}>
+          <Button icon="up" {...why} onPress={() => move(-1)}>
+            Line up
+          </Button>
+          <Button icon="down" {...why} onPress={() => move(1)}>
+            Line down
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** What is changed here counts once the page is saved. */
 function FieldPanel({
   field,
@@ -309,7 +361,14 @@ function FieldPanel({
           hint: "Optional: this is what shows",
           maxLength: 255,
         },
-        { kind: "text", name: "width", label: "Column Width", hint: "On this tab only", isNumber: true, maxLength: 4 },
+        {
+          kind: "text",
+          name: "width",
+          label: "Column Width",
+          hint: `On this tab only. The name needs ${leastWidth(draft.DescriptionOverride || draft.Description)}`,
+          isNumber: true,
+          maxLength: 4,
+        },
         {
           kind: "own",
           label: "type",
@@ -335,12 +394,12 @@ function FieldPanel({
           ),
         },
         {
-          kind: "note",
-          name: "PickList",
-          label: "Pick List",
-          hint: "One entry per line, in the order in which they are offered",
-          rows: 8,
+          kind: "own",
+          label: "list",
           isOff: draft.type !== "Pick List",
+          show: (_, set) => (
+            <PickLines value={draft.PickList} readOnly={readOnly} onChange={(PickList) => set({ PickList })} />
+          ),
         },
       ]}
     />

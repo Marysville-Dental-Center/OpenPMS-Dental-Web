@@ -12,6 +12,7 @@ import {
   isNeeded,
   isUsual,
   joinedOrtho,
+  leastWidth,
   type Ortho,
   orthoBody,
   orthoFault,
@@ -21,6 +22,7 @@ import {
   usualColumns,
   widthFault,
   withField,
+  withLineMoved,
   without,
 } from "./display-fields/rules";
 import { openAt } from "./testing";
@@ -234,4 +236,16 @@ test("the tabs of the ortho chart: one always shows", async () => {
       Items: [{ IsHidden: true }, { OrthoChartTabNum: 7652, IsHidden: false }, { IsHidden: true }],
     }),
   );
+});
+
+test("a line of a pick list goes up and down, and the cursor with it", () => {
+  const text = "One\nTwo\nThree";
+  const up = withLineMoved(text, 6, -1);
+  expect(up).toEqual({ text: "Two\nOne\nThree", at: 2 });
+  expect(withLineMoved(up.text, up.at, 1)).toEqual({ text, at: 6 });
+  expect(withLineMoved(text, 1, -1)).toEqual({ text, at: 1 });
+  expect(withLineMoved(text, text.length, 1)).toEqual({ text, at: text.length });
+  // In the letters of the Windows app's lists, which are the same on all computers.
+  expect(leastWidth("")).toBe(0);
+  expect(leastWidth("Upper Wire")).toBeGreaterThan(leastWidth("Wire"));
 });
