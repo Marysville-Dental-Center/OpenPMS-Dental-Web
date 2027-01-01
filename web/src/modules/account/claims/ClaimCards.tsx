@@ -49,15 +49,15 @@ export function ClaimHead({ data, lists, edit }: Given & { edit: ReactNode }) {
 }
 
 const amounts = [
-  ["Fee", "fee"],
-  ["Billed to Ins", "billed"],
-  ["Deduct", "deduct"],
-  ["Allowed", "allowed"],
-  ["Ins Est", "insEst"],
-  ["Ins Pay", "insPay"],
-  ["Write-off", "writeOff"],
-  ["Pat Resp", "patient"],
-] as const satisfies readonly (readonly [string, keyof Totals])[];
+  ["Fee", "fee", 58],
+  ["Billed to Ins", "billed", 74],
+  ["Deduct", "deduct", 54],
+  ["Allowed", "allowed", 56],
+  ["Ins Est", "insEst", 54],
+  ["Ins Pay", "insPay", 54],
+  ["Write-off", "writeOff", 60],
+  ["Pat Resp", "patient", 60],
+] as const satisfies readonly (readonly [string, keyof Totals, number])[];
 
 /** In the order of Open PMS. What the practice doesn't show is there to be chosen at the head of a column. */
 function columnsOf(totals: Totals, lists: Lists): readonly Column<ClaimRow>[] {
@@ -69,17 +69,17 @@ function columnsOf(totals: Totals, lists: Lists): readonly Column<ClaimRow>[] {
     ...more,
   });
   return [
-    words("#", 34, (row) => row.number),
-    words("Date", 88, (row) => row.date, { sortBy: (row) => row.of.ProcDate ?? "", total: "Totals" }),
-    words("Prov", 70, (row) => row.provider),
-    words("Code", 66, (row) => row.code),
-    words("Tth", 40, (row) => row.tooth),
-    words("Description", 150, (row) => row.description, { grow: 1 }),
+    words("#", 30, (row) => row.number),
+    words("Date", 80, (row) => row.date, { sortBy: (row) => row.of.ProcDate ?? "", total: "Totals" }),
+    words("Prov", 54, (row) => row.provider),
+    words("Code", 56, (row) => row.code),
+    words("Tth", 34, (row) => row.tooth),
+    words("Description", 110, (row) => row.description, { grow: 1 }),
     ...amounts.map(
-      ([id, name]): Column<ClaimRow> => ({
+      ([id, name, width]): Column<ClaimRow> => ({
         id,
         head: id,
-        width: 80,
+        width,
         align: "right",
         text: (row) => (row[name] === null ? "" : showMoney(row[name])),
         sortBy: (row) => row[name],
@@ -87,10 +87,10 @@ function columnsOf(totals: Totals, lists: Lists): readonly Column<ClaimRow>[] {
         isExtra: name === "patient" && !lists.isOn("ClaimEditShowPatResponsibility"),
       }),
     ),
-    words("Status", 66, (row) => row.status),
-    words("Pmt", 42, (row) => (row.isPaid ? "X" : ""), { align: "center" }),
+    words("Status", 54, (row) => row.status),
+    words("Pmt", 36, (row) => (row.isPaid ? "X" : ""), { align: "center" }),
     words("Pay Tracking", 100, (row) => row.tracking, { isExtra: !lists.isOn("ClaimEditShowPayTracking") }),
-    words("Remarks", 100, (row) => row.remarks),
+    words("Remarks", 70, (row) => row.remarks),
   ];
 }
 
@@ -121,6 +121,7 @@ export function Procedures({
           selection="many"
           selected={selected}
           onSelect={onSelect}
+          startsCompact
         />
       </List>
     </Part>

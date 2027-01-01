@@ -32,7 +32,7 @@
   padding: var(--space-4) 1.125rem;
   border: 1px solid var(--stroke);
   border-radius: var(--corner-card);
-  background: var(--surface);
+  background: var(--surface-raised);
 }
 
 .top {
@@ -102,7 +102,7 @@
 
 .facts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
   gap: var(--space-3) var(--space-4);
   margin: 0;
 }
@@ -172,11 +172,17 @@
 }
 
 .typed .field {
-  min-width: 6rem;
+  width: 5.5rem;
+  min-width: 5.5rem;
+}
+
+/* As wide as its column, and not as its letters would want. */
+.typed .field input {
+  width: 100%;
 }
 
 .typed .words {
-  min-width: 9rem;
+  min-width: 7.5rem;
 }
 
 .typed tfoot th,
