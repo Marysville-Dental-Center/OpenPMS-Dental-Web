@@ -8,7 +8,7 @@ import type { Schemas } from "../../../api/types";
 import { newMemory, useApi } from "../../../app/data";
 import { NoticeProvider } from "../../../app/notice";
 import { madeUpMount } from "../testing";
-import { rotate } from "./lie";
+import { resetAll, rotate } from "./lie";
 import { lookOf, withFilters, withLevels } from "./look";
 import { useChanges } from "./useChanges";
 import { usePresets } from "./usePresets";
@@ -246,6 +246,35 @@ test("an image that is back in its slot without its crop ends the steps, and the
 
   await act(async () => void (await now().lie(61, (from) => rotate(from, "RotateRight", true), "Rotate right", size)));
   expect(image(61).Document.DegreesRotated).toBe(90);
+  expect(now().canUndo).toBe(true);
+});
+
+test("Reset of a turned and cropped image is taken back in two saves, and only whole or not at all counts as a step", async () => {
+  const before = { DegreesRotated: 90, CropX: 1, CropY: 2, CropW: 30, CropH: 20 };
+  put(61, before);
+  const { now, image } = await open();
+  const reset = () => act(async () => void (await now().lie(61, resetAll, "Reset", size)));
+  await reset();
+  await undo(now);
+  // It can't be turned while it is cropped, so the turn comes first.
+  expect(saves.slice(1).map(({ body }) => body)).toEqual([
+    { DegreesRotated: 90, Reason: "Size" },
+    { CropX: 1, CropY: 2, CropW: 30, CropH: 20, Reason: "Size" },
+  ]);
+  expect(image(61).Document).toMatchObject(before);
+  expect(now().canRedo).toBe(true);
+
+  await reset();
+  refusal = { status: 409, code: "date_locked", after: 1 };
+  await undo(now);
+  expect(saves).toHaveLength(6);
+  expect(told()).toContain("Not saved");
+  expect(told()).not.toContain("nothing was taken back");
+  expect([now().canUndo, now().canRedo]).toEqual([false, false]);
+  expect(image(61).Document).toMatchObject({ DegreesRotated: 90, CropW: 0 });
+  // The next one begins with the version that the first of the two saves made.
+  await act(async () => void (await now().lie(61, (from) => rotate(from, "RotateRight", true), "Rotate right", size)));
+  expect(image(61).Document.DegreesRotated).toBe(180);
   expect(now().canUndo).toBe(true);
 });
 
