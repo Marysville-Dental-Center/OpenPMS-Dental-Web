@@ -32,7 +32,7 @@ const columns: readonly Column<PayorTypeRow>[] = [
   {
     id: "description",
     head: "Description",
-    width: 84,
+    width: 66,
     grow: 1,
     isWrapped: true,
     text: (row) => row.description || row.code,

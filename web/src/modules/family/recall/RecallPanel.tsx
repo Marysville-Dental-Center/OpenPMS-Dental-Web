@@ -7,6 +7,7 @@ import { defsOf, useLists } from "../../../app/lists";
 import { mayHaveGone } from "../../../app/open";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
+import { useMedia } from "../../../app/useMedia";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
@@ -163,6 +164,8 @@ function List({
   onOpen: (RecallNum: number) => void;
 }) {
   const today = useToday();
+  // On a phone the day on which it is due stands whole beside the type; the others are in the form below.
+  const isNarrow = useMedia("(max-width: 30rem)");
   const columns = useMemo<readonly Column<Recall>[]>(
     () => [
       {
@@ -176,6 +179,7 @@ function List({
         id: "previous",
         head: "Previous Date",
         width: 92,
+        isExtra: isNarrow,
         text: (one) => date(one.DatePrevious),
         sortBy: (one) => one.DatePrevious ?? null,
       },
@@ -205,7 +209,7 @@ function List({
       { id: "pattern", head: "Time Override", width: 90, isExtra: true, text: (one) => one.TimePatternOverride ?? "" },
       { id: "note", head: "Note", width: 120, grow: 2, isWrapped: true, text: (one) => noteOf(one) },
     ],
-    [lists, today],
+    [lists, today, isNarrow],
   );
   const selected = useMemo(() => new Set(open === null ? [] : [open]), [open]);
   return (

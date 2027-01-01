@@ -16,15 +16,15 @@ import styles from "./Plan.module.css";
 type Plan = Schemas["InsPlanShown"];
 
 const columns: readonly Column<Plan>[] = [
-  { id: "employer", head: "Employer", width: 130, grow: 2, text: (one) => one.EmpName ?? "" },
-  { id: "carrier", head: "Carrier", width: 140, grow: 2, text: (one) => one.CarrierName },
+  { id: "employer", head: "Employer", width: 130, grow: 2, isWrapped: true, text: (one) => one.EmpName ?? "" },
+  { id: "carrier", head: "Carrier", width: 140, grow: 2, isWrapped: true, text: (one) => one.CarrierName },
   { id: "phone", head: "Phone", width: 110, text: (one) => one.Phone },
   { id: "address", head: "Address", width: 130, grow: 1, text: (one) => one.Address },
   { id: "city", head: "City", width: 90, text: (one) => one.City },
   { id: "state", head: "ST", width: 44, text: (one) => one.State },
   { id: "zip", head: "Zip", width: 64, text: (one) => one.Zip },
-  { id: "groupnum", head: "Group#", width: 80, text: (one) => one.GroupNum },
-  { id: "groupname", head: "Group Name", width: 120, grow: 1, text: (one) => one.GroupName },
+  { id: "groupnum", head: "Group#", width: 110, isWrapped: true, text: (one) => one.GroupNum },
+  { id: "groupname", head: "Group Name", width: 120, grow: 1, isWrapped: true, text: (one) => one.GroupName },
   { id: "elect", head: "ElectID", width: 72, text: (one) => one.ElectID },
   {
     id: "subscribers",

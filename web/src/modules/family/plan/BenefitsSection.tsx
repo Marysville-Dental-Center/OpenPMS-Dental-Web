@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useSidePanel } from "../../../app/panel";
 import { rangeShown } from "../../../app/teeth";
+import { useMedia } from "../../../app/useMedia";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
@@ -75,6 +76,7 @@ export function BenefitsSection({ form, readOnly }: Given) {
   const [wantsAll, setWantsAll] = useState(false);
   const { open, close } = useSidePanel();
   const ask = useAsk();
+  const isNarrow = useMedia("(max-width: 30rem)");
   const isAll = wantsAll || why !== undefined;
   const changeBenefits: Change = (next) => change((now) => ({ ...now, Benefits: next(now.Benefits) }));
   const setYear = (MonthRenew: number) =>
@@ -186,7 +188,7 @@ export function BenefitsSection({ form, readOnly }: Given) {
           <Grid
             label={isAll ? "Benefits" : "Other Benefits"}
             rows={rows}
-            columns={columnsOf(form)}
+            columns={columnsOf(form, isNarrow)}
             rowKey={(one) => one.at}
             selection="one"
             {...(!readOnly && {
@@ -209,9 +211,12 @@ export function BenefitsSection({ form, readOnly }: Given) {
 
 const word = (value: string | undefined): string => (!value || value === "None" ? "" : value);
 
-function columnsOf({ lists }: PlanForm): readonly Column<Row>[] {
+/** On a phone the amount stands in view beside what it is of; the others come when the list is moved. */
+const firstOnPhone = ["type", "amount", "percent", "category"];
+
+function columnsOf({ lists }: PlanForm, isNarrow: boolean): readonly Column<Row>[] {
   const numbering = numberingOf(lists);
-  return [
+  const columns: readonly Column<Row>[] = [
     { id: "pat", head: "Pat", width: 40, text: ({ benefit }) => (benefit.IsPatientOwn ? "X" : "") },
     { id: "level", head: "Level", width: 76, text: ({ benefit }) => word(benefit.CoverageLevel) },
     { id: "type", head: "Type", width: 100, text: ({ benefit }) => benefit.BenefitType },
@@ -253,10 +258,13 @@ function columnsOf({ lists }: PlanForm): readonly Column<Row>[] {
       text: ({ benefit: { Quantity } }) => (Quantity ? String(Quantity) : ""),
       sortBy: ({ benefit }) => benefit.Quantity ?? null,
     },
-    { id: "qualifier", head: "Qualifier", width: 110, text: ({ benefit }) => word(benefit.QuantityQualifier) },
+    { id: "qualifier", head: "Qualifier", width: 122, text: ({ benefit }) => word(benefit.QuantityQualifier) },
     { id: "area", head: "Treat Area", width: 80, text: ({ benefit }) => word(benefit.TreatArea) },
     { id: "teeth", head: "Teeth", width: 70, text: ({ benefit }) => rangeShown(benefit.ToothRange ?? "", numbering) },
   ];
+  if (!isNarrow) return columns;
+  const first = firstOnPhone.flatMap((id) => columns.filter((column) => column.id === id));
+  return [...first, ...columns.filter((column) => !first.includes(column))];
 }
 
 // ---- The boxes ----
