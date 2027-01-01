@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The usual layouts of the practice and of its clinics. What one has chosen for several clinics is saved together.
+
 import { useState } from "react";
+import { type Clinics, useClinics } from "../../../app/clinics";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
@@ -10,7 +12,6 @@ import { Bar } from "../../../ui/Bar";
 import { ChoiceField } from "../../../ui/Field";
 import { Panel, Section } from "../../../ui/Panel";
 import { Loading, Unread } from "../../../ui/States";
-import { type Clinics, useClinics } from "../account/clinics";
 import { faultText, useListsAgain } from "../asking";
 import * as rules from "./usual";
 
