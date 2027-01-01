@@ -20,6 +20,18 @@ pub struct Problem {
     /// How the session ended, with `session_ended`.
     #[serde(rename = "EndedReason")]
     pub ended_reason: Option<String>,
+    /// The records that the text names.
+    pub references: Box<[Reference]>,
+}
+
+/// A record that a refusal names.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Reference {
+    /// What it is, such as `Patient`.
+    pub kind: String,
+    /// Its number.
+    pub num: u64,
 }
 
 impl Problem {

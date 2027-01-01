@@ -1,11 +1,150 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! What is written into the audit trail beside the X-rays.
+//! X-rays on their way into the chart, and what is written into the audit trail beside them.
 
 use crate::{Api, Failure, Problem, post, read};
-use http::HeaderValue;
+use bytes::{BufMut, Bytes, BytesMut};
+use http::{HeaderValue, Method, Request, header};
+use http_body_util::Full;
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::json;
 
+/// What one patient's file is given with (`DocumentFileNew`).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct NewFile {
+    /// Whose it is.
+    pub pat_num: u64,
+    /// With its dot.
+    pub extension: &'static str,
+    /// Made once for this file. With the same one and the same content it is the same file, whenever it is sent.
+    pub file_key: String,
+    /// Of its content.
+    pub sha256: String,
+    /// The word its name begins with. File names are logged, so nothing of a patient.
+    pub label: &'static str,
+    /// The time in its name.
+    pub date_created: String,
+}
+
+/// An image to be filed (`ImageCapture`).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct Capture {
+    /// Made once when the image arrived. With the same one it is filed once, whenever it is sent.
+    pub capture_key: String,
+    /// Whose it is.
+    pub pat_num: u64,
+    /// The mount; none for a single image.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mount_num: Option<u64>,
+    /// Its slot.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mount_item_num: Option<u64>,
+    /// Its files.
+    pub images: Vec<CaptureFile>,
+    /// When it was taken.
+    pub date_created: String,
+    /// The provider.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prov_num: Option<u64>,
+    /// `Radiograph` or `Photo`.
+    pub img_type: &'static str,
+    /// The device.
+    pub imaging_device_num: u64,
+    /// The number that the source's own software gave it.
+    pub capture_id: String,
+    /// How the picture for display was made; only with a pair.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub rendering: String,
+    /// What was changed in it.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub adjustments: String,
+    /// For the audit trail. Never a patient's name.
+    pub log_text: String,
+}
+
+/// A file of it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct CaptureFile {
+    /// `Single`, or of a pair `Original` and `Display`.
+    pub role: &'static str,
+    /// [`NewFile::file_key`].
+    pub file_key: String,
+    /// The image category.
+    pub doc_category: u64,
+    /// The window it is shown through.
+    pub windowing_min: u8,
+    /// Its upper end.
+    pub windowing_max: u8,
+}
+
 impl Api {
+    /// Asks for something that only reads.
+    ///
+    /// # Errors
+    /// When the API can't be asked, says no, or answers something else.
+    pub async fn get<T: DeserializeOwned>(&self, token: &str, path: &str) -> Result<T, Failure> {
+        self.json(Request::new(Full::default()), path, Some(token)).await
+    }
+
+    /// The same for what is asked with a body.
+    ///
+    /// # Errors
+    /// As [`Api::get`].
+    pub async fn find<T: DeserializeOwned>(&self, token: &str, path: &str, body: &impl Serialize) -> Result<T, Failure> {
+        self.json(post(body)?, path, Some(token)).await
+    }
+
+    /// Gives the API a file. It shows nowhere until [`Api::file_capture`] names it.
+    ///
+    /// # Errors
+    /// When the API can't be asked or says no. Then it isn't known to be there, and may be sent again.
+    pub async fn upload_document_file(&self, token: &str, about: &NewFile, content: &Bytes) -> Result<(), Failure> {
+        // No content has a part of its own SHA-256 in it. The line may have 70 characters.
+        let boundary = format!("openpms-{}", about.sha256.get(..40).ok_or(Failure::Unreadable)?);
+        let about = serde_json::to_vec(about).map_err(|_| Failure::Unreadable)?;
+        let mut body = BytesMut::with_capacity(content.len() + about.len() + 600);
+        body.put(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"Document\"\r\nContent-Type: application/json\r\n\r\n").as_bytes());
+        body.put(&about[..]);
+        let second = format!(
+            "\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"File\"; filename=\"file\"\r\nContent-Type: application/octet-stream\r\n\r\n"
+        );
+        body.put(second.as_bytes());
+        body.put(&content[..]);
+        body.put(format!("\r\n--{boundary}--\r\n").as_bytes());
+        let mut request = Request::new(Full::from(body.freeze()));
+        *request.method_mut() = Method::POST;
+        let kind = HeaderValue::try_from(format!("multipart/form-data; boundary={boundary}")).map_err(|_| Failure::Unreadable)?;
+        request.headers_mut().insert(header::CONTENT_TYPE, kind);
+        let answer = self.send_file(request, "/documents/Files", Some(token)).await?;
+        let status = answer.status();
+        let body = read(answer).await?;
+        if status.is_success() { Ok(()) } else { Err(Failure::Refused(Problem::read(status, &body))) }
+    }
+
+    /// Files an image: the document, its place and its links, or nothing. The answer is the number of the document that is worked with.
+    ///
+    /// # Errors
+    /// When the API can't be asked or says no. Then it isn't known to be filed, and may be sent again: with the same key it is filed once.
+    pub async fn file_capture(&self, token: &str, capture: &Capture) -> Result<u64, Failure> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "PascalCase")]
+        struct Filed {
+            capture_key: String,
+            document: Document,
+        }
+        #[derive(Deserialize)]
+        #[serde(rename_all = "PascalCase")]
+        struct Document {
+            doc_num: u64,
+        }
+        let filed: Filed = self.find(token, "/documents/Captures", capture).await?;
+        // On this number the only other copy is deleted.
+        let is_it = filed.capture_key.eq_ignore_ascii_case(&capture.capture_key) && filed.document.doc_num > 0;
+        if is_it { Ok(filed.document.doc_num) } else { Err(Failure::Unreadable) }
+    }
+
     /// Writes that something happened while X-rays of this patient were taken. With the same key it is written once, however often it is sent.
     ///
     /// # Errors

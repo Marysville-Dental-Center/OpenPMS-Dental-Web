@@ -7,7 +7,8 @@ mod patient;
 mod problem;
 mod sessions;
 
-pub use problem::{Failure, Problem};
+pub use captures::{Capture, CaptureFile, NewFile};
+pub use problem::{Failure, Problem, Reference};
 pub use sessions::{DirectoryAttempt, DirectoryUser, DirectoryUsers, How, Issued, NewSession, SignInScreen, SignInUser};
 
 use bytes::Bytes;
