@@ -102,6 +102,7 @@ export function TickRow({
   return (
     <li className={styles.tick}>
       <input
+        id={`${id}-box`}
         type="checkbox"
         aria-labelledby={`${id}-title`}
         aria-describedby={about || why ? `${id}-about` : undefined}
@@ -116,7 +117,10 @@ export function TickRow({
             {title}
           </button>
         ) : (
-          <strong id={`${id}-title`}>{title}</strong>
+          // Nothing else is opened by the words, so they belong to the box.
+          <label htmlFor={`${id}-box`} className={styles.words}>
+            <strong id={`${id}-title`}>{title}</strong>
+          </label>
         )}
         {(about || why) && (
           <span id={`${id}-about`} className={styles.about}>

@@ -71,6 +71,10 @@
   flex: 1;
 }
 
+.words {
+  cursor: pointer;
+}
+
 /* A finger needs 44 pixels; the words stay where they are */
 :global(:root[data-density="touch"]) .open {
   position: relative;

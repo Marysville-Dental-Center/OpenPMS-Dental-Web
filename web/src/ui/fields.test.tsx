@@ -219,3 +219,49 @@ test("a day and a time in one field: a time alone is today's, and both have name
   fireEvent.blur(day);
   expect(change).toHaveBeenLastCalledWith({ day: "2027-01-04", minutes: 570 }, null);
 });
+
+function Moment({ told }: { told: (fault: string | null) => void }) {
+  const [value, setValue] = useState<{ day: string | null; minutes: number | null }>({ day: null, minutes: null });
+  return (
+    <>
+      <DateTimeField
+        label="Sent"
+        value={value}
+        onChange={(next, fault) => {
+          setValue(next);
+          told(fault);
+        }}
+      />
+      <button type="button" onClick={() => setValue({ day: "2027-02-01", minutes: 600 })}>
+        Another one
+      </button>
+    </>
+  );
+}
+
+test("a right day takes nothing away from a wrong time, nor the other way round", () => {
+  const told = vi.fn();
+  render(<Moment told={told} />);
+  const type = (name: string, value: string) => {
+    const box = screen.getByRole("textbox", { name });
+    fireEvent.change(box, { target: { value } });
+    fireEvent.blur(box);
+  };
+  type("Sent: time", "99:99");
+  const wrong = told.mock.lastCall?.[0];
+  expect(wrong).toBeTruthy();
+  type("Sent: day", "1/5/2027");
+  expect(told.mock.lastCall?.[0]).toBe(wrong);
+  type("Sent: time", "9:30 am");
+  expect(told.mock.lastCall?.[0]).toBeNull();
+
+  type("Sent: day", "13/45/2027");
+  const day = told.mock.lastCall?.[0];
+  expect(day).toBeTruthy();
+  type("Sent: time", "10:00 am");
+  expect(told.mock.lastCall?.[0]).toBe(day);
+  // What the page puts in is right, and nothing of before is left.
+  fireEvent.click(screen.getByRole("button", { name: "Another one" }));
+  type("Sent: time", "11:00 am");
+  expect(told.mock.lastCall?.[0]).toBeNull();
+});

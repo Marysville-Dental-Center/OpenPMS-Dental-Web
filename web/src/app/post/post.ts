@@ -97,7 +97,10 @@ const layoutOf = (perSheet: number) =>
         };
 
 /** The sender: the clinic, or the practice where there is none. */
-function senderOf(ClinicNum: number | null, { Prefs, Clinics }: Needed): { name: string; lines: readonly string[] } {
+export function senderOf(
+  ClinicNum: number | null,
+  { Prefs, Clinics }: Needed,
+): { name: string; lines: readonly string[] } {
   const clinic = isPrefOn(Prefs, "EasyNoClinics") ? undefined : Clinics.find((one) => one.ClinicNum === ClinicNum);
   if (clinic) return { name: clinic.Description, lines: [...addressLines(clinic), phoneText(clinic.Phone)] };
   const pref = (name: string) => prefOf(Prefs, name);

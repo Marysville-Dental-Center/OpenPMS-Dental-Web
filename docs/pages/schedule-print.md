@@ -18,6 +18,10 @@ Files as [with the book](schedule.md#where-the-rules-were-read); `FormRpRouting`
 
 The slips of a day are the report "Routing Slips" and have its right.
 
+**Built:** under **Print** in an appointment's menu: label, card, card for the family, and routing slip, by the practice's first own layout or the one that everybody has
+(`web/src/modules/appointments/act/Printing.tsx`). The audit trail has its entry before the print window opens. A card needs a visit after today; without one nothing is printed. Its commlog
+is written when somebody says that the card came out well; the old program wrote it in any case. **Not yet:** the book on paper, and slips for the view shown.
+
 ## Operations
 
 | For | Operation |

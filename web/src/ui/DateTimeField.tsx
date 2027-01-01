@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A day and a time under one label: when something was sent, when somebody arrived.
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { DateField } from "./DateField";
 import type { Day } from "./dates";
 import styles from "./Field.module.css";
@@ -36,6 +36,15 @@ export function DateTimeField({
 }) {
   const id = useId();
   const { day, minutes } = value;
+  // Each of the two has its own fault, and one that is right takes nothing away from the other. What the page itself puts in is right.
+  const faults = useRef<{ day: string | null; time: string | null; of: DayTime }>({ day: null, time: null, of: value });
+  const { of } = faults.current;
+  if (of.day !== day || of.minutes !== minutes) faults.current = { day: null, time: null, of: value };
+  const tell = (next: DayTime, wrong: { day: string | null } | { time: string | null }) => {
+    const now = { ...faults.current, ...wrong, of: next };
+    faults.current = now;
+    onChange(next, now.day ?? now.time);
+  };
   return (
     <fieldset className={`${styles.moment} ${isWide ? styles.wide : ""}`} aria-describedby={hint ? id : undefined}>
       <legend>{label}</legend>
@@ -46,7 +55,7 @@ export function DateTimeField({
           value={day}
           readOnly={readOnly}
           fault={fault}
-          onChange={(next, wrong) => onChange({ day: next, minutes }, wrong)}
+          onChange={(next, wrong) => tell({ day: next, minutes }, { day: wrong })}
         />
         <TimeField
           label={`${label}: time`}
@@ -56,7 +65,7 @@ export function DateTimeField({
           now={now?.minutes}
           // A time alone is today's, where the page says which day that is.
           onChange={(next, wrong) =>
-            onChange({ day: day ?? (next === null ? null : (now?.day ?? null)), minutes: next }, wrong)
+            tell({ day: day ?? (next === null ? null : (now?.day ?? null)), minutes: next }, { time: wrong })
           }
         />
       </div>

@@ -3,17 +3,19 @@
 import { useEffect, useRef } from "react";
 import { useTell } from "../../../app/notice";
 import { troubleOf } from "../../../app/problems";
-import { done, useWanted, type Wanted } from "../act/asked";
+import { done, type ToDo, useWanted } from "../act/asked";
+import { Printing } from "../act/Printing";
 import { useDoing } from "../act/useDoing";
 
 export default function AppointmentActs() {
   const wanted = useWanted();
   // What was left when the page went, as at a new sign-in, is never done afterwards.
   useEffect(done, []);
+  if (wanted?.act === "print") return <Printing {...wanted} />;
   return wanted && <Doing wanted={wanted} />;
 }
 
-function Doing({ wanted }: { wanted: Wanted }) {
+function Doing({ wanted }: { wanted: ToDo }) {
   const tell = useTell();
   const { run, error, dialogs } = useDoing();
   const isBegun = useRef(false);

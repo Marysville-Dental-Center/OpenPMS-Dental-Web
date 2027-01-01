@@ -21,7 +21,7 @@ import { useToday } from "../../../ui/dates";
 import { isShown } from "../book/selected";
 import { screensOf } from "../saved";
 import { type ActAnswer, type ActAsked, ActQuestion } from "./ActQuestion";
-import type { Wanted } from "./asked";
+import type { ToDo } from "./asked";
 import {
   type Act,
   brokenOf,
@@ -361,7 +361,7 @@ export function useDoing() {
     said(`${one.name}: on the pinboard`, [], () => unpin(one.AptNum));
   };
 
-  const run = (wanted: Wanted): Promise<void> => {
+  const run = (wanted: ToDo): Promise<void> => {
     const { one } = wanted;
     switch (wanted.act) {
       case "break":

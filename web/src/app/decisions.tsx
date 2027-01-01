@@ -15,6 +15,7 @@ const switches = {
   Medication: "MedicationCDS",
   RxNorm: "MedicationCDS",
   Allergy: "AllergyCDS",
+  LabResult: "LabTestCDS",
   VitalSign: "VitalCDS",
 } as const;
 

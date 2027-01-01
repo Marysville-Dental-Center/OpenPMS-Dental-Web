@@ -3,7 +3,7 @@
 import { later } from "../../../app/later";
 import type { Blocked } from "../../../ui/Button";
 import type { MenuEntries, MenuEntry, MenuMore } from "../../../ui/Menu";
-import { want } from "./asked";
+import { type Paper, want } from "./asked";
 import { type Kind, kindText, type Next, type Subject } from "./rules";
 import type { Acts } from "./useActs";
 
@@ -13,6 +13,13 @@ const places: readonly { value: Next; text: string }[] = [
   { value: "Unscheduled", text: "Send to Unscheduled List" },
   { value: "Pinboard", text: "Copy To Pinboard" },
   { value: "Stay", text: "Leave on Appt Book" },
+];
+
+const papers: readonly { paper: Paper; text: string }[] = [
+  { paper: "label", text: "Print Label" },
+  { paper: "card", text: "Print Card" },
+  { paper: "family", text: "Print Card for Entire Family" },
+  { paper: "slip", text: "Routing Slip" },
 ];
 
 /** Missed and canceled, each with where it goes then. What is chosen here stands in the question, which has the charge. */
@@ -48,7 +55,7 @@ export function menuOf(
   const print: MenuMore = {
     text: "Print",
     note: "Label, card, routing slip",
-    entries: ["Print Label", "Print Card", "Print Card for Entire Family", "Routing Slip"].map(laterEntry),
+    entries: papers.map(({ paper, text }) => ({ text, onSelect: () => want({ act: "print", one, paper }) })),
   };
   return [
     { text: "Copy to Pinboard", ...blocked("pin", one), onSelect: () => want({ act: "pin", one }) },

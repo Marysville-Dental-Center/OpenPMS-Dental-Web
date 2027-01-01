@@ -13,7 +13,7 @@ import { PatientPicture } from "./PatientPicture";
 import { useOpenPanel } from "./panels";
 import { lettersOf, nameOf, usePatient, usePatients, usePictureOf } from "./patient";
 import { addressFor, patientTabs, placeAt, placeOf, tabAt } from "./places";
-import { narrow, useMedia } from "./useMedia";
+import { narrow, phone as onPhone, useMedia } from "./useMedia";
 
 /** These need the height for themselves. */
 const tall: ReadonlySet<string> = new Set(["Chart", "Imaging"]);
@@ -42,8 +42,15 @@ export function PatientHeader({
   const row = rows?.[0];
   const picture = usePictureOf(PatNum);
   const isNarrow = useMedia(narrow);
+  const isPhone = useMedia(onPhone);
   const isSmall = isScrolled || tall.has(placeOf(tab ?? "")?.area ?? "");
+  const isShort = isSmall || isPhone;
   const phone = row?.WirelessPhone || row?.HmPhone || row?.WkPhone;
+  const messages = [
+    { text: "Text", icon: "text", onSelect: () => void openPanel("text-message", { PatNum }) },
+    { text: "Email", icon: "mail", onSelect: () => void openPanel("email-compose", { PatNum }) },
+    { text: "Letter", icon: "letter", onSelect: () => void openPanel("letters", { PatNum }) },
+  ] as const;
   const appointments = addressFor("patient-appointments", "", PatNum) ?? "/";
   return (
     <section
@@ -76,32 +83,28 @@ export function PatientHeader({
               .filter(Boolean)
               .join(" · ")}
           </p>
-          {!isSmall && <PatientAlerts PatNum={PatNum} isSmall={false} />}
+          {!isShort && <PatientAlerts PatNum={PatNum} isSmall={false} />}
         </div>
         {/* The Chart has them beside the teeth. */}
-        {isSmall && place?.id !== "chart" && <PatientAlerts PatNum={PatNum} isSmall />}
+        {isSmall && !isPhone && place?.id !== "chart" && <PatientAlerts PatNum={PatNum} isSmall />}
         <div className={styles.actions}>
           {!follows && (
             <Button kind="subtle" icon="pinOff" onPress={() => setFollows(true)}>
               Stays on this patient
             </Button>
           )}
-          <Button icon="call" iconOnly={isNarrow || isSmall} why="Not here yet: use the Windows app.">
-            Call
-          </Button>
-          <MenuButton
-            icon="chat"
-            iconOnly={isNarrow || isSmall}
-            entries={[
-              { text: "Text", icon: "text", onSelect: () => void openPanel("text-message", { PatNum }) },
-              { text: "Email", icon: "mail", onSelect: () => void openPanel("email-compose", { PatNum }) },
-              { text: "Letter", icon: "letter", onSelect: () => void openPanel("letters", { PatNum }) },
-            ]}
-          >
-            Message
-          </MenuButton>
-          {!isSmall && <Button onPress={() => void openPanel("commlog", { PatNum })}>Add note</Button>}
-          {!isSmall && (
+          {!isPhone && (
+            <>
+              <Button icon="call" iconOnly={isNarrow || isSmall} why="Not here yet: use the Windows app.">
+                Call
+              </Button>
+              <MenuButton icon="chat" iconOnly={isNarrow || isSmall} entries={messages}>
+                Message
+              </MenuButton>
+            </>
+          )}
+          {!isShort && <Button onPress={() => void openPanel("commlog", { PatNum })}>Add note</Button>}
+          {!isShort && (
             <Button
               kind={place?.id === "overview" ? "primary" : "plain"}
               onPress={() => router.history.push(appointments)}
@@ -113,7 +116,8 @@ export function PatientHeader({
             icon="more"
             iconOnly
             entries={[
-              ...(isSmall
+              ...(isPhone ? messages : []),
+              ...(isShort
                 ? ([
                     { text: "Add note", icon: "edit", onSelect: () => void openPanel("commlog", { PatNum }) },
                     { text: "Schedule", icon: "appointments", onSelect: () => router.history.push(appointments) },
@@ -141,6 +145,8 @@ export function PatientHeader({
           </MenuButton>
         </div>
       </div>
+      {/* In a line of their own: beside the name there is no room for a warning. */}
+      {isPhone && place?.id !== "chart" && <PatientAlerts PatNum={PatNum} isSmall={false} />}
       <Tabs
         label="Patient's pages"
         tabs={patientTabs.map(({ name, place: id, icon }) => ({

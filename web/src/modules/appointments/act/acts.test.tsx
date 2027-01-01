@@ -333,3 +333,86 @@ test("over the pinboard to another day: the card, and by key into the book", asy
   unpin(AptNum);
   await settle();
 });
+
+// ---- On paper ----------------------------------------------------------------------------------------------------------------------------
+
+/** The menu of the first scheduled appointment of the day, and there an entry of Print. */
+const printFrom = async (entry: string) => {
+  vi.stubGlobal("print", () => void setTimeout(() => window.dispatchEvent(new Event("afterprint"))));
+  history.replaceState(null, "", "/appointments/book?date=2027-08-03");
+  render(<Frame />);
+  await screen.findByRole("region", { name: /^Appointments on / });
+  const visit = await waitFor(() => {
+    const found = document.querySelector("[data-appointment]");
+    if (!found) throw new Error("no appointment yet");
+    return found;
+  });
+  fireEvent.contextMenu(visit, { clientX: 20, clientY: 20 });
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Print/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: entry }));
+};
+const practiceOfPaper = () => {
+  const practice = new Practice([...all, "FamilyModule", "CommlogCreate"]);
+  practice.instead.set("/sheets/Fill", () => ({
+    status: 200,
+    body: { Sheet: { SheetType: "RoutingSlip", Width: 850, Height: 1100 }, Fields: [], Grids: [] },
+  }));
+  vi.stubGlobal("fetch", practice.fetch);
+  vi.stubGlobal("EventSource", Stream);
+  return practice;
+};
+
+test("a routing slip by the layout that everybody has, and in the audit trail before it is printed", async () => {
+  const practice = practiceOfPaper();
+  await printFrom("Routing Slip");
+  await waitFor(() => expect(practice.saves("/audit/trail/Printing")).toHaveLength(1));
+  const [filled] = practice.saves("/sheets/Fill");
+  expect(filled?.body).toEqual({ BuiltIn: "RoutingSlip", AptNum: expect.any(Number) });
+  expect(practice.saves("/audit/trail/Printing")[0]?.body).toMatchObject({
+    Kind: "Sheet",
+    Name: "Routing Slip",
+    Action: "Previewed",
+  });
+  await settle();
+  // Only a card is sent to somebody.
+  expect(practice.saves("/commlogs/Batch")).toHaveLength(0);
+  practice.end();
+});
+
+test("a card has the visits after today, and its commlog only when somebody says that it came out", async () => {
+  const practice = practiceOfPaper();
+  const visit = (AptDateTime: string, AptStatus = "Scheduled") => ({ AptNum: 1, AptStatus, AptDateTime });
+  practice.instead.set("/AppointmentsShown", ({ name }) => {
+    const PatNum = Number(name.split("/")[2]);
+    const Items = [visit("2001-01-02T09:00:00"), visit("2093-02-03T09:00:00"), visit("2093-02-04T09:00:00", "Broken")];
+    return { status: 200, body: { Items, Undated: [], Family: [{ PatNum, FName: "Ines" }], Patient: { PatNum } } };
+  });
+  for (const { PatNum } of patients)
+    practice.instead.set(`/patients/${PatNum}`, () => ({
+      status: 200,
+      body: {
+        PatNum,
+        Guarantor: PatNum,
+        FName: "Ines",
+        LName: "Demo",
+        Address: "1 Example Street",
+        City: "Sampletown",
+      },
+    }));
+  await printFrom("Print Card");
+  const words = await waitFor(() => {
+    const paper = document.querySelector("[data-paper]");
+    if (!paper) throw new Error("no paper yet");
+    return paper.textContent;
+  });
+  expect(words).toContain("Ines: 2/3/2093 9:00 AM");
+  expect(words).not.toContain("2001");
+  expect(words).not.toContain("2/4/2093");
+  expect(words).toContain("Ines Demo");
+  const asks = await screen.findByRole("dialog");
+  expect(practice.saves("/commlogs/Batch")).toHaveLength(0);
+  fireEvent.click(within(asks).getByRole("button", { name: "Write the commlog" }));
+  await waitFor(() => expect(practice.saves("/commlogs/Batch")).toHaveLength(1));
+  expect(practice.saves("/commlogs/Batch")[0]?.body.Items[0]).toMatchObject({ Note: "Appointment card sent" });
+  practice.end();
+});

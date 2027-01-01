@@ -325,6 +325,7 @@ test("what is to do has a box, and its words open the thing itself", async () =>
     <Rows label="To do">
       <TickRow title="Sign treatment plan" about="Since June 14" checked={false} onChange={tick} onOpen={open} />
       <TickRow title="Copy the card" checked={false} onChange={tick} why="It belongs to somebody else" />
+      <TickRow title="Call the father" checked={false} onChange={tick} />
       <ActivityRow day="Today" icon="chat" title="Text from Anna" about="Confirmed" aside="4:10 PM" onOpen={open} />
     </Rows>,
   );
@@ -332,6 +333,11 @@ test("what is to do has a box, and its words open the thing itself", async () =>
   expect(tick).toHaveBeenCalledWith(true);
   fireEvent.click(screen.getByRole("checkbox", { name: "Copy the card" }));
   expect(tick).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByText("Copy the card"));
+  expect(tick).toHaveBeenCalledTimes(1);
+  // Where the words open nothing, they belong to the box.
+  fireEvent.click(screen.getByText("Call the father"));
+  expect(tick).toHaveBeenCalledTimes(2);
   fireEvent.click(screen.getByRole("button", { name: "Text from Anna" }));
   expect(open).toHaveBeenCalledTimes(1);
   await expectNoAxeFaults();

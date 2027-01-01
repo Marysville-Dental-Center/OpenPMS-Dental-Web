@@ -296,29 +296,35 @@ const cutAlerts = `(async () => {
  * list that has just changed moves its rows a moment later: only what stays wrong is a fault.
  */
 const apart = `(async () => {
-  const grids = [...document.querySelectorAll("[role=treegrid], [role=grid]")].filter((one) => one.offsetParent);
-  const wrong = () =>
-    grids.flatMap((grid) => {
-      const rows = [...grid.querySelectorAll("[data-row]")]
-        .map((one) => ({ at: Number(one.dataset.row), ...one.getBoundingClientRect().toJSON() }))
-        .sort((one, other) => one.at - other.at);
-      const row = rows.find((one, at) => rows[at - 1]?.at === one.at - 1 && Math.abs(rows[at - 1].bottom - one.top) > 1.5);
-      return row ? [grid.ariaLabel + ", row " + row.at] : [];
-    });
+  // Rows of one height can't do it.
+  const grids = [...document.querySelectorAll("[role=treegrid], [role=grid]")].filter((one) => one.offsetParent && one.querySelector("[class*=varied]"));
+  const rowsOf = (grid) =>
+    [...grid.querySelectorAll("[data-row]")]
+      .map((one) => ({ at: Number(one.dataset.row), ...one.getBoundingClientRect().toJSON() }))
+      .sort((one, other) => one.at - other.at);
   const found = [];
   const look = async (when) => {
+    let before = "";
     let now = [];
-    for (let count = 0; count < 20; count++) {
-      await new Promise((done) => setTimeout(done, 100));
-      now = wrong();
-      if (now.length === 0 && count > 1) return;
+    // It is at rest when it is right twice, and the same: one that goes to and fro is right now and then too.
+    for (let count = 0; count < 25; count++) {
+      await new Promise((done) => setTimeout(done, 80));
+      const all = grids.map(rowsOf);
+      const places = JSON.stringify(all.map((rows) => rows.map(({ top, height }) => [Math.round(top), Math.round(height)])));
+      now = all.flatMap((rows, at) => {
+        const row = rows.find((one, index) => rows[index - 1]?.at === one.at - 1 && Math.abs(rows[index - 1].bottom - one.top) > 1.5);
+        return row ? [grids[at].ariaLabel + ", row " + row.at] : [];
+      });
+      if (now.length === 0 && places === before) return;
+      before = places;
     }
-    found.push(...now.map((one) => one + when));
+    found.push(...(now.length > 0 ? now : ["a list that doesn't come to rest"]).map((one) => one + when));
   };
+  if (grids.length === 0) return found;
   await look("");
-  for (const [width, when] of [["70%", ", narrower"], ["", ", wide again"]]) {
-    for (const grid of grids) grid.style.maxWidth = width;
-    await look(when);
+  for (const width of [97, 93, 89, 85, 81, 77, 73, 69, 65, 61, 100]) {
+    for (const grid of grids) grid.style.maxWidth = width === 100 ? "" : width + "%";
+    await look(", " + width + " percent wide");
   }
   return found;
 })()`;
@@ -355,6 +361,34 @@ async function check(page, name) {
   if (pictures) {
     const { data } = await page.send("Page.captureScreenshot", { format: "png" });
     writeFileSync(`${pictures}/${name.replace(/[^a-z0-9]+/gi, "-")}.png`, Buffer.from(data, "base64"));
+  }
+}
+
+/**
+ * The header of a patient on a phone, for two with long alerts: a warning has the room to be read, or a red button says how many there are.
+ * The pages themselves are made for a tablet and more.
+ */
+async function onPhone(page) {
+  await page.size(390, 844);
+  for (const number of [904, 905, 912]) {
+    await page.send("Page.navigate", { url: `${site}/patients/${number}/account` });
+    await page.until(`document.querySelector("[data-alert], section[aria-label=Patient] button[class*=danger]")`);
+    await sleep(500);
+    const name = `patient ${number} on a phone`;
+    for (const words of await page.run(cutAlerts)) faults.push(`${name}: an alert is cut off: ${words}`);
+    const narrow = await page.run(`[...document.querySelectorAll("section[aria-label=Patient] [data-alert]")]
+      .filter((one) => one.parentElement.getBoundingClientRect().width < 300).map((one) => one.textContent)`);
+    for (const words of narrow) faults.push(`${name}: an alert has too little room: ${words}`);
+    // A long name ends in dots, but not after a few letters.
+    const isCut = await page.run(`(() => {
+      const who = document.querySelector("section[aria-label=Patient] strong");
+      return who.scrollWidth > who.clientWidth + 1 && who.clientWidth < 140;
+    })()`);
+    if (isCut) faults.push(`${name}: the name has too little room`);
+    if (pictures) {
+      const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+      writeFileSync(`${pictures}/phone-${number}.png`, Buffer.from(data, "base64"));
+    }
   }
 }
 
@@ -430,6 +464,10 @@ try {
       // Each is tried until it is true.
       for (const step of steps) await page.until(step);
       await check(page, `${name}, ${size}`);
+    }
+    if (width === 820 && (!only || isWanted("on a phone"))) {
+      await onPhone(page);
+      await page.size(width, height);
     }
     if (only) continue;
     await page.send("Page.navigate", { url: `${site}/appointments/book` });

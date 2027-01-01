@@ -18,3 +18,5 @@ export function useMedia(query: string): boolean {
 export const narrow = "(max-width: 68.75rem)";
 /** A tablet held upright: the destinations stand at the foot, where the thumbs are. */
 export const upright = "(max-width: 52rem)";
+/** A phone. */
+export const phone = "(max-width: 34rem)";

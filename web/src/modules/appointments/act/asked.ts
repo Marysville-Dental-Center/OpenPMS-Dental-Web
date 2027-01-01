@@ -5,13 +5,20 @@ import { useSyncExternalStore } from "react";
 import type { Schemas } from "../../../api/types";
 import type { Kind, Next, Subject } from "./rules";
 
+/** What is printed of one appointment. */
+export type Paper = "label" | "card" | "family" | "slip";
+
 export type Wanted =
+  | { act: "print"; one: Subject; paper: Paper }
   | { act: "break"; one: Subject; kind?: Kind; next?: Next }
   | { act: "asap"; one: Subject; to: Schemas["ApptPriority"] }
   /** What follows from a move: it was broken before it went to another day, or it got its first place. */
   | { act: "wasBroken"; one: Subject; hasCommlog: boolean }
   | { act: "wasScheduled"; one: Subject }
   | { act: "pin" | "unschedule" | "complete" | "delete"; one: Subject };
+
+/** What changes the appointment, or follows from that. */
+export type ToDo = Exclude<Wanted, { act: "print" }>;
 
 let wanted: Wanted | null = null;
 const listeners = new Set<() => void>();
