@@ -336,6 +336,7 @@ deleteLabCase
 deleteLaboratory
 deleteLanguageForeign
 deleteLanguages
+deleteLetterMerge
 deleteMaintItem
 deleteMedLabReport
 deleteMedication
@@ -609,6 +610,7 @@ getLabTurnaroundDueDate
 getLaboratoryWhole
 getLanguageForeign
 getLetterMergeData
+getLetterMergeWhole
 getMaintBoard
 getMaintItemWhole
 getMaintRecord
@@ -1202,6 +1204,7 @@ saveInsBlueBookRules
 saveInsPlanEdit
 saveLabCase
 saveLaboratory
+saveLetterMerge
 saveMaintItemSetup
 saveMedicalHistory
 saveMountDef
@@ -1500,6 +1503,7 @@ uploadClaimAttach
 uploadDocumentFile
 uploadEmailAttach
 uploadMaintFile
+uploadPracticeFile
 validateClaims
 verifyInsVerify
 waitClaimSeatHold

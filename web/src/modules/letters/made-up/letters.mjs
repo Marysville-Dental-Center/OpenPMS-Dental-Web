@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up letters, labels and Word templates, for the made-up web server (answers.mjs) and the tests. What is saved it remembers until it ends.
+import { createHash } from "node:crypto";
 import { crc32 } from "node:zlib";
 
 const category = { letters: 761, folder: 762 };
@@ -185,11 +186,60 @@ export function makeLetters({ today, refuse, change }) {
     return shown(one);
   };
   const next = ({ ETag }) => `"${Number(ETag.slice(1, -1)) + 1}"`;
+  /** The templates in the folder, each with the sum of what it was last. */
+  const files = new Map(
+    lists.LetterMerges.map(({ TemplateName }) => [TemplateName, createHash("sha256").update(template).digest("hex")]),
+  );
+  const merges = new Map(
+    lists.LetterMerges.map(({ Fields, ...one }) => [
+      one.LetterMergeNum,
+      { body: { ...one, Fields: Fields.map((FieldName, at) => ({ FieldNum: 8000 + at, FieldName })) }, etag: '"1"' },
+    ]),
+  );
+  const whole = (number) => {
+    const one = merges.get(Number(number));
+    if (!one) throw refuse(404, "not_found", "Not found");
+    return one;
+  };
   return {
     "GET /practicefiles/File": ({ query }) => {
       if (query.get("Folder") !== "LetterTemplates") return undefined;
       if (query.get("Name") === "gone.docx") throw refuse(404, "file_missing", "The file is missing");
       return { bytes: template, type: "application/octet-stream" };
+    },
+    "GET /practicefiles": () => ({
+      body: { Items: [...files.keys()].toSorted().map((Name) => ({ Name, Size: 1, ModifiedAt: null })) },
+    }),
+    "POST /practicefiles/Files": ({ body: { About } }) => {
+      const stored = files.get(About.Name);
+      if (stored !== undefined && !About.Replaces) throw refuse(409, "name_in_use", "The name is in use");
+      if (stored !== undefined && About.Replaces !== stored) throw refuse(409, "file_changed", "Changed meanwhile");
+      files.set(About.Name, About.Sha256);
+      return { body: { Name: About.Name, Size: 1, ModifiedAt: null } };
+    },
+    "GET /lettermerges/{}/Whole": ({ number }) => whole(number),
+    "POST /lettermerges/Save": ({ body, request }) => {
+      const before = body.LetterMergeNum ? whole(body.LetterMergeNum) : null;
+      if (before && request.headers["if-match"] !== before.etag) throw refuse(412, "precondition_failed", "Changed");
+      const LetterMergeNum = before ? body.LetterMergeNum : 790 + merges.size;
+      const Fields = body.Fields.map(
+        (one, at) =>
+          before?.body.Fields.find((row) => row.FieldNum === one.FieldNum) ?? {
+            ...one,
+            FieldNum: 9000 + at,
+            LetterMergeNum,
+          },
+      );
+      const version = before ? `"${Number(before.etag.slice(1, -1)) + 1}"` : '"1"';
+      merges.set(LetterMergeNum, { body: { ...before?.body, ...body, LetterMergeNum, Fields }, etag: version });
+      change({ Type: "lettermerge.updated", Resource: "lettermerges", Key: LetterMergeNum, PatNum: null });
+      return whole(LetterMergeNum);
+    },
+    "DELETE /lettermerges/{}": ({ number, request }) => {
+      if (request.headers["if-match"] !== whole(number).etag) throw refuse(412, "precondition_failed", "Changed");
+      merges.delete(number);
+      change({ Type: "lettermerge.deleted", Resource: "lettermerges", Key: number, PatNum: null });
+      return { body: undefined };
     },
     "GET /lettermerges/{}/Data": () => ({
       body: {

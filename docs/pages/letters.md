@@ -14,6 +14,7 @@ Read from the Windows app at 6db79b093, and compared with version 1.0.4: `FormOp
 |---|---|
 | `LetterPart.tsx` | A letter to the patient or to a referral |
 | `MergePart.tsx`, `values.ts`, `docx/` | Letter Merge; how the facts of the API are written; the Word file |
+| `EditLetter.tsx`, `letterFields.ts`, `docx/begun.ts` | The setup of one letter: its template, the fields that it can have, a template to begin with |
 | `ChartPart.tsx`, `Properties.tsx` | The chart letters, and one of them |
 | `LabelsPart.tsx`, `labels.ts`, `fit.ts` | The labels, which there are, and how a long name fits |
 | `app/letters/` | The layouts for letters; letters to many |
@@ -31,7 +32,7 @@ Read from the Windows app at 6db79b093, and compared with version 1.0.4: `FormOp
 
 | Part | Rule | Read in |
 |---|---|---|
-| Categories, Letters | From the setup of Letter Merge | `FormLetterMerges` |
+| Categories, Letters | From the setup of Letter Merge. **Add** and **Edit this letter** open a letter's own setup; Edit Categories is in the definitions | `FormLetterMerges` |
 | The template | A `.docx` or `.dotx` of the practice's folder for letter templates, where the server serves it | `ChartLetterL` |
 | Values | Dates as 1/2/2027, amounts with cents, definitions and providers by name, the age of a child with its months | `MakeReadable` |
 | Before anything goes out | Which fields have no value, which ones the letter doesn't have, which ask for a form of their own | `DocxMailMerge` |
@@ -47,6 +48,17 @@ Read from the Windows app at 6db79b093, and compared with version 1.0.4: `FormOp
 - A field is found in the text, in tables, headers, footers and notes, also where Word has spread it over several runs. Its value looks as the field did.
 - The same letter is the same file, byte for byte. So one that is sent again after a lost answer is known.
 - The name of the file that is downloaded is the letter's. It has no patient's name.
+
+## Edit Letter Merge
+
+| Part | Rule | Read in |
+|---|---|---|
+| Needed | A description, a category, the template's name, and one field of the patient or the referral | `FormLetterMergeEdit.butSave_Click` |
+| Template | Chosen from the folder, put there from this computer, or a **New template** that lists the chosen fields. A name that is in use is refused | `butBrowse_Click`, `CreateDocxTemplate` |
+| To change it | **Word File** goes out, **Put in a changed file** puts it back over the one that it began with. If somebody else has changed it meanwhile it is refused; a file that wasn't taken from here asks first | `butEditTemplate_Click` |
+| Datafile Name | Only the Windows app needs it. Left empty it gets the template's name | `butSave_Click` |
+| Fields | By the names that they have in the template, in three groups. One that isn't known here stays until it is taken out | `FillPatSelect`, `FillListReferral`, `FillListOther` |
+| Delete | Asked. The template stays in its folder | `butDelete_Click` |
 
 ## Chart letters
 
@@ -85,7 +97,8 @@ so.
 
 **Operations:** `fillSheet`, `fillSheets`, `createSheets`, `getRecordsForSheet`, `getPatientReferrals`, `getPatientInsuranceSummary`, `logPrinting`, `getLetterMergeData`,
 `getPracticeFile`, `uploadDocumentFile`, `createDocument`, `createCommlogs`, `listChartLetters`, `getChartLetter`, `createChartLetter`, `updateChartLetter`,
-`deleteChartLetter`, `saveChartLetterVersion`, `logChartLetterMismatch`, `getDocumentFile`.
+`deleteChartLetter`, `saveChartLetterVersion`, `logChartLetterMismatch`, `getDocumentFile`, `getLetterMergeWhole`, `saveLetterMerge`, `deleteLetterMerge`, `listPracticeFiles`,
+`uploadPracticeFile`.
 
 ## Differs from the windows, on purpose
 
@@ -101,8 +114,7 @@ so.
 | What | Why |
 |---|---|
 | Save PDF Copy, and printing a merged letter at once | Nothing makes a PDF from a Word file yet |
-| Edit Template | In Word, on the computer that has the folder |
-| Quick letters | They belong to Setup > Forms and Notes > Letters, where their list is |
+| Quick letters | They belong to Setup > Forms and Notes > Letters. Their texts go nowhere: the Windows app shows them, and no longer prints them |
 | `.doc` templates | Save them as `.docx` once |
 
 [form-fill.md](form-fill.md) · [chart.md](chart.md) · [communication.md](communication.md) · [parity.md](../parity.md) · [ui.md](../ui.md)

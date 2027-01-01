@@ -982,8 +982,13 @@ export interface Schemas {
   LegacyConnection: { Description: string; CommBridge: Schemas["ClearinghouseBridge"] | null; Eformat: Schemas["ElectronicClaimFormat"] | null; ExportPath: string; ResponsePath: string; ClientProgram: string; ISA08: string; ISA15: string; IsClaimExportAllowed: boolean; IsEraDownloadAllowed: Schemas["EraBehaviors"] | null; IsAttachmentSendAllowed: boolean; EnableXConnect: boolean };
   LegacySendState: "Sending" | "Unknown" | "Sent" | "NotSent";
   LegacySignIn: { LoginID: string; Password: string; LocationID: string | null; Partner: { Client: string; ServiceID: string } | null };
+  LetterMerge: { LetterMergeNum?: number; Description?: string; TemplateName?: string; DataFileName?: string; Category?: number | null; ImageFolder?: number | null };
   LetterMergeData: { LetterMergeNum: number; PatNum: number; Values: Array<Schemas["LetterMergeValue"]> };
+  LetterMergeField: { FieldNum?: number; LetterMergeNum?: number | null; FieldName?: string };
+  LetterMergeFieldSave: { FieldNum?: number | null; FieldName?: string };
+  LetterMergeSave: { LetterMergeNum?: number | null; Description?: string; TemplateName?: string; DataFileName?: string; Category?: number | null; ImageFolder?: number | null; Fields: Array<Schemas["LetterMergeFieldSave"]> };
   LetterMergeValue: { FieldName: string; Value: string | number | boolean | null };
+  LetterMergeWhole: (Schemas["LetterMerge"]) & ({ Fields?: Array<Schemas["LetterMergeField"]> });
   LogicalOperator: "None" | "And" | "Or";
   Loinc: { LoincNum?: number; LoincCode?: string; Component?: string; PropertyObserved?: string; TimeAspct?: string; SystemMeasured?: string; ScaleType?: string; MethodType?: string; StatusOfCode?: string; NameShort?: string; ClassType?: string; UnitsRequired?: boolean; OrderObs?: string; HL7FieldSubfieldID?: string; ExternalCopyrightNotice?: string; NameLongCommon?: string; UnitsUCUM?: string; RankCommonTests?: number; RankCommonOrders?: number };
   LoincList: { Items: Array<Schemas["Loinc"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -2374,6 +2379,7 @@ export interface Operations {
   deleteLaboratory: { Path: { LaboratoryNum: number }; Answer: undefined };
   deleteLanguageForeign: { Path: { LanguageForeignNum: number }; Answer: undefined };
   deleteLanguages: { Body: { Items: Array<{ ClassType: string; English: string }> }; Answer: undefined };
+  deleteLetterMerge: { Path: { LetterMergeNum: number }; Answer: undefined };
   deleteMaintItem: { Path: { MaintItemNum: number }; Answer: undefined };
   deleteMedLabReport: { Path: { MedLabNum: number }; Answer: { Deleted: number; DocumentsLeft: number } };
   deleteMedication: { Path: { MedicationNum: number }; Answer: undefined };
@@ -2647,6 +2653,7 @@ export interface Operations {
   getLaboratoryWhole: { Path: { LaboratoryNum: number }; Answer: Schemas["LaboratoryWhole"] };
   getLanguageForeign: { Path: { LanguageForeignNum: number }; Answer: Schemas["LanguageForeign"] };
   getLetterMergeData: { Path: { LetterMergeNum: number }; Query: { PatNum: number }; Answer: Schemas["LetterMergeData"] };
+  getLetterMergeWhole: { Path: { LetterMergeNum: number }; Answer: Schemas["LetterMergeWhole"] };
   getMaintBoard: { Answer: Schemas["MaintBoard"] };
   getMaintItemWhole: { Path: { MaintItemNum: number }; Answer: Schemas["MaintItemWhole"] };
   getMaintRecord: { Path: { MaintRecordNum: number }; Answer: Schemas["MaintRecord"] };
@@ -3240,6 +3247,7 @@ export interface Operations {
   saveInsPlanEdit: { Body: { PlanNum: number; PatPlanNum?: number | null; InsSubNum?: number | null; IsNewPlan?: boolean; IsBlankPlan?: boolean; IsNewPatPlan?: boolean; CoverageLogged?: boolean; ForAll?: boolean; Plan?: Schemas["InsPlanUpdate"]; Carrier?: Schemas["InsPlanEditCarrier"] | null; EmployerName?: string | null; Benefits?: Array<Schemas["InsPlanEditBenefit"]> | null; SubstitutionLinks?: Array<Schemas["InsPlanSubstitution"]> | null; InsSub?: Schemas["InsSubUpdate"]; PatPlan?: Schemas["PatPlanUpdate"]; DateBenefitsVerified?: string | null; DateEligibilityVerified?: string | null; HasInsHist?: boolean; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["InsPlanEditSaved"] };
   saveLabCase: { Body: Schemas["LabCaseSave"]; Answer: Schemas["LabCaseWhole"] };
   saveLaboratory: { Body: Schemas["LaboratorySave"]; Answer: Schemas["LaboratoryWhole"] };
+  saveLetterMerge: { Body: Schemas["LetterMergeSave"]; Answer: Schemas["LetterMergeWhole"] };
   saveMaintItemSetup: { Path: { MaintItemNum: number }; Body: Schemas["MaintItemSetupRequest"]; Answer: Schemas["MaintItemSetup"] };
   saveMedicalHistory: { Path: { PatNum: number }; Body: { SmokingSnoMed?: string; Premed?: boolean; MedUrgNote?: string; Medical?: string; Service?: string; MedicalComp?: string; MedsDocumented?: boolean | null }; Answer: { EhrMeasureEventNum?: number | null; MedsNotRecorded: boolean } };
   saveMountDef: { Body: Schemas["MountDefSave"]; Answer: Schemas["MountDefWhole"] };
@@ -3538,6 +3546,7 @@ export interface Operations {
   uploadDocumentFile: { Body: FormData; Answer: Schemas["DocumentFileStored"] };
   uploadEmailAttach: { Body: FormData; Answer: Schemas["EmailAttachFileStored"] };
   uploadMaintFile: { Path: { MaintItemNum: number }; Body: FormData; Answer: Schemas["PracticeFile"] };
+  uploadPracticeFile: { Body: FormData; Answer: Schemas["PracticeFile"] };
   validateClaims: { Body: { ClaimNums: Array<number>; ClearinghouseNum?: number }; Answer: Schemas["ClaimValidationList"] };
   verifyInsVerify: { Path: { InsVerifyNum: number }; Body: { DateLastVerified?: string; DefNum?: number | null; Note?: string; AptNum?: number | null; AppointmentScheduledDays?: number | null; PatientEnrollmentDays?: number | null; BenefitEligibilityDays?: number | null }; Answer: Schemas["InsVerify"] };
   waitClaimSeatHold: { Path: { ClaimNum: number }; Answer: Schemas["Claim"] };
@@ -3884,6 +3893,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteLaboratory: ["DELETE", "/laboratories/{LaboratoryNum}"],
   deleteLanguageForeign: ["DELETE", "/languageforeigns/{LanguageForeignNum}"],
   deleteLanguages: ["POST", "/languages/Delete"],
+  deleteLetterMerge: ["DELETE", "/lettermerges/{LetterMergeNum}"],
   deleteMaintItem: ["DELETE", "/maintitems/{MaintItemNum}"],
   deleteMedLabReport: ["POST", "/medlabs/{MedLabNum}/DeleteReport"],
   deleteMedication: ["DELETE", "/medications/{MedicationNum}"],
@@ -4157,6 +4167,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getLaboratoryWhole: ["GET", "/laboratories/{LaboratoryNum}/Whole"],
   getLanguageForeign: ["GET", "/languageforeigns/{LanguageForeignNum}"],
   getLetterMergeData: ["GET", "/lettermerges/{LetterMergeNum}/Data"],
+  getLetterMergeWhole: ["GET", "/lettermerges/{LetterMergeNum}/Whole"],
   getMaintBoard: ["GET", "/maintitems/Board"],
   getMaintItemWhole: ["GET", "/maintitems/{MaintItemNum}/Whole"],
   getMaintRecord: ["GET", "/maintrecords/{MaintRecordNum}"],
@@ -4750,6 +4761,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveInsPlanEdit: ["POST", "/insplans/Save"],
   saveLabCase: ["POST", "/labcases/Save"],
   saveLaboratory: ["POST", "/laboratories/Save"],
+  saveLetterMerge: ["POST", "/lettermerges/Save"],
   saveMaintItemSetup: ["POST", "/maintitems/{MaintItemNum}/Setup"],
   saveMedicalHistory: ["POST", "/chartmodules/{PatNum}/MedicalHistory"],
   saveMountDef: ["POST", "/mountdefs/Save"],
@@ -5048,6 +5060,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   uploadDocumentFile: ["POST", "/documents/Files"],
   uploadEmailAttach: ["POST", "/emailattaches/Files"],
   uploadMaintFile: ["POST", "/maintitems/{MaintItemNum}/Files"],
+  uploadPracticeFile: ["POST", "/practicefiles/Files"],
   validateClaims: ["POST", "/claims/Validate"],
   verifyInsVerify: ["POST", "/insverifies/{InsVerifyNum}/Verify"],
   waitClaimSeatHold: ["POST", "/claims/{ClaimNum}/WaitForSeat"],

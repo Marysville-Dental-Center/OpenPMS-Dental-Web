@@ -336,6 +336,7 @@ DELETE	/labcases/{LabCaseNum}	deleteLabCase	save
 DELETE	/laboratories/{LaboratoryNum}	deleteLaboratory	save
 DELETE	/languageforeigns/{LanguageForeignNum}	deleteLanguageForeign	save
 POST	/languages/Delete	deleteLanguages	save
+DELETE	/lettermerges/{LetterMergeNum}	deleteLetterMerge	save
 DELETE	/maintitems/{MaintItemNum}	deleteMaintItem	save
 POST	/medlabs/{MedLabNum}/DeleteReport	deleteMedLabReport	save
 DELETE	/medications/{MedicationNum}	deleteMedication	save
@@ -609,6 +610,7 @@ GET	/labturnarounds/{LabTurnaroundNum}/DueDate	getLabTurnaroundDueDate	read
 GET	/laboratories/{LaboratoryNum}/Whole	getLaboratoryWhole	read
 GET	/languageforeigns/{LanguageForeignNum}	getLanguageForeign	read
 GET	/lettermerges/{LetterMergeNum}/Data	getLetterMergeData	read
+GET	/lettermerges/{LetterMergeNum}/Whole	getLetterMergeWhole	read
 GET	/maintitems/Board	getMaintBoard	read
 GET	/maintitems/{MaintItemNum}/Whole	getMaintItemWhole	read
 GET	/maintrecords/{MaintRecordNum}	getMaintRecord	read
@@ -1202,6 +1204,7 @@ POST	/insbluebookrules/Save	saveInsBlueBookRules	save		1800
 POST	/insplans/Save	saveInsPlanEdit	save
 POST	/labcases/Save	saveLabCase	save
 POST	/laboratories/Save	saveLaboratory	save
+POST	/lettermerges/Save	saveLetterMerge	save
 POST	/maintitems/{MaintItemNum}/Setup	saveMaintItemSetup	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 POST	/mountdefs/Save	saveMountDef	save
@@ -1500,6 +1503,7 @@ POST	/claimattaches/Files	uploadClaimAttach	file
 POST	/documents/Files	uploadDocumentFile	file
 POST	/emailattaches/Files	uploadEmailAttach	file
 POST	/maintitems/{MaintItemNum}/Files	uploadMaintFile	file
+POST	/practicefiles/Files	uploadPracticeFile	file
 POST	/claims/Validate	validateClaims	save
 POST	/insverifies/{InsVerifyNum}/Verify	verifyInsVerify	save
 POST	/claims/{ClaimNum}/WaitForSeat	waitClaimSeatHold	save

@@ -6,6 +6,7 @@ import type { Operations } from "../../api/types";
 import { useInPractice, useNow, useTimeAt } from "../../app/clock";
 import { useApi } from "../../app/data";
 import { useFile } from "../../app/files";
+import { Link } from "../../app/Link";
 import { defsOf, type ListRows, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { useRights } from "../../app/rights";
@@ -20,25 +21,45 @@ import { covered, coveredValues } from "./covered";
 import { mergedLetter, NotTaken, openTemplate, type Template } from "./docx/merge";
 import styles from "./Letters.module.css";
 import { valueLists, valuesOf } from "./values";
-import { codeOf, fileForm, fileName, give, wordsFor } from "./words";
+import { codeOf, fileForm, fileName, give, noFolder, wordsFor } from "./words";
 
 type LetterMerge = ListRows["LetterMerges"];
 const wordType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-export function MergePart({ PatNum, onMade }: { PatNum: number; onMade: (DocNum: number) => void }) {
+export function MergePart({
+  PatNum,
+  first,
+  onMade,
+  onEdit,
+}: {
+  PatNum: number;
+  /** The letter to begin with: one that was edited just now. */
+  first?: number | null | undefined;
+  onMade: (DocNum: number) => void;
+  /** Opens a letter's own setup; `null`: a new one, in this category. */
+  onEdit: (LetterMergeNum: number | null, category: number | null) => void;
+}) {
   const { lists, error, refetch } = useLists("LetterMerges", "Defs");
   const [category, setCategory] = useState<number | null>(null);
-  const [number, setNumber] = useState<number | null>(null);
+  const [number, setNumber] = useState<number | null>(first ?? null);
   if (!lists)
     return error ? <Failed title={wordsFor(error)} onRetry={refetch} /> : <Loading>Reading the letters</Loading>;
   const categories = defsOf(lists.Defs, "LetterMergeCats").filter((one) => !one.IsHidden);
-  const now = category ?? categories[0]?.DefNum ?? null;
+  const begun = lists.LetterMerges.find((one) => one.LetterMergeNum === first)?.Category;
+  const now = category ?? begun ?? categories[0]?.DefNum ?? null;
   const letters = lists.LetterMerges.filter((one) => one.Category === now).toSorted((one, other) =>
     one.Description.localeCompare(other.Description, "en-US", { sensitivity: "base" }),
   );
   const letter = letters.find((one) => one.LetterMergeNum === number) ?? letters[0];
   if (categories.length === 0)
-    return <Nothing>The practice has no letters to merge. They are made in Letter Merge of the Windows app.</Nothing>;
+    return (
+      <div className={styles.part}>
+        <Nothing>The practice has no letters to merge. First they need a category.</Nothing>
+        <p className={styles.line}>
+          <Link to="/setup/definitions/letter-merge-cats">Edit Categories</Link>
+        </p>
+      </div>
+    );
   return (
     <div className={styles.part}>
       <Fields>
@@ -59,20 +80,22 @@ export function MergePart({ PatNum, onMade }: { PatNum: number; onMade: (DocNum:
           onChange={setNumber}
         />
       </Fields>
+      <div className={styles.line}>
+        <Button icon="add" onPress={() => onEdit(null, now)}>
+          Add
+        </Button>
+        {letter && (
+          <Button icon="edit" onPress={() => onEdit(letter.LetterMergeNum, now)}>
+            Edit this letter
+          </Button>
+        )}
+      </div>
       {letter && (
         <Merge key={letter.LetterMergeNum} PatNum={PatNum} letter={letter} defs={lists.Defs} onMade={onMade} />
       )}
     </div>
   );
 }
-
-const noFolder: Readonly<Record<string, string>> = {
-  folder_not_served:
-    "The folder with the letter templates lies outside the practice's own files, so the web app can't read it. Use Letter Merge of the Windows app, or have the folder moved.",
-  files_not_accepted: "This server doesn't serve the practice's files. Use Letter Merge of the Windows app.",
-  store_not_folder:
-    "The practice keeps its files in the database, where letter templates have no folder. Use Letter Merge of the Windows app.",
-};
 
 function Merge({
   PatNum,

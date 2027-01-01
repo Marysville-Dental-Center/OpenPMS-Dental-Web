@@ -38,11 +38,23 @@ export function give(file: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(address), 10_000);
 }
 
+/** Where the practice's letter templates can't be had from the server. */
+export const noFolder: Readonly<Record<string, string>> = {
+  folder_not_served:
+    "The folder with the letter templates lies outside the practice's own files, so the web app can't read it. Use Letter Merge of the Windows app, or have the folder moved.",
+  files_not_accepted: "This server doesn't serve the practice's files. Use Letter Merge of the Windows app.",
+  store_not_folder:
+    "The practice keeps its files in the database, where letter templates have no folder. Use Letter Merge of the Windows app.",
+};
+
 const hex = (bytes: ArrayBuffer) =>
   Array.from(new Uint8Array(bytes), (one) => one.toString(16).padStart(2, "0")).join("");
+/** What says that two files are the same. */
+export const sumOf = async (file: Blob): Promise<string> =>
+  hex(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
 /** A file for the API: `about` in a part of its own, with the sum of the file and a key that stays the same for it. */
 export async function fileForm(part: string, about: object, file: Blob, name: string): Promise<FormData> {
-  const Sha256 = hex(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
+  const Sha256 = await sumOf(file);
   const form = new FormData();
   const all = { ...about, FileKey: crypto.randomUUID(), Sha256 };
   form.append(part, new Blob([JSON.stringify(all)], { type: "application/json" }));

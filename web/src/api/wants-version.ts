@@ -96,6 +96,7 @@ export const WANTS_VERSION: readonly (keyof Operations)[] = [
   "deleteLabCase",
   "deleteLaboratory",
   "deleteLanguageForeign",
+  "deleteLetterMerge",
   "deleteMaintItem",
   "deleteMedication",
   "deleteMedicationPat",
