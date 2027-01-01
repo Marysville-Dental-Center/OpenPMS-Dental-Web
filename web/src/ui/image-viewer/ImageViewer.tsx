@@ -52,6 +52,8 @@ export type ImageViewerProps = {
   acts?: PictureActs | undefined;
   /** The magnifying glass and the spot, when the page has keys for them. */
   aids?: AidsInUse | undefined;
+  /** More buttons of the page, beside the zoom. */
+  extra?: ReactNode;
   draw?: DrawPart | undefined;
   /** Whose scale `image.spacing` is: "the image's scale". It stands beside each length. */
   scaleWords?: string | undefined;
@@ -78,6 +80,7 @@ export function ImageViewer(props: ImageViewerProps) {
     isPlain,
     acts,
     aids,
+    extra,
     scaleWords,
     draw,
     drawn: drawOn,
@@ -290,7 +293,10 @@ export function ImageViewer(props: ImageViewerProps) {
         <p id={`${ids}facts`} className={draw?.isOpen ? "only-read" : styles.facts}>
           {facts}
         </p>
-        <ZoomPill zoom={stage}>{aids && <AidButtons aids={aids} />}</ZoomPill>
+        <ZoomPill zoom={stage}>
+          {extra}
+          {aids && <AidButtons aids={aids} />}
+        </ZoomPill>
       </div>
       <p id={`${ids}keys`} hidden>
         Plus and minus zoom, Home shows the whole image, Shift with an arrow key moves it.

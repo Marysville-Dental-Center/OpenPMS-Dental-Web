@@ -2,17 +2,14 @@
 // What the image analysis has found: the button Layers with its switches, how far the analysis is, and what a finding says at the pointer.
 // After the Windows app (FrmPearlLayers; ControlImages.cs, pearl_DeleteDocumentAnnotations; ControlImageDisplay.cs, HitTestHover and
 // panelMain_MouseMove).
-import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Schemas } from "../../../api/types";
 import { type Blocked, Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { CheckField } from "../../../ui/Field";
-import { PillButton } from "../../../ui/image-viewer/Controls";
 import type { Point } from "../../../ui/image-viewer/geometry";
 import { onPicture } from "../../../ui/image-viewer/onPicture";
-import { usePopover } from "../../../ui/popover";
-import popover from "../../../ui/popover.module.css";
 import { type Drawing, isInside, pointsOf } from "../changes/drawings";
 import {
   isFound,
@@ -25,6 +22,7 @@ import {
   TOOTH_PART_COLORS,
   TOOTH_PARTS,
 } from "../changes/layers";
+import { PillPanel } from "../PillPanel";
 import { inkOf } from "./ink";
 import styles from "./Layers.module.css";
 import type { ShownDrawing } from "./shownHere";
@@ -66,37 +64,16 @@ export interface LayersProps {
 /** Above the picture, as soon as there is something that it can show or hide. */
 export function LayersButton(props: LayersProps) {
   const layers = useLayers();
-  const [isOpen, setOpen] = useState(false);
-  const place = useRef<HTMLSpanElement>(null);
-  if (!isOpen && !props.drawings.some((one) => isFound(one, layers))) return null;
-  const close = () => {
-    setOpen(false);
-    place.current?.querySelector("button")?.focus();
-  };
   return (
-    <span ref={place}>
-      <PillButton opens={isOpen} onPress={() => setOpen(!isOpen)}>
-        Layers
-      </PillButton>
-      {/* Not within the picture, whose colors it would take. */}
-      {isOpen &&
-        createPortal(<Panel {...props} at={place} onLeave={() => setOpen(false)} onClose={close} />, document.body)}
-    </span>
+    <PillPanel name="Layers" isOffered={props.drawings.some((one) => isFound(one, layers))}>
+      {(leave) => <Switches {...props} onLeave={leave} />}
+    </PillPanel>
   );
 }
 
-function Panel({
-  drawings,
-  of,
-  onDelete,
-  at,
-  onLeave,
-  onClose,
-}: LayersProps & { at: RefObject<HTMLElement | null>; onLeave: () => void; onClose: () => void }) {
+function Switches({ drawings, of, onDelete, onLeave }: LayersProps & { onLeave: () => void }) {
   const layers = useLayers();
   const ask = useAsk();
-  const box = usePopover(at, onLeave);
-  useEffect(() => box.current?.querySelector("input")?.focus(), [box]);
   const found = drawings.filter((one) => isFound(one, layers));
   const saying = layers.hasFindings
     ? found.filter((one) => hasWords(one) && !layers.hidden.has(one.Finding?.Layer ?? 0))
@@ -127,19 +104,7 @@ function Panel({
     if (isSure) await onDelete(of.docNum);
   };
   return (
-    <div
-      ref={box}
-      popover="manual"
-      role="dialog"
-      aria-label="Layers"
-      className={`${popover.box} ${styles.layers}`}
-      onKeyDown={(event) => {
-        if (event.key !== "Escape") return;
-        event.stopPropagation();
-        event.preventDefault();
-        onClose();
-      }}
-    >
+    <div className={styles.layers}>
       <CheckField
         label="Show annotations"
         checked={layers.hasFindings}

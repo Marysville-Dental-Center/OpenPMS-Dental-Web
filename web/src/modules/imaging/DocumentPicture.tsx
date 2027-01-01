@@ -14,11 +14,13 @@ import type { Point } from "../../ui/image-viewer/geometry";
 import { ImageViewer } from "../../ui/image-viewer/ImageViewer";
 import type { ViewerImage } from "../../ui/image-viewer/image";
 import { onPicture } from "../../ui/image-viewer/onPicture";
+import type { DrawPart } from "../../ui/image-viewer/useHand";
 import type { PictureActs } from "../../ui/image-viewer/useStage";
 import { ZoomView } from "../../ui/image-viewer/ZoomView";
 import { useKeys } from "../../ui/keys";
 import { Menu, type MenuEntries } from "../../ui/Menu";
 import { Empty, Failed } from "../../ui/States";
+import { Brightness } from "./Brightness";
 import { dayOf } from "./categories";
 import { FIRST_COLOR, groundFor } from "./changes/drawings";
 import { crop, flip, isRectangle, type Lie, lieOf, rotate } from "./changes/lie";
@@ -144,7 +146,7 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
   const aids = useAids();
   const { drawn, words, below, draw, onPoint } = useDraw(view, enhancing, picture);
   const why = blockedText(enhancing.blocked);
-  const noDrag = `Dragging with the right button is for gray images. Of a picture in color, change brightness and contrast with the sliders of Enhance${isSmall ? ": open it large" : ""}.`;
+  const noDrag = `Dragging with the right button is for gray images. Of a picture in color, change brightness and contrast with the sliders of Enhance${isSmall ? ": press Brightness below it, or open it large" : ""}.`;
   return (
     <div className={styles.picture}>
       <ZoomView
@@ -157,6 +159,7 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
         onRightDrag={() => tell({ kind: "info", text: why ?? noDrag })}
         acts={{ ...acts, onPoint }}
         aids={aids}
+        extra={isSmall && besideZoom(draw, enhancing)}
         filters={drawnFilters(enhancing.look.filters)}
         drawn={drawn}
         draw={draw}
@@ -169,6 +172,14 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
     </div>
   );
 }
+
+/** Beside the list, where the buttons above the image aren't. */
+const besideZoom = ({ beside }: DrawPart, enhancing: Enhancing) => (
+  <>
+    {beside}
+    <Brightness looking={enhancing} />
+  </>
+);
 
 /** What is drawn on the image, and the tools for it. */
 function useDraw(view: View, enhancing: Enhancing, size: Size) {
@@ -334,6 +345,7 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
           onWindow={(window, isSettled) => void choose({ window, filters }, isSettled)}
           acts={{ ...acts, onPoint }}
           aids={aids}
+          extra={isSmall && besideZoom(draw, enhancing)}
           scaleWords={scale ? FROM[scale.from] : undefined}
           drawn={drawn}
           draw={draw}

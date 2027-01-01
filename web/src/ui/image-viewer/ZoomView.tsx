@@ -25,6 +25,7 @@ export function ZoomView({
   onRightDrag,
   acts,
   aids,
+  extra,
   filters = NO_FILTERS,
   draw,
   drawn,
@@ -42,6 +43,8 @@ export function ZoomView({
   onRightDrag?: (() => void) | undefined;
   acts?: PictureActs | undefined;
   aids?: AidsInUse | undefined;
+  /** More buttons of the page, beside the zoom. */
+  extra?: ReactNode;
   /** What the picture has in it already. Said below it, as of an X-ray. */
   filters?: Filters | undefined;
   draw?: DrawPart | undefined;
@@ -111,7 +114,10 @@ export function ZoomView({
             " · ",
           )}
         </p>
-        <ZoomPill zoom={stage}>{aids && <AidButtons aids={aids} />}</ZoomPill>
+        <ZoomPill zoom={stage}>
+          {extra}
+          {aids && <AidButtons aids={aids} />}
+        </ZoomPill>
       </div>
       <p id={`${ids}keys`} hidden>
         Plus and minus zoom, Home shows the whole image, Shift with an arrow key moves it.

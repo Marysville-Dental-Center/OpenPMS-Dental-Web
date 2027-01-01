@@ -12,10 +12,17 @@ import { useChanges } from "./changes/useChanges";
 
 /** The component that uses it gets a `key` for each image. */
 export function useEnhance(view: Schemas["DocumentView"], patNum: number) {
-  const { Document: document, Adjustments } = view;
+  const changes = useChanges({ patNum, docNum: view.Document.DocNum ?? 0 });
+  return { ...changes, ...useLook(view, changes) };
+}
+export type Enhancing = ReturnType<typeof useEnhance>;
+
+/** The same with what somebody else saves and takes back: of an image in a mount, the mount. */
+export function useLook(
+  { Document: document, Adjustments }: Pick<Schemas["DocumentShown"], "Document" | "Adjustments">,
+  { look: saveLook, isSaving }: ReturnType<typeof useChanges>,
+) {
   const { DocNum: docNum = 0, FileName } = document;
-  const changes = useChanges({ patNum, docNum });
-  const { look: saveLook, isSaving } = changes;
   const { missing } = useRights();
   const blocked = toEdit(missing, document);
   const isFixed = blockedText(blocked) !== undefined;
@@ -65,7 +72,6 @@ export function useEnhance(view: Schemas["DocumentView"], patNum: number) {
   }, [isOriginal]);
 
   return {
-    ...changes,
     blocked,
     look,
     /** What the image shows, which is not always what is chosen. */
@@ -77,4 +83,4 @@ export function useEnhance(view: Schemas["DocumentView"], patNum: number) {
     toggleOriginal,
   };
 }
-export type Enhancing = ReturnType<typeof useEnhance>;
+export type Looking = ReturnType<typeof useLook>;

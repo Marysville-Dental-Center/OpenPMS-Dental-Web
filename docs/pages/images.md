@@ -128,7 +128,7 @@ who may choose for what, and every picture is asked for with the same words. It 
 ╰────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────╯
 ```
 
-The image beside the list has the buttons for its size and no others; brightness (but for dragging with the right button, which saves), the buttons for turning, and measuring, are in the viewer (**Open large**, a double click on the image or in the list, or `Enter`). A mount shows whole,
+The image beside the list has the buttons for its size, **Brightness** and **Layers**; the filters, the buttons for turning, and measuring, are in the viewer (**Open large**, a double click on the image or in the list, or `Enter`). A mount shows whole,
 as large as there is room, with buttons and a menu for its slots ([mounts](mount.md)). Info stands above the image.
 
 **One menu** for an item: a right click in the list, the strip or on the image itself (a finger that rests on it does the same), the menu key, or **...** above the image. On the image it begins with Flip and the three turns. Who opens it on an item chooses that one, so that the menu is always for what shows. In it, as far as it fits the item: Open large, Enhance, Info,
@@ -205,6 +205,7 @@ The page must never show one patient's image as another's. So it was decided:
 | Export, with Export TIFF; Copy, with Copy without drawings | The same in the menu; key Ctrl+C. The browser asks where the file goes, or puts it among the downloads |
 | Forms, with the names at its arrow | **Forms**: the names in a panel |
 | Move to Patient... | In the item's menu |
+| Slider for brightness and contrast in the toolbar | **Brightness** below the image, and above a mount for the image in the chosen slot: two sliders, saved when one is let go, and `Ctrl+Z` takes it back. An X-ray by itself shows each step at once, a slot and a color photo when the slider is let go. Dragging with the right button on an X-ray does the same |
 | Buttons of other programs | **Other programs**, at the end of the toolbar, when Setup has put any there ([program-links.md](program-links.md)). A web address opens; one that starts a program says that it opens only from the Windows app |
 | Note and signature below the image | The same |
 | Panel of the image analysis below the tree | Layers in the [viewer](viewer.md) |

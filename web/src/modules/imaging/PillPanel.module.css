@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.panel {
+  max-width: calc(100vw - 8px);
+  max-height: calc(100vh - 8px);
+  padding: var(--space-3);
+  overflow: auto;
+}
+
+.sliders {
+  display: grid;
+  gap: var(--space-3);
+  width: 16rem;
+}
+
+.sliders p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}

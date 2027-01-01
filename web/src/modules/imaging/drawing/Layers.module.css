@@ -1,11 +1,4 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-.layers {
-  max-width: calc(100vw - 8px);
-  max-height: calc(100vh - 8px);
-  padding: var(--space-3);
-  overflow: auto;
-}
-
 .groups {
   display: flex;
   flex-wrap: wrap;

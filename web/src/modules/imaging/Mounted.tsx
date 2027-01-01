@@ -17,6 +17,7 @@ import { AidButtons } from "../../ui/image-viewer/PointerAids";
 import { useKeys } from "../../ui/keys";
 import { Menu, MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
 import { fileKindOf, type ImageRow, type MountedDocument } from "./answers";
+import { BrightnessOfSlot } from "./Brightness";
 import { CLEAR, FIRST_COLOR } from "./changes/drawings";
 import { adjust, flip, type Lie, lieOf, rotate } from "./changes/lie";
 import * as mounts from "./changes/mounts";
@@ -469,6 +470,8 @@ function OpenMount({
     </PillButton>
   );
 
+  const chosenImage = image && mounts.imageIn(mount, image.DocNum ?? 0);
+
   return (
     <div className={styles.item}>
       {head &&
@@ -511,6 +514,9 @@ function OpenMount({
               {fit}
               <hr />
               <TurnButtons onTurn={turn} why={whyNoImage ?? blockedText(mayLie)} onAsk={onAsk} />
+              {chosenImage && (
+                <BrightnessOfSlot key={chosenImage.Document.DocNum} shown={chosenImage} changes={changes} />
+              )}
               <hr />
               <MoreOfSlot
                 why={choice ? undefined : "Choose a slot of the mount first."}
@@ -568,7 +574,7 @@ function OpenMount({
             <p className="only-read">{drawnWords}</p>
           </div>
           {hidden}
-          <AnalysisWords status={image && mounts.imageIn(mount, image.DocNum ?? 0)?.Analysis?.Status} />
+          <AnalysisWords status={chosenImage?.Analysis?.Status} />
           {atPointer}
         </div>
         {isSizing && inSlot && image && size && (

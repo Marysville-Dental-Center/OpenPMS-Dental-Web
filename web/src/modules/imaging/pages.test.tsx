@@ -3736,6 +3736,48 @@ test("Other programs: the links that Setup has put on Imaging, and nothing witho
   }
 });
 
+test("Brightness beside the list and for the chosen slot: saved when the slider is let go, and taken back", async () => {
+  permissions = mayEdit;
+  start("/patients/912/images?document=912001");
+  await tree();
+  fireEvent.click(await screen.findByRole("button", { name: "Brightness" }, { timeout: 10_000 }));
+  await screen.findByRole("dialog", { name: "Brightness" });
+  expect(document.activeElement).toBe(slider("Brightness"));
+  const before = slider("Brightness").value;
+  await expectNoAxeFaults();
+  move("Brightness", 30);
+  expect(looks()).toEqual([]);
+  await act(async () => void letGo("Brightness"));
+  await waitFor(() => expect(looks()).toHaveLength(1));
+  expect(looks()[0]).toMatchObject([{ DocNum: 912001 }]);
+  // Layers are there too.
+  expect(screen.getByRole("button", { name: "Layers" })).toBeTruthy();
+  fireEvent.keyDown(slider("Brightness"), { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+  await waitFor(() => expect(looks()).toHaveLength(2));
+  press("Brightness");
+  await waitFor(() => expect(slider("Brightness").value).toBe(before));
+}, 20_000);
+
+test("Brightness on a mount is for the image in the chosen slot, and the mount takes it back", async () => {
+  permissions = mayEdit;
+  start("/patients/912/images?mount=912");
+  await tree();
+  const slot = await screen.findByRole("option", { name: /^Slot 7,/ });
+  expect(screen.queryByRole("button", { name: "Brightness" })).toBeNull();
+  fireEvent.click(slot);
+  fireEvent.click(await screen.findByRole("button", { name: "Brightness" }));
+  await screen.findByText("The slot shows it when the slider is let go.");
+  move("Contrast", 40);
+  await act(async () => void letGo("Contrast"));
+  await waitFor(() => expect(looks()).toHaveLength(1));
+  expect(looks()[0]).toMatchObject([{ DocNum: 912707 }]);
+  await waitFor(() => expect(slider("Contrast").value).toBe("40"));
+  press("Undo");
+  await waitFor(() => expect(looks()).toHaveLength(2));
+});
+
 test("with an image analysis every text has the practice's size, and its own stays stored", () =>
   withLink({}, async () => {
     permissions = mayEdit;
