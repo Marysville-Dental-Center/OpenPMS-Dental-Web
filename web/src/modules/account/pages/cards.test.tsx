@@ -446,6 +446,24 @@ test("a page whose address was lost with the answer: it is asked for again, by t
 });
 
 test.each([
+  ["a click", () => new MouseEvent("click", { bubbles: true, cancelable: true })],
+  ["the middle button", () => new MouseEvent("auxclick", { bubbles: true, button: 1 })],
+  ["the browser's menu", () => new MouseEvent("contextmenu", { bubbles: true, button: 2 })],
+  ["the address drawn into another window", () => new Event("dragstart", { bubbles: true })],
+])("the card company's page opened by %s: it can still be paid, and the server is told so", async (_, event) => {
+  looks = [{ Progress: "PageOpen" }];
+  ran = { Progress: "PageOpen", Page: { Url: "https://pay.example.com/5", DateTimeEnds: "2027-01-01T23:00:00Z" } };
+  charge();
+  fireEvent.click(await screen.findByLabelText("Type the card number"));
+  await press("Charge $85.00");
+  const link = await screen.findByRole("link", { name: "Open the page of PayConnect" }, { timeout: 8000 });
+  link.addEventListener("click", (opening) => opening.preventDefault());
+  fireEvent(link, event());
+  await press("Stop waiting");
+  await waitFor(() => expect(sent.at(-1)?.body).toMatchObject({ How: "InBrowser" }));
+});
+
+test.each([
   ["waits for somebody", { AccountState: "NeedsPerson" }, /approved for \$70.00.*Settle it in Card Transactions/],
   ["is being written", { AccountState: "Unfinished" }, /approved for \$70.00.*try again in a minute/],
 ])("an approval from before that %s: no card is run, also for another amount", async (_, state, words) => {

@@ -104,6 +104,10 @@ export function CardEntry({
   /** What was asked for, which is not to be read from fields that can change. */
   const [asked, setAsked] = useState<Cents>(0);
   const wasOpened = useRef(false);
+  /** However somebody gets the page or its address, also with the middle button or the browser's menu: it can be paid on from then on. */
+  const opens = () => {
+    wasOpened.current = true;
+  };
 
   const clinicName = (number: number) => lists.clinic(number)?.Abbr || "the practice's own";
   const { now, begin, stop, sign, again } = useCardRun({
@@ -183,7 +187,10 @@ export function CardEntry({
     if (now.is !== "waiting" || isStopping) return;
     setStopping(true);
     setMessage(null);
-    const How = !isOnPage(now.one) ? "StoppedWaiting" : wasOpened.current ? "InBrowser" : "NotShown";
+    // A card that is only kept charges nothing, and PayConnect's page for it can't be left as one that may still be used.
+    const isHarmless = now.one.Kind === "SaveCard" && now.one.Source === "PayConnect";
+    const isInBrowser = wasOpened.current && !isHarmless;
+    const How = !isOnPage(now.one) ? "StoppedWaiting" : isInBrowser ? "InBrowser" : "NotShown";
     const isPlain = now.one.Kind === "SaveCard" || now.one.Kind === "Void";
     const fault = await stop(How, isPlain ? "Keep" : ifApproved);
     setStopping(false);
@@ -250,7 +257,15 @@ export function CardEntry({
                 : companyNames[Source]}
           </span>
           {url && (
-            <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => (wasOpened.current = true)}>
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={opens}
+              onAuxClick={opens}
+              onContextMenu={opens}
+              onDragStart={opens}
+            >
               {`Open the page of ${companyNames[Source]}`}
             </a>
           )}

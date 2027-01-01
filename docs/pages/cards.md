@@ -60,7 +60,7 @@ A card that X-Charge holds can only be deleted, or get another expiration, in th
 | Start | `startCardTransaction` with `CanRun` and `CanWait` | The API asks its questions here: the same amount today, a page that may still be paid. Nothing is charged yet |
 | Run | `runCardTransaction` | It is sent to the card company once. If its answer is lost, the page looks at what is on record. Only if that is still `Prepared`, or the company's page is open and its address didn't arrive, it is run again, by the same number: the API sends it once at most. What is refused to that second try alone, as when the sign-in has ended, ends nothing |
 | Wait | `getCardTransaction` with `Watching`, every 2 seconds | It keeps nobody signed in |
-| Stop waiting | `leaveCardTransaction` | It stops nothing at the card company, so one says what becomes of a late approval: enter it, or void it |
+| Stop waiting | `leaveCardTransaction` | It stops nothing at the card company, so one says what becomes of a late approval: enter it, or void it. A page of the card company that was opened, in whatever way, counts as one that can still be paid (`InBrowser`) |
 | The end | | Approved, for less, declined, not charged, or not known. Then the page says not to charge it again, and leads to [Card Transactions](card-transactions.md) |
 | Signature | `signCardTransaction` | PayConnect only. Nobody has to sign |
 
