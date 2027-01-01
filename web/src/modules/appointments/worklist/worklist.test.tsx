@@ -273,3 +273,14 @@ test("a patient is called from the row: of several numbers one is chosen", async
   expect(screen.queryByRole("dialog")).toBeNull();
   await settle();
 });
+
+test("the days that a list begins with are set in Setup, where its menu leads who may", async () => {
+  practice.end();
+  practice = new Practice(["AppointmentsModule", "Setup"]);
+  vi.stubGlobal("fetch", practice.fetch);
+  await start("?list=planned");
+  fireEvent.click(await screen.findByRole("button", { name: "More for this list" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Setup/ }));
+  await waitFor(() => expect(location.pathname).toBe("/setup/preferences/appointment"));
+  await settle();
+});

@@ -59,6 +59,36 @@ type Tab = List | "recalls";
 const tabs: readonly Tab[] = ["unscheduled", "planned", "asap", "recalls"];
 const nameOfTab = (tab: Tab) => (tab === "recalls" ? "Recalls ASAP" : listNames[tab]);
 
+/** Where the practice says which days a list begins with. That of the recalls is the recall list's. */
+const setups: Readonly<Partial<Record<Tab, string>>> = {
+  unscheduled: "/setup/preferences/appointment",
+  planned: "/setup/preferences/appointment",
+  recalls: "/setup/appointments/recall",
+};
+function More({ tab }: { tab: Tab }) {
+  const router = useRouter();
+  const { missing } = useRights();
+  const address = setups[tab];
+  return (
+    address && (
+      <MenuButton
+        icon="more"
+        iconOnly
+        entries={[
+          {
+            text: "Setup",
+            note: "The days that the list begins with",
+            ...missing("Setup"),
+            onSelect: () => router.history.push(address),
+          },
+        ]}
+      >
+        More for this list
+      </MenuButton>
+    )
+  );
+}
+
 /** On paper, with the titles and the entries of the three old windows. */
 const papers: Readonly<Record<List, Pick<PrintListProps, "title" | "log" | "isAcross">>> = {
   unscheduled: { title: "Unscheduled List", log: { Kind: "UnscheduledList" } },
@@ -147,6 +177,7 @@ function AsapRecalls() {
               isRead={answer.data !== undefined && !answer.isPlaceholderData}
               {...needed}
             />
+            <More tab="recalls" />
           </>
         }
       >
@@ -248,6 +279,7 @@ function Appointments() {
               isRead={answer.data !== undefined && !answer.isPlaceholderData}
               {...needed}
             />
+            <More tab={list} />
           </>
         }
       >
