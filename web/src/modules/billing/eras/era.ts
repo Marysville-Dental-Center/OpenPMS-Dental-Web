@@ -241,6 +241,28 @@ export const foundAgain = (claims: readonly EraClaim[], asked: readonly number[]
       : [],
   );
 
+/** How much of what the payer's message says isn't on the claim, though it counts as entered. Null: nothing, or it can't be told. */
+export function notOnClaim(
+  claims: readonly EraClaim[],
+  claim: EraClaim,
+): { paid: Cents; has: Cents; missing: Cents } | null {
+  if (!claim.IsEntered || !claim.Sums || claim.MatchKind === "Detached" || claim.IsPreauth || claim.IsReversal)
+    return null;
+  const paid = sumOf(togetherWith(claims, claim), "Paid");
+  const has = toCents(claim.Sums.InsPayAmt);
+  return paid !== null && has < paid ? { paid, has, missing: paid - has } : null;
+}
+
+/** A line for each such claim, and one for the parts that the payer made of it. */
+export const notOnClaimLines = (claims: readonly EraClaim[]): string[] =>
+  claims.flatMap((claim) => {
+    const gap = notOnClaim(claims, claim);
+    const isFirst = togetherWith(claims, claim)[0]?.ClpSegmentIndex === claim.ClpSegmentIndex;
+    if (!gap || !isFirst) return [];
+    const amounts = `The payer's message says ${showMoney(gap.paid)}, the claim has ${showMoney(gap.has)}.`;
+    return [`${nameText(claim.Patient)}: ${showMoney(gap.missing)} not on this claim. ${amounts}`];
+  });
+
 /** Why a button of the page is off, or null. */
 export function autoProcessOff({ AutoProcessRefusal }: Era): string | null {
   if (AutoProcessRefusal === "Status")

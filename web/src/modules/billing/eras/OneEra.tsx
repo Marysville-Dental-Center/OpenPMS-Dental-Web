@@ -392,6 +392,7 @@ function Claims({
       .columnsOf(setUp.map(({ InternalName }) => InternalName))
       .map((name) => columnOf(name, titles.get(name) || name, claims, { isNarrow, isUpright }));
   }, [lists, claims, isNarrow, isUpright]);
+  const short = rules.notOnClaimLines(claims);
   const entriesFor = (marked: readonly rules.EraClaim[]): MenuEntries => {
     const [one] = marked;
     return [
@@ -428,6 +429,16 @@ function Claims({
       isFlush
       actions={<span className={styles.quiet}>{rules.stepsText(rules.stepsOf(claims))}</span>}
     >
+      {short.length > 0 && (
+        <Bar kind="warning">
+          <ul className={styles.lines}>
+            {short.slice(0, 4).map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+            {short.length > 4 && <li>{`And ${short.length - 4} more, marked "Yes, look".`}</li>}
+          </ul>
+        </Bar>
+      )}
       <div className={styles.inCard} aria-busy={!words}>
         <Grid
           label="Claims Paid"
@@ -484,6 +495,9 @@ const widths: Partial<Record<rules.Column, number>> = {
 const lessNeeded: readonly rules.Column[] = ["Payor Control#", "Status", "Subscriber ID"];
 const leastNeeded: readonly rules.Column[] = ["Claim Identifier", "PatPort", "Deduct", "Writeoff"];
 
+const stateOf = (claims: readonly rules.EraClaim[], claim: rules.EraClaim): { text: string; kind: MarkKind } =>
+  rules.notOnClaim(claims, claim) ? { text: "Yes, look", kind: "attention" } : entered[rules.enteredOf(claim)];
+
 function columnOf(
   name: rules.Column,
   head: string,
@@ -497,9 +511,9 @@ function columnOf(
     return {
       ...shared,
       width: 88,
-      text: (claim) => entered[rules.enteredOf(claim)].text,
+      text: (claim) => stateOf(claims, claim).text,
       show: (claim) => {
-        const { text, kind } = entered[rules.enteredOf(claim)];
+        const { text, kind } = stateOf(claims, claim);
         return kind === "plain" ? text : <Status kind={kind}>{text}</Status>;
       },
       hint: (claim) => rules.enteredHint(claim) || undefined,

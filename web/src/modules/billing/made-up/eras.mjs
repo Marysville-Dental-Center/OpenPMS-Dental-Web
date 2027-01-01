@@ -162,7 +162,10 @@ export function eraAnswers(today, Refusal, onPayment, notOurs) {
   const edit = (EtransNum) => {
     const summary = eras.find((one) => one.EtransNum === EtransNum);
     if (!summary) throw new Refusal(404, "not_found", "No such ERA");
-    const all = EtransNum === 700 ? claims : [];
+    // Of Gina's claim somebody typed 100.00 from the payer's paper, with the check's number.
+    const onClaim = ({ Claim, IsEntered, Paid }) => (!IsEntered ? 0 : Claim?.ClaimNum === 48803 ? 100 : Paid);
+    const sums = (one) => ({ InsPayEst: one.Paid, InsPayAmt: onClaim(one), WriteOffEst: 0, WriteOff: 0 });
+    const all = EtransNum === 700 ? claims.map((one) => ({ ...one, Sums: one.Claim ? sums(one) : null })) : [];
     const ClaimsPaidSum = sum(all, "Paid");
     return {
       Etrans: { EtransNum, Note: note, EtransMessageTextNum: 9, ETag: `"${version}"` },

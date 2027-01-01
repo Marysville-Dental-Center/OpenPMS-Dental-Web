@@ -105,6 +105,33 @@ test("Find Claim Matches is for claims that aren't attached", () => {
   expect(one.foundAgain([eraClaim(2), unmatched, eraClaim(9)], [2, 3])).toEqual([{ claim: eraClaim(2), num: 501 }]);
 });
 
+test("money of the payer's message that isn't on the claim is told, also of a claim that counts as entered", () => {
+  const sums = (InsPayAmt: number) => ({ InsPayEst: 0, InsPayAmt, WriteOffEst: 0, WriteOff: 0 });
+  const less = eraClaim(1, { IsEntered: true, MatchKind: "Attached", Paid: 113.6, Sums: sums(80) });
+  expect(one.notOnClaim([less], less)).toEqual({ paid: 11360, has: 8000, missing: 3360 });
+  expect(one.notOnClaimLines([less])).toEqual([
+    "Model, Carla: 33.60 not on this claim. The payer's message says 113.60, the claim has 80.00.",
+  ]);
+  const nothing = (more: object) => {
+    const claim = { ...less, ...more };
+    expect(one.notOnClaim([claim], claim)).toBeNull();
+  };
+  nothing({ Sums: sums(113.6) });
+  // More is on it than this payment: others go on top of each other.
+  nothing({ Sums: sums(200) });
+  nothing({ IsEntered: false });
+  nothing({ Sums: null });
+  nothing({ IsReversal: true });
+  nothing({ UnknownAmounts: ["Paid"] });
+  // Of two parts that the payer made of one claim, both count, and it is said once.
+  const parts = [
+    { ...less, Paid: 50, SplitWith: [2] },
+    { ...less, ClpSegmentIndex: 2, Paid: 63.6, SplitWith: [1] },
+  ];
+  expect(one.notOnClaimLines(parts)).toHaveLength(1);
+  expect(one.notOnClaimLines(parts.map((part) => ({ ...part, Sums: sums(113.6) })))).toEqual([]);
+});
+
 test("a button that is off says why", () => {
   expect(one.finalizeOff(era())).toBeNull();
   const claims = message({ Claims: [entered, open, unmatched] });
