@@ -72,7 +72,7 @@ one one works in and at the headquarters the patient's. Only `paymentClinicOf()`
 
 ### Not built yet
 
-The patient's picture, allergies and popups; the family and today's patients in Select Patient; numbers at Tasks, Alerts and CRM; **Show on the right side**; saved lists; "In the Windows app" as a line on each page; the tour; changing keys.
+The family and today's patients in Select Patient; saved lists; "In the Windows app" as a line on each page; the tour; changing keys.
 
 ### The patient
 
@@ -171,7 +171,7 @@ for it, any other address is asked about by the frame (`app/mayOpen.tsx`), and `
 
 | | How |
 |---|---|
-| Two modules side by side | The **...** in the patient's header: **Show on the right side**. Which module stands beside which is remembered for each person |
+| Two modules side by side | The **...** in the patient's header: **Open in its own window**. The two windows stand beside each other, also on two screens, and the second one can stay on its patient |
 | A module on the second monitor | **Open in its own window**, or drag the tab out |
 | Who follows whom | A window shows **Stays on this patient** in the patient's header when it doesn't go along. One opened from the menu follows the selected patient; one opened with `Ctrl`+click stays |
 | Not mistaking the patient | A window that stays has a colored bar with a pin. Each window always shows name, age and picture |
@@ -228,9 +228,8 @@ them. The same questions stand in the window for Send to Unscheduled List, Delet
 had a place deletes it, as in the Windows app.
 
 **Here now:** a day and a week as the practice's views show them, the cards beside the day, the list, the status, moving and lengths, by mouse and by key, with Undo; the
-appointment's menu; the pinboard. **Not yet:** blockouts to change, labels and cards on paper, the confirmation text,
-the reminders, the provider changed on the pinboard, second copies for the other provider, the marks of preauthorizations and of the payer's
-history. The book opens with the view that the person used last, on any computer.
+appointment's menu; the pinboard; blockouts; labels, cards and the schedule on paper; the confirmation text. **Not yet:** the reminders of the day, the
+provider changed on the pinboard, second copies for the other provider, the marks of preauthorizations and of the payer's history. The book opens with the view that the person used last, on any computer.
 
 ## The chart
 

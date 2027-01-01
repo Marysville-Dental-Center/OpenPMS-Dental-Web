@@ -859,6 +859,8 @@ export function edit(AptNum, patients) {
   };
   return {
     Appointment: withMore(one),
+    ApptInsPlan1: one.InsPlan1 ? { PlanNum: one.InsPlan1, CarrierName: "Plan of then" } : null,
+    ApptInsPlan2: null,
     PatInsPlan1: carrier || null,
     PatInsPlan2: null,
     HasInvalidPatPlans: false,

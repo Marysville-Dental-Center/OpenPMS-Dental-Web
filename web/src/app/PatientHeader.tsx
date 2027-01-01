@@ -147,7 +147,6 @@ export function PatientHeader({
                 icon: "open",
                 onSelect: () => window.open(address, "_blank", "popup,width=1100,height=800"),
               },
-              { text: "Show on the right side", onSelect: () => {}, why: "Not here yet: open it in its own window." },
               "line",
               { text: "Follow the selected patient", isChecked: follows, onSelect: () => setFollows(true) },
               { text: "Stay on this patient", isChecked: !follows, onSelect: () => setFollows(false) },

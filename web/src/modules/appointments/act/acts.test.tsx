@@ -352,6 +352,14 @@ test("a quick hand pulls a card off the pinboard, though it never moved on it", 
   await settle();
 });
 
+test("the chart of orthodontics is in the menu where the practice wants it there", async () => {
+  practice.set({ ApptModuleShowOrthoChartItem: "1" });
+  const AptNum = await start("2027-04-20");
+  await menu(AptNum, "Go To Ortho Chart");
+  await waitFor(() => expect(location.pathname).toBe(`/patients/${now(AptNum)?.PatNum}/ortho`));
+  await settle();
+});
+
 test("Set Complete completes no procedures that one hasn't seen, and says which there are now", async () => {
   practice.set({ ApptAllowFutureComplete: "1", FutureTransDatesAllowed: "1" });
   const AptNum = await start("2027-04-19");

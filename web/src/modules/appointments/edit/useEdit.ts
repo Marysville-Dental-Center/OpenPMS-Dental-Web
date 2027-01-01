@@ -22,6 +22,7 @@ import {
   faultsOf,
   numbersIn,
   patternAfter,
+  plansOf,
   type Spot,
   type Window,
   withOwn,
@@ -95,6 +96,7 @@ export function useEdit({ window, lists, fresh, onSaved }: Editing): Edit {
         Appointment,
         ProcNums: [...numbersIn(mine.procedures)].filter((number) => there.has(number) || !known.current.has(number)),
         IsNew: isNew,
+        ...(!isNew && plansOf(changes)),
         // A new one takes the room that there is.
         ...(isNew && fresh?.spot && { FitPlace: true }),
       };

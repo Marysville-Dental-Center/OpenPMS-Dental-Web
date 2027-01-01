@@ -202,7 +202,7 @@ Main toolbar	Show its window	Browser's window list, or the module's ... menu	(ev
 Main toolbar	Put back in the main window	Close the extra window; the module stays in the bar	(every page)
 Main toolbar	Open in its own window	Patient's header > ... > Open in its own window	(every page)
 Main toolbar	Remove from the right side	Close button of the right side	(every page)
-Main toolbar	Show on the right side	Patient's header > ... > Show on the right side	(every page)
+Main toolbar	Show on the right side	Patient's header > ... > Open in its own window: the browser's two windows stand beside each other	(every page)
 Main toolbar	User Password	Falls away: staff sign in with their Windows account	(none)
 Main toolbar	User Email Address	My settings > E-mail	/me
 Main toolbar	User Settings	User menu > My settings	/me

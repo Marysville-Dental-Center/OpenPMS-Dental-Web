@@ -593,7 +593,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Put back in the main window | Close the extra window; the module stays in the bar | (every page) |
 | Open in its own window | Patient's header > ... > Open in its own window | (every page) |
 | Remove from the right side | Close button of the right side | (every page) |
-| Show on the right side | Patient's header > ... > Show on the right side | (every page) |
+| Show on the right side | Patient's header > ... > Open in its own window: the browser's two windows stand beside each other | (every page) |
 | User Password | Falls away: staff sign in with their Windows account | (none) |
 | User Email Address | My settings > E-mail | `/me` |
 | User Settings | User menu > My settings | `/me` |
@@ -1417,6 +1417,10 @@ Where both programs show or do something else with the same data, although the w
 | `schedule` | The window for the charge of a broken appointment has a clinic | The appointment's clinic. The other fields are there | The choice of a clinic is in the web app |
 | `confirmations`, `worklist` | An open list is filled anew only with Refresh, and says that something changed | What colleagues change shows at once; the marks stay | It stays so |
 | `confirmations` | The text of a message is the one of the setup | It can be changed in the panel, for this once | It stays so |
+| `shell` | Show on the right side: a module beside the one that is open, in one window | Open in its own window, in the patient's header: the two windows stand beside each other, each with any page, and the second one can stay on its patient | It stays so: a browser has windows for it, also on a second screen |
+| `appointment` | Finish & Send (Revise, once it was sent) and Notes PDF, in a practice that works with eClinicalWorks | They aren't there yet | The server that has HL7 |
+| `appointment` | Obs: syndromic observations of the visit, where EHR is in use | It isn't there yet | It is built with EHR |
+| `appointment` | Visit Summary and Record Visit beside the other buttons | In the Chart | They are here too |
 | `appointment` | Add opens the list of procedure codes, where several are marked with Ctrl and Shift. For one that needs a tooth or an area its window opens | The field finds one code by its name or number, or takes several with commas: "EX001, EX002". They are planned in one save; the tooth is entered at the procedure in the list | The web app has the list of codes here too |
 | `schedule` | A new appointment that is still on the pinboard when the program closes is deleted | It stays on the Unscheduled List without a date, as a browser can close without a word | It stays so |
 | `perio` | Count Teeth counts a margin above the enamel among the red ones, although it isn't drawn red. A mark at the first place of an exam where nothing is typed yet goes to the second place | Counts what is red. The mark stays where the cursor is | The Windows app does the same |

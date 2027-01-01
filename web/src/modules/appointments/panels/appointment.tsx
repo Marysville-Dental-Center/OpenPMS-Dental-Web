@@ -8,7 +8,7 @@ import type { Answer } from "../../../api/client";
 import { CallButton } from "../../../app/call";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
-import { prefOf, useLists } from "../../../app/lists";
+import { isPrefOn, prefOf, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
 import { useSidePanel } from "../../../app/panel";
 import { type PanelProps, useOpenPanel } from "../../../app/panels";
@@ -184,6 +184,9 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
               onAppointments: () =>
                 void select(patient.PatNum).then(() => router.history.push(`/patients/${patient.PatNum}/appointments`)),
               onTasks: () => void openAny(<TasksPanel one={subject} />, { name: `tasks ${AptNum}`, comesBack: true }),
+              onOrtho: isPrefOn(lists.Prefs, "ApptModuleShowOrthoChartItem")
+                ? () => void select(patient.PatNum).then(() => router.history.push(`/patients/${patient.PatNum}/ortho`))
+                : undefined,
               onText: () => void openPanel("text-message", { PatNum: patient.PatNum }),
               onConfirmText: () =>
                 void openAny(<ConfirmText AptNum={AptNum} />, { name: `confirm ${AptNum}`, comesBack: true }),

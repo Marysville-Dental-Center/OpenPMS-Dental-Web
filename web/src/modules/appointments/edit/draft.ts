@@ -50,6 +50,9 @@ export interface Draft {
   seated: number | null;
   dismissed: number | null;
   Note: string;
+  /** The plans that one of the past had then. The others have those that the patient has today. */
+  plan1: number | null;
+  plan2: number | null;
   /** The procedures on it, by number in a row. */
   procedures: string;
 }
@@ -63,6 +66,12 @@ export const times = [
 export const joined = (numbers: Iterable<number>): string =>
   [...new Set(numbers)].toSorted((one, other) => one - other).join();
 export const numbersIn = (text: string): ReadonlySet<number> => new Set(text.split(",").filter(Boolean).map(Number));
+
+/** The plans stand beside the appointment in the save; 0 is none. */
+export const plansOf = ({ plan1, plan2 }: Partial<Draft>): { InsPlan1?: number; InsPlan2?: number } => ({
+  ...(plan1 !== undefined && { InsPlan1: plan1 ?? 0 }),
+  ...(plan2 !== undefined && { InsPlan2: plan2 ?? 0 }),
+});
 
 /** Two people have changed which procedures are on it: each one's ticks count, and nobody's are taken back. */
 export function withOwn(before: string, mine: string, theirs: string): string {
@@ -105,13 +114,15 @@ export function draftOf(one: Stored, procedures: readonly Procedure[]): Draft {
     seated: timeIn(one.DateTimeSeated),
     dismissed: timeIn(one.DateTimeDismissed),
     Note: one.Note ?? "",
+    plan1: one.InsPlan1 || null,
+    plan2: one.InsPlan2 || null,
     procedures: joined(own.map((each) => each.ProcNum ?? 0)),
   };
 }
 
 /** What of it goes to the API. `at`: a time of the appointment's day. */
 export function bodyOf(changes: Partial<Draft>, at: (minutes: number) => string): Update {
-  const { isAsap, askedToArrive, arrived, seated, dismissed, procedures: _, ...plain } = changes;
+  const { isAsap, askedToArrive, arrived, seated, dismissed, procedures: _, plan1: __, plan2: ___, ...plain } = changes;
   const body: Update = {
     // Nobody is 0 there, as null would leave them.
     ...Object.fromEntries(Object.entries(plain).map(([name, value]) => [name, value ?? 0])),

@@ -3,7 +3,7 @@
 import { useRouter } from "@tanstack/react-router";
 import type { PageProps } from "../../../app/built";
 import { useApi } from "../../../app/data";
-import { useLists } from "../../../app/lists";
+import { isPrefOn, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
 import { PatientAlerts } from "../../../app/PatientAlerts";
 import { useSidePanel } from "../../../app/panel";
@@ -103,6 +103,9 @@ function Stored({ window, lists }: { window: Window; lists: EditLists }) {
   const entries: MenuEntries = menuOf(subject, acts, {
     onAppointments: () => void select(PatNum).then(() => router.history.push(`/patients/${PatNum}/appointments`)),
     onTasks: () => void open(<TasksPanel one={subject} />, { name: `tasks ${AptNum}`, keepsPage: true }),
+    onOrtho: isPrefOn(lists.Prefs, "ApptModuleShowOrthoChartItem")
+      ? () => void select(PatNum).then(() => router.history.push(`/patients/${PatNum}/ortho`))
+      : undefined,
     onText: () => void openPanel("text-message", { PatNum }, { keepsPage: true }),
     onConfirmText: () => void open(<ConfirmText AptNum={AptNum} />, { name: `confirm ${AptNum}`, keepsPage: true }),
     texting: missing("TextMessageSend"),

@@ -37,6 +37,8 @@ function breakEntries(one: Subject, kinds: readonly Kind[]): MenuEntries {
 interface Ways {
   onAppointments: () => void;
   onTasks: () => void;
+  /** Where the practice wants the chart of orthodontics in this menu (`ApptModuleShowOrthoChartItem`). */
+  onOrtho?: (() => void) | undefined;
   onText: () => void;
   onConfirmText: () => void;
   /** The right to send texts. */
@@ -46,7 +48,7 @@ interface Ways {
 export function menuOf(
   one: Subject,
   { blocked, kinds }: Acts,
-  { onAppointments, onTasks, onText, onConfirmText, texting }: Ways,
+  { onAppointments, onTasks, onOrtho, onText, onConfirmText, texting }: Ways,
 ): MenuEntries {
   const broken = { text: "Break Appointment", ...blocked("break", one) };
   const isAsap = one.Priority === "ASAP";
@@ -80,6 +82,7 @@ export function menuOf(
     "line",
     print,
     { text: "Appointment Tasks", onSelect: onTasks },
+    ...(onOrtho ? [{ text: "Go To Ortho Chart", onSelect: onOrtho }] : []),
     "line",
     { text: "Send Text", ...texting, onSelect: onText },
     { text: "Send Confirmation Text", ...texting, onSelect: onConfirmText },

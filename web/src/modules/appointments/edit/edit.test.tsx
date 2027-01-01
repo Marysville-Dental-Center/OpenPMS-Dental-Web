@@ -136,6 +136,27 @@ test("one that is added is planned at once and attached with the save", async ()
   await settle();
 });
 
+test("one of the past keeps the plans that it had then, and another one can be chosen", async () => {
+  const { AptNum } = await oneOf("2027-07-09");
+  made.saveEdit(AptNum, { AptStatus: "Complete", InsPlan1: 77 });
+  practice.has = [...practice.has, "AppointmentCompleteEdit"];
+  practice.instead.set("/InsPlansToChoose", () => ({
+    status: 200,
+    body: { InsSubs: [{ PlanNum: 78, CarrierName: "Example Dental", IsOfPatient: true }] },
+  }));
+  history.replaceState(null, "", `/appointments/${AptNum}`);
+  render(<Frame />);
+  const field = await screen.findByLabelText<HTMLSelectElement>("Ins Plan 1");
+  await within(field).findByText("Example Dental");
+  expect([...field.options].map((one) => one.text)).toEqual(["None", "Plan of then", "Example Dental"]);
+  fireEvent.change(field, { target: { value: field.options[2]?.value } });
+  press("Save");
+  await waitFor(() => expect(practice.saves("/SaveEdit")).toHaveLength(1));
+  expect(practice.saves("/SaveEdit")[0]?.body).toMatchObject({ Appointment: {}, InsPlan1: 78 });
+  expect(practice.saves("/SaveEdit")[0]?.body).not.toHaveProperty("InsPlan2");
+  await settle();
+});
+
 test("several codes with commas between them are planned in one save", async () => {
   await openOne("2027-07-08");
   const [one, other] =

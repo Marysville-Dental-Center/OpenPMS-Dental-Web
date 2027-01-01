@@ -4,16 +4,18 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { changedElsewhere, otherText } from "../../../app/begun";
+import { useApi } from "../../../app/data";
 import { type From, InPlace, InPlaceList, ReadOnly, type Sent } from "../../../app/fields/InPlace";
 import { wordsFor } from "../../../app/form";
-import { prefOf } from "../../../app/lists";
+import { defsOf, prefOf, useLists } from "../../../app/lists";
 import { useOpenPanel } from "../../../app/panels";
+import { nameOf } from "../../../app/patient";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { Card, Facts } from "../../../ui/Card";
 import { dayWords, shortDate, timeText, useToday } from "../../../ui/dates";
-import { CheckField } from "../../../ui/Field";
+import { CheckField, ChoiceField } from "../../../ui/Field";
 import { dollars } from "../../../ui/money";
 import { ActivityRow, LinkRow, Rows } from "../../../ui/Rows";
 import { minutesOf } from "../book/answers";
@@ -24,7 +26,7 @@ import type { Edit } from "./useEdit";
 
 const ofThen = new Set<Schemas["ApptStatus"]>(["Complete", "Broken", "PtNote", "PtNoteCompleted"]);
 
-export function Money({ edit, window }: { edit: Edit; window: Window }) {
+export function Money({ edit, window, readOnly }: { edit: Edit; window: Window; readOnly: boolean }) {
   const { mine } = edit.form;
   const { Balances, Procedures } = window;
   const { fee, portion } = sumsOf(Procedures, numbersIn(mine.procedures));
@@ -34,6 +36,7 @@ export function Money({ edit, window }: { edit: Edit; window: Window }) {
     ? [window.ApptInsPlan1, window.ApptInsPlan2]
     : [window.PatInsPlan1, window.PatInsPlan2];
   const isOnlyNote = isNote(mine.AptStatus);
+  const mayPick = isThen && !readOnly;
   return (
     <Card title="Money and insurance" icon="account">
       <Facts
@@ -45,15 +48,82 @@ export function Money({ edit, window }: { edit: Edit; window: Window }) {
           },
           { name: "Fee This Appt", value: !isOnlyNote && dollars(fee) },
           { name: "Est. Patient Portion", value: !isOnlyNote && dollars(portion) },
-          { name: "Ins Plan 1", value: first?.CarrierName || "None" },
-          { name: "Ins Plan 2", value: second?.CarrierName || "None" },
+          ...(mayPick
+            ? []
+            : [
+                { name: "Ins Plan 1", value: first?.CarrierName || "None" },
+                { name: "Ins Plan 2", value: second?.CarrierName || "None" },
+              ]),
         ]}
       />
+      {mayPick && <PlanFields edit={edit} names={[first, second]} />}
       {window.HasInvalidPatPlans && (
         <p className={styles.quiet}>A coverage of the patient isn't shown, because its plan or subscription is gone.</p>
       )}
     </Card>
   );
+}
+
+/** What one may want to know of the patient while one is at the appointment (Appointments.GetPatTable of the Windows app). */
+export function PatientFacts({ window: { Patient: one }, lists }: { window: Window; lists: EditLists }) {
+  const hasSites = prefOf(lists.Prefs, "EasyHidePublicHealth") !== "1";
+  const sites = useLists("Sites").lists?.Sites;
+  const site = hasSites && one.SiteNum && sites?.find(({ SiteNum }) => SiteNum === one.SiteNum)?.Description;
+  const billing = defsOf(lists.Defs, "BillingTypes", { withHidden: true }).find(
+    ({ DefNum }) => DefNum === one.BillingType,
+  )?.ItemName;
+  return (
+    <Card title="Patient" icon="person">
+      <Facts
+        facts={[
+          { name: "Birthdate", value: one.Birthdate && shortDate(one.Birthdate) },
+          { name: "Home Phone", value: one.HmPhone },
+          { name: "Work Phone", value: one.WkPhone },
+          { name: "Wireless Phone", value: one.WirelessPhone },
+          { name: "Credit Type", value: one.CreditType },
+          { name: "Billing Type", value: billing },
+          { name: "Address and Phone Notes", value: one.AddrNote },
+          { name: "Site", value: site },
+        ]}
+      />
+    </Card>
+  );
+}
+
+/** Which plans one of the past had: of those that the patient or somebody of the family is covered by (FormInsPlanSelectFam). */
+function PlanFields({
+  edit,
+  names,
+}: {
+  edit: Edit;
+  /** As they are stored. Such a plan can be gone from the family by now. */
+  names: readonly (Schemas["AppointmentEditPlan"] | null | undefined)[];
+}) {
+  const { mine, set } = edit.form;
+  const answer = useApi("getInsPlansToChoose", { Path: { PatNum: edit.PatNum } });
+  const found = new Map<number, string>();
+  for (const one of names) if (one) found.set(one.PlanNum, one.CarrierName || `Plan ${one.PlanNum}`);
+  for (const one of answer.data?.data?.InsSubs ?? [])
+    if (!one.IsPlanGone)
+      found.set(
+        one.PlanNum,
+        [
+          one.CarrierName,
+          !one.IsOfPatient && one.SubscriberName && nameOf(one.SubscriberName),
+          one.DateTerm && `until ${shortDate(one.DateTerm)}`,
+        ]
+          .filter(Boolean)
+          .join(", "),
+      );
+  return (["plan1", "plan2"] as const).map((field, at) => (
+    <ChoiceField
+      key={field}
+      label={`Ins Plan ${at + 1}`}
+      value={mine[field] ?? 0}
+      choices={[{ value: 0, text: "None" }, ...[...found].map(([value, text]) => ({ value, text }))]}
+      onChange={(value) => set({ [field]: value || null })}
+    />
+  ));
 }
 
 type Case = NonNullable<Window["LabCases"]>[number];

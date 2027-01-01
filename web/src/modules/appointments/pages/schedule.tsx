@@ -369,6 +369,9 @@ function Days({
       ...actsMenu(one, acts, {
         onAppointments: () => void select(PatNum).then(() => router.history.push(`/patients/${PatNum}/appointments`)),
         onTasks: () => void openAny(<TasksPanel one={one} />, { name: `tasks ${one.AptNum}` }),
+        onOrtho: isPrefOn(lists.Prefs, "ApptModuleShowOrthoChartItem")
+          ? () => void select(PatNum).then(() => router.history.push(`/patients/${PatNum}/ortho`))
+          : undefined,
         onText: () => void openPanel("text-message", { PatNum }),
         onConfirmText: () => void openAny(<ConfirmText AptNum={one.AptNum} />, { name: `confirm ${one.AptNum}` }),
         texting: missing("TextMessageSend"),
