@@ -22,7 +22,11 @@ let chart: Schemas["OrthoChartRowWhole"][];
 let hardware: Schemas["OrthoHardware"][];
 let permissions: string[];
 let refusal: object | null;
-let asked: { method: string; path: string; body: unknown }[];
+let asked: { method: string; path: string; body: unknown; key: string | null }[];
+/** Of saves, one after the other: done without an answer, or not done and without one. */
+let losing: ("done" | "not done")[];
+/** What was done, by its key: the API does nothing twice. */
+let made: Map<string, unknown>;
 let usual: typeof times;
 const own = { ...times };
 
@@ -85,6 +89,25 @@ function answer(method: string, path: string, body: Record<string, unknown>): un
   return method === "GET" ? { Items: [], Next: null, HasMore: false, ServerDateTime: "" } : {};
 }
 
+/** Saves as the API does: a row without a number is a new one. */
+function store({ Rows, DeletedRows }: { Rows: Schemas["OrthoChartRowSave"][]; DeletedRows: number[] }) {
+  chart = chart.filter(({ OrthoChartRowNum = 0 }) => !DeletedRows.includes(OrthoChartRowNum));
+  for (const { OrthoChartRowNum, DateTimeService, Cells, Signature } of Rows) {
+    const before = chart.find((one) => one.OrthoChartRowNum === OrthoChartRowNum);
+    const values = Object.fromEntries([
+      ...(before?.Cells ?? []).map((one) => [one.FieldName, one.FieldValue]),
+      ...Cells.map((one) => [one.FieldName, one.FieldValue]),
+    ]);
+    const time = before?.DateTimeService ?? DateTimeService ?? "";
+    const next = stored(OrthoChartRowNum ?? 60 + chart.length, time.slice(0, 10), values, {
+      UserNum,
+      Signature: Signature?.Strokes ? "0:new" : (before?.Signature ?? ""),
+    });
+    chart = [...chart.filter((one) => one !== before), next];
+  }
+  return { PatNum, Rows: chart };
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${today}T18:00:00Z`) });
   usual = { ...own };
@@ -99,15 +122,32 @@ beforeEach(() => {
   hardware = [piece(1, "Bracket", "3"), piece(2, "Bracket", "4"), piece(3, "Bracket", "5"), piece(4, "Wire", "3-14")];
   refusal = null;
   asked = [];
+  losing = [];
+  made = new Map();
   vi.stubGlobal("fetch", async (address: string, init: RequestInit = {}) => {
     const path = new URL(address, "http://localhost").pathname.replace("/api/v1", "");
     const method = init.method ?? "GET";
     const body = typeof init.body === "string" ? JSON.parse(init.body) : undefined;
-    asked.push({ method, path, body });
+    const key = new Headers(init.headers).get("Idempotency-Key");
+    asked.push({ method, path, body, key });
     const json = { "Content-Type": "application/json" };
     if (path === "/orthocharts/Save" && refusal) {
       const problem = { type: "about:blank", title: "Refused", status: 409, ...refusal };
       return new Response(JSON.stringify(problem), { status: 409, headers: json });
+    }
+    if (path === "/orthocharts/Save" && key) {
+      const how = losing.shift();
+      if (how === "not done") throw new TypeError("no answer");
+      if (!made.has(key)) {
+        if (!body.TakenOver && lock.UserNum !== UserNum)
+          return new Response(
+            JSON.stringify({ type: "about:blank", title: "Refused", status: 409, code: "not_locked_by_you" }),
+            { status: 409, headers: json },
+          );
+        made.set(key, store(body));
+      }
+      if (how === "done") throw new TypeError("no answer");
+      return new Response(JSON.stringify(made.get(key)), { headers: json });
     }
     return new Response(JSON.stringify(answer(method, path, body)), { headers: json });
   });
@@ -304,6 +344,72 @@ describe("two people at one chart", () => {
         Rows: [{ OrthoChartRowNum: 42, Cells: [{ FieldName: "Upper Wire", FieldValue: "0.018" }] }],
       }),
     );
+  });
+});
+
+describe("a save without an answer", () => {
+  const keys = () => asked.filter(({ path }) => path === "/orthocharts/Save").map(({ key }) => key);
+  const ofToday = () => chart.filter(({ DateTimeService }) => DateTimeService?.startsWith(today));
+  const noteOf = (one = ofToday()[0]) => one?.Cells.find(({ FieldName }) => FieldName === "Note")?.FieldValue;
+
+  test("was done: the rows show it, and nothing is unsaved any more", async () => {
+    await open();
+    type(await field("Note, 12/31/2026"), "Made up");
+    losing = ["done"];
+    press("Save");
+    await screen.findByText("The ortho chart was saved after all.");
+    expect(screen.queryByText("Unsaved")).toBeNull();
+    expect(screen.getAllByRole("row", { name: /^12\/31/ })).toHaveLength(1);
+    expect(ofToday()).toHaveLength(1);
+  });
+
+  test("wasn't done: Save sends the same with the same key, and then what was typed since", async () => {
+    await open();
+    type(await field("Note, 12/31/2026"), "Made up");
+    losing = ["not done"];
+    press("Save");
+    await screen.findByText(/It may have been saved/);
+    type(await field("Note, 12/31/2026"), "Made up, and more");
+    press("Save");
+    await screen.findByText("Ortho chart saved");
+    expect(keys()).toHaveLength(3);
+    expect(keys()[1]).toBe(keys()[0]);
+    expect(keys()[2]).not.toBe(keys()[0]);
+    expect(ofToday()).toHaveLength(1);
+    expect(noteOf()).toBe("Made up, and more");
+  });
+
+  test.each(["done", "not done"] as const)(
+    "%s, and then somebody takes control: no row is there twice",
+    async (how) => {
+      await open();
+      type(await field("Note, 12/31/2026"), "Made up");
+      // Before the rows could be read again.
+      losing = [how];
+      act(() => {
+        press("Save");
+        lock = theirs;
+      });
+      await waitFor(() => expect(ofToday()).toHaveLength(1));
+      await screen.findByText("Locked by: sample.");
+      await waitFor(() => expect(screen.queryByText("Unsaved")).toBeNull());
+      expect(ofToday()).toHaveLength(1);
+      expect(noteOf()).toBe("Made up");
+    },
+  );
+
+  test("one that is still running is no refusal", async () => {
+    await open();
+    type(await field("Note, 12/31/2026"), "Made up");
+    refusal = { code: "idempotency_in_progress" };
+    press("Save");
+    await waitFor(() => expect(keys()).toHaveLength(1));
+    await waitFor(() => expect(document.querySelector("[role=status]")).toBeTruthy());
+    expect(screen.queryByText(/Nothing was saved/)).toBeNull();
+    refusal = null;
+    press("Save");
+    await screen.findByText("Ortho chart saved");
+    expect(keys()[1]).toBe(keys()[0]);
   });
 });
 

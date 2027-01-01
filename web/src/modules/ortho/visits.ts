@@ -221,6 +221,82 @@ export function bodyOf(
   return Rows.length + DeletedRows.length > 0 ? { Rows, DeletedRows } : null;
 }
 
+/** A save of which nobody knows whether it was done: what went out, and from what it was made. */
+export interface Sent {
+  visits: readonly Visit[];
+  changes: Changes;
+}
+
+/** Which new rows of that save are there now, by their own numbers. */
+function numbersIn(sent: Sent, rows: readonly Visit[]): ReadonlyMap<number, number> {
+  const before = new Set(sent.visits.map(({ key }) => key));
+  const fresh = rows.filter(({ key }) => !before.has(key));
+  const numbers = new Map<number, number>();
+  for (const visit of sent.visits) {
+    const change = sent.changes.get(visit.key);
+    if (visit.key > 0 || !isChanged(visit, change)) continue;
+    const at = fresh.findIndex((row) => row.time === visit.time && holds(row, change));
+    const [found] = at < 0 ? [] : fresh.splice(at, 1);
+    if (found) numbers.set(visit.key, found.key);
+  }
+  return numbers;
+}
+const holds = (row: Visit, { values }: Change): boolean =>
+  Object.entries(values).every(([name, value]) => (row.values[name] ?? "") === value);
+
+/** Whether the rows, read again since, show that the save was done. False: it wasn't, or it can't be told from them. */
+export function isDoneIn(sent: Sent, rows: readonly Visit[]): boolean {
+  const numbers = numbersIn(sent, rows);
+  return sent.visits.every((visit) => {
+    const change = sent.changes.get(visit.key);
+    if (!isChanged(visit, change)) return true;
+    const row = rows.find((one) => one.key === (numbers.get(visit.key) ?? visit.key));
+    if (change.isDeleted) return !row;
+    // That somebody has signed anew can't be seen where a signature was before.
+    const isSignedNow = change.strokes.length === 0 || (Boolean(row?.isSigned) && !visit.isSigned);
+    return row !== undefined && holds(row, change) && isSignedNow && !(change.isCleared && row.isSigned);
+  });
+}
+
+/**
+ * That save was done after all: what is still to be saved then. `rows`: the chart after it. A new row has its number now, so that what was typed
+ * in it since goes into it, and not into a second one.
+ */
+export function afterSent(
+  sent: Sent,
+  now: Changes,
+  rows: readonly Visit[],
+): { changes: Changes; numbers: ReadonlyMap<number, number> } {
+  const numbers = numbersIn(sent, rows);
+  const changes = new Map<number, Change>();
+  for (const key of new Set([...sent.changes.keys(), ...now.keys()])) {
+    const then = sent.changes.get(key);
+    const change = now.get(key);
+    if (change === then) continue;
+    const number = numbers.get(key) ?? key;
+    const row = rows.find((one) => one.key === number);
+    if (!row) {
+      // A new one since. Otherwise its row is gone with that save.
+      if (key < 0 && change) changes.set(key, change);
+      continue;
+    }
+    // Let go since it was sent: a new row isn't wanted, and another one is to be as it was.
+    if (!change && key < 0) {
+      changes.set(number, { ...nothing, isDeleted: true });
+      continue;
+    }
+    const before = sent.visits.find((one) => one.key === key)?.values ?? {};
+    const back = Object.fromEntries(Object.keys(then?.values ?? {}).map((name) => [name, before[name] ?? ""]));
+    const next: Change = {
+      ...(change ?? nothing),
+      values: typed(row, undefined, { ...back, ...change?.values }).values,
+      strokes: change && change.strokes !== then?.strokes ? change.strokes : [],
+      isCleared: Boolean(change?.isCleared && !then?.isCleared),
+    };
+    if (isChanged(row, next)) changes.set(number, next);
+  }
+  return { changes, numbers };
+}
 /** "9 months 19 days", from the first day of the treatment until today. */
 export function spanWords(from: Day, today: Day): string {
   const [y1 = 0, m1 = 1, d1 = 1] = from.split("-").map(Number);

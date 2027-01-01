@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The rows with what was typed into them, and their save. What is typed stays here until it is saved, also when somebody takes the chart over.
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { ApiError } from "../../api/client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ApiError, type Signer } from "../../api/client";
 import type { Operations, Schemas } from "../../api/types";
 import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
@@ -14,13 +14,16 @@ import type { Day } from "../../ui/dates";
 import type { Lists } from "./lists";
 import { type Lock, useLock } from "./useLock";
 import {
+  afterSent,
   bodyOf,
   type Change,
   type Changes,
   hasToday,
   inTime,
   isChanged,
+  isDoneIn,
   newVisit,
+  type Sent,
   type Visit,
   visitsOf,
 } from "./visits";
@@ -30,6 +33,11 @@ export const windowInputs = (PatNum: number): Omit<Operations["getOrthoChartWind
   Path: { PatNum },
   Query: { Parts: ["Ortho"] },
 });
+
+type Body = Operations["saveOrthoChart"]["Body"];
+/** Still nobody knows, or that answer was for this try alone: the sign-in has ended, the server was away. */
+const isOpen = (error: unknown): boolean =>
+  isInDoubt(error) || (error instanceof ApiError && (error.status === 401 || error.status >= 500));
 
 const noChanges: Changes = new Map();
 const noVisits: readonly Visit[] = [];
@@ -77,21 +85,61 @@ export function useVisits(window: Window, lists: Lists, { today, mayEdit }: { to
     ),
   );
 
-  const send = async (more: { TakenOver?: boolean }) => {
-    const { visits, changes, signer: who } = now.current;
-    const hasSigner = who !== null && [...changes.values()].some((change) => change.signer !== null);
-    const body = bodyOf(visits, changes, { UserNum, hasSigner });
-    if (!body) return "nothing";
+  /** The last save that got no answer. Until it is known whether it was done, nothing else is saved. */
+  const lost = useRef<(Sent & { body: Body; who: Signer | null }) | null>(null);
+
+  /** It was done. What is left to save, and the rows that it is for. */
+  const settle = (sent: Sent, rows: readonly Visit[]): Sent => {
+    lost.current = null;
+    const { changes, numbers } = afterSent(sent, now.current.changes, rows);
+    setChanges(changes);
+    setAdded((before) => before.filter(({ key }) => !numbers.has(key)));
+    const others = now.current.visits.filter(({ key }) => key < 0 && !numbers.has(key));
+    return { visits: [...rows, ...others], changes };
+  };
+
+  const post = async (body: Body, who: Signer | null) => {
     const saved = await save(
-      { Body: { PatNum, ...body, ...more } },
+      { Body: body },
       {
         screens: [{ name: "getOrthoChartWindow", inputs: windowInputs(PatNum) }],
-        ...(hasSigner && { signers: [who] }),
+        ...(who && { signers: [who] }),
       },
     );
-    if (!saved.ok) return { error: saved.error };
     // With the save the web server has ended their sign-in.
-    if (hasSigner) signer.used();
+    if (saved.ok && who) signer.used();
+    return saved;
+  };
+
+  const send = async (more: { TakenOver?: boolean }): Promise<"nothing" | "saved" | { error: unknown }> => {
+    let { visits, changes } = now.current;
+    let isSaved = false;
+    if (lost.current) {
+      // The same again, to the letter and with its key: the API does it if it wasn't done, and otherwise only says what came of it. With anything
+      // else in it, as what was typed since or that somebody took the chart, it would be another save, and a new row would be there twice.
+      const { body, who, ...sent } = lost.current;
+      const person = now.current.signer;
+      // Whoever has signed in again for it signs the same save.
+      const again = await post(body, who && person?.User.UserNum === who.User.UserNum ? person : who);
+      if (again.ok) {
+        isSaved = true;
+        ({ visits, changes } = settle(sent, visitsOf(again.data.Rows)));
+      } else if (isOpen(again.error)) return { error: again.error };
+      else lost.current = null;
+    }
+    const { signer: signing } = now.current;
+    const who = signing && [...changes.values()].some((change) => change.signer !== null) ? signing : null;
+    const rows = bodyOf(visits, changes, { UserNum, hasSigner: who !== null });
+    if (!rows) {
+      if (isSaved) setLeftUnsaved(false);
+      return isSaved ? "saved" : "nothing";
+    }
+    const body = { PatNum, ...rows, ...more };
+    const saved = await post(body, who);
+    if (!saved.ok) {
+      if (isInDoubt(saved.error)) lost.current = { body, who, visits, changes };
+      return { error: saved.error };
+    }
     setChanges(noChanges);
     setAdded(noVisits);
     setLeftUnsaved(false);
@@ -126,6 +174,15 @@ export function useVisits(window: Window, lists: Lists, { today, mayEdit }: { to
   }, [stored, known, today, isMine, Patient.PriProv, added, changes]);
   const now = useRef({ visits, changes, signer: signer.signer });
   now.current = { visits, changes, signer: signer.signer };
+
+  // The rows are read again after a save without an answer. When all of it stands there, it was done.
+  const settling = useRef(settle);
+  settling.current = settle;
+  useEffect(() => {
+    if (!lost.current || !isDoneIn(lost.current, stored)) return;
+    settling.current(lost.current, stored);
+    tell({ kind: "done", text: "The ortho chart was saved after all." });
+  }, [stored, tell]);
 
   const isUnsaved = visits.some((visit) => isChanged(visit, changes.get(visit.key)));
   useUnsaved(isUnsaved);

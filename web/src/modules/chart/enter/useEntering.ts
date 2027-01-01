@@ -42,14 +42,14 @@ export function useEntering(PatNum: number, lists: Lists) {
   const { missing } = useRights();
   const ask = useAsk();
   const capabilities = useApi("getCapabilities", {}).data?.data;
-  /** What was sent last, when no answer came. */
-  const inDoubt = useRef<string | null>(null);
+  /** What was sent without an answer, until it is known to be done. */
+  const inDoubt = useRef(new Set<string>());
   const isThere = capabilities === undefined || canPick(capabilities.Parts ?? []);
 
   const send = useCallback(
     async (body: EnterBody, before?: Asking): Promise<Entered> => {
       const text = JSON.stringify(body);
-      if (inDoubt.current === text) {
+      if (inDoubt.current.has(text)) {
         // With the same key, so the API does it once. Who means another one enters it after that.
         const isAgain = await ask({
           title: "The same was sent before",
@@ -63,7 +63,8 @@ export function useEntering(PatNum: number, lists: Lists) {
         { Body: body as unknown as Operations["createProcedures"]["Body"] },
         { screens: screens() },
       );
-      inDoubt.current = !saved.ok && isInDoubt(saved.error) ? text : null;
+      if (saved.ok) inDoubt.current.delete(text);
+      else if (isInDoubt(saved.error)) inDoubt.current.add(text);
       if (saved.ok) {
         const { Items, Warnings } = saved.data;
         done(`Entered: ${counted(Items.length, "procedure")}.`, Warnings);

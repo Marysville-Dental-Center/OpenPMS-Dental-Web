@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Saves the text of a note, and what is added to a locked one. Two things are asked on the way: whether another user's signature may go, and what
 // becomes of a note that somebody else has saved meanwhile.
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { ask as read } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
-import { isInDoubt, questionOf, useSave } from "../../../app/saving";
+import { isInDoubt, questionOf, textOf, useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
 import { useChartSaves } from "../saves";
 
@@ -48,6 +48,8 @@ export function useNoteSaves() {
   const { save, isSaving } = useSave("saveProcedureNote");
   const { withNote, refused, done, readAgain } = useChartSaves();
   const ask = useAsk();
+  /** Additions that got no answer, by the note that they are for. */
+  const lost = useRef(new Map<number, Body>());
 
   const send = useCallback(
     async (ProcNum: number, body: Body, what: string): Promise<NoteSaved> => {
@@ -103,11 +105,17 @@ export function useNoteSaves() {
         "Note",
       ),
     /** What is added to a locked note. The time and the user's name are put before it by the API. */
-    append: (ProcNum: number, note: string, ProcNoteNumSeen: number, signature?: NoteSignature) =>
-      send(
-        ProcNum,
-        { Note: note, AppendNote: true, ProcNoteNumSeen, ...(signature && { Signature: signature }) },
-        "Addition",
-      ),
+    append: async (ProcNum: number, note: string, ProcNoteNumSeen: number, signature?: NoteSignature) => {
+      const body: Body = { Note: note, AppendNote: true, ProcNoteNumSeen, ...(signature && { Signature: signature }) };
+      const before = lost.current.get(ProcNum);
+      // The Chart was read again meanwhile. If the addition was done, the note has another number now, and with that in it this would be another
+      // save: the same words would stand there twice.
+      const isSame = before && textOf({ ...before, ProcNoteNumSeen }) === textOf(body);
+      const sent = isSame ? before : body;
+      const result = await send(ProcNum, sent, "Addition");
+      if (result.kind === "doubt") lost.current.set(ProcNum, sent);
+      else if (result.kind !== "not") lost.current.delete(ProcNum);
+      return result;
+    },
   };
 }

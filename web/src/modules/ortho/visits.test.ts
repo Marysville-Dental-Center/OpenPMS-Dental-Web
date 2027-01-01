@@ -3,6 +3,7 @@
 import { describe, expect, test } from "vitest";
 import { makeLists, stored, today, UserNum } from "./testing";
 import {
+  afterSent,
   bodyOf,
   type Change,
   cleared,
@@ -11,6 +12,7 @@ import {
   hasToday,
   inTime,
   isChanged,
+  isDoneIn,
   newVisit,
   type Range,
   showsOn,
@@ -131,6 +133,45 @@ describe("what is saved", () => {
       Rows: [],
       DeletedRows: [42],
     });
+  });
+});
+
+describe("a save without an answer that was done after all", () => {
+  const fresh = newVisit(-1, `${today}T00:00:00`, 7);
+  const change = typed(fresh, undefined, { Note: "Made up" });
+  const sent = { visits: [december, fresh], changes: changes([-1, change]) };
+  const now = { ...fresh, key: 77, values: { Note: "Made up" } };
+
+  test("is seen in the rows, when they are read again", () => {
+    expect(isDoneIn(sent, [december])).toBe(false);
+    expect(isDoneIn(sent, [december, { ...now, values: { Note: "Somebody else's" } }])).toBe(false);
+    expect(isDoneIn(sent, [december, now])).toBe(true);
+    const gone = { visits: [march, december], changes: changes([42, deleted(december, undefined, visitsTab)]) };
+    expect(isDoneIn(gone, [march, december])).toBe(false);
+    expect(isDoneIn(gone, [march])).toBe(true);
+  });
+
+  test("leaves nothing, or only what was typed since, in the row that there is now", () => {
+    expect(afterSent(sent, sent.changes, [december, now]).changes.size).toBe(0);
+    const more = typed(fresh, change, { Note: "Made up, and more", Hygiene: "Good" });
+    const { changes: left, numbers } = afterSent(sent, changes([-1, more]), [december, now]);
+    expect(numbers.get(-1)).toBe(77);
+    expect(bodyOf([december, now], left, me)?.Rows).toEqual([
+      {
+        OrthoChartRowNum: 77,
+        Cells: [
+          { FieldName: "Note", FieldValue: "Made up, and more" },
+          { FieldName: "Hygiene", FieldValue: "Good" },
+        ],
+      },
+    ]);
+  });
+
+  test("what was let go since is taken back", () => {
+    expect(afterSent(sent, new Map(), [december, now]).changes.get(77)?.isDeleted).toBe(true);
+    const other = { visits: [december], changes: changes([42, typed(december, undefined, { "Upper Wire": "0.018" })]) };
+    const saved = { ...december, values: { ...december.values, "Upper Wire": "0.018" } };
+    expect(afterSent(other, new Map(), [saved]).changes.get(42)?.values).toEqual({ "Upper Wire": "0.016" });
   });
 });
 
