@@ -46,7 +46,8 @@ export function drawnAlone(def: Def, field: FieldDef): OnPage<string> | undefine
   const before = known.get(field);
   if (before?.by === by) return before.drawn;
   const fields = [placedOf(def, { key: "", field })];
-  const drawn = pagesOf({ ...endless, fields }, { spills: true })[0]?.fields[0];
+  // Fixed words show whole, also below their place. The name of a field that is filled later ends with it, and covers nothing else.
+  const drawn = pagesOf({ ...endless, fields }, { spills: field.FieldType === "StaticText" })[0]?.fields[0];
   known.set(field, { by, drawn });
   return drawn;
 }

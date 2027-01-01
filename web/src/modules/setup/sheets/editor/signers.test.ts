@@ -63,6 +63,11 @@ test("a dashboard has its own fields, in their size, and nothing on it grows", (
   const made = newField(draftOf([]).def, "Grid", visits?.FieldName, visits?.more);
   expect(made).toMatchObject({ FieldName: "ApptsGrid", GrowthBehavior: "None" });
   expect(isSizable(made)).toBe(true);
+  // Wider than this dashboard as the program has it.
+  const legend = newSpecials(kind).at(-1);
+  const narrow = newField(draftOf([], "PatientDashboardWidget").def, "Special", legend?.FieldName, legend?.more);
+  expect(narrow).toMatchObject({ FieldName: "toothChartLegend", Width: 400, Height: 14 });
+  expect(newField(draftOf([]).def, "Special", legend?.FieldName, legend?.more)).toMatchObject({ Width: 640 });
 });
 
 test("words that would make a password have no place on a dashboard", () => {

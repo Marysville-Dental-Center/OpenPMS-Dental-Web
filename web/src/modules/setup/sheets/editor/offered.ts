@@ -5,8 +5,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "../../../../api/client";
 import type { Kind } from "../sheets";
+import { isDashboard } from "./dashboard";
 import type { Def, FieldDef, Item } from "./draft";
 import { answerOf, captionOf, own, withAutoNote } from "./forms";
+import { pageSize } from "./pages";
 import { newKey } from "./places";
 import { usualFont } from "./rules";
 
@@ -227,7 +229,10 @@ export function newField(def: Def, FieldType: FieldType, FieldName = "", more: P
       Height: line,
     };
   // The program draws these by itself, in the size that came with them.
-  if (FieldType === "Grid" || FieldType === "Special" || FieldType === "ScreenChart")
-    return { Width: 100, Height: 100, ...plain };
+  if (FieldType === "Grid" || FieldType === "Special" || FieldType === "ScreenChart") {
+    const made = { Width: 100, Height: 100, ...plain };
+    // The legend of the tooth chart is wider than most dashboards, and nobody could make it narrower there.
+    return isDashboard(def) ? { ...made, Width: Math.min(made.Width, pageSize(def).width) } : made;
+  }
   return FieldType === "Line" ? { ...plain, Width: 200, Height: 0 } : { ...plain, Width: 100, Height: 100 };
 }
