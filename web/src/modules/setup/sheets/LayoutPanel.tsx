@@ -18,7 +18,6 @@ import { faultText, useListsAgain, useSaid } from "../asking";
 import { RecordPanel } from "../RecordPanel";
 import { addressOf } from "./editor/NewLayout";
 import { tooLongIn, unknownFontsIn, useMeasure } from "./fits";
-import type { Copying } from "./Layouts";
 import { usePreview } from "./preview";
 import styles from "./Sheets.module.css";
 import {
@@ -38,6 +37,7 @@ import {
   usesOf,
   type Whole,
 } from "./sheets";
+import type { Copying } from "./useCopy";
 
 const changedMeanwhile = "Someone else has changed this just now. Close it, look at it, and change it again.";
 

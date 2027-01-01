@@ -2,6 +2,7 @@
 // One layout (FormSheetDefEdit.cs): its paper, on which one works, and beside it what one sets of the chosen fields and of the layout itself.
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useAddress } from "../../../../app/address";
 import { Link } from "../../../../app/Link";
 import { isPrefOn, useLists } from "../../../../app/lists";
 import { useTell } from "../../../../app/notice";
@@ -13,14 +14,15 @@ import { useAsk } from "../../../../ui/Dialog";
 import { Icon } from "../../../../ui/Icon";
 import { useKeys } from "../../../../ui/keys";
 import { Segments } from "../../../../ui/Segments";
-import { Loading, Unread } from "../../../../ui/States";
+import { Loading, Nothing, Unread } from "../../../../ui/States";
 import { mayBeOnPhones, ofPublicHealth } from "../kinds";
 import { Texts } from "../LayoutPanel";
 import { usePreview } from "../preview";
 import { type Def, isPaper, languageName, languagesOf, nameOf } from "../sheets";
+import { useCopy } from "../useCopy";
 import { Clashes } from "./Clashes";
 import { isDashboard, offeredOnDashboard } from "./dashboard";
-import type { Draft, Whole } from "./draft";
+import { type Draft, draftOf, type Whole } from "./draft";
 import styles from "./Editor.module.css";
 import { FieldCard } from "./FieldCard";
 import { FieldList } from "./FieldList";
@@ -28,7 +30,7 @@ import { unsigned } from "./forms";
 import { LanguageCard, LanguageChoice } from "./Languages";
 import { aroundBarcode, lyingOn } from "./lying";
 import { addressOf } from "./NewLayout";
-import { useOffered } from "./offered";
+import { type BuiltIn, useBuiltInOf, useOffered } from "./offered";
 import { lacksPlaces, withPlaces } from "./onPhone";
 import { Paper } from "./Paper";
 import { Phone } from "./Phone";
@@ -77,7 +79,49 @@ export function SheetEditor({ number }: { number: number }) {
   );
 }
 
-function Opened({ work }: { work: LayoutWork }) {
+const nothing = () => {};
+/** To look at, and to copy. */
+const lookedAt = (base: Whole): LayoutWork => ({
+  base,
+  draft: draftOf(base),
+  faults: {},
+  fieldFaults: [],
+  clashes: [],
+  isUnsaved: false,
+  isSaving: false,
+  isOld: false,
+  isGone: false,
+  trouble: "",
+  canUndo: false,
+  canRedo: false,
+  change: nothing,
+  undo: nothing,
+  redo: nothing,
+  settle: nothing,
+  takeIn: async () => {},
+  save: async () => false,
+  makeAnew: async () => null,
+});
+/** One that comes with the program, as the address names it. */
+export function BuiltInLayout() {
+  const [{ kind, name }] = useAddress();
+  const { one, why } = useBuiltInOf(kind, name);
+  const work = useMemo(
+    () => one?.SheetDef && one.Fields && lookedAt({ SheetDef: one.SheetDef, Fields: [...one.Fields] }),
+    [one],
+  );
+  if (one && work) return <Opened work={work} builtIn={one} />;
+  return (
+    <div className={styles.page}>
+      <PageHead title="Built-in layout">
+        <Back />
+      </PageHead>
+      <Nothing>{why ?? "It is still read."}</Nothing>
+    </div>
+  );
+}
+
+function Opened({ work, builtIn }: { work: LayoutWork; builtIn?: BuiltIn }) {
   const { base, draft, clashes, isUnsaved, isSaving, trouble } = work;
   const { def, items } = draft;
   const { may, missing } = useRights();
@@ -91,7 +135,8 @@ function Opened({ work }: { work: LayoutWork }) {
   const isOfChart = base.SheetDef.SheetType === "ChartModule";
   /** It stands on the screen, and is no paper. */
   const isOnScreen = isDashboard(def);
-  const readOnly = !may("Setup") || isOfChart;
+  const readOnly = !may("Setup") || isOfChart || builtIn !== undefined;
+  const copying = useCopy();
   const [view, setView] = useState<"paper" | "phone">("paper");
   const isPhone = view === "phone" && mayBeOnPhones(def);
   const desk = useDesk(work, language, readOnly, isPhone);
@@ -174,36 +219,50 @@ function Opened({ work }: { work: LayoutWork }) {
       <PageHead
         title={nameOf({ Description: def.Description ?? "" })}
         actions={
-          <>
-            <Button icon="undo" {...(!work.canUndo && { why: "Nothing to undo." })} onPress={work.undo}>
-              Undo
-            </Button>
-            <Button {...(!work.canRedo && { why: "Nothing to redo." })} onPress={work.redo}>
-              Redo
-            </Button>
-            <Button
-              {...(isUnsaved
-                ? { why: "The preview shows what is saved. Save first." }
-                : preview.blockedOf(base.SheetDef as Def))}
-              onPress={() => preview.show(base.SheetDef as Def, language)}
-            >
-              Preview
-            </Button>
+          builtIn ? (
             <Button
               kind="primary"
-              busy={isSaving}
-              {...(!isUnsaved && { why: "Nothing has changed." })}
+              busy={copying.isCopying}
               {...missing("Setup")}
-              onPress={() => void save()}
+              onPress={() => void copying.copyBuiltIn(builtIn)}
             >
-              Save
+              Copy this layout
             </Button>
-          </>
+          ) : (
+            <>
+              <Button icon="undo" {...(!work.canUndo && { why: "Nothing to undo." })} onPress={work.undo}>
+                Undo
+              </Button>
+              <Button {...(!work.canRedo && { why: "Nothing to redo." })} onPress={work.redo}>
+                Redo
+              </Button>
+              <Button
+                {...(isUnsaved
+                  ? { why: "The preview shows what is saved. Save first." }
+                  : preview.blockedOf(base.SheetDef as Def))}
+                onPress={() => preview.show(base.SheetDef as Def, language)}
+              >
+                Preview
+              </Button>
+              <Button
+                kind="primary"
+                busy={isSaving}
+                {...(!isUnsaved && { why: "Nothing has changed." })}
+                {...missing("Setup")}
+                onPress={() => void save()}
+              >
+                Save
+              </Button>
+            </>
+          )
         }
       >
         <Back />
       </PageHead>
       <div className={styles.bars}>
+        {builtIn && (
+          <Bar kind="info">It comes with the program and never changes. To have one of your own, copy it.</Bar>
+        )}
         {work.isGone && (
           <Bar
             kind="danger"
@@ -228,7 +287,9 @@ function Opened({ work }: { work: LayoutWork }) {
             to fill a new one, by the setting of that form.
           </Bar>
         )}
-        {isOfChart && <Bar kind="info">This layout arranges the Chart of the Windows app, and is changed there.</Bar>}
+        {isOfChart && !builtIn && (
+          <Bar kind="info">This layout arranges the Chart of the Windows app, and is changed there.</Bar>
+        )}
       </div>
       {clashes.length > 0 && (
         <div className={styles.bars}>

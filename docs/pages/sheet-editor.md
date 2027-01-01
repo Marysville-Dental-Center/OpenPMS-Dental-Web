@@ -198,6 +198,7 @@ Everything that the mouse can do has a key. A screen reader hears the field's na
 - **A new picture** (.png, .jpg, .gif, .bmp) goes from this computer to the practice's pictures (`uploadPracticeFile`) and stands in its own size, or as large as the page allows. One of the same name with other content is refused: sheets that were filled show the one that is there. Width and height keep its shape while one types, unless one doesn't want it.
 - **A field of an exam sheet**, at the words in brackets of a patient's or a referral letter: one chooses the exam and its field, and the letter has what the patient's last exam of this kind has there.
 - **An allergy or a problem that the practice's list lacks**, as in a layout that came with the program or from a file, is marked "(missing)", and a button adds it to the list (`AllergyDefEdit`, `ProblemDefEdit`).
+- **A built-in layout** is opened from its list to look at: on its paper, with all its fields, and nothing of it can be changed. **Copy this layout** makes one of the practice's own. It comes with a server that says what each kind of sheet has (S2).
 - **Fit height** and **Fit width** make the place of a fixed text as small as all its words allow on paper, at the width or the height that it has. Words in brackets count as they stand.
 - **Mouse and keys** above the paper lists what no button says.
 - **Show** takes kinds of fields out of view while one works on others that lie on or under them. It changes nothing of the layout, and what one adds, or goes to from a list, is in view again.

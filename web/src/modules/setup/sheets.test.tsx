@@ -350,3 +350,48 @@ test("a default that somebody else has changed meanwhile isn't written over", as
     Items: [{ PrefName: "SheetsDefaultReceipt", ValueString: "9503", ValueOld: "9777" }],
   });
 });
+
+test("a built-in layout is opened to look at: nothing of it can be changed, and it is copied from there", async () => {
+  const one = { SheetType: "Consent" as const, Name: "Made", Description: "Made-up built-in" };
+  const SheetDef = {
+    Description: one.Description,
+    SheetType: one.SheetType,
+    FontName: "Arial",
+    FontSize: 9,
+    Width: 850,
+    Height: 1100,
+    PageCount: 1,
+  };
+  const Fields = [
+    {
+      FieldType: "StaticText" as const,
+      FieldValue: "Words of the program",
+      FontName: "Arial",
+      FontSize: 9,
+      Width: 200,
+      Height: 20,
+    },
+  ];
+  service.read = async ({ SheetType }) => ({ BuiltIn: [SheetType ? { ...one, SheetDef, Fields } : one] });
+  try {
+    const { last } = open();
+    await own();
+    const row = (await screen.findByText("Made-up built-in")).closest("tr") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: /What can be done/ }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Look at it" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Made-up built-in" })).toBeTruthy();
+    expect(window.location.pathname + window.location.search).toBe("/setup/forms/sheets/new?kind=Consent&name=Made");
+    expect(screen.getByText(/comes with the program and never changes/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("option", { name: /Words of the program/ }));
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Words").readOnly).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>(/^Description/).readOnly).toBe(true);
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    await expectNoAxeFaults();
+    press("Copy this layout");
+    await waitFor(() =>
+      expect(last("POST /api/v1/sheetdefs/Save")?.body).toMatchObject({ SheetDef: { SheetType: "Consent" } }),
+    );
+  } finally {
+    service.read = null;
+  }
+});

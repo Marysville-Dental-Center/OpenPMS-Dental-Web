@@ -100,6 +100,15 @@ export function useBuiltIn(): { all: readonly BuiltIn[] | null; why: string | un
   const { data, why } = useAnswer(undefined, true);
   return { all: data?.BuiltIn ?? null, why };
 }
+/** Where one of them is looked at. */
+export const addressOfBuiltIn = ({ SheetType, Name }: BuiltIn): string =>
+  `/setup/forms/sheets/new?${new URLSearchParams({ kind: SheetType, name: Name })}`;
+/** The one that an address names. `undefined`: it is still read, or there is none, and `why` says it. */
+export function useBuiltInOf(kind = "", name = ""): { one: BuiltIn | undefined; why: string | undefined } {
+  const { data, why } = useAnswer(kind as Kind, kind !== "");
+  const one = data?.BuiltIn.find(({ Name }) => Name === name);
+  return { one, why: why ?? (one?.Fields ? undefined : "No layout of this name comes with the program.") };
+}
 /** One of them with all of its fields. */
 export async function readBuiltIn({ SheetType, Name }: BuiltIn): Promise<BuiltIn | undefined> {
   const answer = await service.read?.({ SheetType });
