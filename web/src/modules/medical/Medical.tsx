@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import type { PageProps } from "../../app/built";
 import { useInPractice } from "../../app/clock";
+import { useDecisions } from "../../app/decisions";
 import { isPrefOn } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
@@ -17,7 +18,6 @@ import { CheckField } from "../../ui/Field";
 import { MenuButton, type MenuEntry } from "../../ui/Menu";
 import { Segments } from "../../ui/Segments";
 import { Empty, Failed, Loading } from "../../ui/States";
-import { useDecisions } from "./decisions";
 import type { Ready } from "./Entry";
 import { refusalWords } from "./form";
 import {

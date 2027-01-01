@@ -2,11 +2,11 @@
 // Decision support: the practice's rules about problems, medications, allergies and vital signs. The API says which rules hold; here they
 // are shown before something is saved, to those who are to see them.
 import { useCallback } from "react";
-import { ask as askApi } from "../../api/client";
-import type { Schemas } from "../../api/types";
-import { useApi } from "../../app/data";
-import { useAsk } from "../../ui/Dialog";
-import styles from "./Medical.module.css";
+import { ask as askApi } from "../api/client";
+import type { Schemas } from "../api/types";
+import { useAsk } from "../ui/Dialog";
+import { useApi } from "./data";
+import styles from "./decisions.module.css";
 
 type Entered = Schemas["EnteredForRules"];
 type Rule = Schemas["MatchedRule"];

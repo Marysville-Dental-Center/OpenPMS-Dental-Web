@@ -2,6 +2,7 @@
 // Each entry of the lists opens beside the page: medication, allergy, problem, family health, vital signs, and the notes of Medical Info.
 import { type ReactNode, useState } from "react";
 import { useApi } from "../../app/data";
+import { useDecisions } from "../../app/decisions";
 import { isPrefOn } from "../../app/lists";
 import { useSidePanel } from "../../app/panel";
 import { usePatients } from "../../app/patient";
@@ -15,7 +16,6 @@ import { shortDate, useToday } from "../../ui/dates";
 import { CheckField, ChoiceField, Field, Fields, NoteField, TextField } from "../../ui/Field";
 import { Section } from "../../ui/Panel";
 import { PickField, PickManyField } from "../../ui/PickField";
-import { useDecisions } from "./decisions";
 import { Beside, Entry, type Ready, useMayChange } from "./Entry";
 import {
   allergyFaults,

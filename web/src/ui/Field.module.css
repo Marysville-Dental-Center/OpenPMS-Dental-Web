@@ -33,6 +33,8 @@
 
 .control {
   display: grid;
+  /* A long choice in a list ends with … and doesn't push its field over the one beside it. */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: 2px;
 }
