@@ -47,7 +47,7 @@ Built, in `web/src/modules/setup/eforms`. One section of `/setup/forms`, beside 
 | Duplicate | **Copy**, with " Copy" behind its name as there, and its texts in every language |
 | Double click | The panel of the eForm, with its name to change, its pages, fields, languages and spaces, and when it is due, and **Edit** |
 | Delete, in the editor | In the panel, and later in the editor too. It asks first. One that a rule for due forms names can't be deleted, and the panel has the rules |
-| Import, Export | With part 8. Several files at once; one that is no eForm is named and left out, as there |
+| Import, Export | **Import** above the list, **Export** in the menu of a row: [files](#files) |
 | eForm Setup | **eForm Setup**, below the list: space below and to the right, and whether a typed allergy or problem that the list doesn't have is imported as Other |
 | Settings, Patient App, Due Rules | Parts of `forms-setup` of their own |
 
@@ -209,6 +209,14 @@ shown side by side and one is chosen. Here the **order** is a thing of its own: 
 
 `eformdef.updated` says "Somebody has changed this layout" at once. A lost answer: the very same save goes again with the same key, before anything else. What isn't saved is asked about when one leaves.
 
+## Files
+
+- **The format is that of the Windows app,** in both directions: the XML of its Export. The texts in other languages go along as one more member of a field; the Windows app passes over it.
+- **Several at once,** in the order of their names, each with a save of its own. At the end stands how many were imported and, for each one that was left out, the reason. A description that is taken gets " (2)" from the server.
+- **Left out is** what is no exported eForm, has no description, has a member or a kind of field that the page doesn't know (named with the number of the field), a value that is no number where one belongs, a document type, more than 5 MB or more than 5,000 fields, and what the server refuses. At most 50 files go at once.
+- **Read as data only:** nothing in a file is run, shown as markup or asked for elsewhere.
+- **Not taken along** are the numbers of the record and its fields, the day it was made, and the image category: its number means another one in another practice, and the page says so.
+
 ## Forms that were filled already
 
 | | What it has | When the layout changes |
@@ -226,7 +234,7 @@ shown side by side and one is chosen. Here the **order** is a thing of its own: 
 - **A kind of field, a link, a member that the page doesn't know** stays and is named. A field that wasn't changed is sent with its number and nothing else, and so the server keeps every member of it. Proved on a real server with each of the ten kinds: moved, saved and read again, only what was changed was different.
 - **Before each save** the page counts: every field that was read must be there, changed, or deleted by somebody. Otherwise it isn't sent, and the page says so. That is a test of its own.
 - **Texts in a language that the practice no longer has** stay with their fields, and are counted.
-- **A file that is imported** and has something unknown is taken with it, or refused with the reason.
+- **A file that is imported** and has something that the page doesn't know is refused with the reason: [files](#files).
 
 ## Operations
 
