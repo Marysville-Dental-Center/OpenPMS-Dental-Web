@@ -43,6 +43,7 @@ export const looks = [
   "/setup/preferences/appointment",
   "/setup/security",
   "/setup/practice",
+  "/setup/program-links",
   "/setup/display-fields?view=AccountModule",
   "/setup/display-fields?view=OrthoChart",
   "/setup/imaging/devices",

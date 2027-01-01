@@ -988,10 +988,10 @@ export interface Schemas {
   PortalPaymentList: { Items: Array<Schemas["PortalPayment"]>; Count: number; Offset: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"] };
   PostalAddress: { Address: string; Address2: string; City: string; State: string; Zip: string };
   PostalAddressCheck: { Result: "Found" | "NotFound" | "NotReadable" | "NotEnough"; Address: Schemas["PostalAddress"] | null; Confirmation: "Confirmed" | "UnitMissing" | "UnitNotConfirmed" | "NotConfirmed" | "Unknown" | null; Message: string | null };
-  PracticeFile: { Name: string; Size: number; ModifiedAt: string | null };
-  PracticeFileList: { Items: Array<Schemas["PracticeFile"]> };
   PostalAddressCheckTested: { IsAccepted: boolean; Reason: string | null };
   PostcardAccountTested: { Environment: "Sandbox" | "Production"; MoneyOnAccount: number | null };
+  PracticeFile: { Name: string; Size: number; ModifiedAt: string | null };
+  PracticeFileList: { Items: Array<Schemas["PracticeFile"]> };
   PracticeFolder: "SheetImages" | "ClaimForms" | "EmailImages" | "Wiki" | "LetterTemplates" | "Forms";
   Pref: { PrefNum?: number; PrefName?: string; ValueString?: string; Comments?: string };
   PrefList: { Items: Array<Schemas["Pref"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -1058,12 +1058,12 @@ export interface Schemas {
   ProceduresReferred: { Items: Array<Schemas["ProcedureReferred"]>; Count: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   ProceduresWritten: { Items: Array<Schemas["Procedure"]>; Warnings: Array<string> };
   ProcessStat: "OfficeProcessed" | "OnlineProcessed" | "OnlinePending";
-  ProgramLinksMaintenanceCheckName: "ProgramPropertiesDuplicateLocalPath" | "ProgramPropertiesDuplicatesForHQ" | "ProgramPropertiesMissingForClinic" | "AutoCodeItemsWithNoAutoCode" | "AutoCodesDeleteWithNoItems" | "ProcButtonItemsDeleteWithInvalidAutoCode" | "AutomationTriggersWithNoSheetDefs" | "ComputerPrefDuplicates" | "QuickPasteNoteWithInvalidCatNum" | "MessageButtonDuplicateButtonIndex";
-  ProgramLinksMaintenanceCheckResult: { Check: Schemas["ProgramLinksMaintenanceCheckName"]; Mode: "Check" | "Fix"; NumberFound: number; Log: string };
   Program: { ProgramNum?: number; ProgName?: string; ProgDesc?: string; Enabled?: boolean; Path?: string; CommandLine?: string; Note?: string; PluginDllName?: string; ButtonImage?: string; FileTemplate?: string; FilePath?: string };
   ProgramClientCertificate: { ClinicNum: number; Source: "Imported" | "Computer" | "None"; Subject: string | null; Issuer: string | null; NotBefore: string | null; NotAfter: string | null; Thumbprint: string | null; Problem: "not_set" | "on_computer" | "unreadable" | "no_private_key" | "not_yet_valid" | "expired" | "not_for_client_sign_in" | null };
   ProgramLinkPreferences: { AccountingSoftware?: "QuickBooksOnline"; CareCreditBatchProcessDateTime?: string; CareCreditBatchPullbackDateTime?: string; TransworldServiceTimeDue?: string; TransworldServiceSendFrequency?: string; TransworldPaidInFullBillingType?: number; HL7FolderOut?: string; HL7FolderIn?: string };
   ProgramLinksEnsured: { Changed: Array<string> };
+  ProgramLinksMaintenanceCheckName: "ProgramPropertiesDuplicateLocalPath" | "ProgramPropertiesDuplicatesForHQ" | "ProgramPropertiesMissingForClinic" | "AutoCodeItemsWithNoAutoCode" | "AutoCodesDeleteWithNoItems" | "ProcButtonItemsDeleteWithInvalidAutoCode" | "AutomationTriggersWithNoSheetDefs" | "ComputerPrefDuplicates" | "QuickPasteNoteWithInvalidCatNum" | "MessageButtonDuplicateButtonIndex";
+  ProgramLinksMaintenanceCheckResult: { Check: Schemas["ProgramLinksMaintenanceCheckName"]; Mode: "Check" | "Fix"; NumberFound: number; Log: string };
   ProgramSetting: { PropertyDesc: string; ClinicNum: number; Value: string | null; IsSet: boolean; IsSameAsPractice?: boolean | null; IsMasked: boolean; IsHighSecurity: boolean };
   ProgramSettingSave: { PropertyDesc: string; ClinicNum?: number; Value: string; IsHighSecurity?: boolean };
   ProgramWhole: (Schemas["Program"]) & ({ ButtonText?: string; ToolBars?: Array<Schemas["EnumToolBar"]>; PathOverrides?: Array<{ ComputerName?: string; Path?: string }>; Properties?: Array<Schemas["ProgramSetting"]>; ClientCertificates?: Array<Schemas["ProgramClientCertificate"]> });
@@ -1803,8 +1803,8 @@ export interface Operations {
   deleteMedication: { Path: { MedicationNum: number }; Answer: undefined };
   deleteMedicationPat: { Path: { MedicationPatNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteMount: { Path: { MountNum: number }; Query?: { WithImages?: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
-  deleteOldSecurityLogs: { Body: { DateTo: string }; Answer: Schemas["OldSecurityLogsDeleted"] };
   deleteMountDef: { Path: { MountDefNum: number }; Answer: undefined };
+  deleteOldSecurityLogs: { Body: { DateTo: string }; Answer: Schemas["OldSecurityLogsDeleted"] };
   deleteOrthoHardwareSpec: { Path: { OrthoHardwareSpecNum: number }; Answer: undefined };
   deleteOrthoHardwares: { Body: { OrthoHardwareNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteOrthoRx: { Path: { OrthoRxNum: number }; Answer: undefined };
@@ -2417,8 +2417,8 @@ export interface Operations {
   saveLabCase: { Body: Schemas["LabCaseSave"]; Answer: Schemas["LabCaseWhole"] };
   saveLaboratory: { Body: Schemas["LaboratorySave"]; Answer: Schemas["LaboratoryWhole"] };
   saveMedicalHistory: { Path: { PatNum: number }; Body: { SmokingSnoMed?: string; Premed?: boolean; MedUrgNote?: string; Medical?: string; Service?: string; MedicalComp?: string; MedsDocumented?: boolean | null }; Answer: { EhrMeasureEventNum?: number | null; MedsNotRecorded: boolean } };
-  saveMountThumbnail: { Path: { MountNum: number }; Body: { Picture: string }; Answer: undefined };
   saveMountDef: { Body: Schemas["MountDefSave"]; Answer: Schemas["MountDefWhole"] };
+  saveMountThumbnail: { Path: { MountNum: number }; Body: { Picture: string }; Answer: undefined };
   saveOrthoChart: { Body: { PatNum: number; Rows: Array<Schemas["OrthoChartRowSave"]>; DeletedRows?: Array<number>; TakenOver?: boolean; ReleaseLock?: boolean }; Answer: Schemas["OrthoChartWhole"] };
   saveOrthoChartColumns: { Body: { Fields: Array<{ DisplayFieldNum?: number | null; InternalName?: "" | "Signature" | "Provider"; Description: string; DescriptionOverride?: string; ColumnWidth?: number; ItemOrder?: number; PickList?: string }>; DeletedFields?: Array<number>; Tabs: Array<{ OrthoChartTabNum: number; Columns: Array<{ Description: string; ColumnWidthOverride?: number }> }> }; Answer: { Fields: Array<Schemas["DisplayField"]>; Links: Array<Schemas["OrthoChartTabLink"]> } };
   savePatFieldDef: { Body: Schemas["PatFieldDefSave"]; Answer: Schemas["PatFieldDefWhole"] };
@@ -2868,8 +2868,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteMedication: ["DELETE", "/medications/{MedicationNum}"],
   deleteMedicationPat: ["DELETE", "/medicationpats/{MedicationPatNum}"],
   deleteMount: ["DELETE", "/mounts/{MountNum}"],
-  deleteOldSecurityLogs: ["POST", "/securitylogs/DeleteOld"],
   deleteMountDef: ["DELETE", "/mountdefs/{MountDefNum}"],
+  deleteOldSecurityLogs: ["POST", "/securitylogs/DeleteOld"],
   deleteOrthoHardwareSpec: ["DELETE", "/orthohardwarespecs/{OrthoHardwareSpecNum}"],
   deleteOrthoHardwares: ["POST", "/orthohardwares/Delete"],
   deleteOrthoRx: ["DELETE", "/orthorxs/{OrthoRxNum}"],
@@ -3482,8 +3482,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveLabCase: ["POST", "/labcases/Save"],
   saveLaboratory: ["POST", "/laboratories/Save"],
   saveMedicalHistory: ["POST", "/chartmodules/{PatNum}/MedicalHistory"],
-  saveMountThumbnail: ["PUT", "/mounts/{MountNum}/Thumbnail"],
   saveMountDef: ["POST", "/mountdefs/Save"],
+  saveMountThumbnail: ["PUT", "/mounts/{MountNum}/Thumbnail"],
   saveOrthoChart: ["POST", "/orthocharts/Save"],
   saveOrthoChartColumns: ["POST", "/orthocharttabs/SaveColumns"],
   savePatFieldDef: ["POST", "/patfielddefs/Save"],

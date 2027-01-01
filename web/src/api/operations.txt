@@ -229,8 +229,8 @@ deleteMedLabReport
 deleteMedication
 deleteMedicationPat
 deleteMount
-deleteOldSecurityLogs
 deleteMountDef
+deleteOldSecurityLogs
 deleteOrthoHardwareSpec
 deleteOrthoHardwares
 deleteOrthoRx
@@ -843,8 +843,8 @@ saveInsBlueBookRules
 saveLabCase
 saveLaboratory
 saveMedicalHistory
-saveMountThumbnail
 saveMountDef
+saveMountThumbnail
 saveOrthoChart
 saveOrthoChartColumns
 savePatFieldDef

@@ -39,8 +39,8 @@ export const lists = {
     { PrefName: "SheetsDefaultRx", ValueString: "0" },
   ],
   Programs: [
-    { ProgramNum: 71, ProgName: "eRx", ProgDesc: "Made-up eRx", Enabled: true },
-    { ProgramNum: 72, ProgName: "PDMP", ProgDesc: "Made-up PDMP", Enabled: true },
+    { ProgramNum: 181, ProgName: "eRx", ProgDesc: "Made-up eRx", Enabled: true },
+    { ProgramNum: 182, ProgName: "PDMP", ProgDesc: "Made-up PDMP", Enabled: true },
   ],
   Pharmacies: [
     { PharmacyNum: 1, StoreName: "Example Pharmacy", City: "Sampletown" },

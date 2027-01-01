@@ -384,7 +384,7 @@ test("the other service shows its scores first, and the report at a second click
   const { of } = open("/patients/912/prescriptions", {
     more: {
       Programs: [
-        { ProgramNum: 72, ProgName: "PDMP", Enabled: false },
+        { ProgramNum: 182, ProgName: "PDMP", Enabled: false },
         { ProgramNum: 73, ProgName: "Bamboo", Enabled: true },
       ],
     },
