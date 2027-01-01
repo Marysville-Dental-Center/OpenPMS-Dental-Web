@@ -76,6 +76,8 @@ export interface Row {
   masked?: "SSN" | "Birthdate" | undefined;
   /** The entry of the chart that the line is about. */
   entry?: number | null;
+  /** There is nothing left to do with it: the chart has it. */
+  isSettled?: boolean | undefined;
   /** A name that the practice's list of allergies or problems lacks. */
   unlisted?: Unlisted | undefined;
   /** Of an eForm: what is sent when it is ticked. */

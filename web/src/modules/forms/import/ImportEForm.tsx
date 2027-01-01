@@ -16,6 +16,7 @@ import { type Field, hiddenIn } from "../eform/rules";
 import { type AroundEForm, bodyOfEForm, type Picked, pendingOf, rowsOfEForm, takenOn } from "./eform-rows";
 import { ImportAnswers, Shell, type Source } from "./ImportAnswers";
 import { listsOf } from "./rows";
+import { withPending } from "./typed-insurance";
 
 const needed = ["Referrals", "Medications", "DiseaseDefs", "Prefs", "PatFieldDefs", "PatFieldPickItems"] as const;
 const nobody = { people: [], insurances: [] };
@@ -96,7 +97,7 @@ export function ImportEForm({
     (): Source<AroundEForm> => ({
       form: { EFormNum },
       address: `/forms/${EFormNum}?Is=eForm&PatNum=${PatNum}`,
-      rowsOf: rowsOfEForm,
+      rowsOf: (around, edits) => withPending(rowsOfEForm(around, edits), around, edits, EFormNum),
       bodyOf: bodyOfEForm,
       pendingOf,
     }),

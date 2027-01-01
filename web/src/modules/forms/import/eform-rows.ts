@@ -530,7 +530,7 @@ function medicationRows(around: AroundEForm): Row[] {
 
 // ---- Insurance that waits ------------------------------------------------------------------------------------------------------------------
 
-const relations: readonly Choice[] = [
+export const relations: readonly Choice[] = [
   { value: "Self", text: "Self" },
   { value: "Spouse", text: "Spouse" },
   { value: "Child", text: "Child" },
@@ -541,7 +541,7 @@ const relations: readonly Choice[] = [
   { value: "LifePartner", text: "Life partner" },
   { value: "Dependent", text: "Dependent" },
 ];
-const plainNumber = (text: string) => text.replace(/[- ]/g, "").toLowerCase();
+export const plainNumber = (text: string) => text.replace(/[- ]/g, "").toLowerCase();
 
 function pickedRows(around: AroundEForm): Row[] {
   const { given, hidden, chart, form, family } = around;

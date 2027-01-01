@@ -26,7 +26,6 @@ import {
   type Around,
   changedSince,
   type Edits,
-  hasNewInsurance,
   isNew,
   leftOutIn,
   mixedOf,
@@ -36,6 +35,7 @@ import {
   unlistedText,
 } from "./rows";
 import { type ToList, toListOf, useToList } from "./toList";
+import { insuranceLeft } from "./typed-insurance";
 import { ValueField } from "./ValueField";
 
 const title = "Import";
@@ -144,7 +144,8 @@ export function ImportAnswers<A extends Around>({
 
   const count = rows.filter(isNew).length;
   const isFaulty = rows.some((row) => row.isTicked && row.fault);
-  const hasInsurance = hasNewInsurance(rows);
+  /** What is set to go to the pending insurance needs nobody's word. */
+  const hasInsurance = insuranceLeft(rows);
   const isDone = !hasInsurance || isInsuranceDone;
   const archived =
     !may("ArchivedPatientEdit") &&
@@ -402,8 +403,8 @@ export function ImportAnswers<A extends Around>({
               />
             }
           >
-            Insurance can't be imported here yet: use the Windows app. Until it is done, the form stays among those to
-            import.
+            The form has insurance that the chart doesn't have, and it isn't set for import. Until it is done, the form
+            stays among those to import.
           </Bar>
         )}
       </div>

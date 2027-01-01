@@ -9,8 +9,10 @@ import { troubleOf } from "../../../app/problems";
 import { shortDate, useToday } from "../../../ui/dates";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import { isImportable } from "../list";
+import { pendingOf } from "./eform-rows";
 import { ImportAnswers, Shell, type Source } from "./ImportAnswers";
 import { type Around, bodyOf, listsOf, rowsOf } from "./rows";
+import { withPending } from "./typed-insurance";
 
 const needed = ["Referrals", "Medications", "DiseaseDefs", "Prefs"] as const;
 
@@ -26,7 +28,8 @@ export function ImportSheet({ PatNum, SheetNum, onClose }: Place) {
     (): Source<Around> => ({
       form: { SheetNum },
       address: `/forms/${SheetNum}?PatNum=${PatNum}`,
-      rowsOf,
+      rowsOf: (around, edits) => withPending(rowsOf(around, edits), around, edits),
+      pendingOf,
       bodyOf: (rows, around, how) => bodyOf(SheetNum, rows, around, how),
     }),
     [PatNum, SheetNum],

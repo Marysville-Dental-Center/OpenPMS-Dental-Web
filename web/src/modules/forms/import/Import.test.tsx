@@ -125,6 +125,7 @@ async function serve(
       });
     return say(fate, { type: "about:blank", title: "It went wrong", status: fate, code });
   }
+  if (plain === "/inspendings") return say(201, { InsPendingNum: 7 });
   if (path === "/documents/31/File")
     return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { "Content-Type": "image/jpeg" } });
   return say(404, { type: "about:blank", title: "None", status: 404, code: "not_found" });
@@ -293,7 +294,7 @@ test("what a colleague has changed is said also when the page has read it by its
   await atList();
 });
 
-test("insurance stays for the Windows app, and so does the form, unless somebody says that it is done", async () => {
+test("insurance that nobody can add yet keeps the form among those to import, unless somebody says that it is done", async () => {
   fields = [...fields, input("ins1CarrierName", "Made-up Dental")];
   await open();
   press("Import 1 answer");
@@ -323,4 +324,28 @@ test("who of the family kept an address of their own is named, where the server 
   press("Import 1 answer");
   await atList();
   expect(await screen.findByText(/^Imported\. Kept as it was: Ben \w+, #999, Address$/)).toBeTruthy();
+});
+
+test("typed insurance: the subscriber is chosen, and it goes to the pending insurance before the rest", async () => {
+  const given = { SubscriberNameF: "Grandma", SubscriberID: "EX-4711", CarrierName: "Made-up Dental" };
+  fields = [...fields, ...Object.entries(given).map(([name, value]) => input(`ins1${name}`, value))];
+  await open();
+  screen.getByText(/The form has insurance that the chart doesn't have/);
+  fireEvent.click(within(lineOf("Subscriber in the chart")).getByRole("button"));
+  const select = await within(lineOf("Subscriber in the chart")).findByRole<HTMLSelectElement>("combobox");
+  const ines = [...select.options].find((one) => one.text === "Ines Demo")?.value;
+  fireEvent.change(select, { target: { value: ines } });
+  await screen.findByText(/It goes to the patient's pending insurance/);
+  expect(screen.queryByText(/The form has insurance that the chart doesn't have/)).toBeNull();
+  await expectNoAxeFaults();
+  press("Import 2 answers");
+  await atList();
+  const posted = asked.filter(({ path }) => path.endsWith("/inspendings"));
+  expect(posted.map(({ body }) => body)).toEqual([
+    {
+      ...{ PatNum: 912, PatNumSubscriber: 912, Ordinal: 1, Relationship: "Self" },
+      ...{ CarrierName: "Made-up Dental", SubscriberID: "EX4711" },
+    },
+  ]);
+  expect(saves()[0]?.body).toHaveProperty("IsImported", true);
 });

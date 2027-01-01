@@ -64,8 +64,9 @@ the chart in one save.
   has then.
 - **Nothing is new:** the button says **Mark as imported**.
 - **The insurance cards** that the patient took with the form stand above the lines, one picture for each side, and each opens whole in a tab of its own. They can be folded away.
-- **Insurance** is shown beside what the patient has, also as it was read from the card, and can't be imported yet. The form then stays among those to import, unless **The insurance
-  is done** is ticked.
+- **Insurance** is shown beside what the patient has, also as it was read from the card. What is new goes to the patient's **pending insurance**, as a save of its own before the rest; on the page Family somebody chooses the plan for it. A person says who the subscriber is
+  where the name on the form fits nobody or several, and how the patient is related to them. Without a subscriber in the chart or without an ID it can't be added. Of an insurance that the patient has already, and of which only the group or the telephone differs,
+  the line begins without a tick. What isn't set for import keeps the form among those to import, unless **The insurance is done** is ticked.
 
 ## Operations
 
@@ -90,6 +91,5 @@ Layouts, their fields, eForms and the image categories come with the practice's 
 
 | | Why |
 |---|---|
-| Import of insurance from a sheet | It needs choosing a plan, which comes with the page of the insurance. Until then in the Windows app |
 | Checking an address with the post on import | In Edit Patient |
 | Kiosk, Setup | With their own pages |

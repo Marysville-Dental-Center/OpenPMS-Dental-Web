@@ -178,6 +178,7 @@ the browser back, in their name and only if they may; else the form waits in the
 - An entry of the chart counts as left out by the patient only when the form had shown it: it is older than the form.
 - A typed name that the practice's list doesn't have becomes "Other" with these words, or is left out and named, by the two settings for it.
 - A name that looks almost like another one is pointed out, for somebody to decide.
+- Insurance that is typed without the field that picks one waits like a picked one, as with [the sheets](patient-forms.md): a person says who the subscriber is where the name doesn't tell.
 - Who has an insurance from somebody else, and the form doesn't say how they are related: a person chooses it before it can be ticked.
 - A form that was filled on a tablet or another device doesn't say what it had shown. So a box that isn't checked there is never ticked at the start.
 - A Social Security number that the form shows masked is no answer.
@@ -199,6 +200,5 @@ the browser back, in their name and only if they may; else the form waits in the
 | | Why |
 |---|---|
 | Print, Save to Images | They need a PDF of the form as it is stored, which the web server is to make |
-| Insurance that is typed without the field that picks one | In the Windows app, as with the sheets. The form stays among those to import |
 | A signature pad | It comes with [the helper](../helper.md) |
 | The built-in forms | The window for a new one offers the practice's own, as before |
