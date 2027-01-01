@@ -143,7 +143,7 @@ function Ways({
   const rest = few === undefined ? [] : destinations.slice(few);
   const inRest = rest.reduce((sum, way) => sum + (counts.get(way.place) ?? 0), 0);
   return (
-    <nav aria-label="Main" className={styles.ways}>
+    <nav aria-label="Main" className={styles.ways} data-foot="">
       {destinations.slice(0, few).map((way, at) => {
         const address = addressOf(way);
         const inside = (

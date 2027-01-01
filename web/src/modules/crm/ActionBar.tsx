@@ -9,7 +9,7 @@ import { type LostReason, lostGroups, lostText } from "./words";
 /** The bar itself; `name`: with whom it is done. */
 export function ActionBar({ name, children, onClose }: { name: string; children: ReactNode; onClose: () => void }) {
   return (
-    <section className={styles.bar} aria-label={`What can be done with ${name}`}>
+    <section className={styles.bar} data-foot="" aria-label={`What can be done with ${name}`}>
       <strong>{name}</strong>
       {children}
       <Button kind="subtle" icon="close" iconOnly onPress={onClose}>

@@ -57,7 +57,7 @@ export function HandedSheet({
         onText={() => {}}
         onPrompt={() => {}}
       />
-      <div className={styles.foot}>
+      <div className={styles.foot} data-foot="">
         <div role="status">
           {message && (
             <Bar kind={message.is === "said" && message.kind === "info" ? "info" : "danger"}>{wordsFor(message)}</Bar>

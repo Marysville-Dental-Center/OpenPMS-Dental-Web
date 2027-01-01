@@ -4,6 +4,8 @@
   z-index: var(--above-panel);
   bottom: var(--space-6);
   left: 50%;
+  /* As wide as its words, or beyond the middle it would be half as wide at most */
+  width: max-content;
   max-width: min(36rem, 100vw - 2rem);
   transform: translateX(-50%);
 }

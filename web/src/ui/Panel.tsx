@@ -198,7 +198,7 @@ export function Panel({
         {children}
       </div>
       {(buttons || onSave) && (
-        <footer className={styles.foot}>
+        <footer className={styles.foot} data-foot="">
           {onSave && (
             <>
               <Button kind="primary" busy={isSaving ?? false} onPress={() => void save()}>

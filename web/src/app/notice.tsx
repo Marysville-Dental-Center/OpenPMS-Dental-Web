@@ -4,6 +4,7 @@ import { createContext, type ReactNode, use, useCallback, useMemo, useRef, useSt
 import { Bar, type BarKind } from "../ui/Bar";
 import { Button } from "../ui/Button";
 import styles from "./notice.module.css";
+import { useNoticePlace } from "./noticePlace";
 import { useWhile } from "./useWhile";
 
 export interface Notice {
@@ -31,11 +32,13 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
     setShown({ notice, key: count.current });
   }, []);
   const close = useCallback(() => setShown(null), []);
+  const place = useRef<HTMLDivElement>(null);
+  useNoticePlace(place, shown !== null);
   return (
     <Context value={tell}>
       {children}
       {/* Always there, so that what comes into it is read out. */}
-      <div className={styles.place} role="status">
+      <div ref={place} className={styles.place} role="status">
         {useMemo(() => shown && <Shown key={shown.key} {...shown.notice} onClose={close} />, [shown, close])}
       </div>
     </Context>

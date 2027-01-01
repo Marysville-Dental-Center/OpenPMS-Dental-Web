@@ -87,7 +87,7 @@ export function Changed({ settings }: { settings: Settings }) {
     return { name, text: rowOf(name)?.text ?? name, page };
   });
   return (
-    <section aria-label="What you changed" className={styles.bar}>
+    <section aria-label="What you changed" className={styles.bar} data-foot="">
       <strong role="status">{`${count} changed`}</strong>
       {isTold && places.length > 0 && (
         <span className={styles.fault}>
