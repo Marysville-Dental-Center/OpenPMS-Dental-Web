@@ -26,6 +26,9 @@ FILES = {
     "web/src/modules/a/Late.tsx": "",
     "web/src/modules/a/pages/a.test.tsx": 'import { open } from "../../../app/open";',
     "web/src/modules/b/pages/b.tsx": "",
+    "web/src/modules/b/made-up/answers.mjs": "",
+    "web/dev/world.mjs": '// Reads only: src/modules/**/made-up/answers.mjs\nconst all = readdirSync(new URL("../src/modules/", here));',
+    "web/src/modules/a/world.test.ts": 'import "../../../dev/world.mjs";',
 }
 A = "web/src/modules/a/"
 
@@ -44,6 +47,14 @@ class Reached(unittest.TestCase):
     def test_by_a_path_that_stands_in_the_source(self):
         self.assertEqual(who(A + "cases.json"), {"cases.test.ts"})
 
+    def test_of_a_folder_only_what_the_source_says_that_it_reads(self):
+        self.assertEqual(who("web/src/modules/b/made-up/answers.mjs"), {"world.test.ts"})
+        self.assertEqual(who("web/src/modules/b/pages/b.tsx"), {"pages/a.test.tsx"})
+        gone = "web/src/modules/c/made-up/answers.mjs"
+        self.assertIn("world.test.ts", who(gone, come_or_gone=[gone]))
+        silent = {**FILES, "web/dev/world.mjs": FILES["web/dev/world.mjs"].split("\n")[1]}
+        self.assertIn("world.test.ts", who("web/src/modules/b/pages/b.tsx", files=silent))
+
     def test_what_cannot_be_told_is_reached_by_everything(self):
         sources = Sources(FILES, lambda name: FILES[name])
         self.assertIn(UNCLEAR, sources.all_of(A + "other.test.ts"))
@@ -51,7 +62,7 @@ class Reached(unittest.TestCase):
 
     def test_by_what_runs_before_it_and_how(self):
         self.assertEqual(who("web/src/app/clock.ts"), {"pages/a.test.tsx"})
-        self.assertEqual(who("web/package-lock.json"), {"rules.test.ts", "cases.test.ts", "pages/a.test.tsx"})
+        self.assertEqual(who("web/package-lock.json"), {"rules.test.ts", "cases.test.ts", "world.test.ts", "pages/a.test.tsx"})
         self.assertEqual(who("docs/plan.md"), set())
 
     def test_by_a_page_that_it_could_open(self):

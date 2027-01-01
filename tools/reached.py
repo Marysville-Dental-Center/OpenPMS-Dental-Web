@@ -33,6 +33,8 @@ IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\bvi\.(?:mock|doMock|impo
 GLOB = re.compile(r"import\.meta\.glob\(\s*(\[[^\]]*\]|[\"'][^\"']+[\"'])", re.S)
 TEXT = re.compile(r"""["'`]((?:\.{1,2}/|src/|dev/|public/)[^"'`\n]*)["'`]""")
 READS = re.compile(r"\b(readFileSync|readdirSync|createReadStream|execFileSync|spawnSync)\s*\(|from \"node:fs/promises\"")
+# In a source that reads a folder: which files of it, as a pattern from web/. Without such a line all files of the folder count.
+ONLY = re.compile(r"(?://|#|\*) Reads only: (\S+)")
 # What every test stands on, by suite: what runs before it, and how it is run. Of the last only the files themselves: what vite.config.ts imports is for
 # the development server.
 BEFORE = {"unit": ["web/src/app/tests-unit.ts"], "page": ["web/src/app/tests.ts"]}
@@ -78,11 +80,17 @@ class Sources:
 
     def may_match(self, base, files):
         """Whether one of these files, there or gone, is one that the patterns of `base` mean."""
-        return any(self.matches(base, patterns, files) for patterns in GLOB.findall(self.read(base)))
+        text = self.read(base)
+        return bool(self.only(text, files)) or any(self.matches(base, patterns, files) for patterns in GLOB.findall(text))
+
+    def only(self, text, of=None):
+        """Which files a source says that it reads, where it reads a folder; None when it says nothing."""
+        patterns = ONLY.findall(text)
+        return self.matches("web/x", " ".join(f'"{one}"' for one in patterns), of) if patterns else None
 
     def named(self, base, text):
         """Files and folders whose path stands in the source, as seen from web/ or from the file."""
-        found = set()
+        found, only = set(), self.only(text)
         for path in TEXT.findall(text):
             path = path.split("?")[0].split("${")[0].rstrip("/")
             for start in ("web", posixpath.dirname(base)):
@@ -90,7 +98,7 @@ class Sources:
                 if at in self.files:
                     found.add(at)
                 elif at in self.folders and at not in ("web", "web/src", "."):
-                    found |= self.folders[at]
+                    found |= self.folders[at] if only is None else only
         return found
 
     def of(self, file):
@@ -210,10 +218,11 @@ def reached(sources, changed, come_or_gone=frozenset()):
     """The test files that one of the changed files can change. One that is gone was imported by a file that has changed too, or by nobody; but a page that
     came or went changes what can be opened (`come_or_gone`)."""
     found = []
+    opens = {f for f in sources.files if come_or_gone and CODE.search(f) and f not in HOW and sources.may_match(f, come_or_gone)}
+    opens |= {LIST + file for file in opens}
     for test in sources.tests():
         all_of = sources.all_of(test)
-        lists = {one.removeprefix(LIST) for one in all_of if one.startswith(LIST)}
-        if all_of & changed or UNCLEAR in all_of or any(sources.may_match(file, come_or_gone) for file in lists):
+        if all_of & changed or UNCLEAR in all_of or all_of & opens:
             found.append(test)
     return found
 
