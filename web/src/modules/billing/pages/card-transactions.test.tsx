@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { Refusal } from "../made-up/billing.mjs";
+import { open } from "../testing";
+
+giveSizes();
+const has = ["AccountModule", "PaymentCreate"];
+const press = (name: string | RegExp, where: HTMLElement = document.body) =>
+  fireEvent.click(within(where).getByRole("button", { name }));
+const list = () => screen.findByRole("grid", { name: "Card transactions to settle" });
+const choose = (name: string) => fireEvent.click(screen.getByRole("gridcell", { name }), { detail: 1 });
+const panel = (name: string) => screen.findByRole("complementary", { name });
+
+test("what has to be settled comes first, and the box says what happened", async () => {
+  open("/billing/card-transactions", { has });
+  await list();
+  screen.getByRole("radio", { name: "To settle 5" });
+  await screen.findByRole("heading", { name: "This payment was saved only in part." });
+  choose("Sketch, Rita");
+  await screen.findByRole("heading", { name: "The card was charged. That is not on the account." });
+  await expectNoAxeFaults();
+});
+
+test("a card that was charged gets the payment that is there already", async () => {
+  const { of } = open("/billing/card-transactions", { has });
+  await list();
+  choose("75.50");
+  press("Settle");
+  const settle = await panel("Settle Card Transaction");
+  await expectNoAxeFaults();
+  press("Save", settle);
+  within(settle).getByText("Choose an answer first.");
+  fireEvent.click(within(settle).getByRole("radio", { name: /^It was charged/ }));
+  press("Save", settle);
+  within(settle).getByText("Enter the card company's transaction number.");
+  fireEvent.change(within(settle).getByLabelText("Transaction number"), { target: { value: "T-77" } });
+  press("Save", settle);
+  const dialog = await screen.findByRole("dialog");
+  within(dialog).getByText(/A payment is on the account already: 12\/31\/2026, \$75.50/);
+  press("Yes, it is this one", dialog);
+  await screen.findByText("It is settled.");
+  const sent = of("POST /cardtransactions/95/Settle").map(({ body }) => body);
+  expect(sent).toEqual([
+    { Action: "Charged", TransactionID: "T-77", Amount: 75.5 },
+    { Action: "Charged", TransactionID: "T-77", Amount: 75.5, PayNum: 7302 },
+  ]);
+});
+
+test("that it was not charged is asked once more", async () => {
+  const { of } = open("/billing/card-transactions", { has });
+  await list();
+  choose("75.50");
+  press("Settle");
+  const settle = await panel("Settle Card Transaction");
+  fireEvent.click(within(settle).getByRole("radio", { name: /^It was not charged/ }));
+  press("Save", settle);
+  press("No", await screen.findByRole("dialog"));
+  expect(of("POST /cardtransactions/95/Settle")).toHaveLength(0);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  press("Save", settle);
+  press("Yes", await screen.findByRole("dialog"));
+  await screen.findByText("It is settled.");
+  expect(of("POST /cardtransactions/95/Settle")[0]?.body).toEqual({ Action: "NotCharged" });
+});
+
+test("one that is not on the account is linked to a payment of its amount", async () => {
+  const { of } = open("/billing/card-transactions", { has });
+  await list();
+  choose("Sketch, Rita");
+  press("Settle");
+  const settle = await panel("Settle Card Transaction");
+  fireEvent.click(within(settle).getByRole("radio", { name: /^Yes, it is this one/ }));
+  await within(settle).findByText("12/30/2026");
+  press("Save", settle);
+  await screen.findByText("It is settled.");
+  expect(of("POST /cardtransactions/92/Settle")[0]?.body).toEqual({ Action: "Link", PayNum: 7300 });
+});
+
+test("a save that stopped is finished; what was entered since is asked about in the same panel", async () => {
+  let isAsked = false;
+  const { of } = open("/billing/card-transactions?save=88", {
+    has,
+    instead: ({ name, body }) => {
+      if (name !== "POST /ledgersaves/88/Settle" || isAsked) return undefined;
+      isAsked = body.Action === "Finish";
+      throw new Refusal(409, "entered_since", "Entered since", { LedgerSaveNum: 88, Resource: "/payments/7300" });
+    },
+  });
+  await list();
+  press("Settle");
+  const settle = await panel("Settle Unfinished Save");
+  fireEvent.click(within(settle).getByRole("radio", { name: /^Finish it/ }));
+  press("Save", settle);
+  await within(settle).findByText("Is it the same payment, or are there two?");
+  for (const radio of within(settle).getAllByRole("radio")) expect(radio).toHaveProperty("checked", false);
+  fireEvent.click(within(settle).getByRole("radio", { name: /^It is the same payment/ }));
+  press("Save", settle);
+  await screen.findByText("It is settled.");
+  expect(of("POST /ledgersaves/88/Settle").map(({ body }) => body.Action)).toEqual(["Finish", "Close"]);
+});
+
+test("all of today shows the portal's payments too", async () => {
+  open("/billing/card-transactions?view=all", { has });
+  const all = await screen.findByRole("grid", { name: "All card transactions" });
+  await within(all).findByText("Example, Eva");
+  within(all).getByText("Portal");
+  within(all).getByText("Declined");
+  await expectNoAxeFaults();
+});
+
+test("who may not make payments can't settle a card", async () => {
+  open("/billing/card-transactions", { has: ["AccountModule"] });
+  await list();
+  choose("75.50");
+  press("Settle");
+  expect(screen.queryByRole("complementary", { name: "Settle Card Transaction" })).toBeNull();
+});

@@ -16,6 +16,7 @@ POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
 POST	/fees/ToolRuns/{RunNum}/Cancel	cancelFeeToolRun	save
 POST	/claims/{ClaimNum}/CancelNew	cancelNewClaim	save
 POST	/patients/{PatNum}/CancelNew	cancelNewPatient	save
+POST	/procedurelogs/{ProcNum}/CancelNew	cancelNewProcedure	save
 POST	/reportruns/{RunId}/Cancel	cancelReportRun	save
 POST	/workflow/runs/{RunNum}/Cancel	cancelWorkflowRun	save
 POST	/insplans/ChangeFeeSched	changeInsPlansFeeSched	save
@@ -121,6 +122,7 @@ DELETE	/medicationpats/{MedicationPatNum}	deleteMedicationPat	save
 DELETE	/patfields/{PatFieldNum}	deletePatField	save
 DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
+POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending	deletePendingRecurringCharge	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
 DELETE	/proccodenotes/{ProcCodeNoteNum}	deleteProcCodeNote	save
 DELETE	/proctps/{ProcTPNum}	deleteProcTP	save
@@ -164,6 +166,7 @@ GET	/apptfielddefs/{ApptFieldDefNum}	getApptFieldDef	read
 GET	/apptviews/{ApptViewNum}/Whole	getApptViewWhole	read
 GET	/auth/me	getAuthMe	read
 GET	/backups/Status	getBackupStatus	read
+GET	/workflow/billingchargeruns/{RunNum}	getBillingChargeRun	read
 GET	/statements/BillingList	getBillingList	read
 GET	/capabilities	getCapabilities	read
 GET	/chartmodules/{PatNum}	getChartModule	read
@@ -276,6 +279,7 @@ GET	/allergydefs	listAllergyDefs	read
 GET	/appointmentrules	listAppointmentRules	read
 GET	/automations/ToRun	listAutomationsToRun	read
 GET	/cdspermissions	listCDSPermissions	read
+GET	/cardtransactions	listCardTransactions	read
 GET	/cdcrecs	listCdcrecs	read
 GET	/documents/ChartLetters	listChartLetters	read
 GET	/claimprocs	listClaimProcs	read
@@ -299,6 +303,7 @@ GET	/comm/voicemails	listCommVoicemails	read
 GET	/commloghists	listCommlogHists	read
 GET	/commlogs	listCommlogs	read
 GET	/deflinks	listDefLinks	read
+GET	/workflow/billingcharges/DueRecurringCharges	listDueRecurringCharges	read
 GET	/dunnings	listDunnings	read
 GET	/emailmessages	listEmailMessages	read
 GET	/eobattaches	listEobAttaches	read
@@ -316,18 +321,23 @@ GET	/labcases	listLabCases	read
 GET	/labcases/ByAppointment	listLabCasesShown	read
 GET	/labturnarounds	listLabTurnarounds	read
 GET	/laboratories	listLaboratories	read
+GET	/ledgersaves	listLedgerSaves	read
 GET	/loincs	listLoincs	read
+GET	/patplans/OrthoDue	listOrthoAutoClaims	read
 GET	/claims/Outstanding	listOutstandingClaims	read
 GET	/patrestrictions	listPatRestrictions	read
+GET	/payments	listPayments	read
 GET	/payortypes	listPayorTypes	read
 GET	/popups	listPopups	read
 GET	/procbuttonquicks	listProcButtonQuicks	read
 GET	/refattaches/ProcTrack	listProceduresReferred	read
 GET	/providerclinics	listProviderClinics	read
+GET	/cardtransactions/Portal	listPortalPayments	read
 GET	/providers/{ProvNum}/OpenClaims	listProviderOpenClaims	read
 GET	/recalltypes	listRecallTypes	read
 GET	/accountmodules/Receivables	listReceivableAccounts	read
 GET	/patients/RecordUses	listRecordUses	read
+GET	/workflow/billingcharges/RecurringChargeHistory	listRecurringChargeHistory	read
 GET	/reports	listReportDefinitions	read
 GET	/reportruns/{RunId}/Rows	listReportRunRows	read
 GET	/rxdefs/{RxDefNum}/AlertMatches	listRxAlertMatches	read
@@ -344,6 +354,7 @@ GET	/usergroups	listUserGroups	read
 GET	/userodprefs	listUserOdPrefs	read
 GET	/userodapptviews	listUserodApptViews	read
 GET	/userods	listUserods	read
+GET	/workflow/alerts	listWorkflowAlerts	read
 GET	/workflow/predeterminations	listWorkflowPredeterminations	read
 GET	/workflow/templates	listWorkflowTemplates	read
 POST	/appointments/LockTimes	lockAllAppointmentTimes	save
@@ -397,10 +408,15 @@ POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save
 POST	/rxpats/PdmpReport	requestPdmpReport	save
 POST	/claims/{ClaimNum}/Resend	resendClaim	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
+POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/Resolve	resolveRecurringChargeInDoubt	save
 POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouseIntervention	save
 POST	/patients/RestrictFamilySchedules	restrictFamilySchedules	save
 POST	/claims/{ClaimNum}/Retry	retryClaim	save
 POST	/accountmodules/RunAging	runAging	save
+POST	/workflow/billingcharges/FinanceCharges	runFinanceCharges	save
+POST	/workflow/billingcharges/LateCharges	runLateCharges	save
+POST	/workflow/billingcharges/RecurringCharges	runRecurringCharges	save
+POST	/workflow/billingcharges/RepeatingCharges	runRepeatingCharges	save
 POST	/reports/{Report}/Run	runReport	read
 POST	/alertcategories/{AlertCategoryNum}/Save	saveAlertCategory	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
@@ -455,6 +471,8 @@ POST	/userodapptviews/Set	setUserApptView	save
 POST	/usergroups/{UserGroupNum}/Permissions	setUserGroupPermissions	save
 POST	/userodprefs/Set	setUserOdPrefs	save
 POST	/userods/{UserNum}/SetBadgeId	setUserodBadgeId	save
+POST	/cardtransactions/{CardTransactionNum}/Settle	settleCardTransaction	save
+POST	/ledgersaves/{LedgerSaveNum}/Settle	settleLedgerSave	save
 POST	/claims/LegacySends/{LegacySendNum}/Settle	settleLegacyClaimSend	save
 POST	/rxpats/ErxConsent	shareErxMedicationHistory	save
 POST	/patients/{PatNum}/ShowField	showPatientField	save
@@ -470,6 +488,8 @@ POST	/treatplans/Synchronize	synchronizeTreatPlans	save
 POST	/mounts/{MountNum}/TakeOut	takeImageOutOfMount	save
 POST	/tasklists/{TaskListNum}/Unarchive	unarchiveTaskList	save
 POST	/etranss/UndoClaimSend	undoClaimSends	save
+POST	/workflow/billingcharges/FinanceCharges/Undo	undoFinanceCharges	save
+POST	/workflow/billingcharges/LateCharges/Undo	undoLateCharges	save
 POST	/procmultivisits/Ungroup	ungroupProcMultiVisits	save
 POST	/comm/contacts/{ContactNum}/UnlinkPatient	unlinkCommContactPatient	save
 POST	/userods/{UserNum}/Unlock	unlockUserod	save
@@ -510,6 +530,7 @@ POST	/procedurelogs/{ProcNum}/GroupNote	updateProcedureGroupNote	save
 POST	/procedurelogs/EditAll	updateProcedures	save
 PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save
 PUT	/rxpats/{RxNum}	updateRxPat	save
+POST	/repeatcharges/ChangeAmounts	updateRepeatChargeAmounts	save
 PUT	/settings/values	updateSettingValues	save
 POST	/statements/UpdateMany	updateStatements	save
 PUT	/tasks/{TaskNum}	updateTask	save

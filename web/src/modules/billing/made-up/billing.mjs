@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up answers for the pages of Billing, in the shapes of the API's specification: for the made-up web server (dev/pretend.mjs) and for
 // the tests. Everybody is invented, codes and amounts too. "Today" is the day that `begin` is given.
+import { cardAnswers } from "./cards.mjs";
+import { chargeAnswers } from "./charges.mjs";
 import { claimAnswers } from "./claims.mjs";
 import { collectionAnswers } from "./collections.mjs";
 import { depositAnswers } from "./deposits.mjs";
 import { eraAnswers } from "./eras.mjs";
 import { heldAnswers } from "./held.mjs";
+import { orthoAnswers } from "./ortho.mjs";
 import { paymentAnswers } from "./payments.mjs";
+import { recurringAnswers } from "./recurring.mjs";
 import { statementAnswers } from "./statements.mjs";
 
 const provider = (ProvNum, Abbr) => ({ ProvNum, Abbr, FName: "", LName: Abbr, IsHidden: false, IsSecondary: false });
@@ -34,7 +38,10 @@ export const lists = {
     { AccountNum: 101, Description: "Checking Account", AcctType: "Asset" },
     { AccountNum: 109, Description: "Practice Income", AcctType: "Income" },
   ],
-  Programs: [{ ProgramNum: 71, ProgName: "Transworld", ProgDesc: "Transworld", Enabled: true }],
+  Programs: [
+    { ProgramNum: 71, ProgName: "Transworld", ProgDesc: "Transworld", Enabled: true },
+    { ProgramNum: 72, ProgName: "PayConnect", ProgDesc: "PayConnect", Enabled: true },
+  ],
   ProgramProperties: [
     ["SelectedServices", "0,1,2"],
     ["ClientIdAccelerator", "SAMPLE1"],
@@ -88,6 +95,25 @@ export const lists = {
     ["ArManagerExcludedMinBal", "0"],
     ["ArManagerExcludedDaysSinceLastPay", "0"],
     ["TransworldPaidInFullBillingType", "631"],
+    ["ShowFeatureLateCharges", "1"],
+    ["FinanceChargeAdjustmentType", "651"],
+    ["BillingChargeAdjustmentType", "652"],
+    ["LateChargeAdjustmentType", "653"],
+    ["BillingChargeOrFinanceIsDefault", "Finance"],
+    ["FinanceChargeLastRun", "2026-12-01"],
+    ["LateChargeLastRunDate", "2026-12-01"],
+    ["FinanceChargeAPR", "18"],
+    ["FinanceChargeAtLeast", "2"],
+    ["FinanceChargeOnlyIfOver", "1"],
+    ["BillingChargeAmount", "5"],
+    ["LateChargeDefaultBillingTypes", "631"],
+    ["LateChargeExcludeBalancesLessThan", "5.00"],
+    ["LateChargePercent", "2"],
+    ["LateChargeMin", "2.00"],
+    ["LateChargeMax", "25.00"],
+    ["LateChargeDateRangeStart", "60"],
+    ["LateChargeDateRangeEnd", "30"],
+    ["RepeatingChargesRunAging", "1"],
     ["BillingDefaultsLastDays", "45"],
     ["BillingDefaultsIntermingle", "1"],
     ["BillingDefaultsNote", "Thank you for your visit this year."],
@@ -111,6 +137,7 @@ export class Refusal extends Error {
 /** `answer("GET", "/claims/ToSend", query, body)`: what the API would say, or undefined for what isn't there. It remembers what was saved. */
 export function begin(today) {
   const payments = paymentAnswers(today, Refusal);
+  const charges = chargeAnswers(today, Refusal);
   const all = [
     ...claimAnswers(today, Refusal),
     ...heldAnswers(today, Refusal),
@@ -119,6 +146,10 @@ export function begin(today) {
     ...statementAnswers(today, Refusal),
     ...depositAnswers(today, Refusal),
     ...collectionAnswers(today, Refusal),
+    ...recurringAnswers(today, Refusal, charges.start),
+    ...charges.answers,
+    ...orthoAnswers(today, Refusal),
+    ...cardAnswers(today, Refusal),
   ];
   return (method, path, query, body) => {
     for (const [name, give] of all) {

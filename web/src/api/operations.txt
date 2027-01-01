@@ -16,6 +16,7 @@ cancelClearinghouseMailing
 cancelFeeToolRun
 cancelNewClaim
 cancelNewPatient
+cancelNewProcedure
 cancelReportRun
 cancelWorkflowRun
 changeInsPlansFeeSched
@@ -121,6 +122,7 @@ deleteMedicationPat
 deletePatField
 deletePatRestriction
 deletePayorType
+deletePendingRecurringCharge
 deletePerioExam
 deleteProcCodeNote
 deleteProcTP
@@ -164,6 +166,7 @@ getApptFieldDef
 getApptViewWhole
 getAuthMe
 getBackupStatus
+getBillingChargeRun
 getBillingList
 getCapabilities
 getChartModule
@@ -276,6 +279,7 @@ listAllergyDefs
 listAppointmentRules
 listAutomationsToRun
 listCDSPermissions
+listCardTransactions
 listCdcrecs
 listChartLetters
 listClaimProcs
@@ -299,6 +303,7 @@ listCommVoicemails
 listCommlogHists
 listCommlogs
 listDefLinks
+listDueRecurringCharges
 listDunnings
 listEmailMessages
 listEobAttaches
@@ -316,18 +321,23 @@ listLabCases
 listLabCasesShown
 listLabTurnarounds
 listLaboratories
+listLedgerSaves
 listLoincs
+listOrthoAutoClaims
 listOutstandingClaims
 listPatRestrictions
+listPayments
 listPayorTypes
 listPopups
 listProcButtonQuicks
 listProceduresReferred
 listProviderClinics
+listPortalPayments
 listProviderOpenClaims
 listRecallTypes
 listReceivableAccounts
 listRecordUses
+listRecurringChargeHistory
 listReportDefinitions
 listReportRunRows
 listRxAlertMatches
@@ -344,6 +354,7 @@ listUserGroups
 listUserOdPrefs
 listUserodApptViews
 listUserods
+listWorkflowAlerts
 listWorkflowPredeterminations
 listWorkflowTemplates
 lockAllAppointmentTimes
@@ -397,10 +408,15 @@ replaceTreatPlanNotes
 requestPdmpReport
 resendClaim
 resizeAppointment
+resolveRecurringChargeInDoubt
 respondClearinghouseIntervention
 restrictFamilySchedules
 retryClaim
 runAging
+runFinanceCharges
+runLateCharges
+runRecurringCharges
+runRepeatingCharges
 runReport
 saveAlertCategory
 saveAppointmentEdit
@@ -455,6 +471,8 @@ setUserApptView
 setUserGroupPermissions
 setUserOdPrefs
 setUserodBadgeId
+settleCardTransaction
+settleLedgerSave
 settleLegacyClaimSend
 shareErxMedicationHistory
 showPatientField
@@ -470,6 +488,8 @@ synchronizeTreatPlans
 takeImageOutOfMount
 unarchiveTaskList
 undoClaimSends
+undoFinanceCharges
+undoLateCharges
 ungroupProcMultiVisits
 unlinkCommContactPatient
 unlockUserod
@@ -510,6 +530,7 @@ updateProcedureGroupNote
 updateProcedures
 updateRecallType
 updateRxPat
+updateRepeatChargeAmounts
 updateSettingValues
 updateStatements
 updateTask

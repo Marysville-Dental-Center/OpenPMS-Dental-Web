@@ -12,6 +12,9 @@ export const rights = [
   "InsPayEdit",
   "DepositSlips",
   "Billing",
+  "Setup",
+  "RepeatChargeTool",
+  "PaymentCreate",
 ];
 
 export const without = {
@@ -33,6 +36,14 @@ export const looks = [
   "/deposits",
   "/deposits?deposit=30",
   "/collections",
+  "/billing/card-transactions",
+  "/billing/card-transactions?view=all",
+  "/insurance/ortho-claims",
+  "/billing/recurring-cards",
+  "/billing/recurring-cards?view=history",
+  "/billing/charges",
+  "/billing/charges?view=late&run=40",
+  "/billing/charges?view=repeating",
   "/collections?view=sent",
   "/collections?view=history",
 ];
