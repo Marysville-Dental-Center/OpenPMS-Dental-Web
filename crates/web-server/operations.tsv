@@ -248,6 +248,7 @@ DELETE	/proctps/{ProcTPNum}	deleteProcTP	save
 DELETE	/procedurelogs/{ProcNum}	deleteProcedure	save
 DELETE	/procedurelogs/{ProcNum}/GroupNote	deleteProcedureGroupNote	save
 POST	/procedurelogs/Remove	deleteProcedures	save
+DELETE	/programs/{ProgramNum}	deleteProgram	save
 DELETE	/reactivations/{ReactivationNum}	deleteReactivation	save
 POST	/recalltypes/{RecallTypeNum}/DeleteRecalls	deleteRecallTypeRecalls	save
 DELETE	/referrals/{ReferralNum}	deleteReferral	save
@@ -287,6 +288,7 @@ POST	/documents/Files/Discard	discardDocumentFile	save
 POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
 POST	/procedurelogs/Discount	discountProcedures	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
+POST	/programs/Ensure	ensureProgramLinks	save
 POST	/sheets/Fill	fillSheet	read
 POST	/sheets/FillMany	fillSheets	read
 POST	/claimpayments/{ClaimPaymentNum}/FinalizeDates	finalizeClaimPaymentDates	save
@@ -454,6 +456,7 @@ GET	/procedurecodes/{CodeNum}	getProcedureCode	read
 GET	/procedurecodes/{CodeNum}/Whole	getProcedureCodeWhole	read
 GET	/procedurelogs/{ProcNum}/EditData	getProcedureEditData	read
 GET	/procedurelogs/{ProcNum}/GroupNote	getProcedureGroupNote	read
+GET	/programs/{ProgramNum}/Whole	getProgramWhole	read
 GET	/providers/{ProvNum}/Whole	getProviderWhole	read
 GET	/reactivations/{ReactivationNum}	getReactivation	read
 GET	/recalls/SynchAll	getRecallSynchProgress	read
@@ -492,6 +495,7 @@ GET	/supplyprocpendings/Materials	getSupplyMaterials	read
 GET	/supplyorders/{SupplyOrderNum}/Whole	getSupplyOrderWhole	read
 GET	/supplies/{SupplyNum}/Stock	getSupplyStock	read
 GET	/supplyledgers/UsageReport	getSupplyUsageReport	read
+GET	/programlinks/{ProgramNum}	getSystemProgramLink	read
 GET	/taskattachments/{TaskAttachmentNum}	getTaskAttachment	read
 GET	/tasks/{TaskNum}/Edit	getTaskEdit	read
 GET	/tasklists/{TaskListNum}	getTaskList	read
@@ -522,6 +526,7 @@ POST	/cpts/Import	importCpts	save
 POST	/insplans/ImportMember	importInsPlanMember	save
 POST	/medications/Import	importMedications	save
 POST	/patients/{PatNum}/ImportForm	importPatientForm	save
+POST	/programs/PdmpCertificate	importPdmpCertificate	save
 POST	/xchargetransactions/Import	importXChargeTransactions	save
 POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
@@ -748,6 +753,7 @@ POST	/supplies/Receive	receiveSupplies	save
 POST	/patients/ReformatPhoneNumbers	reformatPhoneNumbers	save
 POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/rxpats/ErxRefresh	refreshErx	save
+POST	/rxpats/ErxClinic	registerErxClinic	save
 POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
 POST	/requiredfields/Remove	removeRequiredFields	save
 POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
@@ -849,6 +855,7 @@ POST	/preferences/Save	savePreferences	save
 POST	/procbuttons/Save	saveProcButton	save
 POST	/procedurelogs/{ProcNum}/Save	saveProcedure	save
 POST	/procedurelogs/{ProcNum}/Note	saveProcedureNote	save
+POST	/programs/Save	saveProgramLink	save
 POST	/providers/Save	saveProvider	save
 POST	/rxdefs/Save	saveRxDef	save
 POST	/schedules/SaveDay	saveScheduleDay	save
@@ -899,12 +906,15 @@ POST	/patients/SetStatuses	setPatientStatuses	save
 POST	/payperiods/{PayPeriodNum}/SetNote	setPayPeriodNote	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/appointments/Planned/Done	setPlannedAppointmentsDone	save
+POST	/programs/{ProgramNum}/SetHiddenClinics	setProgramLinkHiddenClinics	save
+POST	/providererxs/SetEnabled	setProviderErxEnabled	save
 PUT	/quickpastecats	setQuickPasteNotes	save
 POST	/reactivations/SetStatus	setReactivationStatus	save
 POST	/recalls/SetStatus	setRecallStatuses	save
 POST	/recalltypes/{RecallTypeNum}/Triggers	setRecallTypeTriggers	save
 PUT	/requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}	setRequiredFieldConditions	save
 POST	/supplies/{SupplyNum}/SetOnHand	setSupplyOnHand	save
+POST	/programlinks/{ProgramNum}/SetCredentials	setSystemProgramLinkCredentials	save
 POST	/toothinitials/SetMarks	setToothMarks	save
 POST	/treatplans/Priorities	setTreatPlanPriorities	save
 POST	/userodapptviews/Set	setUserApptView	save
@@ -928,6 +938,11 @@ POST	/patients/Start	startPatient	save
 POST	/recalls/SynchAll	synchAllRecalls	save
 POST	/treatplans/Synchronize	synchronizeTreatPlans	save
 POST	/mounts/{MountNum}/TakeOut	takeImageOutOfMount	save
+POST	/rxpats/ErxClinicTest	testErxClinic	save
+POST	/programs/PdmpSetupTest	testPdmpSetup	save
+POST	/programs/AddressCheckTest	testPostalAddressCheck	save
+POST	/postcards/Test	testPostcardAccount	save
+POST	/programlinks/{ProgramNum}/Test	testSystemProgramLink	save
 POST	/tasklists/{TaskListNum}/Unarchive	unarchiveTaskList	save
 POST	/etranss/UndoClaimSend	undoClaimSends	save
 POST	/workflow/billingcharges/FinanceCharges/Undo	undoFinanceCharges	save

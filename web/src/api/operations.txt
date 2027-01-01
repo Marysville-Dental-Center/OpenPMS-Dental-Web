@@ -248,6 +248,7 @@ deleteProcTP
 deleteProcedure
 deleteProcedureGroupNote
 deleteProcedures
+deleteProgram
 deleteReactivation
 deleteRecallTypeRecalls
 deleteReferral
@@ -287,6 +288,7 @@ discardDocumentFile
 discardSupplyCount
 discountProcedures
 dropImageIntoMount
+ensureProgramLinks
 fillSheet
 fillSheets
 finalizeClaimPaymentDates
@@ -454,6 +456,7 @@ getProcedureCode
 getProcedureCodeWhole
 getProcedureEditData
 getProcedureGroupNote
+getProgramWhole
 getProviderWhole
 getReactivation
 getRecallSynchProgress
@@ -492,6 +495,7 @@ getSupplyMaterials
 getSupplyOrderWhole
 getSupplyStock
 getSupplyUsageReport
+getSystemProgramLink
 getTaskAttachment
 getTaskEdit
 getTaskList
@@ -522,6 +526,7 @@ importCpts
 importInsPlanMember
 importMedications
 importPatientForm
+importPdmpCertificate
 importXChargeTransactions
 invalidateProcedure
 linkCommContactPatient
@@ -748,6 +753,7 @@ receiveSupplies
 reformatPhoneNumbers
 refreshDatedTasks
 refreshErx
+registerErxClinic
 releaseClaimSeatHold
 removeRequiredFields
 reopenCommInboxItem
@@ -849,6 +855,7 @@ savePreferences
 saveProcButton
 saveProcedure
 saveProcedureNote
+saveProgramLink
 saveProvider
 saveRxDef
 saveScheduleDay
@@ -899,12 +906,15 @@ setPatientStatuses
 setPayPeriodNote
 setPerioExamSkippedTeeth
 setPlannedAppointmentsDone
+setProgramLinkHiddenClinics
+setProviderErxEnabled
 setQuickPasteNotes
 setReactivationStatus
 setRecallStatuses
 setRecallTypeTriggers
 setRequiredFieldConditions
 setSupplyOnHand
+setSystemProgramLinkCredentials
 setToothMarks
 setTreatPlanPriorities
 setUserApptView
@@ -928,6 +938,11 @@ startPatient
 synchAllRecalls
 synchronizeTreatPlans
 takeImageOutOfMount
+testErxClinic
+testPdmpSetup
+testPostalAddressCheck
+testPostcardAccount
+testSystemProgramLink
 unarchiveTaskList
 undoClaimSends
 undoFinanceCharges

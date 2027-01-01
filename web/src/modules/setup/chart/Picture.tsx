@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import styles from "./Chart.module.css";
 
+const side = 20;
+
 const bytesOf = (base64: string): Uint8Array<ArrayBuffer> | null => {
   try {
     return Uint8Array.from(atob(base64), (one) => one.charCodeAt(0));
@@ -11,7 +13,7 @@ const bytesOf = (base64: string): Uint8Array<ArrayBuffer> | null => {
   }
 };
 
-export function Picture({ image }: { image: string }) {
+export function Picture({ image, size = side }: { image: string; size?: number }) {
   const [address, setAddress] = useState<string | null>(null);
   useEffect(() => {
     const bytes = image ? bytesOf(image) : null;
@@ -22,15 +24,14 @@ export function Picture({ image }: { image: string }) {
   }, [image]);
   // One that can't be drawn is none.
   return address ? (
-    <img src={address} alt="" width={20} height={20} onError={() => setAddress(null)} />
+    <img src={address} alt="" width={size} height={size} onError={() => setAddress(null)} />
   ) : (
     <span className={styles.noPicture} />
   );
 }
 
-const side = 20;
 /** A file as it is stored, or what is wrong with it. */
-export async function pictureFrom(file: File): Promise<{ image: string } | { fault: string }> {
+export async function pictureFrom(file: File, wanted = side): Promise<{ image: string } | { fault: string }> {
   let size: { width: number; height: number };
   try {
     const bitmap = await createImageBitmap(file);
@@ -39,8 +40,8 @@ export async function pictureFrom(file: File): Promise<{ image: string } | { fau
   } catch {
     return { fault: "Error loading file." };
   }
-  if (size.width !== side || size.height !== side)
-    return { fault: `Image should be 20x20. Image selected was: ${size.width}x${size.height}` };
+  if (size.width !== wanted || size.height !== wanted)
+    return { fault: `Image should be ${wanted}x${wanted}. Image selected was: ${size.width}x${size.height}` };
   const bytes = new Uint8Array(await file.arrayBuffer());
   return { image: btoa(String.fromCharCode(...bytes)) };
 }

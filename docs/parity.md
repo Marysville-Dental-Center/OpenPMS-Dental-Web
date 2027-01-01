@@ -1381,6 +1381,9 @@ Where both programs show or do something else with the same data, although the w
 | `unassigned-images` | The window has the images of its own computer, and Recent captures: copies of images that were filed, to get one back | The images of all computers whose helper is connected. No copies: the helper keeps an image only until it is filed | It stays so |
 | `labs` | Delete in the window of one result closes it, and the result stays. Decision support for results shows after they are saved | The result is deleted when its order is saved. The rules show before, so that one can go back | The Windows app does the same |
 | `ehr` | Edit Events opens with the events of all patients. **Send** in Reminders records a reminder as sent, and sends nothing | It opens with those of the patient, and shows all when asked. The button says **Record as sent** | It stays so |
+| `program-links` | A link starts its program on the computer, writes a file for it, or runs a plug-in of it (a dll) | Links that open a web address, or whose calls the server makes, work. The others say "Opens only from the Windows app"; their settings can be changed in both | It stays so: a web page starts no program, and the helper opens none (owner, 2027-01-01) |
+| `program-links` | The client secret of the Gmail link is entered in its window | It says that it is entered in the Windows app for now | The page may send it |
+| `setup-imaging` | The names of a device's drivers are offered from the computer that one sits at | They are typed | It stays so: a browser doesn't know them |
 
 ## How this was made, and how far to trust it
 
