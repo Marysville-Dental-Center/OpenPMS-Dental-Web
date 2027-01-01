@@ -28,7 +28,7 @@ export function useEmail() {
       return { is: "doubt", why: "By now it would be another message than the one before.", isOpen: false };
     const saved = await save({ Body });
     const isLost = !saved.ok && mayHaveGone(saved.error);
-    opens.current.went(to, all, isLost);
+    opens.current.went(to, all, saved.ok ? null : saved.error);
     if (!saved.ok) {
       if (isLost) noteUnsure(to, true);
       const code = saved.error instanceof ApiError ? saved.error.code : "";

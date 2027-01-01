@@ -106,7 +106,7 @@ export function useImport() {
             keys.current.settled(text);
             return answer;
           } catch (error) {
-            if (!isInDoubt(error) && !(error instanceof ApiError && error.status >= 500)) keys.current.settled(text);
+            keys.current.failed(text, error);
             throw error;
           }
         };

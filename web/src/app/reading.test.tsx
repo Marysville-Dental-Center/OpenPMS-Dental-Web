@@ -178,7 +178,7 @@ test("without the screen in the answer it is read again", async () => {
   await waitFor(() => expect(asked).toHaveLength(3));
 });
 
-test("the same save after a lost answer has the same key, after a no or with other words another", async () => {
+test("the same save after a lost answer has the same key, once it is done or with other words another", async () => {
   const keyOf = (at: number) => asked[at]?.headers.get("Idempotency-Key");
   const { result } = renderHook(() => useSave("arriveAppointment"), { wrapper });
   const save = (inputs = arrive) => act(() => result.current.save(inputs));
@@ -192,8 +192,22 @@ test("the same save after a lost answer has the same key, after a no or with oth
   const answer = (await save()) as Awaited<ReturnType<typeof result.current.save>>;
   expect(answer.ok === false && questionOf(answer.error)).toEqual(question);
   expect(keyOf(2)).toBe(keyOf(0));
+  // A no may be for that try alone: what was lost once is the same save until it is done.
   await save();
-  expect(keyOf(3)).not.toBe(keyOf(0));
+  expect(keyOf(3)).toBe(keyOf(0));
+  answerWith = () => json({});
+  await save();
+  expect(keyOf(4)).toBe(keyOf(0));
+  await save();
+  expect(keyOf(5)).not.toBe(keyOf(0));
+  // Another person who signs makes it another save, but not the same one who has signed in again.
+  const by = (SignerId: string, UserNum: number) => ({
+    signers: [{ SignerId, User: { UserNum, UserName: "x" } }] as const,
+  });
+  answerWith = () => Promise.reject(new TypeError("Failed to fetch"));
+  for (const signer of [by("1", 7), by("2", 7), by("3", 8)]) await act(() => result.current.save(arrive, signer));
+  expect(keyOf(7)).toBe(keyOf(6));
+  expect(keyOf(8)).not.toBe(keyOf(6));
   expect(result.current.isSaving).toBe(false);
 });
 

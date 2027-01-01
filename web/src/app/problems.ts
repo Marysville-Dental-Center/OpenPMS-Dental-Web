@@ -63,6 +63,10 @@ const known: Record<string, { title: string; text: string }> = {
     title: "It may have been saved",
     text: "The answer was lost. Look at the record before you save again.",
   },
+  idempotency_in_progress: {
+    title: "It is still being saved",
+    text: "The first try isn't done yet. Wait a few seconds. The same once more, without a change, is saved only once.",
+  },
   in_hand: {
     title: "A patient has this page",
     text: "Nothing was saved. Somebody of the staff signs in first.",

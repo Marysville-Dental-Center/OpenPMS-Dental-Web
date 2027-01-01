@@ -49,7 +49,7 @@ export class OpenSends {
     return one;
   }
   isAnother = (to: Addressee, all: string): boolean => this.#of(to).isAnother(all);
-  went(to: Addressee, all: string, isLost: boolean): void {
-    this.#of(to).went(all, isLost);
+  went(to: Addressee, all: string, error: unknown): void {
+    this.#of(to).went(all, error);
   }
 }

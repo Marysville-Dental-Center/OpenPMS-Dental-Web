@@ -309,6 +309,7 @@ the page makes of it:
 | The record was deleted | What was typed stays, to be copied |
 | `record_busy` (409): two saves in the same moment | The page tries again by itself, twice, with the same key |
 | `save_in_doubt` (409) | "It may have been saved. Look before you save again", with the record beside it. Never repeated by the page |
+| `idempotency_in_progress` (409): sent again while the first try still runs | The same as in doubt: "It is still being saved". The save keeps its key, or the next try would do it twice |
 | A claim somebody has open | `getClaimEditLock` says who, before one starts |
 
 An appointment dragged to a place that was taken a moment ago goes back to where it was, with the reason.

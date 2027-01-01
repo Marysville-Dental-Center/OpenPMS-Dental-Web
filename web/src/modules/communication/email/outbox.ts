@@ -119,7 +119,7 @@ export class Outbox {
     };
     const sent = await this.#wire.send(body);
     const isOpen = !sent.ok && mayHaveGone(sent.error);
-    this.#open.went(wordsOfAll(draft, about), isOpen);
+    this.#open.went(wordsOfAll(draft, about), sent.ok ? null : sent.error);
     if (!sent.ok) {
       if (isOpen) return { is: "open", of: "send" };
       if (number && codeOf(sent.error) === "not_found") return { is: "taken", how: "deleted" };

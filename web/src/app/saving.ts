@@ -60,12 +60,13 @@ export const textOf = (save: unknown): string =>
   });
 
 /**
- * The keys of the saves that have no answer yet. The same save sent again has the same one, and the API does it only once; also when another
- * one was tried in between, or somebody who goes back to the first would do it twice. Another text, or the same after an answer, is another
- * save.
+ * The keys of the saves of which nobody knows yet whether they are done. The same save sent again has the same one, and the API does it only
+ * once; also when another one was tried in between, or somebody who goes back to the first would do it twice. Another text, or the same after
+ * an answer, is another save.
  */
 export class SaveKeys {
   readonly #open = new Map<string, string>();
+  readonly #lost = new Set<string>();
 
   /** `save`: `textOf` all of it. */
   for(save: string): string {
@@ -74,18 +75,30 @@ export class SaveKeys {
     return key;
   }
 
-  /** It was answered: done, or refused. That says nothing about the others. */
+  /** It is done. That says nothing about the others. */
   settled(save: string): void {
     this.#open.delete(save);
+    this.#lost.delete(save);
+  }
+
+  /**
+   * It wasn't done, or nobody knows. One that was lost once keeps its key until it is done: a later no may be for that try alone, as when the
+   * sign-in has ended. The API remembers no refusals, so the key does no harm.
+   */
+  failed(save: string, error: unknown): void {
+    if (isInDoubt(error) || (error instanceof ApiError && error.status >= 500)) this.#lost.add(save);
+    else if (!this.#lost.has(save)) this.#open.delete(save);
   }
 }
 
 const lostAnswer = (cause: TypeError) =>
   Object.assign(new ApiError({ type: "", title: "No answer", status: 0, code: "save_in_doubt" }, null), { cause });
 
+/** The second: the first try is still running, so what becomes of it isn't known yet, and another key would do it a second time. */
+const inDoubt = new Set(["save_in_doubt", "idempotency_in_progress"]);
 /** Whether nobody knows if it was saved. Then the page says so and shows the record; it never sends it again by itself. */
 export const isInDoubt = (error: unknown): boolean =>
-  error instanceof ApiError ? error.code === "save_in_doubt" : error instanceof TypeError;
+  error instanceof ApiError ? inDoubt.has(error.code) : error instanceof TypeError;
 
 export interface SaveOptions {
   /** The `ETag` with which the record was read. */
@@ -121,7 +134,8 @@ export function useSave<N extends Name>(
     async (inputs: Inputs<N>, { etag, screens = [], signers = [] }: SaveOptions = {}): Promise<Saved<N>> => {
       const [first, ...others] = screens;
       const signing = signers.some(Boolean) ? ([signers[0]?.SignerId, signers[1]?.SignerId] as const) : undefined;
-      const all = textOf({ inputs, etag, signing });
+      // By the person and not by the sign-in: whoever signs in again for the same save doesn't make it another one.
+      const all = textOf({ inputs, etag, by: signing && [signers[0]?.User.UserNum, signers[1]?.User.UserNum] });
       setRunning((count) => count + 1);
       try {
         const answer: Answer<Operations[N]["Answer"]> = await (
@@ -138,7 +152,7 @@ export function useSave<N extends Name>(
         for (const one of others) void memory.invalidateQueries({ queryKey: [one.name, one.inputs], exact: true });
         return { ok: true, data: answer.data, etag: answer.etag };
       } catch (error) {
-        if (!isInDoubt(error) && !(error instanceof ApiError && error.status >= 500)) keys.current.settled(all);
+        keys.current.failed(all, error);
         // Nobody knows whether it was saved: then the words for that, and not those for a read.
         const isLost = error instanceof TypeError;
         return { ok: false, error: isLost ? lostAnswer(error) : error };

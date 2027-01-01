@@ -92,7 +92,7 @@ export function SendText({
       const all = JSON.stringify(inputs(isAgreed));
       if (open.isAnother(all) && !(await ask(sendThisToo))) return null;
       const answer = await save(inputs(isAgreed));
-      open.went(all, !answer.ok && refusalOf(answer.error)?.isOpen === true);
+      open.went(all, answer.ok ? null : answer.error);
       return answer;
     };
     let answer = await go(agreed.current !== null);

@@ -7,9 +7,13 @@ import { isInDoubt } from "./saving";
 /** Without a way to the server, or refused by it before anything was tried: it certainly didn't go. */
 const surelyNot = new Set(["api_unreachable", "store_unavailable", "sending_limit", "busy", "consent_unknown"]);
 
-/** Whether nobody knows now if the message went. */
+/** Whether nobody knows now if this try went. */
 export const mayHaveGone = (error: unknown): boolean =>
   isInDoubt(error) || (error instanceof ApiError && error.status >= 500 && !surelyNot.has(error.code));
+
+/** A no of the API to the message itself. Any other was for this try alone, as when the sign-in has ended: of one before it says nothing. */
+const saysSo = (error: unknown): boolean =>
+  error instanceof ApiError && error.status < 500 && ![401, 403, 429].includes(error.status);
 
 export class OpenSend {
   readonly #open = new Set<string>();
@@ -19,10 +23,10 @@ export class OpenSend {
     return this.#open.size > 0 && !this.#open.has(all);
   }
 
-  /** It went out. `isLost`: no answer came. An answer to another one says nothing about the one that is open. */
-  went(all: string, isLost: boolean): void {
-    if (isLost) this.#open.add(all);
-    else this.#open.delete(all);
+  /** It was sent: `error` is what came back, and `null` when it was taken. An answer to another one says nothing about the one that is open. */
+  went(all: string, error: unknown): void {
+    if (error !== null && mayHaveGone(error)) this.#open.add(all);
+    else if (error === null || saysSo(error)) this.#open.delete(all);
   }
 }
 

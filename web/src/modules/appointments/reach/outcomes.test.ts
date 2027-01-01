@@ -42,7 +42,7 @@ test("several of a family may have one number, and each has a message of their o
   expect([isUnsure(child), isUnsure(other)]).toEqual([true, false]);
   expect(isUnsure({ PatNum: 912, to: "+1 503 555 0101" })).toBe(true);
   const open = new OpenSends();
-  open.went(child, "A", true);
+  open.went(child, "A", new TypeError("Failed to fetch"));
   expect([open.isAnother(child, "A"), open.isAnother(child, "B"), open.isAnother(other, "B")]).toEqual([
     false,
     true,

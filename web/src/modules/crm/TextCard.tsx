@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useApi } from "../../app/data";
-import { mayHaveGone, OpenSend, sendThisToo } from "../../app/open";
+import { OpenSend, sendThisToo } from "../../app/open";
 import { useUnsaved } from "../../app/panel";
 import { useRights } from "../../app/rights";
 import { textOf, useSave } from "../../app/saving";
@@ -77,7 +77,7 @@ export function TextCard({
     const all = textOf(inputs);
     if (open.isAnother(all) && !(await ask(sendThisToo))) return;
     const saved = await send.save(inputs);
-    open.went(all, !saved.ok && mayHaveGone(saved.error));
+    open.went(all, saved.ok ? null : saved.error);
     const came = saved.ok ? outcomeOf(saved.data, around) : refusalOf(saved.error);
     setOutcome(came);
     if (came.isDone) setWords("");

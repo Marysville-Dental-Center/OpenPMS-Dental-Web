@@ -145,7 +145,7 @@ export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | und
         return { is: "doubt", why: "By now it would be another message than the one before.", isOpen: false };
       const saved = await texting.save({ Body });
       const isLost = !saved.ok && mayHaveGone(saved.error);
-      opens.current.went(message, all, isLost);
+      opens.current.went(message, all, saved.ok ? null : saved.error);
       if (!saved.ok) {
         if (isLost) noteUnsure(message, true);
         return outcomeOf(saved.error, true);
