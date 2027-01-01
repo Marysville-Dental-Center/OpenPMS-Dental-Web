@@ -31,7 +31,17 @@ import { services } from "./codes";
 import { dateLines, type Item, subWith, visitLines } from "./dates";
 import styles from "./Eligibility.module.css";
 import { LineTable, type Row } from "./Lines";
-import { type About, changedTo, effectOf, ownedBy, takenOver, thingOf } from "./rule";
+import {
+  type About,
+  againstIt,
+  bothWords,
+  changedTo,
+  effectOf,
+  excludesWhat,
+  ownedBy,
+  takenOver,
+  thingOf,
+} from "./rule";
 import { benefitWords } from "./words";
 import { masked, messageOf } from "./x12";
 
@@ -117,6 +127,7 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
   const seen = new Set<string>();
   const isOfOther = (one: Reading) =>
     read?.hasDependent === true && about.isDependent !== (one.line.about === "dependent");
+  const ofAnswer = readings.flatMap((one) => (one.group === "benefit" && one.benefit ? [one.benefit] : []));
   for (const one of readings) {
     if (one.group !== "benefit") continue;
     const row = {
@@ -155,22 +166,39 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
     const isSame = effect.kind === "same";
     const near = effect.kind === "adds" ? effect.near : [];
     const many = effect.kind === "adds" ? effect.now : [];
+    // What stands against it in the plan stays there, so it is on both sides. In the same answer it may be too.
+    const stays = againstIt(benefit, now.Benefits, names);
+    const nearly =
+      near.length > 0 ? `It is added. Nearly the same and stays too: ${near.map(benefitWords).join("; ")}.` : undefined;
+    const both = bothWords(
+      isSame && stays.length > 0
+        ? "now"
+        : stays.length > 0
+          ? "saved"
+          : againstIt(benefit, ofAnswer, names).length > 0
+            ? "answer"
+            : null,
+    );
+    const wide = excludesWhat(benefit, names);
+    const before = effect.kind === "adds" ? many : [effect.now];
+    const after = effect.kind === "adds" ? [benefit] : [changedTo(effect.now, benefit)];
     benefitRows.push({
       ...row,
       reading: { ...one, benefit },
       // Two lines that would change the same one of the plan are for the same thing, whatever else differs.
       thing: effect.kind === "changes" ? `row ${now.Benefits.indexOf(effect.now)}` : thingOf(benefit, names),
       canTake: !isSame,
-      before: effect.kind === "adds" ? many.map(benefitWords).join("; ") || "Nothing" : benefitWords(effect.now),
-      after: isSame
-        ? "As in the plan"
-        : benefitWords(effect.kind === "changes" ? changedTo(effect.now, benefit) : benefit),
-      hint:
-        many.length > 0
-          ? "The plan has several lines for this, so it is added. Put them right on the plan's page."
-          : near.length > 0
-            ? `It is added. Nearly the same and stays too: ${near.map(benefitWords).join("; ")}.`
-            : undefined,
+      before: [...before, ...stays].map(benefitWords).join("; ") || "Nothing",
+      after: isSame ? "As in the plan" : [...after, ...stays].map(benefitWords).join("; "),
+      hint: both
+        ? [both, nearly].filter(Boolean).join(" ")
+        : wide
+          ? wide === "general"
+            ? "Estimates take this for all work in the category General: the insurance pays nothing for any of it."
+            : "It names no kind of work, so no estimate looks at it."
+          : many.length > 0
+            ? "The plan has several lines for this, so it is added. Put them right on the plan's page."
+            : nearly,
     });
   }
   const dates = dateLines(answer.BenefitAnswer?.SubscriberDates ?? [], now.InsSub ?? {}, about, today);

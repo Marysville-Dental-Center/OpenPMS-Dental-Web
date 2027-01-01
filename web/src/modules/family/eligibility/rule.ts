@@ -54,6 +54,43 @@ export type Effect =
   | { kind: "adds"; now: readonly Benefit[]; near: readonly Benefit[] };
 
 /**
+ * A percentage and "Excluded" for the same work are two kinds of benefit, so both can stand in a plan. An estimate goes by Excluded then, whatever
+ * the percentage, the period or the persons (`Benefits.IsExcluded`). Here is what stands on the other side of this one. An exclusion for single
+ * teeth leaves the percentage in force for the others, and one without any kind of work is looked at by no estimate, so these aren't meant.
+ */
+export function againstIt(one: Benefit, benefits: readonly Benefit[], lists: BenefitLists): Benefit[] {
+  const sideOf = ({ BenefitType, Percent, ToothRange, CovCatNum, CodeNum, CodeGroupNum }: Benefit) =>
+    BenefitType === "Exclusions" && !ToothRange?.trim() && (CovCatNum || CodeNum || CodeGroupNum)
+      ? "excluded"
+      : BenefitType === "CoInsurance" && typeof Percent === "number"
+        ? "percentage"
+        : null;
+  const workOf = ({ CovCatNum, CodeNum, CodeGroupNum }: Benefit) =>
+    thingOf({ BenefitType: "Exclusions", CovCatNum, CodeNum, CodeGroupNum } as Benefit, lists);
+  const side = sideOf(one);
+  if (!side) return [];
+  return benefits.filter((other) => ![null, side].includes(sideOf(other)) && workOf(other) === workOf(one));
+}
+
+/** What is said of it before one saves. `when`: both are in the plan now, will be after the save, or only the answer has both so far. */
+export function bothWords(when: "now" | "saved" | "answer" | null): string | undefined {
+  if (!when) return undefined;
+  const stand = {
+    now: "Both stand in the plan, a percentage and Excluded.",
+    saved: "Both stand in the plan then, a percentage and Excluded.",
+    answer: "The answer has both, a percentage and Excluded. If you save both, both stand in the plan.",
+  }[when];
+  return `${stand} Estimates take Excluded, whatever the percentage: nothing from the insurance for this work. Nothing is removed here. Delete the wrong one on the plan's page.`;
+}
+
+/** An exclusion that names no certain work: with the category General it holds for all of that category, without any no estimate looks at it. */
+export function excludesWhat(one: Benefit, lists: BenefitLists): "general" | "nothing" | null {
+  if (one.BenefitType !== "Exclusions" || one.CodeNum || one.CodeGroupNum) return null;
+  if (!one.CovCatNum) return "nothing";
+  return one.CovCatNum === categoryNum(lists, "General") ? "general" : null;
+}
+
+/**
  * Payers send percentages without a period, and plans have "per calendar year" with theirs. No estimate looks at the period of a percentage
  * (`Benefits.GetPercent`), so where the answer names none, it makes no other thing of it.
  */

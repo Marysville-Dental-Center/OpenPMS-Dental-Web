@@ -352,6 +352,59 @@ test("of two lines for the same thing only one can be ticked, and Select all lea
   expect([one?.checked, two?.checked]).toEqual([false, true]);
 });
 
+test("Excluded beside the plan's percentage: both stand on both sides, with what an estimate goes by", async () => {
+  message = answerText("EB*I*IND*25~EB*I*IND*36~");
+  open();
+  const excluded = await line(/Restorative/);
+  expect(excluded.textContent).toMatch(/80% per calendar year.*Excluded; 80% per calendar year/);
+  expect(excluded.textContent).toContain(
+    "Both stand in the plan then, a percentage and Excluded. Estimates take Excluded, whatever the percentage: nothing from the insurance for this work.",
+  );
+  expect(excluded.textContent).toContain("Nothing is removed here.");
+  // Without a percentage there is nothing to say, and Select all takes only that one.
+  const alone = (await line(/Crowns/)).textContent;
+  expect(alone).toContain("Excluded");
+  expect(alone).not.toMatch(/Both stand|Estimates take/);
+  await press("Select all");
+  expect((await box(/Crowns/)).checked).toBe(true);
+  expect((await box(/Restorative/)).checked).toBe(false);
+  await tick(/Restorative/);
+  await press("Save");
+  await waitFor(() => expect(planSaves()).toHaveLength(1));
+  expect(planSaves()[0]?.body?.Benefits).toMatchObject([
+    { BenefitNum: 1, Percent: 80 },
+    {},
+    {},
+    { BenefitType: "Exclusions", CovCatNum: 5 },
+    { BenefitType: "Exclusions", CovCatNum: 9 },
+  ]);
+});
+
+test("a percentage for work that the plan excludes, or that the same answer excludes, says so too", async () => {
+  plan = { ...plan, Benefits: [...benefits, { BenefitNum: 4, BenefitType: "Exclusions", CovCatNum: 5 }] };
+  message = answerText("EB*A*IND*25*****0.5~EB*A*IND*36*****0.5~EB*I*IND*36~");
+  open();
+  expect((await line(/Restorative/)).textContent).toMatch(
+    /80% per calendar year; Excluded.*50% per calendar year; Excluded/,
+  );
+  expect((await line(/Restorative/)).textContent).toContain("Both stand in the plan then");
+  for (const one of [/Co-Insurance.*Crowns/, /Non-Covered.*Crowns/])
+    expect((await line(one)).textContent).toContain(
+      "If you save both, both stand in the plan. Estimates take Excluded",
+    );
+});
+
+test("what the plan has already, both of it, is said too", async () => {
+  plan = {
+    ...plan,
+    Benefits: [...benefits, { BenefitNum: 4, BenefitType: "Exclusions", CoverageLevel: "Individual", CovCatNum: 5 }],
+  };
+  message = answerText("EB*I*IND*25~");
+  open();
+  const said = await screen.findByText(/^Both stand in the plan, a percentage and Excluded\. Estimates take Excluded/);
+  expect(said.closest("tr, li")?.textContent).toContain("As in the plan");
+});
+
 test("an answer about somebody else of the family gives this page the family's lines only", async () => {
   etrans = { ...etrans, PatNum: 913 };
   items = [{ ...request, PatNum: 913, PatientName: names(913, "Ben") }];

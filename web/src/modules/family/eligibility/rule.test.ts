@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import type { BenefitLists } from "../plan/benefits";
 import type { Benefit } from "../plan/draft";
-import { effectOf, ownedBy, takenOver } from "./rule";
+import { againstIt, effectOf, excludesWhat, ownedBy, takenOver } from "./rule";
 
 const lists = {
   CovCats: ["General", "Restorative", "Crowns"].map((EbenefitCat, at) => ({
@@ -94,6 +94,26 @@ test("one thing that differs makes it another line, and what is near is named", 
     return effect.kind === "adds" && effect.near.length;
   });
   expect(near).toEqual([1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
+});
+
+test("Excluded and a percentage for the same work stand against each other, whatever the period and the persons", () => {
+  const excluded: Benefit = { BenefitType: "Exclusions", CovCatNum: 2, CoverageLevel: "Individual" };
+  expect(effectOf(excluded, [fillings], lists)).toEqual({ kind: "adds", now: [], near: [] });
+  expect(againstIt(excluded, [deductible, fillings], lists)).toEqual([fillings]);
+  expect(againstIt(fillings, [deductible, excluded], lists)).toEqual([excluded]);
+  expect(againstIt(excluded, [excluded, { ...fillings, CovCatNum: 3 }], lists)).toEqual([]);
+  expect(againstIt(deductible, [excluded, fillings], lists)).toEqual([]);
+  expect([0, 1, 2].map((CovCatNum) => excludesWhat({ ...excluded, CovCatNum }, lists))).toEqual([
+    "nothing",
+    "general",
+    null,
+  ]);
+  // Without any kind of work it excludes nothing.
+  const all: Benefit = { ...fillings, CovCatNum: 1 };
+  expect(againstIt(all, [{ ...excluded, CovCatNum: 0 }], lists)).toEqual([]);
+  expect(againstIt(all, [{ ...excluded, CovCatNum: 1 }], lists)).toHaveLength(1);
+  // For single teeth only: the percentage holds for the others.
+  expect(againstIt(fillings, [{ ...excluded, ToothRange: "2,15" }], lists)).toEqual([]);
 });
 
 test("a dependent's line is for that patient alone, unless it is the family's", () => {
