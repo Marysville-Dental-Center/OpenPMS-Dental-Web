@@ -12,20 +12,31 @@ interface Known {
   align?: "center" | "right";
   sortBy?: (line: Line) => string | number | null;
   isUsual?: boolean;
+  /** Narrower than this its usual text is cut, whatever a chart view says: the Windows app writes 1/5/2026, and here it is 01/05/2026. */
+  least?: number;
+  /** Two words go on in the next line. */
+  isWrapped?: boolean;
   /** Stays when there is little room. */
   isShort?: boolean;
 }
 
 /** By their names in the Windows app. */
 const known: Readonly<Record<string, Known>> = {
-  Date: { width: 70, text: (line) => shortDate(line.day), sortBy: (line) => line.day, isUsual: true, isShort: true },
+  Date: {
+    width: 72,
+    least: 72,
+    text: (line) => shortDate(line.day),
+    sortBy: (line) => line.day,
+    isUsual: true,
+    isShort: true,
+  },
   Time: { width: 42, text: (line) => line.time, sortBy: (line) => line.row.Time ?? null },
   Th: { width: 27, text: (line) => line.tooth, isUsual: true, isShort: true },
   Surf: { width: 46, text: (line) => line.surfaces, isUsual: true, isShort: true },
   Dx: { width: 28, text: (line) => line.diagnosis, isUsual: true },
   Description: { width: 197, text: (line) => line.description.replaceAll("\n", " · "), isUsual: true, isShort: true },
-  Stat: { width: 29, text: (line) => line.status, isUsual: true, isShort: true },
-  Prov: { width: 42, text: (line) => line.provider, isUsual: true },
+  Stat: { width: 50, least: 50, isWrapped: true, text: (line) => line.status, isUsual: true, isShort: true },
+  Prov: { width: 66, least: 66, isWrapped: true, text: (line) => line.provider, isUsual: true },
   Amount: {
     width: 54,
     align: "right",
@@ -34,12 +45,18 @@ const known: Readonly<Record<string, Known>> = {
     isUsual: true,
   },
   "Proc Code": { width: 64, align: "center", text: (line) => line.code, isUsual: true },
-  User: { width: 62, text: (line) => line.user, isUsual: true },
-  Signed: { width: 62, text: (line) => line.signed, isUsual: true },
+  User: { width: 66, least: 62, isWrapped: true, text: (line) => line.user, isUsual: true },
+  Signed: { width: 62, isWrapped: true, text: (line) => line.signed, isUsual: true },
   Priority: { width: 48, text: (line) => line.priority },
-  "Date TP": { width: 70, text: (line) => line.dateTP, sortBy: (line) => line.row.Procedure?.DateTP ?? null },
+  "Date TP": {
+    width: 72,
+    least: 72,
+    text: (line) => line.dateTP,
+    sortBy: (line) => line.row.Procedure?.DateTP ?? null,
+  },
   "Date Entry": {
-    width: 70,
+    width: 72,
+    least: 72,
     text: (line) => line.dateEntry,
     sortBy: (line) => line.row.Procedure?.DateEntryC ?? null,
   },
@@ -74,11 +91,12 @@ export function columnsOf(view: ChartView | undefined, lists: Lists, isNarrow = 
     return {
       id: InternalName,
       head: Description || InternalName,
-      width: isDescription ? 140 : roomy(ColumnWidth || one.width),
+      width: isDescription ? 140 : roomy(Math.max(ColumnWidth || one.width, one.least ?? 0)),
       text: one.text,
       ...(one.align && { align: one.align }),
       ...(one.sortBy && { sortBy: one.sortBy }),
-      ...(isDescription && { grow: 1, isWrapped: true }),
+      ...(isDescription && { grow: 1 }),
+      ...((isDescription || one.isWrapped) && { isWrapped: true }),
       ...(isNarrow && !one.isShort && { isExtra: true }),
     };
   });

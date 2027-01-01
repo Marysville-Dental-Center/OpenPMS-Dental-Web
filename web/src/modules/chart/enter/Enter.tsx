@@ -17,7 +17,7 @@ import { isToothId, numberingOf, type ToothId, teethOf } from "../teeth";
 import styles from "./Enter.module.css";
 import { ProcedureList } from "./ProcedureList";
 import { afterEntering, type Chosen, commonOf, pickOf, statusesFor, statusName, understand } from "./picks";
-import { useEntering } from "./useEntering";
+import { notThere, useEntering } from "./useEntering";
 
 const noPlans: readonly number[] = [];
 
@@ -120,6 +120,8 @@ function useEnter({
     },
     choose: setChoice,
     isSaving: entering.isSaving,
+    /** The server can't do it yet: then the whole tab is closed, and says so before somebody types. */
+    isClosed: !entering.isThere,
     whyNot: entering.whyNot(chosen.status, chosen.day, today),
     whyNotLine: entering.whyNot(line.status, chosen.day, today),
     enterLine: () => void enter(line.picks, commonOf(chosen, line.status), text.trim()),
@@ -135,7 +137,7 @@ function useEnter({
 export function Enter(props: EnterProps) {
   const { lists, teeth, onTyped, chosen, onChosen, isPlain } = props;
   const tab = useEnter(props);
-  const { line, whyNot, whyNotLine } = tab;
+  const { line, whyNot, whyNotLine, isClosed } = tab;
   const named = line.typed.places.flatMap((place) => place.teeth).join(",");
   useEffect(() => onTyped(teethOf(named).filter(isToothId)), [named, onTyped]);
   useEffect(() => () => onTyped([]), [onTyped]);
@@ -166,6 +168,7 @@ export function Enter(props: EnterProps) {
     <ChoiceField
       label={label}
       labelHidden
+      readOnly={isClosed}
       value={chosen[member] ?? 0}
       choices={[{ value: 0, text: label }, ...ofCategory(category)]}
       onChange={(number) => onChosen({ ...chosen, [member]: number || null })}
@@ -182,7 +185,8 @@ export function Enter(props: EnterProps) {
           label="Teeth and treatment"
           labelHidden
           placeholder="Tooth, surfaces, what is done: 12 do fil"
-          hint={line.words}
+          hint={isClosed ? undefined : line.words}
+          readOnly={isClosed}
           value={tab.text}
           onChange={(text) => {
             tab.type(text);
@@ -198,6 +202,11 @@ export function Enter(props: EnterProps) {
           Enter
         </Button>
       </div>
+      {isClosed && (
+        <p className={styles.closed} role="status">
+          {notThere}
+        </p>
+      )}
       {line.choices.length > 0 && (
         // biome-ignore lint/a11y/useSemanticElements: these belong together, and are no form of their own
         <div role="group" aria-label="What fits" ref={choices} className={styles.fits}>
@@ -211,6 +220,7 @@ export function Enter(props: EnterProps) {
       <LongSegments
         label="Entry Status"
         value={chosen.status}
+        isClosed={isClosed}
         segments={statusesFor(isPlain).map(([value, text]) => ({ value, text }))}
         onChange={(status) => onChosen({ ...chosen, status })}
       />
@@ -222,7 +232,7 @@ export function Enter(props: EnterProps) {
               key={button}
               pressed={shown.has(button)}
               onPress={() => onChosen({ ...chosen, surfaces: pressed(chosen.surfaces, button) })}
-              {...(teeth.length === 0 && { why: "Select a tooth first." })}
+              {...(isClosed ? { why: notThere } : teeth.length === 0 && { why: "Select a tooth first." })}
             >
               {surfaceLabel(button, first, isCanada)}
             </Button>
@@ -232,10 +242,11 @@ export function Enter(props: EnterProps) {
           label="Date"
           labelHidden
           value={chosen.day ?? tab.today}
+          readOnly={isClosed}
           onChange={(day) => onChosen({ ...chosen, day: day === tab.today ? null : day })}
         />
         {!hasMore && (
-          <Button kind="subtle" iconAfter="down" onPress={() => setMore(true)}>
+          <Button kind="subtle" iconAfter="down" onPress={() => setMore(true)} {...(isClosed && { why: notThere })}>
             {isPlain ? "Priority" : "Dx, priority"}
           </Button>
         )}

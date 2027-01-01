@@ -246,12 +246,15 @@ test("columns: those of the view, or the usual ones", () => {
     ofView("Th", { ItemOrder: 0, Description: "Tooth", ColumnWidth: 50 }),
     ofView("Gone", { ItemOrder: 2 }),
     ofView("User", { ChartViewNum: 2 }),
+    // As the Windows app has it, for a day without zeros and a short abbreviation.
+    ofView("Prov", { ItemOrder: 3, ColumnWidth: 42 }),
   ];
   const own = columnsOf({ ChartViewNum: 1 } as Parameters<typeof columnsOf>[0], makeLists({ DisplayFields }));
   expect(own.map(({ id, head, width }) => [id, head, width])).toEqual([
     ["Th", "Tooth", 59],
-    ["Date", "Date", 80],
+    ["Date", "Date", 82],
     ["Gone", "Gone", 69],
+    ["Prov", "Prov", 75],
   ]);
   const short = columnsOf(undefined, makeLists(), true).filter((column) => !column.isExtra);
   expect(short.map((column) => column.id)).toEqual(["Date", "Th", "Surf", "Description", "Stat"]);

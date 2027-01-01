@@ -13,7 +13,8 @@ import type { Day } from "../../../ui/dates";
 import type { Lists } from "../lists";
 import { counted, useChartSaves } from "../saves";
 
-export const notThere = "This needs a newer server of Open PMS. Until then, treatment is entered in the Windows app.";
+export const notThere =
+  "Entering treatment here comes with the next version of the server. Until then it is entered in the Windows app.";
 export const completeIsOff =
   "Set the procedure complete by setting the appointment complete. Setup > Preferences > Chart can allow it here.";
 

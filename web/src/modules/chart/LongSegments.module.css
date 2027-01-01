@@ -41,3 +41,8 @@
   outline: var(--focus);
   outline-offset: 1px;
 }
+
+.segments:disabled .segment {
+  color: var(--text-disabled);
+  cursor: default;
+}

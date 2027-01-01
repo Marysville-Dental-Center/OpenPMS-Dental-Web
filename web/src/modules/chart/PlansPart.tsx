@@ -14,7 +14,7 @@ import type { Line } from "./rows";
 
 const planColumns: readonly Column<Plan>[] = [
   { id: "status", head: "Status", width: 62, text: (plan) => plan.TPStatus },
-  { id: "heading", head: "Heading", width: 120, grow: 1, text: (plan) => plan.Heading },
+  { id: "heading", head: "Heading", width: 120, grow: 1, isWrapped: true, text: (plan) => plan.Heading },
   {
     id: "procs",
     head: "Procs",

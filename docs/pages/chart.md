@@ -827,7 +827,7 @@ What is different from the drawing, and what isn't there:
 
 | | |
 |---|---|
-| Entering treatment | The line, the six statuses, surfaces, date, diagnosis, prognosis, priority, quick buttons, the practice's buttons, Procedure List, and the panel that asks for what lacks. It needs a server that makes the entries itself (C1); the page asks for that and says so where it isn't there. Not there: one's own buttons, the six pictures of a new patient, the reminder of preauthorizations (C3) |
+| Entering treatment | The line, the six statuses, surfaces, date, diagnosis, prognosis, priority, quick buttons, the practice's buttons, Procedure List, and the panel that asks for what lacks. It needs a server that makes the entries itself (C1); the page asks for that. Where it isn't, the line says so before anybody types, and field, statuses and buttons are closed; all that is no entering stays open there. Not there: one's own buttons, the six pictures of a new patient, the reminder of preauthorizations (C3) |
 | Automations | After entering as completed, Set Complete, and completing an appointment: messages, commlogs, restricting the patient's scheduling or allowing it again, the patient's status. `listAutomationsToRun` says which. Forms and letters to fill in or print are named in words until the forms are here. A status for a patient who still has appointments in the future stays as it is, and that is said |
 | Missing/Primary, Movements | All of it. The field of a movement that was typed stays when another movement is changed by its button |
 | Planned Appts | Adding, deleting, the order, Done, Show Completed, Scheduling and the lab case. Not there: the pinboard, and the question for a planned appointment when the Chart is left |

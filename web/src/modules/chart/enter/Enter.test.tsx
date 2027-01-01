@@ -115,11 +115,20 @@ test("the status Complete says what is missing for it, and takes nothing", async
   expect(server.saves).toEqual([]);
 });
 
-test("a server that doesn't make the procedures itself is said, and nothing is sent", async () => {
+test("a server that can't enter it yet is said in the line at once, and field, statuses and buttons are closed", async () => {
   server.features = [];
   await start();
+  // Before anybody has typed or pointed at anything. The closed buttons say the same to who points at them.
+  const said = await screen.findAllByText(/^Entering treatment here comes with the next version of the server/);
+  expect(said.filter((one) => one.getAttribute("role") === "status")).toHaveLength(1);
+  const place = screen.getByRole("region", { name: "Enter and plan" });
+  expect((within(place).getByLabelText("Teeth and treatment") as HTMLInputElement).readOnly).toBe(true);
+  expect((within(place).getByRole("group", { name: "Entry Status" }) as HTMLFieldSetElement).disabled).toBe(true);
+  // What is no part of entering stays open.
+  expect((within(place).getByRole("group", { name: "Parts of the Chart" }) as HTMLFieldSetElement).disabled).toBe(
+    false,
+  );
   type("3 mo filling");
-  await waitFor(() => expect(screen.getAllByText(/This needs a newer server/).length).toBeGreaterThan(0));
   enter();
   expect(server.saves).toEqual([]);
 });

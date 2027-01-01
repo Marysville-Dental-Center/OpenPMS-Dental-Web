@@ -87,6 +87,11 @@
   font-size: var(--text-small);
 }
 
+.closed {
+  margin: 0;
+  color: var(--warning-text);
+}
+
 .quiet {
   margin: 0;
   color: var(--text-secondary);

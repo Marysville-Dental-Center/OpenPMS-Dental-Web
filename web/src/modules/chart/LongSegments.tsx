@@ -9,16 +9,19 @@ export function LongSegments<Value extends string | number>({
   label,
   value,
   segments,
+  isClosed = false,
   onChange,
 }: {
   label: string;
   value: Value;
   segments: readonly Segment<Value>[];
+  /** Nothing can be chosen now, and what stands beside it says why. */
+  isClosed?: boolean;
   onChange: (value: Value) => void;
 }) {
   const name = useId();
   return (
-    <fieldset className={styles.segments}>
+    <fieldset className={styles.segments} disabled={isClosed}>
       <legend className="only-read">{label}</legend>
       {segments.map((one) => (
         <label key={one.value} className={styles.segment}>
