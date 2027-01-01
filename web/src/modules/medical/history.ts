@@ -133,10 +133,14 @@ const usualStatuses: Readonly<Record<string, string>> = {
 };
 export const statusName = (code: string, description: string | null | undefined): string =>
   description || usualStatuses[code] || code;
+/** An old save wrote a "2" where nothing was chosen. It is no status. */
+export const smokingCode = ({ SmokingSnoMed }: Pick<History["Patient"], "SmokingSnoMed">): string =>
+  SmokingSnoMed === "2" ? "" : SmokingSnoMed;
 export function smokingStatus({ Patient, Tobacco: tobacco }: History): string {
-  const code = Patient.SmokingSnoMed;
+  const code = smokingCode(Patient);
   if (!code) return "None";
-  return statusName(code, tobacco?.SmokingStatuses.find((one) => one.SnomedCode === code)?.Description);
+  const name = statusName(code, tobacco?.SmokingStatuses.find((one) => one.SnomedCode === code)?.Description);
+  return name === code ? `${code} (unknown code)` : name;
 }
 
 export type TobaccoRow = {

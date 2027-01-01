@@ -159,7 +159,11 @@ test("tobacco use: the status, the events with the latest first, and the codes o
   const tobacco = history.Tobacco;
   if (!tobacco) throw new Error("It has one.");
   expect(smokingStatus(history)).toBe("Never smoked");
-  expect(smokingStatus({ ...history, Patient: { ...history.Patient, SmokingSnoMed: "" } })).toBe("None");
+  const withCode = (SmokingSnoMed: string) => ({ ...history, Patient: { ...history.Patient, SmokingSnoMed } });
+  expect(smokingStatus(withCode(""))).toBe("None");
+  // What an old save wrote where nothing was chosen, and a code that no list has.
+  expect(smokingStatus(withCode("2"))).toBe("None");
+  expect(smokingStatus(withCode("160603005"))).toBe("160603005 (unknown code)");
   tobacco.Interventions = [
     {
       InterventionNum: 1,

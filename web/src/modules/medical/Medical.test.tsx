@@ -288,6 +288,18 @@ test("a smoking status is saved and assessed once for the day", async () => {
   });
 });
 
+test("a smoking status that isn't among the usual ones stays, and a tobacco status can be added beside it", async () => {
+  known.history.Patient.SmokingSnoMed = "160603005";
+  await open();
+  await press("Assessment");
+  const add = await panel("Tobacco Use Assessment");
+  const status = add.getByLabelText("Current Smoking Status") as HTMLSelectElement;
+  expect(status.selectedOptions[0]?.text).toBe("160603005 (unknown code)");
+  await press("Save", add);
+  expect(add.getByText("You must select a tobacco status.")).toBeTruthy();
+  expect(saves()).toHaveLength(0);
+});
+
 test("a medication against smoking opens as one of the medications", async () => {
   await open();
   await choose("More for the medical history", /Cessation Intervention/);

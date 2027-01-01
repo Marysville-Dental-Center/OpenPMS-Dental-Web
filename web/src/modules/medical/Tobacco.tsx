@@ -24,6 +24,8 @@ import {
   type InterventionFilter,
   interventionCodes,
   type StatusFilter,
+  smokingCode,
+  smokingStatus,
   statusCodes,
   statusName,
   type Tobacco,
@@ -81,11 +83,13 @@ function NewAssessment({ PatNum, medical }: { PatNum: number; medical: Ready }) 
   const [isFinding, setFinding] = useState(false);
   /** The smoking status as it is stored: what is saved of two things isn't sent again with the other. */
   const stored = useRef(history.Patient.SmokingSnoMed);
+  const code = smokingCode(history.Patient);
+  const otherCode = tobacco.SmokingStatuses.some(({ SnomedCode }) => SnomedCode === code) ? "" : code;
   const last = tobacco.Assessments.at(-1)?.CodeValueEvent;
   const form = useForm<NewFields>({
     stored: {
       fields: {
-        smoking: stored.current,
+        smoking: code,
         day: now.day,
         time: now.minutes,
         type:
@@ -154,6 +158,8 @@ function NewAssessment({ PatNum, medical }: { PatNum: number; medical: Ready }) 
               value: SnomedCode,
               text: statusName(SnomedCode, Description),
             })),
+            // One that isn't among the usual ones stays as it is, until somebody chooses another.
+            ...(otherCode ? [{ value: otherCode, text: smokingStatus(history) }] : []),
           ]}
           onChange={(smoking) => set({ smoking })}
         />
