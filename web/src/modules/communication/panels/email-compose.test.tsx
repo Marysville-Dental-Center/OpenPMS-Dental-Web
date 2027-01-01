@@ -421,6 +421,15 @@ test("a template is filled in; what one may not see keeps the message back; a fo
   expect(sentOnes()).toEqual([]);
 });
 
+test("an address on the web goes as one typed it, whatever the old list of short addresses says", async () => {
+  lists.Prefs?.push({ PrefName: "RedirectShortURLsFromHQ", ValueString: "example.short/1" });
+  await open();
+  change(await textField(), "Look at example.short/1");
+  press("Send");
+  await isGone();
+  expect(sentOnes()).toHaveLength(1);
+});
+
 test("images of the patient go along, by their number; a paper of a treatment plan can't be made yet, and is named", async () => {
   await open({
     PatNum: 912,
