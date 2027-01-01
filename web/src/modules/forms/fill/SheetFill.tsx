@@ -54,6 +54,8 @@ import { SheetCard } from "./SheetCard";
 import { SheetPaper, type Tool } from "./SheetPaper";
 import { SignField } from "./SignField";
 import { type Stored, useSheetSaves } from "./saves";
+import { groupAddress, nextAddress, type ScreeningOf, useScreening } from "./screening";
+import { tickedSince } from "./sealants";
 import { notShown, SeenProvider, useSeen } from "./seen";
 import { useCopies } from "./useCopies";
 import { type Output, useOutput } from "./useOutput";
@@ -68,6 +70,7 @@ export function SheetFill({
   isMadeHere = start.SheetNum === null,
   next = null,
   isCopyDue = false,
+  screening = null,
 }: {
   start: Opened;
   lists: Lists<"AutoNotes" | "Defs" | "Prefs" | "SheetDefs" | "Userods">;
@@ -77,6 +80,8 @@ export function SheetFill({
   next?: Next;
   /** That save has changed it. */
   isCopyDue?: boolean;
+  /** It was opened from a screening group: saving it makes the screening, and then it goes back there. */
+  screening?: ScreeningOf | null;
 }) {
   const { history } = useRouter();
   const memory = useQueryClient();
@@ -88,6 +93,7 @@ export function SheetFill({
   const side = useSidePanel();
   const [opened, setOpened] = useState(start);
   const [draft, setDraft] = useState<Draft>(() => draftOf(start));
+  const [isAmongNew] = useState(start.SheetNum === null);
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
   const [tool, setTool] = useState<Tool>("type");
   const [areTextsOpen, setTextsOpen] = useState(false);
@@ -106,6 +112,7 @@ export function SheetFill({
   const remove = useSave("deleteSheet");
   const logs = useSave("logAuditLines");
   const copies = useCopies();
+  const screen = useScreening(screening);
   const give = useOutput();
   const text = useRef<{ key: string; at: number | null } | null>(null);
   const seen = useSeen();
@@ -119,16 +126,21 @@ export function SheetFill({
   const about = isLimited ? { day } : {};
   const missing = isMadeHere ? {} : rights.missing("SheetEdit", about);
   const whyNot = blockedText(missing);
-  const isBusy = saves.isSaving || remove.isSaving || (isClosing && copies.isGoing);
+  const isBusy = saves.isSaving || remove.isSaving || screen.isGoing || (isClosing && copies.isGoing);
   /** Retry is first: for the save, or for a copy before the page goes. */
-  const isDoubt = saves.isOpen || (isClosing && copies.open !== null);
+  const isDoubt = saves.isOpen || screen.failed !== null || (isClosing && copies.open !== null);
   const isShut = whyNot !== undefined || isBusy || isDoubt;
   const isPaperLocked = isShut || isLocked(opened, draft);
   const isExam = sheet.SheetType === "ExamSheet";
   // Forms doesn't have exams: they stand in a list of their own, once that page is there.
   const isAmongExams = isExam && isBuilt("exam-sheets");
-  const listName = isAmongExams ? "Exam sheets" : "Forms";
-  const list = opened.head.PatNum ? `/patients/${opened.head.PatNum}/${isAmongExams ? "exam-sheets" : "forms"}` : null;
+  const listName = screening ? "Screening group" : isAmongExams ? "Exam sheets" : "Forms";
+  const ofPatient = opened.head.PatNum
+    ? `/patients/${opened.head.PatNum}/${isAmongExams ? "exam-sheets" : "forms"}`
+    : null;
+  const list = screening ? groupAddress(screening) : ofPatient;
+  /** With **Save & Next** the group goes on with whoever comes then. */
+  const goesTo = useRef(list);
   const unsaved = isChanged(opened, draft);
   useUnsaved(unsaved || isDoubt || copies.isGoing || copies.open !== null);
   /** For what comes back from a panel, which was opened when it may have been another way. */
@@ -271,7 +283,8 @@ export function SheetFill({
   useEffect(() => {
     if (!isReady) return;
     setLeaving(false);
-    if (list) history.push(list);
+    const to = goesTo.current ?? list;
+    if (to) history.push(to);
     else history.back();
   }, [isReady, list, history]);
 
@@ -318,6 +331,26 @@ export function SheetFill({
       setClosing(false);
       setLeaving(true);
     });
+  };
+  /** The screening is made from the sheet as it is stored, also when nothing was changed in it. */
+  const saveScreening = (isNext: boolean) => {
+    const before = opened.fields;
+    const ticked = tickedSince(before, fields);
+    return saveThen({}, async (stored) => {
+      const now = stored === "same" ? opened : take(stored);
+      if (!screening || now.SheetNum === null) return;
+      goesTo.current = isNext ? nextAddress(screening) : groupAddress(screening);
+      const done = await screen.finish({ SheetNum: now.SheetNum, PatNum: now.head.PatNum, ticked });
+      if (done) goFromScreening(now, stored !== "same", done.isTold);
+    });
+  };
+  const goFromScreening = (now: Opened, isChanged: boolean, isTold: boolean) => {
+    // Somebody has to read what the chart refused, so nobody else's sheet opens over it, and no other word takes its place.
+    if (isTold && screening) goesTo.current = groupAddress(screening);
+    else tell({ kind: "done", text: "The screening is saved." });
+    const due = isChanged ? copiesOf(now, lists, { isChanged: true, isOutput: false }) : [];
+    if (due.length === 0) setLeaving(true);
+    else leaveWith(now, due);
   };
   const save = () =>
     saveThen({}, (stored) => {
@@ -403,7 +436,9 @@ export function SheetFill({
 
   const erase = async () => {
     if (SheetNum === null) return;
-    const taken = `It is taken out of the patient's ${isExam ? "exam sheets" : "forms"}.`;
+    const taken = screening
+      ? "Its screening is deleted with it. What was entered in the chart stays there."
+      : `It is taken out of the patient's ${isExam ? "exam sheets" : "forms"}.`;
     const isYes = await question({
       title: "Delete this sheet?",
       text:
@@ -472,8 +507,9 @@ export function SheetFill({
         : {};
   const letter = isKeptAsPdf(opened) ? notYet : undefined;
   const whySave = letter ?? whyNot ?? (isDoubt ? "Retry first." : undefined);
-  // Who may not change it may still have it on paper, as long as nothing needs saving.
-  const whyNoPaper = letter ?? (isDoubt ? "Retry first." : isNew || unsaved ? whyNot : undefined);
+  // Who may not change it may still have it on paper, as long as nothing needs saving. What was ticked for a screening is entered with Save alone.
+  const whyUnsaved = screening ? "Save the screening first." : whyNot;
+  const whyNoPaper = letter ?? (isDoubt ? "Retry first." : isNew || unsaved ? whyUnsaved : undefined);
   const noEmail = whyNoPaper
     ? { why: whyNoPaper }
     : head.PatNum === null
@@ -504,7 +540,11 @@ export function SheetFill({
     "line",
     { text: "Email", ...noEmail, onSelect: () => output("email") },
     { text: "Create PDF", why: whyNoPaper, onSelect: () => output("pdf") },
-    { text: "Change Pat", why: isNew ? "Save it first." : whySave, onSelect: () => setMoving(true) },
+    {
+      text: "Change Pat",
+      why: screening ? "The screening is this person's." : isNew ? "Save it first." : whySave,
+      onSelect: () => setMoving(true),
+    },
     "line",
     opened.head.IsDeleted
       ? { text: "UnDelete", why: whySave, onSelect: () => changeHead({ IsDeleted: false }) }
@@ -514,7 +554,7 @@ export function SheetFill({
   const isSignedNow = isSigned(opened);
   const isOfPatient = ({ FieldType, ...field }: Field) =>
     FieldType === "SigBox" && !isOfPractice({ FieldType, ...field });
-  const isForPatient = head.PatNum !== null && !isExam && (isGivenIn(sheet) || fields.some(isOfPatient));
+  const isForPatient = head.PatNum !== null && !isExam && !screening && (isGivenIn(sheet) || fields.some(isOfPatient));
   const reads = useMemo(() => readsOf(opened, opened.fields), [opened]);
   const whyNoHand =
     whyNotHanded ??
@@ -543,15 +583,17 @@ export function SheetFill({
                 Hand to patient
               </Button>
             )}
-            <Button
-              why={whySave}
-              busy={isBusy}
-              onPress={() =>
-                void saveThen({ RequiredSkipped: true, ToKiosk: true }, close("The form is in the kiosk", false))
-              }
-            >
-              To Kiosk
-            </Button>
+            {!screening && (
+              <Button
+                why={whySave}
+                busy={isBusy}
+                onPress={() =>
+                  void saveThen({ RequiredSkipped: true, ToKiosk: true }, close("The form is in the kiosk", false))
+                }
+              >
+                To Kiosk
+              </Button>
+            )}
             <Button icon="print" why={whyNoPaper} busy={isBusy} onPress={() => output("print")}>
               Print
             </Button>
@@ -560,7 +602,18 @@ export function SheetFill({
                 Save & Close
               </Button>
             )}
-            <Button kind="primary" why={whySave} busy={isBusy} onPress={() => void save()}>
+            {/* A group is screened one after the other. One that is opened again is only corrected. */}
+            {screening && isAmongNew && (
+              <Button kind="primary" why={whySave} busy={isBusy} onPress={() => void saveScreening(true)}>
+                Save & Next
+              </Button>
+            )}
+            <Button
+              kind={screening && isAmongNew ? "plain" : "primary"}
+              why={whySave}
+              busy={isBusy}
+              onPress={() => void (screening ? saveScreening(false) : save())}
+            >
               Save
             </Button>
             <MenuButton icon="more" iconOnly entries={menu}>
@@ -607,6 +660,26 @@ export function SheetFill({
                   : { onClose: () => saves.say(null) })}
             >
               {saves.message.text}
+            </Bar>
+          )}
+          {screen.failed && (
+            <Bar
+              kind="danger"
+              actions={
+                <>
+                  <Button
+                    busy={screen.isGoing}
+                    onPress={() =>
+                      void screen.retry().then((done) => done && goFromScreening(opened, true, done.isTold))
+                    }
+                  >
+                    Retry
+                  </Button>
+                  {list && <Link to={list}>Back to the group</Link>}
+                </>
+              }
+            >
+              {`The sheet is saved, but its screening isn't, and nothing is entered in the chart. ${screen.failed.why}.`}
             </Bar>
           )}
           {copies.open !== null && (

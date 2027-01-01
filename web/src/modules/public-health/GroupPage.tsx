@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A screening group: when and where, the patients who are expected, and the screenings (FormScreenGroupEdit).
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, ask as readNow } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { useAddress } from "../../app/address";
@@ -35,6 +36,7 @@ import {
   findings,
   type Group,
   gradeWords,
+  newSheetAddress,
   nextPerson,
   orderAfter,
   type Person,
@@ -43,6 +45,7 @@ import {
   raceWords,
   type Screening,
   sexWords,
+  storedSheetAddress,
   urgencyWords,
   type Whole,
 } from "./screening";
@@ -127,7 +130,8 @@ export function GroupPage({ ScreenGroupNum }: { ScreenGroupNum: number | null })
 function Loaded({ whole, like, lists }: { whole: Whole | null; like: Group; lists: GroupLists }) {
   const memory = useQueryClient();
   const today = useToday();
-  const [, setAddress] = useAddress();
+  const [{ after }, setAddress] = useAddress();
+  const router = useRouter();
   const ask = useAsk();
   const tell = useTell();
   const { open, close } = useSidePanel();
@@ -179,11 +183,7 @@ function Loaded({ whole, like, lists }: { whole: Whole | null; like: Group; list
   };
   const usesSheets = isPrefOn(lists.Prefs, "ScreeningsUseSheets");
   const hasTeeth = !isPrefOn(lists.Prefs, "PracticeIsMedicalOnly");
-  const noStart = usesSheets
-    ? "This practice screens with sheets, and the web app can't fill in the chart of a screening yet. Use the Windows app."
-    : num === null
-      ? "Save the group first."
-      : undefined;
+  const noStart = num === null ? "Save the group first." : undefined;
 
   const people = useMemo(() => whole?.Patients ?? [], [whole]);
   const screenings = useMemo(() => whole?.Screens ?? [], [whole]);
@@ -243,21 +243,31 @@ function Loaded({ whole, like, lists }: { whole: Whole | null; like: Group; list
       return null;
     }
   };
+  const layouts = lists.SheetDefs.filter(({ SheetType }) => SheetType === "Screening");
+  const fill = (now: Whole, person: Person | null, isReplaced = false) => {
+    const address = newSheetAddress(now.Group, person, layouts);
+    if (isReplaced) router.history.replace(address);
+    else router.history.push(address);
+  };
+  /** The first from there on who may be screened and wasn't yet. */
+  const findNext = (now: Whole, from: number): Person | null => {
+    const done = new Set(now.Screens.map(({ ScreenPatNum }) => ScreenPatNum));
+    const person = nextPerson(now.Patients, (one) => done.has(one.ScreenPatNum), Math.max(0, from));
+    if (!person) tell({ kind: "info", text: "Nobody is left who is allowed and wasn't screened yet." });
+    return person;
+  };
   const start = async () => {
     const now = num !== null && (await readNowFor(num));
     if (!now) return;
-    const done = new Set(now.Screens.map(({ ScreenPatNum }) => ScreenPatNum));
-    const isDone = (one: Person) => done.has(one.ScreenPatNum);
     const [PatNum] = [...chosen];
-    const from = Math.max(
-      0,
+    const person = findNext(
+      now,
       now.Patients.findIndex((one) => one.PatNum === PatNum),
     );
-    const person = nextPerson(now.Patients, isDone, from);
-    if (!person) {
-      tell({ kind: "info", text: "Nobody is left who is allowed and wasn't screened yet." });
-      return;
-    }
+    if (!person) return;
+    if (usesSheets) return fill(now, person);
+    const done = new Set(now.Screens.map(({ ScreenPatNum }) => ScreenPatNum));
+    const isDone = (one: Person) => done.has(one.ScreenPatNum);
     const next = (turn: Turn): Turn | null => {
       done.add(turn.person?.ScreenPatNum);
       const at = now.Patients.findIndex((one) => one.ScreenPatNum === turn.person?.ScreenPatNum);
@@ -270,6 +280,7 @@ function Loaded({ whole, like, lists }: { whole: Whole | null; like: Group; list
   const addAnonymous = async () => {
     const now = num !== null && (await readNowFor(num));
     if (!now) return;
+    if (usesSheets) return fill(now, null);
     const last = now.Screens.at(-1);
     const first: Turn = {
       person: null,
@@ -286,14 +297,30 @@ function Loaded({ whole, like, lists }: { whole: Whole | null; like: Group; list
     void open(<NewScreenings first={first} next={next} {...common} />, { name: "new screenings" });
   };
   const show = (one: Screening) => {
-    if (one.SheetNum) {
-      tell({ kind: "info", text: "This screening has a sheet: open it in the Windows app." });
+    // Without the setting a screening is opened as its values, as in the Windows app, also where it has a sheet.
+    if (usesSheets && one.SheetNum && whole) {
+      router.history.push(storedSheetAddress(whole.Group, one.SheetNum, personOf(one.ScreenPatNum)));
       return;
     }
     void open(<StoredScreening num={one.ScreenNum ?? 0} person={personOf(one.ScreenPatNum)} {...common} />, {
       name: `screening ${one.ScreenNum}`,
     });
   };
+
+  // Back from a sheet with Save & Next: the sheet of whoever comes then takes this page's place.
+  const isGoingOn = useRef(after !== undefined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the page begins
+  useEffect(() => {
+    if (!isGoingOn.current || num === null) return;
+    isGoingOn.current = false;
+    void readNowFor(num).then((now) => {
+      if (!now) return setAddress({ group: String(num) }, { replace: true });
+      const at = now.Patients.findIndex(({ ScreenPatNum }) => String(ScreenPatNum) === after);
+      const person = after === "nobody" ? null : findNext(now, at + 1);
+      if (after === "nobody" || person) fill(now, person, true);
+      else setAddress({ group: String(num) }, { replace: true });
+    });
+  }, []);
 
   const provider = lists.Providers.find(({ ProvNum }) => ProvNum === mine.ProvNum);
   const expectedColumns: readonly Column<Expected>[] = [
@@ -393,7 +420,7 @@ function Loaded({ whole, like, lists }: { whole: Whole | null; like: Group; list
                 canBeNone
                 none="Default"
                 value={mine.SheetDefNum}
-                choices={lists.SheetDefs.filter(({ SheetType }) => SheetType === "Screening").map((one) => ({
+                choices={layouts.map((one) => ({
                   value: one.SheetDefNum,
                   text: one.Description,
                 }))}

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The screening groups, one of them, and the screenings one after the other, against a made-up school.
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import { lost, open, today } from "./testing";
@@ -180,12 +180,81 @@ test("no answer to a new screening: the same goes again, and nobody else is begu
   expect(keys.size).toBe(1);
 }, 40_000);
 
-test("a practice that screens with sheets is told where that is done", async () => {
-  open("/public-health?group=11", { prefs: { ScreeningsUseSheets: "1" } });
+test("with sheets each screening is the sheet of whoever comes, with the group and who does it in its address", async () => {
+  const sheets = { prefs: { ScreeningsUseSheets: "1" } };
+  open("/public-health?group=11", sheets);
   await screen.findByRole("heading", { name: "Class 2A" });
-  const start = screen.getByRole("button", { name: /^Start Screens/ });
-  expect(start.getAttribute("aria-disabled")).toBe("true");
-  expect(screen.getAllByText(/can't fill in the chart of a screening yet/).length).toBeGreaterThan(0);
+  const where = () => location.pathname + location.search;
+  // Anna is screened and Ben is absent.
+  press("Start Screens");
+  await waitFor(() => expect(where()).toBe("/forms/0?PatNum=702&ScreenPatNum=23&ScreenGroupNum=11&BuiltIn=Screening"));
+  cleanup();
+  open("/public-health?group=11", sheets);
+  await screen.findByRole("heading", { name: "Class 2A" });
+  press("Add Anonymous");
+  await waitFor(() => expect(where()).toBe("/forms/0?ScreenGroupNum=11&BuiltIn=Screening"));
+});
+
+test("back from a sheet with Save & Next the next one opens by itself, and the group says when nobody is left", async () => {
+  const sheets = { prefs: { ScreeningsUseSheets: "1" } };
+  open("/public-health?group=11&after=21", sheets);
+  await waitFor(() => expect(location.search).toMatch(/^\?PatNum=702&ScreenPatNum=23&/));
+  cleanup();
+  open("/public-health?group=11&after=nobody", sheets);
+  await waitFor(() => expect(location.pathname + location.search).toBe("/forms/0?ScreenGroupNum=11&BuiltIn=Screening"));
+  cleanup();
+  const { colleague, of } = open("/public-health", sheets);
+  await grid("Screening Groups");
+  colleague("POST /screens", { ScreenGroupNum: 11, ScreenPatNum: 23, ScreenGroupOrder: 2, GradeLevel: "Second" });
+  fireEvent.doubleClick((await screen.findByText("Class 2A")).closest("[role=gridcell]") as HTMLElement);
+  await screen.findByText("Screenings: 2");
+  press("Start Screens");
+  await screen.findByText("Nobody is left who is allowed and wasn't screened yet.");
+  expect(of("POST /screens")).toEqual([]);
+  expect(location.pathname).toBe("/public-health");
+});
+
+test("a screening with a sheet opens it, and without the setting its values", async () => {
+  const show = async () => {
+    const rows = await grid("Screenings");
+    fireEvent.doubleClick((await rows.findByText("Lower left")).closest("[role=gridcell]") as HTMLElement);
+  };
+  for (const ScreeningsUseSheets of ["1", "0"]) {
+    const { colleague } = open("/public-health", { prefs: { ScreeningsUseSheets } });
+    await grid("Screening Groups");
+    colleague("PUT /screens/31", { SheetNum: 77 });
+    fireEvent.doubleClick((await screen.findByText("Class 2A")).closest("[role=gridcell]") as HTMLElement);
+    await show();
+    if (ScreeningsUseSheets === "1")
+      await waitFor(() =>
+        expect(location.pathname + location.search).toBe("/forms/77?PatNum=700&ScreenPatNum=21&ScreenGroupNum=11"),
+      );
+    else await screen.findByLabelText(/^Age/);
+    cleanup();
+  }
+});
+
+test("a deletion goes with the version the question was about: what a colleague saves meanwhile isn't lost unseen", async () => {
+  const { of, colleague } = open("/public-health?group=11");
+  const rows = await grid("Screenings");
+  fireEvent.doubleClick((await rows.findByText("Lower left")).closest("[role=gridcell]") as HTMLElement);
+  await screen.findByLabelText(/^Age/);
+  press("Delete", await panel("Screening"));
+  const question = within(await screen.findByRole("dialog"));
+  colleague("PUT /screens/31", { Comments: "Theirs" });
+  press("Delete", question);
+  await waitFor(() => expect(of("DELETE /screens/31").map(({ headers }) => headers.get("If-Match"))).toEqual(['"1"']));
+  const one = await panel("Screening");
+  await waitFor(() => expect((one.getByLabelText(/^Comments/) as HTMLTextAreaElement).value).toBe("Theirs"));
+  press("Close", one);
+
+  press("Delete", within(screen.getByRole("main")));
+  const ofGroup = within(await screen.findByRole("dialog"));
+  colleague("PUT /screens/31", { Comments: "Theirs again" });
+  press("Delete", ofGroup);
+  await waitFor(() => expect(of("DELETE /screengroups/11")).toHaveLength(1));
+  expect(of("DELETE /screengroups/11")[0]?.headers.get("If-Match")).not.toBe('"3"');
+  await screen.findByRole("heading", { name: "Class 2A" });
 });
 
 test("a colleague saves the group while one types: another field stays theirs, the same one is told before it is replaced", async () => {

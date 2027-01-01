@@ -114,6 +114,33 @@ export function nextPerson<One extends Pick<Person, "ScreenPatNum" | "PatScreenP
   return inTurn.find((one) => one.PatScreenPerm === "Allowed" && !isScreened(one)) ?? null;
 }
 
+/** The page that fills a sheet, for this group. It goes back to the group by itself. */
+const inGroup = ({ ScreenGroupNum, ProvNum }: Group, person: Person | null) => ({
+  ...(person && { PatNum: person.PatNum, ScreenPatNum: person.ScreenPatNum }),
+  ScreenGroupNum,
+  ...(ProvNum && { ProvNum }),
+});
+const queryOf = (given: object): string =>
+  new URLSearchParams(Object.entries(given).map(([key, one]) => [key, String(one)])).toString();
+/**
+ * With the group's own layout. Without one somebody on the list gets the built-in one, and somebody without a name the practice's first one
+ * where it has any, as in the Windows app.
+ */
+export function newSheetAddress(
+  group: Group,
+  person: Person | null,
+  layouts: readonly { SheetDefNum: number; Description: string }[],
+): string {
+  const own = layouts.find(({ SheetDefNum }) => SheetDefNum === group.SheetDefNum);
+  const [first] = layouts.toSorted(
+    (one, other) => one.Description.localeCompare(other.Description, "en-US") || one.SheetDefNum - other.SheetDefNum,
+  );
+  const SheetDefNum = (own ?? (person ? undefined : first))?.SheetDefNum;
+  return `/forms/0?${queryOf({ ...inGroup(group, person), ...(SheetDefNum ? { SheetDefNum } : { BuiltIn: "Screening" }) })}`;
+}
+export const storedSheetAddress = (group: Group, SheetNum: number, person: Person | null): string =>
+  `/forms/${SheetNum}?${queryOf(inGroup(group, person))}`;
+
 /** What the form of one screening holds. An age that isn't typed is worked out from the birth date. */
 export interface Draft {
   ScreenGroupOrder: string;

@@ -212,10 +212,17 @@ export const autoNoteOf = (value: string): number | null => {
   return number && Number(number) > 0 ? Number(number) : null;
 };
 
+/** On the built-in sheet of a screening the words stand before the box, and after it those of the next one. */
+const boxes: Readonly<Record<string, string>> = { AssessmentProc: "Assessment Proc", FluorideProc: "Fluoride Proc" };
+
 /** What a field is called for somebody who hears the page: its own name, or the words beside it on the paper. */
 export function nameOf(field: Field, fields: readonly Field[]): string {
   const isTick = field.FieldType === "CheckBox";
-  const own = (isTick ? field.UiLabelMobileRadioButton : "") || field.ReportableName || field.UiLabelMobile;
+  const own =
+    (isTick ? field.UiLabelMobileRadioButton : "") ||
+    field.ReportableName ||
+    field.UiLabelMobile ||
+    (isTick && boxes[field.FieldName]);
   const group = isTick && field.RadioButtonGroup;
   const words = fields.filter(({ FieldType, FieldValue }) => FieldType === "StaticText" && FieldValue.trim());
   const middle = field.YPos + Math.min(field.Height, 20) / 2;

@@ -1204,6 +1204,7 @@ saveReconcile
 saveRepeatCharge
 saveRxDef
 saveScheduleDay
+saveScreenFromSheet
 saveScreenGroup
 saveSheet
 saveSheetDef

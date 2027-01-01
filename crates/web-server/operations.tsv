@@ -1204,6 +1204,7 @@ POST	/reconciles/Save	saveReconcile	save
 POST	/repeatcharges/Save	saveRepeatCharge	save
 POST	/rxdefs/Save	saveRxDef	save
 POST	/schedules/SaveDay	saveScheduleDay	save
+POST	/screens/FromSheet	saveScreenFromSheet	save
 POST	/screengroups/Save	saveScreenGroup	save
 POST	/sheets/Save	saveSheet	save
 POST	/sheetdefs/Save	saveSheetDef	save

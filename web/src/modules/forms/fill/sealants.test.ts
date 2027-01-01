@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { type Field, fieldOf } from "./paper";
+import { type Field, fieldOf, nameOf } from "./paper";
 import { chartOf, nameOfTicked, tickedSince, withMark } from "./sealants";
 
 /** As the built-in layout has it: nothing is marked. */
@@ -63,4 +63,13 @@ test("a box for a procedure enters it when it is ticked here, and only then", ()
   expect(found(now, now)).toEqual([]);
   expect(found(now, before)).toEqual([]);
   expect(found([], now)).toEqual([]);
+});
+
+test("the two boxes of the built-in sheet are called by what they enter, and not by the words of the next one", () => {
+  const at = (FieldType: string, FieldName: string, XPos: number, FieldValue = "") =>
+    ({ FieldType, FieldName, FieldValue, XPos, YPos: 338, Width: 85, Height: 18 }) as Field;
+  const box = at("CheckBox", "AssessmentProc", 171);
+  expect(
+    nameOf(box, [at("StaticText", "", 60, "Assessment Proc:"), box, at("StaticText", "", 200, "Fluoride Proc:")]),
+  ).toBe("Assessment Proc");
 });

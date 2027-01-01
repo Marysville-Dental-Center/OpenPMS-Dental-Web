@@ -2,7 +2,7 @@
 
 **Page** `/public-health`, one group `/public-health?group=12`, a new one `?group=new` · **size** M · **seen in** phase 7, **complete in** phase 7 · [parity.md](../parity.md#manage)
 
-**Status.** 2027-01-01. Built, with its tests (`web/src/modules/public-health`), but for what stands [at the end](#what-is-missing).
+**Status.** 2027-01-01. Built, with its tests (`web/src/modules/public-health`, and for the sheets `web/src/modules/forms/fill/screening.ts`), but for what stands [at the end](#what-is-missing).
 
 A hygienist sees a class in a school, one child after the other, and writes down what each needs. Read from the Windows app at 1.0.4: `FormScreenGroups`, `FormScreenGroupEdit`, `FormScreenEdit`, `Screens`, `ScreenSaves`.
 
@@ -32,9 +32,32 @@ A panel beside the group. Order, grade, age, sex, race, urgency, the findings ea
 - **Save and Next** goes on with the next one, until nobody is left.
 - Changing one sends only what was changed. Delete asks.
 
+## One screening with a sheet
+
+Where Preferences say "Screenings use Sheets", a screening is a sheet of the kind Screening, on the page that [fills sheets](form-fill.md). Its address has the numbers of the group, of the person on its list and of the provider. Read in `FormScreenGroupEdit:StartScreensForPats`, `Screens:CreateScreenFromSheet`, `Screens:ProcessScreenChart` and `ScreeningApi`.
+
+- **Which layout:** the one that the group has. Without one a patient gets the built-in one, and somebody without a name the practice's first one of its own, if there is any.
+- **Save & Next** saves and opens the sheet of whoever comes next on the list, or another one without a name. When nobody is left the group says so. **Save** goes back to the group.
+- **The screening is made from the sheet** each time it is saved, by the server. If that fails the page stays, says so and has **Retry**; the sheet isn't saved twice.
+- **What was marked and ticked is entered in the patient's chart**, with the provider of the group:
+
+| On the sheet | In the chart |
+|---|---|
+| S in the chart for sealants needed | D1351 on that tooth and surface, planned. Nothing where it is planned already |
+| S in the chart for sealants placed | The planned D1351 there is completed; without one a completed one is entered |
+| A tick at assessment, fluoride or another procedure | That procedure, completed |
+
+- Only what was marked since the sheet was opened is entered, so saving again enters nothing twice.
+- **If the chart refuses one**, the others are entered all the same. The page names it with the reason, and goes back to the group instead of on to the next person, so that somebody reads it.
+- A screening without a name enters nothing, as there is no chart.
+- To Kiosk, Hand to patient and Change Pat aren't there. Print, Create PDF and Email need the sheet to be saved first.
+- Deleting the sheet deletes its screening. What was entered in the chart stays there.
+
+Without the preference a screening that has a sheet opens as its values, as in the Windows app.
+
 ## Operations
 
-`listScreenGroups`, `getScreenGroupEdit`, `saveScreenGroup`, `deleteScreenGroup`, `createScreen`, `getScreen`, `updateScreen`, `deleteScreen`, `getPatient`, `getReferenceData`.
+`listScreenGroups`, `getScreenGroupEdit`, `saveScreenGroup`, `deleteScreenGroup`, `createScreen`, `getScreen`, `updateScreen`, `deleteScreen`, `getPatient`, `getReferenceData`. With sheets: `fillSheet`, `saveSheet`, `getSheetWhole`, `deleteSheet`, `saveScreenFromSheet`, `listProcedures`, `createProcedures`, `changeProcedureStatuses`.
 
 ## Differs from the windows, on purpose
 
@@ -43,13 +66,15 @@ A panel beside the group. Order, grade, age, sex, race, urgency, the findings ea
 | A new group is stored when it is saved | The Windows app stores it as the window opens, and deletes it again when somebody gives up |
 | Of the screening before only grade and, without a name, age are taken over | The Windows app takes over all, also the findings, the comments and the birth date of somebody else |
 | A screening whose sheet is another patient's is marked | The Windows app deletes it as the window opens. Somebody should look first |
+| A sheet for somebody without a name begins with sex and race unknown, and with nothing of the one before | The Windows app takes over what the last one says |
+| A mark that was S and becomes PS enters nothing | What is entered is what was found or done now |
+| A procedure that can't be entered is named | The Windows app leaves out a code that the practice doesn't have without a word |
 | A group is deleted on its own page only | There one sees what goes with it |
 
 ## What is missing
 
 | What | Why |
 |---|---|
-| Screenings with sheets (Preferences, Screenings use Sheets) | The sheet of a screening has two charts for sealants, which the page that fills sheets can't draw yet. Then `saveScreenFromSheet` makes the screening and `createProcedures` enters what was ticked. Until then the buttons say so |
 | Taking sex, grade and birth date into the screening again after the patient was edited | The Windows app does it when the patient is edited from this window. Here one corrects the screening |
 
 **Tablet:** the parts below each other, the panel at the foot. **Phone:** the same.

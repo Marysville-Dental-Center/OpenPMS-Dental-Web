@@ -3218,6 +3218,7 @@ export interface Operations {
   saveRepeatCharge: { Body: Schemas["RepeatChargeSave"]; Answer: Schemas["RepeatCharge"] };
   saveRxDef: { Body: Schemas["RxDefSave"]; Answer: Schemas["RxDefWhole"] };
   saveScheduleDay: { Body: { SchedDate: string; ProvNums?: Array<number>; EmployeeNums?: Array<number>; ClinicNum?: number | null; Items: Array<Schemas["ScheduleDayItem"]>; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleDay"] };
+  saveScreenFromSheet: { Body: { SheetNum: number; ScreenPatNum?: number | null; BirthdateFromPatient?: boolean }; Answer: Schemas["Screen"] };
   saveScreenGroup: { Body: Schemas["ScreenGroupSave"]; Answer: Schemas["ScreenGroupWhole"] };
   saveSheet: { Body: Schemas["SheetSave"]; Answer: Schemas["SheetWhole"] };
   saveSheetDef: { Body: Schemas["SheetDefSave"]; Answer: Schemas["SheetDefWhole"] };
@@ -4698,6 +4699,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveRepeatCharge: ["POST", "/repeatcharges/Save"],
   saveRxDef: ["POST", "/rxdefs/Save"],
   saveScheduleDay: ["POST", "/schedules/SaveDay"],
+  saveScreenFromSheet: ["POST", "/screens/FromSheet"],
   saveScreenGroup: ["POST", "/screengroups/Save"],
   saveSheet: ["POST", "/sheets/Save"],
   saveSheetDef: ["POST", "/sheetdefs/Save"],

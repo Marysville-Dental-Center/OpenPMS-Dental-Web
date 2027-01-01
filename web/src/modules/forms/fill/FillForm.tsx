@@ -20,6 +20,7 @@ import { type AutoNotes, copyOf, newSheet, type Opened, openedOf } from "./draft
 import styles from "./Fill.module.css";
 import { forget, type Handed, handedOver } from "./handed";
 import { SheetFill } from "./SheetFill";
+import { asNobody, screeningIn } from "./screening";
 
 const title = "Fill a form";
 
@@ -114,6 +115,8 @@ function Whose({ PatNum, wanted }: Given & { PatNum: number | null }) {
     isAsked ? async (signal) => (await ask("getSheet", { Path: { SheetNum } }, { signal })).data : null,
   );
   if (PatNum !== null) return <OfPatient PatNum={PatNum} wanted={wanted} />;
+  // A new one without a patient: somebody is screened without a name.
+  if (!isAsked) return <Start PatNum={null} wanted={wanted} />;
   if (error) return <Refused error={error} onRetry={retry} />;
   if (!value) return <Loading />;
   // A label of a carrier is nobody's.
@@ -150,7 +153,10 @@ async function begin(
     const { data, etag } = await whole(wanted.SheetNum);
     return openedOf(data, etag, notes);
   }
-  if (wanted.is === "new sheet") return fill(wanted.fill);
+  if (wanted.is === "new sheet") {
+    const filled = await fill(wanted.fill);
+    return wanted.fill.ScreenGroupNum && !wanted.fill.PatNum ? asNobody(filled) : filled;
+  }
   if (wanted.is !== "copied sheet") throw new Error("An eForm is no sheet");
   const { data } = await whole(wanted.SheetNum);
   if (!wanted.isPreFill) return copyOf(data, now, notes);
@@ -168,6 +174,8 @@ function Start({ PatNum, wanted }: Given & { PatNum: number | null }) {
   const at = useTimeAt();
   const inPractice = useInPractice();
   const { history } = useRouter();
+  const [address] = useAddress();
+  const screening = screeningIn(address);
   const isForm = wanted.is !== "eForm" && wanted.is !== "new eForm";
   const { value, error, retry } = useOnce(
     isForm && lists
@@ -197,5 +205,5 @@ function Start({ PatNum, wanted }: Given & { PatNum: number | null }) {
     );
   if (error ?? listError) return <Refused error={error ?? listError} onRetry={error ? retry : refetch} />;
   if (!value || !lists || other) return <Loading>Reading the form</Loading>;
-  return <SheetFill start={value} lists={lists} />;
+  return <SheetFill start={value} lists={lists} screening={screening} />;
 }
