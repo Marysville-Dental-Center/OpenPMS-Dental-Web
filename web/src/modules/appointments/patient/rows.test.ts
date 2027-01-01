@@ -65,7 +65,7 @@ test("what lies on the pinboard is in somebody's hand and doesn't wait", () => {
   const Items = [one(3, "UnschedList", "2026-12-03T09:00:00", { ProcDescript: "Crown" })];
   const Undated = [one(8, "UnschedList", null, { Note: "Call first\nand so on" })];
   expect(unscheduledOf({ Items, Undated }, [8]).map(({ AptNum }) => AptNum)).toEqual([3]);
-  expect([...Items, ...Undated].map(waitingText)).toEqual(["Crown, was on 12/03/2026", "Call first"]);
+  expect([...Items, ...Undated].map((one) => waitingText(one))).toEqual(["Crown, was on 12/03/2026", "Call first"]);
 });
 
 test("for whom none is made, in the words of the old window", () => {

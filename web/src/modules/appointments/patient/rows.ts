@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The appointments of one patient in three groups: coming, waiting for a time, past (FormApptsOther.cs of the Windows app).
 import type { Operations, Schemas } from "../../../api/types";
+import type { Lists } from "../../../app/lists";
 import { type Day, shortDate } from "../../../ui/dates";
 
 export type Shown = Schemas["PatientAppointmentShown"];
@@ -107,14 +108,22 @@ export function whyNone({ PatStatus, IsScheduleRestricted }: Answer["Patient"]):
     : null;
 }
 
-/** "Crown, was on 12/03/2026" */
-export const waitingText = ({ ProcDescript, AptDateTime, Note }: Shown): string =>
-  [
-    ProcDescript || Note.split("\n", 1)[0] || "Without procedures",
+/** "Crown, was on 12/03/2026, Dr. Example, Left message: mornings only" */
+export const waitingText = (
+  { ProcDescript, AptDateTime, Note, ProvNum, UnschedStatus }: Shown,
+  lists?: Pick<Lists<"Providers" | "Defs">, "Providers" | "Defs">,
+): string => {
+  const [note] = Note.split("\n", 1);
+  const status = lists?.Defs.find((one) => UnschedStatus && one.DefNum === UnschedStatus)?.ItemName;
+  return [
+    ProcDescript || note || "Without procedures",
     AptDateTime && `was on ${shortDate(AptDateTime.slice(0, 10))}`,
+    lists?.Providers.find((one) => one.ProvNum === ProvNum)?.Abbr,
+    [status, ProcDescript && note].filter(Boolean).join(": "),
   ]
     .filter(Boolean)
     .join(", ");
+};
 
 type Recall = NonNullable<Answer["Family"][number]["Recall"]>;
 /** "due 12/09/2026, scheduled 01/12/2027" */

@@ -70,6 +70,7 @@ const listPages = [
   ["Recall", "/appointments/recall"],
   ["Confirmations", "/appointments/confirmations"],
   ["Unscheduled, Planned, ASAP", "/appointments/worklist"],
+  ["Radiology orders to approve", "/chart/radiology-orders"],
   ["Insurance verification", "/appointments/insurance-verification"],
   ["Lab cases", "/lab-cases"],
   ["Schedules", "/appointments/schedules"],

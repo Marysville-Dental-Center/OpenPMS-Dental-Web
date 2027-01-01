@@ -3,6 +3,7 @@
 // (FormApptsOther.butNew_Click, MakeAppointment).
 import { ask as read } from "../../../api/client";
 import { wordsFor } from "../../../app/form";
+import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { nameOf } from "../../../app/patient";
 import { usePins } from "../../../app/pins";
@@ -22,6 +23,7 @@ export function useMaking(): (PatNum: number, how?: { isNote?: boolean }) => Pro
   const merged = useMerged();
   const choose = useChoose();
   const pins = usePins();
+  const { lists } = useLists("Providers", "Defs");
   const before = async (PatNum: number, isNote: boolean): Promise<Making | null> => {
     const { data } = await read("getPatientAppointments", { Path: { PatNum } });
     const { Patient } = data;
@@ -45,7 +47,7 @@ export function useMaking(): (PatNum: number, how?: { isNote?: boolean }) => Pro
           ? "This patient has an unscheduled appointment, would you like to use it?"
           : `${waiting.length} appointments wait for a time. Use one of them, or make a new one?`,
       choices: [
-        ...waiting.map((one) => ({ value: String(one.AptNum), label: `Use: ${waitingText(one)}` })),
+        ...waiting.map((one) => ({ value: String(one.AptNum), label: `Use: ${waitingText(one, lists)}` })),
         { value: "new", label: "Make a new one" },
       ],
     });

@@ -47,6 +47,8 @@ import {
 import { useMaking } from "../patient/useMaking";
 import { useScheduling } from "../recall/useScheduling";
 
+/** As the old list had it; nothing where nobody has said. */
+const genderOf = (gender: Answer["Family"][number]["Gender"]) => (gender === "Unknown" ? null : gender);
 const groupNames: Readonly<Record<Group, string>> = {
   coming: "Coming",
   waiting: "Waiting for a time",
@@ -284,7 +286,7 @@ function All({ all, lists }: { all: Answer; lists: Named }) {
       onSelect: () => void schedule(one.PatNum, null, one.Recall?.DateDue ?? null),
     })),
   ];
-  const isInactive = patient.PatStatus !== "Patient" && patient.PatStatus !== "Prospective";
+  const isInactive = patient.PatStatus !== "Patient";
   return (
     <div className={styles.page}>
       <PageHead
@@ -350,16 +352,29 @@ function whenOf({ AptDateTime, AptStatus }: Shown, today: Day): string {
 function FamilyCard({ family, PatNum, today }: { family: Answer["Family"]; PatNum: number; today: Day }) {
   const { select } = usePatient();
   const router = useRouter();
+  const openPanel = useOpenPanel();
+  const needed = useRights().missing("FamilyModule");
+  const openRecalls = () => void openPanel("patient-recall", { PatNum });
   const go = (number: number) =>
     void select(number).then(() => router.history.push(`/patients/${number}/appointments`));
   return (
-    <Card title="Family recall" icon="family">
+    <Card
+      title="Family recall"
+      icon="family"
+      actions={
+        <Button {...needed} onPress={openRecalls}>
+          Recalls of this patient
+        </Button>
+      }
+    >
       <Rows label="Family recall">
         {family.map((one) => (
           <LinkRow
             key={one.PatNum}
             icon="person"
-            title={[nameOf(one), one.AgeYears].filter((part) => part !== null && part !== "").join(", ")}
+            title={[nameOf(one), one.AgeYears, genderOf(one.Gender)]
+              .filter((part) => part !== null && part !== "")
+              .join(", ")}
             about={recallText(one.Recall)}
             {...(isOverdue(one.Recall, today) && { aside: <span className={styles.due}>due</span> })}
             onOpen={() => one.PatNum !== PatNum && go(one.PatNum)}

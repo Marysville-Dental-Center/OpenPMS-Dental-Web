@@ -26,7 +26,7 @@ const waiting = {
   NextAptNum: null,
   ItemOrderPlanned: 0,
   ProcDescript: "Night guard",
-  Note: "",
+  Note: "Mornings only\nLives far away",
   Procedures: [],
 };
 beforeEach(() => {
@@ -52,8 +52,8 @@ beforeEach(() => {
           ...own.patient,
         },
         Family: [
-          { PatNum, ...names, AgeYears: 47, Recall: recall },
-          { PatNum: 913, ...names, FName: "Leo", AgeYears: 12, Recall: recall },
+          { PatNum, ...names, AgeYears: 47, Gender: "Female", Recall: recall },
+          { PatNum: 913, ...names, FName: "Leo", AgeYears: 12, Gender: "Unknown", Recall: recall },
         ],
         FamFinUrgNote: "",
         Covers: { PatNums: [PatNum, 913] },
@@ -84,7 +84,9 @@ test("one that waits is offered before another is made", async () => {
   press("Make Appt");
   const asks = await screen.findByRole("dialog");
   expect(asks.textContent).toContain("This patient has an unscheduled appointment");
-  fireEvent.click(within(asks).getByRole("button", { name: "Use: Night guard, was on 12/03/2026" }));
+  fireEvent.click(
+    within(asks).getByRole("button", { name: "Use: Night guard, was on 12/03/2026, Dr. Example, Mornings only" }),
+  );
   await waitFor(() => expect(location.pathname).toBe("/appointments/book"));
 });
 
@@ -191,5 +193,18 @@ test("Make Recall for a patient who was merged into another one offers the other
   fireEvent.click(within(question).getByRole("button", { name: "Switch" }));
   await screen.findByText(/Has a date\./);
   expect(practice.saves("/appointments/Recall").map(({ body }) => body.PatNum)).toEqual([912, 914]);
+  await settle();
+});
+
+test("the family with age and gender, the recalls of this patient, and that somebody isn't a patient yet", async () => {
+  own.patient = { PatStatus: "Prospective" };
+  await open();
+  await screen.findByText("The status of this patient is Prospective.");
+  const family = within(screen.getByRole("region", { name: "Family recall" }));
+  family.getByRole("button", { name: "Demo, Ines, 47, Female" });
+  family.getByRole("button", { name: "Demo, Leo, 12" });
+  await expectNoAxeFaults();
+  fireEvent.click(family.getByRole("button", { name: "Recalls of this patient" }));
+  await screen.findByRole("complementary", { name: "Recall" });
   await settle();
 });

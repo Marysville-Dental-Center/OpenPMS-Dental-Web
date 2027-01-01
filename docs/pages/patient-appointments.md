@@ -9,7 +9,7 @@ means file and line, as [with the book](schedule.md#where-the-rules-were-read).
 
 | Part | Rule | Read in |
 |---|---|---|
-| Family | Name, age, gender, when the recall is due (red from that day on, "disabled" if it is off) and for when it is scheduled. Merged members are left out. A click changes to that patient | `FormApptsOther:127–183`, `FormApptsOther:620–646` |
+| Family | Name, age, gender, when the recall is due (red from that day on, "disabled" if it is off) and for when it is scheduled. Merged members are left out. A click changes to that patient. A double click opens the recalls of the patient shown; here a button does | `FormApptsOther:127–183`, `FormApptsOther:185–192`, `FormApptsOther:620–646` |
 | Appointments | Status, provider, clinic, date, time, minutes, procedures, note. By time; planned ones last, in their order. Past, today, future, planned, broken and unscheduled, notes: each in the practice's color. Opens at the end | `FormApptsOther:747–870`, `FormApptsOther:905` |
 | Planned | With their number; "(Complete)", "(Scheduled)" where it is so. Complete ones only when ticked | `FormApptsOther:806–839`, `FormApptsOther:195` |
 | Notes | The patient's note of the appointment book, which can be changed here; the family's urgent financial note | `FormApptsOther:96`, `FormApptsOther:649–669` |
@@ -58,7 +58,7 @@ Making one needs `AppointmentCreate`, and isn't for a patient with the restricti
 **Built**, in `web/src/modules/appointments/patient`, and differently here:
 
 - The past stands with its newest first, and the page begins at the top; the old list was by time and began at its end.
-- **Make Appt** asks about one that waits in a single question, with each of them as a button and **Make a new one** beside them. What lies on the pinboard isn't counted, as before. The same
+- **Make Appt** asks about one that waits in a single question, with each of them as a button (procedures, day, provider, status and note) and **Make a new one** beside them. What lies on the pinboard isn't counted, as before. The same
   question comes before a new one at a free time of the book; the one chosen is then placed there.
 - **Make Recall** and **Find a time** put the appointment on the pinboard and open the search beside the book, from the day on that the recall is due, or from today.
 - A scheduled one, and a planned one that is scheduled already, are asked about before they go on the pinboard, in the old words.
