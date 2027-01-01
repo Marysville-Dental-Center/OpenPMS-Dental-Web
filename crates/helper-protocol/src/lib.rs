@@ -4,3 +4,17 @@
 //! Each message is one JSON text with its `kind`. [`FromServer::read`] and [`FromHelper::read`] are the only ways in: they refuse what is too long,
 //! broken or out of its bounds. A field that isn't known is passed over, so that a later version may add one that an older side can do without. One
 //! that it can't do without needs a new version of the protocol.
+
+mod key;
+mod message;
+mod order;
+pub mod pipe;
+mod version;
+
+pub use key::{ImageKey, Key, NoteKey, SeriesKey};
+pub use message::{
+    Again, Device, Failure, File, FromHelper, FromServer, Image, Is, MAX_MESSAGE, MAX_SLOTS, Mount, NotFiled, NotRead, Note, Refused, Role, Samples,
+    Shown, Slot, Start, State, Stop, Tested, WAITING_AT_ONCE, What,
+};
+pub use order::Latest;
+pub use version::{SPOKEN, common, proof};

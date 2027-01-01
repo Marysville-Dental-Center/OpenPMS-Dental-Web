@@ -3,8 +3,8 @@
 **What this is.** The design of the small Windows program that stands beside an X-ray sensor, so that X-rays can be taken from the web app. What it does and
 doesn't, how it is paired and connected, how no image gets lost, what happens when something fails, and in which order it is built.
 
-**Status.** 2026-12-31, designed, not built. The owner: *"Yes, build the small helper program for windows."* Why a helper at all, and against what it was
-weighed: [decisions.md](decisions.md#the-helper).
+**Status.** 2026-12-31, designed and read against the Windows app's capture code; being built ([in which order](#in-which-order-it-is-built)). The owner: *"Yes,
+build the small helper program for windows."* Why a helper at all, and against what it was weighed: [decisions.md](decisions.md#the-helper).
 
 ## Contents
 
@@ -18,12 +18,13 @@ weighed: [decisions.md](decisions.md#the-helper).
 8. [What the person sees](#what-the-person-sees)
 9. [Talking to the sensor](#talking-to-the-sensor)
 10. [Drivers of 32 bit](#drivers-of-32-bit)
-11. [Install, set up, update](#install-set-up-update)
-12. [What it logs](#what-it-logs)
-13. [When something fails](#when-something-fails)
-14. [Threats](#threats)
-15. [In which order it is built](#in-which-order-it-is-built)
-16. [To be decided or found out](#to-be-decided-or-found-out)
+11. [The pipe to the sensor part](#the-pipe-to-the-sensor-part)
+12. [Install, set up, update](#install-set-up-update)
+13. [What it logs](#what-it-logs)
+14. [When something fails](#when-something-fails)
+15. [Threats](#threats)
+16. [In which order it is built](#in-which-order-it-is-built)
+17. [To be decided or found out](#to-be-decided-or-found-out)
 
 ## What it does and what it doesn't
 
@@ -65,11 +66,12 @@ flowchart LR
 | Part | Runs as | Why apart |
 |---|---|---|
 | **Helper** | The signed-in Windows user, started at sign-in, in the tray. One per computer | Sensor software shows windows, so a service in the background can't do it |
-| **Sensor part** | A program of its own, started for a series and ended after it | A driver that crashes or hangs takes only this part with it. It has no network and is told no patient, only "take one" |
+| **Sensor part** | A program of its own, started for a series and ended after it | A driver that crashes or hangs takes only this part with it. It is told no patient, only "take one", and opens no connection itself. The maker's driver runs inside it, though, and can do what the signed-in person can |
 | **Updater** | A task of Windows with administrator's rights, once a day | The helper itself needs none |
 
-Code: `crates/helper-protocol` (the messages, used by server and helper), `crates/helper` (all three parts). Everything but the sensor part, the key store and the
-window also runs on Linux, so it can be tested there.
+Code: `crates/helper-protocol` (the messages, used by server and helper, and those on the pipe), `crates/helper` (the helper), `crates/helper-sensor` (the
+sensor part: a crate of its own, as calling a driver needs `unsafe`, which is forbidden everywhere else; it holds TWAIN calls and memory, and decides
+nothing). Everything but the sensor part, the key store and the window also runs on Linux, so it can be tested there.
 
 ## Pairing
 
@@ -103,17 +105,25 @@ when each was last there, and **Remove** ends one at once.
 
 | From | Message | With |
 |---|---|---|
-| Server | `start` | A number for the series; the device; the slots in order, or "single images"; what to show: patient's name, birth date, mount; until when it is valid |
-| Server | `target` | The next image is for this slot (skip, retake, a slot that was clicked) |
+| Server | `welcome` | The version that is spoken, and the time, for a computer whose clock is wrong |
+| Server | `start` | A key for the series; the device; the slots in order, or "single images"; the most bits the images may have; what to show: patient's name, birth date, mount; until when it is valid |
+| Server | `target` | The whole list of the slots that come next (skip, retake, a slot that was clicked), and the take it was made for. Is the helper further, the list is passed over |
+| Server | `again` | After a failure a person has looked: ask the source for the image again, go on without it, or end the sensor part, as the sensor's software doesn't answer |
 | Server | `stop` | And why: End, signed out, another patient |
-| Server | `filed` | This image is filed. Now its copy may be deleted |
+| Server | `send` | Give this image over now. The helper gives none unasked |
+| Server | `filed` | This image is filed, and the document's number. Now its copy may be deleted |
 | Server | `not_filed` | With the reason. The image stays |
-| Helper | `state` | One of the states [below](#taking-x-rays), with the series and the slot |
+| Server | `discarded`, `noted` | A person discarded the image, and that is in the audit trail; this note is in it |
+| Helper | `state` | One of the states [below](#taking-x-rays), with the series, the number of the take, its slot and the next ones; and whether a test image is due, as the sensor's driver is another than the one it was taken with: until then 8 bits |
+| Helper | `refused` | The series isn't begun: another one runs, it came too late, the disk is nearly full |
 | Helper | `image` | An image is stored here: its key, series, slot, time, size, depth |
-| Helper | `waiting` | At each connection: how many images it holds, and which |
+| Helper | `note` | Something that may stand for an exposure without an image, for the audit trail. Kept on the disk like an image until it is `noted` |
+| Helper | `waiting` | At each connection: the images and notes it holds |
+| Helper | `gone` | The image that was asked for isn't here |
 | Both | `hello`, `alive` | |
 
-Every message of a series has a number that only grows. One that comes twice or too late changes nothing.
+Every message of a series has a number that only grows. One that comes twice or too late changes nothing. The keys of series and
+images are random, so that two servers, or one before and after a restart, never give the same.
 
 ## Taking X-rays
 
@@ -137,20 +147,27 @@ stateDiagram-v2
   Stored --> Ready: next slot
   Stored --> Stopping: last slot and End
   Ready --> Stopping: stop
-  Ready --> Failed: the source ended without an image
-  Receiving --> Failed: broken transfer
+  Ready --> Failed: the source ended without an image, and holds none
+  Ready --> Held: it may hold one
+  Receiving --> Held: broken transfer, not stored, source gone
+  Stopping --> Held: it may still hold one
   Stopping --> Idle: nothing is left in the source
+  Held --> Opening: Ask for the image again
+  Held --> Opening: Go on without it
+  Held --> Idle: End
   Failed --> Opening: Try again
   Failed --> Idle: End
 ```
 
-1. **Ready** is said only when the source is enabled. If the source can report "sensor ready", that is shown; otherwise the words are "Sensor software is open,
-   waiting for the exposure", and never "armed". A wrong "ready" can cost the patient an exposure.
+1. **Ready** is said only when the source is enabled. Only if the source itself reports "sensor ready" do the words say so; otherwise they are "The sensor's
+   software is open, waiting for the exposure", and never "armed". A wrong "ready" can cost the patient an exposure. Before each enable the helper writes a
+   small record to the disk (series, take, slot) and removes it when the take has ended. So it knows after a crash that an exposure may have been under way.
 2. **Receiving.** The image comes from the driver to the sensor part and over the pipe to the helper.
-3. **Stored.** The helper writes it, locked, and makes sure that it is on the disk. Only then does the sensor part tell the driver "got it", and only then does
-   the next slot begin.
-4. **On its way.** The helper uploads it. The web server gives the file to the API (`uploadDocumentFile`) and files it (`fileCapture`) **in the name of the person who started the
-   series**, with the key that was made when the image arrived.
+3. **Stored.** The helper writes it, locked, and makes sure that it is on the disk. Only then does the sensor part tell the driver "got it", and only then
+   does the next slot begin. If it can't be written, the transfer stays open and the image stays in memory, until a person's **Try again** has written it or a
+   person has given it up. Until then: "do not expose".
+4. **On its way.** The helper uploads it. The web server gives the file to the API (`uploadDocumentFile`) and files it (`fileCapture`) **in the name of the
+   person who started the series**, with the key that was made when the image arrived.
 5. **Filed.** The API has answered with the document. The page shows the image in its slot. The helper gets `filed` and deletes its copy.
 
 **What belongs to what is fixed at the start, not at the arrival.** An image goes to the slot that was the target when the sensor was made ready for it. If somebody
@@ -160,15 +177,43 @@ clicks another slot meanwhile, that is for the next image, and the page says so:
 
 **One series at a time per helper, one helper per series.** The sensor belongs to one patient at a time.
 
+**Held** means: the sensor's software may still have an image that isn't here. Nothing is enabled by itself from there, and no next slot begins. Some sources
+hand their last images over again, but only those of their latest session: a new enable would begin a new one, and the image would be gone for good. So a
+person chooses, *Ask for the image again* first, *Go on without it* second. After the second the slot is the target again.
+
 **If the connection goes away in the middle,** the series goes on: the patient sits there with the sensor in the mouth. The helper knows the slots, stores each image
 and shows the last one in its own window. It starts no new series. When the connection is back, the images are filed.
 
 **A series ends** with **End**, when the person signs out or is signed out, when the page is closed or turned to another patient for more than 30 seconds, or 30
 minutes after the last image. Taking X-rays counts as use, so nobody is signed out between two exposures of a series.
 
-**The file that is made.** An image with more than 8 bits becomes a DICOM file (intraoral X-ray) without name or birth date in it; one with 8 bits becomes a
-PNG, without loss. The helper makes it **once** and stores that file, so that each repeated upload has the same bytes. Some sources give an image for display
-beside the 16-bit one; then both are kept and filed as a pair. This is what the Windows app does too, so both apps show the same picture.
+**Disabling a source can lose an exposure that it is still reading out.** Some sources say of themselves that disabling is safe: a yes/no capability of the
+source's own, whose number is a setting of the device. It is set before each enable, and counts only if the source took it. Without it the helper never
+disables by itself; it only begins no new enable:
+
+| | The source says that disabling is safe | It doesn't (the usual case) |
+|---|---|---|
+| The page is closed, another patient, the time is over, the person is signed out | Stop at once, in the right order | The running enable stays. "This series is over. Do not expose. Press End". What still arrives goes to the unassigned ones |
+| A person presses **End** | Stop | First press: "If an exposure was just taken, wait until it appears". Second press: stop |
+| Windows signs out, or the computer shuts down | Stop in the right order | The same, and a note for the audit trail: an image may have been lost |
+
+**How many bits.** Decided before the source is enabled, and asked of it: what was set stays set in the source. An image for a slot with teeth is asked for
+with up to 16 bits, if a [test image](#install-set-up-update) at that depth has passed with the same source, version and settings. Everything else is taken
+with 8: single images, extras, slots without teeth or of one view that can't be told apart, and every device without such a test image. The web server knows
+this and says it in `start`; the image itself says what it really has.
+
+**The file that is made.** The helper stores and sends **the samples as the source gave them**, with their whole description: size, depth, which end is black,
+byte order, resolution. The **web server** makes the file from it: a DICOM file (intraoral X-ray) without name or birth date in it from an image with more
+than 8 bits, and a PNG, without loss, from one with 8. So the helper needs to know no teeth, both depths go one way, and the rules for the file are in one
+place. Three of them:
+
+- It must be certain which way round the values are. If 0 is white, nothing is turned round by guess: the file is made only if that was set for the device and
+  confirmed by a test image.
+- Samples of 14 bits are written as 16-bit ones, unchanged, and the 14 is noted.
+- It is made so that the same samples give the same bytes. So an upload to the API that is repeated is the same document, also after the web server was restarted.
+
+Some sources give an image for display beside the 16-bit one; then both are kept and filed as a pair. Both apps show the same picture if both took it with the
+same depth and the same settings of the source, and with the pair switched on in both.
 
 ## The locked store
 
@@ -178,8 +223,10 @@ beside the 16-bit one; then both are kept and filed as a pair. This is what the 
 |---|---|
 | Where | `%ProgramData%\OpenPMS-Dental-Web\Helper\store`, for all Windows users of this computer, as the next person may be another one |
 | One file per image | Its name is the image's key, a random number. In it, encrypted: the image, and what it belongs to (patient's number, mount, slot, who took it, when, device). No name |
-| Encryption | AES-256-GCM with a key of its own for each image; that key is locked with the computer's key, which Windows keeps (DPAPI) |
-| Writing | Into a temporary name, pushed through to the disk, then renamed. A file that was cut off is recognized and never taken for an image |
+| Notes and records | Kept in the same way, one file each |
+| Encryption | AES-256-GCM with a key of its own for each writing; that key is locked with the computer's key, which Windows keeps (DPAPI). In pieces of 1 MiB, each bound to the image's key, its place and whether it is the last: none can be left out, moved or put into another file |
+| Writing | Into a temporary name, pushed through to the disk, then renamed. At the next start a whole file under a temporary name is taken. One that was cut off is never taken for an image: it gets the ending `.broken`, stays, and is logged |
+| A file that can't be read | Stays as it is, under its name, and is said in the window and the log: with Windows' key back, or the disk repaired, it may be read again. The helper never deletes it |
 | Deleting | Only after `filed`, or when somebody [discards](#images-that-couldnt-be-filed) it. Never by age |
 | Disk nearly full | Below 2 GB free no series starts |
 
@@ -216,8 +263,10 @@ images of all helpers that are connected, and says which computers aren't. After
 
 **In the page**, which is where one works: the mount with the target slot marked, the state in words, the last image large, **Retake**, **Skip**, **End**.
 
-**In the helper's window**, small, above other windows, only during a series: state, name, slot, the last image. It is there because the sensor's own software may cover the
-browser, and because the page may be cut off. It never takes the keyboard.
+**In the helper's window**, small, above other windows, only during a series: state, name, slot, the last image. It is there because the sensor's own software
+may cover the browser, and because the page may be cut off. It never takes the keyboard, and it never lies over the source's own window, where the reason for
+a fault may stand. Its buttons are the page's (**End**, **Try again**, **Ask for the image again**, **Go on without it**), for the time when the page is cut
+off.
 
 **In the tray:** a sign for connected, not connected, images waiting. A click shows the version, the web server's address, the pairing code and the last lines of the
 log.
@@ -225,12 +274,16 @@ log.
 | State | Words |
 |---|---|
 | Opening | "Starting the sensor's software" |
-| Ready | "Waiting for the exposure. Slot 3 of 18" |
+| Ready | "The sensor's software is open, waiting for the exposure. Slot 3 of 18". Only if the source reported it: "The sensor is ready" |
 | Receiving | "Receiving the image" |
 | Stored, not filed yet | "Saved on this computer. Filing" |
 | Filed | "Slot 3 is filed", with a sound |
 | Ended without an image | "The sensor's software ended without an image: *reason*. **Do not expose again** until you have looked at it" |
-| Broken transfer | "Image not received. **Do not expose again yet**", and, where the source offers it, **Ask for the image again** |
+| Held | "The sensor's software may still hold an image. **Do not expose** until you have checked it", and, where the source can do it, **Ask for the image again**, then **Go on without it** |
+| Not stored | "The image couldn't be saved. **Do not expose**", **Try again**, **Give it up** |
+| The sensor's software doesn't answer | "The sensor's software doesn't answer. **Do not expose**", and **End it; an image it holds may be lost** |
+| An image came after a stop, or one more than asked for | "An image for slot 3 waits", at once and on the slot itself: it isn't in the slot, and the slot isn't empty either |
+| Rows are missing | "The image is incomplete. **Do not expose again yet**". It is kept |
 | Stopping | "Waiting for the sensor's software to finish" |
 
 **The most important words are "do not expose again".** Each failure after an exposure begins with them, as the first thing people do is to repeat it.
@@ -238,53 +291,155 @@ log.
 ## Talking to the sensor
 
 Only through **TWAIN**, the usual interface between programs and image sources, and the maker's own driver for it. The
-[specification](https://twain.org/specification/) is public. The Windows app has done this already, and what was learned there is taken over, as rules and, where it fits, as code
-translated to Rust ([NOTICE](../NOTICE) then names it):
+[specification](https://twain.org/specification/) is public. The Windows app has code for this, and what it knows is taken over, as rules and as code translated to Rust
+([NOTICE](../NOTICE) then names it).
+
+**How sure the rules are.** Most come from the specification, from what sources promise in writing, and from tests with a made-up TWAIN manager and source.
+With something real there are only the 64-bit manager itself and a passed test image of one sensor; none through a 32-bit driver. So piece 8 is the first real
+proof of most of them, above all of stops, refusals and 32 bit.
+
+**Opening**
+
+| Rule | Why |
+|---|---|
+| Structures are packed to 2 bytes in both bitnesses, Windows' own message isn't. A table of sizes and offsets is a test, and so are the constants against the public header | A wrong size or flag fails in ways that no made-up manager shows |
+| The manager's memory functions are used only if all four are there, else Windows' | Memory given back to the wrong owner crashes long series |
+| The manager is loaded by its full path from the system's folder. 64 bit: only `TWAINDSM.dll`; 32 bit: that, then Windows' old `twain_32.dll` | Security. The setup never puts an older one over a newer, nor removes a shared one |
+| Sources are never listed while one is open or closing | Listing loads and asks every driver, without any lock |
+| A source is found by its whole name | "Sensor" must not open "Sensor Pro" |
+| With the choice is kept which manager it came from; at each open the 64-bit one is looked at first. If the maker brings a 64-bit driver, the test image is due again | |
+| Name, version and version's text are read at every open and compared with the test image's | Nobody is told when a driver is changed |
+| A second open waits until the first close is through. An "open" that is done only after End is closed again | Else the sensor stays taken |
+| One named lock for each Windows session and source is taken before opening. The Windows app is to take the same one | A source may open twice and fail only at the exposure |
+| "Not connected" is said only if the source said so; else its own reason | Many always say that they are |
+
+**Asking and enabling**
 
 | Rule | Why |
 |---|---|
 | One thread of its own with a window and a message loop for the source | Sources expect to live in a program with windows |
 | The source stays open from slot to slot, and is enabled for **one** image each time | The slot is then certain for each image |
-| Ask for memory transfer first, then for 16 bits, else 14, else 8; take what the image itself says it has | Sources refuse in another order; one image of a series may be different |
-| Never force a pixel type, never turn or invert, never scale values | The image must stay what it was |
-| Read the extra information of an image before telling the source "got it" | Afterwards it is gone |
-| Free memory the way the TWAIN manager asks for | Otherwise long series crash |
-| After "the source wants to close", first read its reason, then disable it | Afterwards the reason is gone |
-| **Stop in the right order:** finish the running transfer; take every image that is still offered; only then disable | A stop in the wrong order throws images away |
-| A source may refuse to be disabled while it finishes. Wait for its sign, 30 seconds at most, then once more | It may still hold an image |
-| An image that arrives after a stop is stored and goes to the unassigned ones, never into a slot | Somebody must look |
-| Ask the source whether its sensor is connected, but don't rely on a yes | Many always say yes |
-| Show the source's own window unless it can truly do without | It may be the only place where a fault is shown |
-| Numbers that are special to one maker are settings of the device, never in the code | The program stays neutral |
+| It is asked for one image, and not believed: the second and later ones of a take are extras for the unassigned ones, never for the next slot | A setting of its own may overrule the wish |
+| More than 8 bits only if the picture is gray, memory transfer was accepted and the depth stands in the source's list: 16, else 14, else 8 | Over the other way 16 bits mean color |
+| Before an 8-bit image after one with more: set 8, set the transfer, read back. Still not 8: don't enable | What was set stays set until the source is closed |
+| "Success, but I chose another value" isn't success: read back | |
+| `CHECKSTATUS` from the enable is a yes | It shows its window although told not to |
+| The source's own window is shown, unless it can truly do without and still shows its faults | It may be the only place where a fault is shown |
+| The helper lets the sensor part come to the front, at each enable | Windows' rule for the foreground |
+| Every message goes to the source before it is dispatched, and what it didn't take is dispatched. Before the message of another window, the source is asked with an empty one | A source reports "image ready" on whatever message comes next, and may swallow somebody else's |
+| 50 answers in a row of "not open": the source is gone. "Image ready" with nothing there: passed over | |
+| Never force a pixel type, never turn, invert or scale | The image must stay what it was |
+
+**Stopping**
+
+| Rule | Why |
+|---|---|
+| A stop while the enable is being prepared: don't enable at all | |
+| Before a stop, ask once more whether an image is ready. Finish the running transfer; take every image that is still offered (500 at most); only then disable | A stop in the wrong order throws images away |
+| **After a refusal to be disabled** that means "I am finishing" (codes set for the device, or any while "safe" is on): keep the loop going, up to 30 seconds. An image: take it, then disable. "Wants to close": read the reason, disable. Nothing: disable again; refused again, up to 30 seconds more, a last try, and then it counts as disabled and "may still hold an image" | It refuses until it has sent its sign. Asking in a loop doesn't help |
+| After any other refusal it counts as disabled | It won't ever send a sign |
+| After "the source wants to close", first read its reason, then disable it. The reason "success" is a person who closed the window: no alarm | Afterwards the reason is gone |
+| Windows' "quit" during a stop: remember it, finish, send it again | |
+| An image that arrives after a stop is stored and goes to the unassigned ones, never into a slot by itself, and the page says at once "An image for slot 3 waits" | Somebody must look; and a slot that looks empty is exposed again |
+
+**The image**
+
+| Rule | Why |
+|---|---|
+| The description of **each** image is read, and the image is taken as it says | One image of a series may be different |
+| More than 8 bits, and packed, compressed or with several samples in a point: end the transfer, say that it can't be read, take 8 bits from then on. Never guess | |
+| Each piece is checked against the memory it is written to; rows may be padded, pieces may be tiles. Width, height and bytes have limits before memory is taken | What a source says about a size isn't proof |
+| **Rows are counted.** An image is complete only if as many came as were announced, before it or, if the source didn't know then, after its last piece. Each piece is checked by its own length, also a short last one. Anything else is incomplete: it is kept and shown as such, and never fills a slot by itself | Filled up with black it would look like a good one |
+| Before a handle is read, Windows is asked how much of it is readable | The manager's memory doesn't tell |
+| The extra information and the picture for display are read before "got it". If that picture is unusable, the X-ray is kept without it | Afterwards it is gone |
+| A failed transfer is ended like a good one, what else is offered is still taken, and the next slot doesn't begin | |
+| The reason is asked after each failed call, at once | Asking clears it |
+
+**Ask for the image again** isn't TWAIN. Some sources have a capability of their own for it; its number is a setting of the device, and without it there is no
+such button. It is set right before one enable and taken back right after, as the next enable would otherwise take no X-ray. Several images may come, also of
+an earlier patient: a source knows no patients. Each is shown with its time and goes into a place only by a person's click.
+
+Numbers that are special to one maker are settings of the device, never in the code: the program stays neutral. The sensor's calibration is its maker's and is
+never touched or copied. The maker's software can change the picture (enhancement, turning, brightness). The test image is taken with these neutral, and
+turning stays off, as the mount turns.
 
 **What a source can't be trusted with** is assumed for each: it may never answer, answer twice, send more images than asked for, or crash. Each of these is a test with the
 stand-in sensor.
 
 ## Drivers of 32 bit
 
-Many sensor drivers exist only for 32 bit, and a 64-bit program can't load them. The sensor part is therefore built twice from the same source, as a 64-bit and a 32-bit
-program. In the list of sensors those of the 64-bit TWAIN manager come first, then those only the 32-bit one knows, marked "(32-bit)". The helper starts the part that fits. It
-ends with the helper, however the helper ends.
+Many sensor drivers exist only for 32 bit, and a 64-bit program can't load them. The sensor part is therefore built twice from the same source, as a 64-bit
+and a 32-bit program. In the list of sensors those of the 64-bit TWAIN manager come first, then those only the 32-bit one knows, marked "(32-bit)". The helper
+starts the part that fits. It ends with the helper, however the helper ends. Programs that the **driver** starts aren't ended with it: we end only what we
+started. Then the maker's software may still hold the sensor; if the next open fails, the words are "Close the sensor's software". If the part crashes, no
+window of Windows says so, as a dead program with a window looks alive.
 
-Both speak to the helper over a pipe that only these two processes have, with the same few messages: open, take one, stop; ready, image, ended and why.
+## The pipe to the sensor part
+
+Each sensor part speaks with the helper over one pipe with a random name, for this user only; each end checks the other's process number. Never over the
+standard output, as a driver may print there. Either side may speak at any time. The messages are in
+[`crates/helper-protocol`](../crates/helper-protocol/src/pipe.rs), with their limits and who may say what when.
+
+| The helper says | |
+|---|---|
+| `list` | Which sources are there? Only while none is open |
+| `open` | This one, by its whole name, with the device's settings. Once in the part's life |
+| `take` | Enable it for one image, with so many bits; or hand over the last ones again |
+| `stored` | This image is on the disk. Only now does the driver hear "got it" |
+| `not_stored` | It isn't. The part keeps the image and the transfer open, until `stored` comes after all, or `not_stored` says that a person gave it up |
+| `stop` | End the take in the right order |
+| `close` | Close the source and end the program |
+
+| The sensor part says | |
+|---|---|
+| `hello` | First: version of the pipe, process number, bitness, the TWAIN manager's file and version |
+| `sources`, `opened` | The answers, or why not |
+| `state` | Enabling, ready, sensor ready, exposed, receiving, stopping, finishing |
+| `image`, `data` | An image: its head with size, depth, rows that came and SHA-256, then its bytes in pieces. What it came for: asked for, extra, late, or handed over again |
+| `ended` | **Exactly one for each `take`**: why, what the source said, how many images, whether it may hold one |
+| `beat` | Every second, from the pipe's own thread: in which call of the driver the other thread is, and since when |
+| `log` | One line, numbers and codes only |
+
+If the pipe breaks or the part dies, the helper makes the `ended` itself: "the source is gone, it may hold an image". An image of which only a part came over
+is kept with the rows that came, as incomplete.
+
+**When a part is ended by force.** A source that waits for an exposure is silent, and that may be for many minutes; there is no time limit for it. Opening may
+take long too, as the manager loads every driver. So the helper ends a part by itself only while nothing is enabled: after 30 seconds without a beat, or after
+105 seconds in one call. **From the enable on it never does so.** It says "The sensor's software doesn't answer. Do not expose", and a person decides.
+
+| Waiting for | At first | Then |
+|---|---|---|
+| `hello` | 30 s | End the part |
+| `sources` | 60 s | The same; the other bitness's list is still shown |
+| `opened` | 105 s | The same |
+| "ready" after `take` | 60 s | Say that it takes long |
+| The exposure | none | |
+| The next `data` | 30 s | Say that the image isn't coming, and "do not expose"; a person decides |
+| `stored` | 10 s | The part keeps the image and the transfer open |
+| `ended` after `stop` | 90 s | A person decides |
+| The end after `close` | 10 s | End the part |
+
+These times are settings.
 
 ## Install, set up, update
 
-**Install.** One setup file, signed, once per computer, by an administrator; for many computers silently, with the web server's address as a parameter. It brings the
-TWAIN manager (TWAINDSM, by the TWAIN Working Group) for 64 and 32 bit if it is missing. The sensor's driver comes from its maker and is installed first. No maker's software is in
-this repository or in the setup.
+**Install.** One setup file, signed, once per computer, by an administrator; for many computers silently, with the web server's address as a parameter. It
+brings the TWAIN manager (TWAINDSM, by the TWAIN Working Group) for 64 and 32 bit if it is missing. The sensor's driver comes from its maker and is installed
+first. No maker's software is in this repository or in the setup.
 
 **Set up**, in the web app, at the computer: **Setup > This computer > Sensor**
 
 1. Choose the sensor from the list the helper gives, and which device of the practice's list (`listImagingDevices`) it is.
-2. **Test image:** one exposure of a test object, without a patient. It shows size, depth, and whether the picture is complete. The result is kept with the API (`saveCaptureChecks`).
-3. Only then can X-rays be taken with it. After a change of driver or settings the test is asked for again.
+2. **Test image:** one exposure of a test object, without a patient. It shows size, depth, and whether the picture is complete, which end of the values is
+   black, and, by a lead mark, left and right. Byte order can be told from it too: TWAIN leaves it open. The result is kept with the API (`saveCaptureChecks`).
+3. Only then can X-rays be taken with it. It holds for this source, its version and its settings, at this
+   depth; after a change the test is asked for again.
 
 **Update**
 
 1. Each release of the web server contains the helper that goes with it. The updater asks the practice's web server once a day. Nothing is fetched from anywhere else.
-2. A package is installed only if it is signed with the project's release key, whose public half is in the helper, **and** with the publisher's signature that Windows checks,
-   **and** is newer than what is there. So a web server that was taken over can't give out another program, nor an old one with a known fault.
+2. A package is installed only if it is signed with the project's release key, whose public half is in the helper, **and** with the publisher's signature that
+   Windows checks, **and** is newer than what is there. So a web server that was taken over can't give out another program, nor an old one with a known fault.
 3. Never during a series. Images that wait stay where they are.
 4. If the new version can't connect within 5 minutes, the old one is put back and the page Shared devices says so.
 
@@ -301,28 +456,29 @@ To a file on the computer, 30 days, and the last errors to the web server.
 | Device, driver and its version, size and depth of an image | The image |
 | Each answer of the TWAIN manager that wasn't "yes" | Who is signed in |
 
-Which patient a series belonged to stands in the practice's audit trail: who took which image, and, through `logCaptureEvent`, each event that may stand for an exposure without an
-image: the source ended without one, a broken transfer, a stop while an image may have been under way. These lines are written by the web server in the person's name.
+Which patient a series belonged to stands in the practice's audit trail: who took which image, and, through `logCaptureEvent`, each event that may stand for
+an exposure without an image: the source ended without one, a broken transfer, a stop while an image may have been under way. These lines are written by the
+web server in the person's name.
 
 ## When something fails
 
 | What | What happens | Is an image lost? |
 |---|---|---|
-| **The sensor's cable is pulled**, before the exposure | The source ends or says nothing; after its time "Sensor not connected". Try again | No |
-| The same, while the image is read out | "Image not received. Do not expose again yet"; where the source offers it, it is asked again | Possible: it never left the sensor. It is logged |
-| **The driver crashes or hangs** | The sensor part is ended after 60 seconds without a sign; the helper and its store go on; Try again starts a new one | Only what the driver hadn't handed over |
+| **The sensor's cable is pulled**, before the exposure | Many sources always say "connected" and show the fault only in their own window. "Not connected" if the source says so, else its own reason. Try again | No |
+| The same, while the image is read out | [Held](#taking-x-rays): "Do not expose"; where the source can do it, **Ask for the image again** | Possible: it never left the sensor. It is logged |
+| **The driver crashes or hangs** | Before the enable the sensor part is [ended by itself](#the-pipe-to-the-sensor-part), after it only by a person's click. The helper and its store go on. Was it enabled, the series is [held](#taking-x-rays) | Possible: what the driver hadn't handed over. It is logged |
 | **Power goes off** | What was stored is there at the next start. A half-written file is set aside and logged | The one under way |
-| The helper is ended or crashes | It starts again at the next sign-in to Windows, or by a click in the Start menu; the page says "The helper isn't running" with the steps | No |
+| The helper is ended or crashes | It starts again at the next sign-in to Windows, or by a click in the Start menu; the page says "The helper isn't running" with the steps. The record it wrote before the enable tells it that an exposure may have been under way: a note for the audit trail, and "do not expose again" for that slot | Possible, from the exposure until "stored". What was stored is there |
 | **The web server or the network is away** | The running series goes on, images are stored. Nothing new starts | No |
 | The API is away | The same: the web server answers `not_filed`, the helper keeps the image | No |
 | The answer "filed" is lost | The image is sent again with the same key; the API answers with the document that is there | No, and not twice |
 | **The wrong patient was chosen** | Seen before the exposure: End, choose again. Seen after: move the images on the Imaging page, or with Retake they are at the side of the mount. Names stand on the start button, in the page and in the helper's window | No |
-| The person turns to another patient in the browser while the sensor is ready | The page asks; after 30 seconds the series ends. A late image goes to the unassigned ones | No |
+| The person turns to another patient in the browser while the sensor is ready | The page asks; after 30 seconds the series ends, as [the table](#taking-x-rays) says. A late image goes to the unassigned ones | Not by the helper: it disables only a source that says it is safe |
 | **Two computers, the same patient and mount** | Both may work. Each image is filed or refused by the API for its slot (`slot_taken`), never written over another | No |
 | Two browsers on one computer | The second is told that a series is running, and for how long. Not for whom, if it may not see that | No |
-| The Windows app uses the same sensor | "The sensor is in use by another program on this computer" | No |
-| The person is signed out in the middle | The series ends in the right order; what was taken before is filed or waits | No |
-| Disk full | No series starts; during a series "Do not expose again", as the image couldn't be stored | The one under way, if the source doesn't give it again |
+| The Windows app uses the same sensor | "The sensor is in use by another program on this computer", if the source says so or the Windows app holds the lock; some sources fail only at the exposure, with their own reason | No |
+| The person is signed out in the middle | The series ends, as [the table](#taking-x-rays) says; what was taken before is filed or waits | Not by the helper, as above |
+| Disk full | No series starts. During a series "Do not expose": the image stays in memory and the transfer open until there is room and a person presses **Try again**; while the web server is there, it can be given over from memory | Only if a person gives it up, or the computer goes off |
 | The computer's clock is wrong | The time of an image is corrected by the difference to the web server, if that is known; else it is marked | No |
 | Helper too old for the web server | No new series; images are still given over | No |
 | The computer breaks for good | What wasn't filed is gone with its disk. So the warning about waiting images matters | Yes, those |
@@ -350,14 +506,15 @@ image: the source ended without one, a broken transfer, a stop while an image ma
 | 1 | Protocol: messages, versions, what comes twice or too late | Every message there and back; broken and foreign ones refused | Linux |
 | 2 | States of a series and of an image, without any clock or network inside | Each line of [When something fails](#when-something-fails) is a test; long random orders of events never lose an image | Linux |
 | 3 | The locked store | Stopped at each step of writing; wrong key; full disk | Linux, with a stand-in for Windows' key; then Windows |
-| 4 | Pairing and connection; the meeting point in the web server, only in test builds | Wrong code, replayed answer, another server, silence | Linux |
-| 5 | The stand-in sensor: behaves well, or in every bad way that is known | The whole way from `start` to `filed` | Linux, and against the API's trial server |
-| 6 | The sensor part with TWAIN, 64 and 32 bit | With the TWAIN Working Group's [sample source](https://github.com/twain/twain-samples), which is free software (modified BSD) and has setups for both | GitHub's Windows computers |
+| 4 | Pairing and connection; the meeting point in the web server, only in test builds; the file it makes from the samples | Wrong code, replayed answer, another server, silence; the same samples give the same bytes | Linux |
+| 5 | The stand-in sensor part: speaks the [pipe](#the-pipe-to-the-sensor-part), behaves well, or in every bad way that is known | The whole way from `start` to `filed` | Linux, and against the API's trial server |
+| 6 | The sensor part with TWAIN, 64 and 32 bit | With a made-up TWAIN manager and source that have every bad habit above, one switch for each (on Linux too), translated from the Windows app's tests; then with the TWAIN Working Group's [sample source](https://github.com/twain/twain-samples), which is free software (modified BSD) and has setups for both | Linux, then GitHub's Windows computers |
 | 7 | Window, tray, setup, update | On clean Windows computers | GitHub's Windows computers |
 | 8 | **One real sensor**, with a test object | By the owner's word and hand. Never by us | A practice |
 
-Pieces 1 to 5 need neither Windows nor a sensor. **Pieces 1 to 6 answer spike 4**, and with piece 8 it is done ([obstacles.md](obstacles.md#spikes)). If piece 6 isn't solid, the
-Windows app's capture code is taken as a program of its own in the place of the sensor part; nothing else changes.
+Pieces 1 to 5 need neither Windows nor a sensor. **Pieces 1 to 6 answer spike 4**, and with piece 8 it is done ([obstacles.md](obstacles.md#spikes)). If piece
+6 isn't solid, the Windows app's capture code is taken as a program of its own in the place of the sensor part. It then has to learn the pipe and brings the
+.NET runtime: work of its own, not a switch.
 
 The sample source's setups are downloaded by the test run, checked against a known SHA-256, and are never part of this repository or a release.
 
@@ -368,8 +525,8 @@ The sample source's setups are downloaded by the test run, checked against a kno
 | | Question | Until then |
 |---|---|---|
 | 1 | Which publisher's signature is used for the helper? The Windows app has a way to sign; whether it can be used here is not checked | Test builds are unsigned and say so |
-| 2 | Can the sample source be installed and driven without a person on GitHub's computers? Its setups are ordinary Windows packages, so it should; not tried | Piece 6 begins with this. Otherwise a TWAIN manager of our own for tests |
-| 3 | How long does a source need from slot to slot? | Measured in piece 8. Over 5 seconds, sources that can stay ready are kept ready |
+| 2 | Can the sample source be installed and driven without a person on GitHub's computers? Its setups are ordinary Windows packages, so it should; not tried | The made-up manager and source are needed in any case: the sample source is a scanner that behaves. It comes on top |
+| 3 | How long does a source need from slot to slot? | Measured in piece 8. Over 5 seconds, a source that can stay ready is kept ready, if it took that through a capability of its own. The pipe gets a message for it then |
 | 4 | Is the window's preview enough to judge an image while the connection is away? | The page's image is the one to read from; the preview is only "it has arrived" |
 
 ## Related
