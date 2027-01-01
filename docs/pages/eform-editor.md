@@ -5,7 +5,7 @@
 The windows are `FrmEFormDefs` with `FrmEFormPicker` and `FrmEFormSetup`, `FrmEFormDefEdit` with `FrmEFormDef`, a window for each kind of field (`FrmEForm…Edit`), `FrmEFormFieldPicker`, `FrmEFormFieldChildren`,
 `FrmFont` and `FrmParagraph`. A *layout* is what the program calls an eForm def. An *eForm* is one that somebody fills ([eform-fill.md](eform-fill.md)).
 
-**Status.** 2027-01-01. Built are parts 1 to 3: [the list](#the-list), but for what waits there, and of [the editor](#the-editor) the look, the order and the layout's own properties, walked on the API's trial server with a field of each kind. What a field asks, its conditions, words and links are still changed in the Windows app. The rest is planned, and [what was open is decided](#decided). It goes the same ways as the [editor of sheets](sheet-editor.md) wherever the two have the same thing to do.
+**Status.** 2027-01-01. Built are parts 1 to 3, 5 and the languages of 8: [the list](#the-list), but for what waits there, and of [the editor](#the-editor) the look, the order, the layout's own properties, [conditions](#conditions) and [texts in other languages](#languages), walked on the API's trial server. What a field asks, its links and the rich text of labels are still changed in the Windows app. The rest is planned, and [what was open is decided](#decided). It goes the same ways as the [editor of sheets](sheet-editor.md) wherever the two have the same thing to do.
 
 ## How an eForm differs from a sheet
 
@@ -62,7 +62,7 @@ Left the form, as the page for filling draws it; at the right what is chosen, wh
 
 **How wide.** Three buttons: as on a wide screen (the layout's width), a tablet, a phone. The program tells one to pull its window for that.
 
-**Try it.** A switch: then the form can be filled as by a patient, and questions come and go by the answers. What is typed there belongs to nobody, is kept nowhere and is gone with the switch. Without it every field shows, also those
+**Try it.** A switch: then the form can be filled as by a patient, and questions come and go by the answers. What is typed there belongs to nobody, is kept nowhere and is gone with the switch. A condition that is changed meanwhile counts there at once, and the answers stay. Without it every field shows, also those
 that hang on an answer, each with a word about when it does.
 
 ### The layout's own properties
@@ -149,7 +149,8 @@ What hangs on what is the hardest to see in the old window. It names a parent by
 |---|---|
 | The parent | A check box, choices, a date (an age) or insurance with a label of its own; or **Patient is a minor**, which is no field |
 | The value | Checked or not; one or several of the choices, by what the patient reads; "under" or "over" and a number of years; None, New, Existing. For a minor nothing |
-| One, several, a page | The same box for what is chosen. Different ones stay empty until somebody sets them |
+| One, several, a page | The same box for what is chosen, and **Choose page** chooses all of one. Different ones stay until somebody sets one for all |
+| What can be a parent | Not the field itself, nor one that hangs on it, as that would go in a circle. Two with the same label can't be told apart: they aren't offered, and are named |
 | What shows it | At each field "shows when *Do you smoke?* is checked", and at the parent how many hang on it, with a way to each. Chosen, both are marked in the form |
 | A label is changed | What hangs on it goes along, and the page says how many. The program asks, but for insurance, and with No they always show. Here undo takes it back |
 | A parent is deleted | What hangs on it would always show. The page names it and offers to delete it too, or to take the condition away. Of one that is cut nothing is asked: what hangs on it is marked until it stands somewhere again |
@@ -175,10 +176,12 @@ Rich text as the program has it: bold, italic, underlined, color, background, si
 
 ### Languages
 
-The languages are those of the preference for patients. The chosen one shows in the form, and each field has the usual text and the other beside each other.
+The languages are those of the preference for patients. The chosen one shows in the form, and the chosen field has each of its texts with the usual one below it. One that the practice no longer has stays there as long as the form has texts in it.
 
 - Translated are labels, choices and the words of a medication list, a patient list and insurance. Conditions stay in English.
-- **What lacks a text** is marked, and counted at the language: "4 of 31 are missing". The patient reads the usual one there, as now.
+- **What lacks a text** is counted at the language, "4 of 31 are missing", with the way to the next one. The patient reads the usual one there, as now. Counted too is what has the usual words in both.
+- **Of a field with several texts** each is needed, as the patient would read nothing for an empty one: when one leaves it empty, it takes the usual words.
+- **Labels** count, and their rich text comes with part 6.
 - A choice that is added, moved or deleted goes along in every language. The server takes choices off the end only, so the page sends the texts of a language in the new order itself.
 - No text may have a `|`, as the program divides by it.
 
