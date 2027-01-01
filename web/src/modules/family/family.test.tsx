@@ -355,6 +355,35 @@ test("payor types: one is added beside the page, and one with the day of another
   ]);
 });
 
+test("a payor type opens by double click, and is deleted only after a question, as it was read (33)", async () => {
+  const first = { PayorTypeNum: 1, PatNum: 912, DateStart: "2019-04-02", SopCode: "EX002", Note: "" };
+  let all = [first];
+  others["GET /api/v1/payortypes"] = (say) => say(200, { Items: all });
+  others["GET /api/v1/payortypes/1"] = () =>
+    new Response(JSON.stringify(first), { headers: { "Content-Type": "application/json", ETag: '"one"' } });
+  others["DELETE /api/v1/payortypes/1"] = (say) => {
+    all = [];
+    return say(204);
+  };
+  const deleted = () => asked.filter(({ name }) => name.startsWith("DELETE"));
+  open("/patients/912/family");
+  const list = await card("Payor types");
+  fireEvent.doubleClick(await within(list).findByText("Self-pay"));
+  const ask = async (answer: string) => {
+    const button = await screen.findByRole("button", { name: "Delete" });
+    expect(screen.getByRole("complementary", { name: "Edit payor type" }).contains(button)).toBe(true);
+    fireEvent.click(button);
+    const question = await screen.findByRole("dialog");
+    fireEvent.click(within(question).getByRole("button", { name: answer }));
+  };
+  await ask("Cancel");
+  await pause();
+  expect(deleted()).toEqual([]);
+  await ask("Delete");
+  await waitFor(() => expect(within(list).queryByText("Self-pay")).toBeNull());
+  expect(deleted()[0]?.headers.get("If-Match")).toBe('"one"');
+});
+
 test("insurance that can't be read leaves the rest of the page as it is, and Retry reads it", async () => {
   let isAway = true;
   const item = {

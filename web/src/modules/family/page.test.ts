@@ -5,13 +5,14 @@ import type { Schemas } from "../../api/types";
 import { missingIn } from "../../app/rights";
 import type { Blocked } from "../../ui/Button";
 import { cardActions, elsewhere } from "./card-actions";
-import { coverageCards } from "./coverage";
+import { coverageCards, discountCard, pendingCards } from "./coverage";
 import { changeOf, noWayBack } from "./field-changes";
 import { divide, inTwo } from "./information";
 import { recallLines, referralLines, spokenInterval } from "./lines";
 import { type MemberActionName, memberActions, memberCards } from "./member-cards";
 import { patientRows } from "./patient-rows";
 import { checkPayorType, payorTypeRows, sameStart } from "./payor-types";
+import { webAddress } from "./program-links";
 import { familyOf, listsOf, person } from "./testing";
 
 const today = "2027-03-10";
@@ -289,4 +290,43 @@ test("another reason leaves an action where it is: a discount plan, no super fam
   const answer = familyOf();
   const ben = memberCards(answer, listsOf(), today).find((card) => card.PatNum === 913);
   expect(ben && names(memberActions(ben, answer, may, true)).at(-1)).toBe(`Delete: ${elsewhere}`);
+});
+
+test("insurance that waits, and a discount plan that has ended, are cards too; an empty row stays empty (1)", () => {
+  const waiting = { InsPendingNum: 4, PatNum: 912, PatNumSubscriber: 912, CarrierName: "Sample Insurance" };
+  const [pending] = pendingCards(familyOf({ InsPendings: [waiting] as NonNullable<Answer["InsPendings"]> }));
+  expect(pending).toMatchObject({ title: "Sample Insurance", about: "", marks: ["Pending"] });
+  expect(pendingCards(familyOf())).toEqual([]);
+
+  const sub = (DateTerm: string) =>
+    familyOf({
+      DiscountPlanSub: { DiscountSubNum: 1, DiscountPlanNum: 2, PatNum: 912, DateTerm },
+      DiscountPlan: { DiscountPlanNum: 2, Description: "Sample Discount" },
+    });
+  expect(discountCard(sub("2027-03-09"), listsOf(), today)[0]).toMatchObject({
+    title: "Sample Discount",
+    marks: ["Discount Plan", "Ended"],
+  });
+  expect(discountCard(sub("2027-03-10"), listsOf(), today)[0]?.marks).toEqual(["Discount Plan"]);
+  expect(discountCard(familyOf(), listsOf(), today)).toEqual([]);
+});
+
+test("patients come from another program when its messages say so", () => {
+  const sends = (ShowDemographics: "Show" | "ChangeAndAdd", IsEnabled = true) =>
+    listsOf({ HL7Defs: [{ HL7DefNum: 1, IsEnabled, ShowDemographics }] }).isElsewhere;
+  expect([sends("Show"), sends("ChangeAndAdd"), sends("Show", false), listsOf().isElsewhere]).toEqual([
+    true,
+    false,
+    false,
+    false,
+  ]);
+});
+
+test("a program link is a web address only when the number is all that it wants of the patient (16)", () => {
+  const address = (Path: string, ProgName = "") => webAddress({ ProgName, Path }, 912);
+  expect(address("https://example.com/p/[PatNum]")).toBe("https://example.com/p/912");
+  expect(address(" www.example.com ")).toBe("http://www.example.com");
+  expect(address("https://example.com/?name=[LName]")).toBeUndefined();
+  expect(address("C:\\made\\up.exe")).toBeUndefined();
+  expect(address("https://example.com", "SomeBridge")).toBeUndefined();
 });
