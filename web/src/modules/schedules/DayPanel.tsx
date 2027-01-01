@@ -18,6 +18,7 @@ import { ChoiceField, TextField } from "../../ui/Field";
 import { Mark } from "../../ui/Mark";
 import { Panel } from "../../ui/Panel";
 import { PickManyField } from "../../ui/PickField";
+import { Segments } from "../../ui/Segments";
 import { Failed, Loading, Locked, Nothing } from "../../ui/States";
 import { TimeField } from "../../ui/TimeField";
 import { ifRead } from "../../ui/wrong";
@@ -33,6 +34,7 @@ import {
   itemOf,
   spanText,
 } from "./blocks";
+import { DayGraph } from "./DayGraph";
 import { type People, usePeople } from "./people";
 import styles from "./Schedules.module.css";
 import { ClinicField, counted, opChoices } from "./ScopeFields";
@@ -49,12 +51,19 @@ interface DayProps {
   onClose: () => void;
 }
 
+type Shape = "list" | "graph";
+const shapes: readonly { value: Shape; text: string }[] = [
+  { value: "list", text: "List" },
+  { value: "graph", text: "Graph" },
+];
+
 export function DayPanel({ day: first, ...props }: DayProps) {
   const { people, error, refetch } = usePeople();
   const [day, setDay] = useState(first);
   const [ClinicNum, setClinicNum] = useState(props.ClinicNum);
   // What is looked for stays from day to day.
   const [typed, setTyped] = useState(props.looksFor ?? "");
+  const [shape, setShape] = useState<Shape>("list");
   const go = (next: Day) => {
     setDay(next);
     props.onDay?.(next);
@@ -65,6 +74,8 @@ export function DayPanel({ day: first, ...props }: DayProps) {
         key={`${day} ${ClinicNum}`}
         {...props}
         ClinicNum={people.clinicFor(ClinicNum)}
+        shape={shape}
+        onShape={setShape}
         typed={typed}
         onTyped={setTyped}
         onClinic={setClinicNum}
@@ -91,6 +102,8 @@ export function Trouble({ error, onRetry }: { error: unknown; onRetry: () => voi
 
 type LoadedProps = Omit<DayProps, "onDay" | "looksFor"> & {
   people: People;
+  shape: Shape;
+  onShape: (shape: Shape) => void;
   typed: string;
   onTyped: (typed: string) => void;
   onGo: (day: Day) => void;
@@ -141,7 +154,21 @@ interface EditProps extends LoadedProps {
 }
 
 function Edit(props: EditProps) {
-  const { day, ClinicNum, people, inputs, stored, typed, onTyped, onGo, onClinic, onSchedules, onClose } = props;
+  const {
+    day,
+    ClinicNum,
+    people,
+    inputs,
+    stored,
+    shape,
+    onShape,
+    typed,
+    onTyped,
+    onGo,
+    onClinic,
+    onSchedules,
+    onClose,
+  } = props;
   const memory = useQueryClient();
   const { missing } = useRights();
   const blocked = missing("Schedules");
@@ -226,9 +253,15 @@ function Edit(props: EditProps) {
     });
     if (isSure) form.set(Object.fromEntries(rows.map(([key]) => [key, null])));
   };
+  const saveDay = async () => {
+    const isSaved = await form.save();
+    // What is wrong stands at its entry, in the list.
+    if (!isSaved) onShape("list");
+    return isSaved;
+  };
   /** What was changed is saved first. If that is refused, the day stays. */
   const afterSave = async (next: () => void) => {
-    if (!form.isUnsaved || (await form.save())) next();
+    if (!form.isUnsaved || (await saveDay())) next();
   };
   return (
     <Panel
@@ -236,14 +269,14 @@ function Edit(props: EditProps) {
       message={form.trouble && <Bar kind="danger">{form.trouble}</Bar>}
       // It stays, as one goes on to the next day from here. A second save makes nothing twice.
       {...(mayEdit && {
-        onSave: async () => (await form.save()) && "stays",
+        onSave: async () => (await saveDay()) && "stays",
         isSaving: form.isSaving,
         isUnsaved: form.isUnsaved,
       })}
       buttons={
         <>
           <Days day={day} busy={form.isSaving} onGo={(next) => void afterSave(() => onGo(next))} />
-          {mayEdit && rows.length > 0 && (
+          {mayEdit && shape === "list" && rows.length > 0 && (
             <Button kind="danger" onPress={() => void removeShown()}>
               {rows.length === all.length ? "Delete all" : "Delete these"}
             </Button>
@@ -269,7 +302,8 @@ function Edit(props: EditProps) {
             onChange={(next) => void afterSave(() => onClinic(next))}
           />
         )}
-        {(all.length > 0 || typed) && (
+        <Segments label="How the day is shown" value={shape} segments={shapes} onChange={onShape} />
+        {shape === "list" && (all.length > 0 || typed) && (
           <TextField
             label="Search"
             type="search"
@@ -278,7 +312,10 @@ function Edit(props: EditProps) {
             onChange={onTyped}
           />
         )}
-        {rows.length === 0 ? (
+        {shape === "graph" ? (
+          // All of the day, whatever is looked for in the list.
+          <DayGraph day={day} blocks={all} names={names} />
+        ) : rows.length === 0 ? (
           <Nothing>{all.length === 0 ? "Nobody has hours on this day." : "Nothing has these words."}</Nothing>
         ) : (
           <ul className={styles.blocks} aria-label="Hours, notes and holidays">

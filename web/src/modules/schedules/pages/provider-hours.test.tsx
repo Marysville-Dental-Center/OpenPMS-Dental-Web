@@ -369,6 +369,37 @@ test("another clinic in the box of the day: this one is saved first, and what on
   expect((await screen.findByLabelText<HTMLInputElement>("Search")).value).toBe("must");
 });
 
+test("the day as a graph: with what isn't saved yet, by what one ticks, and a fault leads back to the list", async () => {
+  const { of } = open("/appointments/schedules?employees=11");
+  fireEvent.click(await cell(/January 12, 2027/));
+  const day = await dayPanel("Tuesday, January 12, 2027");
+  type(await day.findByLabelText("Stop of EXAM"), "6:30p");
+  fireEvent.click(day.getByRole("radio", { name: "Graph" }));
+  const lines = () =>
+    within(day.getByRole("list", { name: "Graph" }))
+      .getAllByRole("listitem")
+      .map((one) => `${one.querySelector("strong")?.textContent} ${one.querySelector(".only-read")?.textContent}`);
+  // By the stop time at first, the providers before the employees.
+  expect(lines()).toEqual([
+    "SAMP 8:00 AM to 5:00 PM",
+    "MUST 8:00 AM to 5:00 PM",
+    "EXAM 8:00 AM to 6:30 PM",
+    "Bo 7:30 AM to 4:00 PM",
+    "Fran 7:30 AM to 4:00 PM",
+  ]);
+  await expectNoAxeFaults();
+  fireEvent.click(day.getByLabelText("Providers"));
+  expect(lines()).toHaveLength(2);
+  fireEvent.click(day.getByLabelText("Providers"));
+  expect(day.queryByRole("button", { name: /^Delete/ })).toBeNull();
+  fireEvent.click(day.getByRole("radio", { name: "List" }));
+  type(await day.findByLabelText("Stop of EXAM"), "7a");
+  fireEvent.click(day.getByRole("radio", { name: "Graph" }));
+  press("Save", day);
+  await day.findByText("Stop time must be later than start time.");
+  expect(of("POST /schedules/SaveDay")).toHaveLength(0);
+});
+
 test("one person who is a provider and an employee: the day begins with what is theirs", async () => {
   const rows = {
     Providers: [

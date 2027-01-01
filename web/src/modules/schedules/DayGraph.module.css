@@ -1,0 +1,90 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.all {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Room at both ends for half an hour's name. */
+.graph {
+  padding: 0 var(--space-4);
+}
+
+.hours {
+  position: relative;
+  height: 1.5rem;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.hours span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.graph ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.note {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.track {
+  position: relative;
+  height: 1.5rem;
+  overflow: hidden;
+  background: var(--surface-subtle);
+}
+
+.line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-inline-start: 1px solid var(--stroke);
+}
+
+.bar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  overflow: hidden;
+  padding-inline: var(--space-1);
+  border-inline-start: 4px solid;
+  background: var(--accent-subtle);
+  color: var(--text);
+  font-size: var(--text-small);
+  line-height: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What time it is, in the middle of the day's work. */
+.now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-inline-start: 2px solid var(--danger);
+}

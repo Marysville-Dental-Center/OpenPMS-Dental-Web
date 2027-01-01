@@ -34,6 +34,7 @@ Opened by a double click on a day, or from the book's side column. One clinic mu
 | Holiday | One a day, for the practice or for a clinic, never both | `FormScheduleDayEdit:553–571`, `FormScheduleEdit:155–168` |
 | Delete | The rows selected; with none selected, all of the day, after a question | `FormScheduleDayEdit:598–641` |
 | Search | By any word in the rows | `FormScheduleDayEdit:276–287` |
+| Graph | A line for each provider and each employee with their hours from 4:00 AM to 7:00 PM, and the notes and the holiday; filter, sort and both hours can be chosen; what time it is now | `GraphScheduleDay` |
 | Day before, day after, another clinic | Saves this one first; what one looks for stays | `FormScheduleDayEdit:574–595` |
 | Save | The whole day at once. If it is refused, the window keeps what it shows | `FormScheduleDayEdit:645–679` |
 
@@ -82,6 +83,9 @@ holiday. Today says so by its word.
 
 **One day.** The whole day is one save, with its version. When somebody else has changed it meanwhile, theirs is taken over beside one's own, block by block, and nothing of theirs is deleted. After a save
 the numbers of what was new are known, so a second save makes nothing twice. The calendar and the appointment book read the day again at once.
+
+**Graph** beside **List** draws the day as it is typed, also what isn't saved yet: who works along the hours, and today a line for now. Filter, Sort and the hours stay from day to day. It is to look at; a day is
+changed in the list, and a save that is refused leads back there.
 
 **Before something is copied** the page counts from what the calendar shows: how many entries will be made on how many days, how many are there already and go, for whom nothing is copied so that they only lose, and
 which holidays stay. The same stands in the question, whose first button is Cancel. It also says how many of the people chosen have nothing to copy and nothing to lose. What the question has said isn't asked again by the server; an overlap is. Without the notes of the practice a
