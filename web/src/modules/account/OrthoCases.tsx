@@ -73,7 +73,11 @@ export function OrthoCases({
       foot="One case is active at a time. Make Active does this for the selected case; Add Ortho Case is open once no case is active."
       none={
         rows.length === 0 &&
-        (answer.IsFamily ? "They show for one patient, not for the whole family." : "No ortho case yet.")
+        (answer.IsFamily
+          ? "They show for one patient, not for the whole family."
+          : answer.Ortho?.OrthoCases?.length
+            ? "No active ortho case. The others are hidden."
+            : "No ortho case yet.")
       }
     >
       <List>
