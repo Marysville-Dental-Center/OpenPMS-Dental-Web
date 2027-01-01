@@ -287,7 +287,8 @@ export function summaryOf(facts: readonly Fact[]): Summary {
   );
   const alerts = fields.flatMap(([field, all]) => {
     if (field === "Allergies") {
-      const names = all.slice(1).map(({ name }) => name);
+      // As in the patient's header: what was typed stands with it, and is all there is to read of one that is called "Other".
+      const names = all.slice(1).map(({ name, value }) => (value.trim() ? `${name} (${value.trim()})` : name));
       return names.length > 0 ? [{ name: "", text: `${all[0]?.name ?? field}: ${names.join(", ")}` }] : [];
     }
     return all.filter(({ isAlert, value }) => isAlert && value).map(({ name, value }) => ({ name, text: value }));

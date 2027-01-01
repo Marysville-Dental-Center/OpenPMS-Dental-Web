@@ -307,6 +307,9 @@ test("in short: what one must not overlook, then how much else there is; never m
     rest: ["Insurance Sample PPO", "Problems 1", "Service Notes"],
   });
   expect(summaryOf(facts("Med Urgent", { value: "", isAlert: true }))).toEqual({ alerts: [], rest: [] });
+  // "Other" alone would say nothing.
+  const own = facts("Allergies", {}, { name: "Other", value: " Kiwi, the green one " }, { name: "Pollen", value: " " });
+  expect(summaryOf(own).alerts).toEqual([{ name: "", text: "Allergies: Other (Kiwi, the green one), Pollen" }]);
 });
 
 test("a priority goes to each plan with its own procedures, and a lab fee is marked with its procedure", () => {
