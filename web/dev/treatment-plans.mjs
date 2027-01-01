@@ -60,7 +60,7 @@ const users = staff.map(({ UserName, FName, LName, Title }, index) => ({
   IsHidden: false,
 }));
 
-const lists = {
+export const treatmentPlanLists = {
   Carriers: [
     { CarrierNum: 41, CarrierName: "Sample Insurance" },
     { CarrierNum: 42, CarrierName: "Example Mutual" },
@@ -793,17 +793,6 @@ export function treatmentPlanAnswers(patients, refuse) {
     Document: one.DocNum && { DocNum: one.DocNum, Description: "Treatment Plan, 2 pages", IsFileThere: true },
   });
   return [
-    [
-      /^GET \/api\/v1\/referencedata$/,
-      (_, query) => ({
-        Items: (query.get("Lists")?.split(",") ?? Object.keys(lists)).map((Name) => ({
-          Name,
-          Version: "made up",
-          Rows: lists[Name] ?? [],
-        })),
-        ServerDateTime: new Date().toISOString(),
-      }),
-    ],
     [
       /^GET \/api\/v1\/treatplanmodules\/(\d+)$/,
       (session, query, number) => {

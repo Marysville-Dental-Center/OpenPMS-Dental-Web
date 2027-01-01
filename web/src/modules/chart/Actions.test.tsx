@@ -1,0 +1,320 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What is done with rows of the progress notes, through the page, against a made-up server.
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import type { Schemas } from "../../api/types";
+import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+import { codes, makeChart, PatNum, procedure } from "./testing";
+import { closeChart, openChart, TestServer } from "./testServer";
+
+giveSizes();
+
+const everyRight = [
+  "ProcedureNoteFull",
+  "ProcedureNoteUser",
+  "ProcCompleteNote",
+  "ProcCompleteEdit",
+  "ProcCompleteStatusEdit",
+  "ProcComplCreate",
+  "ProcExistingEdit",
+  "ProcDelete",
+  "GroupNoteEditSigned",
+  "ChartViewsEdit",
+];
+const grants = (...but: string[]) =>
+  everyRight
+    .filter((one) => !but.includes(one))
+    .map((PermType) => ({ PermType }) as Partial<Schemas["AuthPermission"]>);
+
+const note = (ProcNoteNum: number, Note: string) => ({
+  ProcNoteNum,
+  EntryDateTime: "2026-05-04T10:00:00",
+  UserNum: 1,
+  Note,
+});
+const done = procedure(codes.filling, "C", { ToothNum: "3", Surf: "MO" }, { ObjectNum: 11 });
+const planned = procedure(codes.crown, "TP", { ToothNum: "14", ETag: '"p12"' }, { ObjectNum: 12 });
+const other = procedure(codes.cleaning, "TP", { ETag: '"p13"' }, { ObjectNum: 13 });
+const group = procedure(
+  codes.group,
+  "EC",
+  { GroupProcNums: [11], Notes: [note(501, "One visit")] },
+  { ObjectNum: 14, Date: "2026-05-05" },
+);
+const groupWindow = (more = {}) => ({
+  ProcNum: 14,
+  PatNum,
+  ProcNums: [11],
+  ProcDate: "2026-05-05",
+  ProvNum: 1,
+  IsLocked: false,
+  Note: "One visit",
+  ProcNoteNum: 501,
+  UserNum: 1,
+  EntryDateTime: "2026-05-05T10:00:00",
+  IsSigned: false,
+  IsSigned2: false,
+  ETag: '"g1"',
+  ProcStatus: "EC",
+  DateEntryC: "2026-05-05",
+  Procedures: [{ ProcNum: 11, ProcStatus: "C" }],
+  ...more,
+});
+const readNote = "GET /procedurelogs/14/GroupNote";
+const saveNote = "POST /procedurelogs/14/Note";
+const savedNote = { body: { Saved: true, ProcNote: null } };
+
+let server: TestServer;
+beforeEach(() => {
+  server = new TestServer();
+  server.permissions = grants();
+  server.chart = makeChart({ ProgressNotes: [done, planned, other, group] });
+  server.answer(readNote, { body: groupWindow() });
+});
+afterEach(closeChart);
+
+const list = () => screen.getByRole("treegrid", { name: "Progress Notes" });
+const cell = (text: string) => within(list()).getByText(text);
+const mark = (text: string, more = {}) =>
+  fireEvent.pointerDown(cell(text), { pointerType: "mouse", button: 0, ...more });
+const press = (name: string | RegExp, place: HTMLElement = document.body) =>
+  fireEvent.click(within(place).getByRole("button", { name }));
+const choose = (row: string, entry: string) => {
+  fireEvent.contextMenu(cell(row));
+  fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: entry }));
+};
+const bar = () => screen.getByRole("region", { name: "Selected rows" });
+const panel = (name: string) => screen.findByRole("complementary", { name });
+const bodies = () => server.saves.map(({ body }) => body);
+const asks = (code: string, text = "") =>
+  server.refuse("question", {
+    question: {
+      code,
+      text,
+      choices: [
+        { value: "Yes", label: "Yes" },
+        { value: "No", label: "No" },
+      ],
+    },
+  });
+
+// ---- Statuses, deleting, Edit All ------------------------------------------------------------------------------------------------------
+
+test("Set Complete goes for all marked rows in one request, by their versions", async () => {
+  server.answer("POST /procedurelogs/ChangeStatus", { body: { Items: [{}, {}], Warnings: ["No claim yet."] } });
+  await openChart(server);
+  mark("Treatment 2");
+  mark("Treatment 5", { ctrlKey: true });
+  press("Set Complete", bar());
+  expect(await screen.findByText("Set Complete: 2 procedures. No claim yet.")).toBeTruthy();
+  expect(bodies()[0]).toMatchObject({
+    ProcNums: [12, 13],
+    ProcStatus: "C",
+    Source: "Chart",
+    ETags: { "12": '"p12"', "13": '"p13"' },
+  });
+});
+
+test("a missing right stands in the menu with its name, and nothing is sent", async () => {
+  server.permissions = grants("ProcDelete");
+  await openChart(server);
+  const entry = () => within(screen.getByRole("menu")).getByRole("menuitem", { name: /^Delete/ });
+  await waitFor(() => {
+    fireEvent.contextMenu(cell("Treatment 2"));
+    expect(entry().textContent).toContain("You need the permission");
+  });
+  fireEvent.click(entry());
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(server.saves).toEqual([]);
+});
+
+test("deleting asks first, and says what stayed for which reason", async () => {
+  server.answer("POST /procedurelogs/Remove", {
+    body: { Deleted: [12], Skipped: [{ ProcNum: 13, Reason: "Payments", Detail: "" }], AptNumsDeleted: [] },
+  });
+  await openChart(server);
+  mark("Treatment 2");
+  mark("Treatment 5", { ctrlKey: true });
+  press("Delete", bar());
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.textContent).toContain("Delete the 2 selected items?");
+  press("Cancel", dialog);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(server.saves).toEqual([]);
+  press("Delete", bar());
+  press("Delete", await screen.findByRole("dialog"));
+  expect(await screen.findByText("1 item deleted. 1 skipped: has payments.")).toBeTruthy();
+});
+
+test("Edit All sends only what is changed, and the answer to a question goes along", async () => {
+  server.lists = {
+    Providers: [
+      { ProvNum: 1, Abbr: "DOC1", ItemOrder: 0, IsHidden: false },
+      { ProvNum: 2, Abbr: "HYG1", ItemOrder: 1, IsHidden: false },
+    ],
+  };
+  server.answer("POST /procedurelogs/EditAll", asks("provider_fee", "Change the fees too?"), {
+    body: { Items: [{}], Warnings: [] },
+  });
+  await openChart(server);
+  choose("Treatment 2", "Edit All");
+  const edit = await panel("Edit All Procs");
+  await expectNoAxeFaults(edit);
+  const provider = within(edit).getByRole("combobox", { name: "Provider" }) as HTMLSelectElement;
+  const at = [...provider.options].findIndex((one) => one.text === "HYG1");
+  fireEvent.change(provider, { target: { value: String(at) } });
+  press("Save", edit);
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.textContent).toContain("Change the fees too?");
+  press("Yes", dialog);
+  await screen.findByText("Changed: 1 procedure.");
+  expect(bodies()[0]).toMatchObject({ ProcNums: [12], ProvNum: 2, Source: "EditAll" });
+  expect(bodies()[0]).not.toHaveProperty("ProcDate");
+  expect(bodies()[1]).toMatchObject({ Answers: { provider_fee: "Yes" } });
+});
+
+// ---- Notes -----------------------------------------------------------------------------------------------------------------------------
+
+const field = (place: HTMLElement) => within(place).getByRole("textbox", { name: "Notes" }) as HTMLTextAreaElement;
+const type = (place: HTMLElement, value: string) => fireEvent.change(field(place), { target: { value } });
+const openNote = async () => {
+  await openChart(server);
+  fireEvent.doubleClick(cell("Group Note"));
+  await screen.findByText("Procedures");
+  return panel("Group Note");
+};
+
+test("a group note is typed in its row: Ctrl and Enter save it with the version it began from", async () => {
+  server.answer(saveNote, savedNote);
+  await openChart(server);
+  const row = cell("Group Note").closest<HTMLElement>("[role=row]");
+  const opens = row?.querySelector("[data-opens]");
+  if (!opens) throw new Error("the row doesn't open");
+  fireEvent.click(opens);
+  await within(list()).findByRole("textbox", { name: "Notes" });
+  type(list(), "One visit, and more");
+  expect(screen.getByText("1 draft not saved")).toBeTruthy();
+  await expectNoAxeFaults();
+  fireEvent.keyDown(field(list()), { key: "Enter", ctrlKey: true });
+  await screen.findByText("Note: saved.");
+  expect(bodies()).toEqual([{ Note: "One visit, and more", ProcNoteNumSeen: 501 }]);
+  expect(server.saves[0]?.headers.get("Idempotency-Key")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByText("1 draft not saved")).toBeNull());
+  type(list(), "Another");
+  fireEvent.keyDown(field(list()), { key: "Escape" });
+  expect(screen.queryByText("1 draft not saved")).toBeNull();
+  expect(server.saves).toHaveLength(1);
+});
+
+test("a draft outlives its panel, and is the same one in the row", async () => {
+  const open = await openNote();
+  await expectNoAxeFaults(open);
+  type(open, "One visit, and more");
+  expect(within(open).getByText("Unsaved")).toBeTruthy();
+  press("Close", open);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(screen.getByText("1 draft not saved")).toBeTruthy();
+  fireEvent.doubleClick(cell("Group Note"));
+  await screen.findByText("Unsaved");
+  const again = await panel("Group Note");
+  expect(field(again).value).toBe("One visit, and more");
+});
+
+test("when somebody else has saved meanwhile, one sees both and the joined note", async () => {
+  server.answer(saveNote, asks("note_merge"), savedNote);
+  const open = await openNote();
+  type(open, "One visit\nMine");
+  server.answer(readNote, { body: groupWindow({ Note: "One visit\r\nTheirs", ProcNoteNum: 502, UserNum: 2 }) });
+  press("Save Notes", open);
+  const merge = await panel("Procedure Note Merge");
+  await expectNoAxeFaults(merge);
+  const merged = `One visit\nTheirs\n${"-".repeat(54)}\nMine`;
+  expect((within(merge).getByRole("textbox", { name: "Merged note" }) as HTMLTextAreaElement).value).toBe(merged);
+  press("Save Merged", merge);
+  await screen.findByText("Note: saved.");
+  expect(bodies()[1]).toEqual({
+    Note: "One visit\nMine",
+    ProcNoteNumSeen: 501,
+    MergeChoice: "SaveMerged",
+    ProcNoteNumMerged: 502,
+    NoteMerged: merged,
+  });
+  // The note is there again, without a draft.
+  await panel("Group Note");
+  expect(screen.queryByText("1 draft not saved")).toBeNull();
+});
+
+test("another user's signature goes only when one says so", async () => {
+  server.answer(saveNote, asks("signature_cleared"), savedNote);
+  const open = await openNote();
+  type(open, "Changed");
+  press("Save Notes", open);
+  press("Go back", await screen.findByRole("dialog"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(server.saves).toHaveLength(1);
+  expect(screen.getByText("1 draft not saved")).toBeTruthy();
+});
+
+test("without an answer the draft stays and says so; it isn't sent again by itself", async () => {
+  server.answer(saveNote, "lost");
+  const open = await openNote();
+  type(open, "Changed");
+  press("Save Notes", open);
+  expect(await within(open).findByText("Maybe saved")).toBeTruthy();
+  expect(server.saves).toHaveLength(1);
+});
+
+test("a locked note is only added to", async () => {
+  server.answer(readNote, { body: groupWindow({ IsLocked: true }) });
+  server.answer(saveNote, savedNote);
+  const open = await openNote();
+  const addition = await within(open).findByRole("textbox", { name: "Appended Note" });
+  expect(within(open).queryByRole("textbox", { name: "Notes" })).toBeNull();
+  fireEvent.change(addition, { target: { value: "Called, no pain." } });
+  press("Save", open);
+  await screen.findByText("Addition: saved.");
+  expect(bodies()).toEqual([{ Note: "Called, no pain.", AppendNote: true, ProcNoteNumSeen: 501 }]);
+});
+
+test("a new group note is for the marked procedures", async () => {
+  server.answer("POST /procedurelogs/GroupNote", { status: 201, body: groupWindow() });
+  await openChart(server);
+  mark("Filling");
+  mark("Treatment 2", { ctrlKey: true });
+  press("Group Note", bar());
+  const open = await panel("Group Note");
+  type(open, "Both in one visit");
+  press("Save", open);
+  await screen.findByText("Group note: saved.");
+  expect(bodies()).toEqual([
+    { PatNum, ProcNums: [12, 11], ProcNumsAtOpen: [12, 11], Note: "Both in one visit", ProcNumsJoined: [] },
+  ]);
+});
+
+test("Sign Note says which will be signed and why others aren't", async () => {
+  await openChart(server);
+  mark("Group Note");
+  press("Sign Note...", bar());
+  const sign = await panel("Sign Note");
+  await waitFor(() => expect(sign.textContent).toContain("Will be signed"));
+  expect(sign.textContent).toContain("Has no note");
+  await expectNoAxeFaults(sign);
+});
+
+// ---- Views -----------------------------------------------------------------------------------------------------------------------------
+
+test("a new chart view begins with what shows, and is saved as a whole", async () => {
+  server.answer("POST /chartviews/Save", { body: { ChartViewNum: 77 } });
+  await openChart(server);
+  press("More for the progress notes");
+  fireEvent.click(screen.getByRole("menuitem", { name: "Edit Chart Views..." }));
+  press("Add", await panel("Chart Views"));
+  const edit = await panel("Chart View Edit");
+  await expectNoAxeFaults(edit);
+  press("Save", edit);
+  expect(server.saves).toEqual([]);
+  fireEvent.change(within(edit).getByRole("textbox", { name: "Description" }), { target: { value: "Mine" } });
+  press("Save", edit);
+  await waitFor(() => expect(server.saves).toHaveLength(1));
+  expect(bodies()[0]).toMatchObject({ Description: "Mine", IsAudit: false, DatesShowing: "All" });
+});

@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The list of the progress notes: its rows in the practice's colors, and what can be done with them.
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
+import { readableInk, token } from "../../ui/colors";
+import type { Column } from "../../ui/grid/arrange";
+import { Grid, type GridHandle } from "../../ui/grid/Grid";
+import type { Key } from "../../ui/grid/select";
+import type { MenuEntries } from "../../ui/Menu";
+import { withProcedures } from "./marking";
+import { black, type Line } from "./rows";
+import { emptyText } from "./showing";
+
+const rowKey = (line: Line) => line.key;
+
+/** A procedure is written in the color of its status. Anything else has its color at the edge. */
+const lookOf = ({ row, ink = black }: Line) => {
+  if (!row.Procedure) return { strip: ink === black ? token("--dot-quiet") : ink };
+  return ink === black ? undefined : { ink: readableInk(ink) };
+};
+
+/** Room for the arrow that opens a group note. */
+const withRoom = ([first, ...rest]: readonly Column<Line>[]): readonly Column<Line>[] =>
+  first ? [{ ...first, width: first.width + 34 }, ...rest] : [];
+
+export function Notes({
+  lines,
+  columns,
+  showsNotes,
+  typed,
+  isAudit,
+  marked,
+  onMark,
+  onOpen,
+  menu,
+  actions,
+  details,
+  name,
+  isSearched,
+  hasNothing,
+}: {
+  lines: readonly Line[];
+  columns: readonly Column<Line>[];
+  showsNotes: boolean;
+  /** The group notes that are open in their rows: what they say stands in the field. */
+  typed: ReadonlySet<number>;
+  isAudit: boolean;
+  marked: ReadonlySet<Key>;
+  onMark: (marked: ReadonlySet<Key>) => void;
+  onOpen: (line: Line) => void;
+  menu: (lines: readonly Line[]) => MenuEntries;
+  actions: (lines: readonly Line[]) => ReactNode;
+  /** What opens below a row: the field of a group note. */
+  details: (line: Line) => (() => ReactNode) | undefined;
+  /** Another one is another list, which begins at its end again. */
+  name: string;
+  isSearched: boolean;
+  /** There is no entry at all, whatever the boxes say. */
+  hasNothing: boolean;
+}) {
+  const byKey = useMemo(() => new Map(lines.map((line) => [line.key, line])), [lines]);
+  const noteOf = useCallback(
+    ({ row, note }: Line) => (typed.has(row.ObjectNum) ? undefined : note || undefined),
+    [typed],
+  );
+  const wider = useMemo(() => withRoom(columns), [columns]);
+  const list = useRef<GridHandle>(null);
+  const shownName = useRef(name);
+  useEffect(() => {
+    if (shownName.current === name) return;
+    shownName.current = name;
+    list.current?.toEnd();
+  }, [name]);
+  return (
+    <Grid
+      handle={list}
+      label="Progress Notes"
+      rows={lines}
+      columns={wider}
+      rowKey={rowKey}
+      rowLook={lookOf}
+      {...(showsNotes && { note: noteOf })}
+      selection="many"
+      selected={marked}
+      onSelect={(next) => onMark(withProcedures(next, byKey, isAudit))}
+      onOpen={onOpen}
+      menu={menu}
+      actions={actions}
+      details={details}
+      keepsOrder
+      startsAtEnd
+      startsCompact
+      empty={emptyText(hasNothing, isSearched)}
+    />
+  );
+}

@@ -2,7 +2,10 @@
 
 **What this is.** The plan of one place, `chart` in [judged-pages.tsv](../inventory/judged-pages.tsv), with its two parts `progress-notes` and `tooth-chart`: what
 the window of the Windows app shows, checks, asks and saves; the operations; the page; where each old function goes. Steps 1 to 3 of
-[the order of work](../plan.md#working-in-parallel). Nothing of it is built.
+[the order of work](../plan.md#working-in-parallel).
+
+**Status.** 2027-01-01. In `web/src/modules/chart`: the page to look at, entering treatment, and the progress notes with what is done with them. Missing and primary
+teeth, movements, drawing, planned appointments and signing come next. [What there is](#what-is-built).
 
 **Read from** the Windows app at `08423b3832` and the API's specification at `3e7ade59`. Names like `FillProgNotes` are methods of `ControlChart`
 (`OpenPmsDental/Main Modules/ControlChart.cs` and its parts `ControlChart.*.cs`), unless another class is named. What was not read: [the end](#what-was-not-read).
@@ -18,8 +21,9 @@ the window of the Windows app shows, checks, asks and saves; the operations; the
 7. [Operations](#operations)
 8. [The page](#the-page)
 9. [Where each old function went](#where-each-old-function-went)
-10. [Decided](#decided)
-11. [What was not read](#what-was-not-read)
+10. [What is built](#what-is-built)
+11. [Decided](#decided)
+12. [What was not read](#what-was-not-read)
 
 ## What it is for
 
@@ -614,44 +618,43 @@ Address `/patients/{PatNum}/chart`. `/chart/teeth` is the same page with the too
 
 ```text
 +--------------------------------------------------------------------------------------------+
-| patient bar (shared): name, age, picture, alerts, popups                                   |
-| [Print v] [New Rx] [Lab Case] [Perio Chart] [Consent v] [Exam Sheet] [Commlog] [...]       |
-+-------------------------------+------------------------------------------------------------+
-| TOOTH CHART        [Large][..]| Enter Treatment | Missing/Primary | Movements |            |
-|                               | Planned (2) | Show | Draw | Ortho                          |
-|                               |  Status  (o)TreatPlan ( )Complete ( )ExstCurProv ...       |
-|                               |  [ type: 3 mo comp            ]  3 MO Comp. TreatPlan      |
-|  <----- date slider ----> day |  M O/I D B/F L B5 L5   Date  Priority  Dx  Prognosis       |
-|  text below                   |  categories | buttons of the category     [Procedure List] |
-+-------------------------------+------------------------------------------------------------+
-| TREATMENT NOTE                | PROGRESS NOTES  | TREATMENT PLANS                          |
-| ............................. | [F1 All][F2 Tx][F3 ..] [boxes v] [dates v] [search    ]    |
-+-------------------------------+ marked rows: [Set Complete][Group Note][Sign][Edit All][..]|
-| PATIENT INFO                  | Date  Th Surf Dx Description  Stat Prov Amount Code Signed |
-| Age, insurance, medical ...   |   note of the row ...................................      |
-|                               |   ...                                                      |
-+-------------------------------+------------------------------------------------------------+
+| the patient's header (shared) with its tabs                                                |
+| Chart                                                      [New Rx] [Perio Chart] [...]    |
++--------------------------+--------------------------------------------+--------------------+
+| TOOTH CHART [Large][...] | Enter Treatment | Missing/Primary | ...     | TREATMENT NOTE     |
+|                          | [ 12 do fil                     ] [Enter]  | .................  |
+|                          | Tooth 12, DO: Sample filling, TreatPlan    +--------------------+
+|  <---- date slider --->  | TreatPlan | Complete | ExstCurProv | ...   | PATIENT INFO       |
+|  text below  [Tooth 12 x]| M O D B L B5 L5   Date  Dx  Prognosis  Pr. | alerts first, then |
+|                          | categories | their buttons [Procedure List]| [Show all]         |
++--------------------------+--------------------------------------------+--------------------+
+| Progress Notes | Treatment Plans    F1 Everything | F2 ...   [dates v] [boxes v] [search]  |
+| Date  Th Surf Dx Description                              Stat Prov Amount Code User Signed |
+|   ...                                                                                      |
+|            ( 2 selected  [Set Complete] [Group Note] [Sign Note] [Edit All] [Delete] ... )  |
++--------------------------------------------------------------------------------------------+
 | Pictures: All | BW | Pano ...                                                       [^]    |
 +--------------------------------------------------------------------------------------------+
 ```
 
-- **The same places as before**, so that one finds everything. The line between left and right and the one above the strip can be dragged; kept for the person (C5).
-- **Filters stand above the list**, no longer only in a tab: views as buttons with their key, boxes and dates as menus, the search. The tab Show stays as the way to
-  all of it at once, as staff know it, and to edit views. The chosen view and dates are in the address (numbers only), the search is not.
+- **Teeth above, notes below.** Scrolled down, the notes have the whole page. A panel beside the page doesn't move what one reads in them.
+- **Filters stand above the list** and no longer in a tab: the views with their keys, dates and boxes as menus, the search. **Several at once...** in the menu of the
+  boxes opens all of it in a panel, also the dates from and to. The chosen view and dates are in the address (numbers only), the search is not.
 - **Treatment Plans** is a switch above the list, in place of a box in Enter Treatment. Where "Is TP View" is off for a view it isn't shown.
-- **A bar above the list** appears with the first marked row: what can be done with all of them. What fits only some is grey and says why. The same is in the
-  right-click and `...` menu of a row.
-- **The list is the shared grid** (`ui/grid`): note below the row, colors of the practice, hidden and moved columns; drawn only where it is seen, so there are no
-  pages of 500. It opens at its newest end. Older rows come in above without moving what one reads; until then a line at the top says so.
-- **Group notes are typed in place** in a text field that lies over the note of its row; a draft stays while one is signed in, also with another patient
-  ([ui.md](../ui.md#the-chart)). A bar says how many drafts there are, each a link.
+- **A bar at the foot of the list** comes with the second marked row: what can be done with all of them. What fits only some is grey and says why; what takes a
+  permission that one hasn't stands under `...` with its name. The same is in the right-click and `...` menu of a row.
+- **The list is the shared grid** (`ui/grid`): note below the row, procedures in the color of their status, anything else with its color at the edge; drawn only where it
+  is seen, so there are no pages of 500. It keeps its order and opens at its newest end. Older rows come in above without moving what one reads; until then a line
+  above it says so.
+- **Group notes are typed in place:** the arrow of the row opens its text as a field. A double click opens the panel, with day, provider and procedures. Both work on the
+  same draft, which stays while one is signed in, also with another patient ([ui.md](../ui.md#the-chart)). Above the list stands how many drafts there are.
 
 ### Panels, dialogs, in place
 
 | Form | What |
 |---|---|
-| **Side panel**, one at a time, with **Open as page** where a page exists | Procedure (also a new one that lacks something), Group Note, Edit All, Sign Notes, Chart View, Appointment (planned), Commlog, Lab Case, Treatment plan with its procedures, Group of visits |
-| **Dialog** | Another code fits better; Set Complete with adjustments; Delete; another user's signature goes; two people wrote (Mine, Theirs, Merged); the reminder of preauthorizations; planned appointment before leaving |
+| **Side panel**, one at a time, with **Open as page** where a page exists | Procedure (also a new one that lacks something), Group Note, two people in one note (Theirs, Mine, Merged), Edit All, Sign Notes, Chart Views, Appointment (planned), Commlog, Lab Case, Treatment plan with its procedures, Group of visits |
+| **Dialog** | Another code fits better; Set Complete with adjustments; Delete; another user's signature goes; the reminder of preauthorizations; planned appointment before leaving |
 | **In place** | Append under a locked note; dates; boxes; priority of marked procedures; treatment note; texts on the tooth chart |
 | **A bar that goes by itself** | "Entered: 2 procedures", "3 deleted, 1 skipped: completed" with the rows named. Several refusals are one bar, not one box each |
 
@@ -664,9 +667,11 @@ again with the answers. A dialog never opens another: answers are collected and 
 ### Entering by typing
 
 One line in Enter Treatment, in place of Type Proc Code: `3 mo comp`, Enter. Read from left to right: status (`tp`, `c`, `ec`, `eo`, `r`, `cn`) if given; teeth (`3`,
-`3,4`, `2-5`, `a`), quadrant, arch; surfaces as the buttons write them; then a code, or the beginning of a button's or code's name. What was understood stands beside
-it while one types; if several fit, they are offered below. Nothing typed for the teeth: the selected ones are taken. A button's name is sent as a
+`3,4`, `2-5`, `a`), quadrant, arch; surfaces as the buttons write them; then a code, or the beginning of a button's or code's name. What was understood stands below
+it while one types, and the teeth it names are marked in the tooth chart; if several fit, they are offered, and the arrow key goes there. Nothing typed for the teeth: the selected ones are taken. A button's name is sent as a
 click on that button, a code with its teeth and surfaces (C1).
+
+A comma with a space goes on to the next tooth, so that each can have its own surfaces: `11 b, 12, 13 mo fil`. `3,4` without a space are two teeth for one thing.
 
 ### Tablet
 
@@ -769,18 +774,18 @@ click on that button, a code with its teeth and surfaces (C1).
 | In the Windows app | In the web app |
 |---|---|
 | Chart views, F1 to F12 | Buttons above the list, the same keys |
-| Add, double click to edit, Up, Down | Menu of the views: New, Edit, drag to order |
-| All boxes, All, None | Menu **Show**, with the same names and the same rules between them |
+| Add, double click to edit, Up, Down | `...` above the list, **Edit Chart Views...**: a panel with the same |
+| All boxes, All, None | Menu **Boxes**, with the same names and the same rules between them; all at once in a panel |
 | Dates with `...` | Menu **Dates** |
 | Search and its X | Field above the list |
-| "Custom View" | The view's button loses its mark and a **Save as view** appears |
+| "Custom View" | No view is marked, and a mark says it. A new view begins with the boxes that show |
 | Pages of 500 | Left out: the list is one |
-| Click on a column head | The same. Without a sort the order of the day |
+| Click on a column head | Left out: the list keeps the order of the days |
 | Click on a group note's first line marks its procedures | The same |
-| Click or double click into a group note; Enter, F2 | Click or Enter. F2 is the second view |
+| Click or double click into a group note; Enter, F2 | The arrow of its row, or the right arrow key. F2 is the second view |
 | Double click on a procedure or other row; Edit Procedure, Open | Click on the description, double click or Enter: panel |
 | Open Group Note; Group Note; Auto Note; Edit Auto Note; Append; Add Procedure; Sign Note | The same names in the bar, the right-click and `...` menu |
-| Dictate, Insert Auto Note, Open Group Note on the note's own menu | Buttons under the open note |
+| Dictate, Insert Auto Note, Open Group Note on the note's own menu | Buttons under the open note; a double click on the row opens its panel |
 | Set Complete, Set Existing Current, Set Existing Other, Edit All, Delete | The same, in the bar and the menu; key Delete. Backspace: left out |
 | Print Day for Hospital; Print Routing Slip | **Print** |
 | Attach Lab Fee, Detach Lab Fee | `...` menu, Canada only; phase 3 |
@@ -800,6 +805,23 @@ click on that button, a code with its teeth and surfaces (C1).
 | Pop-ups of the patient | In the patient bar, on every page |
 | Changes to a chart letter that was still open in the word processor when the program closed: store them? | Place Letters |
 | Hooks for plug-ins | Left out ([decisions.md](../decisions.md#22-what-isnt-built)) |
+
+## What is built
+
+What is different from the drawing, and what isn't there:
+
+| | |
+|---|---|
+| Entering treatment | The line, the six statuses, surfaces, date, diagnosis, prognosis, priority, quick buttons, the practice's buttons, Procedure List, and the panel that asks for what lacks. It needs a server that makes the entries itself (C1); the page asks for that and says so where it isn't there. Not there: one's own buttons, the six pictures of a new patient, Edit Procedure for a code that one doesn't want to change, the reminder of preauthorizations (C3), tasks that run by themselves after entering |
+| Statuses, deleting, Edit All | Set Complete for procedures, an appointment or a task; Existing Current and Other; Delete; Edit All; visits that belong together. What is open after a procedure was completed isn't asked for yet |
+| Notes | Group notes: new, typed, changed, locked, made invalid, added to; two people in one note. Sign Note says what will be signed and why not; the box to sign in, auto notes, dictation and printing come with their shared parts |
+| Chart views | New, changed, moved, deleted, with boxes, dates and columns |
+| The large tooth chart | Has an address of its own now (`/chart/teeth`), and the API enters each way there and back as an opening of the patient. It is to stand within the same page, so that it is none |
+| Medical, not dental | By the practice's preference only. A clinic's own mark waits for the choice of a clinic in the frame |
+| Strip of pictures | Opens Imaging and not yet the picture itself |
+| Tab Ortho | The hardware of the last exam shows on the teeth; Show Graphics, Show Hidden, the exam day and the grids aren't there |
+| Boxes Is TP View and Show Auto Commlogs | Not there. The view and the user's own setting count |
+| View DOB | Not there |
 
 ## Decided
 

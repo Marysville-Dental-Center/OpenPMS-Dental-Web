@@ -9,10 +9,11 @@ import * as book from "../src/modules/appointments/made-up/day.mjs";
 import { begin as beginBilling, lists as billingLists, Refusal } from "../src/modules/billing/made-up/billing.mjs";
 import * as taskLists from "../src/modules/tasks/made-up/tasks.mjs";
 import { overviewAnswers, lists as overviewLists } from "./overview.mjs";
+import { chartAnswers, chartLists } from "./chart.mjs";
 import { withPeople } from "./people.mjs";
 import { perioLists, perioRoutes } from "./perio.mjs";
 import { displayReports } from "./reports.mjs";
-import { treatmentPlanAnswers } from "./treatment-plans.mjs";
+import { treatmentPlanAnswers, treatmentPlanLists } from "./treatment-plans.mjs";
 
 const port = Number(process.argv[2] ?? 5272);
 
@@ -77,6 +78,13 @@ const users = [
       "ApptConfirmStatusEdit",
       "AppointmentMove",
       "AppointmentResize",
+      "ChartModule",
+      "ProcComplCreate",
+      "ProcCompleteEdit",
+      "ProcCompleteNote",
+      "ProcCompleteStatusEdit",
+      "ProcExistingEdit",
+      "ProcedureNoteUser",
       "TPModule",
       "AccountModule",
       "ClaimSend",
@@ -93,7 +101,6 @@ const users = [
       "AdjustmentCreate",
       "ProcDelete",
       "FamilyModule",
-      "ChartModule",
       "PaymentCreate",
       "PerioEdit",
     ],
@@ -107,6 +114,13 @@ const users = [
       "ApptConfirmStatusEdit",
       "AppointmentMove",
       "AppointmentResize",
+      "ChartModule",
+      "ProcComplCreate",
+      "ProcCompleteEdit",
+      "ProcCompleteNote",
+      "ProcCompleteStatusEdit",
+      "ProcExistingEdit",
+      "ProcedureNoteUser",
       "TPModule",
       "TreatPlanEdit",
       "TreatPlanSign",
@@ -118,13 +132,15 @@ const users = [
       "ProcTPEditFee",
       "FamilyModule",
       "AccountModule",
-      "ChartModule",
       "PaymentCreate",
       "ArchivedPatientSelect",
       ...ofTasks,
       "PerioEdit",
       "PerioEditCopy",
       "Setup",
+      "ChartViewsEdit",
+      "GroupNoteEditSigned",
+      "ProcedureNoteFull",
     ],
   },
   { UserNum: 3, UserName: "No Rights", has: ["AppointmentsModule"] },
@@ -386,7 +402,7 @@ const routes = {
     Version: "0.0.0",
     ApiVersion: "1.0",
     TimeZone: "America/Los_Angeles",
-    Parts: [],
+    Parts: [{ Name: "patient", Resources: [{ Path: "/procedurelogs", Since: "1.0", Features: ["ProcedurePicks"] }] }],
     Limits: {},
   }),
   "GET /api/v1/userodapptviews": (session) => ({
@@ -410,9 +426,34 @@ const routes = {
     beside,
   }),
 };
+/** The lists of the files beside this one: each adds what its page needs. */
+function practiceLists(names) {
+  const parts = [treatmentPlanLists, chartLists];
+  const all = names ?? [...new Set(parts.flatMap((lists) => Object.keys(lists)))];
+  // A code stands in two of them with one number: once is enough, as the last one has it.
+  const once = (rows) => [...new Map(rows.map((row) => [row.CodeNum ?? row, row])).values()];
+  return {
+    Items: all.map((Name) => ({ Name, Version: "made up", Rows: once(parts.flatMap((lists) => lists[Name] ?? [])) })),
+    ServerDateTime: new Date().toISOString(),
+  };
+}
+
+/** What isn't JSON: a picture. */
+class File {
+  constructor(type, text) {
+    this.type = type;
+    this.text = text;
+  }
+}
+
 /** Addresses with a number in them, or with a query. */
 const refuse = (status, code, title, more) => new Problem(status, code, title, more);
 const patterns = [...treatmentPlanAnswers(patients, refuse), ...overviewAnswers(patients, refuse)];
+const patterns = [
+  [/^GET \/api\/v1\/referencedata$/, (_, query) => practiceLists(query.get("Lists")?.split(","))],
+  ...treatmentPlanAnswers(patients, refuse),
+  ...chartAnswers(patients, refuse, (type, text) => new File(type, text), change),
+];
 const billing = beginBilling(today);
 const open = new Set(["GET /app/signin", "POST /app/signin/trial"]);
 
@@ -452,14 +493,17 @@ const server = createServer(async (request, answer) => {
         ((from, given) =>
           // What a save has besides comes last, for those that want it.
           answers(from, url.searchParams, ...name.match(pattern).slice(1), { given, answer, request })));
+        ((from, body) =>
+          answers(from, request.method === "GET" ? url.searchParams : body, ...name.match(pattern).slice(1))));
     let text = "";
     for await (const part of request) text += part;
     const given = text ? JSON.parse(text) : Object.fromEntries(url.searchParams);
     const made = route ? null : billing(request.method, url.pathname.replace("/api/v1", ""), url.searchParams, given);
     if (!route && !made) throw new Problem(404, "operation_not_allowed", "Not on the list");
-    const body = route ? route(session, given, answer, request, Number(number)) : made.body;
+    const body = route ? await route(session, given, answer, request, Number(number)) : made.body;
     if (request.method === "GET") answer.setHeader("Openpms-As-Of", `${series}.${eventNum}`);
-    say(200, body);
+    if (body instanceof File) answer.writeHead(200, { "Content-Type": body.type }).end(body.text);
+    else say(200, body);
   } catch (error) {
     if (error instanceof Problem) say(error.body.status, error.body, "application/problem+json");
     else if (error instanceof Refusal) say(error.problem.status, error.problem, "application/problem+json");

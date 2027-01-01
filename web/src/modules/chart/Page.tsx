@@ -1,0 +1,337 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The Chart of one patient: the teeth, what one enters or plans beside them, the notes below as one long list, and the pictures at the foot.
+import { useRouter } from "@tanstack/react-router";
+import { type ReactNode, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useDensity } from "../../app/density";
+import { useSidePanel } from "../../app/panel";
+import { useOpenPanel } from "../../app/panels";
+import { useSession } from "../../app/session";
+import { Button } from "../../ui/Button";
+import { PageHead } from "../../ui/Card";
+import { useToday } from "../../ui/dates";
+import type { Key } from "../../ui/grid/select";
+import { useKeys } from "../../ui/keys";
+import { MenuButton } from "../../ui/Menu";
+import type { ToothId } from "../../ui/tooth-chart";
+import styles from "./Chart.module.css";
+import { columnsOf } from "./columns";
+import { Enter } from "./enter/Enter";
+import type { QuickButton } from "./enter/names";
+import { chosenFor, type Kept, type Tab } from "./kept";
+import { Later, LaterPart, laterEntry } from "./Later";
+import { ListHead } from "./ListHead";
+import type { ChartView, Lists } from "./lists";
+import { Live } from "./live";
+import { Notes } from "./Notes";
+import { draftsText, useDrafts } from "./note/drafts";
+import { NoteInRow } from "./note/NoteText";
+import { Pictures } from "./PicturesPart";
+import { PlannedTab } from "./PlannedTab";
+import { Plans } from "./PlansPart";
+import { countPlanned } from "./planned";
+import { currentPlans, plansMarked, proceduresOn } from "./plans";
+import { RowPanel } from "./RowPanel";
+import type { useChart } from "./reading";
+import type { Chart as Answer, Line } from "./rows";
+import { PatientInfo, TreatmentNote } from "./Side";
+import { filterOf, limitsOf, listName, partsOfPage, showingOf, showsAutomatic, statusOf, viewKeys } from "./showing";
+import { TeethPart } from "./TeethPart";
+import { useLater, useLines } from "./useLines";
+import { useRowActs } from "./useRowActs";
+import { useStays } from "./useStays";
+
+export interface Shared {
+  isLarge: boolean;
+  lists: Lists;
+  kept: Kept;
+  keep: (change: Partial<Kept>) => void;
+}
+
+function useMatches(wanted: string): boolean {
+  return useSyncExternalStore(
+    useCallback(
+      (listener: () => void) => {
+        const query = window.matchMedia(wanted);
+        query.addEventListener("change", listener);
+        return () => query.removeEventListener("change", listener);
+      },
+      [wanted],
+    ),
+    () => window.matchMedia(wanted).matches,
+  );
+}
+
+const noKeys: ReadonlySet<Key> = new Set();
+const noNumbers: ReadonlySet<number> = new Set();
+const noTeeth: readonly ToothId[] = [];
+const noQuicks: readonly QuickButton[] = [];
+
+export function Everything({
+  isLarge,
+  lists,
+  kept,
+  keep,
+  chart,
+  reading,
+  showsPlans,
+  trouble,
+}: Shared & {
+  chart: Answer;
+  reading: ReturnType<typeof useChart>;
+  showsPlans: boolean;
+  trouble: ReactNode;
+}) {
+  const today = useToday();
+  const router = useRouter();
+  const { User } = useSession().session;
+  const isUpright = useMatches("(max-width: 52rem)");
+  const isTouch = useDensity() === "touch";
+  const { view: number, boxes: ownBoxes, dates: ownDates } = kept;
+  const showing = useMemo(
+    () => showingOf(lists, { view: number, boxes: ownBoxes, dates: ownDates }, today),
+    [lists, number, ownBoxes, ownDates, today],
+  );
+  const { view, boxes } = showing;
+  const limits = limitsOf(lists, showsPlans);
+  const [teeth, setTeeth] = useState<readonly ToothId[]>([]);
+  /** Those of the line in Enter Treatment, as long as it stands there. */
+  const [teethTyped, setTeethTyped] = useState(noTeeth);
+  const [words, setWords] = useState("");
+  const wanted = useLater(words, 500);
+  const [marked, setMarked] = useState(noKeys);
+  const [markedPlans, setMarkedPlans] = useState<ReadonlySet<Key> | null>(null);
+
+  const { rows } = reading;
+  const isAutomaticShown = showsAutomatic(lists, User.UserNum);
+  const filter = useMemo(
+    () => filterOf(showing, { teeth, showsPlans, showsAutomatic: isAutomaticShown }),
+    [showing, teeth, showsPlans, isAutomaticShown],
+  );
+  const columns = useMemo(() => columnsOf(view, lists, isTouch || isUpright), [view, lists, isTouch, isUpright]);
+  const { all, byKey, lines } = useLines({ chart, rows, lists, today }, filter, columns, wanted);
+
+  const plans = useMemo(() => (chart.TreatPlans ? currentPlans(chart) : null), [chart]);
+  const chosenPlans = useMemo(() => plansMarked(plans, markedPlans), [plans, markedPlans]);
+  const onPlans = useMemo(
+    () => (showsPlans ? proceduresOn(plans, chosenPlans) : null),
+    [showsPlans, plans, chosenPlans],
+  );
+
+  const setView = (next: ChartView) => keep({ view: next.ChartViewNum, boxes: null, dates: null });
+  useKeys(
+    viewKeys(lists.views).flatMap(({ view: one, keys }) =>
+      keys ? [{ keys, does: `Chart view ${one.Description}`, run: () => setView(one) }] : [],
+    ),
+  );
+
+  // ---- Panels and what is done with rows ------------------------------------------------------------------------------------------------
+
+  const { open } = useSidePanel();
+  const openPanel = useOpenPanel();
+  const now = useMemo(() => ({ lines: byKey, lists }), [byKey, lists]);
+  const [live] = useState(() => new Live(now));
+  useEffect(() => live.set(now), [live, now]);
+  const chosen = chosenFor(kept.entry, chart.PatNum, lists.isOn("AutoResetTPEntryStatus"));
+  const openRow = (line: Line) =>
+    line.isGroupNote
+      ? acts.openGroupNote(line)
+      : void open(<RowPanel live={live} line={line.key} />, { name: `chart ${line.key}` });
+  const acts = useRowActs({
+    live,
+    lists,
+    PatNum: chart.PatNum,
+    isAudit: boxes.audit,
+    shown: lines,
+    day: chosen.day,
+    onOpen: openRow,
+    onGone: () => setMarked(noKeys),
+  });
+  const { all: drafts } = useDrafts();
+  const { PatNum } = chart;
+  const isAudit = boxes.audit;
+  const [typed, setTyped] = useState(noNumbers);
+  const onShown = useCallback(
+    (ProcNum: number, is: boolean) =>
+      setTyped((before) => new Set(is ? [...before, ProcNum] : [...before].filter((one) => one !== ProcNum))),
+    [],
+  );
+  /** A group note opens right in its row. */
+  const notes = useStays();
+  const details = useCallback(
+    ({ isGroupNote, row }: Line) =>
+      isGroupNote
+        ? () => <NoteInRow live={live} PatNum={PatNum} ProcNum={row.ObjectNum} isAudit={isAudit} onShown={onShown} />
+        : undefined,
+    [live, PatNum, isAudit, onShown],
+  );
+
+  // ---- Drawing ------------------------------------------------------------------------------------------------------------------------
+
+  const teethPart = (
+    <TeethPart
+      chart={chart}
+      rows={rows}
+      filter={filter}
+      lists={lists}
+      today={today}
+      planned={onPlans}
+      teeth={teethTyped.length > 0 ? teethTyped : teeth}
+      onTeeth={setTeeth}
+      isLarge={isLarge}
+      onLarge={() => router.history.push(`/patients/${chart.PatNum}/chart${isLarge ? "" : "/teeth"}`)}
+    />
+  );
+  if (isLarge)
+    return (
+      <div className={styles.page}>
+        <h1 className="only-read">Tooth Chart</h1>
+        {trouble}
+        {teethPart}
+      </div>
+    );
+
+  const { isPlain } = limits;
+  const tabs: readonly (readonly [Tab, string])[] = [
+    ...partsOfPage(lists, limits, countPlanned(chart.PlannedAppts ?? [])),
+    ...(isUpright ? ([["note", "Treatment Note"]] as const) : []),
+    ...(isUpright && !isPlain ? ([["info", "Patient Info"]] as const) : []),
+  ];
+  const tab = tabs.some(([one]) => one === kept.tab) ? kept.tab : "enter";
+  const note = <TreatmentNote chart={chart} />;
+  const info = <PatientInfo chart={chart} lists={lists} today={today} />;
+  const status = statusOf({
+    isChanging: reading.isChanging,
+    showsPlans,
+    older: reading.older,
+    words: wanted,
+    countFound: lines.length,
+  });
+
+  return (
+    <div className={styles.frame}>
+      <div className={styles.page}>
+        <PageHead
+          title="Chart"
+          actions={
+            <>
+              <Later kind="plain">New Rx</Later>
+              {!limits.isMedical && <Later kind="plain">Perio Chart</Later>}
+              <MenuButton
+                icon="more"
+                iconOnly
+                entries={[
+                  laterEntry("Print"),
+                  { text: "Lab Case", onSelect: () => void openPanel("lab-case", { PatNum: chart.PatNum }) },
+                  laterEntry("Consent"),
+                  laterEntry("Exam Sheet"),
+                  laterEntry("Rx Manage"),
+                  laterEntry("eRx"),
+                  laterEntry("Ortho Chart"),
+                  laterEntry(
+                    "Programs",
+                    "The Windows app opens them: on this computer the web app opens no other programs.",
+                  ),
+                ]}
+              >
+                More for the Chart
+              </MenuButton>
+            </>
+          }
+        />
+        {trouble}
+        <div className={styles.top}>
+          {teethPart}
+          <section className={styles.work} aria-label="Enter and plan">
+            {/* biome-ignore lint/a11y/useSemanticElements: buttons that belong together, and no form */}
+            <div role="group" aria-label="Parts of the Chart" className={styles.parts}>
+              {tabs.map(([one, name]) => (
+                <Button key={one} kind="subtle" pressed={tab === one} onPress={() => keep({ tab: one })}>
+                  {name}
+                </Button>
+              ))}
+            </div>
+            {tab === "enter" && (
+              <Enter
+                PatNum={chart.PatNum}
+                lists={lists}
+                quicks={chart.ProcButtonQuicks ?? noQuicks}
+                teeth={teeth}
+                onTeeth={setTeeth}
+                onTyped={setTeethTyped}
+                chosen={chosen}
+                onChosen={(next) => keep({ entry: { of: chart.PatNum, chosen: next } })}
+                {...(showsPlans && { plans: [...chosenPlans].map(Number) })}
+                isPlain={isPlain}
+              />
+            )}
+            {tab === "missing" && <LaterPart>Missing, hidden and primary teeth are set here.</LaterPart>}
+            {tab === "movements" && <LaterPart>Teeth are shifted, turned and tipped here.</LaterPart>}
+            {tab === "draw" && <LaterPart>Here one draws and writes on the tooth chart.</LaterPart>}
+            {tab === "ortho" && (
+              <LaterPart>The ortho chart and its hardware. The hardware of the last exam shows on the teeth.</LaterPart>
+            )}
+            {tab === "planned" && (
+              <PlannedTab
+                chart={chart}
+                lists={lists}
+                today={today}
+                showsCompleted={kept.showsCompleted}
+                onShowCompleted={(showsCompleted) => keep({ showsCompleted })}
+              />
+            )}
+            {tab === "note" && note}
+            {tab === "info" && info}
+          </section>
+          {!isUpright && (
+            <div className={styles.side}>
+              {note}
+              {!isPlain && info}
+            </div>
+          )}
+        </div>
+        <section ref={notes} className={styles.notes} aria-label={showsPlans ? "Treatment Plans" : "Progress Notes"}>
+          <ListHead
+            live={live}
+            lists={lists}
+            showing={showing}
+            limits={limits}
+            showsPlans={showsPlans}
+            countPlans={plans?.length ?? null}
+            isCompact={isTouch || isUpright}
+            words={words}
+            onWords={setWords}
+            status={status}
+            drafts={draftsText(drafts, chart.PatNum)}
+            keep={keep}
+            onView={setView}
+            onGroupNote={acts.newGroupNote}
+            {...(reading.older === "failed" && { onRetry: reading.retryOlder })}
+          />
+          {showsPlans ? (
+            <Plans plans={plans} lines={all} lists={lists} marked={chosenPlans} onMark={setMarkedPlans} />
+          ) : (
+            <div className={styles.list}>
+              <Notes
+                lines={lines}
+                columns={columns}
+                showsNotes={boxes.notes}
+                typed={typed}
+                isAudit={boxes.audit}
+                marked={marked}
+                onMark={setMarked}
+                onOpen={openRow}
+                menu={acts.menu}
+                actions={acts.bar}
+                details={details}
+                name={listName(showing, teeth, wanted)}
+                isSearched={wanted.trim() !== ""}
+                hasNothing={all.length === 0}
+              />
+            </div>
+          )}
+        </section>
+      </div>
+      <Pictures chart={chart} lists={lists} open={kept.pictures} onOpen={(pictures) => keep({ pictures })} />
+    </div>
+  );
+}

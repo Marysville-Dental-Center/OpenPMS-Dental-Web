@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A panel that opens beside the page makes it narrower, and what stands above the notes then higher. The notes stay where one was reading them.
+import { type RefObject, useEffect, useRef } from "react";
+
+export function useStays(): RefObject<HTMLElement | null> {
+  const part = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const own = part.current;
+    const scroller = own?.parentElement;
+    if (!own || !scroller) return;
+    const placeNow = () => own.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    let place = placeNow();
+    let width = scroller.clientWidth;
+    const look = () => {
+      // The page scrolls by itself when it gets lower; that is no step of the person.
+      if (scroller.clientWidth === width) place = placeNow();
+    };
+    const observer = new ResizeObserver(() => {
+      if (scroller.clientWidth === width) return;
+      width = scroller.clientWidth;
+      const isRead = place < scroller.clientHeight / 2;
+      if (isRead) scroller.scrollTop += placeNow() - place;
+      else place = placeNow();
+    });
+    observer.observe(scroller);
+    scroller.addEventListener("scroll", look, { passive: true });
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener("scroll", look);
+    };
+  }, []);
+  return part;
+}
