@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
+import type { Schemas } from "../../api/types";
 import { Frame } from "../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 // The frame loads it when it is needed; here it is there from the beginning, so that no test waits for it.
@@ -19,6 +20,23 @@ const rows = rowsOf({
     ShowFeaturePatientClone: "1",
   },
   RecallTypes: [{ RecallTypeNum: 1, Description: "Prophy" }],
+  PatFieldDefs: [
+    { PatFieldDefNum: 1, FieldName: "Parking", FieldType: "Text", ItemOrder: 0 },
+    { PatFieldDefNum: 2, FieldName: "Newsletter", FieldType: "Checkbox", ItemOrder: 1 },
+    { PatFieldDefNum: 3, FieldName: "Member since", FieldType: "Date", ItemOrder: 2 },
+  ],
+  Sops: [
+    { SopCode: "EX001", Description: "Private insurance" },
+    { SopCode: "EX002", Description: "Self-pay" },
+  ],
+  Programs: [
+    { ProgramNum: 1, ProgName: "", Enabled: true, Path: "C:\\made\\up.exe" },
+    { ProgramNum: 2, ProgName: "", Enabled: true, Path: "https://example.com/[PatNum]" },
+  ],
+  ToolButItems: [
+    { ToolButItemNum: 1, ProgramNum: 1, ToolBar: "FamilyModule", ButtonText: "Sample Viewer" },
+    { ToolButItemNum: 2, ProgramNum: 2, ToolBar: "FamilyModule", ButtonText: "Example Portal" },
+  ],
 });
 const members = [person(912, "Anna", { SSN: "xxxxx0001" }), person(913, "Ben")];
 const session = {
@@ -34,7 +52,9 @@ const session = {
 type Say = (status: number, body?: unknown) => Response;
 /** What the module's own request answers. */
 let module: (PatNum: number, say: Say) => Response;
-let asked: { name: string; query: URLSearchParams }[] = [];
+let asked: { name: string; query: URLSearchParams; body?: unknown; headers: Headers }[] = [];
+/** What any other request answers, by its name, before all the usual. */
+let others: Record<string, (say: Say) => Response>;
 let granted: string[];
 
 const family = (PatNum: number) =>
@@ -46,15 +66,22 @@ const family = (PatNum: number) =>
     members,
   );
 
-async function serve(address: string, { method = "GET", body }: { method?: string; body?: string }) {
+async function serve(address: string, { method = "GET", body, headers: sent }: RequestInit & { body?: string }) {
   const url = new URL(address, "http://x");
   const name = `${method} ${url.pathname}`;
-  asked.push({ name, query: url.searchParams });
+  asked.push({
+    name,
+    query: url.searchParams,
+    headers: new Headers(sent),
+    ...(body && { body: JSON.parse(body) }),
+  });
   const say: Say = (status, answer) =>
     new Response(answer === undefined ? null : JSON.stringify(answer), {
       status,
       headers: { "Content-Type": "application/json" },
     });
+  const other = others[name];
+  if (other) return other(say);
   if (name === "GET /app/session") return say(200, session);
   if (name === "GET /api/v1/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   if (name === "GET /api/v1/auth/me") return say(200, { Permissions: granted.map((PermType) => ({ PermType })) });
@@ -74,6 +101,8 @@ async function serve(address: string, { method = "GET", body }: { method?: strin
       .map((one) => ({ ...one, Guarantor: 912, Age: 40 }));
     return say(200, { Items, HasMore: false, ServerDateTime: new Date().toISOString() });
   }
+  if (name === "GET /api/v1/patplans/Summary") return say(200, { PatNum: 912, Items: [] });
+  if (name === "GET /api/v1/payortypes") return say(200, { Items: [] });
   const PatNum = /familymodules\/(\d+)$/.exec(name)?.[1];
   return PatNum ? module(Number(PatNum), say) : say(204);
 }
@@ -92,6 +121,7 @@ class Stream extends EventTarget {
 
 beforeEach(() => {
   asked = [];
+  others = {};
   granted = ["FamilyModule", "PatientEdit"];
   module = (PatNum, say) => say(200, family(PatNum));
   vi.stubGlobal("fetch", serve);
@@ -108,7 +138,11 @@ const open = (address: string) => {
   window.history.replaceState(null, "", address);
   render(<Frame />);
 };
-const list = (name: string) => screen.findByRole("grid", { name });
+const card = (name: string) => screen.findByRole("region", { name });
+const more = async (name: string) => {
+  fireEvent.click(await screen.findByRole("button", { name }));
+  return screen.findByRole("menu");
+};
 const problem = (status: number, code: string, more = {}) => ({
   type: "about:blank",
   title: "No",
@@ -117,84 +151,244 @@ const problem = (status: number, code: string, more = {}) => ({
   ...more,
 });
 const reads = () => asked.filter(({ name }) => name.includes("familymodules"));
+const pause = () => act(() => new Promise((done) => setTimeout(done, 50)));
+const change = (PatNum: number, EventNum = 9) =>
+  Stream.last?.say("change", {
+    EventNum,
+    Type: "patient.updated",
+    PatNum,
+    ServerDateTime: "2027-03-10T10:00:00Z",
+  });
 
-test("axe finds nothing in the whole page", async () => {
+test("axe finds nothing in the whole page, nor while something is changed or a menu is open", async () => {
   open("/patients/912/family");
-  await list("Recall");
+  await card("Recall");
+  await screen.findByText("No insurance.");
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("button", { name: /^Change Parking/ }));
+  await more("More for Anna Sample");
   await expectNoAxeFaults();
 });
 
 test("one selects a patient, reads, goes to a member of the family and back", async () => {
-  open("/appointments/book");
-  fireEvent.click(await screen.findByRole("button", { name: "Select Patient" }));
+  open("/patients/913/family");
+  await card("Recall");
+  fireEvent.keyDown(document.body, { key: "p", ctrlKey: true });
   const panel = await screen.findByRole("complementary", { name: "Select Patient" });
   fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "samp" } });
   fireEvent.doubleClick(await within(panel).findByRole("gridcell", { name: "Anna" }));
-  fireEvent.click(await screen.findByRole("link", { name: /^Family/ }));
-
-  const information = await list("Patient Information");
+  await waitFor(() => expect(window.location.pathname).toBe("/patients/912/family"));
+  expect(await screen.findByText("Prefers mornings")).toBeTruthy();
+  const information = await card("Patient information");
   expect(within(information).getByText("912")).toBeTruthy();
   expect(within(information).getByText("xxx-xx-0001")).toBeTruthy();
-  expect(within(await list("Recall")).getByText("Prefers mornings")).toBeTruthy();
   expect(screen.getByText("This patient is in no super family.")).toBeTruthy();
 
-  fireEvent.click(within(await list("Family Members")).getByRole("link", { name: "Sample, Ben" }));
+  const family = await card("Family members");
+  expect(within(family).queryByRole("link", { name: "Anna Sample" })).toBeNull();
+  fireEvent.click(within(family).getByRole("link", { name: "Ben Sample" }));
   await waitFor(() => expect(window.location.pathname).toBe("/patients/913/family"));
-  expect(within(await list("Patient Information")).getByText("913")).toBeTruthy();
+  expect(within(await card("Patient information")).getByText("913")).toBeTruthy();
   expect(await screen.findByText("No recalls.")).toBeTruthy();
 
   act(() => window.history.back());
   await waitFor(() => expect(window.location.pathname).toBe("/patients/912/family"));
-  await waitFor(() => expect(screen.getByRole("link", { name: "Sample, Ben" })).toBeTruthy());
+  expect(await screen.findByRole("link", { name: "Ben Sample" })).toBeTruthy();
   // Nothing but reading, and no name in the address or the title.
-  expect(asked.filter(({ name }) => !name.startsWith("GET") && !name.endsWith("/Search"))).toEqual([]);
+  const isReading = ({ name }: { name: string }) => /^GET|\/Search$|^POST \/app\/active$/.test(name);
+  expect(asked.filter((one) => !isReading(one))).toEqual([]);
   expect(window.location.href + document.title).not.toMatch(/sample|anna|ben/i);
 });
 
-test("the menu of a row selects by keyboard; what comes later says so, and what one may not do names the permission", async () => {
+test("the menu of a member goes by keyboard, and says what comes later or which permission is missing (34)", async () => {
   granted = ["FamilyModule"];
   open("/patients/912/family");
-  const grid = await list("Family Members");
-  grid.focus();
-  fireEvent.keyDown(grid, { key: "ArrowDown" });
-  fireEvent.contextMenu(within(grid).getByRole("link", { name: "Sample, Ben" }));
-  const menu = await screen.findByRole("menu");
-  await expectNoAxeFaults();
-  expect(within(menu).getByRole("menuitem", { name: /Set as guarantor/ }).textContent).toContain("Patient Edit");
-  fireEvent.click(within(menu).getByRole("menuitem", { name: "Select this patient" }));
-  await waitFor(() => expect(window.location.pathname).toBe("/patients/913/family"));
+  const menu = await more("More for Ben Sample");
+  const entries = within(menu).getAllByRole("menuitem");
+  expect(entries.map((one) => one.textContent)).toHaveLength(5);
+  expect(document.activeElement).toBe(entries[0]);
+  fireEvent.keyDown(menu, { key: "ArrowDown" });
+  expect(document.activeElement).toBe(entries[1]);
+  expect(within(menu).getByRole("menuitem", { name: /Set Guarantor/ }).textContent).toContain("Patient Edit");
+  fireEvent.keyDown(menu, { key: "Escape" });
 
-  await list("Recall");
-  const recalls = screen.getByRole("button", { name: "Open recalls" });
+  // Without the permission a button stands in the "..." of its card.
+  expect(within(await card("Contact")).queryByRole("button", { name: "Edit" })).toBeNull();
+  const recalls = within(await card("Recall")).getByRole("button", { name: "Open" });
   expect(recalls.getAttribute("aria-disabled")).toBe("true");
   expect(recalls.parentElement?.textContent).toContain("Not here yet");
-  fireEvent.click(screen.getByRole("button", { name: "More for the super family" }));
-  const remove = within(await screen.findByRole("menu")).getByRole("menuitem", { name: /Remove from super family/ });
-  expect(remove.textContent).toContain("in no super family");
+  const remove = within(await more("More for the super family")).getByRole("menuitem", { name: /Remove/ });
+  expect(remove.textContent).toContain("Patient Edit");
+});
+
+test("a program link opens when it is a web address; any other one says where it opens (16)", async () => {
+  const opened = vi.fn();
+  vi.stubGlobal("open", opened);
+  open("/patients/912/family");
+  let menu = await more("More for this page");
+  const viewer = within(menu).getByRole("menuitem", { name: /Sample Viewer/ });
+  expect(viewer.textContent).toContain("Opens only from the Windows app");
+  fireEvent.click(viewer);
+  expect(opened).not.toHaveBeenCalled();
+  menu = screen.getByRole("menu");
+  fireEvent.click(within(menu).getByRole("menuitem", { name: "Example Portal" }));
+  expect(opened).toHaveBeenCalledWith("https://example.com/912", "_blank", "noopener,noreferrer");
+});
+
+test("the number shows only on request, and only to who may (5, 24)", async () => {
+  granted = ["FamilyModule", "PatientSSNView"];
+  others["POST /api/v1/patients/912/ShowField"] = (say) => say(200, { SSN: "900000001" });
+  open("/patients/912/family");
+  const information = await card("Patient information");
+  fireEvent.click(await within(information).findByRole("button", { name: /^View/ }));
+  expect(await within(information).findByText("900-00-0001")).toBeTruthy();
+  const sent = asked.find(({ name }) => name.endsWith("/ShowField"));
+  expect(sent?.body).toEqual({ Field: "SSN", Place: "FamilyModule" });
+  fireEvent.click(within(information).getByRole("button", { name: /^Hide/ }));
+  expect(within(information).queryByText("900-00-0001")).toBeNull();
+  cleanup();
+
+  granted = ["FamilyModule"];
+  open("/patients/912/family");
+  const menu = await more("More for patient information");
+  expect(
+    within(menu)
+      .getByRole("menuitem", { name: /View SS#/ })
+      .getAttribute("aria-disabled"),
+  ).toBe("true");
+  expect(screen.queryByRole("button", { name: /^View/ })).toBeNull();
+});
+
+test("a patient field is changed where it stands: Enter saves, Esc leaves it as it was (21)", async () => {
+  const field = (FieldValue: string): Partial<Schemas["FamilyModule"]> => ({
+    PatFields: [{ PatFieldNum: 7, FieldName: "Parking", FieldValue }],
+    ETags: [{ Resource: "patfields", Key: 7, ETag: `"${FieldValue}"` }],
+  });
+  module = (PatNum, say) => say(200, { ...family(PatNum), ...field("Blue garage") });
+  const after = { Operation: "getFamilyModule", Result: "There", Body: { ...family(912), ...field("Yard") } };
+  others["PUT /api/v1/patfields/7"] = (say) => say(200, { PatFieldNum: 7, FieldValue: "Yard", Screen: after });
+  open("/patients/912/family");
+  const button = await screen.findByRole("button", { name: "Change Parking: Blue garage" });
+  fireEvent.click(button);
+  let box = screen.getByRole("textbox", { name: "Parking" });
+  expect(document.activeElement).toBe(box);
+  fireEvent.change(box, { target: { value: "Yard" } });
+  fireEvent.keyDown(box, { key: "Escape" });
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change Parking: Blue garage" }));
+  expect(asked.some(({ name }) => name.startsWith("PUT"))).toBe(false);
+
+  fireEvent.click(screen.getByRole("button", { name: /^Change Parking/ }));
+  box = screen.getByRole("textbox", { name: "Parking" });
+  fireEvent.change(box, { target: { value: "Yard" } });
+  const count = reads().length;
+  fireEvent.keyDown(box, { key: "Enter" });
+  expect(await screen.findByRole("button", { name: "Change Parking: Yard" })).toBeTruthy();
+  const sent = asked.find(({ name }) => name.startsWith("PUT"));
+  expect(sent?.body).toEqual({ FieldValue: "Yard" });
+  expect(sent?.headers.get("If-Match")).toBe('"Blue garage"');
+  expect(sent?.headers.get("Openpms-Screen")).toContain("getFamilyModule?PatNum=912");
+  // The save's answer has brought the page.
+  expect(reads()).toHaveLength(count);
+});
+
+test("a field that a colleague has changed meanwhile shows both, and a date that is none isn't sent (22)", async () => {
+  let now = "Blue garage";
+  module = (PatNum, say) =>
+    say(200, { ...family(PatNum), PatFields: [{ PatFieldNum: 7, FieldName: "Parking", FieldValue: now }] });
+  others["PUT /api/v1/patfields/7"] = (say) => say(412, problem(412, "precondition_failed"));
+  open("/patients/912/family");
+  fireEvent.click(await screen.findByRole("button", { name: /^Change Parking/ }));
+  const box = screen.getByRole("textbox", { name: "Parking" });
+  fireEvent.change(box, { target: { value: "Yard" } });
+  now = "Street";
+  fireEvent.click(screen.getByRole("button", { name: "Save Parking" }));
+  expect(await screen.findByText("Stored now: Street")).toBeTruthy();
+  expect(screen.getByText(/Someone else changed this just now/)).toBeTruthy();
+  expect((screen.getByRole("textbox", { name: "Parking" }) as HTMLInputElement).value).toBe("Yard");
+
+  fireEvent.click(screen.getByRole("button", { name: /^Change Member since/ }));
+  const date = screen.getByRole("textbox", { name: "Member since" });
+  fireEvent.change(date, { target: { value: "13/45" } });
+  fireEvent.keyDown(date, { key: "Enter" });
+  await pause();
+  expect(asked.some(({ name }) => name.startsWith("POST /api/v1/patfields"))).toBe(false);
+  expect(date.getAttribute("aria-invalid")).toBe("true");
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "Newsletter" }));
+  await waitFor(() =>
+    expect(asked.find(({ name }) => name === "POST /api/v1/patfields")?.body).toEqual({
+      PatNum: 912,
+      FieldName: "Newsletter",
+      FieldValue: "1",
+    }),
+  );
+});
+
+test("payor types: one is added beside the page, and one with the day of another isn't sent (33)", async () => {
+  const first = { PayorTypeNum: 1, PatNum: 912, DateStart: "2019-04-02", SopCode: "EX002", Note: "" };
+  let all = [first];
+  others["GET /api/v1/payortypes"] = (say) => say(200, { Items: all });
+  others["POST /api/v1/payortypes"] = (say) => {
+    all = [first, { ...first, PayorTypeNum: 2, DateStart: "2024-01-01", SopCode: "EX001" }];
+    return say(201, all[1]);
+  };
+  open("/patients/912/family");
+  const list = await card("Payor types");
+  expect(await within(list).findByText("Self-pay")).toBeTruthy();
+  fireEvent.click(within(list).getByRole("button", { name: "Add" }));
+  const panel = await screen.findByRole("complementary", { name: "Add payor type" });
+  await expectNoAxeFaults();
+  const save = () => fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  save();
+  expect(await within(panel).findByText("Please select an Sop Code.")).toBeTruthy();
+  fireEvent.change(within(panel).getByRole("combobox", { name: "Payor Type" }), { target: { value: "0" } });
+  const start = within(panel).getByRole("textbox", { name: "Start Date" });
+  fireEvent.change(start, { target: { value: "4/2/2019" } });
+  save();
+  expect(await within(panel).findByText(/There is already a payor type/)).toBeTruthy();
+  fireEvent.change(start, { target: { value: "1/1/2024" } });
+  save();
+  expect(await within(list).findByText("Private insurance")).toBeTruthy();
+  expect(screen.queryByRole("complementary", { name: "Add payor type" })).toBeNull();
+  expect(asked.filter(({ name }) => name === "POST /api/v1/payortypes").map(({ body }) => body)).toEqual([
+    { PatNum: 912, DateStart: "2024-01-01", SopCode: "EX001", Note: "" },
+  ]);
+});
+
+test("insurance that can't be read leaves the rest of the page as it is, and Retry reads it", async () => {
+  let isAway = true;
+  const item = {
+    PatPlan: { PatPlanNum: 1, Ordinal: 1, Relationship: "Spouse" },
+    InsSub: { SubscriberID: "SI-004417" },
+    InsPlan: { GroupName: "Sample PPO" },
+    Carrier: { CarrierName: "Sample Insurance" },
+    SubscriberName: "Jon Demo",
+    IsTerminated: true,
+    AnnualMax: 1500,
+    Remaining: 1050,
+  };
+  others["GET /api/v1/patplans/Summary"] = (say) =>
+    isAway ? say(400, problem(400, "made_up")) : say(200, { PatNum: 912, Items: [item] });
+  open("/patients/912/family");
+  const insurance = await card("Insurance");
+  const retry = await within(insurance).findByRole("button", { name: "Retry" });
+  expect(await card("Recall")).toBeTruthy();
+  isAway = false;
+  fireEvent.click(retry);
+  expect(await within(insurance).findByText("$1,050.00 left of $1,500.00")).toBeTruthy();
+  for (const mark of ["Primary", "Ended"]) expect(within(insurance).getByText(mark)).toBeTruthy();
 });
 
 test("a colleague's change of the family is read again by itself; another family's isn't", async () => {
   open("/patients/912/family");
-  await list("Recall");
+  await card("Recall");
   const count = reads().length;
-  Stream.last?.say("change", {
-    EventNum: 9,
-    Type: "patient.updated",
-    PatNum: 5000,
-    ServerDateTime: "2027-03-10T10:00:00Z",
-  });
-  await act(() => new Promise((done) => setTimeout(done, 50)));
+  change(5000);
+  await pause();
   expect(reads()).toHaveLength(count);
-  const before = module;
   module = (_, say) => say(200, { ...family(912), Recalls: [] });
-  Stream.last?.say("change", {
-    EventNum: 10,
-    Type: "patient.updated",
-    PatNum: 913,
-    ServerDateTime: "2027-03-10T10:00:00Z",
-  });
+  change(913, 10);
   expect(await screen.findByText("No recalls.")).toBeTruthy();
-  module = before;
 });
 
 test("who was deleted meanwhile, who is archived, and a module one may not open (37, 38)", async () => {
@@ -226,18 +420,13 @@ test("without an answer it says so, tries again by itself, and keeps what is the
   expect(screen.getByText(/Open PMS keeps trying/)).toBeTruthy();
   isAway = false;
   await act(() => vi.advanceTimersByTimeAsync(11_000));
-  await list("Recall");
+  await card("Recall");
 
   isAway = true;
-  Stream.last?.say("change", {
-    EventNum: 11,
-    Type: "patient.updated",
-    PatNum: 912,
-    ServerDateTime: "2027-03-10T10:00:00Z",
-  });
+  change(912, 11);
   await act(() => vi.advanceTimersByTimeAsync(6_000));
   expect(await screen.findByText(/What you see may have changed since/)).toBeTruthy();
-  expect(screen.getByRole("grid", { name: "Recall" })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Recall" })).toBeTruthy();
   isAway = false;
   await act(() => vi.advanceTimersByTimeAsync(11_000));
   await waitFor(() => expect(screen.queryByText(/What you see may have changed since/)).toBeNull());
@@ -255,10 +444,10 @@ test("an answer for the patient before that comes late isn't shown (40)", async 
     window.history.pushState(null, "", "/patients/913/family");
     window.dispatchEvent(new PopStateEvent("popstate"));
   });
-  const information = await list("Patient Information");
+  const information = await card("Patient information");
   expect(within(information).getByText("913")).toBeTruthy();
   const headers = { "Content-Type": "application/json" };
   late?.(now(912, (status, body) => new Response(JSON.stringify(body), { status, headers })));
   await act(() => new Promise((done) => setTimeout(done, 50)));
-  expect(within(await list("Patient Information")).queryByText("912")).toBeNull();
+  expect(within(await card("Patient information")).queryByText("912")).toBeNull();
 });

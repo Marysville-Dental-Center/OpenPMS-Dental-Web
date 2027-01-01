@@ -496,28 +496,36 @@ Patient header (shell), then the page's title: Family     [Communication] [Edit 
 Panel from the right, one at a time: patient-edit, family-changes, patient-recall, referrals-patient
 ```
 
-- Each part is a card with its heading; the page scrolls as one. On a narrow window the cards stand below each other in this order.
+- Each part is a card with its heading; the page scrolls as one. With less room, as on a tablet or beside an open panel, there are two columns, and at last
+  one, in the same order.
 - **Family members** (`member-cards.ts`): a card says the name, "Guarantor", age, gender, position, status and when a cleaning is due. Its `...` always has
   Edit patient, Family relationships, Set Guarantor, Move to another family and Delete; what can't be done for this member says why beside it.
 - **Contact and Patient information** (`information.ts`) are the rows of the practice's display fields. City, state and zip are one row. An empty row is left
-  out; the card says how many there are, and Show all shows them. The referrals are only counted there, because they have a card.
+  out; Show all says how many there are and shows them. The referrals are only counted there, and only where the practice has that field in its list
+  (question 12). A masked number or birth date has View beside it, with the permission for it; what was shown is kept nowhere.
 - **Insurance** (`coverage.ts`) shows each coverage in short, with what is left of the yearly maximum from `getPatientInsuranceSummary`. The page doesn't
-  work it out. Everything of part 1, Insurance Plans, is at `patient-insurance`, behind All of insurance.
-- **Recall and Referrals** (`lines.ts`): a line for each, with Scheduled or Not scheduled, and with the status of a patient who was referred out.
-- **Patient fields** (`field-changes.ts`) are changed in place: click or Enter, type, Enter saves, Esc leaves it as it was. Of the practice's fields all are
-  shown, also empty ones.
-- **Payor types** (`payor-types.ts`) are a card with the newest first, instead of a panel.
+  work it out. Insurance that waits to be taken over and a discount plan stand there too. When it can't be read, the rest of the page is there all the same.
+  Everything of part 1, Insurance Plans, is at `patient-insurance`, behind All of insurance.
+- **Recall and Referrals** (`lines.ts`): a line for each, with Scheduled or Not scheduled, and with the status of a patient who was referred out; notes and
+  the phone number below.
+- **Patient fields** (`field-changes.ts`) are changed in place: click or Enter, type, Enter saves, Esc leaves it as it was; for a finger there are two buttons. A box to tick
+  is saved at once. All of the practice's fields are shown, also empty ones. If a colleague was faster, what is stored now stands beside what was typed.
+- **Payor types** (`payor-types.ts`) are a card with the newest first, where the practice has that field in its list. One is added, changed and deleted in the
+  panel at the right.
+- **Links in the texts** (`links.ts`): web addresses, `PatNum:` and `TaskNum:` are links where they stand; a path of a file has Copy path.
+- **Program links** (`program-links.ts`) are under the `...` of the page. Of the patient a web address gets the number only (`[PatNum]`); one that wants more is off.
+  A link that is hidden for a clinic still shows, until the app knows in which clinic one works.
 - **Buttons and menus** (`card-actions.ts`): each card has its buttons and a `...`. An action whose permission is missing stands in the `...` and names it;
   one that can't be done for another reason stays where it is and says why.
 - Questions are dialogs. Choosing a patient (4, 8) is the Select Patient panel in its choosing form.
-- Colors from the practice's definitions go through the readable-text helper; bold and the words ("X", "Disabled") carry the meaning too, never the color alone.
+- A color from the practice's definitions is a dot before the value; bold, red and the words ("X", "Disabled") carry the meaning too, never the color alone.
 
 | Phase | What |
 | --- | --- |
-| 1 | Everything of part 1, by `getFamilyModule` alone; 29, 32, 33 (selecting), 38, 39, 40, 41; news by the event stream; the buttons are there and say that they come later. Putting right (`repairInsSubPlan`, `dropDiscountPlanSub`) is a save and waits for phase 2 |
-| 2 | 1 to 10 (`patient-edit`, `family-changes`), 11 to 14 as far as `patient-insurance` reaches in this phase, 15, 18 to 24, 30, 31, 46 to 48 |
+| 1 | Everything of part 1, by `getFamilyModule` and `getPatientInsuranceSummary`; 16, 20 to 24 and 46; 29, 32, 33 (selecting), 38, 39, 40; news by the event stream; the other buttons are there and say that they come later. Putting right (`repairInsSubPlan`, `dropDiscountPlanSub`) is a save and waits for phase 2 |
+| 2 | 1 to 10 (`patient-edit`, `family-changes`), 11 to 14 as far as `patient-insurance` reaches in this phase, 15, 18, 19, 30, 31, 47, 48 |
 | 5 | `insurance-plan`, `discount-plan`, the rest of `patient-insurance`: 34 to 37 complete |
-| 6 | 16, 17 (`program-links`), 25 (`workflow`) |
+| 6 | 16 (the built-in ones that open a page on the web), 17 (`program-links`), 25 (`workflow`) |
 | 7 | 26, 27 (`softphone`) |
 
 ## 7. Where each old function went
@@ -539,25 +547,25 @@ Panel from the right, one at a time: patient-edit, family-changes, patient-recal
 | 15 | Communication | `communication`: button beside the page's title |
 | 16 | Program links | The same toolbar: under `...` beside the title. One that is a web address opens in a new tab; any other one is off: "Opens only from the Windows app" (question 9) |
 | 17 | Oryx: User Settings | `...` beside that program link; question 9 |
-| 18, 30 | Edit Patient | `patient-edit`: button **Edit patient**, and double click or Enter on a row |
-| 19 | Referral row | `referrals-patient`: double click, and **Open** in the Referrals section |
-| 20, 46 | Payor Types | `family`: a card of its own, with add, edit and delete in place |
+| 18, 30 | Edit Patient | `patient-edit`: button **Edit patient**, and **Edit** on the cards Contact and Patient information |
+| 19 | Referral row | `referrals-patient`: **Open** in the Referrals section |
+| 20, 46 | Payor Types | `family`: a card of its own; add, edit and delete in a panel |
 | 21, 22 | Patient fields | `family`: in place |
-| 23, 24 | View SS#, View DOB | `family`: a button with an eye at the value, and the `...` menu. Without the permission only in the menu, with its name |
+| 23, 24 | View SS#, View DOB | `family`: **View** beside the value, and the `...` menu. Without the permission only in the menu, with its name |
 | 25 | Workflow history | `workflow`: `...` menu of Patient information |
 | 26, 27 | Call a number | `softphone`: button at the number, and the `...` menu |
 | 28 | DentalTek dialing | Left out: question 8 |
 | 29 | Select a family member | `family`: a click on the name; the address changes to that patient's |
-| 31 | Recalls | `patient-recall`: double click, and a button in the Recall section, which also serves an empty list |
+| 31 | Recalls | `patient-recall`: **Open** in the Recall section, which also serves an empty list |
 | 32 | Select a super family's guarantor | `family`: a click on the name |
 | 33 | Select a clone | `family`: a click on the name |
 | 34 | Edit Insurance Plan | `insurance-plan`: button in the head of the plan's column, and double click |
 | 35 | Insurance history | `patient-insurance`: double click on the row, and the `...` menu of the column |
 | 36 | Pending insurance | `patient-insurance`: button in the head of the column, and double click |
 | 37 | Edit the discount plan | `patient-insurance`: double click, and the button of 13 |
-| 38, 39 | Copy Cell Text, Copy Rows | The grid's own: `Ctrl+C` and the right click |
-| 40 | Links in the text | The grid's right click: web addresses, patients and tasks. Paths of files: question 10 |
-| 41 | Scroll sideways | Inside the Insurance section |
+| 38, 39 | Copy Cell Text, Copy Rows | In lists the grid's own: `Ctrl+C` and the right click. Everywhere else the browser's |
+| 40 | Links in the text | In the text itself: web addresses, patients and tasks. Paths of files: question 10 |
+| 41 | Scroll sideways | Not needed here; inside the table of `patient-insurance` |
 | 42 | Move the divider | Not needed: the page scrolls as one |
 | 43, 44 | Double click on the picture, plug-ins | None: plug-ins can't run here ([decisions.md](../decisions.md)) |
 | 45 | The fee schedule alone | Left out at first: question 2 |

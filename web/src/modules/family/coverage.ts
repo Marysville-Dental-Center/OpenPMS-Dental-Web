@@ -1,26 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Insurance in short: a card for each coverage. What is left of the year is the API's own number (getPatientInsuranceSummary).
 import type { Schemas } from "../../api/types";
-import { amount, nameFL } from "./words";
+import type { Day } from "../../ui/dates";
+import { insuranceTable } from "./insurance-rows";
+import type { Lists } from "./lists";
+import { amount, isPast, nameFL, personOf, spaced } from "./words";
 
 type Item = Schemas["PatPlanSummaryItem"];
 
-export interface CoverageCard {
-  PatPlanNum: number;
-  /** Primary, Secondary, Other 3, or Medical. */
-  mark: string;
+type Answer = Schemas["FamilyModule"];
+
+export interface PlanCard {
+  key: string;
   title: string;
-  carrier: string;
-  isPending: boolean;
-  isTerminated: boolean;
+  /** The carrier, where the title is the group. */
+  about: string;
+  /** Primary, Secondary, Other 3, or Medical; and Pending or Ended. */
+  marks: readonly string[];
   /** Nothing when the plan has no yearly maximum. */
   left?: {
-    amount: string;
-    of: string;
+    text: string;
     /** 0 to 1, for the bar. */
     share: number;
   };
-  rows: readonly { label: string; value: string }[];
+  rows: readonly { label: string; value: string; isAlert?: boolean }[];
 }
 
 /** A medical plan isn't counted among the dental ones. */
@@ -33,19 +36,22 @@ function marks(items: readonly Item[]): readonly string[] {
   });
 }
 
-function leftOf({ AnnualMax, Remaining }: Item): CoverageCard["left"] {
+function leftOf({ AnnualMax, Remaining }: Item): PlanCard["left"] {
   if (typeof AnnualMax !== "number" || typeof Remaining !== "number") return undefined;
   return {
-    amount: amount(Remaining),
-    of: amount(AnnualMax),
+    text: `${amount(Remaining)} left of ${amount(AnnualMax)}`,
     share: AnnualMax > 0 ? Math.min(1, Math.max(0, Remaining / AnnualMax)) : 0,
   };
 }
 
-/** "LifePartner" is "Life Partner". */
-export const relationship = (one: Schemas["Relat"] = "Self"): string => one.replaceAll(/(?<=[a-z])(?=[A-Z])/g, " ");
+/** As it is written for people. */
+export const relationship = (one: Schemas["Relat"] = "Self"): string => spaced(one);
 
-export function coverageCards(items: readonly Item[]): readonly CoverageCard[] {
+/** Notes are there to be seen. */
+const filled = (rows: PlanCard["rows"]): PlanCard["rows"] =>
+  rows.filter((row) => row.value).map((row) => (row.label.endsWith("Note") ? { ...row, isAlert: true } : row));
+
+export function coverageCards(items: readonly Item[]): readonly PlanCard[] {
   const inOrder = items.toSorted((one, other) => (one.PatPlan.Ordinal ?? 0) - (other.PatPlan.Ordinal ?? 0));
   const names = marks(inOrder);
   return inOrder.map((item, at) => {
@@ -53,14 +59,12 @@ export function coverageCards(items: readonly Item[]): readonly CoverageCard[] {
     const carrier = Carrier?.CarrierName ?? "";
     const left = leftOf(item);
     return {
-      PatPlanNum: PatPlan.PatPlanNum ?? 0,
-      mark: names[at] ?? "",
+      key: `coverage ${PatPlan.PatPlanNum}`,
       title: InsPlan.GroupName || carrier,
-      carrier: InsPlan.GroupName ? carrier : "",
-      isPending: PatPlan.IsPending ?? false,
-      isTerminated: item.IsTerminated,
+      about: InsPlan.GroupName ? carrier : "",
+      marks: [names[at] ?? "", PatPlan.IsPending ? "Pending" : "", item.IsTerminated ? "Ended" : ""].filter(Boolean),
       ...(left && { left }),
-      rows: [
+      rows: filled([
         { label: "Subscriber", value: item.Subscriber ? nameFL(item.Subscriber) : (item.SubscriberName ?? "") },
         // The one of this patient counts, when there is one.
         { label: "Subscriber ID", value: PatPlan.PatID || InsSub.SubscriberID || "" },
@@ -68,7 +72,46 @@ export function coverageCards(items: readonly Item[]): readonly CoverageCard[] {
         { label: "Group Number", value: InsPlan.GroupNum ?? "" },
         { label: "Ins Plan Note", value: InsPlan.PlanNote ?? "" },
         { label: "Subscriber Note", value: InsSub.SubscNote ?? "" },
-      ].filter((row) => row.value),
+      ]),
     };
   });
+}
+
+const nameOf = (person: ReturnType<typeof personOf>): string => (person ? nameFL(person) : "");
+
+/** What a patient entered and nobody has taken over yet. */
+export const pendingCards = (answer: Answer): readonly PlanCard[] =>
+  (answer.InsPendings ?? []).map((one) => ({
+    key: `pending ${one.InsPendingNum}`,
+    title: one.GroupName || one.CarrierName || "",
+    about: one.GroupName ? (one.CarrierName ?? "") : "",
+    marks: ["Pending"],
+    rows: filled([
+      { label: "Subscriber", value: nameOf(personOf(answer, one.PatNumSubscriber)) },
+      { label: "Subscriber ID", value: one.SubscriberID ?? "" },
+      { label: "Rel'ship to Sub", value: relationship(one.Relationship) },
+      { label: "Group Number", value: one.GroupNum ?? "" },
+    ]),
+  }));
+
+/** One or none. Its rows are those of the whole table; an empty one is left out until somebody asks for it. */
+export function discountCard(answer: Answer, lists: Lists, today: Day): readonly PlanCard[] {
+  const { DiscountPlanSub: sub, DiscountPlan: plan } = answer;
+  if (!sub) return [];
+  const rows = insuranceTable(answer, lists, today).rows.filter(
+    (row) => "discount" in row.values && row.label !== "Description",
+  );
+  return [
+    {
+      key: "discount",
+      title: plan?.Description ?? "Discount plan not found",
+      about: "",
+      marks: ["Discount Plan", ...(isPast(sub.DateTerm, today) ? ["Ended"] : [])],
+      rows: rows.map(({ label, values, isNote, look }) => ({
+        label,
+        value: values.discount ?? "",
+        isAlert: Boolean(isNote || look?.isAlert),
+      })),
+    },
+  ];
 }

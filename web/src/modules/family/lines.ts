@@ -4,7 +4,7 @@ import type { Schemas } from "../../api/types";
 import type { Day } from "../../ui/dates";
 import type { Lists } from "./lists";
 import { recallNotes } from "./recalls";
-import { date, isPast } from "./words";
+import { date, isPast, phone } from "./words";
 
 type Answer = Schemas["FamilyModule"];
 
@@ -45,6 +45,8 @@ export interface ReferralLine {
   kind: string;
   /** How far it is, of one to whom the patient was referred. */
   status: string;
+  /** Phone number and notes, each on a line. */
+  about: string;
 }
 
 const kinds: Record<Schemas["ReferralType"], string> = {
@@ -68,9 +70,14 @@ export function referralLines({ RefAttaches = [] }: Answer, lists: Lists, custom
     const type = one.RefType ?? "RefTo";
     return {
       RefAttachNum: one.RefAttachNum ?? 0,
-      name: source ? [source.Title, source.FName, source.MName, source.LName].filter(Boolean).join(" ") : "",
+      name: source
+        ? [[source.FName, source.MName, source.LName].filter(Boolean).join(" "), source.Title]
+            .filter(Boolean)
+            .join(", ")
+        : "",
       kind: (type === "RefCustom" && customLabel) || kinds[type],
       status: type === "RefTo" ? statuses[one.RefToStatus ?? "None"] : "",
+      about: [phone(source?.Telephone ?? ""), source?.DisplayNote?.trim(), one.Note?.trim()].filter(Boolean).join("\n"),
     };
   });
 }

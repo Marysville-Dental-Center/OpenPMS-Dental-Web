@@ -77,6 +77,9 @@ const pronouns: Record<Schemas["PronounPreferred"], string> = {
 };
 export const pronoun = (one: Schemas["PronounPreferred"] = "None"): string => pronouns[one];
 
+/** "WirelessPh" is "Wireless Ph", "LifePartner" is "Life Partner". */
+export const spaced = (name: string): string => name.replaceAll(/(?<=[a-z])(?=[A-Z])/g, " ");
+
 /** Blank where nobody knows. */
 export const gender = (one: Schemas["PatientGender"] | undefined): string => (one === "Unknown" ? "" : (one ?? ""));
 
@@ -116,7 +119,7 @@ export function provider(lists: Lists, ProvNum: number | null | undefined): stri
   const row = lists.find("Providers", "ProvNum", ProvNum);
   if (!row) return "";
   const first = lists.isOn("EasyHideDentalSchools") ? row.Abbr : row.ProvNum;
-  return hidden(`${first}- ${row.LName}, ${row.FName}`, row.IsHidden);
+  return hidden(`${first}- ${[row.LName, row.FName].filter(Boolean).join(", ")}`, row.IsHidden);
 }
 
 export function billingType(lists: Lists, DefNum: number | null | undefined): string {

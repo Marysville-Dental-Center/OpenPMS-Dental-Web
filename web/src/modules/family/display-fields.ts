@@ -52,7 +52,6 @@ const defaults = {
     "ICE Name",
     "ICE Phone",
   ].map((name) => field(name)),
-  FamilyRecallGrid: [field("Type", 90), field("Due Date", 80), field("Sched Date", 80), field("Notes", 255)],
   SuperFamilyGridCols: [field("Name", 280), field("Stmt", 50)],
 };
 

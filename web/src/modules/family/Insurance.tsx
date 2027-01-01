@@ -1,103 +1,107 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useCallback, useMemo } from "react";
+// Insurance in short: each coverage and what is left of its year. What is pending and a discount plan stand here as well.
+import { useMemo } from "react";
 import type { Schemas } from "../../api/types";
+import { useApi } from "../../app/data";
+import { Link } from "../../app/Link";
+import { addressFor, isBuilt } from "../../app/places";
+import { troubleOf } from "../../app/problems";
 import { Button } from "../../ui/Button";
+import { Card, Facts } from "../../ui/Card";
 import { useToday } from "../../ui/dates";
-import type { Column } from "../../ui/grid/arrange";
-import { Grid } from "../../ui/grid/Grid";
-import { MenuButton, type MenuEntries } from "../../ui/Menu";
-import { insuranceTable, type PlanRow } from "./insurance-rows";
-import { later, laterEntry } from "./later";
-import { useLinks } from "./links";
+import { Mark, type MarkKind, Meter } from "../../ui/Mark";
+import { Loading, Nothing } from "../../ui/States";
+import { Actions } from "./Actions";
+import type { CardActions } from "./card-actions";
+import { coverageCards, discountCard, type PlanCard, pendingCards } from "./coverage";
+import styles from "./Family.module.css";
+import { later } from "./later";
 import type { Lists } from "./lists";
-import { note, pending } from "./looks";
-import { Part, Whole } from "./Part";
+import { Value } from "./Value";
 
-const rowKey = (row: PlanRow) => row.key;
-const rowLook = (row: PlanRow) => row.look;
+const kinds: Readonly<Record<string, MarkKind>> = { Pending: "attention", Ended: "danger" };
 
-const opens = { plan: "Edit insurance plan", pending: "Review pending insurance", discount: "Edit discount plan" };
+const Plan = ({ plan: { title, about, marks, left, rows } }: { plan: PlanCard }) => (
+  <li className={styles.plan}>
+    <p className={styles.name}>
+      <strong>{title}</strong>
+      {about && <span className={styles.quiet}>{about}</span>}
+      <span className={styles.marks}>
+        {marks.map((mark) => (
+          <Mark key={mark} kind={kinds[mark] ?? "accent"}>
+            {mark}
+          </Mark>
+        ))}
+      </span>
+    </p>
+    {left && <Meter label="Annual maximum" text={left.text} value={left.share} max={1} />}
+    <Facts
+      facts={rows.map(({ label, value, isAlert }) => ({
+        name: label,
+        value: value && <Value value={value} look={{ isAlert: isAlert ?? false }} />,
+      }))}
+    />
+  </li>
+);
 
-export function Insurance({ answer, lists }: { answer: Schemas["FamilyModule"]; lists: Lists }) {
+export function Insurance({
+  answer,
+  lists,
+  actions,
+}: {
+  answer: Schemas["FamilyModule"];
+  lists: Lists;
+  actions: CardActions;
+}) {
+  const { PatNum } = answer;
   const today = useToday();
-  const links = useLinks();
-  const table = useMemo(() => insuranceTable(answer, lists, today), [answer, lists, today]);
-  const columns = useMemo<readonly Column<PlanRow>[]>(
-    () => [
-      {
-        id: "label",
-        head: "Field",
-        width: table.title === "Discount Plan" ? 170 : 150,
-        text: (row) => row.label,
-        isWrapped: true,
-      },
-      ...table.columns.map(
-        ({ id, head, kind }): Column<PlanRow> => ({
-          id,
-          head,
-          width: 170,
-          grow: 1,
-          text: (row) => row.values[id] ?? "",
-          look: (row) => (kind === "pending" ? pending(row.look?.ground) : row.isNote ? note() : undefined),
-          isWrapped: true,
-        }),
-      ),
-    ],
-    [table],
+  const summary = useApi(
+    "getPatientInsuranceSummary",
+    { Query: { PatNum } },
+    { old: { as: "getFamilyModule" }, shown: { PatNums: answer.Covers } },
   );
-  const ofPlans = useMemo<MenuEntries>(
-    () => [
-      ...table.columns.map(({ head, kind }) => laterEntry(`${opens[kind]}: ${head}`, { icon: "edit" })),
-      ...(table.columns.some(({ kind }) => kind === "plan")
-        ? [laterEntry("Insurance history", { icon: "history" })]
-        : []),
-    ],
-    [table],
+  const items = summary.data?.data.Items;
+  const beside = useMemo(
+    () => [...pendingCards(answer), ...discountCard(answer, lists, today)],
+    [answer, lists, today],
   );
-  const menu = useCallback(
-    (chosen: readonly PlanRow[]): MenuEntries => [
-      ...ofPlans,
-      ...links(chosen.flatMap((row) => Object.values(row.values))),
-    ],
-    [ofPlans, links],
-  );
-  const hasPlans = answer.Insurance?.some((one) => one.PatNum === answer.PatNum && one.Items.length > 0);
-  const hasLost = answer.InvalidPatPlans?.some((one) => one.PatNum === answer.PatNum);
-  const more: MenuEntries = [
-    ...ofPlans,
-    laterEntry("Plans for family"),
-    laterEntry("Drop discount plan", answer.DiscountPlanSub ? {} : { why: "This patient has no discount plan." }),
-  ];
+  const plans = [...beside, ...coverageCards(items ?? [])];
+  const hasLost = answer.InvalidPatPlans?.some((one) => one.PatNum === PatNum);
+  const page = isBuilt("patient-insurance") ? addressFor("patient-insurance", "", PatNum) : null;
   return (
-    <Part
-      title={table.title}
-      actions={
-        <>
-          <Button icon="add" {...later}>
-            Add insurance
-          </Button>
-          <Button {...later}>Discount plan</Button>
-          <MenuButton kind="subtle" icon="more" iconOnly entries={more}>
-            More for insurance
-          </MenuButton>
-        </>
-      }
-    >
-      {answer.DiscountPlanSub && hasPlans && (
-        <p>This patient has insurance too. It doesn't show while there is a discount plan.</p>
-      )}
+    <Card title="Insurance" icon="insurance" actions={<Actions of={actions} more="More for insurance" />}>
       {hasLost && <p>An insurance of this patient doesn't show: its plan or its subscriber is gone.</p>}
-      <Whole>
-        <Grid
-          label={table.title}
-          rows={table.rows}
-          columns={columns}
-          rowKey={rowKey}
-          rowLook={rowLook}
-          menu={menu}
-          empty="No insurance."
-        />
-      </Whole>
-    </Part>
+      {plans.length > 0 && (
+        <ul className={styles.plans}>
+          {plans.map((plan) => (
+            <Plan key={plan.key} plan={plan} />
+          ))}
+        </ul>
+      )}
+      {summary.isPending && <Loading>Loading...</Loading>}
+      {summary.isError && (
+        <Nothing
+          action={
+            <Button kind="subtle" onPress={() => void summary.refetch()}>
+              Retry
+            </Button>
+          }
+        >
+          {`The coverage cannot be shown now. ${troubleOf(summary.error).title}.`}
+        </Nothing>
+      )}
+      {items && plans.length === 0 && <Nothing>No insurance.</Nothing>}
+      <p className={page ? "" : styles.more}>
+        {page ? (
+          <Link to={page} className={styles.all}>
+            All of insurance
+          </Link>
+        ) : (
+          <Button kind="subtle" {...later}>
+            All of insurance
+          </Button>
+        )}
+      </p>
+    </Card>
   );
 }

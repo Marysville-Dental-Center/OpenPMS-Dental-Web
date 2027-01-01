@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The patient's picture, 100 by 100.
-import { useEffect, useRef, useState } from "react";
+// The patient's picture, in the place of the letters.
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
 import { placement, type Turn, WHOLE } from "../../ui/image-viewer/geometry";
@@ -33,8 +33,9 @@ function draw(canvas: HTMLCanvasElement, image: ImageBitmap, document: Schemas["
   pen.drawImage(image, 0, 0);
 }
 
-export function Picture({ document }: { document: Schemas["Document"] | null | undefined }) {
-  const DocNum = document?.DocNum ?? 0;
+/** The children stand there until the picture comes, and when there is none. */
+export function Picture({ document, children }: { document: Schemas["Document"]; children: ReactNode }) {
+  const DocNum = document.DocNum ?? 0;
   // Without the right to images, or when the file is gone, there is simply no picture.
   const file = useApi("getDocumentFile", { Path: { DocNum } }, { isOn: DocNum > 0 }).data?.data;
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -53,12 +54,8 @@ export function Picture({ document }: { document: Schemas["Document"] | null | u
     };
   }, [file]);
   useEffect(() => {
-    if (image && document && canvas.current) draw(canvas.current, image, document);
+    if (image && canvas.current) draw(canvas.current, image, document);
   }, [image, document]);
 
-  return (
-    <div className={styles.picture}>
-      {image ? <canvas ref={canvas} role="img" aria-label="Patient picture" /> : <p>Patient Picture Unavailable</p>}
-    </div>
-  );
+  return image ? <canvas ref={canvas} className={styles.picture} role="img" aria-label="Patient picture" /> : children;
 }

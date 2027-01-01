@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The rows of Patient Information, divided over the page: how to reach the patient, the rest, and the practice's own fields. Nothing gets
-// lost: what is empty is counted and can be shown.
+// lost: what is empty can be shown.
 import type { InfoRow } from "./patient-rows";
 
 const contact = [
@@ -20,10 +20,10 @@ const contact = [
 const town = ["City", "State", "Zip"];
 
 export interface Information {
+  /** Only what is filled in. */
   contact: readonly InfoRow[];
+  /** All the rest, and of the contact what is empty: the card leaves out empty rows until somebody asks for them. */
   rest: readonly InfoRow[];
-  /** Of both, behind Show all. */
-  empty: readonly InfoRow[];
   fields: readonly InfoRow[];
 }
 
@@ -55,20 +55,33 @@ function joinReferrals(rows: readonly InfoRow[]): readonly InfoRow[] {
   return rows.flatMap((row) => (row === head ? [joined] : row.kind === "referral" ? [] : [row]));
 }
 
+/** Two restrictions, two guardians: one row for each name. */
+function joinSame(rows: readonly InfoRow[]): readonly InfoRow[] {
+  const byLabel = new Map<string, InfoRow>();
+  for (const row of rows) {
+    const before = byLabel.get(row.label);
+    const value = [before?.value, row.value].filter(Boolean).join(", ");
+    byLabel.set(row.label, before ? { ...before, value } : row);
+  }
+  return [...byLabel.values()];
+}
+
+export const isFilled = (row: InfoRow): boolean => row.value !== "";
+
 export function divide(rows: readonly InfoRow[]): Information {
   const own = rows.filter((row) => row.kind !== "field");
   const reach = joinTown(own.filter((row) => contact.includes(row.key)));
   const rest = joinReferrals(own.filter((row) => !contact.includes(row.key)));
-  const isFilled = (row: InfoRow) => row.value !== "";
   return {
     contact: reach.filter(isFilled),
-    rest: rest.filter(isFilled),
-    empty: [...reach, ...rest].filter((row) => !isFilled(row)),
+    rest: joinSame([...rest, ...reach.filter((row) => !isFilled(row))]),
     fields: rows.filter((row) => row.kind === "field"),
   };
 }
 
-export function emptyNote(count: number): string {
-  if (count === 0) return "";
-  return count === 1 ? "1 empty one is left out" : `${count} empty ones are left out`;
+/** For two columns beside each other, read one after the other. What is empty is in the second, so one button asks for all of it. */
+export function inTwo(rows: readonly InfoRow[]): readonly [readonly InfoRow[], readonly InfoRow[]] {
+  const filled = rows.filter(isFilled);
+  const first = filled.slice(0, Math.ceil(filled.length / 2));
+  return [first, rows.filter((row) => !first.includes(row))];
 }

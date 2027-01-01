@@ -3,10 +3,11 @@
 import { expect, test } from "vitest";
 import type { Schemas } from "../../api/types";
 import { missingIn } from "../../app/rights";
+import type { Blocked } from "../../ui/Button";
 import { cardActions, elsewhere } from "./card-actions";
 import { coverageCards } from "./coverage";
 import { changeOf, noWayBack } from "./field-changes";
-import { divide, emptyNote } from "./information";
+import { divide, inTwo } from "./information";
 import { recallLines, referralLines, spokenInterval } from "./lines";
 import { type MemberActionName, memberActions, memberCards } from "./member-cards";
 import { patientRows } from "./patient-rows";
@@ -84,7 +85,7 @@ test("without PatientEdit every entry names the permission, before any other rea
   expect(said(familyOf(), 913, "Delete", mayNot)).toBe(needs);
 });
 
-test("patient information is divided, and what is empty is counted and not lost", () => {
+test("patient information is divided, and what is empty is not lost", () => {
   const names = ["Last", "Middle", "Address", "Address2", "City", "State", "Zip", "Hm Phone", "Referrals", "PatFields"];
   const lists = listsOf({
     DisplayFields: names.map(
@@ -115,10 +116,11 @@ test("patient information is divided, and what is empty is counted and not lost"
     "City, State, Zip: Sampletown, OR 97000",
     "Hm Phone: (503)555-0100",
   ]);
-  expect(words("rest")).toEqual(["Patient Num: 912", "Last: Sample", "Referrals: 2, above"]);
-  expect(words("empty")).toEqual(["Address2: ", "Middle: "]);
+  expect(words("rest")).toEqual(["Patient Num: 912", "Last: Sample", "Middle: ", "Referrals: 2, above", "Address2: "]);
   expect(words("fields")).toEqual(["Parking: "]);
-  expect(emptyNote(parts.empty.length)).toBe("2 empty ones are left out");
+  const [first, second] = inTwo(parts.rest).map((half) => half.map((row) => row.label));
+  expect(first).toEqual(["Patient Num", "Last"]);
+  expect(second).toEqual(["Middle", "Referrals", "Address2"]);
 });
 
 test("a coverage in short: what is left is the API's number, and a medical plan isn't counted among the dental ones", () => {
@@ -136,10 +138,10 @@ test("a coverage in short: what is left is the API's number, and a medical plan 
     item(1, { AnnualMax: 1500, Remaining: 1050 }),
     item(2, { InsPlan: { IsMedical: true }, AnnualMax: 1000, Remaining: -20 }),
   ]);
-  expect(cards.map((card) => [card.mark, card.title, card.left])).toEqual([
-    ["Primary", "Sample PPO", { amount: "$1,050.00", of: "$1,500.00", share: 0.7 }],
-    ["Medical", "Sample Insurance", { amount: "-$20.00", of: "$1,000.00", share: 0 }],
-    ["Secondary", "Sample PPO", undefined],
+  expect(cards.map((card) => [card.marks, card.title, card.left])).toEqual([
+    [["Primary"], "Sample PPO", { text: "$1,050.00 left of $1,500.00", share: 0.7 }],
+    [["Medical"], "Sample Insurance", { text: "-$20.00 left of $1,000.00", share: 0 }],
+    [["Secondary"], "Sample PPO", undefined],
   ]);
   expect(cards[0]?.rows).toEqual([
     { label: "Subscriber", value: "Jon Demo" },
@@ -170,7 +172,7 @@ test("referrals in the patient's order, with the status only of one to whom the 
   const lists = listsOf({
     Referrals: [
       { ReferralNum: 1, LName: "Model", FName: "Carla" },
-      { ReferralNum: 2, LName: "Pattern", FName: "Dan", Title: "Dr." },
+      { ReferralNum: 2, LName: "Pattern", FName: "Dan", Title: "DMD", Telephone: "5035550110" },
     ],
   });
   const RefAttaches: Schemas["RefAttach"][] = [
@@ -178,8 +180,8 @@ test("referrals in the patient's order, with the status only of one to whom the 
     { RefAttachNum: 1, ReferralNum: 1, RefType: "RefFrom", RefToStatus: "Scheduled", ItemOrder: 1 },
   ];
   expect(referralLines(familyOf({ RefAttaches }), lists)).toEqual([
-    { RefAttachNum: 1, name: "Carla Model", kind: "Referred From", status: "" },
-    { RefAttachNum: 2, name: "Dr. Dan Pattern", kind: "Referred To", status: "In Treatment" },
+    { RefAttachNum: 1, name: "Carla Model", kind: "Referred From", status: "", about: "" },
+    { RefAttachNum: 2, name: "Dan Pattern, DMD", kind: "Referred To", status: "In Treatment", about: "(503)555-0110" },
   ]);
 });
 
@@ -252,7 +254,7 @@ test("a payor type is checked in the order of the Windows app (33)", () => {
   expect(check("1/1/2024", "EX001", 2)).toEqual({ body: { DateStart: "2024-01-01", SopCode: "EX001", Note: "" } });
 });
 
-const names = (actions: readonly { name: string; needs?: string | undefined; why?: string | undefined }[]) =>
+const names = (actions: readonly ({ name: string } & Blocked)[]) =>
   actions.map(({ name, needs, why }) => [name, needs ?? why].filter(Boolean).join(": "));
 const cards = (more: Partial<Answer> = {}, missing = may, isElsewhere = false) =>
   cardActions(familyOf(more), { missing, isElsewhere });

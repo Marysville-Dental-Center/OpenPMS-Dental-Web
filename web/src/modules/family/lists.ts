@@ -29,6 +29,8 @@ const names = [
   "ProcedureCodes",
   "Sops",
   "Programs",
+  "ProgramProperties",
+  "HL7Defs",
   "ToolButItems",
 ] as const satisfies readonly ListName[];
 type Name = (typeof names)[number];
@@ -88,6 +90,20 @@ export class Lists {
   /** Not where the practice keeps its files in the database (0). */
   get hasPictures(): boolean {
     return this.text("AtoZfolderUsed") !== "0";
+  }
+
+  /** Another program sends the patients here, so none are added, deleted or cloned in this one. */
+  get isElsewhere(): boolean {
+    const sender = this.all("HL7Defs").find((one) => one.IsEnabled);
+    if (sender && sender.ShowDemographics !== "ChangeAndAdd") return true;
+    const works = this.all("Programs").find((one) => one.ProgName === "eClinicalWorks" && one.Enabled);
+    return this.all("ProgramProperties").some(
+      (one) =>
+        works !== undefined &&
+        one.ProgramNum === works.ProgramNum &&
+        one.PropertyDesc === "eClinicalWorksMode" &&
+        one.PropertyValue === "2",
+    );
   }
 
   /** "CA" and "GB" have words of their own for some fields. */

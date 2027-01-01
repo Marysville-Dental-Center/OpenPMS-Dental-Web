@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the page reads: the lists of the practice, and the family of one patient in one answer.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
+import type { Screen } from "../../app/saving";
 import { type Lists, useFamilyLists } from "./lists";
 
 type Part = Schemas["FamilyModulePart"];
@@ -79,19 +80,31 @@ function useTrouble({ error: now, isSuccess, refetch }: Query) {
 
 export type Trouble = NonNullable<ReturnType<typeof useTrouble>>;
 
+export interface OnScreen {
+  screen: Screen<"getFamilyModule">;
+  reread: () => void;
+}
+
 export function useFamily(PatNum: number) {
   const reference = useFamilyLists();
   const { lists } = reference;
   // Whose changes concern this page is known with the first answer. Before, any does.
   const [covers, setCovers] = useState<readonly number[]>();
-  const module = useApi(
-    "getFamilyModule",
-    { Path: { PatNum }, Query: { Parts: lists ? partsFor(lists) : [] } },
-    { isOn: lists !== undefined, ...(covers && { shown: { PatNums: covers } }) },
-  );
+  const inputs = useMemo(() => ({ Path: { PatNum }, Query: { Parts: lists ? partsFor(lists) : [] } }), [PatNum, lists]);
+  const module = useApi("getFamilyModule", inputs, {
+    isOn: lists !== undefined,
+    opens: PatNum,
+    ...(covers && { shown: { PatNums: covers } }),
+  });
   const answer = module.data?.data;
   useEffect(() => setCovers(answer?.Covers), [answer]);
   const ofLists = useTrouble(reference);
   const ofModule = useTrouble(module);
-  return { lists, answer, trouble: ofLists ?? ofModule };
+  const { refetch } = module;
+  /** For what is saved on the page: the save's answer brings the page as it is then. */
+  const onScreen = useMemo<OnScreen>(
+    () => ({ screen: { name: "getFamilyModule", inputs }, reread: () => void refetch() }),
+    [inputs, refetch],
+  );
+  return { lists, answer, trouble: ofLists ?? ofModule, onScreen };
 }

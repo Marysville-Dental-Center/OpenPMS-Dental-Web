@@ -2,10 +2,9 @@
 // Insurance Plans on its side: a row for each thing, a column for each plan. Or the discount plan in its place.
 import type { Schemas } from "../../api/types";
 import type { Day } from "../../ui/dates";
-import type { RowLook } from "../../ui/grid/Grid";
 import { benefitRows } from "./benefits";
 import type { Lists } from "./lists";
-import { ended, ground } from "./looks";
+import { own, type ValueLook } from "./looks";
 import * as words from "./words";
 
 type Answer = Schemas["FamilyModule"];
@@ -23,7 +22,7 @@ export interface PlanRow {
   values: Readonly<Record<string, string>>;
   /** Notes in red. */
   isNote?: boolean;
-  look?: RowLook | undefined;
+  look?: ValueLook | undefined;
 }
 
 export interface PlanTable {
@@ -66,7 +65,7 @@ function planTable(answer: Answer, lists: Lists): PlanTable {
     values: inColumns(items.map((item) => value(item) ?? "")),
     ...more,
   });
-  const coverage = { look: ground(lists.color("coverage")) };
+  const coverage = { look: own(lists.color("coverage")) };
   const last = { look: { isLast: true } };
   const history = lists
     .all("CodeGroups")
@@ -151,7 +150,7 @@ function discountTable(answer: Answer, sub: Schemas["DiscountPlanSub"], lists: L
     columns: [{ id, head: "Discount Plan", kind: "discount" }],
     rows: [
       row("Description", plan ? plan.Description : "Discount plan not found", {
-        look: ground(lists.color("coverage")),
+        look: own(lists.color("coverage")),
       }),
       row("Adjustment Type", lists.definition(plan?.DefNum)?.ItemName),
       row("Fee Schedule", words.feeSchedule(lists, plan?.FeeSchedNum)),
@@ -160,7 +159,7 @@ function discountTable(answer: Answer, sub: Schemas["DiscountPlanSub"], lists: L
         .filter(([, limit]) => limit !== undefined && limit >= 0)
         .map(([label, limit]) => row(label, String(limit))),
       row("Date Effective", words.date(sub.DateEffective)),
-      row("Date Term", words.date(sub.DateTerm), words.isPast(sub.DateTerm, today) ? { look: ended } : {}),
+      row("Date Term", words.date(sub.DateTerm), words.isPast(sub.DateTerm, today) ? { look: { isAlert: true } } : {}),
       row("Plan Note", cut(plan?.PlanNote ?? ""), { isNote: true }),
       row("Subscriber Note", cut(sub.SubNote ?? ""), { isNote: true }),
     ],

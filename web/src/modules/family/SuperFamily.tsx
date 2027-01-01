@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useCallback, useMemo, useState } from "react";
+// The super family: a row for each family, its guarantor and below the others. The practice chooses the columns.
+import { useCallback, useMemo } from "react";
 import type { Schemas } from "../../api/types";
+import { Link } from "../../app/Link";
 import { usePatient } from "../../app/patient";
-import { Button } from "../../ui/Button";
+import { Card } from "../../ui/Card";
 import type { Column } from "../../ui/grid/arrange";
 import { Grid } from "../../ui/grid/Grid";
-import type { Key } from "../../ui/grid/select";
-import { MenuButton, type MenuEntries } from "../../ui/Menu";
+import { Mark } from "../../ui/Mark";
+import type { MenuEntries } from "../../ui/Menu";
+import { Nothing } from "../../ui/States";
+import { Actions } from "./Actions";
+import type { CardActions } from "./card-actions";
 import type { DisplayField } from "./display-fields";
 import styles from "./Family.module.css";
-import { laterEntry, useLocks } from "./later";
 import type { Lists } from "./lists";
-import { head } from "./looks";
-import { Part, Whole } from "./Part";
-import { PersonLink } from "./PersonLink";
 import { type SuperFamilyRow, superFamilyRows } from "./super-family";
 
 const rowKey = (row: SuperFamilyRow) => row.PatNum;
@@ -22,29 +23,32 @@ function columnFor(field: DisplayField, shownFamily: number): Column<SuperFamily
   const shared = {
     id: field.InternalName || `field ${field.Description}`,
     head: field.DescriptionOverride?.trim() || field.Description.trim() || field.InternalName,
-    width: field.ColumnWidth || 80,
   };
   if (field.InternalName === "Name")
     return {
       ...shared,
+      // It takes the room that is left, and a long name goes on below.
+      width: 150,
       grow: 1,
       isWrapped: true,
       text: (row) => [row.name, ...row.others.map((other) => `   ${other}`)].join("\n"),
       show: (row) => (
         <>
-          {row.PatNum === shownFamily ? row.name : <PersonLink PatNum={row.PatNum} name={row.name} />}
-          {row.others.map((other, at) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: two of one name are possible, and nothing else is known of them
-            <span key={at} className={styles.other}>
-              {other}
-            </span>
-          ))}
+          <span className={styles.name}>
+            {row.PatNum === shownFamily ? (
+              <strong>{row.name}</strong>
+            ) : (
+              <Link to={`/patients/${row.PatNum}/family`}>{row.name}</Link>
+            )}
+            {row.isHead && <Mark kind="accent">Head</Mark>}
+          </span>
+          {row.others.length > 0 && <span className={styles.below}>{row.others.join("; ")}</span>}
         </>
       ),
-      look: (row) => (row.isHead ? head() : undefined),
     };
   return {
     ...shared,
+    width: field.ColumnWidth || 80,
     align: "center",
     text:
       field.InternalName === "Stmt"
@@ -53,61 +57,37 @@ function columnFor(field: DisplayField, shownFamily: number): Column<SuperFamily
   };
 }
 
-export function SuperFamily({ answer, lists }: { answer: Schemas["FamilyModule"]; lists: Lists }) {
+export function SuperFamily({
+  answer,
+  lists,
+  actions,
+}: {
+  answer: Schemas["FamilyModule"];
+  lists: Lists;
+  actions: CardActions;
+}) {
   const { select } = usePatient();
-  const { edit, disband } = useLocks();
   const { Guarantor, SuperFamily: number } = answer.Family;
   const rows = useMemo(() => superFamilyRows(answer, lists), [answer, lists]);
   const columns = useMemo(
     () => lists.fields("SuperFamilyGridCols").map((field) => columnFor(field, Guarantor)),
     [lists, Guarantor],
   );
-  const [selected, setSelected] = useState<ReadonlySet<Key>>(() => new Set([Guarantor]));
-  const changes = useMemo<MenuEntries>(() => {
-    const none = !number && { needs: undefined, why: "This patient is in no super family." };
-    return [
-      laterEntry("Remove from super family", { ...edit, ...none }),
-      laterEntry("Disband super family", { isDanger: true, ...disband, ...none }),
-    ];
-  }, [number, edit, disband]);
+  const go = useCallback((row: SuperFamilyRow) => void select(row.PatNum), [select]);
   const menu = useCallback(
-    ([row]: readonly SuperFamilyRow[]): MenuEntries => [
-      ...(row && row.PatNum !== answer.PatNum
-        ? [{ text: "Select this patient", onSelect: () => void select(row.PatNum) }]
-        : []),
-      ...changes,
-    ],
-    [select, changes, answer.PatNum],
+    ([row]: readonly SuperFamilyRow[]): MenuEntries =>
+      row && row.PatNum !== answer.PatNum ? [{ text: "Select this patient", onSelect: () => go(row) }] : [],
+    [go, answer.PatNum],
   );
   return (
-    <Part
-      title="Super Family"
-      actions={
-        <>
-          <Button icon="add" {...edit}>
-            Add to super family
-          </Button>
-          <MenuButton kind="subtle" icon="more" iconOnly entries={changes}>
-            More for the super family
-          </MenuButton>
-        </>
-      }
-    >
+    <Card title="Super family" icon="family" actions={<Actions of={actions} more="More for the super family" />}>
       {number ? (
-        <Whole>
-          <Grid
-            label="Super Family"
-            rows={rows}
-            columns={columns}
-            rowKey={rowKey}
-            selected={selected}
-            onSelect={setSelected}
-            menu={menu}
-          />
-        </Whole>
+        <div className={styles.whole}>
+          <Grid label="Super family" rows={rows} columns={columns} rowKey={rowKey} onOpen={go} menu={menu} />
+        </div>
       ) : (
-        <p>This patient is in no super family.</p>
+        <Nothing>This patient is in no super family.</Nothing>
       )}
-    </Part>
+    </Card>
   );
 }

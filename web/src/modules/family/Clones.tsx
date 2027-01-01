@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useCallback, useMemo, useState } from "react";
+// The same person with other specialties: the original first.
+import { useCallback, useMemo } from "react";
 import type { Schemas } from "../../api/types";
+import { Link } from "../../app/Link";
 import { usePatient } from "../../app/patient";
-import { Button } from "../../ui/Button";
+import { Card } from "../../ui/Card";
 import type { Column } from "../../ui/grid/arrange";
 import { Grid } from "../../ui/grid/Grid";
-import type { Key } from "../../ui/grid/select";
-import { MenuButton, type MenuEntries } from "../../ui/Menu";
-import { laterEntry, useLocks } from "./later";
+import { Mark } from "../../ui/Mark";
+import type { MenuEntries } from "../../ui/Menu";
+import { Nothing } from "../../ui/States";
+import { Actions } from "./Actions";
+import type { CardActions } from "./card-actions";
+import styles from "./Family.module.css";
 import type { Lists } from "./lists";
-import { head } from "./looks";
-import { Part, Whole } from "./Part";
-import { PersonLink } from "./PersonLink";
 import { clinic, nameLF } from "./words";
 
 interface CloneRow {
@@ -26,26 +28,41 @@ interface CloneRow {
 const nameColumn: Column<CloneRow> = {
   id: "name",
   head: "Name",
-  width: 190,
+  width: 120,
+  grow: 1,
+  isWrapped: true,
   text: (row) => row.name,
-  show: (row) => (row.isShown ? row.name : <PersonLink PatNum={row.PatNum} name={row.name} />),
-  look: (row) => (row.isOriginal ? head() : undefined),
+  show: (row) => (
+    <>
+      <span className={styles.name}>
+        {row.isShown ? <strong>{row.name}</strong> : <Link to={`/patients/${row.PatNum}/family`}>{row.name}</Link>}
+        {row.isOriginal && <Mark kind="accent">Original</Mark>}
+      </span>
+      <span className={styles.below}>{`#${row.PatNum}`}</span>
+    </>
+  ),
 };
-const clinicColumn: Column<CloneRow> = { id: "clinic", head: "Clinic", width: 80, text: (row) => row.clinic };
+const clinicColumn: Column<CloneRow> = { id: "clinic", head: "Clinic", width: 70, text: (row) => row.clinic };
 const specialtyColumn: Column<CloneRow> = {
   id: "specialty",
   head: "Specialty",
-  width: 100,
-  grow: 1,
+  width: 95,
   text: (row) => row.specialty,
 };
 const withClinics = [nameColumn, clinicColumn, specialtyColumn];
 const withoutClinics = [nameColumn, specialtyColumn];
 const rowKey = (row: CloneRow) => row.PatNum;
 
-export function Clones({ answer, lists }: { answer: Schemas["FamilyModule"]; lists: Lists }) {
+export function Clones({
+  answer,
+  lists,
+  actions,
+}: {
+  answer: Schemas["FamilyModule"];
+  lists: Lists;
+  actions: CardActions;
+}) {
   const { select } = usePatient();
-  const { edit } = useLocks();
   const rows = useMemo(
     () =>
       (answer.Clones ?? []).flatMap((one, at) =>
@@ -62,48 +79,28 @@ export function Clones({ answer, lists }: { answer: Schemas["FamilyModule"]; lis
       ),
     [answer, lists],
   );
-  const hasClones = rows.length > 1;
-  const [selected, setSelected] = useState<ReadonlySet<Key>>(() => new Set([answer.PatNum]));
-  const changes = useMemo<MenuEntries>(() => {
-    const lock = hasClones ? edit : { why: "This patient has no clones." };
-    return [laterEntry("Synchronize clones", lock), laterEntry("Break from the clones", { isDanger: true, ...lock })];
-  }, [hasClones, edit]);
+  const go = useCallback((row: CloneRow) => void select(row.PatNum), [select]);
   const menu = useCallback(
-    ([row]: readonly CloneRow[]): MenuEntries => [
-      ...(row && !row.isShown ? [{ text: "Select this patient", onSelect: () => void select(row.PatNum) }] : []),
-      ...changes,
-    ],
-    [select, changes],
+    ([row]: readonly CloneRow[]): MenuEntries =>
+      row && !row.isShown ? [{ text: "Select this patient", onSelect: () => go(row) }] : [],
+    [go],
   );
   return (
-    <Part
-      title="Patient Clones"
-      actions={
-        <>
-          <Button icon="add" {...edit}>
-            Add clone
-          </Button>
-          <MenuButton kind="subtle" icon="more" iconOnly entries={changes}>
-            More for clones
-          </MenuButton>
-        </>
-      }
-    >
-      {hasClones ? (
-        <Whole>
+    <Card title="Patient clones" icon="family" actions={<Actions of={actions} more="More for clones" />}>
+      {rows.length > 1 ? (
+        <div className={styles.whole}>
           <Grid
-            label="Patient Clones"
+            label="Patient clones"
             rows={rows}
             columns={lists.hasClinics ? withClinics : withoutClinics}
             rowKey={rowKey}
-            selected={selected}
-            onSelect={setSelected}
+            onOpen={go}
             menu={menu}
           />
-        </Whole>
+        </div>
       ) : (
-        <p>This patient has no clones.</p>
+        <Nothing>This patient has no clones.</Nothing>
       )}
-    </Part>
+    </Card>
   );
 }

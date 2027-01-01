@@ -5,8 +5,7 @@ import type { Schemas } from "../../api/types";
 import { benefitRows } from "./benefits";
 import { partsFor } from "./data";
 import { insuranceTable } from "./insurance-rows";
-import { linksIn } from "./links";
-import { ended } from "./looks";
+import { piecesOf } from "./links";
 import { memberRows } from "./members";
 import { patientRows, referralRows } from "./patient-rows";
 import { recallNotes } from "./recalls";
@@ -103,7 +102,7 @@ test("ages, and the red row of somebody who died (8)", () => {
     { DisplayFields: showing("Status") },
     familyOf({}, [person(912, "Anna", { PatStatus: "Deceased" })]),
   );
-  expect(status?.look?.ink).toBeTruthy();
+  expect(status?.look?.isAlert).toBe(true);
 });
 
 test("the preferred way to reach somebody is bold (9)", () => {
@@ -174,7 +173,7 @@ test("patient fields: a checkbox, one that is hidden here, and what was renamed 
   const usual = ["Yes: X", "No: ", "Deposit: $12.50"];
   const rows = info(given("1"), familyOf({ PatFields }));
   expect(words(rows).slice(1)).toEqual([...usual, "Hidden: text", "Gone: text"]);
-  expect(rows.at(-1)?.look?.ink).toBeTruthy();
+  expect(rows.at(-1)?.look?.isOld).toBe(true);
   expect(words(info(given("0"), familyOf({ PatFields }))).slice(1)).toEqual(usual);
 });
 
@@ -332,7 +331,7 @@ test("a discount plan that has ended, without and with a yearly maximum (18)", (
     );
   const row = (label: string, max = -1) => table(max).rows.find((one) => one.label === label);
   expect(table(-1).title).toBe("Discount Plan");
-  expect(row("Date Term")?.look).toBe(ended);
+  expect(row("Date Term")?.look).toEqual({ isAlert: true });
   expect(row("Annual Max")?.values).toEqual({ discount: "" });
   expect(row("Annual Max", 1500)?.values).toEqual({ discount: "1500" });
   expect(row("Exam Frequency")?.values).toEqual({ discount: "0" });
@@ -399,11 +398,16 @@ test("names", () => {
 });
 
 test("what a note leads to", () => {
-  expect(linksIn("See www.example.com, PatNum:913 and TaskNum:4; C:\\made\\up.pdf, mail anna@example.com")).toEqual([
+  const text = "See www.example.com, PatNum:913 and TaskNum:4; C:\\made\\up.pdf, mail anna@example.com";
+  const pieces = piecesOf(text);
+  expect(pieces.filter((one) => typeof one !== "string")).toEqual([
+    { kind: "web", text: "www.example.com", address: "http://www.example.com" },
+    { kind: "patient", text: "PatNum:913", number: 913 },
+    { kind: "task", text: "TaskNum:4", number: 4 },
     { kind: "path", text: "C:\\made\\up.pdf" },
-    { kind: "patient", number: 913 },
-    { kind: "task", number: 4 },
-    { kind: "web", text: "www.example.com" },
   ]);
-  expect(linksIn("Nothing here. It was 3.50 and letter.pdf")).toEqual([]);
+  // Nothing gets lost between them.
+  expect(pieces.map((one) => (typeof one === "string" ? one : one.text)).join("")).toBe(text);
+  expect(piecesOf("Nothing here. It was 3.50 and letter.pdf")).toEqual(["Nothing here. It was 3.50 and letter.pdf"]);
+  expect(piecesOf("(https://example.com/a)")).toHaveLength(3);
 });

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The rows of Patient Information: one for each display field of the practice, in its order.
 import type { Schemas } from "../../api/types";
-import type { RowLook } from "../../ui/grid/Grid";
 import type { DisplayField } from "./display-fields";
 import type { Lists } from "./lists";
-import { ground, ink } from "./looks";
+import { own, type ValueLook } from "./looks";
 import * as words from "./words";
 
 type Answer = Schemas["FamilyModule"];
@@ -20,7 +19,7 @@ export interface InfoRow {
   kind: RowKind;
   /** As the menu names the call: "Call Home (503)555-0101". */
   call?: { whom: string; number: string };
-  look?: RowLook | undefined;
+  look?: ValueLook | undefined;
 }
 
 const labels: Partial<Record<string, Partial<Record<string, string>>>> = {
@@ -28,7 +27,7 @@ const labels: Partial<Record<string, Partial<Record<string, string>>>> = {
   GB: { "SS#": "", State: "", Zip: "Postcode" },
 };
 
-const bold = (isBold: boolean): RowLook | undefined => (isBold ? { isBold } : undefined);
+const bold = (isBold: boolean): ValueLook | undefined => (isBold ? { isBold } : undefined);
 
 /** The fields that are stored as they are shown. */
 const stored: Partial<Record<string, keyof Patient>> = {
@@ -63,7 +62,7 @@ const phones: Partial<
 
 /** Custom ones, then who referred the patient, then to whom the patient was referred; each source once in each of these. */
 export function referralRows({ RefAttaches = [] }: Answer, lists: Lists, label = ""): readonly InfoRow[] {
-  const look = ground(lists.color("referral"));
+  const look = own(lists.color("referral"));
   const kinds = [
     ["RefCustom", label || "Referral"],
     ["RefFrom", "Referred From"],
@@ -140,7 +139,7 @@ function fieldRows({ PatFields = [] }: Answer, lists: Lists): readonly InfoRow[]
         label: one.FieldName ?? "",
         value: one.FieldValue ?? "",
         kind: "field",
-        look: { ink: ink("DarkSlateGray") },
+        look: { isOld: true },
       }),
     ),
   ];
@@ -173,11 +172,12 @@ function rowsOf(
   }
   const column = stored[name];
   if (column) {
-    const value = String(patient[column] ?? "");
-    const looks: Partial<Record<string, RowLook | undefined>> = {
+    const text = String(patient[column] ?? "");
+    const value = name === "Contact Method" ? words.spaced(text) : text;
+    const looks: Partial<Record<string, ValueLook | undefined>> = {
       Address: { isBold: true },
-      "Addr/Ph Note": value ? { ink: ink("Red"), isBold: true } : undefined,
-      Status: value === "Deceased" ? { ink: ink("Red") } : undefined,
+      "Addr/Ph Note": value ? { isAlert: true } : undefined,
+      Status: value === "Deceased" ? { isAlert: true } : undefined,
       "Contact Method": bold(method === "DoNotCall" || method === "SeeNotes"),
       "E-mail": bold(method === "Email"),
     };
@@ -220,7 +220,7 @@ function rowsOf(
     case "Pat Restrictions": {
       const all = answer.PatRestrictions ?? [];
       if (all.length === 0) return row("None");
-      const look = ground(lists.color("restriction"));
+      const look = own(lists.color("restriction"));
       return all.map((one) => ({
         key: `restriction ${one.PatRestrictionNum}`,
         label,
@@ -230,12 +230,12 @@ function rowsOf(
       }));
     }
     case "ICE Name":
-      return row(note?.ICEName ?? "", { look: ground(lists.color("emergency")) });
+      return row(note?.ICEName ?? "", { look: own(lists.color("emergency")) });
     case "ICE Phone": {
       const number = note?.ICEPhone ?? "";
       return row(number, {
         kind: "phone",
-        look: ground(lists.color("emergency")),
+        look: own(lists.color("emergency")),
         ...(number && { call: { whom: "Emergency contact", number } }),
       });
     }
@@ -247,7 +247,7 @@ function rowsOf(
       return row(words.clinic(lists, patient.ClinicNum));
     case "ResponsParty": {
       const person = words.personOf(answer, patient.ResponsParty);
-      return row(person ? words.nameLF(person) : "", { look: ground(lists.color("referral")) });
+      return row(person ? words.nameLF(person) : "", { look: own(lists.color("referral")) });
     }
     case "Guardians": {
       const all = (answer.Guardians ?? []).filter((one) => one.IsGuardian);
