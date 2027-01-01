@@ -1,21 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Edit Procedure Button (FormProcButtonEdit.cs): its codes with their visits, its auto codes, its picture.
+
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
-import { useApi } from "../../../app/data";
 import { defsOf, type Lists } from "../../../app/lists";
-import { troubleOf } from "../../../app/problems";
 import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { TextField } from "../../../ui/Field";
-import { Panel } from "../../../ui/Panel";
 import { PickManyField } from "../../../ui/PickField";
-import { Failed, Loading } from "../../../ui/States";
 import { faultText, useListsAgain } from "../asking";
 import { CodesField } from "../CodesField";
 import { codeOf } from "../codes";
 import { EditList } from "../EditList";
+import { Opened } from "../Opened";
 import { RecordPanel } from "../RecordPanel";
 import styles from "./Chart.module.css";
 import { Picture, pictureFrom } from "./Picture";
@@ -33,21 +31,17 @@ interface PanelProps {
 }
 
 export function LoadedButton({ row, ...props }: PanelProps & { row: ProcButton }) {
-  const { data, error, refetch } = useApi("getProcButtonWhole", { Path: { ProcButtonNum: row.ProcButtonNum } });
-  const [first, setFirst] = useState<typeof data>(undefined);
-  // What is saved by others meanwhile doesn't change what one is editing.
-  if (data && !first) setFirst(data);
-  if (first) return <ButtonPanel {...props} whole={first.data} etag={first.etag} />;
+  const inputs = { Path: { ProcButtonNum: row.ProcButtonNum } };
   return (
-    <Panel title="Edit Procedure Button" about={row.Description} onClose={props.onClose}>
-      {error ? (
-        <Failed title={troubleOf(error).title} onRetry={() => void refetch()}>
-          <p>{troubleOf(error).text}</p>
-        </Failed>
-      ) : (
-        <Loading />
-      )}
-    </Panel>
+    <Opened
+      name="getProcButtonWhole"
+      inputs={inputs}
+      title="Edit Procedure Button"
+      about={row.Description}
+      onClose={props.onClose}
+    >
+      {(whole, etag) => <ButtonPanel {...props} whole={whole} etag={etag} />}
+    </Opened>
   );
 }
 

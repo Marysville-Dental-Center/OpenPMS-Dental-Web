@@ -76,10 +76,6 @@ export function deletedText(
   return kept.length > 0 ? `${done} Kept, as they are in use: ${kept.join(", ")}.` : done;
 }
 
-/** A list for a spreadsheet, each field in quotes. */
-export const toCsv = (rows: readonly (readonly string[])[]): string =>
-  rows.map((row) => row.map((one) => `"${one.replaceAll('"', '""')}"`).join(",")).join("\r\n");
-
 // ---- Pharmacies ---------------------------------------------------------------------------------------------------------------------
 
 /**

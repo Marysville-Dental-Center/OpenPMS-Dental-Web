@@ -35,6 +35,7 @@ classifyCommContact
 cleanUpFeeScheds
 clearBlockouts
 clearTCodes
+combineCarriers
 combineEmployers
 completeAppointment
 confirmAppointment
@@ -58,6 +59,7 @@ createAutoNote
 createAutoNoteControl
 createBillingStatements
 createBlockout
+createCarrier
 createClaimPayment
 createClaimPaymentBatch
 createClaimsFromProcedures
@@ -131,6 +133,7 @@ deleteAutoCode
 deleteAutoNote
 deleteAutoNoteControl
 deleteBlockout
+deleteCarrier
 deleteChartView
 deleteClaimPayment
 deleteClaimWithProcedures
@@ -227,6 +230,7 @@ getBackupStatus
 getBillingChargeRun
 getBillingList
 getCapabilities
+getCarrier
 getChartHealthHistory
 getChartModule
 getChartViewWhole
@@ -381,6 +385,7 @@ listAutomationsToRun
 listCDSPermissions
 listCardTransactions
 listCareCreditResponses
+listCarriersShown
 listCdcrecs
 listChartLetters
 listClaimProcs
@@ -651,6 +656,7 @@ updateApptFieldDef
 updateAutoNote
 updateAutoNoteControl
 updateBlockout
+updateCarrier
 updateClaimPayment
 updateClaimsCustomTracking
 updateCommContact

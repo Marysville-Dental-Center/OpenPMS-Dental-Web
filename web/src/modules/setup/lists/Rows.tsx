@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A list of the practice's addresses and the like: found by a word, opened in a panel, added, deleted. What one of them is, its page says.
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { useSidePanel } from "../../../app/panel";
 import type { Blocked } from "../../../ui/Button";
 import { Button } from "../../../ui/Button";
@@ -35,14 +35,20 @@ export interface RowsProps<Row, Draft extends object> {
   rows: readonly Row[] | undefined;
   error: unknown;
   onRetry: () => void;
-  /** What is missing to change something. */
+  /** What is missing to add one, and to change something. */
   allowed?: Blocked;
+  /** Where deleting needs something else. */
+  allowedDelete?: Blocked;
   columns: readonly EditColumn<Row>[];
   rowKey: (row: Row) => number;
   nameOf: (row: Row) => string;
   /** The words in which one searches. */
-  wordsOf: (row: Row) => readonly string[];
-  form: Form<Row, Draft>;
+  wordsOf?: (row: Row) => readonly string[];
+  /** Instead of `wordsOf`: the server finds, by fields that stand in `sieve`. How many there are. */
+  count?: number | undefined;
+  form?: Form<Row, Draft>;
+  /** Instead of `form`, where a panel of its own is needed. `remove` asks, and says what is wrong. */
+  panelOf?: (row: Row | undefined, remove: () => Promise<string | null | undefined>) => ReactNode;
   /** Names are changed in the list itself; the panel is only for a new one. */
   isInPlace?: boolean;
   /** Nothing when it is gone, otherwise why it isn't. */
@@ -59,28 +65,28 @@ export interface RowsProps<Row, Draft extends object> {
 }
 
 export function Rows<Row, Draft extends object>(props: RowsProps<Row, Draft>) {
-  const { title, one, about, rows, error, onRetry, allowed = {}, columns, rowKey, nameOf, wordsOf, form } = props;
+  const { title, one, about, rows, error, onRetry, allowed = {}, columns, rowKey, nameOf, form } = props;
+  const { allowedDelete = allowed, wordsOf, count } = props;
   const { open, close } = useSidePanel();
   const ask = useAsk();
   const [typed, setTyped] = useState("");
   const [isWhole, setWhole] = useState(false);
   const [fault, setFault] = useState<string | null>(null);
   const readOnly = Boolean(allowed.needs || allowed.why);
-  const found = (rows ?? []).filter((row) => has(wordsOf(row), typed));
+  const found = (rows ?? []).filter((row) => !wordsOf || has(wordsOf(row), typed));
   const shown = isWhole ? found : found.slice(0, many);
   const remove = async (row: Row): Promise<string | null | undefined> => {
     const question = { title: `Delete this ${one}?`, text: [nameOf(row), props.removeText].filter(Boolean).join(". ") };
     return (await ask({ ...question, yes: "Delete", isDanger: true })) ? props.remove(row) : undefined;
   };
-  const edit = (row?: Row) =>
-    void open(
-      <RowPanel
-        key={row ? rowKey(row) : 0}
-        {...{ one, row, form, readOnly }}
-        remove={row && (() => remove(row))}
-        onClose={close}
-      />,
-    );
+  const edit = (row?: Row) => {
+    const erase = async () => (row ? remove(row) : undefined);
+    const own = props.panelOf?.(row, erase);
+    const key = row ? rowKey(row) : 0;
+    if (own) void open(<Fragment key={key}>{own}</Fragment>);
+    else if (form)
+      void open(<RowPanel key={key} {...{ one, row, form, readOnly }} remove={row && erase} onClose={close} />);
+  };
   return (
     <ListPage
       {...{ title, about, error, onRetry, allowed }}
@@ -90,15 +96,15 @@ export function Rows<Row, Draft extends object>(props: RowsProps<Row, Draft>) {
       actions={props.actions}
     >
       <div className={styles.sieve}>
-        <TextField label="Find" type="search" letters={22} value={typed} onChange={setTyped} />
+        {wordsOf && <TextField label="Find" type="search" letters={22} value={typed} onChange={setTyped} />}
         {props.sieve}
         <span role="status" className={styles.count}>
-          {countText(found.length, one)}
+          {countText(count ?? found.length, one)}
         </span>
       </div>
       {fault && <p role="alert">{fault}</p>}
       {found.length === 0 ? (
-        <Nothing>{typed ? "Nothing has these words." : "Nothing here yet."}</Nothing>
+        <Nothing>{typed || !wordsOf ? "Nothing was found." : "Nothing here yet."}</Nothing>
       ) : (
         <EditList
           label={title}
@@ -112,7 +118,7 @@ export function Rows<Row, Draft extends object>(props: RowsProps<Row, Draft>) {
             {
               text: "Delete",
               isDanger: true,
-              ...allowed,
+              ...allowedDelete,
               onSelect: () => void remove(row).then((wrong) => wrong !== undefined && setFault(wrong)),
             },
           ]}

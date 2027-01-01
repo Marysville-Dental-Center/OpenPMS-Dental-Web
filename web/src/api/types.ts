@@ -117,6 +117,11 @@ export interface Schemas {
   CardTransactionSource: "XServer" | "XWeb" | "PayConnect" | "PaySimple" | "PaySimpleACH" | "EdgeExpressRCM" | "EdgeExpressCNP" | "MeetInTheCloudTerminal" | "CareCredit";
   CardTransactionState: "Prepared" | "Sent" | "Approved" | "Declined" | "NotSent" | "InDoubt" | "NotCharged";
   Carrier: { CarrierNum?: number; CarrierName?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; Phone?: string; ElectID?: string; NoSendElect?: Schemas["NoSendElectType"]; IsCDA?: boolean; CDAnetVersion?: string; CanadianNetworkNum?: number | null; IsHidden?: boolean; CanadianEncryptionMethod?: number; CanadianSupportedTypes?: Array<Schemas["CanSupTransTypes"]>; SecUserNumEntry?: number | null; SecDateEntry?: string | null; SecDateTEdit?: string | null; TIN?: string; CarrierGroupName?: number | null; ApptTextBackColor?: number; IsCoinsuranceInverted?: boolean; TrustedEtransFlags?: Array<Schemas["TrustedEtransTypes"]>; CobInsPaidBehaviorOverride?: Schemas["EclaimCobInsPaidBehavior"]; EraAutomationOverride?: Schemas["EraAutomationMode"]; OrthoInsPayConsolidate?: Schemas["EnumOrthoInsPayConsolidate"]; PaySuiteTransSup?: Schemas["EnumPaySuiteTransTypes"]; PreAuthCodes?: string };
+  CarrierCombineResult: { CarrierNum: number; DeletedCarrierNums: Array<number>; PlansMoved: number; Refused: Array<{ CarrierNum: number; Reason: string }> };
+  CarrierCreate: { CarrierName: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; Phone?: string; ElectID?: string; NoSendElect?: Schemas["NoSendElectType"]; IsCDA?: boolean; CDAnetVersion?: string; CanadianNetworkNum?: number | null; IsHidden?: boolean; CanadianEncryptionMethod?: number; CanadianSupportedTypes?: Array<Schemas["CanSupTransTypes"]>; TIN?: string; CarrierGroupName?: number | null; ApptTextBackColor?: number; IsCoinsuranceInverted?: boolean; TrustedEtransFlags?: Array<Schemas["TrustedEtransTypes"]>; CobInsPaidBehaviorOverride?: Schemas["EclaimCobInsPaidBehavior"]; EraAutomationOverride?: Schemas["EraAutomationMode"]; OrthoInsPayConsolidate?: Schemas["EnumOrthoInsPayConsolidate"]; PaySuiteTransSup?: Schemas["EnumPaySuiteTransTypes"]; PreAuthCodes?: string };
+  CarrierShown: { CarrierNum: number; ETag: string; CarrierName: string; Phone: string; Address: string; Address2: string; City: string; State: string; Zip: string; ElectID: string; IsHidden: boolean; IsCDA: boolean; PlanCount: number };
+  CarrierUpdate: { CarrierName?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; Phone?: string; ElectID?: string; NoSendElect?: Schemas["NoSendElectType"]; IsCDA?: boolean; CDAnetVersion?: string; CanadianNetworkNum?: number | null; IsHidden?: boolean; CanadianEncryptionMethod?: number; CanadianSupportedTypes?: Array<Schemas["CanSupTransTypes"]>; TIN?: string; CarrierGroupName?: number | null; ApptTextBackColor?: number; IsCoinsuranceInverted?: boolean; TrustedEtransFlags?: Array<Schemas["TrustedEtransTypes"]>; CobInsPaidBehaviorOverride?: Schemas["EclaimCobInsPaidBehavior"]; EraAutomationOverride?: Schemas["EraAutomationMode"]; OrthoInsPayConsolidate?: Schemas["EnumOrthoInsPayConsolidate"]; PaySuiteTransSup?: Schemas["EnumPaySuiteTransTypes"]; PreAuthCodes?: string };
+  CarriersShown: { Items: Array<Schemas["CarrierShown"]>; Count: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   Cdcrec: { CdcrecNum?: number; CdcrecCode?: string; HeirarchicalCode?: string; Description?: string };
   CdcrecList: { Items: Array<Schemas["Cdcrec"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   ChartLetter: { DocNum: number; PatNum: number; DateCreated: string; Description: string; ProvNum: number | null; UserNum: number | null; FileName: string; Status: Schemas["ChartLetterStatus"]; ChartLetterHash: string; IsSigned: boolean; ETag: string };
@@ -1192,6 +1197,7 @@ export interface Operations {
   cleanUpFeeScheds: { Answer: Schemas["FeeSchedCount"] };
   clearBlockouts: { Body: { SchedDate: string; OperatoryNum?: number | null; ClinicNum?: number | null }; Answer: Schemas["ScheduleChangeCount"] };
   clearTCodes: { Body?: { IsRunEntered?: boolean }; Answer: { CountDeleted: number; CountMoved: number } };
+  combineCarriers: { Path: { CarrierNum: number }; Body: { CarrierNums: Array<number> }; Answer: Schemas["CarrierCombineResult"] };
   combineEmployers: { Body: { EmployerNums: Array<number> }; Answer: Schemas["Employer"] };
   completeAppointment: { Path: { AptNum: number }; Body: { ChangeCompletedProviders?: boolean | null }; Answer: Schemas["AppointmentCompleted"] };
   confirmAppointment: { Path: { AptNum: number }; Body: { Confirmed: number; Source?: Schemas["ConfirmationSource"] }; Answer: Schemas["Appointment"] };
@@ -1215,6 +1221,7 @@ export interface Operations {
   createAutoNoteControl: { Body: Schemas["AutoNoteControlCreate"]; Answer: Schemas["AutoNoteControl"] };
   createBillingStatements: { Body: Schemas["WorkflowStatementBillingOptions"]; Answer: Schemas["WorkflowStatementRun"] };
   createBlockout: { Body: { SchedDate: string; StartTime: string; StopTime: string; BlockoutType: number; OperatoryNums: Array<number>; Note?: string; Source?: "Create" | "Paste"; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleBlock"] };
+  createCarrier: { Body: Schemas["CarrierCreate"]; Answer: Schemas["Carrier"] };
   createClaimPayment: { Body: Schemas["ClaimPaymentToCreate"]; Answer: Schemas["ClaimPayment"] };
   createClaimPaymentBatch: { Body: { FinalizeClaimNum?: number | null; ThisClaimOnly?: boolean; Source?: "EditClaim" | "UnfinalizedInsPay"; ClaimProcs?: Array<{ ClaimProcNum: number; SecDateTEdit: string }>; ClaimNums?: Array<number>; CheckAmt?: number; CheckDate?: string; CheckNum?: string; BankBranch?: string; Note?: string; CarrierName?: string; DateIssued?: string | null; ClinicNum?: number | null; PayType?: number; PayGroup?: number }; Answer: Schemas["ClaimPayment"] };
   createClaimsFromProcedures: { Body: { PatNum: number; ProcNums: Array<number>; ClaimType: "P" | "S" | "PreAuth" | "Med" | "Other"; PlanNum?: number | null; InsSubNum?: number | null; PatRelat?: string | null; HasPriClaim?: boolean; HasSecClaim?: boolean; HasTertiaryClaim?: boolean; Source?: "Account" | "TreatPlan" | "ProcNotBilled" | "OrthoAuto" | "RepeatCharge"; IsTickedByProvider?: boolean; PatPlanNum?: number | null; OrthoDateBanding?: string | null; OrthoMonthsTreat?: number | null; Step?: "Lead" | "Others"; LeadClaimNum?: number | null; PickMedicalClaim?: boolean; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["ClaimCreateResult"] };
@@ -1288,6 +1295,7 @@ export interface Operations {
   deleteAutoNote: { Path: { AutoNoteNum: number }; Answer: undefined };
   deleteAutoNoteControl: { Path: { AutoNoteControlNum: number }; Answer: undefined };
   deleteBlockout: { Path: { ScheduleNum: number }; Body: { Source?: "Delete" | "Cut" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteCarrier: { Path: { CarrierNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteChartView: { Path: { ChartViewNum: number }; Answer: undefined };
   deleteClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { DeleteEobs?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteClaimWithProcedures: { Path: { ClaimNum: number }; Query?: { Context?: "EditClaim" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1384,6 +1392,7 @@ export interface Operations {
   getBillingChargeRun: { Path: { RunNum: number }; Answer: Schemas["WorkflowBillingChargeRun"] };
   getBillingList: { Query?: { IsSent?: boolean; DateFrom?: string; DateTo?: string; ClinicNums?: Array<number>; Order?: "BillingType" | "Name"; StatementNums?: Array<number>; Parts?: Array<"Options">; Offset?: number; Limit?: number }; Answer: Schemas["BillingList"] };
   getCapabilities: { Answer: Schemas["SystemCapabilities"] };
+  getCarrier: { Path: { CarrierNum: number }; Answer: Schemas["Carrier"] };
   getChartHealthHistory: { Path: { PatNum: number }; Query?: { IncludeInactive?: boolean }; Answer: Schemas["ChartModuleHealthHistory"] };
   getChartModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["ChartModulePart"]>; Audit?: boolean; SuperFamilyCommlogs?: boolean; NotesBefore?: string }; Answer: Schemas["ChartModule"] };
   getChartViewWhole: { Path: { ChartViewNum: number }; Answer: Schemas["ChartViewWhole"] };
@@ -1538,6 +1547,7 @@ export interface Operations {
   listCDSPermissions: { Query?: { Offset?: number; Limit?: number; UserNum?: number }; Answer: Schemas["CDSPermissionList"] };
   listCardTransactions: { Query?: { NeedsAction?: boolean; ClinicNums?: Array<number>; Sources?: Array<Schemas["CardTransactionSource"]>; PatNum?: number; PayNum?: number; State?: Schemas["CardTransactionState"]; AccountState?: Schemas["CardTransactionAccountState"]; DateFrom?: string; DateTo?: string; ComputerName?: string; AfterNum?: number; Limit?: number }; Answer: Schemas["CardTransactionList"] };
   listCareCreditResponses: { Query: { View: "Approved" | "BatchScreens" | "BatchErrors"; DateFrom: string; DateTo: string; ClinicNums?: Array<number>; PatNum?: number; Statuses?: Array<string>; IncludeAcknowledged?: boolean; Offset?: number; Limit?: number }; Answer: Schemas["SystemCareCreditResponseList"] };
+  listCarriersShown: { Query?: { CarrierName?: string; ElectID?: string; Phone?: string; WithHidden?: boolean; IsCDA?: boolean; Offset?: number; Limit?: number }; Answer: Schemas["CarriersShown"] };
   listCdcrecs: { Query?: { Offset?: number; Limit?: number; CdcrecCode?: string }; Answer: Schemas["CdcrecList"] };
   listChartLetters: { Query: { PatNum: number; History?: boolean }; Answer: { Items: Array<Schemas["ChartLetter"]> } };
   listClaimProcs: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; ProcNum?: number; ClaimNum?: number; ClaimPaymentNum?: number; PlanNum?: number; InsSubNum?: number; Status?: Schemas["ClaimProcStatus"]; PayPlanNum?: number; SecDateTEdit?: string; ProcDateFrom?: string; ProcDateTo?: string; PatNums?: Array<number>; ProcNums?: Array<number>; ClaimNums?: Array<number>; PayPlanNums?: Array<number>; Statuses?: Array<Schemas["ClaimProcStatus"]> }; Answer: Schemas["ClaimProcList"] };
@@ -1808,6 +1818,7 @@ export interface Operations {
   updateAutoNote: { Path: { AutoNoteNum: number }; Body: Schemas["AutoNoteUpdate"]; Answer: Schemas["AutoNote"] };
   updateAutoNoteControl: { Path: { AutoNoteControlNum: number }; Body: Schemas["AutoNoteControlUpdate"]; Answer: Schemas["AutoNoteControl"] };
   updateBlockout: { Path: { ScheduleNum: number }; Body: { StartTime?: string; StopTime?: string; BlockoutType?: number; OperatoryNums?: Array<number>; Note?: string; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleBlock"] };
+  updateCarrier: { Path: { CarrierNum: number }; Body: Schemas["CarrierUpdate"]; Answer: Schemas["Carrier"] };
   updateClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { Context?: "DepositEdit" }; Body: Schemas["ClaimPaymentToUpdate"]; Answer: Schemas["ClaimPayment"] };
   updateClaimsCustomTracking: { Body: { ClaimNums: Array<number>; TrackingDefNum?: number; TrackingErrorDefNum?: number; Note?: string }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   updateCommContact: { Path: { ContactNum: number }; Body: Schemas["CommContactUpdate"]; Answer: Schemas["CommContact"] };
@@ -1916,6 +1927,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   cleanUpFeeScheds: ["POST", "/feescheds/CleanUp"],
   clearBlockouts: ["POST", "/schedules/ClearBlockouts"],
   clearTCodes: ["POST", "/procedurecodes/ClearTCodes"],
+  combineCarriers: ["POST", "/carriers/{CarrierNum}/Combine"],
   combineEmployers: ["POST", "/employers/Combine"],
   completeAppointment: ["POST", "/appointments/{AptNum}/Complete"],
   confirmAppointment: ["POST", "/appointments/{AptNum}/Confirm"],
@@ -1939,6 +1951,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createAutoNoteControl: ["POST", "/autonotecontrols"],
   createBillingStatements: ["POST", "/workflow/statements/Create"],
   createBlockout: ["POST", "/schedules/Blockout"],
+  createCarrier: ["POST", "/carriers"],
   createClaimPayment: ["POST", "/claimpayments"],
   createClaimPaymentBatch: ["POST", "/claimpayments/Batch"],
   createClaimsFromProcedures: ["POST", "/claims/FromProcedures"],
@@ -2012,6 +2025,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteAutoNote: ["DELETE", "/autonotes/{AutoNoteNum}"],
   deleteAutoNoteControl: ["DELETE", "/autonotecontrols/{AutoNoteControlNum}"],
   deleteBlockout: ["POST", "/schedules/{ScheduleNum}/DeleteBlockout"],
+  deleteCarrier: ["DELETE", "/carriers/{CarrierNum}"],
   deleteChartView: ["DELETE", "/chartviews/{ChartViewNum}"],
   deleteClaimPayment: ["DELETE", "/claimpayments/{ClaimPaymentNum}"],
   deleteClaimWithProcedures: ["POST", "/claims/{ClaimNum}/Delete"],
@@ -2108,6 +2122,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getBillingChargeRun: ["GET", "/workflow/billingchargeruns/{RunNum}"],
   getBillingList: ["GET", "/statements/BillingList"],
   getCapabilities: ["GET", "/capabilities"],
+  getCarrier: ["GET", "/carriers/{CarrierNum}"],
   getChartHealthHistory: ["GET", "/chartmodules/{PatNum}/HealthHistory"],
   getChartModule: ["GET", "/chartmodules/{PatNum}"],
   getChartViewWhole: ["GET", "/chartviews/{ChartViewNum}/Whole"],
@@ -2262,6 +2277,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listCDSPermissions: ["GET", "/cdspermissions"],
   listCardTransactions: ["GET", "/cardtransactions"],
   listCareCreditResponses: ["GET", "/carecredit/responses"],
+  listCarriersShown: ["GET", "/carriers/Shown"],
   listCdcrecs: ["GET", "/cdcrecs"],
   listChartLetters: ["GET", "/documents/ChartLetters"],
   listClaimProcs: ["GET", "/claimprocs"],
@@ -2532,6 +2548,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateAutoNote: ["PUT", "/autonotes/{AutoNoteNum}"],
   updateAutoNoteControl: ["PUT", "/autonotecontrols/{AutoNoteControlNum}"],
   updateBlockout: ["POST", "/schedules/{ScheduleNum}/Blockout"],
+  updateCarrier: ["PUT", "/carriers/{CarrierNum}"],
   updateClaimPayment: ["PUT", "/claimpayments/{ClaimPaymentNum}"],
   updateClaimsCustomTracking: ["POST", "/claims/CustomTracking"],
   updateCommContact: ["PUT", "/comm/contacts/{ContactNum}"],

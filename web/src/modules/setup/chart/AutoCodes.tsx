@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Auto Codes (FormAutoCode.cs, FormAutoCodeEdit.cs, FormAutoItemEdit.cs): which code is taken, by tooth, surfaces and the like.
+
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
-import { useApi } from "../../../app/data";
 import { type Lists, useLists } from "../../../app/lists";
 import { useSidePanel } from "../../../app/panel";
-import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
@@ -13,13 +12,12 @@ import { useAsk } from "../../../ui/Dialog";
 import { ChoiceField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
-import { Panel } from "../../../ui/Panel";
-import { Failed, Loading } from "../../../ui/States";
 import { faultText, useListsAgain, useSaid } from "../asking";
 import { CodesField } from "../CodesField";
 import { codeOf } from "../codes";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
+import { Opened } from "../Opened";
 import { RecordPanel } from "../RecordPanel";
 import styles from "./Chart.module.css";
 import { type CodeItem, type Condition, itemsFault, kindsOfCondition, otherWith } from "./rules";
@@ -107,21 +105,17 @@ interface PanelProps {
 }
 
 function Loaded({ row, ...props }: PanelProps & { row: AutoCode }) {
-  const { data, error, refetch } = useApi("getAutoCodeWhole", { Path: { AutoCodeNum: row.AutoCodeNum } });
-  const [first, setFirst] = useState<typeof data>(undefined);
-  // What is saved by others meanwhile doesn't change what one is editing.
-  if (data && !first) setFirst(data);
-  if (first) return <CodePanel {...props} whole={first.data} etag={first.etag} />;
+  const inputs = { Path: { AutoCodeNum: row.AutoCodeNum } };
   return (
-    <Panel title="Edit Auto Code" about={row.Description} onClose={props.onClose}>
-      {error ? (
-        <Failed title={troubleOf(error).title} onRetry={() => void refetch()}>
-          <p>{troubleOf(error).text}</p>
-        </Failed>
-      ) : (
-        <Loading />
-      )}
-    </Panel>
+    <Opened
+      name="getAutoCodeWhole"
+      inputs={inputs}
+      title="Edit Auto Code"
+      about={row.Description}
+      onClose={props.onClose}
+    >
+      {(whole, etag) => <CodePanel {...props} whole={whole} etag={etag} />}
+    </Opened>
   );
 }
 

@@ -2,6 +2,7 @@
 // Employees (FormEmployeeSelect.cs, FormEmployeeEdit.cs): who works here, for the time clock, the schedules and the users.
 import { useState } from "react";
 import { useApi } from "../../../app/data";
+import { asCsv, keep } from "../../../app/exports";
 import { defsOf, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useRights } from "../../../app/rights";
@@ -17,16 +18,7 @@ import { ListPage } from "../ListPage";
 import { changed, type Table, useTable } from "../table";
 import styles from "./Lists.module.css";
 import { Rows } from "./Rows";
-import {
-  deletedText,
-  type Employee,
-  type EmployeeSieve,
-  everyone,
-  inOrder,
-  showsEmployee,
-  titleOf,
-  toCsv,
-} from "./rules";
+import { deletedText, type Employee, type EmployeeSieve, everyone, inOrder, showsEmployee, titleOf } from "./rules";
 
 const table: Table<"EmployeeNum"> = {
   lists: ["Employees"],
@@ -85,37 +77,20 @@ function List() {
     again(null);
   };
   const write = () => {
-    const heads = [
-      "FName",
-      "LName",
-      "MI",
-      "Title",
-      "Hid",
-      "Reports To",
-      "Wireless",
-      "Email Work",
-      "Email Personal",
-      "Furlo",
+    const column = (head: string, text: (one: Employee) => string) => ({ id: head, head, width: 100, text });
+    const columns = [
+      column("FName", (one) => one.FName),
+      column("LName", (one) => one.LName),
+      column("MI", (one) => one.MiddleI),
+      column("Title", (one) => titleOf(one.Title, titles)),
+      column("Hid", (one) => (one.IsHidden ? "X" : "")),
+      column("Reports To", (one) => chief(one)?.FName ?? ""),
+      column("Wireless", (one) => one.WirelessPhone),
+      column("Email Work", (one) => one.EmailWork),
+      column("Email Personal", (one) => one.EmailPersonal),
+      column("Furlo", (one) => (one.IsFurloughed ? "X" : "")),
     ];
-    const lines = shown.map((one) => [
-      one.FName,
-      one.LName,
-      one.MiddleI,
-      titleOf(one.Title, titles),
-      one.IsHidden ? "X" : "",
-      chief(one)?.FName ?? "",
-      one.WirelessPhone,
-      one.EmailWork,
-      one.EmailPersonal,
-      one.IsFurloughed ? "X" : "",
-    ]);
-    // The mark at the start tells a spreadsheet that the letters are UTF-8.
-    const file = URL.createObjectURL(new Blob([`\uFEFF${toCsv([heads, ...lines])}`], { type: "text/csv" }));
-    const link = document.createElement("a");
-    link.href = file;
-    link.download = "Employees.csv";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(file), 10_000);
+    keep("Employees.csv", asCsv([{ title: "Employees", columns, lines: shown }]), "text/csv");
   };
   return (
     <Rows
@@ -167,7 +142,12 @@ function List() {
             return other ? nameOf(other) : "";
           },
         },
-        { id: "phone", head: "Wireless", kind: "show", show: (one) => one.WirelessPhone },
+        {
+          id: "phone",
+          head: "Wireless",
+          kind: "show",
+          show: (one) => <span className={styles.phone}>{one.WirelessPhone}</span>,
+        },
         { id: "mail", head: "Email Work", kind: "show", isExtra: "wide", show: (one) => one.EmailWork },
         {
           id: "marks",

@@ -11,6 +11,7 @@ import { PickManyField } from "../../../ui/PickField";
 import { faultText, useListsAgain, versionFor } from "../asking";
 import type { FieldOf } from "../RecordPanel";
 import { changed } from "../table";
+import styles from "./Lists.module.css";
 import { Rows } from "./Rows";
 import { clinicsTo, inOrder, isPhone } from "./rules";
 
@@ -103,8 +104,14 @@ export function Pharmacies() {
       wordsOf={(row) => [row.StoreName, row.Phone, row.Fax, row.Address, row.City, row.Note]}
       columns={[
         { id: "name", head: "Store Name", kind: "show", show: (row) => row.StoreName },
-        { id: "phone", head: "Phone", kind: "show", show: (row) => row.Phone },
-        { id: "fax", head: "Fax", kind: "show", isExtra: true, show: (row) => row.Fax },
+        { id: "phone", head: "Phone", kind: "show", show: (row) => <span className={styles.phone}>{row.Phone}</span> },
+        {
+          id: "fax",
+          head: "Fax",
+          kind: "show",
+          isExtra: true,
+          show: (row) => <span className={styles.phone}>{row.Fax}</span>,
+        },
         {
           id: "address",
           head: "Address",

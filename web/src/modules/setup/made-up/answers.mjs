@@ -20,6 +20,9 @@ export const rights = [
   "ProviderFeeEdit",
   "InsPlanEdit",
   "AutoNoteQuickNoteEdit",
+  "CarrierCreate",
+  "CarrierEdit",
+  "InsCarrierCombine",
 ];
 export const looks = [
   "/setup",
@@ -40,6 +43,7 @@ export const looks = [
   "/setup/notes?view=quick",
   "/lists/providers",
   "/lists/contacts",
+  "/lists/carriers",
   "/lists/employees",
   "/lists/employers",
   "/lists/pharmacies",

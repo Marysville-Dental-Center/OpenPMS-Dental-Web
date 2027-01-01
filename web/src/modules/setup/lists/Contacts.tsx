@@ -6,6 +6,7 @@ import { useApi } from "../../../app/data";
 import { defsOf, useLists } from "../../../app/lists";
 import { ChoiceField } from "../../../ui/Field";
 import { changed, type Table, useTable } from "../table";
+import styles from "./Lists.module.css";
 import { Rows } from "./Rows";
 import { inOrder } from "./rules";
 
@@ -56,8 +57,19 @@ export function Contacts() {
       columns={[
         { id: "last", head: "Last Name", width: "24%", kind: "show", show: (row) => row.LName },
         { id: "first", head: "First Name", kind: "show", show: (row) => row.FName },
-        { id: "phone", head: "Wk Phone", kind: "show", show: (row) => row.WkPhone },
-        { id: "fax", head: "Fax", kind: "show", isExtra: true, show: (row) => row.Fax },
+        {
+          id: "phone",
+          head: "Wk Phone",
+          kind: "show",
+          show: (row) => <span className={styles.phone}>{row.WkPhone}</span>,
+        },
+        {
+          id: "fax",
+          head: "Fax",
+          kind: "show",
+          isExtra: true,
+          show: (row) => <span className={styles.phone}>{row.Fax}</span>,
+        },
         { id: "note", head: "Note", width: "32%", kind: "show", isExtra: true, show: (row) => row.Notes },
       ]}
       sieve={

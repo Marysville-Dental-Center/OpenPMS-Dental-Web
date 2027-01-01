@@ -4,7 +4,7 @@
 const named = (key, first, names, rows) =>
   rows.map((row, at) => Object.fromEntries([[key, first + at], ...names.map((name, place) => [name, row[place]])]));
 
-export function makeSmall({ lists, refuse, check, touch, table }) {
+export function makeSmall({ lists, refuse, check, touch, table, etagAt }) {
   lists.Defs.push(
     ...[
       ["ContactCategories", 4101, "Repairs"],
@@ -83,6 +83,39 @@ export function makeSmall({ lists, refuse, check, touch, table }) {
         ["Mock Mail Pharmacy", "(555)555-0108", "", "PO Box 77", "", "Mocktown", "EX", "00003", "By mail, 3 days"],
       ],
     ),
+    Carriers: [
+      ["Sample Insurance", "(555)555-0190", "100 Sample Plaza", "Exampletown", "X0001", {}],
+      ["Sample Insurance Co.", "(555)555-0190", "PO Box 10", "Exampletown", "X0001", {}],
+      ["Demo Health", "(555)555-0194", "55 Demo Avenue", "Mocktown", "", {}],
+      ["Old Example Plan", "", "PO Box 2", "Testville", "", { IsHidden: true }],
+    ].map(([CarrierName, Phone, Address, City, ElectID, more], at) => ({
+      CarrierNum: 4551 + at,
+      CarrierName,
+      Address,
+      Address2: "",
+      City,
+      State: "EX",
+      Zip: "00001",
+      Phone,
+      ElectID,
+      NoSendElect: "SendElect",
+      IsCDA: false,
+      CDAnetVersion: "",
+      CanadianNetworkNum: null,
+      IsHidden: false,
+      CanadianEncryptionMethod: 0,
+      CanadianSupportedTypes: [],
+      TIN: "",
+      CarrierGroupName: null,
+      ApptTextBackColor: -0x1000000,
+      IsCoinsuranceInverted: false,
+      TrustedEtransFlags: ["None"],
+      CobInsPaidBehaviorOverride: "Default",
+      EraAutomationOverride: "UseGlobal",
+      OrthoInsPayConsolidate: "Global",
+      PreAuthCodes: at === 0 ? "EX502,EX503-EX505" : "",
+      ...more,
+    })),
     PharmClinics: [{ PharmClinicNum: 4651, PharmacyNum: 4601, ClinicNum: 1 }],
     Counties: named(
       "CountyNum",
@@ -146,6 +179,7 @@ export function makeSmall({ lists, refuse, check, touch, table }) {
     Clinics: lists.PharmClinics.filter(({ PharmacyNum }) => PharmacyNum === key),
   });
   let link = 4660;
+  const plans = { 4551: 42, 4552: 3, 4553: 11 };
   return {
     ...table("contacts", "Contacts", "ContactNum"),
     "GET /api/v1/contacts": () => ({ Items: lists.Contacts, Next: null }),
@@ -161,6 +195,28 @@ export function makeSmall({ lists, refuse, check, touch, table }) {
     "POST /api/v1/employers/Combine": (_user, { EmployerNums: [first, ...others] }) => {
       lists.Employers = lists.Employers.filter(({ EmployerNum }) => !others.includes(EmployerNum));
       return lists.Employers.find(({ EmployerNum }) => EmployerNum === first);
+    },
+    ...inUse(
+      table("carriers", "Carriers", "CarrierNum", { ...lists.Carriers[2] }),
+      "carriers",
+      [4551],
+      "Plans use Sample Insurance",
+    ),
+    "GET /api/v1/carriers/Shown": (_user, _given, _number, _ifMatch, query = {}) => {
+      const has = (text, word = "") => text.toLowerCase().includes(word.toLowerCase());
+      const digits = (text = "") => text.replace(/\D/g, "");
+      const Items = lists.Carriers.filter(
+        (one) =>
+          (query.WithHidden === "true" || !one.IsHidden) &&
+          has(one.CarrierName, query.CarrierName) &&
+          has(one.ElectID, query.ElectID) &&
+          has(digits(one.Phone), digits(query.Phone)),
+      ).map((one) => ({ ...one, ETag: etagAt(`carriers ${one.CarrierNum}`), PlanCount: plans[one.CarrierNum] ?? 0 }));
+      return { Items, Count: Items.length, Next: null, Covers: {}, ServerDateTime: "2027-01-12T11:59:00-08:00" };
+    },
+    "POST /api/v1/carriers/{}/Combine": (_user, { CarrierNums }, CarrierNum) => {
+      lists.Carriers = lists.Carriers.filter((one) => !CarrierNums.includes(one.CarrierNum));
+      return { CarrierNum, DeletedCarrierNums: CarrierNums, PlansMoved: 3, Refused: [] };
     },
     "DELETE /api/v1/pharmacies/{}": pharmacies["DELETE /api/v1/pharmacies/{}"],
     "GET /api/v1/pharmacies/{}/Whole": (_user, _given, key) => whole(key),

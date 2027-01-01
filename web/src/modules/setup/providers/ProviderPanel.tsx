@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One provider (FormProvEdit.cs) in a few parts: who they are, their numbers, those of single insurance companies, and their clinics.
+
 import { useState } from "react";
 import { ask as read } from "../../../api/client";
 import { useNow } from "../../../app/clock";
-import { useApi } from "../../../app/data";
 import { defsOf, type Lists, prefOf } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSave } from "../../../app/saving";
@@ -15,11 +15,10 @@ import { shortDate } from "../../../ui/dates";
 import { CheckField, ChoiceField, TextField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
 import { toCents, toDollars } from "../../../ui/money";
-import { Panel } from "../../../ui/Panel";
 import { Segments } from "../../../ui/Segments";
-import { Loading } from "../../../ui/States";
 import { faultText, useConfirming, useListsAgain } from "../asking";
 import { fromField, toField } from "../colors";
+import { Opened } from "../Opened";
 import { type FieldOf, RecordPanel } from "../RecordPanel";
 import styles from "./Providers.module.css";
 import {
@@ -47,15 +46,13 @@ interface Props {
 
 export function ProviderPanel(props: Props) {
   const { provider, onClose } = props;
-  const inputs = { Path: { ProvNum: provider?.ProvNum ?? 0 } };
-  const answer = useApi("getProviderWhole", inputs, { isOn: provider !== undefined, old: { types: [] } });
-  if (provider && !answer.data)
-    return (
-      <Panel title="Edit Provider" onClose={onClose}>
-        {answer.error ? <p>{faultText(answer.error)}</p> : <Loading />}
-      </Panel>
-    );
-  return <Form {...props} whole={answer.data?.data} etag={answer.data?.etag ?? null} />;
+  if (!provider) return <Form {...props} whole={undefined} etag={null} />;
+  const inputs = { Path: { ProvNum: provider.ProvNum } };
+  return (
+    <Opened name="getProviderWhole" inputs={inputs} title="Edit Provider" onClose={onClose}>
+      {(whole, etag) => <Form {...props} whole={whole} etag={etag} />}
+    </Opened>
+  );
 }
 
 type Part = "general" | "claims" | "idents" | "clinics";

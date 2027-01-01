@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One user (FormUserEdit.cs). Passwords aren't here: staff sign in with their Windows account.
+
 import { useState } from "react";
-import { useApi } from "../../../app/data";
 import { prefOf } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { CheckField, TextField } from "../../../ui/Field";
-import { Panel } from "../../../ui/Panel";
 import { Segments } from "../../../ui/Segments";
-import { Loading } from "../../../ui/States";
 import { faultText, useConfirming, useListsAgain } from "../asking";
+import { Opened } from "../Opened";
 import { type FieldOf, RecordPanel } from "../RecordPanel";
 import styles from "./Security.module.css";
 import type { UserLists } from "./Users";
@@ -39,15 +38,12 @@ interface Props {
 
 export function UserPanel(props: Props) {
   const { user, onClose } = props;
-  const inputs = { Path: { UserNum: user?.UserNum ?? 0 } };
-  const read = useApi("getUserodWhole", inputs, { isOn: user !== undefined, old: { types: [] } });
-  if (user && !read.data)
-    return (
-      <Panel title="User Edit" onClose={onClose}>
-        {read.error ? <p>{faultText(read.error)}</p> : <Loading />}
-      </Panel>
-    );
-  return <Form {...props} whole={read.data?.data} etag={read.data?.etag ?? null} />;
+  if (!user) return <Form {...props} whole={undefined} etag={null} />;
+  return (
+    <Opened name="getUserodWhole" inputs={{ Path: { UserNum: user.UserNum } }} title="User Edit" onClose={onClose}>
+      {(whole, etag) => <Form {...props} whole={whole} etag={etag} />}
+    </Opened>
+  );
 }
 
 type Part = "user" | "clinics" | "alerts";

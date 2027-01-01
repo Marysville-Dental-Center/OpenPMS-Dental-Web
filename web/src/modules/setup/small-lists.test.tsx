@@ -15,7 +15,6 @@ import {
   inOrder,
   isPhone,
   showsEmployee,
-  toCsv,
   townsOf,
 } from "./lists/rules";
 import { openAt } from "./testing";
@@ -52,7 +51,6 @@ test("which employees show, and what became of those that nothing uses", () => {
   expect(shows({ IsWorkingHome: true }, { "Working From Home": false })).toBe(false);
   const text = deletedText({ EmployeeNums: [2], Kept: [{ EmployeeNum: 1, Reason: "User" }] }, [one as Employee]);
   expect(text).toBe("1 employee deleted. Kept, as they are in use: Sam (a user).");
-  expect(toCsv([["A", 'say "so"']])).toBe('"A","say ""so"""');
 });
 
 test("clinics that one may not see stay with the pharmacy", () => {
@@ -103,7 +101,7 @@ test("a contact is found, changed and deleted", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(last("DELETE /api/v1/contacts/{}")?.ifMatch).toBeTruthy());
-  await screen.findByText("Nothing has these words.");
+  await screen.findByText("Nothing was found.");
 });
 
 test("employees: a new one, and deleting what nothing uses", async () => {

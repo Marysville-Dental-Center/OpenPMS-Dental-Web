@@ -47,6 +47,21 @@ const recallType = (RecallTypeNum, Description, interval, TimePattern, Procedure
   AppendToSpecial: false,
 });
 
+const person = (PatNum, LName, FName) => ({ PatNum, LName, FName, MiddleI: "", Preferred: "", Times: 1 });
+const usesOf = (kind) => [
+  {
+    Use: kind === "Carrier" ? "Subscribers" : "Patients",
+    Count: 4,
+    Items: [
+      person(901, "Demo", "Ines"),
+      person(902, "Model", "Carla"),
+      person(903, "Test", "Gina"),
+      person(904, "Trial", "Noa"),
+    ],
+    HasMore: false,
+  },
+];
+
 export function makeSetup() {
   const lists = {
     Defs: [
@@ -248,8 +263,11 @@ export function makeSetup() {
     },
     "POST /api/v1/recalltypes/{}/ApplyInterval": () => ({ RecallsChanged: 12 }),
     "POST /api/v1/recalltypes/{}/DeleteRecalls": () => ({ RecallsDeleted: 3 }),
-    "GET /api/v1/patients/RecordUses": (_user, { Num }) => ({
-      Uses: [{ Use: "Recalls", Count: Number(Num) === 93 ? 3 : Number(Num) > 92 ? 0 : 214, Items: [], HasMore: false }],
+    "GET /api/v1/patients/RecordUses": (_user, { Kind, Num }) => ({
+      Uses:
+        Kind !== "RecallType"
+          ? usesOf(Kind)
+          : [{ Use: "Recalls", Count: Number(Num) === 93 ? 3 : Number(Num) > 92 ? 0 : 214, Items: [], HasMore: false }],
     }),
     "GET /api/v1/deflinks": (_user, { FKey }) => ({
       Items: links.filter((one) => one.FKey === Number(FKey)),
@@ -315,7 +333,7 @@ export function makeSetup() {
     ...makeCodes({ lists, refuse, table }),
     ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),
-    ...makeSmall({ lists, refuse, check, touch, table }),
+    ...makeSmall({ lists, refuse, check, touch, table, etagAt }),
     ...makeChart({ lists, refuse, check, touch, table }),
     ...makeFees({ lists, refuse, check, touch, table }),
     "POST /api/v1/appointments/LockTimes": () => ({ Count: 41 }),

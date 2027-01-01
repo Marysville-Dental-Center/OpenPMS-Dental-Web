@@ -28,6 +28,8 @@ export type FieldOf<Draft> = { label: string; hint?: string | undefined; isOff?:
       kind: "choice";
       name: NamesOf<Draft, string | number | null>;
       choices: readonly { value: string | number; text: string }[];
+      /** Takes both columns. */
+      isWide?: boolean;
     }
   /** A record of the practice by its number, or none. */
   | { kind: "record"; name: NamesOf<Draft, number | null>; choices: readonly { value: number; text: string }[] }
@@ -124,6 +126,7 @@ export function RecordPanel<Draft extends object>({
         <ChoiceField
           key={key}
           {...{ label, hint, readOnly }}
+          isWide={field.isWide}
           value={value as string | number | null}
           choices={field.choices}
           onChange={(next) => put(field.name, next)}

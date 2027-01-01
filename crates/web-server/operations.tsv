@@ -35,6 +35,7 @@ POST	/comm/contacts/{ContactNum}/Classify	classifyCommContact	save
 POST	/feescheds/CleanUp	cleanUpFeeScheds	save
 POST	/schedules/ClearBlockouts	clearBlockouts	save
 POST	/procedurecodes/ClearTCodes	clearTCodes	save
+POST	/carriers/{CarrierNum}/Combine	combineCarriers	save
 POST	/employers/Combine	combineEmployers	save
 POST	/appointments/{AptNum}/Complete	completeAppointment	save
 POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
@@ -58,6 +59,7 @@ POST	/autonotes	createAutoNote	save
 POST	/autonotecontrols	createAutoNoteControl	save
 POST	/workflow/statements/Create	createBillingStatements	save
 POST	/schedules/Blockout	createBlockout	save
+POST	/carriers	createCarrier	save
 POST	/claimpayments	createClaimPayment	save
 POST	/claimpayments/Batch	createClaimPaymentBatch	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
@@ -131,6 +133,7 @@ DELETE	/autocodes/{AutoCodeNum}	deleteAutoCode	save
 DELETE	/autonotes/{AutoNoteNum}	deleteAutoNote	save
 DELETE	/autonotecontrols/{AutoNoteControlNum}	deleteAutoNoteControl	save
 POST	/schedules/{ScheduleNum}/DeleteBlockout	deleteBlockout	save
+DELETE	/carriers/{CarrierNum}	deleteCarrier	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
@@ -227,6 +230,7 @@ GET	/backups/Status	getBackupStatus	read
 GET	/workflow/billingchargeruns/{RunNum}	getBillingChargeRun	read
 GET	/statements/BillingList	getBillingList	read
 GET	/capabilities	getCapabilities	read
+GET	/carriers/{CarrierNum}	getCarrier	read
 GET	/chartmodules/{PatNum}/HealthHistory	getChartHealthHistory	read
 GET	/chartmodules/{PatNum}	getChartModule	read
 GET	/chartviews/{ChartViewNum}/Whole	getChartViewWhole	read
@@ -381,6 +385,7 @@ GET	/automations/ToRun	listAutomationsToRun	read
 GET	/cdspermissions	listCDSPermissions	read
 GET	/cardtransactions	listCardTransactions	read
 GET	/carecredit/responses	listCareCreditResponses	read
+GET	/carriers/Shown	listCarriersShown	read
 GET	/cdcrecs	listCdcrecs	read
 GET	/documents/ChartLetters	listChartLetters	read
 GET	/claimprocs	listClaimProcs	read
@@ -651,6 +656,7 @@ PUT	/apptfielddefs/{ApptFieldDefNum}	updateApptFieldDef	save
 PUT	/autonotes/{AutoNoteNum}	updateAutoNote	save
 PUT	/autonotecontrols/{AutoNoteControlNum}	updateAutoNoteControl	save
 POST	/schedules/{ScheduleNum}/Blockout	updateBlockout	save
+PUT	/carriers/{CarrierNum}	updateCarrier	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 POST	/claims/CustomTracking	updateClaimsCustomTracking	save
 PUT	/comm/contacts/{ContactNum}	updateCommContact	save
