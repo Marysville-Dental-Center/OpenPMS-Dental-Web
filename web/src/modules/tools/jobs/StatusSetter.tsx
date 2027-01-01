@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ask as read } from "../../../api/client";
 import type { Operations } from "../../../api/types";
-import { type Lists, prefOf, useLists } from "../../../app/lists";
+import { useClinics } from "../../../app/clinics";
+import { type Lists, useLists } from "../../../app/lists";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
@@ -54,7 +55,8 @@ export function StatusSetter() {
 
 function Setter({ lists }: { lists: Lists<"Prefs" | "Clinics"> }) {
   const today = useToday();
-  const hasClinics = prefOf(lists.Prefs, "EasyNoClinics") === "0";
+  const own = useClinics(lists);
+  const hasClinics = own?.isOn ?? false;
   const [from, setFrom] = useState<Status>("Patient");
   const [since, setSince] = useState<{ day: Day | null; fault: string | null }>({
     day: addMonths(today, -24),
@@ -188,17 +190,13 @@ function Setter({ lists }: { lists: Lists<"Prefs" | "Clinics"> }) {
       <div className={styles.filters}>
         <ChoiceField label="Patients with Status" value={from} choices={choicesOf(statuses)} onChange={setFrom} />
         <DateField label="Since" value={since.day} onChange={(day, fault) => setSince({ day, fault })} />
-        {hasClinics && (
+        {own?.isOn && (
           <PickManyField
             label="Clinics"
             things="clinics"
             none="All"
             values={clinics}
-            choices={lists.Clinics.map(({ ClinicNum, Abbr, IsHidden }) => ({
-              value: ClinicNum,
-              text: Abbr,
-              isHidden: IsHidden,
-            }))}
+            choices={own.choices()}
             onChange={setClinics}
           />
         )}

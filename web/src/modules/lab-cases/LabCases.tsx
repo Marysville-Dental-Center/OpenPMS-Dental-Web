@@ -5,10 +5,11 @@ import { useMemo, useRef, useState } from "react";
 import { ask } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useAddress } from "../../app/address";
+import { useClinics } from "../../app/clinics";
 import { useInPractice, useNow, useTimeAt } from "../../app/clock";
 import { useApi } from "../../app/data";
 import { wordsFor } from "../../app/form";
-import { prefOf, useLists } from "../../app/lists";
+import { useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { daysOnPaper, PrintList } from "../../app/PrintList";
 import { useOpenPanel } from "../../app/panels";
@@ -69,8 +70,8 @@ export function LabCases() {
   const laboratory = Number(address.lab) || null;
   const clinic = address.clinic === undefined ? null : Number(address.clinic);
   const { lists } = useLists("Clinics", "Prefs");
-  const hasClinics = lists !== undefined && prefOf(lists.Prefs, "EasyNoClinics") === "0";
-  const clinics = hasClinics ? lists.Clinics.filter((one) => !one.IsHidden) : [];
+  const own = useClinics(lists);
+  const clinics = own?.isOn ? own.shown : [];
 
   const Query = {
     ...(from && { DateFrom: from }),

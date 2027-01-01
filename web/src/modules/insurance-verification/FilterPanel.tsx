@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the list can be narrowed by, and the days that count for now. It counts with OK.
 import { useState } from "react";
+import { useClinics } from "../../app/clinics";
 import { defsOf, prefOf } from "../../app/lists";
 import { Button } from "../../ui/Button";
 import { ChoiceField, Fields, TextField } from "../../ui/Field";
 import { Panel, Section } from "../../ui/Panel";
 import { PickField, PickManyField } from "../../ui/PickField";
 import { type Days, dayNames, type Filing, type Filter, filings, hasMedicaid, mostDays } from "./filter";
-import { assignable, clinicsFor, type Named, userName } from "./rows";
+import { assignable, type Named, userName } from "./rows";
 
 const texts: Readonly<Record<keyof Days, string>> = {
   min: "Min days until appointment",
@@ -54,7 +55,8 @@ export function FilterPanel({
   const [typed, setTyped] = useState(() => typedOf(first.days));
   const change = (next: Partial<Filter>) => setFilter({ ...filter, ...next });
   const { Defs, Carriers, Prefs } = lists;
-  const Clinics = clinicsFor(lists, me);
+  const own = useClinics(lists);
+  const theirs = own?.rows() ?? [];
   const shown = hasMedicaid(Prefs) ? filings : (["Standard"] as const);
   const days = { Standard: daysFrom(typed.Standard), Medicaid: daysFrom(typed.Medicaid) };
   const fault = shown
@@ -65,8 +67,8 @@ export function FilterPanel({
     })
     .find(Boolean);
   const hasClinics = prefOf(Prefs, "EasyNoClinics") === "0";
-  const regions = defsOf(Defs, "Regions").filter((one) => Clinics.some(({ Region }) => Region === one.DefNum));
-  const clinics = Clinics.filter((one) => filter.regions.length === 0 || filter.regions.includes(one.Region ?? 0));
+  const regions = defsOf(Defs, "Regions").filter((one) => theirs.some(({ Region }) => Region === one.DefNum));
+  const clinics = theirs.filter((one) => filter.regions.length === 0 || filter.regions.includes(one.Region ?? 0));
   const people = assignable(lists, filter.clinics);
   const others = [...new Set([...assigned, ...(filter.user ? [filter.user] : [])])].filter(
     (one) => one > 0 && !people.some(({ value }) => value === one),
@@ -165,7 +167,7 @@ export function FilterPanel({
               change({
                 regions: [...next],
                 clinics: filter.clinics.filter(
-                  (clinic) => next.size === 0 || next.has(Clinics.find((one) => one.ClinicNum === clinic)?.Region ?? 0),
+                  (clinic) => next.size === 0 || next.has(theirs.find((one) => one.ClinicNum === clinic)?.Region ?? 0),
                 ),
               })
             }

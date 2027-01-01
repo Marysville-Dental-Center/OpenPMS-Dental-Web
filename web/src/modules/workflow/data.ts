@@ -2,8 +2,9 @@
 // What the parts of Workflow read. Its events aren't named at the operations in the specification, so they stand here.
 import { useMemo } from "react";
 import type { Schemas } from "../../api/types";
+import { useClinics } from "../../app/clinics";
 import { useApi } from "../../app/data";
-import { defsOf, isPrefOn, useLists } from "../../app/lists";
+import { defsOf, useLists } from "../../app/lists";
 import { useRights } from "../../app/rights";
 import type { Reference } from "./form";
 import type { Job, JobType } from "./words";
@@ -58,6 +59,7 @@ export function useRecords(): { records: Records; hasClinics: boolean } {
   const { may } = useRights();
   const isAllowed = may("WorkflowSetup");
   const { lists } = useLists("Clinics", "Userods", "Defs", "Prefs");
+  const clinics = useClinics(lists);
   const tree = useApi("getTaskListTree", {}, { isOn: isAllowed }).data?.data.Items;
   const templates = useTemplates(isAllowed).data?.data.Items;
   const jobs = useJobs(isAllowed).data?.data.Items;
@@ -71,11 +73,9 @@ export function useRecords(): { records: Records; hasClinics: boolean } {
       return names.join(" / ");
     };
     return {
-      hasClinics: lists ? !isPrefOn(lists.Prefs, "EasyNoClinics") : false,
+      hasClinics: clinics?.isOn ?? false,
       records: {
-        clinic: (lists?.Clinics ?? [])
-          .filter(({ IsHidden }) => !IsHidden)
-          .map((one) => ({ value: one.ClinicNum, text: one.Abbr || one.Description })),
+        clinic: (clinics?.shown ?? []).map((one) => ({ value: one.ClinicNum, text: one.Abbr || one.Description })),
         user: (lists?.Userods ?? [])
           .filter(({ IsHidden }) => !IsHidden)
           .map((one) => ({ value: one.UserNum, text: one.UserName })),
@@ -91,5 +91,5 @@ export function useRecords(): { records: Records; hasClinics: boolean } {
         job: (jobs ?? []).map((one) => ({ value: one.JobNum, text: one.Name })),
       },
     };
-  }, [lists, tree, templates, jobs]);
+  }, [lists, clinics, tree, templates, jobs]);
 }

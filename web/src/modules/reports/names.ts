@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The names behind the numbers of a report: providers, clinics, definitions, users, fee schedules.
 import { useMemo } from "react";
+import { type Clinics, clinicsOf, useClinics } from "../../app/clinics";
 import { defsOf, type Lists, useLists } from "../../app/lists";
 
 export const nameLists = ["Providers", "Clinics", "Defs", "Userods", "FeeScheds", "Prefs", "PayPeriods"] as const;
@@ -26,7 +27,7 @@ export interface Names {
   lists: NameLists;
 }
 
-export function namesOf(lists: NameLists): Names {
+export function namesOf(lists: NameLists, own: Clinics = clinicsOf(lists)): Names {
   const by = <Row>(rows: readonly Row[], number: (row: Row) => number, name: (row: Row) => string) => {
     const all = new Map(rows.map((row) => [number(row), name(row)]));
     return (one: number) => all.get(one) ?? `#${one}`;
@@ -66,9 +67,7 @@ export function namesOf(lists: NameLists): Names {
         number: one.ProvNum,
         name: [one.Abbr, [one.LName, one.FName].filter(Boolean).join(", ")].filter(Boolean).join(" - "),
       })),
-    clinics: inOrder(lists.Clinics)
-      .filter((one) => !one.IsHidden)
-      .map((one) => ({ number: one.ClinicNum, name: one.Abbr || one.Description })),
+    clinics: own.shown.map((one) => ({ number: one.ClinicNum, name: one.Abbr || one.Description })),
     users: lists.Userods.filter((one) => !one.IsHidden)
       .map((one) => ({ number: one.UserNum, name: one.UserName }))
       .toSorted((one, other) => one.name.localeCompare(other.name, "en-US")),
@@ -84,6 +83,7 @@ export function namesOf(lists: NameLists): Names {
 /** What every report needs before it is asked for anything: the names. */
 export function useNames() {
   const { lists, error, refetch } = useLists(...nameLists);
-  const names = useMemo(() => lists && namesOf(lists), [lists]);
+  const own = useClinics(lists);
+  const names = useMemo(() => lists && own && namesOf(lists, own), [lists, own]);
   return { names, error, refetch };
 }

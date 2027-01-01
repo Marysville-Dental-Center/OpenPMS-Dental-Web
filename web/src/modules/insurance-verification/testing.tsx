@@ -83,6 +83,8 @@ export function open(
   cleanup();
   vi.setSystemTime(new Date(`${today}T09:00:00-08:00`));
   const User = { UserNum: 1, UserName: "Fran Dummy" };
+  const ClinicNums = (rows.UserClinics ?? []).map((one) => (one as { ClinicNum: number }).ClinicNum);
+  const Clinics = { Enabled: prefs.EasyNoClinics === "0", IsRestricted: ClinicNums.length > 0, ClinicNums };
   const session = { user: { ...User, has } };
   const made = makeWorklist({
     today,
@@ -111,7 +113,7 @@ export function open(
       Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
       Version: "0",
     }),
-    "GET /auth/me": () => ({ User, Permissions: has.map((PermType) => ({ PermType })) }),
+    "GET /auth/me": () => ({ User, Clinics, Permissions: has.map((PermType) => ({ PermType })) }),
     "GET /capabilities": () => ({
       TimeZone: "America/Los_Angeles",
       Parts: [{ Name: "workflow", Resources: [{ Path: "/workflow/jobs", Since: "1.0", Features: features }] }],

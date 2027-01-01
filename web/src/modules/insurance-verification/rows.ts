@@ -86,13 +86,6 @@ export function assignable(lists: Named, clinics: readonly number[]): readonly {
     .sort((one, other) => one.text.localeCompare(other.text, "en-US"));
 }
 
-/** The clinics that somebody may see: their own ones for a user who is kept to some. What isn't theirs the server leaves out by itself. */
-export function clinicsFor(lists: Named, me: number | undefined): Named["Clinics"] {
-  if (!lists.Userods.some((one) => one.UserNum === me && one.ClinicIsRestricted)) return lists.Clinics;
-  const own = new Set(lists.UserClinics.filter((one) => one.UserNum === me).map((one) => one.ClinicNum));
-  return lists.Clinics.filter((one) => own.has(one.ClinicNum));
-}
-
 /** What the server has read from the payer by itself. */
 export function payerText(check: Check | undefined): string {
   const day = shortDate(check?.DateTimeRead?.slice(0, 10));
