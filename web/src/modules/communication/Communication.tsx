@@ -12,7 +12,7 @@ import { Card, Facts, PageHead } from "../../ui/Card";
 import { shortDate } from "../../ui/dates";
 import { CheckField } from "../../ui/Field";
 import { MenuButton } from "../../ui/Menu";
-import { Empty, Loading, Locked, Nothing } from "../../ui/States";
+import { Empty, Failed, Loading, Locked, Nothing } from "../../ui/States";
 import styles from "./Communication.module.css";
 import { Lines } from "./Lines";
 import { type Filter, filters, shownOf } from "./line";
@@ -48,14 +48,25 @@ function OfPatient({ PatNum }: { PatNum: number }) {
   const [years, setYears] = useState(1);
   const [chosen, setChosen] = useState<number | null>(null);
   const [sentTo, setSentTo] = useState<number | null>(null);
-  const { refusal, isOn, lines, gaps, retry, isReading, isCut, from, contacts, rereadTexts } = useCommunication(
-    PatNum,
-    {
-      years,
-      ContactNum: chosen,
-      sentTo,
-    },
-  );
+  const {
+    refusal,
+    trouble,
+    isOpen,
+    isOn,
+    lines,
+    gaps,
+    retry,
+    isReading,
+    isCut,
+    from,
+    contacts,
+    hasContacts,
+    rereadTexts,
+  } = useCommunication(PatNum, {
+    years,
+    ContactNum: chosen,
+    sentTo,
+  });
   const patient = useApi(
     "getPatient",
     { Path: { PatNum } },
@@ -68,6 +79,24 @@ function OfPatient({ PatNum }: { PatNum: number }) {
         <Empty title={refusal.title}>
           <p>{refusal.text}</p>
         </Empty>
+      </div>
+    );
+
+  if (trouble)
+    return (
+      <div className={styles.page}>
+        <PageHead title={title} />
+        <Failed title={trouble.title} request={trouble.request} onRetry={retry}>
+          <p>{trouble.text}</p>
+        </Failed>
+      </div>
+    );
+
+  if (!isOpen)
+    return (
+      <div className={styles.page}>
+        <PageHead title={title} />
+        <Loading />
       </div>
     );
 
@@ -149,6 +178,7 @@ function OfPatient({ PatNum }: { PatNum: number }) {
               phone: chart?.WirelessPhone ?? "",
               isTextOk,
             }}
+            isReady={hasContacts}
             contacts={contacts}
             contact={contact}
             onContact={setChosen}

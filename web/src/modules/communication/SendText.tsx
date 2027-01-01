@@ -13,7 +13,7 @@ import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { useAsk } from "../../ui/Dialog";
 import { ChoiceField, NoteField } from "../../ui/Field";
-import { Locked } from "../../ui/States";
+import { Loading, Locked } from "../../ui/States";
 import styles from "./Communication.module.css";
 import { failedBecause, phoneText } from "./line";
 import { isQuietHours, longest, refusalOf, verdictOf } from "./sending";
@@ -23,6 +23,7 @@ type Contact = Schemas["CommContact"];
 export function SendText({
   PatNum,
   patient,
+  isReady,
   contacts,
   contact,
   onContact,
@@ -30,6 +31,8 @@ export function SendText({
 }: {
   PatNum: number;
   patient: { name: string; phone: string; isTextOk: string | undefined };
+  /** It is known to whom it goes. Before that nothing is written: the same text to another number would be another text. */
+  isReady: boolean;
   contacts: readonly Contact[];
   contact: Contact | undefined;
   onContact: (ContactNum: number) => void;
@@ -48,7 +51,7 @@ export function SendText({
     "checkCommTextable",
     { Query: whom },
     {
-      isOn: rights.isKnown && !isBlocked && rights.may("TextMessageView"),
+      isOn: isReady && rights.isKnown && !isBlocked && rights.may("TextMessageView"),
       old: { types: ["comm.text.*", "comm.optout.*", "comm.settings.*", "patient.*"] },
     },
   );
@@ -111,6 +114,8 @@ export function SendText({
     <Card title="Send a text" icon="text">
       {isBlocked ? (
         <Locked {...blocked} />
+      ) : !isReady ? (
+        <Loading />
       ) : (
         <div className={styles.fields}>
           {contacts.length > 1 && contact ? (

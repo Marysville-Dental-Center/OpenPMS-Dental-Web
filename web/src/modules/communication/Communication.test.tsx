@@ -18,6 +18,7 @@ const session = {
   Version: "0",
 };
 const everything = [
+  "AccountModule",
   "ChartModule",
   "FamilyModule",
   "CommlogCreate",
@@ -41,10 +42,31 @@ const text = {
 
 let granted: string[];
 let status: string;
+/** What the API says when the patient is opened. */
+let opened: (path: string, say: (code: number, answer: unknown) => Response) => Response | Promise<Response>;
 let answers: Record<string, unknown>;
 let sends: { status: number; body: unknown }[];
-let asked: { method: string; path: string; body: Record<string, unknown> | undefined; key: string | null }[];
+let asked: {
+  method: string;
+  path: string;
+  body: Record<string, unknown> | undefined;
+  key: string | null;
+  isByItself: boolean;
+}[];
 const sent = () => asked.filter(({ method, path }) => method === "POST" && path === "/comm/texts");
+/** The patient was opened: by which module, and not by the page itself. */
+const openings = () =>
+  asked
+    .filter(({ path, isByItself }) => !isByItself && /^\/(account|family|chart)modules\//.test(path))
+    .map(({ path }) => path);
+/** What the page asks about a patient, in order: the name, popups, tasks and the inbox's count are asked by the frame for every page. */
+const ofPatients = () =>
+  asked
+    .map(({ path }) => path)
+    .filter(
+      (path) =>
+        !/^\/(app|auth|capabilities|referencedata|events|tasks|popups|comm\/inbox\/Count|patients\/Search)/.test(path),
+    );
 const wasAsked = (path: string) => asked.some((one) => one.path.startsWith(path));
 
 async function serve(
@@ -55,7 +77,8 @@ async function serve(
     new Response(JSON.stringify(answer), { status: code, headers: { "Content-Type": "application/json" } });
   const path = address.replace("/api/v1", "");
   const key = new Headers(headers).get("Idempotency-Key");
-  asked.push({ method, path, body: body ? JSON.parse(body) : undefined, key });
+  const isByItself = new Headers(headers).has("Openpms-Background");
+  asked.push({ method, path, body: body ? JSON.parse(body) : undefined, key, isByItself });
   const [plain = ""] = path.split("?");
   if (method === "POST" && plain === "/comm/texts") {
     const next = sends.shift();
@@ -67,7 +90,14 @@ async function serve(
   if (plain === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   if (plain === "/patients/Search")
     return say(200, {
-      Items: status ? [{ PatNum: 912, LName: "Demo", FName: "Ines", PatStatus: status }] : [],
+      Items: status
+        ? [912, 913].map((PatNum) => ({
+            PatNum,
+            LName: "Demo",
+            FName: PatNum === 912 ? "Ines" : "Leo",
+            PatStatus: status,
+          }))
+        : [],
       HasMore: false,
     });
   if (plain === "/referencedata") {
@@ -83,6 +113,7 @@ async function serve(
       ServerDateTime: new Date().toISOString(),
     });
   }
+  if (/^\/(account|family|chart)modules\/\d+$/.test(plain)) return opened(plain, say);
   const answer = answers[plain];
   if (answer === undefined) return say(404, { type: "about:blank", title: "", status: 404, code: "not_found" });
   return answer instanceof Error
@@ -94,6 +125,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-12T17:05:30Z") });
   granted = everything;
   status = "Patient";
+  opened = (_, say) => say(200, {});
   asked = [];
   sends = [{ status: 201, body: { ...text, TextNum: 603, Direction: "Outbound", State: "Sent" } }];
   const list = (...Items: unknown[]) => ({ Items, Next: null });
@@ -174,8 +206,8 @@ test("one list out of many, the newest first; a voicemail stands for its call; t
   fireEvent.click(screen.getByRole("radio", { name: "Texts" }));
   expect(titles()).toEqual(["Text received"]);
   fireEvent.click(screen.getByRole("radio", { name: "Letters" }));
-  screen.getByText("Nothing of this kind since 1/12/2026.");
-  press("Show what was before 1/12/2026");
+  await screen.findByText("Nothing of this kind since 01/12/2026.");
+  press("Show what was before 01/12/2026");
   await waitFor(() => expect(wasAsked("/commlogs?PatNum=912&DateStart=2025-01-12")).toBe(true));
 });
 
@@ -253,7 +285,7 @@ test("nobody is shown for an archived patient without the right, or a number tha
   status = "";
   await open();
   await screen.findByText("There is no such patient");
-  expect(wasAsked("/comm/")).toBe(false);
+  expect(ofPatients().filter((path) => path.startsWith("/comm/"))).toEqual([]);
 });
 
 test("a text goes to the linked contact, and the field is empty again", async () => {
@@ -326,4 +358,70 @@ test("who replied STOP gets none, and a text that failed stays in the field", as
   press("Send");
   await screen.findByText("Not sent: the text service could not be reached.");
   expect(field.value).toBe("Hello");
+});
+
+test("the patient is opened first and once, and for another patient anew", async () => {
+  let answer = (_: Response) => {};
+  let done = new Response();
+  opened = (_, say) => {
+    done = say(200, {});
+    return new Promise((resolve) => {
+      answer = resolve;
+    });
+  };
+  answers["/patients/913"] = { PatNum: 913, FName: "Leo", LName: "Demo" };
+  await open();
+  await waitFor(() => expect(openings()).toEqual(["/accountmodules/912?Entries=false"]));
+  // The bar at the top names the patient by itself.
+  await act(() => vi.waitFor(() => wasAsked("/patients/Search")));
+  expect(ofPatients()).toEqual(openings());
+  await act(async () => answer(done));
+  await screen.findByText(/Text OK: Yes/);
+  await waitFor(() => expect(titles()).toHaveLength(3));
+  expect(openings()).toHaveLength(1);
+
+  opened = (_, say) => say(200, {});
+  act(() => history.pushState(null, "", "/patients/913/communication"));
+  await waitFor(() => expect(wasAsked("/commlogs?PatNum=913")).toBe(true));
+  expect(openings()).toEqual(["/accountmodules/912?Entries=false", "/accountmodules/913?Entries=false"]);
+});
+
+test("without the account it is the family, then the chart; with none the page says what is needed", async () => {
+  granted = ["FamilyModule", "ChartModule"];
+  await open();
+  await screen.findByText("Commlog · Insurance");
+  expect(openings()).toEqual(["/familymodules/912?Parts=DiscountPlan"]);
+  cleanup();
+  asked = [];
+  granted = ["ChartModule"];
+  await open();
+  await screen.findByText("Commlog · Insurance");
+  expect(openings()).toEqual(["/chartmodules/912?Parts=Specialty"]);
+  cleanup();
+  asked = [];
+  granted = ["AppointmentsModule", "TPModule", "TextMessageView"];
+  await open();
+  await screen.findByText("You may not do this");
+  screen.getByText(/"Account Module" or "Family Module" or "Chart Module"/);
+  expect(ofPatients()).toEqual([]);
+  await expectNoAxeFaults();
+});
+
+test("when opening is refused or fails, nothing else of the patient is asked; Retry opens", async () => {
+  const no = (code: number, word: string): typeof opened => {
+    return (_, say) => say(code, { type: "about:blank", title: "It went wrong", status: code, code: word });
+  };
+  const others = () => ofPatients().filter((path) => !path.startsWith("/accountmodules/"));
+  opened = no(403, "patient_archived");
+  await open();
+  await screen.findByText("This patient is archived");
+  expect(others()).toEqual([]);
+  cleanup();
+  opened = no(500, "internal");
+  await open();
+  await screen.findByText("It went wrong");
+  expect(others()).toEqual([]);
+  opened = (_, say) => say(200, {});
+  press("Retry");
+  await screen.findByText(/Text OK: Yes/);
 });

@@ -25,6 +25,7 @@
 
 ## Sending
 
+- **To whom it goes** is known before one can write: first the contacts are read.
 - **Whether a text may go** the API says before anything is written (`checkCommTextable`), and again when it is sent. STOP, Text OK, a number that takes no texts, texting turned off: the reason stands in place of the field.
 - **In quiet hours** it asks: **Send anyway**.
 - **An answer that was lost:** what one wrote stays in the field, and the same text sent again goes with the same key, so the patient gets it once.
@@ -37,6 +38,7 @@
 
 | Operation | For | Permission |
 |---|---|---|
+| `getAccountModule`, else `getFamilyModule`, else `getChartModule` | Opening the patient (`app/opening.ts`) | `AccountModule`, `FamilyModule`, `ChartModule`: the first that the person has |
 | `listCommlogs` | Commlogs | Any one of `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule`, `TPModule` |
 | `listCommContacts`, `listCommCalls`, `listCommFaxes`, `listCommNotes` | Contacts, calls, faxes, notes | `CommContacts` |
 | `listCommVoicemails`, `getCommVoicemailAudio` | Voicemails | |
@@ -47,6 +49,7 @@
 | `listChartLetters` | Letters | `ChartModule` |
 | `getPatient` | Contact | As the commlogs |
 
+- **The patient is opened first**, once for each time that the page is entered, and the API enters it in the audit trail. Nothing else of the patient is read before, and nothing when it is refused. Who has none of the three permissions reads which they are. Who comes from a page that opened the same patient by the same module has it open.
 - **Each list loads by itself.** What somebody may not see isn't asked for, and the page names it with its permission. What couldn't be read is named too, with **Retry**.
 - **They are read again** after their own events (`commlog.*`, `comm.*`, `emailmessage.*`, `document.*`), so also after one's own text.
 - **Nobody is shown** for an archived patient without `ArchivedPatientSelect`, a deleted one, or a number that is no patient's.

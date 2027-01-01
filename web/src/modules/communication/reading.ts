@@ -6,8 +6,9 @@ import type { Schemas } from "../../api/types";
 import { useInPractice } from "../../app/clock";
 import { type Old, useApi } from "../../app/data";
 import { defsOf, useLists } from "../../app/lists";
+import { anyModule, blockedOpening, useOpening } from "../../app/opening";
 import { usePatients } from "../../app/patient";
-import { troubleOf } from "../../app/problems";
+import { type Trouble, troubleOf } from "../../app/problems";
 import { type Permission, useRights } from "../../app/rights";
 import { addMonths, useToday } from "../../ui/dates";
 import { momentAt } from "./draft";
@@ -45,6 +46,10 @@ export interface Gap {
 export interface Communication {
   /** Why the page shows nothing of this patient. */
   refusal: { title: string; text: string } | null;
+  /** The patient couldn't be opened, so nothing else was asked. */
+  trouble: Trouble | null;
+  /** The patient is open: until then the page shows nothing that asks for anything else. */
+  isOpen: boolean;
   /** This patient may be read. */
   isOn: boolean;
   /** Undefined until something is there to show. */
@@ -59,6 +64,8 @@ export interface Communication {
   from: string;
   /** The contacts of the CRM that are linked to the patient. */
   contacts: readonly Schemas["CommContact"][];
+  /** They were read, or can't be: then a text goes to the chart's number. */
+  hasContacts: boolean;
   /** Reads the texts again. */
   rereadTexts: () => void;
 }
@@ -76,14 +83,18 @@ export function useCommunication(
   const today = useToday();
   const zone = useInPractice();
   const rights = useRights();
+  const opening = useOpening(PatNum, anyModule);
   const from = addMonths(today, -12 * years);
   const From = useMemo(() => momentAt(from, 0, zone), [from, zone]);
   const { lists, error: listsError, refetch: readLists } = useLists("Defs", "Userods");
-  const { rows, error: patientError, refetch: readPatient } = usePatients([PatNum]);
+  const { rows, error: patientError, refetch: readPatient } = usePatients(opening.isOpen ? [PatNum] : []);
   const patient = rows?.[0];
 
-  const isArchived = patient?.PatStatus === "Archived" && !rights.may("ArchivedPatientSelect");
-  const isOn = rights.isKnown && patient !== undefined && !isArchived;
+  const { code, status } = opening.error instanceof ApiError ? opening.error : {};
+  const isArchived =
+    code === "patient_archived" || (patient?.PatStatus === "Archived" && !rights.may("ArchivedPatientSelect"));
+  const isNobody = status === 404 || (opening.isOpen && rows !== undefined && !patient);
+  const isOn = opening.isOpen && rights.isKnown && patient !== undefined && !isArchived;
   const lacks = (part: keyof typeof allowedBy) => rights.missingAny(allowedBy[part]).needs;
   const may = (part: keyof typeof allowedBy) => isOn && !lacks(part);
   const old = (...types: string[]): { old: Old; keepsLast: true } => ({ old: { types, PatNum }, keepsLast: true });
@@ -194,25 +205,35 @@ export function useCommunication(
   });
   if (listsError || patientError) gaps.push({ what: "The list", trouble: troubleOf(listsError ?? patientError).title });
 
-  const refusal = isArchived
-    ? { title: "This patient is archived", text: 'You need the permission "Archived Patient Select".' }
-    : rows && !patient
-      ? { title: "There is no such patient", text: "The number in the address may be wrong." }
-      : null;
+  const refusal = opening.blocked
+    ? blockedOpening(opening.blocked)
+    : isArchived
+      ? { title: "This patient is archived", text: 'You need the permission "Archived Patient Select".' }
+      : isNobody
+        ? { title: "There is no such patient", text: "The number in the address may be wrong." }
+        : null;
   return {
     refusal,
+    trouble: opening.error ? troubleOf(opening.error) : null,
+    isOpen: opening.isOpen,
     isOn,
     lines: isOn ? lines : undefined,
     gaps,
     retry: () => {
+      if (!opening.isOpen) {
+        opening.retry();
+        return;
+      }
       if (listsError) readLists();
       if (patientError) void readPatient();
       for (const one of all) if (one.error && !isRefused(one.error)) void one.refetch();
     },
-    isReading: all.some(({ isFetching, data }) => isFetching && data === undefined),
+    isReading:
+      (rows === undefined && !patientError) || all.some(({ isFetching, data }) => isFetching && data === undefined),
     isCut: all.some(({ data }) => Boolean((data?.data as { Next?: string | null } | undefined)?.Next)),
     from,
     contacts: linked ?? [],
+    hasContacts: isOn && (!may("Calls, faxes and notes") || linked !== undefined || contacts.isError),
     rereadTexts: () => {
       if (may("Texts")) void texts.refetch();
     },
