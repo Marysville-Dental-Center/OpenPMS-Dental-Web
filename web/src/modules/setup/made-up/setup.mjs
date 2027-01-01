@@ -483,6 +483,8 @@ export function makeSetup() {
     if (name.endsWith("/eformdefs/Save")) return etagAt(lists.lastEFormSaved);
     const path = /\/api\/v1\/([^/]+)/.exec(name)?.[1];
     if (name.endsWith("/claims/Owner")) return etagAt("claims owner");
+    const category = /\/displayfields\/Categories\/(\w+)$/.exec(name)?.[1];
+    if (category) return twice(etagAt(`displayfields ${category}`));
     if (name.endsWith("/settings/values")) return etagAt("settings all");
     if (name.includes("/speech/")) return etagAt("speech all");
     if (name.endsWith("/All")) return etagAt(`${path} all`);
