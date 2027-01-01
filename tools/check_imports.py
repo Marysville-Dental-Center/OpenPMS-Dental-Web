@@ -9,6 +9,9 @@
 And no two files of a folder whose names differ only in case (Rows.tsx and rows.ts): on Windows and macOS an import of one finds the other, and nothing
 compiles there.
 
+And no list of clinics made past the shared choice (app/clinics.ts), which knows to which clinics somebody is limited. Where all of them are meant, as for
+their names, "every clinic:" stands in a comment on the line or the one before it, with the reason.
+
 Run: python3 tools/check_imports.py [folder]
 """
 import re
@@ -16,6 +19,8 @@ import sys
 from pathlib import Path
 
 IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\bvi\.mock\s*\(\s*)["']([^"']+)["']""")
+
+CLINICS = re.compile(r"\bClinics\b(?:\s*\?\?\s*\[\])?\)*\s*\??\.\s*(?:filter|map|flatMap|toSorted|slice)\(")
 
 
 def part(path):
@@ -34,6 +39,16 @@ def main():
         other = names.setdefault((file.parent, file.stem.lower()), file)
         if other.stem != file.stem:
             faults.append(f"{file.relative_to(src)}: its name differs from {other.name} only in case")
+    for file in files:
+        name = file.relative_to(src).as_posix()
+        if name == "app/clinics.ts" or ".test." in name or "/made-up/" in name or "testing" in file.name:
+            continue
+        text = file.read_text(encoding="utf-8")
+        lines = text.split("\n")
+        for found in CLINICS.finditer(text):
+            at = text.count("\n", 0, found.start())
+            if "every clinic:" not in "\n".join(lines[max(at - 1, 0) : at + 1]):
+                faults.append(f"{name}:{at + 1}: a list of clinics past the shared choice: take it from useClinics in app/clinics.ts")
     for file in files:
         here = part(file.relative_to(src))
         for target in IMPORT.findall(file.read_text(encoding="utf-8")):
