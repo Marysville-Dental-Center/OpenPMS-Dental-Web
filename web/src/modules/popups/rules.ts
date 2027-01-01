@@ -141,3 +141,10 @@ export function versionsOf(popup: Popup, archived: readonly Popup[]): readonly V
 /** When the present text was written, for the line under it; null when it is still the first. */
 export const lastEdit = (archived: readonly Popup[]): string | null =>
   archived.length > 0 ? (versionsOf({}, archived).at(-1)?.time ?? null) : null;
+
+/** Whose note it is: the family's stands under the name of whoever it was written for. */
+export const titleOf = ({ FName, LName, PopupLevel }: Row): string => {
+  const name = `${FName} ${LName}`.trim();
+  if (PopupLevel === "Family") return `Popup for the family of ${name}`;
+  return PopupLevel === "SuperFamily" ? `Popup for the super family of ${name}` : `Popup for ${name}`;
+};

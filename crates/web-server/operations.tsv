@@ -94,6 +94,7 @@ GET	/mounts/{MountNum}/Thumbnail	getMountThumbnail	read
 GET	/mounts/{MountNum}/View	getMountView	read
 GET	/tasks/Mine	getMyTasks	read
 GET	/patients/NextChartNumber	getNextChartNumber	read
+GET	/patients/{PatNum}	getPatient	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
 GET	/patients/{PatNum}/Edit	getPatientEdit	read
 GET	/patplans/Summary	getPatientInsuranceSummary	read

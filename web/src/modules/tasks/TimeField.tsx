@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A day with its time, in two fields side by side. Without a time it is the beginning of the day.
 import { useState } from "react";
-import { useApi } from "../../app/data";
+import { useTimeAt } from "../../app/clock";
 import { DateField } from "../../ui/DateField";
 import { type Day, timeText } from "../../ui/dates";
 import { TextField } from "../../ui/Field";
+import { readTime } from "../../ui/times";
 import styles from "./Tasks.module.css";
-import { dayOf, minutesOf, readTime, timeAt } from "./times";
-
-export const useZone = (): string | undefined => useApi("getCapabilities", {}).data?.data.TimeZone;
+import { dayOf, minutesOf } from "./times";
 
 export function TimeField({
   label,
@@ -23,7 +22,7 @@ export function TimeField({
   /** With each letter: the time so far, and whether it can't be read yet. */
   onChange: (value: string | null, isUnread: boolean) => void;
 }) {
-  const zone = useZone();
+  const timeAt = useTimeAt();
   const [given, setGiven] = useState(value);
   const [day, setDay] = useState<Day | null>(dayOf(value) || null);
   const [isDayUnread, setDayUnread] = useState(false);
@@ -35,14 +34,13 @@ export function TimeField({
     setTime(value ? timeText(minutesOf(value)) : "");
   }
   const take = (nextDay: Day | null, isUnread: boolean, nextTime: string) => {
-    const minutes = nextTime.trim() ? readTime(nextTime) : 0;
+    const read = readTime(nextTime);
     // A time alone is no time.
-    const isWrong = isUnread || minutes === null || (nextDay === null && nextTime.trim() !== "");
-    const next = nextDay && minutes !== null ? timeAt(nextDay, minutes, zone) : null;
+    const isWrong = isUnread || read.fault !== null || (nextDay === null && nextTime.trim() !== "");
+    const next = nextDay && read.fault === null ? timeAt(nextDay, read.value ?? 0) : null;
     setGiven(next);
     onChange(next, isWrong);
   };
-  const isTimeWrong = time.trim() !== "" && readTime(time) === null;
   return (
     <div className={styles.time}>
       <DateField
@@ -61,7 +59,7 @@ export function TimeField({
         letters={9}
         value={time}
         readOnly={readOnly}
-        fault={isLeft && isTimeWrong ? "Invalid time." : null}
+        fault={isLeft ? readTime(time).fault : null}
         onChange={(next) => {
           setLeft(false);
           setTime(next);
@@ -69,7 +67,7 @@ export function TimeField({
         }}
         onBlur={() => {
           setLeft(true);
-          const minutes = readTime(time);
+          const { value: minutes } = readTime(time);
           if (minutes !== null) setTime(timeText(minutes));
         }}
       />

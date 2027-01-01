@@ -94,6 +94,7 @@ getMountThumbnail
 getMountView
 getMyTasks
 getNextChartNumber
+getPatient
 getPatientAppointments
 getPatientEdit
 getPatientInsuranceSummary

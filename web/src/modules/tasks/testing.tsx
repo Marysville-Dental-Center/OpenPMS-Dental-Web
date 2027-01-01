@@ -56,13 +56,18 @@ export function openAt(address: string, { has = all }: { has?: readonly string[]
       ServerDateTime: "2027-01-12T11:59:00-08:00",
     }),
   };
+  /** What the stream says: `hear("change", { Type: "task.popup", Key: 503 })`. */
+  const heard = new Map<string, (event: { data: string; lastEventId: string }) => void>();
   vi.stubGlobal(
     "EventSource",
     class {
-      addEventListener() {}
+      addEventListener(name: string, run: (event: { data: string; lastEventId: string }) => void) {
+        heard.set(name, run);
+      }
       close() {}
     },
   );
+  const hear = (name: string, data: object) => heard.get(name)?.({ data: JSON.stringify(data), lastEventId: "" });
   vi.stubGlobal("fetch", async (to: string, how: { method?: string; headers?: HeadersInit; body?: string } = {}) => {
     const { method = "GET", body } = how;
     const headers = new Headers(how.headers);
@@ -95,5 +100,5 @@ export function openAt(address: string, { has = all }: { has?: readonly string[]
   render(<Frame />);
   /** The last request of this name. */
   const last = (name: string) => asked.findLast((one) => one.name === name);
-  return { ...made, asked, last };
+  return { ...made, asked, last, hear };
 }

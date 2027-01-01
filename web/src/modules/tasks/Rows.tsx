@@ -151,7 +151,7 @@ const TaskLine = memo(function TaskLine({
         <span className={styles.marks}>
           {words.hasAttachments && (
             <span title="It has attachments">
-              <Icon name="letter" />
+              <Icon name="attach" />
               <span className="only-read">Attachments </span>
             </span>
           )}

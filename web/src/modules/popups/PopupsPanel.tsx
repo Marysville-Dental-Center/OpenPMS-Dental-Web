@@ -1,0 +1,273 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The popups of a patient and of everybody in the family and the super family, and writing one (FormPopupsForFam, FrmPopupEdit, FrmPopupAudit).
+import { useState } from "react";
+import { useApi } from "../../app/data";
+import { type Lists, prefOf, useLists } from "../../app/lists";
+import { useTell } from "../../app/notice";
+import { useUnsaved } from "../../app/panel";
+import { nameOf } from "../../app/patient";
+import { troubleOf } from "../../app/problems";
+import { useRights } from "../../app/rights";
+import { type Screen, useSave } from "../../app/saving";
+import { useSession } from "../../app/session";
+import { Button } from "../../ui/Button";
+import { dayWords, shortDate, useToday } from "../../ui/dates";
+import { CheckField, ChoiceField, Fields, NoteField } from "../../ui/Field";
+import { Mark } from "../../ui/Mark";
+import { Panel } from "../../ui/Panel";
+import { Empty, Failed, Loading } from "../../ui/States";
+import { End, useEnd } from "./End";
+import styles from "./Popups.module.css";
+import {
+  changesOf,
+  type Draft,
+  draftOf,
+  faultOf,
+  isOwn,
+  levelChoices,
+  levelNames,
+  newBody,
+  type Row,
+  stateOf,
+  usualMinutes,
+  versionsOf,
+} from "./rules";
+
+type Known = Lists<"Userods" | "Prefs">;
+const userName = ({ Userods }: Known, number: number | null | undefined): string =>
+  Userods.find(({ UserNum }) => UserNum === number)?.UserName ?? "";
+
+/** For the new one, which has no number yet. */
+const fresh = 0;
+
+export function PopupsPanel({
+  PatNum,
+  edits,
+  onClose,
+}: {
+  PatNum: number;
+  /** One that is open for changing at once. */
+  edits?: number;
+  onClose: () => void;
+}) {
+  const [withArchived, setWithArchived] = useState(false);
+  const inputs = { Query: { PatNum, ...(withArchived && { WithArchived: true }) } };
+  const answer = useApi("listFamilyPopups", inputs, { keepsLast: true });
+  const { lists, error, refetch } = useLists("Userods", "Prefs");
+  const [open, setOpen] = useState<number | null>(edits ?? null);
+  const rows = answer.data?.data.Items;
+  const wrong = rows ? (lists ? null : error) : answer.error;
+  const trouble = wrong ? troubleOf(wrong) : null;
+  const screens: readonly Screen[] = [
+    { name: "listFamilyPopups", inputs },
+    // Of this one the card over the page shows what comes up.
+    ...(withArchived ? [{ name: "listFamilyPopups" as const, inputs: { Query: { PatNum } } }] : []),
+  ];
+  const shared = { PatNum, screens, onEnd: () => setOpen(null) };
+  return (
+    <Panel
+      title="Popups"
+      onClose={onClose}
+      buttons={<CheckField label="Show Deleted" checked={withArchived} onChange={setWithArchived} />}
+    >
+      {trouble ? (
+        <Failed
+          title={trouble.title}
+          request={trouble.request}
+          onRetry={() => {
+            refetch();
+            void answer.refetch();
+          }}
+        >
+          <p>{trouble.text}</p>
+        </Failed>
+      ) : !rows || !lists ? (
+        <Loading />
+      ) : (
+        <>
+          {rows.length === 0 ? (
+            <Empty title="No popups in this family" />
+          ) : (
+            <ul className={styles.rows} aria-label="Popups">
+              {rows.map((row) => (
+                <li key={row.PopupNum}>
+                  {open === row.PopupNum ? (
+                    <Form row={row} lists={lists} {...shared} />
+                  ) : (
+                    <Line row={row} lists={lists} onEdit={() => setOpen(row.PopupNum ?? null)} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {open === fresh ? (
+            <Form lists={lists} {...shared} />
+          ) : (
+            <div className={styles.line}>
+              <Button icon="add" onPress={() => setOpen(fresh)}>
+                New popup
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </Panel>
+  );
+}
+
+function Line({ row, lists, onEdit }: { row: Row; lists: Known; onEdit: () => void }) {
+  const today = useToday();
+  const state = stateOf(row, today);
+  const isEnded = state === "Deleted" || state === "Disabled";
+  const day = row.DateTimeEntry?.slice(0, 10);
+  return (
+    <>
+      <div className={styles.line}>
+        <strong>{nameOf(row)}</strong>
+        <Mark kind={row.PopupLevel === "Patient" ? "plain" : "accent"}>{levelNames[row.PopupLevel ?? "Patient"]}</Mark>
+        {state && <Mark kind={isEnded ? "plain" : "attention"}>{state}</Mark>}
+        <span className={styles.space} />
+        <span className={styles.quiet}>
+          {[userName(lists, row.UserNum), day && dayWords(day, today)].filter(Boolean).join(", ")}
+        </span>
+        <Button kind="subtle" icon={row.IsArchived ? "history" : "edit"} iconOnly onPress={onEdit}>
+          {`Open the popup for ${nameOf(row)}`}
+        </Button>
+      </div>
+      <p className={`${styles.text} ${isEnded ? styles.ended : ""}`}>{row.Description}</p>
+    </>
+  );
+}
+
+/** A new one, or one that is there: text, for whom, until when. */
+function Form({
+  row,
+  PatNum,
+  screens,
+  lists,
+  onEnd,
+}: {
+  row?: Row;
+  PatNum: number;
+  screens: readonly Screen[];
+  lists: Known;
+  onEnd: () => void;
+}) {
+  const endAfter = useEnd();
+  const [first] = useState<Draft>(() => {
+    if (row) return draftOf(row);
+    const minutes = usualMinutes(prefOf(lists.Prefs, "PopupsDisableTimeSpan"));
+    return { text: "", level: "Patient", end: minutes === null ? null : endAfter(minutes) };
+  });
+  const [draft, setDraft] = useState(first);
+  const [isEndUnread, setEndUnread] = useState(false);
+  const [fault, setFault] = useState<string | null>(null);
+  const [hasHistory, setHistory] = useState(row?.IsArchived === true);
+  const { UserNum } = useSession().session.User;
+  const { missing } = useRights();
+  const tell = useTell();
+  const create = useSave("createPopup");
+  const update = useSave("updatePopup");
+  const superFamily = useApi("getPatient", { Path: { PatNum: row?.PatNum ?? PatNum } }).data?.data.SuperFamily;
+  const isChanged = draft !== first;
+  useUnsaved(isChanged);
+  const allowed = !row || isOwn(row, UserNum) ? {} : missing("PopupEdit");
+  const readOnly = row?.IsArchived === true || Boolean(allowed.needs || allowed.why);
+  const Path = { PopupNum: row?.PopupNum ?? 0 };
+
+  const end = (saved: { ok: true } | { ok: false; error: unknown }) => {
+    if (saved.ok) return onEnd();
+    const { title, text } = troubleOf(saved.error);
+    tell({ kind: "danger", text: `${title}. ${text}` });
+  };
+  const save = async () => {
+    const wrong = faultOf(draft, isEndUnread);
+    setFault(wrong);
+    if (wrong) return;
+    if (!row) return end(await create.save({ Body: newBody(PatNum, draft) }, { screens }));
+    const Body = changesOf(draft, row);
+    if (Object.keys(Body).length === 0) return onEnd();
+    end(await update.save({ Path, Body }, { etag: row.ETag, screens }));
+  };
+  // Nothing is lost by it: with "Show Deleted" it is in the list, so nobody is asked.
+  const remove = async () => end(await update.save({ Path, Body: { IsArchived: true } }, { etag: row?.ETag, screens }));
+  return (
+    <div className={styles.form}>
+      <h3>{row ? `Popup for ${nameOf(row)}` : "New popup"}</h3>
+      <NoteField
+        label="Text"
+        labelHidden
+        value={draft.text}
+        readOnly={readOnly}
+        fault={fault}
+        onChange={(text) => setDraft({ ...draft, text })}
+      />
+      <Fields>
+        <ChoiceField
+          label="For"
+          value={draft.level}
+          readOnly={readOnly}
+          choices={levelChoices(Boolean(superFamily), row?.PopupLevel).map((value) => ({
+            value,
+            text: levelNames[value],
+          }))}
+          onChange={(level) => setDraft({ ...draft, level })}
+        />
+      </Fields>
+      <End
+        value={draft.end}
+        readOnly={readOnly}
+        onChange={(next, isWrong) => {
+          setDraft({ ...draft, end: next });
+          setEndUnread(isWrong);
+        }}
+      />
+      <div className={styles.line}>
+        {!row?.IsArchived && (
+          <Button kind="primary" {...allowed} busy={create.isSaving || update.isSaving} onPress={() => void save()}>
+            Save
+          </Button>
+        )}
+        <Button onPress={onEnd}>{isChanged ? "Cancel" : "Back"}</Button>
+        {row && !row.IsArchived && (
+          <Button kind="subtle" icon="remove" {...allowed} onPress={() => void remove()}>
+            Delete
+          </Button>
+        )}
+        {row && (
+          <Button kind="subtle" icon="history" pressed={hasHistory} onPress={() => setHistory(!hasHistory)}>
+            Audit Trail
+          </Button>
+        )}
+      </div>
+      {row && hasHistory && <Versions row={row} lists={lists} />}
+    </div>
+  );
+}
+
+function Versions({ row, lists }: { row: Row; lists: Known }) {
+  const answer = useApi("listPopups", { Query: { PopupNumArchive: row.PopupNum ?? 0 } });
+  const items = answer.data?.data.Items;
+  if (!items) return answer.error ? <p>{troubleOf(answer.error).title}</p> : <Loading />;
+  return (
+    <ul className={styles.rows} aria-label="Audit Trail">
+      {versionsOf(row, items)
+        .toReversed()
+        .map((one) => (
+          <li key={one.number}>
+            <span className={styles.quiet}>
+              {[
+                userName(lists, one.user),
+                shortDate(one.time?.slice(0, 10)),
+                levelNames[one.level],
+                one.end && `until ${shortDate(one.end.slice(0, 10))}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+            <p className={styles.text}>{one.text}</p>
+          </li>
+        ))}
+    </ul>
+  );
+}

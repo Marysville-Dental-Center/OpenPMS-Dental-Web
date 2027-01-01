@@ -582,6 +582,7 @@ export interface Operations {
   getMountView: { Path: { MountNum: number }; Query?: { SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Schemas["MountView"] };
   getMyTasks: { Query?: { TaskNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["MyTaskList"] };
   getNextChartNumber: { Answer: { ChartNumber: string } };
+  getPatient: { Path: { PatNum: number }; Query?: { Parts?: Array<"MessageFacts">; ForPrint?: boolean }; Answer: Schemas["Patient"] };
   getPatientAppointments: { Path: { PatNum: number }; Query?: { WithOpenTasks?: boolean }; Answer: Schemas["PatientAppointments"] };
   getPatientEdit: { Path: { PatNum: number }; Answer: Schemas["PatientEditWindow"] };
   getPatientInsuranceSummary: { Query: { PatNum: number; AsOf?: string }; Answer: Schemas["PatPlanSummary"] };
@@ -799,6 +800,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getMountView: ["GET", "/mounts/{MountNum}/View"],
   getMyTasks: ["GET", "/tasks/Mine"],
   getNextChartNumber: ["GET", "/patients/NextChartNumber"],
+  getPatient: ["GET", "/patients/{PatNum}"],
   getPatientAppointments: ["GET", "/patients/{PatNum}/AppointmentsShown"],
   getPatientEdit: ["GET", "/patients/{PatNum}/Edit"],
   getPatientInsuranceSummary: ["GET", "/patplans/Summary"],

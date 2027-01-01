@@ -361,7 +361,7 @@ function Fill({
               </Button>
             </div>
           </Card>
-          <Card title="Attachments" icon="letter">
+          <Card title="Attachments" icon="attach">
             <Attachments data={data} blocked={attachWhy} screens={screens} />
           </Card>
         </div>

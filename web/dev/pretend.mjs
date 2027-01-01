@@ -8,6 +8,7 @@ import { createServer } from "node:http";
 import * as book from "../src/modules/appointments/made-up/day.mjs";
 import { begin as beginBilling, lists as billingLists, Refusal } from "../src/modules/billing/made-up/billing.mjs";
 import { imagesAnswer, withImageLists } from "../src/modules/imaging/dev/pretend.mjs";
+import { makePopups } from "../src/modules/popups/made-up/popups.mjs";
 import * as taskLists from "../src/modules/tasks/made-up/tasks.mjs";
 import { chartAnswers, chartLists } from "./chart.mjs";
 import { overviewAnswers, lists as overviewLists } from "./overview.mjs";
@@ -297,22 +298,23 @@ function placed({ one, refusal }, request) {
 const gone = () => new Problem(404, "not_found", "No such appointment");
 
 const tasks = taskLists.makeTasks({ today, patients });
-/** As the routes below: a refusal is a Problem, and each save is told to everybody. */
-const taskRoutes = Object.fromEntries(
-  Object.entries(tasks.routes).map(([name, route]) => [
-    name,
-    ({ user: { UserNum } }, given, answer, request, number) => {
-      try {
-        const body = route(UserNum, given, number, request.headers["if-match"]);
-        const etag = tasks.etagOf(name, number);
-        if (etag) answer.setHeader("ETag", etag);
-        return body;
-      } catch (error) {
-        throw error.code ? new Problem(error.status, error.code, error.message, error.more) : error;
-      }
-    },
-  ]),
-);
+/** As the routes below: who asks is a number, and a refusal is a Problem. */
+const routesOf = (made, etagOf = () => undefined) =>
+  Object.fromEntries(
+    Object.entries(made).map(([name, route]) => [
+      name,
+      ({ user: { UserNum } }, given, answer, request, number) => {
+        try {
+          const body = route(UserNum, given, number, request.headers["if-match"]);
+          const etag = etagOf(name, number);
+          if (etag) answer.setHeader("ETag", etag);
+          return body;
+        } catch (error) {
+          throw error.code ? new Problem(error.status, error.code, error.message, error.more) : error;
+        }
+      },
+    ]),
+  );
 
 /** Another part of the page that came with a save (`Openpms-Screen`), when it is the one of this name. */
 const beside = (request, name, body) => {
@@ -324,7 +326,12 @@ const beside = (request, name, body) => {
 /** The view of the appointment book that each user had last. */
 const lastViews = new Map();
 const routes = {
-  ...taskRoutes,
+  ...routesOf(tasks.routes, tasks.etagOf),
+  ...routesOf(makePopups({ today, people: patients }).routes),
+  "GET /api/v1/patients/{}": (_session, _given, _answer, _request, PatNum) => ({
+    ...patients.find((one) => one.PatNum === PatNum),
+    SuperFamily: null,
+  }),
   /** The lists of all made-up parts together. What only another part has is hidden where one chooses. */
   "GET /api/v1/referencedata": (session, { Lists = "" }) => {
     const [, others] = patterns.find(([one]) => one.test("GET /api/v1/referencedata"));

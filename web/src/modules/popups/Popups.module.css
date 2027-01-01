@@ -1,0 +1,90 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Over the page: at the upper right, where no list has its names */
+.card {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--page-side);
+  display: grid;
+  gap: var(--space-3);
+  width: min(25rem, calc(100vw - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  padding: var(--space-4) 1.125rem;
+  border: 1px solid var(--stroke);
+  border-top: 6px solid var(--dot-attention);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+}
+
+/* A panel has the right side then, and one may be writing in it */
+.besidePanel {
+  right: auto;
+  left: var(--page-side);
+}
+
+.time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.head h2 {
+  flex: 1;
+}
+
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* In the panel */
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--gridline);
+}
+
+.ended {
+  color: var(--text-secondary);
+}
+
+.space {
+  flex: 1;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+}
