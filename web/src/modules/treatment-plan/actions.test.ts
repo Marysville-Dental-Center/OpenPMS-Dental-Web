@@ -5,9 +5,11 @@ import {
   type ActionName,
   actionNames,
   arrange,
+  currentPlanActions,
   notHere,
   rowActions,
   type Situation,
+  savedPlanActions,
   selectionActions,
   stateOf,
 } from "./actions";
@@ -170,4 +172,66 @@ test("a deleted patient is named by nothing", () => {
   const gone = goneOf({ Patient: { ...screen.Patient, LName: "Sample", PatStatus: "Deleted" } });
   expect(gone?.title).toBe("Selected patient has been deleted by another workstation.");
   expect(JSON.stringify(gone)).not.toMatch(/Sample|912/);
+});
+
+test("what stands in the way of Save TP and Plan Appt is said, and the kind of discount counts for the permission", () => {
+  const { first, more } = arrange(at("active", { whyNotSaved: "Set the day first." }));
+  expect(first).toBeNull();
+  expect(why(more, "Save TP")).toBe("Set the day first.");
+  const planned = rowActions(at("active", { selected: 1, isPlanned: true }));
+  expect(why(planned, "Plan Appt")).toContain("planned appointment already");
+  expect(why(planned, "Schedule")).toBeUndefined();
+  const asked: unknown[] = [];
+  const missing: Situation["rights"]["missing"] = (permission, about) => {
+    if (permission === "AdjustmentCreate") asked.push(about);
+    return {};
+  };
+  arrange(at("active", { discountType: 77, rights: { missing } }));
+  expect(asked).toEqual([{ day: "2026-12-31", key: 77 }]);
+});
+
+test("a saved plan's priorities need the right to edit it, those of a current one the module", () => {
+  const unsigned = planAnswer(7, "Saved", "New", { DateTP: "2026-06-14" });
+  const needs = (situation: Situation) => rowActions(situation).find(({ name }) => name === "Set Priority")?.needs;
+  const rights = lacking("TreatPlanEdit");
+  expect(needs({ ...at("saved", { selected: 1, rights }), plan: unsigned })).toBe("TreatPlanEdit");
+  expect(needs(at("active", { selected: 1, rights }))).toBeUndefined();
+  expect(needs(at("active", { selected: 1, rights: lacking("TPModule", "ChartModule") }))).toBe("TPModule");
+});
+
+test("the panel of a current plan: the active one is neither made active nor deleted", () => {
+  const plain = { isActive: false, isNew: false, isUnassigned: false };
+  expect(currentPlanActions(plain, lacking())).toEqual({ save: {}, makeActive: {}, remove: {} });
+  const active = currentPlanActions({ ...plain, isActive: true }, lacking());
+  expect(active).toMatchObject({ save: {}, makeActive: { why: "This is the active plan." } });
+  expect(active.remove.why).toContain("Make another plan active first");
+  const unassigned = currentPlanActions({ ...plain, isUnassigned: true }, lacking());
+  expect(unassigned.save.why).toContain("Make it active first");
+  expect(unassigned.makeActive).toEqual({});
+  expect(currentPlanActions({ ...plain, isNew: true }, lacking()).remove.why).toContain("isn't saved yet");
+  expect(currentPlanActions(plain, lacking("TPModule", "ChartModule")).save).toEqual({ needs: "TPModule" });
+});
+
+test("the panel of a saved plan, field by field", () => {
+  const plan = { DateTP: "2026-06-14", isSigned: false, isLocked: false };
+  const free = savedPlanActions(plan, lacking());
+  expect(free).toMatchObject({ fields: {}, heading: {}, presenter: {}, remove: {} });
+  expect(free.clearSignature.why).toContain("isn't signed");
+  // Who may sign may give it another heading, and nothing else.
+  const signer = savedPlanActions(plan, lacking("TreatPlanEdit"));
+  expect(signer).toMatchObject({
+    heading: {},
+    fields: { needs: "TreatPlanEdit" },
+    presenter: { needs: "TreatPlanEdit" },
+  });
+  expect(savedPlanActions(plan, lacking("TreatPlanPresenterEdit")).presenter.needs).toBe("TreatPlanPresenterEdit");
+  const signed = savedPlanActions({ ...plan, isSigned: true, isLocked: true }, lacking());
+  expect([signed.fields.why, signed.heading.why, signed.presenter.why].every((text) => text?.includes("cleared"))).toBe(
+    true,
+  );
+  expect(signed.clearSignature).toEqual({});
+  expect(signed.remove.why).toBe("Clear the signature first.");
+  const cleared = savedPlanActions({ ...plan, isSigned: true, isLocked: false }, lacking());
+  expect(cleared.fields).toEqual({});
+  expect(cleared.remove.why).toContain("Save first");
 });

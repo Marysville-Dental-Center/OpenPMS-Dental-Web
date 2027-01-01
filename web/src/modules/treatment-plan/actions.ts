@@ -70,20 +70,26 @@ export interface Situation {
   selected: number;
   today: Day;
   rights: Pick<Rights, "missing">;
+  /** Why the plan can't be saved as it shows (`savedOtherwise`). */
+  whyNotSaved?: string | undefined;
+  /** One of the selected procedures is on a planned appointment (`plannedAlready`). */
+  isPlanned?: boolean;
+  /** The adjustment type of the practice's discount: somebody may be allowed only some of them. */
+  discountType?: number | null;
   /** What this app can do already. Everything else is in the Windows app. */
   built: ReadonlySet<ActionName>;
 }
 
 const needed: Partial<Record<ActionName, readonly Permission[]>> = {
   PreAuthorization: ["ClaimView"],
-  Discount: ["AdjustmentCreate"],
   "Update Fees": ["TPModule"],
   "Print TP": ["TPModule"],
   "Email TP": ["EmailSend"],
-  "Sign TP": ["TreatPlanSign"],
   "Add Procs": ["ChartModule"],
   "New TP": ["TPModule", "ChartModule"],
   "Save TP": ["TPModule", "TreatPlanEdit"],
+  "Set Priority": ["TPModule", "ChartModule"],
+  "Withdraw Predetermination...": ["PredeterminationDecide"],
   Delete: ["ProcDelete"],
   "Plan Appt": ["AppointmentCreate"],
   "Plan + Release": ["AppointmentCreate"],
@@ -102,7 +108,10 @@ const ofSelected: ReadonlySet<ActionName> = new Set([
 ]);
 
 /** Why it can't be done with this plan and selection, in words that say what to do. */
-function obstacle(name: ActionName, { plan, hasActive, rows, selected }: Situation): string | undefined {
+function obstacle(
+  name: ActionName,
+  { plan, hasActive, rows, selected, whyNotSaved, isPlanned = false }: Situation,
+): string | undefined {
   const state = stateOf(plan);
   if (name === "Lab Case" || name === "Consent" || name === "New TP") return undefined;
   if (name === "Add Procs")
@@ -119,19 +128,47 @@ function obstacle(name: ActionName, { plan, hasActive, rows, selected }: Situati
   if (name === "Set Priority" && (plan.IsSignedByPatient || plan.IsSignedByPractice)) return "The plan is signed.";
   if ((name === "Discount" || name === "Save TP") && rows === 0) return "There are no procedures on this plan.";
   if (ofSelected.has(name) && selected === 0) return "Select procedures first.";
+  if (name === "Save TP") return whyNotSaved;
+  if ((name === "Plan Appt" || name === "Plan + Release") && isPlanned)
+    return "Some of these are on a planned appointment already. Detach them from it first.";
   return undefined;
 }
 
 export const notHere = "In the Windows app.";
+
+/**
+ * What this app can do by now. Lab Case, Plan Appt and Schedule open the panel of another place, which says itself when it isn't there yet.
+ * Still missing: the paper of a plan for Print TP, Email TP and Sign TP, and the entries of Add Procs, which a later version of the API makes;
+ * Edit Claim, in which a preauthorization is looked at and sent, for PreAuthorization; the consent forms.
+ */
+export const builtByNow: ReadonlySet<ActionName> = new Set([
+  "Discount",
+  "Update Fees",
+  "Lab Case",
+  "New TP",
+  "Save TP",
+  "Delete",
+  "Plan Appt",
+  "Schedule",
+  "Set Priority",
+  "Open",
+]);
 
 function blocked(name: ActionName, situation: Situation): Blocked {
   // First what no click on this page would change.
   if (!situation.built.has(name)) return { why: notHere };
   const why = obstacle(name, situation);
   if (why) return { why };
-  const { plan, today, rights } = situation;
-  const day = name === "Sign TP" ? (plan?.DateTP ?? undefined) : name === "Discount" ? today : undefined;
-  const missing = (needed[name] ?? []).map((permission) => rights.missing(permission, { day }));
+  const { plan, today, rights, discountType } = situation;
+  const ofPlan = { day: plan?.DateTP ?? undefined };
+  if (name === "Sign TP") return rights.missing("TreatPlanSign", ofPlan);
+  if (name === "Discount") return rights.missing("AdjustmentCreate", { day: today, key: discountType ?? undefined });
+  if (name === "Set Priority" && plan?.TPStatus === "Saved") return rights.missing("TreatPlanEdit", ofPlan);
+  return oneOf(rights, needed[name] ?? []);
+}
+/** Any one of them is enough. */
+function oneOf(rights: Pick<Rights, "missing">, permissions: readonly Permission[]): Blocked {
+  const missing = permissions.map((permission) => rights.missing(permission));
   return missing.some(isFree) ? {} : (missing[0] ?? {});
 }
 const isFree = ({ needs, why }: Blocked) => !needs && !why;
@@ -228,4 +265,48 @@ export function selectionActions(situation: Situation): Pick<Arranged, "others" 
     (action) => ["Set Priority", "Plan Appt", "Schedule"].includes(action.name) && isFree(action),
   );
   return { others: inBar, more: all.filter((action) => !inBar.includes(action)) };
+}
+
+// ---- The panels of a plan ---------------------------------------------------------------------------------------------------------
+
+/** The buttons of the panel of an active, inactive or new plan. */
+export function currentPlanActions(
+  { isActive, isNew, isUnassigned }: { isActive: boolean; isNew: boolean; isUnassigned: boolean },
+  rights: Pick<Rights, "missing">,
+): Record<"save" | "makeActive" | "remove", Blocked> {
+  const own = oneOf(rights, ["TPModule", "ChartModule"]);
+  return {
+    save:
+      isUnassigned && !isActive
+        ? { why: "This plan is only for procedures on no other plan. Make it active first." }
+        : own,
+    makeActive: isActive ? { why: "This is the active plan." } : own,
+    remove: isNew
+      ? { why: "The plan isn't saved yet." }
+      : isActive
+        ? { why: "The active plan can't be deleted. Make another plan active first." }
+        : isUnassigned
+          ? { why: "This plan is only for procedures on no other plan. It goes by itself." }
+          : own,
+  };
+}
+
+/** What can be done in the panel of a saved plan, field by field. */
+export function savedPlanActions(
+  { DateTP, isSigned, isLocked }: { DateTP: string | null | undefined; isSigned: boolean; isLocked: boolean },
+  rights: Pick<Rights, "missing">,
+): Record<"fields" | "heading" | "presenter" | "clearSignature" | "remove", Blocked> {
+  const edit = rights.missing("TreatPlanEdit", { day: DateTP ?? undefined });
+  const locked = { why: "The plan is signed. Nothing can be changed until the signature is cleared." };
+  const when = (blocked: Blocked): Blocked => (isLocked ? locked : blocked);
+  const sign = rights.missing("TreatPlanSign", { day: DateTP ?? undefined });
+  const presenter = rights.missing("TreatPlanPresenterEdit");
+  return {
+    fields: when(edit),
+    // For the heading alone the right to sign is enough.
+    heading: when(isFree(sign) ? {} : edit),
+    presenter: when(isFree(edit) ? presenter : edit),
+    clearSignature: isSigned ? edit : { why: "The plan isn't signed." },
+    remove: isSigned ? { why: isLocked ? "Clear the signature first." : "Save first, then delete the plan." } : edit,
+  };
 }
