@@ -67,7 +67,7 @@ export function EditList<Row>({
   rows,
   columns,
   rowKey,
-  nameOf,
+  nameOf: given,
   menu,
   onOpen,
   onOrder,
@@ -76,6 +76,8 @@ export function EditList<Row>({
   headOf,
   nameAt = 0,
 }: Props<Row>) {
+  // Old rows can have an empty name, and a button must say what it is for all the same.
+  const nameOf = (row: Row) => given(row).trim() || "a row without a name";
   const body = useRef<HTMLTableSectionElement>(null);
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
   const keys = rows.map(rowKey);

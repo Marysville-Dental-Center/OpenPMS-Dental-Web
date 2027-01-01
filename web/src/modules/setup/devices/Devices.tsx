@@ -635,7 +635,8 @@ function Computers() {
     <>
       {server && (
         <Card title="Database server">
-          <p>{[server.HostName, server.Version, server.VersionComment].filter(Boolean).join(", ")}</p>
+          {/* Some makers write a wish of their own behind the name of the package. */}
+          <p>{[server.HostName, server.Version, server.VersionComment?.split(" -- ")[0]].filter(Boolean).join(", ")}</p>
         </Card>
       )}
       <ListPage

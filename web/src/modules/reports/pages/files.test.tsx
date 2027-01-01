@@ -156,6 +156,13 @@ test("the setup of UDS+ takes lines and codes, says what is wrong, and runs the 
     "34 ",
   ]);
   await waitFor(() => expect(sent("POST /reports/UdsPlus/Run").length).toBe(runs + 1));
+
+  // The panel stays open, and the next save knows what the last one has stored.
+  press("Delete 34");
+  press("Save");
+  await waitFor(() => expect(sent("POST /preferences/Save")).toHaveLength(2));
+  const [, second] = sent("POST /preferences/Save") as { Items: { ValueOld: string }[] }[];
+  expect(second?.Items[0]?.ValueOld).toBe(item?.ValueString);
 });
 
 test("a setup that nobody can read is said, and no file can be made of it", async () => {

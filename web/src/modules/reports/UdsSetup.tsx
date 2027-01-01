@@ -24,7 +24,9 @@ export function UdsSetup({
   onSaved: () => void;
   onClose: () => void;
 }) {
-  const read = readLines(stored ?? "");
+  // What the server has, which is another after each save: the panel stays open.
+  const [kept, setKept] = useState(stored);
+  const read = readLines(kept ?? "");
   const last = useRef(0);
   const keyed = (one: UdsLine): Row => {
     last.current += 1;
@@ -37,7 +39,7 @@ export function UdsSetup({
   const { save, isSaving } = useSave("savePreferences");
   const memory = useQueryClient();
   const value = storedOf(filled(rows));
-  const isChanged = value !== (read ? storedOf(filled(read)) : (stored ?? ""));
+  const isChanged = value !== (read ? storedOf(filled(read)) : (kept ?? ""));
   useUnsaved(isChanged);
 
   // A row that is still empty is dropped and not wrong.
@@ -65,13 +67,15 @@ export function UdsSetup({
     if ([...faults.values()].some((one) => one.line || one.codes)) return false;
     if (!isChanged) return true;
     const saved = await save({
-      Body: { Items: [{ PrefName: "UdsPlusDentalLineCodes", ValueString: value, ValueOld: stored }] },
+      Body: { Items: [{ PrefName: "UdsPlusDentalLineCodes", ValueString: value, ValueOld: kept }] },
     });
     if (!saved.ok) {
       const { title, text } = troubleOf(saved.error);
       setWrong([title, text].filter(Boolean).join(". "));
       return false;
     }
+    setKept(value);
+    setTried(false);
     await memory.invalidateQueries({ queryKey: ["getReferenceData", "Prefs"] });
     onSaved();
     return true;
