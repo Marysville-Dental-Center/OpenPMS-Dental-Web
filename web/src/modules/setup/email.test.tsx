@@ -17,7 +17,7 @@ import {
   templateFault,
   withUnread,
 } from "./manage/emailRules";
-import { openAt } from "./testing";
+import { giveFrames, openAt } from "./testing";
 
 const draft = (more: Partial<AddressDraft>): AddressDraft => ({
   ...draftOf(undefined),
@@ -211,4 +211,58 @@ test("the layout needs the place of the email in it", async () => {
   openAt("/setup/manage/e-mail?view=master", { has: ["Setup"] });
   fireEvent.change(await screen.findByRole("textbox", { name: "Master Template" }), { target: { value: "<p>x</p>" } });
   expect(screen.getAllByText(/Without @@@body@@@/).length).toBeGreaterThan(0);
+});
+
+giveFrames();
+const look = () => screen.getByTitle<HTMLIFrameElement>("Preview").contentDocument?.body.innerHTML ?? "";
+
+test("a formatted template shows what it becomes, and isn't saved with a mark that has no end", async () => {
+  const { last } = openAt("/setup/manage/e-mail?view=templates", {
+    has: ["Setup"],
+    lists: { Prefs: [{ PrefNum: 99002, PrefName: "EmailMasterTemplate", ValueString: "<p>Top</p>@@@body@@@" }] },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "New patient" }));
+  fireEvent.change(await screen.findByLabelText("Kind"), { target: { value: "1" } });
+  const words = await screen.findByLabelText<HTMLTextAreaElement>("Plain Text/HTML");
+  expect(words.value).toBe("Hello [FName],");
+  await waitFor(() => expect(look()).toContain("Top"));
+  const write = (value: string) => fireEvent.change(screen.getByLabelText("Plain Text/HTML"), { target: { value } });
+  write("<b>Hello");
+  press("Save");
+  await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+  expect(last("PUT /api/v1/emailtemplates/{}")).toBeUndefined();
+  write("<b>Hello</b> ");
+  words.setSelectionRange(words.value.length, words.value.length);
+  fireEvent.blur(words);
+  fireEvent.click(screen.getByRole("combobox", { name: "Insert a field" }));
+  fireEvent.click(await within(await screen.findByRole("listbox")).findByText(/^\[LName\]/));
+  await waitFor(() => expect(look()).toContain("<b>Hello</b> [LName]"));
+  await expectNoAxeFaults();
+  press("Save");
+  await waitFor(() =>
+    expect(last("PUT /api/v1/emailtemplates/{}")?.body).toEqual({
+      BodyText: "<b>Hello</b> [LName]",
+      TemplateType: "Html",
+    }),
+  );
+});
+
+test("who may only look at a formatted template sees what it becomes", async () => {
+  openAt("/setup/manage/e-mail?view=templates", {
+    has: [],
+    lists: {
+      EmailTemplates: [
+        {
+          EmailTemplateNum: 9102,
+          Subject: "News",
+          BodyText: "Some <i>news</i>",
+          Description: "With format",
+          TemplateType: "Html",
+        },
+      ],
+    },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "With format" }));
+  await waitFor(() => expect(look()).toContain("<i>news</i>"));
+  expect(screen.queryByLabelText("Plain Text/HTML")).toBeNull();
 });

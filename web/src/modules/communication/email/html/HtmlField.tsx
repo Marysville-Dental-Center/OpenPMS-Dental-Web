@@ -4,13 +4,13 @@ import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "reac
 import { Button } from "../../../../ui/Button";
 import { CheckField, Field } from "../../../../ui/Field";
 import styles from "../email.module.css";
-import { Formatted } from "../formatted/Formatted";
 import type { Folder } from "./folder";
 import { LinkDialog } from "./LinkDialog";
+import { Look } from "./Look";
 import { PictureChooser } from "./PictureChooser";
 import { TableEditor } from "./TableEditor";
 import { cutsTable, newTable, writeTable } from "./table";
-import { MarkupFault, tablesIn, toHtml } from "./translate";
+import { tablesIn } from "./translate";
 
 export interface HtmlHandle {
   /** Where the cursor is. */
@@ -19,15 +19,6 @@ export interface HtmlHandle {
 
 const notHere = "Direct editing of tables is not allowed here. Use the table button or double click to edit.";
 const inRaw = "Whole HTML has tags of its own for this.";
-
-function lookOf(text: string, isRaw: boolean, master: string | null): { html: string; fault: string | null } {
-  try {
-    return { html: isRaw ? text : toHtml(text, master), fault: null };
-  } catch (error) {
-    if (error instanceof MarkupFault) return { html: "", fault: error.message };
-    throw error;
-  }
-}
 
 export function HtmlField({
   ref,
@@ -59,20 +50,6 @@ export function HtmlField({
   const [refused, setRefused] = useState(false);
   const [open, setOpen] = useState<"link" | "picture" | null>(null);
   const [table, setTable] = useState<{ from: number; to: number; text: string; isNew: boolean } | null>(null);
-  const [look, setLook] = useState(() => lookOf(value, isRaw, master));
-
-  // What is half written has no look of its own: the one before stays, and why stands beside it.
-  useEffect(() => {
-    const wait = setTimeout(
-      () =>
-        setLook((before) => {
-          const next = lookOf(value, isRaw, master);
-          return next.fault ? { html: before.html, fault: next.fault } : next;
-        }),
-      500,
-    );
-    return () => clearTimeout(wait);
-  }, [value, isRaw, master]);
 
   const tableAt = (at: number) => tablesIn(value).find(({ from, to }) => at > from && at < to);
   // Before the browser changes anything: a table is written in its own place only.
@@ -248,11 +225,7 @@ export function HtmlField({
           onRaw(next);
         }}
       />
-      <div className={styles.part}>
-        <span className={styles.label}>Preview</span>
-        {look.fault && <p className={styles.quiet}>{`Not yet as it stands above. ${look.fault}`}</p>}
-        <Formatted html={look.html} own={folder.read} title="Preview" />
-      </div>
+      <Look text={value} isRaw={isRaw} master={master} folder={folder} />
       {open === "link" && (
         <LinkDialog
           start={value.slice(...marked.current)}

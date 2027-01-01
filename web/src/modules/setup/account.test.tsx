@@ -14,7 +14,7 @@ import {
   templateOf,
 } from "./account/account";
 import { draftOf, type Ebill, rowOf } from "./account/ebill";
-import { openAt } from "./testing";
+import { giveFrames, openAt } from "./testing";
 
 giveSizes();
 
@@ -210,5 +210,27 @@ test("a template of a payment plan", async () => {
   press("Save");
   await waitFor(() =>
     expect(last("PUT /api/v1/payplantemplates/{}")?.body).toEqual({ PayAmt: 50, NumberOfPayments: 0 }),
+  );
+});
+
+test("a dunning message in HTML has its tools and shows what it becomes", async () => {
+  giveFrames();
+  const { last } = openAt("/setup/account/dunning-messages");
+  const row = (await screen.findByText("Please call us about your account.")).closest("tr") as HTMLElement;
+  fireEvent.click(within(row).getAllByRole("button")[0] as HTMLElement);
+  const panel = within(await screen.findByRole("complementary"));
+  expect(panel.getByLabelText<HTMLTextAreaElement>("Body").value).toMatch(/^Dear/);
+  fireEvent.change(panel.getByLabelText("Email type"), { target: { value: "1" } });
+  const words = await panel.findByLabelText<HTMLTextAreaElement>("Plain Text/HTML");
+  fireEvent.change(words, { target: { value: "[[color:red|Please</b> call]]" } });
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await panel.findByText(/not valid HTML/);
+  fireEvent.change(words, { target: { value: "Please <b>call</b>" } });
+  const look = () => panel.getByTitle<HTMLIFrameElement>("Preview").contentDocument?.body.innerHTML;
+  await waitFor(() => expect(look()).toContain("<b>call</b>"));
+  await expectNoAxeFaults();
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(last("PUT /api/v1/dunnings/{}")?.body).toEqual({ EmailType: "Html", EmailBody: "Please <b>call</b>" }),
   );
 });

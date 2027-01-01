@@ -51,6 +51,8 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 
 ## Formatted text
 
+Pages of other modules have the same editor as a part of their forms (`inside/formatted-text.tsx`, `<Inside id="formatted-text">`): e-mail templates, dunning messages and Billing Defaults.
+
 **Edit HTML** takes the text as it stands, with the formatted autograph of the address below it, and opens the editor in its place. **Edit Text** goes back for as long as nothing in it is formatted. It is the
 markup of the Windows app: `email/html/translate.ts` makes HTML of it, within the practice's Master Template (`EmailMasterTemplate`), and both programs can go on
 with what the other one wrote. The API keeps the markup (`BodyText`) and sends the HTML (`HtmlText`). **Both programs make the same of the same text**, and say the same words where it can't become an e-mail:

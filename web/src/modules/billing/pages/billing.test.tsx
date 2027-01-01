@@ -225,6 +225,28 @@ test("Billing Defaults: nothing is saved with two that exclude each other, and t
   });
 });
 
+test("Billing Defaults: an e-mail in HTML has the tools of the e-mail, and isn't saved with an open table", async () => {
+  const { of } = open("/billing/statements", { has: [...has, "Setup"] });
+  await list();
+  press("More for Billing");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Defaults" }));
+  await screen.findByLabelText("Email type");
+  const panel = screen.getByRole("complementary", { name: "Billing Defaults" });
+  fireEvent.change(within(panel).getByLabelText("Email type"), { target: { value: "1" } });
+  const words = await within(panel).findByLabelText("Plain Text/HTML");
+  fireEvent.change(words, { target: { value: "<b>Thank you</b>" } });
+  press("Table", panel);
+  press("Save", panel);
+  await within(panel).findByText(/^A table is open/);
+  press("Cancel", panel);
+  press("Save", panel);
+  await screen.findByText("Billing Defaults saved");
+  expect(of("POST /preferences/Save")[0]?.body.Items).toMatchObject([
+    { PrefName: "BillingEmailType", ValueString: "1" },
+    { PrefName: "BillingEmailBodyText", ValueString: "<b>Thank you</b>" },
+  ]);
+});
+
 test("a statement that waits is drawn now; once it is printed it is filed and counts as sent", async () => {
   const { asked, of } = open("/billing/statements", { has });
   await list();

@@ -169,15 +169,17 @@ export function faultOfPractice(stored: Stored, draft: Draft): string | null {
     return "Cannot select both 'Intermingle family members' and 'Single patient only' as defaults.";
   return null;
 }
+/** Whether the e-mail of this clinic, or of the practice (0), is another than it was. */
+export const isBodyChanged = (stored: Stored, draft: Draft, clinic: number): boolean =>
+  clinic === 0
+    ? together.some((key) => draft.prefs[key] !== undefined)
+    : !usesPractice(stored, draft, clinic) && clinicItems(stored, draft, clinic).length > 0;
+
 /** The first body that is wrong, and whose it is: only of what was changed. */
 export function bodyFault(stored: Stored, draft: Draft): { clinic: number; text: string } | null {
   for (const clinic of [0, ...draft.clinics.keys()]) {
-    const isChanged =
-      clinic === 0
-        ? together.some((key) => draft.prefs[key] !== undefined)
-        : !usesPractice(stored, draft, clinic) && clinicItems(stored, draft, clinic).length > 0;
     const text =
-      isChanged &&
+      isBodyChanged(stored, draft, clinic) &&
       faultOfBody(
         messageValue(stored, draft, clinic, "BillingEmailBodyText"),
         messageValue(stored, draft, clinic, "BillingEmailType"),

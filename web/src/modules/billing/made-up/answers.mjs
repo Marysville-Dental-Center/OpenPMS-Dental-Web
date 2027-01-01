@@ -98,7 +98,7 @@ export const opened = [
       press("More for Billing"),
       press("Defaults"),
       fill("Email type", "HTML"),
-      fill("Body", "<b>Made up"),
+      fill("Plain Text/HTML", "<b>Made up"),
       press("Save"),
       says("is not valid HTML"),
     ],

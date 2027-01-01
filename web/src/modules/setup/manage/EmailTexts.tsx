@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Email Templates (FormEmailTemplateEdit.cs), Autographs (FormEmailAutographEdit.cs) and the Master Template (FrmEmailMasterTemplate.xaml.cs).
 
-import { type ChangeEvent, type SyntheticEvent, useRef, useState } from "react";
+import { type ChangeEvent, type RefObject, type SyntheticEvent, useRef, useState } from "react";
 import { ask } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
+import { Inside } from "../../../app/Inside";
 import { type ListRows, prefOf, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
@@ -106,6 +107,7 @@ function TemplatePanel({
   const again = useListsAgain();
   const tell = useTell();
   const key = row?.EmailTemplateNum ?? 0;
+  const formatted = useRef<Formatted>(null);
   const before: readonly TemplateFile[] = files.map((one) => ({
     key: one.EmailAttachNum ?? null,
     ActualFileName: one.ActualFileName ?? "",
@@ -160,7 +162,13 @@ function TemplatePanel({
       first={first}
       readOnly={readOnly}
       isSaving={isSaving || create.isSaving || attach.isSaving || detach.isSaving}
-      faultOf={templateFault}
+      faultOf={(draft) =>
+        templateFault(draft) ??
+        // One that was wrong before can still get another name.
+        (draft.BodyText !== first.BodyText || draft.TemplateType !== first.TemplateType
+          ? (formatted.current?.whyNot() ?? null)
+          : null)
+      }
       onSave={store}
       onClose={onClose}
       fields={({ TemplateType }) => [
@@ -180,7 +188,14 @@ function TemplatePanel({
           kind: "own",
           label: "Words",
           show: ({ Subject, BodyText }, set) => (
-            <Words subject={Subject} body={BodyText} readOnly={readOnly} onChange={set} />
+            <Words
+              subject={Subject}
+              body={BodyText}
+              type={TemplateType}
+              formatted={formatted}
+              readOnly={readOnly}
+              onChange={set}
+            />
           ),
         },
         {
@@ -195,15 +210,22 @@ function TemplatePanel({
   );
 }
 
+/** The editor of a formatted text, as far as its form needs it. */
+type Formatted = { insert: (text: string) => void; whyNot: () => string | null };
+
 /** Subject and body; a field in brackets goes where one wrote last. */
 function Words({
   subject,
   body,
+  type,
+  formatted,
   readOnly,
   onChange,
 }: {
   subject: string;
   body: string;
+  type: Schemas["EmailType"];
+  formatted: RefObject<Formatted | null>;
   readOnly: boolean;
   onChange: (change: Partial<TemplateDraft>) => void;
 }) {
@@ -213,6 +235,22 @@ function Words({
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)
       last.current = { isSubject, at: target.selectionStart ?? target.value.length };
   };
+  const insert = !readOnly && (
+    <PickField
+      label="Insert a field"
+      hint="It goes where you wrote last. Each email then has the patient's own."
+      none="Choose one"
+      value={null}
+      choices={replacements.map(([value, text]) => ({ value, text: `[${value}] ${text}` }))}
+      onChange={(field) => {
+        if (!field) return;
+        const { isSubject, at } = last.current;
+        if (!isSubject && type !== "Regular") return formatted.current?.insert(`[${field}]`);
+        onChange(isSubject ? { Subject: putIn(subject, field, at) } : { BodyText: putIn(body, field, at) });
+        last.current = { isSubject, at: at + field.length + 2 };
+      }}
+    />
+  );
   return (
     <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only notes where one writes */}
@@ -226,32 +264,32 @@ function Words({
           onChange={(Subject) => onChange({ Subject })}
         />
       </div>
+      {/* Below a formatted text stands its preview. */}
+      {type !== "Regular" && insert}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only notes where one writes */}
       <div onSelect={note(false)} onBlur={note(false)}>
-        <NoteField
-          kind="Email"
-          label="Body"
-          rows={12}
-          readOnly={readOnly}
-          value={body}
-          onChange={(BodyText) => onChange({ BodyText })}
-        />
+        {type === "Regular" ? (
+          <NoteField
+            kind="Email"
+            label="Body"
+            rows={12}
+            readOnly={readOnly}
+            value={body}
+            onChange={(BodyText) => onChange({ BodyText })}
+          />
+        ) : (
+          <Inside
+            id="formatted-text"
+            handle={formatted}
+            type={type}
+            value={body}
+            readOnly={readOnly}
+            onChange={(BodyText) => onChange({ BodyText })}
+            onType={(TemplateType) => onChange({ TemplateType })}
+          />
+        )}
       </div>
-      {!readOnly && (
-        <PickField
-          label="Insert a field"
-          hint="It goes where you wrote last. Each email then has the patient's own."
-          none="Choose one"
-          value={null}
-          choices={replacements.map(([value, text]) => ({ value, text: `[${value}] ${text}` }))}
-          onChange={(field) => {
-            if (!field) return;
-            const { isSubject, at } = last.current;
-            onChange(isSubject ? { Subject: putIn(subject, field, at) } : { BodyText: putIn(body, field, at) });
-            last.current = { isSubject, at: at + field.length + 2 };
-          }}
-        />
-      )}
+      {type === "Regular" && insert}
     </>
   );
 }

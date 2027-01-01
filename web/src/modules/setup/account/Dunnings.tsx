@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Dunning messages (FormDunningSetup.cs, FormDunningEdit.cs): the words on statements that are overdue.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
+import { Inside } from "../../../app/Inside";
 import { defsOf, isPrefOn, useLists } from "../../../app/lists";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -45,12 +46,13 @@ const start: DunningSieve = {
 export function Dunnings() {
   const { lists, error, refetch } = useLists("Defs", "Prefs", "Clinics");
   const answer = useApi("listDunnings", { Query: { Limit: 1000 } }, { old: { types: ["dunning.*"] } });
-  const { missing } = useRights();
+  const { missing, may } = useRights();
   const { save, remove, isSaving } = useTable<"DunningNum", Dunning>(table);
   const create = useSave("createDunning");
   const said = useSaid();
   const clinics = useClinics(lists);
   const [sieve, setSieve] = useState(start);
+  const formatted = useRef<{ insert: (text: string) => void; whyNot: () => string | null }>(null);
   const set = (change: Partial<DunningSieve>) => setSieve({ ...sieve, ...change });
   const types = defsOf(lists?.Defs ?? [], "BillingTypes", { withHidden: true });
   const hasSuperFamilies = isPrefOn(lists?.Prefs ?? [], "ShowFeatureSuperfamilies");
@@ -245,14 +247,31 @@ export function Dunnings() {
             ],
           },
           { kind: "text", name: "EmailSubject", label: "Subject" },
-          { kind: "note", name: "EmailBody", label: "Body" },
+          { kind: "note", name: "EmailBody", label: "Body", isOff: draft.EmailType !== "Regular" },
+          {
+            kind: "own",
+            label: "formatted",
+            isOff: draft.EmailType === "Regular",
+            show: ({ EmailType, EmailBody }, put) =>
+              EmailType !== "Regular" && (
+                <Inside
+                  id="formatted-text"
+                  handle={formatted}
+                  type={EmailType}
+                  value={EmailBody}
+                  readOnly={!may("Setup")}
+                  onChange={(text) => put({ EmailBody: text })}
+                  onType={(type) => put({ EmailType: type })}
+                />
+              ),
+          },
           {
             kind: "own",
             label: "about",
             show: () => <p className={styles.quiet}>Blank: the e-mail of Billing Defaults goes out.</p>,
           },
         ],
-        faultOf: dunningFault,
+        faultOf: (draft) => dunningFault(draft) ?? formatted.current?.whyNot() ?? null,
         save: async (one, { days, ClinicNum, ...rest }) => {
           const draft = {
             ...rest,

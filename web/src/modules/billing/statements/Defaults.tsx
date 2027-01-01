@@ -2,7 +2,7 @@
 // Billing Defaults, beside the Billing List and the options: what new statements start with, and what they say.
 
 import { useRef, useState } from "react";
-import { FormattedText } from "../../../app/FormattedText";
+import { Inside } from "../../../app/Inside";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
@@ -39,6 +39,9 @@ export function Defaults({ words, onSaved }: { words: Words; onSaved?: Saved }) 
   );
 }
 
+const forPatient = "[nameF], [nameFL] and [PatNum] stand for the patient.";
+const emailTypes: Readonly<Record<string, "Html" | "RawHtml">> = { 1: "Html", 2: "RawHtml" };
+
 const modes = [
   { value: "0", text: "Never" },
   { value: "1", text: "Ask" },
@@ -63,6 +66,7 @@ function Form({
   const [wrong, setWrong] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
   const isRunning = useRef(false);
+  const formatted = useRef<{ insert: (text: string) => void; whyNot: () => string | null }>(null);
   const savePractice = useSave("savePreferences").save;
   const saveClinic = useSave("setClinicPrefs").save;
   const tell = useTell();
@@ -89,6 +93,7 @@ function Form({
     setDraft(rules.withMessage(stored, draft, clinic, key, to));
   const follows = clinic !== 0 && rules.usesPractice(stored, draft, clinic);
   const isFixed = follows || noBilling !== undefined;
+  const emailType = emailTypes[message("BillingEmailType")] ?? "Regular";
 
   /** What "Always" means here was not confirmed yet, so billing still asks. */
   const isAlwaysOpen =
@@ -101,8 +106,10 @@ function Form({
     const fault = rules.faultOfPractice(stored, draft);
     const body = rules.bodyFault(stored, draft);
     if (body) setClinic(body.clinic);
-    setWrong(fault ?? body?.text ?? null);
-    if (fault || body) return;
+    // Of the one that is open; what can't become an e-mail of the others, `bodyFault` has found.
+    const open = body || !rules.isBodyChanged(stored, draft, clinic) ? null : (formatted.current?.whyNot() ?? null);
+    setWrong(fault ?? body?.text ?? open);
+    if (fault || body || open) return;
     isRunning.current = true;
     setSaving(true);
     let now = stored;
@@ -264,21 +271,31 @@ function Form({
               readOnly={isFixed}
               onChange={setMessage("BillingEmailSubject")}
             />
-            <NoteField
-              kind="Statement"
-              label="Body"
-              hint="[nameF], [nameFL] and [PatNum] stand for the patient."
-              value={message("BillingEmailBodyText")}
-              readOnly={isFixed}
-              onChange={setMessage("BillingEmailBodyText")}
-            />
+            {emailType === "Regular" && (
+              <NoteField
+                kind="Statement"
+                label="Body"
+                hint={forPatient}
+                value={message("BillingEmailBodyText")}
+                readOnly={isFixed}
+                onChange={setMessage("BillingEmailBodyText")}
+              />
+            )}
           </Fields>
-          {["1", "2"].includes(message("BillingEmailType")) && (
-            <FormattedText
-              label="How the e-mail looks"
-              body={message("BillingEmailBodyText")}
-              isRaw={message("BillingEmailType") === "2"}
-            />
+          {emailType !== "Regular" && (
+            <>
+              <Inside
+                key={clinic}
+                id="formatted-text"
+                handle={formatted}
+                type={emailType}
+                value={message("BillingEmailBodyText")}
+                readOnly={isFixed}
+                onChange={setMessage("BillingEmailBodyText")}
+                onType={(type) => setMessage("BillingEmailType")(type === "RawHtml" ? "2" : "1")}
+              />
+              <p>{forPatient}</p>
+            </>
           )}
           <CheckField
             label="Include Email Autograph of sender address"

@@ -36,7 +36,7 @@ Under `…` of the list and of the options. It opens beside them.
 |---|---|---|
 | Statements | Start Date Last ... Days (0 to 255), intermingled, single patient, since zero, the barcode for an inserting machine. For the whole practice | `FormBillingDefaults` |
 | Send new statements by themselves | By e-mail and by text: Never, Ask or Always. An Always that was never saved in this program asks first, and the page says so | `FrmStatementSendSetup` |
-| Messages, Email Statements | General Message, Invoice Note, type, subject and body of the e-mail, autograph. For the practice, or for a clinic | `BillingDefaultsByClinic` |
+| Messages, Email Statements | General Message, Invoice Note, type, subject and body of the e-mail, autograph. HTML is written with the [editor of the e-mails](email-compose.md#formatted-text) and its preview. For the practice, or for a clinic | `BillingDefaultsByClinic` |
 | A clinic | What it has no value of its own for follows the practice's. "Use the practice defaults" takes its own values away | `BillingDefaultsByClinic` |
 
 ## What staff do

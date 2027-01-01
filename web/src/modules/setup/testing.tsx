@@ -138,3 +138,16 @@ export function openAt(
   render(<Frame />);
   return { ...made, asked, theySave, last: (name: string) => asked.findLast((one) => one.name === name) };
 }
+
+/** A frame has no document in the tests' browser. */
+export function giveFrames() {
+  const inside = new WeakMap<Element, Document>();
+  Object.defineProperty(HTMLIFrameElement.prototype, "contentDocument", {
+    configurable: true,
+    get(this: HTMLIFrameElement) {
+      const doc = inside.get(this) ?? document.implementation.createHTMLDocument("");
+      inside.set(this, doc);
+      return doc;
+    },
+  });
+}

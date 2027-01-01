@@ -51,7 +51,8 @@ The form of one address also opens as a panel from other modules: `openPanel("em
 `deleteEmailTemplate`, `listEmailAttaches`, `uploadEmailAttach`, `createEmailAttach`, `deleteEmailAttach`, `getEmailAttachFile`,
 `getEmailAutograph`, `createEmailAutograph`, `updateEmailAutograph`, `deleteEmailAutograph`, `savePreferences`.
 
-A formatted template shows as it is written, without a preview.
+A formatted template is written with the [editor of the e-mails](email-compose.md#formatted-text): its tools, and below the text what becomes of it, within the Master Template unless it is HTML of its own. A mark without its
+end, or a table that is still open, isn't saved. Who may only look sees what it becomes.
 
 ## Messaging (`messaging`) and Messaging Buttons (`messaging-buttons`)
 
