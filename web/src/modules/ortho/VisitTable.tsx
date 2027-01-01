@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The visits as a table one types into. Every field is there at once; Tab goes through those of one row, and the arrows up and down go to the
 // same field of the next. What is long goes on in the next line, and nothing is cut off.
-import { type FocusEvent, type KeyboardEvent, useEffect, useRef } from "react";
+import { type ComponentProps, type FocusEvent, type KeyboardEvent, use, useEffect, useRef } from "react";
 import { shortDate, timeText } from "../../ui/dates";
 import { Mark, Status } from "../../ui/Mark";
 import { MenuButton, type MenuEntries } from "../../ui/Menu";
+import { NoteHelp } from "../../ui/noteHelp";
 import type { Lists } from "./lists";
 import styles from "./Ortho.module.css";
 import { type Changes, type Column, dayOf, isChanged, signedWords, type Tab, textIn, type Visit } from "./visits";
@@ -208,10 +209,8 @@ function Cell({
     <td>
       {/* The same words behind the field make it as high as they need. */}
       <span className={styles.grow} data-words={`${value} `}>
-        <textarea
+        <NoteCell
           {...ties}
-          rows={1}
-          spellCheck={false}
           value={value}
           onFocus={note}
           onSelect={note}
@@ -219,5 +218,17 @@ function Cell({
         />
       </span>
     </td>
+  );
+}
+
+/** With what helps in every note. */
+function NoteCell(props: ComponentProps<"textarea">) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  const Help = use(NoteHelp);
+  return (
+    <>
+      <textarea {...props} ref={field} rows={1} spellCheck={false} />
+      {Help && <Help field={field} kind="Procedure" isSilent />}
+    </>
   );
 }

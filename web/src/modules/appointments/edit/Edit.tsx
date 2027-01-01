@@ -365,7 +365,7 @@ export function EditAppointment({
     side: (
       <>
         {who}
-        {!isOnlyNote && <Money edit={edit} window={window} readOnly={readOnly} />}
+        {!isOnlyNote && <Money edit={edit} window={window} lists={lists} readOnly={readOnly} />}
         {!isOnlyNote && !isNew && <Lab edit={edit} window={window} blocked={blocked} />}
         {!isOnlyNote && !isNew && <Requirements edit={edit} window={window} lists={lists} blocked={blocked} />}
         {!isOnlyNote && !isNew && <Observations edit={edit} window={window} lists={lists} blocked={blocked} />}

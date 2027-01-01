@@ -533,6 +533,16 @@
   white-space: nowrap;
 }
 
+/* What the payer's history says: the patient owes for something, or somebody has to look */
+.history {
+  flex: none;
+  color: var(--warning);
+}
+
+.coming {
+  color: var(--text-secondary);
+}
+
 .amounts .mark {
   flex: none;
   max-width: none;

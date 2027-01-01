@@ -4,8 +4,10 @@ import {
   hashKey,
   keepPreviousData,
   QueryClient,
+  type QueryFunctionContext,
   type QueryKey,
   type UseQueryResult,
+  useQueries,
   useQuery,
 } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
@@ -224,6 +226,43 @@ export function useApi<N extends Name>(
   }, [opening, isOn, refetch]);
   return result;
 }
+
+/**
+ * The same operation for several at once, as for each patient of a day: their answers in the order of `all`, `undefined` where there is none (yet).
+ * It is for what may be missing: nobody hears of a fault.
+ */
+export function useApis<N extends Name>(
+  name: N,
+  all: readonly Inputs<N>[],
+  { old }: { old: Old },
+): readonly (Operations[N]["Answer"] | undefined)[] {
+  return useQueries({
+    queries: all.map((inputs) => ({
+      queryKey: [name, inputs],
+      meta: {
+        operation: "as" in old ? old.as : name,
+        shown: undefined,
+        ...("types" in old && { types: old.types, of: old.PatNum }),
+      } satisfies Meta,
+      queryFn: async ({ client, queryKey, signal }: QueryFunctionContext) => {
+        const before = client.getQueryData<Answer<Operations[N]["Answer"]>>(queryKey);
+        const options = {
+          signal,
+          background: before !== undefined || ("reread" as const),
+          ...(before?.etag && { ifNoneMatch: before.etag }),
+        };
+        const now = await (
+          ask as (name: N, inputs: Inputs<N>, options: object) => Promise<Answer<Operations[N]["Answer"]>>
+        )(name, inputs, options);
+        return now.notModified && before ? { ...before, asOf: now.asOf } : now;
+      },
+    })),
+    combine: answersIn,
+  }) as readonly (Operations[N]["Answer"] | undefined)[];
+}
+/** The same list as long as the answers are the same. */
+const answersIn = (all: readonly { data: unknown }[]): readonly unknown[] =>
+  all.map(({ data }) => (data as Answer<unknown> | undefined)?.data);
 
 /** What the specification says nothing about: a patient whose name stands on the screen is changed by `patient.` events. */
 const isOwnPatient = (operation: Name, shown: Shown | undefined, event: Event): boolean =>

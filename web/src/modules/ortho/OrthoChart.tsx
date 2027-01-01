@@ -20,6 +20,7 @@ import { useAsk } from "../../ui/Dialog";
 import { useToday } from "../../ui/dates";
 import { useKeys } from "../../ui/keys";
 import { MenuButton, type MenuEntries } from "../../ui/Menu";
+import { askNoteHelp, type NoteAct } from "../../ui/noteHelp";
 import { Segments } from "../../ui/Segments";
 import { Empty, Failed, Loading, Nothing } from "../../ui/States";
 import { AuditTrail } from "./AuditTrail";
@@ -189,6 +190,9 @@ function Whole({ window, lists }: { window: Window; lists: Lists }) {
     else visits.change(visit, () => (visit.key < 0 && next.isDeleted ? null : next));
   };
 
+  /** The field in which somebody was last. */
+  const written = useRef<HTMLTextAreaElement>(null);
+  const helpWith = (act: NoteAct) => void (written.current && askNoteHelp(written.current, act));
   const noteAt = place && shown.find(({ key }) => key === place.key) && place.column;
   const whyNoNote = !isMine
     ? "Somebody else has this ortho chart."
@@ -236,6 +240,8 @@ function Whole({ window, lists }: { window: Window; lists: Lists }) {
             onSelect: () => place && composeNote(place),
             why: whyNoNote,
           },
+          { text: "Insert Date", keys: "Ctrl+D", why: whyNoNote, onSelect: () => helpWith("date") },
+          { text: "Insert Quick Paste Note", keys: "Ctrl+Q", why: whyNoNote, onSelect: () => helpWith("quick") },
           { text: "Range of Dates", onSelect: () => setForm("range") },
           { text: "Print", icon: "print", onSelect: print },
           { text: "Audit Trail", icon: "history", onSelect: showAudit },
@@ -274,7 +280,13 @@ function Whole({ window, lists }: { window: Window; lists: Lists }) {
   );
 
   return (
-    <div className={styles.page}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only notes where somebody writes
+    <div
+      className={styles.page}
+      onFocus={({ target }) => {
+        if (target instanceof HTMLTextAreaElement) written.current = target;
+      }}
+    >
       {paper}
       {/* A change of tab loses nothing: what was typed stays with its row. */}
       {tab === null ? (

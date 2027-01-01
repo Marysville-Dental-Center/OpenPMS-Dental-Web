@@ -145,6 +145,7 @@ const onlyReal: Record<string, Say> = {
   MedOrPremed_plus: ({ patient }) => (patient.HasMedicalAlert ? "+" : ""),
   MedUrgNote: ({ patient }) => patient.MedUrgNote,
   NetProduction: ({ appointment }) => dollars(appointment.NetProduction),
+  PreAuthFlag: ({ appointment }) => appointment.mark?.preAuth ?? "",
   PremedFlag: ({ patient }) => (patient.Premed ? "Premedicate" : ""),
   Procs: ({ appointment }) => appointment.ProcDescript,
   Production: ({ appointment }) => dollars(appointment.Production),

@@ -5,6 +5,7 @@ import { type CSSProperties, memo } from "react";
 import { fromArgb, readableInk, textOn, token } from "../../../ui/colors";
 import { timeText } from "../../../ui/dates";
 import { Status } from "../../../ui/Mark";
+import { onItsWay } from "../payer/words";
 import { type Appointment, type BookLists, isNote, lengthOf, minutesOf, type Patient } from "./answers";
 import styles from "./Book.module.css";
 import { coloredProcedures, insuranceOf, nameIn, textOf } from "./facts";
@@ -68,6 +69,8 @@ export function sentence({ appointment, patient, lists }: Pick<BoxProps, "appoin
     words[appointment.AptStatus],
     statusOf(appointment, lists)?.ItemName,
     appointment.ProcDescript,
+    appointment.mark?.preAuth,
+    appointment.mark?.historyLine,
     patient?.Premed && "Premedicate",
     patient?.MedUrgNote,
   ]
@@ -164,6 +167,9 @@ export const Box = memo(function Box(props: BoxProps) {
             <span className={styles.does}>
               <Procedures fact={does} {...about} />
               {!isShort && !isSmall && marks("UR")}
+              {!isShort && !isSmall && appointment.mark?.history && (
+                <span className={`${styles.mark} ${styles.history}`}>{appointment.mark.history}</span>
+              )}
             </span>
           )}
           {(isShort || isSmall) && state}
@@ -222,6 +228,12 @@ function Line({ fact, ...about }: Shown) {
       );
     });
   const text = textOf(fact, about);
+  if (fact.name === "PreAuthFlag")
+    return text ? (
+      <span className={styles.line}>
+        <PreAuth fact={fact} {...about} />
+      </span>
+    ) : null;
   const ink = inkOf(fact.color);
   if (text && medical.has(fact.name))
     return (
@@ -236,6 +248,23 @@ function Line({ fact, ...about }: Shown) {
   ) : null;
 }
 
+/** On the color of the carrier that wants it, where that has one. */
+function PreAuth({ fact, appointment: { mark } }: Shown) {
+  if (!mark) return null;
+  const ground = mark.color ? fromArgb(mark.color) : undefined;
+  const isComing = mark.preAuth === onItsWay;
+  const style = ground
+    ? { background: ground, color: textOn(ground) }
+    : isComing
+      ? undefined
+      : { color: inkOf(fact.color) };
+  return (
+    <span className={`${styles.mark} ${isComing ? styles.coming : ""}`} style={style}>
+      {mark.preAuth}
+    </span>
+  );
+}
+
 /** One letter or a few, in a corner. */
 function Mark({ fact, ...about }: Shown) {
   const text =
@@ -245,6 +274,7 @@ function Mark({ fact, ...about }: Shown) {
           .join("\n")
       : textOf(fact, about);
   if (!text) return null;
+  if (fact.name === "PreAuthFlag") return <PreAuth fact={fact} {...about} />;
   const own = fromArgb(fact.color) ?? "#000000";
   return (
     <span

@@ -33,6 +33,8 @@ import { hasTime, minutesOf, type Period } from "../book/answers";
 import { useMove, useShows } from "../book/selected";
 import { ConfirmText } from "../confirm/ConfirmText";
 import { NewAppointment } from "../edit/NewAppointment";
+import { PayerLines } from "../payer/PayerLines";
+import { plannedIn } from "../payer/words";
 import { useSetStatus, useStatuses } from "../status";
 import styles from "./appointment.module.css";
 
@@ -256,6 +258,15 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
             ),
         )}
       </dl>
+      {!isNote && (
+        <PayerLines
+          PatNum={patient.PatNum}
+          AptNum={AptNum}
+          day={appointment.AptStatus === "UnschedList" ? null : (time?.slice(0, 10) ?? null)}
+          isScheduled={appointment.AptStatus === "Scheduled"}
+          procedures={plannedIn(window.Procedures, appointment, lists.ProcedureCodes)}
+        />
+      )}
     </Panel>
   );
 }

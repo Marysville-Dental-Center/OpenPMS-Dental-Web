@@ -306,6 +306,17 @@ describe("the visits", () => {
     expect((note as HTMLTextAreaElement).value).toBe("Made up");
   });
 
+  test("Insert Date puts the day into the field where one was", async () => {
+    await open();
+    const note = (await field("Note, 12/31/2026")) as HTMLTextAreaElement;
+    type(note, "Seen ");
+    act(() => note.focus());
+    note.setSelectionRange(5, 5);
+    press("More for the ortho chart");
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Insert Date/ }));
+    expect(note.value).toMatch(/^Seen \d\d\/\d\d\/\d{4}$/);
+  });
+
   test("how long the treatment lasts, and the practice's own fields", async () => {
     await open();
     expect(await screen.findByText("9 months, 19 days")).toBeTruthy();

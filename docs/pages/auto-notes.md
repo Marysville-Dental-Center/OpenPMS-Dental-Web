@@ -24,7 +24,7 @@ and `FrmQuickPasteNoteEdit`. Composing a note with them is a shared part (`web/s
 | Alphabetize | A category by abbreviation or by note, asked | `FrmQuickPaste:240` |
 | At a note | **Insert** at the field, or `Ctrl+Q`: opens at the first category for this kind of note, else at the first of all. A click or Enter puts one in at the cursor, in place of what is selected. What is typed in the search is looked for in all categories. `Ctrl+D`: the practice's day | `FrmQuickPaste`, `TextRich:1300` |
 | `?` and an abbreviation | Becomes the text as soon as it stands by itself, a full stop may follow; also in a text that is pasted. Only the categories for this kind of note count, and where there is none the first of all. `Ctrl+Z` brings the abbreviation back, and it stays | `TextRich:1042`, `QuickPasteCats:108` |
-| Where | At every note (`kind` of `NoteField` says what it is about) and in the fields of a sheet. Not in a patient's hands, nor where a text is none of a note, such as an address | `EnumQuickPasteType` |
+| Where | At every note (`kind` of `NoteField` says what it is about) in the fields of a sheet and in the cells of the ortho chart, where the menu of the page has both. Not in a patient's hands, nor where a text is none of a note, such as an address | `EnumQuickPasteType` |
 
 **Operations:** `createAutoNote`, `getAutoNote`, `updateAutoNote`, `deleteAutoNote`, `importAutoNotes`, `getAutoNoteControl` and its three saves, `logAuditLines`, `getAllQuickPasteNotes`, `setQuickPasteNotes`.
 **Permission:** `AutoNoteQuickNoteEdit`; without it one may look at everything.

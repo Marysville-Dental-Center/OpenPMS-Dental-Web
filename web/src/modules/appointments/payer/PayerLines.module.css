@@ -1,0 +1,11 @@
+.lines {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  font-size: var(--text-small);
+}
+
+.warning {
+  color: var(--danger);
+}

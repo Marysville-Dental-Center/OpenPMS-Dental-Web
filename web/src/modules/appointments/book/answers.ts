@@ -3,10 +3,14 @@
 
 import type { Operations, Schemas } from "../../../api/types";
 import type { ListRows, Lists } from "../../../app/lists";
+import type { PayerMark } from "../payer/words";
 
 export type Period = Operations["getAppointmentPeriod"]["Answer"];
 /** The server always answers with every field, though the specification doesn't promise it. */
-export type Appointment = Required<Schemas["AppointmentInPeriod"]>;
+export type Appointment = Required<Schemas["AppointmentInPeriod"]> & {
+  /** What the payers have to do with it (payer/useMarked.ts). */
+  mark?: PayerMark;
+};
 export type Patient = Schemas["AppointmentPeriodPatient"];
 export type Block = Required<NonNullable<Period["Schedules"]>[number]>;
 export type Operatory = ListRows["Operatories"];

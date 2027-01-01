@@ -5,6 +5,7 @@ import type { ListRows } from "../../../app/lists";
 import { prefOf } from "../../../app/lists";
 import { longDate, shortDate, timeText } from "../../../ui/dates";
 import { dollars } from "../../../ui/money";
+import { onItsWay } from "../payer/words";
 import { type BookLists, lengthOf, minutesOf, type Patient } from "./answers";
 import { type About, ageOf, insuranceOf, labOf, nameIn, providersOf, textOf } from "./facts";
 
@@ -158,6 +159,10 @@ function textFor(name: string, about: CardAbout): string {
       return patient.Email;
     case "Discount Plan":
       return fact("DiscountPlan");
+    case "PreAuthFlag": {
+      const { preAuth, codes } = appointment.mark ?? { preAuth: "" };
+      return preAuth && `${preAuth === onItsWay ? "PreAuth on its way" : "PreAuth needed"}: ${codes}`;
+    }
     case "Verify Insurance":
       return appointment.IsInsuranceToVerify ? "Verify Insurance" : "";
     default:
@@ -166,6 +171,7 @@ function textFor(name: string, about: CardAbout): string {
 }
 
 export function cardOf(fields: readonly string[], about: CardAbout): Card {
+  const { mark } = about.appointment;
   const lines = fields.flatMap((field): CardLine[] => {
     // It is the same number as the one before it.
     if (field === "ChartNum" && fields.includes("PatNum")) return [];
@@ -180,9 +186,16 @@ export function cardOf(fields: readonly string[], about: CardAbout): Card {
         ...(field === "Insurance Color" && { color }),
       }));
     const text = textFor(field, about).trim();
+    if (!text) return [];
+    if (field === "PreAuthFlag") {
+      const tone = mark?.preAuth === onItsWay ? "plain" : "danger";
+      return [{ kind: "text", field, text, tone, ...(mark?.color && { color: mark.color }) }];
+    }
     const tone = red.has(field) ? "danger" : field === "Note" ? "note" : "plain";
-    return text ? [{ kind: "text", field, text, tone }] : [];
+    return [{ kind: "text", field, text, tone }];
   });
+  // Always there, whatever the practice has chosen for the card.
+  if (mark?.historyLine) lines.push({ kind: "text", field: "Payer history", text: mark.historyLine, tone: "danger" });
   return {
     title: fields.includes("Patient Name")
       ? `${about.appointment.IsNewPatient ? "NP-" : ""}${nameIn(about.patient)}`

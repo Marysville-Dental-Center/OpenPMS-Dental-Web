@@ -54,6 +54,7 @@ import { roomFor } from "../find/room";
 import { useMover } from "../move/useMover";
 import { PrintPanel } from "../paper/PrintPanel";
 import { useMaking } from "../patient/useMaking";
+import { useMarked } from "../payer/useMarked";
 import { useScheduling } from "../recall/useScheduling";
 import { DaySide } from "../side/DaySide";
 import { Pinboard, usePinned } from "../side/Pinboard";
@@ -118,18 +119,19 @@ export default function Schedule() {
     },
     { shown: { Days: [from, to] }, isOn: number !== undefined && isAllowed, keepsLast: true },
   );
-  const period = answer.data?.data;
+  const read = answer.data?.data;
   // While the next day is on its way, the old one stays, paler. It is never shown as if it were the new one.
   const isOld = answer.isPlaceholderData;
-  const wrong = error ?? (period && !isOld ? null : answer.error);
+  const wrong = error ?? (read && !isOld ? null : answer.error);
 
   const view = useMemo(
     () =>
-      lists && period && number !== undefined
-        ? viewFor(number, lists, (period.Schedules ?? nothing) as readonly Block[], week !== null)
+      lists && read && number !== undefined
+        ? viewFor(number, lists, (read.Schedules ?? nothing) as readonly Block[], week !== null)
         : null,
-    [lists, period, number, week],
+    [lists, read, number, week],
   );
+  const period = useMarked(read, view, lists);
   const shownWeek = useMemo(() => {
     if (!week || !lists || !period || !view || period.DateFrom !== week[0]) return week;
     const { Schedules = nothing, Appointments = nothing } = period;

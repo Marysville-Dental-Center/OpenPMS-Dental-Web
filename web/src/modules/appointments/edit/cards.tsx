@@ -19,6 +19,8 @@ import { CheckField, ChoiceField } from "../../../ui/Field";
 import { dollars } from "../../../ui/money";
 import { ActivityRow, LinkRow, Rows } from "../../../ui/Rows";
 import { minutesOf } from "../book/answers";
+import { PayerLines } from "../payer/PayerLines";
+import { plannedIn } from "../payer/words";
 import { screensOf } from "../saved";
 import { type EditLists, isNote, numbersIn, sumsOf, type Window } from "./draft";
 import styles from "./Edit.module.css";
@@ -26,7 +28,18 @@ import type { Edit } from "./useEdit";
 
 const ofThen = new Set<Schemas["ApptStatus"]>(["Complete", "Broken", "PtNote", "PtNoteCompleted"]);
 
-export function Money({ edit, window, readOnly }: { edit: Edit; window: Window; readOnly: boolean }) {
+export function Money({
+  edit,
+  window,
+  lists,
+  readOnly,
+}: {
+  edit: Edit;
+  window: Window;
+  lists: EditLists;
+  readOnly: boolean;
+}) {
+  const one = window.Appointment;
   const { mine } = edit.form;
   const { Balances, Procedures } = window;
   const { fee, portion } = sumsOf(Procedures, numbersIn(mine.procedures));
@@ -59,6 +72,18 @@ export function Money({ edit, window, readOnly }: { edit: Edit; window: Window; 
       {mayPick && <PlanFields edit={edit} names={[first, second]} />}
       {window.HasInvalidPatPlans && (
         <p className={styles.quiet}>A coverage of the patient isn't shown, because its plan or subscription is gone.</p>
+      )}
+      {one?.AptNum !== undefined && !isOnlyNote && (
+        <PayerLines
+          PatNum={edit.PatNum}
+          AptNum={one.AptNum}
+          day={
+            ["Planned", "UnschedList"].includes(one.AptStatus ?? "") ? null : (one.AptDateTime?.slice(0, 10) ?? null)
+          }
+          isScheduled={one.AptStatus === "Scheduled"}
+          procedures={plannedIn(Procedures, one, lists.ProcedureCodes)}
+          canAsk
+        />
       )}
     </Card>
   );
