@@ -132,15 +132,32 @@ export function open(
       throw fault;
     }
   });
+  const streams = new Set<EventTarget>();
+  let events = 0;
+  /** The stream says that a colleague has changed something, which `change` does in the rows. */
+  const theySave = async (Type: string, change: () => void) => {
+    change();
+    events += 1;
+    const data = JSON.stringify({ EventNum: events, Type, ServerDateTime });
+    await act(async () => {
+      for (const one of streams) one.dispatchEvent(new MessageEvent("change", { data }));
+      await new Promise((done) => setTimeout(done, 300));
+    });
+  };
   vi.stubGlobal(
     "EventSource",
-    class {
-      addEventListener() {}
-      close() {}
+    class extends EventTarget {
+      constructor() {
+        super();
+        streams.add(this);
+      }
+      close() {
+        streams.delete(this);
+      }
     },
   );
   Element.prototype.scrollIntoView = () => {};
   history.replaceState(null, "", address);
   act(() => void render(<Frame />));
-  return { asked, of: (name: string) => asked.filter((one) => one.name === name) };
+  return { asked, rows: own, theySave, of: (name: string) => asked.filter((one) => one.name === name) };
 }

@@ -5,7 +5,7 @@ import { ask } from "../../api/client";
 import type { Operations } from "../../api/types";
 import type { ListName } from "../../app/lists";
 import { type Saved, useSave } from "../../app/saving";
-import { faultText, useListsAgain, versionFor } from "./asking";
+import { faultText, useListsAgain, versionFor, versionShown } from "./asking";
 
 type Name = keyof Operations;
 
@@ -51,7 +51,8 @@ export function useTable<Key extends string, Row extends { [Name in Key]?: numbe
       return end(await update.save({ ...inputsOf(row), Body }, { etag }));
     },
     remove: async (row: Row): Promise<string | null> => {
-      const { etag, fault } = await versionFor(() => read(table.get, inputsOf(row)), row, {});
+      const { etag, fault } = await versionShown(() => read(table.get, inputsOf(row)), row);
+      if (fault) again(...table.lists);
       return fault ?? end(await erase.save(inputsOf(row), { etag }));
     },
   };

@@ -2,7 +2,6 @@
 // Edit Mount Def (FormMountDefEdit.cs): the layout of one mount, drawn and in numbers, saved as a whole.
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ask as askApi } from "../../../api/client";
 import type { PageProps } from "../../../app/built";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
@@ -169,15 +168,10 @@ function Editor({ mount, first, firstEtag }: { mount: number | null; first: Layo
     const text = "The mounts of patients that were made from it stay.";
     if (!(await ask({ title: "Delete mount?", text, yes: "Delete", isDanger: true }))) return;
     const Path = { MountDefNum: mount };
-    try {
-      const { etag: newest } = await askApi("getMountDefWhole", { Path });
-      const saved = await erase.save({ Path }, { etag: newest });
-      again("MountDefs", "MountItemDefs", "MountItemDefGuides");
-      if (!saved.ok) return setFault(faultText(saved.error));
-      setGone(true);
-    } catch (wrong) {
-      setFault(faultText(wrong));
-    }
+    const saved = await erase.save({ Path }, { etag });
+    again("MountDefs", "MountItemDefs", "MountItemDefGuides");
+    if (!saved.ok) return setFault(faultText(saved.error));
+    setGone(true);
   };
   const numbering = numberingOf(prefOf(lists?.Prefs ?? [], "UseInternationalToothNumbers"));
   const why = readOnly ? "You may look at it only." : undefined;

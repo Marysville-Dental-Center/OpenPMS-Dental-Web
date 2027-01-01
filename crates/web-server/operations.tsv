@@ -541,6 +541,7 @@ GET	/ehrtriggers/{EhrTriggerNum}	getEhrTrigger	read
 GET	/electids/{ElectIDNum}	getElectID	read
 GET	/emailaddresses/{EmailAddressNum}	getEmailAddress	read
 GET	/emailaddresses/{EmailAddressNum}/SignIn	getEmailAddressSignIn	read
+GET	/emailattaches/{EmailAttachNum}	getEmailAttach	read
 GET	/emailattaches/{EmailAttachNum}/File	getEmailAttachFile	read		600
 GET	/emailautographs/{EmailAutographNum}	getEmailAutograph	read
 GET	/emailmessages/{EmailMessageNum}	getEmailMessage	read

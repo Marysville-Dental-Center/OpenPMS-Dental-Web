@@ -13,7 +13,7 @@ import { Card } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
 import { SwitchField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
-import { faultText, useListsAgain, useSaid, versionFor } from "../asking";
+import { faultText, useListsAgain, useSaid, versionShown } from "../asking";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import { groupsShown } from "../preferences/edit";
@@ -70,7 +70,7 @@ export function Clearinghouses() {
     const text = `${row.Description} will be deleted for all clinics. Continue?`;
     if (!(await ask({ title: "Delete this clearinghouse?", text, yes: "Delete", isDanger: true }))) return undefined;
     const Path = { ClearinghouseNum: row.ClearinghouseNum };
-    const { etag, fault } = await versionFor<object>(() => askApi("getClearinghouse", { Path }), row, {});
+    const { etag, fault } = await versionShown<object>(() => askApi("getClearinghouse", { Path }), row);
     if (fault) return fault;
     const saved = await erase.save({ Path }, { etag });
     again("Clearinghouses", "Prefs");

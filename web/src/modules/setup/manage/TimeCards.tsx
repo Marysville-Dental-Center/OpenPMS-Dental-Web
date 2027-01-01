@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Time Card Setup (FormTimeCardSetup.cs, FormPayPeriodEdit.cs, FormPayPeriodManager.cs, FormTimeCardRuleEdit.cs).
+
 import { useState } from "react";
 import { type ListRows, type Lists, prefOf, useLists } from "../../../app/lists";
 import { useSidePanel } from "../../../app/panel";
@@ -17,6 +18,7 @@ import { Panel } from "../../../ui/Panel";
 import { PickField, PickManyField } from "../../../ui/PickField";
 import { TimeField } from "../../../ui/TimeField";
 import { faultText, useListsAgain, useSaid } from "../asking";
+import { changedSince, isLike, useNewest } from "../draft";
 import { type EditColumn, EditList } from "../EditList";
 import { RecordPanel } from "../RecordPanel";
 import styles from "../Setup.module.css";
@@ -95,6 +97,7 @@ function PayPeriods({ lists }: { lists: Given }) {
   const [withOld, setOld] = useState(false);
   const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
   const all = inOrder(lists.PayPeriods);
+  const newest = useNewest(all);
   const from = addMonths(today, -6);
   const shown = all.filter(({ DateStart }) => withOld || (DateStart ?? "") >= from);
   const picked = shown.filter(({ PayPeriodNum }) => chosen.has(PayPeriodNum));
@@ -104,6 +107,8 @@ function PayPeriods({ lists }: { lists: Given }) {
   const eraseMany = async () => {
     const text = `${picked.map(textOf).join("; ")}. None of them may be over yet, and no time on the clock may be left without a period.`;
     if (!(await ask({ title: "Delete all selected pay periods?", text, yes: "Delete", isDanger: true }))) return;
+    const now = new Map(newest().map((one) => [one.PayPeriodNum, one]));
+    if (!picked.every((one) => isLike(now.get(one.PayPeriodNum), one))) return void said(changedSince);
     const sent = await many.save({ Body: { PayPeriodNums: picked.map(({ PayPeriodNum }) => PayPeriodNum) } });
     again("PayPeriods");
     if (said(sent, "The pay periods are deleted.")) setChosen(new Set());

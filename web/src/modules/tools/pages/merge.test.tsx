@@ -72,6 +72,20 @@ test("one request, with its key; afterwards the one that went isn't chosen any m
   expect(button("Merge").getAttribute("aria-disabled")).toBe("true");
 });
 
+test("nothing is merged when one of the two was changed while the question stood", async () => {
+  const { of, rows, theySave } = open("/tools/merge/providers?from=12&into=1", { has });
+  fireEvent.click(await ready());
+  const question = await dialog();
+  await theySave("provider.updated", () => {
+    rows.Providers = (rows.Providers ?? []).map((one) => (one.ProvNum === 12 ? { ...one, Abbr: "OTHER" } : one));
+  });
+  fireEvent.click(question.getByRole("button", { name: "Merge" }));
+  await screen.findByText(/^Nothing was merged. Someone else has changed one of the two/);
+  expect(of("POST /providers/Merge")).toHaveLength(0);
+  await merge();
+  await screen.findByText(/Providers merged: OTHER \(#12\) into EXAM \(#1\)\./);
+});
+
 test("one who is deleted can go, but nothing goes into them", async () => {
   open("/tools/merge/providers?from=3&into=3", { has });
   await screen.findByText("Sam Sample");

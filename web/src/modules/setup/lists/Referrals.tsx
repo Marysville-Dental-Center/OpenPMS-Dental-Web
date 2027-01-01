@@ -15,7 +15,7 @@ import { Button } from "../../../ui/Button";
 import { CheckField, ChoiceField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { Panel } from "../../../ui/Panel";
-import { faultText, useListsAgain, versionFor } from "../asking";
+import { faultText, useListsAgain, versionShown } from "../asking";
 import styles from "./Lists.module.css";
 import { ReferralPanel } from "./ReferralPanel";
 import { Rows } from "./Rows";
@@ -69,7 +69,7 @@ export function Referrals() {
     : undefined;
   const remove = async (row: Referral): Promise<string | null> => {
     const Path = { ReferralNum: row.ReferralNum };
-    const { etag, fault } = await versionFor<object>(() => askApi("getReferral", { Path }), row, {});
+    const { etag, fault } = await versionShown<object>(() => askApi("getReferral", { Path }), row);
     if (fault) return fault;
     const saved = await erase.save({ Path }, { etag });
     again("Referrals");

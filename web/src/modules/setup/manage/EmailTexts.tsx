@@ -14,7 +14,7 @@ import { Card } from "../../../ui/Card";
 import { NoteField, TextField } from "../../../ui/Field";
 import { PickField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
-import { faultText, useListsAgain, useSaid } from "../asking";
+import { faultText, useListsAgain, useSaid, versionShown } from "../asking";
 import { useTyping } from "../draft";
 import { Rows } from "../lists/Rows";
 import { inOrder } from "../lists/rules";
@@ -130,7 +130,11 @@ function TemplatePanel({
     }
     for (const one of before) {
       if (one.key === null || next.some((now) => isSame(one, now))) continue;
-      const sent = await detach.save({ Path: { EmailAttachNum: one.key } });
+      const Path = { EmailAttachNum: one.key };
+      const { key: _, ...shown } = one;
+      const { etag, fault } = await versionShown<object>(() => ask("getEmailAttach", { Path }), shown);
+      if (fault) return `"${one.DisplayedFileName}" is still attached. ${fault}`;
+      const sent = await detach.save({ Path }, { etag });
       if (!sent.ok) return `"${one.DisplayedFileName}" is still attached. ${faultText(sent.error)}`;
     }
     return null;

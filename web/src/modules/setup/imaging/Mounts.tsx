@@ -5,7 +5,6 @@ import { useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import { Link } from "../../../app/Link";
 import { type ListRows, useLists } from "../../../app/lists";
-import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -14,7 +13,7 @@ import { fromArgb } from "../../../ui/colors";
 import { useAsk } from "../../../ui/Dialog";
 import { MenuButton } from "../../../ui/Menu";
 import { Nothing } from "../../../ui/States";
-import { faultText, useListsAgain, useSaid } from "../asking";
+import { useListsAgain, useSaid, versionShown } from "../asking";
 import { moved } from "../EditList";
 import { ListPage } from "../ListPage";
 import { black, white } from "./layouts";
@@ -35,7 +34,6 @@ export function Mounts() {
   const again = useListsAgain();
   const ask = useAsk();
   const said = useSaid();
-  const tell = useTell();
   const [dragged, setDragged] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const allowed = missing("Setup");
@@ -59,12 +57,8 @@ export function Mounts() {
     const text = `${row.Description}. The mounts of patients that were made from it stay.`;
     if (!(await ask({ title: "Delete mount?", text, yes: "Delete", isDanger: true }))) return;
     const Path = { MountDefNum: row.MountDefNum };
-    try {
-      const { etag } = await askApi("getMountDefWhole", { Path });
-      said(await erase.save({ Path }, { etag }));
-    } catch (wrong) {
-      tell({ kind: "danger", text: faultText(wrong) });
-    }
+    const { etag, fault } = await versionShown<object>(() => askApi("getMountDefWhole", { Path }), row);
+    said(fault ?? (await erase.save({ Path }, { etag })));
     again("MountDefs", "MountItemDefs", "MountItemDefGuides");
   };
   return (

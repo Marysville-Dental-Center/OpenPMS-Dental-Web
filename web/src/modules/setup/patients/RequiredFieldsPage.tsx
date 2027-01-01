@@ -14,7 +14,7 @@ import { ChoiceField, Fields, SwitchField, TextField } from "../../../ui/Field";
 import { PickManyField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
 import { faultText, useListsAgain, useSaid } from "../asking";
-import { changedSince } from "../draft";
+import { changedSince, useNewest } from "../draft";
 import { EditList } from "../EditList";
 import { languageName, languagesIn } from "../preferences/languages";
 import { RecordPanel } from "../RecordPanel";
@@ -136,6 +136,7 @@ function Page({ lists }: { lists: Practice }) {
   const now = required.find(({ RequiredFieldNum }) => RequiredFieldNum === chosen);
   const conditionsOf = (field: Required) =>
     lists.RequiredFieldConditions.filter(({ RequiredFieldNum }) => RequiredFieldNum === field.RequiredFieldNum);
+  const conditionsNow = useNewest(conditionsOf);
   const wordOf = (name: Name, value: string) =>
     valuesFor(name, lists, uses, [value]).find((one) => one.value === value)?.text ?? value;
   const groups = now ? groupsOf(conditionsOf(now), wordOf) : [];
@@ -154,6 +155,8 @@ function Page({ lists }: { lists: Practice }) {
     const text = "Do you want to delete the selected required field and any conditions from the list?";
     if (conditionsOf(field).length > 0 && !(await ask({ title: "Delete?", text, yes: "Delete", isDanger: true })))
       return;
+    // The question was about these.
+    if (conditionsText(conditionsNow()(field)) !== conditionsText(conditionsOf(field))) return void said(changedSince);
     const isGone = said(await take.save({ Body: { RequiredFieldNums: [field.RequiredFieldNum] } }));
     if (isGone && field.FieldName === "MedicaidState" && isPrefOn(lists.Prefs, lengthName)) await setLength(false);
     again("RequiredFields", "RequiredFieldConditions");
@@ -179,11 +182,12 @@ function Page({ lists }: { lists: Practice }) {
         onClose={close}
       />,
     );
-  const remove = async (field: Required, { name }: ConditionGroup) => {
+  const remove = async (field: Required, { name, rows }: ConditionGroup) => {
     const Path = pathOf(field, name);
     try {
-      const { etag } = await askApi("getRequiredFieldConditions", { Path });
-      said(await clear.save({ Path, Body: { Items: [] } }, { etag }));
+      const { data, etag } = await askApi("getRequiredFieldConditions", { Path });
+      if (conditionsText(data.Items) !== conditionsText(rows)) said(changedSince);
+      else said(await clear.save({ Path, Body: { Items: [] } }, { etag }));
     } catch (error) {
       said({ ok: false, error });
     }

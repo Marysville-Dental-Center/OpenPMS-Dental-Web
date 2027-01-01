@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Rx Setup (FormRxSetup.cs, FormRxCombine.cs, FormRxDefEdit.cs, FormRxAlertEdit.cs): ready-made prescriptions and their alerts.
+
 import { useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
@@ -16,8 +17,9 @@ import { CheckField, SwitchField, TextField } from "../../../ui/Field";
 import { Icon } from "../../../ui/Icon";
 import { MarkedBar } from "../../../ui/MarkedBar";
 import { PickField } from "../../../ui/PickField";
-import { faultText, useListsAgain, useSaid } from "../asking";
+import { faultText, useListsAgain, useSaid, versionShown } from "../asking";
 import { CodeField } from "../clinical/CodeField";
+import { changedSince, isLike, useNewest } from "../draft";
 import tick from "../lists/Lists.module.css";
 import { Rows } from "../lists/Rows";
 import { Opened } from "../Opened";
@@ -47,6 +49,7 @@ export function Prescriptions() {
   const again = useListsAgain();
   const [marked, setMarked] = useState<ReadonlySet<number>>(new Set());
   const rows = answer.data?.data.Items;
+  const newest = useNewest(rows ?? []);
   const some = (rows ?? []).filter(({ RxDefNum = 0 }) => marked.has(RxDefNum));
   const mark = (key: number) => {
     const next = new Set(marked);
@@ -55,13 +58,10 @@ export function Prescriptions() {
   };
   const remove = async (row: RxDef): Promise<string | null> => {
     const Path = { RxDefNum: row.RxDefNum ?? 0 };
-    try {
-      const { etag } = await askApi("getRxDefWhole", { Path });
-      const saved = await erase.save({ Path }, { etag, screens });
-      return saved.ok ? null : faultText(saved.error);
-    } catch (wrong) {
-      return faultText(wrong);
-    }
+    const { etag, fault } = await versionShown<object>(() => askApi("getRxDefWhole", { Path }), row);
+    if (fault) return fault;
+    const saved = await erase.save({ Path }, { etag, screens });
+    return saved.ok ? null : faultText(saved.error);
   };
   const duplicate = () => {
     const [one] = some;
@@ -94,6 +94,9 @@ export function Prescriptions() {
     if (different.length > 0 && !(await ask({ title: "Mismatched data", text, yes: "Combine", isCareful: true })))
       return;
     const RxDefNumsFrom = others.flatMap(({ RxDefNum }) => RxDefNum ?? []);
+    const now = newest();
+    if (!some.every((one) => now.some((other) => isLike(other, one))))
+      return tell({ kind: "danger", text: changedSince });
     const saved = await merge.save({ Body: { RxDefNumsFrom, RxDefNumInto: kept.RxDefNum } }, { screens });
     if (!saved.ok) return tell({ kind: "danger", text: faultText(saved.error) });
     setMarked(new Set());

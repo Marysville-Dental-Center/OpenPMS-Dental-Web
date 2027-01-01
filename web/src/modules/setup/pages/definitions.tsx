@@ -13,7 +13,7 @@ import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
 import { Empty, Failed, Loading } from "../../../ui/States";
-import { faultText, useConfirming, useListsAgain, useSaid, versionFor } from "../asking";
+import { faultText, useConfirming, useListsAgain, useSaid, versionFor, versionShown } from "../asking";
 import { type Category, categories } from "../categories";
 import { fromField, toField } from "../colors";
 import { DefinitionPanel } from "../DefinitionPanel";
@@ -112,10 +112,11 @@ function One({ category }: { category: Category }) {
     });
     if (!isSure) return;
     const Path = { DefNum: row.DefNum };
-    const read = await ask("getDefinition", { Path }).catch(
-      (problem: unknown) => void said({ ok: false, error: problem }),
-    );
-    if (!read) return;
+    const read = await versionShown(() => ask("getDefinition", { Path }), row);
+    if (read.fault) {
+      said(read.fault);
+      return again("Defs");
+    }
     const saved = await confirming(
       (Confirm) =>
         erase.save(

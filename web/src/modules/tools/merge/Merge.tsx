@@ -104,6 +104,7 @@ export interface MergeProps {
 type Phase =
   | { is: "idle" }
   | { is: "merging" }
+  | { is: "changed" }
   | { is: "done"; done: Done }
   | { is: "refused"; error: unknown }
   | {
@@ -115,6 +116,10 @@ type Phase =
       isLooking: boolean;
       trouble: unknown;
     };
+
+/** What stands on the page about the two, as a text. Of a part that is drawn only what it says. */
+const textOf = (shown: unknown): string =>
+  JSON.stringify(shown, (name, value: unknown) => (name.startsWith("_") ? undefined : value));
 
 /** An error in the middle may have left a part done; only what says that nothing was begun is a plain refusal. */
 const isUnsure = (error: unknown): boolean =>
@@ -145,6 +150,9 @@ export function Merge(props: MergeProps) {
 
   /** From the question to the answer: a second press does nothing. */
   const isBusy = useRef(false);
+  const shown = textOf([from.record, into.record, differ, uses, notes]);
+  const newest = useRef(shown);
+  newest.current = shown;
   const press = async () => {
     if (isBusy.current || !from.record || !into.record) return;
     isBusy.current = true;
@@ -165,6 +173,8 @@ export function Merge(props: MergeProps) {
         isDanger: true,
       });
       if (!isSure) return;
+      // The question was about these two as they stood there.
+      if (newest.current !== shown) return setPhase({ is: "changed" });
       setPhase({ is: "merging" });
       const result = await props.merge();
       if (result.ok) {
@@ -297,6 +307,12 @@ function Outcome({
   if (phase.is === "merging")
     return (
       <Bar kind="info">{`Merging the ${many}. It can take some minutes. Leave this page open until it is done.`}</Bar>
+    );
+  if (phase.is === "changed")
+    return (
+      <Bar kind="warning" onClose={onClose}>
+        Nothing was merged. Someone else has changed one of the two while the question stood. Look at both once more.
+      </Bar>
     );
   if (phase.is === "done")
     return (

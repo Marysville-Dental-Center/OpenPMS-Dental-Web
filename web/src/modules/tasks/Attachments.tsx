@@ -165,6 +165,8 @@ function Edit({
     });
     const now = isSure ? await readNow() : undefined;
     if (!now) return;
+    if (now.data.Description !== one?.Description || now.data.TextValue !== one?.TextValue)
+      return setFault("Someone else has changed this attachment just now. Close and open it again.");
     const saved = await erase.save({ Path }, { etag: now.etag, screens });
     if (saved.ok) onClose();
     else say(saved.error);

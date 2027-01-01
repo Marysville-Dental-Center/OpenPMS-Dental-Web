@@ -13,7 +13,7 @@ import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
 import { SwitchField, TextField } from "../../../ui/Field";
-import { faultText, useListsAgain, useSaid } from "../asking";
+import { faultText, useListsAgain, useSaid, versionShown } from "../asking";
 import { EditList, SwitchCell } from "../EditList";
 import styles from "../insurance/Insurance.module.css";
 import { ListPage } from "../ListPage";
@@ -88,7 +88,8 @@ export function PatientFields() {
     if (!(await ask({ title: "Delete this item?", text, yes: "Delete", isDanger: true }))) return undefined;
     const Path = { PatFieldDefNum: row.PatFieldDefNum };
     try {
-      const { etag } = await askApi("getPatFieldDefWhole", { Path });
+      const { etag, fault } = await versionShown<object>(() => askApi("getPatFieldDefWhole", { Path }), row);
+      if (fault) return fault;
       const saved = await erase.save({ Path }, { etag });
       changedNow();
       return saved.ok ? null : faultText(saved.error);

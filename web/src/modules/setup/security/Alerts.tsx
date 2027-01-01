@@ -12,7 +12,8 @@ import { Card } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
 import { CheckField } from "../../../ui/Field";
 import { Loading } from "../../../ui/States";
-import { faultText, useListsAgain } from "../asking";
+import { faultText, useListsAgain, versionShown } from "../asking";
+import { changedSince, useNewest } from "../draft";
 import { type EditColumn, EditList } from "../EditList";
 import { RecordPanel } from "../RecordPanel";
 import { alertTypes } from "./alertTypes";
@@ -20,6 +21,7 @@ import styles from "./Security.module.css";
 
 export function Alerts() {
   const { lists } = useLists("AlertCategories", "AlertCategoryLinks");
+  const newest = useNewest(lists);
   const { missing } = useRights();
   const { open, close } = useSidePanel();
   const { save } = useSave("saveAlertCategory");
@@ -37,6 +39,15 @@ export function Alerts() {
       ({ AlertType }) => AlertType,
     );
   const refresh = () => again("AlertCategories", "AlertCategoryLinks");
+  /** What was shown has to be there still: the name by its version, and the types in the list beside it. */
+  const versionOf = async (category: Category) => {
+    const Path = { AlertCategoryNum: category.AlertCategoryNum };
+    const version = await versionShown<object>(() => read("getAlertCategory", { Path }), category);
+    const types = (newest()?.AlertCategoryLinks ?? [])
+      .filter((one) => one.AlertCategoryNum === category.AlertCategoryNum)
+      .map(({ AlertType }) => AlertType);
+    return version.fault || types.join() === typesOf(category).join() ? version : { etag: null, fault: changedSince };
+  };
   const copied = async (category: Category) => {
     const saved = await copy.save({ Path: { AlertCategoryNum: category.AlertCategoryNum } });
     refresh();
@@ -59,13 +70,11 @@ export function Alerts() {
         }))
       )
         return;
-      const saved = await read("getAlertCategory", { Path }).then(
-        ({ etag }) => erase.save({ Path }, { etag }),
-        (error: unknown) => ({ ok: false as const, error }),
-      );
+      const { etag, fault } = await versionOf(category);
+      const saved = fault ? null : await erase.save({ Path }, { etag });
       refresh();
-      if (saved.ok) close();
-      else tell({ kind: "danger", text: faultText(saved.error) });
+      if (saved?.ok) close();
+      else tell({ kind: "danger", text: fault ?? faultText(saved?.error) });
     };
     void open(
       <RecordPanel
@@ -78,9 +87,8 @@ export function Alerts() {
         onClose={close}
         onSave={async ({ Description, types }) => {
           try {
-            const { data, etag } = await read("getAlertCategory", { Path });
-            if (data.Description !== category.Description)
-              return "Someone else has changed this just now. Close it, and look at it again.";
+            const { etag, fault } = await versionOf(category);
+            if (fault) return fault;
             const ShownAlertTypes = alertTypes.map(({ value }) => value);
             const saved = await save(
               { Path, Body: { Description, AlertTypes: [...types], ShownAlertTypes } },

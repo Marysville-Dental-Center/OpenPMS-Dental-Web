@@ -255,7 +255,7 @@ function NoteForm({
   const remove = async () => {
     const text = "The fees stay as they are.";
     if (!(await ask({ title: "Delete this fee schedule note?", text, yes: "Delete", isCareful: true }))) return;
-    const { etag, fault: old } = await version({});
+    const { etag, fault: old } = await version(stored ?? {});
     if (old) return setFault(old);
     end(await erase.save({ Path }, { etag }));
   };

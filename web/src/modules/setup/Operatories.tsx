@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Operatories (FormOperatories.cs, FormOperatoryEdit.cs): their order, one of them in a panel, and combining several into one.
+
 import { useState } from "react";
 import { ApiError, ask } from "../../api/client";
 import { type Clinics, useClinics } from "../../app/clinics";
@@ -18,6 +19,7 @@ import { CheckField, ChoiceField } from "../../ui/Field";
 import { Panel } from "../../ui/Panel";
 import { Failed, Loading } from "../../ui/States";
 import { faultText, useSaid, versionFor } from "./asking";
+import { changedSince, isLike, useNewest } from "./draft";
 import { type EditColumn, EditList } from "./EditList";
 import { changesOf, draftOf, faultOf, inOrder, type Operatory, placesOf, providersFor } from "./operatory";
 import { RecordPanel } from "./RecordPanel";
@@ -275,6 +277,8 @@ function CombinePanel({ rows, onClose }: { rows: readonly Operatory[]; onClose: 
   const [kept, setKept] = useState<number | null>(null);
   const [fault, setFault] = useState<string | null>(null);
   const merge = useSave("mergeOperatories");
+  const newest = useNewest(useApi("getAllOperatorys", {}).data?.data.Items);
+  const rowIn = (some: readonly Operatory[], key: number) => some.find(({ OperatoryNum }) => OperatoryNum === key);
   const asking = useSaveAsking();
   const said = useSaid();
   const sure = useAsk();
@@ -286,6 +290,8 @@ function CombinePanel({ rows, onClose }: { rows: readonly Operatory[]; onClose: 
     const text =
       "Combine all selected operatories into a single operatory? This will affect all appointments set in these operatories and could take a while to run.";
     if (!(await sure({ title: "Combine?", text, yes: "Combine", isCareful: true }))) return;
+    const now = newest();
+    if (now && !chosen.every((one) => isLike(rowIn(now, one), rowIn(rows, one)))) return setFault(changedSince);
     const { saved } = await asking((Answers) =>
       merge.save({ Body: { OperatoryNumInto: into, OperatoryNums: [...chosen], Answers } }, { screens: [all] }),
     );

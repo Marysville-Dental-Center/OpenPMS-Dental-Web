@@ -76,6 +76,12 @@ export function useSaid(): (
   );
 }
 
+/** For a deletion: what goes is what the question was about, so nothing of the row may be another by now. */
+export const versionShown = <Row extends object>(
+  read: () => Promise<{ data: Row; etag: string | null }>,
+  shown: Row,
+): Promise<{ etag: string | null; fault: string | null }> => versionFor(read, shown, shown);
+
 /**
  * A row's version just before it is saved, as the lists have none. What is about to be changed has to be still as it was shown: a colleague's
  * newer word isn't written over.
@@ -88,7 +94,8 @@ export async function versionFor<Row extends object>(
   try {
     const { data, etag } = await read();
     const isOld = (Object.keys(change) as (keyof Row)[]).some(
-      (name) => JSON.stringify(data[name] ?? null) !== JSON.stringify(shown[name] ?? null),
+      // A list may say more of a row than the row itself.
+      (name) => name in data && JSON.stringify(data[name] ?? null) !== JSON.stringify(shown[name] ?? null),
     );
     return { etag, fault: isOld ? changedSince : null };
   } catch (error) {

@@ -11,7 +11,7 @@ import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
 import { Nothing } from "../../../ui/States";
-import { faultText } from "../asking";
+import { faultText, versionShown } from "../asking";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import { SetupFrame } from "../SetupFrame";
@@ -67,8 +67,14 @@ export default function OnlineScheduling() {
   const remove = async (rule: Rule) => {
     const text = `${rule.Name}. Online booking for its clinic and the people it lets book stops until another enabled rule set covers them.`;
     if (!(await ask({ title: "Delete this rule set?", text, yes: "Delete", isDanger: true }))) return;
-    const fresh = await read(rule);
-    if (!fresh) return;
+    const fresh = await versionShown<object>(
+      () => askApi("getSchedulingRule", { Path: { RuleNum: rule.RuleNum } }),
+      rule,
+    );
+    if (fresh.fault) {
+      tell({ kind: "danger", text: fresh.fault });
+      return void answer.refetch();
+    }
     const saved = await erase.save({ Path: { RuleNum: rule.RuleNum } }, { etag: fresh.etag });
     if (!saved.ok) say(saved.error);
     else if (now?.rule?.RuleNum === rule.RuleNum) setNow(null);

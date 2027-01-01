@@ -14,7 +14,7 @@ import { Card } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
 import { Fields, NoteField, TextField } from "../../../ui/Field";
 import { PickField } from "../../../ui/PickField";
-import { faultText, useListsAgain, versionFor } from "../asking";
+import { faultText, useListsAgain, versionFor, versionShown } from "../asking";
 import { ListPage } from "../ListPage";
 import {
   type AutoNote,
@@ -282,7 +282,7 @@ function Editor({
         ? "There are sheet field definitions associated with this autonote. Delete this autonote and the associated fields?"
         : "It is gone for everybody. Notes that were written with it stay.";
     if (!(await ask({ title: "Delete this autonote?", text, yes: "Delete", isDanger: true }))) return;
-    const { etag, fault: old } = await version({});
+    const { etag, fault: old } = await versionShown<Partial<AutoNote>>(() => read("getAutoNote", { Path }, {}), base);
     if (old) return setFault(old);
     const saved = await erase.save({ Path }, { etag });
     if (!saved.ok) return setFault(faultText(saved.error));

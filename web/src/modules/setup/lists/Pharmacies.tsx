@@ -10,7 +10,7 @@ import { type ListRows, prefOf, useLists } from "../../../app/lists";
 import { useSave } from "../../../app/saving";
 import { ChoiceField } from "../../../ui/Field";
 import { PickManyField } from "../../../ui/PickField";
-import { faultText, useListsAgain, versionFor } from "../asking";
+import { faultText, useListsAgain, versionFor, versionShown } from "../asking";
 import type { FieldOf } from "../RecordPanel";
 import { changed } from "../table";
 import styles from "./Lists.module.css";
@@ -90,7 +90,7 @@ export function Pharmacies() {
     return end(await store.save({ Body: { PharmacyNum: row.PharmacyNum, ...change, Clinics } }, { etag }));
   };
   const remove = async (row: Pharmacy): Promise<string | null> => {
-    const { etag, fault } = await versionFor<object>(() => read(row), row, {});
+    const { etag, fault } = await versionShown<object>(() => read(row), row);
     return fault ?? end(await erase.save({ Path: { PharmacyNum: row.PharmacyNum } }, { etag }));
   };
   const rows =

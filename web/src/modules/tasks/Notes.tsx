@@ -120,6 +120,8 @@ function EditNote({
     if (!(await sure({ title: "Delete this note?", text: shown.text, yes: "Delete", isDanger: true }))) return;
     const now = await ask("getTaskNote", { Path }).catch((error: unknown) => say(error));
     if (!now) return;
+    if (now.data.Note !== first.Note)
+      return setFault("Someone else has changed this note just now. Close and open it again.");
     const saved = await erase.save({ Path, ...(KeepDone && { Query: { KeepDone } }) }, { etag: now.etag, screens });
     if (saved.ok) end();
     else say(saved.error);

@@ -36,10 +36,11 @@ export function useListDoes(shown: readonly Screen[]) {
 
   return {
     remove: async ({ TaskListNum = 0, Descript }: TaskList, known?: string): Promise<boolean> => {
-      if (!(await sure({ title: "Delete this empty list?", text: Descript, yes: "Delete", isDanger: true })))
-        return false;
+      // Read before the question: what goes is the list that was asked about.
       const etag = await versionOf(TaskListNum, known);
       if (!etag) return false;
+      if (!(await sure({ title: "Delete this empty list?", text: Descript, yes: "Delete", isDanger: true })))
+        return false;
       const saved = await erase.save({ Path: { TaskListNum } }, { etag, screens });
       if (saved.ok) return end(saved, "The list is deleted.");
       const code = codeOf(saved.error);
@@ -54,13 +55,14 @@ export function useListDoes(shown: readonly Screen[]) {
       return false;
     },
     archive: async (TaskListNum: number, known?: string) => {
+      const etag = await versionOf(TaskListNum, known);
+      if (!etag) return;
       const isSure = await sure({
         title: "Archive this task list?",
         text: "Archiving a task list will remove all Subscribers, of the lists in it too.",
         yes: "Archive",
       });
-      const etag = isSure && (await versionOf(TaskListNum, known));
-      if (etag) end(await put.save({ Path: { TaskListNum }, Body: {} }, { etag, screens }), "The list is archived.");
+      if (isSure) end(await put.save({ Path: { TaskListNum }, Body: {} }, { etag, screens }), "The list is archived.");
     },
     unarchive: async (TaskListNum: number, known?: string) => {
       const etag = await versionOf(TaskListNum, known);

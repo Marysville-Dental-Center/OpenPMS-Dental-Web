@@ -374,3 +374,40 @@ test("a fee over which a colleague has typed meanwhile", () => {
   // With the version of what stood there when one began: the server refuses it.
   expect(saved).toEqual(["60 over 50.00"]);
 });
+
+const yes = async (name: string) =>
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name }));
+
+test("a deletion goes by what the question was about", async () => {
+  const at = openAt("/lists/employers");
+  const employer = at.lists.Employers?.[0] as { EmpName: string };
+  const named = employer.EmpName;
+  const remove = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: `What can be done with ${employer.EmpName}` }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await screen.findByRole("dialog");
+  };
+  const erased = "DELETE /api/v1/employers/{}";
+  await remove();
+  await at.theySave("employer.updated", () => Object.assign(employer, { EmpName: "Theirs" }));
+  await yes("Delete");
+  await screen.findByText(changedSince);
+  expect(times(at, erased)).toBe(0);
+  expect(named).not.toBe("Theirs");
+  await remove();
+  await yes("Delete");
+  await waitFor(() => expect(times(at, erased)).toBe(1));
+});
+
+test("a definition that was given another name while the question stood isn't deleted", async () => {
+  const at = openAt("/setup/definitions/auto-note-categories");
+  fireEvent.click(await screen.findByRole("button", { name: /^What can be done with .*Large ones/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+  await screen.findByRole("dialog");
+  await at.theySave("definition.updated", () =>
+    Object.assign(row(at.lists, "Defs", "ItemName", "Large ones"), { ItemName: "Theirs" }),
+  );
+  await yes("Delete");
+  await screen.findByText(changedSince);
+  expect(times(at, "DELETE /api/v1/definitions/{}")).toBe(0);
+});

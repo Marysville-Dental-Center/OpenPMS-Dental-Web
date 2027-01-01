@@ -239,6 +239,8 @@ export function makeManage({ lists, check, touch, table }) {
     ...table("emailtemplates", "EmailTemplates", "EmailTemplateNum"),
     ...table("emailautographs", "EmailAutographs", "EmailAutographNum"),
     "GET /api/v1/emailattaches": () => ({ Items: [...attached], Next: null }),
+    "GET /api/v1/emailattaches/{}": (_user, _given, number) =>
+      attached.find(({ EmailAttachNum }) => EmailAttachNum === number),
     "POST /api/v1/emailattaches": (_user, given) => {
       attached = [...attached, { EmailAttachNum: ++next, ...given }];
       return attached.at(-1);

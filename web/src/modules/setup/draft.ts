@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What is typed on a page that is read anew meanwhile. What a colleague saves shows by itself where nothing was typed; where something was,
 // it stays, and before it is saved it is put beside theirs: only what both have changed is asked about.
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { merged } from "../../app/form";
 
 /** Said instead of saving; the next time it is saved. */
@@ -9,7 +9,14 @@ export const bothChanged =
   "Someone else changed the same thing just now. Yours still stands here; saving again puts it in place of theirs.";
 export const changedSince = "Someone else has changed this just now. Close it, look at it, and change it again.";
 
-const isLike = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
+/** What a value is by now, for what goes on after a question: what was asked about may have changed while it stood. */
+export function useNewest<T>(value: T): () => T {
+  const newest = useRef(value);
+  newest.current = value;
+  return useCallback(() => newest.current, []);
+}
+
+export const isLike = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
 
 export interface Typing<F> {
   mine: F;

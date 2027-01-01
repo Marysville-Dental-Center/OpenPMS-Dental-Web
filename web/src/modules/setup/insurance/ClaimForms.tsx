@@ -16,7 +16,7 @@ import { useAsk } from "../../../ui/Dialog";
 import { CheckField, ChoiceField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { Panel } from "../../../ui/Panel";
-import { faultText, useListsAgain, useSaid, versionFor } from "../asking";
+import { faultText, useListsAgain, useSaid, versionShown } from "../asking";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import { copyOf, fromXml, toXml } from "./rules";
@@ -75,7 +75,7 @@ export function ClaimForms() {
     const text = `${row.Description}. Not while an insurance plan uses it or it is a provider's default.`;
     if (!(await ask({ title: "Delete custom claim form?", text, yes: "Delete", isDanger: true }))) return;
     const Path = { ClaimFormNum: row.ClaimFormNum };
-    const { etag, fault } = await versionFor<object>(() => askApi("getClaimForm", { Path }), row, {});
+    const { etag, fault } = await versionShown<object>(() => askApi("getClaimForm", { Path }), row);
     if (fault) return tell({ kind: "danger", text: fault });
     said(await erase.save({ Path }, { etag }), `${row.Description} is deleted.`);
     again("ClaimForms");

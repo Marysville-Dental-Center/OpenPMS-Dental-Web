@@ -2532,6 +2532,7 @@ export interface Operations {
   getElectID: { Path: { ElectIDNum: number }; Answer: Schemas["ElectID"] };
   getEmailAddress: { Path: { EmailAddressNum: number }; Answer: Schemas["EmailAddress"] };
   getEmailAddressSignIn: { Path: { EmailAddressNum: number }; Answer: Schemas["EmailSignIn"] };
+  getEmailAttach: { Path: { EmailAttachNum: number }; Answer: Schemas["EmailAttach"] };
   getEmailAttachFile: { Path: { EmailAttachNum: number }; Query?: { Attachment?: boolean }; Answer: Blob };
   getEmailAutograph: { Path: { EmailAutographNum: number }; Answer: Schemas["EmailAutograph"] };
   getEmailMessage: { Path: { EmailMessageNum: number }; Query?: { WithRaw?: boolean }; Answer: Schemas["EmailMessage"] };
@@ -4000,6 +4001,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getElectID: ["GET", "/electids/{ElectIDNum}"],
   getEmailAddress: ["GET", "/emailaddresses/{EmailAddressNum}"],
   getEmailAddressSignIn: ["GET", "/emailaddresses/{EmailAddressNum}/SignIn"],
+  getEmailAttach: ["GET", "/emailattaches/{EmailAttachNum}"],
   getEmailAttachFile: ["GET", "/emailattaches/{EmailAttachNum}/File"],
   getEmailAutograph: ["GET", "/emailautographs/{EmailAutographNum}"],
   getEmailMessage: ["GET", "/emailmessages/{EmailMessageNum}"],

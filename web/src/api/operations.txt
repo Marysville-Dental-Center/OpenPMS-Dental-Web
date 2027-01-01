@@ -541,6 +541,7 @@ getEhrTrigger
 getElectID
 getEmailAddress
 getEmailAddressSignIn
+getEmailAttach
 getEmailAttachFile
 getEmailAutograph
 getEmailMessage
