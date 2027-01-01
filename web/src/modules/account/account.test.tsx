@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { Frame } from "../../app/Frame";
+import { upright } from "../../app/useMedia";
 import { shortDate } from "../../ui/dates";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 // The frame loads it when it is needed; here it is there from the beginning, so that no test waits for it.
@@ -186,6 +187,26 @@ test("one reads, chooses the whole family, goes to a member and back", async () 
 
   fireEvent.click(await screen.findByRole("link", { name: /^Sample, Anna/ }));
   expect(await screen.findByText("Made-up filling")).toBeTruthy();
+});
+
+test("on an upright tablet the name stands with the description instead of in a column", async () => {
+  const wide = window.matchMedia.bind(window);
+  const media = vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+    const list = wide(query);
+    if (query === upright) Object.defineProperty(list, "matches", { value: true });
+    return list;
+  });
+  const both = [...Entries, payment(9, { PatNum: 913 }, { PatNum: 913, Balance: 35 })];
+  module = (PatNum, say, query) => say(200, account(PatNum, query, { Entries: both }));
+  open("/patients/912/account?family=1");
+  const grid = await ledger();
+  await waitFor(() => expect(within(grid).getAllByText(/Ben$/).length).toBe(1));
+  const heads = within(grid)
+    .getAllByRole("columnheader")
+    .map((one) => one.textContent);
+  expect(heads).toContain("Balance");
+  expect(heads).not.toContain("Patient");
+  media.mockRestore();
 });
 
 test("a claim brings its procedures along, and with Ctrl one lets go of a single row", async () => {

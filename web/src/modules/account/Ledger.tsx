@@ -101,13 +101,21 @@ export function Ledger({
 
   const columns = useMemo(() => {
     const hasPatient = onlyPatNum === null || hasOthers(all, onlyPatNum);
-    const own = ledgerColumns(toldBy(all, { lists, people, hasBreakdown }))
+    const known = ledgerColumns(toldBy(all, { lists, people, hasBreakdown }));
+    // On an upright tablet the name stands below the description, so that the balance stays in view.
+    const isNamed = hasPatient && isNarrow && !arrangement.shown?.["Patient"];
+    const who = isNamed ? known.find(({ id }) => id === "Patient") : undefined;
+    const own = known
       .filter(({ id }) => hasPatient || id !== "Patient")
       .map((column, at): Column<LedgerRow> => {
         const width = column.width + (at === 0 ? arrow : 0);
-        if (column.id === "Prov") return { ...column, width, isExtra: isNarrow };
+        if (column.id === "Prov" || column.id === "Patient") return { ...column, width, isExtra: isNarrow };
         if (column.id !== "Description") return { ...column, width };
-        return { ...column, width, show: (row) => <Words entry={row.entry} text={column.text(row)} /> };
+        return {
+          ...column,
+          width,
+          show: (row) => <Words entry={row.entry} text={column.text(row)} who={who?.text(row)} />,
+        };
       });
     return striped(own, ledgerStrip(lists), arrangement);
   }, [all, lists, people, hasBreakdown, arrangement, onlyPatNum, isNarrow]);
@@ -218,16 +226,16 @@ export function Ledger({
 }
 
 /** What it is, and below it smaller what else is known, with a dot where a claim says how far it is. */
-function Words({ entry, text }: { entry: Entry | null; text: string }) {
+function Words({ entry, text, who }: { entry: Entry | null; text: string; who: string | undefined }) {
   const [first, ...rest] = text.split("\n");
-  if (rest.length === 0) return first;
+  if (rest.length === 0 && !who) return first;
   const claim = entry?.Claim;
   return (
     <>
       {first}
       <span className={styles.more}>
         {claim && claimState(claim) === rest[0] && <i className={`${styles.dot} ${styles[claimTone(claim)]}`} />}
-        {rest.join(" \u00b7 ")}
+        {[...rest, ...(who ? [who] : [])].join(" \u00b7 ")}
       </span>
     </>
   );

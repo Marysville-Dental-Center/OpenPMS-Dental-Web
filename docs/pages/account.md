@@ -617,7 +617,8 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 - **Colors.** The practice's color of a kind of entry (`AccountColors`), of a commlog's type and of insurance in Auto Ortho is a strip at the left of the row; the letters keep the
   color of the page. Of the app's own: red and bold is what is due, or a plan at the wrong patient; amber is what waits (Unearned, hidden splits, a plan that charged more than it may,
   which also says so); gray is closed. A claim has a dot before its state: green received, blue sent, amber waiting, red failed.
-- **Patient** is a column of the entries only where there is an entry of somebody else. A column that the practice made narrower than a day, a code or an amount needs here gets that
+- **Patient** is a column of the entries only where there is an entry of somebody else. On a tablet held upright the name stands below the description instead, and
+  Prov is left out, so that the balance stays in view; both columns can be shown there too. A column that the practice made narrower than a day, a code or an amount needs here gets that
   much room.
 - **Auto Ortho and Ortho Cases** show for a patient who has something in them, when the practice uses them. For the others **... > Ortho** shows them.
 - **Dialog:** the questions of 2.3. **Panel beside the page:** payment, adjustment, statement, installment plan, commlog; the page then divides itself by the room that is left.
