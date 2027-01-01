@@ -175,10 +175,11 @@ textarea.input {
 
 .pair {
   display: grid;
-  grid-template-rows: calc(var(--unit) * 20) 1fr 1fr calc(var(--unit) * 20);
+  grid-template-rows: calc(var(--unit) * 14) 1fr 1fr calc(var(--unit) * 14);
   min-width: 0;
   font-size: calc(var(--unit) * 13);
   font-weight: var(--bold);
+  line-height: calc(var(--unit) * 14);
   text-align: center;
 }
 
@@ -195,6 +196,8 @@ textarea.input {
 
 .mark {
   min-width: 0;
+  /* For a finger, also where the paper is narrow. */
+  min-height: 24px;
   padding: 0;
   border: 1px solid var(--stroke);
   border-radius: 0;
