@@ -10,6 +10,7 @@ import { Evaluations } from "./Evaluations";
 import { EvaluationForms } from "./Forms";
 import { Classes, Courses } from "./Lists";
 import { Requirements } from "./Needed";
+import { EvaluationReport } from "./Report";
 import { ClassRequirements, StudentRequirements, useMe } from "./Requirements";
 import { GradingScales } from "./Scales";
 import styles from "./School.module.css";
@@ -18,6 +19,7 @@ import { Dispensary, Groups } from "./Setup";
 const parts: readonly (readonly [id: string, name: string, part: ComponentType])[] = [
   ["requirements", "Student Requirements", ClassRequirements],
   ["evaluations", "Evaluations", Evaluations],
+  ["report", "Report of Evaluations", EvaluationReport],
   ["dispensary", "Dispensary", Dispensary],
   ["classes", "Classes", Classes],
   ["courses", "Courses", Courses],

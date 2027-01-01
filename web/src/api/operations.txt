@@ -934,6 +934,7 @@ listReminderRules
 listReminderRulesForPatient
 listReportDefinitions
 listReportRunRows
+listReqStudents
 listRxAlertMatches
 listRxDefs
 listRxNorms
@@ -1149,6 +1150,7 @@ runWorkflowJob
 saveAccountingSetup
 saveAlertCategory
 saveAppointmentEdit
+saveAppointmentRequirements
 saveApptView
 saveAutoCode
 saveAutomation

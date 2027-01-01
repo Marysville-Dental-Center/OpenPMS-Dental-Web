@@ -1468,6 +1468,8 @@ export interface Schemas {
   ReqNeededWholeList: { Items: Array<Schemas["ReqNeeded"]> };
   ReqNeededWholeListUpdate: { Items: Array<Schemas["ReqNeededListItem"]> };
   ReqStudent: { ReqStudentNum?: number; ReqNeededNum?: number | null; Descript?: string; SchoolCourseNum?: number | null; ProvNum?: number | null; AptNum?: number | null; PatNum?: number | null; InstructorNum?: number | null; DateCompleted?: string | null; ProcNum?: number | null };
+  ReqStudentList: { Items: Array<Schemas["ReqStudent"]> };
+  ReqStudentPage: { Items: Array<Schemas["ReqStudent"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   ReqStudentUpdate: { AptNum?: number | null; PatNum?: number | null; InstructorNum?: number | null; DateCompleted?: string | null; ProcNum?: number | null };
   RequiredField: { RequiredFieldNum?: number; FieldType?: Schemas["RequiredFieldType"]; FieldName?: Schemas["RequiredFieldName"] };
   RequiredFieldCondition: { RequiredFieldConditionNum?: number; RequiredFieldNum?: number | null; ConditionType?: Schemas["RequiredFieldName"]; Operator?: Schemas["ConditionOperator"]; ConditionValue?: string; ConditionRelationship?: Schemas["LogicalOperator"] };
@@ -2943,6 +2945,7 @@ export interface Operations {
   listReminderRulesForPatient: { Query: { PatNum: number }; Answer: Schemas["ReminderRuleList"] };
   listReportDefinitions: { Answer: Schemas["ReportDefinitionList"] };
   listReportRunRows: { Path: { RunId: string }; Query: { Table: string; After: number }; Answer: Schemas["ReportRows"] };
+  listReqStudents: { Query?: { Offset?: number; Limit?: number; PatNum?: number; ReqNeededNum?: number; SchoolCourseNum?: number; ProvNum?: number; AptNum?: number; InstructorNum?: number }; Answer: Schemas["ReqStudentPage"] };
   listRxAlertMatches: { Path: { RxDefNum: number }; Query: { PatNum: number }; Answer: Schemas["RxAlertMatches"] };
   listRxDefs: { Query?: { Offset?: number; Limit?: number; IsControlled?: boolean; RxCui?: number }; Answer: Schemas["RxDefList"] };
   listRxNorms: { Query?: { Offset?: number; Limit?: number; RxCui?: string; RxCuis?: Array<string>; Search?: string; SearchBy?: "Text" | "Words" | "Exact"; HasMmslCode?: boolean; HasDigits?: boolean }; Answer: Schemas["RxNormList"] };
@@ -3158,6 +3161,7 @@ export interface Operations {
   saveAccountingSetup: { Body: Schemas["AccountingSetup"]; Answer: Schemas["AccountingSetup"] };
   saveAlertCategory: { Path: { AlertCategoryNum: number }; Body: { Description: string; AlertTypes: Array<Schemas["AlertType"]>; ShownAlertTypes: Array<Schemas["AlertType"]> }; Answer: Schemas["AlertCategory"] };
   saveAppointmentEdit: { Body: { AptNum?: number | null; Appointment: Schemas["AppointmentUpdate"]; ProcNums: Array<number>; InsPlan1?: number | null; InsPlan2?: number | null; LabCaseNums?: Array<number>; Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; FitPlace?: boolean; FitFrom?: "Schedule" | "Chart"; IsDraft?: boolean; IsPinned?: boolean; IsNew?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
+  saveAppointmentRequirements: { Body: { AptNum: number; Items: Array<{ ReqStudentNum?: number; ReqNeededNum?: number; ProvNum?: number; InstructorNum?: number | null }>; Removed?: Array<number> }; Answer: Schemas["ReqStudentList"] };
   saveApptView: { Body: Schemas["ApptViewSave"]; Answer: Schemas["ApptViewWhole"] };
   saveAutoCode: { Body: Schemas["AutoCodeSave"]; Answer: Schemas["AutoCodeWhole"] };
   saveAutomation: { Body: Schemas["AutomationSave"]; Answer: Schemas["AutomationWhole"] };
@@ -4420,6 +4424,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listReminderRulesForPatient: ["GET", "/reminderrules/ForPatient"],
   listReportDefinitions: ["GET", "/reports"],
   listReportRunRows: ["GET", "/reportruns/{RunId}/Rows"],
+  listReqStudents: ["GET", "/reqstudents"],
   listRxAlertMatches: ["GET", "/rxdefs/{RxDefNum}/AlertMatches"],
   listRxDefs: ["GET", "/rxdefs"],
   listRxNorms: ["GET", "/rxnorms"],
@@ -4635,6 +4640,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveAccountingSetup: ["POST", "/accountingautopays/SaveSetup"],
   saveAlertCategory: ["POST", "/alertcategories/{AlertCategoryNum}/Save"],
   saveAppointmentEdit: ["POST", "/appointments/SaveEdit"],
+  saveAppointmentRequirements: ["POST", "/reqstudents/SaveForAppointment"],
   saveApptView: ["POST", "/apptviews/Save"],
   saveAutoCode: ["POST", "/autocodes/Save"],
   saveAutomation: ["POST", "/automations/Save"],

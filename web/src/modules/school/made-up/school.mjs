@@ -212,6 +212,21 @@ export function makeSchool({ today, refuse }) {
       version += 1;
       return { body: { Items: rows.needed }, etag: etag() };
     },
+    "GET /reqstudents": ({ query }) => ({
+      body: all(rows.required.filter((one) => one.AptNum === Number(query.get("AptNum")))),
+    }),
+    "POST /reqstudents/SaveForAppointment": ({ body: { AptNum, Items, Removed } }) => {
+      rows.required = rows.required.filter((one) => !Removed.includes(one.ReqStudentNum));
+      for (const one of Items)
+        if (one.ReqStudentNum) Object.assign(find("required", "ReqStudentNum", one.ReqStudentNum), one);
+        else
+          rows.required.push({
+            ...one,
+            ...{ ReqStudentNum: nextNumber(), AptNum, PatNum: 912, DateCompleted: null, SchoolCourseNum: 1 },
+            Descript: find("needed", "ReqNeededNum", one.ReqNeededNum).Descript,
+          });
+      return { body: { Items: rows.required } };
+    },
     "GET /reqstudents/ClassCounts": ({ query }) => ({
       body: all(
         lists.Providers.filter((one) => one.SchoolClassNum === Number(query.get("SchoolClassNum"))).map((one) => {

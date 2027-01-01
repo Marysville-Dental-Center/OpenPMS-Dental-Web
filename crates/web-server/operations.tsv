@@ -934,6 +934,7 @@ GET	/reminderrules	listReminderRules	read
 GET	/reminderrules/ForPatient	listReminderRulesForPatient	read
 GET	/reports	listReportDefinitions	read
 GET	/reportruns/{RunId}/Rows	listReportRunRows	read
+GET	/reqstudents	listReqStudents	read
 GET	/rxdefs/{RxDefNum}/AlertMatches	listRxAlertMatches	read
 GET	/rxdefs	listRxDefs	read
 GET	/rxnorms	listRxNorms	read
@@ -1149,6 +1150,7 @@ POST	/workflow/jobs/{JobNum}/Run	runWorkflowJob	save
 POST	/accountingautopays/SaveSetup	saveAccountingSetup	save
 POST	/alertcategories/{AlertCategoryNum}/Save	saveAlertCategory	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
+POST	/reqstudents/SaveForAppointment	saveAppointmentRequirements	save
 POST	/apptviews/Save	saveApptView	save
 POST	/autocodes/Save	saveAutoCode	save
 POST	/automations/Save	saveAutomation	save

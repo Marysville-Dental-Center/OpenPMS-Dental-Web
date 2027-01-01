@@ -253,3 +253,21 @@ test("what was given to a student", async () => {
   await screen.findByText("Sample burs");
   await expectNoAxeFaults();
 });
+
+test("the report: all pages are read, and the students are chosen from them", async () => {
+  const { of } = open("/school?part=report", { ProvNum: null, has: ["AdminDentalEvaluations"] });
+  fireEvent.click(await screen.findByRole("button", { name: "Make the report" }));
+  const report = within(await screen.findByRole("grid", { name: "Report of Evaluations" }));
+  const row = (await report.findByText("Crown preparation")).closest("[role=row]");
+  expect(row?.textContent).toMatch(/Sample, Stu.*EX 101.*Teacher, Tess.*Pick list.*A.*4/);
+  expect(of("GET /evaluations").map(({ query }) => query)).toEqual([
+    { DateStart: "2026-09-12", DateEnd: today, Offset: "0", Limit: "1000" },
+  ]);
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("combobox", { name: /^Students/ }));
+  fireEvent.click(screen.getByRole("option", { name: "Example, Eli" }));
+  // What was made stays until it is made again.
+  report.getByText("Crown preparation");
+  press("Make the report");
+  await screen.findByText("No evaluations.");
+});

@@ -6,6 +6,7 @@ import type { Schemas } from "../../../api/types";
 import { changedElsewhere, otherText } from "../../../app/begun";
 import { type From, InPlace, InPlaceList, ReadOnly, type Sent } from "../../../app/fields/InPlace";
 import { wordsFor } from "../../../app/form";
+import { prefOf } from "../../../app/lists";
 import { useOpenPanel } from "../../../app/panels";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -93,6 +94,49 @@ export function Lab({ edit, window, blocked }: { edit: Edit; window: Window; blo
             />
           ))}
         </Rows>
+      )}
+    </Card>
+  );
+}
+
+/** Only in a dental school: what its students do in this appointment (FormApptEdit, Requirement). */
+export function Requirements({
+  edit,
+  window,
+  lists,
+  blocked,
+}: {
+  edit: Edit;
+  window: Window;
+  lists: EditLists;
+  blocked: Blocked;
+}) {
+  const openPanel = useOpenPanel();
+  const { AptNum, PatNum } = edit;
+  const all = window.Requirements ?? [];
+  if (prefOf(lists.Prefs, "EasyHideDentalSchools") !== "0") return null;
+  return (
+    <Card
+      title="Student requirements"
+      icon="check"
+      actions={
+        <Button
+          onPress={() => void openPanel("appointment-requirements", { PatNum, AptNum }, { keepsPage: true })}
+          {...blocked}
+          {...(AptNum === 0 && { why: "Save the appointment first." })}
+        >
+          Edit
+        </Button>
+      }
+    >
+      {all.length === 0 ? (
+        <p className={styles.quiet}>None.</p>
+      ) : (
+        <ul>
+          {all.map((one) => (
+            <li key={one.ReqStudentNum}>{`${one.Descript}${one.DateCompleted ? ", completed" : ""}`}</li>
+          ))}
+        </ul>
       )}
     </Card>
   );
