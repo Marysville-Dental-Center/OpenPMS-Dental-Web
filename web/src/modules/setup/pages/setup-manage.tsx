@@ -6,6 +6,7 @@ import { Where } from "../../../app/NotBuilt";
 import { Automations } from "../manage/Automations";
 import { Email } from "../manage/Email";
 import { Inventory } from "../manage/Inventory";
+import { Messaging, MessagingButtons } from "../manage/Messaging";
 import { Reports } from "../manage/Reports";
 import { Tasks } from "../manage/Tasks";
 import { TimeCards } from "../manage/TimeCards";
@@ -15,6 +16,8 @@ const pages: Readonly<Record<string, ComponentType>> = {
   automation: Automations,
   "e-mail": Email,
   inventory: Inventory,
+  messaging: Messaging,
+  "messaging-buttons": MessagingButtons,
   reports: Reports,
   tasks: Tasks,
   "time-cards": TimeCards,

@@ -159,6 +159,8 @@ createRecallType
 createReferral
 createRxPat
 createSheets
+createSigButDef
+createSigElementDef
 createSigMessage
 createSite
 createStateAbbr
@@ -286,6 +288,8 @@ deleteRxDef
 deleteRxPat
 deleteSheet
 deleteSheetDef
+deleteSigButDef
+deleteSigElementDef
 deleteSite
 deleteStateAbbr
 deleteStatementDocument
@@ -532,6 +536,8 @@ getSettingsCatalog
 getSheet
 getSheetDefWhole
 getSheetWhole
+getSigButDef
+getSigElementDef
 getSigMessage
 getSite
 getStateAbbr
@@ -846,6 +852,8 @@ reorderProviders
 repairRecallTriggersWithBadCode
 repairRecallsWithMissingType
 repairSupplyStock
+reorderSigButDefs
+reorderSigElementDefs
 replaceAppointmentTypes
 replaceCodeGroups
 replaceDiseaseDefs
@@ -1123,6 +1131,8 @@ updateRepeatChargeAmounts
 updateRxPat
 updateSchedulingRelease
 updateSettingValues
+updateSigButDef
+updateSigElementDef
 updateSite
 updateStateAbbr
 updateStatement

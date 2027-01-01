@@ -108,6 +108,41 @@ export function makeManage({ lists, check, touch, table }) {
     AuthenticationType,
     CredentialState,
   }));
+  lists.Computers = ["FRONT-1", "OP-1"].map((CompName, at) => ({ ComputerNum: 9401 + at, CompName }));
+  lists.SigElementDefs = [
+    ["User", "Dr. Example", 0, -1, ""],
+    ["Extra", "Please, soon", 0, -1, ""],
+    ["Message", "Exam, please", 2, -14853157, "UklGRg=="],
+    ["Message", "Help, now", 3, -4184531, ""],
+  ].map(([SigElementType, SigText, LightRow, LightColor, Sound], at) => ({
+    SigElementDefNum: 9501 + at,
+    SigElementType,
+    SigText,
+    LightRow,
+    LightColor,
+    Sound,
+    ItemOrder: at === 3 ? 1 : 0,
+  }));
+  const button = (SigButDefNum, ButtonText, ButtonIndex, ComputerName, SigElementDefNumMsg) => ({
+    SigButDefNum,
+    ButtonText,
+    ButtonIndex,
+    SynchIcon: 0,
+    ComputerName,
+    SigElementDefNumUser: 9501,
+    SigElementDefNumExtra: null,
+    SigElementDefNumMsg,
+  });
+  lists.SigButDefs = [
+    button(9601, "Exam", 0, "", 9503),
+    button(9602, "Help", 2, "", 9504),
+    button(9603, "Exam here", 0, "OP-1", 9503),
+  ];
+  const reorder =
+    (name, key, place) =>
+    (_user, { Items }) => {
+      for (const one of Items) lists[name].find((row) => row[key] === one[key])[place] = one[place];
+    };
   lists.EmailTemplates = [
     {
       EmailTemplateNum: 9101,
@@ -184,6 +219,10 @@ export function makeManage({ lists, check, touch, table }) {
   });
   return {
     ...addresses,
+    ...table("sigelementdefs", "SigElementDefs", "SigElementDefNum"),
+    "POST /api/v1/sigelementdefs/Reorder": reorder("SigElementDefs", "SigElementDefNum", "ItemOrder"),
+    ...table("sigbutdefs", "SigButDefs", "SigButDefNum"),
+    "POST /api/v1/sigbutdefs/Reorder": reorder("SigButDefs", "SigButDefNum", "ButtonIndex"),
     "POST /api/v1/emailaddresses/{}/Password": (_user, _given, number) => credential(number, "Stored"),
     "POST /api/v1/emailaddresses/{}/SignIn": (_user, { Method }, number) => {
       if (Method === "DeviceCode")

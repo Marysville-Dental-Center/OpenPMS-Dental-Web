@@ -981,9 +981,9 @@ export interface Schemas {
   PatientsMaintenanceCheckResult: { Check: Schemas["PatientsMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; NumberFound: number; Log: string; References?: Array<Schemas["RecordReference"]> };
   PatientsToMerge: { Patients: Array<(Schemas["PatientNames"]) & ({ Title: string; Birthdate: string | null; Gender: Schemas["PatientGender"]; Age: number | null })> };
   PayPeriod: { PayPeriodNum?: number; DateStart?: string | null; DateStop?: string | null; DatePaycheck?: string | null };
+  PayPeriodCreate: { DateStart: string | null; DateStop: string | null; DatePaycheck?: string | null };
   PayPeriodList: { Items: Array<Schemas["PayPeriod"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   PayPeriodNote: { EmployeeNum: number; PayPeriodNum: number; Note: string; TimeAdjustNum: number | null };
-  PayPeriodCreate: { DateStart: string | null; DateStop: string | null; DatePaycheck?: string | null };
   PayPeriodSettings: { PayPeriodIntervalSetting?: "Weekly" | "BiWeekly" | "Monthly" | "SemiMonthly"; PayPeriodPayDay?: number; PayPeriodPayAfterNumberOfDays?: number; PayPeriodPayDateExcludesWeekends?: boolean; PayPeriodPayDateBeforeWeekend?: boolean };
   PayPeriodUpdate: { DateStart?: string | null; DateStop?: string | null; DatePaycheck?: string | null };
   PayPeriodsSaved: { Items: Array<Schemas["PayPeriod"]> };
@@ -1308,9 +1308,16 @@ export interface Schemas {
   SheetWhole: { Sheet: Schemas["Sheet"]; Fields: Array<Schemas["SheetField"]>; Signatures: Array<Schemas["SheetSignatureState"]>; Grids?: Array<Schemas["SheetGrid"]>; Pictures?: Array<{ SheetFieldNum: number; DocNum?: number; MountNum?: number; Version?: string }>; LaboratoryEmail?: string };
   SheetsFill: { SheetDefNum?: number; BuiltIn?: "LabelPatientMail" | "LabelPatientLFAddress" | "LabelPatientLFChartNumber" | "LabelPatientLFPatNum" | "LabelPatientRadiograph" | "LabelText" | "LabelCarrier" | "LabelAppointment" | "Consent" | "PatientLetter" | "PatientLetterTxFinder" | "PatientRegistration" | "FinancialAgreement" | "HIPAA" | "COVID19" | "RoutingSlip" | "MedicalHist" | "ExamSheet"; AptNums?: Array<number>; CarrierNums?: Array<number>; PatNums?: Array<number>; ClinicNum?: number | null };
   SheetsFilled: { Sheets: Array<{ RecordNum: number; Sheet: Schemas["Sheet"]; Fields: Array<Schemas["SheetField"]>; Grids: Array<Schemas["SheetGrid"]> }>; LeftOut: Array<number> };
+  SigButDef: { SigButDefNum?: number; ButtonText?: string; ButtonIndex?: number; SynchIcon?: number; ComputerName?: string; SigElementDefNumUser?: number | null; SigElementDefNumExtra?: number | null; SigElementDefNumMsg?: number | null };
+  SigButDefCreate: { ButtonText: string; ButtonIndex: number; SynchIcon?: number; ComputerName?: string; SigElementDefNumUser?: number | null; SigElementDefNumExtra?: number | null; SigElementDefNumMsg?: number | null };
+  SigButDefUpdate: { ButtonText?: string; ButtonIndex?: number; SynchIcon?: number; ComputerName?: string; SigElementDefNumUser?: number | null; SigElementDefNumExtra?: number | null; SigElementDefNumMsg?: number | null };
+  SigElementDef: { SigElementDefNum?: number; LightRow?: number; LightColor?: number; SigElementType?: Schemas["SignalElementType"]; SigText?: string; Sound?: string; ItemOrder?: number };
+  SigElementDefCreate: { LightRow?: number; LightColor?: number; SigElementType: Schemas["SignalElementType"]; SigText: string; Sound?: string; ItemOrder?: number };
+  SigElementDefUpdate: { LightRow?: number; LightColor?: number; SigElementType?: Schemas["SignalElementType"]; SigText?: string; Sound?: string; ItemOrder?: number };
   SigMessage: { SigMessageNum?: number; ButtonText?: string; ButtonIndex?: number; SynchIcon?: number; FromUser?: string; ToUser?: string; MessageDateTime?: string | null; AckDateTime?: string | null; SigText?: string; SigElementDefNumUser?: number | null; SigElementDefNumExtra?: number | null; SigElementDefNumMsg?: number | null };
   SigMessageCreate: { ButtonText?: string; ButtonIndex?: number; SynchIcon?: number; FromUser?: string; ToUser?: string; SigText?: string; SigElementDefNumUser?: number | null; SigElementDefNumExtra?: number | null; SigElementDefNumMsg?: number | null };
   SigMessageList: { Items: Array<Schemas["SigMessage"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  SignalElementType: "User" | "Extra" | "Message";
   Site: { SiteNum?: number; Description?: string; Note?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; ProvNum?: number | null; PlaceService?: Schemas["PlaceOfService"] };
   SiteCreate: { Description: string; Note?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; ProvNum?: number | null; PlaceService?: Schemas["PlaceOfService"] };
   SiteList: { Items: Array<Schemas["Site"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -1495,12 +1502,12 @@ export interface Schemas {
   TimeCardMaintenanceCheckName: "ClockEventInFuture" | "DatesNoZeros" | "EmployeeMissingSupervisor" | "PreferenceTimeCardOvertimeFirstDayOfWeek" | "TablesWithClinicNumNegative" | "TimeCardRuleEmployeeNumInvalid";
   TimeCardMaintenanceCheckResult: { Check: Schemas["TimeCardMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; NumberFound: number; Log: string };
   TimeCardManaged: { EmployeeNum: number; FName: string; LName: string; PayrollID: string; Total: number | null; Rate1: number | null; Rate1Overtime: number | null; Rate2: number | null; Rate2Overtime: number | null; Rate3: number | null; Rate3Overtime: number | null; Pto: number | null; ProtectedLeave: number | null; Errors: Array<{ Date: string; Kind: "NoClockOut" | "SeveralDays" }>; Note: string };
-  TimeCardsManaged: { Items: Array<Schemas["TimeCardManaged"]> };
-  TimeClockStatus: "Home" | "Lunch" | "Break";
   TimeCardRule: { TimeCardRuleNum?: number; EmployeeNum?: number | null; OverHoursPerDay?: string; AfterTimeOfDay?: string; BeforeTimeOfDay?: string; IsOvertimeExempt?: boolean; MinClockInTime?: string; HasWeekendRate3?: boolean };
   TimeCardRuleCreate: { EmployeeNum?: number | null; OverHoursPerDay?: string; AfterTimeOfDay?: string; BeforeTimeOfDay?: string; IsOvertimeExempt?: boolean; MinClockInTime?: string; HasWeekendRate3?: boolean };
   TimeCardRuleUpdate: { EmployeeNum?: number | null; OverHoursPerDay?: string; AfterTimeOfDay?: string; BeforeTimeOfDay?: string; IsOvertimeExempt?: boolean; MinClockInTime?: string; HasWeekendRate3?: boolean };
   TimeCardRulesSaved: { Items: Array<Schemas["TimeCardRule"]> };
+  TimeCardsManaged: { Items: Array<Schemas["TimeCardManaged"]> };
+  TimeClockStatus: "Home" | "Lunch" | "Break";
   ToothChartDrawn: { Procedures: Array<{ ProcNum: number; ProcDate: string | null; CodeNum: number; ProcStatus: Schemas["ProcStatOfRow"]; ToothNum: string; ToothRange: string; Surf: string; IsLingualClassV: boolean; ProvNum: number | null; HideGraphics: boolean }>; ToothInitials: Array<Schemas["ToothInitial"]>; OrthoHardwares: Array<Schemas["OrthoHardware"]> };
   ToothInitial: { ToothInitialNum?: number; PatNum?: number | null; ToothNum?: string; InitialType?: Schemas["ToothInitialType"]; Movement?: number; DrawingSegment?: string; ColorDraw?: number; SecDateTEntry?: string | null; SecDateTEdit?: string | null; DrawText?: string };
   ToothInitialCreate: { PatNum: number | null; ToothNum: string; InitialType: Schemas["ToothInitialType"]; Movement?: number; DrawingSegment?: string; ColorDraw?: number; DrawText?: string };
@@ -1823,6 +1830,8 @@ export interface Operations {
   createReferral: { Body: Schemas["ReferralNew"]; Answer: Schemas["Referral"] };
   createRxPat: { Body: Schemas["RxPatNew"]; Answer: Schemas["RxPat"] };
   createSheets: { Body: { Sheets: Array<{ Sheet: Schemas["SheetUpdate"]; Fields: Array<Schemas["SheetFieldSave"]>; ToKiosk?: boolean }> }; Answer: { SheetNums: Array<number> } };
+  createSigButDef: { Body: Schemas["SigButDefCreate"]; Answer: Schemas["SigButDef"] };
+  createSigElementDef: { Body: Schemas["SigElementDefCreate"]; Answer: Schemas["SigElementDef"] };
   createSigMessage: { Body: Schemas["SigMessageCreate"]; Answer: Schemas["SigMessage"] };
   createSite: { Body: Schemas["SiteCreate"]; Answer: Schemas["Site"] };
   createStateAbbr: { Body: Schemas["StateAbbrCreate"]; Answer: Schemas["StateAbbr"] };
@@ -1950,6 +1959,8 @@ export interface Operations {
   deleteRxPat: { Path: { RxNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteSheet: { Path: { SheetNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteSheetDef: { Path: { SheetDefNum: number }; Answer: undefined };
+  deleteSigButDef: { Path: { SigButDefNum: number }; Answer: undefined };
+  deleteSigElementDef: { Path: { SigElementDefNum: number }; Answer: undefined };
   deleteSite: { Path: { SiteNum: number }; Answer: undefined };
   deleteStateAbbr: { Path: { StateAbbrNum: number }; Answer: undefined };
   deleteStatementDocument: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
@@ -2196,6 +2207,8 @@ export interface Operations {
   getSheet: { Path: { SheetNum: number }; Answer: Schemas["Sheet"] };
   getSheetDefWhole: { Path: { SheetDefNum: number }; Answer: Schemas["SheetDefWhole"] };
   getSheetWhole: { Path: { SheetNum: number }; Answer: Schemas["SheetWhole"] };
+  getSigButDef: { Path: { SigButDefNum: number }; Answer: Schemas["SigButDef"] };
+  getSigElementDef: { Path: { SigElementDefNum: number }; Answer: Schemas["SigElementDef"] };
   getSigMessage: { Path: { SigMessageNum: number }; Answer: Schemas["SigMessage"] };
   getSite: { Path: { SiteNum: number }; Answer: Schemas["Site"] };
   getStateAbbr: { Path: { StateAbbrNum: number }; Answer: Schemas["StateAbbr"] };
@@ -2510,6 +2523,8 @@ export interface Operations {
   repairRecallTriggersWithBadCode: { Body: { Mode: "Check" | "Fix" }; Answer: { TriggersFound: number; TriggersDeleted: number } };
   repairRecallsWithMissingType: { Body: { Mode: "Check" | "Fix" }; Answer: { RecallsFound: number; RecallTypesAdded: number } };
   repairSupplyStock: { Answer: Schemas["SupplyStockRepaired"] };
+  reorderSigButDefs: { Body: { Items: Array<{ SigButDefNum: number; ButtonIndex: number }> }; Answer: undefined };
+  reorderSigElementDefs: { Body: { Items: Array<{ SigElementDefNum: number; ItemOrder: number }> }; Answer: undefined };
   replaceAppointmentTypes: { Body: Schemas["AppointmentTypeWholeListUpdate"]; Answer: Schemas["AppointmentTypeWholeList"] };
   replaceCodeGroups: { Body: Schemas["CodeGroupWholeListUpdate"]; Answer: Schemas["CodeGroupWholeList"] };
   replaceDiseaseDefs: { Body: Schemas["DiseaseDefWholeListUpdate"]; Answer: Schemas["DiseaseDefWholeList"] };
@@ -2787,6 +2802,8 @@ export interface Operations {
   updateRxPat: { Path: { RxNum: number }; Body: Schemas["RxPatUpdate"]; Answer: Schemas["RxPat"] };
   updateSchedulingRelease: { Path: { ReleaseNum: number }; Body: Schemas["SchedulingReleaseUpdate"]; Answer: Schemas["SchedulingRelease"] };
   updateSettingValues: { Query: { Part: Schemas["SystemSettingsPart"] }; Body: Schemas["SystemSettingValuesUpdate"]; Answer: Schemas["SystemSettingValues"] };
+  updateSigButDef: { Path: { SigButDefNum: number }; Body: Schemas["SigButDefUpdate"]; Answer: Schemas["SigButDef"] };
+  updateSigElementDef: { Path: { SigElementDefNum: number }; Body: Schemas["SigElementDefUpdate"]; Answer: Schemas["SigElementDef"] };
   updateSite: { Path: { SiteNum: number }; Body: Schemas["SiteUpdate"]; Answer: Schemas["Site"] };
   updateStateAbbr: { Path: { StateAbbrNum: number }; Body: Schemas["StateAbbrUpdate"]; Answer: Schemas["StateAbbr"] };
   updateStatement: { Path: { StatementNum: number }; Body: Schemas["StatementChange"]; Answer: Schemas["Statement"] };
@@ -2984,6 +3001,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createReferral: ["POST", "/referrals"],
   createRxPat: ["POST", "/rxpats"],
   createSheets: ["POST", "/sheets/SaveNew"],
+  createSigButDef: ["POST", "/sigbutdefs"],
+  createSigElementDef: ["POST", "/sigelementdefs"],
   createSigMessage: ["POST", "/sigmessages"],
   createSite: ["POST", "/sites"],
   createStateAbbr: ["POST", "/stateabbrs"],
@@ -3111,6 +3130,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteRxPat: ["DELETE", "/rxpats/{RxNum}"],
   deleteSheet: ["DELETE", "/sheets/{SheetNum}"],
   deleteSheetDef: ["DELETE", "/sheetdefs/{SheetDefNum}"],
+  deleteSigButDef: ["DELETE", "/sigbutdefs/{SigButDefNum}"],
+  deleteSigElementDef: ["DELETE", "/sigelementdefs/{SigElementDefNum}"],
   deleteSite: ["DELETE", "/sites/{SiteNum}"],
   deleteStateAbbr: ["DELETE", "/stateabbrs/{StateAbbrNum}"],
   deleteStatementDocument: ["POST", "/statements/{StatementNum}/DeleteDocument"],
@@ -3357,6 +3378,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getSheet: ["GET", "/sheets/{SheetNum}"],
   getSheetDefWhole: ["GET", "/sheetdefs/{SheetDefNum}/Whole"],
   getSheetWhole: ["GET", "/sheets/{SheetNum}/Whole"],
+  getSigButDef: ["GET", "/sigbutdefs/{SigButDefNum}"],
+  getSigElementDef: ["GET", "/sigelementdefs/{SigElementDefNum}"],
   getSigMessage: ["GET", "/sigmessages/{SigMessageNum}"],
   getSite: ["GET", "/sites/{SiteNum}"],
   getStateAbbr: ["GET", "/stateabbrs/{StateAbbrNum}"],
@@ -3671,6 +3694,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   repairRecallTriggersWithBadCode: ["POST", "/recalltypes/RepairTriggers"],
   repairRecallsWithMissingType: ["POST", "/recalltypes/RepairMissing"],
   repairSupplyStock: ["POST", "/supplies/RepairStock"],
+  reorderSigButDefs: ["POST", "/sigbutdefs/Reorder"],
+  reorderSigElementDefs: ["POST", "/sigelementdefs/Reorder"],
   replaceAppointmentTypes: ["PUT", "/appointmenttypes"],
   replaceCodeGroups: ["PUT", "/codegroups"],
   replaceDiseaseDefs: ["PUT", "/diseasedefs"],
@@ -3948,6 +3973,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateRxPat: ["PUT", "/rxpats/{RxNum}"],
   updateSchedulingRelease: ["PUT", "/scheduling/releases/{ReleaseNum}"],
   updateSettingValues: ["PUT", "/settings/values"],
+  updateSigButDef: ["PUT", "/sigbutdefs/{SigButDefNum}"],
+  updateSigElementDef: ["PUT", "/sigelementdefs/{SigElementDefNum}"],
   updateSite: ["PUT", "/sites/{SiteNum}"],
   updateStateAbbr: ["PUT", "/stateabbrs/{StateAbbrNum}"],
   updateStatement: ["PUT", "/statements/{StatementNum}"],
