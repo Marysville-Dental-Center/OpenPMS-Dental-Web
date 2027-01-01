@@ -3,7 +3,7 @@
 
 use axum::{
     http::{StatusCode, Uri, header},
-    response::{IntoResponse, Response},
+    response::{Html, IntoResponse, Response},
 };
 #[cfg(feature = "trial")]
 use std::{
@@ -15,6 +15,16 @@ use std::{
 type Files = &'static [(&'static str, &'static [u8])];
 
 static FILES: Files = include!(concat!(env!("OUT_DIR"), "/page_files.rs"));
+
+/// Where the empty page for the pictures of an e-mail is. `guard.rs` has its headers.
+pub const FRAME: &str = "/message-frame";
+
+const FRAME_PAGE: &str = "<!doctype html><html lang=\"en\"><title>E-mail</title>";
+
+/// The empty page that the page puts a formatted e-mail into once somebody has pressed Show Images. It is the same for everybody and has nothing of the message.
+pub async fn frame() -> Html<&'static str> {
+    Html(FRAME_PAGE)
+}
 
 /// A file of the page, or the page itself for every address that the page knows and the server doesn't.
 pub async fn serve(uri: Uri) -> Response {

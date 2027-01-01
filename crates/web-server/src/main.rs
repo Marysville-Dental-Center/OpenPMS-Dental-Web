@@ -119,6 +119,7 @@ fn routes(app: &Arc<App>, more: Router) -> Router {
         .merge(hl7::routes())
         .merge(copies::routes())
         .route("/api/{*path}", any(pass_on::pass_on))
+        .route(page::FRAME, get(page::frame))
         .fallback_service(get(page::serve))
         .with_state(Arc::clone(app))
         .merge(more)

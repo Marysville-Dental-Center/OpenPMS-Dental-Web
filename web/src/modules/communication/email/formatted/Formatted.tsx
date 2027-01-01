@@ -6,6 +6,9 @@
 //    `allow-same-origin` is there only so that this page can put the elements in, one by one. It gives the message nothing, as nothing of it runs.
 // 2. By build.ts, which makes each element anew and only of what it names.
 //
+// Show Images also fetches the pictures that are on the web. They alone need a frame with an address, as the page's policy allows none: the web
+// server's empty page, whose policy knows pictures and nothing else (away.ts). Until somebody presses it that frame isn't there.
+//
 // See docs/pages/email-compose.md, "A formatted message".
 import { useEffect, useRef, useState } from "react";
 import { ask } from "../../../../api/client";
@@ -13,6 +16,7 @@ import type { Schemas } from "../../../../api/types";
 import { Button } from "../../../../ui/Button";
 import { useAsk } from "../../../../ui/Dialog";
 import styles from "../email.module.css";
+import { askedAt, closeFrame, frameAddress, policyFor } from "./away";
 import { type Built, build, type Picture } from "./build";
 import { readMarkup } from "./markup";
 import type { Inside } from "./mime";
@@ -49,9 +53,13 @@ export function Formatted({
   const pictures = useRef<Picture[]>([]);
   const links = useRef<Built["links"]>(new Map());
   const addresses = useRef(new Map<string, string>());
-  const [count, setCount] = useState({ inside: 0, web: 0, isCut: false });
+  const [count, setCount] = useState({ inside: 0, web: 0, asked: 0, isCut: false });
   const [shown, setShown] = useState<"no" | "fetching" | "yes">("no");
   const [missing, setMissing] = useState(0);
+  const isPressed = useRef(false);
+  /** The rule of the frame that fetches the pictures on the web. Null: the closed frame, which fetches none. */
+  const [policy, setPolicy] = useState<string | null>(null);
+  const [isAway, setAway] = useState(false);
 
   const measure = () => {
     const { current: one } = frame;
@@ -81,21 +89,25 @@ export function Formatted({
     // Whoever came by the keyboard goes on from here.
     link.focus({ preventScroll: true });
   };
+  const onTheWeb = () =>
+    pictures.current.flatMap(({ kind, source }) => (kind === "web" ? (askedAt(source) ?? []) : []));
   const put = (doc: Document) => {
     const markup = readMarkup(html);
     const built = build(doc, markup);
     pictures.current = built.pictures;
     links.current = built.links;
     const of = (kind: Picture["kind"]) => pictures.current.filter((one) => one.kind === kind).length;
-    setCount({ inside: of("inside"), web: of("web"), isCut: markup.isCut });
+    setCount({ inside: of("inside"), web: of("web"), asked: onTheWeb().length, isCut: markup.isCut });
     setMissing(0);
-    if (own) void show();
+    if (own || isPressed.current) void show();
     measure();
   };
   const fill = () => {
     const doc = frame.current?.contentDocument;
     // Some browsers give the frame another empty document once it has loaded.
     if (!doc?.body || filled.current === doc) return;
+    // Before it has loaded, the frame for the web has another empty document, without its rules.
+    if (policy !== null && !closeFrame(doc, policy)) return;
     filled.current = doc;
     put(doc);
     const press = (event: Event) => {
@@ -124,7 +136,7 @@ export function Formatted({
     shownHtml.current = html;
     if (filled.current) put(filled.current);
   }, [html]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a frame is filled once
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each frame is filled once
   useEffect(() => {
     fill();
     let width = 0;
@@ -135,17 +147,31 @@ export function Formatted({
       measure();
     });
     if (frame.current) sizes.observe(frame.current);
+    const { current: made } = addresses;
     return () => {
       sizes.disconnect();
-      for (const address of addresses.current.values()) URL.revokeObjectURL(address);
+      for (const address of made.values()) URL.revokeObjectURL(address);
+      made.clear();
     };
-  }, []);
+  }, [policy]);
 
   const show = async () => {
     setShown("fetching");
     const { current: all } = pictures;
+    // In the frame for the web a picture shows only by an address that the frame itself has made.
+    const maker = (policy !== null && (filled.current?.defaultView as (Window & typeof globalThis) | null)) || window;
     const read = async (EmailAttachNum: number) => (await ask("getEmailAttachFile", { Path: { EmailAttachNum } })).data;
     let without = 0;
+    for (const { element, kind, source } of all) {
+      if (kind === "web") {
+        const to = policy === null ? null : askedAt(source);
+        if (!to) continue;
+        element.addEventListener("load", measure);
+        element.addEventListener("error", () => setMissing((before) => before + 1));
+        element.referrerPolicy = "no-referrer";
+        element.src = to.href;
+      }
+    }
     for (const { element, kind, source } of all) {
       if (kind === "web" || (kind === "folder" && !own)) continue;
       const file = addresses.current.has(source)
@@ -153,7 +179,7 @@ export function Formatted({
         : await (kind === "folder" && own ? own(source) : pictureOf(source, inside, files, read)).catch(() => null);
       // Another text may stand there by now.
       if (!frame.current || pictures.current !== all) return;
-      if (file) addresses.current.set(source, URL.createObjectURL(file));
+      if (file) addresses.current.set(source, maker.URL.createObjectURL(new maker.Blob([file], { type: file.type })));
       const address = addresses.current.get(source);
       if (!address) {
         without++;
@@ -162,27 +188,62 @@ export function Formatted({
       element.addEventListener("load", measure);
       element.src = address;
     }
-    setMissing(without);
+    setMissing((before) => before + without);
     setShown("yes");
   };
+  const press = () => {
+    isPressed.current = true;
+    const web = onTheWeb();
+    if (web.length === 0) return void show();
+    setShown("fetching");
+    setPolicy(policyFor(web));
+  };
+  const loaded = () => {
+    fill();
+    if (policy === null || filled.current === frame.current?.contentDocument) return;
+    // The web server didn't give its empty page. Then the closed frame shows what came inside.
+    setAway(true);
+    setPolicy(null);
+  };
+  const refused = count.web - count.asked;
 
   return (
     <div className={styles.part}>
-      {!own && count.inside > 0 && shown !== "yes" && (
-        <div>
-          <Button icon="imaging" busy={shown === "fetching"} onPress={() => void show()}>
+      {!own && count.inside + count.asked > 0 && shown !== "yes" && (
+        <div className={styles.row}>
+          <Button icon="imaging" busy={shown === "fetching"} onPress={press}>
             Show Images
           </Button>
+          {count.asked > 0 && (
+            <p className={`${styles.quiet} ${styles.rest}`}>
+              {`It also fetches ${many(count.asked, "picture")} from the web. Whoever sent the message then learns that it was opened, when, and from which internet address.`}
+            </p>
+          )}
         </div>
       )}
       {missing > 0 && <p className={styles.quiet}>{`${many(missing, "picture")} can't be shown.`}</p>}
-      {count.web > 0 && (
+      {own && count.web > 0 && (
         <p className={styles.quiet}>
-          {`${many(count.web, "picture")} on the web ${count.web === 1 ? "isn't" : "aren't"} fetched${own ? " here. Whoever gets the message may see more." : ": whoever sent the message would learn when and where it was opened."}`}
+          {`${many(count.web, "picture")} on the web ${count.web === 1 ? "isn't" : "aren't"} fetched here. Whoever gets the message may see more.`}
         </p>
       )}
+      {!own && refused > 0 && (
+        <p className={styles.quiet}>
+          {`${many(refused, "picture")} on the web ${refused === 1 ? "isn't" : "aren't"} fetched: only those at a public address with https are.`}
+        </p>
+      )}
+      {isAway && <p className={styles.quiet}>The pictures on the web can't be fetched now.</p>}
       {count.isCut && <p className={styles.quiet}>The message is too long to show it all. Its text is whole.</p>}
-      <iframe ref={frame} className={styles.came} title={title} sandbox={sandbox} onLoad={fill} />
+      <iframe
+        key={policy === null ? "closed" : "web"}
+        ref={frame}
+        className={styles.came}
+        title={title}
+        sandbox={sandbox}
+        onLoad={loaded}
+        // `credentialless`: none of the browser's cookies go along. React knows it, and its types do not yet.
+        {...(policy !== null && { src: frameAddress, credentialless: true })}
+      />
     </div>
   );
 }

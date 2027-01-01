@@ -14,6 +14,7 @@ the start. Both sides are built against this page. Why it is so: [design.md](des
 | `/api/v1/...` | Passed on to the API, if the operation is on the list and the person is signed in. Path, query, body and answer are the API's |
 | `/assets/...`, other names with a dot | Files of the page |
 | `/healthz` | Is it running |
+| `/message-frame` | An empty page for the pictures that a formatted e-mail has on the web, with [a policy of its own](design.md#15-security). `GET` at just this address; nothing else has that policy |
 | Everything else | The page. Its addresses ([ui.md](ui.md)) are its own matter |
 
 **The list of operations** is `web/src/api/operations.txt`, one `operationId` in each line, in any place. Whoever needs a new one adds the line and runs `tools/api_types.py`,

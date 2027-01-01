@@ -2,7 +2,7 @@
 //! Who may ask: the cookie, the tab's own session, and the proof that a request comes from our page. And the headers of every answer.
 
 use crate::{
-    App, log,
+    App, log, page,
     refusal::Refusal,
     sessions::{Session, random},
 };
@@ -35,6 +35,19 @@ const ALWAYS: [(&str, &str); 7] = [
     ("permissions-policy", "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()"),
 ];
 
+/// What the empty page for the pictures of an e-mail (`page::FRAME`) has in place of these: pictures may come from the web, and our own page may frame it.
+/// Nothing else is allowed there, and no script at all.
+const FRAME: [(&str, &str); 5] = [
+    (
+        "content-security-policy",
+        "default-src 'none'; img-src https: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-same-origin",
+    ),
+    ("x-frame-options", "SAMEORIGIN"),
+    ("x-dns-prefetch-control", "off"),
+    ("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()"),
+    ("cache-control", "no-store"),
+];
+
 /// What the log says of a request, set by whoever answers it.
 #[derive(Clone)]
 pub struct Done {
@@ -50,6 +63,7 @@ pub async fn around(State(app): State<Arc<App>>, mut request: Request, next: Nex
     let method = request.method().clone();
     let path = request.uri().path().to_owned();
     let data = path.starts_with("/app/") || path.starts_with("/api/");
+    let frame = method == Method::GET && path == page::FRAME && request.uri().query().is_none();
     // HTTP/2 has the name in the address. From here on it stands in one place.
     if let Some(host) = request.uri().authority().and_then(|name| HeaderValue::from_str(name.as_str()).ok()) {
         request.headers_mut().insert(header::HOST, host);
@@ -69,6 +83,11 @@ pub async fn around(State(app): State<Arc<App>>, mut request: Request, next: Nex
     let headers = answer.headers_mut();
     for (name, value) in ALWAYS {
         headers.insert(name, HeaderValue::from_static(value));
+    }
+    if frame && known {
+        for (name, value) in FRAME {
+            headers.insert(name, HeaderValue::from_static(value));
+        }
     }
     if app.is_https {
         // A month: long enough to matter, short enough to get out of a mistake with the certificate.

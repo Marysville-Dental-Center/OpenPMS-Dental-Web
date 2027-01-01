@@ -1262,13 +1262,18 @@ test("Refresh reads a received one again from what came, and says when that isn'
   expect(screen.queryByRole("menuitem", { name: "Refresh" })).toBeNull();
 });
 
+let pageOfFrame = "E-mail";
 /** A frame has no document in the tests' browser. */
 function giveFrames() {
   const inside = new WeakMap<Element, Document>();
   Object.defineProperty(HTMLIFrameElement.prototype, "contentDocument", {
     configurable: true,
     get(this: HTMLIFrameElement) {
-      const doc = inside.get(this) ?? document.implementation.createHTMLDocument("");
+      const before = inside.get(this);
+      if (before) return before;
+      const doc = document.implementation.createHTMLDocument("");
+      // One with an address is the web server's empty page.
+      if (this.hasAttribute("src")) doc.title = pageOfFrame;
       inside.set(this, doc);
       return doc;
     },
@@ -1291,7 +1296,7 @@ test("a formatted message shows its look at once, in a closed frame, or its text
       "--a",
       "Content-Type: text/html",
       "",
-      "<script>1</script><p>Hello <b>there</b></p><img src='cid:one'><img src='cid:two'><img src='https://out.example/p'><a href='https://out.example/in'>Go</a>",
+      "<script>1</script><p>Hello <b>there</b></p><img src='cid:one'><img src='cid:two'><a href='https://out.example/in'>Go</a>",
       "--a",
       "Content-Type: image/png; name=one.png",
       "Content-ID: <one>",
@@ -1315,10 +1320,12 @@ test("a formatted message shows its look at once, in a closed frame, or its text
   expect(frameOf().getAttribute("sandbox")).toBe("allow-same-origin");
   expect(frameOf().getAttribute("srcdoc") ?? frameOf().getAttribute("src")).toBeNull();
   expect(inside.querySelectorAll("script, [src], [href], [target]").length).toBe(0);
-  screen.getByText(/^1 picture on the web isn't fetched/);
+  expect(screen.queryByText(/on the web|from the web/)).toBeNull();
   press("Show Images");
   await screen.findByText("1 picture can't be shown.");
-  expect(Array.from(inside.querySelectorAll("img"), (one) => one.getAttribute("src"))).toEqual(["blob:x", null, null]);
+  expect(Array.from(inside.querySelectorAll("img"), (one) => one.getAttribute("src"))).toEqual(["blob:x", null]);
+  // None is on the web, so the frame stays the closed one.
+  expect(frameOf().hasAttribute("src")).toBe(false);
   expect(address).toHaveBeenCalledTimes(1);
   // A link says where it leads, and is opened apart and only then.
   const go = () => act(() => inside.querySelector("a")?.click());
@@ -1352,6 +1359,70 @@ test("a formatted message shows its look at once, in a closed frame, or its text
   await open({ EmailMessageNum: 801 });
   await waitFor(() => expect(frameOf()).toBeTruthy());
   opened.mockRestore();
+  address.mockRestore();
+});
+
+test("the pictures on the web are fetched after Show Images alone, in a frame that knows only them", async () => {
+  giveFrames();
+  const address = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+  const logo = btoa("\x89PNG\r\n\x1a\n");
+  const html = `<p>News</p><img src='data:image/png;base64,${logo}'><img src='https://out.example/p?ann'><img src='//cdn.example/q' srcset='https://else.example/2x 2x'><img src='http://out.example/r'><img src='https://10.0.0.1/s'>`;
+  row = {
+    ...sent,
+    SentOrReceived: "Read",
+    FromAddress: "news@example.com",
+    BodyText: "News",
+    RawEmailIn: `Content-Type: text/html\n\n${html}`,
+  };
+  const come = async () => {
+    await open({ EmailMessageNum: 801 });
+    await waitFor(() => expect(frameOf().contentDocument?.body.innerHTML).toContain("<p>News</p>"));
+    return frameOf();
+  };
+  const sources = (frame: HTMLIFrameElement) =>
+    Array.from(frame.contentDocument?.querySelectorAll("img") ?? [], (one) => one.getAttribute("src"));
+
+  const closed = await come();
+  expect([closed.hasAttribute("src"), ...sources(closed)]).toEqual([false, null, null, null, null, null]);
+  screen.getByText(
+    /^It also fetches 2 pictures from the web\. Whoever sent the message then learns that it was opened/,
+  );
+  screen.getByText(/^2 pictures on the web aren't fetched/);
+  press("Show Images");
+  await waitFor(() => expect(frameOf()).not.toBe(closed));
+  const frame = frameOf();
+  expect(["src", "sandbox", "credentialless"].map((name) => frame.getAttribute(name))).toEqual([
+    "/message-frame",
+    "allow-same-origin",
+    "",
+  ]);
+  fireEvent.load(frame);
+  await waitFor(() =>
+    expect(sources(frame)).toEqual(["blob:x", "https://out.example/p?ann", "https://cdn.example/q", null, null]),
+  );
+  await waitFor(() => expect(screen.queryByRole("button", { name: /^Show Images/ })).toBeNull());
+  expect(frame.contentDocument?.querySelector("[srcset], [href]")).toBeNull();
+  expect(frame.contentDocument?.head.querySelector("meta")?.content).toBe(
+    "default-src 'none'; img-src blob: https://out.example https://cdn.example; base-uri 'none'; form-action 'none'",
+  );
+  // One that doesn't come.
+  const last = frame.contentDocument?.querySelectorAll("img")[2] as HTMLImageElement;
+  act(() => void last.dispatchEvent(new Event("error")));
+  await screen.findByText("1 picture can't be shown.");
+
+  // It holds for this opening alone.
+  cleanup();
+  const again = await come();
+  expect([again.hasAttribute("src"), ...sources(again)]).toEqual([false, null, null, null, null, null]);
+  // And where the web server has no such page, the closed frame stays, with what came inside.
+  pageOfFrame = "Another page";
+  press("Show Images");
+  await waitFor(() => expect(frameOf()).not.toBe(again));
+  fireEvent.load(frameOf());
+  pageOfFrame = "E-mail";
+  await screen.findByText("The pictures on the web can't be fetched now.");
+  await waitFor(() => expect(sources(frameOf())).toEqual(["blob:x", null, null, null, null]));
+  expect(frameOf().hasAttribute("src")).toBe(false);
   address.mockRestore();
 });
 

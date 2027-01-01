@@ -5,17 +5,32 @@ import { readFileSync } from "node:fs";
 
 const source = new URL("../../crates/web-server/src/guard.rs", import.meta.url);
 
-export function headersOfServer() {
+function headersIn(...lists) {
   const text = readFileSync(source, "utf8");
   const policy = /const POLICY: &str = "((?:[^"\\]|\\[\s\S])*)"/.exec(text)?.[1].replace(/\\\r?\n\s*/g, "");
-  const always = /const ALWAYS[^=]*= \[([\s\S]*?)\n\];/.exec(text)?.[1] ?? "";
-  const headers = [...always.matchAll(/\("([\w-]+)", (?:"([^"]*)"|POLICY)\)/g)].map(([, name, value]) => [
-    name,
-    value ?? policy,
-  ]);
-  if (!policy || headers.length < 5)
+  const listed = (name) => {
+    const list = new RegExp(`const ${name}:[^=]*= \\[([\\s\\S]*?)\\n\\];`).exec(text)?.[1] ?? "";
+    return [...list.matchAll(/\(\s*"([\w-]+)",\s*(?:"([^"]*)"|POLICY),?\s*\)/g)].map(([, name, value]) => [
+      name,
+      value ?? policy,
+    ]);
+  };
+  const all = lists.map(listed);
+  if (!policy || all.some((one) => one.length < 5))
     throw new Error("The headers of the web server aren't where they were: crates/web-server/src/guard.rs");
-  return Object.fromEntries(headers);
+  return Object.fromEntries(all.flat());
+}
+
+export const headersOfServer = () => headersIn("ALWAYS");
+
+/** The empty page for the pictures that an e-mail has on the web: it has some headers of its own. */
+export function frameOfServer() {
+  const text = readFileSync(new URL("page.rs", source), "utf8");
+  const [address, page] = ["FRAME", "FRAME_PAGE"].map(
+    (name) => new RegExp(`const ${name}: &str = ("(?:[^"\\\\]|\\\\.)*");`).exec(text)?.[1],
+  );
+  if (!address || !page) throw new Error("The page for the pictures of an e-mail isn't where it was: page.rs");
+  return { address: JSON.parse(address), page: JSON.parse(page), headers: headersIn("ALWAYS", "FRAME") };
 }
 
 /**

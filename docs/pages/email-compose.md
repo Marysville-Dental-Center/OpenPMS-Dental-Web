@@ -109,7 +109,7 @@ State, From, To, CC, BCC, the patient, who sent it, the text and the attachments
 | **Reply All**, behind "…" | The same and whoever else stood in To; CC as it was. Each once, and oneself not. Without anybody else the entry says so | |
 | **Forward**, behind "…" | Empty | The attachments, but not the signature of a signed message (`smime.p7s`). Each can be removed |
 
-- **A formatted one shows its look at once**, in [a closed frame](#a-formatted-message) and without its pictures. What is formatted of a received message stands only in the message as it came, so that is read as the panel
+- **A formatted one shows its look at once**, in [a closed frame](#a-formatted-message) and without its pictures; **Show Images** stands above it when there are some. What is formatted of a received message stands only in the message as it came, so that is read as the panel
   opens; "Reading the message" stands there until then. Where nothing is formatted the text shows, and where the message as it came can't be read the text too, with the reason.
 - **Show the text only** shows its words alone, read letter by letter: no link can be pressed, and where one leads stands behind its words. **Show as it came** goes back. The choice holds for the next messages until one signs
   out, and is stored nowhere. Answers and what is sent on always begin with the text; of a message that has only a formatted part, with the words in it.
@@ -130,7 +130,7 @@ It comes from outsiders, so it is treated as hostile: as if each one were writte
 
 - It stands in a frame with a `sandbox` that gives it no scripts, no forms, no downloads, and no way to lead this page elsewhere. It allows one thing, for this page's sake: `allow-same-origin`, so that the page
   can put the elements in and measure them. Without scripts the message itself can't use it.
-- The frame has no address, so the web server's `Content-Security-Policy` for the page holds in it as well: no picture, style or font from anywhere else, no script, and no text taken as markup
+- The frame has no address (but for pictures on the web, below), so the web server's `Content-Security-Policy` for the page holds in it as well: no picture, style or font from anywhere else, no script, and no text taken as markup
   (`require-trusted-types-for`).
 
 **Then the page's** (`email/formatted/markup.ts`, `build.ts`):
@@ -144,14 +144,24 @@ It comes from outsiders, so it is treated as hostile: as if each one were writte
 | | What happens |
 |---|---|
 | **Pictures that came inside** | Nothing until **Show Images**, as in the Windows app. Then only what begins as a PNG, JPEG, GIF or BMP, whatever it is called |
-| **Pictures on the web** | Never fetched: whoever sent the message would learn when and where it was opened. The panel says how many there are |
+| **Pictures on the web** | Nothing until **Show Images** either, which fetches both kinds. Beside the button stands how many there are, and that whoever sent the message then learns that it was opened, when, and from which internet address. It holds for this opening of the message alone |
 | **A link** | Only to the web, to mail or to a telephone. The panel first says the whole address and asks, then it opens in a tab of its own, which learns nothing of this page. Where the words of a link name another place than it leads to, "[leads to …]" stands behind them |
 | **The middle button, Ctrl or Shift with a click** | They ask as well |
 | **By keyboard** | Enter at a link asks. Tab goes into the frame and from link to link, Shift+Tab comes out again. After the question one is at the link again, and Esc closes the panel |
 | **A very long one** | Ends after 20,000 elements, and the panel says so. Its text is whole. 2 MB of pure markup took half a second to show, 2 MB with pictures nothing that one would notice |
 | **One that came encrypted** and was opened (`ReceivedDirect`) | Its look can't be read: what the API keeps as it came is encrypted still. The text shows. When it had no plain text there is none ([E2](../parity.md#operations-that-are-missing)) |
 
-`build.test.ts` tries the usual ways around such a wall one by one. `npm run look` opens one in a browser under the web server's policy, and finds a fault if anything ran, was fetched or moved the frame.
+**How the pictures on the web are fetched** (`email/formatted/away.ts`). Show Images puts the message, made by the same rules, into another frame: the web server's empty page `/message-frame`, which allows pictures, no script and nothing
+else ([design.md](../design.md#15-security)).
+
+- **Asked for** are pictures with https at a public name. An address of numbers, another port, a name or password in the address, a name that leads somewhere within a building (`localhost`, `.local`, `.lan`, `.internal` and the
+  like), and the practice's own names, which are that of the web server and all beside it, are not. The panel says how many are left out.
+- **The frame gets a second policy** before the message goes in. It names just the places of these pictures, so one that leads on to another place stays empty.
+- **No cookie of the browser goes along** (`credentialless`), and the sender isn't told which page asked. One that such a picture sets goes to the pictures after it in this frame, and never among the browser's own. A browser that doesn't know `credentialless` follows its own rules for cookies of others.
+- **Nothing notes that it was pressed**, and closing the message removes the frame. The browser may keep such a picture as it keeps others, when its sender allows that, and then shows it without asking again.
+- Where the web server doesn't give the empty page, the closed frame stays, with the pictures that came inside, and the panel says so.
+
+`build.test.tsx` tries the usual ways around such a wall one by one. `npm run look` opens one in a browser under the web server's policy, and finds a fault if anything ran, was fetched or moved the frame.
 
 **What the practice itself has written** stands in the same frame, with the pictures of its folder at once. A received message names none of them: a name alone is no picture there.
 
@@ -194,7 +204,6 @@ sent on goes encrypted only as a Direct message.
 | | Why |
 |---|---|
 | Cut, Copy, Paste and Undo as buttons of the editor | The browser has them, by its keys and at the right button |
-| Pictures on the web in a formatted message, when one asks for them | The web server's policy for the page allows none. It would need an empty page of its own for the frame, with a policy of its own |
 | Show in, for a plain draft | Until it is sent it can be hidden in the Windows app only |
 | A mount as an attachment | [E1](../parity.md#operations-that-are-missing) |
 | Templates and autographs: making and changing them | They belong to Setup |

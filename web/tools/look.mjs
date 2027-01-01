@@ -20,7 +20,7 @@ import { request as ask, createServer as createHttp } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, createServer } from "vite";
-import { headersOfServer } from "../dev/headers.mjs";
+import { frameOfServer, headersOfServer } from "../dev/headers.mjs";
 import { collect } from "../dev/world.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -100,6 +100,7 @@ async function serveBuilt() {
   const outDir = normalize(mkdtempSync(`${root}node_modules/look-built-`));
   await build({ root, logLevel: "error", build: { outDir, emptyOutDir: true } });
   const headers = headersOfServer();
+  const frame = frameOfServer();
   const isFile = (path) => {
     try {
       return statSync(path).isFile();
@@ -118,6 +119,11 @@ async function serveBuilt() {
       passed.on("error", () => answer.destroy());
       answer.on("close", () => passed.destroy());
       request.pipe(passed);
+      return;
+    }
+    if (request.url === frame.address) {
+      answer.writeHead(200, { ...frame.headers, "content-type": kinds[".html"] });
+      answer.end(frame.page);
       return;
     }
     const wanted = join(outDir, normalize(decodeURIComponent(pathname)));
@@ -147,6 +153,8 @@ const browser = spawn(
     `--remote-debugging-port=${port + 2}`,
     `--user-data-dir=${folder}`,
     "--no-first-run",
+    // Nothing goes out to the web, also not by a page that would like to.
+    "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
     "--force-device-scale-factor=1",
     // The tooth chart needs WebGL2, which a browser without a graphics card draws by itself only when it is told to.
     "--use-angle=swiftshader",

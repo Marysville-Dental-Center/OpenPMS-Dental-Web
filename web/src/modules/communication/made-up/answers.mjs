@@ -44,6 +44,7 @@ const newsletter = [
   click("dialog button", "Replace"),
   `[...(document.querySelector("aside iframe")?.contentDocument.images ?? [])].some((one) => one.naturalWidth === 120)`,
 ];
+const onlyFromHere = `[...performance.getEntriesByType("resource"), ...document.querySelector("aside iframe").contentWindow.performance.getEntriesByType("resource")].every(({ name }) => name.startsWith(location.origin) || name.startsWith("blob:"))`;
 export const opened = [
   {
     name: "The text of an e-mail that came",
@@ -51,22 +52,34 @@ export const opened = [
     steps: [...received, click("aside button", "Show the text only")],
   },
   {
+    name: "A formatted e-mail with pictures on the web, before Show Images",
+    address: "/patients/912/communication",
+    steps: [
+      ...received,
+      `document.querySelector("aside")?.textContent.includes("It also fetches 1 picture from the web")`,
+    ],
+  },
+  {
     name: "A formatted e-mail as it came",
     address: "/patients/912/communication",
     steps: [
       ...received,
       `document.querySelector("aside iframe")?.contentDocument.body.textContent.includes("Hello from Ines")`,
+      `document.querySelector("aside iframe").contentDocument.URL === "about:blank" && ${onlyFromHere}`,
       click("aside button", "Show Images"),
-      `document.querySelector("aside iframe").contentDocument.images[0].naturalWidth === 120`,
-      // Nothing of it ran, nothing was fetched from elsewhere, and its frame is where it was.
+      `document.querySelector("aside iframe")?.contentDocument.images[0]?.naturalWidth === 120`,
+      // Nothing of it ran, its frame is where it was, and but for the picture on the web nothing was fetched from elsewhere.
       `(() => {
         const { contentDocument: inside, contentWindow: frame } = document.querySelector("aside iframe");
         const fetched = [...performance.getEntriesByType("resource"), ...frame.performance.getEntriesByType("resource")];
         return (
           document.title !== "taken" &&
-          inside.URL === "about:blank" &&
+          inside.URL === location.origin + "/message-frame" &&
           !inside.querySelector("script, form, input, [onerror], [href], [action], [target]") &&
-          fetched.every(({ name }) => name.startsWith(location.origin) || name.startsWith("blob:"))
+          fetched.every(
+            ({ name }) =>
+              name.startsWith(location.origin) || name.startsWith("blob:") || name === "https://news.example/seen.png",
+          )
         );
       })()`,
     ],

@@ -20,6 +20,11 @@
   flex: 1;
 }
 
+/** Beside a button as long as there is room for some words. */
+.rest {
+  flex: 1 1 14rem;
+}
+
 .line {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

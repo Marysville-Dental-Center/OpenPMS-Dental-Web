@@ -650,7 +650,7 @@ measurement confirms or corrects them.
 
 | Threat | What stands against it |
 |---|---|
-| A foreign script in the page | Content Security Policy without any foreign source, no inline script, Trusted Types; React writes text, never HTML; formatted e-mail is shown in a closed frame without scripts and without loading outside pictures |
+| A foreign script in the page | Content Security Policy without any foreign source, no inline script, Trusted Types; React writes text, never HTML; formatted e-mail is shown in a closed frame without scripts. Its pictures on the web load only after **Show Images**, in a frame of their own (below) |
 | A stolen cookie | `HttpOnly`, `Secure`, `__Host-`; short idle time; a list of one's open sessions with **Sign out** (`listAuthSessions`, `revokeAuthSession`) |
 | A forged request from another site | [Section 3.4](#34-forged-requests); the page can't be framed by others |
 | Guessing passwords | One count for both apps, in the API; slower answers per address |
@@ -671,7 +671,17 @@ frame-ancestors 'none'; trusted-types filter-worker read-xml; require-trusted-ty
 Beside it `Permissions-Policy` names what of the computer the page may ask for: the camera for photos and the microphone for dictation, each for our own page alone and only after the person has
 allowed it in the browser. The place of the computer, payments, and devices on USB, serial lines or Bluetooth are off.
 
-Nothing is loaded from other servers: no fonts, no counting, no error service. Outside pages that are part of the work (electronic
+**One empty page has another policy**, `/message-frame`. The pictures that a received e-mail has on the web stand in it, once somebody has pressed Show Images
+([email-compose.md](pages/email-compose.md#a-formatted-message)):
+
+```text
+default-src 'none'; img-src https: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-same-origin
+```
+
+It allows pictures and nothing else, no script above all, and only our own page can frame it. It is the same for everybody, asks for no sign-in and has nothing of the message. Before the message goes in, the page adds a second policy
+that names just the places of its pictures, so that none of them can send the browser on to another one. The page itself stays as closed as before.
+
+Nothing else is loaded from other servers: no fonts, no counting, no error service. Outside pages that are part of the work (electronic
 prescriptions, patient financing, card entry) open in their own tab at an address the API gives.
 
 **Only inside the office.** The first versions are meant for the office network and VPN. Opening it to the internet would need a second

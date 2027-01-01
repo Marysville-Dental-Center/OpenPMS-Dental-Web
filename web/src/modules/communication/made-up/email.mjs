@@ -137,7 +137,7 @@ td { border: 1px solid #c8c8c8; padding: 4px 12px }</style>
 <p>Thank you. Could I pay half of it in <b>January</b>?</p>
 <table cellspacing=0><tr><td>January<td align=right>50.00<tr><td>February<td align=right>50.00</table>
 <p><img src="cid:logo@example.com" alt="Logo" width=120 height=40>
-<img src="https://example.com/seen.png" width=1 height=1 onerror="parent.document.title='taken'">
+<img src="https://news.example/seen.png" width=1 height=1 onerror="parent.document.title='taken'">
 <img src="x" onerror="parent.document.title='taken'"></p>
 <form action="https://example.com/take"><input name=word><button>Sign in</button></form>
 <p><a href="https://example.com/ines">My page</a>, <a href="https://other.example/in">www.example.com</a>,

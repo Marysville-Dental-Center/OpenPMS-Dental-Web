@@ -1206,6 +1206,64 @@ async fn the_policy_is_the_one_in_the_design() {
     assert!(design.contains(&policy), "docs/design.md, section 15, shows another one");
 }
 
+/// The empty page for the pictures of an e-mail, and no other answer, lets pictures come from the web and our own page frame it.
+#[tokio::test]
+async fn one_address_has_a_policy_of_its_own_for_pictures() {
+    let trial = signed_in().await;
+    let ask = async |method: Method, address: &str, host: &str| {
+        // Without a cookie: the page's frame sends none.
+        let request = Request::builder().method(method).uri(address).header("host", host).body(Body::empty()).expect("a valid request");
+        routes(&trial.app, Router::new()).oneshot(request).await.expect("an answer")
+    };
+    let all = |answer: &Response| {
+        let named = ["content-security-policy", "x-frame-options", "permissions-policy", "x-dns-prefetch-control"];
+        named.map(|name| of(answer.headers(), name).unwrap_or_default().to_owned())
+    };
+    let usual = all(&ask(Method::GET, "/", "pms.example.com").await);
+
+    let frame = ask(Method::GET, "/message-frame", "pms.example.com").await;
+    assert_eq!(frame.status(), StatusCode::OK);
+    let [policy, framed, permissions, names] = all(&frame);
+    assert_eq!(
+        policy,
+        "default-src 'none'; img-src https: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-same-origin"
+    );
+    assert_eq!((framed.as_str(), names.as_str()), ("SAMEORIGIN", "off"));
+    assert!(permissions.split(", ").all(|one| one.ends_with("=()")), "{permissions}");
+    for (name, value) in [
+        ("content-type", "text/html; charset=utf-8"),
+        ("cache-control", "no-store"),
+        ("referrer-policy", "no-referrer"),
+        ("x-content-type-options", "nosniff"),
+        ("cross-origin-opener-policy", "same-origin"),
+        ("cross-origin-resource-policy", "same-origin"),
+    ] {
+        assert_eq!(frame.headers()[name], value, "{name}");
+    }
+    assert!(!frame.headers().contains_key("set-cookie"));
+    let design = include_str!("../../../docs/design.md").split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(design.contains(&policy), "docs/design.md, section 15, shows another one");
+    let page = to_bytes(frame.into_body(), 1000).await.expect("a short page");
+    assert_eq!(page, "<!doctype html><html lang=\"en\"><title>E-mail</title>");
+
+    for (method, address) in [
+        (Method::GET, "/message-frame/"),
+        (Method::GET, "/message-frame?x"),
+        (Method::GET, "/message-frame?"),
+        (Method::GET, "/message-frame/x"),
+        (Method::GET, "//message-frame"),
+        (Method::GET, "/Message-Frame"),
+        (Method::GET, "/message%2Dframe"),
+        (Method::GET, "/message-frame.html"),
+        (Method::HEAD, "/message-frame"),
+        (Method::POST, "/message-frame"),
+        (Method::OPTIONS, "/message-frame"),
+    ] {
+        assert_eq!(all(&ask(method.clone(), address, "pms.example.com").await), usual, "{method} {address}");
+    }
+    assert_eq!(all(&ask(Method::GET, "/message-frame", "other.example.com").await), usual, "another name");
+}
+
 #[tokio::test]
 async fn a_file_goes_through_whole_and_is_asked_for_again_when_the_token_was_too_old() {
     const LENGTH: usize = 5 << 20;

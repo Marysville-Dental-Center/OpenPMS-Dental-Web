@@ -5,7 +5,7 @@
 import type { Markup, Tag } from "./markup";
 
 /**
- * A picture of the message: inside it ("cid:", "data:"), somewhere on the web, or of the practice's folder, by its name alone. It has no source
+ * A picture of the message: inside it ("cid:", "data:"), somewhere on the web (away.ts), or of the practice's folder, by its name alone. It has no source
  * until somebody gives it one.
  */
 export interface Picture {
