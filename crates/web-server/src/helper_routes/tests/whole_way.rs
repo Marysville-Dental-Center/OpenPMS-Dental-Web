@@ -422,7 +422,7 @@ async fn each_way_in_which_a_take_can_go_wrong() {
         let (slots, held, noted) = (found.slots(), found.held.len(), found.noted());
         // With "the last images again" first, as the window proposes it.
         let expected = match taking {
-            Taking::Well | Taking::Stalls => (vec![1, 2], 0, vec![]),
+            Taking::Well | Taking::Stalls | Taking::Away => (vec![1, 2], 0, vec![]),
             // It was safe already, and then it was given once more. Nobody can know that there wasn't a second.
             Taking::DiesAnswered | Taking::DiesUnanswered => (vec![1, 2], 1, vec![What::PartEnded]),
             // The first was safe; then the piece of the second, and both once more.
@@ -432,8 +432,10 @@ async fn each_way_in_which_a_take_can_go_wrong() {
             // The same once more, which a person has to look at; and then the slot was taken anew.
             Taking::Short | Taking::Gap | Taking::Damaged | Taking::DiesInImage => (vec![1, 2], 2, noted.clone()),
             Taking::Lost(_) | Taking::DiesExposed | Taking::Raves | Taking::Hangs | Taking::DriverHangs => (vec![1, 2], 1, noted.clone()),
-            Taking::Extra => (vec![1, 2], 1, vec![]),
-            Taking::Late => (vec![], 1, noted.clone()),
+            Taking::Extra | Taking::WhileStored => (vec![1, 2], 1, vec![]),
+            // The one that is here may be either of the two, so both are asked for once more, and the note stays.
+            Taking::OneOfTwo => (vec![1, 2], 2, noted.clone()),
+            Taking::Late | Taking::Finishing => (vec![], 1, noted.clone()),
             Taking::NeverStops => (vec![], 0, noted.clone()),
         };
         assert_eq!((slots, held, noted), expected, "{taking:?}; the log: {:#?}", found.log);

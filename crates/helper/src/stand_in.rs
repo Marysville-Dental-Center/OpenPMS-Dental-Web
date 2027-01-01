@@ -69,6 +69,14 @@ pub enum Taking {
     DiesInExtra,
     /// Nobody presses the button until the stop, and then there was one after all.
     Late,
+    /// The same, and the source refuses to be disabled until that image is through.
+    Finishing,
+    /// The sensor is unplugged while it is ready, and comes back.
+    Away,
+    /// Two exposures are reported, and only one image comes.
+    OneOfTwo,
+    /// The button is pressed again while the image is being stored, and that gives a second one.
+    WhileStored,
     /// The program dies: while it is ready, after the exposure, in the middle of the image, before the answer to it, and after the answer.
     DiesReady,
     /// See [`Taking::DiesReady`].
@@ -93,7 +101,7 @@ pub enum Taking {
 
 impl Taking {
     /// All of them, for a test that draws one.
-    pub const ALL: [Self; 25] = [
+    pub const ALL: [Self; 29] = [
         Self::Well,
         Self::Nothing(WhyEnded::ClosedByPerson),
         Self::Nothing(WhyEnded::NotConnected),
@@ -109,6 +117,10 @@ impl Taking {
         Self::Extra,
         Self::DiesInExtra,
         Self::Late,
+        Self::Finishing,
+        Self::Away,
+        Self::OneOfTwo,
+        Self::WhileStored,
         Self::DiesReady,
         Self::DiesExposed,
         Self::DiesInImage,
@@ -394,9 +406,17 @@ impl Part {
         lock(&self.sensor).session.clear();
         self.say(take, &FromPart::State(State::Ready { safe: false }))?;
         self.say(take, &FromPart::State(State::SensorReady))?;
-        let waits = if matches!(taking, Taking::Late | Taking::NeverStops) { None } else { Some(self.pace.exposure) };
+        let waits = if matches!(taking, Taking::Late | Taking::Finishing | Taking::NeverStops) { None } else { Some(self.pace.exposure) };
+        let mut is_away = taking == Taking::Away;
+        if is_away {
+            self.say(take, &FromPart::State(State::SensorAway))?;
+        }
         loop {
             match self.hear(waits)? {
+                None if is_away => {
+                    is_away = false;
+                    self.say(take, &FromPart::State(State::SensorReady))?;
+                }
                 None => break,
                 Some((_, ToPart::Stop(_))) => {
                     self.say(take, &FromPart::State(State::Stopping))?;
@@ -406,7 +426,10 @@ impl Part {
                         }
                     }
                     let mut images = 0;
-                    if taking == Taking::Late {
+                    if let Taking::Late | Taking::Finishing = taking {
+                        if taking == Taking::Finishing {
+                            self.say(take, &FromPart::State(State::Finishing))?;
+                        }
                         let exposure = self.expose();
                         self.image(take, 1, ImageKind::Late, exposure, Taking::Well)?;
                         images = 1;
@@ -423,6 +446,10 @@ impl Part {
         }
         let exposure = self.expose();
         self.say(take, &FromPart::State(State::Exposed))?;
+        if taking == Taking::OneOfTwo {
+            self.expose();
+            self.say(take, &FromPart::State(State::Exposed))?;
+        }
         match taking {
             Taking::DiesExposed => return Err(Over),
             Taking::Hangs => return self.stand_still(),
@@ -452,7 +479,12 @@ impl Part {
             let exposure = self.expose();
             self.image(take, 2, ImageKind::Extra, exposure, if taking == Taking::Extra { Taking::Well } else { Taking::DiesInImage })?;
         }
-        self.end(take, WhyEnded::Delivered, if taking == Taking::Extra { 2 } else { 1 }, false)
+        if taking == Taking::WhileStored {
+            // The one that was reported while the first was being stored.
+            self.image(take, 2, ImageKind::Extra, exposure + 1, Taking::Well)?;
+        }
+        let images = if let Taking::Extra | Taking::WhileStored = taking { 2 } else { 1 };
+        self.end(take, WhyEnded::Delivered, images, taking == Taking::OneOfTwo)
     }
 
     /// The last images once more, without an exposure.
@@ -534,6 +566,10 @@ impl Part {
         }
         if taking == Taking::DiesUnanswered {
             return Err(Over);
+        }
+        if taking == Taking::WhileStored {
+            self.expose();
+            self.say(take, &FromPart::State(State::Exposed))?;
         }
         while self.answer(number, exposure)? == Answer::Stop {
             self.say(take, &FromPart::State(State::Stopping))?;

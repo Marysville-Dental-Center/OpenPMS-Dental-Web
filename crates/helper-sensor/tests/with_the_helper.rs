@@ -54,7 +54,18 @@ fn as_source(taking: Taking) -> Option<(Habits, bool)> {
         Taking::Short => image(shot(|s| s.last_written = Some(0))),
         Taking::Gap => image(shot(|s| s.skips = vec![1])),
         Taking::Extra => image(vec![Shot::default(); 2]),
-        Taking::Late => {
+        Taking::Away => plan(vec![
+            (secs(1), After::Device(device_event::REMOVED)),
+            (secs(2), After::Device(device_event::READY)),
+            exposed(3),
+            (secs(4), After::Image(vec![Shot::default()])),
+        ]),
+        Taking::OneOfTwo => plan(vec![exposed(1), exposed(1), (secs(2), After::Image(vec![Shot::default()]))]),
+        // Storing takes until the seventh second.
+        Taking::WhileStored => {
+            plan(vec![exposed(1), (secs(2), After::Image(vec![Shot::default()])), exposed(4), (secs(8), After::Image(vec![Shot::default()]))])
+        }
+        Taking::Late | Taking::Finishing => {
             let refusals = [(FINISHING, vec![(secs(4), After::Image(vec![Shot::default()]))])].into();
             return Some((Habits { refusals, ..Habits::default() }, true));
         }
@@ -93,21 +104,30 @@ fn each_way_of_the_stand_in_ends_as_the_stand_in_says() {
             steps.extend([Step::Until(|s| matches!(s, FromPart::State(State::Ready { .. }))), Step::Say(1, || ToPart::Stop(StopWhy::Person))]);
         }
         steps.extend([Step::Until(|s| matches!(s, FromPart::Ended(_))), Step::Say(0, || ToPart::Close)]);
-        let world = play(World::new(habits, &steps)).world;
+        let mut world = World::new(habits, &steps);
+        if taking == Taking::WhileStored {
+            world.stores_after = Some(secs(5));
+        }
+        let world = play(world).world;
         assert_eq!(world.faults, Vec::<String>::new(), "{taking:?}");
         // As in `take` of the stand-in.
         let (why, images, may_hold) = match taking {
             Taking::Nothing(why) => (why, 0, false),
             Taking::Lost(why) => (why, 0, true),
-            Taking::Late => (WhyEnded::Stopped, 1, false),
-            Taking::Extra => (WhyEnded::Delivered, 2, false),
+            Taking::Late | Taking::Finishing => (WhyEnded::Stopped, 1, false),
+            Taking::Extra | Taking::WhileStored => (WhyEnded::Delivered, 2, false),
+            Taking::OneOfTwo => (WhyEnded::Delivered, 1, true),
             _ => (WhyEnded::Delivered, 1, false),
         };
         let end = world.ends()[0];
         assert_eq!((end.why, end.images, end.may_hold), (why, images, may_hold), "{taking:?}");
         let kinds: Vec<ImageKind> = world.heads().iter().map(|h| h.kind).collect();
-        let first = if taking == Taking::Late { ImageKind::Late } else { ImageKind::Asked };
+        let first = if let Taking::Late | Taking::Finishing = taking { ImageKind::Late } else { ImageKind::Asked };
         assert_eq!(kinds, [first, ImageKind::Extra][..images as usize], "{taking:?}");
+        let says = |state| world.said.iter().filter(|(.., s)| *s == FromPart::State(state)).count();
+        let (reported, is_finishing) = (says(State::Exposed), matches!(taking, Taking::Late | Taking::Finishing));
+        assert_eq!((says(State::SensorAway), says(State::Finishing) > 0), (usize::from(taking == Taking::Away), is_finishing), "{taking:?}");
+        assert!(reported == 2 || !matches!(taking, Taking::OneOfTwo | Taking::WhileStored), "{taking:?}");
         assert_eq!(world.heads().iter().any(|h| h.is_incomplete()), matches!(taking, Taking::Short | Taking::Gap), "{taking:?}");
     }
     assert_eq!(not_by_a_source, 13, "a new way of the stand-in wants a place in `as_source`");
