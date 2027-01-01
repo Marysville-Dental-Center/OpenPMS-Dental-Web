@@ -584,6 +584,7 @@ export function SheetFill({
     },
     {
       text: "Reduce Font Size",
+      note: "All fields of this sheet by 0.5, so that the text fits. It can be done again.",
       why: isNew ? "Save it first." : isShut ? (whyNot ?? "It is being saved.") : undefined,
       onSelect: () => setDraft((before) => ({ ...before, fields: smaller(before.fields) })),
     },
