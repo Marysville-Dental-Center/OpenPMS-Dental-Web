@@ -1,13 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The card over the page and the panel, against the made-up popups.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+import type { Quieted } from "../../app/automations/steps";
 import { newer, savesMeanwhile } from "../../app/colleague";
 import { Frame } from "../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import { makePopups } from "./made-up/popups.mjs";
 
 giveSizes();
+
+/** What automations have said; how it comes and goes is tested with them. */
+let quieted: readonly Quieted[] = [];
+vi.mock(import("../../app/automations/useAutomations"), async (original) => ({
+  ...(await original()),
+  useQuieted: () => quieted,
+}));
+afterEach(() => {
+  quieted = [];
+});
 
 const person = (PatNum: number, FName: string) => ({
   PatNum,
@@ -48,7 +59,9 @@ function openAt(address: string, { has = [] as readonly string[], pref = "" } = 
             ? [User, { UserNum: 2, UserName: "Dr. Example" }, { UserNum: 5, UserName: "R. Muster" }]
             : Name === "Prefs"
               ? [{ PrefName: "PopupsDisableTimeSpan", ValueString: pref }]
-              : [],
+              : Name === "Automations"
+                ? [{ AutomationNum: 7, Autotrigger: "ApptComplete", MessageContent: "Give the made-up leaflet." }]
+                : [],
       })),
       ServerDateTime: "2027-01-12T11:59:00-08:00",
     }),
@@ -185,7 +198,49 @@ test("changing and deleting one", async () => {
   await waitFor(() => expect(screen.queryByText(/Afraid of the chair/)).toBeNull());
   fireEvent.click(screen.getByLabelText("Show Deleted"));
   await screen.findByText(/Afraid of the chair/);
-  expect(screen.getByText("Deleted")).toBeTruthy();
+  // The choice of the sorting has it as a column too.
+  expect(screen.getByText("Deleted", { ignore: "option" })).toBeTruthy();
+});
+
+test("sorted by a column, with what automations have said to the family", async () => {
+  const at = Date.now();
+  quieted = [
+    { AutomationNum: 7, PatNum: 911, at },
+    // Another family, and an automation that is gone.
+    { AutomationNum: 7, PatNum: 920, at },
+    { AutomationNum: 8, PatNum: 912, at },
+  ];
+  openAt("/patients/912/chart");
+  await card(/Ines/);
+  press("Edit");
+  fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+  await screen.findByText("Give the made-up leaflet.");
+  const list = screen.getByRole("list", { name: "Popups" });
+  const lines = () => within(list).getAllByRole("listitem");
+  const where = (text: string) => lines().findIndex((one) => one.textContent?.includes(text));
+  // Two of the three are of no automation or of another family.
+  expect(screen.getAllByText("Auto: ApptComplete")).toHaveLength(1);
+  const line = lines()[where("made-up leaflet")] as HTMLElement;
+  expect(line.textContent).toMatch(/Demo, Jon.*last viewed \d+:\d\d [AP]M/);
+  expect(where("made-up leaflet")).toBe(lines().length - 2);
+  expect(where("Moved to 12 Example Street")).toBe(lines().length - 1);
+  const edit = within(line).getByRole("button", { name: /Open the automation's popup for Demo, Jon/ });
+  expect(edit.getAttribute("aria-disabled")).toBe("true");
+  // Without Show Deleted there is no such column.
+  const sort = screen.getByLabelText("Sort");
+  expect([...sort.querySelectorAll("option")].map((one) => one.textContent)).toEqual([
+    "As they come up",
+    "Patient",
+    "Level",
+    "Disabled",
+    "Last Viewed",
+    "Popup Message",
+  ]);
+  fireEvent.change(sort, { target: { value: "5" } });
+  expect(where("Afraid of the chair")).toBe(0);
+  fireEvent.click(screen.getByLabelText("Descending"));
+  expect(where("Afraid of the chair")).toBe(lines().length - 1);
+  await expectNoAxeFaults();
 });
 
 test("a popup that a colleague changes meanwhile isn't written over unseen", async () => {

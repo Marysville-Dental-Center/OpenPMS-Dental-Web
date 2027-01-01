@@ -20,6 +20,7 @@ import { Mark } from "../../ui/Mark";
 import { Panel } from "../../ui/Panel";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { End, useEnd, useMoment } from "./End";
+import { type Entry, entriesOf, inOrder, type SortColumn, sortColumns, useSaid } from "./entries";
 import styles from "./Popups.module.css";
 import {
   changesOf,
@@ -60,7 +61,13 @@ export function PopupsPanel({
   const answer = useApi("listFamilyPopups", inputs, { keepsLast: true });
   const { lists, error, refetch } = useLists("Userods", "Prefs");
   const [open, setOpen] = useState<number | null>(edits ?? null);
+  const [sort, setSort] = useState<SortColumn | "">("");
+  const [isDown, setDown] = useState(false);
+  const said = useSaid(PatNum);
   const rows = answer.data?.data.Items;
+  const columns = sortColumns.filter((one) => one !== "Deleted" || withArchived);
+  const column = columns.find((one) => one === sort) ?? "";
+  const entries = inOrder(entriesOf(rows ?? [], said, PatNum), column, isDown);
   const wrong = rows ? (lists ? null : error) : answer.error;
   const trouble = wrong ? troubleOf(wrong) : null;
   const screens: readonly Screen[] = [
@@ -90,16 +97,32 @@ export function PopupsPanel({
         <Loading />
       ) : (
         <>
-          {rows.length === 0 ? (
+          {entries.length > 1 && (
+            <div className={styles.sorting}>
+              <ChoiceField
+                label="Sort"
+                value={column}
+                choices={[
+                  { value: "" as const, text: "As they come up" },
+                  ...columns.map((value) => ({ value, text: value })),
+                ]}
+                onChange={setSort}
+              />
+              {column && <CheckField label="Descending" checked={isDown} onChange={setDown} />}
+            </div>
+          )}
+          {entries.length === 0 ? (
             <Empty title="No popups in this family" />
           ) : (
             <ul className={styles.rows} aria-label="Popups">
-              {rows.map((row) => (
-                <li key={row.PopupNum}>
-                  {open === row.PopupNum ? (
-                    <Form row={row} lists={lists} {...shared} />
+              {entries.map((entry) => (
+                <li key={entry.key}>
+                  {!entry.row ? (
+                    <SaidLine entry={entry} />
+                  ) : open === entry.row.PopupNum ? (
+                    <Form row={entry.row} lists={lists} {...shared} />
                   ) : (
-                    <Line row={row} lists={lists} onEdit={() => setOpen(row.PopupNum ?? null)} />
+                    <Line row={entry.row} lists={lists} onEdit={() => setOpen(entry.row?.PopupNum ?? null)} />
                   )}
                 </li>
               ))}
@@ -117,6 +140,29 @@ export function PopupsPanel({
         </>
       )}
     </Panel>
+  );
+}
+
+/** What an automation has said. It is no popup of the patient, so there is nothing to change here. */
+function SaidLine({ entry }: { entry: Entry }) {
+  const inPractice = useInPractice();
+  return (
+    <>
+      <div className={styles.line}>
+        <strong>{entry.name}</strong>
+        <Mark kind="plain">{entry.level}</Mark>
+        <span className={styles.space} />
+        {entry.seen !== null && (
+          <span className={styles.quiet}>
+            {`last viewed ${timeText(inPractice(new Date(entry.seen).toISOString()).minutes)}`}
+          </span>
+        )}
+        <Button kind="subtle" icon="edit" iconOnly why="To edit automations go to Setup | Manage | Automation">
+          {`Open the automation's popup for ${entry.name}`}
+        </Button>
+      </div>
+      <p className={styles.text}>{entry.text}</p>
+    </>
   );
 }
 
