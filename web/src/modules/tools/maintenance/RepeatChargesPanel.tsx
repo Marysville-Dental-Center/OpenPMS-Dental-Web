@@ -56,18 +56,21 @@ export function RepeatChargesPanel({ onClose }: { onClose: () => void }) {
   const [amount, setAmount] = useState<Cents | null>(null);
   const [next, setNext] = useState<Cents | null>(null);
   const [head, setHead] = useState<number | null>(null);
+  const [unread, setUnread] = useState<{ amount: string | null; next: string | null }>({ amount: null, next: null });
   const [since, setSince] = useState<{ day: Day | null; fault: string | null }>({ day: null, fault: null });
   const [state, setState] = useState<Which>("Enabled");
   const why =
     code.trim() === ""
       ? "Enter a procedure code."
-      : amount === null || next === null
-        ? "Enter both charge amounts."
-        : amount === next
-          ? "Current Charge Amount and New Charge Amount cannot be the same."
-          : since.fault
-            ? "Fix the start date first."
-            : undefined;
+      : unread.amount !== null || unread.next !== null
+        ? "Fix the charge amounts first."
+        : amount === null || next === null
+          ? "Enter both charge amounts."
+          : amount === next
+            ? "Current Charge Amount and New Charge Amount cannot be the same."
+            : since.fault
+              ? "Fix the start date first."
+              : undefined;
   const run = async () => {
     if (amount === null || next === null) return;
     clear();
@@ -131,9 +134,20 @@ export function RepeatChargesPanel({ onClose }: { onClose: () => void }) {
           hint="And exactly this amount"
           min={0}
           value={amount}
-          onChange={(value) => setAmount(value)}
+          onChange={(value, fault) => {
+            setAmount(value);
+            setUnread((was) => ({ ...was, amount: fault }));
+          }}
         />
-        <MoneyField label="New Charge Amount" min={0} value={next} onChange={(value) => setNext(value)} />
+        <MoneyField
+          label="New Charge Amount"
+          min={0}
+          value={next}
+          onChange={(value, fault) => {
+            setNext(value);
+            setUnread((was) => ({ ...was, next: fault }));
+          }}
+        />
         <PatientField
           label="Super Family Head"
           hint="Only this super family. Without one, all"
