@@ -154,8 +154,11 @@ const isDeletion = (name: string): boolean => /^(delete|remove|discard)[A-Z]/.te
 const pauses = [1000, 3000];
 const isGone = (error: unknown): boolean => error instanceof ApiError && (error.status === 404 || error.status === 410);
 /** The page couldn't find out. */
-const deletionInDoubt = (cause: unknown) =>
-  Object.assign(new ApiError({ type: "", title: "No answer", status: 0, code: "deletion_in_doubt" }, null), { cause });
+const deletionInDoubt = (cause: unknown, gone: string) =>
+  Object.assign(
+    new ApiError({ type: "", title: `It may be ${gone} already`, status: 0, code: "deletion_in_doubt" }, null),
+    { cause },
+  );
 
 /** A no for that try alone. Of the first one it says nothing: nobody is signed in any more, or the server is away. */
 export const isForThisTry = (error: unknown): boolean =>
@@ -187,6 +190,8 @@ export interface Doubt {
   isAside?: boolean;
   /** A fault of the server that says all the same what was made, as a clone whose insurance wasn't copied. */
   isAnswer?: (error: ApiError) => boolean;
+  /** What a deletion does, where the button says another word than Delete: "dropped". */
+  gone?: string;
 }
 
 export interface SaveOptions {
@@ -223,7 +228,7 @@ export type Saved<N extends Name> =
  */
 export function useSave<N extends Name>(
   name: N,
-  { record, words, hasOwnRule = false, isAside = false, isAnswer }: Doubt = {},
+  { record, words, hasOwnRule = false, isAside = false, isAnswer, gone = "deleted" }: Doubt = {},
 ): { save: (inputs: Inputs<N>, options?: SaveOptions) => Promise<Saved<N>>; isSaving: boolean } {
   const memory = useQueryClient();
   const [running, setRunning] = useState(0);
@@ -245,18 +250,22 @@ export function useSave<N extends Name>(
   spoken.current = { record, words, isAnswer };
 
   /** What became of a deletion whose answer was lost. */
-  const foundOut = useCallback(async (again: () => Promise<Saved<N>>, first: unknown): Promise<Saved<N>> => {
-    let last = first;
-    for (const pause of pauses) {
-      await new Promise((done) => setTimeout(done, pause));
-      const saved = await again();
-      // Gone: by the first try, as it was still there when somebody wanted it deleted.
-      if (!saved.ok && isGone(saved.error)) return { ok: true, data: undefined as Operations[N]["Answer"], etag: null };
-      if (saved.ok || !(mayBeDone(saved.error) || isForThisTry(saved.error))) return saved;
-      last = saved.error;
-    }
-    return { ok: false, error: deletionInDoubt(last) };
-  }, []);
+  const foundOut = useCallback(
+    async (again: () => Promise<Saved<N>>, first: unknown): Promise<Saved<N>> => {
+      let last = first;
+      for (const pause of pauses) {
+        await new Promise((done) => setTimeout(done, pause));
+        const saved = await again();
+        // Gone: by the first try, as it was still there when somebody wanted it deleted.
+        if (!saved.ok && isGone(saved.error))
+          return { ok: true, data: undefined as Operations[N]["Answer"], etag: null };
+        if (saved.ok || !(mayBeDone(saved.error) || isForThisTry(saved.error))) return saved;
+        last = saved.error;
+      }
+      return { ok: false, error: deletionInDoubt(last, gone) };
+    },
+    [gone],
+  );
   /** Goes out once, with its key. */
   const sendOnce = useCallback(
     async (

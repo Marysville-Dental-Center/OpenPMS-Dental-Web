@@ -18,7 +18,7 @@ const noCarrier = "This plan doesn't have a carrier attached and probably is bei
 
 export function useDropCoverage(screens: () => readonly Screen[]) {
   const ask = useAsk();
-  const { save, isSaving } = useSave("deletePatPlan");
+  const { save, isSaving } = useSave("deletePatPlan", { gone: "dropped" });
   const asShown = useAsShown();
   const drop = async ({
     PatPlan,

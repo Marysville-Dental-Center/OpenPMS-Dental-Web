@@ -28,8 +28,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function drop(): Promise<Saved<"deleteTaskNote">> {
-  const { result } = renderHook(() => useSave("deleteTaskNote"), {
+async function drop(gone?: string): Promise<Saved<"deleteTaskNote">> {
+  const { result } = renderHook(() => useSave("deleteTaskNote", gone ? { gone } : {}), {
     wrapper: ({ children }) => <QueryClientProvider client={newMemory()}>{children}</QueryClientProvider>,
   });
   let saved: Saved<"deleteTaskNote"> | undefined;
@@ -69,4 +69,10 @@ test("without any answer it says that it may be deleted, and nothing about savin
   expect(title).toBe("It may be deleted already");
   expect(text).not.toContain("save");
   expect(sent).toHaveLength(3);
+});
+
+test("where the button says Drop, so do the words", async () => {
+  answers = ["lost", "lost", [503, "api_unreachable"]];
+  const saved = await drop("dropped");
+  expect(!saved.ok && troubleOf(saved.error).title).toBe("It may be dropped already");
 });
