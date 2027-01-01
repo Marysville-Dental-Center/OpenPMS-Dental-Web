@@ -71,7 +71,8 @@ export interface PanelInputs {
         To?: string;
         MsgType?: Schemas["EmailMessageSource"];
       };
-  letters: { PatNum: number };
+  /** A patient's letters and labels, or the properties of one chart letter. */
+  letters: { PatNum: number; tab?: "letter" | "merge" | "chart" | "labels" } | { DocNum: number };
   popups: { PatNum: number };
   statement: { StatementNum: number } | { PatNum: number };
   /** On its page: a plan of the patient is added or looked at. */

@@ -3,6 +3,7 @@
 // click, and the first of them in the bar for marked rows.
 import { type ReactNode, useCallback, useRef } from "react";
 import { useSidePanel } from "../../app/panel";
+import { useOpenPanel } from "../../app/panels";
 import { useOpenPaper } from "../../app/paper";
 import { useRights } from "../../app/rights";
 import { useSession } from "../../app/session";
@@ -28,15 +29,7 @@ import type { Line } from "./rows";
 /** Those that stand in the bar themselves, in the old order of the buttons above the list. */
 const inBar: readonly ActionId[] = ["setComplete", "groupNote", "sign", "editAll", "delete"];
 /** They need a part that isn't there yet. */
-const comesLater: ReadonlySet<ActionId> = new Set<ActionId>([
-  "addProcedure",
-  "attachLabFee",
-  "detachLabFee",
-  "newLetter",
-  "editLetter",
-  "letterProperties",
-  "deleteLetter",
-]);
+const comesLater: ReadonlySet<ActionId> = new Set<ActionId>(["addProcedure", "attachLabFee", "detachLabFee"]);
 
 const papers: ReadonlySet<ActionId> = new Set<ActionId>(["printNotes", "printDay"]);
 const isLater = (id: ActionId): boolean => comesLater.has(id) || (papers.has(id) && !chartPaper.isDrawn);
@@ -72,6 +65,7 @@ export function useRowActs({
   const { missing, missingAny } = useRights();
   const { User } = useSession().session;
   const openPaper = useOpenPaper();
+  const openPanel = useOpenPanel();
   const today = useToday();
 
   const run = async (id: ActionId, lines: readonly Line[]) => {
@@ -116,6 +110,15 @@ export function useRowActs({
         break;
       case "printDay":
         if (line?.day) await onPrint({ kind: "HospitalDayReport", day: line.day });
+        break;
+      case "newLetter":
+        void openPanel("letters", { PatNum, tab: "merge" });
+        break;
+      // All three are in its properties: the file goes out to Word from there, and comes back as the next version.
+      case "editLetter":
+      case "letterProperties":
+      case "deleteLetter":
+        if (line) void openPanel("letters", { DocNum: line.row.ObjectNum });
         break;
       case "sign":
         show(<SignPanel live={live} keys={keys} isAudit={isAudit} />, "sign");

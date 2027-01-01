@@ -49,6 +49,8 @@ export function placeFor(
       return () => void openPanel("lab-case", { LabCaseNum: ObjectNum }, back);
     case "Rx":
       return () => void openPanel("prescriptions", { PatNum, RxNum: ObjectNum }, back);
+    case "ChartLetter":
+      return () => void openPanel("letters", { DocNum: ObjectNum }, back);
     default:
       return undefined;
   }

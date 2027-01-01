@@ -48,7 +48,8 @@ test("each kind leads to its own place, and the panel of the row comes back", ()
   const open = (row: Row) => placeFor(only(row), async (...given) => opened.push(given) > 0, 912)?.();
   const lab = other("LabCase", { LabCase: { LaboratoryNum: 1, LaboratoryName: "Example" } });
   const rx = other("Rx");
-  for (const row of [filling, visit, call, lab, rx]) open(row);
+  const letter = other("ChartLetter");
+  for (const row of [filling, visit, call, lab, rx, letter]) open(row);
   const back = { comesBack: true };
   expect(opened).toEqual([
     ["procedure", { ProcNum: filling.ObjectNum }, back],
@@ -56,6 +57,7 @@ test("each kind leads to its own place, and the panel of the row comes back", ()
     ["commlog", { CommlogNum: call.ObjectNum }, back],
     ["lab-case", { LabCaseNum: lab.ObjectNum }, back],
     ["prescriptions", { PatNum: 912, RxNum: rx.ObjectNum }, back],
+    ["letters", { DocNum: letter.ObjectNum }, back],
   ]);
   const nowhere = placeFor(only(group), async () => true, 912) ?? placeFor(only(other("Sheet")), async () => true, 912);
   expect(nowhere).toBeUndefined();
