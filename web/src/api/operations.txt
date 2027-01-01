@@ -55,6 +55,7 @@ closePaidPayPlans
 combineCarriers
 combineEmployers
 completeAppointment
+completeEmailAddressSignIn
 confirmAppointment
 confirmAppointments
 confirmSupplyMaterials
@@ -109,7 +110,11 @@ createEhrCarePlan
 createEhrMeasureEvent
 createEhrNotPerformed
 createElectID
+createEmailAddress
+createEmailAttach
+createEmailAutograph
 createEmailMessage
+createEmailTemplate
 createEmployee
 createEmployer
 createEncounter
@@ -217,8 +222,12 @@ deleteEhrCarePlan
 deleteEhrLab
 deleteEhrMeasureEvent
 deleteEhrNotPerformed
+deleteEmailAddress
+deleteEmailAttach
+deleteEmailAutograph
 deleteEmailMessage
 deleteEmailMessagesBefore
+deleteEmailTemplate
 deleteEmployee
 deleteEmployer
 deleteEncounter
@@ -404,8 +413,12 @@ getEhrMeasureEvent
 getEhrNotPerformed
 getEhrPatient
 getElectID
+getEmailAddress
+getEmailAddressSignIn
 getEmailAttachFile
+getEmailAutograph
 getEmailMessage
+getEmailTemplate
 getEmployee
 getEmployer
 getEncounter
@@ -564,6 +577,8 @@ handleCommInboxContact
 hideUnusedFeeScheds
 importAutoNotes
 importCpts
+importEmailAddressCertificate
+importEmailTrustAnchor
 importInsPlanMember
 importMedications
 importPatientForm
@@ -624,6 +639,7 @@ listEhrLabImages
 listEhrLabs
 listEhrMeasureEvents
 listEhrNotPerformeds
+listEmailAddressCertificates
 listEmailAttaches
 listEmailContacts
 listEmailMessages
@@ -956,6 +972,7 @@ setDisplayFields
 setEbillCredentials
 setEhrLabImages
 setDisplayReports
+setEmailAddressPassword
 setEmailMessageAttachments
 setFamilyBillingType
 setImageCategoryShownForClaimAttach
@@ -993,6 +1010,7 @@ shareErxMedicationHistory
 showPatientField
 showSupplierPassword
 signCardTransaction
+signOutEmailAddress
 signProcedureNotes
 signTreatPlan
 splitClaim
@@ -1000,6 +1018,7 @@ splitEraClaim
 splitMount
 startBackup
 startCardTransaction
+startEmailAddressSignIn
 startFeeToolRun
 startPatient
 synchAllRecalls
@@ -1054,7 +1073,10 @@ updateEhrCarePlan
 updateEhrMeasureEvent
 updateEhrPatient
 updateElectID
+updateEmailAddress
+updateEmailAutograph
 updateEmailMessage
+updateEmailTemplate
 updateEmployee
 updateEmployer
 updateEncounter

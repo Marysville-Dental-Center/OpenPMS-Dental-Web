@@ -502,11 +502,21 @@ export interface Schemas {
   ElectIDUpdate: { PayorID?: string; CarrierName?: string; IsMedicaid?: boolean; ProviderTypes?: string; Comments?: string };
   ElectIDsUpserted: { Created: number; Updated: number };
   ElectronicClaimFormat: "None" | "x837D_4010" | "Renaissance" | "Canadian" | "Dutch" | "x837D_5010_dental" | "x837_5010_med_inst" | "Ramq";
+  EmailAddress: { EmailAddressNum?: number; SMTPserver?: string; EmailUsername?: string; ServerPort?: number; UseSSL?: boolean; SenderAddress?: string; Pop3ServerIncoming?: string; ServerPortIncoming?: number; UserNum?: number | null; DownloadInbox?: boolean; QueryString?: string; AuthenticationType?: Schemas["OAuthType"]; CredentialState?: "None" | "Stored" | "NeedsSignIn"; SignedInAs?: string | null; CanReceive?: boolean; LastReceivedAt?: string | null; IsMailboxOfCaller?: boolean; LastReceiveError?: string | null };
+  EmailAddressCreate: { SMTPserver: string; EmailUsername: string; ServerPort?: number; UseSSL?: boolean; SenderAddress?: string; Pop3ServerIncoming?: string; ServerPortIncoming?: number; UserNum?: number | null; DownloadInbox?: boolean; QueryString?: string; AuthenticationType?: Schemas["OAuthType"] };
+  EmailAddressUpdate: { SMTPserver?: string; EmailUsername?: string; ServerPort?: number; UseSSL?: boolean; SenderAddress?: string; Pop3ServerIncoming?: string; ServerPortIncoming?: number; UserNum?: number | null; DownloadInbox?: boolean; QueryString?: string; AuthenticationType?: Schemas["OAuthType"] };
   EmailAttach: { EmailAttachNum?: number; EmailMessageNum?: number | null; DisplayedFileName?: string; ActualFileName?: string; EmailTemplateNum?: number | null };
   EmailAttachAllocation: { ActualFileName: string; Path: string };
+  EmailAttachCreate: { EmailMessageNum?: number | null; DisplayedFileName: string; ActualFileName: string; EmailTemplateNum?: number | null };
   EmailAttachFileStored: (Schemas["EmailAttachAllocation"]) & ({ FileKey: string; Size: number; Sha256: string });
   EmailAttachList: { Items: Array<Schemas["EmailAttach"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   EmailAttachSource: { DisplayedFileName: string; ActualFileName?: string | null; DocNum?: number | null };
+  EmailAutograph: { EmailAutographNum?: number; Description?: string; EmailAddress?: string; AutographText?: string };
+  EmailAutographCreate: { Description: string; EmailAddress?: string; AutographText: string };
+  EmailAutographUpdate: { Description?: string; EmailAddress?: string; AutographText?: string };
+  EmailCertificate: { Thumbprint: string; Subject: string; Issuer?: string | null; NotBefore?: string | null; NotAfter: string; Binding?: "Address" | "Domain" | null; Purpose?: "Signing" | "Encryption" | "Both" | null; IsValidToday?: boolean };
+  EmailCertificateImport: { Kept: Array<Schemas["EmailCertificate"]>; Replaced: Array<Schemas["EmailCertificate"]>; Skipped: Array<{ Thumbprint: string; Reason: "NoPrivateKey" | "NotBound" | "NotValidToday" | "NotUsable" | "NotAuthority" }> };
+  EmailCertificateList: { Items: Array<Schemas["EmailCertificate"]> };
   EmailContacts: { Items: Array<{ Address: string; NumMessages: number }>; HasMore: boolean; ServerDateTime: Schemas["ServerDateTime"] };
   EmailContactsQuery: { EmailAddressNum: number; Text?: string | null; Offset?: number | null; Limit?: number | null };
   EmailMessage: { EmailMessageNum?: number; PatNum?: number | null; ToAddress?: string; FromAddress?: string; Subject?: string; BodyText?: string; MsgDateTime?: string | null; SentOrReceived?: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; RawEmailIn?: string; PatNumSubj?: number | null; CcAddress?: string; BccAddress?: string; HideIn?: Array<Schemas["HideInFlags"]>; AptNum?: number | null; UserNum?: number | null; HtmlType?: Schemas["EmailType"]; SecDateTEntry?: string | null; SecDateTEdit?: string | null; MsgType?: Schemas["EmailMessageSource"]; FailReason?: string; IsSendInDoubt?: boolean };
@@ -519,6 +529,11 @@ export interface Schemas {
   EmailPurpose: "Individual" | "Recall" | "Confirmation" | "Reminder" | "General" | "Statement" | "PaymentFailure";
   EmailRecipientCheck: { Items: Array<{ PatNum: number; Address?: string | null; Allowed: boolean; Reason: "None" | "OptedOut" | "DoNotContact" | "NoAddress" | "InvalidAddress" }> };
   EmailSentOrReceived: "Neither" | "Sent" | "Received" | "Read" | "WebMailReceived" | "WebMailRecdRead" | "WebMailSent" | "WebMailSentRead" | "SentDirect" | "ReceivedEncrypted" | "ReceivedDirect" | "ReadDirect" | "AckDirectProcessed" | "AckDirectNotSent" | "SecureEmailSent" | "SecureEmailReceivedUnread" | "SecureEmailReceivedRead" | "SendFailed";
+  EmailSignIn: { EmailAddressNum: number; State: string; Status: "Pending" | "SignedIn" | "Failed" | "Expired"; AuthorizeUrl?: string | null; UserCode?: string | null; VerificationUri?: string | null; ExpiresAt: string; SignedInAs?: string | null; ReadAccessGranted?: boolean | null; Error?: string | null };
+  EmailSignInRequest: { Method?: "Browser" | "DeviceCode"; RedirectUri?: string | null; Download?: boolean };
+  EmailTemplate: { EmailTemplateNum?: number; Subject?: string; BodyText?: string; Description?: string; TemplateType?: Schemas["EmailType"] };
+  EmailTemplateCreate: { Subject?: string; BodyText?: string; Description: string; TemplateType?: Schemas["EmailType"] };
+  EmailTemplateUpdate: { Subject?: string; BodyText?: string; Description?: string; TemplateType?: Schemas["EmailType"] };
   EmailType: "Regular" | "Html" | "RawHtml";
   Employee: { EmployeeNum?: number; LName?: string; FName?: string; MiddleI?: string; IsHidden?: boolean; ClockStatus?: string; PhoneExt?: number; PayrollID?: string; WirelessPhone?: string; EmailWork?: string; EmailPersonal?: string; IsFurloughed?: boolean; IsWorkingHome?: boolean; ReportsTo?: number | null; Title?: number | null };
   EmployeeCreate: { LName?: string; FName?: string; MiddleI?: string; IsHidden?: boolean; PhoneExt?: number; PayrollID?: string; WirelessPhone?: string; EmailWork?: string; EmailPersonal?: string; IsFurloughed?: boolean; IsWorkingHome?: boolean; ReportsTo?: number | null; Title?: number | null };
@@ -849,6 +864,7 @@ export interface Schemas {
   OIDInternalList: { Items: Array<Schemas["OIDInternal"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   OldSecurityLogsDeleted: { DeletedCount: number; IsDone: boolean };
   OldTransactionTextsResult: { Mode: "Check" | "Fix"; NumberFound: number; Texts: number; Before: string; Log: string };
+  OAuthType: "None" | "Google" | "Microsoft";
   OnlinePayment: { PayNum: number; PatNum: number; PatientName: Schemas["PatientNames"] | null; ClinicNum: number | null; PayDate: string | null; PayAmt: number; PayType: number | null; PayNote: string; PaymentSource: Schemas["CreditCardSource"]; ProcessStatus: Schemas["ProcessStat"] };
   OnlinePaymentList: { Items: Array<Schemas["OnlinePayment"]>; Count: number; Offset: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"] };
   OperatoriesMerged: { OperatoryNum: number; AptNumsMoved: Array<number> };
@@ -1703,6 +1719,7 @@ export interface Operations {
   combineCarriers: { Path: { CarrierNum: number }; Body: { CarrierNums: Array<number> }; Answer: Schemas["CarrierCombineResult"] };
   combineEmployers: { Body: { EmployerNums: Array<number> }; Answer: Schemas["Employer"] };
   completeAppointment: { Path: { AptNum: number }; Body: { ChangeCompletedProviders?: boolean | null }; Answer: Schemas["AppointmentCompleted"] };
+  completeEmailAddressSignIn: { Path: { EmailAddressNum: number }; Body: { State: string; Code?: string | null; Error?: string | null }; Answer: Schemas["EmailSignIn"] };
   confirmAppointment: { Path: { AptNum: number }; Body: { Confirmed: number; Source?: Schemas["ConfirmationSource"] }; Answer: Schemas["Appointment"] };
   confirmAppointments: { Body: { AptNums: Array<number>; Confirmed: number; Source?: Schemas["ConfirmationSource"] }; Answer: { Items: Array<Schemas["Appointment"]>; AptNumsGone: Array<number> } };
   confirmSupplyMaterials: { Body: { ProcNums: Array<number>; Lines: Array<{ ProcNum: number; SupplyNum: number; SupplyLotNum?: number | null; LotNumber?: string; DateExpiry?: string | null; Lot?: "Auto" | "None"; Quantity: number }>; ReasonImplantWithoutLot?: string; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["SupplyMaterialsConfirmed"] };
@@ -1757,7 +1774,11 @@ export interface Operations {
   createEhrMeasureEvent: { Body: Schemas["EhrMeasureEventCreate"]; Answer: Schemas["EhrMeasureEvent"] };
   createEhrNotPerformed: { Body: Schemas["EhrNotPerformedCreate"]; Answer: Schemas["EhrNotPerformed"] };
   createElectID: { Body: Schemas["ElectIDCreate"]; Answer: Schemas["ElectID"] };
+  createEmailAddress: { Body: Schemas["EmailAddressCreate"]; Answer: Schemas["EmailAddress"] };
+  createEmailAttach: { Body: Schemas["EmailAttachCreate"]; Answer: Schemas["EmailAttach"] };
+  createEmailAutograph: { Body: Schemas["EmailAutographCreate"]; Answer: Schemas["EmailAutograph"] };
   createEmailMessage: { Body: Schemas["EmailMessageWithAttachments"]; Answer: Schemas["EmailMessage"] };
+  createEmailTemplate: { Body: Schemas["EmailTemplateCreate"]; Answer: Schemas["EmailTemplate"] };
   createEmployee: { Body: Schemas["EmployeeCreate"]; Answer: Schemas["Employee"] };
   createEmployer: { Body: Schemas["EmployerNew"]; Answer: Schemas["Employer"] };
   createEncounter: { Body: Schemas["EncounterCreate"]; Answer: Schemas["Encounter"] };
@@ -1865,8 +1886,12 @@ export interface Operations {
   deleteEhrLab: { Path: { EhrLabNum: number }; Answer: undefined };
   deleteEhrMeasureEvent: { Path: { EhrMeasureEventNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEhrNotPerformed: { Path: { EhrNotPerformedNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteEmailAddress: { Path: { EmailAddressNum: number }; Answer: undefined };
+  deleteEmailAttach: { Path: { EmailAttachNum: number }; Answer: undefined };
+  deleteEmailAutograph: { Path: { EmailAutographNum: number }; Answer: undefined };
   deleteEmailMessage: { Path: { EmailMessageNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEmailMessagesBefore: { Body: { DateTime: string }; Answer: { Deleted: number } };
+  deleteEmailTemplate: { Path: { EmailTemplateNum: number }; Answer: undefined };
   deleteEmployee: { Path: { EmployeeNum: number }; Answer: undefined };
   deleteEmployer: { Path: { EmployerNum: number }; Answer: undefined };
   deleteEncounter: { Path: { EncounterNum: number }; Answer: undefined };
@@ -2052,8 +2077,12 @@ export interface Operations {
   getEhrNotPerformed: { Path: { EhrNotPerformedNum: number }; Answer: Schemas["EhrNotPerformed"] };
   getEhrPatient: { Path: { PatNum: number }; Answer: Schemas["EhrPatient"] };
   getElectID: { Path: { ElectIDNum: number }; Answer: Schemas["ElectID"] };
+  getEmailAddress: { Path: { EmailAddressNum: number }; Answer: Schemas["EmailAddress"] };
+  getEmailAddressSignIn: { Path: { EmailAddressNum: number }; Answer: Schemas["EmailSignIn"] };
   getEmailAttachFile: { Path: { EmailAttachNum: number }; Query?: { Attachment?: boolean }; Answer: Blob };
+  getEmailAutograph: { Path: { EmailAutographNum: number }; Answer: Schemas["EmailAutograph"] };
   getEmailMessage: { Path: { EmailMessageNum: number }; Query?: { WithRaw?: boolean }; Answer: Schemas["EmailMessage"] };
+  getEmailTemplate: { Path: { EmailTemplateNum: number }; Answer: Schemas["EmailTemplate"] };
   getEmployee: { Path: { EmployeeNum: number }; Answer: Schemas["Employee"] };
   getEmployer: { Path: { EmployerNum: number }; Answer: Schemas["Employer"] };
   getEncounter: { Path: { EncounterNum: number }; Answer: Schemas["Encounter"] };
@@ -2212,6 +2241,8 @@ export interface Operations {
   hideUnusedFeeScheds: { Answer: Schemas["FeeSchedCount"] };
   importAutoNotes: { Body: { AutoNotes: Array<{ AutoNoteName: string; MainText: string }>; AutoNoteControls: Array<{ Descript: string; ControlType: string; ControlLabel?: string; ControlOptions?: string }> }; Answer: { AutoNotes: number; AutoNoteControls: number } };
   importCpts: { Body: { Version: string; Rows: Array<{ CptCode: string; Description: string }> }; Answer: { Added: number; Updated: number; Skipped: number; VersionCur: string } };
+  importEmailAddressCertificate: { Path: { EmailAddressNum: number }; Body: { Pkcs12: string; Password: string; DryRun?: boolean; ReplaceThumbprints?: Array<string> }; Answer: Schemas["EmailCertificateImport"] };
+  importEmailTrustAnchor: { Body: { Certificate: string; DryRun?: boolean }; Answer: Schemas["EmailCertificateImport"] };
   importInsPlanMember: { Body: { PatNum: number; CarrierName: string; TIN?: string; SubscriberID: string; GroupNum?: string; Relationship: Schemas["Relat"]; ReleaseInfo?: boolean; MedicarePart?: "A" | "B" | null; EmployerNum?: number | null; Coverages: Array<{ DateEffective?: string | null; DateTerm?: string | null; IsDropped?: boolean }>; DropOthers?: boolean }; Answer: Schemas["InsPlanMemberImport"] };
   importMedications: { Body: { Rows: Array<{ MedName: string; GenericName?: string; Notes?: string; RxCui?: number | null }> }; Answer: { Added: number; Skipped: number } };
   importPatientForm: { Path: { PatNum: number }; Body: Schemas["PatientFormImport"]; Answer: Schemas["PatientFormImported"] };
@@ -2272,6 +2303,7 @@ export interface Operations {
   listEhrLabs: { Query?: { Offset?: number; Limit?: number; PatNum?: number; ResultStatus?: Schemas["HL70123"] | null; OrderNumber?: string; OrderUniversalID?: string }; Answer: Schemas["EhrLabList"] };
   listEhrMeasureEvents: { Query?: { Offset?: number; Limit?: number; PatNum?: number; EventType?: Schemas["EhrMeasureEventType"]; FKey?: number; DateStart?: string; DateEnd?: string }; Answer: Schemas["EhrMeasureEventList"] };
   listEhrNotPerformeds: { Query?: { Offset?: number; Limit?: number; PatNum?: number; ProvNum?: number; CodeValue?: string }; Answer: Schemas["EhrNotPerformedList"] };
+  listEmailAddressCertificates: { Path: { EmailAddressNum: number }; Answer: Schemas["EmailCertificateList"] };
   listEmailAttaches: { Query?: { Offset?: number; Limit?: number; EmailMessageNum?: number; EmailTemplateNum?: number; EmailMessageNums?: Array<number> }; Answer: Schemas["EmailAttachList"] };
   listEmailContacts: { Body: Schemas["EmailContactsQuery"]; Answer: Schemas["EmailContacts"] };
   listEmailMessages: { Query?: { Offset?: number; Limit?: number; PatNum?: number; SentOrReceived?: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; FromAddress?: string; AptNum?: number; UserNum?: number; MsgType?: Schemas["EmailMessageSource"]; DateStart?: string; DateEnd?: string; Search?: string; PatNumSubj?: number }; Answer: Schemas["EmailMessageList"] };
@@ -2604,6 +2636,7 @@ export interface Operations {
   setEbillCredentials: { Path: { EbillNum: number }; Body: { UserName: string | null; Password: string | null }; Answer: Schemas["Ebill"] };
   setEhrLabImages: { Path: { EhrLabNum: number }; Body: { IsWaiting?: boolean; DocNums: Array<number> }; Answer: { EhrLabNum: number; IsWaiting: boolean; DocNums: Array<number> } };
   setDisplayReports: { Body: { Items: Array<{ DisplayReportNum: number; Description?: string; ItemOrder?: number; IsHidden?: boolean; IsVisibleInSubMenu?: boolean }> }; Answer: Schemas["DisplayReportWholeList"] };
+  setEmailAddressPassword: { Path: { EmailAddressNum: number }; Body: { Password: string }; Answer: Schemas["EmailAddress"] };
   setEmailMessageAttachments: { Path: { EmailMessageNum: number }; Body: { Attachments: Array<Schemas["EmailAttachSource"]> }; Answer: Schemas["EmailMessage"] };
   setFamilyBillingType: { Path: { PatNum: number }; Body: { BillingType: number; Reason: "MarkedExcluded" | "MarkedNotExcluded" }; Answer: Schemas["PatientsChanged"] };
   setImageCategoryShownForClaimAttach: { Path: { DefNum: number }; Body: { IsShown: boolean }; Answer: undefined };
@@ -2641,6 +2674,7 @@ export interface Operations {
   showPatientField: { Path: { PatNum: number }; Body: { Field: "SSN" | "Birthdate"; Place: "PatientEdit" | "FamilyModule" | "ChartModule" | "PatientSelect" | "AppointmentEdit" | "InsVerificationList" | "FormImport" | "OutstandingInsClaims" | "AdvertisingPatientList" | "MedLabEdit" | "Infobutton" | "ScreeningEdit" | "CloneAdd" | "ReferralEdit" | "PatientEmailShared" | "PatientStatusTool" | "EhrPatientList"; ReferralNum?: number; ScreenNum?: number }; Answer: Schemas["PatientFieldShown"] };
   showSupplierPassword: { Path: { SupplierNum: number }; Answer: Schemas["SupplierPassword"] };
   signCardTransaction: { Path: { CardTransactionNum: number }; Body: { Signature: string }; Answer: Schemas["CardTransaction"] };
+  signOutEmailAddress: { Path: { EmailAddressNum: number }; Answer: Schemas["EmailAddress"] };
   signProcedureNotes: { Body: { ProcNums: Array<number>; Box?: 1 | 2; IsLocked?: boolean; IsSameSave?: boolean; Signature?: Schemas["ProcNoteSignature"]; Signatures?: Array<{ ProcNum: number; ProcNoteNum?: number; Signature: string; SigIsTopaz?: boolean }> }; Answer: Schemas["ProcNotesSigned"] };
   signTreatPlan: { Path: { TreatPlanNum: number }; Body: Schemas["TreatPlanSignature"]; Answer: Schemas["TreatPlanSigned"] };
   splitClaim: { Path: { ClaimNum: number }; Body: { ProcNums: Array<number> }; Answer: Schemas["ClaimSplitResult"] };
@@ -2648,6 +2682,7 @@ export interface Operations {
   splitMount: { Path: { MountNum: number }; Body: { Documents: Array<Schemas["ImageSeen"]> }; Answer: { DocNums: Array<number>; MountDeleted: boolean; KeptFor?: "Note" | "Drawings" | null } };
   startBackup: { Answer: Schemas["SystemBackupStatus"] };
   startCardTransaction: { Body: Omit<Schemas["CardTransactionStart"], "ComputerName">; Answer: Schemas["CardTransactionStarted"] };
+  startEmailAddressSignIn: { Path: { EmailAddressNum: number }; Body: Schemas["EmailSignInRequest"]; Answer: Schemas["EmailSignIn"] };
   startFeeToolRun: { Body: Schemas["FeeToolRunStart"]; Answer: Schemas["FeeToolRun"] };
   startPatient: { Body: { From: "SelectPatient" | "FamilyModule"; JoinPatNum?: number; LName?: string; FName?: string; Birthdate?: string | null; ClinicNum?: number | null; PriProv?: number | null }; Answer: Schemas["Patient"] };
   synchAllRecalls: { Answer: Schemas["RecallSynchProgress"] };
@@ -2702,7 +2737,10 @@ export interface Operations {
   updateEhrMeasureEvent: { Path: { EhrMeasureEventNum: number }; Body: Schemas["EhrMeasureEventUpdate"]; Answer: Schemas["EhrMeasureEvent"] };
   updateEhrPatient: { Path: { PatNum: number }; Body: Schemas["EhrPatientUpdate"]; Answer: Schemas["EhrPatient"] };
   updateElectID: { Path: { ElectIDNum: number }; Body: Schemas["ElectIDUpdate"]; Answer: Schemas["ElectID"] };
+  updateEmailAddress: { Path: { EmailAddressNum: number }; Body: Schemas["EmailAddressUpdate"]; Answer: Schemas["EmailAddress"] };
+  updateEmailAutograph: { Path: { EmailAutographNum: number }; Body: Schemas["EmailAutographUpdate"]; Answer: Schemas["EmailAutograph"] };
   updateEmailMessage: { Path: { EmailMessageNum: number }; Body: Schemas["EmailMessageUpdate"]; Answer: Schemas["EmailMessage"] };
+  updateEmailTemplate: { Path: { EmailTemplateNum: number }; Body: Schemas["EmailTemplateUpdate"]; Answer: Schemas["EmailTemplate"] };
   updateEmployee: { Path: { EmployeeNum: number }; Body: Schemas["EmployeeUpdate"]; Answer: Schemas["Employee"] };
   updateEmployer: { Path: { EmployerNum: number }; Body: Schemas["EmployerUpdate"]; Answer: Schemas["Employer"] };
   updateEncounter: { Path: { EncounterNum: number }; Body: Schemas["EncounterUpdate"]; Answer: Schemas["Encounter"] };
@@ -2842,6 +2880,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   combineCarriers: ["POST", "/carriers/{CarrierNum}/Combine"],
   combineEmployers: ["POST", "/employers/Combine"],
   completeAppointment: ["POST", "/appointments/{AptNum}/Complete"],
+  completeEmailAddressSignIn: ["POST", "/emailaddresses/{EmailAddressNum}/CompleteSignIn"],
   confirmAppointment: ["POST", "/appointments/{AptNum}/Confirm"],
   confirmAppointments: ["POST", "/appointments/ConfirmMany"],
   confirmSupplyMaterials: ["POST", "/supplyprocpendings/Confirm"],
@@ -2896,7 +2935,11 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createEhrMeasureEvent: ["POST", "/ehrmeasureevents"],
   createEhrNotPerformed: ["POST", "/ehrnotperformeds"],
   createElectID: ["POST", "/electids"],
+  createEmailAddress: ["POST", "/emailaddresses"],
+  createEmailAttach: ["POST", "/emailattaches"],
+  createEmailAutograph: ["POST", "/emailautographs"],
   createEmailMessage: ["POST", "/emailmessages"],
+  createEmailTemplate: ["POST", "/emailtemplates"],
   createEmployee: ["POST", "/employees"],
   createEmployer: ["POST", "/employers"],
   createEncounter: ["POST", "/encounters"],
@@ -3004,8 +3047,12 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteEhrLab: ["DELETE", "/ehrlabs/{EhrLabNum}"],
   deleteEhrMeasureEvent: ["DELETE", "/ehrmeasureevents/{EhrMeasureEventNum}"],
   deleteEhrNotPerformed: ["DELETE", "/ehrnotperformeds/{EhrNotPerformedNum}"],
+  deleteEmailAddress: ["DELETE", "/emailaddresses/{EmailAddressNum}"],
+  deleteEmailAttach: ["DELETE", "/emailattaches/{EmailAttachNum}"],
+  deleteEmailAutograph: ["DELETE", "/emailautographs/{EmailAutographNum}"],
   deleteEmailMessage: ["DELETE", "/emailmessages/{EmailMessageNum}"],
   deleteEmailMessagesBefore: ["POST", "/emailmessages/DeleteBefore"],
+  deleteEmailTemplate: ["DELETE", "/emailtemplates/{EmailTemplateNum}"],
   deleteEmployee: ["DELETE", "/employees/{EmployeeNum}"],
   deleteEmployer: ["DELETE", "/employers/{EmployerNum}"],
   deleteEncounter: ["DELETE", "/encounters/{EncounterNum}"],
@@ -3191,8 +3238,12 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getEhrNotPerformed: ["GET", "/ehrnotperformeds/{EhrNotPerformedNum}"],
   getEhrPatient: ["GET", "/ehrpatients/{PatNum}"],
   getElectID: ["GET", "/electids/{ElectIDNum}"],
+  getEmailAddress: ["GET", "/emailaddresses/{EmailAddressNum}"],
+  getEmailAddressSignIn: ["GET", "/emailaddresses/{EmailAddressNum}/SignIn"],
   getEmailAttachFile: ["GET", "/emailattaches/{EmailAttachNum}/File"],
+  getEmailAutograph: ["GET", "/emailautographs/{EmailAutographNum}"],
   getEmailMessage: ["GET", "/emailmessages/{EmailMessageNum}"],
+  getEmailTemplate: ["GET", "/emailtemplates/{EmailTemplateNum}"],
   getEmployee: ["GET", "/employees/{EmployeeNum}"],
   getEmployer: ["GET", "/employers/{EmployerNum}"],
   getEncounter: ["GET", "/encounters/{EncounterNum}"],
@@ -3351,6 +3402,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   hideUnusedFeeScheds: ["POST", "/feescheds/HideUnused"],
   importAutoNotes: ["POST", "/autonotes/Import"],
   importCpts: ["POST", "/cpts/Import"],
+  importEmailAddressCertificate: ["POST", "/emailaddresses/{EmailAddressNum}/Certificates"],
+  importEmailTrustAnchor: ["POST", "/emailaddresses/TrustAnchors"],
   importInsPlanMember: ["POST", "/insplans/ImportMember"],
   importMedications: ["POST", "/medications/Import"],
   importPatientForm: ["POST", "/patients/{PatNum}/ImportForm"],
@@ -3411,6 +3464,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listEhrLabs: ["GET", "/ehrlabs"],
   listEhrMeasureEvents: ["GET", "/ehrmeasureevents"],
   listEhrNotPerformeds: ["GET", "/ehrnotperformeds"],
+  listEmailAddressCertificates: ["GET", "/emailaddresses/{EmailAddressNum}/Certificates"],
   listEmailAttaches: ["GET", "/emailattaches"],
   listEmailContacts: ["POST", "/emailmessages/Contacts"],
   listEmailMessages: ["GET", "/emailmessages"],
@@ -3743,6 +3797,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setEbillCredentials: ["POST", "/ebills/{EbillNum}/Credentials"],
   setEhrLabImages: ["POST", "/ehrlabs/{EhrLabNum}/Images"],
   setDisplayReports: ["PUT", "/displayreports"],
+  setEmailAddressPassword: ["POST", "/emailaddresses/{EmailAddressNum}/Password"],
   setEmailMessageAttachments: ["POST", "/emailmessages/{EmailMessageNum}/Attachments"],
   setFamilyBillingType: ["POST", "/patients/{PatNum}/SetFamilyBillingType"],
   setImageCategoryShownForClaimAttach: ["POST", "/definitions/{DefNum}/ShowForClaimAttach"],
@@ -3780,6 +3835,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   showPatientField: ["POST", "/patients/{PatNum}/ShowField"],
   showSupplierPassword: ["POST", "/suppliers/{SupplierNum}/ShowPassword"],
   signCardTransaction: ["POST", "/cardtransactions/{CardTransactionNum}/Sign"],
+  signOutEmailAddress: ["POST", "/emailaddresses/{EmailAddressNum}/SignOut"],
   signProcedureNotes: ["POST", "/procedurelogs/SignNotes"],
   signTreatPlan: ["POST", "/treatplans/{TreatPlanNum}/Sign"],
   splitClaim: ["POST", "/claims/{ClaimNum}/Split"],
@@ -3787,6 +3843,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   splitMount: ["POST", "/mounts/{MountNum}/Split"],
   startBackup: ["POST", "/backups/Start"],
   startCardTransaction: ["POST", "/cardtransactions/Start"],
+  startEmailAddressSignIn: ["POST", "/emailaddresses/{EmailAddressNum}/SignIn"],
   startFeeToolRun: ["POST", "/fees/ToolRuns"],
   startPatient: ["POST", "/patients/Start"],
   synchAllRecalls: ["POST", "/recalls/SynchAll"],
@@ -3841,7 +3898,10 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateEhrMeasureEvent: ["PUT", "/ehrmeasureevents/{EhrMeasureEventNum}"],
   updateEhrPatient: ["PUT", "/ehrpatients/{PatNum}"],
   updateElectID: ["PUT", "/electids/{ElectIDNum}"],
+  updateEmailAddress: ["PUT", "/emailaddresses/{EmailAddressNum}"],
+  updateEmailAutograph: ["PUT", "/emailautographs/{EmailAutographNum}"],
   updateEmailMessage: ["PUT", "/emailmessages/{EmailMessageNum}"],
+  updateEmailTemplate: ["PUT", "/emailtemplates/{EmailTemplateNum}"],
   updateEmployee: ["PUT", "/employees/{EmployeeNum}"],
   updateEmployer: ["PUT", "/employers/{EmployerNum}"],
   updateEncounter: ["PUT", "/encounters/{EncounterNum}"],

@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 import type { PageProps } from "../../../app/built";
 import { Where } from "../../../app/NotBuilt";
 import { Automations } from "../manage/Automations";
+import { Email } from "../manage/Email";
 import { Inventory } from "../manage/Inventory";
 import { Reports } from "../manage/Reports";
 import { Tasks } from "../manage/Tasks";
@@ -12,6 +13,7 @@ import { SetupFrame } from "../SetupFrame";
 
 const pages: Readonly<Record<string, ComponentType>> = {
   automation: Automations,
+  "e-mail": Email,
   inventory: Inventory,
   reports: Reports,
   tasks: Tasks,

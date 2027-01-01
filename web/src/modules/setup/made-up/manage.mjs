@@ -89,6 +89,64 @@ export function makeManage({ lists, check, touch, table }) {
   let materials = [
     { SupplyProcCodeNum: 1, CodeNum: lists.ProcedureCodes[0]?.CodeNum, SupplyNum: 8901, Quantity: 2, ItemOrder: 0 },
   ];
+  lists.EmailAddresses = [
+    ["office@example.com", "Made-up Practice", null, "None", "Stored"],
+    ["billing@example.com", "", null, "Google", "None"],
+    ["fran@example.com", "", 1, "Microsoft", "NeedsSignIn"],
+  ].map(([EmailUsername, SenderAddress, UserNum, AuthenticationType, CredentialState], at) => ({
+    EmailAddressNum: 9001 + at,
+    SMTPserver: AuthenticationType === "None" ? "mail.example.com" : "",
+    EmailUsername,
+    ServerPort: AuthenticationType === "None" ? 587 : 0,
+    UseSSL: true,
+    SenderAddress,
+    Pop3ServerIncoming: "",
+    ServerPortIncoming: AuthenticationType === "None" ? 110 : 0,
+    UserNum,
+    DownloadInbox: false,
+    QueryString: "",
+    AuthenticationType,
+    CredentialState,
+  }));
+  lists.EmailTemplates = [
+    {
+      EmailTemplateNum: 9101,
+      Subject: "Welcome",
+      BodyText: "Hello [FName],",
+      Description: "New patient",
+      TemplateType: "Regular",
+    },
+  ];
+  lists.EmailAutographs = [
+    {
+      EmailAutographNum: 9201,
+      Description: "Made-up office",
+      EmailAddress: "office@example.com",
+      AutographText: "The office",
+    },
+  ];
+  let attached = [
+    {
+      EmailAttachNum: 9301,
+      EmailTemplateNum: 9101,
+      DisplayedFileName: "Way to us.pdf",
+      ActualFileName: "Out/example.pdf",
+    },
+  ];
+  const addresses = table("emailaddresses", "EmailAddresses", "EmailAddressNum", { CredentialState: "None" });
+  const addressAt = (number) => lists.EmailAddresses.find(({ EmailAddressNum }) => EmailAddressNum === number);
+  const credential = (number, CredentialState) => {
+    Object.assign(addressAt(number), { CredentialState });
+    touch(`emailaddresses ${number}`);
+    return { ...addressAt(number) };
+  };
+  const signingIn = (EmailAddressNum, more) => ({
+    EmailAddressNum,
+    State: "made-up-state",
+    Status: "Pending",
+    ExpiresAt: "2030-01-01T00:00:00Z",
+    ...more,
+  });
   const rules = table("timecardrules", "TimeCardRules", "TimeCardRuleNum");
   lists.Automations = [
     automation(8301, "Missed, adults", "ApptBreak", "PatRestrictApptSchedTrue"),
@@ -125,6 +183,30 @@ export function makeManage({ lists, check, touch, table }) {
     Conditions: lists.AutomationConditions.filter(({ AutomationNum }) => AutomationNum === number),
   });
   return {
+    ...addresses,
+    "POST /api/v1/emailaddresses/{}/Password": (_user, _given, number) => credential(number, "Stored"),
+    "POST /api/v1/emailaddresses/{}/SignIn": (_user, { Method }, number) => {
+      if (Method === "DeviceCode")
+        return signingIn(number, { UserCode: "EXAMPLE1", VerificationUri: "https://example.com/code" });
+      return signingIn(number, { AuthorizeUrl: "https://example.com/sign-in" });
+    },
+    "GET /api/v1/emailaddresses/{}/SignIn": (_user, _given, number) => signingIn(number),
+    "POST /api/v1/emailaddresses/{}/CompleteSignIn": (_user, _given, number) => {
+      const { EmailUsername } = credential(number, "Stored");
+      return signingIn(number, { Status: "SignedIn", SignedInAs: EmailUsername });
+    },
+    "POST /api/v1/emailaddresses/{}/SignOut": (_user, _given, number) => credential(number, "None"),
+    "GET /api/v1/emailaddresses/{}/Certificates": () => ({ Items: [] }),
+    ...table("emailtemplates", "EmailTemplates", "EmailTemplateNum"),
+    ...table("emailautographs", "EmailAutographs", "EmailAutographNum"),
+    "GET /api/v1/emailattaches": () => ({ Items: [...attached], Next: null }),
+    "POST /api/v1/emailattaches": (_user, given) => {
+      attached = [...attached, { EmailAttachNum: ++next, ...given }];
+      return attached.at(-1);
+    },
+    "DELETE /api/v1/emailattaches/{}": (_user, _given, number) => {
+      attached = attached.filter(({ EmailAttachNum }) => EmailAttachNum !== number);
+    },
     ...table("payperiods", "PayPeriods", "PayPeriodNum"),
     "POST /api/v1/payperiods/CreateMany": (_user, { Items }) => {
       const made = Items.map((one) => ({ ...one, PayPeriodNum: ++next }));

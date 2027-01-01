@@ -37,7 +37,7 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
     "recall",
     "recall-types",
   ],
-  "setup-manage": ["automation", "inventory", "reports", "tasks", "time-cards"],
+  "setup-manage": ["automation", "e-mail", "inventory", "reports", "tasks", "time-cards"],
   "setup-account": [
     "allocations",
     "default-cc-procedures",

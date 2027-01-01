@@ -4,7 +4,7 @@
 
 The windows are those of Setup > Manage, read at [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383`.
 
-**Status.** 2027-01-01. Automation, Inventory, Reports, Tasks and Time Cards are built, with their tests (`web/src/modules/setup/manage`).
+**Status.** 2027-01-01. Automation, E-mail, Inventory, Reports, Tasks and Time Cards are built, with their tests (`web/src/modules/setup/manage`).
 The other pages say where they are in the Windows app.
 
 ## Automation (`automation`)
@@ -23,6 +23,32 @@ The other pages say where they are in the Windows app.
 **Permission:** Setup. Without it one can read them.
 
 **Operations:** `getReferenceData`, `getAutomationWhole`, `saveAutomation`, `deleteAutomation`.
+
+## E-mail (`e-mail`)
+
+`FormEmailAddresses`, `FormEmailAddressEdit`, `FormEmailCertRegister`, `FormEmailTemplateEdit`, `FormEmailAutographEdit`,
+`FrmEmailMasterTemplate`. The parts are in the address: `?view=templates`, `autographs`, `master`.
+
+| | Rule |
+|---|---|
+| Addresses | Each user name once, and one address for a user. Those of single users show with Security Admin only. The default and the WebMail Notify address can't be those of a single user, and can't be deleted, nor one that a clinic uses |
+| Password | Typed new, never shown. The server keeps it. It is saved by itself after the address |
+| Gmail, Microsoft 365 | A sign-in at the mail service, for an address that is saved. Where the service gives a code, one types it there and the page waits. Otherwise the browser ends at a page that it can't reach, and one puts the address of that page here, as no program of this computer listens for it |
+| Another user name or kind | Forgets what is stored; that is asked first |
+| Certificate | For Direct. The file is checked first, and what it brings and replaces is asked |
+| Templates | A description, and a subject or a body. A field in brackets goes where one wrote last. Files are attached at once and belong to the template when it is saved |
+| Autographs | A description and a text, and the address under whose emails it is put |
+| Master Template | The HTML around every formatted email, with `@@@body@@@` in it |
+
+**Permission:** Setup; autographs and files also Send Email.
+
+**Operations:** `getEmailAddress`, `createEmailAddress`, `updateEmailAddress`, `deleteEmailAddress`, `setEmailAddressPassword`,
+`startEmailAddressSignIn`, `completeEmailAddressSignIn`, `getEmailAddressSignIn`, `signOutEmailAddress`, `listEmailAddressCertificates`,
+`importEmailAddressCertificate`, `importEmailTrustAnchor`, `getEmailTemplate`, `createEmailTemplate`, `updateEmailTemplate`,
+`deleteEmailTemplate`, `listEmailAttaches`, `uploadEmailAttach`, `createEmailAttach`, `deleteEmailAttach`, `getEmailAttachFile`,
+`getEmailAutograph`, `createEmailAutograph`, `updateEmailAutograph`, `deleteEmailAutograph`, `savePreferences`.
+
+A formatted template shows as it is written, without a preview.
 
 ## Time Cards (`time-cards`)
 

@@ -55,6 +55,7 @@ POST	/payplans/ClosePaid	closePaidPayPlans	save
 POST	/carriers/{CarrierNum}/Combine	combineCarriers	save
 POST	/employers/Combine	combineEmployers	save
 POST	/appointments/{AptNum}/Complete	completeAppointment	save
+POST	/emailaddresses/{EmailAddressNum}/CompleteSignIn	completeEmailAddressSignIn	save
 POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
 POST	/appointments/ConfirmMany	confirmAppointments	save
 POST	/supplyprocpendings/Confirm	confirmSupplyMaterials	save
@@ -109,7 +110,11 @@ POST	/ehrcareplans	createEhrCarePlan	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
 POST	/ehrnotperformeds	createEhrNotPerformed	save
 POST	/electids	createElectID	save
+POST	/emailaddresses	createEmailAddress	save
+POST	/emailattaches	createEmailAttach	save
+POST	/emailautographs	createEmailAutograph	save
 POST	/emailmessages	createEmailMessage	save
+POST	/emailtemplates	createEmailTemplate	save
 POST	/employees	createEmployee	save
 POST	/employers	createEmployer	save
 POST	/encounters	createEncounter	save
@@ -217,8 +222,12 @@ DELETE	/ehrcareplans/{EhrCarePlanNum}	deleteEhrCarePlan	save
 DELETE	/ehrlabs/{EhrLabNum}	deleteEhrLab	save
 DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
 DELETE	/ehrnotperformeds/{EhrNotPerformedNum}	deleteEhrNotPerformed	save
+DELETE	/emailaddresses/{EmailAddressNum}	deleteEmailAddress	save
+DELETE	/emailattaches/{EmailAttachNum}	deleteEmailAttach	save
+DELETE	/emailautographs/{EmailAutographNum}	deleteEmailAutograph	save
 DELETE	/emailmessages/{EmailMessageNum}	deleteEmailMessage	save
 POST	/emailmessages/DeleteBefore	deleteEmailMessagesBefore	save
+DELETE	/emailtemplates/{EmailTemplateNum}	deleteEmailTemplate	save
 DELETE	/employees/{EmployeeNum}	deleteEmployee	save
 DELETE	/employers/{EmployerNum}	deleteEmployer	save
 DELETE	/encounters/{EncounterNum}	deleteEncounter	save
@@ -404,8 +413,12 @@ GET	/ehrmeasureevents/{EhrMeasureEventNum}	getEhrMeasureEvent	read
 GET	/ehrnotperformeds/{EhrNotPerformedNum}	getEhrNotPerformed	read
 GET	/ehrpatients/{PatNum}	getEhrPatient	read
 GET	/electids/{ElectIDNum}	getElectID	read
+GET	/emailaddresses/{EmailAddressNum}	getEmailAddress	read
+GET	/emailaddresses/{EmailAddressNum}/SignIn	getEmailAddressSignIn	read
 GET	/emailattaches/{EmailAttachNum}/File	getEmailAttachFile	read
+GET	/emailautographs/{EmailAutographNum}	getEmailAutograph	read
 GET	/emailmessages/{EmailMessageNum}	getEmailMessage	read
+GET	/emailtemplates/{EmailTemplateNum}	getEmailTemplate	read
 GET	/employees/{EmployeeNum}	getEmployee	read
 GET	/employers/{EmployerNum}	getEmployer	read
 GET	/encounters/{EncounterNum}	getEncounter	read
@@ -564,6 +577,8 @@ POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
 POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
 POST	/autonotes/Import	importAutoNotes	save
 POST	/cpts/Import	importCpts	save
+POST	/emailaddresses/{EmailAddressNum}/Certificates	importEmailAddressCertificate	save
+POST	/emailaddresses/TrustAnchors	importEmailTrustAnchor	save
 POST	/insplans/ImportMember	importInsPlanMember	save
 POST	/medications/Import	importMedications	save
 POST	/patients/{PatNum}/ImportForm	importPatientForm	save
@@ -624,6 +639,7 @@ GET	/ehrlabimages	listEhrLabImages	read
 GET	/ehrlabs	listEhrLabs	read
 GET	/ehrmeasureevents	listEhrMeasureEvents	read
 GET	/ehrnotperformeds	listEhrNotPerformeds	read
+GET	/emailaddresses/{EmailAddressNum}/Certificates	listEmailAddressCertificates	read
 GET	/emailattaches	listEmailAttaches	read
 POST	/emailmessages/Contacts	listEmailContacts	read
 GET	/emailmessages	listEmailMessages	read
@@ -956,6 +972,7 @@ PUT	/displayfields/Categories/{Category}	setDisplayFields	save
 POST	/ebills/{EbillNum}/Credentials	setEbillCredentials	save
 POST	/ehrlabs/{EhrLabNum}/Images	setEhrLabImages	save
 PUT	/displayreports	setDisplayReports	save
+POST	/emailaddresses/{EmailAddressNum}/Password	setEmailAddressPassword	save
 POST	/emailmessages/{EmailMessageNum}/Attachments	setEmailMessageAttachments	save
 POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save
 POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
@@ -993,6 +1010,7 @@ POST	/rxpats/ErxConsent	shareErxMedicationHistory	save
 POST	/patients/{PatNum}/ShowField	showPatientField	save
 POST	/suppliers/{SupplierNum}/ShowPassword	showSupplierPassword	save
 POST	/cardtransactions/{CardTransactionNum}/Sign	signCardTransaction	save
+POST	/emailaddresses/{EmailAddressNum}/SignOut	signOutEmailAddress	save
 POST	/procedurelogs/SignNotes	signProcedureNotes	save
 POST	/treatplans/{TreatPlanNum}/Sign	signTreatPlan	save
 POST	/claims/{ClaimNum}/Split	splitClaim	save
@@ -1000,6 +1018,7 @@ POST	/etranss/{EtransNum}/SplitClaim	splitEraClaim	save
 POST	/mounts/{MountNum}/Split	splitMount	save
 POST	/backups/Start	startBackup	save
 POST	/cardtransactions/Start	startCardTransaction	save	ComputerName
+POST	/emailaddresses/{EmailAddressNum}/SignIn	startEmailAddressSignIn	save
 POST	/fees/ToolRuns	startFeeToolRun	save
 POST	/patients/Start	startPatient	save
 POST	/recalls/SynchAll	synchAllRecalls	save
@@ -1054,7 +1073,10 @@ PUT	/ehrcareplans/{EhrCarePlanNum}	updateEhrCarePlan	save
 PUT	/ehrmeasureevents/{EhrMeasureEventNum}	updateEhrMeasureEvent	save
 PUT	/ehrpatients/{PatNum}	updateEhrPatient	save
 PUT	/electids/{ElectIDNum}	updateElectID	save
+PUT	/emailaddresses/{EmailAddressNum}	updateEmailAddress	save
+PUT	/emailautographs/{EmailAutographNum}	updateEmailAutograph	save
 PUT	/emailmessages/{EmailMessageNum}	updateEmailMessage	save
+PUT	/emailtemplates/{EmailTemplateNum}	updateEmailTemplate	save
 PUT	/employees/{EmployeeNum}	updateEmployee	save
 PUT	/employers/{EmployerNum}	updateEmployer	save
 PUT	/encounters/{EncounterNum}	updateEncounter	save
