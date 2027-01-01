@@ -20,7 +20,7 @@ Delete: not while a plan uses it, or a provider has it as the default.
 | Format | x837D_4010 is not offered any more; who has it is asked to choose 5010 | `ClaimFormat4010` |
 | Who sends the claims | While the API does, only its connection is in the list, and when the program fetches reports doesn't count. The server refuses a change while claims are on their way | `setClaimsOwner` |
 | X12 fields | Checked as the window does, and only for the formats x837 | `FormClearinghouseEdit.ValidateFields` |
-| A clinic | Sign-in, folders, sender and services of its own. What is the same as the practice's follows it, also when that is changed in the same edit | `Clearinghouses.OverrideFields`, `saveClearinghouse` |
+| A clinic | It can be saved though something of the practice's is still to be put right. Sign-in, folders, sender and services of its own. What is the same as the practice's follows it, also when that is changed in the same edit | `Clearinghouses.OverrideFields`, `saveClearinghouse` |
 | Clinic above the list | The list shows that clinic's export folder, and the panel begins with that clinic. Who is limited to some clinics has only these, and changes nothing of the practice's | `FormClearinghouses.FillGrid` |
 | Password, Location ID, ISA02, ISA04 | Never shown. Blank keeps what is stored; Clear takes it away with the save | `getClearinghouseEdit` |
 | A new sign-in for ClaimConnect | With PayConnect turned on, or statements through DentalXChange, it says that these are usually changed too | `FormClearinghouseEdit.SaveToCache` |
@@ -33,7 +33,7 @@ Delete: not while a plan uses it, or a provider has it as the default.
 | | Rule | Read in |
 |---|---|---|
 | Send claims automatically | Only for a payer whose claims go electronically. Turning it on is asked about | `FormClearinghousePayers:190` |
-| Carriers | With one of them the address and the tax ID are theirs, and aren't typed here | `OpenPmsApiPayers.Validate` |
+| Carriers | With one of them the address and the tax ID are theirs, and aren't typed here. It says from which carrier they come, and which of the carriers' claims go elsewhere or are printed. Before the first carrier takes the place of a typed address or tax ID it is asked about | `OpenPmsApiPayers.Validate`, `GetCarrierNotes`, `GetCarriersAddedQuestion` |
 | A new payer | Needs a fax number, an address or carriers, and payer IDs or carriers | `OpenPmsApiPayers.Validate` |
 | Name and payer IDs | The name of a payer that is there stays. The IDs are changed only of one that the practice added | `updateClearinghousePayer` |
 

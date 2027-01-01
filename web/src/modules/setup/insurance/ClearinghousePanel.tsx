@@ -158,7 +158,7 @@ function Form({
       title={number ? "Edit Clearinghouse or Direct Carrier" : "Add Clearinghouse or Direct Carrier"}
       first={start}
       readOnly={readOnly}
-      faultOf={(draft) => clearingFault(draft, senders)}
+      faultOf={({ more: _, ...draft }) => clearingFault(draft, senders, number === null ? undefined : first)}
       onSave={store}
       isSaving={isSaving || preference.isSaving}
       onClose={onClose}

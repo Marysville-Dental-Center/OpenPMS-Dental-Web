@@ -763,6 +763,7 @@ export const plain: readonly string[] = [
   "A file for the template",
   "A sound",
   "Abbreviation",
+  "About its carriers",
   "Action",
   "Address",
   "Address of that page",

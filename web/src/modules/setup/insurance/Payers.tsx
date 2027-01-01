@@ -20,14 +20,17 @@ import { Opened } from "../Opened";
 import { RecordPanel } from "../RecordPanel";
 import setup from "../Setup.module.css";
 import {
+  carrierNotes,
   channelWords,
   idsIn,
+  lostWith,
   type Payer,
   type PayerDraft,
   payerBody,
   payerChange,
   payerDraft,
   payerFault,
+  sourcesOf,
 } from "./clearing";
 import styles from "./Insurance.module.css";
 
@@ -152,6 +155,16 @@ function PayerPanel({
   const ask = useAsk();
   const [first] = useState(() => payerDraft(payer, isMedicaid(payer?.PayerIds ?? [], lists.ElectIDs)));
   const isOwn = !payer || (payer.IsPracticeAdded ?? false);
+  const nameOf = (key: number) => lists.Carriers.find(({ CarrierNum }) => CarrierNum === key)?.CarrierName;
+  const sources = sourcesOf(payer, nameOf);
+  /** What was typed here goes with the first carrier, which is asked about. */
+  const choose = async (draft: PayerDraft, set: (change: Partial<PayerDraft>) => void, keys: readonly number[]) => {
+    const lost = lostWith(draft, keys);
+    const text = `This payer's address and tax ID will come from its carriers in Edit Carrier. Copy anything you still need into Edit Carrier. ${lost}`;
+    if (lost && !(await ask({ title: "Take the address from the carriers?", text, yes: "Continue", isCareful: true })))
+      return;
+    set(carriersTo(draft, keys));
+  };
 
   const save = async (draft: PayerDraft): Promise<string | null | undefined> => {
     if (payer && draft.isAutomatic && !first.isAutomatic)
@@ -212,11 +225,7 @@ function PayerPanel({
                 label="Carriers"
                 things="carriers"
                 none="None"
-                hint={
-                  hasCarriers
-                    ? "A payer with carriers takes its address and tax ID from them."
-                    : "No carriers: the claims address and tax ID are typed here."
-                }
+                hint={hasCarriers ? "A payer with carriers takes its address and tax ID from them." : undefined}
                 readOnly={readOnly}
                 values={new Set(draft.CarrierNums)}
                 choices={inOrder(lists.Carriers, ({ CarrierName }) => [CarrierName]).map((one) => ({
@@ -225,8 +234,22 @@ function PayerPanel({
                   about: one.ElectID,
                   isHidden: one.IsHidden,
                 }))}
-                onChange={(values) => set(carriersTo(draft, [...values]))}
+                onChange={(values) => void choose(draft, set, [...values])}
               />
+            ),
+          },
+          {
+            kind: "own",
+            label: "notes",
+            show: () => (
+              <ul aria-label="About its carriers" className={styles.channels}>
+                {carrierNotes(
+                  lists.Carriers.filter(({ CarrierNum }) => draft.CarrierNums.includes(CarrierNum)),
+                  isOwn ? (idsIn(draft.ids) ?? []) : (payer?.PayerIds ?? []),
+                ).map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
             ),
           },
           {
@@ -237,12 +260,19 @@ function PayerPanel({
               <p className={setup.quiet}>The address and the tax ID in use with these carriers are shown after Save.</p>
             ),
           },
-          { kind: "text", name: "Address", label: "Address", maxLength: 100, ...theirs },
+          {
+            kind: "text",
+            name: "Address",
+            label: "Address",
+            maxLength: 100,
+            ...theirs,
+            ...(hasCarriers && { hint: sources.address }),
+          },
           { kind: "text", name: "Address2", label: "Address2", maxLength: 100, ...theirs },
           { kind: "text", name: "City", label: "City", maxLength: 100, ...theirs },
           { kind: "text", name: "State", label: "ST", maxLength: 2, ...theirs },
           { kind: "text", name: "Zip", label: "Zip", maxLength: 10, ...theirs },
-          { kind: "text", name: "tax", label: "Tax ID", hint: "00-0000000", ...theirs },
+          { kind: "text", name: "tax", label: "Tax ID", ...theirs, hint: hasCarriers ? sources.tax : "00-0000000" },
           {
             kind: "own",
             label: "order",
@@ -294,7 +324,6 @@ function PayerPanel({
               ))}
             </ul>
           )}
-          {payer.AddressesDiffer && <p>A claim is mailed to its own carrier's address.</p>}
         </section>
       )}
     </RecordPanel>

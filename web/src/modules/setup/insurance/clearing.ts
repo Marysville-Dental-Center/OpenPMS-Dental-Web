@@ -2,6 +2,7 @@
 // Clearinghouses and their payers (FormClearinghouseEdit.cs, OpenPmsApiClearinghouse.cs, FormClearinghousePayerEdit.cs): what each needs, and
 // what of it goes to the server.
 import type { Schemas } from "../../../api/types";
+import type { ListRows } from "../../../app/lists";
 
 type Whole = Schemas["ClearinghouseEdit"];
 type ClinicRow = Whole["Clinics"][number];
@@ -204,8 +205,26 @@ function senderFault({ SenderTIN, SenderName, SenderTelephone }: Own, hasSender:
   return /^\d{10}$/.test(SenderTelephone) ? null : "Sender telephone must be 10 digits with no punctuation.";
 }
 
-/** `senders`: whether the sender stands there by itself, for the practice ("0") and for each clinic. */
-export function clearingFault(draft: Draft, senders: Readonly<Record<string, boolean>>): string | null {
+const practiceOf = ({ clinics: _, ...practice }: Draft) => practice;
+
+/**
+ * `senders`: whether the sender stands there by itself, for the practice ("0") and for each clinic. What is the practice's is looked at for
+ * a new one and when something of it was changed: who changes a clinic alone can't put it right.
+ */
+export function clearingFault(draft: Draft, senders: Readonly<Record<string, boolean>>, first?: Draft): string | null {
+  const hasSender = senders["0"] ?? false;
+  const isSender = hasSender === ((first?.SenderTIN ?? "") !== "");
+  const isClinicsOnly = first !== undefined && isSender && isSame(practiceOf(draft), practiceOf(first));
+  const fault = isClinicsOnly ? null : practiceFault(draft, hasSender);
+  if (fault || !isX12(draft.Eformat)) return fault;
+  return (
+    Object.keys(draft.clinics)
+      .map((clinic) => senderFault(clinicOf(draft, Number(clinic)), senders[clinic] ?? false))
+      .find((one) => one !== null) ?? null
+  );
+}
+
+function practiceFault(draft: Draft, hasSender: boolean): string | null {
   if (!draft.Description) return "Description cannot be blank.";
   if (!/^\d{1,3}$/.test(draft.ModemPort.trim()) || Number(draft.ModemPort) > 255)
     return "Modem Port is a small number.";
@@ -224,13 +243,7 @@ export function clearingFault(draft: Draft, senders: Readonly<Record<string, boo
   if (!isHex(draft.SeparatorData)) return "Data element separator must be a valid 2 digit hexadecimal number or blank.";
   if (!isHex(draft.ISA16)) return "Component element separator must be a valid 2 digit hexadecimal number or blank.";
   if (!isHex(draft.SeparatorSegment)) return "Segment terminator must be a valid 2 digit hexadecimal number or blank.";
-  return (
-    senderFault(draft, senders["0"] ?? false) ??
-    Object.keys(draft.clinics)
-      .map((clinic) => senderFault(clinicOf(draft, Number(clinic)), senders[clinic] ?? false))
-      .find((fault) => fault !== null) ??
-    null
-  );
+  return senderFault(draft, hasSender);
 }
 
 const isSame = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
@@ -379,6 +392,64 @@ export function payerBody(draft: PayerDraft) {
     TaxId: hasCarriers ? null : taxDigits(draft.tax) || null,
     Notes: draft.Notes.trim() || null,
   };
+}
+
+/** What a payer's carriers mean for its claims (OpenPmsApiPayers.GetCarrierNotes). */
+export function carrierNotes(
+  carriers: readonly Pick<ListRows["Carriers"], "CarrierNum" | "CarrierName" | "ElectID" | "NoSendElect">[],
+  ids: readonly string[],
+): readonly string[] {
+  if (carriers.length === 0) return ["No carriers: the claims address and tax ID are typed here."];
+  const some = carriers.toSorted((one, other) => one.CarrierNum - other.CarrierNum);
+  const isTheirs = (id: string) => ids.some((one) => one.toUpperCase() === id.toUpperCase());
+  return [
+    "Claims follow the electronic ID on each claim. A claim is mailed to its own carrier's address.",
+    ...some
+      .filter(({ ElectID }) => ElectID && !isTheirs(ElectID))
+      .map(
+        (one) => `${one.CarrierName}: its claims go by its electronic ID ${one.ElectID} to the payer that holds it.`,
+      ),
+    ...some
+      .filter(({ NoSendElect }) => NoSendElect !== "SendElect")
+      .map(({ CarrierName, NoSendElect }) =>
+        NoSendElect === "NoSendSecondaryElect"
+          ? `${CarrierName}: secondary claims printed in the office (Edit Carrier: Don't Send Secondary Claims Electronically)`
+          : `${CarrierName}: claims printed in the office (Edit Carrier: Don't Send Claims Electronically)`,
+      ),
+  ];
+}
+
+/** Where the address and the tax ID in use come from. */
+export function sourcesOf(
+  payer: Payer | undefined,
+  nameOf: (carrier: number) => string | undefined,
+): { address: string; tax: string } {
+  const from = (key: number | null | undefined, name?: string) => (key && nameOf(key)) || name || "a carrier";
+  const { AddressInUse, AddressCarrierNum, AddressesDiffer, TaxIdInUse, TaxIdCarrierNum, TaxIdsDiffer } = payer ?? {};
+  return {
+    address: !AddressInUse
+      ? "No carrier of this payer has a complete address: set it in Edit Carrier."
+      : `From ${from(AddressCarrierNum, AddressInUse.Name)}${
+          AddressesDiffer ? "; the carriers' addresses differ: each claim is mailed to its own carrier's" : ""
+        }.`,
+    tax: !TaxIdInUse
+      ? "No carrier of this payer has a tax ID: set it in Edit Carrier."
+      : `From ${from(TaxIdCarrierNum)}${
+          TaxIdsDiffer ? "; the carriers' tax IDs differ: this one, the first carrier's, is used" : ""
+        }.`,
+  };
+}
+
+/** What a payer loses of its own with its first carrier, in words. Blank when there is nothing. */
+export function lostWith(draft: PayerDraft, CarrierNums: readonly number[]): string {
+  if (draft.CarrierNums.length > 0 || CarrierNums.length === 0) return "";
+  const address = [draft.Address, draft.Address2, draft.City, `${draft.State.trim()} ${draft.Zip.trim()}`]
+    .map((one) => one.trim())
+    .filter(Boolean)
+    .join(", ");
+  return [address && `Address: ${address}`, draft.tax.trim() && `Tax ID: ${draft.tax.trim()}`]
+    .filter(Boolean)
+    .join(". ");
 }
 
 /** Of a payer that is there only what was changed. The IDs of one that the API made belong to its carriers. */

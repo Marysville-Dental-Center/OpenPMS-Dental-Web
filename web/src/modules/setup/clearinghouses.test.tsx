@@ -4,14 +4,17 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import {
+  carrierNotes,
   clearingFault,
   clinicOf,
   clinicRow,
+  type Draft,
   draftOf,
   followUpFault,
   followUpOf,
   followUpTo,
   idsIn,
+  lostWith,
   orderOf,
   type Payer,
   payerBody,
@@ -19,6 +22,7 @@ import {
   payerDraft,
   payerFault,
   savingOf,
+  sourcesOf,
   withBridge,
 } from "./insurance/clearing";
 import { madeClinics } from "./made-up/clinics.mjs";
@@ -51,6 +55,17 @@ test("the fields of X12 are checked in the order of the window", () => {
   const sender = { SenderTIN: "000000001", SenderName: "A", SenderTelephone: "555-555-0100" };
   expect(fault(sender, { "0": true })).toMatch(/10 digits/);
   expect(fault({ clinics: { 7: { ...clinicOf(x12, 7), ...sender } } }, { 7: true })).toMatch(/10 digits/);
+});
+
+test("a clinic is saved though something of the practice's is wrong", () => {
+  const old: Draft = { ...x12, Eformat: "x837D_4010" };
+  const sender = { SenderTIN: "000000001", SenderName: "A", SenderTelephone: "5555550100" };
+  const own = (more: object) => ({ ...old, clinics: { 7: { ...clinicOf(old, 7), ...sender, ...more } } });
+  expect(clearingFault(old, {}, old)).toBeNull();
+  expect(clearingFault(own({}), { 7: true }, old)).toBeNull();
+  expect(clearingFault(own({ SenderName: "" }), { 7: true }, old)).toMatch(/Sender Name/);
+  expect(clearingFault({ ...old, Payors: "1" }, {}, old)).toMatch(/no longer supported/);
+  expect(clearingFault(x12, { "0": true }, x12)).toMatch(/Sender TIN/);
 });
 
 test("only what was changed is sent, and a secret only when somebody touched it", () => {
@@ -127,6 +142,29 @@ test("a payer can be reached, and with carriers the address is theirs", () => {
     ElectronicClaims: "Held",
     ChannelOrder: ["Fax", "Electronic"],
   });
+});
+
+test("a payer's carriers: where the address comes from, which claims go elsewhere, and what is lost", () => {
+  const carriers = [
+    { CarrierNum: 9, CarrierName: "Later", ElectID: "x1", NoSendElect: "NoSendElect" },
+    { CarrierNum: 3, CarrierName: "First", ElectID: "Q7", NoSendElect: "SendElect" },
+  ] as const;
+  const [about, ...notes] = carrierNotes(carriers, ["X1"]);
+  expect(about).toMatch(/^Claims follow the electronic ID/);
+  expect(notes).toEqual([
+    "First: its claims go by its electronic ID Q7 to the payer that holds it.",
+    "Later: claims printed in the office (Edit Carrier: Don't Send Claims Electronically)",
+  ]);
+  const nameOf = (key: number) => carriers.find(({ CarrierNum }) => CarrierNum === key)?.CarrierName;
+  const AddressInUse = { Name: "A", Address: "1 Way", City: "Sampletown", State: "WA", Zip: "00000" };
+  const used = { ...payer, AddressInUse, AddressCarrierNum: 3, AddressesDiffer: true, TaxIdInUse: null } as Payer;
+  expect(sourcesOf(used, nameOf).address).toMatch(/^From First; the carriers' addresses differ/);
+  expect(sourcesOf(used, nameOf).tax).toMatch(/^No carrier of this payer has a tax ID/);
+  const typed = { ...payerDraft(payer, false), Address: "1 Way", City: "Sampletown", State: "WA", Zip: "00000" };
+  expect(lostWith({ ...typed, tax: "00-0000001" }, [3])).toBe(
+    "Address: 1 Way, Sampletown, WA 00000. Tax ID: 00-0000001",
+  );
+  expect([lostWith(payerDraft(payer, false), [3]), lostWith({ ...typed, CarrierNums: [3] }, [3, 9])]).toEqual(["", ""]);
 });
 
 test("the follow-up keeps what the job has beside it", () => {
