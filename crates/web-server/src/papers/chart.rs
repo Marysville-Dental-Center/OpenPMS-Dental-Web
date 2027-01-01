@@ -563,7 +563,7 @@ impl Filter {
         }
         lines.push(match left_out {
             0 => format!("All {shown} entries"),
-            left_out => format!("{shown} of {} entries. {left_out} are left out.", shown + left_out),
+            left_out => format!("{shown} of {} entries. {left_out} {} left out.", shown + left_out, if left_out == 1 { "is" } else { "are" }),
         });
         lines
     }

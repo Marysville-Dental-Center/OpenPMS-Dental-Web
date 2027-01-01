@@ -322,6 +322,7 @@ the places of the Windows app's print. Nothing is kept on the server.
 | `GET /app/papers/SheetDefs/{SheetDefNum}` | `Language`, for the fields of one language; if nothing is said, those without any | `getSheetDefWhole`. The same for a sheet's layout: names where texts will stand, and a frame with its name for what comes only with a patient (signature, table, patient's picture, tooth chart) |
 | `POST /app/papers/SheetDefs` | The same `Language` and `Pictures`. The body is `SheetDef` and `Fields`, as `getSheetDefWhole` gives them | The body: a layout that isn't saved yet, drawn as the one above. Nothing is stored |
 | `GET /app/papers/Fonts`, `GET /app/papers/Fonts/{File}` | | [The fonts for the page](#the-fonts-for-the-page) |
+| `GET /app/papers/EForms/{EFormNum}` | | `getEFormWhole`. [Electronic forms](#electronic-forms) |
 | `GET /app/papers/Deposits/{DepositNum}` | | `getDepositWhole`, on the practice's first layout for deposit slips (by description), else on the one that comes with the program |
 | `GET /app/papers/PerioExams/{PerioExamNum}` | `Previous` and `PreviousProbing`, as the two switches of the chart; `true` if nothing is said | `getPerioChart`, with the practice's limits and colors |
 | `GET /app/papers/Sheets/{SheetNum}` | | `getSheetWhole`: a sheet as it is stored, with what was typed, ticked, drawn and signed |
@@ -363,6 +364,19 @@ the places of the Windows app's print. Nothing is kept on the server.
   app.
 - **The tooth chart of a treatment plan or of a referral letter** is drawn by the page, which sends it with the request as one more member of the body, `ToothChartPicture`: a PNG of at most 1 MB in Base64. The PDF's title then
   says that the page has drawn it. Its legend is drawn here. Without the picture the page sends `ShowToothChart` false in `TreatPlanShow`, and says that the paper has none.
+
+### Electronic forms
+
+An eForm as it is stored, with its questions and answers in order and side by side where the form has them so, as on a wide screen.
+
+- **What another answer has hidden is left out,** with all that hangs on it, though its answer is kept. So is what is asked of minors only, if the patient is none. Ages count by the day of the form
+  once it is signed, so that the paper shows what was signed, and by today before. The page has the same rules; [`eform-cases.json`](../crates/paper/tests/eform-cases.json) holds both together.
+- **Nothing is cut off:** an answer that is longer than its box makes the box higher. A row goes to the next page whole if it has no room. Where the screen has a new page, the paper has a line across
+  and goes on, as in the Windows app.
+- **The texts of the form** keep what is bold, slanted or underlined, sizes, colors, alignment and lists; all letters are Arial's. A text with a table or a picture makes no paper (`paper_layout`).
+- **A signature** is drawn with its day below. One that no longer fits the answers is an empty box. A signed form is refused (`paper_picture`) where the server doesn't give the signature as it is drawn,
+  which no version does yet.
+- **Names:** the person of the family and the insurance that were picked are read anew, in the name of who prints.
 
 ### A letter that is kept as its PDF
 

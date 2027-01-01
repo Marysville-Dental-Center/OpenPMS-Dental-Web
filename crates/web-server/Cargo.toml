@@ -36,6 +36,7 @@ rustls = { version = "0.23.49", default-features = false, features = ["ring", "s
 helper-protocol = { path = "../helper-protocol" }
 paper = { path = "../paper" }
 pixels = { path = "../pixels" }
+quick-xml = { version = "0.43.0", default-features = false }
 ring = "0.17.14"
 scanning = { path = "../scanning" }
 serde = { version = "1.0.230", features = ["derive"] }

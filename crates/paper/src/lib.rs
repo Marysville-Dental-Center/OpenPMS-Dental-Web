@@ -14,6 +14,7 @@
 mod chart;
 mod claim;
 mod drawing;
+mod eform;
 mod error;
 mod fonts;
 mod grid;
@@ -27,6 +28,9 @@ mod typst_drawer;
 pub use chart::{ChartColumn, ChartHead, ChartPaper, ChartRow, chart_pages};
 pub use claim::{ClaimField, ClaimForm, claim_pages};
 pub use drawing::{Area, Drawer, Mark, Page, Picture};
+pub use eform::{
+    FieldWidth, FormContent, FormField, FormLabel, FormPaper, FormRow, LabelPlace, Look, Paragraph, Signed, WIDEST_FORM, Words, form_pages,
+};
 pub use error::PaperError;
 pub use fonts::{FontFile, Fonts, Heights, MATCHES, MICROSOFT_SANS_SERIF, NamedFont, StandIn};
 pub use layout::{Align, Color, Column, Content, Field, Font, Grid, Growth, Layout, Row};

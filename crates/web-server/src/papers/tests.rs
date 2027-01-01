@@ -549,6 +549,114 @@ async fn nothing_of_a_prescription_is_cut_off_without_a_word() {
     assert_eq!(trial.sheet(&json!({ "BuiltIn": "LabelPatientMail", "PatNum": 912 })).await.status(), StatusCode::OK);
 }
 
+/// An electronic form with one of each kind of field, in two columns where it says so.
+fn eform(signatures: &Value) -> Value {
+    let field = |number: i32, kind: &str, label: &str, answer: &str, more: Value| {
+        let mut field = json!({ "EFormFieldNum": number, "FieldType": kind, "ValueLabel": label, "ValueString": answer, "ItemOrder": number, "FontScale": 100,
+            "SpaceBelow": -1, "SpaceToRight": -1, "Border": "ThreeD" });
+        field.as_object_mut().expect("a field").extend(more.as_object().expect("members").clone());
+        field
+    };
+    let half = || json!({ "IsWidthPercentage": true, "Width": 50 });
+    let beside = || json!({ "IsWidthPercentage": true, "Width": 50, "IsHorizStacking": true });
+    let text = "<FlowDocument><Paragraph TextAlignment=\"Center\"><Run FontWeight=\"Bold\" FontSize=\"16.33\">Invented form</Run></Paragraph><Paragraph>Please \
+                <Italic>read</Italic> this.</Paragraph></FlowDocument>";
+    let fields = [
+        field(1, "Label", text, "", json!({ "Border": "None" })),
+        field(2, "TextField", "First name", "Maria", half()),
+        field(3, "TextField", "Last name", "Muster", beside()),
+        field(4, "CheckBox", "Do you smoke?", "", json!({ "IsRequired": true })),
+        field(5, "TextField", "Cigarettes a day", "Twenty", json!({ "ConditionalParent": "Do you smoke?", "ConditionalValue": "X" })),
+        field(
+            6,
+            "RadioButtons",
+            "Contact",
+            "WirelessPh",
+            json!({ "DbLink": "PreferContactMethod", "PickListVis": "Cell|Home", "PickListDb": "WirelessPh|HmPhone" }),
+        ),
+        field(7, "PageBreak", "", "", json!({})),
+        field(8, "MedicationList", "{\"Title\":\"Medicines\"}", "[{\"MedName\":\"Sample\",\"StrengthFreq\":\"5 mg\"}]", json!({})),
+        field(9, "InsPick", "Insurance", "InsSubNum:31", json!({})),
+        field(10, "PatientList", "{\"Label\":\"Guardian\"}", "913", json!({})),
+        field(11, "DateField", "Since", "1/5/2020", json!({})),
+        field(
+            12,
+            "SigBox",
+            "Sign here",
+            if signatures[0]["IsSigned"] == true { "0abc" } else { "" },
+            json!({ "DateTimeSig": "2026-01-05T15:04:05-08:00" }),
+        ),
+    ];
+    let form = json!({ "EFormNum": 5, "Description": "Medical History", "DateTimeShown": "2026-01-05T08:00:00-08:00", "MaxWidth": 600, "ShowLabelsBold": true,
+        "SpaceBelowEachField": -1, "SpaceToRightEachField": -1 });
+    json!({ "EForm": form, "Fields": fields, "Signatures": signatures, "IsAutoImportDue": false, "IsMinor": false })
+}
+
+#[tokio::test]
+async fn an_electronic_form_is_printed_as_it_shows() {
+    let trial = signed_in().await;
+    trial.says(
+        "/preferences",
+        json!({ "Items": [{ "PrefName": "EformsSpaceBelowEachField", "ValueString": "10" }], "ServerDateTime": "2027-01-31T08:00:00-08:00" }),
+    );
+    trial.says("/patients/913", json!({ "FName": "Pat", "LName": "Example" }));
+    trial.says("/inssubs/31", json!({ "InsSubNum": 31, "PlanNum": 7, "Subscriber": 913 }));
+    trial.says("/insplans/7", json!({ "PlanNum": 7, "CarrierNum": 8 }));
+    trial.says("/carriers/8", json!({ "CarrierName": "Invented Insurance" }));
+    let signed = |more: Value| {
+        let mut one = json!({ "EFormFieldNum": 12, "IsSigned": true, "Valid": true });
+        one.as_object_mut().expect("a signature").extend(more.as_object().expect("members").clone());
+        json!([one])
+    };
+    trial.says("/eforms/5/Whole", eform(&signed(json!({ "Strokes": [[[1, 2], [30, 40]]], "BoxWidth": 362, "BoxHeight": 79 }))));
+    let answer = trial.paper("/app/papers/EForms/5", None).await;
+    assert_eq!(answer.status(), StatusCode::OK);
+    let mark = answer.headers()[header::ETAG].to_str().expect("a mark").to_owned();
+    let pdf = Document::load_mem(&to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file")).expect("a PDF");
+    assert_eq!(pdf.get_pages().len(), 1, "a page's end on the screen is a line on paper");
+    let text = pdf.extract_text(&[1]).expect("its text").replace(char::is_whitespace, "");
+    let there = [
+        "Inventedform",
+        "Pleasereadthis.",
+        "Firstname",
+        "Maria",
+        "Muster",
+        "Doyousmoke?*",
+        "Cell",
+        "Medicines",
+        "Sample",
+        "5mg",
+        "InventedInsurance(subscriber:PatExample)",
+        "Guardian",
+        "1/5/2020",
+        "Signed1/5/20263:04PM",
+        "MedicalHistory,1/5/2026",
+        "Page1/1",
+    ];
+    for words in there {
+        assert!(text.contains(words), "{words} in {text}");
+    }
+    assert!(!text.contains("Cigarettes") && !text.contains("Twenty"), "what another answer has hidden isn't printed");
+    assert_eq!(trial.paper("/app/papers/EForms/5", Some(&mark)).await.status(), StatusCode::NOT_MODIFIED);
+
+    for (signature, refused) in
+        [(signed(json!({})), true), (signed(json!({ "Valid": null })), true), (signed(json!({ "Valid": false })), false), (json!([]), false)]
+    {
+        trial.says("/eforms/5/Whole", eform(&signature));
+        let answer = trial.paper("/app/papers/EForms/5", None).await;
+        if refused {
+            assert_eq!(code(answer).await, is(422, "paper_picture"), "{signature}");
+        } else {
+            assert_eq!(answer.status(), StatusCode::OK, "{signature}");
+        }
+    }
+    let mut other = eform(&json!([]));
+    other["Fields"][1]["FieldType"] = json!("SomethingNew");
+    trial.says("/eforms/5/Whole", other);
+    assert_eq!(code(trial.paper("/app/papers/EForms/5", None).await).await, is(422, "paper_layout"));
+    assert_eq!(code(trial.paper("/app/papers/EForms/6", None).await).await, is(404, "not_found"));
+}
+
 /// A patient with a chart of four entries, and what is asked around it.
 async fn with_chart() -> Trial {
     let trial = signed_in().await;

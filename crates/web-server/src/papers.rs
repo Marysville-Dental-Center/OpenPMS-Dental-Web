@@ -4,6 +4,7 @@
 
 mod chart;
 mod deposit;
+mod eform;
 mod filled;
 mod measures;
 mod perio;
@@ -26,20 +27,21 @@ use axum::{
     routing::{get, post},
 };
 use deposit::{Around, DepositWhole, LayoutWhole, built_in, day, fill};
+use eform::Named;
 use filled::{ClaimForms, FilledSheet, Form, Typed};
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
 use measures::Measures;
 use paper::{
     ChartHead, ChartPaper, Color, Drawer, Fonts, Layout, MICROSOFT_SANS_SERIF, Page, PaperError, StandIn, TypstDrawer, chart_pages, claim_pages,
-    pages, perio_page,
+    form_pages, pages, perio_page,
 };
 use perio::{Choices, Limits};
 use pictures::{Needed, Pictures};
 use ring::digest::{Context, SHA256};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use std::{fmt::Write, path::PathBuf, sync::Arc};
+use std::{collections::HashMap, fmt::Write, path::PathBuf, sync::Arc};
 use tokio::{sync::Semaphore, task::spawn_blocking};
 
 /// So many papers are drawn at once. Each takes a processor and some memory for the fonts.
@@ -126,6 +128,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/app/papers/ClaimForms/{form}", get(claim_form))
         .route("/app/papers/Claims", get(claims))
         .route("/app/papers/Deposits/{deposit}", get(deposit_slip))
+        .route("/app/papers/EForms/{form}", get(eform_paper))
         .route("/app/papers/Fonts", get(measures::all))
         .route("/app/papers/Fonts/{file}", get(measures::file))
         .route("/app/papers/PerioExams/{exam}", get(perio_exam))
@@ -405,6 +408,64 @@ async fn perio_exam(State(app): Shared, Path(exam): Path<i64>, RawQuery(query): 
     }
     let pdf = app.papers.draw("Perio exam", move |fonts| Ok(vec![perio_page(&page, fonts)?])).await?;
     Ok(shown(Some(pdf.into()), mark, "perio exam as PDF", &session))
+}
+
+/// The words for what an electronic form has by its number only. Empty: it isn't there any more, as in the Windows app.
+async fn name_of(app: &App, session: &Session, named: Named) -> Result<String, Refusal> {
+    let ask = async |path: String| match whole(pass_on::read(app, session, &path, None).await?).await {
+        Ok(answer) => Ok(serde_json::from_slice::<Value>(&answer).map_err(|_| Failure::Unreadable)?),
+        Err(Failure::Refused(problem)) if problem.status == 404 => Ok(Value::Null),
+        Err(why) => Err(Refusal::from(why)),
+    };
+    let person = async |number: &Value| -> Result<String, Refusal> {
+        let Some(number) = number.as_i64().filter(|number| *number > 0) else { return Ok(String::new()) };
+        let person = ask(format!("/patients/{number}")).await?;
+        let word = |name: &str| person[name].as_str().unwrap_or_default().to_owned();
+        Ok(format!("{} {}", word("FName"), word("LName")).trim().to_owned())
+    };
+    match named {
+        Named::Person(number) => person(&number.into()).await,
+        Named::Insurance(number) => {
+            let held = ask(format!("/inssubs/{number}")).await?;
+            let Some(plan) = held["PlanNum"].as_i64() else { return Ok(String::new()) };
+            let carrier = match ask(format!("/insplans/{plan}")).await?["CarrierNum"].as_i64() {
+                Some(carrier) => ask(format!("/carriers/{carrier}")).await?["CarrierName"].as_str().unwrap_or_default().to_owned(),
+                None => String::new(),
+            };
+            Ok(format!("{carrier} (subscriber: {})", person(&held["Subscriber"]).await?))
+        }
+        Named::Pending(number) => {
+            let waits = ask(format!("/inspendings/{number}")).await?;
+            let Some(carrier) = waits["CarrierName"].as_str() else { return Ok(String::new()) };
+            Ok(format!("{carrier} (subscriber: {}) (pending)", person(&waits["PatNumSubscriber"]).await?))
+        }
+    }
+}
+
+/// An electronic form as it is stored, with the questions that show with its answers.
+async fn eform_paper(State(app): Shared, Path(form): Path<i64>, headers: HeaderMap) -> Result<Response, Refusal> {
+    const PREFERENCES: &str = "/preferences?PrefNames=EformsSpaceBelowEachField&PrefNames=EformsSpaceToRightEachField";
+    let session = asks(&app, &headers)?;
+    let answer = whole(pass_on::read(&app, &session, &format!("/eforms/{form}/Whole"), None).await?).await?;
+    let form: eform::Whole = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
+    let said: List<Preference> = api_client::read_json(pass_on::read(&app, &session, PREFERENCES, None).await?).await?;
+    let space = |name: &str| said.items.iter().find(|one| one.pref_name == name).and_then(|one| one.value_string.trim().parse::<f64>().ok());
+    let space = |name: &str| space(name).filter(|space| (0.0..=500.0).contains(space)).unwrap_or(10.0);
+    let mut names = HashMap::new();
+    for named in form.named() {
+        if !names.contains_key(&named) {
+            names.insert(named, name_of(&app, &session, named).await?);
+        }
+    }
+    let today = said.server_date_time.get(..10).unwrap_or_default();
+    let paper = form.paper(&eform::Around { today, space: (space("EformsSpaceBelowEachField"), space("EformsSpaceToRightEachField")), names })?;
+    // All that decides how it looks is in it.
+    let mark = mark_of(format!("{paper:?}").as_bytes());
+    if is_held(&headers, &mark) {
+        return Ok(shown(None, mark, "eForm as PDF", &session));
+    }
+    let pdf = app.papers.draw("Form", move |fonts| form_pages(&paper, fonts)).await?;
+    Ok(shown(Some(pdf.into()), mark, "eForm as PDF", &session))
 }
 
 /// A claim form for who sets it up: really drawn, with the names of its items in place of a claim's texts.

@@ -45,13 +45,14 @@ pub struct StandIn {
     pub heights: Option<Heights>,
 }
 
-/// One file's font, upright, regular or bold.
+/// One file's font, regular or bold.
 #[derive(Debug)]
 pub(crate) struct Face {
     pub(crate) data: Arc<[u8]>,
     pub(crate) index: u32,
     family: String,
     bold: bool,
+    slanted: bool,
     /// So many units of its design are one size of the font.
     units: u16,
     /// Its maker lets everybody install it, and it has the file for itself.
@@ -109,6 +110,7 @@ impl Found<'_> {
 /// All fonts that paper can be drawn with.
 #[derive(Debug, Default)]
 pub struct Fonts {
+    /// The upright ones first.
     faces: Vec<Face>,
     stand_ins: Vec<StandIn>,
     unreadable: Vec<PathBuf>,
@@ -129,8 +131,8 @@ impl Fonts {
             for index in 0..count {
                 let Ok(parsed) = ttf_parser::Face::parse(&data, index) else { continue };
                 read += 1;
-                // Layouts have no slanted text, and a font with changeable weight has no one width for a letter.
-                if !parsed.is_italic() && !parsed.is_variable() {
+                // A font with changeable weight has no one width for a letter.
+                if !parsed.is_variable() {
                     fonts.faces.extend(face(&parsed, &data, index));
                 }
             }
@@ -138,6 +140,7 @@ impl Fonts {
                 fonts.unreadable.push(file);
             }
         }
+        fonts.faces.sort_by_key(|face| face.slanted);
         Ok(fonts)
     }
 
@@ -172,7 +175,7 @@ impl Fonts {
         pairs.into_iter().collect()
     }
 
-    /// All fonts that are drawn with.
+    /// All fonts that layouts are drawn with. Layouts have no slanted text.
     pub fn files(&self) -> Vec<FontFile<'_>> {
         fn file(face: &Face) -> FontFile<'_> {
             let Face { family, bold, units, may_be_given, widths, data, .. } = face;
@@ -180,12 +183,12 @@ impl Fonts {
             widths.sort_unstable();
             FontFile { family, bold: *bold, units: *units, widths, data: may_be_given.then_some(data) }
         }
-        self.faces.iter().map(file).collect()
+        self.faces.iter().filter(|face| !face.slanted).map(file).collect()
     }
 
     /// All names that a layout can use, regular and bold, each once. Any other is [missing](Self::missing).
     pub fn names(&self) -> Vec<NamedFont> {
-        let known = self.faces.iter().map(|face| face.family.as_str());
+        let known = self.faces.iter().filter(|face| !face.slanted).map(|face| face.family.as_str());
         let known = known.chain(MATCHES.iter().map(|(windows, _)| *windows)).chain(self.stand_ins.iter().map(|one| one.named.as_str()));
         let names: BTreeSet<&str> = known.collect();
         let fonts = names.into_iter().flat_map(|name| [Font::new(name, 1.0), Font::bold(name, 1.0)]);
@@ -210,7 +213,14 @@ impl Fonts {
 
     /// The font, and that it has a picture for each character of the text.
     pub(crate) fn find_for(&self, font: &Font, text: &str) -> Result<Found<'_>, PaperError> {
-        let found = self.find(font).ok_or_else(|| PaperError::FontsMissing(vec![font.spoken()]))?;
+        self.find_slanted(font, false, text)
+    }
+
+    /// The same, slanted or upright. Only forms have slanted text, and nothing stands in for a slanted font.
+    pub(crate) fn find_slanted(&self, font: &Font, slanted: bool, text: &str) -> Result<Found<'_>, PaperError> {
+        let spoken = || if slanted { format!("{} italic", font.spoken()) } else { font.spoken() };
+        let found = if slanted { self.slanted(font) } else { self.find(font) };
+        let found = found.ok_or_else(|| PaperError::FontsMissing(vec![spoken()]))?;
         if text.chars().any(runs_left) {
             return Err(PaperError::RightToLeft);
         }
@@ -218,7 +228,7 @@ impl Fonts {
         if characters.is_empty() {
             Ok(found)
         } else {
-            Err(PaperError::CharactersMissing { font: font.spoken(), characters: characters.into_iter().collect() })
+            Err(PaperError::CharactersMissing { font: spoken(), characters: characters.into_iter().collect() })
         }
     }
 
@@ -226,8 +236,19 @@ impl Fonts {
         Found { face, heights, widths: &self.faces[face].widths }
     }
 
+    fn slanted(&self, font: &Font) -> Option<Found<'_>> {
+        let names = [Some(font.family.as_str()), Self::matching(font)];
+        let is_it = |face: &Face, name: &str| face.slanted && face.bold == font.bold && face.family.eq_ignore_ascii_case(name);
+        let at = names.into_iter().flatten().find_map(|name| self.faces.iter().position(|face| is_it(face, name)))?;
+        Some(self.found(at, self.faces[at].heights))
+    }
+
+    fn matching(font: &Font) -> Option<&'static str> {
+        MATCHES.iter().find(|(windows, _)| windows.eq_ignore_ascii_case(&font.family)).map(|(_, free)| *free)
+    }
+
     fn exact(&self, font: &Font) -> Option<usize> {
-        let matching = MATCHES.iter().find(|(windows, _)| windows.eq_ignore_ascii_case(&font.family)).map(|(_, free)| *free);
+        let matching = Self::matching(font);
         self.named(&font.family, font.bold).or_else(|| self.named(matching?, font.bold))
     }
 
@@ -237,7 +258,7 @@ impl Fonts {
     }
 
     fn named(&self, family: &str, bold: bool) -> Option<usize> {
-        self.faces.iter().position(|face| face.bold == bold && face.family.eq_ignore_ascii_case(family))
+        self.faces.iter().position(|face| !face.slanted && face.bold == bold && face.family.eq_ignore_ascii_case(family))
     }
 }
 
@@ -286,6 +307,7 @@ fn face(parsed: &ttf_parser::Face<'_>, data: &Arc<[u8]>, index: u32) -> Option<F
         index,
         family: name(ttf_parser::name_id::FAMILY)?,
         bold: parsed.is_bold(),
+        slanted: parsed.is_italic(),
         units: parsed.units_per_em(),
         may_be_given: parsed.permissions() == Some(ttf_parser::Permissions::Installable) && ttf_parser::fonts_in_collection(data).is_none(),
         widths,
