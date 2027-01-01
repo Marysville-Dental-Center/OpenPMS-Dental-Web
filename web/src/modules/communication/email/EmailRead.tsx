@@ -34,6 +34,8 @@ import {
   stateOf,
 } from "./message";
 import type { Stored } from "./outbox";
+import { hiddenText } from "./places";
+import { ShowIn } from "./ShowIn";
 import { readable } from "./text";
 import { later, wordsOf } from "./words";
 
@@ -59,6 +61,7 @@ export function EmailRead({
   const { save: remove, isSaving: isDeleting } = useSave("deleteEmailMessage");
   const { close } = useLeaving(onClose);
   const [wrong, setWrong] = useState<string | null>(null);
+  const [isPlacing, setPlacing] = useState(false);
 
   const at = message.MsgDateTime ? zone(message.MsgDateTime) : null;
   const when = at ? `${shortDate(at.day)} ${timeText(at.minutes)}` : "";
@@ -188,6 +191,7 @@ export function EmailRead({
               entry("Forward", noAnswer ?? (isEncrypted ? later : undefined), () =>
                 write(forwardOf(message, when, files), "Forward"),
               ),
+              entry("Show in", undefined, () => setPlacing(true)),
               { text: "Show as it came", onSelect: () => {}, why: later },
             ]}
           >
@@ -208,6 +212,7 @@ export function EmailRead({
             ...(message.CcAddress ? [{ name: "CC", value: message.CcAddress }] : []),
             ...(message.BccAddress ? [{ name: "BCC", value: message.BccAddress }] : []),
             ...(userName ? [{ name: "User", value: userName }] : []),
+            ...(hiddenText(message) ? [{ name: "Not shown in", value: hiddenText(message) }] : []),
           ]}
         />
         {isFormatted && (
@@ -221,6 +226,17 @@ export function EmailRead({
         </section>
         <Attached files={files} />
       </div>
+      {isPlacing && (
+        <ShowIn
+          message={message}
+          etag={etag}
+          onClose={() => setPlacing(false)}
+          onSaved={() => {
+            setPlacing(false);
+            tell({ kind: "done", text: "Saved" });
+          }}
+        />
+      )}
     </Panel>
   );
 }

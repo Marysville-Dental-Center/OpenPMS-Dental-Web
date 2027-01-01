@@ -74,6 +74,8 @@ State, From, To, CC, BCC, who sent it, the text and the attachments. A received 
 
 - **Of a formatted message only the text shows**, and the panel says so. What came from outside is read letter by letter and becomes text: no picture is fetched, no link can be pressed, nothing runs. Where a link leads stands
   behind its words. The web server's rules for the page let no such message show in a frame either.
+- **Show in**, behind "…", says in which lists of the program the message shows: Email Inbox, Appointment Edit, Chart Progress Notes, Account Commlog. All are ticked until somebody hides it; only that is saved
+  (`HideIn`). Where it is hidden stands among the facts, as **Not shown in**. The patient's [Communication](communication.md) shows every message, so it can be found and shown again from there.
 - **Attachments** are fetched as images are, and not kept. A PDF and a picture show in the panel, by what the file is and not by its name. Anything else can only be kept as a file.
 - **A formatted message that wasn't sent** is read only. It is never sent as anything else than it is.
 
@@ -83,6 +85,7 @@ State, From, To, CC, BCC, who sent it, the text and the attachments. A received 
 |---|---|---|
 | `sendEmailMessage` | Send: a new message in one request; a stored one by its number | `EmailSend` |
 | `createEmailMessage`, `updateEmailMessage`, `setEmailMessageAttachments` | Save, and what was changed in a draft before it is sent | `EmailSend` |
+| `updateEmailMessage` with `HideIn` alone | **Show in** | `EmailSend` |
 | `deleteEmailMessage` | **Delete**, after a question | `EmailSend`; for any but a draft also `EmailMessageDelete`, with its limit by the date |
 | `getEmailMessage` (without the message as it came), `listEmailAttaches`, `getEmailAttachFile` | A stored message; again after `emailmessage.*` | `EmailSend` or `ChartModule` |
 | `uploadEmailAttach` | A file from this computer, and a paper | `EmailSend` |
@@ -104,6 +107,7 @@ State, From, To, CC, BCC, who sent it, the text and the attachments. A received 
 | Edit HTML with pictures, links and tables; templates that are formatted; a formatted draft | They come with the editor for formatted text. The entries say so |
 | The look of a formatted message | It would need a frame that the web server allows for it alone |
 | The paper of a treatment plan, and of any stored sheet | [How it is opened](#how-it-is-opened) |
+| Show in, for a plain draft | Until it is sent it can be hidden in the Windows app only |
 | A mount as an attachment | [E1](../parity.md#operations-that-are-missing) |
 | Direct Message, Signed, and opening an encrypted message | They come later. The entries say so |
 | Show as it came, and sending on an encrypted message | The same |

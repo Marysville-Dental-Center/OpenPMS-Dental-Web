@@ -48,6 +48,8 @@ let attaches: Record<string, unknown>[];
 let lists: Record<string, unknown[]>;
 /** What the next sends are answered with; null: no answer comes. */
 let sends: ({ status: number; body: Record<string, unknown> } | null)[];
+/** Whether the next change of a message is taken. Without one somebody else was first. */
+let puts: boolean[];
 /** What the next papers are. */
 let papers: (string | Promise<string> | { status: number; code: string })[];
 let asked: {
@@ -140,6 +142,10 @@ async function serve(
     );
   }
   if (method === "DELETE") return say(204, null);
+  if (method === "PUT" && puts.shift()) {
+    row = { ...row, ...given };
+    return say(200, row);
+  }
   if (method === "PUT")
     return say(412, { type: "about:blank", title: "Changed", status: 412, code: "precondition_failed" });
   if (method === "POST") return say(201, { ...sent, ...given });
@@ -169,6 +175,7 @@ beforeEach(() => {
   asked = [];
   papers = ["%PDF-1.4 made up"];
   sends = [{ status: 200, body: {} }];
+  puts = [];
   lists = {
     EmailAddresses: [
       {
@@ -697,6 +704,49 @@ test("closing asks when something was written, and only then; Save keeps a draft
   expect(saves().map(({ path, body }) => [path, body?.SentOrReceived, body?.BodyText])).toEqual([
     ["/emailmessages", "Neither", "Hello"],
   ]);
+});
+
+test("a message is hidden from a list and shown there again, and nothing else of it changes", async () => {
+  puts = [true, true];
+  row = { ...sent, HideIn: ["AccountProgNotes"] };
+  await open({ EmailMessageNum: 801 });
+  const places = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "More for this e-mail" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Show in" }));
+    return within(await screen.findByRole("dialog", { name: "Show e-mail in" }));
+  };
+  const first = await places();
+  expect(first.getAllByRole<HTMLInputElement>("checkbox").map(({ checked }) => checked)).toEqual(Array(4).fill(true));
+  await expectNoAxeFaults();
+  fireEvent.click(first.getByRole("checkbox", { name: "Chart Progress Notes" }));
+  fireEvent.click(first.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(saves()).toMatchObject([
+    { method: "PUT", body: { HideIn: ["AccountProgNotes", "ChartProgNotes"] }, match: '"1"' },
+  ]);
+  expect(Object.keys(saves()[0]?.body ?? {})).toEqual(["HideIn"]);
+  await screen.findByText("Not shown in");
+  const again = await places();
+  fireEvent.click(again.getByRole("checkbox", { name: "Chart Progress Notes" }));
+  fireEvent.click(again.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(saves()[1]?.body).toEqual({ HideIn: ["AccountProgNotes"] }));
+  await waitFor(() => expect(screen.queryByText("Not shown in")).toBeNull());
+});
+
+test("hiding what a colleague has changed meanwhile says so and stays open", async () => {
+  await open({ EmailMessageNum: 801 });
+  fireEvent.click(await screen.findByRole("button", { name: "More for this e-mail" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Show in" }));
+  const box = within(await screen.findByRole("dialog", { name: "Show e-mail in" }));
+  fireEvent.click(box.getByRole("checkbox", { name: "Email Inbox" }));
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  await box.findByText(/^Not saved\./);
+  // The message is read again, and the next Save is about that one.
+  await waitFor(() => expect(asked.filter(({ path }) => path.startsWith("/emailmessages/801?"))).toHaveLength(2));
+  puts = [true];
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  await screen.findByText("Not shown in");
+  expect(saves()[1]?.body).toEqual({ HideIn: ["EmailInbox"] });
 });
 
 test("without the permission nothing is written; a sent one is read and not deleted", async () => {
