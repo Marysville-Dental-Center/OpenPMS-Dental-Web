@@ -433,7 +433,7 @@ function LineRow({
   const own = words[line.kind];
   const against = contradicted(line, chart);
   const isEntry = line.said === "is" && !done.isAdded;
-  const like = isEntry ? likeOnes(line, entry, chart, listed) : { inChart: [], inList: [] };
+  const like = isOpen ? likeOnes(line, entry, chart, listed) : { inChart: [], inList: [] };
   const quoted = line.quotes.map(({ at, length }) => transcript.slice(at, at + length)).filter(Boolean);
   const isUncertain =
     line.isUnclear ||
