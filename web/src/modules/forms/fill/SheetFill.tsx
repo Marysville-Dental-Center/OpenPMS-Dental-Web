@@ -141,8 +141,11 @@ export function SheetFill({
     ? `/patients/${opened.head.PatNum}/${isAmongExams ? "exam-sheets" : "forms"}`
     : null;
   const list = screening ? groupAddress(screening) : ofPatient;
+  /** One that was made here stands selected in the patient's forms. */
+  const back =
+    list && !screening && isMadeHere && SheetNum && !isAmongExams ? `${list}?Selected=${SheetNum}` : list;
   /** With **Save & Next** the group goes on with whoever comes then. */
-  const goesTo = useRef(list);
+  const goesTo = useRef<string | null>(null);
   const unsaved = isChanged(opened, draft);
   useUnsaved(unsaved || isDoubt || copies.isGoing || copies.open !== null);
   /** For what comes back from a panel, which was opened when it may have been another way. */
@@ -285,10 +288,10 @@ export function SheetFill({
   useEffect(() => {
     if (!isReady) return;
     setLeaving(false);
-    const to = goesTo.current ?? list;
+    const to = goesTo.current ?? back;
     if (to) history.push(to);
     else history.back();
-  }, [isReady, list, history]);
+  }, [isReady, back, history]);
 
   const check = (how: How): boolean => {
     saves.say(null);
@@ -624,8 +627,8 @@ export function SheetFill({
           </>
         }
       >
-        {list && (
-          <Link to={list} className={styles.back}>
+        {back && (
+          <Link to={back} className={styles.back}>
             {`‹ ${listName}`}
           </Link>
         )}

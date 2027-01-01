@@ -37,6 +37,7 @@ A patient's sheets (patient forms, medical histories; consents where the practic
 - **A form with a table of procedures** asks for them: all of the patient, the newest at the end. Without any it can go on too.
 - **A form whose text names an appointment** asks which, when there are several. The only one is taken by itself.
 - **Nothing is stored** by choosing: a form that is filled here is saved on its page.
+- **A sheet that was filled here,** also by Pre-Fill or Copy, stands selected in the list afterwards (`?Selected={SheetNum}`).
 - **An answer that was lost** may mean that the forms are in the kiosk. The choice can't be changed then, and **Retry** sends the same with the same key, so they come there once.
 
 ## Import

@@ -15,7 +15,8 @@ import { Button } from "../../ui/Button";
 import { PageHead } from "../../ui/Card";
 import { shortDate } from "../../ui/dates";
 import type { Column } from "../../ui/grid/arrange";
-import { Grid } from "../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../ui/grid/Grid";
+import type { Key } from "../../ui/grid/select";
 import { Status } from "../../ui/Mark";
 import { MenuButton, type MenuEntries } from "../../ui/Menu";
 import { Segments } from "../../ui/Segments";
@@ -111,6 +112,18 @@ function OfPatient({ PatNum }: { PatNum: number }) {
   );
   // Back doesn't lead to an import that is done.
   const endImport = () => setAddress({ Import: undefined, Is: undefined }, { replace: true });
+
+  /** A form that was just made comes selected. */
+  const [selected, setSelected] = useState<ReadonlySet<Key>>(
+    () => new Set(/^[1-9]\d{0,15}$/.test(address.Selected ?? "") ? [`sheet ${Number(address.Selected)}`] : []),
+  );
+  const grid = useRef<GridHandle>(null);
+  const isThere = rows !== undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the list is there
+  useEffect(() => {
+    const [made] = selected;
+    if (isThere && made !== undefined) grid.current?.scrollTo(made);
+  }, [isThere]);
 
   const go = (to: string) => history.push(to);
   const columns = useMemo((): readonly Column<FormRow>[] => {
@@ -316,6 +329,9 @@ function OfPatient({ PatNum }: { PatNum: number }) {
               rows={shown}
               columns={columns}
               rowKey={keyOf}
+              handle={grid}
+              selected={selected}
+              onSelect={setSelected}
               onOpen={(row) => !whyNotOpen(row) && go(addressOf(row, PatNum))}
               menu={menu}
               empty={rows.length > 0 ? `No ${view.show} here.` : "This patient has no forms yet."}

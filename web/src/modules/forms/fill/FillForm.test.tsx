@@ -374,7 +374,7 @@ test("while nobody knows whether it was saved nothing changes, and Retry sends t
   expect(text("City").readOnly).toBe(true);
   expect(screen.getByRole("button", { name: "Save" }).getAttribute("aria-disabled")).toBe("true");
   await press("Retry");
-  await waitFor(() => expect(where()).toBe("/patients/912/forms"));
+  await waitFor(() => expect(where()).toBe("/patients/912/forms?Selected=31"));
   const [first, second] = saves();
   expect(second).toEqual(first);
   expect(first?.key).toBeTruthy();
@@ -391,7 +391,7 @@ test("a server that is still away doesn't open the page again: no second sheet c
   screen.getByText(/The sheet may be saved already/);
   expect(text("City").readOnly).toBe(true);
   await press("Retry");
-  await waitFor(() => expect(where()).toBe("/patients/912/forms"));
+  await waitFor(() => expect(where()).toBe("/patients/912/forms?Selected=31"));
   expect(new Set(saves().map(({ key }) => key)).size).toBe(1);
 });
 
@@ -777,7 +777,7 @@ test("a new sheet has its own address while its copy waits for Retry, so that lo
   await screen.findByText(/no answer about its copy/);
   expect(where()).toMatch(/^\/forms\/[1-9]\d*\?PatNum=912$/);
   await press("Retry");
-  await waitFor(() => expect(where()).toBe("/patients/912/forms"));
+  await waitFor(() => expect(where()).toBe("/patients/912/forms?Selected=31"));
   expect([saves().length, new Set(filed().map(({ key }) => key)).size]).toEqual([1, 1]);
 });
 

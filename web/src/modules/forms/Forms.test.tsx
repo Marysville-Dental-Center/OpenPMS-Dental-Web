@@ -184,6 +184,18 @@ test("Import leads to the answers of a sheet, and to those of an eForm", async (
   }
 });
 
+test("a form that was just made comes selected", async () => {
+  history.replaceState(null, "", "/patients/912/forms?Selected=5");
+  await open();
+  const row = async (text: string) => (await screen.findByText(text)).closest("[role=row]");
+  expect((await row("Medical History"))?.getAttribute("aria-selected")).toBe("true");
+  // The eForm and the scanned one have the same number.
+  for (const other of ["Registration", "Old chart"])
+    expect((await row(other))?.getAttribute("aria-selected")).toBe("false");
+  fireEvent.pointerDown((await row("Old chart")) as Element, { pointerType: "mouse", button: 0 });
+  expect((await row("Medical History"))?.getAttribute("aria-selected")).toBe("false");
+});
+
 test("when the patient can't be opened nothing is read of the forms", async () => {
   openingIs = 403;
   await open();
