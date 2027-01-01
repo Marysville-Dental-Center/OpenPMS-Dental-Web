@@ -69,7 +69,7 @@ impl Api {
             roots.add(one)?;
         }
         let key = PrivateKeyDer::from_pem_file(key).map_err(|e| format!("{}: {e}", key.display()))?;
-        let tls = ClientConfig::builder_with_provider(rustls::crypto::aws_lc_rs::default_provider().into())
+        let tls = ClientConfig::builder_with_provider(rustls::crypto::ring::default_provider().into())
             .with_safe_default_protocol_versions()?
             .with_root_certificates(roots)
             .with_client_auth_cert(certificates(certificate)?, key)?;
@@ -80,7 +80,7 @@ impl Api {
     #[cfg(feature = "plain")]
     #[must_use]
     pub fn plain(address: &str, limits: Limits) -> Self {
-        let tls = ClientConfig::builder_with_provider(rustls::crypto::aws_lc_rs::default_provider().into())
+        let tls = ClientConfig::builder_with_provider(rustls::crypto::ring::default_provider().into())
             .with_safe_default_protocol_versions()
             .expect("the library's own versions")
             .with_root_certificates(RootCertStore::empty())
