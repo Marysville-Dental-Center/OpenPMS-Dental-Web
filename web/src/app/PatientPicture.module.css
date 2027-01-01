@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.picture {
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: var(--corner-field);
+  object-fit: cover;
+}
+
+.small {
+  width: 2.5rem;
+  height: 2.5rem;
+}

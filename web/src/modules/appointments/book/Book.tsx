@@ -30,6 +30,8 @@ import {
 } from "./answers";
 import styles from "./Book.module.css";
 import { Box } from "./Box";
+import { hasCards } from "./card";
+import { HoverCard } from "./HoverCard";
 import { blockoutsIn, firstOf, hoursIn, isHoliday, loadsOf, notesOf, tintsOf } from "./hours";
 import { type BookColors, bookColors, isLate } from "./look";
 import { place } from "./place";
@@ -303,6 +305,13 @@ export function Book(props: BookProps) {
       <p className="only-read" role="status">
         {held && !held.isWaiting && placeText(held, view.operatories, isWeek)}
       </p>
+      <HoverCard
+        book={scroller}
+        isOn={held === null && hasCards(view.number, lists)}
+        appointments={appointments}
+        patients={patients}
+        lists={lists}
+      />
     </section>
   );
 }
