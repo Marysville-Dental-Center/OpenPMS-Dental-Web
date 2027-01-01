@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Billing Defaults, beside the Billing List and the options: what new statements start with, and what they say.
+
 import { useRef, useState } from "react";
+import { FormattedText } from "../../../app/FormattedText";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
@@ -271,6 +273,13 @@ function Form({
               onChange={setMessage("BillingEmailBodyText")}
             />
           </Fields>
+          {["1", "2"].includes(message("BillingEmailType")) && (
+            <FormattedText
+              label="How the e-mail looks"
+              body={message("BillingEmailBodyText")}
+              isRaw={message("BillingEmailType") === "2"}
+            />
+          )}
           <CheckField
             label="Include Email Autograph of sender address"
             checked={message("BillingEmailIncludeAutograph") === "1"}

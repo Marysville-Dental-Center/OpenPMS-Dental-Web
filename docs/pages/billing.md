@@ -64,6 +64,7 @@ In Billing Defaults: `Billing` changes them; since zero and sending by themselve
 | Save | Only what was changed, the practice first, then each clinic. What was saved before a fault stays saved |
 | Refused | Intermingled and single patient together; a number of days that is none; an e-mail in HTML whose tags don't close |
 | A clinic that leaves the practice's defaults | Starts with a copy of all six |
+| How the e-mail looks | Below its body, for HTML and raw HTML: tags, colors, fonts, lists and tables. The page makes its own elements of the words, so nothing of a text gets in as markup (`web/src/app/formatted.ts`) |
 | The body of an e-mail and its type | Are saved together |
 | Afterwards | Billing Options choose their days, who stands together, and the message anew |
 
@@ -108,7 +109,7 @@ In Billing Defaults: `Billing` changes them; since zero and sending by themselve
 | Email From | The server sends from the address of each clinic |
 | Texting the new statements | No texting provider for statements yet. The page says so where the practice has it on |
 | Printing the barcode for an inserting machine | In the Windows app. Billing Defaults turns it on |
-| A preview of an e-mail in HTML, and the electronic billing settings | In the Windows app for now |
+| The pictures, the links and the practice's template in the look of an e-mail | The look shows where they stand. The server puts them in when it sends |
 
 ## Related
 
