@@ -103,7 +103,23 @@ web/src/ui/icons.data.ts, under this license:
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
 
-When code, tooth models or other files are taken over from Open PMS - Dental,
+Translated from C# of Open PMS - Dental, to show images as it does:
+
+  web/src/ui/image-viewer/window.ts
+    the mapping of brightness and contrast to a window, and back
+      from OpenPmsDentalBusiness/Imaging/ImageEnhance.cs (ToWindowing,
+      FromWindowing), the fork's own part, AGPL-3.0-or-later
+    the window of an image, rewritten for whole numbers
+      from OpenPmsDentalBusiness/Imaging/BitmapDicom.cs (ApplyWindowing) and
+      ImageHelper.cs (ApplyColorSettings)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
+      from GetRawPerWindowingStep, ClampWindowing and GetWindowingOnDisplayScale
+      in BitmapDicom.cs, the fork's own part, AGPL-3.0-or-later
+  web/src/ui/image-viewer/window.test.ts (withFloats)
+      from the same functions, and from GetGrayBitsShown and ReadGray in
+      DicomImageReader.cs, the fork's own part, AGPL-3.0-or-later
+
+When more code, tooth models or other files are taken over from Open PMS - Dental,
 they are named here, with their place and their license: Open Dental's part is
 under the GNU General Public License, version 2 or (at your option) any later
 version, and is used here under version 3; the fork's own part is under the
