@@ -291,6 +291,37 @@ const cutAlerts = `(async () => {
   await new Promise((done) => setTimeout(done, 400));
   return found;
 })()`;
+/**
+ * Each row of a list begins where the one before it ends, also when the list becomes narrower and its words take more lines, and back again. A
+ * list that has just changed moves its rows a moment later: only what stays wrong is a fault.
+ */
+const apart = `(async () => {
+  const grids = [...document.querySelectorAll("[role=treegrid], [role=grid]")].filter((one) => one.offsetParent);
+  const wrong = () =>
+    grids.flatMap((grid) => {
+      const rows = [...grid.querySelectorAll("[data-row]")]
+        .map((one) => ({ at: Number(one.dataset.row), ...one.getBoundingClientRect().toJSON() }))
+        .sort((one, other) => one.at - other.at);
+      const row = rows.find((one, at) => rows[at - 1]?.at === one.at - 1 && Math.abs(rows[at - 1].bottom - one.top) > 1.5);
+      return row ? [grid.ariaLabel + ", row " + row.at] : [];
+    });
+  const found = [];
+  const look = async (when) => {
+    let now = [];
+    for (let count = 0; count < 20; count++) {
+      await new Promise((done) => setTimeout(done, 100));
+      now = wrong();
+      if (now.length === 0 && count > 1) return;
+    }
+    found.push(...now.map((one) => one + when));
+  };
+  await look("");
+  for (const [width, when] of [["70%", ", narrower"], ["", ", wide again"]]) {
+    for (const grid of grids) grid.style.maxWidth = width;
+    await look(when);
+  }
+  return found;
+})()`;
 const sideways = `[...document.querySelectorAll("*")]
   .filter((one) => one.scrollWidth > one.clientWidth + 1 && !/grid$/.test(one.role ?? "") && !one.matches("[data-scrolls-sideways]"))
   .filter((one) => one === document.documentElement || ["auto", "scroll"].includes(getComputedStyle(one).overflowX))
@@ -311,6 +342,7 @@ const closePopups = `(async () => {
 async function check(page, name) {
   await sleep(350);
   for (const fault of await page.run(sideways)) faults.push(`${name}: scrolls sideways: ${fault}`);
+  for (const fault of await page.run(apart)) faults.push(`${name}: rows lie over each other or apart: ${fault}`);
   await page.run(`typeof axe === "undefined" && (() => { ${axe} })()`);
   for (const fault of await page.run(axeFaults)) faults.push(`${name}: axe: ${fault}`);
   for (const fault of page.errors.splice(0)) faults.push(`${name}: console: ${fault.split("\n", 1)[0]}`);

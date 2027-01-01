@@ -87,7 +87,7 @@ labels, postcards and the report **hardly**.
   not ticked. For emails this is known only as long as the window is open.
 - One that went but whose status wasn't saved says so, with **Save the status again**. Who was refused can be tried again there. **Stop** ends after the one that is on its way. All of this
   holds for the emails of the [recall list](recall.md) too, with commlog and status.
-- Changes show by themselves; what is marked stays marked. Labels, postcards, the report and **Print** aren't here yet, nor a call by a click.
+- Changes show by themselves; what is marked stays marked. **Print** puts the list on paper as it stands there. Labels, postcards and the report aren't here yet, nor a call by a click.
 
 ## What is missing
 

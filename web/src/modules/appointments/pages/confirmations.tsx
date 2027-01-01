@@ -2,13 +2,14 @@
 // Who comes in the next days, who has said so, and how to reach the others: the Confirmation List of the Windows app.
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { type RefObject, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { later } from "../../../app/later";
 import { defsOf, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
 import { useTell } from "../../../app/notice";
+import { daysOnPaper, PrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { nameOf, usePatient } from "../../../app/patient";
@@ -23,7 +24,7 @@ import { PageHead } from "../../../ui/Card";
 import { fromArgb } from "../../../ui/colors";
 import { type Day, dayWords, longDate, shortDate, timeText, useToday } from "../../../ui/dates";
 import type { Arrangement, Column } from "../../../ui/grid/arrange";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import { Icon, type IconName } from "../../../ui/Icon";
 import { Status } from "../../../ui/Mark";
@@ -72,6 +73,7 @@ export default function Confirmations() {
     { isOn: !needed.needs && lists !== undefined, keepsLast: true, isReread: true },
   );
   const panel = useSidePanel();
+  const grid = useRef<GridHandle>(null);
   const error = wrong ?? (answer.data ? null : answer.error);
   const done = useMemo(() => (lists ? doneStatuses(lists) : new Set<number>()), [lists]);
   const items = answer.data?.data.Items ?? none;
@@ -103,9 +105,15 @@ export default function Confirmations() {
             >
               {count > 0 ? `Filters: ${count}` : "All filters"}
             </Button>
-            <Button icon="print" why={later}>
-              Print
-            </Button>
+            <PrintList
+              grid={grid}
+              log={{ Kind: "ConfirmationList" }}
+              title="Confirmation List"
+              about={[daysOnPaper(filter.from, filter.to)]}
+              isAcross
+              isRead={answer.data !== undefined && !answer.isPlaceholderData}
+              {...needed}
+            />
             <MenuButton
               icon="more"
               iconOnly
@@ -141,6 +149,7 @@ export default function Confirmations() {
         />
       ) : answer.data && lists ? (
         <Rows
+          grid={grid}
           rows={filter.kind === "todo" ? todo : items}
           patients={answer.data.data.Patients}
           filter={filter}
@@ -165,12 +174,14 @@ const icons: Partial<Record<Who["PreferConfirmMethod"], IconName>> = {
 };
 
 function Rows({
+  grid,
   rows,
   patients,
   filter,
   lists,
   isOld,
 }: {
+  grid: RefObject<GridHandle | null>;
   rows: readonly Row[];
   patients: readonly Who[];
   filter: Filter;
@@ -379,6 +390,7 @@ function Rows({
       )}
       <div className={styles.list} aria-busy={isOld}>
         <Grid<Line>
+          handle={grid}
           label="Confirmations"
           rows={lines}
           columns={columns}

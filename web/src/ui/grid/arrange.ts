@@ -149,6 +149,19 @@ export function sorted<Row>(
   return [...result, ...inTurn(group)];
 }
 
+/** The list as somebody has it before them: their columns in their order, and all rows as they are sorted, also those out of view. In words only. */
+export interface Shown {
+  heads: readonly { id: string; head: string; isRight: boolean }[];
+  /** `heading`: of a group, over the whole width. `note`: below the row. */
+  rows: readonly {
+    key: string | number;
+    cells: readonly string[];
+    heading?: string | undefined;
+    note?: string | undefined;
+    isSum: boolean;
+  }[];
+}
+
 /** As a table for other programs: a tab between cells, a line for each row. */
 export function asTable<Row>(rows: readonly Row[], columns: readonly Column<Row>[]): string {
   return rows

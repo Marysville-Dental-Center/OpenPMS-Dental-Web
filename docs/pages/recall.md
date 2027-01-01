@@ -65,7 +65,7 @@ With one row selected, the same family turns red (`FormRecallList:393–418`). W
 reactivation with its commlog after a new status. The columns are those that the practice has chosen; the others can be shown by the menu of a head. A double click on a recall opens the
 family's page, where the recalls and their edit stand. Of an email each text that is needed (first, second, third reminder, one patient or a family, each language) is a part of the panel;
 commlog and status are saved after each one that went out, not after the last. **Not yet:** labels, postcards, the report, scheduling from the reactivations (it waits for the panel of a new
-appointment), and **Print**.
+appointment). **Print** puts the list on paper as it stands there.
 
 **Missing:** nothing.
 

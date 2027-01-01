@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Who is due for a recall, who was reminded, and whom to win back: the Recall List of the Windows app.
 import { useRouter } from "@tanstack/react-router";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, type RefObject, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { later } from "../../../app/later";
 import { isPrefOn, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
+import { daysOnPaper, PrintList, type PrintListProps } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { nameOf, usePatient } from "../../../app/patient";
 import { addressFor as pageFor } from "../../../app/places";
@@ -17,7 +18,7 @@ import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { type Day, dayWords, shortDate, timeText, useToday } from "../../../ui/dates";
 import type { Arrangement, Column } from "../../../ui/grid/arrange";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Segments } from "../../../ui/Segments";
@@ -64,10 +65,18 @@ const named = [
 ] as const;
 type Named = NonNullable<ReturnType<typeof useLists<(typeof named)[number]>>["lists"]>;
 
+/** On paper, with the titles and the entries of the old window. */
+const papers: Readonly<Record<Part, Pick<PrintListProps, "title" | "log">>> = {
+  due: { title: "Recall List", log: { Kind: "RecallList" } },
+  reminded: { title: "Recall List: reminded", log: { Kind: "RecallList" } },
+  reactivation: { title: "Reactivation List", log: { Kind: "ReactivationList" } },
+};
+
 export default function Recall() {
   const today = useToday();
   const [address, setAddress] = useAddress();
   const panel = useSidePanel();
+  const grid = useRef<GridHandle>(null);
   const { missing } = useRights();
   const needed = missing("AppointmentsModule");
   const { lists, error: wrong, refetch } = useLists(...named);
@@ -129,9 +138,14 @@ export default function Recall() {
             >
               {count > 0 ? `Filters: ${count}` : "All filters"}
             </Button>
-            <Button icon="print" why={later}>
-              Print
-            </Button>
+            <PrintList
+              grid={grid}
+              {...papers[part]}
+              about={[daysOnPaper(filter.from, filter.to)]}
+              isAcross
+              isRead={answer.data !== undefined && !answer.isPlaceholderData}
+              {...needed}
+            />
             <MenuButton
               icon="more"
               iconOnly
@@ -187,6 +201,7 @@ export default function Recall() {
           )}
           {part === "due" && due.data && (
             <DueList
+              grid={grid}
               rows={due.data.data.Items as readonly Due[]}
               {...{ filter, lists }}
               isOld={due.isPlaceholderData}
@@ -194,6 +209,7 @@ export default function Recall() {
           )}
           {part === "reminded" && reminded.data && (
             <RemindedList
+              grid={grid}
               rows={reminded.data.data.Items as readonly Reminded[]}
               lists={lists}
               isOld={reminded.isPlaceholderData}
@@ -201,6 +217,7 @@ export default function Recall() {
           )}
           {part === "reactivation" && lost.data && (
             <LostList
+              grid={grid}
               rows={lost.data.data.Items as readonly Lost[]}
               {...{ filter, lists }}
               isOld={lost.isPlaceholderData}
@@ -216,6 +233,7 @@ export default function Recall() {
 
 /** What the three lists share: one grid, the patient's pages in the menu, and the family that stands out. */
 function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | null }>({
+  grid,
   label,
   rows,
   columns,
@@ -227,6 +245,7 @@ function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | null }>({
   onOpen,
   empty,
 }: {
+  grid: RefObject<GridHandle | null>;
   label: string;
   rows: readonly Row[];
   columns: readonly Column<Row>[];
@@ -274,6 +293,7 @@ function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | null }>({
       )}
       <div className={styles.list} aria-busy={isOld}>
         <Grid
+          handle={grid}
           label={label}
           rows={rows}
           columns={columns}
@@ -335,11 +355,13 @@ const typeOf = (lists: Named, number: number | null | undefined) =>
   lists.RecallTypes.find((one) => one.RecallTypeNum === number)?.Description ?? "";
 
 function DueList({
+  grid,
   rows,
   filter,
   lists,
   isOld,
 }: {
+  grid: RefObject<GridHandle | null>;
   rows: readonly Due[];
   filter: Filter;
   lists: Named;
@@ -483,6 +505,7 @@ function DueList({
   };
   return (
     <PeopleGrid
+      grid={grid}
       label="Recalls that are due"
       rows={rows}
       columns={columns}
@@ -519,7 +542,17 @@ function DueList({
   );
 }
 
-function RemindedList({ rows, lists, isOld }: { rows: readonly Reminded[]; lists: Named; isOld: boolean }) {
+function RemindedList({
+  grid,
+  rows,
+  lists,
+  isOld,
+}: {
+  grid: RefObject<GridHandle | null>;
+  rows: readonly Reminded[];
+  lists: Named;
+  isOld: boolean;
+}) {
   const isUpright = useMedia(upright);
   const columns = useMemo(
     (): readonly Column<Reminded>[] => [
@@ -553,6 +586,7 @@ function RemindedList({ rows, lists, isOld }: { rows: readonly Reminded[]; lists
   );
   return (
     <PeopleGrid
+      grid={grid}
       label="Patients who were reminded"
       rows={rows}
       columns={columns}
@@ -565,11 +599,13 @@ function RemindedList({ rows, lists, isOld }: { rows: readonly Reminded[]; lists
 }
 
 function LostList({
+  grid,
   rows,
   filter,
   lists,
   isOld,
 }: {
+  grid: RefObject<GridHandle | null>;
   rows: readonly Lost[];
   filter: Filter;
   lists: Named;
@@ -656,6 +692,7 @@ function LostList({
     );
   return (
     <PeopleGrid
+      grid={grid}
       label="Patients to win back"
       rows={rows}
       columns={columns}

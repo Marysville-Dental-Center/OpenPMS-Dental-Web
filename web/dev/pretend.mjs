@@ -239,7 +239,7 @@ function madeUp(name) {
     const rows = (typeof lists === "function" ? lists() : lists)?.[name] ?? [];
     return rows
       .filter(isFirst)
-      .map((row) => (at > 0 && ["Providers", "Employees"].includes(name) ? { IsHidden: true, ...row } : row));
+      .map((row) => (at > 0 && ["Providers", "Employees"].includes(name) ? { ...row, IsHidden: true } : row));
   });
 }
 

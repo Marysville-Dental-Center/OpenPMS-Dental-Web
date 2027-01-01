@@ -32,6 +32,7 @@ import {
   isShown,
   type Look,
   layOut,
+  type Shown,
   sorted,
   usualLetters,
 } from "./arrange";
@@ -64,6 +65,8 @@ export interface GridHandle {
   scrollTo: (key: Key) => void;
   toEnd: () => void;
   focus: () => void;
+  /** What stands in the list now, for paper. */
+  shown: () => Shown;
 }
 
 export interface GridProps<Row> {
@@ -212,8 +215,9 @@ export function Grid<Row>(props: GridProps<Row>) {
     scrollPaddingStart: edges.head,
     scrollPaddingEnd: edges.foot,
   });
+  // Rows that are no longer measured would keep the heights that they had when they were.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the heights are estimated anew when the density changes
-  useLayoutEffect(() => virtual.measure(), [rowHeight]);
+  useLayoutEffect(() => virtual.measure(), [rowHeight, isVaried]);
 
   const [opened, setOpened] = useState<ReadonlySet<Key>>(nobody);
   const canOpen = (index: number) => {
@@ -240,8 +244,22 @@ export function Grid<Row>(props: GridProps<Row>) {
       },
       toEnd: () => inTurn.length > 0 && virtual.scrollToIndex(inTurn.length - 1, { align: "end" }),
       focus: () => scroller.current?.focus(),
+      shown: () => {
+        // A column without words is a place for buttons.
+        const told = visible.filter((column) => inTurn.some((row) => column.text(row)));
+        return {
+          heads: told.map(({ id, head, align }) => ({ id, head, isRight: align === "right" })),
+          rows: inTurn.map((row) => ({
+            key: rowKey(row),
+            cells: told.map((column) => column.text(row)),
+            heading: heading?.(row),
+            note: note?.(row),
+            isSum: isSum?.(row) ?? false,
+          })),
+        };
+      },
     }),
-    [inTurn, rowKey, virtual],
+    [inTurn, rowKey, virtual, visible, heading, note, isSum],
   );
 
   const take = (next: Chosen, withControl = false) => {

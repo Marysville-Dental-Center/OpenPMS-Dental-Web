@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* On the screen there is nothing of it, and on the paper nothing else. */
+.paper {
+  display: none;
+}
+
+@page across {
+  size: landscape;
+}
+
+@media print {
+  :global(body:has([data-paper]) > :not([data-paper])) {
+    display: none;
+  }
+
+  .paper {
+    display: block;
+    color: var(--drawn-line);
+    font-size: 9pt;
+    text-align: center;
+  }
+
+  .across {
+    page: across;
+  }
+
+  .paper h1 {
+    margin: 0;
+    font-size: 15pt;
+  }
+
+  .paper p {
+    margin: 2pt 0 0;
+  }
+
+  .paper table {
+    width: 100%;
+    margin-top: 10pt;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .paper tr {
+    break-inside: avoid;
+  }
+
+  .paper :is(th, td) {
+    padding: 2pt 4pt;
+    border-bottom: 0.5pt solid var(--stroke);
+    vertical-align: top;
+    white-space: pre-line;
+  }
+
+  .paper th {
+    border-color: var(--drawn-line);
+  }
+
+  .paper [data-right] {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* Never alone at the foot of a page. */
+  .paper [data-heading] {
+    break-after: avoid;
+  }
+
+  .paper :is([data-heading], [data-sum]) {
+    font-weight: var(--bold);
+  }
+}

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Who waits for a time: the Unscheduled List, the Planned Appointment Tracker and the ASAP List of the Windows app on one page.
 import { useRouter } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { type RefObject, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
-import { later } from "../../../app/later";
 import { useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
+import { PrintList, type PrintListProps } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { usePatient } from "../../../app/patient";
 import { addressFor as pageFor } from "../../../app/places";
@@ -17,7 +17,7 @@ import { Button, blockedText } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { shortDate, useToday } from "../../../ui/dates";
 import type { Arrangement, Column } from "../../../ui/grid/arrange";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Segments } from "../../../ui/Segments";
 import { Empty, Loading } from "../../../ui/States";
@@ -47,6 +47,13 @@ const none: readonly never[] = [];
 const keyOf = (row: Row) => row.AptNum;
 const all = ["unscheduled", "planned", "asap"] as const;
 
+/** On paper, with the titles and the entries of the three old windows. */
+const papers: Readonly<Record<List, Pick<PrintListProps, "title" | "log" | "isAcross">>> = {
+  unscheduled: { title: "Unscheduled List", log: { Kind: "UnscheduledList" } },
+  planned: { title: "Planned Appointment Tracker", log: { Kind: "PlannedTracker" } },
+  asap: { title: "ASAP Appointment List", log: { Kind: "AsapList" }, isAcross: true },
+};
+
 export default function Worklist() {
   const today = useToday();
   const [address, setAddress] = useAddress();
@@ -66,6 +73,7 @@ export default function Worklist() {
     () => new Map((answer.data?.data.Patients ?? none).map((one): [number, Who] => [one.PatNum, one])),
     [answer.data],
   );
+  const grid = useRef<GridHandle>(null);
   const { open } = useSidePanel();
   const panel = useSidePanel();
 
@@ -100,9 +108,15 @@ export default function Worklist() {
             >
               {count > 0 ? `Filters: ${count}` : "All filters"}
             </Button>
-            <Button icon="print" why={later}>
-              Print
-            </Button>
+            <PrintList
+              grid={grid}
+              {...papers[list]}
+              about={
+                total > most ? [`The first ${most.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}`] : []
+              }
+              isRead={answer.data !== undefined && !answer.isPlaceholderData}
+              {...needed}
+            />
           </>
         }
       >
@@ -152,6 +166,7 @@ export default function Worklist() {
             <Bar kind="info">{`The first ${most.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} are shown. Use the filters for the others.`}</Bar>
           )}
           <Rows
+            grid={grid}
             key={list}
             list={list}
             rows={rows}
@@ -196,6 +211,7 @@ function useCounts(
 type Named = NonNullable<ReturnType<typeof useLists<"Prefs" | "Providers" | "Defs">>["lists"]>;
 
 function Rows({
+  grid,
   list,
   rows,
   people,
@@ -203,6 +219,7 @@ function Rows({
   isOld,
   isReleased,
 }: {
+  grid: RefObject<GridHandle | null>;
   list: List;
   rows: readonly Row[];
   people: ReadonlyMap<number, Who>;
@@ -311,6 +328,7 @@ function Rows({
     <div className={styles.list} aria-busy={isOld}>
       {acts.dialog}
       <Grid
+        handle={grid}
         label={`Waiting for a time: ${listNames[list]}`}
         rows={rows}
         columns={columns}
