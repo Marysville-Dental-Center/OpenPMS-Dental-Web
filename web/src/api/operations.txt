@@ -880,6 +880,7 @@ logAuditLines
 logBlockoutCopied
 logClaimFormOutput
 logPrinting
+logSheetOutput
 logStepWithoutBackup
 logTaskAction
 lookupFee

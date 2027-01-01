@@ -2709,6 +2709,7 @@ export interface Operations {
   logBlockoutCopied: { Path: { ScheduleNum: number }; Answer: undefined };
   logClaimFormOutput: { Path: { ClaimNum: number }; Body: { Kind: "Previewed" | "Printed" | "PrintedFromPreview"; SecDateTEdit?: string | null }; Answer: undefined };
   logPrinting: { Body: Schemas["AuditPrinting"]; Answer: undefined };
+  logSheetOutput: { Body: { Kind: "PdfCreated" | "KioskCopyFailed"; SheetNum?: number | null; PatNum?: number | null; Description?: string; DateTimeSheet?: string }; Answer: undefined };
   logStepWithoutBackup: { Body: Schemas["SystemStepWithoutBackup"]; Answer: undefined };
   logTaskAction: { Path: { TaskNum: number }; Body: { Action: "ReminderShown" | "Copied" }; Answer: undefined };
   lookupFee: { Query?: { CodeNum?: number; ProcCode?: string; PatNum?: number; ProvNum?: number; ClinicNum?: number; FeeSched?: number; AsOf?: string; ToothNum?: string; ToothRange?: string }; Answer: Schemas["FeeLookupResult"] };
@@ -4036,6 +4037,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   logBlockoutCopied: ["POST", "/schedules/{ScheduleNum}/LogBlockoutCopied"],
   logClaimFormOutput: ["POST", "/claims/{ClaimNum}/LogForm"],
   logPrinting: ["POST", "/audit/trail/Printing"],
+  logSheetOutput: ["POST", "/sheets/Log"],
   logStepWithoutBackup: ["POST", "/backups/StepsWithout"],
   logTaskAction: ["POST", "/tasks/{TaskNum}/Log"],
   lookupFee: ["GET", "/fees/Lookup"],
