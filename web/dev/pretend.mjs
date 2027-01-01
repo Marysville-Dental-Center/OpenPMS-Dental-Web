@@ -16,6 +16,8 @@ import { perioLists, perioRoutes } from "./perio.mjs";
 import { displayReports } from "./reports.mjs";
 import { treatmentPlanAnswers, treatmentPlanLists } from "./treatment-plans.mjs";
 import { familyAnswers, makeFamilies } from "./pretend-family.mjs";
+import { familyAnswers } from "./pretend-family.mjs";
+import { displayReports } from "./reports.mjs";
 import { treatmentPlanAnswers } from "./treatment-plans.mjs";
 
 const port = Number(process.argv[2] ?? 5272);
@@ -70,7 +72,6 @@ const patients = withPeople(others, today);
 
 /** What the tasks ask for. */
 const ofTasks = ["TaskEdit", "TaskDelete", "TaskNoteEdit", "TaskListCreate"];
-makeFamilies(patients);
 
 const users = [
   {
@@ -109,6 +110,7 @@ const users = [
       "PaymentCreate",
       "PerioEdit",
       "ImageExport",
+      "PatientSSNView",
       "PatientEdit",
     ],
   },
@@ -140,6 +142,7 @@ const users = [
       "FamilyModule",
       "AccountModule",
       "PaymentCreate",
+      "PatientSSNView",
       "PatientEdit",
       "ArchivedPatientSelect",
       ...ofTasks,
@@ -534,6 +537,7 @@ const server = createServer(async (request, answer) => {
             answer,
             request,
           })));
+          answers({ ...from, given, request, answer }, url.searchParams, ...name.match(pattern).slice(1))));
     let text = "";
     for await (const part of request) text += part;
     const given = text ? JSON.parse(text) : Object.fromEntries(url.searchParams);

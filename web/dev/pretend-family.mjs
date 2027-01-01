@@ -1,32 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Made-up answers for the Family module: getReferenceData, getFamilyModule and getDocumentFile. Everybody and everything in it is invented,
-// the codes too.
+// Made-up answers for the Family module. The people are those of people.mjs, and what is said about them here is invented as well, the codes
+// too. What one saves is kept until this program ends.
 //
-//   912  a family of three and one who was merged; three plans, referrals, patient fields, a super family, clones, a picture
-//   913  the child: a recall that is off, pending insurance and no coverage, a restriction
-//   914  a discount plan that has ended, no referral
-//   911  archived (Front Desk may not see them), 929 deleted, 930 no answer; the user "No Rights" may not open the module
+//   912  Ines Demo with her husband, the guarantor, and their son: two plans, recalls, referrals, patient fields, payor types, a super family,
+//        a clone, a picture
+//   913  the son: an appointment restriction, a recall that is overdue
+//   440  a discount plan that has ended; 533 insurance that waits to be taken over
+//   940  archived (Front Desk may not see them), 929 deleted, 930 no answer; the user "No Rights" may not open the module
 import { deflateSync } from "node:zlib";
+import { inesDemo, people } from "./people.mjs";
 
-const today = new Date();
-/** So many days, months and years from now. */
-const day = (days = 0, months = 0, years = 0) =>
-  new Date(Date.UTC(today.getFullYear() + years, today.getMonth() + months, today.getDate() + days))
-    .toISOString()
-    .slice(0, 10);
-
+const now = new Date();
 const plain = {
   MiddleI: "",
   Preferred: "",
   PatStatus: "Patient",
   Position: "Single",
   Gender: "Unknown",
-  Address: "100 Invented St",
   Address2: "",
-  City: "Nowhere",
-  State: "OR",
-  Zip: "00000",
-  HmPhone: "(503)555-0100",
+  HmPhone: "",
   WkPhone: "",
   WirelessPhone: "",
   Email: "",
@@ -37,82 +29,38 @@ const plain = {
   Language: "",
   SuperFamily: null,
 };
-const sample = { ...plain, LName: "Sample", Guarantor: 912, SuperFamily: 912 };
+const inDemos = { Guarantor: 911, SuperFamily: 911, Position: "Married" };
+const inTests = { Guarantor: 655, SuperFamily: 911, Position: "Married" };
 
-/** What these patients have beyond the made-up row of the search. */
-const special = new Map(
-  Object.entries({
-    912: {
-      ...sample,
-      FName: "Anna",
-      MiddleI: "B",
-      Preferred: "Annie",
-      Title: "Dr.",
-      Salutation: "Annie",
+/** What these have beyond their row in people.mjs. */
+const special = new Map([
+  [911, { ...inDemos, Gender: "Male", WirelessPhone: "(503)555-0141" }],
+  [
+    912,
+    {
+      ...inDemos,
+      MiddleI: "M",
       Gender: "Female",
-      Position: "Married",
-      Birthdate: day(-40, 0, -41),
-      SSN: "xxxxx0001",
-      WkPhone: "(503)555-0102",
-      WirelessPhone: "(503)555-0101",
-      Email: "anna@example.com",
+      SSN: "xxxxx0000",
+      WkPhone: "(503)555-0161",
       PreferContactMethod: "WirelessPh",
-      AddrNote: "Gate code at the front desk",
+      AddrNote: "Call after 3 PM",
       CreditType: "A",
       SecProv: 92,
-      Language: "spa",
+      Language: "eng",
     },
-    913: {
-      ...sample,
-      FName: "Ben",
-      Gender: "Male",
-      Position: "Child",
-      Birthdate: day(-5, -3, -7),
-      PreferContactMethod: "SeeNotes",
-    },
-    914: {
-      ...sample,
-      FName: "Carla",
-      Gender: "Female",
-      Position: "Child",
-      Birthdate: day(-5, 0, -18),
-      WirelessPhone: "(503)555-0104",
-    },
-    915: { ...sample, FName: "Anna", Birthdate: day(-40, 0, -41), isMerged: true },
-    916: { ...sample, LName: "Example", FName: "Otto", Guarantor: 916, Birthdate: day(0, -2, -66) },
-    917: { ...sample, LName: "Example", FName: "Paula", Guarantor: 916, Birthdate: day(0, -8, -64) },
-    918: {
-      ...sample,
-      LName: "Draft",
-      FName: "Rita",
-      Guarantor: 918,
-      PatStatus: "Inactive",
-      Birthdate: day(0, -1, -70),
-    },
-    919: {
-      ...sample,
-      LName: "Muster",
-      FName: "Sam",
-      Guarantor: 919,
-      PatStatus: "Deceased",
-      Birthdate: day(0, -1, -90),
-    },
-  }).map(([PatNum, more]) => [Number(PatNum), { ...more, PatNum: Number(PatNum) }]),
-);
+  ],
+  [913, { ...inDemos, Gender: "Male", Position: "Child", PreferContactMethod: "SeeNotes" }],
+  [655, { ...inTests, Gender: "Male" }],
+  [533, { ...inTests, Gender: "Female" }],
+]);
+const hidden = { SSN: "900-00-0000" };
 
 const ageOf = (Birthdate) => {
   const [year, month, date] = Birthdate.split("-").map(Number);
-  const months = (today.getFullYear() - year) * 12 + today.getMonth() + 1 - month - (today.getDate() < date ? 1 : 0);
+  const months = (now.getFullYear() - year) * 12 + now.getMonth() + 1 - month - (now.getDate() < date ? 1 : 0);
   return { AgeYears: Math.floor(months / 12), AgeMonths: months % 12 };
 };
-
-/** Makes families of some of the people whom the search finds. */
-export function makeFamilies(patients) {
-  for (const [PatNum, { isMerged, ...one }] of special) {
-    const row = patients.find((patient) => patient.PatNum === PatNum);
-    Object.assign(row, one, { Age: ageOf(one.Birthdate).AgeYears });
-  }
-}
 
 // ---- Lists ----
 
@@ -126,7 +74,14 @@ const defs = (Category, first, names) =>
     ItemColor: 0,
     IsHidden: false,
   }));
-const colors = { 0: 0xe6f0e6, 8: 0xfff3d6, 9: 0xfadcdc, 10: 0xf2e1f5 };
+const colors = { 0: 0xe6f0e6, 9: 0xfadcdc, 10: 0xf2e1f5 };
+const fieldDefs = [
+  ["Preferred day", "PickList"],
+  ["Newsletter", "Checkbox"],
+  ["Member since", "Date"],
+  ["Courtesy credit", "Currency"],
+  ["Parking", "Text"],
+];
 const lists = {
   Prefs: Object.entries({
     AtoZfolderUsed: "1",
@@ -146,7 +101,7 @@ const lists = {
       ...row,
       ItemColor: colors[row.ItemOrder] ? argb(colors[row.ItemOrder]) : 0,
     })),
-    ...defs("BillingTypes", 941, ["Standard Account"]),
+    ...defs("BillingTypes", 941, ["Standard"]),
     ...defs("RecallUnschedStatus", 951, ["Left Message", "Mailed Postcard"]),
     ...defs("AdjTypes", 961, ["Plan Discount"]),
     ...defs("ClinicSpecialty", 971, ["General", "Orthodontics"]),
@@ -154,38 +109,46 @@ const lists = {
   DisplayFields: [
     { InternalName: "Name", ColumnWidth: 280 },
     { InternalName: "Stmt", ColumnWidth: 50 },
-    { InternalName: "", Description: "Newsletter", ColumnWidth: 90 },
   ].map((row, ItemOrder) => ({ Description: "", ...row, ItemOrder, Category: "SuperFamilyGridCols" })),
   Providers: [
-    { ProvNum: 91, Abbr: "GRAY", LName: "Gray", FName: "Gus", IsHidden: false },
-    { ProvNum: 92, Abbr: "HYG", LName: "Teal", FName: "Tina", IsHidden: true },
+    { ProvNum: 91, Abbr: "EXAM", LName: "Example", FName: "", Suffix: "", IsHidden: false },
+    { ProvNum: 92, Abbr: "MUST", LName: "Muster", FName: "R.", Suffix: "", IsHidden: false },
   ],
   FeeScheds: [
-    { FeeSchedNum: 1, Description: "Invented PPO", FeeSchedType: "Normal", IsHidden: false },
-    { FeeSchedNum: 2, Description: "Invented Copay", FeeSchedType: "FixedBenefit", IsHidden: false },
+    { FeeSchedNum: 1, Description: "Sample fees", FeeSchedType: "Normal", IsHidden: false },
+    { FeeSchedNum: 2, Description: "Sample copay", FeeSchedType: "FixedBenefit", IsHidden: false },
   ],
   Referrals: [
+    { ReferralNum: 1, LName: "Model", FName: "Carla", MName: "", Title: "", Telephone: "", DisplayNote: "" },
     {
-      ReferralNum: 1,
-      LName: "Model",
-      FName: "Mona",
-      MName: "M",
+      ReferralNum: 2,
+      LName: "Pattern",
+      FName: "Dan",
+      MName: "",
       Title: "DMD",
-      Telephone: "5035550110",
+      Telephone: "5035550137",
       DisplayNote: "Closed on Fridays",
     },
-    { ReferralNum: 2, LName: "Other", FName: "", MName: "", Title: "", Telephone: "", DisplayNote: "" },
   ],
-  PatFieldDefs: [
-    { PatFieldDefNum: 91, FieldName: "Newsletter", FieldType: "Checkbox", ItemOrder: 0, IsHidden: false },
-    { PatFieldDefNum: 92, FieldName: "Shoe Deposit", FieldType: "Currency", ItemOrder: 1, IsHidden: false },
-    { PatFieldDefNum: 93, FieldName: "Favorite Music", FieldType: "PickList", ItemOrder: 2, IsHidden: false },
-  ],
-  PatFieldPickItems: [{ PatFieldDefNum: 93, Name: "Waltz", Abbreviation: "W" }],
+  PatFieldDefs: fieldDefs.map(([FieldName, FieldType], at) => ({
+    PatFieldDefNum: 91 + at,
+    FieldName,
+    FieldType,
+    ItemOrder: at,
+    IsHidden: false,
+  })),
+  PatFieldPickItems: ["Monday", "Wednesday", "Friday"].map((Name, ItemOrder) => ({
+    PatFieldPickItemNum: 1 + ItemOrder,
+    PatFieldDefNum: 91,
+    Name,
+    Abbreviation: "",
+    ItemOrder,
+    IsHidden: false,
+  })),
   FieldDefLinks: [],
   RecallTypes: [
     { RecallTypeNum: 1, Description: "Prophy" },
-    { RecallTypeNum: 2, Description: "4BW" },
+    { RecallTypeNum: 2, Description: "X-rays" },
     { RecallTypeNum: 3, Description: "Perio" },
   ],
   CovCats: [
@@ -199,9 +162,18 @@ const lists = {
     { CodeGroupNum: 2, GroupName: "Scaling", ItemOrder: 1, ShowInHistory: true, IsPerioFourQuads: true },
     { CodeGroupNum: 3, GroupName: "Sealant", ItemOrder: 2, ShowInHistory: false, IsPerioFourQuads: false },
   ],
-  Sops: [{ SopCode: "EX001", Description: "Invented payor" }],
-  Programs: [{ ProgramNum: 1, ProgDesc: "Made-Up Viewer", Enabled: true }],
-  ToolButItems: [{ ToolButItemNum: 1, ProgramNum: 1, ToolBar: "FamilyModule", ButtonText: "Made-Up Viewer" }],
+  Sops: [
+    { SopCode: "EX001", Description: "Private insurance" },
+    { SopCode: "EX002", Description: "Self-pay" },
+  ],
+  Programs: [
+    { ProgramNum: 1, ProgName: "", ProgDesc: "Sample Viewer", Enabled: true, Path: "C:\\made\\up.exe" },
+    { ProgramNum: 2, ProgName: "", ProgDesc: "Example Portal", Enabled: true, Path: "https://example.com/p/[PatNum]" },
+  ],
+  ToolButItems: [
+    { ToolButItemNum: 1, ProgramNum: 1, ToolBar: "FamilyModule", ButtonText: "Sample Viewer" },
+    { ToolButItemNum: 2, ProgramNum: 2, ToolBar: "FamilyModule", ButtonText: "Example Portal" },
+  ],
 };
 /** Lists that no page here needs yet are empty. */
 const listsNow = (query) => ({
@@ -265,36 +237,51 @@ const benefits = [
   },
 ].map((one, at) => ({ BenefitNum: at + 1, ...one }));
 
-const planOf = (number, more, sub, carrier) => ({
-  PatPlan: { PatPlanNum: number, PatNum: 912, Ordinal: number, IsPending: false, Relationship: "Self", PatID: "" },
+const plans = inesDemo.Insurance.map((one, at) => ({
+  PatPlan: {
+    PatPlanNum: at + 1,
+    PatNum: 912,
+    Ordinal: at + 1,
+    IsPending: false,
+    Relationship: one.Subscriber ? "Spouse" : "Self",
+    PatID: "",
+  },
   InsSub: {
-    InsSubNum: number,
-    PlanNum: number,
-    Subscriber: 912,
-    SubscriberID: `MADEUP${number}`,
+    InsSubNum: at + 1,
+    PlanNum: at + 1,
+    Subscriber: one.Subscriber ?? 912,
+    SubscriberID: one.SubscriberID ?? "SI-004418",
     SubscNote: "",
-    ...sub,
   },
   InsPlan: {
-    PlanNum: number,
-    GroupName: "Invented Group",
-    GroupNum: `G-${number}`,
+    PlanNum: at + 1,
+    GroupName: one.PlanName,
+    GroupNum: one.GroupNum ?? "",
     PlanType: "p",
     FeeSched: 1,
     CopayFeeSched: null,
     IsMedical: false,
     MonthRenew: 0,
-    PlanNote: "",
-    ...more,
+    PlanNote: at === 0 ? "Ask for X-rays" : "",
   },
-  Carrier: { CarrierNum: number, CarrierName: carrier },
-  Employer: { EmployerNum: 1, EmpName: "Example Works" },
+  Carrier: { CarrierNum: at + 1, CarrierName: one.CarrierName ?? "Test Insurance" },
+  Employer: { EmployerNum: 1, EmpName: one.Employer ?? "" },
+}));
+const summaryOf = (PatNum) => ({
+  PatNum,
+  Items:
+    PatNum === 912
+      ? inesDemo.Insurance.map((one, at) => ({
+          ...plans[at],
+          Subscriber: people.find((person) => person.PatNum === plans[at].InsSub.Subscriber),
+          IsTerminated: false,
+          AnnualMax: one.AnnualMax,
+          InsUsed: one.Used,
+          PendingInsEst: one.Pending,
+          Remaining: one.Left,
+        }))
+      : [],
 });
-const plans = [
-  planOf(1, { PlanNote: "Ask for a letter first" }, { SubscNote: "Card is in the images" }, "Example Dental"),
-  planOf(2, { PlanType: "", MonthRenew: 7 }, {}, "Sample Mutual"),
-  planOf(3, { IsMedical: true, PlanType: "f" }, {}, "Model Medical"),
-];
 
 // ---- One patient ----
 
@@ -303,9 +290,9 @@ const recallOf = (RecallNum, PatNum, RecallTypeNum, DateDue, more) => ({
   PatNum,
   RecallTypeNum,
   DateDue,
-  DatePrevious: day(0, -7),
+  DatePrevious: null,
   DateScheduled: null,
-  RecallInterval: { Years: 0, Months: 6, Weeks: 0, Days: 1 },
+  RecallInterval: { Years: 0, Months: 6, Weeks: 0, Days: 0 },
   RecallStatus: null,
   Note: "",
   IsDisabled: false,
@@ -315,67 +302,61 @@ const recallOf = (RecallNum, PatNum, RecallTypeNum, DateDue, more) => ({
   ...more,
 });
 const recalls = [
-  recallOf(1, 912, 1, day(-30), { RecallStatus: 951, Note: "Prefers mornings" }),
-  recallOf(2, 912, 2, day(200), { DateScheduled: day(12) }),
-  recallOf(3, 913, 1, day(0), { IsDisabled: true, RecallStatus: 952, Note: "Ask the parents" }),
-  recallOf(4, 914, 3, day(45)),
+  recallOf(1, 911, 1, "2027-02-10"),
+  recallOf(2, 912, 1, inesDemo.Recall.Due, { RecallStatus: 951, Note: "Prefers mornings" }),
+  recallOf(3, 912, 2, "2026-11-20", {
+    RecallInterval: { Years: 2, Months: 0, Weeks: 0, Days: 0 },
+    DateScheduled: "2027-01-14",
+  }),
+  recallOf(4, 913, 1, "2026-11-20"),
+  recallOf(5, 440, 3, "2027-06-30"),
 ];
 
-const clone = { FName: "Anna", MiddleI: "B", Preferred: "Annie", PatStatus: "Patient" };
+/** With a version for each row, as the API has it. */
+const patFields = [
+  ["Preferred day", "Friday"],
+  ["Newsletter", "1"],
+  ["Member since", "04/02/2019"],
+  ["Courtesy credit", "25"],
+  ["Old field", "See www.example.com"],
+].map(([FieldName, FieldValue], at) => ({ PatFieldNum: at + 1, PatNum: 912, FieldName, FieldValue, version: 1 }));
+const payorTypes = [
+  { PayorTypeNum: 1, PatNum: 912, DateStart: "2019-04-02", SopCode: "EX002", Note: "", version: 1 },
+  { PayorTypeNum: 2, PatNum: 912, DateStart: "2024-01-01", SopCode: "EX001", Note: "", version: 1 },
+];
+const etagOf = (number, version) => `"${number}-${version}"`;
+const without = ({ version, ...row }) => row;
+
+const clone = { LName: "Demo", FName: "Ines", MiddleI: "M", Preferred: "", PatStatus: "Patient", ClinicNum: null };
 const own = {
   912: {
-    PatientNote: { Pronoun: "SheHer", ICEName: "Dan Sample", ICEPhone: "(503)555-0103" },
-    PayorType: { SopCode: "EX001" },
+    PatientNote: { Pronoun: "SheHer", ICEName: "Jon Demo", ICEPhone: "(503)555-0140" },
     Insurance: [{ PatNum: 912, Items: plans }],
     Benefits: benefits,
-    InsHistory: [
-      { PatPlanNum: 1, CodeGroupNum: 1, Quadrant: "", Dates: [day(0, -7), day(0, -14)] },
-      { PatPlanNum: 1, CodeGroupNum: 2, Quadrant: "UR", Dates: [day(0, -7)] },
-    ],
+    InsHistory: [{ PatPlanNum: 1, CodeGroupNum: 1, Quadrant: "", Dates: ["2026-11-12", "2026-05-14"] }],
     RefAttaches: [
-      { RefAttachNum: 1, ReferralNum: 1, RefType: "RefFrom", Note: "Since the spring" },
-      { RefAttachNum: 2, ReferralNum: 1, RefType: "RefTo", Note: "" },
-      { RefAttachNum: 3, ReferralNum: 2, RefType: "RefFrom", Note: "Saw the sign" },
-    ],
-    PatFields: [
-      { PatFieldNum: 1, FieldName: "Newsletter", FieldValue: "1" },
-      { PatFieldNum: 2, FieldName: "Shoe Deposit", FieldValue: "12.5" },
-      { PatFieldNum: 3, FieldName: "Favorite Music", FieldValue: "Waltz" },
-      { PatFieldNum: 4, FieldName: "Old Field", FieldValue: "See www.example.com" },
+      { RefAttachNum: 1, ReferralNum: 1, RefType: "RefFrom", ItemOrder: 0, Note: "" },
+      { RefAttachNum: 2, ReferralNum: 2, RefType: "RefTo", RefToStatus: "Scheduled", ItemOrder: 1, Note: "" },
     ],
     Clones: [
-      { PatNum: 912, LName: "Sample", ...clone, ClinicNum: 1, Specialty: 971 },
-      { PatNum: 940, LName: "Sample", ...clone, ClinicNum: 2, Specialty: 972 },
+      { PatNum: 912, ...clone, Specialty: 971 },
+      { PatNum: 1207, ...clone, Specialty: 972 },
     ],
     Picture: { DocNum: 1, CropX: 0, CropY: 30, CropW: 180, CropH: 180, DegreesRotated: 0, IsFlipped: false },
   },
   913: {
     PatRestrictions: [{ PatRestrictionNum: 1, PatRestrictType: "ApptSchedule" }],
-    InsPendings: [
-      {
-        InsPendingNum: 1,
-        PatNumSubscriber: 912,
-        Ordinal: 1,
-        Relationship: "Child",
-        SubscriberID: "MADEUP9",
-        Employer: "Example Works",
-        CarrierName: "Trial Dental",
-        Phone: "(503)555-0120",
-        GroupName: "Invented Group",
-        GroupNum: "G-9",
-      },
-    ],
   },
-  914: {
+  440: {
     DiscountPlanSub: {
       DiscountSubNum: 1,
-      DateEffective: day(0, 0, -1),
-      DateTerm: day(-1),
+      DateEffective: "2025-12-31",
+      DateTerm: "2026-12-30",
       SubNote: "Paid in cash",
     },
     DiscountPlan: {
       DiscountPlanNum: 1,
-      Description: "Invented Savings",
+      Description: "Sample Savings",
       FeeSchedNum: 1,
       DefNum: 961,
       PlanNote: "Ends after a year",
@@ -389,6 +370,23 @@ const own = {
       PAFreqLimit: -1,
     },
   },
+  533: {
+    InsPendings: [
+      {
+        InsPendingNum: 1,
+        PatNum: 533,
+        PatNumSubscriber: 655,
+        Ordinal: 1,
+        Relationship: "Spouse",
+        SubscriberID: "SI-004419",
+        Employer: "Example Works",
+        CarrierName: "Test Insurance",
+        Phone: "(503)555-0120",
+        GroupName: "Test Dental Plan",
+        GroupNum: "1002",
+      },
+    ],
+  },
 };
 
 function familyOf(PatNum, patients, has, refuse) {
@@ -397,38 +395,41 @@ function familyOf(PatNum, patients, has, refuse) {
   };
   needs("FamilyModule");
   if (PatNum === 930) throw refuse(503, "api_unreachable", "No answer");
-  const shown = patients.find((one) => one.PatNum === PatNum);
+  const whole = (one) => ({ ...plain, ...one, ...special.get(one.PatNum) });
+  const all = patients.map(whole);
+  const shown = all.find((one) => one.PatNum === PatNum);
   if (!shown || PatNum === 929) throw refuse(404, "not_found", "No such patient");
   if (shown.PatStatus === "Archived") needs("ArchivedPatientSelect", "patient_archived");
-  const whole = (one) => ({ ...plain, ...one, ...special.get(one.PatNum) });
-  const Members = patients
-    .filter((one) => one.Guarantor === shown.Guarantor)
-    .map(whole)
+  const { Guarantor, SuperFamily } = shown;
+  const Members = all
+    .filter((one) => one.Guarantor === Guarantor)
     .sort(
       (one, other) =>
-        Number(other.PatNum === shown.Guarantor) - Number(one.PatNum === shown.Guarantor) ||
+        Number(other.PatNum === Guarantor) - Number(one.PatNum === Guarantor) ||
         one.Birthdate.localeCompare(other.Birthdate),
     );
-  const { SuperFamily } = whole(shown);
+  const fields = patFields.filter((one) => one.PatNum === PatNum);
+  const [PayorType] = payorTypes
+    .filter((one) => one.PatNum === PatNum)
+    .sort((one, other) => other.DateStart.localeCompare(one.DateStart));
   return {
     PatNum,
-    Family: { Guarantor: shown.Guarantor, SuperFamily, Members },
-    MemberFacts: Members.map((one) => ({
-      PatNum: one.PatNum,
-      ...ageOf(one.Birthdate),
-      IsMerged: one.isMerged ?? false,
-    })),
+    Family: { Guarantor, SuperFamily, Members },
+    MemberFacts: Members.map((one) => ({ PatNum: one.PatNum, ...ageOf(one.Birthdate), IsMerged: false })),
     OtherPatients: [],
     Recalls: recalls.filter((one) => Members.some((member) => member.PatNum === one.PatNum)),
-    ETags: [],
+    PatFields: fields.map(without),
+    PayorType: PayorType ? without(PayorType) : null,
+    ETags: fields.map((one) => ({
+      Resource: "patfields",
+      Key: one.PatFieldNum,
+      ETag: etagOf(one.PatFieldNum, one.version),
+    })),
     Covers: Members.map((one) => one.PatNum),
     ...(SuperFamily && {
-      SuperFamilyMembers: [...special.values()].map((one) => ({
-        ...one,
-        HasSuperBilling: one.Guarantor !== 918,
-        IsMerged: one.isMerged ?? false,
-        PatFields: one.PatNum === 912 ? [{ FieldName: "Newsletter", FieldValue: "1" }] : [],
-      })),
+      SuperFamilyMembers: all
+        .filter((one) => one.SuperFamily === SuperFamily)
+        .map((one) => ({ ...one, HasSuperBilling: true, IsMerged: false, PatFields: [] })),
     }),
     ...own[PatNum],
   };
@@ -478,8 +479,59 @@ function picture() {
   ]);
 }
 
-/** What is asked, as `METHOD address`, and what answers it. `refuse` makes what is thrown for a refusal. */
+// ---- What is saved ----
+
+/** A row with a version: the save has to name the one that was read. */
+function changing(rows, key, number, request, refuse) {
+  const at = rows.findIndex((one) => one[key] === Number(number));
+  if (at < 0) throw refuse(404, "not_found", "It is gone");
+  if (request.headers["if-match"] !== etagOf(number, rows[at].version))
+    throw refuse(412, "precondition_failed", "Changed by somebody else");
+  return at;
+}
+
+/**
+ * What is asked, as `METHOD address`, and what answers it. `refuse` makes what is thrown for a refusal. Each gets the session with what came
+ * (`given`, `request`) and what goes back (`answer`).
+ */
 export function familyAnswers(patients, refuse) {
+  const may = ({ user }, permission) => {
+    if (!user.has.includes(permission))
+      throw refuse(403, "permission_denied", "Not authorized", { Permissions: [permission] });
+  };
+  /** The page as it is after a save, when the save asked for it. */
+  const withScreen = ({ user, request }, row = {}) => {
+    const [Operation, query] = (request.headers["openpms-screen"] ?? "").split("?");
+    if (Operation !== "getFamilyModule") return row;
+    const PatNum = Number(new URLSearchParams(query).get("PatNum"));
+    return { ...row, Screen: { Operation, Result: "There", Body: familyOf(PatNum, patients, user.has, refuse) } };
+  };
+  /** Create, change and delete of one kind of row. */
+  const saves = (name, rows, key) => [
+    [
+      new RegExp(`^POST /api/v1/${name}$`),
+      (from) => {
+        const number = Math.max(0, ...rows.map((one) => one[key])) + 1;
+        rows.push({ [key]: number, ...from.given, version: 1 });
+        return withScreen(from, without(rows.at(-1)));
+      },
+    ],
+    [
+      new RegExp(`^PUT /api/v1/${name}/(\\d+)$`),
+      (from, _, number) => {
+        const at = changing(rows, key, number, from.request, refuse);
+        rows[at] = { ...rows[at], ...from.given, version: rows[at].version + 1 };
+        return withScreen(from, without(rows[at]));
+      },
+    ],
+    [
+      new RegExp(`^DELETE /api/v1/${name}/(\\d+)$`),
+      (from, _, number) => {
+        rows.splice(changing(rows, key, number, from.request, refuse), 1);
+        return withScreen(from);
+      },
+    ],
+  ];
   return [
     [/^GET \/api\/v1\/referencedata$/, (_, query) => listsNow(query)],
     [
@@ -487,5 +539,39 @@ export function familyAnswers(patients, refuse) {
       ({ user }, _, number) => familyOf(Number(number), patients, user.has, refuse),
     ],
     [/^GET \/api\/v1\/documents\/\d+\/File$/, picture],
+    [
+      /^GET \/api\/v1\/patplans\/Summary$/,
+      (from, query) => {
+        may(from, "FamilyModule");
+        return summaryOf(Number(query.get("PatNum")));
+      },
+    ],
+    [
+      /^GET \/api\/v1\/payortypes$/,
+      (from, query) => {
+        may(from, "FamilyModule");
+        const Items = payorTypes.filter((one) => one.PatNum === Number(query.get("PatNum"))).map(without);
+        return { Items, ServerDateTime: new Date().toISOString() };
+      },
+    ],
+    [
+      /^GET \/api\/v1\/payortypes\/(\d+)$/,
+      ({ answer }, _, number) => {
+        const row = payorTypes.find((one) => one.PayorTypeNum === Number(number));
+        if (!row) throw refuse(404, "not_found", "It is gone");
+        answer.setHeader("ETag", etagOf(number, row.version));
+        return without(row);
+      },
+    ],
+    [
+      /^POST \/api\/v1\/patients\/(\d+)\/ShowField$/,
+      (from, _, number) => {
+        may(from, from.given.Field === "SSN" ? "PatientSSNView" : "PatientDOBView");
+        if (from.given.Field === "SSN") return hidden;
+        return { Birthdate: patients.find((one) => one.PatNum === Number(number))?.Birthdate };
+      },
+    ],
+    ...saves("patfields", patFields, "PatFieldNum"),
+    ...saves("payortypes", payorTypes, "PayorTypeNum"),
   ];
 }
