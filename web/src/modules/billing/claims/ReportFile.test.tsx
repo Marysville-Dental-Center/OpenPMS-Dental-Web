@@ -11,7 +11,11 @@ const era = `${isa}~GS*HP*A*B~ST*835*0001~SE*2*0001~GE*1*1~IEA*1*000000001~`;
 const importing = "POST /etranss/ImportReport";
 
 /** A practice with a clearinghouse of its own. Its server knows an X12 file again, as the real one does. */
-function start(instead: (asked: Asked) => object | undefined = () => undefined, LegacyProgram = true) {
+function start(
+  instead: (asked: Asked) => object | undefined = () => undefined,
+  LegacyProgram = true,
+  features: Record<string, readonly string[]> = {},
+) {
   const known = new Set<string>();
   const rows = lists.Clearinghouses as object[];
   if (rows.length === 1)
@@ -19,6 +23,7 @@ function start(instead: (asked: Asked) => object | undefined = () => undefined, 
   return open("/insurance/claims", {
     has: ["ClaimSend", "ClaimView"],
     prefs: { ClearinghouseDefaultDent: "24" },
+    features,
     instead: (asked) => {
       const own = instead(asked);
       if (own) return own;
@@ -118,4 +123,62 @@ test("where the server sends the claims it fetches the reports too, and the menu
   fireEvent.click(one);
   expect(screen.queryByRole("heading", { name: "Import Report File" })).toBeNull();
   expect(of(importing)).toHaveLength(0);
+});
+
+test("a file that isn't whole is refused with what is missing; who wants to see it sends it once more, as another save", async () => {
+  const missing = "The file ends before its last line (IEA).";
+  const { of } = start(
+    ({ name, body }) => {
+      if (name !== importing) return undefined;
+      if (body.TakeIncomplete) {
+        const Left = [{ ClpSegmentIndex: 4, Reason: "The file is not complete." }];
+        const Eras = [{ EtransNum: 902, Status: "Unprocessed", Posted: [], Left }];
+        return { EtransNums: [902], Etype: "ERA_835", AlreadyImported: false, SettledSendNums: [], Eras };
+      }
+      const errors = [{ field: "MessageText", code: "incomplete", message: missing }];
+      throw new Refusal(422, "report_unreadable", "This report can't be read", { detail: missing, errors });
+    },
+    true,
+    { "/claims": ["IncompleteReports"] },
+  );
+  fireEvent.click(await entry());
+  await screen.findByRole("heading", { name: "Import Report File" });
+  await waitFor(() => expect(of("GET /capabilities").length).toBeGreaterThan(0));
+  give(reportOf(era.slice(0, 130), "half.835"));
+  await screen.findByText("half.835");
+  // The server says it itself, and better.
+  await waitFor(() => expect(screen.queryByText(/^Its last line is missing/)).toBeNull());
+  press("Import");
+  const dialog = await screen.findByRole("dialog", { name: "Show it all the same?" });
+  expect(dialog.textContent).toContain(missing);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  await screen.findByText(`half.835: ${missing}`);
+  expect(of(importing)).toHaveLength(1);
+
+  press("Import");
+  fireEvent.click(
+    within(await screen.findByRole("dialog", { name: "Show it all the same?" })).getByRole("button", {
+      name: "Show It",
+    }),
+  );
+  await screen.findByText("1 claim left for staff.");
+  expect(screen.getByText("The file is not complete.")).toBeTruthy();
+  const sent = of(importing);
+  expect(sent.map(({ body }) => body.TakeIncomplete)).toEqual([undefined, undefined, true]);
+  expect(new Set(sent.map(({ headers }) => headers.get("Idempotency-Key"))).size).toBe(3);
+});
+
+test("a server that doesn't list it is never asked to take a file that isn't whole", async () => {
+  const { of } = start(({ name }) => {
+    if (name !== importing) return undefined;
+    throw new Refusal(422, "report_unreadable", "This report can't be read", { detail: "Nothing was imported." });
+  });
+  fireEvent.click(await entry());
+  await screen.findByRole("heading", { name: "Import Report File" });
+  give(reportOf(era.slice(0, 130), "half.835"));
+  await screen.findByText(/^Its last line is missing/);
+  press("Import");
+  await screen.findByText(/^half\.835: This report can't be read\./);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(of(importing)).toHaveLength(1);
 });

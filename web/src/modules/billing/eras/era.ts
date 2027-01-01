@@ -308,3 +308,12 @@ export const totalText = (
   claims: readonly EraClaim[],
   name: "Fee" | "Paid" | "PatientPortion" | "Deductible" | "Writeoff",
 ): string => showMoney(sumOf(claims, name));
+
+/** The lines that end a file. Where one is missing the file came without its end, which is said also when it leaves nothing to a person. */
+const ends = ["SE", "GE", "IEA"];
+/** What can't be read in the message or isn't there, in the server's sentences, each once. */
+export const unreadOf = ({ Unreadable }: Pick<Message, "Unreadable">): readonly string[] => [
+  ...new Set(
+    Unreadable.filter(({ Leaves, Place }) => Leaves !== "Nothing" || ends.includes(Place)).map(({ Words }) => Words),
+  ),
+];

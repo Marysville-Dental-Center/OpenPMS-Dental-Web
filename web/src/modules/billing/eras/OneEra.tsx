@@ -141,7 +141,7 @@ function Shown({
   const finalizeOff = rules.finalizeOff(era);
   const needsToPost = missingToPost(missing, today, words.isOn("ShowAutoDeposit"));
   const postOff = rules.autoProcessOff(era);
-  const unread = [...new Set(message.Unreadable.filter(({ Leaves }) => Leaves !== "Nothing").map((one) => one.Words))];
+  const unread = rules.unreadOf(message);
   const showRaw = async () => {
     const num = era.Etrans.EtransMessageTextNum;
     if (!num) return;

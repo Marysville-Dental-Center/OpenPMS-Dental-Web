@@ -150,3 +150,24 @@ test("what the payer says of a claim's adjustments, as a note has it", () => {
   ];
   expect(one.remarksOf({ Adjustments })).toBe("Contract - Above the fee\nPatient - ");
 });
+
+test("what can't be read is said once, and a missing end always", () => {
+  const unreadable = (Place: string, Leaves: "Claim" | "Era" | "Nothing", Words: string) =>
+    ({
+      Kind: "Missing",
+      Place,
+      SegmentIndex: 0,
+      ClpSegmentIndex: null,
+      SvcSegmentIndex: null,
+      Text: null,
+      Leaves,
+      Words,
+    }) as const;
+  const Unreadable = [
+    unreadable("CLP", "Claim", "An amount can't be read."),
+    unreadable("CLP", "Claim", "An amount can't be read."),
+    unreadable("DTM", "Nothing", "A date can't be read."),
+    unreadable("IEA", "Nothing", "The end of the file (IEA) is missing."),
+  ];
+  expect(one.unreadOf({ Unreadable })).toEqual(["An amount can't be read.", "The end of the file (IEA) is missing."]);
+});

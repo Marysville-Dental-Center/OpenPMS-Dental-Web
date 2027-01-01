@@ -72,6 +72,8 @@ const LATER_MEMBERS: readonly (readonly [path: RegExp, members: RegExp])[] = [
   // treatment-plan/can.ts: features TreatPlanPaper and SaveAsShown.
   [/^\/sheets\/Fill$/, /^TreatPlan(Num|Show)$/],
   [/^\/treatplans\/\d+\/Save$/, /^(WithoutMax|AsOf)$/],
+  // billing/claims/ReportFile.tsx: only after the server has asked, which an earlier one never does.
+  [/^\/etranss\/ImportReport$/, /^TakeIncomplete$/],
   // setup/hl7/rules.ts: only where the server lists the ordinary messages.
   [/^\/hl7defs\/Save$/, /^AllowedAddresses$/],
   // app/dictation/sending.ts: a recording of the page ends as a job, and only a server with the feature TakesRecordings gets one.

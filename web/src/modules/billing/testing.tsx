@@ -36,6 +36,7 @@ export function open(
     cardFeatures = [],
     worksIn,
     rows = {},
+    features = {},
   }: {
     has: readonly string[];
     instead?: Instead;
@@ -46,6 +47,8 @@ export function open(
     worksIn?: number;
     /** Lists that are other ones than usual. */
     rows?: Record<string, readonly object[]>;
+    /** What the server lists beside the operations of 1.0.0: `{ "/claims": ["IncompleteReports"] }`. */
+    features?: Record<string, readonly string[]>;
   },
 ): { asked: Asked[]; of: (name: string) => Asked[] } {
   cleanup();
@@ -77,7 +80,15 @@ export function open(
     }),
     "GET /capabilities": () => ({
       TimeZone: "America/Los_Angeles",
-      Parts: [{ Resources: [{ Path: "/cardtransactions", Features: cardFeatures }] }],
+      Parts: [
+        {
+          Name: "",
+          Resources: Object.entries({ "/cardtransactions": cardFeatures, ...features }).map(([Path, Features]) => ({
+            Path,
+            Features,
+          })),
+        },
+      ],
     }),
     "GET /referencedata": (query) => ({
       Items: (query.get("Lists") ?? "").split(",").map((Name) => ({

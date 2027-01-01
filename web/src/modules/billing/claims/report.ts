@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A report file of a clearinghouse: what kind it is, whether it can be imported here, and what came of it. The server reads and judges it once more.
+import { ApiError } from "../../../api/client";
 import type { Operations } from "../../../api/types";
 
 /** What the server takes of one report, in the bytes of its text. */
@@ -53,6 +54,21 @@ export function readReport(text: string): Report | { fault: string } {
 /** What goes out is as large as the text and its marks: each quotation mark and each new line takes two bytes. */
 export const isTooLarge = (body: object): boolean => new Blob([JSON.stringify(body)]).size > mostSent;
 export const tooLarge = "It is larger than 15 MB, which is the most that the server takes of one report.";
+
+/**
+ * What is sent. `TakeIncomplete`: somebody wants to see a file that isn't whole. With the server after 1.0.0, and only where it lists the
+ * feature `IncompleteReports` at `/claims`, as an earlier one refuses it. This type goes when the specification on main has the member.
+ */
+export type ToImport = Operations["importLegacyReport"]["Body"] & { TakeIncomplete?: true };
+
+/** What the server says is missing of a file that isn't whole. Nothing for any other fault. */
+export function missingOf(error: unknown): string | undefined {
+  if (!(error instanceof ApiError) || error.code !== "report_unreadable") return undefined;
+  const { errors = [], detail, title } = error.problem;
+  return errors.some(({ field, code }) => field === "MessageText" && code === "incomplete")
+    ? (detail ?? title)
+    : undefined;
+}
 
 export type Imported = Operations["importLegacyReport"]["Answer"];
 
