@@ -195,7 +195,8 @@ function PicturePreview(props: PreviewProps) {
 
 function Drawn({ file, name }: { file: Blob; name: string }) {
   const address = useAddress(file);
-  return address && <img className={styles.picture} src={address} alt={name} />;
+  // Dragged to the desktop it would be a file there, without the permission and the line in the log that Export needs.
+  return address && <img className={styles.picture} src={address} alt={name} draggable={false} />;
 }
 
 function PdfPreview({ row, reason }: PreviewProps) {

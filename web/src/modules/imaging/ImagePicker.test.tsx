@@ -98,7 +98,9 @@ test("one image is chosen after it was seen, and everything is asked for with wh
   await tree();
   expect(isOff(choose())).toBe(true);
   fireEvent.click(item(/Bitewing right/));
-  await screen.findByRole("img", { name: '"Bitewing right" of 02/02/2026' });
+  const shown = await screen.findByRole("img", { name: '"Bitewing right" of 02/02/2026' });
+  // Dragged to the desktop it would leave without the permission that Export needs.
+  expect(shown.getAttribute("draggable")).toBe("false");
   expect(sheets).toHaveLength(1);
   await expectNoAxeFaults();
   fireEvent.click(choose());

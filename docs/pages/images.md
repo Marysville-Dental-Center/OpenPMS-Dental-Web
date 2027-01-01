@@ -82,6 +82,7 @@ ground, texts, and the numbers of empty slots. The page draws it from the pictur
 entered, and then the file, the clipboard or the print window gets it. Nothing goes on once somebody else has signed in. The file has the stored name: PNG for a PNG, GIF or BMP, otherwise JPEG; a mount its description and day, never the patient.
 On paper a mount has a heading, and an image when **Print Heading** is set in [Info](image-info.md): name, birth date, day, provider, description, teeth. A mount that is wider than high lies across the paper. `Ctrl+C` copies a marked text as ever, and the image only when no
 field or panel has the keyboard; in an open mount it is that of the chosen slot.
+No picture of the list, the strip, the viewer or a picker can be dragged out of the browser as a file: the way out is **Export**, with its permission and its line in the log.
 
 **To another category** an item is dragged onto the category or any item in it. Beside the pointer stands where it would go or why it can't; `Esc` ends it. At its upper and lower edge the list goes along. Nothing is asked or sent when it is there already. Of several only
 one goes at a time, as in the Windows app. By keyboard and with a finger: **Category** in [Info](image-info.md). `Ctrl+Z` doesn't take it back; one drags it back.
