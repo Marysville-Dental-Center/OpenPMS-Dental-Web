@@ -1228,15 +1228,16 @@ screen, one action for a whole save. A new operation comes last. What is left:
 | C7 | Erasing or recoloring a drawing, moving, changing or deleting a text | `updateToothInitial` and `deleteToothInitial` want `If-Match`, but `ETags` of `getChartModule` has only the patient, the notes and the custom fields. So `getToothInitial` has to be asked before each | `toothinitials` among the `ETags` of `getChartModule`. Until then the extra request | A value | 3 |
 | T1 | The paper of a treatment plan, here and in `treatment-sign` | `fillSheet` refuses this kind (422 `not_filled_here`) and says such paper comes from an operation of its own. There is none. `getTreatPlanModule` has the rows, the tooth chart and the signatures, but not the layout's other fields, nor the grids in words with their sums | **Decided, to be built for a later version of the API:** `fillSheet` takes a `TreatmentPlan` layout with `TreatPlanNum` and the Show boxes, and fills its fields and the grids, Subtotal and Total among them | A kind of an existing one | 3 |
 | T2 | Save TP, when what is shown isn't as of today with maximum and deductible | `saveTreatPlan` with `ProcNums` saves only that. Anything else went with `Rows`, made by the client | **Decided, to be built for a later version of the API:** Two more members of `saveTreatPlan`: without the maximum, and `AsOf`. The page doesn't use `Rows` | Members | 3 |
+| O1 | The Overview of a patient in one request | Nine reads, each with its own permission: `getPatientAppointments`, `getAccountModule` and others | One read for the page with a part for each card, which says for each part that was left out which permission it needs, and which enters the opening. It also has what the page [leaves out](pages/overview.md#one-read-for-the-page) until then: plans that wait for a signature, the last check with the payer, preauthorizations, tasks about a visit, the guarantor's number and the sum that is pending for the patient | One read for a screen | 1 |
 
 The rows with C and T come from the plans of [the Chart](pages/chart.md#what-is-missing) and of [the Treatment Plan](pages/treatment-plan.md#what-is-missing), and have the
-numbers they have there.
+numbers they have there; O1 comes from [the Overview](pages/overview.md#one-read-for-the-page).
 
 **Taken off the list on 2026-12-31** (their numbers aren't given again): that a list was exported is told with `logAuditLines`, which gets a kind for it (G5). Daycare (G8) and accounts
 at a dental laboratory (G9) are not built in the API: a database that Open PMS makes has no tables for daycare, and such accounts come only with the sending of cases, in phase 7.
 
 **In numbers:** 11 additions to what exists (G1 to G4, G6, G10, C1 with C2, C3, C7, T1 and T2; G6 only if needed), 2 changes of a description (G7 and C6), the messages of the Canadian
-claims networks (G11), and sending by HL7 (C4). **Only G11 and C4 need new operations with rules of their own.** C1 brings rules into an operation that is there.
+claims networks (G11), sending by HL7 (C4), and one read for a screen (O1). **Only G11, C4 and O1 need new operations, the first two with rules of their own.** C1 brings rules into an operation that is there.
 
 **Still to be checked, page by page.** Each page's design begins with a list of what it shows and saves beside the operations it uses. For the
 windows whose operations couldn't be read from the source, that is the first real check:

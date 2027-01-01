@@ -246,6 +246,7 @@ Since 2026-12-31. Each folder is changed only by the one who has it. Others ask.
 | **Tooth chart** | `web/src/ui/tooth-chart` | Spike 6 |
 | **Family and Account** | `web/src/modules/family`, `web/src/modules/account` | Phase 1, one after the other |
 | **Treatment Plan and Chart** | `web/src/modules/treatment-plan`, `web/src/modules/chart` | Phase 1, one after the other |
+| **Overview, Communication, Forms** | `web/src/modules/overview`, `web/src/modules/communication`, `web/src/modules/forms` | Phase 1 and 2, one after the other |
 | **Images** | `web/src/modules/images`, `crates/pixels` | Phase 1; decoding on the server |
 | **Descriptions** | `docs/pages`, each file by who has its module | What the Windows app does there, the operations, and the page, before it is built |
 | Nobody yet | The other folders of `web/src/modules` | |
