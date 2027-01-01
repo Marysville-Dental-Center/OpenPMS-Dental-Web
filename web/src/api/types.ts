@@ -1437,6 +1437,7 @@ export interface Operations {
   lockAllAppointmentTimes: { Answer: Schemas["AppointmentsCounted"] };
   logAuditLines: { Body: Schemas["AuditLines"]; Answer: undefined };
   logBlockoutCopied: { Path: { ScheduleNum: number }; Answer: undefined };
+  logClaimFormOutput: { Path: { ClaimNum: number }; Body: { Kind: "Previewed" | "Printed" | "PrintedFromPreview"; SecDateTEdit?: string | null }; Answer: undefined };
   logPrinting: { Body: Schemas["AuditPrinting"]; Answer: undefined };
   logStepWithoutBackup: { Body: Schemas["SystemStepWithoutBackup"]; Answer: undefined };
   logTaskAction: { Path: { TaskNum: number }; Body: { Action: "ReminderShown" | "Copied" }; Answer: undefined };
@@ -2050,6 +2051,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   lockAllAppointmentTimes: ["POST", "/appointments/LockTimes"],
   logAuditLines: ["POST", "/audit/trail/Lines"],
   logBlockoutCopied: ["POST", "/schedules/{ScheduleNum}/LogBlockoutCopied"],
+  logClaimFormOutput: ["POST", "/claims/{ClaimNum}/LogForm"],
   logPrinting: ["POST", "/audit/trail/Printing"],
   logStepWithoutBackup: ["POST", "/backups/StepsWithout"],
   logTaskAction: ["POST", "/tasks/{TaskNum}/Log"],

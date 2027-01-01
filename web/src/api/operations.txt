@@ -403,6 +403,7 @@ listXChargeDifferences
 lockAllAppointmentTimes
 logAuditLines
 logBlockoutCopied
+logClaimFormOutput
 logPrinting
 logStepWithoutBackup
 logTaskAction

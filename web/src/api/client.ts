@@ -340,12 +340,47 @@ export const stillActive = (): Promise<void> => own("POST", "active", undefined,
 /** Why somebody may see an image that isn't the chart's own, as `getDocumentFile` describes it. */
 export type ImageReason = Omit<NonNullable<Operations["getDocumentFile"]["Query"]>, "Attachment">;
 
-/** The papers that the web server draws from what the API has filled (docs/web-server.md), by their addresses. */
-export type PaperKind = "Sheets";
+/** The most claims in one PDF. */
+export const mostClaims = 100;
+/** The papers that the web server draws from what the API has filled (docs/web-server.md, "Papers"). */
+export type Paper =
+  /** One after the other in one PDF. */
+  | { Claims: readonly number[] }
+  | { Statement: number; Fresh?: boolean; IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }
+  | { Deposit: number }
+  | { PerioExam: number; Previous?: boolean; PreviousProbing?: boolean }
+  /** What `fillSheet` takes. It can have a text of somebody's, so it goes in the body. */
+  | { Sheet: object };
 
-/** A paper as a PDF. `body` is what the API's operation takes that fills it. Nothing is stored by it. */
-export async function readPaper(kind: PaperKind, body: object, options: Options = {}): Promise<Blob> {
-  return (await send("POST", `/app/papers/${kind}`, body, options, session?.CsrfToken)).blob();
+/** A paper as a PDF. Nothing is stored by it. */
+export async function readPaper(paper: Paper, options: Options = {}): Promise<Blob> {
+  if ("Sheet" in paper)
+    return (await send("POST", "/app/papers/Sheets", paper.Sheet, options, session?.CsrfToken)).blob();
+  const query = new URLSearchParams();
+  const at = (kind: string, number: number, choices: object): string => {
+    for (const [name, is] of Object.entries(choices)) if (is !== undefined) query.set(name, String(is));
+    return `${kind}/${number}`;
+  };
+  let address: string;
+  if ("Claims" in paper) {
+    address = "Claims";
+    for (const ClaimNum of paper.Claims) query.append("ClaimNum", String(ClaimNum));
+  } else if ("Statement" in paper) {
+    const { Statement, ...choices } = paper;
+    address = at("Statements", Statement, choices);
+  } else if ("Deposit" in paper) address = at("Deposits", paper.Deposit, {});
+  else {
+    const { PerioExam, ...choices } = paper;
+    address = at("PerioExams", PerioExam, choices);
+  }
+  const answer = await send(
+    "GET",
+    `/app/papers/${address}${query.size ? `?${query}` : ""}`,
+    undefined,
+    options,
+    undefined,
+  );
+  return answer.blob();
 }
 
 /** Every point of an image, in the form that the image viewer reads (docs/web-server.md, "Pictures"). `not_gray`: show the file itself. */

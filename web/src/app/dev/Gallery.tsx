@@ -27,6 +27,7 @@ import { TimeField } from "../../ui/TimeField";
 import { Composer } from "../AutoNote";
 import { insertAt } from "../autoNotes";
 import { HandFrame } from "../InHand";
+import { useOpenPaper } from "../paper";
 import { SignerForm } from "../Signer";
 import styles from "./Gallery.module.css";
 import { autoNoteLists } from "./invented";
@@ -205,11 +206,17 @@ function madeUpPdf(): Blob {
   return new Blob([text]);
 }
 const paper = madeUpPdf();
-const Paper = () => (
-  <Group title="A PDF">
-    <PdfViewer title="Made-up paper" file={paper} print={{}} save={{ name: "Paper.pdf" }} />
-  </Group>
-);
+function Paper() {
+  const openPaper = useOpenPaper();
+  return (
+    <Group title="A PDF">
+      <PdfViewer title="Made-up paper" file={paper} print={{}} save={{ name: "Paper.pdf" }} />
+      <Button onPress={() => openPaper({ paper: { Deposit: 1 }, title: "Deposit slip", log: [] })}>
+        One that the web server draws
+      </Button>
+    </Group>
+  );
+}
 
 function Buttons() {
   const ask = useAsk();

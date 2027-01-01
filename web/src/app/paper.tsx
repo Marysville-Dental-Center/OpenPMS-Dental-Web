@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A paper that the web server draws: to look at and to print, beside the page (docs/design.md, 10). The PDF is in the memory of the page only, and
+// is gone with the panel.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiError, ask, type Paper } from "../api/client";
+import type { Operations } from "../api/types";
+import { Bar } from "../ui/Bar";
+import { type Blocked, Button } from "../ui/Button";
+import { Panel } from "../ui/Panel";
+import { PdfViewer } from "../ui/PdfViewer";
+import { Failed, Loading } from "../ui/States";
+import { usePaper } from "./files";
+import { useTell } from "./notice";
+import { useSidePanel } from "./panel";
+import { troubleOf } from "./problems";
+
+/** What was printed, by numbers: `{ Kind: "Statement", StatementNum }`. */
+export type PrintEntry = Omit<Operations["logPrinting"]["Body"], "Action">;
+
+export interface PaperProps {
+  paper: Paper;
+  /** What it is: "3 claims", "Deposit slip". Never somebody's name: the browser shows it where others can read it. */
+  title: string;
+  /** What the audit trail gets each time that somebody presses Print, and only then. */
+  log: readonly PrintEntry[];
+  /** From Edit Claim: the claim has lines of its own, when its form is shown and when it is printed. */
+  claimForm?: number | undefined;
+  /** What one should know about this paper: that it has no tooth chart. */
+  note?: string | undefined;
+  /** `missing("…")`, where printing needs a permission of its own. */
+  print?: Blocked | undefined;
+  /** Only where the Windows app saves it as a file too. The name is nobody's. */
+  save?: (Blocked & { name: string; onSave?: () => void }) | undefined;
+}
+
+/** `const openPaper = useOpenPaper()`, then `openPaper({ paper: { Claims: [71] }, title: "Claim", log: [{ Kind: "Claim", ClaimNum: 71 }] })`. */
+export function useOpenPaper(): (opening: PaperProps) => void {
+  const { open } = useSidePanel();
+  return useCallback(
+    (opening) =>
+      // What one was doing stays: a form on the page, and the panel from which it was opened.
+      void open(<PaperPanel {...opening} />, {
+        name: `paper ${JSON.stringify(opening.paper)}`,
+        comesBack: true,
+        keepsPage: true,
+      }),
+    [open],
+  );
+}
+
+function PaperPanel(props: PaperProps) {
+  const { close } = useSidePanel();
+  return (
+    <Panel title={props.title} isWide onClose={close}>
+      <PaperView {...props} />
+    </Panel>
+  );
+}
+
+/** The paper itself, where a page or a panel of one's own has more around it. */
+export function PaperView({ paper, title, log, claimForm, note, print, save }: PaperProps) {
+  const { file, error, isReading, retry } = usePaper(paper);
+  const { enter, left, isEntering } = useTrail();
+  const place = useRef<HTMLDivElement>(null);
+
+  const isNoted = useRef(false);
+  useEffect(() => {
+    if (!file || claimForm === undefined || isNoted.current) return;
+    isNoted.current = true;
+    void enter([{ of: "form", ClaimNum: claimForm, Kind: "Previewed" }]);
+  }, [file, claimForm, enter]);
+
+  // Once the pages are there, Enter prints them, unless somebody has gone elsewhere meanwhile.
+  useEffect(() => {
+    const here = place.current;
+    if (!here || !file) return;
+    let isFirst = true;
+    const onLoad = () => {
+      const now = document.activeElement;
+      const isWaiting = now === document.body || now?.matches("[data-panel] h2");
+      if (isFirst && isWaiting) buttonIn(here, "Print")?.focus();
+      isFirst = false;
+    };
+    // It doesn't rise from the frame, but it can be heard on its way down.
+    here.addEventListener("load", onLoad, true);
+    return () => here.removeEventListener("load", onLoad, true);
+  }, [file]);
+
+  if (isReading) return <Loading>Drawing the paper</Loading>;
+  if (!file) {
+    const { title: what, text, request } = troubleOf(error);
+    const claim = error instanceof ApiError ? error.problem.ClaimNum : undefined;
+    return (
+      <Failed title={what} request={request} onRetry={retry}>
+        <p>{[typeof claim === "number" && `Claim ${claim}.`, text].filter(Boolean).join(" ")}</p>
+      </Failed>
+    );
+  }
+  const onPrint = () =>
+    void enter([
+      ...log.map((entry): Line => ({ of: "print", entry })),
+      ...(claimForm === undefined
+        ? []
+        : [{ of: "form", ClaimNum: claimForm, Kind: "PrintedFromPreview" } satisfies Line]),
+    ]);
+  return (
+    <div ref={place}>
+      {note && <Bar kind="info">{note}</Bar>}
+      {left.length > 0 && (
+        <Bar
+          kind="warning"
+          actions={
+            <Button busy={isEntering} onPress={() => void enter([])}>
+              Enter it
+            </Button>
+          }
+        >
+          {notEntered}
+        </Bar>
+      )}
+      <PdfViewer title={title} file={file} print={{ ...print, onPrint }} save={save} />
+    </div>
+  );
+}
+
+const buttonIn = (place: HTMLElement, text: string): HTMLButtonElement | undefined =>
+  [...place.querySelectorAll("button")].find((one) => one.textContent?.trim() === text);
+
+const notEntered = "The audit trail doesn't have this paper yet.";
+
+type Line =
+  | { of: "print"; entry: PrintEntry }
+  | ({ of: "form"; ClaimNum: number } & Pick<Operations["logClaimFormOutput"]["Body"], "Kind">);
+
+const write = (line: Line, idempotencyKey: string) =>
+  line.of === "print"
+    ? ask("logPrinting", { Body: { ...line.entry, Action: "Printed" } }, { idempotencyKey })
+    : ask("logClaimFormOutput", { Path: { ClaimNum: line.ClaimNum }, Body: { Kind: line.Kind } }, { idempotencyKey });
+
+/** So many lines go out at once: of a hundred claims each has its own. */
+const atOnce = 5;
+
+/**
+ * Lines for the audit trail. Each press of Print has keys of its own, and a line that is sent again has the same one, so that it stands there once.
+ * `left`: those that the server didn't take. `enter([])` sends them again.
+ */
+function useTrail() {
+  const tell = useTell();
+  const isHere = useRef(true);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
+  const waiting = useRef<readonly { line: Line; key: string }[]>([]);
+  const [left, setLeft] = useState(waiting.current);
+  const [running, setRunning] = useState(0);
+  const enter = useCallback(
+    async (lines: readonly Line[]) => {
+      const all = [...waiting.current, ...lines.map((line) => ({ line, key: crypto.randomUUID() }))];
+      waiting.current = [];
+      setRunning((count) => count + 1);
+      const failed: typeof all = [];
+      for (let at = 0; at < all.length; at += atOnce)
+        await Promise.all(
+          all.slice(at, at + atOnce).map((one) => write(one.line, one.key).catch(() => failed.push(one))),
+        );
+      waiting.current = [...waiting.current, ...failed];
+      if (isHere.current) {
+        setRunning((count) => count - 1);
+        setLeft(waiting.current);
+      } else if (failed.length > 0)
+        tell({
+          kind: "danger",
+          text: "The audit trail doesn't have the last paper that was printed. Tell whoever looks after Open PMS.",
+        });
+    },
+    [tell],
+  );
+  return { enter, left, isEntering: running > 0 };
+}

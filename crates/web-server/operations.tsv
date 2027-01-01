@@ -403,6 +403,7 @@ GET	/xchargetransactions/Differences	listXChargeDifferences	read
 POST	/appointments/LockTimes	lockAllAppointmentTimes	save
 POST	/audit/trail/Lines	logAuditLines	save
 POST	/schedules/{ScheduleNum}/LogBlockoutCopied	logBlockoutCopied	save
+POST	/claims/{ClaimNum}/LogForm	logClaimFormOutput	save
 POST	/audit/trail/Printing	logPrinting	save
 POST	/backups/StepsWithout	logStepWithoutBackup	save
 POST	/tasks/{TaskNum}/Log	logTaskAction	save

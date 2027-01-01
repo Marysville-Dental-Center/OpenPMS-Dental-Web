@@ -48,7 +48,7 @@ test("a paper is asked for with what fills it, once for the same", async () => {
     asked.push([`${method} ${address}`, JSON.parse(body)]);
     return new Response("%PDF", { headers: { "Content-Type": "application/pdf" } });
   });
-  const { result, rerender } = renderHook(({ PatNum }) => usePaper("Sheets", { PatNum }), {
+  const { result, rerender } = renderHook(({ PatNum }) => usePaper({ Sheet: { PatNum } }), {
     initialProps: { PatNum: 9 },
   });
   await waitFor(() => expect(result.current.file).not.toBeNull());

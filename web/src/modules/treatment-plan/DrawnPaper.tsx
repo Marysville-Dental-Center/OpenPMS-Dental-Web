@@ -22,7 +22,7 @@ export function DrawnPaper({
   /** In its place where the API can't fill this paper yet. */
   otherwise?: ReactNode;
 }) {
-  const { file, error, isReading, retry } = usePaper("Sheets", body);
+  const { file, error, isReading, retry } = usePaper({ Sheet: body });
   const { save } = useSave("logPrinting");
   const { missing } = useRights();
   if (isReading) return <Loading>Drawing the treatment plan</Loading>;

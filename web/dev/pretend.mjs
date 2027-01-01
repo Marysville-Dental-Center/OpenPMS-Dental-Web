@@ -311,6 +311,19 @@ const answers = parts.flatMap((part) => part.begin?.({ patients, today, change, 
 const last = {
   "GET /patients/{}": (PatNum) => ({ ...patients.find((one) => one.PatNum === PatNum), SuperFamily: null }),
 };
+/** A PDF of one page with these words. */
+function onePage(words) {
+  const text = `BT /F1 24 Tf 72 700 Td (${words}) Tj ET`;
+  const parts = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${text.length} >>\nstream\n${text}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  const body = parts.map((part, at) => `${at + 1} 0 obj\n${part}\nendobj\n`).join("");
+  return Buffer.from(`%PDF-1.4\n${body}trailer\n<< /Size 6 /Root 1 0 R >>\n%%EOF\n`, "latin1");
+}
 const open = new Set(["GET /app/signin", "POST /app/signin/trial"]);
 
 const server = createServer(async (request, answer) => {
@@ -355,6 +368,7 @@ const server = createServer(async (request, answer) => {
     for (const one of answers) made ??= await one(asked);
     const number = /^GET \/patients\/(\d+)$/.exec(asked.name)?.[1];
     if (number) made ??= { body: last["GET /patients/{}"](Number(number)) };
+    if (path.startsWith("/app/papers/")) made ??= { bytes: onePage("Invented paper"), type: "application/pdf" };
     if (!made) throw refuse(404, "operation_not_allowed", "Not on the list");
     // One of them and once: the first that is done closes all.
     if (session?.hand?.saves.has(name)) session.hand.saves.clear();

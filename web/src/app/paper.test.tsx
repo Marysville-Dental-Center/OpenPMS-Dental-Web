@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { readPaper } from "../api/client";
+import { AskProvider } from "../ui/Dialog";
+import { newMemory } from "./data";
+import { NoticeProvider } from "./notice";
+import { type PaperProps, PaperView } from "./paper";
+
+interface Asked {
+  name: string;
+  body: Record<string, unknown> | undefined;
+  key: string | null;
+}
+const asked: Asked[] = [];
+let answerWith: (one: Asked) => Response;
+const freed: string[] = [];
+const refusal = (status: number, code: string, more: object = {}) =>
+  new Response(JSON.stringify({ type: "about:blank", status, code, title: "Made up", ...more }), {
+    status,
+    headers: { "Content-Type": "application/problem+json" },
+  });
+const pdf = () => new Response("%PDF-1.7 made up", { headers: { "Content-Type": "application/pdf" } });
+const trail = () => asked.filter(({ name }) => !name.includes("/app/papers/"));
+
+beforeEach(() => {
+  asked.length = 0;
+  freed.length = 0;
+  answerWith = ({ name }) => (name.includes("/app/papers/") ? pdf() : new Response(null, { status: 204 }));
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:made-up");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation((address) => void freed.push(address));
+  vi.stubGlobal(
+    "fetch",
+    async (address: string, { method, body, headers }: { method: string; body?: string; headers: HeadersInit }) => {
+      const key = new Headers(headers).get("Idempotency-Key");
+      const one = { name: `${method} ${address}`, body: body ? JSON.parse(body) : undefined, key };
+      asked.push(one);
+      return answerWith(one);
+    },
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const deposit: PaperProps = {
+  paper: { Deposit: 5 },
+  title: "Deposit slip",
+  log: [{ Kind: "Sheet", Date: "2026-12-31", Name: "Deposit Slip" }],
+};
+const show = (props: PaperProps) =>
+  render(
+    <QueryClientProvider client={newMemory()}>
+      <NoticeProvider>
+        <AskProvider>
+          <PaperView {...props} />
+        </AskProvider>
+      </NoticeProvider>
+    </QueryClientProvider>,
+  );
+/** What the browser's print was asked. */
+const shown = async (title = "Deposit slip") => {
+  const frame = (await screen.findByTitle(title)) as HTMLIFrameElement;
+  const print = vi.fn();
+  vi.spyOn(frame, "contentWindow", "get").mockReturnValue({ focus: () => {}, print } as unknown as Window);
+  return { frame, print };
+};
+const press = () => fireEvent.click(screen.getByRole("button", { name: "Print" }));
+
+test("each paper has its address", async () => {
+  await readPaper({ Claims: [71, 72] });
+  await readPaper({ Statement: 8, Fresh: true, ExcludeTransfers: false });
+  await readPaper({ PerioExam: 3, Previous: false });
+  await readPaper({ Sheet: { PatNum: 9 } });
+  expect(asked.map(({ name }) => name)).toEqual([
+    "GET /app/papers/Claims?ClaimNum=71&ClaimNum=72",
+    "GET /app/papers/Statements/8?Fresh=true&ExcludeTransfers=false",
+    "GET /app/papers/PerioExams/3?Previous=false",
+    "POST /app/papers/Sheets",
+  ]);
+  expect(asked[3]?.body).toEqual({ PatNum: 9 });
+});
+
+test("the audit trail hears of each press of Print, and of nothing else", async () => {
+  const { unmount } = show({ ...deposit, note: "It has no picture." });
+  const { frame, print } = await shown();
+  screen.getByText("It has no picture.");
+  expect(trail()).toEqual([]);
+  // The pages are there: Enter prints.
+  fireEvent.load(frame);
+  expect(document.activeElement?.textContent).toBe("Print");
+  press();
+  press();
+  await waitFor(() => expect(trail()).toHaveLength(2));
+  expect(print).toHaveBeenCalledTimes(2);
+  expect(trail()[0]?.body).toEqual({ Kind: "Sheet", Date: "2026-12-31", Name: "Deposit Slip", Action: "Printed" });
+  expect(trail()[0]?.key).not.toBe(trail()[1]?.key);
+  unmount();
+  expect(freed).toEqual(["blob:made-up"]);
+});
+
+test("a claim's own lines: when its form is shown, and when it is printed", async () => {
+  show({ paper: { Claims: [71] }, title: "Claim", log: [{ Kind: "Claim", ClaimNum: 71 }], claimForm: 71 });
+  await shown("Claim");
+  await waitFor(() => expect(trail()).toHaveLength(1));
+  expect(trail()[0]).toMatchObject({ name: "POST /api/v1/claims/71/LogForm", body: { Kind: "Previewed" } });
+  press();
+  await waitFor(() => expect(trail()).toHaveLength(3));
+  expect(trail().map(({ body }) => body?.Kind)).toEqual(["Previewed", "Claim", "PrintedFromPreview"]);
+});
+
+test("a line that the server didn't take can be entered again, and stands there once", async () => {
+  show(deposit);
+  await shown();
+  const usual = answerWith;
+  answerWith = (one) => {
+    if (one.name.includes("/audit/")) throw new TypeError("Failed to fetch");
+    return usual(one);
+  };
+  press();
+  await screen.findByText("The audit trail doesn't have this paper yet.");
+  answerWith = usual;
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Enter it" })));
+  await waitFor(() => expect(screen.queryByText(/doesn't have this paper yet/)).toBeNull());
+  expect(trail()).toHaveLength(2);
+  expect(trail()[0]?.key).toBe(trail()[1]?.key);
+});
+
+test("a paper that is refused says why, and nothing is printed", async () => {
+  answerWith = () => refusal(422, "claim_not_filled", { title: "The claim has no form.", ClaimNum: 71 });
+  show({ paper: { Claims: [71] }, title: "Claim", log: [] });
+  await screen.findByText("The claim has no form.");
+  screen.getByText("Claim 71.");
+  expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
+  answerWith = () => {
+    throw new TypeError("Failed to fetch");
+  };
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await screen.findByText("Open PMS can't reach its server");
+  answerWith = () => pdf();
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await shown("Claim");
+});

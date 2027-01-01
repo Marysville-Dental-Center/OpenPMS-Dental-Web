@@ -2,7 +2,7 @@
 // A file for the page to show: a signed plan, a statement. It comes with the page's own request, as a plain link would lack its headers, and
 // stays in no memory beside the part that shows it.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ask, type PaperKind, readPaper } from "../api/client";
+import { ask, type Paper, readPaper } from "../api/client";
 import type { Operations } from "../api/types";
 
 /** The operations that answer a file. */
@@ -26,9 +26,9 @@ export function useFile<N extends FileOperation>(name: N, inputs: Omit<Operation
   });
 }
 
-/** The same for a paper that the web server draws: `usePaper("Sheets", { PatNum, SheetDefNum })`. */
-export const usePaper = (kind: PaperKind, body: object | null): ReadFile =>
-  useBlob(body, (given, signal) => readPaper(kind, given, { signal }));
+/** The same for a paper that the web server draws: `usePaper({ Claims: [71, 72] })`. To show and print one: `useOpenPaper` in paper.tsx. */
+export const usePaper = (paper: Paper | null): ReadFile =>
+  useBlob(paper, (given, signal) => readPaper(given, { signal }));
 
 function useBlob<T extends object>(
   inputs: T | null,
