@@ -273,8 +273,8 @@ listUserOdPrefs
 listUserodApptViews
 listUserods
 listWorkflowPredeterminations
-lockAllAppointmentTimes
 listWorkflowTemplates
+lockAllAppointmentTimes
 logAuditLines
 logPrinting
 logTaskAction
@@ -297,9 +297,9 @@ prepareDocumentImage
 previewEraClaim
 previewWorkflowTemplate
 printClearinghouseMailings
+putCommContactInInbox
 rebuildPatientPhoneIndex
 receiveClaimPayment
-putCommContactInInbox
 receiveEraClaim
 refreshDatedTasks
 releaseClaimSeatHold
@@ -373,8 +373,8 @@ takeImageOutOfMount
 unarchiveTaskList
 undoClaimSends
 ungroupProcMultiVisits
-unlockUserod
 unlinkCommContactPatient
+unlockUserod
 unscheduleAppointment
 updateAllergy
 updateAppointmentRule

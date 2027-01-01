@@ -273,8 +273,8 @@ GET	/userodprefs	listUserOdPrefs	read
 GET	/userodapptviews	listUserodApptViews	read
 GET	/userods	listUserods	read
 GET	/workflow/predeterminations	listWorkflowPredeterminations	read
-POST	/appointments/LockTimes	lockAllAppointmentTimes	save
 GET	/workflow/templates	listWorkflowTemplates	read
+POST	/appointments/LockTimes	lockAllAppointmentTimes	save
 POST	/audit/trail/Lines	logAuditLines	save
 POST	/audit/trail/Printing	logPrinting	save
 POST	/tasks/{TaskNum}/Log	logTaskAction	save
@@ -297,9 +297,9 @@ POST	/documents/{DocNum}/Prepare	prepareDocumentImage	save
 POST	/etranss/{EtransNum}/PreviewClaim	previewEraClaim	save
 POST	/workflow/templates/{TemplateNum}/Preview	previewWorkflowTemplate	save
 GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read
+POST	/comm/inbox	putCommContactInInbox	save
 POST	/patients/RebuildPhoneIndex	rebuildPatientPhoneIndex	save
 POST	/claims/{ClaimNum}/ReceivePayment	receiveClaimPayment	save
-POST	/comm/inbox	putCommContactInInbox	save
 POST	/etranss/{EtransNum}/ReceiveClaim	receiveEraClaim	save
 POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
@@ -373,8 +373,8 @@ POST	/mounts/{MountNum}/TakeOut	takeImageOutOfMount	save
 POST	/tasklists/{TaskListNum}/Unarchive	unarchiveTaskList	save
 POST	/etranss/UndoClaimSend	undoClaimSends	save
 POST	/procmultivisits/Ungroup	ungroupProcMultiVisits	save
-POST	/userods/{UserNum}/Unlock	unlockUserod	save
 POST	/comm/contacts/{ContactNum}/UnlinkPatient	unlinkCommContactPatient	save
+POST	/userods/{UserNum}/Unlock	unlockUserod	save
 POST	/appointments/{AptNum}/Unschedule	unscheduleAppointment	save
 PUT	/allergies/{AllergyNum}	updateAllergy	save
 PUT	/appointmentrules/{AppointmentRuleNum}	updateAppointmentRule	save
