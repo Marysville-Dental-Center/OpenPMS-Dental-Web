@@ -200,14 +200,84 @@
   background: var(--accent);
 }
 
+/* ---- The number pad of a tablet; where it stands is in Perio.module.css ---- */
+
 .pad {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
 }
 
-.pad > * {
+.digits {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.digits > * {
+  display: grid;
+  min-width: 0;
+}
+
+.digits button {
+  min-width: 0;
+  padding-inline: 0;
+}
+
+.flags {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.flag {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-round);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.flag:hover {
+  background: var(--subtle-pressed);
+}
+
+.flag[aria-disabled] {
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+/* The same width as the chart's own place: see Perio.module.css */
+@container perio (max-width: 62rem) {
+  .digits {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .flags {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container perio (max-width: 40rem) {
+  .digits {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 
 .step {

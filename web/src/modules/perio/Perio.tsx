@@ -138,6 +138,8 @@ function useHeight(ref: RefObject<HTMLElement | null>): number {
   return height;
 }
 
+const isTablet = () => window.matchMedia?.("(pointer: coarse)").matches ?? false;
+
 const clock = (time: string | null | undefined): string => {
   const [, hour, minute] = /T(\d\d):(\d\d)/.exec(time ?? "") ?? [];
   return hour && minute ? timeText(Number(hour) * 60 + Number(minute)) : "";
@@ -352,6 +354,8 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
       : "";
 
   const { most, row } = roomFor(height, exams.length, isTouch);
+  // Also for who wants small rows on a tablet: it has no other way to enter a number.
+  const hasPad = (isTouch || isTablet()) && !isGraphical && entering !== null;
   const skipped = entering?.skipped;
   const shown = useMemo(
     () =>
@@ -436,7 +440,7 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
             : `This exam can only be looked at. ${rights.missing("PerioEdit", { day: exam?.ExamDate ?? undefined }).why ?? ""}`}
         </Bar>
       )}
-      <div className={styles.body}>
+      <div className={`${styles.body} ${hasPad ? styles.withPad : ""}`}>
         <div className={styles.left}>
           <Exams
             exams={exams}
@@ -464,25 +468,31 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
               <Graphical drawn={drawn} name={`The perio exam of ${shortDate(exam?.ExamDate)}`} />
             </Suspense>
           ) : entering && shown ? (
-            <PerioGrid
-              ref={chart}
-              entering={entering}
-              rows={shown}
-              upper={jaws.upper}
-              lower={jaws.lower}
-              numbering={settings.numbering}
-              usesRecession={settings.usesRecession}
-              colors={settings.colors}
-              onSpace={() => act(spaceBar)}
-              change={change}
-            />
+            <div className={styles.wide}>
+              <PerioGrid
+                ref={chart}
+                entering={entering}
+                rows={shown}
+                upper={jaws.upper}
+                lower={jaws.lower}
+                numbering={settings.numbering}
+                usesRecession={settings.usesRecession}
+                colors={settings.colors}
+                onSpace={() => act(spaceBar)}
+                change={change}
+              />
+            </div>
           ) : (
             <Nothing>This patient has no perio exam yet. Add begins one with today's date.</Nothing>
           )}
         </div>
+        {entering && hasPad && (
+          <div className={styles.pad}>
+            <NumberPad entering={entering} colors={settings.colors} act={act} />
+          </div>
+        )}
         {entering && (
           <div className={styles.right}>
-            {isTouch && !isGraphical && <NumberPad entering={entering} act={act} />}
             {!isGraphical && (
               <AdvanceSequence
                 entering={entering}

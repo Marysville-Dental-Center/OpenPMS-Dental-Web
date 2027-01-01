@@ -331,3 +331,24 @@ test("Graphical: the drawing stands in place of the numbers, and no key goes int
   expect(saves()).toEqual([]);
   await expectNoAxeFaults();
 });
+
+test("on a tablet the numbers and the marks are typed by taps, and the chart goes along with the cursor", async () => {
+  localStorage.setItem("openpms-density", "touch");
+  const went = vi.spyOn(Element.prototype, "scrollIntoView");
+  await open();
+  const pad = within(screen.getByRole("group", { name: "Numbers and marks" }));
+  const tap = (name: string) => act(async () => void fireEvent.click(pad.getByRole("button", { name })));
+  expect(went).not.toHaveBeenCalled();
+  await tap("4");
+  await tap("Bleeding");
+  expect(went.mock.contexts.at(-1)).toBe(cursor());
+  await tap("10");
+  await tap("2");
+  expect(cursor()?.getAttribute("aria-label")).toBe("Probing, tooth 1, facial, mesial, empty");
+  const row = screen.getByRole("grid").querySelector("tr[data-section='0'][data-kind='Probing']:has(td[data-col])");
+  expect(row?.querySelector("td[data-col='2']")?.textContent).toBe("12");
+  await tap("Back, and take out the number there");
+  expect(row?.querySelector("td[data-col='2']")?.textContent).toBe("");
+  await expectNoAxeFaults();
+  went.mockRestore();
+});

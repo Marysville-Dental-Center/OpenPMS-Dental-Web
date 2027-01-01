@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The perio chart as a table of numbers. One goes through it by keys; the mouse clicks, drags over places, and selects teeth by their numbers.
-import { type KeyboardEvent, memo, type PointerEvent, type Ref, useId, useRef } from "react";
+import { type KeyboardEvent, memo, type PointerEvent, type Ref, useEffect, useId, useRef } from "react";
 import type { Numbering } from "../../ui/tooth-chart/teeth";
 import type { Flag } from "./chart";
 import { clicked, dragged, type Entering, toothClicked } from "./entering";
@@ -164,6 +164,15 @@ export function PerioGrid({
   const isOne = cells.length === 1;
   const idOf = (section: Section, kind: Kind) => `${id}-${section}-${kind}`;
   const term = termOf(chart, usesRecession);
+  const place = isOne && cell ? `${idOf(cell.section, cell.kind)}-${cell.col}` : undefined;
+  /** Where the chart is larger than the screen, it goes along while one types. On opening it stays where it is. */
+  const shown = useRef(place);
+  useEffect(() => {
+    if (place && shown.current !== place) {
+      document.getElementById(place)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    }
+    shown.current = place;
+  }, [place]);
 
   const cellUnder = (event: PointerEvent): Cell | null => {
     // While a button is held, a touch screen tells the first place only.
@@ -225,7 +234,7 @@ export function PerioGrid({
       role="grid"
       aria-label="Perio chart"
       aria-readonly={!entering.canEdit}
-      aria-activedescendant={isOne && cell ? `${idOf(cell.section, cell.kind)}-${cell.col}` : undefined}
+      aria-activedescendant={place}
       tabIndex={0}
       className={styles.chart}
       onPointerDown={down}

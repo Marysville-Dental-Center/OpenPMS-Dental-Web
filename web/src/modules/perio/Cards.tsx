@@ -354,8 +354,8 @@ export function NumbersInRed({ chart, limits, term }: { chart: Chart; limits: Li
   );
 }
 
-/** For a tablet: what the keys do. The marks have their buttons in the card Index. */
-export function NumberPad({ entering, act }: { entering: Entering; act: (one: Act) => void }) {
+/** For a tablet: what the keys do. It stays in sight where the chart is longer than the screen. */
+export function NumberPad({ entering, colors, act }: { entering: Entering; colors: Colors; act: (one: Act) => void }) {
   const why = entering.canEdit ? undefined : "This exam can only be looked at.";
   const digit = (number: number) => (
     <Button key={number} why={why} onPress={() => act({ do: "number", key: { digit: number } })}>
@@ -363,8 +363,9 @@ export function NumberPad({ entering, act }: { entering: Entering; act: (one: Ac
     </Button>
   );
   return (
-    <Card title="Numbers">
-      <div className={styles.pad}>
+    <fieldset className={styles.pad}>
+      <legend className="only-read">Numbers and marks</legend>
+      <div className={styles.digits}>
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit)}
         <Button why={why} pressed={entering.isTenDown} onPress={() => act({ do: "ten" })}>
           10
@@ -374,6 +375,24 @@ export function NumberPad({ entering, act }: { entering: Entering; act: (one: Ac
           Back, and take out the number there
         </Button>
       </div>
-    </Card>
+      <div className={styles.flags}>
+        {markOrder.map((flag) => (
+          <button
+            key={flag}
+            type="button"
+            className={styles.flag}
+            aria-disabled={!entering.canEdit || undefined}
+            title={why}
+            onClick={() => act({ do: "flag", flag })}
+          >
+            <i
+              className={`${styles.dot} ${styles[flag]}`}
+              style={colors[flag] ? { backgroundColor: colors[flag] } : undefined}
+            />
+            {markNames[flag].name}
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }

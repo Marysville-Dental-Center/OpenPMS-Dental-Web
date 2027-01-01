@@ -158,7 +158,9 @@ Another exam, or Add, doesn't come before the numbers are saved. A colleague's n
 - **The marks** in the card Index are buttons too.
 - **The rows grow** with the window. Two earlier exams always have room, up to five where the window is high; then the chart is scrolled. Where it isn't wide enough, or a panel is
   open, the cards go below the chart.
-- **On a tablet** a number pad stands beside the chart: 0 to 9, 10, and back.
+- **On a tablet** a number pad stands beside the chart: 0 to 9, 10, back, and the four marks. Where the chart has the whole width, as on a tablet that is held upright, the pad stays at the
+  bottom of the screen for as long as one is at the chart.
+- **On a phone** the numbers keep the size that one can read, the chart goes sideways, and the names of the rows stay. Wherever the chart is larger than the screen it follows the cursor.
 - **For those who hear the page** the chart is a grid, and the place where the cursor is says its row, tooth, side, site, number and marks.
 
 ## Where each old function went
