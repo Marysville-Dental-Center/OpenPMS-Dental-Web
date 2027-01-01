@@ -2,7 +2,7 @@
 // Names, dates and amounts in words. It writes what the API says and decides nothing.
 import type { Schemas } from "../../api/types";
 import { nameOf } from "../../app/patient";
-import { addDays, addMonths, type Day, shortDate } from "../../ui/dates";
+import { addDays, addMonths, type Day, shortDate, timeText } from "../../ui/dates";
 import type { Lists } from "./lists";
 
 type Interval = Schemas["Interval"];
@@ -22,8 +22,14 @@ export const nameLF = ({ LName = "", FName = "", MiddleI = "", Preferred = "" }:
 export const nameFL = ({ LName, FName, MiddleI, Preferred }: Named): string =>
   [FName, Preferred && `'${Preferred}'`, MiddleI, LName].filter(Boolean).join(" ");
 
-/** 3/9/2027. A day before 1880 stands for none. */
+/** 03/09/2027. A day before 1880 stands for none. */
 export const date = (day: Day | null | undefined): string => (day && day >= "1880" ? shortDate(day) : "");
+
+/** The date and the time of day of a stamp, as the practice's clock had it. */
+export const dateTime = (stamp: string | null | undefined): string =>
+  stamp
+    ? `${date(stamp.slice(0, 10))} ${timeText(Number(stamp.slice(11, 13)) * 60 + Number(stamp.slice(14, 16)))}`
+    : "";
 
 /** Before today. */
 export const isPast = (day: Day | null | undefined, today: Day): boolean =>

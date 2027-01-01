@@ -136,8 +136,8 @@ test("a coverage in short: what is left is the API's number, and a medical plan 
   });
   const cards = coverageCards([
     item(3),
-    item(1, { AnnualMax: 1500, Remaining: 1050 }),
-    item(2, { InsPlan: { IsMedical: true }, AnnualMax: 1000, Remaining: -20 }),
+    item(1, { AnnualMax: 1500, Remaining: 1177.4, RemainingAfterPending: 1050 }),
+    item(2, { InsPlan: { IsMedical: true }, AnnualMax: 1000, Remaining: 10, RemainingAfterPending: -20 }),
   ]);
   expect(cards.map((card) => [card.marks, card.title, card.left])).toEqual([
     [["Primary"], "Sample PPO", { text: "$1,050.00 left of $1,500.00", share: 0.7 }],

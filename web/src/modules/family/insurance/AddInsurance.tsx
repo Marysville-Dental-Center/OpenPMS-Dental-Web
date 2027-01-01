@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Add insurance: who the subscriber is, which of the subscriber's plans it is, how the patient is related, and which place it takes.
+import { useMemo, useState } from "react";
+import type { Schemas } from "../../../api/types";
+import { useApi } from "../../../app/data";
+import { PatientField } from "../../../app/PatientField";
+import { useUnsaved } from "../../../app/panel";
+import { isCancelled, useSaveAsking } from "../../../app/questions";
+import { useSave } from "../../../app/saving";
+import { Bar } from "../../../ui/Bar";
+import { Button } from "../../../ui/Button";
+import { shortDate } from "../../../ui/dates";
+import { ChoiceField, Field, Fields } from "../../../ui/Field";
+import { Panel } from "../../../ui/Panel";
+import { Segments } from "../../../ui/Segments";
+import { Empty, Loading } from "../../../ui/States";
+import { relationship } from "../coverage";
+import { later } from "../later";
+import { nameFL } from "../words";
+import {
+  Cancel,
+  FamilyPanel,
+  faultText,
+  type Given,
+  NotNow,
+  type OfPatient,
+  type Option,
+  Options,
+} from "./FamilyPanel";
+
+export const relations: readonly Schemas["Relat"][] = [
+  "Self",
+  "Spouse",
+  "Child",
+  "Employee",
+  "HandicapDep",
+  "SignifOther",
+  "InjuredPlaintiff",
+  "LifePartner",
+  "Dependent",
+];
+export const relationChoices = relations.map((value) => ({ value, text: relationship(value) }));
+
+const named = ["Primary", "Secondary"];
+export const orderChoices = (count: number) =>
+  Array.from({ length: count }, (_, at) => ({
+    value: at + 1,
+    text: named[at] ? `${at + 1} (${named[at]})` : `${at + 1}`,
+  }));
+
+const title = "Add insurance";
+
+export const AddInsurance = ({ PatNum, onClose }: OfPatient) => (
+  <FamilyPanel PatNum={PatNum} title={title} onClose={onClose}>
+    {(given) =>
+      given.answer.DiscountPlanSub ? (
+        <Panel title={title} onClose={onClose}>
+          <Empty title="Cannot add insurance if patient has a discount plan.">
+            <p>Drop the discount plan first.</p>
+          </Empty>
+        </Panel>
+      ) : (
+        <Form {...given} />
+      )
+    }
+  </FamilyPanel>
+);
+
+/** The plans that somebody is the subscriber of, with the group of each. */
+function usePlansOf(Subscriber: number | null) {
+  const choices = useApi(
+    "getInsPlansToChoose",
+    { Path: { PatNum: Subscriber ?? 0 }, Query: {} },
+    { isOn: Subscriber !== null },
+  );
+  const own = useMemo(
+    () => choices.data?.data.InsSubs.filter((one) => one.Subscriber === Subscriber),
+    [choices.data, Subscriber],
+  );
+  const PlanNums = [...new Set((own ?? []).filter((one) => !one.IsPlanGone).map((one) => one.PlanNum))];
+  const plans = useApi("listInsPlans", { Query: { PlanNums, Limit: 1000 } }, { isOn: PlanNums.length > 0 });
+  return { choices, own, plans: plans.data?.data.Items };
+}
+
+function Form({ answer, onScreen, onClose }: Given) {
+  const { PatNum, Family, MemberFacts } = answer;
+  const mine = answer.Insurance?.find((one) => one.PatNum === PatNum)?.Items ?? [];
+  const patient = Family.Members.find((one) => one.PatNum === PatNum);
+  const [isSelf, setSelf] = useState(true);
+  const [person, setPerson] = useState<number | null>(null);
+  const [other, setOther] = useState<number | null>(null);
+  const [isOther, setIsOther] = useState(false);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [relation, setRelation] = useState<Schemas["Relat"] | null>(null);
+  const [order, setOrder] = useState(mine.length + 1);
+  const [fault, setFault] = useState<string | null>(null);
+
+  const Subscriber = isSelf ? PatNum : isOther ? other : person;
+  const { choices, own, plans } = usePlansOf(Subscriber);
+  const add = useSave("addPatientInsurance");
+  const finish = useSave("saveInsPlanEdit");
+  const takeBack = useSave("cancelNewInsPlanEdit");
+  const saveAsking = useSaveAsking();
+
+  const isUnsaved = chosen !== null;
+  useUnsaved(isUnsaved);
+
+  const change = (what: () => void) => {
+    setFault(null);
+    what();
+  };
+  /** Another subscriber has other plans. */
+  const changeSubscriber = (what: () => void) =>
+    change(() => {
+      what();
+      setChosen(null);
+    });
+
+  const has = new Set(mine.map((one) => one.InsSub.InsSubNum));
+  const options: Option<number>[] = (own ?? []).map((one) => {
+    const plan = plans?.find((row) => row.PlanNum === one.PlanNum);
+    const isMine = has.has(one.InsSubNum);
+    return {
+      value: one.InsSubNum,
+      title: plan?.GroupName || one.CarrierName,
+      about: [
+        plan?.GroupName && one.CarrierName,
+        plan?.GroupNum && `group ${plan.GroupNum}`,
+        one.DateTerm && one.DateTerm >= "1880" && `until ${shortDate(one.DateTerm)}`,
+        one.PatPlanCount === 0 && "not in use",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      why: one.IsPlanGone
+        ? "Insurance plan selected no longer exists."
+        : isMine
+          ? "This patient already has this plan attached."
+          : undefined,
+    };
+  });
+
+  const save = async () => {
+    const stop = (text: string) => {
+      setFault(text);
+      return false;
+    };
+    if (Subscriber === null) return stop("Please pick a patient first.");
+    if (chosen === null) return stop("Please select a plan first.");
+    const Relationship = isSelf ? "Self" : relation;
+    if (Relationship === null) return stop("Please select a relationship first.");
+    const added = await add.save({ Body: { PatNum, Subscriber, InsSubNum: chosen } });
+    if (!added.ok) return stop(faultText(added.error));
+    const { Plan, PatPlan } = added.data;
+    const PatPlanNum = PatPlan?.PatPlanNum ?? 0;
+    const body = {
+      PlanNum: Plan.PlanNum ?? 0,
+      PatPlanNum,
+      IsNewPatPlan: true,
+      PatPlan: { Relationship, Ordinal: order },
+    };
+    const options = { etag: added.etag, screens: [onScreen.screen] };
+    const { saved } = await saveAsking((Answers) => finish.save({ Body: { ...body, Answers } }, options));
+    if (saved.ok) {
+      onClose();
+      return true;
+    }
+    // Nothing half done stays: the coverage goes again, as with Cancel in the Windows app.
+    const undone = await takeBack.save({ Path: { PatPlanNum }, Body: {} }, { screens: [onScreen.screen] });
+    if (!undone.ok) {
+      onScreen.reread();
+      return stop(`The insurance was added, but not completely: look at it on the page. ${faultText(saved.error)}`);
+    }
+    return isCancelled(saved.error) ? false : stop(faultText(saved.error));
+  };
+
+  const merged = new Set(MemberFacts.filter((one) => one.IsMerged).map((one) => one.PatNum));
+  const persons: Option<number>[] = Family.Members.filter(
+    (one) => one.PatNum !== PatNum && !merged.has(one.PatNum ?? 0),
+  ).map((one) => ({
+    value: one.PatNum ?? 0,
+    title: nameFL(one),
+    about: [one.PatNum === Family.Guarantor && "Guarantor", one.PatStatus, one.Birthdate && shortDate(one.Birthdate)]
+      .filter(Boolean)
+      .join(" · "),
+  }));
+  const subscriberName =
+    Subscriber === null
+      ? ""
+      : nameFL(Family.Members.find((one) => one.PatNum === Subscriber) ?? own?.[0]?.SubscriberName ?? {});
+
+  return (
+    <Panel
+      title={title}
+      onClose={onClose}
+      onSave={save}
+      isSaving={add.isSaving || finish.isSaving || takeBack.isSaving}
+      isUnsaved={isUnsaved}
+      message={fault && <Bar kind="danger">{fault}</Bar>}
+      buttons={<Cancel onClose={onClose} />}
+    >
+      <Field label="Is this patient the subscriber?">
+        {() => (
+          <Segments
+            label="Is this patient the subscriber?"
+            value={isSelf ? "yes" : "no"}
+            segments={[
+              { value: "yes", text: `Yes, ${nameFL(patient ?? {})}` },
+              { value: "no", text: "No" },
+            ]}
+            onChange={(value) => changeSubscriber(() => setSelf(value === "yes"))}
+          />
+        )}
+      </Field>
+      {!isSelf && !isOther && persons.length > 0 && (
+        <Options
+          label="Subscriber"
+          value={person}
+          options={persons}
+          onChange={(value) => changeSubscriber(() => setPerson(value))}
+        />
+      )}
+      {!isSelf &&
+        (isOther || persons.length === 0 ? (
+          <PatientField
+            label="Subscriber"
+            value={other}
+            onChange={(value) => {
+              changeSubscriber(() => setOther(value));
+              setIsOther(true);
+            }}
+          />
+        ) : (
+          <div>
+            <Button kind="subtle" onPress={() => changeSubscriber(() => setIsOther(true))}>
+              More patients
+            </Button>
+          </div>
+        ))}
+      {Subscriber !== null &&
+        (choices.isError ? (
+          <NotNow error={choices.error} onRetry={() => void choices.refetch()} />
+        ) : own ? (
+          <Options
+            label={`Plan of ${subscriberName || "the subscriber"}`}
+            value={chosen}
+            options={[...options, { value: 0, title: "New plan", why: later.why }]}
+            onChange={(value) => change(() => setChosen(value))}
+          />
+        ) : (
+          <Loading />
+        ))}
+      <Fields>
+        {!isSelf && (
+          <ChoiceField
+            label="Rel'ship to Sub"
+            value={relation}
+            choices={relationChoices.filter((one) => one.value !== "Self")}
+            onChange={(value) => change(() => setRelation(value))}
+            required
+          />
+        )}
+        <ChoiceField
+          label="Order"
+          value={order}
+          choices={orderChoices(mine.length + 1)}
+          onChange={(value) => change(() => setOrder(value))}
+        />
+      </Fields>
+    </Panel>
+  );
+}

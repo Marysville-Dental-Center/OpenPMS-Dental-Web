@@ -12,6 +12,7 @@ POST	/supplyorders/{SupplyOrderNum}/AddItems	addSupplyOrderItems	save
 POST	/supplies/{SupplyNum}/Adjust	adjustSupplyStock	save
 POST	/documents/Adopt	adoptPatientFiles	save
 POST	/procedurecodes/ApplyImport	applyProcedureCodeImport	save
+POST	/patplans/Add	addPatientInsurance	save
 POST	/recalltypes/{RecallTypeNum}/ApplyInterval	applyRecallTypeInterval	save
 POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save
 POST	/appointments/{AptNum}/Arrive	arriveAppointment	save
@@ -30,6 +31,7 @@ POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
 POST	/fees/ToolRuns/{RunNum}/Cancel	cancelFeeToolRun	save
 POST	/appointments/{AptNum}/CancelNew	cancelNewAppointment	save
 POST	/claims/{ClaimNum}/CancelNew	cancelNewClaim	save
+POST	/patplans/{PatPlanNum}/CancelNew	cancelNewInsPlanEdit	save
 POST	/patients/{PatNum}/CancelNew	cancelNewPatient	save
 POST	/procedurelogs/{ProcNum}/CancelNew	cancelNewProcedure	save
 POST	/reportruns/{RunId}/Cancel	cancelReportRun	save
@@ -65,6 +67,7 @@ POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
 POST	/appointments/ConfirmMany	confirmAppointments	save
 POST	/supplyprocpendings/Confirm	confirmSupplyMaterials	save
 POST	/documents/{DocNum}/ConvertNote	convertDocumentNote	save
+POST	/inspendings/{InsPendingNum}/Convert	convertInsPending	save
 POST	/allergies/{AllergyNum}/Convert	convertPatientAllergy	save
 POST	/diseases/{DiseaseNum}/Convert	convertPatientProblem	save
 POST	/alertcategories/{AlertCategoryNum}/Copy	copyAlertCategory	save
@@ -135,6 +138,7 @@ POST	/imagingdevices	createImagingDevice	save
 POST	/payments/IncomeTransfer	createIncomeTransfer	save
 POST	/insfilingcodes	createInsFilingCode	save
 POST	/insfilingcodesubtypes	createInsFilingCodeSubtype	save
+POST	/claimprocs/Adjustment	createInsuranceAdjustment	save
 POST	/interventions	createIntervention	save
 POST	/languageforeigns	createLanguageForeign	save
 POST	/statements/Limited	createLimitedStatement	save
@@ -254,6 +258,7 @@ DELETE	/imagedraws/{ImageDrawNum}	deleteImageDraw	save
 DELETE	/imagingdevices/{ImagingDeviceNum}	deleteImagingDevice	save
 DELETE	/insfilingcodes/{InsFilingCodeNum}	deleteInsFilingCode	save
 DELETE	/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}	deleteInsFilingCodeSubtype	save
+DELETE	/inspendings/{InsPendingNum}	deleteInsPending	save
 DELETE	/interventions/{InterventionNum}	deleteIntervention	save
 DELETE	/labcases/{LabCaseNum}	deleteLabCase	save
 DELETE	/laboratories/{LaboratoryNum}	deleteLaboratory	save
@@ -335,6 +340,7 @@ POST	/frontdesk/pins/{PinNum}/Disable	disableFrontdeskPin	save
 POST	/documents/Files/Discard	discardDocumentFile	save
 POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
 POST	/procedurelogs/Discount	discountProcedures	save
+POST	/discountplansubs/{DiscountSubNum}/Drop	dropDiscountPlanSub	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
 POST	/programs/Ensure	ensureProgramLinks	save
 POST	/sheets/Fill	fillSheet	read
@@ -467,6 +473,8 @@ GET	/insfilingcodes/{InsFilingCodeNum}	getInsFilingCode	read
 GET	/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}	getInsFilingCodeSubtype	read
 GET	/insplans/{PlanNum}	getInsPlan	read
 GET	/insplans/MoveRuns/{RunNum}	getInsPlanMoveRun	read
+GET	/inspendings/{InsPendingNum}	getInsPending	read
+GET	/insplans/{PlanNum}/Edit	getInsPlanEdit	read
 GET	/patients/{PatNum}/InsPlansToChoose	getInsPlansToChoose	read
 GET	/interventions/{InterventionNum}	getIntervention	read
 GET	/labcases/{LabCaseNum}/Edit	getLabCaseEdit	read
@@ -531,6 +539,7 @@ GET	/procedurelogs/{ProcNum}/GroupNote	getProcedureGroupNote	read
 GET	/programs/{ProgramNum}/Whole	getProgramWhole	read
 GET	/providers/{ProvNum}/Whole	getProviderWhole	read
 GET	/reactivations/{ReactivationNum}	getReactivation	read
+GET	/procedurelogs/InsuranceHistory/Edit	getProcedureInsuranceHistoryEdit	read
 GET	/recalls/SynchAll	getRecallSynchProgress	read
 GET	/recalltypes/{RecallTypeNum}	getRecallType	read
 GET	/commlogs/RecallUndoCount	getRecallUndoCount	read
@@ -664,6 +673,7 @@ GET	/deflinks	listDefLinks	read
 GET	/discountplans	listDiscountPlans	read
 GET	/documents	listDocuments	read
 GET	/workflow/billingcharges/DueRecurringCharges	listDueRecurringCharges	read
+GET	/discountplans	listDiscountPlans	read
 GET	/dunnings	listDunnings	read
 GET	/ebills	listEbills	read
 GET	/ehramendments	listEhrAmendments	read
@@ -699,6 +709,8 @@ GET	/insbluebookrules	listInsBlueBookRules	read
 GET	/insplans/Shown	listInsPlansShown	read
 GET	/insverifyhists	listInsVerifyHists	read
 GET	/insverifies/Worklist	listInsVerifyWorklist	read
+GET	/insplans	listInsPlans	read
+GET	/inssubs	listInsSubs	read
 GET	/claimpayments/List	listInsurancePayments	read
 GET	/interventions	listInterventions	read
 GET	/labcases	listLabCases	read
@@ -720,6 +732,7 @@ GET	/oidinternals	listOIDInternals	read
 GET	/payments/Online	listOnlinePayments	read
 GET	/patplans/OrthoDue	listOrthoAutoClaims	read
 GET	/claims/Outstanding	listOutstandingClaims	read
+GET	/patplans/{PatPlanNum}/Changes	listPatPlanChanges	read
 GET	/patrestrictions	listPatRestrictions	read
 POST	/patients/ForLabels	listPatientsForLabels	read
 GET	/patients/ForStatus	listPatientsForStatus	read
@@ -957,10 +970,12 @@ POST	/ehramendments/{EhrAmendmentNum}/File	saveEhrAmendmentFile	file
 POST	/ehrlabs/Save	saveEhrLab	save
 POST	/feeschedgroups/Save	saveFeeSchedGroup	save
 POST	/fees/Save	saveFees	save
+POST	/discountplansubs/Save	saveDiscountPlanSub	save
 POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/insbluebookrules/Save	saveInsBlueBookRules	save
 POST	/labcases/Save	saveLabCase	save
 POST	/laboratories/Save	saveLaboratory	save
+POST	/insplans/Save	saveInsPlanEdit	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 POST	/mountdefs/Save	saveMountDef	save
 PUT	/mounts/{MountNum}/Thumbnail	saveMountThumbnail	save
@@ -975,6 +990,7 @@ POST	/pharmacies/Save	savePharmacy	save
 POST	/preferences/Save	savePreferences	save
 POST	/procbuttons/Save	saveProcButton	save
 POST	/procedurelogs/{ProcNum}/Save	saveProcedure	save
+POST	/procedurelogs/InsuranceHistory/Save	saveProcedureInsuranceHistory	save
 POST	/procedurelogs/{ProcNum}/Note	saveProcedureNote	save
 POST	/programs/Save	saveProgramLink	save
 POST	/providers/Save	saveProvider	save
@@ -1106,6 +1122,7 @@ PUT	/clearinghouse/payers/{PayerNum}	updateClearinghousePayer	save
 PUT	/clockevents/{ClockEventNum}	updateClockEvent	save
 PUT	/comm/contacts/{ContactNum}	updateCommContact	save
 PUT	/comm/notes/{NoteNum}	updateCommNote	save
+PUT	/claimprocs/{ClaimProcNum}	updateClaimProc	save
 PUT	/commlogs/{CommlogNum}	updateCommlog	save
 PUT	/contacts/{ContactNum}	updateContact	save
 PUT	/counties/{CountyNum}	updateCounty	save
@@ -1142,6 +1159,7 @@ PUT	/imagedraws/{ImageDrawNum}	updateImageDraw	save
 PUT	/imagingdevices/{ImagingDeviceNum}	updateImagingDevice	save
 PUT	/insfilingcodes/{InsFilingCodeNum}	updateInsFilingCode	save
 PUT	/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}	updateInsFilingCodeSubtype	save
+PUT	/inspendings/{InsPendingNum}	updateInsPending	save
 PUT	/interventions/{InterventionNum}	updateIntervention	save
 PUT	/languageforeigns/{LanguageForeignNum}	updateLanguageForeign	save
 POST	/databasemaintenances/ShowChecks	updateMaintenanceChecks	save

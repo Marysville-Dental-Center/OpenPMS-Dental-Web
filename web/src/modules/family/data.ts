@@ -85,7 +85,8 @@ export interface OnScreen {
   reread: () => void;
 }
 
-export function useFamily(PatNum: number) {
+/** `isBeside`: for a panel beside a page of the patient, which is no second opening for the audit trail. */
+export function useFamily(PatNum: number, { isBeside = false } = {}) {
   const reference = useFamilyLists();
   const { lists } = reference;
   // Whose changes concern this page is known with the first answer. Before, any does.
@@ -93,7 +94,7 @@ export function useFamily(PatNum: number) {
   const inputs = useMemo(() => ({ Path: { PatNum }, Query: { Parts: lists ? partsFor(lists) : [] } }), [PatNum, lists]);
   const module = useApi("getFamilyModule", inputs, {
     isOn: lists !== undefined,
-    opens: PatNum,
+    ...(!isBeside && { opens: PatNum }),
     ...(covers && { shown: { PatNums: covers } }),
   });
   const answer = module.data?.data;

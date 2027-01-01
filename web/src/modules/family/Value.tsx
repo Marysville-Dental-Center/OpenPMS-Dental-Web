@@ -27,7 +27,7 @@ function Lead({ found }: { found: Found }) {
   return (
     <>
       {found.text}{" "}
-      <Button kind="subtle" onPress={copy}>
+      <Button kind="link" onPress={copy}>
         Copy path
       </Button>
     </>

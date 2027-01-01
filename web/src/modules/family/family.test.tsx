@@ -394,7 +394,8 @@ test("insurance that can't be read leaves the rest of the page as it is, and Ret
     SubscriberName: "Jon Demo",
     IsTerminated: true,
     AnnualMax: 1500,
-    Remaining: 1050,
+    Remaining: 1177.4,
+    RemainingAfterPending: 1050,
   };
   others["GET /api/v1/patplans/Summary"] = (say) =>
     isAway ? say(400, problem(400, "made_up")) : say(200, { PatNum: 912, Items: [item] });

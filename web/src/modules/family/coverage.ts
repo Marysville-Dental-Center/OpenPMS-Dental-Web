@@ -27,7 +27,7 @@ export interface PlanCard {
 }
 
 /** A medical plan isn't counted among the dental ones. */
-function marks(items: readonly Item[]): readonly string[] {
+export function marks(items: readonly Pick<Item, "InsPlan">[]): readonly string[] {
   let dental = 0;
   return items.map(({ InsPlan }) => {
     if (InsPlan.IsMedical) return "Medical";
@@ -36,7 +36,8 @@ function marks(items: readonly Item[]): readonly string[] {
   });
 }
 
-function leftOf({ AnnualMax, Remaining }: Item): PlanCard["left"] {
+/** After what was paid and what is pending, as the Windows app has it under "Remaining". */
+export function leftOf({ AnnualMax, RemainingAfterPending: Remaining }: Item): PlanCard["left"] {
   if (typeof AnnualMax !== "number" || typeof Remaining !== "number") return undefined;
   return {
     text: `${amount(Remaining)} left of ${amount(AnnualMax)}`,

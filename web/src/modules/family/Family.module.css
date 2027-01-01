@@ -234,11 +234,6 @@
   margin-left: auto;
 }
 
-/* Its words begin where the names do */
-.more {
-  margin-left: -0.75rem;
-}
-
 .all {
   font-weight: var(--bold);
   text-decoration: none;

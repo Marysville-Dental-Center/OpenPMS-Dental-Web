@@ -19,7 +19,19 @@ export const rights = [
   "PatPriProvEdit",
   "PatientApptRestrict",
   "RefAttachAdd",
+  "InsPlanEdit",
+  "InsuranceVerification",
+  "CarrierCreate",
 ];
-export const looks = ["/patients/912/family", "/patients/912/edit", "/patients/913/family", "/patients/440/family"];
+export const looks = [
+  "/patients/912/family",
+  "/patients/912/edit",
+  "/patients/913/family",
+  "/patients/440/family",
+  "/patients/add-family",
+  "/patients/912/insurance",
+  "/patients/440/insurance",
+  "/patients/533/insurance",
+];
 
 export const begin = ({ patients }) => patterns(familyAnswers(patients, refuse));

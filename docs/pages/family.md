@@ -428,7 +428,7 @@ All names were found in the specification. A save marked S sends `Openpms-Screen
 | `getDocumentFile` | The picture | The bytes |
 | `showPatientField` (K) | 23, 24 | `Field` `SSN` or `Birthdate`, `Place` `FamilyModule`. Kept nowhere |
 | `listPayorTypes`, `getPayorType` | 20, 46 | The list; the single one for its `ETag` |
-| `getPatientInsuranceSummary` | Insurance in short | `Items`: the plan, the subscriber, `AnnualMax` and `Remaining` |
+| `getPatientInsuranceSummary` | Insurance in short | `Items`: the plan, the subscriber, `AnnualMax` and `RemainingAfterPending` |
 | `streamEvents` | News | The types in `x-changed-by` |
 | `getAuthMe` | Permissions | Which actions stand under `...` with the name of a permission |
 | `getPatientForProgramLink`, `getProgramLinkToken` | 16 | Of the program links' common part |
@@ -504,8 +504,8 @@ Panel from the right, one at a time: patient-edit, family-changes, patient-recal
   out; Show all says how many there are and shows them. The referrals are only counted there, and only where the practice has that field in its list
   (question 12). A masked number or birth date has View beside it, with the permission for it; what was shown is kept nowhere.
 - **Insurance** (`coverage.ts`) shows each coverage in short, with what is left of the yearly maximum from `getPatientInsuranceSummary`. The page doesn't
-  work it out. Insurance that waits to be taken over and a discount plan stand there too. When it can't be read, the rest of the page is there all the same.
-  Everything of part 1, Insurance Plans, is at `patient-insurance`, behind All of insurance.
+  work it out: what was paid and what is pending are taken off. Insurance that waits to be taken over and a discount plan stand there too. When it can't be read, the rest of the page is there all the same.
+  Everything of part 1, Insurance Plans, is at [`patient-insurance`](patient-insurance.md), behind All of insurance; 11 to 14 open its panels from here too.
 - **Recall and Referrals** (`lines.ts`): a line for each, with Scheduled or Not scheduled, and with the status of a patient who was referred out; notes and
   the phone number below.
 - **Patient fields** (`app/fields`, also for the ortho chart and the appointment) are changed in place: click or Enter, type, Enter saves, Esc leaves it as it was; for a finger there are two buttons. A box to tick

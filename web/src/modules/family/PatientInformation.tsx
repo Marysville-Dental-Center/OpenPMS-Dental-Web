@@ -60,7 +60,7 @@ export function PatientInformation({
     if (!value) return "";
     if (kind === "referral" && value !== "None")
       return (
-        <Button kind="subtle" onPress={onReferrals}>
+        <Button kind="link" onPress={onReferrals}>
           {value}
         </Button>
       );
@@ -70,7 +70,7 @@ export function PatientInformation({
       <span className={styles.masked}>
         <Value value={plain ?? value} look={look} />
         {may(masked[kind].permission) && (
-          <Button kind="subtle" busy={isSaving} onPress={() => (plain ? hide(kind) : void view(kind))}>
+          <Button kind="link" busy={isSaving} onPress={() => (plain ? hide(kind) : void view(kind))}>
             {plain ? "Hide" : "View"}
             <span className="only-read">{` ${label}`}</span>
           </Button>

@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
 import { Link } from "../../app/Link";
-import { addressFor, isBuilt } from "../../app/places";
+import { addressFor } from "../../app/places";
 import { troubleOf } from "../../app/problems";
 import { Button } from "../../ui/Button";
 import { Card, Facts } from "../../ui/Card";
@@ -14,8 +14,9 @@ import { Loading, Nothing } from "../../ui/States";
 import { Actions } from "./Actions";
 import type { CardActions } from "./card-actions";
 import { coverageCards, discountCard, type PlanCard, pendingCards } from "./coverage";
+import type { OnScreen } from "./data";
 import styles from "./Family.module.css";
-import { later } from "./later";
+import { useInsurance } from "./insurance/useInsurance";
 import type { Lists } from "./lists";
 import { Value } from "./Value";
 
@@ -47,14 +48,17 @@ const Plan = ({ plan: { title, about, marks, left, rows } }: { plan: PlanCard })
 export function Insurance({
   answer,
   lists,
+  onScreen,
   actions,
 }: {
   answer: Schemas["FamilyModule"];
   lists: Lists;
+  onScreen: OnScreen;
   actions: CardActions;
 }) {
   const { PatNum } = answer;
   const today = useToday();
+  const { doing } = useInsurance({ answer, onScreen });
   const summary = useApi(
     "getPatientInsuranceSummary",
     { Query: { PatNum } },
@@ -67,9 +71,9 @@ export function Insurance({
   );
   const plans = [...beside, ...coverageCards(items ?? [])];
   const hasLost = answer.InvalidPatPlans?.some((one) => one.PatNum === PatNum);
-  const page = isBuilt("patient-insurance") ? addressFor("patient-insurance", "", PatNum) : null;
+  const page = addressFor("patient-insurance", "", PatNum);
   return (
-    <Card title="Insurance" icon="insurance" actions={<Actions of={actions} more="More for insurance" />}>
+    <Card title="Insurance" icon="insurance" actions={<Actions of={actions} more="More for insurance" doing={doing} />}>
       {hasLost && <p>An insurance of this patient doesn't show: its plan or its subscriber is gone.</p>}
       {plans.length > 0 && (
         <ul className={styles.plans}>
@@ -91,17 +95,13 @@ export function Insurance({
         </Nothing>
       )}
       {items && plans.length === 0 && <Nothing>No insurance.</Nothing>}
-      <p className={page ? "" : styles.more}>
-        {page ? (
+      {page && (
+        <p>
           <Link to={page} className={styles.all}>
             All of insurance
           </Link>
-        ) : (
-          <Button kind="subtle" {...later}>
-            All of insurance
-          </Button>
-        )}
-      </p>
+        </p>
+      )}
     </Card>
   );
 }

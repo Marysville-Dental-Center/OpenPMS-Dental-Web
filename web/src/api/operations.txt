@@ -12,6 +12,7 @@ addSupplyOrderItems
 adjustSupplyStock
 adoptPatientFiles
 applyProcedureCodeImport
+addPatientInsurance
 applyRecallTypeInterval
 archiveTaskList
 arriveAppointment
@@ -30,6 +31,7 @@ cancelClearinghouseMailing
 cancelFeeToolRun
 cancelNewAppointment
 cancelNewClaim
+cancelNewInsPlanEdit
 cancelNewPatient
 cancelNewProcedure
 cancelReportRun
@@ -65,6 +67,7 @@ confirmAppointment
 confirmAppointments
 confirmSupplyMaterials
 convertDocumentNote
+convertInsPending
 convertPatientAllergy
 convertPatientProblem
 copyAlertCategory
@@ -135,6 +138,7 @@ createImagingDevice
 createIncomeTransfer
 createInsFilingCode
 createInsFilingCodeSubtype
+createInsuranceAdjustment
 createIntervention
 createLanguageForeign
 createLimitedStatement
@@ -254,6 +258,7 @@ deleteImageDraw
 deleteImagingDevice
 deleteInsFilingCode
 deleteInsFilingCodeSubtype
+deleteInsPending
 deleteIntervention
 deleteLabCase
 deleteLaboratory
@@ -335,6 +340,7 @@ disableFrontdeskPin
 discardDocumentFile
 discardSupplyCount
 discountProcedures
+dropDiscountPlanSub
 dropImageIntoMount
 ensureProgramLinks
 fillSheet
@@ -467,6 +473,8 @@ getInsFilingCode
 getInsFilingCodeSubtype
 getInsPlan
 getInsPlanMoveRun
+getInsPending
+getInsPlanEdit
 getInsPlansToChoose
 getIntervention
 getLabCaseEdit
@@ -531,6 +539,7 @@ getProcedureGroupNote
 getProgramWhole
 getProviderWhole
 getReactivation
+getProcedureInsuranceHistoryEdit
 getRecallSynchProgress
 getRecallType
 getRecallUndoCount
@@ -664,6 +673,7 @@ listDefLinks
 listDiscountPlans
 listDocuments
 listDueRecurringCharges
+listDiscountPlans
 listDunnings
 listEbills
 listEhrAmendments
@@ -699,6 +709,8 @@ listInsBlueBookRules
 listInsPlansShown
 listInsVerifyHists
 listInsVerifyWorklist
+listInsPlans
+listInsSubs
 listInsurancePayments
 listInterventions
 listLabCases
@@ -720,6 +732,7 @@ listOIDInternals
 listOnlinePayments
 listOrthoAutoClaims
 listOutstandingClaims
+listPatPlanChanges
 listPatRestrictions
 listPatientsForLabels
 listPatientsForStatus
@@ -957,10 +970,12 @@ saveEhrAmendmentFile
 saveEhrLab
 saveFeeSchedGroup
 saveFees
+saveDiscountPlanSub
 saveImageAdjustments
 saveInsBlueBookRules
 saveLabCase
 saveLaboratory
+saveInsPlanEdit
 saveMedicalHistory
 saveMountDef
 saveMountThumbnail
@@ -975,6 +990,7 @@ savePharmacy
 savePreferences
 saveProcButton
 saveProcedure
+saveProcedureInsuranceHistory
 saveProcedureNote
 saveProgramLink
 saveProvider
@@ -1106,6 +1122,7 @@ updateClearinghousePayer
 updateClockEvent
 updateCommContact
 updateCommNote
+updateClaimProc
 updateCommlog
 updateContact
 updateCounty
@@ -1142,6 +1159,7 @@ updateImageDraw
 updateImagingDevice
 updateInsFilingCode
 updateInsFilingCodeSubtype
+updateInsPending
 updateIntervention
 updateLanguageForeign
 updateMaintenanceChecks

@@ -10,7 +10,8 @@
 import { deflateSync } from "node:zlib";
 import { inesDemo, people } from "../../../../dev/people.mjs";
 import { coverages } from "../../overview/made-up/overview.mjs";
-import { editAnswers } from "./edit.mjs";
+import { editAnswers, editLists } from "./edit.mjs";
+import { insuranceAnswers } from "./insurance.mjs";
 
 const now = new Date();
 const plain = {
@@ -264,24 +265,44 @@ const plans = inesDemo.Insurance.map((one, at) => ({
   Carrier: { CarrierNum: at + 1, CarrierName: one.CarrierName ?? "Test Insurance" },
   Employer: { EmployerNum: 1, EmpName: one.Employer ?? "" },
 }));
-const summaryOf = (PatNum) => ({
-  PatNum,
-  Items:
-    PatNum === 912
-      ? inesDemo.Insurance.map((one, at) => ({
-          ...plans[at],
-          Subscriber: people.find((person) => person.PatNum === plans[at].InsSub.Subscriber),
-          IsTerminated: false,
-          AnnualMax: one.AnnualMax,
-          InsUsed: one.Used,
-          PendingInsEst: one.Pending,
-          Remaining: one.AnnualMax - one.Used,
-          RemainingAfterPending: one.Left,
-          Deductible: coverages[912][at].Deductible,
-          DeductibleRemaining: coverages[912][at].DeductibleRemaining,
-        }))
-      : (coverages[PatNum] ?? []),
-});
+const amounts = new Map(
+  inesDemo.Insurance.map((one, at) => [
+    at + 1,
+    {
+      AnnualMax: one.AnnualMax,
+      InsUsed: one.Used,
+      PendingInsEst: one.Pending,
+      Remaining: one.AnnualMax - one.Used,
+      RemainingAfterPending: one.Left,
+      Deductible: coverages[912][at].Deductible,
+      DeductibleRemaining: coverages[912][at].DeductibleRemaining,
+      ...(at === 0 && {
+        FamilyAnnualMax: null,
+        FamilyDeductible: 150,
+        ServiceLimits: [{ BenefitNum: 11, CovCatNum: 2, CodeNum: null, Quantity: 2, Used: 1 }],
+      }),
+    },
+  ]),
+);
+/** With what was added here; who has nothing here has what Overview says. */
+const summaryOf = (PatNum) => {
+  const own = ownOf(PatNum)?.Insurance?.[0]?.Items ?? [];
+  return {
+    PatNum,
+    Items:
+      own.length > 0
+        ? own
+            .toSorted((one, other) => one.PatPlan.Ordinal - other.PatPlan.Ordinal)
+            .map((one) => ({
+              ...one,
+              Subscriber: people.find((person) => person.PatNum === one.InsSub.Subscriber),
+              IsTerminated: false,
+              ...(amounts.get(one.PatPlan.PatPlanNum) ?? { AnnualMax: 1000, InsUsed: 0, RemainingAfterPending: 1000 }),
+            }))
+        : (coverages[PatNum] ?? []),
+  };
+};
+const ownOf = (PatNum) => own[PatNum];
 
 // ---- One patient ----
 
@@ -591,6 +612,15 @@ export function familyAnswers(patients, refuse) {
         );
       },
       referrals: (PatNum) => own[PatNum]?.RefAttaches ?? [],
+    }),
+    ...insuranceAnswers({
+      own,
+      plans,
+      groups: lists.CodeGroups,
+      carriers: editLists.Carriers,
+      refuse,
+      may,
+      withScreen,
     }),
     ...saves("patfields", patFields, "PatFieldNum"),
     ...saves("payortypes", payorTypes, "PayorTypeNum"),
