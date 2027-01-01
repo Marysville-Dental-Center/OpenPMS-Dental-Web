@@ -4,8 +4,10 @@ import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { DrawReport } from "./drawing";
 import { loadModels } from "./loadModels";
+import { normalLook } from "./look";
 import { ToothChart } from "./ToothChart";
 import { testModels } from "./testModels";
+import type { ChartTool } from "./tools";
 import { fillingsAndCanals, missingTeeth } from "./try/mouths";
 
 vi.mock("./loadModels", () => ({ loadModels: vi.fn() }));
@@ -205,7 +207,7 @@ describe("where it can", () => {
 
   test("from the tongue a line says so, and that drawings are hidden where there are any", async () => {
     const chart = (content: typeof missingTeeth.content, isFromTongue: boolean) => (
-      <ToothChart content={content} selected={[]} onSelect={nothing} isFromTongue={isFromTongue} />
+      <ToothChart content={content} selected={[]} onSelect={nothing} look={{ ...normalLook, isFromTongue }} />
     );
     const { rerender } = render(chart(missingTeeth.content, true));
     await act(async () => {});
@@ -214,6 +216,95 @@ describe("where it can", () => {
     expect(screen.getByRole("status").textContent).toBe("Seen from the tongue side. Drawings and text are hidden");
     rerender(chart(fillingsAndCanals.content, false));
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  describe("tilting, turning and making larger", () => {
+    const at = (x: number, y: number, more: object = {}) => ({ clientX: x, clientY: y, pointerId: 1, ...more });
+    const open = async (more: { tool?: ChartTool } = {}) => {
+      const onLook = vi.fn();
+      const onSelect = vi.fn();
+      const { container } = render(
+        <ToothChart content={{}} selected={[]} onSelect={onSelect} onLook={onLook} {...more} />,
+      );
+      await act(async () => {});
+      const picture = container.querySelector("canvas")?.parentElement;
+      if (!picture) throw new Error("no picture");
+      return { onLook, onSelect, picture };
+    };
+
+    test("the right button held and moved, and it chooses no tooth", async () => {
+      const { onLook, onSelect, picture } = await open();
+      fireEvent.pointerDown(picture, at(250, 100, { button: 2 }));
+      fireEvent.pointerMove(picture, at(300, 25));
+      expect(screen.getByRole("status").textContent).toBe("Seen from another angle");
+      expect(onLook).not.toHaveBeenCalled();
+      fireEvent.pointerUp(picture, at(300, 25, { button: 2 }));
+      expect(onLook.mock.lastCall?.[0].tilt).toBeCloseTo(24);
+      expect(onLook.mock.lastCall?.[0].turn).toBeCloseTo(16);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    test("two fingers: apart makes it larger, together tilts it, and neither chooses a tooth", async () => {
+      const { onLook, onSelect, picture } = await open();
+      const finger = (pointerId: number, x: number, y: number) => ({
+        ...{ clientX: x, clientY: y, pointerId, button: 0, pointerType: "touch" },
+      });
+      const both = (from: readonly [number, number][], to: readonly [number, number][]) => {
+        from.forEach(([x, y], id) => void fireEvent.pointerDown(picture, finger(id, x, y)));
+        to.forEach(([x, y], id) => void fireEvent.pointerMove(picture, finger(id, x, y)));
+        to.forEach(([x, y], id) => void fireEvent.pointerUp(picture, finger(id, x, y)));
+        fireEvent.touchEnd(picture, { touches: [] });
+      };
+      both(
+        [
+          [200, 100],
+          [300, 100],
+        ],
+        [
+          [150, 100],
+          [350, 100],
+        ],
+      );
+      expect(onLook.mock.lastCall?.[0].zoom).toBeCloseTo(2);
+      both(
+        [
+          [200, 100],
+          [300, 100],
+        ],
+        [
+          [200, 50],
+          [300, 50],
+        ],
+      );
+      expect(onLook.mock.lastCall?.[0]).toMatchObject({ zoom: 1 });
+      expect(onLook.mock.lastCall?.[0].tilt).toBeGreaterThan(10);
+      expect(onSelect).not.toHaveBeenCalled();
+      // One finger chooses again.
+      fireEvent.pointerDown(picture, finger(5, 250, 100));
+      fireEvent.pointerUp(picture, finger(5, 250, 100));
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
+    test("the keyboard does the same, and with a tool nothing turns", async () => {
+      const { onLook } = await open();
+      const tooth = screen.getByRole("button", { name: "Tooth 30" });
+      act(() => tooth.focus());
+      fireEvent.keyDown(tooth, { key: "ArrowDown", shiftKey: true });
+      expect(onLook.mock.lastCall?.[0]).toMatchObject({ tilt: 10, turn: 0 });
+      fireEvent.keyDown(tooth, { key: "ArrowLeft", shiftKey: true });
+      expect(onLook.mock.lastCall?.[0]).toMatchObject({ turn: -10 });
+      fireEvent.keyDown(tooth, { key: "+" });
+      expect(onLook.mock.lastCall?.[0].zoom).toBe(1.25);
+      fireEvent.keyDown(tooth, { key: "0" });
+      expect(onLook).toHaveBeenLastCalledWith(normalLook);
+      cleanup();
+      const other = await open({ tool: { kind: "pen", color: "#000000", onStroke: nothing } });
+      fireEvent.pointerDown(other.picture, at(250, 100, { button: 2 }));
+      fireEvent.pointerMove(other.picture, at(300, 25));
+      fireEvent.pointerUp(other.picture, at(300, 25, { button: 2 }));
+      fireEvent.keyDown(screen.getByRole("button", { name: "Tooth 30" }), { key: "+" });
+      expect(other.onLook).not.toHaveBeenCalled();
+    });
   });
 
   test("when the graphics card is taken away the words stand in, until the teeth are drawn again", async () => {

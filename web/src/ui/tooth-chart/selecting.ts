@@ -83,13 +83,19 @@ export function isSameSelection(a: readonly ToothId[], b: readonly ToothId[]): b
 /** The pointer pressed on the chart: pressing turns a tooth on or off, and so does each tooth that one moves over while it is pressed. */
 export type Press = { readonly tooth: ToothId; readonly selected: readonly ToothId[]; readonly hasMoved: boolean };
 
-export function press(teeth: ArrangedTeeth, selected: readonly ToothId[], point: Point): Press {
-  const tooth = toothAt(teeth, point);
+/** `seen`: the tooth that is seen there, where the chart is looked at from another side. Then it counts, and not its column. */
+export function press(
+  teeth: ArrangedTeeth,
+  selected: readonly ToothId[],
+  point: Point,
+  seen: ToothId | null = null,
+): Press {
+  const tooth = seen ?? toothAt(teeth, point);
   return { tooth, selected: toggled(selected, [tooth]), hasMoved: false };
 }
 
-export function movePress(teeth: ArrangedTeeth, before: Press, point: Point): Press {
-  const tooth = toothAt(teeth, point);
+export function movePress(teeth: ArrangedTeeth, before: Press, point: Point, seen: ToothId | null = null): Press {
+  const tooth = seen ?? toothAt(teeth, point);
   if (tooth === before.tooth) return before;
   const passed = teethPassed(teeth, before.tooth, tooth, point.y);
   return { tooth, selected: toggled(before.selected, passed), hasMoved: true };

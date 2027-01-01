@@ -3,15 +3,24 @@
 import { fontFamily, fontWeight } from "./font";
 import { type Hit, hitAt } from "./hit";
 import { loadModels } from "./loadModels";
+import type { Look } from "./look";
+import { unmoved } from "./matrix";
 import type { Models } from "./models";
 import { drawGround, drawOverlay } from "./overlay";
+import { columnOf } from "./placing";
 import { buildScene, type Scene, type SceneInput } from "./scene";
-import type { ToothId } from "./teeth";
-import { type Point, toDrawing, toMm, type View, viewOf } from "./view";
+import { isUpper, type ToothId } from "./teeth";
+import { type Point, toDrawing, toMm, toTextPixels, type View, viewOf } from "./view";
 import { TeethPainter } from "./webgl";
 
 /** `noWebGl`: the browser can't draw the teeth. `lost`: the graphics card was taken away for now. `noModels`: they didn't load. */
 export type DrawingStatus = "loading" | "drawn" | "noWebGl" | "lost" | "noModels";
+
+/** What is shown, and how: `isMoving` while a hand turns it, when quick matters more than fine. */
+export type Shown = Omit<SceneInput, "view" | "angle"> & { readonly look: Look; readonly isMoving: boolean };
+
+/** Between the two rows of a jaw, in mm from the middle line. */
+const rowMiddle = 21;
 
 /** What a change cost: the time it took this page (the graphics card goes on alone after that), and which teeth were built anew. */
 export type DrawReport = {
@@ -38,7 +47,9 @@ export class ChartDrawing {
   private painter: TeethPainter | null = null;
   private models: Models | null = null;
   private view: View | null = null;
-  private shown: Omit<SceneInput, "view"> | null = null;
+  private size: { readonly width: number; readonly height: number; readonly density: number } | null = null;
+  private shown: Shown | null = null;
+  private wasMoving = false;
   private scene: Scene | null = null;
   /** False after the graphics card has forgotten everything: then the teeth are drawn even if none has changed. */
   private isPictureGood = false;
@@ -52,7 +63,8 @@ export class ChartDrawing {
     this.teethCanvas = addCanvas(host);
     this.flatCanvas = addCanvas(host);
     this.stopWatching = watchSize(host, (width, height) => {
-      this.view = width > 0 && height > 0 ? viewOf(width, height, width / (host.clientWidth || width)) : null;
+      const isSeen = width > 0 && height > 0;
+      this.size = isSeen ? { width, height, density: width / (host.clientWidth || width) } : null;
       this.draw();
     });
     // Smooth edges come from drawing finer (TeethPainter), and the depth is kept there too.
@@ -85,7 +97,7 @@ export class ChartDrawing {
   }
 
   /** Draws this from now on. Only what has changed is done again. */
-  show(shown: Omit<SceneInput, "view">) {
+  show(shown: Shown) {
     this.shown = shown;
     this.draw();
   }
@@ -99,6 +111,18 @@ export class ChartDrawing {
       y: ((clientY - box.top) / box.height) * this.view.height,
     };
     return { pixel, mm: toMm(this.view, pixel) };
+  }
+
+  /** Where a tooth stands: as shares of the whole chart, and of the part that is seen. */
+  placeOf(tooth: ToothId): { readonly ofWhole: Point; readonly ofPicture: Point } | null {
+    const arranged = this.shown?.teeth.get(tooth);
+    if (!this.view || !arranged) return null;
+    const { whole, width, height } = this.view;
+    const at = toTextPixels(this.view, unmoved, columnOf(arranged), isUpper(tooth) ? rowMiddle : -rowMiddle, 0);
+    return {
+      ofWhole: { x: (at.x - whole.x) / whole.width, y: (at.y - whole.y) / whole.height },
+      ofPicture: { x: at.x / width, y: at.y / height },
+    };
   }
 
   hitAt(pixel: Point): Hit | null {
@@ -162,17 +186,22 @@ export class ChartDrawing {
   private readonly onRestored = () => this.begin();
 
   private draw() {
-    if (this.hasEnded || !this.painter || !this.flat || !this.ground || !this.models || !this.view || !this.shown)
+    if (this.hasEnded || !this.painter || !this.flat || !this.ground || !this.models || !this.size || !this.shown)
       return;
     const start = performance.now();
-    const scene = buildScene({ ...this.shown, view: this.view }, this.models, this.scene);
-    const hasDrawnTeeth = scene.hasNewSolid || !this.isPictureGood;
+    const { look, isMoving, ...shown } = this.shown;
+    const { width, height, density } = this.size;
+    this.view = viewOf(width, height, density, look);
+    const scene = buildScene({ ...shown, angle: look, view: this.view }, this.models, this.scene);
+    // The last picture of a moving hand was a rougher one.
+    const hasDrawnTeeth = scene.hasNewSolid || !this.isPictureGood || (this.wasMoving && !isMoving);
+    this.wasMoving = isMoving;
     for (const canvas of [this.groundCanvas, this.teethCanvas, this.flatCanvas]) {
       // Setting the size empties the canvas, even if it is the same.
-      if (canvas.width !== this.view.width) canvas.width = this.view.width;
-      if (canvas.height !== this.view.height) canvas.height = this.view.height;
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
     }
-    if (hasDrawnTeeth) this.painter.draw(scene);
+    if (hasDrawnTeeth) this.painter.draw(scene, isMoving);
     drawGround(this.ground, scene);
     drawOverlay(this.flat, scene.flat);
     this.scene = scene;

@@ -17,6 +17,7 @@ import { type ChartColors, type ChartContent, type OrthoWire, usualColors } from
 import { type FlatItem, linesItem, stripItem } from "./flat";
 import { chartFont, figureHeight, textWidth } from "./font";
 import { brightness, type Material } from "./light";
+import { type Angle, isAngleChanged, normalLook } from "./look";
 import { inOrder, type Matrix, move, type Point3, shift, stretch, turnZ, unmoved } from "./matrix";
 import type { GroupName, Models } from "./models";
 import {
@@ -29,6 +30,8 @@ import {
   orthoShift,
   type Rows,
   sealantPlace,
+  signPlace,
+  tiltOf,
 } from "./placing";
 import { rootCanalsOf } from "./rootCanals";
 import {
@@ -117,8 +120,8 @@ export type SceneInput = {
   readonly selected: ReadonlySet<ToothId>;
   /** The tooth that the keyboard is on, to be framed. */
   readonly focused: ToothId | null;
-  /** The outer rows are seen from the tongue. What was drawn and written by hand belongs to the other side and is left out. */
-  readonly isFromTongue?: boolean;
+  /** From where it is seen, if not as always. What was drawn and written by hand belongs to the normal view and is left out then. */
+  readonly angle?: Angle;
   /** The tooth that the mouse is on. */
   readonly hovered?: ToothId | null;
 };
@@ -147,8 +150,10 @@ const lightBlue: Rgb = { r: 143, g: 180, b: 255 };
 export function buildScene(input: SceneInput, models: Models, before: Scene | null): Scene {
   const { content, teeth, view } = input;
   const colors: ChartColors = { ...usualColors, ...content.colors };
-  const rows: Rows = { isOrtho: content.isOrtho === true, isFromTongue: input.isFromTongue === true };
-  const { isOrtho, isFromTongue } = rows;
+  const { tilt, turn, isFromTongue } = input.angle ?? normalLook;
+  const rows: Rows = { isOrtho: content.isOrtho === true, tilt, turn, isFromTongue };
+  const { isOrtho } = rows;
+  const isNormal = !isAngleChanged(rows);
   const background = readColor(colors.background);
   const shared = JSON.stringify([view, rows, background]);
   const parts = new Map<ToothId, ToothPart>();
@@ -168,7 +173,7 @@ export function buildScene(input: SceneInput, models: Models, before: Scene | nu
     rebuilt.push(id);
   }
   const all = [...parts.values()];
-  const maintainers = spaceMaintainers(teeth, isOrtho);
+  const maintainers = spaceMaintainers(teeth, rows);
   const solidKey = JSON.stringify([shared, maintainers]);
   return {
     view,
@@ -184,9 +189,9 @@ export function buildScene(input: SceneInput, models: Models, before: Scene | nu
       ...watchItems(teeth, view, isOrtho, background),
       ...textItems(teeth, view, isOrtho, background),
       ...groundItems(input, background),
-      ...(isFromTongue ? [] : drawingItems(content, view)),
+      ...(isNormal ? drawingItems(content, view) : []),
       ...numberItems(input, colors),
-      ...(isFromTongue ? [] : labelItems(content, view)),
+      ...(isNormal ? labelItems(content, view) : []),
     ],
     rebuilt,
     hasNewSolid: rebuilt.length > 0 || before?.solidKey !== solidKey,
@@ -212,14 +217,14 @@ function buildTooth(
     solid.push(
       ...toothItems(tooth, facial, `${id} facial`, models, rows.isFromTongue ? tooth.paintFromTongue : tooth.paint),
     );
-  flat.push(...bigXItems(tooth, facial, view, background));
+  flat.push(...bigXItems(tooth, signPlace(tooth, rows), view, background));
   if (tooth.implant) solid.push(...implantItems(id, facial, tooth.implant, models));
   if (tooth.bracket && isSeenFromCheek(tooth) && !isOnlyRoot(tooth)) {
     solid.push(...bracketItems(id, bracketPlace(tooth, models, rows), tooth.bracket));
   }
   if (!rows.isOrtho) {
     if (isSeenFromAbove(tooth, isCovered)) {
-      solid.push(...toothItems(tooth, occlusalPlace(tooth), `${id} occlusal`, models));
+      solid.push(...toothItems(tooth, occlusalPlace(tooth, rows), `${id} occlusal`, models));
     }
     flat.push(...sealantItems(tooth, view, background));
   }
@@ -227,8 +232,7 @@ function buildTooth(
     pale: solid.filter((item) => item.opacity < 1),
     solid: solid.filter((item) => item.opacity === 1),
     canals: canalItems(tooth, facial),
-    // A post is flat: seen from the tongue it keeps the side that is lit.
-    posts: postItems(tooth, facialPlace(tooth, { ...rows, isFromTongue: false }), models),
+    posts: postItems(tooth, facial, models),
     flat,
   };
 }
@@ -333,14 +337,10 @@ function bigXItems(tooth: ArrangedTooth, place: Matrix, view: View, background: 
   if (!color) return [];
   const [top, bottom] = isUpper(tooth.id) ? [12, -6] : [6, -12];
   const pairs = [-2, 2].map(
-    (x) =>
-      [
-        { x, y: top, z: 0 },
-        { x: -x, y: bottom, z: 0 },
-      ] as const,
+    (x) => [move(place, { x, y: top, z: 0 }), move(place, { x: -x, y: bottom, z: 0 })] as const,
   );
   const halo = haloOf(background, view, color);
-  return linesItem(view, place, pairs, thickLine, color, `big X of ${tooth.id}`).map((item) => ({ ...item, halo }));
+  return linesItem(view, unmoved, pairs, thickLine, color, `big X of ${tooth.id}`).map((item) => ({ ...item, halo }));
 }
 
 /** In the color of the ground, so that a line stands out from teeth; but what has nearly that color itself gets a dark or a light one. */
@@ -388,7 +388,7 @@ function sealantItems(tooth: ArrangedTooth, view: View, background: Rgb): FlatIt
 }
 
 /** AddSpaceMaintainers: a bar in each place that has one and where no tooth stands. Neighbors of one color make one bar. */
-function spaceMaintainers(teeth: ArrangedTeeth, isOrtho: boolean): SolidItem[] {
+function spaceMaintainers(teeth: ArrangedTeeth, rows: Rows): SolidItem[] {
   const bars: { from: number; to: number; color: Rgb; places: ToothId[] }[] = [];
   for (const place of permanentTeeth) {
     const permanent = teeth.get(place);
@@ -411,10 +411,10 @@ function spaceMaintainers(teeth: ArrangedTeeth, isOrtho: boolean): SolidItem[] {
   }
   return bars.map(({ from, to, color, places }) => {
     const isAbove = isUpper(places[0] ?? "1");
-    const y = isAbove ? facialRow("3", isOrtho) - bar.fromRow : facialRow("30", isOrtho) + bar.fromRow;
-    const middle = { x: (from + to) / 2, y, z: 0 };
+    const place = inOrder(tiltOf(isAbove, rows), shift(0, facialRow(isAbove ? "3" : "30", rows.isOrtho), 0));
+    const middle = { x: (from + to) / 2, y: isAbove ? -bar.fromRow : bar.fromRow, z: 0 };
     const size = { x: to - from, y: bar.height, z: bar.depth };
-    return boxItem(`space maintainer ${places.join(",")}`, null, unmoved, middle, size, color);
+    return boxItem(`space maintainer ${places.join(",")}`, null, place, middle, size, color);
   });
 }
 
@@ -491,7 +491,8 @@ function textItems(teeth: ArrangedTeeth, view: View, isOrtho: boolean, backgroun
     const { words, color } = tooth.text;
     const width = textWidth(font, words);
     const middle = toTextPixels(view, unmoved, columnOf(tooth), bandY(tooth.id, view, isOrtho), 0);
-    const x = Math.max(0, Math.min(middle.x - width / 2, view.width - width));
+    const { whole } = view;
+    const x = Math.max(whole.x, Math.min(middle.x - width / 2, whole.x + whole.width - width));
     const nearer = watched.has(placeOf(tooth.id)) ? (isUpper(tooth.id) ? font.height : -font.height) : 0;
     const halo = haloOf(background, view, color);
     items.push({
@@ -645,8 +646,9 @@ function labelItems(content: ChartContent, view: View): FlatItem[] {
     const mm = drawingToMm(view, label.at);
     const pixel = toTextPixels(view, unmoved, mm.x, mm.y, 0);
     const width = textWidth(font, label.text);
-    const x = Math.max(0, Math.min(Math.round(pixel.x), view.width - width));
-    const y = Math.max(0, Math.min(Math.round(pixel.y), view.height - font.height));
+    const { whole } = view;
+    const x = Math.max(whole.x, Math.min(Math.round(pixel.x), whole.x + whole.width - width));
+    const y = Math.max(whole.y, Math.min(Math.round(pixel.y), whole.y + whole.height - font.height));
     items.push({
       kind: "text",
       what: `label ${index}`,

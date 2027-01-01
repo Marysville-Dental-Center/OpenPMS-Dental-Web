@@ -2,6 +2,7 @@
 // Derived from Open Dental and the Windows program: the movements in SparksToothChart/Wpf3D/ToothSceneBuilder.cs (see NOTICE).
 
 import type { ArrangedTooth } from "./arrange";
+import type { Angle } from "./look";
 import { inOrder, type Matrix, shift, stretch, turnX, turnY, turnZ, unmoved } from "./matrix";
 import { cornerPoint, type GroupName, type Models } from "./models";
 import { facialY, isFront, isRightSide, isUpper, occlusalY, shapeOf, type ToothId, xOf } from "./teeth";
@@ -28,15 +29,23 @@ export function facialRow(id: ToothId, isOrtho: boolean): number {
   return facialY(id) + (isUpper(id) ? -closer : closer);
 }
 
-/** How the two outer rows stand. `isFromTongue`: seen from the other side and mirrored, so that each tooth keeps its place and mesial its side. */
-export type Rows = { readonly isOrtho: boolean; readonly isFromTongue: boolean };
+/** How the two outer rows stand, and from where they are seen. */
+export type Rows = Angle & { readonly isOrtho: boolean };
 
 const toTongue = stretch(1, 1, -1);
 
 /** GetFacialWorld: from the model to its place in the row seen from the cheek. */
-export function facialPlace(tooth: ArrangedTooth, { isOrtho, isFromTongue }: Rows): Matrix {
-  const side = isFromTongue ? toTongue : unmoved;
-  return inOrder(ownTurn(tooth), ownShift(tooth), side, shift(xOf(tooth.id), facialRow(tooth.id, isOrtho), 0));
+export function facialPlace(tooth: ArrangedTooth, rows: Rows): Matrix {
+  const side = inOrder(rows.isFromTongue ? toTongue : unmoved, turnY(rows.turn), tiltOf(isUpper(tooth.id), rows));
+  return inOrder(ownTurn(tooth), ownShift(tooth), side, shift(xOf(tooth.id), facialRow(tooth.id, rows.isOrtho), 0));
+}
+
+/** ToothChartView.GetRotationRow: for what belongs to a row and to no tooth. */
+export const tiltOf = (isAbove: boolean, { tilt }: Rows): Matrix => turnX(isAbove ? -tilt : tilt);
+
+/** A sign over a tooth goes along with the tilt and stays as wide as it is: turned, it would be seen from its edge. */
+export function signPlace(tooth: ArrangedTooth, rows: Rows): Matrix {
+  return facialPlace(tooth, { ...rows, turn: 0, isFromTongue: false });
 }
 
 /** GetOcclusalRotation: the chewing side is turned to the front, but not quite, so that the tooth is seen a little from the side. */
@@ -46,13 +55,17 @@ function occlusalTurn(id: ToothId): Matrix {
 }
 
 /** AddOcclusalView: from the model to its place in the row seen from the chewing side. */
-export function occlusalPlace(tooth: ArrangedTooth): Matrix {
-  return inOrder(ownTurn(tooth), sealantPlace(tooth));
+export function occlusalPlace(tooth: ArrangedTooth, { turn, isFromTongue }: Rows): Matrix {
+  // It turns around its own length as in the outer row. It doesn't tilt: it is tilted already, and would run into the numbers.
+  const side = turnY(isFromTongue ? -turn : turn);
+  return inOrder(ownTurn(tooth), ownShift(tooth), side, occlusalTurn(tooth.id), rowOfChewing(tooth.id));
 }
+
+const rowOfChewing = (id: ToothId) => shift(xOf(id), occlusalY(id), 0);
 
 /** The same without the tooth's own turning, as the letter of a sealant stays upright. */
 export function sealantPlace(tooth: ArrangedTooth): Matrix {
-  return inOrder(ownShift(tooth), occlusalTurn(tooth.id), shift(xOf(tooth.id), occlusalY(tooth.id), 0));
+  return inOrder(ownShift(tooth), occlusalTurn(tooth.id), rowOfChewing(tooth.id));
 }
 
 /** The middle of the tooth's column with its shift to the front: there stand its number, its watch mark and its text. */

@@ -8,7 +8,18 @@ import { fromArgb } from "../../ui/colors";
 import { type Day, shortDate } from "../../ui/dates";
 import { Status } from "../../ui/Mark";
 import { MenuButton } from "../../ui/Menu";
-import { type ChartContent, type ChartTool, ToothChart, ToothChartWords, type ToothId } from "../../ui/tooth-chart";
+import {
+  type ChartContent,
+  type ChartTool,
+  isChanged,
+  type Look,
+  normalLook,
+  ToothChart,
+  ToothChartWords,
+  type ToothId,
+  zoomedAt,
+  zoomStep,
+} from "../../ui/tooth-chart";
 import styles from "./Chart.module.css";
 import type { Filter } from "./filters";
 import type { Kept } from "./kept";
@@ -73,9 +84,15 @@ export function TeethPart({
   const { User } = useSession().session;
   const [chosenDay, setDay] = useState<Day | null>(null);
   const [showsWords, setShowsWords] = useState(false);
-  const [isTongueSide, setTongueSide] = useState(false);
+  const [look, setLook] = useState<Look>(normalLook);
   // biome-ignore lint/correctness/useExhaustiveDependencies: another patient, and a tool to draw with, bring the normal view back
-  useEffect(() => setTongueSide(false), [chart.PatNum, tool]);
+  useEffect(() => setLook(normalLook), [chart.PatNum, tool]);
+  // Only the large teeth can be tilted, turned and made larger. The small ones keep the side from which they are seen.
+  useEffect(() => {
+    if (!isLarge) setLook(({ isFromTongue }) => ({ ...normalLook, isFromTongue }));
+  }, [isLarge]);
+  const zoomBy = (factor: number) => setLook(zoomedAt(look, { x: 0.5, y: 0.5 }, factor));
+  const turnAround = () => setLook({ ...look, isFromTongue: !look.isFromTongue });
   const shown = useMemo(() => rowsOnTeeth(rows, filter, lists, planned), [rows, filter, lists, planned]);
   const days = useMemo(() => daysOf(shown, today), [shown, today]);
   const day = chosenDay && days.includes(chosenDay) ? chosenDay : today;
@@ -108,9 +125,10 @@ export function TeethPart({
               {`${teeth.length > 1 ? "Teeth" : "Tooth"} ${chosen}`}
             </Button>
           )}
+          {isLarge && isChanged(look) && <Button onPress={() => setLook(normalLook)}>Back to normal</Button>}
           {isLarge && (
-            <Button onPress={() => setTongueSide(!isTongueSide)} {...(tool && { why: whyNoSide })}>
-              {isTongueSide ? "Front side" : "Tongue side"}
+            <Button onPress={turnAround} {...(tool && { why: whyNoSide })}>
+              {look.isFromTongue ? "Front side" : "Tongue side"}
             </Button>
           )}
           <Button onPress={onLarge}>{isLarge ? "Back to the Chart" : "Large"}</Button>
@@ -125,10 +143,17 @@ export function TeethPart({
               },
               {
                 text: "Tongue side",
-                isChecked: isTongueSide,
-                onSelect: () => setTongueSide(!isTongueSide),
+                isChecked: look.isFromTongue,
+                onSelect: turnAround,
                 why: tool && whyNoSide,
               },
+              ...(isLarge
+                ? [
+                    { text: "Larger", keys: "+", onSelect: () => zoomBy(zoomStep), why: tool && whyNoSide },
+                    { text: "Smaller", keys: "-", onSelect: () => zoomBy(1 / zoomStep), why: tool && whyNoSide },
+                    { text: "Back to normal", keys: "0", onSelect: () => setLook(normalLook) },
+                  ]
+                : []),
               {
                 text: "Large, in its own window",
                 icon: "open",
@@ -163,7 +188,8 @@ export function TeethPart({
               label="Teeth"
               content={shownContent}
               tool={tool}
-              isFromTongue={isTongueSide && !tool}
+              look={tool ? normalLook : look}
+              onLook={isLarge ? setLook : undefined}
               selected={teeth}
               onSelect={select}
             />

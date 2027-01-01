@@ -84,6 +84,9 @@ describe("on the page", () => {
     fireEvent.click(button("Tongue side"));
     fireEvent.click(button("Front side"));
     fireEvent.click(button("Tongue side"));
+    fireEvent.click(button("Back to normal"));
+    expect(screen.queryByRole("button", { name: "Back to normal" })).toBeNull();
+    fireEvent.click(button("Tongue side"));
     await expectNoAxeFaults();
     fireEvent.click(screen.getByRole("radio", { name: "Draw" }));
     fireEvent.click(button("Pen"));

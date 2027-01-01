@@ -2,6 +2,7 @@
 import { expect, test } from "vitest";
 import { arrangeTeeth, readColor } from "./arrange";
 import type { ChartContent, Treatment } from "./content";
+import { type Angle, normalLook } from "./look";
 import { buildScene, type Scene } from "./scene";
 import { type ToothId, teethInDrawingOrder, xOf } from "./teeth";
 import { testModels } from "./testModels";
@@ -15,7 +16,7 @@ type Options = {
   readonly height?: number;
   readonly density?: number;
   readonly focused?: ToothId;
-  readonly isFromTongue?: boolean;
+  readonly angle?: Partial<Angle>;
 };
 
 function sceneOf(content: ChartContent, options: Options = {}): Scene {
@@ -25,10 +26,14 @@ function sceneOf(content: ChartContent, options: Options = {}): Scene {
     view: viewOf(options.width ?? 410, options.height ?? 307, options.density),
     selected: new Set(options.selected),
     focused: options.focused ?? null,
-    isFromTongue: options.isFromTongue ?? false,
+    angle: { tilt: 0, turn: 0, isFromTongue: false, ...options.angle },
   };
   return buildScene(input, testModels, options.before ?? null);
 }
+
+const inputOf = (content: ChartContent) => ({
+  ...{ content, teeth: arrangeTeeth(content), view: viewOf(410, 307), selected: new Set<never>(), focused: null },
+});
 
 function flatNames(scene: Scene): string[] {
   return scene.flat.map((item) => item.what);
@@ -170,7 +175,9 @@ test("what each part is made of, and where a border is seen", () => {
 });
 
 test("from the tongue each tooth keeps its place, the chewing side stays, and what was drawn by hand is left out", () => {
-  const [front, back] = [false, true].map((isFromTongue) => sceneOf(fillingsAndCanals.content, { isFromTongue }));
+  const [front, back] = [false, true].map((isFromTongue) =>
+    sceneOf(fillingsAndCanals.content, { angle: { isFromTongue } }),
+  );
   if (!front || !back) throw new Error("no scene");
   const itemsOf = (scene: Scene, what: string) => scene.solid.filter((item) => item.what === what);
   for (const [index, item] of itemsOf(back, "3 facial").entries()) {
@@ -184,6 +191,28 @@ test("from the tongue each tooth keeps its place, the chewing side stays, and wh
   expect(flatNames(front)).toEqual(expect.arrayContaining(["drawing 0", "label 0", "watch of 15"]));
   expect(flatNames(back)).toContain("watch of 15");
   expect(flatNames(back).filter((name) => /^(drawing|label)/.test(name))).toEqual([]);
+});
+
+test("tilted and turned the outer rows go along, the chewing row only turns, and the normal view is as without an angle", () => {
+  const { content } = fillingsAndCanals;
+  const matrixOf = (scene: Scene, what: string) => scene.solid.find((item) => item.what === what)?.matrix;
+  const normal = sceneOf(content);
+  const tilted = sceneOf(content, { angle: { tilt: 40 } });
+  const turned = sceneOf(content, { angle: { turn: 30 } });
+  expect(matrixOf(tilted, "3 occlusal")).toEqual(matrixOf(normal, "3 occlusal"));
+  expect(matrixOf(turned, "3 occlusal")).not.toEqual(matrixOf(normal, "3 occlusal"));
+  // Each tooth stays at its place, and both jaws bring the chewing side to the front: what lies toward it comes nearer.
+  for (const [tooth, toChewing] of [
+    ["3", -1],
+    ["30", 1],
+  ] as const) {
+    const [before, after] = [matrixOf(normal, `${tooth} facial`), matrixOf(tilted, `${tooth} facial`)];
+    expect([after?.tx, after?.ty]).toEqual([before?.tx, before?.ty]);
+    expect((after?.yz ?? 0) * toChewing).toBeGreaterThan(0.5);
+  }
+  expect(buildScene({ ...inputOf(content), angle: normalLook }, testModels, null).solid).toEqual(
+    buildScene(inputOf(content), testModels, null).solid,
+  );
 });
 
 test("a space maintainer spans the empty places side by side, and never a tooth", () => {

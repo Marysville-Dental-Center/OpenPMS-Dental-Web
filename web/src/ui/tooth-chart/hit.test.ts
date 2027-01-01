@@ -52,7 +52,7 @@ test("a shifted tooth is found at its new place", () => {
 
 test("from the tongue a click on the outer row finds L, and mesial where it was", () => {
   const input = { content: {}, teeth: arrangeTeeth({}), view, selected: new Set<never>(), focused: null };
-  const scene = buildScene({ ...input, isFromTongue: true }, testModels, null);
+  const scene = buildScene({ ...input, angle: { tilt: 0, turn: 0, isFromTongue: true } }, testModels, null);
   const at = (x: number, y: number) =>
     hitAt(scene, testModels, { x: view.width / 2 + x * view.scale, y: view.height / 2 - y * view.scale });
   expect(at(xOf("9"), 25)).toEqual({ tooth: "9", surface: "L" });

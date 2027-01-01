@@ -15,6 +15,7 @@ export type {
 } from "./content";
 export type { DrawReport } from "./drawing";
 export type { Hit } from "./hit";
+export { isChanged, type Look, normalLook, zoomedAt, zoomStep } from "./look";
 export { ToothChart, type ToothChartProps } from "./ToothChart";
 export { ToothChartWords } from "./ToothChartWords";
 export { isToothId, type Numbering, type PermanentTooth, type PrimaryTooth, type ToothId } from "./teeth";

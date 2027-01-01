@@ -152,6 +152,8 @@ void main() {
   // At its corners, where two borders meet, a filling is round. Beyond them the enamel goes on.
   float filled = material == 3 ? smoothstep(-0.7 * pixel, 0.7 * pixel, border) : 1.0;
   vec3 n = normalize(facing);
+  // A post is flat and has one side; seen from behind it is that side too.
+  if (material == 7 && n.z < 0.0) n = -n;
 
   float height = 0.0;
   if (material == 0 || material == 2) {

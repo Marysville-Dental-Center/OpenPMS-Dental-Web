@@ -8,6 +8,7 @@ import { type Group, type Models, measuresAt, vertexSize } from "./models";
 import { type Batch, changedRegion, meets, regionOf, together } from "./region";
 import type { CanalItem, Scene, SolidItem } from "./scene";
 import { canalFragment, canalVertex, reduceFragment, reduceVertex, toothFragment, toothVertex } from "./shaders";
+import { middleOf } from "./view";
 
 /** With fewer pixels for each mm than this the small triangles are smaller than one, and the coarse ones do as well. */
 const coarseBelow = 8;
@@ -52,26 +53,32 @@ export class TeethPainter {
     }
   }
 
-  /** Into the canvas, which already has the size of the scene's view. Where no tooth is, it stays empty. */
-  draw(scene: Scene) {
+  /** `isQuick`: a little rougher, while a hand turns the chart. Into the canvas, which already has the size of the scene's view. Where no tooth is, it stays empty. */
+  draw(scene: Scene, isQuick = false) {
     const { gl } = this;
     const { width, height, scale } = scene.view;
-    const fine = this.finePicture(width, height);
+    const fine = this.finePicture(width, height, isQuick);
     // The eye looks half a pixel beside the middle, so that lines and letters of the flat layers meet the teeth.
-    const window = [(2 * scale) / width, (2 * scale) / height, 1 / width, -1 / height] as const;
+    const middle = middleOf(scene.view);
+    const window = [
+      (2 * scale) / width,
+      (2 * scale) / height,
+      (2 * middle.x + 1) / width - 1,
+      1 - (2 * middle.y + 1) / height,
+    ] as const;
     const ground = smooth(0.08, 0.45, brightness(scene.background));
     const region = this.shown && changedRegion(this.shown, scene, this.models);
     this.shown = scene;
     const isSeen = (item: SolidItem) => !region || meets(region, regionOf(item, this.models));
 
     // The small triangles are a quarter of a mm wide.
-    const isCoarse = this.isSlow || scale * fine.factor < coarseBelow;
+    const isCoarse = this.isSlow || isQuick || scale * fine.factor < coarseBelow;
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, fine.frame);
     gl.viewport(0, 0, width * fine.factor, height * fine.factor);
     if (region) {
       // Only the place of the teeth that have changed is drawn anew, with what reaches into it.
-      const [left, bottom] = [width / 2 + region.left * scale, height / 2 + region.bottom * scale];
+      const [left, bottom] = [middle.x + region.left * scale, height - middle.y + region.bottom * scale];
       const [across, up] = [(region.right - region.left) * scale, (region.top - region.bottom) * scale];
       const { factor } = fine;
       gl.enable(gl.SCISSOR_TEST);
@@ -174,9 +181,11 @@ export class TeethPainter {
   }
 
   /** The picture that the teeth are drawn into before it is made smaller. Kept until the size changes. */
-  private finePicture(width: number, height: number): FinePicture {
-    if (this.fine?.width === width && this.fine.height === height) return this.fine;
+  private finePicture(width: number, height: number, isQuick: boolean): FinePicture {
     const { gl } = this;
+    const largestSide = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+    const factor = isQuick ? 1 : finenessOf(width, height, largestSide, this.isSlow);
+    if (this.fine?.width === width && this.fine.height === height && this.fine.factor === factor) return this.fine;
     this.shown = null;
     if (this.fine) {
       gl.deleteFramebuffer(this.fine.frame);
@@ -184,8 +193,6 @@ export class TeethPainter {
       gl.deleteTexture(this.fine.texture);
       for (const buffer of this.fine.buffers) gl.deleteRenderbuffer(buffer);
     }
-    const largestSide = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
-    const factor = finenessOf(width, height, largestSide, this.isSlow);
     const [w, h] = [width * factor, height * factor];
     // Without a graphics card each sample costs as much as a point: one of the two ways to smooth edges is enough.
     const samples = this.isSlow && factor > 1 ? 0 : Math.min(4, gl.getParameter(gl.MAX_SAMPLES));

@@ -28,6 +28,7 @@ look is its own ([decisions](../../../../docs/decisions.md#14-tooth-chart)). It 
 | `placing.ts`, `scene.ts`, `flat.ts`, `light.ts`                | What is drawn where, made of what, in which color, and what lies over what |
 | `canal.ts`                                                     | Root canals, as bands that face the eye                                    |
 | `region.ts`                                                    | What of the picture a change is about, so that only this is drawn anew     |
+| `look.ts`, `turning.ts`                                        | From where the chart is seen, and how a hand changes it                    |
 | `tools.ts`                                                     | Pen, eraser, another color, moving a text                                  |
 | `hit.ts`, `selecting.ts`                                       | Which surface and which tooth a click means; the arrow keys                |
 | `words.ts`                                                     | The same in words                                                          |
@@ -49,13 +50,14 @@ another ground: `?mouth=3&width=700&ground=969198&letters=ffffff&selected=3,19`.
 **To make the models again,** with a checkout of OpenPMS-Dental beside this repository: `python3 tools/tooth_models.py ../OpenPMS-Dental`. It says
 what it does to them, step by step, and checks that every surface is still where it was.
 
-**The tongue's side:** `isFromTongue` mirrors the two outer rows. It is a way of looking and no part of the content, so a picture of the chart never has it.
+**From where it is seen** is a `look`: from the tongue, tilted, turned, larger. With `onLook` the chart can be turned by mouse, with two fingers and by keyboard; the page
+keeps the look and gives it back. It is no part of the content, so a picture of the chart always shows the normal view.
 
 **Drawing on it:** `tool` says what a press does in place of selecting: pen, eraser, another color, moving a text. The chart shows the stroke while it is
 drawn and hands it over when it is let go; the page stores it and gives it back with the content. Drawings and texts are known by their `id`.
 
 **Without a graphics card** the same is drawn with fewer triangles and points (`isSlow` in `webgl.ts`). Without WebGL2 the words stand in its place.
 
-**Not drawn:** the graphical perio chart. Not there yet: the teeth tilted, turned or larger.
+**Not drawn:** the graphical perio chart.
 
 Where each part comes from: [NOTICE](../../../../NOTICE).

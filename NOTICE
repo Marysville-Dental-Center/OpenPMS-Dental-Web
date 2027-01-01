@@ -83,6 +83,10 @@ PMS - Dental added to it.
                     Wpf3D/ToothScene.cs (fork, after OD)
                     and for the tongue's side, in placing.ts and arrange.ts,
                     ToothChartView.cs, ToothGraphic.cs (fork, release 1.0.4)
+  look.ts, turning.ts
+                    SparksToothChart/ToothChartView.cs,
+                    ToothChartWrapper.View.cs,
+                    OpenPmsDental/UI/ToothChartViewBar.cs (fork, 1.0.4)
   matrix.ts         SparksToothChart/Wpf3D/ToothScene.cs (fork)
   light.ts, webgl.ts
                     SparksToothChart/Wpf3D/ToothChartRenderer.cs,

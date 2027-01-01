@@ -23,6 +23,8 @@ export type View = {
   readonly scale: number;
   /** How much larger the chart is than the 410 pixels it once had. Letters and drawings go by this. */
   readonly ratio: number;
+  /** The whole chart, of which the picture shows a part when it is made larger. Otherwise both are the same. */
+  readonly whole: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
   /** Where the chart proper begins, when there is more room at its sides or above it. */
   readonly left: number;
   readonly top: number;
@@ -31,17 +33,29 @@ export type View = {
 };
 
 /** ToothChartData.SizeControl, with its rounding to whole pixels. */
-export function viewOf(width: number, height: number, density = 1): View {
+export function viewOf(
+  width: number,
+  height: number,
+  density = 1,
+  { zoom, part }: { readonly zoom: number; readonly part: Point } = { zoom: 1, part: { x: 0, y: 0 } },
+): View {
   const isWide = shownWidth / width < shownHeight / height;
   const targetWidth = isWide ? Math.trunc((drawingWidth / drawingHeight) * height) : width;
   const targetHeight = isWide ? height : Math.trunc((drawingHeight / drawingWidth) * width);
+  const whole = {
+    x: -part.x * zoom * width || 0,
+    y: -part.y * zoom * height || 0,
+    width: zoom * width,
+    height: zoom * height,
+  };
   return {
     width,
     height,
-    scale: isWide ? height / shownHeight : width / shownWidth,
-    ratio: targetWidth / drawingWidth,
-    left: isWide ? Math.trunc((width - targetWidth) / 2) : 0,
-    top: isWide ? 0 : Math.trunc((height - targetHeight) / 2),
+    scale: zoom * (isWide ? height / shownHeight : width / shownWidth),
+    ratio: (zoom * targetWidth) / drawingWidth,
+    whole,
+    left: whole.x + (isWide ? zoom * Math.trunc((width - targetWidth) / 2) : 0),
+    top: whole.y + (isWide ? 0 : zoom * Math.trunc((height - targetHeight) / 2)),
     density,
   };
 }
@@ -50,7 +64,13 @@ export function viewOf(width: number, height: number, density = 1): View {
 export function toTextPixels(view: View, matrix: Matrix, x: number, y: number, z: number): Point {
   const mmX = x * matrix.xx + y * matrix.yx + z * matrix.zx + matrix.tx;
   const mmY = x * matrix.xy + y * matrix.yy + z * matrix.zy + matrix.ty;
-  return { x: view.width / 2 + mmX * view.scale, y: view.height / 2 - mmY * view.scale };
+  const middle = middleOf(view);
+  return { x: middle.x + mmX * view.scale, y: middle.y - mmY * view.scale };
+}
+
+/** The middle of the mouth, in pixels of the picture. */
+export function middleOf({ whole }: View): Point {
+  return { x: whole.x + whole.width / 2, y: whole.y + whole.height / 2 };
 }
 
 /** ProjectToImage: half a pixel further, as a canvas counts from the edges of pixels. The teeth are drawn with the same half pixel. */
@@ -61,7 +81,8 @@ export function toPixels(view: View, matrix: Matrix, x: number, y: number, z: nu
 
 /** The way back from toPixels: what was drawn at this pixel. */
 export function fromPixels(view: View, pixel: Point): Point {
-  return { x: (pixel.x - 0.5 - view.width / 2) / view.scale, y: (view.height / 2 + 0.5 - pixel.y) / view.scale };
+  const middle = middleOf(view);
+  return { x: (pixel.x - 0.5 - middle.x) / view.scale, y: (middle.y + 0.5 - pixel.y) / view.scale };
 }
 
 /** PointPixToMm: which column somebody clicked in, by the rounded edges of the chart. It may lie outside the part that is always shown. */

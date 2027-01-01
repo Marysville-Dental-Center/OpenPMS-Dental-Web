@@ -1354,7 +1354,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 19. In both programs: 1.
+New features written down: 19. In both programs: 2.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1376,7 +1376,6 @@ New features written down: 19. In both programs: 1.
 | Windows app | The rules that hold for a patient now can be read at any time | 2027-01-01 | Clinical decision support | 7 |
 | Windows app | Screenings of patients begin without the findings of the one before | 2027-01-01 | Public health screening | 7 |
 | Windows app | The notes of an evaluation | 2027-01-01 | Dental school | 7 |
-| Web app | The tooth chart tilted, turned and made larger | 2026-12-31 | Tooth chart | 3 |
 <!-- /generated -->
 
 ## Known differences

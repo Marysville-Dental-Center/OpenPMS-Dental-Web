@@ -258,7 +258,7 @@ Chosen: the first three, by computer and kind of paper. What is left without a g
 were tried and shown; the owner chose them from two pictures, and on the same day decided: *"remove the gum in the tooth chart for the webapp"*. So:
 
 - **The same:** what is drawn on which tooth, in the practice's color; the places of teeth and numbers; what a click means.
-- **No gums**, nowhere in the web app's chart, and no switch for them. The roots stand free, with a clear line and a soft shade at the neck.
+- **Teeth only, by the owner's word:** no gums, nowhere in the web app's chart, and no switch for them. The roots stand free, with a clear line and a soft shade at the neck.
 - **Its own:** the look. The models are refined, enamel, root, ceramic and metal are reckoned in the browser, and the numbers stand in the app's font. Nothing for it is
   downloaded: no pictures, no library.
 - **No mark is added for planned, completed or existing.** Their colors say it, as the practice has chosen them, and the words of a tooth come by resting the mouse, by a long press

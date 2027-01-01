@@ -11,6 +11,7 @@ import type { ChartContent } from "../content";
 import type { DrawReport } from "../drawing";
 import type { Hit } from "../hit";
 import "../../fonts.css";
+import { type Look, normalLook } from "../look";
 import { ToothChart } from "../ToothChart";
 import { ToothChartWords } from "../ToothChartWords";
 import { isToothId, type ToothId } from "../teeth";
@@ -20,7 +21,7 @@ import styles from "./page.module.css";
 const changes = 30;
 
 /**
- * For one chart alone: ?mouth=3&width=700&ground=969198&letters=ffffff&selected=3,19, and &tongue for the other side. `mouth` counts from 0, as they stand in mouths.ts.
+ * For one chart alone: ?mouth=3&width=700&ground=969198&letters=ffffff&selected=3,19, and &tongue, &tilt=40, &turn=-30, &zoom=2. `mouth` counts from 0, as they stand in mouths.ts.
  */
 const asked = new URLSearchParams(window.location.search);
 
@@ -28,6 +29,13 @@ function Alone({ mouth }: { readonly mouth: Mouth }) {
   const [selected, setSelected] = useState<readonly ToothId[]>(() =>
     (asked.get("selected")?.split(",") ?? []).filter(isToothId),
   );
+  const [look, setLook] = useState<Look>(() => ({
+    ...normalLook,
+    isFromTongue: asked.has("tongue"),
+    tilt: Number(asked.get("tilt") ?? 0),
+    turn: Number(asked.get("turn") ?? 0),
+    zoom: Number(asked.get("zoom") ?? 1),
+  }));
   const colors = {
     ...mouth.content.colors,
     ...(asked.has("ground") && { background: `#${asked.get("ground")}` as const }),
@@ -36,7 +44,8 @@ function Alone({ mouth }: { readonly mouth: Mouth }) {
   return (
     <div style={{ width: Number(asked.get("width") ?? 700) }}>
       <ToothChart
-        isFromTongue={asked.has("tongue")}
+        look={look}
+        onLook={setLook}
         content={{ ...mouth.content, colors }}
         selected={selected}
         onSelect={setSelected}

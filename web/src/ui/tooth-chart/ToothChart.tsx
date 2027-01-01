@@ -3,10 +3,22 @@
 import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../Button";
 import { contrast } from "../colors";
-import { type ArrangedTeeth, arrangeTeeth } from "./arrange";
+import { type ArrangedTeeth, arrangeTeeth, hasNumber } from "./arrange";
 import { type ChartContent, type Surface, surfaces, usualColors } from "./content";
 import { ChartDrawing, type DrawingStatus, type DrawReport } from "./drawing";
 import type { Hit } from "./hit";
+import {
+  angleStep,
+  isAngleChanged,
+  isChanged,
+  type Look,
+  lookWords,
+  normalLook,
+  showing,
+  withAngles,
+  zoomedAt,
+  zoomStep,
+} from "./look";
 import {
   type Direction,
   isSameSelection,
@@ -22,7 +34,8 @@ import styles from "./ToothChart.module.css";
 import { ToothChartWords } from "./ToothChartWords";
 import { hasSurface, isRightSide, isUpper, type ToothId, toothLabel, xOf } from "./teeth";
 import { type ChartTool, colorRadius, type Draft, drawingNear, eraserRadius, textPlace, withDraft } from "./tools";
-import { shownWidth } from "./view";
+import { turnByHand } from "./turning";
+import { type Point, shownWidth } from "./view";
 import { chartWords, toothName } from "./words";
 
 export type ToothChartProps = {
@@ -32,8 +45,10 @@ export type ToothChartProps = {
   readonly onSelect: (teeth: readonly ToothId[]) => void;
   /** A single tooth was clicked, and this surface of it. It comes after `onSelect`. By keyboard: the letter of the surface. */
   readonly onToothClick?: (hit: Hit) => void;
-  /** The outer rows are seen from the tongue, mirrored: each tooth keeps its place, and mesial its side. What was drawn by hand is hidden then. */
-  readonly isFromTongue?: boolean;
+  /** From where it is seen, if not as always. What was drawn by hand is hidden while the teeth are seen from another side. */
+  readonly look?: Look | undefined;
+  /** Where the chart may be tilted, turned and made larger: by mouse, with two fingers and by keyboard (turning.ts). Not while there is a `tool`. */
+  readonly onLook?: ((look: Look) => void) | undefined;
   /** What a press does instead of selecting. */
   readonly tool?: ChartTool | undefined;
   readonly label?: string;
@@ -68,11 +83,11 @@ const reasons: Readonly<Record<Exclude<DrawingStatus, "loading" | "drawn">, stri
  * says what is drawn where in which color.
  */
 export function ToothChart(props: ToothChartProps) {
-  const { content, selected, label = "Tooth chart", isFromTongue = false } = props;
+  const { content, selected, label = "Tooth chart", onLook } = props;
   const teeth = useMemo(() => arrangeTeeth(content), [content]);
   const host = useRef<HTMLDivElement>(null);
   const drawing = useRef<ChartDrawing | null>(null);
-  const latest = useRef({ props, teeth });
+  const latest = useRef({ props, teeth, look: normalLook });
   const [status, setStatus] = useState<DrawingStatus>("loading");
   const [attempt, setAttempt] = useState(0);
   /** What is selected while the button is still pressed. The page hears of it when it is let go. */
@@ -83,11 +98,14 @@ export function ToothChart(props: ToothChartProps) {
   /** The tooth whose words show: the mouse rests on it, or a finger has pressed it for long. */
   const [asked, setAsked] = useState<ToothId | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  /** How it is seen while a hand turns it. The page hears of it when the hand rests. */
+  const [moving, setMoving] = useState<Look | null>(null);
+  const look = moving ?? props.look ?? normalLook;
   const group = useId();
   const shownSelection = pressed ?? selected;
 
   useLayoutEffect(() => {
-    latest.current = { props, teeth };
+    latest.current = { props, teeth, look };
   });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt begins from the start
@@ -107,8 +125,9 @@ export function ToothChart(props: ToothChartProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the drawing of a new attempt knows nothing yet
   useLayoutEffect(() => {
     const shown = draft ? withDraft(content, draft) : content;
-    drawing.current?.show({ content: shown, teeth, selected: new Set(shownSelection), focused, hovered, isFromTongue });
-  }, [content, draft, teeth, shownSelection, focused, hovered, isFromTongue, attempt]);
+    const selection = { selected: new Set(shownSelection), focused, hovered };
+    drawing.current?.show({ content: shown, teeth, ...selection, look, isMoving: moving !== null });
+  }, [content, draft, teeth, shownSelection, focused, hovered, look, moving, attempt]);
 
   useEffect(() => {
     setAsked(null);
@@ -123,7 +142,14 @@ export function ToothChart(props: ToothChartProps) {
     let holding: ReturnType<typeof setTimeout> | undefined;
     let current: Press | null = null;
     let using: Using | null = null;
+    /** Seen from another side a tooth may stand before another column than its own. Then the one that is seen counts. */
+    const seenAt = (pixel: Point): ToothId | null => {
+      const { look, teeth } = latest.current;
+      const tooth = isAngleChanged(look) ? (drawing.current?.hitAt(pixel)?.tooth ?? null) : null;
+      return tooth && hasNumber(teeth, tooth) ? tooth : null;
+    };
     const down = (event: PointerEvent) => {
+      if (isTurning) return;
       const point = event.button === 0 ? drawing.current?.pointAt(event.clientX, event.clientY) : null;
       if (!point) return;
       element.setPointerCapture(event.pointerId);
@@ -132,7 +158,7 @@ export function ToothChart(props: ToothChartProps) {
         using = use(tool, content, drawing.current, event, setDraft);
         return;
       }
-      current = press(latest.current.teeth, latest.current.props.selected, point.mm);
+      current = press(latest.current.teeth, latest.current.props.selected, point.mm, seenAt(point.pixel));
       setPressed(current.selected);
       setAsked(null);
       if (event.pointerType === "mouse") return;
@@ -148,10 +174,10 @@ export function ToothChart(props: ToothChartProps) {
       const point = current && drawing.current?.pointAt(event.clientX, event.clientY);
       if (!current && !using && event.pointerType === "mouse" && !latest.current.props.tool) {
         const at = drawing.current?.pointAt(event.clientX, event.clientY);
-        setHovered(at ? toothAt(latest.current.teeth, at.mm) : null);
+        setHovered(at ? (seenAt(at.pixel) ?? toothAt(latest.current.teeth, at.mm)) : null);
       }
       if (!current || !point) return;
-      current = movePress(latest.current.teeth, current, point.mm);
+      current = movePress(latest.current.teeth, current, point.mm, seenAt(point.pixel));
       if (current.hasMoved) clearTimeout(holding);
       setPressed(current.selected);
     };
@@ -172,6 +198,28 @@ export function ToothChart(props: ToothChartProps) {
       const hit = drawing.current?.hitAt(point.pixel);
       onToothClick?.({ tooth: ended.tooth, surface: hit?.tooth === ended.tooth ? hit.surface : null });
     };
+    /** Until all fingers are away none of them presses a tooth. */
+    let isTurning = false;
+    const letGo = (event: TouchEvent) => {
+      if (event.touches.length === 0) isTurning = false;
+    };
+    const stopTurning = turnByHand(element, {
+      look: () => (latest.current.props.onLook && !latest.current.props.tool ? latest.current.look : null),
+      onMoving: setMoving,
+      onEnd: (look) => {
+        setMoving(null);
+        latest.current.props.onLook?.(look);
+      },
+      onTwoFingers: () => {
+        isTurning = true;
+        cancel();
+      },
+    });
+    const twice = (event: MouseEvent) => {
+      const point = drawing.current?.pointAt(event.clientX, event.clientY);
+      const { onLook, tool } = latest.current.props;
+      if (onLook && !tool && point && !drawing.current?.hitAt(point.pixel)) onLook(normalLook);
+    };
     const leave = () => setHovered(null);
     // On a tablet the browser's own menu would come up under the finger.
     const noMenu = (event: Event) => {
@@ -190,6 +238,9 @@ export function ToothChart(props: ToothChartProps) {
     element.addEventListener("pointercancel", cancel);
     element.addEventListener("pointerleave", leave);
     element.addEventListener("contextmenu", noMenu);
+    element.addEventListener("dblclick", twice);
+    element.addEventListener("touchend", letGo);
+    element.addEventListener("touchcancel", letGo);
     return () => {
       element.removeEventListener("pointerdown", down);
       element.removeEventListener("pointermove", move);
@@ -197,6 +248,10 @@ export function ToothChart(props: ToothChartProps) {
       element.removeEventListener("pointercancel", cancel);
       element.removeEventListener("pointerleave", leave);
       element.removeEventListener("contextmenu", noMenu);
+      element.removeEventListener("dblclick", twice);
+      element.removeEventListener("touchend", letGo);
+      element.removeEventListener("touchcancel", letGo);
+      stopTurning();
       clearTimeout(holding);
     };
   }, []);
@@ -208,6 +263,13 @@ export function ToothChart(props: ToothChartProps) {
   const told = asked ?? focused;
   const onKeyDown = (event: KeyboardEvent, tooth: ToothId) => {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
+    const place = drawing.current?.placeOf(tooth);
+    const other = onLook && !props.tool && lookOfKey(look, event, isUpper(tooth), place?.ofPicture);
+    if (other) {
+      onLook(other);
+      event.preventDefault();
+      return;
+    }
     const next = nextTooth(teeth, tooth, event.key);
     const surface = surfaceOfKey(tooth, event.key);
     if (next) {
@@ -238,10 +300,9 @@ export function ToothChart(props: ToothChartProps) {
           </div>
         )}
       </div>
-      {hasDrawing && isFromTongue && (
+      {hasDrawing && isChanged(look) && (
         <p role="status" className={styles.side}>
-          Seen from the tongue side
-          {[...(content.drawings ?? []), ...(content.labels ?? [])].length > 0 && ". Drawings and text are hidden"}
+          {lookWords(look, [...(content.drawings ?? []), ...(content.labels ?? [])].length > 0)}
         </p>
       )}
       {!hasDrawing && (
@@ -252,7 +313,11 @@ export function ToothChart(props: ToothChartProps) {
         </>
       )}
       <fieldset className={hasDrawing ? styles.onlyRead : styles.teeth}>
-        <legend>Teeth. Arrow keys go from tooth to tooth, Space selects, the letter of a surface clicks it.</legend>
+        <legend>
+          Teeth. Arrow keys go from tooth to tooth, Space selects, the letter of a surface clicks it.
+          {onLook &&
+            " Shift and an arrow key tilt or turn them all, plus and minus make them larger and smaller, 0 is the normal view."}
+        </legend>
         {numbers.map((tooth) => (
           <button
             key={tooth}
@@ -261,7 +326,11 @@ export function ToothChart(props: ToothChartProps) {
             aria-pressed={shownSelection.includes(tooth)}
             aria-label={[toothName(tooth, content), says.get(tooth)].filter(Boolean).join(": ")}
             tabIndex={tooth === reachable ? 0 : -1}
-            onFocus={() => setFocused(tooth)}
+            onFocus={() => {
+              setFocused(tooth);
+              const place = look.zoom > 1 && drawing.current?.placeOf(tooth);
+              if (place) onLook?.(showing(look, place.ofWhole));
+            }}
             onBlur={() => setFocused(null)}
             onKeyDown={(event) => onKeyDown(event, tooth)}
             onClick={() => {
@@ -377,6 +446,20 @@ function nextTooth(teeth: ArrangedTeeth, tooth: ToothId, key: string): ToothId |
   const row = numberRows(teeth).find((one) => one.includes(tooth));
   if (key === "Home") return row?.[0] ?? null;
   if (key === "End") return row?.at(-1) ?? null;
+  return null;
+}
+
+/** Shift and an arrow key, plus, minus and 0. As with the hand, the jaw of this tooth goes the way of the arrow. */
+function lookOfKey(look: Look, event: KeyboardEvent, isAbove: boolean, at: Point = { x: 0.5, y: 0.5 }): Look | null {
+  if (event.key === "0") return normalLook;
+  if (event.key === "+" || event.key === "=") return zoomedAt(look, at, zoomStep);
+  if (event.key === "-" || event.key === "_") return zoomedAt(look, at, 1 / zoomStep);
+  if (!event.shiftKey) return null;
+  const down = isAbove ? -angleStep : angleStep;
+  if (event.key === "ArrowDown") return withAngles(look, look.tilt + down, look.turn);
+  if (event.key === "ArrowUp") return withAngles(look, look.tilt - down, look.turn);
+  if (event.key === "ArrowRight") return withAngles(look, look.tilt, look.turn + angleStep);
+  if (event.key === "ArrowLeft") return withAngles(look, look.tilt, look.turn - angleStep);
   return null;
 }
 
