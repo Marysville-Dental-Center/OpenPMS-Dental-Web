@@ -37,8 +37,9 @@ export function NoteFile({ view }: { view: Schemas["DocumentView"] }) {
     return (
       <Empty title="The file of this document isn't here yet">
         <p>
-          Its note has only the address where the file lies. If that is on the practice's own server, choose the document
-          once in the Windows app, which fetches the file. Otherwise get the file from there, and import it here.
+          Its note has only the address where the file lies. If that is on the practice's own server, choose the
+          document once in the Windows app, which fetches the file. Otherwise get the file from there, and import it
+          here.
         </p>
       </Empty>
     );

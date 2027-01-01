@@ -1981,7 +1981,9 @@ test("a note with only an address, or one that can't be read, says so", async ()
   instead.set("/api/v1/documents/912012/ConvertNote", { status: 409, code: "no_note_file" });
   start("/patients/912/images?document=912012");
   await screen.findByRole("heading", { name: "The file of this document isn't here yet" });
-  expect(main().textContent).toMatch(/practice's own server, choose .* in the Windows app.* Otherwise .* import it here/);
+  expect(main().textContent).toMatch(
+    /practice's own server, choose .* in the Windows app.* Otherwise .* import it here/,
+  );
   cleanup();
   instead.set("/api/v1/documents/912012/ConvertNote", { status: 422, code: "note_unreadable" });
   start("/patients/912/images?document=912012");

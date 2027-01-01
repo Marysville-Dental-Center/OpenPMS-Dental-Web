@@ -3,6 +3,7 @@
 // (GetGroupRefusal, GetGridColumnsDefault, PlanGridItems, PlanOrder, IsByTeethDefault, GetGroupCategory, GetGroupDate) and FrmMountGroup.xaml.cs
 // (Move). The API makes the mount and decides by itself what an image takes from its slot.
 import type { Schemas } from "../../../api/types";
+import type { Day } from "../../../ui/dates";
 import { roundHalfToEven, type Size } from "../layout";
 
 type Shown = Schemas["DocumentShown"];
@@ -105,8 +106,10 @@ export function categoryFor(images: readonly Shown[], layout: number | null, ope
   return wanted && open.includes(wanted) ? wanted : (open[0] ?? null);
 }
 
-/** The mount stands in the list where its oldest image did. */
+/** The mount stands in the list where its oldest image did. An image without a date has none to give; null when none has one. */
 export const dateFor = (images: readonly Shown[]): string | null =>
   images
     .flatMap(({ Document }) => Document.DateCreated ?? [])
     .sort((one, other) => Date.parse(one) - Date.parse(other))[0] ?? null;
+/** What stands in the field at first. */
+export const dayFor = (images: readonly Shown[], today: Day): Day => dateFor(images)?.slice(0, 10) ?? today;

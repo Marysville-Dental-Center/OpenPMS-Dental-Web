@@ -18,7 +18,7 @@ import { Bar } from "../../ui/Bar";
 import { Button, blockedText } from "../../ui/Button";
 import { fromArgb } from "../../ui/colors";
 import { DateField } from "../../ui/DateField";
-import { shortDate } from "../../ui/dates";
+import { shortDate, useToday } from "../../ui/dates";
 import { Fields, TextField } from "../../ui/Field";
 import { onPicture } from "../../ui/image-viewer/onPicture";
 import { Panel, Section } from "../../ui/Panel";
@@ -31,6 +31,7 @@ import {
   categoryFor,
   columnsFor,
   dateFor,
+  dayFor,
   gridOf,
   isByTeeth,
   moved,
@@ -154,7 +155,8 @@ function Form({
   const [category, setCategory] = useState(() => categoryOf(null));
   const [description, setDescription] = useState("Images");
   const taken = dateFor(views);
-  const [day, setDay] = useState(taken?.slice(0, 10) ?? null);
+  const today = useToday();
+  const [day, setDay] = useState<string | null>(() => dayFor(views, today));
   const [dayFault, setDayFault] = useState<string | null>(null);
   /** What somebody has arranged. Null: as the layout has it by itself. */
   const [arranged, setArranged] = useState<{ order: Order; by: "hand" | "teeth" | "date" } | null>(null);

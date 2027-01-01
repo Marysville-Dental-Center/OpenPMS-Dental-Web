@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import type { Schemas } from "../../../api/types";
-import { categoryFor, columnsFor, dateFor, gridOf, isByTeeth, moved, orderOf, turned } from "./group";
+import { categoryFor, columnsFor, dateFor, dayFor, gridOf, isByTeeth, moved, orderOf, turned } from "./group";
 
 const image = (DocNum: number, ToothNumbers: string, day: string, DocCategory = 102) =>
   ({
@@ -55,4 +55,7 @@ test("category and date are those of the images", () => {
   // Theirs is hidden since.
   expect(categoryFor(images, 102, [101, 103])).toBe(101);
   expect(dateFor(images)).toBe("2026-01-01T10:00:00-07:00");
+  const undated = { ...image(4, "", "", 101), Document: { DocNum: 4, DateCreated: null } };
+  expect(dayFor([undated, ...images], "2027-01-05")).toBe("2026-01-01");
+  expect(dayFor([undated], "2027-01-05")).toBe("2027-01-05");
 });
