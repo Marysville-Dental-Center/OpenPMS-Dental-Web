@@ -17,12 +17,21 @@ import { Contacts } from "../Contacts";
 import styles from "../Crm.module.css";
 import { tabs as contactTabs } from "../contact-lists";
 import { Inbox } from "../Inbox";
+import { PlayerProvider } from "../Player";
 import { Sync } from "../Sync";
 import { ofInbox } from "../use";
 
 const others = { calls: Calls, voicemail: Voicemails, sync: Sync } as const;
 
 export default function Crm() {
+  return (
+    <PlayerProvider>
+      <Pages />
+    </PlayerProvider>
+  );
+}
+
+function Pages() {
   const [{ tab, contact, for: what }, setAddress] = useAddress();
   const router = useRouter();
   const { isKnown, may, missing } = useRights();

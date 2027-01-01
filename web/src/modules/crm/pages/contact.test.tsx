@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The page of one contact.
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { open, serve } from "../testing";
 
@@ -172,4 +172,33 @@ test("without the permission for texts their words stay hidden", async () => {
   expect(screen.getByText(/Texts are hidden/)).toBeTruthy();
   expect(screen.queryByText("Send a text")).toBeNull();
   expect(asked.filter(({ name }) => name.startsWith("GET /comm/texts"))).toEqual([]);
+});
+
+test("a voicemail and a recording are played, and what isn't there says so", async () => {
+  const { asked, own, refuse } = serve([...all, "CallRecordingListen"]);
+  const made = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:sound");
+  const gone = vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
+  open("/crm?contact=83");
+  await history();
+  press("Play", line(/I am looking for a dentist/));
+  const player = await screen.findByRole("region", { name: "Playing" });
+  expect(player.querySelector("audio")?.getAttribute("src")).toBe("blob:sound");
+  expect(asked.at(-1)?.name).toBe("GET /comm/voicemails/51/audio");
+  await expectNoAxeFaults();
+  press("Stop", player);
+  expect(gone).toHaveBeenCalledWith("blob:sound");
+  press("Play", line("Call in"));
+  expect(await screen.findByText("This call has no recording.")).toBeTruthy();
+  own["GET /comm/voicemails/51/audio"] = () => refuse(404, "not_found", "Gone");
+  press("Play", line(/I am looking for a dentist/));
+  expect(await screen.findByText("The phone system no longer has this recording.")).toBeTruthy();
+  expect(made).toHaveBeenCalledTimes(1);
+});
+
+test("listening to calls wants a permission of its own", async () => {
+  serve(all);
+  open("/crm?contact=47");
+  await history();
+  const button = within(line(/Call in, answered by Lena/)).getByRole("button", { name: "Play" });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
 });

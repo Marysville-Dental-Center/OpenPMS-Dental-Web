@@ -33,7 +33,11 @@ export function serve(granted: readonly string[] = ["CommContacts"]) {
   vi.useFakeTimers({ toFake: ["Date"], now });
   const refuse = (status: number, code: string, title: string, more = {}) =>
     say({ type: "about:blank", title, status, code, ...more }, status);
-  const { routes } = makeCrm({ start: now.getTime(), refuse });
+  const { routes } = makeCrm({
+    start: now.getTime(),
+    refuse,
+    sound: () => new Response("sound", { headers: { "Content-Type": "audio/wav" } }),
+  });
   const frame: Record<string, () => unknown> = {
     "GET /app/session": () => ({
       SessionId: "s1",

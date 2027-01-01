@@ -5,8 +5,8 @@ const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;
 
-/** `refuse(status, code, title, more)` gives what is thrown for a refusal. */
-export function makeCrm({ start = Date.now(), refuse }) {
+/** `refuse(status, code, title, more)` gives what is thrown for a refusal, `sound()` what is heard. */
+export function makeCrm({ start = Date.now(), refuse, sound }) {
   const at = (ago) => new Date(start - ago).toISOString();
   const now = () => new Date().toISOString();
   let last = 900;
@@ -526,6 +526,13 @@ export function makeCrm({ start = Date.now(), refuse }) {
       DateTimeRead: now(),
       ServerDateTime: now(),
     }),
+    "GET /comm/calls/{}": ({ nums: [CallNum] }) => {
+      const found = calls.find((one) => one.CallNum === CallNum);
+      if (!found) throw refuse(404, "not_found", "There is no such call");
+      return found;
+    },
+    "GET /comm/calls/{}/recording": () => sound(),
+    "GET /comm/voicemails/{}/audio": () => sound(),
     "GET /comm/calls": ({ given }) =>
       page(
         inDays(calls, "DateTimeStart", given).filter((one) => !given.Direction || one.Direction === given.Direction),

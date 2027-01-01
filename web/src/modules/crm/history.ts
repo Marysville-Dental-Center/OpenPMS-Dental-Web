@@ -40,6 +40,7 @@ export interface Line {
   /** A note can be written on a call or a text. */
   call?: number;
   text?: number;
+  voicemail?: number;
   /** A note of its own. */
   note?: { number: number; author: number };
   pictures: readonly number[];
@@ -211,6 +212,7 @@ function lineOf(entry: Entry, text: Text | undefined, without: Entry | undefined
     remarks: isNote ? [] : (entry.Notes ?? []).map((note) => remarkOf(note, around)),
     ...(Kind === "Call" && Key && { call: Key }),
     ...(Kind === "Text" && Key && { text: Key }),
+    ...(Kind === "Voicemail" && Key && { voicemail: Key }),
     ...(isNote && Key && { note: { number: Key, author: UserNum ?? 0 } }),
     pictures: text?.Media?.map(({ MediaIndex }) => MediaIndex) ?? [],
   };

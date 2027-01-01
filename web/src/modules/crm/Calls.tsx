@@ -6,6 +6,7 @@ import type { Schemas } from "../../api/types";
 import { useAddress } from "../../app/address";
 import { useTimeAt } from "../../app/clock";
 import { useApi } from "../../app/data";
+import { useRights } from "../../app/rights";
 import { Button } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
 import { addDays } from "../../ui/dates";
@@ -14,6 +15,7 @@ import { Grid } from "../../ui/grid/Grid";
 import { MenuButton } from "../../ui/Menu";
 import { Loading } from "../../ui/States";
 import styles from "./Crm.module.css";
+import { usePlayer } from "./Player";
 import { Trouble, useOpenContact } from "./parts";
 import { ofCalls, useAround } from "./use";
 import { type Around, directionText, durationText, momentText, oneLine, outcomeText, phoneText } from "./words";
@@ -137,6 +139,8 @@ export function Calls() {
   const data = answer.data?.data;
   const around = useAround(data?.ServerDateTime);
   const open = useOpenContact();
+  const play = usePlayer();
+  const { missing } = useRights();
   return (
     <>
       <Days days={days} onRefresh={() => void answer.refetch()}>
@@ -162,7 +166,19 @@ export function Calls() {
             columns={callColumns(around)}
             rowKey={({ CallNum }) => CallNum}
             onOpen={({ ContactNum }) => ContactNum && open(ContactNum)}
-            menu={([one]) => (one ? [openEntry(one.ContactNum, open)] : [])}
+            menu={([one]) =>
+              one
+                ? [
+                    openEntry(one.ContactNum, open),
+                    {
+                      text: "Play",
+                      ...(!one.HasRecording && { why: "This call has no recording." }),
+                      ...missing("CallRecordingListen"),
+                      onSelect: () => play({ call: one.CallNum }, `Call ${momentText(one.DateTimeStart, around)}`),
+                    },
+                  ]
+                : []
+            }
             empty="No calls in these days."
           />
         </div>
@@ -214,6 +230,7 @@ export function Voicemails() {
   const data = answer.data?.data;
   const around = useAround(data?.ServerDateTime);
   const open = useOpenContact();
+  const play = usePlayer();
   return (
     <>
       <Days days={days} onRefresh={() => void answer.refetch()} />
@@ -229,7 +246,19 @@ export function Voicemails() {
             columns={voicemailColumns(around, currentSession()?.User.UserNum)}
             rowKey={({ VoicemailNum }) => VoicemailNum}
             onOpen={({ ContactNum }) => ContactNum && open(ContactNum)}
-            menu={([one]) => (one ? [openEntry(one.ContactNum, open)] : [])}
+            menu={([one]) =>
+              one
+                ? [
+                    openEntry(one.ContactNum, open),
+                    {
+                      text: "Play",
+                      ...(one.IsAvailable === false && { why: "The phone system no longer has this recording." }),
+                      onSelect: () =>
+                        play({ voicemail: one.VoicemailNum }, `Voicemail ${momentText(one.DateTimeLeft, around)}`),
+                    },
+                  ]
+                : []
+            }
             empty="No voicemails in these days."
           />
         </div>

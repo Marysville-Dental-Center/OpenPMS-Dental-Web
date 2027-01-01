@@ -1047,6 +1047,7 @@ export interface Operations {
   getClearinghouseDelivery: { Path: { DeliveryNum: number }; Answer: Schemas["ClearinghouseDelivery"] };
   getClearinghouseIntervention: { Path: { InterventionNum: number }; Answer: Schemas["ClearinghouseIntervention"] };
   getClearinghouseMailingDocument: { Path: { MailingNum: number }; Query?: { Part?: "Packet" | "ClaimForm" | "Attachments" | "Label" }; Answer: Blob };
+  getCommCall: { Path: { CallNum: number }; Answer: Schemas["CommCall"] };
   getCommCallRecording: { Path: { CallNum: number }; Answer: Blob };
   getCommContact: { Path: { ContactNum: number }; Answer: Schemas["CommContact"] };
   getCommNote: { Path: { NoteNum: number }; Answer: Schemas["CommNote"] };
@@ -1541,6 +1542,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getClearinghouseDelivery: ["GET", "/clearinghouse/deliveries/{DeliveryNum}"],
   getClearinghouseIntervention: ["GET", "/clearinghouse/interventions/{InterventionNum}"],
   getClearinghouseMailingDocument: ["GET", "/clearinghouse/mailings/{MailingNum}/document"],
+  getCommCall: ["GET", "/comm/calls/{CallNum}"],
   getCommCallRecording: ["GET", "/comm/calls/{CallNum}/recording"],
   getCommContact: ["GET", "/comm/contacts/{ContactNum}"],
   getCommNote: ["GET", "/comm/notes/{NoteNum}"],

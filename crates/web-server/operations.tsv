@@ -163,6 +163,7 @@ GET	/claims/ToSend	getClaimsToSend	read
 GET	/clearinghouse/deliveries/{DeliveryNum}	getClearinghouseDelivery	read
 GET	/clearinghouse/interventions/{InterventionNum}	getClearinghouseIntervention	read
 GET	/clearinghouse/mailings/{MailingNum}/document	getClearinghouseMailingDocument	read
+GET	/comm/calls/{CallNum}	getCommCall	read
 GET	/comm/calls/{CallNum}/recording	getCommCallRecording	read
 GET	/comm/contacts/{ContactNum}	getCommContact	read
 GET	/comm/notes/{NoteNum}	getCommNote	read

@@ -163,6 +163,7 @@ getClaimsToSend
 getClearinghouseDelivery
 getClearinghouseIntervention
 getClearinghouseMailingDocument
+getCommCall
 getCommCallRecording
 getCommContact
 getCommNote

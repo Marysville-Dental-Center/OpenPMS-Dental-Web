@@ -12,6 +12,7 @@ import { Tile } from "../../ui/Mark";
 import { Loading } from "../../ui/States";
 import styles from "./Contact.module.css";
 import { callWithoutNote, type Line, linesOf } from "./history";
+import { PlayButton } from "./Player";
 import { Trouble, wordsFor } from "./parts";
 import { historyPage, useHistory, useReread, useTexts } from "./use-contact";
 import { type Around, type Contact, clockText } from "./words";
@@ -160,6 +161,12 @@ export function HistoryCard({
                   )}
                 </div>
                 <span className={styles.actions}>
+                  {line.voicemail !== undefined && (
+                    <PlayButton sound={{ voicemail: line.voicemail }} name={`${line.title}, ${line.when}`} />
+                  )}
+                  {line.call !== undefined && (
+                    <PlayButton sound={{ call: line.call }} name={`${line.title}, ${line.when}`} />
+                  )}
                   {line.pictures.length > 0 && line.text && (
                     <Button kind="subtle" onPress={() => line.text && onPictures(line.text, line.pictures)}>
                       {line.pictures.length === 1 ? "Picture" : "Pictures"}

@@ -4,4 +4,5 @@ export type Route = (asked: { nums: number[]; given: Record<string, unknown>; us
 export function makeCrm(how: {
   start?: number;
   refuse: (status: number, code: string, title: string, more?: object) => unknown;
+  sound: () => unknown;
 }): { routes: Readonly<Record<string, Route>> };
