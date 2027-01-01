@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.people {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people li {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--gridline);
+  overflow-wrap: anywhere;
+}
+
+.about {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
