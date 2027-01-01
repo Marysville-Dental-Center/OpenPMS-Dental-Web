@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, expect, test, vi } from "vitest";
-import { ApiError, addressOf, api, ask, currentSession, type Session, setSession, signInWithWindows } from "./client";
+import {
+  ApiError,
+  addressOf,
+  api,
+  ask,
+  currentSession,
+  readPicture,
+  type Session,
+  setSession,
+  signInWithWindows,
+} from "./client";
 import { makesOld, openLive } from "./live";
 
 const SESSION: Session = {
@@ -86,6 +96,38 @@ test("an error has its code, and the end of the session is known everywhere", as
 test("an answer that is no problem of ours is still an error", async () => {
   answers(new Response("<html>", { status: 502 }));
   expect(await api("getAuthMe").catch((e) => [e.status, e.code])).toEqual([502, "no_problem"]);
+});
+
+test("only what the web server itself wants to be sent again is sent again", async () => {
+  vi.useFakeTimers();
+  setSession(SESSION);
+  const refused = (status: number, code: string, after?: string) =>
+    Response.json(
+      { type: "about:blank", title: "", status, code },
+      { status, headers: after ? { "Retry-After": after } : {} },
+    );
+  const fetch = vi.fn<typeof globalThis.fetch>();
+  vi.stubGlobal("fetch", fetch);
+
+  fetch.mockResolvedValueOnce(refused(503, "busy", "2")).mockResolvedValueOnce(new Response("OPX1"));
+  const picture = readPicture(7, { SheetNum: 4 });
+  await vi.advanceTimersByTimeAsync(1900);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(new TextDecoder().decode((await picture).data)).toBe("OPX1");
+  expect(fetch.mock.calls[1]?.[0]).toBe("/app/images/7/Full?SheetNum=4");
+
+  fetch.mockReset().mockImplementation(async () => refused(503, "send_again", "1"));
+  const file = expect(api("uploadDocumentFile", { Body: new FormData() })).rejects.toMatchObject({
+    code: "send_again",
+  });
+  await vi.advanceTimersByTimeAsync(10_000);
+  await file;
+  expect(fetch).toHaveBeenCalledTimes(2);
+
+  fetch.mockReset().mockImplementation(async () => refused(502, "save_in_doubt"));
+  await expect(api("arriveAppointment", { Path: { AptNum: 7 } } as never)).rejects.toMatchObject({ after: null });
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 test("an event makes old what it touches, and in doubt everything", () => {

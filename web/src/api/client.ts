@@ -32,6 +32,8 @@ export class ApiError extends Error {
   override readonly name = "ApiError";
   /** The server's number of the request, for support. */
   readonly request: string | null;
+  /** After so many seconds it is worth another try; null: the server doesn't say. */
+  readonly after: number | null;
 
   constructor(
     readonly problem: Schemas["Problem"] & {
@@ -42,9 +44,11 @@ export class ApiError extends Error {
       Users?: { UserNum: number; UserName: string }[];
     },
     request: string | null,
+    after: number | null = null,
   ) {
     super(problem.detail ?? problem.title);
     this.request = request;
+    this.after = after;
   }
 
   get status(): number {
@@ -106,7 +110,33 @@ export function setSession(now: Session | null): void {
 /** The codes after which nobody is signed in here any more. */
 const ENDED = new Set(["not_signed_in", "session_ended", "another_user"]);
 
-async function send(method: string, address: string, body: unknown, options: Options, csrf: string | undefined) {
+/** So often a picture is asked for again while the server has no place for it. */
+const PATIENT = 5;
+
+/**
+ * Two refusals of the web server say that nothing was done and that the same request will do: `send_again`, when a file came with a token that was too old, and
+ * `busy`, when too many pictures are under way. Nothing else is ever sent twice here.
+ */
+async function send(
+  method: string,
+  address: string,
+  body: unknown,
+  options: Options,
+  csrf: string | undefined,
+): Promise<Response> {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await once(method, address, body, options, csrf);
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : undefined;
+      if (!(code === "send_again" && tries === 1) && !(code === "busy" && tries <= PATIENT)) throw error;
+      await new Promise((go) => setTimeout(go, ((error as ApiError).after ?? 1) * 1000));
+      options.signal?.throwIfAborted();
+    }
+  }
+}
+
+async function once(method: string, address: string, body: unknown, options: Options, csrf: string | undefined) {
   const headers = new Headers({ Accept: "application/json" });
   const asked = session;
   if (asked) headers.set("Openpms-Session", asked.SessionId);
@@ -139,6 +169,7 @@ async function send(method: string, address: string, body: unknown, options: Opt
           code: "no_problem",
         },
     number,
+    Number(answer.headers.get("Retry-After")) || null,
   );
   // Only if nobody has signed in since this request went out.
   if (ENDED.has(error.code) && session === asked) setSession(null);
@@ -191,6 +222,19 @@ export async function signOut(): Promise<void> {
 
 /** Somebody typed, clicked or touched. The caller sends it at most once a minute. */
 export const stillActive = (): Promise<void> => own("POST", "active", undefined, session?.CsrfToken);
+
+/** Why somebody may see an image that isn't the chart's own, as `getDocumentFile` describes it. */
+export type ImageReason = Omit<NonNullable<Operations["getDocumentFile"]["Query"]>, "Attachment">;
+
+/** Every point of an image, in the form that the image viewer reads (docs/web-server.md, "Pictures"). `not_gray`: show the file itself. */
+export async function readPicture(DocNum: number, reason: ImageReason = {}, options: Options = {}) {
+  const given = Object.entries(reason).filter(([, value]) => value !== undefined);
+  const query = new URLSearchParams(given.map(([name, value]) => [name, String(value)]));
+  const address = `/app/images/${DocNum}/Full${given.length ? `?${query}` : ""}`;
+  const answer = await send("GET", address, undefined, options, undefined);
+  const notModified = answer.status === 304;
+  return { data: notModified ? undefined : await answer.arrayBuffer(), etag: answer.headers.get("ETag"), notModified };
+}
 
 /** The address of an operation with its numbers and filters. */
 export function addressOf<Name extends keyof Operations>(name: Name, inputs?: Inputs<Name>): string {
