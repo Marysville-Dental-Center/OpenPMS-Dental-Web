@@ -40,6 +40,8 @@ export interface People {
   hasClinics: boolean;
   /** Those to choose from: all that aren't hidden, or their own ones for a user who is kept to some. */
   clinics: readonly { value: number; text: string }[];
+  /** The box for the clinic: `0` is all of them together. */
+  toChoose: readonly { value: number; text: string }[];
   /** Who is kept to some clinics can't choose all of them, or the practice as a whole. */
   hasAllClinics: boolean;
   /** The one that was asked for, or the first of their own where it isn't theirs. */
@@ -59,6 +61,26 @@ export function employeeWorksIn(
     const own = lists.UserClinics.filter((one) => one.UserNum === UserNum);
     return own.length === 0 || own.some((one) => one.ClinicNum === ClinicNum);
   });
+}
+
+/**
+ * Whose calendar it is, when it is that of one person: a provider, an employee, or one who is both by first and last name. The day then begins
+ * with what is theirs, by the provider's name first (FormSchedule.gridMain_CellDoubleClick).
+ */
+export function oneOf(
+  { ProvNums, EmployeeNums }: { ProvNums: readonly number[]; EmployeeNums: readonly number[] },
+  { lists, names }: Pick<People, "names"> & { lists: Lists<"Providers" | "Employees"> },
+): string | undefined {
+  const [ProvNum, ...providers] = ProvNums;
+  const [EmployeeNum, ...employees] = EmployeeNums;
+  if (providers.length + employees.length > 0) return undefined;
+  if (!ProvNum) return EmployeeNum ? names.employee(EmployeeNum).name : undefined;
+  if (EmployeeNum) {
+    const provider = lists.Providers.find((one) => one.ProvNum === ProvNum);
+    const employee = lists.Employees.find((one) => one.EmployeeNum === EmployeeNum);
+    if (provider?.FName !== employee?.FName || provider?.LName !== employee?.LName) return undefined;
+  }
+  return names.provider(ProvNum).name;
 }
 
 /** `me`: who is signed in. */
@@ -110,6 +132,7 @@ export function peopleOf(lists: Practice, me?: number): People {
     names,
     hasClinics,
     clinics,
+    toChoose: [...(hasAllClinics ? [{ value: 0, text: "All" }] : []), ...clinics],
     hasAllClinics,
     clinicFor: (ClinicNum = 0) => {
       if (!hasClinics) return 0;

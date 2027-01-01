@@ -34,7 +34,7 @@ Opened by a double click on a day, or from the book's side column. One clinic mu
 | Holiday | One a day, for the practice or for a clinic, never both | `FormScheduleDayEdit:553–571`, `FormScheduleEdit:155–168` |
 | Delete | The rows selected; with none selected, all of the day, after a question | `FormScheduleDayEdit:598–641` |
 | Search | By any word in the rows | `FormScheduleDayEdit:276–287` |
-| Day before, day after | Saves this one first | `FormScheduleDayEdit:574–595` |
+| Day before, day after, another clinic | Saves this one first; what one looks for stays | `FormScheduleDayEdit:574–595` |
 | Save | The whole day at once. If it is refused, the window keeps what it shows | `FormScheduleDayEdit:645–679` |
 
 ## A week, and repeating
@@ -63,7 +63,7 @@ Right: `Schedules` to change anything.
 
 ## The page
 
-A month at first, or 3, 6 or 12. The first and the last week are whole, and the days of the neighbor months are paler. Each day has who works from when to when, a provider with their color, the notes and the
+A month at first, or 3, 6 or 12. Who can't change the hours has the month from this week's Sunday on, until they go to another day. The first and the last week are whole, and the days of the neighbor months are paler. Each day has who works from when to when, a provider with their color, the notes and the
 holiday. Today says so by its word.
 
 | Old | New |
@@ -76,7 +76,9 @@ holiday. Today says so by its word.
 | Show Clinic Schedules | **Only this clinic's operatories**, when a clinic is chosen. Copy and Clear are off then, as in the window |
 | Copy Day, Copy Week, Paste, Repeat, Replace, Warn | One panel **Copy hours**: what, where to, how often, for whom |
 | Clear Week | **Clear hours** behind "…", for a week at first, or for any time up to 1,100 days |
-| Double click | One click, or Enter |
+| Double click | One click, or Enter. With one provider or one employee chosen, or one of each with the same first and last name, the day begins with what is theirs |
+| The box for the clinic in Edit Day | The same. A day that was changed is saved first |
+| OK + Goto Schedules | **Go to Schedules**, where the day was opened from elsewhere: it saves, and opens the month of that day |
 
 **One day.** The whole day is one save, with its version. When somebody else has changed it meanwhile, theirs is taken over beside one's own, block by block, and nothing of theirs is deleted. After a save
 the numbers of what was new are known, so a second save makes nothing twice. The calendar and the appointment book read the day again at once.

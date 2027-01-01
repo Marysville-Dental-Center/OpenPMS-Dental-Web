@@ -10,7 +10,7 @@ import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { PageHead } from "../../ui/Card";
 import { DateField } from "../../ui/DateField";
-import { addMonths, type Day, monthName, useToday } from "../../ui/dates";
+import { addMonths, type Day, monthName, shortDate, useToday } from "../../ui/dates";
 import { CheckField, ChoiceField } from "../../ui/Field";
 import { MenuButton } from "../../ui/Menu";
 import { PickManyField } from "../../ui/PickField";
@@ -19,11 +19,11 @@ import { Calendar } from "./Calendar";
 import { ClearPanel } from "./ClearPanel";
 import { CopyPanel } from "./CopyPanel";
 import { DayPanel, Trouble } from "./DayPanel";
-import { monthsFrom, type View, views, weeksOf } from "./days";
+import { monthsAhead, monthsFrom, type View, views, weeksOf } from "./days";
 import type { Scope } from "./effect";
 import { monthOnPaper } from "./month";
 import { PrintMonth } from "./PrintMonth";
-import { type People, usePeople } from "./people";
+import { oneOf, type People, usePeople } from "./people";
 import styles from "./Schedules.module.css";
 import { choicesOf } from "./ScopeFields";
 
@@ -86,7 +86,9 @@ function Schedules({ people }: { people: People }) {
     hasClinics,
     ClinicNum,
   ]);
-  const { from, to } = monthsFrom(start, length);
+  // Until somebody goes to a day, who only reads has the weeks from this one on.
+  const isAhead = isKnown && Boolean(blocked.needs || blocked.why) && !dayIn(address.date);
+  const { from, to } = isAhead ? monthsAhead(today, length) : monthsFrom(start, length);
   const weeks = useMemo(() => weeksOf(from, to, view), [from, to, view]);
   const isEmpty = scope.ProvNums.length + scope.EmployeeNums.length === 0;
   const answer = useApi(
@@ -113,12 +115,7 @@ function Schedules({ people }: { people: People }) {
     close();
   };
   /** Of one person alone the day shows that one, as the window does. */
-  const only = scope.ProvNums.length + scope.EmployeeNums.length === 1;
-  const looksFor = only
-    ? scope.ProvNums[0]
-      ? people.names.provider(scope.ProvNums[0]).name
-      : people.names.employee(scope.EmployeeNums[0] ?? 0).name
-    : undefined;
+  const looksFor = oneOf(scope, people);
   const openDay = async (day: Day) => {
     const isOpen = await open(
       <DayPanel day={day} ClinicNum={ClinicNum} looksFor={looksFor} onDay={setDay} onClose={closeDay} />,
@@ -133,7 +130,11 @@ function Schedules({ people }: { people: People }) {
   const shared = { people, view, day: proposed, scope };
   const notHere = inClinicOnly ? { why: "Schedules cannot be edited in clinic view mode." } : blocked;
   const go = (date: Day) => setAddress({ date });
-  const name = length === 1 ? monthName(from) : `${monthName(from)} – ${monthName(to)}`;
+  const name = isAhead
+    ? `${shortDate(from)} to ${shortDate(to)}`
+    : length === 1
+      ? monthName(from)
+      : `${monthName(from)} – ${monthName(to)}`;
   return (
     <div className={styles.page}>
       <PageHead
@@ -207,7 +208,7 @@ function Schedules({ people }: { people: People }) {
           <ChoiceField
             label="Clinic"
             value={ClinicNum}
-            choices={[...(people.hasAllClinics ? [{ value: 0, text: "All" }] : []), ...people.clinics]}
+            choices={people.toChoose}
             onChange={(next) =>
               setAddress({
                 clinic: next ? String(next) : undefined,

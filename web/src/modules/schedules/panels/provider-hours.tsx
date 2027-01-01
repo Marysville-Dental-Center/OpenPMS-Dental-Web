@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The hours, notes and the holiday of one day, from anywhere: the appointment book opens it beside itself.
+import { useRouter } from "@tanstack/react-router";
 import type { PanelProps } from "../../../app/panels";
 import type { Day } from "../../../ui/dates";
 import { DayPanel } from "../DayPanel";
@@ -12,5 +13,10 @@ declare module "../../../app/panels" {
 }
 
 export default function ProviderHours({ inputs: { day, ClinicNum = 0 }, onClose }: PanelProps<"provider-hours">) {
-  return <DayPanel day={day} ClinicNum={ClinicNum} onClose={onClose} />;
+  const router = useRouter();
+  const toSchedules = (date: Day, clinic: number) => {
+    onClose();
+    router.history.push(`/appointments/schedules?date=${date}${clinic ? `&clinic=${clinic}` : ""}`);
+  };
+  return <DayPanel day={day} ClinicNum={ClinicNum} onSchedules={toSchedules} onClose={onClose} />;
 }

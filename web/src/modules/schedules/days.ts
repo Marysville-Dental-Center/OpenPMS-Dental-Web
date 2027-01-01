@@ -40,6 +40,12 @@ export function monthsFrom(day: Day, count: number): { from: Day; to: Day } {
   return { from, to: addDays(addMonths(from, count), -1) };
 }
 
+/** What somebody sees at first who can't change the hours: as many months from this week's Sunday on, so that at the end of a month there is more to come. */
+export function monthsAhead(today: Day, count: number): { from: Day; to: Day } {
+  const from = sundayOf(today);
+  return { from, to: addDays(addMonths(from, count), -1) };
+}
+
 /** The week as the API wants it: Monday to Friday, else from Sunday on. Of a weekend these are the Sunday and the Saturday after it. */
 export function weekAt(day: Day, view: View): { from: Day; to: Day } {
   const sunday = sundayOf(day);

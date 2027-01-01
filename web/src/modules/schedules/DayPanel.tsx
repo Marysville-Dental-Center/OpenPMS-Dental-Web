@@ -14,7 +14,7 @@ import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { useAsk } from "../../ui/Dialog";
 import { addDays, type Day, longDate } from "../../ui/dates";
-import { TextField } from "../../ui/Field";
+import { ChoiceField, TextField } from "../../ui/Field";
 import { Mark } from "../../ui/Mark";
 import { Panel } from "../../ui/Panel";
 import { PickManyField } from "../../ui/PickField";
@@ -44,12 +44,17 @@ interface DayProps {
   looksFor?: string | undefined;
   /** The day before or after was opened. */
   onDay?: ((day: Day) => void) | undefined;
+  /** Where the day is opened from elsewhere: on to the calendar, when the day is saved. */
+  onSchedules?: ((day: Day, ClinicNum: number) => void) | undefined;
   onClose: () => void;
 }
 
 export function DayPanel({ day: first, ...props }: DayProps) {
   const { people, error, refetch } = usePeople();
   const [day, setDay] = useState(first);
+  const [ClinicNum, setClinicNum] = useState(props.ClinicNum);
+  // What is looked for stays from day to day.
+  const [typed, setTyped] = useState(props.looksFor ?? "");
   const go = (next: Day) => {
     setDay(next);
     props.onDay?.(next);
@@ -57,9 +62,12 @@ export function DayPanel({ day: first, ...props }: DayProps) {
   if (people)
     return (
       <Loaded
-        key={`${day} ${props.ClinicNum}`}
+        key={`${day} ${ClinicNum}`}
         {...props}
-        ClinicNum={people.clinicFor(props.ClinicNum)}
+        ClinicNum={people.clinicFor(ClinicNum)}
+        typed={typed}
+        onTyped={setTyped}
+        onClinic={setClinicNum}
         day={day}
         people={people}
         onGo={go}
@@ -81,7 +89,13 @@ export function Trouble({ error, onRetry }: { error: unknown; onRetry: () => voi
   );
 }
 
-type LoadedProps = Omit<DayProps, "onDay"> & { people: People; onGo: (day: Day) => void };
+type LoadedProps = Omit<DayProps, "onDay" | "looksFor"> & {
+  people: People;
+  typed: string;
+  onTyped: (typed: string) => void;
+  onGo: (day: Day) => void;
+  onClinic: (ClinicNum: number) => void;
+};
 
 function Loaded(props: LoadedProps) {
   const { day, ClinicNum, people, onGo, onClose } = props;
@@ -126,7 +140,8 @@ interface EditProps extends LoadedProps {
   stored: Stored<DayBlocks>;
 }
 
-function Edit({ day, ClinicNum, looksFor = "", people, inputs, stored, onGo, onClose }: EditProps) {
+function Edit(props: EditProps) {
+  const { day, ClinicNum, people, inputs, stored, typed, onTyped, onGo, onClinic, onSchedules, onClose } = props;
   const memory = useQueryClient();
   const { missing } = useRights();
   const blocked = missing("Schedules");
@@ -136,7 +151,6 @@ function Edit({ day, ClinicNum, looksFor = "", people, inputs, stored, onGo, onC
   const ask = useAsk();
   const tell = useTell();
   const count = useRef(0);
-  const [typed, setTyped] = useState(looksFor);
   const { names } = people;
 
   const form = useForm<DayBlocks>({
@@ -200,7 +214,7 @@ function Edit({ day, ClinicNum, looksFor = "", people, inputs, stored, onGo, onC
       return [`new${count.current}`, one] as const;
     });
     // What was just added is seen, whatever was looked for.
-    setTyped("");
+    onTyped("");
     form.set(Object.fromEntries(next));
   };
   const removeShown = async () => {
@@ -212,13 +226,13 @@ function Edit({ day, ClinicNum, looksFor = "", people, inputs, stored, onGo, onC
     });
     if (isSure) form.set(Object.fromEntries(rows.map(([key]) => [key, null])));
   };
-  const go = async (next: Day) => {
-    if (!form.isUnsaved || (await form.save())) onGo(next);
+  /** What was changed is saved first. If that is refused, the day stays. */
+  const afterSave = async (next: () => void) => {
+    if (!form.isUnsaved || (await form.save())) next();
   };
   return (
     <Panel
       title={longDate(day)}
-      about={people.hasClinics ? names.clinic(ClinicNum) || "All clinics" : undefined}
       message={form.trouble && <Bar kind="danger">{form.trouble}</Bar>}
       // It stays, as one goes on to the next day from here. A second save makes nothing twice.
       {...(mayEdit && {
@@ -228,10 +242,15 @@ function Edit({ day, ClinicNum, looksFor = "", people, inputs, stored, onGo, onC
       })}
       buttons={
         <>
-          <Days day={day} busy={form.isSaving} onGo={(next) => void go(next)} />
+          <Days day={day} busy={form.isSaving} onGo={(next) => void afterSave(() => onGo(next))} />
           {mayEdit && rows.length > 0 && (
             <Button kind="danger" onPress={() => void removeShown()}>
               {rows.length === all.length ? "Delete all" : "Delete these"}
+            </Button>
+          )}
+          {onSchedules && (
+            <Button busy={form.isSaving} onPress={() => void afterSave(() => onSchedules(day, ClinicNum))}>
+              Go to Schedules
             </Button>
           )}
         </>
@@ -242,13 +261,21 @@ function Edit({ day, ClinicNum, looksFor = "", people, inputs, stored, onGo, onC
         {!mayEdit && (
           <Locked why={`Only to read. ${blocked.why ?? `To change it you need the permission "${blocked.needs}".`}`} />
         )}
-        {all.length > 0 && (
+        {people.hasClinics && (
+          <ChoiceField
+            label="Clinic"
+            value={ClinicNum}
+            choices={people.toChoose}
+            onChange={(next) => void afterSave(() => onClinic(next))}
+          />
+        )}
+        {(all.length > 0 || typed) && (
           <TextField
             label="Search"
             type="search"
             placeholder="A name, a time, a note"
             value={typed}
-            onChange={setTyped}
+            onChange={onTyped}
           />
         )}
         {rows.length === 0 ? (

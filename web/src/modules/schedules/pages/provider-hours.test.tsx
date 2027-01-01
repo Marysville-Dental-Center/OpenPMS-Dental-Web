@@ -211,10 +211,13 @@ test("somebody else was faster: theirs stays beside mine, and nothing of theirs 
   expect(notes).toEqual(["Mine", 9001]);
 });
 
-test("without the permission it is the same calendar to read, and the day too", async () => {
-  open("/appointments/schedules", { has: ["AppointmentsModule"] });
+test("without the permission it is the same calendar to read, from this week on, and the day too", async () => {
+  const { of } = open("/appointments/schedules", { has: ["AppointmentsModule"] });
   await screen.findByText(/Only to read\. To change hours you need the permission "Schedules - Practice and Provider"/);
   expect(screen.getByRole("button", { name: "Copy" }).getAttribute("aria-disabled")).toBe("true");
+  // From the Sunday of this week, a month.
+  await screen.findByText("01/10/2027 to 02/09/2027");
+  expect(of(month).at(-1)?.query).toMatchObject({ DateFrom: "2027-01-11", DateTo: "2027-02-12" });
   fireEvent.click(await cell(/January 12, 2027/));
   const day = await dayPanel("Tuesday, January 12, 2027");
   expect((await day.findByLabelText<HTMLInputElement>("Start of EXAM")).readOnly).toBe(true);
@@ -331,7 +334,11 @@ test("who is kept to one clinic has that one, also when the address names anothe
   expect(of(month).map(({ query }) => query.ClinicNum)).toEqual(["4"]);
   fireEvent.click(await cell(/January 12, 2027/));
   const day = await dayPanel("Tuesday, January 12, 2027");
-  expect(day.getByText("SOUTH")).toBeTruthy();
+  expect(
+    within(day.getByLabelText("Clinic"))
+      .getAllByRole("option")
+      .map((one) => one.textContent),
+  ).toEqual(["SOUTH"]);
   expect(of("GET /schedules/Day")[0]?.query.ClinicNum).toBe("4");
 });
 
@@ -343,6 +350,40 @@ test("everybody else can choose all clinics", async () => {
   await cell(/January 12, 2027/);
   expect(options("Clinic")).toEqual(["All", "NORTH", "SOUTH"]);
   expect(of(month)[0]?.query.ClinicNum).toBe("3");
+});
+
+test("another clinic in the box of the day: this one is saved first, and what one looks for stays", async () => {
+  const { of } = open("/appointments/schedules", {
+    prefs: { EasyNoClinics: "0" },
+    rows: { Clinics: clinics.Clinics, ProviderClinicLinks: [] },
+  });
+  fireEvent.click(await cell(/January 12, 2027/));
+  const day = await dayPanel("Tuesday, January 12, 2027");
+  type(await day.findByLabelText("Stop of EXAM"), "6p");
+  fireEvent.change(day.getByLabelText("Search"), { target: { value: "must" } });
+  const box = day.getByLabelText<HTMLSelectElement>("Clinic");
+  const south = within(box).getByRole<HTMLOptionElement>("option", { name: "SOUTH" });
+  fireEvent.change(box, { target: { value: south.value } });
+  await waitFor(() => expect(of("GET /schedules/Day").at(-1)?.query.ClinicNum).toBe("4"));
+  expect(of("POST /schedules/SaveDay").map(({ body }) => body.ClinicNum)).toEqual([0]);
+  expect((await screen.findByLabelText<HTMLInputElement>("Search")).value).toBe("must");
+});
+
+test("one person who is a provider and an employee: the day begins with what is theirs", async () => {
+  const rows = {
+    Providers: [
+      { ProvNum: 1, Abbr: "EXAM", FName: "Fran", LName: "Dummy", ProvColor: 0, ItemOrder: 1, IsHidden: false },
+      { ProvNum: 2, Abbr: "SAMP", FName: "Max", LName: "Sample", ProvColor: 0, ItemOrder: 2, IsHidden: false },
+    ],
+  };
+  const looksFor = async (who: string) => {
+    open(`/appointments/schedules?${who}`, { rows });
+    fireEvent.click(await cell(/January 12, 2027/));
+    return (await dayPanel("Tuesday, January 12, 2027")).getByLabelText<HTMLInputElement>("Search").value;
+  };
+  expect(await looksFor("providers=1&employees=11")).toBe("EXAM");
+  expect(await looksFor("providers=2&employees=11")).toBe("");
+  expect(await looksFor("providers=&employees=12")).toBe("Bo");
 });
 
 test("the month on paper: a row for each week, a cell for each day with all that stands in it, and the audit trail first", async () => {
