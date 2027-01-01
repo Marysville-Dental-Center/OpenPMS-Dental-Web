@@ -2,6 +2,7 @@
 // Who can have hours, by the lists of the practice: providers and employees of a clinic, and what they are called.
 import { useMemo } from "react";
 import { currentSession } from "../../api/client";
+import { clinicsOf } from "../../app/clinics";
 import { isPrefOn, type Lists, useLists } from "../../app/lists";
 import { worksIn } from "../../app/providers";
 import { fromArgb } from "../../ui/colors";
@@ -99,10 +100,11 @@ export function peopleOf(lists: Practice, me?: number): People {
   const byPlace = (kind: "p" | "e") => (one: Person, other: Person) =>
     (places.get(`${kind}${one.num}`) ?? last) - (places.get(`${kind}${other.num}`) ?? last);
   const hasAllClinics = !lists.Userods.some((one) => one.UserNum === me && one.ClinicIsRestricted);
-  const own = new Set(lists.UserClinics.filter((one) => one.UserNum === me).map((one) => one.ClinicNum));
-  const clinics = lists.Clinics.filter((one) => !one.IsHidden && (hasAllClinics || own.has(one.ClinicNum)))
-    .sort((one, other) => one.ItemOrder - other.ItemOrder)
-    .map(({ ClinicNum, Abbr }) => ({ value: ClinicNum, text: Abbr }));
+  const ClinicNums = lists.UserClinics.filter((one) => one.UserNum === me).map((one) => one.ClinicNum ?? 0);
+  const clinics = clinicsOf(lists, { IsRestricted: !hasAllClinics, ClinicNums }).shown.map(({ ClinicNum, Abbr }) => ({
+    value: ClinicNum,
+    text: Abbr,
+  }));
   return {
     lists,
     names,

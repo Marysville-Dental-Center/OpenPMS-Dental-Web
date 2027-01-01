@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The practice's own lists, as far as the Chart needs them: the answer has numbers, and the names, colors and settings are here.
 import { useMemo } from "react";
+import { clinicsOf } from "../../app/clinics";
 import { defsOf, type ListName, type ListRows, prefOf, type Lists as Raw, useLists as useRows } from "../../app/lists";
 
 export type Def = ListRows["Defs"];
@@ -75,13 +76,11 @@ export function readLists(rows: Given) {
     )[0],
     form: (number: number | null | undefined) => at(forms, number),
     providers: inOrder(rows.Providers).filter((one) => !one.IsHidden),
-    clinics: inOrder(rows.Clinics).filter((one) => !one.IsHidden),
     /** Those that somebody can choose: all, or their own ones for a user who is kept to some. */
     clinicsFor: (UserNum: number) => {
-      const all = inOrder(rows.Clinics).filter((one) => !one.IsHidden);
-      if (!users.get(UserNum)?.ClinicIsRestricted) return all;
-      const own = new Set(rows.UserClinics.filter((one) => one.UserNum === UserNum).map((one) => one.ClinicNum));
-      return all.filter((one) => own.has(one.ClinicNum));
+      const IsRestricted = users.get(UserNum)?.ClinicIsRestricted ?? false;
+      const ClinicNums = rows.UserClinics.filter((one) => one.UserNum === UserNum).map((one) => one.ClinicNum ?? 0);
+      return clinicsOf(rows, { IsRestricted, ClinicNums }).shown;
     },
     user: (number: number | null | undefined) => at(users, number),
     clinic: (number: number | null | undefined) => at(clinics, number),

@@ -137,6 +137,7 @@ export const clinics = (
   now: number,
   mayChoose: (ClinicNum: number) => boolean,
 ): readonly Choice<number>[] =>
+  // every clinic: `mayChoose` leaves out those that aren't theirs.
   Clinics.filter((one) => (!one.IsHidden && mayChoose(one.ClinicNum)) || one.ClinicNum === now)
     .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
     .map((one) => ({ value: one.ClinicNum, text: one.Abbr }));

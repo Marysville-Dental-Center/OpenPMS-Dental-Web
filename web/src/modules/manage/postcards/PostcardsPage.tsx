@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, ask as read } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
 import { useAddress } from "../../../app/address";
+import { clinicsOf } from "../../../app/clinics";
 import { serverNow } from "../../../app/clock";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
@@ -51,7 +52,7 @@ const noDesigns: readonly Design[] = [];
 export function PostcardsPage() {
   const { missing, isKnown } = useRights();
   const blocked = missing("Advertising");
-  const { lists } = useLists("Programs", "Clinics");
+  const { lists } = useLists("Programs", "Clinics", "Prefs");
   const me = useApi("getAuthMe", {}).data?.data;
   const [{ clinic }, setAddress] = useAddress();
   if (isKnown && blocked.needs)
@@ -69,9 +70,7 @@ export function PostcardsPage() {
         <p>Postcards are turned off. They can be turned on in Setup, Program Links, PostcardMania.</p>
       </div>
     );
-  const own = lists.Clinics.filter(
-    (one) => !one.IsHidden && (!me.Clinics.IsRestricted || me.Clinics.ClinicNums.includes(one.ClinicNum)),
-  ).map((one) => ({ value: one.ClinicNum, text: one.Abbr }));
+  const own = clinicsOf(lists, me.Clinics).shown.map((one) => ({ value: one.ClinicNum, text: one.Abbr }));
   const clinics = !me.Clinics.Enabled
     ? []
     : me.Clinics.IsRestricted

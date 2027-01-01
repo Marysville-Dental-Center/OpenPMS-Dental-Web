@@ -60,6 +60,7 @@ export function CardGrid({
     const types = new Map(
       defsOf(Defs, "TimeCardAdjTypes", { withHidden: true }).map((one) => [one.DefNum, one.ItemName]),
     );
+    // every clinic: for their names.
     const clinics = new Map(Clinics.map((one) => [one.ClinicNum, one.Abbr]));
     const hours = (seconds: number | null | undefined, zero = false) => (seconds ? hoursText(seconds, how, zero) : "");
     const sum = (seconds: number) => hoursText(seconds, how, true);

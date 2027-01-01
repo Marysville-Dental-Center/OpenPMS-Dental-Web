@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The panels of a time card: a clock event, an adjustment, a new one; and why one of them doesn't open.
+import { useClinics } from "../../../app/clinics";
 import { serverNow, useInPractice } from "../../../app/clock";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
@@ -37,13 +38,10 @@ export function useCardPanels({
   const today = useToday();
   const inPractice = useInPractice();
   const { session } = useSession();
-  const hasClinics = lists.Prefs.some((one) => one.PrefName === "EasyNoClinics" && one.ValueString === "0");
-  const clinics = hasClinics
-    ? [
-        { value: 0, text: "Headquarters" },
-        ...lists.Clinics.map((one) => ({ value: one.ClinicNum, text: one.Abbr, isHidden: one.IsHidden })),
-      ]
-    : [];
+  const own = useClinics(lists);
+  /** An event of another clinic keeps it. */
+  const clinicsWith = (now: number) =>
+    own?.isOn ? [...(own.may(0) || now === 0 ? [{ value: 0, text: "Headquarters" }] : []), ...own.choices(now)] : [];
   const again = async (): Promise<Card | undefined> => {
     const { data, isError } = await read();
     return isError ? undefined : data?.data;
@@ -69,7 +67,7 @@ export function useCardPanels({
           event={event}
           look={look}
           hasBreaks={lists.Prefs.some((one) => one.PrefName === "ClockEventAllowBreak" && one.ValueString === "1")}
-          clinics={clinics}
+          clinics={clinicsWith(event.ClinicNum ?? 0)}
           readAgain={async () => {
             const card = await again();
             return card && (card.ClockEvents.find((one) => one.ClockEventNum === event.ClockEventNum) ?? null);
