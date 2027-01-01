@@ -3,7 +3,9 @@
 // CommlogWindowSave). One request after the other, so that none overtakes the one before it.
 import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
+import { changedElsewhere } from "../../app/begun";
 import { isInDoubt, type Saved } from "../../app/saving";
+import { isSameVersion } from "../../app/version";
 import { type Commlog, changeBody, type Draft, type Drawn, draftOf, isSame, newBody, type Zone } from "./draft";
 
 export interface Wire {
@@ -59,6 +61,12 @@ interface Sent {
   draft: Draft;
   how: How;
   signing: Signing;
+}
+
+/** An entry as somebody saw it who wants to delete it. */
+export interface ToDelete {
+  etag: string | null;
+  drafts: readonly Draft[];
 }
 
 export class Entry {
@@ -217,20 +225,29 @@ export class Entry {
         if (!outcome.ok) return outcome;
       }
       if (!this.#stored) return { ok: true };
-      const outcome = await this.#remove(this.#stored.number, "AutosaveDiscarded");
+      const { number, etag, draft } = this.#stored;
+      const own = { etag, drafts: [draft, ...(open ? [open.draft] : [])] };
+      const outcome = await this.#remove(number, "AutosaveDiscarded", own);
       if (outcome.ok) this.#stored = null;
       return outcome;
     });
   }
 
-  /** Whatever somebody else changed in it meanwhile. */
-  remove(): Promise<Outcome> {
-    return this.#next(async () => (this.#stored ? this.#remove(this.#stored.number, "Deleted") : { ok: true }));
+  /** What the question is about, before it is asked. `draft`: what is typed here may be saved by itself while the question stands. */
+  toDelete(draft: Draft): ToDelete {
+    return { etag: this.#stored?.etag ?? null, drafts: [draft, ...(this.#stored ? [this.#stored.draft] : [])] };
+  }
+  /** It goes only as the question was about it: what a colleague writes in it meanwhile isn't deleted with it. */
+  remove(asked: ToDelete): Promise<Outcome> {
+    return this.#next(async () => (this.#stored ? this.#remove(this.#stored.number, "Deleted", asked) : { ok: true }));
   }
 
-  async #remove(number: number, reason: "Deleted" | "AutosaveDiscarded"): Promise<Outcome> {
+  async #remove(number: number, reason: "Deleted" | "AutosaveDiscarded", asked: ToDelete): Promise<Outcome> {
     try {
-      const { etag } = await this.wire.read(number);
+      const { commlog, etag } = await this.wire.read(number);
+      const now = draftOf(commlog, this.zone);
+      if (!isSameVersion(etag, asked.etag) && !asked.drafts.some((one) => isSame(one, now)))
+        return { ok: false, error: changedElsewhere };
       let answer = await this.wire.remove(number, reason, etag);
       if (!answer.ok && codeOf(answer.error) === "not_new") answer = await this.wire.remove(number, "Deleted", etag);
       // Gone already.

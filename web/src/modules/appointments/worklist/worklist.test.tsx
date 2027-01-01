@@ -160,6 +160,38 @@ test("several are deleted together, with their notes kept", async () => {
   expect(practice.saves("/Remove")[0]?.body.AptNums).toHaveLength(2);
 });
 
+test("what a colleague changes while the question stands isn't deleted with the others", async () => {
+  const list = await start();
+  const [first, second] = rowsOf(list);
+  for (const one of [first, second])
+    fireEvent.pointerDown(within(one as HTMLElement).getAllByRole("gridcell")[1] as HTMLElement, {
+      pointerType: "mouse",
+      button: 0,
+      ctrlKey: true,
+    });
+  const before = practice.saves("/Remove").length;
+  fireEvent.click(await screen.findByRole("button", { name: "More for the selected rows" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+  const question = await screen.findByRole("dialog");
+  const usual = practice.fetch;
+  let changed = 0;
+  vi.stubGlobal("fetch", async (...asked: Parameters<typeof usual>) => {
+    const answer = await usual(...asked);
+    if (!asked[0].includes("/Worklist")) return answer;
+    const body = (await answer.json()) as { Items: { AptNum: number; ETag: string }[] };
+    changed = body.Items[0]?.AptNum ?? 0;
+    return Response.json({
+      ...body,
+      Items: body.Items.map((one, at) => (at === 0 ? { ...one, ETag: '"other"' } : one)),
+    });
+  });
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  await screen.findByText(/^Changed or taken away by someone else just now, so not deleted here: /);
+  await waitFor(() => expect(practice.saves("/Remove")).toHaveLength(before + 1));
+  expect(practice.saves("/Remove").at(-1)?.body.AptNums).toHaveLength(1);
+  expect(practice.saves("/Remove").at(-1)?.body.AptNums).not.toContain(changed);
+});
+
 test("off the ASAP list, and on it again; a free time shows who would fit", async () => {
   const list = await start("?list=asap&fits=60");
   await screen.findByText(/^A time of 60 minutes is free\./);

@@ -254,6 +254,7 @@ export function CommlogForm({
   };
 
   const remove = async () => {
+    const asked = entry.toDelete(draft);
     if (
       busy ||
       !(await ask({ title: "Delete this commlog?", text: "It can't be undone.", yes: "Delete", isDanger: true }))
@@ -261,7 +262,7 @@ export function CommlogForm({
       return;
     setMessage(null);
     setBusy("deleting");
-    const outcome = await entry.remove();
+    const outcome = await entry.remove(asked);
     setBusy(null);
     if (!outcome.ok) {
       setMessage(wordsOf(outcome.error));

@@ -3,13 +3,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { ask as read } from "../../../api/client";
+import { type Answer, ask as read } from "../../../api/client";
 import { useTell } from "../../../app/notice";
 import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
 import { pin } from "../../../app/pins";
 import { troubleOf } from "../../../app/problems";
 import { useSave } from "../../../app/saving";
+import { isSameVersion } from "../../../app/version";
 import { Button } from "../../../ui/Button";
 import { Dialog, useAsk } from "../../../ui/Dialog";
 import { CheckField } from "../../../ui/Field";
@@ -47,7 +48,25 @@ export function useRowActs(whoOf: (PatNum: number) => Who | undefined) {
     if (finds) await openPanel("appointment-search", { AptNum: first });
   };
 
-  const remove = async (rows: readonly Row[], keepsNotes: boolean) => {
+  /** The deletion takes no version. So the list is read once more, and only those go that are as they were when the question was asked. */
+  const unchanged = async (asked: readonly Row[]): Promise<readonly Row[]> => {
+    await memory.refetchQueries({ queryKey: ["listAppointmentWorklist"], type: "active" });
+    const answers = memory.getQueriesData<Answer<{ Items: readonly Row[] }>>({
+      queryKey: ["listAppointmentWorklist"],
+      type: "active",
+    });
+    const now = new Map(answers.flatMap(([, one]) => one?.data.Items ?? []).map((row) => [row.AptNum, row.ETag]));
+    return asked.filter((row) => isSameVersion(now.get(row.AptNum), row.ETag));
+  };
+  const remove = async (asked: readonly Row[], keepsNotes: boolean) => {
+    const rows = await unchanged(asked);
+    const others = asked.filter((row) => !rows.includes(row)).map((row) => nameIn(whoOf(row.PatNum)));
+    if (others.length > 0)
+      tell({
+        kind: "warning",
+        text: `Changed or taken away by someone else just now, so not deleted here: ${[...new Set(others)].join("; ")}`,
+      });
+    if (rows.length === 0) return;
     const saved = await deleting.save({
       Body: { AptNums: rows.map((row) => row.AptNum), Source: "UnscheduledList", SaveNotesInCommlog: keepsNotes },
     });

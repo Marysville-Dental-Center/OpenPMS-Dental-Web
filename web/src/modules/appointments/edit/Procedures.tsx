@@ -121,6 +121,8 @@ export function Procedures({
 
   const remove = async (one: Procedure) => {
     const ProcNums = [one.ProcNum ?? 0];
+    // Of what the question is about: a colleague may change it while the question stands.
+    const ETags = one.ETag ? { [String(one.ProcNum)]: one.ETag } : undefined;
     const isSure = await ask({
       title: "Delete this procedure?",
       text: `${nameOf(one)}. It is deleted for good, and not only taken off this appointment.`,
@@ -130,7 +132,13 @@ export function Procedures({
     if (!isSure) return;
     const { saved } = await saveAsking<"deleteProcedures">((Answers) =>
       deleting.save({
-        Body: { ProcNums, Source: "Appointment", ...(AptNum > 0 && { AptNum }), Answers: Answers as never },
+        Body: {
+          ProcNums,
+          Source: "Appointment",
+          ...(AptNum > 0 && { AptNum }),
+          ...(ETags && { ETags }),
+          Answers: Answers as never,
+        },
       }),
     );
     void memory.invalidateQueries({ queryKey: [AptNum > 0 ? "getAppointmentEdit" : "getNewAppointmentEdit"] });

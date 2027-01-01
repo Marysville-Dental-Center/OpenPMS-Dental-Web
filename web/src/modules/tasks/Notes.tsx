@@ -6,8 +6,8 @@ import { lettersOf } from "../../app/patient";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { type Screen, useSave } from "../../app/saving";
+import { useSure } from "../../app/sure";
 import { Button } from "../../ui/Button";
-import { useAsk } from "../../ui/Dialog";
 import { NoteField } from "../../ui/Field";
 import { Face } from "../../ui/Mark";
 import type { Editing, Note, Practice } from "./answers";
@@ -87,7 +87,7 @@ function EditNote({
   const change = useSave("updateTaskNote");
   const erase = useSave("deleteTaskNote");
   const tell = useTell();
-  const sure = useAsk();
+  const sure = useSure();
   const { missing } = useRights();
   const Path = { TaskNoteNum: note.TaskNoteNum ?? 0 };
   const KeepDone = onChanged !== undefined;
@@ -117,8 +117,12 @@ function EditNote({
     else say(saved.error);
   };
   const remove = async () => {
-    if (!(await sure({ title: "Delete this note?", text: shown.text, yes: "Delete", isDanger: true }))) return;
-    const now = await ask("getTaskNote", { Path }).catch((error: unknown) => say(error));
+    const question = { title: "Delete this note?", text: shown.text, yes: "Delete", isDanger: true };
+    const now = await sure(
+      question,
+      () => ask("getTaskNote", { Path }),
+      ({ Note }) => Note === first.Note,
+    ).catch((error: unknown) => say(error));
     if (!now) return;
     if (now.data.Note !== first.Note)
       return setFault("Someone else has changed this note just now. Close and open it again.");

@@ -317,6 +317,13 @@ test("somebody else's change is told, and the next save goes over it", async () 
   expect(notes()).toEqual(["Theirs"]);
   await entry.save(write("Mine"), "Save");
   expect(notes()).toEqual(["Mine"]);
-  expect(await entry.remove()).toEqual({ ok: true });
-  expect(await entry.remove()).toEqual({ ok: true });
+  const asked = entry.toDelete(write("Mine"));
+  // While the question stands a colleague writes more in it: that isn't deleted with it.
+  table.set(7, { ...table.get(7), Note: "Mine, and theirs", version: 9 });
+  expect(await entry.remove(asked)).toMatchObject({ ok: false, error: { status: 412 } });
+  expect(notes()).toEqual(["Mine, and theirs"]);
+  entry.takes(await wire.read(7));
+  const again = entry.toDelete(write("Mine, and theirs"));
+  expect(await entry.remove(again)).toEqual({ ok: true });
+  expect(await entry.remove(again)).toEqual({ ok: true });
 });

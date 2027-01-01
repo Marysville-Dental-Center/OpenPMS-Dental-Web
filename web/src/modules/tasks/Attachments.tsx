@@ -7,8 +7,8 @@ import { addressFor } from "../../app/places";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { type Screen, useSave } from "../../app/saving";
+import { useSure } from "../../app/sure";
 import { Button } from "../../ui/Button";
-import { useAsk } from "../../ui/Dialog";
 import { shortDate } from "../../ui/dates";
 import { NoteField, TextField } from "../../ui/Field";
 import { Tile } from "../../ui/Mark";
@@ -126,7 +126,7 @@ function Edit({
   const update = useSave("updateTaskAttachment");
   const erase = useSave("deleteTaskAttachment");
   const tell = useTell();
-  const sure = useAsk();
+  const sure = useSure();
   const Path = { TaskAttachmentNum: one?.TaskAttachmentNum ?? 0 };
   const say = (error: unknown) => {
     const { title, text: what } = troubleOf(error);
@@ -155,15 +155,18 @@ function Edit({
     else say(saved.error);
   };
   const remove = async () => {
-    const isSure = await sure({
-      title: "Delete this attachment?",
-      text: one?.DocNum
-        ? "The document linked to this attachment will need to be deleted via the imaging module, if desired."
-        : description,
-      yes: "Delete",
-      isDanger: true,
-    });
-    const now = isSure ? await readNow() : undefined;
+    const now = await sure(
+      {
+        title: "Delete this attachment?",
+        text: one?.DocNum
+          ? "The document linked to this attachment will need to be deleted via the imaging module, if desired."
+          : description,
+        yes: "Delete",
+        isDanger: true,
+      },
+      () => ask("getTaskAttachment", { Path }),
+      (stands) => stands.Description === one?.Description && stands.TextValue === one?.TextValue,
+    ).catch((error: unknown) => say(error));
     if (!now) return;
     if (now.data.Description !== one?.Description || now.data.TextValue !== one?.TextValue)
       return setFault("Someone else has changed this attachment just now. Close and open it again.");
