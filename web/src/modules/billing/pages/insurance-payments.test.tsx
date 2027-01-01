@@ -131,3 +131,49 @@ test("an EOB whose answer was lost is asked about, and sent again as the same on
   expect(keys).toHaveLength(2);
   expect(keys[1]).toBe(keys[0]);
 });
+
+test("a payer's card is charged for the payment that is entered, and its answer goes into the note", async () => {
+  const approved = {
+    ...{ CardTransactionNum: 5, Reference: "r5", Kind: "Sale", Source: "EdgeExpressCNP", State: "Approved" },
+    ...{ AccountState: "NotOnAccount", RunBy: "Server", ClinicNum: 0, Amount: 344, AmountApproved: 344 },
+    ...{
+      NoteText: "Made-up answer, approved",
+      ComputerName: "",
+      UserNum: 1,
+      DateTimeStarted: "2026-12-31T09:08:00-08:00",
+    },
+  };
+  const { of } = open(address, {
+    has,
+    cardFeatures: ["CardCallsByServer", "CardCallsByServer.EdgeExpressCNP", "CardWaitsByServer"],
+    instead: ({ name }) => {
+      if (name === "GET /payterminals") return { Items: [] };
+      if (name === "POST /cardtransactions/Start") return { CardTransaction: { ...approved, State: "Prepared" } };
+      return name === "POST /cardtransactions/5/Run" ? approved : undefined;
+    },
+  });
+  await grid("Insurance payments");
+  press("Add");
+  const panel = await screen.findByRole("complementary", { name: "Add insurance payment" });
+  expect(button("Charge card...", panel).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.change(within(panel).getByLabelText(/^Carrier Name/), { target: { value: "Sample Insurance" } });
+  fireEvent.change(within(panel).getByLabelText(/^Amount/), { target: { value: "344" } });
+  press("Charge card...", panel);
+  await screen.findByText("Card company");
+  await expectNoAxeFaults();
+  // Nothing is saved for a patient: an insurer's card is never kept.
+  expect(screen.queryByLabelText("Save card for later charges")).toBeNull();
+  press("Charge $344.00");
+  await screen.findByRole("button", { name: "Done" });
+  expect(of("POST /cardtransactions/Start")[0]?.body).toMatchObject({
+    ...{ Kind: "Sale", Source: "EdgeExpressCNP", PatNum: null, Amount: 344 },
+    ...{ ClaimPaymentCarrier: "Sample Insurance", PayDate: "2026-12-31", CanRun: true, CanWait: true },
+  });
+  press("Done");
+  // What was typed is still there, with what the card company said.
+  const again = await screen.findByRole("complementary", { name: "Add insurance payment" });
+  expect(within(again).getByLabelText(/^Amount/)).toHaveProperty("value", "344");
+  expect(within(again).getByLabelText("Note")).toHaveProperty("value", "Made-up answer, approved");
+  within(again).getByText(/a charge is not taken back/);
+  expect(of("POST /claimpayments")).toHaveLength(0);
+});

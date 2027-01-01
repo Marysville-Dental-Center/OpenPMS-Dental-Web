@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What CareCredit answered: purchases and refunds, the QuickScreens of the batch, and its errors.
+
 import { useMemo, useState } from "react";
+import { useCareCredit } from "../../../app/careCredit";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
 import { PatientField } from "../../../app/PatientField";
@@ -18,7 +20,7 @@ import { PickManyField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
-import { Days, Foot, laterEntry, Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
+import { Days, Foot, Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
 import { CardHead } from "./CardHead";
 import * as rules from "./responses";
 
@@ -41,6 +43,7 @@ export function CareCredit({ words }: { words: Words }) {
   const goToAccount = useGoToAccount();
   const acknowledge = useSave("acknowledgeCareCreditErrors");
   const reprocess = useSave("reprocessCareCreditBatches");
+  const careCredit = useCareCredit();
   const query = useMemo(
     () => ({
       View: part,
@@ -260,7 +263,15 @@ export function CareCredit({ words }: { words: Words }) {
                               onSelect: () => go(`/payments/${one.PayNum}`),
                               ...(!one.PayNum && { why: "There is no payment on the account." }),
                             },
-                            ...(one.TransType === "Purchase" ? [laterEntry("Process Refund")] : []),
+                            ...(one.TransType === "Purchase"
+                              ? [
+                                  {
+                                    text: "Process Refund",
+                                    onSelect: () =>
+                                      void careCredit.refund(one, "TransactionList", () => void refetch()),
+                                  },
+                                ]
+                              : []),
                           ]
                         : []),
                     ]

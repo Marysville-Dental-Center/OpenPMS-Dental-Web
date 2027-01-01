@@ -58,12 +58,18 @@ Whoever may open the list may open a payment.
 
 **Tablet:** date, carrier, amount, partial. **Phone:** looking only.
 
+## A payer's card
+
+**Charge card...** in the data of a payment, once it has an amount, a date that the practice takes and a carrier, as a charge isn't taken back (`FormClaimPayEdit:316`). The panel is that of a patient's
+card ([cards.md](cards.md#charging-a-card)), at a terminal or on the card company's page. No patient pays and no card is kept. What the company answered goes into the note, and the page says that the
+payment has to be saved now: nothing else knows of the charge but [Card Transactions](card-transactions.md).
+
 ## What is missing
 
 | What | Why |
 |---|---|
 | Scanning an EOB from the page | With the scanners in the network. A file can be added now |
-| Charging a payer's card | The card companies' own windows are for the Windows app |
+| A payer's card with X-Charge or PaySimple | Their programs run on a computer: the Windows app |
 
 ## Related
 

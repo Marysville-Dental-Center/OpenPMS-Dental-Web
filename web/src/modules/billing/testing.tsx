@@ -29,7 +29,18 @@ const wantsVersion = /^POST \/claims\/\d+\/(Delete|WaitForSeat|ReleaseSeatHold)$
 /** Opens the page at an address. `instead` may answer before the made-up practice does: a body, or a `Refusal` thrown. */
 export function open(
   address: string,
-  { has, instead, prefs = {} }: { has: readonly string[]; instead?: Instead; prefs?: Record<string, string> },
+  {
+    has,
+    instead,
+    prefs = {},
+    cardFeatures = [],
+  }: {
+    has: readonly string[];
+    instead?: Instead;
+    prefs?: Record<string, string>;
+    /** What the server can do with cards. */
+    cardFeatures?: readonly string[];
+  },
 ): { asked: Asked[]; of: (name: string) => Asked[] } {
   cleanup();
   vi.setSystemTime(new Date(`${today}T09:08:00-08:00`));
@@ -52,7 +63,10 @@ export function open(
       HasMore: false,
       ServerDateTime: `${today}T09:08:00-08:00`,
     }),
-    "GET /capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
+    "GET /capabilities": () => ({
+      TimeZone: "America/Los_Angeles",
+      Parts: [{ Resources: [{ Path: "/cardtransactions", Features: cardFeatures }] }],
+    }),
     "GET /referencedata": (query) => ({
       Items: (query.get("Lists") ?? "").split(",").map((Name) => ({ Name, Version: "1", Rows: rowsOf(Name, prefs) })),
       ServerDateTime: `${today}T09:08:00-08:00`,

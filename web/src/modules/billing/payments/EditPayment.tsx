@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The data of one check or transfer, beside the page: a new one, or one that is there.
 import { useState } from "react";
+import { Inside } from "../../../app/Inside";
 import { useTell } from "../../../app/notice";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
+import { type Blocked, Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { shortDate } from "../../../ui/dates";
 import { ChoiceField, Fields, NoteField, TextField } from "../../../ui/Field";
@@ -50,6 +52,9 @@ export function EditPayment({
   const [fault, setFault] = useState<rules.Fault | null>(null);
   const [lacking, setLacking] = useState<readonly rules.FieldName[]>([]);
   const [wrong, setWrong] = useState<string | null>(null);
+  const [isCharging, setCharging] = useState(false);
+  /** A card was charged here, and only the note knows it until Save. */
+  const [isCharged, setCharged] = useState(false);
   const isChanged = JSON.stringify(form) !== JSON.stringify(first());
   useUnsaved(isChanged);
   const create = useSave("createClaimPayment", { record: "the insurance payment" });
@@ -105,6 +110,25 @@ export function EditPayment({
     return true;
   };
 
+  /** A charge isn't taken back: only what can be saved with its date is run (FormClaimPayEdit:316). */
+  const card = rules.cardOf(form, settings);
+  const cardOff = (): Blocked => {
+    if ("fault" in card) return { why: card.fault };
+    const permission = isNew || !payment ? "InsPayCreate" : "InsPayEdit";
+    return missing(permission, { day: card.day });
+  };
+  if (isCharging && !("fault" in card))
+    return (
+      <Inside
+        id="insurer-card"
+        {...card}
+        onApproved={(answer) => {
+          setCharged(true);
+          setForm((before) => ({ ...before, note: [before.note, answer.trim()].filter(Boolean).join("\n") }));
+        }}
+        onClose={() => setCharging(false)}
+      />
+    );
   const faultAt = (field: rules.FieldName) =>
     fault?.field === field ? fault.text : lacking.includes(field) ? "The practice wants this filled in." : undefined;
   const text = (field: (typeof texts)[number]) => (
@@ -153,7 +177,22 @@ export function EditPayment({
       onSave={save}
       isSaving={create.isSaving || update.isSaving}
       isUnsaved={isChanged}
-      message={wrong && <Bar kind="danger">{wrong}</Bar>}
+      message={
+        wrong ? (
+          <Bar kind="danger">{wrong}</Bar>
+        ) : (
+          isCharged && (
+            <Bar kind="warning">
+              A card was charged for this payment. Save it now: a charge is not taken back, and only the note says it.
+            </Bar>
+          )
+        )
+      }
+      buttons={
+        <Button {...cardOff()} onPress={() => setCharging(true)}>
+          Charge card...
+        </Button>
+      }
     >
       <Fields>
         {words.hasClinics && choice("clinic", "Clinic", clinics)}

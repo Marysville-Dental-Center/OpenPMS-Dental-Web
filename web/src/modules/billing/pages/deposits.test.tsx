@@ -181,9 +181,9 @@ test("no clear answer: a person looks there and says it, and nothing is sent aga
     },
   });
   await more("Send QBO");
-  const send = await screen.findByRole("button", { name: "Send" });
-  await waitFor(() => expect(send.getAttribute("aria-disabled")).not.toBe("true"));
-  fireEvent.click(send);
+  const send = () => screen.findByRole("button", { name: "Send" });
+  await waitFor(async () => expect((await send()).getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(await send());
   await screen.findByText(/nobody knows whether QuickBooks Online has it/);
   fireEvent.click(screen.getByRole("button", { name: /^Show what is there/ }));
   fireEvent.click(await screen.findByRole("radio", { name: /\$920\.00, Bank, since it was sent/ }));

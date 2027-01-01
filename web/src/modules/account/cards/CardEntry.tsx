@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Card: charges one, gives back what was charged, voids it, or keeps a card for later. One panel for every card company. The number of a card is
 // typed at the terminal or on the company's own page, never here.
+
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { currentSession } from "../../../api/client";
 import { useApi } from "../../../app/data";
@@ -11,6 +12,7 @@ import { isInDoubt } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
+import type { Day } from "../../../ui/dates";
 import { CheckField, NoteField, RadioField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
 import type { Cents } from "../../../ui/money";
@@ -26,6 +28,7 @@ import styles from "./cards.module.css";
 import {
   companyNames,
   type Draft,
+  insurerBody,
   isOnPage,
   isOpen,
   isWholeOnly,
@@ -45,13 +48,16 @@ import { useCardRun } from "./useCardRun";
 export type Task =
   /** `draft`: the payment as it stands on the page now, or why it can't be charged. */
   | { is: "sale"; amount: Cents; first?: number | null; draft: () => Draft | string }
+  /** A payer's card, for an insurance payment. */
+  | { is: "insurer"; amount: Cents; carrier: string; day: Day }
   | { is: "undo"; Kind: "Refund" | "Void"; original: Original }
   | { is: "keep" };
 
-const titles = { sale: "Card", Refund: "Return", Void: "Void", keep: "Add New Card" } as const;
+const titles = { sale: "Card", insurer: "Card", Refund: "Return", Void: "Void", keep: "Add New Card" } as const;
 const yesWords = { Refund: "Return", Void: "Void" } as const;
 const kinds = { terminal: "Card on terminal", saved: "Saved card", page: "Type the card number" } as const;
 const kindOrder = ["terminal", "saved", "page"] as const;
+const kindsOfInsurer = ["terminal", "page"] as const;
 const noWay = {
   terminal: "There is no terminal here that the server can reach.",
   saved: "There is no saved card that the server can charge.",
@@ -89,7 +95,9 @@ export function CardEntry({
 }) {
   const ask = useAsk();
   const capabilities = useApi("getCapabilities", {});
-  const terminals = useApi("listPayTerminals", { Query: { Limit: 1000 } }, { isOn: task.is === "sale" });
+  const isSale = task.is === "sale" || task.is === "insurer";
+  const kindsHere = task.is === "insurer" ? kindsOfInsurer : kindOrder;
+  const terminals = useApi("listPayTerminals", { Query: { Limit: 1000 } }, { isOn: isSale });
   const [kind, setKind] = useState<Way["kind"] | null>(null);
   const [chosen, setChosen] = useState<Partial<Record<Way["kind"], string>>>(() =>
     task.is === "sale" && task.first ? { saved: `card ${task.first}` } : {},
@@ -133,26 +141,32 @@ export function CardEntry({
   const ways = waysOf({ served, terminals: terminals.data?.data.Items ?? [], cards, lists, ClinicNum });
   const of = (which: Way["kind"]) => ways.filter((one) => one.kind === which);
   const wanted =
-    kind ?? (chosen.saved && of("saved").length > 0 ? "saved" : kindOrder.find((one) => of(one).length > 0));
+    kind ?? (chosen.saved && of("saved").length > 0 ? "saved" : kindsHere.find((one) => of(one).length > 0));
   const choices = wanted ? of(wanted) : [];
   const way = choices.find((one) => one.key === (wanted && chosen[wanted])) ?? choices[0];
-  const isReady = capabilities.data !== undefined && (task.is !== "sale" || !terminals.isPending);
+  const isReady = capabilities.data !== undefined && (!isSale || !terminals.isPending);
 
-  const canServe =
-    task.is === "sale"
-      ? way !== undefined
-      : task.is === "keep"
-        ? served.waits && served.sources.has("EdgeExpressCNP")
-        : served.sources.has(task.original.Source) &&
-          (task.original.Source !== "XWeb" ||
-            task.Kind === "Void" ||
-            task.original.OriginalTransactionNum !== undefined);
+  const canServe = isSale
+    ? way !== undefined
+    : task.is === "keep"
+      ? served.waits && served.sources.has("EdgeExpressCNP")
+      : task.is === "undo" &&
+        served.sources.has(task.original.Source) &&
+        (task.original.Source !== "XWeb" ||
+          task.Kind === "Void" ||
+          task.original.OriginalTransactionNum !== undefined ||
+          // Of the patient portal: the server finds the card by X-Web's own answer.
+          Boolean(task.original.OriginalTransactionID));
   const company = task.is === "undo" ? companyNames[task.original.Source] : "";
   const offered: Blocked = canServe
     ? blocked
     : { why: company ? `Use the Windows app for a payment by ${company}.` : "Use the Windows app for this." };
   const toCharge =
-    task.is === "sale" ? task.amount : task.is === "undo" && task.Kind === "Void" ? task.original.amount : amount;
+    task.is === "sale" || task.is === "insurer"
+      ? task.amount
+      : task.is === "undo" && task.Kind === "Void"
+        ? task.original.amount
+        : amount;
 
   const go = async () => {
     if (isBusy) return;
@@ -163,6 +177,10 @@ export function CardEntry({
       const draft = task.draft();
       if (typeof draft === "string" || !way) return setMessage({ text: draft as string, isDoubt: false });
       body = saleBody(way, { draft, amount: task.amount, served, ComputerName, savesCard });
+    } else if (task.is === "insurer") {
+      if (!way) return;
+      const { carrier, day, amount: whole } = task;
+      body = insurerBody(way, { ClinicNum, carrier, day, amount: whole, served, ComputerName });
     } else if (task.is === "keep") body = keepCardBody(PatNum, ClinicNum, served, ComputerName);
     else {
       const isTooMuch = task.Kind === "Refund" && (isWrong || amount <= 0 || amount > task.original.amount);
@@ -233,7 +251,7 @@ export function CardEntry({
 
   if (now.is === "waiting") {
     const { Page, Progress, Kind, Source } = now.one;
-    const isAtTerminal = way?.kind === "terminal" && task.is === "sale";
+    const isAtTerminal = way?.kind === "terminal" && isSale;
     const url = Page && isWebAddress(Page.Url) ? Page.Url : null;
     const canVoid = Kind === "Sale" || Kind === "Refund";
     return frame(
@@ -251,7 +269,7 @@ export function CardEntry({
           </strong>
           <span className={styles.quiet}>
             {isAtTerminal
-              ? `Terminal: ${way.text}. The patient can hold the card to it now.`
+              ? `Terminal: ${way.text}. ${task.is === "insurer" ? "The card can be entered there now." : "The patient can hold the card to it now."}`
               : url
                 ? "The number is typed on that page, in a tab of its own. Come back here afterwards."
                 : companyNames[Source]}
@@ -276,7 +294,13 @@ export function CardEntry({
             label="If you stop waiting and it is still approved"
             value={ifApproved}
             choices={[
-              { value: "Keep" as const, text: "Enter the payment, and tell us with an alert" },
+              {
+                value: "Keep" as const,
+                text:
+                  task.is === "insurer"
+                    ? "Keep it, and tell us with an alert"
+                    : "Enter the payment, and tell us with an alert",
+              },
               { value: "Void" as const, text: "Void it, and tell us with an alert" },
             ]}
             onChange={setIfApproved}
@@ -329,16 +353,16 @@ export function CardEntry({
   const label =
     task.is === "keep"
       ? "Open the card company's page"
-      : `${task.is === "sale" ? "Charge" : yesWords[task.Kind]} ${currency(toCharge)}`;
+      : `${isSale ? "Charge" : yesWords[task.Kind]} ${currency(toCharge)}`;
   return frame(
     !isReady ? (
       <Loading />
-    ) : task.is === "sale" ? (
+    ) : isSale ? (
       <>
         <RadioField
           label="How"
           value={wanted ?? null}
-          choices={kindOrder.map((value) => ({
+          choices={kindsHere.map((value) => ({
             value,
             text: kinds[value],
             why: of(value).length > 0 ? undefined : noWay[value],
@@ -362,7 +386,7 @@ export function CardEntry({
             On the card company's own page, for a card by phone. No card number is typed here.
           </p>
         )}
-        {(wanted === "terminal" || wanted === "page") && (
+        {task.is === "sale" && (wanted === "terminal" || wanted === "page") && (
           <CheckField label="Save card for later charges" checked={savesCard} onChange={setSavesCard} />
         )}
       </>

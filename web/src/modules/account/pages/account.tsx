@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The Account module: what a family owes, every entry of its account, payment plans, repeating charges and what was said. Adjustments and
 // statements are made in a panel beside it, claims here, payments and payment plans on pages of their own; all else is only read.
+
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
@@ -16,6 +17,7 @@ import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { useToday } from "../../../ui/dates";
+import { toCents } from "../../../ui/money";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import styles from "../Account.module.css";
 import { AutoOrtho } from "../AutoOrtho";
@@ -23,6 +25,7 @@ import { orthoAction, pageActions, programRuns } from "../actions";
 import { useAdjust } from "../adjustment/useAdjust";
 import { Balances } from "../Balances";
 import { CommLog } from "../CommLog";
+import { CareCreditPanel, SelfService } from "../cards/CareCreditPanel";
 import type { ClaimKind } from "../claims/new-claim";
 import { screensOf } from "../claims/saves";
 import { useNewClaim } from "../claims/useNewClaim";
@@ -189,6 +192,14 @@ function Shown({
       { name: `repeating charge ${RepeatChargeNum ?? "new"}` },
     );
   };
+  const careCredit = (isLink: boolean) => () => {
+    const { PriProv, ClinicNum } = answer.Family?.Members.find((one) => one.PatNum === PatNum) ?? {};
+    const given = { PatNum, who, PriProv, ClinicNum, onClose: close };
+    const balance = toCents(answer.Aging?.PatEstBal ?? 0);
+    void open(isLink ? <SelfService {...given} balance={balance} /> : <CareCreditPanel {...given} />, {
+      name: `CareCredit ${isLink ? "link" : "of"} ${PatNum}`,
+    });
+  };
   const quick = useQuickProcs(PatNum, lists);
   const addTax = () => quick.addTaxProcedure(marked.current);
   const openQuick = () =>
@@ -275,6 +286,8 @@ function Shown({
               "allocate-unearned": () => payment.take(marked.current, { isAllocating: true }),
               "income-transfer": () => router.history.push(`/patients/${PatNum}/income-transfer`),
               "repeating-charge": () => repeat(),
+              "care-credit": careCredit(true),
+              "care-credit-window": careCredit(false),
               cards: () => router.history.push(`/patients/${PatNum}/cards`),
               adjustment: () => adjust(marked.current),
               "several-adjustments": () => adjust(marked.current, { isMany: true }),

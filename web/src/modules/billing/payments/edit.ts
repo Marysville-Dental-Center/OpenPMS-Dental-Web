@@ -2,7 +2,7 @@
 // The data of an insurance payment as they are typed, and what has to be there before it is saved.
 import type { Operations, Schemas } from "../../../api/types";
 import { type Day, readDate, shortDate } from "../../../ui/dates";
-import { readMoney, showMoney, toCents, toDollars } from "../../../ui/money";
+import { type Cents, readMoney, showMoney, toCents, toDollars } from "../../../ui/money";
 import type { Payment } from "./payment";
 
 export interface Form {
@@ -155,6 +155,23 @@ export function faultOf(form: Form, settings: Settings, payment: Payment | null)
   if (makesDeposit(form, settings, payment) && readDate(form.depositDate, today).value === null)
     return { field: "depositDate", text: "Please enter a valid Auto Deposit Date." };
   return null;
+}
+
+/** What a card of the payer is charged with, or why none can be yet. */
+export function cardOf(
+  form: Form,
+  { today, allowFutureInsPayments }: Pick<Settings, "today" | "allowFutureInsPayments">,
+): { amount: Cents; carrier: string; day: Day; ClinicNum: number } | { fault: string } {
+  const amount = readMoney(form.amount);
+  if (amount.fault) return { fault: "Please enter a valid amount." };
+  if (!amount.value || amount.value < 0) return { fault: "Please enter an amount first." };
+  const day = readDate(form.date, today);
+  if (day.fault || day.value === null) return { fault: "Please enter a date." };
+  if (!allowFutureInsPayments && day.value > today)
+    return { fault: "Insurance Payment Date must not be a future date." };
+  const carrier = form.carrier.trim();
+  if (!carrier) return { fault: "Please enter a carrier." };
+  return { amount: amount.value, carrier, day: day.value, ClinicNum: form.clinic ?? 0 };
 }
 
 export const missingQuestion = "Required fields are missing or incorrect. Save anyway?";

@@ -71,6 +71,17 @@ server. Until it is settled no card is charged again from here, whatever the amo
 
 **Return** and **Void** are under **...** of a payment by card. They go by the charge that the payment has; a payment from before there were card transactions goes by its number. PaySimple gives back the whole payment.
 
+## CareCredit
+
+Where the program link is on. The server talks to CareCredit and gives the address of its page, which holds a session: it opens at once in a tab of its own and is written nowhere. A panel here waits; **Get the
+result**, or closing it, asks what came of it. Built against made-up answers, never tried with an account there.
+
+| What | To know |
+|---|---|
+| **Get CareCredit Self-Service Link**, in Account under Payment | The amount begins with Pat Est Bal (`ControlAccount:1372`). By the patient's provider and clinic |
+| **CareCredit**, the button that the practice has put on Account's toolbar | `FormCareCredit`: the offer where the patient is pre-approved, else the application; Lookup; Reports; Promotions with `Setup`; Transactions. Where providers have merchant numbers of their own, only those are offered, and a closed one opens nothing |
+| Staff who may not send applications for patients, as in California | The server refuses it, and the page says why. The Windows app doesn't show the button there |
+
 ## Not built
 
 | What | Until |
@@ -79,7 +90,7 @@ server. Until it is settled no card is charged again from here, whatever the amo
 | Auth, and completing one (Force); a return or void of a charge that isn't here | Windows app |
 | Saving a card on PayConnect's page without charging it | Windows app: only its own window gets the answer of that page. With a charge the card is saved |
 | A bank account or a card whose number staff type for PaySimple | Windows app |
-| CareCredit in the panel | Windows app. What was bought with it: Card Transactions |
+| CareCredit as a way to pay in the panel Card | The patient's CareCredit has a panel of its own, below |
 | Print Receipt | The receipt is on the payment. Printing it comes with the other receipts |
 | Recurring Charge History of one patient | The API lists it for the practice only: [CC Recurring](recurring-cards.md), where the page leads |
 

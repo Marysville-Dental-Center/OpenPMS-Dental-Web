@@ -13,7 +13,8 @@ import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import Materials from "./supplies";
 
 giveSizes();
-const supply = { SupplyNum: 41, Descript: "Sample implant 4 mm", LevelOnHand: 2, IsImplant: true, IsLotTracked: true };
+const Settings = { IsImplant: true, IsLotTracked: true };
+const supply = { SupplyNum: 41, Descript: "Sample implant 4 mm", LevelOnHand: 2, Settings };
 const lot = { SupplyLotNum: 3, SupplyNum: 41, LotNumber: "A123", DateExpiry: "2028-01-31", QtyOnHand: 1 };
 const proc = {
   ...{ ProcNum: 71, PatNum: 912, ProcDate: "2027-01-05", ProcStatus: "C", ToothNum: "14", CodeNum: 2 },

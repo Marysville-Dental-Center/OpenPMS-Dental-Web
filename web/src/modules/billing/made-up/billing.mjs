@@ -45,6 +45,7 @@ export const lists = {
     { ProgramNum: 73, ProgName: "CareCredit", ProgDesc: "CareCredit", Enabled: true },
     { ProgramNum: 74, ProgName: "Xcharge", ProgDesc: "X-Charge", Enabled: false },
     { ProgramNum: 75, ProgName: "QuickBooksOnline", ProgDesc: "QuickBooks Online", Enabled: true },
+    { ProgramNum: 76, ProgName: "EdgeExpress", ProgDesc: "Global Payments V1", Enabled: true },
   ],
   ProgramProperties: [
     ["SelectedServices", "0,1,2"],

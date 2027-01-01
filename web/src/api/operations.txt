@@ -825,6 +825,7 @@ listBenefits
 listCDSPermissions
 listCardTerminals
 listCardTransactions
+listCareCreditMerchants
 listCareCreditResponses
 listCarriersShown
 listCdcrecs

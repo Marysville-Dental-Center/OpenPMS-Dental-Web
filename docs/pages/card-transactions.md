@@ -60,6 +60,13 @@ In the other views:
 When an account has a payment already that may be this charge, the page shows it and asks whether it is this one. Without an answer of the server the page
 says that it may be settled by now, and does not send it again by itself.
 
+## What goes back
+
+- **A portal payment by X-Web:** Void and Return in the menu of its row, for the day's `PaymentCreate`. It goes the way of any card ([cards.md](cards.md#charging-a-card)), by X-Web's own number of it, so no card is
+  looked for (`PortalPaymentL`).
+- **A purchase with CareCredit:** Process Refund opens CareCredit's page in a tab of its own. Its result is asked for when somebody says that they are done, or closes the panel; the server's job asks
+  again later (`CareCreditL.RefundTransaction`).
+
 ## Operations
 
 | For | Operation |
@@ -85,8 +92,7 @@ says that it may be settled by now, and does not send it again by itself.
 
 | What | Why |
 |---|---|
-| Void and Return of a portal payment | With the payment by card. Until then in the Windows app |
-| Process Refund in CareCredit, and the full text of an error | With the payment by card. Until then in the Windows app |
+| Void and Return of what PayConnect's portal took | That portal is no longer supported, in no program. The entry says where it is done |
 | Printing the lists of X-Charge | In the Windows app for now |
 | An answer that a computer keeps | The server asks the card company for the web page, so no computer has one |
 

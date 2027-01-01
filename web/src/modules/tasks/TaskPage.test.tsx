@@ -111,12 +111,12 @@ test("From User changes with the sign-in of the other user, and the save is one'
   // That sign-in has done its work, and nothing is saved yet.
   await waitFor(() => expect(asked.some(({ name }) => name === "DELETE /app/signers/k1")).toBe(true));
   const saves = () =>
-    asked.flatMap(({ name, body }) => (name === "PUT /api/v1/tasks/{}" && !body?.MarkRead ? [body] : []));
+    asked.flatMap(({ name, body }) => (name === "PUT /api/v1/tasks/{}" && body?.UserNum ? [body] : []));
   expect(saves()).toEqual([]);
   await expectNoAxeFaults();
   press("Save");
   await screen.findByText("The task is saved.");
-  expect(saves()).toEqual([{ UserNum: 6 }]);
+  expect(saves()).toEqual([{ UserNum: 6, MarkRead: true }]);
 });
 
 test("deleting asks first", async () => {

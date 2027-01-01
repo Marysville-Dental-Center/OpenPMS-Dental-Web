@@ -112,7 +112,7 @@ export const entries: readonly (readonly string[])[] = [
   ["Main toolbar","CC Recurring Charges","recurring-cards","Manage > Billing > CC Recurring Charges; also under Tools"],
   ["Main toolbar","Certifications","certifications","Manage > Certifications; also found under Tools"],
   ["Main toolbar","Database Maintenance","database-maintenance","Tools > Database Maintenance"],
-  ["Main toolbar","Kiosk","kiosk","Tools > Kiosk"],
+  ["Main toolbar","Kiosk","kiosk","Manage > Kiosk; the patient's screen is an app of its own"],
   ["Main toolbar","Kiosk Manager","kiosk","Tools > Kiosk Manager"],
   ["Main toolbar","Ortho Auto Claims","ortho-claims","Manage > Ortho Auto Claims; also found under Tools"],
   ["Main toolbar","Setup Wizard","setup-wizard","Setup > Setup Wizard; also found under Tools"],

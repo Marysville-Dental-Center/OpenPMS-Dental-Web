@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Charging a card: which ways there are, what the server is asked, and what its answer says. The server sends it to the card company, never the
 // page: nobody types a card number here, and the page is given none. What the server can't send yet isn't offered.
+
 import type { Operations, Schemas } from "../../../api/types";
 import { hasFeature } from "../../../app/picking/server";
+import type { Day } from "../../../ui/dates";
 import { type Cents, toDollars } from "../../../ui/money";
 import type { Lists } from "../lists";
 import { cents, currency, date } from "../words";
@@ -174,6 +176,29 @@ export const saleBody = (
   ...own(served, ComputerName),
 });
 
+/** The card of an insurer: no patient pays, and the insurance payment is saved by whoever enters it. */
+export const insurerBody = (
+  way: Way,
+  {
+    ClinicNum,
+    carrier,
+    day,
+    amount,
+    served,
+    ComputerName,
+  }: { ClinicNum: number; carrier: string; day: Day; amount: Cents; served: Served; ComputerName: string },
+): Start => ({
+  Kind: "Sale",
+  Source: way.Source,
+  ClinicNum,
+  PatNum: null,
+  Amount: toDollars(amount),
+  ClaimPaymentCarrier: carrier,
+  PayDate: day,
+  ...(way.TerminalID && { TerminalID: way.TerminalID }),
+  ...own(served, ComputerName),
+});
+
 /** What a return or a void undoes: the charge that a stored payment has. */
 export interface Original {
   PatNum: number;
@@ -182,6 +207,8 @@ export interface Original {
   amount: Cents;
   OriginalTransactionNum?: number;
   OriginalPayNum?: number;
+  /** X-Web's own number, of a payment in the patient portal. */
+  OriginalTransactionID?: string;
 }
 const moneyKinds: ReadonlySet<Transaction["Kind"]> = new Set<Transaction["Kind"]>(["Sale", "Force", "DebitSale"]);
 /** The charge itself, or for a payment from before there were card transactions the payment. */
@@ -211,7 +238,7 @@ export const isWholeOnly = ({ Source }: Original): boolean => switchOf(Source) =
 
 export const undoBody = (
   Kind: "Refund" | "Void",
-  { PatNum, ClinicNum, Source, OriginalTransactionNum, OriginalPayNum, amount: whole }: Original,
+  { PatNum, ClinicNum, Source, OriginalTransactionNum, OriginalPayNum, OriginalTransactionID, amount: whole }: Original,
   { amount, served, ComputerName, note }: { amount: Cents; served: Served; ComputerName: string; note: string },
 ): Start => ({
   Kind,
@@ -219,7 +246,12 @@ export const undoBody = (
   ClinicNum,
   PatNum,
   Amount: toDollars(Kind === "Void" ? whole : amount),
-  ...(OriginalTransactionNum ? { OriginalTransactionNum } : { OriginalPayNum: OriginalPayNum ?? null }),
+  ...(OriginalTransactionNum
+    ? { OriginalTransactionNum }
+    : OriginalPayNum || !OriginalTransactionID
+      ? { OriginalPayNum: OriginalPayNum ?? null }
+      : {}),
+  ...(OriginalTransactionID && { OriginalTransactionID }),
   ...(note && { PayNote: note }),
   ...own(served, ComputerName),
 });

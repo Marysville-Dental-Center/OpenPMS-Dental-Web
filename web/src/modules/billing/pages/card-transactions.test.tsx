@@ -105,9 +105,38 @@ test("all of today shows the portal's payments too", async () => {
   open("/billing/card-transactions?view=all", { has });
   const all = await screen.findByRole("grid", { name: "All card transactions" });
   await within(all).findByText("Example, Eva");
-  within(all).getByText("Portal");
+  expect(within(all).getAllByText("Portal")).toHaveLength(2);
   within(all).getByText("Declined");
   await expectNoAxeFaults();
+});
+
+test("a portal payment by X-Web is voided as any card, one by PayConnect only there", async () => {
+  const { of } = open("/billing/card-transactions?view=all", {
+    has,
+    cardFeatures: ["CardCallsByServer", "CardCallsByServer.XWeb"],
+    instead: ({ name }) => {
+      if (name === "GET /cardtransactions/OpenApprovals") return { Items: [] };
+      if (name !== "POST /cardtransactions/Start") return undefined;
+      throw new Refusal(422, "made_up", "Refused in this test");
+    },
+  });
+  const all = await screen.findByRole("grid", { name: "All card transactions" });
+  const entry = async (patient: string, name: RegExp) => {
+    fireEvent.contextMenu(within(all).getAllByText(patient)[0] as HTMLElement);
+    return await screen.findByRole("menuitem", { name });
+  };
+  await within(all).findByText("Example, Eva");
+  expect((await entry("Example, Eva", /^Void/)).getAttribute("aria-disabled")).toBe("true");
+  const mine = within(all).getByText("64.00").closest('[role="row"]') as HTMLElement;
+  fireEvent.contextMenu(within(mine).getByText("Demo, Ines"));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Void" }));
+  const card = await panel("Void");
+  fireEvent.click(await within(card).findByRole("button", { name: "Void $64.00" }));
+  await within(card).findByText(/Refused in this test/);
+  expect(of("POST /cardtransactions/Start")[0]?.body).toMatchObject({
+    ...{ Kind: "Void", Source: "XWeb", PatNum: 912, Amount: 64 },
+    ...{ OriginalPayNum: 7501, OriginalTransactionID: "X-6", CanRun: true },
+  });
 });
 
 test("who may not make payments can't settle a card", async () => {

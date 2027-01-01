@@ -1,0 +1,230 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// CareCredit's own pages, for every page that leads to one: a purchase, a refund, an application, an offer. The API talks to CareCredit and gives the
+// address of the page, which holds a session: it is opened at once in a tab of its own, and is kept and written nowhere. What came of it the API asks
+// when somebody says that they are done, or leaves (CareCreditL.ShowPage, PullbackOnClose); its job asks again later, so nothing is lost
+// when nobody does.
+import { useEffect, useRef, useState } from "react";
+import type { Operations, Schemas } from "../api/types";
+import { Bar } from "../ui/Bar";
+import { Button } from "../ui/Button";
+import { showMoney, toCents } from "../ui/money";
+import { Panel } from "../ui/Panel";
+import { useApi } from "./data";
+import { useTell } from "./notice";
+import { useSidePanel } from "./panel";
+import { hasFeature } from "./picking/server";
+import { troubleOf } from "./problems";
+import { useSave } from "./saving";
+
+export type CareCreditAsking = Operations["openCareCreditPage"]["Body"];
+type Answer = Schemas["SystemCareCreditResponse"];
+
+/** The address that the API gave, if it is a page on the web elsewhere. That it is CareCredit's the API has looked at. */
+export function safePage(address: string | undefined): string | null {
+  try {
+    const url = new URL(address ?? "");
+    const isElsewhere =
+      url.protocol === "https:" && url.host !== window.location.host && !url.username && !url.password;
+    return isElsewhere ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** What CareCredit answered, for a person. */
+export function careCreditText({ ProcessingStatus, TransType, Amount = 0, ErrorDescription, PayNum }: Answer): {
+  kind: "done" | "info" | "warning";
+  text: string;
+} {
+  const amount = `$${showMoney(toCents(Amount))}`;
+  if (ProcessingStatus === "Completed") {
+    const onAccount = PayNum ? " The payment is on the account." : "";
+    if (TransType === "Refund") return { kind: "done", text: `CareCredit has given back ${amount}.${onAccount}` };
+    if (TransType === "Purchase")
+      return { kind: "done", text: `CareCredit has the purchase of ${amount}.${onAccount}` };
+    return { kind: "done", text: "It is done at CareCredit." };
+  }
+  const known: Readonly<Record<string, string>> = {
+    PreApproved: "The patient is pre-approved.",
+    AccountFound: "The patient has a CareCredit account.",
+    Declined: "Unable to pre-approve. Refer the patient to the credit application.",
+    AccountNotFoundQS: "No account was found. Refer the patient to the credit application.",
+    CallForAuth: "CareCredit wants a call for the authorization.",
+    DupQS: "This offer was made already. Refer the patient to the home page of QuickScreen.",
+    Cancelled: "It was cancelled.",
+    Expired: "The page has expired. Nothing was done.",
+  };
+  const text = known[ProcessingStatus];
+  if (text) return { kind: "info", text };
+  if (["Created", "Pending"].includes(ProcessingStatus))
+    return {
+      kind: "info",
+      text:
+        TransType === "Purchase"
+          ? "CareCredit has not finished this purchase. If the patient finishes it later, the payment is put on the account by itself: do not enter it by hand."
+          : "CareCredit has not finished it. What comes of it shows in Card Transactions.",
+    };
+  return { kind: "warning", text: `CareCredit didn't do it. ${ErrorDescription ?? ""}`.trim() };
+}
+
+const words = (error: unknown): string => {
+  const { title, text } = troubleOf(error);
+  return [title, text].filter(Boolean).join(". ");
+};
+
+export interface Offer {
+  text: string;
+  /** With where it is, whose, and the clinic it is a whole request. */
+  asking: (portion: number) => Pick<CareCreditAsking, "LandingPage" | "EstimatedFeeAmount" | "PurchaseAmount">;
+}
+/**
+ * What an appointment of a patient with this state offers (ControlAppt:637). `portion`: what the patient is expected to pay for it. Null: nothing. Where
+ * staff may not send applications for patients, the API refuses it and says so.
+ */
+export function offerOf(status: string | undefined): Offer | null {
+  const state = (status ?? "").toLowerCase();
+  if (state === "pre-approved")
+    return {
+      text: "CareCredit Accept/Decline Offer",
+      asking: (portion) => ({ LandingPage: "QS", EstimatedFeeAmount: portion }),
+    };
+  const isToApply = ["unable to pre-approve - ", "account not found - "].some(
+    (begin) => state === `${begin}refer patient to credit application`,
+  );
+  return isToApply
+    ? {
+        text: "CareCredit Application Needed",
+        asking: (portion) => ({ LandingPage: "AP", PurchaseAmount: portion, EstimatedFeeAmount: portion }),
+      }
+    : null;
+}
+
+/** `start` belongs to somebody's click: the browser opens no window otherwise. */
+export function useCareCredit(): {
+  start: (asking: CareCreditAsking, options: { title: string; onDone?: () => void }) => Promise<void>;
+  /** Of a recorded purchase: CareCredit gets its amount, its patient and its number from the API. */
+  refund: (
+    purchase: { CareCreditWebResponseNum: number; ClinicNum: number },
+    from: "TransactionList" | "Payment",
+    onDone?: () => void,
+  ) => Promise<void>;
+  isOpening: boolean;
+} {
+  const { open, close } = useSidePanel();
+  const tell = useTell();
+  const { save, isSaving } = useSave("openCareCreditPage", { record: "the request at CareCredit" });
+  const parts = useApi("getCapabilities", {}).data?.data.Parts ?? [];
+  const start = async (asking: CareCreditAsking, { title, onDone }: { title: string; onDone?: () => void }) => {
+    // Before the answer comes, or the browser takes it for a window that nobody asked for.
+    const tab = window.open("", "_blank");
+    const saved = await save({ Body: asking });
+    const page = saved.ok ? safePage(saved.data.PageUrl) : null;
+    if (!saved.ok || !page) {
+      tab?.close();
+      tell({
+        kind: "danger",
+        text: saved.ok ? "The address of CareCredit's page isn't one that can be opened." : words(saved.error),
+      });
+      return;
+    }
+    if (tab) {
+      tab.opener = null;
+      tab.location.replace(page);
+    }
+    const given = { CareCreditWebResponseNum: saved.data.CareCreditWebResponseNum, title, page: tab ? null : page };
+    await open(<Waiting {...given} {...(onDone && { onDone })} onClose={close} />, {
+      name: `CareCredit ${saved.data.CareCreditWebResponseNum}`,
+      comesBack: true,
+      keepsPage: true,
+    });
+  };
+  return {
+    start,
+    refund: ({ CareCreditWebResponseNum, ClinicNum }, Source, onDone) =>
+      start(
+        {
+          LandingPage: "RF",
+          ClinicNum,
+          RefundOfCareCreditWebResponseNum: CareCreditWebResponseNum,
+          ...(hasFeature(parts, "/carecredit/pages", "CareCreditPageSource") && { Source }),
+        },
+        { title: "CareCredit, refund", ...(onDone && { onDone }) },
+      ),
+    isOpening: isSaving,
+  };
+}
+
+/** While CareCredit's page is open elsewhere. */
+function Waiting({
+  CareCreditWebResponseNum,
+  title,
+  page,
+  onDone,
+  onClose,
+}: {
+  CareCreditWebResponseNum: number;
+  title: string;
+  /** Where the browser opened no window: then a link does it. */
+  page: string | null;
+  onDone?: () => void;
+  onClose: () => void;
+}) {
+  const tell = useTell();
+  const { save, isSaving } = useSave("pullbackCareCreditResponse", { hasOwnRule: true });
+  const [wrong, setWrong] = useState<string | null>(null);
+  const isAsked = useRef(false);
+  const ask = () => {
+    isAsked.current = true;
+    return save({ Path: { CareCreditWebResponseNum }, Body: { ApplyResults: true } });
+  };
+  const leave = useRef(() => {});
+  leave.current = () => {
+    // The API's job asks again, so nobody has to hear when this one fails.
+    if (!isAsked.current) void ask();
+  };
+  useEffect(() => {
+    let isHere = false;
+    // In the development of React each effect runs twice.
+    queueMicrotask(() => {
+      isHere = true;
+    });
+    return () => {
+      if (isHere) leave.current();
+    };
+  }, []);
+  const finish = async () => {
+    setWrong(null);
+    const saved = await ask();
+    if (!saved.ok) {
+      isAsked.current = false;
+      return setWrong(words(saved.error));
+    }
+    tell(careCreditText(saved.data));
+    onDone?.();
+    onClose();
+  };
+  return (
+    <Panel
+      title={title}
+      onClose={onClose}
+      message={wrong && <Bar kind="danger">{wrong}</Bar>}
+      buttons={
+        <Button kind="primary" busy={isSaving} onPress={() => void finish()}>
+          Get the result
+        </Button>
+      }
+    >
+      {page ? (
+        <p>
+          The browser opened no window.{" "}
+          <a href={page} target="_blank" rel="noopener noreferrer">
+            Open CareCredit's page
+          </a>
+        </p>
+      ) : (
+        <p>CareCredit's page is open in a tab of its own.</p>
+      )}
+      <p>When you are done there, get the result. Without it, it comes by itself after a while.</p>
+    </Panel>
+  );
+}

@@ -50,7 +50,9 @@ const programsOf = (lists: Lists) =>
     const program = lists.find("Programs", "ProgramNum", one.ProgramNum);
     return one.ToolBar === "AccountModule" && program?.Enabled ? [{ ...one, program }] : [];
   });
-const programId = ({ ToolButItemNum }: { ToolButItemNum: number }) => `program ${ToolButItemNum}`;
+/** CareCredit's pages are on the web, and the API opens them: it has a panel here. */
+const programId = ({ ToolButItemNum, program }: ReturnType<typeof programsOf>[number]) =>
+  program.ProgName === "CareCredit" ? "care-credit-window" : `program ${ToolButItemNum}`;
 
 /** What opens from here as well: those with a web address, for this patient. */
 export const programRuns = (lists: Lists, PatNum: number): Doing =>

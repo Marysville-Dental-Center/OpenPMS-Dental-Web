@@ -637,7 +637,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 
 Until its phase a button stands in its place and says that it comes later.
 
-**Built:** all but the following. **Not here yet**, each says so where it stands: Get CareCredit Self-Service Link, the entries for attachments in the menu of a claim's row, an old questionnaire of the Communications Log, and quick notes in the two notes.
+**Built:** all but the following. **Not here yet**, each says so where it stands: the entries for attachments in the menu of a claim's row, an old questionnaire of the Communications Log, and quick notes in the two notes.
 
 ## 7. Where each old function went
 

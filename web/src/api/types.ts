@@ -1823,6 +1823,8 @@ export interface Schemas {
   SystemBackupStatus: { State: "NotSetUp" | "Unknown" | "Failed" | "Late" | "Good"; CanStart: boolean; RecentEnoughHours: number; IsRecentEnough: boolean; Label: string | null; ExpectedEveryHours: number | null; Covers: Array<"PracticeRecords" | "ServerRecords" | "Files">; LastGoodAt: string | null; LastRunAt: string | null; LastRunResult: "Good" | "Failed" | null; LastFailure: "NoSpace" | "NotReachable" | "CheckFailed" | "Other" | null; LastElsewhereAt: string | null; LastTrialAt: string | null; LastTrialResult: "Good" | "Failed" | null; NotedAt: string | null; ServerDateTime: Schemas["ServerDateTime"] };
   SystemCapabilities: { Implementation: string; Version: string; ApiVersion: string; TimeZone: string; SchemaVersion?: string | null; Parts: Array<Schemas["SystemPart"]>; Limits: { MaxPageSize?: number; MaxUploadBytes?: number; EventRetentionDays?: number }; Clinics?: boolean };
   SystemCareCreditLandingPage: "QS" | "AP" | "LU" | "PR" | "RF" | "HM";
+  SystemCareCreditMerchant: { ProvNum: number; ClinicNum: number; State: "Usable" | "Closed" | "Invalid" };
+  SystemCareCreditMerchantList: { Items: Array<Schemas["SystemCareCreditMerchant"]> };
   SystemCareCreditPage: { CareCreditWebResponseNum: number; CardTransactionNum?: number; PageUrl: string; SessionId?: string; RefNumber?: string };
   SystemCareCreditPageRequest: { LandingPage: Schemas["SystemCareCreditLandingPage"]; ServiceType?: "C" | "L" | "R" | "A"; PatNum?: number | null; ClinicNum: number; ProvNum?: number; IsProvOverride?: boolean; MerchantNumber?: string | null; PayNum?: number; Payment?: Schemas["PaymentDraft"]; Answers?: Record<string, "Yes" | "No">; PurchaseAmount?: number; RefundAmount?: number; EstimatedFeeAmount?: number; InvoiceNumber?: string; NoteMemo?: string; PromoCode?: string; OriginalReferenceId?: string; RefundOfCareCreditWebResponseNum?: number; Source?: "TransactionList" | "Payment" };
   SystemCareCreditResponse: { CareCreditWebResponseNum: number; PatNum: number; PayNum: number; ClinicNum: number; ProcessingStatus: string; ServiceType: "Batch" | "Prefill" | "IndividualQS"; TransType: "None" | "Purchase" | "Refund"; RefNumber?: string; MerchantNumber?: string; Amount?: number; DateTimeEntry?: string; DateTimePending?: string | null; DateTimeCompleted?: string | null; DateTimeExpired?: string | null; DateTimeLastError?: string | null; PaymentNote?: string; MerchantFee?: number; ErrorDescription?: string | null; PulledBack?: boolean };
@@ -2929,6 +2931,7 @@ export interface Operations {
   listCDSPermissions: { Query?: { Offset?: number; Limit?: number; UserNum?: number }; Answer: Schemas["CDSPermissionList"] };
   listCardTerminals: { Body: { ClinicNum: number; ApiKey?: string; Secret?: string; IsSandbox?: boolean }; Answer: Schemas["CardTerminalList"] };
   listCardTransactions: { Query?: { NeedsAction?: boolean; ClinicNums?: Array<number>; Sources?: Array<Schemas["CardTransactionSource"]>; PatNum?: number; PayNum?: number; State?: Schemas["CardTransactionState"]; AccountState?: Schemas["CardTransactionAccountState"]; DateFrom?: string; DateTo?: string; ComputerName?: string; AfterNum?: number; Limit?: number }; Answer: Schemas["CardTransactionList"] };
+  listCareCreditMerchants: { Answer: Schemas["SystemCareCreditMerchantList"] };
   listCareCreditResponses: { Query: { View: "Approved" | "BatchScreens" | "BatchErrors"; DateFrom: string; DateTo: string; ClinicNums?: Array<number>; PatNum?: number; Statuses?: Array<string>; IncludeAcknowledged?: boolean; Offset?: number; Limit?: number }; Answer: Schemas["SystemCareCreditResponseList"] };
   listCarriersShown: { Query?: { CarrierName?: string; ElectID?: string; Phone?: string; WithHidden?: boolean; IsCDA?: boolean; Offset?: number; Limit?: number }; Answer: Schemas["CarriersShown"] };
   listCdcrecs: { Query?: { Offset?: number; Limit?: number; CdcrecCode?: string }; Answer: Schemas["CdcrecList"] };
@@ -4493,6 +4496,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listCDSPermissions: ["GET", "/cdspermissions"],
   listCardTerminals: ["POST", "/cardtransactions/Terminals"],
   listCardTransactions: ["GET", "/cardtransactions"],
+  listCareCreditMerchants: ["GET", "/carecredit/merchants"],
   listCareCreditResponses: ["GET", "/carecredit/responses"],
   listCarriersShown: ["GET", "/carriers/Shown"],
   listCdcrecs: ["GET", "/cdcrecs"],

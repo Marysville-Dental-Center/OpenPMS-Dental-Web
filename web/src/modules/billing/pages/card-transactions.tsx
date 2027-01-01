@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
+import { Inside } from "../../../app/Inside";
 import { useTell } from "../../../app/notice";
 import { PatientField } from "../../../app/PatientField";
 import { useSidePanel } from "../../../app/panel";
@@ -16,7 +17,7 @@ import { ChoiceField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
 import { Status } from "../../../ui/Mark";
-import type { MenuEntries } from "../../../ui/Menu";
+import type { MenuEntries, MenuEntry } from "../../../ui/Menu";
 import { PickManyField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
@@ -24,10 +25,11 @@ import { CardHead } from "../cards/CardHead";
 import { CareCredit } from "../cards/CareCredit";
 import * as rules from "../cards/list";
 import { Online } from "../cards/Online";
+import { nameOfPatient } from "../cards/responses";
 import { SettlePanel } from "../cards/SettlePanel";
 import { XCharge } from "../cards/XCharge";
 import { useWords, type Words } from "../lists";
-import { Days, laterEntry, Needs, Trouble, useGo, useGoToAccount } from "../parts";
+import { Days, Needs, Trouble, useGo, useGoToAccount } from "../parts";
 
 export default function CardTransactions() {
   const { missing } = useRights();
@@ -50,7 +52,7 @@ function Transactions({ words }: { words: Words }) {
   const go = useGo();
   const goToAccount = useGoToAccount();
   const tell = useTell();
-  const { open } = useSidePanel();
+  const { open, close } = useSidePanel();
   const { missing } = useRights();
   const [{ view, save: saveShown }] = useAddress();
   const [filter, setFilter] = useState<Omit<rules.Filter, "isToSettle">>({
@@ -141,6 +143,28 @@ function Transactions({ words }: { words: Words }) {
   }, [isAwaited, settleAnswer.refetch, savesAnswer.refetch]);
 
   const [said, setSaid] = useState<readonly string[]>([]);
+  /** A payment of the patient portal. What PayConnect's portal took can be undone only there. */
+  const undo = (of: rules.Portal, Kind: "Void" | "Refund"): MenuEntry => ({
+    text: Kind === "Void" ? "Void" : "Return",
+    onSelect: () =>
+      void open(
+        <Inside
+          id="portal-undo"
+          {...{ Kind, of }}
+          who={`${nameOfPatient(of.PatientName)}, portal payment`}
+          onDone={refresh}
+          onClose={close}
+        />,
+        { name: `portal ${of.Number} ${Kind}` },
+      ),
+    ...(of.Processor === "PayConnect"
+      ? {
+          why: "This payment was taken through the PayConnect 1.0 patient portal, which is no longer supported. Void or refund it in the PayConnect merchant portal, then record the reversal here as a separate payment.",
+        }
+      : Kind === "Refund" && !of.PaymentExists
+        ? { why: "This payment no longer exists." }
+        : missing("PaymentCreate", { day: today })),
+  });
   const settleOff = (one: rules.Row): Blocked =>
     !rules.isToSettle(one)
       ? { why: "There is nothing to settle." }
@@ -180,7 +204,7 @@ function Transactions({ words }: { words: Words }) {
             ...accountOff(one),
           },
           ...(one.is === "portal" && one.of.CanVoid
-            ? (["line", laterEntry("Void"), laterEntry("Return")] as const)
+            ? (["line", undo(one.of, "Void"), undo(one.of, "Refund")] as const)
             : []),
         ]
       : [];

@@ -825,6 +825,7 @@ GET	/benefits	listBenefits	read
 GET	/cdspermissions	listCDSPermissions	read
 POST	/cardtransactions/Terminals	listCardTerminals	save
 GET	/cardtransactions	listCardTransactions	read
+GET	/carecredit/merchants	listCareCreditMerchants	read
 GET	/carecredit/responses	listCareCreditResponses	read
 GET	/carriers/Shown	listCarriersShown	read
 GET	/cdcrecs	listCdcrecs	read

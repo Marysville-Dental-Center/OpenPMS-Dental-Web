@@ -80,6 +80,7 @@ export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: r
   listAccountChoices: [{"Types": ["account.*", "journalentry.*", "transaction.*", "system.screens_changed"], "By": "All"}],
   listAppointmentWorklist: [{"Types": ["appointment.*", "procedure.*", "patient.updated", "patient.deleted", "patrestriction.*"], "By": "PatNum"}, {"Types": ["procedurecode.*"], "By": "All"}, {"Types": ["scheduling.release.*", "definition.*", "clinic.*"], "By": "All"}],
   listCardTransactions: [{"Types": ["cardtransaction.*", "recurringcharge.*"], "By": "All"}, {"Types": ["payment.*", "adjustment.*", "patient.updated", "patient.deleted"], "By": "PatNum"}],
+  listCareCreditMerchants: [{"Types": ["providerclinic.*"], "By": "All"}],
   listCareCreditResponses: [{"Types": ["carecredit.response.updated"], "By": "All"}, {"Types": ["patient.updated", "patient.deleted"], "By": "PatNum"}],
   listCarriersShown: [{"Types": ["carrier.*", "insplan.*", "system.screens_changed"], "By": "All"}],
   listClaimsWithUnattachedPayments: [{"Types": ["claim.*", "claimproc.*", "claimpayment.*", "patient.*"], "By": "PatNum"}, {"Types": ["insplan.*", "carrier.*"], "By": "All"}, {"Types": ["system.screens_changed"], "By": "PatNum"}],
