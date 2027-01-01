@@ -11,14 +11,18 @@ const addressed = (name: keyof Operations) => {
   const [method, path] = PATHS[name];
   return { method, path: new RegExp(`^(?:/api/v1)?${path.replace(/\{\w+\}/g, "[^/]+")}$`) };
 };
-const wanted = WANTS_VERSION.map(addressed);
+/** One operation makes a new one and changes a stored one: only with this number in the body there is a version to send. */
+const numbers: Partial<Record<keyof Operations, string>> = { saveOrthoCase: "OrthoCaseNum" };
+const wanted = WANTS_VERSION.map((name) => ({ ...addressed(name), number: numbers[name] }));
 const timed = Object.entries(TIMES).map(([name, places]) => ({ ...addressed(name as keyof Operations), name, places }));
 
 /** What the server says to a save without `If-Match`, where it wants one. */
-export function refusalOf(address: string, { method = "GET", headers }: RequestInit = {}): Response | null {
+export function refusalOf(address: string, { method = "GET", headers, body }: RequestInit = {}): Response | null {
   if (method === "GET" || new Headers(headers).has("If-Match")) return null;
   const { pathname } = new URL(address, "http://localhost");
-  if (!wanted.some((one) => one.method === method && one.path.test(pathname))) return null;
+  const known = wanted.find((one) => one.method === method && one.path.test(pathname));
+  if (!known) return null;
+  if (known.number && typeof body === "string" && !JSON.parse(body)[known.number]) return null;
   const errors = { "If-Match": [{ code: "required", message: "send the ETag of the object as you read it" }] };
   const problem = { type: "/problems/validation-failed", title: "The request is invalid", status: 400 };
   return Response.json({ ...problem, code: "validation_failed", errors }, { status: 400 });
