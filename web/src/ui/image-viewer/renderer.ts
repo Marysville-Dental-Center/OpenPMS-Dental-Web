@@ -151,7 +151,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
     if (samples && !isSame(steps, drawnSteps)) applyWindow(steps);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, view.width, view.height);
-    gl.clearColor(0, 0, 0, 1);
+    // The ground of .stage in ImageViewer.module.css, #17181a.
+    gl.clearColor(23 / 255, 24 / 255, 26 / 255, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (!picture) return;
     gl.useProgram(showProgram);

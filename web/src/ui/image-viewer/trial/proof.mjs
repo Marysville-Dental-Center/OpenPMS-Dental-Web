@@ -18,6 +18,8 @@ const wanted = (part) => chosen.length === 0 || chosen.includes(part);
 const WINDOWS = [
   [0, 255], [0, 0], [25, 230], [100, 150], [40, 41], [120, 120], [0, 4095], [1600, 2400], [90, 4095], [-5, 300], [200, 100],
 ]; // biome-ignore format: a table
+/** Red of the ground beside a picture, #17181a in renderer.ts. Of a screenshot only red is compared. */
+const GROUND = 0x17;
 let faults = 0;
 const check = (isRight, words) => {
   if (!isRight) faults++;
@@ -226,7 +228,7 @@ async function compareScreen(page, sample, { turn, flipped, min, max }) {
   let largest = 0;
   for (let y = 0; y < shot.height; y++) {
     for (let x = 0; x < shot.width; x++) {
-      let expected = 0;
+      let expected = GROUND;
       if (x >= left && y >= top && x < left + width && y < top + height) {
         const [column, row] = back(x - left, y - top);
         expected = table[raw[row * sample.width + (flipped ? sample.width - 1 - column : column)]];

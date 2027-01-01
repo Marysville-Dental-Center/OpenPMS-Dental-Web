@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* The colors on the mount are the Windows app's and not of tokens.css: they lie on a ground that the practice chooses for each mount. */
+/* The colors on the mount are not of tokens.css: they lie on a ground that the practice chooses for each mount. */
 .around {
   display: grid;
   gap: var(--space-2);
@@ -34,9 +34,9 @@
   pointer-events: none;
 }
 
-/* Yellow beside black, so that it is seen on a white picture and on a black one */
+/* Light blue beside black, so that it is seen on a white picture and on a black one */
 .slot[aria-selected="true"]::after {
-  border: 2px solid #ff0;
+  border: 2px solid #6ea0ff;
   box-shadow: inset 0 0 0 1px #000;
 }
 
@@ -45,7 +45,7 @@
 }
 
 .slot:focus-visible::after {
-  border: 4px solid #ff0;
+  border: 4px solid #6ea0ff;
   box-shadow: inset 0 0 0 2px #000;
 }
 

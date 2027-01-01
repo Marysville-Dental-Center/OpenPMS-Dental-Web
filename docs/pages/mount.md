@@ -26,7 +26,7 @@ everything that changes one.
 | With a crop | `CropX`, `CropY` is the crop's center from the picture's center, **to the right and up**, in pixels of the image itself. The crop's width fills the slot; its height isn't looked at |
 | An old crop (`IsCropOld`) | Measured from the corner of the picture before it was turned. It is worked out anew for showing (`cropOf`). `prepareDocumentImage` stores the new one |
 
-**An empty slot** shows its number, gray, as large as in the Windows app. Each slot has a thin gray line, the chosen one a yellow one.
+**An empty slot** shows its number, gray, as large as in the Windows app. Each slot has a thin gray line, the chosen one a light blue one beside black.
 
 **Images beside the mount** stand in a row, all of each picture, the right way around and without its crop.
 
