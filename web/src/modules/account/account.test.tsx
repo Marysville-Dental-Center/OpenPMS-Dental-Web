@@ -845,6 +845,34 @@ test("by date of service: read with the next answer, kept for the person, and ba
   expect(await ledger()).toBeTruthy();
 });
 
+test("what is selected by date of service goes along with the actions of the page, and is let go with the view", async () => {
+  granted = ["AccountModule", "AdjustmentCreate", "ProcCompleteAddAdj"];
+  const ServiceDateView = {
+    Items: [
+      { RowType: "Procedure" as const, ServiceDate: day, PatNum: 912, ProcNum: 1, Description: "EX001-Filling" },
+      { RowType: "DayTotal" as const, ServiceDate: day, Charge: 100, Credit: 60, InsBal: 0, AcctBal: 40 },
+    ],
+  };
+  module = (PatNum, say, query) =>
+    say(200, account(PatNum, query, query.get("Parts")?.includes("ServiceDateView") ? { ServiceDateView } : {}));
+  open("/patients/912/account");
+  await ledger();
+  fireEvent.click(screen.getByRole("button", { name: "Service Date View" }));
+  const grid = await list("Service Date View");
+  await within(grid).findByText("EX001-Filling");
+  press(row(grid, /EX001-Filling/));
+  await waitFor(() => expect(selected(grid)).toHaveLength(1));
+  const begun = () =>
+    asked.filter(({ name }) => name.endsWith("/adjustments/NewEdit")).map(({ query }) => Object.fromEntries(query));
+  await adjust();
+  await waitFor(() => expect(begun()).toEqual([{ PatNum: "912", ProcNum: "1" }]));
+  fireEvent.click(screen.getByRole("button", { name: "Transaction View" }));
+  await ledger();
+  await adjust();
+  await waitFor(() => expect(begun()).toHaveLength(2));
+  expect(begun()[1]).toEqual({ PatNum: "912" });
+});
+
 test("a payment opens with Enter, and its refund from More actions", async () => {
   granted = ["AccountModule", "PaymentCreate"];
   const paid = {

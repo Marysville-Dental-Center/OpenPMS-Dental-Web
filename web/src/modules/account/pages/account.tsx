@@ -310,6 +310,7 @@ function Shown({
               hasDetails={options.hasServiceDetails}
               onDetails={(hasServiceDetails) => setOptions({ hasServiceDetails })}
               onLedger={() => setOptions({ isByServiceDate: false })}
+              onMarked={mark}
             />
           ) : (
             <Ledger

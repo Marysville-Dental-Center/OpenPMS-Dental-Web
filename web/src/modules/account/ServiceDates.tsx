@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The account by date of service, in place of the ledger. What one chooses here is chosen among the entries too, so the same can be done.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRights } from "../../app/rights";
 import {
   isBelowProcedure,
@@ -20,6 +20,7 @@ import type { Key } from "../../ui/grid/select";
 import { fitted } from "../../ui/grid/widths";
 import styles from "./Account.module.css";
 import { asMenu, entryActions } from "./actions";
+import type { Entry } from "./entry-words";
 import type { LedgerProps } from "./Ledger";
 import { ledgerRows } from "./ledger-rows";
 import { useOpening } from "./opening";
@@ -47,6 +48,7 @@ export function ServiceDates({
   hasDetails,
   onDetails,
   onLedger,
+  onMarked,
 }: Pick<
   LedgerProps,
   | "entries"
@@ -68,6 +70,8 @@ export function ServiceDates({
   hasDetails: boolean;
   onDetails: (has: boolean) => void;
   onLedger: () => void;
+  /** What is selected, as the entries of the ledger that stand for it, for the actions of the page. Always the same function. */
+  onMarked: (entries: readonly Entry[]) => void;
 }) {
   const { missing } = useRights();
   const open = useOpening();
@@ -108,9 +112,15 @@ export function ServiceDates({
     });
   }, [lists, people, isFamily, hasDetails, turned, rows, isNarrow, arrangement]);
 
+  const entriesOf = (some: readonly ServiceRow[]) =>
+    entryRowsOf(new Set<Key>(some.map(rowKey)), rows, ledger).flatMap(({ entry }) => entry ?? []);
+  useEffect(() => {
+    onMarked(entriesOf(marked));
+  });
+  useEffect(() => () => onMarked([]), [onMarked]);
+
   const menuOf = (some: readonly ServiceRow[]) => {
-    const keys = new Set<Key>(some.map(rowKey));
-    const chosenEntries = entryRowsOf(keys, rows, ledger).flatMap(({ entry }) => entry ?? []);
+    const chosenEntries = entriesOf(some);
     return asMenu(entryActions(chosenEntries, lists, { isByServiceDate: true }), missing, {
       "service-date-view": onLedger,
       "service-date-window": onServiceWindow,
