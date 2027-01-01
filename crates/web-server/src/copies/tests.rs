@@ -199,7 +199,7 @@ async fn a_copy_has_today_and_the_next_open_day_and_only_what_is_named() {
         .iter()
         .map(|file| String::from_utf8_lossy(&std::fs::read(file).expect("a file")).into_owned() + &file.to_string_lossy())
         .collect::<String>();
-    for word in ["Sample", "Penicillin", "912", &date(0)] {
+    for word in ["Sample", "Penicillin", "PatNum", &date(0)] {
         assert!(!text.contains(word), "{word}");
     }
 }
