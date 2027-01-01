@@ -4,15 +4,16 @@
 // ControlImages.cs (imageSelector_DragDropImport).
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { currentSession } from "../../api/client";
+import { ApiError, currentSession } from "../../api/client";
 import { useInPractice, useTimeAt } from "../../app/clock";
 import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
-import { troubleOf } from "../../app/problems";
+import { troubleOf, wordsFor } from "../../app/problems";
 import { isInDoubt } from "../../app/saving";
 import { type Doubt, type Incoming, useBring } from "./bring";
 import type { Definition } from "./categories";
 import { type Checked, check, type Given, readStore, type Store } from "./incoming";
+import type { PhotoLayout } from "./newMount";
 import { type Beside, useBeside } from "./useBeside";
 import type { MountPlace } from "./useListDrag";
 import { useTakeBack } from "./useTakeBack";
@@ -38,10 +39,18 @@ export type Shown =
       why: string | undefined;
     };
 
+/** A mount that is made when the first file goes. */
+export interface NewMount {
+  category: Definition | undefined;
+  layout: PhotoLayout;
+  make: (layout: PhotoLayout, category: number) => () => Promise<MountPlace>;
+  onMade: (mount: MountPlace) => void;
+}
+
 export interface Order {
   given: readonly Given[];
   /** Where they go. It is fixed when somebody begins, as the patient is, whatever is chosen meanwhile. */
-  into: { category: Definition | undefined } | { mount: MountPlace };
+  into: { category: Definition | undefined } | { mount: MountPlace } | NewMount;
   /** They go without another press. Else somebody can choose another category first. */
   isAtOnce: boolean;
   /** They come from outside, as with an e-mail: what they are their first bytes say, and what they are called is their description. */
@@ -55,7 +64,9 @@ export interface Order {
 }
 
 export interface Batch extends Beside {
+  /** The mount that is there already, or the layout of the one that is made for them. */
   mount: MountPlace | undefined;
+  layout: PhotoLayout | undefined;
   /** More than one was given. */
   isSeveral: boolean;
   isAtOnce: boolean;
@@ -70,7 +81,8 @@ export interface Batch extends Beside {
   /** All that can go, or those that failed, by their places in the list. */
   send: (which: readonly number[]) => void;
   takeBack: (at: number) => Promise<void>;
-  slotOf: (at: number) => number | undefined;
+  /** `guide`: what the photo in it should show. */
+  slotOf: (at: number) => { order: number; guide?: string } | undefined;
 }
 
 export const isOnWay = ({ is }: FileState): boolean => is === "waiting" || is === "going";
@@ -81,8 +93,9 @@ export const filesWords = (count: number): string => (count === 1 ? "1 file" : `
 
 const whyNone = (files: readonly Checked[], { takesFiles }: Store, into: Order["into"]): string | undefined => {
   if (!takesFiles) return "This practice's files don't go through the server yet. Use the Windows app.";
-  if ("category" in into) return into.category ? undefined : "The practice has no image category that isn't hidden.";
-  const free = into.mount.slots.length;
+  if ("category" in into && !("layout" in into))
+    return into.category ? undefined : "The practice has no image category that isn't hidden.";
+  const free = ("layout" in into ? into.layout : into.mount).slots.length;
   return good(files).length > free
     ? `Not enough slots in the mount for the number of files selected. Free: ${free}. Nothing was imported.`
     : undefined;
@@ -114,7 +127,9 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
   return ({ given, into, isAtOnce, byContent = false, onAlone, onLast, onTakenBack }) => {
     if (isBusy.current) return null;
     const session = currentSession();
-    const mount = "mount" in into ? into.mount : undefined;
+    let mount = "mount" in into ? into.mount : undefined;
+    const layout = "layout" in into ? into.layout : undefined;
+    let make: (() => Promise<MountPlace>) | undefined;
     let now: Shown = { is: "reading" };
     let isLeft = false;
     const listeners = new Set<() => void>();
@@ -135,7 +150,8 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
       if (now.is === "read") show({ ...now, states: now.states.with(at, state) });
     };
     const stateOf = (at: number) => (now.is === "read" ? now.states[at] : undefined);
-    const slotAt = (at: number) => (now.is === "read" ? mount?.slots[good(now.files).indexOf(at)] : undefined);
+    const placeAt = (at: number) => (now.is === "read" ? good(now.files).indexOf(at) : -1);
+    const slotAt = (at: number) => mount?.slots[placeAt(at)];
 
     const incomingOf = (at: number): Incoming | undefined => {
       const before = begun.get(at);
@@ -159,15 +175,40 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
       const made = await bring(incoming);
       put(at, made.ok ? { is: "there", docNum: made.docNum } : { is: "failed", error: made.error, doubt: made.doubt });
     };
+    /** The mount first, if it is a new one. Without it none of them can go, and all of them can be tried again. */
+    const hasMount = async (): Promise<boolean> => {
+      if (!("layout" in into) || mount) return true;
+      if (now.is !== "read" || !now.category) return false;
+      make ??= into.make(into.layout, now.category.DefNum);
+      try {
+        mount = await make();
+      } catch (error) {
+        // It was made and somebody has deleted it since: the next try makes another.
+        if (error instanceof ApiError && error.status === 404) make = undefined;
+        if (isLeft && currentSession() === session)
+          tell({ kind: "warning", text: `${wordsFor(error)} Nothing was imported.` });
+        const failed = { is: "failed", error, doubt: undefined } as const;
+        show({ ...now, states: now.states.map((one) => (isOnWay(one) ? failed : one)) });
+        return false;
+      }
+      if (currentSession() !== session) return false;
+      if (isLeft || !isHere.current) {
+        const text = `The new mount "${mount.name}" is among the images of ${who.current}. No file was imported into it.`;
+        tell({ kind: "warning", text });
+      } else into.onMade(mount);
+      return true;
+    };
     const nextOne = () => (now.is === "read" ? now.states.findIndex(({ is }) => is === "waiting") : -1);
     /** One after the other, also those that are asked for again meanwhile. */
     const send = async (which: readonly number[]) => {
-      if (now.is !== "read" || now.why !== undefined) return;
+      if (now.is !== "read" || now.why !== undefined || (layout && !now.category)) return;
       show({ ...now, states: now.states.map((one, at) => (which.includes(at) ? { is: "waiting" } : one)) });
       if (isBusy.current) return;
       isBusy.current = true;
       let last = -1;
       try {
+        const has = await hasMount();
+        if (!has || currentSession() !== session) return;
         for (let at = nextOne(); at >= 0 && !isLeft; at = nextOne()) {
           last = at;
           await goOne(at);
@@ -211,7 +252,11 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
           return timeAt(day, minutes);
         };
         const store = await readStore();
-        const files = await check(given, store, { whenOf, isForMount: mount !== undefined, byContent });
+        const files = await check(given, store, {
+          whenOf,
+          isForMount: mount !== undefined || layout !== undefined,
+          byContent,
+        });
         if (isLeft || currentSession() !== session) return;
         show({
           ...{ is: "read", files, store, why: whyNone(files, store, into) },
@@ -226,6 +271,7 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
 
     const own: Batch = {
       mount,
+      layout,
       isSeveral: given.length > 1,
       isAtOnce,
       isShown: false,
@@ -243,7 +289,10 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
         if (one && stateOf(at)?.is === "here") show({ ...now, files: now.files.with(at, { ...one, ...to }) });
       },
       send: (which) => void send(which),
-      slotOf: (at) => slotAt(at)?.order,
+      slotOf: (at) => {
+        const [slot, planned] = [slotAt(at), layout?.slots[placeAt(at)]];
+        return slot && planned?.order !== slot.order ? slot : planned;
+      },
       async takeBack(at) {
         const state = stateOf(at);
         if (state?.is !== "there" || state.isTaking) return;

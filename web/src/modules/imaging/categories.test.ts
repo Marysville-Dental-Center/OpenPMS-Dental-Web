@@ -17,6 +17,7 @@ const lists: Lists = {
   opened: new Set(),
   width: null,
   usual: 0,
+  forCamera: 0,
 };
 const row = (number: number, day: string, DocCategory: number | null, more: Partial<ImageRow> = {}): ImageRow => ({
   DocNum: number,

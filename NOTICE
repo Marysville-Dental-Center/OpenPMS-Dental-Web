@@ -274,6 +274,14 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       files) and OpenPmsDentalBusiness/Imaging/ImageStore.cs (Import,
       SetDicomImportFields, HasImageExtension) and ImageHelper.cs (IsDicomPath)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/newMount.ts
+    a new mount for photos by a layout of the practice, and the category of the
+    camera's photos, written anew
+      from ImagingCapture/Photo/PhotoStore.cs (GetPhotoMountDefs, CreateMount,
+      GetCameraCategory), ImagingCapture/Photo/PhotoSessionModel.cs (BuildSlots),
+      ImagingCapture/UI/ImageCategoryRule.cs (GetWarning) and
+      OpenPmsDental/Main Modules/ControlImages.cs (FillCameraMenu,
+      StartCameraSession), the fork's own part, AGPL-3.0-or-later
   web/src/modules/imaging/FindTasks.tsx
     the tasks that have a document attached, written anew
       from OpenPmsDental/User Controls/ControlImageDisplay.cs
@@ -290,6 +298,12 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
     a stored signature, opened with the text of what was signed, written anew
       from OpenPmsDentalBusiness/UI/SignatureBox.cs (SetSigString, OnPaint)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/Sign.tsx, and toSign in changes/rights.ts
+    the note of an image and its signature, written anew
+      from WpfControlsOD/Frms/FrmDocSign.xaml.cs and
+      OpenPmsDental/Main Modules/ControlImages.cs (ToolBarSign_Click)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
+      ImageSignaturePermissions.cs, the fork's own part, AGPL-3.0-or-later
 
   crates/pixels/src/jpeg.rs (check, next_marker)
       from CheckStream, CheckFrameHeader and FindMarker in

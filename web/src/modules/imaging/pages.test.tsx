@@ -2827,6 +2827,64 @@ test("one file that is dropped asks nothing, and is chosen without its details",
   expect(panel()).toBeNull();
 });
 
+const pickForPhotos = async (...chosen: File[]) => {
+  await mayImport();
+  press("Camera");
+  fireEvent.click(await screen.findByRole("menuitem", { name: 'New "Photos, 2" from files...' }));
+  fireEvent.change(document.querySelector("input[type=file]") as Element, { target: { files: chosen } });
+  return inPlainPanel("Import");
+};
+
+test("photos from files go into a new mount, which is made with the first of them and only once", async () => {
+  await startImports();
+  // The layout for X-rays is none for photos.
+  await mayImport();
+  press("Camera");
+  await screen.findByRole("menuitem", { name: 'New "Photos, 2" from files...' });
+  expect(screen.queryByRole("menuitem", { name: /Bitewings, 4/ })).toBeNull();
+  fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+
+  const box = await pickForPhotos(fileOf("One.jpg"), fileOf("Letter.pdf"), fileOf("Two.jpg"));
+  await box.findByText("Only images go into a mount.");
+  expect(panel().textContent).toMatch(/Into a new mount "Photos, 2", one in each slot/);
+  expect(lines()[0]).toMatch(/slot 1: Smile/);
+  expect(lines()[2]).toMatch(/slot 2: Upper occlusal, mirror/);
+  await expectNoAxeFaults();
+  const go = box.getByRole("button", { name: "Import 2 files" });
+  // The practice has set no category for the camera, so somebody chooses one. Nothing is made before that.
+  expect(isOff(go)).toBe(true);
+  fireEvent.click(box.getByRole("combobox", { name: "Category" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Photos" }));
+  await waitFor(() => expect(isOff(box.getByRole("button", { name: "Import 2 files" }))).toBe(false));
+  expect(sent("POST /mounts/FromDef")).toEqual([]);
+
+  instead.set("/api/v1/mounts/FromDef", { status: 504, code: "save_in_doubt" });
+  fireEvent.click(box.getByRole("button", { name: "Import 2 files" }));
+  expect((await box.findAllByText(/It isn't known whether the mount was made/)).length).toBe(2);
+  expect(sent("POST /documents")).toEqual([]);
+  instead.clear();
+  fireEvent.click(box.getByRole("button", { name: "Try the 2 that failed again" }));
+  await box.findByText("2 of 2 are there");
+  const made = sent("POST /mounts/FromDef");
+  expect(made).toHaveLength(1);
+  expect(made[0]).toMatchObject({ PatNum: 912, MountDefNum: 2, DocCategory: 103 });
+  const slots = sent("POST /documents").map((one) => (one as { MountItemNum: number }).MountItemNum);
+  expect(slots.map((one) => one % 100)).toEqual([1, 2]);
+  const mount = Math.floor((slots[0] ?? 0) / 100);
+  await waitFor(() => expect(location.search).toBe(`?mount=${mount}`));
+  await screen.findByRole("listbox", { name: "Photos, 2" });
+});
+
+test("more photos than the layout has slots: it says so and makes no mount", async () => {
+  await startImports();
+  const box = await pickForPhotos(fileOf("One.jpg"), fileOf("Two.jpg"), fileOf("Three.jpg"));
+  await box.findByText(/^Not enough slots in the mount for the number of files selected\. Free: 2\./, {
+    selector: "[role=alert] *, [role=alert]",
+  });
+  expect(isOff(box.getByRole("button", { name: "Import 3 files" }))).toBe(true);
+  expect(sent("POST /mounts/FromDef")).toEqual([]);
+});
+
 test("in a mount files go into the free slots, only images, and only when there are enough", async () => {
   await startImports("/patients/912/images?mount=912");
   await screen.findByRole("listbox", { name: "Full mouth" });

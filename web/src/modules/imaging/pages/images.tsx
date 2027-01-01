@@ -7,6 +7,7 @@ import { currentSession } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { type InAddress, useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
+import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { usePatient } from "../../../app/patient";
@@ -35,6 +36,7 @@ import type { Given } from "../incoming";
 import { keep, openedSetting, widthSetting } from "../keep";
 import { ListEdge, withinWidth } from "../ListEdge";
 import { ChosenMount } from "../Mounted";
+import { cameraCategory, categoriesForPhotos, type PhotoLayout, photoLayoutsOf, useNewMount } from "../newMount";
 import { usePrintAll } from "../out/PrintAll";
 import { PictureStrip } from "../PictureStrip";
 import { Query } from "../Query";
@@ -71,7 +73,6 @@ function OnePatient({ patNum }: { patNum: number }) {
         title="Imaging"
         actions={
           <>
-            <Camera />
             <span className={styles.headPlace} ref={setHead} />
           </>
         }
@@ -93,13 +94,25 @@ function OnePatient({ patNum }: { patNum: number }) {
 /** The captures come in from every computer and are nobody's yet, so they have a page of their own. */
 const forCaptures: readonly Permission[] = ["ImageCreate", "ImageEdit", "ImageDelete"];
 
-function Camera() {
+/** A camera is not here yet. Until then the photos of its mounts come from files, and on a tablet from its own camera. */
+function Camera({ onFiles }: { onFiles: (layout: PhotoLayout) => void }) {
   const router = useRouter();
-  const { missingAny } = useRights();
+  const { missing, missingAny } = useRights();
+  const { lists } = useLists("MountDefs", "MountItemDefs", "MountItemDefGuides");
+  const layouts = lists && photoLayoutsOf(lists.MountDefs, lists.MountItemDefs, lists.MountItemDefGuides);
   const captures = addressFor("unassigned-images");
   return (
     <MenuButton
       entries={[
+        ...(layouts ?? []).map((one) => ({
+          text: `New "${one.name}" from files...`,
+          ...missing("ImageCreate"),
+          onSelect: () => onFiles(one),
+        })),
+        ...(layouts?.length === 0
+          ? [{ text: "No photo mounts", why: "A layout for photos is added in Setup, Imaging.", onSelect: () => {} }]
+          : []),
+        "line",
         { text: "Quick photos", why: NOT_YET, onSelect: () => {} },
         "line",
         {
@@ -394,6 +407,7 @@ function ImagesOf({
   // ---- Files ------------------------------------------------------------------------------------------------------------------------------
 
   const { missing } = useRights();
+  const makeMount = useNewMount(patNum);
   const mayCreate = missing("ImageCreate");
   const ask = useAsk();
   const who = useWho(patNum);
@@ -417,6 +431,7 @@ function ImagesOf({
     if (no) return tell({ kind: "warning", text: no });
     const began = latest.current.chosen;
     const mount = "mount" in into ? into.mount : undefined;
+    const isNewMount = "layout" in into;
     const name = mount?.name ?? ("category" in into ? into.category?.ItemName : undefined);
     const files = given.length === 1 ? "1 file" : `${given.length} files`;
     if (isDropped && !mount && name && given.length > 1) {
@@ -429,8 +444,12 @@ function ImagesOf({
       given,
       into,
       // Where several go can be changed first, unless somebody has said it by the place where they let them go.
-      isAtOnce: given.length === 1 || isDropped || mount !== undefined,
+      isAtOnce: !isNewMount && (given.length === 1 || isDropped || mount !== undefined),
       onAlone: (docNum, about) => {
+        if (isNewMount) {
+          closeBeside();
+          return tell({ kind: "done", text: `Imported into a new mount "${into.layout.name}".` });
+        }
         if (!mount && !isDropped) return showNew(docNum, "file", "category" in into ? into.category : undefined, about);
         const slot = mount?.slots[0];
         closeBeside();
@@ -440,23 +459,33 @@ function ImagesOf({
         if (slot) receiver.current?.choose(slot.mountItemNum);
         else chooseNew(docNum);
       },
-      onLast: (docNum) => !mount && isSame() && chooseNew(docNum),
+      onLast: (docNum) => !mount && !isNewMount && isSame() && chooseNew(docNum),
       onTakenBack: (docNum) => insteadOf(docNum, began, "category" in into ? into.category : undefined),
     });
     if (!batch) return tell({ kind: "warning", text: "Files are still on their way. Wait until they are there." });
     const onInfo = (docNum: number) => {
-      if (!mount) chooseNew(docNum);
+      if (!mount && !isNewMount) chooseNew(docNum);
       void openInfo({ docNum }, { over: batch });
     };
-    if (await openBeside(<ImportPanel {...{ patNum, batch, onInfo }} categories={usable} />)) batch.begin();
+    if (
+      await openBeside(
+        <ImportPanel {...{ patNum, batch, onInfo }} categories={isNewMount ? categoriesForPhotos(lists) : usable} />,
+      )
+    )
+      batch.begin();
   };
   const picker = useRef<HTMLInputElement>(null);
   /** What was decided at the press, as the window for choosing files may stand open for long. */
   const pickedFor = useRef<{ into: Order["into"]; session: ReturnType<typeof currentSession> } | null>(null);
-  const pickFiles = () => {
-    pickedFor.current = { into: where(), session: currentSession() };
+  const pickFiles = (into: Order["into"]) => {
+    pickedFor.current = { into, session: currentSession() };
     picker.current?.click();
   };
+  const pickForMount = (layout: PhotoLayout) =>
+    pickFiles({
+      ...{ category: cameraCategory(lists), layout, make: makeMount },
+      onMade: ({ mountNum }) => flushSync(() => choose({ item: `mount ${mountNum}` })),
+    });
   const paste = ({ given, isPicture }: Pasted, into: Order["into"]) => {
     const no = blockedText(mayCreate);
     if (no || given.length === 0)
@@ -703,7 +732,8 @@ function ImagesOf({
       {head &&
         createPortal(
           <>
-            <Button {...mayCreate} onPress={pickFiles}>
+            <Camera onFiles={pickForMount} />
+            <Button {...mayCreate} onPress={() => pickFiles(where())}>
               Import
             </Button>
             <Button {...mayCreate} aria={{ "aria-keyshortcuts": "Control+V" }} onPress={() => void pasteByButton()}>

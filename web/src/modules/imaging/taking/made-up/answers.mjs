@@ -48,19 +48,6 @@ export const opened = [
   },
 ];
 
-const slot = (MountDefNum, ItemOrder, Xpos, ToothNumbers) => ({
-  MountItemDefNum: MountDefNum * 100 + ItemOrder,
-  MountDefNum,
-  ItemOrder,
-  Xpos,
-  Ypos: 10,
-  Width: 300,
-  Height: 230,
-  RotateOnAcquire: 0,
-  ToothNumbers,
-  TextShowing: "",
-  FontSize: 0,
-});
 const sensor = (ImagingDeviceNum, Description, ComputerName, DeviceType = "TwainRadiograph") => ({
   ImagingDeviceNum,
   Description,
@@ -71,22 +58,6 @@ const sensor = (ImagingDeviceNum, Description, ComputerName, DeviceType = "Twain
   ShowTwainUI: false,
 });
 export const lists = {
-  // Those of ../../made-up/images.mjs: 1 is for X-rays, 2 for the camera.
-  MountItemDefs: [
-    slot(1, 1, 10, "1-4"),
-    slot(1, 2, 320, "28-32"),
-    slot(1, 3, 630, "13-16"),
-    slot(1, 4, 940, "17-20"),
-    slot(2, 1, 10, ""),
-    slot(2, 2, 330, ""),
-  ],
-  MountItemDefGuides: [201, 202].map((MountItemDefNum) => ({
-    MountItemDefGuideNum: MountItemDefNum,
-    MountItemDefNum,
-    GuideLabel: "Smile",
-    IsMirror: false,
-    SlotKind: "Extraoral",
-  })),
   ImagingDevices: [
     sensor(1, "Sensor in Room 2", "ROOM-2"),
     sensor(2, "Small sensor", ""),
@@ -215,17 +186,6 @@ export function begin(world) {
           Of: now?.of ?? null,
         },
       };
-    if (name === "POST /mounts/FromDef") {
-      needs(session, "ImageCreate");
-      const { MountDefNum, PatNum, DocCategory = 102 } = given;
-      const DateCreated = new Date().toISOString();
-      const Description = MountDefNum === 1 ? "Bitewings, 4" : "Photos, 2";
-      const body = saves["POST /mounts/Group"]({
-        session: { user: { has: ["ImageCreate", "ImageEdit"] } },
-        given: { MountDefNum, PatNum, DocCategory, DateCreated, Description, Slots: [] },
-      });
-      return { body };
-    }
     if (name === "POST /app/helper/series") {
       needs(session, "ImageCreate");
       if (now && !now.of.IsOver) throw refuse(409, "helper_busy", "X-rays are being taken already");

@@ -6,6 +6,7 @@ import { setSession } from "../../../api/client";
 import type { SeriesLine } from "../../../api/helper";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { lists as madeUpLayouts } from "../made-up/images.mjs";
 import { lists as madeUp } from "./made-up/answers.mjs";
 import { failed, image, ready, slot, state } from "./testing";
 
@@ -17,6 +18,8 @@ const people = [
 ];
 const lists: Record<string, unknown[]> = {
   ...madeUp,
+  MountItemDefs: madeUpLayouts.MountItemDefs,
+  MountItemDefGuides: madeUpLayouts.MountItemDefGuides,
   Defs: [
     { DefNum: 102, Category: "ImageCats", ItemOrder: 0, ItemName: "X-rays", ItemValue: "X", IsHidden: false },
     { DefNum: 103, Category: "ImageCats", ItemOrder: 1, ItemName: "Photos", ItemValue: "", IsHidden: false },

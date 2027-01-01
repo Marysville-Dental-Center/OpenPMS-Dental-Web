@@ -32,6 +32,20 @@ const categories = [
 /** Dr. Example, who took them. Hidden, so that no other page offers this one beside those of the appointment book. */
 const dentist = { ProvNum: 21, IsHidden: true, ...staff.find((one) => one.Abbr === "EXAM") };
 
+const slotDef = (MountDefNum, ItemOrder, Xpos, ToothNumbers) => ({
+  MountItemDefNum: MountDefNum * 100 + ItemOrder,
+  MountDefNum,
+  ItemOrder,
+  Xpos,
+  Ypos: 10,
+  Width: 300,
+  Height: 230,
+  RotateOnAcquire: 0,
+  ToothNumbers,
+  TextShowing: "",
+  FontSize: 0,
+});
+
 export const lists = {
   Providers: [dentist],
   Defs: categories,
@@ -52,6 +66,22 @@ export const lists = {
     },
     { MountDefNum: 2, Description: "Photos, 2", ItemOrder: 1, Width: 640, Height: 300, ColorBack: -1, DefaultCat: 103 },
   ],
+  // 1 is for X-rays, 2 for the camera.
+  MountItemDefs: [
+    slotDef(1, 1, 10, "1-4"),
+    slotDef(1, 2, 320, "28-32"),
+    slotDef(1, 3, 630, "13-16"),
+    slotDef(1, 4, 940, "17-20"),
+    slotDef(2, 1, 10, ""),
+    slotDef(2, 2, 330, ""),
+  ],
+  MountItemDefGuides: ["Smile", "Upper occlusal"].map((GuideLabel, at) => ({
+    MountItemDefGuideNum: 201 + at,
+    MountItemDefNum: 201 + at,
+    GuideLabel,
+    IsMirror: at === 1,
+    SlotKind: at === 1 ? "Intraoral" : "Extraoral",
+  })),
   UserOdPrefs: [{ UserOdPrefNum: 1, UserNum: 1, Fkey: 102, FkeyType: "ImageCategoryExpanded", ValueString: "" }],
 };
 
@@ -371,7 +401,7 @@ const all = (PatNum, patients) =>
   ].filter(({ Document }) => Document.PatNum === PatNum);
 const mountDocuments = (MountNum, patients) =>
   (made.has(MountNum)
-    ? [...kept.keys()].map((DocNum) => documentOf(DocNum, patients)).filter(Boolean)
+    ? [...new Set([...kept.keys(), ...brought.keys()])].map((DocNum) => documentOf(DocNum, patients)).filter(Boolean)
     : madeFor(MountNum, patients)
   ).filter(({ Document }) => Document.MountItemNum && mountNumOf(Document) === MountNum);
 const shown = ({ Document, Adjustments, IsNoteFile }) => ({
@@ -647,7 +677,7 @@ export function imagesAnswer(method, url, patients) {
           .filter(isBeside)
           .map((MountItemNum) => ({ MountItemNum, ItemOrder: -1, Xpos: 0, Ypos: 0, Width: 300, Height: 230 })),
       ],
-      Guides: [],
+      Guides: made.get(number)?.guides ?? [],
       Documents: inMount.map(shown),
       Drawings: [],
       Covers: { PatNums: [mountOf(number).PatNum] },
@@ -990,6 +1020,29 @@ export function savesOf({ patients, change }) {
       needs(session, "ImageEdit");
       for (const { DocNum } of Documents.map((one) => imageOf(MountNum, one))) put(DocNum, 0);
       return { DocNums: Documents.map(({ DocNum }) => DocNum), MountDeleted: false, KeptFor: "Note" };
+    },
+    "POST /mounts/FromDef": ({ session, given: { PatNum, MountDefNum, DocCategory, MountKey } }) => {
+      needs(session, "ImageCreate");
+      const same = [...made].find(([, one]) => MountKey && one.key === MountKey);
+      if (same) return mountOf(same[0]);
+      const def = lists.MountDefs.find((one) => one.MountDefNum === MountDefNum);
+      if (!def) throw refuse(404, "not_found", "There is no such layout");
+      const MountNum = firstMade + made.size;
+      const { Description, Width, Height, ColorBack, DefaultCat } = def;
+      const fields = { Description, Width, Height, ColorBack, DocCategory: DocCategory ?? DefaultCat };
+      const numberOf = ({ ItemOrder }) => MountNum * 100 + ItemOrder;
+      made.set(MountNum, {
+        key: MountKey,
+        mount: { ...fields, MountNum, PatNum, ProvNum: null, DateCreated: new Date().toISOString() },
+        slots: layouts.get(MountDefNum).map((slot) => ({ ...slot, MountItemNum: numberOf(slot) })),
+        guides: lists.MountItemDefs.filter((one) => one.MountDefNum === MountDefNum).flatMap((slot) =>
+          lists.MountItemDefGuides.filter((one) => one.MountItemDefNum === slot.MountItemDefNum).map(
+            ({ GuideLabel, IsMirror, SlotKind }) => ({ MountItemNum: numberOf(slot), GuideLabel, IsMirror, SlotKind }),
+          ),
+        ),
+      });
+      tellMount(MountNum, "created");
+      return mountOf(MountNum);
     },
     "GET /mountdefs/{}/Whole": ({ nums: [MountDefNum] }) => {
       const def = lists.MountDefs.find((one) => one.MountDefNum === MountDefNum);

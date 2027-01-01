@@ -54,7 +54,7 @@ export function ImportPanel({
   }
 
   const { files, states, category, store, why } = now;
-  const { mount } = batch;
+  const { mount, layout } = batch;
   const toGo = good(files);
   const isBegun = states.some(({ is }) => is !== "here");
   const isToChoose = !isBegun && !batch.isAtOnce && toGo.length > 0;
@@ -72,11 +72,13 @@ export function ImportPanel({
       await batch.takeBack(at);
   };
 
-  const where = mount
-    ? `Into "${mount.name}", one in each free slot.`
-    : category
-      ? `Into "${category.ItemName}".`
-      : "Into no category.";
+  const where = layout
+    ? `Into a new mount "${layout.name}", one in each slot.`
+    : mount
+      ? `Into "${mount.name}", one in each free slot.`
+      : category
+        ? `Into "${category.ItemName}".`
+        : "Into no category.";
   const progress = [
     `${count("there")} of ${toGo.length} ${toGo.length === 1 ? "is" : "are"} there`,
     count("failed") > 0 && `${count("failed")} failed`,
@@ -98,7 +100,11 @@ export function ImportPanel({
       buttons={
         isToChoose ? (
           <>
-            <Button kind="primary" why={why} onPress={() => batch.send(toGo)}>
+            <Button
+              kind="primary"
+              why={why ?? (category ? undefined : "Choose a category first.")}
+              onPress={() => batch.send(toGo)}
+            >
               {`Import ${filesWords(toGo.length)}`}
             </Button>
             <Button onPress={close}>Cancel</Button>
@@ -153,7 +159,7 @@ function FileLine({
 }: {
   one: Checked;
   state: FileState;
-  slot: number | undefined;
+  slot: { order: number; guide?: string } | undefined;
   onAgain: () => void;
   onInfo: (docNum: number) => void;
   onTakeBack: () => void;
@@ -164,7 +170,7 @@ function FileLine({
     kind,
     sizeWords(file.size),
     shortDate(date.slice(0, 10)),
-    slot !== undefined && `slot ${slot}`,
+    slot && `slot ${slot.order}${slot.guide ? `: ${slot.guide}` : ""}`,
     state.is === "there" && `number ${state.docNum}`,
   ];
   return (

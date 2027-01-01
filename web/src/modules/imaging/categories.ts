@@ -27,6 +27,8 @@ export interface Lists {
   width: number | null;
   /** Where something new goes while no category is chosen (`ImageCategoryDefault`); 0: the practice has set none. */
   usual: number;
+  /** Where the photos of the camera go (`VideoImageCategoryDefault`); 0: the practice has set none. */
+  forCamera: number;
 }
 
 export interface Definition {
@@ -47,6 +49,7 @@ export function listsOf({ Defs, Prefs, UserOdPrefs }: PracticeLists<"Defs" | "Pr
     opened: new Set(own("ImageCategoryExpanded").map((row) => row.Fkey)),
     width: width > 0 ? width : null,
     usual: Number(prefOf(Prefs, "ImageCategoryDefault")) || 0,
+    forCamera: Number(prefOf(Prefs, "VideoImageCategoryDefault")) || 0,
   };
 }
 
