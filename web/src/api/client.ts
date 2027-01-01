@@ -466,7 +466,7 @@ export type Paper =
 /** A paper as a PDF. Nothing is stored by it. */
 export async function readPaper(paper: Paper, options: Options = {}): Promise<Blob> {
   if ("Sheet" in paper)
-    return (await send("POST", "/app/papers/Sheets", paper.Sheet, options, session?.CsrfToken)).blob();
+    return fileOf(await send("POST", "/app/papers/Sheets", paper.Sheet, options, session?.CsrfToken));
   if ("Chart" in paper)
     return (await send("POST", "/app/papers/Chart", paper.Chart, options, session?.CsrfToken)).blob();
   const query = new URLSearchParams();
@@ -491,18 +491,23 @@ export async function readPaper(paper: Paper, options: Options = {}): Promise<Bl
     const { PerioExam, ...choices } = paper;
     address = at("PerioExams", PerioExam, choices);
   }
-  const answer = await send(
-    "GET",
-    `/app/papers/${address}${query.size ? `?${query}` : ""}`,
-    undefined,
-    options,
-    undefined,
+  return fileOf(
+    await send("GET", `/app/papers/${address}${query.size ? `?${query}` : ""}`, undefined, options, undefined),
   );
+}
+
+/** With what the web server says of it. */
+async function fileOf(answer: Response): Promise<Blob> {
   const file = await answer.blob();
   const cut = answer.headers.get("Openpms-Cut");
   if (cut) cuts.set(file, JSON.parse(cut) as readonly CutText[]);
+  const missing = Number(answer.headers.get("Openpms-Missing-Pictures"));
+  if (missing > 0) lacks.set(file, missing);
   return file;
 }
+const lacks = new WeakMap<Blob, number>();
+/** How many pictures of a paper that `readPaper` has read aren't in the practice's files any more. */
+export const missingOn = (file: Blob): number => lacks.get(file) ?? 0;
 
 /** The boxes of a claim's form that are too small for their text: its end isn't printed. */
 export interface CutText {

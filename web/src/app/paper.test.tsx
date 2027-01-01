@@ -142,6 +142,22 @@ test("a line that the server didn't take can be entered again, and stands there 
   expect(trail()[0]?.key).toBe(trail()[1]?.key);
 });
 
+test("a picture that is gone is said above the paper, of a stored sheet and of a new one", async () => {
+  answerWith = ({ name }) =>
+    name.includes("/app/papers/")
+      ? new Response("%PDF-1.7 made up", {
+          headers: { "Openpms-Missing-Pictures": name.startsWith("POST") ? "2" : "1" },
+        })
+      : new Response(null, { status: 204 });
+  show({ paper: { StoredSheet: 5 }, title: "Consent", log: [] });
+  await screen.findByText("A picture of this sheet isn't in the practice's files any more, so it isn't on this paper.");
+  cleanup();
+  show({ paper: { Sheet: { SheetDefNum: 5 } }, title: "Consent", log: [] });
+  await screen.findByText(
+    "2 pictures of this sheet aren't in the practice's files any more, so they aren't on this paper.",
+  );
+});
+
 test("what a claim's form has no room for is said above it", async () => {
   const cut = [
     { ClaimNum: 71, Fields: ["Remarks"] },

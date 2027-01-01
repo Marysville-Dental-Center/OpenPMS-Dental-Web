@@ -2,7 +2,7 @@
 // A paper that the web server draws: to look at and to print, beside the page (docs/design.md, 10). The PDF is in the memory of the page only, and
 // is gone with the panel.
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, ask, type CutText, cutOn, type Paper } from "../api/client";
+import { ApiError, ask, type CutText, cutOn, missingOn, type Paper } from "../api/client";
 import type { Operations, Schemas } from "../api/types";
 import { Bar } from "../ui/Bar";
 import { type Blocked, Button } from "../ui/Button";
@@ -200,6 +200,7 @@ export function PaperView({
       {note && !isFiled(file) && <Bar kind="info">{note}</Bar>}
       {isBare && <Bar kind="warning">This paper is without its pictures.</Bar>}
       {isFiled(file) && <Bar kind="info">This is the PDF that was filed.</Bar>}
+      {missingOn(file) > 0 && <Bar kind="warning">{missingWords(missingOn(file))}</Bar>}
       {cutOn(file).map((cut, _, all) => (
         <Bar key={cut.ClaimNum} kind="warning">
           {cutWords(cut, all.length > 1 || ("Claims" in paper && paper.Claims.length > 1))}
@@ -240,6 +241,11 @@ function WithoutPictures({ paper, onChoose }: { paper: Paper; onChoose: () => vo
 /** One that no longer fits the sheet is an empty box on the paper. Of a valid one, the server gives its lines or its words, if it can. */
 const isUndrawn = (one: Schemas["SheetSignatureState"] & { Strokes?: unknown; Text?: unknown }): boolean =>
   one.IsSigned && one.Valid !== false && !one.Strokes && !one.Text;
+
+const missingWords = (count: number): string =>
+  count === 1
+    ? "A picture of this sheet isn't in the practice's files any more, so it isn't on this paper."
+    : `${count} pictures of this sheet aren't in the practice's files any more, so they aren't on this paper.`;
 
 /** "Remarks is longer than its box on this form: the end isn't printed." The names are those of the form's fields: `P1Description`. */
 export function cutWords({ ClaimNum, Fields }: CutText, namesClaim: boolean): string {

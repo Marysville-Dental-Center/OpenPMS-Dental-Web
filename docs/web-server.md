@@ -349,7 +349,8 @@ the places of the Windows app's print. Nothing is kept on the server.
 
 - **Pictures on a layout,** such as the practice's logo, come from the API (`getPracticeFile`), the clinic's own where it has one; an image of the patient's from `getDocumentFile`. Each is read
   by `crates/pixels` first: PNG or JPEG, 16 million points at most for all of a paper. A patient's picture that is gone or damaged leaves a frame
-  with "This picture is missing.", and so does any on a signed sheet, as in the Windows app since 1.0.4. A logo on a sheet that nobody has signed leaves its place empty.
+  with "This picture is missing.", and so does any on a signed sheet, as in the Windows app since 1.0.4. A logo on a sheet that nobody has signed leaves its place empty. How many are missing stands in the header
+  `Openpms-Missing-Pictures`, and the page says it above the paper. One that is there and can't be read is no missing one: then there is no paper, and the refusal says why.
 - **Without its pictures** a claim, a deposit slip or a sheet is made with `Pictures=false` in the address. The page says so before, and a person chooses it; it never happens by itself.
 - **A stored sheet** is printed as it is stored. A signature is drawn with its day, and with the signer's name where a user signed. One that no longer fits what stands on the sheet is an empty box
   above these lines, as in the Windows app. Refused are a signature that the server doesn't give as it is drawn (before the version after 1.0.0, and a signature pad's at all times), 409 `sheet_deleted`, and 409 `sheet_filed` with the `DocNum` of the PDF that was made of it, which is then its paper.

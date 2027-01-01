@@ -318,14 +318,14 @@ async fn deposit_slip(State(app): Shared, Path(number): Path<i64>, RawQuery(quer
     };
     layout.fields.retain(|field| field.language.is_empty());
     let sheet = fill(&deposit, layout, &Around { today, practice, cash: cash.parse().unwrap_or(0) });
-    let (layout, pictures) = laid_out(&app, &session, sheet, are_left_out, None).await?;
+    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, are_left_out, None).await?;
     let about = format!("\0{practice}\0{cash}\0{today}");
     let mark = mark_of(&[&answer[..], own.as_deref().unwrap_or_default(), about.as_bytes(), &pictures].concat());
     if is_held(&headers, &mark) {
-        return Ok(shown(None, mark, "deposit slip as PDF", &session));
+        return Ok(lacking(shown(None, mark, "deposit slip as PDF", &session), missing));
     }
     let pdf = app.papers.draw("Deposit slip", move |fonts| pages(&layout, fonts)).await?;
-    Ok(shown(Some(pdf.into()), mark, "deposit slip as PDF", &session))
+    Ok(lacking(shown(Some(pdf.into()), mark, "deposit slip as PDF", &session), missing))
 }
 
 #[derive(Deserialize)]
@@ -545,13 +545,13 @@ async fn previewed(
         }
     }
     let fields = fields.into_iter().filter(|field| field.language == language).flat_map(filled::Filled::preview).collect();
-    let (layout, pictures) = laid_out(app, session, FilledSheet::new(sheet_def, fields), are_left_out, None).await?;
+    let LaidOut { layout, pictures, missing } = laid_out(app, session, FilledSheet::new(sheet_def, fields), are_left_out, None).await?;
     let mark = mark_of(&[read, language.as_bytes(), &pictures, b"preview"].concat());
     if is_held(headers, &mark) {
-        return Ok(shown(None, mark, "sheet layout as PDF", session));
+        return Ok(lacking(shown(None, mark, "sheet layout as PDF", session), missing));
     }
     let pdf = app.papers.draw("Sheet layout, a preview", move |fonts| pages(&layout, fonts)).await?;
-    Ok(shown(Some(pdf.into()), mark, "sheet layout as PDF", session))
+    Ok(lacking(shown(Some(pdf.into()), mark, "sheet layout as PDF", session), missing))
 }
 
 /// The patient, with the whole birth date, which a paper has for everybody (docs/decisions.md, 33). None: an older API that hides it from this person.
@@ -678,8 +678,25 @@ fn leaves_pictures_out(query: Option<&str>) -> Result<bool, Refusal> {
     })
 }
 
-/// Fetches the pictures of a sheet and lays it out. Gives the bytes of the pictures too, for the paper's mark.
-async fn laid_out(app: &App, session: &Session, sheet: FilledSheet, are_left_out: bool, chart: Option<&str>) -> Result<(Layout, Vec<u8>), Refusal> {
+/// A sheet with its pictures in their places.
+struct LaidOut {
+    layout: Layout,
+    /// Their bytes, for the paper's mark.
+    pictures: Vec<u8>,
+    /// How many aren't in the practice's store any more.
+    missing: usize,
+}
+
+/// Says with the paper how many of its pictures are missing, so that the page tells it before anybody prints.
+fn lacking(mut answer: Response, missing: usize) -> Response {
+    if missing > 0 {
+        answer.headers_mut().insert("openpms-missing-pictures", missing.into());
+    }
+    answer
+}
+
+/// Fetches the pictures of a sheet and lays it out.
+async fn laid_out(app: &App, session: &Session, sheet: FilledSheet, are_left_out: bool, chart: Option<&str>) -> Result<LaidOut, Refusal> {
     let (pictures, bytes) = if are_left_out {
         (Pictures { are_left_out, ..Pictures::default() }, b"without".to_vec())
     } else {
@@ -692,7 +709,8 @@ async fn laid_out(app: &App, session: &Session, sheet: FilledSheet, are_left_out
         };
         pictures::fetch(app, session, needed).await?
     };
-    Ok((sheet.layout(&pictures)?, bytes))
+    let missing = sheet.pictures().into_iter().filter(|one| pictures.lacks(Some(one.clone()))).count();
+    Ok(LaidOut { layout: sheet.layout(&pictures)?, pictures: bytes, missing })
 }
 
 /// Of `getTreatPlan`.
@@ -757,13 +775,13 @@ async fn stored_sheet(State(app): Shared, Path(number): Path<i64>, RawQuery(quer
     if OF_OTHER_WINDOWS.contains(&sheet.kind()) {
         return Err(unable("paper_layout", "This kind of sheet is printed from its own page."));
     }
-    let (layout, pictures) = laid_out(&app, &session, sheet, are_left_out, None).await?;
+    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, are_left_out, None).await?;
     let mark = mark_of(&[&answer[..], &pictures].concat());
     if is_held(&headers, &mark) {
-        return Ok(shown(None, mark, "stored sheet as PDF", &session));
+        return Ok(lacking(shown(None, mark, "stored sheet as PDF", &session), missing));
     }
     let pdf = app.papers.draw("Sheet", move |fonts| pages(&layout, fonts)).await?;
-    Ok(shown(Some(pdf.into()), mark, "stored sheet as PDF", &session))
+    Ok(lacking(shown(Some(pdf.into()), mark, "stored sheet as PDF", &session), missing))
 }
 
 /// Any sheet that the API fills anew: labels, letters, slips, and the paper of a treatment plan. What it is about can be a text of somebody's, so it stands in the
@@ -798,9 +816,10 @@ async fn sheet(
     }
     let has_chart = chart.is_some() && sheet.has_tooth_chart() && !are_left_out;
     let title = if has_chart { "Sheet with a tooth chart drawn by the page" } else { "Sheet" };
-    let (layout, pictures) = laid_out(&app, &session, sheet, are_left_out, chart.as_deref()).await?;
+    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, are_left_out, chart.as_deref()).await?;
     let pdf = app.papers.draw(title, move |fonts| pages(&layout, fonts)).await?;
-    Ok(shown(Some(pdf.into()), mark_of(&[&answer[..], &pictures, about.as_bytes()].concat()), "sheet as PDF", &session))
+    let mark = mark_of(&[&answer[..], &pictures, about.as_bytes()].concat());
+    Ok(lacking(shown(Some(pdf.into()), mark, "sheet as PDF", &session), missing))
 }
 
 #[cfg(test)]

@@ -450,6 +450,7 @@ async fn a_picture_that_is_gone_leaves_a_word_where_it_matters() {
         trial.says("/sheets/Fill", sheet("Consent", [850, 1100], false, fields));
         let answer = trial.sheet(&json!({ "SheetDefNum": 5, "PatNum": 912 })).await;
         assert_eq!(answer.status(), StatusCode::OK);
+        assert_eq!(answer.headers()["openpms-missing-pictures"], "1", "the page says it before anybody prints");
         let pdf = Document::load_mem(&to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file")).expect("a PDF");
         pdf.extract_text(&[1]).expect("its text").replace(char::is_whitespace, "").contains("Thispictureismissing.")
     };
@@ -467,6 +468,13 @@ async fn a_picture_that_is_gone_leaves_a_word_where_it_matters() {
     };
     assert!(text("/app/papers/Sheets/5").await.contains("Thispictureismissing."));
     assert!(!text("/app/papers/Sheets/5?Pictures=false").await.contains("missing"), "a person has chosen so");
+    assert!(!trial.paper("/app/papers/Sheets/5?Pictures=false", None).await.headers().contains_key("openpms-missing-pictures"));
+
+    // One that is there and can't be read is another thing: nobody knows then what was signed.
+    let mut signed = stored(&json!({ "IsSigned": true, "Valid": false }));
+    signed["Fields"].as_array_mut().expect("fields").push(field("Image", "broken.png", "", [25, 500, 300, 100]));
+    trial.says("/sheets/5/Whole", signed);
+    assert_eq!(code(trial.paper("/app/papers/Sheets/5", None).await).await, is(422, "paper_picture"));
 }
 
 #[tokio::test]
