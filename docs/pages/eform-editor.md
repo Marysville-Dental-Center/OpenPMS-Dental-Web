@@ -85,7 +85,7 @@ that hang on an answer, each with a word about when it does.
 | Date | Label, link (Birthdate), required, name for reports, imports by itself | 4 |
 | Check box | Label at its right; link; locked; name for reports. Required only for "no allergies" and "no problems": then one has to check it or name one | 4 |
 | Choices (radio buttons) | Label above, left or right; the choices, at least two: what the patient reads and what is stored; link; required; imports by itself | 4 |
-| Signature | Label, required | 4 |
+| Signature | Label, required, [signed by](#who-signs) | 4 |
 | Page break | Nothing | 4 |
 | Label | Rich text, with words that are filled in | 6 |
 | Medication list | Title and heads; whether it has strengths; filled beforehand or empty; what is imported; required | 7 |
@@ -117,6 +117,8 @@ A signature box has strokes and no name. Where a parent signs for a child, a tex
 - It is no member of its own. It writes `SignerName` or `SignerRelationship` into the name for reports, so both always show the same: whoever types one of the two there has chosen it, whatever its capitals and the spaces around it, and any other name means None.
   None takes only these two away, and leaves another name as it is.
 - At the text box stands "This answer is who signs", and at the signature box the text box that says who signs, with a way to it.
+- **Signed by**, at a signature box: the patient, or the practice's dentist, witness or staff. It writes the end of the name for reports (`…_dentist_signature`, `…_witness_signature`, `…_staff_signature`), by which the patients' own app knows the box of the practice.
+  With two or more boxes and none of the practice's the page says that the patient will be asked to sign all of them. The Windows app keeps that name and has no field for it.
 - **Marked as wrong:** two fields that are the same of the two, and one that is hidden by a condition while the signature shows.
 
 It counts where patients fill forms in their own app: the server takes the answer as the name or the relationship of the signature. `saveEForm` knows no signer, and neither does the window in which the staff fills one: there it is an answer like any other, and so it is
