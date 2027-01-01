@@ -4,7 +4,7 @@ import { type ReactNode, useRef, useState } from "react";
 import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
-import { OpenSend, sendThisToo } from "../../app/open";
+import { mayHaveGone, OpenSend, saysSo, sendThisToo } from "../../app/open";
 import { useUnsaved } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
@@ -77,6 +77,8 @@ export function SendText({
   useUnsaved(words.trim() !== "");
   /** What was agreed to send at this hour. Sent again, it must be the same to the letter to be sent only once. */
   const agreed = useRef<string | null>(null);
+  /** What went without that and got no answer. It goes again as it was, also when the quiet hours have begun meanwhile. */
+  const plain = useRef(new Set<string>());
   /** One that may have gone. */
   const [open] = useState(() => new OpenSend());
 
@@ -101,7 +103,7 @@ export function SendText({
       });
     if (agreed.current !== text) {
       agreed.current = null;
-      if (isQuiet) {
+      if (isQuiet && !plain.current.has(text)) {
         if (!(await sendsAnyway())) return;
         agreed.current = text;
       }
@@ -111,6 +113,8 @@ export function SendText({
       if (open.isAnother(all) && !(await ask(sendThisToo))) return null;
       const answer = await save(inputs(isAgreed));
       open.went(all, answer.ok ? null : answer.error);
+      if (!isAgreed && !answer.ok && mayHaveGone(answer.error)) plain.current.add(text);
+      else if (!isAgreed && (answer.ok || saysSo(answer.error))) plain.current.delete(text);
       return answer;
     };
     let answer = await go(agreed.current !== null);

@@ -33,7 +33,7 @@ was sent. A text of today whose outcome nobody knows is told before one writes.
 - **To whom it goes** is known before one can write: first the contacts are read.
 - **Whether a text may go** the API says before anything is written (`checkCommTextable`), and again when it is sent. STOP, Text OK, a number that takes no texts, texting turned off: the reason stands in place of the field.
 - **In quiet hours** it asks: **Send anyway**.
-- **An answer that was lost:** what one wrote stays in the field, and the same text sent again goes with the same key, so the patient gets it once. That holds after another text was tried in between, too. Another text would be a second one: the page asks first.
+- **An answer that was lost:** what one wrote stays in the field, and the same text sent again goes with the same key, so the patient gets it once. That holds after another text was tried in between, too. It also goes as it was when quiet hours have begun meanwhile. Another text would be a second one: the page asks first.
 - **The text service didn't answer:** the text is recorded, the field is empty, and the list shows what became of it.
 - **It failed:** the reason is named, and what one wrote stays.
 - **Filed under a contact that isn't linked:** the list reads that contact's texts too, so that what one has just sent is there.

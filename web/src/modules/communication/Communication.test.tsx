@@ -40,6 +40,7 @@ const text = {
   DateTime: "2027-01-11T16:26:00-08:00",
 };
 
+let stream: EventTarget | undefined;
 let granted: string[];
 let status: string;
 /** What the API says when the patient is opened. */
@@ -168,8 +169,11 @@ beforeEach(() => {
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal(
     "EventSource",
-    class {
-      addEventListener() {}
+    class extends EventTarget {
+      constructor() {
+        super();
+        stream = this;
+      }
       close() {}
     },
   );
@@ -372,6 +376,27 @@ test("quiet hours are asked about, also when a lost answer comes between", async
   const [, , lost, again] = sent();
   expect(lost?.body).toEqual({ ContactNum: 301, Body: "Hello", AllowQuietHours: true });
   expect([again?.body, again?.key]).toEqual([lost?.body, lost?.key]);
+});
+
+test("quiet hours that begin after a lost answer: the same text goes as it was first, and only once", async () => {
+  const done = sends;
+  sends = [];
+  await open();
+  await write("Hello");
+  press("Send");
+  await screen.findByText(/the text may have gone/);
+  answers["/comm/texts/Check"] = { Allowed: true, NeedsQuietHoursConfirmation: true };
+  const checks = () => asked.filter(({ path }) => path.startsWith("/comm/texts/Check")).length;
+  const before = checks();
+  const change = { EventNum: 7, Type: "comm.settings.changed", ServerDateTime: "2027-01-12T17:05:30Z" };
+  act(() => void stream?.dispatchEvent(new MessageEvent("change", { data: JSON.stringify(change) })));
+  await waitFor(() => expect(checks()).toBeGreaterThan(before));
+  sends = done;
+  press("Send");
+  await screen.findByText("Text sent");
+  const [first, again] = sent();
+  expect(first?.body).toEqual({ ContactNum: 301, Body: "Hello" });
+  expect([again?.body, again?.key]).toEqual([first?.body, first?.key]);
 });
 
 test("who replied STOP gets none, and a text that failed stays in the field", async () => {
