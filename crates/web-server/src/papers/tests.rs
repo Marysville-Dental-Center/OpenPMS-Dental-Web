@@ -187,6 +187,7 @@ fn plan(rows: usize, patient: Value) -> Value {
 #[tokio::test]
 async fn a_treatment_plan_has_its_tables_and_signatures() {
     let trial = signed_in().await;
+    trial.says("/treatplans/501", json!({ "TreatPlanNum": 501, "Signature": "" }));
     let drawn =
         json!({ "Box": "Patient", "IsSigned": true, "Valid": true, "Strokes": [[[1, 2], [30.5, 40]], [[5, 5]]], "BoxWidth": 362, "BoxHeight": 79 });
     let wanted = json!({ "PatNum": 912, "TreatPlanNum": 501, "TreatPlanShow": { "ShowToothChart": false } });
@@ -284,6 +285,7 @@ async fn a_logo_is_on_the_paper_and_never_left_out_by_itself() {
 #[tokio::test]
 async fn the_page_sends_the_tooth_chart_that_it_has_drawn() {
     let trial = signed_in().await;
+    trial.says("/treatplans/501", json!({ "TreatPlanNum": 501, "Signature": "" }));
     let mut plan = plan(3, json!({ "Box": "Patient", "IsSigned": false, "Valid": null }));
     let fields = plan["Fields"].as_array_mut().expect("fields");
     fields.push(field("Special", "toothChart", "", [100, 400, 500, 370]));
@@ -319,6 +321,29 @@ async fn chosen_procedures_stand_in_their_tables() {
             assert_eq!(made.len(), pages, "{name} with {rows} rows");
         }
     }
+}
+
+#[tokio::test]
+async fn a_signed_plan_is_never_made_anew() {
+    let trial = signed_in().await;
+    trial.says("/sheets/Fill", plan(3, json!({ "Box": "Patient", "IsSigned": false, "Valid": null })));
+    let wanted = json!({ "PatNum": 912, "TreatPlanNum": 501, "TreatPlanShow": { "ShowToothChart": false } });
+    let copy = |is_there: Value| json!({ "DocNum": 4021, "Description": "Invented copy", "IsFileThere": is_there });
+    for (signed, number) in [
+        (json!({ "Signature": "0abc", "Document": copy(json!(true)) }), json!(4021)),
+        (json!({ "Signature": "0abc", "Document": copy(Value::Null) }), json!(4021)),
+        (json!({ "Signature": "0abc", "Document": copy(json!(false)) }), Value::Null),
+        (json!({ "Signature": "0abc", "Document": null }), Value::Null),
+        (json!({ "Signature": "", "SignaturePractice": "0abc" }), Value::Null),
+        (json!({ "Signature": "", "DateTSigned": "2026-01-05T08:00:00-08:00" }), Value::Null),
+    ] {
+        trial.says("/treatplans/501", signed.clone());
+        let refused = content(trial.sheet(&wanted).await).await;
+        assert_eq!((&refused["code"], &refused["DocNum"]), (&json!("treat_plan_signed"), &number), "{signed}");
+    }
+    assert!(trial.asked().filled.is_empty(), "the API isn't even asked to fill it");
+    trial.says("/treatplans/501", json!({ "TPStatus": "Saved", "Signature": "", "SignaturePractice": "", "DateTSigned": null, "DocNum": null }));
+    assert_eq!(read(trial.sheet(&wanted).await).await.0.len(), 1, "a saved plan that nobody has signed");
 }
 
 #[tokio::test]

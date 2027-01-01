@@ -281,6 +281,9 @@ no restart and no new pairing.
 
 ## Papers
 
+**`POST /app/papers/Sheets` is for a new sheet that nobody has typed into; one that is stored, filled or signed always goes by its number** (`GET /app/papers/Sheets/{SheetNum}`, not built yet), as
+otherwise the paper would have today's words and not those that stand there.
+
 What is printed, as a PDF for the page's viewer. The API says what stands on a paper, asked with the signed-in person's token, so it decides who sees it. [`crates/paper`](../crates/paper) draws it at
 the places of the Windows app's print. Nothing is kept on the server.
 
@@ -313,6 +316,11 @@ the places of the Windows app's print. Nothing is kept on the server.
 - **Pictures on a layout,** such as the practice's logo, come from the API (`getPracticeFile`), the clinic's own where it has one; an image of the patient's from `getDocumentFile`. Each is read
   by `crates/pixels` first: PNG or JPEG, 16 million points at most for all of a paper. A file that the practice doesn't have leaves its place empty, as in the Windows app.
 - **Without its pictures** a claim, a deposit slip or a sheet is made with `Pictures=false` in the address. The page says so before, and a person chooses it; it never happens by itself.
+- **A signed treatment plan** is never made anew: 409 `treat_plan_signed`, with the `DocNum` of the copy that was filed when it was signed, if there is one. That copy is its paper (`getDocumentFile`). A plan
+  that was saved and not signed has the rows that were saved, on today's layout and with today's patient, practice and benefits, as in the Windows app.
+- **What is stored and what is today's.** A perio exam, a deposit slip: the readings and amounts are the stored ones; names, limits, colors and the layout are today's. A statement: the filed document, if
+  there is one and `Fresh` isn't `true`. A claim form is always filled from today's records, so it need not be what the payer got; the page says so at a claim that was sent. All this is as in the Windows
+  app.
 - **The tooth chart of a treatment plan** is drawn by the page, which sends it with the request as one more member of the body, `ToothChartPicture`: a PNG of at most 1 MB in Base64. The PDF's title then
   says that the page has drawn it. Its legend is drawn here. Without the picture the page sends `ShowToothChart` false in `TreatPlanShow`, and says that the paper has none.
 

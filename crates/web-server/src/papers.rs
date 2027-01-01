@@ -402,7 +402,48 @@ async fn laid_out(app: &App, session: &Session, sheet: FilledSheet, are_left_out
     Ok((sheet.layout(&pictures)?, bytes))
 }
 
-/// Any sheet that the API fills: labels, letters, slips, and the paper of a treatment plan. What it is about can be a text of somebody's, so it stands in the
+/// Of `getTreatPlan`.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Plan {
+    #[serde(default)]
+    signature: String,
+    #[serde(default)]
+    signature_practice: String,
+    date_t_signed: Option<String>,
+    date_t_practice_signed: Option<String>,
+    document: Option<FiledCopy>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct FiledCopy {
+    doc_num: i64,
+    /// None: it can't be told just now.
+    is_file_there: Option<bool>,
+}
+
+/// A signed plan isn't made anew: its rows would be those that were signed, but the address, the benefits and the layout would be today's. Its paper is the copy
+/// that was filed when it was signed.
+async fn is_not_signed(app: &App, session: &Session, plan: i64) -> Result<(), Refusal> {
+    let plan = whole(pass_on::read(app, session, &format!("/treatplans/{plan}"), None).await?).await?;
+    let plan: Plan = serde_json::from_slice(&plan).map_err(|_| Failure::Unreadable)?;
+    let is_signed =
+        !plan.signature.is_empty() || !plan.signature_practice.is_empty() || plan.date_t_signed.is_some() || plan.date_t_practice_signed.is_some();
+    if !is_signed {
+        return Ok(());
+    }
+    let copy = plan.document.filter(|copy| copy.is_file_there != Some(false)).map(|copy| copy.doc_num);
+    let title = match copy {
+        Some(_) => "This treatment plan is signed. The copy that was filed then is its paper.",
+        None => {
+            "This treatment plan is signed, and no copy of it was filed. A paper made now would have today's address and benefits, not those that were signed."
+        }
+    };
+    Err(Refusal::new(StatusCode::CONFLICT, "treat_plan_signed", title).with("DocNum", copy))
+}
+
+/// Any sheet that the API fills anew: labels, letters, slips, and the paper of a treatment plan. What it is about can be a text of somebody's, so it stands in the
 /// body and not in the address. It changes nothing.
 async fn sheet(
     State(app): Shared,
@@ -420,6 +461,9 @@ async fn sheet(
         Some(Value::String(chart)) => Some(chart),
         Some(_) => return Err(bad("`ToothChartPicture` is a PNG in Base64.")),
     };
+    if let Some(plan) = wanted.get("TreatPlanNum").and_then(Value::as_i64) {
+        is_not_signed(&app, &session, plan).await?;
+    }
     let answer = filled(&app, &session, "/sheets/Fill", &wanted.into()).await?;
     let sheet: FilledSheet = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
     let has_chart = chart.is_some() && sheet.has_tooth_chart() && !are_left_out;
