@@ -1430,6 +1430,8 @@ test("the details: only what was changed is saved, and a later date needs a righ
   await waitFor(() => expect(item(/01\/03\/2026|01\/03\/26/)).toBeTruthy());
 
   // Its audit trail, and back again.
+  await waitFor(() => expect(panel()).toBeNull());
+  fireEvent.keyDown(document.body, { key: "Enter", altKey: true });
   fireEvent.click((await inPanel("Item Info")).getByRole("button", { name: "Audit Trail" }));
   const trail = await inPlainPanel("Audit Trail for Document");
   await waitFor(() => expect(asked.some((one) => one.startsWith("GET /api/v1/audit/"))).toBe(true));
@@ -2004,12 +2006,13 @@ test("a form whose details are saved stays, also after its audit trail", async (
   const info = await inPanel("Item Info");
   fireEvent.change(info.getByRole("textbox", { name: /^Description/ }), { target: { value: "History, to sign" } });
   fireEvent.click(info.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(screen.queryByText(/This form is new/)).toBeNull());
+  await waitFor(() => expect(panel()).toBeNull());
   await waitFor(() => expect(item(/History, to sign/)).toBeTruthy());
-  fireEvent.click(info.getByRole("button", { name: "Audit Trail" }));
+  fireEvent.keyDown(document.body, { key: "Enter", altKey: true });
+  fireEvent.click((await inPanel("Item Info")).getByRole("button", { name: "Audit Trail" }));
   const trail = await inPlainPanel("Audit Trail for Document");
   fireEvent.click(trail.getAllByRole("button", { name: "Close" })[0] as HTMLElement);
-  fireEvent.click((await inPanel("Item Info")).getByRole("button", { name: "Cancel" }));
+  fireEvent.click((await inPanel("Item Info")).getByRole("button", { name: "Close" }));
   await waitFor(() => expect(panel()).toBeNull());
   expect(asked.some((one) => one.startsWith("DELETE"))).toBe(false);
 });

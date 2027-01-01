@@ -219,7 +219,12 @@ function Edit({ day, ClinicNum, looksFor = "", people, inputs, stored, onGo, onC
       title={longDate(day)}
       about={people.hasClinics ? names.clinic(ClinicNum) || "All clinics" : undefined}
       message={form.trouble && <Bar kind="danger">{form.trouble}</Bar>}
-      {...(mayEdit && { onSave: form.save, isSaving: form.isSaving, isUnsaved: form.isUnsaved })}
+      // It stays, as one goes on to the next day from here. A second save makes nothing twice.
+      {...(mayEdit && {
+        onSave: async () => (await form.save()) && "stays",
+        isSaving: form.isSaving,
+        isUnsaved: form.isUnsaved,
+      })}
       buttons={
         <>
           <Days day={day} busy={form.isSaving} onGo={(next) => void go(next)} />

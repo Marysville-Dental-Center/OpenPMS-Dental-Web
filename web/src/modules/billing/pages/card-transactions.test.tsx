@@ -34,7 +34,7 @@ test("a card that was charged gets the payment that is there already", async () 
   within(settle).getByText("Choose an answer first.");
   fireEvent.click(within(settle).getByRole("radio", { name: /^It was charged/ }));
   press("Save", settle);
-  within(settle).getByText("Enter the card company's transaction number.");
+  await within(settle).findByText("Enter the card company's transaction number.");
   fireEvent.change(within(settle).getByLabelText("Transaction number"), { target: { value: "T-77" } });
   press("Save", settle);
   const dialog = await screen.findByRole("dialog");

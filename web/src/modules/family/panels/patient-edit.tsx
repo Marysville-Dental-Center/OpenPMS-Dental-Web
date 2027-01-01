@@ -9,12 +9,14 @@ import { OpenPatient } from "../edit/OpenPatient";
 
 export default function PatientEdit({ inputs, onClose }: PanelProps<"patient-edit">) {
   const { select } = usePatient();
-  const shell: Shell = (props) => (
+  const shell: Shell = ({ onSave: save, ...props }) => (
     <Panel
       {...props}
       isWide
       onClose={onClose}
-      buttons={props.onSave && <span className={`${styles.quiet} ${styles.note}`}>* Indicates Required Field</span>}
+      // It closes when the form is gone, see onSaved.
+      {...(save && { onSave: async () => (await save()) && "stays" })}
+      buttons={save && <span className={`${styles.quiet} ${styles.note}`}>* Indicates Required Field</span>}
     />
   );
   return (

@@ -118,7 +118,8 @@ In the Windows app a window opens on a window on a window: Account, Edit Claim, 
 1. Never two panels on top of each other. A panel can turn into its page (**Open as page**), and a page has one panel at most.
    It closes with its page. A panel that was opened from another one leads back to it.
 2. A dialog never opens another dialog.
-3. **Save** is at the same place everywhere: top right of a page, first at the left in the foot of a panel or dialog, and `Ctrl+S`. **Cancel** stands beside it, **Delete** at the right. A status is saved at once, with
+3. **Save** is at the same place everywhere: top right of a page, first at the left in the foot of a panel or dialog, and `Ctrl+S`. **Cancel** stands beside it, **Delete** at the right. In a panel
+   it saves and closes, by the button as by the keys; one in which there is more to do afterwards says so (`onSave` answers `"stays"`). A status is saved at once, with
    **Undo** for ten seconds where the API can take it back.
 4. Leaving with unsaved text asks once. Typed text survives a lost connection and a log-off ([design.md](design.md#3-sign-in-and-sessions)).
 5. What belongs together is on one page with sections. A list of sections at the left shows what is filled and what is missing.
@@ -290,8 +291,7 @@ Familiar keys stay where the browser lets them be.
 | `F2` outside Appointments and Chart | Select Patient | |
 | `Ctrl+K` | Search | |
 | `Alt+1` to `Alt+6` | Appointments, Patients, Tasks, Billing, Reports, CRM | |
-| `Ctrl+S` | Save | |
-| `Ctrl+Enter` | Save and close | |
+| `Ctrl+S`, in a panel `Ctrl+Enter` too | Save. A panel closes with it | |
 | `Esc` | Close the panel; asks when something is unsaved | |
 | `Ctrl+Alt+L` | Lock, or switch user on a shared computer | |
 | `?` | The keys of this page | |

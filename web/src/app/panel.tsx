@@ -15,6 +15,7 @@ import {
   useState,
 } from "react";
 import { useAsk } from "../ui/Dialog";
+import { PanelEnd } from "../ui/Panel";
 
 export interface Opening {
   /** What it shows: "procedure 4471". Opening the same again leaves it as it is, with what was typed. */
@@ -81,6 +82,12 @@ export function useUnsaved(isUnsaved: boolean, { within }: { within?: string } =
   }, [isUnsaved, note, within, isInPanel]);
 }
 
+/** Without that one, wherever it stands. */
+const without = (shown: Shown | null, number: number): Shown | null =>
+  shown === null || shown.number === number
+    ? (shown?.before ?? null)
+    : { ...shown, before: without(shown.before, number) };
+
 const isWithin = (to: string, within: string | undefined): boolean =>
   within !== undefined && (to === within || to.startsWith(`${within}/`));
 
@@ -99,6 +106,7 @@ const inDoubt = {
 };
 
 interface Shown {
+  number: number;
   panel: ReactNode;
   name: string | undefined;
   before: Shown | null;
@@ -147,12 +155,20 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
       if (!(await mayLose(({ isInPanel }) => isInPanel || !keepsPage))) return false;
       const before = comesBack ? now.current : null;
       count.current += 1;
+      const number = count.current;
+      const mayEnd = () => {
+        if (now.current?.number === number) return true;
+        show(without(now.current, number));
+        return false;
+      };
       const inside = (
-        <Fragment key={count.current}>
-          <InPanel value>{panel}</InPanel>
+        <Fragment key={number}>
+          <PanelEnd value={mayEnd}>
+            <InPanel value>{panel}</InPanel>
+          </PanelEnd>
         </Fragment>
       );
-      show({ panel: inside, name, before, path: router.history.location.pathname });
+      show({ number, panel: inside, name, before, path: router.history.location.pathname });
       return true;
     },
     [mayLose, router, show],

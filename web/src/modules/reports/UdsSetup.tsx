@@ -86,7 +86,8 @@ export function UdsSetup({
       isWide
       isUnsaved={isChanged}
       isSaving={isSaving}
-      onSave={store}
+      // It stays: one enters line after line, and the report beside it counts anew with each save.
+      onSave={async () => (await store()) && "stays"}
       onClose={onClose}
       {...(wrong && { message: <Bar kind="danger">{wrong}</Bar> })}
     >

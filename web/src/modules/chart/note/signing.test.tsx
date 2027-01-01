@@ -171,8 +171,12 @@ test("Clear takes a stored signature away with the save; another text takes it a
   press("Save", open);
   await waitFor(() => expect(server.saves).toHaveLength(1));
   expect(server.saves[0]?.body).toMatchObject({ Signature: { Strokes: [] } });
-  fireEvent.change(within(open).getByRole("textbox", { name: "Notes" }), { target: { value: "Another" } });
-  expect(await within(open).findByText(/The text has changed since/)).toBeTruthy();
+  await waitFor(() => expect(open.isConnected).toBe(false));
+  fireEvent.doubleClick(cell("Group Note"));
+  await screen.findByText("Procedures");
+  const again = await panel("Group Note");
+  fireEvent.change(within(again).getByRole("textbox", { name: "Notes" }), { target: { value: "Another" } });
+  expect(await within(again).findByText(/The text has changed since/)).toBeTruthy();
 });
 
 test("what is added to a locked note is signed by who adds it, without Change User", async () => {

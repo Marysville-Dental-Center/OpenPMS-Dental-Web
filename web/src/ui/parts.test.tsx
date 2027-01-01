@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ComponentProps, useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { Bar } from "./Bar";
@@ -174,7 +174,7 @@ function Edited({
   close,
   isUnsaved = true,
 }: {
-  save: () => Promise<boolean>;
+  save: () => Promise<boolean | "stays">;
   close: () => void;
   isUnsaved?: boolean;
 }) {
@@ -201,7 +201,7 @@ function Edited({
 }
 
 test("a panel takes the cursor, saves by key, and asks once before it loses something", async () => {
-  const save = vi.fn(() => Promise.resolve(true));
+  const save = vi.fn((): Promise<boolean | "stays"> => Promise.resolve(false));
   const close = vi.fn();
   render(<Edited save={save} close={close} />);
   expect(document.activeElement?.textContent).toBe("Payment");
@@ -217,8 +217,89 @@ test("a panel takes the cursor, saves by key, and asks once before it loses some
   expect(save).toHaveBeenCalledTimes(1);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Stay" })));
   expect(close).not.toHaveBeenCalled();
-  await act(async () => void fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true }));
-  expect(close).toHaveBeenCalledTimes(1);
+});
+
+const ways: [string, () => void][] = [
+  ["the button", () => fireEvent.click(screen.getByRole("button", { name: "Save" }))],
+  ["Ctrl+S", () => void fireEvent.keyDown(document.body, { key: "s", ctrlKey: true })],
+  ["Ctrl+Enter", () => void fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true })],
+];
+test.each(ways)(
+  "what is saved by %s closes the panel, and a second press while it saves does nothing",
+  async (_, go) => {
+    let answer: (is: boolean) => void = () => {};
+    const save = vi.fn(() => new Promise<boolean>((done) => (answer = done)));
+    const close = vi.fn();
+    render(<Edited save={save} close={close} />);
+    await act(async () => go());
+    await act(async () => go());
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(close).not.toHaveBeenCalled();
+    await act(async () => answer(true));
+    expect(close).toHaveBeenCalledTimes(1);
+  },
+);
+test.each(ways)("by %s a panel stays when it says so, or when nothing was saved", async (_, go) => {
+  const save = vi.fn((): Promise<boolean | "stays"> => Promise.resolve("stays"));
+  const close = vi.fn();
+  render(<Edited save={save} close={close} />);
+  await act(async () => go());
+  save.mockResolvedValue(false);
+  await act(async () => go());
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(close).not.toHaveBeenCalled();
+});
+
+function Fresh({ takeBack, close }: { takeBack: () => void; close: () => void }) {
+  const [isKept, setKept] = useState(false);
+  const save = async () => {
+    await Promise.resolve();
+    setKept(true);
+    return true;
+  };
+  const end = () => {
+    if (!isKept) takeBack();
+    close();
+  };
+  return (
+    <Panel title="Fresh" onSave={save} onClose={end}>
+      Words
+    </Panel>
+  );
+}
+
+test("a panel that takes back what nobody saved doesn't do so after Save", async () => {
+  const takeBack = vi.fn();
+  const close = vi.fn();
+  render(
+    <AskProvider>
+      <Fresh takeBack={takeBack} close={close} />
+    </AskProvider>,
+  );
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
+  await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+  expect(takeBack).not.toHaveBeenCalled();
+});
+
+test("the keys can scroll a panel in which nothing takes the cursor", () => {
+  const size = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(900);
+  const words = (
+    <Panel title="Words" onClose={() => {}}>
+      <p>Long</p>
+    </Panel>
+  );
+  const { rerender } = render(<AskProvider>{words}</AskProvider>);
+  const body = () => screen.getByText("Long").parentElement;
+  expect(body()?.tabIndex).toBe(0);
+  rerender(
+    <AskProvider>
+      <Panel title="Words" onClose={() => {}}>
+        <p>Long</p>
+        <input aria-label="Name" />
+      </Panel>
+    </AskProvider>,
+  );
+  return waitFor(() => expect(body()?.hasAttribute("tabindex")).toBe(false)).finally(() => size.mockRestore());
 });
 
 function Two({ onAnswer }: { onAnswer: (yes: boolean) => void }) {

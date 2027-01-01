@@ -184,9 +184,9 @@ test("a limited one that isn't kept is taken back; a saved one stays", async () 
   press("Save");
   await waitFor(() => expect(names()).toContain("PUT /statements/5"));
   expect(sent.at(-1)).toMatchObject({ body: { Note: "Thank you" } });
-  expect(await screen.findByRole("button", { name: "Delete" })).toBeTruthy();
-  press("Close");
+  // It closes with Save, and then it is kept already.
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+  expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
   expect(names()).not.toContain("POST /statements/Delete");
 });
 

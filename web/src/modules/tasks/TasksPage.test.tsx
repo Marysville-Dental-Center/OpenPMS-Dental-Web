@@ -72,6 +72,9 @@ test("a task beside the page: reading, a note, an answer", async () => {
   // Opening it isn't reading it. Save takes the mark away.
   fireEvent.click(panel().getByRole("button", { name: "Save" }));
   await waitFor(() => expect(last("POST /api/v1/tasks/{}/MarkRead")).toBeDefined());
+  await waitFor(() => expect(document.querySelector("[data-panel]")).toBeNull());
+  fireEvent.click(within(await row(/insurance card/)).getByRole("button", { name: /^Ask about/ }));
+  await screen.findByRole("heading", { name: "Ask about the new insurance card" });
   // An answer needs words.
   fireEvent.click(panel().getByRole("button", { name: "Reply" }));
   expect(panel().getByText("Write what you answer R. Muster.")).toBeTruthy();

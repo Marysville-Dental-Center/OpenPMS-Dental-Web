@@ -51,7 +51,7 @@ readers, `FormTaskListSelect`, `FormTaskListEdit`, `FormTaskOptions`, `FrmTaskFi
 appointment at most (`TasksForApptAllowMultiple` off), the one that is open opens, and of several one chooses (`ApptTasks.cs`). `inside/appointment-tasks.tsx` is the list of an appointment's tasks, done
 ones too, the newest first (`FormTasksForAppt`), for a page of another module.
 
-**Keys:** arrows go from row to row, Enter opens, the menu key has what can be done; `Ctrl+S` saves, `Ctrl+Enter` saves and closes the panel.
+**Keys:** arrows go from row to row, Enter opens, the menu key has what can be done; `Ctrl+S` and `Ctrl+Enter` save and close the panel.
 
 **Used** all day. **Tablet:** the lists fold above the tasks.
 

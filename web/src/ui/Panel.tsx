@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { type ReactNode, useEffect, useId, useRef, useSyncExternalStore } from "react";
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  use,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./Button";
 import { useAsk } from "./Dialog";
@@ -23,6 +33,35 @@ const usePlace = () =>
 
 /** A page with a column at its side can give it to a narrow panel: then that stands there as a card, in the place of what was there. */
 export const PanelPlace = () => <div ref={putPlace} className={styles.place} />;
+
+const takesCursor = "a[href], button, input, select, textarea, [tabindex]";
+
+/** Whether the keys can scroll it: nothing is hidden below its edge, or something in it takes the cursor. */
+function useReachable(box: RefObject<HTMLElement | null>): boolean {
+  const [isReachable, setReachable] = useState(true);
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const look = () =>
+      setReachable(element.scrollHeight <= element.clientHeight || element.querySelector(takesCursor) !== null);
+    look();
+    const sizes = new ResizeObserver(look);
+    sizes.observe(element);
+    const contents = new MutationObserver(look);
+    contents.observe(element, { childList: true, subtree: true });
+    return () => {
+      sizes.disconnect();
+      contents.disconnect();
+    };
+  }, [box]);
+  return isReachable;
+}
+
+/**
+ * A panel has saved and would close. Who shows panels one over the other answers whether this one is still the one that shows, and takes it
+ * away from below another: a form may have closed itself already, or opened something else.
+ */
+export const PanelEnd = createContext<() => boolean>(() => true);
 
 /**
  * A short task beside the page, which stays in view and alive. There is one at most; what is large opens as a page. In its foot
@@ -50,8 +89,11 @@ export function Panel({
   message?: ReactNode;
   /** In the foot, after Save and Cancel. One with `kind="danger"`, as Delete, stands at the right, so it comes last. */
   buttons?: ReactNode;
-  /** Saves; the answer says whether it worked. Without it there is no Save button. */
-  onSave?: () => Promise<boolean>;
+  /**
+   * Saves. Without it there is no Save button. `true`: it is saved and the panel closes, whether by the button, Ctrl+S or Ctrl+Enter.
+   * `false`: it isn't saved. `"stays"`: it is saved and there is more to do here; what is new must not be made a second time then.
+   */
+  onSave?: () => Promise<boolean | "stays">;
   isSaving?: boolean;
   isUnsaved?: boolean;
   /** For a list with many columns. */
@@ -89,17 +131,37 @@ export function Panel({
       }));
     if (leave) onClose();
   };
-  const save = async (thenClose: boolean) => {
+  const mayEnd = use(PanelEnd);
+  const [isSaved, setSaved] = useState(false);
+  const last = useRef<Promise<boolean | "stays"> | null>(null);
+  const save = async () => {
     if (isSaving || !onSave) return;
-    if ((await onSave()) && thenClose) onClose();
+    // Pressed twice: the second time counts only if nothing was saved by the first.
+    if (last.current && (await last.current.catch(() => false))) return;
+    const saving = onSave();
+    last.current = saving;
+    try {
+      if ((await saving) === true && mayEnd()) setSaved(true);
+    } finally {
+      if (last.current === saving) last.current = null;
+    }
   };
+  // Only when the page has taken in that it is saved: some take back what is new when they close unsaved.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as it is then
+  useEffect(() => {
+    if (!isSaved) return;
+    setSaved(false);
+    onClose();
+  }, [isSaved]);
+  const body = useRef<HTMLDivElement>(null);
+  const isReachable = useReachable(body);
 
   useKeys([
     { keys: "Esc", does: "Close the panel", run: () => void close() },
     ...(onSave
       ? [
-          { keys: "Ctrl+S", does: "Save", run: () => void save(false) },
-          { keys: "Ctrl+Enter", does: "Save and close", run: () => void save(true) },
+          { keys: "Ctrl+S", does: "Save", run: () => void save() },
+          { keys: "Ctrl+Enter", does: "Save and close", run: () => void save() },
         ]
       : []),
   ]);
@@ -129,12 +191,14 @@ export function Panel({
         </Button>
       </header>
       {message && <div className={styles.message}>{message}</div>}
-      <div className={styles.body}>{children}</div>
+      <div ref={body} className={styles.body} tabIndex={isReachable ? undefined : 0}>
+        {children}
+      </div>
       {(buttons || onSave) && (
         <footer className={styles.foot}>
           {onSave && (
             <>
-              <Button kind="primary" busy={isSaving ?? false} onPress={() => void save(false)}>
+              <Button kind="primary" busy={isSaving ?? false} onPress={() => void save()}>
                 {isSaving ? "Saving" : "Save"}
               </Button>
               <Button onPress={() => void close()}>Cancel</Button>

@@ -50,6 +50,20 @@ function Saves() {
   );
 }
 
+/** It saves, and does this before it answers. */
+function Ends({ meanwhile }: { meanwhile: (side: ReturnType<typeof useSidePanel>) => void }) {
+  const side = useSidePanel();
+  const save = () => {
+    meanwhile(side);
+    return Promise.resolve(true);
+  };
+  return (
+    <Panel title="Ends" onSave={save} onClose={side.close}>
+      Nothing
+    </Panel>
+  );
+}
+
 let extra: ReactNode = null;
 
 function Page() {
@@ -57,6 +71,7 @@ function Page() {
   const openPanel = useOpenPanel();
   const entries = {
     extra: () => open(extra),
+    above: () => open(extra, { comesBack: true }),
     first: () => open(<Form title="First" />, { name: "first" }),
     unsaved: () => open(<Form title="Unsaved" isUnsaved />, { name: "unsaved" }),
     second: () => open(<Form title="Second" />, { comesBack: true }),
@@ -114,6 +129,32 @@ test("who saves, closes and goes on in the same moment isn't asked about the for
   press("Save");
   await expect(may).resolves.toBe(true);
   expect(screen.queryByRole("dialog", { name: "Leave without saving?" })).toBeNull();
+});
+
+test("a save closes its own panel once, and never the one that is there by then", async () => {
+  await start();
+  const ends = async (meanwhile: Parameters<typeof Ends>[0]["meanwhile"], name: string) => {
+    extra = <Ends meanwhile={meanwhile} />;
+    press("first");
+    await heading("First");
+    fireEvent.click(screen.getByRole("button", { name }));
+    await heading("Ends");
+    await act(async () => press("Save"));
+  };
+  // It closed itself, and the one before is back.
+  await ends(({ close }) => close(), "above");
+  await heading("First");
+  // It went on to another one.
+  await ends(({ close, open }) => {
+    close();
+    void open(<Form title="Made" />, { comesBack: true });
+  }, "above");
+  await heading("Made");
+  // Something was opened over it: that stays, and behind it is the one before, not the form once more.
+  await ends(({ open }) => void open(<Form title="Over" />, { comesBack: true }), "above");
+  await heading("Over");
+  press("Close");
+  await heading("First");
 });
 
 test("what a module has is at a place that exists", () => {
