@@ -518,6 +518,118 @@ test("a hidden priority can't be set any more, and the menu of a row has all of 
   expect(words.join()).toMatch(/PreAuthorization You need.*Discount.*Lab Case.*Consent.*Delete.*Plan Appt.*Schedule/);
 });
 
+const canDo = (Path: string, feature: string) => ({
+  TimeZone: "America/Los_Angeles",
+  Parts: [{ Name: "patient", Resources: [{ Path, Since: "1.1", Features: [feature] }] }],
+});
+const openAdding = async () => {
+  answers["/api/v1/auth/me"] = me(...rightsOfAll, "ChartModule");
+  answers["/api/v1/capabilities"] = canDo("/procedurelogs", "ProcedurePicks");
+  answers["/api/v1/procbuttonquicks"] = {
+    Items: [
+      { ProcButtonQuickNum: 31, Description: "Cap quick", CodeValue: "EX002", Surf: "", YPos: 1, ItemOrder: 0 },
+      { ProcButtonQuickNum: 32, Description: "A label", IsLabel: true, YPos: 0, ItemOrder: 0 },
+    ],
+  };
+  await open();
+  await waitFor(() => press("Add Procs"));
+  const panel = () => within(screen.getByRole("complementary", { name: "Add Procs" }));
+  await waitFor(() => panel().getByRole("button", { name: /Cap quick/ }));
+  return panel;
+};
+const batch = "POST /api/v1/procedurelogs/Batch";
+
+test("Add Procs: a code that one types and a quick button go onto the active plan in one save", async () => {
+  const panel = await openAdding();
+  const add = () => panel().getByRole("button", { name: /^Add to Plan/ });
+  expect(add().getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(panel().getByRole("combobox", { name: "Code" }));
+  fireEvent.change(panel().getByRole("combobox", { name: "Search Code" }), { target: { value: "filling" } });
+  key("Enter");
+  const tooth = await waitFor(() => panel().getByRole("textbox", { name: "Tooth of EX001, row 1" }));
+  expect(document.activeElement).toBe(tooth);
+  fireEvent.change(tooth, { target: { value: "4, 5" } });
+  expect(panel().getByText("Surface is missing")).toBeTruthy();
+  fireEvent.change(panel().getByRole("textbox", { name: "Surface of EX001, row 1" }), { target: { value: "do" } });
+  fireEvent.click(panel().getByRole("button", { name: /Cap quick/ }));
+  fireEvent.change(panel().getByRole("textbox", { name: "Tooth of EX002, row 2" }), { target: { value: "12" } });
+  expect(panel().getByText("2 rows, 3 procedures.")).toBeTruthy();
+  const priority = panel().getByRole("combobox", { name: "Priority" }) as HTMLSelectElement;
+  fireEvent.change(priority, { target: { value: priority.options[2]?.value } });
+  await expectNoAxeFaults();
+  answers[batch] = { Items: [{}, {}, {}], Warnings: [] };
+  fireEvent.click(add());
+  await screen.findByText("3 procedures added");
+  expect(screen.queryByRole("complementary", { name: "Add Procs" })).toBeNull();
+  expect(saves().map(({ body }) => body)).toEqual([
+    {
+      ...{ PatNum: 912, Source: "TreatmentPlan", TreatPlanNums: [50] },
+      Picks: [
+        { CodeNum: 1, TeethSelected: ["4", "5"], Surfaces: "DO" },
+        { ProcButtonQuickNum: 31, TeethSelected: ["12"] },
+      ],
+      Common: { ProcStatus: "TP", Priority: 12 },
+    },
+  ]);
+  expect(saves()[0]?.headers.get("Openpms-Screen")).toContain("getTreatPlanModule?PatNum=912");
+});
+
+test("Add Procs: a better code is asked about and goes back with the entries; what is refused stands at its row", async () => {
+  const panel = await openAdding();
+  fireEvent.click(panel().getByRole("button", { name: /Cap quick/ }));
+  const tooth = () => panel().getByRole("textbox", { name: "Tooth of EX002, row 1" });
+  fireEvent.change(tooth(), { target: { value: "12" } });
+  const Entries = [{ Pick: 0, CodeNum: 2, ToothNum: "12" }];
+  const replies: unknown[] = [
+    {
+      code: "question",
+      question: { code: "auto_code", text: "EX003 is better.", choices: [] },
+      CodeNum: 3,
+      Entry: 0,
+      Entries,
+    },
+    { code: "hidden_code", detail: "The code is hidden.", Entry: 0, Entries },
+  ];
+  const before = globalThis.fetch;
+  vi.stubGlobal("fetch", async (address: string, init: never) => {
+    const reply = address.endsWith("/procedurelogs/Batch") ? replies.shift() : undefined;
+    const real = await before(address, init);
+    if (!reply) return real;
+    const body = { type: "", title: "", status: 409, ...(reply as object) };
+    return new Response(JSON.stringify(body), { status: 409, headers: { "Content-Type": "application/json" } });
+  });
+  fireEvent.click(panel().getByRole("button", { name: "Add to Plan" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Yes, EX003" }));
+  await waitFor(() => expect(panel().getByText("The code is hidden.")).toBeTruthy());
+  expect(saves()[1]?.body).toMatchObject({
+    Picks: saves()[0]?.body && expect.any(Array),
+    Entries: [{ ...Entries[0], AutoCode: "Yes" }],
+  });
+  // Changed, it says no more what was wrong before.
+  fireEvent.change(tooth(), { target: { value: "13" } });
+  expect(panel().queryByText("The code is hidden.")).toBeNull();
+});
+
+test("without the server's feature Add Procs says so and sends nothing", async () => {
+  answers["/api/v1/auth/me"] = me(...rightsOfAll, "ChartModule");
+  await open();
+  press("More for this plan");
+  expect(screen.getByRole("menu").textContent).toMatch(/Add Procs\s*This comes with a later version of the server/);
+  expect(saves()).toEqual([]);
+});
+
+test("with the server's feature a plan is saved as it shows, without the maximum too", async () => {
+  answers["/api/v1/capabilities"] = canDo("/treatplans", "SaveAsShown");
+  answers["POST /api/v1/treatplans/50/Save"] = { TreatPlanNum: 60 };
+  await open();
+  press("Change");
+  fireEvent.click(screen.getByLabelText(/Use Ins Max and Deduct/));
+  await waitFor(() => press("Save TP"));
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(saves()[0]?.body).toMatchObject({ WithoutMax: true, ExpectedPatAmt: 940, ProcNums: [1, 2] });
+  expect(saves()[0]?.body).not.toHaveProperty("AsOf");
+});
+
 test("PreAuthorization asks which insurance, and says where it waits", async () => {
   const insurance = (InsSubNum: number, CarrierName: string) => ({
     ...{ InsSubNum, PlanNum: InsSubNum - 100, CarrierName },

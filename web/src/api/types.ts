@@ -566,6 +566,7 @@ export interface Schemas {
   Problem: { type: string; title: string; status: number; detail?: string; instance?: string; code: string; errors?: Array<Schemas["FieldError"]>; count?: number; UsedBy?: Array<{ Kind: string; Count: number }>; Reason?: string; CompanyName?: string; Appointments?: Array<{ AptNum: number; AptDateTime: string }>; Accounts?: Array<{ PatNum: number; SentAt: string; IsUnsettled: boolean }>; Permissions?: Array<string>; DateLimit?: string; PregnancyExams?: { Count: number; Dates: Array<string> }; MayBeWithPayer?: Array<{ DeliveryNum: number; ClaimNum: number | null; ClaimIdentifier: string; LookedForUntil: string | null }>; LegacySendNum?: number; Clients?: Array<string>; BatchNum?: number; OperatoryNums?: Array<number>; EhrLabNum?: number; AccountState?: string; AdjNums?: Array<number>; Analysis?: Schemas["ImageAnalysis"]; AptNums?: Array<number>; ClaimNum?: number; ClaimProcNum?: number; CodeNum?: number; DocNum?: number; Entry?: number | null; FeeNums?: Array<number>; Field?: string; GroupNames?: Array<string>; ImportStatus?: string; InFlight?: { ClaimsQueued: number; DeliveriesOpen: number; ImportsRunning: boolean; LegacySendsOpen?: number }; InstallmentPlanNum?: number; JournalEntryNum?: number; Kinds?: Array<{ Kind: string; Count: number }>; LedgerSaveNum?: number; NotBefore?: string; PatNumClone?: number; PatNums?: Array<number>; payments?: { PayNums: Array<number>; ClaimPaymentNums: Array<number> }; PayPlanChargeNums?: Array<number>; PayPlanLinkNums?: Array<number>; ProcNoteNum?: number; ProcNum?: number; ProcNums?: Array<number>; provNums?: Array<number>; Reasons?: Array<string>; Resource?: string; RunNum?: number; State?: string; stopped?: { LedgerSaveNum?: number; StepsDone?: Array<string>; StepsMissing?: Array<string>; Finished?: Array<string>; Failed?: string | null; CarrierNum?: number | null; EmployerNum?: number | null; FeeSchedNum?: number | null; PlanNum?: number | null; IsNewPlan?: boolean; BenefitsAdded?: number; DeletedPlanNum?: number | null; InsSubNum?: number | null; PatPlanNum?: number | null }; Until?: string; question?: { code: string; text: string; choices: Array<{ value: string; label: string }>; claimNums?: Array<number>; deliveryNums?: Array<number> }; references?: Array<{ kind: Schemas["RecordKind"]; num: number; text: string; name?: string; withheld?: boolean; short?: string; subject?: string; patNum?: number; isGone?: boolean }> };
   ProblemStatus: "Active" | "Resolved" | "Inactive";
   ProcButtonQuick: { ProcButtonQuickNum?: number; Description?: string; CodeValue?: string; Surf?: string; YPos?: number; ItemOrder?: number; IsLabel?: boolean };
+  ProcButtonQuickList: { Items: Array<Schemas["ProcButtonQuick"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   ProcMultiVisit: { ProcMultiVisitNum?: number; GroupProcMultiVisitNum?: number | null; ProcNum?: number | null; ProcStatus?: Schemas["ProcStat"]; IsInProcess?: boolean; SecDateTEntry?: string | null; SecDateTEdit?: string | null; PatNum?: number | null };
   ProcMultiVisitGroup: { Items: Array<Schemas["ProcMultiVisit"]> };
   ProcMultiVisitProcs: { ProcNums: Array<number> };
@@ -1090,6 +1091,7 @@ export interface Operations {
   listPayorTypes: { Query?: { Offset?: number; Limit?: number; PatNum?: number; SopCode?: string }; Answer: Schemas["PayorTypeList"] };
   listPopups: { Query?: { Offset?: number; Limit?: number; PatNum?: number; IsArchived?: boolean; PopupNumArchive?: number; IncludeFamily?: boolean; ActiveOnly?: boolean }; Answer: Schemas["PopupList"] };
   listProviderOpenClaims: { Path: { ProvNum: number }; Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProviderOpenClaims"] };
+  listProcButtonQuicks: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProcButtonQuickList"] };
   listRecallTypes: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["RecallTypeList"] };
   listRecordUses: { Query: { Kind: "Medication" | "Carrier" | "Employer" | "Referral" | "FeeSched" | "RecallType" | "OrthoChartField" | "Operatory"; Num?: number; FieldName?: string; Use?: Schemas["RecordUseKind"]; Offset?: number; Limit?: number }; Answer: Schemas["RecordUses"] };
   listReportDefinitions: { Answer: Schemas["ReportDefinitionList"] };
@@ -1538,6 +1540,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listPayorTypes: ["GET", "/payortypes"],
   listPopups: ["GET", "/popups"],
   listProviderOpenClaims: ["GET", "/providers/{ProvNum}/OpenClaims"],
+  listProcButtonQuicks: ["GET", "/procbuttonquicks"],
   listRecallTypes: ["GET", "/recalltypes"],
   listRecordUses: ["GET", "/patients/RecordUses"],
   listReportDefinitions: ["GET", "/reports"],

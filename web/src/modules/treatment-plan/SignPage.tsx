@@ -27,12 +27,15 @@ import { MenuButton } from "../../ui/Menu";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { notHere } from "./actions";
 import type { Plan, Screen } from "./answers";
+import { useCan } from "./can";
+import { DrawnPaper } from "./DrawnPaper";
 import { estimateOf, payerOf } from "./estimate";
 import { HandedPlan, headingOf, type Option } from "./HandedPlan";
 import { KeptCopy } from "./KeptCopy";
 import type { Lists } from "./lists";
 import { canBeOffered, type Offered, OfferForm } from "./OfferForm";
 import { PlanSheet } from "./PlanSheet";
+import { paperBody } from "./paper";
 import { dayOf } from "./plans";
 import { gone, Read, Trouble } from "./Read";
 import { type Reading, refusalOf, useLists, usePlanRows, useScreen } from "./reading";
@@ -158,6 +161,7 @@ function Sign({
   const [{ copy }] = useAddress();
   const stored = read.data;
   const router = useRouter();
+  const { drawsPaper } = useCan();
   const rights = useRights();
   const tell = useTell();
   const askFirst = useAsk();
@@ -288,6 +292,7 @@ function Sign({
           ? { why: "Save or clear what is signed here first." }
           : handOverBlocked(session);
 
+  const sheet = <PlanSheet option={own} name={patient} screen={screen} lists={lists} />;
   const entries = [
     { text: "Edit Treatment Plan", onSelect: () => void openPanel("treatment-plan", { TreatPlanNum }) },
     ...(kept !== null ? [] : [{ text: "Print TP", why: notHere, onSelect: () => {} }]),
@@ -353,7 +358,16 @@ function Sign({
         <KeptCopy DocNum={kept} TreatPlanNum={TreatPlanNum} />
       ) : (
         <div className={`${styles.columns} ${isOpen ? "" : styles.alone}`}>
-          <PlanSheet option={own} name={patient} screen={screen} lists={lists} />
+          {drawsPaper ? (
+            // Anew for each version of the plan.
+            <DrawnPaper
+              key={read.etag}
+              body={paperBody(screen, plan, { isLimited: true, byTooth: false, today: reading.today })}
+              otherwise={sheet}
+            />
+          ) : (
+            sheet
+          )}
           {isOpen && (
             <div className={styles.side}>
               {options.length > 1 && (

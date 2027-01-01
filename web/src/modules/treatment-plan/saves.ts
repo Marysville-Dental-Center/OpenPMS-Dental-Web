@@ -166,9 +166,10 @@ export function useRowSaves(PatNum: number) {
     plan: Pick<Plan, "TreatPlanNum">,
     rows: readonly ProcedureRow[],
     heading: string,
+    shown?: Parameters<typeof savePlanBody>[2],
   ): Promise<Outcome<number>> => {
     const done = await saving.send(
-      { Path: { TreatPlanNum: plan.TreatPlanNum }, Body: savePlanBody(rows, heading) },
+      { Path: { TreatPlanNum: plan.TreatPlanNum }, Body: savePlanBody(rows, heading, shown) },
       { makes: "the saved plan" },
     );
     return done.is === "done" ? { ...done, data: done.data.TreatPlanNum ?? 0 } : done;

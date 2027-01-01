@@ -19,6 +19,7 @@ import { MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
 import { showMoney } from "../../ui/money";
 import { Segments } from "../../ui/Segments";
 import { Empty, Failed, Loading } from "../../ui/States";
+import { AddProcsPanel } from "./AddProcsPanel";
 import {
   type Action,
   type ActionName,
@@ -32,7 +33,9 @@ import {
 } from "./actions";
 import { isSaved, type PreAuth, type Screen } from "./answers";
 import { BenefitsCard, EstimateCard, NoteCard, PreAuthsCard } from "./Cards";
+import { useCan } from "./can";
 import { columnChoices, partsOfRow } from "./choices";
+import { PrintPanel } from "./DrawnPaper";
 import { estimateOf, payerOf } from "./estimate";
 import { DiscountForm, HeadingForm } from "./Forms";
 import { chosenFields, hasBothFees, hasTaxColumn } from "./fields";
@@ -40,7 +43,7 @@ import { groupsOf, noPriority } from "./groups";
 import { useKept } from "./kept";
 import type { Lists } from "./lists";
 import { Procedures } from "./Procedures";
-import { paperOf } from "./paper";
+import { paperBody, paperOf } from "./paper";
 import { chosenPlan } from "./plans";
 import { usePreAuthorizing } from "./preAuthorizing";
 import { decisionForAll, kindOf, type PredetMark, predetMark, useDecide } from "./predetermination";
@@ -164,6 +167,7 @@ function Everything({
   const { decide } = useDecide(PatNum);
   const { preAuthorize } = usePreAuthorizing(PatNum);
   const router = useRouter();
+  const can = useCan();
   const notStored = useInStep(PatNum, reading.isOld ? undefined : screen, today);
 
   const [kept, keep] = useKept();
@@ -263,7 +267,10 @@ function Everything({
   const openVisit = useCallback((AptNum: number) => void openPanel("appointment", { AptNum }), [openPanel]);
   const savePlan = async (these: readonly ProcedureRow[], heading: string) => {
     if (!plan) return;
-    const done = await rowSaves.savePlan(plan, these, heading);
+    const done = await rowSaves.savePlan(plan, these, heading, {
+      ...(screen.AsOf !== today && { AsOf: screen.AsOf }),
+      ...(!isLimited && { WithoutMax: true }),
+    });
     if (done.is === "done") choosePlan(done.data);
     else report(done);
   };
@@ -275,15 +282,21 @@ function Everything({
     selected: these.length,
     today,
     rights,
-    whyNotSaved: savedOtherwise(screen, today, isLimited),
+    whyNotSaved: savedOtherwise(screen, today, isLimited, can.savesAsShown),
     isPlanned: plan !== undefined && plannedAlready(plan, these),
     discountType: lists.discountType,
     built: builtByNow,
+    addsPicked: can.addsPicked,
+    drawsPaper: can.drawsPaper,
     hasPaper: plan !== undefined && paperOf(plan, lists.keepsSignedCopy).is === "kept",
   });
 
   const run = async (name: ActionName, these: readonly ProcedureRow[]): Promise<void> => {
     if (name === "New TP") return void openPanel("treatment-plan", { PatNum });
+    if (name === "Add Procs") {
+      const active = screen.TreatPlans.find((one) => one.TPStatus === "Active") ?? null;
+      return void open(<AddProcsPanel {...{ PatNum, lists }} plan={active} onClose={close} />, { name: "add procs" });
+    }
     if (name === "Lab Case") return void openPanel("lab-case", labCase(PatNum, these));
     if (!plan) return;
     // Without any selected it is for all.
@@ -300,6 +313,11 @@ function Everything({
     } else if (name === "Sign TP" || name === "Print TP") {
       // The note is on what is signed.
       if (commitNote.current && !(await commitNote.current())) return;
+      const isKept = paperOf(plan, lists.keepsSignedCopy).is === "kept";
+      if (name === "Print TP" && !isKept) {
+        const body = paperBody(screen, plan, { isLimited, byTooth, today });
+        return void open(<PrintPanel body={body} heading={plan.Heading} onClose={close} />, { name: "print" });
+      }
       router.history.push(`/treatment-plans/${plan.TreatPlanNum}/sign${name === "Print TP" ? "?copy=1" : ""}`);
     } else if (name === "PreAuthorization") await preAuthorize(these);
     else if (name === "Withdraw Predetermination...") setForm({ is: "withdraw", rows: these });

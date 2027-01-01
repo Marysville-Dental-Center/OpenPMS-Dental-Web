@@ -56,6 +56,10 @@ export interface Lists {
   prognosis: (DefNum: number | null) => string;
   diagnosis: (DefNum: number | null) => string;
   code: (CodeNum: number) => Code | undefined;
+  /** Those that one can still choose: not those of a hidden category. */
+  codes: readonly Code[];
+  /** The practice takes the code that its auto codes recommend, and no other. */
+  needsAutoCode: boolean;
   provider: (ProvNum: number | null | undefined) => string;
   clinic: (ClinicNum: number | null | undefined) => string;
   carrier: (CarrierNum: number | null) => string | undefined;
@@ -154,6 +158,8 @@ export function listsOf(all: AppLists<(typeof listNames)[number]>): Lists {
     prognosis: (number) => defs(number)?.ItemName ?? "",
     diagnosis: (number) => defs(number)?.ItemValue ?? "",
     code: finder(all.ProcedureCodes, (code) => code.CodeNum),
+    codes: all.ProcedureCodes.filter((code) => !defs(code.ProcCat)?.IsHidden),
+    needsAutoCode: isOn("ProcEditRequireAutoCodes"),
     provider: (number) => providers(number)?.Abbr ?? "",
     clinic: (number) => clinics(number)?.Abbr ?? "",
     carrier: (number) => carriers(number)?.CarrierName,

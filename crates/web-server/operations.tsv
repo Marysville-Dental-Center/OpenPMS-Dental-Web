@@ -273,6 +273,7 @@ GET	/patrestrictions	listPatRestrictions	read
 GET	/payortypes	listPayorTypes	read
 GET	/popups	listPopups	read
 GET	/providers/{ProvNum}/OpenClaims	listProviderOpenClaims	read
+GET	/procbuttonquicks	listProcButtonQuicks	read
 GET	/recalltypes	listRecallTypes	read
 GET	/patients/RecordUses	listRecordUses	read
 GET	/reports	listReportDefinitions	read

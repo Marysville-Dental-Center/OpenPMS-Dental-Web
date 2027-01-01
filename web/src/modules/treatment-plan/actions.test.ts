@@ -47,6 +47,7 @@ const at = (state: keyof typeof plans, more: Partial<Situation> = {}): Situation
   selected: 0,
   today: "2026-12-31",
   rights: lacking(),
+  addsPicked: true,
   built: everything,
   ...more,
 });
@@ -243,4 +244,11 @@ test("the panel of a saved plan, field by field", () => {
   const cleared = savedPlanActions({ ...plan, isSigned: true, isLocked: false }, lacking());
   expect(cleared.fields).toEqual({});
   expect(cleared.remove.why).toContain("Save first");
+});
+
+test("Print TP is there when the plan can be drawn, and stands beside what comes next", () => {
+  const without = new Set([...everything].filter((name) => name !== "Print TP"));
+  const shown = (more: Partial<Situation>) => arrange(at("active", { built: without, ...more }));
+  expect(why(shown({}).more, "Print TP")).toBe(notHere);
+  expect(names(shown({ drawsPaper: true }).others)).toContain("Print TP");
 });

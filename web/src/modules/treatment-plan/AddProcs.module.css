@@ -1,0 +1,156 @@
+/* As wide as the panel is: beside a page it is narrower than on a tablet held upright */
+.whole {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 12rem);
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.quick {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-1);
+  border-radius: var(--corner-card);
+  background: var(--surface);
+}
+
+.quick > strong,
+.quick > p {
+  padding-inline: var(--space-2);
+}
+
+.quick p {
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+}
+
+.quick button {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+/* The name at the left, the code at the right */
+.named {
+  display: grid;
+  grid-template-columns: 6.5rem auto;
+  align-items: baseline;
+  gap: var(--space-2);
+  text-align: left;
+}
+
+.named small {
+  color: var(--text-secondary);
+}
+
+.rows {
+  position: relative;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.rows table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rows th,
+.rows td {
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--gridline);
+  text-align: left;
+}
+
+.rows th {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: normal;
+}
+
+.says {
+  align-self: center;
+  color: var(--text-secondary);
+}
+
+.missing {
+  color: var(--warning-text);
+}
+
+.bad {
+  color: var(--danger);
+}
+
+/* The buttons above, and each row in two lines */
+@container (max-width: 33rem) {
+  .parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding-inline: var(--space-2);
+  }
+
+  .quick > strong,
+  .quick > p {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .quick button {
+    width: auto;
+  }
+
+  .named {
+    grid-template-columns: auto auto;
+  }
+
+  .rows table,
+  .rows tbody {
+    display: block;
+  }
+
+  .rows td {
+    border: 0;
+  }
+
+  .rows thead,
+  .rows td:nth-child(3) {
+    display: none;
+  }
+
+  .rows tr {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    padding-block: var(--space-1);
+    border-bottom: 1px solid var(--gridline);
+  }
+
+  .rows td:nth-child(2) {
+    grid-column: 2 / 4;
+  }
+
+  .rows td:nth-child(6) {
+    grid-column: 3 / 5;
+  }
+
+  .rows td:nth-child(7) {
+    grid-row: 1;
+    grid-column: 4;
+  }
+}

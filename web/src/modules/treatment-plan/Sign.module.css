@@ -217,7 +217,7 @@
 }
 
 .pick strong {
-  font-size: var(--text-large);
+  font-size: var(--text-page);
 }
 
 .offers {
@@ -272,7 +272,7 @@
   position: sticky;
   bottom: calc(-1 * var(--space-4));
   display: grid;
-  grid-template-columns: minmax(0, 36rem) minmax(10rem, 16rem);
+  grid-template-columns: minmax(0, 30rem) minmax(10rem, 16rem);
   align-items: end;
   gap: var(--space-2) var(--space-4);
   margin: 0 calc(-1 * var(--page-side)) calc(-1 * var(--space-4));

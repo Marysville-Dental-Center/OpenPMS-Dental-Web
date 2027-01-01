@@ -185,10 +185,17 @@ export function savedHeading(heading: string, plans: readonly Pick<Plan, "TPStat
 }
 
 /**
- * Why what shows can't be saved as it shows. The API saves the amounts as of today, with maximum and deductible; anything else it can't save
- * yet, and nobody shall sign other amounts than those that were shown.
+ * Why what shows can't be saved as it shows. An earlier API saves the amounts as of today, with maximum and deductible; anything else it can't
+ * save, and nobody shall sign other amounts than those that were shown.
  */
-export const savedOtherwise = (screen: Pick<Screen, "AsOf">, today: string, isLimited: boolean): string | undefined => {
+export const savedOtherwise = (
+  screen: Pick<Screen, "AsOf">,
+  today: string,
+  isLimited: boolean,
+  /** The server saves what shows, whatever that is. */
+  savesAsShown = false,
+): string | undefined => {
+  if (savesAsShown) return undefined;
   if (screen.AsOf !== today && !isLimited)
     return "A plan is saved as of today, with maximum and deductible. Set both under Change first.";
   if (screen.AsOf !== today) return "A plan is saved as of today. Set the day under Change first.";
@@ -196,7 +203,13 @@ export const savedOtherwise = (screen: Pick<Screen, "AsOf">, today: string, isLi
 };
 
 /** These procedures and no others: one that somebody adds meanwhile is not on a plan that nobody has looked at. */
-export const savePlanBody = (rows: readonly ProcedureRow[], Heading: string): Body<"saveTreatPlan"> => ({
+export const savePlanBody = (
+  rows: readonly ProcedureRow[],
+  Heading: string,
+  /** Only to a server that has the feature `SaveAsShown`. */
+  shown: { AsOf?: string; WithoutMax?: true } = {},
+): Body<"saveTreatPlan"> & typeof shown => ({
+  ...shown,
   Heading: Heading.trim(),
   ProcNums: numbersOf(rows),
   ExpectedPatAmt: toDollars(rows.reduce((sum, row) => sum + row.patient, 0)),

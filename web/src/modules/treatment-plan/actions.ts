@@ -78,8 +78,12 @@ export interface Situation {
   discountType?: number | null;
   /** What this app can do already. Everything else is in the Windows app. */
   built: ReadonlySet<ActionName>;
+  /** The server makes the procedures of what one picks in Add Procs. */
+  addsPicked?: boolean;
   /** The signed copy of this plan is kept: that can be printed, as nothing has to be drawn for it. */
   hasPaper?: boolean;
+  /** The plan is drawn on the practice's layout. */
+  drawsPaper?: boolean;
 }
 
 const needed: Partial<Record<ActionName, readonly Permission[]>> = {
@@ -109,15 +113,19 @@ const ofSelected: ReadonlySet<ActionName> = new Set([
   "Set Priority",
 ]);
 
+const notAdded = "This comes with a later version of the server. Until then it is in the Windows app.";
+
 /** Why it can't be done with this plan and selection, in words that say what to do. */
 function obstacle(
   name: ActionName,
-  { plan, hasActive, rows, selected, whyNotSaved, isPlanned = false }: Situation,
+  { plan, hasActive, rows, selected, whyNotSaved, isPlanned = false, addsPicked = false }: Situation,
 ): string | undefined {
   const state = stateOf(plan);
   if (name === "Lab Case" || name === "Consent" || name === "New TP") return undefined;
-  if (name === "Add Procs")
-    return hasActive && state !== "active" ? "Select the Active treatment plan first." : undefined;
+  if (name === "Add Procs") {
+    if (hasActive && state !== "active") return "Select the Active treatment plan first.";
+    return addsPicked ? undefined : notAdded;
+  }
   if (!plan) return "There is no treatment plan yet.";
   const isSavedPlan = plan.TPStatus === "Saved";
   if (name === "Sign TP") {
@@ -140,8 +148,7 @@ export const notHere = "In the Windows app.";
 
 /**
  * What this app can do by now. Lab Case, Plan Appt and Schedule open the panel of another place, which says itself when it isn't there yet.
- * Still missing: the paper of a plan for Print TP (but for a signed copy that is kept) and Email TP, and the entries of Add Procs, which a later
- * version of the API makes; the consent forms.
+ * Still missing: the paper of a plan for Print TP (but for a signed copy that is kept) and Email TP; the consent forms.
  */
 export const builtByNow: ReadonlySet<ActionName> = new Set([
   "PreAuthorization",
@@ -149,6 +156,7 @@ export const builtByNow: ReadonlySet<ActionName> = new Set([
   "Update Fees",
   "Lab Case",
   "Sign TP",
+  "Add Procs",
   "New TP",
   "Save TP",
   "Delete",
@@ -161,7 +169,7 @@ export const builtByNow: ReadonlySet<ActionName> = new Set([
 
 function blocked(name: ActionName, situation: Situation): Blocked {
   // First what no click on this page would change.
-  const isHere = situation.built.has(name) || (name === "Print TP" && situation.hasPaper);
+  const isHere = situation.built.has(name) || (name === "Print TP" && (situation.hasPaper || situation.drawsPaper));
   if (!isHere) return { why: notHere };
   const why = obstacle(name, situation);
   if (why) return { why };

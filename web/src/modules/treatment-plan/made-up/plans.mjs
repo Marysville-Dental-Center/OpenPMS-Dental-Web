@@ -12,6 +12,7 @@
 //   918  deleted by somebody else
 //   others  one plan with two procedures, no insurance. Archived ones need a permission
 import { inesDemo, codes as known, staff } from "../../../../dev/people.mjs";
+import { entriesOf, lackingOf, quickButtons } from "./adding.mjs";
 
 const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 const year = Number(today.slice(0, 4));
@@ -925,7 +926,15 @@ export function treatmentPlanAnswers(patients, refuse) {
         const screen = ofPlan(number);
         return change(screen, (plans, touch) => {
           const from = planIn(plans, number);
-          const rows = from.Rows.filter((row) => given.ProcNums.includes(row.ProcNum));
+          const rows = from.Rows.filter((row) => given.ProcNums.includes(row.ProcNum)).map((row) =>
+            given.WithoutMax
+              ? {
+                  ...row,
+                  PatAmt: row.PatAmtWithoutMax,
+                  Coverages: row.Coverages.map((one) => ({ ...one, InsEst: one.BaseEst })),
+                }
+              : row,
+          );
           if (cents(rows.reduce((sum, row) => sum + row.PatAmt, 0)) !== given.ExpectedPatAmt)
             throw refuse(409, "plan_changed", "The amounts have changed.");
           const TreatPlanNum = last + 1;
@@ -943,6 +952,45 @@ export function treatmentPlanAnswers(patients, refuse) {
           });
           plans.push(one);
           return stored(one, screen.PatNum);
+        });
+      },
+    ],
+    [/^GET \/api\/v1\/procbuttonquicks$/, () => ({ Items: quickButtons, Next: null })],
+    [
+      /^POST \/api\/v1\/procedurelogs\/Batch$/,
+      (session, { PatNum, Picks, Common, Entries }) => {
+        may(session, "ChartModule");
+        const entries = Entries ?? entriesOf(Picks, codes);
+        const Lacking = entries.flatMap((entry, at) => lackingOf(entry, at, codes));
+        if (Lacking.length > 0)
+          throw refuse(409, "entries_incomplete", "Something lacks", { Entries: entries, Lacking });
+        const isBack = ({ ToothNum }) => [1, 2, 3, 4, 5, 12, 13, 14, 15, 16].includes(Number(ToothNum) % 16 || 16);
+        const Entry = entries.findIndex((one) => one.CodeNum === 501 && isBack(one) && !one.AutoCode);
+        if (Entry >= 0)
+          throw refuse(409, "question", "One question", {
+            question: {
+              code: "auto_code",
+              text: "EX011 is the recommended procedure code for this procedure. Change procedure code and fee?",
+              choices: ["Yes", "No"].map((value) => ({ value, label: value })),
+            },
+            CodeNum: 511,
+            Entry,
+            Entries: entries,
+          });
+        return change(screenNow(PatNum), (plans, touch) => {
+          let active = plans.find((one) => one.TPStatus === "Active");
+          if (!active) {
+            active = touch(plan(last + 1, "Active", "Active Treatment Plan", { Rows: [] }));
+            plans.unshift(active);
+          }
+          const Items = entries.map(({ CodeNum, AutoCode, ToothNum, ToothRange, Surf, IsLingualClassV }) => {
+            last += 1;
+            const number = AutoCode === "Yes" ? 11 : CodeNum - 500;
+            const row = { Priority: Common.Priority, ToothNum, ToothRange, Surf, IsLingualClassV, DateTP: today };
+            active.Rows.push(planned(last, number, { fee: 100 + number * 10, row }));
+            return { ProcNum: last, CodeNum: 500 + number };
+          });
+          return { Items, Warnings: [], PrioritiesAdded: [] };
         });
       },
     ],

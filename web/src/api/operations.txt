@@ -273,6 +273,7 @@ listPatRestrictions
 listPayorTypes
 listPopups
 listProviderOpenClaims
+listProcButtonQuicks
 listRecallTypes
 listRecordUses
 listReportDefinitions
