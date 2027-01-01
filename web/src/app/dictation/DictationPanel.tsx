@@ -81,13 +81,7 @@ export function DictationPanel(props: DictationProps) {
     );
   if (JobNum !== null)
     return (
-      <Words
-        JobNum={JobNum}
-        onInsert={props.onInsert}
-        onClose={onClose}
-        onAgain={begin}
-        review={props.list?.review}
-      >
+      <Words JobNum={JobNum} onInsert={props.onInsert} onClose={onClose} onAgain={begin} review={props.list?.review}>
         {({ body, buttons }) => (
           <Panel title={title} about={`${props.patient}, ${props.where}`} onClose={onClose} buttons={buttons}>
             {body}

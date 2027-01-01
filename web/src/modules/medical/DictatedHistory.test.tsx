@@ -5,18 +5,26 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
 import type { Schemas } from "../../api/types";
-import { Frame } from "../../app/Frame";
 import type { DictationProps } from "../../app/dictation/DictationPanel";
 import type { Job } from "../../app/dictation/jobs";
+import { Frame } from "../../app/Frame";
 import { expectNoAxeFaults } from "../../ui/testing";
 import { asked, begin, known, problem, saves, serve } from "./testServer";
 
-const said = "She is allergic to made-up nuts, hives each time. She takes sample drops, two in the left eye at night.";
+const said = "She is allergic to made-up nuts, hives each time. She takes made-up painkiller, two at night with food.";
 
 /** In its place: a list that is written out already. */
 vi.mock("../../app/dictation/DictationPanel", () => ({
   DictationPanel: ({ place, list, onClose }: DictationProps) => {
-    const job = { JobNum: 77, Kind: list?.kind, State: "Ready", PatNum: 912, Place: place, Transcript: said, Drafts: [] };
+    const job = {
+      JobNum: 77,
+      Kind: list?.kind,
+      State: "Ready",
+      PatNum: 912,
+      Place: place,
+      Transcript: said,
+      Drafts: [],
+    };
     return list?.review(job as unknown as Job, onClose);
   },
 }));
@@ -45,10 +53,10 @@ const flag = (Kind: Flag["Kind"], Text: string, heard = "", more: Partial<Flag> 
   return { Kind, Text, Question: null, Quotes, Verified: heard !== "", ...more };
 };
 const nuts = flag("Allergy", "Made-up nuts, hives each time", "allergic to made-up nuts, hives each time");
-const drops = flag(
+const pills = flag(
   "Medication",
-  "Sample drops, two in the left eye at night",
-  "takes sample drops, two in the left eye at night",
+  "Made-up painkiller, two at night with food",
+  "takes made-up painkiller, two at night with food",
 );
 
 const click = (element: HTMLElement) => act(async () => void fireEvent.click(element));
@@ -71,7 +79,7 @@ const sent = () =>
 const add = (panel: ReturnType<typeof within>) => click(panel.getByRole("button", { name: /^Add .*to the Chart$/ }));
 
 test("nothing is ticked and nothing is saved by itself; the heard words stand beside each line", async () => {
-  const panel = await dictate(nuts, drops);
+  const panel = await dictate(nuts, pills);
   const allergy = line(panel, "Allergies");
   expect(tick(allergy).checked).toBe(false);
   expect(allergy.getByText("allergic to made-up nuts, hives each time").tagName).toBe("Q");
@@ -81,7 +89,7 @@ test("nothing is ticked and nothing is saved by itself; the heard words stand be
 });
 
 test("a ticked line is added by the page's own save, with its key and the screen, and all that was said of it", async () => {
-  const panel = await dictate(nuts, drops);
+  const panel = await dictate(nuts, pills);
   await click(tick(line(panel, "Allergies")));
   await click(tick(line(panel, "Medications")));
   await add(panel);
@@ -93,7 +101,7 @@ test("a ticked line is added by the page's own save, with its key and the screen
   });
   expect(medication?.slice(0, 2)).toEqual(["POST", "medicationpats"]);
   expect(medication?.[2]).toMatchObject({
-    ...{ PatNum: 912, MedicationNum: 3, DateStop: null, PatNote: "Sample drops, two in the left eye at night" },
+    ...{ PatNum: 912, MedicationNum: 5, DateStop: null, PatNote: "Made-up painkiller, two at night with food" },
   });
   const { headers } = saves().find(({ address }) => address.endsWith("/allergies")) ?? {};
   expect(headers?.get("Idempotency-Key")).toBeTruthy();
@@ -106,7 +114,7 @@ test("a ticked line is added by the page's own save, with its key and the screen
 
 test("what the chart has is marked so, also when it isn't active any more, and can't be ticked", async () => {
   const active = flag("Allergy", "Made-up pills", "made-up");
-  const stopped = flag("Medication", "Sample drops", "sample drops");
+  const stopped = flag("Medication", "Sample drops", "at night");
   known.history.Medications = known.history.Medications.map((one) => ({ ...one, DateStop: "2025-02-17" }));
   const panel = await dictate(active, stopped);
   const allergy = line(panel, "Allergies");
@@ -122,6 +130,25 @@ test("no allergies, said aloud, names each active one of the chart and changes n
   expect(allergy.getByText(/these 2 as active: Made-up pills, Other \(nuts\)\. Nothing was changed/)).toBeTruthy();
   await add(panel);
   expect(sent()).toEqual([]);
+});
+
+test("the worst reaction makes no allergy harder to enter: its line can be ticked", async () => {
+  const panel = await dictate(flag("Allergy", "Made-up nuts, stopped breathing", "allergic to made-up nuts"));
+  const allergy = line(panel, "Allergies");
+  expect(tick(allergy).checked).toBe(false);
+  expect(allergy.queryByText(/^Please read/)).toBeNull();
+  await click(tick(allergy));
+  await add(panel);
+  await waitFor(() => expect(sent()).toHaveLength(1));
+  expect(sent()[0]?.[2]).toMatchObject({ AllergyDefNum: 4, Reaction: "Made-up nuts, stopped breathing" });
+});
+
+test("where a no can be meant in two ways the line asks to be read, and isn't locked", async () => {
+  const panel = await dictate(flag("Allergy", "Never had made-up nuts again", "made-up nuts"));
+  const allergy = line(panel, "Allergies");
+  expect(allergy.getByText(/^Please read: /)).toBeTruthy();
+  expect(tick(allergy).checked).toBe(false);
+  expect(tick(allergy).disabled).toBe(false);
 });
 
 test("a name that isn't in the list as it was heard is looked for by a person, and its tick is for that one only", async () => {
@@ -151,7 +178,7 @@ test("without the right to the list a line can be read and not ticked", async ()
 
 test("the first that isn't saved ends it: it says why, and what is left stays ticked", async () => {
   known.instead.push(["POST", "/allergies", () => problem(422, "validation_failed")]);
-  const panel = await dictate(nuts, drops);
+  const panel = await dictate(nuts, pills);
   await click(tick(line(panel, "Allergies")));
   await click(tick(line(panel, "Medications")));
   await add(panel);

@@ -33,9 +33,9 @@ import {
   type Kind,
   kinds,
   type Line,
+  type Listed,
   likeOnes,
   linesOf,
-  type Listed,
 } from "./dictated";
 import { Beside, type Ready } from "./Entry";
 import { allergyFields, medicationFields } from "./fields";
@@ -315,16 +315,13 @@ function Dictated({ job, medical, onClose }: { job: Job; medical: Ready; onClose
     >
       {settings && !isWanted && (
         <Bar kind="info">
-          Drafts are turned off for the practice, so no lines are made from this dictation. Below is what was said: enter
-          it with Add at each list. The dictation waits for you in Dictations.
+          Drafts are turned off for the practice, so no lines are made from this dictation. Below is what was said:
+          enter it with Add at each list. The dictation waits for you in Dictations.
         </Bar>
       )}
       {drafting.isMaking && <Loading>Writing the lines. This can take a minute or two.</Loading>}
       {drafting.problem && (
-        <Bar
-          kind="danger"
-          actions={drafting.problem.canTryAgain && <Button onPress={drafting.make}>Try Again</Button>}
-        >
+        <Bar kind="danger" actions={drafting.problem.canTryAgain && <Button onPress={drafting.make}>Try Again</Button>}>
           {drafting.problem.text}
         </Bar>
       )}
@@ -341,7 +338,7 @@ function Dictated({ job, medical, onClose }: { job: Job; medical: Ready; onClose
           // The chart's own list stands there as soon as something was said of any kind, so that one reads both.
           return (
             lines.length > 0 && (
-              <Section key={kind} title={words[kind].heading}>
+              <Section key={kind} title={`${words[kind].heading}, dictated`}>
                 <Has kind={kind} chart={chart[kind]} />
                 {own.length > 0 && (
                   <ul className={styles.dictated} aria-label={`${words[kind].heading}, dictated`}>
@@ -437,7 +434,12 @@ function LineRow({
   const isEntry = line.said === "is" && !done.isAdded;
   const like = isEntry ? likeOnes(line, entry, chart, listed) : { inChart: [], inList: [] };
   const quoted = line.quotes.map(({ at, length }) => transcript.slice(at, at + length)).filter(Boolean);
-  const isUncertain = line.mark !== null || line.question !== "" || !entry || like.inChart.length + like.inList.length > 0;
+  const isUncertain =
+    line.isUnclear ||
+    line.mark !== null ||
+    line.question !== "" ||
+    !entry ||
+    like.inChart.length + like.inList.length > 0;
   return (
     <li>
       <div className={styles.forAllLine}>
@@ -469,6 +471,12 @@ function LineRow({
         )}
       </p>
       {line.mark && quoted.length > 0 && <p className={styles.quiet}>{markWords[line.mark]}</p>}
+      {line.isUnclear && isOpen && (
+        <Bar kind="warning">
+          Please read: there is a no in it, something that was, or somebody else, and it isn't clear of what it is said.
+          Tick it if the patient has this allergy.
+        </Bar>
+      )}
       {line.question && <p>{line.question}</p>}
       {against.length > 0 && (
         <Bar kind="warning">

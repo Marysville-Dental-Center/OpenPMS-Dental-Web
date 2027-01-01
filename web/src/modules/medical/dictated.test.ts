@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A machine heard it, so each rule here is there to keep something wrong out of the chart.
 import { expect, test } from "vitest";
-import { type ByKind, contradicted, type InChart, inChart, isLike, type Kind, type Line, likeOnes, linesOf, type Listed, namesIn } from "./dictated";
+import {
+  type ByKind,
+  contradicted,
+  type InChart,
+  inChart,
+  isLike,
+  type Kind,
+  type Line,
+  type Listed,
+  likeOnes,
+  linesOf,
+  namesIn,
+} from "./dictated";
 
 const list = (...names: string[]): Listed[] => names.map((text, at) => ({ value: at + 1, text }));
 const listed: ByKind<Listed> = {
@@ -50,13 +62,56 @@ test.each([
   "No known drug allergies",
   "Denies any allergy to penicillin",
   "Is not allergic to latex",
-  "Stopped penicillin last year",
-  "Used to react to latex",
+  "No allergy to latex",
+  "No latex allergy",
+  "Not allergic to latex any more",
+  "The latex allergy is gone",
   "Outgrew the penicillin allergy",
   "NKDA",
   "Doesn’t react to latex",
 ])("said with a no, or as over: %s", (text) => {
   expect(line("Allergy", text)).toMatchObject({ said: "isNot", number: null });
+});
+
+test.each([
+  "Allergic to penicillin, stopped breathing",
+  "Penicillin: stopped breathing for a moment",
+  "Allergic to penicillin, couldn't swallow",
+  "Allergic to penicillin, was no longer conscious",
+  "Allergic to penicillin, not able to breathe",
+  "Allergic to penicillin, no pulse when they came",
+  "Penicillin made her pass out, she did not respond",
+  "Allergic to penicillin, passed out",
+])("what an allergy does says nothing against it: %s", (text) => {
+  expect(line("Allergy", text)).toMatchObject({ said: "is", number: 1, isUnclear: false, denied: "" });
+});
+
+test.each([
+  ["Never take penicillin again", 1],
+  ["Stopped penicillin last year, hives", 1],
+  ["Used to react to penicillin", 1],
+  ["Has not outgrown the penicillin allergy", 1],
+  ["Outgrew the penicillin allergy, then stopped breathing last year", 1],
+  ["Not allergic to latex, but penicillin gives hives", 1],
+  ["No known allergies except latex", 2],
+  ["No allergy to penicillin but the throat swelled up", 1],
+  ["No latex allergy but collapsed", 2],
+  ["No allergy to latex and penicillin gave her hives", 2],
+  ["Allergic to penicillin, like her mother", 1],
+  ["Allergic to penicillin, her husband called the ambulance", 1],
+  ["Her mother says she is allergic to penicillin", 1],
+])("where it can be read in two ways a person reads it, and can tick it: %s", (text, number) => {
+  expect(line("Allergy", text)).toMatchObject({ said: "is", number, isUnclear: true });
+});
+
+test("an allergy of the family is locked only where nothing is said of the patient", () => {
+  for (const text of ["Her mother is allergic to penicillin", "The father has a latex allergy"])
+    expect(line("Allergy", text)).toMatchObject({ said: "ofAnother", number: null });
+});
+
+test("a medication that was stopped stays closed, whatever it did", () => {
+  for (const text of ["Stopped taking hydralazine", "No longer takes hydralazine, stopped breathing once"])
+    expect(line("Medication", text)).toMatchObject({ said: "isNot", number: null, isUnclear: false });
 });
 
 test.each(["Cannot take penicillin, it gives her hives", "Takes it without food, penicillin"])(
@@ -87,6 +142,8 @@ test("no allergies, said aloud, stands against each active one in the chart, by 
   expect(names("Denies any allergies")).toEqual(["Penicillin", "Latex"]);
   expect(names("Not allergic to shellfish")).toEqual([]);
   expect(contradicted(line("Allergy", "Allergic to latex"), chart)).toEqual([]);
+  expect(names("No known allergies except latex")).toEqual(["Penicillin"]);
+  expect(names("Penicillin, stopped breathing")).toEqual([]);
   const takes = { ...empty, Medication: [has(5, "Lisinopril 10 mg")] };
   expect(contradicted(line("Medication", "Takes no medications"), takes)).toHaveLength(1);
   expect(contradicted(line("Medication", "Stopped lisinopril 10 mg"), takes)).toHaveLength(1);

@@ -39,6 +39,10 @@ export interface Line {
   question: string;
   /** "isNot": with a no, or as something that was. "ofAnother": of the family. Neither is ever entered from here. */
   said: "is" | "isNot" | "ofAnother";
+  /** An allergy in whose words there is a no, something that was, or somebody else, and it isn't clear of what: a person reads it, and can tick it. */
+  isUnclear: boolean;
+  /** The words, for comparing, with which it was said that the patient doesn't have or take it. */
+  denied: string;
   /** The entry of the list whose whole name was said. Null: a person looks for it. */
   number: number | null;
 }
@@ -62,6 +66,56 @@ const general =
   /\b(nka|nkda|(no|not any|denies( having)?( any)?|without( any)?)( (other|known|current|drug|food|daily|regular|medical|medication|medicine|active|chronic))* (allerg\w*|medic\w*|meds|drugs|pills|problems?|conditions?|illness\w*|diseases?))\b(?! (to|against|for|but|except)\b)/;
 const others =
   /\b(mother|father|mom|mum|dad|parents?|sisters?|brothers?|siblings?|sons?|daughters?|children|kids|grand\w+|aunts?|uncles?|cousins?|wife|husband|spouse|partner|family|relatives?)('s)?\b/;
+
+// An allergy is the one thing that must not be made harder to enter than it is: "stopped breathing" and "no longer conscious" are what it does, and
+// say nothing against it. So a no counts only where it is said of having the allergy, and alone; with anything beside it a person decides.
+
+/** "No known allergies", "not allergic to", "outgrew it": of having it, and of nothing else. */
+const notHaving = new RegExp(
+  [
+    "nka|nkda",
+    "(no longer|never|not|isn't|wasn't|aren't)( (known to be|really|actually|at all|any more|anymore))? allergic",
+    "(no|not any|denies|denied|without|never had|doesn't have|does not have|negative for)( (an?|any|having|other|known|current|drug|food|medication|medicine|environmental|seasonal))*( (?!doubt|idea|question|clue|other|known)[\\p{L}\\p{N}-]+)? allerg(y|ies)",
+    "(doesn't|does not|didn't|did not|no longer|never) react(s|ed)? to|(no|never had an?) reactions? to",
+    "(?<!(not|never|n't) )outgr(ew|own)(( [\\p{L}\\p{N}-]+){0,3}? allerg(y|ies))?",
+    "allerg(y|ies)( (is|are|was|has|have))? (gone|resolved|over|ruled out)",
+  ]
+    .map((one) => `(?<![\\p{L}'])(${one})(?![\\p{L}'])`)
+    .join("|"),
+  "gu",
+);
+/** What the body does, or a person can't do any more: with these a no belongs to the reaction. */
+const bodyStops =
+  /\b(stops?|stopped|stopping|quit|no|not|no longer|never|isn't|wasn't|doesn't|didn't|don't)( (being able to|able to|even|really|fully|properly|be|being|have|feel|felt|her|his|the|a|an?y))*( \w+)? ?(breath\w*|air|swallow\w*|conscious\w*|speak\w*|talk\w*|awake|alert|respon\w*|mov\w*|walk\w*|stand\w*|see|pulse|heart\w*|blood pressure)\b/g;
+/** That it was there after all. */
+const reaction =
+  /\b(allerg\w*|hives|rash\w*|itch\w*|swell\w*|swollen|swelled|breath\w*|throat|tongue|swallow\w*|conscious\w*|passed out|faint\w*|collaps\w*|shock|anaphyla\w*|epi-?pen|epinephrine|hospital|ambulance|emergency|vomit\w*|blister\w*|wheez\w*|gives|gave|causes?|caused|gets|got)\b/;
+/** "Her mother is allergic to": somebody else has it, and nothing is said of the patient. */
+const ofFamily =
+  /^((the|her|his|their|my|a|one|patient's) )*(mother|father|mom|mum|dad|parents?|sisters?|brothers?|siblings?|sons?|daughters?|child|children|kids|grand\w+|aunts?|uncles?|cousins?|wife|husband|spouse|partner|family|relatives?)('s \w*( \w+)? ?allerg|( (is|are|was|were) allergic| (has|have|had) (?!to\b).*allerg| history of .*allerg| reacts? to| reacted to))/;
+const ofPatient = /\b(she|he|i|patient|also|too|both|same|like|as well|herself|himself)\b/;
+
+/** Parts of a sentence, each of which says something by itself. */
+const partsOf = (text: string): readonly string[] =>
+  text
+    .split(/[,;:!?\n]|\.(?=\s|$)|\b(?:but|except|although|though|however|only|yet|because|until|then)\b/iu)
+    .map(norm)
+    .filter(Boolean);
+
+/** How an allergy was said. Only what can't be read in two ways is closed to a tick. */
+function allergySaid(text: string): Pick<Line, "said" | "isUnclear" | "denied"> & { without: string } {
+  const parts = partsOf(text);
+  const isDenied = (part: string) => part.search(notHaving) >= 0;
+  const denied = parts.filter(isDenied).join(" , ");
+  const without = parts.filter((part) => !isDenied(part)).join(" , ");
+  const beside = parts.map((part) => part.replace(notHaving, " ")).join(" , ");
+  if (denied && !without && !reaction.test(beside)) return { said: "isNot", isUnclear: false, denied, without };
+  const [only = ""] = parts;
+  if (parts.length === 1 && ofFamily.test(only) && !ofPatient.test(only.replace(ofFamily, "")) && !noWords.test(only))
+    return { said: "ofAnother", isUnclear: false, denied: "", without };
+  const rest = norm(text).replace(bodyStops, " ");
+  return { said: "is", isUnclear: denied !== "" || noWords.test(rest) || others.test(rest), denied, without };
+}
 
 /** Behind a name these make another drug of it: "Tylenol PM", "Tylenol with codeine"; but not "with food". */
 const goesOn =
@@ -88,14 +142,24 @@ export function namesIn(text: string, listed: readonly Listed[]): readonly Liste
 
 // ---- The lines -------------------------------------------------------------------------------------------------------------------------
 
+/** A medication or a problem that was said with a no, or as over, is none to enter. */
+function usuallySaid(text: string): Pick<Line, "said" | "isUnclear" | "denied"> & { without: string } {
+  const words = norm(text);
+  const isNot = noWords.test(words) || general.test(words);
+  const said = isNot ? "isNot" : others.test(words) ? "ofAnother" : "is";
+  return { said, isUnclear: false, denied: isNot ? words : "", without: "" };
+}
+
 export function linesOf({ Flags }: Pick<Draft, "Flags">, listed: ByKind<Listed>): readonly Line[] {
   return Flags.flatMap((flag, at): Line[] => {
     const { text, mark, quotes } = lineOf(flag);
     if (!text) return [];
-    const words = norm(text);
-    const said = noWords.test(words) || general.test(words) ? "isNot" : others.test(words) ? "ofAnother" : "is";
-    const line = { kind: flag.Kind, text, mark, quotes, question: plain(flag.Question).trim(), said } as const;
-    const names = said === "is" ? namesIn(text, listed[flag.Kind]) : [];
+    const { without, ...how } = flag.Kind === "Allergy" ? allergySaid(text) : usuallySaid(text);
+    const line = { kind: flag.Kind, text, mark, quotes, question: plain(flag.Question).trim(), ...how };
+    const all = how.said === "is" ? namesIn(text, listed[flag.Kind]) : [];
+    // "No allergy to latex, but penicillin gives hives": it is the penicillin. When only the no has a name, a person decides about that one.
+    const own = how.denied ? namesIn(without, all) : [];
+    const names = own.length > 0 ? own : all;
     // "Allergic to penicillin and latex" are two, and each has all that was said beside it.
     if (names.length === 0) return [{ ...line, key: `${at}`, number: null }];
     return names.map(({ value }) => ({ ...line, key: `${at} ${value}`, number: value }));
@@ -112,15 +176,16 @@ export const inChart = (chosen: Listed, chart: readonly InChart[]): InChart | un
     .toSorted((one, other) => Number(other.isActive) - Number(one.isActive))[0];
 
 /** What the chart has as active although it was said with a no. */
-export function contradicted({ kind, text, said }: Line, chart: ByKind<InChart>): readonly InChart[] {
-  if (said !== "isNot") return [];
+export function contradicted({ kind, text, denied }: Line, chart: ByKind<InChart>): readonly InChart[] {
+  if (!denied) return [];
   const active = chart[kind].filter((one) => one.isActive);
-  const words = norm(text);
-  if (general.test(words)) return active;
-  return active.filter((one) => {
+  const isIn = (words: string, one: InChart) => {
     const name = norm(calledOf(one));
     return name !== "" && ` ${words} `.includes(` ${name} `);
-  });
+  };
+  // "No known allergies except latex" says nothing against the latex.
+  if (general.test(denied)) return active.filter((one) => isIn(denied, one) || !isIn(norm(text), one));
+  return active.filter((one) => isIn(denied, one));
 }
 
 /** In so many steps one word becomes the other. */

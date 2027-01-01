@@ -59,7 +59,8 @@ Medication Reconcile, Print Medications, Print Medical. Not there at all yet: th
 
 - **Nothing goes into the chart without a tick at its line**, and no line is ticked beforehand. Each is saved by the same operation as with Add, with the practice's decision support asked first. Another choice from the list, or another text, takes the tick away.
 - **The heard words** stand beside each line, and the whole text below. What wasn't found in it is marked.
-- **It only adds.** "No known allergies" while the chart has active ones is shown as a contradiction that names each, and changes nothing. What is said with a no, as over, or of the family can't be ticked.
+- **It only adds.** "No known allergies" while the chart has active ones is shown as a contradiction that names each, and changes nothing. A medication or a problem that is said with a no, as over, or of the family can't be ticked.
+- **An allergy is never made harder to enter by its reaction.** "Stopped breathing" and "no longer conscious" say nothing against it. Closed are only the clear cases: that the patient has none, or not this one, and nothing else is said; or that somebody of the family has it. Where it can be read in two ways the line says **Please read**, and can be ticked.
 - **What the chart has already** is marked so, also when it isn't active any more, and isn't added a second time.
 - **An entry of the practice's list is offered only when its whole name was said.** Otherwise a person looks for it. Names that sound or read alike, in the chart and in the list, are shown beside it, each whole.
 - **Dose and directions** go along as they were heard, whole: with a medication and a problem as the note, with an allergy as the reaction. A reaction of more than 255 characters is shortened by a person.
