@@ -79,7 +79,21 @@ below that, one below 544. The one filled button is **Schedule** in the patient'
 
 ## One read for the page
 
-`useOverview` in `reading.ts` gives the cards; everything else knows only those. With one read of the API for the page ([O1](../parity.md#operations-that-are-missing)) only this file changes.
+`useOverview` in `reading.ts` gives the cards; everything else knows only those. With one read of the API for the page ([O1](../parity.md#operations-that-are-missing)) only this file and its
+tests change. A practice may update the page before its server or after it, so **the page works with both**:
+
+- **Which one it is** says `getCapabilities`, which the page reads at the start anyway: the operations of a resource (`Operations` of `Resources`). While that answer isn't there, nothing of the
+  patient is asked, or an opening would be entered twice. An error of the one read never makes the page go back to the others: a refusal would be asked for nine times.
+- **`useOverview` chooses, and two functions read.** What it does today moves into one of them. The other asks the one read with `opens: PatNum`, as it is the opening, and makes the same cards
+  from its parts, with the functions that are there (`visitFacts`, `coverageFacts`, `formsToDo` and so on): a part is what its own operation answers.
+- **A part that is left out** comes with the permissions it needs and becomes `NotAllowed` with their names. `allowedBy` is then only for the other way; who may open the page stays.
+- **Trouble** is one for the whole page: every card shows it, and **Try again** asks once. What was there before stays, as today.
+- **After an event** the whole is asked again in the background. Asking only for the parts that the event concerns comes when it is measured that this is too slow.
+- **Three things become simpler:** nothing waits for the next visit, the sum that is pending comes from the API, and the card Recent activity has no gaps but those of a missing permission.
+- **Tests:** one set of invented answers, given in both ways, makes the same cards. The entry in the audit trail is one in both.
+
+The other way goes when no server that the page supports lacks the read. The new operation enters the page's list only when the public specification has it.
+
 What the page leaves out until then, as it would need a rule of its own or a request that isn't worth it:
 
 | | Why |
