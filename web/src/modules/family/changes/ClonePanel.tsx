@@ -2,6 +2,7 @@
 // A second chart of the same patient, for another specialty or clinic.
 import { useMemo, useState } from "react";
 import { ApiError } from "../../../api/client";
+import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { usePatient } from "../../../app/patient";
@@ -29,16 +30,23 @@ export const ClonePanel = (given: OfPatient) => (
 
 function Loaded(given: Given) {
   const { answer, lists, onClose } = given;
-  const more = useLists("DefLinks", "Userods", "UserClinics");
+  const more = useLists("Userods", "UserClinics");
+  // Which clinic has which specialty.
+  const links = useApi(
+    "listDefLinks",
+    { Query: { LinkType: "ClinicSpecialty", Limit: 1000 } },
+    { old: { types: ["deflink.*"] } },
+  );
+  const error = more.error ?? links.error;
   const { session } = useSession();
   const { UserNum } = session.User;
   const specialties = useMemo(() => {
-    if (!more.lists) return undefined;
-    const { DefLinks, Userods, UserClinics } = more.lists;
+    if (!more.lists || !links.data) return undefined;
+    const { Userods, UserClinics } = more.lists;
     const user = Userods.find((one) => one.UserNum === UserNum);
     const clinics = lists.hasClinics ? clinicsOf(user, lists.all("Clinics"), UserClinics) : null;
-    return specialtiesFor(usedBy(answer.Clones), lists.all("Defs"), DefLinks, clinics);
-  }, [more.lists, lists, answer.Clones, UserNum]);
+    return specialtiesFor(usedBy(answer.Clones), lists.all("Defs"), links.data.data.Items, clinics);
+  }, [more.lists, links.data, lists, answer.Clones, UserNum]);
   if (specialties?.length) return <Form {...given} specialties={specialties} />;
   return (
     <Panel title={title} onClose={onClose}>
@@ -46,8 +54,14 @@ function Loaded(given: Given) {
         <Empty title="No clone can be added.">
           <p>{noSpecialty}</p>
         </Empty>
-      ) : more.error ? (
-        <NotNow error={more.error} onRetry={() => void more.refetch()} />
+      ) : error ? (
+        <NotNow
+          error={error}
+          onRetry={() => {
+            if (more.error) more.refetch();
+            if (links.error) void links.refetch();
+          }}
+        />
       ) : (
         <Loading />
       )}

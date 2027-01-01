@@ -72,6 +72,7 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
   const own = others[name];
   if (own) return own(say);
   if (name === "GET /app/session") return say(200, session);
+  if (name === "GET /deflinks") return say(200, { Items: [], Next: null });
   if (name === "GET /capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   if (name === "GET /auth/me") return say(200, { Permissions: permissions.map((PermType) => ({ PermType })) });
   if (name === "GET /referencedata")
@@ -117,7 +118,6 @@ afterEach(() => {
 });
 
 const sent = (name: string) => asked.filter((one) => one.name === name);
-const press = async (name: RegExp | string) => fireEvent.click(await screen.findByRole("button", { name }));
 const alert = async () => (await screen.findByRole("alert")).textContent;
 /** An action in the "..." of a card or of a member. */
 async function act(menu: string, name: RegExp) {

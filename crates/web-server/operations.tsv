@@ -491,6 +491,8 @@ GET	/insplans/{PlanNum}/BenefitNotes	getInsPlanBenefitNotes	read
 GET	/insplans/{PlanNum}/Edit	getInsPlanEdit	read
 GET	/patients/{PatNum}/InsPlansToChoose	getInsPlansToChoose	read
 GET	/interventions/{InterventionNum}	getIntervention	read
+GET	/inssubs/{InsSubNum}	getInsSub	read
+GET	/inssubs/{InsSubNum}/Use	getInsSubUse	read
 GET	/labcases/{LabCaseNum}/Edit	getLabCaseEdit	read
 GET	/labturnarounds/{LabTurnaroundNum}/DueDate	getLabTurnaroundDueDate	read
 GET	/laboratories/{LaboratoryNum}/Whole	getLaboratoryWhole	read
@@ -557,6 +559,7 @@ GET	/programs/{ProgramNum}/Whole	getProgramWhole	read
 GET	/providers/{ProvNum}/Whole	getProviderWhole	read
 GET	/reactivations/{ReactivationNum}	getReactivation	read
 GET	/procedurelogs/InsuranceHistory/Edit	getProcedureInsuranceHistoryEdit	read
+GET	/providers/{ProvNum}/Whole	getProviderWhole	read
 GET	/recalls/{RecallNum}	getRecall	read
 GET	/recalls/SynchAll	getRecallSynchProgress	read
 GET	/recalltypes/{RecallTypeNum}	getRecallType	read
@@ -868,6 +871,7 @@ POST	/patients/MoveToClinic	movePatientsToClinic	save
 POST	/patients/MoveToProvider	movePatientsToProvider	save
 POST	/supplies/Move	moveSupplies	save
 POST	/patients/{PatNum}/Move	movePatient	save
+POST	/patients/MoveToProvider	movePatientsToProvider	save
 POST	/refattaches/{RefAttachNum}/Move	moveRefAttach	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
 POST	/payplans/OffsetOvercharged	offsetOverchargedPayPlans	save
@@ -904,6 +908,7 @@ POST	/payplans/{PayPlanNum}/RemoveProduction	removePayPlanProduction	save
 POST	/requiredfields/Remove	removeRequiredFields	save
 POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
 POST	/patients/{PatNum}/RemoveFromSuperFamily	removeFromSuperFamily	save
+POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
 POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
 POST	/apptviews/Reorder	reorderApptViews	save
@@ -997,9 +1002,9 @@ POST	/fees/Save	saveFees	save
 POST	/discountplansubs/Save	saveDiscountPlanSub	save
 POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/insbluebookrules/Save	saveInsBlueBookRules	save
+POST	/insplans/Save	saveInsPlanEdit	save
 POST	/labcases/Save	saveLabCase	save
 POST	/laboratories/Save	saveLaboratory	save
-POST	/insplans/Save	saveInsPlanEdit	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 POST	/mountdefs/Save	saveMountDef	save
 PUT	/mounts/{MountNum}/Thumbnail	saveMountThumbnail	save
@@ -1145,12 +1150,12 @@ PUT	/autonotecontrols/{AutoNoteControlNum}	updateAutoNoteControl	save
 POST	/schedules/{ScheduleNum}/Blockout	updateBlockout	save
 PUT	/carriers/{CarrierNum}	updateCarrier	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
+PUT	/claimprocs/{ClaimProcNum}	updateClaimProc	save
 POST	/claims/CustomTracking	updateClaimsCustomTracking	save
 PUT	/clearinghouse/payers/{PayerNum}	updateClearinghousePayer	save
 PUT	/clockevents/{ClockEventNum}	updateClockEvent	save
 PUT	/comm/contacts/{ContactNum}	updateCommContact	save
 PUT	/comm/notes/{NoteNum}	updateCommNote	save
-PUT	/claimprocs/{ClaimProcNum}	updateClaimProc	save
 PUT	/commlogs/{CommlogNum}	updateCommlog	save
 PUT	/contacts/{ContactNum}	updateContact	save
 PUT	/counties/{CountyNum}	updateCounty	save

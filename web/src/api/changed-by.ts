@@ -104,4 +104,5 @@ export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: r
   listTimeCardsManaged: [{"Types": ["clockevent.*", "timeadjust.*", "employee.*", "payperiod.*", "userod.*", "userclinic.*", "clinic.*"], "By": "All"}],
   listTransworldHistory: [{"Types": ["patient.updated", "patient.deleted"], "By": "PatNum"}, {"Types": ["system.screens_changed"], "By": "PatNum"}],
   listPatPlanChanges: [{"Types": ["patplan.*", "inssub.*", "claimproc.*", "insverify.*", "system.screens_changed"], "By": "All"}],
+  listProviderOpenClaims: [{"Types": ["provider.*", "claim.*", "insplan.*", "carrier.*", "clinic.*"], "By": "All"}, {"Types": ["patient.updated", "patient.deleted", "system.screens_changed"], "By": "PatNum"}],
 };

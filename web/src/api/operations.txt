@@ -491,6 +491,8 @@ getInsPlanBenefitNotes
 getInsPlanEdit
 getInsPlansToChoose
 getIntervention
+getInsSub
+getInsSubUse
 getLabCaseEdit
 getLabTurnaroundDueDate
 getLaboratoryWhole
@@ -557,6 +559,7 @@ getProgramWhole
 getProviderWhole
 getReactivation
 getProcedureInsuranceHistoryEdit
+getProviderWhole
 getRecall
 getRecallSynchProgress
 getRecallType
@@ -868,6 +871,7 @@ movePatientsToClinic
 movePatientsToProvider
 moveSupplies
 movePatient
+movePatientsToProvider
 moveRefAttach
 moveTaskList
 offsetOverchargedPayPlans
@@ -904,6 +908,7 @@ removePayPlanProduction
 removeRequiredFields
 reopenCommInboxItem
 removeFromSuperFamily
+reopenCommInboxItem
 reopenTask
 reorderApptFieldDefs
 reorderApptViews
@@ -997,9 +1002,9 @@ saveFees
 saveDiscountPlanSub
 saveImageAdjustments
 saveInsBlueBookRules
+saveInsPlanEdit
 saveLabCase
 saveLaboratory
-saveInsPlanEdit
 saveMedicalHistory
 saveMountDef
 saveMountThumbnail
@@ -1145,12 +1150,12 @@ updateAutoNoteControl
 updateBlockout
 updateCarrier
 updateClaimPayment
+updateClaimProc
 updateClaimsCustomTracking
 updateClearinghousePayer
 updateClockEvent
 updateCommContact
 updateCommNote
-updateClaimProc
 updateCommlog
 updateContact
 updateCounty

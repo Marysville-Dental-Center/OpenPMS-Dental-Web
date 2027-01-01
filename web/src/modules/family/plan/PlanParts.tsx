@@ -508,7 +508,13 @@ export function SubscribersCard({ form: { edit } }: { form: PlanForm }) {
   );
 }
 
-export const PickButton = ({ onPress, needs }: { onPress: () => void; needs?: string | undefined }) => (
+export const PickButton = ({
+  onPress,
+  needs,
+}: {
+  onPress: () => void;
+  needs?: string | readonly string[] | undefined;
+}) => (
   <Button onPress={onPress} {...(needs !== undefined && { needs })}>
     Pick From List
   </Button>

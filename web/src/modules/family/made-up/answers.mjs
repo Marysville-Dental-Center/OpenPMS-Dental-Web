@@ -39,6 +39,7 @@ export const looks = [
   "/patients/912/insurance",
   "/patients/440/insurance",
   "/patients/533/insurance",
+  "/insurance/plans/1?patplan=1",
 ];
 
 export const begin = ({ patients }) => patterns(familyAnswers(patients, refuse));

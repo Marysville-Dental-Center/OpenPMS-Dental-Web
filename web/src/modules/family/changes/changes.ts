@@ -60,7 +60,7 @@ export function inUseText({ problem }: ApiError): string {
   return `You cannot delete this patient without first deleting the following data: ${what}`;
 }
 
-type Row<N extends "Clinics" | "Defs" | "DefLinks" | "UserClinics"> = ListRows[N];
+type Row<N extends "Clinics" | "Defs" | "UserClinics"> = ListRows[N];
 
 /** The clinics that somebody may see, without hidden ones, in the practice's order. */
 export function clinicsOf(
@@ -89,7 +89,7 @@ export interface Specialty {
 export function specialtiesFor(
   used: readonly (number | null)[],
   defs: readonly Row<"Defs">[],
-  links: readonly Row<"DefLinks">[],
+  links: readonly Schemas["DefLink"][],
   /** `null`: the practice has no clinics. */
   clinics: readonly Row<"Clinics">[] | null,
 ): readonly Specialty[] {

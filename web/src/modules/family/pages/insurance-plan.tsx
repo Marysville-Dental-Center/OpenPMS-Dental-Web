@@ -24,7 +24,7 @@ import { faultText } from "../insurance/FamilyPanel";
 import { later } from "../later";
 import { AuditTrail } from "../plan/AuditTrail";
 import { BenefitNotes } from "../plan/BenefitNotes";
-import { BenefitsSection } from "../plan/Benefits";
+import { BenefitsSection } from "../plan/BenefitsSection";
 import { CoverageCard, NoteCard, VerifiedFields } from "../plan/CoverageCards";
 import { useDeletePlan, useDropCoverage } from "../plan/endings";
 import { besideIn, isFinished, madeNow, planAddress } from "../plan/opened";

@@ -153,12 +153,17 @@ export const lists = {
     IsHidden: false,
   })),
   FieldDefLinks: [],
-  DefLinks: [],
   RecallTypes: [
     { RecallTypeNum: 1, Description: "Prophy", DefaultInterval: { Months: 6 }, TimePattern: "", Procedures: "" },
     { RecallTypeNum: 2, Description: "X-rays", DefaultInterval: { Years: 2 }, TimePattern: "", Procedures: "" },
     { RecallTypeNum: 3, Description: "Perio", DefaultInterval: { Months: 3 }, TimePattern: "", Procedures: "" },
-    { RecallTypeNum: 4, Description: "Night guard check", DefaultInterval: { Years: 1 }, TimePattern: "", Procedures: "" },
+    {
+      RecallTypeNum: 4,
+      Description: "Night guard check",
+      DefaultInterval: { Years: 1 },
+      TimePattern: "",
+      Procedures: "",
+    },
   ],
   RecallTriggers: [1, 2, 3].map((one) => ({ RecallTriggerNum: one, RecallTypeNum: one, CodeNum: one })),
   CovCats: [

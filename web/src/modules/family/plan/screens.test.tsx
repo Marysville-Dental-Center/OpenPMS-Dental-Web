@@ -169,7 +169,7 @@ const answer = async (name: string) =>
   fireEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name }));
 const saved = async (count = 1) => {
   await waitFor(() => expect(sent("POST /insplans/Save")).toHaveLength(count));
-  return sent("POST /insplans/Save").at(-1);
+  return sent("POST /insplans/Save").at(-1) as (typeof asked)[number];
 };
 
 test("the plan stands with its carrier, who is covered, and how many others are on it", async () => {
@@ -204,7 +204,7 @@ test("a plan of their own gets its address", async () => {
   fireEvent.click(await screen.findByRole("radio", { name: "Create new Plan if needed" }));
   await type("Group Name", "Own");
   await press("Save");
-  expect((await saved())?.body).toMatchObject({ ForAll: false });
+  expect((await saved()).body).toMatchObject({ ForAll: false });
   await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/insurance/plans/77?patplan=9"));
   expect(await screen.findByRole("heading", { name: "Own", level: 1 })).toBeTruthy();
 });
@@ -217,10 +217,12 @@ test("another type asks before the percentages go, and No leaves everything", as
   await choose("Plan Type", "Medicaid or Flat Co-pay");
   await answer("Yes");
   await waitFor(async () =>
-    expect((await field("Plan Type")).selectedOptions?.[0]?.textContent ?? "").toContain("Medicaid"),
+    expect(((await field("Plan Type")) as unknown as HTMLSelectElement).selectedOptions[0]?.textContent).toContain(
+      "Medicaid",
+    ),
   );
   await press("Save");
-  expect((await saved())?.body).toMatchObject({ Plan: { PlanType: "f" }, Benefits: [] });
+  expect((await saved()).body).toMatchObject({ Plan: { PlanType: "f" }, Benefits: [] });
 });
 
 test("what is missing is said, and nothing is sent", async () => {
@@ -233,7 +235,7 @@ test("what is missing is said, and nothing is sent", async () => {
   expect((await field("Electronic ID")).value).toBe("EX002");
   expect(sent("POST /insplans/Save")).toEqual([]);
   await press("Save");
-  const { Plan, Carrier } = (await saved())?.body as Record<string, unknown>;
+  const { Plan, Carrier } = (await saved()).body as Record<string, unknown>;
   expect(Plan).toEqual({ CarrierNum: 3 });
   expect(Carrier).toBeUndefined();
 });
@@ -246,12 +248,12 @@ test("without the permission the plan is only read, and the patient's part can s
   await press("Edit");
   await type(/^Subscriber ID/, "SI-2");
   await press("Save");
-  expect((await saved())?.body).toMatchObject({ InsSub: { SubscriberID: "SI-2" } });
+  expect((await saved()).body).toMatchObject({ InsSub: { SubscriberID: "SI-2" } });
 });
 
 test("a question of the API is asked, and the save goes on with the answer", async () => {
   others["POST /insplans/Save"] = (say, body) =>
-    (body?.Answers as Record<string, string>).hidden_fee_sched
+    (body as { Answers: Record<string, string> }).Answers.hidden_fee_sched
       ? say(200, {
           Edit: edit,
           Written: "Update",
@@ -338,7 +340,7 @@ test("a new plan is filled in and saved, and then it stays", async () => {
   expect(await screen.findByText("Relationship to Subscriber is not allowed to be blank.")).toBeTruthy();
   await choose(/^Relationship to Subscriber/, "Child");
   await press("Save");
-  expect((await saved())?.body).toMatchObject({
+  expect((await saved()).body).toMatchObject({
     IsNewPlan: true,
     IsNewPatPlan: true,
     Carrier: { CarrierName: "Brand New" },
@@ -446,7 +448,7 @@ test("the benefits stand in boxes, and what is typed there is saved as the whole
   await type("Exam, number", "2");
   await choose("Exam, frequency", "# Per Benefit Year");
   await press("Save");
-  const { Benefits } = (await saved())?.body as { Benefits: object[] };
+  const { Benefits } = (await saved()).body as { Benefits: object[] };
   expect(Benefits).toHaveLength(5);
   expect(Benefits[0]).toEqual({ ...max, MonetaryAmt: 2000 });
   expect(Benefits.slice(1, 3)).toEqual([crowns, exclusion]);
@@ -462,7 +464,7 @@ test("one percentage goes into several categories, and the year changes every ye
   fireEvent.click(await screen.findByRole("radio", { name: "Service year" }));
   await choose("Starting month", "July");
   await press("Save");
-  const body = (await saved())?.body as { Plan: object; Benefits: { TimePeriod: string }[] };
+  const body = (await saved()).body as { Plan: object; Benefits: { TimePeriod: string }[] };
   expect(body.Plan).toEqual({ MonthRenew: 7 });
   expect(body.Benefits.map((one) => one.TimePeriod)).toEqual(["ServiceYear", "ServiceYear", "ServiceYear"]);
 });
@@ -493,7 +495,7 @@ test("a benefit without a box is opened from its row, checked, and deleted after
   await press("Delete");
   await answer("Delete");
   await press("Save");
-  expect((await saved())?.body).toMatchObject({
+  expect((await saved()).body).toMatchObject({
     Benefits: [{ BenefitNum: 3, BenefitType: "CoInsurance", Percent: 20 }],
   });
 });
@@ -531,7 +533,7 @@ test("a code that the practice substitutes gets a line of the plan's own once it
   await choose("EX002, only if", "Posterior");
   expect(await button("Delete the substitution code for EX002")).toBeTruthy();
   await press("Save");
-  expect((await saved())?.body).toMatchObject({
+  expect((await saved()).body).toMatchObject({
     SubstitutionLinks: [{ CodeNum: 2, SubstitutionCode: "EX009", SubstOnlyIf: "Posterior" }],
   });
 });

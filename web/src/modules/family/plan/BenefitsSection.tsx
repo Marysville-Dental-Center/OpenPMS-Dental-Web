@@ -273,9 +273,9 @@ function useBoxes({ form, readOnly }: Given) {
         now.Benefits,
       ),
     }));
-  const valueOf = (box: Box) => boxValue(box, draft.Benefits, lists);
+  const read = (box: Box) => boxValue(box, draft.Benefits, lists);
   const number = (label: string, boxes: readonly Box[], max: number) => {
-    const values = boxes.map(valueOf);
+    const values = boxes.map(read);
     const [first = null] = values;
     return (
       <NumberField
@@ -298,7 +298,7 @@ function useBoxes({ form, readOnly }: Given) {
       labelHidden
       min={0}
       readOnly={readOnly}
-      value={centsOf(valueOf(box))}
+      value={centsOf(read(box))}
       onChange={(value, fault) => {
         note(label, fault);
         if (fault === null) set([box], value === null ? null : toDollars(value));

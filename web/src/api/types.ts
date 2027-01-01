@@ -280,6 +280,7 @@ export interface Schemas {
   CodeGroupWholeListUpdate: { Items: Array<Schemas["CodeGroupListItem"]> };
   CodeSystem: { CodeSystemNum?: number; CodeSystemName?: string; VersionCur?: string; VersionAvail?: string; HL7OID?: string; Note?: string };
   CodeSystemList: { Items: Array<Schemas["CodeSystem"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  CloneCoverageResult: { Changed: boolean; Lines: Array<string>; Kept: Array<number> };
   CommBooking: { State: Schemas["CommBookingState"]; AptNum: number | null; AptDateTime: string | null };
   CommBookingState: "None" | "Scheduled" | "FirstVisitDone";
   CommCall: { CallNum: number; ExternalId?: string; ContactNum?: number | null; ContactName?: string | null; PatNum?: number | null; LineNum?: number | null; Direction: Schemas["CommDirection"]; State: Schemas["CommCallState"]; Outcome?: Schemas["CommCallOutcome"] | null; Phone?: string | null; CallerName?: string | null; PressedMenu?: boolean; Extension?: string | null; AnsweredByUserNum?: number | null; AnsweredByComputerNum?: number | null; DateTimeStart: string; DateTimeAnswered?: string | null; DateTimeEnd?: string | null; Duration?: string | null; HasRecording?: boolean; VoicemailNum?: number | null; PlacedCallNum?: number | null; DateTStamp?: string };
@@ -307,7 +308,6 @@ export interface Schemas {
   CommInboxReason: "NewNumber" | "MissedCall" | "AnsweredByService" | "Voicemail" | "InboundText" | "RepeatHangup" | "FollowUpDue" | "CallNote" | "PutInInbox" | "IncomingFax" | "WebMessage";
   CommInboxResolution: "Responded" | "Booked" | "Handled" | "MarkedSpam" | "NotALead" | "FollowUpChanged" | "Noted" | "Filed";
   CommInboxRow: { Contact: Schemas["CommContact"]; Items: Array<Schemas["CommInboxItem"]>; DateTimeWaitingSince: string; LatestInbound?: string | null; LatestInboundSummary?: string | null; LatestInboundAnsweredByUserNum?: number | null; LatestInboundAnsweredByComputerNum?: number | null; IsOnCallNow?: boolean; CallerName?: string | null };
-  CloneCoverageResult: { Changed: boolean; Lines: Array<string>; Kept: Array<number> };
   CommItemMode: "None" | "Email" | "Mail" | "Phone" | "InPerson" | "Text" | "EmailAndText" | "PhoneAndText" | "Fax";
   CommItemSource: "User" | "WebSched" | "ProgramLink" | "ApptReminder" | "EServices" | "SupplementalBackup" | "ApptThankYou" | "FHIR" | "NewPatThankYou" | "MsgToPay" | "MassEmail";
   CommLine: { LineNum: number; Name: string; PhoneNumber: string; ClinicNum?: number | null; CanCall: boolean; CanText: boolean; CanFax: boolean; IsDefaultForTexts?: boolean; TextsPerDay?: number | null; MaxPictureBytes?: number | null; State: "Ok" | "Degraded" | "Down" | "Disabled"; StateDetail?: string | null };
@@ -773,6 +773,7 @@ export interface Schemas {
   InsPlanBenefitNotes: { InsSubNum: number | null; BenefitNotes: string };
   InsPlanChange: { InsEditLogNum: number | null; DateTStamp: string | null; UserNum: number | null; LogType: Schemas["InsEditLogType"]; FKey: number; ParentKey: number; Description: string; FieldName: string; OldValue: string; NewValue: string; OldName?: string; NewName?: string };
   InsPlanChanges: { Items: Array<Schemas["InsPlanChange"]>; Count: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
+  InsPlanCount: { Count: number };
   InsPlanEdit: { Plan: Schemas["InsPlan"]; Carrier?: Schemas["Carrier"] | null; EmployerName?: string; Benefits: Array<Schemas["InsPlanEditBenefit"]>; SubstitutionLinks: Array<Schemas["InsPlanSubstitution"]>; InsSub?: Schemas["InsSub"] | null; PatPlan?: Schemas["PatPlan"] | null; OtherSubscriptionCount: number; OtherSubscribers: Schemas["InsPlanSubscribers"]; Subscriber: Schemas["PatientNames"] | null; SubscriberFamily: Array<Schemas["InsPlanEditFamilyMember"]>; Patient: Schemas["PatientNames"] | null; Adjustments: Array<Schemas["InsPlanEditAdjustment"]>; DateLastBenefitRequest: string | null; DateBenefitsVerified?: string | null; DateEligibilityVerified?: string | null; Covers: Schemas["Covers"] };
   InsPlanEditAdjustment: { ClaimProcNum: number; ETag: string; PlanNum: number | null; ProcDate: string | null; InsPayAmt: number; DedApplied: number };
   InsPlanEditBenefit: { BenefitNum?: number | null; IsPatientOwn?: boolean; CovCatNum?: number | null; BenefitType: Schemas["InsBenefitType"]; Percent?: number | null; MonetaryAmt?: number | null; TimePeriod?: Schemas["BenefitTimePeriod"]; QuantityQualifier?: Schemas["BenefitQuantity"]; Quantity?: number; CodeNum?: number | null; CoverageLevel: Schemas["BenefitCoverageLevel"]; CodeGroupNum?: number | null; TreatArea?: Schemas["TreatmentArea"]; ToothRange?: string; YearlyMaximum?: Schemas["BenefitYearlyMaximum"] };
@@ -802,6 +803,7 @@ export interface Schemas {
   InsSubList: { Items: Array<Schemas["InsSub"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   InsSubUpdate: { Subscriber?: number | null; DateEffective?: string | null; DateTerm?: string | null; ReleaseInfo?: boolean; AssignBen?: boolean; SubscriberID?: string; BenefitNotes?: string; SubscNote?: string };
   InsSubUse: { ClaimCount: number; ClaimProcCount: number; EtransCount: number; PayPlanCount: number; StopsChange: boolean; StopsDelete: boolean };
+  InsuranceLimitMet: { Kind: "Frequency" | "Age"; Ordinal: number; Quantity?: number | null; Period?: "Months" | "Years" | "ServiceYear" | "CalendarYear" | "Last12Months" | "Lifetime" | "Days" | "Other" | null; Periods?: number | null; Per?: "Patient" | "Tooth" | "Quadrant" | "Arch" | null; LastDate?: string | null; DateAvailable?: string | null; AgeMax?: number | null };
   InsurancePaymentList: { Items: Array<(Schemas["ClaimPayment"]) & ({ HasEob: boolean })>; ItemsNext: string | null };
   Interval: { Years?: number; Months?: number; Weeks?: number; Days?: number };
   Intervention: { InterventionNum?: number; PatNum?: number | null; ProvNum?: number | null; CodeValue?: string; CodeSystem?: string; Note?: string; DateEntry?: string | null; CodeSet?: Schemas["InterventionCodeSet"]; IsPatDeclined?: boolean; CodeDescription?: string | null };
@@ -2249,6 +2251,8 @@ export interface Operations {
   getInsPlanEdit: { Path: { PlanNum: number }; Query?: { PatPlanNum?: number; InsSubNum?: number }; Answer: Schemas["InsPlanEdit"] };
   getInsPlansToChoose: { Path: { PatNum: number }; Query?: { ForForm?: boolean }; Answer: Schemas["InsPlansToChoose"] };
   getIntervention: { Path: { InterventionNum: number }; Answer: Schemas["Intervention"] };
+  getInsSub: { Path: { InsSubNum: number }; Answer: Schemas["InsSub"] };
+  getInsSubUse: { Path: { InsSubNum: number }; Answer: Schemas["InsSubUse"] };
   getLabCaseEdit: { Path: { LabCaseNum: number }; Answer: Schemas["LabCaseEditWindow"] };
   getLabTurnaroundDueDate: { Path: { LabTurnaroundNum: number }; Query?: { DateSent?: string; ClinicNum?: number }; Answer: { DateTimeDue: string } };
   getLaboratoryWhole: { Path: { LaboratoryNum: number }; Answer: Schemas["LaboratoryWhole"] };
@@ -2315,6 +2319,7 @@ export interface Operations {
   getProviderWhole: { Path: { ProvNum: number }; Answer: Schemas["ProviderWhole"] };
   getReactivation: { Path: { ReactivationNum: number }; Answer: Schemas["Reactivation"] };
   getProcedureInsuranceHistoryEdit: { Query: { PatNum: number; InsSubNum: number }; Answer: Schemas["ProcedureInsuranceHistoryEdit"] };
+  getProviderWhole: { Path: { ProvNum: number }; Answer: Schemas["ProviderWhole"] };
   getRecall: { Path: { RecallNum: number }; Answer: Schemas["Recall"] };
   getRecallSynchProgress: { Answer: Schemas["RecallSynchProgress"] };
   getRecallType: { Path: { RecallTypeNum: number }; Answer: Schemas["RecallType"] };
@@ -2626,6 +2631,7 @@ export interface Operations {
   movePatientsToProvider: { Body: { From: Array<number>; To: number | null; Kind: "Primary" | "Secondary" }; Answer: Schemas["PatientsChanged"] };
   moveSupplies: { Body: { SupplyNums: Array<number>; Direction: "Up" | "Down"; SupplyNumPast: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   movePatient: { Path: { PatNum: number }; Body: { Guarantor: number | null; ConfirmedCollections?: boolean }; Answer: Schemas["Patient"] };
+  movePatientsToProvider: { Body: { From: Array<number>; To: number | null; Kind: "Primary" | "Secondary" }; Answer: Schemas["PatientsChanged"] };
   moveRefAttach: { Path: { RefAttachNum: number }; Body: { Direction: "Up" | "Down"; ProcNum?: number | null }; Answer: Schemas["RefAttach"] };
   moveTaskList: { Path: { TaskListNum: number }; Body: Schemas["TaskListMove"]; Answer: Schemas["TaskListSaved"] };
   offsetOverchargedPayPlans: { Body: { Items: Array<Schemas["PayPlanItem"]> }; Answer: Schemas["PayPlansOffset"] };
@@ -2662,6 +2668,7 @@ export interface Operations {
   removeRequiredFields: { Body: { RequiredFieldNums: Array<number> }; Answer: undefined };
   reopenCommInboxItem: { Path: { InboxItemNum: number }; Answer: Schemas["CommInboxItem"] };
   removeFromSuperFamily: { Path: { PatNum: number }; Answer: Schemas["PatientFamily"] };
+  reopenCommInboxItem: { Path: { InboxItemNum: number }; Answer: Schemas["CommInboxItem"] };
   reopenTask: { Path: { TaskNum: number }; Body: {  }; Answer: Schemas["TaskSaved"] };
   reorderApptFieldDefs: { Body: { Items: Array<{ ApptFieldDefNum: number; ItemOrder: number }> }; Answer: undefined };
   reorderApptViews: { Body: { Items: Array<{ ApptViewNum: number; ItemOrder: number }> }; Answer: undefined };
@@ -2755,9 +2762,9 @@ export interface Operations {
   saveDiscountPlanSub: { Body: { PatNum: number; DiscountPlanNum: number; DateEffective?: string | null; DateTerm?: string | null; SubNote?: string; PlanNote?: string | null }; Answer: Schemas["DiscountPlanSub"] };
   saveImageAdjustments: { Body: { Items: Array<Schemas["ImageAdjustment"]> }; Answer: Schemas["ImageAdjustmentsSaved"] };
   saveInsBlueBookRules: { Body: { Rules: Array<{ InsBlueBookRuleNum: number; LimitType: Schemas["InsBlueBookRuleLimitType"]; LimitValue: number }>; AllowedFeeSchedsAutomate: "None" | "LegacyBlueBook" | "BlueBook"; InsBlueBookUcrFeePercent: number; InsBlueBookUsePlanNumOverride?: boolean; InsBlueBookAllowedFeeMethod?: number; InsBlueBookAnonShareEnable?: "Off" | "OffNoPrompt" | "On"; GenerateAllowedFeeScheds?: boolean }; Answer: Schemas["InsBlueBookSaved"] };
+  saveInsPlanEdit: { Body: { PlanNum: number; PatPlanNum?: number | null; InsSubNum?: number | null; IsNewPlan?: boolean; IsBlankPlan?: boolean; IsNewPatPlan?: boolean; CoverageLogged?: boolean; ForAll?: boolean; Plan?: Schemas["InsPlanUpdate"]; Carrier?: Schemas["InsPlanEditCarrier"] | null; EmployerName?: string | null; Benefits?: Array<Schemas["InsPlanEditBenefit"]> | null; SubstitutionLinks?: Array<Schemas["InsPlanSubstitution"]> | null; InsSub?: Schemas["InsSubUpdate"]; PatPlan?: Schemas["PatPlanUpdate"]; DateBenefitsVerified?: string | null; DateEligibilityVerified?: string | null; HasInsHist?: boolean; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["InsPlanEditSaved"] };
   saveLabCase: { Body: Schemas["LabCaseSave"]; Answer: Schemas["LabCaseWhole"] };
   saveLaboratory: { Body: Schemas["LaboratorySave"]; Answer: Schemas["LaboratoryWhole"] };
-  saveInsPlanEdit: { Body: { PlanNum: number; PatPlanNum?: number | null; InsSubNum?: number | null; IsNewPlan?: boolean; IsBlankPlan?: boolean; IsNewPatPlan?: boolean; CoverageLogged?: boolean; ForAll?: boolean; Plan?: Schemas["InsPlanUpdate"]; Carrier?: Schemas["InsPlanEditCarrier"] | null; EmployerName?: string | null; Benefits?: Array<Schemas["InsPlanEditBenefit"]> | null; SubstitutionLinks?: Array<Schemas["InsPlanSubstitution"]> | null; InsSub?: Schemas["InsSubUpdate"]; PatPlan?: Schemas["PatPlanUpdate"]; DateBenefitsVerified?: string | null; DateEligibilityVerified?: string | null; HasInsHist?: boolean; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["InsPlanEditSaved"] };
   saveMedicalHistory: { Path: { PatNum: number }; Body: { SmokingSnoMed?: string; Premed?: boolean; MedUrgNote?: string; Medical?: string; Service?: string; MedicalComp?: string; MedsDocumented?: boolean | null }; Answer: { EhrMeasureEventNum?: number | null; MedsNotRecorded: boolean } };
   saveMountDef: { Body: Schemas["MountDefSave"]; Answer: Schemas["MountDefWhole"] };
   saveMountThumbnail: { Path: { MountNum: number }; Body: { Picture: string }; Answer: undefined };
@@ -2903,12 +2910,12 @@ export interface Operations {
   updateBlockout: { Path: { ScheduleNum: number }; Body: { StartTime?: string; StopTime?: string; BlockoutType?: number; OperatoryNums?: Array<number>; Note?: string; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleBlock"] };
   updateCarrier: { Path: { CarrierNum: number }; Body: Schemas["CarrierUpdate"]; Answer: Schemas["Carrier"] };
   updateClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { Context?: "DepositEdit" }; Body: Schemas["ClaimPaymentToUpdate"]; Answer: Schemas["ClaimPayment"] };
+  updateClaimProc: { Path: { ClaimProcNum: number }; Query?: { Context?: "PreauthClaimCheck" | "MarkAllReceived" | "OrthoAutoZero" | "ProcEditNoBillIns" | "ProcFieldsToRows"; InsEditLog?: boolean }; Body: Schemas["ClaimProcUpdate"]; Answer: Schemas["ClaimProc"] };
   updateClaimsCustomTracking: { Body: { ClaimNums: Array<number>; TrackingDefNum?: number; TrackingErrorDefNum?: number; Note?: string }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   updateClearinghousePayer: { Path: { PayerNum: number }; Body: Schemas["ClearinghousePayerUpdate"]; Answer: Schemas["ClearinghousePayer"] };
   updateClockEvent: { Path: { ClockEventNum: number }; Body: Schemas["ClockEventChange"]; Answer: Schemas["ClockEvent"] };
   updateCommContact: { Path: { ContactNum: number }; Body: Schemas["CommContactUpdate"]; Answer: Schemas["CommContact"] };
   updateCommNote: { Path: { NoteNum: number }; Body: { Body: string }; Answer: Schemas["CommNote"] };
-  updateClaimProc: { Path: { ClaimProcNum: number }; Query?: { Context?: "PreauthClaimCheck" | "MarkAllReceived" | "OrthoAutoZero" | "ProcEditNoBillIns" | "ProcFieldsToRows"; InsEditLog?: boolean }; Body: Schemas["ClaimProcUpdate"]; Answer: Schemas["ClaimProc"] };
   updateCommlog: { Path: { CommlogNum: number }; Body: Schemas["CommlogChange"]; Answer: Schemas["Commlog"] };
   updateContact: { Path: { ContactNum: number }; Body: Schemas["ContactUpdate"]; Answer: Schemas["Contact"] };
   updateCounty: { Path: { CountyNum: number }; Body: Schemas["CountyUpdate"]; Answer: Schemas["County"] };
@@ -3513,6 +3520,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getInsPlanEdit: ["GET", "/insplans/{PlanNum}/Edit"],
   getInsPlansToChoose: ["GET", "/patients/{PatNum}/InsPlansToChoose"],
   getIntervention: ["GET", "/interventions/{InterventionNum}"],
+  getInsSub: ["GET", "/inssubs/{InsSubNum}"],
+  getInsSubUse: ["GET", "/inssubs/{InsSubNum}/Use"],
   getLabCaseEdit: ["GET", "/labcases/{LabCaseNum}/Edit"],
   getLabTurnaroundDueDate: ["GET", "/labturnarounds/{LabTurnaroundNum}/DueDate"],
   getLaboratoryWhole: ["GET", "/laboratories/{LaboratoryNum}/Whole"],
@@ -3579,6 +3588,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getProviderWhole: ["GET", "/providers/{ProvNum}/Whole"],
   getReactivation: ["GET", "/reactivations/{ReactivationNum}"],
   getProcedureInsuranceHistoryEdit: ["GET", "/procedurelogs/InsuranceHistory/Edit"],
+  getProviderWhole: ["GET", "/providers/{ProvNum}/Whole"],
   getRecall: ["GET", "/recalls/{RecallNum}"],
   getRecallSynchProgress: ["GET", "/recalls/SynchAll"],
   getRecallType: ["GET", "/recalltypes/{RecallTypeNum}"],
@@ -3890,6 +3900,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   movePatientsToProvider: ["POST", "/patients/MoveToProvider"],
   moveSupplies: ["POST", "/supplies/Move"],
   movePatient: ["POST", "/patients/{PatNum}/Move"],
+  movePatientsToProvider: ["POST", "/patients/MoveToProvider"],
   moveRefAttach: ["POST", "/refattaches/{RefAttachNum}/Move"],
   moveTaskList: ["POST", "/tasklists/{TaskListNum}/Move"],
   offsetOverchargedPayPlans: ["POST", "/payplans/OffsetOvercharged"],
@@ -3926,6 +3937,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   removeRequiredFields: ["POST", "/requiredfields/Remove"],
   reopenCommInboxItem: ["POST", "/comm/inbox/items/{InboxItemNum}/Reopen"],
   removeFromSuperFamily: ["POST", "/patients/{PatNum}/RemoveFromSuperFamily"],
+  reopenCommInboxItem: ["POST", "/comm/inbox/items/{InboxItemNum}/Reopen"],
   reopenTask: ["POST", "/tasks/{TaskNum}/Reopen"],
   reorderApptFieldDefs: ["POST", "/apptfielddefs/Reorder"],
   reorderApptViews: ["POST", "/apptviews/Reorder"],
@@ -4019,9 +4031,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveDiscountPlanSub: ["POST", "/discountplansubs/Save"],
   saveImageAdjustments: ["POST", "/documents/Adjustments"],
   saveInsBlueBookRules: ["POST", "/insbluebookrules/Save"],
+  saveInsPlanEdit: ["POST", "/insplans/Save"],
   saveLabCase: ["POST", "/labcases/Save"],
   saveLaboratory: ["POST", "/laboratories/Save"],
-  saveInsPlanEdit: ["POST", "/insplans/Save"],
   saveMedicalHistory: ["POST", "/chartmodules/{PatNum}/MedicalHistory"],
   saveMountDef: ["POST", "/mountdefs/Save"],
   saveMountThumbnail: ["PUT", "/mounts/{MountNum}/Thumbnail"],
@@ -4167,12 +4179,12 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateBlockout: ["POST", "/schedules/{ScheduleNum}/Blockout"],
   updateCarrier: ["PUT", "/carriers/{CarrierNum}"],
   updateClaimPayment: ["PUT", "/claimpayments/{ClaimPaymentNum}"],
+  updateClaimProc: ["PUT", "/claimprocs/{ClaimProcNum}"],
   updateClaimsCustomTracking: ["POST", "/claims/CustomTracking"],
   updateClearinghousePayer: ["PUT", "/clearinghouse/payers/{PayerNum}"],
   updateClockEvent: ["PUT", "/clockevents/{ClockEventNum}"],
   updateCommContact: ["PUT", "/comm/contacts/{ContactNum}"],
   updateCommNote: ["PUT", "/comm/notes/{NoteNum}"],
-  updateClaimProc: ["PUT", "/claimprocs/{ClaimProcNum}"],
   updateCommlog: ["PUT", "/commlogs/{CommlogNum}"],
   updateContact: ["PUT", "/contacts/{ContactNum}"],
   updateCounty: ["PUT", "/counties/{CountyNum}"],

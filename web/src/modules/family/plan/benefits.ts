@@ -68,9 +68,12 @@ export function isLimitOfItsOwn(one: Benefit, lists: BenefitLists): boolean {
 // ---- The boxes ----
 
 export type Box =
-  | { kind: "max" | "deductible"; level: Level; category?: Category }
-  | { kind: "percent" | "wait"; category: Category }
-  | { kind: "ortho max" | "ortho age" };
+  | { kind: "max"; level: Level; category?: Category }
+  | { kind: "deductible"; level: Level; category?: Category }
+  | { kind: "percent"; category: Category }
+  | { kind: "wait"; category: Category }
+  | { kind: "ortho max" }
+  | { kind: "ortho age" };
 
 /** A percentage, months, years of age, or dollars: whatever the box is for. */
 const amountOf = (box: Box): "Percent" | "Quantity" | "MonetaryAmt" =>
@@ -355,7 +358,7 @@ function groupRows(
 ): readonly GroupRow[] {
   return CodeGroups.filter((one) => !one.IsHidden)
     .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
-    .flatMap((group) => {
+    .flatMap((group): GroupRow[] => {
       const rows = benefits.flatMap((benefit, at) =>
         benefit.CodeGroupNum === group.CodeGroupNum && isOf(benefit) ? [{ group, at, benefit }] : [],
       );

@@ -13,6 +13,7 @@ import type { OnScreen } from "../data";
 import { faultText } from "../insurance/FamilyPanel";
 import type { Lists } from "../lists";
 import type { MemberActionName } from "../member-cards";
+import PatientEdit from "../panels/patient-edit";
 import { nameFL } from "../words";
 import { ClonePanel } from "./ClonePanel";
 import { inUseText, syncedOf } from "./changes";
@@ -111,10 +112,15 @@ export function useFamilyChanges({ answer, lists, onScreen }: Given) {
     );
   };
 
+  const addClone = () => void open(<ClonePanel {...{ PatNum }} onClose={close} />, { name: "add a clone" });
+
   return {
     ofMember: (of: number): Partial<Record<MemberActionName, () => void>> => ({
       "Edit patient": () => void openPanel("patient-edit", { PatNum: of }),
-      "Family relationships": () => void openPanel("patient-edit", { PatNum: of, section: "Relationships" }),
+      "Family relationships": () =>
+        void open(<PatientEdit inputs={{ PatNum: of, section: "Relationships" }} onClose={close} />, {
+          name: `relationships of ${of}`,
+        }),
       "Set Guarantor": () => void makeGuarantor(of),
       "Move to another family": () =>
         void open(<MovePanel {...{ PatNum, of }} onClose={close} />, { name: `move patient ${of}` }),
@@ -126,7 +132,7 @@ export function useFamilyChanges({ answer, lists, onScreen }: Given) {
       Disband: () => void disbandSuper(),
     } satisfies Doing,
     ofClones: {
-      Add: () => void open(<ClonePanel {...{ PatNum }} onClose={close} />, { name: "add a clone" }),
+      Add: addClone,
       Sync: () => void syncClones(),
       Break: () => void breakClones(),
     } satisfies Doing,
