@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { otherText, useBegun } from "../../../app/begun";
 import { useLists } from "../../../app/lists";
-import { useUnsaved } from "../../../app/panel";
+import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { useOpenPaper } from "../../../app/paper";
 import { useRights } from "../../../app/rights";
@@ -19,7 +19,8 @@ import { showMoney } from "../../../ui/money";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { laterEntry } from "../parts";
-import { accountsOf, type Form, hasQuickBooks, type Sum, slipEntry } from "./slip";
+import { QuickBooksOnline } from "./QuickBooksOnline";
+import { accountsOf, type Form, quickBooksOf, type Sum, slipEntry } from "./slip";
 
 export function SlipCard({
   words,
@@ -29,6 +30,7 @@ export function SlipCard({
   etag,
   DepositNum,
   into,
+  online,
   deleteOff,
   onSave,
   onCancel,
@@ -45,6 +47,8 @@ export function SlipCard({
   DepositNum?: number;
   /** Where a stored one went in accounting, in words. */
   into?: string;
+  /** What QuickBooks Online has of a stored one. */
+  online?: { isSent: boolean; state?: "Sending" | "InDoubt" | undefined };
   deleteOff?: string | null;
   /** The answer says what is wrong, or null when it is saved. */
   onSave: (form: Form, etag: string | null | undefined) => Promise<{ text: string; error?: unknown } | null>;
@@ -72,6 +76,7 @@ export function SlipCard({
   const { lists } = useLists("Accounts", "SheetDefs");
   const openPaper = useOpenPaper();
   const openPanel = useOpenPanel();
+  const { open, close } = useSidePanel();
   const print = () => {
     if (!DepositNum) return;
     const title = "Deposit slip";
@@ -82,6 +87,12 @@ export function SlipCard({
       // As the button PDF of the window does.
       save: { name: `${title}.pdf` },
     });
+  };
+  const quickBooks = quickBooksOf(words.pref);
+  const toQuickBooks = async () => {
+    if (!DepositNum) return;
+    const given = { DepositNum, etag, isSent: online?.isSent ?? false, isInDoubt: online?.state === "InDoubt" };
+    await open(<QuickBooksOnline {...given} onClose={close} />, { name: `QuickBooks ${DepositNum}`, keepsPage: true });
   };
   /** To the accountant, or whoever it is: nobody's address is known, so one types it (FormDepositEdit:887). */
   const email = async () => {
@@ -199,7 +210,18 @@ export function SlipCard({
               ...(DepositNum && !isChanged ? missing("EmailSend") : printOff),
               onSelect: () => void email(),
             },
-            ...(hasQuickBooks(words.pref) ? [laterEntry("Send to QuickBooks")] : []),
+            ...(quickBooks === "Desktop" ? [laterEntry("Send to QuickBooks")] : []),
+            ...(quickBooks === "Online"
+              ? [
+                  {
+                    text: online?.state === "InDoubt" ? "Check QBO" : "Send QBO",
+                    ...(online?.state === "Sending"
+                      ? { why: "This deposit is still being sent to QuickBooks Online. Don't enter it there by hand." }
+                      : printOff),
+                    onSelect: () => void toQuickBooks(),
+                  },
+                ]
+              : []),
             ...(onDelete
               ? ([
                   "line",

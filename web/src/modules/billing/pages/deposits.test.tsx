@@ -126,3 +126,73 @@ test("Email PDF opens a message about nobody, with the slip; without the permiss
   fireEvent.click(await entry());
   await screen.findByRole("complementary", { name: /e-mail/i });
 });
+
+const online = { has, prefs: { AccountingSoftware: "2" } };
+const more = async (entry: string) => {
+  fireEvent.click(await screen.findByRole("button", { name: "More for this slip" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: entry }));
+};
+const answerOf = (State: string, rest: object = {}) => ({
+  ...{ DepositNum: 30, State, StartedAt: "2026-12-31T09:08:00-08:00", UserNum: 1, QuickBooksID: null },
+  ...{ IsClassMissing: false, IntuitTid: null, Message: null, ...rest },
+});
+
+test("Send QBO: the accounts that are offered, and a deposit that was sent already only after a question", async () => {
+  let isSent = false;
+  const { of } = open("/deposits?deposit=30", {
+    ...online,
+    instead: ({ name }) => {
+      if (name === "GET /quickbooksonline")
+        return { State: "Connected", CompanyName: "Sample", Environment: "Production" };
+      if (name !== "POST /deposits/30/SendToQuickBooksOnline") return undefined;
+      if (isSent) return answerOf("Sent");
+      isSent = true;
+      throw new Refusal(409, "confirm_required", "It was sent already", { Reason: "already_sent" });
+    },
+  });
+  await more("Send QBO");
+  const panel = await screen.findByRole("complementary", { name: "QuickBooks Online" });
+  await within(panel).findByLabelText("Deposit Account");
+  await expectNoAxeFaults();
+  await waitFor(() =>
+    expect(within(panel).getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
+  const dialog = await screen.findByRole("dialog");
+  within(dialog).getByText(/already been sent/);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Send again" }));
+  await screen.findByText("Deposit successfully sent to QuickBooks Online.");
+  const accounts = { DepositAccountID: "35", IncomeAccountID: "79" };
+  const sends = of("POST /deposits/30/SendToQuickBooksOnline");
+  expect(sends.map(({ body }) => body)).toEqual([accounts, { ...accounts, Confirm: ["already_sent"] }]);
+  expect(sends[0]?.headers.get("If-Match")).toBeTruthy();
+});
+
+test("no clear answer: a person looks there and says it, and nothing is sent again by itself", async () => {
+  const { of } = open("/deposits?deposit=30", {
+    ...online,
+    instead: ({ name }) => {
+      if (name === "GET /quickbooksonline")
+        return { State: "Connected", CompanyName: "Sample", Environment: "Production" };
+      if (name === "POST /deposits/30/SendToQuickBooksOnline") return answerOf("InDoubt");
+      const there = { ID: "901", CreatedAt: null, TotalAmt: 920, AccountName: "Bank", Memo: "", IsSinceSend: true };
+      if (name === "GET /deposits/30/QuickBooksOnlineSend") return answerOf("InDoubt", { Found: [there] });
+      return name === "POST /deposits/30/ResolveQuickBooksOnlineSend" ? answerOf("Sent") : undefined;
+    },
+  });
+  await more("Send QBO");
+  const send = await screen.findByRole("button", { name: "Send" });
+  await waitFor(() => expect(send.getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(send);
+  await screen.findByText(/nobody knows whether QuickBooks Online has it/);
+  fireEvent.click(screen.getByRole("button", { name: /^Show what is there/ }));
+  fireEvent.click(await screen.findByRole("radio", { name: /\$920\.00, Bank, since it was sent/ }));
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("button", { name: "It is there" }));
+  await screen.findByText("The deposit counts as sent to QuickBooks Online.");
+  expect(of("POST /deposits/30/SendToQuickBooksOnline")).toHaveLength(1);
+  expect(of("POST /deposits/30/ResolveQuickBooksOnlineSend")[0]?.body).toEqual({
+    Outcome: "Created",
+    QuickBooksID: "901",
+  });
+});

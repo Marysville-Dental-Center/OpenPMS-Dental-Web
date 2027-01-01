@@ -804,7 +804,7 @@ FormTasks	Tasks	Work in all task lists and inboxes, with reminders	1	Tasks	/task
 FormTasksForAppt	Appointment Tasks	List, open and add tasks of an appointment	2	Appointment	/appointments/{AptNum}	Section of a page	S	2		
 FormTaxAddress	Physical Tax Address	Enter the address that decides a patient's sales tax	1	Patient information	/patients/{PatNum}/edit	Edited in place	S	2		
 FormTelephone	Telephone Tools	Reformat all telephone numbers the same way	1	Tools	/tools/{Tool}	Section of a page	S	6		
-FormTerminal		Patients fill out prepared forms on a screen	2	Kiosk	/kiosk	Page	M	7		checkFrontdeskKioskPassword clearFrontdeskKiosk closeFrontdeskKiosk getFrontdeskKiosk getPatientKioskForms openFrontdeskKiosk clearKioskSheets getSheetWhole
+FormTerminal		The patient's screen is an app of its own; here one sees who is on it	2	Kiosk	/kiosk	Page	M	7		checkFrontdeskKioskPassword clearFrontdeskKiosk closeFrontdeskKiosk getFrontdeskKiosk getPatientKioskForms openFrontdeskKiosk clearKioskSheets getSheetWhole
 FormTerminalManager	Kiosk Manager	See kiosks, load or clear a patient's forms, set the password	1	Kiosk	/kiosk	Section of a page	M	7		clearFrontdeskKiosk closeFrontdeskKiosk getPatient listFrontdeskKiosks loadFrontdeskKiosk getPatientKioskForms savePreferences
 FormTestLatency	Roundtrip latency	Measure how fast the server answers	1	About	/about	Section of a page	S	6		getHealth
 FormTimeAdjustEdit	Edit Time Adjustment	Add or take hours, overtime or time off, with a note	1	Time card	/time-cards/{EmployeeNum}	Side panel	S	6		createTimeAdjust updateTimeAdjust

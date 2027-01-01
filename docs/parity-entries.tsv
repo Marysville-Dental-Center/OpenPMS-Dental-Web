@@ -158,7 +158,7 @@ Main menu	Tools > CC Recurring Charges	Manage > Billing > CC Recurring Charges	/
 Main menu	Tools > Certifications	Manage > Certifications	/certifications
 Main menu	Tools > Database Maintenance	Tools > Database Maintenance	/tools/maintenance
 Main menu	Tools > Evaluations	Manage > Dental School > Evaluations	/school
-Main menu	Tools > Kiosk	Manage > Kiosk, opened on the screen for patients	/kiosk
+Main menu	Tools > Kiosk	Manage > Kiosk; the patient's screen is an app of its own	/kiosk
 Main menu	Tools > Kiosk Manager	Manage > Kiosk > Kiosk Manager	/kiosk
 Main menu	Tools > Language Translation	Setup > Language Translation	/setup/translation
 Main menu	Tools > Late Charges	Manage > Billing > Charges > Late Charges	/billing/charges
@@ -290,7 +290,7 @@ Main toolbar	Audit Trail	Tools > Audit Trail	/audit
 Main toolbar	CC Recurring Charges	Manage > Billing > CC Recurring Charges; also under Tools	/billing/recurring-cards
 Main toolbar	Certifications	Manage > Certifications; also found under Tools	/certifications
 Main toolbar	Database Maintenance	Tools > Database Maintenance	/tools/maintenance
-Main toolbar	Kiosk	Tools > Kiosk	/kiosk
+Main toolbar	Kiosk	Manage > Kiosk; the patient's screen is an app of its own	/kiosk
 Main toolbar	Kiosk Manager	Tools > Kiosk Manager	/kiosk
 Main toolbar	Ortho Auto Claims	Manage > Ortho Auto Claims; also found under Tools	/insurance/ortho-claims
 Main toolbar	Setup Wizard	Setup > Setup Wizard; also found under Tools	/setup/wizard

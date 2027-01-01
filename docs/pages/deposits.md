@@ -31,6 +31,7 @@ Deposit slips: the old ones, the payments that a new one takes, and the slip its
 | Save | At least one payment. More than a slip has lines for is asked about |
 | A stored slip | Its payments and its amount stay. Date, batch, bank account info, memo and the auto deposit account may change |
 | Email PDF | The slip on paper goes along with a new message. It is about no patient, and one types to whom (`FormDepositEdit:887`) |
+| Send QBO | Where QuickBooks Online is the deposit software: accounts and class, those of its setup (`FormDepositEdit:447`, `FormQBAccountSelect`). One that was sent already goes again only after a question. When no clear answer came it is **Check QBO**: the page shows what is there of the same date and amount, a person says whether it is there, and nothing goes again before that. Never tried with a real account |
 | Delete | Asks first. Refused, with the reason, once accounting has locked or reconciled it. The payments can be deposited again |
 
 ## Operations
@@ -56,7 +57,7 @@ Deposit slips: the old ones, the payments that a new one takes, and the slip its
 
 | What | Why |
 |---|---|
-| Send to QuickBooks | In the Windows app |
+| Send to QuickBooks Desktop | It runs on a computer, so it is for the Windows app. With QuickBooks Online a slip is made first and sent then; the Windows app can do both with one button |
 
 ## Related
 

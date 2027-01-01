@@ -132,9 +132,9 @@ test("Add Tracking Status: the claim is picked first, and with an error code it 
   const choice = await panel("Pick a claim");
   await within(choice).findByText("Likely");
   press("Match this claim", choice);
+  await screen.findByLabelText("Log Note");
   const form = await panel("Add Status");
   expect(of("POST /etranss/700/AttachClaim")[0]?.body).toEqual({ ClpSegmentIndex: 180, ClaimNum: 48818 });
-  expect(within(form).getByLabelText("Log Note")).toBeTruthy();
   await expectNoAxeFaults();
   press("Save", form);
   await within(form).findByText(/must specify a Custom Track Status/);

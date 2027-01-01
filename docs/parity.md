@@ -319,7 +319,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Certifications | `/certifications` | Employees' certificates | S | 6 | 6 | 4 |
 | Workflow | `/workflow` | Runs, history, jobs, templates | L | 6 | 6 | 5 |
 | Link to the practice's own site | (link) | A link in the menu; addresses in notes open that site | S | 6 | 6 | 0 |
-| Kiosk | `/kiosk` | Forms on a screen for patients, and its manager | M | 7 | 7 | 2 |
+| Kiosk | `/kiosk` | Who is on each of the screens for patients | M | 7 | 7 | 2 |
 | Public health screening | `/public-health` | Screening groups and their entry | M | 7 | 7 | 2 |
 | Dental school | `/school` | Courses, students, requirements, evaluations | L | 7 | 7 | 22 |
 | Requirements of an appointment | (panel) | What students of a dental school do in an appointment | S | 7 | 7 | 1 |
@@ -544,7 +544,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Tools > Certifications | Manage > Certifications | `/certifications` |
 | Tools > Database Maintenance | Tools > Database Maintenance | `/tools/maintenance` |
 | Tools > Evaluations | Manage > Dental School > Evaluations | `/school` |
-| Tools > Kiosk | Manage > Kiosk, opened on the screen for patients | `/kiosk` |
+| Tools > Kiosk | Manage > Kiosk; the patient's screen is an app of its own | `/kiosk` |
 | Tools > Kiosk Manager | Manage > Kiosk > Kiosk Manager | `/kiosk` |
 | Tools > Language Translation | Setup > Language Translation | `/setup/translation` |
 | Tools > Late Charges | Manage > Billing > Charges > Late Charges | `/billing/charges` |
@@ -684,7 +684,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | CC Recurring Charges | Manage > Billing > CC Recurring Charges; also under Tools | `/billing/recurring-cards` |
 | Certifications | Manage > Certifications; also found under Tools | `/certifications` |
 | Database Maintenance | Tools > Database Maintenance | `/tools/maintenance` |
-| Kiosk | Tools > Kiosk | `/kiosk` |
+| Kiosk | Manage > Kiosk; the patient's screen is an app of its own | `/kiosk` |
 | Kiosk Manager | Tools > Kiosk Manager | `/kiosk` |
 | Ortho Auto Claims | Manage > Ortho Auto Claims; also found under Tools | `/insurance/ortho-claims` |
 | Setup Wizard | Setup > Setup Wizard; also found under Tools | `/setup/wizard` |
@@ -1470,7 +1470,7 @@ Where both programs show or do something else with the same data, although the w
 | `cards` | Next Charge Date counts from the start date, also when that is over | It counts from today then | It stays so |
 | `repeat-charge` | Manual adds the procedure, and Delete deletes the charge, at once | Both ask first | It stays so |
 | `card-entry` | After the approval the payment window is saved | The server writes the payment with the approval | It stays so |
-| `kiosk` | The computer itself becomes a kiosk, for one patient after the other | The page shows the kiosks, and loads and clears them. A browser is none itself | The web server can hold a browser for one patient after the other, with a save for each form |
+| `kiosk` | The computer itself becomes a kiosk, for one patient after the other | The page shows the kiosks, and loads and clears them. A browser is never one: patients have an app of their own for it | It stays so |
 | `kiosk` | Delete stands at a kiosk only where the window was opened from Setup. The row that is marked shows the patient and the forms | Delete is there for everybody, under "…", after a question. The patient and the forms stand in each row | It stays so |
 | `images`, `viewer` | The first brightness and contrast of a DICOM X-ray are always the two ends found in its own grays, however close they lie | Where they would be closer than 20 of 255, as with a small image, all grays show | It stays so: with ends that close little more than black and white is left of an X-ray, and one wouldn't see that grays are missing |
 | `images`, `viewer` | Of a negative (`MONOCHROME1`) the first `WindowingMin` can be the lighter end, above `WindowingMax` | `WindowingMin` is always the darker end, the lower number | It stays so: both programs read `WindowingMin` as the darker end when they show the image |

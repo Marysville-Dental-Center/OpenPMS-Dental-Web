@@ -37,7 +37,7 @@ export function openAt(
   const asked: Asked[] = [];
   const User = { UserNum: 1, UserName: "Fran Dummy" };
   /** Signs in beside who is signed in. */
-  const second = { UserNum: 5, UserName: "R. Muster" };
+  const second = { UserNum: 6, UserName: "K. Pattern" };
   const plain: Record<string, (body: Record<string, unknown>, query: URLSearchParams) => unknown> = {
     "GET /app/session": () => ({
       SessionId: "s1",

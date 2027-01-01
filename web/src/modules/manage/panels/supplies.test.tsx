@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What a completed procedure has used, as the procedure's own panel opens it.
 import { QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { PracticeTime } from "../../../app/clock";
@@ -47,20 +48,30 @@ beforeEach(() => {
 });
 
 const onDone = vi.fn();
-const start = () =>
-  render(
+const Page = () => (
+  <AskProvider>
+    <NoticeProvider>
+      <SidePanelProvider>
+        <Materials inputs={{ ProcNums: [71] }} onClose={onDone} />
+      </SidePanelProvider>
+    </NoticeProvider>
+  </AskProvider>
+);
+const routerOf = () =>
+  createRouter({
+    routeTree: createRootRoute({ component: Page, notFoundComponent: () => null }),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+const start = () => {
+  const router = routerOf();
+  return render(
     <QueryClientProvider client={newMemory()}>
       <PracticeTime>
-        <AskProvider>
-          <NoticeProvider>
-            <SidePanelProvider>
-              <Materials inputs={{ ProcNums: [71] }} onClose={onDone} />
-            </SidePanelProvider>
-          </NoticeProvider>
-        </AskProvider>
+        <RouterProvider router={router as never} />
       </PracticeTime>
     </QueryClientProvider>,
   );
+};
 
 test("what was confirmed stands there with its lot, and is changed as a whole", async () => {
   start();

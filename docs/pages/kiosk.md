@@ -2,11 +2,11 @@
 
 **Address** `/kiosk` · **size** M · **phase** 7 · [parity.md](../parity.md#manage)
 
-Screens at which patients fill their forms, and who is on each. The windows are `FormTerminalManager` and `FormTerminal`.
+Screens at which patients fill their forms, and who is on each. The window is `FormTerminalManager`.
 
 Read from the Windows app at 87620d5e0 (release 1.0.4).
 
-**Status.** 2027-01-01. The manager is built, with tests, in `web/src/modules/manage/kiosk`. The patient's screen isn't, see [What is missing](#what-is-missing).
+**Status.** 2027-01-01. Built, with tests, in `web/src/modules/manage/kiosk`.
 
 | What | Rule | Code |
 |---|---|---|
@@ -22,8 +22,5 @@ The column Device State is gone: it said the same for every kiosk.
 
 **Operations:** `listFrontdeskKiosks`, `loadFrontdeskKiosk`, `clearFrontdeskKiosk`, `closeFrontdeskKiosk`, `getPatientKioskForms`, `savePreferences`.
 
-## What is missing
-
-| What | Why |
-|---|---|
-| Start a kiosk on this computer, and the patient's screen | A browser in a patient's hands may do one save, and hears no changes ([web-server.md](../web-server.md#in-a-patients-hands)). A kiosk waits for the next patient, for hours, and saves each form. The web server has to learn that first. Until then a kiosk is started in the program, and this page shows and fills it |
+**The screen for the patient isn't part of the web app.** Patients get an app of their own, in which they fill the forms. This page shows its kiosks beside those of the Windows app, as the API
+has both in one list, and loads and clears them.

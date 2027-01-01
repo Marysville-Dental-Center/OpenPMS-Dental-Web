@@ -123,7 +123,7 @@ accounting	/accounting	Accounting	Manage	6	6	L	Chart of accounts, ledger of one,
 certifications	/certifications	Certifications	Manage	6	6	S	Employees' certificates	
 workflow	/workflow	Workflow	Manage	6	6	L	Runs, history, jobs, templates	
 wiki	(link)	Link to the practice's own site	Manage	6	6	S	A link in the menu; addresses in notes open that site	
-kiosk	/kiosk	Kiosk	Manage	7	7	M	Forms on a screen for patients, and its manager	4
+kiosk	/kiosk	Kiosk	Manage	7	7	M	Who is on each of the screens for patients	4
 public-health	/public-health	Public health screening	Manage	7	7	M	Screening groups and their entry	7
 dental-school	/school	Dental school	Manage	7	7	L	Courses, students, requirements, evaluations	7
 appointment-requirements	(panel)	Requirements of an appointment	Manage	7	7	S	What students of a dental school do in an appointment	7

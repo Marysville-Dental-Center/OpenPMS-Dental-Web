@@ -44,6 +44,7 @@ cancelNewInsPlanEdit
 cancelNewPatient
 cancelNewProcedure
 cancelPostcardOrder
+cancelQuickBooksOnlineSignIn
 cancelReportRun
 cancelUnsavedAppointment
 cancelWorkflowRun
@@ -79,6 +80,7 @@ combineEmployers
 completeAppointment
 completeEmailAddressSignIn
 completeProcedureAttachments
+completeQuickBooksOnlineSignIn
 confirmAppointment
 confirmAppointments
 confirmSupplyMaterials
@@ -441,6 +443,7 @@ disbandSuperFamily
 discardDocumentFile
 discardSpeechJob
 discardSupplyCount
+disconnectQuickBooksOnline
 discountProcedures
 dropDiscountPlanSub
 dropImageIntoMount
@@ -540,6 +543,7 @@ getCreditCard
 getDashboardGroup
 getDefinition
 getDepositList
+getDepositQuickBooksOnlineSend
 getDepositWhole
 getDiscountPlan
 getDisease
@@ -699,6 +703,8 @@ getProcedureGroupNote
 getProcedureInsuranceHistoryEdit
 getProgramWhole
 getProviderWhole
+getQuickBooksOnline
+getQuickBooksOnlineLists
 getReactivation
 getRecall
 getRecallSynchProgress
@@ -1084,6 +1090,7 @@ moveRefAttach
 moveSupplies
 moveTaskList
 offsetOverchargedPayPlans
+openCareCreditPage
 openErxPage
 openPdmpReport
 openPostcardDesign
@@ -1099,6 +1106,7 @@ previewWorkflowJob
 previewWorkflowTemplate
 printClearinghouseMailings
 printRxPats
+pullbackCareCreditResponse
 punchClockEvent
 putCommContactInInbox
 putProcedureAttachments
@@ -1170,6 +1178,7 @@ resetComputerZoom
 resetCovCats
 resetProcButtons
 resizeAppointment
+resolveDepositQuickBooksOnlineSend
 resolvePostcardOrder
 resolveRecurringChargeInDoubt
 resolveWorkflowAlert
@@ -1287,6 +1296,7 @@ searchTasks
 sendClaims
 sendClearinghouseDelivery
 sendCommText
+sendDepositToQuickBooksOnline
 sendEmailMessage
 sendStatements
 sendTransworldPlacements
@@ -1370,6 +1380,7 @@ startCardTransaction
 startEmailAddressSignIn
 startFeeToolRun
 startPatient
+startQuickBooksOnlineSignIn
 switchRecallType
 syncPatientClones
 synchAllRecalls

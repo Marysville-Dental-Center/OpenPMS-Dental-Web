@@ -32,6 +32,16 @@ A card number that somebody types into a memo, a payee or a note is masked by th
 `getTransactionInvoice`, `getNextCheckNumber`, `getDepositList`, `listReconcilesShown`, `getReconcileEdit`, `saveReconcile`, `deleteReconcile`, `setAccountingLockDate`,
 `getAccountingSetup`, `saveAccountingSetup`, `savePreferences`.
 
+## QuickBooks Online Setup
+
+Under `…`, with `AccountingEdit`; switching it on or off needs `Setup`, the secret `ManageHighSecurityProgProperties` (`FormQuickBooksOnlineSetup`). [Program Links](program-links.md) leads here.
+
+- The server talks to Intuit, and no key or token comes to the page. Where the server isn't set to do it, the page says so and connects nothing.
+- **Connect** saves what was changed, then shows a link to Intuit's page, which opens in a tab of its own. The person signs in there and copies the address at which the browser ended. The page
+  takes it only when it belongs to this attempt. Another company than before is asked about, as its accounts go.
+- Another environment or client ID disconnects first, after a question. **Disconnect** says when Intuit didn't confirm it.
+- Offered for a deposit are the accounts and classes that were chosen here. They are known by their numbers, so a new name at Intuit shows by itself, and one that is gone says so.
+
 ## On paper
 
 The history of an account with its days, and a reconcile with the practice, its day and its two balances, as they stand (`FormJournal:256`, `FormReconcileEdit:397`). The line in the audit trail goes first; without it nothing is printed.
@@ -42,5 +52,5 @@ The history of an account with its days, and a reconcile with the practice, its 
 |---|---|
 | Print Check | Its paper isn't made yet. The button says so |
 | Setup of QuickBooks | QuickBooks Desktop runs on a computer, so it needs the helper |
-| QuickBooks Online Setup | Its settings and keys are those of the program link, and [Program Links](program-links.md) leads here for it. It comes later: the API has the operations (`getQuickBooksOnline`, `startQuickBooksOnlineSignIn`). Until then it is in the Windows app |
+| A try of QuickBooks Online with a real account at Intuit | It was built against made-up answers. The Windows app catches the address of the sign-in by itself, over a port of its computer; a browser can't, so it is copied |
 | More than 1,000 rows of a history at once | The newest are shown, and how many lie before them. Other days show those |

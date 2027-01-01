@@ -25,6 +25,7 @@ import styles from "./Accounting.module.css";
 import { AccountPanel } from "./AccountPanel";
 import { LockPanel } from "./LockPanel";
 import { type Account, type ChartRow, chartOf, colorOf, earned, isAccount } from "./ledger";
+import { QuickBooksPanel } from "./QuickBooksPanel";
 import { SetupPanel } from "./SetupPanel";
 import { useLocked } from "./useAccounts";
 
@@ -155,6 +156,11 @@ export function Chart() {
                   text: "Setup Accounting",
                   ...edit,
                   onSelect: () => void open(<SetupPanel onClose={close} />, { name: "accounting setup" }),
+                },
+                {
+                  text: "QuickBooks Online Setup",
+                  ...edit,
+                  onSelect: () => void open(<QuickBooksPanel onClose={close} />, { name: "QuickBooks Online" }),
                 },
                 {
                   text: "Lock",

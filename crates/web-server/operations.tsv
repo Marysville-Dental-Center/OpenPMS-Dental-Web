@@ -44,6 +44,7 @@ POST	/patplans/{PatPlanNum}/CancelNew	cancelNewInsPlanEdit	save
 POST	/patients/{PatNum}/CancelNew	cancelNewPatient	save
 POST	/procedurelogs/{ProcNum}/CancelNew	cancelNewProcedure	save
 POST	/postcards/OrderCancel	cancelPostcardOrder	save
+POST	/quickbooksonline/CancelSignIn	cancelQuickBooksOnlineSignIn	save
 POST	/reportruns/{RunId}/Cancel	cancelReportRun	save
 POST	/appointments/CancelUnsaved	cancelUnsavedAppointment	save
 POST	/workflow/runs/{RunNum}/Cancel	cancelWorkflowRun	save
@@ -79,6 +80,7 @@ POST	/employers/Combine	combineEmployers	save		1800
 POST	/appointments/{AptNum}/Complete	completeAppointment	save
 POST	/emailaddresses/{EmailAddressNum}/CompleteSignIn	completeEmailAddressSignIn	save
 POST	/procedurelogs/{ProcNum}/Attachments/Complete	completeProcedureAttachments	save
+POST	/quickbooksonline/CompleteSignIn	completeQuickBooksOnlineSignIn	save
 POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
 POST	/appointments/ConfirmMany	confirmAppointments	save
 POST	/supplyprocpendings/Confirm	confirmSupplyMaterials	save
@@ -441,6 +443,7 @@ POST	/patients/{PatNum}/DisbandSuperFamily	disbandSuperFamily	save
 POST	/documents/Files/Discard	discardDocumentFile	save
 POST	/speech/jobs/{JobNum}/Discard	discardSpeechJob	save
 POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
+POST	/quickbooksonline/Disconnect	disconnectQuickBooksOnline	save
 POST	/procedurelogs/Discount	discountProcedures	save
 POST	/discountplansubs/{DiscountSubNum}/Drop	dropDiscountPlanSub	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
@@ -540,6 +543,7 @@ GET	/creditcards/{CreditCardNum}	getCreditCard	read
 GET	/dashboardlayouts/Groups/{DashboardGroupName}	getDashboardGroup	read
 GET	/definitions/{DefNum}	getDefinition	read
 GET	/deposits/List	getDepositList	read
+GET	/deposits/{DepositNum}/QuickBooksOnlineSend	getDepositQuickBooksOnlineSend	read
 GET	/deposits/{DepositNum}/Whole	getDepositWhole	read
 GET	/discountplans/{DiscountPlanNum}	getDiscountPlan	read
 GET	/diseases/{DiseaseNum}	getDisease	read
@@ -699,6 +703,8 @@ GET	/procedurelogs/{ProcNum}/GroupNote	getProcedureGroupNote	read
 GET	/procedurelogs/InsuranceHistory/Edit	getProcedureInsuranceHistoryEdit	read
 GET	/programs/{ProgramNum}/Whole	getProgramWhole	read
 GET	/providers/{ProvNum}/Whole	getProviderWhole	read
+GET	/quickbooksonline	getQuickBooksOnline	read
+GET	/quickbooksonline/Lists	getQuickBooksOnlineLists	read
 GET	/reactivations/{ReactivationNum}	getReactivation	read
 GET	/recalls/{RecallNum}	getRecall	read
 GET	/recalls/SynchAll	getRecallSynchProgress	read
@@ -1084,6 +1090,7 @@ POST	/refattaches/{RefAttachNum}/Move	moveRefAttach	save
 POST	/supplies/Move	moveSupplies	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
 POST	/payplans/OffsetOvercharged	offsetOverchargedPayPlans	save
+POST	/carecredit/pages	openCareCreditPage	save
 POST	/rxpats/ErxPage	openErxPage	save
 POST	/rxpats/PdmpReportOpen	openPdmpReport	save
 POST	/postcards/DesignEditor	openPostcardDesign	save
@@ -1099,6 +1106,7 @@ POST	/workflow/jobs/{JobNum}/Preview	previewWorkflowJob	save
 POST	/workflow/templates/{TemplateNum}/Preview	previewWorkflowTemplate	save
 GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read		120
 POST	/rxpats/Print	printRxPats	save
+POST	/carecredit/responses/{CareCreditWebResponseNum}/Pullback	pullbackCareCreditResponse	save
 POST	/clockevents/Punch	punchClockEvent	save
 POST	/comm/inbox	putCommContactInInbox	save
 PUT	/procedurelogs/{ProcNum}/Attachments	putProcedureAttachments	save
@@ -1170,6 +1178,7 @@ POST	/computerprefs/{ComputerPrefNum}/ResetZoom	resetComputerZoom	save
 POST	/covcats/Reset	resetCovCats	save
 POST	/procbuttons/Reset	resetProcButtons	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
+POST	/deposits/{DepositNum}/ResolveQuickBooksOnlineSend	resolveDepositQuickBooksOnlineSend	save
 POST	/postcards/OrderResolve	resolvePostcardOrder	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/Resolve	resolveRecurringChargeInDoubt	save
 POST	/workflow/alerts/{AlertNum}/Resolve	resolveWorkflowAlert	save
@@ -1287,6 +1296,7 @@ POST	/tasks/Search	searchTasks	read
 POST	/claims/Send	sendClaims	save
 POST	/clearinghouse/deliveries/{DeliveryNum}/Send	sendClearinghouseDelivery	save
 POST	/comm/texts	sendCommText	file
+POST	/deposits/{DepositNum}/SendToQuickBooksOnline	sendDepositToQuickBooksOnline	save
 POST	/emailmessages/Send	sendEmailMessage	save		180
 POST	/workflow/statements/Send	sendStatements	save
 POST	/transworld/placements	sendTransworldPlacements	save
@@ -1370,6 +1380,7 @@ POST	/cardtransactions/Start	startCardTransaction	save	ComputerName
 POST	/emailaddresses/{EmailAddressNum}/SignIn	startEmailAddressSignIn	save
 POST	/fees/ToolRuns	startFeeToolRun	save
 POST	/patients/Start	startPatient	save
+POST	/quickbooksonline/SignIn	startQuickBooksOnlineSignIn	save
 POST	/recalls/{RecallNum}/SwitchType	switchRecallType	save
 POST	/patients/{PatNum}/SyncClones	syncPatientClones	save
 POST	/recalls/SynchAll	synchAllRecalls	save

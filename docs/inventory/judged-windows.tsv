@@ -201,7 +201,7 @@ FormTaskSubscribers	tasks	inline	S		See who is subscribed to a task's list
 FormTasks	tasks	page	L		Work in all task lists and inboxes, with reminders
 FormTasksForAppt	appointment	section	S		List, open and add tasks of an appointment
 FormTaxAddress	patient-edit	inline	S		Enter the address that decides a patient's sales tax
-FormTerminal	kiosk	page	M		Patients fill out prepared forms on a screen
+FormTerminal	kiosk	page	M		The patient's screen is an app of its own; here one sees who is on it
 FormTerminalManager	kiosk	section	M		See kiosks, load or clear a patient's forms, set the password
 FormTrackNext	worklist	section	M		List planned appointments not yet scheduled; find, pin or print
 FormTrackNextSetup	setup-appointments	setup	S		Default date range of the planned appointment list

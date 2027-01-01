@@ -44,14 +44,18 @@ export const lists = {
     { ProgramNum: 72, ProgName: "PayConnect", ProgDesc: "PayConnect", Enabled: true },
     { ProgramNum: 73, ProgName: "CareCredit", ProgDesc: "CareCredit", Enabled: true },
     { ProgramNum: 74, ProgName: "Xcharge", ProgDesc: "X-Charge", Enabled: false },
+    { ProgramNum: 75, ProgName: "QuickBooksOnline", ProgDesc: "QuickBooks Online", Enabled: true },
   ],
   ProgramProperties: [
     ["SelectedServices", "0,1,2"],
     ["ClientIdAccelerator", "SAMPLE1"],
     ["ClientIdCollection", "SAMPLE2"],
-  ].map(([PropertyDesc, PropertyValue], at) => ({
+    ["Deposit Accounts", "Bank,35|Savings,36", 75],
+    ["Income Accounts", "Services,79", 75],
+    ["Class Refs", "", 75],
+  ].map(([PropertyDesc, PropertyValue, ProgramNum = 71], at) => ({
     ProgramPropertyNum: 801 + at,
-    ProgramNum: 71,
+    ProgramNum,
     PropertyDesc,
     PropertyValue,
     ClinicNum: null,

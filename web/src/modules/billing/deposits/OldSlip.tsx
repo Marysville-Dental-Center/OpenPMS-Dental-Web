@@ -136,6 +136,7 @@ export function OldSlip({
               isNew={false}
               DepositNum={DepositNum}
               {...(into && { into })}
+              online={{ isSent: whole.Deposit.IsSentToQuickBooksOnline ?? false, state: whole.QuickBooksOnlineState }}
               deleteOff={rules.deleteOff(whole)}
               onSave={keep}
               onCancel={() => {}}

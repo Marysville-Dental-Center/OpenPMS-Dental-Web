@@ -174,8 +174,11 @@ export function accountsOf(pref: (name: string) => string): number[] {
     .map(Number)
     .filter((num) => num > 0);
 }
-export const hasQuickBooks = (pref: (name: string) => string): boolean =>
-  !["", "0"].includes(pref("AccountingSoftware"));
+/** Which QuickBooks the practice makes its deposits in. The one on a computer is for the Windows app. */
+export const quickBooksOf = (pref: (name: string) => string): "Desktop" | "Online" | null => {
+  const software = pref("AccountingSoftware");
+  return software === "2" ? "Online" : ["", "0"].includes(software) ? null : "Desktop";
+};
 
 /** The clinics of its payments, each once. */
 export const clinicsText = ({ ClinicNums }: Slip, clinic: (num: number) => string): string =>
