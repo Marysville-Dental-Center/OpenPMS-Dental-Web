@@ -72,6 +72,30 @@ export const opened = [
       `document.querySelector("dialog input[inputmode=decimal]")?.value`,
     ],
   },
+  {
+    name: "The menu of a free time",
+    address: page,
+    steps: [
+      `(() => {
+        const column = document.querySelector("[data-operatory='6']");
+        const box = column?.getBoundingClientRect();
+        const clientY = box && box.top + (box.height * 15.5) / 24;
+        column?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: box.left + 20, clientY: Math.min(clientY, innerHeight - 40) }));
+        return Boolean(document.querySelector("[role=menu]"));
+      })()`,
+    ],
+  },
+  {
+    name: "A blockout",
+    address: page,
+    steps: [
+      `(() => {
+        const panel = [...document.querySelectorAll("h2")].some((each) => each.textContent === "Edit Blockout");
+        if (!panel) document.querySelector("[data-blockout]")?.click();
+        return Boolean(document.querySelector("[data-panel] fieldset"));
+      })()`,
+    ],
+  },
   { name: "The card of an appointment", address: page, steps: [on("PointerEvent", "pointerover"), "true"] },
   {
     name: "Find a time",
@@ -204,6 +228,12 @@ export function begin({ patients, change, screen }) {
       if (!one) throw gone();
       book.dropBlockouts(one.SchedDate, (each) => each.ScheduleNum === number);
       return ofDay(one.SchedDate, request);
+    },
+    "POST /schedules/{}/Move": ({ session, nums: [number], body, request }) => {
+      needs(session, "Blockouts");
+      const one = book.moveBlockout(number, body);
+      if (!one) throw refuse(409, "blockout_overlap", "Blockouts not allowed to overlap.");
+      return { ...one, ...ofDay(one.SchedDate, request) };
     },
     "POST /schedules/{}/LogBlockoutCopied": () => undefined,
     "POST /schedules/ClearBlockouts": ({ session, body: { SchedDate, OperatoryNum }, request }) => {

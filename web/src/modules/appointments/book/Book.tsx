@@ -154,6 +154,12 @@ export function Book(props: BookProps) {
     const number = (target as Element).closest<HTMLElement>("[data-appointment]")?.getAttribute("data-appointment");
     return number ? order.find((one) => one.AptNum === Number(number)) : undefined;
   };
+  const blockoutAt = (target: EventTarget) => {
+    const element = (target as Element).closest<HTMLElement>("[data-blockout]");
+    const blockout = element && blocks.find((one) => one.ScheduleNum === Number(element.dataset.blockout));
+    const operatory = Number(element?.closest<HTMLElement>("[data-operatory]")?.dataset.operatory);
+    return blockout ? { blockout, operatory } : undefined;
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     const isDown = event.key === "ArrowDown";
     if ((!isDown && event.key !== "ArrowUp") || event.ctrlKey || event.altKey || event.metaKey) return;
@@ -229,7 +235,7 @@ export function Book(props: BookProps) {
       // biome-ignore lint/a11y/noNoninteractiveTabindex: what scrolls must be reached by keyboard
       tabIndex={0}
       data-scrolls-sideways
-      onPointerDown={(event) => hold.handlers.onPointerDown(event, at(event.target))}
+      onPointerDown={(event) => hold.handlers.onPointerDown(event, at(event.target) ?? blockoutAt(event.target))}
       onPointerMove={hold.handlers.onPointerMove}
       onPointerUp={hold.handlers.onPointerUp}
       onPointerCancel={hold.handlers.onPointerCancel}
@@ -317,9 +323,7 @@ export function Book(props: BookProps) {
               lineColor={lineColor}
               held={held}
               finding={finding}
-              heldNumber={
-                held && here.some((one) => one.AptNum === held.appointment.AptNum) ? held.appointment.AptNum : null
-              }
+              heldNumber={here.some((one) => one.AptNum === numberOf(held)) ? numberOf(held) : null}
             />
           );
         })}
@@ -337,6 +341,8 @@ export function Book(props: BookProps) {
     </section>
   );
 }
+
+const numberOf = (held: Held | null) => (held && !("blockout" in held.what) ? held.what.AptNum : null);
 
 /** "9:20 AM, Op 2", or "50 minutes, until 10:10 AM". */
 const placeText = (
@@ -589,6 +595,7 @@ const Ground = memo(
               }
             >
               {[type?.ItemName, one.Note].filter(Boolean).join("\n")}
+              <span className={styles.edge} data-edge />
             </div>
           );
         })}

@@ -477,6 +477,15 @@ export function saveBlockout(number, fields) {
   blockouts.set(day, [...all.filter((each) => each.ScheduleNum !== number), one]);
   return one;
 }
+const inMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+export function moveBlockout(number, { Kind, SchedDate, StartTime, StopTime, OperatoryNumFrom, OperatoryNumTo }) {
+  const one = blockout(number);
+  if (Kind === "Resize") return saveBlockout(number, { StopTime });
+  const stop = inMinutes(StartTime) + inMinutes(one.StopTime) - inMinutes(one.StartTime);
+  const OperatoryNums = one.OperatoryNums.map((each) => (each === OperatoryNumFrom ? OperatoryNumTo : each));
+  const fields = { StartTime, StopTime: `${two(Math.floor(stop / 60))}:${two(stop % 60)}:00`, OperatoryNums };
+  return SchedDate === one.SchedDate ? saveBlockout(number, fields) : null;
+}
 export function dropBlockouts(day, isGone) {
   blocksOf(day);
   blockouts.set(

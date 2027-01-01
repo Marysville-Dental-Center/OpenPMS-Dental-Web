@@ -9,12 +9,13 @@ import { useSidePanel } from "../../../app/panel";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
-import type { Blocked } from "../../../ui/Button";
+import { type Blocked, blockedText } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { type Day, longDate, timeText } from "../../../ui/dates";
 import type { MenuEntries, MenuEntry } from "../../../ui/Menu";
 import { type Block, type BookLists, bookLists, minutesOf } from "../book/answers";
 import { stepOf } from "../book/Book";
+import type { Held } from "../book/useHold";
 import { screensOf } from "../saved";
 import { BlockoutPanel, NewBlockoutPanel } from "./BlockoutPanel";
 import { CopyPanel } from "./CopyPanel";
@@ -81,6 +82,7 @@ export function useClearing() {
 }
 export type Clearing = ReturnType<typeof useClearing>;
 
+type MovedTo = Pick<Held, "kind" | "day" | "operatory" | "start" | "length">;
 export interface BlockoutsOptions {
   blocks: readonly Block[];
   /** Not yet while they are read: then there is nothing to do. */
@@ -103,6 +105,7 @@ export function useBlockouts({ blocks, lists: given, view, notShown }: Blockouts
   const creating = useSave("createBlockout");
   const deleting = useSave("deleteBlockout");
   const logging = useSave("logBlockoutCopied");
+  const moving = useSave("moveBlockout");
   const lists = given ?? empty;
   const step = stepOf(lists);
   const hasClinics = !isPrefOn(lists.Prefs, "EasyNoClinics");
@@ -173,6 +176,56 @@ export function useBlockouts({ blocks, lists: given, view, notShown }: Blockouts
     );
     if (saved.ok) tell({ kind: "done", text: `${nameOf(copied)}: ${timeText(start)}, ${opName(operatory)}` });
     else refused(saved.error);
+  };
+
+  const whyNotMove = (one: Block): string | null =>
+    blockedText(whyNot("edit", typeOf(lists, one.BlockoutType), missing)) ?? null;
+  /** It was dragged, or its lower edge. What it covers then, and what it would delete, the API asks. */
+  const move = async (one: Block, from: number, to: MovedTo) => {
+    const ofPlace = (day: Day, start: number, operatory: number, by: number) => ({
+      Kind: "Move" as const,
+      SchedDate: day,
+      StartTime: timeOf(start),
+      ...(operatory !== by && { OperatoryNumFrom: by, OperatoryNumTo: operatory }),
+    });
+    const ofLength = (StopTime: string) => ({ Kind: "Resize" as const, StopTime });
+    const isLength = to.kind === "length";
+    const Path = { ScheduleNum: one.ScheduleNum };
+    const { saved, answers } = await saveAsking<"moveBlockout">((Answers) =>
+      moving.save(
+        {
+          Path,
+          Body: {
+            ...(isLength ? ofLength(timeOf(to.start + to.length)) : ofPlace(to.day, to.start, to.operatory, from)),
+            Answers,
+          },
+        },
+        { etag: one.ETag, screens: screensOf(memory) },
+      ),
+    );
+    if (!saved.ok) {
+      refused(saved.error);
+      return;
+    }
+    const undo = async () => {
+      const again = await moving.save(
+        {
+          Path,
+          Body: isLength
+            ? ofLength(one.StopTime)
+            : ofPlace(one.SchedDate ?? "", minutesOf(one.StartTime), from, to.operatory),
+        },
+        { etag: saved.etag, screens: screensOf(memory) },
+      );
+      if (again.ok) tell({ kind: "done", text: `${nameOf(one)} is back where it was` });
+      else refused(again.error);
+    };
+    tell({
+      kind: "done",
+      text: `${nameOf(one)}: ${isLength ? `until ${timeText(to.start + to.length)}` : `${timeText(to.start)}, ${opName(to.operatory)}`}`,
+      // What was deleted for it wouldn't come back.
+      ...(Object.keys(answers).length === 0 && saved.etag && { undo: () => void undo() }),
+    });
   };
 
   const ofOne = (one: Block | undefined, action: Action, isCopy = false): Blocked => {
@@ -277,6 +330,6 @@ export function useBlockouts({ blocks, lists: given, view, notShown }: Blockouts
       typesEntry,
     ];
   };
-  return { menuAt, menuOf, edit };
+  return { menuAt, menuOf, edit, move, whyNotMove };
 }
 export type Blockouts = ReturnType<typeof useBlockouts>;

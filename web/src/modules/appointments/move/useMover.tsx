@@ -287,23 +287,23 @@ export function useMover({ appointments, patients, blocks, lists, step, pinned }
     });
   };
 
-  const onDrop = async (held: Held): Promise<void> => {
+  const onDrop = async (held: Held<Appointment>): Promise<void> => {
     if (held.isPinned) {
-      const one = pinned.find((other) => other.AptNum === held.appointment.AptNum);
+      const one = pinned.find((other) => other.AptNum === held.what.AptNum);
       const operatory = lists.Operatories.find((each) => each.OperatoryNum === held.operatory);
-      if (!isWhereItWas(one, held.appointment)) {
+      if (!isWhereItWas(one, held.what)) {
         tell({
           kind: "warning",
           text: one
             ? elsewhere
             : "This appointment has been deleted since it was moved to the pinboard. It was cleared from the pinboard.",
         });
-        if (!one) unpin(held.appointment.AptNum);
+        if (!one) unpin(held.what.AptNum);
       } else if (operatory) await place(one, operatory, held.day, held.start);
       return;
     }
-    const now = appointments.find((one) => one.AptNum === held.appointment.AptNum);
-    if (!isWhereItWas(now, held.appointment)) {
+    const now = appointments.find((one) => one.AptNum === held.what.AptNum);
+    if (!isWhereItWas(now, held.what)) {
       tell({ kind: "warning", text: elsewhere });
       return;
     }

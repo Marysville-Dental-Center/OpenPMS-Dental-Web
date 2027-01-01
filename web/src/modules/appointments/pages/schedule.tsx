@@ -316,7 +316,11 @@ function Days({
       if (why) mover.onRefused(why);
       else want({ act: "pin", one });
     },
-    ...mover,
+    onRefused: mover.onRefused,
+    whyNot: (what, kind, isPinned) =>
+      "blockout" in what ? blockouts.whyNotMove(what.blockout) : mover.whyNot(what, kind, isPinned),
+    onDrop: ({ what, ...held }) =>
+      "blockout" in what ? blockouts.move(what.blockout, what.operatory, held) : mover.onDrop({ ...held, what }),
   });
   const router = useRouter();
   const openPanel = useOpenPanel();

@@ -1,20 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Taking hold of an appointment, by mouse or by key, to move it or to make it longer or shorter. Only an outline moves; the appointment
+// Taking hold of an appointment, by mouse or by key, or of a blockout by mouse, to move it or to make it longer or shorter. Only an outline moves; the appointment
 // stays where it is until the API has said yes.
 import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Day } from "../../../ui/dates";
 import { lengthWithin, startWithin } from "../move/rules";
-import { type Appointment, lengthOf, minutesOf } from "./answers";
+import { type Appointment, type Block, lengthOf, minutesOf } from "./answers";
 
 export type Kind = "move" | "length";
 
-export interface Held {
-  appointment: Appointment;
-  kind: Kind;
+/** A blockout can stand in several operatories: it is taken in one of them. */
+export type Grabbed = Appointment | { blockout: Block; operatory: number };
+const isBlockout = (one: Grabbed) => "blockout" in one;
+interface Place {
   day: Day;
   operatory: number;
   start: number;
   length: number;
+}
+
+export interface Held<Of extends Grabbed = Grabbed> extends Place {
+  what: Of;
+  kind: Kind;
   by: "mouse" | "key";
   /** It comes from the pinboard, and has no place yet or leaves its old one. */
   isPinned: boolean;
@@ -23,7 +29,7 @@ export interface Held {
 }
 
 interface Pressed {
-  appointment: Appointment;
+  what: Grabbed;
   kind: Kind;
   x: number;
   y: number;
@@ -48,7 +54,7 @@ export interface HoldOptions {
   /** From left to right, those one may put something on. */
   columns: readonly Column[];
   /** Why this one may not be moved or changed. */
-  whyNot: (appointment: Appointment, kind: Kind, isPinned?: boolean) => string | null;
+  whyNot: (what: Grabbed, kind: Kind, isPinned?: boolean) => string | null;
   onRefused: (why: string) => void;
   onDrop: (held: Held) => Promise<void>;
   /** It was let go over the pinboard. */
@@ -57,12 +63,22 @@ export interface HoldOptions {
 
 export const dayOf = ({ AptDateTime }: Pick<Appointment, "AptDateTime">): Day => AptDateTime?.slice(0, 10) ?? "";
 
-const isMoved = ({ appointment, day, operatory, start, length, isPinned }: Held): boolean =>
-  isPinned ||
-  day !== dayOf(appointment) ||
-  operatory !== appointment.Op ||
-  start !== minutesOf(appointment.AptDateTime) ||
-  length !== lengthOf(appointment);
+export const placeOf = (what: Grabbed): Place => {
+  if (!("blockout" in what))
+    return {
+      day: dayOf(what),
+      operatory: what.Op ?? 0,
+      start: minutesOf(what.AptDateTime),
+      length: lengthOf(what),
+    };
+  const { SchedDate, StartTime, StopTime } = what.blockout;
+  const start = minutesOf(StartTime);
+  return { day: SchedDate ?? "", operatory: what.operatory, start, length: minutesOf(StopTime) - start };
+};
+const isMoved = ({ what, isPinned, ...now }: Held): boolean => {
+  const was = placeOf(what);
+  return isPinned || (["day", "operatory", "start", "length"] as const).some((name) => now[name] !== was[name]);
+};
 
 const isSame = (one: Column) => (other: Column) => one.day === other.day && one.operatory === other.operatory;
 
@@ -108,13 +124,10 @@ export function useHold(options: HoldOptions) {
   }, [change, stop]);
 
   const take = useCallback(
-    (appointment: Appointment, kind: Kind, by: Held["by"]): Held => ({
-      appointment,
+    (what: Grabbed, kind: Kind, by: Held["by"]): Held => ({
+      what,
       kind,
-      day: dayOf(appointment),
-      operatory: appointment.Op ?? 0,
-      start: minutesOf(appointment.AptDateTime),
-      length: lengthOf(appointment),
+      ...placeOf(what),
       by,
       isPinned: false,
       isWaiting: false,
@@ -169,7 +182,7 @@ export function useHold(options: HoldOptions) {
         onRefused(why);
         return;
       }
-      pressed.current = { appointment, kind: "move", x: event.clientX, y: event.clientY, grip: 0, isHeld: true };
+      pressed.current = { what: appointment, kind: "move", x: event.clientX, y: event.clientY, grip: 0, isHeld: true };
       wasDragged.current = true;
       scroller.current?.setPointerCapture?.(event.pointerId);
       change({ ...take(appointment, "move", "mouse"), day: "", operatory: 0, isPinned: true });
@@ -207,7 +220,15 @@ export function useHold(options: HoldOptions) {
             operatory: column.operatory,
             start: startWithin(minutes(y - from.grip), last.length, step),
           }
-        : { ...last, length: lengthWithin(Math.round(minutes(y) / step) * step - last.start, last.start, step) };
+        : {
+            ...last,
+            length: lengthWithin(
+              Math.round(minutes(y) / step) * step - last.start,
+              last.start,
+              step,
+              isBlockout(last.what) ? Number.POSITIVE_INFINITY : undefined,
+            ),
+          };
     if (!isSame(next)(last) || next.start !== last.start || next.length !== last.length) change(next);
   }, [change]);
 
@@ -231,13 +252,13 @@ export function useHold(options: HoldOptions) {
 
   const handlers = useMemo(
     () => ({
-      onPointerDown: (event: PointerEvent, appointment: Appointment | undefined) => {
+      onPointerDown: (event: PointerEvent, what: Grabbed | undefined) => {
         // A finger scrolls. What it can do instead stands in docs/ui.md.
-        if (event.button !== 0 || event.pointerType === "touch" || !appointment || now.current.held) return;
+        if (event.button !== 0 || event.pointerType === "touch" || !what || now.current.held) return;
         const target = event.target as Element;
-        const box = target.closest("[data-appointment]")?.getBoundingClientRect();
+        const box = target.closest("[data-appointment],[data-blockout]")?.getBoundingClientRect();
         pressed.current = {
-          appointment,
+          what,
           kind: target.closest("[data-edge]") ? "length" : "move",
           x: event.clientX,
           y: event.clientY,
@@ -260,7 +281,7 @@ export function useHold(options: HoldOptions) {
             (from.kind === "move" && Math.abs(event.clientX - from.x) >= slack);
           if (!isFar) return;
           wasDragged.current = true;
-          const why = now.current.whyNot(from.appointment, from.kind);
+          const why = now.current.whyNot(from.what, from.kind);
           if (why) {
             pressed.current = null;
             now.current.onRefused(why);
@@ -268,7 +289,7 @@ export function useHold(options: HoldOptions) {
           }
           from.isHeld = true;
           scroller.current?.setPointerCapture?.(event.pointerId);
-          change(take(from.appointment, from.kind, "mouse"));
+          change(take(from.what, from.kind, "mouse"));
         }
         follow();
         if (!frame.current) frame.current = requestAnimationFrame(scroll);
@@ -281,7 +302,7 @@ export function useHold(options: HoldOptions) {
         const isOverPins = document.elementFromPoint?.(x, y)?.closest("[data-pinboard]");
         if (isHeld && last && isOverPins) {
           cancel();
-          if (last.kind === "move" && !last.isPinned) now.current.onPin(last.appointment);
+          if (last.kind === "move" && !last.isPinned && !("blockout" in last.what)) now.current.onPin(last.what);
         } else if (isHeld && last?.day === "")
           // It never came over the book.
           cancel();

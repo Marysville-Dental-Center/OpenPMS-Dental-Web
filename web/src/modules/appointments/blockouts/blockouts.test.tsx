@@ -167,3 +167,40 @@ test("without the mouse: every blockout of the day, and a day copied to another"
   });
   await settle();
 });
+
+test("dragged to another time and operatory, longer by its edge, and back", async () => {
+  await start("2027-06-08");
+  for (const column of document.querySelectorAll<HTMLElement>("[data-operatory]")) {
+    const left = (Number(column.dataset.operatory) - 1) * 100;
+    column.getBoundingClientRect = () =>
+      ({ top: 0, bottom: 1440, height: 1440, left, right: left + 100, width: 100 }) as DOMRect;
+  }
+  const emergency = () => {
+    const one = [...document.querySelectorAll<HTMLElement>("[data-blockout]")].find((each) =>
+      each.textContent?.includes("Emergencies"),
+    ) as HTMLElement;
+    one.getBoundingClientRect = () => ({ top: 840, bottom: 900, height: 60, left: 500, width: 100 }) as DOMRect;
+    return one;
+  };
+  const drag = (target: Element, [fromX, fromY]: [number, number], [toX, toY]: [number, number]) => {
+    const how = { pointerType: "mouse", button: 0, buttons: 1, pointerId: 1 };
+    fireEvent.pointerDown(target, { ...how, clientX: fromX, clientY: fromY });
+    fireEvent.pointerMove(target, { ...how, clientX: toX, clientY: toY });
+    fireEvent.pointerUp(target, { ...how, buttons: 0, clientX: toX, clientY: toY });
+  };
+  drag(emergency(), [550, 850], [450, 970]);
+  await screen.findByText("Emergencies: 4:00 PM, Hygiene 2");
+  expect(practice.saves("/Move")[0]?.body).toEqual({
+    Kind: "Move",
+    SchedDate: "2027-06-08",
+    StartTime: "16:00:00",
+    OperatoryNumFrom: 6,
+    OperatoryNumTo: 5,
+    Answers: {},
+  });
+  await settle();
+  drag(emergency().querySelector("[data-edge]") as Element, [450, 1019], [450, 1050]);
+  await screen.findByText("Emergencies: until 5:30 PM");
+  expect(practice.saves("/Move")[1]?.body).toEqual({ Kind: "Resize", StopTime: "17:30:00", Answers: {} });
+  await settle();
+});

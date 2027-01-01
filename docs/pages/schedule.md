@@ -194,8 +194,8 @@ date. For a family, whoever is left out is named with the reason: restricted, re
 | Edit Blockout Types | Leads to the setup; `DefEdit` | `ControlAppt:412–514` |
 
 **Built:** the old menu at a right click on any time without an appointment, in the old order; each entry says why it can't be used. A click on a blockout opens it beside the book. Under **…**,
-**Blockouts** has the same without the mouse, with every blockout of the day. What was copied stays as long as the window is open. **Not yet:** dragging a blockout or its lower edge
-(`moveBlockout`).
+**Blockouts** has the same without the mouse, with every blockout of the day. What was copied stays as long as the window is open. Dragging one, or its
+lower edge, moves it or makes it longer; **Undo** takes it back where the API had nothing to ask.
 
 ## Rights
 

@@ -86,9 +86,9 @@ export function startWithin(minutes: number, length: number, step: number): numb
   return Math.max(0, Math.min(Math.round(minutes / step) * step, last));
 }
 
-/** At least one step, at most what the program allows, and never into the next day. */
-export const lengthWithin = (length: number, start: number, step: number): number =>
-  Math.max(step, Math.min(length, longest, wholeDay - step - start));
+/** At least one step, at most what the program allows an appointment, and never into the next day. */
+export const lengthWithin = (length: number, start: number, step: number, most = longest): number =>
+  Math.max(step, Math.min(length, most, wholeDay - step - start));
 
 /** "2027-01-12T09:20:00-08:00": another time of the same day, which has the same distance from Greenwich. */
 export function atTime(time: string, minutes: number): string {
