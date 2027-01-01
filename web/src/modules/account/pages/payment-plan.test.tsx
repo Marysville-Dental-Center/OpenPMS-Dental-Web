@@ -38,6 +38,8 @@ const session = {
 };
 let granted: string[];
 let prefs: Record<string, string>;
+/** Rows of GroupPermissions. */
+let denies: object[];
 let window: PlanWindow;
 let isGone: boolean;
 let sent: { name: string; body: Record<string, unknown> | undefined; etag: string | null; key: string | null }[];
@@ -54,10 +56,13 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   const path = url.pathname.replace("/api/v1", "");
   if (path === "/app/session") return say(200, session);
   if (path === "/auth/me")
-    return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
+    return say(200, {
+      User: { UserNum: 1, UserGroupNums: [5] },
+      Permissions: granted.map((PermType) => ({ PermType })),
+    });
   if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   if (path === "/referencedata") {
-    const rows = rowsOf({ prefs }) as Record<string, unknown[]>;
+    const rows = { ...rowsOf({ prefs }), GroupPermissions: denies } as unknown as Record<string, unknown[]>;
     return say(200, {
       Items: (url.searchParams.get("Lists") ?? "")
         .split(",")
@@ -102,6 +107,7 @@ class Stream extends EventTarget {
 beforeEach(() => {
   granted = ["AccountModule", "PayPlanEdit"];
   prefs = {};
+  denies = [];
   window = freshPlan();
   isGone = false;
   sent = [];
@@ -620,6 +626,65 @@ test("Tx Credits: what the plan is for can be changed, added and deleted, and is
     ...{ Interest: 0, Note: "EX001: Made-up filling", ProcNum: 11 },
   });
   expect(body).not.toHaveProperty("IsNewSchedule");
+});
+
+test("a credit in a closed month stays, and none gets a day there", async () => {
+  prefs = { SecurityLockDate: "2026-12-15" };
+  window = oldPlan();
+  open();
+  await screen.findByRole("table", { name: "Tx Credits" });
+  press(/^More: 300\.00/);
+  for (const name of [/^Edit Credit/, /^Delete Credit/])
+    expect((await screen.findByRole("menuitem", { name })).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+  prefs = { SecurityLockDate: "2026-12-15", RigorousAccounting: "1" };
+  cleanup();
+  open();
+  await screen.findByRole("table", { name: "Tx Credits" });
+  press("Add Unattached");
+  const panel = within(await screen.findByRole("complementary", { name: "Tx Credit" }));
+  const set = (label: string, value: string) => {
+    fireEvent.change(panel.getByLabelText(label), { target: { value } });
+    fireEvent.blur(panel.getByLabelText(label));
+  };
+  set("Amount", "20");
+  set("Date", "12/15/2026");
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await panel.findByText("Locked by Administrator: the days until 12/15/2026 are closed.");
+  set("Date", "12/16/2026");
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Tx Credit" })).toBeNull());
+});
+
+test("an old plan with an amount of no procedure: Save is held where accounting is enforced, Close Plan isn't", async () => {
+  const old = oldPlan();
+  const free = old.Charges.map((one) => (one.ChargeType === "Credit" ? { ...one, ProcNum: null } : one));
+  window = { ...old, Charges: free, PayPlan: old.PayPlan && { ...old.PayPlan, CompletedAmt: 500 } };
+  open();
+  await schedule();
+  // As it is stored, until the credits change.
+  expect((screen.getByLabelText("Tx Completed Amt") as HTMLInputElement).value).toBe("500.00");
+  type("Note", "Made up");
+  save();
+  await screen.findByText("All treatment credits (excluding adjustments) must have a procedure.");
+  expect(sent).toEqual([]);
+  type("Note", "");
+  press("Close Plan");
+  await answer("Close Plan");
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ Close: true }));
+});
+
+test("who may not use the type of payment plans' adjustments is told before, and not by a refused plan", async () => {
+  granted = [...granted, "AdjustmentCreate"];
+  prefs = { PayPlanAdjType: "31" };
+  denies = [{ GroupPermNum: 1, UserGroupNum: 5, PermType: "AdjustmentTypeDeny", FKey: 31 }];
+  window = oldPlan();
+  open();
+  await schedule();
+  await choose("More actions", "Negative Adjustment");
+  const panel = within(await screen.findByRole("complementary", { name: "Negative Pay Plan Adjustment" }));
+  expect(panel.getByText(/^You may not use the adjustment type/)).toBeTruthy();
+  expect((panel.getByLabelText("Also make line item in Account Module") as HTMLInputElement).disabled).toBe(true);
 });
 
 test("Close Plan of an insurance plan asks, and closes with the same charges", async () => {

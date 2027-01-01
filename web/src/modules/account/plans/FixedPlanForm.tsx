@@ -27,12 +27,13 @@ import { MoneyField } from "../../../ui/MoneyField";
 import { type Cents, showMoney } from "../../../ui/money";
 import { PickField } from "../../../ui/PickField";
 import accountStyles from "../Account.module.css";
+import { isDenied } from "../adjustment/rules";
 import { wordsOf } from "../claims/FinalizePayment";
 import { planRows } from "../claims/other-plan";
 import type { Lists } from "../lists";
 import styles from "../payments/Payment.module.css";
 import { cents, currency, date, nameLF } from "../words";
-import { completedTx, creditsFault, freeCredit, isOfOther, totalTx, workRows } from "./credits";
+import { completedTx, creditsFault, freeCredit, isOfOther, lockedUntil, totalTx, workRows } from "./credits";
 import { DraftCharge } from "./DraftCharge";
 import {
   costOf,
@@ -101,7 +102,7 @@ export function FixedPlanForm({
   const ask = useAsk();
   const tell = useTell();
   const panel = useSidePanel();
-  const { missing } = useRights();
+  const { missing, may, isKnown } = useRights();
   const saves = usePlanSaves();
 
   const [first] = useState(() => fixedOf(begun, { today, total: owed }));
@@ -121,6 +122,8 @@ export function FixedPlanForm({
     if (end?.address) router.history.replace(end.address);
   }, [end, router]);
 
+  const beside = useLists("SheetDefs", "GroupPermissions").lists;
+  const me = useApi("getAuthMe", {}).data?.data.User;
   /** What is left of the patient's procedures, for the credits of a patient plan. */
   const work = useApi(
     "getAccountCharges",
@@ -220,15 +223,25 @@ export function FixedPlanForm({
       { name: "recalculate", keepsPage: true },
     );
   };
+  /** Why an adjustment can't go to the account: the right, or the type that is set for payment plans. The API refuses the whole plan otherwise. */
+  const noAdjustment = (type: number): Blocked => {
+    const create = missing("AdjustmentCreate", { day: today });
+    if (isOff(create)) return create;
+    if (!beside) return { why: "One moment: who may use the adjustment type is being read." };
+    return isDenied(type, me?.UserGroupNums ?? [], beside.GroupPermissions)
+      ? { why: `You may not use the adjustment type "${lists.defName(type)}", which is set for payment plans.` }
+      : {};
+  };
   const adjust = () => {
-    if (!Number(lists.text("PayPlanAdjType")))
+    const type = Number(lists.text("PayPlanAdjType"));
+    if (!type)
       return say(
         "Adjustments cannot be created for payment plans until a default adjustment type has been selected in account preferences.",
       );
     void panel.open(
       <AdjustPanel
         balance={balanceOf(mine.charges, paid, today)}
-        account={missing("AdjustmentCreate", { day: today })}
+        account={noAdjustment(type)}
         onDone={(amount, isInAccount) =>
           redo((now) => {
             const next = laidOut(now, adjusted(now.charges, amount, today), now.made);
@@ -311,7 +324,7 @@ export function FixedPlanForm({
       const fault =
         wrong.size > 0
           ? "Please fix data entry errors first."
-          : (fixedFault(mine, how) ?? (isInsurance ? undefined : creditsFault(mine.credits, lists)));
+          : (fixedFault(mine, how) ?? (isInsurance || more.Close ? undefined : creditsFault(mine.credits, lists)));
       if (fault) return say(fault);
       if (mine.credits !== first.credits) {
         const rows = workRows(begun, work.data?.data.Charges ?? [], mine.credits, lists);
@@ -376,7 +389,7 @@ export function FixedPlanForm({
           ...plans,
         ]
       : plans;
-  const papers = (useLists("SheetDefs").lists?.SheetDefs ?? [])
+  const papers = (beside?.SheetDefs ?? [])
     .filter((one) => one.SheetType === "PaymentPlan")
     .toSorted((one, other) => one.Description.localeCompare(other.Description) || one.SheetDefNum - other.SheetDefNum);
   const providers = lists.all("Providers").filter((one) => !one.IsHidden || one.ProvNum === mine.ProvNum);
@@ -549,7 +562,7 @@ export function FixedPlanForm({
               />
               <MoneyField
                 label="Tx Completed Amt"
-                value={isInsurance ? mine.completed : completedTx(mine.credits)}
+                value={isInsurance || mine.credits === first.credits ? mine.completed : completedTx(mine.credits)}
                 readOnly={isHeld || !isInsurance}
                 onChange={take("completed", (completed) => change({ completed }))}
               />
@@ -734,6 +747,7 @@ export function FixedPlanForm({
             credits={mine.credits}
             lists={lists}
             today={today}
+            locked={lockedUntil(lists, today, isKnown && may("SecurityAdmin"))}
             blocked={noChange}
             onChange={(act) => redo((now) => ({ ...now, credits: act(now.credits) }))}
           />

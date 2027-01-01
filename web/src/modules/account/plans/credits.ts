@@ -3,7 +3,7 @@
 // plan. What is left of a procedure is the API's; here only the credits on the screen are taken off.
 import type { Schemas } from "../../../api/types";
 import { toothShown } from "../../../app/teeth";
-import type { Day } from "../../../ui/dates";
+import { addDays, type Day } from "../../../ui/dates";
 import type { Cents } from "../../../ui/money";
 import type { Lists } from "../lists";
 import { isEnforced } from "../payments/splits";
@@ -165,10 +165,31 @@ export function creditFault({ amount, ProcNum }: Pick<Credit, "amount" | "ProcNu
   if (amount === 0) return "Please enter a valid amount.";
   return isEnforced(lists) && ProcNum === 0 && amount > 0 ? noProcedure : undefined;
 }
-/** Of all, before the plan is saved. */
+/** Of all, before the plan is saved; not when it is closed, and not where they come to nothing. */
 export const creditsFault = (credits: readonly Credit[], lists: Lists): string | undefined =>
-  isEnforced(lists) && credits.some((one) => one.ProcNum === 0 && one.amount >= 0) ? noProcedure : undefined;
+  isEnforced(lists) && sum(credits) !== 0 && credits.some((one) => one.ProcNum === 0 && one.amount >= 0)
+    ? noProcedure
+    : undefined;
 
 /** All of a plan's credits go to its provider: work of another one is asked about. */
 export const isOfOther = (rows: readonly WorkRow[], ProvNum: number): boolean =>
   rows.some((one) => one.credits.length > 0 && one.ProvNum !== 0 && one.ProvNum !== ProvNum);
+
+/**
+ * The last day that the practice's lock closes for payment plans, or null. The API holds a save by the day of the plan; by the day of a single credit it
+ * is held here.
+ */
+export function lockedUntil(lists: Lists, today: Day, isAdmin: boolean): Day | null {
+  const pref = (name: string) => lists.find("Prefs", "PrefName", name)?.ValueString;
+  const isYes = (value: string | undefined) => /^(1|true)$/i.test((value ?? "").trim());
+  const plans = pref("PayPlansIncludeInGlobalLock");
+  if ((plans !== undefined && !isYes(plans)) || (isAdmin && !isYes(pref("SecurityLockIncludesAdmin")))) return null;
+  const typed = pref("SecurityLockDate")?.trim().slice(0, 10) ?? "";
+  const byDate = /^\d{4}-\d\d-\d\d$/.test(typed) && typed > "0001-01-01" ? typed : "";
+  const days = Number(pref("SecurityLockDays")?.trim() || 0);
+  const byDays = days > 0 ? addDays(today, -days) : "";
+  return (byDate > byDays ? byDate : byDays) || null;
+}
+/** Work that isn't done has no day, and is never locked. */
+export const lockedText = (day: Day | null, until: Day | null): string | undefined =>
+  day && until && day <= until ? `Locked by Administrator: the days until ${date(until)} are closed.` : undefined;

@@ -14,6 +14,8 @@ import {
   creditsOf,
   freeCredit,
   isOfOther,
+  lockedText,
+  lockedUntil,
   totalTx,
   workRows,
 } from "./credits";
@@ -106,6 +108,31 @@ test("where accounting is enforced, a credit has a procedure, but for an adjustm
   expect(creditFault({ ...free, amount: 0 }, lax)).toBe("Please enter a valid amount.");
   expect(creditsFault([credit(1, 11, 100), free], enforced)).toMatch(/must have a procedure/);
   expect(creditsFault([credit(1, 11, 100), { ...free, amount: -500 }], enforced)).toBeUndefined();
+});
+
+test("a plan is closed also with a credit of no procedure that comes to nothing", () => {
+  const free = { ...freeCredit([], today), amount: 500 };
+  expect(creditsFault([free, { ...free, num: -2, amount: -500 }], enforced)).toBeUndefined();
+});
+
+test("the lock of the practice, by the day of a credit", () => {
+  const until = (prefs: Record<string, string>, isAdmin = false) => lockedUntil(listsOf({ prefs }), today, isAdmin);
+  const SecurityLockDate = "2026-12-31";
+  expect(until({})).toBeNull();
+  expect(until({ SecurityLockDate: "0001-01-01", SecurityLockDays: "0" })).toBeNull();
+  expect(until({ SecurityLockDate })).toBe("2026-12-31");
+  expect(until({ SecurityLockDays: "5" })).toBe("2027-01-10");
+  // The later of both counts.
+  expect(until({ SecurityLockDate, SecurityLockDays: "5" })).toBe("2027-01-10");
+  expect(until({ SecurityLockDate, SecurityLockDays: "30" })).toBe("2026-12-31");
+  expect(until({ SecurityLockDate }, true)).toBeNull();
+  expect(until({ SecurityLockDate, SecurityLockIncludesAdmin: "1" }, true)).toBe("2026-12-31");
+  // Without the preference plans are locked too.
+  expect(until({ SecurityLockDate, PayPlansIncludeInGlobalLock: "1" })).toBe("2026-12-31");
+  expect(until({ SecurityLockDate, PayPlansIncludeInGlobalLock: "0" })).toBeNull();
+  expect(lockedText("2026-12-31", "2026-12-31")).toBe("Locked by Administrator: the days until 12/31/2026 are closed.");
+  expect(lockedText("2027-01-01", "2026-12-31")).toBeUndefined();
+  expect(lockedText(null, "2026-12-31")).toBeUndefined();
 });
 
 test("work of another provider than the plan's", () => {

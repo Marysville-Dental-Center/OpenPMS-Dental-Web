@@ -4,17 +4,19 @@ import { useState } from "react";
 import { useUnsaved } from "../../../app/panel";
 import { Bar } from "../../../ui/Bar";
 import { DateField } from "../../../ui/DateField";
+import type { Day } from "../../../ui/dates";
 import { Fields, NoteField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
 import { Panel } from "../../../ui/Panel";
 import type { Lists } from "../lists";
-import { type Credit, creditFault } from "./credits";
+import { type Credit, creditFault, lockedText } from "./credits";
 
 export function CreditPanel({
   credit,
   about,
   isPlanned,
   lists,
+  locked,
   onDone,
   onClose,
 }: {
@@ -24,6 +26,8 @@ export function CreditPanel({
   /** Of work that isn't done yet: it gets its day when it is. */
   isPlanned: boolean;
   lists: Lists;
+  /** The last day that is closed (`lockedUntil`). */
+  locked: Day | null;
   onDone: (credit: Credit) => void;
   onClose: () => void;
 }) {
@@ -37,7 +41,10 @@ export function CreditPanel({
     setMine((now) => ({ ...now, ...change }));
   };
   const done = async () => {
-    const fault = wrong.amount || wrong.day ? "Please fix data entry errors first." : creditFault(mine, lists);
+    const fault =
+      wrong.amount || wrong.day
+        ? "Please fix data entry errors first."
+        : (lockedText(mine.day, locked) ?? creditFault(mine, lists));
     if (!fault && !isPlanned && !mine.day) setTrouble("Please enter a valid date.");
     else if (fault) setTrouble(fault);
     else {

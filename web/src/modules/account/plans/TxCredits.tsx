@@ -16,7 +16,16 @@ import type { Lists } from "../lists";
 import styles from "../payments/Payment.module.css";
 import { date } from "../words";
 import { CreditPanel } from "./CreditPanel";
-import { type Credit, creditFor, creditsForAll, freeCredit, totalTx, type WorkRow, workRows } from "./credits";
+import {
+  type Credit,
+  creditFor,
+  creditsForAll,
+  freeCredit,
+  lockedText,
+  totalTx,
+  type WorkRow,
+  workRows,
+} from "./credits";
 import type { PlanWindow } from "./usePlanWindow";
 
 const withoutRest = ({ left: _, ...credit }: WorkRow["credits"][number]): Credit => credit;
@@ -28,6 +37,7 @@ export function TxCredits({
   credits,
   lists,
   today,
+  locked,
   blocked,
   onChange,
 }: {
@@ -37,6 +47,8 @@ export function TxCredits({
   credits: readonly Credit[];
   lists: Lists;
   today: Day;
+  /** The last day that is closed (`lockedUntil`). */
+  locked: Day | null;
   blocked: Blocked;
   onChange: (act: (credits: readonly Credit[]) => readonly Credit[]) => void;
 }) {
@@ -60,6 +72,7 @@ export function TxCredits({
         about={about}
         isPlanned={isPlanned}
         lists={lists}
+        locked={locked}
         onDone={(next) =>
           onChange((now) =>
             now.some((one) => one.num === next.num)
@@ -72,6 +85,8 @@ export function TxCredits({
       { name: `credit ${credit.num}`, keepsPage: true },
     );
   const addAll = () => {
+    const closed = ticked.some((one) => !one.isPlanned) ? lockedText(today, locked) : undefined;
+    if (closed) return tell({ kind: "danger", text: closed });
     const { credits: next, skipped } = creditsForAll(ticked, credits, today);
     onChange(() => next);
     setChosen(new Set());
@@ -127,6 +142,8 @@ export function TxCredits({
   );
   const line = (row: WorkRow, credit: WorkRow["credits"][number]) => {
     const name = `${showMoney(credit.amount)} ${row.text || "Unattached"}`;
+    const closed = lockedText(credit.day, locked);
+    const held = isOff ? blocked : closed ? { why: closed } : {};
     return (
       <tr key={credit.num}>
         <td />
@@ -146,13 +163,13 @@ export function TxCredits({
               {
                 text: "Edit Credit",
                 onSelect: () => open(withoutRest(credit), row.text || "Unattached", row.isPlanned),
-                ...(isOff && blocked),
+                ...held,
               },
               {
                 text: "Delete Credit",
                 isDanger: true,
                 onSelect: () => onChange((now) => now.filter((one) => one.num !== credit.num)),
-                ...(isOff && blocked),
+                ...held,
               },
             ]}
           >
