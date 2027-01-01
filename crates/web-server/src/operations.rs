@@ -2,7 +2,7 @@
 //! The operations of the API that the page may use. The list is made by `tools/api_types.py`.
 
 use axum::http::Method;
-use std::time::Duration;
+use std::{env, fs, path::PathBuf, time::Duration};
 
 pub struct Operations(Vec<Operation>);
 
@@ -21,8 +21,18 @@ pub struct Operation {
 }
 
 impl Operations {
+    /// What was built in. Only on a trial it can come from a file, `OPENPMS_WEB_OPERATIONS`: a page with new operations can then be tried without building the program again.
     pub fn listed() -> Self {
-        Self::read(include_str!("../operations.tsv"))
+        Self::of(env::var_os("OPENPMS_WEB_OPERATIONS").filter(|file| !file.is_empty()).map(PathBuf::from))
+    }
+
+    fn of(file: Option<PathBuf>) -> Self {
+        let built_in = include_str!("../operations.tsv");
+        // In a program for a practice nothing beside it says what the page may ask.
+        let Some(file) = file.filter(|_| cfg!(feature = "trial")) else { return Self::read(built_in) };
+        let text = fs::read_to_string(&file).unwrap_or_else(|why| panic!("OPENPMS_WEB_OPERATIONS, {}: {why}", file.display()));
+        // Read once, and there for as long as the program runs.
+        Self::read(text.leak())
     }
 
     fn read(text: &'static str) -> Self {
@@ -89,6 +99,18 @@ mod tests {
         assert_eq!(takes("/patients/Merge"), Some((None, Some(600))));
         assert_eq!(takes("/claims/7/Settle"), Some((Some("ComputerName"), Some(100))));
         assert_eq!(takes("/claims/7/EditLock"), Some((Some("ComputerName"), None)));
+    }
+
+    #[test]
+    fn only_on_a_trial_the_list_comes_from_a_file() {
+        let file = env::temp_dir().join(format!("operations-{}.tsv", crate::sessions::random::<8>()));
+        fs::write(&file, "GET\t/nothing/like/it\tgetNothing\tread\n").expect("written");
+        let operations = Operations::of(Some(file.clone()));
+        fs::remove_file(&file).expect("gone");
+        let finds = |path| operations.find(&Method::GET, path).is_some();
+        let is_trial = cfg!(feature = "trial");
+        assert_eq!((finds("/nothing/like/it"), finds("/auth/me")), (is_trial, !is_trial));
+        assert!(Operations::of(None).find(&Method::GET, "/auth/me").is_some());
     }
 
     #[test]
