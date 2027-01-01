@@ -9,7 +9,7 @@ import { CheckField, ChoiceField, TextField } from "../../ui/Field";
 import { Panel, Section } from "../../ui/Panel";
 import styles from "./ChoicesPanel.module.css";
 import { ConditionsEditor } from "./ConditionsEditor";
-import { type Choices, type Definition, has, type Option } from "./choices";
+import { type Choices, counts, type Definition, has, type Option } from "./choices";
 import { type Condition, type Draft, draftOf, isOffered, readDraft } from "./conditions";
 import type { Named, Names } from "./names";
 import { PeriodRow } from "./PeriodRow";
@@ -84,9 +84,10 @@ export function ChoicesPanel({
       Kind !== "Conditions" &&
       Kind !== "Numbers" &&
       (hasClinics || !ofClinics.has(Name)) &&
-      (hasMedical || Name !== "IncludeMedical"),
+      (hasMedical || Name !== "IncludeMedical") &&
+      counts(definition, choices, Name),
   );
-  const isRange = has(definition, "DateFrom");
+  const isRange = has(definition, "DateFrom") && counts(definition, choices, "DateFrom");
   return (
     <Panel
       title="Choices"
@@ -139,7 +140,7 @@ export function ChoicesPanel({
             onChange={(value) => change({ options: { ...choices.options, [option.Name]: value } })}
           />
         ))}
-        {has(definition, "ProvNums") && (
+        {has(definition, "ProvNums") && counts(definition, choices, "ProvNums") && (
           <Several
             title="Providers"
             all="All (includes hidden)"

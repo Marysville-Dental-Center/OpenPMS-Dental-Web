@@ -482,11 +482,3 @@ export function changesIn({ value }: Built, typed: Typed): JsonObject {
   const names = new Set(Object.keys(typed).map((key) => key.split(".", 1)[0] ?? ""));
   return Object.fromEntries([...names].filter((name) => name in value).map((name) => [name, value[name]]));
 }
-
-/** A row in a few words: its first three values. */
-export const rowWords = (row: JsonObject): string =>
-  Object.entries(row)
-    .filter(([, one]) => one !== null && one !== "" && typeof one !== "object")
-    .slice(0, 3)
-    .map(([name, one]) => `${inWords(name)}: ${typeof one === "string" ? inWords(one) : one}`)
-    .join(", ");

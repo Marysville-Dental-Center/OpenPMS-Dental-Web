@@ -129,6 +129,19 @@ const isEmptyText = (value: unknown): boolean => typeof value === "string" && va
 /** These have no days of their own, and can't do without. */
 const withoutDefault = new Set(["ProductionIncome", "ProviderPayroll"]);
 
+/** Of Unearned Income each view has questions of its own. With another one the API refuses the report, as it would look right and be wrong. */
+const ofViews: Readonly<Record<string, readonly string[]>> = {
+  Accounts: ["ClinicNums"],
+  Allocation: ["ClinicNums", "ProvNums", "UnearnedTypes", "ExcludeNetZeroFamilies", "ShowProvider"],
+  Net: ["ClinicNums", "ProvNums", "UnearnedTypes", "ExcludeNetZeroPatients"],
+  LineItems: ["DateFrom", "ClinicNums", "ShowProvider"],
+};
+/** Whether a question of the report says anything with what is chosen. */
+export function counts({ Report }: Pick<Definition, "Report">, { options }: Choices, name: string): boolean {
+  if (Report !== "UnearnedIncome" || name === "View") return true;
+  return ofViews[String(options.View ?? "Accounts")]?.includes(name) ?? true;
+}
+
 /**
  * What is asked of the API. The days of an entry of the menu, and what it has chosen, go before all else. `usual`: the days for a report
  * that has none of its own.
@@ -141,17 +154,21 @@ export function requestOf(
   usual: Range = { from: today, to: today },
 ): RunRequest {
   const { range, old, asOf, clinics, provs, text, options }: Choices = opening.isFixed ? { options: {} } : choices;
-  const days = opening.days?.(today) ?? range ?? (withoutDefault.has(definition.Report) ? usual : undefined);
+  const says = (name: string) => counts(definition, choices, name);
+  const days =
+    opening.days?.(today) ??
+    (says("DateFrom") ? range : undefined) ??
+    (withoutDefault.has(definition.Report) ? usual : undefined);
   const chosen = Object.fromEntries(
     Object.entries(withNames(definition, { ...opening.options, ...options })).filter(
-      ([, value]) => value !== undefined && value !== null && !isEmptyText(value),
+      ([name, value]) => value !== undefined && value !== null && !isEmptyText(value) && says(name),
     ),
   );
   return {
     ...(old ? daysOf(old, today) : days && { DateFrom: days.from, DateTo: days.to }),
     ...(asOf && { AsOf: asOf }),
     ...(clinics?.length && { ClinicNums: [...clinics] }),
-    ...(provs?.length && { ProvNums: [...provs] }),
+    ...(provs?.length && says("ProvNums") && { ProvNums: [...provs] }),
     ...(text?.trim() && { Text: text.trim() }),
     ...(Object.keys(chosen).length > 0 && { Options: chosen }),
   };
@@ -168,16 +185,4 @@ function withNames({ Report }: Definition, options: Choices["options"]): Choices
   const more = (all: unknown) =>
     Array.isArray(all) ? [...new Set([...all, ...all.flatMap((one) => nameFields[one] ?? [])])] : all;
   return { ...options, Fields: more(options.Fields), ReferralFields: more(options.ReferralFields) };
-}
-
-/** What somebody must enter before the report can be asked for, in words; nothing when it can. */
-export function missingFor({ Report }: Definition, choices: Choices): string | undefined {
-  if (Report === "PatientNotes" && !choices.text?.trim()) return "Enter the words to look for in the patients' notes.";
-  if (Report === "RawPopulationData" && !(choices.options.BrokenAdjTypes as unknown[] | undefined)?.length)
-    return "Choose the adjustment types for broken appointments.";
-  const has = (name: string) => ((choices.options[name] as unknown[] | undefined)?.length ?? 0) > 0;
-  if ((Report === "PatientsRaw" || Report === "ReferralsRaw") && !has("Fields") && !has("ReferralFields"))
-    return "Choose at least one column.";
-  if (Report === "EhrPatientList" && !has("Where")) return "Set at least one condition.";
-  return undefined;
 }

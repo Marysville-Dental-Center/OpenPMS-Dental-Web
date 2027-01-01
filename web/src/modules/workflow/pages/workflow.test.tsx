@@ -191,7 +191,7 @@ test("without Workflow Setup the settings can be read, and nothing else is asked
   await screen.findByText(/Workflow Setup/);
   expect(asked.filter(({ name }) => name.includes("/workflow"))).toEqual([]);
   act(() => screen.getByRole("link", { name: "Settings" }).click());
-  expect(await screen.findByText(/Saturday/)).toBeTruthy();
+  expect(await screen.findByText(/Day: Saturday, From: 6:00 PM, Until: 9:00 AM/)).toBeTruthy();
   const card = screen.getByRole("region", { name: "Quiet hours" });
   expect(within(card).queryByRole("button", { name: "Save" })).toBeNull();
 });

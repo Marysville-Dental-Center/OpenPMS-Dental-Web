@@ -39,6 +39,10 @@ written by the API when the report runs.
   out; when that can't be entered, nothing is printed. When the web server draws lists on paper, it takes this over ([design.md](../design.md#10-printing-and-pdf)).
 - **Export** gives the rows as they are shown, all of them. What a spreadsheet would take for a formula gets an apostrophe before it, as in the Windows app.
 
+- **What is missing is said first**, with the way to Choices, and nothing is asked for until it is there: the words for Patient Notes, the carrier for Capitation Utilization, the fee schedule for
+  Procedure Codes, the adjustment types where broken appointments are counted by them, columns or conditions of a list of one's own. So are choices that don't go together, and days that a report doesn't
+  take (`missing.ts`).
+
 ## Outstanding Insurance Claims
 
 `/reports/outstanding-insurance-claims` (`FormRpOutstandingIns`, `FormClaimCustomTrackingUpdate`, `RpOutstandingIns`). The list, its print and its files are those of every report; what one does in it is

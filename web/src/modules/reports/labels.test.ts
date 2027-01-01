@@ -11,6 +11,7 @@ import {
   papersOf,
   readMonthDay,
   sheetsOf,
+  shortLinesOf,
 } from "./labels";
 
 const label = (more: Partial<Label> = {}): Label => ({
@@ -30,6 +31,7 @@ test("the lines of a label, without what is empty", () => {
     "66 Sample Street",
     "Apt. 4",
   ]);
+  expect(shortLinesOf(label({ address2: "Apt. 4" }))[1]).toBe("66 Sample Street, Apt. 4");
   const person = { LName: "Demo", FName: "Jon", MiddleI: "", Address: "", Address2: "", City: "", State: "", Zip: "" };
   expect(ofPerson(person).name).toBe("Jon Demo");
 });

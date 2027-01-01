@@ -20,7 +20,6 @@ import {
   type JsonObject,
   keyOf,
   nowIn,
-  rowWords,
   type Typed,
 } from "./form";
 import { saysSomething } from "./schemas";
@@ -117,22 +116,41 @@ const lines = (now: Json): string =>
 /** What it says, for one that can't be changed. */
 function useWords(): (field: Field, now: Json, records: Records) => string {
   const inPractice = useInPractice();
-  return ({ kind, reference, choices }, now, records) => {
+  const words = (field: Field, now: Json, records: Records): string => {
+    const { kind, reference, choices, itemSchema } = field;
     if (now === null || now === "") return "";
     if (kind === "yesNo") return now === true ? "Yes" : "No";
     if (kind === "reference" && reference)
       return records[reference].find(({ value }) => value === now)?.text ?? `#${String(now)}`;
     if (kind === "choice") return choices.find(({ value }) => value === now)?.text ?? String(now);
+    if (kind === "time") return clock(now) ?? String(now);
     if (kind === "date") return shortDate(String(now));
     if (kind === "moment") {
       const { day, minutes } = inPractice(String(now));
       return `${shortDate(day)} ${timeText(minutes)}`;
     }
-    if (kind === "rows" && Array.isArray(now)) return now.map((row) => rowWords(row as JsonObject)).join("\n");
+    if (kind === "rows" && Array.isArray(now))
+      return now.map((row) => wordsOfRow(itemSchema, row as JsonObject, records, words)).join("\n");
     if (Array.isArray(now) && now.every((one) => typeof one !== "object")) return now.map(String).join(", ");
     return typeof now === "object" ? JSON.stringify(now).slice(0, 2000) : String(now);
   };
+  return words;
 }
+
+/** A row in its first three values, by the names and words that they have in its form. */
+const wordsOfRow = (
+  schema: JsonObject | undefined,
+  row: JsonObject,
+  records: Records,
+  words: (field: Field, now: Json, records: Records) => string,
+): string =>
+  fieldsOf(schema ?? {}, row)
+    .filter((field) => canChange(field))
+    .map((field) => ({ title: field.title, text: words(field, field.value, records) }))
+    .filter(({ text }) => text !== "")
+    .slice(0, 3)
+    .map(({ title, text }) => `${title}: ${text}`)
+    .join(", ");
 
 function OneField({ field, now, records, fault, onChange }: FieldPart) {
   const words = useWords();
@@ -275,6 +293,7 @@ function Moment({ now, onChange, label, fault, hint }: Shared & { now: Json; onC
 /** Rows, each a form of its own: the steps of a sequence, the quiet hours. One is open at a time. */
 function Rows({ field, now, records, fault, onChange }: FieldPart) {
   const rows = (Array.isArray(now) ? now : []) as readonly JsonObject[];
+  const words = useWords();
   const [open, setOpen] = useState<number | null>(null);
   const change = (at: number, next: JsonObject | null) => {
     onChange(next ? (at === rows.length ? [...rows, next] : rows.with(at, next)) : rows.toSpliced(at, 1));
@@ -307,7 +326,7 @@ function Rows({ field, now, records, fault, onChange }: FieldPart) {
               one(at, row)
             ) : (
               <>
-                <span>{rowWords(row) || "(empty)"}</span>
+                <span>{wordsOfRow(field.itemSchema, row, records, words) || "(empty)"}</span>
                 <span className={styles.rowButtons}>
                   <Button kind="subtle" icon="edit" iconOnly onPress={() => setOpen(at)}>
                     {`Edit row ${at + 1}`}

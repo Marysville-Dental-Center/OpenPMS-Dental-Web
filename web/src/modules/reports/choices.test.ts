@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { type Definition, fromAddress, missingFor, requestOf, toAddress } from "./choices";
+import { type Definition, fromAddress, requestOf, toAddress } from "./choices";
 import { definitionList } from "./made-up/runs.mjs";
 import { type Opening, openings, takesPeriod } from "./opens";
 
@@ -81,8 +81,12 @@ test("an entry of the menu has its own days and view, and takes no other choice"
   expect(["today", "birthdays", "payments", undefined].map(takesPeriod)).toEqual([false, false, true, true]);
 });
 
-test("a report that needs a word says so first", () => {
-  expect(missingFor(of("PatientNotes"), { text: " ", options: {} })).toBeTruthy();
-  expect(missingFor(of("PatientNotes"), { text: "gate", options: {} })).toBeUndefined();
-  expect(missingFor(income, { options: {} })).toBeUndefined();
+test("with another view a question of Unearned Income isn't asked, since the API refuses it", () => {
+  const unearned: Definition = { Report: "UnearnedIncome", Fields: [], Options: [] };
+  const choices = { range: { from: "2026-12-01", to: "2026-12-31" }, provs: [7], options: { UnearnedTypes: [3] } };
+  const asked = (View?: string) =>
+    requestOf(unearned, opening("unearned-income"), { ...choices, options: { ...choices.options, View } }, today);
+  expect(asked()).toEqual({});
+  expect(asked("Net")).toEqual({ ProvNums: [7], Options: { View: "Net", UnearnedTypes: [3] } });
+  expect(asked("LineItems")).toEqual({ DateFrom: "2026-12-01", DateTo: "2026-12-31", Options: { View: "LineItems" } });
 });

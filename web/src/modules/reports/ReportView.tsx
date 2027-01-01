@@ -12,25 +12,17 @@ import { useRights } from "../../app/rights";
 import { Button } from "../../ui/Button";
 import { PageHead } from "../../ui/Card";
 import { DateField } from "../../ui/DateField";
-import { shortDate, timeText, useToday } from "../../ui/dates";
+import { addDays, shortDate, timeText, useToday } from "../../ui/dates";
 import { Grid } from "../../ui/grid/Grid";
 import { Mark } from "../../ui/Mark";
 import { MenuButton, type MenuEntries } from "../../ui/Menu";
 import { Segments } from "../../ui/Segments";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { ChoicesPanel } from "./ChoicesPanel";
-import {
-  type Choices,
-  type Definition,
-  fromAddress,
-  has,
-  isOnlyHere,
-  missingFor,
-  requestOf,
-  toAddress,
-} from "./choices";
+import { type Choices, counts, type Definition, fromAddress, has, isOnlyHere, requestOf, toAddress } from "./choices";
 import { type Condition, conditionWords } from "./conditions";
 import type { Sheet } from "./file";
+import { missingFor } from "./missing";
 import type { Names } from "./names";
 import type { Opening } from "./opens";
 import { printed, usePrint, useWrite } from "./output";
@@ -46,11 +38,20 @@ const keyOf = (line: Line) => line.key;
 const lookOf = (line: Line) => (isSum(line) ? { isBold: true, isLast: true } : undefined);
 
 /** The pay period that today is in, for the reports that go by it. */
-function payPeriod(names: Names, today: string): Range | undefined {
+function payPeriod(names: Names, today: string, isDetailed: boolean): Range | undefined {
   const found = names.lists.PayPeriods.find(
     ({ DateStart, DateStop }) => DateStart && DateStop && DateStart <= today && today <= DateStop,
   );
-  return found?.DateStart && found.DateStop ? { from: found.DateStart, to: found.DateStop } : undefined;
+  const period = found?.DateStart && found.DateStop ? { from: found.DateStart, to: found.DateStop } : undefined;
+  if (!isDetailed || isPrefOn(names.lists.Prefs, "ProviderPayrollAllowToday")) return period;
+  // Its days are those before today.
+  const before = addDays(today, -1);
+  const { from, to } = period ?? { from: before, to: before };
+  const upToThen = (day: string) => {
+    if (day < before) return day;
+    return before;
+  };
+  return { from: upToThen(from), to: upToThen(to) };
 }
 
 /** "01/05/2026 - ..." of what the run took. */
@@ -130,9 +131,16 @@ export function ReportView({
   const [typed, setTyped] = useState<Pick<Choices, "text" | "options">>({ options: {} });
   const chosen = fromAddress(definition, address);
   const choices: Choices = { ...chosen, text: typed.text, options: { ...chosen.options, ...typed.options } };
-  const usual = definition.Report === "ProviderPayroll" ? payPeriod(names, today) : undefined;
-  const missing = missingFor(definition, choices);
+  const isDetailed = choices.options.IsDetailed ?? opening.options?.IsDetailed;
+  const usual = definition.Report === "ProviderPayroll" ? payPeriod(names, today, isDetailed === true) : undefined;
   const body = requestOf(definition, opening, choices, today, usual);
+  const missing = missingFor(
+    definition,
+    { ...choices, options: { ...opening.options, ...choices.options } },
+    body,
+    names.lists.Prefs,
+    today,
+  );
   const running = useRun(definition.Report, missing ? null : body);
   const { run, words, error, again, stop } = running;
   const hasClinics = !isPrefOn(names.lists.Prefs, "EasyNoClinics");
@@ -244,6 +252,7 @@ export function ReportView({
           </div>
         ) : (
           has(definition, "DateFrom") &&
+          counts(definition, choices, "DateFrom") &&
           (opening.days ? (
             <strong>{days}</strong>
           ) : (

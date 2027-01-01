@@ -26,7 +26,7 @@ export const opened = [
       openJob,
       `(() => {
         [...document.querySelectorAll("[data-panel] button")].find((one) => one.textContent === "Preview")?.click();
-        return Boolean(document.querySelector("[data-panel] [role=grid]"));
+        return Boolean(document.querySelector("[data-panel] [role$=grid]"));
       })()`,
     ],
   },

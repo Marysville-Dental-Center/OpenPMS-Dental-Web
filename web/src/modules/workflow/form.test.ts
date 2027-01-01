@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { build, changesIn, durationIn, fieldsOf, inWords, type JsonObject, rowWords, timeIn } from "./form";
+import { build, changesIn, durationIn, fieldsOf, inWords, type JsonObject, timeIn } from "./form";
 
 const kinds = (schema: JsonObject, value: JsonObject = {}) =>
   Object.fromEntries(fieldsOf(schema, value).map(({ path, kind }) => [path.join("."), kind]));
@@ -131,5 +131,4 @@ test("durations, times and names", () => {
   expect(timeIn("5:30 pm")).toBe("17:30");
   expect(timeIn("")).toBeUndefined();
   expect(inWords("NoTextConsent")).toBe("No text consent");
-  expect(rowWords({ DayOfWeek: "Sunday", Start: "18:00", Nothing: null })).toBe("Day of week: Sunday, Start: 18:00");
 });

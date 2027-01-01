@@ -22,6 +22,10 @@ export function linesOf({ name, address, address2, city, state, zip }: Label): r
   return [name, address, address2, [city, place].filter(Boolean).join(", ")].map((line) => line.trim()).filter(Boolean);
 }
 
+/** On the screen the address is one line, so that the whole sheet is in view. */
+export const shortLinesOf = ({ address, address2, ...label }: Label): readonly string[] =>
+  linesOf({ ...label, address: [address, address2].filter((one) => one.trim()).join(", "), address2: "" });
+
 interface Person {
   LName: string;
   FName: string;

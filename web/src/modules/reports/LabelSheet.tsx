@@ -5,7 +5,7 @@ import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { Icon } from "../../ui/Icon";
 import styles from "./LaserLabels.module.css";
-import { type Label, linesOf, onSheet, sheetsOf } from "./labels";
+import { type Label, onSheet, sheetsOf, shortLinesOf } from "./labels";
 
 export function LabelSheet({
   labels,
@@ -57,7 +57,7 @@ export function LabelSheet({
         {Array.from({ length: onSheet }, (_, place) => {
           const label = shown[place];
           const isFree = now === 0 && place < start;
-          const [name, ...lines] = label ? linesOf(label) : [];
+          const [name, ...lines] = label ? shortLinesOf(label) : [];
           const words = (
             <>
               {isFree && <Icon name="close" />}
