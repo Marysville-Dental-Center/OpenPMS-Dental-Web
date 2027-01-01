@@ -6,6 +6,7 @@ import type { Operations, Schemas } from "../../../api/types";
 import { mayHaveGone, OpenSend, saysSo } from "../../../app/open";
 import type { Saved } from "../../../app/saving";
 import {
+  asStored,
   type Draft,
   fieldsOf,
   hasSameFiles,
@@ -14,7 +15,6 @@ import {
   type Message,
   meantAsDirect,
   type Source,
-  sourcesOf,
 } from "./message";
 
 type SendBody = Operations["sendEmailMessage"]["Body"];
@@ -148,28 +148,23 @@ export class Outbox {
     return { is: "failed", reason: message.FailReason ?? "", stored: await this.#afterFailure(message, draft) };
   }
 
-  /** The message that didn't go is stored now. It is written on, if it still is what one wrote, with the version that it has. */
+  /** The message that didn't go is stored now. It is written on, if nobody has sent it meanwhile, with the version that it has. */
   async #afterFailure({ EmailMessageNum }: Message, draft: Draft): Promise<Stored | null> {
     if (!EmailMessageNum) return null;
     try {
       const stored = await this.#wire.read(EmailMessageNum);
-      // An autograph with HTML has made another message of a plain one.
-      const isSameKind = (stored.message.HtmlType ?? "Regular") === draft.kind;
-      if (!isSameKind || !isUnsent(stored.message)) {
+      if (!isUnsent(stored.message)) {
         // What one wrote goes as a message of its own next time; the one that failed stays as it is.
         this.#stored = null;
         return null;
       }
-      this.#stored = { message: stored.message, etag: stored.etag, draft: this.#asStored(draft, stored) };
+      this.#stored = { message: stored.message, etag: stored.etag, draft: asStored(draft, stored) };
       return stored;
     } catch {
       // It can't be read now: what one wrote goes as a new message next time.
       return null;
     }
   }
-
-  /** The same, with its attachments as the API has named them. */
-  #asStored = (draft: Draft, { files }: Pick<Stored, "files">): Draft => ({ ...draft, files: sourcesOf(files) });
 
   async #keep(draft: Draft): Promise<Went> {
     const stored = this.#stored;
@@ -217,7 +212,7 @@ export class Outbox {
       (field) => (now.message[field] ?? (field === "HtmlType" ? "Regular" : "")) === mine[field],
     );
     if (!isMine) return { is: "taken", how: "changed" };
-    this.#stored = { message: now.message, etag: now.etag, draft: this.#asStored(draft, now) };
+    this.#stored = { message: now.message, etag: now.etag, draft: asStored(draft, now) };
     return null;
   }
 }

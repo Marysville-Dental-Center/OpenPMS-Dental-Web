@@ -66,3 +66,25 @@ export async function missingPicture(markup: string, has: (name: string) => Prom
   for (const name of picturesIn(markup)) if (!isOnWeb(name) && !(await has(name))) return name;
   return null;
 }
+
+const source = /<img\b(?:(?!<img\b)[\s\S])*?(?<![\w-])src\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
+const signs: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+
+/**
+ * What the pictures of a whole HTML text are: the names of those in the practice's folder, and the first that lies somewhere on a computer, where
+ * nobody else finds it. Those on the web stay as they are written.
+ */
+export function picturesOf(html: string): { names: string[]; elsewhere: string | null } {
+  const names = new Set<string>();
+  let elsewhere: string | null = null;
+  for (const [, double, single, bare] of html.matchAll(source)) {
+    const text = (double ?? single ?? bare ?? "")
+      .replace(/&(amp|lt|gt|quot|#39);/g, (_, name: string) => signs[name] ?? "")
+      .trim();
+    if (!text || /^(?!file:)[a-z][a-z0-9+.-]+:/i.test(text)) continue;
+    if (/^(?:file:|[a-z]:|[\\/])|(?:^|[\\/])\.\.?(?:[\\/]|$)/i.test(text))
+      elsewhere ??= text.split(/[\\/]/).at(-1) ?? text;
+    else names.add(text.replaceAll("\\", "/"));
+  }
+  return { names: [...names], elsewhere };
+}

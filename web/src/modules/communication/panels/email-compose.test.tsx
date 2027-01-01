@@ -791,12 +791,88 @@ test("a received message shows as text and nothing else; its answer begins with 
   expect(sentOnes()[0]?.body).toMatchObject({ MsgType: "Reply", ToAddress: "Ines Demo <ines@example.com>" });
 });
 
-test("a formatted draft is read only: it is never sent as anything else than it is", async () => {
-  row = { ...sent, SentOrReceived: "Neither", HtmlType: "Html", BodyText: "<b>Hello</b>" };
+test("a formatted draft opens as it was written, and goes out as HTML", async () => {
+  giveFrames();
+  row = { ...sent, SentOrReceived: "Neither", HtmlType: "Html", BodyText: "<b>Hello</b>\r\nInes" };
   await open({ EmailMessageNum: 801 });
-  await screen.findByText(/it can only be changed and sent in the Windows app/);
-  expect(screen.queryByRole("textbox")).toBeNull();
-  expect(screen.queryByRole("button", { name: /^Send/ })).toBeNull();
+  const box = (await screen.findByLabelText("Plain Text/HTML")) as HTMLTextAreaElement;
+  expect(box.value).toBe("<b>Hello</b>\nInes");
+  puts = [true];
+  change(box, "<b>Hello</b> Ines");
+  press("Send");
+  await isGone();
+  expect(saves()[0]?.body).toMatchObject({ HtmlType: "Html", BodyText: "<b>Hello</b> Ines" });
+  expect(sentOnes()[0]?.body).toEqual({
+    EmailMessageNum: 801,
+    EmailAddressNum: 1,
+    FromAddress: "office@example.com",
+    HtmlType: "Html",
+    HtmlText: "<body><p><b>Hello</b> Ines</p></body>",
+    AreImagesDownloaded: true,
+  });
+});
+
+test("a plain one that failed with a formatted autograph goes on as the formatted one that it has become", async () => {
+  giveFrames();
+  lists.EmailAutographs = [
+    { EmailAutographNum: 4, Description: "Logo", EmailAddress: "office@example.com", AutographText: "<b>Example</b>" },
+  ];
+  sends = [
+    {
+      status: 200,
+      body: { SentOrReceived: "SendFailed", FailReason: "No", HtmlType: "Html", BodyText: "Hi\r\n\r\n<b>Example</b>" },
+    },
+  ];
+  await open();
+  change(await textField(), "Hi");
+  press("Send");
+  await screen.findByText("Not sent. No");
+  const box = (await screen.findByLabelText("Plain Text/HTML")) as HTMLTextAreaElement;
+  expect(box.value).toBe("Hi\n\n<b>Example</b>");
+  sends = [{ status: 200, body: {} }];
+  press("Send");
+  await isGone();
+  // The same message, and the autograph only once.
+  expect(sentOnes()[1]?.body).toMatchObject({ EmailMessageNum: 801, HtmlType: "Html" });
+  expect(sentOnes()[1]?.body).not.toHaveProperty("EmailAutographNum");
+});
+
+test("a formatted one that may have gone: again as it was, or a copy of it", async () => {
+  giveFrames();
+  row = { ...sent, SentOrReceived: "SendFailed", IsSendInDoubt: true, HtmlType: "Html", BodyText: "<b>Hello</b>" };
+  sends = [{ status: 200, body: { IsSendInDoubt: false } }];
+  await open({ EmailMessageNum: 801 });
+  fireEvent.click(await screen.findByRole("button", { name: "Send Again" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Send again" }));
+  await isGone();
+  expect(sentOnes()[0]?.body).toEqual({
+    EmailMessageNum: 801,
+    EmailAddressNum: 1,
+    HtmlType: "Html",
+    HtmlText: "<body><p><b>Hello</b></p></body>",
+    AreImagesDownloaded: true,
+    Confirm: ["send_in_doubt"],
+  });
+  row = { ...row, SentOrReceived: "SendFailed", IsSendInDoubt: true };
+  press("Open");
+  fireEvent.click(await screen.findByRole("button", { name: "New Message" }));
+  expect(((await screen.findByLabelText("Plain Text/HTML")) as HTMLTextAreaElement).value).toBe("<b>Hello</b>");
+});
+
+test("a picture that a tag names: one that isn't there asks, one of a computer stops the message", async () => {
+  giveFrames();
+  row = { ...sent, SentOrReceived: "Neither", HtmlType: "RawHtml", BodyText: '<p><img src="gone.png"></p>' };
+  await open({ EmailMessageNum: 801 });
+  const box = (await screen.findByLabelText("Plain Text/HTML")) as HTMLTextAreaElement;
+  press("Send");
+  const dialog = await screen.findByRole("dialog", { name: "Send the message anyway?" });
+  within(dialog).getByText(/the reader will not see it: gone\.png/);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Don't send" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  change(box, '<img src="C:\\Pictures\\me.png">');
+  press("Send");
+  await screen.findByText(/is not in the e-mail pictures: me\.png/);
+  expect(sentOnes()).toEqual([]);
 });
 
 test("closing asks when something was written, and only then; Save keeps a draft", async () => {

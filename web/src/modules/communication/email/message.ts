@@ -99,6 +99,15 @@ export const draftOf = (message: Message, files: readonly Schemas["EmailAttach"]
   files: sourcesOf(files),
 });
 
+/** What one wrote, as it is stored now: its files have their names there, and an autograph with HTML has made a formatted text of a plain one. */
+export const asStored = (
+  draft: Draft,
+  { message, files }: { message: Message; files: readonly Schemas["EmailAttach"][] },
+): Draft => {
+  const kind = message.HtmlType ?? "Regular";
+  return { ...draft, ...(kind !== draft.kind && { kind, text: lines(message.BodyText) }), files: sourcesOf(files) };
+};
+
 const fields = ["fromText", "to", "cc", "bcc", "subject", "kind", "text"] as const satisfies readonly (keyof Draft)[];
 const pickOf = (draft: Draft) => JSON.stringify(fields.map((field) => draft[field]));
 /** The fields without the attachments, which are saved by themselves. */

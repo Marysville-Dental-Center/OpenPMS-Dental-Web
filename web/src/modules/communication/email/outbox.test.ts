@@ -2,7 +2,7 @@
 // The way of a message to the API, step by step: what is sent when, and what becomes of an answer that got lost.
 import { beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "../../../api/client";
-import { type Draft, emptyDraft, type Message } from "./message";
+import { asStored, type Draft, emptyDraft, type Message } from "./message";
 import { type About, Outbox, type Stored, type Wire } from "./outbox";
 
 const no = (code: string, status: number) => ({
@@ -171,15 +171,26 @@ test("one that failed is stored: the next try is the same message, corrected", a
   expect(wire.send.mock.calls[1]?.[0].EmailMessageNum).toBe(5);
 });
 
-test("one that failed and is formatted now isn't sent as plain text: the next try is a message of its own", async () => {
+test("one that failed and is formatted now goes on as the formatted one, without its autograph a second time", async () => {
   const outbox = new Outbox(wire, null);
   wire.send.mockResolvedValueOnce(yes({ ...row, SentOrReceived: "SendFailed" }));
-  wire.read.mockResolvedValueOnce(now({ SentOrReceived: "SendFailed", HtmlType: "Html" }));
-  expect(await outbox.send(draft, { ...about, EmailAutographNum: 2 })).toMatchObject({ is: "failed", stored: null });
-  await outbox.send(draft, { ...about, EmailAutographNum: 2 });
+  wire.read.mockResolvedValueOnce(
+    now({ SentOrReceived: "SendFailed", HtmlType: "Html", BodyText: "One\r\n<b>Us</b>" }),
+  );
+  const went = await outbox.send(draft, { ...about, EmailAutographNum: 2 });
+  if (went.is !== "failed" || !went.stored) throw new Error("It is stored, and can be written on");
+  const next = asStored(draft, went.stored);
+  expect(next).toMatchObject({ kind: "Html", text: "One\n<b>Us</b>" });
+  await outbox.send(next, { ...about, HtmlText: "<body></body>" });
   expect(wire.update).not.toHaveBeenCalled();
-  expect(wire.send.mock.calls[1]?.[0]).toEqual(wire.send.mock.calls[0]?.[0]);
-  expect(wire.send.mock.calls[1]?.[0].EmailAutographNum).toBe(2);
+  expect(wire.send.mock.calls[1]?.[0]).toEqual({
+    EmailMessageNum: 5,
+    EmailAddressNum: draft.from,
+    FromAddress: draft.fromText,
+    HtmlType: "Html",
+    HtmlText: "<body></body>",
+    AreImagesDownloaded: true,
+  });
 });
 
 test("attachments of a draft are saved by themselves, and the version read again", async () => {

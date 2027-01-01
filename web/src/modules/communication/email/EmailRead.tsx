@@ -148,7 +148,6 @@ export function EmailRead({
     setAsked(next === "came");
     chooseText(next === "text");
   };
-  const isDraft = SentOrReceived === "Neither" || (SentOrReceived === "SendFailed" && !IsSendInDoubt);
   const maySend = missing("EmailSend");
   const mayDelete =
     maySend.needs || maySend.why || !asksToDelete(message) ? maySend : missing("EmailMessageDelete", { day: at?.day });
@@ -159,7 +158,13 @@ export function EmailRead({
     if (!from || isSending || !(await ask(sendAgain))) return;
     setWrong(null);
     const sent = await send({
-      Body: { EmailMessageNum, EmailAddressNum: from.EmailAddressNum, Confirm: ["send_in_doubt"] },
+      Body: {
+        EmailMessageNum,
+        EmailAddressNum: from.EmailAddressNum,
+        ...(HtmlType !== "Regular" && { HtmlType, AreImagesDownloaded: true }),
+        ...(written !== null && { HtmlText: written }),
+        Confirm: ["send_in_doubt"],
+      },
     });
     if (!sent.ok) return setWrong(`Not known to be sent. ${wordsOf(sent.error)}`);
     const { SentOrReceived: now, IsSendInDoubt: isStill, FailReason: reason } = sent.data;
@@ -255,11 +260,6 @@ export function EmailRead({
         {FailReason}
       </Bar>
     ),
-    isDraft && isFormatted && (
-      <Bar key="draft" kind="info">
-        This message is formatted, so it can only be changed and sent in the Windows app.
-      </Bar>
-    ),
     isEncrypted && (
       <Bar key="encrypted" kind="info">
         This message is encrypted. It can be read in the Windows app.
@@ -286,7 +286,8 @@ export function EmailRead({
               <Button
                 busy={isSending}
                 {...maySend}
-                {...(HtmlType !== "Regular" && { why: "It is formatted: send it again in the Windows app." })}
+                {...(HtmlType === "Html" &&
+                  written === null && { why: "Its formatted text has a fault. New Message shows where." })}
                 {...(isFailedDirect(message) && {
                   why: "It went as a Direct message, which is encrypted. From here it would go unencrypted: send it again in the Windows app.",
                 })}
@@ -295,11 +296,7 @@ export function EmailRead({
               >
                 Send Again
               </Button>
-              <Button
-                {...maySend}
-                {...(isFormatted && { why: "It is formatted: copy it in the Windows app." })}
-                onPress={() => onWrite(copy, "Manual", isFailedDirect(message))}
-              >
+              <Button {...maySend} onPress={() => onWrite(copy, "Manual", isFailedDirect(message))}>
                 New Message
               </Button>
             </>

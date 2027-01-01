@@ -149,9 +149,7 @@ function Settled({
   const { may } = useRights();
   const { message } = stored;
   const [first] = useState(stored);
-  const [writes] = useState(
-    () => isUnsent(message) && (message.HtmlType ?? "Regular") === "Regular" && may("EmailSend"),
-  );
+  const [writes] = useState(() => isUnsent(message) && may("EmailSend"));
   const PatNum = message.PatNum || null;
   if (writes)
     return (

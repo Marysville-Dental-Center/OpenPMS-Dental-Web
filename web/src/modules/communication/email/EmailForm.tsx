@@ -27,12 +27,13 @@ import { type FillLists, filler, hasFields } from "./fill";
 import { useFolder } from "./html/folder";
 import { HtmlField, type HtmlHandle } from "./html/HtmlField";
 import { masterOf, plainOf, toHtml, toHtmlValue, toPlainMarkup } from "./html/translate";
-import { markupFault, missingPicture } from "./html/validate";
+import { markupFault, missingPicture, picturesOf } from "./html/validate";
 import { ImageChooser } from "./ImageChooser";
 import { attachForm } from "./images";
 import { useLeaving } from "./leaving";
 import {
   asksToDelete,
+  asStored,
   type Draft,
   faultsOf,
   isFailedDirect,
@@ -400,6 +401,37 @@ export function EmailForm({
     return false;
   };
 
+  /** Pictures that a tag of one's own names (`<img src="logo.png">`). Whoever gets the message wouldn't see one that isn't there. */
+  const hasItsPictures = async (sent: string): Promise<boolean> => {
+    const { names, elsewhere } = picturesOf(sent);
+    if (elsewhere) {
+      setMessage(
+        `Not sent. A picture in this message is not in the e-mail pictures: ${elsewhere}. Insert it with the picture button.`,
+      );
+      return false;
+    }
+    setBusy("sending");
+    const gone: string[] = [];
+    try {
+      for (const name of names) if (!(await folder.has(name))) gone.push(name);
+    } catch (error) {
+      setMessage(`Not sent. An image could not be looked up. ${wordsOf(error)}`);
+      return false;
+    } finally {
+      setBusy(null);
+    }
+    return (
+      gone.length === 0 ||
+      (await ask({
+        title: "Send the message anyway?",
+        text: `Not in the e-mail pictures, so the reader will not see it: ${gone.join(", ")}`,
+        yes: "Send anyway",
+        no: "Don't send",
+        isCareful: true,
+      }))
+    );
+  };
+
   /** What became of it. What one wrote stays in every case but the good one. */
   const sayOf = (went: Went, did: "sent" | "saved") => {
     if (went.is === "sent") {
@@ -426,9 +458,9 @@ export function EmailForm({
       setMeantAsDirect(false);
       setStored(went.stored);
       if (went.stored) {
-        const files = sourcesOf(went.stored.files);
-        setDraft({ ...draft, files });
-        setBase({ ...draft, files });
+        const now = asStored(draft, went.stored);
+        setDraft(now);
+        setBase(now);
       }
     } else if (went.is === "taken") setTaken(went.how);
     else if (went.is === "refused") {
@@ -442,6 +474,8 @@ export function EmailForm({
     setTried(true);
     if (busy || isUploading || papers.isMaking || hasTable || taken || Object.keys(faults).length > 0) return;
     if (draft.kind === "Html" && !(await isWritable("sent"))) return;
+    const ready = draft.kind === "Html" ? { ...about, HtmlText: toHtml(draft.text, master) } : about;
+    if (draft.kind !== "Regular" && !(await hasItsPictures(ready.HtmlText ?? draft.text))) return;
     if (isMeantAsDirect && !(await ask(sendUnencrypted))) return;
     if (
       notAttached.length > 0 &&
@@ -458,7 +492,6 @@ export function EmailForm({
     setMessage(null);
     setFailure(null);
     setBusy("sending");
-    const ready = draft.kind === "Html" ? { ...about, HtmlText: toHtml(draft.text, master) } : about;
     let went = await outbox.send(draft, ready);
     if (went.is === "refused" && went.error instanceof ApiError && went.error.code === "confirm_required") {
       const isSure = await ask(sendAgain);

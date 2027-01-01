@@ -9,7 +9,7 @@ const reasons: Record<string, string> = {
     "The address in From has no password or sign-in that works. Whoever looks after Setup can enter it there. Or choose another address.",
   attachment_missing: "The file of an attachment isn't there any more. Remove it, and add it again.",
   attachment_unreadable: "No picture can be made of one of the images. Remove it, or attach it as a file.",
-  image_missing: "A picture of the autograph is missing among the practice's e-mail pictures.",
+  image_missing: "A picture of the message, or of its autograph, is missing among the practice's e-mail pictures.",
   ccd_needs_direct:
     "The email has a summary of care attachment which may contain sensitive patient data. Send it as a Direct message in the Windows app.",
   sending_limit:

@@ -66,7 +66,8 @@ against them yet.
 | **Preview** | Half a second after the last letter: what becomes of it, in [the closed frame](#a-formatted-message), with the practice's pictures. While something is half written the one before stays, and the line with the fault is named |
 
 Cut, Copy, Paste and Undo are the browser's own, by its keys; what a button puts in is undone the same way. Save and Send refuse what would not arrive as it was meant: a tag without its end, a list with a space
-before its sign, a broken table, a picture that isn't there. While a table is open both wait for it.
+before its sign, a broken table, a picture that isn't there. While a table is open both wait for it. A picture that a tag
+of one's own names (`<img src="...">`) and that isn't there asks before the message goes; one that lies on a computer stops it.
 
 ## Sending
 
@@ -109,7 +110,7 @@ State, From, To, CC, BCC, the patient, who sent it, the text and the attachments
   (`HideIn`). Where it is hidden stands among the facts, as **Not shown in**. The patient's [Communication](communication.md) shows every message, so it can be found and shown again from there.
 - **Attachments** are fetched as images are, and not kept. A PDF and a picture show in the panel, by what the file is and not by its name. Anything else can only be kept as a file.
   Those of a received message go to a patient's images with [Save to Images](email.md#a-received-file-goes-to-a-patients-images).
-- **A formatted message that wasn't sent** is read only. It is never sent as anything else than it is.
+- **A message that wasn't sent** opens to be written on, a formatted one in its editor. It never goes as anything else than it is.
 
 ## A formatted message
 
@@ -174,7 +175,6 @@ It comes from outsiders, so it is treated as hostile: as if each one were writte
 
 | | Why |
 |---|---|
-| A formatted draft, and one that didn't go: going on with it | It comes next. Until then it can be read, and sent in the Windows app |
 | Cut, Copy, Paste and Undo as buttons of the editor | The browser has them, by its keys and at the right button |
 | Pictures on the web in a formatted message, when one asks for them | The web server's policy for the page allows none. It would need an empty page of its own for the frame, with a policy of its own |
 | Show in, for a plain draft | Until it is sent it can be hidden in the Windows app only |
