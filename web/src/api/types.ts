@@ -1701,8 +1701,8 @@ export interface Operations {
   deleteClaimForm: { Path: { ClaimFormNum: number }; Answer: undefined };
   deleteClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { DeleteEobs?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteClaimWithProcedures: { Path: { ClaimNum: number }; Query?: { Context?: "EditClaim" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
-  deleteClockEvent: { Path: { ClockEventNum: number }; Answer: undefined };
   deleteClearinghouse: { Path: { ClearinghouseNum: number }; Answer: undefined };
+  deleteClockEvent: { Path: { ClockEventNum: number }; Answer: undefined };
   deleteCommlog: { Path: { CommlogNum: number }; Query?: { Reason?: "Deleted" | "AutosaveDiscarded" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteContact: { Path: { ContactNum: number }; Answer: undefined };
   deleteCounty: { Path: { CountyNum: number }; Answer: undefined };
@@ -1850,6 +1850,8 @@ export interface Operations {
   getClinicWhole: { Path: { ClinicNum: number }; Answer: Schemas["ClinicWhole"] };
   getClockEventTimecard: { Query?: { EmployeeNum?: number; PayPeriodNum?: number; DateStart?: string; DateEnd?: string }; Answer: Schemas["ClockEventTimecard"] };
   getClearinghousePayer: { Path: { PayerNum: number }; Answer: Schemas["ClearinghousePayer"] };
+  getClinicWhole: { Path: { ClinicNum: number }; Answer: Schemas["ClinicWhole"] };
+  getClockEventTimecard: { Query?: { EmployeeNum?: number; PayPeriodNum?: number; DateStart?: string; DateEnd?: string }; Answer: Schemas["ClockEventTimecard"] };
   getCodeGroupsReset: { Answer: { Items: Array<{ CodeGroupNum: number; CountBenefits: number }> } };
   getCommCall: { Path: { CallNum: number }; Answer: Schemas["CommCall"] };
   getCommCallRecording: { Path: { CallNum: number }; Answer: Blob };
@@ -2319,9 +2321,9 @@ export interface Operations {
   saveAutomation: { Body: Schemas["AutomationSave"]; Answer: Schemas["AutomationWhole"] };
   saveChartView: { Body: Schemas["ChartViewSave"]; Answer: Schemas["ChartViewWhole"] };
   saveClaimEdit: { Path: { ClaimNum: number }; Query?: { Context?: "NextInsuranceRecalc" }; Body: Schemas["ClaimEditSave"]; Answer: Schemas["Claim"] };
-  saveClinic: { Body: Schemas["ClinicSaveRequest"]; Answer: { ClinicNum: number } };
   saveClaimForm: { Body: Schemas["ClaimFormSave"]; Answer: Schemas["ClaimFormWhole"] };
   saveClearinghouse: { Body: Schemas["ClearinghouseSave"]; Answer: Schemas["ClearinghouseEdit"] };
+  saveClinic: { Body: Schemas["ClinicSaveRequest"]; Answer: { ClinicNum: number } };
   saveDeposit: { Body: Schemas["DepositSave"]; Answer: Schemas["DepositSaved"] };
   saveEhrAmendmentFile: { Path: { EhrAmendmentNum: number }; Body: FormData; Answer: Schemas["EhrAmendment"] };
   saveEhrLab: { Body: Schemas["EhrLabSave"]; Answer: Schemas["EhrLabSaved"] };
@@ -2437,8 +2439,8 @@ export interface Operations {
   updateCarrier: { Path: { CarrierNum: number }; Body: Schemas["CarrierUpdate"]; Answer: Schemas["Carrier"] };
   updateClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { Context?: "DepositEdit" }; Body: Schemas["ClaimPaymentToUpdate"]; Answer: Schemas["ClaimPayment"] };
   updateClaimsCustomTracking: { Body: { ClaimNums: Array<number>; TrackingDefNum?: number; TrackingErrorDefNum?: number; Note?: string }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
-  updateClockEvent: { Path: { ClockEventNum: number }; Body: Schemas["ClockEventChange"]; Answer: Schemas["ClockEvent"] };
   updateClearinghousePayer: { Path: { PayerNum: number }; Body: Schemas["ClearinghousePayerUpdate"]; Answer: Schemas["ClearinghousePayer"] };
+  updateClockEvent: { Path: { ClockEventNum: number }; Body: Schemas["ClockEventChange"]; Answer: Schemas["ClockEvent"] };
   updateCommContact: { Path: { ContactNum: number }; Body: Schemas["CommContactUpdate"]; Answer: Schemas["CommContact"] };
   updateCommNote: { Path: { NoteNum: number }; Body: { Body: string }; Answer: Schemas["CommNote"] };
   updateCommlog: { Path: { CommlogNum: number }; Body: Schemas["CommlogChange"]; Answer: Schemas["Commlog"] };
@@ -2715,8 +2717,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteClaimForm: ["DELETE", "/claimforms/{ClaimFormNum}"],
   deleteClaimPayment: ["DELETE", "/claimpayments/{ClaimPaymentNum}"],
   deleteClaimWithProcedures: ["POST", "/claims/{ClaimNum}/Delete"],
-  deleteClockEvent: ["DELETE", "/clockevents/{ClockEventNum}"],
   deleteClearinghouse: ["DELETE", "/clearinghouses/{ClearinghouseNum}"],
+  deleteClockEvent: ["DELETE", "/clockevents/{ClockEventNum}"],
   deleteCommlog: ["DELETE", "/commlogs/{CommlogNum}"],
   deleteContact: ["DELETE", "/contacts/{ContactNum}"],
   deleteCounty: ["DELETE", "/counties/{CountyNum}"],
@@ -2864,6 +2866,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getClinicWhole: ["GET", "/clinics/{ClinicNum}/Whole"],
   getClockEventTimecard: ["GET", "/clockevents/Timecard"],
   getClearinghousePayer: ["GET", "/clearinghouse/payers/{PayerNum}"],
+  getClinicWhole: ["GET", "/clinics/{ClinicNum}/Whole"],
+  getClockEventTimecard: ["GET", "/clockevents/Timecard"],
   getCodeGroupsReset: ["GET", "/codegroups/Reset"],
   getCommCall: ["GET", "/comm/calls/{CallNum}"],
   getCommCallRecording: ["GET", "/comm/calls/{CallNum}/recording"],
@@ -3333,9 +3337,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveAutomation: ["POST", "/automations/Save"],
   saveChartView: ["POST", "/chartviews/Save"],
   saveClaimEdit: ["POST", "/claims/{ClaimNum}/Save"],
-  saveClinic: ["POST", "/clinics/Save"],
   saveClaimForm: ["POST", "/claimforms/Save"],
   saveClearinghouse: ["POST", "/clearinghouses/Save"],
+  saveClinic: ["POST", "/clinics/Save"],
   saveDeposit: ["POST", "/deposits/Save"],
   saveEhrAmendmentFile: ["POST", "/ehramendments/{EhrAmendmentNum}/File"],
   saveEhrLab: ["POST", "/ehrlabs/Save"],
@@ -3451,8 +3455,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateCarrier: ["PUT", "/carriers/{CarrierNum}"],
   updateClaimPayment: ["PUT", "/claimpayments/{ClaimPaymentNum}"],
   updateClaimsCustomTracking: ["POST", "/claims/CustomTracking"],
-  updateClockEvent: ["PUT", "/clockevents/{ClockEventNum}"],
   updateClearinghousePayer: ["PUT", "/clearinghouse/payers/{PayerNum}"],
+  updateClockEvent: ["PUT", "/clockevents/{ClockEventNum}"],
   updateCommContact: ["PUT", "/comm/contacts/{ContactNum}"],
   updateCommNote: ["PUT", "/comm/notes/{NoteNum}"],
   updateCommlog: ["PUT", "/commlogs/{CommlogNum}"],

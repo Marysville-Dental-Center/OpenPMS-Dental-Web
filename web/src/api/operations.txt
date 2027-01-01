@@ -180,8 +180,8 @@ deleteChartView
 deleteClaimForm
 deleteClaimPayment
 deleteClaimWithProcedures
-deleteClockEvent
 deleteClearinghouse
+deleteClockEvent
 deleteCommlog
 deleteContact
 deleteCounty
@@ -329,6 +329,8 @@ getClearinghouseMailingDocument
 getClinicWhole
 getClockEventTimecard
 getClearinghousePayer
+getClinicWhole
+getClockEventTimecard
 getCodeGroupsReset
 getCommCall
 getCommCallRecording
@@ -798,9 +800,9 @@ saveAutoCode
 saveAutomation
 saveChartView
 saveClaimEdit
-saveClinic
 saveClaimForm
 saveClearinghouse
+saveClinic
 saveDeposit
 saveEhrAmendmentFile
 saveEhrLab
@@ -916,8 +918,8 @@ updateBlockout
 updateCarrier
 updateClaimPayment
 updateClaimsCustomTracking
-updateClockEvent
 updateClearinghousePayer
+updateClockEvent
 updateCommContact
 updateCommNote
 updateCommlog

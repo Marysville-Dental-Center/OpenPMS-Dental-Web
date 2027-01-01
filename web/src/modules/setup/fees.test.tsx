@@ -268,6 +268,8 @@ test("marked plans get another fee schedule", async () => {
   press("Change fee schedule");
   fireEvent.click(await screen.findByRole("menuitem", { name: "Made-up PPO" }));
   await answer("Change them");
+  // One of them has Blue Book on, and the practice uses it.
+  await answer("Yes");
   await waitFor(() =>
     expect(last("POST /api/v1/insplans/ChangeFeeSched")?.body).toEqual({
       PlanNums: [801, 802],

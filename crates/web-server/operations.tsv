@@ -180,8 +180,8 @@ DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimforms/{ClaimFormNum}	deleteClaimForm	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
-DELETE	/clockevents/{ClockEventNum}	deleteClockEvent	save
 DELETE	/clearinghouses/{ClearinghouseNum}	deleteClearinghouse	save
+DELETE	/clockevents/{ClockEventNum}	deleteClockEvent	save
 DELETE	/commlogs/{CommlogNum}	deleteCommlog	save
 DELETE	/contacts/{ContactNum}	deleteContact	save
 DELETE	/counties/{CountyNum}	deleteCounty	save
@@ -329,6 +329,8 @@ GET	/clearinghouse/mailings/{MailingNum}/document	getClearinghouseMailingDocumen
 GET	/clinics/{ClinicNum}/Whole	getClinicWhole	read
 GET	/clockevents/Timecard	getClockEventTimecard	read
 GET	/clearinghouse/payers/{PayerNum}	getClearinghousePayer	read
+GET	/clinics/{ClinicNum}/Whole	getClinicWhole	read
+GET	/clockevents/Timecard	getClockEventTimecard	read
 GET	/codegroups/Reset	getCodeGroupsReset	read
 GET	/comm/calls/{CallNum}	getCommCall	read
 GET	/comm/calls/{CallNum}/recording	getCommCallRecording	read
@@ -798,9 +800,9 @@ POST	/autocodes/Save	saveAutoCode	save
 POST	/automations/Save	saveAutomation	save
 POST	/chartviews/Save	saveChartView	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
-POST	/clinics/Save	saveClinic	save
 POST	/claimforms/Save	saveClaimForm	save
 POST	/clearinghouses/Save	saveClearinghouse	save
+POST	/clinics/Save	saveClinic	save
 POST	/deposits/Save	saveDeposit	save
 POST	/ehramendments/{EhrAmendmentNum}/File	saveEhrAmendmentFile	file
 POST	/ehrlabs/Save	saveEhrLab	save
@@ -916,8 +918,8 @@ POST	/schedules/{ScheduleNum}/Blockout	updateBlockout	save
 PUT	/carriers/{CarrierNum}	updateCarrier	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 POST	/claims/CustomTracking	updateClaimsCustomTracking	save
-PUT	/clockevents/{ClockEventNum}	updateClockEvent	save
 PUT	/clearinghouse/payers/{PayerNum}	updateClearinghousePayer	save
+PUT	/clockevents/{ClockEventNum}	updateClockEvent	save
 PUT	/comm/contacts/{ContactNum}	updateCommContact	save
 PUT	/comm/notes/{NoteNum}	updateCommNote	save
 PUT	/commlogs/{CommlogNum}	updateCommlog	save
