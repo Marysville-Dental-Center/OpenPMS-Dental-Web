@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A file for the page to show: a signed plan, a statement. It comes with the page's own request, as a plain link would lack its headers, and
 // stays in no memory beside the part that shows it.
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ask } from "../api/client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ask, type PaperKind, readPaper } from "../api/client";
 import type { Operations } from "../api/types";
 
 /** The operations that answer a file. */
@@ -20,26 +20,40 @@ export interface ReadFile {
 
 /** `const { file, error, retry } = useFile("getDocumentFile", { Path: { DocNum } })`, for PdfViewer. `null` in place of the inputs: not yet. */
 export function useFile<N extends FileOperation>(name: N, inputs: Omit<Operations[N], "Answer"> | null): ReadFile {
+  return useBlob(inputs, async (given, signal) => {
+    const read = ask as (name: N, inputs: unknown, options: object) => Promise<{ data: Blob }>;
+    return (await read(name, given, { signal })).data;
+  });
+}
+
+/** The same for a paper that the web server draws: `usePaper("Sheets", { PatNum, SheetDefNum })`. */
+export const usePaper = (kind: PaperKind, body: object | null): ReadFile =>
+  useBlob(body, (given, signal) => readPaper(kind, given, { signal }));
+
+function useBlob<T extends object>(
+  inputs: T | null,
+  read: (inputs: T, signal: AbortSignal) => Promise<Blob>,
+): ReadFile {
   const text = inputs === null ? null : JSON.stringify(inputs);
   const [attempt, setAttempt] = useState(0);
   const question = useMemo(() => (text === null ? null : { text, attempt }), [text, attempt]);
-  const [read, setRead] = useState<{ of: object; file: Blob | null; error: unknown } | null>(null);
+  const [got, setGot] = useState<{ of: object; file: Blob | null; error: unknown } | null>(null);
+  const last = useRef(read);
+  last.current = read;
   useEffect(() => {
     if (!question) return;
     const stop = new AbortController();
     const done = (file: Blob | null, error: unknown) => {
-      if (!stop.signal.aborted) setRead({ of: question, file, error });
+      if (!stop.signal.aborted) setGot({ of: question, file, error });
     };
-    (ask as (name: N, inputs: unknown, options: object) => Promise<{ data: Blob }>)(name, JSON.parse(question.text), {
-      signal: stop.signal,
-    }).then(
-      ({ data }) => done(data, null),
+    last.current(JSON.parse(question.text), stop.signal).then(
+      (file) => done(file, null),
       (error: unknown) => done(null, error),
     );
     return () => stop.abort();
-  }, [name, question]);
+  }, [question]);
   // Never the file before, under another one's name.
-  const own = read?.of === question ? read : null;
+  const own = got?.of === question ? got : null;
   return {
     file: own?.file ?? null,
     error: own?.error ?? null,

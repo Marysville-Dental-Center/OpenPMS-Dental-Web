@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ApiError } from "../api/client";
-import { useFile } from "./files";
+import { useFile, usePaper } from "./files";
 
 afterEach(() => {
   cleanup();
@@ -40,4 +40,18 @@ test("a file is read, again on demand, and never stands under another one's name
   rerender({ DocNum: 7 });
   unmount();
   expect(signals.at(-1)?.aborted).toBe(true);
+});
+
+test("a paper is asked for with what fills it, once for the same", async () => {
+  const asked: [string, unknown][] = [];
+  vi.stubGlobal("fetch", async (address: string, { method, body }: { method: string; body: string }) => {
+    asked.push([`${method} ${address}`, JSON.parse(body)]);
+    return new Response("%PDF", { headers: { "Content-Type": "application/pdf" } });
+  });
+  const { result, rerender } = renderHook(({ PatNum }) => usePaper("Sheets", { PatNum }), {
+    initialProps: { PatNum: 9 },
+  });
+  await waitFor(() => expect(result.current.file).not.toBeNull());
+  rerender({ PatNum: 9 });
+  expect(asked).toEqual([["POST /app/papers/Sheets", { PatNum: 9 }]]);
 });

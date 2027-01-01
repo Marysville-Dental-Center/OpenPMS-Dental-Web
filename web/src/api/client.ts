@@ -340,6 +340,14 @@ export const stillActive = (): Promise<void> => own("POST", "active", undefined,
 /** Why somebody may see an image that isn't the chart's own, as `getDocumentFile` describes it. */
 export type ImageReason = Omit<NonNullable<Operations["getDocumentFile"]["Query"]>, "Attachment">;
 
+/** The papers that the web server draws from what the API has filled (docs/web-server.md), by their addresses. */
+export type PaperKind = "Sheets";
+
+/** A paper as a PDF. `body` is what the API's operation takes that fills it. Nothing is stored by it. */
+export async function readPaper(kind: PaperKind, body: object, options: Options = {}): Promise<Blob> {
+  return (await send("POST", `/app/papers/${kind}`, body, options, session?.CsrfToken)).blob();
+}
+
 /** Every point of an image, in the form that the image viewer reads (docs/web-server.md, "Pictures"). `not_gray`: show the file itself. */
 export async function readPicture(DocNum: number, reason: ImageReason = {}, options: Options = {}) {
   const given = Object.entries(reason).filter(([, value]) => value !== undefined);
