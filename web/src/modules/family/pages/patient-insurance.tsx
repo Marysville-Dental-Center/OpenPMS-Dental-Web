@@ -57,6 +57,7 @@ function Shown({ answer, lists, trouble, onScreen }: ShownPatient) {
   const eligibility = addressFor("eligibility", "", PatNum);
   const router = useRouter();
 
+  const off = lists.isFamilyElsewhere ? { why: elsewhere } : undefined;
   const isWhole = coverages.length > 1;
   const only = isWhole ? undefined : coverages[0];
   const hasLost = answer.InvalidPatPlans?.some((one) => one.PatNum === PatNum);
@@ -71,12 +72,12 @@ function Shown({ answer, lists, trouble, onScreen }: ShownPatient) {
     <Loading />
   ) : undefined;
   const cards = coverages.map((one) => (
-    <CoverageCard key={one.PatPlanNum} coverage={one} doing={actions} isWhole={isWhole} hasAmounts={!notYet} />
+    <CoverageCard key={one.PatPlanNum} coverage={one} doing={actions} {...{ isWhole, off }} hasAmounts={!notYet} />
   ));
   const beside = (
     <>
-      {pending.length > 0 && <PendingCard pending={pending} onOpen={actions.review} />}
-      {coverages.length > 0 && <VerifiedCard PatNum={PatNum} coverages={coverages} />}
+      {pending.length > 0 && <PendingCard {...{ pending, off }} onOpen={actions.review} />}
+      {coverages.length > 0 && <VerifiedCard {...{ PatNum, coverages, off }} />}
     </>
   );
   return (
@@ -108,7 +109,7 @@ function Shown({ answer, lists, trouble, onScreen }: ShownPatient) {
           plan={discount}
           onEdit={doing["Discount Plan"] ?? (() => {})}
           onDrop={doing["Drop Discount Plan"] ?? (() => {})}
-          {...(lists.isFamilyElsewhere && { off: { why: elsewhere } })}
+          off={off}
         />
       )}
       {coverages.length === 0 && !discount && pending.length === 0 && (
@@ -128,7 +129,7 @@ function Shown({ answer, lists, trouble, onScreen }: ShownPatient) {
             <RemainingCard coverage={only} onOpen={actions.remaining}>
               {notYet}
             </RemainingCard>
-            <HistoryCard coverage={only} onOpen={() => actions.history(only)} />
+            <HistoryCard coverage={only} off={off} onOpen={() => actions.history(only)} />
             {beside}
           </div>
         </div>

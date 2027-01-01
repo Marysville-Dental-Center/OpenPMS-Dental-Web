@@ -575,7 +575,7 @@ test("sections and fields that the practice has hidden aren't there", () => {
 
 test("a locked field names its permission; a patient without a provider may be given one", () => {
   const before = draftOf(windowOf(), editLists());
-  const locks = locksOf(windowOf(), before, may("PatientEdit"));
+  const locks = locksOf(windowOf(), before, editLists(), may("PatientEdit"));
   expect(Object.keys(locks).sort()).toEqual([
     "BillingType",
     "HasSuperBilling",
@@ -584,20 +584,20 @@ test("a locked field names its permission; a patient without a provider may be g
     "SharesHistory",
   ]);
   expect(locks.PriProv?.needs).toBe(missingIn([], "PatPriProvEdit").needs);
-  expect(locksOf(windowOf({}, { PriProv: null }), before, may())).not.toHaveProperty("PriProv");
+  expect(locksOf(windowOf({}, { PriProv: null }), before, editLists(), may())).not.toHaveProperty("PriProv");
 });
 
 test("a masked number waits for View, or names the permission", () => {
   const answer = windowOf({}, { SSN: "xxx-xx-0001", Birthdate: null });
   const before = draftOf(answer, editLists());
   const all = ["RxCreate", "PatientBillingEdit", "PatientApptRestrict", "PatPriProvEdit"];
-  expect(locksOf(answer, before, may(...all, "PatientSSNView", "PatientDOBView"))).toEqual({
+  expect(locksOf(answer, before, editLists(), may(...all, "PatientSSNView", "PatientDOBView"))).toEqual({
     SSN: { why: "Use View first." },
     Birthdate: { why: "Use View first." },
   });
-  expect(locksOf(answer, before, may(...all)).SSN?.needs).toBe(missingIn([], "PatientSSNView").needs);
+  expect(locksOf(answer, before, editLists(), may(...all)).SSN?.needs).toBe(missingIn([], "PatientSSNView").needs);
   const { before: shown } = keepShown(before, before, { SSN: "900-00-0001", Birthdate: "05/02/1980" });
-  expect(locksOf(answer, shown, may(...all))).toEqual({});
+  expect(locksOf(answer, shown, editLists(), may(...all))).toEqual({});
 });
 
 test("an archived patient, and patients who come from another program, can't be saved", () => {
@@ -612,8 +612,26 @@ test("an archived patient, and patients who come from another program, can't be 
 
 test("the box for billing and providers is locked when it would change another member's provider", () => {
   const { now } = editingOf({ PriProv: 5 });
-  expect(billingSameLock(windowOf(), now, may()).needs).toBe(missingIn([], "PatPriProvEdit").needs);
-  expect(billingSameLock(windowOf(), editingOf().now, may())).toEqual({});
+  expect(billingSameLock(windowOf(), now, editLists(), may()).needs).toBe(missingIn([], "PatPriProvEdit").needs);
+  expect(billingSameLock(windowOf(), editingOf().now, editLists(), may())).toEqual({});
+});
+
+test("where the other program has the families, the fee schedule is chosen only if eClinicalWorks is set up so", () => {
+  const before = draftOf(windowOf(), editLists());
+  const works = (...more: object[]) =>
+    editLists({
+      Programs: [{ ProgramNum: 4, ProgName: "eClinicalWorks", Enabled: true }],
+      ProgramProperties: [{ ProgramNum: 4, PropertyDesc: "eClinicalWorksMode", PropertyValue: "0" }, ...more],
+    } as never);
+  const fees = (PropertyValue: string) => ({ ProgramNum: 4, PropertyDesc: "FeeSchedulesSetManually", PropertyValue });
+  const why = "Patients come from the other program.";
+  for (const lists of [works(), works(fees("0"))]) {
+    expect(locksOf(windowOf(), before, lists, may()).FeeSched).toEqual({ why });
+    // Nor does it go to another member by the box that copies it.
+    expect(billingSameLock(windowOf(), { ...before, FeeSched: 77 }, lists, may())).toEqual({ why });
+  }
+  for (const lists of [works(fees("1")), editLists()])
+    expect(locksOf(windowOf(), before, lists, may())).not.toHaveProperty("FeeSched");
 });
 
 test("another clinic offers its usual billing type", () => {

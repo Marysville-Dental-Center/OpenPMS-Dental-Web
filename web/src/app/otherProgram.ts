@@ -43,6 +43,15 @@ export function hasSmallFamily(lists: Lists<"HL7Defs" | "Programs" | "ProgramPro
   return sender ? sender.ShowDemographics === "Hide" : worksMode(lists) === "Tight";
 }
 
+/** The fee schedule of a patient is the one thing in that small module, and eClinicalWorks says in its setup whether it is chosen here (ContrFamilyEcw). */
+export const mayChooseFees = (lists: Lists<"HL7Defs" | "Programs" | "ProgramProperties">): boolean => {
+  const works = lists.Programs.find((one) => one.ProgName === "eClinicalWorks");
+  const set = lists.ProgramProperties.find(
+    (one) => works && one.ProgramNum === works.ProgramNum && one.PropertyDesc === "FeeSchedulesSetManually",
+  );
+  return !hasSmallFamily(lists) || /^(1|true)$/i.test(set?.PropertyValue ?? "");
+};
+
 /** Why it can't be done here then. */
 export const elsewhere = "Patients come from the other program.";
 
@@ -50,4 +59,10 @@ export const elsewhere = "Patients come from the other program.";
 export function useAdding(): Blocked {
   const { lists } = useLists("HL7Defs", "Programs", "ProgramProperties");
   return lists && comeFromElsewhere(lists) ? { why: elsewhere } : {};
+}
+
+/** The same for what the small Family module doesn't have: insurance, recall and payor types are only shown then. */
+export function useOnlyShown(): Blocked {
+  const { lists } = useLists("HL7Defs", "Programs", "ProgramProperties");
+  return lists && hasSmallFamily(lists) ? { why: elsewhere } : {};
 }

@@ -147,7 +147,7 @@ function Sections({
       </Button>
     ),
     "Billing and providers": (
-      <Same form={form} box="BillingAndProviders" lock={billingSameLock(answer, now, form.missing)} />
+      <Same form={form} box="BillingAndProviders" lock={billingSameLock(answer, now, form.lists, form.missing)} />
     ),
   };
   /** What stands below the fields of a section. */

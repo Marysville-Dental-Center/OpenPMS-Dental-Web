@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { mayHaveGone } from "../../../app/open";
+import { useOnlyShown } from "../../../app/otherProgram";
 import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -59,6 +60,7 @@ export function Adjustments({
   isCard?: boolean;
 }) {
   const { PlanNum, PatPlanNum, InsSubNum } = coverage;
+  const off = useOnlyShown();
   const read = useApi("getInsPlanEdit", { Path: { PlanNum }, Query: { PatPlanNum } }, { shown: { PatNums: [PatNum] } });
   /** The entry that is open; 0 is a new one. */
   const [open, setOpen] = useState<number | null>(null);
@@ -82,7 +84,7 @@ export function Adjustments({
   );
   const rows = read.data?.data.Adjustments;
   const add = (
-    <Button kind="subtle" icon="add" onPress={() => setOpen(0)}>
+    <Button kind="subtle" icon="add" onPress={() => setOpen(0)} {...off}>
       Add
     </Button>
   );
@@ -115,6 +117,7 @@ export function Adjustments({
                   icon="edit"
                   iconOnly
                   onPress={() => setOpen(one.ClaimProcNum)}
+                  {...off}
                 >{`Edit the adjustment of ${date(one.ProcDate) || "no date"}`}</Button>
               </li>
             ),

@@ -6,6 +6,7 @@ import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
 import { mayHaveGone } from "../../../app/open";
+import { elsewhere } from "../../../app/otherProgram";
 import { PatientField } from "../../../app/PatientField";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { useSave } from "../../../app/saving";
@@ -47,7 +48,13 @@ const title = "Add insurance";
 export const AddInsurance = ({ PatNum, onClose }: OfPatient) => (
   <FamilyPanel PatNum={PatNum} title={title} onClose={onClose}>
     {(given) =>
-      given.answer.DiscountPlanSub ? (
+      given.lists.isFamilyElsewhere ? (
+        <Panel title={title} onClose={onClose}>
+          <Empty title={elsewhere}>
+            <p>Insurance is not added here then.</p>
+          </Empty>
+        </Panel>
+      ) : given.answer.DiscountPlanSub ? (
         <Panel title={title} onClose={onClose}>
           <Empty title="Cannot add insurance if patient has a discount plan.">
             <p>Drop the discount plan first.</p>

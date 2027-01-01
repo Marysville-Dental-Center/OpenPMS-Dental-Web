@@ -8,6 +8,7 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { isPrefOn } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { elsewhere, useOnlyShown } from "../../../app/otherProgram";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { addressFor } from "../../../app/places";
@@ -132,7 +133,7 @@ function Reading({ PlanNum, beside, onBillingType }: Which) {
 function ReadingFresh({ fresh, onBillingType }: { fresh: Fresh; onBillingType: Which["onBillingType"] }) {
   const { PatNum, Subscriber } = fresh;
   const { lists, error, refetch } = usePlanLists();
-  const { answer, lock, trouble } = useFamily(PatNum, { isBeside: true });
+  const { lists: family, answer, lock, trouble } = useFamily(PatNum, { isBeside: true });
   const own = useApi("getPatientFamily", { Path: { PatNum: Subscriber } });
   useWhose(PatNum, "family");
   const patient = answer?.Family.Members.find((one) => one.PatNum === PatNum);
@@ -143,12 +144,17 @@ function ReadingFresh({ fresh, onBillingType }: { fresh: Fresh; onBillingType: W
     const data = freshEdit(fresh, { patient, family: own.data.data.Members, ...lists });
     setRead({ data, etag: null });
   }
-  if (answer?.DiscountPlanSub)
+  const stop: [string, string] | null = family?.isFamilyElsewhere
+    ? [elsewhere, "Insurance is not added here then."]
+    : answer?.DiscountPlanSub
+      ? ["Cannot add insurance if patient has a discount plan.", "Drop the discount plan first."]
+      : null;
+  if (stop)
     return (
       <>
         <PageHead title={title} />
-        <Empty title="Cannot add insurance if patient has a discount plan.">
-          <p>Drop the discount plan first.</p>
+        <Empty title={stop[0]}>
+          <p>{stop[1]}</p>
         </Empty>
       </>
     );
@@ -246,8 +252,12 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
   const isWide = at === "Benefits" || at === "Audit Trail";
   const mayNotEdit = missing("InsPlanEdit").needs !== undefined;
   const others = edit.OtherSubscriptionCount;
+  // A plan that was opened from the list of all plans, without anybody's insurance, is the practice's own.
+  const onlyShown = useOnlyShown();
+  const off = edit.InsSub ? onlyShown : {};
 
   const save = async () => {
+    if (off.why) return;
     const { saved, fault: stop } = await form.save();
     if (stop) faultAt.current?.scrollIntoView?.({ block: "nearest" });
     if (!saved) return;
@@ -349,7 +359,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
             <Button {...askable} onPress={() => router.history.push(`${eligibility}?patplan=${opened.PatPlanNum}`)}>
               Request benefits
             </Button>
-            <Button kind="primary" busy={form.isSaving} onPress={() => void save()}>
+            <Button kind="primary" busy={form.isSaving} onPress={() => void save()} {...off}>
               Save
             </Button>
             <MenuButton
@@ -370,6 +380,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
                   isDanger: true,
                   onSelect: () => void deletePlan(),
                   ...missing("InsPlanEdit"),
+                  ...off,
                 },
               ]}
             >
@@ -385,11 +396,12 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
         {fault && <Bar kind="danger">{fault}</Bar>}
         {(isDropping || isDeleting || isRemoving) && <Bar kind="info">One moment...</Bar>}
         {form.isForMany && <ForMany />}
+        {off.why && <Bar kind="info">{`${off.why} This insurance is only shown here, and not saved.`}</Bar>}
         {isLeftOver && (
           <Bar
             kind="warning"
             actions={
-              <Button kind="subtle" onPress={() => void removeIt()}>
+              <Button kind="subtle" onPress={() => void removeIt()} {...off}>
                 Remove
               </Button>
             }
@@ -478,6 +490,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
                             {
                               text: "Insurance history",
                               ...notYet,
+                              ...off,
                               onSelect: () => openHistory(PatNum, coverage.InsSubNum),
                             },
                             {
@@ -509,6 +522,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
                         ...(!isCovered(opened) && {
                           why: "The plan was not opened from a patient who is covered by it.",
                         }),
+                        ...off,
                       },
                     ]}
                   />

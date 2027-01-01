@@ -104,7 +104,7 @@ export function usePatientForm({
   const automations = useAutomations({ screens: familyScreen, readAgain: () => {} });
   const labels = useMemo(() => labelsOf(answer, lists), [answer, lists]);
   const required = useMemo(() => requiredFields(now, about, lists), [now, about, lists]);
-  const locks = useMemo(() => locksOf(answer, before, missing), [answer, before, missing]);
+  const locks = useMemo(() => locksOf(answer, before, lists, missing), [answer, before, lists, missing]);
 
   const say = (text: string, field?: Field) => setFault({ text, field });
   const offerBillingType = async (next: Draft) => {

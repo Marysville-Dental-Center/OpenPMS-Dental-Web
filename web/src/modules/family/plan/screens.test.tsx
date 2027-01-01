@@ -197,6 +197,30 @@ test("the plan stands with its carrier, who is covered, and how many others are 
   await expectNoAxeFaults(document.body);
 });
 
+test("where the other program has the families, a patient's plan is shown and not saved, and one of the practice's list is", async () => {
+  rows.HL7Defs = [{ HL7DefNum: 1, IsEnabled: true, InternalType: "HL7v2_6", ShowDemographics: "Hide" }] as never;
+  const isOff = async (name: string) => (await button(name)).getAttribute("aria-disabled");
+  try {
+    open();
+    await waitFor(async () => expect(await isOff("Save")).toBe("true"));
+    expect(screen.getByText(/This insurance is only shown here, and not saved\./)).toBeTruthy();
+    await expectNoAxeFaults(document.body);
+    fireEvent.change(await field("Group Name"), { target: { value: "Other" } });
+    fireEvent.keyDown(document.body, { key: "s", ctrlKey: true });
+    await press("More for this plan");
+    const entry = await screen.findByRole("menuitem", { name: /^Delete/ });
+    expect(entry.getAttribute("aria-disabled")).toBe("true");
+    expect(sent("POST /insplans/Save")).toEqual([]);
+    cleanup();
+    edit = editOf({ InsSub: null, PatPlan: null, Patient: null, Subscriber: null, SubscriberFamily: [] });
+    open("/insurance/plans/5");
+    expect(await isOff("Save")).toBeNull();
+    expect(screen.queryByText(/only shown here/)).toBeNull();
+  } finally {
+    delete rows.HL7Defs;
+  }
+});
+
 test("only what was typed is saved, for all subscribers as the practice has it, against the version that was read", async () => {
   open();
   await type("Group Num", "1002");

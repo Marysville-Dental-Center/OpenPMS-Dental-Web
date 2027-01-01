@@ -2,6 +2,7 @@
 // The cards Recall and Referrals: short lines, and a button for all of it.
 import { useMemo } from "react";
 import type { Schemas } from "../../api/types";
+import { elsewhere } from "../../app/otherProgram";
 import { useSidePanel } from "../../app/panel";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
@@ -28,7 +29,15 @@ export function Recall({ answer, lists }: Given) {
   const openRecall = () =>
     void openPanel(<RecallPanel PatNum={PatNum} onClose={close} />, { name: `recalls of ${PatNum}` });
   return (
-    <Card title="Recall" icon="clock" actions={<Button onPress={openRecall}>Open</Button>}>
+    <Card
+      title="Recall"
+      icon="clock"
+      actions={
+        <Button onPress={openRecall} {...(lists.isFamilyElsewhere && { why: elsewhere })}>
+          Open
+        </Button>
+      }
+    >
       {lines.length === 0 ? (
         <Nothing>No recalls.</Nothing>
       ) : (

@@ -292,18 +292,20 @@ test("another reason leaves an action where it is: a discount plan, no super fam
   expect(ben && names(memberActions(ben, answer, may, { isElsewhere: true })).at(-1)).toBe(`Delete: ${elsewhere}`);
 });
 
-test("where the other program has the families too, nobody moves and no super family or discount plan changes", () => {
+test("where the other program has the families too, nobody moves, and no super family, insurance or payor type changes", () => {
   const mayAll: typeof may = (permission) => missingIn([{ PermType: permission }], permission);
   const more = {
     DiscountPlanSub: {},
     Family: { Guarantor: 912, SuperFamily: 916, Members: familyOf().Family.Members },
   };
-  const { page, insurance, "super family": superFamily } = cards(more, mayAll, true, true);
+  const { page, insurance, "payor types": payors, "super family": superFamily } = cards(more, mayAll, true, true);
   expect(names([...superFamily.buttons, ...superFamily.menu])).toEqual([
     `Add: ${elsewhere}`,
     `Remove: ${elsewhere}`,
     `Disband: ${elsewhere}`,
   ]);
+  expect(names(insurance.buttons)).toEqual([`Add insurance: ${elsewhere}`]);
+  expect(names(payors.buttons)).toEqual([`Add: ${elsewhere}`]);
   expect(names(insurance.menu)).toEqual([
     "Plans for Family",
     `Discount Plan: ${elsewhere}`,

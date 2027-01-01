@@ -160,6 +160,28 @@ const change = (PatNum: number, EventNum = 9) =>
     ServerDateTime: "2027-03-10T10:00:00Z",
   });
 
+const hides = { HL7DefNum: 1, IsEnabled: true, InternalType: "HL7v2_6", ShowDemographics: "Hide" };
+test("where the other program has the families too, recall and payor types are shown and not changed", async () => {
+  const first = { PayorTypeNum: 1, PatNum: 912, DateStart: "2019-04-02", SopCode: "EX002", Note: "" };
+  others["GET /api/v1/payortypes"] = (say) => say(200, { Items: [first] });
+  rows.HL7Defs = [hides] as never;
+  try {
+    open("/patients/912/family");
+    const recall = within(await card("Recall"));
+    expect(recall.getByRole("button", { name: "Open" }).getAttribute("aria-disabled")).toBe("true");
+    const payors = within(await card("Payor types"));
+    expect(payors.getByRole("button", { name: "Add" }).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.doubleClick(await payors.findByText("Self-pay"));
+    expect(screen.queryByRole("heading", { name: "Edit payor type" })).toBeNull();
+    // Referrals are opened from the Chart too, in the Windows app.
+    const referrals = within(await card("Referrals"));
+    expect(referrals.getByRole("button", { name: "Open" }).getAttribute("aria-disabled")).toBeNull();
+    await expectNoAxeFaults();
+  } finally {
+    delete rows.HL7Defs;
+  }
+});
+
 test("axe finds nothing in the whole page, nor while something is changed or a menu is open", async () => {
   open("/patients/912/family");
   await card("Recall");

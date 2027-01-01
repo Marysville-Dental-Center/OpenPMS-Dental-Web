@@ -2,6 +2,7 @@
 // The eight sections of Edit patient, what of them the practice shows, and which fields can't be changed and why.
 import type { Schemas } from "../../../api/types";
 import { prefOf } from "../../../app/lists";
+import { elsewhere, mayChooseFees } from "../../../app/otherProgram";
 import type { Rights } from "../../../app/rights";
 import type { Blocked } from "../../../ui/Button";
 import { type Draft, type Field, isBirthdateHidden } from "./draft";
@@ -133,11 +134,17 @@ export const labelsOf = (answer: Window, lists: EditLists): Partial<Record<Field
   );
 
 /** A field that can only be read says why: a permission, a value that is masked, or what can't be taken back. */
-export function locksOf(answer: Window, before: Draft, missing: Rights["missing"]): Partial<Record<Field, Blocked>> {
+export function locksOf(
+  answer: Window,
+  before: Draft,
+  lists: EditLists,
+  missing: Rights["missing"],
+): Partial<Record<Field, Blocked>> {
   const { PriProv } = answer.Patient;
   const locks: Partial<Record<Field, Blocked>> = {
     BillingType: missing("PatientBillingEdit"),
     HasSuperBilling: missing("PatientBillingEdit"),
+    FeeSched: mayChooseFees(lists) ? {} : { why: elsewhere },
     IsApptScheduleRestricted: missing("PatientApptRestrict"),
     // Somebody without one yet may be given one.
     PriProv: PriProv ? missing("PatPriProvEdit") : {},
@@ -163,10 +170,16 @@ export const referredFromLock = (answer: Window, missing: Rights["missing"]): Bl
   ...(answer.Patient.PatStatus === "Archived" && missing("ArchivedPatientEdit")),
 });
 
-/** The box that copies billing and providers would change another member's primary provider. */
-export function billingSameLock({ Patient: patient, Family }: Window, now: Draft, missing: Rights["missing"]): Blocked {
-  const isChanging = Family.Members.some((one) => one.PatNum !== patient.PatNum && (one.PriProv ?? 0) !== now.PriProv);
-  return isChanging ? missing("PatPriProvEdit") : {};
+/** The box that copies billing and providers would change another member's primary provider, or their fee schedule where none is chosen here. */
+export function billingSameLock(
+  { Patient: patient, Family }: Window,
+  now: Draft,
+  lists: EditLists,
+  missing: Rights["missing"],
+): Blocked {
+  const others = Family.Members.filter((one) => one.PatNum !== patient.PatNum);
+  if (!mayChooseFees(lists) && others.some((one) => (one.FeeSched ?? 0) !== now.FeeSched)) return { why: elsewhere };
+  return others.some((one) => (one.PriProv ?? 0) !== now.PriProv) ? missing("PatPriProvEdit") : {};
 }
 
 /** Another clinic for a new patient: its usual billing type is offered when the patient has another one. */

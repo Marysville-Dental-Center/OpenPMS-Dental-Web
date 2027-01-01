@@ -4,6 +4,7 @@
 import { useRouter } from "@tanstack/react-router";
 import type { PageProps } from "../../app/built";
 import { Link } from "../../app/Link";
+import { useOnlyShown } from "../../app/otherProgram";
 import { useOpenPanel } from "../../app/panels";
 import { lettersOf } from "../../app/patient";
 import { useRights } from "../../app/rights";
@@ -175,6 +176,7 @@ function Balance({ card, PatNum, isWide }: { card: Cards["balance"]; PatNum: num
 
 function Insurance({ card, PatNum }: { card: NonNullable<Cards["insurance"]>; PatNum: number }) {
   const openPanel = useOpenPanel();
+  const onlyShown = useOnlyShown();
   return (
     <Card title="Insurance" icon="insurance">
       <Said card={card}>
@@ -212,7 +214,11 @@ function Insurance({ card, PatNum }: { card: NonNullable<Cards["insurance"]>; Pa
             )}
             {coverages.length === 0 && !discountPlan && (
               <Nothing
-                action={<Button onPress={() => void openPanel("patient-insurance", { PatNum })}>Add insurance</Button>}
+                action={
+                  <Button onPress={() => void openPanel("patient-insurance", { PatNum })} {...onlyShown}>
+                    Add insurance
+                  </Button>
+                }
               >
                 No insurance is entered.
               </Nothing>

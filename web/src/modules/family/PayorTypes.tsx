@@ -5,6 +5,7 @@ import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
 import { type Stored, useForm } from "../../app/form";
+import { elsewhere } from "../../app/otherProgram";
 import { useSidePanel } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
 import { type Screen, useSave } from "../../app/saving";
@@ -216,6 +217,7 @@ export function PayorTypes({ actions, ...given }: Given & { actions: CardActions
       ),
     [open, close, PatNum, lists, given.onScreen, others],
   );
+  const off = lists.isFamilyElsewhere ? { why: elsewhere } : {};
   const add = () =>
     void open(<Add {...given} others={others ?? []} onClose={close} />, { name: `new payor type of ${PatNum}` });
   return (
@@ -233,9 +235,9 @@ export function PayorTypes({ actions, ...given }: Given & { actions: CardActions
             rows={rows}
             columns={columns}
             rowKey={rowKey}
-            onOpen={edit}
+            {...(!lists.isFamilyElsewhere && { onOpen: edit })}
             note={noteOf}
-            menu={([row]) => (row ? [{ text: "Edit", icon: "edit", onSelect: () => edit(row) }] : [])}
+            menu={([row]) => (row ? [{ text: "Edit", icon: "edit", onSelect: () => edit(row), ...off }] : [])}
             empty={others ? "No payor types." : "Loading..."}
           />
         </div>

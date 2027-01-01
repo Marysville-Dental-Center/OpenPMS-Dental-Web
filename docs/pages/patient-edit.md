@@ -52,6 +52,7 @@ below. A field that the practice requires has an asterisk, and so has the name o
 | Program link TrophyEnhanced | Trophy Folder |
 | eRx with DoseSpot | DoseSpot Access Medication History Consent |
 | An HL7 definition with `ShowDemographics` `Show` | Everything can be read, Save is off |
+| An HL7 definition with `Hide`, or eClinicalWorks in tight mode | The Fee Schedule is only shown, unless eClinicalWorks has "Patient Fee Schedules Set Manually" ([family.md](family.md)) |
 
 SSN and birth date come masked or not at all. **View** shows them (`showPatientField`, which writes the audit trail); what was only looked at isn't sent.
 
@@ -100,7 +101,7 @@ else, and what they would lose.
 
 ## A new patient
 
-`startPatient` makes the patient with the status Deleted; the window shows Patient. Save finishes it with `IsNew`, and the new patient is the selected one. However it
+`startPatient` makes the patient with the status Deleted; the window shows Patient. Save finishes it with `IsNew`, says "The new patient was saved.", and the new patient is the selected one. However it
 closes without a save, by Cancel, Esc or another page, `cancelNewPatient` takes it back. Choosing another clinic offers the usual billing type of that clinic.
 Somebody new begins in the clinic one works in. Who is kept to clinics chooses among those; the clinic that the patient has stays in the list.
 Without `PatientEdit` the page and the window name that permission and ask for nothing. A patient who is deleted, or whom nobody knows, can't be edited: "Selected patient has been deleted by another workstation."

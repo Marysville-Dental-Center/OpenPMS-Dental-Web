@@ -8,6 +8,7 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { isPrefOn, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { useOnlyShown } from "../../../app/otherProgram";
 import { listOf, usePrintList } from "../../../app/PrintList";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { addressFor } from "../../../app/places";
@@ -87,6 +88,7 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
   const { PatNum, PatPlanNum, readPlan } = props;
   const today = useToday();
   const { may, missing } = useRights();
+  const onlyShown = useOnlyShown();
   const tell = useTell();
   const familyScreen = useFamilyScreen();
   const saveAsking = useSaveAsking();
@@ -626,6 +628,7 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
             onPress={() => void save()}
             {...needs}
             {...(count === 0 && !isLocked && { why: "Nothing is ticked." })}
+            {...onlyShown}
           >
             Save
           </Button>

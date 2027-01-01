@@ -21,7 +21,7 @@ export interface CardSituation {
   missing: Rights["missing"];
   /** Another program sends the patients here, so none are added or deleted. */
   isElsewhere: boolean;
-  /** It has the families too, so they aren't changed here either, nor a discount plan. */
+  /** It has the families too, so they aren't changed here either, nor their insurance and payor types. */
   isFamilyElsewhere: boolean;
 }
 
@@ -56,7 +56,7 @@ export function cardActions(
       [
         {
           name: "Add insurance",
-          ...unless(hasDiscountPlan && "Cannot add insurance if patient has a discount plan."),
+          ...unless(closed || (hasDiscountPlan && "Cannot add insurance if patient has a discount plan.")),
         },
       ],
       [
@@ -98,6 +98,6 @@ export function cardActions(
         { name: "Break", ...unless(isSingle, notHere) },
       ],
     ),
-    "payor types": arrange([{ name: "Add" }]),
+    "payor types": arrange([{ name: "Add", ...unless(closed) }]),
   };
 }

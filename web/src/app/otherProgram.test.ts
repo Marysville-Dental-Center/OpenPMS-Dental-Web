@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import type { Lists } from "./lists";
-import { comeFromElsewhere, hasSmallFamily, isWorksLinked, worksMode } from "./otherProgram";
+import { comeFromElsewhere, hasSmallFamily, isWorksLinked, mayChooseFees, worksMode } from "./otherProgram";
 
 type Known = Lists<"HL7Defs" | "Programs" | "ProgramProperties">;
 const works = (mode: string | null, Enabled = true) => ({
@@ -55,4 +55,10 @@ test("the small Family module is that of tight mode and of a definition that hid
   for (const mode of ["0", "1", "2"])
     expect(kinds.map((kind) => hasSmallFamily(listsOf(works(mode), hl7(kind))))).toEqual([true, false, false, false]);
   expect(hasSmallFamily(listsOf(works("1"), hl7("Hide", "MedLabv2_3")))).toBe(false);
+  // Its fee schedule is chosen only where eClinicalWorks says so; with the whole module that isn't asked.
+  expect([listsOf(works("0")), listsOf(works("0"), hl7("Hide")), listsOf(works("2"))].map(mayChooseFees)).toEqual([
+    false,
+    false,
+    true,
+  ]);
 });

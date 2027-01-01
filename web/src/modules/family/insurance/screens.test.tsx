@@ -480,6 +480,25 @@ test("where the other program has the families too, a discount plan is shown and
   }
 });
 
+test("where the other program has the families too, a coverage is shown and not changed", async () => {
+  rows.HL7Defs = [{ HL7DefNum: 1, IsEnabled: true, InternalType: "HL7v2_6", ShowDemographics: "Hide" }] as never;
+  own = insured(item(1, "Sample PPO"));
+  try {
+    open();
+    await screen.findByRole("button", { name: "Open plan" });
+    expect((await button(/^Add insurance/)).getAttribute("aria-disabled")).toBe("true");
+    for (const one of screen.getAllByRole("button", { name: /^(Edit|Eligibility now|Benefits now)$/ }))
+      expect(one.getAttribute("aria-disabled"), one.textContent ?? "").toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "More for Sample PPO" }));
+    const menu = within(await screen.findByRole("menu"));
+    const isOff = (name: RegExp) => menu.getByRole("menuitem", { name }).getAttribute("aria-disabled");
+    expect([/^Insurance history/, /^Changes of this/, /^Drop/].map(isOff)).toEqual(["true", null, "true"]);
+    await expectNoAxeFaults();
+  } finally {
+    delete rows.HL7Defs;
+  }
+});
+
 test("a discount plan that somebody else has changed since one was asked isn't dropped", async () => {
   const theirs = { DiscountSubNum: 4, PatNum: 912, DiscountPlanNum: 1, SubNote: "Paid by card" };
   own = { DiscountPlanSub: { ...theirs, SubNote: "" }, DiscountPlan: { ...savings, ExamFreqLimit: 2 } };

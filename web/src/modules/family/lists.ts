@@ -98,7 +98,7 @@ export class Lists {
     return comeFromElsewhere(this.#rows);
   }
 
-  /** The other program has the families too: nothing is changed in who belongs together, nor in the discount plan. */
+  /** The other program has the families too: who belongs together, insurance, recall and payor types are only shown on Family. */
   get isFamilyElsewhere(): boolean {
     return hasSmallFamily(this.#rows);
   }
