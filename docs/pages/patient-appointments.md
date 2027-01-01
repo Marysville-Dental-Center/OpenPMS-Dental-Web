@@ -17,7 +17,7 @@ means file and line, as [with the book](schedule.md#where-the-rules-were-read).
 
 ## What staff do
 
-Making one needs `AppointmentCreate`, and isn't for a patient with the restriction "no scheduling", or who is archived or deceased. For a merged patient the other one is offered.
+Making one needs `AppointmentCreate`, and isn't for a patient with the restriction "no scheduling", or who is archived or deceased. For a merged patient the other one is offered, at a recall too.
 
 | To do | Rule | Read in |
 |---|---|---|

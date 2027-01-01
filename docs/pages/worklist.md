@@ -26,7 +26,7 @@ Three windows of the Windows app with the same rows, filters and orders, and the
 | Call | Each of the patient's numbers, through the practice's phone; of several rows, the last one | `FormUnsched:34`, `FormTrackNext:33`, `FormASAP:34` |
 | Delete (unscheduled) | `AppointmentEdit`; asked when several. With notes: keep them as commlogs? | `FormUnsched:184–240` |
 | Take off the ASAP list | `AppointmentEdit`; asked. Of a planned one, its scheduling release is lowered to routine too | `FormASAP:299–330`, `FormASAP:264–295` |
-| Make the recall's appointment | `AppointmentCreate`; on the pinboard | `FormASAP:569–632` |
+| Make the recalls' appointments | `AppointmentCreate`; one or several, on the pinboard. Where one can't be made, it is named and the others wait | `FormASAP:569–632` |
 | Setup of the days | The default range | `FormUnsched:85`, `FormTrackNext:102` |
 | Print | The list as shown | `FormUnsched:388`, `FormTrackNext:321`, `FormASAP:714` |
 | Lists | Recall, confirm, planned, unscheduled, ASAP, radiology orders, insurance verification | `FrmApptLists.xaml:31–61` |

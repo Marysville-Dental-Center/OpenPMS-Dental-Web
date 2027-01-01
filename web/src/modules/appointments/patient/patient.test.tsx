@@ -167,3 +167,29 @@ test("Make Recall in the book is for the selected patient, and for nobody withou
   render(<Frame />);
   expect((await menu()).textContent).toContain("Please select a patient first.");
 });
+
+test("Make Recall for a patient who was merged into another one offers the other one", async () => {
+  const other = { PatNum: 914, LName: "Demo", FName: "Inez", MiddleI: "", Preferred: "", PatStatus: "Patient" };
+  practice.instead.set("/appointments/Recall", ({ body }) =>
+    body.PatNum === 912
+      ? {
+          status: 409,
+          body: { type: "about:blank", title: "No", status: 409, code: "patient_status", detail: "Archived." },
+        }
+      : {
+          status: 409,
+          body: { type: "about:blank", title: "No", status: 409, code: "recall_scheduled", detail: "Has a date." },
+        },
+  );
+  own.patient = { MergedInto: [other] };
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Make Recall" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Make Recall/ }));
+  const question = await screen.findByRole("dialog", { name: "Switch to the other patient?" });
+  expect(question.textContent).toContain("Demo, Inez #914");
+  own.patient = {};
+  fireEvent.click(within(question).getByRole("button", { name: "Switch" }));
+  await screen.findByText(/Has a date\./);
+  expect(practice.saves("/appointments/Recall").map(({ body }) => body.PatNum)).toEqual([912, 914]);
+  await settle();
+});

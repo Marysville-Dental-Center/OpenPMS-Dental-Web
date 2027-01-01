@@ -206,8 +206,9 @@ export function DueList({
   isAsap?: boolean;
 }) {
   const { missing } = useRights();
-  const { schedule, scheduleFamily } = useScheduling();
+  const { scheduleAll, scheduleFamily } = useScheduling();
   const takeOff = useAsap();
+  const { select } = usePatient();
   const { open } = useSidePanel();
   const openPanel = useOpenPanel();
   const isNarrow = useMedia(narrow);
@@ -352,12 +353,16 @@ export function DueList({
       rowKey={(row) => row.RecallNum}
       isOld={isOld}
       email={email}
+      // The recall itself, beside the list.
+      onOpen={({ PatNum, RecallNum }) =>
+        void select(PatNum).then(() => openPanel("patient-recall", { PatNum, RecallNum }))
+      }
       empty={isAsap ? "No recall that is due in these days is marked ASAP." : "No recall is due in these days."}
       menu={(chosen) => [
         {
-          text: "Schedule Patient",
-          ...whyOne(chosen),
-          onSelect: () => chosen[0] && void schedule(chosen[0].PatNum, chosen[0].RecallNum, chosen[0].DateDue),
+          text: chosen.length > 1 && isAsap ? `Schedule ${chosen.length} patients` : "Schedule Patient",
+          ...(isAsap ? create : whyOne(chosen)),
+          onSelect: () => void scheduleAll(chosen.map((row) => ({ ...row, name: nameOf(row) }))),
         },
         {
           text: "Schedule Family",

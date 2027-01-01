@@ -284,3 +284,36 @@ test("the days that a list begins with are set in Setup, where its menu leads wh
   await waitFor(() => expect(location.pathname).toBe("/setup/preferences/appointment"));
   await settle();
 });
+
+test("several recalls marked ASAP get their appointments at once; where one can't be made the others wait", async () => {
+  const list = await start("?list=recalls");
+  const marked = rowsOf(list).slice(0, 3);
+  for (const one of marked)
+    fireEvent.pointerDown(within(one).getAllByRole("gridcell")[1] as HTMLElement, {
+      pointerType: "mouse",
+      button: 0,
+      ctrlKey: true,
+    });
+  practice.instead.set("/appointments/Recall", () =>
+    practice.saves("/appointments/Recall").length === 1
+      ? undefined
+      : {
+          status: 409,
+          body: { type: "about:blank", title: "No", status: 409, code: "recall_scheduled", detail: "It has a date." },
+        },
+  );
+  fireEvent.contextMenu(within(marked[1] as HTMLElement).getAllByRole("gridcell")[1] as HTMLElement);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Schedule 3 patients" }));
+  await screen.findByText(/^1 of 3 are on the pinboard\. Sample\d+, .*It has a date\./);
+  expect(practice.saves("/appointments/Recall")).toHaveLength(2);
+  await waitFor(() => expect(location.pathname).toBe("/appointments/book"));
+  await settle();
+});
+
+test("a double click opens the recall itself, beside the list", async () => {
+  const list = await start("?list=recalls");
+  fireEvent.doubleClick(within(rowsOf(list)[0] as HTMLElement).getAllByRole("gridcell")[1] as HTMLElement);
+  await screen.findByRole("complementary", { name: "Recall" });
+  expect(location.pathname).toBe("/appointments/worklist");
+  await settle();
+});

@@ -4,10 +4,11 @@
 import { ask as read } from "../../../api/client";
 import { wordsFor } from "../../../app/form";
 import { useTell } from "../../../app/notice";
-import { nameOf, usePatient } from "../../../app/patient";
+import { nameOf } from "../../../app/patient";
 import { usePins } from "../../../app/pins";
-import { useAsk, useChoose } from "../../../ui/Dialog";
+import { useChoose } from "../../../ui/Dialog";
 import { unscheduledOf, waitingText, whyNone } from "./rows";
+import { useMerged } from "./useMerged";
 
 export interface Making {
   PatNum: number;
@@ -18,10 +19,9 @@ export interface Making {
 /** `const made = await beforeMaking(912)`; null: none is made. */
 export function useMaking(): (PatNum: number, how?: { isNote?: boolean }) => Promise<Making | null> {
   const tell = useTell();
-  const ask = useAsk();
+  const merged = useMerged();
   const choose = useChoose();
   const pins = usePins();
-  const { select } = usePatient();
   const before = async (PatNum: number, isNote: boolean): Promise<Making | null> => {
     const { data } = await read("getPatientAppointments", { Path: { PatNum } });
     const { Patient } = data;
@@ -29,19 +29,8 @@ export function useMaking(): (PatNum: number, how?: { isNote?: boolean }) => Pro
       tell({ kind: "warning", text: whyNone(Patient) ?? "" });
       return null;
     }
-    // Merged with another one: then that is meant, unless somebody says no.
-    for (const one of Patient.MergedInto) {
-      if (one.PatStatus !== "Patient" && one.PatStatus !== "Inactive") continue;
-      const isOther = await ask({
-        title: "Switch to the other patient?",
-        text: `The currently selected patient has been merged into another patient. Switch to patient ${nameOf(one)} #${one.PatNum}?`,
-        yes: "Switch",
-        no: "Keep this one",
-      });
-      if (!isOther) continue;
-      await select(one.PatNum);
-      return before(one.PatNum, isNote);
-    }
+    const other = await merged(Patient);
+    if (other !== null) return before(other, isNote);
     const why = whyNone(Patient);
     if (why) {
       tell({ kind: "warning", text: why });
