@@ -3,6 +3,14 @@ use super::*;
 use crate::helper_device::Unusable;
 use serde_json::{Value, json};
 
+/// An image as `getMountView` has it: the document is a level deeper than what belongs to its display.
+fn shown(number: u64, slot: Value) -> Value {
+    json!({
+        "Document": { "DocNum": number, "PatNum": 912, "MountItemNum": slot, "ImgType": "Radiograph" },
+        "ETag": "\"1\"", "IsNoteFile": false, "Adjustments": null, "Pair": null, "Analysis": null,
+    })
+}
+
 /// As the API answers. The device has settings that were saved as they are, and no test image.
 pub fn answers() -> Value {
     json!({
@@ -19,7 +27,7 @@ pub fn answers() -> Value {
                 { "MountItemNum": 704, "ItemOrder": -1 },
                 { "MountItemNum": 705, "ItemOrder": 3 },
             ],
-            "Documents": [{ "DocNum": 5021, "MountItemNum": 705 }, { "DocNum": 5022, "MountItemNum": null }],
+            "Documents": [shown(5021, json!(705)), shown(5022, Value::Null)],
         },
         "Category": { "DefNum": 135, "Category": "ImageCats", "ItemName": "X-rays" },
     })
@@ -65,6 +73,16 @@ fn a_mount_is_taken_in_the_order_that_the_page_asks_for() {
 }
 
 #[test]
+fn a_mount_that_doesnt_say_where_its_images_are_cant_be_read() {
+    let mut view = answers()["Mount"].take();
+    assert!(serde_json::from_value::<MountView>(view.clone()).is_ok());
+    view["Documents"][0]["Document"].as_object_mut().expect("a document").remove("MountItemNum");
+    assert!(serde_json::from_value::<MountView>(view.clone()).is_err(), "its slot would pass for an empty one");
+    view["Documents"] = json!([{ "DocNum": 5021, "MountItemNum": 705 }]);
+    assert!(serde_json::from_value::<MountView>(view).is_err());
+}
+
+#[test]
 fn nobody_is_exposed_for_an_image_that_could_not_be_filed() {
     type Case = (&'static str, fn(&mut Value), NotReady);
     let cases: [Case; 12] = [
@@ -75,7 +93,7 @@ fn nobody_is_exposed_for_an_image_that_could_not_be_filed() {
         ("nobody's", |k| k["Mount"]["Mount"]["PatNum"] = json!(null), NotReady::AnothersMount),
         ("without a category", |k| k["Mount"]["Mount"]["DocCategory"] = json!(null), NotReady::NoCategory),
         ("of something else", |k| k["Category"]["Category"] = json!("AdjTypes"), NotReady::NoCategory),
-        ("filled meanwhile", |k| k["Mount"]["Documents"][1]["MountItemNum"] = json!(702), NotReady::SlotTaken),
+        ("filled meanwhile", |k| k["Mount"]["Documents"][1]["Document"]["MountItemNum"] = json!(702), NotReady::SlotTaken),
         ("no slot any more", |k| k["Mount"]["Items"][1]["ItemOrder"] = json!(-1), NotReady::UnknownSlot),
         ("no source", |k| k["Device"]["TwainName"] = json!(" "), NotReady::Device(Unusable::NoSource)),
         ("not shared", |k| k["Items"] = json!([]), NotReady::Device(Unusable::NotShared)),

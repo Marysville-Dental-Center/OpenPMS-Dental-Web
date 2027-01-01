@@ -609,7 +609,7 @@ const WIDTH: u32 = 300;
 const HEIGHT: u32 = 200;
 
 fn source(name: &str) -> Source {
-    Source { name: name.into(), maker: "Nobody".into(), version: "1".into() }
+    Source { name: name.into(), maker: "Nobody".into(), version: "1.0".into() }
 }
 
 /// No picture like another, and no row like another.

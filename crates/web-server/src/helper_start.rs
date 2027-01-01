@@ -81,7 +81,14 @@ pub struct Device {
 pub struct MountView {
     pub mount: TheMount,
     pub items: Vec<Item>,
-    pub documents: Vec<Document>,
+    pub documents: Vec<DocumentShown>,
+}
+
+impl MountView {
+    /// Whether an image is in this slot.
+    pub fn is_taken(&self, item: u64) -> bool {
+        self.documents.iter().any(|shown| shown.document.mount_item_num == Some(item))
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -113,7 +120,15 @@ pub struct Item {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "PascalCase")]
+pub struct DocumentShown {
+    pub document: Document,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct Document {
+    /// None: beside the mount. An answer that doesn't say it can't be read: a slot that is thought empty would cost the patient an exposure.
+    #[serde(deserialize_with = "Option::deserialize")]
     pub mount_item_num: Option<u64>,
 }
 
@@ -298,7 +313,7 @@ fn next(view: &MountView, slots: &[Slot], asked: &[u64]) -> Result<Vec<Slot>, No
     let mut next: Vec<Slot> = Vec::with_capacity(asked.len());
     for item in asked {
         let slot = slots.iter().find(|slot| slot.item == *item).filter(|slot| !next.contains(slot)).ok_or(NotReady::UnknownSlot)?;
-        if view.documents.iter().any(|document| document.mount_item_num == Some(*item)) {
+        if view.is_taken(*item) {
             return Err(NotReady::SlotTaken);
         }
         next.push(*slot);

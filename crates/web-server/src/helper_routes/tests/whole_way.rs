@@ -213,7 +213,7 @@ impl Room {
 
     /// The page begins a mount with so many slots.
     async fn start(&mut self, slots: u16) -> SeriesKey {
-        self.start_with(slots, Some(Tested { version: "1".into(), version_text: "made up".into(), bits: 8 })).await
+        self.start_with(slots, Some(Tested { version: "1.0".into(), version_text: "made up".into(), bits: 8 })).await
     }
 
     async fn start_with(&mut self, slots: u16, tested: Option<Tested>) -> SeriesKey {

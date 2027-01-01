@@ -220,7 +220,7 @@ fn plan(image: &Image, mount: Option<&MountView>, is_mount_theirs: bool) -> Plan
     if !view.items.iter().any(|item| item.mount_item_num == slot.item && item.item_order > 0) {
         return of(To::Beside(None), "SlotGone");
     }
-    if view.documents.iter().any(|document| document.mount_item_num == Some(slot.item)) {
+    if view.is_taken(slot.item) {
         return of(To::Beside(Some(slot.item)), "SlotTaken");
     }
     Plan { to: To::Slot(slot.item), why: None }

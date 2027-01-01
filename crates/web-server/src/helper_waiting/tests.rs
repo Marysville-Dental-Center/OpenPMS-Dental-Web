@@ -21,7 +21,7 @@ fn it_goes_into_its_slot_only_if_that_is_sure() {
         (to, why)
     };
     assert_eq!(of(&image(), Some(&view)), (To::Slot(702), None));
-    let taken = mount(|view| view["Documents"][0]["MountItemNum"] = 702.into());
+    let taken = mount(|view| view["Documents"][0]["Document"]["MountItemNum"] = 702.into());
     assert_eq!(of(&image(), Some(&taken)), (To::Beside(Some(702)), Some("SlotTaken")));
     let changed = mount(|view| view["Items"][1]["MountItemNum"] = 710.into());
     assert_eq!(of(&image(), Some(&changed)), (To::Beside(None), Some("SlotGone")));

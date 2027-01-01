@@ -230,7 +230,7 @@ impl World {
             byte_order: pipe::ByteOrder::Little,
             window: true,
         };
-        let tested = Some(helper_protocol::Tested { version: "1".into(), version_text: String::new(), bits: 8 });
+        let tested = Some(helper_protocol::Tested { version: "1.0".into(), version_text: String::new(), bits: 8 });
         let device = helper_protocol::Device { device: 4, is_32_bit: false, settings, tested };
         let wanted = Wanted { user: 3, device, patient: Some(912), mount: None, bits: 8, provider: None, shown: Shown::default() };
         self.meeting.with(|hub, now| hub.start("s", "mark", wanted, now)).expect("begun")
