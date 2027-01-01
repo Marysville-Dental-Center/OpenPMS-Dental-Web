@@ -42,7 +42,7 @@ use ring::digest::{Context, SHA256};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, hash_map::Entry},
     fmt::Write,
     path::PathBuf,
     sync::{Arc, Mutex, PoisonError},
@@ -479,8 +479,8 @@ async fn eform_paper(State(app): Shared, Path(form): Path<i64>, headers: HeaderM
     let space = |name: &str| space(name).filter(|space| (0.0..=500.0).contains(space)).unwrap_or(10.0);
     let mut names = HashMap::new();
     for named in form.named() {
-        if !names.contains_key(&named) {
-            names.insert(named, name_of(&app, &session, named).await?);
+        if let Entry::Vacant(place) = names.entry(named) {
+            place.insert(name_of(&app, &session, named).await?);
         }
     }
     let today = said.server_date_time.get(..10).unwrap_or_default();
