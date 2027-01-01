@@ -158,6 +158,8 @@ pub fn usable(number: u64, stored: &str, settings: &Settings, is_test: bool) -> 
         again_capability: None,
         background_capability: None,
         finishing_codes: vec![],
+        own_capability: None,
+        own: vec![],
         display_item: display_item(read.get("displayitem")),
         reports: false,
         byte_order,

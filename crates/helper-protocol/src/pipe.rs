@@ -69,6 +69,12 @@ pub const MAX_TEXT: usize = 1000;
 pub const MAX_SOURCES: usize = 200;
 /// The most numbers in a list of a device's settings or abilities.
 pub const MAX_ITEMS: usize = 1024;
+/// The most settings of a sensor's own software.
+pub const MAX_OWN: usize = 200;
+/// The longest name of one of them, in characters.
+pub const MAX_OWN_NAME: usize = 32;
+/// The longest text that a source takes with all of them, in bytes of UTF-8.
+pub const MAX_OWN_TEXT: usize = 1025;
 /// The most places where rows of a picture may be missing. With more the image is given up.
 pub const MAX_GAPS: usize = 64;
 /// The most images of one take. Then it ends, and the source may hold more.

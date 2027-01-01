@@ -438,6 +438,8 @@ pub fn device() -> Device {
         background_capability: None,
         display_item: None,
         finishing_codes: vec![],
+        own_capability: None,
+        own: vec![],
         reports: false,
         byte_order: ByteOrder::Little,
         window: true,

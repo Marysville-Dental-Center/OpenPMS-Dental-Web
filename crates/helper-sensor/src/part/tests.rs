@@ -22,6 +22,8 @@ fn open_all() -> ToPart {
         background_capability: Some(0x8003),
         display_item: Some(SHOW),
         finishing_codes: vec![0x8500],
+        own_capability: None,
+        own: vec![],
         reports: true,
         window: false,
         ..device()
@@ -147,6 +149,10 @@ fn why_a_source_does_not_open() {
         let why = world.said.iter().find_map(|(.., s)| if let FromPart::Opened(Err(r)) = s { Some(r.why) } else { None });
         assert_eq!(why, Some(right_why));
     }
+    let with_own = || ToPart::Open(Device { own: vec![("Exam.Kind".into(), "1".into())], ..device() });
+    let world = takes(Habits::default(), with_own, &[]);
+    let refused = world.said.iter().any(|(.., s)| matches!(s, FromPart::Opened(Err(r)) if r.why == CannotOpen::SettingsRefused));
+    assert!(refused && world.called("open source") == 0, "settings that it can't pass on are never left out in silence");
 }
 
 #[test]

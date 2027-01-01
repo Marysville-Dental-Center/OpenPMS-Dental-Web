@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The messages on the pipe.
 use super::{
-    Error, MAX_BODY, MAX_DATA, MAX_DESCRIPTION, MAX_DISPLAY, MAX_GAPS, MAX_ITEMS, MAX_NAME, MAX_PICTURE, MAX_SIDE, MAX_SOURCES, MAX_TEXT, Misfit,
+    Error, MAX_BODY, MAX_DATA, MAX_DESCRIPTION, MAX_DISPLAY, MAX_GAPS, MAX_ITEMS, MAX_NAME, MAX_OWN, MAX_OWN_NAME, MAX_OWN_TEXT, MAX_PICTURE,
+    MAX_SIDE, MAX_SOURCES, MAX_TEXT, Misfit,
     frame::{self, DATA, DATA_HEAD, Frame},
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -42,6 +43,11 @@ pub struct Device {
     pub display_item: Option<u16>,
     /// The condition codes with which a source refuses to be disabled because it is still finishing.
     pub finishing_codes: Vec<u16>,
+    /// The capability that takes the settings of the sensor's own software as one text, [`Device::own_text`]. With settings in [`Device::own`] and
+    /// without this number the source isn't opened for a take: nobody is exposed for an image with settings that nobody checked.
+    pub own_capability: Option<u16>,
+    /// These settings: `Section.Key` and value, in the order of their names without regard to case. What a value means only the source knows.
+    pub own: Vec<(String, String)>,
     /// Ask the source to report when its sensor is ready and when it was exposed.
     pub reports: bool,
     /// How samples of 16 bits lie: TWAIN leaves it open.
@@ -210,6 +216,9 @@ pub enum CannotOpen {
     InUse,
     /// The source doesn't open.
     SourceFailed,
+    /// It didn't take the settings of its own software ([`Device::own`]), or nobody knows how it takes them. It is closed again, and nothing was
+    /// enabled.
+    SettingsRefused,
 }
 
 /// What the source or its manager said after something failed. Asked for at once, as asking clears it.
@@ -543,7 +552,24 @@ impl FromPart {
 
 impl Device {
     pub(crate) fn is_right(&self) -> bool {
-        !self.source.is_empty() && is_text(&self.source, MAX_NAME) && self.finishing_codes.len() <= MAX_ITEMS
+        let is_named = !self.source.is_empty() && is_text(&self.source, MAX_NAME);
+        is_named && self.finishing_codes.len() <= MAX_ITEMS && self.is_own_right()
+    }
+
+    /// A value that had a `;` or a `=` in it would be read as another setting.
+    fn is_own_right(&self) -> bool {
+        let is_part = |part: &str| part.starts_with(|c: char| c.is_ascii_alphabetic()) && part.chars().all(|c| c.is_ascii_alphanumeric());
+        let is_name = |name: &str| name.len() <= MAX_OWN_NAME && name.split_once('.').is_some_and(|(section, key)| is_part(section) && is_part(key));
+        let is_value = |value: &str| !value.is_empty() && !value.chars().any(|c| c.is_control() || c == ';' || c == '=');
+        self.own.len() <= MAX_OWN
+            && self.own.iter().all(|(name, value)| is_name(name) && is_value(value))
+            && self.own.is_sorted_by(|(one, _), (next, _)| one.to_ascii_lowercase() < next.to_ascii_lowercase())
+            && self.own_text().len() <= MAX_OWN_TEXT
+    }
+
+    /// The settings of the sensor's own software as the source takes them: `Section.Key=value;Section.Key=value`.
+    pub fn own_text(&self) -> String {
+        self.own.iter().map(|(name, value)| format!("{name}={value}")).collect::<Vec<_>>().join(";")
     }
 }
 

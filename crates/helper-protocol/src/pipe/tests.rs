@@ -15,6 +15,8 @@ fn device() -> Device {
         background_capability: None,
         display_item: Some(0x8003),
         finishing_codes: vec![0x8004],
+        own_capability: Some(0x8005),
+        own: vec![("Exam.Kind".into(), "Détail 2".into()), ("sensor.Filter1".into(), "3".into())],
         reports: true,
         byte_order: ByteOrder::Little,
         window: true,
@@ -249,7 +251,26 @@ fn each_limit_holds_and_one_above_it_is_refused() {
 
     let names = ["".to_owned(), "a".repeat(MAX_NAME + 1), "a\n".into()].map(|source| Device { source, ..device() });
     let codes = Device { finishing_codes: vec![1; MAX_ITEMS + 1], ..device() };
-    for wrong in names.into_iter().chain([codes]) {
+    let own = |all: &[(&str, &str)]| Device { own: all.iter().map(|(name, value)| ((*name).into(), (*value).into())).collect(), ..device() };
+    assert_eq!(device().own_text(), "Exam.Kind=Détail 2;sensor.Filter1=3");
+    // "a.b=" are four bytes, and this letter has two.
+    ToPart::Open(own(&[("a.b", &"é".repeat(510))])).write(0, &mut Vec::new()).expect("just short enough");
+    let wrong_ones = [
+        own(&[("a.b", &"é".repeat(511))]),
+        own(&[("Kind", "1")]),
+        own(&[("Exam.1st", "1")]),
+        own(&[("Exam.Kind.More", "1")]),
+        own(&[("Exam.", "1")]),
+        own(&[(&format!("Exam.{}", "a".repeat(28)), "1")]),
+        own(&[("Exam.Kind", "")]),
+        own(&[("Exam.Kind", "1;Exam.Other=2")]),
+        own(&[("Exam.Kind", "1=2")]),
+        own(&[("Exam.Kind", "1\n")]),
+        // Twice the same, and out of order.
+        own(&[("Exam.Kind", "1"), ("exam.kind", "2")]),
+        own(&[("Sensor.Filter", "1"), ("exam.kind", "2")]),
+    ];
+    for wrong in names.into_iter().chain([codes]).chain(wrong_ones) {
         let frame = by_hand(2, 0, &serde_json::to_vec(&wrong).expect("JSON"));
         assert!(matches!(ToPart::read(&mut frame.as_slice()), Err(Error::Misfit(_))));
         assert!(ToPart::Open(wrong).write(0, &mut Vec::new()).is_err());

@@ -124,7 +124,7 @@ impl Taking {
 
 impl Opening {
     /// All of them, for a test that draws one.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Well,
         Self::NoProgram,
         Self::Mute,
@@ -134,6 +134,7 @@ impl Opening {
         Self::Hangs,
         Self::Refused(CannotOpen::NoSource),
         Self::Refused(CannotOpen::InUse),
+        Self::Refused(CannotOpen::SettingsRefused),
     ];
 }
 

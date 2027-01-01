@@ -485,7 +485,7 @@ Some settings of the Windows app aren't among the shared ones yet: the numbers o
 front", and the codes of a source that is still finishing. They become shared in a later version. Until then the helper never disables by itself, and **Ask for the
 image again** isn't offered.
 
-**What is set in the sensor's own software** (designed, built after piece 5). Some sources take their own settings as one text, through a capability whose number is a
+**What is set in the sensor's own software** (the pipe carries it; the source's side and the web server's follow, and until then such a sensor doesn't start). Some sources take their own settings as one text, through a capability whose number is a
 setting of the device. They change the image, or how the sensor notices an exposure.
 
 | | |
@@ -493,10 +493,10 @@ setting of the device. They change the image, or how the sensor notices an expos
 | What goes over the pipe | With `open`: the number of that capability, and the settings as a list of name and value, in the order of their names without regard to case |
 | Name | `Section.Key`: two parts of letters and digits, each beginning with a letter, at most 32 characters. Unlike each other, also without regard to case |
 | Value | Text as it was saved: no control character, no `;` and no `=`, not empty. Its meaning only the source knows, so nobody here judges or changes it |
-| Together | At most 1,025 bytes of UTF-8 as `Section.Key=value;…`, which is what the source takes; at most 200 |
+| Together | At most 200, and at most 1,025 bytes of UTF-8 as `Section.Key=value;Section.Key=value`, which is what the source takes |
 | Who checks | The web server: that they are the ones that were saved (their hash), and their form. The protocol: form and limits again, at both ends, and a message that breaks them is refused whole. The sensor part: that the source has the capability and took the text |
 | When | Once, when the source is open and before anything is enabled. It keeps them until it is closed. What it then says is in effect goes into the log by its names, without values |
-| If the number is missing, or the source doesn't take them | `opened` says no, with a reason of its own, and **nothing is enabled**. An image with settings nobody checked costs the patient an exposure |
+| If the number is missing, or the source doesn't take them | `opened` says no, with a reason of its own (`settings_refused`), the page shows `SettingsRefused`, and **nothing is enabled**. An image with settings nobody checked costs the patient an exposure |
 | A test image | Was taken with them, as they are in the device's hash |
 | Keys that each computer sets for itself (`PerComputerKeys`) | No start, as now. Their values belong to one computer and its wiring. They need a home with the API, by computer, before the helper can have them ([still to be decided](#to-be-decided-or-found-out)) |
 
@@ -595,6 +595,7 @@ The sample source's setups are downloaded by the test run, checked against a kno
 | 3 | How long does a source need from slot to slot? | Measured in piece 8. Over 5 seconds, a source that can stay ready is kept ready, if it took that through a capability of its own. The pipe gets a message for it then |
 | 4 | Is the window's preview enough to judge an image while the connection is away? | The page's image is the one to read from; the preview is only "it has arrived" |
 | 5 | Where are the settings kept that one computer alone has for its sensor? | No start with such a sensor ([why](#the-settings-of-a-sensor)) |
+| 6 | Does a sensor report each exposure exactly once? Only a try with a real one shows it | One that reports twice is waited for, 30 seconds each time, and then "may still hold an image" is said without need. Nothing is lost by it |
 
 ## Related
 

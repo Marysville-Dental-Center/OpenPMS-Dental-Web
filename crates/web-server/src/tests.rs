@@ -1125,6 +1125,8 @@ async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session(
         background_capability: None,
         display_item: None,
         finishing_codes: vec![],
+        own_capability: None,
+        own: vec![],
         reports: false,
         byte_order: pipe::ByteOrder::Little,
         window: true,

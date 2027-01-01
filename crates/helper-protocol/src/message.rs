@@ -401,6 +401,8 @@ pub enum Failure {
     NoDriver,
     /// The source couldn't be opened or made ready.
     NotOpened,
+    /// The source didn't take the settings of the sensor's own software. Somebody must look at them in Setup.
+    SettingsRefused,
     /// The source ended without an image.
     NoImage,
     /// A person closed the source's window. No alarm.

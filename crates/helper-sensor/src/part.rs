@@ -197,6 +197,10 @@ impl<D: Desk, P: Pipe> Part<D, P> {
 
     fn opened(&mut self, device: Device) -> Result<Opened, Reason> {
         let no = |why| Reason { why, said: Said::default() };
+        if !device.own.is_empty() {
+            // They can't be given to the source yet, and without them nobody knows what image comes.
+            return Err(no(CannotOpen::SettingsRefused));
+        }
         self.manager()?;
         // The whole name, and no other that only begins like it.
         let name = device.source.clone();

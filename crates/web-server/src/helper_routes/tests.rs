@@ -224,6 +224,8 @@ impl World {
             background_capability: None,
             display_item: None,
             finishing_codes: vec![],
+            own_capability: None,
+            own: vec![],
             reports: false,
             byte_order: pipe::ByteOrder::Little,
             window: true,

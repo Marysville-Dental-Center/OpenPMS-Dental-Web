@@ -172,6 +172,7 @@ impl Part {
                         CannotOpen::NoManager | CannotOpen::NoSource => Failure::NoDriver,
                         CannotOpen::InUse => Failure::InUse,
                         CannotOpen::ManagerFailed | CannotOpen::SourceFailed => Failure::NotOpened,
+                        CannotOpen::SettingsRefused => Failure::SettingsRefused,
                     };
                     todo.extend(self.not_opened(why, reason.said.code.map(i32::from)));
                 }

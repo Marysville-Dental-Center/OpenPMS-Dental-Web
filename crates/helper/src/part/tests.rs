@@ -17,6 +17,8 @@ fn device() -> Device {
         background_capability: None,
         display_item: None,
         finishing_codes: vec![],
+        own_capability: None,
+        own: vec![],
         reports: false,
         byte_order: ByteOrder::Little,
         window: true,
@@ -188,6 +190,7 @@ fn a_source_that_does_not_open_is_named_as_what_it_is() {
         (reason(CannotOpen::InUse), Failure::InUse),
         (reason(CannotOpen::ManagerFailed), Failure::NotOpened),
         (reason(CannotOpen::SourceFailed), Failure::NotOpened),
+        (reason(CannotOpen::SettingsRefused), Failure::SettingsRefused),
         // A name that only begins like it is another sensor.
         (opened("Made-up Sensor 2"), Failure::NoDriver),
     ] {
