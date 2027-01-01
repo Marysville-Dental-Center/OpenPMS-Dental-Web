@@ -32,7 +32,7 @@ const ALWAYS: [(&str, &str); 7] = [
     ("referrer-policy", "no-referrer"),
     ("cross-origin-opener-policy", "same-origin"),
     ("cross-origin-resource-policy", "same-origin"),
-    ("permissions-policy", "geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()"),
+    ("permissions-policy", "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()"),
 ];
 
 /// What the log says of a request, set by whoever answers it.

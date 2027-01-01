@@ -665,6 +665,9 @@ connect-src 'self'; worker-src 'self'; frame-src 'self' blob:; form-action 'self
 frame-ancestors 'none'; trusted-types filter-worker read-xml; require-trusted-types-for 'script'
 ```
 
+Beside it `Permissions-Policy` names what of the computer the page may ask for: the camera for photos and the microphone for dictation, each for our own page alone and only after the person has
+allowed it in the browser. The place of the computer, payments, and devices on USB, serial lines or Bluetooth are off.
+
 Nothing is loaded from other servers: no fonts, no counting, no error service. Outside pages that are part of the work (electronic
 prescriptions, patient financing, card entry) open in their own tab at an address the API gives.
 
