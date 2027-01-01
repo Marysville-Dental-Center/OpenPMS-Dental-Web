@@ -517,8 +517,8 @@ fn directions_are_never_cut_off() {
             let said = said(&made);
             assert!(said.contains(&words(count)) && said.contains("Refills: 2") && said.contains("Dr. Example"), "{count} words: {said}");
         }
-        // Down to the line for the signature, which stays where it is as long as that is free.
-        let made = prescription(&words(105), 20, growth, true).expect("there is room");
+        // 15 lines and the refills end at 458. So the line for the signature, at 500, stays where it is.
+        let made = prescription(&words(90), 20, growth, true).expect("there is room");
         let signature = |mark: &Mark| if let Mark::Text { text, baseline, .. } = mark { (text == "Dr. Example").then_some(*baseline) } else { None };
         assert!((made[0].marks.iter().find_map(signature).expect("it is there") - 500.0 - ARIAL * 10.0 / 72.0 * 100.0).abs() < 0.01);
         let refused = prescription(&words(400), 20, growth, true);
