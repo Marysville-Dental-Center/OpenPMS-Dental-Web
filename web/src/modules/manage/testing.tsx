@@ -3,6 +3,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { vi } from "vitest";
 import { Frame } from "../../app/Frame";
+import { makeAlerts } from "./made-up/alerts.mjs";
 import { types } from "./made-up/card.mjs";
 import { makeClock } from "./made-up/clock.mjs";
 import { buttons, elements, makeMessages } from "./made-up/messages.mjs";
@@ -66,10 +67,15 @@ export function openAt(address: string, given: Partial<Office> = {}) {
   const made = makeClock({ now, refuse });
   const messages = makeMessages({ now, refuse });
   const store = makeSupplies({ now, refuse, isTracking: office.isTracking });
-  const routes = Object.entries({ ...made.routes, ...messages.routes, ...store.routes }).map(
+  const alerts = makeAlerts({ now, refuse });
+  const routes = Object.entries({ ...made.routes, ...messages.routes, ...store.routes, ...alerts.routes }).map(
     ([name, give]) => [new RegExp(`^${name.replaceAll("{}", "(\\d+)")}$`), give] as const,
   );
   const asked: Asked[] = [];
+  const users = [
+    { UserNum: 1, UserName: "Fran Dummy" },
+    { UserNum: 2, UserName: "Ira Example" },
+  ];
   const User = { UserNum: 1, UserName: "Fran Dummy" };
   const rowsOf: Record<string, () => readonly object[]> = {
     Employees: () => made.rows.map((one) => ({ ...one })),
@@ -79,6 +85,8 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     ForkSettings: () => store.lists.ForkSettings,
     SigElementDefs: () => elements,
     SigButDefs: () => buttons,
+    Userods: () => users,
+    Providers: () => [{ ProvNum: 3, Abbr: "DrExample" }],
   };
   const plain: Record<string, (one: Asked) => unknown> = {
     "GET /app/session": () => ({
@@ -91,7 +99,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
       Version: "0",
     }),
     "GET /auth/me": () => ({
-      User: { ...User, EmployeeNum: office.EmployeeNum },
+      User: { ...User, EmployeeNum: office.EmployeeNum, ProvNum: 3 },
       Permissions: office.has.map((PermType) => ({ PermType })),
       Clinics: { Enabled: false, ClinicNums: [] },
     }),
@@ -174,6 +182,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     ...made,
     messages: messages.all,
     store,
+    alerts,
     office,
     asked,
     hear,

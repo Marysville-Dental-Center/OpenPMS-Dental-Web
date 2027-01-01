@@ -57,8 +57,10 @@ export const looks = [
 export function begin({ today }) {
   const answer = beginBilling(today);
   // The runs of statements have these numbers; all others are Workflow's.
-  const isOther = (path) => /^\/workflow\/runs\/(?!4[12]\/)/.test(path);
-  return ({ method, path, query, given }) => (isOther(path) ? undefined : answer(method, path, query, given));
+  // And of the alerts only what the page of the charges asks for; the whole list is Manage's.
+  const isOther = (path, { Kind } = {}) =>
+    /^\/workflow\/runs\/(?!4[12]\/)/.test(path) || (path === "/workflow/alerts" && Kind !== "NeedsPerson");
+  return ({ method, path, query, given }) => (isOther(path, given) ? undefined : answer(method, path, query, given));
 }
 
 /** One step: presses what has these words, in the page or in an open menu, and is true once it was there. */

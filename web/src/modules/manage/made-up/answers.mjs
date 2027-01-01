@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The area Manage for the made-up web server (dev/world.mjs).
 import { refuse, routes } from "../../../../dev/world.mjs";
+import { makeAlerts } from "./alerts.mjs";
 import { types } from "./card.mjs";
 import { makeClock } from "./clock.mjs";
 import { buttons, elements, makeMessages } from "./messages.mjs";
@@ -54,10 +55,12 @@ export const looks = [
   "/supplies?tab=awaiting",
   "/supplies?tab=suppliers",
   "/equipment",
+  "/alerts",
 ];
 const openRow = (words) =>
   `(() => { const one = [...document.querySelectorAll('[role="row"]')].find((row) => row.textContent.includes("${words}")); one?.firstElementChild.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); return Boolean(document.querySelector("aside h2")); })()`;
 export const opened = [
+  { name: "alerts-details", address: "/alerts", steps: [openRow("Claims were rejected")] },
   { name: "time-card-event", address: "/time-cards/1", steps: [openRow("Forgot to clock in")] },
   { name: "time-card-adjust", address: "/time-cards/1", steps: [openRow("Agreed")] },
   {
@@ -75,12 +78,15 @@ export function begin({ change }) {
   const clock = makeClock({ now, refuse, change });
   const messages = makeMessages({ now, refuse, change });
   const store = makeSupplies({ now, refuse, change });
+  const alerts = makeAlerts({ now, refuse, change });
+  // The names of any records are told by the module that asks for most of them.
+  const { "POST /records/Names": _, ...alertRoutes } = alerts.routes;
   made.ForkSettings = store.lists.ForkSettings;
   made.Employees = clock.rows;
   made.PayPeriods = clock.cards.periods;
   const answer = routes(
     Object.fromEntries(
-      Object.entries({ ...clock.routes, ...messages.routes, ...store.routes }).map(([name, give]) => [
+      Object.entries({ ...clock.routes, ...messages.routes, ...store.routes, ...alertRoutes }).map(([name, give]) => [
         name,
         (asked) => give({ ...asked, ifMatch: asked.request.headers["if-match"] }),
       ]),

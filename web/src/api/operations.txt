@@ -4,6 +4,7 @@ ackSigMessages
 acknowledgeCareCreditErrors
 acknowledgeEras
 activateOrthoCase
+acknowledgeWorkflowAlert
 addFamily
 addOrthoHardwares
 addPatientInsurance
@@ -205,6 +206,7 @@ createZipCode
 decideWorkflowPredeterminations
 deleteAdjustment
 deleteAlertCategory
+deleteAlertItems
 deleteAllergy
 deleteAllergyDef
 deleteAppointmentRule
@@ -505,6 +507,7 @@ getMedication
 getMountDefWhole
 getMountThumbnail
 getMountView
+getMyAlertItems
 getMyTasks
 getNewAdjustmentEdit
 getNewAppointmentEdit
@@ -835,6 +838,7 @@ logPrinting
 logStepWithoutBackup
 logTaskAction
 lookupFee
+markAlertItemsRead
 markClaimsPrinted
 markClearinghouseMailingMailed
 markClearinghouseMailingPrinted
@@ -945,6 +949,7 @@ resetCovCats
 resetProcButtons
 resizeAppointment
 resolveRecurringChargeInDoubt
+resolveWorkflowAlert
 respondClearinghouseIntervention
 restrictFamilySchedules
 resumeSupplyCount

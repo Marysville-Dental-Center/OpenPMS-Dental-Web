@@ -1,0 +1,106 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.page {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  padding: 0 var(--page-side) var(--page-side);
+}
+
+.grid {
+  display: flex;
+  max-height: calc(100dvh - 11rem);
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.words {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.plain {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.end {
+  display: flex;
+  justify-content: end;
+}
+
+.alert {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: start;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-3);
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.text {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.new {
+  font-weight: var(--bold);
+}
+
+.icon,
+.danger {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--corner);
+  background: var(--accent-subtle);
+  color: var(--accent);
+}
+
+.danger {
+  background: var(--danger-subtle);
+  color: var(--danger);
+}
+
+.alert:hover {
+  background: var(--row-hover);
+}
+
+.alert small,
+.more {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+/* A dot for the eye; who hears the page hears the word */
+.new::after {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-start: var(--space-2);
+  border-radius: 50%;
+  background: var(--accent);
+  content: "";
+}

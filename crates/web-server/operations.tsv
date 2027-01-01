@@ -4,6 +4,7 @@ POST	/sigmessages/AckMany	ackSigMessages	save
 POST	/carecredit/responses/Acknowledge	acknowledgeCareCreditErrors	save
 POST	/etranss/AcknowledgeEras	acknowledgeEras	save
 POST	/orthocases/{OrthoCaseNum}/Activate	activateOrthoCase	save
+POST	/workflow/alerts/{AlertNum}/Acknowledge	acknowledgeWorkflowAlert	save
 POST	/patients/AddFamily	addFamily	save
 POST	/orthohardwares/Add	addOrthoHardwares	save
 POST	/patplans/Add	addPatientInsurance	save
@@ -205,6 +206,7 @@ POST	/zipcodes	createZipCode	save
 POST	/workflow/predeterminations/Decide	decideWorkflowPredeterminations	save
 DELETE	/adjustments/{AdjNum}	deleteAdjustment	save
 DELETE	/alertcategories/{AlertCategoryNum}	deleteAlertCategory	save
+POST	/alertitems/DeleteMany	deleteAlertItems	save
 DELETE	/allergies/{AllergyNum}	deleteAllergy	save
 DELETE	/allergydefs/{AllergyDefNum}	deleteAllergyDef	save
 DELETE	/appointmentrules/{AppointmentRuleNum}	deleteAppointmentRule	save
@@ -505,6 +507,7 @@ GET	/medications/{MedicationNum}	getMedication	read
 GET	/mountdefs/{MountDefNum}/Whole	getMountDefWhole	read
 GET	/mounts/{MountNum}/Thumbnail	getMountThumbnail	read
 GET	/mounts/{MountNum}/View	getMountView	read
+GET	/alertitems/Mine	getMyAlertItems	read
 GET	/tasks/Mine	getMyTasks	read
 GET	/adjustments/NewEdit	getNewAdjustmentEdit	read
 GET	/appointments/NewEdit	getNewAppointmentEdit	read
@@ -835,6 +838,7 @@ POST	/audit/trail/Printing	logPrinting	save
 POST	/backups/StepsWithout	logStepWithoutBackup	save
 POST	/tasks/{TaskNum}/Log	logTaskAction	save
 GET	/fees/Lookup	lookupFee	read
+POST	/alertitems/MarkRead	markAlertItemsRead	save
 POST	/claims/Printed	markClaimsPrinted	save
 POST	/clearinghouse/mailings/{MailingNum}/MarkMailed	markClearinghouseMailingMailed	save
 POST	/clearinghouse/mailings/{MailingNum}/MarkPrinted	markClearinghouseMailingPrinted	save
@@ -945,6 +949,7 @@ POST	/covcats/Reset	resetCovCats	save
 POST	/procbuttons/Reset	resetProcButtons	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/Resolve	resolveRecurringChargeInDoubt	save
+POST	/workflow/alerts/{AlertNum}/Resolve	resolveWorkflowAlert	save
 POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouseIntervention	save
 POST	/patients/RestrictFamilySchedules	restrictFamilySchedules	save
 POST	/supplycounts/{SupplyCountNum}/Resume	resumeSupplyCount	save
