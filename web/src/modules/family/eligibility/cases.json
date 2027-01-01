@@ -1394,6 +1394,100 @@
       "expected": {
         "isRead": false
       }
+    },
+    {
+      "name": "Parts of a line that are easily passed over: a diagnosis, a provider, one unknown kind of work among others, for whom beside a percentage",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*A*IND*25*****0.2******1~",
+        "EB*A*IND*26*****0.2~",
+        "PRV*PE*PXC*EXAMPLE~",
+        "EB*A*IND*25^ZZ*****0.2~",
+        "EB*A*CHD*38*****0.5~",
+        "EB*A*FAM*38*****0.5~",
+        "SE*16*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": false,
+        "hasDependent": false,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****0.2******1"],
+            "group": "unread",
+            "what": "Co-Insurance, Restorative, Individual",
+            "value": "Patient pays 20%",
+            "why": "Not read: For which diagnosis \"1\"."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*26*****0.2", "PRV*PE*PXC*EXAMPLE"],
+            "group": "unread",
+            "what": "Co-Insurance, Endodontics, Individual",
+            "value": "Patient pays 20%",
+            "why": "Not read: PRV."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25^ZZ*****0.2"],
+            "service": "25",
+            "group": "benefit",
+            "what": "Co-Insurance, Restorative, Individual",
+            "value": "Patient pays 20%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Restorative",
+              "Percent": 80
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25^ZZ*****0.2"],
+            "service": "ZZ",
+            "group": "unread",
+            "what": "Co-Insurance, Individual",
+            "value": "Patient pays 20%",
+            "why": "Not read: Kind of work \"ZZ\"."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*CHD*38*****0.5"],
+            "group": "benefit",
+            "what": "Co-Insurance, Orthodontics, Children Only",
+            "value": "Patient pays 50%",
+            "why": "A plan has no benefit for these persons alone."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*FAM*38*****0.5"],
+            "group": "benefit",
+            "what": "Co-Insurance, Orthodontics, Family",
+            "value": "Patient pays 50%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Orthodontics",
+              "Percent": 50
+            }
+          }
+        ]
+      }
     }
   ]
 }

@@ -89,8 +89,17 @@
   font-weight: var(--bold);
 }
 
+/* With one column its name says nothing that the card's doesn't. */
+.table:not(.hasBoxes) > thead {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
 @container (max-width: 44rem) {
-  .table > thead {
+  .hasBoxes > thead {
     position: absolute;
     overflow: hidden;
     width: 1px;
@@ -98,21 +107,25 @@
     clip-path: inset(50%);
   }
 
-  .table > tbody > tr {
+  .hasBoxes > tbody > tr {
     display: grid;
     grid-template-columns: 2.75rem minmax(0, 1fr);
     border-bottom: 1px solid var(--stroke);
   }
 
-  .table > tbody > tr > * {
+  .hasBoxes > tbody > tr > * {
     grid-column: 2;
     border: 0;
   }
 
-  .table > tbody > tr > .box {
+  .hasBoxes > tbody > tr > .box {
     grid-row: 1 / span 4;
     grid-column: 1;
     width: auto;
+  }
+
+  .hasBoxes td[data-name]:empty {
+    display: none;
   }
 
   .table td[data-name]::before {

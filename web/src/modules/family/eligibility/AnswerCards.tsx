@@ -237,7 +237,8 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
   const without = (kinds: readonly string[]) =>
     setTicked((all) => new Set([...all].filter((key) => !kinds.some((kind) => key.startsWith(kind)))));
 
-  const storePlan = async (): Promise<boolean> => {
+  /** What the server says to it; `null`: it isn't saved, and why stands there. */
+  const storePlan = async (): Promise<readonly string[] | null> => {
     const taken = benefitRows.flatMap(({ key, canTake, reading }) =>
       canTake && ticked.has(key) && reading.benefit ? [reading.benefit] : [],
     );
@@ -245,7 +246,7 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
       dates.filter((one) => ticked.has(one.key) && !one.isThere),
       now.InsSub ?? {},
     );
-    if (taken.length === 0 && !sub) return true;
+    if (taken.length === 0 && !sub) return [];
     const isForAll = forAll && now.OtherSubscriptionCount > 0;
     const body = {
       PlanNum: now.Plan.PlanNum ?? 0,
@@ -258,26 +259,22 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
       savePlan.save({ Body: { ...body, Answers } }, { etag: begunPlan.from.etag, screens: familyScreen() }),
     );
     if (!saved.ok) {
-      if (isCancelled(saved.error)) return false;
+      if (isCancelled(saved.error)) return null;
       begunPlan.refused(saved.error);
       await readPlan();
       setFault(isChanged(saved.error) ? others : faultText(saved.error));
-      return false;
+      return null;
     }
     // With a plan of its own the coverage is no longer on this one: the page goes on with the new one by itself.
     if (saved.data.Written !== "InsertCopy") await readPlan();
     without(["line ", "date "]);
-    const told = [
-      saved.data.Written === "InsertCopy" && "Saved. This subscriber has a plan of their own now.",
-      ...saved.data.Warnings,
-    ].filter(Boolean);
-    tell({ kind: saved.data.Warnings.length > 0 ? "warning" : "done", text: told.join("\n") || "Saved." });
-    return true;
+    const { Written, Warnings } = saved.data;
+    return [...(Written === "InsertCopy" ? ["This subscriber has a plan of their own now."] : []), ...Warnings];
   };
 
-  const storeVisits = async (): Promise<string | null> => {
+  const storeVisits = async (): Promise<{ wrong: string } | { told: readonly string[] }> => {
     const Items = visits.flatMap<Item>(({ key, item }) => (item && ticked.has(key) ? [item] : []));
-    if (Items.length === 0) return null;
+    if (Items.length === 0) return { told: [] };
     const inputs = { Query: { PatNum, InsSubNum } };
     try {
       // The save takes no version, so it is looked here whether somebody has changed the dates since the first tick.
@@ -285,10 +282,12 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
       if (JSON.stringify(data.Rows) !== JSON.stringify(begunVisits.from)) {
         begunVisits.refused(changedElsewhere);
         await history.refetch();
-        return "Somebody else has changed the insurance history meanwhile. Look at Before and After, and save again.";
+        return {
+          wrong: "Somebody else has changed the insurance history meanwhile. Look at Before and After, and save again.",
+        };
       }
     } catch (error) {
-      return faultText(error);
+      return { wrong: faultText(error) };
     }
     const { saved } = await saveAsking((Answers) =>
       saveVisits.save(
@@ -296,21 +295,25 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
         { screens: familyScreen() },
       ),
     );
-    if (!saved.ok) return isCancelled(saved.error) ? "Not saved." : faultText(saved.error);
+    if (!saved.ok) return { wrong: isCancelled(saved.error) ? "Not saved." : faultText(saved.error) };
     await history.refetch();
     without(["visit "]);
-    const { Warnings } = saved.data;
-    tell({ kind: Warnings.length > 0 ? "warning" : "done", text: Warnings.join("\n") || "Saved." });
-    return null;
+    return { told: saved.data.Warnings };
   };
 
   const save = async () => {
     setFault(null);
     const hadPlan = isPlanTicked;
-    if (hadPlan && !(await storePlan())) return;
-    const wrong = await storeVisits();
+    const ofPlan = hadPlan ? await storePlan() : [];
+    if (ofPlan === null) return;
+    const ofVisits = await storeVisits();
+    const told = [...ofPlan, ...("told" in ofVisits ? ofVisits.told : [])];
+    const wrong = "wrong" in ofVisits ? ofVisits.wrong : null;
     setPlanOnly(wrong !== null && (hadPlan || hasPlanOnly));
     setFault(wrong);
+    // What isn't saved stands on the page; of the plan alone it says so there too.
+    if (wrong === null || told.length > 0)
+      tell({ kind: told.length > 0 ? "warning" : "done", text: ["Saved.", ...told].join("\n") });
   };
 
   if (!message || !read)

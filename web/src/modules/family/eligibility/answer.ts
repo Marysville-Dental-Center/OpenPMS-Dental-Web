@@ -209,7 +209,7 @@ function notesOf({ more }: Line, message: Message): { notes: string[]; strange: 
     else if (id === "AAA") notes.push(refusalOf(one));
     else if (id === "III")
       strange.push(`where in the mouth or in which place (${partAt(one, 1, 1, message)} ${at(one, 2)})`);
-    else if (id !== "LS" && id !== "LE" && id !== "PRV") strange.push(id);
+    else if (id !== "LS" && id !== "LE") strange.push(id);
   }
   return { notes: notes.filter(Boolean), strange };
 }
@@ -252,6 +252,8 @@ export function readingOf(line: Line, message: Message, { network, pays }: Optio
   const count = numberOf(get(10));
   if (get(10) !== "" && count === null) unknown.push(`Number "${get(10)}"`);
   const { notes, strange } = notesOf(line, message);
+  // For which diagnosis: a plan knows none.
+  if (get(14) !== "") unknown.push(`For which diagnosis "${get(14)}"`);
   unknown.push(...strange);
 
   // Only for co-insurance do the payers differ in whose percentage they send. Any other is always the patient's, as in the Windows app.

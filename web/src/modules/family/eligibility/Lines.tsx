@@ -102,7 +102,7 @@ function Said({ row }: { row: Row }) {
       ))}
       {row.why && <div className={styles.quiet}>{row.why}</div>}
       {row.raw && (
-        <Button kind="subtle" aria={{ "aria-expanded": isOpen }} onPress={() => setOpen(!isOpen)}>
+        <Button kind="link" aria={{ "aria-expanded": isOpen }} onPress={() => setOpen(!isOpen)}>
           {isOpen ? "Hide raw text" : "Raw text"}
         </Button>
       )}
@@ -129,7 +129,7 @@ export function LineTable({
   const has = ticked && onTick;
   const cell = (name: string, children: ReactNode) => <td data-name={name}>{children}</td>;
   return (
-    <table className={styles.table} aria-label={label}>
+    <table className={`${styles.table} ${has ? styles.hasBoxes : ""}`} aria-label={label}>
       <thead>
         <tr>
           {has && (
