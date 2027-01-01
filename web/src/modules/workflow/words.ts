@@ -176,3 +176,8 @@ export function faultsOf(error: unknown, keys: readonly string[]): { byKey: Reco
   }
   return { byKey, rest };
 }
+
+/** Somebody else has saved it since it was opened here. The form goes on from theirs (`useBegun`). */
+export const isFaster = (error: unknown): boolean => error instanceof ApiError && error.status === 412;
+export const faster =
+  "Someone else changed this just now. What you changed still stands here, and the rest is as they saved it. Save puts yours in place of theirs.";

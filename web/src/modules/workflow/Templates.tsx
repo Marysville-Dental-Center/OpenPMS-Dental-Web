@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The messages' texts: shared ones, and those of one job's step.
+
 import { useMemo, useState } from "react";
 import type { Schemas } from "../../api/types";
+import { useBegun } from "../../app/begun";
 import { useInPractice } from "../../app/clock";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
@@ -21,7 +23,7 @@ import { Refused, Trouble } from "./parts";
 import { SchemaForm, useForm } from "./SchemaForm";
 import { templateSchema } from "./schemas";
 import styles from "./Workflow.module.css";
-import { faultsOf, momentText, type Template, word, wordsFor } from "./words";
+import { faster, faultsOf, isFaster, momentText, type Template, word, wordsFor } from "./words";
 
 export function Templates() {
   const answer = useTemplates();
@@ -113,20 +115,29 @@ export function TemplatePanel({ TemplateNum, onClose }: { TemplateNum: number; o
         )}
       </Panel>
     );
-  return <OneTemplate template={answer.data.data} etag={answer.data.etag} onClose={onClose} />;
+  return (
+    <OneTemplate
+      template={answer.data.data}
+      etag={answer.data.etag}
+      readAgain={() => answer.refetch()}
+      onClose={onClose}
+    />
+  );
 }
 
 /** Without a template: a new one. */
 export function OneTemplate({
   template,
   etag,
+  readAgain,
   onClose,
 }: {
   template?: Template;
   etag?: string | null;
+  readAgain?: () => Promise<unknown>;
   onClose: () => void;
 }) {
-  const [opened] = useState({ template, etag });
+  const { from: opened, refused } = useBegun(true, { template, etag });
   const { schema, value } = useMemo(() => {
     const { Name, Channel, Language, Subject, Body, BodyHtml } = opened.template ?? { Language: "en", Channel: "Text" };
     const all = { Name, Channel, Language, Subject, Body, BodyHtml } as Record<string, string | null | undefined>;
@@ -162,6 +173,12 @@ export function OneTemplate({
           { etag: opened.etag },
         )
       : await create.save({ Body: checked.value as unknown as Schemas["WorkflowTemplateCreate"] });
+    if (!saved.ok && template && isFaster(saved.error)) {
+      await readAgain?.();
+      refused(saved.error);
+      setTrouble(faster);
+      return false;
+    }
     if (!saved.ok) {
       const { byKey, rest } = faultsOf(saved.error, form.keys);
       form.refuse(byKey);

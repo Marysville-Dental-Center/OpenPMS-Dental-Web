@@ -88,6 +88,52 @@ test("only the settings that were changed are sent, whole", async () => {
   await waitFor(() => expect(screen.queryByRole("complementary", { name: /^Job:/ })).toBeNull());
 });
 
+/** A colleague saves it after it was opened: what it is from then on, with its own version. */
+async function isSavedMeanwhile({ own, refuse }: ReturnType<typeof serve>, path: string, theirs: object) {
+  const now = { ...(await (await fetch(path)).json()), ...theirs };
+  const headers = { ETag: '"8"', "Content-Type": "application/json" };
+  let count = 0;
+  own[`GET ${path}`] = () => new Response(JSON.stringify(now), { headers });
+  own[`PUT ${path}`] = () => {
+    count += 1;
+    return count === 1 ? refuse(412, "etag_mismatch", "Changed") : new Response(JSON.stringify(now), { headers });
+  };
+}
+
+test("a job that a colleague has saved meanwhile: theirs comes in beside mine, and the next Save goes on from theirs", async () => {
+  const server = serve();
+  open("/workflow?tab=jobs");
+  fireEvent.pointerDown(await row("Recall, due next month"), mouse);
+  const job = within(await panel("Job: Recall, due next month"));
+  await isSavedMeanwhile(server, "/workflow/jobs/2", { Description: "Theirs" });
+  fireEvent.change(job.getByLabelText(/^Name/), { target: { value: "Mine" } });
+  press("Save", job);
+  await job.findByText(/^Someone else changed this just now/);
+  expect(job.getByLabelText("Description")).toHaveProperty("value", "Theirs");
+  expect(job.getByLabelText(/^Name/)).toHaveProperty("value", "Mine");
+  press("Save", job);
+  await waitFor(() => expect(server.saves()).toHaveLength(2));
+  expect(server.saves().map(({ given, ifMatch }) => [given, ifMatch])).toEqual([
+    [{ Name: "Mine" }, '"7"'],
+    [{ Name: "Mine" }, '"8"'],
+  ]);
+});
+
+test("a template that a colleague has saved meanwhile, as well", async () => {
+  const server = serve();
+  open("/workflow?tab=templates");
+  fireEvent.pointerDown(await row("Reminder"), mouse);
+  const one = within(await panel("Template: Reminder (en)"));
+  await isSavedMeanwhile(server, "/workflow/templates/11", { Body: "Theirs" });
+  fireEvent.change(one.getByLabelText(/^Name/), { target: { value: "Mine" } });
+  press("Save", one);
+  await one.findByText(/^Someone else changed this just now/);
+  expect(one.getByLabelText(/^Text/)).toHaveProperty("value", "Theirs");
+  press("Save", one);
+  await waitFor(() => expect(server.saves()).toHaveLength(2));
+  expect(server.saves().at(-1)).toMatchObject({ given: { Name: "Mine" }, ifMatch: '"8"' });
+});
+
 test("the practice's own times are shown and not changed here", async () => {
   serve();
   open("/workflow?tab=jobs");

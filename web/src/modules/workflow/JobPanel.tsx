@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One job beside the list: its form, what it would do now, and a run by hand. What is typed stays while one looks at the preview.
+
 import { useMemo, useState } from "react";
 import type { Schemas } from "../../api/types";
+import { useBegun } from "../../app/begun";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
 import { useSidePanel, useUnsaved } from "../../app/panel";
@@ -24,7 +26,9 @@ import { jobForm, trimmed } from "./schemas";
 import styles from "./Workflow.module.css";
 import {
   availabilityText,
+  faster,
   faultsOf,
+  isFaster,
   isMadeByServer,
   isSetByPractice,
   type Job,
@@ -71,6 +75,7 @@ export function JobPanel({ JobNum, startsWith, onClose }: { JobNum: number; star
       records={records}
       hasClinics={hasClinics}
       startsWith={startsWith}
+      readAgain={() => answer.refetch()}
       onClose={onClose}
     />
   );
@@ -95,6 +100,7 @@ function OneJob({
   records,
   hasClinics,
   startsWith,
+  readAgain,
   onClose,
 }: {
   job: Job;
@@ -103,13 +109,14 @@ function OneJob({
   records: Records;
   hasClinics: boolean;
   startsWith: View;
+  readAgain: () => Promise<unknown>;
   onClose: () => void;
 }) {
   const [view, setView] = useState(startsWith);
   const [note, setNote] = useState("");
   const [trouble, setTrouble] = useState<string>();
   // The form begins with the job as it was opened. Its version may go on, as with each run, as long as what the form shows is the same.
-  const [opened] = useState({ job, etag });
+  const { from: opened, refused } = useBegun(true, { job, etag });
   const isSame = JSON.stringify(formOf(opened.job)) === JSON.stringify(formOf(job));
   const isAdmin = useRights().may("SecurityAdmin");
   const { schema, value } = useMemo(
@@ -156,6 +163,12 @@ function OneJob({
         { Path: { JobNum: job.JobNum }, Body: Body as Schemas["WorkflowJobUpdate"] },
         { etag: isSame ? etag : opened.etag },
       );
+      if (!saved.ok && isFaster(saved.error)) {
+        await readAgain();
+        refused(saved.error);
+        setTrouble(faster);
+        return false;
+      }
       if (!saved.ok) {
         const { byKey, rest } = faultsOf(saved.error, form.keys);
         form.refuse(byKey);
