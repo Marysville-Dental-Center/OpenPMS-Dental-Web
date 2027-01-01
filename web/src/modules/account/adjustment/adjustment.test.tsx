@@ -69,8 +69,11 @@ const stored = {
   DateEntry: "2026-12-31",
 };
 
+const clinic = (ClinicNum: number, Abbr: string) => ({ ClinicNum, Abbr, ItemOrder: ClinicNum, IsHidden: false });
 let granted: { PermType: string; DateLimit?: string }[];
 let prefs: Record<string, string>;
+/** The clinics that the person is kept to. */
+let limits: { IsRestricted: boolean; ClinicNums: number[] };
 let window: Record<string, unknown>;
 let asked: { method: string; path: string; body: Record<string, unknown> | undefined; headers: Headers }[];
 /** What a save is answered, one after the other; then it is done. */
@@ -95,7 +98,8 @@ async function serve(
     return method === "DELETE" ? say(204, null) : say(200, { ...stored });
   }
   if (path === "/app/session") return say(200, session);
-  if (path === "/auth/me") return say(200, { User: { UserNum: 1, UserGroupNums: [1] }, Permissions: granted });
+  if (path === "/auth/me")
+    return say(200, { User: { UserNum: 1, UserGroupNums: [1] }, Permissions: granted, Clinics: limits });
   if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   if (path === "/patients/Search")
     return say(200, { Items: [{ PatNum: 912, LName: "Demo", FName: "Ines", PatStatus: "Patient" }] });
@@ -109,6 +113,7 @@ async function serve(
       ],
       Prefs: Object.entries(prefs).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
       Providers: [{ ProvNum: 91, Abbr: "EXAM", LName: "Example", FName: "", ItemOrder: 1, IsHidden: false }],
+      Clinics: [clinic(5, "NORTH"), clinic(6, "SOUTH")],
       ProcedureCodes: [{ CodeNum: 1, ProcCode: "EX001", Descript: "Made-up filling", TreatArea: "Surf" }],
     };
     const names = url.searchParams.get("Lists")?.split(",") ?? [];
@@ -138,6 +143,8 @@ async function serve(
           AmountOriginal: 320,
           LeftAttached: 38.8,
           Left: 38.8,
+          Splits: [],
+          OnPlans: [],
           Procedure: { ...procedure, Descript: "Made-up filling", IsOrthoLinked: false },
         },
       ],
@@ -152,6 +159,7 @@ class Stream extends EventTarget {
 beforeEach(() => {
   granted = ["AdjustmentCreate", "AdjustmentEdit", "ProcCompleteAddAdj"].map((PermType) => ({ PermType }));
   prefs = { EasyNoClinics: "1", RigorousAdjustments: "1" };
+  limits = { IsRestricted: false, ClinicNums: [] };
   window = {
     PatNum: 912,
     Adjustment: stored,
@@ -416,4 +424,54 @@ test("Add Multiple: more than is left is asked about, where the practice wants t
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(saves()).toEqual([]);
   expect(table.queryByText("-50.00")).toBeNull();
+});
+
+test("Add Multiple: Update changes a ticked one of the list, whose note comes into the form", async () => {
+  const table = await many([7]);
+  await pickType(/Courtesy discount/);
+  type(screen.getByRole("textbox", { name: /^Amount/ }), "5");
+  type(screen.getByLabelText("Note"), "First");
+  press("Add");
+  const five = await table.findByRole("checkbox", { name: "Courtesy discount -5.00" });
+  expect(screen.getByRole("button", { name: /^Update/ }).getAttribute("aria-disabled")).toBe("true");
+  type(screen.getByLabelText("Note"), "Something else");
+  fireEvent.click(five);
+  expect((screen.getByLabelText("Note") as HTMLTextAreaElement).value).toBe("First");
+  type(screen.getByRole("textbox", { name: /^Amount/ }), "8");
+  press("Update");
+  await table.findByRole("checkbox", { name: "Courtesy discount -8.00" });
+  expect(table.queryByText("-5.00")).toBeNull();
+  await expectNoAxeFaults(document.body);
+  press("Save");
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(saves()[0]?.body).toMatchObject({ Items: [{ AdjAmt: -8, AdjNote: "First", ProcNum: 7 }] });
+});
+
+test("Attach shows what came to a procedure and what was taken off it", async () => {
+  await opened({ PatNum: 912 });
+  press("Attach");
+  fireEvent.click(await screen.findByText("Breakdown"));
+  const said = screen.getByText("Breakdown").closest("details")?.textContent;
+  expect(said).toBe("BreakdownFee320.00Patient Paid-60.00Ins Paid-195.20Write-offs-26.00Left38.80");
+  await expectNoAxeFaults(document.body);
+});
+
+test("who is kept to one clinic is offered that one only, here and in Add Multiple", async () => {
+  prefs = { ...prefs, EasyNoClinics: "0" };
+  limits = { IsRestricted: true, ClinicNums: [6] };
+  window.Patients = [{ PatNum: 912, LName: "Demo", FName: "Ines", Guarantor: 912, PriProv: 91, ClinicNum: 6 }];
+  const offered = async () => {
+    fireEvent.click(screen.getByRole("combobox", { name: /^Clinic/ }));
+    const list = await screen.findByRole("listbox", { name: "Clinic" });
+    return within(list)
+      .getAllByRole("option")
+      .map((one) => one.textContent);
+  };
+  await opened({ PatNum: 912 });
+  await waitFor(async () => expect(await offered()).toEqual(["SOUTH"]));
+  expect(screen.queryByRole("button", { name: "None" })).toBeNull();
+  cleanup();
+  const table = await many([7]);
+  expect(table.getByRole("columnheader", { name: "Clinic" })).toBeTruthy();
+  await waitFor(async () => expect(await offered()).toEqual(["Inherit", "SOUTH"]));
 });

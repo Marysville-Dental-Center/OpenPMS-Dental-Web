@@ -88,16 +88,16 @@
   text-align: left;
 }
 
+.choices button:focus-visible {
+  outline-offset: -2px;
+}
+
 .choices button:hover:not([aria-disabled="true"]) {
   background: var(--row-hover);
 }
 
 .choices button[aria-disabled="true"] {
   color: var(--text-secondary);
-}
-
-.choices button:focus-visible {
-  outline-offset: -2px;
 }
 
 .choices small {
@@ -109,6 +109,12 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
+}
+
+.choices details {
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
 }
 
 .scroll {
@@ -139,6 +145,12 @@
 .many .number {
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+.both {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .added td {

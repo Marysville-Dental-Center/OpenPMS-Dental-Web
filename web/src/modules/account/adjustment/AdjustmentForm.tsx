@@ -2,6 +2,7 @@
 // The fields of an adjustment, new or stored, and what is left on its procedure with it.
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { defsOf, prefOf } from "../../../app/lists";
 import { useUnsaved } from "../../../app/panel";
@@ -300,10 +301,9 @@ export function AdjustmentForm({
       short: one.Abbr,
       text: [one.LName, one.FName].filter(Boolean).join(", ") || one.Abbr,
     }));
-  const clinics = lists
-    .all("Clinics")
+  const clinicList = useClinics(rows);
+  const clinics = (clinicList?.rows(draft.ClinicNum) ?? [])
     .filter((one) => one.ClinicNum === draft.ClinicNum || !one.IsHidden)
-    .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
     .map((one) => ({ value: one.ClinicNum, text: one.Abbr }));
   const choose = (DefNum: number) => setDraft((before) => withPercent({ ...before, type: DefNum }));
   const radios = (all: typeof types.add) =>
@@ -486,7 +486,7 @@ export function AdjustmentForm({
               none="Unassigned"
               value={draft.ClinicNum}
               choices={clinics}
-              canBeNone
+              canBeNone={clinicList?.may(0) || base.ClinicNum === null}
               readOnly={readOnly || isKept}
               onChange={(ClinicNum) => change({ ClinicNum })}
             />

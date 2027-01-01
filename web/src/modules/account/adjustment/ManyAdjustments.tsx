@@ -2,6 +2,7 @@
 // Add Multiple Adjustments beside the account: procedures are ticked, one form adds an adjustment to each, and all are saved together.
 import { useMemo, useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { defsOf, prefOf } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
@@ -32,11 +33,13 @@ import {
   type Credits,
   type Entry,
   entryFault,
+  formFault,
   type Item,
   itemsFor,
   manyBody,
   type ProcedureRow,
   procedureRows,
+  updated,
   type Way,
 } from "./many";
 import { defaultPercent, excludedTypes, isDenied, type Rows, signOf, typesOf } from "./rules";
@@ -132,6 +135,8 @@ function Form({
   const [credits, setCredits] = useState<Credits>(rigorous === "2" ? "All" : "Allocated");
   const [items, setItems] = useState<readonly Item[]>([]);
   const [chosen, setChosen] = useState<ReadonlySet<number>>(() => new Set(ProcNums));
+  /** Adjustments of the list, for Update. */
+  const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set());
   const [entry, setEntry] = useState<Omit<Entry, "type"> & { type: number | null }>({
     type: null,
     way: "fixed",
@@ -149,6 +154,7 @@ function Form({
   const isDone = useRef(false);
   useUnsaved((items.length > 0 || isTyped) && !isDone.current);
 
+  const clinicList = useClinics(rows);
   const defs = defsOf(rows.Defs, "AdjTypes", { withHidden: true });
   const guarantor = window.Patients.find((one) => one.PatNum === one.Guarantor) ?? window.Patients[0];
   const excluded = excludedTypes(rows, guarantor?.ClinicNum ?? null);
@@ -176,15 +182,18 @@ function Form({
   };
   const say = (text: string) => setMessage({ text, isDoubt: false });
 
+  const at = { today, prefs: rows.Prefs };
+  const own = { ProvNum: patient?.PriProv ?? null, ClinicNum: patient?.ClinicNum ?? null };
+  const typedNow = (): Entry => ({
+    ...entry,
+    type: typeOf(entry.type),
+    ...(wrong.day && { day: null }),
+    ...(wrong.amount && { amount: null }),
+  });
   /** What the form makes now, with what is in the list already. Null when something has to be put right, which then is said. */
   const made = async (): Promise<readonly Item[] | null> => {
-    const typed: Entry = {
-      ...entry,
-      type: typeOf(entry.type),
-      ...(wrong.day && { day: null }),
-      ...(wrong.amount && { amount: null }),
-    };
-    const fault = entryFault(typed, ticked, { today, prefs: rows.Prefs });
+    const typed = typedNow();
+    const fault = entryFault(typed, ticked, at);
     if (fault) {
       say(fault);
       return null;
@@ -199,7 +208,7 @@ function Form({
     const how = prefOf(rows.Prefs, "AdjustmentBlockNegativeExceedingPatPortion");
     const { added, over, nothingLeft } = itemsFor(typed, ticked, {
       items,
-      patient: { ProvNum: patient?.PriProv ?? null, ClinicNum: patient?.ClinicNum ?? null },
+      patient: own,
       asksOver: how !== "2",
     });
     if (nothingLeft) say("Nothing remains on the selected procedures, so no adjustment was added.");
@@ -220,6 +229,25 @@ function Form({
     setMessage(null);
     const next = await made();
     if (next) setItems(next);
+  };
+  const pick = (item: Item, is: boolean) => {
+    const next = new Set(picked);
+    if (is) next.add(item.key);
+    else next.delete(item.key);
+    setPicked(next);
+    // The note of the first one comes along, so that Update doesn't take it away.
+    const first = items.find((one) => next.has(one.key));
+    if (is && first) change({ note: first.note });
+  };
+  const update = () => {
+    setMessage(null);
+    const typed = typedNow();
+    const fault = formFault(typed, at);
+    if (fault) return say(fault);
+    const onlyZero = blockedText(rights.missing("AdjustmentCreate", { day: typed.day ?? undefined })) !== undefined;
+    const next = updated(typed, picked, { items, table, patient: own, onlyZero });
+    setItems(next.items);
+    if (next.isHeld) say("Adjustment amount has to be 0.00 due to security permission.");
   };
   const save = async () => {
     if (isSaving) return false;
@@ -266,13 +294,10 @@ function Form({
       .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
       .map((one) => ({ value: one.ProvNum, text: one.Abbr })),
   ];
+  // Inherit is there for everybody: also for who is limited to some clinics.
   const clinics = [
     { value: 0, text: "Inherit" },
-    ...lists
-      .all("Clinics")
-      .filter((one) => !one.IsHidden)
-      .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
-      .map((one) => ({ value: one.ClinicNum, text: one.Abbr })),
+    ...(clinicList?.shown ?? []).map((one) => ({ value: one.ClinicNum, text: one.Abbr })),
   ];
   const typeChoices = [...types.add, ...types.subtract].map((one) => ({
     value: one.DefNum,
@@ -289,20 +314,34 @@ function Form({
     ]
       .filter(Boolean)
       .join(" ");
+  const called = (item: Item) => `${typeOf(item.type)?.ItemName ?? "adjustment"} ${showMoney(item.amount)}`;
+  const columns = lists.hasClinics ? 9 : 8;
   const line = (item: Item, after: number | null) => (
     <tr key={`item ${item.key}`} className={styles.added}>
       <td>
-        <Button
-          icon="delete"
-          iconOnly
-          kind="subtle"
-          onPress={() => setItems(items.filter((one) => one.key !== item.key))}
-        >
-          {`Delete ${typeOf(item.type)?.ItemName ?? "adjustment"} ${showMoney(item.amount)}`}
-        </Button>
+        <div className={styles.both}>
+          <CheckField
+            label={called(item)}
+            labelHidden
+            checked={picked.has(item.key)}
+            onChange={(is) => pick(item, is)}
+          />
+          <Button
+            icon="delete"
+            iconOnly
+            kind="subtle"
+            onPress={() => {
+              setItems(items.filter((one) => one.key !== item.key));
+              setPicked(new Set([...picked].filter((key) => key !== item.key)));
+            }}
+          >
+            {`Delete ${called(item)}`}
+          </Button>
+        </div>
       </td>
       <td>{date(item.day)}</td>
       <td>{lists.provider(item.ProvNum)}</td>
+      {lists.hasClinics && <td>{lists.clinic(item.ClinicNum)?.Abbr}</td>}
       <td>{typeOf(item.type)?.ItemName}</td>
       <td />
       <td />
@@ -336,7 +375,7 @@ function Form({
                 <th scope="col">
                   <span className="only-read">Chosen</span>
                 </th>
-                {["Date", "Provider", "Type"].map((one) => (
+                {["Date", "Provider", ...(lists.hasClinics ? ["Clinic"] : []), "Type"].map((one) => (
                   <th key={one} scope="col">
                     {one}
                   </th>
@@ -351,7 +390,7 @@ function Form({
             <tbody>
               {table.length === 0 && (
                 <tr>
-                  <td colSpan={8}>No completed procedure with something left.</td>
+                  <td colSpan={columns}>No completed procedure with something left.</td>
                 </tr>
               )}
               {table.flatMap((row) => {
@@ -374,6 +413,7 @@ function Form({
                     </td>
                     <td>{date(row.charge.Date)}</td>
                     <td>{lists.provider(row.charge.ProvNum)}</td>
+                    {lists.hasClinics && <td>{lists.clinic(row.charge.ClinicNum)?.Abbr}</td>}
                     <td>{nameOf(row)}</td>
                     <td className={styles.number}>{showMoney(toCents(row.charge.AmountOriginal))}</td>
                     <td className={styles.number}>{showMoney(row.before)}</td>
@@ -389,7 +429,7 @@ function Form({
               {loose.length > 0 && (
                 <tr>
                   <td />
-                  <td colSpan={7}>Unassigned</td>
+                  <td colSpan={columns - 1}>Unassigned</td>
                 </tr>
               )}
               {loose.map((item) => line(item, null))}
@@ -464,9 +504,15 @@ function Form({
           )}
         </Fields>
         <NoteField label="Note" rows={2} value={entry.note} onChange={(note) => change({ note })} />
-        <div>
+        <div className={styles.both}>
           <Button icon="add" onPress={() => void add()}>
             {ticked.length > 1 ? `Add to ${ticked.length} procedures` : "Add"}
+          </Button>
+          <Button
+            why={picked.size === 0 ? "Tick the adjustments in the list that are to take what stands here." : undefined}
+            onPress={update}
+          >
+            {picked.size > 1 ? `Update ${picked.size} adjustments` : "Update"}
           </Button>
         </div>
       </div>

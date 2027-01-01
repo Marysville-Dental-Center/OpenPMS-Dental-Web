@@ -2,7 +2,7 @@
 
 **Address** none: a panel beside any page, for an adjustment (`AdjNum`) or a new one of a patient (`PatNum`, and if known `AdjType`, `ProvNum`, `ClinicNum`) · **size** M · the window Edit Adjustment (`FormAdjust`), with Select Procedure (`FormProcSelect`) in it.
 
-**Status.** 2027-01-01. Built (`web/src/modules/account/adjustment`), against made-up answers; not yet tried with the API's trial server. What is missing is under [Left out](#left-out).
+**Status.** 2027-01-01. Built (`web/src/modules/account/adjustment`), and tried on the API's trial server: one and several new ones, a change, Attach and Detach, the question about an overpaid procedure, Delete. What is missing is under [Left out](#left-out).
 
 ## Where it opens
 
@@ -22,13 +22,13 @@
 | **Amount** | Empty | Without a sign; the type gives it |
 | **Fixed Amount**, **% of Fee** | Fixed | Only with a procedure. 0 to 1000 percent with at most 2 decimals, of the procedure's fee, to the cent. Back to Fixed Amount keeps the dollars. On a new one a type brings the percent that the practice has given it |
 | **Adjustment Date** | Today | Not later, unless `FutureTransDatesAllowed` |
-| **Provider**, **Clinic** | The procedure's, else the patient's | The providers of the clinic. Where the practice enforces links fully (`RigorousAdjustments` 0) they stay the procedure's; **Edit Anyway** needs `Setup` |
+| **Provider**, **Clinic** | The procedure's, else the patient's | The providers of the clinic, and the clinics that the person may choose; "Unassigned" isn't there for somebody who is limited to some. Where the practice enforces links fully (`RigorousAdjustments` 0) they stay the procedure's; **Edit Anyway** needs `Setup` |
 | **Procedure Date** | Today | Only without a procedure |
 | **Procedure** | | Fee, what was taken off, This Adjustment, and **Remaining**: what the API says is left for the patient, with this adjustment. **Attach**, **Detach** |
 | **Note** | Empty | |
 | **Entry Date** | | Of a stored one |
 
-**Attach** lists the patient's completed procedures in the panel; one click takes one, with its provider and clinic unless the practice doesn't link them (`RigorousAdjustments` 2). **Credit Filter:** Only allocated, Include all (at first where links aren't enforced), Exclude all. Where credits count, procedures with nothing left are out.
+**Attach** lists the patient's completed procedures in the panel; one click takes one, with its provider and clinic unless the practice doesn't link them (`RigorousAdjustments` 2). **Credit Filter:** Only allocated, Include all (at first where links aren't enforced), Exclude all. Where credits count, procedures with nothing left are out. **Breakdown** of a procedure shows what came to it and was taken off it: adjustments, payment plans, what patient and insurance paid, write-offs, estimates.
 
 ## What it checks and asks
 
@@ -42,6 +42,8 @@
 ## Add Multiple
 
 From **Adjustment > Add Multiple** of the account, and from Add Adjustment for several procedures: a wide panel with the patient's completed procedures that have something left, those selected in the account ticked (`getAccountCharges`, with what insurance paid too much counted whole). The **Credit Filter** is as in Attach; without credits all show. Type, **Fixed Amount**, **% of Remaining** or **% of Fee**, date, provider and clinic (**Inherit**: the procedure's, or else the patient's) and note make one adjustment for each ticked procedure, or one that is on none. They stand in the list with what is left then, until **Save** sends all at once (`createAdjustments`). A type with a percent of its own brings it along. Save with an empty list adds what stands in the form first.
+
+**Update** gives the ticked adjustments of the list what stands in the form; each keeps its procedure. Ticking one brings its note into the form. A percent of what is left goes by the adjustments before it, and one that is on no procedure stays as it is then. Each line has its own **Delete**.
 
 Said before anything is added: what is missing, a procedure of an ortho case, and what the preference `AdjustmentBlockNegativeExceedingPatPortion` says of an adjustment that takes off more than is left.
 
@@ -63,7 +65,7 @@ Without the permission a stored one can be read, and the panel names what is mis
 
 | | Why |
 |---|---|
-| In Add Multiple: **Update** of adjustments in the list | They are deleted there and added again |
+| An adjustment of sales tax that AvaTax made is locked in the Windows app without `SalesTaxAdjEdit` | The server doesn't work with AvaTax, so the page doesn't know those types |
 
 ## Related
 

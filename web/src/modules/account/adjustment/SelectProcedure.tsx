@@ -9,7 +9,7 @@ import { useRights } from "../../../app/rights";
 import { areaShown, toothShown } from "../../../app/teeth";
 import { Button, blockedText } from "../../../ui/Button";
 import { shortDate } from "../../../ui/dates";
-import { showMoney, toCents } from "../../../ui/money";
+import { type Cents, showMoney, toCents } from "../../../ui/money";
 import { Segments } from "../../../ui/Segments";
 import { Failed, Loading, Nothing } from "../../../ui/States";
 import type { Lists } from "../lists";
@@ -40,6 +40,31 @@ export const choicesOf = (charges: readonly Charge[], PatNum: number, credits: C
       one.Procedure?.ProcStatus === "C" &&
       (credits === "None" || toCents(leftOf(one, credits)) !== 0),
   );
+
+interface Line {
+  key: string;
+  name: string;
+  amount: Cents;
+}
+
+/** What came to the charge and what was taken off it. What is 0 stays out. */
+export function breakdownOf(charge: Charge, credits: Credits): readonly Line[] {
+  const { Procedure: own, OnPlans } = charge;
+  const line = (name: string, amount = 0, key = name): Line => ({ key, name, amount: toCents(amount) });
+  return [
+    line("Fee", charge.AmountOriginal),
+    ...[
+      line("Adjustments", own?.Adjusted),
+      ...OnPlans.map(({ Principal, PayPlanNum }) => line("On payment plan", -Principal, `plan ${PayPlanNum}`)),
+      line("Patient Paid", -(own?.PatientPaid ?? 0)),
+      line("Ins Est", -(own?.InsEst ?? 0)),
+      line("Ins Paid", -(own?.InsPaid ?? 0)),
+      line("Write-offs", -(own?.WriteOff ?? 0)),
+      line("Write-off Est", -(own?.WriteOffEst ?? 0)),
+    ].filter(({ amount }) => amount !== 0),
+    line("Left", credits === "All" ? (charge.Left ?? charge.LeftAttached) : charge.LeftAttached),
+  ];
+}
 
 export function SelectProcedure({
   PatNum,
@@ -95,6 +120,14 @@ export function SelectProcedure({
                     {credits !== "None" && <small>{`of ${showMoney(toCents(one.AmountOriginal))}`}</small>}
                   </span>
                 </button>
+                <details>
+                  <summary>Breakdown</summary>
+                  <dl className={styles.figures}>
+                    {breakdownOf(one, credits).map(({ key, ...line }) => (
+                      <Figure key={key} {...line} />
+                    ))}
+                  </dl>
+                </details>
               </li>
             );
           })}
@@ -106,3 +139,10 @@ export function SelectProcedure({
     </>
   );
 }
+
+const Figure = ({ name, amount }: { name: string; amount: Cents }) => (
+  <>
+    <dt>{name}</dt>
+    <dd>{showMoney(amount)}</dd>
+  </>
+);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { type Charge, type Entry, entryFault, itemsFor, manyBody, procedureRows } from "./many";
+import { type Charge, type Entry, entryFault, itemsFor, manyBody, procedureRows, updated } from "./many";
 
 const charge = (ProcNum: number, AmountOriginal: number, LeftAttached: number, more = {}): Charge =>
   ({
@@ -97,4 +97,29 @@ test("what is missing, in the order of the Windows app", () => {
   const linked = procedureRows([ortho], { PatNum: 912, credits: "None", items: [], always: [] });
   expect(fault({}, linked)).toMatch(/attached to an ortho case/);
   expect(fault({}, [])).toBeUndefined();
+});
+
+test("Update changes only the chosen ones; a percent goes by what the ones before it have left", () => {
+  const two = itemsFor(entry(), [rows()[0] as never], how).added;
+  const more = itemsFor(entry({ amount: 500 }), [rows()[0] as never], { ...how, items: two }).added;
+  const loose = itemsFor(entry({ amount: 300 }), [], { ...how, items: [...two, ...more] }).added;
+  const items = [...two, ...more, ...loose];
+  const table = procedureRows(charges, { PatNum: 912, credits: "Allocated", items, always: [] });
+  const with_ = (of: Partial<Entry>, keys: number[], onlyZero = false) =>
+    updated(entry(of), new Set(keys), { items, table, patient: how.patient, onlyZero });
+  const [one, other, third] = items.map(({ key }) => key) as [number, number, number];
+  const half = with_({ way: "remaining", percent: "50", note: "Half" }, [other, third]);
+  // 80 less 10 is 70. The one that is on no procedure has nothing to take a percent of.
+  expect(half.items.map(({ amount, note }) => [amount, note])).toEqual([
+    [-1000, ""],
+    [-3500, "Half"],
+    [-300, ""],
+  ]);
+  const fixed = with_({ amount: 200, type: type("+"), ProvNum: 7 }, [one, third]);
+  expect(fixed.items.map(({ amount, ProvNum, ProcNum }) => [amount, ProvNum, ProcNum])).toEqual([
+    [200, 7, 1],
+    [-500, 91, 1],
+    [200, 7, null],
+  ]);
+  expect(with_({ amount: 200 }, [one], true)).toEqual({ items, isHeld: true });
 });
