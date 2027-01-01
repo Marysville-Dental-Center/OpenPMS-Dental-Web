@@ -3,6 +3,7 @@
 // of dev/people.mjs.
 
 import { people } from "../../../../dev/people.mjs";
+import { pass } from "../../../../dev/world.mjs";
 import { drExample, moment, muster } from "../../overview/made-up/overview.mjs";
 import { layouts } from "./layouts.mjs";
 
@@ -312,6 +313,8 @@ export function formsAnswers(change, refuse) {
     }),
     "POST /sheets/Fill": ({ given }) => {
       const layout = layouts.find((one) => one.def.SheetDefNum === given.SheetDefNum);
+      // Labels and letters that come with the program: the part for letters has them.
+      if (given.BuiltIn) return pass;
       if (!layout || !personOf(given.PatNum)) throw refuse(400, "validation", "Not valid");
       const one = filled(given.PatNum, layout.def, layout.fields, given);
       return { ...one, Grids: gridsOf(one) };

@@ -176,6 +176,8 @@ export interface Schemas {
   CertList: { Items: Array<Schemas["Cert"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   CertUpdate: { Description?: string; WikiPageLink?: string; ItemOrder?: number; IsHidden?: boolean; CertCategoryNum?: number | null };
   ChartLetter: { DocNum: number; PatNum: number; DateCreated: string; Description: string; ProvNum: number | null; UserNum: number | null; FileName: string; Status: Schemas["ChartLetterStatus"]; ChartLetterHash: string; IsSigned: boolean; ETag: string };
+  ChartLetterChange: { DateCreated?: string; Description?: string; ProvNum?: number | null; Strokes?: Schemas["TreatPlanStrokes"]; BoxWidth?: number; BoxHeight?: number; Digital?: boolean; Device?: { Signature: string; KeyText: string }; Clear?: boolean };
+  ChartLetterState: (Schemas["ChartLetter"]) & ({ File: "Match" | "Changed" | "Missing"; FileHash: string | null; Valid: boolean | null; Signature: string; SigIsTopaz: boolean; Note: string });
   ChartLetterStatus: "Current" | "Superseded" | "Deleted";
   ChartModule: { PatNum: number; Family: Schemas["PatientFamily"]; MemberFacts: Array<Schemas["PatientMemberFacts"]>; OtherPatients: Array<Schemas["PatientNames"]>; ProgressNotes?: Array<Schemas["ChartModuleRow"]>; NotesNext?: string | null; ProcNotes?: Array<{ ProcNum: number; Notes: Array<Schemas["ChartModuleProcNote"]> }>; ToothInitials?: Array<Schemas["ToothInitial"]>; PlannedAppts?: Array<Schemas["ChartModulePlanned"]>; Appointments?: Array<Schemas["Appointment"]>; OrthoHardwares?: Array<Schemas["OrthoHardware"]>; OrthoChartRows?: Array<(Schemas["OrthoChartRow"]) & ({ Cells: Array<Schemas["OrthoChart"]> })>; PatientNote?: Schemas["PatientNote"]; Insurance?: Array<Schemas["FamilyModuleInsurance"]>; HasInvalidPatPlans?: boolean; InvalidPatPlans?: Array<Schemas["PatPlanInvalid"]>; Benefits?: Array<Schemas["Benefit"]>; PatFields?: Array<Schemas["PatField"]>; PatRestrictions?: Array<Schemas["PatRestriction"]>; RefAttaches?: Array<Schemas["RefAttach"]>; PayorType?: Schemas["PayorType"] | null; DischargeDate?: string | null; PopUps?: Array<Schemas["Popup"]>; Specialty?: number | null; TobaccoUses?: Array<{ EhrMeasureEventNum: number; DateTEvent: string | null; Description: string; MoreInfo: string }>; BrokenAppts?: number; Allergies?: Array<{ AllergyNum: number; AllergyDefNum: number | null; Description: string | null; Reaction: string }>; Problems?: Array<{ DiseaseNum: number; DiseaseDefNum: number | null; PatNote: string }>; Medications?: Array<{ MedicationPatNum: number; MedicationNum: number | null; PatNote: string; MedDescript: string; DateStop: string | null }>; TreatPlans?: Array<(Schemas["TreatPlanBrief"]) & ({ Rows: Array<Schemas["TreatPlanRowBrief"]> })>; Images?: Array<{ DocNum?: number; MountNum?: number; MountItemNum?: number; DocCategory: number | null; Description: string; DateCreated: string | null; ImgType?: Schemas["ImageType"]; FileName?: string; IsFlipped?: boolean; DegreesRotated?: number; HasSmallPicture?: boolean; SmallPictureVersion?: string }>; ProcButtonQuicks?: Array<Schemas["ProcButtonQuick"]>; ETags: Array<{ Resource: "patients" | "patientnotes" | "patfields"; Key: number; ETag: string }>; Covers: Schemas["Covers"] };
   ChartModuleHealthHistory: { PatNum: number; Allergies: Array<{ Allergy: Schemas["Allergy"]; AllergyDef: Schemas["AllergyDef"] | null }>; Problems: Array<{ Disease: Schemas["Disease"]; DiseaseDef: Schemas["DiseaseDef"] | null }>; Medications: Array<{ MedicationPat: Schemas["MedicationPat"]; Medication?: Schemas["Medication"] | null }>; Premed?: boolean; MedUrgNote?: string; Medical?: string; LastReviewed?: string | null };
@@ -875,6 +877,8 @@ export interface Schemas {
   LegacyConnection: { Description: string; CommBridge: Schemas["ClearinghouseBridge"] | null; Eformat: Schemas["ElectronicClaimFormat"] | null; ExportPath: string; ResponsePath: string; ClientProgram: string; ISA08: string; ISA15: string; IsClaimExportAllowed: boolean; IsEraDownloadAllowed: Schemas["EraBehaviors"] | null; IsAttachmentSendAllowed: boolean; EnableXConnect: boolean };
   LegacySendState: "Sending" | "Unknown" | "Sent" | "NotSent";
   LegacySignIn: { LoginID: string; Password: string; LocationID: string | null; Partner: { Client: string; ServiceID: string } | null };
+  LetterMergeData: { LetterMergeNum: number; PatNum: number; Values: Array<Schemas["LetterMergeValue"]> };
+  LetterMergeValue: { FieldName: string; Value: string | number | boolean | null };
   LogicalOperator: "None" | "And" | "Or";
   Loinc: { LoincNum?: number; LoincCode?: string; Component?: string; PropertyObserved?: string; TimeAspct?: string; SystemMeasured?: string; ScaleType?: string; MethodType?: string; StatusOfCode?: string; NameShort?: string; ClassType?: string; UnitsRequired?: boolean; OrderObs?: string; HL7FieldSubfieldID?: string; ExternalCopyrightNotice?: string; NameLongCommon?: string; UnitsUCUM?: string; RankCommonTests?: number; RankCommonOrders?: number };
   LoincList: { Items: Array<Schemas["Loinc"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -1933,6 +1937,7 @@ export interface Operations {
   createCarrier: { Body: Schemas["CarrierCreate"]; Answer: Schemas["Carrier"] };
   createCert: { Body: Schemas["CertCreate"]; Answer: Schemas["Cert"] };
   createCertEmployee: { Body: Schemas["CertEmployeeCreate"]; Answer: Schemas["CertEmployee"] };
+  createChartLetter: { Body: FormData; Answer: Schemas["ChartLetter"] };
   createClaimPayment: { Body: Schemas["ClaimPaymentToCreate"]; Answer: Schemas["ClaimPayment"] };
   createClaimPaymentBatch: { Body: { FinalizeClaimNum?: number | null; ThisClaimOnly?: boolean; Source?: "EditClaim" | "UnfinalizedInsPay"; ClaimProcs?: Array<{ ClaimProcNum: number; SecDateTEdit: string }>; ClaimNums?: Array<number>; CheckAmt?: number; CheckDate?: string; CheckNum?: string; BankBranch?: string; Note?: string; CarrierName?: string; DateIssued?: string | null; ClinicNum?: number | null; PayType?: number; PayGroup?: number }; Answer: Schemas["ClaimPayment"] };
   createClaimsFromProcedures: { Body: { PatNum: number; ProcNums: Array<number>; ClaimType: "P" | "S" | "PreAuth" | "Med" | "Other"; PlanNum?: number | null; InsSubNum?: number | null; PatRelat?: string | null; HasPriClaim?: boolean; HasSecClaim?: boolean; HasTertiaryClaim?: boolean; Source?: "Account" | "TreatPlan" | "ProcNotBilled" | "OrthoAuto" | "RepeatCharge"; IsTickedByProvider?: boolean; PatPlanNum?: number | null; OrthoDateBanding?: string | null; OrthoMonthsTreat?: number | null; Step?: "Lead" | "Others"; LeadClaimNum?: number | null; PickMedicalClaim?: boolean; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["ClaimCreateResult"] };
@@ -2062,6 +2067,7 @@ export interface Operations {
   deleteCarrier: { Path: { CarrierNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteCert: { Path: { CertNum: number }; Answer: undefined };
   deleteCertEmployee: { Path: { CertEmployeeNum: number }; Answer: undefined };
+  deleteChartLetter: { Path: { DocNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteChartView: { Path: { ChartViewNum: number }; Answer: undefined };
   deleteClaimForm: { Path: { ClaimFormNum: number }; Answer: undefined };
   deleteClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { DeleteEobs?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -2249,6 +2255,7 @@ export interface Operations {
   getCert: { Path: { CertNum: number }; Answer: Schemas["Cert"] };
   getCertEmployee: { Path: { CertEmployeeNum: number }; Answer: Schemas["CertEmployee"] };
   getChartHealthHistory: { Path: { PatNum: number }; Query?: { IncludeInactive?: boolean }; Answer: Schemas["ChartModuleHealthHistory"] };
+  getChartLetter: { Path: { DocNum: number }; Answer: Schemas["ChartLetterState"] };
   getChartModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["ChartModulePart"]>; Audit?: boolean; SuperFamilyCommlogs?: boolean; NotesBefore?: string }; Answer: Schemas["ChartModule"] };
   getChartViewWhole: { Path: { ChartViewNum: number }; Answer: Schemas["ChartViewWhole"] };
   getClaimAttachFile: { Path: { ClaimAttachNum: number }; Query?: { Attachment?: boolean }; Answer: Blob };
@@ -2355,6 +2362,7 @@ export interface Operations {
   getMaintRecord: { Path: { MaintRecordNum: number }; Answer: Schemas["MaintRecord"] };
   getMaintRecordValueFile: { Path: { MaintRecordValueNum: number }; Query?: { Attachment?: boolean }; Answer: Blob };
   getMaintStepPicture: { Path: { MaintStepNum: number }; Query?: { Attachment?: boolean }; Answer: Blob };
+  getLetterMergeData: { Path: { LetterMergeNum: number }; Query: { PatNum: number }; Answer: Schemas["LetterMergeData"] };
   getMedLabMessage: { Path: { MedLabNum: number }; Answer: Schemas["MedLabMessage"] };
   getMedLabReport: { Path: { MedLabNum: number }; Answer: Schemas["MedLabReport"] };
   getMedLabResultHistory: { Path: { MedLabResultNum: number }; Answer: Schemas["MedLabResultList"] };
@@ -2707,6 +2715,7 @@ export interface Operations {
   lockProcedures: { Body: { DateFrom: string; DateTo: string }; Answer: Schemas["ProceduresLocked"] };
   logAuditLines: { Body: Schemas["AuditLines"]; Answer: undefined };
   logBlockoutCopied: { Path: { ScheduleNum: number }; Answer: undefined };
+  logChartLetterMismatch: { Path: { DocNum: number }; Answer: { Logged: boolean } };
   logClaimFormOutput: { Path: { ClaimNum: number }; Body: { Kind: "Previewed" | "Printed" | "PrintedFromPreview"; SecDateTEdit?: string | null }; Answer: undefined };
   logPrinting: { Body: Schemas["AuditPrinting"]; Answer: undefined };
   logSheetOutput: { Body: { Kind: "PdfCreated" | "KioskCopyFailed"; SheetNum?: number | null; PatNum?: number | null; Description?: string; DateTimeSheet?: string }; Answer: undefined };
@@ -2866,6 +2875,7 @@ export interface Operations {
   saveApptView: { Body: Schemas["ApptViewSave"]; Answer: Schemas["ApptViewWhole"] };
   saveAutoCode: { Body: Schemas["AutoCodeSave"]; Answer: Schemas["AutoCodeWhole"] };
   saveAutomation: { Body: Schemas["AutomationSave"]; Answer: Schemas["AutomationWhole"] };
+  saveChartLetterVersion: { Path: { DocNum: number }; Body: FormData; Answer: Schemas["ChartLetter"] };
   saveChartView: { Body: Schemas["ChartViewSave"]; Answer: Schemas["ChartViewWhole"] };
   saveClaimEdit: { Path: { ClaimNum: number }; Query?: { Context?: "NextInsuranceRecalc" }; Body: Schemas["ClaimEditSave"]; Answer: Schemas["Claim"] };
   saveClaimForm: { Body: Schemas["ClaimFormSave"]; Answer: Schemas["ClaimFormWhole"] };
@@ -3036,6 +3046,7 @@ export interface Operations {
   updateCarrier: { Path: { CarrierNum: number }; Body: Schemas["CarrierUpdate"]; Answer: Schemas["Carrier"] };
   updateCert: { Path: { CertNum: number }; Body: Schemas["CertUpdate"]; Answer: Schemas["Cert"] };
   updateCertEmployee: { Path: { CertEmployeeNum: number }; Body: Schemas["CertEmployeeUpdate"]; Answer: Schemas["CertEmployee"] };
+  updateChartLetter: { Path: { DocNum: number }; Body: Schemas["ChartLetterChange"]; Answer: Schemas["ChartLetter"] };
   updateClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { Context?: "DepositEdit" }; Body: Schemas["ClaimPaymentToUpdate"]; Answer: Schemas["ClaimPayment"] };
   updateClaimProc: { Path: { ClaimProcNum: number }; Query?: { Context?: "PreauthClaimCheck" | "MarkAllReceived" | "OrthoAutoZero" | "ProcEditNoBillIns" | "ProcFieldsToRows"; InsEditLog?: boolean }; Body: Schemas["ClaimProcUpdate"]; Answer: Schemas["ClaimProc"] };
   updateClaimsCustomTracking: { Body: { ClaimNums: Array<number>; TrackingDefNum?: number; TrackingErrorDefNum?: number; Note?: string }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -3262,6 +3273,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createCarrier: ["POST", "/carriers"],
   createCert: ["POST", "/certs"],
   createCertEmployee: ["POST", "/certemployees"],
+  createChartLetter: ["POST", "/documents/ChartLetters"],
   createClaimPayment: ["POST", "/claimpayments"],
   createClaimPaymentBatch: ["POST", "/claimpayments/Batch"],
   createClaimsFromProcedures: ["POST", "/claims/FromProcedures"],
@@ -3391,6 +3403,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteCarrier: ["DELETE", "/carriers/{CarrierNum}"],
   deleteCert: ["DELETE", "/certs/{CertNum}"],
   deleteCertEmployee: ["DELETE", "/certemployees/{CertEmployeeNum}"],
+  deleteChartLetter: ["DELETE", "/documents/{DocNum}/ChartLetter"],
   deleteChartView: ["DELETE", "/chartviews/{ChartViewNum}"],
   deleteClaimForm: ["DELETE", "/claimforms/{ClaimFormNum}"],
   deleteClaimPayment: ["DELETE", "/claimpayments/{ClaimPaymentNum}"],
@@ -3578,6 +3591,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getCert: ["GET", "/certs/{CertNum}"],
   getCertEmployee: ["GET", "/certemployees/{CertEmployeeNum}"],
   getChartHealthHistory: ["GET", "/chartmodules/{PatNum}/HealthHistory"],
+  getChartLetter: ["GET", "/documents/{DocNum}/ChartLetter"],
   getChartModule: ["GET", "/chartmodules/{PatNum}"],
   getChartViewWhole: ["GET", "/chartviews/{ChartViewNum}/Whole"],
   getClaimAttachFile: ["GET", "/claimattaches/{ClaimAttachNum}/File"],
@@ -3684,6 +3698,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getMaintRecord: ["GET", "/maintrecords/{MaintRecordNum}"],
   getMaintRecordValueFile: ["GET", "/maintrecordvalues/{MaintRecordValueNum}/File"],
   getMaintStepPicture: ["GET", "/maintsteps/{MaintStepNum}/Picture"],
+  getLetterMergeData: ["GET", "/lettermerges/{LetterMergeNum}/Data"],
   getMedLabMessage: ["GET", "/medlabs/{MedLabNum}/Message"],
   getMedLabReport: ["GET", "/medlabs/{MedLabNum}/Report"],
   getMedLabResultHistory: ["GET", "/medlabresults/{MedLabResultNum}/History"],
@@ -4036,6 +4051,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   lockProcedures: ["POST", "/procedurelogs/Lock"],
   logAuditLines: ["POST", "/audit/trail/Lines"],
   logBlockoutCopied: ["POST", "/schedules/{ScheduleNum}/LogBlockoutCopied"],
+  logChartLetterMismatch: ["POST", "/documents/{DocNum}/ChartLetter/LogMismatch"],
   logClaimFormOutput: ["POST", "/claims/{ClaimNum}/LogForm"],
   logPrinting: ["POST", "/audit/trail/Printing"],
   logSheetOutput: ["POST", "/sheets/Log"],
@@ -4195,6 +4211,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveApptView: ["POST", "/apptviews/Save"],
   saveAutoCode: ["POST", "/autocodes/Save"],
   saveAutomation: ["POST", "/automations/Save"],
+  saveChartLetterVersion: ["POST", "/documents/{DocNum}/ChartLetter/Versions"],
   saveChartView: ["POST", "/chartviews/Save"],
   saveClaimEdit: ["POST", "/claims/{ClaimNum}/Save"],
   saveClaimForm: ["POST", "/claimforms/Save"],
@@ -4365,6 +4382,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateCarrier: ["PUT", "/carriers/{CarrierNum}"],
   updateCert: ["PUT", "/certs/{CertNum}"],
   updateCertEmployee: ["PUT", "/certemployees/{CertEmployeeNum}"],
+  updateChartLetter: ["PUT", "/documents/{DocNum}/ChartLetter"],
   updateClaimPayment: ["PUT", "/claimpayments/{ClaimPaymentNum}"],
   updateClaimProc: ["PUT", "/claimprocs/{ClaimProcNum}"],
   updateClaimsCustomTracking: ["POST", "/claims/CustomTracking"],

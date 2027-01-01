@@ -104,6 +104,7 @@ createBlockout
 createCarrier
 createCert
 createCertEmployee
+createChartLetter
 createClaimPayment
 createClaimPaymentBatch
 createClaimsFromProcedures
@@ -233,6 +234,7 @@ deleteBlockout
 deleteCarrier
 deleteCert
 deleteCertEmployee
+deleteChartLetter
 deleteChartView
 deleteClaimForm
 deleteClaimPayment
@@ -420,6 +422,7 @@ getCarrier
 getCert
 getCertEmployee
 getChartHealthHistory
+getChartLetter
 getChartModule
 getChartViewWhole
 getClaimAttachFile
@@ -526,6 +529,7 @@ getMaintItemWhole
 getMaintRecord
 getMaintRecordValueFile
 getMaintStepPicture
+getLetterMergeData
 getMedLabMessage
 getMedLabReport
 getMedLabResultHistory
@@ -878,6 +882,7 @@ lockAllAppointmentTimes
 lockProcedures
 logAuditLines
 logBlockoutCopied
+logChartLetterMismatch
 logClaimFormOutput
 logPrinting
 logSheetOutput
@@ -1037,6 +1042,7 @@ saveAppointmentEdit
 saveApptView
 saveAutoCode
 saveAutomation
+saveChartLetterVersion
 saveChartView
 saveClaimEdit
 saveClaimForm
@@ -1207,6 +1213,7 @@ updateBlockout
 updateCarrier
 updateCert
 updateCertEmployee
+updateChartLetter
 updateClaimPayment
 updateClaimProc
 updateClaimsCustomTracking

@@ -3,7 +3,7 @@
 // dev/people.mjs, the days move along as in the made-up part of Overview.
 
 import { people } from "../../../../dev/people.mjs";
-import { drExample, frontDesk, moment, muster } from "../../overview/made-up/overview.mjs";
+import { frontDesk, moment, muster } from "../../overview/made-up/overview.mjs";
 import { emailAnswers, lists as emailLists, factsOf } from "./email.mjs";
 
 /** What this part adds to the lists of the others. */
@@ -120,21 +120,6 @@ const crmNotes = [
     AuthorUserNum: muster,
     Body: "Mornings are best.",
     DateTimeCreated: moment("2026-12-31T09:08"),
-  },
-];
-const letters = [
-  {
-    DocNum: 901,
-    PatNum: 912,
-    Description: "Referral to Dr. Sample",
-    DateCreated: moment("2026-12-17T14:30"),
-    ProvNum: drExample,
-    UserNum: drExample,
-    FileName: "letter.docx",
-    Status: "Current",
-    ChartLetterHash: "0".repeat(32),
-    IsSigned: false,
-    ETag: "1",
   },
 ];
 /** A second of a tone, as a WAV file. */
@@ -355,12 +340,5 @@ export function communicationAnswers(patients, refuse, tell, file) {
         return people.filter(({ Guarantor }) => Guarantor === head);
       },
     }),
-    [
-      /^GET \/api\/v1\/documents\/ChartLetters$/,
-      (session, query) => {
-        may(session, "ChartModule");
-        return { Items: letters.filter(({ PatNum }) => PatNum === Number(query.get("PatNum"))) };
-      },
-    ],
   ];
 }

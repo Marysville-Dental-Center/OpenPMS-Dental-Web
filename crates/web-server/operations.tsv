@@ -104,6 +104,7 @@ POST	/schedules/Blockout	createBlockout	save
 POST	/carriers	createCarrier	save
 POST	/certs	createCert	save
 POST	/certemployees	createCertEmployee	save
+POST	/documents/ChartLetters	createChartLetter	file
 POST	/claimpayments	createClaimPayment	save
 POST	/claimpayments/Batch	createClaimPaymentBatch	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
@@ -233,6 +234,7 @@ POST	/schedules/{ScheduleNum}/DeleteBlockout	deleteBlockout	save
 DELETE	/carriers/{CarrierNum}	deleteCarrier	save
 DELETE	/certs/{CertNum}	deleteCert	save
 DELETE	/certemployees/{CertEmployeeNum}	deleteCertEmployee	save
+DELETE	/documents/{DocNum}/ChartLetter	deleteChartLetter	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimforms/{ClaimFormNum}	deleteClaimForm	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
@@ -420,6 +422,7 @@ GET	/carriers/{CarrierNum}	getCarrier	read
 GET	/certs/{CertNum}	getCert	read
 GET	/certemployees/{CertEmployeeNum}	getCertEmployee	read
 GET	/chartmodules/{PatNum}/HealthHistory	getChartHealthHistory	read
+GET	/documents/{DocNum}/ChartLetter	getChartLetter	read
 GET	/chartmodules/{PatNum}	getChartModule	read
 GET	/chartviews/{ChartViewNum}/Whole	getChartViewWhole	read
 GET	/claimattaches/{ClaimAttachNum}/File	getClaimAttachFile	read
@@ -526,6 +529,7 @@ GET	/maintitems/{MaintItemNum}/Whole	getMaintItemWhole	read
 GET	/maintrecords/{MaintRecordNum}	getMaintRecord	read
 GET	/maintrecordvalues/{MaintRecordValueNum}/File	getMaintRecordValueFile	read
 GET	/maintsteps/{MaintStepNum}/Picture	getMaintStepPicture	read
+GET	/lettermerges/{LetterMergeNum}/Data	getLetterMergeData	read
 GET	/medlabs/{MedLabNum}/Message	getMedLabMessage	read
 GET	/medlabs/{MedLabNum}/Report	getMedLabReport	read
 GET	/medlabresults/{MedLabResultNum}/History	getMedLabResultHistory	read
@@ -878,6 +882,7 @@ POST	/appointments/LockTimes	lockAllAppointmentTimes	save
 POST	/procedurelogs/Lock	lockProcedures	save
 POST	/audit/trail/Lines	logAuditLines	save
 POST	/schedules/{ScheduleNum}/LogBlockoutCopied	logBlockoutCopied	save
+POST	/documents/{DocNum}/ChartLetter/LogMismatch	logChartLetterMismatch	save
 POST	/claims/{ClaimNum}/LogForm	logClaimFormOutput	save
 POST	/audit/trail/Printing	logPrinting	save
 POST	/sheets/Log	logSheetOutput	save
@@ -1037,6 +1042,7 @@ POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/apptviews/Save	saveApptView	save
 POST	/autocodes/Save	saveAutoCode	save
 POST	/automations/Save	saveAutomation	save
+POST	/documents/{DocNum}/ChartLetter/Versions	saveChartLetterVersion	file
 POST	/chartviews/Save	saveChartView	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
 POST	/claimforms/Save	saveClaimForm	save
@@ -1207,6 +1213,7 @@ POST	/schedules/{ScheduleNum}/Blockout	updateBlockout	save
 PUT	/carriers/{CarrierNum}	updateCarrier	save
 PUT	/certs/{CertNum}	updateCert	save
 PUT	/certemployees/{CertEmployeeNum}	updateCertEmployee	save
+PUT	/documents/{DocNum}/ChartLetter	updateChartLetter	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 PUT	/claimprocs/{ClaimProcNum}	updateClaimProc	save
 POST	/claims/CustomTracking	updateClaimsCustomTracking	save

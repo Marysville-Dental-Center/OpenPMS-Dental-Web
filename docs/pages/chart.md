@@ -806,7 +806,7 @@ what the teeth were like follows from the rows that are there ([which procedures
 | Print Day for Hospital; Print Routing Slip | **Print** |
 | Attach Lab Fee, Detach Lab Fee | `...` menu, Canada only; phase 3 |
 | Group for Multiple Visits; View Multivisit Groups with Ungroup | The same; the group in the panel |
-| New Chart Letter, Edit Document, Properties, Delete Chart Letter | `...` menu; place Letters |
+| New Chart Letter, Edit Document, Properties, Delete Chart Letter | `...` menu; they open [Letters and labels](letters.md), the last three at the properties of the letter |
 | Refresh (main menu and notice line) | Left out: the page keeps itself current; the browser reloads |
 
 ### Treatment plans, pictures, the rest
@@ -819,7 +819,7 @@ what the teeth were like follows from the rows that are there ([which procedures
 | Question for a planned appointment when leaving | The same question, before the page is left |
 | Dictation tab with Listen, Dictate, Undo, Pause, Throw Away, Add to Chart, its lines and orders | Panel Dictation (phase 7) |
 | Pop-ups of the patient | In the patient bar, on every page |
-| Changes to a chart letter that was still open in the word processor when the program closed: store them? | Place Letters |
+| Changes to a chart letter that was still open in the word processor when the program closed: store them? | The changed file is put in by hand ([Letters](letters.md)) |
 | Hooks for plug-ins | Left out ([decisions.md](../decisions.md#22-what-isnt-built)) |
 
 ## What is built
