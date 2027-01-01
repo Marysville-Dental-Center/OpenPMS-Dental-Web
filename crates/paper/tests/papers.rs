@@ -90,7 +90,7 @@ fn field(place: [i32; 4], font: Font, align: Align, text: &str) -> Field {
 }
 
 fn sheet(fields: Vec<Field>) -> Layout {
-    Layout { width: 850, height: 1100, one_page: false, fields }
+    Layout { width: 850, height: 1100, one_page: false, landscape: false, fields }
 }
 
 fn print_claim(offset: (f64, f64), place: [f64; 4], text: &str) -> reader::Page {
@@ -450,6 +450,7 @@ fn sums_titles_boxes_and_drawings_stand_where_the_app_prints_them() {
         width: 850,
         height: 1100,
         one_page: false,
+        landscape: false,
         fields: vec![
             field([100, 100, 400, 20], Growth::DownGlobal, Content::Grid(grid.clone())),
             field([100, 200, 300, 20], Growth::None, text),
@@ -487,6 +488,50 @@ fn sums_titles_boxes_and_drawings_stand_where_the_app_prints_them() {
 
     let nothing = Layout { fields: vec![field([100, 100, 400, 20], Growth::DownGlobal, Content::Grid(Grid { rows: vec![], ..grid }))], ..layout };
     assert!(paper::pages(&nothing, &fonts).expect("a page")[0].marks.is_empty(), "without rows there is no title either");
+}
+
+/// Of a box for a signature at this height, with a text above it that grows and one below it: on which page its line stands and how far down, and the same of the
+/// text below it.
+fn signed_at(y: i32, high: i32, landscape: bool) -> [(usize, f64); 2] {
+    let (width, height) = if landscape { (1100, 850) } else { (850, 1100) };
+    let part = Field { x: 1, y: 2, width: 300, height: 0, growth: Growth::None, content: Content::Line(Color(0, 0, 255)) };
+    let arial = || Font::new("Arial", 9.0);
+    let fields = vec![
+        field([50, y - 100, 300, 14], arial(), Align::Left, "Above"),
+        Field { x: 50, y, width: 362, height: high, growth: Growth::None, content: Content::Signature(vec![part]) },
+        field([50, y + 140, 300, 14], arial(), Align::Left, "Below"),
+    ];
+    let made = pages(&Layout { width, height, one_page: false, landscape, fields }, &fonts()).expect("pages");
+    // A box over two pages is drawn on both, on the second above its edge.
+    let place = |wanted: &dyn Fn(&Mark) -> Option<f64>| {
+        let all = made.iter().enumerate().flat_map(|(at, page)| page.marks.iter().filter_map(wanted).map(move |down| (at + 1, down)));
+        let all: Vec<_> = all.filter(|(_, down)| *down >= 0.0).collect();
+        let [once] = all[..] else { panic!("drawn {} times", all.len()) };
+        once
+    };
+    let line = |mark: &Mark| match mark {
+        Mark::Line { from, color: Color(0, 0, 255), .. } => Some(from.1),
+        _ => None,
+    };
+    let below = |mark: &Mark| match mark {
+        Mark::Text { text, baseline, .. } if text == "Below" => Some((baseline - ARIAL * 12.5).round()),
+        _ => None,
+    };
+    [place(&line), place(&below)]
+}
+
+#[test]
+fn the_end_of_a_page_never_cuts_a_signature() {
+    // The first page ends at 1040, as what is below makes a second one. The box goes to 1041, and that is 41 on the second page.
+    assert_eq!(signed_at(980, 80, false), [(2, 43.0), (2, 181.0)]);
+    // It ends just there.
+    assert_eq!(signed_at(960, 80, false), [(1, 962.0), (2, 100.0)]);
+    // Everything ends above 1100. Then there is one page, which ends at its edge.
+    assert_eq!(signed_at(940, 120, false), [(1, 942.0), (1, 1080.0)]);
+    // No page is high enough for it.
+    assert_eq!(signed_at(200, 1001, false), [(1, 202.0), (1, 340.0)]);
+    // On its side: the first page ends at 790, and the second shows what begins at 750. The Windows app sets the box at 1041 here too.
+    assert_eq!(signed_at(730, 80, true), [(2, 293.0), (2, 431.0)]);
 }
 
 fn chart(rows: Vec<paper::ChartRow>, signature: Option<&str>) -> paper::ChartPaper {

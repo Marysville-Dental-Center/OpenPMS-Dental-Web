@@ -55,6 +55,7 @@ pub fn label(name: &str, address: &str, city: &str) -> Layout {
         width: 346,
         height: 108,
         one_page: true,
+        landscape: true,
         fields: vec![
             text([25, 10, 300, 19], font(), Align::Left, name),
             growing(Growth::DownLocal, text([25, 29, 300, 19], font(), Align::Left, address)),
@@ -122,7 +123,7 @@ pub fn statement() -> Layout {
         line(458, 226, 308, Color::BLACK),
         plan(),
     ];
-    Layout { width: 850, height: 1100, one_page: false, fields }
+    Layout { width: 850, height: 1100, one_page: false, landscape: false, fields }
 }
 
 fn enclosed() -> Grid {

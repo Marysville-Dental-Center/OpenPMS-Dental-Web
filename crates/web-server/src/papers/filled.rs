@@ -197,6 +197,9 @@ pub struct Filled {
     /// Of a layout: for which language the field is. Blank: for all that have none of their own.
     #[serde(default)]
     pub language: String,
+    /// It is drawn for who sets up the layout.
+    #[serde(skip)]
+    pub is_preview: bool,
 }
 
 /// A table of chosen or completed procedures.
@@ -396,24 +399,28 @@ impl FilledSheet {
                 }
                 "SigBox" | "SigBoxPractice" => {
                     let name = if field.field_type == "SigBox" { "Patient" } else { "Practice" };
+                    let mut parts = Vec::new();
                     if let Some(signature) =
                         signatures.iter().find(|one| one.sheet_field_num.is_some() && one.sheet_field_num == field.sheet_field_num)
                     {
-                        drawn.extend(signature.signed(&field, &sheet.font_name)?);
+                        parts = signature.signed(&field, &sheet.font_name)?;
                     }
                     match signatures.iter().chain(&treat_plan_signatures).find(|one| one.is_of(&field, name)) {
-                        Some(signature) => signature.paper(&field)?,
+                        Some(signature) => parts.extend(signature.paper(&field)?),
+                        None if field.is_preview => parts.extend(field.outlined()),
                         // A new sheet isn't signed yet.
-                        None if field.field_value.is_empty() => None,
+                        None if field.field_value.is_empty() => {}
                         None => return Err(not_drawn("a signature")),
                     }
+                    // Also an empty one is there, as it goes to the next page when it has no room.
+                    Some(Content::Signature(parts))
                 }
                 "Image" | "PatImage" | "Special" => field.shown(pictures)?,
                 _ => field.paper(&sheet.font_name)?,
             };
             drawn.extend(content.map(|content| field.at(content)));
         }
-        Ok(Layout { width, height, one_page, fields: drawn })
+        Ok(Layout { width, height, one_page, landscape: sheet.is_landscape, fields: drawn })
     }
 }
 
@@ -425,6 +432,7 @@ impl Filled {
             "OutputText" | "InputField" => vec![Self { field_value: name, ..self }],
             "CheckBox" => vec![Self { field_value: "X".into(), ..self }],
             "StaticText" | "Line" | "Rectangle" | "Image" | "Drawing" => vec![self],
+            "SigBox" | "SigBoxPractice" => vec![Self { is_preview: true, growth_behavior: String::new(), ..self }],
             "Parameter" | "MobileHeader" | "MobileStaticText" => Vec::new(),
             _ => {
                 let frame = Self { field_type: "Rectangle".into(), growth_behavior: String::new(), item_color: 0, ..self.clone() };
@@ -441,6 +449,16 @@ impl Filled {
                 vec![frame, words]
             }
         }
+    }
+
+    /// In the box for a signature: its edge, and what it is.
+    fn outlined(&self) -> [Field; 2] {
+        let name = if self.field_name.is_empty() { &self.field_type } else { &self.field_name };
+        let words = Content::Text { text: name.clone(), font: Font::new("Arial", 8.0), align: Align::Left, color: Color::BLACK };
+        [
+            Field { x: 0, y: 0, width: self.width, height: self.height, growth: Growth::None, content: Content::Rectangle(Color::BLACK) },
+            Field { x: 2, y: 2, width: self.width, height: self.height, growth: Growth::None, content: words },
+        ]
     }
 
     /// What it shows; None: nothing.
@@ -519,9 +537,7 @@ impl Filled {
             "DownGlobal" => Growth::DownGlobal,
             _ => Growth::None,
         };
-        // An electronic signature begins in the middle of its box.
-        let down = if self.field_type.starts_with("SigBox") && matches!(content, Content::Text { .. }) { self.height / 2 } else { 0 };
-        Field { x: self.x_pos, y: self.y_pos + down, width: self.width, height: self.height - down, growth, content }
+        Field { x: self.x_pos, y: self.y_pos, width: self.width, height: self.height, growth, content }
     }
 }
 
@@ -559,14 +575,15 @@ impl Signature {
         if self.sheet_field_num.is_some() { self.sheet_field_num == field.sheet_field_num } else { self.r#box == name }
     }
 
-    /// The lines under a signature on a stored sheet: when, and by whom. They stand there also when what is above was changed after it was signed.
+    /// The lines at the foot of a signature on a stored sheet, placed from the box's corner: when, and by whom. They stand there also when what is
+    /// above was changed after it was signed.
     fn signed(&self, field: &Filled, font: &str) -> Result<Vec<Field>, Refusal> {
         if !self.is_signed {
             return Ok(Vec::new());
         }
         let line = |text: String, up: i32| Field {
-            x: field.x_pos + 1,
-            y: field.y_pos + field.height - up,
+            x: 1,
+            y: field.height - up,
             width: field.width - 4,
             height: 14,
             growth: Growth::None,
@@ -587,7 +604,8 @@ impl Signature {
     }
 
     /// As the picture of the signature box, which is drawn two narrower and lower than its field (`DrawFieldSigBox`).
-    fn paper(&self, field: &Filled) -> Result<Option<Content>, Refusal> {
+    fn paper(&self, field: &Filled) -> Result<Option<Field>, Refusal> {
+        let at = |down: i32, content| Some(Field { x: 0, y: down, width: field.width, height: field.height - down, growth: Growth::None, content });
         match (self.is_signed, self.valid) {
             // One that the plan has changed after is an empty box.
             (false, _) | (_, Some(false)) => return Ok(None),
@@ -596,12 +614,10 @@ impl Signature {
         }
         if let Some(text) = self.text.as_ref().filter(|text| !text.is_empty()) {
             // 8.25 points on a screen of 96 to the inch, each of which is a hundredth of an inch here.
-            return Ok(Some(Content::Text {
-                text: text.clone(),
-                font: Font::new("Microsoft Sans Serif", 8.25 * 0.96),
-                align: Align::Center,
-                color: Color::BLACK,
-            }));
+            let font = Font::new("Microsoft Sans Serif", 8.25 * 0.96);
+            let content = Content::Text { text: text.clone(), font, align: Align::Center, color: Color::BLACK };
+            // It begins in the middle of its box.
+            return Ok(at(field.height / 2, content));
         }
         let Some(strokes) = &self.strokes else { return Err(not_drawn("a signature that the server doesn't give as it is drawn yet")) };
         if self.box_width <= 0.0 || self.box_height <= 0.0 {
@@ -609,7 +625,7 @@ impl Signature {
         }
         let (wide, high) = (f64::from(field.width - 2) / self.box_width, f64::from(field.height - 2) / self.box_height);
         let strokes = strokes.iter().map(|stroke| stroke.iter().map(|(x, y)| (x * wide, y * high)).collect()).collect();
-        Ok(Some(Content::Strokes { strokes, thickness: 2.0 * f64::midpoint(wide, high) }))
+        Ok(at(0, Content::Strokes { strokes, thickness: 2.0 * f64::midpoint(wide, high) }))
     }
 }
 

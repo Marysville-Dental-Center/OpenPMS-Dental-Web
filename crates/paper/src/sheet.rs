@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Turns a filled layout into pages, as the Windows app does when it prints: `SheetPrintingJob.TryPrint` with `SheetUtil.CalculateHeights`.
 //!
-//! 1. From top to bottom each field that may grow is measured and moves others down ([`grow`]).
+//! 1. From top to bottom each field that may grow is measured and moves others down ([`grow`]). In the same round a box for a signature that the end of a page
+//!    would cut moves to the next page, with all that is below it.
 //! 2. Texts that reach over the end of a page are cut between two lines ([`cut`]).
 //! 3. Each page is drawn. Fields go on counting from the first page's top; a later page begins at the height of a page less both margins.
 //!
@@ -63,7 +64,8 @@ fn layers(a: &Field, b: &Field) -> Ordering {
         Content::Grid(_) => 3,
         Content::Text { .. } => 4,
         Content::Cross => 5,
-        Content::ToothChartLegend { .. } => 6,
+        Content::Signature(_) => 6,
+        Content::ToothChartLegend { .. } => 7,
     };
     layer(a).cmp(&layer(b)).then(a.y.cmp(&b.y))
 }
@@ -91,6 +93,10 @@ impl Sheet<'_> {
     fn grow(&mut self) -> Result<(), PaperError> {
         self.layout.fields.sort_by_key(|field| (field.y, field.x));
         for at in 0..self.layout.fields.len() {
+            if matches!(self.layout.fields[at].content, Content::Signature(_)) {
+                self.keep_whole(at);
+                continue;
+            }
             let field = &self.layout.fields[at];
             let growth = field.growth;
             if growth == Growth::None {
@@ -116,6 +122,26 @@ impl Sheet<'_> {
             }
         }
         Ok(())
+    }
+
+    /// A box for a signature goes to the next page if the end of its page would cut it. One that is higher than a page stays.
+    ///
+    /// For a page that lies on its side the Windows app counts the pages here by the longer edge, so that the box stands lower on the next page than it would
+    /// have to. Here it stands at the same place.
+    fn keep_whole(&mut self, at: usize) {
+        let Layout { width, height, landscape, .. } = self.layout;
+        let Margins { top, bottom } = self.margins();
+        let edge = if landscape { width } else { height };
+        let printable = edge - top - bottom;
+        let (y, high) = (self.layout.fields[at].y, self.layout.fields[at].height);
+        let end = self.page_end(y);
+        if printable < 1 || high > printable || y > end || y + high <= end {
+            return;
+        }
+        let pages = (f64::from(y - top) / f64::from(printable)).ceil() as i32;
+        let down = pages * printable + top + 1 - y;
+        self.move_below(at, down);
+        self.layout.fields[at].y += down;
     }
 
     /// `GraphicsHelper.MeasureStringH`.
@@ -357,6 +383,11 @@ impl Sheet<'_> {
                 marks.extend(lines.map(|two| Mark::Line { from: place(two[0]), to: place(two[1]), thickness: *thickness, color: Color::BLACK }));
             }
             Content::Grid(grid) => grid::draw(grid, rows, self.spot(field), above, self.fonts, marks)?,
+            Content::Signature(parts) => {
+                for part in parts {
+                    self.draw(&Field { x: field.x + part.x, y: field.y + part.y, ..part.clone() }, &[], above, marks)?;
+                }
+            }
         }
         Ok(())
     }

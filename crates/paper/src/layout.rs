@@ -186,6 +186,8 @@ pub enum Content {
         /// How thick the lines are.
         thickness: f64,
     },
+    /// A box to sign in, signed or not, which the end of a page never cuts in two. What stands in it is placed from the box's upper left corner and doesn't grow.
+    Signature(Vec<Field>),
 }
 
 /// One field of a layout.
@@ -214,6 +216,8 @@ pub struct Layout {
     pub height: i32,
     /// Labels and prescriptions are always one page and use all of it. Others leave room at the top and bottom when they need several.
     pub one_page: bool,
+    /// It lies on its side. Its width and height are given as one reads it all the same; only the place of a signature on a later page needs this.
+    pub landscape: bool,
     /// The fields, filled.
     pub fields: Vec<Field>,
 }
@@ -229,7 +233,7 @@ impl Layout {
             return wrong("it has too many fields");
         }
         let (mut rows, mut text, mut points) = (0, 0, 0);
-        for field in &self.fields {
+        for field in self.with_parts() {
             if ![field.x, field.y, field.width, field.height].iter().all(|n| (-FARTHEST..=FARTHEST).contains(n)) {
                 return wrong("the place or size of a field");
             }
@@ -250,6 +254,11 @@ impl Layout {
                         return wrong("a drawing");
                     }
                 }
+                Content::Signature(parts) => {
+                    if parts.iter().any(|part| matches!(part.content, Content::Grid(_) | Content::Signature(_))) {
+                        return wrong("a signature");
+                    }
+                }
                 Content::Line(_) | Content::Rectangle(_) | Content::Cross | Content::Picture { .. } | Content::ToothChartLegend { .. } => {}
             }
         }
@@ -262,15 +271,28 @@ impl Layout {
         self.fonts().iter().try_for_each(Font::check)
     }
 
+    /// The fields, and after each what stands in it.
+    fn with_parts(&self) -> impl Iterator<Item = &Field> {
+        self.fields.iter().flat_map(|field| {
+            let parts = if let Content::Signature(parts) = &field.content { &parts[..] } else { &[] };
+            std::iter::once(field).chain(parts)
+        })
+    }
+
     /// Every font that is needed, for a check before anything is printed.
     pub fn fonts(&self) -> Vec<Font> {
         let mut fonts = Vec::new();
-        for field in &self.fields {
+        for field in self.with_parts() {
             match &field.content {
                 Content::Text { font, .. } => fonts.push(font.clone()),
                 Content::Grid(grid) => fonts.extend(crate::grid::fonts(grid)),
                 Content::ToothChartLegend { .. } => fonts.push(legend_font()),
-                Content::Line(_) | Content::Rectangle(_) | Content::Cross | Content::Picture { .. } | Content::Strokes { .. } => {}
+                Content::Line(_)
+                | Content::Rectangle(_)
+                | Content::Cross
+                | Content::Picture { .. }
+                | Content::Strokes { .. }
+                | Content::Signature(_) => {}
             }
         }
         fonts

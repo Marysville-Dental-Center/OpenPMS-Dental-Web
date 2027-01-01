@@ -323,6 +323,7 @@ the places of the Windows app's print. Nothing is kept on the server.
 - **A stored sheet** is printed as it is stored. A signature is drawn with its day, and with the signer's name where a user signed. One that no longer fits what stands on the sheet is an empty box
   above these lines, as in the Windows app. Refused are a signature that the server doesn't give as it is drawn (before the version after 1.0.0, and a signature pad's at all times), a picture that
   isn't in the store any more, 409 `sheet_deleted`, and 409 `sheet_filed` with the `DocNum` of the PDF that was made of it, which is then its paper.
+- **The box for a signature is never cut** by the end of a page: it goes to the next one with all that is below it, signed or not, as in the Windows app.
 - **A signed treatment plan** is never made anew: 409 `treat_plan_signed`, with the `DocNum` of the copy that was filed when it was signed, if there is one. That copy is its paper (`getDocumentFile`). A plan
   that was saved and not signed has the rows that were saved, on today's layout and with today's patient, practice and benefits, as in the Windows app.
 - **What is stored and what is today's.** A perio exam, a deposit slip: the readings and amounts are the stored ones; names, limits, colors and the layout are today's. A statement: the filed document, if
