@@ -6,7 +6,11 @@ insurance, reports and setup, in a browser on any computer or tablet of the prac
 **Status (January 1, 2027): being built, in the open. Not yet for a practice.** Most places of the [plan](docs/parity.md#the-places) have their page. They are tried now, save
 by save, against a real server with made-up patients, and that still finds faults. There is no release and no way to install it.
 
-![Wireframe of the appointment book, with invented patients](docs/images/wire-appointments.svg)
+![The appointment book of a full day: six operatories with their visits, and beside them the waiting room, the pinboard and the day in figures. All patients are invented.](docs/images/page-schedule.png)
+
+| | |
+|---|---|
+| ![The chart of an invented patient: the tooth chart, entering treatment, and the progress notes](docs/images/page-chart.png) | ![The account of an invented family: the balances with their aging, and the entries of one patient](docs/images/page-account.png) |
 
 ## In short
 
