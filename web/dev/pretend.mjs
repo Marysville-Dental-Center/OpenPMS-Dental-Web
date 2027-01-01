@@ -5,6 +5,7 @@
 //   node dev/pretend.mjs [port]      then `npm run dev` in another window
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
+import { treatmentPlanAnswers } from "./treatment-plans.mjs";
 
 const port = Number(process.argv[2] ?? 5272);
 
@@ -54,8 +55,12 @@ const patients = Array.from({ length: 400 }, (_, index) => {
 });
 
 const users = [
-  { UserNum: 1, UserName: "Front Desk", has: ["AppointmentEdit", "AppointmentMove"] },
-  { UserNum: 2, UserName: "Dr. Gray", has: ["AppointmentEdit", "AppointmentMove"] },
+  { UserNum: 1, UserName: "Front Desk", has: ["AppointmentEdit", "AppointmentMove", "TPModule"] },
+  {
+    UserNum: 2,
+    UserName: "Dr. Gray",
+    has: ["AppointmentEdit", "AppointmentMove", "TPModule", "ArchivedPatientSelect"],
+  },
   { UserNum: 3, UserName: "No Rights", has: [] },
 ];
 
@@ -116,9 +121,9 @@ const shown = (session) => ({
 // ---- Answers ----
 
 class Problem extends Error {
-  constructor(status, code, title, detail) {
+  constructor(status, code, title, more) {
     super(title);
-    this.body = { type: "about:blank", title, status, code, ...(detail && { detail }) };
+    this.body = { type: "about:blank", title, status, code, ...more };
   }
 }
 
@@ -198,6 +203,10 @@ const routes = {
   }),
   "POST /api/v1/patients/Search": (_, body) => searchPatients(body),
 };
+/** Addresses with a number in them, or with a query. */
+const patterns = [
+  ...treatmentPlanAnswers(patients, (status, code, title, more) => new Problem(status, code, title, more)),
+];
 const open = new Set(["GET /app/signin", "POST /app/signin/trial"]);
 
 const server = createServer(async (request, answer) => {
@@ -226,7 +235,9 @@ const server = createServer(async (request, answer) => {
       request.on("close", () => session.streams.delete(answer));
       return;
     }
-    const route = routes[name];
+    const [pattern, answers] = patterns.find(([one]) => one.test(name)) ?? [];
+    const route =
+      routes[name] ?? (answers && ((from) => answers(from, url.searchParams, ...name.match(pattern).slice(1))));
     if (!route) throw new Problem(404, "operation_not_allowed", "Not on the list");
     let text = "";
     for await (const part of request) text += part;
