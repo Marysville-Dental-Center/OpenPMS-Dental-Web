@@ -11,6 +11,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# A sensor part that is none, for tests, also those of the web server. Never in a program that is given to anybody.
+stand-in = []
+
 [dependencies]
 helper-protocol = { version = "0.0.0", path = "../helper-protocol" }
 serde = { version = "1.0.229", features = ["derive"] }
