@@ -221,6 +221,10 @@ export function makeEhr({ today, refuse, change }) {
         { PatNum: 871, EventType: "OnlineAccessProvided", DateTEvent: at(-10) },
       ].map((one, index) => ({ EhrMeasureEventNum: index + 1, PatNum, MoreInfo: "", ...one })),
     },
+    ehrsummaryccds: {
+      key: "EhrSummaryCcdNum",
+      rows: [{ EhrSummaryCcdNum: 1, PatNum, DateSummary: plus(today, -40), ContentSummary: "", EmailAttachNum: 7 }],
+    },
     interventions: {
       key: "InterventionNum",
       rows: [

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The parts that are only lists: interventions, what was not performed, the orders of 2011, what was recorded about a copy and about reminders,
-// and the measures as links.
-import { type ReactNode, useRef, useState } from "react";
+// The parts that are only lists: interventions, what was not performed, the orders of 2011, what was recorded about a copy and about reminders.
+import { useRef, useState } from "react";
 import { ask as askApi } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useNow, useTimeAt } from "../../app/clock";
@@ -10,13 +9,11 @@ import type { AnySaved } from "../../app/form";
 import { Link } from "../../app/Link";
 import { useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
-import { useOpenPanel } from "../../app/panels";
 import { useRights } from "../../app/rights";
 import { isInDoubt, useSave } from "../../app/saving";
 import { useSure } from "../../app/sure";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
-import { Card } from "../../ui/Card";
 import { addDays, shortDate } from "../../ui/dates";
 import { CheckField, ChoiceField } from "../../ui/Field";
 import styles from "./Ehr.module.css";
@@ -50,7 +47,7 @@ const isAsShown = (shown: object, now: object): boolean =>
     return other === undefined || JSON.stringify(other) === JSON.stringify(value);
   });
 /** Reads the row, asks, deletes what was read, and reads the list again. */
-function useDrop(readAgain: () => unknown) {
+export function useDrop(readAgain: () => unknown) {
   const sure = useSure();
   const tell = useTell();
   const [trouble, setTrouble] = useState("");
@@ -82,7 +79,7 @@ const Code = ({ text, code }: { text: string | null | undefined; code: string })
   </>
 );
 
-const Trouble = ({ children }: { children: string }) => children && <Bar kind="danger">{children}</Bar>;
+export const Trouble = ({ children }: { children: string }) => children && <Bar kind="danger">{children}</Bar>;
 
 const useProvider = () => {
   const { lists } = useLists("Providers");
@@ -265,7 +262,7 @@ export function Orders2011({ PatNum }: { PatNum: number }) {
 // ---- What was recorded ---------------------------------------------------------------------------------------------------------------
 
 /** The patient's events of these kinds, and how one is recorded or deleted. */
-function useEvents(PatNum: number, ...types: readonly EventType[]) {
+export function useEvents(PatNum: number, ...types: readonly EventType[]) {
   const answer = useApi(
     "listEhrMeasureEvents",
     { Query: { PatNum, Limit } },
@@ -524,50 +521,5 @@ export function Reminders({ PatNum }: { PatNum: number }) {
         ]}
       />
     </>
-  );
-}
-
-// ---- Measures ------------------------------------------------------------------------------------------------------------------------
-
-export function Measures({ PatNum }: { PatNum: number }) {
-  const openPanel = useOpenPanel();
-  const medical = (text: string): ReactNode => <Link to={`/patients/${PatNum}/medical`}>{text}</Link>;
-  const rows: readonly { name: string; where: ReactNode }[] = [
-    { name: "ProblemList", where: medical("Enter problems") },
-    { name: "MedicationList", where: medical("Enter medications") },
-    { name: "AllergyList", where: medical("Enter allergies") },
-    { name: "VitalSigns", where: medical("Enter vital signs") },
-    { name: "Smoking", where: medical("Edit smoking status") },
-    { name: "FamilyHistory", where: medical("Enter family history") },
-    { name: "LabOrders", where: <Link to={`/patients/${PatNum}/labs`}>Lab Orders</Link> },
-    {
-      name: "Demographics",
-      where: (
-        <Button kind="link" onPress={() => void openPanel("patient-edit", { PatNum })}>
-          Enter demographics
-        </Button>
-      ),
-    },
-  ];
-  return (
-    <Card title="Measures" isFlush>
-      <p className={styles.about}>Where each is entered. Whether a measure is met is worked out in the Windows app.</p>
-      <table className={styles.list} aria-label="Measures">
-        <thead>
-          <tr>
-            <th scope="col">MeasureType</th>
-            <th scope="col">Click to Take Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ name, where }) => (
-            <tr key={name}>
-              <th scope="row">{spaced(name)}</th>
-              <td>{where}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Card>
   );
 }

@@ -300,6 +300,7 @@ DELETE	/ehrlabs/{EhrLabNum}	deleteEhrLab	save
 DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
 DELETE	/ehrnotperformeds/{EhrNotPerformedNum}	deleteEhrNotPerformed	save
 DELETE	/ehrprovkeys/{EhrProvKeyNum}	deleteEhrProvKey	save
+DELETE	/ehrsummaryccds/{EhrSummaryCcdNum}	deleteEhrSummaryCcd	save
 DELETE	/ehrtriggers/{EhrTriggerNum}	deleteEhrTrigger	save
 POST	/etranss/{EtransNum}/DeleteEligibility	deleteEligibilityRequest	save
 DELETE	/emailaddresses/{EmailAddressNum}	deleteEmailAddress	save
@@ -555,6 +556,7 @@ GET	/ehrmeasureevents/{EhrMeasureEventNum}	getEhrMeasureEvent	read
 GET	/ehrnotperformeds/{EhrNotPerformedNum}	getEhrNotPerformed	read
 GET	/ehrpatients/{PatNum}	getEhrPatient	read
 GET	/ehrprovkeys/{EhrProvKeyNum}	getEhrProvKey	read
+GET	/ehrsummaryccds/{EhrSummaryCcdNum}	getEhrSummaryCcd	read
 GET	/ehrtriggers/{EhrTriggerNum}	getEhrTrigger	read
 GET	/electids/{ElectIDNum}	getElectID	read
 GET	/emailaddresses/{EmailAddressNum}	getEmailAddress	read
@@ -854,6 +856,7 @@ GET	/ehrlabs	listEhrLabs	read
 GET	/ehrmeasureevents	listEhrMeasureEvents	read
 GET	/ehrnotperformeds	listEhrNotPerformeds	read
 GET	/ehrprovkeys	listEhrProvKeys	read
+GET	/ehrsummaryccds	listEhrSummaryCcds	read
 GET	/ehrtriggers	listEhrTriggers	read
 GET	/emailaddresses/{EmailAddressNum}/Certificates	listEmailAddressCertificates	read
 GET	/emailaddresses	listEmailAddresses	read

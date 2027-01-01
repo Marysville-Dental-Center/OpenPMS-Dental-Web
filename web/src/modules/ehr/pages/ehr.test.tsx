@@ -57,9 +57,8 @@ test("the chart is opened first; the page opens with Vaccines and keeps the chos
 
 test("what waits says where it is, and no measure is called met", async () => {
   open(at("summary-of-care"));
-  expect(await screen.findByText("In the Windows app.")).toBeTruthy();
+  expect(await screen.findByText(/are made, sent, read and compared with the chart in the Windows app/)).toBeTruthy();
   await press("Education Resources");
-  expect(screen.queryByText("In the Windows app.")).toBeNull();
   await press("Open");
   expect(await panel("Decision support")).toBeTruthy();
   await press("Measures");
@@ -562,4 +561,39 @@ test("the confidential way of contact is changed in Reminders; refused, the stor
   isRefused = false;
   await act(async () => choose(await field(), "Email"));
   await waitFor(() => expect(of("PUT /patients/912")).toHaveLength(2));
+});
+
+test("summaries: when one was given, sent and received, and a received one is deleted", async () => {
+  const { of } = open(at("summary-of-care"));
+  const received = await table("Received from Doctor");
+  expect(received.getByText("An e-mail")).toBeTruthy();
+  await expectNoAxeFaults();
+  await click(received.getByRole("button", { name: /summary of/ }));
+  await click(await screen.findByRole("menuitem", { name: "Delete" }));
+  await sayYes();
+  await waitFor(() => expect(of("DELETE /ehrsummaryccds/1")).toHaveLength(1));
+  expect(await screen.findByText("No summary of care was received.")).toBeTruthy();
+  await press("Clinical Summ.");
+  expect(await screen.findByText("No clinical summary is recorded as given to the patient.")).toBeTruthy();
+});
+
+test("an explanation for the measures begins with the last one's words, and belongs to no patient", async () => {
+  const { of } = open(at("measures"));
+  const measures = await table("Measures");
+  expect(measures.getByRole("link", { name: "Medication Reconcile" }).getAttribute("href")).toBe(
+    "/patients/912/medical?reconcile=1",
+  );
+  const explain = async () => {
+    await press("Edit Explanation of Protect Elect Health Info", measures);
+    return screen.findByLabelText<HTMLTextAreaElement>(/^Have you performed your security risk analysis\?/);
+  };
+  type(await explain(), "Made-up analysis of January");
+  const edit = await panel("EhrMeasureEvent Edit");
+  await press("Save", edit);
+  await waitFor(() => expect(of("POST /ehrmeasureevents")).toHaveLength(1));
+  const { body } = of("POST /ehrmeasureevents")[0] as Asked;
+  expect(body).toMatchObject({ EventType: "ProtectElectHealthInfo", MoreInfo: "Made-up analysis of January" });
+  expect(body.PatNum).toBeUndefined();
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "EhrMeasureEvent Edit" })).toBeNull());
+  expect((await explain()).value).toBe("Made-up analysis of January");
 });

@@ -584,6 +584,8 @@ export interface Schemas {
   EhrProvKeyCreate: { PatNum?: number | null; LName: string; FName: string; ProvKey?: string; FullTimeEquiv?: number; Notes?: string; YearValue?: number };
   EhrProvKeyList: { Items: Array<Schemas["EhrProvKey"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   EhrProvKeyUpdate: { PatNum?: number | null; LName?: string; FName?: string; ProvKey?: string; FullTimeEquiv?: number; Notes?: string; YearValue?: number };
+  EhrSummaryCcd: { EhrSummaryCcdNum?: number; PatNum?: number | null; DateSummary?: string | null; ContentSummary?: string; EmailAttachNum?: number | null };
+  EhrSummaryCcdList: { Items: Array<Schemas["EhrSummaryCcd"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   EhrTrigger: { EhrTriggerNum?: number; Description?: string; ProblemSnomedList?: string; ProblemIcd9List?: string; ProblemIcd10List?: string; ProblemDefNumList?: string; MedicationNumList?: string; RxCuiList?: string; CvxList?: string; AllergyDefNumList?: string; DemographicsList?: string; LabLoincList?: string; VitalLoincList?: string; Instructions?: string; Bibliography?: string; Cardinality?: Schemas["MatchCardinality"] };
   EhrTriggerCreate: { Description: string; ProblemSnomedList?: string; ProblemIcd9List?: string; ProblemIcd10List?: string; ProblemDefNumList?: string; MedicationNumList?: string; RxCuiList?: string; CvxList?: string; AllergyDefNumList?: string; DemographicsList?: string; LabLoincList?: string; VitalLoincList?: string; Instructions?: string; Bibliography?: string; Cardinality?: Schemas["MatchCardinality"] };
   EhrTriggerList: { Items: Array<Schemas["EhrTrigger"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -2343,6 +2345,7 @@ export interface Operations {
   deleteEhrMeasureEvent: { Path: { EhrMeasureEventNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEhrNotPerformed: { Path: { EhrNotPerformedNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEhrProvKey: { Path: { EhrProvKeyNum: number }; Answer: undefined };
+  deleteEhrSummaryCcd: { Path: { EhrSummaryCcdNum: number }; Answer: undefined };
   deleteEhrTrigger: { Path: { EhrTriggerNum: number }; Answer: undefined };
   deleteEligibilityRequest: { Path: { EtransNum: number }; Answer: undefined };
   deleteEmailAddress: { Path: { EmailAddressNum: number }; Answer: undefined };
@@ -2598,6 +2601,7 @@ export interface Operations {
   getEhrNotPerformed: { Path: { EhrNotPerformedNum: number }; Answer: Schemas["EhrNotPerformed"] };
   getEhrPatient: { Path: { PatNum: number }; Answer: Schemas["EhrPatient"] };
   getEhrProvKey: { Path: { EhrProvKeyNum: number }; Answer: Schemas["EhrProvKey"] };
+  getEhrSummaryCcd: { Path: { EhrSummaryCcdNum: number }; Answer: Schemas["EhrSummaryCcd"] };
   getEhrTrigger: { Path: { EhrTriggerNum: number }; Answer: Schemas["EhrTrigger"] };
   getElectID: { Path: { ElectIDNum: number }; Answer: Schemas["ElectID"] };
   getEmailAddress: { Path: { EmailAddressNum: number }; Answer: Schemas["EmailAddress"] };
@@ -2897,6 +2901,7 @@ export interface Operations {
   listEhrMeasureEvents: { Query?: { Offset?: number; Limit?: number; PatNum?: number; EventType?: Schemas["EhrMeasureEventType"]; FKey?: number; DateStart?: string; DateEnd?: string }; Answer: Schemas["EhrMeasureEventList"] };
   listEhrNotPerformeds: { Query?: { Offset?: number; Limit?: number; PatNum?: number; ProvNum?: number; CodeValue?: string }; Answer: Schemas["EhrNotPerformedList"] };
   listEhrProvKeys: { Query?: { Offset?: number; Limit?: number; PatNum?: number; LName?: string; FName?: string; YearValue?: number }; Answer: Schemas["EhrProvKeyList"] };
+  listEhrSummaryCcds: { Query?: { Offset?: number; Limit?: number; PatNum?: number; EmailAttachNum?: number }; Answer: Schemas["EhrSummaryCcdList"] };
   listEhrTriggers: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["EhrTriggerList"] };
   listEmailAddressCertificates: { Path: { EmailAddressNum: number }; Answer: Schemas["EmailCertificateList"] };
   listEmailAddresses: { Query?: { Offset?: number; Limit?: number; UserNum?: number; SenderAddress?: string; DownloadInbox?: boolean; AuthenticationType?: Schemas["OAuthType"] }; Answer: Schemas["EmailAddressList"] };
@@ -3858,6 +3863,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteEhrMeasureEvent: ["DELETE", "/ehrmeasureevents/{EhrMeasureEventNum}"],
   deleteEhrNotPerformed: ["DELETE", "/ehrnotperformeds/{EhrNotPerformedNum}"],
   deleteEhrProvKey: ["DELETE", "/ehrprovkeys/{EhrProvKeyNum}"],
+  deleteEhrSummaryCcd: ["DELETE", "/ehrsummaryccds/{EhrSummaryCcdNum}"],
   deleteEhrTrigger: ["DELETE", "/ehrtriggers/{EhrTriggerNum}"],
   deleteEligibilityRequest: ["POST", "/etranss/{EtransNum}/DeleteEligibility"],
   deleteEmailAddress: ["DELETE", "/emailaddresses/{EmailAddressNum}"],
@@ -4113,6 +4119,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getEhrNotPerformed: ["GET", "/ehrnotperformeds/{EhrNotPerformedNum}"],
   getEhrPatient: ["GET", "/ehrpatients/{PatNum}"],
   getEhrProvKey: ["GET", "/ehrprovkeys/{EhrProvKeyNum}"],
+  getEhrSummaryCcd: ["GET", "/ehrsummaryccds/{EhrSummaryCcdNum}"],
   getEhrTrigger: ["GET", "/ehrtriggers/{EhrTriggerNum}"],
   getElectID: ["GET", "/electids/{ElectIDNum}"],
   getEmailAddress: ["GET", "/emailaddresses/{EmailAddressNum}"],
@@ -4412,6 +4419,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listEhrMeasureEvents: ["GET", "/ehrmeasureevents"],
   listEhrNotPerformeds: ["GET", "/ehrnotperformeds"],
   listEhrProvKeys: ["GET", "/ehrprovkeys"],
+  listEhrSummaryCcds: ["GET", "/ehrsummaryccds"],
   listEhrTriggers: ["GET", "/ehrtriggers"],
   listEmailAddressCertificates: ["GET", "/emailaddresses/{EmailAddressNum}/Certificates"],
   listEmailAddresses: ["GET", "/emailaddresses"],

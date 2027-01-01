@@ -17,19 +17,11 @@ export type NotPerformed = Schemas["EhrNotPerformed"];
 
 // ---- The list at the left ------------------------------------------------------------------------------------------------------------
 
-/** In the order of the picture. `waits`: why it is only in the Windows app today. */
+/** In the order of the picture. */
 export const parts = [
   { id: "measures", name: "Measures" },
-  {
-    id: "clinical-summary",
-    name: "Clinical Summ.",
-    waits: "The web app doesn't make the document of a visit yet.",
-  },
-  {
-    id: "summary-of-care",
-    name: "Summary of Care",
-    waits: "The web app doesn't make, read or compare these documents yet.",
-  },
+  { id: "clinical-summary", name: "Clinical Summ." },
+  { id: "summary-of-care", name: "Summary of Care" },
   { id: "care-plans", name: "Care Plans" },
   { id: "encounters", name: "Encounters" },
   { id: "interventions", name: "Interventions" },

@@ -15,6 +15,7 @@ export const looks = [
     "reminders",
     "not-performed",
     "interventions",
+    "ehrsummaryccds",
     "electronic-copy",
     "orders-2011",
     "measures",

@@ -62,6 +62,7 @@ export const WANTS_VERSION: readonly (keyof Operations)[] = [
   "deleteEhrMeasureEvent",
   "deleteEhrNotPerformed",
   "deleteEhrProvKey",
+  "deleteEhrSummaryCcd",
   "deleteEhrTrigger",
   "deleteEligibilityRequest",
   "deleteEmailAddress",

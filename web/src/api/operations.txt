@@ -300,6 +300,7 @@ deleteEhrLab
 deleteEhrMeasureEvent
 deleteEhrNotPerformed
 deleteEhrProvKey
+deleteEhrSummaryCcd
 deleteEhrTrigger
 deleteEligibilityRequest
 deleteEmailAddress
@@ -555,6 +556,7 @@ getEhrMeasureEvent
 getEhrNotPerformed
 getEhrPatient
 getEhrProvKey
+getEhrSummaryCcd
 getEhrTrigger
 getElectID
 getEmailAddress
@@ -854,6 +856,7 @@ listEhrLabs
 listEhrMeasureEvents
 listEhrNotPerformeds
 listEhrProvKeys
+listEhrSummaryCcds
 listEhrTriggers
 listEmailAddressCertificates
 listEmailAddresses

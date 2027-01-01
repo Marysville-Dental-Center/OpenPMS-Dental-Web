@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The medical history of a patient (docs/pages/medical.md): the seven tabs of the old window on one page. Each entry opens beside it.
 import { type ReactNode, useState } from "react";
+import { useAddress } from "../../app/address";
 import type { PageProps } from "../../app/built";
 import { useInPractice } from "../../app/clock";
 import { useDecisions } from "../../app/decisions";
@@ -153,7 +154,9 @@ function Page({ medical }: { medical: Ready }) {
   const [premed, setPremed] = useState<boolean | null>(null);
   /** The lists of which the inactive ones show too. */
   const [shownToo, setShownToo] = useState<ReadonlySet<keyof Shown>>(new Set());
-  const [isReconciling, setReconciling] = useState(false);
+  // The measures of the EHR lead straight to it.
+  const [address] = useAddress();
+  const [isReconciling, setReconciling] = useState(address.reconcile === "1");
   const { print, paper } = useMedicalPaper(medical);
   const [own] = usePatients([PatNum]).rows ?? [];
   const dictation = useDictation({

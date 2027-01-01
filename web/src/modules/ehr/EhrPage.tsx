@@ -20,7 +20,9 @@ import styles from "./Ehr.module.css";
 import { Encounters } from "./Encounters";
 import { Events } from "./Events";
 import { type Part, partOf, parts } from "./ehr";
-import { ElectronicCopy, Interventions, Measures, NotPerformedItems, Orders2011, Reminders } from "./Lists";
+import { ElectronicCopy, Interventions, NotPerformedItems, Orders2011, Reminders } from "./Lists";
+import { Measures } from "./Measures";
+import { ClinicalSummaries, SummariesOfCare } from "./Summaries";
 import { Vaccines } from "./Vaccines";
 
 export function EhrPage({ number }: PageProps) {
@@ -88,7 +90,7 @@ function OfPatient({ PatNum }: { PatNum: number }) {
               none="Edit Events"
               choices={parts.map((one) => ({
                 value: one.id as string,
-                text: "waits" in one ? `${one.name} (in the Windows app)` : one.name,
+                text: one.name,
               }))}
               onChange={go}
             />
@@ -104,7 +106,6 @@ function OfPatient({ PatNum }: { PatNum: number }) {
                       onClick={() => go(one.id)}
                     >
                       {one.name}
-                      {"waits" in one && <small>In the Windows app</small>}
                     </button>
                   </li>
                 ))}
@@ -166,16 +167,10 @@ function Chosen({
       return <Education PatNum={PatNum} />;
     case "events":
       return <Events PatNum={PatNum} />;
-    default: {
-      const one = parts.find((each) => each.id === part);
-      return (
-        <Card title={one?.name ?? ""}>
-          <p>
-            <b>In the Windows app.</b> {one && "waits" in one && one.waits} There it is under Chart &gt; EHR.
-          </p>
-        </Card>
-      );
-    }
+    case "clinical-summary":
+      return <ClinicalSummaries PatNum={PatNum} />;
+    case "summary-of-care":
+      return <SummariesOfCare PatNum={PatNum} />;
   }
 }
 
