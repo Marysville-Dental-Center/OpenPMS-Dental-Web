@@ -67,6 +67,8 @@ export interface PanelInputs {
         PatNum: number;
         Attach?: readonly EmailAttach[];
         Subject?: string;
+        /** To somebody else than the patient, as a laboratory. Empty: nobody yet, and one types the address. */
+        To?: string;
         MsgType?: Schemas["EmailMessageSource"];
       };
   letters: { PatNum: number };

@@ -27,6 +27,8 @@ type View =
       start?: Draft;
       attach?: readonly EmailAttach[];
       subject?: string | undefined;
+      /** In place of the patient's address. */
+      to?: string | undefined;
       MsgType: Schemas["EmailMessageSource"];
     };
 
@@ -39,6 +41,7 @@ export default function EmailPanel({ inputs, onClose }: PanelProps<"email-compos
           PatNum: inputs.PatNum,
           attach: inputs.Attach ?? [],
           subject: inputs.Subject,
+          to: inputs.To,
           MsgType: inputs.MsgType ?? "Manual",
         },
   );
@@ -159,6 +162,7 @@ function Writing({
   start,
   attach = nothing,
   subject = "",
+  to,
   MsgType,
   show,
   onClose,
@@ -168,6 +172,7 @@ function Writing({
   start?: Draft;
   attach?: readonly EmailAttach[];
   subject?: string | undefined;
+  to?: string | undefined;
   MsgType: Schemas["EmailMessageSource"];
 }) {
   const { isKnown } = useRights();
@@ -200,7 +205,7 @@ function Writing({
           stored.files,
           behind(lists.EmailAddresses, stored.message.FromAddress ?? "")?.EmailAddressNum ?? null,
         )
-      : beginning({ lists, patient, me, start, attach, subject });
+      : beginning({ lists, patient, me, start, attach, subject, to });
     return {
       start: first,
       stored: stored ?? null,
@@ -209,7 +214,7 @@ function Writing({
       MsgType,
       papers: papersIn(attach),
     };
-  }, [isThere, lists, patient, me, stored, start, attach, subject, PatNum, MsgType]);
+  }, [isThere, lists, patient, me, stored, start, attach, subject, to, PatNum, MsgType]);
   if (!lists || !written)
     return (
       <Waiting
@@ -242,6 +247,7 @@ function beginning({
   start,
   attach,
   subject,
+  to,
 }: {
   lists: WriteLists;
   patient: Schemas["Patient"] | null;
@@ -249,6 +255,7 @@ function beginning({
   start: Draft | undefined;
   attach: readonly EmailAttach[];
   subject: string;
+  to: string | undefined;
 }): Draft {
   const clinic = lists.Clinics.find((one) => patient?.ClinicNum && one.ClinicNum === patient.ClinicNum);
   const own = usual(lists.EmailAddresses, me, clinic, Number(prefOf(lists.Prefs, "EmailDefaultAddressNum")));
@@ -256,7 +263,7 @@ function beginning({
   if (start?.fromText) return start;
   const from = lists.EmailAddresses.find((one) => one.EmailAddressNum === start?.from) ?? own;
   const files = attach.flatMap((one) => ("DocNum" in one ? [{ DisplayedFileName: one.name, DocNum: one.DocNum }] : []));
-  const draft = start ?? { ...emptyDraft, to: split(patient?.Email ?? ""), subject, files };
+  const draft = start ?? { ...emptyDraft, to: split(to ?? patient?.Email ?? ""), subject, files };
   const autograph = autographOf(lists.EmailAutographs, from);
   return {
     ...draft,

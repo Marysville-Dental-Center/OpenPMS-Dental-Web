@@ -12,6 +12,7 @@
 |---|---|
 | `{ PatNum }` | A new message to the patient |
 | `{ PatNum, Attach, Subject, MsgType }` | The same with attachments, a subject, and what kind of message it is for the lists (`EmailMessageSource`; without it `Manual`) |
+| the same with `To` | To somebody else, as the laboratory of a lab slip. Empty: nobody is known, and one types the address. It never becomes the patient's by itself |
 | `{ EmailMessageNum }` | A draft, or one that didn't go, to go on with; any other to read |
 
 `Attach` is a list of either
