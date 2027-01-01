@@ -27,7 +27,8 @@ export function useGate(path: string): Gate {
   const whose = useShownWhose();
   const [first] = useState(path);
   const number = /^\/patients\/(\d+)(?:\/|$)/.exec(path)?.[1];
-  const ofPage = number ? Number(number) : null;
+  // 0 is nobody, whom an address that somebody types can name: then there is nobody to ask about, and the page says so.
+  const ofPage = Number(number) || null;
   // A claim or an image names its patient only when it is there. It was opened by its address where the window began with it.
   const ofRecord = ofPage === null && path === first ? (whose?.PatNum ?? null) : null;
   const wanted = ofPage !== null && !isLetIn(ofPage) ? ofPage : ofRecord;
