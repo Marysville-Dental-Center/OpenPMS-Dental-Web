@@ -151,11 +151,17 @@ impl Talk {
         }
     }
 
-    /// May the helper end the part by itself because it hangs? `silent`: since its last beat. Never while a take runs, as the source may hold an
-    /// image: then it says "The sensor's software doesn't answer. Do not expose", and a person decides.
+    /// Does the sensor's software not answer? `silent`: since the part's last beat. Then the helper says so, and "Do not expose".
+    pub fn hangs(&self, silent: Duration, times: &Times) -> bool {
+        // Opening and listing load every driver, and have a limit of their own. While an image waits for `stored`, the source's thread waits with it.
+        let is_busy = self.is_listing || self.source == Opening::Asked || self.unanswered().is_some();
+        let unanswered = self.beat.as_ref().map_or(0, |b| b.unanswered);
+        silent > times.beat || (!is_busy && Duration::from_secs(unanswered.into()) > times.unanswered)
+    }
+
+    /// May the helper end the part by itself because it hangs? Never while a take runs, as the source may hold an image: then a person decides.
     pub fn may_be_ended(&self, silent: Duration, times: &Times) -> bool {
-        let seconds = self.beat.as_ref().and_then(|b| b.inside.as_ref()).map_or(0, |i| i.seconds);
-        self.take.is_none() && (silent > times.beat || Duration::from_secs(seconds.into()) > times.stuck)
+        self.take.is_none() && self.hangs(silent, times)
     }
 
     /// The image that waits for `stored`, with its take. While there is one, the part doesn't end the transfer, also not when the helper dies: then
@@ -291,12 +297,18 @@ impl Coming {
     /// What came of it, as an image of its own; `None` if not one row did. All of a picture that came is kept, without the one for display.
     fn rest(self, take: u32) -> Option<Whole> {
         let Self { head, mut bytes, .. } = self;
-        let rows = (bytes.len() as u64).min(head.length) / head.row().max(1);
-        let length = rows * head.row();
-        // They fit: no more than what is in memory, and no more than `height`.
+        // It fits: no more than the picture's rows.
+        let mut all = ((bytes.len() as u64).min(head.length) / head.row().max(1)) as u32;
+        let mut gaps = head.gaps.clone();
+        // The last row must be one that came.
+        while let Some([first, _]) = gaps.pop_if(|[first, n]| *first + *n >= all) {
+            all = all.min(first);
+        }
+        let rows = all - gaps.iter().map(|[_, n]| n).sum::<u32>();
+        let length = u64::from(all) * head.row();
         bytes.truncate(length as usize);
         let sha256 = Sha256::digest(&bytes).into();
-        (rows > 0).then_some(Whole { take, image: Image { rows: rows as u32, length, display: None, sha256, ..head }, bytes })
+        (rows > 0).then_some(Whole { take, image: Image { rows, gaps, length, display: None, sha256, ..head }, bytes })
     }
 }
 

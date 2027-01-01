@@ -54,6 +54,7 @@ fn arrived(image: u8) -> Arrived {
         width: 10,
         height: Some(10),
         rows: 10,
+        gaps: vec![],
         bits_per_sample: 16,
         bits_per_point: 16,
         black: Black::Lowest,
@@ -811,6 +812,29 @@ fn a_full_disk_in_the_middle_of_a_series() {
     assert_eq!(b.on(Event::Heard(FromServer::Send { image: key(1) })), [Action::Upload(key(1))]);
     assert!(b.on(Event::Heard(FromServer::Filed { image: key(1), document: 1 })).contains(&Action::GotIt(key(1))));
     assert_eq!(takes(&b.ended(1, WhyEnded::Delivered, 1, false)), [2]);
+}
+
+#[test]
+fn an_image_that_was_only_uploaded_isnt_safe() {
+    let mut b = Bench::ready(2, false);
+    b.image(1, 1);
+    b.on(Event::Store(Store::NotStored(key(1))));
+    assert_eq!(b.on(Event::Heard(FromServer::Send { image: key(1) })), [Action::Upload(key(1))]);
+    // The connection breaks after the upload and before the API's number. Nothing says "got it", and the image is offered again.
+    b.on(Event::Disconnected);
+    let held = |b: &Bench| failed(b.is()).0 == Failure::NotStored && b.machine.waiting() == 1 && !b.machine.may_end() && b.records() == 1;
+    assert!(held(&b));
+    let actions = b.on(Event::Connected);
+    assert!(matches!(&actions[0], Action::Say(FromHelper::Waiting { images, .. }) if images.len() == 1) && held(&b));
+    assert!(!actions.iter().any(|a| matches!(a, Action::GotIt(_) | Action::LetGo(_) | Action::Delete(_))));
+    // Filing failed: the same.
+    assert_eq!(b.on(Event::Heard(FromServer::NotFiled { image: key(1), why: helper_protocol::NotFiled::Later })), []);
+    assert!(held(&b));
+    // The helper dies now: the record of the take is on the disk and says that an exposure may be lost.
+    let record = b.machine.notes.values().next().expect("the record").what.clone();
+    let later = Machine::new(vec![], vec![record]);
+    assert_eq!(later.notes.values().map(|h| h.what.what).collect::<Vec<_>>(), [What::HelperEnded]);
+    assert!(b.on(Event::Heard(FromServer::Filed { image: key(1), document: 1 })).contains(&Action::GotIt(key(1))));
 }
 
 #[test]

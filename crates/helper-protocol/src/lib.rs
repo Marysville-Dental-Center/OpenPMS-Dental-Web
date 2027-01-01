@@ -13,8 +13,8 @@ mod version;
 
 pub use key::{ImageKey, Key, NoteKey, SeriesKey};
 pub use message::{
-    Again, Device, Failure, File, FromHelper, FromServer, Image, Is, MAX_MESSAGE, MAX_SLOTS, Mount, NotFiled, NotRead, Note, Refused, Role, Samples,
-    Shown, Slot, Start, State, Stop, Tested, WAITING_AT_ONCE, What,
+    Again, CODE_LENGTH, CODE_SIGNS, Device, Failure, File, FromHelper, FromServer, Image, Is, MAX_MESSAGE, MAX_SLOTS, Mount, NotFiled, NotRead, Note,
+    Refused, Role, Samples, Shown, Slot, Start, State, Stop, Tested, WAITING_AT_ONCE, What,
 };
 pub use order::Latest;
-pub use version::{SPOKEN, common, proof};
+pub use version::{SPOKEN, common, proof, proof_of_key};

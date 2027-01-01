@@ -40,10 +40,10 @@ pub struct Times {
     pub end: Duration,
     /// `stored`, which the part waits for. Then it keeps the image in its memory and the transfer open; the helper says "do not expose".
     pub stored: Duration,
-    /// Without a `beat`, while nothing is enabled. Then the part is ended.
+    /// Without a `beat`. Then it counts as hanging ([`super::Talk::hangs`]).
     pub beat: Duration,
-    /// In one call of the source, while nothing is enabled. Then the part is ended.
-    pub stuck: Duration,
+    /// Without an answer of the source's thread ([`super::Beat::unanswered`]). Then it counts as hanging.
+    pub unanswered: Duration,
 }
 
 impl Default for Times {
@@ -59,7 +59,7 @@ impl Default for Times {
             end: seconds(10),
             stored: seconds(10),
             beat: seconds(30),
-            stuck: seconds(60 + 45),
+            unanswered: seconds(30),
         }
     }
 }

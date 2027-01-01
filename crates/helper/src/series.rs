@@ -473,7 +473,9 @@ impl Machine {
                 }
             }
             // The image stays; what is to be done about it is the server's matter. The others are the connection's.
-            FromServer::NotFiled { .. } | FromServer::Hello { .. } | FromServer::Welcome { .. } | FromServer::Alive | FromServer::Start(_) => {}
+            // A start comes as an event of its own, and the connection keeps its own words to itself.
+            FromServer::NotFiled { .. } | FromServer::Start(_) | FromServer::Alive => {}
+            FromServer::Hello { .. } | FromServer::Welcome { .. } | FromServer::NotKnown | FromServer::Code { .. } | FromServer::Paired { .. } => {}
         }
     }
 

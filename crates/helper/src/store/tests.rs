@@ -229,6 +229,7 @@ fn image(n: u8, lengths: &[usize]) -> (Image, Vec<Vec<u8>>) {
         width: 10,
         height: Some(10),
         rows: 10,
+        gaps: vec![],
         bits_per_sample: 16,
         bits_per_point: 16,
         black: Black::Lowest,

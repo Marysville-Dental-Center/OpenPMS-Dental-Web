@@ -28,19 +28,17 @@
 //! | [`State`](FromPart::State) | Where the take is |
 //! | [`Image`](FromPart::Image), then [`Data`](FromPart::Data) | The image's head, then its bytes in order: the picture, and behind it the source's own one for display. The next image comes only after the answer to this one |
 //! | [`Ended`](FromPart::Ended) | **Exactly one for each take**, whatever happens; the source is disabled. If the pipe breaks or the part dies, the helper makes it itself ([`Talk::gone`]), so no take stays open |
-//! | [`Beat`](FromPart::Beat) | Every second, from the thread of the pipe: in which call the thread of the source is, and since when |
+//! | [`Beat`](FromPart::Beat) | Every second, from the thread of the pipe: whether the thread of the source answers, and in which call it is |
 //! | [`Log`](FromPart::Log) | One line for the log, numbers and codes only |
 //!
 //! Messages can cross. So a `stop`, a `stored` or a `not_stored` for a take that has just ended is right, and has no effect.
 
 mod frame;
-mod rows;
 mod said;
 mod talk;
 mod time;
 
 pub use frame::Error;
-pub use rows::Rows;
 pub use said::{
     Beat, Black, ByteOrder, CannotOpen, Data, Device, Display, Ended, FromPart, Hello, Image, ImageKind, Inside, Manager, NotStored, Opened, Reason,
     Said, Source, State, StopWhy, Take, ToPart, WhyEnded, WhyNotStored, clean, description,
@@ -71,6 +69,8 @@ pub const MAX_TEXT: usize = 1000;
 pub const MAX_SOURCES: usize = 200;
 /// The most numbers in a list of a device's settings or abilities.
 pub const MAX_ITEMS: usize = 1024;
+/// The most places where rows of a picture may be missing. With more the image is given up.
+pub const MAX_GAPS: usize = 64;
 /// The most images of one take. Then it ends, and the source may hold more.
 pub const MAX_IMAGES: u32 = 500;
 

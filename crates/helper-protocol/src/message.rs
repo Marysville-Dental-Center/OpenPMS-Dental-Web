@@ -14,6 +14,10 @@ pub const MAX_MESSAGE: usize = 256 * 1024;
 pub const MAX_SLOTS: usize = 200;
 /// The most images and notes in one `waiting`.
 pub const WAITING_AT_ONCE: usize = 100;
+/// The letters and digits of a pairing's code: none that looks like another.
+pub const CODE_SIGNS: &str = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+/// How many of them a code has.
+pub const CODE_LENGTH: usize = 8;
 /// The longest text in a message, in characters.
 const MAX_TEXT: usize = 255;
 
@@ -35,6 +39,21 @@ pub enum FromServer {
         version: Option<u16>,
         /// The server's time, in milliseconds since 1970 (UTC).
         now: i64,
+    },
+    /// No helper of that number is paired here, or not any more. It keeps its images; somebody has to pair it again.
+    NotKnown,
+    /// The answer to `pair`, and again when the time of the code before is over. The helper's window shows it, and somebody types it into the browser
+    /// beside it.
+    Code {
+        /// The code ([`CODE_LENGTH`] of [`CODE_SIGNS`]).
+        code: String,
+        /// For how long it is good.
+        seconds: u32,
+    },
+    /// The code was typed in. The helper keeps its number and connects anew, now with `hello`.
+    Paired {
+        /// Its number.
+        helper: u64,
     },
     /// Every 10 seconds.
     Alive,
@@ -116,6 +135,21 @@ pub enum FromHelper {
         /// Its number, from the pairing.
         helper: u64,
         /// [`crate::proof`], signed with the helper's key.
+        #[serde(with = "hex_text")]
+        signature: Vec<u8>,
+    },
+    /// The other answer to the server's `hello`: this helper isn't paired yet, and a person at the computer wants it.
+    Pair {
+        /// The versions the helper speaks.
+        versions: Vec<u16>,
+        /// The helper's own version, as shown to people.
+        program: String,
+        /// The computer's name, as Windows has it.
+        computer: String,
+        /// The public key it has made: a point of the curve P-256, 65 bytes (SEC 1, uncompressed).
+        #[serde(with = "hex_text")]
+        key: Vec<u8>,
+        /// [`crate::proof_of_key`], signed with that key.
         #[serde(with = "hex_text")]
         signature: Vec<u8>,
     },
@@ -476,7 +510,7 @@ pub struct Image {
 }
 
 /// How the samples of a picture lie ([`pipe::Image`]). They are as the source gave them; the web server makes the file for the chart from them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Samples {
     /// Points in a row.
     pub width: u32,
@@ -484,6 +518,8 @@ pub struct Samples {
     pub height: Option<u32>,
     /// The rows that came. Only as many as were announced make a whole image.
     pub rows: u32,
+    /// Where rows are missing in the middle, filled with 0: the first and how many.
+    pub gaps: Vec<[u32; 2]>,
     /// The bits that are used of a sample.
     pub bits_per_sample: u8,
     /// The bits of a point.
@@ -547,8 +583,24 @@ impl fmt::Display for NotRead {
 }
 impl std::error::Error for NotRead {}
 
-const SERVERS: &[&str] = &["hello", "welcome", "alive", "start", "target", "again", "stop", "send", "filed", "not_filed", "discarded", "noted"];
-const HELPERS: &[&str] = &["hello", "alive", "state", "refused", "image", "note", "waiting", "gone"];
+const SERVERS: &[&str] = &[
+    "hello",
+    "welcome",
+    "not_known",
+    "code",
+    "paired",
+    "alive",
+    "start",
+    "target",
+    "again",
+    "stop",
+    "send",
+    "filed",
+    "not_filed",
+    "discarded",
+    "noted",
+];
+const HELPERS: &[&str] = &["hello", "pair", "alive", "state", "refused", "image", "note", "waiting", "gone"];
 
 fn read<T: DeserializeOwned>(text: &str, kinds: &[&str]) -> Result<T, NotRead> {
     if text.len() > MAX_MESSAGE {
@@ -604,6 +656,7 @@ impl FromServer {
             }
             Self::Target { next, .. } => slots(next)?,
             Self::Filed { document, .. } => must(*document > 0, "document")?,
+            Self::Code { code, .. } => must(code.len() == CODE_LENGTH && code.chars().all(|c| CODE_SIGNS.contains(c)), "code")?,
             _ => {}
         }
         Ok(message)
@@ -621,6 +674,9 @@ impl FromHelper {
         let message: Self = read(text, HELPERS)?;
         match &message {
             Self::Hello { program, signature, .. } => must(is_text(program) && signature.len() <= 1024, "hello")?,
+            Self::Pair { program, computer, key, signature, .. } => {
+                must(is_text(program) && is_text(computer) && key.len() == 65 && signature.len() <= 1024, "pair")?;
+            }
             Self::State(state) => slots(&state.next)?,
             Self::Image(image) => image.check()?,
             Self::Waiting { images, notes, .. } => {
@@ -649,7 +705,7 @@ impl Image {
         must(length(Role::Display).is_some() == self.samples.display.is_some(), "files of the image")?;
         must(length(Role::Description).is_none_or(|n| (1..=pipe::MAX_DESCRIPTION as u64).contains(&n)), "length of a file")?;
         // The picture's rules are the pipe's.
-        let Samples { width, height, rows, bits_per_sample, bits_per_point, black, byte_order, per_meter, display } = self.samples;
+        let Samples { width, height, rows, gaps, bits_per_sample, bits_per_point, black, byte_order, per_meter, display } = self.samples.clone();
         let display = display.map(|[width, height]| pipe::Display { width, height, length: length(Role::Display).unwrap_or(0) });
         let length = length(Role::Picture).unwrap_or(0);
         let (image, kind, description, sha256) = (1, self.came, None, [0; 32]);
@@ -659,6 +715,7 @@ impl Image {
             width,
             height,
             rows,
+            gaps,
             bits_per_sample,
             bits_per_point,
             black,

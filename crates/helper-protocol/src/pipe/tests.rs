@@ -47,6 +47,7 @@ fn image(number: u32, kind: ImageKind, bytes: &[u8]) -> Image {
         width: 3,
         height: Some(2),
         rows: 2,
+        gaps: vec![],
         bits_per_sample: 14,
         bits_per_point: 16,
         black: Black::Highest,
@@ -93,8 +94,8 @@ fn all_from_part() -> Vec<(u32, FromPart)> {
         (7, FromPart::Image(Image { rows: 1, length: 6, display: None, description: None, per_meter: None, ..asked() })),
         (7, data(1, 0, &[1, 2, 3])),
         (7, ended(WhyEnded::Delivered, 1)),
-        (0, FromPart::Beat(Beat { inside: None })),
-        (0, FromPart::Beat(Beat { inside })),
+        (0, FromPart::Beat(Beat { unanswered: 0, inside: None })),
+        (0, FromPart::Beat(Beat { unanswered: 70, inside })),
         (0, FromPart::Log("disable refused 0x8004".into())),
     ];
     all.extend(states.map(|s| (7, FromPart::State(s))));
@@ -355,18 +356,18 @@ fn a_take_with_its_image_from_hello_to_the_end() {
         talk.from_part(2, ended(WhyEnded::NotConnected, 0)).expect("ended");
         talk.to_part(0, &ToPart::Close).expect("close");
         assert_eq!(talk.waits_for(), Some(Wait::End));
-        talk.from_part(0, FromPart::Beat(Beat { inside: None })).expect("still alive");
+        talk.from_part(0, FromPart::Beat(Beat { unanswered: 0, inside: None })).expect("still alive");
     }
 }
 
 fn is_misfit_from(mut talk: Talk, take: u32, said: FromPart) -> bool {
     let is_misfit = talk.from_part(take, said).is_err();
     // And nothing is repaired.
-    is_misfit && talk.from_part(0, FromPart::Beat(Beat { inside: None })).is_err() && talk.to_part(0, &ToPart::Close).is_err()
+    is_misfit && talk.from_part(0, FromPart::Beat(Beat { unanswered: 0, inside: None })).is_err() && talk.to_part(0, &ToPart::Close).is_err()
 }
 
 fn is_misfit_to(mut talk: Talk, take: u32, said: &ToPart) -> bool {
-    talk.to_part(take, said).is_err() && talk.from_part(0, FromPart::Beat(Beat { inside: None })).is_err()
+    talk.to_part(take, said).is_err() && talk.from_part(0, FromPart::Beat(Beat { unanswered: 0, inside: None })).is_err()
 }
 
 #[test]
@@ -577,24 +578,24 @@ fn an_image_whose_bytes_are_others_than_those_sent_ends_the_pipe_and_is_kept() {
 fn a_part_is_ended_by_itself_only_while_the_source_can_hold_nothing() {
     let times = Times::default();
     let seconds = Duration::from_secs;
-    let inside = |seconds| FromPart::Beat(Beat { inside: Some(Inside { call: "open source".into(), seconds }) });
+    let beat = |unanswered| FromPart::Beat(Beat { unanswered, inside: Some(Inside { call: "enable".into(), seconds: 3600 }) });
     let mut talk = Talk::of_helper();
     assert_eq!(talk.waits_for(), Some(Wait::Hello));
     talk.from_part(0, hello()).expect("hello");
     assert_eq!(talk.waits_for(), None);
     assert!(!talk.may_be_ended(seconds(30), &times));
     assert!(talk.may_be_ended(seconds(31), &times), "no beat");
+    for (unanswered, hangs) in [(0, false), (30, false), (31, true)] {
+        talk.from_part(0, beat(unanswered)).expect("beat");
+        assert_eq!(talk.may_be_ended(seconds(0), &times), hangs, "{unanswered} s, and never by the time in a call alone");
+    }
     talk.to_part(0, &ToPart::Open(device())).expect("open");
     assert_eq!(talk.waits_for(), Some(Wait::Opened));
-    for (so_long, hangs) in [(105, false), (106, true)] {
-        talk.from_part(0, inside(so_long)).expect("beat");
-        assert_eq!(talk.may_be_ended(seconds(0), &times), hangs, "{so_long} s");
-    }
+    assert!(!talk.hangs(seconds(0), &times), "opening has a limit of its own");
     talk.from_part(0, FromPart::Opened(Ok(opened()))).expect("opened");
     talk.to_part(1, &TAKE).expect("take");
     assert_eq!(talk.waits_for(), Some(Wait::Ready));
-    talk.from_part(0, inside(3600)).expect("beat");
-    assert!(!talk.may_be_ended(seconds(3600), &times), "the source may hold an image");
+    assert!(talk.hangs(seconds(0), &times) && !talk.may_be_ended(seconds(3600), &times), "the source may hold an image");
     talk.from_part(1, FromPart::State(State::Enabling)).expect("state");
     assert_eq!(talk.waits_for(), Some(Wait::Ready));
     talk.from_part(1, FromPart::State(State::Ready { safe: false })).expect("state");
@@ -720,58 +721,60 @@ fn two_right_sides_understand_each_other_however_their_words_cross() {
     assert!(crossed.iter().all(|n| *n > 50), "each kind of crossing came: {crossed:?}");
 }
 
-/// The head of a picture of 8 bits that is made of these rows.
-fn of_rows(rows: Rows, width: u32, height: Option<u32>) -> Image {
-    let (rows, bytes) = rows.finish();
-    let length = bytes.len() as u64;
-    let image = Image { width, height, rows, bits_per_sample: 8, bits_per_point: 8, length, display: None, ..asked() };
-    frame_of(7, &FromPart::Image(image.clone()));
-    image
-}
-
 #[test]
-fn a_picture_that_breaks_off_in_the_middle_is_incomplete() {
-    let mut rows = Rows::new(3, Some(4)).expect("rows");
-    rows.add(&[1, 2, 3, 0, 4, 5, 6, 0], 2, 4).expect("the first piece");
-    // The source says that the second has two rows more, and filled only one of them.
-    assert_eq!(rows.add(&[7, 8, 9, 0], 2, 4), Err(Misfit("a piece that is shorter than its rows")));
-    let image = of_rows(rows, 3, Some(4));
-    assert_eq!((image.rows, image.length, image.is_incomplete()), (2, 6, true));
-    assert!(!asked().is_incomplete());
-}
-
-#[test]
-fn a_last_piece_with_fewer_rows_is_checked_by_its_own_length() {
-    for (last, came) in [(&[7, 8, 9][..], true), (&[7, 8, 9, 0], true), (&[7, 8], false), (&[], false)] {
-        let mut rows = Rows::new(3, Some(3)).expect("rows");
-        rows.add(&[1, 2, 3, 0, 4, 5, 6, 0], 2, 4).expect("the first piece");
-        assert_eq!(rows.add(last, 1, 4).is_ok(), came, "{last:?}");
-        assert!(rows.add(&[1; 8], 2, 4).is_err(), "more than were announced");
-        assert_eq!(rows.held(), (1..=if came { 9 } else { 6 }).collect::<Vec<u8>>());
-        assert_eq!(of_rows(rows, 3, Some(3)).is_incomplete(), !came);
+fn an_image_is_whole_only_with_every_row_that_was_announced() {
+    let (width, six) = (3, |rows: u64| rows * 6);
+    for (height, rows, gaps, is_whole) in [
+        (Some(4), 4, vec![], true),
+        // It broke off in the middle.
+        (Some(4), 2, vec![], false),
+        // A piece in the middle is missing; or the first one.
+        (Some(4), 3, vec![[1, 1]], false),
+        (Some(4), 2, vec![[0, 2]], false),
+        (Some(6), 3, vec![[1, 1], [3, 2]], false),
+        // The source didn't know the height before, and never said it.
+        (None, 4, vec![], false),
+    ] {
+        let all = u64::from(rows) + gaps.iter().map(|g| u64::from(g[1])).sum::<u64>();
+        let image = Image { width, height, rows, gaps, length: six(all), display: None, ..asked() };
+        frame_of(7, &FromPart::Image(image.clone()));
+        assert_eq!(!image.is_incomplete(), is_whole, "{image:?}");
+    }
+    let many = |n: u32| (0..n).map(|i| [2 * i + 1, 1]).collect::<Vec<_>>();
+    let with = |rows, gaps: Vec<[u32; 2]>, all| Image { height: Some(200), rows, gaps, length: six(all), display: None, ..asked() };
+    frame_of(7, &FromPart::Image(with(65, many(64), 129)));
+    for wrong in [
+        with(66, many(65), 131),
+        // Nothing missing, over each other, side by side, out of order, and at the end.
+        with(4, vec![[1, 0]], 4),
+        with(4, vec![[1, 2], [2, 1]], 7),
+        with(4, vec![[1, 1], [2, 1]], 6),
+        with(4, vec![[3, 1], [1, 1]], 6),
+        with(4, vec![[4, 1]], 5),
+        with(4, vec![[9, 1]], 5),
+        with(4, vec![[1, u32::MAX]], 4),
+        with(4, vec![[u32::MAX, 1]], 5),
+        // Filled up, and not said.
+        with(4, vec![], 5),
+        with(0, vec![[0, 4]], 4),
+    ] {
+        assert!(is_image_refused(wrong.clone()), "{wrong:?}");
     }
 }
 
 #[test]
-fn a_height_that_was_unknown_before_must_be_said_in_the_end() {
-    for (said, is_incomplete) in [(Some(3), false), (Some(4), true), (None, true)] {
-        let mut rows = Rows::new(2, None).expect("rows");
-        for piece in [&[1, 2, 3, 4][..], &[5, 6]] {
-            rows.add(piece, piece.len() as u32 / 2, 2).expect("a piece");
+fn what_is_left_of_an_image_with_gaps_ends_with_a_row_that_came() {
+    // Rows 0, 3 and 4 came, and of 6 none was there.
+    let image = Image { height: Some(6), rows: 3, gaps: vec![[1, 2]], length: 30, display: None, ..asked() };
+    for (came, left) in [(5, None), (6, Some((1, 0))), (12, Some((1, 0))), (23, Some((1, 0))), (24, Some((2, 1))), (29, Some((2, 1)))] {
+        let [mut helper, _] = begun();
+        helper.from_part(1, FromPart::Image(image.clone())).expect("image");
+        helper.from_part(1, data(1, 0, &vec![1; came])).expect("data");
+        let rest = helper.gone().expect("a take ran").rest;
+        assert_eq!(rest.as_ref().map(|r| (r.image.rows, r.image.gaps.len())), left, "{came} bytes");
+        if let Some(rest) = rest {
+            assert_eq!((rest.bytes.len() as u64, rest.image.is_incomplete()), (rest.image.length, true));
+            frame_of(1, &FromPart::Image(rest.image));
         }
-        assert_eq!(of_rows(rows, 2, said).is_incomplete(), is_incomplete, "{said:?}");
     }
-}
-
-#[test]
-fn pieces_have_limits_too() {
-    assert!(Rows::new(0, None).is_err() && Rows::new(MAX_SIDE as usize * 3 + 1, None).is_err());
-    assert!(Rows::new(1, Some(0)).is_err() && Rows::new(1, Some(MAX_SIDE + 1)).is_err());
-    let mut rows = Rows::new(1, None).expect("rows");
-    rows.add(&[], 0, 1).expect("an empty piece");
-    assert!(rows.add(&[0; 4], 2, 0).is_err());
-    assert!(rows.add(&[0; 4], u32::MAX, 1).is_err());
-    assert!(rows.add(&[0; 4], 2, usize::MAX).is_err());
-    rows.add(&vec![0; MAX_SIDE as usize], MAX_SIDE, 1).expect("the most");
-    assert!(rows.add(&[0], 1, 1).is_err());
 }

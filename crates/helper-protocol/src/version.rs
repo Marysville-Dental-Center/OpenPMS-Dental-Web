@@ -16,6 +16,12 @@ pub fn proof(random: &[u8; 32], helper: u64, certificate: &[u8; 32]) -> Vec<u8> 
     [b"OpenPMS-Dental-Web helper, connection 1\0".as_slice(), random, &helper.to_be_bytes(), certificate].concat()
 }
 
+/// What a helper signs that isn't paired yet, with the key it has made (65 bytes): so nobody can have a key of somebody else paired.
+pub fn proof_of_key(random: &[u8; 32], certificate: &[u8; 32], key: &[u8]) -> Vec<u8> {
+    // The only part without a fixed length stands at the end.
+    [b"OpenPMS-Dental-Web helper, pairing 1\0".as_slice(), random, certificate, key].concat()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -34,5 +40,7 @@ mod tests {
         assert_ne!(one, proof(&[3; 32], 7, &[2; 32]));
         assert_ne!(one, proof(&[1; 32], 8, &[2; 32]));
         assert_ne!(one, proof(&[1; 32], 7, &[3; 32]));
+        // A signature for a connection is none for a pairing, whatever the key is.
+        assert!(!proof_of_key(&[1; 32], &[2; 32], &[4; 65]).starts_with(&one[..38]));
     }
 }

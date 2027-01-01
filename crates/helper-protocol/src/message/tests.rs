@@ -59,6 +59,7 @@ fn image() -> Image {
             width: 1300,
             height: Some(1800),
             rows: 1800,
+            gaps: vec![],
             bits_per_sample: 14,
             bits_per_point: 16,
             black: Black::Highest,
@@ -93,6 +94,9 @@ fn servers() -> Vec<FromServer> {
     vec![
         FromServer::Hello { versions: vec![1], random: [7; 32] },
         FromServer::Welcome { version: Some(1), now: 1_798_790_000_000 },
+        FromServer::NotKnown,
+        FromServer::Code { code: "ABCD2345".into(), seconds: 300 },
+        FromServer::Paired { helper: 7 },
         FromServer::Alive,
         FromServer::Start(Box::new(start())),
         FromServer::Target { series, no, take: 4, next: vec![SLOT], at_once: true },
@@ -114,6 +118,7 @@ fn helpers() -> Vec<FromHelper> {
     let mut all: Vec<_> = states.into_iter().map(state).collect();
     all.extend([
         FromHelper::Hello { versions: vec![1], program: "0.1.0".into(), helper: 7, signature: vec![1, 2, 255] },
+        FromHelper::Pair { versions: vec![1], program: "0.1.0".into(), computer: "ROOM-3".into(), key: vec![4; 65], signature: vec![1] },
         FromHelper::Alive,
         FromHelper::Refused { series: key(1), why: Refused::Busy },
         FromHelper::Image(Box::new(image())),
@@ -262,7 +267,7 @@ fn the_messages_that_give_images_over_never_change() {
         "came": "asked", "patient": 912, "mount": 55, "slot": {"item": 31, "number": 3, "bits": 16}, "is_unassigned": false,
         "user": 3, "provider": null, "device": 4, "taken_at": 1_798_790_000_000_i64,
         "is_time_sure": true,
-        "samples": {"width": 1300, "height": 1800, "rows": 1800, "bits_per_sample": 14, "bits_per_point": 16, "black": "highest",
+        "samples": {"width": 1300, "height": 1800, "rows": 1800, "gaps": [], "bits_per_sample": 14, "bits_per_point": 16, "black": "highest",
             "byte_order": "little", "per_meter": null, "display": null},
         "files": [{"role": "picture", "bytes": 4_680_000, "sha256": "ab".repeat(32)}]
     });

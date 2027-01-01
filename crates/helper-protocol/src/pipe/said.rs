@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The messages on the pipe.
 use super::{
-    Error, MAX_BODY, MAX_DATA, MAX_DESCRIPTION, MAX_DISPLAY, MAX_ITEMS, MAX_NAME, MAX_PICTURE, MAX_SIDE, MAX_SOURCES, MAX_TEXT, Misfit,
+    Error, MAX_BODY, MAX_DATA, MAX_DESCRIPTION, MAX_DISPLAY, MAX_GAPS, MAX_ITEMS, MAX_NAME, MAX_PICTURE, MAX_SIDE, MAX_SOURCES, MAX_TEXT, Misfit,
     frame::{self, DATA, DATA_HEAD, Frame},
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -258,8 +258,11 @@ pub struct Image {
     pub width: u32,
     /// Rows, as the source announced them, before the image or, if it didn't know then, after its last piece. `None` if it never said.
     pub height: Option<u32>,
-    /// The rows that came, counted ([`super::Rows`]). See [`Image::is_incomplete`].
+    /// The rows that came, counted. See [`Image::is_incomplete`].
     pub rows: u32,
+    /// Where rows are missing before the last one that came: the first of them, counted from 0, and how many. They lie in the picture all the same,
+    /// filled with 0, so that what is below isn't moved up. Rows that are missing at the end aren't in the picture.
+    pub gaps: Vec<[u32; 2]>,
     /// The bits that are used of a sample: 1 to 16, the lowest ones.
     pub bits_per_sample: u8,
     /// The bits of a point as it lies here: 8 or 16 for gray, 24 for red, green and blue.
@@ -272,7 +275,7 @@ pub struct Image {
     pub per_meter: Option<[u32; 2]>,
     /// What the source says about this image, in its own words. It is kept, never shown. See [`description`].
     pub description: Option<String>,
-    /// Bytes of the picture: `rows` times a row.
+    /// Bytes of the picture: a row times `rows` and those in the gaps.
     pub length: u64,
     /// The source's own picture for display, behind the other.
     pub display: Option<Display>,
@@ -357,9 +360,9 @@ pub enum WhyEnded {
     ClosedWithReason,
     /// The helper asked for it.
     Stopped,
-    /// An image was offered and didn't come.
+    /// An image was offered and didn't come, or is above a limit; then the text says its size.
     TransferFailed,
-    /// An image was offered whose layout can't be read with certainty.
+    /// An image was offered whose layout can't be read with certainty. From now on the helper asks for 8 bits.
     LayoutUnusable,
     /// The source says that its sensor isn't there. Nothing was enabled.
     NotConnected,
@@ -377,7 +380,11 @@ pub enum WhyEnded {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Beat {
-    /// `None` while the loop of messages runs.
+    /// For how many seconds the source's thread hasn't taken an empty message that was sent to it. 0 while it takes them. This, and not the time in a
+    /// call, says that the source hangs: some show their window and wait for the exposure inside one call, for many minutes, and answer all the
+    /// while. A driver that waits for ever and still takes messages isn't noticed.
+    pub unanswered: u32,
+    /// For the log: `None` while the part's own loop of messages runs.
     pub inside: Option<Inside>,
 }
 
@@ -565,18 +572,33 @@ impl Image {
     /// Not as many rows came as were announced, or nobody knows how many there should be. Such an image is kept and shown as incomplete, and never
     /// fills a slot by itself.
     pub fn is_incomplete(&self) -> bool {
+        // With gaps there are fewer rows than announced, or they don't pass the check.
         self.height != Some(self.rows)
+    }
+
+    /// The rows of the picture, with those in the gaps.
+    pub fn all_rows(&self) -> u32 {
+        self.gaps.iter().fold(self.rows, |sum, [_, n]| sum.saturating_add(*n))
     }
 
     pub(crate) fn check(&self) -> Result<(), Misfit> {
         let is_side = |side: u32| (1..=MAX_SIDE).contains(&side);
+        let all = self.all_rows();
         must(self.image != 0, "the image's number")?;
-        must(is_side(self.width) && is_side(self.rows) && self.height.is_none_or(|h| is_side(h) && self.rows <= h), "the picture's size")?;
+        must(is_side(self.width) && self.rows > 0 && is_side(all) && self.height.is_none_or(|h| is_side(h) && all <= h), "the picture's size")?;
+        // In order, with a row that came between two of them and behind the last.
+        let mut next = 0;
+        let mut is_next = |[first, n]: &[u32; 2]| {
+            let is_right = *n > 0 && (*first > next || (next, *first) == (0, 0));
+            next = first.saturating_add(*n);
+            is_right && next < all
+        };
+        must(self.gaps.len() <= MAX_GAPS && self.gaps.iter().all(&mut is_next), "the picture's gaps")?;
         must(matches!((self.bits_per_point, self.bits_per_sample), (8, 1..=8) | (16, 9..=16) | (24, 8)), "the picture's depth")?;
-        must(self.length <= MAX_PICTURE && self.length == u64::from(self.rows) * self.row(), "the picture's length")?;
+        must(self.length <= MAX_PICTURE && self.length == u64::from(all) * self.row(), "the picture's length")?;
         must(self.description.as_deref().is_none_or(is_description), "the picture's description")?;
         let Some(d) = self.display else { return Ok(()) };
-        let (size, height) = ((d.width, d.height), self.height.unwrap_or(self.rows));
+        let (size, height) = ((d.width, d.height), self.height.unwrap_or(all));
         must(size == (self.width, height) || size == (height, self.width), "the size of the picture for display")?;
         must(d.length <= MAX_DISPLAY && d.length == u64::from(d.width) * u64::from(d.height), "the length of the picture for display")
     }

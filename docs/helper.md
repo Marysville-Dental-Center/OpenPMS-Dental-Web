@@ -97,6 +97,8 @@ when each was last there, and **Remove** ends one at once.
   answer is useless, and so is one given to another server. Certificates of clients aren't used, because browsers use the same address and would ask people to choose one.
 - **Alive:** a sign every 10 seconds each way. After 30 seconds of silence both sides take the other for gone. The helper tries again after 1, 2, 4 and then
   every 30 seconds, a little spread, so that all computers don't come at once.
+- **No connection at all** is the same for the person as one that is refused or falls silent: "No connection". A packet that is swallowed somewhere is never
+  answered, so a try has a limit of its own: 5 seconds until the connection stands, 10 more until the server has said who it takes the helper for.
 - **Images** don't go over this connection but as an upload of their own, with their length and SHA-256, so a large one never delays "stop".
 - **Versions.** Each side says which versions of the protocol it speaks; the highest common one is used. Without one, no new series is started and the page says
   "The helper on this computer must be updated". **Giving over images it still has works with every version there ever was.**
@@ -120,6 +122,9 @@ when each was last there, and **Remove** ends one at once.
 | Helper | `note` | Something that may stand for an exposure without an image, for the audit trail. Kept on the disk like an image until it is `noted` |
 | Helper | `waiting` | At each connection: the images and notes it holds |
 | Helper | `gone` | The image that was asked for isn't here |
+| Server | `not_known` | No helper of that number is paired here, or not any more. It keeps its images until it is paired again |
+| Server | `code`, `paired` | For the [pairing](#pairing): the code to show; the helper's number |
+| Helper | `pair` | In the place of `hello`, when it isn't paired: its public key, signed with it, and the computer's name |
 | Both | `hello`, `alive` | |
 
 Every message of a series has a number that only grows. One that comes twice or too late changes nothing. The keys of series and
@@ -165,7 +170,7 @@ stateDiagram-v2
 2. **Receiving.** The image comes from the driver to the sensor part and over the pipe to the helper.
 3. **Stored.** The helper writes it, locked, and makes sure that it is on the disk. Only then does the sensor part tell the driver "got it", and only then
    does the next slot begin. If it can't be written, the transfer stays open and the image stays in memory, until a person's **Try again** has written it or a
-   person has given it up. Until then: "do not expose".
+   person has given it up. Until then: "do not expose". Before the person gives it up, the words say that the sensor's software won't hand it over again after that.
 4. **On its way.** The helper uploads it. The web server gives the file to the API (`uploadDocumentFile`) and files it (`fileCapture`) **in the name of the
    person who started the series**, with the key that was made when the image arrived.
 5. **Filed.** The API has answered with the document. The page shows the image in its slot. The helper gets `filed` and deletes its copy.
@@ -349,7 +354,7 @@ proof of most of them, above all of stops, refusals and 32 bit.
 | The description of **each** image is read, and the image is taken as it says | One image of a series may be different |
 | More than 8 bits, and packed, compressed or with several samples in a point: end the transfer, say that it can't be read, take 8 bits from then on. Never guess | |
 | Each piece is checked against the memory it is written to; rows may be padded, pieces may be tiles. Width, height and bytes have limits before memory is taken | What a source says about a size isn't proof |
-| **Rows are counted.** An image is complete only if as many came as were announced, before it or, if the source didn't know then, after its last piece. Each piece is checked by its own length, also a short last one. Anything else is incomplete: it is kept and shown as such, and never fills a slot by itself | Filled up with black it would look like a good one |
+| **Rows are counted.** An image is complete only if as many came as were announced, before it or, if the source didn't know then, after its last piece. Each piece is checked by its own length, also a short last one. If some are missing in the middle, their place stays, filled with 0, and the gap is said: closed up, the picture below would be moved. Anything else is incomplete: it is kept and shown as such, and never fills a slot by itself | Filled up with black it would look like a good one |
 | Before a handle is read, Windows is asked how much of it is readable | The manager's memory doesn't tell |
 | The extra information and the picture for display are read before "got it". If that picture is unusable, the X-ray is kept without it | Afterwards it is gone |
 | A failed transfer is ended like a good one, what else is offered is still taken, and the next slot doesn't begin | |
@@ -395,17 +400,21 @@ standard output, as a driver may print there. Either side may speak at any time.
 | `hello` | First: version of the pipe, process number, bitness, the TWAIN manager's file and version |
 | `sources`, `opened` | The answers, or why not |
 | `state` | Enabling, ready, sensor ready, exposed, receiving, stopping, finishing |
-| `image`, `data` | An image: its head with size, depth, rows that came and SHA-256, then its bytes in pieces. What it came for: asked for, extra, late, or handed over again |
+| `image`, `data` | An image: its head with size, depth, rows that came, gaps and SHA-256, then its bytes in pieces. What it came for: asked for, extra, late, or handed over again |
 | `ended` | **Exactly one for each `take`**: why, what the source said, how many images, whether it may hold one |
-| `beat` | Every second, from the pipe's own thread: in which call of the driver the other thread is, and since when |
+| `beat` | Every second, from the pipe's own thread: for how long the driver's thread hasn't taken an empty message; for the log, in which call it is, and since when |
 | `log` | One line, numbers and codes only |
 
 If the pipe breaks or the part dies, the helper makes the `ended` itself: "the source is gone, it may hold an image". An image of which only a part came over
 is kept with the rows that came, as incomplete.
 
-**When a part is ended by force.** A source that waits for an exposure is silent, and that may be for many minutes; there is no time limit for it. Opening may
-take long too, as the manager loads every driver. So the helper ends a part by itself only while nothing is enabled: after 30 seconds without a beat, or after
-105 seconds in one call. **From the enable on it never does so.** It says "The sensor's software doesn't answer. Do not expose", and a person decides.
+**When the sensor's software doesn't answer.** A source that waits for an exposure is silent, and that may be for many minutes; some do it inside the call that
+enables them. So the time in a call says nothing. It counts as not answering after 30 seconds without a beat, or after 30 seconds in which the driver's thread
+didn't take an empty message. While it is opened that doesn't count, as the manager loads every driver; opening has its own limit. Nor while an image waits for
+`stored`. A driver that waits for ever and still takes messages isn't noticed.
+
+**When a part is ended by force.** By itself the helper does it only while nothing is enabled. **From the enable on it never does so.** It says "The sensor's
+software doesn't answer. Do not expose", and a person decides.
 
 | Waiting for | At first | Then |
 |---|---|---|
@@ -495,6 +504,7 @@ web server in the person's name.
 | A foreign program is given out as an update | Two signatures, and never an older version |
 | The web server is taken over | It can start series in the helper's window, visible to all, and sees images that pass. It can't bring a program onto the computer, and there is no message that reads a file or starts anything |
 | The store is copied or the disk is stolen | Locked with the computer's key |
+| Another program or user of this computer opens the store | The computer's key opens it for every program that can read the files. So the folder's list of who may is what protects it: Windows itself, administrators, and the person the helper runs for. The setup sets it; the helper looks at each start, and says so if it is wider |
 | A bad program runs on the computer as the signed-in person | It can do what that person can. The helper adds no right to it: it has no password and no token of the API |
 | An image that is made to break the program that reads it | Sizes are checked before memory is taken; the image comes from the sensor part, which is apart; the web server reads images in Rust |
 | A computer that is given away | **Remove** in the list of helpers; the setup's removal asks about images that wait and deletes the key |
@@ -509,7 +519,7 @@ web server in the person's name.
 | 4 | Pairing and connection; the meeting point in the web server, only in test builds; the file it makes from the samples | Wrong code, replayed answer, another server, silence; the same samples give the same bytes | Linux |
 | 5 | The stand-in sensor part: speaks the [pipe](#the-pipe-to-the-sensor-part), behaves well, or in every bad way that is known | The whole way from `start` to `filed` | Linux, and against the API's trial server |
 | 6 | The sensor part with TWAIN, 64 and 32 bit | With a made-up TWAIN manager and source that have every bad habit above, one switch for each (on Linux too), translated from the Windows app's tests; then with the TWAIN Working Group's [sample source](https://github.com/twain/twain-samples), which is free software (modified BSD) and has setups for both | Linux, then GitHub's Windows computers |
-| 7 | Window, tray, setup, update | On clean Windows computers | GitHub's Windows computers |
+| 7 | Window, tray, setup, update; who may read the store's folder, set by the setup and looked at by each start | On clean Windows computers; also with a folder that is open to all | GitHub's Windows computers |
 | 8 | **One real sensor**, with a test object | By the owner's word and hand. Never by us | A practice |
 
 Pieces 1 to 5 need neither Windows nor a sensor. **Pieces 1 to 6 answer spike 4**, and with piece 8 it is done ([obstacles.md](obstacles.md#spikes)). If piece
