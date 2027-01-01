@@ -19,7 +19,8 @@ export function useTakeBack(PatPlanNum: number | null): void {
     isFinished(PatPlanNum);
     const gone = await save({ Path: { PatPlanNum }, Body: { IsNewPlan: isNewPlan } }, { screens: familyScreen() });
     if (gone.ok) tell({ kind: "info", text: "The new insurance was not saved, so it was taken back." });
-    else tell({ kind: "warning", text: `The new insurance was not saved and is still there. ${faultText(gone.error)}` });
+    else
+      tell({ kind: "warning", text: `The new insurance was not saved and is still there. ${faultText(gone.error)}` });
   };
   const latest = useRef(takeBack);
   latest.current = takeBack;

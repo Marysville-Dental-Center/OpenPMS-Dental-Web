@@ -16,7 +16,15 @@ vi.setConfig({ testTimeout: 20_000 });
 const carriers = [
   { CarrierNum: 2, CarrierName: "Test Insurance", Phone: "(503)555-0120", ElectID: "EX001", IsHidden: false },
   { CarrierNum: 3, CarrierName: "Test Mutual", Phone: "", ElectID: "EX002", IsHidden: false },
-].map((one) => ({ Address: "", Address2: "", City: "", State: "", Zip: "", NoSendElect: "SendElect" as const, ...one }));
+].map((one) => ({
+  Address: "",
+  Address2: "",
+  City: "",
+  State: "",
+  Zip: "",
+  NoSendElect: "SendElect" as const,
+  ...one,
+}));
 const prefs = { EasyNoClinics: "1", InsurancePlansShared: "1", DefaultClaimForm: "1", OrthoEnabled: "1" };
 const rows = rowsOf({
   prefs,
@@ -46,7 +54,14 @@ const editOf = (more: object = {}) => ({
   EmployerName: "Example Works",
   Benefits: [{ BenefitNum: 1, BenefitType: "CoInsurance", CoverageLevel: "None", CovCatNum: 1, Percent: 80 }],
   SubstitutionLinks: [],
-  InsSub: { InsSubNum: 3, PlanNum: 5, Subscriber: 913, SubscriberID: "SI-1", AssignBen: true, SubscNote: "Card copied" },
+  InsSub: {
+    InsSubNum: 3,
+    PlanNum: 5,
+    Subscriber: 913,
+    SubscriberID: "SI-1",
+    AssignBen: true,
+    SubscNote: "Card copied",
+  },
   PatPlan: { PatPlanNum: 9, PatNum: 912, Ordinal: 1, Relationship: "Spouse", IsPending: false, PatID: "" },
   OtherSubscriptionCount: 2,
   OtherSubscribers: { Count: 2, Items: [{ InsSubNum: 8, PatNum: 801, LName: "Model", FName: "Carla" }], HasMore: true },
@@ -140,8 +155,7 @@ const field = (name: RegExp | string) => screen.findByLabelText(name) as Promise
 /** The card has the same name as its first field. */
 const carrier = () => screen.findByRole("textbox", { name: "Carrier" }) as Promise<HTMLInputElement>;
 const typeCarrier = async (value: string) => fireEvent.change(await carrier(), { target: { value } });
-const type = async (name: RegExp | string, value: string) =>
-  fireEvent.change(await field(name), { target: { value } });
+const type = async (name: RegExp | string, value: string) => fireEvent.change(await field(name), { target: { value } });
 const choose = async (name: RegExp | string, text: string) => {
   const select = (await screen.findByLabelText(name)) as unknown as HTMLSelectElement;
   const option = [...select.options].find((one) => one.textContent === text);
@@ -202,7 +216,9 @@ test("another type asks before the percentages go, and No leaves everything", as
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await choose("Plan Type", "Medicaid or Flat Co-pay");
   await answer("Yes");
-  await waitFor(async () => expect((await field("Plan Type")).selectedOptions?.[0]?.textContent ?? "").toContain("Medicaid"));
+  await waitFor(async () =>
+    expect((await field("Plan Type")).selectedOptions?.[0]?.textContent ?? "").toContain("Medicaid"),
+  );
   await press("Save");
   expect((await saved())?.body).toMatchObject({ Plan: { PlanType: "f" }, Benefits: [] });
 });
@@ -236,7 +252,12 @@ test("without the permission the plan is only read, and the patient's part can s
 test("a question of the API is asked, and the save goes on with the answer", async () => {
   others["POST /insplans/Save"] = (say, body) =>
     (body?.Answers as Record<string, string>).hidden_fee_sched
-      ? say(200, { Edit: edit, Written: "Update", PatNumsRecomputed: [], Warnings: ["One appointment was not updated."] })
+      ? say(200, {
+          Edit: edit,
+          Written: "Update",
+          PatNumsRecomputed: [],
+          Warnings: ["One appointment was not updated."],
+        })
       : say(409, {
           title: "Question",
           status: 409,
@@ -251,7 +272,10 @@ test("a question of the API is asked, and the save goes on with the answer", asy
   await type("Plan Note", "New note");
   await press("Save");
   await answer("Yes");
-  expect((await saved(2))?.body).toMatchObject({ Plan: { PlanNote: "New note" }, Answers: { hidden_fee_sched: "Yes" } });
+  expect((await saved(2))?.body).toMatchObject({
+    Plan: { PlanNote: "New note" },
+    Answers: { hidden_fee_sched: "Yes" },
+  });
   expect(await screen.findByText(/One appointment was not updated\./)).toBeTruthy();
 });
 
@@ -277,7 +301,10 @@ test("somebody else's change meanwhile keeps what was typed", async () => {
 
 test("another plan from the list takes the place of this one, and the subscriber stays", async () => {
   others["GET /insplans/Shown"] = (say) =>
-    say(200, { Items: [{ ...carriers[1], PlanNum: 6, EmpName: "Test Works", GroupName: "Other", SubscriberCount: 1 }], Count: 1 });
+    say(200, {
+      Items: [{ ...carriers[1], PlanNum: 6, EmpName: "Test Works", GroupName: "Other", SubscriberCount: 1 }],
+      Count: 1,
+    });
   others["GET /insplans/6/Edit"] = (say) => say(200, editOf({ Plan: planOf(6, "Other") }), '"6"');
   open();
   await press("Pick From List");
@@ -346,11 +373,20 @@ test("with others on the plan Delete takes only this subscription, and a refusal
 
 test("another subscriber is refused while there are claims", async () => {
   others["GET /inssubs/3/Use"] = (say) =>
-    say(200, { ClaimCount: 2, ClaimProcCount: 0, EtransCount: 1, PayPlanCount: 0, StopsChange: true, StopsDelete: true });
+    say(200, {
+      ClaimCount: 2,
+      ClaimProcCount: 0,
+      EtransCount: 1,
+      PayPlanCount: 0,
+      StopsChange: true,
+      StopsDelete: true,
+    });
   open();
   await press("Edit");
   await press("Change");
-  expect(await screen.findByText(/^Not allowed to change\. The subscriber has 2 claims and 1 electronic transaction/)).toBeTruthy();
+  expect(
+    await screen.findByText(/^Not allowed to change\. The subscriber has 2 claims and 1 electronic transaction/),
+  ).toBeTruthy();
 });
 
 const categories = [
@@ -384,7 +420,14 @@ const withCategories = () => {
 };
 const plain = { MonetaryAmt: null, Percent: null, Quantity: 0, QuantityQualifier: "None", TimePeriod: "CalendarYear" };
 const max = { ...plain, BenefitNum: 1, BenefitType: "Limitations", CoverageLevel: "Individual", MonetaryAmt: 1500 };
-const crowns = { ...plain, BenefitNum: 2, BenefitType: "CoInsurance", CoverageLevel: "None", CovCatNum: 9, Percent: 50 };
+const crowns = {
+  ...plain,
+  BenefitNum: 2,
+  BenefitType: "CoInsurance",
+  CoverageLevel: "None",
+  CovCatNum: 9,
+  Percent: 50,
+};
 const exclusion = { ...plain, BenefitNum: 3, BenefitType: "Exclusions", CoverageLevel: "None", CovCatNum: 12 };
 const openBenefits = async (Benefits: object[]) => {
   withCategories();
@@ -450,7 +493,9 @@ test("a benefit without a box is opened from its row, checked, and deleted after
   await press("Delete");
   await answer("Delete");
   await press("Save");
-  expect((await saved())?.body).toMatchObject({ Benefits: [{ BenefitNum: 3, BenefitType: "CoInsurance", Percent: 20 }] });
+  expect((await saved())?.body).toMatchObject({
+    Benefits: [{ BenefitNum: 3, BenefitType: "CoInsurance", Percent: 20 }],
+  });
 });
 
 test("a plan that the boxes can't show has its rows, and says why", async () => {
@@ -458,4 +503,71 @@ test("a plan that the boxes can't show has its rows, and says why", async () => 
   expect(await screen.findByText(/two different benefits for one box/)).toBeTruthy();
   expect(screen.queryByLabelText("Annual Max, individual")).toBeNull();
   expect(screen.getAllByText("Limitations")).toHaveLength(2);
+});
+
+test("a code that the practice substitutes gets a line of the plan's own once it is changed", async () => {
+  rows.ProcedureCodes = [
+    {
+      CodeNum: 2,
+      ProcCode: "EX002",
+      AbbrDesc: "Ex2",
+      Descript: "Example two",
+      SubstitutionCode: "EX009",
+      SubstOnlyIf: "Molar",
+    },
+    {
+      CodeNum: 9,
+      ProcCode: "EX009",
+      AbbrDesc: "Ex9",
+      Descript: "Example nine",
+      SubstitutionCode: "",
+      SubstOnlyIf: "Always",
+    },
+  ];
+  open();
+  await press("Subst Codes");
+  expect((await field("EX002, code instead")).value).toBe("EX009");
+  await expectNoAxeFaults(document.body);
+  await choose("EX002, only if", "Posterior");
+  expect(await button("Delete the substitution code for EX002")).toBeTruthy();
+  await press("Save");
+  expect((await saved())?.body).toMatchObject({
+    SubstitutionLinks: [{ CodeNum: 2, SubstitutionCode: "EX009", SubstOnlyIf: "Posterior" }],
+  });
+});
+
+test("the audit trail has the changes of the last month", async () => {
+  others["GET /insplans/5/Changes"] = (say) =>
+    say(200, {
+      Items: [
+        {
+          InsEditLogNum: 1,
+          DateTStamp: "2026-12-30T10:00:00",
+          UserNum: 7,
+          LogType: "InsPlan",
+          FKey: 5,
+          ParentKey: 0,
+          Description: "Sample PPO",
+          FieldName: "GroupNum",
+          OldValue: "1000",
+          NewValue: "1001",
+        },
+      ],
+      Count: 1,
+    });
+  open();
+  await press("Audit Trail");
+  expect(await screen.findByText("Group Num")).toBeTruthy();
+  expect(screen.getByText("Unknown(7)")).toBeTruthy();
+  expect(sent("GET /insplans/5/Changes")[0]?.query.get("DateFrom")).toMatch(/^\d{4}-\d\d-\d\d$/);
+  await expectNoAxeFaults(document.body);
+});
+
+test("without a benefit note of their own, one of another subscriber can be read", async () => {
+  others["GET /insplans/5/BenefitNotes"] = (say) => say(200, { InsSubNum: 8, BenefitNotes: "Imported note" });
+  await openBenefits([max]);
+  await press("Look at other subscribers");
+  const note = await field("Benefit notes of another subscriber");
+  expect([note.value, note.readOnly]).toEqual(["Imported note", true]);
+  expect(sent("GET /insplans/5/BenefitNotes")[0]?.query.get("ExceptInsSubNum")).toBe("3");
 });

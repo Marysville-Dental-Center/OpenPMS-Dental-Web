@@ -25,7 +25,13 @@ const schedules = [
   { FeeSchedNum: 2, Description: "Fixed", FeeSchedType: "FixedBenefit", ItemOrder: 0, IsHidden: false },
   { FeeSchedNum: 3, Description: "Old", FeeSchedType: "Normal", ItemOrder: 0, IsHidden: true },
 ] as never;
-const percent: Benefit = { BenefitNum: 1, BenefitType: "CoInsurance", CoverageLevel: "None", CovCatNum: 1, Percent: 80 };
+const percent: Benefit = {
+  BenefitNum: 1,
+  BenefitType: "CoInsurance",
+  CoverageLevel: "None",
+  CovCatNum: 1,
+  Percent: 80,
+};
 const maximum: Benefit = { BenefitNum: 2, BenefitType: "Limitations", CoverageLevel: "Individual", MonetaryAmt: 1500 };
 const edit = {
   Plan: { PlanNum: 5, PlanType: "p", GroupName: "Example", CarrierNum: 7, FeeSched: 1, FilingCode: 4 },
@@ -82,9 +88,17 @@ test("a hidden fee schedule is offered only to the plan that has it", () => {
 });
 
 test("a new plan begins as the practice wants, and who isn't the subscriber has to say how they are related", () => {
-  const fresh = draftOf({ ...edit, Plan: { PlanNum: 5 }, PatPlan: { ...edit.PatPlan, Relationship: "Self" } }, schedules);
+  const fresh = draftOf(
+    { ...edit, Plan: { PlanNum: 5 }, PatPlan: { ...edit.PatPlan, Relationship: "Self" } },
+    schedules,
+  );
   const now = { ...opened, isNewPlan: true, isNewCoverage: true };
-  const made = startOf(fresh, edit, now, prefs({ InsDefaultPPOpercent: "1", InsDefaultCobRule: "1", InsDefaultAssignBen: "0" }));
+  const made = startOf(
+    fresh,
+    edit,
+    now,
+    prefs({ InsDefaultPPOpercent: "1", InsDefaultCobRule: "1", InsDefaultAssignBen: "0" }),
+  );
   expect(made.Plan).toMatchObject({ PlanType: "p", CobRule: "Standard", ClaimsUseUCR: false });
   expect(made.Sub.AssignBen).toBe(false);
   expect(made.Pat.Relationship).toBeNull();
@@ -123,7 +137,11 @@ test("only what was changed is sent, and nothing when nothing was", () => {
 test("a new coverage is finished even when nothing was typed, and so is another plan that was picked", () => {
   const made = bodyOf(draft, draft, { ...opened, isNewPlan: true, isNewCoverage: true }, plain);
   expect(made).toMatchObject({ IsNewPlan: true, IsNewPatPlan: true });
-  expect(bodyOf(draft, draft, opened, { ...plain, isPicked: true })).toEqual({ PlanNum: 5, PatPlanNum: 9, ForAll: true });
+  expect(bodyOf(draft, draft, opened, { ...plain, isPicked: true })).toEqual({
+    PlanNum: 5,
+    PatPlanNum: 9,
+    ForAll: true,
+  });
 });
 
 test("a carrier from the list goes by its number; typed over, its fields go along", () => {

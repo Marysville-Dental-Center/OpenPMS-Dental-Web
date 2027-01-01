@@ -22,8 +22,8 @@ import { Loading } from "../../../ui/States";
 import { FamilyPanel, faultText, type Given, NotNow, type OfPatient } from "../insurance/FamilyPanel";
 import { ListPanel, type Ties, useForm } from "../ListPanel";
 import type { Lists } from "../lists";
-import { amount, date, interval, isPast, nameFL } from "../words";
 import { changedText, isChanged, useDraft } from "../useDraft";
+import { amount, date, interval, isPast, nameFL } from "../words";
 import styles from "./Recall.module.css";
 import {
   changesOf,
@@ -350,98 +350,98 @@ function Form({
   const isSaving = create.isSaving || update.isSaving || remove.isSaving;
   useForm({ handle, onState }, { store, remove: deleteIt }, { isSaving, isUnsaved, fault });
   return (
-      <Section title={RecallNum ? (typeName ?? "Edit Recall") : "New recall"}>
-        <Fields columns={4}>
-          <ChoiceField
-            label="Type"
-            value={draft.RecallTypeNum}
-            choices={types}
-            readOnly={Boolean(RecallNum)}
-            onChange={(RecallTypeNum) => {
-              const type = lists.find("RecallTypes", "RecallTypeNum", RecallTypeNum);
-              if (type) change(chooseType(draft, type, triggers, today));
-            }}
-            required
-          />
-          <TextField label="Previous Date" value={date(now.DatePrevious)} onChange={() => {}} readOnly />
-          <TextField label="Calculated Due Date" value={date(now.DateDueCalc)} onChange={() => {}} readOnly />
-          <DateField
-            label="Actual Due Date"
-            value={draft.DateDue}
-            readOnly={draft.IsDisabled}
-            onChange={(DateDue, text) => {
-              change({ DateDue });
-              note("due", text);
-            }}
-          />
-          <PickField
-            label="Status"
-            value={draft.RecallStatus}
-            choices={statuses}
-            none="None"
-            canBeNone
-            onChange={(RecallStatus) => change({ RecallStatus })}
-          />
-          <TextField label="Scheduled Date" value={date(now.DateScheduled)} onChange={() => {}} readOnly />
-          <DateField
-            label="Disable until date"
-            value={draft.DisableUntilDate}
-            onChange={(DisableUntilDate, text) => {
-              change({ DisableUntilDate });
-              note("until", text);
-            }}
-          />
-          <MoneyField
-            label="Until balance is below"
-            value={draft.DisableUntilBalance === 0 ? null : toCents(draft.DisableUntilBalance)}
-            onChange={(value, text) => {
-              change({ DisableUntilBalance: toDollars(value ?? 0) });
-              note("balance", text);
-            }}
-          />
-        </Fields>
-        <fieldset className={styles.interval}>
-          <legend>Recall Interval</legend>
-          <Fields columns={4}>
-            {parts.map((part) => (
-              <TextField
-                key={part}
-                label={part}
-                value={draft.interval[part]}
-                inputMode="numeric"
-                fault={partFault(part, draft.interval[part])}
-                onChange={(text) => change({ interval: { ...draft.interval, [part]: text } })}
-              />
-            ))}
-          </Fields>
-        </fieldset>
-        <Fields>
-          <TextField
-            label="Time Pattern Override"
-            hint="Only /'s and X's"
-            maxLength={255}
-            value={draft.TimePatternOverride}
-            onChange={(TimePatternOverride) => change({ TimePatternOverride })}
-          />
-          <div className={styles.checks}>
-            <CheckField label="Schedule ASAP" checked={draft.isAsap} onChange={(isAsap) => change({ isAsap })} />
-            <CheckField
-              label="Always Disabled"
-              checked={draft.IsDisabled}
-              onChange={(isOn) => {
-                change(disable(draft, isOn, now));
-                note("due", null);
-              }}
-            />
-          </div>
-        </Fields>
-        <NoteField
-          label="Administrative Note"
-          hint="This note is deleted every time the recall is reset."
-          rows={2}
-          value={draft.Note}
-          onChange={(Note) => change({ Note })}
+    <Section title={RecallNum ? (typeName ?? "Edit Recall") : "New recall"}>
+      <Fields columns={4}>
+        <ChoiceField
+          label="Type"
+          value={draft.RecallTypeNum}
+          choices={types}
+          readOnly={Boolean(RecallNum)}
+          onChange={(RecallTypeNum) => {
+            const type = lists.find("RecallTypes", "RecallTypeNum", RecallTypeNum);
+            if (type) change(chooseType(draft, type, triggers, today));
+          }}
+          required
         />
-      </Section>
+        <TextField label="Previous Date" value={date(now.DatePrevious)} onChange={() => {}} readOnly />
+        <TextField label="Calculated Due Date" value={date(now.DateDueCalc)} onChange={() => {}} readOnly />
+        <DateField
+          label="Actual Due Date"
+          value={draft.DateDue}
+          readOnly={draft.IsDisabled}
+          onChange={(DateDue, text) => {
+            change({ DateDue });
+            note("due", text);
+          }}
+        />
+        <PickField
+          label="Status"
+          value={draft.RecallStatus}
+          choices={statuses}
+          none="None"
+          canBeNone
+          onChange={(RecallStatus) => change({ RecallStatus })}
+        />
+        <TextField label="Scheduled Date" value={date(now.DateScheduled)} onChange={() => {}} readOnly />
+        <DateField
+          label="Disable until date"
+          value={draft.DisableUntilDate}
+          onChange={(DisableUntilDate, text) => {
+            change({ DisableUntilDate });
+            note("until", text);
+          }}
+        />
+        <MoneyField
+          label="Until balance is below"
+          value={draft.DisableUntilBalance === 0 ? null : toCents(draft.DisableUntilBalance)}
+          onChange={(value, text) => {
+            change({ DisableUntilBalance: toDollars(value ?? 0) });
+            note("balance", text);
+          }}
+        />
+      </Fields>
+      <fieldset className={styles.interval}>
+        <legend>Recall Interval</legend>
+        <Fields columns={4}>
+          {parts.map((part) => (
+            <TextField
+              key={part}
+              label={part}
+              value={draft.interval[part]}
+              inputMode="numeric"
+              fault={partFault(part, draft.interval[part])}
+              onChange={(text) => change({ interval: { ...draft.interval, [part]: text } })}
+            />
+          ))}
+        </Fields>
+      </fieldset>
+      <Fields>
+        <TextField
+          label="Time Pattern Override"
+          hint="Only /'s and X's"
+          maxLength={255}
+          value={draft.TimePatternOverride}
+          onChange={(TimePatternOverride) => change({ TimePatternOverride })}
+        />
+        <div className={styles.checks}>
+          <CheckField label="Schedule ASAP" checked={draft.isAsap} onChange={(isAsap) => change({ isAsap })} />
+          <CheckField
+            label="Always Disabled"
+            checked={draft.IsDisabled}
+            onChange={(isOn) => {
+              change(disable(draft, isOn, now));
+              note("due", null);
+            }}
+          />
+        </div>
+      </Fields>
+      <NoteField
+        label="Administrative Note"
+        hint="This note is deleted every time the recall is reset."
+        rows={2}
+        value={draft.Note}
+        onChange={(Note) => change({ Note })}
+      />
+    </Section>
   );
 }

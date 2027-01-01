@@ -3,7 +3,10 @@
 import type { Draft, Opened } from "./draft";
 
 /** Only numbers stand in an address: the plan, and the coverage or the subscription it is opened from. */
-export function planAddress(PlanNum: number, from: { PatPlanNum?: number | null; InsSubNum?: number | null } = {}): string {
+export function planAddress(
+  PlanNum: number,
+  from: { PatPlanNum?: number | null; InsSubNum?: number | null } = {},
+): string {
   const beside = from.PatPlanNum ? `?patplan=${from.PatPlanNum}` : from.InsSubNum ? `?sub=${from.InsSubNum}` : "";
   return `/insurance/plans/${PlanNum}${beside}`;
 }

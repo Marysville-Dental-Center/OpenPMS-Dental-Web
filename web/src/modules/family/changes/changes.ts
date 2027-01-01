@@ -101,7 +101,9 @@ export function specialtiesFor(
   if (!clinics)
     return [
       { ...unspecified, ClinicNums: [] },
-      ...own.filter((one) => isFree(one.DefNum)).map((one) => ({ DefNum: one.DefNum, name: one.ItemName, ClinicNums: [] })),
+      ...own
+        .filter((one) => isFree(one.DefNum))
+        .map((one) => ({ DefNum: one.DefNum, name: one.ItemName, ClinicNums: [] })),
     ];
   const free = links.filter((one) => one.LinkType === "ClinicSpecialty" && isFree(one.DefNum));
   const has = (ClinicNum: number, DefNum?: number) =>

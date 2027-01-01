@@ -26,7 +26,9 @@ At the left the sections, in the middle the chosen one, at the right the patient
 | Fee schedules | The plan's own, co-pays or fixed benefits, out of network or Blue Book, amounts per visit |
 | Other Ins Info | How claims are made: form, COB rule, filing code, exclusions, write-offs |
 | Ortho | Only when the practice uses it (`OrthoEnabled`) |
+| Subst Codes | The codes that are paid as a cheaper one. What the practice has for every plan stands there too; a change of it is this plan's own from then on |
 | Subscribers | Who else is on the plan |
+| Audit Trail | The changes of the last month, or of other days. A deleted benefit is one line with its fields below |
 
 ## What one can do
 
@@ -54,6 +56,8 @@ benefit from the list and writes into it, and an emptied box takes it away.
 | Frequencies, Age Limits | A line for each code group that the practice shows there, and for each that is entered. A line without a number is none |
 | Other Benefits | What has no box, as rows. A double click or Enter opens one with everything it can say |
 
+The benefit notes that an import leaves stand below. Without one, a note of another subscriber can be looked up and read.
+
 **All rows** shows each benefit as a row. It is the only view when the boxes can't show the plan, and the page says why: two different benefits for one box, a limit for orthodontics that counts toward the yearly
 maximum, or categories that the practice doesn't have. Benefits of code groups that were retired don't show and are kept.
 
@@ -69,11 +73,11 @@ Without "Insurance Plan Edit" the plan can be read, and the patient's part and t
 ## Operations
 
 `getInsPlanEdit`, `saveInsPlanEdit`, `addPatientInsurance`, `cancelNewInsPlanEdit`, `listInsPlansShown`, `listInsPlanSubscribers`, `getInsSubUse`, and for dropping and deleting `getPatPlan`, `deletePatPlan`, `getInsSub`,
-`deleteInsSub`, `getInsPlan`, `deleteInsPlan`.
+`deleteInsSub`, `getInsPlan`, `deleteInsPlan`, `listInsPlanChanges`, `getInsPlanBenefitNotes`.
 
 ## Not here yet
 
-Subst Codes, Audit Trail, benefit notes, Label, Request benefits (with `eligibility`), the import from other programs, and the fields for Canada.
+Label, Request benefits (with `eligibility`), the import from other programs, and the fields for Canada.
 
 ## Where it does something else
 

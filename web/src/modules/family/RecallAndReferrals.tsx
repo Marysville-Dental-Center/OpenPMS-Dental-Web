@@ -25,7 +25,8 @@ export function Recall({ answer, lists }: Given) {
   const lines = useMemo(() => recallLines(answer, lists, today), [answer, lists, today]);
   const { open: openPanel, close } = useSidePanel();
   const { PatNum } = answer;
-  const openRecall = () => void openPanel(<RecallPanel PatNum={PatNum} onClose={close} />, { name: `recalls of ${PatNum}` });
+  const openRecall = () =>
+    void openPanel(<RecallPanel PatNum={PatNum} onClose={close} />, { name: `recalls of ${PatNum}` });
   return (
     <Card title="Recall" icon="clock" actions={<Button onPress={openRecall}>Open</Button>}>
       {lines.length === 0 ? (

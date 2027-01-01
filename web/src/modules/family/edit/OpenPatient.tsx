@@ -44,7 +44,11 @@ export function OpenPatient({ who, ...given }: Given & { who: Who }) {
   if (definitions(lists, "BillingTypes", 0).length === 0)
     return without(<Failed title="The patient cannot be edited now.">{<p>{noBillingTypes}</p>}</Failed>);
   const shared = { ...given, lists, without };
-  return "PatNum" in who ? <Existing {...shared} PatNum={who.PatNum} begin={who.section} /> : <Started {...shared} who={who} />;
+  return "PatNum" in who ? (
+    <Existing {...shared} PatNum={who.PatNum} begin={who.section} />
+  ) : (
+    <Started {...shared} who={who} />
+  );
 }
 
 type Shared = Given & { lists: EditLists; without: (children: ReactNode) => ReactNode };

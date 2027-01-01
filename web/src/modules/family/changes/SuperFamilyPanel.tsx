@@ -57,14 +57,7 @@ function Form({ answer, lists, onScreen, onClose }: Given) {
     setFault(faultText(added.error));
   };
   return (
-    <ActPanel
-      title={title}
-      word="Add"
-      isBusy={add.isSaving}
-      fault={fault}
-      onAct={() => void act()}
-      onClose={onClose}
-    >
+    <ActPanel title={title} word="Add" isBusy={add.isSaving} fault={fault} onAct={() => void act()} onClose={onClose}>
       <ChooseFamily
         label="Family to add"
         chosen={chosen}
@@ -98,7 +91,7 @@ function Form({ answer, lists, onScreen, onClose }: Given) {
 export const NotAddedYet = ({ lists }: { lists: Lists }) =>
   lists.isOn("SuperFamNewPatAddIns") && (
     <Bar kind="info">
-      The super family guarantor's primary insurance plan isn't added to these patients from here yet. Add it in the Windows
-      app.
+      The super family guarantor's primary insurance plan isn't added to these patients from here yet. Add it in the
+      Windows app.
     </Bar>
   );

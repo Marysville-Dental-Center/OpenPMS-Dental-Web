@@ -770,6 +770,7 @@ export interface Schemas {
   InsPlanShown: { PlanNum: number; ETag: string; CarrierNum: number; CarrierName: string; Phone: string; Address: string; City: string; State: string; Zip: string; ElectID: string; NoSendElect: Schemas["NoSendElectType"]; IsCDA: boolean; EmployerNum: number | null; EmpName: string | null; GroupNum: string; GroupName: string; PlanType: string; IsHidden: boolean; TrojanID: string; FeeSched: number | null; CopayFeeSched: number | null; AllowedFeeSched: number | null; ManualFeeSchedNum: number | null; IsBlueBookEnabled: boolean; SubscriberCount: number; NoBillIns?: string | null };
   InsPlanToChoose: { InsSubNum: number; PlanNum: number; Subscriber: number; SubscriberName: Schemas["PatientNames"] | null; CarrierNum: number | null; CarrierName: string; ClaimFormNum: number | null; IsMedical: boolean; DateEffective: string | null; DateTerm: string | null; IsOfPatient: boolean; PatPlanCount: number; IsPlanGone: boolean; IsPlanHidden: boolean; SubscriberID?: string };
   InsPlansShown: { Items: Array<Schemas["InsPlanShown"]>; Count: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
+  InsPlanBenefitNotes: { InsSubNum: number | null; BenefitNotes: string };
   InsPlanChange: { InsEditLogNum: number | null; DateTStamp: string | null; UserNum: number | null; LogType: Schemas["InsEditLogType"]; FKey: number; ParentKey: number; Description: string; FieldName: string; OldValue: string; NewValue: string; OldName?: string; NewName?: string };
   InsPlanChanges: { Items: Array<Schemas["InsPlanChange"]>; Count: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   InsPlanEdit: { Plan: Schemas["InsPlan"]; Carrier?: Schemas["Carrier"] | null; EmployerName?: string; Benefits: Array<Schemas["InsPlanEditBenefit"]>; SubstitutionLinks: Array<Schemas["InsPlanSubstitution"]>; InsSub?: Schemas["InsSub"] | null; PatPlan?: Schemas["PatPlan"] | null; OtherSubscriptionCount: number; OtherSubscribers: Schemas["InsPlanSubscribers"]; Subscriber: Schemas["PatientNames"] | null; SubscriberFamily: Array<Schemas["InsPlanEditFamilyMember"]>; Patient: Schemas["PatientNames"] | null; Adjustments: Array<Schemas["InsPlanEditAdjustment"]>; DateLastBenefitRequest: string | null; DateBenefitsVerified?: string | null; DateEligibilityVerified?: string | null; Covers: Schemas["Covers"] };
@@ -2244,6 +2245,7 @@ export interface Operations {
   getInsPlanMoveRun: { Path: { RunNum: number }; Answer: Schemas["InsPlanMoveRun"] };
   getInsPending: { Path: { InsPendingNum: number }; Answer: Schemas["InsPending"] };
   getInsPlan: { Path: { PlanNum: number }; Answer: Schemas["InsPlan"] };
+  getInsPlanBenefitNotes: { Path: { PlanNum: number }; Query?: { ExceptInsSubNum?: number }; Answer: Schemas["InsPlanBenefitNotes"] };
   getInsPlanEdit: { Path: { PlanNum: number }; Query?: { PatPlanNum?: number; InsSubNum?: number }; Answer: Schemas["InsPlanEdit"] };
   getInsPlansToChoose: { Path: { PatNum: number }; Query?: { ForForm?: boolean }; Answer: Schemas["InsPlansToChoose"] };
   getIntervention: { Path: { InterventionNum: number }; Answer: Schemas["Intervention"] };
@@ -3507,6 +3509,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getInsPlanMoveRun: ["GET", "/insplans/MoveRuns/{RunNum}"],
   getInsPending: ["GET", "/inspendings/{InsPendingNum}"],
   getInsPlan: ["GET", "/insplans/{PlanNum}"],
+  getInsPlanBenefitNotes: ["GET", "/insplans/{PlanNum}/BenefitNotes"],
   getInsPlanEdit: ["GET", "/insplans/{PlanNum}/Edit"],
   getInsPlansToChoose: ["GET", "/patients/{PatNum}/InsPlansToChoose"],
   getIntervention: ["GET", "/interventions/{InterventionNum}"],

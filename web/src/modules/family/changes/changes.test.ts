@@ -26,7 +26,13 @@ test("nobody moves into the family that they are in, and a family joins a super 
 });
 
 test("it matters whether the family heads another super family with more than itself", () => {
-  const guarantors = [2, 3].map((PatNum) => ({ PatNum, LName: "", FName: "", PatStatus: "Patient" as const, Guarantor: PatNum }));
+  const guarantors = [2, 3].map((PatNum) => ({
+    PatNum,
+    LName: "",
+    FName: "",
+    PatStatus: "Patient" as const,
+    Guarantor: PatNum,
+  }));
   expect(headsAnother({ Guarantor: 2, SuperFamily: 2, SuperFamilyGuarantors: guarantors })).toBe(true);
   expect(headsAnother({ Guarantor: 2, SuperFamily: 2, SuperFamilyGuarantors: guarantors.slice(1) })).toBe(false);
   expect(headsAnother({ Guarantor: 3, SuperFamily: 2, SuperFamilyGuarantors: guarantors })).toBe(false);
@@ -91,14 +97,25 @@ test("with clinics a specialty is where a clinic has it, and a clinic that is le
 
 test("the original's own specialty isn't used up", () => {
   const clone = { LName: "", FName: "", MiddleI: "", Preferred: "", PatStatus: "Patient" as const, ClinicNum: null };
-  expect(usedBy([{ PatNum: 1, ...clone, Specialty: 11 }, { PatNum: 2, ...clone, Specialty: 12 }])).toEqual([12]);
+  expect(
+    usedBy([
+      { PatNum: 1, ...clone, Specialty: 11 },
+      { PatNum: 2, ...clone, Specialty: 12 },
+    ]),
+  ).toEqual([12]);
   expect(usedBy(undefined)).toEqual([]);
 });
 
 test("what synchronizing did is said with the words of the practice, and only of charts that were changed", () => {
   const lists = listsOf({ Defs: [{ DefNum: 14, ItemName: "Standard" }] });
   const Patients = [
-    { PatNum: 2, Changes: [{ Field: "BillingType", Was: null, Now: 14 }, { Field: "HmPhone", Was: "(503)555-0100", Now: "" }] },
+    {
+      PatNum: 2,
+      Changes: [
+        { Field: "BillingType", Was: null, Now: 14 },
+        { Field: "HmPhone", Was: "(503)555-0100", Now: "" },
+      ],
+    },
     { PatNum: 3, Changes: [], Coverage: { Changed: false, Lines: [], Kept: [] } },
     { PatNum: 4, Changes: [], Coverage: { Changed: true, Lines: ["Coverage added"], Kept: [9] } },
   ];

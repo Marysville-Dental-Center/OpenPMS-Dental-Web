@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { type Answer, ask } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
-import { type Lists, type ListRows, useLists } from "../../../app/lists";
+import { type ListRows, type Lists, useLists } from "../../../app/lists";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { type Screen, useSave } from "../../../app/saving";
 import { useFamilyScreen } from "../edit/usePatientForm";
@@ -66,17 +66,7 @@ interface State {
   picked: CarrierTyped | null;
 }
 
-export function usePlan({
-  read,
-  beside,
-  made,
-  lists,
-}: {
-  read: Read;
-  beside: Beside;
-  made: Made;
-  lists: PlanLists;
-}) {
+export function usePlan({ read, beside, made, lists }: { read: Read; beside: Beside; made: Made; lists: PlanLists }) {
   const drafted = (edit: Edit) => draftOf(edit, lists.FeeScheds);
   const openedOf = (from: Read): Opened => ({
     PlanNum: from.data.Plan.PlanNum ?? 0,
@@ -91,7 +81,9 @@ export function usePlan({
   };
   const [state, setState] = useState(() => begin(read));
   const [seen, setSeen] = useState(read.etag);
-  const [forAll, setForAll] = useState(() => lists.Prefs.some((one) => one.PrefName === "InsurancePlansShared" && one.ValueString === "1"));
+  const [forAll, setForAll] = useState(() =>
+    lists.Prefs.some((one) => one.PrefName === "InsurancePlansShared" && one.ValueString === "1"),
+  );
   const [fault, setFault] = useState<string | null>(null);
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
   const save = useSave("saveInsPlanEdit");

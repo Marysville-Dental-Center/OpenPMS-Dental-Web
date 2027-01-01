@@ -46,7 +46,10 @@ export const sourceName = ({ FName, MName, LName, Title }: ListRows["Referrals"]
 
 /** What the practice calls one who is neither "to" nor "from": the name of the field on the page. */
 export const customLabel = (lists: Lists): string =>
-  lists.fields("PatientInformation").find((one) => one.InternalName === "Referrals")?.Description?.trim() ?? "";
+  lists
+    .fields("PatientInformation")
+    .find((one) => one.InternalName === "Referrals")
+    ?.Description?.trim() ?? "";
 
 export interface ReferralLine {
   RefAttachNum: number;

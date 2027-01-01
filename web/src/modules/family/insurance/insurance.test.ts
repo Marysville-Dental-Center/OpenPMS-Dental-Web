@@ -5,16 +5,7 @@ import { familyOf, listsOf } from "../testing";
 import { dateTime } from "../words";
 import { amountsOf, coveragesOf, dayOrNever, serviceLimits } from "./coverages";
 import { changesOf, type Dates, datesOf, isDoneHere } from "./history-dates";
-import {
-  carriersLike,
-  convertedText,
-  type Entry,
-  entryOf,
-  faultOf,
-  plansLike,
-  sameInsurance,
-  tidy,
-} from "./pending";
+import { carriersLike, convertedText, type Entry, entryOf, faultOf, plansLike, sameInsurance, tidy } from "./pending";
 
 // ---- Coverages ----
 

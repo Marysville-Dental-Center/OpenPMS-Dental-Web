@@ -10,8 +10,7 @@ import { faultText } from "../insurance/FamilyPanel";
 /** Nothing: it is done. An empty text: somebody answered No. Else what was in the way. */
 type Ended = string | undefined;
 
-const noCarrier =
-  "This plan doesn't have a carrier attached and probably is being created by another user right now. ";
+const noCarrier = "This plan doesn't have a carrier attached and probably is being created by another user right now. ";
 
 export function useDropCoverage(screens: () => readonly Screen[]) {
   const ask = useAsk();

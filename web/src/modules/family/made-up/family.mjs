@@ -166,6 +166,15 @@ export const lists = {
     { CovCatNum: 2, Description: "Diagnostic", CovOrder: 1, EbenefitCat: "Diagnostic" },
     { CovCatNum: 3, Description: "Restorative", CovOrder: 2, EbenefitCat: "Restorative" },
     { CovCatNum: 4, Description: "Ortho", CovOrder: 3, EbenefitCat: "Orthodontics" },
+    { CovCatNum: 5, Description: "X-Ray", CovOrder: 4, EbenefitCat: "DiagnosticXRay" },
+    { CovCatNum: 6, Description: "Preventive", CovOrder: 5, EbenefitCat: "RoutinePreventive" },
+    { CovCatNum: 7, Description: "Endo", CovOrder: 6, EbenefitCat: "Endodontics" },
+    { CovCatNum: 8, Description: "Perio", CovOrder: 7, EbenefitCat: "Periodontics" },
+    { CovCatNum: 9, Description: "Oral Surgery", CovOrder: 8, EbenefitCat: "OralSurgery" },
+    { CovCatNum: 10, Description: "Crowns", CovOrder: 9, EbenefitCat: "Crowns" },
+    { CovCatNum: 11, Description: "Prosth", CovOrder: 10, EbenefitCat: "Prosthodontics" },
+    { CovCatNum: 12, Description: "Maxillofacial", CovOrder: 11, EbenefitCat: "MaxillofacialProsth" },
+    { CovCatNum: 13, Description: "Accident", CovOrder: 12, EbenefitCat: "Accident" },
   ],
   CodeGroups: [
     { CodeGroupNum: 1, GroupName: "Exam", ItemOrder: 0, ShowInHistory: true, IsPerioFourQuads: false },
@@ -704,7 +713,9 @@ export function familyAnswers(patients, refuse) {
         const RecallNum = Math.max(...recalls.map((one) => one.RecallNum)) + 1;
         const { PatNum, RecallTypeNum, DateDue = null, ...more } = from.given;
         const interval = lists.RecallTypes.find((one) => one.RecallTypeNum === RecallTypeNum).DefaultInterval;
-        recalls.push(stamped(recallOf(RecallNum, PatNum, RecallTypeNum, DateDue, { RecallInterval: interval, ...more })));
+        recalls.push(
+          stamped(recallOf(RecallNum, PatNum, RecallTypeNum, DateDue, { RecallInterval: interval, ...more })),
+        );
         return withScreen(from, without(recalls.at(-1)));
       },
     ],
@@ -753,7 +764,10 @@ export function familyAnswers(patients, refuse) {
         may(from, "RefAttachAdd");
         const { PatNum, ReferralNum, RefType, ...more } = from.given;
         const RefAttachNum = Math.max(0, ...refAttaches.map((one) => one.RefAttachNum)) + 1;
-        const row = refAttachOf(RefAttachNum, ReferralNum, RefType, referralsOf(PatNum).length + 1, { PatNum, ...more });
+        const row = refAttachOf(RefAttachNum, ReferralNum, RefType, referralsOf(PatNum).length + 1, {
+          PatNum,
+          ...more,
+        });
         refAttaches.push(stamped(row));
         return withScreen(from, without(row));
       },

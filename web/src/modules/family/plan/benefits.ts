@@ -32,7 +32,8 @@ export const categoryNum = ({ CovCats }: BenefitLists, category: Category): numb
 
 /** How often something is paid for, as "two in a calendar year". */
 export function isFrequency(one: Benefit): boolean {
-  if (one.BenefitType !== "Limitations" || !noAmount(one) || !noPercent(one) || one.CoverageLevel !== "None") return false;
+  if (one.BenefitType !== "Limitations" || !noAmount(one) || !noPercent(one) || one.CoverageLevel !== "None")
+    return false;
   const period = one.TimePeriod ?? "None";
   if (one.QuantityQualifier === "Months" || one.QuantityQualifier === "Years") return period === "None";
   return (
@@ -73,11 +74,7 @@ export type Box =
 
 /** A percentage, months, years of age, or dollars: whatever the box is for. */
 const amountOf = (box: Box): "Percent" | "Quantity" | "MonetaryAmt" =>
-  box.kind === "percent"
-    ? "Percent"
-    : box.kind === "wait" || box.kind === "ortho age"
-      ? "Quantity"
-      : "MonetaryAmt";
+  box.kind === "percent" ? "Percent" : box.kind === "wait" || box.kind === "ortho age" ? "Quantity" : "MonetaryAmt";
 
 export function isOfBox(box: Box, one: Benefit, lists: BenefitLists): boolean {
   if (!none(one.CodeGroupNum) || one.IsPatientOwn) return false;
@@ -140,11 +137,13 @@ const waits: ReadonlySet<Category> = new Set([
   "Prosthodontics",
 ]);
 
-export const categoryRows: readonly { label: string; percent: Box; wait?: Box }[] = percents.map(([category, label]) => ({
-  label,
-  percent: { kind: "percent", category },
-  ...(waits.has(category) && { wait: { kind: "wait", category } }),
-}));
+export const categoryRows: readonly { label: string; percent: Box; wait?: Box }[] = percents.map(
+  ([category, label]) => ({
+    label,
+    percent: { kind: "percent", category },
+    ...(waits.has(category) && { wait: { kind: "wait", category } }),
+  }),
+);
 
 const both = (label: string, kind: "max" | "deductible", category?: Category) => ({
   label,
@@ -169,7 +168,10 @@ export const quickGroups: readonly { label: string; boxes: readonly Box[] }[] = 
     ["Restorative, endo, perio, oral surgery", ["Restorative", "Endodontics", "Periodontics", "OralSurgery"]],
     ["Crowns, prosthodontics", ["Crowns", "Prosthodontics"]],
   ] as const
-).map(([label, categories]) => ({ label, boxes: categories.map((category) => ({ kind: "percent" as const, category })) }));
+).map(([label, categories]) => ({
+  label,
+  boxes: categories.map((category) => ({ kind: "percent" as const, category })),
+}));
 
 const allBoxes: readonly Box[] = [
   ...categoryRows.flatMap((row) => [row.percent, ...(row.wait ? [row.wait] : [])]),
@@ -184,17 +186,30 @@ export function boxValue(box: Box, benefits: readonly Benefit[], lists: BenefitL
   return box.kind === "wait" && one.QuantityQualifier === "Years" && value !== null ? value * 12 : value;
 }
 
-const yearOf = (MonthRenew: number) => (MonthRenew === 0 ? "CalendarYear" : "ServiceYear") as "CalendarYear" | "ServiceYear";
+const yearOf = (MonthRenew: number) =>
+  (MonthRenew === 0 ? "CalendarYear" : "ServiceYear") as "CalendarYear" | "ServiceYear";
 
 function newFor(box: Box, lists: BenefitLists, MonthRenew: number): Benefit {
   const TimePeriod = yearOf(MonthRenew);
   const ofCategory = (category: Category) => ({ CovCatNum: categoryNum(lists, category) ?? null });
-  const empty = { CoverageLevel: "None", Percent: null, MonetaryAmt: null, Quantity: 0, QuantityQualifier: "None" } as const;
+  const empty = {
+    CoverageLevel: "None",
+    Percent: null,
+    MonetaryAmt: null,
+    Quantity: 0,
+    QuantityQualifier: "None",
+  } as const;
   switch (box.kind) {
     case "percent":
       return { ...empty, BenefitType: "CoInsurance", TimePeriod, ...ofCategory(box.category) };
     case "wait":
-      return { ...empty, BenefitType: "WaitingPeriod", TimePeriod, QuantityQualifier: "Months", ...ofCategory(box.category) };
+      return {
+        ...empty,
+        BenefitType: "WaitingPeriod",
+        TimePeriod,
+        QuantityQualifier: "Months",
+        ...ofCategory(box.category),
+      };
     case "ortho max":
       return { ...empty, BenefitType: "Limitations", TimePeriod: "Lifetime", ...ofCategory("Orthodontics") };
     case "ortho age":
@@ -234,7 +249,9 @@ export function setBox(
     ...(box.kind === "wait" && { QuantityQualifier: "Months" as const }),
   };
   const at = benefits.findLastIndex(isOf);
-  return at < 0 ? [...benefits, next] : benefits.flatMap((one, index) => (index === at ? [next] : isOf(one) ? [] : [one]));
+  return at < 0
+    ? [...benefits, next]
+    : benefits.flatMap((one, index) => (index === at ? [next] : isOf(one) ? [] : [one]));
 }
 
 const isHiddenGroup = (one: Benefit, { CodeGroups }: BenefitLists): boolean =>
@@ -312,8 +329,14 @@ const limitOf = (CodeGroupNum: number): Benefit => ({
   TimePeriod: "None",
   Quantity: 0,
 });
-export const newFrequency = (CodeGroupNum: number): Benefit => ({ ...limitOf(CodeGroupNum), QuantityQualifier: "Years" });
-export const newAgeLimit = (CodeGroupNum: number): Benefit => ({ ...limitOf(CodeGroupNum), QuantityQualifier: "AgeLimit" });
+export const newFrequency = (CodeGroupNum: number): Benefit => ({
+  ...limitOf(CodeGroupNum),
+  QuantityQualifier: "Years",
+});
+export const newAgeLimit = (CodeGroupNum: number): Benefit => ({
+  ...limitOf(CodeGroupNum),
+  QuantityQualifier: "AgeLimit",
+});
 
 export interface GroupRow {
   group: ListRows["CodeGroups"];
@@ -382,7 +405,10 @@ export function benefitFault(one: Benefit, hasPatient: boolean): string | undefi
     ],
     [named > 1, "You may only enter one of Category, or Proc Code, or Code Group."],
     [Boolean(one.IsPatientOwn) && !hasPatient, "Not allowed to check the Pat box because no patient is available."],
-    [BenefitType !== "CoInsurance" && (Percent ?? 0) > 0, "Not allowed to enter a percentage unless type is CoInsurance."],
+    [
+      BenefitType !== "CoInsurance" && (Percent ?? 0) > 0,
+      "Not allowed to enter a percentage unless type is CoInsurance.",
+    ],
     [(MonetaryAmt ?? 0) < 0, "Amount can not be negative."],
     [
       !noAmount(one) && !["Limitations", "Deductible", "CoPayment"].includes(BenefitType),
@@ -406,7 +432,10 @@ export function benefitFault(one: Benefit, hasPatient: boolean): string | undefi
       !isFrequency(one) && (one.TreatArea ?? "None") !== "None",
       "Treatment Area can only be used for limitation benefits.",
     ],
-    [Boolean(one.ToothRange?.trim()) && !canHaveTeeth(one), "Teeth can only be entered for exclusions and age limitations."],
+    [
+      Boolean(one.ToothRange?.trim()) && !canHaveTeeth(one),
+      "Teeth can only be entered for exclusions and age limitations.",
+    ],
   ];
   return faults.find(([is]) => is)?.[1];
 }
@@ -436,12 +465,7 @@ export function subjectOf(
 const upTo = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, at) => String(from + at));
 const letters = [..."ABCDEFGHIJKLMNOPQRST"];
 /** Permanent, primary, and those that are one more than there should be. A range is of one kind. */
-const kinds: readonly (readonly string[])[] = [
-  upTo(1, 32),
-  letters,
-  upTo(51, 82),
-  letters.map((one) => `${one}S`),
-];
+const kinds: readonly (readonly string[])[] = [upTo(1, 32), letters, upTo(51, 82), letters.map((one) => `${one}S`)];
 const everyTooth = kinds.flat();
 
 /** "2,15" or "23-26,7-10" in the practice's own numbers, as it is stored: each tooth, with commas between them. */

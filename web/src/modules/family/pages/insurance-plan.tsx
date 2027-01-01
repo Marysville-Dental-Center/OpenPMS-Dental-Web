@@ -18,20 +18,31 @@ import { RadioField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import { Empty, Failed, Loading } from "../../../ui/States";
+import { useFamilyScreen } from "../edit/usePatientForm";
 import { Adjustments } from "../insurance/Adjustments";
 import { faultText } from "../insurance/FamilyPanel";
 import { later } from "../later";
+import { AuditTrail } from "../plan/AuditTrail";
+import { BenefitNotes } from "../plan/BenefitNotes";
 import { BenefitsSection } from "../plan/Benefits";
 import { CoverageCard, NoteCard, VerifiedFields } from "../plan/CoverageCards";
 import { useDeletePlan, useDropCoverage } from "../plan/endings";
-import { useFamilyScreen } from "../edit/usePatientForm";
 import { besideIn, isFinished, madeNow, planAddress } from "../plan/opened";
 import { PickPlan } from "../plan/PickPlan";
 import styles from "../plan/Plan.module.css";
-import { CarrierCard, FeeSchedulesCard, OrthoCard, OtherInfoCard, PickButton, PlanCard, SubscribersCard } from "../plan/PlanParts";
+import {
+  CarrierCard,
+  FeeSchedulesCard,
+  OrthoCard,
+  OtherInfoCard,
+  PickButton,
+  PlanCard,
+  SubscribersCard,
+} from "../plan/PlanParts";
+import { SubstCodesCard } from "../plan/SubstCodes";
 import { useGoTo } from "../plan/useGoTo";
-import { useTakeBack } from "../plan/useTakeBack";
 import { type Beside, type PlanLists, type Read, readOf, usePlan, usePlanLists } from "../plan/usePlan";
+import { useTakeBack } from "../plan/useTakeBack";
 import { nameFL } from "../words";
 
 const title = "Insurance plan";
@@ -77,7 +88,16 @@ function Reading({ PlanNum, beside }: { PlanNum: number; beside: Beside }) {
   );
 }
 
-const sections = ["Plan", "Benefits", "Fee schedules", "Other Ins Info", "Ortho", "Subscribers"] as const;
+const sections = [
+  "Plan",
+  "Benefits",
+  "Fee schedules",
+  "Other Ins Info",
+  "Ortho",
+  "Subst Codes",
+  "Subscribers",
+  "Audit Trail",
+] as const;
 type Section = (typeof sections)[number];
 
 function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: PlanLists }) {
@@ -100,6 +120,8 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
   const family = PatNum === null ? null : addressFor("patient-insurance", "", PatNum);
   const back = family ?? addressFor("insurance-plans") ?? "/";
   const name = draft.Plan.GroupName || draft.EmployerName || draft.Carrier.CarrierName || "New plan";
+  /** These need the room of the patient's cards too. */
+  const isWide = at === "Benefits" || at === "Audit Trail";
   const mayNotEdit = missing("InsPlanEdit").needs !== undefined;
   const others = edit.OtherSubscriptionCount;
 
@@ -139,7 +161,8 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
   const pick = async (PlanNum: number) => {
     const text =
       "Are you sure you want to use the selected plan?  You should NOT use this if the patient is changing insurance.  Use the Drop button instead.";
-    if (!made.isNewPlan && !(await ask({ title: "Use this plan?", text, yes: "Use this plan", isCareful: true }))) return;
+    if (!made.isNewPlan && !(await ask({ title: "Use this plan?", text, yes: "Use this plan", isCareful: true })))
+      return;
     const trouble = await form.pickPlan(PlanNum);
     if (trouble) form.setFault(trouble);
     setPicking(false);
@@ -187,11 +210,7 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
         }
       >
         {family && edit.Patient && <Link to={family}>{`Insurance of ${nameFL(edit.Patient)}`}</Link>}
-        {made.isNewPlan ? (
-          <Mark kind="accent">New</Mark>
-        ) : (
-          <Mark>{counted(others + (edit.InsSub ? 1 : 0))}</Mark>
-        )}
+        {made.isNewPlan ? <Mark kind="accent">New</Mark> : <Mark>{counted(others + (edit.InsSub ? 1 : 0))}</Mark>}
       </PageHead>
       <div ref={faultAt}>
         {fault && <Bar kind="danger">{fault}</Bar>}
@@ -222,7 +241,7 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
                 </button>
               ))}
           </nav>
-          <div className={`${styles.middle} ${at === "Benefits" ? styles.wide : ""}`}>
+          <div className={`${styles.middle} ${isWide ? styles.wide : ""}`}>
             {mayNotEdit && (
               <Bar kind="info">
                 No Insurance Plan Edit permission. Patient and Subscriber Information can still be saved.
@@ -248,35 +267,42 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
                 <CarrierCard form={form} />
               </>
             )}
-            {at === "Benefits" && <BenefitsSection form={form} readOnly={mayNotEdit} />}
+            {at === "Benefits" && (
+              <>
+                <BenefitsSection form={form} readOnly={mayNotEdit} />
+                <BenefitNotes form={form} readOnly={mayNotEdit} />
+              </>
+            )}
             {at === "Fee schedules" && <FeeSchedulesCard form={form} />}
             {at === "Other Ins Info" && <OtherInfoCard form={form} />}
             {at === "Ortho" && <OrthoCard form={form} />}
+            {at === "Subst Codes" && <SubstCodesCard form={form} readOnly={mayNotEdit} />}
+            {at === "Audit Trail" && <AuditTrail PlanNum={opened.PlanNum} />}
             {at === "Subscribers" && <SubscribersCard form={form} />}
           </div>
-          {at !== "Benefits" && (
-          <div className={styles.side}>
-            {edit.InsSub && (
-              <>
-                <CoverageCard
-                  form={form}
-                  entries={[
-                    {
-                      text: "Drop",
-                      isDanger: true,
-                      onSelect: () => void dropIt(),
-                      ...(opened.PatPlanNum === null && {
-                        why: "The plan was not opened from a patient who is covered by it.",
-                      }),
-                    },
-                  ]}
-                />
-                <NoteCard form={form} />
-              </>
-            )}
-            <VerifiedFields form={form} />
-            {PatNum !== null && edit.InsSub && <Adjustments isCard PatNum={PatNum} coverage={coverage} />}
-          </div>
+          {!isWide && (
+            <div className={styles.side}>
+              {edit.InsSub && (
+                <>
+                  <CoverageCard
+                    form={form}
+                    entries={[
+                      {
+                        text: "Drop",
+                        isDanger: true,
+                        onSelect: () => void dropIt(),
+                        ...(opened.PatPlanNum === null && {
+                          why: "The plan was not opened from a patient who is covered by it.",
+                        }),
+                      },
+                    ]}
+                  />
+                  <NoteCard form={form} />
+                </>
+              )}
+              <VerifiedFields form={form} />
+              {PatNum !== null && edit.InsSub && <Adjustments isCard PatNum={PatNum} coverage={coverage} />}
+            </div>
           )}
         </div>
       )}

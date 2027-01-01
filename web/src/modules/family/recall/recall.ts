@@ -119,12 +119,7 @@ const hasTrigger = (triggers: Triggers, RecallTypeNum: number): boolean =>
   triggers.some((one) => one.RecallTypeNum === RecallTypeNum);
 
 /** A type brings its interval. Without procedures that set it off it is dated by hand, beginning today. */
-export function chooseType(
-  draft: Draft,
-  type: ListRows["RecallTypes"],
-  triggers: Triggers,
-  today: Day,
-): Draft {
+export function chooseType(draft: Draft, type: ListRows["RecallTypes"], triggers: Triggers, today: Day): Draft {
   const interval = type.DefaultInterval ?? {};
   return {
     ...draft,

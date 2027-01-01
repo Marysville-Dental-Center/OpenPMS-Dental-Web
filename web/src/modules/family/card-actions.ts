@@ -73,7 +73,10 @@ export function cardActions(answer: Answer, { missing, isElsewhere }: CardSituat
       [
         {
           name: "Remove",
-          ...unless(alone || (SuperFamily === answer.Family.Guarantor && "You cannot delete the head of a super family."), edit),
+          ...unless(
+            alone || (SuperFamily === answer.Family.Guarantor && "You cannot delete the head of a super family."),
+            edit,
+          ),
         },
         { name: "Disband", ...unless(alone, { ...edit, ...missing("SuperFamilyDisband") }) },
       ],

@@ -13,20 +13,20 @@ import { toCents, toDollars } from "../../../ui/money";
 import { PickField } from "../../../ui/PickField";
 import { beginning } from "../edit/choices";
 import { Suggestions } from "../edit/EditField";
-import styles from "./Plan.module.css";
 import {
   canBlueBook,
   changeType,
   chooseFeeSchedule,
   type Draft,
-  payersOf,
   type PlanType,
+  payersOf,
   planTypeNames,
   planTypeOf,
   planTypes,
   schedulesOf,
   typeQuestion,
 } from "./draft";
+import styles from "./Plan.module.css";
 import type { PlanForm } from "./usePlan";
 
 type PlanFields = Draft["Plan"];
@@ -147,7 +147,12 @@ export function CarrierCard({ form }: { form: PlanForm }) {
   const { missing } = useRights();
   const mayType = !mayNotPick && missing("CarrierCreate").needs === undefined;
   const { Carrier, Plan } = draft;
-  const text = (name: Exclude<keyof Draft["Carrier"], "NoSendElect">, label: string, maxLength: number, hint?: string) => (
+  const text = (
+    name: Exclude<keyof Draft["Carrier"], "NoSendElect">,
+    label: string,
+    maxLength: number,
+    hint?: string,
+  ) => (
     <TextField
       {...{ label, maxLength, hint }}
       readOnly={!mayType}
@@ -262,7 +267,9 @@ export function FeeSchedulesCard({ form }: { form: PlanForm }) {
       choices={schedulesOf(lists.FeeScheds, kinds, Plan[name])}
     />
   );
-  const isPerVisitSet = ["PerVisitPatAmountProcCode", "PerVisitInsAmountProcCode"].some((one) => prefOf(lists.Prefs, one));
+  const isPerVisitSet = ["PerVisitPatAmountProcCode", "PerVisitInsAmountProcCode"].some((one) =>
+    prefOf(lists.Prefs, one),
+  );
   return (
     <Card title="Fee schedules" icon="account">
       <Fields>

@@ -74,10 +74,7 @@ test("the measure's warning names what is missing, and only for a referral out o
 
 test("a procedure is written with its tooth and surfaces, or its part of the mouth", () => {
   const text = (CodeNum: number, ToothNum: string, Surf: string) =>
-    procedureText(
-      { ProcNum: 1, CodeNum, ToothNum, Surf, ToothRange: "", UnitQty: 1, UnitQtyType: "MultProcs" },
-      lists,
-    );
+    procedureText({ ProcNum: 1, CodeNum, ToothNum, Surf, ToothRange: "", UnitQty: 1, UnitQtyType: "MultProcs" }, lists);
   expect(text(1, "14", "MOD")).toBe("#14-MOD Comp");
   expect(text(2, "", "UL")).toBe("UL- SRP");
   expect(text(3, "", "")).toBe("Ex");

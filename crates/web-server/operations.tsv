@@ -487,6 +487,7 @@ GET	/insplans/{PlanNum}	getInsPlan	read
 GET	/insplans/MoveRuns/{RunNum}	getInsPlanMoveRun	read
 GET	/inspendings/{InsPendingNum}	getInsPending	read
 GET	/insplans/{PlanNum}	getInsPlan	read
+GET	/insplans/{PlanNum}/BenefitNotes	getInsPlanBenefitNotes	read
 GET	/insplans/{PlanNum}/Edit	getInsPlanEdit	read
 GET	/patients/{PatNum}/InsPlansToChoose	getInsPlansToChoose	read
 GET	/interventions/{InterventionNum}	getIntervention	read

@@ -93,7 +93,9 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
   if (/^GET \/insplans\/\d+\/Edit$/.test(name))
     return say(200, {
       Plan: {},
-      Adjustments: [{ ClaimProcNum: 31, ETag: '"a"', PlanNum: 1, ProcDate: "2027-01-05", InsPayAmt: 120, DedApplied: 50 }],
+      Adjustments: [
+        { ClaimProcNum: 31, ETag: '"a"', PlanNum: 1, ProcDate: "2027-01-05", InsPayAmt: 120, DedApplied: 50 },
+      ],
       DateEligibilityVerified: null,
       DateBenefitsVerified: "2026-12-29",
       Covers: [912],
@@ -316,7 +318,13 @@ async function review() {
   own = { InsPendings: [pending] };
   others["GET /inspendings/5"] = (say) => say(200, pending);
   others["GET /insplans"] = (say) =>
-    say(200, { Items: [{ PlanNum: 8, GroupNum: "1002" }, { PlanNum: 9, GroupNum: "1003" }].map((one) => ({ ...one, CarrierNum: 2 })), Next: null });
+    say(200, {
+      Items: [
+        { PlanNum: 8, GroupNum: "1002" },
+        { PlanNum: 9, GroupNum: "1003" },
+      ].map((one) => ({ ...one, CarrierNum: 2 })),
+      Next: null,
+    });
   others["GET /inssubs"] = (say) =>
     say(200, { Items: [{ InsSubNum: 50, PlanNum: 8, Subscriber: 913, SubscriberID: "SI77" }], Next: null });
   others["GET /patients/912/InsPlansToChoose"] = (say) =>
@@ -376,7 +384,13 @@ test("a colleague has changed the pending insurance meanwhile: what was typed st
   expect(sent("PUT /inspendings/5").at(-1)?.body).toMatchObject({ Phone: "555-0199", GroupName: "Example Group" });
 });
 
-const savings = { DiscountPlanNum: 1, Description: "Sample Savings", FeeSchedNum: null, DefNum: 961, PlanNote: "Yearly" };
+const savings = {
+  DiscountPlanNum: 1,
+  Description: "Sample Savings",
+  FeeSchedNum: null,
+  DefNum: 961,
+  PlanNote: "Yearly",
+};
 
 test("a discount plan is chosen with its dates; the plan's own note is sent only when it was changed", async () => {
   others["GET /discountplans"] = (say) =>

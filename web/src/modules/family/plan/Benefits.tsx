@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The benefits of a plan: a box for each common one, lines for frequencies and ages, and the rest as rows; or everything as rows.
 import { useState } from "react";
+import { rangeShown } from "../../../app/teeth";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
@@ -11,7 +12,6 @@ import { MoneyField } from "../../../ui/MoneyField";
 import { toDollars } from "../../../ui/money";
 import { PickField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
-import { rangeShown } from "../../../app/teeth";
 import { amount, nameFL } from "../words";
 import {
   ageRows,
@@ -81,7 +81,9 @@ export function BenefitsSection({ form, readOnly }: Given) {
   const rows = isAll ? shownRows(Benefits, lists) : otherRows(Benefits, lists);
   const patient = edit.Patient ? nameFL(edit.Patient) : undefined;
   const opened = typeof open === "number" ? Benefits[open] : undefined;
-  const [general] = lists.CovCats.filter((one) => !one.IsHidden).toSorted((one, other) => one.CovOrder - other.CovOrder);
+  const [general] = lists.CovCats.filter((one) => !one.IsHidden).toSorted(
+    (one, other) => one.CovOrder - other.CovOrder,
+  );
   const fresh: Benefit = {
     BenefitType: "CoInsurance",
     CoverageLevel: "None",
@@ -89,7 +91,11 @@ export function BenefitsSection({ form, readOnly }: Given) {
     CovCatNum: general?.CovCatNum ?? null,
   };
   const deleteIt = async (at: number) => {
-    const question = { title: "Delete this benefit?", text: "It is gone for good once the plan is saved.", yes: "Delete" };
+    const question = {
+      title: "Delete this benefit?",
+      text: "It is gone for good once the plan is saved.",
+      yes: "Delete",
+    };
     if (!(await ask({ ...question, isDanger: true }))) return;
     changeBenefits((all) => put(all, at, null));
     setOpen(null);

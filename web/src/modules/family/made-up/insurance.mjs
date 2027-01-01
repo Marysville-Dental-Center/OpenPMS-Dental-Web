@@ -106,6 +106,19 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
   const benefits = [
     { BenefitNum: 1, BenefitType: "Limitations", CoverageLevel: "Individual", MonetaryAmt: 1500 },
     { BenefitNum: 2, BenefitType: "Deductible", CoverageLevel: "Individual", MonetaryAmt: 50 },
+    { BenefitNum: 3, BenefitType: "CoInsurance", CoverageLevel: "None", CovCatNum: 2, Percent: 100 },
+    { BenefitNum: 4, BenefitType: "CoInsurance", CoverageLevel: "None", CovCatNum: 3, Percent: 80 },
+    { BenefitNum: 5, BenefitType: "CoInsurance", CoverageLevel: "None", CovCatNum: 10, Percent: 50 },
+    {
+      BenefitNum: 6,
+      BenefitType: "WaitingPeriod",
+      CoverageLevel: "None",
+      CovCatNum: 10,
+      Quantity: 12,
+      QuantityQualifier: "Months",
+      TimePeriod: "None",
+    },
+    { BenefitNum: 7, BenefitType: "Exclusions", CoverageLevel: "None", CovCatNum: 12, TimePeriod: "None" },
   ].map((one) => ({ Percent: null, TimePeriod: "CalendarYear", QuantityQualifier: "None", Quantity: 0, ...one }));
 
   const adjustments = [{ ClaimProcNum: 1, PatPlanNum: 1, ProcDate: "2026-03-02", InsPayAmt: 120, DedApplied: 50 }];
@@ -430,6 +443,30 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
       ...subscribers(Number(number), Number(query.get("ExceptInsSubNum"))),
       Covers: [],
     })),
+    read(/^GET \/api\/v1\/insplans\/(\d+)\/BenefitNotes$/, () => ({
+      InsSubNum: 801,
+      BenefitNotes: "Sample note of an import.\nCleanings twice a year.",
+    })),
+    read(/^GET \/api\/v1\/insplans\/(\d+)\/Changes$/, (_, __, number) => {
+      const change = (at, LogType, FKey, FieldName, OldValue, NewValue) => ({
+        InsEditLogNum: at,
+        DateTStamp: `${days(-2 * at)}T09:${10 + at}:00`,
+        UserNum: 1,
+        LogType,
+        FKey,
+        ParentKey: LogType === "Benefit" ? Number(number) : 0,
+        Description: LogType === "Benefit" ? "Crowns" : "Sample PPO",
+        FieldName,
+        OldValue,
+        NewValue,
+      });
+      const Items = [
+        change(1, "InsPlan", Number(number), "GroupNum", "1000", "1001"),
+        change(2, "Benefit", 99, "BenefitNum", "99", "DELETED"),
+        change(3, "Benefit", 99, "Percent", "40", "DELETED"),
+      ];
+      return { ...list(Items), Count: Items.length, Covers: [] };
+    }),
     read(/^GET \/api\/v1\/inssubs\/(\d+)\/Use$/, (_, __, number) => ({
       ClaimCount: number === "1" ? 2 : 0,
       ClaimProcCount: 0,
@@ -459,7 +496,11 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
       (from, _, what, number) => {
         check(from, `${what} ${number}`);
         if (number === "1")
-          throw refuse(409, "in_use", "Not allowed to delete: there are claims with this insurance. Delete them first.");
+          throw refuse(
+            409,
+            "in_use",
+            "Not allowed to delete: there are claims with this insurance. Delete them first.",
+          );
         const name = what === "inssubs" ? "InsSubNum" : "PlanNum";
         for (const one of all().filter(({ InsSub }) => InsSub[name] === Number(number)))
           takeAway(one.PatPlan.PatPlanNum);
@@ -529,7 +570,8 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
           one.Carrier = { ...found, CarrierNum: found?.CarrierNum ?? ++last, ...Carrier };
         } else if (Plan?.CarrierNum) one.Carrier = carriers.find((row) => row.CarrierNum === Plan.CarrierNum);
         one.InsPlan.CarrierNum = one.Carrier?.CarrierNum ?? null;
-        if (EmployerName !== undefined) one.Employer = EmployerName ? { EmployerNum: ++last, EmpName: EmployerName } : null;
+        if (EmployerName !== undefined)
+          one.Employer = EmployerName ? { EmployerNum: ++last, EmpName: EmployerName } : null;
         one.InsSub = Object.assign(one.InsSub, InsSub, { PlanNum: one.InsPlan.PlanNum });
         const kept = { InsSub: one.InsSub, InsPlan: one.InsPlan, Carrier: one.Carrier, Employer: one.Employer };
         for (const row of shelf)

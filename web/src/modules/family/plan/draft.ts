@@ -5,6 +5,7 @@ import type { ListRows } from "../../../app/lists";
 import { isPrefOn, prefOf } from "../../../app/lists";
 import type { Day } from "../../../ui/dates";
 import { toStore } from "./benefits";
+import { hasDoubles } from "./substitutions";
 
 type Edit = Schemas["InsPlanEdit"];
 export type Benefit = Schemas["InsPlanEditBenefit"];
@@ -197,7 +198,13 @@ export const planTypeNames: Readonly<Record<PlanType, string>> = {
   flat: "Medicaid or Flat Co-pay",
   capitation: "Capitation",
 };
-const storedTypes: Readonly<Record<PlanType, string>> = { percentage: "", ppo: "p", fixed: "p", flat: "f", capitation: "c" };
+const storedTypes: Readonly<Record<PlanType, string>> = {
+  percentage: "",
+  ppo: "p",
+  fixed: "p",
+  flat: "f",
+  capitation: "c",
+};
 
 export function planTypeOf({ Plan, isFixed }: Draft): PlanType {
   if (Plan.PlanType === "p") return isFixed ? "fixed" : "ppo";
@@ -297,6 +304,8 @@ export function faultOf(draft: Draft, opened: Opened, hasSub: boolean, hasFault:
   if (opened.PatPlanNum !== null && !Pat.Relationship) return "Relationship to Subscriber is not allowed to be blank.";
   if (isFixed && !Plan.CopayFeeSched)
     return "Fixed Benefit insurance plans require a Fixed Benefit Amounts fee schedule to be selected.";
+  if (hasDoubles(draft.SubstitutionLinks))
+    return "You have made a duplicate substitution code and need to fix this before continuing.";
   return undefined;
 }
 

@@ -487,6 +487,7 @@ getInsPlan
 getInsPlanMoveRun
 getInsPending
 getInsPlan
+getInsPlanBenefitNotes
 getInsPlanEdit
 getInsPlansToChoose
 getIntervention

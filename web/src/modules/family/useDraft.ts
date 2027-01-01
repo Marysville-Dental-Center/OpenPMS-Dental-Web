@@ -46,4 +46,5 @@ export function useDraft<Row, Draft extends object>(read: Stored<Row>, draftOf: 
 
 /** The version that the save named is no longer the stored one. */
 export const isChanged = (error: unknown): boolean => error instanceof ApiError && error.status === 412;
-export const changedText = "Somebody else has changed this meanwhile. What you typed is still here: look at it, and save again.";
+export const changedText =
+  "Somebody else has changed this meanwhile. What you typed is still here: look at it, and save again.";

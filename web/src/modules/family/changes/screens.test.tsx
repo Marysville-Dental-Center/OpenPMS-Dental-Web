@@ -83,7 +83,8 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
     });
   if (name === "GET /familymodules/912") return say(200, familyOf(more));
   if (name === "GET /patplans/Summary") return say(200, { PatNum: 912, Items: [] });
-  if (name.startsWith("GET /popups") || name === "GET /payortypes" || name.startsWith("GET /popups")) return say(200, { Items: [] });
+  if (name.startsWith("GET /popups") || name === "GET /payortypes" || name.startsWith("GET /popups"))
+    return say(200, { Items: [] });
   if (name === "POST /patients/Search") return say(200, { Items: [carla], HasMore: false });
   if (name === "GET /patients/440/Family") return say(200, other);
   return say(204);
@@ -101,7 +102,10 @@ beforeEach(() => {
   other = {
     Guarantor: 440,
     SuperFamily: null,
-    Members: [person(440, "Carla", { LName: "Model", Address: "8 Example Road" }), person(441, "Finn", { LName: "Model" })],
+    Members: [
+      person(440, "Carla", { LName: "Model", Address: "8 Example Road" }),
+      person(441, "Finn", { LName: "Model" }),
+    ],
   };
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal("EventSource", Stream);
@@ -211,7 +215,12 @@ test("a family in no super family begins one at once", async () => {
 
 test("a family that heads another super family joins only after one has said what becomes of that one", async () => {
   more.Family = { Guarantor: 912, SuperFamily: 912, Members: familyOf().Family.Members };
-  const guarantors = [440, 502].map((PatNum) => ({ ...carla, PatStatus: "Patient" as const, PatNum, Guarantor: PatNum }));
+  const guarantors = [440, 502].map((PatNum) => ({
+    ...carla,
+    PatStatus: "Patient" as const,
+    PatNum,
+    Guarantor: PatNum,
+  }));
   other = { ...other, SuperFamily: 440, SuperFamilyGuarantors: guarantors };
   await open();
   others["POST /patients/440/AddToSuperFamily"] = (say) => say(200, other);
@@ -255,7 +264,8 @@ test("a clone begins with the practice's provider and a specialty that is free, 
 
 test("a clone whose insurance wasn't copied is there all the same, and it says how to copy it", async () => {
   await open();
-  others["POST /patients/912/Clone"] = (say) => say(500, { title: "", status: 500, code: "internal", PatNumClone: 951 });
+  others["POST /patients/912/Clone"] = (say) =>
+    say(500, { title: "", status: 500, code: "internal", PatNumClone: 951 });
   fireEvent.click((await card("Patient clones")).getByRole("button", { name: "Add" }));
   await screen.findByLabelText("Specialty");
   fireEvent.click(buttonOfPanel("Clone"));

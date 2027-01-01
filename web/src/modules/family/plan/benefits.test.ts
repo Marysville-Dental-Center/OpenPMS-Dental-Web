@@ -116,7 +116,14 @@ test("a new benefit has what its box stands for, in the plan's year", () => {
 });
 
 test("a waiting period in years shows in months, and is stored in months once it is typed", () => {
-  const wait: Benefit = { ...plain, BenefitType: "WaitingPeriod", CoverageLevel: "None", CovCatNum: 9, Quantity: 1, QuantityQualifier: "Years" };
+  const wait: Benefit = {
+    ...plain,
+    BenefitType: "WaitingPeriod",
+    CoverageLevel: "None",
+    CovCatNum: 9,
+    Quantity: 1,
+    QuantityQualifier: "Years",
+  };
   expect(boxValue(crownWait, [wait], lists)).toBe(12);
   expect(setBox(crownWait, 6, [wait], given)[0]).toMatchObject({ Quantity: 6, QuantityQualifier: "Months" });
 });
@@ -130,7 +137,9 @@ test("what has no box and no line stays a row, without those of a retired group"
 test("the simplified view says why it can't show a plan", () => {
   expect(notSimple(all, lists, [])).toBeUndefined();
   expect(notSimple([...all, { ...max, BenefitNum: 9 }], lists, [])).toBeUndefined();
-  expect(notSimple([...all, { ...max, BenefitNum: 9, MonetaryAmt: 1000 }], lists, [])).toContain("two different benefits");
+  expect(notSimple([...all, { ...max, BenefitNum: 9, MonetaryAmt: 1000 }], lists, [])).toContain(
+    "two different benefits",
+  );
   const ortho = { ...max, CovCatNum: 13, TimePeriod: "Lifetime", YearlyMaximum: "Counts" } as const;
   expect(notSimple([ortho], lists, [])).toContain("orthodontics counts toward");
   expect(notSimple(all, { ...lists, CovCats: [] }, [])).toContain("categories");

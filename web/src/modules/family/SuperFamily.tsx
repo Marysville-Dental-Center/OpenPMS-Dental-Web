@@ -82,7 +82,11 @@ export function SuperFamily({
     [go, answer.PatNum],
   );
   return (
-    <Card title="Super family" icon="family" actions={<Actions of={actions} doing={doing} more="More for the super family" />}>
+    <Card
+      title="Super family"
+      icon="family"
+      actions={<Actions of={actions} doing={doing} more="More for the super family" />}
+    >
       {number ? (
         <div className={styles.whole}>
           <Grid label="Super family" rows={rows} columns={columns} rowKey={rowKey} onOpen={go} menu={menu} />

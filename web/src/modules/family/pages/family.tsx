@@ -100,7 +100,9 @@ function Shown({ answer, patient, lists, trouble, onScreen }: ShownPatient) {
           />
           {(hasSuperFamily || hasClones) && (
             <div className={styles.pair}>
-              {hasSuperFamily && <SuperFamily {...shared} actions={actions["super family"]} doing={changes.ofSuperFamily} />}
+              {hasSuperFamily && (
+                <SuperFamily {...shared} actions={actions["super family"]} doing={changes.ofSuperFamily} />
+              )}
               {hasClones && <Clones {...shared} actions={actions.clones} doing={changes.ofClones} />}
             </div>
           )}

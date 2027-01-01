@@ -12,7 +12,7 @@ import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
 import { useToday } from "../../../ui/dates";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../../ui/Field";
-import { type MenuEntries, MenuButton } from "../../../ui/Menu";
+import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { relationship } from "../coverage";
 import { faultText } from "../insurance/FamilyPanel";
 import { date, nameFL } from "../words";
@@ -199,7 +199,11 @@ function SubscriberField({ form }: { form: PlanForm }) {
         onChange={(Subscriber) =>
           change((now) => ({
             ...now,
-            Sub: { ...now.Sub, Subscriber, SubscriberID: Subscriber === now.Sub.Subscriber ? now.Sub.SubscriberID : "" },
+            Sub: {
+              ...now.Sub,
+              Subscriber,
+              SubscriberID: Subscriber === now.Sub.Subscriber ? now.Sub.SubscriberID : "",
+            },
           }))
         }
       />

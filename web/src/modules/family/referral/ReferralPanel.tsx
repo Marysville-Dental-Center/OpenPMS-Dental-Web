@@ -8,7 +8,7 @@ import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useSession } from "../../../app/session";
-import { blockedText, Button } from "../../../ui/Button";
+import { Button, blockedText } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
 import { shortDate, useToday } from "../../../ui/dates";
@@ -412,7 +412,10 @@ function Form({
         <ChoiceField
           label="Referral Type"
           value={draft.RefType}
-          choices={(["RefTo", "RefFrom", "RefCustom"] as const).map((value) => ({ value, text: kindOf(value, custom) }))}
+          choices={(["RefTo", "RefFrom", "RefCustom"] as const).map((value) => ({
+            value,
+            text: kindOf(value, custom),
+          }))}
           hint={draft.RefType === "RefCustom" ? aboutCustom : undefined}
           readOnly={readOnly}
           onChange={(RefType) => change({ RefType })}

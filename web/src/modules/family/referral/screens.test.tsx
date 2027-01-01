@@ -27,7 +27,12 @@ const rows = rowsOf({
   ProcedureCodes: [{ CodeNum: 5, ProcCode: "EX005", AbbrDesc: "RCT", TreatArea: "Tooth" }],
   Userods: [{ UserNum: 1, UserName: "Front Desk", ProvNum: null }],
 });
-const referral = (RefAttachNum: number, ReferralNum: number, RefType: Row["RefType"], more: Partial<Row> = {}): Row => ({
+const referral = (
+  RefAttachNum: number,
+  ReferralNum: number,
+  RefType: Row["RefType"],
+  more: Partial<Row> = {},
+): Row => ({
   RefAttachNum,
   ReferralNum,
   PatNum: 912,
@@ -84,12 +89,15 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
     });
   if (name === "GET /familymodules/912") return say(200, familyOf({ RefAttaches: referrals }, [person(912, "Anna")]));
   if (name === "GET /patplans/Summary") return say(200, { PatNum: 912, Items: [] });
-  if (name.startsWith("GET /popups") || name === "GET /payortypes" || name === "POST /patients/Search") return say(200, { Items: [] });
+  if (name.startsWith("GET /popups") || name === "GET /payortypes" || name === "POST /patients/Search")
+    return say(200, { Items: [] });
   if (name === "GET /patients/912/Referrals")
     return say(200, {
       PatNum: 912,
       RefAttaches: referrals,
-      Procedures: [{ ProcNum: 31, CodeNum: 5, ToothNum: "14", Surf: "", ToothRange: "", UnitQty: 1, UnitQtyType: "MultProcs" }],
+      Procedures: [
+        { ProcNum: 31, CodeNum: 5, ToothNum: "14", Surf: "", ToothRange: "", UnitQty: 1, UnitQtyType: "MultProcs" },
+      ],
       Slips: slips,
       PriProv: 91,
       LastVisitProvNum: 92,
@@ -178,7 +186,13 @@ test("a new referral out begins today with who refers; a doctor makes it a trans
   await press("Save");
   await isClosed();
   const body = sent("POST /refattaches")[0]?.body;
-  expect(body).toMatchObject({ PatNum: 912, ReferralNum: 192, RefType: "RefTo", ProvNum: 92, IsTransitionOfCare: true });
+  expect(body).toMatchObject({
+    PatNum: 912,
+    ReferralNum: 192,
+    RefType: "RefTo",
+    ProvNum: 92,
+    IsTransitionOfCare: true,
+  });
   expect(body?.RefDate).toMatch(/^\d{4}-\d\d-\d\d$/);
 });
 
@@ -227,7 +241,10 @@ test("a colleague was faster: what was typed stays over what is stored now, and 
   await open();
   await type(note, "Call them");
   others["PUT /refattaches/1"] = (say) => say(412, { title: "Changed", status: 412, code: "precondition_failed" });
-  referrals = [referral(1, 191, "RefFrom", { Note: "Mailed", RefToStatus: "Declined", ETag: '"2"' }), ...referrals.slice(1)];
+  referrals = [
+    referral(1, 191, "RefFrom", { Note: "Mailed", RefToStatus: "Declined", ETag: '"2"' }),
+    ...referrals.slice(1),
+  ];
   await press("Save");
   expect((await screen.findByRole("alert")).textContent).toContain("Somebody else has changed this");
   expect((await field(note)).value).toBe("Call them");

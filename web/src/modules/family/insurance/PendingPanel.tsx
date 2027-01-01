@@ -15,6 +15,9 @@ import { useAsk } from "../../../ui/Dialog";
 import { CheckField, ChoiceField, Fields, TextField } from "../../../ui/Field";
 import { Panel, Section } from "../../../ui/Panel";
 import { Empty, Loading } from "../../../ui/States";
+import { planAddress } from "../plan/opened";
+import { useGoTo } from "../plan/useGoTo";
+import { changedText, isChanged, useDraft } from "../useDraft";
 import { nameFL, personOf } from "../words";
 import { orderChoices, relationChoices } from "./AddInsurance";
 import {
@@ -27,20 +30,8 @@ import {
   type Option,
   Options,
 } from "./FamilyPanel";
-import { changedText, isChanged, useDraft } from "../useDraft";
-import { planAddress } from "../plan/opened";
-import { useGoTo } from "../plan/useGoTo";
 import styles from "./Insurance.module.css";
-import {
-  carriersLike,
-  convertedText,
-  type Entry,
-  entryOf,
-  faultOf,
-  plansLike,
-  sameInsurance,
-  tidy,
-} from "./pending";
+import { carriersLike, convertedText, type Entry, entryOf, faultOf, plansLike, sameInsurance, tidy } from "./pending";
 
 const title = "Pending insurance";
 const goneText = "This pending insurance was already converted or deleted by another user.";
@@ -221,7 +212,11 @@ function Form(props: FormProps) {
     }
     tell({ kind: "done", text: convertedText(done.data) });
     const { IsPlanCreated, PlanNum: made, PatPlanNums, InsSubNum } = done.data;
-    const review = { title: "Converted to insurance", text: "Open the new insurance plan to review it?", yes: "Open plan" };
+    const review = {
+      title: "Converted to insurance",
+      text: "Open the new insurance plan to review it?",
+      yes: "Open plan",
+    };
     if (IsPlanCreated && (await ask({ ...review, no: "Not now" })))
       goTo(planAddress(made, { PatPlanNum: PatPlanNums[0] ?? null, InsSubNum }));
     else onClose();

@@ -22,7 +22,11 @@ const rows = rowsOf({
   RecallTriggers: [1, 2, 3].map((one) => ({ RecallTriggerNum: one, RecallTypeNum: one, CodeNum: one })),
   Defs: [{ DefNum: 951, Category: "RecallUnschedStatus", ItemName: "Left Message", ItemOrder: 0 }],
 });
-const recall = (RecallNum: number, RecallTypeNum: number, more: Partial<Schemas["Recall"]> = {}): Schemas["Recall"] => ({
+const recall = (
+  RecallNum: number,
+  RecallTypeNum: number,
+  more: Partial<Schemas["Recall"]> = {},
+): Schemas["Recall"] => ({
   RecallNum,
   PatNum: 912,
   RecallTypeNum,
@@ -81,7 +85,8 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
     });
   if (name === "GET /familymodules/912") return say(200, familyOf({ Recalls: recalls }, [person(912, "Anna")]));
   if (name === "GET /patplans/Summary") return say(200, { PatNum: 912, Items: [] });
-  if (name.startsWith("GET /popups") || name === "GET /payortypes" || name === "POST /patients/Search") return say(200, { Items: [] });
+  if (name.startsWith("GET /popups") || name === "GET /payortypes" || name === "POST /patients/Search")
+    return say(200, { Items: [] });
   if (name === "POST /recalls/Synch") return say(200, { Items: recalls, Next: null });
   const one = recalls.find((row) => name === `GET /recalls/${row.RecallNum}`);
   return one ? say(200, one) : say(204);
