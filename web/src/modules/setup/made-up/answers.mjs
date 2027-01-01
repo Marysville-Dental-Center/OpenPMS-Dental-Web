@@ -191,7 +191,20 @@ const codes = (code) =>
 const form = "<ClaimForm><Description>Made up</Description><Items /></ClaimForm>";
 
 /** What reads a file: the browser's reader of XML is under the web server's policy, and stops without these. */
+/** Words into the search of Setup. */
+const seek = (words) => `(() => {
+  const field = document.querySelector("main input[type=search]");
+  if (!field) return false;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, ${JSON.stringify(words)});
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  return true;
+})()`;
 export const opened = [
+  {
+    name: "Setup: what the search finds",
+    address: "/setup",
+    steps: [seek("online"), says("Operatories booked online")],
+  },
   {
     name: "Setup: a claim form from a file",
     address: "/setup/insurance/claim-forms",

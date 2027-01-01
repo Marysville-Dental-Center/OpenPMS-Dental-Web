@@ -58,9 +58,10 @@ Each setting stands once, in `preferences/pages.ts`, with its name in the databa
 | What the Windows app says about a setting when one points at it (the blue "i") opens below it with the button at its end, and the search looks in these words too. They are loaded by themselves, after the page | `infos.ts`, `infos.data.ts`, from `PrefInfos.xml` |
 | The setups of the Unscheduled List and the Planned Tracker (`FormUnschedListSetup`, `FormTrackNextSetup`), the days that stand there at first, are a card of Preferences > Appointment | `pages.ts` |
 | The search finds single settings; on a page of Preferences they can be changed there | `edit.ts`, `pages/preferences.tsx` |
+| It finds the fields of the other pages too, those of card processors and program links, and what the server keeps (`getSettingsCatalog`), some also by their old words. Who may not change one reads which permission that needs. A test holds the list to what stands on the pages | `finds.ts`, `finds.data.ts`, `finds.test.ts` |
 | Where the window had a button to another window, a line leads to that page | `pages.ts` |
 
-**Operations:** `savePreferences`, `listAllergyDefs`, `lockAllAppointmentTimes`, `setAllInsPlans`, `listInsPlansShown` (how many plans there are), `setAllInsSubsAssignBen`, `replaceTreatPlanNotes`, `rebuildPatientPhoneIndex`.
+**Operations:** `savePreferences`, `getSettingsCatalog`, `listAllergyDefs`, `lockAllAppointmentTimes`, `setAllInsPlans`, `listInsPlansShown` (how many plans there are), `setAllInsSubsAssignBen`, `replaceTreatPlanNotes`, `rebuildPatientPhoneIndex`.
 **Permission:** `Setup`; `InsPlanChangeAssign` for all plans at once; without `Setup` one reads.
 
 ## What is missing

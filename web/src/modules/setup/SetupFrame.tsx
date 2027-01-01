@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Around every page of Setup: the search for any setting, and at the left what else is in this part of it.
 import { useLocation } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useApi } from "../../app/data";
 import { Link } from "../../app/Link";
+import { useRights } from "../../app/rights";
+import { type Blocked, blockedText } from "../../ui/Button";
 import { Card, PageHead } from "../../ui/Card";
 import { TextField } from "../../ui/Field";
 import { Icon } from "../../ui/Icon";
 import { Empty } from "../../ui/States";
-import { entryAt, find, findGone, groupAt, marked } from "./entries";
+import { entryAt, type Found, find, findGone, groupAt, marked } from "./entries";
+import { type Later, useLater } from "./later";
 import { useInfos } from "./preferences/infos";
 import styles from "./Setup.module.css";
 
@@ -116,8 +120,19 @@ export function Entries({
 
 const most = 40;
 
+interface More {
+  more: readonly Found[];
+  ofServer: typeof import("./finds")["ofServer"];
+}
+const later: Later<More> = { load: () => import("./finds"), now: { more: [], ofServer: () => [] } };
+
 function WhatWasFound({ typed }: { typed: string }) {
-  const found = find(typed, useInfos());
+  const { more, ofServer } = useLater(later);
+  // Anybody may read what the settings of the server are. Without it the others are found all the same.
+  const catalog = useApi("getSettingsCatalog", {}, { old: { types: [] } });
+  const kept = useMemo(() => ofServer(catalog.data?.data.Items ?? []), [ofServer, catalog.data]);
+  const { missing } = useRights();
+  const found = find(typed, useInfos(), [...more, ...kept]);
   const gone = findGone(typed);
   if (found.length + gone.length === 0)
     return (
@@ -132,7 +147,7 @@ function WhatWasFound({ typed }: { typed: string }) {
           <p role="status" className={styles.quiet}>{`${found.length} with these words`}</p>
           <ul className={styles.found}>
             {found.slice(0, most).map((one) => (
-              <li key={`${one.where} ${one.name}`}>
+              <li key={`${one.where} ${one.name} ${one.setting ?? ""}`}>
                 <div>
                   <Link to={one.address}>
                     <Marked text={one.name} typed={typed} />
@@ -142,6 +157,7 @@ function WhatWasFound({ typed }: { typed: string }) {
                       <Marked text={one.about} typed={typed} />
                     </p>
                   )}
+                  {one.right && <Needs blocked={missing(one.right)} />}
                 </div>
                 <span className={styles.quiet}>{one.where}</span>
               </li>
@@ -157,6 +173,12 @@ function WhatWasFound({ typed }: { typed: string }) {
     </div>
   );
 }
+
+/** Who may not change it knows what to ask for. */
+const Needs = ({ blocked }: { blocked: Blocked }) => {
+  const text = blockedText(blocked);
+  return text && <p className={styles.quiet}>{text}</p>;
+};
 
 /** What the old menus had, and why it isn't here. */
 export const Gone = ({ rows }: { rows: readonly { name: string; why: string }[] }) => (

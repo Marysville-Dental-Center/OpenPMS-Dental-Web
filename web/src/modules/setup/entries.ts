@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What stands in Setup, Lists and Tools, from the old menus (docs/parity.md), and finding in it by any word, old or new.
+
 import { addressFor, allPlaces, isBuilt, menuOf, type OldEntry, slug } from "../../app/places";
+import type { Permission } from "../../app/rights";
 import { accountPages } from "./account/pages";
 import { categories } from "./categories";
 import { chartPages } from "./chart/pages";
 import { addressOf } from "./definitions";
+import { ehrPage } from "./ehr/pages";
 import { insurancePages } from "./insurance/pages";
-import { managePages } from "./manage/pages";
+import { featuresPage, managePages } from "./manage/pages";
 import { practicePage } from "./practice/page";
 import { type Infos, saidWith } from "./preferences/infos";
 import { addressOfPage, pages, securityPage } from "./preferences/pages";
@@ -218,6 +221,8 @@ export interface Found {
   about: string;
   /** Of a single setting, by which more is said about it. */
   setting?: string;
+  /** What one needs to change it. It is found without it too. */
+  right?: Permission;
 }
 
 const about = new Map([...allPlaces()].map(({ address, what }) => [address, what]));
@@ -229,6 +234,7 @@ const settings: readonly Found[] = [
     page: securityPage,
     where: `Setup > Users and Security > ${securityPage.title}`,
     address: "/setup/security?view=global",
+    right: "SecurityAdmin" as const,
   },
   { page: practicePage, where: "Setup > Practice", address: "/setup/practice" },
   ...reminderPages.map(({ page, address }) => ({ page, where: `Setup > Appointments > ${page.title}`, address })),
@@ -239,8 +245,9 @@ const settings: readonly Found[] = [
   })),
   ...chartPages.map(({ page, address }) => ({ page, where: `Setup > Chart > ${page.name}`, address })),
   ...accountPages.map(({ page, address }) => ({ page, where: `Setup > Account > ${page.name}`, address })),
-  ...managePages,
-].flatMap(({ page, where, address }) =>
+  { page: ehrPage, where: "Setup > Chart > EHR > EHR Settings", address: "/setup/ehr?view=settings" },
+  ...managePages.map((one) => (one.page === featuresPage ? { ...one, right: "ShowFeatures" as const } : one)),
+].flatMap(({ page, where, address, ...own }) =>
   page.groups.flatMap(({ title, rows }) =>
     rows.flatMap((row) =>
       row.kind === "way"
@@ -252,16 +259,22 @@ const settings: readonly Found[] = [
               address,
               about: [title, row.hint].filter((one) => one && one !== row.text).join(". "),
               setting: row.name,
+              right: "right" in own ? own.right : "Setup",
             },
           ],
     ),
   ),
 );
 
+const isNamed = new Set(settings.map(({ address, name }) => `${address} ${name}`));
+
 const wordsIn = (typed: string) => typed.toLowerCase().split(/\s+/).filter(Boolean);
 
-/** All words have to be there, in the name, the place or what is said about it. What has them in its name stands first. */
-export function find(typed: string, infos: Infos = {}): readonly Found[] {
+/**
+ * All words have to be there, in the name, the place or what is said about it. What has them in its name stands first. `more`: the settings
+ * that came after the page (finds.ts).
+ */
+export function find(typed: string, infos: Infos = {}, more: readonly Found[] = []): readonly Found[] {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   const all: Found[] = [
@@ -276,16 +289,23 @@ export function find(typed: string, infos: Infos = {}): readonly Found[] {
       ),
     ),
     ...settings,
+    ...more.filter((one) => !isNamed.has(`${one.address} ${one.name}`)),
     ...categories.map((one) => ({
       name: one.name,
       where: "Setup > Definitions",
       address: addressOf(one),
       about: one.help.split("\n", 1)[0] ?? "",
+      right: "DefEdit" as const,
     })),
   ];
   const fits = (text: string) => words.every((word) => text.toLowerCase().includes(word));
   const named = all.filter(({ name }) => fits(name));
-  const placed = all.filter((one) => !named.includes(one) && fits(`${one.name} ${one.where} ${one.about}`));
+  // The name of a page finds the page, and not each of its fields.
+  const isOnlyPlaced = (one: Found) =>
+    more.includes(one) && !words.some((word) => `${one.name} ${one.about}`.toLowerCase().includes(word));
+  const placed = all.filter(
+    (one) => !named.includes(one) && !isOnlyPlaced(one) && fits(`${one.name} ${one.where} ${one.about}`),
+  );
   const said = all.flatMap((one) => {
     const info = one.setting ? infos[one.setting] : undefined;
     if (!info || named.includes(one) || placed.includes(one)) return [];

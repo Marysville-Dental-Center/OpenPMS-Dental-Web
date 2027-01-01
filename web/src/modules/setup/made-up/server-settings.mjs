@@ -69,7 +69,7 @@ export function makeServerSettings({ refuse, check, touch }, others) {
   });
   const isOurs = (Part) => ofPart(Part).length > 0;
   return {
-    "GET /api/v1/settings/catalog": (_user, { Part }) => ({ Items: ofPart(Part), Next: null }),
+    "GET /api/v1/settings/catalog": (_user, { Part }) => ({ Items: Part ? ofPart(Part) : catalog, Next: null }),
     "GET /api/v1/settings/values": (...asked) =>
       isOurs(asked[1].Part) ? valuesOf(asked[1].Part) : others["GET /api/v1/settings/values"](...asked),
     "PUT /api/v1/settings/values": (...asked) => {

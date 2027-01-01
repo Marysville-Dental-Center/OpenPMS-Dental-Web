@@ -71,6 +71,23 @@ test("all of Setup, and its search", async () => {
   expect(screen.queryByRole("region", { name: "Pages" })).toBeNull();
 });
 
+test("the search finds a field of any page, also for who may not change it", async () => {
+  openAt("/setup", { has: [] });
+  await screen.findByRole("heading", { level: 1, name: "Setup" });
+  const field = screen.getByRole("searchbox", { name: "Find a setting" });
+  fireEvent.change(field, { target: { value: "waiting room name" } });
+  const link = await screen.findByRole("link", { name: "Waiting Room Name Format" });
+  expect(link.getAttribute("href")).toBe("/setup/appointments/appointment-views");
+  const row = link.closest("li") as HTMLElement;
+  expect(within(row).getByText("Setup > Appointments > Appointment Views")).toBeTruthy();
+  expect(await within(row).findByText('You need the permission "Setup".')).toBeTruthy();
+  // What the server keeps comes from its own list.
+  fireEvent.change(field, { target: { value: "waiting contact amber" } });
+  const kept = await screen.findByRole("link", { name: "Show a waiting contact amber after" });
+  expect(kept.getAttribute("href")).toBe("/setup/crm");
+  await expectNoAxeFaults();
+});
+
 test("a name is changed in its row", async () => {
   const { last } = openAt("/setup/definitions/appt-confirmed");
   await screen.findByRole("table", { name: "Appt Confirmed" });
