@@ -1354,7 +1354,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 26. In both programs: 2.
+New features written down: 27. In both programs: 2.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1383,6 +1383,8 @@ New features written down: 26. In both programs: 2.
 | Windows app | Who of a family has something else is named before "Same for entire family" replaces it | 2027-01-01 | Patient information | 2 |
 | Windows app | Drop and Delete say what somebody else has changed since one saw it | 2027-01-01 | Insurance plan | 5 |
 | Windows app | What a colleague has changed in the same field is named, with theirs | 2027-01-01 | Insurance plan | 5 |
+| Windows app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
+| Web app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
 <!-- /generated -->
 
 ## Known differences
