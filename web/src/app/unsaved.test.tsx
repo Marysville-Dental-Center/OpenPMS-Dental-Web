@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useLayoutEffect, useState } from "react";
 import { afterEach, expect, test } from "vitest";
 import { AskProvider } from "../ui/Dialog";
 import { SidePanelProvider, useSidePanel, useUnsaved } from "./panel";
@@ -87,4 +88,39 @@ test("what comes over a page begins below its title and the buttons beside it", 
   expect(bottomOfTitle(page)).toBe(44);
   page.replaceChildren();
   expect(bottomOfTitle(page)).toBe(0);
+});
+
+let asSaved: Promise<boolean> | null = null;
+function Settings() {
+  const [isUnsaved, setUnsaved] = useState(true);
+  useUnsaved(isUnsaved);
+  const side = useSidePanel();
+  // As somebody who presses in the very moment in which the page shows the words.
+  useLayoutEffect(() => {
+    if (!isUnsaved) asSaved = side.mayLeave();
+  }, [isUnsaved, side]);
+  return (
+    <button type="button" onClick={() => setUnsaved(false)}>
+      {isUnsaved ? "Save" : "Saved"}
+    </button>
+  );
+}
+
+test("as soon as the page says that it is saved, nobody is asked any more", async () => {
+  const routeTree = createRootRoute({
+    component: () => (
+      <SidePanelProvider>
+        <Settings />
+      </SidePanelProvider>
+    ),
+  });
+  render(
+    <AskProvider>
+      <RouterProvider router={createRouter({ routeTree, history: createMemoryHistory() }) as never} />
+    </AskProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+  await screen.findByRole("button", { name: "Saved" });
+  expect(screen.queryByRole("button", { name: "Stay" })).toBeNull();
+  expect(await asSaved).toBe(true);
 });

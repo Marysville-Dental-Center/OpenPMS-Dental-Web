@@ -2,7 +2,18 @@
 // The one panel at the right side, and what isn't saved yet.
 
 import { useLocation, useRouter } from "@tanstack/react-router";
-import { createContext, Fragment, type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  Fragment,
+  type ReactNode,
+  use,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useAsk } from "../ui/Dialog";
 
 export interface Opening {
@@ -57,7 +68,7 @@ export function useUnsaved(isUnsaved: boolean, { within }: { within?: string } =
   const { note } = useSidePanel();
   const isInPanel = use(InPanel);
   const form = useRef({});
-  useEffect(() => {
+  useLayoutEffect(() => {
     const own = form.current;
     note(own, isUnsaved, { within, isInPanel });
     return () => note(own, false);
