@@ -73,22 +73,25 @@ export interface Edit {
   isFeeTyped: boolean;
   /** Do Not Bill to Ins, as it was clicked; null: it wasn't. */
   noBill: boolean | null;
+  /** Canada: the two lab fees, in dollars, once one of them was changed. */
+  labFees?: readonly number[] | null;
 }
 
 export type SaveBody = Operations["saveProcedure"]["Body"];
 
 /** Null: nothing is changed, and nothing is sent. */
 export function bodyOf(
-  { changes, isFeeTyped, noBill }: Edit,
+  { changes, isFeeTyped, noBill, labFees = null }: Edit,
   estimates: readonly Pick<Schemas["ClaimProc"], "ClaimNum">[],
   isLocked = false,
 ): SaveBody | null {
   const isChanged = Object.keys(changes).length > 0;
-  if (!isChanged && noBill === null && !isLocked) return null;
+  if (!isChanged && noBill === null && labFees === null && !isLocked) return null;
   return {
     ...(isChanged && { Procedure: changes }),
     ...(isFeeTyped && "ProcFee" in changes && { IsFeeTyped: true }),
     ...(noBill !== null && { NoBillIns: noBill }),
+    ...(labFees && { LabFees: [...labFees] }),
     ...(isLocked && { IsLocked: true }),
     ClaimNumsSeen: [...new Set(estimates.flatMap(({ ClaimNum }) => ClaimNum || []))],
   };

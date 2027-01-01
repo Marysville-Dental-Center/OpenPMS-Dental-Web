@@ -26,11 +26,11 @@ import { Failed, Loading } from "../../../ui/States";
 import type { Step } from "../automations/steps";
 import { useAutomations } from "../automations/useAutomations";
 import { completeIsOff } from "../enter/useEntering";
-import { later } from "../Later";
 import { type Lists, useChartLists } from "../lists";
 import { dateAndTime, dayOf, groupCode } from "../rows";
 import { useAskingOnce, useChartSaves } from "../saves";
 import { AddEstimate, LinkAdjustment } from "./Adding";
+import { CanadaPart, type LabFees, labFeesOf } from "./CanadaPart";
 import { closingOf, dayForRights, isOnClaim, type Part, whyNotAnyway } from "./closing";
 import { bodyOf, changesOf, clashesOf, dayToComplete, type Edit, type Values } from "./editing";
 import { amountsOf, noBillOf, rankOf, statusOf } from "./estimates";
@@ -145,6 +145,7 @@ function Editor({
   const [edited, setEdited] = useState<Values>({});
   const [isFeeTyped, setFeeTyped] = useState(false);
   const [noBill, setNoBill] = useState<boolean | null>(null);
+  const [labFees, setLabFees] = useState<LabFees | null>(null);
   const [isAnyway, setAnyway] = useState(false);
   const [faults, setFaults] = useState<Readonly<Record<string, string>>>({});
   const [isFeeAsked, setFeeAsked] = useState(false);
@@ -159,7 +160,7 @@ function Editor({
   const stored = procedure as Values;
   const changes = changesOf(before, edited);
   const values: Values = { ...stored, ...changes };
-  const edit: Edit = { changes, isFeeTyped, noBill };
+  const edit: Edit = { changes, isFeeTyped, noBill, labFees };
   const isUnsaved = bodyOf(edit, from.ClaimProcs) !== null;
   // All of it was taken back: what a colleague has stored since shows, and counts.
   if (begun && !isUnsaved) {
@@ -169,6 +170,7 @@ function Editor({
   }
   useUnsaved(isUnsaved);
   const code = lists.code(values.CodeNum);
+  const isCanada = lists.pref("LanguageAndRegion").endsWith("CA");
   const status = values.ProcStatus;
   const closed = closingOf({
     procedure,
@@ -374,7 +376,6 @@ function Editor({
     );
 
   const props: PartProps = { values, code, lists, closed, onEdit, onFault };
-  const typed = { ...stored, ...changes };
   const box = noBill ?? noBillOf(ClaimProcs);
   return (
     <Panel
@@ -573,10 +574,29 @@ function Editor({
 
         {lists.isOn("ShowFeatureMedicalInsurance") && (
           <Fold title="Medical">
-            <MedicalPart {...props} />
+            <MedicalPart {...props} bodySite={data.BodySite} />
           </Fold>
         )}
-        <RestPart data={data} lists={lists} typed={typed} />
+        {isCanada && (
+          <Fold title="Canada">
+            <CanadaPart
+              {...props}
+              stored={data.LabProcedures}
+              fees={labFees ?? labFeesOf(data.LabProcedures)}
+              onFees={(fees) => {
+                setBegun(from);
+                const [first, second] = labFeesOf(from.LabProcedures);
+                setLabFees(fees[0] === first && fees[1] === second ? null : fees);
+              }}
+            />
+          </Fold>
+        )}
+        <RestPart
+          data={data}
+          lists={lists}
+          onReferral={() => void openPanel("referrals-patient", { PatNum, ProcNum }, { comesBack: true })}
+          onMaterials={() => void openPanel("supplies", { ProcNums: [ProcNum] }, { comesBack: true })}
+        />
       </div>
     </Panel>
   );
@@ -760,12 +780,21 @@ const referredWords: Readonly<Record<Schemas["ReferralToStatus"], string>> = {
   Complete: "Complete",
 };
 
-/** What is only to be read here: where it stands, and what is changed elsewhere. */
-function RestPart({ data, lists, typed }: { data: Data; lists: Lists; typed: Values }) {
-  const { Procedure: procedure, RefAttaches, LabProcedures, Materials, BodySite } = data;
+/** Where it stands, and what has a panel of its own. */
+function RestPart({
+  data,
+  lists,
+  onReferral,
+  onMaterials,
+}: {
+  data: Data;
+  lists: Lists;
+  onReferral: () => void;
+  onMaterials: () => void;
+}) {
+  const { Procedure: procedure, RefAttaches, Materials } = data;
   const [referral] = RefAttaches;
   const who = lists.referral(referral?.ReferralNum);
-  const ordering = lists.provider(typed.ProvOrderOverride)?.Abbr ?? lists.referral(typed.OrderingReferralNum)?.LName;
   const completed = dayOf(procedure.DateComplete);
   const facts: readonly (readonly [string, string])[] = [
     ["Original Date Comp", completed === dayOf(procedure.ProcDate) ? "" : shortDate(completed)],
@@ -786,10 +815,6 @@ function RestPart({ data, lists, typed }: { data: Data; lists: Lists; typed: Val
         : "None",
     ],
     ["Materials Used", Materials.Count > 0 ? [String(Materials.Count), ...Materials.ImplantLots].join(" · ") : ""],
-    ["Ordering Provider", ordering ?? ""],
-    ["Body Site", BodySite ?? ""],
-    ["Type Codes", typed.CanadianTypeCodes ?? ""],
-    ["Lab Fees", LabProcedures.map((one) => showMoney(toCents(one.ProcFee))).join(" · ")],
   ];
   return (
     <Section title="More">
@@ -803,7 +828,10 @@ function RestPart({ data, lists, typed }: { data: Data; lists: Lists; typed: Val
             </div>
           ))}
       </dl>
-      <p className={styles.quiet}>{`To change a referral, materials, lab fees or who ordered it: ${later}`}</p>
+      <span className={styles.marks}>
+        <Button onPress={onReferral}>Referral</Button>
+        {(lists.tracksStock || Materials.Count > 0) && <Button onPress={onMaterials}>Materials</Button>}
+      </span>
     </Section>
   );
 }

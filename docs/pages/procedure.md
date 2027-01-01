@@ -6,13 +6,15 @@ Read from the Windows app at 08423b3832: `OpenPmsDental/Forms/FormProcEdit.cs` w
 `Routed`; the rules in `Procedures` and `ClaimProcs`. Not read, as they are places of their own: `FormClaimProc`, `FormAdjust`, `FormPayment`, `FormReferralsPatient`, `FormMaterialsUsed`.
 
 **Status.** Built in `web/src/modules/chart/procedure`: looking at a procedure and everything that staff change daily, with what goes out on bills and for medical insurance. What is
-changed in windows of its own is shown here and changed in the Windows app until its place is built: an estimate, a referral, materials, lab fees. An adjustment opens beside it.
+changed in windows of its own opens beside it: a referral, an adjustment, a payment, and the materials where the stock is counted. An estimate is shown here and changed in the Windows app until its panel is built.
 
 | File | What |
 |---|---|
 | `ProcedurePanel.tsx` | The panel and its saves |
 | `EntryPanel.tsx` | The same fields for a procedure that isn't entered yet |
 | `FieldParts.tsx` | The fields |
+| `CanadaPart.tsx` | The tab Canada |
+| `FindCode.tsx` | Finds a diagnosis code or a body site in the practice's tables |
 | `closing.ts` | Which fields are closed, and why |
 | `editing.ts` | What is sent; the day on which something is complete |
 | `estimates.ts`, `useAmounts.ts` | The lines of the insurance, and what they would be with what is typed |
@@ -37,8 +39,9 @@ In this order, from what is changed daily to what is seldom needed:
 | Insurance | For each plan its rank, status, copay, deductible, percent, estimate, payment, write-off, notes; **Do Not Bill to Ins** | Tab Financial |
 | Payments, Adjustments | The patient's part, each payment and each adjustment | Tab Financial. The patient's part is new |
 | Billing | E-claim note, billing note, prosthesis, billing types, place of service, site, times, hiding it in the tooth chart | Below, and tab Misc |
-| Medical, closed at first | Medical code, diagnosis codes, modifiers, units, revenue code, drug, emergency. Only with `ShowFeatureMedicalInsurance` | Tab Medical |
-| More | Day of entry, user, first day complete, referral, materials, who ordered it, body site, lab fees: to read | In many places |
+| Medical, closed at first | Medical code, diagnosis codes, with a search in the ICD-10 table, modifiers, units, revenue code, drug with its NDC, emergency, who ordered it; the body site with `ShowFeatureEhr`. Only with `ShowFeatureMedicalInsurance` | Tab Medical |
+| Canada, closed at first | The kinds of work for the claim and the two lab fees. Only in Canada | Tab Canada |
+| More | Day of entry, user, first day complete: to read. **Referral** and **Materials** open beside it | In many places |
 
 **Hidden by the practice:** diagnosis and prognosis (`EasyHideClinical`), billing types (`EasyHideMedicaid`), place and site (`EasyHidePublicHealth`), clinics (`EasyNoClinics`), the amount and
 the tax without `ProcEditShowFee`.

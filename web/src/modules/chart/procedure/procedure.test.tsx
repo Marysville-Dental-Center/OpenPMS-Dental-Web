@@ -6,6 +6,7 @@ import type { Schemas } from "../../../api/types";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { codes, makeChart, PatNum, procedure, today } from "../testing";
 import { closeChart, openChart, TestServer } from "../testServer";
+import { withTypeCode } from "./CanadaPart";
 import { closingOf, whyNotAnyway } from "./closing";
 import { bodyOf, changesOf, dayToComplete } from "./editing";
 import { amountsOf, noBillOf } from "./estimates";
@@ -144,6 +145,73 @@ const asks = (code: string) =>
       ],
     },
   });
+
+describe("what is changed beside the procedure, or seldom", () => {
+  const withLists = (prefs: Record<string, string>, more: object = {}) => {
+    server.lists = { prefs: { AllowSettingProcsComplete: "1", ...prefs }, ...more } as never;
+  };
+  const choose = (label: string, text: string) => {
+    fireEvent.click(field(label));
+    fireEvent.click(screen.getByRole("option", { name: text }));
+  };
+
+  test("referral and materials have panels of their own; materials only where the stock is counted", async () => {
+    await open();
+    expect(within(panel()).queryByRole("button", { name: "Materials" })).toBeNull();
+    press("Referral");
+    await screen.findByRole("complementary", { name: /Referral/ });
+  });
+
+  test("for medical insurance: who ordered it, a code from the table, the body site", async () => {
+    withLists(
+      { ShowFeatureMedicalInsurance: "1", ShowFeatureEhr: "1" },
+      {
+        Referrals: [
+          { ReferralNum: 5, LName: "Sample", FName: "Dora", IsDoctor: true, IsHidden: false },
+          { ReferralNum: 6, LName: "Nobody", FName: "", IsDoctor: false, IsHidden: false },
+        ],
+      },
+    );
+    server.answer("GET /icd10s", { body: { Items: [{ Icd10Code: "K02.9", Description: "Made-up caries" }] } });
+    server.answer("GET /snomeds", { body: { Items: [{ SnomedCode: "123", Description: "Made-up tooth" }] } });
+    await open();
+    press("Find a diagnosis code");
+    type("Search ICD-10 by code or words", "caries");
+    fireEvent.click(await within(panel()).findByRole("button", { name: "K02.9 Made-up caries" }));
+    expect(field("ICD-10 Diagnosis Code 1").value).toBe("K02.9");
+    press("Find the body site");
+    type("Search SNOMED by code or words", "tooth");
+    fireEvent.click(await within(panel()).findByRole("button", { name: "123 Made-up tooth" }));
+    expect(field("SNOMED CT Body Site").value).toBe("Made-up tooth");
+    choose("Ordering Provider Override", "Sample, Dora (referral)");
+    press("Save");
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    expect(saves()[0]?.body).toMatchObject({
+      Procedure: { DiagnosticCode: "K02.9", SnomedBodySite: "123", OrderingReferralNum: 5 },
+    });
+  });
+
+  test("in Canada the kind of work and the two lab fees", async () => {
+    withLists({ LanguageAndRegion: "en-CA" });
+    server.answer(readIt, {
+      body: windowOf({}, { LabProcedures: [{ ProcNum: 21, CodeNum: 9, ProcFee: 40, ProcStatus: "TP" }] }),
+    });
+    await open();
+    expect(field("Lab Fee 1").value).toBe("40.00");
+    type("Lab Fee 2", "12.5");
+    fireEvent.click(field("Appliance lost"));
+    press("Save");
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    expect(saves()[0]?.body).toMatchObject({ LabFees: [40, 12.5], Procedure: { CanadianTypeCodes: "L" } });
+  });
+
+  test("none of the kinds stands alone", () => {
+    expect(withTypeCode("X", "C", true)).toBe("C");
+    expect(withTypeCode("CL", "A", true)).toBe("ACL");
+    expect(withTypeCode("C", "C", false)).toBe("X");
+    expect(withTypeCode("ACL", "X", true)).toBe("X");
+  });
+});
 
 describe("Edit Procedure", () => {
   test("a double click opens it, and only what was changed is saved, with the version that was read", async () => {

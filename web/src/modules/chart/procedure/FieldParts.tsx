@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { RangeField, SurfacesField, surfacesFor, ToothField } from "../../../app/picking/PlaceFields";
 import { useSession } from "../../../app/session";
+import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
@@ -16,6 +17,7 @@ import { dayOf, groupCode } from "../rows";
 import { numberingOf, showSextant, showSurfaces } from "../teeth";
 import type { Part } from "./closing";
 import type { Values } from "./editing";
+import { FindCode } from "./FindCode";
 import styles from "./Procedure.module.css";
 
 export interface PartProps {
@@ -481,9 +483,29 @@ const drugUnits: readonly (readonly [Schemas["EnumProcDrugUnit"], string])[] = [
 const diagnoses = ["DiagnosticCode", "DiagnosticCode2", "DiagnosticCode3", "DiagnosticCode4"] as const;
 const modifiers = ["CodeMod1", "CodeMod2", "CodeMod3", "CodeMod4"] as const;
 
+/** The practice's providers, and the doctors among those who refer. The one that is set stays, also when it is hidden since. */
+function orderingOf(lists: Lists, { ProvOrderOverride, OrderingReferralNum }: Values) {
+  const provider = lists.provider(ProvOrderOverride);
+  const referral = lists.referral(OrderingReferralNum);
+  const withSet = <T,>(all: readonly T[], one: T | undefined) => (one && !all.includes(one) ? [...all, one] : all);
+  return [
+    ...withSet(lists.providers, provider).map((one) => ({
+      value: `p${one.ProvNum}`,
+      text: [one.Abbr, [one.LName, one.FName].filter(Boolean).join(", ")].filter(Boolean).join(" · "),
+    })),
+    ...withSet(lists.doctors, referral).map((one) => ({
+      value: `r${one.ReferralNum}`,
+      text: `${[one.LName, one.FName].filter(Boolean).join(", ")} (referral)`,
+    })),
+  ];
+}
+
 /** For medical insurance. Only where the practice shows it. */
-export function MedicalPart(props: PartProps) {
-  const { values, closed, onEdit, onFault } = props;
+export function MedicalPart({ bodySite, ...props }: PartProps & { bodySite: string | null }) {
+  const { values, code, lists, closed, onEdit, onFault } = props;
+  /** What was chosen here: the answer has the words only of the stored one. */
+  const [site, setSite] = useState<string | null>(null);
+  const firstFree = diagnoses.find((name) => !values[name]);
   const readOnly = closed("medical") !== undefined;
   const text = (
     name: "MedicalCode" | "RevCode" | (typeof diagnoses)[number] | (typeof modifiers)[number],
@@ -508,6 +530,11 @@ export function MedicalPart(props: PartProps) {
         onChange={(is) => onEdit({ Urgency: is ? "Emergency" : "Normal" })}
       />
       {diagnoses.map((name, place) => text(name, `ICD-${icd} Diagnosis Code ${place + 1}`))}
+      {icd === 10 && !readOnly && firstFree && (
+        <FindCode table="ICD-10" onFind={({ code }) => onEdit({ [firstFree]: code })}>
+          Find a diagnosis code
+        </FindCode>
+      )}
       <CheckField
         label="The codes are ICD-10"
         checked={icd === 10}
@@ -544,6 +571,7 @@ export function MedicalPart(props: PartProps) {
         readOnly={readOnly}
         onChange={(DrugUnit) => onEdit({ DrugUnit })}
       />
+      <TextField label="Drug NDC" value={code?.DrugNDC ?? ""} readOnly onChange={() => {}} />
       <NumberField
         label="Drug Quantity"
         value={values.DrugQty ?? 0}
@@ -551,6 +579,52 @@ export function MedicalPart(props: PartProps) {
         onChange={(DrugQty) => onEdit({ DrugQty })}
         onFault={(fault) => onFault("Drug Quantity", fault)}
       />
+      <PickField
+        label="Ordering Provider Override"
+        value={
+          values.ProvOrderOverride
+            ? `p${values.ProvOrderOverride}`
+            : values.OrderingReferralNum
+              ? `r${values.OrderingReferralNum}`
+              : null
+        }
+        none="None"
+        canBeNone
+        choices={orderingOf(lists, values)}
+        readOnly={readOnly}
+        onChange={(next) =>
+          onEdit({
+            ProvOrderOverride: next?.startsWith("p") ? Number(next.slice(1)) : null,
+            OrderingReferralNum: next?.startsWith("r") ? Number(next.slice(1)) : null,
+          })
+        }
+      />
+      {lists.isOn("ShowFeatureEhr") && (
+        <>
+          <TextField
+            label="SNOMED CT Body Site"
+            value={values.SnomedBodySite ? (site ?? bodySite ?? values.SnomedBodySite) : ""}
+            readOnly
+            onChange={() => {}}
+          />
+          {!readOnly && (
+            <FindCode
+              table="SNOMED"
+              onFind={({ code, text }) => {
+                setSite(text);
+                onEdit({ SnomedBodySite: code });
+              }}
+            >
+              Find the body site
+            </FindCode>
+          )}
+          {!readOnly && values.SnomedBodySite && (
+            <Button kind="subtle" onPress={() => onEdit({ SnomedBodySite: "" })}>
+              No body site
+            </Button>
+          )}
+        </>
+      )}
     </Fields>
   );
 }

@@ -136,7 +136,7 @@ export function EntryPanel({
         {lists.isOn("ShowFeatureMedicalInsurance") && (
           <details className={styles.fold}>
             <summary>Medical</summary>
-            <MedicalPart {...props} />
+            <MedicalPart bodySite={null} {...props} />
           </details>
         )}
       </div>

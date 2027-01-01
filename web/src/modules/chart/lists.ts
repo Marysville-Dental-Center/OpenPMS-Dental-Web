@@ -96,6 +96,10 @@ export function readLists(rows: Given) {
     medication: (number: number | null | undefined) => at(medications, number),
     problem: (number: number | null | undefined) => at(problems, number),
     referral: (number: number | null | undefined) => at(referrals, number),
+    /** Those that one can still choose, by name. */
+    doctors: rows.Referrals.filter((one) => one.IsDoctor && !one.IsHidden).toSorted((one, other) =>
+      `${one.LName} ${one.FName}`.localeCompare(`${other.LName} ${other.FName}`, "en-US"),
+    ),
     hardware: (number: number | null | undefined) => at(hardware, number),
     orthoTabs: inOrder(rows.OrthoChartTabs).filter((one) => !one.IsHidden),
     payorType: (code: string) => sops.get(code),
@@ -105,6 +109,10 @@ export function readLists(rows: Given) {
     patFieldLinks: rows.FieldDefLinks,
     pref: (name: string): string => prefOf(rows.Prefs, name),
     isOn: (name: string): boolean => isTrue(prefOf(rows.Prefs, name)),
+    /** The stock of supplies is counted: completed work takes from it. */
+    tracksStock: rows.ForkSettings.some(
+      (one) => one.SettingKey.toLowerCase() === "inventorytrackingenabled" && one.SettingValue === "1",
+    ),
     /** One of the settings that Open PMS has added. */
     setting: (key: string): string | undefined => settings.get(key),
     /** What a user has set for themselves. */
