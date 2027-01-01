@@ -61,3 +61,14 @@
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
+
+/* On a phone the popups stand below them: each warning has the whole width */
+@media (max-width: 30rem) {
+  .alerts:not(.small) {
+    flex-wrap: wrap;
+  }
+
+  .alerts:not(.small) .box {
+    flex-basis: 100%;
+  }
+}
