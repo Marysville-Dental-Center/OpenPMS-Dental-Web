@@ -1,0 +1,532 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Made-up answers for the Account module: getReferenceData and getAccountModule. Everybody and everything in it is invented, the codes too.
+//
+//   912  each kind of entry, payment plans, repeating charges, ortho, hidden splits, communication, two insurance plans, a super family
+//   913  a child whose payment plan stands on the guarantor
+//   914  a discount plan
+//   916  nothing at all
+//   917  5,000 entries, which come in parts
+//   911  archived (Front Desk may not see them), 929 deleted, 930 no answer; the user "No Rights" may not open the module
+const today = new Date();
+/** So many days, months and years from now. */
+const day = (days = 0, months = 0, years = 0) =>
+  new Date(Date.UTC(today.getFullYear() + years, today.getMonth() + months, today.getDate() + days))
+    .toISOString()
+    .slice(0, 10);
+const cents = (amount) => Math.round(amount * 100) / 100;
+const sum = (amounts) => cents(amounts.reduce((all, one) => all + one, 0));
+
+// ---- Lists ----
+
+const argb = (color) => 0xff000000 + color - 0x1_0000_0000;
+const defs = (Category, first, rows) =>
+  rows.map(([ItemName, color = 0, ItemValue = ""], at) => ({
+    DefNum: first + at,
+    Category,
+    ItemOrder: at,
+    ItemName,
+    ItemValue,
+    ItemColor: argb(color),
+    IsHidden: false,
+  }));
+const lists = {
+  Prefs: Object.entries({
+    OrthoEnabled: "1",
+    OrthoBandingCodes: "T2010",
+    PayPlansVersion: "2",
+    SalesTaxProcCode: "T2009",
+    ShowIncomeTransferManager: "1",
+    BillingUseBillingCycleDay: "1",
+  }).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
+  Defs: [
+    ...defs("AccountColors", 1001, [
+      ["Default", 0x000000],
+      ["Adjustment", 0x8b2500],
+      ["Discount", 0x8b2500],
+      ["Payment", 0x006400],
+      ["Claim", 0x1f3fbf],
+      ["Statement", 0x7a5c00],
+      ["Payment Plan", 0x6a2c91],
+      ["Insurance Payment", 0x00688b],
+      ["Received Claim", 0x5f6b7a],
+    ]),
+    ...defs("PaymentTypes", 1021, [["Check"], ["Cash"], ["Card"]]),
+    ...defs("AdjTypes", 1031, [["Made-up Discount"], ["Made-up Late Fee"]]),
+    ...defs("PaySplitUnearnedType", 1041, [["Prepayment"], ["Plan Prepayment", 0, "X"]]),
+    ...defs("CommLogTypes", 1051, [
+      ["Financial", 0x8b2500, "FIN"],
+      ["Text", 0x1f3fbf, "TEXT"],
+      ["Misc", 0x000000, "MISC"],
+    ]),
+    ...defs("PayPlanCategories", 1061, [["Ortho"]]),
+    ...defs("AccountQuickCharge", 1071, [["Toothbrush", 0, "T2006"]]),
+  ],
+  DisplayFields: [{ InternalName: "Billing Type" }, { InternalName: "PatFields" }].map((row, ItemOrder) => ({
+    Description: "",
+    DescriptionOverride: "",
+    ColumnWidth: 0,
+    ...row,
+    ItemOrder,
+    Category: "AccountPatientInformation",
+  })),
+  Carriers: [
+    { CarrierNum: 1001, CarrierName: "Example Dental" },
+    { CarrierNum: 1002, CarrierName: "Sample Mutual" },
+  ],
+  ProcedureCodes: [
+    ["T2001", "Made-up filling", "MuFil", "Surf"],
+    ["T2002", "Made-up crown", "MuCr", "Tooth"],
+    ["T2003", "Made-up cleaning", "MuCl", "Mouth"],
+    ["T2004", "Made-up gum care", "MuGc", "Quad"],
+    ["T2005", "Made-up partial", "MuPa", "ToothRange"],
+    ["T2006", "Made-up toothbrush", "MuTb", "Mouth"],
+    ["T2007", "Made-up monthly care", "MuMc", "Mouth"],
+  ].map(([ProcCode, Descript, AbbrDesc, TreatArea], at) => ({
+    CodeNum: 1001 + at,
+    ProcCode,
+    Descript,
+    AbbrDesc,
+    TreatArea,
+    LaymanTerm: "",
+  })),
+  ToolButItems: [{ ToolButItemNum: 1001, ProgramNum: 1, ToolBar: "AccountModule", ButtonText: "Made-Up Viewer" }],
+};
+/** Lists that no page here needs yet are empty. */
+const listsNow = (query) => ({
+  Items: (query.get("Lists") ?? "").split(",").map((Name) => ({ Name, Version: "1", Rows: lists[Name] ?? [] })),
+  ServerDateTime: new Date().toISOString(),
+});
+
+// ---- Entries ----
+
+const entry = (Date, PatNum, Type, more) => ({ Type, PatNum, Date, ProvNum: 91, ...more });
+const nothing = { PatPaid: 0, Adjustments: 0, InsPaid: 0, WriteOff: 0, InsEst: 0, IsCapitation: false };
+const procedure = (Date, PatNum, ProcNum, CodeNum, Charge, more = {}, Breakdown = {}) =>
+  entry(Date, PatNum, "Procedure", {
+    Charge,
+    Procedure: { ProcNum, CodeNum, ...more, Breakdown: { ...nothing, PatPortion: Charge, ...Breakdown } },
+  });
+const claim = (Date, PatNum, ClaimNum, ProcNums, more) =>
+  entry(Date, PatNum, "Claim", {
+    ProcNums,
+    Claim: { ClaimNum, ClaimType: "P", ClaimStatus: "S", CarrierNum: 1001, ...more },
+  });
+/** One check for two people. */
+const check = (PatNum, Credit, ProcNums) =>
+  entry(day(-8, -4), PatNum, "Payment", {
+    Credit,
+    ProcNums,
+    Payment: { PayNum: 2201, PatNum: 912, PayAmt: 130, PayType: 1021, CheckNum: "77", PayNote: "Brought in by hand" },
+  });
+
+/** In the order of the API. */
+const ofSamples = [
+  procedure(
+    day(0, -5),
+    912,
+    2001,
+    1004,
+    240,
+    { Surf: "UL", IsSigned: true },
+    { InsPaid: 120, WriteOff: 40, PatPaid: 80 },
+  ),
+  procedure(day(0, -5), 912, 2002, 1003, 95, {}, { InsPaid: 95, PatPortion: 0 }),
+  claim(day(0, -5), 912, 2101, [2001, 2002], {
+    ClaimStatus: "R",
+    DateReceived: day(-10, -4),
+    ClaimFee: 335,
+    InsPayEst: 215,
+    InsPayAmt: 215,
+    WriteOff: 40,
+  }),
+  entry(day(-10, -4), 912, "InsPayment", {
+    Credit: 255,
+    ProcNums: [2001, 2002],
+    InsPayment: { ClaimNum: 2101, ProcDate: day(0, -5), InsPayAmt: 215, WriteOff: 40, IsNotFinalized: true },
+  }),
+  check(912, 80, [2001]),
+  check(913, 50, [2003]),
+  procedure(
+    day(0, -3),
+    913,
+    2003,
+    1001,
+    180,
+    { ToothNum: "19", Surf: "MOD" },
+    { PatPaid: 50, InsEst: 100, PatPortion: 30 },
+  ),
+  claim(day(0, -3), 913, 2102, [2003], { ClaimFee: 180, InsPayEst: 100, PatPortion: 80 }),
+  procedure(
+    day(0, -2),
+    912,
+    2004,
+    1002,
+    1240,
+    { ToothNum: "3", BillingNote: "Shade to be checked" },
+    { Adjustments: -40, InsEst: 600, PatPortion: 600 },
+  ),
+  procedure(day(0, -2), 912, 2005, 1005, 900, { ToothRange: "2,3,4,5,9", IsUnsent: true }),
+  entry(day(0, -2), 912, "Adjustment", {
+    Credit: 40,
+    ProcNums: [2004],
+    Adjustment: { AdjNum: 2301, AdjType: 1031, AdjNote: "Made up for waiting" },
+  }),
+  claim(day(0, -2), 912, 2103, [2004], {
+    ClaimFee: 1240,
+    InsPayEst: 600,
+    InsPayAmt: 150,
+    PatPortion: 600,
+    Delivery: { DeliveryNum: 1, State: "Confirmed", ConfirmationNumber: "MADEUP-31" },
+  }),
+  claim(day(0, -2), 912, 2104, [2004], { ClaimType: "S", ClaimStatus: "H", CarrierNum: 1002, ClaimFee: 1240 }),
+  entry(day(-12, -1), 912, "InsPayment", {
+    Credit: 150,
+    ProcNums: [2004],
+    InsPayment: { ClaimNum: 2103, ProcDate: day(0, -2), InsPayAmt: 150 },
+  }),
+  entry(day(-12, -1), 912, "Statement", { Statement: { StatementNum: 2401, Mode_: "Mail", IsSent: true } }),
+  entry(day(-20), 912, "Adjustment", { Charge: 15, Adjustment: { AdjNum: 2302, AdjType: 1032, PatPaid: 5 } }),
+  entry(day(-20), 912, "Payment", {
+    Credit: 25,
+    Payment: { PayNum: 2202, PatNum: 912, PayAmt: 25, PayType: 1023, UnearnedType: 1041 },
+  }),
+  entry(day(-15), 912, "PayPlanCharge", {
+    Charge: 100,
+    ProcNums: [2005],
+    PayPlan: { PayPlanNum: 2501, PayPlanChargeNum: 2512, PatNum: 913, Note: "Down Payment" },
+  }),
+  entry(day(-15), 912, "PayPlanCredit", {
+    Credit: 400,
+    ProcNums: [2005],
+    PayPlan: { PayPlanNum: 2501, PayPlanChargeNum: 2511, PatNum: 913 },
+  }),
+  procedure(day(-3), 914, 2006, 1003, 95),
+  entry(day(-3), 912, "Payment", {
+    Credit: 0,
+    Payment: { PayNum: 2203, PatNum: 912, PayAmt: 0, PayNote: "Moved to the plan" },
+  }),
+  procedure(day(), 912, 2007, 1006, 7.5, { IsInProcess: true }),
+  entry(day(), 912, "Statement", { Statement: { StatementNum: 2402, IsInvoice: true, Mode_: "InPerson" } }),
+].sort((one, other) => one.Date.localeCompare(other.Date));
+
+/** Two a day, for years. */
+const many = Array.from({ length: 5000 }, (_, index) => {
+  const back = Math.floor((4999 - index) / 2);
+  return index % 5 === 4
+    ? entry(day(-back), 917, "Payment", {
+        Credit: 380,
+        Payment: {
+          PayNum: 100_000 + index,
+          PatNum: 917,
+          PayAmt: 380,
+          PayType: 1022,
+          PayNote: index % 3 ? "" : "Thanks",
+        },
+      })
+    : procedure(day(-back), 917, 200_000 + index, 1001 + (index % 4), 95, { ToothNum: String((index % 32) + 1) });
+});
+
+// ---- What stands beside them ----
+
+const payPlan = (PayPlanNum, more) => ({
+  Type: "Patient",
+  PayPlanNum,
+  PatNum: 912,
+  Guarantor: 912,
+  Date: day(-15),
+  IsClosed: false,
+  Principal: 400,
+  TotalCost: 420,
+  Paid: 0,
+  PrincipalPaid: 0,
+  Balance: 420,
+  Due: 100,
+  ...more,
+});
+const closed = { IsClosed: true, Due: 0 };
+const payPlans = [
+  payPlan(2501, { Type: "Dynamic", PatNum: 913, PlanCategory: 1061 }),
+  payPlan(2502, { ...closed, Date: day(0, -11), Paid: 420, PrincipalPaid: 400, Balance: 0 }),
+  payPlan(2503, { ...closed, Date: day(0, -9), Paid: 415, PrincipalPaid: 395, Balance: 5, IsOvercharged: true }),
+  { Type: "Installment", InstallmentPlanNum: 2504, PatNum: 913, Date: day(-40), IsClosed: false, Due: 45 },
+];
+const comm = (Type, Number, PatNum, DateTime, more) => ({ Type, Number, PatNum, DateTime, ...more });
+const communication = [
+  comm("Commlog", 2601, 912, `${day(0, -5)}T09:05:00-07:00`, {
+    CommType: 1051,
+    Mode_: "Phone",
+    Note: "Asked about the balance.\nWill pay by check.",
+  }),
+  comm("Commlog", 2602, 912, `${day(0, -3)}T18:00:00-07:00`, {
+    CommType: 1052,
+    CommSource: "ApptReminder",
+    Mode_: "Text",
+    Note: "Reminder sent: see you soon\nReply C to confirm",
+  }),
+  comm("Email", 2603, 912, `${day(0, -2)}T14:20:00-07:00`, { Note: "Your statement", IsUnsent: true }),
+  comm("Commlog", 2604, 913, `${day(0, -1)}T00:00:00-07:00`, { CommType: 1053, Mode_: "InPerson", Note: "Was brave" }),
+  comm("Sheet", 2605, 912, `${day(-20)}T10:15:00-07:00`, { Note: "Made-up financial agreement" }),
+];
+
+const planOf = (number, CarrierNum, more) => ({
+  PatPlan: {
+    PatPlanNum: number,
+    PatNum: 912,
+    Ordinal: number - 1000,
+    InsSubNum: number,
+    OrthoAutoFeeBilledOverride: -1,
+    ...more,
+  },
+  InsSub: { InsSubNum: number, PlanNum: number, Subscriber: 912, SubscriberID: `MADEUP${number}` },
+  InsPlan: {
+    PlanNum: number,
+    CarrierNum,
+    OrthoType: number === 1001 ? "InitialPlusPeriodic" : "InitialClaimOnly",
+    OrthoAutoProcFreq: "Monthly",
+    OrthoAutoFeeBilled: 110,
+  },
+  Carrier: lists.Carriers.find((one) => one.CarrierNum === CarrierNum),
+});
+const benefits = (PatPlanNum, more) => ({
+  PatPlanNum,
+  FamilyAnnualMax: null,
+  FamilyDeductible: null,
+  Deductible: null,
+  DeductibleRemaining: null,
+  PendingInsEst: 0,
+  InsUsed: 0,
+  ...more,
+});
+const split = (SplitNum, more) => ({
+  SplitNum,
+  PayNum: SplitNum,
+  PatNum: 912,
+  UnearnedType: 1042,
+  ProvNum: 91,
+  CodeNum: null,
+  PayPlanNum: null,
+  ...more,
+});
+const own = {
+  912: {
+    PatientNote: {
+      FamFinancial: "Pays by check on the first of the month.\nAsked for statements by mail.\nPlan for Ben begun.",
+    },
+    ProblemProcs: [
+      {
+        ClaimNum: 2104,
+        ProcNum: 2008,
+        ProcDate: day(0, -2),
+        CodeNum: 1001,
+        ToothNum: "14",
+        Surf: "MO",
+        ProcStatus: "TP",
+      },
+    ],
+    RepeatCharges: [
+      {
+        RepeatChargeNum: 2701,
+        ProcCode: "T2007",
+        ChargeAmt: 29,
+        DateStart: day(0, -2),
+        DateStop: null,
+        IsEnabled: true,
+      },
+      {
+        RepeatChargeNum: 2702,
+        ProcCode: "T2006",
+        ChargeAmt: 1007.5,
+        DateStart: day(0, -6),
+        DateStop: day(0, -1),
+        IsEnabled: false,
+        Note: "Ended by the patient",
+        Npi: "0000000000",
+      },
+    ],
+    Insurance: [{ PatNum: 912, Items: [planOf(1001, 1001, { OrthoAutoNextClaimDate: day(12) }), planOf(1002, 1002)] }],
+    BenefitsLeft: [
+      benefits(1001, {
+        FamilyDeductible: 150,
+        AnnualMax: 1500,
+        Deductible: 50,
+        DeductibleRemaining: 0,
+        Remaining: 535,
+        PendingInsEst: 600,
+        InsUsed: 365,
+      }),
+      benefits(1002, { AnnualMax: 1000, Remaining: 1000 }),
+    ],
+    HiddenSplits: [
+      split(2801, { DatePay: day(0, -4), SplitAmt: 60, CodeNum: 1002, PayType: 1023 }),
+      split(2802, { DatePay: day(0, -1), SplitAmt: -20, PayType: 1022 }),
+    ],
+    Ortho: {
+      DateFirstProc: day(-3, -2, -1),
+      MonthsTotal: 24,
+      MonthsInTreatment: 15,
+      LastClaims: [{ PatPlanNum: 1001, DateLastClaim: day(-18) }],
+      OrthoCases: [
+        {
+          OrthoCaseNum: 2901,
+          IsActive: true,
+          IsTransfer: false,
+          Procedures: [
+            { ProcNum: 2011, ProcLinkType: "Banding", ProcDate: day(-3, -2, -1), ProcStatus: "C", AptNum: null },
+          ],
+        },
+        { OrthoCaseNum: 2902, IsActive: false, IsTransfer: true, BandingDate: day(0, 0, -6), Procedures: [] },
+      ],
+    },
+    PatFields: [
+      { PatFieldNum: 1, FieldName: "Newsletter", FieldValue: "1" },
+      { PatFieldNum: 2, FieldName: "Shoe Deposit", FieldValue: "12.5" },
+    ],
+  },
+  914: {
+    DiscountPlanSub: { DiscountSubNum: 1, DiscountPlanNum: 1, PatNum: 914 },
+    DiscountPlan: { DiscountPlanNum: 1, Description: "Invented Savings", AnnualMax: 1500 },
+    DiscountPlanUsed: 95,
+  },
+};
+
+// ---- The answer ----
+
+const most = 1000;
+/** The newest entries before a day, by whole days, and the day before which there are more. */
+function pageOf(all, before) {
+  const older = before ? all.filter((one) => one.Date < before) : all;
+  const from = older[Math.max(0, older.length - most)]?.Date;
+  const Entries = older.filter((one) => one.Date >= from);
+  return { Entries, EntriesNext: Entries.length < older.length ? from : null };
+}
+
+/** As the caller may see it: with the parts that were asked for, and how a claim was sent only with the permission. */
+function seen({ Procedure, Claim, ...rest }, parts, has) {
+  const { Breakdown, IsSigned, ...facts } = Procedure ?? {};
+  const { Delivery, ...known } = Claim ?? {};
+  return {
+    ...rest,
+    ...(Procedure && {
+      Procedure: {
+        ...facts,
+        ...(parts.has("Breakdown") && { Breakdown }),
+        ...(parts.has("Signatures") && IsSigned && { IsSigned }),
+      },
+    }),
+    ...(Claim && { Claim: { ...known, ...(Delivery && has.includes("ClaimView") && { Delivery }) } }),
+  };
+}
+
+function answerOf(PatNum, query, patients, has, refuse) {
+  const needs = (permission, code = "permission_denied") => {
+    if (!has.includes(permission)) throw refuse(403, code, "Not authorized", { Permissions: [permission] });
+  };
+  needs("AccountModule");
+  if (PatNum === 930) throw refuse(503, "api_unreachable", "No answer");
+  const shown = patients.find((one) => one.PatNum === PatNum);
+  if (!shown || PatNum === 929) throw refuse(404, "not_found", "No such patient");
+  if (shown.PatStatus === "Archived") needs("ArchivedPatientSelect", "patient_archived");
+
+  const IsFamily = query.get("IsFamily") === "true";
+  const parts = new Set((query.get("Parts") ?? "").split(","));
+  const isGuarantor = (one) => Number(one.PatNum === shown.Guarantor);
+  const Members = patients
+    .filter((one) => one.Guarantor === shown.Guarantor)
+    .sort((one, other) => isGuarantor(other) - isGuarantor(one));
+  const isMember = (number) => Members.some((one) => one.PatNum === number);
+  const ofFamily = [...ofSamples, ...(isMember(917) ? many : [])].filter((one) => isMember(one.PatNum));
+  const amountOf = (one) => (one.Charge ?? 0) - (one.Credit ?? 0);
+  const owed = (number) => sum(ofFamily.filter((one) => one.PatNum === number).map(amountOf));
+
+  let Balance = 0;
+  const all = ofFamily
+    .filter((one) => IsFamily || one.PatNum === PatNum)
+    .map((one) => {
+      Balance = cents(Balance + amountOf(one));
+      return { ...seen(one, parts, has), Balance };
+    });
+  const [from, to] = [query.get("DateFrom"), query.get("DateTo")];
+  const page = pageOf(
+    all.filter((one) => (!from || one.Date >= from) && (!to || one.Date <= to)),
+    query.get("EntriesBefore"),
+  );
+  const Covers = { PatNums: Members.map((one) => one.PatNum) };
+  if (query.has("EntriesBefore")) return { PatNum, IsFamily, ...page, ETags: [], Covers };
+
+  const isSample = isMember(912);
+  const InsEst = isSample ? 700 : 0;
+  const BalTotal = sum(Members.map((one) => owed(one.PatNum)));
+  const Bal0To30 = isSample ? 102.5 : BalTotal;
+  const estimate = (ClaimProcNum, CodeNum, DateService, InsPayEst) => ({
+    ClaimProcNum,
+    CodeNum,
+    DateService,
+    InsPayEst,
+    WriteOff: 0,
+  });
+  return {
+    PatNum,
+    IsFamily,
+    Family: { Guarantor: shown.Guarantor, SuperFamily: shown.SuperFamily ?? null, Members },
+    MemberFacts: Members.map((one) => ({
+      PatNum: one.PatNum,
+      AgeYears: one.Age ?? null,
+      AgeMonths: 0,
+      IsMerged: one.PatNum === 915,
+    })),
+    OtherPatients: [],
+    PatientNote: { FamFinancial: "" },
+    Aging: {
+      PatNum,
+      Guarantor: shown.Guarantor,
+      DateAsOf: day(),
+      Bal0To30,
+      Bal31To60: 0,
+      Bal61To90: cents(BalTotal - Bal0To30),
+      BalOver90: 0,
+      BalTotal,
+      InsEst,
+      InsWriteOffEst: 0,
+      EstBal: cents(BalTotal - InsEst),
+      PatEstBal: cents(owed(PatNum) - ({ 912: 600, 913: 100 }[PatNum] ?? 0)),
+      Unearned: isSample ? 25 : 0,
+    },
+    InsEstimates: isSample
+      ? [estimate(1, 1001, day(0, -3), 100), estimate(2, 1002, day(0, -2), 600), estimate(3, 1003, day(0, -5), 0)]
+      : [],
+    Unearned: isSample ? [{ PatNum: 912, UnearnedType: 1041, SplitAmt: 25 }] : [],
+    Balances: Members.map((one) => ({ PatNum: one.PatNum, Balance: owed(one.PatNum) })),
+    BalanceForward: from ? sum(all.filter((one) => one.Date < from).map(amountOf)) : null,
+    ...page,
+    ProblemProcs: [],
+    PayPlans: isSample ? payPlans.filter((one) => IsFamily || one.PatNum === PatNum || one.Guarantor === PatNum) : [],
+    RepeatCharges: [],
+    CommLog: isSample ? communication : [],
+    CommLogNext: null,
+    IsCommLogCut: false,
+    Insurance: [],
+    BenefitsLeft: [],
+    HiddenSplits: [],
+    Ortho: { DateFirstProc: null, MonthsTotal: 24, MonthsInTreatment: null, LastClaims: [], OrthoCases: [] },
+    PatFields: [],
+    ...(parts.has("SuperFamily") && {
+      SuperFamilyMembers: patients
+        .filter((one) => one.SuperFamily && one.SuperFamily === shown.SuperFamily)
+        .map((one) => ({ ...one, HasSuperBilling: true, IsMerged: one.PatNum === 915 })),
+    }),
+    ...own[PatNum],
+    ETags: [],
+    Covers,
+  };
+}
+
+/** What is asked, as `METHOD address`, and what answers it. `refuse` makes what is thrown for a refusal. */
+export function accountAnswers(patients, refuse) {
+  return [
+    [/^GET \/api\/v1\/referencedata$/, (_, query) => listsNow(query)],
+    [
+      /^GET \/api\/v1\/accountmodules\/(\d+)$/,
+      ({ user }, query, number) => answerOf(Number(number), query, patients, user.has, refuse),
+    ],
+  ];
+}

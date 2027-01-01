@@ -1,0 +1,178 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Only what each section needs to be read. How they stand on the page comes with the new layout. */
+.page {
+  /* What is only read out is placed absolutely: it must stay in here and not make the window scroll. */
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+}
+
+.head,
+.partHead,
+.actions,
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.filter {
+  align-items: end;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.partHead {
+  justify-content: space-between;
+}
+
+/* A list in here gets the height of its rows, and room for a word when it has none. */
+.whole {
+  display: flex;
+}
+
+.whole:not(:has([data-row])) {
+  min-height: calc(3 * var(--row));
+}
+
+/* It never scrolls up or down by itself, so the wheel over it must move the page. */
+.whole [role="grid"] {
+  overscroll-behavior-y: auto;
+}
+
+.tall,
+.fill {
+  display: flex;
+  min-width: 0;
+}
+
+.tall {
+  height: clamp(14rem, 60vh, 48rem);
+}
+
+.fill {
+  flex: 1;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.balances {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.balances dt {
+  color: var(--text-secondary);
+}
+
+.balances dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Blank for a family: the line stays as high as the others. */
+.balances dd:empty::before {
+  content: "\00a0";
+}
+
+.main dd {
+  font-size: 2em;
+}
+
+.strong {
+  color: var(--danger);
+  font-weight: var(--bold);
+}
+
+.small {
+  border-collapse: collapse;
+}
+
+.small caption {
+  font-weight: var(--bold);
+  text-align: start;
+}
+
+.small + .small {
+  margin-top: var(--space-2);
+}
+
+.small th,
+.small td {
+  padding: 0 var(--space-2) 0 0;
+  text-align: end;
+}
+
+.small th {
+  font-weight: normal;
+}
+
+.small th:first-child {
+  text-align: start;
+}
+
+.total > * {
+  border-top: 1px solid var(--text);
+}
+
+.problems {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.urgent textarea {
+  color: var(--danger);
+}
+
+.attention {
+  color: var(--danger);
+  font-weight: var(--bold);
+}
+
+.openable {
+  display: inline-flex;
+  align-items: center;
+  margin-block: -4px;
+}
+
+.below {
+  padding-inline-start: var(--space-4);
+}
+
+/* As wide as its cell and as high as a row, so that a finger finds it. */
+.person {
+  display: block;
+  margin-block: calc((1lh - var(--row)) / 2);
+  padding-block: calc((var(--row) - 1lh) / 2);
+  overflow: hidden;
+  color: inherit;
+  text-decoration-color: var(--stroke-strong);
+  text-overflow: ellipsis;
+  text-underline-offset: 2px;
+}
+
+.person:hover {
+  text-decoration-color: currentcolor;
+}
+
+.other {
+  display: block;
+  padding-left: var(--space-3);
+  color: var(--text);
+  font-weight: normal;
+}
