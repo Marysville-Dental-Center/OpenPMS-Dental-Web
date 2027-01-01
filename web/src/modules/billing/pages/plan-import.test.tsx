@@ -142,3 +142,18 @@ test("a new patient without an answer is asked about, made once, and the rest go
   expect(keys).toEqual([keys[0], keys[0]]);
   expect(of(written)).toHaveLength(4);
 });
+
+test("who has died by the file gets the beginning of that day by the practice's clocks, known or new", async () => {
+  const { of } = open("/insurance/plan-import", { has });
+  const begin = "INS*Y*18*021**A***FT";
+  const died = (file: string, id: string, day: string) =>
+    file.replace(`${begin}~\nREF*0F*${id}~`, `${begin}***D8*${day}~\nREF*0F*${id}~`);
+  await give(died(died(memberFile, "TEST0440", "20261103"), "TEST0821", "20260704"));
+  await list();
+  press("Import 5 members");
+  await answer("Import");
+  await screen.findByRole("heading", { name: "Done" });
+  expect(of("PUT /patients/440")[0]?.body).toMatchObject({ DateTimeDeceased: "2026-11-03T00:00:00-08:00" });
+  // In summer time.
+  expect(of("POST /patients")[0]?.body).toMatchObject({ DateTimeDeceased: "2026-07-04T00:00:00-07:00" });
+});

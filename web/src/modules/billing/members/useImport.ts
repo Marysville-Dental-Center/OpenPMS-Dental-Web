@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Writes the members of an enrollment file one after the other: the patient, the employer, and the coverage.
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, ask } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
+import { useTimeAt } from "../../../app/clock";
 import { isInDoubt, type Saved, useSave } from "../../../app/saving";
 import { wordsFor } from "../parts";
 import type { Member } from "./file";
@@ -57,6 +59,12 @@ export interface Result {
   isStopped: boolean;
 }
 
+/** The file has the day alone, and the API wants a moment, with the offset of the practice's clocks: the beginning of that day. */
+const withMoment = <Given extends { DateTimeDeceased?: string | null }>(
+  given: Given,
+  timeAt: ReturnType<typeof useTimeAt>,
+): Given => (given.DateTimeDeceased ? { ...given, DateTimeDeceased: timeAt(given.DateTimeDeceased, 0) } : given);
+
 /** What was answered; a refusal, or no answer at all, ends this member. */
 function answered<N extends keyof Operations>(saved: Saved<N>): { data: Operations[N]["Answer"] } {
   if (!saved.ok) throw saved.error;
@@ -66,6 +74,7 @@ function answered<N extends keyof Operations>(saved: Saved<N>): { data: Operatio
 export function useImport() {
   const [progress, setProgress] = useState<{ done: number; of: number } | null>(null);
   const isRunning = useRef(false);
+  const timeAt = useTimeAt();
   const isHere = useRef(true);
   // Without an answer the page is held under a question, and the very same goes again: nobody is made twice.
   const { save: createPatient } = useSave("createPatient", { record: "the new patient" });
@@ -113,7 +122,7 @@ export function useImport() {
           if (who.is === "several" || (who.is === "nobody" && !createsPatients)) return null;
           const email = member.person.Email ?? "";
           if (who.is === "nobody") {
-            const { data } = answered(await createPatient({ Body: rules.newPatient(member) }));
+            const { data } = answered(await createPatient({ Body: withMoment(rules.newPatient(member), timeAt) }));
             const PatNum = data.PatNum ?? 0;
             add("created");
             if (email && !data.Email) add("emailsLeftOut");
@@ -130,7 +139,12 @@ export function useImport() {
               await updatePatient(
                 {
                   Path: { PatNum },
-                  Body: { ...changes, SameForFamily: [], Source: "Ins834", WhenEmailTaken: "LeaveOut" },
+                  Body: {
+                    ...withMoment(changes, timeAt),
+                    SameForFamily: [],
+                    Source: "Ins834",
+                    WhenEmailTaken: "LeaveOut",
+                  },
                 },
                 { etag: before.etag },
               ),
@@ -201,7 +215,7 @@ export function useImport() {
         if (isHere.current) setProgress(null);
       }
     },
-    [createPatient, updatePatient, replaceRaces, createEmployer, importMember],
+    [createPatient, updatePatient, replaceRaces, createEmployer, importMember, timeAt],
   );
   return { run, progress };
 }
