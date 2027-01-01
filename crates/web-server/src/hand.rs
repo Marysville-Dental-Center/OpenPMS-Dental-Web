@@ -80,15 +80,73 @@ struct Kind {
     needs: &'static [Need],
     /// What a save may have only when `Body` says it: it isn't the patient's.
     not_theirs: &'static [&'static [&'static str]],
+    /// Of some saves only these members are a patient's, and with any other one the save is refused.
+    only: Option<Only>,
+    /// Handed over by itself: no other save beside it, and nothing to read. The page has read it all before.
+    alone: bool,
+}
+
+/// What a value may hold.
+#[derive(Clone, Copy)]
+enum Only {
+    /// A text, a number, yes, no or nothing.
+    Plain,
+    /// Whatever the API takes there.
+    Any,
+    Members(&'static [(&'static str, Only)]),
+    Each(&'static Only),
+    Either(&'static [Only]),
+}
+
+impl Only {
+    fn fits(self, value: &Value) -> bool {
+        match (self, value) {
+            (Self::Any, _) => true,
+            (Self::Plain, value) => !value.is_object() && !value.is_array(),
+            (Self::Members(these), Value::Object(sent)) => Self::all(these, sent),
+            (Self::Either(these), value) => these.iter().any(|one| one.fits(value)),
+            (Self::Each(one), Value::Array(sent)) => sent.iter().all(|value| one.fits(value)),
+            _ => false,
+        }
+    }
+
+    fn all(these: &[(&str, Self)], sent: &Map<String, Value>) -> bool {
+        sent.iter().all(|(name, value)| these.iter().any(|(one, only)| one == name && only.fits(value)))
+    }
+}
+
+/// A field of an eForm: its answer, or what a hand draws in its box.
+const EFORM_FIELD: Only = Only::Either(&[
+    Only::Members(&[("EFormFieldNum", Only::Plain), ("ValueString", Only::Plain)]),
+    Only::Members(&[("EFormFieldNum", Only::Plain), ("Signature", STROKES)]),
+]);
+const STROKES: Only = Only::Members(&[("Strokes", Only::Any), ("BoxWidth", Only::Plain), ("BoxHeight", Only::Plain)]);
+
+fn is_number(value: &Value) -> bool {
+    value.as_u64().is_some_and(|number| number > 0)
 }
 
 /// No other save is handed over. A new one comes here with what it takes to hold it to one record.
 const SAVES: &[Kind] = &[
-    Kind { operation: "signTreatPlan", needs: &[], not_theirs: &[&["Practice"], &["Signer"]] },
+    Kind { operation: "signTreatPlan", needs: &[], not_theirs: &[&["Practice"], &["Signer"]], only: None, alone: false },
     Kind {
         operation: "saveSheet",
-        needs: &[("SheetNum", |number| number.as_u64().is_some_and(|number| number > 0)), ("InKiosk", |is| *is == Value::Bool(true))],
+        needs: &[("SheetNum", is_number), ("InKiosk", |is| *is == Value::Bool(true))],
         not_theirs: &[&["Sheet", "PatNum"], &["Sheet", "DocNum"], &["Sheet", "IsDeleted"]],
+        only: None,
+        alone: false,
+    },
+    Kind {
+        operation: "saveEForm",
+        needs: &[("EFormNum", is_number)],
+        not_theirs: &[],
+        only: Some(Only::Members(&[
+            ("EFormNum", Only::Plain),
+            ("EForm", Only::Members(&[("DateTimeSubmitted", Only::Plain)])),
+            ("Fields", Only::Each(&EFORM_FIELD)),
+            ("IsMedicationNone", Only::Plain),
+        ])),
+        alone: true,
     },
 ];
 
@@ -114,7 +172,9 @@ impl Held {
 
     /// Whether this is the save that was handed over.
     fn is(&self, sent: &Map<String, Value>) -> bool {
-        has(sent, &self.body) && self.kind.not_theirs.iter().all(|path| at(sent, path).is_none() || at(&self.body, path).is_some())
+        has(sent, &self.body)
+            && self.kind.not_theirs.iter().all(|path| at(sent, path).is_none() || at(&self.body, path).is_some())
+            && self.kind.only.is_none_or(|only| matches!(only, Only::Members(these) if Only::all(these, sent)))
     }
 }
 
@@ -216,6 +276,8 @@ impl Hand {
         let saves = wanted.saves.into_iter().map(|one| Held::read(one, operations)).collect::<Option<Vec<_>>>()?;
         let is_read = |one: &String| operations.find(&Method::GET, path(one)).is_some_and(|operation| READS.contains(&operation.name));
         let fits = (1..=MOST_SAVES).contains(&saves.len()) && wanted.reads.len() <= MOST_READS && wanted.reads.iter().all(is_read);
+        let by_itself = saves.len() == 1 && wanted.reads.is_empty();
+        let fits = fits && (by_itself || !saves.iter().any(|save| save.kind.alone));
         fits.then(|| Self { saves, reads: wanted.reads, is: tokio::sync::Mutex::default(), rest: watch::Sender::new(rest) })
     }
 

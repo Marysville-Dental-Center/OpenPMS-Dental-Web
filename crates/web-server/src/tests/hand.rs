@@ -385,6 +385,69 @@ async fn of_two_forms_the_body_says_which() {
     assert_eq!(code(save(r#"{"SheetNum":72,"InKiosk":true}"#).await).await, is(403, "in_hand"), "one of them, and once");
 }
 
+const EFORM: &str = r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save","Body":{"EFormNum":81}}]}"#;
+
+#[tokio::test]
+async fn an_eform_takes_a_patients_answers_and_nothing_else() {
+    let trial = signed_in().await;
+    for body in [
+        r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save"}]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save","Body":{"EFormNum":null}}]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save","Body":{"EFormNum":81}}],"Reads":["/eforms/81/Whole"]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save","Body":{"EFormNum":81}}],"Reads":["/documents/1/File?Size=2"]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save","Body":{"EFormNum":81}},{"Method":"POST","Address":"/eforms/Save","Body":{"EFormNum":82}}]}"#,
+        r#"{"Saves":[{"Method":"DELETE","Address":"/eforms/81"}]}"#,
+    ] {
+        assert_eq!(code(trial.hand_over(body).await).await, is(400, "not_to_hand_over"), "{body}");
+    }
+    assert_eq!(trial.hand_over(EFORM).await.status(), StatusCode::OK);
+    for address in ["/api/v1/eforms/81/Whole", "/api/v1/eforms/81"] {
+        assert_eq!(code(trial.ask(Method::GET, address, |_| ()).await).await, is(403, "in_hand"), "{address}");
+    }
+
+    let asked = trial.requests().len();
+    let save = async |body: &'static str| trial.ask_with(Method::POST, "/api/v1/eforms/Save", body, json_body).await;
+    for body in [
+        r#"{"EFormNum":82,"EForm":{}}"#,
+        r#"{"EForm":{}}"#,
+        r#"{"EFormNum":81,"EFormNum":82,"EForm":{}}"#,
+        r#"{"EFormNum":81,"EForm":{"PatNum":913}}"#,
+        r#"{"EFormNum":81,"EForm":{"PatNum":null}}"#,
+        r#"{"EFormNum":81,"EForm":{"Description":"A"}}"#,
+        r#"{"EFormNum":81,"EForm":[]}"#,
+        r#"{"EFormNum":81,"EForm":{"DateTimeSubmitted":{"A":1}}}"#,
+        r#"{"EFormNum":81,"EForm":{},"ClearSignatures":true}"#,
+        r#"{"EFormNum":81,"EForm":{},"ClearSignatures":false}"#,
+        r#"{"EFormNum":81,"EForm":{},"PatNum":912}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":{"PatNum":913}}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"ValueString":"A"},{"EFormFieldNum":6,"PatNum":913}]}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"IsRequired":false}]}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"Signature":{"Digital":true}}]}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"Signature":{"Strokes":[],"SignerUserNum":4}}]}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"Signature":{"Device":{}}}]}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"Signature":{"Clear":true}}]}"#,
+        r#"{"EFormNum":81,"EForm":{},"Fields":[{"EFormFieldNum":5,"ValueString":"A","Signature":{"Strokes":[]}}]}"#,
+    ] {
+        assert_eq!(code(save(body).await).await, is(403, "in_hand"), "{body}");
+    }
+    assert_eq!(trial.requests().len(), asked, "none of it came to the API");
+
+    let whole = r#"{"EFormNum":81,"EForm":{"DateTimeSubmitted":"2026-03-02T09:30:00"},"IsMedicationNone":true,"Fields":[{"EFormFieldNum":5,"ValueString":"A"},{"EFormFieldNum":6,"Signature":{"Strokes":[[[1,2],[3,4]]],"BoxWidth":300.5,"BoxHeight":80}}]}"#;
+    assert_eq!(save(whole).await.status(), StatusCode::OK);
+    assert_eq!(trial.made(|asked| asked.settled.clone()), [serde_json::from_str::<Value>(whole).expect("JSON")]);
+    assert_eq!(code(save(whole).await).await, is(403, "in_hand"), "it is signed");
+}
+
+#[tokio::test]
+async fn an_eform_that_was_signed_meanwhile_stays_as_it_is() {
+    let trial = signed_in().await;
+    let signed = r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save","Body":{"EFormNum":83}}]}"#;
+    assert_eq!(trial.hand_over(signed).await.status(), StatusCode::OK);
+    let save = async |body: &'static str| trial.ask_with(Method::POST, "/api/v1/eforms/Save", body, json_body).await;
+    assert_eq!(code(save(r#"{"EFormNum":83,"EForm":{},"Fields":[{"EFormFieldNum":5,"ValueString":"A"}]}"#).await).await, is(409, "signed"));
+    assert_eq!(code(save(r#"{"EFormNum":83,"EForm":{},"ClearSignatures":true}"#).await).await, is(403, "in_hand"));
+}
+
 #[tokio::test]
 async fn a_patient_signs_in_their_own_box() {
     let trial = signed_in().await;

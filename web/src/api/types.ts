@@ -2383,6 +2383,7 @@ export interface Operations {
   getDocumentThumbnail: { Path: { DocNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getDocumentView: { Path: { DocNum: number }; Query?: { SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Schemas["DocumentView"] };
   getDunning: { Path: { DunningNum: number }; Answer: Schemas["Dunning"] };
+  getEForm: { Path: { EFormNum: number }; Answer: Schemas["EForm"] };
   getEFormWhole: { Path: { EFormNum: number }; Answer: Schemas["EFormWhole"] };
   getEbill: { Path: { EbillNum: number }; Answer: Schemas["Ebill"] };
   getEhrAmendment: { Path: { EhrAmendmentNum: number }; Answer: Schemas["EhrAmendment"] };
@@ -2593,6 +2594,7 @@ export interface Operations {
   importCpts: { Body: { Version: string; Rows: Array<{ CptCode: string; Description: string }> }; Answer: { Added: number; Updated: number; Skipped: number; VersionCur: string } };
   importEmailAddressCertificate: { Path: { EmailAddressNum: number }; Body: { Pkcs12: string; Password: string; DryRun?: boolean; ReplaceThumbprints?: Array<string> }; Answer: Schemas["EmailCertificateImport"] };
   importEmailTrustAnchor: { Body: { Certificate: string; DryRun?: boolean }; Answer: Schemas["EmailCertificateImport"] };
+  importHealthHistory: { Path: { PatNum: number }; Body: { Source: "Sheet" | "EForm" | "EFormAuto" | "Hl7" | "Bridge"; SheetNum?: number | null; EFormNum?: number | null; Allergies?: Array<Schemas["HealthImportAllergy"]>; Problems?: Array<Schemas["HealthImportProblem"]>; Medications?: Array<Schemas["HealthImportMedication"]>; Vitals?: Schemas["HealthImportVitals"] }; Answer: Schemas["HealthImportResult"] };
   importInsPlanMember: { Body: { PatNum: number; CarrierName: string; TIN?: string; SubscriberID: string; GroupNum?: string; Relationship: Schemas["Relat"]; ReleaseInfo?: boolean; MedicarePart?: "A" | "B" | null; EmployerNum?: number | null; Coverages: Array<{ DateEffective?: string | null; DateTerm?: string | null; IsDropped?: boolean }>; DropOthers?: boolean }; Answer: Schemas["InsPlanMemberImport"] };
   importMedications: { Body: { Rows: Array<{ MedName: string; GenericName?: string; Notes?: string; RxCui?: number | null }> }; Answer: { Added: number; Skipped: number } };
   importPatientForm: { Path: { PatNum: number }; Body: Schemas["PatientFormImport"]; Answer: Schemas["PatientFormImported"] };
@@ -3750,6 +3752,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getDocumentThumbnail: ["GET", "/documents/{DocNum}/Thumbnail"],
   getDocumentView: ["GET", "/documents/{DocNum}/View"],
   getDunning: ["GET", "/dunnings/{DunningNum}"],
+  getEForm: ["GET", "/eforms/{EFormNum}"],
   getEFormWhole: ["GET", "/eforms/{EFormNum}/Whole"],
   getEbill: ["GET", "/ebills/{EbillNum}"],
   getEhrAmendment: ["GET", "/ehramendments/{EhrAmendmentNum}"],
@@ -3960,6 +3963,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   importCpts: ["POST", "/cpts/Import"],
   importEmailAddressCertificate: ["POST", "/emailaddresses/{EmailAddressNum}/Certificates"],
   importEmailTrustAnchor: ["POST", "/emailaddresses/TrustAnchors"],
+  importHealthHistory: ["POST", "/chartmodules/{PatNum}/HealthHistory/Import"],
   importInsPlanMember: ["POST", "/insplans/ImportMember"],
   importMedications: ["POST", "/medications/Import"],
   importPatientForm: ["POST", "/patients/{PatNum}/ImportForm"],

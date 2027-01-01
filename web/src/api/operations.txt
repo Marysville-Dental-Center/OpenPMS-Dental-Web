@@ -485,6 +485,7 @@ getDocumentStore
 getDocumentThumbnail
 getDocumentView
 getDunning
+getEForm
 getEFormWhole
 getEbill
 getEhrAmendment
@@ -695,6 +696,7 @@ importAutoNotes
 importCpts
 importEmailAddressCertificate
 importEmailTrustAnchor
+importHealthHistory
 importInsPlanMember
 importMedications
 importPatientForm

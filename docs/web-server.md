@@ -133,16 +133,19 @@ asks with this browser's cookie. Why: [design.md, 3.6](design.md#36-in-a-patient
 
 - **The addresses** are those after `/api/v1`, with their query, exactly as the page will ask them: one save, or up to five of which the patient does one, such as the options of a
   treatment; and at most 20 reads (`GET`). So it is these records and no others.
-- **What can be handed over** is a list, and nothing else is: the saves `signTreatPlan` and `saveSheet`, and the reads `getDocumentFile`, `getPracticeFile`, `getSheet`, `getSheetWhole` and `getTreatPlan`,
+- **What can be handed over** is a list, and nothing else is: the saves `signTreatPlan`, `saveSheet` and `saveEForm`, and the reads `getDocumentFile`, `getPracticeFile`, `getSheet`, `getSheetWhole` and `getTreatPlan`,
   each of which answers one record or one file. Nothing that lists or searches is on it.
 - **`Body` of a save** is what the save must have in its body, exactly so: `{ "Method": "POST", "Address": "/sheets/Save", "Body": { "SheetNum": 71, "InKiosk": true } }`. Of an object in it only the
   members that are named. `saveSheet` has its record there and not in its address, so it is handed over only with these two: a number that is there already, and `InKiosk`. A new form is saved
   before it is handed over.
 - **What isn't the patient's** a save may have only when `Body` names it: of `signTreatPlan` `Practice` and `Signer`, of `saveSheet` `PatNum`, `DocNum` and `IsDeleted` of its `Sheet`.
-- **For another save to come onto the list** (`SAVES` in `crates/web-server/src/hand.rs`, such as an eForm's):
+- **An eForm** is handed over with `{ "EFormNum": 81 }` as the save's `Body`, by itself: one save and no `Reads`, as the page has read all that it shows before. The save has nothing but the patient's
+  answers: of `EForm` `DateTimeSubmitted`, of each of its `Fields` `EFormFieldNum` with either `ValueString` or `Signature` (`Strokes`, `BoxWidth` and `BoxHeight`), and `IsMedicationNone`. With any other
+  member, such as `PatNum` or `ClearSignatures`, the save is refused whole: 403 `in_hand`.
+- **For another save to come onto the list** (`SAVES` in `crates/web-server/src/hand.rs`, such as a consent's):
   1. It saves one record that is there already. Its number is in the address, or in a member of the body that `Body` has to name.
   2. The API checks by the record that it is still open to a patient, and refuses one that is signed or taken back, whoever asks.
-  3. Every member that moves the record to somebody else, deletes it, reopens it or speaks for the staff is known, and stands among what isn't the patient's.
+  3. Every member that moves the record to somebody else, deletes it, reopens it or speaks for the staff is known, and stands among what isn't the patient's; or the members that are the patient's are named, and no other one is taken.
   4. It is done once by its `Idempotency-Key`, or the version of the record (`If-Match`) refuses the second one.
   5. Its body is JSON and no file, and its answer has nothing beyond this record.
   6. It has a test through the whole server that another record, and each of those members, is refused.

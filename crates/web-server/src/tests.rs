@@ -218,6 +218,13 @@ async fn settle(State(made): State<Made>, Json(body): Json<Value>) -> Json<Value
     Json(json!({}))
 }
 
+/// Form 83 was signed in the meantime.
+async fn save_eform(State(made): State<Made>, Json(body): Json<Value>) -> Response {
+    let is_signed = body["EFormNum"] == 83;
+    made.lock().expect("no test panics while it holds this").settled.push(body);
+    if is_signed { (StatusCode::CONFLICT, Json(json!({ "code": "signed" }))).into_response() } else { Json(json!({})).into_response() }
+}
+
 /// A directory and tickets without a domain: the password is "right", or says what is wrong with it; the ticket is the account's name.
 fn ways() -> Ways {
     let tickets = Tickets {
@@ -441,6 +448,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/auth/sessions/SignOut", post(sign_out))
         .route("/api/v1/treatplans/{number}/Sign", post(sign))
         .route("/api/v1/sheets/Save", post(settle))
+        .route("/api/v1/eforms/Save", post(save_eform))
         .route("/api/v1/auth/directory/Users", post(directory_users))
         .route("/api/v1/auth/directory/Attempts", post(directory_attempt))
         .route("/api/v1/auth/signinscreen", get(async || Json(json!({ "IsNameTyped": true }))))
