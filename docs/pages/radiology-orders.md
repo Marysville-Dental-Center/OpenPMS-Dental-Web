@@ -3,7 +3,8 @@
 **Address** `/chart/radiology-orders` · **size** S · [parity.md](../parity.md#chart) · the window Radiology Order List (`FormRadOrderList`), read at
 [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383`.
 
-**Status.** 2027-01-01. Built (`web/src/modules/chart/radiology`), with its tests, against made-up answers; not yet tried with the API's trial server.
+**Status.** 2027-01-01. Built (`web/src/modules/chart/radiology`), with its tests, and tried with the API's trial server: some and all
+approved, an approval without an answer, a second window, a person without the permission and one who is no provider.
 
 The radiology orders of all patients that wait for the provider who is signed in: treatment planned procedures of theirs with a radiology code, on scheduled appointments of today or later, that no provider has
 entered as an order. Which these are says the API; the page adds nothing and leaves nothing out.
