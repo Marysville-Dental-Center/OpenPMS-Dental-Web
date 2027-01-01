@@ -25,6 +25,7 @@ the two lists to pick from, `FormEtrans835PickEob` and `FormEtrans835PickEra`.
 | Several payments in one message | One is chosen first |
 | The sums | The claims less the provider's adjustments must be the payment. The page says whether they are |
 | A claim's state | Yes, No, a part, detached, or without a match. A part entered, and a payment that may be this one, say at once what to do |
+| What is on the claim already | "Look" beside Yes or No, and above the claims the amounts: insurance has paid something on a claim on which this payment isn't entered, or a claim counts as entered and has less than the payer's message says. The page says the amounts, a person decides |
 | Columns | Those of the display fields for ERA claims. Recd and Patient are always there |
 | A provider's adjustment | NPI, period, reason, reference, amount |
 | What can't be read | Its words stand above. An amount that can't be read is empty, and so is each sum with it |
@@ -41,7 +42,7 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 
 | To do | Rule |
 |---|---|
-| Auto Process | One or several, only while not finalized; `InsPayCreate` for today, and `DepositSlips` when deposits are made by themselves. Afterwards it says how many claims were entered, whether the payment was made, and what is left |
+| Auto Process | One or several, only while not finalized; `InsPayCreate` for today, and `DepositSlips` when deposits are made by themselves. Afterwards it says how many claims were entered, whether the payment was made, and what is left: whose claim it is, and why |
 | Open a claim | One that is entered opens the claim (`ClaimView`). One with a match opens its payment. One without: pick the patient's claim |
 | Pick a claim | The patient's claims, newest first. The one that is likely is marked. Another fee, or a day outside the payer's, is asked about |
 | Claims that the payer split | The parts are matched together |
@@ -51,8 +52,9 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 | Add Tracking Status | On a row. A claim that isn't matched is picked first, and is matched by it. The note begins with what the payer remarks. With an error code the claim is detached again (`FormEtrans835Edit:469`) |
 | Enter a payment | The rows are proposed by the server. Deductible puts all of it on one row, Write-off what the payer leaves open, each after the amounts were checked |
 | Split Claim | Procedures without a payment go on a claim of their own |
-| Save | Asked when the sums aren't the payer's, and before anything is paid twice. Then the next claim follows |
-| Finalize Payment | Once each claim is entered or detached. It makes the insurance payment; its data and its claims come next. Cancel takes the payment away again |
+| Payment typed before its ERA came | Somebody entered the payer's paper by hand. Opening the payment then says what was entered already and whether it came from an ERA, what the claim has with this payment, and what the payer's message says: in the server's question, and above the rows, where it goes along with what one types. By the claim's own rows (`getClaimEdit`); without `ClaimView` by the claim's sum |
+| Save | Asked when the sums aren't the payer's, and before anything is paid twice: these questions begin at No. Then the next claim follows |
+| Finalize Payment | Once each claim is entered or detached, and once: when the ERA is finalized it is closed, as the server would make a second payment of 0.00. It makes the insurance payment; its data and its claims come next. Until it is saved, **Cancel: delete this payment** under `…` takes it away again |
 | Delete | Not with received claims; asks |
 | Note | Saved with the page |
 | Raw Message | As it came, to read |
@@ -62,9 +64,9 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 | For | Operation |
 |---|---|
 | The list | `getEraList`, `getEraAutoProcessedReport` |
-| One ERA | `getEraEdit` with `Parts` `Print` for paper, `getEtransMessageText`, `updateEtransNote`, `deleteEra` |
+| One ERA | `getEraEdit` with `Parts` `Sums` for what is on each claim and `Print` for paper, `getEtransMessageText`, `updateEtransNote`, `deleteEra` |
 | Matches | `getEraClaimChoices`, `attachEraClaim`, `detachEraClaim` |
-| Payments | `previewEraClaim`, `receiveEraClaim`, `splitEraClaim`, `autoProcessEra` |
+| Payments | `getClaimEdit` for what is on the claim, `previewEraClaim`, `receiveEraClaim`, `splitEraClaim`, `autoProcessEra` |
 | The insurance payment | `finalizeEraPayment`, then [the insurance payment](insurance-payments.md) |
 | Aging | `updateFamiliesAging` with `AgingCalculateOnBatchClaimReceipt` |
 
@@ -84,10 +86,18 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 
 **Tablet:** patient, state, paid. **Phone:** looking only.
 
+## Walked on a real server
+
+On January 1, 2027, with made-up data: three ERAs with nine claims, posted by Auto Process and by hand, and finalized. Each payment was booked once, also when the answer of Auto Process, of Save, of
+Finalize Payment and of the next insurance's claims was lost, and the checks and the patients' balances came to the amounts worked out beforehand. Two people at one ERA: the second is asked before the
+payment is entered again. Auto Process posted nothing on a claim that had been paid by hand before with another amount. Most of these ERAs stay open for a person. One whose check number was typed, with
+a write-off or an allowed amount and with less money than the payer's message says, counts as finalized: the page of the ERA says then how much isn't on the claim.
+
 ## What is missing
 
 | What | Why |
 |---|---|
+| On the list, an ERA that counts as finalized and has money on no claim | The list has no word of it. With the server in a later version; until then the ERA's own page says it |
 | Print and Preview of an ERA, of one of its claims and of a procedure | The server draws them, and gives its drawing out in a later version. Until then the page says so at its foot |
 
 ## Related
