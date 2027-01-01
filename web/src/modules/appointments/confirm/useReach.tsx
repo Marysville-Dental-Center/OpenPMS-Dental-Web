@@ -1,24 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Texts and emails to those of the Confirmation List. Each message marks only its own appointments, and none when it didn't go out.
 import { useQueryClient } from "@tanstack/react-query";
-import { ApiError, ask as read } from "../../../api/client";
+import { useRef } from "react";
+import { ask as read } from "../../../api/client";
+import { useTimeAt } from "../../../app/clock";
 import { type Lists, prefOf } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { mayHaveGone } from "../../../app/open";
 import { useSidePanel } from "../../../app/panel";
 import { nameOf } from "../../../app/patient";
-import { troubleOf } from "../../../app/problems";
-import { isInDoubt, useSave } from "../../../app/saving";
+import { textOf, useSave } from "../../../app/saving";
 import { useSession } from "../../../app/session";
 import { dayWords, timeText, useToday } from "../../../ui/dates";
 import { minutesOf } from "../book/answers";
 import { addressChoices, fromFor } from "../reach/from";
-import { type Check, type Draft, type Outcome, ReachPanel } from "../reach/ReachPanel";
+import { type Outcome, outcomeOf, reasonText, textRefused } from "../reach/outcomes";
+import { type Check, type Draft, ReachPanel } from "../reach/ReachPanel";
+import { addressKey, isUnsure, noteUnsure, OpenSends, textsInDoubt } from "../reach/unsure";
+import { useEmail } from "../reach/useEmail";
 import {
   bodyOf,
+  changedSince,
+  doneStatuses,
   type Message,
   messagesFor,
   type Row,
-  reasonText,
   textsOf,
   usualFor,
   type Way,
@@ -27,13 +33,6 @@ import {
 } from "./rows";
 
 export type ReachLists = Lists<"Prefs" | "Defs" | "Clinics" | "Providers" | "EmailAddresses">;
-
-export const wordsOf = (error: unknown): string => {
-  const code = error instanceof ApiError ? error.code : "";
-  if (code === "opted_out" || code === "do_not_contact" || code === "no_text_consent") return reasonText(code);
-  const { title, text } = troubleOf(error);
-  return `${title}. ${text}`.replaceAll("..", ".").trim();
-};
 
 /** So many questions at once at most. */
 async function each<T>(all: readonly T[], run: (one: T) => Promise<void>, most = 4): Promise<void> {
@@ -51,7 +50,9 @@ export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | und
   const { open, close } = useSidePanel();
   const { session } = useSession();
   const texting = useSave("sendCommText");
-  const mailing = useSave("sendEmailMessage");
+  const email = useEmail();
+  const opens = useRef(new OpenSends());
+  const timeAt = useTimeAt();
   const marking = useSave("confirmAppointments");
   const logging = useSave("logAuditLines");
 
@@ -89,53 +90,94 @@ export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | und
     return { left, isQuiet };
   };
 
-  const sendOf = async (way: Way, message: Message, draft: Draft): Promise<Outcome> => {
-    // The list may be older than a change of the time, and one that is deleted gets no message.
+  /** As they are now, and only these. One that is deleted isn't there any more. */
+  const readNow = async ({ AptNums }: Message): Promise<readonly Row[]> => {
+    const { data } = await read("listConfirmations", { Query: { AptNums: [...AptNums] } });
+    return AptNums.flatMap((number) => data.Items.find((one) => one.AptNum === number) ?? []);
+  };
+  /** Nobody who has confirmed, before or meanwhile, is set back to "Texted". */
+  const markOf = async (way: Way, message: Message): Promise<Outcome> => {
+    const unmarked: Outcome = { is: "unmarked", what: "the status" };
     let rows: readonly Row[];
     try {
-      const { data } = await read("listConfirmations", { Query: { AptNums: [...message.AptNums] } });
-      rows = message.AptNums.flatMap((number) => data.Items.find((one) => one.AptNum === number) ?? []);
-    } catch (error) {
-      return { is: "refused", why: wordsOf(error) };
+      rows = await readNow(message);
+    } catch {
+      return unmarked;
     }
+    const status = statusOf(way);
+    const done = doneStatuses(lists);
+    const open = rows.filter(
+      (row) =>
+        row.Confirmed !== status &&
+        !done.has(row.Confirmed ?? 0) &&
+        message.rows.some((one) => one.AptNum === row.AptNum && one.Confirmed === row.Confirmed),
+    );
+    if (open.length > 0) {
+      const AptNums = open.map((row) => row.AptNum);
+      const marked = await marking.save({ Body: { AptNums, Confirmed: status, Source: "ConfirmationListMessage" } });
+      if (!marked.ok) return unmarked;
+    }
+    const others = rows.find((row) => row.Confirmed !== status && !open.includes(row));
+    if (!others) return { is: "sent" };
+    const name = lists.Defs.find((one) => one.DefNum === others.Confirmed)?.ItemName ?? "as it is";
+    return { is: "sent", note: `Sent. The status stays: ${name}` };
+  };
+
+  const sendOf = async (way: Way, message: Message, draft: Draft, isSure: boolean): Promise<Outcome> => {
+    // The list may be older than what has happened to the visit, and who has confirmed by now needs no message.
+    let rows: readonly Row[];
+    try {
+      rows = await readNow(message);
+    } catch (error) {
+      return outcomeOf(error, false);
+    }
+    const changed = changedSince(message.rows, rows, lists.Defs);
+    if (changed) return { is: "refused", why: changed, isFinal: true };
     const [visit] = rows;
-    if (!visit) return { is: "refused", why: "The appointment was deleted meanwhile" };
-    const now = { ...message, rows, visit, isFamily: rows.length > 1, who: whoOf(visit.PatNum) ?? message.who };
-    const Body = bodyOf(way, now, draft.texts, whoOf, lists);
+    if (!visit) return { is: "refused", why: "There is no visit", isFinal: true };
+    const now = { ...message, rows, visit, who: whoOf(visit.PatNum) ?? message.who };
+    const words = bodyOf(way, now, draft.texts, whoOf, lists);
+    let outcome: Outcome;
     if (way === "text") {
-      const saved = await texting.save({
-        Body: { PatNum: message.PatNum, Body, ...(draft.isLateOk && { AllowQuietHours: true }) },
-      });
-      if (!saved.ok) return { is: isInDoubt(saved.error) ? "doubt" : "refused", why: wordsOf(saved.error) };
+      const Body = { PatNum: message.PatNum, Body: words, ...(draft.isLateOk && { AllowQuietHours: true }) };
+      const all = textOf(Body);
+      if (!isSure && opens.current.isAnother(message, all))
+        return { is: "doubt", why: "By now it would be another message than the one before.", isOpen: false };
+      const saved = await texting.save({ Body });
+      const isLost = !saved.ok && mayHaveGone(saved.error);
+      opens.current.went(message, all, isLost);
+      if (!saved.ok) {
+        if (isLost) noteUnsure(message, true);
+        return outcomeOf(saved.error, true);
+      }
       const { State, ErrorCode } = saved.data;
-      if (State === "Failed")
-        return { is: "refused", why: `The provider refused it${ErrorCode ? `: ${ErrorCode}` : ""}` };
-      if (State === "Unknown") return { is: "doubt", why: "The provider didn't answer." };
+      noteUnsure(message, State === "Unknown");
+      if (State === "Failed") return textRefused(ErrorCode);
+      if (State === "Unknown") return { is: "doubt", why: "The provider didn't answer.", isOpen: false };
+      outcome = { is: "sent" };
     } else {
       const from = fromFor(draft.from, visit.ClinicNum ?? message.who.ClinicNum, lists);
-      if (!from) return { is: "refused", why: "There is no address to send it from" };
-      const saved = await mailing.save({
-        Body: {
+      if (!from) return { is: "waiting", stops: "There is no address to send it from." };
+      outcome = await email(
+        message.AptNums.join(),
+        {
           ...from,
           PatNum: message.PatNum,
           ToAddress: message.to,
           Subject: draft.texts[0]?.subject ?? "",
-          BodyText: Body,
+          BodyText: words,
           HtmlType: "Regular",
           MsgType: "Confirmation",
           Purpose: "Confirmation",
         },
-      });
-      if (!saved.ok) return { is: isInDoubt(saved.error) ? "doubt" : "refused", why: wordsOf(saved.error) };
+        isSure,
+      );
     }
-    const marked = await marking.save({
-      Body: {
-        AptNums: rows.map((row) => row.AptNum),
-        Confirmed: statusOf(way),
-        Source: "ConfirmationListMessage",
-      },
-    });
-    return marked.ok ? { is: "sent" } : { is: "sent", note: "Sent, but the status wasn't saved" };
+    return outcome.is === "sent" ? await markOf(way, message) : outcome;
+  };
+  const unsureOf = async (way: Way, messages: readonly Message[]): Promise<ReadonlySet<string>> => {
+    const texts = way === "text" ? await textsInDoubt(timeAt(today, 0)) : new Set<string>();
+    return new Set(messages.filter((one) => isUnsure(one) || texts.has(addressKey(one.to))).map(keyOf));
   };
 
   const reach = async (way: Way, marked: readonly Row[], all: readonly Row[]) => {
@@ -175,7 +217,9 @@ export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | und
         becomes={lists.Defs.find((one) => one.DefNum === statusOf(way))?.ItemName ?? ""}
         check={() => checkOf(way, messages)}
         preview={(key, draft) => bodyOf(way, at(key), draft.texts, whoOf, lists)}
-        send={(key, draft) => sendOf(way, at(key), draft)}
+        unsure={() => unsureOf(way, messages)}
+        send={(key, draft, isSure) => sendOf(way, at(key), draft, isSure)}
+        mark={(key) => markOf(way, at(key))}
         onEnd={(sent) => {
           void memory.invalidateQueries({ queryKey: ["listConfirmations"] });
           if (way === "email" && sent > 0)

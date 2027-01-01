@@ -26,6 +26,9 @@ export interface One {
   DateDue: Day | null;
   /** How often they were reminded, or contacted. */
   count: number;
+  /** How far it is, as a number of the practice's statuses. */
+  status: number | null;
+  isScheduled: boolean;
   /** Of the recall. */
   ClinicNum: number | null;
   own: Address | undefined;
@@ -49,6 +52,8 @@ export const oneDue = (row: Due): One => ({
   key: row.RecallNum,
   DateDue: row.DateDue,
   count: row.NumReminders,
+  status: row.RecallStatus || null,
+  isScheduled: Boolean(row.DateScheduled),
   ClinicNum: row.ClinicNum,
 });
 export const oneLost = (row: Lost): One => ({
@@ -56,6 +61,8 @@ export const oneLost = (row: Lost): One => ({
   key: row.PatNum,
   DateDue: null,
   count: row.NumContacts,
+  status: row.ReactivationStatus || null,
+  isScheduled: false,
   ClinicNum: null,
 });
 
@@ -208,4 +215,16 @@ export function reminderNote(isRecall: boolean, count: number, status: string): 
   const words =
     count > 2 ? `${kind} reminder: ${count + 1}` : `${["", "Second ", "Third "][count] ?? ""}${kind} reminder.`;
   return `${words}  ${status || "Status None"}`;
+}
+
+/** Why an email about these isn't right any more. `null`: all is as it was. */
+export function changedSince(isRecall: boolean, before: readonly One[], now: readonly One[]): string | null {
+  for (const one of before) {
+    const row = now.find(({ key }) => key === one.key);
+    if (!row) return isRecall ? "The recall was deleted meanwhile" : "The patient isn't in the list any more";
+    if (row.isScheduled && !one.isScheduled) return "The recall is scheduled by now";
+    if (row.count !== one.count) return "Somebody has reminded them meanwhile";
+    if (row.status !== one.status) return "The status was changed meanwhile";
+  }
+  return null;
 }

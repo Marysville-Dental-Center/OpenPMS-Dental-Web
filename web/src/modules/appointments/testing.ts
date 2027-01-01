@@ -97,6 +97,9 @@ export class Practice {
         HasMore: false,
         ServerDateTime: new Date().toISOString(),
       });
+    // Those of today whose outcome isn't known: none, unless a test says so.
+    if (path === "/comm/texts" && method === "GET")
+      return say({ Items: [], Next: null, ServerDateTime: new Date().toISOString() });
     const given = method === "GET" ? Object.fromEntries(query) : asked.body;
     const request = {
       headers: Object.fromEntries([...headers.entries()].map(([name, value]) => [name.toLowerCase(), value])),

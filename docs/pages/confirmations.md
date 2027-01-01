@@ -78,8 +78,15 @@ labels, postcards and the report **hardly**.
   one of somebody who is here. **All** has them all, as the old list had.
 - With nothing marked, two buttons above the list say how many want a text or an email and haven't had it. Either way the panel shows whom it reaches, whom not and why, the text with its
   fields, and what each one gets. The text can be changed there for this once.
-- Each message reads its appointments again just before it goes, marks only its own, and says at once what became of it. Where nobody knows whether it went, that is said, and it isn't sent
-  again by itself. **Stop** ends after the one that is on its way.
+- Each message reads its appointments again just before it goes. If one was deleted, broken, moved to another day, or has another status than when it was marked, it isn't sent, and the
+  reason stands there. It marks only its own, and nobody who has confirmed, before or meanwhile, is set back to Texted.
+- **Everybody's fault halts:** after a lost answer, and when sending is switched off, a limit is reached, the STOP list can't be read, the unsubscribe page or the address isn't set up,
+  the sign-in has ended or a right is missing, the others wait. One bar says why, with **Go on**. One patient's reason (STOP, no consent, a number that can't be texted) halts nobody.
+- **Nobody gets one twice unasked:** where nobody knows whether a message went, its row says so, and closing names them. After a lost answer **Send again** sends the same with the same key,
+  so it goes only if it hasn't. Any other one is asked about first; so is everybody to whom a text of today went, from any computer, whose outcome isn't known (`listCommTexts`). They are
+  not ticked. For emails this is known only as long as the window is open.
+- One that went but whose status wasn't saved says so, with **Save the status again**. Who was refused can be tried again there. **Stop** ends after the one that is on its way. All of this
+  holds for the emails of the [recall list](recall.md) too, with commlog and status.
 - Changes show by themselves; what is marked stays marked. Labels, postcards, the report and **Print** aren't here yet, nor a call by a click.
 
 ## What is missing

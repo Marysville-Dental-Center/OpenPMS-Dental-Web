@@ -3,8 +3,8 @@
 // changed. Nothing is sent twice: an answer that got lost is found out with the same key, and only when somebody presses Send again.
 import { ApiError } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
-import { isInDoubt, type Saved } from "../../../app/saving";
-import { OpenSend } from "../open";
+import { mayHaveGone, OpenSend } from "../../../app/open";
+import type { Saved } from "../../../app/saving";
 import {
   type Draft,
   fieldsOf,
@@ -60,10 +60,6 @@ export interface About {
   EmailAutographNum: number | null;
 }
 
-/** Without a way to the server, or refused by it before anything was tried: it certainly didn't go. */
-const surelyNot = new Set(["api_unreachable", "store_unavailable", "sending_limit", "busy"]);
-const isLost = (error: unknown): boolean =>
-  isInDoubt(error) || (error instanceof ApiError && error.status >= 500 && !surelyNot.has(error.code));
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : "");
 /** All that makes one message another one: the autograph is no part of the text when the API adds it. */
 const wordsOfAll = (draft: Draft, { EmailAutographNum }: About): string => JSON.stringify([draft, EmailAutographNum]);
@@ -95,7 +91,7 @@ export class Outbox {
       Attachments: [...draft.files],
     });
     if (saved.ok) return { is: "saved" };
-    return isLost(saved.error) ? { is: "open", of: "save" } : { is: "refused", error: saved.error };
+    return mayHaveGone(saved.error) ? { is: "open", of: "save" } : { is: "refused", error: saved.error };
   }
 
   /** `isSure`: the question whether it shall go although it may have gone was answered with yes. */
@@ -122,7 +118,7 @@ export class Outbox {
       ...(isSure && { Confirm: ["send_in_doubt"] }),
     };
     const sent = await this.#wire.send(body);
-    const isOpen = !sent.ok && isLost(sent.error);
+    const isOpen = !sent.ok && mayHaveGone(sent.error);
     this.#open.went(wordsOfAll(draft, about), isOpen);
     if (!sent.ok) {
       if (isOpen) return { is: "open", of: "send" };
@@ -184,7 +180,7 @@ export class Outbox {
 
   /** Null: it was saved all the same, by the try whose answer got lost. */
   async #refusedSave(number: number, error: unknown, draft: Draft): Promise<Went | null> {
-    if (isLost(error)) return { is: "open", of: "save" };
+    if (mayHaveGone(error)) return { is: "open", of: "save" };
     if (codeOf(error) === "not_found") return { is: "taken", how: "deleted" };
     const isOld = error instanceof ApiError && error.status === 412;
     if (!isOld && !["message_not_editable", "email_send_in_doubt"].includes(codeOf(error)))

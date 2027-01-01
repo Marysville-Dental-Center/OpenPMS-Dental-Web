@@ -2,16 +2,28 @@
 // Emails to those of the Recall List. Who was written to has the commlog and the status at once, also when the browser is closed in between.
 import { useQueryClient } from "@tanstack/react-query";
 import { ask as read } from "../../../api/client";
+import { wordsFor } from "../../../app/form";
 import { type Lists, prefOf } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
-import { isInDoubt, useSave } from "../../../app/saving";
+import { useSave } from "../../../app/saving";
 import { useSession } from "../../../app/session";
-import { reasonText } from "../confirm/rows";
-import { wordsOf } from "../confirm/useReach";
 import { addressChoices, fromFor } from "../reach/from";
-import { type Check, type Draft, type Outcome, ReachPanel } from "../reach/ReachPanel";
-import { type Mail, type MailLists, mailBody, mailsFor, type One, oneDue, oneLost, reminderNote } from "./mail";
+import { type Outcome, outcomeOf, reasonText } from "../reach/outcomes";
+import { type Check, type Draft, ReachPanel } from "../reach/ReachPanel";
+import { isUnsure } from "../reach/unsure";
+import { useEmail } from "../reach/useEmail";
+import {
+  changedSince,
+  type Mail,
+  type MailLists,
+  mailBody,
+  mailsFor,
+  type One,
+  oneDue,
+  oneLost,
+  reminderNote,
+} from "./mail";
 import type { Due, Lost } from "./rows";
 
 type Needed = MailLists & Lists<"Defs" | "EmailAddresses">;
@@ -40,7 +52,7 @@ export function useMail(isRecall: boolean, isGrouped: boolean, lists: Needed) {
   const tell = useTell();
   const { open, close } = useSidePanel();
   const { session } = useSession();
-  const mailing = useSave("sendEmailMessage");
+  const email = useEmail();
   const commlogs = useSave("createCommlogs");
   const ofRecalls = useSave("setRecallStatuses");
   const ofPatients = useSave("setReactivationStatus");
@@ -72,22 +84,8 @@ export function useMail(isRecall: boolean, isGrouped: boolean, lists: Needed) {
     return mailBody(isRecall, mail, textOf(mail, draft)?.body ?? "", isGrouped, lists, sender);
   };
 
-  const sendOf = async (mail: Mail, draft: Draft): Promise<Outcome> => {
-    const from = fromFor(draft.from, mail.ClinicNum, lists);
-    if (!from) return { is: "refused", why: "There is no address to send it from" };
-    const saved = await mailing.save({
-      Body: {
-        ...from,
-        PatNum: mail.PatNum,
-        ToAddress: mail.to,
-        Subject: textOf(mail, draft)?.subject ?? "",
-        BodyText: bodyFor(mail, draft),
-        HtmlType: "Regular",
-        MsgType: "Recall",
-        Purpose: "Recall",
-      },
-    });
-    if (!saved.ok) return { is: isInDoubt(saved.error) ? "doubt" : "refused", why: wordsOf(saved.error) };
+  /** The commlog and the status. The API makes one commlog a day for each patient, however often this is asked. */
+  const markOf = async (mail: Mail): Promise<Outcome> => {
     const logged = await commlogs.save({
       Body: {
         Origin: isRecall ? "RecallList" : "ReactivationList",
@@ -103,8 +101,37 @@ export function useMail(isRecall: boolean, isGrouped: boolean, lists: Needed) {
     const marked = isRecall
       ? await ofRecalls.save({ Body: { RecallNums: keys, RecallStatus: status } })
       : await ofPatients.save({ Body: { PatNums: keys, ReactivationStatus: status } });
-    const missed = [!logged.ok && "the commlog", !marked.ok && "the status"].filter(Boolean).join(" and ");
-    return missed ? { is: "sent", note: `Sent, but not saved: ${missed}` } : { is: "sent" };
+    const what = [!logged.ok && "the commlog", !marked.ok && "the status"].filter(Boolean).join(" and ");
+    return what ? { is: "unmarked", what } : { is: "sent" };
+  };
+  const sendOf = async (mail: Mail, draft: Draft, isSure: boolean): Promise<Outcome> => {
+    try {
+      const now = await readAgain(
+        isRecall,
+        mail.rows.map((one) => one.key),
+      );
+      const changed = changedSince(isRecall, mail.rows, now);
+      if (changed) return { is: "refused", why: changed, isFinal: true };
+    } catch (error) {
+      return outcomeOf(error, false);
+    }
+    const from = fromFor(draft.from, mail.ClinicNum, lists);
+    if (!from) return { is: "waiting", stops: "There is no address to send it from." };
+    const outcome = await email(
+      mail.key,
+      {
+        ...from,
+        PatNum: mail.PatNum,
+        ToAddress: mail.to,
+        Subject: textOf(mail, draft)?.subject ?? "",
+        BodyText: bodyFor(mail, draft),
+        HtmlType: "Regular",
+        MsgType: "Recall",
+        Purpose: "Recall",
+      },
+      isSure,
+    );
+    return outcome.is === "sent" ? await markOf(mail) : outcome;
   };
 
   /** `marked`: the recalls, or the patients to win back; `usual`: whom it is for when none are marked. */
@@ -118,7 +145,7 @@ export function useMail(isRecall: boolean, isGrouped: boolean, lists: Needed) {
     try {
       rows = await readAgain(isRecall, keys);
     } catch (error) {
-      tell({ kind: "danger", text: wordsOf(error) });
+      tell({ kind: "danger", text: wordsFor(error) });
       return;
     }
     const { mails, texts, left } = mailsFor(isRecall, rows, isGrouped, lists);
@@ -138,7 +165,9 @@ export function useMail(isRecall: boolean, isGrouped: boolean, lists: Needed) {
         becomes={statusName}
         check={() => checkOf(mails)}
         preview={(key, draft) => bodyFor(at(key), draft)}
-        send={(key, draft) => sendOf(at(key), draft)}
+        unsure={async () => new Set(mails.filter(isUnsure).map(({ key }) => key))}
+        send={(key, draft, isSure) => sendOf(at(key), draft, isSure)}
+        mark={(key) => markOf(at(key))}
         onEnd={(sent) => {
           for (const name of ["listRecallList", "listReactivationList", "listRecallReminders"])
             void memory.invalidateQueries({ queryKey: [name] });

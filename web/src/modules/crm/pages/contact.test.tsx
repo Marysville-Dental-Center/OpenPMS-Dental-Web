@@ -54,6 +54,30 @@ test("a text is sent once, and stands in the history", async () => {
   expect(await screen.findByText("Fran: When may we call you?")).toBeTruthy();
 });
 
+test("after a lost answer other words don't go out without a question, and the same ones do", async () => {
+  const { own, saves } = serve(all);
+  open("/crm?contact=83");
+  await history();
+  const text = "When may we call you?";
+  own["POST /comm/texts"] = () => {
+    throw new TypeError("Failed to fetch");
+  };
+  type("Text", text);
+  press("Send text");
+  await screen.findByText(/^No answer came/);
+  type("Text", `${text} Tomorrow?`);
+  press("Send text");
+  const dialog = await screen.findByRole("dialog", { name: "Send this one too?" });
+  press("Don't send", dialog);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(saves()).toHaveLength(1);
+  delete own["POST /comm/texts"];
+  type("Text", text);
+  press("Send text");
+  expect(await screen.findByText(/^Sent at/)).toBeTruthy();
+  expect(saves()).toHaveLength(2);
+});
+
 test("somebody who replied STOP gets no text", async () => {
   const { own } = serve(all);
   own["GET /comm/texts/Check"] = () => ({ Allowed: false, Code: "opted_out" });

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
+import { OpenSend, sendThisToo } from "../../app/open";
 import { useUnsaved } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
@@ -16,7 +17,6 @@ import { ChoiceField, NoteField } from "../../ui/Field";
 import { Loading, Locked } from "../../ui/States";
 import styles from "./Communication.module.css";
 import { failedBecause, phoneText } from "./line";
-import { OpenSend, sendThisToo } from "./open";
 import { isQuietHours, longest, refusalOf, verdictOf } from "./sending";
 
 type Contact = Schemas["CommContact"];

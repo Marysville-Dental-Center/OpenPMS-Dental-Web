@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { forgetUnsure } from "../reach/unsure";
 import { Practice, Stream, settle } from "../testing";
 import { type MailLists, mailBody, mailsFor, type One, reminderNote } from "./mail";
 import {
@@ -115,6 +116,8 @@ const person = (key: number, more: Partial<One> = {}): One => ({
   GuarantorEmail: "family@example.com",
   DateDue: "2027-02-03",
   count: 0,
+  status: null,
+  isScheduled: false,
   ClinicNum: null,
   own: address(""),
   guarantor: address(""),
@@ -198,6 +201,7 @@ test("the commlog counts the reminders", () => {
 
 let practice: Practice;
 beforeEach(() => {
+  forgetUnsure();
   practice = new Practice([
     "AppointmentsModule",
     "AppointmentCreate",
@@ -303,7 +307,7 @@ test("emails: each has its commlog and its status at once, one that fails has ne
   practice.instead.set("/emailmessages/Send", () => {
     count += 1;
     return count === 2
-      ? { status: 409, body: { code: "no", title: "The mail server refused it", status: 409 } }
+      ? { status: 409, body: { code: "opted_out", title: "No", status: 409 } }
       : { status: 201, body: { EmailMessageNum: count } };
   });
   await start("?families=0&from=none&to=none");
@@ -336,6 +340,42 @@ test("emails: each has its commlog and its status at once, one that fails has ne
       Lines: [{ Kind: "EmailsSent", List: "Recall", Count: sent.length - 1 }],
     }),
   );
+  await settle();
+});
+
+test("an email that the mail service didn't take is no sent one: it halts, and trying again sends the stored one", async () => {
+  const answers: object[] = [
+    { EmailMessageNum: 71, SentOrReceived: "SendFailed", FailReason: "The mailbox is full" },
+    { EmailMessageNum: 71, SentOrReceived: "Sent" },
+  ];
+  practice.instead.set("/emailmessages/Send", () => ({
+    status: 200,
+    body: answers.shift() ?? { EmailMessageNum: 72 },
+  }));
+  await start("?families=0&from=none&to=none");
+  fireEvent.click(await screen.findByRole("button", { name: /^Email: [1-9]/ }));
+  const panel = await screen.findByRole("complementary", { name: /^Email to \d+ patients?$/ });
+  await waitFor(() =>
+    expect(
+      within(panel)
+        .getByRole("button", { name: /^Send to [1-9]/ })
+        .getAttribute("aria-disabled"),
+    ).toBeNull(),
+  );
+  fireEvent.click(within(panel).getByRole("button", { name: /^Send to / }));
+  await within(panel).findByText(/^The mail service didn't take the last one\. The mailbox is full/);
+  expect(practice.saves("/emailmessages/Send")).toHaveLength(1);
+  expect(practice.saves("/commlogs/Batch")).toHaveLength(0);
+  practice.instead.set("/commlogs/Batch", () => ({
+    status: 500,
+    body: { code: "internal", title: "No", status: 500 },
+  }));
+  fireEvent.click(within(panel).getByRole("button", { name: "Try again" }));
+  await within(panel).findByText("Sent, but not saved: the commlog");
+  expect(practice.saves("/emailmessages/Send")[1]?.body.EmailMessageNum).toBe(71);
+  practice.instead.delete("/commlogs/Batch");
+  fireEvent.click(within(panel).getByRole("button", { name: "Save the commlog again" }));
+  await within(panel).findByText("Sent");
   await settle();
 });
 

@@ -3,11 +3,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useApi } from "../../app/data";
+import { mayHaveGone, OpenSend, sendThisToo } from "../../app/open";
 import { useUnsaved } from "../../app/panel";
 import { useRights } from "../../app/rights";
-import { useSave } from "../../app/saving";
+import { textOf, useSave } from "../../app/saving";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
+import { useAsk } from "../../ui/Dialog";
 import { ChoiceField, NoteField, TextField } from "../../ui/Field";
 import { MenuButton } from "../../ui/Menu";
 import styles from "./Contact.module.css";
@@ -37,6 +39,9 @@ export function TextCard({
   const [{ outcome, at }, setCame] = useState<{ outcome?: Outcome | undefined; at: number }>({ at: 0 });
   const setOutcome = (next: Outcome | undefined) => setCame({ outcome: next, at: Date.now() });
   const [isAsking, setAsking] = useState(false);
+  /** One that may have gone. */
+  const [open] = useState(() => new OpenSend());
+  const ask = useAsk();
   const box = useRef<HTMLDivElement>(null);
   const memory = useQueryClient();
   const reread = useReread();
@@ -61,14 +66,18 @@ export function TextCard({
   const from = lines.find(({ LineNum }) => LineNum === line) ?? lines.find((one) => one.IsDefaultForTexts) ?? lines[0];
   const sendIt = async () => {
     if (isBlocked || send.isSaving) return;
-    const saved = await send.save({
+    const inputs = {
       Body: {
         ContactNum,
         Body: composed(words),
         ...(lines.length > 1 && from && { LineNum: from.LineNum }),
         ...(state.isQuiet && { AllowQuietHours: true }),
       },
-    });
+    };
+    const all = textOf(inputs);
+    if (open.isAnother(all) && !(await ask(sendThisToo))) return;
+    const saved = await send.save(inputs);
+    open.went(all, !saved.ok && mayHaveGone(saved.error));
     const came = saved.ok ? outcomeOf(saved.data, around) : refusalOf(saved.error);
     setOutcome(came);
     if (came.isDone) setWords("");

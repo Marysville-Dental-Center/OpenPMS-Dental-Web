@@ -266,20 +266,24 @@ export function bodyOf(
   return way === "email" ? withPostalAddress(body, visit.ClinicNum ?? who.ClinicNum, lists) : body;
 }
 
-const reasons: Record<string, string> = {
-  // Of an email.
-  OptedOut: "Has unsubscribed",
-  DoNotContact: "Do not contact",
-  NoAddress: "No email address",
-  InvalidAddress: "The email address is not valid",
-  // Of a text.
-  not_textable: "The number can't be texted",
-  opted_out: "Has answered STOP",
-  no_text_consent: "Not OK to text",
-  quiet_hours: "Quiet hours",
-  daily_limit: "The practice's limit for today is reached",
-  sending_disabled: "Sending is switched off",
-  not_on_test_allowlist: "Not on the list for tests",
-  consent_unknown: "It can't be read whether they want texts",
+const statusWords: Partial<Record<Row["AptStatus"], string>> = {
+  Broken: "The appointment was broken meanwhile",
+  Complete: "The appointment is complete by now",
+  UnschedList: "The appointment is on the unscheduled list by now",
 };
-export const reasonText = (code: string | null | undefined): string => reasons[code ?? ""] ?? "Can't be reached so";
+/** Why a message about these visits isn't right any more. `null`: all is as it was when they were marked. */
+export function changedSince(before: readonly Row[], now: readonly Row[], defs: Lists<"Defs">["Defs"]): string | null {
+  for (const one of before) {
+    const row = now.find(({ AptNum }) => AptNum === one.AptNum);
+    if (!row) return "The appointment was deleted meanwhile";
+    if (row.AptStatus !== one.AptStatus)
+      return statusWords[row.AptStatus] ?? "The appointment isn't scheduled any more";
+    if (row.AptDateTime?.slice(0, 10) !== one.AptDateTime?.slice(0, 10))
+      return "The appointment was moved to another day meanwhile";
+    if (row.Confirmed !== one.Confirmed) {
+      const name = defs.find(({ DefNum }) => DefNum === row.Confirmed)?.ItemName ?? "another one";
+      return `The status was changed meanwhile: ${name}`;
+    }
+  }
+  return null;
+}
