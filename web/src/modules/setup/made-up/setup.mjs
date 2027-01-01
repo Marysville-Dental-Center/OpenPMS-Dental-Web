@@ -10,6 +10,7 @@ import { makeNotes } from "./notes.mjs";
 import { preferences } from "./preferences.mjs";
 import { makeProviders } from "./providers.mjs";
 import { makeSecurity } from "./security.mjs";
+import { makeServerSettings } from "./server-settings.mjs";
 import { makeSmall } from "./small.mjs";
 import { makeViews } from "./views.mjs";
 
@@ -229,6 +230,13 @@ export function makeSetup() {
   const wholeOperatories = () => ({
     Items: lists.Operatories.map((one) => ({ ...one })).sort((one, other) => one.ItemOrder - other.ItemOrder),
   });
+  const ofRecalls = {
+    "GET /api/v1/settings/values": () => ({ Part: "Recalls", Values: { ...settings } }),
+    "PUT /api/v1/settings/values": (_user, { Values }) => {
+      Object.assign(settings, Values);
+      return { Part: "Recalls", Values: { ...settings } };
+    },
+  };
   const routes = {
     ...defs,
     /** "Confirmed" is in use, so hiding it is asked about. */
@@ -302,11 +310,7 @@ export function makeSetup() {
       Items: bank === null ? [] : [{ PrefNum: 1, PrefName: "PracticeBankNumber", ValueString: bank, Comments: "" }],
       Next: null,
     }),
-    "GET /api/v1/settings/values": () => ({ Part: "Recalls", Values: { ...settings } }),
-    "PUT /api/v1/settings/values": (_user, { Values }) => {
-      Object.assign(settings, Values);
-      return { Part: "Recalls", Values: { ...settings } };
-    },
+    ...makeServerSettings({ refuse, check, touch }, ofRecalls),
     "POST /api/v1/preferences/Save": (_user, { Items = [], ProgramSettings = [] }) => {
       const isOld = ({ PrefName, ValueString, ValueOld }) => {
         if (PrefName === "PracticeBankNumber") return bank !== ValueOld;
@@ -372,6 +376,7 @@ export function makeSetup() {
   };
   const etagOf = (name, number) => {
     const path = /\/api\/v1\/([^/]+)/.exec(name)?.[1];
+    if (name.endsWith("/settings/values")) return etagAt("settings all");
     if (name.endsWith("/All")) return etagAt(`${path} all`);
     if (name.endsWith("/grouppermissions")) return etagAt("grouppermissions");
     return number ? etagAt(`${path} ${number}`) : undefined;
