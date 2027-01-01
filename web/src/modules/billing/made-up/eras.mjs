@@ -6,6 +6,10 @@ const cents = (amount) => Math.round(amount * 100) / 100;
 const sum = (rows, name) => cents(rows.reduce((all, one) => all + one[name], 0));
 
 export function eraAnswers(today, Refusal, onPayment, notOurs) {
+  /** As the real server: what a row becomes is decided there. */
+  const withoutStatus = (body) => {
+    if (JSON.stringify(body).includes('"Status":')) throw new Refusal(400, "validation_failed", "Status: not_for_era");
+  };
   const row = (EtransNum, back, PatientName, PayerName, Status, InsPaid, TransRefNum, ControlId, Note = "") => ({
     EtransNum,
     PayerName,
@@ -328,10 +332,14 @@ export function eraAnswers(today, Refusal, onPayment, notOurs) {
       change(body.ClpSegmentIndex, { MatchKind: "Detached", Claim: null, DoNamesDiffer: null }),
     "POST /etranss/{}/PreviewClaim": ({ body }) => preview(find(body.ClpSegmentIndex)),
     "POST /etranss/{}/ReceiveClaim": ({ body }) => {
+      withoutStatus(body);
       const { Claim } = find(body.ClpSegmentIndex);
       change(body.ClpSegmentIndex, { MatchKind: "Attached", IsEntered: true, Claim: { ...Claim, ClaimStatus: "R" } });
     },
-    "POST /etranss/{}/SplitClaim": () => ({ Claim: {}, NewClaim: { ClaimNum: 48999 } }),
+    "POST /etranss/{}/SplitClaim": ({ body }) => {
+      withoutStatus(body);
+      return { Claim: {}, NewClaim: { ClaimNum: 48999 } };
+    },
     "POST /etranss/{}/AutoProcess": ({ nums }) => {
       if (nums[0] === 700) {
         const left = claims.filter(({ IsEntered }) => !IsEntered).map(({ ClpSegmentIndex }) => ClpSegmentIndex);

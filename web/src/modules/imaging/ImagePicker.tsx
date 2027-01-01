@@ -151,7 +151,8 @@ export interface PreviewProps {
   reason: ChosenFor & { PatNum: number };
 }
 
-function Preview(props: PreviewProps) {
+/** One of the patient's, as it shows in Imaging. */
+export function Preview(props: PreviewProps) {
   const { row } = props;
   const kind = row.MountNum === undefined ? fileKindOf(row) : "picture";
   if (kind === "picture") return <PicturePreview {...props} />;

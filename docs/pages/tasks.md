@@ -56,11 +56,16 @@ ones too, the newest first (`FormTasksForAppt`), for a page of another module.
 
 **Used** all day. **Tablet:** the lists fold above the tasks.
 
+## Documents
+
+An attachment is a text, a document of the patient, or both. **Choose a document** opens the patient's images beside the task; a mount can't be taken. **Import** puts a file of this
+computer into the category that Setup has for it, at once, whatever becomes of the attachment. **Open** shows the document beside the task, for whoever may open the task
+(`FormTaskAttachmentEdit`). On a save the document gets the name of the attachment: the server does it.
+
 ## What is missing
 
 | What | Why |
 |---|---|
-| Attaching, importing and opening a document | With Imaging. Until then a link leads to the patient's pictures |
 | Changing From User | It needs the sign-in of the other user: in the Windows app |
 | The clinic that one works in, as the filter at first | The web app has no such choice for all pages. The filter offers the clinics, and a person who is limited to some gets only theirs, as the API has it |
 | Quick paste and colored words in a description | With the notes of the Chart |

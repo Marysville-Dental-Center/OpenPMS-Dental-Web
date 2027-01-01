@@ -76,6 +76,7 @@ export const lists = {
     def(635, "BillingTypes", "Never to the agency", "CE"),
     def(621, "ClaimCustomTracking", "Asked the payer"),
     def(622, "ClaimCustomTracking", "Waits for the patient"),
+    def(625, "ClaimErrorCode", "E7", "Sent twice"),
   ],
   Prefs: [
     ["EasyNoClinics", "1"],

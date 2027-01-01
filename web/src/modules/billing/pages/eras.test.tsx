@@ -122,6 +122,37 @@ test("another claim than the payer means is asked about first", async () => {
   expect(of("POST /etranss/700/AttachClaim")).toHaveLength(0);
 });
 
+test("Add Tracking Status: the claim is picked first, and with an error code it is detached again", async () => {
+  const { of } = open(one, {
+    has: [...has, "UpdateCustomTracking"],
+    instead: ({ name }) => (name === "POST /claims/CustomTracking" ? {} : undefined),
+  });
+  await claims();
+  await choose("Pattern, Dan", "Add Tracking Status");
+  const choice = await panel("Pick a claim");
+  await within(choice).findByText("Likely");
+  press("Match this claim", choice);
+  const form = await panel("Add Status");
+  expect(of("POST /etranss/700/AttachClaim")[0]?.body).toEqual({ ClpSegmentIndex: 180, ClaimNum: 48818 });
+  expect(within(form).getByLabelText("Log Note")).toBeTruthy();
+  await expectNoAxeFaults();
+  press("Save", form);
+  await within(form).findByText(/must specify a Custom Track Status/);
+  for (const [label, option] of [
+    ["Status *", "Asked the payer"],
+    ["Error", "E7"],
+  ] as const) {
+    fireEvent.click(within(form).getByLabelText(label));
+    fireEvent.click(await screen.findByRole("option", { name: option }));
+  }
+  press("Save", form);
+  await screen.findByText(/^The status is saved, and the claim is detached/);
+  expect(of("POST /claims/CustomTracking").map(({ body }) => body)).toEqual([
+    expect.objectContaining({ ClaimNums: [48818], TrackingDefNum: 621, TrackingErrorDefNum: 625 }),
+  ]);
+  expect(of("POST /etranss/700/DetachClaim")[0]?.body).toEqual({ ClpSegmentIndex: 180 });
+});
+
 test("Detach warns of a received claim", async () => {
   const { of } = open(one, { has });
   await claims();

@@ -15,6 +15,8 @@ export interface Incoming {
   category: number;
   imageType: Schemas["ImageType"];
   origin?: Schemas["DocumentOrigin"];
+  /** With the origin `TaskAttachment`: the task, which is about this patient. */
+  taskNum?: number;
   /** When it was made, with the offset of the practice; else now. */
   date?: string;
   /** In degrees to the right, as a camera notes it in its photos. */
@@ -73,7 +75,7 @@ interface Trip {
   isInDoubt?: boolean;
 }
 
-async function begin({ file, name, patNum, origin }: Incoming): Promise<Trip> {
+async function begin({ file, name, patNum, origin, taskNum }: Incoming): Promise<Trip> {
   const session = currentSession();
   const key = crypto.randomUUID();
   const sha = await shaOf(file);
@@ -83,6 +85,7 @@ async function begin({ file, name, patNum, origin }: Incoming): Promise<Trip> {
     FileKey: key,
     Sha256: sha,
     ...(origin && { Origin: origin }),
+    ...(taskNum && { TaskNum: taskNum }),
   };
   const form = new FormData();
   form.append("Document", new Blob([JSON.stringify(about)], { type: "application/json" }));
@@ -101,7 +104,7 @@ export function useBring() {
   const trips = useRef(new Map<Incoming, Trip>());
 
   const bring = async (incoming: Incoming): Promise<Brought> => {
-    const { patNum, category, imageType, origin, date, turn, hasHeading, description, slot } = incoming;
+    const { patNum, category, imageType, origin, taskNum, date, turn, hasHeading, description, slot } = incoming;
     let trip = trips.current.get(incoming);
     try {
       trip ??= await begin(incoming);
@@ -123,6 +126,7 @@ export function useBring() {
       ImgType: imageType,
       Sha256: trip.sha,
       ...(origin && { Origin: origin }),
+      ...(taskNum && { TaskNum: taskNum }),
       ...(date && { DateCreated: date }),
       ...(turn && { DegreesRotated: turn }),
       ...(hasHeading && { PrintHeading: true }),

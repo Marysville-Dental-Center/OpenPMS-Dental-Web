@@ -49,7 +49,7 @@ import { aboutWords } from "./rowsOf";
 import { deleted } from "./TaskPanel";
 import styles from "./Tasks.module.css";
 import { dayAndTime } from "./times";
-import { howOf, inboxOf, useMe, usePractice } from "./use";
+import { attachmentCategory, howOf, inboxOf, useMe, usePractice } from "./use";
 
 const withReaders = (TaskNum: number) => ({ Path: { TaskNum }, Query: { Parts: ["Readers"] as "Readers"[] } });
 
@@ -374,7 +374,7 @@ function Fill({
             </div>
           </Card>
           <Card title="Attachments" icon="attach">
-            <Attachments data={data} blocked={attachWhy} screens={screens} />
+            <Attachments data={data} category={attachmentCategory(practice)} blocked={attachWhy} screens={screens} />
           </Card>
         </div>
         <div className={styles.column}>

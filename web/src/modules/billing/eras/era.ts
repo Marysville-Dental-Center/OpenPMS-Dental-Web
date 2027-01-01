@@ -18,6 +18,9 @@ export function nameText({ LName, FName, MiddleName, Suffix }: Name): string {
   return [last, first].filter(Boolean).join(", ");
 }
 
+/** What the payer says of a whole claim's adjustments, for a note about it (X835.GetRemarks). */
+export const remarksOf = ({ Adjustments }: Pick<EraClaim, "Adjustments">): string =>
+  Adjustments.map(({ Group, Reason }) => `${Group.Descript ?? ""} - ${Reason?.Descript ?? ""}`).join("\n");
 export const codeText = ({ Code: code, Descript }: Code): string => [code, Descript].filter(Boolean).join(" - ");
 
 export function datesText({ DateServiceFrom: from, DateServiceTo: to }: EraClaim | EraProcedure): string {

@@ -141,3 +141,12 @@ test("names, dates and codes read as staff know them", () => {
   expect(one.codeText({ Code: "CHK", Descript: "Check" })).toBe("CHK - Check");
   expect(one.patientsOf([open, entered, detached])).toEqual([912]);
 });
+
+test("what the payer says of a claim's adjustments, as a note has it", () => {
+  const amount = { Amount: 5, IsDeductible: false, UnknownAmounts: [] };
+  const Adjustments = [
+    { ...amount, Group: { Code: "CO", Descript: "Contract" }, Reason: { Code: "45", Descript: "Above the fee" } },
+    { ...amount, Group: { Code: "PR", Descript: "Patient" }, Reason: null },
+  ];
+  expect(one.remarksOf({ Adjustments })).toBe("Contract - Above the fee\nPatient - ");
+});

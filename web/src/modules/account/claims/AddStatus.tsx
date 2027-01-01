@@ -18,9 +18,22 @@ import { wordsOf } from "./FinalizePayment";
 import { OfClaim, type Opened } from "./OfClaim";
 import { useClaimSaves } from "./saves";
 
-export const AddStatus = (given: Opened) => (
+interface Begun {
+  /** What its note begins with. */
+  note?: string;
+  onSaved?: (TrackingErrorDefNum: number) => void;
+}
+export const AddStatus = ({ note, onSaved, ...given }: Opened & Begun) => (
   <OfClaim title="Add Status" {...given}>
-    {(read) => <Form title="Add Status" {...read} onClose={given.onClose} />}
+    {(read) => (
+      <Form
+        title="Add Status"
+        {...read}
+        {...(note !== undefined && { note })}
+        {...(onSaved && { onSaved })}
+        onClose={given.onClose}
+      />
+    )}
   </OfClaim>
 );
 
@@ -57,8 +70,10 @@ function Form({
   data,
   lists,
   stored,
+  note = "",
+  onSaved,
   onClose,
-}: Read & { title: string; stored?: { entry: Entry; etag: string } }) {
+}: Read & Begun & { title: string; stored?: { entry: Entry; etag: string } }) {
   const saves = useClaimSaves({ ClaimNum: data.ClaimNum, ETag: data.Claim.ETag });
   const ask = useAsk();
   const [first] = useState(stored);
@@ -67,7 +82,7 @@ function Form({
     // None that isn't allowed any more has to be chosen anew.
     status: first ? first.entry.TrackingDefNum || (withoutNone ? null : 0) : null,
     error: first?.entry.TrackingErrorDefNum ?? 0,
-    Note: first?.entry.Note ?? "",
+    Note: first ? (first.entry.Note ?? "") : note,
   };
   const [status, setStatus] = useState<number | null>(before.status);
   const [error, setError] = useState(before.error);
@@ -102,8 +117,10 @@ function Form({
       ? await saves.changeTracking(first.entry.ClaimTrackingNum ?? 0, changes, first.etag)
       : await saves.track({ TrackingDefNum: status, TrackingErrorDefNum: error, Note });
     setSaving(false);
-    if (saved.ok) onClose();
-    else setMessage({ text: wordsOf(saved.error), isDoubt: isInDoubt(saved.error) });
+    if (saved.ok) {
+      onClose();
+      onSaved?.(error);
+    } else setMessage({ text: wordsOf(saved.error), isDoubt: isInDoubt(saved.error) });
     return saved.ok;
   };
   return (

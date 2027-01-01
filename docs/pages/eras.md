@@ -47,7 +47,8 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 | Claims that the payer split | The parts are matched together |
 | Detach Claim | Also several. It takes no payment back, and says so when a claim is received |
 | Find Claim Matches | For claims that are detached: looked for again, and what is found is stored |
-| Go to Account, Add Tracking Status, EOB Details | On a row |
+| Go to Account, EOB Details | On a row |
+| Add Tracking Status | On a row. A claim that isn't matched is picked first, and is matched by it. The note begins with what the payer remarks. With an error code the claim is detached again (`FormEtrans835Edit:469`) |
 | Enter a payment | The rows are proposed by the server. Deductible puts all of it on one row, Write-off what the payer leaves open, each after the amounts were checked |
 | Split Claim | Procedures without a payment go on a claim of their own |
 | Save | Asked when the sums aren't the payer's, and before anything is paid twice. Then the next claim follows |
@@ -88,7 +89,6 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 | What | Why |
 |---|---|
 | Print and Preview of an ERA, of one of its claims and of a procedure | The server draws them, and gives its drawing out in a later version. Until then the page says so at its foot |
-| Add Tracking Status | With the page of a claim |
 
 ## Related
 

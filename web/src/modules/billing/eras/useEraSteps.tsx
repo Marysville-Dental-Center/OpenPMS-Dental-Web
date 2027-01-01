@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The steps of one ERA: matching its claims, entering what was paid on each, and the payment of all.
+
 import { useRef, useState } from "react";
+import { Inside } from "../../../app/Inside";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
@@ -40,7 +42,7 @@ export function useEraSteps({
   reread: (FindFor?: readonly number[]) => Promise<rules.Era | undefined>;
   onDeleted: () => void;
 }) {
-  const { open } = useSidePanel();
+  const { open, close } = useSidePanel();
   const ask = useAsk();
   const tell = useTell();
   const go = useGo();
@@ -158,6 +160,33 @@ export function useEraSteps({
       if (rules.openingOf(matched) === "payment") await enter(now, matched, ClaimNum);
     });
 
+  /** A line in the history of the claim, with what the payer remarks. One that isn't matched is picked first (FormEtrans835Edit:469). */
+  const track = (claim: rules.EraClaim, claims: readonly rules.EraClaim[]) =>
+    run("track", async () => {
+      const num = claim.Claim?.ClaimNum;
+      const note = async (ClaimNum: number, isPicked: boolean) => {
+        if (await attach(claims, claim, ClaimNum, isPicked)) await reread();
+        const onSaved = (error: number) => void (error !== 0 && withError(claim));
+        await open(
+          <Inside id="claim-status" {...{ ClaimNum, onSaved }} note={rules.remarksOf(claim)} onClose={close} />,
+          { name: `claim status ${ClaimNum}` },
+        );
+      };
+      if (num !== undefined) return note(num, false);
+      const onChosen = (ClaimNum: number) => void run("track", () => note(ClaimNum, true));
+      await open(
+        <ChooseClaim EtransNum={EtransNum} TransactionSet={TransactionSet} claim={claim} onChosen={onChosen} />,
+      );
+    });
+  /** With an error code there is nothing to post from this ERA. */
+  const withError = ({ ClpSegmentIndex }: rules.EraClaim) =>
+    run("detach", async () => {
+      const saved = await detachOne({ Path, Body: { ClpSegmentIndex } });
+      if (!saved.ok) throw saved.error;
+      await reread();
+      tell({ kind: "done", text: "The status is saved, and the claim is detached, as it has an error code." });
+    });
+
   const detach = (marked: readonly rules.EraClaim[]) =>
     run("detach", async () => {
       const asked = rules.detachOf(marked);
@@ -229,7 +258,7 @@ export function useEraSteps({
       go("/insurance/eras");
     });
 
-  return { busy, wrong, setWrong, take, showDetails, detach, findAgain, post, finish, remove };
+  return { busy, wrong, setWrong, take, track, showDetails, detach, findAgain, post, finish, remove };
 }
 
 const sameIn = (era: rules.Era, claim: rules.EraClaim): rules.EraClaim =>

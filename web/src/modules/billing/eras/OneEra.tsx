@@ -26,7 +26,7 @@ import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
 import { withoutSignIn } from "../claims/message";
 import type { Words } from "../lists";
-import { laterEntry, Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
+import { Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
 import { useOpened } from "../useOpened";
 import { amountText, centsOf } from "./amounts";
 import { Table } from "./EraClaimDetails";
@@ -410,7 +410,11 @@ function Claims({
               onSelect: () => goToAccount(one.Claim?.PatNum ?? null),
               ...(one.Claim ? missing("AccountModule") : { why: "No claim is matched." }),
             },
-            laterEntry("Add Tracking Status"),
+            {
+              text: "Add Tracking Status",
+              onSelect: () => void steps.track(one, message.Claims),
+              ...missing("UpdateCustomTracking"),
+            },
             "line" as const,
           ]
         : []),
