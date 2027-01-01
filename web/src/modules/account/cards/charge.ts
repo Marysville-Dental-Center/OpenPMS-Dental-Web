@@ -138,10 +138,12 @@ export function draftOf(body: Schemas["PaymentSave"]): Draft {
     ...(PayNum && { PayNum }),
     PatNum,
     PayDate,
-    PayType: PayType ?? null,
+    // Left out, it is the one of the card company's setup.
+    ...(PayType && { PayType }),
     ClinicNum: ClinicNum ?? null,
     Splits,
-    ...(PayNote && { PayNote }),
+    // A stored payment has its note.
+    ...(PayNote && !PayNum && { PayNote }),
     ...(IsFromCollections && { IsFromCollections }),
   };
 }

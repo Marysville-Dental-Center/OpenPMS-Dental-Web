@@ -378,6 +378,8 @@ export function PaymentForm({
     const body = ready();
     if (typeof body === "string") return body;
     if (body.CheckNum || body.BankBranch) return "Clear Check # and Bank-Branch first: a payment by card has none.";
+    if (stored && fields.PayNote !== (stored.PayNote ?? ""))
+      return "Save the note first: a card payment leaves the note of a stored payment as it is.";
     return draftOf(body);
   };
   const closeCard = () => {

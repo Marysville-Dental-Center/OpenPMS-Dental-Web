@@ -108,6 +108,26 @@ test("a sale names the payment that it makes, and that the server runs it", () =
   });
 });
 
+test("the type is left to the card company's setup when none is chosen, and a stored payment keeps its note", () => {
+  const body = {
+    PatNum: 1,
+    PayDate: "2027-01-01",
+    PayType: null,
+    ClinicNum: null,
+    PayAmt: 85,
+    Splits: [],
+    PayNote: "x",
+  };
+  expect(draftOf(body as never)).toEqual({
+    PatNum: 1,
+    PayDate: "2027-01-01",
+    ClinicNum: null,
+    Splits: [],
+    PayNote: "x",
+  });
+  expect(draftOf({ ...body, PayNum: 5 } as never)).not.toHaveProperty("PayNote");
+});
+
 test("what goes back is the charge that the payment has", () => {
   const Payment = { PayNum: 70, PatNum: 1, PayAmt: 85, PaymentSource: "PayConnect" };
   const original = originalOf({
