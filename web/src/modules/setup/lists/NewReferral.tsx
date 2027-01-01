@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import { PatientField } from "../../../app/PatientField";
+import { AskPatient } from "../../../app/SelectPatient";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Panel } from "../../../ui/Panel";
@@ -40,6 +41,9 @@ export function NewReferral({
     <Panel title="Add Referral" message={fault && <Bar kind="danger">{fault}</Bar>} onClose={onClose}>
       <h3>Is the referral source an existing patient?</h3>
       <PatientField label="Yes, this one" value={patient} onChange={setPatient} />
+      <p>
+        <AskPatient onSelect={setPatient} />
+      </p>
       <p>
         <Button
           kind="primary"

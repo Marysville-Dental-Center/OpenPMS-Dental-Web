@@ -857,6 +857,39 @@ test("a patient who referred becomes a source: the server takes the number along
   expect(sent("POST /refattaches")[0]?.body).toMatchObject({ ReferralNum: 8, IsTransitionOfCare: false });
 });
 
+test("an inactive patient becomes a source by the whole search, and what was typed for a family stays meanwhile", async () => {
+  granted.push("RefAttachAdd", "ReferralAdd");
+  const ruth = person(441, "Ruth", { LName: "Model", PatStatus: "Inactive" });
+  others["POST /patients/Search"] = (say) => {
+    const { IncludeInactive, PatNums } = asked.at(-1)?.body ?? {};
+    const isFound = IncludeInactive === true && (!PatNums || (PatNums as number[]).includes(441));
+    return say(200, { Items: isFound ? [{ ...ruth, MayOpen: true }] : [], HasMore: false });
+  };
+  others["GET /patients/441"] = (say) => say(200, ruth);
+  open("/patients/add-family");
+  await screen.findByRole("group", { name: "Guarantor" });
+  type(/^First Name/, "Kim");
+  press("Select Referral");
+  await panelIs("Select Referral");
+  pressIn(screen.getByRole("complementary"), "Add");
+  fireEvent.click(await screen.findByRole("button", { name: "Select Patient" }));
+  await panelIs("Select Patient");
+  const panel = () => within(screen.getByRole("complementary"));
+  fireEvent.change(await screen.findByLabelText("Name, birth date, phone, or number"), { target: { value: "Model" } });
+  await panel().findByText("0 found");
+  pressIn(screen.getByRole("complementary"), "More fields");
+  fireEvent.click(await panel().findByRole("checkbox", { name: "Show Inactive Patients" }));
+  fireEvent.doubleClick(await panel().findByRole("gridcell", { name: "Ruth" }));
+  await panelIs("Add Referral");
+  await waitFor(() => expect(screen.getByRole("combobox", { name: "Yes, this one" }).textContent).toMatch(/Ruth/));
+  await expectNoAxeFaults();
+  press("Take this patient");
+  await screen.findByText("SSN: that of the patient is taken when this is saved.");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(window.location.pathname).toBe("/patients/add-family");
+  expect(screen.getAllByLabelText<HTMLInputElement>(/^First Name/)[0]?.value).toBe("Kim");
+});
+
 test("a source is deleted from its list only after a yes, and a patient who is one already is taken by Save", async () => {
   granted.push("RefAttachAdd", "ReferralAdd", "ReferralEdit");
   const all = [source(6, "Website"), source(8, "Model", { FName: "Carla", PatNum: 440 })];
