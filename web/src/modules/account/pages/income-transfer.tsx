@@ -5,9 +5,11 @@ import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useMemo, useState } from "react";
 import { ApiError } from "../../../api/client";
 import type { PageProps } from "../../../app/built";
+import { useClinicHere } from "../../../app/clinicHere";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { useTell } from "../../../app/notice";
+import { paymentClinicOf } from "../../../app/paymentClinic";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { isInDoubt } from "../../../app/saving";
@@ -150,7 +152,11 @@ function Shown({
   // The payments by total count as of today, whatever day is chosen.
   const today = missing("PaymentCreate", { day: useToday() });
   const isTodayOff = Boolean(today.needs || today.why);
-  const clinic = charges.Patients.find((one) => one.PatNum === PatNum)?.ClinicNum ?? 0;
+  const here = useClinicHere();
+  /** The one that the payment gets. `undefined` as long as nobody knows where one works: then nothing is moved. */
+  const clinicFor = ({ Patients }: Charges) =>
+    paymentClinicOf({ Prefs: lists.all("Prefs") }, here, Patients.find((one) => one.PatNum === PatNum) ?? {});
+  const isUnknown = clinicFor(charges) === undefined;
   const byTotal = charges.ClaimPaysAsTotal.reduce((sum, { Amount }) => sum + cents(Amount), 0);
   const waits = charges.ClaimPaysAsTotal.length > 0;
 
@@ -192,6 +198,8 @@ function Shown({
         const { Basis } = preview.data;
         const Warnings = [...(notFixed ? [notFixed] : []), ...preview.data.Warnings];
         const moves = movesOf(preview.data, now, lists);
+        const clinic = clinicFor(now);
+        if (clinic === undefined) return;
         if (moves.to.length + moves.from.length === 0) {
           const lines = ["There is nothing to transfer.", ...Warnings];
           return Warnings.length > 0
@@ -200,7 +208,7 @@ function Shown({
         }
         const isSure = await ask({
           title: `Transfer ${currency(moves.sum)}?`,
-          text: <Moves {...moves} day={asOf} warnings={Warnings} />,
+          text: <Moves {...moves} day={asOf} clinic={clinicWords(lists, clinic)} warnings={Warnings} />,
           yes: "Transfer",
         });
         if (!isSure) return;
@@ -253,7 +261,11 @@ function Shown({
   ];
   const fifo = transferOff(charges, lists, "Fifo");
   const rigorous = transferOff(charges, lists, "Rigorous");
-  const offOf = (why: string | undefined) => (isOff ? create : why && !waits ? { why } : {});
+  const offOf = (why: string | undefined) => {
+    if (isOff) return create;
+    if (isUnknown) return { why: "The clinic that you work in isn't known yet. It is chosen in the header." };
+    return why && !waits ? { why } : {};
+  };
   return head(
     <>
       <Bar kind="info">
@@ -316,8 +328,9 @@ function Moves({
   from,
   to,
   day,
+  clinic,
   warnings,
-}: Pick<ReturnType<typeof movesOf>, "from" | "to"> & { day: Day; warnings: readonly string[] }) {
+}: Pick<ReturnType<typeof movesOf>, "from" | "to"> & { day: Day; clinic: string; warnings: readonly string[] }) {
   const list = (title: string, moves: typeof from) => (
     <>
       <strong>{title}</strong>
@@ -333,7 +346,7 @@ function Moves({
     <>
       {list("From", from)}
       {list("To", to)}
-      <p>{`On one payment of 0.00, dated ${date(day)}.`}</p>
+      <p>{`On one payment of 0.00, dated ${date(day)}${clinic}.`}</p>
       {warnings.map((text) => (
         <p key={text}>{text}</p>
       ))}
@@ -341,6 +354,11 @@ function Moves({
   );
 }
 const most = 12;
+/** What the question says of it, where the practice has clinics. */
+function clinicWords(lists: Lists, ClinicNum: number): string {
+  if (!lists.hasClinics) return "";
+  return ClinicNum === 0 ? ", without a clinic" : `, for the clinic ${lists.clinic(ClinicNum)?.Abbr ?? ClinicNum}`;
+}
 
 interface Made {
   PayNum: number;

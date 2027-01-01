@@ -23,6 +23,8 @@ import { rowsOf } from "../testing";
 import type { Charges } from "../transfer/income";
 import IncomeTransfer from "./income-transfer";
 
+const works = vi.hoisted(() => ({ here: 0 as number | undefined }));
+vi.mock("../../../app/clinicHere", () => ({ useClinicHere: () => works.here }));
 giveSizes();
 vi.setConfig({ testTimeout: 20_000 });
 
@@ -44,6 +46,10 @@ let sent: { name: string; body: Record<string, unknown>; key: string | null }[];
 /** What a save answers instead, one after the other: "lost" is no answer. */
 let refusals: Record<string, ("lost" | { status: number; code: string; [more: string]: unknown })[]>;
 
+const clinics = [
+  { ClinicNum: 4, Abbr: "North" },
+  { ClinicNum: 7, Abbr: "South" },
+];
 const splits = [
   { SplitNum: 0, PatNum: 1, SplitAmt: -25, ProvNum: null },
   { SplitNum: 0, PatNum: 1, SplitAmt: 25, ProvNum: 91, ProcNum: 11 },
@@ -62,10 +68,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
   if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   if (path === "/referencedata") {
-    const rows = rowsOf({ prefs, Clinics: [{ ClinicNum: 4, Abbr: "North" }] as never }) as unknown as Record<
-      string,
-      unknown[]
-    >;
+    const rows = rowsOf({ prefs, Clinics: clinics as never }) as unknown as Record<string, unknown[]>;
     return say(200, {
       Items: (url.searchParams.get("Lists") ?? "")
         .split(",")
@@ -100,6 +103,7 @@ class Stream extends EventTarget {
 }
 
 beforeEach(() => {
+  works.here = 0;
   granted = ["AccountModule", "PaymentCreate"];
   prefs = { RigorousAccounting: "1" };
   charges = {
@@ -169,7 +173,7 @@ test("what would be moved shows first, and the transfer names it", async () => {
   expect(sent.map(({ name }) => name)).toEqual(["preview"]);
   await inDialog("Transfer");
   await screen.findByText("$25.00 transferred.");
-  expect(sent.at(-1)?.body).toEqual({ PatNum: 1, DateAsOf: today, Logic: "Rigorous", Basis: "b1" });
+  expect(sent.at(-1)?.body).toEqual({ PatNum: 1, DateAsOf: today, Logic: "Rigorous", Basis: "b1", ClinicNum: 0 });
   expect(sent.at(-1)?.key).toBeTruthy();
 });
 
@@ -246,4 +250,48 @@ test("the clinic of a transfer shows where the practice has clinics", async () =
   prefs = { ...prefs, EasyNoClinics: "0" };
   await open();
   expect(await within(list()).findByText("North")).toBeTruthy();
+});
+
+// PaymentClinicSetting, whether there are clinics, the clinic one works in, the patient's; then the one that is sent, and what the question says.
+test.each([
+  ["0", true, 7, 4, 7, "for the clinic South"],
+  ["0", true, 0, 4, 0, "without a clinic"],
+  ["1", true, 7, 4, 4, "for the clinic North"],
+  ["1", true, 7, 0, 0, "without a clinic"],
+  ["2", true, 7, 4, 7, "for the clinic South"],
+  ["2", true, 0, 4, 4, "for the clinic North"],
+  ["2", true, 0, 0, 0, "without a clinic"],
+  ["0", false, 0, 4, 0, ""],
+  ["1", false, 0, 4, 0, ""],
+])(
+  "setting %s, clinics %s, working in %i, a patient of %i: the transfer goes to %i",
+  async (setting, hasClinics, here, own, booked, words) => {
+    prefs = { ...prefs, EasyNoClinics: hasClinics ? "0" : "1", PaymentClinicSetting: setting };
+    works.here = here;
+    charges = {
+      ...charges,
+      Patients: charges.Patients.map((one) => ({ ...one, ClinicNum: one.PatNum === 1 ? own : 9 })),
+    };
+    await open();
+    fireEvent.click(button("Transfer"));
+    const dialog = await screen.findByRole("dialog");
+    const said = dialog.textContent?.match(/On one payment of 0\.00, dated \d\d\/\d\d\/\d{4}(?:, (.*?))?\./);
+    expect(said).toBeTruthy();
+    expect(said?.[1] ?? "").toBe(words);
+    await inDialog("Transfer");
+    await screen.findByText("$25.00 transferred.");
+    expect(sent.at(-1)).toMatchObject({ name: "transfer", body: { ClinicNum: booked } });
+  },
+);
+
+test("as long as the clinic one works in isn't known, nothing is moved; by the patient's clinic it can be", async () => {
+  prefs = { ...prefs, EasyNoClinics: "0", PaymentClinicSetting: "0" };
+  works.here = undefined;
+  await open(false);
+  expect(button("Transfer").getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(button("Transfer"));
+  expect(sent).toEqual([]);
+  cleanup();
+  prefs = { ...prefs, PaymentClinicSetting: "1" };
+  await open();
 });

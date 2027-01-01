@@ -88,8 +88,8 @@ test("what a prepayment has for a moment only isn't shown, and doesn't count twi
   expect(movesOf({ Splits }, charges, withClinics).to[0]?.where).toContain(", North, ");
 });
 
-test("a transfer names what was shown, and the clinic only when there is one", () => {
+test("a transfer names what was shown, and its clinic, also when that is none", () => {
   const body = { PatNum: 1, DateAsOf: "2026-12-31", Logic: "Fifo", Basis: "b1" };
-  expect(transferBody(1, "2026-12-31", "Fifo", "b1", 0)).toEqual(body);
+  expect(transferBody(1, "2026-12-31", "Fifo", "b1", 0)).toEqual({ ...body, ClinicNum: 0 });
   expect(transferBody(1, "2026-12-31", "Fifo", "b1", 4)).toEqual({ ...body, ClinicNum: 4 });
 });

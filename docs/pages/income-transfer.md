@@ -33,8 +33,12 @@ When the API names a problem of the account, both can be pressed, and the API sa
 | The transfers | `listPayments` with the family and `PayType=0` | As above |
 | What insurance paid by total goes onto its procedures | `transferClaimsPayAsTotal` | Before the preview, when there is some, after a question, with `PaymentCreate` for today. A refusal is named, and the rest goes on |
 | The preview | `createIncomeTransfer` with `PreviewOnly` | At Transfer. Nothing is written. What a prepayment has for a moment only isn't shown, and doesn't count in the sum |
-| The transfer | `createIncomeTransfer` with the preview's `Basis` | After Yes. With `account_changed` the preview is made and shown anew |
+| The transfer | `createIncomeTransfer` with the preview's `Basis`, and with the clinic that the question names | After Yes. With `account_changed` the preview is made and shown anew |
 | After a claim was received | `createIncomeTransfer` with `Logic` `ClaimReceived` | After Enter Payment in [a claim](claim.md), before Finalize Payment begins. Who may not enter payments hears nothing of it |
+
+**The clinic of a transfer** is that of any payment (`PaymentClinicSetting`, one rule in `app/paymentClinic.ts`): the one worked in, the patient's, or the one worked in and at the headquarters the patient's. Without
+clinics it is none. The question names it. As long as the clinic one works in isn't known, and it goes by that, Transfer waits and says why. The transfer after a claim was received goes with the clinic one works in,
+and the API applies the setting; where it isn't known nothing is moved, and the page says so.
 
 Without an answer the page says that the transfer may be made already, and repeats nothing.
 

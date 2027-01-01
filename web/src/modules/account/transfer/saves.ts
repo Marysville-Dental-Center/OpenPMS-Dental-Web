@@ -2,12 +2,28 @@
 // The saves of income transfers. None charges anybody: money that is there goes to another provider, procedure or patient of the family.
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { ApiError } from "../../../api/client";
 import type { Operations } from "../../../api/types";
+import { useClinicHere } from "../../../app/clinicHere";
 import { useSave } from "../../../app/saving";
 import { screensOf } from "../claims/saves";
 
+/** The clinic one works in couldn't be read. A transfer is a payment, and its clinic isn't guessed. */
+const unknownClinic = () =>
+  new ApiError(
+    {
+      type: "about:blank",
+      title: "The clinic that you work in isn't known",
+      status: 409,
+      code: "clinic_unknown",
+      detail: "Choose it in the header, then look at Income Transfer.",
+    },
+    null,
+  );
+
 export function useTransferSaves() {
   const memory = useQueryClient();
+  const here = useClinicHere();
   const { save: transfer } = useSave("createIncomeTransfer", { record: "the transfer" });
   const { save: fix } = useSave("transferClaimsPayAsTotal");
   return useMemo(() => {
@@ -28,9 +44,12 @@ export function useTransferSaves() {
             options(),
           ),
         ),
-      /** After a claim was received: between its procedures and Unearned, where the practice wants it. */
-      afterClaim: async (PatNum: number, ClaimNum: number) =>
-        then(await transfer({ Body: { PatNum, ClaimNum, Logic: "ClaimReceived" } }, options())),
+      /** After a claim was received: between its procedures and Unearned, where the practice wants it. The API goes from `here` by the practice's setting. */
+      afterClaim: async (PatNum: number, ClaimNum: number) => {
+        if (here === undefined) return { ok: false as const, error: unknownClinic() };
+        const Body = { PatNum, ClaimNum, Logic: "ClaimReceived" as const, ClinicNum: here };
+        return then(await transfer({ Body }, options()));
+      },
     };
-  }, [memory, transfer, fix]);
+  }, [memory, transfer, fix, here]);
 }

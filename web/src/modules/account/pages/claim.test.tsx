@@ -23,6 +23,8 @@ import { keepMaking } from "../claims/saves";
 import { dataOf, row } from "../claims/testing";
 import Claim from "./claim";
 
+const works = vi.hoisted(() => ({ here: 0 as number | undefined }));
+vi.mock("../../../app/clinicHere", () => ({ useClinicHere: () => works.here }));
 giveSizes();
 vi.setConfig({ testTimeout: 20_000 });
 
@@ -180,6 +182,7 @@ class Stream extends EventTarget {
 }
 
 beforeEach(() => {
+  works.here = 0;
   granted = all;
   prefs = { EasyNoClinics: "1", ClaimEditShowPatResponsibility: "1" };
   claim = dataOf();
@@ -298,7 +301,7 @@ test("Enter Payment: by procedure with what is expected, then the check behind i
   await waitFor(() => expect(screen.queryByRole("complementary", { name: "Finalize Payment" })).toBe(null));
   expect(saves().slice(1)).toEqual([
     // First what the patient paid too much on the claim, as both write to the account.
-    ["POST /payments/IncomeTransfer", { PatNum: 1, ClaimNum: 14, Logic: "ClaimReceived" }],
+    ["POST /payments/IncomeTransfer", { PatNum: 1, ClaimNum: 14, Logic: "ClaimReceived", ClinicNum: 0 }],
     ["POST /claimpayments/Batch", { FinalizeClaimNum: 14, ThisClaimOnly: true, Source: "EditClaim" }],
     [
       "PUT /claimpayments/70",
@@ -775,6 +778,24 @@ test.each([
   if (text) expect(await screen.findByText(text)).toBeTruthy();
   else expect(screen.queryByText(/left over/)).toBe(null);
 });
+
+test.each([
+  [3, [["POST /payments/IncomeTransfer", { ClaimNum: 14, ClinicNum: 3 }]], undefined],
+  [undefined, [], /was not moved: The clinic that you work in isn't known/],
+])(
+  "the transfer after a claim's payment goes with the clinic one works in (%s); where nobody knows it, nothing is moved",
+  async (here, moved, text) => {
+    works.here = here;
+    open("/claims/14?enter=payment");
+    await screen.findByRole("table", { name: "Payment by procedure" });
+    press("Save Payment");
+    await screen.findByRole("complementary", { name: "Finalize Payment" });
+    if (text) expect(await screen.findByText(text)).toBeTruthy();
+    const transfers = saves().filter(([name]) => name === "POST /payments/IncomeTransfer");
+    expect(transfers).toHaveLength(moved.length);
+    expect(transfers).toMatchObject(moved);
+  },
+);
 
 test("a new claim that can't be saved stays, and says why", async () => {
   refusals = { "POST /claims/14/Save": { status: 422, code: "invalid" } };

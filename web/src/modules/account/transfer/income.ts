@@ -120,7 +120,7 @@ export const transferBody = (
   DateAsOf,
   Logic,
   Basis,
-  ...(ClinicNum > 0 && { ClinicNum }),
+  ClinicNum,
 });
 
 export interface Move {
