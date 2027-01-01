@@ -33,12 +33,12 @@ export const AttachmentsPanel = (given: Opened & { narrative?: string }) => (
   </OfClaim>
 );
 
-/** One that isn't in the store yet, or couldn't be given to it. */
+/** One that isn't in the store yet, or couldn't be given to it. Without `form` it is still being read. */
 interface Coming {
   key: string;
   file: File;
   ImgType: Kind;
-  form: FormData;
+  form?: FormData;
   why: string | null;
 }
 
@@ -62,8 +62,18 @@ function Form({ data: read, ClaimNum, narrative: toAttach, onClose }: { data: Da
   useUnsaved(isChanged);
   const one = all.find(({ key }) => key === chosen);
 
-  const give = async (next: Coming) => {
-    setComing((before) => [...before.filter(({ key }) => key !== next.key), { ...next, why: null }]);
+  /** Once the panel is closed nothing more goes to the store: it would be on no claim. */
+  const isClosed = useRef(false);
+  useEffect(() => {
+    isClosed.current = false;
+    return () => {
+      isClosed.current = true;
+    };
+  }, []);
+  const takeOff = (gone: string) => setComing((before) => before.filter(({ key }) => key !== gone));
+
+  const give = async (next: Coming & { form: FormData }) => {
+    setComing((before) => before.map((other) => (other.key === next.key ? { ...next, why: null } : other)));
     const kept = await upload({ Body: next.form });
     if (!kept.ok) {
       const why = isInDoubt(kept.error) ? "No answer came. Retry stores it only once." : wordsOf(kept.error);
@@ -71,27 +81,35 @@ function Form({ data: read, ClaimNum, narrative: toAttach, onClose }: { data: Da
     }
     const { ActualFileName } = kept.data;
     const { key, file, ImgType } = next;
-    setComing((before) => before.filter((other) => other.key !== key));
+    takeOff(key);
     setAll((before) => [...before, { key, name: file.name, ActualFileName, ImageReferenceId: 0, ImgType, file }]);
     setChosen(key);
   };
   const add = async (files: readonly File[], ImgType: Kind) => {
     setMessage(null);
-    for (const given of files) {
-      if (given.size === 0) {
-        setMessage({ text: `${given.name} isn't attached: it is empty, or can't be read.`, isDoubt: false });
-        continue;
+    // All of them stand there at once, so that nobody saves or closes without them unasked.
+    const added = files.map((file) => ({ key: crypto.randomUUID(), file, ImgType, why: null }));
+    setComing((before) => [...before, ...added]);
+    for (const next of added) {
+      const given = next.file;
+      const refuse = (why: string) => {
+        takeOff(next.key);
+        setMessage({ text: `${given.name} isn't attached: ${why}`, isDoubt: false });
+      };
+      try {
+        const kind = given.size === 0 ? undefined : await kindOf(given);
+        if (kind === undefined) refuse("it is empty, or can't be read.");
+        else if (kind === null) refuse("only pictures (JPEG, PNG, GIF) and PDFs can go with a claim.");
+        else {
+          const type = kind === "pdf" ? "application/pdf" : kind;
+          const file = new File([given], nameFor(given.name, kind), { type });
+          const form = await uploadForm(ClaimNum, file);
+          if (isClosed.current) return;
+          await give({ ...next, file, form });
+        }
+      } catch {
+        refuse("it can't be read.");
       }
-      const kind = await kindOf(given);
-      if (!kind) {
-        setMessage({
-          text: `${given.name} isn't attached: only pictures (JPEG, PNG, GIF) and PDFs can go with a claim.`,
-          isDoubt: false,
-        });
-        continue;
-      }
-      const file = new File([given], nameFor(given.name, kind), { type: kind === "pdf" ? "application/pdf" : kind });
-      await give({ key: crypto.randomUUID(), file, ImgType, form: await uploadForm(ClaimNum, file), why: null });
     }
   };
   const isAdded = useRef(false);
@@ -131,7 +149,10 @@ function Form({ data: read, ClaimNum, narrative: toAttach, onClose }: { data: Da
   const save = async () => {
     if (isSaving) return false;
     if (coming.length > 0) {
-      setMessage({ text: "Not every file is stored yet. Press Retry, or take it off.", isDoubt: false });
+      const text = coming.some(({ why }) => why !== null)
+        ? "Not every file is stored yet. Press Retry, or take it off."
+        : "One moment: not every file is stored yet.";
+      setMessage({ text, isDoubt: false });
       return false;
     }
     if (all.some(({ name }) => name.trim() === "")) {
@@ -158,6 +179,7 @@ function Form({ data: read, ClaimNum, narrative: toAttach, onClose }: { data: Da
     else if (!isCancelled(saved.error)) setMessage({ text: wordsOf(saved.error), isDoubt: isInDoubt(saved.error) });
     return false;
   };
+  const retry = (next: Coming, form: FormData) => () => void give({ ...next, form });
   const change = (key: string, name: string) =>
     setAll((before) => before.map((other) => (other.key === key ? { ...other, name } : other)));
   return (
@@ -245,16 +267,13 @@ function Form({ data: read, ClaimNum, narrative: toAttach, onClose }: { data: Da
                 {coming.map((next) => (
                   <li key={next.key}>
                     <span>{next.file.name}</span>
-                    {next.why === null ? (
-                      <span className={styles.quiet}>Storing it</span>
+                    {next.why === null || !next.form ? (
+                      <span className={styles.quiet}>{next.form ? "Storing it" : "Reading it"}</span>
                     ) : (
                       <>
                         <span>{next.why}</span>
-                        <Button onPress={() => void give(next)}>Retry</Button>
-                        <Button
-                          kind="subtle"
-                          onPress={() => setComing((before) => before.filter(({ key }) => key !== next.key))}
-                        >
+                        <Button onPress={retry(next, next.form)}>Retry</Button>
+                        <Button kind="subtle" onPress={() => takeOff(next.key)}>
                           Take it off
                         </Button>
                       </>

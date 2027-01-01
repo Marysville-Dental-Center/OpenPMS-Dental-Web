@@ -50,7 +50,8 @@ claim can be deleted.
 After Print it asks whether the claim printed: with Yes it counts as sent today (`markClaimsPrinted`). Both need `ClaimSend`.
 
 **Attachments** opens what goes along with the claim: pictures (JPEG, PNG, GIF) and PDFs, from the patient's images, from this computer, or pasted. A picture of the patient goes as it shows in Imaging, turned and cropped. A file is
-given to the practice's store as it is added (`uploadClaimAttach`), and is on the claim with Save (`saveClaimEdit` with the whole list, version). An upload whose answer was lost is sent again with the same key, and stored once. What is added counts as enclosed
+given to the practice's store as it is added (`uploadClaimAttach`), and is on the claim with Save (`saveClaimEdit` with the whole list, version). An upload whose answer was lost is sent again with the same key, and stored once. From the moment a file
+is chosen the panel asks before it closes without it, and Save waits for it; once the panel is closed no further file goes to the store. What is added counts as enclosed
 radiographs, as in the Windows app. The narrative is there too.
 
 **Ins Overpaid or Underpaid** (two buttons in the Windows app) keeps what insurance is expected to take back or to pay yet, by procedure: a row of its own that waits (`setPendingSupplementalClaimProc`, `deleteClaimProc`). Each row

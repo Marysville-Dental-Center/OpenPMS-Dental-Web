@@ -682,6 +682,37 @@ test("a file is stored as it is added, and is on the claim with Save", async () 
   });
 });
 
+test("a file that is still being read counts already: Save waits, closing asks, and after that nothing is stored", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:made-up");
+  let goOn = () => {};
+  const held = new Promise<void>((resolve) => {
+    goOn = resolve;
+  });
+  const digest = crypto.subtle.digest.bind(crypto.subtle);
+  const spy = vi.spyOn(crypto.subtle, "digest").mockImplementation(async (...given) => {
+    await held;
+    return digest(...given);
+  });
+  open();
+  await list();
+  press("Attachments");
+  const panel = await screen.findByRole("complementary", { name: "Claim Attachments" });
+  await within(panel).findByText("Nothing is attached.");
+  const files = ["one.pdf", "two.pdf"].map((name) => new File(["%PDF-1.7 made up"], name));
+  fireEvent.change(panel.querySelector("input[type=file]") as HTMLInputElement, { target: { files } });
+  expect(await within(panel).findAllByText("Reading it")).toHaveLength(2);
+  await waitFor(() => expect(spy).toHaveBeenCalled());
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  await within(panel).findByText("One moment: not every file is stored yet.");
+  fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Leave without saving" }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Claim Attachments" })).toBe(null));
+  goOn();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(sent).toEqual([]);
+  spy.mockRestore();
+});
+
 test("the label has the carrier of the claim's plan", async () => {
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:made-up");
   open();
