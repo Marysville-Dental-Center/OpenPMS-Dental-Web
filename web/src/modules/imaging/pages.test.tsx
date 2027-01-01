@@ -1754,6 +1754,26 @@ test("the details of an X-ray that is there twice say how the display image was 
   await waitFor(() => expect(location.pathname).toBe("/images/913002"));
 });
 
+test("with PdfLaunchWindow a PDF opens in a window of its own, and isn't read beside the list", async () => {
+  const launch = { PrefNum: 4, PrefName: "PdfLaunchWindow", ValueString: "1" };
+  madeUpLists.Prefs.push(launch);
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  try {
+    start("/patients/912/images");
+    await tree();
+    press("Expand All");
+    fireEvent.click(await waitFor(() => item(/Consent/)));
+    await screen.findByText(/^PDFs open in a window of their own/);
+    expect(asked.some((one) => /\/File$/.test(one))).toBe(false);
+    press("Open");
+    fireEvent.doubleClick(item(/Consent/));
+    expect(open.mock.calls).toEqual(Array(2).fill([expect.stringMatching(/^\/images\/912\d+$/), "_blank", "noopener"]));
+  } finally {
+    madeUpLists.Prefs.splice(madeUpLists.Prefs.indexOf(launch), 1);
+    open.mockRestore();
+  }
+});
+
 test("the details: only what was changed is saved, and a later date needs a right", async () => {
   permissions = [...mayEdit, { PermType: "ImagingModule" }];
   start("/patients/912/images?document=912001");

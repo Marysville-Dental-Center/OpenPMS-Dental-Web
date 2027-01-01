@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What is chosen: a document or a mount, large, with what the API says about it now.
 import type { Schemas } from "../../api/types";
+import { Button } from "../../ui/Button";
 import { Empty } from "../../ui/States";
 import { fileKindOf } from "./answers";
 import { DocumentPicture, nameOfDocument, type PictureProps } from "./DocumentPicture";
@@ -18,12 +19,11 @@ export const NotHere = () => (
   </Empty>
 );
 
+/** `hasPdfWindow`: a PDF doesn't show here (ControlImageDisplay.cs, ShowLoadedDocument). */
+type Acts = Pick<PictureProps, "entries" | "onOpen"> & { hasPdfWindow: boolean };
+
 /** With a `key` for each document. */
-export function ChosenDocument({
-  patNum,
-  docNum,
-  ...acts
-}: { patNum: number; docNum: number } & Pick<PictureProps, "entries" | "onOpen">) {
+export function ChosenDocument({ patNum, docNum, ...acts }: { patNum: number; docNum: number } & Acts) {
   return (
     <Query name="getDocumentView" inputs={{ Path: { DocNum: docNum } }} patNum={patNum}>
       {(view) =>
@@ -40,13 +40,23 @@ export function ChosenDocument({
 function OneDocument({
   view,
   patNum,
+  hasPdfWindow,
   ...acts
-}: { view: Schemas["DocumentView"]; patNum: number } & Pick<PictureProps, "entries" | "onOpen">) {
+}: { view: Schemas["DocumentView"]; patNum: number } & Acts) {
   const enhancing = useEnhance(view, patNum);
   return (
     <div className={styles.item}>
       <div className={styles.large}>
-        <DocumentContent view={view} enhancing={enhancing} {...acts} isSmall />
+        {hasPdfWindow && fileKindOf(view.Document) === "pdf" ? (
+          <Empty title={nameOfDocument(view)}>
+            <p>PDFs open in a window of their own. The practice has set that in its preferences.</p>
+            <Button icon="open" onPress={() => acts.onOpen?.()}>
+              Open
+            </Button>
+          </Empty>
+        ) : (
+          <DocumentContent view={view} enhancing={enhancing} {...acts} isSmall />
+        )}
       </div>
       <NoteAndSignature view={view} patNum={patNum} />
     </div>

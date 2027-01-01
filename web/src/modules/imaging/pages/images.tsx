@@ -22,7 +22,7 @@ import type { Point } from "../../../ui/image-viewer/geometry";
 import { Menu, MenuButton, type MenuEntries, type MenuEntry } from "../../../ui/Menu";
 import { Empty, Loading } from "../../../ui/States";
 import { useAdopted } from "../adopt";
-import { type ImageRow, keyOf } from "../answers";
+import { fileKindOf, type ImageRow, keyOf } from "../answers";
 import { type Category, categoriesOf, categoryForNew, type Definition, type Lists } from "../categories";
 import { NOT_YET } from "../changes/rights";
 import { choosing, only, type Several } from "../changes/several";
@@ -357,7 +357,10 @@ function ImagesOf({
     openDocument(docNum);
   };
   const open = (one: ImageRow) => {
-    if (one.DocNum !== undefined && hasOwnPage(one)) openDocument(one.DocNum);
+    if (one.DocNum === undefined) return;
+    if (hasOwnPage(one)) openDocument(one.DocNum);
+    else if (lists.hasPdfWindow && one.MountNum === undefined && fileKindOf(one) === "pdf")
+      window.open(`/images/${one.DocNum}`, "_blank", "noopener");
   };
 
   // ---- What can be done with the chosen one --------------------------------------------------------------------------------------------
@@ -810,6 +813,7 @@ function ImagesOf({
                 docNum={row.DocNum ?? 0}
                 entries={single}
                 onOpen={() => open(row)}
+                hasPdfWindow={lists.hasPdfWindow}
               />
             )}
           </div>

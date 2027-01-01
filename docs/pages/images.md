@@ -32,7 +32,7 @@ is signed now; the name of who signed by a button stands there in letters.
 | What is chosen | What opens |
 |---|---|
 | Image, X-ray, mount | The viewer |
-| PDF | The browser's own PDF view, in its place, without the browser's buttons: **Print** above it enters the print in the log, and a copy is given out by **Download** alone |
+| PDF | The browser's own PDF view, in its place, without the browser's buttons: **Print** above it enters the print in the log, and a copy is given out by **Download** alone. With the preference "PDF files always launch in a separate window" (`PdfLaunchWindow`) it isn't read here: **Open**, or a double click in the list, shows it on its own page in another window of the browser |
 | Video | The film with buttons of the page: **Play**, one frame back or forward, **Half speed**, and where it is. It opens paused where the chosen part (`Trim`) begins and stops where that ends; with the slider one comes to the rest. The browser's own buttons aren't there, as they would give the file out without a line in the log. A kind that the browser can't play says so |
 | Any other file | Its name and size, and **Download** |
 | No file in the store | "File not found" and its name. Everything else about the item still shows |

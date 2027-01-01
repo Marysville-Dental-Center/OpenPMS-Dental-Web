@@ -18,6 +18,7 @@ const lists: Lists = {
   width: null,
   usual: 0,
   forCamera: 0,
+  hasPdfWindow: false,
 };
 const row = (number: number, day: string, DocCategory: number | null, more: Partial<ImageRow> = {}): ImageRow => ({
   DocNum: number,

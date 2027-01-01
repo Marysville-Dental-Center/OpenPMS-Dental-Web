@@ -29,6 +29,8 @@ export interface Lists {
   usual: number;
   /** Where the photos of the camera go (`VideoImageCategoryDefault`); 0: the practice has set none. */
   forCamera: number;
+  /** A PDF opens in a window of its own, and doesn't show beside the list (`PdfLaunchWindow`). */
+  hasPdfWindow: boolean;
 }
 
 export interface Definition {
@@ -50,6 +52,7 @@ export function listsOf({ Defs, Prefs, UserOdPrefs }: PracticeLists<"Defs" | "Pr
     width: width > 0 ? width : null,
     usual: Number(prefOf(Prefs, "ImageCategoryDefault")) || 0,
     forCamera: Number(prefOf(Prefs, "VideoImageCategoryDefault")) || 0,
+    hasPdfWindow: isPrefOn(Prefs, "PdfLaunchWindow"),
   };
 }
 
