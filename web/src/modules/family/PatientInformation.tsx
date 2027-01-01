@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Everything else about the patient, as the practice has chosen its fields. Who may can see the number and the birth date that are masked.
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTell } from "../../app/notice";
 import { troubleOf } from "../../app/problems";
@@ -55,6 +56,7 @@ export function PatientInformation({
   onReferrals: () => void;
 }) {
   const { may } = useRights();
+  const router = useRouter();
   const { seen, view, hide, isSaving } = useView(PatNum);
   const shownOf = ({ kind, label, value, look }: InfoRow) => {
     if (!value) return "";
@@ -86,6 +88,7 @@ export function PatientInformation({
   );
   const doing = {
     Edit: onEdit,
+    "Workflow history": () => router.history.push(`/workflow?tab=history&patient=${PatNum}`),
     ...Object.fromEntries(kinds.map((kind) => [masked[kind].action, () => void view(kind)])),
   };
   return (

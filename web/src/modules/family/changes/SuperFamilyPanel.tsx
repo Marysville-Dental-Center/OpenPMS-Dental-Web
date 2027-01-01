@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ApiError } from "../../../api/client";
 import type { Operations } from "../../../api/types";
 import { useTell } from "../../../app/notice";
+import { mayHaveGone } from "../../../app/open";
 import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -58,6 +59,7 @@ function Form({ answer, lists, onScreen, onClose }: Given) {
       return offerThen(answer.Family.SuperFamily, joinedOf(family, what));
     }
     if (added.error instanceof ApiError && added.error.code === "heads_super_family") return setHead(true);
+    if (mayHaveGone(added.error)) onScreen.reread();
     setFault(faultText(added.error));
   };
   if (offer) return <SuperInsurance {...{ offer, onScreen, onClose }} />;

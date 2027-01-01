@@ -13,6 +13,7 @@ import { NoticeProvider } from "../../../app/notice";
 import { SidePanelProvider } from "../../../app/panel";
 import { AskProvider } from "../../../ui/Dialog";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import "../pages/add-family";
 import "../pages/family";
 import "../pages/patient-edit";
 import "../panels/patient-edit";
@@ -80,7 +81,7 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
       ServerDateTime: new Date().toISOString(),
     });
   if (name === "GET /patplans/Summary") return say(200, { PatNum: 912, Items: [] });
-  if (name === "GET /payortypes") return say(200, { Items: [] });
+  if (name === "GET /payortypes" || name.startsWith("GET /popups")) return say(200, { Items: [] });
   if (name === "POST /patients/Search") return say(200, { Items: [], HasMore: false });
   const shown = /familymodules\/(\d+)$/.exec(name)?.[1];
   if (shown) return say(200, familyOf({ PatNum: Number(shown) }, [...members, person(1300, "Kim")]));
@@ -388,7 +389,7 @@ test("a family of two with its insurance is added in one save each, and its guar
   fireEvent.click(await screen.findByRole("button", { name: "All 2" }));
   await expectNoAxeFaults();
   press("Save");
-  await waitFor(() => expect(saved).toHaveBeenCalledWith(1301));
+  await waitFor(() => expect(saved).toHaveBeenCalledWith(1301, false));
   expect(sent("POST /patients/AddFamily")[0]?.body).toMatchObject({
     Members: [
       { LName: "test", FName: "Kim", Position: "Married" },
@@ -452,7 +453,7 @@ test("somebody of this name may be there already: nothing is made until one says
   const question = await asks();
   isTwin = false;
   pressIn(question, "OK");
-  await waitFor(() => expect(saved).toHaveBeenCalledWith(1301));
+  await waitFor(() => expect(saved).toHaveBeenCalledWith(1301, false));
   expect(sent("POST /patients/AddFamily").map((one) => one.body?.DuplicateOk ?? false)).toEqual([false, false, true]);
 });
 
@@ -477,7 +478,7 @@ test("a second insurance has its own subscriber, and each is saved by itself", a
   await fill(1, "Lou test", "SI-006121");
   await expectNoAxeFaults();
   press("Save");
-  await waitFor(() => expect(saved).toHaveBeenCalledWith(1301));
+  await waitFor(() => expect(saved).toHaveBeenCalledWith(1301, false));
   expect(sent("POST /patplans/Cover").map((one) => one.body)).toMatchObject([
     { Subscriber: 1301, SubscriberID: "SI-006120", Patients: [{ PatNum: 1301 }, { PatNum: 1302 }] },
     { Subscriber: 1302, SubscriberID: "SI-006121", Patients: [{ PatNum: 1301 }, { PatNum: 1302 }] },
@@ -485,7 +486,8 @@ test("a second insurance has its own subscriber, and each is saved by itself", a
 });
 
 test("a plan picked from the list fills the insurance, and is saved as that plan", async () => {
-  others["POST /patients/AddFamily"] = (say) => say(200, { Guarantor: 1301, Members: [{ PatNum: 1301 }, { PatNum: 1302 }] });
+  others["POST /patients/AddFamily"] = (say) =>
+    say(200, { Guarantor: 1301, Members: [{ PatNum: 1301 }, { PatNum: 1302 }] });
   others["POST /patplans/Cover"] = (say) => say(200, {});
   const plan = { PlanNum: 5, CarrierNum: 7, CarrierName: "Sample Insurance", Phone: "(503)555-0119", EmpName: null };
   const more = { GroupName: "Sample PPO", GroupNum: "1001", ElectID: "", SubscriberCount: 3, Address: "", City: "" };
@@ -535,4 +537,22 @@ test("who referred the patient is added at once, and what was typed stays", asyn
   press("Save");
   await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(1));
   expect(sent("POST /patients/912/Save")[0]?.headers.get("If-Match")).toBe('"2"');
+});
+
+test("as a page: the family shows after the save, and with Comm a new commlog of its guarantor beside it", async () => {
+  others["POST /patients/AddFamily"] = (say) => say(200, { Guarantor: 912, Members: [{ PatNum: 912 }] });
+  window.history.replaceState(null, "", "/patients/add-family");
+  render(<Frame />);
+  await screen.findByRole("group", { name: "Guarantor" });
+  press("More for this page");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Comm" }));
+  expect(await screen.findByText(/a new commlog of the guarantor opens/)).toBeTruthy();
+  type(/^Last Name/, "test");
+  type(/^First Name/, "Kim");
+  type(/^Wireless Phone/, "5035550171");
+  await expectNoAxeFaults();
+  press("Save");
+  await waitFor(() => expect(window.location.pathname).toBe("/patients/912/family"));
+  expect(await screen.findByRole("complementary", { name: /Commlog|Communication/ })).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
 });

@@ -103,6 +103,10 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
       status,
       headers: { "Content-Type": "application/json", ETag: etag },
     });
+  // As the API does: a save answers with the screens that it knows, and refuses another one whole.
+  const wanted = new Headers(sent).get("Openpms-Screen")?.split("?")[0];
+  if (wanted && !["getFamilyModule", "listInsPlansShown"].includes(wanted))
+    return say(400, { title: "This save doesn't answer with that screen", status: 400, code: "bad_request" });
   const other = others[name];
   if (other) return other(say, given);
   if (name === "GET /app/session") return say(200, session);
@@ -758,4 +762,34 @@ test("a benefit opens beside the plan: nobody is asked about what is typed there
     [1, null],
     [3, 20],
   ]);
+});
+
+test("a plan that was picked and saved has its own address then, and the page goes on working", async () => {
+  const { InsSub } = editOf();
+  const other = editOf({ Plan: planOf(6, "Other"), InsSub: { ...InsSub, PlanNum: 6 } });
+  let isSaved = false;
+  others["GET /insplans/Shown"] = (say) =>
+    say(200, {
+      Items: [{ ...carriers[1], PlanNum: 6, EmpName: "Test Works", GroupName: "Other", SubscriberCount: 1 }],
+      Count: 1,
+    });
+  others["GET /insplans/5/Edit"] = (say) =>
+    say(200, editOf(isSaved ? { InsSub: { ...InsSub, PlanNum: 6 } } : {}), isSaved ? '"5b"' : '"5"');
+  others["GET /insplans/6/Edit"] = (say) =>
+    say(200, isSaved ? other : editOf({ Plan: planOf(6, "Other") }), isSaved ? '"6b"' : '"6"');
+  others["POST /insplans/Save"] = (say) => {
+    isSaved = true;
+    return say(200, { Edit: other, Written: "None", PatNumsRecomputed: [], Warnings: [] }, '"6b"');
+  };
+  open();
+  await press("Pick From List");
+  fireEvent.pointerDown(await screen.findByText("Other"), { pointerType: "mouse", button: 0 });
+  await press("Use this plan");
+  await answer("Use this plan");
+  await screen.findByRole("heading", { name: "Other", level: 1 });
+  await press("Save");
+  await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/insurance/plans/6?patplan=9"));
+  await type("Group Num", "1003");
+  await press("Save");
+  expect((await saved(2)).body).toMatchObject({ PlanNum: 6, Plan: { GroupNum: "1003" } });
 });

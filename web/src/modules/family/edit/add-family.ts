@@ -3,6 +3,7 @@
 // what is sent. Their insurance is added after them, each of the two in a save of its own.
 import type { Operations, Schemas } from "../../../api/types";
 import { prefOf } from "../../../app/lists";
+import { mayHaveGone } from "../../../app/open";
 import { troubleOf } from "../../../app/problems";
 import type { Saved } from "../../../app/saving";
 import { type Day, readDate } from "../../../ui/dates";
@@ -475,6 +476,8 @@ export function coverBodies(
 /** The family is there whatever becomes of its insurance. */
 const coverFailed = (carrier: string, reason: string): string =>
   `The family was added, but not this insurance. Add it in the Family module: ${carrier}\n${reason}`;
+const coverUnknown = (carrier: string): string =>
+  `The family was added. Whether this insurance was added too isn't known, as the answer was lost. Look at it in the Family module before you add it: ${carrier}`;
 
 // ---- From the click on Save ----
 
@@ -518,7 +521,10 @@ export async function runFamilySave(
     : carriersOf(family).map((carrier) => coverFailed(carrier, "Look at the members of the family first."));
   for (const { carrier, body } of bodies ?? []) {
     const covered = await tools.cover(body);
-    if (!covered.ok) notes.push(coverFailed(carrier, troubleOf(covered.error).text));
+    if (covered.ok) continue;
+    notes.push(
+      mayHaveGone(covered.error) ? coverUnknown(carrier) : coverFailed(carrier, troubleOf(covered.error).text),
+    );
   }
   return { kind: "saved", guarantor: added.data.Guarantor, notes };
 }

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // After a family has joined a super family: the plan of the super family's guarantor for its patients, and the subscriber IDs that are missing.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ask as read } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useTell } from "../../../app/notice";
+import { mayHaveGone } from "../../../app/open";
 import { useUnsaved } from "../../../app/panel";
-import { useSave } from "../../../app/saving";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
+import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { CheckField, TextField } from "../../../ui/Field";
@@ -14,7 +15,7 @@ import { Panel, Section } from "../../../ui/Panel";
 import type { OnScreen } from "../data";
 import { Cancel, faultText } from "../insurance/FamilyPanel";
 import type { Lists } from "../lists";
-import { isFinished, noteMade } from "../plan/opened";
+import { isFinished, noteDoubt, noteMade } from "../plan/opened";
 import { useTakeBack } from "../plan/useTakeBack";
 import { nameFL } from "../words";
 
@@ -183,6 +184,7 @@ function Identify({
   const finish = useSave("saveInsPlanEdit");
   const saveAsking = useSaveAsking();
   const tell = useTell();
+  const versions = useRef(new Map<number, string | null>());
   useUnsaved(needing.some((one) => typed[one.PatPlanNum]) && !isBusy);
 
   const act = async () => {
@@ -210,12 +212,19 @@ function Identify({
     SubscriberID: string,
   ): Promise<Pick<Schemas["InsPlanEditSaved"], "Warnings"> | { error: string | null }> => {
     try {
-      const { etag } = await read("getInsPlanEdit", { Path: { PlanNum }, Query: { PatPlanNum } });
+      // The same version again after a lost answer, or it would be another save.
+      const etag =
+        versions.current.get(PatPlanNum) ??
+        (await read("getInsPlanEdit", { Path: { PlanNum }, Query: { PatPlanNum } })).etag;
       const body = { PlanNum, PatPlanNum, IsNewPatPlan: true, CoverageLogged: true, InsSub: { SubscriberID } };
       const { saved } = await saveAsking((Answers) =>
         finish.save({ Body: { ...body, Answers } }, { etag, screens: [onScreen.screen] }),
       );
       if (saved.ok) return saved.data;
+      if (mayHaveGone(saved.error)) {
+        noteDoubt(PatPlanNum);
+        versions.current.set(PatPlanNum, etag);
+      } else versions.current.delete(PatPlanNum);
       // No to a question: nothing is wrong, and the form stays as it is.
       return { error: isCancelled(saved.error) ? null : `${name}: ${faultText(saved.error)}` };
     } catch (error) {
@@ -262,7 +271,7 @@ function OneID({
   isSaved,
   onChange,
 }: Needing & { value: string; isSaved: boolean; onChange: (value: string) => void }) {
-  useTakeBack(PatPlanNum);
+  useTakeBack(PatPlanNum, `${name} got no Subscriber ID, and so not the plan either.`);
   return (
     <TextField
       label={`Subscriber ID of ${name}`}

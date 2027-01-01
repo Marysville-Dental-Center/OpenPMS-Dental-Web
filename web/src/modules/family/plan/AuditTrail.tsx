@@ -43,7 +43,7 @@ export function AuditTrail({ PlanNum }: { PlanNum: number }) {
     },
     { id: "user", head: "User", width: 90, text: ({ change }) => userOf(change) },
     { id: "table", head: "Table", width: 84, text: ({ change }) => spaced(change.LogType) },
-    { id: "key", head: "Key", width: 60, align: "right", text: ({ change }) => String(change.FKey) },
+    { id: "key", head: "Key", width: 84, align: "right", text: ({ change }) => String(change.FKey) },
     {
       id: "description",
       head: "Description",

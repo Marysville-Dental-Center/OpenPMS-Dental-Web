@@ -3,6 +3,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useLists } from "../../../app/lists";
+import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
 import { addressFor } from "../../../app/places";
 import { troubleOf } from "../../../app/problems";
@@ -17,16 +18,33 @@ export default function AddFamilyPage() {
   const router = useRouter();
   const { PatNum } = usePatient();
   const { lists, error, refetch } = useLists(...editListNames, "Carriers");
-  const [guarantor, setGuarantor] = useState<number>();
+  const [saved, setSaved] = useState<{ guarantor: number; wantsComm: boolean }>();
+  const openPanel = useOpenPanel();
   // Not before the form is gone, or it would ask whether to leave it.
   useEffect(() => {
-    if (guarantor) router.history.push(addressFor("family", "", guarantor) ?? "/");
-  }, [guarantor, router]);
+    if (!saved) return;
+    const { guarantor: PatNum, wantsComm } = saved;
+    const family = addressFor("family", "", PatNum) ?? "/";
+    // A panel belongs to the page on which it opens, and the way there takes a moment.
+    const stop = router.history.subscribe(({ location }) => {
+      if (location.pathname !== family) return;
+      stop();
+      if (wantsComm) void openPanel("commlog", { PatNum });
+    });
+    router.history.push(family);
+  }, [saved, router, openPanel]);
   // The frame asks about what isn't saved, as for every way out of a page.
   const cancel = () => router.history.push((PatNum && addressFor("family", "", PatNum)) || "/");
   const hasBillingTypes = lists && definitions(lists, "BillingTypes", 0).length > 0;
-  if (lists && hasBillingTypes && !guarantor)
-    return <AddFamily lists={lists} carriers={lists.Carriers} onCancel={cancel} onSaved={setGuarantor} />;
+  if (lists && hasBillingTypes && !saved)
+    return (
+      <AddFamily
+        lists={lists}
+        carriers={lists.Carriers}
+        onCancel={cancel}
+        onSaved={(guarantor, wantsComm) => setSaved({ guarantor, wantsComm })}
+      />
+    );
   return (
     <div className={styles.page}>
       <PageHead title="Add family" />

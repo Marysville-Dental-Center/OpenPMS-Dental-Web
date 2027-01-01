@@ -153,7 +153,8 @@ export function usePatientForm({
       const added = await source.save({ Body }, { screens: familyScreen() });
       if (!added.ok) throw added.error;
       const names = await readAgain();
-      if (names.length > 0) say(`Somebody else has changed this patient meanwhile. Please look at: ${names.join(", ")}.`);
+      if (names.length > 0)
+        say(`Somebody else has changed this patient meanwhile. Please look at: ${names.join(", ")}.`);
       return true;
     } catch (error) {
       setFault({ text: troubleText(error) });

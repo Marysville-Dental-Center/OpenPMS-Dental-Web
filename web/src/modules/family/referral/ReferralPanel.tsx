@@ -3,8 +3,11 @@
 import { useMemo, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
+import { Link } from "../../../app/Link";
 import { useLists } from "../../../app/lists";
+import { mayHaveGone } from "../../../app/open";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
+import { addressFor } from "../../../app/places";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useSession } from "../../../app/session";
@@ -44,6 +47,8 @@ type Answer = Schemas["PatientReferrals"];
 type Kind = Schemas["ReferralType"];
 
 const title = "Referrals";
+/** The practice's sources. */
+const listOfSources = addressFor("referrals");
 const aboutCustom = "Neither To nor From. It is on no referral report, but can get a letter.";
 
 interface Opening {
@@ -331,6 +336,14 @@ function Form({
     setFault(text);
     return false;
   };
+  const failed = (error: unknown) => {
+    // It may be there: the list says so, before somebody adds it once more.
+    if (mayHaveGone(error)) {
+      onScreen.reread();
+      void newest();
+    }
+    return stop(faultText(error));
+  };
   const screens = [onScreen.screen];
 
   const store = async () => {
@@ -341,7 +354,7 @@ function Form({
     if (warning && !(await ask(question))) return false;
     if (!RefAttachNum) {
       const made = await create.save({ Body: creation(draft, PatNum, ProcNum) }, { screens });
-      if (!made.ok) return stop(faultText(made.error));
+      if (!made.ok) return failed(made.error);
       onClose();
       return true;
     }
@@ -352,7 +365,7 @@ function Form({
         const newer = isChanged(saved.error)
           ? (await newest())?.RefAttaches.find((one) => one.RefAttachNum === RefAttachNum)
           : undefined;
-        if (!newer) return stop(faultText(saved.error));
+        if (!newer) return failed(saved.error);
         form.goOnWith({ data: newer, etag: newer.ETag });
         return stop(changedText);
       }
@@ -366,7 +379,7 @@ function Form({
     if (!(await ask({ title: "Detach Referral?", text, yes: "Detach", isDanger: true }))) return;
     const gone = await remove.save({ Path: { RefAttachNum } }, { etag: form.etag, screens });
     if (gone.ok) onClose();
-    else setFault(faultText(gone.error));
+    else failed(gone.error);
   };
   const isSaving = create.isSaving || update.isSaving || remove.isSaving;
   useForm(ties, { store, remove: detach }, { isSaving, isUnsaved, fault });
@@ -461,6 +474,11 @@ function Form({
           />
         )}
       </Fields>
+      {!readOnly && listOfSources && (
+        <p className={styles.quiet}>
+          A source is added or changed in <Link to={listOfSources}>Referrals</Link>.
+        </p>
+      )}
       {source?.Note && (
         <NoteField label="Notes about referral source" rows={2} value={source.Note} readOnly onChange={() => {}} />
       )}

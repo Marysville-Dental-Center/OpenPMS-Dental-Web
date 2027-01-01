@@ -18,7 +18,7 @@ import { ChoiceField, NoteField, TextField } from "../../../ui/Field";
 import { useKeys } from "../../../ui/keys";
 import { MenuButton } from "../../../ui/Menu";
 import { PickField, PickManyField } from "../../../ui/PickField";
-import { later } from "../later";
+import { PickPlan } from "../plan/PickPlan";
 import {
   changeLine,
   type FamilyDraft,
@@ -32,7 +32,6 @@ import {
   withPlan,
 } from "./add-family";
 import { beginning, clinics, definitions, genders, positions, providers, statuses, yesNo } from "./choices";
-import { PickPlan } from "../plan/PickPlan";
 import styles from "./Edit.module.css";
 import { Suggestions } from "./EditField";
 import { troubleText } from "./form";
@@ -70,7 +69,7 @@ export function AddFamily({
   carriers: readonly Carrier[];
   onCancel: () => void;
   /** The form is still there, and has nothing any more that isn't saved. */
-  onSaved: (guarantor: number) => void;
+  onSaved: (guarantor: number, wantsComm: boolean) => void;
 }) {
   const today = useToday();
   const ask = useAsk();
@@ -80,6 +79,7 @@ export function AddFamily({
   const [first] = useState(() => newFamily(worksIn, lists));
   const [family, setFamily] = useState(first);
   const [count, setCount] = useState(atFirst);
+  const [wantsComm, setWantsComm] = useState(false);
   const [hasSecond, setHasSecond] = useState(false);
   /** The insurance for which the list of plans stands in the place of its card. */
   const [picking, setPicking] = useState<0 | 1 | null>(null);
@@ -124,7 +124,7 @@ export function AddFamily({
       });
       if (outcome.kind === "saved") {
         if (outcome.notes.length > 0) tell({ kind: "danger", text: outcome.notes.join("\n") });
-        onSaved(outcome.guarantor);
+        onSaved(outcome.guarantor, wantsComm);
         return;
       }
       if (outcome.fault) setFault([outcome.fault.title, outcome.fault.text].filter(Boolean).join(". "));
@@ -149,13 +149,20 @@ export function AddFamily({
             <Button kind="primary" busy={isSaving} onPress={() => void save()} {...lock}>
               {isSaving ? "Saving" : "Save"}
             </Button>
-            <MenuButton icon="more" iconOnly entries={[{ text: "Comm", icon: "chat", onSelect: () => {}, ...later }]}>
+            <MenuButton
+              icon="more"
+              iconOnly
+              entries={[
+                { text: wantsComm ? "No commlog" : "Comm", icon: "chat", onSelect: () => setWantsComm(!wantsComm) },
+              ]}
+            >
               More for this page
             </MenuButton>
           </>
         }
       />
       {fault && <Bar kind="danger">{inLines(fault)}</Bar>}
+      {wantsComm && <Bar kind="info">Once the family is saved, a new commlog of the guarantor opens.</Bar>}
       <Card
         title="Family members"
         icon="family"
@@ -195,22 +202,22 @@ export function AddFamily({
               onCancel={() => setPicking(null)}
             />
           ) : (
-          <InsuranceCard
-            key={which}
-            {...shared}
-            which={which}
-            carriers={carriers}
-            actions={
-              <>
-                <Button onPress={() => setPicking(which)}>Pick From List</Button>
-                {which === 0 && !hasSecond && (
-                  <Button icon="add" onPress={() => setHasSecond(true)}>
-                    Insurance 2
-                  </Button>
-                )}
-              </>
-            }
-          />
+            <InsuranceCard
+              key={which}
+              {...shared}
+              which={which}
+              carriers={carriers}
+              actions={
+                <>
+                  <Button onPress={() => setPicking(which)}>Pick From List</Button>
+                  {which === 0 && !hasSecond && (
+                    <Button icon="add" onPress={() => setHasSecond(true)}>
+                      Insurance 2
+                    </Button>
+                  )}
+                </>
+              }
+            />
           ),
         )}
     </div>

@@ -217,7 +217,7 @@ test("the menu of a member goes by keyboard, and says what comes later or which 
   const history = within(await more("More for patient information")).getByRole("menuitem", {
     name: /Workflow history/,
   });
-  expect(history.textContent).toContain("Not here yet");
+  expect(history.textContent).not.toContain("Not here yet");
   fireEvent.keyDown(history, { key: "Escape" });
   const remove = within(await more("More for the super family")).getByRole("menuitem", { name: /Remove/ });
   expect(remove.textContent).toContain("Patient Edit");
@@ -482,4 +482,14 @@ test("an answer for the patient before that comes late isn't shown (40)", async 
   late?.(now(912, (status, body) => new Response(JSON.stringify(body), { status, headers })));
   await act(() => new Promise((done) => setTimeout(done, 50)));
   expect(within(await card("Patient information")).queryByText("912")).toBeNull();
+});
+
+test("Workflow history leads to what the workflow has sent this patient (25)", async () => {
+  open("/patients/912/family");
+  fireEvent.click(
+    within(await more("More for patient information")).getByRole("menuitem", { name: /Workflow history/ }),
+  );
+  await waitFor(() =>
+    expect(window.location.pathname + window.location.search).toBe("/workflow?tab=history&patient=912"),
+  );
 });

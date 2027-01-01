@@ -5,6 +5,7 @@ import { ApiError } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { mayHaveGone } from "../../../app/open";
 import { usePatient } from "../../../app/patient";
 import { useSave } from "../../../app/saving";
 import { useSession } from "../../../app/session";
@@ -114,6 +115,7 @@ function Form({ answer, lists, onScreen, onClose, specialties }: Given & { speci
       : made.error instanceof ApiError
         ? made.error.problem.PatNumClone
         : undefined;
+    if (!there && !made.ok && mayHaveGone(made.error)) onScreen.reread();
     if (!there) return setFault(made.ok ? "The clone was made." : faultText(made.error));
     onClose();
     tell(

@@ -43,7 +43,7 @@ Adding, changing and ordering need "Referral, Attach to Patient", Detach needs "
 
 ## Not here yet
 
-Referral slip and Write letter (with the sheets and letters), and a new source or changing one (with the page `referrals`).
+Referral slip and Write letter (with the sheets and letters). A new source, or changing one, is at the page `referrals`, where a link leads; a source made there can be chosen here at once.
 
 ## Where it does something else
 

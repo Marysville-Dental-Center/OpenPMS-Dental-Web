@@ -101,6 +101,8 @@
 
 .field {
   display: grid;
+  /* A long suggestion doesn't make the field wider than its place. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 

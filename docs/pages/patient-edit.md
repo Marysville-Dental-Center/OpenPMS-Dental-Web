@@ -107,7 +107,7 @@ have no other; provider, billing type, clinic and the insurance box go to all. T
 required field holds for the whole family when it holds for one line.
 
 The family is one save, its insurance one more for each of the two. The API's answer has the members by age: they are matched by their numbers, which have the order of
-the lines. An insurance that fails is told by the name of its carrier: "The family was added, but not this insurance. Add it in the Family module: …"
+the lines. An insurance that fails is told by the name of its carrier: "The family was added, but not this insurance. Add it in the Family module: …" When its answer was lost, the line says that it may be there.
 
 ## Rights
 
@@ -135,5 +135,5 @@ Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePat
 - Employers and carriers that begin with what is typed show at once; new names are made by the save, as in the Windows app.
 - Add family has no age beside the birth date, and no country.
 - Referred From asks for no kind of source first: all sources stand in one list, those who are patients marked. It is added at once, as there. A patient who is no source yet is not offered.
-- Not here yet: in Add family **Comm** (with `commlog`).
+- **Comm** in Add family opens the commlog of the guarantor once the family is saved, beside the family. The Windows app writes it before, without a patient.
 - The same question of the API is asked once. If it comes again after a yes, the window stays open.

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { defsOf, useLists } from "../../../app/lists";
+import { mayHaveGone } from "../../../app/open";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -311,6 +312,11 @@ function Form({
     setFault(text);
     return false;
   };
+  const failed = (error: unknown) => {
+    // It may be there: the list says so, before somebody adds it once more.
+    if (mayHaveGone(error)) onScreen.reread();
+    return stop(faultText(error));
+  };
   const finish = async () => {
     await synch();
     onScreen.reread();
@@ -323,7 +329,7 @@ function Form({
     const screens = [onScreen.screen];
     if (!RecallNum) {
       const made = await create.save({ Body: creation(draft, PatNum) }, { screens });
-      return made.ok ? finish() : stop(faultText(made.error));
+      return made.ok ? finish() : failed(made.error);
     }
     const changes = changesOf(draft, now);
     if (Object.keys(changes).length === 0) {
@@ -333,7 +339,7 @@ function Form({
     const saved = await update.save({ Path: { RecallNum }, Body: changes }, { etag, screens });
     if (saved.ok) return finish();
     const newer = isChanged(saved.error) ? await newest?.() : undefined;
-    if (!newer) return stop(faultText(saved.error));
+    if (!newer) return failed(saved.error);
     goOnWith(newer);
     return stop(changedText);
   };
@@ -345,7 +351,7 @@ function Form({
     if (!(await ask({ title: "Delete this recall?", text, yes: "Delete", isDanger: true }))) return;
     const gone = await remove.save({ Path: { RecallNum } }, { etag, screens: [onScreen.screen] });
     if (gone.ok) await finish();
-    else setFault(faultText(gone.error));
+    else failed(gone.error);
   };
   const isSaving = create.isSaving || update.isSaving || remove.isSaving;
   useForm({ handle, onState }, { store, remove: deleteIt }, { isSaving, isUnsaved, fault });

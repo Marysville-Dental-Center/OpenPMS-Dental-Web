@@ -19,7 +19,7 @@ Read from the Windows app: the toolbar and the menus of `ControlFamily`, and `Fo
 | | Sync | A question, then a panel with what was changed in each chart |
 | | Break | A question; for the original it says that every link goes |
 
-After each of them a line says what is so now. When the API refuses one, its reason stays until it is closed, and the page is read again.
+After each of them a line says what is so now. When the API refuses one, its reason stays until it is closed, and the page is read again. So it is after a lost answer: the page shows whether it is done, and the same once more is the same change, never a second one.
 
 ## Move
 
@@ -33,7 +33,7 @@ The family is chosen in the same way. One that is in this super family already i
 
 With `SuperFamNewPatAddIns`, when the guarantor of the super family is the subscriber of an own primary plan, the panel goes on after a family has joined, also after a move to a new family that stays in the super family: would one like to add that plan to the patients of this family? When a whole super family joins, each of its families can be left out.
 
-Everybody becomes the subscriber of their own coverage. Who has a `MedicaidID` is done with that as the subscriber ID. The others stand in the panel with a field each, where the Windows app opens the plan's window for one after the other. Who gets no ID loses the coverage again.
+Everybody becomes the subscriber of their own coverage. Who has a `MedicaidID` is done with that as the subscriber ID. The others stand in the panel with a field each, where the Windows app opens the plan's window for one after the other. Who gets no ID loses the coverage again; one whose save got no answer may have it, and keeps it.
 
 ## Add a clone
 

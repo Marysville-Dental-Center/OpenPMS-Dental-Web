@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useTell } from "../../../app/notice";
+import { mayHaveGone } from "../../../app/open";
 import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -30,7 +31,9 @@ export const MovePanel = ({ of, ...given }: OfPatient & { of: number }) => (
 function Form({ answer, lists, onScreen, onClose, of }: Given & { of: number }) {
   const { Family } = answer;
   const isGuarantor = Family.Guarantor === of;
-  const name = nameFL(Family.Members.find((one) => one.PatNum === of) ?? {});
+  const member = Family.Members.find((one) => one.PatNum === of);
+  // Kept, as after a move whose answer was lost the patient isn't among them any more.
+  const [name] = useState(() => nameFL(member ?? {}));
   const [way, setWay] = useState<Way>("existing");
   const chosen = useChosenFamily();
   const [fault, setFault] = useState<string | null>(null);
@@ -59,7 +62,10 @@ function Form({ answer, lists, onScreen, onClose, of }: Given & { of: number }) 
       if (!(await ask(question))) return;
       moved = await send(true);
     }
-    if (!moved.ok) return setFault(faultText(moved.error));
+    if (!moved.ok) {
+      if (mayHaveGone(moved.error)) onScreen.reread();
+      return setFault(faultText(moved.error));
+    }
     const where = isNew ? "a family of their own" : chosen.family ? familyName(chosen.family) : "the other family";
     tell({ kind: "done", text: `${name} is in ${where} now.` });
     // The super family stays with who begins a new family in it.
@@ -93,6 +99,7 @@ function Form({ answer, lists, onScreen, onClose, of }: Given & { of: number }) 
         }}
       />
       {!isNew && <ChooseFamily label="Family" chosen={chosen} onChange={() => setFault(null)} />}
+      {!member && <Bar kind="info">{`${name} isn't in this family any more.`}</Bar>}
       {same && !fault && <Bar kind="warning">{same}</Bar>}
       <Section title="What happens">
         <Facts facts={moveFacts(isGuarantor, way)} />

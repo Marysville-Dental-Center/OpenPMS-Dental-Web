@@ -88,6 +88,8 @@
 
 .field {
   display: grid;
+  /* A long suggestion doesn't make the field wider than its place. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-1);
   min-width: 0;

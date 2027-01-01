@@ -143,6 +143,12 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
     try {
       const { Items } = (await ask("listDiscountPlanSubs", { Query: { PatNum } })).data;
       const newest = versioned(Items[0]);
+      if (newest.etag !== form.etag && newest.etag === JSON.stringify(form.draft) && typedNote === null) {
+        // It was saved with the try before, whose answer was lost.
+        onScreen.reread();
+        onClose();
+        return true;
+      }
       if (newest.etag !== form.etag) {
         form.goOnWith(newest);
         onScreen.reread();

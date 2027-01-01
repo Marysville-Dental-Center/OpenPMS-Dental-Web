@@ -108,7 +108,7 @@ export function CoverageChanges({ coverage, onClose }: { coverage: Coverage; onC
     },
     { id: "user", head: "User", width: 90, text: userOf },
     { id: "type", head: "LogType", width: 84, text: (one) => spaced(one.LogType ?? "") },
-    { id: "key", head: "Key", width: 60, align: "right", text: (one) => String(one.FKey ?? "") },
+    { id: "key", head: "Key", width: 84, align: "right", text: (one) => String(one.FKey ?? "") },
     {
       id: "description",
       head: "Description",

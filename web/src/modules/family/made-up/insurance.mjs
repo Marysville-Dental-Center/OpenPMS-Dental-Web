@@ -544,7 +544,10 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
           .filter((PatNum) => !itemsOf(PatNum).some((one) => one.InsPlan.PlanNum === first.InsPlan.PlanNum))
           .map((PatNum) => {
             const { PlanNum } = first.InsPlan;
-            const row = { ...first, InsSub: { ...first.InsSub, InsSubNum: ++last, PlanNum, Subscriber: PatNum, SubscriberID: "" } };
+            const row = {
+              ...first,
+              InsSub: { ...first.InsSub, InsSubNum: ++last, PlanNum, Subscriber: PatNum, SubscriberID: "" },
+            };
             shelf.push(row);
             return { PatNum, PatPlanNum: cover(PatNum, row, "Self").PatPlanNum, InsSubNum: row.InsSub.InsSubNum };
           });

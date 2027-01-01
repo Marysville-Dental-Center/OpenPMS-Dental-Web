@@ -298,9 +298,9 @@ test("breaking the original's clones says that all links go", async () => {
 /** Anna Sample heads the super family and has a plan of her own; the practice wants to be asked about it. */
 const withOffer = async (needing: number[]) => {
   const { Prefs } = rows;
-  rows.Prefs = [...(Prefs ?? []), { PrefName: "SuperFamNewPatAddIns", ValueString: "1" }] as typeof Prefs;
+  rows.Prefs = [...(Prefs ?? []), { PrefName: "SuperFamNewPatAddIns", ValueString: "1" }];
   onTestFinished(() => {
-    rows.Prefs = Prefs;
+    rows.Prefs = Prefs ?? [];
   });
   more.Family = { Guarantor: 912, SuperFamily: 912, Members: familyOf().Family.Members };
   await open();
@@ -359,8 +359,11 @@ test("the IDs that are missing are asked for, and who gets none loses the plan a
       InsSub: { SubscriberID: "SI-7" },
     }),
   ]);
-  await waitFor(() => expect(sent("POST /patplans/4410/CancelNew").map((one) => one.body)).toEqual([{ IsNewPlan: false }]));
+  await waitFor(() =>
+    expect(sent("POST /patplans/4410/CancelNew").map((one) => one.body)).toEqual([{ IsNewPlan: false }]),
+  );
   expect(sent("POST /patplans/4400/CancelNew")).toEqual([]);
+  expect(await screen.findByText("Finn Model got no Subscriber ID, and so not the plan either.")).toBeTruthy();
 });
 
 test("No adds nothing", async () => {
@@ -368,4 +371,55 @@ test("No adds nothing", async () => {
   fireEvent.click(buttonOfPanel("No"));
   await waitFor(() => expect(screen.queryByText("Sample PPO of Anna Sample")).toBeNull());
   expect(sent("POST /patplans/AddSuperFamilyPlan")).toEqual([]);
+});
+
+const lost = () => {
+  throw new TypeError("Failed to fetch");
+};
+
+test("a subscriber ID whose save got no answer: the coverage stays, and the same save goes on", async () => {
+  await withOffer([440]);
+  fireEvent.click(buttonOfPanel("Add the plan"));
+  fireEvent.change(await screen.findByLabelText("Subscriber ID of Carla Model"), { target: { value: "SI-7" } });
+  others["POST /insplans/Save"] = lost;
+  fireEvent.click(buttonOfPanel("Save"));
+  expect(await alert()).toContain("It may have been saved");
+  fireEvent.click(buttonOfPanel("Save"));
+  await waitFor(() => expect(sent("POST /insplans/Save")).toHaveLength(2));
+  const [first, second] = sent("POST /insplans/Save").map((one) => one.headers.get("Idempotency-Key"));
+  expect(second).toBe(first);
+  await waitFor(() => expect(buttonOfPanel("Cancel").getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(buttonOfPanel("Cancel"));
+  await answer("Leave without saving?", "Leave without saving");
+  expect(await screen.findByText(/Nobody knows yet whether the new insurance was saved/)).toBeTruthy();
+  expect(sent("POST /patplans/4400/CancelNew")).toEqual([]);
+});
+
+test("a move whose answer was lost reads the family again, and the same once more is the same move", async () => {
+  await open();
+  others["POST /patients/913/Move"] = lost;
+  await act("More for Ben Sample", /Move to another family/);
+  await chooseCarla("Family");
+  const before = sent("GET /familymodules/912").length;
+  fireEvent.click(buttonOfPanel("Move"));
+  expect(await alert()).toContain("It may have been saved");
+  await waitFor(() => expect(sent("GET /familymodules/912").length).toBeGreaterThan(before));
+  others["POST /patients/913/Move"] = (say) => say(200, person(913, "Ben"));
+  fireEvent.click(buttonOfPanel("Move"));
+  expect(await screen.findByText("Ben Sample is in the family of Carla Model now.")).toBeTruthy();
+  const [first, second] = sent("POST /patients/913/Move").map((one) => one.headers.get("Idempotency-Key"));
+  expect(second).toBe(first);
+});
+
+test("after a lost answer the family may show already that the move is done: the panel keeps the name and says it", async () => {
+  await open();
+  others["POST /patients/913/Move"] = () => {
+    others["GET /familymodules/912"] = (say) =>
+      say(200, familyOf({ ...more, Family: { Guarantor: 912, Members: [person(912, "Anna")] } }));
+    return lost();
+  };
+  await act("More for Ben Sample", /Move to another family/);
+  await chooseCarla("Family");
+  fireEvent.click(buttonOfPanel("Move"));
+  expect(await screen.findByText("Ben Sample isn't in this family any more.")).toBeTruthy();
 });

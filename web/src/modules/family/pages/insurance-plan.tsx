@@ -91,7 +91,9 @@ function Reading({ PlanNum, beside, onBillingType }: Which) {
   useTakeBack(beside.PatPlanNum);
   useWhose(read.data?.data.PatPlan?.PatNum, "family");
   // After it was dropped or deleted there is no answer any more; until the page is left, what was there stays.
-  if (lists && read.data) return <Plan {...{ beside, lists, onBillingType }} read={read.data} />;
+  const isNow = read.isFetchedAfterMount && !read.isFetching;
+  if (lists && read.data)
+    return <Plan {...{ beside, lists, onBillingType, isNow }} isOld={read.isError} read={read.data} />;
   const trouble = error ?? read.error;
   const retry = () => {
     refetch();
@@ -123,7 +125,16 @@ const sections = [
 ] as const;
 type Section = (typeof sections)[number];
 
-function Plan({ read, beside, lists, onBillingType }: Omit<Which, "PlanNum"> & { read: Read; lists: PlanLists }) {
+interface Shown extends Omit<Which, "PlanNum"> {
+  read: Read;
+  lists: PlanLists;
+  /** It was read since the page is at this address, and not only kept from before. */
+  isNow: boolean;
+  /** It couldn't be read again. */
+  isOld: boolean;
+}
+
+function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
   // As it was when the page was opened: once saved it is a coverage as any other.
   const [made, setMade] = useState(() => madeNow(beside.PatPlanNum));
   const form = usePlan({ read, beside, made, lists });
@@ -204,11 +215,13 @@ function Plan({ read, beside, lists, onBillingType }: Omit<Which, "PlanNum"> & {
   };
   // An address from before: the coverage has another plan since. A save from here would move it back.
   const own = isUnsaved ? undefined : edit.InsSub?.PlanNum;
-  const isElsewhere = Boolean(own) && own !== opened.PlanNum;
+  const isElsewhere = !isOld && Boolean(own) && own !== opened.PlanNum;
+  // What was kept from before says nothing about where it is now: two such answers would send each other back and forth for ever.
+  const goes = isElsewhere && isNow;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once for each plan that it is on
   useEffect(() => {
-    if (own && isElsewhere) goTo(planAddress(own, beside), { isInstead: true });
-  }, [own, isElsewhere]);
+    if (own && goes) goTo(planAddress(own, beside), { isInstead: true });
+  }, [own, goes]);
   useKeys(isPicking ? [] : [{ keys: "Ctrl+S", does: "Save", run: () => void save() }]);
   const mayPick = made.isNewPlan ? undefined : missing("InsPlanPickListExisting").needs;
   const coverage = {

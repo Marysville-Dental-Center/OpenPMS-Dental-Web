@@ -8,7 +8,11 @@ import { useFamilyScreen } from "../edit/usePatientForm";
 import { faultText } from "../insurance/FamilyPanel";
 import { isFinished, madeNow } from "./opened";
 
-export function useTakeBack(PatPlanNum: number | null): void {
+/** `gone`: what is said then. */
+export function useTakeBack(
+  PatPlanNum: number | null,
+  gone = "The new insurance was not saved, so it was taken back.",
+): void {
   const { save } = useSave("cancelNewInsPlanEdit");
   const familyScreen = useFamilyScreen();
   const tell = useTell();
@@ -26,10 +30,10 @@ export function useTakeBack(PatPlanNum: number | null): void {
       for (const { inputs } of familyScreen()) void memory.invalidateQueries({ queryKey: ["getFamilyModule", inputs] });
       return tell({ kind: "warning", text });
     }
-    const gone = await save({ Path: { PatPlanNum }, Body: { IsNewPlan: isNewPlan } }, { screens: familyScreen() });
-    if (gone.ok) tell({ kind: "info", text: "The new insurance was not saved, so it was taken back." });
+    const done = await save({ Path: { PatPlanNum }, Body: { IsNewPlan: isNewPlan } }, { screens: familyScreen() });
+    if (done.ok) tell({ kind: "info", text: gone });
     else
-      tell({ kind: "warning", text: `The new insurance was not saved and is still there. ${faultText(gone.error)}` });
+      tell({ kind: "warning", text: `The new insurance was not saved and is still there. ${faultText(done.error)}` });
   };
   const latest = useRef(takeBack);
   latest.current = takeBack;

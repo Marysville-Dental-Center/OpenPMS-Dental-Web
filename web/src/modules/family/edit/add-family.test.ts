@@ -245,3 +245,13 @@ test("the whole way: a duplicate is asked, and insurance that fails is told with
     notes: [expect.stringMatching(/^The family was added, but not this insurance\. .*: Invented Dental\n/)],
   });
 });
+
+test("insurance whose answer was lost may be there: nobody is told to add it once more", async () => {
+  const lost = { ok: false as const, error: new TypeError("Failed to fetch") };
+  const outcome = await runFamilySave(insured(), today, lists, {
+    ask: async () => true,
+    add: async () => ({ ok: true, etag: null, data: { Guarantor: 921, Members: added } }),
+    cover: async () => lost,
+  });
+  expect(outcome).toMatchObject({ notes: [expect.stringMatching(/isn't known, as the answer was lost/)] });
+});

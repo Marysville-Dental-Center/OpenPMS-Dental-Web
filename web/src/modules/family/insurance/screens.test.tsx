@@ -517,3 +517,20 @@ test("what was used elsewhere and got no answer: the list is read again, so that
   expect(await screen.findByText(/It may have been saved/)).toBeTruthy();
   await waitFor(() => expect(sent("GET /insplans/1/Edit").length).toBeGreaterThan(before));
 });
+
+test("a discount plan whose save got no answer and is there: Save once more is done, and nobody else is blamed", async () => {
+  others["GET /discountplans"] = (say) => say(200, { Items: [savings], Next: null });
+  others["POST /discountplansubs/Save"] = lost;
+  open();
+  await press("More for insurance");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Discount Plan" }));
+  fireEvent.click(await screen.findByLabelText(/^Discount Plan/));
+  fireEvent.click(await screen.findByRole("option", { name: "Sample Savings" }));
+  await press("Save");
+  expect((await screen.findByRole("alert")).textContent).toContain("It may have been saved");
+  others["GET /discountplansubs"] = (say) =>
+    say(200, { Items: [{ DiscountSubNum: 4, DiscountPlanNum: 1, DateEffective: null, DateTerm: null, SubNote: "" }] });
+  await press("Save");
+  await isClosed("Plan Note");
+  expect(sent("POST /discountplansubs/Save")).toHaveLength(1);
+});

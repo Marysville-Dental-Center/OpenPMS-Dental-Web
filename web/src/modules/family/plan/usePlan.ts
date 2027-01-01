@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The plan as it is stored, what somebody has typed over it, another plan picked instead of it, and the save of it all.
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { type Answer, ask } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
@@ -93,6 +94,7 @@ export function usePlan({ read, beside, made, lists }: { read: Read; beside: Bes
   const save = useSave("saveInsPlanEdit");
   const saveAsking = useSaveAsking();
   const familyScreen = useFamilyScreen();
+  const memory = useQueryClient();
 
   const { stored, start, draft, isPicked, isBlank, picked } = state;
   const isUnsaved = isPicked || isBlank || !isSameDraft(draft, start);
@@ -127,15 +129,17 @@ export function usePlan({ read, beside, made, lists }: { read: Read; beside: Bes
       picked,
     });
     if (!body) return { saved: null, fault: null };
-    const screens: Screen[] = [
-      ...familyScreen(),
-      ...(isPicked ? [] : [{ name: "getInsPlanEdit" as const, inputs: readOf(opened.PlanNum, beside) }]),
-    ];
     const { saved } = await saveAsking((Answers) =>
-      save.save({ Body: { ...body, Answers } }, { etag: stored.etag, screens }),
+      save.save({ Body: { ...body, Answers } }, { etag: stored.etag, screens: familyScreen() }),
     );
     if (saved.ok) {
       setFault(null);
+      // The save answers with the plan itself, not with the page's read: that is read again. After a plan of their own the page goes there.
+      const isSamePlan = saved.data.Edit.Plan.PlanNum === read.data.Plan.PlanNum;
+      void memory.invalidateQueries({
+        queryKey: ["getInsPlanEdit"],
+        refetchType: isSamePlan ? "active" : "none",
+      });
       const after = drafted(saved.data.Edit);
       const stored = { data: saved.data.Edit, etag: saved.etag };
       // What was typed since the save was sent isn't in it, and stays.

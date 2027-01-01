@@ -4,8 +4,6 @@ import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useSt
 import { Bar } from "../../ui/Bar";
 import { type Blocked, Button } from "../../ui/Button";
 import { Panel } from "../../ui/Panel";
-import { Cancel } from "./insurance/FamilyPanel";
-import styles from "./ListPanel.module.css";
 
 /** What the panel's buttons do with the form. */
 interface Handle {
@@ -73,11 +71,10 @@ export function ListPanel({
       isUnsaved={isUnsaved}
       message={said && <Bar kind="danger">{said}</Bar>}
       buttons={
-        <>
-          <Cancel onClose={onClose} />
-          {buttons}
-          {state && remove && (
-            <span className={styles.right}>
+        (buttons || (state && remove)) && (
+          <>
+            {buttons}
+            {state && remove && (
               <Button
                 kind="danger"
                 icon="delete"
@@ -88,9 +85,9 @@ export function ListPanel({
               >
                 {remove.name}
               </Button>
-            </span>
-          )}
-        </>
+            )}
+          </>
+        )
       }
     >
       {children}
