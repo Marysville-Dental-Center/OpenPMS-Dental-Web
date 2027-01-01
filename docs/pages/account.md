@@ -380,7 +380,7 @@ charges, or charges with payments attached."
 | Email (`:2179`) | `EmailSend` | Family, mode Email, sent; the two date fields |
 | Receipt (`:2001`) | | As Walkout, as a receipt |
 | Invoice (`:1376`) | Nothing selected: selects today's procedures, adjustments and plan charges of the patient that are on no invoice. Then "Please select procedures, adjustments or payment plan charges first."; "You can only select procedures, payment plan charges or adjustments."; "You can only select payment plan Charges."; "Selected procedure(s) are already attached to an invoice." and the same for "payment plan charges(s)" and "adjustment(s)"; "You can only select procedures, payment plan charges or adjustments for the current patient on an invoice." (a procedure), "…for a single patient on an invoice." (the others); while the preference `FutureTransDatesAllowed` is off "Adjustments cannot be made for future dates" | The items; then `statement` opens with it, and closing that without saving deletes it. **Super billing:** nothing selected, `ShowFeatureSuperfamilies` on, and `HasSuperBilling` of both the guarantor and the head of the super family: nothing is selected by itself; a picker with the items of the super family comes first (`FormInvoiceItemSelect.cs`; Cancel ends it), and the invoice gets `SuperFamily` |
-| Limited (`:1697`) | Nothing selected: selects today's procedures of the patient. "Please select procedures, adjustments, payments, or claims first."; "You can only select procedures, adjustments, payments, or claims." (a statement, or a credit of a payment plan, see below); "You can only select claim payments for the selected procedures." A refusal takes the selection away | The procedures, adjustments, payments and insurance payments selected. A selected claim is left out: of insurance only payments count. For the member whose rows were selected if they are all of one, else for the guarantor. `statement` opens as for an invoice |
+| Limited (`:1697`) | Nothing selected: selects today's procedures of the patient. "Please select procedures, adjustments, payments, or claims first."; "You can only select procedures, adjustments, payments, or claims." (a statement, or a credit of a payment plan, see below); "You can only select claim payments for the selected procedures." A refusal takes the selection away | The procedures, adjustments, payments and insurance payments selected. A selected claim is left out: of insurance only payments count. For the member whose rows were selected if they are all of one, else for the guarantor; the Windows app takes the patient who is open when all are of one. `statement` opens as for an invoice |
 | Limited (Custom) (`:1782`) | As Limited, but with nothing to select it goes on | Items chosen in `statement`, from the family or super family; what was selected, or today's procedures of the patient, is chosen there already. For the head of the super family if items go beyond the family; for the patient if all are the patient's; else for the guarantor |
 | More Options (`:2227`) | | `statement`, InPerson, not sent, the two date fields |
 | Service Date View Window | | `service-dates` in its own window |
@@ -518,7 +518,7 @@ Several rows: as in every grid. A click in the ledger takes the selection in Pay
 | Adjustment | `adjustment` | Number |
 | Payment | `payment` | Number |
 | Claim, insurance payment | `claim` | `ClaimNum`; needs `ClaimView` |
-| Statement | `statement` | Number |
+| Statement | [`statement`](statement.md) | Number |
 | Payment plan, any row | `payment-plan` | Number; may lead to another patient |
 | Payment Plans grid | `payment-plan`; an installment plan its panel here | `:873` |
 | Repeat Charges | `repeat-charge` | `:917` |
@@ -634,7 +634,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 
 Until its phase a button stands in its place and says that it comes later.
 
-**Built so far:** reading, all of phase 1, the opened claim, which leads to [its page](claim.md), [payments](payment.md) with Allocate Unearned and Refund, and the panel [Adjustment](adjustment.md) for one adjustment. No other save of this page is built, and the card **Cards** with the saved credit cards comes
+**Built so far:** reading, all of phase 1, the opened claim, which leads to [its page](claim.md), [payments](payment.md) with Allocate Unearned and Refund, the panel [Adjustment](adjustment.md) for one adjustment, and [Statement](statement.md) with its menu except Service Date View Window. No other save of this page is built, and the card **Cards** with the saved credit cards comes
 with its page.
 
 ## 7. Where each old function went

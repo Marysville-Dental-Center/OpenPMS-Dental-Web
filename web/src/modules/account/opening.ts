@@ -19,6 +19,7 @@ export interface Opening {
   panel?:
     | { id: "procedure"; ProcNum: number }
     | { id: "adjustment"; AdjNum: number }
+    | { id: "statement"; StatementNum: number }
     | { id: "commlog"; CommlogNum: number };
   address?: string;
 }
@@ -28,12 +29,13 @@ export const openingOfPayment = ({ PayNum }: { PayNum: number }): Opening => ({
   address: `/payments/${PayNum}`,
 });
 
-export function openingOf({ Procedure, Adjustment, Payment, Claim, InsPayment, PayPlan }: Entry): Opening {
+export function openingOf({ Procedure, Adjustment, Payment, Claim, InsPayment, PayPlan, Statement }: Entry): Opening {
   if (Procedure) return { name: "Procedure", panel: { id: "procedure", ProcNum: Procedure.ProcNum } };
   if (Adjustment) return { name: "Adjustment", panel: { id: "adjustment", AdjNum: Adjustment.AdjNum } };
   if (Payment) return openingOfPayment(Payment);
   const ClaimNum = Claim?.ClaimNum ?? InsPayment?.ClaimNum;
   if (ClaimNum) return { name: "Claim", needs: "ClaimView", address: `/claims/${ClaimNum}` };
+  if (Statement) return { name: "Statement", panel: { id: "statement", StatementNum: Statement.StatementNum } };
   return { name: PayPlan ? "Payment Plan" : "Statement" };
 }
 
@@ -72,6 +74,7 @@ export function useOpening(): (opening: Opening | null) => void {
         });
       else if (panel.id === "procedure") void openPanel("procedure", { ProcNum: panel.ProcNum });
       else if (panel.id === "adjustment") void openPanel("adjustment", { AdjNum: panel.AdjNum });
+      else if (panel.id === "statement") void openPanel("statement", { StatementNum: panel.StatementNum });
       else void openPanel("commlog", { CommlogNum: panel.CommlogNum });
     },
     [tell, openPanel, router, missing],

@@ -1385,6 +1385,8 @@ Where both programs show or do something else with the same data, although the w
 | `program-links` | A link starts its program on the computer, writes a file for it, or runs a plug-in of it (a dll) | Links that open a web address, or whose calls the server makes, work. The others say "Opens only from the Windows app"; their settings can be changed in both | It stays so: a web page starts no program, and the helper opens none (owner, 2027-01-01) |
 | `program-links` | The client secret of the Gmail link is entered in its window | It says that it is entered in the Windows app for now | The page may send it |
 | `setup-imaging` | The names of a device's drivers are offered from the computer that one sits at | They are typed | It stays so: a browser doesn't know them |
+| `form-fill` | A sheet is printed, sent by e-mail or made a PDF from its window. A referral letter with a tooth chart or a table, and copies for the images, are made as PDFs | Not yet: the web server is to make the PDF of a stored sheet. Such letters can't be saved yet, and no copy is filed. A patient can also fill a form on a tablet that the staff hands over | Until the web server makes it. The tablet stays |
+| `statement` | Limited with rows of one other member of the family makes the statement of the patient who is open | It makes that of the member whose rows they are | It stays |
 
 ## How this was made, and how far to trust it
 

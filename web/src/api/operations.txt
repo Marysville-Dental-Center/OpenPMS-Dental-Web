@@ -122,6 +122,7 @@ createInsFilingCode
 createInsFilingCodeSubtype
 createIntervention
 createLanguageForeign
+createLimitedStatement
 createMedication
 createMedicationPat
 createOperatory
@@ -155,6 +156,9 @@ createSupplier
 createSupplyNeeded
 createSupplyOrder
 createSupplyOrders
+createStatement
+createStatementDocument
+createStatementInvoice
 createTask
 createTaskAttachment
 createTaskList
@@ -495,7 +499,9 @@ getSigMessage
 getSite
 getStateAbbr
 getStatement
+getStatementEdit
 getStatementMailingDocument
+getStatementPdf
 getStatementRun
 getStatementRunFile
 getSupplyCountLine
@@ -746,6 +752,7 @@ prepareDocumentImage
 previewClaimEstimates
 previewEraClaim
 previewWorkflowJob
+previewStatementEmail
 previewWorkflowTemplate
 printClearinghouseMailings
 printRxPats
@@ -1043,6 +1050,7 @@ updateSchedulingRelease
 updateSettingValues
 updateSite
 updateStateAbbr
+updateStatement
 updateStatements
 updateSupplier
 updateSupply

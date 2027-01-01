@@ -38,6 +38,7 @@ import { Problems } from "../Problems";
 import { usePayment } from "../payments/usePayment";
 import { RepeatCharges } from "../RepeatCharges";
 import { ServiceDates } from "../ServiceDates";
+import { useStatements } from "../statements/useStatements";
 import { useView } from "../view";
 import { peopleOf } from "../words";
 
@@ -156,6 +157,19 @@ function Shown({
   }, []);
   const adjust = useAdjust(PatNum);
   const payment = usePayment(PatNum);
+  const family = answer.Family;
+  const guarantor = family?.Members.find((one) => one.PatNum === family.Guarantor);
+  const statements = useStatements({
+    PatNum,
+    guarantor: family?.Guarantor ?? PatNum,
+    from: view.from,
+    to: view.to,
+    balance: answer.Aging?.BalTotal,
+    isByServiceDate: options.isByServiceDate,
+    hasSuperBilling: hasSuperFamily(answer, lists) && guarantor?.HasSuperBilling === true,
+    entries: account.entries,
+    lists,
+  });
   const newClaim = useNewClaim({ answer, lists, entries: account.entries, hasOlder: account.hasOlderEntries });
   const make = (kind: ClaimKind) => () => void newClaim(kind, marked.current);
   const ofLedger = {
@@ -184,6 +198,14 @@ function Shown({
               payment: () => payment.take(marked.current),
               "allocate-unearned": () => payment.take(marked.current, { isAllocating: true }),
               adjustment: () => adjust(marked.current),
+              statement: statements.make("statement"),
+              walkout: statements.make("walkout"),
+              email: statements.make("email"),
+              receipt: statements.make("receipt"),
+              invoice: () => statements.invoice(marked.current),
+              limited: () => statements.limited(marked.current),
+              "limited-custom": () => statements.custom(marked.current),
+              "more-options": statements.make("more-options"),
               "new-claim": make("New"),
               "claim-primary": make("Primary"),
               "claim-secondary": make("Secondary"),

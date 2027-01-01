@@ -122,6 +122,7 @@ POST	/insfilingcodes	createInsFilingCode	save
 POST	/insfilingcodesubtypes	createInsFilingCodeSubtype	save
 POST	/interventions	createIntervention	save
 POST	/languageforeigns	createLanguageForeign	save
+POST	/statements/Limited	createLimitedStatement	save
 POST	/medications	createMedication	save
 POST	/medicationpats	createMedicationPat	save
 POST	/operatories	createOperatory	save
@@ -155,6 +156,9 @@ POST	/suppliers	createSupplier	save
 POST	/supplyneededs	createSupplyNeeded	save
 POST	/supplyorders	createSupplyOrder	save
 POST	/supplyorders/CreateMany	createSupplyOrders	save
+POST	/statements	createStatement	save
+POST	/statements/{StatementNum}/Document	createStatementDocument	save
+POST	/statements/Invoice	createStatementInvoice	save
 POST	/tasks	createTask	save
 POST	/taskattachments	createTaskAttachment	save
 POST	/tasklists	createTaskList	save
@@ -495,7 +499,9 @@ GET	/sigmessages/{SigMessageNum}	getSigMessage	read
 GET	/sites/{SiteNum}	getSite	read
 GET	/stateabbrs/{StateAbbrNum}	getStateAbbr	read
 GET	/statements/{StatementNum}	getStatement	read
+GET	/statements/{StatementNum}/Edit	getStatementEdit	read
 GET	/workflow/statementmailings/{MailingNum}/document	getStatementMailingDocument	read
+GET	/workflow/statements/{StatementNum}/pdf	getStatementPdf	read
 GET	/workflow/statementruns/{RunNum}	getStatementRun	read
 GET	/workflow/statementruns/{RunNum}/files/{FileNum}	getStatementRunFile	read
 GET	/supplycountlines/{SupplyCountLineNum}	getSupplyCountLine	read
@@ -746,6 +752,7 @@ POST	/documents/{DocNum}/Prepare	prepareDocumentImage	save
 POST	/claimprocs/Preview	previewClaimEstimates	save
 POST	/etranss/{EtransNum}/PreviewClaim	previewEraClaim	save
 POST	/workflow/jobs/{JobNum}/Preview	previewWorkflowJob	save
+GET	/statements/{StatementNum}/EmailPreview	previewStatementEmail	read
 POST	/workflow/templates/{TemplateNum}/Preview	previewWorkflowTemplate	save
 GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read
 POST	/rxpats/Print	printRxPats	save
@@ -1043,6 +1050,7 @@ PUT	/scheduling/releases/{ReleaseNum}	updateSchedulingRelease	save
 PUT	/settings/values	updateSettingValues	save
 PUT	/sites/{SiteNum}	updateSite	save
 PUT	/stateabbrs/{StateAbbrNum}	updateStateAbbr	save
+PUT	/statements/{StatementNum}	updateStatement	save
 POST	/statements/UpdateMany	updateStatements	save
 PUT	/suppliers/{SupplierNum}	updateSupplier	save
 PUT	/supplies/{SupplyNum}	updateSupply	save

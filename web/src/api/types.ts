@@ -125,6 +125,7 @@ export interface Schemas {
   AutomationConditionSave: { AutomationConditionNum?: number | null; CompareField?: Schemas["AutoCondField"]; Comparison?: Schemas["AutoCondComparison"]; CompareString?: string };
   AutomationSave: { AutomationNum?: number | null; Description?: string; Autotrigger?: Schemas["EnumAutomationTrigger"]; ProcCodes?: string; AutoAction?: Schemas["AutomationAction"]; SheetDefNum?: number | null; CommType?: number | null; MessageContent?: string; AppointmentTypeNum?: number | null; PatStatus?: Schemas["PatientStatus"]; Conditions: Array<Schemas["AutomationConditionSave"]> };
   AutomationWhole: (Schemas["Automation"]) & ({ Conditions?: Array<Schemas["AutomationCondition"]> });
+  AutoCommStatus: "Undefined" | "DoNotSend" | "SendNotAttempted" | "SendSuccessful" | "SendFailed" | "SentAwaitingReceipt";
   AutomationsToRun: { Items: Array<{ AutomationNum: number; ReferralNum: number | null }> };
   Benefit: { BenefitNum?: number; PlanNum?: number | null; PatPlanNum?: number | null; CovCatNum?: number | null; BenefitType?: Schemas["InsBenefitType"]; Percent?: number; MonetaryAmt?: number; TimePeriod?: Schemas["BenefitTimePeriod"]; QuantityQualifier?: Schemas["BenefitQuantity"]; Quantity?: number; CodeNum?: number | null; CoverageLevel?: Schemas["BenefitCoverageLevel"]; SecDateTEntry?: string | null; SecDateTEdit?: string | null; CodeGroupNum?: number | null; TreatArea?: Schemas["TreatmentArea"]; ToothRange?: string; YearlyMaximum?: Schemas["BenefitYearlyMaximum"] };
   BenefitCoverageLevel: "None" | "Individual" | "Family";
@@ -504,6 +505,7 @@ export interface Schemas {
   EmailAttachSource: { DisplayedFileName: string; ActualFileName?: string | null; DocNum?: number | null };
   EmailContacts: { Items: Array<{ Address: string; NumMessages: number }>; HasMore: boolean; ServerDateTime: Schemas["ServerDateTime"] };
   EmailContactsQuery: { EmailAddressNum: number; Text?: string | null; Offset?: number | null; Limit?: number | null };
+  EmailAttachSource: { DisplayedFileName: string; ActualFileName?: string | null; DocNum?: number | null };
   EmailMessage: { EmailMessageNum?: number; PatNum?: number | null; ToAddress?: string; FromAddress?: string; Subject?: string; BodyText?: string; MsgDateTime?: string | null; SentOrReceived?: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; RawEmailIn?: string; PatNumSubj?: number | null; CcAddress?: string; BccAddress?: string; HideIn?: Array<Schemas["HideInFlags"]>; AptNum?: number | null; UserNum?: number | null; HtmlType?: Schemas["EmailType"]; SecDateTEntry?: string | null; SecDateTEdit?: string | null; MsgType?: Schemas["EmailMessageSource"]; FailReason?: string; IsSendInDoubt?: boolean };
   EmailMessageCreate: { PatNum?: number | null; ToAddress?: string; FromAddress?: string; Subject?: string; BodyText?: string; MsgDateTime?: string | null; SentOrReceived: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; PatNumSubj?: number | null; CcAddress?: string; BccAddress?: string; HideIn?: Array<Schemas["HideInFlags"]>; AptNum?: number | null; UserNum?: number | null; HtmlType?: Schemas["EmailType"]; MsgType?: Schemas["EmailMessageSource"]; FailReason?: string };
   EmailMessageList: { Items: Array<Schemas["EmailMessage"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -513,6 +515,7 @@ export interface Schemas {
   EmailMessageWithAttachments: (Schemas["EmailMessageCreate"]) & ({ Attachments?: Array<Schemas["EmailAttachSource"]> });
   EmailPurpose: "Individual" | "Recall" | "Confirmation" | "Reminder" | "General" | "Statement" | "PaymentFailure";
   EmailRecipientCheck: { Items: Array<{ PatNum: number; Address?: string | null; Allowed: boolean; Reason: "None" | "OptedOut" | "DoNotContact" | "NoAddress" | "InvalidAddress" }> };
+  EmailPurpose: "Individual" | "Recall" | "Confirmation" | "Reminder" | "General" | "Statement" | "PaymentFailure";
   EmailSentOrReceived: "Neither" | "Sent" | "Received" | "Read" | "WebMailReceived" | "WebMailRecdRead" | "WebMailSent" | "WebMailSentRead" | "SentDirect" | "ReceivedEncrypted" | "ReceivedDirect" | "ReadDirect" | "AckDirectProcessed" | "AckDirectNotSent" | "SecureEmailSent" | "SecureEmailReceivedUnread" | "SecureEmailReceivedRead" | "SendFailed";
   EmailType: "Regular" | "Html" | "RawHtml";
   Employee: { EmployeeNum?: number; LName?: string; FName?: string; MiddleI?: string; IsHidden?: boolean; ClockStatus?: string; PhoneExt?: number; PayrollID?: string; WirelessPhone?: string; EmailWork?: string; EmailPersonal?: string; IsFurloughed?: boolean; IsWorkingHome?: boolean; ReportsTo?: number | null; Title?: number | null };
@@ -1277,8 +1280,16 @@ export interface Schemas {
   StateAbbrCreate: { Description: string; Abbr: string; MedicaidIDLength?: number };
   StateAbbrUpdate: { Description?: string; Abbr?: string; MedicaidIDLength?: number };
   Statement: { StatementNum?: number; PatNum?: number | null; SuperFamily?: number | null; DateSent?: string | null; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsSent?: boolean; DocNum?: number | null; DateTStamp?: string | null; IsReceipt?: boolean; IsInvoice?: boolean; IsInvoiceCopy?: boolean; EmailSubject?: string; EmailBody?: string; IsBalValid?: boolean; InsEst?: number; BalTotal?: number; StatementType?: Schemas["StmtType"]; SmsSendStatus?: Schemas["AutoCommStatus"]; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"]; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean };
+  Statement: { StatementNum?: number; PatNum?: number | null; SuperFamily?: number | null; DateSent?: string | null; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsSent?: boolean; DocNum?: number | null; DateTStamp?: string | null; IsReceipt?: boolean; IsInvoice?: boolean; IsInvoiceCopy?: boolean; EmailSubject?: string; EmailBody?: string; IsBalValid?: boolean; InsEst?: number; BalTotal?: number; StatementType?: Schemas["StmtType"]; SmsSendStatus?: Schemas["AutoCommStatus"]; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"]; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean };
+  StatementChange: (Schemas["StatementUpdate"]) & ({ IsSinceBalZero?: boolean });
+  StatementCreate: { PatNum: number | null; SuperFamily?: number | null; DateSent?: string | null; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsSent?: boolean; DocNum?: number | null; IsReceipt?: boolean; IsInvoice?: boolean; IsInvoiceCopy?: boolean; EmailSubject?: string; EmailBody?: string; StatementType?: Schemas["StmtType"]; SmsSendStatus?: Schemas["AutoCommStatus"]; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"]; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean };
   StatementDeleteResult: { Deleted: Array<number>; DocumentsKept?: Array<number>; NotDeleted: Array<{ StatementNum: number; Reason: string }> };
+  StatementEditHead: { PatNum: number; SuperFamily: number | null; HasSuperBilling: boolean };
+  StatementEditWindow: { Statement: (Schemas["Statement"]) & ({ ETag: string }); Patient: { PatNum: number; LName: string; FName: string; MiddleI: string; Preferred: string; Salutation: string; Email: string; ClinicNum: number | null; PriProv: number | null; BillingType: number | null; Guarantor: number } | null; Guarantor: Schemas["StatementEditHead"] | null; SuperHead: Schemas["StatementEditHead"] | null; Document: { DocNum: number; FileName: string; DateCreated: string | null } | null; Covers: Schemas["Covers"] };
+  StatementEmailPreview: { StatementNum: number; PatNum: number; EmailAddressNum: number | null; IsSenderReady: boolean; FromAddress: string; ToAddress: string; Subject: string; BodyText: string; HtmlType: Schemas["EmailType"]; AttachmentName: string };
   StatementMode: "Mail" | "InPerson" | "Email" | "Electronic" | "API";
+  StatementNew: (Schemas["StatementCreate"]) & ({ IsSinceBalZero?: boolean });
+  StatementUpdate: { PatNum?: number | null; SuperFamily?: number | null; DateSent?: string | null; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsSent?: boolean; DocNum?: number | null; IsReceipt?: boolean; IsInvoice?: boolean; IsInvoiceCopy?: boolean; EmailSubject?: string; EmailBody?: string; StatementType?: Schemas["StmtType"]; SmsSendStatus?: Schemas["AutoCommStatus"]; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"]; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean };
   StatementsChange: { DateSent?: string; IsSent?: boolean; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsReceipt?: boolean; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean; IsSinceBalZero?: boolean };
   StatementsUpdated: { Updated: Array<{ StatementNum: number; ETag: string; DateRangeFrom: string | null }>; NotUpdated: Array<{ StatementNum: number; Reason: string }> };
   StmtType: "NotSet" | "LimitedStatement" | "Walkout";
@@ -1723,6 +1734,7 @@ export interface Operations {
   createInsFilingCodeSubtype: { Body: Schemas["InsFilingCodeSubtypeCreate"]; Answer: Schemas["InsFilingCodeSubtype"] };
   createIntervention: { Body: Schemas["InterventionCreate"]; Answer: Schemas["Intervention"] };
   createLanguageForeign: { Body: Schemas["LanguageForeignCreate"]; Answer: Schemas["LanguageForeign"] };
+  createLimitedStatement: { Body: { PatNum: number; PatNums: Array<number>; ProcNums?: Array<number>; AdjNums?: Array<number>; PayNums?: Array<number>; ClaimNums?: Array<number>; SuperFamily?: number | null; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"] }; Answer: Schemas["Statement"] };
   createMedication: { Body: Schemas["MedicationCreate"]; Answer: Schemas["Medication"] };
   createMedicationPat: { Body: Schemas["MedicationPatCreate"]; Answer: Schemas["MedicationPat"] };
   createOperatory: { Body: Schemas["OperatoryCreate"]; Answer: Schemas["Operatory"] };
@@ -1756,6 +1768,9 @@ export interface Operations {
   createSupplyNeeded: { Body: Schemas["SupplyNeededCreate"]; Answer: Schemas["SupplyNeeded"] };
   createSupplyOrder: { Body: Schemas["SupplyOrderCreate"]; Answer: Schemas["SupplyOrder"] };
   createSupplyOrders: { Body: { SupplyNums: Array<number>; FromOrderQty?: boolean }; Answer: Schemas["SupplyOrdersCreated"] };
+  createStatement: { Body: Schemas["StatementNew"]; Answer: Schemas["Statement"] };
+  createStatementDocument: { Path: { StatementNum: number }; Body: { IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }; Answer: Schemas["Statement"] };
+  createStatementInvoice: { Body: { PatNum: number; SuperFamily?: number | null; ProcNums?: Array<number>; AdjNums?: Array<number>; PayPlanChargeNums?: Array<number>; IsServiceDateView?: boolean }; Answer: Schemas["Statement"] };
   createTask: { Body: Schemas["TaskNew"]; Answer: Schemas["TaskSaved"] };
   createTaskAttachment: { Body: Schemas["TaskAttachmentCreate"]; Answer: Schemas["TaskAttachment"] };
   createTaskList: { Body: Schemas["TaskListCreate"]; Answer: Schemas["TaskListSaved"] };
@@ -2096,7 +2111,9 @@ export interface Operations {
   getSite: { Path: { SiteNum: number }; Answer: Schemas["Site"] };
   getStateAbbr: { Path: { StateAbbrNum: number }; Answer: Schemas["StateAbbr"] };
   getStatement: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
+  getStatementEdit: { Path: { StatementNum: number }; Answer: Schemas["StatementEditWindow"] };
   getStatementMailingDocument: { Path: { MailingNum: number }; Query?: { StatementNums?: Array<number> }; Answer: Blob };
+  getStatementPdf: { Path: { StatementNum: number }; Query?: { Fresh?: boolean; IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }; Answer: Blob };
   getStatementRun: { Path: { RunNum: number }; Answer: Schemas["WorkflowStatementRun"] };
   getStatementRunFile: { Path: { RunNum: number; FileNum: number }; Answer: Blob };
   getSupplyCountLine: { Path: { SupplyCountLineNum: number }; Answer: Schemas["SupplyCountLine"] };
@@ -2347,6 +2364,7 @@ export interface Operations {
   previewClaimEstimates: { Body: Schemas["ClaimEstimatePreviewRequest"]; Answer: Schemas["ClaimEstimatePreview"] };
   previewEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["EraClaimPreview"] };
   previewWorkflowJob: { Path: { JobNum: number }; Query?: { Offset?: number; Limit?: number }; Body?: Schemas["WorkflowPreviewRequest"]; Answer: Schemas["WorkflowPreview"] };
+  previewStatementEmail: { Path: { StatementNum: number }; Query?: { ExcludeTransfers?: boolean; IncludeAutograph?: boolean }; Answer: Schemas["StatementEmailPreview"] };
   previewWorkflowTemplate: { Path: { TemplateNum: number }; Body?: Schemas["WorkflowTemplatePreviewRequest"]; Answer: Schemas["WorkflowTemplatePreview"] };
   printClearinghouseMailings: { Query?: { MailingNums?: Array<number>; Labels?: "Packet" | "Sheet" | "None" }; Answer: Blob };
   printRxPats: { Body: { RxNums: Array<number> }; Answer: { Items: Array<Schemas["RxPat"]>; Skipped: Array<number> } };
@@ -2644,6 +2662,7 @@ export interface Operations {
   updateSettingValues: { Query: { Part: Schemas["SystemSettingsPart"] }; Body: Schemas["SystemSettingValuesUpdate"]; Answer: Schemas["SystemSettingValues"] };
   updateSite: { Path: { SiteNum: number }; Body: Schemas["SiteUpdate"]; Answer: Schemas["Site"] };
   updateStateAbbr: { Path: { StateAbbrNum: number }; Body: Schemas["StateAbbrUpdate"]; Answer: Schemas["StateAbbr"] };
+  updateStatement: { Path: { StatementNum: number }; Body: Schemas["StatementChange"]; Answer: Schemas["Statement"] };
   updateStatements: { Body: { StatementNums: Array<number>; Changes: Schemas["StatementsChange"] }; Answer: Schemas["StatementsUpdated"] };
   updateSupplier: { Path: { SupplierNum: number }; Body: Schemas["SupplierChange"]; Answer: Schemas["Supplier"] };
   updateSupply: { Path: { SupplyNum: number }; Body: Schemas["SupplyUpdate"]; Answer: Schemas["Supply"] };
@@ -2800,6 +2819,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createInsFilingCodeSubtype: ["POST", "/insfilingcodesubtypes"],
   createIntervention: ["POST", "/interventions"],
   createLanguageForeign: ["POST", "/languageforeigns"],
+  createLimitedStatement: ["POST", "/statements/Limited"],
   createMedication: ["POST", "/medications"],
   createMedicationPat: ["POST", "/medicationpats"],
   createOperatory: ["POST", "/operatories"],
@@ -2833,6 +2853,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createSupplyNeeded: ["POST", "/supplyneededs"],
   createSupplyOrder: ["POST", "/supplyorders"],
   createSupplyOrders: ["POST", "/supplyorders/CreateMany"],
+  createStatement: ["POST", "/statements"],
+  createStatementDocument: ["POST", "/statements/{StatementNum}/Document"],
+  createStatementInvoice: ["POST", "/statements/Invoice"],
   createTask: ["POST", "/tasks"],
   createTaskAttachment: ["POST", "/taskattachments"],
   createTaskList: ["POST", "/tasklists"],
@@ -3173,7 +3196,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getSite: ["GET", "/sites/{SiteNum}"],
   getStateAbbr: ["GET", "/stateabbrs/{StateAbbrNum}"],
   getStatement: ["GET", "/statements/{StatementNum}"],
+  getStatementEdit: ["GET", "/statements/{StatementNum}/Edit"],
   getStatementMailingDocument: ["GET", "/workflow/statementmailings/{MailingNum}/document"],
+  getStatementPdf: ["GET", "/workflow/statements/{StatementNum}/pdf"],
   getStatementRun: ["GET", "/workflow/statementruns/{RunNum}"],
   getStatementRunFile: ["GET", "/workflow/statementruns/{RunNum}/files/{FileNum}"],
   getSupplyCountLine: ["GET", "/supplycountlines/{SupplyCountLineNum}"],
@@ -3424,6 +3449,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   previewClaimEstimates: ["POST", "/claimprocs/Preview"],
   previewEraClaim: ["POST", "/etranss/{EtransNum}/PreviewClaim"],
   previewWorkflowJob: ["POST", "/workflow/jobs/{JobNum}/Preview"],
+  previewStatementEmail: ["GET", "/statements/{StatementNum}/EmailPreview"],
   previewWorkflowTemplate: ["POST", "/workflow/templates/{TemplateNum}/Preview"],
   printClearinghouseMailings: ["GET", "/clearinghouse/mailings/Print"],
   printRxPats: ["POST", "/rxpats/Print"],
@@ -3721,6 +3747,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateSettingValues: ["PUT", "/settings/values"],
   updateSite: ["PUT", "/sites/{SiteNum}"],
   updateStateAbbr: ["PUT", "/stateabbrs/{StateAbbrNum}"],
+  updateStatement: ["PUT", "/statements/{StatementNum}"],
   updateStatements: ["POST", "/statements/UpdateMany"],
   updateSupplier: ["PUT", "/suppliers/{SupplierNum}"],
   updateSupply: ["PUT", "/supplies/{SupplyNum}"],

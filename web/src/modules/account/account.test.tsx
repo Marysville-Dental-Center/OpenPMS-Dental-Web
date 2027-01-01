@@ -123,6 +123,10 @@ async function serve(
     made.push(JSON.parse(String(body)));
     return say(200, { Claims: [{ ClaimNum: 3 }], Messages: [] });
   }
+  if (name.startsWith("POST /api/v1/statements")) {
+    made.push([name.replace("POST /api/v1/statements", ""), JSON.parse(String(body))]);
+    return say(200, { StatementNum: 5 });
+  }
   if (name === "GET /api/v1/adjustments/NewEdit") {
     const Patients = [{ PatNum: 912, Guarantor: 912, PriProv: null, ClinicNum: null }];
     return say(200, {
@@ -698,4 +702,21 @@ test("a payment opens with Enter, and its refund from More actions", async () =>
   fireEvent.contextMenu(paidRow);
   fireEvent.click(await screen.findByRole("menuitem", { name: "Refund" }));
   await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/payments/7?refund=1"));
+});
+
+test("the menu of Statement: what is selected goes along, and a wrong selection is told", async () => {
+  open("/patients/912/account");
+  const grid = await ledger();
+  const choose = async (name: string) => {
+    fireEvent.click(screen.getByRole("button", { name: "More for Statement" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name }));
+  };
+  press(row(grid, /Payment Plan|PayPln/));
+  await choose("Invoice");
+  expect(await screen.findByText("You can only select payment plan Charges.")).toBeTruthy();
+  expect(made).toEqual([]);
+  press(row(grid, /Made-up filling/));
+  await choose("Limited");
+  await waitFor(() => expect(made).toEqual([["/Limited", expect.objectContaining({ PatNum: 912, ProcNums: [1] })]]));
+  expect(await screen.findByRole("heading", { name: "Statement" })).toBeTruthy();
 });
