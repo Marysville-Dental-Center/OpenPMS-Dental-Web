@@ -28,10 +28,12 @@ import {
   type Edits,
   hasNewInsurance,
   isNew,
+  leftOutIn,
   mixedOf,
   type Row,
   stopsOf,
   toCompare,
+  unlistedText,
 } from "./rows";
 import { ValueField } from "./ValueField";
 
@@ -236,6 +238,29 @@ export function ImportAnswers<A extends Around>({
       });
       if (!isYes) return;
     }
+    // Nobody finds out later that an allergy was on the form and isn't in the chart.
+    const left = leftOutIn(rows, edits);
+    if (left.length > 0) {
+      const isYes = await question({
+        title: left.length === 1 ? "Leave this name out?" : `Leave ${left.length} names out?`,
+        text: (
+          <ul className={styles.stops}>
+            {left.map(({ key, name, section, unlisted }) => (
+              <li key={key}>
+                <strong>{name}</strong>
+                {unlisted?.hasOther
+                  ? ` isn't ticked (${section}): the practice doesn't take names that its list lacks.`
+                  : ` can't be kept as it is (${section}): the practice's list doesn't have it, and has no “Other”. Tick “Add this name to the practice's list”.`}
+              </li>
+            ))}
+          </ul>
+        ),
+        yes: "Import without it",
+        no: "Go back",
+        isCareful: true,
+      });
+      if (!isYes) return;
+    }
     setMessage(null);
     setChanging(null);
     setLooking(true);
@@ -417,7 +442,7 @@ function Line({
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const wasChanging = useRef(false);
-  const { name, kind, nowText, given, valueText, isTicked, why, fault, hint } = row;
+  const { name, kind, nowText, given, valueText, isTicked, why, fault, hint, unlisted } = row;
   const isFixed = kind === "shown" || kind === "family" || kind === "act";
   // The keyboard comes back to where it was.
   useEffect(() => {
@@ -455,6 +480,22 @@ function Line({
           </button>
         )}
         {(hint || (kind === "shown" && why)) && <p className={styles.hint}>{hint ?? why}</p>}
+        {unlisted && (
+          <>
+            <p className={styles.hint}>{unlistedText(unlisted)}</p>
+            <label className={styles.toList}>
+              <input
+                type="checkbox"
+                aria-disabled={isShut || undefined}
+                checked={unlisted.toList}
+                onChange={(event) => !isShut && onEdit({ toList: event.target.checked })}
+              />
+              <span>
+                Add this name to the practice's list<span className="only-read">{`: ${name}`}</span>
+              </span>
+            </label>
+          </>
+        )}
       </td>
       <td className={styles.box}>
         {kind !== "shown" && (

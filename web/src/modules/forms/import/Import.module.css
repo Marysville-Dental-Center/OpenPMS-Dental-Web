@@ -147,6 +147,24 @@
   font-size: var(--text-small);
 }
 
+/* A choice of its own, which begins without a tick */
+.toList {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.toList input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 /* As the text beside it, until the mouse or the keyboard is there */
 .value {
   min-height: var(--control);

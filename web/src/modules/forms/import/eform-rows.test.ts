@@ -3,7 +3,7 @@
 import { expect, test } from "vitest";
 import { openedOf } from "../eform/draft";
 import { type AroundEForm, bodyOfEForm, matchMedications, pendingOf, rowsOfEForm, vitalIn } from "./eform-rows";
-import { type Chart, changedSince, type Edits, isNew, stopsOf } from "./rows";
+import { type Chart, changedSince, type Edits, isNew, leftOutIn, stopsOf } from "./rows";
 
 type Given = Parameters<typeof openedOf>[0]["Fields"];
 const shownAt = "2026-12-29T10:00:00-08:00";
@@ -100,6 +100,10 @@ const aroundOf = (
     Medications: [{ MedicationNum: 51, MedName: "Samplium", GenericNum: 51, IsHidden: false }],
     allergies: ["Made-up latex", "Made-up pills"],
     DiseaseDefs: [{ DiseaseName: "Made-up asthma", IsHidden: false }],
+  },
+  known: {
+    allergies: ["Made-up latex", "Made-up pills", "Made-up old one", "Other"],
+    problems: ["Made-up asthma", "Other"],
   },
   region: "en-US",
   today: "2026-12-31",
@@ -218,7 +222,7 @@ test("boxes: one that is checked adds, and one that isn't stops only what the pa
   expect(sent(around).Health).toEqual({
     Allergies: [
       { Do: "Stop", AllergyNum: 1 },
-      { Do: "Add", Name: "Made-up gold", Unlisted: "Definition" },
+      { Do: "Add", Name: "Made-up gold", Unlisted: "Other" },
     ],
   });
   // Filled on another device: nobody knows what it showed.
@@ -313,7 +317,8 @@ test("typed names: what the chart has isn't added again, what it has and the for
     ["Gold", "Add", true],
   ]);
   expect(rows[2]?.hint).toMatch(/Ask the patient/);
-  expect(rows[5]?.hint).toMatch(/added as "Other"/);
+  expect(rows[5]?.unlisted).toEqual({ toList: false, hasOther: true });
+  expect(rows[4]?.unlisted).toBeUndefined();
   // The practice doesn't want that by itself: it is offered.
   const strict = aroundOf([typed], { Allergies }, { asOther: { allergies: false, problems: true } });
   expect(short(strict).slice(-2)).toEqual([
@@ -560,4 +565,63 @@ test("what a colleague has changed meanwhile is found, also an allergy that is n
   const mine = rowsOfEForm(aroundOf(fields, { Allergies: [allergy(1, "Made-up pills"), allergy(2, "Made-up dye")] }));
   const now = rowsOfEForm(aroundOf(fields, { Allergies: [allergy(1, "Made-up pills")] }));
   expect(changedSince(mine, now).map(({ name }) => name)).toEqual(["Made-up dye"]);
+});
+
+// ---- Names that the practice's list lacks: the cases that both programs and the server share ----
+
+const sentFor = (around: AroundEForm, edits: Edits = {}) =>
+  bodyOfEForm(rowsOfEForm(around, edits), around, { isDone: true }).Health?.Allergies ?? [];
+
+test.each([
+  ["typed", text("allergiesOther", "Kiwi")],
+  ["a box", yesNo("allergy:Kiwi", "Y")],
+])(
+  "%s: a name that the list lacks goes in as Other in the patient's words, and into the list only when somebody says so",
+  (_, one) => {
+    const around = aroundOf([one]);
+    const [row] = rowsOfEForm(around);
+    expect([row?.name, row?.isTicked, row?.unlisted]).toEqual(["Kiwi", true, { toList: false, hasOther: true }]);
+    expect(sentFor(around)).toEqual([{ Do: "Add", Name: "Kiwi", Unlisted: "Other" }]);
+    const key = row?.key ?? "";
+    expect(sentFor(around, { [key]: { toList: true } })).toEqual([{ Do: "Add", Name: "Kiwi", Unlisted: "Definition" }]);
+    expect(sentFor(around, { [key]: { toList: false } })).toEqual([{ Do: "Add", Name: "Kiwi", Unlisted: "Other" }]);
+  },
+);
+
+test("the words stay as the patient wrote them, and what the chart has under Other isn't added twice", () => {
+  expect(sentFor(aroundOf([text("allergiesOther", "pÉnicilin (pink ones)")]))).toEqual([
+    { Do: "Add", Name: "pÉnicilin (pink ones)", Unlisted: "Other" },
+  ]);
+  const Allergies = [allergy(2, "Other", { Reaction: "Kiwi" })];
+  for (const one of [text("allergiesOther", "kiwi"), yesNo("allergy:Kiwi", "Y")])
+    expect(sentFor(aroundOf([one], { Allergies }))).toEqual([]);
+  // No to it means that one, by its words.
+  expect(sentFor(aroundOf([yesNo("allergy:Kiwi", "N")], { Allergies }))).toEqual([{ Do: "Stop", AllergyNum: 2 }]);
+});
+
+test("a hidden name of the list is the practice's too, and Other alone says nothing", () => {
+  const [hidden] = rowsOfEForm(aroundOf([text("allergiesOther", "made-up OLD one")]));
+  expect([hidden?.isTicked, hidden?.unlisted]).toEqual([true, undefined]);
+  const [vague] = rowsOfEForm(aroundOf([yesNo("allergy:Other", "Y")]));
+  expect([vague?.isTicked, vague?.unlisted]).toEqual([false, undefined]);
+});
+
+test("the list has no Other: the name can only be added to the list, and is named when it would be left out", () => {
+  const known = { allergies: ["Made-up latex"], problems: [] };
+  const around = aroundOf([text("allergiesOther", "Kiwi, Made-up latex")], {}, { known });
+  const rows = rowsOfEForm(around);
+  expect(rows.map(({ name, isTicked }) => [name, isTicked])).toEqual([
+    ["Kiwi", false],
+    ["Made-up latex", true],
+  ]);
+  expect(rows[0]?.why).toMatch(/has no “Other”/);
+  expect(leftOutIn(rows, {}).map(({ name }) => name)).toEqual(["Kiwi"]);
+  const edits: Edits = { [rows[0]?.key ?? ""]: { toList: true } };
+  expect(leftOutIn(rowsOfEForm(around, edits), edits)).toEqual([]);
+  expect(sentFor(around, edits)).toContainEqual({ Do: "Add", Name: "Kiwi", Unlisted: "Definition" });
+  // Where the practice doesn't take such names it is said too, until somebody has decided it.
+  const strict = aroundOf([text("allergiesOther", "Kiwi")], {}, { asOther: { allergies: false, problems: true } });
+  expect(leftOutIn(rowsOfEForm(strict), {})).toHaveLength(1);
+  const decided: Edits = { [rowsOfEForm(strict)[0]?.key ?? ""]: { isTicked: false } };
+  expect(leftOutIn(rowsOfEForm(strict, decided), decided)).toEqual([]);
 });

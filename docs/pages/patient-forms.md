@@ -53,6 +53,9 @@ the chart in one save.
 - **Same for entire family** is there whenever the form has an address. Ticked, the family gets the address too.
 - **Allergies, problems, medications:** Yes adds one or sets it active again, No sets it inactive. Where nobody can tell which of several a No means, none is ticked. A name that looks
   almost like one that the patient or the list has is pointed out.
+- **A name that the practice's list of allergies or problems lacks** goes in as "Other", in the patient's own words, as they stand on the form. **Add this name to the practice's list** is a choice of its own at the line, and begins without a tick.
+  Hidden names of the list count as the practice's. Where the list has no "Other", adding it there is the only way, and the line says so. What the chart has under "Other" is found again by its words. Before the import it is asked once more about each such name
+  that would be left out without anybody having decided that.
 - **What becomes inactive** is named once more in a question before the save, each allergy, problem and medication by its name.
 - **A birth date that can't be read** stops the import until it is changed or left out.
 - **Masked numbers** stay masked, with **View** for who may. A masked one on the form is no answer.

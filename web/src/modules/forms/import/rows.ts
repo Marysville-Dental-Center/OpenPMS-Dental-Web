@@ -41,6 +41,14 @@ export interface Choice {
   text: string;
 }
 
+/**
+ * It goes into the chart as "Other" in the patient's own words, so that nothing of it is lost or changed. Into the practice's list it comes only when
+ * somebody says so; where that list has no "Other", this is the only way.
+ */
+export interface Unlisted {
+  toList: boolean;
+  hasOther: boolean;
+}
 export interface Row {
   key: string;
   section: string;
@@ -66,6 +74,8 @@ export interface Row {
   masked?: "SSN" | "Birthdate" | undefined;
   /** The entry of the chart that the line is about. */
   entry?: number | null;
+  /** A name that the practice's list of allergies or problems lacks. */
+  unlisted?: Unlisted | undefined;
   /** Of an eForm: what is sent when it is ticked. */
   does?: Does | undefined;
   /** Of an eForm: why a value can't be taken. */
@@ -81,10 +91,12 @@ export type Does =
   | { to: "Vital"; item: Exclude<keyof NonNullable<HealthItems["Vitals"]>, "DateTaken"> };
 
 /** What somebody has changed, by the key of the line. */
-export type Edits = Readonly<Record<string, { value?: string; isTicked?: boolean | undefined }>>;
+export type Edits = Readonly<Record<string, { value?: string; isTicked?: boolean | undefined; toList?: boolean }>>;
 
 type Medication = Pick<ListRows["Medications"], "MedicationNum" | "MedName" | "GenericNum" | "IsHidden">;
 export interface Around {
+  /** Every name of the practice's lists, hidden ones too. */
+  known: Known;
   sheet: Pick<Schemas["Sheet"], "SheetType" | "IsWebForm">;
   fields: readonly SheetField[];
   chart: Chart;
@@ -527,20 +539,63 @@ export function vagueWords(texts: readonly string[]): string | undefined {
   return `The form says "Other", and not what.${has} Ask the patient.`;
 }
 
+export interface Known {
+  allergies: readonly string[];
+  problems: readonly string[];
+}
+/** What the lines need of the practice's lists: the names that are offered, and all there are. */
+export function listsOf<L extends Omit<Around["lists"], "allergies">>(
+  lists: L,
+  allergies: readonly { Description?: string; IsHidden?: boolean }[],
+): { lists: L & Pick<Around["lists"], "allergies">; known: Known } {
+  const named = (all: typeof allergies) => all.map((one) => one.Description ?? "");
+  return {
+    lists: { ...lists, allergies: named(allergies.filter(({ IsHidden }) => !IsHidden)) },
+    known: { allergies: named(allergies), problems: lists.DiseaseDefs.map(({ DiseaseName }) => DiseaseName ?? "") },
+  };
+}
+/** What the list lacks, also among its hidden names. "Other" alone is no name. */
+export function unlistedIn(names: readonly string[], name: string): Unlisted | undefined {
+  const has = (wanted: string) => names.some((one) => isSameName(one, wanted));
+  return has(name) || isSameName(name, "Other") ? undefined : { toList: false, hasOther: has("Other") };
+}
+export const unlistedText = ({ toList, hasOther }: Unlisted): string =>
+  toList
+    ? "It is added to the practice's list under this name."
+    : hasOther
+      ? "The practice's list doesn't have it: it goes in as “Other”, in the patient's own words."
+      : noPlace;
+const noPlace =
+  "The practice's list doesn't have it, and has no “Other” to keep it under: it can only be added to the list.";
+/** By its name, and as "Other" by its words. */
+const isCalled = ({ name, text }: Pick<Entry, "name" | "text">, wanted: string): boolean =>
+  isSameName(name, wanted) || (isSameName(name, "Other") && !isSameName(wanted, "Other") && isSameName(text, wanted));
+
+/** Names that are left out although the form says Yes, and nobody has decided that. */
+export const leftOutIn = (rows: readonly Row[], edits: Edits): readonly Row[] =>
+  rows.filter(({ key, unlisted, isTicked }) => unlisted && !isTicked && edits[key]?.isTicked === undefined);
+
 /** Allergies and problems: a box for Yes, one for No, or both, of each name on the form. */
-function boxRows(start: string, section: string, entries: readonly Entry[], form: Answers): Row[] {
+function boxRows(
+  start: string,
+  section: string,
+  entries: readonly Entry[],
+  known: readonly string[],
+  form: Answers,
+): Row[] {
   const fields = form.startingWith(start);
   const names = [...new Set(fields.map(({ FieldName = "" }) => FieldName))];
   return names.flatMap((fieldName) => {
     const name = fieldName.slice(start.length);
     const given = yesNoOf(fields.filter((one) => one.FieldName === fieldName));
-    const all = entries.filter((one) => isSameName(one.name, name));
+    const all = entries.filter((one) => isCalled(one, name));
     const active = all.filter((one) => one.isActive);
     const now = active.length > 0 ? "Y" : all.length > 0 ? "N" : "";
     const row = healthRow(fieldName, section, name, now, active[0] ?? all[0] ?? null, given);
     if (given === "Y" && active.length > 0 && isSameName(name, "Other"))
       return [{ ...row, hint: vagueWords(active.map(({ text }) => text)) }];
-    if (given !== "N" || active.length === 0) return [row];
+    const unlisted = all.length === 0 ? unlistedIn(known, name) : undefined;
+    if (given !== "N" || active.length === 0) return [{ ...row, unlisted }];
     const isUnknown = (isSameName(name, "Other") && areDifferent(active)) || !all[0]?.isActive;
     return eachOfOneName(row, name, active, isUnknown);
   });
@@ -646,9 +701,9 @@ function healthRows(around: Around, form: Answers): Row[] {
   const entries = entriesOf(around);
   return [
     ...emergencyRows(around.chart.Note, form),
-    ...boxRows("allergy:", "Allergies", entries.allergies, form),
+    ...boxRows("allergy:", "Allergies", entries.allergies, around.known.allergies, form),
     ...medicationRows(entries.medications, form),
-    ...boxRows("problem:", "Problems", entries.problems, form),
+    ...boxRows("problem:", "Problems", entries.problems, around.known.problems, form),
   ];
 }
 
@@ -671,21 +726,39 @@ export function edited(row: Row, edit: Edits[string] | undefined, around: Around
       }
     : row;
   const isPicked = now.kind === "medication" || now.kind === "referral";
+  // Only what is added goes into a list, or as "Other".
+  const isAdded = now.kind === "act" || (now.kind === "yes-no" && value === "Y");
+  const unlisted = row.unlisted && isAdded ? { ...row.unlisted, toList: edit?.toList ?? false } : undefined;
   const why =
-    now.kind === "relation"
-      ? (row.why ?? (value ? undefined : "Choose first how the patient is related to the subscriber."))
-      : isPicked && !value
-        ? (row.why ?? noAnswer)
-        : now.kind === "yes-no" && !value
-          ? noAnswer
-          : now.kind === "yes-no" && value === "N" && now.entry === null
-            ? nothingToChange
-            : now.kind === "choice" && !value
-              ? noAnswer
-              : now.why;
-  const isTicked = !why && (edit?.isTicked ?? now.isTicked);
-  return { ...now, why, isTicked, ...(now.kind === "family" && { valueText: isTicked ? "Yes" : "No" }) };
+    unlisted && !unlisted.hasOther && !unlisted.toList
+      ? noPlace
+      : now.kind === "relation"
+        ? (row.why ?? (value ? undefined : "Choose first how the patient is related to the subscriber."))
+        : isPicked && !value
+          ? (row.why ?? noAnswer)
+          : now.kind === "yes-no" && !value
+            ? noAnswer
+            : now.kind === "yes-no" && value === "N" && now.entry === null
+              ? nothingToChange
+              : now.kind === "choice" && !value
+                ? noAnswer
+                : now.why;
+  const isTicked = !why && (edit?.isTicked ?? (unlisted?.toList || now.isTicked));
+  return {
+    ...now,
+    why,
+    isTicked,
+    unlisted,
+    does: unlisted ? listing(now.does, unlisted) : now.does,
+    ...(now.kind === "family" && { valueText: isTicked ? "Yes" : "No" }),
+  };
 }
+
+const listing = (does: Row["does"], { toList }: Unlisted): Row["does"] => {
+  const Unlisted = toList ? "Definition" : "Other";
+  if (does?.to === "Allergies") return { to: does.to, item: { ...does.item, Unlisted } };
+  return does?.to === "Problems" ? { to: does.to, item: { ...does.item, Unlisted } } : does;
+};
 
 /** The line begins with the form's answer, and what somebody has changed since comes on top of it. */
 export function rowsOf(around: Around, edits: Edits = {}): Row[] {
@@ -753,19 +826,21 @@ function healthOf(ticked: readonly Row[], { lists }: Around): Health | null {
   const Health: Health = { Allergies: [], Problems: [], Medications: [] };
   const rows = ticked.filter(({ kind }) => kind === "yes-no" || kind === "medication");
   if (rows.length === 0) return null;
-  for (const { key, name, kind, value, entry } of [...rows].sort(
+  for (const { key, name, kind, value, entry, unlisted } of [...rows].sort(
     (a, b) => Number(b.value === "N") - Number(a.value === "N"),
   )) {
     const Do = value === "N" ? "Stop" : "Reactivate";
     if (key.startsWith("allergy:"))
       Health.Allergies.push(
-        entry ? { Do, AllergyNum: entry } : { Do: "Add", Name: key.slice("allergy:".length), Unlisted: "Definition" },
+        entry
+          ? { Do, AllergyNum: entry }
+          : { Do: "Add", Name: key.slice("allergy:".length), Unlisted: unlisted?.toList ? "Definition" : "Other" },
       );
     else if (key.startsWith("problem:"))
       Health.Problems.push(
         entry
           ? { Do, DiseaseNum: entry, ...(value === "N" && { KeepDateStop: true }) }
-          : { Do: "Add", Name: key.slice("problem:".length), Unlisted: "Definition" },
+          : { Do: "Add", Name: key.slice("problem:".length), Unlisted: unlisted?.toList ? "Definition" : "Other" },
       );
     else if (kind === "medication") Health.Medications.push({ Do: "Add", MedicationNum: Number(value) });
     else if (entry) Health.Medications.push({ Do, MedicationPatNum: entry });

@@ -15,6 +15,7 @@ import { familyOf } from "../eform/family";
 import { type Field, hiddenIn } from "../eform/rules";
 import { type AroundEForm, bodyOfEForm, type Picked, pendingOf, rowsOfEForm, takenOn } from "./eform-rows";
 import { ImportAnswers, Shell, type Source } from "./ImportAnswers";
+import { listsOf } from "./rows";
 
 const needed = ["Referrals", "Medications", "DiseaseDefs", "Prefs", "PatFieldDefs", "PatFieldPickItems"] as const;
 const nobody = { people: [], insurances: [] };
@@ -112,7 +113,7 @@ export function ImportEForm({
   // A name that the list doesn't have goes another way, so the lines wait for it.
   const definitions = useApi(
     "listAllergyDefs",
-    { Query: { Limit: 1000, IsHidden: false } },
+    { Query: { Limit: 1000 } },
     { isOn: hasAllergies, old: { types: ["allergydef.*"] } },
   );
   const hasPick = opened?.fields.some(({ FieldType }) => FieldType === "InsPick") ?? false;
@@ -133,7 +134,7 @@ export function ImportEForm({
       sheet: { SheetType: "PatientForm", IsWebForm: false },
       fields: [],
       chart: now,
-      lists: { ...lists, allergies: (allergies ?? []).map((one) => one.Description ?? "") },
+      ...listsOf(lists, allergies ?? []),
       region: prefOf(lists.Prefs, "LanguageAndRegion"),
       today,
       form: { EFormNum, PatNum, Status: form.Status ?? "None", DateTimeShown: head.DateTimeShown },

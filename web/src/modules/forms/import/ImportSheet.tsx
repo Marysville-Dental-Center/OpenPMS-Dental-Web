@@ -10,7 +10,7 @@ import { shortDate, useToday } from "../../../ui/dates";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import { isImportable } from "../list";
 import { ImportAnswers, Shell, type Source } from "./ImportAnswers";
-import { type Around, bodyOf, rowsOf } from "./rows";
+import { type Around, bodyOf, listsOf, rowsOf } from "./rows";
 
 const needed = ["Referrals", "Medications", "DiseaseDefs", "Prefs"] as const;
 
@@ -37,26 +37,27 @@ export function ImportSheet({ PatNum, SheetNum, onClose }: Place) {
   const today = useToday();
   const { Sheet, Fields } = sheet.data?.data ?? {};
   const now = chart.data?.data;
-  // Only for a word about names that look alike: nothing waits for it.
+  // A name that the list doesn't have goes another way, so the lines wait for it.
+  const isHistory = Sheet?.SheetType === "MedicalHistory";
   const definitions = useApi(
     "listAllergyDefs",
-    { Query: { Limit: 1000, IsHidden: false } },
-    { isOn: Sheet?.SheetType === "MedicalHistory", old: { types: ["allergydef.*"] } },
+    { Query: { Limit: 1000 } },
+    { isOn: isHistory, old: { types: ["allergydef.*"] } },
   );
   const allergies = definitions.data?.data.Items;
   const around = useMemo(
     (): Around | null =>
-      Sheet && Fields && now && lists
+      Sheet && Fields && now && lists && (!isHistory || allergies)
         ? {
             sheet: Sheet,
             fields: Fields,
             chart: now,
-            lists: { ...lists, allergies: (allergies ?? []).map((one) => one.Description ?? "") },
+            ...listsOf(lists, allergies ?? []),
             region: prefOf(lists.Prefs, "LanguageAndRegion"),
             today,
           }
         : null,
-    [Sheet, Fields, now, lists, allergies, today],
+    [Sheet, Fields, now, lists, isHistory, allergies, today],
   );
   const words = (heading: string, text: string) => (
     <Shell PatNum={PatNum}>
@@ -65,7 +66,11 @@ export function ImportSheet({ PatNum, SheetNum, onClose }: Place) {
       </Empty>
     </Shell>
   );
-  const error = (sheet.data ? null : sheet.error) ?? (chart.data ? null : chart.error) ?? listError;
+  const error =
+    (sheet.data ? null : sheet.error) ??
+    (chart.data ? null : chart.error) ??
+    (definitions.data ? null : definitions.error) ??
+    listError;
   const isGone = error instanceof ApiError && error.status === 404;
   if (isGone || (Sheet && (Sheet.IsDeleted || Sheet.PatNum !== PatNum)))
     return words("This patient has no such sheet", "It may have been deleted, or the number in the address is wrong.");

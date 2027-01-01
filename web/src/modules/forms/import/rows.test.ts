@@ -96,7 +96,11 @@ const around = (
   fields: readonly SheetField[],
   { SheetType = "PatientForm" as const, ...more }: { SheetType?: "PatientForm" | "MedicalHistory" } = {},
   on: Chart = chart(),
-): Around => ({ sheet: { SheetType, IsWebForm: false }, fields, chart: on, lists, region: "en-US", today, ...more });
+): Around => ({
+  ...{ sheet: { SheetType, IsWebForm: false }, fields, chart: on, lists, region: "en-US", today },
+  known: { allergies: ["Dust", "Nuts", "Other"], problems: ["Example condition", "Sample trouble", "Other"] },
+  ...more,
+});
 const history = (fields: readonly SheetField[], more: Partial<Chart>) =>
   around(fields, { SheetType: "MedicalHistory" }, chart(more));
 const rowIn = (rows: readonly Row[], key: string) => rows.find((row) => row.key === key) as Row;
@@ -272,7 +276,7 @@ test("the medical history stops, sets active again and adds, and stops first", (
     Allergies: [
       { Do: "Stop", AllergyNum: 2 },
       { Do: "Reactivate", AllergyNum: 1 },
-      { Do: "Add", Name: "Pollen", Unlisted: "Definition" },
+      { Do: "Add", Name: "Pollen", Unlisted: "Other" },
     ],
     Problems: [{ Do: "Stop", DiseaseNum: 3, KeepDateStop: true }],
     Medications: [],

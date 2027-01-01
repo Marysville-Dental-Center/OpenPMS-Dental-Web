@@ -19,6 +19,7 @@ import {
   patientRows,
   type Row,
   referralName,
+  unlistedIn,
   vagueWords,
 } from "./rows";
 
@@ -119,8 +120,10 @@ interface Group {
   active: readonly Entry[];
   stopped: readonly Entry[];
   listed: readonly string[];
+  /** With the hidden ones: those are the practice's too. */
+  known: readonly string[];
   stop: (number: number) => Row["does"];
-  add: (Name: string, Unlisted: Schemas["HealthImportUnlisted"]) => Row["does"];
+  add: (Name: string) => Row["does"];
 }
 
 const isOther = ({ name }: Pick<Entry, "name">) => isSameName(name, "Other");
@@ -211,11 +214,13 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
       );
     const isLater = isNewer(around, entry.changedAt);
     if (saysNone && !saysBoth) return stop(noneField, "None", !isLater, isLater ? newerWords : undefined);
-    const box = boxes.find(({ name }) => isSameName(name, entry.name));
+    const box =
+      boxes.find(({ name }) => isSameName(name, entry.name)) ??
+      (isOther(entry) ? boxes.find(({ name }) => isSameName(name, entry.text)) : undefined);
     const isTypedToo = typed.some((one) => !boxNames.includes(one) && isSameName(one, entry.name));
     if (box && !box.isYes && !box.isEmpty && !isTypedToo) {
       const same = group.active.filter(({ name }) => isSameName(name, entry.name));
-      const isUnknown = isOther(entry) && new Set(same.map(({ text }) => plainText(text))).size > 1;
+      const isUnknown = isSameName(box.name, "Other") && new Set(same.map(({ text }) => plainText(text))).size > 1;
       if (isUnknown) return stop(box.field, box.isNo ? "No" : "Not checked", false, whichOne);
       if (box.isNo) return stop(box.field, "No", !isLater, isLater ? newerWords : undefined);
       const isSeen = wasShown(around, entry.changedAt);
@@ -237,15 +242,10 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
     listed: group.listed,
     isMedication: false,
   };
-  const add = (field: Field | undefined, name: string, Unlisted: "Definition" | "Other"): Row[] => {
-    const isUnlisted = Unlisted === "Other" && !has(group.listed, name);
+  const add = (field: Field | undefined, name: string): Row[] => {
+    const unlisted = unlistedIn(group.known, name);
     const isVague = isSameName(name, "Other");
-    const hints = [
-      isVague && vagueWords([]),
-      isUnlisted && `The practice's list doesn't have it: it is added as "Other".`,
-      hintFor(name, names),
-      saysBoth && noneToo,
-    ].filter(Boolean);
+    const hints = [isVague && vagueWords([]), hintFor(name, names), saysBoth && noneToo].filter(Boolean);
     const row: Row = {
       ...entryRow(group, { number: 0, name, text: "", changedAt: null }, "Yes"),
       key: `${group.list} add ${name.toLowerCase()}`,
@@ -254,10 +254,12 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
       nowText: "",
       entry: null,
     };
-    const isTicked = !isVague && (!isUnlisted || group.asOther);
-    return marked(around, field, acting(row, "Add", group.add(name, Unlisted), isTicked, hints.join(" ") || undefined));
+    const isTicked = !isVague && (!unlisted || group.asOther);
+    const line = acting(row, "Add", group.add(name), isTicked, hints.join(" ") || undefined);
+    return marked(around, field, { ...line, unlisted });
   };
-  const ofChart = (name: string) => group.active.some((one) => isSameName(one.name, name));
+  const ofChart = (name: string) =>
+    group.active.some((one) => isSameName(one.name, name) || (isOther(one) && isSameName(one.text, name)));
   const fromBoxes = boxes.filter(({ name, isYes }) => isYes && !ofChart(name));
   const fromText = typed.filter(
     (name, at) =>
@@ -265,7 +267,6 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
       !boxNames.includes(name) &&
       !boxes.some((box) => box.isYes && isSameName(box.name, name)) &&
       !ofChart(name) &&
-      !(!has(group.listed, name) && group.active.some((one) => isOther(one) && isSameName(one.text, name))) &&
       typed.findIndex((one) => isSameName(one, name)) === at,
   );
   // The chart's own "Other" isn't the one of the form. It would vanish with nothing to do, so it has a line of its own to be looked at.
@@ -286,12 +287,12 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
           },
         ]
       : []),
-    ...fromBoxes.flatMap(({ field, name }) => add(field, name, "Definition")),
-    ...fromText.flatMap((name) => add(typedField, name, "Other")),
+    ...fromBoxes.flatMap(({ field, name }) => add(field, name)),
+    ...fromText.flatMap((name) => add(typedField, name)),
   ];
 }
 
-function groupsOf({ chart, lists, asOther }: AroundEForm): readonly Group[] {
+function groupsOf({ chart, lists, known, asOther }: AroundEForm): readonly Group[] {
   const allergies = chart.Allergies.map((one) => ({
     number: one.AllergyNum,
     name: one.Description ?? "",
@@ -316,8 +317,9 @@ function groupsOf({ chart, lists, asOther }: AroundEForm): readonly Group[] {
       active: allergies.filter(({ isActive }) => isActive),
       stopped: allergies.filter(({ isActive }) => !isActive),
       listed: lists.allergies,
+      known: known.allergies,
       stop: (AllergyNum) => ({ to: "Allergies", item: { Do: "Stop", AllergyNum } }),
-      add: (Name, Unlisted) => ({ to: "Allergies", item: { Do: "Add", Name, Unlisted } }),
+      add: (Name) => ({ to: "Allergies", item: { Do: "Add", Name } }),
     },
     {
       list: "Problems",
@@ -328,8 +330,9 @@ function groupsOf({ chart, lists, asOther }: AroundEForm): readonly Group[] {
       active: problems.filter(({ isActive }) => isActive),
       stopped: problems.filter(({ isActive }) => !isActive),
       listed: lists.DiseaseDefs.filter(({ IsHidden }) => !IsHidden).map(({ DiseaseName }) => DiseaseName ?? ""),
+      known: known.problems,
       stop: (DiseaseNum) => ({ to: "Problems", item: { Do: "Stop", DiseaseNum } }),
-      add: (Name, Unlisted) => ({ to: "Problems", item: { Do: "Add", Name, Unlisted } }),
+      add: (Name) => ({ to: "Problems", item: { Do: "Add", Name } }),
     },
   ];
 }
