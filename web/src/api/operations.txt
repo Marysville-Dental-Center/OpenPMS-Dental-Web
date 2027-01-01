@@ -1118,6 +1118,7 @@ replaceReqNeededs
 replaceSupplyProcCodes
 replaceTreatPlanNotes
 reprocessCareCreditBatches
+reprocessEmailMessage
 requestEligibility
 requestPdmpReport
 resendClaim

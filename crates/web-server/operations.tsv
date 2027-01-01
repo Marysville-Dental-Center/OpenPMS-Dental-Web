@@ -1118,6 +1118,7 @@ PUT	/reqneededs	replaceReqNeededs	save
 POST	/supplyproccodes/ReplaceForCode	replaceSupplyProcCodes	save
 POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save		1800
 POST	/carecredit/responses/Reprocess	reprocessCareCreditBatches	save
+POST	/emailmessages/{EmailMessageNum}/Reprocess	reprocessEmailMessage	save
 POST	/etranss/Eligibility	requestEligibility	save
 POST	/rxpats/PdmpReport	requestPdmpReport	save
 POST	/claims/{ClaimNum}/Resend	resendClaim	save

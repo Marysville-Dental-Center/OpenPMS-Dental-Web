@@ -224,6 +224,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   removePayPlanProduction: ["getAccountModule", "getPayPlanEdit"],
   reopenTask: ["getTaskView", "getTaskEdit"],
   reorderPlannedAppointments: ["getChartModule", "getPatientAppointments"],
+  reprocessEmailMessage: ["searchEmailMessages"],
   resendClaim: ["getAccountModule", "getClaimEdit", "getClaimsToSend"],
   resizeAppointment: ["getAppointmentPeriod"],
   resolveRecurringChargeInDoubt: ["listDueRecurringCharges", "listRecurringChargeHistory", "listCardTransactions"],

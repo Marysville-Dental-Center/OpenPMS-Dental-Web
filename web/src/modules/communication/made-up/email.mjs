@@ -396,6 +396,15 @@ export function emailAnswers({ may, refuse, tell, file, family, people }) {
       },
     ],
     [
+      /^POST \/api\/v1\/emailmessages\/(\d+)\/Reprocess$/,
+      (session, _, number) => {
+        may(session, "EmailSend");
+        const one = found(number);
+        changed(one, "updated");
+        return one;
+      },
+    ],
+    [
       /^POST \/api\/v1\/emailmessages\/Send$/,
       (session, _, { given }) => {
         may(session, "EmailSend");

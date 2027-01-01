@@ -79,6 +79,7 @@ State, From, To, CC, BCC, the patient, who sent it, the text and the attachments
 - **Of a formatted message only the text shows**, and the panel says so. What came from outside is read letter by letter and becomes text: no picture is fetched, no link can be pressed, nothing runs. Where a link leads stands
   behind its words. The web server's rules for the page let no such message show in a frame either.
 - **Change Patient**, behind "…", files the message under another patient, found as in Select Patient.
+- **Refresh**, behind "…" of a received message, reads its fields again from the message as it came, where that was kept. Whether it was read stays.
 - **Show in**, behind "…", says in which lists of the program the message shows: Email Inbox, Appointment Edit, Chart Progress Notes, Account Commlog. All are ticked until somebody hides it; only that is saved
   (`HideIn`). Where it is hidden stands among the facts, as **Not shown in**. The patient's [Communication](communication.md) shows every message, so it can be found and shown again from there.
 - **Attachments** are fetched as images are, and not kept. A PDF and a picture show in the panel, by what the file is and not by its name. Anything else can only be kept as a file.
@@ -93,6 +94,7 @@ State, From, To, CC, BCC, the patient, who sent it, the text and the attachments
 | `createEmailMessage`, `updateEmailMessage`, `setEmailMessageAttachments` | Save, and what was changed in a draft before it is sent | `EmailSend` |
 | `updateEmailMessage` with `HideIn` alone | **Show in** | `EmailSend` |
 | `setEmailMessagePatient` | **Change Patient** | `EmailSend` |
+| `reprocessEmailMessage` | **Refresh** | `EmailSend` |
 | `deleteEmailMessage` | **Delete**, after a question | `EmailSend`; for any but a draft also `EmailMessageDelete`, with its limit by the date |
 | `getEmailMessage` (without the message as it came), `listEmailAttaches`, `getEmailAttachFile` | A stored message; again after `emailmessage.*` | `EmailSend` or `ChartModule` |
 | `uploadEmailAttach` | A file from this computer, and a paper | `EmailSend` |

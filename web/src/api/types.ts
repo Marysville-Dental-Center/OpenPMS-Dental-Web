@@ -3152,6 +3152,7 @@ export interface Operations {
   replaceSupplyProcCodes: { Body: { CodeNum: number; Items: Array<{ SupplyNum: number; Quantity: number }> }; Answer: Schemas["SupplyProcCodesSaved"] };
   replaceTreatPlanNotes: { Body: { NoteOld: string; NoteNew?: string; CountOnly?: boolean }; Answer: { Count: number } };
   reprocessCareCreditBatches: { Body: Schemas["SystemCareCreditResponseNums"]; Answer: Schemas["SystemCareCreditResponseChanges"] };
+  reprocessEmailMessage: { Path: { EmailMessageNum: number }; Answer: Schemas["EmailMessage"] };
   requestEligibility: { Body: { PatNum: number; PlanNum: number; InsSubNum: number; ClinicNum?: number | null; GroupNum?: string | null; SubscriberID?: string | null; CarrierNum?: number | null }; Answer: { EtransNum: number; AckEtransNum?: number | null; AckEtype?: string | null; Note?: string; Error?: string | null; Pending: boolean; X12?: string | null } };
   requestPdmpReport: { Body: { PatNum: number; ProgName: "PDMP" | "Bamboo"; ClinicNum: number }; Answer: Schemas["PdmpReport"] };
   resendClaim: { Path: { ClaimNum: number }; Body: { AsReplacement?: boolean; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["Claim"] };
@@ -4655,6 +4656,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   replaceSupplyProcCodes: ["POST", "/supplyproccodes/ReplaceForCode"],
   replaceTreatPlanNotes: ["POST", "/treatplans/ReplaceNotes"],
   reprocessCareCreditBatches: ["POST", "/carecredit/responses/Reprocess"],
+  reprocessEmailMessage: ["POST", "/emailmessages/{EmailMessageNum}/Reprocess"],
   requestEligibility: ["POST", "/etranss/Eligibility"],
   requestPdmpReport: ["POST", "/rxpats/PdmpReport"],
   resendClaim: ["POST", "/claims/{ClaimNum}/Resend"],

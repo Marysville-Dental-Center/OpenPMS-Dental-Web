@@ -44,6 +44,8 @@ const sent = {
 };
 
 let granted: string[];
+/** The message as it came is still kept. */
+let hasRaw: boolean;
 let row: Record<string, unknown>;
 let attaches: Record<string, unknown>[];
 let lists: Record<string, unknown[]>;
@@ -153,6 +155,11 @@ async function serve(
     drafts -= 1;
     throw new TypeError("Failed to fetch");
   }
+  if (plain === "/emailmessages/801/Reprocess") {
+    if (!hasRaw) return say(409, { type: "about:blank", title: "No", status: 409, code: "no_raw_message" });
+    row = { ...row, BodyText: "As it came" };
+    return say(200, row);
+  }
   if (method === "POST") return say(201, { ...sent, ...given });
   return plain === `/emailmessages/${row.EmailMessageNum}`
     ? say(200, row)
@@ -178,6 +185,7 @@ let drafts: number;
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-12T17:05:30Z") });
   granted = ["EmailSend", "EmailMessageDelete", "ChartModule", "FamilyModule"];
+  hasRaw = true;
   row = sent;
   attaches = [];
   asked = [];
@@ -849,4 +857,25 @@ test("without the permission nothing is written; a sent one is read and not dele
   await open({ EmailMessageNum: 801 });
   await textField();
   expect(screen.getByRole("button", { name: "Delete" }).getAttribute("aria-disabled")).toBeNull();
+});
+
+test("Refresh reads a received one again from what came, and says when that isn't kept", async () => {
+  row = { ...sent, SentOrReceived: "Read", FromAddress: "ines@example.com", BodyText: "Broken" };
+  await open({ EmailMessageNum: 801 });
+  await screen.findByText("Broken");
+  const refresh = () => {
+    press("More for this e-mail");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Refresh" }));
+  };
+  refresh();
+  await screen.findByText("As it came");
+  hasRaw = false;
+  refresh();
+  await screen.findByText("Refreshing failed. Email message no longer contains original raw message.");
+  cleanup();
+  row = { ...sent };
+  await open({ EmailMessageNum: 801 });
+  await screen.findByRole("button", { name: "More for this e-mail" });
+  press("More for this e-mail");
+  expect(screen.queryByRole("menuitem", { name: "Refresh" })).toBeNull();
 });

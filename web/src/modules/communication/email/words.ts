@@ -20,6 +20,7 @@ const reasons: Record<string, string> = {
   hash_mismatch: "The file didn't arrive whole. Try again.",
   files_not_accepted: "The practice's file store takes no files from here.",
   request_too_large: "The file is too large.",
+  no_raw_message: "Email message no longer contains original raw message.",
 };
 
 export function wordsOf(error: unknown): string {

@@ -71,6 +71,7 @@ export function EmailRead({
   const { save: send, isSaving: isSending } = useSave("sendEmailMessage");
   const { save: remove, isSaving: isDeleting } = useSave("deleteEmailMessage");
   const { save: move, isSaving: isMoving } = useSave("setEmailMessagePatient", { record: "the patient of the e-mail" });
+  const { save: readRaw, isSaving: isReading } = useSave("reprocessEmailMessage", { record: "the e-mail" });
   const memory = useQueryClient();
   const { close } = useLeaving(onClose);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -165,6 +166,15 @@ export function EmailRead({
     tell({ kind: "done", text: "Email messages moved successfully: 1" });
     return true;
   };
+  /** Its fields once more from the message as it came. */
+  const refresh = async () => {
+    if (isReading) return;
+    setWrong(null);
+    const screens = screensNow(memory, ["searchEmailMessages", "getEmailMessage", "listEmailAttaches"]);
+    const now = await readRaw({ Path: { EmailMessageNum } }, { screens });
+    if (!now.ok) return setWrong(`Refreshing failed. ${wordsOf(now.error)}`);
+    tell({ kind: "done", text: "Refreshed" });
+  };
   const copy = draftOf(message, files, from?.EmailAddressNum ?? null);
 
   const messages = [
@@ -241,6 +251,9 @@ export function EmailRead({
               entry("Forward", ways.Forward.why, ways.Forward.go),
               entry("Change Patient", undefined, () => setFiling(true)),
               entry("Show in", undefined, () => setPlacing(true)),
+              ...(isReceived(message) && !isEncrypted
+                ? [entry("Refresh", isReading ? "It is being read." : undefined, () => void refresh())]
+                : []),
               { text: "Show as it came", onSelect: () => {}, why: later },
             ]}
           >
