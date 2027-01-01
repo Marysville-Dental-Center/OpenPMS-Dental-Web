@@ -137,6 +137,17 @@ describe("what is saved", () => {
 });
 
 describe("a save without an answer that was done after all", () => {
+  test("a new visit is found by its moment, however the server writes it, and not by its day alone", () => {
+    const fresh = newVisit(-1, `${today}T00:00:00-08:00`, 7);
+    const sent = { visits: [fresh], changes: changes([-1, typed(fresh, undefined, { Note: "Made up" })]) };
+    const row = (time: string) => ({ ...fresh, key: 50, time, values: { Note: "Made up" } });
+    for (const time of ["2026-12-31T00:00:00-08:00", "2026-12-31T08:00:00Z", "2026-12-31T00:00:00.000-08:00"]) {
+      expect(isDoneIn(sent, [row(time)])).toBe(true);
+      expect(afterSent(sent, sent.changes, [row(time)]).numbers).toEqual(new Map([[-1, 50]]));
+    }
+    expect(isDoneIn(sent, [row("2026-12-31T09:30:00-08:00")])).toBe(false);
+  });
+
   const fresh = newVisit(-1, `${today}T00:00:00`, 7);
   const change = typed(fresh, undefined, { Note: "Made up" });
   const sent = { visits: [december, fresh], changes: changes([-1, change]) };

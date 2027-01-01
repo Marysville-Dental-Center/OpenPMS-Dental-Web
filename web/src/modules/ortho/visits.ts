@@ -243,12 +243,14 @@ function numbersIn(sent: Sent, rows: readonly Visit[]): ReadonlyMap<number, numb
   for (const visit of sent.visits) {
     const change = sent.changes.get(visit.key);
     if (visit.key > 0 || !isChanged(visit, change)) continue;
-    const at = fresh.findIndex((row) => row.time === visit.time && holds(row, change));
+    const at = fresh.findIndex((row) => isSameTime(row, visit) && holds(row, change));
     const [found] = at < 0 ? [] : fresh.splice(at, 1);
     if (found) numbers.set(visit.key, found.key);
   }
   return numbers;
 }
+/** The same moment, however it is written: the server has its own way. */
+const isSameTime = (one: Visit, other: Visit): boolean => Date.parse(one.time) === Date.parse(other.time);
 const holds = (row: Visit, { values }: Change): boolean =>
   Object.entries(values).every(([name, value]) => (row.values[name] ?? "") === value);
 
