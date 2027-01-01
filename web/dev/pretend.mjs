@@ -10,8 +10,8 @@ import { begin as beginBilling, lists as billingLists, Refusal } from "../src/mo
 import * as taskLists from "../src/modules/tasks/made-up/tasks.mjs";
 import { overviewAnswers, lists as overviewLists } from "./overview.mjs";
 import { withPeople } from "./people.mjs";
-import { displayReports } from "./reports.mjs";
 import { perioLists, perioRoutes } from "./perio.mjs";
+import { displayReports } from "./reports.mjs";
 import { treatmentPlanAnswers } from "./treatment-plans.mjs";
 
 const port = Number(process.argv[2] ?? 5272);
