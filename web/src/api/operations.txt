@@ -249,6 +249,7 @@ deleteReferral
 deleteRxDef
 deleteRxPat
 deleteSheet
+deleteSheetDef
 deleteSite
 deleteStateAbbr
 deleteStatementDocument
@@ -836,6 +837,7 @@ saveProvider
 saveRxDef
 saveScheduleDay
 saveSheet
+saveSheetDef
 saveSupply
 saveSupplyCountLine
 saveTreatPlan

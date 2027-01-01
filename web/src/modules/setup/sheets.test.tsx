@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The list of layouts: what a copy and a rename send, what uses one, and the page against the made-up ones.
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { readPaper } from "../../api/client";
+import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+import {
+  copyName,
+  copyOf,
+  holdingText,
+  kindName,
+  languageName,
+  languagesOf,
+  nameFault,
+  nameOf,
+  pageOf,
+  renamed,
+  usesOf,
+  type Whole,
+} from "./sheets/sheets";
+import { openAt } from "./testing";
+
+giveSizes();
+
+const made = {
+  SheetDef: { SheetDefNum: 5, Description: "One", SheetType: "Rx", DateTCreated: null, RevID: 4, Width: 450 },
+  Fields: [
+    { SheetFieldDefNum: 7, SheetDefNum: 5, FieldType: "InputField", FieldName: "a", Language: "" },
+    { SheetFieldDefNum: 8, SheetDefNum: 5, FieldType: "SomethingNew", FieldName: "b", Language: "spa", New: 1 },
+  ],
+} as unknown as Whole;
+
+test("a copy has every field, also of a kind that nobody knows, and stays an old one", () => {
+  const copy = copyOf(made);
+  expect(copy).toEqual({
+    SheetDef: { Description: "One2", SheetType: "Rx", Width: 450 },
+    Fields: [
+      { FieldType: "InputField", FieldName: "a", Language: "" },
+      { FieldType: "SomethingNew", FieldName: "b", Language: "spa", New: 1 },
+    ],
+    RevID: 4,
+    IsCopyWithoutDate: true,
+  });
+  const young = { ...made, SheetDef: { ...made.SheetDef, DateTCreated: "2026-05-04T09:00:00" } };
+  expect(copyOf(young)).not.toHaveProperty("IsCopyWithoutDate");
+  expect(copyName("x".repeat(255))).toBe(`${"x".repeat(254)}2`);
+});
+
+test("a rename names every field, so that none is deleted, and changes none", () => {
+  expect(renamed(made, "Two")).toEqual({
+    SheetDefNum: 5,
+    SheetDef: { Description: "Two" },
+    Fields: [{ SheetFieldDefNum: 7 }, { SheetFieldDefNum: 8 }],
+  });
+  expect(nameFault(" ", "Rx")).not.toBeNull();
+  expect(nameFault("a:b", "Rx")).toBeNull();
+  expect(nameFault("a:b", "ExamSheet")).not.toBeNull();
+});
+
+test("words for kinds, pages and languages", () => {
+  expect(kindName("LabelPatient")).toBe("Label Patient");
+  expect(nameOf({ Description: " " })).toBe("(no description)");
+  expect(kindName("ERAGridHeader")).toBe("ERA Grid Header");
+  expect(pageOf({ Width: 850, Height: 1100, IsLandscape: true })).toBe("11 × 8.5 in");
+  expect(languagesOf(made.Fields)).toEqual(["spa"]);
+  expect(languageName("spa")).toBe("Spanish");
+  expect(languageName("Our own")).toBe("Our own");
+  expect(holdingText(["Referral", "New"])).toMatch(/referral sources, New\./);
+});
+
+test("everything that names a layout, and what of it holds it", () => {
+  type Given = Parameters<typeof usesOf>[1];
+  const lists = {
+    Prefs: [
+      { PrefName: "SheetsDefaultRx", ValueString: "5" },
+      { PrefName: "SheetsDefaultInvoice", ValueString: "6" },
+      { PrefName: "LabelPatientDefaultSheetDefNum", ValueString: "5" },
+    ],
+    ClinicPrefs: [{ PrefName: "SheetsDefaultRx", ValueString: "5", ClinicNum: 2 }],
+    Clinics: [{ ClinicNum: 2, Abbr: "EX" }],
+    Referrals: Array.from({ length: 7 }, (_, at) => ({ Slip: 5, LName: `R${at}`, FName: "" })),
+    Automations: [{ SheetDefNum: 5, Description: "Made-up" }],
+  } as unknown as Given;
+  const uses = usesOf(5, lists, [{ Slip: 5, Description: "Lab" }], [{ SheetDefNum: 5, PayPlanTemplateName: "Plan" }]);
+  expect(uses.filter(({ isHolding }) => isHolding).map(({ text }) => text)).toEqual([
+    "The practice's default for: prescriptions",
+    "A clinic's default for prescriptions: EX",
+    "Slip of referral sources: R0, R1, R2, R3, R4 and 2 more",
+    "Slip of laboratories: Lab",
+    "Automations: Made-up",
+  ]);
+  expect(uses.filter(({ isHolding }) => !isHolding)).toHaveLength(2);
+  expect(usesOf(9, lists, [], [])).toEqual([]);
+});
+
+const laboratories = { Items: [{ LaboratoryNum: 1, Description: "Example Lab", Slip: 9504 }] };
+/** The laboratories are in the made-up answers of another module. */
+function open(has?: readonly string[]) {
+  const page = openAt("/setup/forms", has ? { has } : {});
+  Object.assign(page.routes, { "GET /api/v1/laboratories": () => laboratories });
+  return page;
+}
+const own = () => screen.findByRole("table", { name: "Sheets" });
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const openLayout = async (name: string) => {
+  fireEvent.click(within(await own()).getByRole("button", { name }));
+  await screen.findByText("In use by");
+};
+
+test("both lists by kind, and one kind alone", async () => {
+  open();
+  const table = await own();
+  expect(within(table).getAllByRole("row")).toHaveLength(7);
+  expect(within(screen.getByRole("table", { name: "Built-in Sheets" })).getByText("Registration Form")).toBeTruthy();
+  await expectNoAxeFaults();
+  const kind = screen.getByLabelText<HTMLSelectElement>("Kind");
+  const exam = [...kind.options].find(({ text }) => text === "Exam Sheet")?.value;
+  fireEvent.change(kind, { target: { value: exam } });
+  expect(within(await own()).getAllByRole("row")).toHaveLength(2);
+  expect(within(screen.getByRole("table", { name: "Built-in Sheets" })).getAllByRole("row")).toHaveLength(2);
+});
+
+test("a layout is renamed with the version that was just read", async () => {
+  const { last } = open();
+  await openLayout("Made-up first visit");
+  expect(await screen.findByText("Default, Spanish")).toBeTruthy();
+  await expectNoAxeFaults();
+  fireEvent.change(screen.getByLabelText(/^Description/), { target: { value: "Another name" } });
+  press("Save");
+  expect(await screen.findByRole("button", { name: "Another name" })).toBeTruthy();
+  const sent = last("POST /api/v1/sheetdefs/Save");
+  expect(sent?.ifMatch).toBeTruthy();
+  expect(sent?.body?.Fields).toHaveLength(5);
+});
+
+test("a name that somebody else has changed meanwhile isn't written over", async () => {
+  const { routes, last } = open();
+  await openLayout("Made-up exam");
+  routes["POST /api/v1/sheetdefs/Save"]?.(1, {
+    SheetDefNum: 9502,
+    SheetDef: { Description: "Theirs" },
+    Fields: [{ SheetFieldDefNum: 9611 }],
+  });
+  fireEvent.change(screen.getByLabelText(/^Description/), { target: { value: "Mine" } });
+  press("Save");
+  expect(await screen.findByText(/Someone else has changed this/)).toBeTruthy();
+  expect(last("POST /api/v1/sheetdefs/Save")).toBeUndefined();
+});
+
+test("a layout is copied from its panel", async () => {
+  const { last } = open();
+  await openLayout("Made-up exam");
+  press("Copy");
+  expect(await screen.findByRole("button", { name: "Made-up exam2" })).toBeTruthy();
+  expect(last("POST /api/v1/sheetdefs/Save")?.body).toMatchObject({ IsCopyWithoutDate: true, RevID: 1 });
+});
+
+test("one that is in use says by what, and can't be deleted", async () => {
+  const { last } = open();
+  await openLayout("Made-up statement");
+  expect(await screen.findByText("The practice's default for: statements, invoices")).toBeTruthy();
+  press("Delete");
+  expect(screen.queryByRole("dialog", { name: "Delete this layout?" })).toBeNull();
+  press("Close");
+  await openLayout("Made-up slip");
+  expect(await screen.findByText("Slip of laboratories: Example Lab")).toBeTruthy();
+  expect(last("DELETE /api/v1/sheetdefs/{}")).toBeUndefined();
+});
+
+test("deleting says what comes of it, and a refusal is said in words", async () => {
+  const { last } = open();
+  await openLayout("Made-up label");
+  await screen.findByText(/A patient's usual label/);
+  press("Delete");
+  const question = await screen.findByRole("dialog", { name: "Delete this layout?" });
+  expect(question.textContent).toMatch(/usual label/);
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Made-up label" })).toBeNull());
+  expect(last("DELETE /api/v1/sheetdefs/{}")?.ifMatch).toBeTruthy();
+
+  await openLayout("Made-up consent");
+  await screen.findByText("No setting names it.");
+  press("Delete");
+  const again = await screen.findByRole("dialog", { name: "Delete this layout?" });
+  fireEvent.click(within(again).getByRole("button", { name: "Delete" }));
+  expect(await screen.findByText(/on a shared device\. Choose another/)).toBeTruthy();
+});
+
+test("without Setup one can look, and is told what is needed", async () => {
+  const { last } = open([]);
+  await openLayout("Made-up exam");
+  expect(screen.getByLabelText<HTMLInputElement>(/^Description/).readOnly).toBe(true);
+  press("Copy");
+  expect(last("POST /api/v1/sheetdefs/Save")).toBeUndefined();
+});
+
+test("the preview has the address of the web server", async () => {
+  const { asked } = open();
+  await own();
+  await readPaper({ SheetDef: 9501 }).catch(() => {});
+  expect(asked.at(-1)?.name).toBe("GET /app/papers/SheetDefs/{}");
+});

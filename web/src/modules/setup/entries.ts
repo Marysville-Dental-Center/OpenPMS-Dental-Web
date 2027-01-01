@@ -59,6 +59,9 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
   "setup-chart": ["auto-codes", "code-groups", "ortho", "perio", "prescriptions", "procedure-buttons"],
 };
 
+/** They stand on a page of which other parts are here already. */
+const notHere: ReadonlySet<string> = new Set(["eForms", "Letters", "Questionnaire"]);
+
 const isHere = (place: string, address: string | null): boolean => {
   const some = pagesHere[place];
   return isBuilt(place) && (!some || some.includes(address?.split("/").at(-1) ?? ""));
@@ -70,6 +73,9 @@ const plainly = { Appointments: "Appointments", General: "The practice" } as Rea
 const partOf: Readonly<Record<string, string>> = {
   "Fee Schedule Groups": "/setup/fees?view=groups",
   "Quick Paste Notes": "/setup/notes?view=quick",
+  eForms: "/setup/forms?view=eforms",
+  Letters: "/setup/forms?view=letters",
+  Questionnaire: "/setup/forms?view=questionnaire",
   Allergies: "/lists/clinical?view=allergies",
   Medications: "/lists/clinical?view=medications",
   Problems: "/lists/clinical?view=problems",
@@ -128,7 +134,7 @@ const entryOf = (part: Part, area: string, entry: OldEntry): Entry => ({
   area,
   address: partOf[entry.name] ?? addressFor(entry.place, entry.now) ?? "/setup",
   elsewhere: entry.now.startsWith(part) ? null : (entry.now.split(" > ")[0] ?? null),
-  isBuilt: isHere(entry.place, addressFor(entry.place, entry.now)),
+  isBuilt: !notHere.has(entry.name) && isHere(entry.place, addressFor(entry.place, entry.now)),
 });
 
 /** Group by group, in the old order. */

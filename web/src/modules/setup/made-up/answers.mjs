@@ -68,6 +68,8 @@ export const looks = [
   "/setup/chart/prescriptions",
   "/setup/chart/procedure-buttons",
   "/setup/notes?view=quick",
+  "/setup/forms",
+  "/setup/forms?view=eforms",
   "/lists/providers",
   "/lists/contacts",
   "/lists/carriers",

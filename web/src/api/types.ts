@@ -1184,9 +1184,13 @@ export interface Schemas {
   SetupMaintenanceCheckResult: { Check: Schemas["SetupMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; NumberFound: number; Log: string };
   Sheet: { SheetNum?: number; SheetType?: Schemas["SheetTypeEnum"]; PatNum?: number | null; DateTimeSheet?: string | null; FontSize?: number; FontName?: string; Width?: number; Height?: number; IsLandscape?: boolean; InternalNote?: string; Description?: string; ShowInTerminal?: number; IsWebForm?: boolean; IsMultiPage?: boolean; IsDeleted?: boolean; SheetDefNum?: number | null; DocNum?: number | null; ClinicNum?: number | null; DateTSheetEdited?: string | null; HasMobileLayout?: boolean; RevID?: number; WebFormSheetID?: number | null; DateTimeSubmitted?: string | null };
   SheetDef: { SheetDefNum?: number; Description?: string; SheetType?: Schemas["SheetTypeEnum"]; FontSize?: number; FontName?: string; Width?: number; Height?: number; IsLandscape?: boolean; PageCount?: number; IsMultiPage?: boolean; BypassGlobalLock?: Schemas["BypassLockStatus"]; HasMobileLayout?: boolean; DateTCreated?: string | null; RevID?: number; AutoCheckSaveImage?: boolean; AutoCheckSaveImageDocCategory?: number | null };
+  SheetDefSave: { SheetDefNum?: number | null; SheetDef: Schemas["SheetDefUpdate"]; Fields: Array<Schemas["SheetFieldDefSave"]>; RevID?: number; IsCopyWithoutDate?: boolean };
+  SheetDefUpdate: { Description?: string; SheetType?: Schemas["SheetTypeEnum"]; FontSize?: number; FontName?: string; Width?: number; Height?: number; IsLandscape?: boolean; PageCount?: number; IsMultiPage?: boolean; BypassGlobalLock?: Schemas["BypassLockStatus"]; HasMobileLayout?: boolean; AutoCheckSaveImage?: boolean; AutoCheckSaveImageDocCategory?: number | null };
   SheetDefWhole: { SheetDef: Schemas["SheetDef"]; Fields: Array<Schemas["SheetFieldDef"]> };
   SheetField: { SheetFieldNum?: number; SheetNum?: number | null; FieldType?: Schemas["SheetFieldType"]; FieldName?: string; FieldValue?: string; FontSize?: number; FontName?: string; FontIsBold?: boolean; XPos?: number; YPos?: number; Width?: number; Height?: number; GrowthBehavior?: Schemas["GrowthBehaviorEnum"]; RadioButtonValue?: string; RadioButtonGroup?: string; IsRequired?: boolean; TabOrder?: number; ReportableName?: string; TextAlign?: "Left" | "Center" | "Right"; IsLocked?: boolean; ItemColor?: number; DateTimeSig?: string | null; TabOrderMobile?: number; UiLabelMobile?: string; UiLabelMobileRadioButton?: string; SheetFieldDefNum?: number | null; CanElectronicallySign?: boolean; IsSigProvRestricted?: boolean; UserSigned?: number | null };
   SheetFieldDef: { SheetFieldDefNum?: number; SheetDefNum?: number | null; FieldType?: Schemas["SheetFieldType"]; FieldName?: string; FieldValue?: string; FontSize?: number; FontName?: string; FontIsBold?: boolean; XPos?: number; YPos?: number; Width?: number; Height?: number; GrowthBehavior?: Schemas["GrowthBehaviorEnum"]; RadioButtonValue?: string; RadioButtonGroup?: string; IsRequired?: boolean; TabOrder?: number; ReportableName?: string; TextAlign?: "Left" | "Center" | "Right"; IsPaymentOption?: boolean; IsLocked?: boolean; ItemColor?: number; TabOrderMobile?: number; UiLabelMobile?: string; UiLabelMobileRadioButton?: string; LayoutMode?: Schemas["SheetFieldLayoutMode"]; Language?: string; CanElectronicallySign?: boolean; IsSigProvRestricted?: boolean };
+  SheetFieldDefSave: (Schemas["SheetFieldDefUpdate"]) & ({ SheetFieldDefNum?: number | null });
+  SheetFieldDefUpdate: { FieldType?: Schemas["SheetFieldType"]; FieldName?: string; FieldValue?: string; FontSize?: number; FontName?: string; FontIsBold?: boolean; XPos?: number; YPos?: number; Width?: number; Height?: number; GrowthBehavior?: Schemas["GrowthBehaviorEnum"]; RadioButtonValue?: string; RadioButtonGroup?: string; IsRequired?: boolean; TabOrder?: number; ReportableName?: string; TextAlign?: "Left" | "Center" | "Right"; IsPaymentOption?: boolean; IsLocked?: boolean; ItemColor?: number; TabOrderMobile?: number; UiLabelMobile?: string; UiLabelMobileRadioButton?: string; LayoutMode?: Schemas["SheetFieldLayoutMode"]; Language?: string; CanElectronicallySign?: boolean; IsSigProvRestricted?: boolean };
   SheetFieldLayoutMode: "Default" | "TreatPlan" | "Ecw" | "EcwTreatPlan" | "Orion" | "OrionTreatPlan" | "MedicalPractice" | "MedicalPracticeTreatPlan";
   SheetFieldSave: (Schemas["SheetFieldUpdate"]) & ({ SheetFieldNum?: number | null; FieldType?: Schemas["SheetFieldType"]; Signature?: Schemas["FormBoxSignature"] });
   SheetFieldType: "OutputText" | "InputField" | "StaticText" | "Parameter" | "Image" | "Drawing" | "Line" | "Rectangle" | "CheckBox" | "SigBox" | "PatImage" | "Special" | "Grid" | "ComboBox" | "ScreenChart" | "MobileHeader" | "SigBoxPractice" | "MobileStaticText";
@@ -1781,6 +1785,7 @@ export interface Operations {
   deleteRxDef: { Path: { RxDefNum: number }; Answer: undefined };
   deleteRxPat: { Path: { RxNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteSheet: { Path: { SheetNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteSheetDef: { Path: { SheetDefNum: number }; Answer: undefined };
   deleteSite: { Path: { SiteNum: number }; Answer: undefined };
   deleteStateAbbr: { Path: { StateAbbrNum: number }; Answer: undefined };
   deleteStatementDocument: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
@@ -2368,6 +2373,7 @@ export interface Operations {
   saveRxDef: { Body: Schemas["RxDefSave"]; Answer: Schemas["RxDefWhole"] };
   saveScheduleDay: { Body: { SchedDate: string; ProvNums?: Array<number>; EmployeeNums?: Array<number>; ClinicNum?: number | null; Items: Array<Schemas["ScheduleDayItem"]>; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleDay"] };
   saveSheet: { Body: Schemas["SheetSave"]; Answer: Schemas["SheetWhole"] };
+  saveSheetDef: { Body: Schemas["SheetDefSave"]; Answer: Schemas["SheetDefWhole"] };
   saveSupply: { Body: Schemas["SupplySave"]; Answer: Schemas["SupplySaved"] };
   saveSupplyCountLine: { Body: { SupplyCountNum?: number | null; SupplyNum: number; SupplyLotNum?: number | null; LotNumber?: string; DateExpiry?: string | null; QtyCounted: number; IsAdded?: boolean }; Answer: Schemas["SupplyCountLine"] };
   saveTreatPlan: { Path: { TreatPlanNum: number }; Body: { Heading?: string; UserNumPresenter?: number | null; ProcNums?: Array<number>; Rows?: Array<Schemas["TreatPlanRowShown"]>; ExpectedPatAmt?: number; DocNum?: number | null; DateTP?: string }; Answer: Schemas["TreatPlan"] };
@@ -2811,6 +2817,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteRxDef: ["DELETE", "/rxdefs/{RxDefNum}"],
   deleteRxPat: ["DELETE", "/rxpats/{RxNum}"],
   deleteSheet: ["DELETE", "/sheets/{SheetNum}"],
+  deleteSheetDef: ["DELETE", "/sheetdefs/{SheetDefNum}"],
   deleteSite: ["DELETE", "/sites/{SiteNum}"],
   deleteStateAbbr: ["DELETE", "/stateabbrs/{StateAbbrNum}"],
   deleteStatementDocument: ["POST", "/statements/{StatementNum}/DeleteDocument"],
@@ -3398,6 +3405,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveRxDef: ["POST", "/rxdefs/Save"],
   saveScheduleDay: ["POST", "/schedules/SaveDay"],
   saveSheet: ["POST", "/sheets/Save"],
+  saveSheetDef: ["POST", "/sheetdefs/Save"],
   saveSupply: ["POST", "/supplies/Save"],
   saveSupplyCountLine: ["POST", "/supplycountlines/Save"],
   saveTreatPlan: ["POST", "/treatplans/{TreatPlanNum}/Save"],

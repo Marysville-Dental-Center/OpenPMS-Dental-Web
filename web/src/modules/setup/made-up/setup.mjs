@@ -16,6 +16,7 @@ import { preferences } from "./preferences.mjs";
 import { makeProviders } from "./providers.mjs";
 import { makeSecurity } from "./security.mjs";
 import { makeServerSettings } from "./server-settings.mjs";
+import { makeSheets } from "./sheets.mjs";
 import { makeSmall } from "./small.mjs";
 import { makeTranslation } from "./translation.mjs";
 import { makeViews } from "./views.mjs";
@@ -396,6 +397,7 @@ export function makeSetup() {
     ...makeAccount({ lists, table }),
     ...makeSmall({ lists, refuse, check, touch, table, etagAt }),
     ...makeChart({ lists, refuse, check, touch, table }),
+    ...makeSheets({ lists, refuse, check, touch }),
     ...makeFees({ lists, refuse, check, touch, table }),
     "POST /api/v1/appointments/LockTimes": () => ({ Count: 41 }),
     "POST /api/v1/insplans/SetAll": () => ({ Count: 87 }),
