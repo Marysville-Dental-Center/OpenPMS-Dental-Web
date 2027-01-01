@@ -179,7 +179,7 @@ Made by the web server from the file that `getDocumentFile` gives for the person
 
 | Request | Answer |
 |---|---|
-| `GET /app/images/{DocNum}/Full` | Every point of the image in the form `OPX1` ([image-viewer.md](image-viewer.md#what-the-web-server-should-send)), for the image viewer |
+| `GET /app/images/{DocNum}/Full` | Every point of the image in the form `OPX1` ([image-viewer.md](image-viewer.md#what-the-web-server-should-send)), for the image viewer. With `Colors=2048` a picture in color comes as `Small` gives it, its longer side so many points, and with its own type; the page tells the two apart by `Content-Type` |
 | `GET /app/images/{DocNum}/Small?Longest=600` | The whole image smaller, its longer side `Longest` points (at most 4096, never more than it has), JPEG or PNG. Brightness, contrast and filters of its record are in it. **Not** turned, flipped or cropped: a mount does that itself. `Openpms-Image-Width` and `Openpms-Image-Height` are the sizes of the real image, in which the record's crop is measured |
 
 - Both have an `ETag`, and answer 304 to `If-None-Match`. The one of `Small` changes with the file and with its record.
@@ -187,7 +187,7 @@ Made by the web server from the file that `getDocumentFile` gives for the person
 - 503 `busy`, with `Retry-After`: many pictures are under way, and for 10 seconds there was no room in the memory or no processor. The page shows that it waits, and asks again.
 - **How a camera was held (EXIF) is not applied** to `Small`. The Windows app puts it into the record as `DegreesRotated` when it takes the file in; applied here too, the photo would be turned
   twice. A browser does apply it when it is given the file itself.
-- 415 `not_gray`: a PNG or JPEG in color; the browser can show the file itself. 415 `no_picture`: the file is none that can be shown. `getDocumentFile` still gives it. The API's own errors come through (`file_missing`, `store_unavailable`).
+- 415 `not_gray`, of `Full` without `Colors`: a PNG or JPEG with at least one point that has a color or is partly see-through. Its size and 16 bits don't matter. 415 `no_picture`: the file is none that can be shown. `getDocumentFile` still gives it. The API's own errors come through (`file_missing`, `store_unavailable`).
 
 ## The helper beside a browser
 

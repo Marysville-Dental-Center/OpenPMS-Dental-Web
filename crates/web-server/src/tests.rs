@@ -331,6 +331,7 @@ async fn stored(Path(number): Path<u32>, headers: HeaderMap) -> Response {
     match number {
         1 if headers.get("if-none-match").is_some_and(|held| held == "\"x\"") => StatusCode::NOT_MODIFIED.into_response(),
         1 | 4 => ([(header::ETAG, "\"x\"")], xray).into_response(),
+        5 => ([(header::ETAG, "\"c\"")], colored()).into_response(),
         2 => "text".into_response(),
         30 => "%PDF-1.4 invented".into_response(),
         _ => (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "permission_denied" }))).into_response(),
@@ -343,7 +344,7 @@ async fn view(State(made): State<Made>, Path(number): Path<u32>) -> Response {
     let filters = json!({ "DocNum": 1, "Gamma": 1.0, "Sharpen": 0, "Smooth": "Off", "IsAutoContrast": false, "IsInverted": is_inverted });
     let filters = if number == 1 { filters } else { Value::Null };
     match number {
-        1 | 4 => Json(json!({ "Document": { "DocNum": number, "WindowingMin": 0, "WindowingMax": 0 }, "Adjustments": filters })).into_response(),
+        1 | 4 | 5 => Json(json!({ "Document": { "DocNum": number, "WindowingMin": 0, "WindowingMax": 0 }, "Adjustments": filters })).into_response(),
         _ => (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "permission_denied" }))).into_response(),
     }
 }
@@ -1091,6 +1092,24 @@ async fn an_image_comes_in_the_viewers_form_if_the_api_gives_its_file() {
     assert_eq!(show(1, &[("if-none-match", "\"x\"")]).await.status(), StatusCode::NOT_MODIFIED);
     assert_eq!(code(show(2, &[]).await).await, is(415, "no_picture"));
     assert_eq!(code(show(3, &[]).await).await, is(403, "permission_denied"));
+}
+
+#[tokio::test]
+async fn a_picture_in_color_comes_at_once_if_the_page_takes_it() {
+    let trial = signed_in().await;
+    let show = async |address: &str| trial.ask(Method::GET, address, |_| ()).await;
+    assert_eq!(code(show("/app/images/5/Full").await).await, is(415, "not_gray"), "the viewer's form is only for gray");
+    let answer = show("/app/images/5/Full?Colors=2048&PatNum=912").await;
+    assert_eq!(answer.status(), StatusCode::OK);
+    assert!(answer.headers()[header::CONTENT_TYPE].as_bytes().starts_with(b"image/"));
+    let [width, height] = ["openpms-image-width", "openpms-image-height"].map(|name| answer.headers()[name].clone());
+    assert_eq!((width.as_bytes(), height.as_bytes()), (&b"4"[..], &b"2"[..]));
+    let mark = answer.headers()[header::ETAG].clone();
+    let again =
+        trial.ask(Method::GET, "/app/images/5/Full?Colors=2048&PatNum=912", |headers| drop(headers.insert(header::IF_NONE_MATCH, mark))).await;
+    assert_eq!(again.status(), StatusCode::NOT_MODIFIED);
+    assert_eq!(code(show("/app/images/5/Full?Colors=0").await).await, is(400, "bad_request"));
+    assert_eq!(show("/app/images/1/Full?Colors=2048").await.headers()[header::CONTENT_TYPE], "application/octet-stream", "a gray one is as before");
 }
 
 #[tokio::test]

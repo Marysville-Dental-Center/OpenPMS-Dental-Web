@@ -21,6 +21,10 @@ pub struct Refusal {
 }
 
 impl Refusal {
+    pub fn is(&self, code: &str) -> bool {
+        self.code == code
+    }
+
     pub fn new(status: StatusCode, code: &str, title: &str) -> Self {
         Self { status, code: code.into(), title: title.into(), after: None, more: Vec::new() }
     }

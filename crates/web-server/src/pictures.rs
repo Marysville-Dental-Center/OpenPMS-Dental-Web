@@ -39,6 +39,7 @@ const MEMORY_MB: usize = 1024;
 const BYTES_FOR_A_POINT: u64 = 5;
 /// For the log.
 const WHAT: &str = "picture";
+const NOT_GRAY: &str = "not_gray";
 /// So long somebody waits for a place.
 const PATIENCE: Duration = Duration::from_secs(10);
 const ARRIVES: Duration = Duration::from_secs(60);
@@ -170,7 +171,7 @@ async fn beside<T: Send + 'static>(
     });
     let no = |code, title| Refusal::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, code, title);
     made.await.unwrap_or(Err(NotRead::Unreadable("the reader failed"))).map_err(|why| match why {
-        NotRead::NotGray => no("not_gray", "This picture has colors. The browser can show its file itself."),
+        NotRead::NotGray => no(NOT_GRAY, "This picture has colors. The browser can show its file itself."),
         NotRead::TooLarge => no("no_picture", "This picture is too large to be shown."),
         NotRead::Unreadable(_) => no("no_picture", "This file can't be shown as a picture."),
     })
@@ -184,10 +185,13 @@ fn shown(mut answer: Response, etag: Option<HeaderValue>, session: &Session) -> 
     answer
 }
 
-/// Every point of an image, for the image viewer.
+/// Every point of an image, for the image viewer. One in color has no such form: with `Colors`, which says how long its longer side may be, it comes at once as
+/// `small` gives it, and the page needn't ask twice.
 async fn full(State(app): State<Arc<App>>, Path(document): Path<u64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = asks(&app, &headers)?;
-    let address = format!("/documents/{document}/File{}", reasons(&query.unwrap_or_default()));
+    let query = query.unwrap_or_default();
+    let colors = query.split('&').find_map(|one| one.strip_prefix("Colors="));
+    let address = format!("/documents/{document}/File{}", reasons(&query));
     let fetched = match fetch(&app, &session, &address, headers.get(header::IF_NONE_MATCH)).await? {
         Ok(fetched) => fetched,
         Err(answer) => return Ok(answer),
@@ -198,7 +202,14 @@ async fn full(State(app): State<Arc<App>>, Path(document): Path<u64>, RawQuery(q
         let form = pixels::read(file)?.form(if may_pack { Packing::Packed } else { Packing::Plain });
         Ok(if may_pack { gzip(&form) } else { form })
     });
-    let mut answer = ([(header::CONTENT_TYPE, "application/octet-stream")], form.await?).into_response();
+    let form = match (form.await, colors) {
+        (Err(why), Some(longest)) if why.is(NOT_GRAY) => {
+            let others = reasons(&query).replacen('?', "&", 1);
+            return small(State(Arc::clone(&app)), Path(document), RawQuery(Some(format!("Longest={longest}{others}"))), headers).await;
+        }
+        (form, _) => form?,
+    };
+    let mut answer = ([(header::CONTENT_TYPE, "application/octet-stream")], form).into_response();
     if may_pack {
         answer.headers_mut().insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
     }
