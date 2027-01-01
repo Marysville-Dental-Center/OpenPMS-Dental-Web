@@ -715,7 +715,7 @@ Until its phase a button stands in its place and says that it comes later.
 | 68 | Hover on InsEst | Same |
 | 69 | Hover on Ins Rem | Same |
 | 70 | Hover on DPlan Rem | Same |
-| 71 | Click on Ins Rem (Canada): Insurance Remaining | `patient-insurance` |
+| 71 | Click on Ins Rem (Canada): Insurance Remaining | `patient-insurance`: in Canada the amount is a link to it |
 | 72 | Double click in Payment Plans | Same |
 | 73 | Double click in Repeat Charges | Same |
 | 74 | Double click in Communications Log | Same: a commlog and an e-mail beside the page, a sheet on its page |

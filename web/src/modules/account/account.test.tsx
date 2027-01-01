@@ -633,6 +633,19 @@ test("New Claim makes the claim of what is selected and opens it, to be kept or 
   ]);
 });
 
+test("in Canada what is left of the insurance leads to the patient's insurance", async () => {
+  open("/patients/912/account");
+  await ledger();
+  expect(screen.queryByRole("link", { name: /^Insurance Remaining/ })).toBeNull();
+  cleanup();
+  rows = rowsOf({ prefs: { LanguageAndRegion: "en-CA" } });
+  open("/patients/912/account");
+  await ledger();
+  const link = await screen.findByRole("link", { name: /^Insurance Remaining/ });
+  expect(link.getAttribute("href")).toBe("/patients/912/insurance");
+  await expectNoAxeFaults();
+});
+
 test("without a plan no claim is made, and the reason is told", async () => {
   granted = ["AccountModule", "ClaimView"];
   rows = rowsOf({ prefs: { ClearinghouseDefaultDent: "1" } });

@@ -2,6 +2,7 @@
 // What the family owes: one amount large, the others beside it, and what some of them are made of.
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { Schemas } from "../../api/types";
+import { Link } from "../../app/Link";
 import { Button } from "../../ui/Button";
 import { Hint } from "../../ui/Hint";
 import styles from "./Account.module.css";
@@ -20,6 +21,7 @@ export function Balances({ answer, lists }: { answer: Schemas["AccountModule"]; 
   const estimates = estimatesTable(answer, lists);
   const unearned = unearnedTable(answer, lists);
   const rest = remaining(answer);
+  const { PatNum } = answer;
   const tables: Partial<Record<Balance["id"], Table | null>> = { insurance: estimates, unearned };
   const all = balances(answer, lists);
   return (
@@ -40,7 +42,16 @@ export function Balances({ answer, lists }: { answer: Schemas["AccountModule"]; 
           <dt>
             <More name={rest.name} tables={rest.tables} />
           </dt>
-          <dd>{leftOfPrimary(answer)}</dd>
+          {/* In Canada a click on it leads on: what an insurance has paid is asked there. */}
+          <dd>
+            {lists.isCanada && !answer.DiscountPlanSub ? (
+              <Link to={`/patients/${PatNum}/insurance`} aria-label={`Insurance Remaining: ${leftOfPrimary(answer)}`}>
+                {leftOfPrimary(answer)}
+              </Link>
+            ) : (
+              leftOfPrimary(answer)
+            )}
+          </dd>
         </div>
       </dl>
       <div className={styles.aging}>
