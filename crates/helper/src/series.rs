@@ -203,14 +203,14 @@ struct Take {
     is_stopped: bool,
     /// Its image came, whole.
     is_used: bool,
-    /// The image it was for, whole or not.
-    image: Option<ImageKey>,
     /// What still comes is looked at by a person.
     is_left: bool,
     /// Rows of its image are missing.
     is_incomplete: bool,
     /// Its slot is taken again before the next one.
     is_due: bool,
+    /// An exposure was reported, or an image announced, that hasn't come yet. Also after the first one.
+    is_coming: bool,
 }
 
 /// Something went wrong, and nothing goes on before a person has looked.
@@ -270,20 +270,17 @@ pub struct Machine {
 
 impl Machine {
     /// With what the store holds from before. A record of a take that hasn't ended says that the helper was ended, or the power was off, while there
-    /// may have been an exposure: that becomes a note, unless the image is there after all.
+    /// may have been an exposure: that becomes a note. Also if an image of it is there: a second one may have been on its way.
     pub fn new(images: Vec<Image>, notes: Vec<Note>) -> Self {
         let mut machine = Self::default();
         for mut note in notes {
-            let (mut at, mut is_done) = (At::Disk, false);
+            let mut at = At::Disk;
             if note.what == What::Enabled {
-                is_done = images.iter().any(|i| !i.is_unassigned && i.series == Some(note.series) && i.take == note.take);
-                if !is_done {
-                    note.what = What::HelperEnded;
-                    // Written anew at the next chance. Until then the record is still on the disk.
-                    at = At::Memory;
-                }
+                note.what = What::HelperEnded;
+                // Written anew at the next chance. Until then the record is still on the disk.
+                at = At::Memory;
             }
-            machine.notes.insert(note.note, Held { what: note, at, is_done });
+            machine.notes.insert(note.note, Held { what: note, at, is_done: false });
         }
         machine.images = images.into_iter().map(|i| (i.image, Held { what: i, at: At::Disk, is_done: false })).collect();
         machine.told = Some(machine.state());
@@ -338,8 +335,8 @@ impl Machine {
         }
         if let Some(Trouble { why, code, may_be_exposed, may_hold }) = run.trouble.filter(|_| !has(At::Writing)) {
             // The source's latest session is still the one of the take. Nothing that it gave before can be had once more.
-            let can_ask_again =
-                why != Failure::Silent && why != Failure::NothingToGive && run.take.is_some() && run.start.device.settings.again_capability.is_some();
+            let is_over = run.take.as_ref().is_some_and(|t| !t.is_open);
+            let can_ask_again = why != Failure::NothingToGive && is_over && run.start.device.settings.again_capability.is_some();
             return Is::Failed { why, code, may_be_exposed, may_hold, can_ask_again };
         }
         if has(At::Writing) {
@@ -356,7 +353,8 @@ impl Machine {
                 Stage::Marking | Stage::Armed => Is::Opening,
             },
             _ if run.ending.is_some() => Is::Stopping,
-            _ if self.part.as_ref().is_some_and(|p| p.is_open) && !run.has_next() => Is::AllTaken,
+            // Also if the sensor part is gone: nothing is opened for it.
+            _ if !run.has_next() => Is::AllTaken,
             _ => Is::Opening,
         }
     }
@@ -488,7 +486,7 @@ impl Machine {
             At::Memory => {
                 self.images.remove(&image);
                 self.todo.push(Action::GotIt(image));
-                self.unmark(image);
+                self.unmark();
             }
             // Deleted when the disk has answered.
             At::Writing => {}
@@ -510,12 +508,13 @@ impl Machine {
         }
     }
 
-    /// The image is safe. If it is the one that the running take is for, the take's record isn't needed any more.
-    fn unmark(&mut self, image: ImageKey) {
-        let take = self.run.as_mut().and_then(|r| r.take.as_mut());
-        if let Some(take) = take.filter(|t| t.image == Some(image))
-            && let Some(mark) = take.mark.take()
-        {
+    /// The record of a take goes when the take is over and every image of it is safe, not with the first image: a second one may be on its way.
+    fn unmark(&mut self) {
+        let Some(take) = self.run.as_mut().and_then(|r| r.take.as_mut()).filter(|t| !t.is_open) else { return };
+        if self.images.values().any(|h| h.at != At::Disk) {
+            return;
+        }
+        if let Some(mark) = take.mark.take() {
             self.note_done(mark);
         }
     }
@@ -566,7 +565,8 @@ impl Machine {
                 is.is_open = true;
                 if let Some(run) = &mut self.run {
                     let tested = run.start.device.tested.as_ref();
-                    run.is_test_due = tested.is_some_and(|t| t.version != opened.source.version || t.version_text != opened.version_text);
+                    run.is_test_due =
+                        tested.is_some_and(|t| t.version != opened.source.version || t.version_text.trim() != opened.version_text.trim());
                 }
             }
             Sensor::NotOpened(why, code) => {
@@ -608,11 +608,22 @@ impl Machine {
     fn taking(&mut self, no: u64, state: pipe::State) {
         let Some(run) = &mut self.run else { return };
         let Some(take) = run.take.as_mut().filter(|t| t.no == no && t.is_open && t.stage != Stage::Marking) else { return };
-        // It answers again.
-        if run.trouble.is_some_and(|t| t.why == Failure::Silent) {
+        // While a take runs there are two: it didn't answer, and now it does; or its sensor was away.
+        if run.trouble.is_some_and(|t| t.why == Failure::Silent || state != pipe::State::Enabling) {
             run.trouble = None;
         }
+        take.is_coming |= matches!(state, pipe::State::Exposed | pipe::State::Receiving);
         match (state, take.stage) {
+            (pipe::State::SensorAway, stage) => {
+                let was_under_way = stage == Stage::Receiving;
+                if !was_under_way {
+                    take.stage = Stage::Ready { says_so: false };
+                }
+                // Once its image is here, nothing more is expected of the sensor.
+                if !take.is_used && (run.ending.is_none() || was_under_way) {
+                    run.trouble = Some(Trouble { why: Failure::NoSensor, code: None, may_be_exposed: was_under_way, may_hold: was_under_way });
+                }
+            }
             (pipe::State::Ready { safe }, Stage::Armed) => {
                 take.is_safe = safe;
                 take.stage = Stage::Ready { says_so: false };
@@ -651,10 +662,12 @@ impl Machine {
             samples: arrived.samples,
             files: arrived.files,
         };
+        if let Some(take) = &mut take {
+            take.is_coming = false;
+        }
         if let Some(take) = take.as_mut().filter(|_| is_its_own) {
             take.is_used = !is_incomplete;
             take.is_incomplete = is_incomplete;
-            take.image = Some(image.image);
         }
         self.todo.push(Action::Store(Box::new(image.clone())));
         self.todo.push(Action::RestartClock);
@@ -666,7 +679,8 @@ impl Machine {
         let Some(run) = &mut self.run else { return };
         let Some(take) = run.take.as_mut().filter(|t| t.no == no && t.is_open && t.stage != Stage::Marking) else { return };
         take.is_open = false;
-        take.is_due = !take.is_used && !take.is_left;
+        // That the last images came once more says nothing about the slot: whether it still needs one was known before.
+        take.is_due = if take.is_again { take.is_due } else { !take.is_used && !take.is_left };
         run.trouble = None;
         run.is_unreadable |= ended.why == WhyEnded::LayoutUnusable;
         let was_under_way = take.stage == Stage::Receiving;
@@ -700,15 +714,19 @@ impl Machine {
         // At the end nobody is held up, except by an image that may still be there.
         run.trouble = trouble.filter(|t| run.ending.is_none() || t.may_hold);
         let mark = take.mark;
-        // The record stays until the image is on the disk. Without one it becomes the note of what happened, or goes.
-        if !take.is_used && !take.is_incomplete {
+        // The record stays until every image is on the disk. Without one it becomes the note of what happened, or goes. It becomes that also if one
+        // more was announced, may still be held, or went wrong: of two exposures the first may be safe, and the second nowhere.
+        let is_bad = matches!(ended.why, WhyEnded::TransferFailed | WhyEnded::LayoutUnusable | WhyEnded::SourceGone | WhyEnded::Error);
+        let is_one_missing = ended.may_hold || take.is_coming || is_bad;
+        if (!take.is_used && !take.is_incomplete) || is_one_missing {
             take.mark = None;
             match mark {
-                Some(mark) if may_be_exposed => self.note_becomes(mark, what, code, now),
+                Some(mark) if may_be_exposed || is_one_missing => self.note_becomes(mark, what, code, now),
                 Some(mark) => self.note_done(mark),
                 None => {}
             }
         }
+        self.unmark();
         // The source is gone, but not its part: a new part opens it anew.
         if matches!(ended.why, WhyEnded::SourceGone | WhyEnded::Error) {
             self.close();
@@ -734,14 +752,14 @@ impl Machine {
                     let what = held.what.clone();
                     self.say(FromHelper::Image(Box::new(what)));
                 }
-                self.unmark(image);
+                self.unmark();
             }
             Store::NotStored(image) => {
                 let Some(held) = self.images.get_mut(&image) else { return };
                 if held.is_done {
                     self.images.remove(&image);
                     self.todo.push(Action::GotIt(image));
-                    self.unmark(image);
+                    self.unmark();
                 } else {
                     held.at = At::Memory;
                     self.todo.push(Action::NotYet(image));
@@ -837,7 +855,6 @@ impl Machine {
             is_again,
             stage,
             mark,
-            image: None,
             is_open: true,
             is_safe: false,
             is_stopped: false,
@@ -845,6 +862,7 @@ impl Machine {
             is_left: false,
             is_incomplete: false,
             is_due,
+            is_coming: false,
         });
         match mark {
             Some(mark) => self.note(mark, What::Enabled, None, now),
@@ -876,12 +894,11 @@ impl Machine {
         match (how, why) {
             (Again::EndPart, Failure::Silent) => self.todo.extend(self.part.as_ref().map(|p| Action::Kill(p.no))),
             (Again::EndPart, _) => {}
-            // If it answers after all, what it gives is taken and looked at.
-            (Again::GoOn, Failure::Silent) => {
+            (Again::GoOn, _) => {
                 run.trouble = None;
+                // It didn't answer, or its sensor is away. If it answers after all, what it gives is taken and looked at.
                 self.stop_take(StopWhy::Person);
             }
-            (Again::GoOn, _) => run.trouble = None,
             (Again::SameImage, _) if can_ask_again => {
                 run.trouble = None;
                 run.wants_again = true;
@@ -943,12 +960,17 @@ impl Machine {
         if lost.is_empty() || self.run.is_none() {
             return;
         }
+        // Also if the take still runs: the note that its record becomes stays, and covers what may yet come.
+        let mark = self.run.as_mut().and_then(|r| r.take.as_mut()).filter(|t| t.stage != Stage::Marking).and_then(|t| t.mark.take());
         for image in lost {
             self.images.remove(&image);
             self.todo.push(Action::LetGo(image));
-            self.unmark(image);
         }
-        self.note(now.notes[0], What::GivenUp, None, now);
+        // The disk may still take nothing. Then the take's record stays on it, and says enough if the power goes off now.
+        match mark {
+            Some(mark) => self.note_becomes(mark, What::GivenUp, None, now),
+            None => self.note(now.notes[0], What::GivenUp, None, now),
+        }
     }
 
     /// Something for the practice's audit trail, held like an image until it is there; or the record of a take.

@@ -308,7 +308,9 @@ impl Coming {
         let length = u64::from(all) * head.row();
         bytes.truncate(length as usize);
         let sha256 = Sha256::digest(&bytes).into();
-        (rows > 0).then_some(Whole { take, image: Image { rows, gaps, length, display: None, sha256, ..head }, bytes })
+        // With every row here, what came still isn't what was sent, or nobody can tell. So no height is given: then it doesn't count as whole.
+        let height = head.height.filter(|height| *height != rows);
+        (rows > 0).then_some(Whole { take, image: Image { height, rows, gaps, length, display: None, sha256, ..head }, bytes })
     }
 }
 

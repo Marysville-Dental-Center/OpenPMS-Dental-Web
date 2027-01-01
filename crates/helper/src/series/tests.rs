@@ -257,7 +257,9 @@ fn no_source_is_enabled_before_its_record_is_on_the_disk() {
     b.image(2, 1);
     assert_eq!(b.records(), 1);
     b.stored(1);
-    assert_eq!(b.records(), 0);
+    assert_eq!(b.records(), 1, "a second one may be on its way");
+    b.only(Event::Sensor(1, Sensor::Ended(2, ended(WhyEnded::Delivered, 1, false))));
+    assert_eq!(b.records(), 1, "that of the next take");
 }
 
 #[test]
@@ -269,16 +271,15 @@ fn the_helper_dies_while_the_sensor_is_ready() {
     let note = Note { what: What::HelperEnded, ..record.clone() };
     assert_eq!(actions[0], Action::Say(FromHelper::Waiting { images: vec![], notes: vec![note.clone()], more: false }));
     assert!(actions.contains(&Action::StoreNote(note)), "under the same key");
-    // Between the image on the disk and the record's end: the image is there, so nothing is unsure.
+    // The image is on the disk and the take wasn't over: a second one may have been on its way, and nobody else would know of it.
     b.image(1, 1);
     let image = b.held(1).clone();
     let mut later = Bench { machine: Machine::new(vec![image.clone()], vec![record.clone()]), notes: 200, no: 1 };
     let actions = later.only(Event::Connected);
-    assert_eq!(actions[0], Action::Say(FromHelper::Waiting { images: vec![image.clone()], notes: vec![], more: false }));
-    assert!(actions.contains(&Action::DeleteNote(record.note)));
-    // One with rows missing is no end of the matter.
-    let machine = Machine::new(vec![Image { is_unassigned: true, ..image }], vec![record]);
-    assert_eq!(machine.notes.values().map(|h| h.what.what).collect::<Vec<_>>(), [What::HelperEnded]);
+    assert_eq!(
+        actions[0],
+        Action::Say(FromHelper::Waiting { images: vec![image], notes: vec![Note { what: What::HelperEnded, ..record }], more: false })
+    );
 }
 
 #[test]
@@ -497,6 +498,99 @@ fn a_driver_that_hangs_is_ended_only_by_a_person() {
     assert!(b.again(Again::GoOn).contains(&Action::Stop(1, 1, StopWhy::Person)));
     assert_eq!(b.is(), Is::Stopping);
     assert!(takes(&b.ended(1, WhyEnded::Stopped, 0, false)) == [2] && b.slot() == Some(1));
+}
+
+#[test]
+fn a_slot_that_has_its_image_is_not_exposed_again_after_the_last_ones_were_asked_for() {
+    // The program dies after the image is safe. Somebody asks for the last ones once more, and goes on.
+    let mut b = Bench::ready(2, false);
+    b.image(1, 1);
+    b.stored(1);
+    b.ended(1, WhyEnded::SourceGone, 1, true);
+    b.sensor(Sensor::Gone);
+    b.again(Again::SameImage);
+    b.sensor(Sensor::Opened(opened()));
+    b.state_of(2, pipe::State::Ready { safe: false });
+    b.sensor(Sensor::Image(2, Arrived { kind: ImageKind::Again, ..arrived(2) }));
+    b.stored(2);
+    b.ended(2, WhyEnded::Delivered, 1, false);
+    assert!(takes(&b.again(Again::GoOn)) == [3] && b.slot() == Some(2));
+}
+
+#[test]
+fn the_record_of_a_take_stays_while_a_second_image_may_be_on_its_way() {
+    let mut b = Bench::ready(1, false);
+    b.image(1, 1);
+    b.stored(1);
+    let records = |b: &Bench| b.machine.notes.values().filter(|n| n.what.what == What::Enabled && !n.is_done).count();
+    assert_eq!(records(&b), 1, "if the power goes off now, nobody knows of the second");
+    b.image(1, 2);
+    b.ended(1, WhyEnded::Delivered, 2, false);
+    assert_eq!(records(&b), 1, "the second isn't on the disk yet");
+    b.stored(2);
+    assert_eq!(records(&b), 0);
+}
+
+#[test]
+fn a_take_whose_source_may_hold_one_more_is_noted_though_its_image_is_safe() {
+    let mut b = Bench::ready(2, false);
+    b.image(1, 1);
+    b.stored(1);
+    let actions = b.ended(1, WhyEnded::SourceGone, 1, true);
+    let noted = actions.iter().find_map(|a| if let Action::Say(FromHelper::Note(n)) = a { Some((n.what, n.take)) } else { None });
+    assert_eq!(noted, Some((What::PartEnded, 1)));
+    assert!(matches!(b.is(), Is::Failed { why: Failure::Crashed, .. }), "and somebody has to look");
+    // Also if the source's own end is a good one, or one more was only announced.
+    for (is_coming, may_hold, expected) in [(false, false, vec![]), (false, true, vec![What::NoImage]), (true, false, vec![What::NoImage])] {
+        let mut b = Bench::ready(1, false);
+        b.state_of(1, pipe::State::Receiving);
+        b.image(1, 1);
+        b.stored(1);
+        if is_coming {
+            b.state_of(1, pipe::State::Receiving);
+        }
+        b.ended(1, WhyEnded::Delivered, 1, may_hold);
+        assert_eq!(b.noted(), expected, "{is_coming}, {may_hold}");
+    }
+}
+
+#[test]
+fn all_is_taken_also_if_the_program_died_after_the_last_image() {
+    let mut b = Bench::ready(1, false);
+    b.image(1, 1);
+    b.stored(1);
+    b.ended(1, WhyEnded::SourceGone, 1, true);
+    b.sensor(Sensor::Gone);
+    b.again(Again::GoOn);
+    assert_eq!(b.is(), Is::AllTaken);
+    b.on(Event::Person(Person::End));
+    assert_eq!(b.is(), Is::Idle);
+}
+
+#[test]
+fn a_sensor_that_is_unplugged_is_not_ready_until_it_is_back() {
+    let mut b = Bench::ready(2, false);
+    b.state_of(1, pipe::State::SensorAway);
+    assert_eq!(failed(b.is()), (Failure::NoSensor, [false, false, false]));
+    // That the program answers again says nothing about the sensor.
+    b.state_of(1, pipe::State::Enabling);
+    assert_eq!(failed(b.is()).0, Failure::NoSensor);
+    b.state_of(1, pipe::State::SensorReady);
+    assert_eq!(b.is(), Is::Ready { says_so: true });
+    // "Try again" makes it ready anew, for the same slot.
+    b.state_of(1, pipe::State::SensorAway);
+    assert!(b.again(Again::GoOn).contains(&Action::Stop(1, 1, StopWhy::Person)));
+    assert!(takes(&b.ended(1, WhyEnded::Stopped, 0, false)) == [2] && b.slot() == Some(1));
+
+    // While the image is read out. If it comes after all, it is the slot's.
+    let mut b = Bench::ready(2, false);
+    b.state_of(1, pipe::State::Receiving);
+    b.state_of(1, pipe::State::SensorAway);
+    assert_eq!(failed(b.is()), (Failure::NoSensor, [true, true, false]));
+    b.image(1, 1);
+    b.stored(1);
+    assert!(!b.held(1).is_unassigned);
+    assert_eq!(takes(&b.ended(1, WhyEnded::Delivered, 1, false)), [2]);
 }
 
 #[test]

@@ -81,8 +81,8 @@ const PERSON: ToPart = ToPart::Stop(StopWhy::Person);
 
 fn all_from_part() -> Vec<(u32, FromPart)> {
     let inside = Some(Inside { call: "open source".into(), seconds: 3 });
-    let states =
-        [State::Enabling, State::Ready { safe: true }, State::SensorReady, State::Exposed, State::Receiving, State::Stopping, State::Finishing];
+    use State::{Enabling, Exposed, Finishing, Ready, Receiving, SensorAway, SensorReady, Stopping};
+    let states = [Enabling, Ready { safe: true }, SensorReady, SensorAway, Exposed, Receiving, Stopping, Finishing];
     let mut all = vec![
         (0, hello()),
         (0, FromPart::Hello(Hello { version: VERSION, process: 1, bits: 32, manager: None })),
@@ -571,7 +571,10 @@ fn an_image_whose_bytes_are_others_than_those_sent_ends_the_pipe_and_is_kept() {
     assert!(helper.from_part(1, data(1, 0, &other)).is_err());
     let gone = helper.gone().expect("a take ran");
     assert!(gone.ended.may_hold);
-    assert_eq!(gone.rest.map(|r| r.bytes), Some(other[..12].to_vec()));
+    let rest = gone.rest.expect("its rows");
+    assert_eq!(rest.bytes, other[..12]);
+    assert!(rest.image.is_incomplete(), "every row is there, and still a person has to look");
+    frame_of(1, &FromPart::Image(rest.image));
 }
 
 #[test]

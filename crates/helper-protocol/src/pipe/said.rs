@@ -235,6 +235,8 @@ pub enum State {
     },
     /// The source itself reported that its sensor is ready.
     SensorReady,
+    /// The source itself reported that its sensor is unplugged or offline. The take goes on; [`State::SensorReady`] says that it is back.
+    SensorAway,
     /// The source itself reported an exposure.
     Exposed,
     /// An image is offered.

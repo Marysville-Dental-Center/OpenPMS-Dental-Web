@@ -34,6 +34,8 @@ struct Part {
     is_closing: bool,
     is_hanging: bool,
     images: u32,
+    /// Somebody pressed the button, the helper was told, and the image hasn't come over yet.
+    is_exposed: bool,
     /// The image that it hasn't been told "got it" for. It gives no other one, and doesn't end the take, before that.
     given: Option<ImageKey>,
 }
@@ -57,12 +59,20 @@ struct World {
     patients: BTreeMap<u64, u64>,
     /// Each image that arrived, and the part it came from.
     arrived: BTreeMap<ImageKey, u64>,
+    /// The take in whose time each image was exposed. None for those that were handed over once more.
+    exposed: BTreeMap<ImageKey, u64>,
+    /// The takes of which an exposure is nowhere.
+    lost: BTreeSet<u64>,
+    /// The takes of which the audit trail has a note.
+    audited: BTreeSet<u64>,
     writing: BTreeSet<ImageKey>,
     disk: BTreeSet<ImageKey>,
     /// Filed, discarded or given up.
     released: BTreeSet<ImageKey>,
     /// The image that each take has for its slot.
     filled: BTreeMap<u64, ImageKey>,
+    /// The slots of this series that have their image. None of them is exposed again unless the server orders it.
+    taken: BTreeSet<u16>,
     /// What the server was told of.
     known: BTreeSet<ImageKey>,
     /// Notes that the disk hasn't answered for, and those on it.
@@ -88,10 +98,14 @@ impl World {
             parts: BTreeMap::new(),
             patients: BTreeMap::new(),
             arrived: BTreeMap::new(),
+            exposed: BTreeMap::new(),
+            lost: BTreeSet::new(),
+            audited: BTreeSet::new(),
             writing: BTreeSet::new(),
             disk: BTreeSet::new(),
             released: BTreeSet::new(),
             filled: BTreeMap::new(),
+            taken: BTreeSet::new(),
             known: BTreeSet::new(),
             notes_writing: BTreeMap::new(),
             notes: BTreeMap::new(),
@@ -112,20 +126,32 @@ impl World {
     /// Gives it an event, does what it says, and looks whether what must always hold does.
     fn on(&mut self, event: Event) {
         let was_wished = self.is_wished;
-        // Two failures end by themselves: the sensor's software answers after all, or the image is filed from memory.
-        let may_pass = matches!(self.machine.state().is, Is::Failed { why: Failure::Silent | Failure::NotStored, .. });
+        // These end by themselves: the sensor's software answers after all or the sensor is plugged in again, and the image is filed from memory.
+        let runs = self.machine.run.as_ref().and_then(|r| r.take.as_ref()).is_some_and(|t| t.is_open);
+        let may_pass = runs || matches!(self.machine.state().is, Is::Failed { why: Failure::NotStored, .. });
         match &event {
             Event::Person(Person::Again(_) | Person::End) | Event::Heard(FromServer::Again { .. } | FromServer::Stop { why: Stop::End, .. }) => {
                 self.has_looked = true;
                 self.is_wished = true;
             }
-            Event::WindowsEnds | Event::Heard(FromServer::Target { at_once: true, .. }) => self.is_wished = true,
+            Event::WindowsEnds => self.is_wished = true,
+            Event::Heard(FromServer::Target { at_once, next, .. }) => {
+                self.is_wished |= at_once;
+                self.taken.retain(|slot| !next.iter().any(|n| n.number == *slot));
+            }
+            Event::Start(..) if self.machine.run.is_none() => self.taken.clear(),
             Event::Heard(FromServer::Filed { image, .. } | FromServer::Discarded { image }) => drop(self.released.insert(*image)),
             Event::Person(Person::GiveUp) => {
                 let lost = self.machine.images.iter().filter(|(_, h)| h.at == At::Memory).map(|(k, _)| *k);
                 if self.machine.run.is_some() {
+                    let lost: Vec<ImageKey> = lost.collect();
+                    self.lost.extend(lost.iter().filter_map(|k| self.exposed.get(k)));
                     self.released.extend(lost);
                 }
+            }
+            Event::Heard(FromServer::Noted { note }) => {
+                let note = self.machine.notes.get(note).filter(|h| h.what.what != What::Enabled);
+                self.audited.extend(note.map(|h| h.what.take));
             }
             _ => {}
         }
@@ -144,6 +170,10 @@ impl World {
             assert!(!held.is_done);
             assert_eq!(held.what.patient, Some(self.patients[part]), "an image stays with the patient it was taken of");
         }
+        for take in &self.lost {
+            let is_noted = self.audited.contains(take) || self.machine.notes.values().any(|h| h.what.take == *take && !h.is_done);
+            assert!(is_noted, "an exposure of take {take} is nowhere, and nobody knows of it");
+        }
     }
 
     fn act(&mut self, action: Action) {
@@ -159,6 +189,8 @@ impl World {
                 assert!(self.arrived.keys().all(|k| is_safe(self, k)), "no exposure while an image is only in memory");
                 let has_record = self.notes.values().any(|n| n.what == What::Enabled && n.take == take);
                 assert!(how.again || has_record, "no exposure without a record on the disk");
+                let slot = self.machine.run.as_ref().and_then(|r| r.take.as_ref()).and_then(|t| t.slot);
+                assert!(how.again || slot.is_none_or(|slot| !self.taken.contains(&slot.number)), "no second exposure for an image that is here");
                 self.seen[1] += u32::from(how.again);
                 let now = self.parts.get_mut(&part).expect("a part that runs");
                 assert!(now.take.is_none() && !now.is_closing, "one take at a time");
@@ -196,6 +228,9 @@ impl World {
                     // It may come twice, when the first writing failed.
                     assert_eq!(*self.filled.entry(image.take).or_insert(image.image), image.image, "one image for a take");
                     assert_eq!(image.samples.height, Some(image.samples.rows), "only a whole one");
+                    // Ordered once more already, before its image came.
+                    let is_next = |slot: &Slot| self.machine.run.as_ref().is_some_and(|r| r.next.contains(slot));
+                    self.taken.extend(image.slot.filter(|slot| !is_next(slot)).map(|slot| slot.number));
                 }
                 self.writing.insert(image.image);
             }
@@ -234,11 +269,15 @@ impl World {
     fn dies(&mut self, part: u64) {
         let Some(now) = self.parts.remove(&part) else { return };
         if let Some(take) = now.take {
-            if self.random.is_one_in(4) {
+            // A part of the image may have come over. Else it is nowhere.
+            let has_rest = self.random.is_one_in(4);
+            self.lost.extend((now.is_exposed && !has_rest).then_some(take));
+            if has_rest {
                 // A part of an image was on its way.
                 let samples = Samples { rows: 3, ..arrived(0).samples };
                 let arrived = Arrived { samples, ..self.image(if now.is_again { ImageKind::Again } else { ImageKind::Asked }) };
                 self.arrived.insert(arrived.image, part);
+                self.exposed.extend((!now.is_again).then_some((arrived.image, take)));
                 self.on(Event::Sensor(part, Sensor::Image(take, arrived)));
             }
             self.on(Event::Sensor(part, Sensor::Ended(take, ended(WhyEnded::SourceGone, now.images, true))));
@@ -279,11 +318,16 @@ impl World {
                 now.is_ready = true;
                 Sensor::State(take, pipe::State::Ready { safe: now.is_safe })
             }
-            3 => Sensor::State(take, pipe::State::Receiving),
+            3 if is_bad => Sensor::State(take, pipe::State::SensorAway),
+            3 => {
+                now.is_exposed |= !now.is_again && now.given.is_none() && now.images < 3;
+                Sensor::State(take, pipe::State::Receiving)
+            }
             // Nonsense: about a take that is long over, or never was.
             4 if is_bad => Sensor::State(self.random.below(50) + self.machine.takes + 1, pipe::State::Receiving),
             4..8 if now.given.is_none() && now.images < 3 => {
                 now.images += 1;
+                now.is_exposed = false;
                 let kind = match now {
                     Part { is_again: true, .. } => ImageKind::Again,
                     Part { is_stopped: true, .. } => ImageKind::Late,
@@ -296,6 +340,7 @@ impl World {
                 }
                 self.parts.get_mut(&part).expect("it is there").given = Some(image.image);
                 self.arrived.insert(image.image, part);
+                self.exposed.extend((kind != ImageKind::Again).then_some((image.image, take)));
                 Sensor::Image(take, image)
             }
             8..12 if now.given.is_none() && (now.images > 0 || now.is_stopped || is_bad || now.is_again) => {
@@ -309,6 +354,7 @@ impl World {
                     _ => WhyEnded::Delivered,
                 };
                 let images = now.images;
+                self.lost.extend(now.is_exposed.then_some(take));
                 *now = Part { is_closing: now.is_closing, ..Part::default() };
                 let may_hold = is_bad && self.random.is_one_in(2);
                 Sensor::Ended(take, ended(why, images, may_hold))
@@ -399,11 +445,14 @@ impl World {
     fn power_cut(&mut self) {
         self.seen[4] += 1;
         let open: Vec<u64> = self.parts.values().filter(|p| p.take.is_some() && !p.is_again && p.images == 0).filter_map(|p| p.take).collect();
+        self.lost.extend(self.parts.values().filter(|p| p.is_exposed).filter_map(|p| p.take));
         self.parts.clear();
         self.writing.clear();
         self.notes_writing.clear();
         let (disk, released) = (&self.disk, &self.released);
-        self.arrived.retain(|k, _| disk.contains(k) || released.contains(k));
+        let is_here = |k: &ImageKey| disk.contains(k) || released.contains(k);
+        self.lost.extend(self.arrived.keys().filter(|k| !is_here(k)).filter_map(|k| self.exposed.get(k)));
+        self.arrived.retain(|k, _| is_here(k));
         let held = |k: &ImageKey| disk.contains(k) && !released.contains(k);
         let images: Vec<Image> = self.machine.images.iter().filter(|(k, _)| held(k)).map(|(_, h)| h.what.clone()).collect();
         let notes: Vec<Note> = self.notes.values().cloned().collect();
@@ -421,8 +470,9 @@ impl World {
 
 #[test]
 fn no_order_of_events_loses_an_image_or_gives_it_to_another() {
-    let (mut images, mut released, mut seen) = (0, 0, [0; 5]);
-    for seed in 0..4000 {
+    let (mut images, mut released, mut lost, mut seen) = (0, 0, 0, [0; 5]);
+    let seeds = std::env::var("HELPER_ORDERS").ok().and_then(|n| n.parse().ok()).unwrap_or(4000);
+    for seed in 0..seeds {
         let _named = Seed(seed);
         let mut world = World::new(seed);
         for _ in 0..400 {
@@ -430,6 +480,7 @@ fn no_order_of_events_loses_an_image_or_gives_it_to_another() {
         }
         images += world.arrived.len();
         released += world.released.len();
+        lost += world.lost.len();
         seen.iter_mut().zip(world.seen).for_each(|(all, n)| *all += n);
         // When everything works again, the end is reached from wherever it was.
         world.is_kind = true;
@@ -452,5 +503,7 @@ fn no_order_of_events_loses_an_image_or_gives_it_to_another() {
         assert!(world.arrived.keys().all(|k| world.disk.contains(k) || world.released.contains(k)), "seed {seed}");
     }
     // It tried what it is for.
-    assert!(images > 20_000 && released > 2_000 && seen.iter().all(|n| *n > 200), "{images} images, {released} released, {seen:?}");
+    let counts = format!("{images} images, {released} released, {lost} lost, {seen:?}");
+    println!("{counts}");
+    assert!(images > 20_000 && released > 2_000 && lost > 1_000 && seen.iter().all(|n| *n > 200), "{counts}");
 }
