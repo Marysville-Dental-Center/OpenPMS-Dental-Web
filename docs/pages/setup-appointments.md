@@ -2,7 +2,7 @@
 
 **Address** `/setup/appointments/{Page}` · the place has size L and **phase** 6 · [parity.md](../parity.md#setup)
 
-**Status.** 2027-01-01. Built: Operatories, Appointment Types, Rules and Field Defs. Designed: the views of the book. Confirmations, recall and reactivation follow. How a list of settings works: [Setup](setup.md).
+**Status.** 2027-01-01. Built: Operatories, Appointment Types, Rules, Field Defs and Recall Types. Designed: the views of the book. Confirmations, recall and reactivation follow. How a list of settings works: [Setup](setup.md).
 Files as [with the book](schedule.md#where-the-rules-were-read).
 
 A view says which operatories and providers stand in the book, and what an appointment shows. Each clinic has its own; the first twelve have `F1` to `F12`.
@@ -33,6 +33,20 @@ A view says which operatories and providers stand in the book, and what an appoi
 **Operations:** `getAllAppointmentTypes`, `replaceAppointmentTypes`; `getAppointmentRule` and its three saves; `getApptFieldDef` and its three saves, `reorderApptFieldDefs`. Right: `Setup`.
 
 **Missing:** which fields show in Edit Appointment (**Setup** in the window's menu). It comes with that page.
+
+## Recall Types
+
+| | Rule | Read in |
+|---|---|---|
+| Special Type | Prophy, ChildProphy and Perio stand in the preferences, each for one type. It can't change while patients have the type, nor be taken from a type that patients have | `FormRecallTypeEdit:95`, `FormRecallTypeEdit:560` |
+| ChildProphy | No triggers and no interval of its own: those of Prophy count. The age from which a patient is an adult | `FormRecallTypeEdit:140` |
+| Default Interval | After a change: whether the recalls that still have the old one get the new one. Those set by hand stay | `FormRecallTypeEdit:640` |
+| Delete all recalls of a type | Needs `SecurityAdmin`, and no triggers. The type itself stays | `FormRecallTypeEdit:440` |
+| Recall Sync | For all patients, on the server: it goes on when one leaves the page, and whoever comes sees it running. After a change the page offers it | `FormRecallTypes:140`, `FormRecallTypes:255` |
+| Switch between Prophy and Perio by itself | A setting of the server; it refuses it until both have a trigger | `FormRecallTypes:115` |
+
+**Operations:** `getRecallType`, `createRecallType`, `updateRecallType`, `setRecallTypeTriggers`, `applyRecallTypeInterval`, `deleteRecallTypeRecalls`, `listRecordUses`, `savePreferences`, `listDefLinks`,
+`setDefLinks`, `synchAllRecalls`, `getRecallSynchProgress`, `getSettingValues`, `updateSettingValues`. Right: `Setup`.
 
 ## The views: the list
 

@@ -28,6 +28,15 @@ const type = (AppointmentTypeNum, AppointmentTypeName, color, Pattern, CodeStr, 
   ...more,
 });
 
+const recallType = (RecallTypeNum, Description, interval, TimePattern, Procedures) => ({
+  RecallTypeNum,
+  Description,
+  DefaultInterval: { Years: 0, Months: 0, Weeks: 0, Days: 0, ...interval },
+  TimePattern,
+  Procedures,
+  AppendToSpecial: false,
+});
+
 export function makeSetup() {
   const lists = {
     Defs: [
@@ -48,12 +57,24 @@ export function makeSetup() {
       def(3401, "MiscColors", "Coverage of the family", "", 0xe6eefc),
       def(3501, "OperatoryTypes", "Hygiene"),
     ],
-    Prefs: [["AppointmentTimeIncrement", "10"]].map(([PrefName, ValueString], at) => ({
+    Prefs: Object.entries({
+      AppointmentTimeIncrement: "10",
+      RecallTypeSpecialProphy: "91",
+      RecallTypeSpecialChildProphy: "92",
+      RecallTypeSpecialPerio: "0",
+      RecallAgeAdult: "13",
+    }).map(([PrefName, ValueString], at) => ({
       PrefNum: 8800 + at,
       PrefName,
       ValueString,
       Comments: "",
     })),
+    RecallTypes: [
+      recallType(91, "Prophy", { Months: 6, Days: 1 }, "/XXX", "EX012,EX004"),
+      recallType(92, "Child Prophy", {}, "/XX", "EX004"),
+      recallType(93, "Night guard check", { Years: 1 }, "", ""),
+    ],
+    RecallTriggers: [{ RecallTriggerNum: 1, RecallTypeNum: 91, CodeNum: 4 }],
     AppointmentRules: [
       { AppointmentRuleNum: 51, RuleDesc: "One laser", CodeStart: "EX001", CodeEnd: "EX002", IsEnabled: true },
       { AppointmentRuleNum: 52, RuleDesc: "One scanner", CodeStart: "EX008", CodeEnd: "EX008", IsEnabled: false },
@@ -96,6 +117,16 @@ export function makeSetup() {
     AppointmentTypeShowPrompt: false,
     AppointmentTypeShowWarning: true,
   };
+  let links = [];
+  let sync = {
+    State: "None",
+    PatientsTotal: 0,
+    PatientsDone: 0,
+    RecallsAdded: 0,
+    RecallsChanged: 0,
+    PatientsFailed: 0,
+  };
+  const settings = { "Recalls.SwitchProphyPerio": false };
   let next = 9000;
   let version = 1;
   const versions = new Map();
@@ -169,6 +200,55 @@ export function makeSetup() {
       lists.Operatories = Items.map((one, ItemOrder) => ({ ...one, ItemOrder }));
       touch("operatories all");
       return wholeOperatories();
+    },
+    ...table("recalltypes", "RecallTypes", "RecallTypeNum"),
+    "POST /api/v1/recalltypes/{}/Triggers": (_user, { CodeNums }, number) => {
+      const others = lists.RecallTriggers.filter((one) => one.RecallTypeNum !== number);
+      const own = CodeNums.map((CodeNum, at) => ({
+        RecallTriggerNum: number * 100 + at,
+        RecallTypeNum: number,
+        CodeNum,
+      }));
+      lists.RecallTriggers = [...others, ...own];
+      return { Items: own };
+    },
+    "POST /api/v1/recalltypes/{}/ApplyInterval": () => ({ RecallsChanged: 12 }),
+    "POST /api/v1/recalltypes/{}/DeleteRecalls": () => ({ RecallsDeleted: 3 }),
+    "GET /api/v1/patients/RecordUses": (_user, { Num }) => ({
+      Uses: [{ Use: "Recalls", Count: Number(Num) === 93 ? 3 : Number(Num) > 92 ? 0 : 214, Items: [], HasMore: false }],
+    }),
+    "GET /api/v1/deflinks": (_user, { FKey }) => ({
+      Items: links.filter((one) => one.FKey === Number(FKey)),
+      Next: null,
+    }),
+    "POST /api/v1/deflinks/Set": (_user, { LinkType, FKey, DefNums }) => {
+      links = DefNums.map((DefNum) => ({ DefLinkNum: DefNum, DefNum, FKey, LinkType }));
+      return { Items: links };
+    },
+    "GET /api/v1/recalls/SynchAll": () => ({ ...sync }),
+    "POST /api/v1/recalls/SynchAll": () => {
+      sync = {
+        ...sync,
+        State: "Succeeded",
+        PatientsTotal: 1200,
+        PatientsDone: 1200,
+        RecallsAdded: 4,
+        RecallsChanged: 31,
+      };
+      return { ...sync, State: "Queued" };
+    },
+    "GET /api/v1/settings/values": () => ({ Part: "Recalls", Values: { ...settings } }),
+    "PUT /api/v1/settings/values": (_user, { Values }) => {
+      Object.assign(settings, Values);
+      return { Part: "Recalls", Values: { ...settings } };
+    },
+    "POST /api/v1/preferences/Save": (_user, { Items = [] }) => {
+      for (const { PrefName, ValueString } of Items) {
+        const one = lists.Prefs.find((row) => row.PrefName === PrefName);
+        if (one) one.ValueString = ValueString;
+        else lists.Prefs.push({ PrefNum: 8900 + lists.Prefs.length, PrefName, ValueString, Comments: "" });
+      }
+      return { Changed: Items.map(({ PrefName }) => PrefName) };
     },
     ...table("appointmentrules", "AppointmentRules", "AppointmentRuleNum"),
     ...table("apptfielddefs", "ApptFieldDefs", "ApptFieldDefNum", { PickList: "" }),

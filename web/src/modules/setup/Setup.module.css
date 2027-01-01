@@ -422,3 +422,9 @@ button.word:hover {
   height: 0.5rem;
   border-radius: 3px;
 }
+
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}

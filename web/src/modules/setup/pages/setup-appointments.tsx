@@ -7,6 +7,7 @@ import { AppointmentRules } from "../AppointmentRules";
 import { AppointmentTypes } from "../AppointmentTypes";
 import { ApptFieldDefs } from "../FieldDefs";
 import { Operatories } from "../Operatories";
+import { RecallTypes } from "../RecallTypes";
 import { SetupFrame } from "../SetupFrame";
 
 const pages: Readonly<Record<string, ComponentType>> = {
@@ -14,6 +15,7 @@ const pages: Readonly<Record<string, ComponentType>> = {
   "appointment-rules": AppointmentRules,
   "appointment-types": AppointmentTypes,
   operatories: Operatories,
+  "recall-types": RecallTypes,
 };
 
 export default function SetupAppointments({ page = "operatories" }: PageProps) {
