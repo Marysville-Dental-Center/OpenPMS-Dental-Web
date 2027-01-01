@@ -39,13 +39,15 @@ export function Scanner({ work, hasPages }: { work: Scanning; hasPages: boolean 
     queryKey: ["app scanners"],
     queryFn: ({ signal }) => readScanners({ signal }),
     staleTime: 0,
+    gcTime: 0,
   });
   const scanner = list.data && (list.data.find(({ Id }) => Id === last.scanner)?.Id ?? firstOf(list.data));
   const offered = useQuery({
     queryKey: ["app scanner", scanner],
     queryFn: ({ signal }) => readScanSources(scanner ?? "", { signal }),
     enabled: scanner !== undefined,
-    staleTime: 60_000,
+    staleTime: 0,
+    gcTime: 0,
     retry: false,
   });
   const change = (more: Partial<typeof last>) => {

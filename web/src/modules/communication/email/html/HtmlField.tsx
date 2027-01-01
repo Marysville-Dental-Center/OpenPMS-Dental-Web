@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The text of a formatted e-mail, written as markup, and below it what it becomes (FormEmailEdit, "Email HTML Edit").
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { MarkupFault, tablesIn, toHtml } from "../../../../app/markup/translate";
+import { tablesIn } from "../../../../app/markup/translate";
 import { Button } from "../../../../ui/Button";
 import { CheckField, Field } from "../../../../ui/Field";
 import styles from "../email.module.css";
