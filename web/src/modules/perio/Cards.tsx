@@ -85,8 +85,10 @@ export function Exams({
 export function describeTrouble(done: DescribeDone): string {
   if (done.ok) return "";
   const { title, text } = troubleOf(done.error);
-  if (done.clash.includes("Note")) return "Someone else changed this note too. Look at the exam before you save yours.";
-  if (done.clash.length > 0) return `${title}. ${text}`;
+  if (done.clash.includes("Note"))
+    return `Someone else changed this note too. Theirs is stored: “${done.theirs?.Note ?? ""}”. Yours isn't.`;
+  if (done.clash.length > 0)
+    return "Someone else changed the same thing just now. Yours still stands here; saving again puts it in place of theirs.";
   const isAltered = title.startsWith("Someone else");
   return isAltered
     ? "Someone else changed this exam just now. What you typed is kept; save it again."
@@ -115,6 +117,8 @@ export function ExamNotes({
   now.current = { draft, describe, exam };
   const tell = useTell();
   const isGone = useRef(false);
+  /** Somebody else's note would be lost by this one: then it goes only when a person says so, and not by leaving the field. */
+  const held = useRef<DescribeDone | null>(null);
   /** What is on its way: it isn't sent a second time when the page closes meanwhile. */
   const going = useRef<typeof draft>(null);
   /** Nobody sees the card any more, so the note is said with its words: it would be lost without one. */
@@ -136,7 +140,12 @@ export function ExamNotes({
       return;
     }
     setTrouble(describeTrouble(done));
+    held.current = !done.ok && done.clash.length > 0 ? done : null;
     if (done.ok) setDraft((later) => (later === typed ? null : later));
+    else if (done.theirs) {
+      const theirs = done.theirs;
+      setDraft((later) => later && { ...later, before: { ...later.before, ...theirs } });
+    }
   };
   // The page closes, or another exam comes, while the cursor is still in the note.
   const last = useRef(tellLost);
@@ -146,7 +155,8 @@ export function ExamNotes({
     return () => {
       isGone.current = true;
       const { draft: typed, describe: save, exam: own } = now.current;
-      if (typed && typed !== going.current && typed.text !== (typed.before.Note ?? ""))
+      if (typed && held.current) last.current(typed, held.current);
+      else if (typed && typed !== going.current && typed.text !== (typed.before.Note ?? ""))
         void save(numberOf(own), typed.before, { ...typed.before, Note: typed.text }).then((done) =>
           last.current(typed, done),
         );
@@ -155,12 +165,15 @@ export function ExamNotes({
   return (
     <Card title="Exam Notes">
       {trouble && (
-        <Bar kind="danger" actions={<Button onPress={() => void leave()}>Save</Button>}>
+        <Bar
+          kind="danger"
+          actions={<Button onPress={() => void leave()}>{held.current ? "Save mine" : "Save"}</Button>}
+        >
           {trouble}
         </Bar>
       )}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only hears that the field was left */}
-      <div onBlur={() => void leave()}>
+      <div onBlur={() => void (held.current === null && leave())}>
         <NoteField
           label="Exam Notes"
           labelHidden

@@ -9,7 +9,7 @@ import type { Operations } from "../../api/types";
 import { isInDoubt, type Saved } from "../../app/saving";
 import { allReadings, chartOf, hasReadings, type Reading } from "./chart";
 import { type Changed, changedReadings, type Entering, type Options, opened, renewed, together } from "./entering";
-import { afterDeleting, type Described, type Exam, lastOf, numberOf } from "./exams";
+import { afterDeleting, clashes, type Described, describedOf, type Exam, lastOf, numberOf } from "./exams";
 
 type NewExam = Operations["createPerioExam"]["Body"];
 
@@ -57,6 +57,9 @@ const mostBusy = 2;
 const isBusy = (error: unknown) => error instanceof ApiError && error.code === "record_busy";
 /** Somebody else has changed the exam, or deleted it. */
 const isAltered = (error: unknown) => error instanceof ApiError && (error.status === 412 || error.status === 404);
+
+/** Somebody else's change was read before one's own went out: nothing is sent, as the server would refuse it with the version of before. */
+const altered = () => new ApiError({ type: "", title: "Changed", status: 412, code: "precondition_failed" }, null);
 
 const time = (exam: Pick<Exam, "DateTMeasureEdit">) => (exam.DateTMeasureEdit ? Date.parse(exam.DateTMeasureEdit) : 0);
 
@@ -339,10 +342,13 @@ export class Keeper {
 
   /** SkipTeeth. First what was typed, which then belongs to the same exam. `null`: that couldn't be saved, and nothing was done. */
   async skip(teeth: readonly number[]): Promise<Saved<"setPerioExamSkippedTeeth"> | null> {
+    // The list is sent whole, so it has to be made of the one that is stored.
+    const seen = String(this.#now.entering?.skipped);
     if (!(await this.save())) return null;
     return await this.#inTurn(async () => {
       const exam = this.#now.exam;
       if (!exam) return null;
+      if (String(exam.SkippedTeeth) !== seen) return { ok: false, error: altered() };
       const saved = await this.sends.skips(numberOf(exam), exam.ETag, [...teeth]);
       const { entering } = this.#now;
       if (saved.ok && entering)
@@ -361,11 +367,16 @@ export class Keeper {
     return this.#exams.find((one) => numberOf(one) === PerioExamNum);
   }
 
-  /** Exam Notes, and Edit Perio Date, also of an exam that somebody has just left. Only what was changed is sent. */
-  describe(PerioExamNum: number, changes: Described): Promise<Saved<"updatePerioExam"> | null> {
+  /**
+   * Exam Notes, and Edit Perio Date, also of an exam that somebody has just left. Only what was changed is sent. The version is the newest that is
+   * known here, as one's own numbers move it on too; so what the form began with (`before`) says whether somebody else was faster.
+   */
+  describe(PerioExamNum: number, changes: Described, before: Described): Promise<Saved<"updatePerioExam"> | null> {
     return this.#inTurn(async () => {
       const exam = this.examOf(PerioExamNum);
       if (!exam) return null;
+      if (clashes(before, { ...before, ...changes }, describedOf(exam)).length > 0)
+        return { ok: false, error: altered() };
       const saved = await this.sends.described(numberOf(exam), exam.ETag, changes);
       const { exam: own } = this.#now;
       if (saved.ok && own && numberOf(own) === PerioExamNum)

@@ -269,3 +269,19 @@ test("the old program's refusals, each in its words", () => {
   expect(whyNot("Delete", { rights: lacking("PerioEdit") })).toBe("PerioEdit");
   expect(whyNot("Numbers in red", { rights: lacking("Setup") })).toBe("Setup");
 });
+
+test("a note that a colleague has changed meanwhile, and that was read in the background, is told and not written over", async () => {
+  const { result } = await open();
+  listen();
+  const before = { ExamDate: "2026-12-31", ProvNum: 7, Note: "" };
+  known.exams = known.exams.map((one) => (one.PerioExamNum === 2 ? { ...one, Note: "Theirs", ETag: '"2.9"' } : one));
+  known.tell?.({ EventNum: 1, Type: "perioexam.updated", PatNum: 912, ServerDateTime: "" });
+  known.eventNum = 1;
+  await waitFor(() => expect(result.current.now.exam?.Note).toBe("Theirs"));
+  let done: unknown;
+  await act(async () => {
+    done = await result.current.describe(2, before, { ...before, Note: "Mine" });
+  });
+  expect(done).toMatchObject({ ok: false, clash: ["Note"], theirs: { Note: "Theirs" } });
+  expect(saves()).toHaveLength(0);
+});

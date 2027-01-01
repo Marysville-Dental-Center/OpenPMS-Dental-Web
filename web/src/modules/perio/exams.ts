@@ -71,6 +71,13 @@ export function shortNote(note: string): string {
 export type Described = Schemas["PerioExamUpdate"];
 const describedBy = ["ExamDate", "ProvNum", "Note"] as const;
 
+/** As a form begins with it. */
+export const describedOf = ({ ExamDate, ProvNum, Note }: Exam) => ({
+  ExamDate: ExamDate ?? null,
+  ProvNum: ProvNum ?? null,
+  Note: Note ?? "",
+});
+
 /** What is sent: only what somebody changed. Nothing changed, nothing is sent. */
 export function changesOf(before: Described, now: Described): Described | null {
   const changed = describedBy.filter((field) => now[field] !== before[field]);

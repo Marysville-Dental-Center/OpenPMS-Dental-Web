@@ -11,7 +11,7 @@ import { ChoiceField, Fields, NoteField } from "../../ui/Field";
 import { Panel } from "../../ui/Panel";
 import { describeTrouble, kindName } from "./Cards";
 import styles from "./Cards.module.css";
-import { changesOf, type Described, type Exam, numberOf } from "./exams";
+import { changesOf, type Described, describedOf, type Exam, numberOf } from "./exams";
 import { type Kind, toothName } from "./places";
 import { isDownward, limitKinds, redTeeth } from "./red";
 import type { Keeper } from "./saving";
@@ -29,11 +29,7 @@ export function EditPerioDate({
   describe: Perio["describe"];
 }) {
   const { close } = useSidePanel();
-  const [before, setBefore] = useState<Described>({
-    ExamDate: exam.ExamDate ?? null,
-    ProvNum: exam.ProvNum ?? null,
-    Note: exam.Note ?? "",
-  });
+  const [before, setBefore] = useState<Described>(() => describedOf(exam));
   const [mine, setMine] = useState(before);
   const [fault, setFault] = useState<string | null>(null);
   const [trouble, setTrouble] = useState("");
@@ -51,6 +47,11 @@ export function EditPerioDate({
     setSaving(false);
     setTrouble(describeTrouble(done));
     if (done.ok) setBefore(mine);
+    else if (done.theirs) {
+      const { theirs } = done;
+      setBefore(theirs);
+      setMine((now) => ({ ...theirs, ...changesOf(before, now) }));
+    }
     return done.ok;
   };
   return (

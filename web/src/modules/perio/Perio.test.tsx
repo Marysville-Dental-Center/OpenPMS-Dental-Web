@@ -247,3 +247,21 @@ test("Print: what was typed is saved first, then the paper with the chart's two 
   await act(async () => void fireEvent.click(paper.getByRole("button", { name: "Print" })));
   await waitFor(() => expect(saves().at(-1)?.body).toEqual(trail("Printed")));
 });
+
+test("a colleague's note is shown, and mine takes its place only when a person says so, not by leaving the field", async () => {
+  await open();
+  const note = screen.getByRole("textbox", { name: "Exam Notes" }) as HTMLTextAreaElement;
+  await act(async () => note.focus());
+  fireEvent.change(note, { target: { value: "Mine" } });
+  known.exams = known.exams.map((one) => (one.PerioExamNum === 2 ? { ...one, Note: "Theirs", ETag: '"2.9"' } : one));
+  await act(async () => note.blur());
+  await screen.findByText(/Someone else changed this note too\. Theirs is stored: “Theirs”/);
+  const count = saves().length;
+  await act(async () => note.focus());
+  await act(async () => note.blur());
+  expect(saves()).toHaveLength(count);
+  expect(note.value).toBe("Mine");
+  await press("Save mine");
+  await waitFor(() => expect(known.exams.find((one) => one.PerioExamNum === 2)?.Note).toBe("Mine"));
+  expect(screen.queryByText(/Someone else changed this note/)).toBeNull();
+});

@@ -12,7 +12,7 @@ import { isInDoubt, type Saved, type Screen, useSave } from "../../app/saving";
 import { useToday } from "../../ui/dates";
 import type { Sequence } from "./advance";
 import { usualOptions, withOptions } from "./entering";
-import { changesOf, clashes, type Described, type Exam, type Previous, whichExam } from "./exams";
+import { changesOf, clashes, type Described, describedOf, type Exam, type Previous, whichExam } from "./exams";
 import { pictureForm, pictureRecord, toothChartCategory } from "./filing";
 import { type Act, acted } from "./keys";
 import type { Kind } from "./places";
@@ -22,8 +22,8 @@ import { limitPrefs, listNames, ownPrevious, ownSequence, settingsOf } from "./s
 
 export type Failed = { ok: false; error: unknown };
 export type Done = { ok: true } | Failed;
-/** Of a change that somebody else's stood in the way of: the fields that both have changed. */
-export type DescribeDone = { ok: true } | (Failed & { clash: readonly (keyof Described)[] });
+/** Of a change that somebody else's stood in the way of: the fields that both have changed, and what is stored now. */
+export type DescribeDone = { ok: true } | (Failed & { clash: readonly (keyof Described)[]; theirs?: Described });
 const done: Done = { ok: true };
 /** What was typed couldn't be saved first; the exam's own trouble says why. */
 const notYet = (keeper: Keeper): Failed => {
@@ -155,13 +155,16 @@ export function usePerio(PatNum: number, onLost: (text: string) => void = () => 
   const describe = async (PerioExamNum: number, before: Described, mine: Described): Promise<DescribeDone> => {
     const changes = changesOf(before, mine);
     if (!changes) return { ok: true };
-    const saved = await keeper.describe(PerioExamNum, changes);
+    const began = { ...before, Note: before.Note ?? "" };
+    const saved = await keeper.describe(PerioExamNum, changes, began);
     if (!saved) return { ok: false, error: null, clash: [] };
     if (saved.ok) return { ok: true };
     const isAltered = saved.error instanceof ApiError && saved.error.status === 412;
     if (isAltered || isInDoubt(saved.error)) await readAgain();
     const exam = keeper.examOf(PerioExamNum);
-    return { ok: false, error: saved.error, clash: isAltered && exam ? clashes(before, mine, exam) : [] };
+    if (!isAltered || !exam) return { ok: false, error: saved.error, clash: [] };
+    const theirs = describedOf(exam);
+    return { ok: false, error: saved.error, clash: clashes(began, mine, theirs), theirs };
   };
 
   const deleteExam = async (): Promise<Done> => {

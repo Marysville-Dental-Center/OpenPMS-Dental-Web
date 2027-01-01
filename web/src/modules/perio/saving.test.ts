@@ -309,10 +309,13 @@ test("a colleague's numbers show while nothing of one's own waits, and the curso
   expect(keeper.now.trouble).toBeNull();
 });
 
+/** With what the form of an exam begins that has neither a provider nor a note. */
+const asNew = { ExamDate: "2026-12-31", ProvNum: null, Note: "" };
+
 test("an answer from before one's own note, of the same second, changes nothing", async () => {
   const { keeper, exams } = open([exam(1, "2026-12-31")]);
   const old = [...exams];
-  await keeper.describe(1, { Note: "Made-up note" });
+  await keeper.describe(1, { Note: "Made-up note" }, asNew);
   const time = keeper.now.exam?.DateTMeasureEdit ?? null;
   keeper.take(old.map((one) => ({ ...one, DateTMeasureEdit: time })));
   expect(keeper.now.exam?.Note).toBe("Made-up note");
@@ -321,7 +324,7 @@ test("an answer from before one's own note, of the same second, changes nothing"
 test("the exam's other saves wait for the numbers, so none of them looks like somebody else's", async () => {
   const { keeper, type, sent, exams } = open([exam(1, "2026-12-31")]);
   type(3);
-  const note = keeper.describe(1, { Note: "Made-up note" });
+  const note = keeper.describe(1, { Note: "Made-up note" }, asNew);
   type(2);
   const skip = keeper.skip([1]);
   expect([(await note)?.ok, (await skip)?.ok]).toEqual([true, true]);
@@ -339,7 +342,7 @@ test("a note that is saved after one has gone to another exam goes to its own", 
   const { opening } = keeper.now;
   await keeper.show(1);
   expect(keeper.now.opening).toBe(opening + 1);
-  await keeper.describe(2, { Note: "Made-up note" });
+  await keeper.describe(2, { Note: "Made-up note" }, asNew);
   expect(exams.map((one) => one.Note)).toEqual(["", "Made-up note"]);
   expect(keeper.now.exam).toMatchObject({ PerioExamNum: 1, Note: "" });
 });
@@ -374,4 +377,28 @@ test("an exam one may not edit takes no numbers, and the choices go along to the
   keeper.do((now) => ({ ...now, options: { ...now.options, triplets: true } }));
   await keeper.show(1);
   expect(keeper.now.entering?.options.triplets).toBe(true);
+});
+
+test("a note and teeth that a colleague has changed are not written over, though theirs was read meanwhile", async () => {
+  const { keeper, sent, exams } = open([exam(1, "2026-12-31")]);
+  const theirs = exams.map((one) => ({ ...one, Note: "Theirs", SkippedTeeth: [5], ETag: '"1.9"' }));
+  keeper.take(theirs);
+  expect(keeper.now.exam?.Note).toBe("Theirs");
+  expect(await keeper.describe(1, { Note: "Mine" }, asNew)).toMatchObject({ ok: false, error: { status: 412 } });
+  expect(sent).toHaveLength(0);
+  // What they changed beside mine stands in no one's way.
+  const date = await keeper.describe(1, { ExamDate: "2026-12-30" }, asNew);
+  expect(date?.ok === false && (date.error as { status?: number }).status).not.toBe(undefined);
+});
+
+test("teeth: the list is sent whole, so not when it was made of another one", async () => {
+  const { keeper, type, sent, exams } = open([exam(1, "2026-12-31")]);
+  type(3);
+  const skip = keeper.skip([1]);
+  keeper.take(
+    exams.map((one) => ({ ...one, SkippedTeeth: [5], ETag: '"1.9"', DateTMeasureEdit: "2030-01-01T00:00:00Z" })),
+  );
+  await settle();
+  expect(await skip).toMatchObject({ ok: false, error: { status: 412 } });
+  expect(whats(sent)).toEqual(["readings"]);
 });
