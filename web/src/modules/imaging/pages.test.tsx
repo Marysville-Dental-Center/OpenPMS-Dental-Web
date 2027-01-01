@@ -1656,6 +1656,15 @@ test("Delete takes the chosen slot's image and leaves the slot", async () => {
   expect(words).toContain("Slot 6 stays");
   await holds(6, "empty");
   expect(saves.at(-1)?.what).toBe("DELETE /documents/912706");
+
+  // Once more, where nothing is left: that isn't the whole mount.
+  fireEvent.keyDown(slot(6), { key: "Delete" });
+  await screen.findByText(/^This slot is empty, so nothing was deleted\./);
+  expect(screen.queryByRole("dialog", { name: /entire mount/ })).toBeNull();
+  press("More for this mount");
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Delete/ }));
+  await screen.findByRole("heading", { name: /^Delete the entire mount/ });
+  expect(saves).toHaveLength(1);
 });
 
 test("without the right the entries stay and say what is needed, and the details are to read", async () => {

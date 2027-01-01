@@ -61,7 +61,7 @@ while the image is where it was put and nobody has changed it since; otherwise t
 
 **Print, Export, Copy** in the menu of an image that is in a slot take it as the slot shows it, and of an unmounted one as it shows by itself ([Imaging](images.md#what-it-checks-asks-and-saves)).
 
-**Delete** of an image in a slot asks and leaves the slot empty.
+**Delete** of an image in a slot asks and leaves the slot empty. With an empty slot chosen the key `Delete` deletes nothing and says so; for the whole mount, Delete stands in the mount's menu.
 
 **Above it all:** **Undo**, **Info**, and in the mount's menu Redo, Info, Print, Export, Copy, Split into Single Images, Move to Patient... and Delete ([Imaging](images.md#what-it-checks-asks-and-saves)). Each change is saved at once by itself. `Ctrl+Z` and `Ctrl+Y` go through the moves, Adjust and turns, as long
 as the mount is open. An image that comes back into its slot gets its crop and teeth again. Save as Single Image, Split and Delete ask before, as nothing takes them back; what was done before

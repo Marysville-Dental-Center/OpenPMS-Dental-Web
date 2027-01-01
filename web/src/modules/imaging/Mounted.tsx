@@ -370,7 +370,15 @@ function OpenMount({
 
   // Of the chosen image, as in the Windows app. Without one they are those of the whole mount (ItemHead).
   const ofChosen = choice && image && !isIdle ? entriesOf(choice) : [];
-  useKeys(useEntryKeys(ofChosen));
+  // Who has chosen a slot means the image in it, and not all the others.
+  const isOnNothing = choice !== undefined && !image && !isIdle && mount.Documents.length > 0;
+  const nothingToDelete: MenuEntry = {
+    text: "Delete",
+    keys: "Del",
+    why: `${choice?.document ? "This isn't this patient's image" : "This slot is empty"}, so nothing was deleted. For the whole mount press Delete in the menu above it.`,
+    onSelect: () => {},
+  };
+  useKeys(useEntryKeys(isOnNothing ? [nothingToDelete] : ofChosen));
   useCopyKey(ofChosen);
   const { canUndo, canRedo } = changes;
   return (
