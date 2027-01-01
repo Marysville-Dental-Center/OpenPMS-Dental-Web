@@ -3,7 +3,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { expectNoAxeFaults } from "../../ui/testing";
-import { clinicFault, type Draft, draftOf, inTurn, patientsOf, requestOf } from "./clinics/clinic";
+import { clinicFault, type Draft, draftOf, inTurn, patientsOf, requestOf, zoneName } from "./clinics/clinic";
 import { madeClinics } from "./made-up/clinics.mjs";
 import { openAt } from "./testing";
 
@@ -41,6 +41,17 @@ test("only what was changed is sent, and a new clinic says its names", () => {
   expect(requestOf({ ...none, Abbr: "NEW", Description: "A new one" }, none, undefined)).toEqual({
     Clinic: { Abbr: "NEW", Description: "A new one", HasProcOnRx: false },
   });
+});
+
+test("a clinic without a time zone gets the practice's with its next save, as in the window", () => {
+  const first = draftOf(undefined, { ...start, zone: zoneName("America/Denver") ?? "" });
+  expect(first.TimeZone).toBe("Mountain Standard Time");
+  expect(requestOf({ ...first, City: "Town" }, first, 2, "")).toEqual({
+    ClinicNum: 2,
+    Clinic: { City: "Town", TimeZone: "Mountain Standard Time" },
+  });
+  expect(requestOf({ ...first, City: "Town" }, first, 2)).toEqual({ ClinicNum: 2, Clinic: { City: "Town" } });
+  expect(zoneName("Europe/Paris")).toBeUndefined();
 });
 
 test("the order, and who is counted", () => {

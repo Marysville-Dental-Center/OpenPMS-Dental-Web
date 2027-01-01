@@ -2,6 +2,7 @@
 // One clinic (FormClinicEdit.cs): its addresses, who bills, and what it has instead of the practice's own settings.
 
 import type { Schemas } from "../../../api/types";
+import { useApi } from "../../../app/data";
 import { defsOf, isPrefOn, type Lists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSave } from "../../../app/saving";
@@ -9,7 +10,7 @@ import { PickField, PickManyField } from "../../../ui/PickField";
 import { faultText } from "../asking";
 import { places } from "../practice/page";
 import { type FieldOf, RecordPanel } from "../RecordPanel";
-import { type Clinic, clinicFault, type Draft, draftOf, requestOf, timeZones } from "./clinic";
+import { type Clinic, clinicFault, type Draft, draftOf, requestOf, timeZones, zoneName } from "./clinic";
 
 type Practice = Lists<"Clinics" | "Prefs" | "Defs" | "Providers" | "ProviderClinicLinks" | "EmailAddresses">;
 
@@ -51,7 +52,12 @@ export function ClinicPanel({
   const { save, isSaving } = useSave("saveClinic");
   const tell = useTell();
   const hasRxProc = isPrefOn(lists.Prefs, "RxHasProc");
-  const first = draftOf(whole, { isMedical: isPrefOn(lists.Prefs, "PracticeIsMedicalOnly"), hasRxProc });
+  const zone = zoneName(useApi("getCapabilities", {}).data?.data.TimeZone);
+  const first = draftOf(whole, {
+    isMedical: isPrefOn(lists.Prefs, "PracticeIsMedicalOnly"),
+    hasRxProc,
+    ...(zone && { zone }),
+  });
   const ClinicNum = whole?.Clinic.ClinicNum;
   const uses = lists.ProviderClinicLinks;
   /** Who works here: those without a clinic of their own work in all. One who is there already stays. */
@@ -67,7 +73,10 @@ export function ClinicPanel({
       .filter(({ IsHidden, DefNum }) => !IsHidden || now.includes(DefNum))
       .map(({ DefNum, ItemName, IsHidden }) => ({ value: DefNum, text: IsHidden ? `${ItemName} (hidden)` : ItemName }));
   const done = async (draft: Draft): Promise<string | null> => {
-    const saved = await save({ Body: requestOf(draft, first, ClinicNum) }, ClinicNum ? { etag } : {});
+    const saved = await save(
+      { Body: requestOf(draft, first, ClinicNum, whole?.Clinic.TimeZone ?? "") },
+      ClinicNum ? { etag } : {},
+    );
     if (!saved.ok) return faultText(saved.error);
     onSaved();
     tell({ kind: "done", text: `${draft.Abbr.trim()} is saved.` });

@@ -34,7 +34,7 @@ function Inboxes() {
   const choicesFor = (now: number | null) =>
     [...offered, ...all.filter((one) => one.TaskListNum === now && !offered.includes(one))].map((one) => ({
       value: one.TaskListNum,
-      text: one.Descript,
+      text: one.Descript || `List ${one.TaskListNum}`,
     }));
   const change = async (UserNum: number, TaskListInBoxOld: number | null, TaskListInBox: number | null) => {
     if (TaskListInBox === TaskListInBoxOld) return;

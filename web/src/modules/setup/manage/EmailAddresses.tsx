@@ -180,18 +180,23 @@ export function Addresses() {
   );
 }
 
-function AddressPanel({
+/** Also the panel "email-address", where somebody has an address of their own. */
+export function AddressPanel({
   row,
   lists,
   readOnly,
   mayHaveUser,
+  forUser = null,
   userName,
   onClose,
 }: {
   row: Address | undefined;
-  lists: Given;
+  lists: Pick<Given, "EmailAddresses" | "Userods">;
   readOnly: boolean;
+  /** Whether one may choose whose it is. */
   mayHaveUser: boolean;
+  /** Whose a new one is. */
+  forUser?: number | null;
   userName: (user: number | null) => string;
   onClose: () => void;
 }) {
@@ -201,7 +206,7 @@ function AddressPanel({
   const again = useListsAgain();
   const ask = useAsk();
   const tell = useTell();
-  const first = draftOf(row);
+  const first = { ...draftOf(row), ...(!row && { UserNum: forUser }) };
   const key = row?.EmailAddressNum ?? 0;
   const store = async (draft: AddressDraft): Promise<string | null | undefined> => {
     const body = stored(draft);
@@ -354,7 +359,7 @@ function AddressPanel({
         ];
       }}
     >
-      {row && !readOnly && <State row={row} isShared={!mayHaveUser} />}
+      {row && !readOnly && <State row={row} isShared={!mayHaveUser && !row.UserNum} />}
       {row && !readOnly && <Certificates EmailAddressNum={key} />}
     </RecordPanel>
   );

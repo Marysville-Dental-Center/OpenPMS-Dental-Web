@@ -54,7 +54,11 @@ export interface Draft extends Texts, YesNo {
   MedLabAccountNum: string;
 }
 
-export function draftOf(whole: Whole | undefined, start: { isMedical: boolean; hasRxProc: boolean }): Draft {
+/** `zone`: the practice's. As in the window, a clinic without one shows it, and gets it with the next save. */
+export function draftOf(
+  whole: Whole | undefined,
+  start: { isMedical: boolean; hasRxProc: boolean; zone?: string },
+): Draft {
   const clinic: Schemas["Clinic"] = whole?.Clinic ?? {
     IsMedicalOnly: start.isMedical,
     HasProcOnRx: start.hasRxProc,
@@ -63,6 +67,7 @@ export function draftOf(whole: Whole | undefined, start: { isMedical: boolean; h
   return {
     ...(Object.fromEntries(texts.map((name) => [name, clinic[name] ?? ""])) as Texts),
     ...(Object.fromEntries(yesNo.map((name) => [name, clinic[name] ?? false])) as YesNo),
+    TimeZone: clinic.TimeZone || (start.zone ?? ""),
     DefaultPlaceService: clinic.DefaultPlaceService ?? "Office",
     DefaultProv: clinic.DefaultProv ?? null,
     EmailAddressNum: clinic.EmailAddressNum ?? null,
@@ -123,10 +128,10 @@ const different = (now: Record<string, unknown>, before: Record<string, unknown>
     Object.entries(now).filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(before[name])),
   );
 
-/** Only what was changed; of a new one also its names. */
-export function requestOf(draft: Draft, first: Draft, ClinicNum: number | undefined): Request {
+/** Only what was changed; of a new one also its names. `zone`: the one that is stored. */
+export function requestOf(draft: Draft, first: Draft, ClinicNum: number | undefined, zone = first.TimeZone): Request {
   const [now, before] = [wholeOf(draft), wholeOf(first)];
-  const changed = different(now.Clinic, before.Clinic);
+  const changed = different(now.Clinic, { ...before.Clinic, TimeZone: zone });
   // What a new one begins with is said, since the server would take the practice's.
   const own = ClinicNum
     ? changed
@@ -155,6 +160,27 @@ export const patientsOf = (items: readonly Count[], clinic: number, isEach = fal
   items
     .filter(({ By, Num, PatStatus }) => By === "Clinic" && Num === clinic && (isEach || !notCounted.has(PatStatus)))
     .reduce((sum, one) => sum + one.Count, 0);
+
+const zones: Readonly<Record<string, string>> = {
+  "America/New_York": "Eastern Standard Time",
+  "America/Detroit": "Eastern Standard Time",
+  "America/Indiana/Indianapolis": "US Eastern Standard Time",
+  "America/Chicago": "Central Standard Time",
+  "America/Denver": "Mountain Standard Time",
+  "America/Boise": "Mountain Standard Time",
+  "America/Phoenix": "US Mountain Standard Time",
+  "America/Los_Angeles": "Pacific Standard Time",
+  "America/Anchorage": "Alaskan Standard Time",
+  "Pacific/Honolulu": "Hawaiian Standard Time",
+  "America/Halifax": "Atlantic Standard Time",
+  "America/St_Johns": "Newfoundland Standard Time",
+  "America/Toronto": "Eastern Standard Time",
+  "America/Winnipeg": "Central Standard Time",
+  "America/Edmonton": "Mountain Standard Time",
+  "America/Vancouver": "Pacific Standard Time",
+};
+/** What Windows calls the practice's zone; nothing for one that isn't in the list. */
+export const zoneName = (zone: string | undefined): string | undefined => (zone ? zones[zone] : undefined);
 
 /** The names that Windows gives the time zones, since other programs read them. */
 export const timeZones: readonly { value: string; text: string }[] = [
