@@ -6,7 +6,7 @@ Read from the Windows app at 6db79b093. Files: **CP** = `OpenPmsDental/User Cont
 with `AutoSave` and `VoiceCharting`; `FormPerioEdit`, `FormPerioGraphical`, `FormPerioSetup`; the rules in `PerioMeasures`, `PerioExams`, `PerioAutoSave`, `PerioSaves`.
 
 **Status.** Built: the chart with everything around it, in `web/src/modules/perio`. Not yet, and marked "In the Windows app" under "…": the drawing of the graphical chart
-(the shared tooth chart can't draw it yet), Print and Save to Images (the paper of a perio exam), Voice Charting.
+(the shared tooth chart can't draw it yet), Save to Images, Voice Charting.
 
 | File | What |
 |---|---|
@@ -14,7 +14,7 @@ with `AutoSave` and `VoiceCharting`; `FormPerioEdit`, `FormPerioGraphical`, `For
 | `advance.ts` | Which place comes next; the arrow keys |
 | `chart.ts` | The numbers and marks of an exam, from the API's readings and back; auto CAL, auto Att Ging |
 | `entering.ts`, `keys.ts` | What each key does; dragging, selected teeth, Undo |
-| `red.ts`, `exams.ts`, `paper.ts` | Red numbers, Count Teeth, indexes, comparing; earlier exams; printed words |
+| `red.ts`, `exams.ts` | Red numbers, Count Teeth, indexes, comparing; earlier exams |
 | `saving.ts` | Keeps one exam while it is typed: when it is saved, and what becomes of a save that fails |
 | `opening.ts` | The patient's chart is opened first |
 | `usePerio.ts`, `actions.ts` | All requests; what can be done, and why not |
@@ -120,7 +120,11 @@ ones without the implants.
 | A limit | `savePreferences`, with the value that was seen | `Idempotency-Key` |
 | Sequence, previous exams | `setUserOdPrefs`: `PerioAutoAdvanceFacialsFirst`, `PerioCurrentExamOnly`, `PerioShowCurrentProbingOnly`; the same rows as the Windows app's | `Idempotency-Key` |
 | Save to Images | `uploadDocumentFile`, `createDocument`, both with `Origin` `PerioChart` | `Idempotency-Key`; one `FileKey` for a picture |
+| Print | What was typed is saved first; then the web server's paper of the exam, with the chart's two switches ([web-server.md](../web-server.md#papers)) | |
 | It was printed | `logPrinting`: `PerioChart`, `GraphicalPerioChart` | |
+
+Each save answers with the chart as it is after it, so nothing is read because of one's own saves; what a colleague changed meanwhile is read when the save is over. A new exam whose answer
+was lost is sent again as it was, with the same key.
 
 The page opens the patient's chart first, as the Chart module does (`getChartModule`), once for each time that somebody enters it with a patient, and not again for who comes from
 the Chart. When that is refused it shows why and reads nothing else. Then everything is read with `getPerioChart`.

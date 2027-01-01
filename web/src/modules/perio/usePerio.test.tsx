@@ -6,9 +6,6 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { newMemory, takeChange, takePosition } from "../../app/data";
 import { actionNames, arrange, type Situation } from "./actions";
-import { chartOf } from "./chart";
-import { reading } from "./invented";
-import { indexLines, patientLine, redLines } from "./paper";
 import { asked, begin, known, problem, saves, serve } from "./testServer";
 import { useLimits, usePerio } from "./usePerio";
 
@@ -185,7 +182,7 @@ test("a note: only what changed is sent; what somebody else changed meanwhile is
   expect(result.current.now.exam).toMatchObject({ ProvNum: 8, Note: "Made-up note" });
 });
 
-test("skipping teeth, deleting, one's own choices, the picture and the line about printing", async () => {
+test("skipping teeth, deleting, one's own choices, and the picture", async () => {
   const { result } = await open();
   const now = () => result.current;
   await act(async () => void (await now().skipTeeth([1, 16])));
@@ -197,8 +194,6 @@ test("skipping teeth, deleting, one's own choices, the picture and the line abou
   expect(now().previous).toEqual({ exams: true, probing: false });
   await act(async () => void (await now().saveToImages(new Blob(["x"]))));
   expect(saves().at(-1)?.body).toMatchObject({ DocCategory: 131, ImgType: "Photo", Origin: "PerioChart" });
-  await act(async () => void (await now().logPrinted(false)));
-  expect(saves().at(-1)?.body).toEqual({ Kind: "PerioChart", PerioExamNum: 2, Action: "Printed" });
   await act(async () => void (await now().deleteExam()));
   expect(saves().at(-1)).toMatchObject({ method: "DELETE", address: "/api/v1/perioexams/2" });
   expect(now().now.exam?.PerioExamNum).toBe(1);
@@ -273,17 +268,4 @@ test("the old program's refusals, each in its words", () => {
   expect(whyNot("Copy", { rights: lacking("PerioEditCopy") })).toBe("PerioEditCopy");
   expect(whyNot("Delete", { rights: lacking("PerioEdit") })).toBe("PerioEdit");
   expect(whyNot("Numbers in red", { rights: lacking("Setup") })).toBe("Setup");
-});
-
-test("the words on paper", () => {
-  const chart = chartOf([reading("Probing", 3, 5), reading("GingMargin", 3, 2), reading("BleedSupPlaqCalc", 3, 1, 1)]);
-  expect(patientLine("Ines Demo", "1979-03-14")).toBe("Ines Demo (DOB: 03/14/1979)");
-  expect(patientLine("Ines Demo", null)).toBe("Ines Demo");
-  expect(indexLines(chart, [])[2]?.text).toBe("Bleeding Index: 1 %");
-  const limits = { Probing: 4, MGJ: 0, GingMargin: 2, CAL: 5, Furcation: 1, Mobility: 1, AttGing: null };
-  const lines = redLines(chart, { limits, numbering: "universal", usesRecession: true });
-  expect(lines).toHaveLength(6);
-  expect(lines[0]).toBe("Teeth with Probing greater than or equal to 4 mm: 3");
-  expect(lines[2]).toBe("Teeth with Recession greater than or equal to 2 mm: 3");
-  expect(lines[4]).toBe("Teeth with Furcations greater than or equal to class 1: none");
 });

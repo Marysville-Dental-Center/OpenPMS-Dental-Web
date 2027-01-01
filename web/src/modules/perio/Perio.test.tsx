@@ -6,7 +6,7 @@ import { setSession } from "../../api/client";
 import { Frame } from "../../app/Frame";
 import { expectNoAxeFaults } from "../../ui/testing";
 import { exam, reading } from "./invented";
-import { begin, known, problem, saves, serve } from "./testServer";
+import { asked, begin, known, problem, saves, serve } from "./testServer";
 
 class Stream extends EventTarget {
   close() {}
@@ -188,4 +188,24 @@ test("a patient without an exam: Add begins one, and one types into it", async (
   await waitFor(() => expect(document.activeElement).toBe(grid));
   key("3");
   await waitFor(() => expect(saves().at(-1)?.address).toBe("/api/v1/perioexams/99/Measures"));
+});
+
+test("Print: what was typed is saved first, then the paper with the chart's two switches, and a line when it is printed", async () => {
+  await open();
+  key("3");
+  await choose(/^Print/);
+  const paper = within(await screen.findByRole("complementary", { name: "Perio exam" }));
+  const frame = await paper.findByTitle("Perio exam on paper");
+  // The test's browser shows no frame.
+  const shown = { focus: () => {}, print: () => {} } as unknown as Window;
+  vi.spyOn(frame as HTMLIFrameElement, "contentWindow", "get").mockReturnValue(shown);
+  const names = asked.map(({ method, address }) => `${method} ${address}`);
+  const at = names.findIndex((name) => name.startsWith("GET /app/papers/PerioExams/2"));
+  expect(names[at]).toMatch(/Previous=true/);
+  expect(names[at]).toMatch(/PreviousProbing=true/);
+  expect(names.indexOf("PUT /api/v1/perioexams/2/Measures")).toBeLessThan(at);
+  const trail = (Action: string) => ({ Kind: "PerioChart", PerioExamNum: 2, Action });
+  await waitFor(() => expect(saves().at(-1)?.body).toEqual(trail("Previewed")));
+  await act(async () => void fireEvent.click(paper.getByRole("button", { name: "Print" })));
+  await waitFor(() => expect(saves().at(-1)?.body).toEqual(trail("Printed")));
 });

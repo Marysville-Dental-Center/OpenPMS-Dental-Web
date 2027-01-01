@@ -6,6 +6,7 @@ import type { PageProps } from "../../app/built";
 import { useDensity } from "../../app/density";
 import { useTell } from "../../app/notice";
 import { useSidePanel, useUnsaved } from "../../app/panel";
+import { useOpenPaper } from "../../app/paper";
 import { troubleOf } from "../../app/problems";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
@@ -39,6 +40,7 @@ const built: ReadonlySet<ActionName> = new Set([
   "SkipTeeth",
   "Undo",
   "Count Teeth",
+  "Print",
   "Numbers in red",
   "Setup",
 ]);
@@ -140,6 +142,7 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
   const ask = useAsk();
   const tell = useTell();
   const { open } = useSidePanel();
+  const openPaper = useOpenPaper();
   const isTouch = useDensity() === "touch";
   const chart = useRef<HTMLTableElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -186,6 +189,17 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
     });
   };
   const openRed = () => void open(<RedPanel keeper={keeper} />, { name: "perio red" });
+  /** The paper shows what is stored: so what was typed is saved first. */
+  const print = async () => {
+    if (!(await keeper.save())) return;
+    const PerioExamNum = keeper.now.exam && numberOf(keeper.now.exam);
+    if (!PerioExamNum) return;
+    openPaper({
+      paper: { PerioExam: PerioExamNum, Previous: previous.exams, PreviousProbing: previous.probing },
+      title: "Perio exam",
+      log: [{ Kind: "PerioChart", PerioExamNum }],
+    });
+  };
   const run: Partial<Record<ActionName, () => void>> = {
     Add: () => void perio.add("New").then(say),
     Copy: () =>
@@ -211,6 +225,7 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
     SkipTeeth: () => entering && void perio.skipTeeth(skipsAsked(entering)).then(say),
     Undo: () => act({ do: "undo" }),
     "Count Teeth": openRed,
+    Print: () => void print(),
     "Numbers in red": openRed,
     Setup: () => router.history.push("/setup/chart/perio"),
   };

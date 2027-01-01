@@ -105,6 +105,8 @@ function answer(one: Asked): Response | Promise<Response> {
   if (address.startsWith("/api/v1/chartmodules/912")) return json({ PatNum: 912, Covers: { PatNums: [912] } });
   if (address.endsWith("/PerioChart"))
     return json(chart(), 200, { ETag: '"chart"', "Openpms-As-Of": `s.${known.eventNum}` });
+  if (address.startsWith("/app/papers/PerioExams/"))
+    return new Response("%PDF-1.4 made up", { headers: { "Content-Type": "application/pdf" } });
   if (address.startsWith("/api/v1/perioexams")) return save(one);
   if (address === "/api/v1/documents/Files") return json({ PatNum: 912, FileName: "perio.png", Sha256: "00" });
   return method === "GET" ? problem(404, "not_found") : new Response(null, { status: 204 });

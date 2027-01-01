@@ -11,7 +11,7 @@ import { isInDoubt, type Saved, type Screen, useSave } from "../../app/saving";
 import { useToday } from "../../ui/dates";
 import type { Sequence } from "./advance";
 import { usualOptions, withOptions } from "./entering";
-import { changesOf, clashes, type Described, type Exam, numberOf, type Previous } from "./exams";
+import { changesOf, clashes, type Described, type Exam, type Previous } from "./exams";
 import { pictureForm, pictureRecord, toothChartCategory } from "./filing";
 import { type Act, acted } from "./keys";
 import type { Kind } from "./places";
@@ -70,7 +70,6 @@ export function usePerio(PatNum: number) {
   const { save: saveOwn } = useSave("setUserOdPrefs");
   const { save: upload } = useSave("uploadDocumentFile");
   const { save: record } = useSave("createDocument");
-  const { save: log } = useSave("logPrinting");
 
   const latest = useRef({ rights, refetch: chart.refetch });
   latest.current = { rights, refetch: chart.refetch };
@@ -177,14 +176,6 @@ export function usePerio(PatNum: number) {
     return doneOf(await record({ Body: pictureRecord(stored.data, category) }));
   };
 
-  /** Once the paper is on its way. The graphical chart has a line of its own. */
-  const logPrinted = async (isGraphical: boolean): Promise<Done> => {
-    const PerioExamNum = now.exam && numberOf(now.exam);
-    if (!PerioExamNum) return done;
-    const what = isGraphical ? { Kind: "GraphicalPerioChart", PatNum } : { Kind: "PerioChart", PerioExamNum };
-    return doneOf(await log({ Body: { ...what, Action: "Printed" } as Operations["logPrinting"]["Body"] }));
-  };
-
   return {
     isReady,
     error: opening.error ?? chart.error ?? listError,
@@ -210,7 +201,6 @@ export function usePerio(PatNum: number) {
     chooseSequence,
     choosePrevious,
     saveToImages,
-    logPrinted,
   };
 }
 export type Perio = ReturnType<typeof usePerio>;
