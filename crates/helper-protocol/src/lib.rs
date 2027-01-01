@@ -5,6 +5,7 @@
 //! broken or out of its bounds. A field that isn't known is passed over, so that a later version may add one that an older side can do without. One
 //! that it can't do without needs a new version of the protocol.
 
+pub mod address;
 mod key;
 mod message;
 mod order;

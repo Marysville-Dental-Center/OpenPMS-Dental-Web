@@ -6,7 +6,10 @@ mod listen;
 // Not in the program that is given out until the page and the helper can use it.
 #[cfg(test)]
 mod helper_hub;
+#[cfg(test)]
 mod helper_pairing;
+#[cfg(test)]
+mod helper_routes;
 mod live;
 mod log;
 mod operations;

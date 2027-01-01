@@ -648,6 +648,11 @@ impl Hub {
         held.image.files.iter().find(|file| file.role == role && is_right).map(|file| (file.bytes, file.sha256))
     }
 
+    /// Whether an upload with this ticket may still come.
+    pub fn asks(&self, key: ImageKey, ticket: &str) -> bool {
+        self.images.get(&key).is_some_and(|held| matches!(&held.is, Filing::Asked { ticket: right, .. } if right == ticket))
+    }
+
     /// The upload has come to its end. `is_whole`: as long as was announced, and with its SHA-256.
     pub fn uploaded(&mut self, key: ImageKey, role: Role, ticket: &str, is_whole: bool, now: Now) -> Vec<Do> {
         if self.awaited(key, role, ticket).is_none() {

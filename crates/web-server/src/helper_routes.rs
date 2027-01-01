@@ -1,0 +1,289 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! The network around the [`Hub`]: the helpers' connections, their uploads, the clock, and the file with the pairings. It decides nothing.
+
+use crate::helper_hub::{Do, Hub, Limits, Now, ToPage};
+use crate::helper_pairing::Book;
+use axum::{
+    Router,
+    body::Body,
+    extract::{
+        Path, State, WebSocketUpgrade,
+        ws::{Message, WebSocket},
+    },
+    http::{HeaderMap, StatusCode, header},
+    response::Response,
+    routing::{get, put},
+};
+use futures_util::StreamExt;
+use helper_protocol::{FromServer, Image, ImageKey, MAX_MESSAGE, NotFiled, Note, Role, address};
+use ring::digest::{Context, SHA256};
+use std::{
+    collections::HashMap,
+    fs::{self, File},
+    future::Future,
+    io::{self, Write},
+    path::{Path as FilePath, PathBuf},
+    pin::Pin,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
+use tokio::{
+    sync::mpsc::{self, Receiver, Sender, error::TrySendError},
+    time::{MissedTickBehavior, interval, timeout},
+};
+
+/// A message that can't be sent for so long: nobody takes the bytes any more.
+const SENDING: Duration = Duration::from_secs(10);
+/// An upload of which nothing more comes for so long is given up.
+const PIECE: Duration = Duration::from_secs(20);
+/// So many messages wait for one helper. More means that it doesn't take them.
+const WAITING: usize = 256;
+
+pub type Files = Vec<(Role, Vec<u8>)>;
+type Answer<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// What the meeting point needs of the rest of the web server.
+pub trait Around: Send + Sync + 'static {
+    /// Makes the file and gives it to the API, in the name of this session. The number comes from the API's answer and from nowhere else.
+    fn file(&self, image: Image, files: Files, session: String) -> Answer<'_, Result<u64, NotFiled>>;
+    /// Writes the note into the audit trail. `false`: it isn't in it, or nobody knows.
+    fn log(&self, note: Note, session: String) -> Answer<'_, bool>;
+    fn tell(&self, session: &str, what: ToPage);
+    /// A line for the log.
+    fn line(&self, text: &str);
+}
+
+enum Out {
+    Say(FromServer),
+    Close,
+}
+
+struct Inside {
+    hub: Hub,
+    /// To each connection.
+    out: HashMap<u64, Sender<Out>>,
+    /// Files of images that haven't come whole yet, with their ticket.
+    files: HashMap<ImageKey, (String, Files)>,
+}
+
+/// The meeting point, with a network.
+pub struct Meeting<A> {
+    inside: Mutex<Inside>,
+    around: A,
+    /// The SHA-256 of this server's certificate, which each helper signs for.
+    certificate: [u8; 32],
+    book: PathBuf,
+    began: Instant,
+}
+
+/// Reads the pairings. No file: there are none yet. One that can't be read is an error, as writing the next one would end all pairings.
+fn read_book(path: &FilePath) -> io::Result<Book> {
+    match fs::read(path) {
+        Ok(text) => serde_json::from_slice(&text).map_err(io::Error::other),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Book::default()),
+        Err(error) => Err(error),
+    }
+}
+
+/// Whole or not at all, also when the power goes.
+fn write_book(path: &FilePath, book: &Book) -> io::Result<()> {
+    let beside = path.with_extension("new");
+    let mut file = File::create(&beside)?;
+    file.write_all(&serde_json::to_vec_pretty(book)?)?;
+    file.sync_all()?;
+    fs::rename(&beside, path)?;
+    path.parent().filter(|dir| !dir.as_os_str().is_empty()).map_or(Ok(()), |dir| File::open(dir)?.sync_all())
+}
+
+fn random() -> [u8; 32] {
+    let mut bytes = [0; 32];
+    getrandom::fill(&mut bytes).expect("the system gives random numbers");
+    bytes
+}
+
+impl<A: Around> Meeting<A> {
+    /// Has to be called inside tokio, as the clock begins to run.
+    pub fn new(around: A, certificate: [u8; 32], book: PathBuf, limits: Limits) -> io::Result<Arc<Self>> {
+        let hub = Hub::new(read_book(&book)?, limits, random);
+        let inside = Mutex::new(Inside { hub, out: HashMap::new(), files: HashMap::new() });
+        let meeting = Arc::new(Self { inside, around, certificate, book, began: Instant::now() });
+        let weak = Arc::downgrade(&meeting);
+        tokio::spawn(async move {
+            let mut clock = interval(Duration::from_secs(1));
+            clock.set_missed_tick_behavior(MissedTickBehavior::Delay);
+            loop {
+                clock.tick().await;
+                let Some(meeting) = weak.upgrade() else { return };
+                meeting.with(|hub, now| ((), hub.tick(now)));
+            }
+        });
+        Ok(meeting)
+    }
+
+    pub fn routes(self: &Arc<Self>) -> Router {
+        Router::new()
+            .route(address::CONNECTION, get(connect::<A>))
+            .route("/helper/images/{image}/{role}", put(upload::<A>))
+            .with_state(Arc::clone(self))
+    }
+
+    fn inside(&self) -> MutexGuard<'_, Inside> {
+        // Each step of the hub is whole in itself, so a panic elsewhere leaves nothing half done.
+        self.inside.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn now(&self) -> Now {
+        let since = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+        Now { at: self.began.elapsed(), ms: i64::try_from(since.as_millis()).unwrap_or(i64::MAX) }
+    }
+
+    /// Asks or tells the hub something and does what it says.
+    pub fn with<T>(self: &Arc<Self>, ask: impl FnOnce(&mut Hub, Now) -> (T, Vec<Do>)) -> T {
+        let mut inside = self.inside();
+        let (answer, todo) = ask(&mut inside.hub, self.now());
+        self.act(&mut inside, todo);
+        answer
+    }
+
+    /// Nothing in here waits for the network, so it is done before anybody else asks the hub: no message overtakes another.
+    fn act(self: &Arc<Self>, inside: &mut Inside, todo: Vec<Do>) {
+        let mut todo = std::collections::VecDeque::from(todo);
+        while let Some(one) = todo.pop_front() {
+            match one {
+                Do::Say(connection, message) => {
+                    let Some(out) = inside.out.get(&connection) else { continue };
+                    if let Err(TrySendError::Full(_)) = out.try_send(Out::Say(message)) {
+                        self.around.line("a helper doesn't take its messages");
+                        inside.out.remove(&connection);
+                        todo.extend(inside.hub.closed(connection));
+                    }
+                }
+                Do::Close(connection) => {
+                    if let Some(out) = inside.out.remove(&connection) {
+                        // If there is no room for it, the connection ends because nobody can send to it any more.
+                        let _ = out.try_send(Out::Close);
+                    }
+                }
+                Do::Tell(session, what) => self.around.tell(&session, what),
+                Do::Keep => {
+                    if write_book(&self.book, &inside.hub.book).is_err() {
+                        self.around.line("the file with the pairings can't be written: after a restart the helpers must be paired again");
+                    }
+                }
+                Do::File(image, session) => {
+                    let files = inside.files.remove(&image.image).map(|(_, files)| files).unwrap_or_default();
+                    let meeting = Arc::clone(self);
+                    tokio::spawn(async move {
+                        let key = image.image;
+                        // In a task of its own: should it panic, the image isn't left in the state "the API is asked" for ever.
+                        let asked = Arc::clone(&meeting);
+                        let answer = tokio::spawn(async move { asked.around.file(*image, files, session).await }).await;
+                        meeting.with(|hub, now| ((), hub.filed(key, answer.unwrap_or(Err(NotFiled::Later)), now)));
+                    });
+                }
+                Do::Log(note, session) => {
+                    let meeting = Arc::clone(self);
+                    tokio::spawn(async move {
+                        let (key, asked) = (note.note, Arc::clone(&meeting));
+                        let answer = tokio::spawn(async move { asked.around.log(note, session).await }).await;
+                        meeting.with(|hub, now| ((), hub.noted(key, answer.unwrap_or(false), now)));
+                    });
+                }
+                Do::Line(text) => self.around.line(text),
+            }
+        }
+        let Inside { hub, files, .. } = inside;
+        files.retain(|key, (ticket, _)| hub.asks(*key, ticket));
+    }
+
+    fn connected(self: &Arc<Self>) -> (u64, Receiver<Out>) {
+        let (out, messages) = mpsc::channel(WAITING);
+        let mut inside = self.inside();
+        let (connection, todo) = inside.hub.connected(self.certificate, self.now());
+        inside.out.insert(connection, out);
+        self.act(&mut inside, todo);
+        (connection, messages)
+    }
+
+    /// The whole file has come, or not.
+    fn uploaded(self: &Arc<Self>, image: ImageKey, role: Role, ticket: &str, bytes: Option<Vec<u8>>) -> bool {
+        let mut inside = self.inside();
+        // Asked again: meanwhile the ticket may have become void, or the same file may have come twice at the same time.
+        if inside.hub.awaited(image, role, ticket).is_none() {
+            return false;
+        }
+        let is_whole = bytes.is_some();
+        if let Some(bytes) = bytes {
+            let (of, files) = inside.files.entry(image).or_default();
+            if of != ticket {
+                (*of, *files) = (ticket.to_owned(), vec![]);
+            }
+            files.push((role, bytes));
+        }
+        let todo = inside.hub.uploaded(image, role, ticket, is_whole, self.now());
+        self.act(&mut inside, todo);
+        is_whole
+    }
+}
+
+async fn connect<A: Around>(State(meeting): State<Arc<Meeting<A>>>, upgrade: WebSocketUpgrade) -> Response {
+    upgrade.max_message_size(MAX_MESSAGE).max_frame_size(MAX_MESSAGE).on_upgrade(|socket| serve(meeting, socket))
+}
+
+async fn serve<A: Around>(meeting: Arc<Meeting<A>>, mut socket: WebSocket) {
+    let (connection, mut out) = meeting.connected();
+    loop {
+        tokio::select! {
+            out = out.recv() => {
+                let Some(Out::Say(message)) = out else { break };
+                if !matches!(timeout(SENDING, socket.send(Message::text(message.write()))).await, Ok(Ok(()))) {
+                    break;
+                }
+            }
+            heard = socket.recv() => match heard {
+                Some(Ok(Message::Text(text))) => meeting.with(|hub, now| ((), hub.heard(connection, &text, now))),
+                Some(Ok(Message::Ping(_) | Message::Pong(_))) => {}
+                Some(Ok(_) | Err(_)) | None => break,
+            },
+        }
+    }
+    let mut inside = meeting.inside();
+    inside.out.remove(&connection);
+    let todo = inside.hub.closed(connection);
+    meeting.act(&mut inside, todo);
+}
+
+/// Who has no right ticket learns nothing, not even whether there is such an image. And nothing of what they send is read.
+async fn upload<A: Around>(
+    State(meeting): State<Arc<Meeting<A>>>,
+    Path((image, role)): Path<(String, String)>,
+    headers: HeaderMap,
+    body: Body,
+) -> StatusCode {
+    let text = |name: &str| headers.get(name).and_then(|value| value.to_str().ok()).unwrap_or_default();
+    let ticket = text(address::TICKET);
+    let (Ok(image), Ok(role)) = (image.parse(), role.parse()) else { return StatusCode::NOT_FOUND };
+    let Some((length, sha256)) = meeting.inside().hub.awaited(image, role, ticket) else { return StatusCode::NOT_FOUND };
+    let bytes = if text(header::CONTENT_LENGTH.as_str()) == length.to_string() { read(body, length, &sha256).await } else { None };
+    if meeting.uploaded(image, role, ticket, bytes) { StatusCode::NO_CONTENT } else { StatusCode::UNPROCESSABLE_ENTITY }
+}
+
+/// Reads exactly what was announced, or nothing.
+async fn read(body: Body, length: u64, sha256: &[u8; 32]) -> Option<Vec<u8>> {
+    // The length was checked when the image was announced (helper_protocol), so this can't be larger than an image may be. Still it is taken only as it
+    // comes.
+    let length = usize::try_from(length).ok()?;
+    let (mut bytes, mut hash, mut pieces) = (vec![], Context::new(&SHA256), body.into_data_stream());
+    while let Some(piece) = timeout(PIECE, pieces.next()).await.ok()? {
+        let piece = piece.ok()?;
+        if bytes.len() + piece.len() > length {
+            return None;
+        }
+        hash.update(&piece);
+        bytes.extend_from_slice(&piece);
+    }
+    (bytes.len() == length && hash.finish().as_ref() == sha256).then_some(bytes)
+}
+
+#[cfg(test)]
+mod tests;
