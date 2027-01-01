@@ -2,7 +2,6 @@
 // All lab cases by the day of the visit (docs/pages/lab-cases.md). What came from the laboratory is marked here in one click.
 import { useRouter } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { ask } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useAddress } from "../../app/address";
@@ -11,6 +10,7 @@ import { useApi } from "../../app/data";
 import { wordsFor } from "../../app/form";
 import { prefOf, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
+import { daysOnPaper, PrintList } from "../../app/PrintList";
 import { useOpenPanel } from "../../app/panels";
 import { usePatient } from "../../app/patient";
 import { troubleOf } from "../../app/problems";
@@ -23,7 +23,7 @@ import { PageHead } from "../../ui/Card";
 import { DateField } from "../../ui/DateField";
 import { useToday } from "../../ui/dates";
 import type { Column } from "../../ui/grid/arrange";
-import { Grid } from "../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../ui/grid/Grid";
 import { Mark, Status } from "../../ui/Mark";
 import { MenuButton, type MenuEntry } from "../../ui/Menu";
 import { PickField } from "../../ui/PickField";
@@ -45,7 +45,6 @@ import {
   wayToVisit,
 } from "./cases";
 import styles from "./LabCase.module.css";
-import { Paper } from "./Paper";
 import { allowed, during, productsBody, useIsSaving } from "./useCase";
 
 const viewIn: Record<string, View> = { all: "All", none: "Without a visit" };
@@ -232,12 +231,12 @@ export function LabCases() {
     ];
   }, [dueOf, today, inPractice]);
 
-  /** The step that comes next. It is no part of the paper. */
+  /** The step that comes next: a button, and so without words for the paper. */
   const next: Column<Shown> = {
     id: "next",
     head: "Next step",
     width: 100,
-    text: (row) => nextStep(row)?.name ?? "",
+    text: () => "",
     show: (row) => {
       const step = nextStep(row);
       if (!step) return null;
@@ -258,14 +257,15 @@ export function LabCases() {
   const first = isUpright ? of("visit", "patient", "status") : columns.slice(0, 6);
   const shown = [...first, next, ...columns.filter((one) => !first.includes(one))];
 
-  const { save: log } = useSave("logPrinting");
-  const [isPrinting, setPrinting] = useState(false);
-  const print = () => {
-    flushSync(() => setPrinting(true));
-    globalThis.print();
-    setPrinting(false);
-    void log({ Body: { Kind: "LabCases", Action: "Printed" } });
-  };
+  const grid = useRef<GridHandle>(null);
+  const isCut = (answer.data?.data.Count ?? 0) > all.length;
+  const onPaper = [
+    daysOnPaper(from, to),
+    view === "All" ? "" : view,
+    laboratories.find((one) => one.value === laboratory)?.text ?? "",
+    clinics.find((one) => one.ClinicNum === clinic)?.Abbr ?? "",
+    isCut ? `The first ${all.length} only.` : "",
+  ].filter(Boolean);
   const trouble = answer.error ? troubleOf(answer.error) : null;
   const retry = () => void answer.refetch();
 
@@ -275,9 +275,14 @@ export function LabCases() {
         title="Lab Cases"
         actions={
           <>
-            <Button icon="print" {...(rows.length === 0 && { why: "Nothing to print." })} onPress={print}>
-              Print
-            </Button>
+            <PrintList
+              grid={grid}
+              log={{ Kind: "LabCases" }}
+              title="Lab Cases"
+              about={onPaper}
+              isAcross
+              isRead={answer.data !== undefined && !answer.isPlaceholderData}
+            />
             <MenuButton
               icon="more"
               iconOnly
@@ -334,12 +339,11 @@ export function LabCases() {
           {`${trouble.title}. What you see may have changed since.`}
         </Bar>
       )}
-      {(answer.data?.data.Count ?? 0) > all.length && (
-        <Bar kind="warning">{`These are the first ${all.length}. Choose fewer days to see the others.`}</Bar>
-      )}
+      {isCut && <Bar kind="warning">{`These are the first ${all.length}. Choose fewer days to see the others.`}</Bar>}
       {answer.data ? (
         <div className={styles.grid} aria-busy={answer.isPlaceholderData}>
           <Grid
+            handle={grid}
             label="Lab cases"
             rows={rows}
             columns={shown}
@@ -356,7 +360,6 @@ export function LabCases() {
       ) : (
         <Loading>Reading the lab cases</Loading>
       )}
-      {isPrinting && <Paper title="Lab Cases" columns={columns} rows={rows} rowKey={keyOf} />}
     </div>
   );
 }

@@ -79,16 +79,19 @@ test("a step that somebody else has marked already isn't written over", async ()
   expect(of("POST /labcases/Save")).toHaveLength(0);
 });
 
-test("Print puts the list alone on paper, and the audit trail has a line", async () => {
-  const printed = vi.fn(() => expect(document.querySelectorAll("[data-paper] tbody tr")).toHaveLength(4));
+test("Print puts the list on paper as it stands, without the buttons, once the audit trail has a line", async () => {
+  const printed = vi.fn();
   vi.stubGlobal("print", printed);
   const { of } = open("/lab-cases");
   await screen.findByRole("grid", { name: "Lab cases" });
   await press("Print");
-  expect(printed).toHaveBeenCalled();
-  await waitFor(() =>
-    expect(sent(of("POST /audit/trail/Printing")[0])).toEqual({ Kind: "LabCases", Action: "Printed" }),
-  );
+  await waitFor(() => expect(printed).toHaveBeenCalledTimes(1));
+  expect(sent(of("POST /audit/trail/Printing")[0])).toEqual({ Kind: "LabCases", Action: "Previewed" });
+  expect(document.querySelectorAll("[data-paper] tbody tr")).toHaveLength(4);
+  const heads = [...document.querySelectorAll("[data-paper] th")].map((one) => one.textContent);
+  expect(heads).toContain("Patient");
+  expect(heads).not.toContain("Next step");
+  act(() => void window.dispatchEvent(new Event("afterprint")));
   expect(document.querySelector("[data-paper]")).toBeNull();
 });
 

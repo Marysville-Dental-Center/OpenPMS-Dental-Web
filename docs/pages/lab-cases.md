@@ -12,7 +12,7 @@ dictating the instructions, and *From Procedures* at the teeth of a product.
 |---|---|
 | `cases.ts`, `laboratory.ts` | A case in words, its views; a laboratory and its services |
 | `useCase.ts`, `form.ts`, `useActs.tsx` | What is read, typed and sent; what becomes of a save; slip and Delete |
-| `LabCases.tsx`, `Paper.tsx` | The list, and the list on paper |
+| `LabCases.tsx` | The list |
 | `CaseBody.tsx`, `LabCasePage.tsx`, `LabCasePanel.tsx` | One case, on its page and beside others; Select Lab Case |
 | `Laboratories.tsx` | The laboratories |
 
@@ -24,7 +24,7 @@ dictating the instructions, and *From Procedures* at the teeth of a product.
 | Columns | Visit, its status, procedures, patient, status of the case, laboratory and its phone, instructions | `FormLabCases:84–99` |
 | How far it is | The last of sent, received, quality checked | `listLabCasesShown` |
 | Open, go to the visit | Double click; the menu. Not when the visit has no date | `FormLabCases:143–168`, `FormLabCases:184–215` |
-| Print | The list as shown; nothing when it is empty | `FormLabCases:245–250` |
+| Print | The list as it stands, with its columns and its days; nothing when it is empty | `FormLabCases:245–250` |
 
 ## One case
 
