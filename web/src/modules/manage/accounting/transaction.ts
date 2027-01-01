@@ -65,7 +65,9 @@ const entryDraft = (one: Entry): EntryDraft => ({
   isReconciled: Boolean(one.ReconcileNum),
 });
 
-export const draftOf = ({ Transaction, Entries }: Whole): Draft => ({
+/** What is stored, as it was read or as a save answers it. */
+export type Stored = Pick<Schemas["TransactionWhole"], "Transaction" | "Entries">;
+export const draftOf = ({ Transaction, Entries }: Stored): Draft => ({
   date: Entries[0]?.DateDisplayed ?? null,
   needsReview: Entries.some((one) => one.NeedsReview),
   entries: Entries.map(entryDraft),

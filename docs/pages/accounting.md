@@ -32,6 +32,13 @@ A card number that somebody types into a memo, a payee or a note is masked by th
 `getTransactionInvoice`, `getNextCheckNumber`, `getDepositList`, `listReconcilesShown`, `getReconcileEdit`, `saveReconcile`, `deleteReconcile`, `setAccountingLockDate`,
 `getAccountingSetup`, `saveAccountingSetup`, `savePreferences`.
 
+## Print Check
+
+For a transaction out of an asset account (`FormTransactionEdit:737`, `CheckSheets`). It needs exactly one entry that takes money out of the account, a payee and a check number: what lacks is said before
+anything is saved. Then the transaction is saved as it stands, and the check is printed of what is stored, on the practice's layout for checks; with several one is chosen, without one it is the one that
+every practice has. Every field stands exactly where the layout has it, as the paper is printed already. **Print** can be pressed again when it didn't come out: the number stays the same. Who may not
+change the transaction prints it as it was saved.
+
 ## QuickBooks Online Setup
 
 Under `…`, with `AccountingEdit`; switching it on or off needs `Setup`, the secret `ManageHighSecurityProgProperties` (`FormQuickBooksOnlineSetup`). [Program Links](program-links.md) leads here.
@@ -50,7 +57,6 @@ The history of an account with its days, and a reconcile with the practice, its 
 
 | What | Why |
 |---|---|
-| Print Check | Its paper isn't made yet. The button says so |
 | Setup of QuickBooks | QuickBooks Desktop runs on a computer, so it needs the helper |
 | A try of QuickBooks Online with a real account at Intuit | It was built against made-up answers. The Windows app catches the address of the sign-in by itself, over a port of its computer; a browser can't, so it is copied |
 | More than 1,000 rows of a history at once | The newest are shown, and how many lie before them. Other days show those |

@@ -88,7 +88,7 @@ test("without the permission, or where stock isn't tracked any more, one reads t
   permissions = [];
   const { unmount } = start();
   await screen.findByText(/^A123/);
-  screen.getByText(/You need the permission "ProcCompleteEditMisc"/);
+  screen.getByText(/You need the permission "Miscellaneous edit on Completed Procedure"/);
   expect(screen.queryByRole("button", { name: "OK" })).toBeNull();
   await expectNoAxeFaults();
   unmount();

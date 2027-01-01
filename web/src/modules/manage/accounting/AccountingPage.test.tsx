@@ -292,3 +292,28 @@ test("without the permission the page names it", async () => {
   openAt("/accounting", { has: [] });
   await screen.findByText(/"Accounting"/);
 });
+
+test("Print Check saves first, and the paper is of what was stored; what a check needs is asked before", async () => {
+  const { of, asked } = openAt("/accounting?account=1", { has });
+  await rowOf("Sample bite", history);
+  press(body(), "Add Entry");
+  const entry = await panel("Add Entry");
+  type(entry, /Amount/, "-95.50");
+  await pick(entry, /Other Account/, /Dental Supplies/);
+  press(entry, "Print Check");
+  await entry.findByText("A Payee is required to print a check.");
+  type(entry, "Payee", "Placeholder Lab");
+  press(entry, "Print Check");
+  await entry.findByText("A Check Number is required to print a check.");
+  expect(of("POST /transactions/Save")).toHaveLength(0);
+  type(entry, "Check Number", "2073");
+  press(entry, "Print Check");
+  const paper = await panel("Check");
+  await paper.findByTitle("Check on paper");
+  expect(of("POST /transactions/Save")).toHaveLength(1);
+  const [drawn] = asked.filter(({ name }) => name.startsWith("GET /app/papers/Checks/"));
+  expect(drawn?.query.AccountNum).toBe("1");
+  await waitFor(() =>
+    expect(of("POST /audit/trail/Printing").at(-1)?.body).toMatchObject({ Kind: "Check", Action: "Previewed" }),
+  );
+});

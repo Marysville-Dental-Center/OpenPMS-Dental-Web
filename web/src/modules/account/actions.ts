@@ -57,9 +57,9 @@ const programId = ({ ToolButItemNum, program }: ReturnType<typeof programsOf>[nu
 /** What opens from here as well: those with a web address, for this patient. */
 export const programRuns = (lists: Lists, PatNum: number): Doing =>
   Object.fromEntries(
-    programsOf(lists).map((one) => {
+    programsOf(lists).flatMap((one) => {
       const address = webAddress(one.program, PatNum);
-      return [programId(one), address ? () => void window.open(address, "_blank", "noopener,noreferrer") : undefined];
+      return address ? [[programId(one), () => void window.open(address, "_blank", "noopener,noreferrer")]] : [];
     }),
   );
 

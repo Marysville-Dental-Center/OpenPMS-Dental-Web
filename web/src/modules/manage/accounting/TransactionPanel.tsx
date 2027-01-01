@@ -7,12 +7,13 @@ import { useApi } from "../../../app/data";
 import { useForm } from "../../../app/form";
 import { isPrefOn, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { useOpenPaper } from "../../../app/paper";
 import { troubleOf } from "../../../app/problems";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
-import { useAsk } from "../../../ui/Dialog";
+import { useAsk, useChoose } from "../../../ui/Dialog";
 import { shortDate, useToday } from "../../../ui/dates";
 import { CheckField, Fields as FieldGrid, NoteField, TextField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
@@ -23,8 +24,8 @@ import { Failed, Loading } from "../../../ui/States";
 import { ifRead } from "../../../ui/wrong";
 import { useWhen } from "../alerts/useAlerts";
 import { FileView } from "../FileView";
-import { printLater } from "../later";
 import styles from "./Accounting.module.css";
+import { checkEntry, checkFault } from "./check";
 import { creditHead, debitHead } from "./ledger";
 import {
   areShared,
@@ -39,6 +40,7 @@ import {
   mostInvoice,
   newDraft,
   newEntry,
+  type Stored,
   simpleOf,
   spread,
   sums,
@@ -127,6 +129,8 @@ function Edit({
   const blocked = whole ? mayChange("AccountingEdit", first.date) : {};
   const isFixed = Boolean(blocked.needs || blocked.why);
 
+  /** As it was saved last: its numbers are needed for the paper, also of one that is new. */
+  const saved = useRef<Stored | null>(whole);
   const form = useForm<Draft>({
     stored: { fields: first, etag: whole?.WholeETag },
     isNew: whole === null,
@@ -139,14 +143,17 @@ function Edit({
         entries: entriesFault(mine.entries, isSimpleShown),
       };
     },
-    send: (mine, _, etag) =>
-      saveIt(
+    send: async (mine, _, etag) => {
+      const answer = await saveIt(
         { Body: bodyOf(mine, first, { TransactionNum, origin }) },
         {
           etag,
           ...(TransactionNum && { screens: [{ name: "getTransactionEdit", inputs: { Path: { TransactionNum } } }] }),
         },
-      ),
+      );
+      if (answer.ok) saved.current = answer.data;
+      return answer;
+    },
     readAgain: async () => {
       const found = await readAgain();
       return found && { fields: draftOf(found), etag: found.WholeETag };
@@ -188,6 +195,51 @@ function Edit({
     tell({ kind: "done", text: "The transaction is deleted." });
     onClose();
   };
+  const openPaper = useOpenPaper();
+  const choose = useChoose();
+  const { lists: layouts } = useLists("SheetDefs");
+  const me = useApi("getAuthMe", {}).data?.data;
+  const [isPrinting, setPrinting] = useState(false);
+  /** What stands here is looked at and saved first, and the check is printed of what is stored then (FormTransactionEdit:737). */
+  const printCheck = async () => {
+    const entries = isFixed && whole ? draftOf(whole).entries : mine.entries;
+    const fault = checkFault(entries, origin);
+    if (fault) return form.say(fault);
+    const own = (layouts?.SheetDefs ?? []).filter(({ SheetType }) => SheetType === "Check");
+    let SheetDefNum = own[0]?.SheetDefNum;
+    if (own.length > 1) {
+      const choices = own.map((one) => ({ value: String(one.SheetDefNum), label: one.Description }));
+      const text = "The practice has several layouts for checks.";
+      const chosen = await choose({ title: "On which check?", text, choices });
+      if (chosen === null) return;
+      SheetDefNum = Number(chosen);
+    }
+    setPrinting(true);
+    const isDone = isFixed || (await form.save());
+    await onDone();
+    setPrinting(false);
+    const now = saved.current;
+    const one = now && checkEntry(draftOf(now).entries, origin);
+    if (!isDone || !now?.Transaction.TransactionNum || !one?.JournalEntryNum || origin === null) return;
+    // A new one would be made twice from here.
+    if (!isFixed) onClose();
+    const ClinicNum = me?.Clinics.DefaultClinicNum;
+    openPaper({
+      paper: {
+        Check: now.Transaction.TransactionNum,
+        AccountNum: origin,
+        ...(SheetDefNum && { SheetDefNum }),
+        ...(ClinicNum && { ClinicNum }),
+      },
+      title: "Check",
+      log: [{ Kind: "Check", JournalEntryNum: one.JournalEntryNum }],
+      asks: {
+        question: "Did the check print correctly? If not, press Print again: the check number stays the same.",
+        yes: "Yes",
+        onYes: async () => null,
+      },
+    });
+  };
   const entered = whole && [when(whole.Transaction.DateTimeEntry), whole.UserName && `by ${whole.UserName}`];
   const edited = whole?.Transaction.SecDateTEdit && [
     when(whole.Transaction.SecDateTEdit),
@@ -219,7 +271,7 @@ function Edit({
       buttons={
         <>
           {type === "Asset" && (
-            <Button icon="print" why={printLater}>
+            <Button icon="print" busy={isPrinting} onPress={() => void printCheck()}>
               Print Check
             </Button>
           )}

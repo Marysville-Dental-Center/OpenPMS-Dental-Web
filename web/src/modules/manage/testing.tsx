@@ -189,6 +189,9 @@ export function openAt(address: string, given: Partial<Office> = {}) {
       headers: new Headers(headers),
     };
     asked.push(one);
+    // What the web server draws.
+    if (one.name.startsWith("GET /app/papers/"))
+      return new Response("%PDF-1.7 made up", { headers: { "Content-Type": "application/pdf" } });
     try {
       const first = await office.instead(one);
       const answer = first === undefined ? answerTo(one) : first;

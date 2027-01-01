@@ -130,9 +130,11 @@ test("a portal payment by X-Web is voided as any card, one by PayConnect only th
   const mine = within(all).getByText("64.00").closest('[role="row"]') as HTMLElement;
   fireEvent.contextMenu(within(mine).getByText("Demo, Ines"));
   fireEvent.click(await screen.findByRole("menuitem", { name: "Void" }));
-  const card = await panel("Void");
-  fireEvent.click(await within(card).findByRole("button", { name: "Void $64.00" }));
-  await within(card).findByText(/Refused in this test/);
+  // The panel is another one once its lists are there.
+  const go = () => screen.findByRole("button", { name: "Void $64.00" });
+  await waitFor(async () => expect((await go()).getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(await go());
+  await screen.findByText(/Refused in this test/);
   expect(of("POST /cardtransactions/Start")[0]?.body).toMatchObject({
     ...{ Kind: "Void", Source: "XWeb", PatNum: 912, Amount: 64 },
     ...{ OriginalPayNum: 7501, OriginalTransactionID: "X-6", CanRun: true },
