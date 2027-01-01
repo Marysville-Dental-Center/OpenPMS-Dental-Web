@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The file that an X-ray becomes: from the samples, as the source gave them, to a DICOM file.
+//! The file that an X-ray becomes: from the samples, as the source gave them, to a DICOM file, or to a PNG
+//! if they have 8 bits.
 //!
 //! The same input gives the same bytes, so that sending a file again is the same document: each time comes from the caller, and the names inside are
 //! made from the keys of the image, its series and its mount. No name and no birth date is in the file.
 //!
-//! Follows `RadiographSavePlanner` of the Windows app, with its DICOM writer.
+//! Follows `RadiographSavePlanner` of the Windows app, with its DICOM writer. An image of 8 bits is stored as it came; only if 0 is white in it
+//! and the turning is confirmed, each value is taken from 255.
 
 mod dicom;
 mod place;
+mod png;
 mod set;
 mod turn;
 mod uid;
@@ -171,6 +174,8 @@ pub struct Written {
 pub enum Format {
     /// Of more than 8 bits.
     Dicom,
+    /// Of 8 bits, gray or in color.
+    Png,
 }
 
 impl Format {
@@ -178,6 +183,7 @@ impl Format {
     pub fn mime(self) -> &'static str {
         match self {
             Self::Dicom => "application/dicom",
+            Self::Png => "image/png",
         }
     }
 
@@ -185,6 +191,7 @@ impl Format {
     pub fn extension(self) -> &'static str {
         match self {
             Self::Dicom => ".dcm",
+            Self::Png => ".png",
         }
     }
 }
@@ -212,6 +219,8 @@ pub enum NotWritten {
     NoPointSize,
     /// A time that no clock shows.
     WrongTime,
+    /// The library didn't make the PNG.
+    Failed,
 }
 
 impl fmt::Display for NotWritten {
@@ -227,16 +236,17 @@ impl fmt::Display for NotWritten {
             Self::Place(why) => why,
             Self::NoPointSize => "the image has no resolution",
             Self::WrongTime => "a date or time that can't be",
+            Self::Failed => "the PNG couldn't be made",
         })
     }
 }
 
 impl std::error::Error for NotWritten {}
 
-/// Makes the file: DICOM of gray with more than 8 bits.
+/// Makes the file: DICOM of gray with more than 8 bits, and PNG of 8 bits, gray or in color.
 pub fn write(capture: &Capture) -> Result<Written, NotWritten> {
     let s = capture.samples;
-    if !matches!((s.bits_per_sample, s.bits_per_point), (9..=16, 16)) {
+    if !matches!((s.bits_per_sample, s.bits_per_point), (9..=16, 16) | (8, 8 | 24)) {
         return Err(NotWritten::WrongDepth);
     }
     if s.height != Some(s.rows) || !s.gaps.is_empty() {
@@ -250,11 +260,12 @@ pub fn write(capture: &Capture) -> Result<Written, NotWritten> {
         return Err(NotWritten::WrongLength);
     }
     match (capture.turning, s.black) {
-        (Turning::Unconfirmed, _) => return Err(NotWritten::TurningNotConfirmed),
+        // The setting is about images with more than 8 bits. One of 8 in which 0 is black goes its way: until a test image has passed, all are taken so.
+        (Turning::Unconfirmed, black) if s.bits_per_sample > 8 || black == Black::Highest => return Err(NotWritten::TurningNotConfirmed),
         (Turning::Off, Black::Highest) => return Err(NotWritten::ZeroIsWhite),
         _ => {}
     }
-    dicom::write(capture)
+    if s.bits_per_sample == 8 { png::write(capture) } else { dicom::write(capture) }
 }
 
 impl Local {

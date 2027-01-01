@@ -16,8 +16,8 @@ pub struct Place {
 /// A mount, as its row in the database says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Mount {
-    /// Its key, 16 bytes that the API gives: the same for every image of the mount, in every program. It names the study. Nothing can be read from it,
-    /// so it is never made from a number of the practice.
+    /// Its key, 16 bytes that the API gives: the same for every image of the mount, in every program. It names the study. Nothing about the practice
+    /// can be read from it, so it is never made from a number in the database alone.
     pub key: [u8; 16],
     /// Its date and time.
     pub created: Local,

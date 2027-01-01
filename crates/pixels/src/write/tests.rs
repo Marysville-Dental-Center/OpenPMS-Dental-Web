@@ -410,6 +410,68 @@ fn what_is_not_a_whole_original_is_refused() {
     assert_eq!(with(|g| g.source.acquired = Some((at(1, 0, 0, 0, 0), i16::MIN))), Err(WrongTime));
 }
 
+/// Two rows of two points, of 8 bits.
+fn small(change: impl FnOnce(&mut Given), bytes: &[u8]) -> Result<Written, NotWritten> {
+    let mut g = given();
+    g.samples = Samples { width: 2, rows: 2, height: Some(2), bits_per_sample: 8, bits_per_point: 8, ..g.samples };
+    (g.place, g.source) = (None, Source::default());
+    change(&mut g);
+    g.write_bytes(bytes)
+}
+
+/// The values, the kind of color and the points in a meter of a PNG.
+fn decoded(w: &Written) -> (Vec<u8>, ::png::ColorType, Option<[u32; 2]>) {
+    assert_eq!((w.format, w.format.mime(), w.format.extension()), (Format::Png, "image/png", ".png"));
+    assert_eq!((w.window_min, w.window_max), (0, 0), "no window");
+    let mut reader = ::png::Decoder::new(std::io::Cursor::new(&w.bytes)).read_info().unwrap();
+    let mut out = vec![0; reader.output_buffer_size().unwrap()];
+    reader.next_frame(&mut out).unwrap();
+    let info = reader.info();
+    assert_eq!((info.bit_depth, info.gama_chunk, info.srgb.is_some()), (::png::BitDepth::Eight, None, false));
+    (out, info.color_type, info.pixel_dims.map(|d| [d.xppu, d.yppu]))
+}
+
+#[test]
+fn eight_bits_become_a_png_without_loss() {
+    use ::png::ColorType::{Grayscale, Rgb};
+    let gray = small(|_| {}, &[0, 1, 128, 255]).unwrap();
+    assert_eq!(decoded(&gray), (vec![0, 1, 128, 255], Grayscale, Some([50_000, 50_000])));
+    for per_meter in [None, Some([0, 5]), Some([u32::MAX, 5])] {
+        assert_eq!(decoded(&small(|g| g.samples.per_meter = per_meter, &[0; 4]).unwrap()).2, None);
+    }
+    let color: Vec<u8> = (0..12).collect();
+    assert_eq!(decoded(&small(|g| g.samples.bits_per_point = 24, &color).unwrap()), (color.clone(), Rgb, Some([50_000, 50_000])));
+
+    // Turned round only if 0 is white.
+    let of = |black, turning, bytes: &[u8]| small(|g| (g.samples.black, g.turning) = (black, turning), bytes);
+    let turned = of(Black::Highest, Turning::Confirmed, &[0, 1, 128, 255]).unwrap();
+    assert_eq!((decoded(&turned).0, turned.is_turned), (vec![255, 254, 127, 0], true));
+    let kept = of(Black::Lowest, Turning::Confirmed, &[0, 1, 128, 255]).unwrap();
+    assert_eq!((decoded(&kept).0, kept.is_turned), (vec![0, 1, 128, 255], false));
+    // Before the test image has passed every image is taken with 8 bits, and none of them may be held up by it.
+    assert_eq!(of(Black::Lowest, Turning::Unconfirmed, &[0, 1, 128, 255]).unwrap(), kept);
+    assert_eq!(of(Black::Highest, Turning::Off, &[0; 4]), Err(NotWritten::ZeroIsWhite));
+    assert_eq!(of(Black::Highest, Turning::Unconfirmed, &[0; 4]), Err(NotWritten::TurningNotConfirmed));
+    let color = |g: &mut Given| (g.samples.bits_per_point, g.samples.black, g.turning) = (24, Black::Highest, Turning::Confirmed);
+    assert_eq!(small(color, &[0; 12]), Err(NotWritten::ZeroIsWhite));
+    assert_eq!(small(|g| g.samples.height = Some(3), &[0; 4]), Err(NotWritten::Incomplete));
+    assert_eq!(small(|_| {}, &[0; 5]), Err(NotWritten::WrongLength));
+}
+
+#[test]
+fn a_png_that_was_written_is_read_again() {
+    let mut random = Random::new(4);
+    for _ in 0..300 {
+        let (width, rows) = (random.below(60) + 1, random.below(60) + 1);
+        let values: Vec<u8> = (0..width * rows).map(|_| random.next() as u8).collect();
+        let change = |g: &mut Given| (g.samples.width, g.samples.rows, g.samples.height) = (width, rows, Some(rows));
+        let w = small(change, &values).unwrap();
+        assert_eq!(small(change, &values).as_ref(), Ok(&w), "the same gives the same");
+        let image = crate::read(&w.bytes).unwrap();
+        assert_eq!((image.width, image.height, image.values), (width, rows, crate::Values::Eight(values)));
+    }
+}
+
 /// Made-up images of every size, depth and order of bytes: what is in the file is what came, or its exact opposite.
 #[test]
 fn made_up_images_are_in_their_files() {
