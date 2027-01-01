@@ -203,7 +203,7 @@ describe("the visits", () => {
     await field("Upper Wire, 12/31/2026");
     press("Add Row");
     const form = await screen.findByRole("form", { name: "Add Row" });
-    type(within(form).getByRole("textbox", { name: "Date" }), "12/15/2026");
+    type(within(form).getByRole("textbox", { name: /: day$/ }), "12/15/2026");
     fireEvent.change(within(form).getByRole("combobox", { name: "Provider" }), { target: { value: "1" } });
     fireEvent.submit(form);
     type(await field("Note, 12/15/2026"), "Came in between");
@@ -212,6 +212,18 @@ describe("the visits", () => {
     expect(savesOf("/orthocharts/Save")[0]?.Rows).toEqual([
       expect.objectContaining({ DateTimeService: "2026-12-15T00:00:00", ProvNum: 7 }),
     ]);
+  });
+
+  test("Auto Note opens beside the page, asks nothing about what is typed, and goes in where one was", async () => {
+    await open();
+    const note = await field("Note, 12/31/2026");
+    type(note, "Made up");
+    act(() => note.focus());
+    press("More for the ortho chart");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Auto Note" }));
+    expect(await screen.findByRole("heading", { name: "Compose Auto Note" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect((note as HTMLTextAreaElement).value).toBe("Made up");
   });
 
   test("how long the treatment lasts, and the practice's own fields", async () => {

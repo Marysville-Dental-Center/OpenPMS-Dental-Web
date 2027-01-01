@@ -11,6 +11,7 @@ import { type Fact, type Summary, summaryOf } from "./info";
 import { Later } from "./Later";
 import { type Live, useNow } from "./live";
 import { useRoom } from "./useRoom";
+import { WholeText } from "./WholeText";
 
 const EditNote = () => (
   <Later icon="edit" iconOnly>
@@ -50,18 +51,16 @@ export function Side({ note, facts, live }: { note: string; facts: readonly Fact
   const summary = useMemo(() => summaryOf(facts ?? []), [facts]);
   const openInfo = useOpenInfo(live);
   const isAny = summary.alerts.length > 0;
-  /** The note in four lines, or in one. */
-  const ofNote = useRoom(1, note);
   /** 1: without what only counts. 2: the alerts as a number. */
   const { step, box } = useRoom(isAny ? 2 : 0, JSON.stringify(summary));
   return (
     <div className={styles.side}>
       <Card title="Treatment Note" actions={<EditNote />}>
-        <div ref={ofNote.box} className={styles.noteBox}>
-          <p className={ofNote.step === 0 ? styles.noteShort : styles.noteLine}>
-            {note || <span className={styles.quiet}>None</span>}
-          </p>
-        </div>
+        {note ? (
+          <WholeText text={note} title="Treatment Note" button="Read the treatment note" onOpen={openInfo} />
+        ) : (
+          <p className={styles.quiet}>None</p>
+        )}
       </Card>
       {facts && (
         <Card title="Patient Info" actions={<Button onPress={openInfo}>Show all</Button>}>

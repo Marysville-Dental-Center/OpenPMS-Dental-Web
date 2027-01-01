@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The ortho chart of a patient (docs/pages/ortho-chart.md): the hardware on the teeth, and the visits in the practice's own tabs and fields.
 import { useRouter } from "@tanstack/react-router";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import type { Schemas } from "../../api/types";
 import { AutoNotePanel } from "../../app/AutoNote";
 import { useAddress } from "../../app/address";
@@ -10,6 +10,7 @@ import type { PageProps } from "../../app/built";
 import { useApi } from "../../app/data";
 import { later } from "../../app/later";
 import { useOpening } from "../../app/opening";
+import { useSidePanel } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { useSession } from "../../app/session";
@@ -94,9 +95,6 @@ function OfPatient({ PatNum }: { PatNum: number }) {
 }
 
 const hardware = 0;
-/** What stands in the column beside the visits in place of the cards. */
-type Beside = { kind: "autoNote"; place: Place } | { kind: "audit" } | null;
-
 function Whole({ window, lists }: { window: Window; lists: Lists }) {
   const { PatNum, Patient } = window;
   const today = useToday();
@@ -114,12 +112,14 @@ function Whole({ window, lists }: { window: Window; lists: Lists }) {
   const mayEdit = !isGone && editRights.some((one) => rights.may(one));
   const visits = useVisits(window, lists, { today, mayEdit });
   const { lock, changes } = visits;
+  const { open, close } = useSidePanel();
+  const now = useRef(visits.visits);
+  now.current = visits.visits;
   const isMine = lock.hold === "mine" && !visits.isSaving;
   const canSign = hasSignature(lists);
 
   const [range, setRange] = useState<Range>({ from: null, to: null });
   const [form, setForm] = useState<"add" | "range" | null>(null);
-  const [beside, setBeside] = useState<Beside>(null);
   const [activeKey, setActive] = useState<number | null>(null);
   const [place, setPlace] = useState<Place | null>(null);
 
@@ -197,17 +197,27 @@ function Whole({ window, lists }: { window: Window; lists: Lists }) {
       : noteAt.kind === "pick"
         ? "Cannot add auto notes to a field with a pick list."
         : undefined;
-  const insert = (words: string) => {
-    const at = beside?.kind === "autoNote" ? beside.place : null;
-    const visit = visits.visits.find(({ key }) => key === at?.key);
-    if (at && visit && words)
-      visits.change(visit, (before) =>
-        typed(visit, before, {
-          [at.column.name]: insertAt(textIn(visit, before, at.column.name), words, at.caret),
-        }),
-      );
-    setBeside(null);
-  };
+  /** Beside the page: what is typed in the table stays as it is meanwhile. */
+  const composeNote = ({ key, column, caret }: Place) =>
+    void open(
+      <AutoNotePanel
+        onClose={close}
+        onInsert={(words) => {
+          const visit = now.current.find((one) => one.key === key);
+          if (visit && words)
+            visits.change(visit, (before) =>
+              typed(visit, before, { [column.name]: insertAt(textIn(visit, before, column.name), words, caret) }),
+            );
+          close();
+        }}
+      />,
+      { name: "auto note", keepsPage: true },
+    );
+  const showAudit = () =>
+    void open(<AuditTrail PatNum={PatNum} days={shown.map(dayOf)} onClose={close} />, {
+      name: "ortho audit",
+      keepsPage: true,
+    });
 
   const count = `${shown.length} ${shown.length === 1 ? "visit" : "visits"}`;
   const actions = tab && (
@@ -223,12 +233,12 @@ function Whole({ window, lists }: { window: Window; lists: Lists }) {
         entries={[
           {
             text: "Auto Note",
-            onSelect: () => place && setBeside({ kind: "autoNote", place }),
+            onSelect: () => place && composeNote(place),
             why: whyNoNote,
           },
           { text: "Range of Dates", onSelect: () => setForm("range") },
           { text: "Print", icon: "print", onSelect: print },
-          { text: "Audit Trail", icon: "history", onSelect: () => setBeside({ kind: "audit" }) },
+          { text: "Audit Trail", icon: "history", onSelect: showAudit },
           "line",
           { text: "Setup", icon: "settings", onSelect: () => {}, ...setupOf(rights) },
         ]}
@@ -331,23 +341,15 @@ function Whole({ window, lists }: { window: Window; lists: Lists }) {
                 />
               )}
             </div>
-            <div className={styles.side} data-panel-open={beside !== null || undefined}>
-              {beside?.kind === "audit" ? (
-                <AuditTrail PatNum={PatNum} days={shown.map(dayOf)} onClose={() => setBeside(null)} />
-              ) : beside?.kind === "autoNote" ? (
-                <AutoNotePanel onInsert={insert} onClose={() => setBeside(null)} />
-              ) : (
-                <>
-                  {lists.isOn("OrthoCaseInfoInOrthoChart") && window.Ortho && (
-                    <TreatmentCard ortho={window.Ortho} today={today} />
-                  )}
-                  <FieldsCard
-                    window={window}
-                    lists={lists}
-                    onEdit={() => router.history.push(`/patients/${PatNum}/family`)}
-                  />
-                </>
+            <div className={styles.side}>
+              {lists.isOn("OrthoCaseInfoInOrthoChart") && window.Ortho && (
+                <TreatmentCard ortho={window.Ortho} today={today} />
               )}
+              <FieldsCard
+                window={window}
+                lists={lists}
+                onEdit={() => router.history.push(`/patients/${PatNum}/family`)}
+              />
             </div>
           </div>
         </>

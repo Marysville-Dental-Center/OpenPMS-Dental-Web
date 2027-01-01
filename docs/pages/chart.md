@@ -768,9 +768,9 @@ what the teeth were like follows from the rows that are there ([which procedures
 | Pointer, Pen, Eraser, Change Color, Move Text | The same tools. The eraser also erases with one press |
 | Ten colors, black, Other | The same |
 | Text: Add, Delete, double click to change | The same, typed in the tab. In the list, Ctrl and an arrow key move a text, and the Delete key takes it away |
-| Ortho: Show grids, ortho mode, graphics, hidden, exam day | Tab Ortho, with the place Ortho chart |
-| Hardware: Add Single, Prescriptions, Copy, Delete, Hide, Unhide, double click on a piece | Ortho chart (phase 7). Until then only shown |
-| Ortho grids in place of the list; double click opens the ortho chart | A third switch above the list, with the ortho chart |
+| Ortho: Show grids, ortho mode, graphics, hidden, exam day | Graphics, hidden and exam day in the tab Ortho; grids and ortho mode in the [ortho chart](ortho-chart.md) |
+| Hardware: Add Single, Prescriptions, Copy, Delete, Hide, Unhide, double click on a piece | The [ortho chart](ortho-chart.md), tab Hardware |
+| Ortho grids in place of the list; double click opens the ortho chart | A button for each tab of the [ortho chart](ortho-chart.md), in the tab Ortho |
 
 ### Planned appointments
 
@@ -839,7 +839,7 @@ What is different from the drawing, and what isn't there:
 | The large tooth chart | The same page with other parts in view: the drawing goes on, and the list keeps what is typed in it and how far it is scrolled. In a window of its own (`/chart/teeth`) it is an opening of the patient. Not there: Save to Images and Print |
 | Medical, not dental | By the practice's preference only. A clinic's own mark waits for the choice of a clinic in the frame |
 | Strip of pictures | Opens Imaging and not yet the picture itself |
-| Tab Ortho | The hardware of the last exam shows on the teeth; Show Graphics, Show Hidden, the exam day and the grids aren't there |
+| Tab Ortho | What hardware there is of an exam day, Show Graphics and Show Hidden for the teeth, and a button for each tab of the [ortho chart](ortho-chart.md), where all of it is changed |
 | Boxes Is TP View and Show Auto Commlogs | Not there. The view and the user's own setting count |
 | View DOB | Not there |
 

@@ -155,7 +155,7 @@
 .pick {
   grid-area: 1 / 1;
   width: 100%;
-  min-width: 4.5rem;
+  min-width: 4rem;
   min-height: 1.875rem;
   padding: 0.25rem 0.5rem;
   border: 1px solid transparent;
@@ -223,7 +223,7 @@
   background: var(--surface-subtle);
 }
 
-.form > :not(.buttons) {
+.form > :not(.buttons, fieldset) {
   flex: 0 1 10rem;
 }
 
@@ -277,8 +277,7 @@
     max-height: 32rem;
   }
 
-  .side[data-panel-open] {
-    order: -1;
+  .side {
     overflow: visible;
   }
 }

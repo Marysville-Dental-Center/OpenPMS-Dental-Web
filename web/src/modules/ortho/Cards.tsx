@@ -6,10 +6,10 @@ import { useNow } from "../../app/clock";
 import { Button } from "../../ui/Button";
 import { Card, Facts } from "../../ui/Card";
 import { DateField } from "../../ui/DateField";
+import { DateTimeField, type DayTime } from "../../ui/DateTimeField";
 import { type Day, shortDate } from "../../ui/dates";
 import { ChoiceField } from "../../ui/Field";
 import { Nothing } from "../../ui/States";
-import { TimeField } from "../../ui/TimeField";
 import type { Lists } from "./lists";
 import styles from "./Ortho.module.css";
 import { type Range, spanWords } from "./visits";
@@ -64,39 +64,31 @@ export function AddRow({
   onAdd: (time: string, ProvNum: number | null) => void;
   onCancel: () => void;
 }) {
-  const { minutes: now } = useNow();
-  const [day, setDay] = useState<Day | null>(today);
+  const now = useNow();
+  const [when, setWhen] = useState<DayTime>({ day: today, minutes: null });
   const [fault, setFault] = useState<string | null>(null);
-  const [minutes, setMinutes] = useState<number | null>(null);
-  const [isTimeWrong, setTimeWrong] = useState(false);
+  const [isTried, setTried] = useState(false);
   const [ProvNum, setProvNum] = useState(0);
+  const { day, minutes } = when;
   return (
     <form
       className={styles.form}
       aria-label="Add Row"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!day) setFault((before) => before ?? "Please enter a date.");
-        else if (!isTimeWrong)
+        setTried(true);
+        if (day && !fault)
           onAdd(`${day}T${pad(Math.floor((minutes ?? 0) / 60))}:${pad((minutes ?? 0) % 60)}:00`, ProvNum || null);
       }}
     >
-      <DateField
-        label="Date"
-        value={day}
-        fault={fault}
-        onChange={(next, wrong) => {
-          setDay(next);
-          setFault(wrong);
-        }}
-      />
-      <TimeField
-        label="Time (optional)"
-        value={minutes}
+      <DateTimeField
+        label="Date, and the time if it matters"
+        value={when}
         now={now}
+        fault={isTried ? (fault ?? (day ? null : "Please enter a date.")) : null}
         onChange={(next, wrong) => {
-          setMinutes(next);
-          setTimeWrong(wrong !== null);
+          setWhen(next);
+          setFault(wrong);
         }}
       />
       <ChoiceField
@@ -109,16 +101,6 @@ export function AddRow({
         ]}
       />
       <div className={styles.buttons}>
-        <Button
-          onPress={() => {
-            setDay(today);
-            setMinutes(now);
-            setTimeWrong(false);
-            setFault(null);
-          }}
-        >
-          Now
-        </Button>
         <Button kind="primary" type="submit">
           Add
         </Button>

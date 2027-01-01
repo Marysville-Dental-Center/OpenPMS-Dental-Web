@@ -19,6 +19,7 @@ import { TimeSlider } from "./TimeSlider";
 import { numberingOf, showRange } from "./teeth";
 import { daysOf, onTeeth, ownProviders, rowsOnTeeth } from "./teethContent";
 import { happenedOn } from "./time";
+import { WholeText } from "./WholeText";
 
 /** Places in the practice's colors of the tooth chart. */
 const legend = [
@@ -140,14 +141,24 @@ export function TeethPart({
       )}
       <TimeSlider days={days} day={day} today={today} isLarge={isLarge} onDay={setDay} />
       {happened && (isLarge || day !== today) && (
-        <p className={`${styles.quiet} ${isLarge ? "" : styles.cut}`} title={happened} role="status">
-          {shortDate(day)}: <span className={styles.dark}>{happened}</span>
-        </p>
+        <div role="status">
+          <WholeText
+            isShort={!isLarge}
+            about={`${shortDate(day)}:`}
+            text={happened}
+            title={`What happened on ${shortDate(day)}`}
+            button={`What happened on ${shortDate(day)}`}
+          />
+        </div>
       )}
       {below && (isLarge || day === today) && (
-        <p className={`${styles.quiet} ${styles.cut}`} title={below}>
-          Below the chart: <span className={styles.dark}>{below}</span>
-        </p>
+        <WholeText
+          isShort={!isLarge}
+          about="Below the chart:"
+          text={below}
+          title="Below the chart"
+          button="Texts below the chart"
+        />
       )}
       {isLarge && (
         <ul className={styles.legend}>

@@ -88,7 +88,7 @@ export function VisitTable(props: Inputs) {
                 key={column.name}
                 scope="col"
                 className={styles.field}
-                style={{ width: `${column.width / 16}rem`, minWidth: `${(column.width * 0.7) / 16}rem` }}
+                style={{ width: `${column.width / 16}rem`, minWidth: `${column.width / 32}rem` }}
               >
                 {column.head}
               </th>
