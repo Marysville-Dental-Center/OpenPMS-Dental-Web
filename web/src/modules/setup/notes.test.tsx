@@ -163,6 +163,24 @@ test("an auto note gets a prompt and is saved", async () => {
   );
 });
 
+test("an auto note's codes are picked from the list, and the categories close all at once", async () => {
+  const { last } = openAt("/setup/notes", { has });
+  const tree = await screen.findByRole("navigation", { name: "Auto notes" });
+  const folders = () => [...tree.querySelectorAll("details")];
+  expect(folders().length > 0 && folders().every(({ open }) => open)).toBe(true);
+  fireEvent.click(screen.getByLabelText("Collapse All"));
+  expect(folders().some(({ open }) => open)).toBe(false);
+  fireEvent.click(screen.getByLabelText("Collapse All"));
+  fireEvent.click(screen.getByRole("button", { name: "Made-up visit" }));
+  const codes = await screen.findByLabelText<HTMLInputElement>(/^Procedure codes/);
+  const before = codes.value;
+  fireEvent.click(await screen.findByRole("combobox", { name: "Add a procedure code" }));
+  fireEvent.click(await screen.findByRole("option", { name: /^EX501/ }));
+  expect(codes.value).toBe(before ? `${before},EX501` : "EX501");
+  press("Save");
+  await waitFor(() => expect(last("PUT /api/v1/autonotes/{}")?.body).toEqual({ ProcCodes: codes.value }));
+});
+
 test("a quick paste note with an abbreviation that another one has is asked about", async () => {
   const { last } = openAt("/setup/notes?view=quick", { has });
   await screen.findByRole("table", { name: "Notes of Front desk" });

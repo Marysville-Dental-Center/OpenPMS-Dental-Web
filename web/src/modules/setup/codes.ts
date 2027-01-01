@@ -29,3 +29,9 @@ export function findCodes(codes: readonly Code[], typed: string): readonly Code[
   );
   return [...starts, ...words].slice(0, most);
 }
+
+/** With one more code at the end, unless it is there. */
+export function withCode(codes: string, code: string): string {
+  const entries = codes.split(",").filter((one) => one.trim());
+  return entries.some((one) => one.trim().toLowerCase() === code.toLowerCase()) ? codes : [...entries, code].join(",");
+}

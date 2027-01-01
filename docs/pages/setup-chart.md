@@ -23,7 +23,7 @@
 
 | | Rule | Read in |
 |---|---|---|
-| Proc Codes | Codes and ranges, without spaces, each once. A range doesn't run backward. A code needs not exist | `ProcCodeRanges.Normalize` |
+| Proc Codes | Codes and ranges, without spaces, each once. A range doesn't run backward. A code needs not exist. One of the list can be picked and is added | `ProcCodeRanges.Normalize` |
 | Fixed Group | Each only once | `FormCodeGroupEdit:40` |
 | Show in History | Needs one code that exists; whether it is among the codes of the group is asked about, and that the row goes when one turns it off | `CodeGroupHistoryOptions` |
 | Delete | Not while benefits use the group: then it is hidden | `FormCodeGroupEdit:150` |

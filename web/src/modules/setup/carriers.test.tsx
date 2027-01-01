@@ -3,6 +3,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+import { withCode } from "./codes";
 import {
   type Carrier,
   carrierFault,
@@ -12,7 +13,6 @@ import {
   preAuthOf,
   tinShown,
   tinStored,
-  withCode,
 } from "./lists/carrier";
 import { openAt } from "./testing";
 

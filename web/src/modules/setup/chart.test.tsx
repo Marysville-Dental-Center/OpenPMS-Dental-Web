@@ -156,6 +156,10 @@ test("code groups: a question about the history, then the whole list", async () 
   expect(screen.queryByText("Old group")).toBeNull();
   await expectNoAxeFaults();
   press("Made-up exams");
+  const codes = await screen.findByLabelText<HTMLTextAreaElement>(/^Proc Codes/);
+  fireEvent.click(screen.getByRole("combobox", { name: "Add a code to the group" }));
+  fireEvent.click(await screen.findByRole("option", { name: /^EX504/ }));
+  expect(codes.value).toMatch(/,EX504$/);
   fireEvent.click(await screen.findByRole("switch", { name: /^Show in History/ }));
   press("Save");
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Yes" }));

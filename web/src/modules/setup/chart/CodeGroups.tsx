@@ -14,6 +14,8 @@ import { Icon } from "../../../ui/Icon";
 import { Mark } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import { faultText, useListsAgain, useSaid } from "../asking";
+import { AddCode } from "../CodesField";
+import { withCode } from "../codes";
 import { type EditColumn, EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import { orderIn } from "../order";
@@ -117,6 +119,18 @@ export function CodeGroups() {
             name: "ProcCodes",
             label: "Proc Codes",
             hint: "Separated by commas, also ranges: EX101-EX104, EX110",
+          },
+          {
+            kind: "own",
+            label: "code",
+            isOff: !mayEdit,
+            show: (_, set) => (
+              <AddCode
+                label="Add a code to the group"
+                codes={codes}
+                onPick={(code) => set({ ProcCodes: withCode(draft.ProcCodes, code) })}
+              />
+            ),
           },
           { kind: "switch", name: "ShowInFrequency", label: "Show in Frequency Limitations" },
           { kind: "switch", name: "ShowInAgeLimit", label: "Show in Age Limitations" },

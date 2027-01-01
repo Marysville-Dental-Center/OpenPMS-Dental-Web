@@ -109,12 +109,6 @@ export function preAuthOf(
   return { codes: entries.join(","), fault: null, unknown };
 }
 
-/** With one more code at the end, unless it is there. */
-export function withCode(codes: string, code: string): string {
-  const entries = codes.split(",").filter((one) => one.trim());
-  return entries.some((one) => one.trim().toLowerCase() === code.toLowerCase()) ? codes : [...entries, code].join(",");
-}
-
 export function carrierFault(draft: Draft, first: Draft): string | null {
   if (!draft.CarrierName.trim()) return "Carrier Name cannot be blank.";
   if (draft.TIN !== first.TIN && tinStored(draft.TIN) === null) return "The tax ID is nine digits (00-0000000).";

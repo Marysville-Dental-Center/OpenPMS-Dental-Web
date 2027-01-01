@@ -3,8 +3,31 @@
 import { useId, useState } from "react";
 import { Button } from "../../ui/Button";
 import { TextField } from "../../ui/Field";
+import { PickField } from "../../ui/PickField";
 import { type Code, codeWords, findCodes } from "./codes";
 import styles from "./Setup.module.css";
+
+/** Beside a text of codes: the one that is picked goes into it. */
+export const AddCode = ({
+  label,
+  codes,
+  onPick,
+}: {
+  label: string;
+  codes: readonly (Code & { CodeNum: number })[];
+  onPick: (code: string) => void;
+}) => (
+  <PickField
+    label={label}
+    none="Choose a code"
+    value={null}
+    choices={codes.map(({ CodeNum, ProcCode, Descript }) => ({ value: CodeNum, text: Descript, short: ProcCode }))}
+    onChange={(key) => {
+      const code = codes.find(({ CodeNum }) => CodeNum === key);
+      if (code) onPick(code.ProcCode);
+    }}
+  />
+);
 
 export function CodesField({
   label,

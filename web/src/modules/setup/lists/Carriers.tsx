@@ -17,13 +17,13 @@ import { useAsk, useChoose } from "../../../ui/Dialog";
 import { CheckField, TextField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { MarkedBar } from "../../../ui/MarkedBar";
-import { PickField } from "../../../ui/PickField";
 import { faultText, useListsAgain } from "../asking";
-import { codeOf } from "../codes";
+import { AddCode } from "../CodesField";
+import { codeOf, withCode } from "../codes";
 import { CarrierPayer } from "../insurance/CarrierPayer";
 import { Opened } from "../Opened";
 import { RecordPanel } from "../RecordPanel";
-import { type Carrier, carrierFault, changeOf, type Draft, draftOf, mismatches, preAuthOf, withCode } from "./carrier";
+import { type Carrier, carrierFault, changeOf, type Draft, draftOf, mismatches, preAuthOf } from "./carrier";
 import styles from "./Lists.module.css";
 import { Rows } from "./Rows";
 import { UsedBy } from "./UsedBy";
@@ -401,19 +401,10 @@ function CarrierPanel({
           label: "code",
           isOff: readOnly,
           show: (_, set) => (
-            <PickField
+            <AddCode
               label="Add a procedure code to them"
-              none="Choose a code"
-              value={null}
-              choices={lists.ProcedureCodes.map(({ CodeNum, ProcCode, Descript }) => ({
-                value: CodeNum,
-                text: Descript,
-                short: ProcCode,
-              }))}
-              onChange={(key) => {
-                const code = lists.ProcedureCodes.find(({ CodeNum }) => CodeNum === key);
-                if (code) set({ PreAuthCodes: withCode(draft.PreAuthCodes, code.ProcCode) });
-              }}
+              codes={lists.ProcedureCodes}
+              onPick={(code) => set({ PreAuthCodes: withCode(draft.PreAuthCodes, code) })}
             />
           ),
         },

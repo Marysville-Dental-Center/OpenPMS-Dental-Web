@@ -12,9 +12,11 @@ import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
-import { Fields, NoteField, TextField } from "../../../ui/Field";
+import { CheckField, Fields, NoteField, TextField } from "../../../ui/Field";
 import { PickField } from "../../../ui/PickField";
 import { faultText, useListsAgain, versionFor, versionShown } from "../asking";
+import { AddCode } from "../CodesField";
+import { withCode } from "../codes";
 import { ListPage } from "../ListPage";
 import {
   type AutoNote,
@@ -38,6 +40,7 @@ export function AutoNotes() {
   const { missing } = useRights();
   const { open, close } = useSidePanel();
   const [typed, setTyped] = useState("");
+  const [isCollapsed, setCollapsed] = useState(false);
   const [chosen, setChosen] = useState<number | null>(null);
   /** The category of a new one, or none of these. */
   const [fresh, setFresh] = useState<number | null>(null);
@@ -104,9 +107,11 @@ export function AutoNotes() {
               value={typed}
               onChange={setTyped}
             />
+            <CheckField label="Collapse All" checked={isCollapsed} onChange={setCollapsed} />
             <Tree
               // What is found is to be seen: then all are open.
-              key={typed.trim() ? "found" : "all"}
+              key={typed.trim() ? "found" : isCollapsed ? "closed" : "all"}
+              isOpen={!isCollapsed || typed.trim() !== ""}
               folder={tree}
               now={fresh === null ? chosen : null}
               onShow={(key) => void leave(() => show(key))}
@@ -148,15 +153,25 @@ export function AutoNotes() {
   );
 }
 
-function Tree({ folder, now, onShow }: { folder: Folder; now: number | null; onShow: (key: number) => void }) {
+function Tree({
+  folder,
+  now,
+  isOpen,
+  onShow,
+}: {
+  folder: Folder;
+  now: number | null;
+  isOpen: boolean;
+  onShow: (key: number) => void;
+}) {
   return (
     <ul>
       {folder.folders.map((one) => (
         <li key={one.key}>
-          <details open>
+          <details open={isOpen}>
             <summary>{one.name}</summary>
             <div className={styles.inside}>
-              <Tree folder={one} now={now} onShow={onShow} />
+              <Tree folder={one} now={now} isOpen={isOpen} onShow={onShow} />
             </div>
           </details>
         </li>
@@ -221,6 +236,7 @@ function Editor({
   const readOnly = !may("AutoNoteQuickNoteEdit");
   const isChanged = JSON.stringify(draft) !== JSON.stringify(first);
   useUnsaved(isChanged);
+  const codes = useLists("ProcedureCodes").lists?.ProcedureCodes ?? [];
   const fields = useLists("SheetFieldDefs").lists?.SheetFieldDefs ?? [];
   const set = (change: Partial<Draft>) => {
     const next = { ...draft, ...change };
@@ -321,6 +337,13 @@ function Editor({
             hint="Codes and ranges separated by commas, like EX001-EX004, EX010. When a patient with one of these procedures is marked arrived, this auto note goes into the visit's group note, once."
             onChange={(ProcCodes) => set({ ProcCodes })}
           />
+          {!readOnly && (
+            <AddCode
+              label="Add a procedure code"
+              codes={codes}
+              onPick={(code) => set({ ProcCodes: withCode(draft.ProcCodes, code) })}
+            />
+          )}
         </Fields>
         <div
           onSelect={(event) => {

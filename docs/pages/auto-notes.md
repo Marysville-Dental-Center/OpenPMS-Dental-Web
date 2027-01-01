@@ -9,8 +9,8 @@ and `FrmQuickPasteNoteEdit`. Composing a note with them is a shared part (`web/s
 
 | Auto notes | Rule | Read in |
 |---|---|---|
-| The tree | By the categories, which lie in each other; notes without one stand last. A note changes its category in its own field; categories are in [Definitions](setup.md) | `AutoNoteL.FillListTree` |
-| Procedure codes | Codes and ranges, tidied by the server. On arrival the note goes into the visit's group note, once | `FormAutoNoteEdit:195` |
+| The tree | By the categories, which lie in each other; notes without one stand last. Collapse All closes them. A note changes its category in its own field; categories are in [Definitions](setup.md) | `AutoNoteL.FillListTree` |
+| Procedure codes | Codes and ranges, tidied by the server; one of the list can be picked and is added. On arrival the note goes into the visit's group note, once | `FormAutoNoteEdit:195` |
 | Prompts | A click puts one where the cursor was. Completed Procedures is built in, unless the practice has one by this name | `FormAutoNoteEdit:80` |
 | Delete | Asked; fields of sheets that are filled from the note go with it | `FormAutoNoteEdit:160` |
 | A prompt | Text with a usual text, one response, or several. Letters, digits, `_` and spaces in its name. One of a list can bring in another auto note | `FormAutoNoteControlEdit:230` |
