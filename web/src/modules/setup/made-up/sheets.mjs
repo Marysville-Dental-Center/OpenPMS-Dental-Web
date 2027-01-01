@@ -69,7 +69,10 @@ export function makeSheets({ lists, refuse, check, touch }) {
         ],
         { Width: 450, Height: 650, IsLandscape: true },
       ),
-      layout(9505, "LabelPatient", "Made-up label", [field(9631, "OutputText", "nameFL")]),
+      layout(9505, "LabelPatient", "Made-up label", [
+        field(9631, "OutputText", "nameFL"),
+        field(9632, "OutputText", "address", { YPos: 67 }),
+      ]),
       layout(9506, "Consent", "Made-up consent", [field(9641, "SigBox", "")]),
     ].map((one) => [one.SheetDef.SheetDefNum, one]),
   );

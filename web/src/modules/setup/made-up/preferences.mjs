@@ -126,7 +126,6 @@ const others = {
   AllergiesIndicateNone: "",
   LanguagesIndicateNone: "Declined to Specify",
   PayPlansVersion: "2",
-  RedirectShortURLsFromHQ: "example.short/1,example.short/2",
   PracticeTitle: "Example Dental Practice",
   PracticePhone: "5555550100",
   PracticeFax: "",

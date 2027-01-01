@@ -24,11 +24,9 @@ const fault = (name: string, value: string, now?: Record<string, string>) => {
   return row ? faultOf(row, value, see(now)) : "no such setting";
 };
 
-test("messages: long subjects, and addresses that only the electronic services may use", () => {
-  const short = { RedirectShortURLsFromHQ: "example.short/1,example.short/2" };
+test("messages: long subjects", () => {
   expect(fault("RecallEmailSubject2", "x".repeat(200))).toBeNull();
   expect(fault("RecallEmailSubject2", "x".repeat(201))).toMatch(/200 characters/);
-  expect(fault("ConfirmTextMessage", "See example.short/2", short)).toMatch(/example\.short\/2/);
   expect(fault("ConfirmTextMessage", "See example.short/2")).toBeNull();
   expect(translated).toHaveLength(15);
   expect(translated[0]?.text).toBe("first reminder: Email: subject line");

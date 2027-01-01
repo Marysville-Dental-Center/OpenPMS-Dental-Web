@@ -1,26 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Setup Recall, Setup Confirmation and Setup Reactivation (FormRecallSetup.cs, FormConfirmationsSetup.cs, FormReactivationSetup.cs), as pages
 // of settings like those of Preferences.
-import { choice, def, number, onOff, type Page, type Row, type See, words } from "../preferences/rows";
-
-/** Short addresses that only the electronic services may use. */
-function addressFault(value: string, see: See): string | null {
-  const found = see
-    .now("RedirectShortURLsFromHQ")
-    .split(",")
-    .find((one) => one && value.includes(one));
-  return found ? `Message cannot contain the URL ${found} as this is only allowed for eServices.` : null;
-}
+import { choice, def, number, onOff, type Page, type Row, words } from "../preferences/rows";
 
 const subject = (name: string, text: string): Row =>
   words(name, `${text}: subject line`, {
     isLong: true,
     lines: 1,
-    fault: (value, see) =>
-      value.length > 200 ? "Email subjects cannot be longer than 200 characters." : addressFault(value, see),
+    fault: (value) => (value.length > 200 ? "Email subjects cannot be longer than 200 characters." : null),
   });
-const message = (name: string, text: string, hint: string): Row =>
-  words(name, text, { isLong: true, lines: 3, hint, fault: addressFault });
+const message = (name: string, text: string, hint: string): Row => words(name, text, { isLong: true, lines: 3, hint });
 const family = (name: string, text: string): Row =>
   message(name, `${text}, several of one family`, "[FamilyList] is where the list of family members stands");
 
