@@ -10,7 +10,8 @@ use crate::{
     helper_waiting,
     refusal::Refusal,
     sessions::Session,
-    taking::{self, Point, Taking, Window, utc},
+    taking::{self, Point, Taking, Window},
+    utc::utc,
 };
 use axum::{
     Json, Router,
@@ -95,18 +96,9 @@ async fn beside(State(door): Shared, headers: HeaderMap) -> Result<Response, Ref
     Ok(answer)
 }
 
-/// The API says who may do it.
-pub async fn may(app: &App, session: &Session, what: &str, title: &str) -> Result<(), Refusal> {
-    let api = &app.api;
-    let permissions = session.ask(api, |token| async move { api.permissions(&token).await }).await?;
-    if permissions.iter().any(|one| one == what) {
-        return Ok(());
-    }
-    Err(Refusal::new(StatusCode::FORBIDDEN, "permission_denied", title))
-}
-
+/// The API says who may set up computers.
 async fn may_set_up(app: &App, session: &Session) -> Result<(), Refusal> {
-    may(app, session, "Setup", "This needs the permission Setup.").await
+    guard::may(app, session, "Setup").await
 }
 
 /// Begins a series of X-rays. All is looked at before anybody is exposed.
@@ -119,7 +111,7 @@ async fn begin(State(door): Shared, headers: HeaderMap, Json(asked): Json<Asked>
         (helper.map(|helper| helper.computer.clone()), vec![])
     });
     let computer = computer.ok_or_else(no_helper)?;
-    may(&door.app, &session, "ImageCreate", "This needs the permission Image Create.").await?;
+    guard::may(&door.app, &session, "ImageCreate").await?;
     let known = helper_start::known(&door.app, &session, &asked).await?;
     let user = u64::try_from(session.user.user_num).map_err(|_| Refusal::not_signed_in())?;
     let ready = helper_start::ready(&asked, known, &computer, user)?;

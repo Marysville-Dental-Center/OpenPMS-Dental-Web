@@ -122,6 +122,19 @@ pub fn from_page(app: &App, method: &Method, headers: &HeaderMap) -> Result<Arc<
     Ok(session)
 }
 
+/// Whether the person may do this. The API says so, as it would for the same thing in any other program.
+pub async fn may(app: &App, session: &Session, permission: &str) -> Result<(), Refusal> {
+    let api = &app.api;
+    let permissions = session.ask(api, |token| async move { api.permissions(&token).await }).await?;
+    if permissions.iter().any(|one| one == permission) {
+        return Ok(());
+    }
+    // `ImageCreate` is "Image Create" for a person.
+    let words = permission.char_indices().flat_map(|(at, letter)| (at > 0 && letter.is_uppercase()).then_some(' ').into_iter().chain([letter]));
+    let title = format!("This needs the permission {}.", words.collect::<String>());
+    Err(Refusal::new(StatusCode::FORBIDDEN, "permission_denied", &title))
+}
+
 /// The secret is right, and the browser says that our own page sent the request.
 pub fn from_here(headers: &HeaderMap, secret: &str) -> Result<(), Refusal> {
     let given = text(headers, "openpms-csrf").unwrap_or_default();

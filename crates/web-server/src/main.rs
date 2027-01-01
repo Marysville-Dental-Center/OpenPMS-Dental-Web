@@ -28,6 +28,7 @@ mod page;
 mod pass_on;
 mod pictures;
 mod refusal;
+mod scans;
 mod sessions;
 mod settings;
 mod sign_in;
@@ -36,6 +37,7 @@ mod taking;
 #[cfg(test)]
 mod tests;
 mod tries;
+mod utc;
 
 use api_client::Api;
 use axum::{
@@ -59,11 +61,21 @@ struct App {
     ways: Ways,
     is_https: bool,
     pictures: pictures::Places,
+    scans: Arc<scans::Scans>,
 }
 
 impl App {
-    fn new(api: Api, names: Vec<String>, ways: Ways, is_https: bool) -> Arc<Self> {
-        Arc::new(Self { api, sessions: Arc::default(), operations: Operations::listed(), names, ways, is_https, pictures: pictures::Places::new() })
+    fn new(api: Api, names: Vec<String>, ways: Ways, is_https: bool, scans: scans::Scans) -> Arc<Self> {
+        Arc::new(Self {
+            api,
+            sessions: Arc::default(),
+            operations: Operations::listed(),
+            names,
+            ways,
+            is_https,
+            pictures: pictures::Places::new(),
+            scans: Arc::new(scans),
+        })
     }
 }
 
@@ -73,6 +85,7 @@ fn routes(app: &Arc<App>, more: Router) -> Router {
         .route("/healthz", get(|| async { "ok" }))
         .merge(own::routes())
         .merge(pictures::routes())
+        .merge(scans::routes())
         .route("/api/{*path}", any(pass_on::pass_on))
         .fallback_service(get(page::serve))
         .with_state(Arc::clone(app))
@@ -84,7 +97,9 @@ fn routes(app: &Arc<App>, more: Router) -> Router {
 async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     let settings = Settings::read()?;
     let api = Api::new(&settings.api, &settings.authority, &settings.certificate, &settings.key)?;
-    let app = App::new(api, settings.names, settings.ways, settings.https.is_some());
+    // The list of scanners comes with a preference of the API (docs/parity.md, G10). Until then there are none.
+    let scans = scans::Scans::new(Vec::new(), settings.scans, scanning::Limits::default());
+    let app = App::new(api, settings.names, settings.ways, settings.https.is_some(), scans);
     let listener = TcpListener::bind(settings.listen).await?;
     println!("Listening on {}://{}", if app.is_https { "https" } else { "http" }, listener.local_addr()?);
     if cfg!(feature = "trial") {

@@ -8,6 +8,7 @@ use crate::{
     helper_routes::Around,
     helper_start::{self, Ready},
     routes,
+    scans::{Scans, Sizes},
     sign_in::{Shown, Tickets, Ways},
 };
 use api_client::{Api, Issued, Limits, SignInUser};
@@ -30,7 +31,7 @@ use ring::{
 use serde_json::{Value, json};
 use std::{
     net::SocketAddr,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, MutexGuard},
     time::Duration,
 };
 use tokio::{io::AsyncReadExt, net::TcpListener, time::timeout};
@@ -39,7 +40,7 @@ use windows_sign_in::{Account, Answer, Refused};
 
 /// What the made-up API was asked, and what it does.
 #[derive(Default)]
-struct Asked {
+pub struct Asked {
     /// Method, address, token, and which of the page's headers came through.
     requests: Vec<(String, String, String, Vec<String>)>,
     /// The token that is good; the refresh token is the same with `r` before it.
@@ -68,6 +69,14 @@ struct Asked {
     refuses: Option<&'static str>,
     /// The user may do with images what their names say.
     images: Vec<&'static str>,
+    /// Files that were given: the beginning of the request up to its second empty line, and what came after.
+    pub files: Vec<(String, Vec<u8>)>,
+    /// What was asked about documents: the address and the body.
+    pub documents: Vec<(String, Value)>,
+    /// The next answers to a new document, before the usual one.
+    pub answers: Vec<StatusCode>,
+    /// The practice takes no files.
+    pub takes_no_files: bool,
 }
 
 type Attempts = Vec<(String, bool)>;
@@ -178,12 +187,39 @@ fn ways() -> Ways {
     }
 }
 
+/// The practice's store of files.
+async fn store(State(made): State<Made>) -> Json<Value> {
+    Json(
+        json!({ "Kind": "Folder", "AcceptsFiles": !made.lock().expect("no test panics while it holds this").takes_no_files, "MaxFileBytes": 100 << 20 }),
+    )
+}
+
+/// Records a document, or says something else first.
+async fn record(State(made): State<Made>, uri: Uri, Json(body): Json<Value>) -> Response {
+    let mut asked = made.lock().expect("no test panics while it holds this");
+    asked.documents.push((uri.path().trim_start_matches("/api/v1").to_owned(), body));
+    if uri.path().ends_with("Discard") {
+        return StatusCode::NO_CONTENT.into_response();
+    }
+    match asked.answers.pop() {
+        Some(status) => (status, Json(json!({ "title": "No", "status": status.as_u16(), "code": "no" }))).into_response(),
+        None => (StatusCode::CREATED, Json(json!({ "DocNum": 5021 }))).into_response(),
+    }
+}
+
 /// Takes a file and says how long it was.
 async fn file(State(made): State<Made>, headers: HeaderMap, content: Body) -> Response {
     if made.lock().expect("no test panics while it holds this").stale {
         return refused("Idle");
     }
     let content = to_bytes(content, usize::MAX).await.expect("a whole file");
+    if content.starts_with(b"--") {
+        let ends: Vec<_> = (0..content.len()).filter(|place| content[*place..].starts_with(b"\r\n\r\n")).take(2).collect();
+        let after = ends[1] + 4;
+        let file = (String::from_utf8(content[..after].to_vec()).expect("text"), content[after..].to_vec());
+        made.lock().expect("no test panics while it holds this").files.push(file);
+        return Json(json!({ "FileName": "a.pdf", "DocNum": null })).into_response();
+    }
     Json(json!({ "Length": content.len(), "ContentLength": headers.get("content-length").and_then(|value| value.to_str().ok()) })).into_response()
 }
 
@@ -248,10 +284,10 @@ async fn discarded(State(made): State<Made>, Json(body): Json<Value>) -> StatusC
     StatusCode::NO_CONTENT
 }
 
-struct Trial {
+pub struct Trial {
     /// The door for helpers; only its own test has one.
     door: Router,
-    app: Arc<App>,
+    pub app: Arc<App>,
     made: Made,
     cookie: String,
     session: String,
@@ -260,6 +296,11 @@ struct Trial {
 
 /// A server with somebody signed in, and a made-up API behind it.
 async fn signed_in() -> Trial {
+    signed_in_with(Scans::new(Vec::new(), Sizes { one: 0, all: 0 }, scanning::Limits::default())).await
+}
+
+/// The same with scanners.
+pub async fn signed_in_with(scans: Scans) -> Trial {
     let made = Made::default();
     let api = Router::new()
         .route("/api/v1/auth/sessions/Refresh", post(refresh))
@@ -275,6 +316,9 @@ async fn signed_in() -> Trial {
         .route("/api/v1/imagingdevices/12/Settings", known("Settings"))
         .route("/api/v1/mounts/55/View", known("Mount"))
         .route("/api/v1/definitions/135", known("Category"))
+        .route("/api/v1/documents/Files/Discard", post(record))
+        .route("/api/v1/documents/Store", get(store))
+        .route("/api/v1/documents", post(record))
         .route("/api/v1/documents/{number}/File", get(stored))
         .route("/api/v1/documents/{number}/View", get(view))
         .route("/api/v1/events", get(|| async { ([(header::CONTENT_TYPE, "text/event-stream")], EVENTS) }))
@@ -284,23 +328,45 @@ async fn signed_in() -> Trial {
     let address = format!("http://{}", listener.local_addr().expect("an address"));
     tokio::spawn(async move { axum::serve(listener, api).await });
 
-    let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true);
+    let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true, scans);
     let issued: Issued = serde_json::from_value(tokens(0)).expect("as the API writes it");
-    let user = SignInUser { user_num: 3, user_name: "Front Desk".into() };
-    let session = app.sessions.add(crate::sessions::Session::new(user, "192.0.2.7".into(), &issued), &app.api);
-    Trial {
-        door: Router::new(),
-        cookie: format!("other=1; __Host-session={}", session.cookie()),
-        session: session.id.clone(),
-        csrf: session.csrf.clone(),
-        app,
-        made,
-    }
+    Trial::of(app, made, &issued)
 }
 
 impl Trial {
+    fn of(app: Arc<App>, made: Made, issued: &Issued) -> Self {
+        let user = SignInUser { user_num: 3, user_name: "Front Desk".into() };
+        let session = app.sessions.add(crate::sessions::Session::new(user, "192.0.2.7".into(), issued), &app.api);
+        Self {
+            door: Router::new(),
+            cookie: format!("other=1; __Host-session={}", session.cookie()),
+            session: session.id.clone(),
+            csrf: session.csrf.clone(),
+            app,
+            made,
+        }
+    }
+
+    /// Another sign-in at the same server.
+    pub fn another(&self) -> Self {
+        let issued: Issued = serde_json::from_value(tokens(0)).expect("as the API writes it");
+        Self::of(Arc::clone(&self.app), Arc::clone(&self.made), &issued)
+    }
+
+    pub fn may_set_up(&self) {
+        self.asked().may_set_up = true;
+    }
+
+    pub fn asked(&self) -> MutexGuard<'_, Asked> {
+        self.made.lock().expect("no test panics while it holds this")
+    }
+
     /// A request as our page sends it, changed by the test.
     async fn ask(&self, method: Method, address: &str, change: impl FnOnce(&mut HeaderMap)) -> Response {
+        self.ask_with(method, address, &json!({}), change).await
+    }
+
+    pub async fn ask_with(&self, method: Method, address: &str, body: &Value, change: impl FnOnce(&mut HeaderMap)) -> Response {
         let request = Request::builder()
             .method(method)
             .uri(address)
@@ -309,7 +375,7 @@ impl Trial {
             .header("sec-fetch-site", "same-origin")
             .header("openpms-session", &self.session)
             .header("openpms-csrf", &self.csrf)
-            .body(Body::from("{}"))
+            .body(Body::from(body.to_string()))
             .expect("a valid request");
         self.send(request, change).await
     }
@@ -325,16 +391,16 @@ impl Trial {
     }
 }
 
-async fn content(answer: Response) -> Value {
+pub async fn content(answer: Response) -> Value {
     serde_json::from_slice(&to_bytes(answer.into_body(), 1 << 20).await.expect("a whole answer")).expect("JSON")
 }
 
-async fn code(answer: Response) -> (u16, String) {
+pub async fn code(answer: Response) -> (u16, String) {
     let status = answer.status().as_u16();
     (status, content(answer).await["code"].as_str().unwrap_or_default().to_owned())
 }
 
-fn is(status: u16, code: &str) -> (u16, String) {
+pub fn is(status: u16, code: &str) -> (u16, String) {
     (status, code.to_owned())
 }
 
@@ -479,6 +545,7 @@ async fn before(address: &str) -> Trial {
         ways: ways(),
         is_https: true,
         pictures: crate::pictures::Places::new(),
+        scans: Arc::clone(&trial.app.scans),
     };
     Trial { app: Arc::new(app), ..trial }
 }
@@ -1087,7 +1154,7 @@ async fn an_image_that_waits_is_looked_at_and_filed_by_a_person_or_discarded() {
     // Refused: its file is taken back, it waits on, and can be filed after all.
     made().refuses = Some("slot_taken");
     assert_eq!(code(with_file("Assign", json!({ "To": "Slot" })).await).await, is(409, "slot_taken"));
-    assert!(trial.requests().iter().any(|(_, address, ..)| address.ends_with("/documents/Files/Discard")));
+    assert!(made().documents.iter().any(|(address, _)| address == "/documents/Files/Discard"));
     assert_eq!(count().await, 1);
     let answer = with_file("Assign", json!({ "To": "Slot" })).await;
     assert_eq!(content(answer).await, json!({ "DocNum": 9001, "PatNum": 912 }));

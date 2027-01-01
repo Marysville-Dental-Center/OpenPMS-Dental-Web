@@ -157,14 +157,21 @@ impl Api {
 
     /// Sends and reads JSON, for the requests that this program makes itself.
     async fn json<T: DeserializeOwned>(&self, request: Request<Full<Bytes>>, path: &str, token: Option<&str>) -> Result<T, Failure> {
-        let answer = self.send(request, path, token).await?;
-        let status = answer.status();
-        let body = read(answer).await?;
-        if status.is_success() {
-            return serde_json::from_slice(&body).map_err(|_| Failure::Unreadable);
-        }
-        Err(Failure::Refused(Problem::read(status, &body)))
+        read_json(self.send(request, path, token).await?).await
     }
+}
+
+/// An answer in JSON.
+///
+/// # Errors
+/// When the API said no, and when the answer breaks off or isn't what was asked for.
+pub async fn read_json<T: DeserializeOwned>(answer: Response<Incoming>) -> Result<T, Failure> {
+    let status = answer.status();
+    let body = read(answer).await?;
+    if status.is_success() {
+        return serde_json::from_slice(&body).map_err(|_| Failure::Unreadable);
+    }
+    Err(Failure::Refused(Problem::read(status, &body)))
 }
 
 /// ring, the library for the mathematics in all parts of the app (docs/decisions.md, "Building blocks").

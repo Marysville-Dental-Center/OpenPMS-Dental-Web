@@ -123,6 +123,11 @@ impl Hub {
         self.send(Line { event: "session", id: None, data: data.to_string(), last });
     }
 
+    /// Tells the windows how far a scan is.
+    pub fn scan(&self, data: &Value) {
+        self.send(Line { event: "scan", id: None, data: data.to_string(), last: false });
+    }
+
     /// What a window gets: first what it missed after `after`, then what comes.
     pub fn listen(&self, after: Option<&str>) -> impl Stream<Item = Result<Event, Infallible>> + use<> {
         let (first, receiver) = self.open(after);

@@ -4,7 +4,7 @@
 
 use crate::{
     App,
-    door::{Door, Shared, may, noted},
+    door::{Door, Shared, noted},
     guard, helper_device,
     helper_file::{self, Chosen, REASSIGNED, To, Unfiled, give, half},
     helper_hub::Waiting,
@@ -12,7 +12,7 @@ use crate::{
     log, pictures,
     refusal::Refusal,
     sessions::Session,
-    taking::utc,
+    utc::utc,
 };
 use api_client::{Failure, Filed, Recovery};
 use axum::{
@@ -275,7 +275,7 @@ async fn look(app: &App, session: &Session, image: &Image) -> Result<Looked, Ref
 
 async fn planned(State(door): Shared, Path(image): Path<String>, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = guard::from_page(&door.app, &Method::GET, &headers)?;
-    may(&door.app, &session, CREATE, "This needs the permission Image Create.").await?;
+    guard::may(&door.app, &session, CREATE).await?;
     let (image, _) = waits(&door, &image)?;
     let looked = look(&door.app, &session, &image).await?;
     Ok(noted(Json(looked.shown()), "captures: plan", &session))
@@ -386,7 +386,7 @@ struct Assign {
 /// To the patient it was taken for.
 async fn assign(State(door): Shared, Path(image): Path<String>, headers: HeaderMap, Json(asked): Json<Assign>) -> Result<Response, Refusal> {
     let session = guard::from_page(&door.app, &Method::POST, &headers)?;
-    may(&door.app, &session, CREATE, "This needs the permission Image Create.").await?;
+    guard::may(&door.app, &session, CREATE).await?;
     let (image, computer) = waits(&door, &image)?;
     let looked = look(&door.app, &session, &image).await?;
     if asked.to != word(looked.plan.to) {
@@ -459,7 +459,7 @@ struct Reassign {
 /// To a patient whom a person names. By itself and without teeth, as the slot was another patient's.
 async fn reassign(State(door): Shared, Path(image): Path<String>, headers: HeaderMap, Json(asked): Json<Reassign>) -> Result<Response, Refusal> {
     let session = guard::from_page(&door.app, &Method::POST, &headers)?;
-    may(&door.app, &session, EDIT, "This needs the permission Image Edit.").await?;
+    guard::may(&door.app, &session, EDIT).await?;
     let (image, computer) = waits(&door, &image)?;
     if owner(&image) == Some(asked.pat_num) {
         return Err(Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, "same_patient", "The image was taken for this patient. Assign it."));
@@ -500,7 +500,7 @@ struct Discard {
 /// Away with it. It is written down first, and only then does the helper delete the last copy.
 async fn discard(State(door): Shared, Path(image): Path<String>, headers: HeaderMap, Json(asked): Json<Discard>) -> Result<Response, Refusal> {
     let session = guard::from_page(&door.app, &Method::POST, &headers)?;
-    may(&door.app, &session, DELETE, "This needs the permission Image Delete.").await?;
+    guard::may(&door.app, &session, DELETE).await?;
     let (image, computer) = waits(&door, &image)?;
     let reason = reason(&asked.reason, SHORT_REASON)?;
     let words = words(&image, &computer);

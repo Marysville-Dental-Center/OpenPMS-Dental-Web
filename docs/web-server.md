@@ -3,7 +3,7 @@
 **What this is.** The contract between the page in the browser and the web server: addresses, session, errors, live changes, and what the page is given at
 the start. Both sides are built against this page. Why it is so: [design.md](design.md#2-architecture).
 
-**Status.** 2026-12-31, first version. Built so far: everything but `version`, workstations with a name, and the [scanners and printers](#scanners-and-printers-in-the-network). Who changes something here tells the other side first. What the page gets from the API itself stands in the
+**Status.** 2026-12-31, first version. Built so far: everything but `version`, workstations with a name, and of the [scanners and printers](#scanners-and-printers-in-the-network) the list and all printing. Who changes something here tells the other side first. What the page gets from the API itself stands in the
 [API's specification](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API); its names and shapes are used as they are, and types are generated from it.
 
 ## Addresses
@@ -245,34 +245,37 @@ no restart and no new pairing.
 
 ## Scanners and printers in the network
 
-**Decided on 2026-12-31. Nothing of it is built yet.** Why it is so: [design.md, 9.4](design.md#94-scanning-documents) and [10](design.md#10-printing-and-pdf). Scanning is done by
+**Decided on 2026-12-31. Scanning is built, without the list of scanners:** until that comes ([G10](parity.md)) the list is empty, and only the test of an address asks a scanner. It was tried
+against a made-up scanner only. Printing isn't built. Why it is so: [design.md, 9.4](design.md#94-scanning-documents) and [10](design.md#10-printing-and-pdf). Scanning is done by
 [`crates/scanning`](../crates/scanning), paper by [`crates/paper`](../crates/paper).
 
 **Scanning.** A *scan* is what one person has on the way from a scanner to a record: pages that are not filed yet.
 
 | Request | With | Answer |
 |---|---|---|
-| `GET /app/scanners` | | `{ "Scanners": [{ "Id": "front", "Name": "Front desk", "IsFirst": true, "IsEncrypted": true }] }`. Never an address |
-| `GET /app/scanners/{Id}` | | What the scanner offers now: feeder, both sides, glass, resolutions, colors. It is asked each time |
-| `POST /app/scanners/{Id}/scan` | `{ "Source": "Feeder", "IsBothSides": true, "Resolution": 300, "Color": "Gray" }`, and `ScanId` to add pages to a scan | 202 `{ "ScanId": "..." }`. 409 `scanner_busy`, 503 `no_room` |
-| `GET /app/scans/{ScanId}` | | `{ "Pages": 7, "Is": "Running" }`; then `Done`, or `Stopped` with the reason. The pages that came stay in both cases |
+| `GET /app/scanners` | | `{ "Scanners": [{ "Id": "front", "Name": "Front desk", "IsEncrypted": true }] }`. Never an address. `IsFirst` comes with the list |
+| `GET /app/scanners/{Id}` | | What the scanner offers now: `{ "Sources": [{ "Source": "Feeder", "IsBothSides": true, "Colors": [{ "Color": "Gray", "Resolutions": [200, 300] }] }] }`. It is asked each time |
+| `POST /app/scanners/{Id}/scan` | `{ "Source": "Feeder", "IsBothSides": true, "Resolution": 300, "Color": "Gray" }`. `Source` is `Feeder` or `Glass`; `Color` is `BlackAndWhite`, `Gray` or `Color`; `Size` may be `Letter` (if nothing is said), `Legal` or `A4`. `ScanId` adds pages to a scan | 202 `{ "ScanId": "..." }`, at once. What the scanner says to it comes as the end of the scan |
+| `GET /app/scans/{ScanId}` | | `{ "ScanId": "...", "Pages": 7, "Is": "Running" }`; then `Done`, or `Stopped` with `Reason` and `Title`. The pages that came stay in both cases. `Filed` with `DocNum` when they are a document |
 | `GET /app/scans/{ScanId}/pages/{Number}` | | The page, a JPEG, as the scanner gave it |
 | `POST /app/scans/{ScanId}/stop` | | 204. The scanner is told to end |
-| `POST /app/scans/{ScanId}/file` | `Idempotency-Key`; `{ "PatNum": 912, "DocCategory": 135, "Description": "...", "Pages": [{ "Number": 2, "Turned": 90 }, { "Number": 1 }] }`. What isn't named is dropped | 200 `{ "DocNum": 5021 }` |
-| `DELETE /app/scans/{ScanId}` | | 204. The pages are gone |
-| `POST /app/scanners/test` | `{ "Address": "https://..." }` | For Setup: the mark of the certificate, and what the scanner offers. Nothing is kept |
+| `POST /app/scans/{ScanId}/file` | `{ "PatNum": 912, "DocCategory": 135, "Description": "...", "Pages": [{ "Number": 2, "Turned": 90 }, { "Number": 1 }] }`. `Turned`: degrees to the right, 0 if nothing is said. What isn't named is dropped | 200 `{ "DocNum": 5021 }` |
+| `DELETE /app/scans/{ScanId}` | | 204. The pages are gone. Not while they are being filed |
+| `POST /app/scanners/test` | `{ "Address": "https://..." }` | For Setup: `CertificateMark` (`null` with `http`), and `Sources` as above. Nothing is kept |
 
 - **The test takes an address that somebody types.** So that nobody can look around in other networks or in the server itself with it:
   - It needs `Setup`, and takes only `http` and `https`.
   - The server connects only to addresses of private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), never to itself. What counts is the address that a name
-    leads to, looked at right before connecting. This holds for each connection to a scanner, not only for the test.
+    leads to, looked at right before connecting, and the connection goes to just that one. This holds for each connection to a scanner, not only for the test.
   - The answer says what a scanner offers, or one of the fixed words below. It never repeats anything of what another kind of device or server has answered.
-  - Each try is in the log: the user's number, the address as typed without a name or password in it, and how it ended.
+  - Each try is in the log: the user's number, the address as typed, and how it ended. An address with an `@` is left out, as there may be a password in it.
 - **The event `scan`**, `{ "ScanId": "...", "Pages": 7, "Is": "Running" }`, comes over `/app/events` with each page, only to the session that scans.
 - **From pages to a document.** The pages become one PDF, in the order and turned as the page says; the pictures in it are the scanner's own bytes, not made anew. One page alone that isn't
   turned stays a `.jpg`. The Windows app does it alike: a picture for one page, a PDF for several. Then `uploadDocumentFile` and `createDocument`, both for the signed-in person, with a
-  `FileKey` that stays the same for this scan. So filing can be sent again and never makes two documents. The pages are dropped only when the document is recorded.
-- **A file larger than `MaxFileBytes`** (`getDocumentStore`) can't be filed. The scan stops at that size and says so, before somebody has sorted 200 pages.
+  `FileKey` that comes from the scan, its pages and the patient. So the same filing can be sent again and never makes two documents; it needs no key from the page. The pages are dropped only
+  when the document is recorded. Filing goes on when the page no longer waits for it. When the API refuses the document for good, the file is taken back (`discardDocumentFile`); after
+  a conflict (409) the same filing may be sent again.
+- **A file larger than `MaxFileBytes`** (`getDocumentStore`) can't be filed. The scan stops at that size and says so, before somebody has sorted 200 pages. Where the practice's server takes no files at all, no paper is drawn in.
 
 **Printing.** Only what the web server has drawn itself or fetched from the API for this person is printed. The page sends no file to print.
 
@@ -308,7 +311,13 @@ no restart and no new pairing.
 **To be measured** with a real scanner. Until then the sizes are estimates: a gray letter page of 300 dpi is taken as 1 MB at most, so 128 MB hold 60 sheets with both sides.
 
 **Errors.** 502 `scanner_unreachable`, `scanner_certificate` (another one than Setup's); 422 `scanner_says`, with `Reason`: `FeederEmpty`, `PaperJam`, `CoverOpen`, `AsksForSignIn`,
-`NotOffered`, `TooLarge`, `TookTooLong`, `Cancelled`, `NotUnderstood`. 404 for a scan or a job of another session, as if there were none.
+`NotOffered`, `TooLarge`, `TookTooLong`, `Cancelled`, `NotUnderstood`; 422 `scanner_address`, for one that a scanner can't have. They have a `Reason` too. 404 `no_such_scan` and `no_such_scanner`,
+also for a scan or a job of another session, as if there were none.
+
+| When | Codes |
+|---|---|
+| Beginning to scan | 409 `scanner_busy`; 409 `scan_open` with the `ScanId` of pages that aren't filed yet; 409 `files_not_accepted`; 503 `no_room` |
+| Filing | 409 `scan_at_work`: still scanning or filing. 422 `bad_pages`. 422 `page_broken` with the `Number` of a page that can't be read: leave it out. `save_in_doubt`: send the same again |
 
 **Decided with it**
 
@@ -353,15 +362,14 @@ Everything is given in the environment. There is no settings file yet.
 | `OPENPMS_DIRECTORY_AUTHORITY` | File (PEM) of the authority that the directory's certificate comes from |
 | `OPENPMS_KERBEROS_REALM` | For the Windows account without typing: the domain as Kerberos writes it, `EXAMPLE.COM`. `KRB5_KTNAME` names the key table with the key of `HTTP/<first of OPENPMS_WEB_NAMES>`. Only in a program built with `--features kerberos` |
 | `OPENPMS_WEB_HELPERS` | Only in a program built with the feature `helper`: the file with the pairings of helpers, which the server writes. Without it no helper can come in. Needs HTTPS |
-
-**Comes with scanning, not built yet:** `OPENPMS_WEB_SCAN_MB` and `OPENPMS_WEB_SCANS_MB`, how much one scan and all scans may hold in memory; 128 and 512 if nothing is said.
+| `OPENPMS_WEB_SCAN_MB`, `OPENPMS_WEB_SCANS_MB` | How much one scan and all scans may hold in memory; 128 and 512 if nothing is said |
 
 **Against the API's trial server:** build the page (`npm run build` in `web`), then `cargo run -p web-server --features trial`. Only with `trial` can one sign in, by choosing one of the
 made-up users, without a password. Such a program says so when it starts, and is never given to anybody.
 
 **Limits:** 800 connections open at once, 200 from one address; 10 seconds for the beginning of HTTPS. What is above is closed, and the log says so.
 
-**The log** is the program's output, one line of JSON for each request: number, method, operation, user's number, status, time. Never an address, a name or content. (The test of a scanner will write down the scanner's address, see above.)
+**The log** is the program's output, one line of JSON for each request: number, method, operation, user's number, status, time. Never an address, a name or content. Only the test of a scanner writes down the address that was typed, see above.
 
 ## Until the server is there
 

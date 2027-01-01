@@ -3,6 +3,7 @@
 
 use crate::{
     listen::Certificate,
+    scans::Sizes,
     sign_in::{Directory, Tickets, Ways},
 };
 use rustls::{
@@ -19,6 +20,7 @@ pub struct Settings {
     pub names: Vec<String>,
     pub https: Option<Arc<Certificate>>,
     pub ways: Ways,
+    pub scans: Sizes,
     /// The file with the pairings of helpers. Without it none can come in.
     #[cfg(feature = "helper")]
     pub helpers: Option<PathBuf>,
@@ -65,6 +67,7 @@ impl Settings {
             listen,
             https,
             ways,
+            scans: scans(given("OPENPMS_WEB_SCAN_MB"), given("OPENPMS_WEB_SCANS_MB"))?,
             names,
             api: needed("OPENPMS_API_ADDRESS")?,
             authority: needed("OPENPMS_API_AUTHORITY")?.into(),
@@ -72,6 +75,19 @@ impl Settings {
             key: needed("OPENPMS_API_KEY")?.into(),
         })
     }
+}
+
+/// How much scanned pages may take in memory. To be measured with a real scanner; until then 128 MB are taken to hold 60 sheets with both sides.
+fn scans(one: Option<String>, all: Option<String>) -> Result<Sizes, Fault> {
+    let read = |name: &str, given: Option<String>, usual: usize| match given {
+        None => Ok(usual),
+        Some(text) => text.trim().parse().ok().filter(|mb| (1..=65536).contains(mb)).ok_or(format!("{name} must be a number of MB from 1 to 65536.")),
+    };
+    let (one, all) = (read("OPENPMS_WEB_SCAN_MB", one, 128)?, read("OPENPMS_WEB_SCANS_MB", all, 512)?);
+    if one > all {
+        return Err("OPENPMS_WEB_SCAN_MB is more than OPENPMS_WEB_SCANS_MB, so nobody could scan.".into());
+    }
+    Ok(Sizes { one: one << 20, all: all << 20 })
 }
 
 /// Other computers reach the server only with HTTPS, and a test build never.
@@ -130,6 +146,18 @@ fn tickets(host: &str) -> Result<Option<Tickets>, Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_memory_for_scans_can_be_set() {
+        let sizes = |one: Option<&str>, all: Option<&str>| {
+            scans(one.map(Into::into), all.map(Into::into)).ok().map(|sizes| (sizes.one >> 20, sizes.all >> 20))
+        };
+        assert_eq!(sizes(None, None), Some((128, 512)));
+        assert_eq!(sizes(Some("64"), Some(" 1024 ")), Some((64, 1024)));
+        for (one, all) in [(Some("0"), None), (Some("a"), None), (Some("-1"), None), (Some("600"), None), (None, Some("99999999999999999999"))] {
+            assert_eq!(sizes(one, all), None, "{one:?} {all:?}");
+        }
+    }
 
     #[test]
     fn other_computers_need_https_and_never_reach_a_test_build() {

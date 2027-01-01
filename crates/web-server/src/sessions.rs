@@ -147,7 +147,6 @@ impl Session {
     }
 
     /// Waits until it has ended.
-    #[cfg(any(test, feature = "helper"))]
     pub async fn over(&self) {
         // The sender is in here, so it can't be gone.
         let mut ended = self.ended.subscribe();
@@ -155,7 +154,6 @@ impl Session {
     }
 
     /// Asks the API something of the web server's own in the name of this session, once more if the token was too old.
-    #[cfg(any(test, feature = "helper"))]
     pub async fn ask<T, F: Future<Output = Result<T, Failure>>>(&self, api: &Api, ask: impl Fn(Arc<str>) -> F) -> Result<T, Failure> {
         let token = self.token(api, None).await?;
         match ask(Arc::clone(&token)).await {
