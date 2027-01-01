@@ -26,6 +26,7 @@ was sent. A text of today whose outcome nobody knows is told before one writes.
 **Automated** hides what no person sent: texts of a workflow, e-mails and commlogs that the Windows app counts as automated (`EmailMessage.IsAutomated`, `Commlogs.IsAutomated`).
 
 **Send a text** goes to the contact of the CRM that is linked to the patient, as in the window; with several one chooses, and the notes are those of the chosen one. Without one it goes to the mobile number of the chart.
+**Template** has the practice's templates for texts. The API fills one in for the patient (`previewWorkflowTemplate`), and it stands below what was written already, to be read and changed before it is sent. **Open contact** leads to the contact's page in the CRM.
 **Contact** has the numbers, the address for e-mail, the way the patient prefers, the language, and the note to address and phone in red.
 
 ## Sending
@@ -49,6 +50,7 @@ was sent. A text of today whose outcome nobody knows is told before one writes.
 | `listCommVoicemails`, `getCommVoicemailAudio` | Voicemails | |
 | `listCommTexts`, `checkCommTextable` | Texts | `TextMessageView` |
 | `sendCommText` | Sending | `TextMessageSend` |
+| `listWorkflowTemplates`, `previewWorkflowTemplate` | Templates | `TextMessageSend` |
 | `getCommCallRecording` | A recording, when somebody asks for it: each listening is entered in the audit trail | `CallRecordingListen` |
 | `listEmailMessages` | E-mails | `EmailSend` or `ChartModule` |
 | `listChartLetters` | Letters | `ChartModule` |
@@ -70,9 +72,8 @@ was sent. A text of today whose outcome nobody knows is told before one writes.
 |---|---|
 | **Family** | [K2](../parity.md#operations-that-are-missing) |
 | Call back, and a note on a call | They come with the phone and the CRM. Notes that are there are shown |
-| Open contact | The CRM has no page for a contact yet |
-| Template, a picture with a text, the line it goes out on, "Asked not to be texted?" | They come with the CRM. The button Template says so. The API takes the practice's usual line |
-| Looking at a picture that came with a text | The same. The line says "A picture" where there are no words |
+| The line a text goes out on, "Asked not to be texted?", looking at a picture that came with a text | On the contact's page in the [CRM](crm.md), one press away with **Open contact**. Here the API takes the practice's usual line, and the line says "A picture" where there are no words |
+| A picture with a text | The CRM's page doesn't have it yet either |
 | Changes of the contact (who sorted or linked it) | They belong to the contact, not to the patient |
 
 ## Related

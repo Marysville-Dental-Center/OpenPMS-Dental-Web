@@ -3,6 +3,7 @@
 import { type ReactNode, useRef, useState } from "react";
 import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
+import { Link } from "../../app/Link";
 import { useTell } from "../../app/notice";
 import { mayHaveGone, OpenSend, saysSo, sendThisToo } from "../../app/open";
 import { useUnsaved } from "../../app/panel";
@@ -14,6 +15,7 @@ import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { useAsk } from "../../ui/Dialog";
 import { ChoiceField, NoteField } from "../../ui/Field";
+import { MenuButton } from "../../ui/Menu";
 import { Loading, Locked } from "../../ui/States";
 import styles from "./Communication.module.css";
 import { failedBecause, phoneText } from "./line";
@@ -74,6 +76,11 @@ export function SendText({
       old: { types: ["comm.text.*", "comm.optout.*", "comm.settings.*", "patient.*"] },
     },
   );
+  const templates = (
+    useApi("listWorkflowTemplates", { Query: { Channel: "Text" } }, { isOn: rights.isKnown && !isBlocked }).data?.data
+      .Items ?? []
+  ).toSorted((one, other) => (one.Name ?? "").localeCompare(other.Name ?? "", "en-US"));
+  const { save: fill, isSaving: isFilling } = useSave("previewWorkflowTemplate");
   useUnsaved(words.trim() !== "");
   /** What was agreed to send at this hour. Sent again, it must be the same to the letter to be sent only once. */
   const agreed = useRef<string | null>(null);
@@ -142,6 +149,19 @@ export function SendText({
     else tell({ kind: "done", text: "Text sent" });
   };
 
+  /** The template with what it says about the patient, below what was written already. */
+  const use = async (TemplateNum: number) => {
+    setMessage(null);
+    const filled = await fill({ Path: { TemplateNum }, Body: { PatNum } });
+    if (!filled.ok) {
+      const { title, text } = troubleOf(filled.error);
+      setMessage(`The template couldn't be filled in. ${title}. ${text}`);
+      return;
+    }
+    const { Body } = filled.data;
+    setWords((before) => (before.trim() ? `${before.trimEnd()}\n${Body}` : Body));
+  };
+
   const to = contact ? `${contact.DisplayName ?? patient.name}, ${phoneText(contact.Phone)}` : patient.name;
   const isOn = !isBlocked && isReady;
   const fields = isBlocked ? (
@@ -164,6 +184,11 @@ export function SendText({
         <p>
           <span className={styles.quiet}>To </span>
           {contact ? to : [to, patient.phone].filter(Boolean).join(", ")}
+        </p>
+      )}
+      {contact && (
+        <p>
+          <Link to={`/crm?contact=${contact.ContactNum}`}>Open contact</Link>
         </p>
       )}
       {stop ? (
@@ -203,12 +228,25 @@ export function SendText({
       <Button
         kind="primary"
         busy={isSaving}
-        {...(!words.trim() && { why: "Write something first." })}
+        {...(isFilling
+          ? { why: "The template is being filled in." }
+          : !words.trim() && { why: "Write something first." })}
         onPress={() => void send()}
       >
         {isSaving ? "Sending" : "Send"}
       </Button>
-      <Button why="Not here yet: use the Windows app.">Template</Button>
+      {templates.length > 0 && (
+        <MenuButton
+          busy={isFilling}
+          {...(isSaving && { why: "The text is being sent." })}
+          entries={templates.map(({ TemplateNum, Name }) => ({
+            text: Name?.trim() || `Template ${TemplateNum}`,
+            onSelect: () => void use(TemplateNum),
+          }))}
+        >
+          Template
+        </MenuButton>
+      )}
     </>
   );
   return shell({ fields, buttons, isUnsaved: words.trim() !== "" });

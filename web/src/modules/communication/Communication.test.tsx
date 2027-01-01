@@ -304,6 +304,31 @@ test("a text goes to the linked contact, and the field is empty again", async ()
   expect(sent().map(({ body }) => body)).toEqual([{ ContactNum: 301, Body: "You can come at 8." }]);
 });
 
+test("a template comes filled in for the patient, below what was written; the contact opens in the CRM", async () => {
+  answers["/workflow/templates"] = {
+    Items: [
+      { TemplateNum: 8, Name: "Running late", Channel: "Text", Language: "en", Body: "{NameF}, we run late." },
+      { TemplateNum: 9, Name: "Directions", Channel: "Text", Language: "en", Body: "It is the blue door." },
+    ],
+  };
+  answers["/workflow/templates/8/Preview"] = { Body: "Ines, we run late." };
+  await open();
+  const field = await write("Hello");
+  fireEvent.click(await screen.findByRole("button", { name: "Template" }));
+  expect(screen.getAllByRole("menuitem").map(({ textContent }) => textContent)).toEqual(["Directions", "Running late"]);
+  fireEvent.click(screen.getByRole("menuitem", { name: "Running late" }));
+  await waitFor(() => expect(field.value).toBe("Hello\nInes, we run late."));
+  expect(asked.find(({ path }) => path === "/workflow/templates/8/Preview")?.body).toEqual({ PatNum: 912 });
+  expect(sent()).toEqual([]);
+  // One that can't be filled in changes nothing.
+  press("Template");
+  fireEvent.click(screen.getByRole("menuitem", { name: "Directions" }));
+  await screen.findByText(/^The template couldn't be filled in\./);
+  expect(field.value).toBe("Hello\nInes, we run late.");
+  expect(screen.getByRole("link", { name: "Open contact" }).getAttribute("href")).toBe("/crm?contact=301");
+  await expectNoAxeFaults();
+});
+
 test("without a linked contact it goes to the chart's number, and the list has it all the same", async () => {
   answers["/comm/contacts"] = { Items: [], Next: null };
   sends = [{ status: 201, body: { ...text, TextNum: 603, State: "Sent", PatNum: null, ContactNum: 399 } }];
