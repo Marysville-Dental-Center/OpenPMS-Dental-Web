@@ -197,7 +197,13 @@ opened in. If another person has signed in since, the web server answers 409 `an
 signed in now.
 
 **A second person signs** (a dentist under a hygienist's note, an instructor): a small sign-in inside the signature box. The web server opens
-that person's session, sends it as `Openpms-Signer` with the one save, and ends it.
+that person's session, sends it as `Openpms-Signer` with the one save, and ends it. The first person stays signed in, and all but the signature is theirs
+([web-server.md](web-server.md#a-second-person)).
+
+**A patient holds the tablet** to read and to sign. **Hand to patient** hides the whole page, in every tab of that browser, and shows only what the patient is to see.
+Neither a key nor the button Back leads out of it, and a page that is loaded anew begins with the sign-in. As soon as the patient has signed, the session ends.
+**Give back** ends it too. After either of them somebody of the staff signs in with a password; the Windows account of the computer isn't offered, where there is a form.
+The same person goes on where they were.
 
 ### 3.4 Forged requests
 

@@ -44,6 +44,7 @@ export function SignIn({
   reason,
   last,
   asksWindows,
+  isForStaff = false,
   onSignedIn,
 }: {
   /** Why one has to sign in again. */
@@ -52,6 +53,8 @@ export function SignIn({
   last?: Session["User"] | undefined;
   /** Not after somebody has locked the page or logged off. */
   asksWindows: boolean;
+  /** A patient may hold it: whoever signs in says who they are with a password, and not with the account that this computer has anyway. */
+  isForStaff?: boolean;
   onSignedIn: (session: Session) => void;
 }) {
   // The page under the cover hears no key.
@@ -117,6 +120,8 @@ export function SignIn({
   };
 
   const trouble = error === null ? undefined : troubleOf(error);
+  const hasForm = ways?.Ways.includes("Form") ?? false;
+  const hasWindows = (ways?.Ways.includes("Windows") ?? false) && !(isForStaff && hasForm);
   return (
     <main className={styles.screen}>
       <div className={styles.box}>
@@ -144,12 +149,12 @@ export function SignIn({
                 </div>
               </section>
             )}
-            {!choice && ways.Ways.includes("Windows") && !ways.Ways.includes("Form") && (
+            {!choice && hasWindows && !hasForm && (
               <Button kind="primary" busy={isBusy} onPress={() => void attempt(withWindows)}>
                 Use this computer's Windows account
               </Button>
             )}
-            {!choice && ways.Ways.includes("Form") && (
+            {!choice && hasForm && (
               <form onSubmit={submit} className={styles.form}>
                 <Fields>
                   {ways.IsNameTyped || ways.Users.length === 0 ? (
@@ -175,7 +180,7 @@ export function SignIn({
                   />
                 </Fields>
                 <div className={styles.buttons}>
-                  {ways.Ways.includes("Windows") && (
+                  {hasWindows && (
                     <Button onPress={() => void attempt(withWindows)}>Use this computer's Windows account</Button>
                   )}
                   <Button kind="primary" type="submit" busy={isBusy}>

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // All shared parts on one page, with invented data: /dev/parts of the development server. It isn't in what a practice gets.
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Card, Facts, PageHead } from "../../ui/Card";
@@ -24,6 +24,8 @@ import { SignatureBox, type Stroke } from "../../ui/SignatureBox";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { Tabs } from "../../ui/Tabs";
 import { TimeField } from "../../ui/TimeField";
+import { HandFrame } from "../InHand";
+import { SignerForm } from "../Signer";
 import styles from "./Gallery.module.css";
 
 export function Gallery() {
@@ -37,6 +39,7 @@ export function Gallery() {
           <Plan />
           <Cards />
           <Signing />
+          <Others />
           <Finding />
           <Paper />
           <Group title="States">
@@ -94,6 +97,41 @@ function Signing() {
         />
       </div>
     </Group>
+  );
+}
+
+/** The sign-in of a second person, and what a patient holds. Here nobody is asked and nothing is covered. */
+function Others() {
+  const [isHanded, setHanded] = useState(false);
+  return (
+    <Group title="Somebody else at this computer">
+      <div className={styles.half}>
+        <SignerForm
+          ways={{ Ways: ["Form"], IsNameTyped: true, Users: [] }}
+          onSignIn={() => Promise.resolve()}
+          onCancel={() => {}}
+        />
+        <div>
+          <Button onPress={() => setHanded(true)}>Hand to patient</Button>
+        </div>
+      </div>
+      {isHanded && <Handed onBack={() => setHanded(false)} />}
+    </Group>
+  );
+}
+function Handed({ onBack }: { onBack: () => void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => box.current?.showModal(), []);
+  return (
+    <HandFrame
+      box={box}
+      title="Your treatment plan"
+      practice="Example Dental Practice"
+      about="Demo, Ines"
+      onBack={onBack}
+    >
+      <p>What the patient is to read and to sign.</p>
+    </HandFrame>
   );
 }
 

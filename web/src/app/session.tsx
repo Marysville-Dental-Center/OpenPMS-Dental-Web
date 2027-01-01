@@ -17,6 +17,7 @@ import { currentSession, onSession, readSession, type Session, signOut, stillAct
 import { Button } from "../ui/Button";
 import { Failed, Loading } from "../ui/States";
 import { newMemory } from "./data";
+import { backWithStaff, isInHand, useHand } from "./hand";
 import { troubleOf } from "./problems";
 import { Brand, SignIn } from "./SignIn";
 import styles from "./SignIn.module.css";
@@ -25,6 +26,8 @@ interface Here {
   session: Session;
   /** Covers the page and ends the session. What was typed is still there when the same person comes back. */
   lock: () => void;
+  /** A patient had it and gives it back: the session ends, and somebody of the staff signs in before anything else shows. */
+  giveBack: () => void;
   /** Ends the session and throws everything away. */
   logOff: () => void;
   /** The server has ended the session, or is about to. */
@@ -45,6 +48,7 @@ const reasons: Record<string, string> = {
   Restarted: "You were logged off because Open PMS was restarted.",
   Locked: "Locked.",
   Off: "You are logged off.",
+  InHand: "Thank you. Please give this back to our staff.",
 };
 const ended = "You were logged off.";
 
@@ -74,12 +78,15 @@ export function SessionGate({ children }: { children: ReactNode }) {
   /** Whose page this is. It stays when the session ends, under the cover. */
   const [owner, setOwner] = useState<Session | null>(null);
   const [reason, setReason] = useState<string | null>(null);
+  const hand = useHand();
 
   const begin = useCallback(() => {
     setStart("asking");
     readSession().then(
       (now) => {
-        setOwner(now);
+        // Loaded anew, or opened in another tab, while a patient had it: that ends the session, whatever address was asked for.
+        if (now && isInHand()) signOut().catch(() => {});
+        setOwner(isInHand() ? null : now);
         setStart("done");
       },
       (error: unknown) => setStart({ error }),
@@ -88,14 +95,14 @@ export function SessionGate({ children }: { children: ReactNode }) {
   useEffect(begin, [begin]);
 
   const isMine = session !== null && session.User.UserNum === owner?.User.UserNum;
-  const isCovered = owner !== null && !isMine;
-  useSigns(isMine);
+  const isCovered = owner !== null && (!isMine || hand === "elsewhere");
+  useSigns(isMine && hand !== "elsewhere");
 
   // Somebody may have signed in meanwhile in another tab.
   useEffect(() => {
     if (!isCovered) return;
     const look = () => {
-      if (!document.hidden && !currentSession()) readSession().catch(() => {});
+      if (!document.hidden && !currentSession() && !isInHand()) readSession().catch(() => {});
     };
     window.addEventListener("focus", look);
     document.addEventListener("visibilitychange", look);
@@ -115,19 +122,29 @@ export function SessionGate({ children }: { children: ReactNode }) {
   // What somebody did here says more than what the server calls it.
   const endedBy = useCallback((why: string) => setReason((before) => before ?? why), []);
   const lock = useCallback(() => end("Locked"), [end]);
+  const giveBack = useCallback(() => end("InHand"), [end]);
   const logOff = useCallback(() => {
     setOwner(null);
     end("Off");
   }, [end]);
 
   const shown = isMine ? session : owner;
-  const here = useMemo(() => shown && { session: shown, lock, logOff, endedBy }, [shown, lock, logOff, endedBy]);
+  const here = useMemo(
+    () => shown && { session: shown, lock, giveBack, logOff, endedBy },
+    [shown, lock, giveBack, logOff, endedBy],
+  );
   const signedIn = (now: Session) => {
+    backWithStaff();
     setReason(null);
     setOwner(now);
   };
 
-  const why = reason === null ? undefined : (reasons[reason] ?? (reason.includes(" ") ? reason : ended));
+  const isOfPatient = hand !== null;
+  const why = isOfPatient
+    ? reasons.InHand
+    : reason === null
+      ? undefined
+      : (reasons[reason] ?? (reason.includes(" ") ? reason : ended));
 
   if (start === "asking")
     return (
@@ -152,16 +169,23 @@ export function SessionGate({ children }: { children: ReactNode }) {
     <>
       {here && (
         // The page under the cover keeps what was typed, and shows and reads nothing.
-        <div key={here.session.User.UserNum} className={styles.page} hidden={isCovered}>
+        <div key={here.session.User.UserNum} className={styles.page} hidden={isCovered || isOfPatient}>
           <Memory>
             <Context value={here}>{children}</Context>
           </Memory>
         </div>
       )}
-      {!owner && <SignIn reason={why} asksWindows={reason === null} onSignedIn={signedIn} />}
+      {!owner && (
+        <SignIn
+          reason={why}
+          asksWindows={reason === null && !isOfPatient}
+          isForStaff={isOfPatient}
+          onSignedIn={signedIn}
+        />
+      )}
       {isCovered && (
         <Cover>
-          {session ? (
+          {session && !isOfPatient ? (
             <main className={styles.screen}>
               <div className={styles.box}>
                 <Brand />
@@ -175,7 +199,13 @@ export function SessionGate({ children }: { children: ReactNode }) {
               </div>
             </main>
           ) : (
-            <SignIn reason={why ?? ended} last={owner.User} asksWindows={reason === null} onSignedIn={signedIn} />
+            <SignIn
+              reason={why ?? ended}
+              last={owner.User}
+              asksWindows={reason === null && !isOfPatient}
+              isForStaff={isOfPatient}
+              onSignedIn={signedIn}
+            />
           )}
         </Cover>
       )}
