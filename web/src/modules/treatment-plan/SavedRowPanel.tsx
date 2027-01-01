@@ -25,7 +25,7 @@ export function SavedRowPanel({
   onClose: () => void;
 }) {
   const { lists, error } = useLists();
-  const reading = useScreen(PatNum, asOf);
+  const reading = useScreen(PatNum, asOf, { isBeside: true });
   const { plan, isReading } = usePlanRows(
     PatNum,
     asOf,

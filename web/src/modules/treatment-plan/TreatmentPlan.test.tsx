@@ -646,3 +646,22 @@ test("another patient begins with today", async () => {
   expect(day()).toBe("12/31/2026");
   expect(reads().at(-1)?.address).not.toContain("AsOf");
 });
+
+test("each time that somebody opens the patient the API hears of it, also when the answer is in memory", async () => {
+  await open();
+  const openings = () => reads().filter(({ headers }) => headers.get("Openpms-Background") === null).length;
+  expect(openings()).toBe(1);
+  act(() => history.pushState(null, "", "/patients/912/family"));
+  await screen.findByRole("heading", { level: 1, name: "Family" });
+  act(() => history.pushState(null, "", "/patients/912/treatment-plan"));
+  // What was read before shows at once.
+  await screen.findByRole("grid", { name: "Procedures" });
+  await waitFor(() => expect(openings()).toBe(2));
+  expect(reads()).toHaveLength(2);
+
+  // The panel of a row reads the same, and opens nobody.
+  mouse("Treatment Plans", "Shown in June");
+  fireEvent.doubleClick(await within(grid("Procedures")).findByText("As it was"));
+  await screen.findByRole("complementary", { name: "Treatment Plan Procedure" });
+  expect(openings()).toBe(2);
+});

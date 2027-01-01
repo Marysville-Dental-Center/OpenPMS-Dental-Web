@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the page and its panels read, and what they say when it can't be read.
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
-import { type Answer, ApiError, ask } from "../../api/client";
+import { ApiError, ask } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useApi } from "../../app/data";
 import { useLists as useAppLists } from "../../app/lists";
@@ -26,14 +26,6 @@ const inputsOf = (PatNum: number, asOf: Day | null): Omit<Asked, "Answer"> => ({
   Query: { Parts: ["Summary", "PreAuths", "SavedRows"], ...(asOf && { AsOf: asOf }) },
 });
 
-/** Whether the patient's screen was read already: another day, or the rows of one more plan, is then no second opening of the patient. */
-function useIsOpen(PatNum: number): boolean {
-  const memory = useQueryClient();
-  return memory
-    .getQueriesData<Answer<Screen>>({ queryKey: ["getTreatPlanModule"] })
-    .some(([, answer]) => answer?.data.PatNum === PatNum);
-}
-
 export interface Reading {
   /** What shows. Never another patient's; for a moment that of another day (`isOld`). */
   screen: Screen | undefined;
@@ -46,14 +38,21 @@ export interface Reading {
   retry: () => void;
 }
 
-/** Everything the page shows of a patient. `asOf`: another day than today. */
-export function useScreen(PatNum: number, asOf: Day | null, isOn = true): Reading {
+/**
+ * Everything the page shows of a patient. `asOf`: another day than today. To enter the page is to open the patient; `isBeside` is for what
+ * reads the same beside the page, a panel.
+ */
+export function useScreen(
+  PatNum: number,
+  asOf: Day | null,
+  { isOn = true, isBeside = false }: { isOn?: boolean; isBeside?: boolean } = {},
+): Reading {
   const today = useToday();
   const inputs = inputsOf(PatNum, asOf);
   const answer = useApi("getTreatPlanModule", inputs, {
     isOn,
     keepsLast: true,
-    isReread: useIsOpen(PatNum),
+    ...(isBeside ? { isReread: true } : { opens: PatNum }),
   });
   const screen = answer.data?.data;
   // The answer before is kept on the screen while another day is read, but never while another patient is.

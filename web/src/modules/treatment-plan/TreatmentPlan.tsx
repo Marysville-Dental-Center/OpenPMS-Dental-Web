@@ -69,7 +69,7 @@ function OfPatient({ PatNum }: { PatNum: number }) {
   const { lists, error, retry } = useLists();
   // Another day counts only where the practice checks frequencies, which is in the lists.
   const asOf = lists?.checksFrequency ? address.asOf : null;
-  const reading = useScreen(PatNum, asOf, address.asOf === null || lists !== undefined);
+  const reading = useScreen(PatNum, asOf, { isOn: address.asOf === null || lists !== undefined });
   const trouble = reading.error ?? error;
   const refusal = trouble ? refusalOf(trouble) : null;
   if (refusal && (refusal.isFinal || !reading.screen || !lists))
