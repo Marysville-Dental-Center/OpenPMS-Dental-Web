@@ -2,7 +2,7 @@
 // A paper that the web server draws: to look at and to print, beside the page (docs/design.md, 10). The PDF is in the memory of the page only, and
 // is gone with the panel.
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, ask, type Paper } from "../api/client";
+import { ApiError, ask, type CutText, cutOn, type Paper } from "../api/client";
 import type { Operations, Schemas } from "../api/types";
 import { Bar } from "../ui/Bar";
 import { type Blocked, Button } from "../ui/Button";
@@ -200,6 +200,11 @@ export function PaperView({
       {note && !isFiled(file) && <Bar kind="info">{note}</Bar>}
       {isBare && <Bar kind="warning">This paper is without its pictures.</Bar>}
       {isFiled(file) && <Bar kind="info">This is the PDF that was filed.</Bar>}
+      {cutOn(file).map((cut, _, all) => (
+        <Bar key={cut.ClaimNum} kind="warning">
+          {cutWords(cut, all.length > 1 || ("Claims" in paper && paper.Claims.length > 1))}
+        </Bar>
+      ))}
       {left.length > 0 && (
         <Bar
           kind="warning"
@@ -235,6 +240,17 @@ function WithoutPictures({ paper, onChoose }: { paper: Paper; onChoose: () => vo
 /** One that no longer fits the sheet is an empty box on the paper. Of a valid one, the server gives its lines or its words, if it can. */
 const isUndrawn = (one: Schemas["SheetSignatureState"] & { Strokes?: unknown; Text?: unknown }): boolean =>
   one.IsSigned && one.Valid !== false && !one.Strokes && !one.Text;
+
+/** "Remarks is longer than its box on this form: the end isn't printed." The names are those of the form's fields: `P1Description`. */
+export function cutWords({ ClaimNum, Fields }: CutText, namesClaim: boolean): string {
+  const names = Fields.map((name) => name.replace(/([a-z\d])([A-Z])/g, "$1 $2"));
+  const several = names.length > 1;
+  const list = several ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+  const words = several
+    ? "are longer than their boxes on this form: their ends aren't"
+    : "is longer than its box on this form: the end isn't";
+  return `${namesClaim ? `Claim ${ClaimNum}: ` : ""}${list} ${words} printed.`;
+}
 
 /** Whether it can be made without them, and isn't yet. */
 const canBeBare = (paper: Paper): boolean =>

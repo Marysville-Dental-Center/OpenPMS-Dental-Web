@@ -6,7 +6,7 @@ import { readPaper } from "../api/client";
 import { AskProvider } from "../ui/Dialog";
 import { newMemory } from "./data";
 import { NoticeProvider } from "./notice";
-import { type PaperProps, PaperView } from "./paper";
+import { cutWords, type PaperProps, PaperView } from "./paper";
 
 interface Asked {
   name: string;
@@ -140,6 +140,25 @@ test("a line that the server didn't take can be entered again, and stands there 
   await waitFor(() => expect(screen.queryByText(/doesn't have this paper yet/)).toBeNull());
   expect(trail()).toHaveLength(2);
   expect(trail()[0]?.key).toBe(trail()[1]?.key);
+});
+
+test("what a claim's form has no room for is said above it", async () => {
+  const cut = [
+    { ClaimNum: 71, Fields: ["Remarks"] },
+    { ClaimNum: 72, Fields: ["Remarks", "P1Description"] },
+  ];
+  answerWith = ({ name }) =>
+    name.includes("/app/papers/")
+      ? new Response("%PDF-1.7 made up", { headers: { "Openpms-Cut": JSON.stringify(cut) } })
+      : new Response(null, { status: 204 });
+  show({ paper: { Claims: [71, 72] }, title: "2 claims", log: [] });
+  await screen.findByText("Claim 71: Remarks is longer than its box on this form: the end isn't printed.");
+  screen.getByText(
+    "Claim 72: Remarks and P1 Description are longer than their boxes on this form: their ends aren't printed.",
+  );
+  expect(cutWords({ ClaimNum: 71, Fields: ["Remarks"] }, false)).toBe(
+    "Remarks is longer than its box on this form: the end isn't printed.",
+  );
 });
 
 test("a paper that is refused says why, and nothing is printed", async () => {

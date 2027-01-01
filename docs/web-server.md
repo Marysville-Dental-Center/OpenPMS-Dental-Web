@@ -353,9 +353,11 @@ the places of the Windows app's print. Nothing is kept on the server.
 - **A stored sheet** is printed as it is stored. A signature is drawn with its day, and with the signer's name where a user signed. One that no longer fits what stands on the sheet is an empty box
   above these lines, as in the Windows app. Refused are a signature that the server doesn't give as it is drawn (before the version after 1.0.0, and a signature pad's at all times), a picture that
   isn't in the store any more, 409 `sheet_deleted`, and 409 `sheet_filed` with the `DocNum` of the PDF that was made of it, which is then its paper.
-- **No text of a sheet ends without a word,** other than in the Windows app, where a field that doesn't grow cuts what has no room: the directions of a prescription, an allergy, a sentence of a consent.
+- **No text of a sheet ends without a word. This is a knowing difference from the Windows app,** where a field that doesn't grow cuts what has no room: the directions of a prescription, an allergy, a sentence of a consent.
   If the field of the layout is too small, it grows and moves down what it meets. If then it or anything else would leave the paper, there is none: 422 `paper_no_room`, and its words name the field.
   Labels and deposit slips are as the Windows app prints them.
+- **A claim form** has boxes of a fixed size, and the claim has to go out. So a text that is too long for its box is cut there, as in the Windows app, and the answer says so in the header `Openpms-Cut`:
+  `[{ "ClaimNum": 71, "Fields": ["Remarks"] }]`. The page shows it above the paper, before anybody prints.
 - **The box for a signature is never cut** by the end of a page: it goes to the next one with all that is below it, signed or not, as in the Windows app.
 - **A signed treatment plan** is never made anew: 409 `treat_plan_signed`, with the `DocNum` of the copy that was filed when it was signed, if there is one. That copy is its paper (`getDocumentFile`). A plan
   that was saved and not signed has the rows that were saved, on today's layout and with today's patient, practice and benefits, as in the Windows app.

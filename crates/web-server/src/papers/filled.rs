@@ -62,6 +62,8 @@ pub struct Item {
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct Claim {
+    #[serde(default)]
+    claim_num: i64,
     claim_form_num: Option<i64>,
     pages: Vec<Vec<String>>,
 }
@@ -74,8 +76,8 @@ struct Refused {
 }
 
 impl ClaimForms {
-    /// Each claim: its form, and the texts of its pages.
-    pub fn papers(self, are_pictures_left_out: bool) -> Result<Vec<FilledClaim>, Refusal> {
+    /// Each claim: its number, its form, and the texts of its pages.
+    pub fn papers(self, are_pictures_left_out: bool) -> Result<Vec<(i64, FilledClaim)>, Refusal> {
         if let Some(Refused { claim_num, reason }) = self.refused.into_iter().next() {
             let title = match reason.as_str() {
                 "no_claim_form" => "This claim has no claim form, and neither has its plan.",
@@ -88,7 +90,7 @@ impl ClaimForms {
         let paper = |claim: Claim| {
             let form = forms.iter().find(|form| Some(form.claim_form_num) == claim.claim_form_num);
             let form = form.ok_or_else(|| unable("paper_layout", "The form of this claim didn't come with it."))?;
-            Ok((form.paper(are_pictures_left_out)?, claim.pages))
+            Ok((claim.claim_num, (form.paper(are_pictures_left_out)?, claim.pages)))
         };
         self.claims.into_iter().map(paper).collect()
     }

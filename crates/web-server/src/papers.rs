@@ -33,15 +33,20 @@ use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
 use measures::Measures;
 use paper::{
-    ChartHead, ChartPaper, Color, Drawer, Fonts, Layout, MICROSOFT_SANS_SERIF, Page, PaperError, StandIn, TypstDrawer, chart_pages, claim_pages,
-    form_pages, pages, perio_page,
+    ChartHead, ChartPaper, Color, Drawer, Fonts, Layout, MICROSOFT_SANS_SERIF, Page, PaperError, StandIn, TypstDrawer, chart_pages, claim_cuts,
+    claim_pages, form_pages, pages, perio_page,
 };
 use perio::{Choices, Limits};
 use pictures::{Needed, Pictures};
 use ring::digest::{Context, SHA256};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use std::{collections::HashMap, fmt::Write, path::PathBuf, sync::Arc};
+use std::{
+    collections::HashMap,
+    fmt::Write,
+    path::PathBuf,
+    sync::{Arc, Mutex, PoisonError},
+};
 use tokio::{sync::Semaphore, task::spawn_blocking};
 
 /// So many papers are drawn at once. Each takes a processor and some memory for the fonts.
@@ -235,12 +240,31 @@ async fn claims(State(app): Shared, RawQuery(query): RawQuery, headers: HeaderMa
         return Ok(shown(None, mark, "claims as PDF", &session));
     }
     let claims = serde_json::from_slice::<ClaimForms>(&answer).map_err(|_| Failure::Unreadable)?.papers(are_left_out)?;
+    // A payer's form has boxes of a fixed size, and the claim has to go out. So what has no room is cut as in the Windows app, but not without a word.
+    let cut = Arc::new(Mutex::new(Vec::new()));
+    let found = Arc::clone(&cut);
     let make = move |fonts: &Fonts| {
-        let pages: Result<Vec<_>, _> = claims.iter().map(|(form, texts)| claim_pages(form, texts, fonts)).collect();
-        Ok(pages?.into_iter().flatten().collect())
+        let mut pages = Vec::new();
+        for (claim, (form, texts)) in &claims {
+            pages.extend(claim_pages(form, texts, fonts)?);
+            let names = claim_cuts(form, texts, fonts)?;
+            if !names.is_empty() {
+                found.lock().unwrap_or_else(PoisonError::into_inner).push(json!({ "ClaimNum": claim, "Fields": names }));
+            }
+        }
+        Ok(pages)
     };
     let pdf = app.papers.draw("Claim", make).await?;
-    Ok(shown(Some(pdf.into()), mark, "claims as PDF", &session))
+    let mut answer = shown(Some(pdf.into()), mark, "claims as PDF", &session);
+    let cut = Value::from(std::mem::take(&mut *cut.lock().unwrap_or_else(PoisonError::into_inner)));
+    // Names of the form's fields are plain letters. One that isn't can't stand in a header, and the whole would be lost with it: then it is a question mark.
+    let words: String = cut.to_string().chars().map(|c| if c.is_ascii() && !c.is_ascii_control() { c } else { '?' }).collect();
+    if let (Value::Array(all), Ok(words)) = (&cut, HeaderValue::try_from(words))
+        && !all.is_empty()
+    {
+        answer.headers_mut().insert("openpms-cut", words);
+    }
+    Ok(answer)
 }
 
 /// A page of a list, as the API answers it.

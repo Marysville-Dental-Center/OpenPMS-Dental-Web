@@ -450,6 +450,8 @@ export type Paper =
   | { Statement: number; Fresh?: boolean; IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }
   | { Deposit: number; Pictures?: boolean }
   | { PerioExam: number; Previous?: boolean; PreviousProbing?: boolean }
+  /** An electronic form that is stored, with the questions that show with its answers. */
+  | { EForm: number }
   /** A sheet that is stored, as it was filled and signed. */
   | { StoredSheet: number; Pictures?: boolean }
   /** A layout of the practice's, with the name of each field in its place. */
@@ -482,6 +484,7 @@ export async function readPaper(paper: Paper, options: Options = {}): Promise<Bl
     address = at("Statements", Statement, choices);
   } else if ("Deposit" in paper) address = at("Deposits", paper.Deposit, { Pictures: paper.Pictures });
   else if ("StoredSheet" in paper) address = at("Sheets", paper.StoredSheet, { Pictures: paper.Pictures });
+  else if ("EForm" in paper) address = at("EForms", paper.EForm, {});
   else if ("SheetDef" in paper) address = at("SheetDefs", paper.SheetDef, {});
   else if ("ClaimForm" in paper) address = at("ClaimForms", paper.ClaimForm, {});
   else {
@@ -495,8 +498,20 @@ export async function readPaper(paper: Paper, options: Options = {}): Promise<Bl
     options,
     undefined,
   );
-  return answer.blob();
+  const file = await answer.blob();
+  const cut = answer.headers.get("Openpms-Cut");
+  if (cut) cuts.set(file, JSON.parse(cut) as readonly CutText[]);
+  return file;
 }
+
+/** The boxes of a claim's form that are too small for their text: its end isn't printed. */
+export interface CutText {
+  ClaimNum: number;
+  Fields: readonly string[];
+}
+const cuts = new WeakMap<Blob, readonly CutText[]>();
+/** What is cut on a paper that `readPaper` has read. */
+export const cutOn = (file: Blob): readonly CutText[] => cuts.get(file) ?? [];
 
 /** Every point of an image, in the form that the image viewer reads (docs/web-server.md, "Pictures"). `not_gray`: show the file itself. */
 export async function readPicture(

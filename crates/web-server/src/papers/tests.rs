@@ -71,6 +71,25 @@ async fn claims_are_drawn_on_their_forms() {
 }
 
 #[tokio::test]
+async fn a_box_of_a_claim_that_cuts_its_text_is_named() {
+    let trial = signed_in().await;
+    let mut claims = claim(1, "", true);
+    claims["Forms"][0]["Items"][1] = json!({ "FieldName": "Remarks", "XPos": 50, "YPos": 100, "Width": 200, "Height": 30 });
+    claims["Claims"][0]["Pages"] = json!([["", "Short"]]);
+    let mut other = claims["Claims"][0].clone();
+    (other["ClaimNum"], other["Pages"]) = (json!(72), json!([["", "A remark that is much longer than its box on this form. ".repeat(5)]]));
+    claims["Claims"].as_array_mut().expect("claims").push(other);
+    trial.says("/claims/FillForms", claims.clone());
+    let answer = trial.paper("/app/papers/Claims?ClaimNum=71&ClaimNum=72", None).await;
+    assert_eq!(answer.status(), StatusCode::OK, "the claim has to go out");
+    let cut: Value = serde_json::from_slice(answer.headers()["openpms-cut"].as_bytes()).expect("JSON");
+    assert_eq!(cut, json!([{ "ClaimNum": 72, "Fields": ["Remarks"] }]));
+    claims["Claims"].as_array_mut().expect("claims").pop();
+    trial.says("/claims/FillForms", claims);
+    assert!(!trial.paper("/app/papers/Claims?ClaimNum=71", None).await.headers().contains_key("openpms-cut"));
+}
+
+#[tokio::test]
 async fn a_claim_that_would_lack_something_is_no_paper() {
     let trial = signed_in().await;
     trial.says("/claims/FillForms", claim(1, "ours.gif", true));

@@ -26,7 +26,7 @@ mod text;
 mod typst_drawer;
 
 pub use chart::{ChartColumn, ChartHead, ChartPaper, ChartRow, chart_pages};
-pub use claim::{ClaimField, ClaimForm, claim_pages};
+pub use claim::{ClaimField, ClaimForm, claim_cuts, claim_pages};
 pub use drawing::{Area, Drawer, Mark, Page, Picture};
 pub use eform::{
     FieldWidth, FormContent, FormField, FormLabel, FormPaper, FormRow, LabelPlace, Look, Paragraph, Signed, WIDEST_FORM, Words, form_pages,

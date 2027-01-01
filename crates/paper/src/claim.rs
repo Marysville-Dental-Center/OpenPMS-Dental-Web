@@ -65,6 +65,20 @@ pub fn claim_pages(form: &ClaimForm, filled: &[Vec<String>], fonts: &Fonts) -> R
     filled.iter().map(|texts| page(form, texts, fonts)).collect()
 }
 
+/// The names of the fields whose text is longer than their box on the form, so that its end isn't printed. Each once.
+pub fn claim_cuts(form: &ClaimForm, filled: &[Vec<String>], fonts: &Fonts) -> Result<Vec<String>, PaperError> {
+    let mut cut: Vec<String> = Vec::new();
+    for texts in filled {
+        for (field, text) in form.fields.iter().zip(texts).filter(|(_, text)| !text.is_empty()) {
+            let letters = Letters::new(fonts.find_for(&form.font, text)?, &form.font, PAPER);
+            if !letters.shows_all(text, field.width, field.height) && !cut.contains(&field.name) {
+                cut.push(field.name.clone());
+            }
+        }
+    }
+    Ok(cut)
+}
+
 fn page(form: &ClaimForm, texts: &[String], fonts: &Fonts) -> Result<Page, PaperError> {
     let mut marks = Vec::new();
     for (field, text) in form.fields.iter().zip(texts).filter(|(_, text)| !text.is_empty()) {
