@@ -198,7 +198,7 @@ function Form({
     setFault(wrong);
     if (wrong) return;
     if (!row) return end(await create.save({ Body: newBody(PatNum, draft) }, { screens }));
-    const Body = changesOf(draft, began.from ?? row);
+    const Body = changesOf(draft, began.first ?? row);
     if (Object.keys(Body).length === 0) return onEnd();
     end(await update.save({ Path, Body }, { etag: (began.from ?? row).ETag, screens }));
   };

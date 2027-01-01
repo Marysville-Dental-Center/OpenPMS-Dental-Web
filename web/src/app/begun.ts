@@ -14,6 +14,11 @@ export interface Begun<T> {
   /** Somebody has saved something else since one began. Say so beside what is typed, with what is stored now, until it is saved or given up. */
   isOther: boolean;
   /**
+   * What a save sends of the fields: only what somebody has changed, and never what the form happened to show when it opened. What a colleague has
+   * changed beside that stays theirs, also after a refusal.
+   */
+  changes: <F extends Partial<T>>(mine: F) => Partial<F>;
+  /**
    * After a save that didn't go. When it was refused because somebody was faster, and theirs has come and shows, the next save goes on from
    * theirs, and puts one's own in its place.
    */
@@ -41,6 +46,12 @@ export function useBegun<T>(isTyping: boolean, now: T): Begun<T> {
     from: isTyping && begun ? begun.from : now,
     first: isTyping && begun ? begun.first : now,
     isOther: isTyping && begun !== null && !isSame(begun.first, now),
+    changes: (mine) => {
+      const first: Partial<T> = (isTyping && begun ? begun.first : now) ?? {};
+      return Object.fromEntries(
+        Object.entries(mine).filter(([field, value]) => !isSame(value, first[field as keyof T])),
+      ) as Partial<typeof mine>;
+    },
     refused: (error) => {
       if (error instanceof ApiError && [404, 409, 412].includes(error.status)) setRefused(true);
     },

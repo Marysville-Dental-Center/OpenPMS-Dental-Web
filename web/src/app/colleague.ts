@@ -28,7 +28,8 @@ type Body = any;
 
 /**
  * Somebody has typed something (that is done before). A colleague saves; the page is told and shows it. Then one saves: it goes with the version
- * one began with, and is refused. Theirs was seen, so the next save puts one's own in its place.
+ * one began with, and is refused. Theirs was seen, so the next save puts one's own in its place. Gives the body of that save: it has only what one
+ * has typed, so let `change` change something else of the record too.
  */
 export async function savesMeanwhile({
   read,
@@ -46,9 +47,10 @@ export async function savesMeanwhile({
   /** What the page says about it while one still types. */
   seen: () => unknown;
   save: () => unknown;
-}): Promise<void> {
+}): Promise<Body> {
   const usual = globalThis.fetch;
   const sent: (string | null)[] = [];
+  let body: Body;
   vi.stubGlobal("fetch", async (address: string, init: RequestInit = {}) => {
     const name = `${init.method ?? "GET"} ${new URL(address, "http://localhost").pathname.replace("/api/v1", "")}`;
     const headers = new Headers(init.headers);
@@ -61,6 +63,7 @@ export async function savesMeanwhile({
     }
     if (!write.test(name)) return usual(address, init);
     sent.push(headers.get("If-Match"));
+    body = JSON.parse(String(init.body ?? "null"));
     if (sent.at(-1) !== newer)
       return Response.json(
         { type: "about:blank", title: "Changed", status: 412, code: "changed_elsewhere" },
@@ -81,4 +84,5 @@ export async function savesMeanwhile({
   await save();
   await waitFor(() => expect(sent.at(-1)).toBe(newer));
   expect(sent).toHaveLength(2);
+  return body;
 }

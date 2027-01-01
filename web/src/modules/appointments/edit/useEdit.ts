@@ -24,6 +24,7 @@ import {
   patternAfter,
   type Spot,
   type Window,
+  withOwn,
 } from "./draft";
 
 export type Placed = Operations["saveAppointmentEdit"]["Answer"];
@@ -70,6 +71,9 @@ export function useEdit({ window, lists, fresh, onSaved }: Editing): Edit {
   /** Every one that was ever here. One that isn't here yet was just added, and one that isn't here any more was deleted by somebody. */
   const known = useRef(there);
   known.current = new Set([...known.current, ...there]);
+  /** After a refusal: theirs, with what one has ticked and taken off oneself. */
+  const both = useRef<string | null>(null);
+  const isBothChanged = useRef(false);
   const form = useForm<Draft>({
     stored: fresh
       ? { fields: fresh.draft, etag: undefined }
@@ -105,15 +109,31 @@ export function useEdit({ window, lists, fresh, onSaved }: Editing): Edit {
       try {
         const { data } = await read("getAppointmentEdit", { Path: { AptNum }, Query: { Parts: [] } });
         const now = data.Appointment;
-        return now ? { fields: draftOf(now, data.Procedures), etag: now.ETag } : null;
+        if (!now) return null;
+        const theirs = draftOf(now, data.Procedures);
+        const before = form.before.procedures;
+        both.current = withOwn(before, form.mine.procedures, theirs.procedures);
+        isBothChanged.current = form.mine.procedures !== before && theirs.procedures !== before;
+        return { fields: theirs, etag: now.ETag };
       } catch (error) {
         return error instanceof ApiError && error.status === 404 ? null : undefined;
       }
     },
   });
   const mayResize = isNew || may("AppointmentResize");
+  const saveForm = async () => {
+    both.current = null;
+    const isSaved = await form.save();
+    if (isSaved || both.current === null) return isSaved;
+    form.set({ procedures: both.current });
+    if (isBothChanged.current)
+      form.say(
+        "Someone else changed the procedures of this appointment just now. What each of you has ticked and taken off stands here together. Please look at it, and save it again.",
+      );
+    return false;
+  };
   return {
-    form,
+    form: { ...form, save: saveForm },
     PatNum,
     AptNum,
     step,

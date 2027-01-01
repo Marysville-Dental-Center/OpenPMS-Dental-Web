@@ -270,18 +270,20 @@ test("what a colleague writes in Supplies Needed meanwhile isn't written over un
   await needed.findByText(/Coffee for the waiting room/);
   fireEvent.click(needed.getByRole("button", { name: /Coffee/ }));
   fireEvent.change(field(needed, "Description"), { target: { value: "Mine" } });
-  await savesMeanwhile({
+  const sent = await savesMeanwhile({
     read: /^GET \/supplyneededs\/Shown$/,
     write: /^PUT \/supplyneededs\/2$/,
     change: ({ Items, ...more }) => ({
       ...more,
       Items: Items.map((one: { SupplyNeededNum: number }) =>
-        one.SupplyNeededNum === 2 ? { ...one, Description: "Theirs", ETag: newer } : one,
+        one.SupplyNeededNum === 2 ? { ...one, Description: "Theirs", DateAdded: "2026-12-01", ETag: newer } : one,
       ),
     }),
     seen: () => needed.getByText(/Stored now: .*Theirs/),
     save: () => fireEvent.click(needed.getByRole("button", { name: "Save" })),
   });
+  // Their day stays: nobody has touched it here.
+  expect(sent).toEqual({ Description: "Mine" });
 });
 
 test("a number that a colleague types in the same cell meanwhile isn't written over unseen", async () => {

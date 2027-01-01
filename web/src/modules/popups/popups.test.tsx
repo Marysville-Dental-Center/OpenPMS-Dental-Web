@@ -184,14 +184,21 @@ test("a popup that a colleague changes meanwhile isn't written over unseen", asy
   await card(/Ines/);
   press("Edit");
   fireEvent.change(await screen.findByLabelText("Text"), { target: { value: "Mine" } });
-  await savesMeanwhile({
+  const sent = await savesMeanwhile({
     read: /^GET \/popups\/ByFamily$/,
     write: /^PUT \/popups\/\d+$/,
     change: (one) => ({
       ...one,
-      Items: one.Items.map((row: object) => ({ ...row, Description: "Theirs", ETag: newer })),
+      Items: one.Items.map((row: object) => ({
+        ...row,
+        Description: "Theirs",
+        PopupLevel: "SuperFamily",
+        ETag: newer,
+      })),
     }),
     seen: () => screen.getByText(/Stored now: Theirs/),
     save: () => press("Save"),
   });
+  // Their level stays: nobody has touched it here.
+  expect(sent).toEqual({ Description: "Mine" });
 });

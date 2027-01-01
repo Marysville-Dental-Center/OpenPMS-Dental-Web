@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
-import { Practice, Stream, settle } from "../testing";
+import * as made from "../made-up/day.mjs";
+import { Practice, patients, Stream, settle } from "../testing";
 
 giveSizes();
 
@@ -89,6 +90,25 @@ test("a colleague's change meanwhile is taken over, and one's own stays and can 
   expect((screen.getByRole("textbox", { name: "Appointment note" }) as HTMLTextAreaElement).value).toBe("Mine");
   press("Save");
   await screen.findByText(/: saved$/);
+  await settle();
+});
+
+test("procedures that a colleague changes meanwhile: neither one's ticks are taken back", async () => {
+  const AptNum = await openOne("2027-07-07");
+  const numbers = (
+    made.edit(AptNum, patients) as { Procedures: { ProcNum: number; AptNum: number | null }[] }
+  ).Procedures.flatMap((one) => (one.AptNum === AptNum ? one.ProcNum : []));
+  const [, second] = numbers;
+  fireEvent.click(boxes().find((one) => one.checked) as HTMLInputElement);
+  const ProcNums = numbers.filter((one) => one !== second);
+  made.saveWhole({ AptNum, Appointment: {}, ProcNums }, patients, String(made.appointment(AptNum)?.one.ETag));
+  press("Save");
+  await screen.findByText(/^Someone else changed the procedures of this appointment just now/);
+  press("Save");
+  await screen.findByText(/: saved$/);
+  const sent = practice.saves("/SaveEdit").at(-1)?.body.ProcNums as number[];
+  expect(sent.filter((one) => numbers.includes(one))).toHaveLength(numbers.length - 2);
+  expect(sent).not.toContain(second);
   await settle();
 });
 

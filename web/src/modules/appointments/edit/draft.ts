@@ -64,6 +64,15 @@ export const joined = (numbers: Iterable<number>): string =>
   [...new Set(numbers)].toSorted((one, other) => one - other).join();
 export const numbersIn = (text: string): ReadonlySet<number> => new Set(text.split(",").filter(Boolean).map(Number));
 
+/** Two people have changed which procedures are on it: each one's ticks count, and nobody's are taken back. */
+export function withOwn(before: string, mine: string, theirs: string): string {
+  const [had, have, now] = [numbersIn(before), numbersIn(mine), numbersIn(theirs)];
+  return joined([
+    ...[...now].filter((one) => have.has(one) || !had.has(one)),
+    ...[...have].filter((one) => !had.has(one)),
+  ]);
+}
+
 /** Midnight, or nothing: nobody has come yet. */
 const timeIn = (time: string | null | undefined): number | null => minutesOf(time) || null;
 export const isNote = (status: Schemas["ApptStatus"] | undefined): boolean =>

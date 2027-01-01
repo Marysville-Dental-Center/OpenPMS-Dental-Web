@@ -15,6 +15,7 @@ import {
   sumsOf,
   ticked,
   timeFor,
+  withOwn,
 } from "./draft";
 
 const lists = (prefs: Record<string, string> = {}) =>
@@ -146,4 +147,10 @@ test("a status that stands for arriving fills in its time once", () => {
 test("the cells of the time bar are the practice's steps", () => {
   expect(cellsOf("XX//X", 10)).toEqual([true, false, true]);
   expect(patternOf([true, false], 15)).toBe("XXX///");
+});
+
+test("procedures that two people put on and take off: each one's ticks count", () => {
+  // I took 2 off and put 9 on. They took 1 off and put 7 on.
+  expect(withOwn("1,2,3", "1,3,9", "2,3,7")).toBe("3,7,9");
+  expect(withOwn("1,2", "1,2", "1")).toBe("1");
 });

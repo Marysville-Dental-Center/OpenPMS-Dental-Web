@@ -45,6 +45,20 @@ test("one's own save isn't a colleague's: its answer has the record's version al
   expect(result.current.isOther).toBe(true);
 });
 
+test("only what somebody has changed is sent, also when a colleague has changed something else meanwhile", () => {
+  const { result, rerender } = renderHook(
+    (now: { Day: string; Note: string; Teeth: number[] }) => useBegun(true, now),
+    {
+      initialProps: { Day: "2027-01-04", Note: "", Teeth: [3] },
+    },
+  );
+  rerender({ Day: "2027-02-01", Note: "", Teeth: [3] });
+  act(() => result.current.refused(old));
+  // The form still shows the day with which it opened.
+  expect(result.current.changes({ Day: "2027-01-04", Note: "Mine", Teeth: [3] })).toEqual({ Note: "Mine" });
+  expect(result.current.changes({ Day: "2027-01-04", Note: "", Teeth: [3] })).toEqual({});
+});
+
 test("who begins again begins with what is stored then", () => {
   const { result, rerender } = start();
   rerender({ isTyping: true, etag: "1" });

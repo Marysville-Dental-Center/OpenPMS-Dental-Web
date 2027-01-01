@@ -104,15 +104,17 @@ function Edit({ one, onDone }: { one: Needed; onDone: () => void }) {
   });
   const [trouble, setTrouble] = useState("");
   // It is open, so somebody is at it.
-  const { from, isOther, refused } = useBegun(true, {
+  const { from, isOther, changes, refused } = useBegun(true, {
     Description: one.Description,
     DateAdded: one.DateAdded,
     ETag: one.ETag,
   });
-  useUnsaved(text !== from.Description || added.day !== from.DateAdded);
+  const Body = changes({ Description: text, DateAdded: added.day });
+  const isChanged = Object.keys(Body).length > 0;
+  useUnsaved(isChanged);
   const keep = async () => {
     if (added.fault) return;
-    const Body = { Description: text, DateAdded: added.day };
+    if (!isChanged) return onDone();
     const saved = await save({ Path: { SupplyNeededNum }, Body }, { etag: from.ETag });
     if (saved.ok) return onDone();
     refused(saved.error);
