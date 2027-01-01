@@ -145,16 +145,17 @@ Pairing, removing and the list need the permission `Setup`; the web server asks 
 
 ### Taking X-rays
 
-**Not built yet: beginning a series, and filing its images.** Until then the answer to each image is "a person must look", and the helper keeps it. What goes on in a series that runs:
+The code: [`helper_start.rs`](../crates/web-server/src/helper_start.rs) for the start, [`helper_file.rs`](../crates/web-server/src/helper_file.rs) for the filing. Nothing of it was tried with a real sensor yet.
 
 | Request | With | Answer |
 |---|---|---|
+| `POST /app/helper/series` | `{ "PatNum": 912, "ImagingDeviceNum": 12, "MountNum": 55, "Next": [702, 703], "ProvNum": 3 }`. Without `MountNum` and `Next`, but with `DocCategory`: single images. The page makes the mount before (`createMountFromDef`) | 201 `{ "Series": "...", "Slots": [{ "MountItemNum": 702, "Number": 1, "Bits": 8 }], "Why8Bits": "..." }`. Why none begins: below |
 | `GET /app/helper/series/{Series}/events?Session=<SessionId>` | For `EventSource` | The stream below. 404 `no_series`: not a series of this session |
 | `POST /app/helper/series/{Series}/target` | `{ "Take": 3, "Next": [702, 703], "AtOnce": false }`: the take that the page saw, and all the next slots in order, by `MountItemNum` | 204. 422 `unknown_slot`: one isn't in this mount |
 | `POST /app/helper/series/{Series}/again` | `{ "How": "SameImage" }`, `GoOn` or `EndPart`, after a failure | 204 |
 | `POST /app/helper/series/{Series}/stop` | | 204. Each press is told: the second means more than the first |
 
-The last three: 409 `helper_not_told` when the helper isn't connected or the series is over. They count as activity, and so does each image that comes.
+The last three of them: 409 `helper_not_told` when the helper isn't connected or the series is over. They count as activity, and so does each image that comes.
 
 **The open stream is the sign that a page shows the series.** So a page opens it when it shows the series, and closes it when it turns to another patient. 30 seconds after the last one is gone the series ends.
 It also ends when the person is signed out. Each event is called `helper`. Who opens the stream is first told how things stand, so nothing has to be kept in the browser:
@@ -166,6 +167,28 @@ It also ends when the person is signed out. Each event is called `helper`. Who o
 | `Over` | The series is over: nothing more is exposed. Images of it may still be on their way, and come as `Image` |
 | `State` | `State`, `Take`, `Slot` and `Next` (`MountItemNum`, `Number`, `Bits`), `IsTestDue`. `State` is `Opening`, `Ready` (with `SaysSo`: only then the page may say "ready"), `Receiving`, `Storing`, `AllTaken`, `EndWaits` (with `WasAsked`), `Stopping` or `Failed` (with `Why`, `Code`, `MayBeExposed`, `MayHold`, `CanAskAgain`). What each means: [helper.md](helper.md#taking-x-rays) |
 | `Image` | `Image`, `Slot`, `State`: `Arrived`, `Filed` (with `DocNum`), or `Waits`: a person must look, and the slot must not look empty |
+
+**Before a series begins** the web server asks the API, in the name of who is signed in, for the patient, the sensor with its settings, the mount and its category. An image that
+can't be filed afterwards is an exposure too many, so all of it is looked at first:
+
+| Answer | When |
+|---|---|
+| 403 `permission_denied` | Without `ImageCreate` |
+| 409 `no_helper`, `helper_not_connected`, `helper_must_update`, `helper_busy` | No helper is paired with this browser, or it can't begin one now |
+| 422 `not_a_sensor`, `device_elsewhere` | The device is none for X-rays, or is set up for another computer |
+| 422 `device_without_source`, `settings_not_shared`, `settings_unreadable`, `settings_not_checked`, `settings_of_its_software`, `not_tested` | [The settings of the sensor](helper.md#the-settings-of-a-sensor) |
+| 409 `patient_deleted`, `mount_of_other_patient`; 422 `category_missing` | The image would have no place |
+| 422 `unknown_slot`, `how_many_slots`; 409 `slot_taken` | A slot isn't in the mount or is named twice, none or more than 200 are named, or one has an image already |
+
+`Why8Bits` is a text for the page, `null` when nothing of what is to be taken is held to 8 bits. Until the API names the study of a mount ([G14](parity.md)) every X-ray is taken with 8.
+
+**Filing.** An image goes into the chart by itself only if it is of a series that this session has begun, for the patient, mount and sensor of that series, and has its slot. Anything else waits for a
+person. The web server makes the file, gives it to the API (`uploadDocumentFile`) and files it with one call (`fileCapture`). Its `CaptureKey` is the key that the helper gave the
+image when it arrived, so an image that is sent again is filed once. When the API can't be asked (no connection, 408, 429, 502 to 504) the same is tried again by itself. If the
+patient was merged into another, it is filed for the one who was kept. Any other refusal needs a person, and the helper keeps its copy.
+
+**Not built yet:** filing a picture for display beside its original as a pair (until then the sensor isn't asked for one, so nothing is left out unseen), a second exposure for a slot that has an image,
+the teeth of single images, and filing what waits for a person.
 
 What may stand for an exposure without an image is written into the audit trail (`logCaptureEvent`), in the name of who began the series.
 

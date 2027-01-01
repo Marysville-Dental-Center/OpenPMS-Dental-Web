@@ -7,14 +7,17 @@ mod listen;
 #[cfg(any(test, feature = "helper"))]
 mod door;
 #[cfg(any(test, feature = "helper"))]
-#[cfg_attr(not(test), expect(dead_code, reason = "waits for the start of a series"))]
 mod helper_device;
+#[cfg(any(test, feature = "helper"))]
+mod helper_file;
 #[cfg(any(test, feature = "helper"))]
 mod helper_hub;
 #[cfg(any(test, feature = "helper"))]
 mod helper_pairing;
 #[cfg(any(test, feature = "helper"))]
 mod helper_routes;
+#[cfg(any(test, feature = "helper"))]
+mod helper_start;
 mod live;
 mod log;
 mod operations;

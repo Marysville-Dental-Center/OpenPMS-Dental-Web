@@ -2,9 +2,11 @@
 //! The whole server against a made-up API.
 
 use crate::{
-    App, door,
+    App, door, helper_file,
     helper_hub::{Do, Wanted},
     helper_pairing::Known,
+    helper_routes::Around,
+    helper_start::{self, Ready},
     routes,
     sign_in::{Shown, Tickets, Ways},
 };
@@ -19,7 +21,7 @@ use axum::{
 };
 use futures_util::StreamExt;
 use helper_protocol::{
-    FromHelper, FromServer, Is, Mount, Note, NoteKey, Shown as OfPatient, Slot, State as SeriesState, What, pipe, proof, proof_of_key,
+    FromHelper, FromServer, Is, Mount, NotFiled, Note, NoteKey, Shown as OfPatient, Slot, State as SeriesState, What, pipe, proof, proof_of_key,
 };
 use ring::{
     rand::SystemRandom,
@@ -54,6 +56,10 @@ struct Asked {
     may_set_up: bool,
     /// Document 1 is shown inverted.
     is_inverted: bool,
+    /// Patient 912 was merged into 913.
+    is_merged: bool,
+    /// What was filed: the patient, the slot and the key of the file.
+    filed: Vec<(Value, Value, String)>,
 }
 
 type Attempts = Vec<(String, bool)>;
@@ -196,6 +202,31 @@ async fn view(State(made): State<Made>, Path(number): Path<u32>) -> Response {
     }
 }
 
+/// What is known before a series begins, as [`helper_start::tests::answers`] has it.
+fn known(what: &'static str) -> axum::routing::MethodRouter<Made> {
+    any(move || async move {
+        let all = helper_start::tests::answers();
+        Json(match what {
+            "Search" => json!({ "Items": [all["Patient"]], "ServerDateTime": "2027-01-01T01:30:07-08:00" }),
+            "Settings" => json!({ "Items": all["Items"], "Checks": { "DeviceSettingsSaved": { "DeviceSettingsHash": all["Hash"] } } }),
+            _ => all[what].clone(),
+        })
+    })
+}
+
+/// Files an image, unless its patient was merged.
+async fn capture(State(made): State<Made>, Json(body): Json<Value>) -> Response {
+    let mut asked = made.lock().expect("no test panics while it holds this");
+    if asked.is_merged && body["PatNum"] == 912 {
+        let references = json!([{ "kind": "Patient", "num": 913 }]);
+        let problem = json!({ "title": "Merged", "status": 409, "code": "patient_merged", "references": references });
+        return (StatusCode::CONFLICT, Json(problem)).into_response();
+    }
+    let file = body["Images"][0]["FileKey"].as_str().unwrap_or_default().to_owned();
+    asked.filed.push((body["PatNum"].clone(), body["MountItemNum"].clone(), file));
+    (StatusCode::CREATED, Json(json!({ "CaptureKey": body["CaptureKey"], "Document": { "DocNum": 9001 } }))).into_response()
+}
+
 struct Trial {
     /// The door for helpers; only its own test has one.
     door: Router,
@@ -216,6 +247,12 @@ async fn signed_in() -> Trial {
         .route("/api/v1/auth/directory/Attempts", post(directory_attempt))
         .route("/api/v1/auth/sessions", post(open_session))
         .route("/api/v1/documents/Files", post(file))
+        .route("/api/v1/documents/Captures", post(capture))
+        .route("/api/v1/patients/Search", known("Search"))
+        .route("/api/v1/imagingdevices/12", known("Device"))
+        .route("/api/v1/imagingdevices/12/Settings", known("Settings"))
+        .route("/api/v1/mounts/55/View", known("Mount"))
+        .route("/api/v1/definitions/135", known("Category"))
         .route("/api/v1/documents/{number}/File", get(stored))
         .route("/api/v1/documents/{number}/View", get(view))
         .route("/api/v1/events", get(|| async { ([(header::CONTENT_TYPE, "text/event-stream")], EVENTS) }))
@@ -773,12 +810,12 @@ async fn a_small_picture_looks_as_the_record_says_and_is_made_anew_only_when_tha
     }
 }
 
-#[tokio::test]
-async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session() {
+/// With a helper that is paired with the browser of whoever is signed in, and connected.
+async fn beside_a_helper(name: &str) -> (Trial, Arc<door::Door>, u64, std::path::PathBuf) {
     let way = &ECDSA_P256_SHA256_FIXED_SIGNING;
     let random = SystemRandom::new();
     let pair = EcdsaKeyPair::from_pkcs8(way, EcdsaKeyPair::generate_pkcs8(way, &random).expect("a key").as_ref(), &random).expect("the key");
-    let dir = std::env::temp_dir().join(format!("series-{}", crate::sessions::random::<8>()));
+    let dir = std::env::temp_dir().join(format!("{name}-{}", crate::sessions::random::<8>()));
     std::fs::create_dir(&dir).expect("a folder of the test's own");
     let mut trial = signed_in().await;
     let door = door::open(&trial.app, dir.join("helpers.json")).expect("no pairings yet");
@@ -795,6 +832,12 @@ async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session(
         let hello = FromHelper::Hello { versions: vec![1], program: "0.1.0".into(), helper: number, signature };
         (connection, hub.heard(connection, &hello.write(), now))
     });
+    (trial, door, helper, dir)
+}
+
+#[tokio::test]
+async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session() {
+    let (trial, door, helper, dir) = beside_a_helper("series").await;
     let says = |message: FromHelper| door.point.with(|hub, now| ((), hub.heard(helper, &message.write(), now)));
     let slot = |number: u16| Slot { item: 700 + u64::from(number), number, bits: 8 };
     let settings = pipe::Device {
@@ -818,7 +861,9 @@ async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session(
         shown: OfPatient::default(),
     };
     let session = trial.app.sessions.all().pop().expect("the one who is signed in");
-    let series = crate::taking::begin(&door.point, &door.taking, &session, "mark", wanted, vec![slot(1), slot(2)]).expect("begun");
+    let order = helper_file::tests::order();
+    let ready = Ready { wanted, slots: vec![slot(1), slot(2)], order, why_8_bits: None };
+    let series = crate::taking::begin(&door.point, &door.taking, &session, "mark", ready).expect("begun");
     let is_opening = SeriesState { series: Some(series), no: 1, take: 1, slot: Some(slot(1)), next: vec![], is: Is::Opening, is_test_due: false };
     says(FromHelper::State(is_opening.clone()));
 
@@ -880,5 +925,64 @@ async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session(
     assert_eq!(trial.ask(Method::POST, "/app/signout", |_| ()).await.status(), StatusCode::NO_CONTENT);
     assert_eq!(hears().await, None, "the window's stream ends with the session");
     assert_eq!(door.taking.series(&trial.session), None);
+    std::fs::remove_dir_all(dir).expect("the test's own folder");
+}
+
+#[tokio::test]
+async fn a_series_begins_as_the_api_has_it_and_its_images_go_into_the_chart() {
+    let (trial, door, _, dir) = beside_a_helper("begins").await;
+    let begin = async |body: Value, with_helper: bool| {
+        let cookie = if with_helper { format!("{}; {}=mark", trial.cookie, door::MARK) } else { trial.cookie.clone() };
+        let request = Request::post("/app/helper/series")
+            .header("host", "pms.example.com")
+            .header("cookie", cookie)
+            .header("sec-fetch-site", "same-origin")
+            .header("openpms-session", &trial.session)
+            .header("openpms-csrf", &trial.csrf)
+            .header("content-type", "application/json");
+        trial.send(request.body(Body::from(body.to_string())).expect("a valid request"), |_| ()).await
+    };
+    let asked = |next: &[u64]| json!({ "PatNum": 912, "ImagingDeviceNum": 12, "MountNum": 55, "Next": next });
+    assert_eq!(code(begin(asked(&[702]), false).await).await, is(409, "no_helper"));
+    assert_eq!(code(begin(asked(&[705]), true).await).await, is(409, "slot_taken"));
+    assert_eq!(door.taking.series(&trial.session), None, "nothing began");
+
+    let answer = begin(asked(&[702, 703]), true).await;
+    assert_eq!(answer.status(), StatusCode::CREATED);
+    let begun = content(answer).await;
+    let series = door.taking.series(&trial.session).expect("it runs");
+    assert_eq!(begun["Series"], series.to_string());
+    assert_eq!(begun["Slots"][0], json!({ "MountItemNum": 702, "Number": 1, "Bits": 8 }));
+    assert!(begun["Why8Bits"].is_string());
+
+    // Its image is filed in the slot.
+    let (mut image, files) = helper_file::tests::image(8, vec![0, 50, 100, 150, 200, 250, 30, 60]);
+    image.series = Some(series);
+    let file = async |image: &helper_protocol::Image, session: &str| door.taking.file(image.clone(), files.clone(), session.to_owned()).await;
+    assert_eq!(file(&image, &trial.session).await, Ok(9001));
+    // Its patient was merged meanwhile: it goes into the chart that was kept.
+    trial.made.lock().expect("no test panics while it holds this").is_merged = true;
+    assert_eq!(file(&image, &trial.session).await, Ok(9001));
+    let filed = trial.made.lock().expect("no test panics while it holds this").filed.clone();
+    assert_eq!(
+        filed.iter().map(|(patient, slot, _)| (patient.clone(), slot.clone())).collect::<Vec<_>>(),
+        [(json!(912), json!(702)), (json!(913), json!(702))]
+    );
+
+    // Not in another's name, not for another patient, not without a place, and not after the session.
+    assert_eq!(file(&image, "another").await, Err(NotFiled::Person));
+    let others = [
+        helper_protocol::Image { patient: Some(914), ..image.clone() },
+        helper_protocol::Image { mount: Some(56), ..image.clone() },
+        helper_protocol::Image { slot: None, ..image.clone() },
+        helper_protocol::Image { is_unassigned: true, ..image.clone() },
+        helper_protocol::Image { series: None, ..image.clone() },
+    ];
+    for other in others {
+        assert_eq!(file(&other, &trial.session).await, Err(NotFiled::Person), "{other:?}");
+    }
+    assert_eq!(trial.ask(Method::POST, "/app/signout", |_| ()).await.status(), StatusCode::NO_CONTENT);
+    assert_eq!(file(&image, &trial.session).await, Err(NotFiled::Person));
+    assert_eq!(trial.made.lock().expect("no test panics while it holds this").filed.len(), 2);
     std::fs::remove_dir_all(dir).expect("the test's own folder");
 }

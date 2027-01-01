@@ -3,9 +3,10 @@
 //! later, the end of a series with its session, and the lines in the audit trail. What may be filed the meeting point decides alone.
 
 use crate::{
-    App,
-    helper_hub::{NoStart, ToPage, Wanted},
+    App, helper_file,
+    helper_hub::ToPage,
     helper_routes::{Around, Files, Meeting},
+    helper_start::{NotReady, Order, Ready},
     log,
     sessions::Session,
 };
@@ -16,7 +17,6 @@ use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, HashMap, VecDeque},
     convert::Infallible,
-    future::ready,
     pin::Pin,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
@@ -33,6 +33,8 @@ pub struct Taking {
     app: Arc<App>,
     /// By session: one takes one series at a time.
     told: Mutex<HashMap<String, Told>>,
+    /// What the images of each series need to be filed, and its session: also of the series before, as their images may still be on their way.
+    orders: Mutex<HashMap<SeriesKey, (String, Order)>>,
 }
 
 /// A series, as its session was told of it.
@@ -51,12 +53,16 @@ pub type Point = Arc<Meeting<Arc<Taking>>>;
 
 impl Taking {
     pub fn new(app: &Arc<App>) -> Arc<Self> {
-        Arc::new(Self { app: Arc::clone(app), told: Mutex::default() })
+        Arc::new(Self { app: Arc::clone(app), told: Mutex::default(), orders: Mutex::default() })
     }
 
     /// Only for a moment, and never while the meeting point is asked: it tells from within.
     fn told(&self) -> MutexGuard<'_, HashMap<String, Told>> {
         self.told.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn orders(&self) -> MutexGuard<'_, HashMap<SeriesKey, (String, Order)>> {
+        self.orders.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// The series that this session began last.
@@ -97,9 +103,16 @@ impl Taking {
 }
 
 impl Around for Arc<Taking> {
-    /// Never "filed" until the web server makes the file: on that word a helper deletes its copy.
-    fn file(&self, _: Image, _: Files, _: String) -> Answer<'_, Result<u64, NotFiled>> {
-        Box::pin(ready(Err(NotFiled::Person)))
+    /// Only for the one who took it, while they are signed in, and as it was ordered. On the number of a document the helper deletes its copy.
+    fn file(&self, image: Image, files: Files, session: String) -> Answer<'_, Result<u64, NotFiled>> {
+        Box::pin(async move {
+            let order = image.series.and_then(|series| self.orders().get(&series).cloned());
+            let order = order.filter(|(of, _)| *of == session).map(|(_, order)| order);
+            let fits = |order: &Order| (image.patient, image.device, image.mount) == (Some(order.patient), Some(order.device), order.mount);
+            let order = order.filter(fits).filter(|order| image.slot.is_some() == order.mount.is_some() && !image.is_unassigned);
+            let (Some(order), Some(session)) = (order, self.session(&session)) else { return Err(NotFiled::Person) };
+            helper_file::file(&self.app.api, &session, image, files, order).await
+        })
     }
 
     fn log(&self, note: Note, session: String) -> Answer<'_, bool> {
@@ -133,7 +146,7 @@ impl Around for Arc<Taking> {
     }
 }
 
-fn slot(slot: &Slot) -> Value {
+pub fn slot(slot: &Slot) -> Value {
     json!({ "MountItemNum": slot.item, "Number": slot.number, "Bits": slot.bits })
 }
 
@@ -231,32 +244,30 @@ fn sentence(note: &Note) -> String {
     text
 }
 
-/// Begins a series for this session at the helper beside its browser. `slots` are all of the mount. Until a window shows it, its time runs as for a page
-/// that was left. The caller has asked the API for the person's rights.
-#[cfg_attr(not(test), expect(dead_code, reason = "waits for the settings of the device"))]
-pub fn begin(
-    point: &Point,
-    taking: &Arc<Taking>,
-    session: &Arc<Session>,
-    mark: &str,
-    wanted: Wanted,
-    slots: Vec<Slot>,
-) -> Result<SeriesKey, NoStart> {
-    let (key, is_first) = point.with(|hub, now| {
-        let (begun, todo) = hub.start(&session.id, mark, wanted, now);
-        let begun = begun.map(|series| {
-            hub.watched(&session.id, series, false, now);
-            let told = Told { series, slots, windows: 0, now: BTreeMap::new(), tell: broadcast::channel(BEHIND).0 };
-            (series, taking.told().insert(session.id.clone(), told).is_none())
-        });
-        (begun, todo)
-    })?;
+/// Begins a series for this session at the helper beside its browser. Until a window shows it, its time runs as for a page that was left. The caller has
+/// asked the API for the person's rights.
+pub fn begin(point: &Point, taking: &Arc<Taking>, session: &Arc<Session>, mark: &str, ready: Ready) -> Result<SeriesKey, NotReady> {
+    let Ready { wanted, slots, order, .. } = ready;
+    let (key, is_first) = point
+        .with(|hub, now| {
+            let (begun, todo) = hub.start(&session.id, mark, wanted, now);
+            let begun = begun.map(|series| {
+                hub.watched(&session.id, series, false, now);
+                // Before the helper hears of it, so that no image comes without.
+                taking.orders().insert(series, (session.id.clone(), order));
+                let told = Told { series, slots, windows: 0, now: BTreeMap::new(), tell: broadcast::channel(BEHIND).0 };
+                (series, taking.told().insert(session.id.clone(), told).is_none())
+            });
+            (begun, todo)
+        })
+        .map_err(NotReady::Helper)?;
     if is_first {
         let (point, taking, session) = (Arc::clone(point), Arc::clone(taking), Arc::clone(session));
         tokio::spawn(async move {
             session.over().await;
             // Its windows end with it.
             taking.told().remove(&session.id);
+            taking.orders().retain(|_, (of, _)| *of != session.id);
             point.with(|hub, now| ((), hub.signed_out(&session.id, now)));
         });
     }

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Where helpers come in (docs/helper.md), and what the page asks about them: pairing, the list, removing, and a series of X-rays that runs. None can be begun
-//! yet: that waits for the settings of the device. Until then a helper that holds images keeps them.
+//! Where helpers come in (docs/helper.md), and what the page asks about them: pairing, the list, removing, and a series of X-rays, from its start to its end.
 
 use crate::{
     App,
     guard::{self, Done},
-    helper_hub::Limits,
+    helper_hub::{Limits, NoStart},
     helper_routes::Meeting,
+    helper_start::{self, Asked, NotReady},
     refusal::Refusal,
     sessions::Session,
     taking::{self, Point, Taking, Window, utc},
@@ -24,7 +24,7 @@ use serde_json::json;
 use std::{io, path::PathBuf, sync::Arc, time::Duration};
 
 /// Says which helper is beside this browser. Scripts can't read it.
-const MARK: &str = "__Host-computer";
+pub const MARK: &str = "__Host-computer";
 /// 400 days, the longest that browsers keep a cookie. Each new page begins them anew.
 const KEPT: u32 = 400 * 24 * 60 * 60;
 
@@ -47,6 +47,7 @@ pub fn routes(door: &Arc<Door>) -> Router {
     Router::new()
         .route("/app/helper", get(beside))
         .route("/app/helper/pair", post(pair))
+        .route("/app/helper/series", post(begin))
         .route("/app/helper/series/{series}/events", get(events))
         .route("/app/helper/series/{series}/target", post(target))
         .route("/app/helper/series/{series}/again", post(again))
@@ -92,14 +93,39 @@ async fn beside(State(door): Shared, headers: HeaderMap) -> Result<Response, Ref
     Ok(answer)
 }
 
-/// The API says who may set up computers.
-async fn may_set_up(app: &App, session: &Session) -> Result<(), Refusal> {
+/// The API says who may do it.
+async fn may(app: &App, session: &Session, what: &str, title: &str) -> Result<(), Refusal> {
     let api = &app.api;
     let permissions = session.ask(api, |token| async move { api.permissions(&token).await }).await?;
-    if permissions.iter().any(|one| one == "Setup") {
+    if permissions.iter().any(|one| one == what) {
         return Ok(());
     }
-    Err(Refusal::new(StatusCode::FORBIDDEN, "permission_denied", "This needs the permission Setup."))
+    Err(Refusal::new(StatusCode::FORBIDDEN, "permission_denied", title))
+}
+
+async fn may_set_up(app: &App, session: &Session) -> Result<(), Refusal> {
+    may(app, session, "Setup", "This needs the permission Setup.").await
+}
+
+/// Begins a series of X-rays. All is looked at before anybody is exposed.
+async fn begin(State(door): Shared, headers: HeaderMap, Json(asked): Json<Asked>) -> Result<Response, Refusal> {
+    let session = guard::from_page(&door.app, &Method::POST, &headers)?;
+    let no_helper = || Refusal::from(NotReady::Helper(NoStart::NoHelper));
+    let mark = mark(&headers).ok_or_else(no_helper)?;
+    let computer = door.point.with(|hub, _| {
+        let helper = hub.book.beside(mark).and_then(|number| hub.book.helper(number));
+        (helper.map(|helper| helper.computer.clone()), vec![])
+    });
+    let computer = computer.ok_or_else(no_helper)?;
+    may(&door.app, &session, "ImageCreate", "This needs the permission Image Create.").await?;
+    let known = helper_start::known(&door.app, &session, &asked).await?;
+    let user = u64::try_from(session.user.user_num).map_err(|_| Refusal::not_signed_in())?;
+    let ready = helper_start::ready(&asked, known, &computer, user)?;
+    let (slots, why) = (ready.slots.clone(), ready.why_8_bits);
+    let series = taking::begin(&door.point, &door.taking, &session, mark, ready)?;
+    door.taking.works(&session);
+    let slots: Vec<_> = slots.iter().map(taking::slot).collect();
+    Ok(noted((StatusCode::CREATED, Json(json!({ "Series": series.to_string(), "Slots": slots, "Why8Bits": why }))), "series: begin", &session))
 }
 
 #[derive(Deserialize)]

@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+use super::*;
+use helper_protocol::{File, ImageKey, Samples, SeriesKey, Slot, pipe::ImageKind};
+use pixels::Turning;
+use std::collections::HashMap;
+
+/// 2027-01-01 09:30:07.5 in a practice eight hours behind UTC.
+const AT: i64 = 1_798_824_607_500;
+
+pub fn order() -> Order {
+    let slot = pixels::Slot { teeth: "2,3,4".into(), order: 1, degrees: 90 };
+    Order {
+        patient: 912,
+        device: 12,
+        device_name: "Room 3".into(),
+        source: "Example Sensor".into(),
+        provider: Some(3),
+        category: 135,
+        turning: Turning::Off,
+        ahead: -480,
+        mount: Some(55),
+        study: None,
+        slots: HashMap::from([(702, slot)]),
+    }
+}
+
+/// Four points wide, two rows.
+pub fn image(bits: u8, bytes: Vec<u8>) -> (Image, Files) {
+    let samples = Samples {
+        width: 4,
+        height: Some(2),
+        rows: 2,
+        gaps: vec![],
+        bits_per_sample: bits.min(16),
+        bits_per_point: bits,
+        black: pipe::Black::Lowest,
+        byte_order: pipe::ByteOrder::Little,
+        per_meter: Some([40_000, 40_000]),
+        display: None,
+    };
+    let image = Image {
+        image: ImageKey::from_random([5; 16]),
+        series: Some(SeriesKey::from_random([6; 16])),
+        take: 1,
+        came: ImageKind::Asked,
+        patient: Some(912),
+        mount: Some(55),
+        slot: Some(Slot { item: 702, number: 1, bits }),
+        is_unassigned: false,
+        user: Some(7),
+        provider: Some(3),
+        device: Some(12),
+        taken_at: AT,
+        is_time_sure: true,
+        samples,
+        files: vec![File { role: Role::Picture, bytes: bytes.len() as u64, sha256: [0; 32] }],
+    };
+    (image, vec![(Role::Picture, bytes)])
+}
+
+#[test]
+fn an_image_of_8_bits_is_one_file_in_its_slot() {
+    let (image, files) = image(8, vec![0, 50, 100, 150, 200, 250, 30, 60]);
+    let made = make(&image, &files, &order()).expect("made");
+    let c = &made.capture;
+    assert_eq!(c.capture_key, image.image.to_string(), "the helper's own key");
+    assert_eq!((c.pat_num, c.mount_num, c.mount_item_num, c.prov_num, c.img_type), (912, Some(55), Some(702), Some(3), "Radiograph"));
+    assert_eq!(c.date_created, "2027-01-01T17:30:07Z");
+    assert_eq!((c.images.len(), c.images[0].role, c.images[0].doc_category), (1, "Single", 135));
+    let about = &made.files[0].about;
+    assert_eq!((&about.file_key, about.extension, about.pat_num), (&c.images[0].file_key, ".png", 912));
+    assert_eq!(about.sha256, hex(digest(&SHA256, &made.files[0].content).as_ref()));
+    assert!(c.log_text.contains("device \"Room 3\"") && c.log_text.contains("target slot 1"), "{}", c.log_text);
+
+    // Sent again it is the same file. For another patient it is another.
+    assert_eq!(make(&image, &files, &order()).expect("made").files[0].about.file_key, about.file_key);
+    let others = Order { patient: 913, ..order() };
+    assert_ne!(make(&image, &files, &others).expect("made").files[0].about.file_key, about.file_key);
+}
+
+#[test]
+fn more_bits_than_can_be_named_wait_for_a_person() {
+    let (image, files) = image(16, [1000u16, 2000, 3000, 4000, 5000, 6000, 7000, 8000].iter().flat_map(|v| v.to_le_bytes()).collect());
+    assert!(matches!(make(&image, &files, &order()), Err(NotWritten::Place(_))), "without the name of its study no file is made");
+    let created = practice_time(AT, -480);
+    let named = Order { study: Some(pixels::Mount { key: [9; 16], created, is_flipped: false }), ..order() };
+    let made = make(&image, &files, &named).expect("made");
+    assert_eq!(made.files[0].about.extension, ".dcm");
+    assert!(made.capture.images[0].windowing_max > 0, "it is shown through its window");
+}
+
+#[test]
+fn what_the_source_says_is_told_and_cannot_break_the_line() {
+    let (image, mut files) = image(8, vec![0; 8]);
+    let said = r#"{"schema":"capture-metadata/1","manufacturer":"Made \"up\"\nX","captureId":"c-7","acquiredAt":"2027-01-01T09:29:58-08:00"}"#;
+    files.push((Role::Description, said.as_bytes().to_vec()));
+    let source = Source::read(said).expect("read");
+    let c = make(&image, &files, &order()).expect("made").capture;
+    assert_eq!(c.capture_id, source.capture_id);
+    assert_eq!(c.date_created, "2027-01-01T09:29:58-08:00", "the sensor's clock");
+    assert!(c.log_text.contains("captureId \"c-7\"") && !c.log_text.contains('\n'), "{}", c.log_text);
+}
+
+#[test]
+fn a_slot_of_another_mount_and_missing_rows_make_no_file() {
+    let (mut other, files) = image(8, vec![0; 8]);
+    other.slot = Some(Slot { item: 999, number: 1, bits: 8 });
+    assert!(make(&other, &files, &order()).is_err());
+    let (mut cut, files) = image(8, vec![0; 4]);
+    cut.samples.rows = 1;
+    assert_eq!(make(&cut, &files, &order()).expect_err("no"), NotWritten::Incomplete);
+}
+
+#[test]
+fn only_what_may_go_away_is_tried_again_by_itself() {
+    let refused = |status: u16, code: &str| {
+        let references = [api_client::Reference { kind: "Patient".into(), num: 913 }].into();
+        Failure::Refused(api_client::Problem { status, code: code.into(), references, ..Default::default() })
+    };
+    for later in [
+        Failure::Unreachable,
+        Failure::Broken,
+        Failure::TimedOut,
+        refused(503, "store_unavailable"),
+        refused(408, "upload_stopped"),
+        refused(409, "record_busy"),
+    ] {
+        assert_eq!(why(&later), NotFiled::Later, "{later}");
+    }
+    for person in [Failure::Unreadable, refused(409, "slot_taken"), refused(409, "patient_deleted"), refused(403, "not_granted"), refused(500, "x")] {
+        assert_eq!(why(&person), NotFiled::Person, "{person}");
+    }
+    assert_eq!((kept(&refused(409, "patient_merged")), kept(&refused(409, "slot_taken"))), (Some(913), None));
+}

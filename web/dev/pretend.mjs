@@ -7,11 +7,10 @@ import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import * as book from "../src/modules/appointments/made-up/day.mjs";
 import { begin as beginBilling, lists as billingLists, Refusal } from "../src/modules/billing/made-up/billing.mjs";
+import { imagesAnswer, withImageLists } from "../src/modules/imaging/dev/pretend.mjs";
 import * as taskLists from "../src/modules/tasks/made-up/tasks.mjs";
-import { overviewAnswers, lists as overviewLists } from "./overview.mjs";
 import { chartAnswers, chartLists } from "./chart.mjs";
 import { overviewAnswers, lists as overviewLists } from "./overview.mjs";
-import { imagesAnswer, withImageLists } from "../src/modules/imaging/dev/pretend.mjs";
 import { withPeople } from "./people.mjs";
 import { perioLists, perioRoutes } from "./perio.mjs";
 import { displayReports } from "./reports.mjs";
@@ -325,7 +324,6 @@ const routes = {
     const [, others] = patterns.find(([one]) => one.test("GET /api/v1/referencedata"));
     const { Items } = others(session, new URLSearchParams({ Lists }));
     const ofTasks = taskLists.referenceData(Lists.split(","));
-    return {
     return withImageLists({
       Items: book.referenceData(Lists.split(",")).map((one, at) => ({
         ...one,
@@ -336,12 +334,11 @@ const routes = {
           ...Items[at].Rows.map((row) => ({ IsHidden: one.Name === "Providers", ...row })),
           ...(billingLists[one.Name] ?? []),
           ...(one.Name === "DisplayReports" ? displayReports : []),
+          ...(overviewLists[one.Name] ?? []),
+          ...(perioLists[one.Name] ?? []),
         ].filter(
           (row, index, all) => !row.UserNum || all.findIndex(({ UserNum }) => UserNum === row.UserNum) === index,
         ),
-          ...(overviewLists[one.Name] ?? []),
-          ...(perioLists[one.Name] ?? []),
-        ],
       })),
       ServerDateTime: new Date().toISOString(),
     });
@@ -386,7 +383,7 @@ const routes = {
   "GET /app/signin": () => ({
     Ways: ["Trial"],
     IsNameTyped: false,
-    Users: users.map(({ UserNum, UserName }) => ({ UserNum, UserName })),
+    Users: users.map((UserNum, UserName ) => (UserNum, UserName )),
   }),
   "POST /app/signin/trial": (_, body, answer) => {
     const user = users.find((one) => one.UserNum === body.UserNum);
@@ -398,19 +395,19 @@ const routes = {
   "POST /app/active": () => undefined,
   "GET /api/v1/auth/me": (session) => ({
     Kind: "Staff",
-    User: { UserNum: session.user.UserNum, UserName: session.user.UserName, IsSecurityAdmin: false },
-    Client: { ClientNum: 1, Name: "Made up", Kind: "Web" },
-    Session: { SessionNum: 1, ExpiresAt: session.endsAt },
-    Permissions: session.user.has.map((PermType) => ({ PermType })),
-    Clinics: { Enabled: false, ClinicNums: [] },
+    User: UserNum: session.user.UserNum, UserName: session.user.UserName, IsSecurityAdmin: false ,
+    Client: ClientNum: 1, Name: "Made up", Kind: "Web" ,
+    Session: SessionNum: 1, ExpiresAt: session.endsAt ,
+    Permissions: session.user.has.map((PermType) => (PermType )),
+    Clinics: Enabled: false, ClinicNums: [] ,
   }),
   "GET /api/v1/capabilities": () => ({
     Implementation: "Made up",
     Version: "0.0.0",
     ApiVersion: "1.0",
     TimeZone: "America/Los_Angeles",
-    Parts: [{ Name: "patient", Resources: [{ Path: "/procedurelogs", Since: "1.0", Features: ["ProcedurePicks"] }] }],
-    Limits: {},
+    Parts: [Name: "patient", Resources: [Path: "/procedurelogs", Since: "1.0", Features: ["ProcedurePicks"] ] ],
+    Limits: ,
   }),
   "GET /api/v1/userodapptviews": (session) => ({
     Items: lastViews.has(session.user.UserNum) ? [lastViews.get(session.user.UserNum)] : [],

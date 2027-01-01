@@ -14,8 +14,12 @@ fn read(all: &[(&str, &str)]) -> Read {
     Read::of(&items(all)).expect("readable").expect("shared")
 }
 
+pub fn hash(number: u64, all: &[(&str, &str)]) -> String {
+    read(all).hash(number)
+}
+
 /// Settings that were saved as they are, and a test that was good with them.
-fn good(all: &[(&str, &str)]) -> Settings {
+pub fn good(all: &[(&str, &str)]) -> Settings {
     let items = items(all);
     let hash = read(all).hash(12);
     let value = |key: &str| read(all).get(key).to_owned();
@@ -43,7 +47,7 @@ fn good(all: &[(&str, &str)]) -> Settings {
 }
 
 fn of(settings: &Settings) -> Result<Usable, Unusable> {
-    usable(12, SOURCE, false, settings, false)
+    usable(12, SOURCE, settings, false)
 }
 
 fn tested_bits(settings: &Settings) -> Option<u8> {
@@ -102,8 +106,8 @@ fn settings_that_nobody_checked_are_not_used() {
     assert_eq!(of(&settings), Err(Unusable::NotChecked));
     settings.checks = None;
     assert_eq!(of(&settings), Err(Unusable::NotChecked), "not asked for");
-    assert_eq!(usable(13, SOURCE, false, &good(&shared), false), Err(Unusable::NotChecked), "of another device");
-    assert_eq!(usable(12, " ", false, &good(&shared), false), Err(Unusable::NoSource));
+    assert_eq!(usable(13, SOURCE, &good(&shared), false), Err(Unusable::NotChecked), "of another device");
+    assert_eq!(usable(12, " ", &good(&shared), false), Err(Unusable::NoSource));
     settings = good(&shared);
     settings.items.clear();
     assert_eq!(of(&settings), Err(Unusable::NotShared));
@@ -181,7 +185,7 @@ fn what_is_turned_round_waits_for_a_test() {
     assert_eq!(of(&good(&turned)).map(|u| u.turning), Ok(Turning::Confirmed));
     let untested = with(&turned, |t| t.is_polarity_confirmed = false);
     assert_eq!(of(&untested), Err(Unusable::NotTested));
-    let for_test = usable(12, SOURCE, true, &untested, true).expect("how else would it be tested");
+    let for_test = usable(12, "Made-up (32-bit TWAIN)", &untested, true).expect("how else would it be tested");
     assert_eq!((for_test.turning, for_test.device.tested, for_test.device.is_32_bit), (Turning::Unconfirmed, None, true));
 }
 

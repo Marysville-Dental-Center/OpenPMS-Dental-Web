@@ -108,9 +108,22 @@ struct Read {
     of_each_computer: BTreeSet<String>,
 }
 
-/// `source` is the device's `TwainName`. `is_test`: for a test image, which nothing vouches for yet.
-pub fn usable(number: u64, source: &str, is_32_bit: bool, settings: &Settings, is_test: bool) -> Result<Usable, Unusable> {
-    let source = source.trim();
+/// Ends the name of a source that only the 32-bit manager knows.
+const ONLY_32: &str = " (32-bit TWAIN)";
+
+/// The name of the source, and whether its driver is for 32 bit only.
+fn source(stored: &str) -> (&str, bool) {
+    let stored = stored.trim();
+    let split = stored.len().checked_sub(ONLY_32.len()).filter(|at| *at > 0 && stored.is_char_boundary(*at)).map(|at| stored.split_at(at));
+    match split {
+        Some((name, end)) if end.eq_ignore_ascii_case(ONLY_32) && !name.trim().is_empty() => (name.trim(), true),
+        _ => (stored, false),
+    }
+}
+
+/// `stored` is the device's `TwainName`. `is_test`: for a test image, which nothing vouches for yet.
+pub fn usable(number: u64, stored: &str, settings: &Settings, is_test: bool) -> Result<Usable, Unusable> {
+    let (source, is_32_bit) = source(stored);
     if source.is_empty() {
         return Err(Unusable::NoSource);
     }
@@ -127,7 +140,8 @@ pub fn usable(number: u64, source: &str, is_32_bit: bool, settings: &Settings, i
     let byte_order = if read.get("byteorder16").eq_ignore_ascii_case("BE") { ByteOrder::Big } else { ByteOrder::Little };
     let is_turned = read.get("polarity").eq_ignore_ascii_case("Invert");
     let test = settings.checks.as_ref().and_then(|c| c.test.as_ref()).filter(|test| {
-        test.is_of(source, &image_hash(number, bits, byte_order, is_turned)) && test.device_settings_hash.as_ref().is_none_or(|h| is_same(h, &hash))
+        test.is_of(stored, source, &image_hash(number, bits, byte_order, is_turned))
+            && test.device_settings_hash.as_ref().is_none_or(|h| is_same(h, &hash))
     });
     let tested = test.and_then(|test| test.tested(bits)).filter(|_| !is_test);
     let turning = match (is_turned, &tested) {
@@ -283,9 +297,9 @@ impl Read {
 }
 
 impl Test {
-    /// It was taken with this source and these settings of the image. The version of the driver the helper compares when the source is open.
-    fn is_of(&self, source: &str, image_hash: &str) -> bool {
-        is_same(&self.source_name, source) && is_same(&self.driver_product_name, source) && is_same(&self.image_settings_hash, image_hash)
+    /// It was taken with this source, as the device names it, and these settings of the image. The version of the driver the helper compares when the source is open.
+    fn is_of(&self, stored: &str, source: &str, image_hash: &str) -> bool {
+        is_same(&self.source_name, stored) && is_same(&self.driver_product_name, source) && is_same(&self.image_settings_hash, image_hash)
     }
 
     /// The depth that it vouches for: of a picture that came so, over memory transfer.
@@ -314,4 +328,4 @@ impl Test {
 }
 
 #[cfg(test)]
-mod tests;
+pub mod tests;
