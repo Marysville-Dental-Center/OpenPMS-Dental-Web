@@ -101,7 +101,7 @@ export function Properties({ work, readOnly }: { work: LayoutWork; readOnly: boo
 }
 
 /** What is no number yet stands there all the same, and can't be saved. */
-function NumberField({
+export function NumberField({
   value,
   empty,
   onChange,
@@ -112,7 +112,7 @@ function NumberField({
   value: number;
   /** What nothing at all means. */
   empty?: number;
-  fault: string | undefined;
+  fault: string | null | undefined;
   readOnly: boolean;
   onChange: (value: number) => void;
 }) {

@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What one does with the fields of a layout: choosing, moving, copying, deleting, by mouse and by keyboard alike.
-import { type KeyboardEvent, useMemo, useState } from "react";
+import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 import { useChoose } from "../../../../ui/Dialog";
 import { ofOthers } from "./begun";
 import { hangingOn, parentsOf } from "./conditions";
 import type { Draft, Item } from "./draft";
-import { titleOf } from "./layout";
+import type { FieldKind } from "./kinds";
+import { kindOf, titleOf } from "./layout";
 import { dropped, movedBy, type Side, sheetsOf, type Way, without, withPasted } from "./order";
+import { newField, type Pulled, withPulled } from "./question";
 import type { LayoutWork } from "./useLayout";
 
 /**
@@ -120,6 +122,21 @@ export function useDesk({ base, draft, change }: LayoutWork, readOnly: boolean) 
     put(withPasted(items, keys, fresh));
     setWanted(new Set(fresh.map(({ key }) => key)));
     tell(`${counted(fresh.length)} pasted.`);
+  };
+  /** Each drag of an edge is one step. */
+  const pulls = useRef(0);
+  const setWidth = (key: string, pulled: Pulled) =>
+    change((now) => ({ ...now, items: withPulled(now.items, key, pulled) }), {
+      typing: `width ${key} ${pulls.current}`,
+    });
+  /** A new one comes behind what is chosen, as a paste does, and is chosen: its label is what one types next. */
+  const add = (of: FieldKind) => {
+    if (readOnly) return;
+    const fresh: Item = { key: crypto.randomUUID(), field: newField(of, items) };
+    const next = withPasted(items, keys, [fresh]);
+    put(next);
+    setWanted(new Set([fresh.key]));
+    tell(`${kindOf(fresh.field)} added at ${placeIn(next, fresh.key)}.`);
   };
   const take = (gone: ReadonlySet<string>, rest = items) => {
     put(without(rest, gone), { deletes: [...gone] });
@@ -241,6 +258,12 @@ export function useDesk({ base, draft, change }: LayoutWork, readOnly: boolean) 
     copy,
     cut,
     paste,
+    add,
+    mayWiden: !readOnly,
+    beginWidth: () => {
+      pulls.current += 1;
+    },
+    setWidth,
     remove,
     onKey,
   };

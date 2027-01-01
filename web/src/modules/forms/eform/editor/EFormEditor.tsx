@@ -12,6 +12,7 @@ import { Card, PageHead } from "../../../../ui/Card";
 import { useAsk } from "../../../../ui/Dialog";
 import { ChoiceField, SwitchField } from "../../../../ui/Field";
 import { useKeys } from "../../../../ui/keys";
+import { MenuButton } from "../../../../ui/Menu";
 import { Segments } from "../../../../ui/Segments";
 import { Loading, Unread } from "../../../../ui/States";
 import { goesWithAnswer, ofOthers } from "./begun";
@@ -20,13 +21,16 @@ import { ConditionCard } from "./ConditionCard";
 import { marksOf } from "./conditions";
 import { deletedIn, isUnsaved as isOther, type Whole } from "./draft";
 import styles from "./Editor.module.css";
-import { isKnown, languageName, languagesIn, titleOf } from "./layout";
+import { type Kinds, useKinds } from "./kinds";
+import { isKnown, kindOf, languageName, languagesIn, titleOf } from "./layout";
 import { isForMinor, type Way } from "./order";
+import { PlaceCard } from "./PlaceCard";
 import { Properties } from "./Properties";
+import { isQuestion, QuestionCard } from "./QuestionCard";
 import { ChosenCard, ClashesCard, ListCard } from "./Side";
 import { TextsCard } from "./TextsCard";
 import { countIn, languagesOfPractice } from "./texts";
-import { useDesk } from "./useDesk";
+import { type DeskWork, useDesk } from "./useDesk";
 import { type LayoutWork, useLayout } from "./useLayout";
 
 const list = "/setup/forms?view=eforms";
@@ -47,6 +51,25 @@ export function EFormEditor({ number }: { number: number }) {
       </PageHead>
       {error ? <Unread onRetry={retry}>This eForm couldn't be read.</Unread> : <Loading />}
     </div>
+  );
+}
+
+/** What the page can make so far. The others come with their own cards. */
+const made: readonly string[] = ["TextField", "DateField", "CheckBox", "RadioButtons", "SigBox", "PageBreak"];
+function AddButton({ kinds: { kind, why }, desk }: { kinds: Kinds; desk: DeskWork }) {
+  const all = (kind?.FieldTypes ?? []).filter(({ FieldType }) => made.includes(FieldType));
+  return (
+    <MenuButton
+      icon="add"
+      kind="subtle"
+      {...(!kind && { why: why || "It is still being read." })}
+      entries={all.map((one) => ({
+        text: kindOf({ FieldType: one.FieldType, Translations: [] }),
+        onSelect: () => desk.add(one),
+      }))}
+    >
+      Add
+    </MenuButton>
   );
 }
 
@@ -75,6 +98,8 @@ function Opened({ work }: { work: LayoutWork }) {
   const tell = useTell();
   const readOnly = !may("Setup");
   const desk = useDesk(work, readOnly);
+  const kinds = useKinds();
+  const only = desk.chosen.length === 1 ? desk.chosen[0] : undefined;
   const marks = marksOf(items);
   const [seen, setSeen] = useState<Seen>("wide");
   const [language, setLanguage] = useState("");
@@ -219,6 +244,7 @@ function Opened({ work }: { work: LayoutWork }) {
                         {text}
                       </Button>
                     ))}
+                    <AddButton kinds={kinds} desk={desk} />
                     <Button kind="subtle" {...nobody} onPress={desk.pickPage}>
                       Choose page
                     </Button>
@@ -257,6 +283,10 @@ function Opened({ work }: { work: LayoutWork }) {
         <div className={styles.side}>
           {work.fieldFaults.length > 0 && <ListCard title="To be mended" marks={work.fieldFaults} onGo={goTo} />}
           <ChosenCard desk={desk} marks={marks} onGo={goTo} />
+          {only && isQuestion(only.field) && <QuestionCard work={work} item={only} kinds={kinds} readOnly={readOnly} />}
+          {only && isKnown(only.field) && only.field.FieldType !== "PageBreak" && (
+            <PlaceCard work={work} item={only} readOnly={readOnly} />
+          )}
           {!readOnly && <ConditionCard work={work} chosen={desk.chosen} />}
           {language !== "" && (
             <TextsCard work={work} chosen={desk.chosen} language={language} readOnly={readOnly} onGo={goTo} />

@@ -10,7 +10,7 @@ import { type Field, hiddenIn, nameOf, pagesOf, widthsOf } from "../rules";
 import { hangingOn, parentsOf, type Mark as Said, spokenOf, whenText } from "./conditions";
 import styles from "./Editor.module.css";
 import { fieldOf } from "./layout";
-import { type Side, sheetsOf } from "./order";
+import { mayShare, type Side, sheetsOf } from "./order";
 import type { DeskWork } from "./useDesk";
 
 /** Made up, as the form is about nobody here. */
@@ -85,6 +85,31 @@ export function Canvas({ desk, language, width, marks }: Props) {
     else begun.current = null;
   };
 
+  // ---- Its width ----
+  const edge = useRef<{ key: string; from: number; letter: number; row: number; isAlone: boolean } | null>(null);
+  const beginWidth = (event: PointerEvent<HTMLElement>, key: string) => {
+    if (event.button !== 0) return;
+    const box = event.currentTarget.closest<HTMLElement>("[data-key]");
+    const row = box?.parentElement;
+    if (!box || !row) return;
+    // The field itself isn't dragged then.
+    event.stopPropagation();
+    event.preventDefault();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    edge.current = {
+      key,
+      from: box.getBoundingClientRect().left,
+      letter: Number.parseFloat(getComputedStyle(box).fontSize) || 16,
+      row: row.getBoundingClientRect().width,
+      isAlone: row.childElementCount === 1,
+    };
+    desk.beginWidth();
+  };
+  const pullWidth = (event: PointerEvent) => {
+    const now = edge.current;
+    if (now) desk.setWidth(now.key, { ...now, width: event.clientX - now.from });
+  };
+
   // The keyboard goes where one chooses.
   const [goTo, setGoTo] = useState<string | null>(null);
   useEffect(() => {
@@ -128,7 +153,24 @@ export function Canvas({ desk, language, width, marks }: Props) {
         ...option(field.key, [spokenOf(item), when, wrong.has(field.key) && "Look at this"].filter(Boolean).join(". ")),
         className: state.filter(Boolean).join(" "),
       },
-      note: when && <p className={styles.when}>{when}</p>,
+      note: (
+        <>
+          {when && <p className={styles.when}>{when}</p>}
+          {desk.mayWiden && keys.size === 1 && keys.has(field.key) && mayShare(item) && (
+            <span
+              className={styles.edge}
+              title="Width"
+              aria-hidden="true"
+              onPointerDown={(event) => beginWidth(event, field.key)}
+              onPointerMove={pullWidth}
+              onPointerUp={() => (edge.current = null)}
+              onPointerCancel={() => (edge.current = null)}
+              // It is no choosing of the field.
+              onClick={(event) => event.stopPropagation()}
+            />
+          )}
+        </>
+      ),
     };
   };
   const shared = {

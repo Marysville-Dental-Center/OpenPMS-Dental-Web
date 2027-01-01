@@ -8,6 +8,7 @@ import { type Clash, changesOf, type FieldDef, type Item } from "./draft";
 import styles from "./Editor.module.css";
 import { words } from "./faults";
 import { isKnown, kindOf, titleOf } from "./layout";
+import { isQuestion } from "./QuestionCard";
 import type { DeskWork } from "./useDesk";
 
 /** Ways to other fields. */
@@ -102,11 +103,9 @@ export function ChosenCard({
           )}
         </Part>
       )}
-      <Facts facts={factsOf(item)} />
-      {field.FieldType !== "PageBreak" && (
-        <p className={styles.quiet}>
-          What a field asks, and what it is linked to, is still changed in the Windows app.
-        </p>
+      {!isQuestion(field) && <Facts facts={factsOf(item)} />}
+      {!isQuestion(field) && field.FieldType !== "PageBreak" && (
+        <p className={styles.quiet}>What it says and asks is still changed in the Windows app.</p>
       )}
     </Card>
   );

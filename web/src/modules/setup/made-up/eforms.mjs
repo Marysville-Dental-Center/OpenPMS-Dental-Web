@@ -36,6 +36,59 @@ const form = (EFormDefNum, Description, FormType, Fields, more = {}) => ({
   Fields: Fields.map((one, ItemOrder) => ({ ...one, EFormDefNum, ItemOrder })),
 });
 
+/** What fields can have, of the server after 1.0.0. Made up, and much less than there is. */
+const link = (DbLink, more = {}) => ({
+  DbLink,
+  Label: "",
+  NeedsName: false,
+  Choices: [],
+  StoredValues: [],
+  CanAutoImport: false,
+  CanPrefillFromGuar: false,
+  CanBeRequired: true,
+  ...more,
+});
+const named = { NeedsName: true, CanBeRequired: false };
+const shown = (...pairs) => pairs.map(([Shown, Stored]) => ({ Shown, Stored }));
+const kind = {
+  BuiltIn: [],
+  FieldTypes: [
+    {
+      FieldType: "TextField",
+      New: { FontScale: 100 },
+      SignerNames: ["SignerName", "SignerRelationship"],
+      Links: [
+        link(""),
+        link("Address", { Label: "Address", CanPrefillFromGuar: true }),
+        link("Email", { Label: "Email", CanAutoImport: true }),
+      ],
+    },
+    { FieldType: "Label", New: {}, Links: [link("")] },
+    {
+      FieldType: "CheckBox",
+      New: {},
+      Links: [link("", { CanBeRequired: false }), link("allergy:", named), link("allergiesNone")],
+    },
+    {
+      FieldType: "RadioButtons",
+      New: {},
+      Links: [
+        link(""),
+        link("Gender", {
+          Label: "Gender",
+          CanAutoImport: true,
+          Choices: shown(["Male", "Male"], ["Female", "Female"], ["Nonbinary", "Other"]),
+          StoredValues: ["Unknown", "Male", "Female", "Other"],
+        }),
+      ],
+    },
+    { FieldType: "SigBox", New: { ValueLabel: "Signature" }, Links: [link("")] },
+    { FieldType: "PageBreak", New: {}, Links: [link("")] },
+  ],
+  Words: ["nameFL"],
+  MinorCondition: "{PatientIsMinor}",
+};
+
 export function makeEForms({ lists, refuse, check, touch }) {
   let next = 8900;
   const all = new Map(
@@ -88,6 +141,7 @@ export function makeEForms({ lists, refuse, check, touch }) {
   };
   return {
     "GET /api/v1/forms/rules": () => ({ Items: rules, Next: null, ServerDateTime: "2027-01-12T11:59:00-08:00" }),
+    "GET /api/v1/eformdefs/Kind": () => kind,
     "GET /api/v1/eformdefs/{}/Whole": (_user, _given, number) => structuredClone(one(number)),
     "POST /api/v1/eformdefs/Save": (_user, { EFormDefNum, EFormDef, Fields }, _number, ifMatch) => {
       if (!EFormDef.Description && !EFormDefNum) throw refuse(422, "required", "A description is needed");

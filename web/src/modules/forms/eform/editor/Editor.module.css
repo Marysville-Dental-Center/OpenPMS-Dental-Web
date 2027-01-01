@@ -186,6 +186,24 @@
   box-shadow: 3px 0 0 var(--accent);
 }
 
+/* One pulls it by its right edge. With the keyboard the number beside it does the same */
+.edge {
+  position: absolute;
+  top: 0;
+  right: calc(-1 * var(--space-1));
+  bottom: 0;
+  width: var(--space-2);
+  border-radius: var(--corner-field);
+  background: var(--accent);
+  cursor: ew-resize;
+  opacity: 0.5;
+  touch-action: none;
+}
+
+.edge:hover {
+  opacity: 1;
+}
+
 .when {
   margin: 0;
   color: var(--text-secondary);
@@ -253,6 +271,18 @@
 .choices legend {
   padding: 0;
   color: var(--text-secondary);
+}
+
+.choice {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--stroke);
+}
+
+.checks {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .fields {

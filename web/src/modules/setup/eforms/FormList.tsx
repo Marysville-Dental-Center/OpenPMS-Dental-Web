@@ -65,7 +65,7 @@ export function EForms() {
         title="eForms"
         where={where}
         one="eForm"
-        about="Forms that patients fill on a screen. Forms that are filled stay as they are, whatever is changed here; those that patients have begun in their own app change with it. Edit opens one: what stands where, and when it shows. What a question asks is changed in the Windows app, which also adds those that come with the program."
+        about="Forms that patients fill on a screen. Forms that are filled stay as they are, whatever is changed here; those that patients have begun in their own app change with it. Edit opens one: what it asks, what stands where, and when it shows. Labels with a look of their own, lists and insurance are changed in the Windows app, which also adds the forms that come with the program."
         rows={rows}
         error={error}
         onRetry={refetch}
@@ -106,7 +106,7 @@ function NewForm() {
   return (
     <RecordPanel<{ Description: string; FormType: FormType }>
       title="Add eForm"
-      about="A blank one. Its questions are added in the Windows app."
+      about="A blank one. Its questions are added on its page."
       first={{ Description: "", FormType: "PatientForm" }}
       fields={() => [
         { kind: "text", name: "Description", label: "Description", required: true, letters: 40 },

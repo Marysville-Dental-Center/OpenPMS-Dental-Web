@@ -82,6 +82,12 @@ export const useWords: Readonly<Record<Use, string>> = {
   SignerRelationship: "the signer's relationship",
 };
 
+const isTwin = ({ field: one }: Item, { field: other }: Item): boolean =>
+  one.DbLink === other.DbLink &&
+  one.FieldType === other.FieldType &&
+  (one.ConditionalParent ?? "") === (other.ConditionalParent ?? "") &&
+  (one.ConditionalValue ?? "") === (other.ConditionalValue ?? "");
+
 /** Everything that can't be meant so, each at its field. One can save all the same. */
 export function marksOf(items: readonly Item[]): readonly Mark[] {
   const marks: Mark[] = [];
@@ -136,6 +142,23 @@ export function marksOf(items: readonly Item[]): readonly Mark[] {
     if (never.has(item) && !own.some((one) => isImpossible(item, one)))
       say(item, `Never shows, as “${label}” never shows either.`);
     if (never.has(item) && field.IsRequired) say(item, "It is required, and nobody ever sees it.");
+
+    if (field.FieldType === "RadioButtons") {
+      const shown = (field.PickListVis ?? "").split("|");
+      const without = shown.flatMap((words, at) => (words.trim() ? [] : [at + 1]));
+      // None of them with words is meant so: yes and no below each other, with the words in the first row only.
+      if (without.length > 0 && without.length < shown.length)
+        say(
+          item,
+          without.length === 1
+            ? `Choice ${without[0]} of “${titleOf(item)}” has no words.`
+            : `Choices ${listed(without.map(String)).replace(" or ", " and ")} of “${titleOf(item)}” have no words.`,
+        );
+    }
+    // The same place in the chart twice. By other conditions it is meant so, as for adults and children.
+    const twin = items.slice(0, items.indexOf(item)).find((one) => one.field.DbLink && isTwin(one, item));
+    if (twin)
+      say(item, `“${titleOf(twin)}” has the same Db Link, and both show. Only one answer can go into the chart.`);
 
     const use = signerUse(item);
     if (!use) continue;

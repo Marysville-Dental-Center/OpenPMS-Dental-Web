@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What keeps a layout from being saved (FrmEFormDef and FrmEFormDefEdit). A fault that was there before doesn't count, unless the server refuses it.
+
+import { minor } from "../rules";
 import { lacksValue } from "./conditions";
-import type { Def, Draft, Whole } from "./draft";
+import type { Def, Draft, FieldDef, Whole } from "./draft";
 import { languageName, titleOf } from "./layout";
+import { labelOf } from "./order";
+import { rowsOf } from "./question";
 import { textsOf } from "./texts";
 
 export const words: Readonly<Partial<Record<keyof Def, string>>> = {
@@ -34,6 +38,22 @@ export function faultsOf({ def }: Draft, base: Whole): Faults {
   };
 }
 
+const numbers: Readonly<Record<string, { least: number; most: number; text: string }>> = {
+  Width: { least: 0, most: 9999, text: "A whole number, or nothing." },
+  MinWidth: { least: 0, most: 9999, text: "A whole number, or nothing." },
+  WidthLabel: { least: 0, most: 9999, text: "A whole number, or nothing." },
+  FontScale: { least: 50, most: 300, text: "A whole number from 50 to 300." },
+  SpaceBelow: { least: -1, most: 200, text: "A whole number from 0 to 200, or nothing." },
+  SpaceToRight: { least: -1, most: 200, text: "A whole number from 0 to 200, or nothing." },
+};
+type NumberName = "Width" | "MinWidth" | "WidthLabel" | "FontScale" | "SpaceBelow" | "SpaceToRight";
+/** What was stored before and is no better stays as it is. */
+export function numberFault(name: NumberName, field: FieldDef, was: FieldDef | undefined): string | null {
+  const rule = numbers[name];
+  if (!rule || field[name] === undefined || Object.is(field[name], was?.[name])) return null;
+  return isWithin(field[name], rule.least, rule.most) ? null : rule.text;
+}
+
 export interface FieldFault {
   key: string;
   text: string;
@@ -56,6 +76,23 @@ export function fieldFaults({ items }: Draft, base: Whole): readonly FieldFault[
       for (const { usual } of lacking)
         faults.push({ key, text: `In ${languageName(Language)} a patient would read nothing for “${usual}”.` });
     }
+    for (const name of Object.keys(numbers) as NumberName[]) {
+      const wrong = numberFault(name, field, was);
+      if (wrong) faults.push({ key, text: `${name} of “${titleOf(item)}”: ${wrong}` });
+    }
+    if (labelOf(item).trim().toLowerCase() === minor.toLowerCase() && was?.ValueLabel !== field.ValueLabel)
+      faults.push({
+        key,
+        text: `“${minor}” is the program's own word for a patient who is a minor, and can't be a label.`,
+      });
+    const isOtherList = was?.PickListVis !== field.PickListVis || was?.PickListDb !== field.PickListDb;
+    if (field.FieldType === "RadioButtons" && isOtherList && rowsOf(field).length < 2)
+      faults.push({ key, text: `“${titleOf(item)}” needs at least two choices.` });
+    if (/^(?:allergy|problem):\s*$/.test(field.DbLink ?? "") && was?.DbLink !== field.DbLink)
+      faults.push({
+        key,
+        text: `Choose the ${field.DbLink?.startsWith("allergy") ? "allergy" : "problem"} to which “${titleOf(item)}” belongs.`,
+      });
     if (!isBreak(field)) return;
     if (at > 0 && isBreak(items[at - 1]?.field))
       faults.push({ key, text: "Nothing stands on the page before this page break." });
