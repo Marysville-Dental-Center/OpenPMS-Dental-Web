@@ -16,9 +16,9 @@ import { Segments } from "../../ui/Segments";
 import { Empty, Loading } from "../../ui/States";
 import { ActionBar, LostField, NoteBar } from "./ActionBar";
 import styles from "./Crm.module.css";
-import { actionsFor, type Closed, closedOf, liveOf, type Urgency, type Waiting, waitingOf, waitOf } from "./inbox";
 import { Trouble, two, useAddNumber, useOpenContact, wordsFor } from "./parts";
 import { ofCalls, ofInbox, useAround, useCrmUsers, useSettings } from "./use";
+import { actionsFor, type Closed, closedOf, liveOf, type Urgency, type Waiting, waitingOf, waitOf } from "./waiting";
 import { isReason, type LostReason, reasons, reasonText, type Status, shortMoment, statuses } from "./words";
 
 const limit = 100;

@@ -15,7 +15,7 @@ import { Calls, Voicemails } from "../Calls";
 import { ContactPage } from "../ContactPage";
 import { Contacts } from "../Contacts";
 import styles from "../Crm.module.css";
-import { tabs as contactTabs } from "../contacts";
+import { tabs as contactTabs } from "../contact-lists";
 import { Inbox } from "../Inbox";
 import { Sync } from "../Sync";
 import { ofInbox } from "../use";

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Invented contacts and what waits for them, for the tests.
 
-import type { InboxItem, InboxRow } from "./inbox";
+import type { InboxItem, InboxRow } from "./waiting";
 import type { Around, Contact } from "./words";
 
 /** December 31, 2026, 9:12 AM in the practice, which is eight hours behind UTC. */

@@ -10,7 +10,7 @@ import { TextField } from "../../ui/Field";
 import { Panel } from "../../ui/Panel";
 import { Loading } from "../../ui/States";
 import styles from "./Contact.module.css";
-import { searchFault } from "./contacts";
+import { searchFault } from "./contact-lists";
 import { Trouble, wordsFor } from "./parts";
 import { ofInbox } from "./use";
 import { type Contact, contactName, phoneText, stageText } from "./words";

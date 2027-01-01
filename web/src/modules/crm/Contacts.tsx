@@ -25,7 +25,7 @@ import {
   searchFault,
   searchOf,
   sortChoices,
-} from "./contacts";
+} from "./contact-lists";
 import { Trouble, two, useAddNumber, useOpenContact } from "./parts";
 import { ofInbox, useAround, useCrmUsers, useSettings } from "./use";
 import {

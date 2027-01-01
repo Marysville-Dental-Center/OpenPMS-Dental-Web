@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import type { Schemas } from "../../api/types";
-import { actionsFor, closedOf, howClosed, liveOf, waitingOf, waitOf } from "./inbox";
 import { around, contact, item, now, row } from "./invented";
+import { actionsFor, closedOf, howClosed, liveOf, waitingOf, waitOf } from "./waiting";
 
 const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
 

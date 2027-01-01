@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { isFiltered, nobody, noFilters, searchFault, searchOf, wholeNumber } from "./contacts";
+import { isFiltered, nobody, noFilters, searchFault, searchOf, wholeNumber } from "./contact-lists";
 import { contact } from "./invented";
 import { durationText, oneLine, phoneText, statusLines } from "./words";
 
