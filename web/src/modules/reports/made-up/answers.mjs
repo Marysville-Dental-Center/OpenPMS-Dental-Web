@@ -78,11 +78,6 @@ export const opened = [
     steps: pressFor("Setup", 'section[aria-label="Arranging the graphs"]'),
   },
   {
-    name: "The setup of UDS+",
-    address: "/reports/uds-plus",
-    steps: pressFor("Setup", "[data-panel] table"),
-  },
-  {
     name: "What was wrong in a file for Arizona",
     address: "/reports/eligibility-file",
     steps: pressFor("Save File", '[role="grid"]'),
