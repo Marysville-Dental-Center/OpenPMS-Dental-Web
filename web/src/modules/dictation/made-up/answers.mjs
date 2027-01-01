@@ -28,7 +28,8 @@ const said =
   "Exam and cleaning in one visit. The gums are calmer than in May. Up here, on three, the filling has opened a little at the front. Twenty eight we watch, no change. We do the build up and the crown on fourteen before the new year.";
 const saidOfHistory =
   "Allergic to made-up latex, the hands swell. Otherwise no known allergies. Takes Sample tablets 10 mg, one each morning with food. And made-up vitamin, one a day. Made-up asthma since childhood. The mother has diabetes.";
-const saidAs = (kind) => (kind === "MedHistory" ? saidOfHistory : said);
+const saidOfOrder = "A crown on fourteen, zirconia, shade A two, light contacts. It is due January twelfth.";
+const saidAs = (kind) => ({ MedHistory: saidOfHistory, LabSlip: saidOfOrder })[kind] ?? said;
 const quote = (Text, whole = said) => {
   const Offset = whole.indexOf(Text);
   return {
@@ -51,6 +52,13 @@ const flag = (Kind, Text, words, Question = null) => {
 };
 
 const drafts = {
+  LabSlip: () => ({
+    ...{ Restoration: "Crown", Teeth: ["14"], Material: "zirconia", Shade: "A2", DueDate: "2027-01-12" },
+    Instructions: "Light contacts.",
+    Quotes: [quote("A crown on fourteen, zirconia, shade A two, light contacts", saidOfOrder)],
+    Verified: true,
+    Questions: ["Is there a post?"],
+  }),
   MedHistory: () => ({
     Flags: [
       flag("Allergy", "Made-up latex, the hands swell", "Allergic to made-up latex, the hands swell"),

@@ -21,10 +21,11 @@ export const notePlace = (kind: NoteKind, ProcNum: number | null): Place => ({
   Field: "Note",
   ...(ProcNum && { Keys: { ProcNum } }),
 });
-/** What is dictated as a list, not as a note: of a kind of its own, and kept under the Chart as the Windows app does it. */
-const lists = { MedHistory: "Medical history" } as const;
+/** What is dictated as a list or an order, not as a note: of a kind of its own, and kept under the Chart as the Windows app does it. */
+const lists = { MedHistory: "Medical history", LabSlip: "Lab case" } as const;
+const listFields = { MedHistory: "MedHistory", LabSlip: "LabCase" } as const;
 export type ListKind = keyof typeof lists;
-export const listPlace = (kind: ListKind): Place => ({ Window: "ControlChart", Field: kind });
+export const listPlace = (kind: ListKind): Place => ({ Window: "ControlChart", Field: listFields[kind] });
 export const isList = (kind: Job["Kind"]): kind is ListKind => kind in lists;
 
 const names: Readonly<Record<string, string>> = {

@@ -42,7 +42,7 @@ that there is one, an administrator neither. After that it is deleted.
 - After a reload the page doesn't know any more into which note the words were to go. They wait in Dictations.
 - **The same recording in two pages**: a tab asks the others, and one in which pieces come just now isn't shown. Where another page has gone on with it all the same, this one stops and deletes nothing.
 
-It is there as soon as the server answers `listSpeechRecordings`.
+It is there as soon as the server answers which unfinished recordings one has (`GET /speech/recordings`).
 
 ## Into the note
 
@@ -69,22 +69,22 @@ It is there as soon as the server answers `listSpeechRecordings`.
 | A group note: in its row of the progress notes, in its panel, and a new one | `FormProcGroup` with its number; a new one has none yet |
 | What is added to a locked group note | `FormProcNoteAppend` |
 
-Edit Procedure has no button: there the note is only read, and written in the progress notes. At a lab case the Windows app dictates no note but an order
-(`LabSlip`), which is filled into fields. That is a view of its own and still to come.
+Edit Procedure has no button: there the note is only read, and written in the progress notes.
 
 **A list** is dictated on the page Medical (`MedHistory`, kept under `ControlChart` as the Windows app does it): allergies, medications and problems. Whoever calls `useDictation` with `list` gives its kind and the
 panel in which its lines are read, instead of the text for a note ([medical.md](medical.md#what-was-dictated)). The same dictation opens from Dictations as long as that page of the patient is open.
+At a lab case, on its page and in its panel, it is an order (`LabSlip`): its words for the instructions and the day on which it is due, each with its tick ([lab-cases.md](lab-cases.md#a-dictated-order)).
 
 ## What waits
 
 | What | For |
 |---|---|
 | Recording | The server that takes a recording from the page (V1 in [parity.md](../parity.md#operations-that-are-missing)). Its requests stand in `sending.ts` alone |
-| The button at a lab case; Record Visit at an appointment | Each of these places puts it in |
-| Keeping what broke off | `listSpeechRecordings`, and `beginSpeechRecording` with a recording's number. Until then it is thrown away, as the page says |
+| Record Visit at an appointment | The appointment puts it in |
+| Keeping what broke off | The read of one's own unfinished recordings, and `beginSpeechRecording` with a recording's number. Until then it is thrown away, as the page says |
 | That a text has a gap, also for who reads it later or elsewhere | The service would have to keep it with the job; the page knows it only until it is loaded anew |
 | Play | The sound isn't given out by anybody. What was said shows as text |
-| Treatment, next steps or a lab case by voice; letters, Visit Summary and aftercare | Panels of their own. They take the same recording |
+| Treatment or next steps by voice; letters, Visit Summary and aftercare | Panels of their own. They take the same recording |
 | The terms of the practice for the transcription | `getSpeechTranscriber` with `PracticeTerms` |
 | A visit that is stopped when its appointment is set complete or moved | The appointment's events |
 | The worn microphone's own buttons | The helper, phase 6 |

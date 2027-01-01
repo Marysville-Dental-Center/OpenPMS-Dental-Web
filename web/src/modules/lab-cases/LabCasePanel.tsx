@@ -22,6 +22,7 @@ import { Panel, Section } from "../../ui/Panel";
 import { Failed, Loading } from "../../ui/States";
 import { aboutCase, CaseBody } from "./CaseBody";
 import { type LabCase, momentOf, momentText, patientName, stateOf } from "./cases";
+import { useDictatedOrder } from "./DictatedOrder";
 import styles from "./LabCase.module.css";
 import { useActs } from "./useActs";
 import { allowed, useCase, useLaboratories, useStored } from "./useCase";
@@ -117,6 +118,9 @@ function Edit({
   const { slip, more } = useActs(one, onClose);
   /** Where in the instructions the words of an auto note go. It takes the place of the fields, which stay as they are. */
   const [noteAt, setNoteAt] = useState<number | null>(null);
+  const who = window?.Patient ? patientName(window.Patient) : name;
+  const dictated = useDictatedOrder(one, { PatNum, patient: who ?? "", isInPanel: true });
+  if (dictated.panel) return dictated.panel;
   if (noteAt !== null)
     return (
       <AutoNotePanel
@@ -125,7 +129,6 @@ function Edit({
       />
     );
   const number = window?.LabCase.LabCaseNum;
-  const who = window?.Patient ? patientName(window.Patient) : name;
   return (
     <Panel
       title={window ? "Lab Case" : "New Lab Case"}
@@ -150,7 +153,10 @@ function Edit({
       {...(!why && {
         onSave: async () => {
           // As the old window, which closed with Save.
-          if (await form.save()) onClose();
+          if (await form.save()) {
+            dictated.saved();
+            onClose();
+          }
           return false;
         },
       })}
@@ -161,6 +167,7 @@ function Edit({
         one={one}
         isPanel
         onAutoNote={setNoteAt}
+        dictate={dictated.button}
         onOpenVisit={(AptNum) => void openPanel("appointment", { AptNum }, { comesBack: true })}
       />
     </Panel>

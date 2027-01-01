@@ -17,7 +17,8 @@ import { useKeys } from "../../ui/keys";
 import { MenuButton } from "../../ui/Menu";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { aboutCase, CaseBody } from "./CaseBody";
-import type { Window } from "./cases";
+import { patientName, type Window } from "./cases";
+import { useDictatedOrder } from "./DictatedOrder";
 import styles from "./LabCase.module.css";
 import { useActs } from "./useActs";
 import { useCase, useStored } from "./useCase";
@@ -78,8 +79,15 @@ function Edit({
   const one = useCase({ window, PatNum: Patient?.PatNum ?? null, laboratories, providers, first: nothing, readAgain });
   const { form, why } = one;
   const { slip, more } = useActs(one, () => router.history.push("/lab-cases"));
+  const dictated = useDictatedOrder(one, {
+    PatNum: Patient?.PatNum ?? null,
+    patient: Patient ? patientName(Patient) : "",
+    isInPanel: false,
+  });
   const save = async () => {
-    if (await form.save()) tell({ kind: "done", text: "The lab case is saved." });
+    if (!(await form.save())) return;
+    dictated.saved();
+    tell({ kind: "done", text: "The lab case is saved." });
   };
   useKeys(why ? [] : [{ keys: "Ctrl+S", does: "Save", run: () => void save() }]);
   // What is typed after the panel has opened is there when its words come.
@@ -134,6 +142,7 @@ function Edit({
         one={one}
         isPanel={false}
         onAutoNote={compose}
+        dictate={dictated.button}
         onOpenVisit={(AptNum) => void openPanel("appointment", { AptNum })}
       />
     </div>

@@ -220,7 +220,12 @@ function Tracking({ one, isPanel }: { one: Case; isPanel: boolean }) {
 
 // ---- The order -----------------------------------------------------------------------------------------------------------------------
 
-function Order({ one, isPanel, onAutoNote }: { one: Case; isPanel: boolean; onAutoNote: (at: number) => void }) {
+function Order({
+  one,
+  isPanel,
+  onAutoNote,
+  dictate,
+}: Pick<CaseBodyProps, "one" | "isPanel" | "onAutoNote" | "dictate">) {
   const { form, why, laboratories, providers } = one;
   const { mine, faults, set } = form;
   const isLocked = why !== undefined;
@@ -270,7 +275,7 @@ function Order({ one, isPanel, onAutoNote }: { one: Case; isPanel: boolean; onAu
         />
       </div>
       {!isLocked && (
-        <div>
+        <div className={styles.words}>
           <Button
             icon="edit"
             kind="subtle"
@@ -280,6 +285,7 @@ function Order({ one, isPanel, onAutoNote }: { one: Case; isPanel: boolean; onAu
           >
             Auto Note
           </Button>
+          {dictate}
         </div>
       )}
     </Part>
@@ -584,14 +590,16 @@ export interface CaseBodyProps {
   one: Case;
   isPanel: boolean;
   onAutoNote: (at: number) => void;
+  /** The button Dictate beside it, where there is one. */
+  dictate?: ReactNode;
   onOpenVisit?: ((AptNum: number) => void) | undefined;
 }
-export function CaseBody({ one, isPanel, onAutoNote, onOpenVisit }: CaseBodyProps) {
+export function CaseBody({ one, isPanel, onAutoNote, dictate, onOpenVisit }: CaseBodyProps) {
   const online = one.window?.Glidewell;
   const main = (
     <>
       <Tracking one={one} isPanel={isPanel} />
-      <Order one={one} isPanel={isPanel} onAutoNote={onAutoNote} />
+      <Order one={one} isPanel={isPanel} onAutoNote={onAutoNote} dictate={dictate} />
       {online && <Products one={one} isPanel={isPanel} />}
     </>
   );

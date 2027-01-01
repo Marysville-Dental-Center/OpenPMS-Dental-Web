@@ -6,7 +6,7 @@ All lab cases by the day of the visit, the one that is open, and the laboratorie
 
 **Status.** Built in `web/src/modules/lab-cases`: the list with its steps, one case as a page and as a panel, choosing one for an appointment, the laboratories with their turnaround.
 Not yet, and marked "In the Windows app": sending to a laboratory and asking there for the status. Not there at all yet:
-dictating the instructions, and *From Procedures* at the teeth of a product.
+*From Procedures* at the teeth of a product.
 
 | File | What |
 |---|---|
@@ -14,6 +14,7 @@ dictating the instructions, and *From Procedures* at the teeth of a product.
 | `useCase.ts`, `form.ts`, `useActs.tsx` | What is read, typed and sent; what becomes of a save; slip and Delete |
 | `LabCases.tsx` | The list |
 | `CaseBody.tsx`, `LabCasePage.tsx`, `LabCasePanel.tsx` | One case, on its page and beside others; Select Lab Case |
+| `DictatedOrder.tsx`, `dictated.ts` | What was dictated, read before any of it is in the fields |
 | `Laboratories.tsx` | The laboratories |
 
 ## The list
@@ -40,6 +41,17 @@ dictating the instructions, and *From Procedures* at the teeth of a product.
 | Patient gone | To look at or delete only | `FormLabCaseEdit:82` |
 | Choose one for a visit | The patient's cases that aren't attached yet, or a new one | `FormLabCaseSelect:37–174` |
 | Sending to a laboratory directly | Products, account, state of the order; only where it is switched on | [parity.md](../parity.md#operations-that-are-missing) says when |
+
+## A dictated order
+
+**Dictate** beside Auto Note, with a server that takes recordings. The draft is read in a panel of its own, and nothing of it is in the lab case before it is ticked; nothing is ticked beforehand.
+
+- **Instructions**: restoration, teeth, material, shade and what else was said, each on a line of its own. They can be corrected, and come below what stands there. The heard words stand beside them, and
+  what wasn't found in them is marked.
+- **When it is due** is shown as a day with its weekday. A day that could be one of two ("next Friday") or that has passed isn't guessed: one enters it. Where the case is due on another day already, that is said.
+- **Save** of the lab case stores both with everything else. Only then the dictation is done; until then it waits in Dictations.
+
+The Windows app puts a second due date into the instructions, and takes the laboratory when there is only one; here one chooses.
 
 ## The laboratories
 

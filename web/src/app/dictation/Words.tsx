@@ -237,7 +237,9 @@ function Ready({
         {!onInsert && (
           <Bar kind="info">
             {isList(job.Kind)
-              ? "Its lines are read on the page Medical of this patient. Go there, then open this dictation again."
+              ? job.Kind === "MedHistory"
+                ? "Its lines are read on the page Medical of this patient. Go there, then open this dictation again."
+                : "It is read beside the lab case that it is for. Open that case, then open this dictation again."
               : "The note it was dictated for isn't open on this page. Open it in the Chart, then press Add to Note; or copy the text."}
           </Bar>
         )}
