@@ -303,6 +303,44 @@ impl<D: Desk> Source<D> {
         is_set
     }
 
+    /// Gives the settings of the sensor's own software to the source: once, right after it was opened, as it keeps them until it is closed. An error is
+    /// the code: it has no such capability, or didn't take them. "Done, but otherwise" isn't done. What it then reports in effect is compared, and
+    /// what differs goes into the log by its names alone.
+    pub fn set_software(&mut self, number: u16, settings: &[(String, String)], text: &str) -> Result<(), u16> {
+        let support = self.get(msg::QUERY_SUPPORT, number).and_then(|v| v.current());
+        let can = support.map_or(self.last != condition::CAP_UNSUPPORTED, |support| support & cap::CAN_SET != 0);
+        if !can {
+            return Err(condition::CAP_UNSUPPORTED);
+        }
+        let Some(container) = Container::text(text) else { return Err(condition::BAD_VALUE) };
+        match self.set(number, container) {
+            Rc::SUCCESS => {}
+            Rc::FAILURE => return Err(self.last),
+            _ => return Err(condition::BAD_VALUE),
+        }
+        let mut container = Container::default();
+        let rc = self.call(Call::Capability { message: msg::GET, number, container: &mut container });
+        let Some(reported) = container.read_text().filter(|_| rc == Rc::SUCCESS) else {
+            self.note("the source took its settings and doesn't say what is in effect");
+            return Ok(());
+        };
+        let reported: Vec<(&str, &str)> = reported.split(';').filter_map(|one| one.split_once('=')).collect();
+        let in_effect = |name: &str| reported.iter().find(|(other, _)| other.trim().eq_ignore_ascii_case(name)).map(|(_, value)| value.trim());
+        let names = |is_it: fn(Option<&str>, &str) -> bool| {
+            let names: Vec<&str> = settings.iter().filter(|(name, value)| is_it(in_effect(name), value)).map(|(name, _)| name.as_str()).collect();
+            names.join(", ")
+        };
+        for (what, names) in [
+            ("has another value in effect for", names(|now, set| now.is_some_and(|now| now != set.trim()))),
+            ("doesn't say what is in effect for", names(|now, _| now.is_none())),
+        ] {
+            if !names.is_empty() {
+                self.note(format!("the source took its settings, and {what}: {names}"));
+            }
+        }
+        Ok(())
+    }
+
     /// The depths for gray pictures.
     pub fn depths(&mut self) -> Vec<u8> {
         let Some(values) = self.get(msg::GET, cap::BIT_DEPTH) else { return Vec::new() };

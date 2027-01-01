@@ -485,7 +485,7 @@ Some settings of the Windows app aren't among the shared ones yet: the numbers o
 front", and the codes of a source that is still finishing. They become shared in a later version. Until then the helper never disables by itself, and **Ask for the
 image again** isn't offered.
 
-**What is set in the sensor's own software** (the pipe carries it; the source's side and the web server's follow, and until then such a sensor doesn't start). Some sources take their own settings as one text, through a capability whose number is a
+**What is set in the sensor's own software** (the pipe and the sensor part carry it; the web server's side follows, and until then such a sensor doesn't start). Some sources take their own settings as one text, through a capability whose number is a
 setting of the device. They change the image, or how the sensor notices an exposure.
 
 | | |

@@ -197,8 +197,8 @@ impl<D: Desk, P: Pipe> Part<D, P> {
 
     fn opened(&mut self, device: Device) -> Result<Opened, Reason> {
         let no = |why| Reason { why, said: Said::default() };
-        if !device.own.is_empty() {
-            // They can't be given to the source yet, and without them nobody knows what image comes.
+        if !device.own.is_empty() && device.own_capability.is_none() {
+            // Nobody knows how the source takes them, and without them nobody knows what image comes.
             return Err(no(CannotOpen::SettingsRefused));
         }
         self.manager()?;
@@ -216,10 +216,17 @@ impl<D: Desk, P: Pipe> Part<D, P> {
             return Err(Reason { why: CannotOpen::SourceFailed, said: Said { code: None, text: "closed before it was opened".to_owned() } });
         }
         let (safe, again, reports) = (device.safe_capability, device.again_capability, device.reports);
+        let software = device.own_capability.filter(|_| !device.own.is_empty()).map(|number| (number, device.own.clone(), device.own_text()));
         self.source.open(identity, device).map_err(|said| {
             let why = if said.code == Some(condition::MAX_CONNECTIONS) { CannotOpen::InUse } else { CannotOpen::SourceFailed };
             Reason { why, said }
         })?;
+        if let Some((number, settings, text)) = software {
+            self.source.set_software(number, &settings, &text).map_err(|code| {
+                let said = Said { code: Some(code), text: String::new() };
+                Reason { why: CannotOpen::SettingsRefused, said }
+            })?;
+        }
         // Found by its whole name, so that is its name, whatever it calls itself now.
         let source = helper_protocol::pipe::Source { name, ..described(self.source.identity()) };
         Ok(Opened {

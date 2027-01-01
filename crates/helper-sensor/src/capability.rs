@@ -10,6 +10,8 @@ pub mod item_type {
     pub const UINT16: u16 = 4;
     /// True or false, 16 bit.
     pub const BOOL: u16 = 6;
+    /// A text in a place of 1026 bytes, its end included.
+    pub const TEXT1024: u16 = 13;
 
     /// Bytes of a number of this type; `None` for one that isn't read as a number.
     pub fn size(item_type: u16) -> Option<usize> {
@@ -30,6 +32,8 @@ pub const ENUMERATION: u16 = 4;
 pub const ONE_VALUE: u16 = 5;
 /// From, to, step and the current one.
 pub const RANGE: u16 = 6;
+/// The place of a [`item_type::TEXT1024`].
+const TEXT_PLACE: usize = 1026;
 /// The most items that are read of a list.
 pub const MAX_ITEMS: usize = 1024;
 /// The most bytes that a container is copied with.
@@ -88,6 +92,28 @@ impl Container {
         let mut bytes = item_type.to_le_bytes().to_vec();
         bytes.extend(value.to_le_bytes());
         Container { kind: ONE_VALUE, bytes }
+    }
+
+    /// One text, in UTF-8. It is at most 1025 bytes long, or `None`: nothing is ever cut off.
+    pub fn text(text: &str) -> Option<Container> {
+        if text.len() >= TEXT_PLACE || text.contains('\0') {
+            return None;
+        }
+        let mut bytes = item_type::TEXT1024.to_le_bytes().to_vec();
+        bytes.extend(text.as_bytes());
+        bytes.resize(2 + TEXT_PLACE, 0);
+        Some(Container { kind: ONE_VALUE, bytes })
+    }
+
+    /// The text that it holds, if it holds one.
+    pub fn read_text(&self) -> Option<String> {
+        let (kind, rest) = self.bytes.split_first_chunk::<2>()?;
+        if self.kind != ONE_VALUE || u16::from_le_bytes(*kind) != item_type::TEXT1024 {
+            return None;
+        }
+        let place = &rest[..rest.len().min(TEXT_PLACE)];
+        let end = place.iter().position(|b| *b == 0).unwrap_or(place.len());
+        String::from_utf8(place[..end].to_vec()).ok()
     }
 
     /// A list of 16-bit numbers.
@@ -167,6 +193,20 @@ mod tests {
         }
         let range = range.read().expect("a range");
         assert_eq!((range.contains(14), range.contains(15), range.contains(18), range.current()), (true, false, false, Some(12)));
+    }
+
+    #[test]
+    fn a_text_goes_whole_or_not_at_all() {
+        let longest = "é".repeat(512) + "x";
+        assert_eq!((longest.len(), Container::text(&longest).and_then(|c| c.read_text())), (1025, Some(longest.clone())));
+        assert_eq!((Container::text(&(longest + "y")), Container::text("a\0b")), (None, None));
+        let mut text = Container::text("Exam.Kind=1").expect("short");
+        assert_eq!((text.bytes.len(), text.read()), (1028, None), "no number");
+        for cut in 0..14 {
+            let _ = Container { kind: ONE_VALUE, bytes: text.bytes[..cut].to_vec() }.read_text();
+        }
+        text.bytes[3] = 0xff;
+        assert_eq!(text.read_text(), None, "not UTF-8");
     }
 
     /// A driver that announces more than it gives, or cuts a container off anywhere, makes nobody read past the end.

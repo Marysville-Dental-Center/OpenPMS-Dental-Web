@@ -142,6 +142,12 @@ pub struct Habits {
     pub holds: Vec<(u16, i32)>,
     /// It knows these yes/no capabilities of its own.
     pub own: Vec<u16>,
+    /// The capability with which it takes the settings of its own software as one text.
+    pub software: Option<u16>,
+    /// The answer to that text, and the condition code.
+    pub software_answer: (Rc, u16),
+    /// What it reports in effect, if that isn't what was set. Empty: it doesn't say.
+    pub software_says: Option<String>,
     /// It reports what happened at its device only on a real message, never on an empty one.
     pub reports_late: bool,
     /// It answers each empty message with "an image is ready", though none is.
@@ -182,6 +188,9 @@ impl Default for Habits {
             answers_only: None,
             holds: vec![],
             own: vec![],
+            software: None,
+            software_answer: (Rc::SUCCESS, 0),
+            software_says: None,
             reports_late: false,
             cries_ready: false,
             claims: false,
@@ -387,7 +396,10 @@ impl World {
 
     fn capability(&mut self, message: u16, number: u16, container: &mut Container) -> Rc {
         let is_own = number >= 0x8000;
-        if self.habits.lacks.contains(&number) || (is_own && !self.habits.own.contains(&number)) {
+        if self.habits.software == Some(number) && message != msg::QUERY_SUPPORT {
+            return self.software(message, container);
+        }
+        if self.habits.lacks.contains(&number) || (is_own && !self.habits.own.contains(&number) && self.habits.software != Some(number)) {
             return self.refuse(condition::CAP_UNSUPPORTED);
         }
         if message == msg::QUERY_SUPPORT {
@@ -432,6 +444,26 @@ impl World {
         }
         self.caps.insert(number, value);
         rc
+    }
+
+    fn software(&mut self, message: u16, container: &mut Container) -> Rc {
+        self.must_be("the settings of its own software", &[4]);
+        if message != msg::SET {
+            let says = self.habits.software_says.clone().or_else(|| self.software.last().cloned()).unwrap_or_default();
+            return match Container::text(&says) {
+                Some(text) if !says.is_empty() => {
+                    *container = text;
+                    Rc::SUCCESS
+                }
+                _ => self.refuse(condition::BAD_PROTOCOL),
+            };
+        }
+        if self.enabled > 0 {
+            self.faults.push("settings after an enable".to_owned());
+        }
+        self.software.extend(container.read_text());
+        let (rc, code) = self.habits.software_answer;
+        if rc == Rc::FAILURE { self.refuse(code) } else { rc }
     }
 
     fn enable(&mut self, window: bool) -> Rc {

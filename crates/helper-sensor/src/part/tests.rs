@@ -135,6 +135,52 @@ fn a_close_while_the_source_is_opening() {
     assert_eq!((world.called("close source"), world.ended_at), (1, secs(50)), "closed in order as soon as the call has come back");
 }
 
+const SOFTWARE: u16 = 0x8010;
+
+/// A device whose own software has settings.
+fn open_software() -> ToPart {
+    let own = vec![("Exam.Kind".into(), "secret-1".into()), ("View.Sharp".into(), "high".into())];
+    ToPart::Open(Device { own_capability: Some(SOFTWARE), own, ..device() })
+}
+
+#[test]
+fn the_settings_of_its_own_software_are_given_once_before_anything_is_enabled() {
+    let habits = || Habits { software: Some(SOFTWARE), ..gives(vec![Shot::default()]) };
+    let twice = Habits { enables: [vec![image(1, vec![Shot::default()])], vec![image(1, vec![Shot::default()])]].into(), ..habits() };
+    let world = takes(twice, open_software, &[take16, take8]);
+    assert_eq!((world.software.as_slice(), world.images.len()), (["Exam.Kind=secret-1;View.Sharp=high".to_owned()].as_slice(), 2));
+    assert!(!world.log().iter().any(|line| line.contains("settings")), "all is as it was set");
+    // An old one doesn't answer whether it can, and is simply told.
+    assert_eq!(takes(Habits { is_old: true, ..habits() }, open_software, &[take16]).software.len(), 1);
+    // None to give: the source isn't asked.
+    let none = || ToPart::Open(Device { own_capability: Some(SOFTWARE), ..device() });
+    assert_eq!(takes(habits(), none, &[take16]).software.len(), 0);
+    // It takes them, and something else is in effect: names in the log, and never a value.
+    for (says, line) in [
+        ("exam.kind=changed;View.Sharp=high;Else.More=3", "the source took its settings, and has another value in effect for: Exam.Kind"),
+        ("Exam.Kind=secret-1", "the source took its settings, and doesn't say what is in effect for: View.Sharp"),
+        ("", "the source took its settings and doesn't say what is in effect"),
+    ] {
+        let world = takes(Habits { software_says: Some(says.into()), ..habits() }, open_software, &[take16]);
+        assert_eq!((one(&world).why, world.log().contains(&line)), (WhyEnded::Delivered, true), "{:?}", world.log());
+        assert!(!world.log().iter().any(|line| ["secret", "changed", "high"].iter().any(|value| line.contains(value))));
+    }
+}
+
+#[test]
+fn a_source_that_does_not_take_its_settings_is_closed_and_never_enabled() {
+    for (habits, code) in [
+        (Habits::default(), condition::CAP_UNSUPPORTED),
+        (Habits { is_old: true, ..Habits::default() }, condition::CAP_UNSUPPORTED),
+        (Habits { software: Some(SOFTWARE), software_answer: (Rc::FAILURE, condition::BAD_VALUE), ..Habits::default() }, condition::BAD_VALUE),
+        (Habits { software: Some(SOFTWARE), software_answer: (Rc::CHECK_STATUS, 0), ..Habits::default() }, condition::BAD_VALUE),
+    ] {
+        let world = takes(habits, open_software, &[]);
+        let why = world.said.iter().find_map(|(.., s)| if let FromPart::Opened(Err(r)) = s { Some((r.why, r.said.code)) } else { None });
+        assert_eq!((why, world.enabled, world.called("close source")), (Some((CannotOpen::SettingsRefused, Some(code))), 0, 1));
+    }
+}
+
 #[test]
 fn why_a_source_does_not_open() {
     let cases = [

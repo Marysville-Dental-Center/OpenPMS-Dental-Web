@@ -68,6 +68,8 @@ pub struct World {
     pub opened: Option<String>,
     /// How often it was enabled.
     pub enabled: u32,
+    /// The texts with settings of its own software that the source was given.
+    pub software: Vec<String>,
     /// Another helper than the made-up one. Then that one does nothing but check.
     pub bench: Option<Box<dyn Bench>>,
     /// Images that the source had ready.
@@ -114,6 +116,7 @@ impl World {
             images: vec![],
             opened: None,
             enabled: 0,
+            software: vec![],
             bench: None,
             offered: 0,
             forgotten: 0,
