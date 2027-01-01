@@ -26,7 +26,7 @@ import { Failed, Loading } from "../../../ui/States";
 import type { Step } from "../automations/steps";
 import { useAutomations } from "../automations/useAutomations";
 import { completeIsOff } from "../enter/useEntering";
-import { Later, later } from "../Later";
+import { later } from "../Later";
 import { type Lists, useChartLists } from "../lists";
 import { dateAndTime, dayOf, groupCode } from "../rows";
 import { useAskingOnce, useChartSaves } from "../saves";
@@ -552,6 +552,15 @@ function Editor({
           isPortionShown={!isFeeHidden && !isUnsaved}
           whyNotLink={whyNotLink}
           onPayment={(PayNum) => void openPanel("payment", { PayNum }, { comesBack: true })}
+          whyNotAdjust={blockedText(rights.missing("ProcCompleteAddAdj", about))}
+          // For the provider that stands here, as in the Windows app, also when that isn't saved yet.
+          onNewAdjustment={() =>
+            void openPanel(
+              "adjustment",
+              { PatNum, ProcNum, ...(changes.ProvNum && { ProvNum: changes.ProvNum }) },
+              { comesBack: true },
+            )
+          }
           onAdjustment={(AdjNum) => void openPanel("adjustment", { AdjNum }, { comesBack: true })}
         />
 
@@ -653,8 +662,10 @@ function MoneyPart({
   lists,
   isPortionShown,
   whyNotLink,
+  whyNotAdjust,
   onPayment,
   onAdjustment,
+  onNewAdjustment,
 }: {
   data: Data;
   lists: Lists;
@@ -662,6 +673,8 @@ function MoneyPart({
   whyNotLink: string | undefined;
   onPayment: (PayNum: number) => void;
   onAdjustment: (AdjNum: number) => void;
+  whyNotAdjust: string | undefined;
+  onNewAdjustment: () => void;
 }) {
   const { Procedure: procedure, ProcNum, PatNum, PaySplits, Payments, Adjustments } = data;
   const { data: amounts } = useApi(
@@ -726,7 +739,9 @@ function MoneyPart({
         )}
         {isDone && (
           <span className={styles.marks}>
-            <Later>Add New Adj</Later>
+            <Button kind="subtle" icon="add" onPress={onNewAdjustment} {...(whyNotAdjust && { why: whyNotAdjust })}>
+              Add New Adj
+            </Button>
             <LinkAdjustment data={data} lists={lists} why={whyNotLink} />
           </span>
         )}

@@ -391,6 +391,25 @@ describe("Edit Procedure", () => {
     expect(server.saves[0]?.headers.get("If-Match")).toBe('"a2"');
   });
 
+  test("a new adjustment opens for this procedure, and for the provider that stands here", async () => {
+    server.answer(readIt, { body: windowOf({ ProcStatus: "C" }) });
+    await open();
+    press("Add New Adj");
+    await waitFor(() => expect(server.asked.some(({ path }) => path === "/adjustments/NewEdit")).toBe(true), {
+      timeout: 5000,
+    });
+    const { query } = server.asked.find(({ path }) => path === "/adjustments/NewEdit") as { query: URLSearchParams };
+    expect([query.get("PatNum"), query.get("ProcNum")]).toEqual([String(PatNum), "12"]);
+  });
+
+  test("without the permission for it, the button says why", async () => {
+    server.permissions = grants("ProcCompleteAddAdj");
+    server.answer(readIt, { body: windowOf({ ProcStatus: "C" }) });
+    await open();
+    for (const name of [/^Add New Adj/, /^Link Existing/])
+      expect(within(panel()).getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true");
+  });
+
   test("without the right for write-offs there is no estimate to add, and the button says why", async () => {
     server.permissions = grants("InsWriteOffEdit");
     await open();

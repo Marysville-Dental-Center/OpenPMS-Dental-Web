@@ -7,6 +7,7 @@ export default function AdjustmentPanel({ inputs, onClose }: PanelProps<"adjustm
   return "AdjNum" in inputs ? (
     <StoredAdjustment AdjNum={inputs.AdjNum} onClose={onClose} />
   ) : (
-    <NewAdjustment given={inputs} onClose={onClose} />
+    // As from the account: of a family that is with the collection agency one says whose adjustment of a procedure it is.
+    <NewAdjustment given={{ ...inputs, ...(inputs.ProcNum && { asksSource: true }) }} onClose={onClose} />
   );
 }
