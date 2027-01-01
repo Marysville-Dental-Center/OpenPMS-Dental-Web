@@ -66,7 +66,11 @@ interface Given {
 }
 
 export function TreatmentPanel({ PatNum, ...given }: Given & { PatNum: number }) {
-  const { data, error, refetch } = useApi("getPatientNote", { Path: { PatNum } });
+  const { data, error, refetch } = useApi(
+    "getPatientNote",
+    { Path: { PatNum } },
+    { old: { types: ["patientnote.*"], PatNum } },
+  );
   const readAgain = async () => {
     const { data: now, isError } = await refetch();
     return now && !isError ? { fields: treatmentFields(now.data), etag: now.etag ?? undefined } : undefined;
@@ -134,7 +138,7 @@ function Treatment({
 type Insured = Schemas["FamilyModuleInsurance"]["Items"][number];
 
 export function PlanPanel({ PatPlanNum, ...given }: Given & { PatPlanNum: number; of: Insured }) {
-  const { data, error, refetch } = useApi("getPatPlan", { Path: { PatPlanNum } });
+  const { data, error, refetch } = useApi("getPatPlan", { Path: { PatPlanNum } }, { old: { types: ["patplan.*"] } });
   const readAgain = async () => {
     const { data: now, isError } = await refetch();
     return now && !isError ? { fields: planFields(now.data), etag: now.etag ?? undefined } : undefined;

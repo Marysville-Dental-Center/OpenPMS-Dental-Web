@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Installment Plan: what the family has agreed to pay each month. It changes no balance; statements and finance charges go by it.
+import { useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { useForm } from "../../../app/form";
@@ -17,6 +18,8 @@ import { wordsOf } from "../claims/FinalizePayment";
 import { type InstallmentFields, installmentBody, installmentFaults, installmentFields } from "./installment";
 
 const title = "Edit Installment Plan";
+/** The specification doesn't say what changes these reads. */
+const old = { types: ["installmentplan.*"] };
 interface Given {
   /** The guarantor: the plan is the family's. */
   PatNum: number;
@@ -25,14 +28,41 @@ interface Given {
   onClose: () => void;
 }
 
+/** A family has one at most. The account of somebody else in the family doesn't show it, so it is asked for before one types. */
 export function NewInstallment(given: Given) {
   const today = useToday();
+  const { PatNum, onClose } = given;
+  const { data, error, refetch } = useApi("listInstallmentPlans", { Query: { PatNum } }, { old });
+  const [opened, setOpened] = useState<number | null>(null);
+  // Only what was there when the panel opened: one's own new plan is no news.
+  const [first, setFirst] = useState<number | null>();
+  if (data && first === undefined) setFirst(data.data.Items[0]?.InstallmentPlanNum ?? null);
   const fields = installmentFields({ DateAgreement: today, DateFirstPayment: today });
-  return <Form {...given} number={undefined} stored={{ fields, etag: undefined }} readAgain={async () => undefined} />;
+  if (opened !== null) return <StoredInstallment {...given} InstallmentPlanNum={opened} />;
+  if (first === null)
+    return (
+      <Form {...given} number={undefined} stored={{ fields, etag: undefined }} readAgain={async () => undefined} />
+    );
+  return (
+    <Panel title={title} about={given.who} isNarrow onClose={onClose}>
+      {first !== undefined ? (
+        <>
+          <p>Family already has an installment plan.</p>
+          <Button onPress={() => setOpened(first)}>Open it</Button>
+        </>
+      ) : error ? (
+        <Failed title="The family's plans cannot be read now." onRetry={() => void refetch()}>
+          <p>{wordsOf(error)}</p>
+        </Failed>
+      ) : (
+        <Loading />
+      )}
+    </Panel>
+  );
 }
 
 export function StoredInstallment({ InstallmentPlanNum, ...given }: Given & { InstallmentPlanNum: number }) {
-  const { data, error, refetch } = useApi("getInstallmentPlan", { Path: { InstallmentPlanNum } });
+  const { data, error, refetch } = useApi("getInstallmentPlan", { Path: { InstallmentPlanNum } }, { old });
   if (data)
     return (
       <Form

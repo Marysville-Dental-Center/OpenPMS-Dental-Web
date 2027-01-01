@@ -47,7 +47,7 @@ interface Given {
 export function StoredCharge({ PayPlanChargeNum, ...given }: Given & { PayPlanChargeNum: number }) {
   const { PayPlanNum, onClose } = given;
   const plan = useApi("getPayPlanEdit", { Path: { PayPlanNum } }, { keepsLast: true });
-  const charge = useApi("getPayPlanCharge", { Path: { PayPlanChargeNum } });
+  const charge = useApi("getPayPlanCharge", { Path: { PayPlanChargeNum } }, { old: { types: ["payplancharge.*"] } });
   const error = charge.error ?? plan.error;
   if (charge.data && plan.data)
     return (

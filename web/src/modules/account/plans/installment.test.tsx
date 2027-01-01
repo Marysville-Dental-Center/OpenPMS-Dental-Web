@@ -33,6 +33,7 @@ const plan = {
   APR: 0,
   Note: "",
 };
+let family: (typeof plan)[];
 let stored: typeof plan;
 let version: string;
 let sent: { name: string; body: unknown; etag: string | null; key: string | null }[];
@@ -47,6 +48,8 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   if (path === "/app/session") return say(200, session);
   if (path === "/auth/me") return say(200, { User: { UserNum: 1 }, Permissions: [{ PermType: "AccountModule" }] });
   if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
+  if (path === "/installmentplans" && method === "GET")
+    return say(200, { Items: family, Next: null, ServerDateTime: "2027-01-12T10:00:00" });
   if (path === "/installmentplans/4" && method === "GET") return say(200, stored);
   if (method === "GET") return say(204);
   const given = new Headers(headers);
@@ -67,6 +70,7 @@ const onClose = vi.fn();
 beforeEach(async () => {
   sent = [];
   stored = plan;
+  family = [];
   version = '"i1"';
   onClose.mockClear();
   vi.stubGlobal("fetch", vi.fn(serve));
@@ -99,8 +103,8 @@ async function open(isNew = false) {
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
-  return (await screen.findByLabelText("Monthly Payment")) as HTMLInputElement;
 }
+const amount = async () => (await screen.findByLabelText("Monthly Payment")) as HTMLInputElement;
 const type = (label: RegExp | string, value: string) => {
   const field = screen.getByLabelText(label);
   fireEvent.change(field, { target: { value } });
@@ -110,6 +114,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 
 test("a new plan is the guarantor's, from today", async () => {
   await open(true);
+  await amount();
   await expectNoAxeFaults();
   type("Monthly Payment", "50");
   press("Save");
@@ -122,8 +127,20 @@ test("a new plan is the guarantor's, from today", async () => {
   expect(DateFirstPayment).toBe(DateAgreement);
 });
 
+test("a family that has one already is told so before one types, and the plan can be opened", async () => {
+  family = [plan];
+  await open(true);
+  await screen.findByText("Family already has an installment plan.");
+  expect(screen.queryByLabelText("Monthly Payment")).toBeNull();
+  await expectNoAxeFaults();
+  press("Open it");
+  expect((await amount()).value).toBe("45.00");
+  expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
+});
+
 test("only what was changed is sent, and a rate that is none is said", async () => {
   await open();
+  await amount();
   type(/^APR/, "much");
   press("Save");
   await screen.findByText("Please enter a valid annual percentage rate (APR).");
@@ -137,6 +154,7 @@ test("only what was changed is sent, and a rate that is none is said", async () 
 
 test("a colleague has changed it meanwhile: theirs comes in beside one's own, and the next save goes", async () => {
   await open();
+  await amount();
   type("Monthly Payment", "60");
   stored = { ...plan, Note: "From a colleague" };
   version = '"i2"';
@@ -151,6 +169,7 @@ test("a colleague has changed it meanwhile: theirs comes in beside one's own, an
 
 test("Delete asks first", async () => {
   await open();
+  await amount();
   press("Delete");
   const dialog = await screen.findByRole("dialog", { name: /Delete the installment/ });
   fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));

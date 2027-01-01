@@ -53,7 +53,7 @@ export const NewRepeat = (given: Given) => (
 );
 
 export function StoredRepeat({ RepeatChargeNum, ...given }: Given & { RepeatChargeNum: number }) {
-  const charge = useApi("getRepeatCharge", { Path: { RepeatChargeNum } });
+  const charge = useApi("getRepeatCharge", { Path: { RepeatChargeNum } }, { old: { types: ["repeatcharge.*"] } });
   const { onClose, billingDay } = given;
   if (charge.data)
     return (
