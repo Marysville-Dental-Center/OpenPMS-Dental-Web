@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { ApiError, ask, type Signer } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { troubleOf } from "../../../app/problems";
-import { isInDoubt, type SaveOptions, useSave } from "../../../app/saving";
+import { isForThisTry, isInDoubt, type SaveOptions, useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
 import { listOf } from "../reading";
 import { type AutoNotes, bodyOf, type Draft, type How, type Opened, openedOf, overwriting, signersIn } from "./draft";
@@ -47,7 +47,7 @@ export function wentWrong(error: unknown, wasLost: boolean): "open" | "look" | "
   // From the API itself: it knows this save, and can't give its answer any more.
   if (isInDoubt(error)) return status === 409 ? "look" : "open";
   if (!wasLost) return status >= 500 && !surelyNot.has(code) ? "open" : "refused";
-  if (judged.includes(status)) return "refused";
+  if (judged.includes(status) && !isForThisTry(error)) return "refused";
   // The session has ended, or who signs: that says nothing about what was lost, and the same can't be sent any more.
   return status >= 400 && status < 500 ? "look" : "open";
 }

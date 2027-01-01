@@ -2,9 +2,10 @@
 // A sheet in its frame, against made-up answers: what comes first, what is saved, and what happens when that goes wrong.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { setSession } from "../../../api/client";
+import { ApiError, setSession } from "../../../api/client";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { wentWrong } from "./saves";
 
 /** Hand to patient isn't offered yet. What is built for it is tried here all the same. */
 const handing = vi.hoisted(() => ({ why: undefined as string | undefined }));
@@ -395,6 +396,14 @@ test("a server that is still away doesn't open the page again: no second sheet c
   expect(new Set(saves().map(({ key }) => key)).size).toBe(1);
 });
 
+test("a no for one try alone says nothing of the one that was lost before", () => {
+  const no = (status: number, code: string) => new ApiError({ type: "", title: "", status, code }, null);
+  const tries = [no(409, "another_user"), no(404, "operation_not_allowed"), no(401, "session_ended")];
+  expect(tries.map((error) => wentWrong(error, true))).toEqual(["look", "look", "look"]);
+  expect(tries.map((error) => wentWrong(error, false))).toEqual(["refused", "refused", "refused"]);
+  expect(wentWrong(no(412, "precondition_failed"), true)).toBe("refused");
+});
+
 test("when the server can't say it any more, a person looks before a new sheet is saved again", async () => {
   next = ["lost", [409, "save_in_doubt"]];
   await open("/forms/0?PatNum=912&SheetDefNum=72");
@@ -779,6 +788,23 @@ test("a new sheet has its own address while its copy waits for Retry, so that lo
   await press("Retry");
   await waitFor(() => expect(where()).toBe("/patients/912/forms?Selected=31"));
   expect([saves().length, new Set(filed().map(({ key }) => key)).size]).toEqual([1, 1]);
+});
+
+test("a copy in question stays so when the next try is refused for itself, and its file isn't taken back", async () => {
+  layoutWith(copied);
+  troubles = { "/documents": ["lost", [403, "csrf_failed"], [403, "csrf_failed"]] };
+  await open();
+  await type("City", "Salem");
+  await press("Save");
+  await screen.findByText(/no answer about its copy/);
+  await press("Retry");
+  await waitFor(() => expect(filed().length).toBeGreaterThan(1));
+  await screen.findByText(/no answer about its copy/);
+  troubles = {};
+  await press("Retry");
+  await waitFor(() => expect(where()).toBe("/patients/912/forms"));
+  expect(new Set(filed().map(({ key }) => key)).size).toBe(1);
+  expect(wasAsked("/documents/Files")).toBe(1);
 });
 
 test("who goes on without the copy closes the bar", async () => {

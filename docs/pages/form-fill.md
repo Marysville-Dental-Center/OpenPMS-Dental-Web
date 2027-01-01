@@ -100,7 +100,7 @@ patient's address never takes its place. A sheet that belongs to no patient can'
 - To Kiosk makes none. What a patient gave in on a tablet is copied once somebody of the staff has signed in on it again.
 - **Refused:** the page says so and goes on, as the sheet itself is saved.
 - **The server couldn't draw or take it:** a bar says why, and waits for **Retry**. When the sheet is saved again meanwhile, the newer copy takes its place.
-- **No answer came:** a bar says so, and **Retry** sends the very same again, so no second copy comes of it. Nothing else sends it again. Save
+- **No answer came:** a bar says so, and **Retry** sends the very same again, so no second copy comes of it. Nothing else sends it again. A refusal of that try alone, as when the server is away, leaves the bar there. Save
   waits for that before it goes back to Forms; closing the bar goes on without the copy.
 - A sheet that was filed as a PDF gets none.
 

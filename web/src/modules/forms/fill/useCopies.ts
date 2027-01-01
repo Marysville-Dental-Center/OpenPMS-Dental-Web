@@ -7,7 +7,7 @@ import type { Operations } from "../../../api/types";
 import { readWholePaper } from "../../../app/files";
 import { useTell } from "../../../app/notice";
 import { troubleOf } from "../../../app/problems";
-import { isInDoubt, useSave } from "../../../app/saving";
+import { isForThisTry, isInDoubt, mayBeDone, useSave } from "../../../app/saving";
 import { listOf } from "../reading";
 import { type Copy, formOf, recordOf } from "./copies";
 import type { Opened } from "./draft";
@@ -23,6 +23,8 @@ interface Work {
   form?: FormData;
   /** Its file is there. What records it is sent again as it was. */
   record?: Operations["createDocument"]["Body"];
+  /** An answer to it was lost: until one comes, a no for one try alone says nothing of it. */
+  wasLost?: boolean;
 }
 
 /** Title and text of a trouble, each of which may end with its own period. */
@@ -34,6 +36,9 @@ const isLost = (error: unknown): boolean =>
   isInDoubt(error) ||
   (error instanceof ApiError &&
     (error.status >= 500 || [408, 429].includes(error.status) || error.code === "record_busy"));
+
+const notKnown =
+  "It isn't known whether a copy of the sheet is in the patient's images. Look there before you file one.";
 
 export function useCopies() {
   const { save: upload } = useSave("uploadDocumentFile", { hasOwnRule: true });
@@ -51,7 +56,11 @@ export function useCopies() {
     const { PatNum, SheetNum, copy, paper } = work;
     // Nobody files anything in another one's name.
     const isSame = () => currentSession()?.SessionId === work.session?.SessionId;
-    if (!isSame()) return;
+    if (!isSame()) {
+      // What was lost can't be found out any more.
+      if (work.wasLost) tell({ kind: "warning", text: notKnown });
+      return;
+    }
     paper.file ??= await readWholePaper({ StoredSheet: SheetNum });
     work.form ??= await formOf(PatNum, paper.file, work.FileKey, copy);
     if (!isSame()) return;
@@ -81,8 +90,9 @@ export function useCopies() {
         try {
           await fileOne(work);
         } catch (error) {
-          if (isLost(error)) {
-            isInQuestion.current = work.form !== undefined && isInDoubt(error);
+          if (work.form !== undefined && mayBeDone(error)) work.wasLost = true;
+          if (isLost(error) || (work.wasLost && isForThisTry(error))) {
+            isInQuestion.current = work.wasLost === true;
             setState({
               why: isInQuestion.current
                 ? "The sheet is saved, but there was no answer about its copy for the patient's images. Retry files it once."
