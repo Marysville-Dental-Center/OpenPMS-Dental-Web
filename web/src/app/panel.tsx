@@ -16,6 +16,7 @@ import {
 } from "react";
 import { useAsk } from "../ui/Dialog";
 import { PanelEnd } from "../ui/Panel";
+import { WrongFields, WrongFieldsOf } from "../ui/wrong";
 
 export interface Opening {
   /** What it shows: "procedure 4471". Opening the same again leaves it as it is, with what was typed. */
@@ -132,6 +133,9 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
   }, []);
   const forms = useRef(new Map<object, Place>());
   const count = useRef(0);
+  /** What can't be read, in each panel that is open and on the page. */
+  const fields = useRef(new Map<number, WrongFields>());
+  const [onPageFields] = useState(() => new WrongFields(() => fields.current.get(now.current?.number ?? 0) ?? null));
 
   const isUnsaved = useCallback(() => forms.current.size > 0, []);
   const mayLose = useCallback(
@@ -167,10 +171,14 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
         show(without(now.current, number));
         return false;
       };
+      const inPanel = new WrongFields();
+      fields.current.set(number, inPanel);
       const inside = (
         <Fragment key={number}>
           <PanelEnd value={mayEnd}>
-            <InPanel value>{panel}</InPanel>
+            <InPanel value>
+              <WrongFieldsOf value={inPanel}>{panel}</WrongFieldsOf>
+            </InPanel>
           </PanelEnd>
         </Fragment>
       );
@@ -198,5 +206,9 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     () => ({ panel, open, close, isUnsaved, mayLeave, note, giveUp }),
     [panel, open, close, isUnsaved, mayLeave, note, giveUp],
   );
-  return <Context value={value}>{children}</Context>;
+  return (
+    <Context value={value}>
+      <WrongFieldsOf value={onPageFields}>{children}</WrongFieldsOf>
+    </Context>
+  );
 }

@@ -11,6 +11,7 @@ import { addDays, type Day, shortDate } from "../../ui/dates";
 import { ChoiceField } from "../../ui/Field";
 import { Panel } from "../../ui/Panel";
 import { Loading } from "../../ui/States";
+import { ifRead } from "../../ui/wrong";
 import { troubleText, useReread } from "./after";
 import { Trouble } from "./DayPanel";
 import { type View, views, weekAt } from "./days";
@@ -101,8 +102,8 @@ export function ClearPanel({
     >
       <div className={styles.stack}>
         <div className={styles.filters}>
-          <DateField label="From" value={from} onChange={(next) => setDays({ from: next, to })} />
-          <DateField label="To" value={to} onChange={(next) => setDays({ from, to: next })} />
+          <DateField label="From" value={from} onChange={ifRead((next) => setDays({ from: next, to }))} />
+          <DateField label="To" value={to} onChange={ifRead((next) => setDays({ from, to: next }))} />
           <ChoiceField label="Days" value={view} choices={views} onChange={setView} />
         </div>
         <div className={styles.filters}>

@@ -313,3 +313,14 @@ test("the materials of a code are saved as a whole", async () => {
     }),
   );
 });
+
+test("a rule doesn't lose its time of day because it was mistyped", async () => {
+  const { last } = openAt("/setup/manage/time-cards", { has: ["Setup"] });
+  const rules = await screen.findByRole("table", { name: "Rules" });
+  fireEvent.click(within(rules).getAllByRole("button")[0] as HTMLElement);
+  const panel = await screen.findByRole("complementary", { name: "Edit Time Card Rule" });
+  fireEvent.change(within(panel).getByLabelText("Rate 2 after"), { target: { value: "99:99" } });
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  await within(panel).findByText(/^Please fix data entry errors first\. Rate 2 after: /);
+  expect(last("PUT /api/v1/timecardrules/1")).toBeUndefined();
+});

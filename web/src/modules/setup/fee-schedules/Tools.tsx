@@ -20,6 +20,7 @@ import { showMoney } from "../../../ui/money";
 import { PickManyField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
 import { Failed, Loading } from "../../../ui/States";
+import { ifRead } from "../../../ui/wrong";
 import { faultText } from "../asking";
 import { CodesField } from "../CodesField";
 import { codeOf } from "../codes";
@@ -316,7 +317,7 @@ function Copy(common: Common) {
           onChange={setClinics}
         />
       </Who>
-      <DateField label="Effective Date" hint="Blank: always in effect" value={day} onChange={setDay} />
+      <DateField label="Effective Date" hint="Blank: always in effect" value={day} onChange={ifRead(setDay)} />
       <div>
         <Button kind="primary" {...blocked} onPress={() => void run()}>
           Copy
@@ -439,7 +440,7 @@ function Increase({ lists, place, sched, chosen, blocked, tool }: Common) {
             onChange={() => {}}
             onDone={setBase}
           />
-          <DateField label="New Effective Date" hint="Blank: at once" value={from} onChange={setFrom} />
+          <DateField label="New Effective Date" hint="Blank: at once" value={from} onChange={ifRead(setFrom)} />
         </Fields>
         <div>
           <Button
@@ -543,7 +544,7 @@ function FileOf({ lists, place, sched, chosen, blocked, tool }: Common) {
           label="Effective Date"
           hint="Blank: always in effect. A line with a date of its own keeps it"
           value={day}
-          onChange={setDay}
+          onChange={ifRead(setDay)}
         />
         {read && (
           <p role="status">

@@ -13,6 +13,7 @@ import { useAsk } from "../../../ui/Dialog";
 import { shortDate, useToday } from "../../../ui/dates";
 import { Segments } from "../../../ui/Segments";
 import { Loading } from "../../../ui/States";
+import { useWrongFields } from "../../../ui/wrong";
 import styles from "../Billing.module.css";
 import { Finance, useFinanceForm } from "../charges/Finance";
 import * as forms from "../charges/forms";
@@ -25,7 +26,6 @@ import { startsRun, useChargeRun } from "../charges/useChargeRun";
 import { useWords, type Words } from "../lists";
 import { Trouble } from "../parts";
 import { useAging } from "../useAging";
-import { fixFirst, useWrongFields } from "../wrongFields";
 
 export default function BillingCharges() {
   const { words, error, refetch } = useWords();
@@ -102,7 +102,8 @@ function Charges({ words }: { words: Words }) {
       });
       return;
     }
-    if (fields.isAny()) return setWrong(fixFirst);
+    const unread = fields.refuse();
+    if (unread) return setWrong(unread);
     const fault =
       view === "late" ? forms.lateFault(late, today, mayBeLater) : forms.financeFault(finance, today, mayBeLater);
     if (fault) return setWrong(fault);
@@ -188,7 +189,6 @@ function Charges({ words }: { words: Words }) {
             ...(hasRepeating ? [{ value: "repeating" as const, text: "Repeating Charges" }] : []),
           ]}
           onChange={(next: View) => {
-            fields.clear();
             setWrong(null);
             setAddress({ view: next === "repeating" ? next : undefined });
           }}
@@ -218,9 +218,9 @@ function Charges({ words }: { words: Words }) {
       ) : (
         <div className={styles.sides}>
           {view === "late" ? (
-            <Late words={words} form={late} fields={fields} onChange={setLate} />
+            <Late words={words} form={late} onChange={setLate} />
           ) : (
-            <Finance words={words} form={finance} fields={fields} onChange={setFinance} />
+            <Finance words={words} form={finance} onChange={setFinance} />
           )}
           <LastRun
             day={day}

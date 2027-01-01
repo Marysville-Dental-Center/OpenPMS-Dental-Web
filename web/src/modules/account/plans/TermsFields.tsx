@@ -48,7 +48,7 @@ export function TermsFields({
   const categories = lists
     .defs("PayPlanCategories")
     .filter((one) => !one.IsHidden || one.DefNum === terms.PlanCategory);
-  const day = (field: "PayPlanDate" | "DatePayPlanStart") => (value: string | null, fault: string | null) => {
+  const day = (field: "PayPlanDate" | "DatePayPlanStart", value: string | null, fault: string | null) => {
     onWrong(field, fault);
     if (fault === null) onChange({ [field]: value ?? "" });
   };
@@ -60,7 +60,7 @@ export function TermsFields({
           required
           value={terms.PayPlanDate || null}
           readOnly={terms.isLocked}
-          onChange={day("PayPlanDate")}
+          onChange={(value, fault) => day("PayPlanDate", value, fault)}
         />
         <TextField
           label="Total Principal Amount"
@@ -74,7 +74,7 @@ export function TermsFields({
           required
           value={terms.DatePayPlanStart || null}
           readOnly={terms.isLocked || held.firstPayment}
-          onChange={day("DatePayPlanStart")}
+          onChange={(value, fault) => day("DatePayPlanStart", value, fault)}
         />
         <MoneyField
           label="Down Payment"

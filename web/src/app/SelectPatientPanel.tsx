@@ -11,6 +11,7 @@ import type { Arrangement, Column } from "../ui/grid/arrange";
 import { Grid } from "../ui/grid/Grid";
 import type { Key } from "../ui/grid/select";
 import { Panel } from "../ui/Panel";
+import { ifRead } from "../ui/wrong";
 import { useSidePanel } from "./panel";
 import { useOpenPanel } from "./panels";
 import { notOpen, type PatientRow, usePatient, usePatients } from "./patient";
@@ -246,7 +247,7 @@ export default function SelectPatientPanel({ onSelect }: SelectPatientProps) {
             <DateField
               label="Birthdate"
               value={more.Birthdate ?? null}
-              onChange={(Birthdate) => change({ Birthdate })}
+              onChange={ifRead((Birthdate) => change({ Birthdate }))}
             />
             {textFields.slice(6).map(([name, label]) => (
               <TextField

@@ -6,6 +6,7 @@ import { Button } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
 import { CheckField, ChoiceField, TextField } from "../../ui/Field";
 import { Section } from "../../ui/Panel";
+import { ifRead } from "../../ui/wrong";
 import styles from "./ChoicesPanel.module.css";
 import {
   type Compare,
@@ -182,8 +183,8 @@ function One({
       )}
       {field.TakesDates && (
         <div className={styles.beside}>
-          <DateField label="From" value={draft.from} onChange={(from) => onChange({ ...draft, from })} />
-          <DateField label="To" value={draft.to} onChange={(to) => onChange({ ...draft, to })} />
+          <DateField label="From" value={draft.from} onChange={ifRead((from) => onChange({ ...draft, from }))} />
+          <DateField label="To" value={draft.to} onChange={ifRead((to) => onChange({ ...draft, to }))} />
         </div>
       )}
       {fault && (

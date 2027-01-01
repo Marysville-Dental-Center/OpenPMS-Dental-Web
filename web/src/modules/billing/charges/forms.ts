@@ -3,8 +3,8 @@
 import type { Schemas } from "../../../api/types";
 import { type Day, shortDate } from "../../../ui/dates";
 import { type Cents, dollars, showMoney } from "../../../ui/money";
+import { fixFirst } from "../../../ui/wrong";
 import type { Change } from "../statements/options";
-import { fixFirst } from "../wrongFields";
 
 type Pref = (name: string) => string;
 const dayOf = (text: string): Day | null =>

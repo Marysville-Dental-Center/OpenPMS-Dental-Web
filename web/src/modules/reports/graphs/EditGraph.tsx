@@ -5,6 +5,7 @@ import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
 import { CheckField, ChoiceField, Fields, RadioField, TextField } from "../../../ui/Field";
 import { Panel, Section } from "../../../ui/Panel";
+import { ifRead } from "../../../ui/wrong";
 import type { Named } from "../names";
 import {
   type Breakdown,
@@ -138,13 +139,13 @@ export function EditGraph({
               label="From"
               value={graph.from || null}
               fault={fault("from")}
-              onChange={(from) => change({ from: from ?? "" })}
+              onChange={ifRead((from) => change({ from: from ?? "" }))}
             />
             <DateField
               label="To"
               value={graph.to || null}
               fault={fault("to")}
-              onChange={(to) => change({ to: to ?? "" })}
+              onChange={ifRead((to) => change({ to: to ?? "" }))}
             />
           </>
         )}

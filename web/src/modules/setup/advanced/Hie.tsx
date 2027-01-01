@@ -14,6 +14,7 @@ import { useAsk } from "../../../ui/Dialog";
 import { timeText } from "../../../ui/dates";
 import { Mark } from "../../../ui/Mark";
 import { TimeField } from "../../../ui/TimeField";
+import { ifRead } from "../../../ui/wrong";
 import { faultText } from "../asking";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
@@ -231,7 +232,7 @@ function HiePanel({
               label="Time of day to export"
               value={minutes}
               readOnly={readOnly}
-              onChange={(next) => set({ minutes: next })}
+              onChange={ifRead((next) => set({ minutes: next }))}
             />
           ),
         },

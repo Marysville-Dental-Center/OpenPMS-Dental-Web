@@ -50,7 +50,7 @@ export function useLock({
   onLost: (lock: Lock) => void;
 }) {
   const [state, setState] = useState<State>({ hold: isOn ? "reading" : "readOnly", lock: null, trouble: null });
-  const { save } = useSave("setOrthoChartLock", { hasOwnRule: true });
+  const { save } = useSave("setOrthoChartLock", { hasOwnRule: true, isAside: true });
   const last = useRef({ state, onLost, UserNum, takesFrom });
   last.current = { state, onLost, UserNum, takesFrom };
   /**

@@ -38,9 +38,9 @@ interface Sent {
 }
 
 export function useToothPicture(PatNum: number, lists: Lists, today: Day) {
-  const upload = useSave("uploadDocumentFile", { hasOwnRule: true });
-  const recording = useSave("createDocument", { hasOwnRule: true });
-  const discarding = useSave("discardDocumentFile", { hasOwnRule: true });
+  const upload = useSave("uploadDocumentFile", { hasOwnRule: true, isAside: true });
+  const recording = useSave("createDocument", { hasOwnRule: true, isAside: true });
+  const discarding = useSave("discardDocumentFile", { hasOwnRule: true, isAside: true });
   const tell = useTell();
   const sent = useRef<Sent | null>(null);
   const [isDrawing, setDrawing] = useState(false);

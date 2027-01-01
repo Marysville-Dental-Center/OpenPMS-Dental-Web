@@ -114,6 +114,7 @@ jobs:
           persist-credentials: false
       - run: python3 tools/check_imports.py
       - run: python3 tools/check_versions.py
+      - run: python3 tools/check_fields.py
       - run: python3 tools/parity.py --spec specification
       - run: python3 tools/places.py --check
       - name: What follows from the API's specification, at the commit it was made from

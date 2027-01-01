@@ -21,6 +21,7 @@ import { MenuButton } from "../../../ui/Menu";
 import { MoneyField } from "../../../ui/MoneyField";
 import { type Cents, showMoney, toCents } from "../../../ui/money";
 import { Failed, Loading } from "../../../ui/States";
+import { ifRead } from "../../../ui/wrong";
 import { printLater } from "../later";
 import styles from "./Accounting.module.css";
 import { AccountPanel } from "./AccountPanel";
@@ -199,8 +200,8 @@ export function Journal({ AccountNum }: { AccountNum: number }) {
           onDone={(day) => setAddress({ to: day ?? "9999-12-31" }, { replace: true })}
         />
         <TextField label="Find Text" type="search" value={text} onChange={setText} />
-        <MoneyField label="Amt" value={amount} onChange={setAmount} />
-        <MoneyField label="Amt Max" value={most} onChange={setMost} />
+        <MoneyField label="Amt" value={amount} onChange={ifRead(setAmount)} />
+        <MoneyField label="Amt Max" value={most} onChange={ifRead(setMost)} />
       </div>
       {register && register.Offset > 0 && (
         <Bar kind="warning">

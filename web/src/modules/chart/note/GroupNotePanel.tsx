@@ -22,6 +22,7 @@ import type { Key } from "../../../ui/grid/select";
 import { Mark } from "../../../ui/Mark";
 import { Panel, Section } from "../../../ui/Panel";
 import { Failed, Loading } from "../../../ui/States";
+import { ifRead } from "../../../ui/wrong";
 import { isTrue, type Lists } from "../lists";
 import { type Live, useNow } from "../live";
 import { dateAndTime, dayOf, type Line } from "../rows";
@@ -470,7 +471,7 @@ function Structure({
           label="Date"
           value={draft.day ?? day}
           readOnly={why !== undefined}
-          onChange={(next) => onChange({ ...draft, day: next })}
+          onChange={ifRead((next) => onChange({ ...draft, day: next }))}
         />
         <ChoiceField
           label="Provider"

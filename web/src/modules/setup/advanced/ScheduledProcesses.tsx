@@ -11,6 +11,7 @@ import { useAsk } from "../../../ui/Dialog";
 import { timeText, useToday } from "../../../ui/dates";
 import { Mark } from "../../../ui/Mark";
 import { TimeField } from "../../../ui/TimeField";
+import { ifRead } from "../../../ui/wrong";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import { PreferencePage } from "../manage/PreferencePage";
@@ -149,7 +150,7 @@ export function ScheduledProcesses() {
                 hint="Each day, in the practice's time."
                 value={minutes}
                 readOnly={readOnly}
-                onChange={(next) => set({ minutes: next })}
+                onChange={ifRead((next) => set({ minutes: next }))}
               />
             ),
           },

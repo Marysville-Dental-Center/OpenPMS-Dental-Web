@@ -19,6 +19,7 @@ import { Face, Mark, type MarkKind } from "../../ui/Mark";
 import { MenuButton, type MenuEntries } from "../../ui/Menu";
 import { Loading } from "../../ui/States";
 import { TimeField } from "../../ui/TimeField";
+import { ifRead } from "../../ui/wrong";
 import { LostField } from "./ActionBar";
 import { AddChartPanel } from "./AddChartPanel";
 import styles from "./Contact.module.css";
@@ -328,14 +329,14 @@ function FollowUp({
         <DateField
           label="Follow up"
           value={day}
-          onChange={(next) => {
+          onChange={ifRead((next) => {
             setDay(next);
             setFault(undefined);
-          }}
+          })}
           fault={fault}
         />
       </span>
-      <TimeField label="Follow-up time" labelHidden value={minutes} onChange={setMinutes} />
+      <TimeField label="Follow-up time" labelHidden value={minutes} onChange={ifRead(setMinutes)} />
       <Button onPress={set}>Set</Button>
       {at && (
         <Button kind="subtle" onPress={() => void onSave({ FollowUpAt: null })}>

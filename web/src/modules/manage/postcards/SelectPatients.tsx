@@ -15,6 +15,7 @@ import { Grid } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import { PickManyField } from "../../../ui/PickField";
 import { Failed, Loading } from "../../../ui/States";
+import { ifRead, useWrongFields } from "../../../ui/wrong";
 import styles from "./Postcards.module.css";
 import {
   addressText,
@@ -85,10 +86,12 @@ export function SelectPatients({
   const [isReading, setReading] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [fault, setFault] = useState<string | null>(null);
+  const fields = useWrongFields();
   const turn = useRef(0);
   const put = (change: Partial<Filter>) => setFilter((was) => ({ ...was, ...change }));
   const refresh = async () => {
-    const wrong = filterFault(filter);
+    // The list would go by another day than the one that stands there.
+    const wrong = fields.refuse() ?? filterFault(filter);
     setFault(wrong);
     if (wrong) return;
     turn.current += 1;
@@ -124,7 +127,14 @@ export function SelectPatients({
             <span role="status">{`${chosen.length} selected`}</span>
             <Button onPress={() => setSelected(new Set((found ?? []).map(keyOf)))}>Select All</Button>
             <Button onPress={() => setSelected(new Set())}>Clear All</Button>
-            <Button kind="primary" onPress={() => onDone(chosen)}>
+            <Button
+              kind="primary"
+              onPress={() => {
+                const wrong = fields.refuse();
+                setFault(wrong);
+                if (!wrong) onDone(chosen);
+              }}
+            >
               OK
             </Button>
             <Button onPress={onBack}>Cancel</Button>
@@ -248,11 +258,11 @@ function Since({
           label={`${label}: day`}
           labelHidden
           value={value}
-          onChange={(next) => {
+          onChange={ifRead((next) => {
             if (!next) return;
             setLast(next);
             onChange(next);
-          }}
+          })}
         />
       )}
     </>

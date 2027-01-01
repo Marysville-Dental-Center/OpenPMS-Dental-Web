@@ -6,6 +6,7 @@ import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { CheckField, ChoiceField, NoteField, SwitchField, TextField } from "../../../ui/Field";
 import { TimeField } from "../../../ui/TimeField";
+import { ifRead } from "../../../ui/wrong";
 import { minutesOf } from "../preferences/rows";
 import { keyOf, secretState, withValue } from "./link";
 import styles from "./Programs.module.css";
@@ -191,7 +192,7 @@ export function ItemField({
             label={item.text}
             readOnly={readOnly}
             value={minutesOf(draft.prefs[item.name] ?? stored)}
-            onChange={(minutes) => putPref(minutes === null ? "" : clock(minutes))}
+            onChange={ifRead((minutes) => putPref(minutes === null ? "" : clock(minutes)))}
           />
         );
       const typed = draft.prefs[item.name] ?? stored;

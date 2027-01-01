@@ -6,6 +6,7 @@ import { TextField } from "../../ui/Field";
 import { Section } from "../../ui/Panel";
 import { PickManyField } from "../../ui/PickField";
 import { TimeField } from "../../ui/TimeField";
+import { ifRead } from "../../ui/wrong";
 import { type Block, faultOf, newTimes, noBlock } from "./blocks";
 import type { People } from "./people";
 import styles from "./Schedules.module.css";
@@ -111,13 +112,13 @@ export function AddBlocks({
               label="Start Time"
               step={30}
               value={draft.times.start}
-              onChange={(start) => set({ times: { start, stop: draft.times?.stop ?? null } })}
+              onChange={ifRead((start) => set({ times: { start, stop: draft.times?.stop ?? null } }))}
             />
             <TimeField
               label="Stop Time"
               step={30}
               value={draft.times.stop}
-              onChange={(stop) => set({ times: { start: draft.times?.start ?? null, stop } })}
+              onChange={ifRead((stop) => set({ times: { start: draft.times?.start ?? null, stop } }))}
             />
             <PickManyField
               label="Operatories"

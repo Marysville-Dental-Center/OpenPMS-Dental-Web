@@ -17,6 +17,7 @@ import { MoneyField } from "../../../ui/MoneyField";
 import { type Cents, showMoney, toCents } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
 import { Loading } from "../../../ui/States";
+import { ifRead } from "../../../ui/wrong";
 import styles from "../Billing.module.css";
 import { useGo, wordsFor } from "../parts";
 import tables from "../Tables.module.css";
@@ -251,7 +252,7 @@ export function SettlePanel({
                   {question.hasNumber && (
                     <TextField label="Transaction number" maxLength={100} value={number} onChange={setNumber} />
                   )}
-                  {question.hasAmount && <MoneyField label="Amount" value={amount} onChange={setAmount} />}
+                  {question.hasAmount && <MoneyField label="Amount" value={amount} onChange={ifRead(setAmount)} />}
                 </div>
               )}
               {question.hasPayments &&

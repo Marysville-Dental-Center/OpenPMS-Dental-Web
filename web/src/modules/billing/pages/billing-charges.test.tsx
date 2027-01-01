@@ -161,7 +161,7 @@ test("a mistyped limit or date runs nothing, and a billing charge needs its amou
     const field = screen.getByLabelText(name);
     fireEvent.change(field, { target: { value: "1x" } });
     press("Run");
-    await screen.findByText("Please fix data entry errors first.");
+    await screen.findByText(/^Please fix data entry errors first\. /);
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.change(field, { target: { value: "" } });
   }
@@ -181,7 +181,7 @@ test("a mistyped start date changes no amounts: blank means everybody", async ()
   fireEvent.change(screen.getByLabelText("New Charge Amount"), { target: { value: "34" } });
   fireEvent.change(screen.getByLabelText("Start Date"), { target: { value: "13/45/2026" } });
   press("Update");
-  await screen.findByText("Please fix data entry errors first.");
+  await screen.findByText(/^Please fix data entry errors first\. /);
   expect(of("POST /repeatcharges/ChangeAmounts")).toHaveLength(0);
 });
 

@@ -18,6 +18,7 @@ import type { Cents } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
 import { PickField, PickManyField } from "../../../ui/PickField";
 import { Failed, Loading } from "../../../ui/States";
+import { ifRead } from "../../../ui/wrong";
 import styles from "../claims/Claim.module.css";
 import { wordsOf } from "../claims/FinalizePayment";
 import type { Lists } from "../lists";
@@ -234,7 +235,7 @@ function Form({
             <MoneyField
               label="Total Amount"
               value={total.amount || null}
-              onChange={(amount) => setTotal({ ...total, amount: amount ?? 0 })}
+              onChange={ifRead((amount) => setTotal({ ...total, amount: amount ?? 0 }))}
             />
             <TextField
               label="Number of Charges"

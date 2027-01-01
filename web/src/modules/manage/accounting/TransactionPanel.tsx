@@ -20,6 +20,7 @@ import { dollars, showMoney } from "../../../ui/money";
 import { Panel, Section } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { Failed, Loading } from "../../../ui/States";
+import { ifRead } from "../../../ui/wrong";
 import { useWhen } from "../alerts/useAlerts";
 import { FileView } from "../FileView";
 import { printLater } from "../later";
@@ -488,14 +489,14 @@ function EntryFields({
           min={0}
           value={one.debit}
           readOnly={isHeld}
-          onChange={(debit) => onChange({ debit: debit || null })}
+          onChange={ifRead((debit) => onChange({ debit: debit || null }))}
         />
         <MoneyField
           label={type ? creditHead(type) : "Credit"}
           min={0}
           value={one.credit}
           readOnly={isHeld}
-          onChange={(credit) => onChange({ credit: credit || null })}
+          onChange={ifRead((credit) => onChange({ credit: credit || null }))}
         />
         <TextField label="Memo" value={one.memo} readOnly={readOnly} onChange={(memo) => onChange({ memo })} />
         <CheckNumber

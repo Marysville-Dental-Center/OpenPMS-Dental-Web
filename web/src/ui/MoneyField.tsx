@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { type FieldProps, TextField } from "./Field";
 import { type Cents, readMoney, showMoney } from "./money";
+import { useWrongField } from "./wrong";
 
 export interface MoneyFieldProps extends Omit<FieldProps, "fault"> {
   value: Cents | null;
@@ -29,6 +30,8 @@ export function MoneyField({ value, onChange, onDone, min, max, fault, readOnly 
     return typed;
   };
   const typed = read(text);
+  const input = useRef<HTMLInputElement>(null);
+  useWrongField(rest.label, readOnly ? null : typed.fault, input);
 
   if (value !== given) {
     setGiven(value);
@@ -45,6 +48,7 @@ export function MoneyField({ value, onChange, onDone, min, max, fault, readOnly 
   return (
     <TextField
       {...rest}
+      ref={input}
       letters={11}
       align="right"
       inputMode="decimal"

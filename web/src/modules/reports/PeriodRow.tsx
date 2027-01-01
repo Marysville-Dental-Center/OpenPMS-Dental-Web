@@ -5,6 +5,7 @@ import { Button } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
 import { type Day, useToday } from "../../ui/dates";
 import { MenuButton } from "../../ui/Menu";
+import { ifRead } from "../../ui/wrong";
 import styles from "./PeriodRow.module.css";
 import { periodName, periods, type Range, step } from "./period";
 
@@ -66,7 +67,7 @@ export function PeriodRow({
         <DateField
           label="From"
           value={typed.from}
-          onChange={(from) => type({ from })}
+          onChange={ifRead((from) => type({ from }))}
           onDone={(from) => finish({ from })}
           fault={typed.fault?.from}
         />
@@ -75,7 +76,7 @@ export function PeriodRow({
         <DateField
           label="To"
           value={typed.to}
-          onChange={(to) => type({ to })}
+          onChange={ifRead((to) => type({ to }))}
           onDone={(to) => finish({ to })}
           fault={typed.fault?.to}
         />

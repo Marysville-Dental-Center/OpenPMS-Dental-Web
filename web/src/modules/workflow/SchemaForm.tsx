@@ -9,6 +9,7 @@ import { shortDate, timeText } from "../../ui/dates";
 import { CheckField, ChoiceField, NoteField, TextField } from "../../ui/Field";
 import { PickField } from "../../ui/PickField";
 import { TimeField } from "../../ui/TimeField";
+import { ifRead } from "../../ui/wrong";
 import type { Records } from "./data";
 import {
   build,
@@ -267,7 +268,7 @@ function TimeOfDay({ now, onChange, ...shared }: Shared & { now: Json; onChange:
     <TimeField
       {...shared}
       value={minutesOf(now)}
-      onChange={(next) => onChange(next === null ? null : `${two(Math.floor(next / 60))}:${two(next % 60)}`)}
+      onChange={ifRead((next) => onChange(next === null ? null : `${two(Math.floor(next / 60))}:${two(next % 60)}`))}
     />
   );
 }
@@ -283,9 +284,9 @@ function Moment({ now, onChange, label, fault, hint }: Shared & { now: Json; onC
       hint={hint}
       fault={fault}
       value={{ day: was?.day ?? null, minutes: was?.minutes ?? null }}
-      onChange={({ day, minutes }) =>
-        onChange(day ? new Date(timeAt(day, minutes ?? 0)).toISOString().replace(/\.\d+Z$/, "Z") : null)
-      }
+      onChange={ifRead(({ day, minutes }) =>
+        onChange(day ? new Date(timeAt(day, minutes ?? 0)).toISOString().replace(/\.\d+Z$/, "Z") : null),
+      )}
     />
   );
 }

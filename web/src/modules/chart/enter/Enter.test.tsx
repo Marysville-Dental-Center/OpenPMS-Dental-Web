@@ -225,3 +225,14 @@ test("several codes of the list go in one save, in the order in which they were 
   await waitFor(() => expect(sent()).toHaveLength(1));
   expect(sent()[0]?.Picks).toEqual([{ CodeNum: codes.cleaning }, { CodeNum: codes.crown }]);
 });
+
+test("treatment isn't entered with today's date while the one that was typed can't be read", async () => {
+  await start();
+  const day = screen.getByLabelText("Date");
+  fireEvent.change(day, { target: { value: "13/45/2026" } });
+  type("11 b filling");
+  enter();
+  await screen.findByText(/nothing was saved\. Please fix data entry errors first\. Date: /);
+  expect(sent()).toEqual([]);
+  expect(document.activeElement).toBe(day);
+});

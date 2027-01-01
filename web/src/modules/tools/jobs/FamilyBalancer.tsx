@@ -18,6 +18,7 @@ import { useToday } from "../../../ui/dates";
 import { CheckField, ChoiceField } from "../../../ui/Field";
 import { Meter } from "../../../ui/Mark";
 import { Loading } from "../../../ui/States";
+import { ifRead } from "../../../ui/wrong";
 import styles from "../Tools.module.css";
 import { ToolsFrame, Trouble } from "../ToolsFrame";
 import { useBackupBefore } from "./backup";
@@ -156,20 +157,20 @@ function Balancer({ lists }: { lists: Lists<"Defs" | "Prefs"> }) {
               label="Income Transfer Date"
               hint="On all new payments and splits"
               value={draft.transferDate}
-              onChange={(transferDate) => set({ transferDate })}
+              onChange={ifRead((transferDate) => set({ transferDate }))}
             />
             <DateField
               label="As of Date"
               hint="Later entries are ignored"
               value={draft.asOf}
-              onChange={(asOf) => set({ asOf })}
+              onChange={ifRead((asOf) => set({ asOf }))}
             />
             {!PatNum && (
               <DateField
                 label="Changed Since Date"
                 hint="Empty: every family. Not for conversions"
                 value={draft.changedSince}
-                onChange={(changedSince) => set({ changedSince })}
+                onChange={ifRead((changedSince) => set({ changedSince }))}
               />
             )}
           </div>
@@ -195,7 +196,7 @@ function Balancer({ lists }: { lists: Lists<"Defs" | "Prefs"> }) {
               label="As of Date of the splits"
               hint="Later entries are ignored"
               value={draft.recreateAsOf}
-              onChange={(recreateAsOf) => set({ recreateAsOf })}
+              onChange={ifRead((recreateAsOf) => set({ recreateAsOf }))}
             />
           </div>
           <CheckField
@@ -217,7 +218,7 @@ function Balancer({ lists }: { lists: Lists<"Defs" | "Prefs"> }) {
               label="Pay Date"
               hint="On all new payments and splits"
               value={draft.payDate}
-              onChange={(payDate) => set({ payDate })}
+              onChange={ifRead((payDate) => set({ payDate }))}
             />
             <ChoiceField
               label="Pay Type"

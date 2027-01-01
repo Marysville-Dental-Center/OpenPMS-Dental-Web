@@ -281,3 +281,17 @@ test("marked plans get another fee schedule", async () => {
   await screen.findByText("Plans changed: 2");
   await expectNoAxeFaults();
 });
+
+test("fees aren't changed from a date that can't be read: blank would be at once", async () => {
+  const { last } = openAt("/setup/fees?view=tools", { has });
+  await screen.findByText("Select Fees");
+  fireEvent.click(screen.getByRole("radio", { name: "Increase" }));
+  fireEvent.change(screen.getByLabelText("Provider"), { target: { value: "1" } });
+  fireEvent.change(screen.getByLabelText("Percent"), { target: { value: "10" } });
+  await screen.findByText("209.00");
+  fireEvent.change(screen.getByLabelText("New Effective Date"), { target: { value: "13/45/2026" } });
+  press("Increase 1 fees");
+  await answer("Increase");
+  await screen.findByText(/^Please fix data entry errors first\. New Effective Date: /);
+  expect(last("POST /api/v1/fees/ToolRuns")).toBeUndefined();
+});

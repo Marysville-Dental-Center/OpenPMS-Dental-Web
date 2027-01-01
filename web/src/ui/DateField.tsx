@@ -6,6 +6,7 @@ import { addDays, type Day, readDate, shortDate, useToday } from "./dates";
 import { type FieldProps, TextField } from "./Field";
 import { usePopover } from "./popover";
 import popover from "./popover.module.css";
+import { useWrongField } from "./wrong";
 
 export interface DateFieldProps extends Omit<FieldProps, "fault"> {
   value: Day | null;
@@ -34,6 +35,7 @@ export function DateField({ value, onChange, onDone, fault, readOnly = false, re
   useImperativeHandle(ref, () => input.current as HTMLInputElement, []);
   const button = useRef<HTMLButtonElement>(null);
   const typed = readDate(text, today);
+  useWrongField(rest.label, readOnly ? null : typed.fault, input);
 
   // Another date from outside takes the place of the text; the echo of one's own typing doesn't.
   if (value !== given) {

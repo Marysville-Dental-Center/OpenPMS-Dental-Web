@@ -19,6 +19,7 @@ import { MoneyField } from "../../../ui/MoneyField";
 import { PickManyField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
 import { Loading } from "../../../ui/States";
+import { ifRead } from "../../../ui/wrong";
 import styles from "../Billing.module.css";
 import { AccountList } from "../collections/AccountList";
 import * as rules from "../collections/accounts";
@@ -339,7 +340,7 @@ function Accounts({ words, lists }: { words: Words; lists: Lists }) {
           min={-99_999_900}
           max={99_999_900}
           value={filter.minBal}
-          onChange={(minBal) => minBal !== null && set({ minBal })}
+          onChange={ifRead((minBal) => minBal !== null && set({ minBal }))}
         />
         <TextField
           key={`${tab} days`}

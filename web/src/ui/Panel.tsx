@@ -11,10 +11,12 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import { Bar } from "./Bar";
 import { Button } from "./Button";
 import { useAsk } from "./Dialog";
 import { useKeys } from "./keys";
 import styles from "./Panel.module.css";
+import { useWrongFields } from "./wrong";
 
 let place: HTMLElement | null = null;
 const listeners = new Set<() => void>();
@@ -135,10 +137,16 @@ export function Panel({
     if (leave) onClose();
   };
   const mayEnd = use(PanelEnd);
+  const fields = useWrongFields();
+  /** A field of this panel can't be read. */
+  const [refused, setRefused] = useState<string | null>(null);
   const [isSaved, setSaved] = useState(false);
   const last = useRef<Promise<boolean | "stays"> | null>(null);
   const save = async () => {
     if (isSaving || !onSave) return;
+    const wrong = fields.refuse();
+    setRefused(wrong);
+    if (wrong) return;
     // Pressed twice: the second time counts only if nothing was saved by the first.
     if (last.current && (await last.current.catch(() => false))) return;
     const saving = onSave();
@@ -193,8 +201,10 @@ export function Panel({
           Close
         </Button>
       </header>
-      {message && <div className={styles.message}>{message}</div>}
-      <div ref={body} className={styles.body} tabIndex={isReachable ? undefined : 0}>
+      {(refused || message) && (
+        <div className={styles.message}>{refused ? <Bar kind="danger">{refused}</Bar> : message}</div>
+      )}
+      <div ref={body} className={styles.body} tabIndex={isReachable ? undefined : 0} onInput={() => setRefused(null)}>
         {children}
       </div>
       {(buttons || onSave) && (

@@ -39,3 +39,14 @@ rows: `/dev/grid`.
 - `onSelect` also says whether Ctrl was held (`{ withControl }`), for two lists that share one selection.
 - `isFixed` lets the first column stand still while the others are scrolled sideways.
 - `arrangement` and `onArrange` are for the app to keep for the person. The grid stores nothing.
+
+## What can't be read
+
+A field for a day, a time or an amount gives `null` for 13/45 or 1x, as for an empty one. In many forms empty means something else: from the beginning, no limit, everybody. So:
+
+- **Nothing is saved, run, charged, sent or printed by it.** Each such field says by itself that it can't be read (`useWrongField` in `wrong.tsx`). Save of a `Panel`, `useForm` and `useSave` refuse as long as
+  one of the page, or of the panel, is wrong: they say which one and put the cursor there. A form has to do nothing for it. What names only a record (Delete, Stop) goes out all the same, and
+  `useSave(name, { isAside: true })` is for what saves by itself beside the fields, as a note.
+- **A list or a report that goes by it** keeps the value from before: `onChange={ifRead(setDay)}`. `python3 tools/check_fields.py` finds each handler that throws the fault away.
+- **Before a question or a search by a button** ask first: `const wrong = useWrongFields().refuse()`; what it gives is to be said.
+- A new field that reads what is typed calls `useWrongField` itself. A plain `TextField` whose text a page reads doesn't: there the page checks.

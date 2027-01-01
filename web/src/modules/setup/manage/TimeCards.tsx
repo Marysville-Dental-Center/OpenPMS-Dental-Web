@@ -17,6 +17,7 @@ import { Mark } from "../../../ui/Mark";
 import { Panel } from "../../../ui/Panel";
 import { PickField, PickManyField } from "../../../ui/PickField";
 import { TimeField } from "../../../ui/TimeField";
+import { ifRead } from "../../../ui/wrong";
 import { faultText, useListsAgain, useSaid } from "../asking";
 import { changedSince, isLike, useNewest } from "../draft";
 import { type EditColumn, EditList } from "../EditList";
@@ -207,19 +208,19 @@ function PeriodFields({
         label="Start Date"
         value={draft.DateStart}
         readOnly={readOnly}
-        onChange={(DateStart) => onChange({ DateStart })}
+        onChange={ifRead((DateStart) => onChange({ DateStart }))}
       />
       <DateField
         label="End Date"
         value={draft.DateStop}
         readOnly={readOnly}
-        onChange={(DateStop) => onChange({ DateStop })}
+        onChange={ifRead((DateStop) => onChange({ DateStop }))}
       />
       <DateField
         label="Paycheck Date"
         value={draft.DatePaycheck}
         readOnly={readOnly}
-        onChange={(DatePaycheck) => onChange({ DatePaycheck })}
+        onChange={ifRead((DatePaycheck) => onChange({ DatePaycheck }))}
       />
     </Fields>
   );
@@ -338,7 +339,7 @@ function Manager({ all, prefs, onClose }: { all: readonly PayPeriod[]; prefs: Gi
       onClose={onClose}
     >
       <Fields>
-        <DateField label="Start Date" value={making.start} onChange={(start) => set({ start })} />
+        <DateField label="Start Date" value={making.start} onChange={ifRead((start) => set({ start }))} />
         <ChoiceField
           label="Interval"
           value={making.interval}
@@ -664,19 +665,19 @@ function RulePanel({
                 label="Earliest Clock in Time"
                 value={clockIn}
                 readOnly={readOnly}
-                onChange={(next) => set({ clockIn: next })}
+                onChange={ifRead((next) => set({ clockIn: next }))}
               />
               <TimeField
                 label="Rate 2 before"
                 value={before}
                 readOnly={readOnly}
-                onChange={(next) => set({ before: next, ...(next !== null && { hours: "" }) })}
+                onChange={ifRead((next) => set({ before: next, ...(next !== null && { hours: "" }) }))}
               />
               <TimeField
                 label="Rate 2 after"
                 value={after}
                 readOnly={readOnly}
-                onChange={(next) => set({ after: next, ...(next !== null && { hours: "" }) })}
+                onChange={ifRead((next) => set({ after: next, ...(next !== null && { hours: "" }) }))}
               />
             </Fields>
           ),

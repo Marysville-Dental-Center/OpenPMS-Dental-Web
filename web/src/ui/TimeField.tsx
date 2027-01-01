@@ -7,6 +7,7 @@ import styles from "./PickField.module.css";
 import { usePopover } from "./popover";
 import popover from "./popover.module.css";
 import { dayLong, readTime } from "./times";
+import { useWrongField } from "./wrong";
 
 export interface TimeFieldProps extends Omit<FieldProps, "fault"> {
   /** Minutes after midnight. */
@@ -34,6 +35,7 @@ export function TimeField(props: TimeFieldProps) {
   const input = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const typed = readTime(text);
+  useWrongField(rest.label, readOnly ? null : typed.fault, input);
   if (value !== given) {
     setGiven(value);
     if (value !== typed.value) setText(show(value));

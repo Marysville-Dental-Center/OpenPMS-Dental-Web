@@ -10,6 +10,7 @@ import { Card } from "../../ui/Card";
 import { DateField } from "../../ui/DateField";
 import { shortDate, useToday } from "../../ui/dates";
 import { ChoiceField, TextField } from "../../ui/Field";
+import { ifRead } from "../../ui/wrong";
 import styles from "./Contact.module.css";
 import { type Details, detailsOf, type Field, faultsIn, genders, labels, updateOf } from "./details";
 import { wordsFor } from "./parts";
@@ -94,7 +95,7 @@ export function DetailsCard({
         <DateField
           label={labels.Birthdate}
           value={details.Birthdate}
-          onChange={(Birthdate) => change({ Birthdate })}
+          onChange={ifRead((Birthdate) => change({ Birthdate }))}
           fault={faults.Birthdate}
           hint={theirs("Birthdate")}
         />

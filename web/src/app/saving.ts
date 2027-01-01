@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Answer, ApiError, ask, type Signer } from "../api/client";
 import { SCREENS } from "../api/screens";
 import type { Operations, Schemas } from "../api/types";
+import { useWrongFields } from "../ui/wrong";
 import { holdReads, isNewer, leave, readAgain } from "./data";
 import { type DoubtWords, type Held, useHolding, wordsOf } from "./doubt";
 import { useIsInPanel } from "./panel";
@@ -35,6 +36,16 @@ export const screensNow = (memory: QueryClient, names: readonly Name[]): Screen[
       .findAll({ queryKey: [name], type: "active" })
       .map(({ queryKey }) => ({ name, inputs: queryKey[1] }) as Screen),
   );
+
+/**
+ * What goes out whatever stands in the fields: it names only a record (Delete, Stop, Finish), or takes nothing from a form. Of the logs only
+ * printing goes by the fields, as what is printed does.
+ */
+const takesNothing = (name: string, inputs: { Query?: unknown; Body?: unknown }): boolean =>
+  (!inputs.Query && !inputs.Body) ||
+  /^log(?!Printing)/.test(name) ||
+  ["markTaskRead", "refreshDatedTasks", "setUserOdPrefs", "setUserApptView", "punchClockEvent"].includes(name);
+const unreadable = (title: string) => new ApiError({ type: "", title, status: 422, code: "fields_wrong" }, null);
 
 /** As the header `Openpms-Screen` wants it: every input written as a query. */
 export function screenText({ name, inputs }: Screen): string {
@@ -163,6 +174,8 @@ export interface Doubt {
    * nobody waits for, or what asks the server what became of it. It must not let anything else go out in place of the lost one.
    */
   hasOwnRule?: boolean;
+  /** It saves by itself what has nothing to do with the fields beside it, as a note while one writes. Else nothing goes out while one of them can't be read. */
+  isAside?: boolean;
   /** A fault of the server that says all the same what was made, as a clone whose insurance wasn't copied. */
   isAnswer?: (error: ApiError) => boolean;
 }
@@ -199,12 +212,13 @@ export type Saved<N extends Name> =
  */
 export function useSave<N extends Name>(
   name: N,
-  { record, words, hasOwnRule = false, isAnswer }: Doubt = {},
+  { record, words, hasOwnRule = false, isAside = false, isAnswer }: Doubt = {},
 ): { save: (inputs: Inputs<N>, options?: SaveOptions) => Promise<Saved<N>>; isSaving: boolean } {
   const memory = useQueryClient();
   const [running, setRunning] = useState(0);
   const keys = useRef(new SaveKeys());
   const isHere = useRef(true);
+  const fields = useWrongFields();
   const hold = useHolding();
   const isInPanel = useIsInPanel();
   const held = useRef(new Set<Held>());
@@ -314,6 +328,8 @@ export function useSave<N extends Name>(
   const sent = useRef<{ text: string; answer: Promise<Saved<N>> } | null>(null);
   const save = useCallback(
     (inputs: Inputs<N>, options?: SaveOptions) => {
+      const wrong = isAside || takesNothing(name, inputs) ? null : fields.refuse();
+      if (wrong !== null) return Promise.resolve<Saved<N>>({ ok: false, error: unreadable(wrong) });
       const text = textOf([inputs, options?.etag, options?.act, options?.signers?.map((one) => one?.SignerId)]);
       if (sent.current?.text === text) return sent.current.answer;
       const answer = send(inputs, options).finally(() => {
@@ -322,7 +338,7 @@ export function useSave<N extends Name>(
       sent.current = { text, answer };
       return answer;
     },
-    [send],
+    [send, name, isAside, fields],
   );
   return { save, isSaving: running > 0 };
 }

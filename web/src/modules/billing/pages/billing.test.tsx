@@ -175,7 +175,7 @@ test("a mistyped date of Billing Options makes no list: empty would be the whole
   const from = await screen.findByLabelText("Start Date");
   fireEvent.change(from, { target: { value: "13/45/2026" } });
   press("Create List");
-  await screen.findByText("Please fix data entry errors first.");
+  await screen.findByText(/^Please fix data entry errors first\. /);
   expect(of("POST /workflow/statements/Create")).toHaveLength(0);
   fireEvent.click(screen.getByRole("radio", { name: "90" }));
   press("Create List");

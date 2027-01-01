@@ -125,3 +125,16 @@ test("a new design opens the vendor's editor in a window of its own", async () =
   expect(tab.opener).toBeNull();
   expect(of("POST /postcards/DesignEditor")[0]?.body).toEqual({ ClinicNum: 0, Name: "Spring", Size: "46" });
 });
+
+test("patients aren't searched, or taken, by another day than the one that stands there", async () => {
+  const { of } = openAt("/postcards", { has: ["Advertising"] });
+  fireEvent.click(await screen.findByRole("button", { name: "Select Patients" }));
+  const day = await screen.findByLabelText("Exclude patients not seen since: day");
+  await waitFor(() => expect(of("GET /patients/ForMailing")).toHaveLength(1));
+  fireEvent.change(day, { target: { value: "13/45/2026" } });
+  for (const name of ["Refresh", "OK"]) {
+    fireEvent.click(screen.getByRole("button", { name }));
+    await screen.findByText(/^Please fix data entry errors first\. Exclude patients not seen since: day: /);
+  }
+  expect(of("GET /patients/ForMailing")).toHaveLength(1);
+});

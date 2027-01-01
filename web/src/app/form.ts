@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ApiError } from "../api/client";
 import type { Operations } from "../api/types";
+import { fixFirst, useWrongFields } from "../ui/wrong";
 import { useUnsaved } from "./panel";
 import { wordsFor } from "./problems";
 import { isInDoubt, type Saved } from "./saving";
@@ -91,6 +92,7 @@ export function useForm<F extends object>({
   const [isSaving, setSaving] = useState(false);
   const changes = changesOf(before, mine);
   const isUnsaved = changes !== null || Object.values(typed).some(Boolean);
+  const fields = useWrongFields();
   useUnsaved(isUnsaved, within === undefined ? {} : { within });
 
   const isOld = !isNew && !isUnsaved && !isSaving && stored.etag !== undefined && stored.etag !== (was ?? etag);
@@ -141,8 +143,10 @@ export function useForm<F extends object>({
     const wrong = Object.fromEntries(Object.entries(typed).filter(([, fault]) => fault));
     const found = { ...check(mine, before), ...wrong } as Faults<F>;
     setTold(found);
-    if (!Object.values(found).some(Boolean)) return true;
-    say("Please fix data entry errors first.");
+    // Also a field whose fault nobody has told this form.
+    const unread = fields.refuse();
+    if (!unread && !Object.values(found).some(Boolean)) return true;
+    say(unread ?? fixFirst);
     return false;
   };
   return {

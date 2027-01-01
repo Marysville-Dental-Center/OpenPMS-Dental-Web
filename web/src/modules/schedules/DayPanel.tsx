@@ -20,6 +20,7 @@ import { Panel } from "../../ui/Panel";
 import { PickManyField } from "../../ui/PickField";
 import { Failed, Loading, Locked, Nothing } from "../../ui/States";
 import { TimeField } from "../../ui/TimeField";
+import { ifRead } from "../../ui/wrong";
 import { AddBlocks } from "./AddBlocks";
 import {
   type Block,
@@ -339,7 +340,7 @@ function OneBlock({
             step={30}
             value={times.start}
             readOnly={isReadOnly}
-            onChange={(start) => onChange({ times: { ...times, start } })}
+            onChange={ifRead((start) => onChange({ times: { ...times, start } }))}
           />
           <span aria-hidden="true">–</span>
           <TimeField
@@ -348,7 +349,7 @@ function OneBlock({
             step={30}
             value={times.stop}
             readOnly={isReadOnly}
-            onChange={(stop) => onChange({ times: { ...times, stop } })}
+            onChange={ifRead((stop) => onChange({ times: { ...times, stop } }))}
           />
           <Button kind="link" aria={{ "aria-expanded": isOpen }} onPress={() => setOpen(!isOpen)}>
             {places || "Any operatory"}

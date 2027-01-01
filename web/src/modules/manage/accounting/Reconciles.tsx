@@ -22,6 +22,7 @@ import { MoneyField } from "../../../ui/MoneyField";
 import { type Cents, showMoney, toCents } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
 import { Failed, Loading, Nothing } from "../../../ui/States";
+import { ifRead } from "../../../ui/wrong";
 import { printLater } from "../later";
 import styles from "./Accounting.module.css";
 import { amountText, type Entry } from "./ledger";
@@ -345,7 +346,7 @@ function Edit({ window: first, of, AccountNum, onDone, onClose }: Props & { wind
           label="Find Amount"
           hint={wanted === null ? undefined : found === 1 ? "One entry has it." : `${found} entries have it.`}
           value={wanted}
-          onChange={setWanted}
+          onChange={ifRead(setWanted)}
         />
         <div className={styles.marked}>
           <table className={styles.table}>

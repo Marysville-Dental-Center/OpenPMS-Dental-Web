@@ -17,6 +17,7 @@ import { MenuButton } from "../../../ui/Menu";
 import { dollars, showMoney, toCents } from "../../../ui/money";
 import { PickManyField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
+import { ifRead, useWrongFields } from "../../../ui/wrong";
 import styles from "../Billing.module.css";
 import { RunCard } from "../charges/RunCard";
 import { type ChargeRun, startsRun } from "../charges/useChargeRun";
@@ -24,7 +25,6 @@ import type { Words } from "../lists";
 import { paperEntry } from "../paper";
 import { Foot, Trouble, useGoToAccount } from "../parts";
 import type { useAll } from "../useAll";
-import { useWrongFields } from "../wrongFields";
 import * as rules from "./due";
 import { useSettle } from "./useSettle";
 
@@ -141,7 +141,7 @@ export function DueList({
   const start = () => {
     if (isAsking.current) return Promise.resolve(null);
     // The list still goes by the date before: nobody would see by which one the cards are charged.
-    if (fields.isAny()) {
+    if (fields.refuse()) {
       setTold(["Please enter a valid date in the 'Date Filter', or leave it blank."]);
       return Promise.resolve(null);
     }
@@ -257,19 +257,9 @@ export function DueList({
         <DateField
           label="Due on or after"
           value={filter.from}
-          onChange={(from, why) => {
-            fields.note("from", why);
-            if (!why) setFilter({ ...filter, from });
-          }}
+          onChange={ifRead((from) => setFilter({ ...filter, from }))}
         />
-        <Button
-          onPress={() => {
-            fields.clear("from");
-            setFilter({ ...filter, from: today });
-          }}
-        >
-          Today
-        </Button>
+        <Button onPress={() => setFilter({ ...filter, from: today })}>Today</Button>
         <CheckField
           label="Show Inactive Charges"
           checked={filter.hasInactive}

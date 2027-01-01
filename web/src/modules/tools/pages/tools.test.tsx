@@ -153,3 +153,14 @@ test("without the permission each job names it and asks nothing", async () => {
   await screen.findByRole("heading", { name: "You may not do this" });
   expect(of("GET /patients/ForStatus")).toEqual([]);
 });
+
+test("the Family Balancer starts nothing while its date can't be read: empty would be every family", async () => {
+  const { of } = open("/tools/family-balancer", { has });
+  const since = await screen.findByLabelText("Changed Since Date");
+  fireEvent.change(since, { target: { value: "13/45/2026" } });
+  press("Start FIFO");
+  const question = screen.queryByRole("dialog");
+  if (question) fireEvent.click(within(question).getByRole("button", { name: "Start FIFO" }));
+  await screen.findByText(/^Please fix data entry errors first\. Changed Since Date: /);
+  expect(of("POST /workflow/billingcharges/FamilyBalancer")).toEqual([]);
+});

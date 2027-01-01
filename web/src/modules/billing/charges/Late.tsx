@@ -11,10 +11,10 @@ import { DateField } from "../../../ui/DateField";
 import { useToday } from "../../../ui/dates";
 import { CheckField, TextField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
+import { ifRead, useWrongFields } from "../../../ui/wrong";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { wordsFor } from "../parts";
-import { fixFirst, type WrongFields } from "../wrongFields";
 import { firstLate, type LateForm, lateDefaults } from "./forms";
 import { ProviderField, TypesField } from "./parts";
 
@@ -35,30 +35,18 @@ export function useLateForm(words: Words) {
   return useState<LateForm>(() => firstLate(words.pref, new Set(types.map(({ value }) => value)), today));
 }
 
-export function Late({
-  words,
-  form,
-  fields,
-  onChange,
-}: {
-  words: Words;
-  form: LateForm;
-  fields: WrongFields;
-  onChange: (form: LateForm) => void;
-}) {
+export function Late({ words, form, onChange }: { words: Words; form: LateForm; onChange: (form: LateForm) => void }) {
   const set = (more: Partial<LateForm>) => onChange({ ...form, ...more });
-  const put = (more: Partial<LateForm>, why: string | null) => {
-    fields.note(Object.keys(more)[0] ?? "", why);
-    set(more);
-  };
   const { lists } = useLists("Prefs");
   const types = useLateTypes(words);
   const tell = useTell();
+  const fields = useWrongFields();
   const { save, isSaving } = useSave("savePreferences");
   const [wrong, setWrong] = useState<string | null>(null);
   const saveDefaults = async () => {
-    if (fields.isAny()) return setWrong(fixFirst);
-    setWrong(null);
+    const unread = fields.refuse();
+    setWrong(unread);
+    if (unread) return;
     const made = lateDefaults(form, lists?.Prefs ?? []);
     if ("fault" in made) return setWrong(made.fault);
     if (made.items.length > 0) {
@@ -92,21 +80,21 @@ export function Late({
           </Bar>
         )}
         <div className={styles.fields}>
-          <DateField label="Date of new charges" value={form.date} onChange={(date, why) => put({ date }, why)} />
+          <DateField label="Date of new charges" value={form.date} onChange={ifRead((date) => set({ date }))} />
           {number("percent", "Percentage (% fee on amt due)")}
           <MoneyField
             label="Minimum charge"
             min={0}
             max={most}
             value={form.min}
-            onChange={(min, why) => put({ min }, why)}
+            onChange={ifRead((min) => set({ min }))}
           />
           <MoneyField
             label="Maximum charge"
             min={0}
             max={most}
             value={form.max}
-            onChange={(max, why) => put({ max }, why)}
+            onChange={ifRead((max) => set({ max }))}
           />
           {number("from", "Statements sent between, days ago")}
           {number("to", "and, days ago")}
@@ -131,7 +119,7 @@ export function Late({
             min={1}
             max={most}
             value={form.lessThan}
-            onChange={(lessThan, why) => put({ lessThan }, why)}
+            onChange={ifRead((lessThan) => set({ lessThan }))}
           />
         </div>
         <CheckField

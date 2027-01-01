@@ -11,6 +11,7 @@ import { type Day, shortDate } from "../../ui/dates";
 import { CheckField, NoteField } from "../../ui/Field";
 import { Mark, Meter } from "../../ui/Mark";
 import { showMoney } from "../../ui/money";
+import { ifRead } from "../../ui/wrong";
 import type { Plan, PreAuth, Screen } from "./answers";
 import { type BenefitShown, benefitCards, type Estimate } from "./estimate";
 import type { Lists } from "./lists";
@@ -106,7 +107,7 @@ function BasisFields({ day, today, hasDay, onDay, isLimited, hasLimits, onLimits
   };
   return (
     <div className={styles.basisFields}>
-      {hasDay && <DateField label="Estimates as of" value={typed} onChange={setTyped} onDone={take} />}
+      {hasDay && <DateField label="Estimates as of" value={typed} onChange={ifRead(setTyped)} onDone={take} />}
       {hasDay && day !== today && <Button onPress={() => onDay(null)}>Today</Button>}
       {hasLimits && <CheckField label="Use Ins Max and Deduct" checked={isLimited} onChange={onLimits} />}
     </div>

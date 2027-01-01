@@ -242,3 +242,14 @@ test("details: what a colleague enters meanwhile isn't written over unseen", asy
   });
   expect(await screen.findByText("Saved")).toBeTruthy();
 });
+
+test("a date of birth isn't emptied because another one was mistyped", async () => {
+  const { saves } = serve(all);
+  open("/crm?contact=83");
+  await history();
+  type("First name", "Nilsson");
+  type("Date of birth", "13/45/1990");
+  press("Save details");
+  await screen.findByText(/^Please fix data entry errors first\. Date of birth: /);
+  expect(saves()).toEqual([]);
+});

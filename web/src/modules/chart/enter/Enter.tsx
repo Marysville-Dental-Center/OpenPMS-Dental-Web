@@ -10,6 +10,7 @@ import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
 import { useToday } from "../../../ui/dates";
 import { ChoiceField, TextField } from "../../../ui/Field";
+import { ifRead } from "../../../ui/wrong";
 import { LongSegments } from "../LongSegments";
 import type { Lists } from "../lists";
 import { EntryPanel } from "../procedure/EntryPanel";
@@ -251,7 +252,7 @@ export function Enter(props: EnterProps) {
           labelHidden
           value={chosen.day ?? tab.today}
           readOnly={isClosed}
-          onChange={(day) => onChosen({ ...chosen, day: day === tab.today ? null : day })}
+          onChange={ifRead((day) => onChosen({ ...chosen, day: day === tab.today ? null : day }))}
         />
       </div>
       {hasMore && (

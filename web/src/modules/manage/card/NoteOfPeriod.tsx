@@ -27,7 +27,7 @@ export function NoteOfPeriod({
 }) {
   const tell = useTell();
   const ask = useAsk();
-  const { save, isSaving } = useSave("setPayPeriodNote", { hasOwnRule: true });
+  const { save, isSaving } = useSave("setPayPeriodNote", { hasOwnRule: true, isAside: true });
   /** What one has typed, and what stood there when one began. Nothing: it shows what is stored. */
   const [own, setOwn] = useState<{ note: string; over: string } | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);

@@ -27,6 +27,7 @@ npm run look                                     # opens the built pages in Chro
 
 cd ..
 python3 tools/check_imports.py                   # a module imports only from app, ui and api
+python3 tools/check_fields.py                    # no page takes a mistyped date or amount for empty
 python3 tools/parity.py --spec ../OpenPMS-Dental-API    # the API specification, checked out beside this repository
 python3 tools/places.py --check                 # the page's tables are as new as the parity tables
 ```
@@ -52,6 +53,7 @@ cargo run -p web-server                          # http://127.0.0.1:8080
 | `tools/parity.py` | Joins them with the judged places, writes the tables of the parity document, checks links and names of operations |
 | `tools/places.py` | Writes the page's tables of places and old names from the parity tables |
 | `tools/check_imports.py` | Checks that no module of the page imports from another |
+| `tools/check_fields.py` | Checks that no page throws away that a date, a time or an amount can't be read |
 | `tools/wireframes.py` | Draws the wireframes |
 
 A security problem is reported privately: [SECURITY.md](SECURITY.md).

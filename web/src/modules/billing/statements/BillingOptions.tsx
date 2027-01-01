@@ -16,11 +16,11 @@ import { MenuButton } from "../../../ui/Menu";
 import { PickManyField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
 import { Loading } from "../../../ui/States";
+import { ifRead, useWrongFields } from "../../../ui/wrong";
 import styles from "../Billing.module.css";
 import { Table } from "../eras/EraClaimDetails";
 import type { Words } from "../lists";
 import { useGo, wordsFor } from "../parts";
-import { fixFirst, useWrongFields } from "../wrongFields";
 import { prefOfStored, type Stored } from "./billingDefaults";
 import { Defaults } from "./Defaults";
 import * as rules from "./options";
@@ -76,8 +76,9 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
   const create = async () => {
     const found = rules.faultOf(options);
     setFault(found);
-    setWrong(fields.isAny() ? fixFirst : null);
-    if (found || fields.isAny()) return;
+    const unread = fields.refuse();
+    setWrong(unread);
+    if (found || unread) return;
     setCreating(true);
     let isRunning = false;
     try {
@@ -203,10 +204,7 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
               label="Not billed since"
               hint="Empty: today"
               value={options.notBilledSince}
-              onChange={(notBilledSince, why) => {
-                fields.note("notBilledSince", why);
-                set({ notBilledSince });
-              }}
+              onChange={ifRead((notBilledSince) => set({ notBilledSince }))}
             />
             <TextField
               label="Exclude if Balance is less than"
@@ -267,29 +265,20 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
             label="Days"
             value={chosenDays === null ? all : String(chosenDays ?? "")}
             segments={days}
-            onChange={(value) => {
-              fields.clear("from", "to");
-              setOptions(rules.lastDays(options, today, value === all ? null : Number(value)));
-            }}
+            onChange={(value) => setOptions(rules.lastDays(options, today, value === all ? null : Number(value)))}
           />
           <div className={styles.fields}>
             <DateField
               label="Start Date"
               value={options.from}
               readOnly={options.sinceZero}
-              onChange={(from, why) => {
-                fields.note("from", why);
-                set({ from });
-              }}
+              onChange={ifRead((from) => set({ from }))}
             />
             <DateField
               label="End Date"
               value={options.to}
               readOnly={options.sinceZero}
-              onChange={(to, why) => {
-                fields.note("to", why);
-                set({ to });
-              }}
+              onChange={ifRead((to) => set({ to }))}
             />
           </div>
           {family("intermingled", "Intermingle family members")}

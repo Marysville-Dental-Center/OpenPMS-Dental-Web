@@ -14,6 +14,7 @@ import { CheckField, ChoiceField, TextField } from "../../ui/Field";
 import { Panel } from "../../ui/Panel";
 import { Segments } from "../../ui/Segments";
 import { Loading } from "../../ui/States";
+import { ifRead } from "../../ui/wrong";
 import { troubleText, useReread } from "./after";
 import { Trouble } from "./DayPanel";
 import { isIn, mostTimes, targetsOf, type Unit, type View, views, weekAt } from "./days";
@@ -204,13 +205,13 @@ export function CopyPanel({
             label="Copy"
             hint={unit === "week" && from ? `The week of ${shortDate(from.from)}` : undefined}
             value={source}
-            onChange={setSource}
+            onChange={ifRead(setSource)}
           />
           <DateField
             label="To"
             hint={unit === "week" && to ? `The week of ${shortDate(to.from)}` : undefined}
             value={target}
-            onChange={setTarget}
+            onChange={ifRead(setTarget)}
           />
           <TextField
             label="Repeat"
