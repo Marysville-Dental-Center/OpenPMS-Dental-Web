@@ -29,6 +29,8 @@
 .onlyRead {
   position: absolute;
   width: 1px;
+  /* A fieldset is never smaller than what is in it, unless one says so */
+  min-width: 0;
   height: 1px;
   margin: 0;
   padding: 0;
@@ -36,4 +38,11 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* It stands outside of what its fieldset cuts off */
+.onlyRead legend {
+  width: 1px;
+  padding: 0;
+  overflow: hidden;
 }
