@@ -12,7 +12,7 @@ export function useSettings(words: Words): Settings {
   return useMemo(
     () => ({
       today,
-      hasClinics: words.clinics.length > 0,
+      hasClinics: words.hasClinics,
       clinic: null,
       types: words
         .defs("InsurancePaymentType")

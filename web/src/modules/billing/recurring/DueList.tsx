@@ -97,7 +97,7 @@ export function DueList({
     return [
       { id: "number", head: "PatNum", width: 60, isExtra: true, text: ({ PatNum }) => String(PatNum) },
       { id: "name", head: "Name", width: 120, grow: 2, text: rules.nameOf, look: () => ({ isBold: true }) },
-      ...(words.clinics.length > 0
+      ...(words.hasClinics
         ? [{ id: "clinic", head: "Clinic", width: 80, text: (due: rules.Due) => words.clinic(due.ClinicNum) }]
         : []),
       {
@@ -240,15 +240,12 @@ export function DueList({
         </>,
       )}
       <div className={styles.filters}>
-        {words.clinics.length > 0 && (
+        {words.hasClinics && (
           <PickManyField
             label="Clinics"
             things="clinics"
             none="All clinics"
-            choices={[
-              { value: 0, text: "Unassigned" },
-              ...words.clinics.map(({ num, name }) => ({ value: num, text: name })),
-            ]}
+            choices={[...words.clinicChoices]}
             values={filter.clinics}
             onChange={(clinics) => {
               const next = { ...filter, clinics };

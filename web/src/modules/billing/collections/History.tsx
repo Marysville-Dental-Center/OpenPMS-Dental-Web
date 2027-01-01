@@ -86,7 +86,7 @@ export function History({
         text: (one) => (hasNumbers ? `${one.PatNum} - ` : "") + nameOf(one),
         look: () => ({ isBold: true }),
       },
-      ...(words.clinics.length > 0
+      ...(words.hasClinics
         ? [{ id: "clinic", head: "Clinic", width: 80, text: (one: Row) => words.clinic(one.ClinicNum) }]
         : []),
       { id: "user", head: "User", width: 76, ...less, text: (one) => words.user(one.UserNum) },
@@ -127,15 +127,12 @@ export function History({
       <div className={styles.filters}>
         <Days from={days.from} to={days.to} onDays={(from, to) => setDays({ from, to })} />
         <PatientField label="Family of" value={family} canBeNone none="All" onChange={setFamily} />
-        {words.clinics.length > 0 && (
+        {words.hasClinics && (
           <PickManyField
             label="Clinics"
             things="clinics"
             none="All clinics"
-            choices={[
-              { value: 0, text: "Unassigned" },
-              ...words.clinics.map(({ num, name }) => ({ value: num, text: name })),
-            ]}
+            choices={[...words.clinicChoices]}
             values={clinics}
             onChange={setClinics}
           />

@@ -46,7 +46,7 @@ export function Online({ words }: { words: Words }) {
   const openPayment = ({ PayNum }: Payment) => go(`/payments/${PayNum}`);
   const isUpright = useMedia(upright);
   const columns: readonly Column<Payment>[] = [
-    ...(words.clinics.length > 0
+    ...(words.hasClinics
       ? [
           {
             id: "clinic",
@@ -114,15 +114,12 @@ export function Online({ words }: { words: Words }) {
           values={chosen}
           onChange={setChosen}
         />
-        {words.clinics.length > 0 && (
+        {words.hasClinics && (
           <PickManyField
             label="Clinics"
             things="clinics"
             none="All clinics"
-            choices={[
-              { value: 0, text: "Unassigned" },
-              ...words.clinics.map(({ num, name }) => ({ value: num, text: name })),
-            ]}
+            choices={[...words.clinicChoices]}
             values={clinics}
             onChange={setClinics}
           />

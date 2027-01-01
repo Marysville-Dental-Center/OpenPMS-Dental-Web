@@ -119,7 +119,7 @@ export function CareCredit({ words }: { words: Words }) {
             day("date", "Date", ({ DateTimeLastError }) => DateTimeLastError),
             ...(hasAcknowledged ? [day("acknowledged", "Date Ack", ({ DateTimeCompleted }) => DateTimeCompleted)] : []),
           ]),
-    ...(words.clinics.length > 0
+    ...(words.hasClinics
       ? [
           {
             id: "clinic",
@@ -186,15 +186,12 @@ export function CareCredit({ words }: { words: Words }) {
             onChange={setStates}
           />
         )}
-        {words.clinics.length > 0 && (
+        {words.hasClinics && (
           <PickManyField
             label="Clinics"
             things="clinics"
             none="All clinics"
-            choices={[
-              { value: 0, text: "Unassigned" },
-              ...words.clinics.map(({ num, name }) => ({ value: num, text: name })),
-            ]}
+            choices={[...words.clinicChoices]}
             values={clinics}
             onChange={setClinics}
           />

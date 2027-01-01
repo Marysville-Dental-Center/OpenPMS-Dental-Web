@@ -76,7 +76,7 @@ export function ToSend({
     setMarked((before) => new Set([...before].filter((key) => !nums.includes(Number(key)))));
   }, []);
   const { doing, wrong, setWrong, send } = useSending({
-    hasClinics: words.clinics.length > 0,
+    hasClinics: words.hasClinics,
     checks,
     reread: readAgain,
     validate,
@@ -176,7 +176,7 @@ function Filters({
   filter: Filter;
   onFilter: (filter: Filter) => void;
 }) {
-  const hasClinics = words.clinics.length > 0;
+  const hasClinics = words.hasClinics;
   const byClinic = countByClinic(claims, filter.tracking);
   const next = nextUnsent(
     words.clinics.map(({ num }) => num),

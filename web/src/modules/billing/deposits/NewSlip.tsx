@@ -127,7 +127,7 @@ export function NewSlip({
         />
         {types("payTypes", "PaymentTypes", "Patient payments", "All types")}
         {types("insPayTypes", "InsurancePaymentType", "Insurance payments", "All types")}
-        {words.clinics.length > 0 && (
+        {words.hasClinics && (
           <ChoiceField
             label="Clinic"
             value={question.clinic ?? -1}

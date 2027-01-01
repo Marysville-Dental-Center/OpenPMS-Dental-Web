@@ -175,15 +175,12 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
       <div className={styles.halves}>
         <Card title="Filter">
           <div className={styles.fields}>
-            {words.clinics.length > 0 && (
+            {words.hasClinics && (
               <PickManyField
                 label="Clinics"
                 things="clinics"
                 none="All clinics"
-                choices={[
-                  { value: 0, text: "Unassigned" },
-                  ...words.clinics.map(({ num, name }) => ({ value: num, text: name })),
-                ]}
+                choices={[...words.clinicChoices]}
                 values={new Set(options.clinics)}
                 onChange={(values) => choose([...values])}
               />

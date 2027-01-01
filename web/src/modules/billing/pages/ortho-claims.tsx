@@ -136,7 +136,7 @@ function List({ words, lists }: { words: Words; lists: Lists }) {
         text: (due) => shortDate(due.OrthoAutoNextClaimDate),
         sortBy: (due) => due.OrthoAutoNextClaimDate,
       },
-      ...(words.clinics.length > 0
+      ...(words.hasClinics
         ? [{ id: "clinic", head: "Clinic", width: 80, text: (due: rules.Due) => words.clinic(due.ClinicNum) }]
         : []),
     ];
@@ -162,16 +162,13 @@ function List({ words, lists }: { words: Words; lists: Lists }) {
           </>
         }
       />
-      {words.clinics.length > 0 && (
+      {words.hasClinics && (
         <div className={styles.filters}>
           <PickManyField
             label="Clinics"
             things="clinics"
             none="All clinics"
-            choices={[
-              { value: 0, text: "Unassigned" },
-              ...words.clinics.map(({ num, name }) => ({ value: num, text: name })),
-            ]}
+            choices={[...words.clinicChoices]}
             values={clinics}
             onChange={setClinics}
           />

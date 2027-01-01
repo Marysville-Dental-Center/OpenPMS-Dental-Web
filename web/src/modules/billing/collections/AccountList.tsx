@@ -114,7 +114,7 @@ export function AccountList({
             total: `${accounts.length} ${accounts.length === 1 ? "account" : "accounts"}`,
           };
         case "Clinic":
-          return words.clinics.length > 0 ? { ...more, width: 80, text: (one) => words.clinic(one.ClinicNum) } : null;
+          return words.hasClinics ? { ...more, width: 80, text: (one) => words.clinic(one.ClinicNum) } : null;
         case "Prov":
           return { ...more, width: 60, text: (one) => words.provider(one.PriProv) };
         case "Billing Type":

@@ -289,9 +289,7 @@ function Shown({
                 { name: "Check #", value: ClaimPayment.CheckNum },
                 { name: "Bank-Branch", value: ClaimPayment.BankBranch },
                 { name: "Group", value: words.def(ClaimPayment.PayGroup ?? null) },
-                ...(words.clinics.length > 0
-                  ? [{ name: "Clinic", value: words.clinic(ClaimPayment.ClinicNum ?? null) }]
-                  : []),
+                ...(words.hasClinics ? [{ name: "Clinic", value: words.clinic(ClaimPayment.ClinicNum ?? null) }] : []),
                 {
                   name: "Deposit",
                   value: Deposit && `${shortDate(Deposit.DateDeposit)}, ${showMoney(toCents(Deposit.Amount))}`,

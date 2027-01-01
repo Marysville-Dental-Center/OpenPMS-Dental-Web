@@ -211,7 +211,7 @@ export function BillingList({ words }: { words: Words }) {
         >
           {`Order by: ${filter.order === "Name" ? "PatientName" : "BillingType"}`}
         </MenuButton>
-        {words.clinics.length > 0 && (
+        {words.hasClinics && (
           <MenuButton
             entries={[
               { text: "All clinics", isChecked: !filter.clinics, onSelect: () => change({ clinics: null }) },
@@ -293,7 +293,7 @@ function useCreated({
       setAddress({ run: undefined }, { replace: true });
       try {
         const { data } = await askApi("getStatementRun", { Path: { RunNum: number } });
-        const made = runs.createdLines(data, words.clinics.length > 0 ? words.clinic : null);
+        const made = runs.createdLines(data, words.hasClinics ? words.clinic : null);
         const left = (data.LeftOut ?? []).length;
         if (made.length > 0) tell({ kind: "done", text: made.join(", ") });
         if (left > 0) onWrong(`${left} accounts have no statement, because their records have to be corrected first.`);

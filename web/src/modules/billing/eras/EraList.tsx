@@ -184,12 +184,12 @@ function Filters({
         onChange={() => {}}
         onDone={(amountTo) => onChange({ amountTo })}
       />
-      {words.clinics.length > 0 && (
+      {words.hasClinics && (
         <MenuButton
           entries={[
             { text: "All clinics", isChecked: !filter.clinics, onSelect: () => onChange({ clinics: null }) },
-            ...[{ num: 0, name: "Unassigned" }, ...words.clinics].map(({ num, name }) => ({
-              text: name,
+            ...words.clinicChoices.map(({ value: num, text }) => ({
+              text,
               isChecked: filter.clinics?.includes(num) ?? false,
               onSelect: () => onChange({ clinics: [num] }),
             })),
@@ -279,7 +279,7 @@ function Rows({
         sortBy: (row) => centsOf(row, "InsPaid"),
         hint: ({ Unreadable }) => Unreadable?.Words,
       },
-      ...(hasStatus && words.clinics.length > 0
+      ...(hasStatus && words.hasClinics
         ? [
             {
               id: "clinic",

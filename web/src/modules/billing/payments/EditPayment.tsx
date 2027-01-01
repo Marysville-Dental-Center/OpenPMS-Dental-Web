@@ -135,6 +135,15 @@ export function EditPayment({
     />
   );
   const groups = words.defs("ClaimPaymentGroups");
+  const stands = payment?.ClaimPayment.ClinicNum ?? 0;
+  const clinics = [
+    { num: 0, name: "Unassigned" },
+    ...words.clinics,
+    // That of another clinic keeps it.
+    ...(stands > 0 && !words.clinics.some(({ num }) => num === stands)
+      ? [{ num: stands, name: words.clinic(stands) }]
+      : []),
+  ];
   const deposit = payment?.Deposit;
   return (
     <Panel
@@ -147,7 +156,7 @@ export function EditPayment({
       message={wrong && <Bar kind="danger">{wrong}</Bar>}
     >
       <Fields>
-        {words.clinics.length > 0 && choice("clinic", "Clinic", [{ num: 0, name: "Unassigned" }, ...words.clinics])}
+        {words.hasClinics && choice("clinic", "Clinic", clinics)}
         {choice("type", "Payment Type", words.defs("InsurancePaymentType"))}
         {(["amount", "date", "issued", "checkNum", "bankBranch", "carrier"] as const).map(text)}
         {groups.length > 0 && choice("group", "Payment Group", groups)}

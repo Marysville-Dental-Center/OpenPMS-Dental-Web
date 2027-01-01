@@ -134,7 +134,7 @@ function List({
         text: (line) => (line.isNew ? "New" : shortDate(line.DateDeposit)),
         sortBy: (line) => (line.isNew ? "9999" : (line.DateDeposit ?? "")),
       },
-      ...(words.clinics.length > 0
+      ...(words.hasClinics
         ? [
             {
               id: "clinic",

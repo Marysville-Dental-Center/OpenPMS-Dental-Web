@@ -40,7 +40,7 @@ const columnsOf = <Row extends rules.Outstanding>(words: Words, hasSums: readonl
       text: ({ DateService }) => shortDate(DateService),
       sortBy: ({ DateService }) => DateService ?? "",
     },
-    ...(words.clinics.length > 0
+    ...(words.hasClinics
       ? [
           {
             id: "clinic",

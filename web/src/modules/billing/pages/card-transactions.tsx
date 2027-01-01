@@ -220,7 +220,7 @@ function Transactions({ words }: { words: Words }) {
       { id: "card", head: "Card", width: 96, ...least, text: rules.cardCell },
       { id: "who", head: "Who", width: 88, ...less, text: (one) => rules.whoCell(one, names) },
       { id: "computer", head: "Computer", width: 90, isExtra: true, text: rules.computerCell },
-      ...(words.clinics.length > 0
+      ...(words.hasClinics
         ? [{ id: "clinic", head: "Clinic", width: 80, text: (one: rules.Row) => rules.clinicCell(one, names) }]
         : []),
       { id: "payment", head: "Payment", width: 128, ...least, text: (one) => rules.paymentCell(one, names) },
@@ -254,15 +254,12 @@ function Transactions({ words }: { words: Words }) {
           choices={[{ value: "All" as const, text: "All" }, ...rules.companyChoices]}
           onChange={(company) => set({ company: company === "All" ? null : company })}
         />
-        {words.clinics.length > 0 && (
+        {words.hasClinics && (
           <PickManyField
             label="Clinics"
             things="clinics"
             none="All clinics"
-            choices={[
-              { value: 0, text: "Unassigned" },
-              ...words.clinics.map(({ num, name }) => ({ value: num, text: name })),
-            ]}
+            choices={[...words.clinicChoices]}
             values={clinics}
             onChange={(next) => set({ clinics: next })}
           />

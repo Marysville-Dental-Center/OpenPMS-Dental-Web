@@ -89,7 +89,7 @@ export function WaitingList({
         sortBy: (claim) => claim.DateService,
       },
       { id: "carrier", head: "Carrier Name", width: 130, grow: 1, text: (claim) => claim.CarrierName },
-      ...(words.clinics.length > 0
+      ...(words.hasClinics
         ? [{ id: "clinic", head: "Clinic", width: 80, text: (claim: Claim) => words.clinic(claim.ClinicNum) }]
         : []),
       { id: "ordinal", head: "Ordinal", width: 56, ...least, text: (claim) => ordinalText(claim.Ordinal) },

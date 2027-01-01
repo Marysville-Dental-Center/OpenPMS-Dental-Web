@@ -100,7 +100,7 @@ export function PaymentList({ words }: { words: Words }) {
       <div className={styles.filters}>
         <Days from={from} to={to} onDays={(from, to) => change({ from, to })} />
         <Find label="Carrier" value={filter.carrier} onChange={(carrier) => change({ carrier })} />
-        {words.clinics.length > 0 && choices("clinic", "All clinics", words.clinics)}
+        {words.hasClinics && choices("clinic", "All clinics", words.clinics)}
         {choices("group", "All groups", words.defs("ClaimPaymentGroups"))}
       </div>
       {answer.error && !answer.data ? (
@@ -180,7 +180,7 @@ function columnsOf(words: Words, isNarrow: boolean, isUpright: boolean): readonl
       look: () => ({ isBold: true }),
     },
     { id: "group", head: "PayGroup", width: 84, ...least, text: ({ PayGroup = null }) => words.def(PayGroup) },
-    ...(words.clinics.length > 0
+    ...(words.hasClinics
       ? [
           {
             id: "clinic",

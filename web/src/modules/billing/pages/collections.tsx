@@ -101,13 +101,13 @@ function Accounts({ words, lists }: { words: Words; lists: Lists }) {
   // ---- The agency ----
   const program = lists.Programs.find(({ ProgName }) => ProgName === "Transworld");
   const served: Served = useMemo(
-    () => servedOf(lists.ProgramProperties, program?.ProgramNum, words.clinics.length > 0),
+    () => servedOf(lists.ProgramProperties, program?.ProgramNum, words.hasClinics),
     [lists, program, words],
   );
   const services = rules.services.filter(({ value }) =>
-    clinic !== null || words.clinics.length === 0
+    clinic !== null || !words.hasClinics
       ? served(clinic).has(value)
-      : [0, ...words.clinics.map(({ num }) => num)].some((num) => served(num).has(value)),
+      : words.clinicChoices.some(({ value: num }) => served(num).has(value)),
   );
   const clientIds = useMemo(
     () => [
@@ -293,15 +293,11 @@ function Accounts({ words, lists }: { words: Words; lists: Lists }) {
     <div className={styles.page}>
       {head}
       <div className={styles.filters}>
-        {words.clinics.length > 0 && (
+        {words.hasClinics && (
           <ChoiceField
             label="Clinic"
             value={clinic ?? -1}
-            choices={[
-              { value: -1, text: "All clinics" },
-              { value: 0, text: "Unassigned" },
-              ...words.clinics.map(({ num, name }) => ({ value: num, text: name })),
-            ]}
+            choices={[{ value: -1, text: "All clinics" }, ...words.clinicChoices]}
             onChange={(num) => {
               setClinic(num < 0 ? null : num);
               setMarked(nobody);

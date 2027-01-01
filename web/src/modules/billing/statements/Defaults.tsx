@@ -151,7 +151,7 @@ function Form({
     >
       <div className={styles.stack}>
         <fieldset className={styles.part}>
-          <legend>{words.clinics.length > 0 ? "Statements (all clinics)" : "Statements"}</legend>
+          <legend>{words.hasClinics ? "Statements (all clinics)" : "Statements"}</legend>
           <TextField
             label="Start Date Last ... Days"
             value={value("BillingDefaultsLastDays")}
@@ -205,7 +205,7 @@ function Form({
         </fieldset>
         <fieldset className={styles.part}>
           <legend>Messages</legend>
-          {words.clinics.length > 0 && (
+          {words.hasClinics && (
             <ChoiceField
               label="Clinic"
               value={clinic}
