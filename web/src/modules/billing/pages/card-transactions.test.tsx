@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { Refusal } from "../made-up/billing.mjs";
 import { open } from "../testing";
@@ -170,6 +170,30 @@ test("a portal payment goes back in the clinic that the payment has by now, and 
     ["Refund", 4],
     ["Void", 0],
   ]);
+});
+
+test("Process Refund needs the right to make payments, and isn't begun twice", async () => {
+  const entry = async () => {
+    fireEvent.contextMenu(await screen.findByText("Model, Carla"));
+    return await screen.findByRole("menuitem", { name: /^Process Refund/ });
+  };
+  open("/billing/card-transactions?view=carecredit", { has: ["AccountModule"] });
+  expect((await entry()).getAttribute("aria-disabled")).toBe("true");
+  const tab = { opener: null, location: { replace: vi.fn() }, close: vi.fn() };
+  vi.spyOn(window, "open").mockReturnValue(tab as never);
+  const { of } = open("/billing/card-transactions?view=carecredit", {
+    has,
+    instead: ({ name }) =>
+      name === "POST /carecredit/pages"
+        ? { CareCreditWebResponseNum: 9, PageUrl: "https://carecredit.example.com/made-up" }
+        : undefined,
+  });
+  fireEvent.click(await entry());
+  await screen.findByRole("button", { name: "Get the result" });
+  expect((await entry()).getAttribute("aria-disabled")).toBe("true");
+  expect(of("POST /carecredit/pages")[0]?.body).toMatchObject({
+    ...{ LandingPage: "RF", RefundOfCareCreditWebResponseNum: 1 },
+  });
 });
 
 test("who may not make payments can't settle a card", async () => {

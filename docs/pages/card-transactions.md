@@ -64,7 +64,7 @@ says that it may be settled by now, and does not send it again by itself.
 
 - **A portal payment by X-Web:** Void and Return in the menu of its row, for the day's `PaymentCreate`. It goes the way of any card ([cards.md](cards.md#charging-a-card)), by X-Web's own number of it, so no card is
   looked for (`PortalPaymentL`). What is returned belongs to the clinic that the payment has by now; a void goes by that of the portal's charge.
-- **A purchase with CareCredit:** Process Refund opens CareCredit's page in a tab of its own. Its result is asked for when somebody says that they are done, or closes the panel; the server's job asks
+- **A purchase with CareCredit:** Process Refund, for the day's `PaymentCreate`, opens CareCredit's page in a tab of its own, and one at a time. Its result is asked for when somebody says that they are done, or closes the panel; the server's job asks
   again later (`CareCreditL.RefundTransaction`).
 
 ## Operations

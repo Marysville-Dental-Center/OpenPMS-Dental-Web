@@ -45,6 +45,16 @@ export function CareCredit({ words }: { words: Words }) {
   const acknowledge = useSave("acknowledgeCareCreditErrors");
   const reprocess = useSave("reprocessCareCreditBatches");
   const careCredit = useCareCredit();
+  /** Its page is open: a second one would give the money back twice. */
+  const [isRefunding, setRefunding] = useState(false);
+  const refund = async (one: rules.Response) => {
+    setRefunding(true);
+    const isOpen = await careCredit.refund(one, "TransactionList", () => {
+      setRefunding(false);
+      void refetch();
+    });
+    if (!isOpen) setRefunding(false);
+  };
   const query = useMemo(
     () => ({
       View: part,
@@ -268,8 +278,10 @@ export function CareCredit({ words }: { words: Words }) {
                               ? [
                                   {
                                     text: "Process Refund",
-                                    onSelect: () =>
-                                      void careCredit.refund(one, "TransactionList", () => void refetch()),
+                                    onSelect: () => void refund(one),
+                                    ...(isRefunding
+                                      ? { why: "CareCredit's page is open for a refund." }
+                                      : missing("PaymentCreate", { day: today })),
                                   },
                                 ]
                               : []),
