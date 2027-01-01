@@ -89,7 +89,8 @@ test("moved by key, undone, and saved: every field is named, in the new order, a
   expect(sent?.ifMatch).toBeTruthy();
   expect(numbers(sent?.body)).toEqual([8805, 8801, 8804, 8806, 8807, 8808, 8802, 8803, 8809]);
   expect(fieldsIn(sent?.body).every((one) => Object.keys(one).length === 1)).toBe(true);
-  expect(sent?.body?.EFormDef).toEqual({});
+  // One member at least, as the API wants it: as it is stored.
+  expect(sent?.body?.EFormDef).toEqual({ Description: "Registration and insurance" });
 });
 
 test("several by Shift and Ctrl, copied and pasted as new ones, with their texts in other languages", async () => {
@@ -315,7 +316,7 @@ test("somebody else was faster: both orders are put together, and mine is offere
   expect(order().slice(0, 4)).toEqual(["First name", "Last name", "Do you smoke?", "[How did you hear of us?]"]);
   await press("Save");
   await screen.findByText("The eForm is saved.");
-  expect(page.last(save)?.body?.EFormDef).toEqual({});
+  expect(Object.keys(page.last(save)?.body?.EFormDef ?? {})).toEqual(["Description"]);
 });
 
 test("one that somebody else has deleted isn't lost: it is saved as a new one", async () => {

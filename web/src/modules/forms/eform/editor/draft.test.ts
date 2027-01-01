@@ -56,7 +56,8 @@ test("read and sent again nothing changes: each field is there with its number a
   expect(isUnsaved(base, start)).toBe(false);
   expect(bodyOf(base, start)).toEqual({
     EFormDefNum: 5,
-    EFormDef: {},
+    // The API wants one member at least: as it is stored.
+    EFormDef: { Description: "One" },
     Fields: [1, 2, 3, 4].map((EFormFieldDefNum) => ({ EFormFieldDefNum })),
   });
 });

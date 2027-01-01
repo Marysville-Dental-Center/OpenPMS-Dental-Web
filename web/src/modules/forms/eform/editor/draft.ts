@@ -122,9 +122,11 @@ const withoutOwn = ({ EFormDefNum: _, DateTCreated: __, RevID: ___, ...def }: Pa
 /** Of what is stored only what has changed; what is new, whole. `null` as `base`: all of it is new. */
 export function bodyOf(base: Whole | null, { def, items }: Draft): Body {
   const stored = new Map((base?.fields ?? []).map((field) => [field.EFormFieldDefNum, field]));
+  const own = withoutOwn(base ? changesOf(base.def, def) : def);
   return {
     ...(base && { EFormDefNum: base.def.EFormDefNum ?? null }),
-    EFormDef: withoutOwn(base ? changesOf(base.def, def) : def),
+    // The API wants one of them at least, also when only fields have changed. This one is as it is stored.
+    EFormDef: Object.keys(own).length > 0 ? own : { Description: def.Description ?? "" },
     Fields: items.map(({ field }) => {
       const before = stored.get(field.EFormFieldDefNum);
       if (!before) return withoutNumber(field);

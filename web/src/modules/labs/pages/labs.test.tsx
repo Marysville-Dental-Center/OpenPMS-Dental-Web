@@ -150,7 +150,7 @@ test("an order that was read again while one typed isn't saved over theirs witho
   type(edit.getByLabelText("Test Performed"), "Mine");
   const order = await (await fetch("/api/v1/ehrlabs/1/Whole", {})).json();
   const theirs = {
-    order: { RelevantClinicalInfo: "Theirs" },
+    order: { UsiTextOriginal: "Theirs" },
     notes: [],
     results: new Map(),
     added: [],
