@@ -355,6 +355,7 @@ export interface Schemas {
   ErxAsked: "Asked" | "NotDue" | "NotConfigured" | "NotAllowed" | "Paused" | "Incomplete" | "Rejected" | "Unreachable" | "Failed";
   ErxEnabledStatus: "Disabled" | "Enabled" | "EnabledWithLegacy";
   ErxAsked: "Asked" | "NotDue" | "NotConfigured" | "NotAllowed" | "Paused" | "Incomplete" | "Rejected" | "Unreachable" | "Failed";
+  ErxEnabledStatus: "Disabled" | "Enabled" | "EnabledWithLegacy";
   ErxPageAddress: { Url: string };
   ErxRefreshed: { IsChanged: boolean; CountsStatus: Schemas["ErxAsked"]; Counts: { RefillRequests: number; TransactionErrors: number; PendingPrescriptions: number; AsOf: string } | null; PatientStatus: Schemas["ErxAsked"]; Prescriptions: Schemas["ErxSynced"] | null; RetryAfter?: number };
   ErxSynced: { Changed: boolean; New: Array<{ ExternalId: string; RxNum: number | null; MedicationPatNum: number; IsControlled?: boolean }>; DeletedRxNums: Array<number>; StoppedMedicationPatNums: Array<number> };
@@ -656,8 +657,6 @@ export interface Schemas {
   ProviderUpdate: { Abbr?: string; ItemOrder?: number; LName?: string; FName?: string; MI?: string; Suffix?: string; FeeSched?: number | null; Specialty?: number | null; SSN?: string; IsSecondary?: boolean; ProvColor?: number; IsHidden?: boolean; UsingTIN?: boolean; SigOnFile?: boolean; MedicaidID?: string; OutlineColor?: number; SchoolClassNum?: number | null; NationalProvID?: string; CanadianOfficeNum?: string; AnesthProvType?: number | null; TaxonomyCodeOverride?: string; IsCDAnet?: boolean; IsNotPerson?: boolean; EmailAddressNum?: number | null; IsInstructor?: boolean; EhrMuStage?: number; ProvNumBillingOverride?: number | null; CustomID?: string; IsHiddenReport?: boolean; IsErxEnabled?: Schemas["ErxEnabledStatus"]; SchedNote?: string; Birthdate?: string | null; WebSchedDescript?: string; WebSchedImageLocation?: string; HourlyProdGoalAmt?: number; DateTerm?: string | null; PreferredName?: string; ClaimFormNum?: number | null };
   ProviderUsersCreated: { Items: Array<{ ProvNum: number; UserNum: number; UserName: string }> };
   ProviderWhole: { Provider: Schemas["Provider"]; Defaults: Schemas["ProviderNumbers"]; ProviderClinics: Array<Schemas["ProviderClinicNumbers"]>; IsAllClinics: boolean; IsNoClinic: boolean; ClinicNums: Array<number>; Idents: Array<Schemas["ProviderIdentItem"]>; User: null | { UserNum: number; UserName: string } };
-  ProviderClinic: { ProviderClinicNum?: number; ProvNum?: number | null; ClinicNum?: number | null; DEANum?: string; StateLicense?: string; StateRxID?: string; StateWhereLicensed?: string };
-  ProviderClinicList: { Items: Array<Schemas["ProviderClinic"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   Recall: { RecallNum?: number; PatNum?: number | null; DateDueCalc?: string | null; DateDue?: string | null; DatePrevious?: string | null; RecallInterval?: Schemas["Interval"]; RecallStatus?: number | null; Note?: string; IsDisabled?: boolean; DateTStamp?: string | null; RecallTypeNum?: number | null; DisableUntilBalance?: number; DisableUntilDate?: string | null; DateScheduled?: string | null; Priority?: Schemas["RecallPriority"]; TimePatternOverride?: string };
   RecallPriority: "Normal" | "ASAP";
   RecallSynchProgress: { JobNum?: number | null; RunNum?: number | null; State: "None" | "Queued" | "Running" | "Succeeded" | "PartlySucceeded" | "Failed" | "Cancelled"; DateTimeStart?: string | null; DateTimeEnd?: string | null; PatientsTotal: number; PatientsDone: number; RecallsAdded: number; RecallsChanged: number; PatientsFailed: number };
@@ -1194,6 +1193,7 @@ export interface Operations {
   listProviderClinics: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; ProvNum?: number; ClinicNums?: Array<number>; ProvNums?: Array<number> }; Answer: Schemas["ProviderClinicList"] };
   listProviderOpenClaims: { Path: { ProvNum: number }; Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProviderOpenClaims"] };
   listProviderClinics: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; ProvNum?: number; ClinicNums?: Array<number>; ProvNums?: Array<number> }; Answer: Schemas["ProviderClinicList"] };
+  listProviderOpenClaims: { Path: { ProvNum: number }; Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProviderOpenClaims"] };
   listRecallTypes: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["RecallTypeList"] };
   listRecordUses: { Query: { Kind: "Medication" | "Carrier" | "Employer" | "Referral" | "FeeSched" | "RecallType" | "OrthoChartField" | "Operatory"; Num?: number; FieldName?: string; Use?: Schemas["RecordUseKind"]; Offset?: number; Limit?: number }; Answer: Schemas["RecordUses"] };
   listReportDefinitions: { Answer: Schemas["ReportDefinitionList"] };
@@ -1690,6 +1690,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listProviderClinics: ["GET", "/providerclinics"],
   listProviderOpenClaims: ["GET", "/providers/{ProvNum}/OpenClaims"],
   listProviderClinics: ["GET", "/providerclinics"],
+  listProviderOpenClaims: ["GET", "/providers/{ProvNum}/OpenClaims"],
   listRecallTypes: ["GET", "/recalltypes"],
   listRecordUses: ["GET", "/patients/RecordUses"],
   listReportDefinitions: ["GET", "/reports"],

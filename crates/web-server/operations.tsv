@@ -306,6 +306,7 @@ GET	/refattaches/ProcTrack	listProceduresReferred	read
 GET	/providerclinics	listProviderClinics	read
 GET	/providers/{ProvNum}/OpenClaims	listProviderOpenClaims	read
 GET	/providerclinics	listProviderClinics	read
+GET	/providers/{ProvNum}/OpenClaims	listProviderOpenClaims	read
 GET	/recalltypes	listRecallTypes	read
 GET	/patients/RecordUses	listRecordUses	read
 GET	/reports	listReportDefinitions	read
