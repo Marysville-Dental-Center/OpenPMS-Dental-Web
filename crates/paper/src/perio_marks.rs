@@ -87,7 +87,7 @@ mod tests {
     /// Left, top, right and bottom of each mark, with its edge.
     #[track_caller]
     fn stand(colors: [Option<Color>; 4], expected: &[[f64; 4]]) {
-        let marks = site(Area { x: 1.0, y: 1.0, width: 11.0, height: 4.5 }, &colors);
+        let marks = site(Area { x: 1.0, y: 1.0, width: 10.0, height: 4.5 }, &colors);
         assert_eq!(marks.len(), expected.len());
         for (mark, expected) in marks.iter().zip(expected) {
             let Mark::Shape { outlines, thickness, .. } = mark else { panic!("a shape") };
@@ -102,10 +102,10 @@ mod tests {
     fn marks_share_the_room_above_their_number() {
         let (one, none) = (Some(COLOR), None);
         // One alone stands in the middle, as wide as it is high.
-        stand([one, none, none, none], &[[4.25, 1.0, 8.75, 5.5]]);
-        stand([one, none, one, none], &[[2.0, 1.0, 6.5, 5.5], [6.5, 1.0, 11.0, 5.5]]);
+        stand([one, none, none, none], &[[3.75, 1.0, 8.25, 5.5]]);
+        stand([one, none, one, none], &[[1.5, 1.0, 6.0, 5.5], [6.0, 1.0, 10.5, 5.5]]);
         // The ring stays round.
-        let four = [[1.0, 1.0, 3.75, 5.5], [3.75, 1.0, 6.5, 5.5], [6.5, 1.0, 9.25, 5.5], [9.25, 1.875, 12.0, 4.625]];
+        let four = [[1.0, 1.0, 3.5, 5.5], [3.5, 1.0, 6.0, 5.5], [6.0, 1.0, 8.5, 5.5], [8.5, 2.0, 11.0, 4.5]];
         stand([one; 4], &four);
         stand([none; 4], &[]);
     }

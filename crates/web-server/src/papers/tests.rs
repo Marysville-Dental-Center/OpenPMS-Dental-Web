@@ -761,6 +761,28 @@ async fn a_birth_date_is_whole_on_paper_also_when_the_screen_hides_it() {
 }
 
 #[tokio::test]
+async fn the_day_report_names_the_clinic_of_its_work() {
+    let trial = with_chart().await;
+    let mut wanted = chart::wanted();
+    (wanted["Kind"], wanted["Day"], wanted["Filter"]) = (json!("HospitalDayReport"), json!("2026-12-11"), Value::Null);
+    wanted["Rows"] = json!([wanted["Rows"][0]]);
+    let mut stored = chart::stored().remove(0);
+    stored["ProgressNotes"][0]["ClinicNum"] = json!(3);
+    trial.says("/chartmodules/912", stored);
+    trial.says("/clinics/3", json!({ "Description": "Example Dental, north" }));
+    let text = async || {
+        let pdf = to_bytes(trial.chart(&wanted).await.into_body(), usize::MAX).await.expect("a whole file");
+        Document::load_mem(&pdf).and_then(|pdf| pdf.extract_text(&[1])).expect("its text").replace(char::is_whitespace, "")
+    };
+    let without = text().await;
+    assert!(without.contains("ExampleDental") && !without.contains("north"), "this practice has no clinics");
+    let clinics = [("PracticeTitle", "Example Dental"), ("EasyHideHospitals", "0"), ("EasyNoClinics", "0")];
+    let clinics: Vec<_> = clinics.into_iter().map(|(name, value)| json!({ "PrefName": name, "ValueString": value })).collect();
+    trial.says("/preferences", json!({ "Items": clinics, "ServerDateTime": "2027-01-31T08:00:00-08:00" }));
+    assert!(text().await.contains("ExampleDental,north"));
+}
+
+#[tokio::test]
 async fn the_day_report_is_for_practices_that_use_it() {
     let trial = with_chart().await;
     let mut wanted = chart::wanted();

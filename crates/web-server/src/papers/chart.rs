@@ -418,6 +418,8 @@ pub struct Compared {
     pub rows: Vec<ChartRow>,
     /// Entries of the chart that aren't on the paper.
     pub left_out: usize,
+    /// Of the first procedure that has one.
+    pub clinic: Option<i64>,
 }
 
 impl Wanted {
@@ -460,6 +462,9 @@ impl Wanted {
 
     /// Compares each entry with the record it names. One difference, and there is no paper.
     pub fn compare(self, stored: &Stored, has_american_numbers: bool) -> Result<Compared, Refusal> {
+        let procedures = self.rows.iter().filter(|row| row.object_type == "Procedure");
+        let clinic_of = |row: &Row| stored.rows.get(&(row.object_type.clone(), row.object_num))?["ClinicNum"].as_i64();
+        let clinic = procedures.filter_map(clinic_of).find(|clinic| *clinic > 0);
         let (audit, shows_notes) = (self.audit(), self.filter.as_ref().is_none_or(|filter| filter.shows_notes));
         let (mut changed, mut gone, mut named) = (Vec::new(), Vec::new(), HashSet::new());
         for row in &self.rows {
@@ -518,7 +523,7 @@ impl Wanted {
             cells: row.cells,
         });
         let rows: Vec<_> = rows.collect();
-        Ok(Compared { columns: columns.collect(), left_out: stored.len() - rows.len(), rows })
+        Ok(Compared { columns: columns.collect(), left_out: stored.len() - rows.len(), rows, clinic })
     }
 }
 

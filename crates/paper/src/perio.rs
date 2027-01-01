@@ -199,7 +199,7 @@ impl Drawing<'_> {
         let mut y = f64::from(CHART.1 + y);
         if is_probing {
             // The first pixel each way is the grid's line.
-            self.marks.extend(perio_marks::site(area(x + 1.0, y + 1.0, f64::from(TOOTH) / 3.0, 4.5), &cell.marks));
+            self.marks.extend(perio_marks::site(area(x + 1.0, y + 1.0, f64::from(TOOTH) / 3.0 - 1.0, 4.5), &cell.marks));
             y += 4.0;
         }
         let color = match (cell.is_old, cell.is_red) {

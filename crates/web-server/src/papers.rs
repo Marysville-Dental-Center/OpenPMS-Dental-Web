@@ -558,7 +558,6 @@ struct OfChart {
     f_name: String,
     l_name: String,
     birthdate: Option<String>,
-    clinic_num: Option<i64>,
     #[serde(default)]
     ward: String,
 }
@@ -607,7 +606,8 @@ async fn enter(app: &App, session: &Session, line: &Value) -> Result<(), Refusal
 /// The progress notes, or the day report for a hospital. The entries come from the page, as they stand on the screen, and are compared with what is stored; all
 /// around them comes from here. What is printed leaves its trace before anybody has the paper.
 async fn chart_paper(State(app): Shared, headers: HeaderMap, Json(wanted): Json<chart::Wanted>) -> Result<Response, Refusal> {
-    const PREFERENCES: &str = "/preferences?PrefNames=PracticeTitle&PrefNames=EasyHideHospitals&PrefNames=UseInternationalToothNumbers";
+    const PREFERENCES: &str =
+        "/preferences?PrefNames=PracticeTitle&PrefNames=EasyHideHospitals&PrefNames=UseInternationalToothNumbers&PrefNames=EasyNoClinics";
     let session = guard::from_page(&app, &Method::POST, &headers)?;
     pass_on::touch(&session, &headers);
     wanted.check()?;
@@ -620,7 +620,7 @@ async fn chart_paper(State(app): Shared, headers: HeaderMap, Json(wanted): Json<
         return Err(unable("nothing_to_print", "This practice doesn't use the day report for hospitals."));
     }
     let (without_picture, filter, of_day) = (wanted.without_picture, wanted.filter.clone(), wanted.day.clone());
-    let chart::Compared { columns, rows, left_out } = wanted.compare(&stored, matches!(value("UseInternationalToothNumbers"), "" | "0"))?;
+    let chart::Compared { columns, rows, left_out, clinic } = wanted.compare(&stored, matches!(value("UseInternationalToothNumbers"), "" | "0"))?;
     // Only now, as the API may write a line in the audit trail for the birth date.
     let of_patient = if is_report { whole_patient(patient) } else { format!("/patients/{patient}") };
     let person: OfChart = api_client::read_json(pass_on::read_again(&app, &session, &of_patient).await?).await?;
@@ -629,7 +629,8 @@ async fn chart_paper(State(app): Shared, headers: HeaderMap, Json(wanted): Json<
     let now = filled::moment(&clock).ok_or(Failure::Unreadable)?;
     let (today, name) = (day(clock.get(..10)), format!("{} {}", person.f_name, person.l_name));
     let (title, kind, head, about) = if is_report {
-        let practice = match person.clinic_num.filter(|clinic| *clinic > 0) {
+        // Where the work was done, which need not be the patient's own clinic.
+        let practice = match clinic.filter(|_| value("EasyNoClinics") == "0") {
             Some(clinic) => {
                 api_client::read_json::<ClinicName>(pass_on::read(&app, &session, &format!("/clinics/{clinic}"), None).await?).await?.description
             }
