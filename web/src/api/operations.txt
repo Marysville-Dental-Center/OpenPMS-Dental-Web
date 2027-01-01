@@ -121,10 +121,10 @@ deleteAppointmentType
 deleteAppointments
 deleteApptFieldDef
 deleteApptView
-deleteBlockout
 deleteAutoCode
 deleteAutoNote
 deleteAutoNoteControl
+deleteBlockout
 deleteChartView
 deleteClaimPayment
 deleteClaimWithProcedures
@@ -345,10 +345,10 @@ groupImagesIntoMount
 groupProcMultiVisits
 handleCommInboxContact
 hideUnusedFeeScheds
+importAutoNotes
 importInsPlanMember
 importPatientForm
 importXChargeTransactions
-importAutoNotes
 invalidateProcedure
 linkCommContactPatient
 listAllergyDefs
@@ -583,9 +583,9 @@ setOrthoHardwaresHidden
 setPatientStatus
 setPerioExamSkippedTeeth
 setPlannedAppointmentsDone
+setQuickPasteNotes
 setReactivationStatus
 setRecallStatuses
-setQuickPasteNotes
 setRecallTypeTriggers
 setToothMarks
 setTreatPlanPriorities
@@ -621,9 +621,9 @@ updateAllergy
 updateAppointmentRule
 updateAppointmentType
 updateApptFieldDef
-updateBlockout
 updateAutoNote
 updateAutoNoteControl
+updateBlockout
 updateClaimPayment
 updateClaimsCustomTracking
 updateCommContact

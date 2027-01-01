@@ -75,7 +75,7 @@ function To({ text, to }: Way) {
 
 /** At the foot, as soon as something was changed. */
 export function Changed({ settings }: { settings: Settings }) {
-  const { draft, faults, see, isSaving, save, discard, stay } = settings;
+  const { draft, faults, see, isSaving, save, discard } = settings;
   const [isTold, setTold] = useState(false);
   const count = Object.keys(draft).length;
   if (count === 0) return null;
@@ -92,15 +92,7 @@ export function Changed({ settings }: { settings: Settings }) {
       {isTold && places.length > 0 && (
         <span className={styles.fault}>
           {places.map(({ name, text, page }) => (
-            <span key={name}>
-              {page ? (
-                <Link to={addressOfPage(page)} onClick={stay}>
-                  {text}
-                </Link>
-              ) : (
-                text
-              )}{" "}
-            </span>
+            <span key={name}>{page ? <Link to={addressOfPage(page)}>{text}</Link> : text} </span>
           ))}
           must be fixed first.
         </span>

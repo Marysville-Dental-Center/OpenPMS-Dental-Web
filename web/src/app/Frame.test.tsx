@@ -197,14 +197,14 @@ test("a number after /patients/ opens the patient, and a word that is no page sa
 test("the search finds a page by its old name", async () => {
   await start();
   key("k", { ctrlKey: true });
-  fireEvent.change(screen.getByRole("combobox"), { target: { value: "auto codes" } });
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: "data paths" } });
   const [first] = await screen.findAllByRole("option");
-  expect(first?.textContent).toContain("Main menu > Setup > Chart > Auto Codes");
+  expect(first?.textContent).toContain("Main menu > Setup > Advanced Setup > Data Paths");
   await expectNoAxeFaults();
   key("Enter");
-  await screen.findByRole("heading", { level: 1, name: "Auto Codes" });
-  expect(location.pathname).toBe("/setup/chart/auto-codes");
-  expect(screen.getByText("Main menu > Setup > Chart > Auto Codes")).toBeTruthy();
+  await screen.findByRole("heading", { level: 1, name: "Data Paths" });
+  expect(location.pathname).toBe("/setup/advanced/data-paths");
+  expect(screen.getByText("Main menu > Setup > Advanced Setup > Data Paths")).toBeTruthy();
 });
 
 test("the old menus Setup, Lists and Tools are one page with a search, which says what is no longer needed", async () => {

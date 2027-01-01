@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The settings as they are, what one has changed of them, and saving all of it at once. What a setting can also do to what is there already
 // is asked after the save, as it is another thing than the setting.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
-import { useSidePanel } from "../../../app/panel";
+import { useUnsaved } from "../../../app/panel";
 import { type Permission, useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
@@ -32,26 +32,8 @@ const cobRules = ["Basic", "Standard", "CarveOut", "SecondaryMedicaid"] as const
 const none: Draft = {};
 const wait = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
 
-/**
- * As `useUnsaved`, but the pages of Preferences are one form: whoever goes from one to another loses nothing, and isn't asked. `stay` is called
- * just before.
- */
-function useUnsavedHere(isUnsaved: boolean): () => void {
-  const { note } = useSidePanel();
-  const form = useRef({});
-  useEffect(() => {
-    const own = form.current;
-    note(own, isUnsaved);
-    return () => note(own, false);
-  }, [isUnsaved, note]);
-  return useCallback(() => {
-    note(form.current, false);
-    setTimeout(() => note(form.current, isUnsaved), 300);
-  }, [isUnsaved, note]);
-}
-
-/** `right`: the permission that the settings of this page need. */
-export function usePreferences(right: Permission = "Setup") {
+/** `right`: the permission that the settings of this page need. `within`: the pages that are one form, so that nobody is asked between them. */
+export function usePreferences(right: Permission = "Setup", within?: string) {
   const { lists, error, refetch } = useLists(
     "Prefs",
     "ForkSettings",
@@ -74,7 +56,7 @@ export function usePreferences(right: Permission = "Setup") {
   const plans = useSave("setAllInsPlans");
   const subscribers = useSave("setAllInsSubsAssignBen");
   const notes = useSave("replaceTreatPlanNotes");
-  const stay = useUnsavedHere(Object.keys(draft).length > 0);
+  useUnsaved(Object.keys(draft).length > 0, { ...(within && { within }) });
 
   /** The newest, for a save that waits for an answer meanwhile. */
   const now = useRef(lists);
@@ -252,7 +234,6 @@ export function usePreferences(right: Permission = "Setup") {
     change,
     save,
     discard,
-    stay,
     syncPhones,
     isSyncing: phones.isSaving,
   };

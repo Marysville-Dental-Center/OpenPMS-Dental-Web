@@ -121,10 +121,10 @@ DELETE	/appointmenttypes/{AppointmentTypeNum}	deleteAppointmentType	save
 POST	/appointments/Remove	deleteAppointments	save
 DELETE	/apptfielddefs/{ApptFieldDefNum}	deleteApptFieldDef	save
 DELETE	/apptviews/{ApptViewNum}	deleteApptView	save
-POST	/schedules/{ScheduleNum}/DeleteBlockout	deleteBlockout	save
 DELETE	/autocodes/{AutoCodeNum}	deleteAutoCode	save
 DELETE	/autonotes/{AutoNoteNum}	deleteAutoNote	save
 DELETE	/autonotecontrols/{AutoNoteControlNum}	deleteAutoNoteControl	save
+POST	/schedules/{ScheduleNum}/DeleteBlockout	deleteBlockout	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
@@ -345,10 +345,10 @@ POST	/mounts/Group	groupImagesIntoMount	save
 POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
 POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
+POST	/autonotes/Import	importAutoNotes	save
 POST	/insplans/ImportMember	importInsPlanMember	save
 POST	/patients/{PatNum}/ImportForm	importPatientForm	save
 POST	/xchargetransactions/Import	importXChargeTransactions	save
-POST	/autonotes/Import	importAutoNotes	save
 POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/allergydefs	listAllergyDefs	read
@@ -583,9 +583,9 @@ POST	/orthohardwares/SetHidden	setOrthoHardwaresHidden	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/appointments/Planned/Done	setPlannedAppointmentsDone	save
+PUT	/quickpastecats	setQuickPasteNotes	save
 POST	/reactivations/SetStatus	setReactivationStatus	save
 POST	/recalls/SetStatus	setRecallStatuses	save
-PUT	/quickpastecats	setQuickPasteNotes	save
 POST	/recalltypes/{RecallTypeNum}/Triggers	setRecallTypeTriggers	save
 POST	/toothinitials/SetMarks	setToothMarks	save
 POST	/treatplans/Priorities	setTreatPlanPriorities	save
@@ -621,9 +621,9 @@ PUT	/allergies/{AllergyNum}	updateAllergy	save
 PUT	/appointmentrules/{AppointmentRuleNum}	updateAppointmentRule	save
 PUT	/appointmenttypes/{AppointmentTypeNum}	updateAppointmentType	save
 PUT	/apptfielddefs/{ApptFieldDefNum}	updateApptFieldDef	save
-POST	/schedules/{ScheduleNum}/Blockout	updateBlockout	save
 PUT	/autonotes/{AutoNoteNum}	updateAutoNote	save
 PUT	/autonotecontrols/{AutoNoteControlNum}	updateAutoNoteControl	save
+POST	/schedules/{ScheduleNum}/Blockout	updateBlockout	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 POST	/claims/CustomTracking	updateClaimsCustomTracking	save
 PUT	/comm/contacts/{ContactNum}	updateCommContact	save

@@ -13,7 +13,7 @@ import setup from "../Setup.module.css";
 import { Back, SetupFrame } from "../SetupFrame";
 
 export default function Preferences({ page: id }: PageProps) {
-  const settings = usePreferences();
+  const settings = usePreferences("Setup", "/setup/preferences");
   const { lists, error, refetch, see } = settings;
   const shown = pagesShown(see);
   const page = id === undefined ? shown[0] : shown.find((one) => one.id === id);
@@ -26,7 +26,6 @@ export default function Preferences({ page: id }: PageProps) {
           <li key={one.id}>
             <Link
               to={addressOfPage(one)}
-              onClick={settings.stay}
               className={`${setup.entry} ${one.isPart ? styles.part : ""}`}
               aria-current={one.id === page?.id ? "page" : undefined}
             >

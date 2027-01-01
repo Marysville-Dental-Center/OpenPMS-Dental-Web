@@ -790,16 +790,16 @@ export interface Schemas {
   ProviderUpdate: { Abbr?: string; ItemOrder?: number; LName?: string; FName?: string; MI?: string; Suffix?: string; FeeSched?: number | null; Specialty?: number | null; SSN?: string; IsSecondary?: boolean; ProvColor?: number; IsHidden?: boolean; UsingTIN?: boolean; SigOnFile?: boolean; MedicaidID?: string; OutlineColor?: number; SchoolClassNum?: number | null; NationalProvID?: string; CanadianOfficeNum?: string; AnesthProvType?: number | null; TaxonomyCodeOverride?: string; IsCDAnet?: boolean; IsNotPerson?: boolean; EmailAddressNum?: number | null; IsInstructor?: boolean; EhrMuStage?: number; ProvNumBillingOverride?: number | null; CustomID?: string; IsHiddenReport?: boolean; IsErxEnabled?: Schemas["ErxEnabledStatus"]; SchedNote?: string; Birthdate?: string | null; WebSchedDescript?: string; WebSchedImageLocation?: string; HourlyProdGoalAmt?: number; DateTerm?: string | null; PreferredName?: string; ClaimFormNum?: number | null };
   ProviderUsersCreated: { Items: Array<{ ProvNum: number; UserNum: number; UserName: string }> };
   ProviderWhole: { Provider: Schemas["Provider"]; Defaults: Schemas["ProviderNumbers"]; ProviderClinics: Array<Schemas["ProviderClinicNumbers"]>; IsAllClinics: boolean; IsNoClinic: boolean; ClinicNums: Array<number>; Idents: Array<Schemas["ProviderIdentItem"]>; User: null | { UserNum: number; UserName: string } };
+  QuickPasteCat: { QuickPasteCatNum?: number; Description?: string; ItemOrder?: number; DefaultForTypes?: string };
+  QuickPasteNote: { QuickPasteNoteNum?: number; QuickPasteCatNum?: number | null; ItemOrder?: number; Note?: string; Abbreviation?: string };
+  QuickPasteWholeList: { Items: Array<(Schemas["QuickPasteCat"]) & ({ Notes: Array<Schemas["QuickPasteNote"]> })> };
+  QuickPasteWholeListUpdate: { Items: Array<{ QuickPasteCatNum?: number | null; Description: string; DefaultForTypes: string; Notes: Array<{ QuickPasteNoteNum?: number | null; Note: string; Abbreviation: string }> }> };
   Reactivation: { ReactivationNum?: number; PatNum?: number | null; ReactivationStatus?: number | null; ReactivationNote?: string; DoNotContact?: boolean };
   ReactivationCreate: { PatNum: number | null; ReactivationStatus?: number | null; ReactivationNote?: string; DoNotContact?: boolean };
   ReactivationList: { Items: Array<Schemas["Reactivation"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   ReactivationListRow: { PatNum: number; LName: string; FName: string; MiddleI: string; Preferred: string; Birthdate?: string | null; AgeYears: number | null; PatStatus: Schemas["PatientStatus"]; Guarantor: number; GuarantorLName?: string; GuarantorFName?: string; GuarantorPreferred: string; GuarantorEmail?: string; DateLastSeen: string | null; PriProv?: number | null; ClinicNum?: number | null; SiteNum?: number | null; BillingType?: number | null; NumContacts: number; DateTimeLastContact: string | null; HmPhone?: string; WkPhone?: string; WirelessPhone?: string; Email?: string; PreferRecallMethod?: Schemas["ContactMethod"]; TxtMsgOk?: Schemas["YN"]; Language?: string; ReactivationNum: number | null; ReactivationStatus?: number | null; ReactivationNote?: string; DoNotContact?: boolean; ETag: string | null; PatientAddress?: Schemas["RecallListAddress"]; GuarantorAddress?: Schemas["RecallListAddress"] };
   ReactivationListRowList: { Items: Array<Schemas["ReactivationListRow"]>; Next: Schemas["NextLink"]; Count: number; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   ReactivationUpdate: { ReactivationStatus?: number | null; ReactivationNote?: string; DoNotContact?: boolean };
-  QuickPasteCat: { QuickPasteCatNum?: number; Description?: string; ItemOrder?: number; DefaultForTypes?: string };
-  QuickPasteNote: { QuickPasteNoteNum?: number; QuickPasteCatNum?: number | null; ItemOrder?: number; Note?: string; Abbreviation?: string };
-  QuickPasteWholeList: { Items: Array<(Schemas["QuickPasteCat"]) & ({ Notes: Array<Schemas["QuickPasteNote"]> })> };
-  QuickPasteWholeListUpdate: { Items: Array<{ QuickPasteCatNum?: number | null; Description: string; DefaultForTypes: string; Notes: Array<{ QuickPasteNoteNum?: number | null; Note: string; Abbreviation: string }> }> };
   Recall: { RecallNum?: number; PatNum?: number | null; DateDueCalc?: string | null; DateDue?: string | null; DatePrevious?: string | null; RecallInterval?: Schemas["Interval"]; RecallStatus?: number | null; Note?: string; IsDisabled?: boolean; DateTStamp?: string | null; RecallTypeNum?: number | null; DisableUntilBalance?: number; DisableUntilDate?: string | null; DateScheduled?: string | null; Priority?: Schemas["RecallPriority"]; TimePatternOverride?: string };
   RecallListAddress: { Address: string; Address2: string; City: string; State: string; Zip: string; ClinicNum: number | null; Language: string };
   RecallListRow: { RecallNum: number; PatNum: number; Guarantor?: number; LName?: string; FName?: string; Preferred?: string; MiddleI?: string; Language?: string; Birthdate?: string | null; AgeYears?: number | null; BillingType?: number | null; GuarantorLName?: string; GuarantorFName?: string; GuarantorEmail?: string; FamilyDateDue?: string | null; CarrierNames?: Array<string>; RecallTypeNum: number; RecallInterval?: Schemas["Interval"]; DateDue: string | null; DatePrevious?: string | null; RecallStatus?: number | null; Note?: string; Priority?: Schemas["RecallPriority"]; NumReminders?: number; DateLastReminder?: string | null; HmPhone?: string; WkPhone?: string; WirelessPhone?: string; Email?: string; PreferRecallMethod?: Schemas["ContactMethod"]; TxtMsgOk?: Schemas["YN"]; ClinicNum?: number | null; DateScheduled?: string | null; ETag: string; PatientAddress?: Schemas["RecallListAddress"]; GuarantorAddress?: Schemas["RecallListAddress"] };
@@ -1253,10 +1253,10 @@ export interface Operations {
   deleteAppointments: { Body: { AptNums: Array<number>; Source: "Schedule" | "Edit" | "UnscheduledList" | "Chart" | "Pinboard" | "PinboardClear" | "PatientDeceased"; SaveNotesInCommlog?: boolean; Broken?: Schemas["AppointmentBroken"] }; Answer: { AptNums: Array<number>; ProcNumsCompleted: Array<number> } };
   deleteApptFieldDef: { Path: { ApptFieldDefNum: number }; Answer: undefined };
   deleteApptView: { Path: { ApptViewNum: number }; Answer: undefined };
-  deleteBlockout: { Path: { ScheduleNum: number }; Body: { Source?: "Delete" | "Cut" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteAutoCode: { Path: { AutoCodeNum: number }; Answer: undefined };
   deleteAutoNote: { Path: { AutoNoteNum: number }; Answer: undefined };
   deleteAutoNoteControl: { Path: { AutoNoteControlNum: number }; Answer: undefined };
+  deleteBlockout: { Path: { ScheduleNum: number }; Body: { Source?: "Delete" | "Cut" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteChartView: { Path: { ChartViewNum: number }; Answer: undefined };
   deleteClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { DeleteEobs?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteClaimWithProcedures: { Path: { ClaimNum: number }; Query?: { Context?: "EditClaim" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1477,10 +1477,10 @@ export interface Operations {
   groupProcMultiVisits: { Body: Schemas["ProcMultiVisitProcs"]; Answer: Schemas["ProcMultiVisitGroup"] };
   handleCommInboxContact: { Path: { ContactNum: number }; Body: { InboxItemNums: Array<number>; Note: string; SeenAt: string; ReadAt?: string }; Answer: Schemas["CommInboxItemList"] };
   hideUnusedFeeScheds: { Answer: Schemas["FeeSchedCount"] };
+  importAutoNotes: { Body: { AutoNotes: Array<{ AutoNoteName: string; MainText: string }>; AutoNoteControls: Array<{ Descript: string; ControlType: string; ControlLabel?: string; ControlOptions?: string }> }; Answer: { AutoNotes: number; AutoNoteControls: number } };
   importInsPlanMember: { Body: { PatNum: number; CarrierName: string; TIN?: string; SubscriberID: string; GroupNum?: string; Relationship: Schemas["Relat"]; ReleaseInfo?: boolean; MedicarePart?: "A" | "B" | null; EmployerNum?: number | null; Coverages: Array<{ DateEffective?: string | null; DateTerm?: string | null; IsDropped?: boolean }>; DropOthers?: boolean }; Answer: Schemas["InsPlanMemberImport"] };
   importPatientForm: { Path: { PatNum: number }; Body: Schemas["PatientFormImport"]; Answer: Schemas["PatientFormImported"] };
   importXChargeTransactions: { Body: { Rows: Array<Schemas["XChargeReportRow"]> }; Answer: Schemas["XChargeRowsImported"] };
-  importAutoNotes: { Body: { AutoNotes: Array<{ AutoNoteName: string; MainText: string }>; AutoNoteControls: Array<{ Descript: string; ControlType: string; ControlLabel?: string; ControlOptions?: string }> }; Answer: { AutoNotes: number; AutoNoteControls: number } };
   invalidateProcedure: { Path: { ProcNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   linkCommContactPatient: { Path: { ContactNum: number }; Body: { PatNum: number; SetGuarantor?: boolean }; Answer: Schemas["CommContact"] };
   listAllergyDefs: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; Description?: string; IsHidden?: boolean; MedicationNum?: number }; Answer: Schemas["AllergyDefList"] };
@@ -1715,9 +1715,9 @@ export interface Operations {
   setPatientStatus: { Path: { PatNum: number }; Body: { PatStatus: Schemas["PatientStatus"]; Reason: "OtherAppointments" | "NewAppointment" | "AppointmentMoved" | "Automation" | "AppointmentForDeleted"; DeleteFutureAppointments?: boolean }; Answer: Schemas["Patient"] };
   setPerioExamSkippedTeeth: { Path: { PerioExamNum: number }; Body: { ToothNums: Array<number> }; Answer: Schemas["PerioExamWhole"] };
   setPlannedAppointmentsDone: { Body: { PatNum: number; IsDone: boolean }; Answer: { AptNums: Array<number> } };
+  setQuickPasteNotes: { Query?: { Confirm?: Array<"abbreviation_in_use"> }; Body: Schemas["QuickPasteWholeListUpdate"]; Answer: Schemas["QuickPasteWholeList"] };
   setReactivationStatus: { Body: { PatNums: Array<number>; ReactivationStatus: number | null }; Answer: Schemas["ReactivationList"] };
   setRecallStatuses: { Body: { RecallNums: Array<number>; RecallStatus: number | null }; Answer: Schemas["RecallStatusResult"] };
-  setQuickPasteNotes: { Query?: { Confirm?: Array<"abbreviation_in_use"> }; Body: Schemas["QuickPasteWholeListUpdate"]; Answer: Schemas["QuickPasteWholeList"] };
   setRecallTypeTriggers: { Path: { RecallTypeNum: number }; Body: { CodeNums: Array<number> }; Answer: Schemas["RecallTriggerList"] };
   setToothMarks: { Body: { PatNum: number; IsDictated?: boolean; ClearTypes?: Array<Schemas["ToothMarkType"]>; Changes?: Array<{ ToothNum: string; InitialType: Schemas["ToothMarkType"]; Do: "Set" | "Add" | "Clear"; Movement?: number }> }; Answer: Schemas["ToothMarks"] };
   setTreatPlanPriorities: { Body: { PatNum: number; Priority?: number | null; Plans: Array<{ TreatPlanNum: number; ProcNums: Array<number> }> }; Answer: Schemas["TreatPlansInStep"] };
@@ -1753,9 +1753,9 @@ export interface Operations {
   updateAppointmentRule: { Path: { AppointmentRuleNum: number }; Body: Schemas["AppointmentRuleUpdate"]; Answer: Schemas["AppointmentRule"] };
   updateAppointmentType: { Path: { AppointmentTypeNum: number }; Body: Schemas["AppointmentTypeUpdate"]; Answer: Schemas["AppointmentType"] };
   updateApptFieldDef: { Path: { ApptFieldDefNum: number }; Body: Schemas["ApptFieldDefUpdate"]; Answer: Schemas["ApptFieldDef"] };
-  updateBlockout: { Path: { ScheduleNum: number }; Body: { StartTime?: string; StopTime?: string; BlockoutType?: number; OperatoryNums?: Array<number>; Note?: string; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleBlock"] };
   updateAutoNote: { Path: { AutoNoteNum: number }; Body: Schemas["AutoNoteUpdate"]; Answer: Schemas["AutoNote"] };
   updateAutoNoteControl: { Path: { AutoNoteControlNum: number }; Body: Schemas["AutoNoteControlUpdate"]; Answer: Schemas["AutoNoteControl"] };
+  updateBlockout: { Path: { ScheduleNum: number }; Body: { StartTime?: string; StopTime?: string; BlockoutType?: number; OperatoryNums?: Array<number>; Note?: string; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleBlock"] };
   updateClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { Context?: "DepositEdit" }; Body: Schemas["ClaimPaymentToUpdate"]; Answer: Schemas["ClaimPayment"] };
   updateClaimsCustomTracking: { Body: { ClaimNums: Array<number>; TrackingDefNum?: number; TrackingErrorDefNum?: number; Note?: string }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   updateCommContact: { Path: { ContactNum: number }; Body: Schemas["CommContactUpdate"]; Answer: Schemas["CommContact"] };
@@ -1943,10 +1943,10 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteAppointments: ["POST", "/appointments/Remove"],
   deleteApptFieldDef: ["DELETE", "/apptfielddefs/{ApptFieldDefNum}"],
   deleteApptView: ["DELETE", "/apptviews/{ApptViewNum}"],
-  deleteBlockout: ["POST", "/schedules/{ScheduleNum}/DeleteBlockout"],
   deleteAutoCode: ["DELETE", "/autocodes/{AutoCodeNum}"],
   deleteAutoNote: ["DELETE", "/autonotes/{AutoNoteNum}"],
   deleteAutoNoteControl: ["DELETE", "/autonotecontrols/{AutoNoteControlNum}"],
+  deleteBlockout: ["POST", "/schedules/{ScheduleNum}/DeleteBlockout"],
   deleteChartView: ["DELETE", "/chartviews/{ChartViewNum}"],
   deleteClaimPayment: ["DELETE", "/claimpayments/{ClaimPaymentNum}"],
   deleteClaimWithProcedures: ["POST", "/claims/{ClaimNum}/Delete"],
@@ -2167,10 +2167,10 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   groupProcMultiVisits: ["POST", "/procmultivisits/Group"],
   handleCommInboxContact: ["POST", "/comm/inbox/{ContactNum}/Handle"],
   hideUnusedFeeScheds: ["POST", "/feescheds/HideUnused"],
+  importAutoNotes: ["POST", "/autonotes/Import"],
   importInsPlanMember: ["POST", "/insplans/ImportMember"],
   importPatientForm: ["POST", "/patients/{PatNum}/ImportForm"],
   importXChargeTransactions: ["POST", "/xchargetransactions/Import"],
-  importAutoNotes: ["POST", "/autonotes/Import"],
   invalidateProcedure: ["POST", "/procedurelogs/{ProcNum}/Invalidate"],
   linkCommContactPatient: ["POST", "/comm/contacts/{ContactNum}/LinkPatient"],
   listAllergyDefs: ["GET", "/allergydefs"],
@@ -2405,9 +2405,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setPatientStatus: ["POST", "/patients/{PatNum}/SetStatus"],
   setPerioExamSkippedTeeth: ["PUT", "/perioexams/{PerioExamNum}/SkippedTeeth"],
   setPlannedAppointmentsDone: ["POST", "/appointments/Planned/Done"],
+  setQuickPasteNotes: ["PUT", "/quickpastecats"],
   setReactivationStatus: ["POST", "/reactivations/SetStatus"],
   setRecallStatuses: ["POST", "/recalls/SetStatus"],
-  setQuickPasteNotes: ["PUT", "/quickpastecats"],
   setRecallTypeTriggers: ["POST", "/recalltypes/{RecallTypeNum}/Triggers"],
   setToothMarks: ["POST", "/toothinitials/SetMarks"],
   setTreatPlanPriorities: ["POST", "/treatplans/Priorities"],
@@ -2443,9 +2443,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateAppointmentRule: ["PUT", "/appointmentrules/{AppointmentRuleNum}"],
   updateAppointmentType: ["PUT", "/appointmenttypes/{AppointmentTypeNum}"],
   updateApptFieldDef: ["PUT", "/apptfielddefs/{ApptFieldDefNum}"],
-  updateBlockout: ["POST", "/schedules/{ScheduleNum}/Blockout"],
   updateAutoNote: ["PUT", "/autonotes/{AutoNoteNum}"],
   updateAutoNoteControl: ["PUT", "/autonotecontrols/{AutoNoteControlNum}"],
+  updateBlockout: ["POST", "/schedules/{ScheduleNum}/Blockout"],
   updateClaimPayment: ["PUT", "/claimpayments/{ClaimPaymentNum}"],
   updateClaimsCustomTracking: ["POST", "/claims/CustomTracking"],
   updateCommContact: ["PUT", "/comm/contacts/{ContactNum}"],
