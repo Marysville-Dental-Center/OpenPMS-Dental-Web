@@ -20,3 +20,36 @@ test("a save without the version that the server wants is refused, whatever serv
   await send("/api/v1/claims/Send", "POST");
   expect(heard).toHaveLength(3);
 });
+
+test("a time without its offset is refused, wherever the specification has one, and what only looks like one isn't", async () => {
+  const heard: string[] = [];
+  vi.stubGlobal("fetch", async (address: string) => {
+    heard.push(address);
+    return Response.json({});
+  });
+  const send = (address: string, body: object, method = "POST") =>
+    fetch(address, { method, body: JSON.stringify(body), headers: { "If-Match": '"1"' } });
+  const visit = (DateTimeService: unknown) =>
+    send("/api/v1/orthocharts/Save", { PatNum: 1, Rows: [{ Cells: [] }, { DateTimeService, Cells: [] }] });
+  const refused = await visit("2026-12-31T00:00:00");
+  expect(refused.status).toBe(400);
+  expect(await refused.json()).toMatchObject({
+    code: "validation_failed",
+    errors: [{ field: "Rows[1].DateTimeService", code: "invalid" }],
+  });
+  expect((await send("/api/v1/patients/9/Save", { Patient: { DateTimeDeceased: "2026-12-31T14:05:00" } })).status).toBe(
+    400,
+  );
+  expect(heard).toEqual([]);
+  for (const time of [
+    "2026-12-31T00:00:00-08:00",
+    "2026-12-31T08:00:00Z",
+    "2026-12-31T08:00:00.123+00:00",
+    null,
+    undefined,
+  ])
+    expect((await visit(time)).status).toBe(200);
+  // A day alone is no time, and words are words.
+  await send("/api/v1/patients/9/Save", { Patient: { Birthdate: "1990-12-31", AddrNote: "2026-12-31T14:05:00" } });
+  expect(heard).toHaveLength(6);
+});

@@ -6,6 +6,7 @@
   web/src/api/changed-by.ts        which events make which of them old
   web/src/api/screens.ts           which screens the answer of a save can bring along
   web/src/api/wants-version.ts     which of them are taken only with the version of the record; for tests and tools
+  web/src/api/times.ts             where a request names a time, which the API takes only with its offset; for tests
   web/src/api/lists.ts             the rows of the lists of getReferenceData, and which events make each list old
   crates/web-server/operations.tsv for the web server: method, path, operationId, whether it reads, saves or carries a file, where it names the computer,
                                    and how many seconds its answer may take
@@ -190,6 +191,32 @@ def wants_version(types, operation, parameters):
     return any(p["in"] == "header" and p["name"].lower() == "if-match" and p.get("required") for p in map(types.open, parameters))
 
 
+def times(types, schema, place="", seen=()):
+    """Where a body has a time (`date-time`), at whatever depth: "Rows[].DateTimeService". `*`: under any name. A date alone is none."""
+    if "$ref" in schema:
+        if schema["$ref"] not in seen:
+            yield from times(types, types.at(schema["$ref"]), place, (*seen, schema["$ref"]))
+        return
+    if schema.get("format") == "date-time":
+        yield place
+    for word in ("allOf", "oneOf", "anyOf"):
+        for part in schema.get(word, []):
+            yield from times(types, part, place, seen)
+    for name, member in schema.get("properties", {}).items():
+        yield from times(types, member, f"{place}.{name}" if place else name, seen)
+    if isinstance(more := schema.get("additionalProperties"), dict):
+        yield from times(types, more, f"{place}.*" if place else "*", seen)
+    if "items" in schema:
+        yield from times(types, schema["items"], f"{place}[]", seen)
+
+
+def times_of(types, operation, parameters):
+    """Those of its body, and after a "?" those of its query."""
+    content = types.open(operation.get("requestBody", {})).get("content", {}).get("application/json", {})
+    asked = (f"?{p['name']}" for p in map(types.open, parameters) if p["in"] == "query" and types.open(p.get("schema", {})).get("format") == "date-time")
+    return sorted({*times(types, content.get("schema", {})), *asked})
+
+
 def names_a_computer(types, schema, seen=()):
     """Whether a body has a member for a computer's name, at whatever depth."""
     if "$ref" in schema:
@@ -262,6 +289,10 @@ def main():
     text = head + "/** What the API takes only with the version of the record (`If-Match`). Only for tests and tools/check_versions.py: nothing of it goes into the page. */\n"
     text += 'import type { Operations } from "./types";\n\nexport const WANTS_VERSION: readonly (keyof Operations)[] = [\n'
     (API / "wants-version.ts").write_text(text + "".join(f"  {json.dumps(name)},\n" for name in wanted) + "];\n", encoding="utf-8")
+    text = head + "/** Where a request names a time, by operation: in its body, or after `?` in its query. The API takes none without an offset. Only for tests. */\n"
+    text += 'import type { Operations } from "./types";\n\nexport const TIMES: { readonly [Name in keyof Operations]?: readonly string[] } = {\n'
+    text += "".join(f"  {name}: {json.dumps(places)},\n" for name in lines if (places := times_of(types, *found[name][2:])))
+    (API / "times.ts").write_text(text + "};\n", encoding="utf-8")
     (API / "lists.ts").write_text(head + lists(spec, find(spec, {"getReferenceData"})["getReferenceData"][2]), encoding="utf-8")
     rows = ([method, path, name, kind(method, found[name][2]), AT_THIS_COMPUTER.get(name, ""), str(LONG.get(name, ""))] for name, method, path, _ in operations)
     (ROOT / "crates/web-server/operations.tsv").write_text("".join("\t".join(row).rstrip("\t") + "\n" for row in rows), encoding="utf-8")
