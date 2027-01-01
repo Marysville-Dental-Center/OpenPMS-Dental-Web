@@ -10,7 +10,7 @@
 | Amounts | End at their place, as do the letters of the diagnosis codes. Lab amounts: of ten procedures | `FillDisplayStrings` |
 | What stands at a field | An X, an amount, today in the field's format; else the field's name | `FillDisplayStrings` |
 | Move | With the mouse, or the arrow keys by 1, with Shift by 10; all that are marked, and none off the form. Or by numbers: one number for all that are marked | `FormClaimFormEdit_KeyDown`, `panel2_MouseMove` |
-| Several | With Ctrl, in the list or on the form. What they don't have alike is blank | `listItems_SelectedIndexChanged` |
+| Several | With Ctrl, in the list or on the form. What they don't have alike is blank | `FormClaimFormEdit:574` |
 | A new item | Comes at 540 from the top, and is marked | `butAdd_Click` |
 | Field Name, Format String | The same fields, by name, with those of the 15 procedures at the end. Dates show nothing without a format | `FormClaimFormItemEdit.FillFieldNames` |
 | A picture | Instead of a field, by the name of its file among the practice's claim form files. Of a form that is bought printed none is drawn | `ClaimFormItems.IsUnshippedBackground` |
