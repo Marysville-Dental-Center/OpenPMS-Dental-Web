@@ -334,6 +334,7 @@ POST	/etranss/{EtransNum}/DetachClaim	detachEraClaim	save
 POST	/documents/Files/Discard	discardDocumentFile	save
 POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
 POST	/frontdesk/pins/{PinNum}/Disable	disableFrontdeskPin	save
+POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
 POST	/procedurelogs/Discount	discountProcedures	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
 POST	/programs/Ensure	ensureProgramLinks	save
@@ -772,6 +773,7 @@ GET	/supplyprocpendings/Shown	listSupplyProcPendingsShown	read
 GET	/taskattachments	listTaskAttachments	read
 GET	/supplies	listSupplies	read
 GET	/supplyproccodes	listSupplyProcCodes	read
+GET	/supplyprocpendings/Shown	listSupplyProcPendingsShown	read
 GET	/tasklists/Counts	listTaskListCounts	read
 GET	/tasksubscriptions	listTaskSubscriptions	read
 GET	/tasks	listTasks	read
@@ -887,6 +889,7 @@ POST	/recalltypes/RepairMissing	repairRecallsWithMissingType	save
 POST	/supplies/RepairStock	repairSupplyStock	save
 POST	/sigbutdefs/Reorder	reorderSigButDefs	save
 POST	/sigelementdefs/Reorder	reorderSigElementDefs	save
+POST	/supplies/RepairStock	repairSupplyStock	save
 PUT	/appointmenttypes	replaceAppointmentTypes	save
 PUT	/codegroups	replaceCodeGroups	save
 PUT	/diseasedefs	replaceDiseaseDefs	save
@@ -1042,6 +1045,7 @@ POST	/supplies/{SupplyNum}/SetOnHand	setSupplyOnHand	save
 POST	/programlinks/{ProgramNum}/SetCredentials	setSystemProgramLinkCredentials	save
 PUT	/speech/devices	setSpeechDevices	save
 PUT	/speech/reviewassistants	setSpeechReviewAssistants	save
+POST	/supplies/{SupplyNum}/SetOnHand	setSupplyOnHand	save
 POST	/toothinitials/SetMarks	setToothMarks	save
 POST	/treatplans/Priorities	setTreatPlanPriorities	save
 POST	/userodapptviews/Set	setUserApptView	save

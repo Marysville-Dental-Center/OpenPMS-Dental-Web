@@ -1437,6 +1437,9 @@ export interface Schemas {
   SupplyOrderUpdate: { DatePlaced?: string | null; Note?: string; UserNum?: number | null; ShippingCharge?: number; DateReceived?: string | null };
   SupplyOrderWhole: { Supplier: Schemas["Supplier"] | null; Order: (Schemas["SupplyOrder"]) & ({ ETag: string }); Items: Array<{ Item: (Schemas["SupplyOrderItem"]) & ({ ETag: string }); Supply: Schemas["Supply"] | null; IsShownOnOrder: boolean; IsLotTracked: boolean; QuantityReceived: number }> };
   SupplyOrdersCreated: { Items: Array<Schemas["SupplyOrder"]> };
+  SupplyProcCode: { SupplyProcCodeNum?: number; CodeNum?: number | null; SupplyNum?: number | null; Quantity?: number; ItemOrder?: number };
+  SupplyProcCodeList: { Items: Array<Schemas["SupplyProcCode"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  SupplyProcCodesSaved: { Items: Array<Schemas["SupplyProcCode"]> };
   SupplyProcPending: { SupplyProcPendingNum?: number; ProcNum?: number | null; PatNum?: number | null; UserNum?: number | null; DateTimeEntry?: string | null };
   SupplyProcPendingShown: (Schemas["SupplyProcPending"]) & ({ CodeNum: number; ProcDate: string | null; ToothNum: string; Surf: string; ProcCode: string; Descript: string; LName: string; FName: string });
   SupplyProcPendingsShown: { Items: Array<Schemas["SupplyProcPendingShown"]>; Count: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"] };
@@ -1448,11 +1451,6 @@ export interface Schemas {
   SupplyStock: { Supply: Schemas["SupplyShown"]; QtyWithoutLot: number; Lots: Array<Schemas["SupplyLotShown"]>; Items: Array<Schemas["SupplyLedgerShown"]>; Count: number; Offset: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"] };
   SupplyStockRepaired: { ProcNums: Array<number>; CountAwaiting: number; CountSupplies: number; CountLots: number };
   SupplyUpdate: { SupplierNum?: number | null; CatalogNumber?: string; Descript?: string; Category?: number | null; ItemOrder?: number; LevelDesired?: number; IsHidden?: boolean; Price?: number; BarCodeOrID?: string; DispDefaultQuant?: number; DispUnitsCount?: number; DispUnitDesc?: string; OrderQty?: number };
-  Supply: { SupplyNum?: number; SupplierNum?: number | null; CatalogNumber?: string; Descript?: string; Category?: number | null; ItemOrder?: number; LevelDesired?: number; IsHidden?: boolean; Price?: number; BarCodeOrID?: string; DispDefaultQuant?: number; DispUnitsCount?: number; DispUnitDesc?: string; LevelOnHand?: number; OrderQty?: number };
-  SupplyList: { Items: Array<Schemas["Supply"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
-  SupplyProcCode: { SupplyProcCodeNum?: number; CodeNum?: number | null; SupplyNum?: number | null; Quantity?: number; ItemOrder?: number };
-  SupplyProcCodeList: { Items: Array<Schemas["SupplyProcCode"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
-  SupplyProcCodesSaved: { Items: Array<Schemas["SupplyProcCode"]> };
   SupplyUsageReport: { Items: Array<Schemas["SupplyUsageReportRow"]>; Count: number; Next: Schemas["NextLink"]; CostTotal: number };
   SupplyUsageReportRow: { SupplyNum: number; Descript: string; CatalogNumber: string; QtyUsed: number; Cost: number; CodeNum: number | null; ProcCode: string | null; CodeDescript: string | null; CountProcs: number | null };
   SystemBackupStatus: { State: "NotSetUp" | "Unknown" | "Failed" | "Late" | "Good"; CanStart: boolean; RecentEnoughHours: number; IsRecentEnough: boolean; Label: string | null; ExpectedEveryHours: number | null; Covers: Array<"PracticeRecords" | "ServerRecords" | "Files">; LastGoodAt: string | null; LastRunAt: string | null; LastRunResult: "Good" | "Failed" | null; LastFailure: "NoSpace" | "NotReachable" | "CheckFailed" | "Other" | null; LastElsewhereAt: string | null; LastTrialAt: string | null; LastTrialResult: "Good" | "Failed" | null; NotedAt: string | null; ServerDateTime: Schemas["ServerDateTime"] };
@@ -2055,6 +2053,7 @@ export interface Operations {
   discardDocumentFile: { Body: { FileKey: string }; Answer: undefined };
   discardSupplyCount: { Path: { SupplyCountNum: number }; Body: { Reason?: string }; Answer: Schemas["SupplyCount"] };
   disableFrontdeskPin: { Path: { PinNum: number }; Answer: Schemas["FrontdeskPin"] };
+  discardSupplyCount: { Path: { SupplyCountNum: number }; Body: { Reason?: string }; Answer: Schemas["SupplyCount"] };
   discountProcedures: { Body: { ProcNums: Array<number>; Percent: number; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
   dropImageIntoMount: { Path: { MountNum: number }; Body: { Document: Schemas["ImageSeen"]; MountItemNum?: number | null; InSlot?: Schemas["ImageSeen"] | null }; Answer: Schemas["MountImagesPlaced"] };
   ensureProgramLinks: { Body: { ProgNames?: Array<string> }; Answer: Schemas["ProgramLinksEnsured"] };
@@ -2493,6 +2492,7 @@ export interface Operations {
   listTaskAttachments: { Query?: { Offset?: number; Limit?: number; TaskNum?: number; DocNum?: number; TaskNums?: Array<number> }; Answer: Schemas["TaskAttachmentList"] };
   listSupplies: { Query?: { Offset?: number; Limit?: number; SupplierNum?: number; Category?: number; IsHidden?: boolean; BarCodeOrID?: string; Search?: string; Scan?: string; SupplyNums?: Array<number> }; Answer: Schemas["SupplyList"] };
   listSupplyProcCodes: { Query?: { Offset?: number; Limit?: number; CodeNum?: number; SupplyNum?: number; CodeNums?: Array<number> }; Answer: Schemas["SupplyProcCodeList"] };
+  listSupplyProcPendingsShown: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["SupplyProcPendingsShown"] };
   listTaskListCounts: { Query?: { Parent?: number; Trunk?: "Main" | "Subscribed" | "Repeating" | "Day" | "Week" | "Month"; Date?: string; TaskType?: "Normal" | "Reminder" | "All"; UserNum?: number; TopTaskListNum?: number; ClinicNum?: number; IncludeArchived?: boolean }; Answer: Schemas["TaskListCountList"] };
   listTaskSubscriptions: { Query?: { Offset?: number; Limit?: number; UserNum?: number; TaskListNum?: number; TaskNum?: number }; Answer: Schemas["TaskSubscriptionList"] };
   listTasks: { Query?: { Offset?: number; Limit?: number; TaskListNum?: number; TaskStatus?: Schemas["TaskStatusEnum"]; ObjectType?: Schemas["TaskObjectType"]; KeyNum?: number; UserNum?: number; IsRepeating?: boolean; DateType?: Schemas["TaskDateType"]; PriorityDefNum?: number; Category?: number; ReminderGroupId?: string; IncludeSubLists?: boolean; ExcludeDone?: boolean; DateStart?: string; DateEnd?: string; KeyNums?: Array<number>; DateTaskStart?: string; DateTaskEnd?: string; DateTimeFinishedStart?: string; DescriptContains?: string; HasNotes?: boolean; TaskNums?: Array<number> }; Answer: Schemas["TaskPage"] };
@@ -2608,6 +2608,7 @@ export interface Operations {
   repairSupplyStock: { Answer: Schemas["SupplyStockRepaired"] };
   reorderSigButDefs: { Body: { Items: Array<{ SigButDefNum: number; ButtonIndex: number }> }; Answer: undefined };
   reorderSigElementDefs: { Body: { Items: Array<{ SigElementDefNum: number; ItemOrder: number }> }; Answer: undefined };
+  repairSupplyStock: { Answer: Schemas["SupplyStockRepaired"] };
   replaceAppointmentTypes: { Body: Schemas["AppointmentTypeWholeListUpdate"]; Answer: Schemas["AppointmentTypeWholeList"] };
   replaceCodeGroups: { Body: Schemas["CodeGroupWholeListUpdate"]; Answer: Schemas["CodeGroupWholeList"] };
   replaceDiseaseDefs: { Body: Schemas["DiseaseDefWholeListUpdate"]; Answer: Schemas["DiseaseDefWholeList"] };
@@ -2763,6 +2764,7 @@ export interface Operations {
   setSystemProgramLinkCredentials: { Path: { ProgramNum: number }; Body: Schemas["SystemProgramLinkCredentialsSet"]; Answer: Schemas["SystemProgramLink"] };
   setSpeechDevices: { Body: Schemas["SpeechDevicesUpdate"]; Answer: Schemas["SpeechDeviceList"] };
   setSpeechReviewAssistants: { Body: Schemas["SpeechReviewAssistantsUpdate"]; Answer: Schemas["SpeechReviewAssistantList"] };
+  setSupplyOnHand: { Path: { SupplyNum: number }; Body: { LevelOnHand: number }; Answer: Schemas["Supply"] };
   setToothMarks: { Body: { PatNum: number; IsDictated?: boolean; ClearTypes?: Array<Schemas["ToothMarkType"]>; Changes?: Array<{ ToothNum: string; InitialType: Schemas["ToothMarkType"]; Do: "Set" | "Add" | "Clear"; Movement?: number }> }; Answer: Schemas["ToothMarks"] };
   setTreatPlanPriorities: { Body: { PatNum: number; Priority?: number | null; Plans: Array<{ TreatPlanNum: number; ProcNums: Array<number> }> }; Answer: Schemas["TreatPlansInStep"] };
   setUserApptView: { Body: { ApptViewNum: number | null; ClinicNum?: number | null }; Answer: Schemas["UserodApptView"] };
@@ -3270,6 +3272,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   discardDocumentFile: ["POST", "/documents/Files/Discard"],
   discardSupplyCount: ["POST", "/supplycounts/{SupplyCountNum}/Discard"],
   disableFrontdeskPin: ["POST", "/frontdesk/pins/{PinNum}/Disable"],
+  discardSupplyCount: ["POST", "/supplycounts/{SupplyCountNum}/Discard"],
   discountProcedures: ["POST", "/procedurelogs/Discount"],
   dropImageIntoMount: ["POST", "/mounts/{MountNum}/Drop"],
   ensureProgramLinks: ["POST", "/programs/Ensure"],
@@ -3708,6 +3711,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listTaskAttachments: ["GET", "/taskattachments"],
   listSupplies: ["GET", "/supplies"],
   listSupplyProcCodes: ["GET", "/supplyproccodes"],
+  listSupplyProcPendingsShown: ["GET", "/supplyprocpendings/Shown"],
   listTaskListCounts: ["GET", "/tasklists/Counts"],
   listTaskSubscriptions: ["GET", "/tasksubscriptions"],
   listTasks: ["GET", "/tasks"],
@@ -3823,6 +3827,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   repairSupplyStock: ["POST", "/supplies/RepairStock"],
   reorderSigButDefs: ["POST", "/sigbutdefs/Reorder"],
   reorderSigElementDefs: ["POST", "/sigelementdefs/Reorder"],
+  repairSupplyStock: ["POST", "/supplies/RepairStock"],
   replaceAppointmentTypes: ["PUT", "/appointmenttypes"],
   replaceCodeGroups: ["PUT", "/codegroups"],
   replaceDiseaseDefs: ["PUT", "/diseasedefs"],
@@ -3978,6 +3983,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setSystemProgramLinkCredentials: ["POST", "/programlinks/{ProgramNum}/SetCredentials"],
   setSpeechDevices: ["PUT", "/speech/devices"],
   setSpeechReviewAssistants: ["PUT", "/speech/reviewassistants"],
+  setSupplyOnHand: ["POST", "/supplies/{SupplyNum}/SetOnHand"],
   setToothMarks: ["POST", "/toothinitials/SetMarks"],
   setTreatPlanPriorities: ["POST", "/treatplans/Priorities"],
   setUserApptView: ["POST", "/userodapptviews/Set"],

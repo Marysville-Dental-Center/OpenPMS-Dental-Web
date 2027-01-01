@@ -334,6 +334,7 @@ detachEraClaim
 discardDocumentFile
 discardSupplyCount
 disableFrontdeskPin
+discardSupplyCount
 discountProcedures
 dropImageIntoMount
 ensureProgramLinks
@@ -772,6 +773,7 @@ listSupplyProcPendingsShown
 listTaskAttachments
 listSupplies
 listSupplyProcCodes
+listSupplyProcPendingsShown
 listTaskListCounts
 listTaskSubscriptions
 listTasks
@@ -887,6 +889,7 @@ repairRecallsWithMissingType
 repairSupplyStock
 reorderSigButDefs
 reorderSigElementDefs
+repairSupplyStock
 replaceAppointmentTypes
 replaceCodeGroups
 replaceDiseaseDefs
@@ -1042,6 +1045,7 @@ setSupplyOnHand
 setSystemProgramLinkCredentials
 setSpeechDevices
 setSpeechReviewAssistants
+setSupplyOnHand
 setToothMarks
 setTreatPlanPriorities
 setUserApptView

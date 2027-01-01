@@ -13,11 +13,12 @@ export const timeCardsPage: Page = {
     {
       title: "Options",
       rows: [
-        choice("TimeCardOvertimeFirstDayOfWeek", "Time Card first day of week for overtime", days),
+        choice("TimeCardOvertimeFirstDayOfWeek", "Time Card first day of week for overtime", days, { without: "0" }),
         onOff("TimeCardsUseDecimalInsteadOfColon", "Use decimal format rather than colon format"),
         onOff("TimeCardShowSeconds", "Use seconds on time card when using colon format"),
         onOff("LocalTimeOverridesServerTime", "Time Cards use local time"),
         onOff("ClockEventAllowBreak", "Allow paid 30 minute breaks", {
+          without: "1",
           hint: "Before you change this, clock everyone out and make the time card adjustments. On: up to 30 minutes of break count as paid, and unpaid breaks are clocked as Lunch. Off: every break is unpaid",
         }),
         onOff("TimeCardsMakesAdjustmentsForOverBreaks", "Calc Daily makes adjustments if breaks over 30 minutes"),
@@ -56,7 +57,7 @@ export const tasksPage: Page = {
         onOff("TasksNewTrackedByUser", "New/Viewed status tracked by individual user"),
         onOff("TasksShowOpenTickets", "Show open tasks for user"),
         onOff("TaskSortApptDateTime", "Default to sorting appointment type task lists by AptDateTime"),
-        onOff("TasksForApptAllowMultiple", "Allow multiple Tasks attached to one Appointment"),
+        onOff("TasksForApptAllowMultiple", "Allow multiple Tasks attached to one Appointment", { without: "1" }),
         onOff("TaskCategoryShow", "Show task category"),
         onOff("EnterpriseManualRefreshMainTaskLists", "Tasks, 'Main' and 'Reminders' tabs require manual refresh", {
           hint: "In the Windows app",
@@ -75,6 +76,7 @@ export const tasksPage: Page = {
             ["4", "Region"],
           ],
           {
+            without: "0",
             fault: (value, { hasClinics }) =>
               hasClinics || (value !== "3" && value !== "4") ? null : "This one needs clinics, which are turned off.",
           },
@@ -116,22 +118,25 @@ export const reportsPage: Page = {
     {
       title: "Production and Income",
       rows: [
-        choice("ReportsPPOwriteoffDefaultToProcDate", "Default selected date for PPO write-offs", [
-          "Insurance Pay Date",
-          "Procedure Date",
-          "Initial Claim Date/Ins Pay Date",
-        ]),
+        choice(
+          "ReportsPPOwriteoffDefaultToProcDate",
+          "Default selected date for PPO write-offs",
+          ["Insurance Pay Date", "Procedure Date", "Initial Claim Date/Ins Pay Date"],
+          { without: "0" },
+        ),
         onOff("ReportPandIschedProdSubtractsWO", "Monthly P&I scheduled production subtracts PPO write-offs"),
         onOff("ReportPandIhasClinicInfo", "Default to showing clinic info on Daily P&I report", {
           isShown: withClinics,
         }),
         onOff("ReportPandIhasClinicBreakdown", "Default to showing clinic breakdown on P&I reports", {
+          without: "1",
           isShown: withClinics,
         }),
-        onOff("ProviderPayrollAllowToday", "Allow using today's date in Provider Payroll report"),
+        onOff("ProviderPayrollAllowToday", "Allow using today's date in Provider Payroll report", { without: "1" }),
         onOff(
           "NetProdDetailUseSnapshotToday",
           "Calculate write-offs by claim snapshot for today's date in Net Production Detail report",
+          { without: "1" },
         ),
       ],
     },
@@ -141,7 +146,7 @@ export const reportsPage: Page = {
         onOff("ReportsIncompleteProcsNoNotes", "Include procedures without a note"),
         onOff("ReportsIncompleteProcsAllNoNotes", "Include all procedures with no notes", { isOwn: true }),
         onOff("ReportsIncompleteProcsUnsigned", "Include procedures with a note that is unsigned"),
-        codes("ReportsIncompleteProcsExcludeCodes", "Excluded Codes", { anyCode: true }),
+        codes("ReportsIncompleteProcsExcludeCodes", "Excluded Codes", { without: "D9986,D9987", anyCode: true }),
       ],
     },
     {
@@ -158,6 +163,7 @@ export const reportsPage: Page = {
         onOff(
           "TreatFinderProcsAllGeneral",
           "Treatment Finder: assume all procedures are in the General benefit category",
+          { without: "1" },
         ),
         onOff("OutstandingInsReportDateFilterTab", "Outstanding Insurance: begin with the 'Date Range' tab"),
         onOff("ReportsDoShowHiddenTPPrepayments", "Payments: include hidden treatment planned prepayments"),
@@ -175,8 +181,10 @@ export const emailPage: Page = {
     {
       title: "For all addresses",
       rows: [
-        number("EmailInboxCheckInterval", "The server checks the inboxes every so many minutes", 1, 60),
-        onOff("EmailDisclaimerIsOn", "Include Opt-Out Statement"),
+        number("EmailInboxCheckInterval", "The server checks the inboxes every so many minutes", 1, 60, {
+          without: "5",
+        }),
+        onOff("EmailDisclaimerIsOn", "Include Opt-Out Statement", { without: "1" }),
       ],
     },
   ],
@@ -194,7 +202,7 @@ export const featuresPage: Page = {
     {
       title: "General",
       rows: [
-        shows("EasyHideClinical", "Clinical (computers in operatories)"),
+        shows("EasyHideClinical", "Clinical (computers in operatories)", { without: "0" }),
         onOff("EasyBasicModules", "Basic Modules Only"),
         shows("EasyNoClinics", "Clinics (multiple office locations)", {
           hint: "It needs the permission Security Admin too",
@@ -209,7 +217,7 @@ export const featuresPage: Page = {
     {
       title: "Insurance",
       rows: [
-        shows("EasyHideInsurance", "Use Insurance"),
+        shows("EasyHideInsurance", "Use Insurance", { without: "0" }),
         onOff("ShowFeatureMedicalInsurance", "Medical Insurance"),
         shows("EasyHideCapitation", "Capitation"),
         shows("EasyHideMedicaid", "Medicaid"),
@@ -221,14 +229,16 @@ export const featuresPage: Page = {
       rows: [
         onOff("ShowFeatureSuperfamilies", "Super Families"),
         onOff("ShowFeaturePatientClone", "Patient Clone"),
-        onOff("ShowFeatureGoogleMaps", "Google Maps in Edit Patient"),
+        onOff("ShowFeatureGoogleMaps", "Google Maps in Edit Patient", { without: "1" }),
       ],
     },
     {
       title: "Charge Tools",
       rows: [
         shows("EasyHideRepeatCharges", "Repeating Charges"),
-        choice("ShowFeatureLateCharges", "For balances that are overdue", ["Billing/Finance Charges", "Late Charges"]),
+        choice("ShowFeatureLateCharges", "For balances that are overdue", ["Billing/Finance Charges", "Late Charges"], {
+          without: "0",
+        }),
       ],
     },
     {
