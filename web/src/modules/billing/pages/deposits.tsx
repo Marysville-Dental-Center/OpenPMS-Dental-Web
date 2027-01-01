@@ -139,7 +139,7 @@ function List({
             {
               id: "clinic",
               head: "Clinic",
-              width: 80,
+              width: 68,
               grow: 1,
               text: (line: Line) => (line.isNew ? "" : clinicsText(line, words.clinic)),
             },
@@ -158,7 +158,7 @@ function List({
       {
         id: "amount",
         head: "Amount",
-        width: 84,
+        width: 70,
         grow: 1,
         align: "right",
         text: (line) => showMoney(line.isNew ? line.sum.amount : toCents(line.Amount ?? 0)),

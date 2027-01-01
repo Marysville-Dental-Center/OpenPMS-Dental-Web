@@ -49,7 +49,7 @@ What happens to a member:
 | The e-mail address belongs to another patient | The rest is saved without it, and it is counted |
 | The file contradicts the patient's plan | The insurance stays as it is. The patient stands in a list with what differs |
 | The server refuses | The reason stands beside the name, and the next one is tried |
-| The server doesn't answer | The rest is not tried. The page says that the member may be saved in part. While the file is open, importing again sends the same save, which is done once |
+| The server doesn't answer | The import waits under a question, and its button sends the same save again, which is done once. Who leaves instead finds the member in the list, as one that may be saved in part |
 
 Who was not imported stays in the list, so that it can be tried again. A second click does nothing while the first is under way.
 

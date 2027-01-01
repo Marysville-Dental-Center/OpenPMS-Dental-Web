@@ -30,7 +30,7 @@ What happens to a row:
 | No provider, as the ortho procedures were deleted | No claim, and it names the patient |
 | An earlier try left the procedure | It goes on with that procedure. No second one is made |
 | The claim is refused | The procedure that was made for it is taken back. The reason stands beside the patient |
-| Nobody knows whether the claim was made | The procedure stays. Generating it again makes nothing twice |
+| Nobody knows whether the claim was made | It waits under a question, and the same goes again. Who leaves: the procedure stays, and generating it again makes nothing twice |
 
 Rows without a claim stay marked. A second click does nothing while the first is under way.
 

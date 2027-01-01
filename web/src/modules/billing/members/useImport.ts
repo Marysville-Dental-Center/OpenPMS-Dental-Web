@@ -72,7 +72,10 @@ export function useImport() {
   const { save: updatePatient } = useSave("updatePatient");
   const { save: replaceRaces } = useSave("replacePatientRaces", { record: "the patient's races" });
   const { save: createEmployer } = useSave("createEmployer", { record: "the employer" });
-  const { save: importMember } = useSave("importInsPlanMember", { record: "the member's insurance" });
+  const { save: importMember } = useSave("importInsPlanMember", {
+    record: "the member's insurance",
+    words: { done: "saved", again: "Save again" },
+  });
   useEffect(() => {
     isHere.current = true;
     return () => {

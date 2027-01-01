@@ -31,6 +31,14 @@ test("a file that is no 834 is refused, and nothing is asked", async () => {
   await expectNoAxeFaults();
 });
 
+test("a file that can't be read says so, and not that the server is away", async () => {
+  open("/insurance/plan-import", { has });
+  const input = await screen.findByLabelText("834 file");
+  const file = Object.assign(new File([""], "gone.834"), { text: () => Promise.reject(new DOMException("gone")) });
+  fireEvent.change(input, { target: { files: [file] } });
+  await screen.findByText(/^gone\.834 can't be read/);
+});
+
 test("its members show first, and after a question each is written", async () => {
   const { of } = open("/insurance/plan-import", { has });
   await give(memberFile);

@@ -48,7 +48,10 @@ function Import() {
     setWrong(null);
     setReading(true);
     try {
-      const found = readMembers(await given.text());
+      const text = await given.text().catch(() => null);
+      if (text === null)
+        return setWrong(`${given.name} can't be read. It may have been moved, or opened by another program.`);
+      const found = readMembers(text);
       if ("fault" in found) return setWrong(`${given.name}: ${found.fault}`);
       setFile({ name: given.name, ...found, matches: await findMatches(found.members) });
     } catch (error) {

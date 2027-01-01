@@ -40,6 +40,7 @@ export function PaymentsOf({
   useEffect(() => {
     if (first !== undefined) list.current?.scrollTo(first);
   }, [first]);
+  const hasBank = rows.some(({ bankBranch }) => bankBranch);
   const columns = useMemo(
     (): readonly Column<Row>[] => [
       { id: "date", head: "Date", width: 86, text: ({ date }) => shortDate(date), sortBy: ({ date }) => date ?? "" },
@@ -52,12 +53,13 @@ export function PaymentsOf({
         look: () => ({ isBold: true }),
       },
       { id: "type", head: "Type", width: 84, grow: 1, text: ({ type }) => words.def(type) },
-      { id: "check", head: "Check Number", width: 90, text: ({ checkNum }) => checkNum },
+      { id: "check", head: "Check Number", width: 84, text: ({ checkNum }) => checkNum },
       {
         id: "bank",
         head: "Bank-Branch",
         width: 76,
-        ...(isNarrow && { isExtra: true }),
+        // Few payments have one, and the amount must stay in view.
+        ...((isNarrow || !hasBank) && { isExtra: true }),
         text: ({ bankBranch }) => bankBranch,
       },
       {
@@ -69,7 +71,7 @@ export function PaymentsOf({
         sortBy: ({ amount }) => amount,
       },
     ],
-    [kind, words, isNarrow],
+    [kind, words, isNarrow, hasBank],
   );
   return (
     <Card
