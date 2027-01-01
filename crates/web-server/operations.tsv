@@ -2,6 +2,7 @@ POST	/sshhostkeys/{SshHostKeyNum}/Accept	acceptSshHostKey	save
 POST	/sigmessages/AckButton	ackSigMessageButton	save
 POST	/sigmessages/AckMany	ackSigMessages	save
 POST	/carecredit/responses/Acknowledge	acknowledgeCareCreditErrors	save
+POST	/speech/jobs/{JobNum}/Accept	acceptSpeechJob	save
 POST	/etranss/AcknowledgeEras	acknowledgeEras	save
 POST	/workflow/alerts/{AlertNum}/Acknowledge	acknowledgeWorkflowAlert	save
 POST	/orthocases/{OrthoCaseNum}/Activate	activateOrthoCase	save
@@ -204,6 +205,7 @@ POST	/suppliers	createSupplier	save
 POST	/supplyneededs	createSupplyNeeded	save
 POST	/supplyorders	createSupplyOrder	save
 POST	/supplyorders/CreateMany	createSupplyOrders	save
+POST	/speech/jobs/{JobNum}/Drafts	createSpeechDraft	save
 POST	/tasks	createTask	save
 POST	/taskattachments	createTaskAttachment	save
 POST	/tasklists	createTaskList	save
@@ -378,6 +380,7 @@ POST	/frontdesk/pins/{PinNum}/Disable	disableFrontdeskPin	save
 POST	/patients/{PatNum}/DisbandSuperFamily	disbandSuperFamily	save
 POST	/documents/Files/Discard	discardDocumentFile	save
 POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
+POST	/speech/jobs/{JobNum}/Discard	discardSpeechJob	save
 POST	/procedurelogs/Discount	discountProcedures	save
 POST	/discountplansubs/{DiscountSubNum}/Drop	dropDiscountPlanSub	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
@@ -644,6 +647,8 @@ GET	/sshhostkeys/{SshHostKeyNum}	getSshHostKey	read
 GET	/stateabbrs/{StateAbbrNum}	getStateAbbr	read
 GET	/statements/{StatementNum}	getStatement	read
 GET	/statements/{StatementNum}/Edit	getStatementEdit	read
+GET	/speech/jobs/{JobNum}	getSpeechJob	read
+GET	/speech/transcriber	getSpeechTranscriber	read
 GET	/workflow/statementmailings/{MailingNum}/document	getStatementMailingDocument	read
 GET	/workflow/statements/{StatementNum}/pdf	getStatementPdf	read
 GET	/workflow/statementruns/{RunNum}	getStatementRun	read
@@ -859,6 +864,9 @@ GET	/sops	listSops	read
 GET	/speech/devices	listSpeechDevices	read
 GET	/speech/reviewassistants	listSpeechReviewAssistants	read
 GET	/sshhostkeys	listSshHostKeys	read
+GET	/speech/consents	listSpeechConsents	read
+GET	/speech/jobs	listSpeechJobs	read
+GET	/speech/reviewassistants	listSpeechReviewAssistants	read
 GET	/workflow/statementmailings	listStatementMailings	read
 GET	/suppliers/Shown	listSuppliersShown	read
 GET	/supplies	listSupplies	read
@@ -963,6 +971,7 @@ POST	/claims/{ClaimNum}/ReceivePayment	receiveClaimPayment	save
 POST	/etranss/{EtransNum}/ReceiveClaim	receiveEraClaim	save
 POST	/supplies/Receive	receiveSupplies	save
 POST	/patients/ReformatPhoneNumbers	reformatPhoneNumbers	save
+POST	/speech/consents	recordSpeechConsent	save
 POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/rxpats/ErxRefresh	refreshErx	save
 POST	/payments/{PayNum}/Refund	refundPayment	save
@@ -1041,6 +1050,7 @@ POST	/procedurelogs/MaintenanceCheck	runProceduresMaintenanceCheck	save
 POST	/programs/MaintenanceCheck	runProgramLinksMaintenanceCheck	save
 POST	/workflow/billingcharges/RecurringCharges	runRecurringCharges	save
 POST	/workflow/billingcharges/RepeatingCharges	runRepeatingCharges	save
+POST	/speech/jobs/{JobNum}/Retry	retrySpeechJob	save
 POST	/reports/{Report}/Run	runReport	read
 POST	/userods/MaintenanceCheck	runSecurityMaintenanceCheck	save
 POST	/definitions/MaintenanceCheck	runSetupMaintenanceCheck	save

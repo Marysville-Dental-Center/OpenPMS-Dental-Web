@@ -26,6 +26,7 @@ import { Tabs } from "../../ui/Tabs";
 import { TimeField } from "../../ui/TimeField";
 import { Composer } from "../AutoNote";
 import { insertAt } from "../autoNotes";
+import { DictationExample } from "../dictation/Example";
 import { HandFrame } from "../InHand";
 import { SignerForm } from "../Signer";
 import styles from "./Gallery.module.css";
@@ -47,6 +48,9 @@ export function Gallery() {
           <Group title="Auto note, beside the page">
             <NoteField label="Note" value={words} onChange={setWords} />
             <Button onPress={() => setComposing(true)}>Auto Note</Button>
+          </Group>
+          <Group title="Dictation: a recording, and a visit's note to review">
+            <DictationExample />
           </Group>
           <Others />
           <Finding />

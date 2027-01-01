@@ -1523,6 +1523,36 @@ export interface Schemas {
   Statement: { StatementNum?: number; PatNum?: number | null; SuperFamily?: number | null; DateSent?: string | null; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsSent?: boolean; DocNum?: number | null; DateTStamp?: string | null; IsReceipt?: boolean; IsInvoice?: boolean; IsInvoiceCopy?: boolean; EmailSubject?: string; EmailBody?: string; IsBalValid?: boolean; InsEst?: number; BalTotal?: number; StatementType?: Schemas["StmtType"]; SmsSendStatus?: Schemas["AutoCommStatus"]; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"]; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean };
   StatementChange: (Schemas["StatementUpdate"]) & ({ IsSinceBalZero?: boolean });
   StatementCreate: { PatNum: number | null; SuperFamily?: number | null; DateSent?: string | null; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsSent?: boolean; DocNum?: number | null; IsReceipt?: boolean; IsInvoice?: boolean; IsInvoiceCopy?: boolean; EmailSubject?: string; EmailBody?: string; StatementType?: Schemas["StmtType"]; SmsSendStatus?: Schemas["AutoCommStatus"]; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"]; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean };
+  SpeechAccept: { DraftKind?: Schemas["SpeechDraftKind"] | null };
+  SpeechConsent: { ConsentNum: number; PatNum: number; Agreed: boolean; ConsentTextVersion: number; UserNum: number; DateTimeRecorded: string };
+  SpeechConsentCreate: { PatNum: number; Agreed: boolean; ConsentTextVersion: number };
+  SpeechConsentList: { Items: Array<Schemas["SpeechConsent"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  SpeechDraft: { Kind: Schemas["SpeechDraftKind"]; Content: Schemas["SpeechDraftSummary"] | Schemas["SpeechDraftTemplate"] | Schemas["SpeechDraftProcedures"] | Schemas["SpeechDraftNextSteps"] | Schemas["SpeechDraftLabSlip"] | Schemas["SpeechDraftPrescription"] | Schemas["SpeechDraftMedHistory"] | Schemas["SpeechDraftDocument"] | Schemas["SpeechDraftAmbientNote"]; Model: string; Speed?: "fast" | "standard" | null; Redactions: number; DateTimeCreated: string };
+  SpeechDraftAmbientNote: { Complaint: string | null; History: string | null; FindingsDiscussed: string | null; PlanDiscussed: string | null; PatientQuestions: Array<string>; Sentences?: Array<(Schemas["SpeechDraftUnit"]) & ({ Section?: "Complaint" | "History" | "FindingsDiscussed" | "PlanDiscussed" | "PatientQuestions" })>; Questions: Array<string> };
+  SpeechDraftContext: { ToothNumbering?: Schemas["SpeechToothNumbering"]; ProcedureCodes?: Array<{ CodeNum?: number | null; ProcCode: string; AbbrDesc?: string | null; Descript?: string | null; TreatArea?: string | null }>; Providers?: Array<{ ProvNum: number; Abbr: string }>; TemplatePrompts?: Array<{ Name: string; Options?: Array<string>; Several?: boolean | null }>; Drugs?: Array<{ Name: string; Strengths?: Array<string> }>; DocumentType?: "ClaimNarrative" | "ReferralLetter" | "PatientSummary" | null; Change?: string | null; Previous?: string | null; Placeholders?: "Patient" | "Kinds" | null; Aftercare?: boolean | null; Priorities?: Array<Schemas["SpeechDraftDefinition"]>; Prognoses?: Array<Schemas["SpeechDraftDefinition"]>; ConditionCodeNum?: number | null };
+  SpeechDraftDefinition: { DefNum: number; ItemName: string };
+  SpeechDraftDocument: { Title: string; Text: string; Paragraphs?: Array<Schemas["SpeechDraftUnit"]>; Questions: Array<string> };
+  SpeechDraftKind: "Summary" | "Template" | "TreatmentPlan" | "CompleteProcedure" | "NextSteps" | "LabSlip" | "Prescription" | "MedHistory" | "Document" | "AmbientNote";
+  SpeechDraftLabSlip: { Restoration: string | null; Teeth: Array<string>; Material: string | null; Shade: string | null; DueDate: string | null; Instructions: string | null; Quotes?: Array<Schemas["SpeechDraftQuote"]>; Verified?: boolean; Questions: Array<string> };
+  SpeechDraftMedHistory: { Flags: Array<{ Kind: "Allergy" | "Medication" | "Condition"; Text: string; Question: string | null; Quotes?: Array<Schemas["SpeechDraftQuote"]>; Verified?: boolean }>; Questions: Array<string> };
+  SpeechDraftNextSteps: { Steps: Array<{ Kind: "Appointment" | "Task" | "Referral"; Text: string; ProcCodes: Array<string>; When: string | null; ProvNum: number | null; Question: string | null; Quotes?: Array<Schemas["SpeechDraftQuote"]>; Verified?: boolean }>; Questions: Array<string> };
+  SpeechDraftPrescription: { Drug: string | null; Strength: string | null; Directions: string | null; Quantity: string | null; Refills: number | null; Quotes?: Array<Schemas["SpeechDraftQuote"]>; Verified?: boolean; Questions: Array<string> };
+  SpeechDraftProcedures: { Items: Array<{ Kind?: "PlannedTreatment" | "CompletedTreatment" | "ExistingWork" | "Finding"; ToothNum?: string; Surfaces: string | null; Area?: "" | "UR" | "UL" | "LL" | "LR" | "1" | "2" | "3" | "4" | "5" | "6" | "U" | "L"; CodeNum?: number; Units?: number; PriorityDefNum?: number; PrognosisDefNum?: number; Words?: string; DoneHere?: boolean; DoneHereQuote?: Schemas["SpeechDraftQuote"] | null; Note: string | null; Question: string | null; Quotes?: Array<Schemas["SpeechDraftQuote"]>; Verified?: boolean; ProcCode: string | null; Tooth: string | null; Priority: number | null }>; Note: string | null; Sentences?: Array<Schemas["SpeechDraftUnit"]>; Questions: Array<string> };
+  SpeechDraftQuote: { Text: string; Verified: boolean; Offset: number | null; Length: number | null; Start: number | null };
+  SpeechDraftRequest: { Kind: Schemas["SpeechDraftKind"]; Context?: Schemas["SpeechDraftContext"] };
+  SpeechDraftSummary: { Note: string; Sentences?: Array<Schemas["SpeechDraftUnit"]>; Questions: Array<string> };
+  SpeechDraftTemplate: { Fields: Array<{ Prompt: string; Index?: number | null; Value: string | null; Values?: Array<string> | null; OptionIndexes?: Array<number> | null; Uncertain: boolean; Quotes?: Array<Schemas["SpeechDraftQuote"]>; Verified?: boolean }>; Questions: Array<string> };
+  SpeechDraftUnit: { Text: string; Quotes?: Array<Schemas["SpeechDraftQuote"]>; Verified?: boolean; Aftercare?: boolean };
+  SpeechFailure: { Attempt?: number; Reason: "missing_file" | "wrong_hash" | "bad_format" | "too_long" | "bad_name" | "outside_folder" | "engine_error" | "no_speech" | "lease_lapsed"; DateTimeFailed?: string | null };
+  SpeechJob: { JobNum: number; Kind: Schemas["SpeechJobKind"]; State: Schemas["SpeechJobState"]; PatNum: number; AptNum?: number | null; Place: Schemas["SpeechPlace"]; AuthorUserNum: number; ProvNum?: number | null; AudioFileName?: string | null; AudioSha256?: string | null; AudioSeconds?: number | null; AudioDeleted?: boolean; Prompt?: string | null; Attempt?: number; LeaseExpires?: string | null; Transcript?: string | null; Segments?: Array<{ Text: string; Start: number; End: number }> | null; Drafts?: Array<Schemas["SpeechDraft"]>; Failure?: Schemas["SpeechFailure"] | null; AcceptedDraftKind?: Schemas["SpeechDraftKind"] | null; DateTimeCreated: string; DateTimeClaimed?: string | null; DateTimeTranscribed?: string | null; WaitMs?: number | null; RunMs?: number | null; DateTimeClosed?: string | null; DateTimeExpires: string; DateTStamp?: string };
+  SpeechJobKind: "Note" | "Template" | "Perio" | "Conditions" | "Measurements" | "TreatmentPlan" | "CompleteProcedure" | "NextSteps" | "LabSlip" | "Prescription" | "MedHistory" | "Document" | "Ambient";
+  SpeechJobList: { Items: Array<Schemas["SpeechJob"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  SpeechJobState: "Waiting" | "Transcribing" | "Ready" | "Failed" | "Accepted" | "Discarded" | "Expired";
+  SpeechPlace: { Window: string; Field?: string | null; Keys?: Record<string, number> };
+  SpeechReviewAssistant: { UserNum: number; ProvNums: Array<number> };
+  SpeechReviewAssistantList: { Items: Array<Schemas["SpeechReviewAssistant"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  SpeechToothNumbering: "Universal" | "FDI" | "Haderup" | "Palmer";
+  SpeechTranscriber: { State: "Ready" | "Loading" | "PausedForOtherProgram" | "Offline"; Problem?: "FolderUnreachable" | null; Device?: "Gpu" | "Cpu" | null; DeviceName?: string | null; Model?: string | null; Version?: string | null; DateTimeStarted?: string | null; DateTimeLastHeard?: string | null; PracticeTerms?: Array<string>; ServerDateTime: Schemas["ServerDateTime"] };
   StatementDeleteResult: { Deleted: Array<number>; DocumentsKept?: Array<number>; NotDeleted: Array<{ StatementNum: number; Reason: string }> };
   StatementEditHead: { PatNum: number; SuperFamily: number | null; HasSuperBilling: boolean };
   StatementEditWindow: { Statement: (Schemas["Statement"]) & ({ ETag: string }); Patient: { PatNum: number; LName: string; FName: string; MiddleI: string; Preferred: string; Salutation: string; Email: string; ClinicNum: number | null; PriProv: number | null; BillingType: number | null; Guarantor: number } | null; Guarantor: Schemas["StatementEditHead"] | null; SuperHead: Schemas["StatementEditHead"] | null; Document: { DocNum: number; FileName: string; DateCreated: string | null } | null; Covers: Schemas["Covers"] };
@@ -1871,6 +1901,7 @@ export interface Operations {
   ackSigMessageButton: { Body: { ButtonIndex: number; DateTime: string }; Answer: Schemas["SigMessageList"] };
   ackSigMessages: { Body: { SigMessageNums: Array<number> }; Answer: Schemas["SigMessageList"] };
   acknowledgeCareCreditErrors: { Body: Schemas["SystemCareCreditResponseNums"]; Answer: Schemas["SystemCareCreditResponseChanges"] };
+  acceptSpeechJob: { Path: { JobNum: number }; Body?: Schemas["SpeechAccept"]; Answer: Schemas["SpeechJob"] };
   acknowledgeEras: { Body: { EtransNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   acknowledgeWorkflowAlert: { Path: { AlertNum: number }; Body?: { Note?: string }; Answer: Schemas["WorkflowAlert"] };
   activateOrthoCase: { Path: { OrthoCaseNum: number }; Answer: Schemas["OrthoCaseActivated"] };
@@ -2073,6 +2104,7 @@ export interface Operations {
   createSupplyNeeded: { Body: Schemas["SupplyNeededCreate"]; Answer: Schemas["SupplyNeeded"] };
   createSupplyOrder: { Body: Schemas["SupplyOrderCreate"]; Answer: Schemas["SupplyOrder"] };
   createSupplyOrders: { Body: { SupplyNums: Array<number>; FromOrderQty?: boolean }; Answer: Schemas["SupplyOrdersCreated"] };
+  createSpeechDraft: { Path: { JobNum: number }; Body: Schemas["SpeechDraftRequest"]; Answer: Schemas["SpeechDraft"] };
   createTask: { Body: Schemas["TaskNew"]; Answer: Schemas["TaskSaved"] };
   createTaskAttachment: { Body: Schemas["TaskAttachmentCreate"]; Answer: Schemas["TaskAttachment"] };
   createTaskList: { Body: Schemas["TaskListCreate"]; Answer: Schemas["TaskListSaved"] };
@@ -2247,6 +2279,7 @@ export interface Operations {
   disbandSuperFamily: { Path: { PatNum: number }; Answer: Schemas["PatientFamily"] };
   discardDocumentFile: { Body: { FileKey: string }; Answer: undefined };
   discardSupplyCount: { Path: { SupplyCountNum: number }; Body: { Reason?: string }; Answer: Schemas["SupplyCount"] };
+  discardSpeechJob: { Path: { JobNum: number }; Answer: Schemas["SpeechJob"] };
   discountProcedures: { Body: { ProcNums: Array<number>; Percent: number; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
   dropDiscountPlanSub: { Path: { DiscountSubNum: number }; Body: { SaveNote?: boolean; ForInsurance?: boolean; SubNote?: string | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   dropImageIntoMount: { Path: { MountNum: number }; Body: { Document: Schemas["ImageSeen"]; MountItemNum?: number | null; InSlot?: Schemas["ImageSeen"] | null }; Answer: Schemas["MountImagesPlaced"] };
@@ -2513,6 +2546,8 @@ export interface Operations {
   getStateAbbr: { Path: { StateAbbrNum: number }; Answer: Schemas["StateAbbr"] };
   getStatement: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
   getStatementEdit: { Path: { StatementNum: number }; Answer: Schemas["StatementEditWindow"] };
+  getSpeechJob: { Path: { JobNum: number }; Answer: Schemas["SpeechJob"] };
+  getSpeechTranscriber: { Query?: { PracticeTerms?: boolean }; Answer: Schemas["SpeechTranscriber"] };
   getStatementMailingDocument: { Path: { MailingNum: number }; Query?: { StatementNums?: Array<number> }; Answer: Blob };
   getStatementPdf: { Path: { StatementNum: number }; Query?: { Fresh?: boolean; IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }; Answer: Blob };
   getStatementRun: { Path: { RunNum: number }; Answer: Schemas["WorkflowStatementRun"] };
@@ -2728,6 +2763,9 @@ export interface Operations {
   listSpeechDevices: { Answer: Schemas["SpeechDeviceList"] };
   listSpeechReviewAssistants: { Answer: Schemas["SpeechReviewAssistantList"] };
   listSshHostKeys: { Query?: { Offset?: number; Limit?: number; Host?: string; Port?: number }; Answer: Schemas["SshHostKeyList"] };
+  listSpeechConsents: { Query: { PatNum: number; Offset?: number; Limit?: number }; Answer: Schemas["SpeechConsentList"] };
+  listSpeechJobs: { Query?: { State?: string; AuthorUserNum?: number; PatNum?: number; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["SpeechJobList"] };
+  listSpeechReviewAssistants: { Answer: Schemas["SpeechReviewAssistantList"] };
   listStatementMailings: { Query?: { State?: Schemas["WorkflowStatementMailingState"]; ClinicNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowStatementMailingList"] };
   listSuppliersShown: { Answer: Schemas["SuppliersShown"] };
   listSupplies: { Query?: { Offset?: number; Limit?: number; SupplierNum?: number; Category?: number; IsHidden?: boolean; BarCodeOrID?: string; Search?: string; Scan?: string; SupplyNums?: Array<number> }; Answer: Schemas["SupplyList"] };
@@ -2832,6 +2870,7 @@ export interface Operations {
   receiveEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; Payment: Schemas["ClaimPaymentEntry"]; InsPayPlanNum?: number | null; IncludeWriteOffPercCoPay?: boolean | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   receiveSupplies: { Body: { Lines: Array<{ SupplyOrderItemNum: number; Quantity: number; LotNumber?: string; DateExpiry?: string | null }>; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["SupplyLedgerList"] };
   reformatPhoneNumbers: { Answer: Schemas["PhoneNumbersReformatted"] };
+  recordSpeechConsent: { Body: Schemas["SpeechConsentCreate"]; Answer: Schemas["SpeechConsent"] };
   refreshDatedTasks: { Body: { Date: string; DateType: "Day" | "Week" | "Month" }; Answer: Schemas["TasksRefreshed"] };
   refreshErx: { Body: { PatNum: number; ClinicNum: number; IsForced?: boolean }; Answer: Schemas["ErxRefreshed"] };
   refundPayment: { Path: { PayNum: number }; Body: { PayAmt?: number; PayType?: number; PayDate?: string; CheckNum?: string; BankBranch?: string; MerchantFee?: number; PayNote?: string; Splits?: Array<Schemas["PaymentDraftSplit"]>; DepositAccountNum?: number | null; Adjustments?: Array<Schemas["AdjustmentCreate"]>; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["Payment"] };
@@ -2910,6 +2949,7 @@ export interface Operations {
   runProgramLinksMaintenanceCheck: { Body: { Check: Schemas["ProgramLinksMaintenanceCheckName"]; Mode: "Check" | "Fix"; Verbose?: boolean }; Answer: Schemas["ProgramLinksMaintenanceCheckResult"] };
   runRecurringCharges: { Body: { CreditCardNums: Array<number>; ForceDuplicates?: boolean | null }; Answer: Schemas["WorkflowBillingChargeRun"] };
   runRepeatingCharges: { Body: { RunAging: boolean }; Answer: Schemas["WorkflowBillingChargeRun"] };
+  retrySpeechJob: { Path: { JobNum: number }; Answer: Schemas["SpeechJob"] };
   runReport: { Path: { Report: string }; Body: Schemas["ReportRunRequest"]; Answer: Schemas["ReportRun"] };
   runSecurityMaintenanceCheck: { Body: { Check: Schemas["SecurityMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; Verbose?: boolean }; Answer: Schemas["SecurityMaintenanceCheckResult"] };
   runSetupMaintenanceCheck: { Body: { Check: Schemas["SetupMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; Verbose?: boolean }; Answer: Schemas["SetupMaintenanceCheckResult"] };
@@ -3225,6 +3265,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   ackSigMessageButton: ["POST", "/sigmessages/AckButton"],
   ackSigMessages: ["POST", "/sigmessages/AckMany"],
   acknowledgeCareCreditErrors: ["POST", "/carecredit/responses/Acknowledge"],
+  acceptSpeechJob: ["POST", "/speech/jobs/{JobNum}/Accept"],
   acknowledgeEras: ["POST", "/etranss/AcknowledgeEras"],
   acknowledgeWorkflowAlert: ["POST", "/workflow/alerts/{AlertNum}/Acknowledge"],
   activateOrthoCase: ["POST", "/orthocases/{OrthoCaseNum}/Activate"],
@@ -3427,6 +3468,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createSupplyNeeded: ["POST", "/supplyneededs"],
   createSupplyOrder: ["POST", "/supplyorders"],
   createSupplyOrders: ["POST", "/supplyorders/CreateMany"],
+  createSpeechDraft: ["POST", "/speech/jobs/{JobNum}/Drafts"],
   createTask: ["POST", "/tasks"],
   createTaskAttachment: ["POST", "/taskattachments"],
   createTaskList: ["POST", "/tasklists"],
@@ -3601,6 +3643,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   disbandSuperFamily: ["POST", "/patients/{PatNum}/DisbandSuperFamily"],
   discardDocumentFile: ["POST", "/documents/Files/Discard"],
   discardSupplyCount: ["POST", "/supplycounts/{SupplyCountNum}/Discard"],
+  discardSpeechJob: ["POST", "/speech/jobs/{JobNum}/Discard"],
   discountProcedures: ["POST", "/procedurelogs/Discount"],
   dropDiscountPlanSub: ["POST", "/discountplansubs/{DiscountSubNum}/Drop"],
   dropImageIntoMount: ["POST", "/mounts/{MountNum}/Drop"],
@@ -3867,6 +3910,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getStateAbbr: ["GET", "/stateabbrs/{StateAbbrNum}"],
   getStatement: ["GET", "/statements/{StatementNum}"],
   getStatementEdit: ["GET", "/statements/{StatementNum}/Edit"],
+  getSpeechJob: ["GET", "/speech/jobs/{JobNum}"],
+  getSpeechTranscriber: ["GET", "/speech/transcriber"],
   getStatementMailingDocument: ["GET", "/workflow/statementmailings/{MailingNum}/document"],
   getStatementPdf: ["GET", "/workflow/statements/{StatementNum}/pdf"],
   getStatementRun: ["GET", "/workflow/statementruns/{RunNum}"],
@@ -4082,6 +4127,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listSpeechDevices: ["GET", "/speech/devices"],
   listSpeechReviewAssistants: ["GET", "/speech/reviewassistants"],
   listSshHostKeys: ["GET", "/sshhostkeys"],
+  listSpeechConsents: ["GET", "/speech/consents"],
+  listSpeechJobs: ["GET", "/speech/jobs"],
+  listSpeechReviewAssistants: ["GET", "/speech/reviewassistants"],
   listStatementMailings: ["GET", "/workflow/statementmailings"],
   listSuppliersShown: ["GET", "/suppliers/Shown"],
   listSupplies: ["GET", "/supplies"],
@@ -4186,6 +4234,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   receiveEraClaim: ["POST", "/etranss/{EtransNum}/ReceiveClaim"],
   receiveSupplies: ["POST", "/supplies/Receive"],
   reformatPhoneNumbers: ["POST", "/patients/ReformatPhoneNumbers"],
+  recordSpeechConsent: ["POST", "/speech/consents"],
   refreshDatedTasks: ["POST", "/tasks/RefreshDated"],
   refreshErx: ["POST", "/rxpats/ErxRefresh"],
   refundPayment: ["POST", "/payments/{PayNum}/Refund"],
@@ -4264,6 +4313,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   runProgramLinksMaintenanceCheck: ["POST", "/programs/MaintenanceCheck"],
   runRecurringCharges: ["POST", "/workflow/billingcharges/RecurringCharges"],
   runRepeatingCharges: ["POST", "/workflow/billingcharges/RepeatingCharges"],
+  retrySpeechJob: ["POST", "/speech/jobs/{JobNum}/Retry"],
   runReport: ["POST", "/reports/{Report}/Run"],
   runSecurityMaintenanceCheck: ["POST", "/userods/MaintenanceCheck"],
   runSetupMaintenanceCheck: ["POST", "/definitions/MaintenanceCheck"],

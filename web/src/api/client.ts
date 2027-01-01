@@ -260,6 +260,21 @@ async function own<T>(method: string, address: string, body?: unknown, csrf?: st
   return (answer.status === 204 ? undefined : await answer.json()) as T;
 }
 
+/**
+ * For what the specification doesn't have yet and a later server lists among its features: an address of the API with its version. Whoever needs it
+ * keeps such addresses and shapes in one file, until `ask` knows them.
+ */
+export async function sendOwn<T>(
+  method: string,
+  address: string,
+  body: unknown,
+  /** `keepalive`: the page goes away while it is sent, and the browser sends it all the same. */
+  options: Options & { keepalive?: true } = {},
+): Promise<T> {
+  const answer = await send(method, address, body, options, session?.CsrfToken);
+  return (answer.status === 204 ? undefined : await answer.json()) as T;
+}
+
 /** Who is signed in; null when nobody is. */
 export async function readSession(): Promise<Session | null> {
   try {

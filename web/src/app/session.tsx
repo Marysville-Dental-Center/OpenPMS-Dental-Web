@@ -3,7 +3,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   createContext,
+  lazy,
   type ReactNode,
+  Suspense,
   use,
   useCallback,
   useEffect,
@@ -222,6 +224,14 @@ export function SessionGate({ children }: { children: ReactNode }) {
   );
 }
 
+/** Not with the frame, which is to stand at once. The cover stands without it too. */
+const RecordingSign = lazy(() =>
+  import("./dictation/Sign").then(
+    (sign) => ({ default: sign.RecordingSign }),
+    () => ({ default: () => null }),
+  ),
+);
+
 /** Lies over everything, also over a question that is open under it. */
 function Cover({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
@@ -232,6 +242,9 @@ function Cover({ children }: { children: ReactNode }) {
   }, []);
   return (
     <dialog ref={box} className={styles.cover} aria-label="Sign in" onCancel={(event) => event.preventDefault()}>
+      <Suspense>
+        <RecordingSign isCover />
+      </Suspense>
       {children}
     </dialog>
   );

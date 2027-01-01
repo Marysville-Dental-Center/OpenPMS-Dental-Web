@@ -11,8 +11,8 @@ const surelyNot = new Set(["api_unreachable", "store_unavailable", "sending_limi
 export const mayHaveGone = (error: unknown): boolean =>
   isInDoubt(error) || (error instanceof ApiError && error.status >= 500 && !surelyNot.has(error.code));
 
-/** A no of the API to the message itself. Any other was for this try alone, as when the sign-in has ended: of one before it says nothing. */
-const saysSo = (error: unknown): boolean =>
+/** A no of the API to the message, or any other save, itself. Any other was for this try alone, as when the sign-in has ended: of one before it says nothing. */
+export const saysSo = (error: unknown): boolean =>
   error instanceof ApiError && error.status < 500 && ![401, 403, 429].includes(error.status);
 
 export class OpenSend {

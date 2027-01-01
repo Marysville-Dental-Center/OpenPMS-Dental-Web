@@ -1,0 +1,501 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// One recording at a time in this page, a dictation or a visit. Its sound is in the memory of the page until the server has it, and nowhere else: not
+// in the browser's storage, not in a file. What isn't finished is gone when the page is left, the session ends, or the line stays broken too long.
+//
+// The microphone is on only while a sign of it can be seen: whoever shows one says so (`showSign`), and without any it is paused.
+import { ApiError, currentSession, onSession, stillActive } from "../../api/client";
+import { saysSo } from "../open";
+import { troubleOf } from "../problems";
+import { isInDoubt } from "../saving";
+import { type Listen, type Listening, listen, microphoneTrouble } from "./microphone";
+import { type Ending, type Server, server } from "./sending";
+import { Cutter, floor, levelOf, rate, toWhole } from "./sound";
+
+export interface Aim {
+  ending: Ending;
+  /** "Group note, 11/12/2026". Where it goes, in words; it isn't sent. */
+  where: string;
+  /** Whose it is, for the sign over the page; it isn't sent. */
+  patient: string;
+  /** A visit: recorded from the announcement on, but nothing leaves the page before everybody has agreed. */
+  visit?: { agreeSeconds: number; maxSeconds: number; resumeLine: string };
+}
+
+/** "unseen": nobody could see that it records. "other": something else needs it. */
+export type Pause = "person" | "unseen" | "lost" | "otherPatient";
+export interface State {
+  phase: "off" | "starting" | "on" | "paused" | "ending" | "sent" | "over";
+  aim: Aim | null;
+  seconds: number;
+  /** The last levels, the newest last. */
+  levels: readonly number[];
+  isSilent: boolean;
+  pause: Pause | null;
+  /** Of a visit: null while the question is open. */
+  hasAgreed: boolean | null;
+  /** So many seconds are left to answer it. */
+  agreeLeft: number | null;
+  maxSeconds: number;
+  /** The server can't be reached. What is said meanwhile waits here. */
+  isOffline: boolean;
+  JobNum: number | null;
+  /** What went wrong, or what became of it. */
+  says: string | null;
+  /** The end wasn't answered: once more the same, by a press. */
+  canRetry: boolean;
+  /** Paused for so long that one is asked whether anybody is still there. */
+  isLong: boolean;
+}
+
+/** As long as the specification lets a dictation be. */
+const usualMax = 30 * 60;
+/** So long before the end one is told. */
+export const warned = 5 * 60;
+/** A broken line is waited for so long. */
+const patience = 5 * 60_000;
+/** A pause is no longer than this; a minute before, one is asked. */
+const longestPause = 10 * 60_000;
+const levelsKept = 60;
+const silence = 5;
+
+const missing = { type: "", title: "", status: 409, code: "pieces_missing" };
+
+const off: State = {
+  phase: "off",
+  aim: null,
+  seconds: 0,
+  levels: [],
+  isSilent: false,
+  pause: null,
+  hasAgreed: null,
+  agreeLeft: null,
+  maxSeconds: usualMax,
+  isOffline: false,
+  JobNum: null,
+  says: null,
+  canRetry: false,
+  isLong: false,
+};
+
+const refusals: Readonly<Record<string, string>> = {
+  not_everyone_agreed: "A visit is recorded only when everyone in the room has agreed.",
+  no_consent: "The patient hasn't agreed to being recorded, or has declined since.",
+  ambient_off: "Recording visits was turned off for the practice.",
+  not_an_ambient_appointment: "Visits are not recorded at this type of appointment.",
+  dictation_off: "Dictation was turned off for the practice.",
+  too_many_recordings: "Too many recordings are under way. Finish another one first, or wait a moment.",
+  recordings_unavailable: "The server can't keep a recording now. Tell whoever looks after it.",
+  piece_differs: "A part of the recording arrived twice and not the same.",
+  pieces_missing: "A part of the recording didn't arrive.",
+  too_long: "The recording is longer than the practice allows.",
+};
+
+/** The line, and not an answer that says no; also while the try before is still running there. */
+const isLine = (error: unknown) =>
+  !(error instanceof ApiError) ||
+  error.code === "idempotency_in_progress" ||
+  (!(error.code in refusals) && (error.status >= 502 || error.status === 408 || error.status === 429));
+
+/** What a recording needs of the world around it, so that a test can be that world. */
+export interface World {
+  listen: Listen;
+  server: Server;
+}
+
+export class Recording {
+  #state = off;
+  readonly #watchers = new Set<() => void>();
+  readonly #world: World;
+  #microphone: Listening | null = null;
+  #cutter = new Cutter();
+  /** Full pieces that the server doesn't have yet. The first of them has the number `#next`. */
+  #waiting: Int16Array<ArrayBuffer>[] = [];
+  #next = 0;
+  #expires = Number.POSITIVE_INFINITY;
+  #pausedAt = 0;
+  #samples = 0;
+  #heardAt = 0;
+  #number: number | null = null;
+  #key = "";
+  /** Each recording has its own, so that an answer to one before is known and dropped. */
+  #run = {};
+  #isSending = false;
+  #brokenSince: number | null = null;
+  #signs = 0;
+  #unseenSince: number | null = null;
+  #session: string | null = null;
+  #toldAt = 0;
+  #agreeUntil: number | null = null;
+  #clock: ReturnType<typeof setInterval> | undefined;
+
+  constructor(world: World = { listen, server }) {
+    this.#world = world;
+  }
+
+  readonly now = (): State => this.#state;
+  readonly watch = (watcher: () => void): (() => void) => {
+    this.#watchers.add(watcher);
+    return () => void this.#watchers.delete(watcher);
+  };
+  #set(more: Partial<State>): void {
+    this.#state = { ...this.#state, ...more };
+    for (const watcher of [...this.#watchers]) watcher();
+  }
+
+  get isGoing(): boolean {
+    return ["starting", "on", "paused", "ending"].includes(this.#state.phase);
+  }
+
+  /** From now on a sign of the recording is to be seen. Gives back what takes it away. */
+  readonly showSign = (): (() => void) => {
+    this.#signs += 1;
+    this.#unseenSince = null;
+    return () => {
+      this.#signs -= 1;
+    };
+  };
+
+  async start(aim: Aim): Promise<void> {
+    if (this.isGoing) return;
+    const run = this.#begin(aim);
+    try {
+      // A visit is told to the server when everybody has agreed, and not before.
+      if (!aim.visit) await this.#tellServer(run);
+      if (run !== this.#run) return;
+      await this.#open(run);
+    } catch (error) {
+      if (run !== this.#run) return;
+      const text = error instanceof ApiError ? wordsOf(error) : microphoneTrouble(error);
+      this.#away(text);
+    }
+  }
+
+  #begin(aim: Aim): object {
+    this.#run = {};
+    this.#cutter = new Cutter();
+    this.#waiting = [];
+    this.#next = 0;
+    this.#expires = Number.POSITIVE_INFINITY;
+    this.#samples = 0;
+    this.#number = null;
+    this.#key = crypto.randomUUID();
+    this.#brokenSince = null;
+    this.#agreeUntil = null;
+    this.#toldAt = Date.now();
+    this.#notBefore = 0;
+    this.#session = currentSession()?.SessionId ?? null;
+    this.#state = off;
+    this.#set({ phase: "starting", aim, maxSeconds: aim.visit?.maxSeconds ?? usualMax });
+    this.#clock = setInterval(() => this.#look(), 250);
+    this.#unwatch = onSession((now) => {
+      if (now?.SessionId === this.#session && !now?.InHand) return;
+      this.#away("The session ended, so this recording was thrown away.");
+    });
+    document.addEventListener("visibilitychange", this.#onVisibility);
+    window.addEventListener("pagehide", this.#onLeave);
+    window.addEventListener("beforeunload", this.#onUnload);
+    return this.#run;
+  }
+  #unwatch = () => {};
+
+  async #tellServer(run: object): Promise<void> {
+    const { aim } = this.#state;
+    if (!aim) return;
+    const { Place: _, ...of } = aim.ending;
+    const about = { ...of, ...(aim.visit && { EveryoneAgreed: true as const }) };
+    const begun = await this.#world.server.begin(about, this.#key);
+    if (run !== this.#run) return void this.#world.server.discard(begun.RecordingNum).catch(() => {});
+    this.#number = begun.RecordingNum;
+    this.#expires = Date.parse(begun.DateTimeExpires);
+    this.#cutter.most = Math.floor(begun.MaxPieceBytes / 2);
+    this.#set({ maxSeconds: Math.min(this.#state.maxSeconds, begun.MaxSeconds) });
+  }
+
+  async #open(run: object): Promise<void> {
+    const microphone = await this.#world.listen(
+      (samples) => run === this.#run && this.#take(samples),
+      () => run === this.#run && this.pause("lost"),
+    );
+    // It was given up, or paused, while the browser asked.
+    if (run !== this.#run || this.#state.phase === "ending") return microphone.stop();
+    this.#microphone = microphone;
+    this.#heardAt = this.#samples;
+    const { aim, hasAgreed } = this.#state;
+    if (aim?.visit && hasAgreed === null) this.#agreeUntil ??= Date.now() + aim.visit.agreeSeconds * 1000;
+    this.#set({ phase: "on", pause: null, isSilent: false, isLong: false });
+    if (document.hidden) this.#unseen();
+  }
+
+  #take(samples: Float32Array): void {
+    if (this.#state.phase !== "on") return;
+    const level = levelOf(samples);
+    this.#samples += samples.length;
+    if (level > floor) this.#heardAt = this.#samples;
+    this.#loudest = Math.max(this.#loudest, level);
+    const piece = this.#cutter.add(toWhole(samples));
+    if (piece) {
+      this.#waiting.push(piece);
+      void this.#send();
+    }
+  }
+  #loudest = 0;
+
+  /** Four times a second: what shows, and what time brings. */
+  #look(): void {
+    const now = Date.now();
+    if (this.#state.phase === "on") this.#lookOn(now);
+    if (this.#state.phase === "paused") this.#lookPaused(now);
+    // With its session the recording would go. So nobody is signed out for not touching a key while it is under way, but not longer than it lives.
+    if (this.isGoing && now - this.#toldAt > 60_000 && now < this.#expires) {
+      this.#toldAt = now;
+      stillActive().catch(() => {});
+    }
+    const { phase, aim, hasAgreed } = this.#state;
+    if (aim?.visit && hasAgreed === null && this.#agreeUntil !== null && (phase === "on" || phase === "paused")) {
+      const agreeLeft = Math.max(0, Math.ceil((this.#agreeUntil - now) / 1000));
+      if (agreeLeft === 0) this.#away('"Did everyone agree?" was not answered, so the recording was thrown away.');
+      else if (agreeLeft !== this.#state.agreeLeft) this.#set({ agreeLeft });
+    }
+    if (this.#brokenSince !== null && now - this.#brokenSince > patience)
+      this.#away("The server could not be reached for 5 minutes, so this recording was thrown away.");
+    void this.#send();
+  }
+  #lookPaused(now: number): void {
+    const since = now - this.#pausedAt;
+    if (since >= longestPause) void this.stop("It was paused for 10 minutes, so it was stopped and sent.");
+    else if (since >= longestPause - 60_000 && !this.#state.isLong) this.#set({ isLong: true });
+  }
+  #lookOn(now: number): void {
+    const { levels, maxSeconds } = this.#state;
+    const seconds = this.#samples / rate;
+    const isSilent = (this.#samples - this.#heardAt) / rate >= silence;
+    this.#set({ seconds, isSilent, levels: [...levels, this.#loudest].slice(-levelsKept) });
+    this.#loudest = 0;
+    if (this.#signs === 0) {
+      this.#unseenSince ??= now;
+      if (now - this.#unseenSince > 1000) this.#unseen();
+    }
+    if (seconds >= maxSeconds)
+      void this.stop(`The recording reached ${Math.round(maxSeconds / 60)} minutes, so it was stopped and sent.`);
+  }
+
+  // ---- To the server --------------------------------------------------------------------------------------------------------------------
+
+  /** After a broken line not at once again. */
+  #notBefore = 0;
+  async #send(): Promise<void> {
+    if (this.#isSending || this.#number === null || Date.now() < this.#notBefore) return;
+    const run = this.#run;
+    this.#isSending = true;
+    try {
+      while (run === this.#run && this.#waiting[0]) {
+        const { NextPiece } = await this.#world.server.sendPiece(this.#number, this.#next, this.#waiting[0]);
+        if (run !== this.#run) return;
+        // What the server has is kept here no more. It says itself from where it goes on.
+        const has = NextPiece - this.#next;
+        if (has < 0 || has > this.#waiting.length) throw new ApiError(missing, null);
+        this.#waiting.splice(0, has);
+        this.#next = NextPiece;
+        if (has === 0) break;
+        this.#brokenSince = null;
+        if (this.#state.isOffline) this.#set({ isOffline: false });
+      }
+    } catch (error) {
+      if (run !== this.#run) return;
+      if (error instanceof ApiError && error.code === "too_long" && this.#next > 0) {
+        // What came before is there, and can become a job.
+        this.#waiting = [];
+        this.#quiet();
+        this.#set({ phase: "ending", says: "The recording was as long as it may be, so it was stopped and sent." });
+      } else if (isLine(error)) {
+        this.#brokenSince ??= Date.now();
+        this.#notBefore = Date.now() + 3000;
+        this.#set({ isOffline: true });
+      } else return this.#away(`${wordsOf(error)} This recording was thrown away.`);
+    } finally {
+      this.#isSending = false;
+    }
+    if (run === this.#run && this.#state.phase === "ending" && this.#waiting.length === 0) await this.#finish();
+  }
+
+  #isFinishing = false;
+  /** Nobody knows whether the end arrived. A later no for that try alone, as when one has to sign in again, doesn't change that. */
+  #isUnsure = false;
+  async #finish(): Promise<void> {
+    const { aim, canRetry } = this.#state;
+    if (!aim || this.#number === null || this.#isFinishing || canRetry) return;
+    const run = this.#run;
+    this.#isFinishing = true;
+    try {
+      const job = await this.#world.server.finish(this.#number, this.#next, aim.ending, `${this.#key}-finish`);
+      if (run !== this.#run) return;
+      this.#let("sent", { JobNum: job.JobNum });
+    } catch (error) {
+      if (run !== this.#run) return;
+      this.#isUnsure = isLine(error) || isInDoubt(error) || (this.#isUnsure && !saysSo(error));
+      if (this.#isUnsure)
+        // Nobody knows whether it arrived. The same again makes no second one, but only a person sends it.
+        this.#set({
+          canRetry: true,
+          says: "The server didn't answer, so it isn't known whether the recording arrived.",
+        });
+      else this.#away(`${wordsOf(error)} This recording was thrown away.`);
+    } finally {
+      this.#isFinishing = false;
+    }
+  }
+
+  // ---- What a person does ---------------------------------------------------------------------------------------------------------------
+
+  readonly pause = (why: Pause = "person"): void => {
+    const { phase, aim, hasAgreed } = this.#state;
+    if (phase !== "on") return;
+    this.#quiet();
+    if (aim?.visit && hasAgreed === null && why !== "person")
+      this.#away("The recording stopped before everyone was known to agree, so it was thrown away.");
+    else {
+      this.#pausedAt = Date.now();
+      this.#set({ phase: "paused", pause: why, levels: [] });
+    }
+  };
+
+  readonly resume = async (): Promise<void> => {
+    if (this.#state.phase !== "paused") return;
+    const run = this.#run;
+    this.#set({ phase: "starting" });
+    try {
+      await this.#open(run);
+    } catch (error) {
+      // What was said until then is still here.
+      if (run === this.#run) this.#set({ phase: "paused", pause: "lost", says: microphoneTrouble(error) });
+    }
+  };
+
+  /** Did everyone agree? Only a yes lets anything leave the page. */
+  readonly answer = async (isYes: boolean): Promise<void> => {
+    const { aim, hasAgreed } = this.#state;
+    if (!aim?.visit || hasAgreed !== null) return;
+    if (!isYes) return this.#away("The recording was thrown away. Nothing of it was sent.");
+    const run = this.#run;
+    this.#set({ hasAgreed: true, agreeLeft: null });
+    await this.#tellAgain(run);
+  };
+  /** The line may be broken just now: it is told as soon as it is there again. */
+  async #tellAgain(run: object): Promise<void> {
+    while (run === this.#run && this.#number === null) {
+      try {
+        await this.#tellServer(run);
+        if (run !== this.#run) return;
+        this.#brokenSince = null;
+        this.#set({ isOffline: false });
+        return await this.#send();
+      } catch (error) {
+        if (run !== this.#run) return;
+        if (!isLine(error)) return this.#away(`${wordsOf(error)} This recording was thrown away.`);
+        this.#brokenSince ??= Date.now();
+        this.#set({ isOffline: true });
+        await new Promise((done) => setTimeout(done, 3000));
+      }
+    }
+  }
+
+  /** Who speaks is said at the end, so it can be chosen while one records. */
+  readonly speaks = (ProvNum: number | null): void => {
+    const { aim } = this.#state;
+    if (aim) this.#set({ aim: { ...aim, ending: { ...aim.ending, ProvNum } } });
+  };
+
+  /** Somebody is still there: the pause goes on. */
+  readonly stay = (): void => {
+    this.#pausedAt = Date.now();
+    this.#set({ isLong: false });
+  };
+
+  /** Ends it and sends the rest. `says`: why, when nobody pressed the button. */
+  readonly stop = async (says: string | null = null): Promise<void> => {
+    const { phase, aim, hasAgreed } = this.#state;
+    if (phase !== "on" && phase !== "paused") return;
+    if (aim?.visit && hasAgreed === null) return this.#away("The recording was thrown away. Nothing of it was sent.");
+    this.#quiet();
+    const rest = this.#cutter.rest();
+    if (rest) this.#waiting.push(rest);
+    if (this.#next === 0 && this.#waiting.length === 0) return this.#away("Nothing was recorded.");
+    this.#set({ phase: "ending", seconds: this.#samples / rate, pause: null, isSilent: false, isLong: false, says });
+    this.#notBefore = 0;
+    await this.#send();
+  };
+
+  /** Sends the end once more, after nobody knew whether it arrived. */
+  readonly retry = async (): Promise<void> => {
+    if (!this.#state.canRetry) return;
+    this.#set({ canRetry: false, says: null });
+    await this.#finish();
+  };
+
+  /** Cancel, or Stop and Delete. */
+  readonly cancel = (): void => {
+    if (this.isGoing) this.#away(null);
+  };
+
+  /** What became of it was read. */
+  readonly clear = (): void => {
+    if (!this.isGoing && this.#state.phase !== "off") this.#let("off", off);
+  };
+
+  // ---- The end --------------------------------------------------------------------------------------------------------------------------
+
+  #quiet(): void {
+    this.#microphone?.stop();
+    this.#microphone = null;
+  }
+  #unseen(): void {
+    this.pause("unseen");
+  }
+  readonly #onVisibility = () => {
+    if (document.hidden && this.#state.phase === "on") this.#unseen();
+  };
+  readonly #onUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+  readonly #onLeave = () => this.#away(null, true);
+
+  /** Nothing of it is kept, here or there. */
+  #away(says: string | null, isLeaving = false): void {
+    if (!this.isGoing) return;
+    const number = this.#number;
+    this.#let(says === null ? "off" : "over", says === null ? off : { says });
+    if (number !== null) this.#world.server.discard(number, isLeaving).catch(() => {});
+  }
+  #let(phase: State["phase"], more: Partial<State>): void {
+    this.#run = {};
+    this.#quiet();
+    clearInterval(this.#clock);
+    this.#unwatch();
+    document.removeEventListener("visibilitychange", this.#onVisibility);
+    window.removeEventListener("pagehide", this.#onLeave);
+    window.removeEventListener("beforeunload", this.#onUnload);
+    this.#cutter = new Cutter();
+    this.#waiting = [];
+    this.#number = null;
+    this.#brokenSince = null;
+    this.#isUnsure = false;
+    this.#set({
+      ...more,
+      phase,
+      levels: [],
+      isSilent: false,
+      isOffline: false,
+      canRetry: false,
+      isLong: false,
+      agreeLeft: null,
+    });
+  }
+}
+
+function wordsOf(error: unknown): string {
+  const own = error instanceof ApiError ? refusals[error.code] : undefined;
+  if (own) return own;
+  const { title, text } = troubleOf(error);
+  return [title, text].filter(Boolean).join(". ").replace("..", ".");
+}
+
+/** The one of this page. */
+export const recording = new Recording();
