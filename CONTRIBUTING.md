@@ -37,4 +37,21 @@ Build the page before the server if the server should serve it: `cargo build` pu
 cargo run -p web-server                          # http://127.0.0.1:8080
 ```
 
+## The folders and tools
+
+| Folder | What |
+|---|---|
+| `crates/` | The Rust programs and their parts: web server, API client, paper, scanning, helper |
+| `web/` | The page |
+| `docs/` | The documents above |
+| `tools/` | Scripts in Python 3, nothing to install |
+
+| | |
+|---|---|
+| `tools/inventory.py` | Reads the windows and menus from the source of the Windows app, and the operations from the API specification |
+| `tools/parity.py` | Joins them with the judged places, writes the tables of the parity document, checks links and names of operations |
+| `tools/places.py` | Writes the page's tables of places and old names from the parity tables |
+| `tools/check_imports.py` | Checks that no module of the page imports from another |
+| `tools/wireframes.py` | Draws the wireframes |
+
 A security problem is reported privately: [SECURITY.md](SECURITY.md).
