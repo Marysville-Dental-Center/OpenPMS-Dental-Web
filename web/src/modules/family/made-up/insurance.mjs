@@ -369,7 +369,9 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
           PatPlanCount: all().filter((one) => one.InsSub.InsSubNum === InsSub.InsSubNum).length,
           IsPlanGone: false,
           IsPlanHidden: false,
+          SubscriberID: InsSub.SubscriberID,
         })),
+      Family: family.map(names),
       InsPendings: pendings()
         .filter((one) => family.includes(one.PatNum))
         .map((one) => ({ ...one, SubscriberName: names(one.PatNumSubscriber) })),

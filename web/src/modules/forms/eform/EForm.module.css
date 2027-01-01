@@ -1,0 +1,252 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.page {
+  padding: 0 var(--page-side) var(--space-6);
+}
+
+.back {
+  color: var(--text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.back:hover {
+  color: var(--accent);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20.5rem;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.main,
+.side,
+.stack {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The form comes first, and the card lies below it, where both would be too narrow */
+@media (max-width: 68.75rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sheet {
+  display: grid;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+.about,
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.faults {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A whole sentence stands in it, on a phone in several lines */
+.faults li,
+.faults button {
+  max-width: 100%;
+}
+
+.faults button,
+.faults button span {
+  text-align: left;
+  white-space: normal;
+}
+
+/* ---- The fields ---- */
+
+.rows {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-3);
+  min-width: 0;
+}
+
+.answer {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  flex: 0 1 var(--width, 100%);
+  min-width: min(100%, var(--least, 0em));
+  max-width: 100%;
+  scroll-margin: var(--space-6);
+}
+
+.answer > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.answer > div,
+.answer > fieldset {
+  justify-self: stretch;
+}
+
+/* Room for a finger at each box and each choice */
+.answer label:has(input[type="checkbox"]),
+.answer label:has(input[type="radio"]) {
+  min-height: var(--control);
+  overflow-wrap: anywhere;
+}
+
+.fault {
+  margin: 0;
+  color: var(--danger);
+}
+
+.rich {
+  overflow-wrap: anywhere;
+}
+
+.rich p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.indented {
+  text-indent: 2em;
+}
+
+.marker {
+  display: inline-block;
+  min-width: 1.75em;
+}
+
+.medications {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.medications legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.medication {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.medication > div {
+  flex: 1 1 12em;
+}
+
+/* A stored signature, as it was drawn */
+.signed {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.signed > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.signed svg {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+  background: var(--surface-subtle);
+}
+
+.signed path {
+  fill: none;
+  stroke: var(--accent-strong);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.signed p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+/* One question below the other */
+@media (max-width: 34rem) {
+  .sheet {
+    padding: var(--space-3);
+  }
+
+  .row {
+    flex-direction: column;
+  }
+
+  .answer {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* ---- In a patient's hands: no wider than one reads well ---- */
+.handed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 48rem;
+  min-width: 0;
+}
+
+/* The keyboard of a tablet takes the lower half: what one types in can still be scrolled above it */
+.handed::after {
+  height: 40vh;
+  content: "";
+}

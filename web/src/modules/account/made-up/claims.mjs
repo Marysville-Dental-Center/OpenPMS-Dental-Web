@@ -354,7 +354,10 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
       },
     ],
     [/^GET \/api\/v1\/claimprocs$/, (_, query) => estimates(query)],
-    [/^GET \/api\/v1\/patients\/(\d+)\/InsPlansToChoose$/, (_, _query, number) => toChoose(number)],
+    [
+      /^GET \/api\/v1\/patients\/(\d+)\/InsPlansToChoose$/,
+      (_, query, number) => (query.get("ForForm") ? pass : toChoose(number)),
+    ],
     [/^POST \/api\/v1\/claims\/FromProcedures$/, (_, body) => create(body)],
     [/^POST \/api\/v1\/claims\/CustomTracking$/, (_, body) => track(body)],
     [/^POST \/api\/v1\/claims\/Send$/, (_, body) => send(body)],

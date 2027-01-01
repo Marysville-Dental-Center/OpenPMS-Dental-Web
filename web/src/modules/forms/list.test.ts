@@ -47,6 +47,9 @@ test("the status, and what awaits import", () => {
   expect(said(eForm())).toEqual(["None", "plain"]);
   expect(said(eForm({ Status: "ShowInEClipboard" }))).toEqual(["Waiting for patient", "accent"]);
   expect(said(eForm({ Status: "Filled" }))).toEqual(["Filled", "attention"]);
+  const unfinished = eForm({ Status: "Filled", IsUnfinished: true });
+  expect(said(unfinished)).toEqual(["Being filled", "accent"]);
+  expect([awaitsImport(unfinished), whyNoImport(unfinished)]).toEqual([false, "It is still being filled."]);
 
   expect(awaitsImport(sheet({ DateTimeSubmitted: "2026-12-30T09:00:00-08:00" }))).toBe(true);
   expect(awaitsImport(sheet({ SheetType: "Consent", IsWebForm: true }))).toBe(false);

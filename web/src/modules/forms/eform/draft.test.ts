@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What is sent of a form: only what is different, and in a patient's hands nothing but what was agreed with the web server.
 import { expect, test } from "vitest";
-import { bodyOf, boxOf, draftOf, handedBody, newForm, openedOf, withAnswer } from "./draft";
+import { bodyOf, boxOf, draftOf, handedBody, newForm, openedOf, staysSigned, withAnswer } from "./draft";
 
 const strokes = [
   [
@@ -48,6 +48,26 @@ test("nothing different is nothing to send, and else only what is", () => {
     EFormNum: 7,
     EForm: { Description: "Registration", SaveImageCategory: 5 },
   });
+});
+
+test("what is being filled is sent though nothing is different, as the save finishes it", () => {
+  const opened = { ...whole(), isUnfinished: true };
+  expect(bodyOf(opened, draftOf(opened))).toEqual({ EFormNum: 7, EForm: { Description: "Registration" } });
+});
+
+test("a form stays signed until an answer is another one, or a signature is made anew after Unlock", () => {
+  const opened = whole(true);
+  const draft = draftOf(opened);
+  const unlocked = { ...draft, isUnlocked: true };
+  const changed = withAnswer(unlocked, "71", "Ina");
+  const signing = new Map([["73", strokes]]);
+  expect([draft, unlocked, changed, withAnswer(changed, "71", "Ines")].map((one) => staysSigned(opened, one))).toEqual([
+    true,
+    true,
+    false,
+    true,
+  ]);
+  expect([staysSigned(opened, { ...unlocked, signing }), staysSigned(whole(), draft)]).toEqual([false, false]);
 });
 
 test("a new one goes whole, in its order, without numbers, and a box has its signature and no answer", () => {

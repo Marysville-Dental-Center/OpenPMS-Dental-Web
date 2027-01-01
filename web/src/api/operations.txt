@@ -477,7 +477,6 @@ getDocumentStore
 getDocumentThumbnail
 getDocumentView
 getDunning
-getEForm
 getEFormWhole
 getEbill
 getEhrAmendment

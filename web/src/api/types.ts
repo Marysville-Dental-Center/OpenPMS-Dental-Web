@@ -2344,7 +2344,6 @@ export interface Operations {
   getDocumentThumbnail: { Path: { DocNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getDocumentView: { Path: { DocNum: number }; Query?: { SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Schemas["DocumentView"] };
   getDunning: { Path: { DunningNum: number }; Answer: Schemas["Dunning"] };
-  getEForm: { Path: { EFormNum: number }; Answer: Schemas["EForm"] };
   getEFormWhole: { Path: { EFormNum: number }; Answer: Schemas["EFormWhole"] };
   getEbill: { Path: { EbillNum: number }; Answer: Schemas["Ebill"] };
   getEhrAmendment: { Path: { EhrAmendmentNum: number }; Answer: Schemas["EhrAmendment"] };
@@ -3694,7 +3693,6 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getDocumentThumbnail: ["GET", "/documents/{DocNum}/Thumbnail"],
   getDocumentView: ["GET", "/documents/{DocNum}/View"],
   getDunning: ["GET", "/dunnings/{DunningNum}"],
-  getEForm: ["GET", "/eforms/{EFormNum}"],
   getEFormWhole: ["GET", "/eforms/{EFormNum}/Whole"],
   getEbill: ["GET", "/ebills/{EbillNum}"],
   getEhrAmendment: ["GET", "/ehramendments/{EhrAmendmentNum}"],

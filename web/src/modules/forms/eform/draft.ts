@@ -5,6 +5,17 @@ import { type Stroke, signatureSize } from "../../../ui/SignatureBox";
 import type { Answers, Field } from "./rules";
 
 type Form = Schemas["EForm"];
+/** Where the server lists `SignatureStrokes` on `/eforms`, in `getEFormWhole`: what somebody drew in a box, of a valid signature. */
+type Signed = Schemas["EFormWhole"]["Signatures"][number] & {
+  Strokes?: readonly (readonly number[])[][];
+  BoxWidth?: number;
+  BoxHeight?: number;
+};
+type Whole = Omit<Schemas["EFormWhole"], "Signatures"> & {
+  Signatures: readonly Signed[];
+  /** Where it lists `UnfinishedForms`: stored for a patient to fill, and not given in yet. */
+  IsUnfinished?: boolean;
+};
 type Save = Schemas["EFormSaveWhole"];
 type FieldSave = NonNullable<Save["Fields"]>[number];
 
@@ -16,6 +27,12 @@ export interface Head {
   SaveImageCategory: number | null;
   PatNum: number;
 }
+/** A stored signature as it was drawn, in the box of that time. */
+export interface Drawn {
+  strokes: readonly Stroke[];
+  width: number;
+  height: number;
+}
 export interface Opened {
   /** `null`: nothing of it is stored yet. */
   EFormNum: number | null;
@@ -25,8 +42,10 @@ export interface Opened {
   fields: readonly Field[];
   answers: Answers;
   /** Of the boxes that are signed. `isValid`: `null` for one of a signature pad, which only the Windows app can read. */
-  signatures: ReadonlyMap<string, { isValid: boolean | null }>;
+  signatures: ReadonlyMap<string, { isValid: boolean | null; drawn: Drawn | null }>;
   isMinor: boolean | null | undefined;
+  /** It is being filled: what is required may be missing. Nobody imports or prints it yet. */
+  isUnfinished: boolean;
   etag: string | undefined;
 }
 export interface Draft {
@@ -96,20 +115,30 @@ export const newForm = ({ EForm, Fields, IsMinor }: Schemas["EFormFilled"], PatN
   EFormNum: null,
   signatures: new Map(),
   isMinor: IsMinor,
+  isUnfinished: false,
   etag: undefined,
 });
+function drawnOf({ Strokes = [], BoxWidth, BoxHeight }: Signed): Drawn | null {
+  const strokes = Strokes.map((stroke) => stroke.map(([x = 0, y = 0]) => [x, y] as const)).filter(
+    (one) => one.length > 0,
+  );
+  return strokes.length > 0
+    ? { strokes, width: BoxWidth || signatureSize.width, height: BoxHeight || signatureSize.height }
+    : null;
+}
 export const openedOf = (
-  { EForm, Fields, Signatures, IsMinor }: Schemas["EFormWhole"],
+  { EForm, Fields, Signatures, IsMinor, IsUnfinished = false }: Whole,
   etag: string | null | undefined,
 ): Opened => ({
   ...start(EForm, Fields),
   EFormNum: EForm.EFormNum ?? null,
   signatures: new Map(
-    Signatures.flatMap(({ EFormFieldNum, IsSigned, Valid }) =>
-      IsSigned ? [[String(EFormFieldNum), { isValid: Valid }] as const] : [],
+    Signatures.flatMap((one) =>
+      one.IsSigned ? [[String(one.EFormFieldNum), { isValid: one.Valid, drawn: drawnOf(one) }] as const] : [],
     ),
   ),
   isMinor: IsMinor,
+  isUnfinished: IsUnfinished,
   etag: etag ?? undefined,
 });
 
@@ -138,6 +167,10 @@ export const withAnswer = (draft: Draft, key: string, answer: string): Draft => 
   signing: new Map(),
 });
 
+/** Whether a stored signature would outlast a save now: then ages go on counting by the day of the form, as the API counts them. */
+export const staysSigned = (opened: Opened, draft: Draft): boolean =>
+  isSigned(opened) && changedIn(opened, draft).length === 0 && !(draft.isUnlocked && draft.signing.size > 0);
+
 export type BoxState = "empty" | "new" | "stored" | "going";
 /** `going`: it was signed for other answers, and the save takes it away. */
 export function boxOf(opened: Opened, draft: Draft, key: string): BoxState {
@@ -156,7 +189,7 @@ const signatureOf = (strokes: readonly Stroke[]): NonNullable<FieldSave["Signatu
         BoxHeight: signatureSize.height,
       };
 
-/** `null`: nothing is different, and nothing is to be sent. */
+/** `null`: nothing is different, and nothing is to be sent. What is being filled is sent all the same: the save is what finishes it. */
 export function bodyOf(opened: Opened, draft: Draft): Save | null {
   const { EFormNum, form, fields } = opened;
   const { head, answers, signing, hasNoMedication, isUnlocked } = draft;
@@ -180,7 +213,7 @@ export function bodyOf(opened: Opened, draft: Draft): Save | null {
       ...none,
     };
   }
-  if (!isChanged(opened, draft)) return null;
+  if (!isChanged(opened, draft) && !opened.isUnfinished) return null;
   const changed = changedIn(opened, draft);
   const names = Object.keys(head) as (keyof Head)[];
   const Fields: FieldSave[] = [

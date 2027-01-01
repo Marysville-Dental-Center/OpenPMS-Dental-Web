@@ -1,8 +1,8 @@
 # Fill a form (`form-fill`)
 
-**Address** `/forms/{SheetNum}` · **size** L · the windows Fill Sheet (`FormSheetFillEdit`) with Output Format (`FormSheetOutputFormat`) and the patient's image on a sheet (`FormSheetFieldEditPatImage`), and Fill Out eForm (`FrmEFormFillEdit`).
+**Address** `/forms/{SheetNum}` · **size** L · the windows Fill Sheet (`FormSheetFillEdit`) with Output Format (`FormSheetOutputFormat`) and the patient's image on a sheet (`FormSheetFieldEditPatImage`), and Fill Out eForm (`FrmEFormFillEdit`), which is in [eform-fill.md](eform-fill.md).
 
-**Status.** 2027-01-01. Sheets are built (`web/src/modules/forms/fill`), against made-up answers; not yet tried with the API's trial server. An eForm isn't here yet: the page says so. What else is missing is under [Left out](#left-out).
+**Status.** 2027-01-01. Sheets are built (`web/src/modules/forms/fill`), against made-up answers; not yet tried with the API's trial server. What else is missing is under [Left out](#left-out).
 
 ## Addresses
 
@@ -139,7 +139,6 @@ Without `SheetEdit` a sheet can be read, and the page names what is missing.
 
 | | Why |
 |---|---|
-| eForms | Not here yet; the Windows app fills them |
 | Hand to patient | [In a patient's hands](#in-a-patients-hands) |
 | A new referral letter with a tooth chart or a table of procedures | The Windows app keeps it as a PDF. Its Save, Print, Create PDF and Email say so |
 | Tooth charts, mounts, and tables other than those of procedures | Their place on the paper says so. They stay as they are when the sheet is saved |

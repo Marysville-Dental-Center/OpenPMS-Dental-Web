@@ -4,7 +4,10 @@
 import type { Schemas } from "../../api/types";
 import type { MarkKind } from "../../ui/Mark";
 
-export type FormRow = Schemas["PatientFormRow"];
+export type FormRow = Schemas["PatientFormRow"] & {
+  /** With the server after 1.0.0. Of an eForm: a patient is to fill it, and nobody has given it in yet. */
+  IsUnfinished?: boolean;
+};
 export type Kind = "Sheet" | "eForm" | "Document";
 
 export const kindOf = ({ DocNum, SheetNum }: FormRow): Kind => (DocNum ? "Document" : SheetNum ? "Sheet" : "eForm");
@@ -35,6 +38,7 @@ const isInKiosk = ({ ShowInTerminal = 0 }: FormRow): boolean => ShowInTerminal >
 /** The patient has answered, and nobody has taken the answers over yet. */
 export const awaitsImport = (row: FormRow): boolean =>
   isImportable(row) &&
+  !row.IsUnfinished &&
   !row.IsImported &&
   !isInKiosk(row) &&
   (kindOf(row) === "eForm" ? row.Status === "Filled" : Boolean(row.IsWebForm || row.DateTimeSubmitted));
@@ -48,11 +52,12 @@ export function statusOf(row: FormRow): { text: string; kind: MarkKind } | null 
   }
   if (kindOf(row) === "eForm") {
     if (row.Status === "ShowInEClipboard") words.push("Waiting for patient");
-    if (row.Status === "Filled") words.push("Filled");
+    else if (row.IsUnfinished) words.push("Being filled");
+    if (!row.IsUnfinished && row.Status === "Filled") words.push("Filled");
   }
   if (row.IsImported) words.push("Imported");
   if (words.length === 0) return kindOf(row) === "eForm" ? { text: "None", kind: "plain" } : null;
-  const isWaiting = isInKiosk(row) || row.Status === "ShowInEClipboard";
+  const isWaiting = isInKiosk(row) || row.IsUnfinished || row.Status === "ShowInEClipboard";
   return { text: words.join(", "), kind: isWaiting ? "accent" : awaitsImport(row) ? "attention" : "good" };
 }
 
@@ -98,6 +103,7 @@ export function whyNoCopy(row: FormRow): string | undefined {
 
 export function whyNoImport(row: FormRow): string | undefined {
   if (kindOf(row) === "Document") return "Scanned documents (PDFs) can't be imported.";
+  if (row.IsUnfinished) return "It is still being filled.";
   return isImportable(row) ? undefined : "Only patient form and medical history sheets can be imported.";
 }
 

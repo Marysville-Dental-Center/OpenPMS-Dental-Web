@@ -292,6 +292,21 @@ export function formsAnswers(change, refuse) {
     keep,
     gridsOf,
     lastInQueue,
+    /** An eForm's row in the list; `null`: it is gone. */
+    putEForm: (type, { EFormNum, PatNum, ...form }) => {
+      if (type === "eform.deleted") others.delete(`e${EFormNum}`);
+      else
+        others.set(`e${EFormNum}`, {
+          PatNum,
+          EFormNum,
+          DateTime: form.DateTimeShown,
+          Description: form.Description,
+          DateTEdited: form.DateTimeShown,
+          DateTimeSubmitted: form.DateTimeSubmitted ?? null,
+          Status: form.Status,
+        });
+      tell(type, "eform", EFormNum, PatNum);
+    },
     tell: (type, { SheetNum, PatNum }) => tell(type, "sheet", SheetNum, PatNum),
   };
   const answers = {

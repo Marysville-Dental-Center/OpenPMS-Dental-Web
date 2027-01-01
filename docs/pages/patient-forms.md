@@ -12,7 +12,7 @@ A patient's sheets (patient forms, medical histories; consents where the practic
 |---|---|
 | Type | Sheet, eForm or Document |
 | Description | Bold while the form waits in the kiosk, or its answers wait to be taken over |
-| Status | **Kiosk**, **Waiting for patient**: the patient is to fill it. **Submitted online**, **Filled**: its answers can be imported. **Imported** |
+| Status | **Kiosk**, **Waiting for patient**: the patient is to fill it. **Submitted online**, **Filled**: its answers can be imported. **Being filled**: a patient is to finish it, and nothing is imported before. **Imported** |
 | Kiosk | Its place in the patient's queue |
 | Image Category, Submitted | Of a scanned form, where it is filed; when the patient gave it in |
 | Updated | Behind **Columns** |
@@ -82,5 +82,4 @@ Layouts, their fields, eForms and the image categories come with the practice's 
 | Import of eForms | Comes with them |
 | Import of insurance | It needs choosing a plan, which comes with the page of the insurance. Until then in the Windows app |
 | Checking an address with the post on import | In Edit Patient |
-| Filling eForms | Not here yet: their [page](form-fill.md) says so |
 | Kiosk, Setup | With their own pages |

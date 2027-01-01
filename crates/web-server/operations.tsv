@@ -477,7 +477,6 @@ GET	/documents/Store	getDocumentStore	read
 GET	/documents/{DocNum}/Thumbnail	getDocumentThumbnail	read
 GET	/documents/{DocNum}/View	getDocumentView	read
 GET	/dunnings/{DunningNum}	getDunning	read
-GET	/eforms/{EFormNum}	getEForm	read
 GET	/eforms/{EFormNum}/Whole	getEFormWhole	read
 GET	/ebills/{EbillNum}	getEbill	read
 GET	/ehramendments/{EhrAmendmentNum}	getEhrAmendment	read
