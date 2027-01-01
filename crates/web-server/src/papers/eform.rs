@@ -134,7 +134,7 @@ struct Signature {
 
 /// What a form names by its number and the API has to say.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum Named {
+pub enum ByNumber {
     /// Somebody of the family.
     Person(i64),
     /// An insurance that the family has.
@@ -150,14 +150,14 @@ pub struct Around<'a> {
     /// The practice's usual room below and right of a field.
     pub space: (f64, f64),
     /// What was named.
-    pub names: HashMap<Named, String>,
+    pub names: HashMap<ByNumber, String>,
 }
 
 impl Whole {
     /// What has to be looked up for it.
-    pub fn named(&self) -> Vec<Named> {
+    pub fn named(&self) -> Vec<ByNumber> {
         let one = |field: &Field| match field.field_type.as_str() {
-            "PatientList" => field.value_string.trim().parse().ok().filter(|number: &i64| *number > 0).map(Named::Person),
+            "PatientList" => field.value_string.trim().parse().ok().filter(|number: &i64| *number > 0).map(ByNumber::Person),
             "InsPick" => insurance(&field.value_string),
             _ => None,
         };
@@ -267,7 +267,7 @@ impl Whole {
                     _ if field.value_label.trim().is_empty() => "Subscriber".into(),
                     _ => field.value_label.clone(),
                 };
-                let number = field.value_string.trim().parse().ok().map(Named::Person);
+                let number = field.value_string.trim().parse().ok().map(ByNumber::Person);
                 let name = number.and_then(|number| around.names.get(&number)).map_or("", String::as_str);
                 FormContent::Answer { label: self.label(field, &text), answer: plain(name), is_framed: !is_boxed }
             }
@@ -476,9 +476,9 @@ fn insurance_items(list: &str) -> [&str; 3] {
     split(list).try_into().unwrap_or(["None", "New", "Existing"])
 }
 
-fn insurance(answer: &str) -> Option<Named> {
+fn insurance(answer: &str) -> Option<ByNumber> {
     let number = |start: &str| answer.strip_prefix(start)?.trim().parse().ok().filter(|number: &i64| *number > 0);
-    number("InsSubNum:").map(Named::Insurance).or_else(|| number("InsPendingNum:").map(Named::Pending))
+    number("InsSubNum:").map(ByNumber::Insurance).or_else(|| number("InsPendingNum:").map(ByNumber::Pending))
 }
 
 fn insurance_choice(answer: &str) -> usize {

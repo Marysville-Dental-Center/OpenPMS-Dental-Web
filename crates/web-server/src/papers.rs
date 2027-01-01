@@ -27,7 +27,7 @@ use axum::{
     routing::{get, post},
 };
 use deposit::{Around, DepositWhole, LayoutWhole, built_in, day, fill};
-use eform::Named;
+use eform::ByNumber;
 use filled::{ClaimForms, FilledSheet, Form, Typed};
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
@@ -435,7 +435,7 @@ async fn perio_exam(State(app): Shared, Path(exam): Path<i64>, RawQuery(query): 
 }
 
 /// The words for what an electronic form has by its number only. Empty: it isn't there any more, as in the Windows app.
-async fn name_of(app: &App, session: &Session, named: Named) -> Result<String, Refusal> {
+async fn name_of(app: &App, session: &Session, named: ByNumber) -> Result<String, Refusal> {
     let ask = async |path: String| -> Result<Value, Refusal> {
         match whole(pass_on::read(app, session, &path, None).await?).await {
             Ok(answer) => Ok(serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?),
@@ -450,8 +450,8 @@ async fn name_of(app: &App, session: &Session, named: Named) -> Result<String, R
         Ok(format!("{} {}", word("FName"), word("LName")).trim().to_owned())
     };
     match named {
-        Named::Person(number) => person(&number.into()).await,
-        Named::Insurance(number) => {
+        ByNumber::Person(number) => person(&number.into()).await,
+        ByNumber::Insurance(number) => {
             let held = ask(format!("/inssubs/{number}")).await?;
             let Some(plan) = held["PlanNum"].as_i64() else { return Ok(String::new()) };
             let carrier = match ask(format!("/insplans/{plan}")).await?["CarrierNum"].as_i64() {
@@ -460,7 +460,7 @@ async fn name_of(app: &App, session: &Session, named: Named) -> Result<String, R
             };
             Ok(format!("{carrier} (subscriber: {})", person(&held["Subscriber"]).await?))
         }
-        Named::Pending(number) => {
+        ByNumber::Pending(number) => {
             let waits = ask(format!("/inspendings/{number}")).await?;
             let Some(carrier) = waits["CarrierName"].as_str() else { return Ok(String::new()) };
             Ok(format!("{carrier} (subscriber: {}) (pending)", person(&waits["PatNumSubscriber"]).await?))
