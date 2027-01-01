@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Edit patient: what is read and typed, what is required, every step before the save, and what the save sends.
 import { expect, test } from "vitest";
+import { timeAt } from "../../../app/clock";
 import { missingIn } from "../../../app/rights";
+import type { Day } from "../../../ui/dates";
 import { checked, isToCheck, notChecked, prepare } from "./address";
-import { readDayTime } from "./dates";
+import { readDayTime, sentDayTime } from "./dates";
 import { type Draft, draftOf, isBirthdateHidden, keepShown, showDayTime } from "./draft";
 import { runSave, type Tools } from "./flow";
 import { appointmentsGone, optOutNote, refusalOf } from "./refusals";
@@ -33,14 +35,22 @@ const textOf = (editing: Editing, answered?: Answered) => {
   const next = step(editing, answered);
   return "text" in next ? next.text : next.kind;
 };
-const sent = ({ before, now, isNew, lists }: Editing) => saveOf(before, now, { lists, today, isNew });
+const sent = ({ before, now, isNew, lists }: Editing) =>
+  saveOf(before, now, { lists, today, timeAt: inPortland, isNew });
+/** The practice's clock. The computer that runs this may be in any other zone. */
+const inPortland = (day: Day, minutes: number) => timeAt(day, minutes, "America/Los_Angeles");
 
 // ---- Reading and typing ----
 
 test("the answer becomes what is typed: dates as they are written, the number with dashes, keys as 0", () => {
   const answer = windowOf(
-    { EhrPatient: { DischargeDate: "2027-03-09T00:00:00" }, CommOptOuts: { Text: ["All"], Email: [] } },
-    { DateTimeDeceased: "2027-03-09T14:05:00", SecProv: null, AskToArriveEarly: 15, DateFirstVisit: "0001-01-01" },
+    { EhrPatient: { DischargeDate: "2027-03-09T00:00:00-08:00" }, CommOptOuts: { Text: ["All"], Email: [] } },
+    {
+      DateTimeDeceased: "2027-03-09T14:05:00-08:00",
+      SecProv: null,
+      AskToArriveEarly: 15,
+      DateFirstVisit: "0001-01-01",
+    },
   );
   expect(draftOf(answer, editLists())).toMatchObject({
     Birthdate: "05/02/1980",
@@ -74,6 +84,41 @@ test("a time is read with and without its half of the day, and midnight is the t
   for (const wrong of ["03/09/2027 25:00", "03/09/2027 2:75 PM", "03/09/2027 13:00 PM", "someday", "2:05 PM"])
     expect(readDayTime(wrong, today).fault).not.toBeNull();
   expect(showDayTime("2027-03-09T00:00:00")).toBe("03/09/2027 12:00 AM");
+});
+
+test("a time goes with the offset that the practice's clocks have on that day, wherever the browser is", () => {
+  const send = (text: string) => sentDayTime(text, "2027-12-01", inPortland);
+  expect(send("03/09/2027 2:05 PM")).toBe("2027-03-09T14:05:00-08:00");
+  // The clocks go forward in the night to this day at two, and back on the other one.
+  expect([send("03/14/2027"), send("03/14/2027 1:59 AM"), send("03/14/2027 3:00 AM")]).toEqual([
+    "2027-03-14T00:00:00-08:00",
+    "2027-03-14T01:59:00-08:00",
+    "2027-03-14T03:00:00-07:00",
+  ]);
+  expect([send("11/07/2027"), send("11/07/2027 5:00 PM")]).toEqual([
+    "2027-11-07T00:00:00-07:00",
+    "2027-11-07T17:00:00-08:00",
+  ]);
+  expect([send(""), send("someday")]).toEqual([null, null]);
+});
+
+test("a stored time is shown as the day and time of the practice, untouched it isn't sent, and taken away it is null", () => {
+  // Late in the evening: in UTC, and for a browser further east, it is another day by then.
+  const answer = windowOf(
+    { EhrPatient: { DischargeDate: "2027-03-08T00:00:00-08:00" } },
+    { DateTimeDeceased: "2027-03-08T23:30:00-08:00" },
+  );
+  const untouched = editingOf({ FName: "Ann" }, { answer });
+  expect(untouched.now).toMatchObject({ DischargeDate: "03/08/2027", DateTimeDeceased: "03/08/2027 11:30 PM" });
+  expect(sent(untouched)).toEqual({ Patient: { FName: "Ann" }, SameForFamily: {} });
+  expect(sent(editingOf({ DischargeDate: "", DateTimeDeceased: "" }, { answer }))).toEqual({
+    Patient: { DateTimeDeceased: null },
+    EhrPatient: { DischargeDate: null },
+    SameForFamily: {},
+  });
+  expect(sent(editingOf({ DateTimeDeceased: "03/08/2027 11:31 PM" }, { answer }))).toMatchObject({
+    Patient: { DateTimeDeceased: "2027-03-08T23:31:00-08:00" },
+  });
 });
 
 test("a telephone number gets its form while it is typed, in America and Canada only", () => {
@@ -458,7 +503,7 @@ test("only what differs is sent, and the boxes as they are ticked", () => {
       Birthdate: "1980-05-03",
       SSN: "900000002",
       AskToArriveEarly: 10,
-      DateTimeDeceased: "2027-03-09T14:05:00",
+      DateTimeDeceased: "2027-03-09T14:05:00-08:00",
       TxtMsgOk: "No",
     },
     SameForFamily: { Address: true, Phones: false },
@@ -481,7 +526,7 @@ test("the other parts go by themselves: note, public health, lists, opt-outs", (
   expect(sent(editing)).toEqual({
     Note: { ICEName: "Carla Model" },
     EmployerName: "Invented Ltd.",
-    EhrPatient: { MedicaidState: "OR", DischargeDate: "2027-03-09T00:00:00" },
+    EhrPatient: { MedicaidState: "OR", DischargeDate: "2027-03-09T00:00:00-08:00" },
     Races: ["2106-3"],
     Guardians,
     IsApptScheduleRestricted: true,
@@ -495,7 +540,7 @@ test("a number or a birth date that was only looked at isn't sent", () => {
   const answer = windowOf({}, { SSN: "xxx-xx-0001", Birthdate: null });
   const { before, now, lists } = editingOf({ FName: "Ann" }, { answer });
   const shown = keepShown(before, now, { SSN: "900-00-0001", Birthdate: "05/02/1980" });
-  expect(saveOf(shown.before, shown.now, { lists, today, isNew: false })).toEqual({
+  expect(saveOf(shown.before, shown.now, { lists, today, timeAt: inPortland, isNew: false })).toEqual({
     Patient: { FName: "Ann" },
     SameForFamily: {},
   });
@@ -586,7 +631,7 @@ test("another clinic offers its usual billing type", () => {
 
 // ---- The save itself ----
 
-const opened = { PatNum: 912, etag: '"1"', today, worksIn: 1 };
+const opened = { PatNum: 912, etag: '"1"', today, timeAt: inPortland, worksIn: 1 };
 const saved = { ok: true, etag: '"2"', data: windowOf() } as const;
 
 /** Tools that write down what was asked and sent; every question gets the next answer. */

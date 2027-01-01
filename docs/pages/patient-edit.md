@@ -67,7 +67,8 @@ app. Of that one Save refuses what can't be together: declined with another one,
 The age stands below the birth date, on the day of death for somebody who died, and with months below 18 years. State and Medicaid State offer the abbreviations that begin as typed. A site shows its place of service and its note; **Add a site** has the fields of its window and gives the patient the new one (`createSite`). A source that refers shows whether it is a patient or a doctor, and its business.
 
 Employers that begin with what is typed show below the field. **Auto** gives the next chart number, **Now** the time of the practice, **Map** opens the address in a new
-tab, where the practice has maps on. The responsible party can be any patient.
+tab, where the practice has maps on. The responsible party can be any patient. A date of death and a discharge date are times of the practice: they are sent with the offset that its
+clocks have on that day, and a day alone is its midnight.
 
 **Relationships** (`relationships.ts`) are those of the whole family and are saved with the patient. Defaults replaces them all, after a question when there are any:
 each child gets the eldest woman and the eldest man of the family, both ways.

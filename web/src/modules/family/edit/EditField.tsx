@@ -2,7 +2,7 @@
 // One field of Edit patient. Which fields there are, and their labels, is said by sections.ts; here is how each of them looks.
 import { type ReactNode, useState } from "react";
 import { api } from "../../../api/client";
-import { useNow } from "../../../app/clock";
+import { useNow, useTimeAt } from "../../../app/clock";
 import { useTell } from "../../../app/notice";
 import { PatientField } from "../../../app/PatientField";
 import { Button } from "../../../ui/Button";
@@ -402,9 +402,9 @@ function View({ form, field }: { form: Form; field: "SSN" | "Birthdate" }) {
 /** The time in the practice. */
 function NowButton({ onPress }: { onPress: (time: string) => void }) {
   const { day, minutes } = useNow();
-  const time = [Math.floor(minutes / 60), minutes % 60].map((one) => String(one).padStart(2, "0")).join(":");
+  const timeAt = useTimeAt();
   return (
-    <Button kind="subtle" onPress={() => onPress(`${day}T${time}:00`)}>
+    <Button kind="subtle" onPress={() => onPress(timeAt(day, minutes))}>
       Now
     </Button>
   );

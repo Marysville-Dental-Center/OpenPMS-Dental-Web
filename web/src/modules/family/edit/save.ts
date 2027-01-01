@@ -2,7 +2,7 @@
 // What the save of Edit patient sends: only what differs from what was read, so that a colleague's change of another field stays.
 import type { Schemas } from "../../../api/types";
 import { type Day, readDate } from "../../../ui/dates";
-import { readDayTime } from "./dates";
+import { sentDayTime, type TimeAt } from "./dates";
 import { choiceFields, type Draft, type Field, keyFields, textFields } from "./draft";
 import { type EditLists, same } from "./lists";
 import { boxesToSend } from "./same";
@@ -29,7 +29,13 @@ const sameJson = (one: unknown, other: unknown): boolean => JSON.stringify(one) 
 export function saveOf(
   before: Draft,
   now: Draft,
-  { lists, today, isNew, said = {} }: { lists: EditLists; today: Day; isNew: boolean; said?: Said },
+  {
+    lists,
+    today,
+    timeAt,
+    isNew,
+    said = {},
+  }: { lists: EditLists; today: Day; timeAt: TimeAt; isNew: boolean; said?: Said },
 ): Save {
   const isChanged = (field: Field) => !sameJson(before[field], now[field]);
   /** The changed ones of these fields with what is stored for them; nothing when there is none. */
@@ -46,7 +52,7 @@ export function saveOf(
     ...changed(keyFields, (field) => now[field] || null),
     ...asIs(choiceFields),
     ...changed(["Birthdate", "DateFirstVisit", "AdmitDate"], (field) => day(now[field])),
-    ...changed(["DateTimeDeceased"], (field) => readDayTime(now[field], today).value),
+    ...changed(["DateTimeDeceased"], (field) => sentDayTime(now[field], today, timeAt)),
     ...changed(["AskToArriveEarly"], (field) => Number(now[field])),
     ...changed(["SSN"], (field) => storedSsn(now[field])),
     ...(isChanged("Site") && { SiteNum: siteNum(now.Site, lists) ?? null }),
@@ -61,7 +67,7 @@ export function saveOf(
     "GenderIdentity",
     "GenderIdentityNote",
   ]);
-  const discharged = changed(["DischargeDate"], (field) => readDayTime(now[field], today).value);
+  const discharged = changed(["DischargeDate"], (field) => sentDayTime(now[field], today, timeAt));
   // One box for each: out of everything, or of nothing.
   const outOf = (isOut: boolean): Schemas["PatientCommOptOutType"][] => (isOut ? ["All"] : []);
   const optOuts = {

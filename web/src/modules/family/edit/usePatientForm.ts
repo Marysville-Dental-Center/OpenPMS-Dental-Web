@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { type Answer, ApiError, ask as read } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
 import { useAutomations } from "../../../app/automations/useAutomations";
+import { useTimeAt } from "../../../app/clock";
 import { useApi } from "../../../app/data";
 import { useRights } from "../../../app/rights";
 import { type Screen, useSave } from "../../../app/saving";
@@ -79,6 +80,7 @@ export function usePatientForm({
   const [saysFaults, setSaysFaults] = useState(false);
   const [isRunning, setRunning] = useState(false);
   const isBusy = useRef(false);
+  const timeAt = useTimeAt();
 
   const patient = useSave("savePatientEdit");
   const address = useSave("checkPostalAddress");
@@ -234,7 +236,7 @@ export function usePatientForm({
     };
     try {
       const editing = { before, now, isNew, labels, about, lists };
-      const outcome = await runSave(editing, { PatNum, etag, today, worksIn }, tools);
+      const outcome = await runSave(editing, { PatNum, etag, today, timeAt, worksIn }, tools);
       if (outcome.kind === "saved") {
         onSaved(outcome.answer, outcome.notes);
         return true;

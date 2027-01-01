@@ -668,6 +668,27 @@ test("a plan picked from the list fills the insurance, and is saved as that plan
   expect(sent("POST /patplans/Cover")[0]?.body).toMatchObject({ PlanNum: 5, SubscriberID: "SI-006120" });
 });
 
+test("a date of death goes with the offset of the practice's clocks, and the button Now writes the time there", async () => {
+  rows = rowsOf({ ...given, prefs: { ...given.prefs, ShowFeatureEhr: "1" } });
+  await edit();
+  press("Now");
+  // The tests run in a zone far from the practice's (vite.config.ts), where it is another day for most of each day.
+  const shown = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", dateStyle: "short" }).format();
+  const [month, day] = shown.split("/").map(Number);
+  expect(
+    field(/^Date-Time Deceased/)
+      .value.split("/")
+      .slice(0, 2)
+      .map(Number),
+  ).toEqual([month, day]);
+  type(/^Date-Time Deceased/, "01/31/2027 11:30 PM");
+  press("Save");
+  await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(1));
+  expect(sent("POST /patients/912/Save")[0]?.body).toMatchObject({
+    Patient: { DateTimeDeceased: "2027-01-31T23:30:00-08:00" },
+  });
+});
+
 test("who referred the patient is added at once, and what was typed stays", async () => {
   granted.push("RefAttachAdd");
   rows.Referrals = [

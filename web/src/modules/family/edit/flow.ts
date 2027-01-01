@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // From the click on Save to the saved patient. What asks somebody or the API is given to it, so the order can be tested without a screen.
+
 import type { Operations, Schemas } from "../../../api/types";
 import type { Saved } from "../../../app/saving";
 import type { Day } from "../../../ui/dates";
 import { type Address, addressOf, type Checked, checked, notChecked, prepare } from "./address";
+import type { TimeAt } from "./dates";
 import type { Draft, Field } from "./draft";
 import { isOn } from "./lists";
 import { appointmentsGone, consentNote, optOutNote, refusalOf } from "./refusals";
@@ -41,6 +43,7 @@ export interface Opened {
   /** Of the answer with which the window opened. */
   etag: string | null;
   today: Day;
+  timeAt: TimeAt;
   /** The clinic one works in. */
   worksIn: number;
 }
@@ -65,10 +68,10 @@ async function checkAddress(now: Draft, { lists }: Editing, tools: Tools): Promi
 async function ownToReplace(
   { before, isNew, lists }: Editing,
   now: Draft,
-  { today }: Opened,
+  { today, timeAt }: Opened,
   tools: Tools,
 ): Promise<readonly string[]> {
-  const body = saveOf(before, now, { lists, isNew, today });
+  const body = saveOf(before, now, { lists, isNew, today, timeAt });
   const SameForFamily = tickedHere(before, body.SameForFamily ?? {});
   return Object.keys(SameForFamily).length > 0 ? await tools.own({ ...body, SameForFamily }) : [];
 }
@@ -101,7 +104,10 @@ export async function runSave(editing: Editing, opened: Opened, tools: Tools): P
   // Each question comes once: who was asked and said yes isn't asked again.
   for (;;) {
     const { before, isNew, lists } = editing;
-    const saved = await tools.save(saveOf(before, now, { lists, isNew, today: opened.today, said }), opened.etag);
+    const saved = await tools.save(
+      saveOf(before, now, { lists, isNew, said, today: opened.today, timeAt: opened.timeAt }),
+      opened.etag,
+    );
     if (saved.ok)
       return {
         kind: "saved",
