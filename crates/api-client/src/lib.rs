@@ -122,6 +122,18 @@ impl Api {
         self.send_within(self.limits.answer, request, path, token).await
     }
 
+    /// The same for what may take longer than others.
+    ///
+    /// # Errors
+    /// As [`Api::send`].
+    pub async fn send_long<B>(&self, limit: Duration, request: Request<B>, path: &str, token: Option<&str>) -> Result<Response<Incoming>, Failure>
+    where
+        B: Body<Data = Bytes> + Send + 'static,
+        B::Error: Into<Cause>,
+    {
+        self.send_within(limit.max(self.limits.answer), request, path, token).await
+    }
+
     /// The same for a request that carries a file, which is sent on while it still comes in.
     ///
     /// # Errors

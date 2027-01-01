@@ -2,6 +2,7 @@
 //! The operations of the API that the page may use. The list is made by `tools/api_types.py`.
 
 use axum::http::Method;
+use std::time::Duration;
 
 pub struct Operations(Vec<Operation>);
 
@@ -15,6 +16,8 @@ pub struct Operation {
     pub has_file: bool,
     /// Where its body names the computer that the person is at.
     pub computer: Option<&'static str>,
+    /// So long its answer may take, if that is longer than usual: what is done for all patients at once, or with a file.
+    pub takes: Option<Duration>,
 }
 
 impl Operations {
@@ -27,7 +30,9 @@ impl Operations {
             let mut fields = line.split('\t');
             let (method, path, name, kind) = (fields.next()?, fields.next()?, fields.next()?, fields.next()?);
             let path = path.trim_start_matches('/').split('/').collect();
-            Some(Operation { method, path, name, saves: kind != "read", has_file: kind == "file", computer: fields.next() })
+            let computer = fields.next().filter(|member| !member.is_empty());
+            let takes = fields.next().and_then(|seconds| seconds.parse().ok()).map(Duration::from_secs);
+            Some(Operation { method, path, name, saves: kind != "read", has_file: kind == "file", computer, takes })
         };
         Self(text.lines().filter_map(line).collect())
     }
@@ -55,7 +60,8 @@ mod tests {
     use super::*;
 
     const LIST: &str = "GET\t/appointments/{AptNum}\tgetAppointment\tread\nGET\t/appointments/Period\tgetAppointmentPeriod\tread\n\
-                        POST\t/appointments/{AptNum}/Arrive\tarriveAppointment\tsave\nPOST\t/claims/{ClaimNum}/EditLock\ttakeClaimEditLock\tsave\tComputerName\n";
+                        POST\t/appointments/{AptNum}/Arrive\tarriveAppointment\tsave\nPOST\t/claims/{ClaimNum}/EditLock\ttakeClaimEditLock\tsave\tComputerName\n\
+                        POST\t/patients/Merge\tmergePatients\tsave\t\t600\nPOST\t/claims/{ClaimNum}/Settle\tsettle\tsave\tComputerName\t100\n";
 
     #[test]
     fn only_what_is_listed_is_found() {
@@ -79,6 +85,10 @@ mod tests {
         assert_eq!(find(Method::DELETE, "/appointments/7"), None);
         let computer = |path| operations.find(&Method::POST, path).and_then(|operation| operation.computer);
         assert_eq!((computer("/claims/7/EditLock"), computer("/appointments/7/Arrive")), (Some("ComputerName"), None));
+        let takes = |path| operations.find(&Method::POST, path).map(|operation| (operation.computer, operation.takes.map(|time| time.as_secs())));
+        assert_eq!(takes("/patients/Merge"), Some((None, Some(600))));
+        assert_eq!(takes("/claims/7/Settle"), Some((Some("ComputerName"), Some(100))));
+        assert_eq!(takes("/claims/7/EditLock"), Some((Some("ComputerName"), None)));
     }
 
     #[test]

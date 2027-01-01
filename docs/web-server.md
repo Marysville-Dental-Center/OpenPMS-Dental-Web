@@ -19,6 +19,10 @@ the start. Both sides are built against this page. Why it is so: [design.md](des
 **The list of operations** is `web/src/api/operations.txt`, one `operationId` in each line, in any place. Whoever needs a new one adds the line and runs `tools/api_types.py`,
 which puts them in order and makes the types of the page and the web server's list. After joining with somebody else's new ones it is run once more, with `--same`. What isn't on it is answered with 404 `operation_not_allowed`.
 
+**How long an answer may take:** 60 seconds, and 15 minutes with a file. What is done for all patients, plans or fees at once, such as joining two carriers or a check of the database, has as long as the Windows
+app gives it, up to 30 minutes: `LONG` in `tools/api_types.py`, which writes it into the web server's list. Everything that isn't named there keeps the 60 seconds. The page sets no limit of its own. After ten
+seconds it says beside the button that it still goes on.
+
 **The computer that the person is at.** Some operations want its name (`ComputerName` of `takeClaimEditLock`, `keepClaimEditLock`, `giveBackClaimEditLock`,
 `settleLegacyClaimSend`, `startCardTransaction` and `openFrontdeskKiosk`), which a browser doesn't know. The web server puts it in: "Web app 48213", a number
 that it makes by chance for each session and that tells nothing. The page sends no name, and one that it sends is replaced. Which operations these are stands in `tools/api_types.py`,
@@ -175,7 +179,7 @@ passed on as they are. The web server's own:
 | 413 | `too_large` | More than 2 MB in a request that isn't a file. A file's limit is the practice's (`MaxFileBytes` of `getDocumentStore`), and the API says 422 `file_too_large` |
 | 503 | `send_again` | Nothing was saved. The page sends the same file once more, with the same key |
 | 502 | `api_unreachable` | "Open PMS can't reach its server". A save was not done: it can be sent again. No connection within 4 seconds counts as this too |
-| 504 | `api_timeout` | The server was asked and didn't answer within a minute. Only for what reads |
+| 504 | `api_timeout` | The server was asked and didn't answer in time. Only for what reads |
 | 502, 504 | `save_in_doubt` | A save went out, and its answer was lost. Says so, and never sends it again by itself, except what it saved by itself; only with the same `Idempotency-Key`, or after a look at the record |
 | 421 | `unknown_name` | Nothing: the browser asked for the server under a name that isn't its own |
 

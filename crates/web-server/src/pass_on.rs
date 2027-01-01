@@ -105,15 +105,16 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
             http::Request::from_parts(parts, content)
         };
         let key = head.headers.get("idempotency-key");
+        let takes = operation.takes.unwrap_or_default();
         let on_its_way = match save {
             Some((hand, save)) => Some(hand.send(save, key, &content).await?),
             None => None,
         };
-        let mut sent = app.api.send(make(), &path, Some(&token)).await;
+        let mut sent = app.api.send_long(takes, make(), &path, Some(&token)).await;
         let mut ended = None;
         if sent.as_ref().is_ok_and(|answer| answer.status() == StatusCode::UNAUTHORIZED) {
             match renew().await {
-                Ok(token) => sent = app.api.send(make(), &path, Some(&token)).await,
+                Ok(token) => sent = app.api.send_long(takes, make(), &path, Some(&token)).await,
                 Err(refusal) => ended = Some(refusal),
             }
         }

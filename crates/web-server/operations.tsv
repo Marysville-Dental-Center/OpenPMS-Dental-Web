@@ -31,7 +31,7 @@ POST	/labcases/Attach	attachLabCases	save
 POST	/etranss/{EtransNum}/AutoProcess	autoProcessEra	save
 POST	/appointments/{AptNum}/Break	breakAppointment	save
 POST	/patients/{PatNum}/BreakClones	breakPatientClones	save
-POST	/clockevents/Calculate	calculateClockEventOvertime	save
+POST	/clockevents/Calculate	calculateClockEventOvertime	save		600
 POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
 POST	/fees/ToolRuns/{RunNum}/Cancel	cancelFeeToolRun	save
 POST	/appointments/{AptNum}/CancelNew	cancelNewAppointment	save
@@ -44,8 +44,8 @@ POST	/reportruns/{RunId}/Cancel	cancelReportRun	save
 POST	/appointments/CancelUnsaved	cancelUnsavedAppointment	save
 POST	/workflow/runs/{RunNum}/Cancel	cancelWorkflowRun	save
 POST	/appointments/{AptNum}/ChangeProvider	changeAppointmentProvider	save
-POST	/insplans/ChangeFeeSched	changeInsPlansFeeSched	save
-POST	/insplans/ChangePlanType	changeInsPlansPlanType	save
+POST	/insplans/ChangeFeeSched	changeInsPlansFeeSched	save		1800
+POST	/insplans/ChangePlanType	changeInsPlansPlanType	save		1800
 POST	/procedurelogs/ChangeStatus	changeProcedureStatuses	save
 POST	/cardtransactions/CheckTerminal	checkCardTerminal	save
 POST	/comm/texts/Check	checkCommTextRecipient	read
@@ -55,21 +55,23 @@ POST	/workflow/hieexport/CheckFolder	checkHieExportFolder	save
 POST	/programs/AddressCheck	checkPostalAddress	save
 POST	/postcards/Recipients	checkPostcardRecipients	read
 POST	/comm/contacts/{ContactNum}/Classify	classifyCommContact	save
-POST	/databasemaintenances/InvalidCharacters	cleanInvalidCharacters	save
-POST	/databasemaintenances/NotesWhiteSpace	cleanNotesWhiteSpace	save
-POST	/feescheds/CleanUp	cleanUpFeeScheds	save
+POST	/databasemaintenances/InvalidCharacters	cleanInvalidCharacters	save		600
+POST	/databasemaintenances/NotesWhiteSpace	cleanNotesWhiteSpace	save		600
+POST	/feescheds/CleanUp	cleanUpFeeScheds	save		1800
 POST	/schedules/ClearBlockouts	clearBlockouts	save
 POST	/clockevents/ClearCalculations	clearClockEventCalculations	save
 POST	/insverifies/ClearExpired	clearExpiredInsVerifies	save
 POST	/frontdesk/kiosks/{KioskNum}/Clear	clearFrontdeskKiosk	save
 POST	/databasemaintenances/OldTransactionTexts	clearOldTransactionTexts	save
 POST	/schedules/Clear	clearSchedules	save
+POST	/clockevents/ClearCalculations	clearClockEventCalculations	save		600
+POST	/databasemaintenances/OldTransactionTexts	clearOldTransactionTexts	save		600
 POST	/procedurecodes/ClearTCodes	clearTCodes	save
 DELETE	/frontdesk/kiosks/{KioskNum}	closeFrontdeskKiosk	save
 POST	/payplans/ClosePaid	closePaidPayPlans	save
 POST	/computers/CloseSessions	closeWorkstationSessions	save
-POST	/carriers/{CarrierNum}/Combine	combineCarriers	save
-POST	/employers/Combine	combineEmployers	save
+POST	/carriers/{CarrierNum}/Combine	combineCarriers	save		1800
+POST	/employers/Combine	combineEmployers	save		1800
 POST	/appointments/{AptNum}/Complete	completeAppointment	save
 POST	/emailaddresses/{EmailAddressNum}/CompleteSignIn	completeEmailAddressSignIn	save
 POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
@@ -195,6 +197,7 @@ POST	/rxpats	createRxPat	save
 POST	/scheduledprocesses	createScheduledProcess	save
 POST	/scheduling/rules	createSchedulingRule	save
 POST	/sheets/SaveNew	createSheets	save
+POST	/sheets/SaveNew	createSheets	save		120
 POST	/sigbutdefs	createSigButDef	save
 POST	/sigelementdefs	createSigElementDef	save
 POST	/sigmessages	createSigMessage	save
@@ -369,7 +372,7 @@ DELETE	/timecardrules/{TimeCardRuleNum}	deleteTimeCardRule	save
 DELETE	/toothinitials/{ToothInitialNum}	deleteToothInitial	save
 DELETE	/transactions/{TransactionNum}	deleteTransaction	save
 DELETE	/treatplans/{TreatPlanNum}	deleteTreatPlan	save
-POST	/employees/DeleteUnused	deleteUnusedEmployees	save
+POST	/employees/DeleteUnused	deleteUnusedEmployees	save		600
 DELETE	/usergroups/{UserGroupNum}	deleteUserGroup	save
 DELETE	/vaccinepats/{VaccinePatNum}	deleteVaccinePat	save
 DELETE	/vitalsigns/{VitalsignNum}	deleteVitalsign	save
@@ -455,6 +458,7 @@ GET	/clearinghouses/{ClearinghouseNum}/Edit	getClearinghouseEdit	read
 GET	/clearinghouse/interventions/{InterventionNum}	getClearinghouseIntervention	read
 GET	/clearinghouse/mailings/{MailingNum}/document	getClearinghouseMailingDocument	read
 GET	/clearinghouse/payers/{PayerNum}	getClearinghousePayer	read
+GET	/clearinghouse/mailings/{MailingNum}/document	getClearinghouseMailingDocument	read		120
 GET	/clinics/{ClinicNum}/Whole	getClinicWhole	read
 GET	/clockevents/Timecard	getClockEventTimecard	read
 GET	/codegroups/Reset	getCodeGroupsReset	read
@@ -479,7 +483,7 @@ GET	/deposits/List	getDepositList	read
 GET	/deposits/{DepositNum}/Whole	getDepositWhole	read
 GET	/diseasedefs/{DiseaseDefNum}	getDiseaseDef	read
 GET	/displayfields/Categories/{Category}	getDisplayFieldsOfCategory	read
-GET	/documents/{DocNum}/File	getDocumentFile	read
+GET	/documents/{DocNum}/File	getDocumentFile	read		120
 GET	/documents/{DocNum}/Signature	getDocumentSignature	read
 GET	/documents/Store	getDocumentStore	read
 GET	/documents/{DocNum}/Thumbnail	getDocumentThumbnail	read
@@ -497,7 +501,7 @@ GET	/ehrpatients/{PatNum}	getEhrPatient	read
 GET	/electids/{ElectIDNum}	getElectID	read
 GET	/emailaddresses/{EmailAddressNum}	getEmailAddress	read
 GET	/emailaddresses/{EmailAddressNum}/SignIn	getEmailAddressSignIn	read
-GET	/emailattaches/{EmailAttachNum}/File	getEmailAttachFile	read
+GET	/emailattaches/{EmailAttachNum}/File	getEmailAttachFile	read		600
 GET	/emailautographs/{EmailAutographNum}	getEmailAutograph	read
 GET	/emailmessages/{EmailMessageNum}	getEmailMessage	read
 GET	/emailtemplates/{EmailTemplateNum}	getEmailTemplate	read
@@ -505,6 +509,11 @@ GET	/employees/{EmployeeNum}	getEmployee	read
 GET	/employers/{EmployerNum}	getEmployer	read
 GET	/encounters/{EncounterNum}	getEncounter	read
 GET	/eobattaches/{EobAttachNum}	getEobAttach	read
+GET	/emailattaches/{EmailAttachNum}/File	getEmailAttachFile	read		600
+GET	/emailmessages/{EmailMessageNum}	getEmailMessage	read
+GET	/employees/{EmployeeNum}	getEmployee	read
+GET	/employers/{EmployerNum}	getEmployer	read
+GET	/eobattaches/{EobAttachNum}	getEobAttach	read		300
 GET	/eobattaches/{EobAttachNum}/File	getEobFile	read
 GET	/equipments/{EquipmentNum}	getEquipment	read
 GET	/etrans835s/AutoProcessed	getEraAutoProcessedReport	read
@@ -651,8 +660,8 @@ GET	/sshhostkeys/{SshHostKeyNum}	getSshHostKey	read
 GET	/stateabbrs/{StateAbbrNum}	getStateAbbr	read
 GET	/statements/{StatementNum}	getStatement	read
 GET	/statements/{StatementNum}/Edit	getStatementEdit	read
-GET	/workflow/statementmailings/{MailingNum}/document	getStatementMailingDocument	read
-GET	/workflow/statements/{StatementNum}/pdf	getStatementPdf	read
+GET	/workflow/statementmailings/{MailingNum}/document	getStatementMailingDocument	read		300
+GET	/workflow/statements/{StatementNum}/pdf	getStatementPdf	read		120
 GET	/workflow/statementruns/{RunNum}	getStatementRun	read
 GET	/workflow/statementruns/{RunNum}/files/{FileNum}	getStatementRunFile	read
 GET	/supplycountlines/{SupplyCountLineNum}	getSupplyCountLine	read
@@ -690,9 +699,9 @@ POST	/claims/{ClaimNum}/GiveBackEditLock	giveBackClaimEditLock	save	ComputerName
 POST	/mounts/Group	groupImagesIntoMount	save
 POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
-POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
+POST	/feescheds/HideUnused	hideUnusedFeeScheds	save		1800
 POST	/autonotes/Import	importAutoNotes	save
-POST	/cpts/Import	importCpts	save
+POST	/cpts/Import	importCpts	save		600
 POST	/emailaddresses/{EmailAddressNum}/Certificates	importEmailAddressCertificate	save
 POST	/emailaddresses/TrustAnchors	importEmailTrustAnchor	save
 POST	/insplans/ImportMember	importInsPlanMember	save
@@ -927,7 +936,7 @@ POST	/comm/contacts/{ContactNum}/Merge	mergeCommContacts	save
 POST	/definitions/Merge	mergeDefinitions	save
 POST	/discountplans/{DiscountPlanNum}/Merge	mergeDiscountPlans	save
 POST	/diseasedefs/Merge	mergeDiseaseDefs	save
-POST	/insplans/{PlanNum}/Merge	mergeInsPlans	save
+POST	/insplans/{PlanNum}/Merge	mergeInsPlans	save		1800
 POST	/medications/Merge	mergeMedications	save
 POST	/operatories/Merge	mergeOperatories	save
 POST	/patfielddefs/{PatFieldDefNum}/MergePickItems	mergePatFieldPickItems	save
@@ -935,6 +944,10 @@ POST	/patients/Merge	mergePatients	save
 POST	/providers/Merge	mergeProviders	save
 POST	/referrals/Merge	mergeReferrals	save
 POST	/rxdefs/Merge	mergeRxDefs	save
+POST	/operatories/Merge	mergeOperatories	save		1800
+POST	/patients/Merge	mergePatients	save		600
+POST	/providers/Merge	mergeProviders	save		600
+POST	/referrals/Merge	mergeReferrals	save		1800
 POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/schedules/{ScheduleNum}/Move	moveBlockout	save
 POST	/creditcards/{CreditCardNum}/Move	moveCreditCard	save
@@ -942,8 +955,8 @@ POST	/documents/MoveToPatient	moveImagesToPatient	save
 POST	/insplans/{PlanNum}/MoveSubscribers	moveInsPlanSubscribers	save
 POST	/medlabs/{MedLabNum}/Patient	moveMedLabsToPatient	save
 POST	/patients/{PatNum}/Move	movePatient	save
-POST	/patients/MoveToClinic	movePatientsToClinic	save
-POST	/patients/MoveToProvider	movePatientsToProvider	save
+POST	/patients/MoveToClinic	movePatientsToClinic	save		1800
+POST	/patients/MoveToProvider	movePatientsToProvider	save		1800
 POST	/refattaches/{RefAttachNum}/Move	moveRefAttach	save
 POST	/supplies/Move	moveSupplies	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
@@ -960,7 +973,7 @@ POST	/etranss/{EtransNum}/PreviewClaim	previewEraClaim	save
 GET	/statements/{StatementNum}/EmailPreview	previewStatementEmail	read
 POST	/workflow/jobs/{JobNum}/Preview	previewWorkflowJob	save
 POST	/workflow/templates/{TemplateNum}/Preview	previewWorkflowTemplate	save
-GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read
+GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read		120
 POST	/rxpats/Print	printRxPats	save
 POST	/clockevents/Punch	punchClockEvent	save
 POST	/comm/inbox	putCommContactInInbox	save
@@ -969,11 +982,15 @@ POST	/claimforms/{ClaimFormNum}/Reassign	reassignClaimForm	save
 POST	/patients/ReassignPrimaryProviders	reassignPrimaryProviders	save
 POST	/patients/RebuildPhoneIndex	rebuildPatientPhoneIndex	save
 POST	/databasemaintenances/DroppedPlanEstimates	recalculateDroppedPlanEstimates	save
+POST	/patients/ReassignPrimaryProviders	reassignPrimaryProviders	save		1800
+POST	/patients/RebuildPhoneIndex	rebuildPatientPhoneIndex	save		1800
+POST	/databasemaintenances/DroppedPlanEstimates	recalculateDroppedPlanEstimates	save		600
 POST	/claims/{ClaimNum}/ReceivePayment	receiveClaimPayment	save
 POST	/etranss/{EtransNum}/ReceiveClaim	receiveEraClaim	save
 POST	/supplies/Receive	receiveSupplies	save
 POST	/speech/consents	recordSpeechConsent	save
 POST	/patients/ReformatPhoneNumbers	reformatPhoneNumbers	save
+POST	/patients/ReformatPhoneNumbers	reformatPhoneNumbers	save		1800
 POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/rxpats/ErxRefresh	refreshErx	save
 POST	/payments/{PayNum}/Refund	refundPayment	save
@@ -990,13 +1007,14 @@ POST	/apptviews/Reorder	reorderApptViews	save
 POST	/certs/Reorder	reorderCerts	save
 POST	/clinics/Reorder	reorderClinics	save
 POST	/covcats/Reorder	reorderCovCats	save
-POST	/feescheds/Reorder	reorderFeeScheds	save
+POST	/feescheds/Reorder	reorderFeeScheds	save		1800
 POST	/imagingdevices/Reorder	reorderImagingDevices	save
 POST	/insfilingcodes/Reorder	reorderInsFilingCodes	save
 POST	/mountdefs/Reorder	reorderMountDefs	save
 POST	/orthohardwarespecs/Reorder	reorderOrthoHardwareSpecs	save
 POST	/orthorxs/Reorder	reorderOrthoRxs	save
 POST	/patfielddefs/Reorder	reorderPatFieldDefs	save
+POST	/feescheds/Reorder	reorderFeeScheds	save		1800
 POST	/appointments/Planned/Reorder	reorderPlannedAppointments	save
 POST	/procbuttons/Reorder	reorderProcButtons	save
 POST	/providers/Reorder	reorderProviders	save
@@ -1010,12 +1028,12 @@ PUT	/codegroups	replaceCodeGroups	save
 PUT	/diseasedefs	replaceDiseaseDefs	save
 PUT	/fielddeflinks	replaceFieldDefLinks	save
 PUT	/hieclinics	replaceHieClinics	save
-POST	/databasemaintenances/NullTexts	replaceNullTexts	save
+POST	/databasemaintenances/NullTexts	replaceNullTexts	save		600
 PUT	/operatories	replaceOperatorys	save
 POST	/orthocharttabs/Replace	replaceOrthoChartTabs	save
 POST	/patientraces/Replace	replacePatientRaces	save
 POST	/supplyproccodes/ReplaceForCode	replaceSupplyProcCodes	save
-POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save
+POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save		1800
 POST	/carecredit/responses/Reprocess	reprocessCareCreditBatches	save
 POST	/rxpats/PdmpReport	requestPdmpReport	save
 POST	/claims/{ClaimNum}/Resend	resendClaim	save
@@ -1035,31 +1053,31 @@ POST	/supplycounts/{SupplyCountNum}/Resume	resumeSupplyCount	save
 POST	/claims/{ClaimNum}/Retry	retryClaim	save
 POST	/speech/jobs/{JobNum}/Retry	retrySpeechJob	save
 POST	/frontdesk/devices/{DeviceNum}/Revoke	revokeFrontdeskDevice	save
-POST	/accounts/MaintenanceCheck	runAccountingMaintenanceCheck	save
+POST	/accounts/MaintenanceCheck	runAccountingMaintenanceCheck	save		300
 POST	/accountmodules/RunAging	runAging	save
-POST	/appointments/MaintenanceCheck	runAppointmentsMaintenanceCheck	save
+POST	/appointments/MaintenanceCheck	runAppointmentsMaintenanceCheck	save		300
 POST	/cardtransactions/{CardTransactionNum}/Run	runCardTransaction	save
-POST	/claims/MaintenanceCheck	runClaimsMaintenanceCheck	save
-POST	/chartmodules/MaintenanceCheck	runClinicalMaintenanceCheck	save
-POST	/emailmessages/Maintenance	runEmailMaintenance	save
+POST	/claims/MaintenanceCheck	runClaimsMaintenanceCheck	save		300
+POST	/chartmodules/MaintenanceCheck	runClinicalMaintenanceCheck	save		300
+POST	/emailmessages/Maintenance	runEmailMaintenance	save		600
 POST	/workflow/billingcharges/FamilyBalancer	runFamilyBalancer	save
 POST	/workflow/billingcharges/FinanceCharges	runFinanceCharges	save
-POST	/documents/MaintenanceCheck	runImagesMaintenanceCheck	save
-POST	/insplans/MaintenanceCheck	runInsuranceMaintenanceCheck	save
+POST	/documents/MaintenanceCheck	runImagesMaintenanceCheck	save		300
+POST	/insplans/MaintenanceCheck	runInsuranceMaintenanceCheck	save		1800
 POST	/workflow/billingcharges/LateCharges	runLateCharges	save
-POST	/payments/MaintenanceCheck	runLedgerMaintenanceCheck	save
-POST	/patients/MaintenanceCheck	runPatientsMaintenanceCheck	save
-POST	/procedurelogs/MaintenanceCheck	runProceduresMaintenanceCheck	save
-POST	/programs/MaintenanceCheck	runProgramLinksMaintenanceCheck	save
+POST	/payments/MaintenanceCheck	runLedgerMaintenanceCheck	save		300
+POST	/patients/MaintenanceCheck	runPatientsMaintenanceCheck	save		1800
+POST	/procedurelogs/MaintenanceCheck	runProceduresMaintenanceCheck	save		300
+POST	/programs/MaintenanceCheck	runProgramLinksMaintenanceCheck	save		300
 POST	/workflow/billingcharges/RecurringCharges	runRecurringCharges	save
 POST	/workflow/billingcharges/RepeatingCharges	runRepeatingCharges	save
 POST	/reports/{Report}/Run	runReport	read
-POST	/userods/MaintenanceCheck	runSecurityMaintenanceCheck	save
-POST	/definitions/MaintenanceCheck	runSetupMaintenanceCheck	save
-POST	/supplies/MaintenanceCheck	runSuppliesMaintenanceCheck	save
-POST	/tasks/MaintenanceCheck	runTasksMaintenanceCheck	save
-POST	/clockevents/MaintenanceCheck	runTimeCardMaintenanceCheck	save
-POST	/treatplans/MaintenanceCheck	runTreatPlansMaintenanceCheck	save
+POST	/userods/MaintenanceCheck	runSecurityMaintenanceCheck	save		300
+POST	/definitions/MaintenanceCheck	runSetupMaintenanceCheck	save		300
+POST	/supplies/MaintenanceCheck	runSuppliesMaintenanceCheck	save		300
+POST	/tasks/MaintenanceCheck	runTasksMaintenanceCheck	save		300
+POST	/clockevents/MaintenanceCheck	runTimeCardMaintenanceCheck	save		300
+POST	/treatplans/MaintenanceCheck	runTreatPlansMaintenanceCheck	save		1800
 POST	/workflow/jobs/{JobNum}/Run	runWorkflowJob	save
 POST	/accountingautopays/SaveSetup	saveAccountingSetup	save
 POST	/alertcategories/{AlertCategoryNum}/Save	saveAlertCategory	save
@@ -1083,8 +1101,11 @@ POST	/ehramendments/{EhrAmendmentNum}/File	saveEhrAmendmentFile	file
 POST	/ehrlabs/Save	saveEhrLab	save
 POST	/feeschedgroups/Save	saveFeeSchedGroup	save
 POST	/fees/Save	saveFees	save
+POST	/feeschedgroups/Save	saveFeeSchedGroup	save		1800
+POST	/fees/Save	saveFees	save		1800
 POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/insbluebookrules/Save	saveInsBlueBookRules	save
+POST	/insbluebookrules/Save	saveInsBlueBookRules	save		1800
 POST	/insplans/Save	saveInsPlanEdit	save
 POST	/labcases/Save	saveLabCase	save
 POST	/laboratories/Save	saveLaboratory	save
@@ -1129,12 +1150,14 @@ POST	/tasks/Search	searchTasks	read
 POST	/claims/Send	sendClaims	save
 POST	/clearinghouse/deliveries/{DeliveryNum}/Send	sendClearinghouseDelivery	save
 POST	/comm/texts	sendCommText	file
-POST	/emailmessages/Send	sendEmailMessage	save
+POST	/emailmessages/Send	sendEmailMessage	save		180
 POST	/workflow/statements/Send	sendStatements	save
 POST	/transworld/placements	sendTransworldPlacements	save
 POST	/transactions/LockDate	setAccountingLockDate	save
 POST	/insplans/SetAll	setAllInsPlans	save
 POST	/inssubs/SetAllAssignBen	setAllInsSubsAssignBen	save
+POST	/insplans/SetAll	setAllInsPlans	save		1800
+POST	/inssubs/SetAllAssignBen	setAllInsSubsAssignBen	save		1800
 POST	/appointments/{AptNum}/SetField	setAppointmentField	save
 POST	/appointments/SetPriority	setAppointmentsPriority	save
 POST	/chartviews/SetOrder	setChartViewOrder	save
@@ -1152,7 +1175,7 @@ POST	/ebills/{EbillNum}/Credentials	setEbillCredentials	save
 POST	/ehrlabs/{EhrLabNum}/Images	setEhrLabImages	save
 POST	/emailaddresses/{EmailAddressNum}/Password	setEmailAddressPassword	save
 POST	/emailmessages/{EmailMessageNum}/Attachments	setEmailMessageAttachments	save
-POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save
+POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save		1800
 POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
 POST	/grouppermissions/SetItems	setItemPermissions	save
 POST	/languagepats/Set	setLanguagePat	save
@@ -1162,7 +1185,7 @@ POST	/orthohardwares/SetHidden	setOrthoHardwaresHidden	save
 POST	/patients/{PatNum}/SetGuarantor	setPatientGuarantor	save
 POST	/patientnotes/{PatNum}/FamilyFinancial	setPatientNoteFamilyFinancial	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
-POST	/patients/SetStatuses	setPatientStatuses	save
+POST	/patients/SetStatuses	setPatientStatuses	save		1800
 POST	/payperiods/{PayPeriodNum}/SetNote	setPayPeriodNote	save
 POST	/claimprocs/{ClaimProcNum}/PendingSupplemental	setPendingSupplementalClaimProc	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
@@ -1187,7 +1210,7 @@ POST	/userods/{UserNum}/SetBadgeId	setUserodBadgeId	save
 POST	/userods/SetInboxes	setUserodInboxes	save
 POST	/cardtransactions/{CardTransactionNum}/Settle	settleCardTransaction	save
 POST	/ledgersaves/{LedgerSaveNum}/Settle	settleLedgerSave	save
-POST	/claims/LegacySends/{LegacySendNum}/Settle	settleLegacyClaimSend	save	ComputerName
+POST	/claims/LegacySends/{LegacySendNum}/Settle	settleLegacyClaimSend	save	ComputerName	100
 POST	/rxpats/ErxConsent	shareErxMedicationHistory	save
 POST	/patients/{PatNum}/ShowField	showPatientField	save
 POST	/suppliers/{SupplierNum}/ShowPassword	showSupplierPassword	save
@@ -1199,7 +1222,7 @@ POST	/computerprefs/{ComputerPrefNum}/SimpleGraphics	simplifyComputerGraphics	sa
 POST	/claims/{ClaimNum}/Split	splitClaim	save
 POST	/etranss/{EtransNum}/SplitClaim	splitEraClaim	save
 POST	/mounts/{MountNum}/Split	splitMount	save
-POST	/backups/Start	startBackup	save
+POST	/backups/Start	startBackup	save		600
 POST	/cardtransactions/Start	startCardTransaction	save	ComputerName
 POST	/emailaddresses/{EmailAddressNum}/SignIn	startEmailAddressSignIn	save
 POST	/fees/ToolRuns	startFeeToolRun	save
@@ -1293,7 +1316,7 @@ PUT	/medications/{MedicationNum}	updateMedication	save
 PUT	/medicationpats/{MedicationPatNum}	updateMedicationPat	save
 PUT	/mounts/{MountNum}	updateMount	save
 PUT	/operatories/{OperatoryNum}	updateOperatory	save
-POST	/operatories/{OperatoryNum}/UpdateProviders	updateOperatoryAppointmentProviders	save
+POST	/operatories/{OperatoryNum}/UpdateProviders	updateOperatoryAppointmentProviders	save		1800
 PUT	/orthohardwares/{OrthoHardwareNum}	updateOrthoHardware	save
 PUT	/orthohardwarespecs/{OrthoHardwareSpecNum}	updateOrthoHardwareSpec	save
 PUT	/orthorxs/{OrthoRxNum}	updateOrthoRx	save

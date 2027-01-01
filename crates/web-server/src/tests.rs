@@ -806,6 +806,20 @@ async fn a_save_whose_answer_is_lost_is_in_doubt() {
 }
 
 #[tokio::test]
+async fn what_takes_long_gets_its_time_and_nothing_else_does() {
+    // It answers, and later than the usual limit.
+    let late = || post(async || tokio::time::sleep(SHORT.connect + SHORT.answer + Duration::from_secs(1)).await);
+    let api = Router::new().route("/api/v1/operatories/Merge", late()).route("/api/v1/appointments/7/Arrive", late());
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
+    let trial = before(&format!("http://{}", listener.local_addr().expect("an address"))).await;
+    tokio::spawn(async move { axum::serve(listener, api).await });
+    let save = async |address| trial.ask(Method::POST, address, |_| ()).await;
+    let (long, other) = tokio::join!(save("/api/v1/operatories/Merge"), save("/api/v1/appointments/7/Arrive"));
+    assert_eq!(long.status(), StatusCode::OK);
+    assert_eq!(code(other).await, is(504, "save_in_doubt"));
+}
+
+#[tokio::test]
 async fn a_stream_that_falls_silent_is_begun_again_where_it_stopped() {
     let asked = Arc::new(Mutex::new(Vec::new()));
     let seen = Arc::clone(&asked);

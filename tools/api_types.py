@@ -6,7 +6,8 @@
   web/src/api/changed-by.ts        which events make which of them old
   web/src/api/screens.ts           which screens the answer of a save can bring along
   web/src/api/lists.ts             the rows of the lists of getReferenceData, and which events make each list old
-  crates/web-server/operations.tsv method, path, operationId, whether it reads, saves or carries a file, and where it names the computer, for the web server
+  crates/web-server/operations.tsv for the web server: method, path, operationId, whether it reads, saves or carries a file, where it names the computer,
+                                   and how many seconds its answer may take
   web/src/api/specification.txt    the commit of the specification that they were made from
 
 Run: python3 tools/api_types.py [--spec ../OpenPMS-Dental-API] [--same]
@@ -32,6 +33,27 @@ AT_THIS_COMPUTER = {name: "ComputerName" for name in (
 ANY_COMPUTER = {
     "createComputerPref", "createImagingDevice", "updateImagingDevice", "createSigButDef", "updateSigButDef", "updateProgramProperty", "saveProgramLink",
     "setPrinter", "useSimplePrinterSetup"}
+# So many seconds the web server waits for an answer: as long as the Windows app does. All others have 60, and with a file 15 minutes.
+LONG = {name: seconds for seconds, names in {
+    # Something that is done for all patients, plans or fees at once.
+    1800: """changeInsPlansFeeSched changeInsPlansPlanType cleanUpFeeScheds clearExpiredInsVerifies combineCarriers combineEmployers generateAllowedFeeScheds
+        hideUnusedFeeScheds hideUnusedInsPlans importCanadianCarriers mergeInsPlans mergeOperatories mergeReferrals movePatientsToClinic movePatientsToProvider
+        reassignClaimForm reassignPrimaryProviders rebuildPatientPhoneIndex reformatPhoneNumbers refreshAppointmentDescriptions reorderFeeScheds
+        replaceTreatPlanNotes runInsuranceMaintenanceCheck runPatientsMaintenanceCheck runTreatPlansMaintenanceCheck saveFeeSchedGroup saveFees
+        saveInsBlueBookRules setAllInsPlans setAllInsSubsAssignBen setFamilyBillingType setPatientStatuses updateOperatoryAppointmentProviders
+        upsertElectIDs""",
+    600: """calculateClockEventOvertime cleanInvalidCharacters cleanNotesWhiteSpace clearClockEventCalculations clearOldTransactionTexts deleteUnusedEmployees
+        getEmailAttachFile importCpts importEhrValueSets listConversionIncomeTransfers mergePatients mergeProviders recalculateDroppedPlanEstimates
+        reconcileMedLabs replaceNullTexts runEmailMaintenance startBackup""",
+    330: "estimatePostcards orderPostcards",
+    300: """getEobAttach getStatementMailingDocument runAccountingMaintenanceCheck runAppointmentsMaintenanceCheck runClaimsMaintenanceCheck
+        runClinicalMaintenanceCheck runImagesMaintenanceCheck runLedgerMaintenanceCheck runProceduresMaintenanceCheck runProgramLinksMaintenanceCheck
+        runSecurityMaintenanceCheck runSetupMaintenanceCheck runSuppliesMaintenanceCheck runTasksMaintenanceCheck runTimeCardMaintenanceCheck""",
+    180: "sendEmailMessage",
+    150: "createSpeechDraft",
+    120: "createSheets getClearinghouseMailingDocument getDocumentFile getStatementCsv getStatementPdf printClearinghouseMailings",
+    100: "settleLegacyClaimSend",
+}.items() for name in names.split()}
 WHOLE = {"integer": "number", "number": "number", "string": "string", "boolean": "boolean", "null": "null"}
 
 
@@ -199,6 +221,7 @@ def main():
     found = find(spec, set(lines))
     faults += [f"{name}: the specification has no such operation" for name in lines if name not in found]
     faults += computer_faults(spec, found)
+    faults += [f"{name}: LONG names it, and the specification has no such operation" for name in sorted(LONG.keys() - find(spec, set(LONG)).keys())]
     if faults:
         print("\n".join("FAULT: " + f for f in faults))
         return 1
@@ -231,7 +254,8 @@ def main():
     text += "".join(f"  {name}: {json.dumps(screens)},\n" for name in lines if (screens := found[name][2].get("x-screens")))
     (API / "screens.ts").write_text(text + "};\n", encoding="utf-8")
     (API / "lists.ts").write_text(head + lists(spec, find(spec, {"getReferenceData"})["getReferenceData"][2]), encoding="utf-8")
-    (ROOT / "crates/web-server/operations.tsv").write_text("".join("\t".join([m, p, n, kind(m, found[n][2]), *([AT_THIS_COMPUTER[n]] if n in AT_THIS_COMPUTER else [])]) + "\n" for n, m, p, _ in operations), encoding="utf-8")
+    rows = ([method, path, name, kind(method, found[name][2]), AT_THIS_COMPUTER.get(name, ""), str(LONG.get(name, ""))] for name, method, path, _ in operations)
+    (ROOT / "crates/web-server/operations.tsv").write_text("".join("\t".join(row).rstrip("\t") + "\n" for row in rows), encoding="utf-8")
     (API / "specification.txt").write_text(commit + "\n", encoding="utf-8")
     print(f"{len(lines)} operations, {len(types.used)} shapes, from {commit[:8]}")
     return 0
