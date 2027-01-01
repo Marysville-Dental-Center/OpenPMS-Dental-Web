@@ -12,7 +12,7 @@ use axum::{
     Json, Router,
     body::{Body, to_bytes},
     extract::{ConnectInfo, Path, State},
-    http::{HeaderMap, Method, Request, StatusCode, Uri, header},
+    http::{HeaderMap, HeaderValue, Method, Request, StatusCode, Uri, header},
     response::{IntoResponse, Response},
     routing::{any, get, post},
 };
@@ -49,6 +49,8 @@ struct Asked {
     opened: Opened,
     /// The user may set up computers.
     may_set_up: bool,
+    /// Document 1 is shown inverted.
+    is_inverted: bool,
 }
 
 type Attempts = Vec<(String, bool)>;
@@ -166,7 +168,7 @@ async fn file(State(made): State<Made>, headers: HeaderMap, content: Body) -> Re
     Json(json!({ "Length": content.len(), "ContentLength": headers.get("content-length").and_then(|value| value.to_str().ok()) })).into_response()
 }
 
-/// The file of a document: 1 is an X-ray of 2 x 2 points, 2 no picture, and the others nobody may see.
+/// The file of a document: 1 and 4 are an X-ray of 2 x 2 points, 2 no picture, and the others nobody may see.
 async fn stored(Path(number): Path<u32>, headers: HeaderMap) -> Response {
     let mut xray = Vec::new();
     let mut png = png::Encoder::new(&mut xray, 2, 2);
@@ -174,8 +176,19 @@ async fn stored(Path(number): Path<u32>, headers: HeaderMap) -> Response {
     png.write_header().and_then(|mut png| png.write_image_data(&[9, 8, 7, 6])).expect("into memory");
     match number {
         1 if headers.get("if-none-match").is_some_and(|held| held == "\"x\"") => StatusCode::NOT_MODIFIED.into_response(),
-        1 => ([(header::ETAG, "\"x\"")], xray).into_response(),
+        1 | 4 => ([(header::ETAG, "\"x\"")], xray).into_response(),
         2 => "text".into_response(),
+        _ => (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "permission_denied" }))).into_response(),
+    }
+}
+
+/// How a document looks: 1 as in the made-up API's state, 4 without filters, and the others nobody may see.
+async fn view(State(made): State<Made>, Path(number): Path<u32>) -> Response {
+    let is_inverted = made.lock().expect("no test panics while it holds this").is_inverted;
+    let filters = json!({ "DocNum": 1, "Gamma": 1.0, "Sharpen": 0, "Smooth": "Off", "IsAutoContrast": false, "IsInverted": is_inverted });
+    let filters = if number == 1 { filters } else { Value::Null };
+    match number {
+        1 | 4 => Json(json!({ "Document": { "DocNum": number, "WindowingMin": 0, "WindowingMax": 0 }, "Adjustments": filters })).into_response(),
         _ => (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "permission_denied" }))).into_response(),
     }
 }
@@ -201,6 +214,7 @@ async fn signed_in() -> Trial {
         .route("/api/v1/auth/sessions", post(open_session))
         .route("/api/v1/documents/Files", post(file))
         .route("/api/v1/documents/{number}/File", get(stored))
+        .route("/api/v1/documents/{number}/View", get(view))
         .route("/api/v1/events", get(|| async { ([(header::CONTENT_TYPE, "text/event-stream")], EVENTS) }))
         .fallback(any(anything))
         .with_state(Arc::clone(&made));
@@ -721,4 +735,34 @@ async fn an_image_comes_in_the_viewers_form_if_the_api_gives_its_file() {
     assert_eq!(show(1, &[("if-none-match", "\"x\"")]).await.status(), StatusCode::NOT_MODIFIED);
     assert_eq!(code(show(2, &[]).await).await, is(415, "no_picture"));
     assert_eq!(code(show(3, &[]).await).await, is(403, "permission_denied"));
+}
+
+#[tokio::test]
+async fn a_small_picture_looks_as_the_record_says_and_is_made_anew_only_when_that_changed() {
+    const SMALL: &str = "/app/images/1/Small?Longest=600";
+    let trial = signed_in().await;
+    let show = async |address: &str, held: Option<&HeaderValue>| {
+        trial.ask(Method::GET, address, |headers| drop(held.map(|held| headers.insert("if-none-match", held.clone())))).await
+    };
+    let first = show(SMALL, None).await;
+    let headers = first.headers().clone();
+    assert_eq!((first.status(), &headers["content-type"]), (StatusCode::OK, &HeaderValue::from_static("image/jpeg")));
+    assert_eq!((&headers["openpms-image-width"], &headers["openpms-image-height"]), (&HeaderValue::from(2), &HeaderValue::from(2)));
+    let first = to_bytes(first.into_body(), usize::MAX).await.expect("whole");
+
+    let same = show(SMALL, Some(&headers["etag"])).await;
+    assert_eq!((same.status(), &same.headers()["etag"]), (StatusCode::NOT_MODIFIED, &headers["etag"]));
+    assert_eq!(show("/app/images/1/Small?Longest=300", Some(&headers["etag"])).await.status(), StatusCode::OK, "another size");
+
+    trial.made.lock().expect("no test panics while it holds this").is_inverted = true;
+    let inverted = show(SMALL, Some(&headers["etag"])).await;
+    assert_eq!(inverted.status(), StatusCode::OK);
+    assert_ne!(inverted.headers()["etag"], headers["etag"]);
+    assert_ne!(to_bytes(inverted.into_body(), usize::MAX).await.expect("whole"), first);
+
+    assert_eq!(show("/app/images/4/Small?Longest=600", None).await.status(), StatusCode::OK, "without filters");
+    assert_eq!(code(show("/app/images/3/Small?Longest=600", None).await).await, is(403, "permission_denied"));
+    for wrong in ["", "?Longest=0", "?Longest=4097", "?Longest=x"] {
+        assert_eq!(code(show(&format!("/app/images/1/Small{wrong}"), None).await).await, is(400, "bad_request"), "{wrong}");
+    }
 }

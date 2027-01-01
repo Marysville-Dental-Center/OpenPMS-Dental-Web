@@ -7,17 +7,20 @@ use crate::{
     guard::{self, Done},
     pass_on,
     refusal::Refusal,
+    sessions::Session,
 };
 use api_client::Failure;
 use axum::{
     Router,
+    body::Bytes,
     extract::{Path, RawQuery, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
     response::{IntoResponse, Response},
     routing::get,
 };
 use flate2::{Compression, write::GzEncoder};
-use pixels::{NotRead, Packing};
+use pixels::{Look, MAX_LONGEST, MAX_POINTS, NotRead, Packing, Smooth};
+use serde::Deserialize;
 use std::{io::Write, sync::Arc, time::Duration};
 use tokio::{
     sync::{OwnedSemaphorePermit, Semaphore},
@@ -28,6 +31,14 @@ use tokio::{
 /// The largest image that is read has 2^26 points of two bytes; some room for what stands around them.
 const LARGEST: usize = 160 << 20;
 const FETCHING: usize = 32;
+/// All files at once that are here or on their way.
+const FILES_MB: usize = 512;
+/// All pictures at once that are being made: three of the largest, or some twenty of 12 million points.
+const MEMORY_MB: usize = 1024;
+/// What making one takes, measured for the largest: 311 MB for 2^26 points.
+const BYTES_FOR_A_POINT: u64 = 5;
+/// For the log.
+const WHAT: &str = "picture";
 /// So long somebody waits for a place.
 const PATIENCE: Duration = Duration::from_secs(10);
 const ARRIVES: Duration = Duration::from_secs(60);
@@ -35,13 +46,16 @@ const ARRIVES: Duration = Duration::from_secs(60);
 const REASONS: [&str; 6] = ["SheetNum", "SheetDefNum", "PatNum", "For", "TaskNum", "ClaimNum"];
 
 pub fn routes() -> Router<Arc<App>> {
-    Router::new().route("/app/images/{document}/Full", get(full))
+    Router::new().route("/app/images/{document}/Full", get(full)).route("/app/images/{document}/Small", get(small))
 }
 
 /// How many pictures are under way at once. Fetching and making are counted apart, so that a file store that is slow doesn't hold the processors' places too.
 pub struct Places {
-    /// A file that is fetched needs memory.
     fetching: Arc<Semaphore>,
+    /// Megabytes for the files that are here.
+    files: Arc<Semaphore>,
+    /// Megabytes for what is made of them.
+    memory: Arc<Semaphore>,
     /// A picture that is made needs a processor.
     making: Arc<Semaphore>,
 }
@@ -49,14 +63,50 @@ pub struct Places {
 impl Places {
     pub fn new() -> Self {
         let processors = std::thread::available_parallelism().map_or(2, |all| all.get().clamp(2, 8));
-        Self { fetching: Arc::new(Semaphore::new(FETCHING)), making: Arc::new(Semaphore::new(processors)) }
+        let of = |places| Arc::new(Semaphore::new(places));
+        Self { fetching: of(FETCHING), files: of(FILES_MB), memory: of(MEMORY_MB), making: of(processors) }
     }
 }
 
-/// A place, or after some seconds the word to ask again: who waits for a picture sees that it takes long, and the connection is free for others.
-async fn place(of: &Arc<Semaphore>, patience: Duration) -> Result<OwnedSemaphorePermit, Refusal> {
+/// Room for so many, or after some seconds the word to ask again: who waits for a picture sees that it takes long, and the connection is free for others.
+async fn room(of: &Arc<Semaphore>, many: u32, patience: Duration) -> Result<OwnedSemaphorePermit, Refusal> {
     let busy = || Refusal::new(StatusCode::SERVICE_UNAVAILABLE, "busy", "Many pictures are being fetched. Try again.").after(Duration::from_secs(2));
-    timeout(patience, Arc::clone(of).acquire_owned()).await.ok().and_then(Result::ok).ok_or_else(busy)
+    timeout(patience, Arc::clone(of).acquire_many_owned(many)).await.ok().and_then(Result::ok).ok_or_else(busy)
+}
+
+/// Megabytes, begun ones too.
+fn megabytes(bytes: u64) -> u32 {
+    u32::try_from(bytes.div_ceil(1 << 20)).unwrap_or(u32::MAX).max(1)
+}
+
+/// What is needed to make a picture of this file: by the size that it says of itself, and for a kind that isn't looked at here by the largest there is.
+fn needed(file: &[u8]) -> u32 {
+    let points = points_of(file).filter(|points| (1..=MAX_POINTS).contains(points)).unwrap_or(MAX_POINTS);
+    megabytes(points * BYTES_FOR_A_POINT)
+}
+
+/// The points of a PNG or a JPEG, by its first lines.
+fn points_of(file: &[u8]) -> Option<u64> {
+    if file.starts_with(b"\x89PNG") {
+        let side = |at: usize| Some(u64::from(u32::from_be_bytes(*file.get(at..)?.first_chunk()?)));
+        return side(16)?.checked_mul(side(20)?);
+    }
+    let two = |at: usize| Some(u16::from_be_bytes(*file.get(at..)?.first_chunk()?));
+    let mut at = 2;
+    while file.starts_with(&[0xFF, 0xD8]) {
+        match two(at)? {
+            0xFFC4 | 0xFFC8 | 0xFFCC => {}
+            0xFFC0..=0xFFCF => return Some(u64::from(two(at + 5)?) * u64::from(two(at + 7)?)),
+            0xFFFF => {
+                at += 1;
+                continue;
+            }
+            0xFF00.. => {}
+            _ => return None,
+        }
+        at += 2 + usize::from(two(at + 2)?);
+    }
+    None
 }
 
 fn reasons(query: &str) -> String {
@@ -64,42 +114,170 @@ fn reasons(query: &str) -> String {
     if given.is_empty() { String::new() } else { format!("?{}", given.join("&")) }
 }
 
-/// Every point of an image, for the image viewer.
-async fn full(State(app): State<Arc<App>>, Path(document): Path<u64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
-    let session = guard::from_page(&app, &Method::GET, &headers)?;
-    let fetching = place(&app.pictures.fetching, PATIENCE).await?;
-    let path = format!("/documents/{document}/File{}", reasons(&query.unwrap_or_default()));
-    let answer = pass_on::read(&app, &session, &path, &headers).await?;
-    // No, not changed, or not found: as the API says it.
+/// The page itself asks for a picture, in the name of who is signed in.
+fn asks(app: &App, headers: &HeaderMap) -> Result<Arc<Session>, Refusal> {
+    let session = guard::from_page(app, &Method::GET, headers)?;
+    pass_on::touch(&session, headers);
+    Ok(session)
+}
+
+/// A file that is here, with the room it takes.
+struct Fetched {
+    file: Bytes,
+    etag: Option<HeaderValue>,
+    room: OwnedSemaphorePermit,
+}
+
+/// The file of a document; or the API's answer, when that is another: no, not found, or not changed.
+async fn fetch(app: &App, session: &Session, address: &str, held: Option<&HeaderValue>) -> Result<Result<Fetched, Response>, Refusal> {
+    let _place = room(&app.pictures.fetching, 1, PATIENCE).await?;
+    let answer = pass_on::read(app, session, address, held).await?;
     if answer.status() != StatusCode::OK {
-        return Ok(pass_on::answered(answer, "picture", &session));
+        return Ok(Err(pass_on::answered(answer, WHAT, session)));
     }
     let etag = answer.headers().get(header::ETAG).cloned();
+    let length = answer.headers().get(header::CONTENT_LENGTH).and_then(|value| value.to_str().ok()?.parse().ok());
+    // One that is too long isn't read, so it needs no more than the longest.
+    let room = room(&app.pictures.files, megabytes(length.unwrap_or(LARGEST as u64).min(LARGEST as u64)), PATIENCE).await?;
     let file = timeout(ARRIVES, api_client::read_up_to(answer, LARGEST)).await.unwrap_or(Err(Failure::TimedOut))?;
-    let may_pack = headers.get(header::ACCEPT_ENCODING).and_then(|value| value.to_str().ok()).is_some_and(|all| all.contains("gzip"));
-    let making = place(&app.pictures.making, PATIENCE).await?;
-    let made = spawn_blocking(move || -> Result<Vec<u8>, NotRead> {
+    Ok(Ok(Fetched { file, etag, room }))
+}
+
+/// Makes something of the file, beside the work of the connections.
+async fn make<T: Send + 'static>(app: &App, fetched: Fetched, how: impl FnOnce(&[u8]) -> Result<T, NotRead> + Send + 'static) -> Result<T, Refusal> {
+    let memory = room(&app.pictures.memory, needed(&fetched.file), PATIENCE).await?;
+    let making = room(&app.pictures.making, 1, PATIENCE).await?;
+    let made = spawn_blocking(move || {
         // Held to the end, also when the page no longer waits.
-        let _places = (fetching, making);
-        let form = pixels::read(&file)?.form(if may_pack { Packing::Packed } else { Packing::Plain });
-        Ok(if may_pack { gzip(&form) } else { form })
+        let _rooms = (fetched.room, memory, making);
+        how(&fetched.file)
     });
-    let form = made.await.unwrap_or(Err(NotRead::Unreadable("the reader failed"))).map_err(|why| match why {
-        NotRead::NotGray => {
-            Refusal::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, "not_gray", "This picture has colors. The browser can show its file itself.")
-        }
-        NotRead::TooLarge => Refusal::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, "no_picture", "This picture is too large to be shown."),
-        NotRead::Unreadable(_) => Refusal::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, "no_picture", "This file can't be shown as a picture."),
-    })?;
-    let mut answer = ([(header::CONTENT_TYPE, "application/octet-stream")], form).into_response();
-    if may_pack {
-        answer.headers_mut().insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
-    }
+    let no = |code, title| Refusal::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, code, title);
+    made.await.unwrap_or(Err(NotRead::Unreadable("the reader failed"))).map_err(|why| match why {
+        NotRead::NotGray => no("not_gray", "This picture has colors. The browser can show its file itself."),
+        NotRead::TooLarge => no("no_picture", "This picture is too large to be shown."),
+        NotRead::Unreadable(_) => no("no_picture", "This file can't be shown as a picture."),
+    })
+}
+
+fn shown(mut answer: Response, etag: Option<HeaderValue>, session: &Session) -> Response {
     if let Some(etag) = etag {
         answer.headers_mut().insert(header::ETAG, etag);
     }
-    answer.extensions_mut().insert(Done { what: "picture", user: Some(session.user.user_num) });
-    Ok(answer)
+    answer.extensions_mut().insert(Done { what: WHAT, user: Some(session.user.user_num) });
+    answer
+}
+
+/// Every point of an image, for the image viewer.
+async fn full(State(app): State<Arc<App>>, Path(document): Path<u64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = asks(&app, &headers)?;
+    let address = format!("/documents/{document}/File{}", reasons(&query.unwrap_or_default()));
+    let fetched = match fetch(&app, &session, &address, headers.get(header::IF_NONE_MATCH)).await? {
+        Ok(fetched) => fetched,
+        Err(answer) => return Ok(answer),
+    };
+    let etag = fetched.etag.clone();
+    let may_pack = headers.get(header::ACCEPT_ENCODING).and_then(|value| value.to_str().ok()).is_some_and(|all| all.contains("gzip"));
+    let form = make(&app, fetched, move |file| {
+        let form = pixels::read(file)?.form(if may_pack { Packing::Packed } else { Packing::Plain });
+        Ok(if may_pack { gzip(&form) } else { form })
+    });
+    let mut answer = ([(header::CONTENT_TYPE, "application/octet-stream")], form.await?).into_response();
+    if may_pack {
+        answer.headers_mut().insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
+    }
+    Ok(shown(answer, etag, &session))
+}
+
+/// What `getDocumentView` says of how an image looks.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct View {
+    document: Window,
+    adjustments: Option<Adjustments>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Window {
+    #[serde(default)]
+    windowing_min: i32,
+    #[serde(default)]
+    windowing_max: i32,
+}
+
+/// `DocumentAdjust`.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Adjustments {
+    gamma: f64,
+    sharpen: i32,
+    smooth: Strength,
+    is_auto_contrast: bool,
+    is_inverted: bool,
+}
+
+#[derive(Deserialize)]
+enum Strength {
+    Off,
+    Low,
+    High,
+}
+
+impl View {
+    fn look(&self) -> Look {
+        let window = Look { window_min: self.document.windowing_min, window_max: self.document.windowing_max, ..Look::default() };
+        self.adjustments.as_ref().map_or(window, |filters| Look {
+            gamma: filters.gamma,
+            sharpen: filters.sharpen,
+            smooth: match filters.smooth {
+                Strength::Off => Smooth::Off,
+                Strength::Low => Smooth::Low,
+                Strength::High => Smooth::High,
+            },
+            is_auto_contrast: filters.is_auto_contrast,
+            is_inverted: filters.is_inverted,
+            ..window
+        })
+    }
+}
+
+/// The mark of a small picture: that of the file, and how the picture was made of it.
+fn mark_of(file: &HeaderValue, longest: u32, look: &Look) -> Option<HeaderValue> {
+    let Look { window_min, window_max, gamma, sharpen, smooth, is_auto_contrast, is_inverted } = look;
+    let (file, contrast, inverted) = (file.to_str().ok()?.trim_matches('"'), u8::from(*is_auto_contrast), u8::from(*is_inverted));
+    HeaderValue::try_from(format!("\"{file}~{longest}.{window_min}.{window_max}.{gamma}.{sharpen}.{smooth:?}.{contrast}{inverted}\"")).ok()
+}
+
+/// The whole image smaller, as it is shown, for a mount or a list. Not turned, flipped or cropped.
+async fn small(State(app): State<Arc<App>>, Path(document): Path<u64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = asks(&app, &headers)?;
+    let query = query.unwrap_or_default();
+    let longest = query.split('&').find_map(|one| one.strip_prefix("Longest=")).and_then(|value| value.parse().ok());
+    let longest = longest
+        .filter(|longest| (1..=MAX_LONGEST).contains(longest))
+        .ok_or_else(|| Refusal::new(StatusCode::BAD_REQUEST, "bad_request", "`Longest` says how many points the longer side has, 1 to 4096."))?;
+    let reasons = reasons(&query);
+
+    let answer = pass_on::read(&app, &session, &format!("/documents/{document}/View{reasons}"), None).await?;
+    if answer.status() != StatusCode::OK {
+        return Ok(pass_on::answered(answer, WHAT, &session));
+    }
+    let look = serde_json::from_slice::<View>(&api_client::read(answer).await?).map_err(|_| Failure::Unreadable)?.look();
+
+    // What the page has is of the file `held`, and is still right if the file is the same and it was made in the same way.
+    let given = headers.get(header::IF_NONE_MATCH);
+    let held = given.and_then(|given| given.to_str().ok()?.split_once('~')).and_then(|(file, _)| HeaderValue::try_from(format!("{file}\"")).ok());
+    let held = held.filter(|held| mark_of(held, longest, &look).as_ref() == given);
+    let fetched = match fetch(&app, &session, &format!("/documents/{document}/File{reasons}"), held.as_ref()).await? {
+        Ok(fetched) => fetched,
+        Err(answer) if answer.status() == StatusCode::NOT_MODIFIED => return Ok(shown(answer, given.cloned(), &session)),
+        Err(answer) => return Ok(answer),
+    };
+    let etag = fetched.etag.as_ref().and_then(|file| mark_of(file, longest, &look));
+    let picture = make(&app, fetched, move |file| pixels::small(file, longest, &look)).await?;
+    let sizes = [("openpms-image-width", picture.width.to_string()), ("openpms-image-height", picture.height.to_string())];
+    Ok(shown(([(header::CONTENT_TYPE, picture.mime)], sizes, picture.bytes).into_response(), etag, &session))
 }
 
 /// At the fastest level: the others take longer than they save.
@@ -119,18 +297,49 @@ mod tests {
         let (places, short) = (Places::new(), Duration::from_millis(50));
         let mut taken = Vec::new();
         for _ in 0..FETCHING {
-            taken.push(place(&places.fetching, short).await.expect("a place"));
+            taken.push(room(&places.fetching, 1, short).await.expect("a place"));
         }
-        let refused = place(&places.fetching, short).await.expect_err("none is left").into_response();
+        let refused = room(&places.fetching, 1, short).await.expect_err("none is left").into_response();
         assert_eq!((refused.status(), refused.headers()[header::RETRY_AFTER].to_str().ok()), (StatusCode::SERVICE_UNAVAILABLE, Some("2")));
-        assert!(place(&places.making, short).await.is_ok(), "counted apart");
+        assert!(room(&places.making, 1, short).await.is_ok(), "counted apart");
         taken.pop();
-        assert!(place(&places.fetching, short).await.is_ok());
+        assert!(room(&places.fetching, 1, short).await.is_ok());
     }
 
     #[test]
     fn only_the_reasons_go_to_the_api() {
         assert_eq!(reasons("Attachment=true&SheetNum=4&SheetNumber=5&For&PatNum=912"), "?SheetNum=4&PatNum=912");
         assert_eq!(reasons(""), "");
+    }
+
+    #[tokio::test]
+    async fn memory_decides_how_many_are_made() {
+        let (places, short) = (Places::new(), Duration::from_millis(50));
+        let largest = needed(b"of an unknown kind");
+        assert_eq!(largest, 320);
+        let mut taken = Vec::new();
+        for _ in 0..3 {
+            taken.push(room(&places.memory, largest, short).await.expect("room"));
+        }
+        assert!(room(&places.memory, largest, short).await.is_err());
+        assert!(room(&places.memory, needed(&png_of(3000, 2000)), short).await.is_ok(), "a usual one still has room");
+    }
+
+    fn png_of(width: u32, height: u32) -> Vec<u8> {
+        [b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".as_slice(), &width.to_be_bytes(), &height.to_be_bytes()].concat()
+    }
+
+    #[test]
+    fn a_file_says_how_many_points_it_has() {
+        assert_eq!(points_of(&png_of(3000, 2000)), Some(6_000_000));
+        // A comment, a filling byte, a table, and then the frame: 8 bits, 1000 rows of 1500 points.
+        let jpeg = b"\xFF\xD8\xFF\xFE\0\x04hi\xFF\xFF\xC4\0\x03x\xFF\xC2\0\x0B\x08\x03\xE8\x05\xDC";
+        assert_eq!(points_of(jpeg), Some(1_500_000));
+        for cut in 0..jpeg.len() {
+            assert_eq!(points_of(&jpeg[..cut]), None, "{cut}");
+        }
+        assert_eq!(points_of(b"GIF89a"), None);
+        assert_eq!(needed(&png_of(u32::MAX, u32::MAX)), 320, "the reader refuses it");
+        assert_eq!(needed(&png_of(1, 1)), 1);
     }
 }

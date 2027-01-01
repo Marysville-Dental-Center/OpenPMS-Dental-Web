@@ -73,7 +73,7 @@ export interface Options {
   /** A read that is answered beside the save, as the API describes `Openpms-Screen`. */
   screen?: string;
   /** The page asks by itself. Such a request doesn't keep the session alive. */
-  background?: boolean;
+  background?: boolean | "reread";
   signal?: AbortSignal;
 }
 
@@ -151,7 +151,7 @@ async function once(method: string, address: string, body: unknown, options: Opt
   if (options.ifMatch) headers.set("If-Match", options.ifMatch);
   if (options.ifNoneMatch) headers.set("If-None-Match", options.ifNoneMatch);
   if (options.screen) headers.set("Openpms-Screen", options.screen);
-  if (options.background) headers.set("Openpms-Background", "true");
+  if (options.background) headers.set("Openpms-Background", String(options.background));
   const request: RequestInit = { method, headers, credentials: "same-origin", cache: "no-store" };
   if (options.signal) request.signal = options.signal;
   // The browser itself writes the kind of a form with a file, as only it knows where its parts end.

@@ -43,9 +43,7 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
     let path = head.uri.path().strip_prefix("/api/v1").unwrap_or_default();
     let operation = app.operations.find(&head.method, path).ok_or_else(Refusal::not_allowed)?;
     let path = head.uri.query().map_or_else(|| path.to_owned(), |query| format!("{path}?{query}"));
-    if !head.headers.contains_key("openpms-background") {
-        session.touch();
-    }
+    touch(&session, &head.headers);
 
     let fill = |request: &mut http::request::Parts| {
         request.method = head.method.clone();
@@ -99,14 +97,18 @@ pub fn answered(answer: http::Response<Incoming>, what: &'static str, session: &
     answer
 }
 
-/// A file that the web server itself needs, in the name of who is signed in. Of the page's headers only what it holds already goes along.
-pub async fn read(app: &App, session: &Session, path: &str, headers: &HeaderMap) -> Result<http::Response<Incoming>, Refusal> {
-    if !headers.contains_key("openpms-background") {
+/// Somebody did something, unless the page says that it asks by itself. `reread` is a person who wants to see the same patient again.
+pub fn touch(session: &Session, headers: &HeaderMap) {
+    if headers.get("openpms-background").is_none_or(|value| value != "true") {
         session.touch();
     }
+}
+
+/// What the web server itself needs of the API, in the name of who is signed in. `held` is the `ETag` of what the page has already.
+pub async fn read(app: &App, session: &Session, path: &str, held: Option<&HeaderValue>) -> Result<http::Response<Incoming>, Refusal> {
     let ask = async |token: &str| {
         let mut request = http::Request::new(Empty::new());
-        if let Some(held) = headers.get(header::IF_NONE_MATCH) {
+        if let Some(held) = held {
             request.headers_mut().insert(header::IF_NONE_MATCH, held.clone());
         }
         app.api.send(request, path, Some(token)).await
