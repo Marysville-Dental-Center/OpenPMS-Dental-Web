@@ -5,8 +5,8 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--stroke);
   border-radius: var(--corner-field);
-  background: #fff;
-  color: #000;
+  background: var(--mail-paper);
+  color: var(--mail-text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -31,17 +31,17 @@
 
 .text :is(th, td) {
   padding: 0.125rem 0.5rem;
-  border: 1px solid #808080;
+  border: 1px solid var(--mail-line);
 }
 
 .link {
-  color: #0645ad;
+  color: var(--mail-link);
   text-decoration: underline;
 }
 
 .picture {
   padding: 0 0.25rem;
-  border: 1px dashed #808080;
+  border: 1px dashed var(--mail-line);
 }
 
 .quiet {

@@ -87,6 +87,12 @@
   --drawn-line: #000000;
   --drawn-paper: #ffffff;
 
+  /* A formatted e-mail as its reader sees it: on white paper, in any look */
+  --mail-paper: #ffffff;
+  --mail-text: #000000;
+  --mail-line: #808080;
+  --mail-link: #0645ad;
+
   /* Letters: Figtree, from our own web server (fonts.css) */
   --font: "Figtree", system-ui, -apple-system, "Liberation Sans", Arial, sans-serif;
   --font-mono: ui-monospace, "Liberation Mono", Consolas, monospace;

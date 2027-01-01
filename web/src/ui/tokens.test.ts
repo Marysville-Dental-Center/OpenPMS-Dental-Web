@@ -31,6 +31,8 @@ test.each([
   ["text-secondary", ["block", "closed"]],
   ["text-on-notice", ["notice"]],
   ["link-on-notice", ["notice"]],
+  ["mail-text", ["mail-paper"]],
+  ["mail-link", ["mail-paper"]],
 ])("%s can be read on %s (4.5 to 1)", (text, grounds) => {
   for (const ground of grounds) expect(contrast(color(text), color(ground)), ground).toBeGreaterThanOrEqual(4.5);
 });
