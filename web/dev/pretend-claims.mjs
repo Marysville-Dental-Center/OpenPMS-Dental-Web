@@ -295,24 +295,20 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
     [/^GET \/api\/v1\/claims\/(\d+)\/Edit$/, (_, _query, number) => edit(number)],
     [/^GET \/api\/v1\/claimprocs$/, (_, query) => estimates(query)],
     [/^GET \/api\/v1\/patients\/(\d+)\/InsPlansToChoose$/, (_, _query, number) => toChoose(number)],
-    [/^POST \/api\/v1\/claims\/FromProcedures$/, (_, _query, body) => create(body)],
+    [/^POST \/api\/v1\/claims\/FromProcedures$/, (_, body) => create(body)],
     [/^POST \/api\/v1\/claims\/(\d+)\/(?:CancelNew|Delete)$/, (_, _query, number) => drop(number)],
-    [/^POST \/api\/v1\/claims\/(\d+)\/Save$/, (_, _query, number, body) => save(number, body)],
-    [/^POST \/api\/v1\/claims\/(\d+)\/ReceivePayment$/, (_, _query, number, body) => receive(number, body)],
-    [/^POST \/api\/v1\/claims\/(\d+)\/Split$/, (_, _query, number, body) => split(number, body)],
+    [/^POST \/api\/v1\/claims\/(\d+)\/Save$/, (_, body, number) => save(number, body)],
+    [/^POST \/api\/v1\/claims\/(\d+)\/ReceivePayment$/, (_, body, number) => receive(number, body)],
+    [/^POST \/api\/v1\/claims\/(\d+)\/Split$/, (_, body, number) => split(number, body)],
     [
       /^POST \/api\/v1\/claims\/(\d+)\/Resend$/,
-      (_, _query, number, { AsReplacement }) =>
-        markSent(get(number), AsReplacement ? { CorrectionType: "Replacement" } : {}),
+      (_, { AsReplacement }, number) => markSent(get(number), AsReplacement ? { CorrectionType: "Replacement" } : {}),
     ],
-    [
-      /^POST \/api\/v1\/claims\/Send$/,
-      (_, _query, { ClaimNums }) => ({ Claims: ClaimNums.map((one) => markSent(get(one))) }),
-    ],
-    [/^POST \/api\/v1\/claimpayments\/Batch$/, (_, _query, body) => batch(body)],
+    [/^POST \/api\/v1\/claims\/Send$/, (_, { ClaimNums }) => ({ Claims: ClaimNums.map((one) => markSent(get(one))) })],
+    [/^POST \/api\/v1\/claimpayments\/Batch$/, (_, body) => batch(body)],
     [
       /^PUT \/api\/v1\/claimpayments\/(\d+)$/,
-      (_, _query, number, body) => ({ ...Object.assign(payment(number), body), ETag: `"${next()}"` }),
+      (_, body, number) => ({ ...Object.assign(payment(number), body), ETag: `"${next()}"` }),
     ],
     [/^POST \/api\/v1\/claimpayments\/(\d+)\/FinalizeDates$/, () => undefined],
     [

@@ -13,7 +13,7 @@ import {
   remaining,
   type Table,
   unearnedTable,
-} from "./balances";
+} from "./balance-rows";
 import type { Lists } from "./lists";
 
 export function Balances({ answer, lists }: { answer: Schemas["AccountModule"]; lists: Lists }) {

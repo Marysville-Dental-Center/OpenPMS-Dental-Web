@@ -7,7 +7,7 @@ import type { RowLook } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
 import { headOf } from "./display-fields";
 import type { Entry } from "./entry-words";
-import { type LedgerRow, widthOf } from "./ledger";
+import { type LedgerRow, widthOf } from "./ledger-rows";
 import type { Lists } from "./lists";
 import { type Opening, openingOf } from "./opening";
 import { toothShown } from "./teeth";

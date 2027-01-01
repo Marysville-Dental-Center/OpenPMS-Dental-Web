@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { describe, expect, test } from "vitest";
 import { type Permission, permissionName } from "../../../app/rights";
+import { shortDate } from "../../../ui/dates";
 import { listsOf } from "../testing";
 import {
   beginPayment,
@@ -31,7 +33,7 @@ describe("the list", () => {
     const rows = claimRows(data, lists);
     expect(rows[0]).toMatchObject({
       number: "1",
-      date: "12/16/2026",
+      date: shortDate("2026-12-16"),
       provider: "GRAY",
       code: "EX001",
       tooth: "30",
@@ -57,7 +59,13 @@ describe("the list", () => {
       row(5, 12, { Status: "Supplemental", IsTransfer: true }),
     ];
     const rows = claimRows(dataOf({ ClaimProcs }), lists);
-    expect(rows.map(({ date }) => date)).toEqual(["Not Final", "12/16/2026", "12/30/2026", "12/16/2026", "12/16/2026"]);
+    expect(rows.map(({ date }) => date)).toEqual([
+      "Not Final",
+      shortDate("2026-12-16"),
+      shortDate("2026-12-30"),
+      shortDate("2026-12-16"),
+      shortDate("2026-12-16"),
+    ]);
     expect(rows.map(({ status }) => status)).toEqual(["Recd", "Supp", "Recd", "PndSup", "Txfr"]);
     expect(rows[2]?.description).toBe("Total Payment");
     // The fee counts once.
@@ -92,8 +100,8 @@ describe("how far it is", () => {
     ]);
     expect(steps(at("R", { DateReceived: "2026-12-31" })).map(({ day, state }) => [day, state])).toEqual([
       ["", "done"],
-      ["12/16/2026", "done"],
-      ["12/31/2026", "now"],
+      [shortDate("2026-12-16"), "done"],
+      [shortDate("2026-12-31"), "now"],
     ]);
     expect([at("W"), at("S"), at("R")].map(mainAction)).toEqual(["send", "pay", null]);
   });

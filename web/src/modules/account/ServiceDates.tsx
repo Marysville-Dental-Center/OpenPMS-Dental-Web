@@ -10,7 +10,7 @@ import type { Key } from "../../ui/grid/select";
 import styles from "./Account.module.css";
 import { asMenu, entryActions } from "./actions";
 import type { LedgerProps } from "./Ledger";
-import { ledgerRows } from "./ledger";
+import { ledgerRows } from "./ledger-rows";
 import { useOpening } from "./opening";
 import { List, Part } from "./Part";
 import {

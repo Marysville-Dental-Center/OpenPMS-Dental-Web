@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { describe, expect, test } from "vitest";
 import type { Schemas } from "../../../api/types";
+import { shortDate } from "../../../ui/dates";
 import { entry, listsOf, payment, procedure } from "../testing";
 import { asksUnearned, begin, closed, messagesOf, next, othersDone, unearnedDone } from "./making";
 import { chooseProcedures, coveragesOf, type Estimate, firstBody, type Wanted } from "./new-claim";
@@ -214,7 +216,7 @@ describe("Create New Claim", () => {
       key: 70,
       use: "Not Used",
       subscriber: "Sample, Ben",
-      effective: "1/1/2024",
+      effective: shortDate("2024-01-01"),
       term: "",
     });
   });

@@ -7,7 +7,7 @@ import { useApi } from "../../app/data";
 import type { Day } from "../../ui/dates";
 import type { CommRow } from "./comm-log";
 import type { Entry } from "./entry-words";
-import { hasSigned } from "./ledger";
+import { hasSigned } from "./ledger-rows";
 import { type Lists, useAccountLists } from "./lists";
 import type { Options } from "./options";
 import { hasPatFields } from "./patient-information";

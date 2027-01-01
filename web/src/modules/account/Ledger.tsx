@@ -25,7 +25,7 @@ import {
   ledgerRows,
   ledgerStrip,
   toldBy,
-} from "./ledger";
+} from "./ledger-rows";
 import { Linked } from "./linked";
 import type { Lists } from "./lists";
 import { openingOf, useOpening } from "./opening";

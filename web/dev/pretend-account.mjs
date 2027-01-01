@@ -723,7 +723,7 @@ export function accountAnswers(patients, refuse) {
   makeFamily(patients);
   return [
     [/^GET \/api\/v1\/referencedata$/, (_, query) => listsNow(query)],
-    [/^POST \/api\/v1\/userodprefs\/Set$/, (_, _query, body) => keep(body)],
+    [/^POST \/api\/v1\/userodprefs\/Set$/, (_, body) => keep(body)],
     [
       /^GET \/api\/v1\/accountmodules\/(\d+)$/,
       ({ user }, query, number) => answerOf(Number(number), query, patients, user.has, refuse),

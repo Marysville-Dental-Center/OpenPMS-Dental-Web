@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { expect, test } from "vitest";
-import { ledgerRows } from "./ledger";
+import { shortDate } from "../../ui/dates";
+import { ledgerRows } from "./ledger-rows";
 import { settingsFor } from "./options";
 import {
   entryRowOf,
@@ -125,15 +127,15 @@ test("amounts are the API's; what is open stands at a procedure only with the de
 test("the day of service stands at the procedure, the heading and the total, the day of the entry at the others", () => {
   const rows = folded(serviceRows(items), new Set());
   expect(texts(rows, "Service Date").slice(0, 7)).toEqual([
-    "9/15/2026",
+    shortDate("2026-09-15"),
     "",
     "",
     "",
-    "9/15/2026",
-    "10/10/2026",
-    "11/5/2026",
+    shortDate("2026-09-15"),
+    shortDate("2026-10-10"),
+    shortDate("2026-11-05"),
   ]);
-  expect(texts(rows, "Trans Date").slice(0, 3)).toEqual(["", "9/29/2026", "9/29/2026"]);
+  expect(texts(rows, "Trans Date").slice(0, 3)).toEqual(["", shortDate("2026-09-29"), shortDate("2026-09-29")]);
   expect(texts(rows, "Patient").slice(3, 5)).toEqual(["Anna", ""]);
 });
 

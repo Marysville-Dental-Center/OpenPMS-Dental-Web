@@ -2,7 +2,7 @@
 // What is selected together with a row (docs/pages/account.md, 4.1): a claim with its payments and procedures, a payment with what it paid.
 import type { Key } from "../../ui/grid/select";
 import type { Entry } from "./entry-words";
-import type { LedgerRow } from "./ledger";
+import type { LedgerRow } from "./ledger-rows";
 
 const claimOf = (entry: Entry): number => entry.Claim?.ClaimNum || entry.InsPayment?.ClaimNum || 0;
 

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The page as a person meets it, within the whole frame. It is asked by names and contents and not by places, so that it holds however the
 // sections stand.
+
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { Frame } from "../../app/Frame";
+import { shortDate } from "../../ui/dates";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 // The frame loads it when it is needed; here it is there from the beginning, so that no test waits for it.
 import "./pages/account";
@@ -419,7 +421,7 @@ test("by date of service: read with the next answer, kept for the person, and ba
   // The day is settled, so only its total shows until somebody opens it.
   expect(await within(grid).findByText("Total for Date")).toBeTruthy();
   expect(within(grid).queryByText("EX001-Filling")).toBeNull();
-  fireEvent.click(within(grid).getByRole("button", { name: "Show the entries of 3/9/2027" }));
+  fireEvent.click(within(grid).getByRole("button", { name: `Show the entries of ${shortDate("2027-03-09")}` }));
   expect(await within(grid).findByText("EX001-Filling")).toBeTruthy();
   await waitFor(() =>
     expect(settings).toEqual([{ Items: [{ FkeyType: "AcctProcBreakdown", Fkey: 2, ValueString: "1" }] }]),

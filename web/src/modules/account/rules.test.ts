@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The rules of the lists, by the cases of docs/pages/account.md, part 8.
+
 import { describe, expect, test } from "vitest";
 import type { Permission } from "../../app/rights";
+import { shortDate } from "../../ui/dates";
 import {
   autoOrthoActions,
   buttonsOf,
@@ -11,7 +13,7 @@ import {
   pageActions,
   stateOf,
 } from "./actions";
-import { balances, estimatesTable, leftOfPrimary, remaining, unearnedTable } from "./balances";
+import { balances, estimatesTable, leftOfPrimary, remaining, unearnedTable } from "./balance-rows";
 import { type CommRow, commColumns, commShown, noteShown, timeShown } from "./comm-log";
 import { claimState, description, type Entry, type Told } from "./entry-words";
 import { filterOfEntry, filters, isIn } from "./filters";
@@ -25,7 +27,7 @@ import {
   ledgerColumns,
   ledgerRows,
   meaningOf,
-} from "./ledger";
+} from "./ledger-rows";
 import { Linked } from "./linked";
 import { members, superFamily } from "./members";
 import { autoOrthoRows, orthoCasesShown, orthoShown, timeBetween } from "./ortho";
@@ -171,7 +173,7 @@ describe("the ledger", () => {
     expect(
       words(paid({ ProcDate: day, InsPayAmt: 30, WriteOff: 5, IsNotFinalized: true }), { lists: discount }),
     ).toEqual([
-      "Insurance Payment for Claim 3/9/2027",
+      `Insurance Payment for Claim ${shortDate("2027-03-09")}`,
       "Payment: $30.00",
       "Discount: $5.00",
       "PAYMENT NEEDS TO BE FINALIZED",
@@ -434,7 +436,7 @@ describe("balances", () => {
       { ...one, InsPayEst: 0, WriteOff: 0 },
     ];
     expect(estimatesTable(accountOf({ InsEstimates }), lists)?.rows).toEqual([
-      ["3/9/2027", "EX001", "$80.10", "$0.20"],
+      [shortDate("2027-03-09"), "EX001", "$80.10", "$0.20"],
       ["Total", "", "$80.10", "$0.20"],
     ]);
   });
