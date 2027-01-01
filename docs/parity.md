@@ -153,7 +153,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Electronic prescriptions | (frame or window) | The prescribing vendor's page | M | 3 | 7 | 1 |
 | Lab case | `/lab-cases/{LabCaseNum}` | One lab case | S | 3 | 3 | 3 |
 | Ortho chart | `/patients/{PatNum}/ortho` | Tabs of ortho fields, hardware, prescriptions | L | 3 | 7 | 6 |
-| Exam sheets | (part of Forms) | Exam sheets of a patient | S | 3 | 3 | 1 |
+| Exam sheets | `/patients/{PatNum}/exam-sheets` | Exam sheets of a patient | S | 3 | 3 | 1 |
 | Dictation and visit notes | (panel) | Dictate, record a visit, review the draft | L | 3 | 7 | 8 |
 | Clinical decision support | (panel) | Alerts, education material, triggers | M | 7 | 7 | 4 |
 | EHR | `/patients/{PatNum}/ehr` | Summaries, care plans, orders, encounters, vaccines, measures of a patient | L | 7 | 7 | 33 |
@@ -989,7 +989,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Perio Chart | Button Perio Chart, or tab Perio of the patient | `/patients/{PatNum}/perio` |
 | Consent | Button Consent with its list of forms | `/forms/{SheetNum}` |
 | Tooth Chart | Button Tooth Chart | `/patients/{PatNum}/chart/teeth` |
-| Exam Sheet | Button Exam Sheet | (part of Forms) |
+| Exam Sheet | Button Exam Sheet | `/patients/{PatNum}/exam-sheets` |
 | Commlog | Button Commlog, on every page of a patient | (panel) |
 | CCD | Tab EHR of the patient > CCD | `/patients/{PatNum}/ehr` |
 | EHR | Tab EHR of the patient | `/patients/{PatNum}/ehr` |

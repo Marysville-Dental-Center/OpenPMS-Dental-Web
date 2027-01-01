@@ -80,7 +80,7 @@ export const pages: readonly (readonly string[])[] = [
   ["erx","(frame or window)","Electronic prescriptions","Chart","The prescribing vendor's page"],
   ["lab-case","/lab-cases/{LabCaseNum}","Lab case","Chart","One lab case"],
   ["ortho-chart","/patients/{PatNum}/ortho","Ortho chart","Chart","Tabs of ortho fields, hardware, prescriptions"],
-  ["exam-sheets","(part of Forms)","Exam sheets","Chart","Exam sheets of a patient"],
+  ["exam-sheets","/patients/{PatNum}/exam-sheets","Exam sheets","Chart","Exam sheets of a patient"],
   ["dictation","(panel)","Dictation and visit notes","Chart","Dictate, record a visit, review the draft"],
   ["decision-support","(panel)","Clinical decision support","Chart","Alerts, education material, triggers"],
   ["ehr","/patients/{PatNum}/ehr","EHR","Chart","Summaries, care plans, orders, encounters, vaccines, measures of a patient"],

@@ -76,7 +76,7 @@ prescriptions	/patients/{PatNum}/prescriptions	Prescriptions	Chart	3	3	M	Write, 
 erx	(frame or window)	Electronic prescriptions	Chart	3	7	M	The prescribing vendor's page	2
 lab-case	/lab-cases/{LabCaseNum}	Lab case	Chart	3	3	S	One lab case	
 ortho-chart	/patients/{PatNum}/ortho	Ortho chart	Chart	3	7	L	Tabs of ortho fields, hardware, prescriptions	2
-exam-sheets	(part of Forms)	Exam sheets	Chart	3	3	S	Exam sheets of a patient	
+exam-sheets	/patients/{PatNum}/exam-sheets	Exam sheets	Chart	3	3	S	Exam sheets of a patient	
 dictation	(panel)	Dictation and visit notes	Chart	3	7	L	Dictate, record a visit, review the draft	2
 decision-support	(panel)	Clinical decision support	Chart	7	7	M	Alerts, education material, triggers	6
 ehr	/patients/{PatNum}/ehr	EHR	Chart	7	7	L	Summaries, care plans, orders, encounters, vaccines, measures of a patient	6

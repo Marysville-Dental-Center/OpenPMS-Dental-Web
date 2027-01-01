@@ -482,7 +482,7 @@ Chart: toolbar	LabCase	Button Lab Case	/lab-cases/{LabCaseNum}
 Chart: toolbar	Perio Chart	Button Perio Chart, or tab Perio of the patient	/patients/{PatNum}/perio
 Chart: toolbar	Consent	Button Consent with its list of forms	/forms/{SheetNum}
 Chart: toolbar	Tooth Chart	Button Tooth Chart	/patients/{PatNum}/chart/teeth
-Chart: toolbar	Exam Sheet	Button Exam Sheet	(part of Forms)
+Chart: toolbar	Exam Sheet	Button Exam Sheet	/patients/{PatNum}/exam-sheets
 Chart: toolbar	Commlog	Button Commlog, on every page of a patient	(panel)
 Chart: toolbar	CCD	Tab EHR of the patient > CCD	/patients/{PatNum}/ehr
 Chart: toolbar	EHR	Tab EHR of the patient	/patients/{PatNum}/ehr
