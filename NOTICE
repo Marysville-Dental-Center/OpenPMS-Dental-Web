@@ -33,6 +33,9 @@ version 2 or later, used here under version 3):
 - web/src/ui/colors.ts: how the color of a selected row is mixed
   (selectedColor), written anew after GridOD.GetSelectedColor in
   OpenPmsDentalBusiness/UI/GridOD.cs
+- web/src/app/permissions.data.ts: the names of the permissions and their
+  words, by tools/permissions.py from
+  OpenPmsDentalBusiness/TableTypes/GroupPermission.cs
 
 The tooth chart, from Open PMS - Dental at its commit aacac1219. The places
 are in that repository, the files here are in web/src/ui/tooth-chart if no
