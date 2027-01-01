@@ -538,7 +538,8 @@ export function familyAnswers(patients, refuse) {
       /^GET \/api\/v1\/familymodules\/(\d+)$/,
       ({ user }, _, number) => familyOf(Number(number), patients, user.has, refuse),
     ],
-    [/^GET \/api\/v1\/documents\/\d+\/File$/, picture],
+    // The one of the made-up card. All other files are those of Imaging.
+    [/^GET \/api\/v1\/documents\/1\/File$/, picture],
     [
       /^GET \/api\/v1\/patplans\/Summary$/,
       (from, query) => {
