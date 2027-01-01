@@ -108,6 +108,9 @@ Built in `web/src/modules/chart/attachments`, with the ticking of pictures from 
 Each save goes by the version that was read. Was somebody else faster, nothing is saved and it says so: what one has chosen stays, and the next save takes the place of theirs. It reads
 `getProcedureAttachments`, `listProcedures` and `getImagesToChoose`.
 
+**The words also have to stand in Claim Note** of a claim whose payer wants a narrative: the server writes them into the claim's Narrative, and refuses to send it as long as the note hasn't them. It says so at
+the claim, and somebody copies them.
+
 **Different here:** the window asks on closing whether to keep the choice as a draft; the page asks whether to leave without saving, and Save Draft stands beside it. Quick Paste for the narrative
 isn't there yet, as in the other notes.
 

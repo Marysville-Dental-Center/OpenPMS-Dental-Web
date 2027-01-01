@@ -8,9 +8,8 @@ import { Mark } from "../../../ui/Mark";
 import { Section } from "../../../ui/Panel";
 import { Unread } from "../../../ui/States";
 import { kindsText, needsOf } from "../attachments/choice";
-import { myProvNum, title } from "../attachments/ForClaim";
+import { myProvNum, title, useMoment } from "../attachments/ForClaim";
 import type { Lists } from "../lists";
-import { dateAndTime } from "../rows";
 import styles from "./Procedure.module.css";
 
 const states = {
@@ -34,6 +33,7 @@ export function AttachmentsPart({
   const isOn = hasInsurance && parts !== undefined && hasFeature(parts, "/procedurelogs", "ProcedureAttachments");
   const { data, error, refetch } = useApi("getProcedureAttachments", { Path: { ProcNum } }, { isOn });
   const kept = data?.data;
+  const completedAt = useMoment();
   if (!isOn || kept?.State === "NotNeeded") return null;
   if (!kept)
     return error ? (
@@ -60,7 +60,7 @@ export function AttachmentsPart({
       </dl>
       <p className={styles.quiet}>
         {State === "Completed"
-          ? ["Completed", kept.DateTimeCompleted && dateAndTime(kept.DateTimeCompleted)].filter(Boolean).join(" ")
+          ? ["Completed", completedAt(kept.DateTimeCompleted)].filter(Boolean).join(" ")
           : [
               Missing.length > 0 && `Still missing: ${kindsText(Missing)}.`,
               isMine

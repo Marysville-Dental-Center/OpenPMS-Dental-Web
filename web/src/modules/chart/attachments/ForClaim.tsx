@@ -6,6 +6,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { ApiError, ask, currentSession } from "../../../api/client";
+import { useInPractice } from "../../../app/clock";
 import { Inside } from "../../../app/Inside";
 import { NarrativeField } from "../../../app/Narrative";
 import { useTell } from "../../../app/notice";
@@ -18,13 +19,13 @@ import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button, blockedText } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
-import { shortDate } from "../../../ui/dates";
+import { shortDate, timeText } from "../../../ui/dates";
 import { CheckField } from "../../../ui/Field";
 import { useKeys } from "../../../ui/keys";
 import { Section } from "../../../ui/Panel";
 import { Segments } from "../../../ui/Segments";
 import type { Lists } from "../lists";
-import { dateAndTime, dayOf } from "../rows";
+import { dayOf } from "../rows";
 import { numberingOf, showTooth } from "../teeth";
 import {
   beginning,
@@ -51,6 +52,16 @@ export const title = "Attachments for the Claim";
 /** The provider whom the signed-in user is, or null. */
 export const myProvNum = (lists: Pick<Lists, "user">): number | null =>
   lists.user(currentSession()?.User.UserNum)?.ProvNum || null;
+
+/** "01/01/2027 12:58 PM" in the practice: the API says it in universal time. */
+export function useMoment(): (time: string | null | undefined) => string {
+  const inPractice = useInPractice();
+  return (time) => {
+    if (!time) return "";
+    const { day, minutes } = inPractice(time);
+    return `${shortDate(day)} ${timeText(minutes)}`;
+  };
+}
 
 const query = "attachmentsForClaim";
 const keptOf = async (ProcNum: number, signal?: AbortSignal) =>
@@ -107,6 +118,7 @@ export function ForClaim({
   const memory = useQueryClient();
   const tell = useTell();
   const question = useAsk();
+  const completedAt = useMoment();
   const { missingAny } = useRights();
   const putting = useSave("putProcedureAttachments");
   const completing = useSave("completeProcedureAttachments");
@@ -173,7 +185,8 @@ export function ForClaim({
           ? "Your choice still stands here: saved now it takes the place of theirs."
           : "What they have chosen stands here now."
       }`;
-    return `${nameOf([entry])}: ${[what, text, more].filter(Boolean).join(". ")}`.replaceAll("..", ".");
+    // The kinds in words, in place of their letters in what the API says.
+    return `${nameOf([entry])}: ${[what, more || text].filter(Boolean).join(". ")}`.replaceAll("..", ".");
   };
   /** What is chosen for one, if that differs from what the API has. Null when it was refused. */
   const keep = async (entry: Entry, troubles: string[]): Promise<Entry | null> => {
@@ -212,7 +225,13 @@ export function ForClaim({
     during(async (troubles) => {
       let isAll = true;
       for (const entry of entries.filter(isChanged)) isAll = (await keep(entry, troubles)) !== null && isAll;
-      if (isAll) tell({ kind: "done", text: "The draft is saved. Its provider completes it." });
+      if (isAll)
+        tell({
+          kind: "done",
+          text: entries.every(({ kept }) => kept.ProvNum === me)
+            ? "The draft is saved. The claim waits until you complete it."
+            : "The draft is saved. Its provider completes it.",
+        });
       return isAll;
     });
   const mayComplete = (one: Entry) =>
@@ -291,7 +310,7 @@ export function ForClaim({
         {`${[
           "Completed",
           kept.CompletedByUserNum && `by ${lists.user(kept.CompletedByUserNum)?.UserName ?? "a user who is gone"}`,
-          kept.DateTimeCompleted && dateAndTime(kept.DateTimeCompleted),
+          completedAt(kept.DateTimeCompleted),
         ]
           .filter(Boolean)
           .join(" ")}. ${

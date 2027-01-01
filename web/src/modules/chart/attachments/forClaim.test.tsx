@@ -182,18 +182,20 @@ describe("the procedure's page, where the alert leads", () => {
 
   test("its provider completes it: what is chosen is saved first, and then completed at that version", async () => {
     signInAs(1);
+    // The practice is eight hours behind.
+    const done = { CompletedByUserNum: 1, DateTimeCompleted: "2027-01-01T20:58:00Z" };
     server.answer("PUT /procedurelogs/12/Attachments", {
       body: made(12, { State: "Draft", DocNums: [31], Missing: [] }),
       etag: '"v2"',
     });
     server.answer("POST /procedurelogs/12/Attachments/Complete", {
-      body: made(12, { State: "Completed", DocNums: [31], Missing: [], CompletedByUserNum: 1 }),
+      body: made(12, { State: "Completed", DocNums: [31], Missing: [], ...done }),
       etag: '"v3"',
     });
     const part = await open();
     await part.findByText(/held until you have completed these/);
     fireEvent.click(part.getByRole("button", { name: "Complete" }));
-    await part.findByText(/Completed by Front Desk/);
+    await part.findByText(/Completed by Front Desk 01\/01\/2027 12:58 PM/);
     expect(sent()).toEqual([
       ["PUT", "/procedurelogs/12/Attachments", { DocNums: [31], Narrative: null }, '"v1"'],
       ["POST", "/procedurelogs/12/Attachments/Complete", undefined, '"v2"'],
