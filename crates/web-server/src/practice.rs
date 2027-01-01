@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The practice's clock. The API says the time of its answers in UTC, and days and times of appointments in the practice's time zone, which `getCapabilities` names.
 
-use crate::{App, sessions::Session};
+use crate::{App, sessions::Session, utc};
 use api_client::Failure;
 use jiff::{Timestamp, tz::TimeZone};
 use serde::Deserialize;
@@ -34,10 +34,15 @@ pub async fn zone(app: &App, session: &Session) -> Result<Zone, Failure> {
     Zone::of(&said.time_zone).ok_or(Failure::Unreadable)
 }
 
+/// What the practice's clock showed when the API gave an answer. `server_date_time`: as the answer says it.
+pub async fn clock(app: &App, session: &Session, server_date_time: &str) -> Result<String, Failure> {
+    let zone = zone(app, session).await?;
+    utc::read(server_date_time).and_then(|ms| zone.clock(ms)).ok_or(Failure::Unreadable)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::utc;
 
     #[test]
     fn the_practices_clock_is_its_zones_in_winter_and_in_summer() {

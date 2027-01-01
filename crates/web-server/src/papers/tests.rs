@@ -206,7 +206,7 @@ async fn a_treatment_plan_has_its_tables_and_signatures() {
 #[tokio::test]
 async fn a_deposit_slip_is_on_the_practices_first_layout() {
     let trial = signed_in().await;
-    let list = |items: Value| json!({ "Items": items, "Next": null, "ServerDateTime": "2027-01-31T08:00:00-08:00" });
+    let list = |items: Value| json!({ "Items": items, "Next": null, "ServerDateTime": "2027-02-01T04:00:00.120Z" });
     trial.says(
         "/deposits/5/Whole",
         json!({ "Deposit": { "DateDeposit": "2026-01-05", "BankAccountInfo": "" }, "Payments": [], "ClaimPayments": [], "People": [] }),
@@ -229,7 +229,7 @@ async fn a_deposit_slip_is_on_the_practices_first_layout() {
 #[tokio::test]
 async fn a_perio_exam_is_one_page() {
     let trial = signed_in().await;
-    let list = |items: Value| json!({ "Items": items, "Next": null, "ServerDateTime": "2027-01-31T08:00:00-08:00" });
+    let list = |items: Value| json!({ "Items": items, "Next": null, "ServerDateTime": "2027-02-01T04:00:00.120Z" });
     trial.says("/perioexams/5", json!({ "PerioExamNum": 5, "PatNum": 912 }));
     trial
         .says("/patients/912", json!({ "Title": "", "FName": "José", "MiddleI": "Å", "LName": "Muster", "Birthdate": "1990-01-05", "ClinicNum": 3 }));
@@ -293,7 +293,7 @@ async fn the_page_sends_the_tooth_chart_that_it_has_drawn() {
     fields.push(field("Special", "toothChartLegend", "", [100, 800, 640, 14]));
     trial.says("/sheets/Fill", plan);
     let colors: Vec<_> = (0..5).map(|at| json!({ "ItemOrder": at, "ItemColor": -65536 + at })).collect();
-    trial.says("/definitions", json!({ "Items": colors, "Next": null, "ServerDateTime": "2027-01-31T08:00:00-08:00" }));
+    trial.says("/definitions", json!({ "Items": colors, "Next": null, "ServerDateTime": "2027-02-01T04:00:00.120Z" }));
     let mut wanted = json!({ "PatNum": 912, "TreatPlanNum": 501 });
     assert_eq!(code(trial.sheet(&wanted).await).await, is(422, "paper_picture"), "a paper without it must be asked for");
     wanted["ToothChartPicture"] = BASE64_STANDARD.encode(colored()).into();
@@ -521,7 +521,7 @@ async fn the_page_gets_the_fonts_with_their_measures() {
 /// A patient with a chart of four entries, and what is asked around it.
 async fn with_chart() -> Trial {
     let trial = signed_in().await;
-    let list = |items: Value| json!({ "Items": items, "Next": null, "ServerDateTime": "2027-01-31T08:00:00-08:00" });
+    let list = |items: Value| json!({ "Items": items, "Next": null, "ServerDateTime": "2027-02-01T04:00:00.120Z" });
     trial.says("/chartmodules/912", chart::stored().remove(0));
     trial.says("/definitions", list(chart::kinds().into()));
     trial.says(
@@ -589,7 +589,7 @@ async fn the_day_report_is_for_practices_that_use_it() {
     assert_eq!(pictures(trial.chart(&wanted).await).await.0, [0]);
     trial.says(
         "/preferences",
-        json!({ "Items": [{ "PrefName": "EasyHideHospitals", "ValueString": "1" }], "ServerDateTime": "2027-01-31T08:00:00-08:00" }),
+        json!({ "Items": [{ "PrefName": "EasyHideHospitals", "ValueString": "1" }], "ServerDateTime": "2027-02-01T04:00:00.120Z" }),
     );
     assert_eq!(code(trial.chart(&wanted).await).await, is(422, "nothing_to_print"));
 }

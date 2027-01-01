@@ -797,6 +797,19 @@ async fn before_with(change: impl FnOnce(&mut App)) -> Trial {
     Trial { app: Arc::new(app), ..trial }
 }
 
+#[tokio::test]
+async fn the_practices_day_is_asked_of_the_api() {
+    let trial = signed_in().await;
+    let session = trial.app.sessions.all().remove(0);
+    let clock = async || crate::practice::clock(&trial.app, &session, "2027-07-13T03:30:00.120Z").await.ok();
+    assert_eq!(clock().await.as_deref(), Some("2027-07-12T20:30:00-07:00"));
+    trial.asked().says.insert("/capabilities".into(), json!({ "TimeZone": "America/New_York" }));
+    assert_eq!(clock().await.as_deref(), Some("2027-07-12T23:30:00-04:00"));
+    // Rather no paper than one with a wrong day.
+    trial.asked().says.insert("/capabilities".into(), json!({ "TimeZone": "Nowhere/At_All" }));
+    assert_eq!(clock().await, None);
+}
+
 async fn read_and_save(trial: &Trial) -> [(u16, String); 2] {
     let read = trial.ask(Method::GET, "/api/v1/auth/me", |_| ()).await;
     let save = trial.ask(Method::POST, "/api/v1/appointments/7/Arrive", |_| ()).await;

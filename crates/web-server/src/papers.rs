@@ -12,7 +12,7 @@ mod pictures;
 use crate::{
     App,
     guard::{self, Done},
-    log, pass_on,
+    log, pass_on, practice,
     refusal::Refusal,
     sessions::{Session, random},
 };
@@ -280,7 +280,8 @@ async fn deposit_slip(State(app): Shared, Path(number): Path<i64>, RawQuery(quer
     let said: List<Preference> = serde_json::from_slice(&ask(PREFERENCES).await?).map_err(unread)?;
     let value = |name: &str| said.items.iter().find(|one| one.pref_name == name).map_or("", |one| one.value_string.as_str());
     let (practice, cash) = (value("PracticeTitle"), value("AccountingCashPaymentType"));
-    let today = said.server_date_time.get(..10).unwrap_or_default();
+    let clock = practice::clock(&app, &session, &said.server_date_time).await?;
+    let today = clock.get(..10).unwrap_or_default();
 
     let deposit: DepositWhole = serde_json::from_slice(&answer).map_err(unread)?;
     let mut layout = match &own {
@@ -364,7 +365,7 @@ async fn perio_exam(State(app): Shared, Path(exam): Path<i64>, RawQuery(query): 
         Some(clinic) => serde_json::from_slice::<ClinicName>(&ask(&format!("/clinics/{clinic}")).await?).map_err(unread)?.description,
         None => value("PracticeTitle").to_owned(),
     };
-    let today = day(said.server_date_time.get(..10));
+    let today = day(practice::clock(&app, &session, &said.server_date_time).await?.get(..10));
     let name: Vec<_> =
         [&person.title, &person.f_name, &person.middle_i, &person.l_name].into_iter().filter(|part| !part.is_empty()).cloned().collect();
     let birthdate =
@@ -538,8 +539,9 @@ async fn chart_paper(State(app): Shared, headers: HeaderMap, Json(wanted): Json<
     let of_patient = if is_report { whole_patient(patient) } else { format!("/patients/{patient}") };
     let person: OfChart = api_client::read_json(pass_on::read_again(&app, &session, &of_patient).await?).await?;
 
-    let now = filled::moment(&said.server_date_time).ok_or(Failure::Unreadable)?;
-    let (today, name) = (day(said.server_date_time.get(..10)), format!("{} {}", person.f_name, person.l_name));
+    let clock = practice::clock(&app, &session, &said.server_date_time).await?;
+    let now = filled::moment(&clock).ok_or(Failure::Unreadable)?;
+    let (today, name) = (day(clock.get(..10)), format!("{} {}", person.f_name, person.l_name));
     let (title, kind, head, about) = if is_report {
         let practice = match person.clinic_num.filter(|clinic| *clinic > 0) {
             Some(clinic) => {
