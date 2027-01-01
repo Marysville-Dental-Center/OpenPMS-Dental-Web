@@ -622,7 +622,7 @@ FormReport_GuarantorAllocationCheck	TestForm	Trial report of payment allocation 
 FormReport_ProviderIncomeReport	Provider Income Report	Empty window for provider income from allocated payments	1	Falls away	(none)	Falls away	-	0	not in use in the Windows app	
 FormReportsFiltered	Standard Reports Favorites	Only the reports marked as favorites	1	Reports	/reports	Section of a page	S	6		
 FormReportsMore	Reports	All standard reports by group; choose the period; open one	1	Reports	/reports	Page	M	6		getEraAutoProcessedReport listProceduresReferred
-FormReqAppt	Student Requirements for Appointment	Attach students' course requirements to an appointment	1	Appointment	/appointments/{AptNum}	Section of a page	S	2		createReqStudent listReqNeededs listReqStudents saveAppointmentRequirements updateReqStudent
+FormReqAppt	Student Requirements for Appointment	Attach students' course requirements to an appointment	1	Requirements of an appointment	(panel)	Side panel	S	7		createReqStudent listReqNeededs listReqStudents saveAppointmentRequirements updateReqStudent
 FormReqFieldCondEdit	Edit Required Field Condition	Set when a patient field is required	1	Setup of patients	/setup/patients/{Page}	Edited in place	M	6		getRequiredFieldConditions setRequiredFieldConditions
 FormReqNeededEdit	Edit Requirement	Edit a requirement of a course	1	Dental school	/school	Edited in place	S	7		listReqStudents
 FormReqNeededs	Requirements Needed	List requirements by class and course, copy them	1	Dental school	/school	Setup page or a part of one	S	7		listReqNeededs

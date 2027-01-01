@@ -1017,7 +1017,7 @@ export const windows: readonly (readonly string[])[] = [
   ["Report Setup","setup-manage","Which reports show, order, permissions by group, defaults, reporting server"],
   ["Standard Reports Favorites","reports","Only the reports marked as favorites"],
   ["Reports","reports","All standard reports by group; choose the period; open one"],
-  ["Student Requirements for Appointment","appointment","Attach students' course requirements to an appointment"],
+  ["Student Requirements for Appointment","appointment-requirements","Attach students' course requirements to an appointment"],
   ["Edit Required Field Condition","setup-patients","Set when a patient field is required"],
   ["Edit Requirement","dental-school","Edit a requirement of a course"],
   ["Requirements Needed","dental-school","List requirements by class and course, copy them"],

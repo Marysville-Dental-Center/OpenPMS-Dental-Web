@@ -146,7 +146,7 @@ FormRecallsPat	patient-recall	section	S		List and add recalls of a patient; swit
 FormReferralMerge	merge	section	S		Combine one referral source into another
 FormReminderRuleEdit	setup-ehr	inline	S		Set criterion, value and message of an EHR reminder
 FormReminderRules	setup-ehr	setup	S		List the rules for EHR patient reminders
-FormReqAppt	appointment	section	S		Attach students' course requirements to an appointment
+FormReqAppt	appointment-requirements	panel	S		Attach students' course requirements to an appointment
 FormReqFieldCondEdit	setup-patients	inline	M		Set when a patient field is required
 FormSchedule	provider-hours	page	L		See and print hours by month; copy, paste, clear
 FormScheduleBlockEdit	schedule	panel	S		Type, times, operatories and note of a blockout

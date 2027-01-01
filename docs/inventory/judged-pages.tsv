@@ -120,6 +120,7 @@ wiki	(link)	Link to the practice's own site	Manage	6	6	S	A link in the menu; add
 kiosk	/kiosk	Kiosk	Manage	7	7	M	Forms on a screen for patients, and its manager	4
 public-health	/public-health	Public health screening	Manage	7	7	M	Screening groups and their entry	7
 dental-school	/school	Dental school	Manage	7	7	L	Courses, students, requirements, evaluations	7
+appointment-requirements	(panel)	Requirements of an appointment	Manage	7	7	S	What students of a dental school do in an appointment	7
 postcards	/postcards	Postcards	Manage	7	7	M	Patients for a mailing and its order	3
 reports	/reports	Reports	Reports	5	6	L	All standard reports, favorites, one search; each report has its address and its saved choices	
 report	/reports/{Report}	A report	Reports	5	6	L	One page for every report: choices, table, totals, print, export	

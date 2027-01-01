@@ -28,7 +28,7 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | Windows in the source of the Windows app | 1083 |
 | of them that get a place in the web app | 974 |
 | of them that fall away | 109 |
-| **Places in the web app** (pages, panels, parts with a title) | 177 |
+| **Places in the web app** (pages, panels, parts with a title) | 178 |
 | Entries of menus, toolbars and right-click menus | 631 |
 | of them found by hand, as the script can't see them | 8 |
 | Groups of entries | 17 |
@@ -42,8 +42,8 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | What becomes of a window | Windows |
 |---|---|
 | Page | 102 |
-| Section of a page | 168 |
-| Side panel | 131 |
+| Section of a page | 167 |
+| Side panel | 132 |
 | Edited in place | 190 |
 | Picker in a field | 55 |
 | Dialog | 57 |
@@ -85,13 +85,13 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 |---|---|---|---|---|---|---|---|---|---|
 | 0 Foundation | 6 | 3 | 0 | 1 | 2 | 42 | 39 | 2 | 1 |
 | 1 Look | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2 Front desk's day | 37 | 32 | 5 | 18 | 9 | 99 | 63 | 21 | 15 |
+| 2 Front desk's day | 37 | 32 | 5 | 18 | 9 | 98 | 62 | 21 | 15 |
 | 3 Chairside | 13 | 13 | 2 | 4 | 7 | 47 | 29 | 12 | 6 |
 | 4 Images | 7 | 9 | 2 | 3 | 4 | 35 | 19 | 13 | 3 |
 | 5 Insurance and billing | 30 | 33 | 7 | 15 | 11 | 135 | 55 | 50 | 30 |
 | 6 Running the office | 41 | 56 | 13 | 26 | 17 | 387 | 247 | 111 | 29 |
-| 7 Specialties | 26 | 31 | 3 | 16 | 12 | 229 | 165 | 53 | 11 |
-| **All** | **177** | **177** | **32** | **83** | **62** | **974** | **617** | **262** | **95** |
+| 7 Specialties | 27 | 32 | 4 | 16 | 12 | 230 | 166 | 53 | 11 |
+| **All** | **178** | **178** | **33** | **83** | **62** | **974** | **617** | **262** | **95** |
 <!-- /generated -->
 
 **By area**
@@ -102,13 +102,13 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 |---|---|---|
 | Shell | 76 | 13 |
 | Chart | 97 | 16 |
-| Appointments | 37 | 12 |
+| Appointments | 36 | 12 |
 | Family | 91 | 21 |
 | Setup | 288 | 33 |
 | Account | 56 | 14 |
 | Treatment Plan | 7 | 3 |
 | Imaging | 34 | 8 |
-| Manage | 123 | 31 |
+| Manage | 124 | 32 |
 | Reports | 78 | 6 |
 | CRM | 8 | 2 |
 | Lists | 57 | 13 |
@@ -165,7 +165,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Place | Address | What it does | Size | First in | Complete in | Windows it takes in |
 |---|---|---|---|---|---|---|
 | Appointment book | `/appointments/book` | Day and week by operatory, drag and resize, pinboard, waiting room, provider bars, blockouts | L | 1 | 2 | 4 |
-| Appointment | `/appointments/{AptNum}` | One appointment with procedures, times, lab, notes, communication; as panel beside the book or as page | L | 1 | 2 | 10 |
+| Appointment | `/appointments/{AptNum}` | One appointment with procedures, times, lab, notes, communication; as panel beside the book or as page | L | 1 | 2 | 9 |
 | Patient appointments | `/patients/{PatNum}/appointments` | All appointments of a patient and family, make one, make recall, planned ones | M | 2 | 2 | 2 |
 | Find a time | (panel of the book) | Openings that fit, simple and advanced | M | 2 | 2 | 1 |
 | Confirmations | `/appointments/confirmations` | Who to confirm, by call, text, e-mail or card | M | 2 | 2 | 3 |
@@ -315,6 +315,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Kiosk | `/kiosk` | Forms on a screen for patients, and its manager | M | 7 | 7 | 2 |
 | Public health screening | `/public-health` | Screening groups and their entry | M | 7 | 7 | 2 |
 | Dental school | `/school` | Courses, students, requirements, evaluations | L | 7 | 7 | 22 |
+| Requirements of an appointment | (panel) | What students of a dental school do in an appointment | S | 7 | 7 | 1 |
 | Postcards | `/postcards` | Patients for a mailing and its order | M | 7 | 7 | 2 |
 
 ### Reports
