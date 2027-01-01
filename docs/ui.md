@@ -201,7 +201,7 @@ them. The same questions stand in the window for Send to Unscheduled List, Delet
 had a place deletes it, as in the Windows app.
 
 **Here now:** a day and a week as the practice's views show them, the cards beside the day, the list, the status, moving and lengths, by mouse and by key, with Undo; the
-appointment's menu; the pinboard. **Not yet:** blockouts to change, appointment tasks, labels and cards on paper, the confirmation text,
+appointment's menu; the pinboard. **Not yet:** blockouts to change, labels and cards on paper, the confirmation text,
 the reminders, the provider changed on the pinboard, second copies for the other provider, the marks of preauthorizations and of the payer's
 history, and the choice of a clinic. The book opens with the view that the person used last, on any computer.
 

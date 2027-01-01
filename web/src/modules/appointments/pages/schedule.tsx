@@ -6,6 +6,7 @@ import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { later } from "../../../app/later";
 import { isPrefOn, useLists } from "../../../app/lists";
+import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
 import { troubleOf } from "../../../app/problems";
@@ -20,6 +21,7 @@ import { Empty, Failed, Loading } from "../../../ui/States";
 import { want } from "../act/asked";
 import { menuOf as actsMenu } from "../act/menu";
 import { subjectOf } from "../act/rules";
+import { TasksPanel } from "../act/TasksPanel";
 import { useActs } from "../act/useActs";
 import {
   type Appointment,
@@ -288,6 +290,7 @@ function Days({
   });
   const notShown = (period.OperatoriesNotShown ?? nothing) as readonly number[];
   const acts = useActs();
+  const { open: openAny } = useSidePanel();
   const hold = useHold({
     step,
     columns: days.flatMap((day) =>
@@ -316,6 +319,7 @@ function Days({
     return [
       ...actsMenu(one, acts, {
         onAppointments: () => router.history.push(`/patients/${PatNum}/appointments`),
+        onTasks: () => void openAny(<TasksPanel one={one} />, { name: `tasks ${one.AptNum}` }),
         onText: () => void openPanel("text-message", { PatNum }),
         texting: missing("TextMessageSend"),
       }),

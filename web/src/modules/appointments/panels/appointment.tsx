@@ -8,6 +8,7 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { prefOf, useLists } from "../../../app/lists";
 import { Where } from "../../../app/NotBuilt";
+import { useSidePanel } from "../../../app/panel";
 import { type PanelProps, useOpenPanel } from "../../../app/panels";
 import { nameOf } from "../../../app/patient";
 import { openingOf } from "../../../app/places";
@@ -25,6 +26,7 @@ import { PickField } from "../../../ui/PickField";
 import { Failed, Loading } from "../../../ui/States";
 import { menuOf } from "../act/menu";
 import { subjectOf } from "../act/rules";
+import { TasksPanel } from "../act/TasksPanel";
 import { useActs } from "../act/useActs";
 import { hasTime, minutesOf, type Period } from "../book/answers";
 import { useMove, useShows } from "../book/selected";
@@ -67,6 +69,7 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
   const move = useMove();
   const acts = useActs();
   const openPanel = useOpenPanel();
+  const { open: openAny } = useSidePanel();
   const window = answer.data?.data;
   const appointment = window?.Appointment;
   const alerts = useAlerts(appointment?.PatNum);
@@ -173,6 +176,8 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
             iconOnly
             entries={menuOf(subject, acts, {
               onAppointments: () => router.history.push(`/patients/${patient.PatNum}/appointments`),
+              onTasks: () =>
+                void openAny(<TasksPanel one={subject} />, { name: `tasks ${AptNum}`, comesBack: true }),
               onText: () => void openPanel("text-message", { PatNum: patient.PatNum }),
               texting: missing("TextMessageSend"),
             })}

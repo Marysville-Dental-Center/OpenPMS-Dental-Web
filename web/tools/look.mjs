@@ -9,6 +9,7 @@
 //   npm run look              CHROME=/path/to/chrome where it isn't found by itself
 //   LOOK_PORT=5391 npm run look   beside another one on the same computer
 //   LOOK_ONLY=book npm run look   only the pages with this in their address or name
+//   LOOK_WIDTH=1280 npm run look  only in this width
 //   npm run look -- pictures  puts a picture of each page into the folder `pictures`
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -25,7 +26,7 @@ const widths = [
   [1024, 768, "compact"],
   [1024, 768, "touch"],
   [820, 1180, "touch"],
-];
+].filter(([width]) => !process.env.LOOK_WIDTH || Number(process.env.LOOK_WIDTH) === width);
 const only = process.env.LOOK_ONLY ?? "";
 const modules = await collect();
 const isWanted = (name) => name.includes(only);
@@ -92,7 +93,12 @@ async function end() {
   // Its last files are written until the end.
   await Promise.race([isGone, sleep(10_000)]);
   await sleep(500);
-  rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  try {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+  } catch (error) {
+    // A computer with much to do. What was found counts all the same.
+    console.warn(`${folder} is still there: ${error.code}`);
+  }
 }
 
 /** A tab of the browser, by the protocol of its developer tools. */

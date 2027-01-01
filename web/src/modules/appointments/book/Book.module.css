@@ -576,15 +576,17 @@
   }
 }
 
-@container (max-width: 5.5rem) {
-  .time {
-    display: none;
-  }
-
+@container (max-width: 7.25rem) {
   .state > * {
     gap: 0;
     padding: 0.25rem;
     font-size: 0;
+  }
+}
+
+@container (max-width: 5.5rem) {
+  .time {
+    display: none;
   }
 }
 

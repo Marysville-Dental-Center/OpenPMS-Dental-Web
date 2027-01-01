@@ -32,12 +32,13 @@ function breakEntries(one: Subject, kinds: readonly Kind[]): MenuEntries {
 
 interface Ways {
   onAppointments: () => void;
+  onTasks: () => void;
   onText: () => void;
   /** The right to send texts. */
   texting: Blocked;
 }
 
-export function menuOf(one: Subject, { blocked, kinds }: Acts, { onAppointments, onText, texting }: Ways): MenuEntries {
+export function menuOf(one: Subject, { blocked, kinds }: Acts, { onAppointments, onTasks, onText, texting }: Ways): MenuEntries {
   const broken = { text: "Break Appointment", ...blocked("break", one) };
   const isAsap = one.Priority === "ASAP";
   const print: MenuMore = {
@@ -69,7 +70,7 @@ export function menuOf(one: Subject, { blocked, kinds }: Acts, { onAppointments,
     { text: "Patient Appointments", onSelect: onAppointments },
     "line",
     print,
-    laterEntry("Appointment Tasks"),
+    { text: "Appointment Tasks", onSelect: onTasks },
     "line",
     { text: "Send Text", ...texting, onSelect: onText },
     laterEntry("Send Confirmation Text"),
