@@ -71,9 +71,6 @@ function OnePatient({ patNum }: { patNum: number }) {
           <>
             <Camera />
             <span className={styles.headPlace} ref={setHead} />
-            <Button icon="imaging" why={NOT_YET}>
-              Mount / Acquire
-            </Button>
           </>
         }
       />
@@ -290,6 +287,12 @@ function ImagesOf({
     // So that Back comes to what was chosen last.
     writeAddress();
     router.history.push(`/images/${docNum}`);
+  };
+  /** With the mount that is open, if one is, so that one goes on with it. */
+  const openCapture = () => {
+    writeAddress();
+    const mount = row?.MountNum === undefined ? "" : `?mount=${row.MountNum}`;
+    router.history.push(`/patients/${patNum}/capture${mount}`);
   };
   const open = (one: ImageRow) => {
     if (one.DocNum !== undefined && hasOwnPage(one)) openDocument(one.DocNum);
@@ -658,6 +661,9 @@ function ImagesOf({
             </Button>
             <Button {...mayCreate} onPress={openForms}>
               Forms
+            </Button>
+            <Button icon="imaging" {...mayCreate} onPress={openCapture}>
+              Mount / Acquire
             </Button>
           </>,
           head,

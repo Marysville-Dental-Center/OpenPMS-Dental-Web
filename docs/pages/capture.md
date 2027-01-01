@@ -14,6 +14,7 @@ never more than the helper's last word.
 |---|---|
 | Mount | The practice's layouts for X-rays, each drawn with its slots, and Single images. Layouts for photos aren't here |
 | Go on with a mount that isn't full | Of the patient's five newest mounts those with an empty slot, with their day and how many are taken. One that wasn't made today is asked about |
+| `?mount=` in the address | The mount that was open when somebody pressed **Mount / Acquire** in Imaging. It is chosen to begin with and stands first, however old it is. If it is another patient's, is gone, is for photos or has no empty slot, nothing is chosen and a line says why. While a series runs it changes nothing |
 | For whom | Picture, name, birth date, age and number, large, and the name once more on the button |
 | Provider | At first who stands for X-rays at this patient |
 | Category | Only where the layout has none, and for single images. At first the one for X-rays, if there is only one |

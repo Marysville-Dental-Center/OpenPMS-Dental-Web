@@ -72,6 +72,8 @@ let filled: Map<number, number>;
 let out: number[];
 let day: string;
 let instead: [name: string, give: () => Response | Promise<Response>][];
+/** Other mounts than the one in the list. */
+let views: Record<string, () => unknown> = {};
 let asked: { name: string; body: Record<string, unknown> | undefined }[];
 const sent = (part: string) => asked.filter(({ name }) => name.startsWith("POST") && name.includes(part));
 
@@ -169,6 +171,8 @@ async function serve(address: string, { method = "GET", body }: RequestInit = {}
     });
   }
   if (path === "/mounts/7/View") return json(200, view());
+  const other = views[path];
+  if (other) return json(200, other());
   if (name === "POST /mounts/FromDef") return json(200, { MountNum: 7, PatNum: given.PatNum });
   if (name === "POST /mounts/7/Place") {
     const { Gesture, Document, MountItemNum } = given;
@@ -195,6 +199,7 @@ beforeEach(() => {
   beside = { Helper: { Number: 7, Computer: "room-2" }, Series: null, Of: null };
   filled = new Map();
   out = [];
+  views = {};
   day = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
   instead = [];
   asked = [];
@@ -210,8 +215,8 @@ afterEach(() => {
   history.replaceState(null, "", "/");
 });
 
-const open = (patNum = 912) => {
-  history.replaceState(null, "", `/patients/${patNum}/capture`);
+const open = (patNum = 912, search = "") => {
+  history.replaceState(null, "", `/patients/${patNum}/capture${search}`);
   render(<Frame />);
 };
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -323,6 +328,93 @@ test("a mount that wasn't made today is asked about, and only its empty slots ar
   fireEvent.click(button("Use this mount"));
   await stream();
   expect(sent("/app/helper/series")[0]?.body?.Next).toEqual(Slots.slice(1).map((one) => one.MountItemNum));
+});
+
+// ---- The mount that was open in Imaging ----
+
+const chosenOnes = () =>
+  screen.queryAllByRole("radio", { checked: true }).filter((one) => !/ensor/.test(nameOfRadio(one)));
+const nameOfRadio = (one: HTMLElement) => one.closest("label")?.textContent ?? "";
+/** A mount that isn't among the newest. */
+const old = (more: object = {}, rest: object = {}) => ({
+  "/mounts/6/View": () => {
+    const now = view();
+    return {
+      ...now,
+      Mount: { ...now.Mount, MountNum: 6, Description: "Old, 9", DateCreated: "2026-03-02T09:00:00-08:00", ...more },
+      ...rest,
+    };
+  },
+});
+
+test("the mount of the address is chosen and stands first, also an old one, and is asked about as before", async () => {
+  filled = new Map([[701, 5001]]);
+  views = old();
+  open(912, "?mount=6");
+  const first = await screen.findByRole("radio", { name: /Old, 9.*1 of 9.*Not made today/ });
+  const newest = await screen.findByRole("radio", { name: /Bitewings, 9.*1 of 9/ });
+  expect(first.compareDocumentPosition(newest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(chosenOnes()).toEqual([first]);
+  await expectNoAxeFaults();
+  await choose(/Sensor in Room 2/);
+  await press(START);
+  await screen.findByRole("dialog", { name: "This mount wasn't made today" });
+  expect(sent("/app/helper")).toHaveLength(0);
+  fireEvent.click(button("Use this mount"));
+  await stream();
+  expect(sent("/app/helper/series")[0]?.body).toMatchObject({
+    MountNum: 6,
+    Next: Slots.slice(1).map((one) => one.MountItemNum),
+  });
+});
+
+test("somebody chooses another one than that of the address: it stays so, and each stands there once", async () => {
+  open(912, "?mount=7");
+  const only = await screen.findByRole("radio", { name: /Bitewings, 9.*0 of 9/ });
+  expect(chosenOnes()).toEqual([only]);
+  await choose(/Bitewings, 4/);
+  expect(chosenOnes().map(nameOfRadio).join()).toContain("Bitewings, 4");
+  expect(screen.getAllByRole("radio", { name: /Bitewings, 9.*0 of 9/ })).toHaveLength(1);
+});
+
+test.each<[string, () => typeof views, RegExp]>([
+  [
+    "another patient's",
+    () => old({ PatNum: 105, Description: "Secret" }),
+    /^The mount that was asked for is another patient's\. Choose one here\.$/,
+  ],
+  ["gone", () => ({}), /^The mount that was open isn't there any more\./],
+  [
+    "for photos",
+    () => old({}, { Guides: [{ MountItemNum: 701, SlotKind: "Intraoral" }] }),
+    /^Old, 9 is for photos, and not for X-rays\./,
+  ],
+  [
+    "full",
+    () => old({}, { Documents: Slots.map(({ MountItemNum }) => documentOf(MountItemNum + 4000, MountItemNum)) }),
+    /^Old, 9 has no empty slot for an X-ray\./,
+  ],
+])("the mount of the address is %s: nothing is chosen, and no other in its place", async (_, given, words) => {
+  views = given();
+  open(912, "?mount=6");
+  await screen.findByText(words);
+  await screen.findByRole("radio", { name: /Bitewings, 9.*0 of 9/ });
+  expect(chosenOnes()).toEqual([]);
+  expect(screen.queryByText(/Secret/)).toBeNull();
+  await choose(/Sensor in Room 2/);
+  expect(isOff(button(START))).toBe(true);
+  await expectNoAxeFaults();
+});
+
+test("while a series runs the address changes nothing", async () => {
+  views = old();
+  beside = { ...beside, Series: "one", Of: { ...of, Slots } };
+  open(912, "?mount=6");
+  const now = await stream();
+  act(() => now.onopen?.());
+  now.say({ Is: "Helper", IsConnected: true }, ready());
+  await screen.findByRole("group", { name: "Bitewings, 9" });
+  expect(asked.some(({ name }) => name.includes("/mounts/6/"))).toBe(false);
 });
 
 test("single images go into the category for X-rays", async () => {

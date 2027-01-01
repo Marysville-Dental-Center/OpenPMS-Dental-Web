@@ -591,6 +591,31 @@ test("Export: as it shows, by its stored name, and only once it stands in the lo
   vi.restoreAllMocks();
 });
 
+test("Mount / Acquire leads to taking X-rays with the mount that is open, and Back to that mount", async () => {
+  permissions = [...permissions, { PermType: "ImageCreate" }];
+  start("/patients/912/images?document=912006");
+  await tree();
+  const acquire = () => screen.getByRole("button", { name: "Mount / Acquire" });
+  await waitFor(() => expect(isOff(acquire())).toBe(false));
+  fireEvent.click(acquire());
+  await waitFor(() => expect(location.pathname + location.search).toBe("/patients/912/capture"));
+  history.back();
+  await tree();
+  // At once, before the address has taken the choice.
+  fireEvent.click(item(/Full mouth/));
+  fireEvent.click(acquire());
+  await waitFor(() => expect(location.pathname + location.search).toBe("/patients/912/capture?mount=912"));
+  history.back();
+  await waitFor(() => expect(location.pathname + location.search).toBe("/patients/912/images?mount=912"));
+});
+
+test("Mount / Acquire names the permission that it needs", async () => {
+  start("/patients/912/images?mount=912");
+  await tree();
+  await waitFor(() => expect(isOff(screen.getByRole("button", { name: "Mount / Acquire" }))).toBe(true));
+  expect(location.pathname).toBe("/patients/912/images");
+});
+
 test("Export of a mount and of one of its slots, each with its own line in the log", async () => {
   const happened = watchLeaving();
   start("/patients/912/images?mount=912");

@@ -20,6 +20,7 @@ import { dayOf } from "../categories";
 import styles from "./Before.module.css";
 import { emptyOf, isPhotoMount, type Layout, layoutsOf, picturesOf, sensorsOf, type View } from "./slots";
 import { type Begun, type Into, useStart } from "./useStart";
+import { useWanted } from "./useWanted";
 import { Whose } from "./Whose";
 
 export type CaptureLists = Lists<
@@ -68,12 +69,16 @@ export function Before({ patNum, patient, module, lists, beside, onBegun }: Befo
     .sort((one, other) => dayOf(other).localeCompare(dayOf(one)) || (other.MountNum ?? 0) - (one.MountNum ?? 0))
     .slice(0, MOUNTS);
 
-  const [choice, setChoice] = useState<string | null>(null);
+  const wanted = useWanted(patNum);
+  const wantedNumber = wanted.mount?.MountNum;
+
+  const [ownChoice, setChoice] = useState<string | null>(null);
+  const choice = ownChoice ?? (wantedNumber === undefined ? null : `mount ${wantedNumber}`);
   const [ownDevice, setDevice] = useState<number | null>(null);
   const [ownProvider, setProvider] = useState<number | null>(null);
   const [ownCategory, setCategory] = useState<number | null>(null);
   const layout = layouts.find(({ number }) => choice === `layout ${number}`);
-  const mount = mounts.find(({ MountNum }) => choice === `mount ${MountNum}`);
+  const mount = [wanted.mount, ...mounts].find((one) => one && choice === `mount ${one.MountNum}`);
   const device =
     sensors.find((one) => one.ImagingDeviceNum === ownDevice) ?? (sensors.length === 1 ? sensors[0] : undefined);
   const providers = lists.Providers.filter(({ IsHidden }) => !IsHidden);
@@ -140,13 +145,22 @@ export function Before({ patNum, patient, module, lists, beside, onBegun }: Befo
         <div className={styles.what}>
           <fieldset className={styles.choices}>
             <legend>Mount</legend>
+            {wanted.whyNot && (
+              <div className={styles.whyNot}>
+                <Bar kind="info">{wanted.whyNot}</Bar>
+              </div>
+            )}
             <div className={styles.layouts}>
               {layouts.map((one) => (
                 <LayoutCard key={one.number} layout={one} radio={radio(`layout ${one.number}`)} />
               ))}
               <LayoutCard layout={single} radio={radio(SINGLE)} />
             </div>
-            <GoOn mounts={mounts} patNum={patNum} today={today} radio={radio} />
+            <GoOn
+              first={wantedNumber}
+              newest={mounts.map(({ MountNum = 0 }) => MountNum)}
+              {...{ patNum, today, radio }}
+            />
           </fieldset>
           <p className={styles.links}>
             <Link to="/images/unassigned">Unassigned Captures</Link>
@@ -264,29 +278,34 @@ function LayoutCard({ layout, radio }: { layout: Layout; radio: object }) {
 }
 
 interface GoOnProps {
-  mounts: readonly Schemas["ImagesModuleRow"][];
+  /** The one that was open in Imaging, if it can be gone on with. It stands first, however old it is. */
+  first: number | undefined;
+  newest: readonly number[];
   patNum: number;
   today: string;
   radio: (value: string) => object;
 }
 
-/** The newest mounts that aren't full. Each is read by itself, as the list doesn't say how many slots they have. */
-function GoOn({ mounts, ...more }: GoOnProps) {
-  if (mounts.length === 0) return null;
+/** The one that was open, and the newest mounts that aren't full. Each is read by itself, as the list doesn't say how many slots they have. */
+function GoOn({ first, newest, ...more }: GoOnProps) {
+  const numbers = first === undefined ? newest : [first, ...newest.filter((number) => number !== first)];
+  if (numbers.length === 0) return null;
   return (
     <div className={styles.goOn}>
       <h2>Go on with a mount that isn't full</h2>
       <ul>
-        {mounts.map((one) => (
-          <MountRow key={one.MountNum} number={one.MountNum ?? 0} {...more} />
+        {numbers.map((number) => (
+          <MountRow key={number} number={number} {...more} />
         ))}
       </ul>
-      <p className={styles.quiet}>{`Of the ${MOUNTS} newest mounts, those with an empty slot for an X-ray.`}</p>
+      <p className={styles.quiet}>
+        {`${first === undefined ? "Of" : "The one that was open in Imaging, and of"} the ${MOUNTS} newest mounts those with an empty slot for an X-ray.`}
+      </p>
     </div>
   );
 }
 
-function MountRow({ number, patNum, today, radio }: Omit<GoOnProps, "mounts"> & { number: number }) {
+function MountRow({ number, patNum, today, radio }: Omit<GoOnProps, "first" | "newest"> & { number: number }) {
   const { data } = useApi("getMountView", { Path: { MountNum: number } }, { shown: { PatNums: [patNum] } });
   const view: View | undefined = data?.data;
   if (view?.Mount.PatNum !== patNum || isPhotoMount(view)) return null;

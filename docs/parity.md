@@ -1434,7 +1434,7 @@ Where both programs show or do something else with the same data, although the w
 | `kiosk` | Delete stands at a kiosk only where the window was opened from Setup. The row that is marked shows the patient and the forms | Delete is there for everybody, under "…", after a question. The patient and the forms stand in each row | It stays so |
 | `capture` | Retake, Skip, Next slot and Previous slot are buttons with keys (Retake F9), also keys for a pedal. Retake takes the image saved last when no slot is chosen | One clicks the slot that is to come next. Retake is for the image that shows large. No key orders an exposure | It stays so: a retake is a second exposure |
 | `capture` | The image that a retake replaces gets the description "Retake: Slot 3" among the unmounted ones | It goes there as well, with the description that it had | The page can write it once retakes are tried with a real sensor |
-| `capture` | Camera, photos, and an image file straight into a slot | In the Windows app. A file is brought into a slot in Imaging | Until they are built |
+| `capture` | Camera, photos, and an image file straight into a slot | In the Windows app. In Imaging, Import, Paste and files dropped on an open mount fill its empty slots | Until they are built |
 | `capture` | Recover recent captures | Not there: the helper keeps an image only until it is filed | It stays so |
 
 ## How this was made, and how far to trust it

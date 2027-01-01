@@ -98,6 +98,10 @@
   font-size: var(--text-small);
 }
 
+.whyNot {
+  margin-bottom: var(--space-3);
+}
+
 .goOn {
   padding-top: var(--space-4);
 }
