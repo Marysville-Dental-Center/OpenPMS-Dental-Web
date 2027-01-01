@@ -68,14 +68,6 @@ const columnsOf = (names: Names, inPractice: InPractice, isOfPatient: boolean): 
     isWrapped: true,
     text: ({ Reason }) => (Reason === "None" ? "" : word(Reason)),
   },
-  {
-    id: "detail",
-    head: "Detail",
-    width: 120,
-    grow: 2,
-    isWrapped: true,
-    text: ({ ReasonDetail, References }) => named(ReasonDetail, References),
-  },
 ];
 
 export function Items({
@@ -107,6 +99,9 @@ export function Items({
         rows={items}
         columns={columnsOf(names, inPractice, isOfPatient)}
         rowKey={({ RunItemNum }) => RunItemNum}
+        // Below its line, over the whole width: what lacks on a claim can be very long.
+        note={({ ReasonDetail, References }) => named(ReasonDetail, References) || undefined}
+        noteFrom="about"
         onOpen={(one) => void open(one)}
         menu={([one]) =>
           one && (one.ClaimNum || one.PatNum)

@@ -183,6 +183,9 @@ function textKind(schema: JsonObject): Kind {
   return (numberIn(schema.maxLength) ?? 0) > 255 || schema["x-opms-multiline"] === true ? "lines" : "text";
 }
 
+const isEmpty = (now: Json | undefined): boolean =>
+  now === undefined || now === null || (isObject(now) && Object.keys(now).length === 0);
+
 const choicesOf = (schema: JsonObject): Field["choices"] => {
   const titles = isObject(schema["x-titles"]) ? schema["x-titles"] : {};
   return arrayIn(schema.enum)
@@ -284,6 +287,8 @@ export function fieldsOf(schema: JsonObject, value: JsonObject, startDepth = 0):
         fields.push(arrayField(field, one, now));
         return;
       case "object":
+        // A kind of job without settings of its own.
+        if (Object.keys(isObject(one.properties) ? one.properties : {}).length === 0 && isEmpty(now)) return;
         if (!isObject(one.properties) || Object.keys(one.properties).length === 0 || depth >= mostDepth)
           return void fields.push(raw(field, now, cantDraw));
         if (now !== undefined && now !== null && !isObject(now)) return void fields.push(raw(field, now, isOther));

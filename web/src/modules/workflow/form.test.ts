@@ -71,6 +71,12 @@ test("a reference to itself ends, and what can't be drawn is kept", () => {
   expect(build(fields, value, {})).toEqual({ value, faults: {} });
 });
 
+test("settings that a kind of job doesn't have aren't spoken of", () => {
+  const schema = object({ Name: { type: "string" }, Settings: { type: "object", properties: {} } });
+  expect(fieldsOf(schema, { Name: "A", Settings: {} }).map(({ path }) => path)).toEqual([["Name"]]);
+  expect(fieldsOf(schema, { Name: "A", Settings: { Old: 1 } })).toHaveLength(2);
+});
+
 test("only what was changed is sent, each member whole", () => {
   const schema = object({
     Name: { type: "string" },
