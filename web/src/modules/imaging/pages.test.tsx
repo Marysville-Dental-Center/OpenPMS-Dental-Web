@@ -1433,7 +1433,10 @@ test("a whole mount goes with each image that somebody saw in it", async () => {
   );
 });
 
-test("a delete of which nobody can find out what became is said, and a refusal too", async () => {
+/** A deletion without an answer, and the two times that the page asks with the very same request what became of it. */
+const ASKED = 3;
+
+test("a delete that nobody knows of is said once the page has asked about it, and a refusal too", async () => {
   permissions = mayAll;
   start("/patients/912/images?document=912002");
   await tree();
@@ -1444,14 +1447,13 @@ test("a delete of which nobody can find out what became is said, and a refusal t
   };
   instead.set("/api/v1/documents/912002", { status: 503, code: "save_in_doubt" });
   await remove();
-  // The very same request went twice more, to find out (app/saving.ts).
-  await screen.findByText(/^It may have been deleted/, {}, { timeout: 10_000 });
-  expect(sent()).toBe(3);
+  await screen.findByText(/^It may have been deleted/, {}, { timeout: 9000 });
+  expect(sent()).toBe(ASKED);
   instead.set("/api/v1/documents/912002", { status: 409, code: "on_a_sheet" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await remove();
   await screen.findByText(/^Not deleted\. No/);
-  expect(sent()).toBe(4);
+  expect(sent()).toBe(ASKED + 1);
   expect(item(/Periapical/)).toBeTruthy();
 });
 
@@ -1836,11 +1838,11 @@ test("after a delete that is in doubt nothing more is sent, and each that is lef
     instead.set(`/api/v1/documents/${number}`, { status: 503, code: "save_in_doubt" });
   press("Delete");
   await pressIn(/^Permanently delete these 3/, "Delete");
-  const left = (await screen.findByRole("alert", {}, { timeout: 10_000 })).textContent ?? "";
+  const left = (await screen.findByRole("alert", {}, { timeout: 9000 })).textContent ?? "";
   expect(left).toContain("it may have been deleted: the answer was lost");
   expect(left.match(/nothing was sent after that/g)).toHaveLength(2);
-  // Only the first one: it went twice more, to find out what became of it.
-  expect(new Set(asked.filter((one) => one.startsWith("DELETE"))).size).toBe(1);
+  const deletes = asked.filter((one) => one.startsWith("DELETE"));
+  expect([deletes.length, new Set(deletes).size]).toEqual([ASKED, 1]);
   expect(chosenNames()).toHaveLength(3);
 });
 
@@ -2238,9 +2240,13 @@ test("a new form whose details are being saved, or may be saved, is never delete
 
 test("a new form that couldn't be taken back after the page was left: said with its patient and name", async () => {
   permissions = [...mayCreate, { PermType: "ImageDelete" }];
-  for (const [refusal, words] of [
-    [{ status: 503, code: "store_unavailable" }, /^The form "Medical history\.pdf" wasn't taken back\. It is still/],
-    [{ status: 504, code: "save_in_doubt" }, /^Nobody knows whether the form "Medical history\.pdf" was taken back/],
+  for (const [refusal, times, words] of [
+    [{ status: 503, code: "store_unavailable" }, 1, /^The form "Medical history\.pdf" wasn't taken back\. It is still/],
+    [
+      { status: 504, code: "save_in_doubt" },
+      ASKED,
+      /^Nobody knows whether the form "Medical history\.pdf" was taken back/,
+    ],
   ] as const) {
     start("/patients/912/images?document=912006");
     await tree();
@@ -2250,10 +2256,10 @@ test("a new form that couldn't be taken back after the page was left: said with 
     instead.set(`/api/v1/documents/${number}`, refusal);
     asked.length = 0;
     await leavePage("Leave without saving");
-    expect((await screen.findByText(words, {}, { timeout: 10_000 })).textContent).toContain(
+    expect((await screen.findByText(words, {}, { timeout: 9000 })).textContent).toContain(
       "the images of Sample, P912, born 03/12/1985",
     );
-    expect([...new Set(deletes())]).toEqual([`DELETE /api/v1/documents/${number}`]);
+    expect(deletes()).toEqual(Array(times).fill(`DELETE /api/v1/documents/${number}`));
     cleanup();
   }
 });
