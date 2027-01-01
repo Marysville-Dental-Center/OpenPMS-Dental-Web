@@ -299,7 +299,12 @@ export function usePlanSaves(PatNum: number) {
   ): Promise<Outcome<unknown> | Nothing> => {
     if (!(await askFirst({ ...deletePlanQuestion(plan.Heading, isSaved(plan)), yes: "Delete", isDanger: true })))
       return nothing;
-    return deletion.send({ Path: { TreatPlanNum: plan.TreatPlanNum } }, { etag });
+    const { TreatPlanNum } = plan;
+    const deletes = [
+      { name: "getTreatPlan", inputs: { Path: { TreatPlanNum } } },
+      { name: "getTreatPlanEdit", inputs: { Path: { PatNum }, Query: { TreatPlanNum } } },
+    ] as const;
+    return deletion.send({ Path: { TreatPlanNum } }, { etag, deletes });
   };
 
   const saveSaved = async (

@@ -14,9 +14,6 @@ export interface Can {
   drawsPaper: boolean;
 }
 
-/** The web server draws the paper of what the API has filled. Off until it does; then this goes. */
-const isPaperDrawn: boolean = false;
-
 /** As long as it isn't known nothing is promised. */
 export function useCan(): Can {
   const { data } = useApi("getCapabilities", {});
@@ -25,6 +22,6 @@ export function useCan(): Can {
     isKnown: data !== undefined,
     addsPicked: canPick(parts),
     savesAsShown: hasFeature(parts, "/treatplans", "SaveAsShown"),
-    drawsPaper: isPaperDrawn && hasFeature(parts, "/sheets/Fill", "TreatPlanPaper"),
+    drawsPaper: hasFeature(parts, "/sheets/Fill", "TreatPlanPaper"),
   };
 }

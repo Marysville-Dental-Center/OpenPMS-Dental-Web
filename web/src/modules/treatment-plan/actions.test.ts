@@ -252,4 +252,7 @@ test("Print TP is there when the plan can be drawn, and stands beside what comes
   const shown = (more: Partial<Situation>) => arrange(at("active", { built: without, ...more }));
   expect(why(shown({}).more, "Print TP")).toBe(comesLater);
   expect(names(shown({ drawsPaper: true }).others)).toContain("Print TP");
+  const notKept = shown({ drawsPaper: true, whyNoPaper: "No copy is kept." });
+  expect(names(notKept.others)).not.toContain("Print TP");
+  expect(why(notKept.more, "Print TP")).toBe("No copy is kept.");
 });

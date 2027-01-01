@@ -15,6 +15,7 @@ export const rights = [
 ];
 export const features = [
   ["/procedurelogs", "ProcedurePicks"],
+  ["/sheets/Fill", "TreatPlanPaper"],
   ["/treatplans", "SaveAsShown"],
 ];
 export const without = {

@@ -38,14 +38,16 @@ preauthorization, or paper.
 | **3** | Everything that changes something: priorities, note, New TP, the plan panels, Save TP, Delete, Discount, Update Fees, Add Procs, planned appointments, Print TP and Email TP. Complete then |
 | **5** | The neighbor [`predetermination`](#neighbors): the button PreAuthorization and the column Predet |
 
-What isn't built yet stands under "..." with the words "In the Windows app".
+What isn't built yet stands under "..." with the words "In the Windows app". What only waits for a later version of the server stands in the card Estimate
+at once: Add Procs, Print TP, and why a plan can't be saved as it shows; on the page Sign TP it is **Hand to patient**. `PRETEND_FIRST=1` lets the made-up server answer
+as one without these features.
 
 ### What waits
 
 | What | For |
 |---|---|
 | Add Procs | The server that makes the procedures of what was picked (the feature `ProcedurePicks` of `/procedurelogs`, C1 of [chart.md](chart.md#what-is-missing)). Without it the page says so and sends nothing |
-| Print TP | The paper of a plan (T1), which the web server draws from what `fillSheet` fills. The page's side is there (`DrawnPaper.tsx`) and waits for the web server (`can.ts`); then it shows where the API lists the feature `TreatPlanPaper` of `/sheets/Fill`. A signed plan whose copy is kept is printed already: that copy |
+| Print TP of a plan that isn't signed | The server that fills its paper (T1): the feature `TreatPlanPaper` of `/sheets/Fill`. The web server draws it, still without the tooth chart, and says so |
 | Email TP | The paper, as Print TP. The panel [E-mail](email-compose.md) is there and takes a kept copy by its `DocNum`; its part for a paper that the web server makes is still to come |
 | Save TP as of another day, or without maximum and deductible | The server with the feature `SaveAsShown` of `/treatplans` (T2). Until then it says what to change first |
 | Create Preauth Now | T4 |
@@ -362,6 +364,19 @@ very same can be sent again, so that there are not two ([design.md](../design.md
 
 ### Print TP, Email TP
 
+**Which paper.** The question for each: does it show what is stored, or what the records say today?
+
+| Plan | Paper |
+|---|---|
+| Signed, by the patient or by the practice | Only its kept copy, never drawn anew, as that could differ from what was signed. Without a copy there is no Print, and the page says: "The signed paper isn't kept as a document. Print it in the Windows app." On purpose stricter than the Windows app. Signed by somebody just now: the server refuses (`treat_plan_signed`), and the copy shows |
+| Saved, not signed | Drawn. Its rows, heading and note are as they were saved; layout, patient, practice and benefits as of today, as in the Windows app |
+| Active or inactive | Drawn, with the amounts and the order that the page shows |
+
+The audit trail has once that a paper was shown (`Previewed`) and each press of **Print** (`Printed`), by the rule of the shared viewer (`app/paper.tsx`). That one shows
+what the web server draws; a stored document it doesn't know yet, so the kept copy has a view of its own with the same rule.
+
+What the Windows app does:
+
 1. A plan must be selected, and the note saved.
 2. The plan is read once more, with its signatures and the tooth chart. Gone: "This treatment plan was deleted by someone else."
 3. **Saved, signed by the patient, with the preference `TreatPlanSaveSignedToPdf` and its file there:** the stored PDF opens, or goes with the e-mail. Nothing is
@@ -580,7 +595,8 @@ Beside a panel and on a tablet held upright the cards stand below the procedures
 - **A current plan's panel** works the same way: heading, note and type are compared each for itself.
 - **No selection means all** for Discount and Save TP, as before. The dialog of the discount says for how many it is, and what it comes to. That amount is only to look
   at: the API works out what is stored.
-- **A lost answer** is said as such, and what there is now is read. No save is sent again by the page.
+- **A lost answer** is said as such, and what there is now is read. No save is sent again by the page. When somebody sends the same once more, it goes out just as it was, with its key, its version
+  and the numbers it had, though the page has read something newer: so a plan isn't made or signed twice. "Still being saved" (`idempotency_in_progress`) counts as a lost answer.
 - **"Estimates as of" begins with today for each patient.** With or without the maximum, order, columns and sums stay as somebody left them until they sign out.
 - **PreAuthorization** asks which insurance, makes the preauthorization, and says that it waits in Send Claims, where it is looked at and sent. **Ask again**, at an answer
   that has lapsed, does the same for that procedure.
@@ -636,7 +652,7 @@ Address: `/treatment-plans/5522/sign`, the place `treatment-sign`. `?copy=1` sho
 | Plan + Release | The same; opens `appointment` at its part Scheduling |
 | Ins Rem | Link **Insurance remaining** at Benefits, for everybody: the page needs no country for it. The panel is `patient-insurance`'s |
 | **Plans** click | The same |
-| Double click | The same, or Open under "...": the panel |
+| Double click | The same, or Open under "...": the panel. A plan is deleted there, as in the Windows app, whose list of plans has no menu; Delete under "..." is for procedures and says so at a saved plan |
 | **Procedures** click, `Ctrl`, `Shift`, drag over rows | The same |
 | A click on a Canadian lab procedure or its own selects all that belong together | The same |
 | Double click, active or inactive plan | `procedure`, as a panel; afterwards plan and row are selected as before |

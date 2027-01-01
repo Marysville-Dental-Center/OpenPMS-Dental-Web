@@ -82,6 +82,8 @@ export interface Situation {
   addsPicked?: boolean;
   /** The signed copy of this plan is kept: that can be printed, as nothing has to be drawn for it. */
   hasPaper?: boolean;
+  /** It is signed, and no copy of it is kept (`paperOf`). */
+  whyNoPaper?: string | undefined;
   /** The plan is drawn on the practice's layout. */
   drawsPaper?: boolean;
 }
@@ -123,11 +125,11 @@ export function waitsForServer({
   addsPicked = false,
   drawsPaper = false,
   hasPaper = false,
-}: Pick<Situation, "plan" | "addsPicked" | "drawsPaper" | "hasPaper">): string {
+  whyNoPaper,
+}: Pick<Situation, "plan" | "addsPicked" | "drawsPaper" | "hasPaper" | "whyNoPaper">): string {
   const names = [
     ...(addsPicked ? [] : ["Add Procs"]),
-    ...(drawsPaper || hasPaper || !plan ? [] : ["Print TP"]),
-    ...(drawsPaper || !plan ? [] : ["Email TP"]),
+    ...(drawsPaper || hasPaper || whyNoPaper || !plan ? [] : ["Print TP"]),
   ];
   return names.length > 0
     ? `With a later version of the server: ${names.join(", ")}. Until then use the Windows app for this.`
@@ -169,7 +171,7 @@ export const notHere = "In the Windows app.";
 
 /**
  * What this app can do by now. Lab Case, Plan Appt and Schedule open the panel of another place, which says itself when it isn't there yet.
- * Still missing: the paper of a plan for Print TP (but for a signed copy that is kept) and Email TP; the consent forms.
+ * Print TP goes by the server and the plan (`drawsPaper`, `hasPaper`). Still missing: Email TP and the consent forms.
  */
 export const builtByNow: ReadonlySet<ActionName> = new Set([
   "PreAuthorization",
@@ -190,8 +192,9 @@ export const builtByNow: ReadonlySet<ActionName> = new Set([
 
 function blocked(name: ActionName, situation: Situation): Blocked {
   // First what no click on this page would change.
+  if (name === "Print TP" && situation.whyNoPaper) return { why: situation.whyNoPaper };
   const isHere = situation.built.has(name) || (name === "Print TP" && (situation.hasPaper || situation.drawsPaper));
-  if (!isHere) return { why: name === "Print TP" || name === "Email TP" ? comesLater : notHere };
+  if (!isHere) return { why: name === "Print TP" ? comesLater : notHere };
   const why = obstacle(name, situation);
   if (why) return { why };
   const { plan, today, rights, discountType } = situation;

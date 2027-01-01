@@ -7,6 +7,7 @@ import { useAddress } from "../../app/address";
 import type { PageProps } from "../../app/built";
 import { useSidePanel } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
+import { useOpenPaper } from "../../app/paper";
 import { nameOf } from "../../app/patient";
 import { useRights } from "../../app/rights";
 import { Bar } from "../../ui/Bar";
@@ -36,7 +37,6 @@ import { isSaved, type PreAuth, type Screen } from "./answers";
 import { BenefitsCard, EstimateCard, NoteCard, PreAuthsCard } from "./Cards";
 import { useCan } from "./can";
 import { columnChoices, partsOfRow } from "./choices";
-import { PrintPanel } from "./DrawnPaper";
 import { estimateOf, payerOf } from "./estimate";
 import { DiscountForm, HeadingForm } from "./Forms";
 import { chosenFields, hasBothFees, hasTaxColumn } from "./fields";
@@ -45,6 +45,7 @@ import { useKept } from "./kept";
 import type { Lists } from "./lists";
 import { Procedures } from "./Procedures";
 import { paperBody, paperOf } from "./paper";
+import { planPaper } from "./planPaper";
 import { chosenPlan } from "./plans";
 import { usePreAuthorizing } from "./preAuthorizing";
 import { decisionForAll, kindOf, type PredetMark, predetMark, useDecide } from "./predetermination";
@@ -162,6 +163,7 @@ function Everything({
   const rights = useRights();
   const { open, close } = useSidePanel();
   const openPanel = useOpenPanel();
+  const openPaper = useOpenPaper();
   const report = useReport();
   const rowSaves = useRowSaves(PatNum);
   const planSaves = usePlanSaves(PatNum);
@@ -276,6 +278,7 @@ function Everything({
     else report(done);
   };
 
+  const paper = plan && paperOf(plan);
   const situation = (these: readonly ProcedureRow[]): Situation => ({
     plan,
     hasActive: screen.TreatPlans.some((one) => one.TPStatus === "Active"),
@@ -289,7 +292,8 @@ function Everything({
     built: builtByNow,
     addsPicked: can.addsPicked,
     drawsPaper: can.drawsPaper,
-    hasPaper: plan !== undefined && paperOf(plan, lists.keepsSignedCopy).is === "kept",
+    hasPaper: paper?.is === "kept",
+    whyNoPaper: paper?.is === "none" ? paper.why : undefined,
   });
 
   const run = async (name: ActionName, these: readonly ProcedureRow[]): Promise<void> => {
@@ -314,11 +318,8 @@ function Everything({
     } else if (name === "Sign TP" || name === "Print TP") {
       // The note is on what is signed.
       if (commitNote.current && !(await commitNote.current())) return;
-      const isKept = paperOf(plan, lists.keepsSignedCopy).is === "kept";
-      if (name === "Print TP" && !isKept) {
-        const body = paperBody(screen, plan, { isLimited, byTooth, today });
-        return void open(<PrintPanel body={body} heading={plan.Heading} onClose={close} />, { name: "print" });
-      }
+      if (name === "Print TP" && paper?.is === "drawn")
+        return openPaper(planPaper(paperBody(screen, plan, { isLimited, byTooth, today }), rights));
       router.history.push(`/treatment-plans/${plan.TreatPlanNum}/sign${name === "Print TP" ? "?copy=1" : ""}`);
     } else if (name === "PreAuthorization") await preAuthorize(these);
     else if (name === "Withdraw Predetermination...") setForm({ is: "withdraw", rows: these });
@@ -394,6 +395,7 @@ function Everything({
     (isCurrent && rows.length > 0 && now.whyNotSaved) || "",
     // As long as nobody knows what the server can, nothing is said about it.
     can.isKnown ? waitsForServer(now) : "",
+    now.whyNoPaper ?? "",
   ].filter(Boolean);
   const scheduling = rowActions({ ...situation([]), selected: 1, isPlanned: false }).find(
     ({ name }) => name === "Schedule",

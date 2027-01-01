@@ -15,12 +15,15 @@ export function PlanSheet({
   name,
   screen,
   lists,
+  isSigned,
 }: {
   option: Option;
   /** The patient's. */
   name: string;
   screen: Screen;
   lists: Lists;
+  /** Somebody has signed it already, so its paper is drawn no more. */
+  isSigned: boolean;
 }) {
   const { plan, rows } = option;
   const sum = sumOf(rows);
@@ -29,8 +32,9 @@ export function PlanSheet({
   return (
     <article className={styles.sheet} aria-label="What is signed">
       <Bar kind="info">
-        The paper on the practice's own layout comes with a later version of the server. Until then this is what is
-        signed.
+        {isSigned
+          ? "This plan is signed already, so its paper isn't drawn again. This is what is signed."
+          : "The paper on the practice's own layout comes with a later version of the server. Until then this is what is signed."}
       </Bar>
       <header>
         <div>

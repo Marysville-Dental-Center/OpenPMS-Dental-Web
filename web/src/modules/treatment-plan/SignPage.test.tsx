@@ -359,17 +359,24 @@ test("when nobody knows whether it was signed, just the same can be sent once mo
   expect(second?.body).toEqual(first?.body);
 });
 
-test("a signed plan shows the copy that was kept, and the audit trail has it", async () => {
+test("a signed plan shows the copy that was kept; the audit trail has that once, and each print", async () => {
   vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:made-up", revokeObjectURL: () => {} }));
   plans = [{ ...(plans[0] as Plan), IsSignedByPatient: true, DocNum: 88, IsFileThere: true }];
   await open();
   await screen.findByText(/Document already signed and saved to PDF/);
   await waitFor(() => expect(asked.some(({ address }) => address.endsWith("/documents/88/File"))).toBe(true));
-  await waitFor(() =>
-    expect(asked.find(({ address }) => address.endsWith("/Printing"))?.body).toEqual({
-      ...{ Kind: "SignedTreatPlan", TreatPlanNum: 4, Action: "Previewed" },
-    }),
-  );
+  const lines = () => asked.filter(({ address }) => address.endsWith("/Printing")).map(({ body }) => body?.Action);
+  await waitFor(() => expect(lines()).toEqual(["Previewed"]));
+  const frame = await waitFor(() => document.querySelector("iframe") as HTMLIFrameElement);
+  Object.defineProperty(frame, "contentWindow", { value: { print: () => {}, focus: () => {} } });
+  for (const count of [1, 2]) {
+    await waitFor(() => fireEvent.click(screen.getByRole("button", { name: "Print" })));
+    await waitFor(() => expect(lines()).toHaveLength(1 + count));
+  }
+  expect(lines()).toEqual(["Previewed", "Printed", "Printed"]);
+  expect(asked.find(({ address }) => address.endsWith("/Printing"))?.body).toMatchObject({
+    ...{ Kind: "SignedTreatPlan", TreatPlanNum: 4 },
+  });
   expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 });
 

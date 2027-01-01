@@ -855,19 +855,35 @@ test("a saved plan that is deleted comes off with the save's own answer: nothing
   expect(reads()).toHaveLength(3);
 });
 
-test("what waits for a later server stands on the page at once, and nothing of it once the server has it", async () => {
-  const waits = /^With a later version of the server: Add Procs, Print TP, Email TP/;
+test("what the server has already isn't named among what waits", async () => {
+  answers["/api/v1/capabilities"] = canDo("/procedurelogs", "ProcedurePicks");
+  await open();
+  await card("Estimate").findByText(/^With a later version of the server: Print TP\. /);
+});
+
+test("what waits for a later server stands on the page at once", async () => {
+  const waits = /^With a later version of the server: Add Procs, Print TP\. /;
   await open();
   await card("Estimate").findByText(waits);
   // A saved plan is deleted in its panel, as in the Windows app.
   plan(/Shown in June/);
   press("More for this plan");
   expect(screen.getByRole("menu").textContent).toContain("To delete this saved plan, use Open.");
-  key("Escape");
-  cleanup();
-  answers["/api/v1/capabilities"] = canDo("/procedurelogs", "ProcedurePicks");
+});
+
+test("Print TP draws the plan that shows; a signed one never, also where no copy of it is kept", async () => {
+  answers["/api/v1/capabilities"] = canDo("/sheets/Fill", "TreatPlanPaper");
+  const papers = () => asked.filter(({ address }) => address === "/app/papers/Sheets");
   await open();
-  await card("Estimate").findByText(/^With a later version of the server: Print TP, Email TP/);
+  await waitFor(() => press("Print TP"));
+  await waitFor(() => expect(papers()).toHaveLength(1));
+  expect(papers()[0]?.body).toMatchObject({ TreatPlanNum: 50, TreatPlanShow: { ShowToothChart: false } });
+  plan(/Shown in June/);
+  await card("Estimate").findByText(/^The signed paper isn't kept as a document/);
+  expect(main().queryByRole("button", { name: "Print TP" })).toBeNull();
+  press("More for this plan");
+  expect(screen.getByRole("menu").textContent).toMatch(/Print TP\s*The signed paper isn't kept as a document/);
+  expect(papers()).toHaveLength(1);
 });
 
 test("an open panel of a plan that somebody deletes says so and keeps what it shows", async () => {

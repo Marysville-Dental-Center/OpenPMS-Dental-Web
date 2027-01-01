@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// What Print TP and Email TP take: the copy that was kept when the patient signed, or the plan on the practice's layout.
+// What Print TP takes. A signed plan is only ever the copy that was kept: drawn anew it could differ from what was signed. Any other one is drawn
+// on the practice's layout: a saved one with its rows as they were saved, an active or inactive one as it shows today.
 import { isSaved, type Plan, type Screen } from "./answers";
 
 export type Paper =
   /** Nothing is drawn: it is what was signed. */
-  { is: "kept"; DocNum: number } | { is: "drawn" };
+  { is: "kept"; DocNum: number } | { is: "drawn" } | { is: "none"; why: string };
 
-/** `keepsCopy`: the practice keeps signed plans as PDFs. */
-export const paperOf = (
-  plan: Pick<Plan, "TPStatus" | "IsSignedByPatient" | "DocNum" | "IsFileThere">,
-  keepsCopy: boolean,
-): Paper =>
-  keepsCopy && isSaved(plan) && plan.IsSignedByPatient && plan.DocNum && plan.IsFileThere
-    ? { is: "kept", DocNum: plan.DocNum }
-    : { is: "drawn" };
+export const notKept = "The signed paper isn't kept as a document. Print it in the Windows app.";
+
+/** Signed by the patient or by the practice. */
+export function paperOf(
+  plan: Pick<Plan, "TPStatus" | "IsSignedByPatient" | "IsSignedByPractice" | "DocNum" | "IsFileThere">,
+): Paper {
+  if (!isSaved(plan) || !(plan.IsSignedByPatient || plan.IsSignedByPractice)) return { is: "drawn" };
+  return plan.DocNum && plan.IsFileThere ? { is: "kept", DocNum: plan.DocNum } : { is: "none", why: notKept };
+}
 
 /** How the page shows a plan that isn't saved. A saved one is as it was saved. */
 export interface Shown {

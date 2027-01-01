@@ -13,6 +13,7 @@ import { Link } from "../../app/Link";
 import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
+import { PaperView } from "../../app/paper";
 import { nameOf, usePatient } from "../../app/patient";
 import { useRights } from "../../app/rights";
 import { useSigner } from "../../app/Signer";
@@ -28,14 +29,14 @@ import { Empty, Failed, Loading } from "../../ui/States";
 import { comesLater } from "./actions";
 import type { Plan, Screen } from "./answers";
 import { useCan } from "./can";
-import { DrawnPaper } from "./DrawnPaper";
 import { estimateOf, payerOf } from "./estimate";
 import { HandedPlan, headingOf, type Option } from "./HandedPlan";
 import { KeptCopy } from "./KeptCopy";
 import type { Lists } from "./lists";
 import { canBeOffered, type Offered, OfferForm } from "./OfferForm";
 import { PlanSheet } from "./PlanSheet";
-import { paperBody } from "./paper";
+import { paperBody, paperOf } from "./paper";
+import { planPaper } from "./planPaper";
 import { dayOf } from "./plans";
 import { gone, Read, Trouble } from "./Read";
 import { type Reading, refusalOf, useLists, usePlanRows, useScreen } from "./reading";
@@ -292,10 +293,16 @@ function Sign({
           ? { why: "Save or clear what is signed here first." }
           : handOverBlocked(session);
 
-  const sheet = <PlanSheet option={own} name={patient} screen={screen} lists={lists} />;
+  // One that is signed already, by one of the two, isn't drawn anew: its rows are what was signed.
+  const isDrawn = drawsPaper && paperOf(plan).is === "drawn";
+  const sheet = (
+    <PlanSheet option={own} name={patient} screen={screen} lists={lists} isSigned={drawsPaper && !isDrawn} />
+  );
+  const whole = paperOf(plan);
+  const noPaper = whole.is === "none" ? whole.why : comesLater;
   const entries = [
     { text: "Edit Treatment Plan", onSelect: () => void openPanel("treatment-plan", { TreatPlanNum }) },
-    ...(kept !== null ? [] : [{ text: "Print TP", why: comesLater, onSelect: () => {} }]),
+    ...(kept !== null || isDrawn ? [] : [{ text: "Print TP", why: noPaper, onSelect: () => {} }]),
     ...(right ? [{ text: "Save", why: right, onSelect: () => {} }] : []),
   ];
   const sides = (["Patient", "Practice"] as const).flatMap((which) => {
@@ -363,12 +370,15 @@ function Sign({
         <KeptCopy DocNum={kept} TreatPlanNum={TreatPlanNum} />
       ) : (
         <div className={`${styles.columns} ${isOpen ? "" : styles.alone}`}>
-          {drawsPaper ? (
-            // Anew for each version of the plan.
-            <DrawnPaper
+          {isDrawn ? (
+            // Anew for each version of the plan, and otherwise it stays as it is while somebody signs.
+            <PaperView
               key={read.etag}
-              body={paperBody(screen, plan, { isLimited: true, byTooth: false, today: reading.today })}
-              otherwise={sheet}
+              {...planPaper(
+                paperBody(screen, plan, { isLimited: true, byTooth: false, today: reading.today }),
+                rights,
+                sheet,
+              )}
             />
           ) : (
             sheet

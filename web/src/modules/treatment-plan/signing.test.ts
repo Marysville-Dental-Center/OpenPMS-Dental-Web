@@ -2,7 +2,7 @@
 // Signing a saved plan, the paper of a plan, and the teeth that are typed in Add Procs.
 import { expect, test } from "vitest";
 import { listsFor, planAnswer, savedAnswer } from "./invented";
-import { paperOf } from "./paper";
+import { notKept, paperOf } from "./paper";
 import {
   type BoxDraft,
   choiceNote,
@@ -114,11 +114,15 @@ test("afterwards it says what else has changed, and first what a person has to f
   });
 });
 
-test("the paper of a signed plan is the copy that was kept, where the practice keeps them", () => {
-  expect(paperOf(signed, true)).toEqual({ is: "kept", DocNum: 88 });
-  expect(paperOf(signed, false)).toEqual({ is: "drawn" });
-  expect(paperOf({ ...signed, IsFileThere: false }, true)).toEqual({ is: "drawn" });
-  expect(paperOf(crown, true)).toEqual({ is: "drawn" });
+test("the paper of a signed plan is the copy that was kept, and never drawn anew", () => {
+  const none = { is: "none", why: notKept };
+  expect(paperOf(signed)).toEqual({ is: "kept", DocNum: 88 });
+  expect(paperOf({ ...signed, IsFileThere: false })).toEqual(none);
+  expect(paperOf({ ...signed, DocNum: null })).toEqual(none);
+  // The practice's signature counts as the patient's.
+  expect(paperOf({ ...crown, IsSignedByPractice: true })).toEqual(none);
+  expect(paperOf(crown)).toEqual({ is: "drawn" });
+  expect(paperOf({ ...crown, TPStatus: "Active" })).toEqual({ is: "drawn" });
 });
 
 test("teeth are typed as one, a list or a range, in the practice's numbers", () => {

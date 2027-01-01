@@ -106,6 +106,8 @@ export interface Sending {
   makes?: string;
   /** Who signs in the first and the second box, where it is somebody else. */
   signers?: SaveOptions["signers"];
+  /** What goes with this save, as it was read. */
+  deletes?: SaveOptions["deletes"];
   /**
    * What the person wants, where the request is made of more than that: versions, or what the plan had when it was read. When its answer was
    * lost, the same once more goes out just as it was before, with its key, though the page has read something newer meanwhile. So nothing is
@@ -154,12 +156,13 @@ export function useSend<N extends Name>(
   const send = useCallback(
     async (
       given: Inputs<N> | ((answers: Answers) => Inputs<N>),
-      { etag: version, makes, signers, about }: Sending = {},
+      { etag: version, makes, signers, deletes, about }: Sending = {},
     ): Promise<Outcome<Operations[N]["Answer"]>> => {
       const request = (about !== undefined && lost.current.of(about)) || { inputs: given, etag: version };
       const { inputs, etag } = request;
       const screens = screensOf(memory, PatNum);
-      const once = (now: Inputs<N>) => save(now, { screens, etag, ...(signers && { signers }) });
+      const once = (now: Inputs<N>) =>
+        save(now, { screens, etag, ...(signers && { signers }), ...(deletes && { deletes }) });
       const saved: Saved<N> =
         typeof inputs === "function"
           ? (await saveAsking<N>((answers) => once((inputs as (answers: Answers) => Inputs<N>)(answers)))).saved

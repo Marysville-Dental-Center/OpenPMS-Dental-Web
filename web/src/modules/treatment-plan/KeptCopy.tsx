@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The copy of a signed plan that the practice keeps: what was signed, as it was signed.
+// The copy of a signed plan that the practice keeps: what was signed, as it was signed. The shared viewer (app/paper.tsx) shows what the web
+// server draws, and no stored document yet.
 import { useEffect, useRef } from "react";
 import { useFile } from "../../app/files";
 import { troubleOf } from "../../app/problems";
@@ -16,7 +17,7 @@ export function KeptCopy({ DocNum, TreatPlanNum }: { DocNum: number; TreatPlanNu
   useEffect(() => {
     if (!file || noted.current === file) return;
     noted.current = file;
-    // No page learns whether paper came out of a browser, so the audit trail says that it was shown.
+    // As with every paper: once that it was shown, and each time that somebody presses Print.
     void save({ Body: { Kind: "SignedTreatPlan", TreatPlanNum, Action: "Previewed" } });
   }, [file, save, TreatPlanNum]);
   if (isReading) return <Loading>Reading the signed plan</Loading>;
@@ -28,5 +29,6 @@ export function KeptCopy({ DocNum, TreatPlanNum }: { DocNum: number; TreatPlanNu
       </Failed>
     );
   }
-  return <PdfViewer title="Signed treatment plan" file={file} print={missing("TPModule")} />;
+  const onPrint = () => void save({ Body: { Kind: "SignedTreatPlan", TreatPlanNum, Action: "Printed" } });
+  return <PdfViewer title="Signed treatment plan" file={file} print={{ ...missing("TPModule"), onPrint }} />;
 }
