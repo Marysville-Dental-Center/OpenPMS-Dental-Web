@@ -283,8 +283,8 @@ deleteDrugManufacturer
 deleteDrugUnit
 deleteDunning
 deleteEForm
-deleteEduResource
 deleteEFormDef
+deleteEduResource
 deleteEhrAmendment
 deleteEhrAmendmentFile
 deleteEhrCarePlan

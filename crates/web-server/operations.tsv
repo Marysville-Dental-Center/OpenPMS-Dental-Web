@@ -283,8 +283,8 @@ DELETE	/drugmanufacturers/{DrugManufacturerNum}	deleteDrugManufacturer	save
 DELETE	/drugunits/{DrugUnitNum}	deleteDrugUnit	save
 DELETE	/dunnings/{DunningNum}	deleteDunning	save
 DELETE	/eforms/{EFormNum}	deleteEForm	save
-DELETE	/eduresources/{EduResourceNum}	deleteEduResource	save
 DELETE	/eformdefs/{EFormDefNum}	deleteEFormDef	save
+DELETE	/eduresources/{EduResourceNum}	deleteEduResource	save
 DELETE	/ehramendments/{EhrAmendmentNum}	deleteEhrAmendment	save
 DELETE	/ehramendments/{EhrAmendmentNum}/File	deleteEhrAmendmentFile	save
 DELETE	/ehrcareplans/{EhrCarePlanNum}	deleteEhrCarePlan	save

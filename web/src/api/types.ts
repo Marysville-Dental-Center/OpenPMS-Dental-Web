@@ -2292,8 +2292,8 @@ export interface Operations {
   deleteDrugUnit: { Path: { DrugUnitNum: number }; Answer: undefined };
   deleteDunning: { Path: { DunningNum: number }; Answer: undefined };
   deleteEForm: { Path: { EFormNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
-  deleteEduResource: { Path: { EduResourceNum: number }; Answer: undefined };
   deleteEFormDef: { Path: { EFormDefNum: number }; Answer: undefined };
+  deleteEduResource: { Path: { EduResourceNum: number }; Answer: undefined };
   deleteEhrAmendment: { Path: { EhrAmendmentNum: number }; Answer: undefined };
   deleteEhrAmendmentFile: { Path: { EhrAmendmentNum: number }; Answer: undefined };
   deleteEhrCarePlan: { Path: { EhrCarePlanNum: number }; Answer: undefined };
@@ -3768,8 +3768,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteDrugUnit: ["DELETE", "/drugunits/{DrugUnitNum}"],
   deleteDunning: ["DELETE", "/dunnings/{DunningNum}"],
   deleteEForm: ["DELETE", "/eforms/{EFormNum}"],
-  deleteEduResource: ["DELETE", "/eduresources/{EduResourceNum}"],
   deleteEFormDef: ["DELETE", "/eformdefs/{EFormDefNum}"],
+  deleteEduResource: ["DELETE", "/eduresources/{EduResourceNum}"],
   deleteEhrAmendment: ["DELETE", "/ehramendments/{EhrAmendmentNum}"],
   deleteEhrAmendmentFile: ["DELETE", "/ehramendments/{EhrAmendmentNum}/File"],
   deleteEhrCarePlan: ["DELETE", "/ehrcareplans/{EhrCarePlanNum}"],
