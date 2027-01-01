@@ -15,6 +15,10 @@ export const rights = [
   "TextMessageSend",
   "EmailSend",
   "CommlogCreate",
+  "BlockoutAdd",
+  "Blockouts",
+  "BlockoutDelete",
+  "DefEdit",
 ];
 export const lists = book.lists;
 export const owns = Object.keys(book.lists);
@@ -107,6 +111,10 @@ export function begin({ patients, change, screen }) {
     });
     return screen(request, "getAppointmentPeriod", (query) => book.period(query, patients));
   };
+  const ofDay = (day, request) => {
+    change({ Type: "schedule.changed", Resource: "schedules", Days: [day] });
+    return screen(request, "getAppointmentPeriod", (query) => book.period(query, patients));
+  };
   const placed = ({ one, refusal }, request) => {
     if (refusal) throw refuse(refusal.status, refusal.code, refusal.title, { question: refusal.question });
     return {
@@ -172,6 +180,42 @@ export function begin({ patients, change, screen }) {
         Reason: one.PatNum % 10 === 4 ? "OptedOut" : "None",
       })),
     }),
+    "GET /schedules/{}/Block": ({ nums: [number] }) => {
+      const one = book.blockout(number);
+      if (!one) throw gone();
+      return one;
+    },
+    "POST /schedules/Blockout": ({ session, body: { Answers, Source, ...fields }, request }) => {
+      needs(session, "BlockoutAdd");
+      const one = book.saveBlockout(null, fields);
+      if (!one) throw refuse(409, "blockout_overlap", "Blockouts not allowed to overlap.");
+      return { ...one, ...ofDay(one.SchedDate, request) };
+    },
+    "POST /schedules/{}/Blockout": ({ session, nums: [number], body: { Answers, ...fields }, request }) => {
+      needs(session, "Blockouts");
+      if (!book.blockout(number)) throw gone();
+      const one = book.saveBlockout(number, fields);
+      if (!one) throw refuse(409, "blockout_overlap", "Blockouts not allowed to overlap.");
+      return { ...one, ...ofDay(one.SchedDate, request) };
+    },
+    "POST /schedules/{}/DeleteBlockout": ({ session, nums: [number], request }) => {
+      needs(session, "BlockoutDelete");
+      const one = book.blockout(number);
+      if (!one) throw gone();
+      book.dropBlockouts(one.SchedDate, (each) => each.ScheduleNum === number);
+      return ofDay(one.SchedDate, request);
+    },
+    "POST /schedules/{}/LogBlockoutCopied": () => undefined,
+    "POST /schedules/ClearBlockouts": ({ session, body: { SchedDate, OperatoryNum }, request }) => {
+      needs(session, "BlockoutDelete");
+      book.dropBlockouts(SchedDate, (one) => !OperatoryNum || one.OperatoryNums.includes(OperatoryNum));
+      return { CountCleared: 1, CountSkipped: 0, ...ofDay(SchedDate, request) };
+    },
+    "POST /schedules/CopyBlockouts": ({ session, body, request }) => {
+      needs(session, "BlockoutAdd");
+      if (!book.copyBlockouts(body)) throw refuse(409, "blockout_overlap", "Blockouts not allowed to overlap.");
+      return ofDay(body.DateTo, request) ?? {};
+    },
     "GET /recalls/List": ({ query }) => book.recalls(Object.fromEntries(query), patients),
     "GET /recalls/Reminders": () => book.reminders(patients),
     "GET /reactivations/List": ({ query }) => book.lost(Object.fromEntries(query), patients),

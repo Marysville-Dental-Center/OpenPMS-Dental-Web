@@ -30,6 +30,7 @@ checkEmailRecipients
 checkPostalAddress
 classifyCommContact
 cleanUpFeeScheds
+clearBlockouts
 clearTCodes
 completeAppointment
 confirmAppointment
@@ -38,6 +39,7 @@ convertPatientAllergy
 convertPatientProblem
 copyAlertCategory
 copyApptView
+copyBlockouts
 copyTask
 copyUserod
 countCommInbox
@@ -49,6 +51,7 @@ createAppointmentRule
 createAppointmentType
 createApptFieldDef
 createBillingStatements
+createBlockout
 createClaimPayment
 createClaimPaymentBatch
 createClaimsFromProcedures
@@ -109,6 +112,7 @@ deleteAppointmentType
 deleteAppointments
 deleteApptFieldDef
 deleteApptView
+deleteBlockout
 deleteChartView
 deleteClaimPayment
 deleteClaimWithProcedures
@@ -271,6 +275,7 @@ getReferenceData
 getReportRun
 getRxPat
 getRxPatEdit
+getScheduleBlock
 getSchedulingRelease
 getSettingValues
 getSheet
@@ -397,6 +402,7 @@ listWorkflowTemplates
 listXChargeDifferences
 lockAllAppointmentTimes
 logAuditLines
+logBlockoutCopied
 logPrinting
 logStepWithoutBackup
 logTaskAction
@@ -414,6 +420,7 @@ mergeDefinitions
 mergeOperatories
 moveAppointment
 moveImagesToPatient
+moveBlockout
 movePatientsToProvider
 moveTaskList
 offsetOverchargedPayPlans
@@ -545,6 +552,7 @@ updateAllergy
 updateAppointmentRule
 updateAppointmentType
 updateApptFieldDef
+updateBlockout
 updateClaimPayment
 updateClaimsCustomTracking
 updateCommContact

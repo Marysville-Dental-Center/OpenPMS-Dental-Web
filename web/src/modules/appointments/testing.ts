@@ -104,7 +104,7 @@ export class Practice {
     const session = { user: { UserNum: 1, has: this.has } };
     try {
       const result = await this.#answer({ ...asked, method, path, given, session, request });
-      return result ? say(result.body) : new Response(null, { status: 204 });
+      return result?.body === undefined ? new Response(null, { status: 204 }) : say(result.body);
     } catch (error) {
       // As dev/world.mjs refuses.
       const { problem } = error as { problem?: { status: number } };

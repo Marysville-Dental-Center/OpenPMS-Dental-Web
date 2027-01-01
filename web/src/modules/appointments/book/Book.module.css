@@ -179,6 +179,7 @@
 
 .blockout {
   overflow: hidden;
+  cursor: pointer;
   padding: 0.1875rem 0.625rem;
   background: var(--closed);
   box-shadow: inset 3px 0 0 var(--strip);

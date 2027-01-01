@@ -156,7 +156,7 @@ export const lists = {
     ...defs("BlockoutTypes", 451, [
       ["Lunch", "8492aa"],
       ["Emergencies", "c0262d"],
-    ]),
+    ]).map((one) => (one.DefNum === 451 ? { ...one, ItemValue: "NS" } : one)),
     ...defs("RecallUnschedStatus", 601, [
       ["Call in January", "ffffff"],
       ["Left message", "ffffff"],
@@ -402,6 +402,8 @@ const dayOf = (day, patients) => {
   return all;
 };
 
+/** The blockouts of each day, as they were changed since the start. */
+const blockouts = new Map();
 function blocksOf(day) {
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
   const count = (Date.parse(`${day}T00:00:00Z`) / 86_400_000) * 100;
@@ -422,7 +424,17 @@ function blocksOf(day) {
     ETag: '"1"',
     ...more,
   });
-  if (weekday === 0 || weekday === 6) return [];
+  if (!blockouts.has(day))
+    blockouts.set(
+      day,
+      weekday === 0 || weekday === 6
+        ? []
+        : [
+            block(90, "Blockout", 720, 780, { BlockoutType: 451, OperatoryNums: [1, 2, 3, 4, 5, 6] }),
+            block(91, "Blockout", 840, 900, { BlockoutType: 452, OperatoryNums: [6], Note: "Keep free until noon." }),
+          ],
+    );
+  if (weekday === 0 || weekday === 6) return blockouts.get(day);
   return [
     block(1, "Practice", 0, 0, { Note: weekday === 1 ? "Team meeting at 7:45." : "" }),
     ...[1, 2, 3, 4].flatMap((ProvNum) => [
@@ -434,9 +446,54 @@ function blocksOf(day) {
             block(ProvNum * 10 + 1, "Provider", 780, 1020, { ProvNum }),
           ]),
     ]),
-    block(90, "Blockout", 720, 780, { BlockoutType: 451, OperatoryNums: [1, 2, 3, 4, 5, 6] }),
-    block(91, "Blockout", 840, 900, { BlockoutType: 452, OperatoryNums: [6], Note: "Keep free until noon." }),
+    ...blockouts.get(day),
   ];
+}
+export const blockout = (number) =>
+  [...blockouts.values()].flat().find((one) => one.ScheduleNum === number && one.SchedType === "Blockout");
+const isInTheWay = (one) => (other) =>
+  other.ScheduleNum !== one.ScheduleNum &&
+  other.StartTime < one.StopTime &&
+  one.StartTime < other.StopTime &&
+  other.OperatoryNums.some((number) => one.OperatoryNums.includes(number));
+/** `null`: another one is in the way. */
+export function saveBlockout(number, fields) {
+  const before = number === null ? null : blockout(number);
+  const day = before?.SchedDate ?? fields.SchedDate;
+  const [like] = blocksOf(day);
+  const all = blockouts.get(day);
+  const one = {
+    ...like,
+    SchedType: "Blockout",
+    SchedDate: day,
+    ClinicNum: null,
+    Note: "",
+    ...before,
+    ...fields,
+    ScheduleNum: number ?? 5_000_000_000 + Date.now() * 10 + all.length,
+    ETag: JSON.stringify(String(Date.now())),
+  };
+  if (all.some(isInTheWay(one))) return null;
+  blockouts.set(day, [...all.filter((each) => each.ScheduleNum !== number), one]);
+  return one;
+}
+export function dropBlockouts(day, isGone) {
+  blocksOf(day);
+  blockouts.set(
+    day,
+    blockouts.get(day).filter((one) => !isGone(one)),
+  );
+}
+export function copyBlockouts({ DateStart, DateTo, ReplaceExisting }) {
+  blocksOf(DateStart);
+  blocksOf(DateTo);
+  const copies = blockouts
+    .get(DateStart)
+    .map((one) => ({ ...one, SchedDate: DateTo, ScheduleNum: one.ScheduleNum + 7_000_000_000 }));
+  const there = ReplaceExisting ? [] : blockouts.get(DateTo);
+  if (copies.some((one) => there.some(isInTheWay(one)))) return false;
+  blockouts.set(DateTo, [...there, ...copies]);
+  return true;
 }
 
 const patientIn = (one) => ({

@@ -17,6 +17,7 @@ import { fromArgb, mixWithWhite } from "../../../ui/colors";
 import { type Day, longDate, timeText, weekDay } from "../../../ui/dates";
 import { useKeys } from "../../../ui/keys";
 import type { Point } from "../../../ui/popover";
+import type { Spot } from "../blockouts/rules";
 import { type Finding, useFinding } from "../find/finding";
 import {
   type Appointment,
@@ -63,6 +64,9 @@ export interface BookProps {
   hold: Hold;
   onOpen: (appointment: Appointment) => void;
   onMenu: (appointment: Appointment, at: Point) => void;
+  /** The menu of a time at which no appointment stands. */
+  onSpot: (spot: Spot, at: Point) => void;
+  onBlockout: (ScheduleNum: number) => void;
   /** A click on the head of a day in the week. */
   onDay?: (day: Day) => void;
 }
@@ -118,7 +122,8 @@ function useColumns({ view, lists, appointments, blocks, days }: BookProps) {
 }
 
 export function Book(props: BookProps) {
-  const { label, days, view, lists, appointments, patients, blocks, notShown, selected, hold, onOpen, onMenu } = props;
+  const { label, days, view, lists, appointments, patients, blocks, notShown, selected, hold, onOpen, onMenu, onSpot } =
+    props;
   const { step, unassigned, colors, columns, places, blocksOf } = useColumns(props);
   const isWeek = days.length > 1;
   const { scroller, held } = hold;
@@ -160,7 +165,19 @@ export function Book(props: BookProps) {
   };
   const onContextMenu = (event: MouseEvent) => {
     const here = at(event.target);
-    if (!here) return;
+    if (!here) {
+      const column = (event.target as Element).closest<HTMLElement>("[data-operatory]");
+      const box = column?.getBoundingClientRect();
+      const operatory = Number(column?.dataset.operatory);
+      if (!column || !box?.height || notShown.includes(operatory)) return;
+      event.preventDefault();
+      const minutes = Math.min(
+        Math.max(Math.floor(((event.clientY - box.top) / box.height) * 24 * 60), 0),
+        24 * 60 - 1,
+      );
+      onSpot({ day: column.dataset.day ?? "", operatory, minutes }, { x: event.clientX, y: event.clientY });
+      return;
+    }
     event.preventDefault();
     // The menu key has no place of its own: then it is below the appointment.
     const box = (event.target as Element).closest("[data-appointment]")?.getBoundingClientRect();
@@ -219,7 +236,9 @@ export function Book(props: BookProps) {
       onClick={(event) => {
         if (hold.isDragged()) return;
         const here = at(event.target);
+        const blockout = (event.target as Element).closest<HTMLElement>("[data-blockout]")?.dataset.blockout;
         if (here) onOpen(here);
+        else if (blockout) props.onBlockout(Number(blockout));
       }}
       onContextMenu={onContextMenu}
       onKeyDown={onKeyDown}
@@ -561,6 +580,7 @@ const Ground = memo(
             <div
               key={one.ScheduleNum}
               className={`${styles.ground} ${styles.blockout} ${isSolid ? "" : styles.outline}`}
+              data-blockout={one.ScheduleNum}
               style={
                 {
                   ...ofTime(minutesOf(one.StartTime), minutesOf(one.StopTime)),

@@ -1,0 +1,282 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What one can do at a time in the book: the old menu of blockouts, in its order (ControlAppt.ContrApptPanel_ApptMainAreaRightClicked).
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
+import { wordsFor } from "../../../app/form";
+import { isPrefOn, useLists } from "../../../app/lists";
+import { useTell } from "../../../app/notice";
+import { useSidePanel } from "../../../app/panel";
+import { isCancelled, useSaveAsking } from "../../../app/questions";
+import { useRights } from "../../../app/rights";
+import { useSave } from "../../../app/saving";
+import type { Blocked } from "../../../ui/Button";
+import { useAsk } from "../../../ui/Dialog";
+import { type Day, longDate, timeText } from "../../../ui/dates";
+import type { MenuEntries, MenuEntry } from "../../../ui/Menu";
+import { type Block, type BookLists, bookLists, minutesOf } from "../book/answers";
+import { stepOf } from "../book/Book";
+import { screensOf } from "../saved";
+import { BlockoutPanel, NewBlockoutPanel } from "./BlockoutPanel";
+import { CopyPanel } from "./CopyPanel";
+import {
+  type Action,
+  blockoutsAt,
+  hourFrom,
+  isNeverCopied,
+  keep,
+  type Spot,
+  timeOf,
+  typeOf,
+  typesFor,
+  useCopied,
+  whyNone,
+  whyNot,
+} from "./rules";
+
+const midnight = 24 * 60;
+const empty = Object.fromEntries(bookLists.map((name) => [name, []])) as unknown as BookLists;
+const lengthOf = (one: Pick<Block, "StartTime" | "StopTime">) => minutesOf(one.StopTime) - minutesOf(one.StartTime);
+
+/** Every blockout of a day, of a clinic or of one operatory is taken away, as far as this person may. */
+export function useClearing() {
+  const memory = useQueryClient();
+  const tell = useTell();
+  const ask = useAsk();
+  const clearing = useSave("clearBlockouts");
+  const clear = async (
+    question: string,
+    text: string,
+    Body: { SchedDate: Day; OperatoryNum?: number; ClinicNum?: number },
+  ) => {
+    if (!(await ask({ title: question, text, yes: "Clear", isDanger: true }))) return;
+    const saved = await clearing.save({ Body }, { screens: screensOf(memory) });
+    if (!saved.ok) {
+      tell({ kind: "danger", text: wordsFor(saved.error) });
+      return;
+    }
+    const { CountSkipped = 0 } = saved.data;
+    tell(
+      CountSkipped > 0
+        ? {
+            kind: "warning",
+            text: `${CountSkipped} ${CountSkipped === 1 ? "blockout was" : "blockouts were"} not cleared because you do not have permission for their blockout type.`,
+          }
+        : { kind: "done", text: "The blockouts are cleared" },
+    );
+  };
+  const outside = "This may include blockouts not shown in the current appointment view.";
+  return {
+    ofDay: (day: Day) => clear("Clear all blockouts for day?", `${longDate(day)}. ${outside}`, { SchedDate: day }),
+    ofClinic: (day: Day, ClinicNum: number) =>
+      clear("Clear all blockouts for day for this clinic?", `${longDate(day)}. ${outside}`, {
+        SchedDate: day,
+        ClinicNum,
+      }),
+    ofOperatory: (day: Day, OperatoryNum: number, name: string) =>
+      clear("Clear all blockouts for day, this operatory only?", `${longDate(day)}, ${name}.`, {
+        SchedDate: day,
+        OperatoryNum,
+      }),
+  };
+}
+export type Clearing = ReturnType<typeof useClearing>;
+
+export interface BlockoutsOptions {
+  blocks: readonly Block[];
+  /** Not yet while they are read: then there is nothing to do. */
+  lists: BookLists | undefined;
+  view: number;
+  /** Operatories in which this person sees nothing. */
+  notShown: readonly number[];
+}
+
+export function useBlockouts({ blocks, lists: given, view, notShown }: BlockoutsOptions) {
+  const memory = useQueryClient();
+  const tell = useTell();
+  const ask = useAsk();
+  const router = useRouter();
+  const saveAsking = useSaveAsking();
+  const { open } = useSidePanel();
+  const { missing } = useRights();
+  const copied = useCopied().one;
+  const clearing = useClearing();
+  const creating = useSave("createBlockout");
+  const deleting = useSave("deleteBlockout");
+  const logging = useSave("logBlockoutCopied");
+  const lists = given ?? empty;
+  const step = stepOf(lists);
+  const hasClinics = !isPrefOn(lists.Prefs, "EasyNoClinics");
+  const { lists: more } = useLists("Clinics");
+
+  const nameOf = (one: Pick<Block, "BlockoutType">) => typeOf(lists, one.BlockoutType)?.ItemName ?? "Blockout";
+  const opName = (number: number) => lists.Operatories.find((one) => one.OperatoryNum === number)?.OpName ?? "";
+  const refused = (error: unknown) => {
+    if (!isCancelled(error)) tell({ kind: "danger", text: wordsFor(error) });
+  };
+
+  const edit = ({ ScheduleNum }: Pick<Block, "ScheduleNum">) =>
+    void open(<BlockoutPanel ScheduleNum={ScheduleNum} notShown={notShown} />, { name: `blockout ${ScheduleNum}` });
+  const add = ({ day, operatory, minutes }: Spot) =>
+    void open(<NewBlockoutPanel at={{ day, operatory, ...hourFrom(minutes, step) }} notShown={notShown} />);
+  const copy = async (one: Block) => {
+    const saved = await logging.save({ Path: { ScheduleNum: one.ScheduleNum } });
+    if (!saved.ok) {
+      refused(saved.error);
+      return;
+    }
+    keep({ one });
+    tell({ kind: "done", text: `${nameOf(one)} is copied. Paste it from the menu of a free time.` });
+  };
+  const remove = async (one: Block, Source: "Cut" | "Delete") => {
+    const isSure =
+      Source === "Cut" ||
+      (await ask({
+        title: "Delete Blockout?",
+        text: `${nameOf(one)}, ${timeText(minutesOf(one.StartTime))}. It is deleted in all of its operatories.`,
+        yes: "Delete",
+        isDanger: true,
+      }));
+    if (!isSure) return;
+    const saved = await deleting.save(
+      { Path: { ScheduleNum: one.ScheduleNum }, Body: { Source } },
+      { etag: one.ETag, screens: screensOf(memory) },
+    );
+    if (!saved.ok) {
+      refused(saved.error);
+      return;
+    }
+    if (Source === "Cut") keep({ one });
+    tell({
+      kind: "done",
+      text: `${nameOf(one)} is ${Source === "Cut" ? "cut. Paste it from the menu of a free time." : "deleted"}`,
+    });
+  };
+  const paste = async ({ day, operatory, minutes }: Spot) => {
+    if (!copied) return;
+    const start = Math.floor(minutes / step) * step;
+    const stop = start + lengthOf(copied);
+    if (stop >= midnight) {
+      tell({ kind: "warning", text: "This Blockout would go past midnight." });
+      return;
+    }
+    const Body = {
+      SchedDate: day,
+      StartTime: timeOf(start),
+      StopTime: timeOf(stop),
+      BlockoutType: copied.BlockoutType ?? 0,
+      OperatoryNums: [operatory],
+      Note: copied.Note,
+      Source: "Paste" as const,
+    };
+    const { saved } = await saveAsking<"createBlockout">((Answers) =>
+      creating.save({ Body: { ...Body, Answers } }, { screens: screensOf(memory) }),
+    );
+    if (saved.ok) tell({ kind: "done", text: `${nameOf(copied)}: ${timeText(start)}, ${opName(operatory)}` });
+    else refused(saved.error);
+  };
+
+  const ofOne = (one: Block | undefined, action: Action, isCopy = false): Blocked => {
+    if (!one) return { why: "There is no blockout at this time." };
+    const type = typeOf(lists, one.BlockoutType);
+    if (isCopy && isNeverCopied(type)) return { why: "Blockouts of this type are never cut or copied." };
+    return whyNot(action, type, missing);
+  };
+  const adding: Blocked = (() => {
+    const why = whyNone("add", missing);
+    if (why.needs || why.why) return why;
+    return typesFor("add", lists, missing).length > 0
+      ? {}
+      : { why: "There are no blockout types that you have permission to add." };
+  })();
+  const typesEntry: MenuEntry = {
+    text: "Edit Blockout Types",
+    ...missing("DefEdit"),
+    onSelect: () => router.history.push("/setup/definitions/blockout-types"),
+  };
+  const copyEntry: MenuEntry = {
+    text: "Blockout Cut-Copy-Paste",
+    ...whyNone("add", missing),
+    onSelect: () => void open(<CopyPanel view={view} clearing={clearing} />, { name: "blockouts copy" }),
+  };
+  const clearEntry = (day: Day, ClinicNum: number | null): MenuEntry => ({
+    text: `Clear All Blockouts for Day${hasClinics ? ", Clinic only" : ""}`,
+    ...whyNone("delete", missing),
+    ...(hasClinics && {
+      note: more?.Clinics.find((one) => one.ClinicNum === ClinicNum)?.Abbr ?? "Headquarters",
+    }),
+    onSelect: () => void (hasClinics ? clearing.ofClinic(day, ClinicNum ?? 0) : clearing.ofDay(day)),
+  });
+
+  const menuAt = (spot: Spot): MenuEntries => {
+    const all = blockoutsAt(blocks, spot);
+    const [one] = all;
+    const op = opName(spot.operatory);
+    const { start } = hourFrom(spot.minutes, step);
+    const pasting: Blocked = !copied
+      ? { why: "No blockout was copied yet." }
+      : one
+        ? { why: "There is a blockout at this time already." }
+        : whyNot("add", typeOf(lists, copied.BlockoutType), missing);
+    return [
+      ...(all.length > 1
+        ? [{ heading: "There are multiple blockouts in this slot. You should try to delete or move one of them." }]
+        : []),
+      { text: "Edit Blockout", ...ofOne(one, "edit"), onSelect: () => one && edit(one) },
+      { text: "Cut Blockout", ...ofOne(one, "delete", true), onSelect: () => one && void remove(one, "Cut") },
+      { text: "Copy Blockout", ...ofOne(one, "add", true), onSelect: () => one && void copy(one) },
+      {
+        text: "Paste Blockout",
+        ...(copied && { note: `${nameOf(copied)}, ${lengthOf(copied)} min` }),
+        ...pasting,
+        onSelect: () => void paste(spot),
+      },
+      { text: "Delete Blockout", ...ofOne(one, "delete"), onSelect: () => one && void remove(one, "Delete") },
+      "line",
+      { text: "Add Blockout", note: `${timeText(start)}, ${op}`, ...adding, onSelect: () => add(spot) },
+      copyEntry,
+      "line",
+      clearEntry(spot.day, lists.Operatories.find((each) => each.OperatoryNum === spot.operatory)?.ClinicNum ?? null),
+      {
+        text: "Clear All Blockouts for Day, Op only",
+        note: op,
+        ...whyNone("delete", missing),
+        onSelect: () => void clearing.ofOperatory(spot.day, spot.operatory, op),
+      },
+      "line",
+      typesEntry,
+    ];
+  };
+  /** The same without a place, for whoever works by keyboard: with every blockout of the day. */
+  const menuOf = (day: Day, operatories: readonly BookLists["Operatories"][number][]): MenuEntries => {
+    const [first] = operatories;
+    const here = new Set(operatories.map((one) => one.OperatoryNum));
+    const ofDay = blocks
+      .filter(
+        (one) =>
+          one.SchedType === "Blockout" && one.SchedDate === day && one.OperatoryNums.some((number) => here.has(number)),
+      )
+      .toSorted((one, other) => minutesOf(one.StartTime) - minutesOf(other.StartTime));
+    return [
+      {
+        text: "Add Blockout",
+        ...(first ? adding : { why: "No operatory is shown." }),
+        onSelect: () => first && add({ day, operatory: first.OperatoryNum, minutes: 8 * 60 }),
+      },
+      copyEntry,
+      "line",
+      ...ofDay.map((one) => ({
+        text: `${nameOf(one)}, ${timeText(minutesOf(one.StartTime))} to ${timeText(minutesOf(one.StopTime))}, ${one.OperatoryNums.filter(
+          (number) => here.has(number),
+        )
+          .map(opName)
+          .join(", ")}`,
+        onSelect: () => edit(one),
+      })),
+      ...(ofDay.length > 0 ? (["line"] as const) : []),
+      clearEntry(day, first?.ClinicNum ?? null),
+      typesEntry,
+    ];
+  };
+  return { menuAt, menuOf, edit };
+}
+export type Blockouts = ReturnType<typeof useBlockouts>;

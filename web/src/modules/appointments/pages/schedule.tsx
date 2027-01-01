@@ -14,7 +14,7 @@ import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { narrow, useMedia } from "../../../app/useMedia";
 import { Button, blockedText } from "../../../ui/Button";
-import { type Day, longDate, useToday } from "../../../ui/dates";
+import { type Day, longDate, timeText, useToday } from "../../../ui/dates";
 import { Menu, MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { PanelPlace } from "../../../ui/Panel";
 import type { Point } from "../../../ui/popover";
@@ -24,6 +24,8 @@ import { menuOf as actsMenu } from "../act/menu";
 import { subjectOf } from "../act/rules";
 import { TasksPanel } from "../act/TasksPanel";
 import { useActs } from "../act/useActs";
+import type { Spot } from "../blockouts/rules";
+import { type Blockouts, useBlockouts } from "../blockouts/useBlockouts";
 import {
   type Appointment,
   type Block,
@@ -129,6 +131,13 @@ export default function Schedule() {
   const router = useRouter();
   const openPanel = useOpenPanel();
   const [isSide, setSide] = useState(false);
+  const atBlockouts = useBlockouts({
+    blocks: (period?.Schedules ?? nothing) as readonly Block[],
+    lists,
+    view: number ?? none,
+    notShown: (period?.OperatoriesNotShown ?? nothing) as readonly number[],
+  });
+  const blockouts = view && { text: "Blockouts", entries: atBlockouts.menuOf(day, view.operatories) };
 
   const bar = (
     <DateBar
@@ -163,7 +172,7 @@ export default function Schedule() {
         iconOnly
         entries={[
           { text: "Make Recall", why: later, onSelect: () => {} },
-          { text: "Blockouts", why: later, onSelect: () => {} },
+          ...(blockouts ? [blockouts] : []),
           { text: "Print the schedule", why: later, onSelect: () => {} },
         ]}
       >
@@ -207,6 +216,7 @@ export default function Schedule() {
             isOld={isOld}
             hasSide={!week && (!isNarrow || isSide)}
             isNarrow={isNarrow}
+            blockouts={atBlockouts}
           />
         </div>
       ) : (
@@ -235,6 +245,7 @@ function Days({
   hasSide,
   isNarrow,
   isOld,
+  blockouts,
 }: {
   days: readonly Day[];
   view: View;
@@ -247,6 +258,7 @@ function Days({
   isNarrow: boolean;
   /** Another day is on its way. */
   isOld: boolean;
+  blockouts: Blockouts;
 }) {
   const blocks = (period.Schedules ?? nothing) as readonly Block[];
   const appointments = (period.Appointments ?? nothing) as readonly Appointment[];
@@ -329,6 +341,7 @@ function Days({
     ];
   };
   const [menu, setMenu] = useState<{ appointment: Appointment; at: Point } | null>(null);
+  const [spot, setSpot] = useState<{ spot: Spot; at: Point } | null>(null);
   useInView(selected);
   useMoves((AptNum) => {
     const one = appointments.find((other) => other.AptNum === AptNum);
@@ -385,6 +398,8 @@ function Days({
           selected={selected}
           onOpen={(one) => void open(one)}
           onMenu={(appointment, at) => setMenu({ appointment, at })}
+          onSpot={(spot, at) => setSpot({ spot, at })}
+          onBlockout={(ScheduleNum) => blockouts.edit({ ScheduleNum })}
         />
       )}
       {menu && inMenu && (
@@ -393,6 +408,14 @@ function Days({
           entries={menuOf(inMenu)}
           at={menu.at}
           onClose={() => setMenu(null)}
+        />
+      )}
+      {spot && days.includes(spot.spot.day) && (
+        <Menu
+          label={`${timeText(spot.spot.minutes)}, ${view.operatories.find((one) => one.OperatoryNum === spot.spot.operatory)?.OpName ?? ""}`}
+          entries={blockouts.menuAt(spot.spot)}
+          at={spot.at}
+          onClose={() => setSpot(null)}
         />
       )}
       {hasSide && (

@@ -820,7 +820,9 @@ export interface Schemas {
   RxTypes: "Rx" | "LogicoyAccess" | "BambooAccess";
   SchedStatus: "Open" | "Override" | "Holiday";
   Schedule: { ScheduleNum?: number; SchedDate?: string | null; StartTime?: string; StopTime?: string; SchedType?: Schemas["ScheduleType"]; ProvNum?: number | null; BlockoutType?: number | null; Note?: string; Status?: Schemas["SchedStatus"]; EmployeeNum?: number | null; DateTStamp?: string | null; ClinicNum?: number | null };
+  ScheduleAnswers: Record<string, string>;
   ScheduleBlock: (Schemas["Schedule"]) & ({ OperatoryNums: Array<number> });
+  ScheduleChangeCount: { Count: number; CountDeleted?: number; CountSkipped?: number; CountHolidays?: number };
   ScheduleType: "Practice" | "Provider" | "Blockout" | "Employee" | "WebSchedASAP";
   SchedulingRelease: { ReleaseNum: number; PatNum: number; PlannedAptNum: number; Mode: Schemas["SchedulingReleaseMode"]; State: Schemas["SchedulingReleaseState"]; WaitingFor: Array<Schemas["SchedulingReleaseWaitingFor"]>; ProvNum?: number | null; ProviderName?: string | null; OperatoryNums?: Array<number>; Windows?: Array<Schemas["SchedulingReleaseWindow"]>; AnyTime?: boolean; Preferences?: Schemas["SchedulingReleasePreferences"] | null; Minutes: number; VisitLabel?: string | null; ProcNums?: Array<number>; DateEarliest: string; DateLatest: string; After?: Schemas["SchedulingReleaseSequence"] | null; NotePatient?: string | null; NoteStaff?: string | null; ReleasedBy: "User" | "Rule"; ReleasedByUserNum?: number | null; RuleName?: string | null; ClinicNum?: number | null; RequestNum?: number | null; BookedAptNum?: number | null; ExhaustedTaskNum?: number | null; DateTimeCreated: string; DateTimeOpened?: string | null; DateTimeNotified?: string | null; DateTimeExhausted?: string | null; DateTimeClosed?: string | null; DateTStamp?: string };
   SchedulingReleaseList: { Items: Array<Schemas["SchedulingRelease"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -1068,6 +1070,7 @@ export interface Operations {
   checkPostalAddress: { Body: { Address: string; Address2?: string; City?: string; State?: string; Zip?: string }; Answer: Schemas["PostalAddressCheck"] };
   classifyCommContact: { Path: { ContactNum: number }; Body: Schemas["CommClassifyRequest"]; Answer: Schemas["CommContact"] };
   cleanUpFeeScheds: { Answer: Schemas["FeeSchedCount"] };
+  clearBlockouts: { Body: { SchedDate: string; OperatoryNum?: number | null; ClinicNum?: number | null }; Answer: Schemas["ScheduleChangeCount"] };
   clearTCodes: { Body?: { IsRunEntered?: boolean }; Answer: { CountDeleted: number; CountMoved: number } };
   completeAppointment: { Path: { AptNum: number }; Body: { ChangeCompletedProviders?: boolean | null }; Answer: Schemas["AppointmentCompleted"] };
   confirmAppointment: { Path: { AptNum: number }; Body: { Confirmed: number; Source?: Schemas["ConfirmationSource"] }; Answer: Schemas["Appointment"] };
@@ -1076,6 +1079,7 @@ export interface Operations {
   convertPatientProblem: { Path: { DiseaseNum: number }; Body: { DiseaseDefNum: number; KeepText?: boolean; Merge?: boolean; PatNote?: string; DateStart?: string | null; DateStop?: string | null; ProbStatus?: Schemas["ProblemStatus"]; SnomedProblemType?: string; FunctionStatus?: Schemas["FunctionalStatus"] }; Answer: Schemas["Disease"] };
   copyAlertCategory: { Path: { AlertCategoryNum: number }; Answer: Schemas["AlertCategory"] };
   copyApptView: { Path: { ApptViewNum: number }; Body: { Description?: string; View?: Schemas["ApptViewSave"] }; Answer: Schemas["ApptView"] };
+  copyBlockouts: { Body: { ApptViewNum?: number | null; ClinicNum?: number | null; DateStart: string; DateEnd: string; DateTo: string; Repeat?: number; IncludeWeekends?: boolean; ReplaceExisting?: boolean }; Answer: Schemas["ScheduleChangeCount"] };
   copyTask: { Path: { TaskNum: number }; Body: Schemas["TaskCopy"]; Answer: Schemas["TaskSaved"] };
   copyUserod: { Path: { UserNum: number }; Body: { UserName: string; PasswordHash?: Schemas["UserodPasswordHash"]; IsStrong?: boolean; IsPasswordResetRequired?: boolean }; Answer: Schemas["UserodSaved"] };
   countCommInbox: { Answer: { Contacts: number; Items: number; NewestItemNum?: number | null; ServerDateTime?: Schemas["ServerDateTime"] } };
@@ -1087,6 +1091,7 @@ export interface Operations {
   createAppointmentType: { Body: Schemas["AppointmentTypeCreate"]; Answer: Schemas["AppointmentType"] };
   createApptFieldDef: { Body: Schemas["ApptFieldDefCreate"]; Answer: Schemas["ApptFieldDef"] };
   createBillingStatements: { Body: Schemas["WorkflowStatementBillingOptions"]; Answer: Schemas["WorkflowStatementRun"] };
+  createBlockout: { Body: { SchedDate: string; StartTime: string; StopTime: string; BlockoutType: number; OperatoryNums: Array<number>; Note?: string; Source?: "Create" | "Paste"; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleBlock"] };
   createClaimPayment: { Body: Schemas["ClaimPaymentToCreate"]; Answer: Schemas["ClaimPayment"] };
   createClaimPaymentBatch: { Body: { FinalizeClaimNum?: number | null; ThisClaimOnly?: boolean; Source?: "EditClaim" | "UnfinalizedInsPay"; ClaimProcs?: Array<{ ClaimProcNum: number; SecDateTEdit: string }>; ClaimNums?: Array<number>; CheckAmt?: number; CheckDate?: string; CheckNum?: string; BankBranch?: string; Note?: string; CarrierName?: string; DateIssued?: string | null; ClinicNum?: number | null; PayType?: number; PayGroup?: number }; Answer: Schemas["ClaimPayment"] };
   createClaimsFromProcedures: { Body: { PatNum: number; ProcNums: Array<number>; ClaimType: "P" | "S" | "PreAuth" | "Med" | "Other"; PlanNum?: number | null; InsSubNum?: number | null; PatRelat?: string | null; HasPriClaim?: boolean; HasSecClaim?: boolean; HasTertiaryClaim?: boolean; Source?: "Account" | "TreatPlan" | "ProcNotBilled" | "OrthoAuto" | "RepeatCharge"; IsTickedByProvider?: boolean; PatPlanNum?: number | null; OrthoDateBanding?: string | null; OrthoMonthsTreat?: number | null; Step?: "Lead" | "Others"; LeadClaimNum?: number | null; PickMedicalClaim?: boolean; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["ClaimCreateResult"] };
@@ -1147,6 +1152,7 @@ export interface Operations {
   deleteAppointments: { Body: { AptNums: Array<number>; Source: "Schedule" | "Edit" | "UnscheduledList" | "Chart" | "Pinboard" | "PinboardClear" | "PatientDeceased"; SaveNotesInCommlog?: boolean; Broken?: Schemas["AppointmentBroken"] }; Answer: { AptNums: Array<number>; ProcNumsCompleted: Array<number> } };
   deleteApptFieldDef: { Path: { ApptFieldDefNum: number }; Answer: undefined };
   deleteApptView: { Path: { ApptViewNum: number }; Answer: undefined };
+  deleteBlockout: { Path: { ScheduleNum: number }; Body: { Source?: "Delete" | "Cut" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteChartView: { Path: { ChartViewNum: number }; Answer: undefined };
   deleteClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { DeleteEobs?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteClaimWithProcedures: { Path: { ClaimNum: number }; Query?: { Context?: "EditClaim" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1309,6 +1315,7 @@ export interface Operations {
   getReportRun: { Path: { RunId: string }; Query?: { Wait?: number }; Answer: Schemas["ReportRun"] };
   getRxPat: { Path: { RxNum: number }; Answer: Schemas["RxPat"] };
   getRxPatEdit: { Path: { RxNum: number }; Answer: Schemas["RxPatEditWindow"] };
+  getScheduleBlock: { Path: { ScheduleNum: number }; Answer: Schemas["ScheduleBlock"] };
   getSchedulingRelease: { Path: { ReleaseNum: number }; Answer: Schemas["SchedulingRelease"] };
   getSettingValues: { Query: { Part: Schemas["SystemSettingsPart"] }; Answer: Schemas["SystemSettingValues"] };
   getSheet: { Path: { SheetNum: number }; Answer: Schemas["Sheet"] };
@@ -1435,6 +1442,7 @@ export interface Operations {
   listXChargeDifferences: { Query: { DateFrom: string; DateTo: string; Parts: Array<"Rows" | "Payments" | "RowsWithoutPayment" | "PaymentsWithoutRow" | "Batches"> }; Answer: Schemas["XChargeDifferences"] };
   lockAllAppointmentTimes: { Answer: Schemas["AppointmentsCounted"] };
   logAuditLines: { Body: Schemas["AuditLines"]; Answer: undefined };
+  logBlockoutCopied: { Path: { ScheduleNum: number }; Answer: undefined };
   logPrinting: { Body: Schemas["AuditPrinting"]; Answer: undefined };
   logStepWithoutBackup: { Body: Schemas["SystemStepWithoutBackup"]; Answer: undefined };
   logTaskAction: { Path: { TaskNum: number }; Body: { Action: "ReminderShown" | "Copied" }; Answer: undefined };
@@ -1452,6 +1460,7 @@ export interface Operations {
   mergeOperatories: { Body: { OperatoryNumInto: number; OperatoryNums: Array<number>; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["OperatoriesMerged"] };
   moveAppointment: { Path: { AptNum: number }; Body: { AptDateTime: string; Op: number; ProvNum?: number | null; ProvHyg?: number | null; Pattern?: string; DateTimeAskedToArrive?: string | null; Source?: "Schedule" | "Pinboard"; FitPlace?: boolean; Broken?: Schemas["AppointmentBroken"]; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   moveImagesToPatient: { Body: Schemas["ImagesMove"]; Answer: Schemas["ImagesMoved"] };
+  moveBlockout: { Path: { ScheduleNum: number }; Body: { Kind: "Move" | "Resize"; SchedDate?: string; StartTime?: string; StopTime?: string; OperatoryNumFrom?: number | null; OperatoryNumTo?: number | null; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleBlock"] };
   movePatientsToProvider: { Body: { From: Array<number>; To: number | null; Kind: "Primary" | "Secondary" }; Answer: Schemas["PatientsChanged"] };
   moveTaskList: { Path: { TaskListNum: number }; Body: Schemas["TaskListMove"]; Answer: Schemas["TaskListSaved"] };
   offsetOverchargedPayPlans: { Body: { Items: Array<Schemas["PayPlanItem"]> }; Answer: Schemas["PayPlansOffset"] };
@@ -1583,6 +1592,7 @@ export interface Operations {
   updateAppointmentRule: { Path: { AppointmentRuleNum: number }; Body: Schemas["AppointmentRuleUpdate"]; Answer: Schemas["AppointmentRule"] };
   updateAppointmentType: { Path: { AppointmentTypeNum: number }; Body: Schemas["AppointmentTypeUpdate"]; Answer: Schemas["AppointmentType"] };
   updateApptFieldDef: { Path: { ApptFieldDefNum: number }; Body: Schemas["ApptFieldDefUpdate"]; Answer: Schemas["ApptFieldDef"] };
+  updateBlockout: { Path: { ScheduleNum: number }; Body: { StartTime?: string; StopTime?: string; BlockoutType?: number; OperatoryNums?: Array<number>; Note?: string; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleBlock"] };
   updateClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { Context?: "DepositEdit" }; Body: Schemas["ClaimPaymentToUpdate"]; Answer: Schemas["ClaimPayment"] };
   updateClaimsCustomTracking: { Body: { ClaimNums: Array<number>; TrackingDefNum?: number; TrackingErrorDefNum?: number; Note?: string }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   updateCommContact: { Path: { ContactNum: number }; Body: Schemas["CommContactUpdate"]; Answer: Schemas["CommContact"] };
@@ -1673,6 +1683,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   checkPostalAddress: ["POST", "/programs/AddressCheck"],
   classifyCommContact: ["POST", "/comm/contacts/{ContactNum}/Classify"],
   cleanUpFeeScheds: ["POST", "/feescheds/CleanUp"],
+  clearBlockouts: ["POST", "/schedules/ClearBlockouts"],
   clearTCodes: ["POST", "/procedurecodes/ClearTCodes"],
   completeAppointment: ["POST", "/appointments/{AptNum}/Complete"],
   confirmAppointment: ["POST", "/appointments/{AptNum}/Confirm"],
@@ -1681,6 +1692,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   convertPatientProblem: ["POST", "/diseases/{DiseaseNum}/Convert"],
   copyAlertCategory: ["POST", "/alertcategories/{AlertCategoryNum}/Copy"],
   copyApptView: ["POST", "/apptviews/{ApptViewNum}/Copy"],
+  copyBlockouts: ["POST", "/schedules/CopyBlockouts"],
   copyTask: ["POST", "/tasks/{TaskNum}/Copy"],
   copyUserod: ["POST", "/userods/{UserNum}/Copy"],
   countCommInbox: ["GET", "/comm/inbox/Count"],
@@ -1692,6 +1704,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createAppointmentType: ["POST", "/appointmenttypes"],
   createApptFieldDef: ["POST", "/apptfielddefs"],
   createBillingStatements: ["POST", "/workflow/statements/Create"],
+  createBlockout: ["POST", "/schedules/Blockout"],
   createClaimPayment: ["POST", "/claimpayments"],
   createClaimPaymentBatch: ["POST", "/claimpayments/Batch"],
   createClaimsFromProcedures: ["POST", "/claims/FromProcedures"],
@@ -1752,6 +1765,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteAppointments: ["POST", "/appointments/Remove"],
   deleteApptFieldDef: ["DELETE", "/apptfielddefs/{ApptFieldDefNum}"],
   deleteApptView: ["DELETE", "/apptviews/{ApptViewNum}"],
+  deleteBlockout: ["POST", "/schedules/{ScheduleNum}/DeleteBlockout"],
   deleteChartView: ["DELETE", "/chartviews/{ChartViewNum}"],
   deleteClaimPayment: ["DELETE", "/claimpayments/{ClaimPaymentNum}"],
   deleteClaimWithProcedures: ["POST", "/claims/{ClaimNum}/Delete"],
@@ -1914,6 +1928,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getReportRun: ["GET", "/reportruns/{RunId}"],
   getRxPat: ["GET", "/rxpats/{RxNum}"],
   getRxPatEdit: ["GET", "/rxpats/{RxNum}/EditData"],
+  getScheduleBlock: ["GET", "/schedules/{ScheduleNum}/Block"],
   getSchedulingRelease: ["GET", "/scheduling/releases/{ReleaseNum}"],
   getSettingValues: ["GET", "/settings/values"],
   getSheet: ["GET", "/sheets/{SheetNum}"],
@@ -2040,6 +2055,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listXChargeDifferences: ["GET", "/xchargetransactions/Differences"],
   lockAllAppointmentTimes: ["POST", "/appointments/LockTimes"],
   logAuditLines: ["POST", "/audit/trail/Lines"],
+  logBlockoutCopied: ["POST", "/schedules/{ScheduleNum}/LogBlockoutCopied"],
   logPrinting: ["POST", "/audit/trail/Printing"],
   logStepWithoutBackup: ["POST", "/backups/StepsWithout"],
   logTaskAction: ["POST", "/tasks/{TaskNum}/Log"],
@@ -2057,6 +2073,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   mergeOperatories: ["POST", "/operatories/Merge"],
   moveAppointment: ["POST", "/appointments/{AptNum}/Move"],
   moveImagesToPatient: ["POST", "/documents/MoveToPatient"],
+  moveBlockout: ["POST", "/schedules/{ScheduleNum}/Move"],
   movePatientsToProvider: ["POST", "/patients/MoveToProvider"],
   moveTaskList: ["POST", "/tasklists/{TaskListNum}/Move"],
   offsetOverchargedPayPlans: ["POST", "/payplans/OffsetOvercharged"],
@@ -2188,6 +2205,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateAppointmentRule: ["PUT", "/appointmentrules/{AppointmentRuleNum}"],
   updateAppointmentType: ["PUT", "/appointmenttypes/{AppointmentTypeNum}"],
   updateApptFieldDef: ["PUT", "/apptfielddefs/{ApptFieldDefNum}"],
+  updateBlockout: ["POST", "/schedules/{ScheduleNum}/Blockout"],
   updateClaimPayment: ["PUT", "/claimpayments/{ClaimPaymentNum}"],
   updateClaimsCustomTracking: ["POST", "/claims/CustomTracking"],
   updateCommContact: ["PUT", "/comm/contacts/{ContactNum}"],

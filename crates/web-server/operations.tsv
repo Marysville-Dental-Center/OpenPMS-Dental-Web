@@ -30,6 +30,7 @@ POST	/emailmessages/CheckRecipients	checkEmailRecipients	save
 POST	/programs/AddressCheck	checkPostalAddress	save
 POST	/comm/contacts/{ContactNum}/Classify	classifyCommContact	save
 POST	/feescheds/CleanUp	cleanUpFeeScheds	save
+POST	/schedules/ClearBlockouts	clearBlockouts	save
 POST	/procedurecodes/ClearTCodes	clearTCodes	save
 POST	/appointments/{AptNum}/Complete	completeAppointment	save
 POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
@@ -38,6 +39,7 @@ POST	/allergies/{AllergyNum}/Convert	convertPatientAllergy	save
 POST	/diseases/{DiseaseNum}/Convert	convertPatientProblem	save
 POST	/alertcategories/{AlertCategoryNum}/Copy	copyAlertCategory	save
 POST	/apptviews/{ApptViewNum}/Copy	copyApptView	save
+POST	/schedules/CopyBlockouts	copyBlockouts	save
 POST	/tasks/{TaskNum}/Copy	copyTask	save
 POST	/userods/{UserNum}/Copy	copyUserod	save
 GET	/comm/inbox/Count	countCommInbox	read
@@ -49,6 +51,7 @@ POST	/appointmentrules	createAppointmentRule	save
 POST	/appointmenttypes	createAppointmentType	save
 POST	/apptfielddefs	createApptFieldDef	save
 POST	/workflow/statements/Create	createBillingStatements	save
+POST	/schedules/Blockout	createBlockout	save
 POST	/claimpayments	createClaimPayment	save
 POST	/claimpayments/Batch	createClaimPaymentBatch	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
@@ -109,6 +112,7 @@ DELETE	/appointmenttypes/{AppointmentTypeNum}	deleteAppointmentType	save
 POST	/appointments/Remove	deleteAppointments	save
 DELETE	/apptfielddefs/{ApptFieldDefNum}	deleteApptFieldDef	save
 DELETE	/apptviews/{ApptViewNum}	deleteApptView	save
+POST	/schedules/{ScheduleNum}/DeleteBlockout	deleteBlockout	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
@@ -271,6 +275,7 @@ GET	/referencedata	getReferenceData	read
 GET	/reportruns/{RunId}	getReportRun	read
 GET	/rxpats/{RxNum}	getRxPat	read
 GET	/rxpats/{RxNum}/EditData	getRxPatEdit	read
+GET	/schedules/{ScheduleNum}/Block	getScheduleBlock	read
 GET	/scheduling/releases/{ReleaseNum}	getSchedulingRelease	read
 GET	/settings/values	getSettingValues	read
 GET	/sheets/{SheetNum}	getSheet	read
@@ -397,6 +402,7 @@ GET	/workflow/templates	listWorkflowTemplates	read
 GET	/xchargetransactions/Differences	listXChargeDifferences	read
 POST	/appointments/LockTimes	lockAllAppointmentTimes	save
 POST	/audit/trail/Lines	logAuditLines	save
+POST	/schedules/{ScheduleNum}/LogBlockoutCopied	logBlockoutCopied	save
 POST	/audit/trail/Printing	logPrinting	save
 POST	/backups/StepsWithout	logStepWithoutBackup	save
 POST	/tasks/{TaskNum}/Log	logTaskAction	save
@@ -414,6 +420,7 @@ POST	/definitions/Merge	mergeDefinitions	save
 POST	/operatories/Merge	mergeOperatories	save
 POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/documents/MoveToPatient	moveImagesToPatient	save
+POST	/schedules/{ScheduleNum}/Move	moveBlockout	save
 POST	/patients/MoveToProvider	movePatientsToProvider	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
 POST	/payplans/OffsetOvercharged	offsetOverchargedPayPlans	save
@@ -545,6 +552,7 @@ PUT	/allergies/{AllergyNum}	updateAllergy	save
 PUT	/appointmentrules/{AppointmentRuleNum}	updateAppointmentRule	save
 PUT	/appointmenttypes/{AppointmentTypeNum}	updateAppointmentType	save
 PUT	/apptfielddefs/{ApptFieldDefNum}	updateApptFieldDef	save
+POST	/schedules/{ScheduleNum}/Blockout	updateBlockout	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 POST	/claims/CustomTracking	updateClaimsCustomTracking	save
 PUT	/comm/contacts/{ContactNum}	updateCommContact	save

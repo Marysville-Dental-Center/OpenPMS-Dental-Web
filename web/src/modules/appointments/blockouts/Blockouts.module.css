@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.operatories {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.operatories legend {
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.fault {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-small);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.clipboard {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3);
+  border-radius: var(--corner-field);
+  background: var(--surface-subtle);
+}
+
+.clipboard span {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
