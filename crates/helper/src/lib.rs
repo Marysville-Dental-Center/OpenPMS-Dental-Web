@@ -2,3 +2,4 @@
 //! The Windows program beside an X-ray sensor (docs/helper.md).
 
 pub mod series;
+pub mod store;
