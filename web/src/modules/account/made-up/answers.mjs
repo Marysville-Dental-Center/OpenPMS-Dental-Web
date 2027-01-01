@@ -12,6 +12,8 @@ export const rights = [
   "AdjustmentEdit",
   "ProcCompleteAddAdj",
   "ClaimSentEdit",
+  "ClaimProcReceivedEdit",
+  "InsPayEdit",
   "UpdateCustomTracking",
   "InsWriteOffEdit",
   "PaymentCreate",

@@ -164,8 +164,7 @@ function Form({ data, lists, onClose }: { data: Data; lists: Lists; onClose: () 
           <caption className="only-read">Overpaid and underpaid by procedure</caption>
           <thead>
             <tr>
-              <th scope="col">Code</th>
-              <th scope="col">Description</th>
+              <th scope="col">Procedure</th>
               <th scope="col" className={styles.amount}>
                 Ins Pay
               </th>
@@ -175,7 +174,6 @@ function Form({ data, lists, onClose }: { data: Data; lists: Lists; onClose: () 
               <th scope="col" className={styles.amount}>
                 Ins Underpaid
               </th>
-              <th scope="col">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -183,24 +181,24 @@ function Form({ data, lists, onClose }: { data: Data; lists: Lists; onClose: () 
               const { code, description } = rowOf(one.of, data, lists);
               return (
                 <tr key={one.of.ClaimProcNum}>
-                  <td>{code}</td>
-                  <td>{description}</td>
+                  <td className={styles.named}>
+                    <b>{code}</b> {description}
+                    <span className={styles.state}>{statusText(one.of)}</span>
+                  </td>
                   <td className={styles.amount}>{showMoney(one.insPay)}</td>
                   {field(one, "over", "Ins Overpaid")}
                   {field(one, "under", "Ins Underpaid")}
-                  <td>{statusText(one.of)}</td>
                 </tr>
               );
             })}
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" colSpan={3}>
+              <th scope="row" colSpan={2}>
                 Totals
               </th>
               <td className={styles.amount}>{sum("over")}</td>
               <td className={styles.amount}>{sum("under")}</td>
-              <td />
             </tr>
           </tfoot>
         </table>

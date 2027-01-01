@@ -185,6 +185,18 @@
   min-width: 7.5rem;
 }
 
+/* A procedure with its status below it, where a panel leaves little room. */
+.typed .named {
+  min-width: 7rem;
+  white-space: normal;
+}
+
+.state {
+  display: block;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
 /* On a tablet held upright: the words of a row, below its amounts. They have their labels then. */
 .below {
   display: grid;
