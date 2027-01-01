@@ -1019,6 +1019,8 @@ dependencies = [
  "flate2",
  "image",
  "png",
+ "serde",
+ "serde_json",
  "zune-jpeg",
 ]
 
