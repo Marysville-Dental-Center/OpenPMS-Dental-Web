@@ -148,6 +148,14 @@
   opacity: 0.4;
 }
 
+.shared {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: flex;
+  pointer-events: none;
+}
+
 .order {
   position: absolute;
   top: 0.25rem;

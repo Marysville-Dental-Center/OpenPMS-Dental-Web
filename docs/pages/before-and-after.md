@@ -54,10 +54,13 @@ field for words to the patient (500 letters). Then **Share with ...**. Arrows, t
 - **The image was changed since:** the patient still sees the earlier picture, until somebody presses **Update**.
 - **Shared with patient** above the list: everything that the patient sees now, and what was shared earlier, with the reason where it ended by itself: an image was deleted, moved to another patient, or has no slot in its mount any more, as after a retake. It is there once something was shared.
 
-**Two images of one's own choice:** choose both, **Before and after**. The same page opens, lined up in the same way.
+**A single image of a mount:** the menu of its slot has **Share with patient...** too, and the slot then has the mark. An image beside the mount, in no slot, is never for the patient, so there it isn't offered.
 
-**From elsewhere:** in the Chart the menu of a completed procedure has "Before and after, ready", "to look at" or "shared", or says which picture is missing. In the schedule the card of an appointment says "Before and after:
-3 ready"; only the ready ones count. There is no list to work off, no number in the header and no reminder.
+**Two images of one's own choice:** choose both in the list, **Before and after**. Two of a mount: the menu of one slot, **Before and after with**, and there the other slot. The same page opens, lined up in the same way, and **Back** leads
+to the mount again.
+
+**From elsewhere:** in the Chart the row of a completed procedure says "Before and after, ready", and one press leads there. Its menu says the same, or "to look at" or "shared", or which picture is missing. In the schedule the card of an
+appointment says "Before and after: 3 ready", and its panel "3 ready", which leads to the images; only the ready ones count. There is no list to work off, no number in the header and no reminder.
 
 ## What it checks, asks and saves
 
@@ -81,9 +84,7 @@ Everything is saved by one operation, all of it or nothing; the API decides.
 
 ## Not done, not tried
 
-- A single image out of a mount is shared only as the whole mount, and **Before and after** takes two images that stand in the list by themselves.
-- In the schedule the line is on the card at the mouse, and not in the panel of the appointment.
-- In the Chart it stands in the menu of the row, and not as a mark in the row.
+- **Before and after** takes two images of the list or two of one mount, and not one of each.
 - Tried against made-up answers only, in one browser. Not with a server, and not with a finger on a real tablet.
 - The list of permissions in this page doesn't have `ImageShare` yet, as it is made from the specification.
 

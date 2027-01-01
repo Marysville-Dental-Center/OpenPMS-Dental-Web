@@ -17,6 +17,7 @@ import { useKeys } from "../../ui/keys";
 import { MenuButton } from "../../ui/Menu";
 import type { ToothId } from "../../ui/tooth-chart";
 import { useAutomations } from "./automations/useAutomations";
+import { useReadyMark } from "./beforeAfter";
 import styles from "./Chart.module.css";
 import { columnsOf, fitted } from "./columns";
 import { useDictationEntries } from "./dictated";
@@ -198,6 +199,7 @@ export function Everything({
     onCompleted: (steps) => void automations.run(steps),
     onGone: () => setMarked(noKeys),
   });
+  const ready = useReadyMark(chart.PatNum);
   const { all: drafts } = useDrafts();
   const { PatNum } = chart;
   const isAudit = boxes.audit;
@@ -448,6 +450,7 @@ export function Everything({
                 menu={acts.menu}
                 actions={acts.bar}
                 details={details}
+                ready={ready}
                 name={listName(showing, teeth, wanted)}
                 isSearched={wanted.trim() !== ""}
                 hasNothing={all.length === 0}

@@ -29,7 +29,7 @@ export const shareOf = (shares: readonly Share[], row: Pick<ImageRow, "DocNum" |
   );
 
 /** "Shared", or "Seen" once somebody has opened it. */
-export function SharedMark({ row }: { row: ImageRow }) {
+export function SharedMark({ row }: { row: Pick<ImageRow, "DocNum" | "MountNum"> }) {
   const share = shareOf(useSharing()?.shares?.Shares ?? [], row);
   if (!share) return null;
   return (

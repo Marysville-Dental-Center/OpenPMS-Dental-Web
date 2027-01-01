@@ -411,6 +411,47 @@ test("two images of one's own choice become a before and after; a file can't be 
   expect(saves[0]?.Items[0]).toMatchObject({ Do: "Share", Comparison: { Title: "Your upper front tooth" } });
 });
 
+const slot = (name: RegExp) => screen.findByRole("option", { name });
+const inMenu = async (name: string | RegExp) => fireEvent.click(await screen.findByRole("menuitem", { name }));
+
+test("one image out of a mount is shared by itself, and its slot says so", async () => {
+  await open("/patients/912/images?mount=912");
+  fireEvent.contextMenu(await slot(/^Slot 1,/));
+  await inMenu("Share with patient...");
+  const share = () => screen.getByRole("button", { name: "Share with Anna Sample" });
+  await waitFor(() => expect(share().getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(share());
+  await waitFor(() => expect(saves).toHaveLength(1));
+  expect(saves[0]?.Items).toHaveLength(1);
+  expect(saves[0]?.Items[0]).toMatchObject({ Do: "Share", DocNum: 912701 });
+  await waitFor(async () => expect((await slot(/^Slot 1,/)).textContent).toContain("Shared"));
+  expect((await slot(/^Slot 2,/)).textContent).not.toContain("Shared");
+  press("Shared with patient");
+  await screen.findByText("Image in a mount, #912701");
+});
+
+test("two slots of a mount become a before and after, and one comes back to the mount", async () => {
+  await open("/patients/912/images?mount=912");
+  fireEvent.contextMenu(await slot(/^Slot 1,/));
+  await inMenu(/^Before and after with/);
+  await expectNoAxeFaults();
+  await inMenu(/^Slot 2,/);
+  await stage();
+  expect(window.location.search).toMatch(/compare=912701(,|%2C)912702/);
+  expect(asked.findLast(({ query }) => query.has("CompareDocNums"))?.query.get("CompareDocNums")).toBe("912701,912702");
+  press("Back");
+  await slot(/^Slot 1,/);
+  expect(window.location.search).toBe("?mount=912");
+});
+
+test("a mount offers nothing of it without the feature", async () => {
+  features = [];
+  await open("/patients/912/images?mount=912");
+  fireEvent.contextMenu(await slot(/^Slot 1,/));
+  await screen.findByRole("menuitem", { name: /^Move to slot/ });
+  expect(screen.queryByRole("menuitem", { name: /^(Share with patient|Before and after)/ })).toBeNull();
+});
+
 test("another patient's answer never shows", async () => {
   const real = answers;
   answers = async (one) => {

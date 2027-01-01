@@ -601,7 +601,7 @@ function waitingNow(patients) {
 
 const next = (day) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
-export function period({ DateFrom, DateTo, PinnedAptNums = "", ApptViewNum }, patients) {
+export function period({ DateFrom, DateTo, PinnedAptNums = "", ApptViewNum, Parts = "" }, patients) {
   const wanted = [];
   for (let day = DateFrom; day <= DateTo; day = next(day)) wanted.push(day);
   const pinned = PinnedAptNums.split(",").flatMap((number) => byNumber.get(Number(number))?.one ?? []);
@@ -632,6 +632,10 @@ export function period({ DateFrom, DateTo, PinnedAptNums = "", ApptViewNum }, pa
       },
     ],
     ProductionGoal: 22000,
+    // With a later server: every second patient has some that are ready.
+    ...(Parts.includes("ReadyComparisons") && {
+      ReadyComparisons: PatNums.filter((_, at) => at % 2 === 0).map((PatNum) => ({ PatNum, Count: 2 })),
+    }),
     Covers: { PatNums },
   };
 }

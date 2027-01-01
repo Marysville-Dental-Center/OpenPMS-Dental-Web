@@ -25,6 +25,7 @@ import { type Place, partsOf, placeBeyond, placeInSlot, type Size } from "./layo
 import styles from "./MountLayout.module.css";
 import { menuPlace } from "./menuPlace";
 import { usePicture } from "./picture";
+import { SharedMark } from "./sharing/marks";
 import { type Drag, type Dragging, dropAt, type Target, useDragging } from "./useDragging";
 
 /**
@@ -538,6 +539,11 @@ function Places({
               {document && !isBeside && (
                 <span className={styles.order} aria-hidden="true">
                   {slot.ItemOrder}
+                </span>
+              )}
+              {docNum !== null && !isBeside && (
+                <span className={styles.shared}>
+                  <SharedMark row={{ DocNum: docNum }} />
                 </span>
               )}
               {/* ControlImageDisplay.cs, DrawAdjustedTags. On the screen only, not on paper or in a file */}

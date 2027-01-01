@@ -6,6 +6,8 @@ import type { Column } from "../../ui/grid/arrange";
 import { Grid, type GridHandle } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
 import type { MenuEntries } from "../../ui/Menu";
+import type { ReadyMark } from "./beforeAfter";
+import styles from "./Chart.module.css";
 import { withProcedures } from "./marking";
 import { black, type Line } from "./rows";
 import { emptyText } from "./showing";
@@ -22,6 +24,38 @@ const lookOf = ({ row, ink = black }: Line) => {
 const withRoom = ([first, ...rest]: readonly Column<Line>[]): readonly Column<Line>[] =>
   first ? [{ ...first, width: first.width + 34 }, ...rest] : [];
 
+/** In the description, and beside its words, which are copied and found as before. */
+const withMark = (columns: readonly Column<Line>[], ready: ReadyMark): readonly Column<Line>[] =>
+  columns.map((column) =>
+    column.id === "Description"
+      ? {
+          ...column,
+          show: (line) => {
+            const mark = ready(line);
+            if (!mark) return column.text(line);
+            return (
+              <>
+                {column.text(line)}{" "}
+                <button
+                  type="button"
+                  className={styles.readyMark}
+                  // The press is for this button, and marks no row.
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onDoubleClick={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    mark.onSelect();
+                  }}
+                >
+                  {mark.text}
+                </button>
+              </>
+            );
+          },
+        }
+      : column,
+  );
+
 export function Notes({
   lines,
   columns,
@@ -35,6 +69,7 @@ export function Notes({
   menu,
   actions,
   details,
+  ready,
   name,
   isSearched,
   hasNothing,
@@ -54,6 +89,8 @@ export function Notes({
   actions: (lines: readonly Line[]) => ReactNode;
   /** What opens below a row: the field of a group note. */
   details: (line: Line) => (() => ReactNode) | undefined;
+  /** What stands behind the words of a row that has a before and after. */
+  ready?: ReadyMark | undefined;
   /** Another one is another list, which begins at its end again. */
   name: string;
   isSearched: boolean;
@@ -65,7 +102,7 @@ export function Notes({
     ({ row, note }: Line) => (typed.has(row.ObjectNum) ? undefined : note || undefined),
     [typed],
   );
-  const wider = useMemo(() => withRoom(columns), [columns]);
+  const wider = useMemo(() => withRoom(ready ? withMark(columns, ready) : columns), [columns, ready]);
   const list = useRef<GridHandle>(null);
   const shownName = useRef(name);
   useEffect(() => {

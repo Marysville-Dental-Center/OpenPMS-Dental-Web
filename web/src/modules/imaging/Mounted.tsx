@@ -16,7 +16,7 @@ import { onPicture } from "../../ui/image-viewer/onPicture";
 import { AidButtons } from "../../ui/image-viewer/PointerAids";
 import { useKeys } from "../../ui/keys";
 import { Menu, MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
-import type { ImageRow, MountedDocument } from "./answers";
+import { fileKindOf, type ImageRow, type MountedDocument } from "./answers";
 import { CLEAR, FIRST_COLOR } from "./changes/drawings";
 import { adjust, flip, type Lie, lieOf, rotate } from "./changes/lie";
 import * as mounts from "./changes/mounts";
@@ -41,6 +41,7 @@ import { PutInSlot } from "./PutInSlot";
 import { loadSmaller } from "./pictures";
 import { Query } from "./Query";
 import { SizeRotation } from "./SizeRotation";
+import { type InMount, useSharingEntries } from "./sharing/useSharingEntries";
 import { teethWords } from "./teeth";
 import { useAids } from "./useAids";
 import type { Target } from "./useDragging";
@@ -324,6 +325,13 @@ function OpenMount({
   useKeys(isAdjusting ? [{ keys: "Esc", does: "End Adjust", run: endAdjust }] : []);
 
   const out = useOut(patNum);
+  const sharing = useSharingEntries(patNum, []);
+  /** Those in the slots that are this patient's pictures: what lies beside a mount is never for the patient. */
+  const inSlots: readonly (InMount & { slot: number })[] = places.flatMap(({ slot, document }) =>
+    document?.PatNum === patNum && fileKindOf(document) === "picture"
+      ? [{ document, place: `Slot ${slot.ItemOrder}`, slot: slot.MountItemNum ?? 0 }]
+      : [],
+  );
   const entriesOf = ({ slot, document }: Place): MenuEntries => {
     const isIn = (slot.ItemOrder ?? 0) > 0;
     const one = { text: "Fit 1", isChecked: isOne, onSelect: fitOne };
@@ -389,11 +397,18 @@ function OpenMount({
         deleting,
       ];
     }
+    const own = inSlots.find((each) => each.slot === slot.MountItemNum);
     return [
       open,
       enhance,
       ...info,
       ...leaving,
+      ...(own
+        ? sharing.ofSlot(
+            own,
+            inSlots.filter((each) => each !== own),
+          )
+        : []),
       "line",
       toSlot,
       putting,

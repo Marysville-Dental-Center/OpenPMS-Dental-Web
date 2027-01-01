@@ -1633,6 +1633,19 @@ export function chartAnswers(patients, refuse, file, change, today) {
         if (patient.PatStatus === "Archived" && !session.user.has.includes("ArchivedPatientSelect"))
           throw refuse(403, "patient_archived", "The patient is archived.", { Permissions: ["ArchivedPatientSelect"] });
         const { patient: more, ProgressNotes, Insurance, ...chart } = chartOf(PatNum);
+        // Each crown that is completed has a before and after that is ready.
+        if (query.get("Parts") === "BeforeAndAfter")
+          return {
+            PatNum,
+            BeforeAndAfter: ProgressNotes.filter((row) => row.Procedure?.ProcStatus === "C")
+              .slice(0, 2)
+              .map(({ ObjectNum }, at) => ({
+                ProcNum: ObjectNum,
+                ComparisonNums: at === 0 ? [41, 42] : [],
+                ...(at === 0 && { State: "Ready", IsShared: false }),
+                Missing: at === 0 ? null : "Before",
+              })),
+          };
         const before = query.get("NotesBefore");
         const isAudit = query.get("Audit") === "true";
         // So that one sees what stands there meanwhile.

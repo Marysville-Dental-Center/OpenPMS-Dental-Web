@@ -31,6 +31,7 @@ import { TasksPanel } from "../act/TasksPanel";
 import { useActs } from "../act/useActs";
 import { useCalls } from "../act/useCalls";
 import { hasTime, minutesOf, type Period } from "../book/answers";
+import { useReadyCount } from "../book/ready";
 import { useMove, useShows } from "../book/selected";
 import { ConfirmText } from "../confirm/ConfirmText";
 import { NewAppointment } from "../edit/NewAppointment";
@@ -80,6 +81,7 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
   const window = answer.data?.data;
   const appointment = window?.Appointment;
   const alerts = useAlerts(appointment?.PatNum);
+  const ready = useReadyCount(appointment?.PatNum ?? null, AptNum);
   if (!window || !appointment || !lists) {
     return (
       <Panel title="Appointment" isNarrow onClose={onClose}>
@@ -152,6 +154,14 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
     ["Balance", Balances && dollars(Balances.EstBalance)],
     ["Family", Balances && Balances.FamilyBalance !== Balances.EstBalance && dollars(Balances.FamilyBalance)],
     ["Insurance", [window.PatInsPlan1, window.PatInsPlan2].flatMap((one) => one?.CarrierName ?? []).join(", ")],
+    [
+      "Before and after",
+      ready > 0 && (
+        <Link key="ready" to={`/patients/${patient.PatNum}/images`}>
+          {`${ready} ready`}
+        </Link>
+      ),
+    ],
     ["Note", appointment.Note],
   ];
   return (

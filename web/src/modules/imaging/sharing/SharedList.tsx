@@ -24,7 +24,9 @@ function nameOfShare(share: Share, { Comparisons }: Shares, rows: readonly Image
     share.MountNum === undefined ? one.DocNum === share.DocNum : one.MountNum === share.MountNum,
   );
   if (row) return nameOfRow(row);
-  return share.MountNum === undefined ? `Image #${share.DocNum}` : `Mount #${share.MountNum}`;
+  if (share.MountNum !== undefined) return `Mount #${share.MountNum}`;
+  // What the patient sees is there, so it is in a slot.
+  return share.DateTimeEnded === null ? `Image in a mount, #${share.DocNum}` : `Image #${share.DocNum}`;
 }
 /** Why it ended without anybody pressing Stop sharing. */
 const ended = {
