@@ -176,6 +176,7 @@ test("images that a colleague has attached meanwhile stay, as the list is saved 
   const { of } = open("/patients/912/labs", {
     instead: ({ name }) => {
       if (name === "GET /documents") return { Items: [5021, 5022, 5023].map(image) };
+      if (name === "POST /ehrlabs/1/Images") return { EhrLabNum: 1, IsWaiting: false, DocNums: [] };
       return name === "GET /ehrlabimages" ? { Items: rows } : undefined;
     },
   });
@@ -186,7 +187,47 @@ test("images that a colleague has attached meanwhile stay, as the list is saved 
   rows = [...rows, { EhrLabImageNum: 2, EhrLabNum: 1, DocNum: 5023 }];
   await press("Save", images);
   await waitFor(() => expect(of("POST /ehrlabs/1/Images")).toHaveLength(1));
-  expect(of("POST /ehrlabs/1/Images")[0]?.body).toEqual({ IsWaiting: false, DocNums: [5021, 5023, 5022] });
+  expect(of("POST /ehrlabs/1/Images")[0]?.body).toEqual({
+    ...{ IsWaiting: false, DocNums: [5021, 5023, 5022] },
+    ...{ IsWaitingOld: false, DocNumsOld: [5021, 5023] },
+  });
+});
+
+test("images attached between the read and the save: the server says so, and mine goes over theirs by itself", async () => {
+  let rows = [{ EhrLabImageNum: 1, EhrLabNum: 1, DocNum: 5021 }];
+  let isFirst = true;
+  const image = (DocNum: number) => ({ DocNum, DocCategory: 135, Description: `Photo ${DocNum}`, DateCreated: null });
+  const answers = { isOlder: false };
+  const look = async () => {
+    const { of } = open("/patients/912/labs", {
+      instead: ({ name, body }) => {
+        if (name === "GET /documents") return { Items: [5021, 5022, 5023].map(image) };
+        if (name === "GET /ehrlabimages") return { Items: rows };
+        if (name !== "POST /ehrlabs/1/Images") return undefined;
+        if (answers.isOlder && "DocNumsOld" in body) {
+          const errors = ["DocNumsOld", "IsWaitingOld"].map((field) => ({ field, code: "not_allowed" }));
+          throw refuse(400, "validation_failed", "The request is not valid", errors);
+        }
+        if (!answers.isOlder && isFirst) {
+          isFirst = false;
+          rows = [...rows, { EhrLabImageNum: 2, EhrLabNum: 1, DocNum: 5023 }];
+          throw refuse(409, "changed_elsewhere", "Changed");
+        }
+        return { EhrLabNum: 1, IsWaiting: false, DocNums: [] };
+      },
+    });
+    await cell("Sample blood count");
+    await click(await screen.findByRole("button", { name: /^Images \d/ }));
+    const images = await panel("Lab Images");
+    await click(await images.findByLabelText(/Photo 5022/));
+    await press("Save", images);
+    await waitFor(() => expect(of("POST /ehrlabs/1/Images")).toHaveLength(2));
+    return of("POST /ehrlabs/1/Images")[1]?.body;
+  };
+  expect(await look()).toMatchObject({ DocNums: [5021, 5023, 5022], DocNumsOld: [5021, 5023] });
+  // 1.0.0 refuses these members: then it goes without them, as before.
+  answers.isOlder = true;
+  expect(await look()).toEqual({ IsWaiting: false, DocNums: [5021, 5023, 5022] });
 });
 
 test("a number that another order has is refused in the old window's words", async () => {
@@ -267,7 +308,7 @@ test("images: attached or waiting, but not both", async () => {
   await images.findByText(/only allowed if there are no images currently attached/);
   await click(images.getByLabelText("11/12/2026 · Made-up photos · Made-up photo"));
   await press("Save", images);
-  await waitFor(() => expect(of("POST /ehrlabs/1/Images")[0]?.body).toEqual({ IsWaiting: true, DocNums: [] }));
+  await waitFor(() => expect(of("POST /ehrlabs/1/Images")[0]?.body).toMatchObject({ IsWaiting: true, DocNums: [] }));
   expect(await screen.findByRole("button", { name: "Waiting for Images" })).toBeTruthy();
 });
 

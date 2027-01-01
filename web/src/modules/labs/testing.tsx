@@ -18,11 +18,13 @@ class Refusal extends Error {
     readonly status: number,
     readonly code: string,
     title: string,
+    readonly errors: readonly { field: string; code: string }[],
   ) {
     super(title);
   }
 }
-export const refuse = (status: number, code: string, title = code) => new Refusal(status, code, title);
+export const refuse = (status: number, code: string, title = code, errors: Refusal["errors"] = []) =>
+  new Refusal(status, code, title, errors);
 
 let stream: Stream | undefined;
 class Stream extends EventTarget {
@@ -151,7 +153,10 @@ export function open(
       return say(made.body, made.body === undefined ? 204 : 200, made.etag);
     } catch (fault) {
       if (!(fault instanceof Refusal)) throw fault;
-      return say({ type: "", title: fault.message, status: fault.status, code: fault.code }, fault.status);
+      return say(
+        { type: "", title: fault.message, status: fault.status, code: fault.code, errors: fault.errors },
+        fault.status,
+      );
     }
   };
   vi.stubGlobal("fetch", serve);

@@ -248,7 +248,12 @@ export function makeLabs({ today, refuse, change }) {
     "GET /ehrlabimages": ({ query }) =>
       page(find(Number(query.get("EhrLabNum"))).images.map((DocNum, index) => ({ EhrLabImageNum: index + 1, DocNum }))),
     "POST /ehrlabs/{}/Images": ({ number, body }) => {
-      find(number).images = body.IsWaiting ? [-1] : body.DocNums;
+      const order = find(number);
+      const [there, was] = [order.images ?? [], body.IsWaitingOld ? [-1] : body.DocNumsOld].map(
+        (all) => all && [...all].sort(),
+      );
+      if (was && `${there}` !== `${was}`) throw refuse(409, "changed_elsewhere", "Changed by somebody else");
+      order.images = body.IsWaiting ? [-1] : body.DocNums;
       told("ehrlab.updated", number, 912);
       return { body: { EhrLabNum: number, IsWaiting: body.IsWaiting, DocNums: body.DocNums } };
     },
