@@ -43,9 +43,10 @@
   gap: var(--space-2);
 }
 
-/* The button stands in the line of the text and makes it no higher */
+/* The button stands in the line of the text and makes it no higher; where there is no room for it, below */
 .masked {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   white-space: nowrap;
