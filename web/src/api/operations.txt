@@ -358,6 +358,7 @@ getDefinition
 getDepositList
 getDepositWhole
 getDiseaseDef
+getDisplayFieldsOfCategory
 getDocumentFile
 getDocumentSignature
 getDocumentThumbnail
@@ -774,6 +775,7 @@ replaceDiseaseDefs
 replaceFieldDefLinks
 replaceNullTexts
 replaceOperatorys
+replaceOrthoChartTabs
 replacePatientRaces
 replaceTreatPlanNotes
 reprocessCareCreditBatches
@@ -838,6 +840,7 @@ saveMedicalHistory
 saveMountThumbnail
 saveMountDef
 saveOrthoChart
+saveOrthoChartColumns
 savePatFieldDef
 savePatientEdit
 savePerioExam
@@ -880,6 +883,7 @@ setClinicPrefs
 setDefLinks
 setDefaultCardProcedures
 setDefinitionOrder
+setDisplayFields
 setEbillCredentials
 setEhrLabImages
 setEmailMessageAttachments

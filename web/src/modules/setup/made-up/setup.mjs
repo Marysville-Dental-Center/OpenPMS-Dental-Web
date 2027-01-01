@@ -7,6 +7,7 @@ import { makeClinicLists } from "./clinic-lists.mjs";
 import { makeClinical } from "./clinical.mjs";
 import { makeClinics } from "./clinics.mjs";
 import { makeCodes } from "./codes.mjs";
+import { makeDisplay } from "./display.mjs";
 import { makeFees } from "./fees.mjs";
 import { makeImaging } from "./imaging.mjs";
 import { makeInsurance } from "./insurance.mjs";
@@ -322,11 +323,27 @@ export function makeSetup() {
     },
     "POST /api/v1/recalltypes/{}/ApplyInterval": () => ({ RecallsChanged: 12 }),
     "POST /api/v1/recalltypes/{}/DeleteRecalls": () => ({ RecallsDeleted: 3 }),
-    "GET /api/v1/patients/RecordUses": (_user, { Kind, Num }) => ({
+    "GET /api/v1/patients/RecordUses": (_user, { Kind, Num, FieldName }) => ({
+      ...(Kind === "OrthoChartField" &&
+        !FieldName && {
+          FieldNames: [
+            { FieldName: "Wire up", Count: 12 },
+            { FieldName: "Elastics", Count: 2 },
+          ],
+        }),
       Uses:
-        Kind !== "RecallType"
-          ? usesOf(Kind)
-          : [{ Use: "Recalls", Count: Number(Num) === 93 ? 3 : Number(Num) > 92 ? 0 : 214, Items: [], HasMore: false }],
+        Kind === "OrthoChartField"
+          ? [{ Use: "Entries", Count: FieldName === "Wire up" ? 12 : 0, Items: [], HasMore: false }]
+          : Kind !== "RecallType"
+            ? usesOf(Kind)
+            : [
+                {
+                  Use: "Recalls",
+                  Count: Number(Num) === 93 ? 3 : Number(Num) > 92 ? 0 : 214,
+                  Items: [],
+                  HasMore: false,
+                },
+              ],
     }),
     "GET /api/v1/deflinks": (_user, { FKey }) => ({
       Items: links.filter((one) => one.FKey === Number(FKey)),
@@ -391,6 +408,7 @@ export function makeSetup() {
     ...makeCodes({ lists, refuse, table }),
     ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),
+    ...makeDisplay({ lists, refuse, check, touch }),
     ...makeImaging({ lists, table, refuse, check, touch }),
     ...makeClinicLists({ lists, table, refuse, check, touch }),
     ...makeClinical({ lists, refuse, check, touch, table }),

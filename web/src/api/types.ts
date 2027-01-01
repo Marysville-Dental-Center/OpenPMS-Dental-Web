@@ -405,6 +405,8 @@ export interface Schemas {
   DisplayField: { DisplayFieldNum?: number; InternalName?: string; ItemOrder?: number; Description?: string; ColumnWidth?: number; Category?: Schemas["DisplayFieldCategory"]; ChartViewNum?: number | null; PickList?: string; DescriptionOverride?: string };
   DisplayFieldCategory: "None" | "PatientSelect" | "PatientInformation" | "AccountModule" | "RecallList" | "ChartPatientInformation" | "ProcedureGroupNote" | "TreatmentPlanModule" | "OrthoChart" | "AppointmentBubble" | "AccountPatientInformation" | "StatementMainGrid" | "FamilyRecallGrid" | "AppointmentEdit" | "PlannedAppointmentEdit" | "OutstandingInsReport" | "CEMTSearchPatients" | "ArManagerSentGrid" | "ArManagerUnsentGrid" | "ArManagerExcludedGrid" | "LimitedCustomStatement" | "SuperFamilyGridCols" | "AccountModuleServiceDateView" | "ERA";
   DisplayFieldSave: { DisplayFieldNum?: number | null; InternalName?: string; Description?: string; ColumnWidth?: number; PickList?: string; DescriptionOverride?: string };
+  DisplayFieldWholeList: { Items: Array<Schemas["DisplayField"]> };
+  DisplayFieldWholeListUpdate: { IsDefault?: boolean; Items?: Array<{ InternalName: string; Description?: string; ColumnWidth?: number; PickList?: string; DescriptionOverride?: string }> };
   Document: { DocNum?: number; Description?: string; DateCreated?: string | null; DocCategory?: number | null; PatNum?: number | null; FileName?: string; ImgType?: Schemas["ImageType"]; IsFlipped?: boolean; DegreesRotated?: number; ToothNumbers?: string; Note?: string; SigIsTopaz?: boolean; Signature?: string; CropX?: number; CropY?: number; CropW?: number; CropH?: number; WindowingMin?: number; WindowingMax?: number; MountItemNum?: number | null; DateTStamp?: string | null; ExternalGUID?: string; ProvNum?: number | null; IsCropOld?: boolean; OcrResponseData?: string; ImageCaptureType?: Schemas["EnumOcrCaptureType"]; PrintHeading?: boolean; ChartLetterStatus?: number; UserNum?: number | null };
   DocumentAdjust: { DocumentAdjustNum?: number; DocNum?: number | null; Gamma?: number; Sharpen?: number; Smooth?: Schemas["ImageSmooth"]; IsAutoContrast?: boolean; IsInverted?: boolean; TrimStartMs?: number; TrimEndMs?: number };
   DocumentAllocation: { PatNum: number; Folder: string; FileName: string; Path: string };
@@ -843,6 +845,9 @@ export interface Schemas {
   OrthoChartRowSave: { OrthoChartRowNum?: number | null; DateTimeService?: string | null; ProvNum?: number | null; IsSigners?: boolean; SignerUserNum?: number | null; Cells: Array<{ FieldName: string; FieldValue: string }>; Signature?: Schemas["OrthoChartRowSignature"] };
   OrthoChartRowSignature: { Strokes?: Array<Array<Array<number>>>; BoxWidth?: number; BoxHeight?: number; Sealed?: string; SigIsTopaz?: boolean; Clear?: boolean };
   OrthoChartRowWhole: (Schemas["OrthoChartRow"]) & ({ Cells: Array<Schemas["OrthoChart"]> });
+  OrthoChartTab: { OrthoChartTabNum?: number; TabName?: string; ItemOrder?: number; IsHidden?: boolean };
+  OrthoChartTabLink: { OrthoChartTabLinkNum?: number; ItemOrder?: number; OrthoChartTabNum?: number | null; DisplayFieldNum?: number | null; ColumnWidthOverride?: number };
+  OrthoChartTabList: { Items: Array<Schemas["OrthoChartTab"]> };
   OrthoChartWhole: { PatNum: number; Rows: Array<Schemas["OrthoChartRowWhole"]> };
   OrthoChartWindow: { PatNum: number; Patient: Schemas["AccountPerson"]; Lock: Schemas["OrthoChartLock"]; Rows: Array<Schemas["OrthoChartRowWhole"]>; PatFields: Array<Schemas["PatField"]>; Ortho?: { DateFirstProc: string | null; MonthsTotal: number; MonthsInTreatment: number | null } };
   OrthoClaimType: "InitialClaimOnly" | "InitialPlusVisit" | "InitialPlusPeriodic";
@@ -1904,6 +1909,7 @@ export interface Operations {
   getDepositList: { Query?: { ClinicNums?: Array<number>; Unattached?: boolean; ItemsBefore?: string }; Answer: Schemas["DepositListData"] };
   getDepositWhole: { Path: { DepositNum: number }; Answer: Schemas["DepositWhole"] };
   getDiseaseDef: { Path: { DiseaseDefNum: number }; Answer: Schemas["DiseaseDef"] };
+  getDisplayFieldsOfCategory: { Path: { Category: Schemas["DisplayFieldCategory"] }; Answer: Schemas["DisplayFieldWholeList"] };
   getDocumentFile: { Path: { DocNum: number }; Query?: { Attachment?: boolean; SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getDocumentSignature: { Path: { DocNum: number }; Answer: Schemas["DocumentSignatureState"] };
   getDocumentThumbnail: { Path: { DocNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
@@ -2320,6 +2326,7 @@ export interface Operations {
   replaceFieldDefLinks: { Body: Schemas["FieldDefLinkWholeListUpdate"]; Answer: Schemas["FieldDefLinkWholeList"] };
   replaceNullTexts: { Body: { Mode: "Check" | "Fix" }; Answer: Schemas["NullTextsResult"] };
   replaceOperatorys: { Body: Schemas["OperatoryWholeListUpdate"]; Answer: Schemas["OperatoryWholeList"] };
+  replaceOrthoChartTabs: { Body: { Known: Array<number>; Items: Array<{ OrthoChartTabNum?: number | null; TabName: string; IsHidden?: boolean }> }; Answer: Schemas["OrthoChartTabList"] };
   replacePatientRaces: { Body: { PatNum: number; CdcrecCodes: Array<string> }; Answer: Schemas["PatientRaceList"] };
   replaceTreatPlanNotes: { Body: { NoteOld: string; NoteNew?: string; CountOnly?: boolean }; Answer: { Count: number } };
   reprocessCareCreditBatches: { Body: Schemas["SystemCareCreditResponseNums"]; Answer: Schemas["SystemCareCreditResponseChanges"] };
@@ -2384,6 +2391,7 @@ export interface Operations {
   saveMountThumbnail: { Path: { MountNum: number }; Body: { Picture: string }; Answer: undefined };
   saveMountDef: { Body: Schemas["MountDefSave"]; Answer: Schemas["MountDefWhole"] };
   saveOrthoChart: { Body: { PatNum: number; Rows: Array<Schemas["OrthoChartRowSave"]>; DeletedRows?: Array<number>; TakenOver?: boolean; ReleaseLock?: boolean }; Answer: Schemas["OrthoChartWhole"] };
+  saveOrthoChartColumns: { Body: { Fields: Array<{ DisplayFieldNum?: number | null; InternalName?: "" | "Signature" | "Provider"; Description: string; DescriptionOverride?: string; ColumnWidth?: number; ItemOrder?: number; PickList?: string }>; DeletedFields?: Array<number>; Tabs: Array<{ OrthoChartTabNum: number; Columns: Array<{ Description: string; ColumnWidthOverride?: number }> }> }; Answer: { Fields: Array<Schemas["DisplayField"]>; Links: Array<Schemas["OrthoChartTabLink"]> } };
   savePatFieldDef: { Body: Schemas["PatFieldDefSave"]; Answer: Schemas["PatFieldDefWhole"] };
   savePatientEdit: { Path: { PatNum: number }; Body: Schemas["PatientEditSave"]; Answer: Schemas["PatientEdit"] };
   savePerioExam: { Path: { PerioExamNum: number }; Body: { Measures: Array<Schemas["PerioReading"]>; Note?: string }; Answer: Schemas["PerioExamWhole"] };
@@ -2426,6 +2434,7 @@ export interface Operations {
   setDefLinks: { Body: { LinkType: Schemas["DefLinkType"]; FKey: number; DefNums: Array<number> }; Answer: { Items: Array<Schemas["DefLink"]> } };
   setDefaultCardProcedures: { Body: { ProcCodes: Array<string> }; Answer: { Changed: number } };
   setDefinitionOrder: { Body: { Category: Schemas["DefCat"]; DefNums: Array<number>; LogEach?: boolean }; Answer: undefined };
+  setDisplayFields: { Path: { Category: Schemas["DisplayFieldCategory"] }; Body: Schemas["DisplayFieldWholeListUpdate"]; Answer: Schemas["DisplayFieldWholeList"] };
   setEbillCredentials: { Path: { EbillNum: number }; Body: { UserName: string | null; Password: string | null }; Answer: Schemas["Ebill"] };
   setEhrLabImages: { Path: { EhrLabNum: number }; Body: { IsWaiting?: boolean; DocNums: Array<number> }; Answer: { EhrLabNum: number; IsWaiting: boolean; DocNums: Array<number> } };
   setEmailMessageAttachments: { Path: { EmailMessageNum: number }; Body: { Attachments: Array<Schemas["EmailAttachSource"]> }; Answer: Schemas["EmailMessage"] };
@@ -2950,6 +2959,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getDepositList: ["GET", "/deposits/List"],
   getDepositWhole: ["GET", "/deposits/{DepositNum}/Whole"],
   getDiseaseDef: ["GET", "/diseasedefs/{DiseaseDefNum}"],
+  getDisplayFieldsOfCategory: ["GET", "/displayfields/Categories/{Category}"],
   getDocumentFile: ["GET", "/documents/{DocNum}/File"],
   getDocumentSignature: ["GET", "/documents/{DocNum}/Signature"],
   getDocumentThumbnail: ["GET", "/documents/{DocNum}/Thumbnail"],
@@ -3366,6 +3376,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   replaceFieldDefLinks: ["PUT", "/fielddeflinks"],
   replaceNullTexts: ["POST", "/databasemaintenances/NullTexts"],
   replaceOperatorys: ["PUT", "/operatories"],
+  replaceOrthoChartTabs: ["POST", "/orthocharttabs/Replace"],
   replacePatientRaces: ["POST", "/patientraces/Replace"],
   replaceTreatPlanNotes: ["POST", "/treatplans/ReplaceNotes"],
   reprocessCareCreditBatches: ["POST", "/carecredit/responses/Reprocess"],
@@ -3430,6 +3441,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveMountThumbnail: ["PUT", "/mounts/{MountNum}/Thumbnail"],
   saveMountDef: ["POST", "/mountdefs/Save"],
   saveOrthoChart: ["POST", "/orthocharts/Save"],
+  saveOrthoChartColumns: ["POST", "/orthocharttabs/SaveColumns"],
   savePatFieldDef: ["POST", "/patfielddefs/Save"],
   savePatientEdit: ["POST", "/patients/{PatNum}/Save"],
   savePerioExam: ["PUT", "/perioexams/{PerioExamNum}/Measures"],
@@ -3472,6 +3484,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setDefLinks: ["POST", "/deflinks/Set"],
   setDefaultCardProcedures: ["POST", "/creditcards/DefaultProcedures"],
   setDefinitionOrder: ["POST", "/definitions/SetOrder"],
+  setDisplayFields: ["PUT", "/displayfields/Categories/{Category}"],
   setEbillCredentials: ["POST", "/ebills/{EbillNum}/Credentials"],
   setEhrLabImages: ["POST", "/ehrlabs/{EhrLabNum}/Images"],
   setEmailMessageAttachments: ["POST", "/emailmessages/{EmailMessageNum}/Attachments"],

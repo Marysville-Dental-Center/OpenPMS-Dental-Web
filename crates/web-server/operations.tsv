@@ -358,6 +358,7 @@ GET	/definitions/{DefNum}	getDefinition	read
 GET	/deposits/List	getDepositList	read
 GET	/deposits/{DepositNum}/Whole	getDepositWhole	read
 GET	/diseasedefs/{DiseaseDefNum}	getDiseaseDef	read
+GET	/displayfields/Categories/{Category}	getDisplayFieldsOfCategory	read
 GET	/documents/{DocNum}/File	getDocumentFile	read
 GET	/documents/{DocNum}/Signature	getDocumentSignature	read
 GET	/documents/{DocNum}/Thumbnail	getDocumentThumbnail	read
@@ -774,6 +775,7 @@ PUT	/diseasedefs	replaceDiseaseDefs	save
 PUT	/fielddeflinks	replaceFieldDefLinks	save
 POST	/databasemaintenances/NullTexts	replaceNullTexts	save
 PUT	/operatories	replaceOperatorys	save
+POST	/orthocharttabs/Replace	replaceOrthoChartTabs	save
 POST	/patientraces/Replace	replacePatientRaces	save
 POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save
 POST	/carecredit/responses/Reprocess	reprocessCareCreditBatches	save
@@ -838,6 +840,7 @@ POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 PUT	/mounts/{MountNum}/Thumbnail	saveMountThumbnail	save
 POST	/mountdefs/Save	saveMountDef	save
 POST	/orthocharts/Save	saveOrthoChart	save
+POST	/orthocharttabs/SaveColumns	saveOrthoChartColumns	save
 POST	/patfielddefs/Save	savePatFieldDef	save
 POST	/patients/{PatNum}/Save	savePatientEdit	save
 PUT	/perioexams/{PerioExamNum}/Measures	savePerioExam	save
@@ -880,6 +883,7 @@ POST	/clinicprefs/Set	setClinicPrefs	save
 POST	/deflinks/Set	setDefLinks	save
 POST	/creditcards/DefaultProcedures	setDefaultCardProcedures	save
 POST	/definitions/SetOrder	setDefinitionOrder	save
+PUT	/displayfields/Categories/{Category}	setDisplayFields	save
 POST	/ebills/{EbillNum}/Credentials	setEbillCredentials	save
 POST	/ehrlabs/{EhrLabNum}/Images	setEhrLabImages	save
 POST	/emailmessages/{EmailMessageNum}/Attachments	setEmailMessageAttachments	save
