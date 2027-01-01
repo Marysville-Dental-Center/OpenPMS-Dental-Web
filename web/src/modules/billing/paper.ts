@@ -3,7 +3,7 @@
 // deposit slips) goes by `useOpenPaper`.
 import type { MenuEntry } from "../../ui/Menu";
 
-export type Paper = "blank claim" | "labels" | "era" | "message" | "billing list" | "deposit slip" | "accounts";
+export type Paper = "blank claim" | "labels" | "era" | "message" | "deposit slip";
 
 const notYet = "In the Windows app.";
 /** Why it can't be printed here yet. */

@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { otherText, useBegun } from "../../../app/begun";
 import { useApi } from "../../../app/data";
+import { listOf, PrintList } from "../../../app/PrintList";
 import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -41,9 +42,19 @@ export function NeededCard() {
     <Card
       title="Supplies Needed"
       actions={
-        <Button icon="print" iconOnly why="Printing isn't there yet. Use the Windows app for it.">
-          Print
-        </Button>
+        <PrintList
+          iconOnly
+          grid={listOf(
+            ["Date Added", "Description"],
+            (rows ?? []).map((one) => ({
+              key: one.SupplyNeededNum ?? 0,
+              cells: [shortDate(one.DateAdded), one.Description ?? ""],
+            })),
+          )}
+          log={{ Kind: "SuppliesNeeded" }}
+          title="Supplies Needed"
+          isRead={rows !== undefined}
+        />
       }
     >
       <p className={styles.quiet}>Anybody who notices that something runs low writes it here.</p>

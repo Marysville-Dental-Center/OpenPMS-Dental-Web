@@ -1,27 +1,32 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Manage Time Cards: the hours of everybody in a pay period, and what makes them ready for the payroll (docs/pages/time-cards.md).
+
 import { useRouter } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
+import { ask as read } from "../../../api/client";
 import { useAddress } from "../../../app/address";
 import { serverNow, useInPractice } from "../../../app/clock";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { defsOf, isPrefOn, type Lists, prefOf, useLists } from "../../../app/lists";
+import { useTell } from "../../../app/notice";
+import { type ToList, usePrintList } from "../../../app/PrintList";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
-import { useToday } from "../../../ui/dates";
+import { shortDate, useToday } from "../../../ui/dates";
 import type { Column } from "../../../ui/grid/arrange";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import { Mark, Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import { PickField } from "../../../ui/PickField";
 import { Empty, Failed, Loading, Locked } from "../../../ui/States";
 import styles from "../card/Card.module.css";
+import { cardPaper } from "../card/cardPaper";
 import { type HoursLook, hoursText } from "../card/hours";
 import { PeriodBar } from "../card/PeriodBar";
 import { inOrder, type Period, periodFor } from "../card/periods";
@@ -123,6 +128,10 @@ function InPeriod({
   const withSeconds = isPrefOn(Prefs, "TimeCardShowSeconds");
   const look: HoursLook = { isDecimal, withSeconds };
   const [selected, setSelected] = useState(nobody);
+  const grid = useRef<GridHandle>(null);
+  const { print, paper } = usePrintList();
+  const [isReading, setReading] = useState(false);
+  const tell = useTell();
   const calculating = useCalculating({ from, to, read: answer.refetch });
   const { missing } = useRights();
   /** How many files of a name were made since the page was opened: each gets a name of its own. */
@@ -257,7 +266,35 @@ function InPeriod({
     );
   const isNothing = rows.length === 0 || answer.isPlaceholderData;
   const noFile = isNothing ? { why: "There are no hours to export yet." } : {};
-  const printLater = { why: "Printing isn't there yet. Use the Windows app for it." };
+  const noCards = isNothing ? { why: "No time cards to print." } : {};
+  /** Each on a sheet of its own. One that can't be read stops all: a pile with one missing looks whole. */
+  const printCards = async (whom: readonly Managed[]) => {
+    setReading(true);
+    try {
+      const cards: ToList[] = [];
+      for (const { EmployeeNum, FName, LName } of whom) {
+        const { data } = await read("getClockEventTimecard", {
+          Query: { EmployeeNum, DateStart: from, DateEnd: to },
+        });
+        cards.push(
+          cardPaper(data, {
+            name: [FName, LName].filter(Boolean).join(" "),
+            from,
+            to,
+            firstDay: Number(prefOf(Prefs, "TimeCardOvertimeFirstDayOfWeek")) || 0,
+            look,
+            lists,
+            log: { Kind: "TimeCards" },
+          }),
+        );
+      }
+      await print(cards);
+    } catch (error) {
+      tell({ kind: "danger", text: `Nothing is printed. ${troubleOf(error).title}` });
+    } finally {
+      setReading(false);
+    }
+  };
   const trouble = answer.error ? troubleOf(answer.error) : null;
   const marked = rows.filter((one) => selected.has(one.EmployeeNum));
   const clearing = (whom: readonly Managed[]) => [
@@ -267,11 +304,12 @@ function InPeriod({
 
   return (
     <div className={styles.page}>
+      {paper}
       <PageHead
         title="Manage Time Cards"
         actions={
           <>
-            <Button icon="print" {...printLater}>
+            <Button icon="print" {...noCards} busy={isReading} onPress={() => void printCards(rows)}>
               Print All
             </Button>
             <MenuButton
@@ -288,8 +326,28 @@ function InPeriod({
               iconOnly
               iconAfter={undefined}
               entries={[
-                { text: "Print Selected", ...printLater, onSelect: () => {} },
-                { text: "Print Grid", ...printLater, onSelect: () => {} },
+                {
+                  text: "Print Selected",
+                  ...(marked.length === 0 ? { why: "Select the employees first." } : noCards),
+                  onSelect: () => void printCards(marked),
+                },
+                {
+                  text: "Print Grid",
+                  ...noCards,
+                  onSelect: () =>
+                    void print({
+                      grid,
+                      log: { Kind: "TimeCardGrid" },
+                      title: `Pay Period: ${shortDate(from)} - ${shortDate(to)}`,
+                      about: [
+                        `Paycheck Date: ${shortDate(period.DatePaycheck)}`,
+                        ...(places.length > 0
+                          ? [`Clinic: ${places.find(({ value }) => value === clinic)?.text ?? "All"}`]
+                          : []),
+                      ],
+                      isAcross: true,
+                    }),
+                },
                 "line",
                 {
                   text: "Setup",
@@ -350,6 +408,7 @@ function InPeriod({
       {answer.data ? (
         <div className={styles.grid} aria-busy={answer.isPlaceholderData || calculating.isBusy}>
           <Grid
+            handle={grid}
             label="Time Cards"
             rows={rows}
             columns={columns}

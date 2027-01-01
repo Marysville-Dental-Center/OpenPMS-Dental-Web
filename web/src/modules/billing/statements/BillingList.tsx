@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The statements that were made and wait, or were sent. One button sends them all, or those that are marked.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { usePrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -17,7 +18,7 @@ import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
 import { shortDate, useToday } from "../../../ui/dates";
 import type { Column } from "../../../ui/grid/arrange";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { showMoney, toCents } from "../../../ui/money";
@@ -25,7 +26,6 @@ import { Segments } from "../../../ui/Segments";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
-import { paperEntry } from "../paper";
 import { Foot, Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
 import { Defaults } from "./Defaults";
 import * as list from "./list";
@@ -135,9 +135,12 @@ export function BillingList({ words }: { words: Words }) {
     tell({ kind: "done", text: `Unsent statements deleted: ${Deleted.length}.${left}` });
   };
 
+  const grid = useRef<GridHandle>(null);
+  const { print, paper } = usePrintList();
   const label = `Send ${chosen.length} ${chosen.length === 1 ? "statement" : "statements"}`;
   return (
     <div className={styles.page}>
+      {paper}
       <PageHead
         title="Billing"
         actions={
@@ -161,7 +164,23 @@ export function BillingList({ words }: { words: Words }) {
                   icon: "print",
                   onSelect: () => void open(<Batches words={words} onDone={reread} />),
                 },
-                paperEntry("billing list", "Print List"),
+                {
+                  text: "Print List",
+                  icon: "print",
+                  onSelect: () =>
+                    void print({
+                      grid,
+                      log: { Kind: "BillingList" },
+                      title: "Billing List",
+                      about: [
+                        filter.isSent ? "Sent" : "Unsent",
+                        ...(newest && rows.length < newest.Count
+                          ? [`The first ${rows.length} of ${newest.Count}`]
+                          : []),
+                      ],
+                      isAcross: true,
+                    }),
+                },
                 { text: "Defaults", onSelect: () => void open(<Defaults words={words} />, { name: "defaults" }) },
                 { text: "Refresh", onSelect: reread },
                 "line",
@@ -238,6 +257,7 @@ export function BillingList({ words }: { words: Words }) {
       ) : (
         <>
           <Rows
+            handle={grid}
             words={words}
             rows={rows}
             isOld={answer.isPlaceholderData}
@@ -321,6 +341,7 @@ function useCreated({
 }
 
 function Rows({
+  handle,
   words,
   rows,
   isOld,
@@ -332,6 +353,7 @@ function Rows({
   onSend,
 }: {
   words: Words;
+  handle: RefObject<GridHandle | null>;
   rows: readonly list.Row[];
   isOld: boolean;
   isInsSubtracted: boolean;
@@ -422,6 +444,7 @@ function Rows({
   return (
     <div className={styles.list} aria-busy={isOld}>
       <Grid
+        handle={handle}
         label="Statements"
         rows={rows}
         columns={columns}

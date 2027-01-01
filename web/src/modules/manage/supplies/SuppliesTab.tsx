@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The list of all supplies, with what to order (FormSupplies), and beside it what staff noted as running low and the open count.
-import { useMemo, useState } from "react";
+
+import { useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
+import { PrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { type Screen, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
+import { shortDate, useToday } from "../../../ui/dates";
 import { SwitchField, TextField } from "../../../ui/Field";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { PickManyField } from "../../../ui/PickField";
@@ -60,6 +63,8 @@ export function SuppliesTab({ practice, onTab }: { practice: Practice; onTab: (t
   const marked = rows.filter((one) => selected.has(keyOf(one)));
   const withQty = rows.filter((one) => one.OrderQty);
 
+  const today = useToday();
+  const grid = useRef<GridHandle>(null);
   const edit = (supply: Supply) =>
     void open(
       <SupplyPanel
@@ -134,6 +139,7 @@ export function SuppliesTab({ practice, onTab }: { practice: Practice; onTab: (t
     return (
       <div className={styles.grid} aria-busy={answer.isPlaceholderData || isMoving}>
         <Grid
+          handle={grid}
           label="Supplies"
           rows={rows}
           columns={columns}
@@ -207,6 +213,18 @@ export function SuppliesTab({ practice, onTab }: { practice: Practice; onTab: (t
             >
               {isCreating ? "Creating" : "Create new Orders"}
             </MenuButton>
+            <PrintList
+              grid={grid}
+              log={{ Kind: "SupplyList" }}
+              title="Supply List"
+              about={[
+                `Date: ${shortDate(today)}`,
+                ...(search ? [`Search: ${search}`] : []),
+                ...((answer.data?.data.Count ?? 0) > rows.length ? [`The first ${rows.length}`] : []),
+              ]}
+              isRead={answer.data !== undefined && !answer.isPlaceholderData}
+              {...(isEntering && { why: "Turn off Enter Quantities first." })}
+            />
             <Button icon="add" {...noAdd} onPress={add}>
               Add Supply
             </Button>

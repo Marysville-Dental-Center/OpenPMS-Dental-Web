@@ -20,6 +20,10 @@
     text-align: center;
   }
 
+  .paper + .paper {
+    break-before: page;
+  }
+
   .across {
     page: across;
   }

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Maintenance: what has to be tested, cleaned or serviced, overdue first (FormMaintBoard; docs/pages/maintenance.md).
-import { useMemo, useState } from "react";
+
+import { useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { asCsv, asText, keep } from "../../../app/exports";
+import { usePrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -13,13 +15,12 @@ import { PageHead } from "../../../ui/Card";
 import { type Day, shortDate } from "../../../ui/dates";
 import { SwitchField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import { type MarkKind, Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import { PickField } from "../../../ui/PickField";
 import { Failed, Loading } from "../../../ui/States";
-import { printLater } from "../later";
 import { History } from "./History";
 import { ItemPanel } from "./ItemPanel";
 import styles from "./Maintenance.module.css";
@@ -165,11 +166,14 @@ function Board({
   };
   const setup = missing("MaintenanceSetup");
   const title = "Maintenance Board";
+  const grid = useRef<GridHandle>(null);
+  const { print, paper } = usePrintList();
   const overdue = rows.filter(({ status }) => status === "Overdue").length;
   const soon = rows.filter(({ status }) => status === "Due soon").length;
   const chosen = rows.find(({ key }) => selected.has(key));
   return (
     <div className={styles.page}>
+      {paper}
       <PageHead
         title="Maintenance"
         about={`${overdue} overdue, ${soon} due soon. Today is ${shortDate(today)}.`}
@@ -190,7 +194,18 @@ function Board({
                     void open(<WorkDaysPanel onDone={reread} onClose={close} />, { name: "maintenance work days" }),
                 },
                 "line",
-                { text: "Print", icon: "print", why: printLater, onSelect: () => {} },
+                {
+                  text: "Print",
+                  icon: "print",
+                  onSelect: () =>
+                    void print({
+                      grid,
+                      log: { Kind: "MaintenanceBoard" },
+                      title,
+                      about: [`${overdue} overdue, ${soon} due soon. Today is ${shortDate(today)}.`],
+                      isAcross: true,
+                    }),
+                },
                 {
                   text: "Export .csv",
                   onSelect: () => keep(`${title}.csv`, asCsv([{ title, columns, lines: rows }]), "text/csv"),
@@ -248,6 +263,7 @@ function Board({
       )}
       <div className={styles.grid}>
         <Grid
+          handle={grid}
           label="Maintenance"
           rows={rows}
           columns={columns}

@@ -6,14 +6,16 @@ import { useAddress } from "../../../app/address";
 import { asCsv, asText, keep, type Sheet } from "../../../app/exports";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { usePrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
-import { useToday } from "../../../ui/dates";
+import { shortDate, useToday } from "../../../ui/dates";
 import { ChoiceField, TextField } from "../../../ui/Field";
+import type { GridHandle } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { MoneyField } from "../../../ui/MoneyField";
@@ -30,7 +32,6 @@ import { countText, type Served, servedOf } from "../collections/sending";
 import { UpdateAgency } from "../collections/UpdateAgency";
 import { type Done, type Told, useSendToAgency } from "../collections/useSendToAgency";
 import { useWords, type Words } from "../lists";
-import { paperEntry } from "../paper";
 import { Needs, Trouble, useGoToAccount, wordsFor } from "../parts";
 import { useAging } from "../useAging";
 import { useAll } from "../useAll";
@@ -53,6 +54,7 @@ const labels: Readonly<Record<rules.Tab, string>> = {
   sent: "Accounts at the agency",
   excluded: "Accounts that are not to be sent",
 };
+const printed = { unsent: "CollectionsUnsent", sent: "CollectionsSent", excluded: "CollectionsExcluded" } as const;
 const nobody: ReadonlySet<Key> = new Set();
 
 function Accounts({ words, lists }: { words: Words; lists: Lists }) {
@@ -86,6 +88,8 @@ function Accounts({ words, lists }: { words: Words; lists: Lists }) {
   const [hasNumbers, setNumbers] = useState(() => words.isOn("ReportsShowPatNum"));
   const [marked, setMarked] = useState<ReadonlySet<Key>>(nobody);
   const [told, setTold] = useState<Told | null>(null);
+  const grid = useRef<GridHandle>(null);
+  const { print, paper } = usePrintList();
   const sheet = useRef<() => Sheet<rules.Account>>(null);
 
   const query = useMemo(() => (clinic === null ? {} : { ClinicNums: [clinic] }), [clinic]);
@@ -258,7 +262,18 @@ function Accounts({ words, lists }: { words: Words; lists: Lists }) {
                 : [
                     { text: "Export .csv", onSelect: () => exportAs("csv") },
                     { text: "Export .txt", onSelect: () => exportAs("txt") },
-                    paperEntry("accounts", "Print"),
+                    {
+                      text: "Print",
+                      icon: "print" as const,
+                      onSelect: () =>
+                        void print({
+                          grid,
+                          log: { Kind: printed[tab] },
+                          title: "Accounts Receivable",
+                          about: [labels[tab], `Run on ${shortDate(today)}`],
+                          isAcross: true,
+                        }),
+                    },
                     { text: "Save As Default", onSelect: () => void saveDefaults() },
                     "line" as const,
                   ]),
@@ -293,6 +308,7 @@ function Accounts({ words, lists }: { words: Words; lists: Lists }) {
     );
   return (
     <div className={styles.page}>
+      {paper}
       {head}
       <div className={styles.filters}>
         {words.hasClinics && (
@@ -389,6 +405,7 @@ function Accounts({ words, lists }: { words: Words; lists: Lists }) {
           marked={marked}
           onMark={setMarked}
           sheet={sheet}
+          handle={grid}
           onOpen={({ PatNum }) => goToAccount(PatNum)}
           menu={menu}
           actions={(some) =>

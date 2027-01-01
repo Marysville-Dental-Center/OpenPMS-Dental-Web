@@ -97,12 +97,15 @@ In Billing Defaults: `Billing` changes them; since zero and sending by themselve
 
 **Tablet:** name, mode, amount due. **Phone:** looking only.
 
+## On paper
+
+**Print List**, under `…`: the list as it stands, across, and how many of how many when not all are shown. The line in the audit trail goes first; without it nothing is printed.
+
 ## What is missing
 
 | What | Why |
 |---|---|
 | Email From | The server sends from the address of each clinic |
-| Print List | In the Windows app for now |
 | Texting the new statements | No texting provider for statements yet. The page says so where the practice has it on |
 | Printing the barcode for an inserting machine | In the Windows app. Billing Defaults turns it on |
 | A preview of an e-mail in HTML, and the electronic billing settings | In the Windows app for now |

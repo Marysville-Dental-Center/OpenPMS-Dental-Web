@@ -84,9 +84,6 @@ export function SuppliesPage() {
             <Button {...missing("EquipmentSetup")} onPress={() => go("/equipment")}>
               Equipment
             </Button>
-            <Button icon="print" why="Printing isn't there yet. Use the Windows app for it.">
-              Print
-            </Button>
             <MenuButton
               icon="more"
               iconOnly

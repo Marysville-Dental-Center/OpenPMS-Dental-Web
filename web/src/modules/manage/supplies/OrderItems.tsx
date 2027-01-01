@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The supplies on one order: quantity and price typed right in the line, more supplies added, and what arrives (FormSupplyOrders.gridItems).
+
 import { useState } from "react";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
+import { listOf, PrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { type Screen, useSave } from "../../../app/saving";
@@ -90,6 +92,7 @@ export function OrderItems({
     void open(<ReceivePanel order={order} practice={practice} readOrders={readOrders} onClose={close} />, {
       name: `receive ${SupplyOrderNum}`,
     });
+  const supplier = practice.suppliers.find((one) => one.SupplierNum === order.SupplierNum);
   const items = answer.data?.data.Items.filter((one) => one.IsShownOnOrder);
   const trouble = answer.error ? troubleOf(answer.error) : null;
   return (
@@ -98,9 +101,38 @@ export function OrderItems({
       actions={
         <>
           <span className={styles.quiet}>{orderName(order, supplierName(practice.suppliers, order.SupplierNum))}</span>
-          <Button icon="print" why="Printing isn't there yet. Use the Windows app for it.">
-            Print
-          </Button>
+          <PrintList
+            grid={listOf(
+              [
+                "Catalog #",
+                "Description",
+                { head: "Qty", isRight: true },
+                { head: "Price/Unit", isRight: true },
+                { head: "Subtotal", isRight: true },
+              ],
+              (items ?? []).map(({ Item, Supply }) => {
+                const cents = toCents(Item.Price ?? 0);
+                return {
+                  key: Item.SupplyOrderItemNum ?? 0,
+                  cells: [
+                    Supply?.CatalogNumber ?? "",
+                    Supply?.Descript ?? "",
+                    String(Item.Qty ?? 0),
+                    showMoney(cents),
+                    showMoney(cents * (Item.Qty ?? 0)),
+                  ],
+                };
+              }),
+            )}
+            log={{ Kind: "SupplyOrder", SupplyOrderNum }}
+            title="Supply Order"
+            about={[
+              `Order Number: ${SupplyOrderNum}`,
+              `Date: ${isPending(order) ? "pending" : shortDate(order.DatePlaced)}`,
+              ...[supplier?.Name, supplier?.Phone, supplier?.Note].filter((one) => one?.trim()).map(String),
+            ]}
+            isRead={items !== undefined}
+          />
           <Button busy={isAdding} onPress={onAdd}>
             Add Supply
           </Button>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The saved cards that are due. They are marked already; one looks them over, then charges.
 import { type ReactNode, useMemo, useRef, useState } from "react";
+import { usePrintList } from "../../../app/PrintList";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { narrow, upright, useMedia } from "../../../app/useMedia";
@@ -11,7 +12,7 @@ import { useAsk } from "../../../ui/Dialog";
 import { shortDate, useToday } from "../../../ui/dates";
 import { CheckField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import { MenuButton } from "../../../ui/Menu";
 import { dollars, showMoney, toCents } from "../../../ui/money";
@@ -22,7 +23,6 @@ import styles from "../Billing.module.css";
 import { RunCard } from "../charges/RunCard";
 import { type ChargeRun, startsRun } from "../charges/useChargeRun";
 import type { Words } from "../lists";
-import { paperEntry } from "../paper";
 import { Foot, Trouble, useGoToAccount } from "../parts";
 import type { useAll } from "../useAll";
 import * as rules from "./due";
@@ -207,10 +207,13 @@ export function DueList({
       });
   };
 
+  const grid = useRef<GridHandle>(null);
+  const { print, paper } = usePrintList();
   const notice = rules.noticeOf(shown);
   const sum = dollars(rules.totalOf(some) / 100);
   return (
     <>
+      {paper}
       {head(
         <>
           <Button
@@ -227,7 +230,18 @@ export function DueList({
             icon="more"
             iconOnly
             entries={[
-              paperEntry("accounts", "Print List"),
+              {
+                text: "Print List",
+                icon: "print",
+                onSelect: () =>
+                  void print({
+                    grid,
+                    log: { Kind: "RecurringCharges" },
+                    title: "Recurring Charges",
+                    about: [`${rules.cardsText(shown.length)} due on ${shortDate(today)}`],
+                    isAcross: true,
+                  }),
+              },
               {
                 text: "Refresh",
                 onSelect: () => void refetch(),
@@ -283,6 +297,7 @@ export function DueList({
         <>
           <div className={styles.list} aria-busy={charge.isBusy}>
             <Grid
+              handle={grid}
               label="Recurring charges that are due"
               rows={shown}
               columns={columns}

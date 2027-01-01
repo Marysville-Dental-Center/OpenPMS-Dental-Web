@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The accounts of one of the three lists, with the columns that the practice has chosen and their sums below.
-import { type ReactNode, type Ref, useImperativeHandle, useMemo, useState } from "react";
+import { type ReactNode, type Ref, type RefObject, useImperativeHandle, useMemo, useState } from "react";
 import type { Sheet } from "../../../app/exports";
 import { useLists } from "../../../app/lists";
 import { narrow, upright, useMedia } from "../../../app/useMedia";
 import { type Day, shortDate } from "../../../ui/dates";
 import { type Arrangement, type Column, inOrder, isShown, sorted } from "../../../ui/grid/arrange";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import type { MenuEntries } from "../../../ui/Menu";
 import { type Cents, showMoney, toCents } from "../../../ui/money";
@@ -56,6 +56,7 @@ export function AccountList({
   marked,
   onMark,
   sheet,
+  handle,
   onOpen,
   menu,
   actions,
@@ -71,6 +72,7 @@ export function AccountList({
   onMark: (marked: ReadonlySet<Key>) => void;
   /** Gives the list as it shows, for a file. */
   sheet: Ref<() => Sheet<Account>>;
+  handle: RefObject<GridHandle | null>;
   onOpen: (account: Account) => void;
   menu: (accounts: readonly Account[]) => MenuEntries;
   actions: (accounts: readonly Account[]) => ReactNode;
@@ -156,6 +158,7 @@ export function AccountList({
   return (
     <div className={styles.list} aria-busy={!lists}>
       <Grid
+        handle={handle}
         label={label}
         rows={accounts}
         columns={columns}

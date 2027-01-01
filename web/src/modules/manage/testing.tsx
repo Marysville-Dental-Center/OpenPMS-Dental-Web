@@ -135,6 +135,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
       Clinics: { Enabled: office.clinics.length > 0, ...office.limits },
       Locks: { AccountingLockDate: accounting.lock() },
     }),
+    "POST /audit/trail/Printing": () => null,
     "GET /capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
     "GET /referencedata": ({ query }) => ({
       Items: (query.Lists ?? "").split(",").map((Name) => ({

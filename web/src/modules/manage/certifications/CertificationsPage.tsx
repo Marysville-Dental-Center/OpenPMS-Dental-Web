@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Certifications: what an employee has completed and what is missing, or who has completed one (docs/pages/certifications.md).
+
 import { Fragment, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { defsOf, useLists } from "../../../app/lists";
+import { listOf, PrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -15,7 +17,6 @@ import { PickField, PickManyField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
 import { Failed, Loading, Nothing } from "../../../ui/States";
 import { type Employee, shownEmployees } from "../clock/who";
-import { printLater } from "../later";
 import styles from "./Certifications.module.css";
 import { Completion } from "./Completion";
 import { type Category, type Cert, type Completed, holdersOf, inOrder, rowsOf } from "./certifications";
@@ -46,21 +47,16 @@ export function CertificationsPage() {
       <PageHead
         title="Certifications"
         actions={
-          <>
-            <Button icon="print" why={printLater}>
-              Print
-            </Button>
-            <Button
-              {...missing("CertificationSetup")}
-              onPress={() =>
-                void open(<SetupPanel categories={categories} onDone={reread} onClose={close} />, {
-                  name: "certification setup",
-                })
-              }
-            >
-              Setup
-            </Button>
-          </>
+          <Button
+            {...missing("CertificationSetup")}
+            onPress={() =>
+              void open(<SetupPanel categories={categories} onDone={reread} onClose={close} />, {
+                name: "certification setup",
+              })
+            }
+          >
+            Setup
+          </Button>
         }
       >
         <Segments
@@ -162,7 +158,31 @@ function ByEmployee({ certs, categories, employees }: Parts) {
           {people.length === 0 && <Nothing>Nobody fits.</Nothing>}
         </div>
       </Card>
-      <Card title={employee ? fullName(employee) : "Certifications"}>
+      <Card
+        title={employee ? fullName(employee) : "Certifications"}
+        actions={
+          <PrintList
+            grid={listOf(
+              ["Category", "Certification", "Wiki Page", "Date", "Note"],
+              rows.map(({ cert, category, done }, at) => ({
+                key: cert.CertNum ?? 0,
+                cells: [
+                  isByDate || category !== rows[at - 1]?.category ? category : "",
+                  cert.Description ?? "",
+                  cert.WikiPageLink ?? "",
+                  shortDate(done?.DateCompleted),
+                  done?.Note ?? "",
+                ],
+              })),
+            )}
+            log={{ Kind: "Certifications" }}
+            title="Certifications Completed"
+            about={employee ? [fullName(employee)] : []}
+            isRead={answer.data !== undefined}
+            {...(!employee && { why: "Please select an Employee first." })}
+          />
+        }
+      >
         <div className={styles.stack}>
           <div className={styles.filters}>
             <PickManyField
@@ -266,7 +286,21 @@ function ByCert({ certs, categories, employees }: Parts) {
   );
   const rows = holdersOf(answer.data?.data.Items ?? noneYet, employees, byDate);
   return (
-    <Card title={cert?.Description || "Certification"}>
+    <Card
+      title={cert?.Description || "Certification"}
+      actions={
+        <PrintList
+          grid={listOf(
+            ["Employee", "Date", "Note"],
+            rows.map(({ key, name, done }) => ({ key, cells: [name, shortDate(done.DateCompleted), done.Note ?? ""] })),
+          )}
+          log={{ Kind: "Certifications" }}
+          title="Certifications Completed"
+          about={cert?.Description ? [cert.Description] : []}
+          isRead={answer.data !== undefined}
+        />
+      }
+    >
       <div className={styles.stack}>
         <div className={styles.filters}>
           <PickManyField

@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Reconciles of an account, and one of them: entries are marked until the difference to the bank's statement is zero (FormReconciles,
 // FormReconcileEdit). Nothing is stored before Save.
+
 import { useEffect, useMemo, useState } from "react";
 import { ApiError, ask as read } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { asCsv, keep } from "../../../app/exports";
+import { prefOf, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { listOf, PrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -21,9 +24,9 @@ import { Grid } from "../../../ui/grid/Grid";
 import { MoneyField } from "../../../ui/MoneyField";
 import { type Cents, showMoney, toCents } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
+import { phoneText } from "../../../ui/phone";
 import { Failed, Loading, Nothing } from "../../../ui/States";
 import { ifRead } from "../../../ui/wrong";
-import { printLater } from "../later";
 import styles from "./Accounting.module.css";
 import { amountText, type Entry } from "./ledger";
 import {
@@ -288,6 +291,7 @@ function Edit({ window: first, of, AccountNum, onDone, onClose }: Props & { wind
     },
     { id: "clear", head: "X", width: 32, text: (one) => (mine.cleared.has(entryKey(one)) ? "X" : "") },
   ];
+  const prefs = useLists("Prefs").lists?.Prefs ?? [];
   const title = `Reconcile ${known.Account.Description} ${shortDate(mine.date)}`;
   const found = wanted === null ? 0 : rows.filter((one) => isFound(one, wanted)).length;
   return (
@@ -301,9 +305,23 @@ function Edit({ window: first, of, AccountNum, onDone, onClose }: Props & { wind
       {...(!isBlocked && { onSave })}
       buttons={
         <>
-          <Button icon="print" why={printLater}>
-            Print
-          </Button>
+          <PrintList
+            grid={listOf(
+              columns.map(({ head, align }) => ({ head, isRight: align === "right" })),
+              rows.map((one) => ({ key: entryKey(one), cells: columns.map(({ text }) => text(one)) })),
+            )}
+            log={{ Kind: "Reconcile" }}
+            title="RECONCILE"
+            about={[
+              (known.Account.Description ?? "").toUpperCase(),
+              ...[prefOf(prefs, "PracticeTitle"), phoneText(prefOf(prefs, "PracticePhone"))].filter(Boolean),
+              shortDate(today),
+              `Reconcile Date: ${shortDate(mine.date)}`,
+              `Starting Balance: ${showMoney(mine.start ?? 0)}`,
+              `Ending Balance: ${showMoney(mine.end ?? 0)}`,
+            ]}
+            isRead
+          />
           <Button onPress={() => keep(`${title}.csv`, asCsv([{ title, columns, lines: rows }]), "text/csv")}>
             Export .csv
           </Button>

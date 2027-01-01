@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Transaction History: the entries of one account with its balance after each, the newest first (FormJournal).
-import { useMemo, useState } from "react";
+
+import { useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { asCsv, asText, keep } from "../../../app/exports";
 import { useLists } from "../../../app/lists";
+import { daysOnPaper, usePrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -16,13 +18,12 @@ import { DateField } from "../../../ui/DateField";
 import { shortDate, useToday } from "../../../ui/dates";
 import { TextField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import { MenuButton } from "../../../ui/Menu";
 import { MoneyField } from "../../../ui/MoneyField";
 import { type Cents, showMoney, toCents } from "../../../ui/money";
 import { Failed, Loading } from "../../../ui/States";
 import { ifRead } from "../../../ui/wrong";
-import { printLater } from "../later";
 import styles from "./Accounting.module.css";
 import { AccountPanel } from "./AccountPanel";
 import {
@@ -131,8 +132,11 @@ export function Journal({ AccountNum }: { AccountNum: number }) {
   const back = () => setAddress({ account: undefined, from: undefined, to: undefined, reconcile: undefined });
   const trouble = answer.error ? troubleOf(answer.error) : null;
   const sheet = { title, columns, lines: rows };
+  const grid = useRef<GridHandle>(null);
+  const { print, paper } = usePrintList();
   return (
     <div className={styles.page}>
+      {paper}
       <PageHead
         title={account?.Description || "Transaction History"}
         about="Transaction History"
@@ -175,7 +179,18 @@ export function Journal({ AccountNum }: { AccountNum: number }) {
                     }),
                 },
                 "line",
-                { text: "Print", icon: "print", why: printLater, onSelect: () => {} },
+                {
+                  text: "Print",
+                  icon: "print",
+                  onSelect: () =>
+                    void print({
+                      grid,
+                      log: { Kind: "AccountHistory", AccountNum },
+                      title,
+                      about: [daysOnPaper(from, to), `Printed on ${shortDate(today)}`],
+                      isAcross: true,
+                    }),
+                },
                 { text: "Export .csv", onSelect: () => keep(`${title}.csv`, asCsv([sheet]), "text/csv") },
                 { text: "Export .txt", onSelect: () => keep(`${title}.txt`, asText([sheet]), "text/plain") },
               ]}
@@ -216,6 +231,7 @@ export function Journal({ AccountNum }: { AccountNum: number }) {
       {register ? (
         <div className={styles.grid}>
           <Grid
+            handle={grid}
             label={`Transaction History of ${account?.Description ?? ""}`}
             rows={rows}
             columns={columns}

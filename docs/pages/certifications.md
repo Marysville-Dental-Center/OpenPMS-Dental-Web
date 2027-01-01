@@ -18,9 +18,12 @@ What employees have to learn, and who has completed it. The windows are `FormCer
 **Operations:** `listCerts`, `getCert`, `createCert`, `updateCert`, `deleteCert`, `reorderCerts`, `listCertEmployees`, `getCertEmployee`, `createCertEmployee`, `updateCertEmployee`,
 `deleteCertEmployee`.
 
+## On paper
+
+**Print** stands over each of the two lists: one employee's certifications, or who has completed one (`FormCertifications:448`). The line in the audit trail goes first; without it nothing is printed.
+
 ## What is missing
 
 | What | Why |
 |---|---|
-| Print | Comes with the other papers of this area. The button says so |
 | Opening the wiki page | The wiki leaves both programs. The name of the page stands there as text |

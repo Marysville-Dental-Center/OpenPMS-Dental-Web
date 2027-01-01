@@ -86,11 +86,14 @@ Quantities above 9999 aren't accepted, and large ones are asked about: a barcode
 | Materials | `listSupplyProcPendingsShown`, `getSupplyMaterials`, `confirmSupplyMaterials` |
 | Suppliers | `listSuppliersShown`, `createSupplier`, `updateSupplier`, `deleteSupplier`, `showSupplierPassword` |
 
+## On paper
+
+The supplies as they are filtered, what is needed, and an order with its number, its day and the supplier's phone and note (`FormSupplies:488`, `FormSupplyInventory:234`, `FormSupplyOrders:356`). The line in the audit trail goes first; without it nothing is printed.
+
 ## What is missing
 
 | What | Why |
 |---|---|
-| Print of the supplies, the needed ones and an order | Their paper isn't made yet. The buttons say so |
 | The lots from which the materials will be taken, before OK | The API chooses them when it is confirmed. The Windows app shows beforehand which it would be |
 | Materials that were confirmed before, from the procedure | It comes with the procedure's page |
 | Inventory setup, default materials | In Setup > Manage |

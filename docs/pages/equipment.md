@@ -17,9 +17,12 @@ What the practice owns, for the property tax. The windows are `FormEquipment` an
 
 **Operations:** `listEquipments`, `getEquipment`, `createEquipment`, `updateEquipment`, `deleteEquipment`.
 
+## On paper
+
+The list as it stands, across, with the sum of the values (`FormEquipment:175`). The line in the audit trail goes first; without it nothing is printed.
+
 ## What is missing
 
 | What | Why |
 |---|---|
-| Print | Its paper isn't made yet. The button says so |
 | Checking equipment out to somebody | The Windows app has the fields and no window for them |

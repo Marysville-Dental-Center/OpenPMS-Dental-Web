@@ -43,8 +43,11 @@ page is opened, and the browser adds a number of its own when the name is taken.
 | Daily, Weekly | `calculateClockEventOvertime` |
 | Clear | `clearClockEventCalculations` |
 
+## On paper
+
+**Print All** and **Print Selected**: each card on sheets of its own. When one can't be read nothing is printed, as a pile with one missing looks whole. **Print Grid**: the list as it stands, across, with the pay period, the day of the paycheck and the clinic. The line in the audit trail goes first; without it nothing is printed.
+
 ## What is missing
 
 | What | Why |
 |---|---|
-| Print All, Print Selected, Print Grid | Their paper isn't made yet. The buttons say so |

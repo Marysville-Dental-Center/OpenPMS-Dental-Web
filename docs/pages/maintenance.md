@@ -40,9 +40,12 @@ The API gives the schedule, when it was done, and the work days, and leaves the 
 **Operations:** `getMaintBoard`, `getMaintItemWhole`, `createMaintItemSetup`, `saveMaintItemSetup`, `deleteMaintItem`, `createMaintRecord`, `correctMaintRecord`, `listMaintRecords`,
 `getMaintRecord`, `listMaintRecordValues`, `uploadMaintFile`, `getMaintStepPicture`, `getMaintRecordValueFile`, `listEquipments`, `getSettingValues`, `updateSettingValues`.
 
+## On paper
+
+The board with how much is overdue, and the history with its days, both across (`FormMaintBoard:353`, `FormMaintHistory:252`). The line in the audit trail goes first; without it nothing is printed.
+
 ## What is missing
 
 | What | Why |
 |---|---|
-| Print of the board and of the history | Comes with the other papers of this area. The entry says so |
 | Refresh | The board follows what colleagues do by itself |

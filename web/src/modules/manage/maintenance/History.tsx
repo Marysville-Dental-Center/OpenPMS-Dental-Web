@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Maintenance History: who did what and when, of one item or of all, with what was found (FormMaintHistory).
-import { useEffect, useMemo, useState } from "react";
+
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ask as read } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useAddress } from "../../../app/address";
@@ -8,6 +9,7 @@ import { useApi } from "../../../app/data";
 import { asCsv, asText, keep } from "../../../app/exports";
 import { wordsFor } from "../../../app/form";
 import { useTell } from "../../../app/notice";
+import { daysOnPaper, usePrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -17,14 +19,13 @@ import { Card, PageHead } from "../../../ui/Card";
 import { DateField } from "../../../ui/DateField";
 import { addMonths, type Day, shortDate } from "../../../ui/dates";
 import type { Column } from "../../../ui/grid/arrange";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import { Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import { Failed, Loading, Nothing } from "../../../ui/States";
 import { useWhen } from "../alerts/useAlerts";
 import { FileView } from "../FileView";
-import { printLater } from "../later";
 import styles from "./Maintenance.module.css";
 import { useStaff } from "./names";
 import { CorrectPanel } from "./RecordPanel";
@@ -207,8 +208,11 @@ export function History({ items, today, reread }: { items: readonly Item[]; toda
   };
   const title = `Maintenance History - ${MaintItemNum ? nameOf(MaintItemNum) : "All maintenance items"}`;
   const trouble = answer.error ? troubleOf(answer.error) : null;
+  const grid = useRef<GridHandle>(null);
+  const { print, paper } = usePrintList();
   return (
     <div className={styles.page}>
+      {paper}
       <PageHead
         title="Maintenance History"
         about={MaintItemNum ? nameOf(MaintItemNum) : "All maintenance items"}
@@ -230,8 +234,14 @@ export function History({ items, today, reread }: { items: readonly Item[]; toda
                 {
                   text: "Print",
                   icon: "print",
-                  why: printLater,
-                  onSelect: () => {},
+                  onSelect: () =>
+                    void print({
+                      grid,
+                      log: { Kind: "MaintenanceHistory" },
+                      title,
+                      about: [daysOnPaper(from, to)],
+                      isAcross: true,
+                    }),
                 },
                 {
                   text: "Export .csv",
@@ -273,6 +283,7 @@ export function History({ items, today, reread }: { items: readonly Item[]; toda
       {answer.data ? (
         <div className={styles.grid}>
           <Grid
+            handle={grid}
             label="Maintenance History"
             rows={rows}
             columns={columns}

@@ -62,10 +62,13 @@ What can't be done stands there with its reason. The API checks all of it again.
 | The calculations | `calculateClockEventOvertime` |
 | Pay periods, kinds of paid time off, names, settings | `getReferenceData` |
 
+## On paper
+
+Name, days and note, the rows as on the page, and the sums as hours with a colon and with a point. What staff changed by hand is red on the page; on paper it has a `*`, as many printers have no red (`FormTimeCard`, `FormTimeCardManage:670`). The line in the audit trail goes first; without it nothing is printed.
+
 ## What is missing
 
 | What | Why |
 |---|---|
-| Print | Its paper isn't made yet. The button says so |
 | Seconds while typing a time | The field takes minutes. A time that nobody touches keeps its seconds |
 | Working From Home | The Windows app never shows its box |

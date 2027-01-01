@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Equipment: what the practice owns, for the property tax (docs/pages/equipment.md).
-import { useMemo, useState } from "react";
+
+import { useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
+import { daysOnPaper, PrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -13,7 +15,7 @@ import { DateField } from "../../../ui/DateField";
 import { shortDate } from "../../../ui/dates";
 import { TextField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import { showMoney, toCents } from "../../../ui/money";
 import { Segments } from "../../../ui/Segments";
 import { Failed, Loading, Locked } from "../../../ui/States";
@@ -100,6 +102,8 @@ function List() {
       { id: "status", head: "Status", width: 130, grow: 1, text: (one) => one.Status ?? "" },
     ];
   }, [mode, rows]);
+  const grid = useRef<GridHandle>(null);
+  const value = rows.reduce((sum, one) => sum + toCents(one.MarketValue ?? 0), 0);
   const taken = new Set(all.map((one) => (one.SerialNumber ?? "").toLowerCase()));
   const edit = (one: Equipment | null) =>
     void open(
@@ -118,9 +122,15 @@ function List() {
         title="Equipment"
         actions={
           <>
-            <Button icon="print" why="Printing isn't there yet. Use the Windows app for it.">
-              Print
-            </Button>
+            <PrintList
+              grid={grid}
+              log={{ Kind: "Equipment" }}
+              title="Equipment List"
+              about={[mode === "All" ? "All equipment" : mode, ...(from || to ? [daysOnPaper(from, to)] : [])]}
+              after={[`Total Est Value: $${showMoney(value)}`]}
+              isAcross
+              isRead={answer.data !== undefined}
+            />
             <Button kind="primary" icon="add" onPress={() => edit(null)}>
               Add
             </Button>
@@ -161,6 +171,7 @@ function List() {
       {answer.data ? (
         <div className={styles.grid}>
           <Grid
+            handle={grid}
             label="Equipment"
             rows={rows}
             columns={columns}

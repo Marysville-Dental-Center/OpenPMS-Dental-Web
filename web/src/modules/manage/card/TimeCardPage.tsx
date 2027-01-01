@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One employee's time card in a pay period (docs/pages/time-card.md).
+
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { isPrefOn, type Lists, prefOf, useLists } from "../../../app/lists";
+import { PrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -20,6 +22,7 @@ import { type Employee, employeeName, shownEmployees } from "../clock/who";
 import styles from "./Card.module.css";
 import { CardGrid } from "./CardGrid";
 import { rowsOf, totalsOf } from "./card";
+import { cardPaper } from "./cardPaper";
 import type { HoursLook } from "./hours";
 import { NoteOfPeriod } from "./NoteOfPeriod";
 import { PeriodBar } from "./PeriodBar";
@@ -197,9 +200,25 @@ function InPeriod({
         title={`Time Card for ${name}`}
         actions={
           <>
-            <Button icon="print" why="Printing isn't there yet. Use the Windows app for it.">
-              Print
-            </Button>
+            {card ? (
+              <PrintList
+                {...cardPaper(card, {
+                  name,
+                  from,
+                  to,
+                  firstDay,
+                  look,
+                  lists,
+                  isBreaks,
+                  log: { Kind: "TimeCard", EmployeeNum },
+                })}
+                isRead={!answer.isPlaceholderData}
+              />
+            ) : (
+              <Button icon="print" why="The time card is still being read.">
+                Print
+              </Button>
+            )}
             {!isBreaks && (
               <Button kind="primary" icon="add" {...closed} onPress={() => panels.add()}>
                 Add Adjustment
