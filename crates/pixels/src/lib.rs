@@ -23,6 +23,6 @@ pub use form::{Image, Kind, Packing, Values};
 pub use read::{MAX_POINTS, NotRead, read};
 pub use small::{Look, MAX_LONGEST, Small, Smooth, small};
 pub use write::{
-    Black, ByteOrder, Capture, Display, Exposure, Files, Format, Local, Mount, NotWritten, Place, Samples, Slot, Source, Turning, Unused, Written,
-    files, write,
+    AboutDisplay, Black, ByteOrder, Capture, Display, Exposure, Files, Format, Local, Mount, NotWritten, Place, Samples, Slot, Source, Turning,
+    Unused, Written, files, write,
 };

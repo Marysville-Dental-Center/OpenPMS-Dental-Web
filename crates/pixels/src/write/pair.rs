@@ -14,8 +14,6 @@ pub struct Display<'a> {
     pub height: u32,
     /// Row by row from the top left, without anything between the rows.
     pub bytes: &'a [u8],
-    /// By how many degrees the source says that it has turned this picture against the original. 0 if it says nothing.
-    pub degrees: u16,
 }
 
 /// The files of one X-ray, each with its role in `fileCapture` of the API.
@@ -44,7 +42,7 @@ pub enum Unused {
     NotNeeded,
     /// It is scaled, cropped or turned without a word, so both wouldn't show the same.
     OtherSize,
-    /// Its bytes don't fit its size, or it is turned by something else than quarters.
+    /// Its bytes don't fit its size, or what the source says about it doesn't, or can't be understood.
     Wrong,
     /// The library didn't make the PNG.
     Failed,
@@ -78,14 +76,17 @@ pub fn files(capture: &Capture, display: Option<&Display>) -> Result<Files, NotW
 
 /// By the rules of `DisplayDibCheck`.
 fn shown(capture: &Capture, display: &Display) -> Result<Written, Unused> {
-    let s = capture.samples;
-    let (size, per_meter) = match display.degrees {
+    let (s, said) = (capture.samples, &capture.source.display);
+    let (size, per_meter) = match said.degrees {
         0 | 180 => ([s.width, s.rows], s.per_meter),
         90 | 270 => ([s.rows, s.width], s.per_meter.map(|[across, down]| [down, across])),
         _ => return Err(Unused::Wrong),
     };
     if [display.width, display.height] != size {
         return Err(Unused::OtherSize);
+    }
+    if said.is_doubtful || said.size.is_some_and(|said| said != size) {
+        return Err(Unused::Wrong);
     }
     // It has as many points as the X-ray, whose size was checked.
     if display.bytes.len() as u64 != u64::from(display.width) * u64::from(display.height) {

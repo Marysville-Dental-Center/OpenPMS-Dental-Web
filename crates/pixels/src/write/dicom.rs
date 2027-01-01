@@ -29,7 +29,8 @@ pub(super) fn write(c: &Capture) -> Result<Written, NotWritten> {
     let anatomy = Anatomy::of(&place.slot, place.mount.is_flipped)?;
     let spacing = spacing(c)?;
     let times = [Some(&c.taken), Some(&c.made), Some(&place.mount.created), source.acquired.as_ref().map(|(at, _)| at)];
-    if !times.into_iter().flatten().all(Local::is_sound) || source.acquired.is_some_and(|(_, ahead)| ahead.unsigned_abs() > 14 * 60) {
+    if !times.into_iter().flatten().all(Local::is_sound) || source.acquired.is_some_and(|(_, ahead)| ahead.unsigned_abs() > super::MAX_MINUTES_AHEAD)
+    {
         return Err(NotWritten::WrongTime);
     }
 

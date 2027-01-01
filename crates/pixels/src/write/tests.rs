@@ -497,8 +497,9 @@ fn made_up_images_are_in_their_files() {
 }
 
 /// What is filed of `g` with a picture for display of this size, turned so far.
-fn files_with(g: &Given, size: [u32; 2], degrees: u16, bytes: &[u8]) -> Files {
-    let display = Display { width: size[0], height: size[1], bytes, degrees };
+fn files_with(g: &mut Given, size: [u32; 2], degrees: u16, bytes: &[u8]) -> Files {
+    g.source.display = AboutDisplay { degrees, ..AboutDisplay::default() };
+    let display = Display { width: size[0], height: size[1], bytes };
     files(&g.capture(&g.bytes()), Some(&display)).unwrap()
 }
 
@@ -510,7 +511,7 @@ fn an_xray_with_a_picture_for_display_is_filed_as_a_pair() {
     for (degrees, size, per_meter) in
         [(0, [WIDTH, HEIGHT], [50_000, 40_000]), (180, [WIDTH, HEIGHT], [50_000, 40_000]), (90, [HEIGHT, WIDTH], [40_000, 50_000])]
     {
-        let Files::Pair { original, display } = files_with(&g, size, degrees, &shown) else { panic!("{degrees}: not a pair") };
+        let Files::Pair { original, display } = files_with(&mut g, size, degrees, &shown) else { panic!("{degrees}: not a pair") };
         assert_eq!(original, alone, "the original is the same as without it");
         assert_eq!((display.format, display.window_min, display.window_max, display.is_turned), (Format::Png, 0, 0, false));
         let read = crate::read(&display.bytes).unwrap();
@@ -534,11 +535,20 @@ fn a_picture_for_display_that_does_not_fit_is_left_out() {
         ([WIDTH, HEIGHT], 45, shown.len(), Unused::Wrong),
         ([WIDTH, HEIGHT], 0, shown.len() - 1, Unused::Wrong),
     ] {
-        assert_eq!(files_with(&g, size, degrees, &shown[..length]), Files::Single { file: alone.clone(), unused: Some(why) });
+        assert_eq!(files_with(&mut g, size, degrees, &shown[..length]), Files::Single { file: alone.clone(), unused: Some(why) });
     }
+    for about in
+        [AboutDisplay { is_doubtful: true, ..AboutDisplay::default() }, AboutDisplay { size: Some([WIDTH, HEIGHT + 1]), ..AboutDisplay::default() }]
+    {
+        g.source.display = about;
+        let display = Display { width: WIDTH, height: HEIGHT, bytes: &shown };
+        let made = files(&g.capture(&g.bytes()), Some(&display));
+        assert_eq!(made, Ok(Files::Single { file: alone.clone(), unused: Some(Unused::Wrong) }));
+    }
+    g.source.display = AboutDisplay::default();
     // What a person must look at stays so, with a picture for display too.
     g.source.is_processed = true;
-    let display = Display { width: WIDTH, height: HEIGHT, bytes: &shown, degrees: 0 };
+    let display = Display { width: WIDTH, height: HEIGHT, bytes: &shown };
     assert_eq!(files(&g.capture(&g.bytes()), Some(&display)), Err(NotWritten::Processed));
     // An X-ray of 8 bits goes to the place itself.
     g.samples.bits_per_sample = 8;

@@ -12,6 +12,7 @@ mod dicom;
 mod pair;
 mod place;
 mod png;
+mod said;
 mod set;
 mod turn;
 mod uid;
@@ -20,8 +21,12 @@ use std::fmt;
 
 pub use pair::{Display, Files, Unused, files};
 pub use place::{Mount, Place, Slot};
+pub use said::AboutDisplay;
 
 use crate::read::MAX_POINTS;
+
+/// No clock is further from UTC.
+const MAX_MINUTES_AHEAD: u16 = 14 * 60;
 
 /// How the samples of a picture lie, as the source described them.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -95,7 +100,7 @@ pub struct Local {
     pub millisecond: u16,
 }
 
-/// What the source said about an image, in words and numbers that were already read from its description. None of it is needed.
+/// What the source said about an image ([`Source::read`]). None of it is needed.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Source {
     /// Who made the sensor.
@@ -106,6 +111,8 @@ pub struct Source {
     pub serial: String,
     /// What kind it is, as DICOM names them: `DIRECT`, `SCINTILLATOR`, `STORAGE` or `FILM`. Any other word is left out.
     pub detector: String,
+    /// The number that the source's own software gave the image.
+    pub capture_id: String,
     /// When it took the image: the clock at the sensor, and how many minutes that clock is ahead of UTC.
     pub acquired: Option<(Local, i16)>,
     /// Width and height of a point in millimeters; counts where [`Samples::per_meter`] is missing.
@@ -116,8 +123,12 @@ pub struct Source {
     pub is_logarithmic: bool,
     /// Whether the image isn't the sensor's original: another rendering, or changed by settings of its program.
     pub is_processed: bool,
+    /// Whether the source has turned or flipped the image, or may have. The slot's own turning comes on top, so a person should be told.
+    pub is_turned: bool,
     /// What was set at the X-ray unit. Typed in by a person, not measured.
     pub exposure: Exposure,
+    /// Of its own picture for display.
+    pub display: AboutDisplay,
 }
 
 /// The settings of the X-ray unit that are known.

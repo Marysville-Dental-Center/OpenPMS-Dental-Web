@@ -143,7 +143,9 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       fork's own part, AGPL-3.0-or-later
 
   crates/pixels/src/write/, with its tests
-      dicom.rs from ImagingCapture/Dicom/DicomIntraOralWriter.cs, set.rs from
+      dicom.rs from ImagingCapture/Dicom/DicomIntraOralWriter.cs, said.rs from
+      ImagingCapture/Metadata/CaptureMetadataParser.cs, pair.rs from
+      ImagingDeviceManager/Imaging/DisplayDibCheck.cs, set.rs from
       DicomDatasetBuilder.cs, uid.rs from DicomUid.cs, place.rs from
       IntraOralAnatomy.cs and ToothNumbers.cs, turn.rs from
       ImagingCapture/Save/Gray16Samples.cs and DicomIntraOralWriter.cs, png.rs
