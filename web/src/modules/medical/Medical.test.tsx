@@ -318,3 +318,54 @@ test("without the permissions nothing is hidden: it says which one is missing", 
   expect(edit.getByText(/You can only look at this/)).toBeTruthy();
   expect((edit.getByLabelText("Reaction Description") as HTMLInputElement).readOnly).toBe(true);
 });
+
+const documented = { EhrMeasureEventNum: 88, EhrNotPerformedNum: null };
+const coded = (CodeValue: string, Description: string) => ({ CodeSystem: "SNOMEDCT", CodeValue, Description });
+
+test("Current Meds Documented back to No: the reason is chosen and goes first, and is recorded once", async () => {
+  const NotDocumented = { ...coded("EX501", "Made-up documenting"), Reasons: [coded("EX502", "Made-up refusal")] };
+  known.history.DocumentedToday = { ...documented, NotDocumented } as never;
+  await open();
+  await click(screen.getByRole("radio", { name: "No" }));
+  const edit = await panel("Current Meds Not Documented");
+  const field = edit.getByLabelText("Reason") as HTMLSelectElement;
+  type(field, [...field.options].find((one) => one.textContent === "Made-up refusal")?.value ?? "");
+  type(edit.getByLabelText("Note"), "Made-up note");
+  // The No itself is lost at first: then only that is sent again.
+  known.instead.push(["POST", "/chartmodules/912/MedicalHistory", () => Promise.reject(new TypeError("lost"))]);
+  await press("Save", edit);
+  await edit.findByRole("alert");
+  await press("Save", edit);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(sent()).toEqual([
+    [
+      "POST",
+      "ehrnotperformeds",
+      {
+        PatNum: 912,
+        ProvNum: 7,
+        CodeSystem: "SNOMEDCT",
+        CodeValue: "EX501",
+        CodeSystemReason: "SNOMEDCT",
+        CodeValueReason: "EX502",
+        Note: "Made-up note",
+        DateEntry: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
+      },
+    ],
+    ["POST", "chartmodules/912/MedicalHistory", { MedsDocumented: false }],
+    ["POST", "chartmodules/912/MedicalHistory", { MedsDocumented: false }],
+  ]);
+});
+
+test("without the codes, or with an older server, Yes stays and it says why", async () => {
+  known.history.DocumentedToday = { ...documented, NotDocumented: null } as never;
+  await open();
+  await click(screen.getByRole("radio", { name: "No" }));
+  expect(await screen.findByText(/its codes come from the EHR value sets, which are not imported/)).toBeTruthy();
+  cleanup();
+  known.history.DocumentedToday = { ...documented };
+  await open();
+  await click(screen.getByRole("radio", { name: "No" }));
+  expect(await screen.findByText(/is recorded in the Windows app; until then Yes stays/)).toBeTruthy();
+  expect(saves()).toHaveLength(0);
+});

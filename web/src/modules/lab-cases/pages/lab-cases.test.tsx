@@ -266,3 +266,15 @@ test("New Slip: what was typed is saved first, then the slip of the laboratory's
   await waitFor(() => expect(location.pathname).toBe("/forms/9201"));
   expect(location.search).toBe("?PatNum=655");
 });
+
+test("a server that says in the list when a case is due isn't asked for it once more", async () => {
+  const row = { LabCaseNum: 2, PatNum: 871, LName: "Specimen", FName: "Gina", AptNum: null, DateTimeDue: null };
+  const late = { ...row, LabCaseNum: 3, LName: "Model", FName: "Carla", DateTimeDue: "2027-01-08T12:00:00-08:00" };
+  const { of } = open("/lab-cases?view=none", {
+    instead: ({ name }) =>
+      name === "GET /labcases/ByAppointment" ? { Items: [row, late], Next: null, Covers: { PatNums: [] } } : undefined,
+  });
+  await screen.findByRole("grid", { name: "Lab cases" });
+  expect(rowOf("Model, Carla").getByRole("gridcell", { name: "01/08/2027" })).toBeTruthy();
+  expect(of("GET /labcases")).toHaveLength(0);
+});

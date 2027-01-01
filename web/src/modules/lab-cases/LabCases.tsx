@@ -82,17 +82,21 @@ export function LabCases() {
   };
   const isSaving = useIsSaving();
   const answer = useApi("listLabCasesShown", { Query }, { keepsLast: true, isOn: !isSaving });
-  // When each is due the list itself doesn't say.
-  const isOn = !blocked.needs && !blocked.why;
+  const all: readonly Shown[] = answer.data?.data.Items ?? noDays;
+  // When each is due an older server doesn't say in the list itself.
+  const isOn = !blocked.needs && !blocked.why && all.some((row) => row.DateTimeDue === undefined);
   const open = useApi(
     "listLabCases",
     { Query: { Open: true, Limit: 1000 } },
     { isOn: isOn && !isSaving, old: { types: ["labcase.*"] } },
   );
   const openOnes = open.data?.data.Items;
-  const due = useMemo(() => new Map(openOnes?.map((one) => [one.LabCaseNum, one.DateTimeDue ?? null])), [openOnes]);
+  const dueOf = useMemo(() => {
+    const due = new Map(openOnes?.map((one) => [one.LabCaseNum, one.DateTimeDue ?? null]));
+    return (row: Shown): string | null =>
+      row.DateTimeDue === undefined ? (due.get(row.LabCaseNum) ?? null) : row.DateTimeDue;
+  }, [openOnes]);
 
-  const all = answer.data?.data.Items ?? noDays;
   const rows = useMemo(
     () => inView(all, view).filter((row) => laboratory === null || row.LaboratoryNum === laboratory),
     [all, view, laboratory],
@@ -186,14 +190,14 @@ export function LabCases() {
         sortBy: (row) => row.AptDateTime ?? "",
       },
       { id: "aptStatus", head: "Appt Status", width: 92, text: statusText, isExtra: true },
-      { id: "patient", head: "Patient", width: 110, grow: 1, text: patientName },
+      { id: "patient", head: "Patient", width: 150, grow: 2, text: patientName },
       { id: "procedures", head: "Procedures", width: 110, grow: 2, text: (row) => row.ProcDescript },
       {
         id: "due",
         head: "Due",
         width: 84,
-        text: (row) => dueShort(due.get(row.LabCaseNum) ?? null),
-        sortBy: (row) => due.get(row.LabCaseNum) ?? "",
+        text: (row) => dueShort(dueOf(row)),
+        sortBy: (row) => dueOf(row) ?? "",
       },
       {
         id: "status",
@@ -226,7 +230,7 @@ export function LabCases() {
         hint: (row) => row.Instructions,
       },
     ];
-  }, [due, today, inPractice]);
+  }, [dueOf, today, inPractice]);
 
   /** The step that comes next. It is no part of the paper. */
   const next: Column<Shown> = {

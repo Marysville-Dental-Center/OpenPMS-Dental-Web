@@ -101,7 +101,7 @@ Beside them it reads `listAllergyDefs`, `listSnomeds`, `listRxNorms`, `listLoinc
 | Vital signs | The oldest first | The latest first, as only the first rows show |
 | Decision support | For an allergy, and for whatever is changed, after it is saved | Always before, so that one can go back |
 | Smoking status and tobacco status chosen together | Two assessments | One, with the tobacco status |
-| Current Meds Documented, back to No | Asks for the reason | Says that the reason is recorded in the Windows app ([parity.md](../parity.md#operations-that-are-missing), M1) |
+| Current Meds Documented, back to No | Asks for the reason | The same with the server after 1.0.0: the reason and a note are recorded first (`createEhrNotPerformed`), then the No. With an older one it says that the reason is recorded in the Windows app ([parity.md](../parity.md#operations-that-are-missing), M1) |
 | Interventions for the BMI in the vital signs, not performed for another reason | In the window | In the Windows app. What is recorded stays |
 
 ## Related

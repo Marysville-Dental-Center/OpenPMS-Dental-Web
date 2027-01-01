@@ -6,6 +6,19 @@ import { type Day, shortDate } from "../../ui/dates";
 
 export type History = Operations["getMedicalHistory"]["Answer"];
 export type Tobacco = NonNullable<History["Tobacco"]>;
+
+interface Coded {
+  CodeSystem: string;
+  CodeValue: string;
+  Description: string;
+}
+/**
+ * With what a No to Current Meds Documented is recorded. Comes with the server after 1.0.0; this type goes when the specification has it.
+ * `null`: the codes for it aren't imported. Nothing: the server is from before it.
+ */
+export type NotDocumented = Coded & { Reasons: readonly Coded[] };
+export const notDocumentedIn = ({ DocumentedToday }: History): NotDocumented | null | undefined =>
+  (DocumentedToday as { NotDocumented?: NotDocumented | null }).NotDocumented;
 export type Allergy = History["Allergies"][number];
 export type Problem = Schemas["Disease"];
 export type Medication = Schemas["MedicationPat"];

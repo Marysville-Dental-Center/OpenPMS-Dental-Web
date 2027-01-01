@@ -91,6 +91,7 @@ POST	/documents	createDocument	save
 POST	/ehramendments	createEhrAmendment	save
 POST	/ehrcareplans	createEhrCarePlan	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
+POST	/ehrnotperformeds	createEhrNotPerformed	save
 POST	/emailmessages	createEmailMessage	save
 POST	/employees	createEmployee	save
 POST	/employers	createEmployer	save

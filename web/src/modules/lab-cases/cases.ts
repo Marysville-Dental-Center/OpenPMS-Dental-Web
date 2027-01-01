@@ -3,7 +3,8 @@
 import type { Operations, Schemas } from "../../api/types";
 import { addDays, type Day, shortDate, timeText } from "../../ui/dates";
 
-export type Shown = Schemas["LabCaseShown"];
+/** `DateTimeDue` comes with the server after 1.0.0; an older one leaves it out. It goes from here when the specification has it. */
+export type Shown = Schemas["LabCaseShown"] & { DateTimeDue?: string | null };
 export type Window = Operations["getLabCaseEdit"]["Answer"];
 export type LabCase = Window["LabCase"];
 export type Visit = NonNullable<Window["Appointment"]>;

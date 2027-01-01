@@ -444,6 +444,7 @@ export interface Schemas {
   EhrMeasureEventType: "EducationProvided" | "OnlineAccessProvided" | "ElectronicCopyRequested" | "ElectronicCopyProvidedToPt" | "ClinicalSummaryProvidedToPt" | "ReminderSent" | "MedicationReconcile" | "SummaryOfCareProvidedToDr" | "TobaccoUseAssessed" | "TobaccoCessation" | "CurrentMedsDocumented" | "CPOE_MedOrdered" | "CPOE_LabOrdered" | "CPOE_RadOrdered" | "SummaryOfCareProvidedToDrElectronic" | "SecureMessageFromPat" | "DrugDrugInteractChecking" | "DrugFormularyChecking" | "ProtectElectHealthInfo" | "ImmunizationRegistries" | "SyndromicSurveillance" | "PatientList" | "ClinicalInterventionRules";
   EhrMeasureEventUpdate: { DateTEvent?: string | null; EventType?: Schemas["EhrMeasureEventType"]; PatNum?: number | null; MoreInfo?: string; CodeValueEvent?: string; CodeSystemEvent?: string; CodeValueResult?: string; CodeSystemResult?: string; FKey?: number; DateStartTobacco?: string | null; TobaccoCessationDesire?: number };
   EhrNotPerformed: { EhrNotPerformedNum?: number; PatNum?: number | null; ProvNum?: number | null; CodeValue?: string; CodeSystem?: string; CodeValueReason?: string; CodeSystemReason?: string; Note?: string; DateEntry?: string | null };
+  EhrNotPerformedCreate: { PatNum: number | null; ProvNum?: number | null; CodeValue: string; CodeSystem: string; CodeValueReason?: string; CodeSystemReason?: string; Note?: string; DateEntry: string | null };
   EhrNotPerformedList: { Items: Array<Schemas["EhrNotPerformed"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   EhrPatient: { PatNum?: number | null; MotherMaidenFname?: string; MotherMaidenLname?: string; VacShareOk?: Schemas["YN"]; MedicaidState?: string; SexualOrientation?: string; GenderIdentity?: string; SexualOrientationNote?: string; GenderIdentityNote?: string; DischargeDate?: string | null };
   EhrPatientUpdate: { MotherMaidenFname?: string; MotherMaidenLname?: string; VacShareOk?: Schemas["YN"]; MedicaidState?: string; SexualOrientation?: string; GenderIdentity?: string; SexualOrientationNote?: string; GenderIdentityNote?: string; DischargeDate?: string | null };
@@ -1534,6 +1535,7 @@ export interface Operations {
   createEhrAmendment: { Body: Schemas["EhrAmendmentCreate"]; Answer: Schemas["EhrAmendment"] };
   createEhrCarePlan: { Body: Schemas["EhrCarePlanCreate"]; Answer: Schemas["EhrCarePlan"] };
   createEhrMeasureEvent: { Body: Schemas["EhrMeasureEventCreate"]; Answer: Schemas["EhrMeasureEvent"] };
+  createEhrNotPerformed: { Body: Schemas["EhrNotPerformedCreate"]; Answer: Schemas["EhrNotPerformed"] };
   createEmailMessage: { Body: Schemas["EmailMessageWithAttachments"]; Answer: Schemas["EmailMessage"] };
   createEmployee: { Body: Schemas["EmployeeCreate"]; Answer: Schemas["Employee"] };
   createEmployer: { Body: Schemas["EmployerNew"]; Answer: Schemas["Employer"] };
@@ -2474,6 +2476,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createEhrAmendment: ["POST", "/ehramendments"],
   createEhrCarePlan: ["POST", "/ehrcareplans"],
   createEhrMeasureEvent: ["POST", "/ehrmeasureevents"],
+  createEhrNotPerformed: ["POST", "/ehrnotperformeds"],
   createEmailMessage: ["POST", "/emailmessages"],
   createEmployee: ["POST", "/employees"],
   createEmployer: ["POST", "/employers"],

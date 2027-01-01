@@ -27,6 +27,7 @@ import {
   isShownProblem,
   isTaken,
   medicationName,
+  notDocumentedIn,
   reactionOf,
   smokingStatus,
   sourceOf,
@@ -37,6 +38,7 @@ import {
 } from "./history";
 import { ListCard, type ListColumn } from "./ListCard";
 import styles from "./Medical.module.css";
+import { NotDocumentedPanel } from "./NotDocumented";
 import {
   AddProblems,
   AllergyPanel,
@@ -245,10 +247,15 @@ function Page({ medical }: { medical: Ready }) {
   const document = async (isYes: boolean) => {
     if (isYes === isDocumented) return;
     if (!isYes && DocumentedToday.EhrNotPerformedNum === null) {
-      // The reason comes first, and only the Windows app knows which code it is recorded with.
+      // The reason comes first. An older server doesn't say with which code it is recorded.
+      const code = notDocumentedIn(history);
+      if (code) return show(<NotDocumentedPanel PatNum={PatNum} />, "not documented");
       tell({
         kind: "info",
-        text: "Why they were not documented is recorded in the Windows app; until then Yes stays.",
+        text:
+          code === null
+            ? "Why they were not documented can't be recorded: its codes come from the EHR value sets, which are not imported. Until then Yes stays."
+            : "Why they were not documented is recorded in the Windows app; until then Yes stays.",
       });
       return;
     }

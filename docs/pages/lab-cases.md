@@ -90,7 +90,7 @@ goes along by its number, as one that is left out is deleted.
 
 **Tablet:** visit, patient, status and the next step come first; that is what is ticked beside the delivery box. **Phone:** the same.
 
-**Missing:** the list doesn't say when a case is due; the page asks `listLabCases` for it ([parity.md](../parity.md#operations-that-are-missing), L1).
+**When a case is due** the list says itself with the server after 1.0.0. With an older one the page asks `listLabCases` for it ([parity.md](../parity.md#operations-that-are-missing), L1).
 
 ## Related
 

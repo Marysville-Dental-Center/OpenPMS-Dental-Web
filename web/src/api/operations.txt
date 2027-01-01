@@ -91,6 +91,7 @@ createDocument
 createEhrAmendment
 createEhrCarePlan
 createEhrMeasureEvent
+createEhrNotPerformed
 createEmailMessage
 createEmployee
 createEmployer
