@@ -38,6 +38,10 @@ let slow: number;
 let made: Map<string, unknown>;
 let usual: typeof times;
 const own = { ...times };
+let stream: EventTarget | undefined;
+/** What went out with which version. */
+let versions: string[] = [];
+let hardwareVersion = "h1";
 
 const session = {
   SessionId: "s1",
@@ -95,6 +99,8 @@ function answer(method: string, path: string, body: Record<string, unknown>): un
   if (path === "/patfields/1" && method === "GET")
     return { PatFieldNum: 1, PatNum, FieldName: "Retainer", FieldValue: "Lower" };
   if (path === "/audit/trail/Record") return trail.shift() ?? { Items: [], Next: null };
+  const number = Number(/^\/orthohardwares\/(\d+)$/.exec(path)?.[1]);
+  if (number && method === "GET") return hardware.find(({ OrthoHardwareNum }) => OrthoHardwareNum === number);
   if (path === "/orthohardwares/Add") {
     const Items = (body.CopyFrom as number[]).map((one, at) => ({
       ...hardware.find(({ OrthoHardwareNum }) => OrthoHardwareNum === one),
@@ -145,6 +151,8 @@ beforeEach(() => {
   kept = [];
   slow = 0;
   trail = [];
+  versions = [];
+  hardwareVersion = "h1";
   made = new Map();
   vi.stubGlobal("fetch", async (address: string, init: RequestInit = {}) => {
     const path = new URL(address, "http://localhost").pathname.replace("/api/v1", "");
@@ -173,11 +181,17 @@ beforeEach(() => {
       if (how === "done") throw new TypeError("no answer");
       return new Response(JSON.stringify(made.get(key)), { headers: json });
     }
-    return new Response(JSON.stringify(answer(method, path, body)), { headers: json });
+    versions.push(`${method} ${path} ${new Headers(init.headers).get("If-Match") ?? ""}`.trim());
+    const ETag = `"${hardwareVersion}"`;
+    return new Response(JSON.stringify(answer(method, path, body)), { headers: { ...json, ETag } });
   });
   vi.stubGlobal(
     "EventSource",
     class extends EventTarget {
+      constructor() {
+        super();
+        stream = this;
+      }
       close() {}
     },
   );
@@ -654,6 +668,22 @@ describe("hardware", () => {
     await waitFor(() => expect(savesOf("/orthohardwares/Add")).toEqual([{ PatNum, CopyFrom: [1, 2, 3, 4] }]));
     expect(await screen.findByRole("heading", { name: "Hardware on 12/31/2026" })).toBeTruthy();
     expect(screen.queryByText("Nothing for today yet")).toBeNull();
+  });
+
+  test("a colleague changes a piece while one types: only one's own goes, by the version one began with", async () => {
+    await open("?tab=0");
+    const list = await screen.findByRole("grid", { name: "Hardware" }, { timeout: 4000 });
+    fireEvent.doubleClick(within(list).getByText("UR6-UL6"));
+    type(await screen.findByRole("textbox", { name: "Note" }), "Mine");
+    hardware = hardware.map((one) => (one.OrthoHardwareNum === 4 ? { ...one, IsHidden: true } : one));
+    hardwareVersion = "h2";
+    const before = versions.length;
+    const change = { EventNum: 7, Type: "orthohardware.updated", PatNum, ServerDateTime: `${today}T18:00:00Z` };
+    act(() => void stream?.dispatchEvent(new MessageEvent("change", { data: JSON.stringify(change) })));
+    await waitFor(() => expect(versions.slice(before)).toContain("GET /orthohardwares/4"));
+    press("Save");
+    await waitFor(() => expect(savesOf("/orthohardwares/4").filter(Boolean)).toEqual([{ Note: "Mine" }]));
+    expect(versions).toContain('PUT /orthohardwares/4 "h1"');
   });
 
   test("before adding it asks when today was not copied yet", async () => {

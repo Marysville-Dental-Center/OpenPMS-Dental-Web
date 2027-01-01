@@ -174,6 +174,50 @@ test("Edit All sends only what is changed, and the answer to a question goes alo
   expect(bodies()[1]).toMatchObject({ Answers: { provider_fee: "Yes" } });
 });
 
+test("Edit All: a colleague changes one of them meanwhile, and only what one chose goes, by the versions one began with", async () => {
+  await openChart(server);
+  mark("Treatment 2");
+  mark("Treatment 5", { ctrlKey: true });
+  press("Edit All", bar());
+  const open = await panel("Edit All Procs");
+  fireEvent.change(within(open).getByLabelText("Date"), { target: { value: "05/20/2026" } });
+  const theirs = { ...planned, Procedure: { ...planned.Procedure, ETag: '"p12b"' }, ProvNum: 2 } as typeof planned;
+  server.chart = makeChart({ ProgressNotes: [done, theirs, other, group] });
+  const before = server.asked.length;
+  server.tells("procedure.updated");
+  await waitFor(() =>
+    expect(server.asked.slice(before).some(({ path }) => path.startsWith("/chartmodules"))).toBe(true),
+  );
+  server.answer("POST /procedurelogs/EditAll", { body: { Items: [{}, {}], Warnings: [] } });
+  press("Save", open);
+  await within(open).findByText(/Nothing was saved yet: somebody else has changed one of them/);
+  expect(server.saves).toHaveLength(0);
+  press("Save", open);
+  await waitFor(() => expect(server.saves).toHaveLength(1));
+  expect(server.saves[0]?.body).toMatchObject({ ProcDate: "2026-05-20", ETags: { "12": '"p12b"', "13": '"p13"' } });
+  expect(server.saves[0]?.body).not.toHaveProperty("ProvNum");
+});
+
+test("a group note's day: a colleague's newer provider isn't written back, and the save goes by the version one began with", async () => {
+  const change = "POST /procedurelogs/14/GroupNote";
+  const open = await openNote();
+  fireEvent.change(within(open).getByLabelText("Date"), { target: { value: "05/06/2026" } });
+  server.answer(readNote, { body: groupWindow({ ProvNum: 2, ETag: '"g2"' }) });
+  const before = server.asked.length;
+  server.tells("procedure.updated");
+  await waitFor(() => expect(server.asked.slice(before).some(({ path }) => path.endsWith("/GroupNote"))).toBe(true));
+  server.answer(change, server.refuse("changed", {}, 412), { body: {} });
+  press("Save", open);
+  await waitFor(() => expect(server.saves).toHaveLength(1));
+  expect(server.saves[0]?.body).toEqual({ ProcDate: "2026-05-06", ProcNoteNumSeen: 501, ETags: { "14": '"g1"' } });
+  await waitFor(() =>
+    expect(within(open).getByRole("button", { name: "Save" }).getAttribute("aria-busy")).not.toBe("true"),
+  );
+  press("Save", open);
+  await waitFor(() => expect(server.saves).toHaveLength(2));
+  expect(server.saves[1]?.body).toEqual({ ProcDate: "2026-05-06", ProcNoteNumSeen: 501, ETags: { "14": '"g2"' } });
+});
+
 test("a routing slip is filled from what the records say now, by the practice's first layout for it", async () => {
   const visit = another("Appointment", {
     ObjectNum: 77,
@@ -306,6 +350,20 @@ const pickAutoNote = async (name: string) => {
   fireEvent.click(await screen.findByLabelText("Select Auto Note"));
   fireEvent.click(await screen.findByRole("option", { name }));
 };
+
+test("the page reads a colleague's note while one types: it says so, and the save still goes by the note one began with", async () => {
+  server.answer(saveNote, asks("note_merge"));
+  const open = await openNote();
+  type(open, "One visit\nMine");
+  server.answer(readNote, {
+    body: groupWindow({ Note: "One visit\nTheirs", ProcNoteNum: 502, UserNum: 2, ETag: '"g2"' }),
+  });
+  server.tells("procnote.created");
+  await within(open).findByText(/saved by somebody since you began/);
+  press("Save Notes", open);
+  await panel("Procedure Note Merge");
+  expect(bodies()).toEqual([{ Note: "One visit\nMine", ProcNoteNumSeen: 501 }]);
+});
 
 test("what one's own work has added to the note goes to the end of the draft, and nobody is asked", async () => {
   server.answer(saveNote, asks("note_merge"), savedNote);

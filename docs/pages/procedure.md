@@ -89,6 +89,7 @@ It reads `getProcedureEditData`, `getProcedureAmounts`, and the lists `Carriers`
 | **Add Estimate** (`butAddEstimate_Click`) | Opens Edit Claim Procedure on the new one, and Cancel there deletes it | The plan is chosen in the window, the estimate is made at once from what is typed, and as long as the window is open it can be taken back. One that the plan had already stays as it is |
 | **Link Existing** (`butAddExistAdj_Click`): which ones | Those without a procedure that no payment and no payment plan holds | The same |
 | An adjustment that somebody has changed since the list was read | The save is refused | It isn't linked, and the list is read again |
+| A colleague saves the same procedure while one types | The save is refused | The new state shows with one's own changes over it, and a bar says so. The save goes by the version with which one began, so the API refuses it once. Then one has seen it: the next save sends only one's own changes. What both changed is named |
 | The window closes without Save | An estimate and a linked adjustment stay, as they were saved by themselves. Of a new procedure only what the window made goes | The same; a new one has neither yet |
 | Estimates, adjustments and referrals for one that isn't entered yet | It is stored first | Once it is entered |
 

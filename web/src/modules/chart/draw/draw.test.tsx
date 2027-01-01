@@ -64,6 +64,24 @@ describe("the tab", () => {
     expect(server.saves[0]?.headers.get("If-Match")).toBe('"t31"');
   });
 
+  test("what a colleague has changed meanwhile stays: its place with new words, its words at a new place, and other words aren't lost", async () => {
+    await open();
+    server.answer("GET /toothinitials/31", { body: { ...text, DrawText: "10,20;look; again" }, etag: '"t32"' });
+    fireEvent.doubleClick(texts().getByRole("button", { name: "look; again" }));
+    fireEvent.change(screen.getByLabelText("Change the text"), { target: { value: "look closely" } });
+    press("Change");
+    await waitFor(() => expect(server.saves[0]?.body).toEqual({ DrawText: "10,20;look closely" }));
+    server.answer("GET /toothinitials/31", { body: { ...text, DrawText: "250,146;theirs" }, etag: '"t33"' });
+    const row = texts().getByRole("button", { name: "look; again" });
+    fireEvent.keyDown(row, { key: "ArrowLeft", ctrlKey: true });
+    await waitFor(() => expect(server.saves[1]?.body).toEqual({ DrawText: "245,146;theirs" }));
+    fireEvent.doubleClick(row);
+    fireEvent.change(screen.getByLabelText("Change the text"), { target: { value: "mine" } });
+    press("Change");
+    await screen.findByText(/Tooth chart: nothing was saved/);
+    expect(server.saves).toHaveLength(2);
+  });
+
   test("without a mouse: Ctrl and an arrow key move it, Delete takes it away", async () => {
     await open();
     const row = texts().getByRole("button", { name: "look; again" });

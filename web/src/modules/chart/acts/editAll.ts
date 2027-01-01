@@ -35,15 +35,23 @@ export function faultOf({ day }: EditAll, lines: readonly Line[], today: Day, ma
     : null;
 }
 
-/** Only what is another than before. Null: nothing is changed, and nothing is sent. */
+/**
+ * Only what somebody has chosen here, by the versions that they began with (`lines`). Null: nothing is changed, and nothing is sent. What all had
+ * alike and nobody touched is never sent: a colleague may have changed it in one of them.
+ */
 export function bodyOf(
   { day, provider, clinic }: EditAll,
   lines: readonly Line[],
+  start: EditAll = startOf(lines),
 ): Operations["updateProcedures"]["Body"] | null {
   const change = {
-    ...(day !== null && lines.some(({ row }) => row.Date !== day) && { ProcDate: day }),
-    ...(provider !== null && lines.some(({ row }) => row.ProvNum !== provider) && { ProvNum: provider }),
-    ...(clinic !== null && lines.some(({ row }) => (row.ClinicNum ?? 0) !== clinic) && { ClinicNum: clinic }),
+    ...(day !== null && day !== start.day && lines.some(({ row }) => row.Date !== day) && { ProcDate: day }),
+    ...(provider !== null &&
+      provider !== start.provider &&
+      lines.some(({ row }) => row.ProvNum !== provider) && { ProvNum: provider }),
+    ...(clinic !== null &&
+      clinic !== start.clinic &&
+      lines.some(({ row }) => (row.ClinicNum ?? 0) !== clinic) && { ClinicNum: clinic }),
   };
   if (Object.keys(change).length === 0) return null;
   return { ProcNums: lines.map(({ row }) => row.ObjectNum), ...change, Source: "EditAll", ETags: etagsOf(lines) };

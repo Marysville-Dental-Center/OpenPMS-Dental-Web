@@ -657,6 +657,8 @@ Address `/patients/{PatNum}/chart`. **Large** makes the teeth large within this 
   same draft, which stays while one is signed in, also with another patient ([ui.md](../ui.md#the-chart)). Above the list stands how many drafts there are.
   What one's own work has added to the note meanwhile, as a completed procedure does with its default note, goes to the end of the draft without a question
   (`NoteRow_TryTakeOwnAddition`).
+- **Two people at once:** whatever is typed is saved by the version with which one began, never by that of the newest read, and only what one has changed oneself. So a colleague's newer day, provider, place or words
+  are never written back: in Edit Procedure, Edit All, a group note and its day, the treatment note, and the texts on the teeth, where place and words are stored as one.
 
 ### Panels, dialogs, in place
 

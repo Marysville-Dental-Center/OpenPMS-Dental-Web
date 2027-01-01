@@ -65,6 +65,22 @@ test("a colleague was faster: both texts stand there, and can be joined", async 
   expect(saves()[1]?.headers.get("If-Match")).toBe('"n2"');
 });
 
+test("the page reads a colleague's note while one types: the save still goes by the version one began with", async () => {
+  server.answer(saveIt, server.refuse("changed", {}, 412));
+  server.answer(readIt, { body: { PatNum, Treatment: "Theirs" }, etag: '"n2"' });
+  await open();
+  type("Mine");
+  server.chart = chartWith("Theirs", '"n2"');
+  server.tells("patientnote.updated");
+  // It shows beside the teeth already.
+  await waitFor(() => expect(screen.getAllByText("Theirs").length).toBeGreaterThan(0));
+  expect(field().value).toBe("Mine");
+  press("Save");
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(saves()[0]?.headers.get("If-Match")).toBe('"n1"');
+  await within(panel()).findByRole("button", { name: "Join Both" });
+});
+
 test("theirs stays, when one wants that", async () => {
   server.answer(saveIt, server.refuse("changed", {}, 412));
   server.answer(readIt, { body: { PatNum, Treatment: "Theirs" }, etag: '"n2"' });

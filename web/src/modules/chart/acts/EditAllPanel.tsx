@@ -23,16 +23,34 @@ export function EditAllPanel({ live, keys }: { live: Live; keys: readonly string
   const lines = keys.flatMap((key) => all.get(key) ?? []);
   const today = useToday();
   const { editAll, isSaving } = useActs();
-  const [start] = useState(() => startOf(lines));
+  /** As they were when one began, with their versions. */
+  const [begun, setBegun] = useState(lines);
+  const start = startOf(begun);
+  const isOther = lines.some((line, at) => line.row.Procedure?.ETag !== begun[at]?.row.Procedure?.ETag);
   const [edit, setEdit] = useState<EditAll>(start);
   const [dayFault, setDayFault] = useState<string | null>(null);
   const [isAnyway, setAnyway] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
   const isClosed = isOnClaim(lines) && !isAnyway;
   const fault = dayFault ?? faultOf(edit, lines, today, lists.isOn("FutureTransDatesAllowed"));
-  const body = bodyOf(edit, lines);
+  const body = bodyOf(edit, begun, start);
   const keepsOwn = "Different ones now. Left empty, each keeps its own.";
   const save = async () => {
     if (fault) return false;
+    if (body !== null && isOther) {
+      // Seen now: the next save goes by what stands there.
+      setBegun(lines);
+      setEdit((now) => ({
+        day: now.day === start.day ? startOf(lines).day : now.day,
+        provider: now.provider === start.provider ? startOf(lines).provider : now.provider,
+        clinic: now.clinic === start.clinic ? startOf(lines).clinic : now.clinic,
+      }));
+      setMessage(
+        "Nothing was saved yet: somebody else has changed one of them meanwhile. Look at them in the list, and save again.",
+      );
+      return false;
+    }
+    setMessage(null);
     const isSaved = body === null || (await editAll(body));
     if (isSaved) close();
     return isSaved;
@@ -49,6 +67,7 @@ export function EditAllPanel({ live, keys }: { live: Live; keys: readonly string
       onSave={save}
       isSaving={isSaving}
       isUnsaved={body !== null}
+      message={message && <Bar kind="warning">{message}</Bar>}
     >
       <p>{lines.map((line) => [line.tooth, line.description].filter(Boolean).join(" ")).join(" · ")}</p>
       <DateField

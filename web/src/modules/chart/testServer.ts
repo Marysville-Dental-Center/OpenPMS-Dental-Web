@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // For tests only: a made-up web server behind `fetch`, that notes what is asked and answers what a test has set.
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { vi } from "vitest";
 import { setSession } from "../../api/client";
@@ -37,6 +37,16 @@ export class TestServer {
   features: readonly string[] = ["ProcedurePicks"];
   /** "POST /procedurelogs/Batch": the answers one after the other; the last one stays. */
   readonly replies = new Map<string, Reply[]>();
+
+  /** What the page listens to. */
+  stream: EventTarget | undefined;
+  /** Somebody else has changed something of the patient: "procedure.updated". */
+  tells(Type: string): void {
+    this.#events += 1;
+    const change = { EventNum: this.#events, Type, PatNum, ServerDateTime: `${today}T09:00:00` };
+    act(() => void this.stream?.dispatchEvent(new MessageEvent("change", { data: JSON.stringify(change) })));
+  }
+  #events = 10;
 
   answer(what: string, ...replies: Reply[]): void {
     this.replies.set(what, replies);
@@ -90,6 +100,10 @@ export async function openChart(server: TestServer, page = "chart"): Promise<voi
   vi.stubGlobal(
     "EventSource",
     class extends EventTarget {
+      constructor() {
+        super();
+        server.stream = this;
+      }
       close() {}
     },
   );

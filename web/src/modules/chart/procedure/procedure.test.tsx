@@ -53,7 +53,7 @@ const estimate = (more: Partial<Schemas["ClaimProc"]> = {}): Schemas["ClaimProc"
   WriteOffEstOverride: -1,
   ...more,
 });
-const windowOf = (own: Partial<Schemas["Procedure"]> = {}, more: object = {}) => ({
+const windowOf = (own: Partial<Schemas["Procedure"]> & { ETag?: string } = {}, more: object = {}) => ({
   ProcNum: 12,
   PatNum,
   Procedure: {
@@ -399,6 +399,45 @@ describe("Edit Procedure", () => {
         .getByRole("button", { name: /^Add Estimate/ })
         .getAttribute("aria-disabled"),
     ).toBe("true");
+  });
+
+  test("a colleague saves while one types: the save goes by the version one began with, and nothing is written over", async () => {
+    await open();
+    type("Amount", "700");
+    // The page hears of it, and reads the procedure again.
+    server.answer(readIt, { body: windowOf({ ETag: '"p13"', BillingNote: "Theirs", ProcFee: 650 }) });
+    server.tells("procedure.updated");
+    await screen.findByText(/Somebody else has changed this procedure meanwhile/);
+    expect(field("Billing Note").value).toBe("Theirs");
+    expect(panel().textContent).toContain("You both changed Amount");
+    server.answer(saveIt, server.refuse("changed", {}, 412), { body: { ProcNum: 12, CodeNum: codes.crown } });
+    press("Save");
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    expect(saves()[0]?.headers.get("If-Match")).toBe('"p12"');
+    expect(saves()[0]?.body).toMatchObject({ Procedure: { ProcFee: 700 } });
+    await waitFor(() =>
+      expect(within(panel()).getByRole("button", { name: "Save" }).getAttribute("aria-busy")).not.toBe("true"),
+    );
+    // Seen now. Only one's own goes, by the version that stands there.
+    expect(field("Amount").value).toBe("700.00");
+    press("Save");
+    await waitFor(() => expect(saves()).toHaveLength(2));
+    expect(saves()[1]?.headers.get("If-Match")).toBe('"p13"');
+    expect(saves()[1]?.body).toMatchObject({ Procedure: { ProcFee: 700 } });
+    expect(saves()[1]?.body).not.toHaveProperty("Procedure.BillingNote");
+  });
+
+  test("what one takes back isn't held against a colleague's newer value", async () => {
+    await open();
+    type("Amount", "700");
+    server.answer(readIt, { body: windowOf({ ETag: '"p13"', ProcFee: 650 }) });
+    server.tells("procedure.updated");
+    await screen.findByText(/Somebody else has changed this procedure meanwhile/);
+    type("Amount", "600");
+    await waitFor(() => expect(field("Amount").value).toBe("650.00"));
+    press("Save");
+    await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+    expect(saves()).toEqual([]);
   });
 
   test("a refused save leaves everything that was typed", async () => {

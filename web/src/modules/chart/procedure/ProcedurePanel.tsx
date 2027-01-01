@@ -2,6 +2,7 @@
 // Edit Procedure (FormProcEdit in the Windows app): what staff change daily first, then what goes out on bills, then what is seldom needed. Nothing
 // is saved before Save, and then in one request. The note is only shown: notes are written in the progress notes.
 import { type ReactNode, useCallback, useRef, useState } from "react";
+import { ApiError } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
@@ -31,7 +32,7 @@ import { dateAndTime, dayOf, groupCode } from "../rows";
 import { useAskingOnce, useChartSaves } from "../saves";
 import { AddEstimate, LinkAdjustment } from "./Adding";
 import { closingOf, dayForRights, isOnClaim, type Part, whyNotAnyway } from "./closing";
-import { bodyOf, changesOf, dayToComplete, type Edit, type Values } from "./editing";
+import { bodyOf, changesOf, clashesOf, dayToComplete, type Edit, type Values } from "./editing";
 import { amountsOf, noBillOf, rankOf, statusOf } from "./estimates";
 import {
   BillingPart,
@@ -65,6 +66,7 @@ export function ProcedurePanel({ ProcNum, onClose }: { ProcNum: number; onClose:
         lists={lists}
         carriers={more?.Carriers ?? []}
         sites={more?.Sites ?? []}
+        readAgain={async () => (await refetch()).data?.data}
         onClose={onClose}
       />
     );
@@ -110,12 +112,14 @@ function Editor({
   lists,
   carriers,
   sites,
+  readAgain,
   onClose: leave,
 }: {
   data: Data;
   lists: Lists;
   carriers: readonly { CarrierNum: number; CarrierName: string }[];
   sites: readonly { SiteNum: number; Description: string }[];
+  readAgain: () => Promise<Data | undefined>;
   onClose: () => void;
 }) {
   const isOver = useRef(false);
@@ -145,14 +149,24 @@ function Editor({
   const [faults, setFaults] = useState<Readonly<Record<string, string>>>({});
   const [isFeeAsked, setFeeAsked] = useState(false);
   const [isRunning, setRunning] = useState(false);
-  /** The version that somebody began to change. */
-  const [begun, setBegun] = useState<string | null>(null);
+  /** As it was when somebody began to change it. A save goes by this, so that the API refuses it when a colleague was faster. */
+  const [begun, setBegun] = useState<Data | null>(null);
+  /** After such a refusal: what both have changed. `null`: there was none. */
+  const [clashes, setClashes] = useState<readonly string[] | null>(null);
 
+  const from = begun ?? data;
+  const before = from.Procedure as Values;
   const stored = procedure as Values;
-  const values: Values = { ...stored, ...edited };
-  const changes = changesOf(stored, edited);
+  const changes = changesOf(before, edited);
+  const values: Values = { ...stored, ...changes };
   const edit: Edit = { changes, isFeeTyped, noBill };
-  const isUnsaved = bodyOf(edit, ClaimProcs) !== null;
+  const isUnsaved = bodyOf(edit, from.ClaimProcs) !== null;
+  // All of it was taken back: what a colleague has stored since shows, and counts.
+  if (begun && !isUnsaved) {
+    setBegun(null);
+    setEdited({});
+    setClashes(null);
+  }
   useUnsaved(isUnsaved);
   const code = lists.code(values.CodeNum);
   const status = values.ProcStatus;
@@ -174,7 +188,7 @@ function Editor({
   const fault = placeFault(values, code) ?? Object.values(faults)[0] ?? (code ? null : "The code is gone.");
 
   const onEdit = (change: Values) => {
-    setBegun((before) => before ?? ETag);
+    setBegun(from);
     setEdited((before) => ({ ...before, ...change }));
   };
   const onFault = (field: string, words: string | null) =>
@@ -224,10 +238,11 @@ function Editor({
   // ---- Saves --------------------------------------------------------------------------------------------------------------------------
 
   const send = async (now: Edit, isLocked = false): Promise<boolean> => {
-    const body = bodyOf(now, ClaimProcs, isLocked);
+    const etag = from.Procedure.ETag;
+    const body = bodyOf(now, from.ClaimProcs, isLocked);
     if (body) {
-      const { saved, answers } = await saveAsking<"saveProcedure">(textOf([body, ETag]), (Answers) =>
-        saving.save({ Path: { ProcNum }, Body: { ...body, Answers } }, { etag: ETag, screens: screens() }),
+      const { saved, answers } = await saveAsking<"saveProcedure">(textOf([body, etag]), (Answers) =>
+        saving.save({ Path: { ProcNum }, Body: { ...body, Answers } }, { etag, screens: screens() }),
       );
       if (!saved.ok) {
         if (questionOf(saved.error)?.code === "auto_code" && answers.auto_code === "No")
@@ -236,6 +251,15 @@ function Editor({
             text: "Nothing was saved: the practice wants the recommended code. Take it, or change tooth or surfaces.",
           });
         else refused(title, saved.error);
+        if (saved.error instanceof ApiError && saved.error.status === 412) {
+          const fresh = await readAgain();
+          // From here on one has seen it: the next save goes by what stands there now.
+          if (fresh) {
+            setClashes(clashesOf(before, fresh.Procedure as Values, now.changes));
+            setBegun(fresh);
+            setEdited(now.changes);
+          }
+        }
         return false;
       }
       done("Procedure saved.");
@@ -283,7 +307,7 @@ function Editor({
       ...(data.PatientSiteNum !== undefined && { SiteNum: data.PatientSiteNum }),
       ...(completing.isAptGone && { AptNum: null }),
     };
-    await send({ ...edit, changes: changesOf(stored, change) });
+    await send({ ...edit, changes: changesOf(before, change) });
   };
   const lock = async () => {
     const isYes = await ask({
@@ -338,7 +362,8 @@ function Editor({
   const whyNotLink = blockedText(rights.missing("AdjustmentEdit")) ?? blockedText(rights.missing("ProcCompleteAddAdj"));
   const parts: readonly Part[] = ["code", "date", "fee", "status", "provider", "diagnosis", "claimNote"];
   const reasons = isClaimed && !isAnyway ? [] : [...new Set(parts.flatMap((part) => closed(part) ?? []))];
-  const isChangedMeanwhile = isUnsaved && begun !== null && begun !== ETag;
+  const isChangedMeanwhile = isUnsaved && from.Procedure.ETag !== ETag;
+  const both = isChangedMeanwhile ? clashesOf(before, stored, changes) : (clashes ?? []);
 
   if (code?.ProcCode === groupCode)
     return (
@@ -359,10 +384,13 @@ function Editor({
       isSaving={saving.isSaving || isRunning}
       isUnsaved={isUnsaved}
       message={
-        isChangedMeanwhile && (
+        isUnsaved &&
+        (isChangedMeanwhile || clashes) && (
           <Bar kind="warning">
             Somebody else has changed this procedure meanwhile. What you see is the new state with your changes over it:
             look at it before you save.
+            {both.length > 0 &&
+              ` You both changed ${both.join(", ")}: yours stands here, and saved it takes the place of theirs.`}
           </Bar>
         )
       }
@@ -494,7 +522,10 @@ function Editor({
               label="Do Not Bill to Ins"
               checked={box === true}
               readOnly={closed("insurance") !== undefined || ClaimProcs.length === 0}
-              onChange={setNoBill}
+              onChange={(next) => {
+                setBegun(from);
+                setNoBill(next);
+              }}
             />
           }
         >

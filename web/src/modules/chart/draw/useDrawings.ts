@@ -2,11 +2,11 @@
 // Stores what is drawn, one after the other: a quick hand is faster than the server. What is on its way shows already, and is taken back when it
 // is refused.
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ask as read } from "../../../api/client";
+import { ApiError, ask as read } from "../../../api/client";
 import { useSave } from "../../../app/saving";
 import type { ChartContent } from "../../../ui/tooth-chart";
 import { useChartSaves } from "../saves";
-import { type Color, drawTextOf, type Mark, type Place, segmentOf, type Text, toArgb } from "./drawings";
+import { type Color, drawTextOf, type Mark, type Place, segmentOf, type Text, textsOf, toArgb } from "./drawings";
 
 /** What is asked for and not yet in the answer of the Chart. */
 interface Waiting {
@@ -15,6 +15,8 @@ interface Waiting {
   colored: Readonly<Record<number, Color>>;
   moved: Readonly<Record<number, Place>>;
 }
+/** As the API says it where a version is too old. */
+const changedMeanwhile = { type: "", title: "Changed", status: 412, code: "changed" };
 const nothing: Waiting = { strokes: [], erased: [], colored: {}, moved: {} };
 
 const without = <T>(all: Readonly<Record<number, T>>, id: number): Readonly<Record<number, T>> =>
@@ -56,8 +58,8 @@ export function useDrawings(PatNum: number) {
   /** The version is read right before, as the Chart's answer has none for these. */
   const withVersion = useCallback(async (ToothInitialNum: number) => {
     const Path = { ToothInitialNum };
-    const { etag } = await read("getToothInitial", { Path });
-    return { Path, etag };
+    const { data: now, etag } = await read("getToothInitial", { Path });
+    return { Path, etag, now };
   }, []);
 
   const create = useCallback(
@@ -66,8 +68,21 @@ export function useDrawings(PatNum: number) {
     [creating, PatNum, screens],
   );
   const change = useCallback(
-    async (id: number, Body: Pick<Mark, "DrawText" | "ColorDraw">) => {
+    async (id: number, Body: Pick<Mark, "ColorDraw">) => {
       const { Path, etag } = await withVersion(id);
+      return changing({ Path, Body }, { etag, screens: screens() });
+    },
+    [withVersion, changing, screens],
+  );
+  /** Place and words are stored as one. So what one doesn't change is taken as it is stored now, and not as it was on the screen. */
+  const changeText = useCallback(
+    async ({ id, text }: Text, next: { text: string } | { at: Place }) => {
+      const { Path, etag, now } = await withVersion(id);
+      const [stored] = textsOf([now]);
+      if (!stored || ("text" in next && stored.text !== text)) throw new ApiError(changedMeanwhile, null);
+      const Body = {
+        DrawText: drawTextOf("at" in next ? next.at : stored.at, "text" in next ? next.text : stored.text),
+      };
       return changing({ Path, Body }, { etag, screens: screens() });
     },
     [withVersion, changing, screens],
@@ -118,22 +133,23 @@ export function useDrawings(PatNum: number) {
     [inTurn, create],
   );
   const rewrite = useCallback(
-    ({ id, at }: Text, text: string) =>
+    (one: Text, text: string) =>
       inTurn(
-        () => change(id, { DrawText: drawTextOf(at, text) }),
+        () => changeText(one, { text }),
         () => {},
       ),
-    [inTurn, change],
+    [inTurn, changeText],
   );
   const move = useCallback(
-    ({ id, text }: Text, at: Place) => {
+    (one: Text, at: Place) => {
+      const { id } = one;
       setWaiting((now) => ({ ...now, moved: { ...now.moved, [id]: at } }));
       return inTurn(
-        () => change(id, { DrawText: drawTextOf(at, text) }),
+        () => changeText(one, { at }),
         () => setWaiting((now) => ({ ...now, moved: without(now.moved, id) })),
       );
     },
-    [inTurn, change],
+    [inTurn, changeText],
   );
 
   /** The teeth with what is on its way. */

@@ -16,6 +16,28 @@ export function changesOf(stored: Values, edited: Values): Values {
   return Object.fromEntries(changed.map((name) => [name, edited[name]])) as Values;
 }
 
+const fieldNames: Readonly<Partial<Record<Name, string>>> = {
+  CodeNum: "Procedure Code",
+  ToothNum: "Tooth",
+  Surf: "Surfaces",
+  ToothRange: "Teeth",
+  ProcStatus: "Procedure Status",
+  ProcDate: "Date",
+  DateTP: "Date TP",
+  ProcFee: "Amount",
+  ProvNum: "Provider",
+  ClinicNum: "Clinic",
+  Dx: "Diagnosis",
+};
+/**
+ * What both have changed, another way: somebody else since one began, and one here. By the names of the fields; "BillingNote" is "Billing Note".
+ */
+export function clashesOf(begun: Values, now: Values, changes: Values): readonly string[] {
+  return (Object.keys(changes) as Name[])
+    .filter((name) => !same(begun[name], now[name]) && !same(now[name], changes[name]))
+    .map((name) => fieldNames[name] ?? name.replace(/(?<=[a-z])(?=[A-Z])/g, " "));
+}
+
 /** What the amounts of the insurance go by. Only for these they are worked out anew while one types. */
 const forAmounts: readonly Name[] = [
   "CodeNum",

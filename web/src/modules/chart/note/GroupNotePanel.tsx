@@ -261,7 +261,9 @@ function Open(props: OfNote & { window: GroupWindow }) {
   const { User } = useSession().session;
   const rights = useRights();
   const groups = useGroupNotes(PatNum);
-  const [rest, setRest] = useState<Omit<GroupDraft, "note"> | null>(null);
+  const [rest, setRest] = useState<Partial<Omit<GroupDraft, "note">> | null>(null);
+  /** The note as it was when one began to change its day, provider or procedures. */
+  const [begun, setBegun] = useState<GroupWindow | null>(null);
   const edit = useNoteEdit({ ...props, procNums: rest?.procNums ?? window.ProcNums, isInPanel: true });
   const [asked, setAsked] = useState<AskedNote | null>(() => {
     if (!composes || edit.why !== undefined) return null;
@@ -285,15 +287,18 @@ function Open(props: OfNote & { window: GroupWindow }) {
   const saveAll = async (isLocked = false) => {
     if (!rest && !isLocked && !boxes.isChanged) return edit.save();
     if (fault) return false;
-    const before = draft ? { ...window, Note: draft.begun.note, ProcNoteNum: draft.begun.ProcNoteNum } : window;
+    const from = begun ?? window;
+    const before = draft ? { ...from, Note: draft.begun.note, ProcNoteNum: draft.begun.ProcNoteNum } : from;
     const mayType = edit.why === undefined;
-    const isSaved = edit.settle(
-      await groups.save(
-        before,
-        { ...whole, note: draft ? edit.filled(whole.note) : whole.note },
-        { isLocked, mayType, ...boxes.signings },
-      ),
+    const result = await groups.save(
+      before,
+      // Of a colleague's newer day or procedures nothing goes along.
+      { ...draftOf(before), ...rest, note: draft ? edit.filled(whole.note) : before.Note },
+      { isLocked, mayType, ...boxes.signings },
     );
+    // Refused, and said so. The page reads it again, and the next save goes by what stands there then.
+    if (result.kind === "not" || result.kind === "saved") setBegun(null);
+    const isSaved = edit.settle(result);
     if (isSaved) {
       setRest(null);
       boxes.used();
@@ -394,11 +399,25 @@ function Open(props: OfNote & { window: GroupWindow }) {
         live={live}
         day={window.ProcDate ?? null}
         draft={whole}
-        onChange={({ note: _, ...next }) => setRest(next)}
+        onChange={({ note: _, ...next }) => {
+          setBegun(begun ?? window);
+          setRest(changedOnly(draftOf(begun ?? window), next));
+        }}
         why={blockedText(arranging)}
       />
     </Panel>
   );
+}
+
+/** What one has changed oneself. The others follow what is stored. */
+function changedOnly(before: GroupDraft, next: Omit<GroupDraft, "note">): Partial<Omit<GroupDraft, "note">> | null {
+  const isSameList = [...before.procNums].sort().join() === [...next.procNums].sort().join();
+  const changed = {
+    ...(next.day !== before.day && { day: next.day }),
+    ...(next.provider !== before.provider && { provider: next.provider }),
+    ...(!isSameList && { procNums: next.procNums }),
+  };
+  return Object.keys(changed).length > 0 ? changed : null;
 }
 
 // ---- Day, provider, procedures ---------------------------------------------------------------------------------------------------------

@@ -209,9 +209,15 @@ function EditForm({
   const save = async () => {
     setTried(true);
     if (teeth.value === null || dateFault || !now.day) return;
+    if (!isChanged) return onClose();
     const isSaved = await acts.update(
       item.OrthoHardwareNum ?? 0,
-      { DateExam: now.day as Day, ToothRange: teeth.value, Note: now.Note, IsHidden: now.IsHidden },
+      {
+        ...(now.day !== began.day && { DateExam: now.day as Day }),
+        ...(now.teeth !== began.teeth && { ToothRange: teeth.value }),
+        ...(now.Note !== began.Note && { Note: now.Note }),
+        ...(now.IsHidden !== began.IsHidden && { IsHidden: now.IsHidden }),
+      },
       etag,
     );
     if (isSaved) onClose();
