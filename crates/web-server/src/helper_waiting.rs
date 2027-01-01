@@ -363,7 +363,8 @@ async fn filed(door: Arc<Door>, session: Arc<Session>, image: Arc<(Image, crate:
                 Refusal::new(StatusCode::CONFLICT, "filed_elsewhere", "This image is in the chart of another patient already. Move it there.");
             (Became::Filed(document), Err(refusal.with("PatNum", Some(patient)).with("DocNum", Some(document))))
         }
-        Err(Unfiled::Api(failure)) => (Became::Waits, Err(failure.into())),
+        // Without its answer it may be in the chart. The helper keeps it, and the same once more finds out.
+        Err(Unfiled::Api(failure)) => (Became::Waits, Err(Refusal::of_save(failure))),
         Err(Unfiled::NotWritten(why)) => {
             let refusal = Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, "no_file", "No file can be made of this image. It still waits.");
             (Became::Waits, Err(refusal.with("Why", Some(why.to_string()))))
@@ -516,7 +517,7 @@ async fn discard(State(door): Shared, Path(image): Path<String>, headers: Header
             Ok(()) => (Became::Discarded, Ok(Value::Null)),
             Err(failure) => {
                 log::note("helper", &format!("an image isn't discarded: {failure}"));
-                (Became::Waits, Err(failure.into()))
+                (Became::Waits, Err(Refusal::of_save(failure)))
             }
         }
     };

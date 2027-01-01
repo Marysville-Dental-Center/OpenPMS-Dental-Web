@@ -86,6 +86,8 @@ pub struct Asked {
     is_there: Option<u64>,
     /// The next filing is refused with this code.
     refuses: Option<&'static str>,
+    /// The next filing, or discarding, is done and its answer can't be read.
+    is_garbled: bool,
     /// The user may do with images what their names say.
     images: Vec<&'static str>,
     /// Files that were given: the beginning of the request up to its second empty line, and what came after.
@@ -382,6 +384,9 @@ async fn capture(State(made): State<Made>, Json(body): Json<Value>) -> Response 
     }
     let file = body["Images"][0]["FileKey"].as_str().unwrap_or_default().to_owned();
     asked.filed.push((body["PatNum"].clone(), body["MountItemNum"].clone(), file));
+    if std::mem::take(&mut asked.is_garbled) {
+        return (StatusCode::CREATED, "{").into_response();
+    }
     let patient = asked.is_there.map_or_else(|| body["PatNum"].clone(), Value::from);
     (StatusCode::CREATED, Json(json!({ "CaptureKey": body["CaptureKey"], "Document": { "DocNum": 9001, "PatNum": patient } }))).into_response()
 }
@@ -1069,12 +1074,12 @@ async fn a_helper_is_paired_by_its_code_and_removed_by_who_may_set_up() {
     let mark = cookie.split(';').next().expect("the cookie itself");
     let both = format!("{}; {mark}", trial.cookie).parse::<axum::http::HeaderValue>().expect("a value");
     let beside = async || content(trial.ask(Method::GET, "/app/helper", |headers| drop(headers.insert("cookie", both.clone()))).await).await;
-    assert_eq!(beside().await, json!({ "Helper": { "Number": 1, "Computer": "ROOM-3" }, "Series": null }));
-    assert_eq!(content(trial.ask(Method::GET, "/app/helper", |_| ()).await).await, json!({ "Helper": null, "Series": null }));
+    assert_eq!(beside().await, json!({ "Helper": { "Number": 1, "Computer": "ROOM-3" }, "Series": null, "Of": null }));
+    assert_eq!(content(trial.ask(Method::GET, "/app/helper", |_| ()).await).await, json!({ "Helper": null, "Series": null, "Of": null }));
     let all = content(trial.ask(Method::GET, "/app/helpers", |_| ()).await).await;
     assert_eq!((&all["Helpers"][0]["Computer"], &all["Helpers"][0]["PairedBy"]), (&json!("ROOM-3"), &json!(3)), "{all}");
     assert_eq!(trial.ask(Method::DELETE, "/app/helpers/1", |_| ()).await.status(), StatusCode::NO_CONTENT);
-    assert_eq!(beside().await, json!({ "Helper": null, "Series": null }));
+    assert_eq!(beside().await, json!({ "Helper": null, "Series": null, "Of": null }));
     std::fs::remove_dir_all(dir).expect("the test's own folder");
 }
 
@@ -1216,7 +1221,7 @@ async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session(
     let events = format!("/app/helper/series/{series}/events?Session={}", trial.session);
     let mut window = trial.ask(Method::GET, &events, |_| ()).await.into_body().into_data_stream();
     let mut hears = async || {
-        timeout(Duration::from_secs(4), window.next())
+        timeout(Duration::from_secs(8), window.next())
             .await
             .expect("in time")
             .map(|piece| String::from_utf8_lossy(&piece.expect("whole")).into_owned())
@@ -1226,6 +1231,9 @@ async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session(
     says(FromHelper::State(SeriesState { no: 2, is: Is::Ready { says_so: false }, ..is_opening }));
     let next = hears().await.expect("a line");
     assert!(next.contains(r#""SaysSo":false"#) && next.contains(r#""MountItemNum":701"#), "{next}");
+    // Nothing happens for a while: the page hears that the connection is still there.
+    let alive = hears().await.expect("a line");
+    assert!(alive.contains("event: helper") && alive.contains(r#"{"Is":"Alive"}"#), "{alive}");
 
     let press = async |what: &str, body: Value| {
         let request = Request::post(format!("/app/helper/series/{what}"))
@@ -1299,6 +1307,15 @@ async fn a_series_begins_as_the_api_has_it_and_its_images_go_into_the_chart() {
     assert_eq!(begun["Series"], series.to_string());
     assert_eq!(begun["Slots"][0], json!({ "MountItemNum": 702, "Number": 1, "Bits": 8 }));
     assert!(begun["Why8Bits"].is_string());
+
+    // A page that is loaded anew hears whose it is, before it shows anything of it.
+    let now = content(trial.ask(Method::GET, "/app/helper", |_| ()).await).await;
+    assert_eq!(now["Series"], begun["Series"]);
+    let of = json!({
+        "PatNum": 912, "MountNum": 55, "ImagingDeviceNum": 12, "DocCategory": 135, "ProvNum": null,
+        "Slots": begun["Slots"], "Why8Bits": begun["Why8Bits"], "IsOver": false,
+    });
+    assert_eq!(now["Of"], of);
 
     // Its image is filed in the slot.
     let (mut image, files) = helper_file::tests::image(8, vec![0, 50, 100, 150, 200, 250, 30, 60]);
@@ -1382,6 +1399,11 @@ async fn an_image_that_waits_is_looked_at_and_filed_by_a_person_or_discarded() {
     made().refuses = Some("slot_taken");
     assert_eq!(code(with_file("Assign", json!({ "To": "Slot" })).await).await, is(409, "slot_taken"));
     assert!(made().documents.iter().any(|(address, _)| address == "/documents/Files/Discard"));
+    assert_eq!(count().await, 1);
+
+    // Filed, and nobody hears of it: that is said as a doubt. It waits on, and the same once more is answered with its document.
+    made().is_garbled = true;
+    assert_eq!(code(with_file("Assign", json!({ "To": "Slot" })).await).await, is(502, "save_in_doubt"));
     assert_eq!(count().await, 1);
     let answer = with_file("Assign", json!({ "To": "Slot" })).await;
     assert_eq!(content(answer).await, json!({ "DocNum": 9001, "PatNum": 912 }));

@@ -41,8 +41,12 @@ pub struct Taking {
 /// A series, as its session was told of it.
 struct Told {
     series: SeriesKey,
+    /// Whose it is and what it was begun with, for a page that was loaded anew.
+    of: Value,
     /// All slots of the mount.
     slots: Vec<Slot>,
+    /// It ended, or never began.
+    is_over: bool,
     /// So many windows show it.
     windows: usize,
     /// How things stand: the last line of each kind, and of each image.
@@ -69,6 +73,15 @@ impl Taking {
     /// The series that this session began last.
     pub fn series(&self, session: &str) -> Option<SeriesKey> {
         self.told().get(session).map(|told| told.series)
+    }
+
+    /// The same, whose it is, and whether it is over: opening its stream to find out would keep it alive.
+    pub fn series_of(&self, session: &str) -> Option<(SeriesKey, Value)> {
+        self.told().get(session).map(|told| {
+            let mut of = told.of.clone();
+            of["IsOver"] = told.is_over.into();
+            (told.series, of)
+        })
     }
 
     /// The slots with these numbers of the API. None, if one isn't in the mount of this series.
@@ -132,6 +145,7 @@ impl Around for Arc<Taking> {
         let line = Line::from(line.to_string());
         // What still comes of the series before has no place in this one.
         if let Some(told) = self.told().get_mut(session).filter(|told| told.series == series) {
+            told.is_over |= matches!(what, ToPage::Over | ToPage::NotBegun(_));
             told.now.insert(kind, Arc::clone(&line));
             // Nobody listening is no fault.
             let _ = told.tell.send(line);
@@ -233,7 +247,16 @@ fn sentence(note: &Note) -> String {
 /// Begins a series for this session at the helper beside its browser. Until a window shows it, its time runs as for a page that was left. The caller has
 /// asked the API for the person's rights.
 pub fn begin(point: &Point, taking: &Arc<Taking>, session: &Arc<Session>, mark: &str, ready: Ready) -> Result<SeriesKey, NotReady> {
-    let Ready { wanted, slots, order, .. } = ready;
+    let Ready { wanted, slots, order, why_8_bits } = ready;
+    let of = json!({
+        "PatNum": order.patient,
+        "MountNum": order.mount,
+        "ImagingDeviceNum": order.device,
+        "DocCategory": order.category,
+        "ProvNum": order.provider,
+        "Slots": slots.iter().map(slot).collect::<Vec<_>>(),
+        "Why8Bits": why_8_bits,
+    });
     let (key, is_first) = point
         .with(|hub, now| {
             let (begun, todo) = hub.start(&session.id, mark, wanted, now);
@@ -241,7 +264,7 @@ pub fn begin(point: &Point, taking: &Arc<Taking>, session: &Arc<Session>, mark: 
                 hub.watched(&session.id, series, false, now);
                 // Before the helper hears of it, so that no image comes without.
                 taking.orders().insert(series, (session.id.clone(), order));
-                let told = Told { series, slots, windows: 0, now: BTreeMap::new(), tell: broadcast::channel(BEHIND).0 };
+                let told = Told { series, of, slots, is_over: false, windows: 0, now: BTreeMap::new(), tell: broadcast::channel(BEHIND).0 };
                 (series, taking.told().insert(session.id.clone(), told).is_none())
             });
             (begun, todo)

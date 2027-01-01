@@ -195,7 +195,7 @@ What it is: [helper.md](helper.md). Only in builds with the feature `helper`, un
 
 | Request | With | Answer |
 |---|---|---|
-| `GET /app/helper` | | `{ "Helper": { "Number": 7, "Computer": "ROOM-3" }, "Series": "..." }`. `Helper` is `null` when none was paired with this browser, `Series` when this session has begun none; after a reload the page goes on with it |
+| `GET /app/helper` | | `{ "Helper": { "Number": 7, "Computer": "ROOM-3" }, "Series": "..." }`. `Helper` is `null` when none was paired with this browser, `Series` when this session has begun none; after a reload the page goes on with it. `Of` then says whose it is, so that it never shows under another patient: `{ "PatNum": 912, "MountNum": 55, "ImagingDeviceNum": 12, "DocCategory": 135, "ProvNum": 3, "Slots": [...], "Why8Bits": "...", "IsOver": false }`, with `Slots` and `Why8Bits` as at the start. `IsOver`: it ended or never began, and keeps nobody from beginning another |
 | `POST /app/helper/pair` | `{ "Code": "ABCD2345" }`, as the helper's window shows it; small letters, spaces and hyphens don't matter | `{ "Number": 7 }`, and the browser's mark as a cookie that scripts can't read. 422 `wrong_code` |
 | `GET /app/helpers` | | `{ "Helpers": [{ "Number": 7, "Computer": "ROOM-3", "PairedBy": 3, "DateTPaired": "2026-12-31T23:14:09Z", "IsConnected": true, "MustUpdate": false, "DateTLastHeard": "..." }] }`, for Setup > Shared devices. `PairedBy` is a `UserNum`; `DateTLastHeard` is `null` for one that never came back |
 | `DELETE /app/helpers/{Number}` | | 204, also when there is no such helper |
@@ -222,6 +222,7 @@ It also ends when the person is signed out. Each event is called `helper`. Who o
 | `Is` | With it |
 |---|---|
 | `Helper` | `IsConnected` |
+| `Alive` | After each 5 seconds in which nothing else came. A page that hears nothing for longer has lost the connection, and shows no state as the one of now |
 | `NotBegun` | `Why`: `Busy`, `TooLate`, `DiskFull` |
 | `Over` | The series is over: nothing more is exposed. Images of it may still be on their way, and come as `Image` |
 | `State` | `State`, `Take`, `Slot` and `Next` (`MountItemNum`, `Number`, `Bits`), `IsTestDue`. `State` is `Opening`, `Ready` (with `SaysSo`: only then the page may say "ready"), `Receiving`, `Storing`, `AllTaken`, `EndWaits` (with `WasAsked`), `Stopping` or `Failed` (with `Why`, `Code`, `MayBeExposed`, `MayHold`, `CanAskAgain`). What each means: [helper.md](helper.md#taking-x-rays) |
@@ -269,6 +270,7 @@ Each image in the list has `Image`, `Helper`, `Computer`, `PatNum` with `IsPatie
 - 409 `incomplete`, with `MissingRows`: rows are missing, or nobody knows. The page says so, and the person who still wants it sends `AsItIs`.
 - 404 `no_capture`: it doesn't wait any more, somebody else has it just now, or its computer isn't connected.
 - 409 `filed_elsewhere`, with `PatNum` and `DocNum`: it is in another chart already, as when an answer was lost or somebody moved it. It waits no more.
+- 502 or 504 `save_in_doubt`, of the three ways: the answer was lost, and it may be done. The same once more finds out; the page offers nothing else for this image until then.
 - 422 `reason_missing`, with `MaxLength`. 422 `no_file`, with `Why`: no file can be made of it, as of more than 8 bits without the name of a study. It waits on.
 - **What is begun is done to its end**, also when the page is closed. The helper deletes its copy only after the number of the document, or after the line in the audit trail
   (`logCaptureDiscarded`). With any other answer the image waits on, and the same can be done once more: it is filed once. Was its document deleted meanwhile, a person files it as a new one.

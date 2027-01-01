@@ -17,7 +17,10 @@ use axum::{
     Json, Router,
     extract::{Path, Query, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
-    response::{IntoResponse, Response, Sse, sse::KeepAlive},
+    response::{
+        IntoResponse, Response, Sse,
+        sse::{Event, KeepAlive},
+    },
     routing::{delete, get, post},
 };
 use futures_util::StreamExt;
@@ -89,8 +92,9 @@ async fn beside(State(door): Shared, headers: HeaderMap) -> Result<Response, Ref
         })?;
         Some((mark, json!({ "Number": number, "Computer": computer })))
     });
-    let mut answer =
-        noted(Json(json!({ "Helper": found.as_ref().map(|(_, helper)| helper), "Series": door.taking.series(&session.id) })), "helper", &session);
+    let (series, of) = door.taking.series_of(&session.id).unzip();
+    let answer = json!({ "Helper": found.as_ref().map(|(_, helper)| helper), "Series": series, "Of": of });
+    let mut answer = noted(Json(answer), "helper", &session);
     if let Some((mark, _)) = found {
         set_mark(&mut answer, mark);
     }
@@ -190,8 +194,9 @@ struct Tab {
 async fn events(State(door): Shared, Path(series): Path<String>, Query(tab): Query<Tab>, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = guard::signed_in(&door.app, &headers, Some(&tab.session))?;
     let opened = Window::open(&door.point, &door.taking, &session.id, key(&series)?).ok_or_else(no_series)?;
-    // Only by sending is it noticed that a window is gone.
-    let alive = KeepAlive::new().interval(Duration::from_secs(5));
+    // Only by sending is it noticed that a window is gone. And the page has to hear it, or a connection that fell silent goes on showing "ready".
+    let sign = Event::default().event("helper").data(r#"{"Is":"Alive"}"#);
+    let alive = KeepAlive::new().interval(Duration::from_secs(5)).event(sign);
     Ok(noted(Sse::new(taking::lines(opened).take_until(Box::pin(session.handed()))).keep_alive(alive), "series", &session))
 }
 
