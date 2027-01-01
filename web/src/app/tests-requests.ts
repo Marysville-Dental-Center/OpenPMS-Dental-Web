@@ -74,6 +74,8 @@ const LATER_MEMBERS: readonly (readonly [path: RegExp, members: RegExp])[] = [
   [/^\/treatplans\/\d+\/Save$/, /^(WithoutMax|AsOf)$/],
   // setup/hl7/rules.ts: only where the server lists the ordinary messages.
   [/^\/hl7defs\/Save$/, /^AllowedAddresses$/],
+  // app/dictation/sending.ts: a recording of the page ends as a job, and only a server with the feature TakesRecordings gets one.
+  [/^\/speech\/jobs$/, /^(RecordingNum|Pieces)$/],
   // imaging/sharing and imaging/camera, feature ImageShares: an image drawn for a before and after, and which view a photo is.
   [/^\/documents\/\d+\/File$|^\/mounts\/\d+\/Thumbnail$/, /^\?(Drawn|Longest|Frame)$/],
   [/^\/documents\/Captures$/, /^ViewOfDocNum$/],
@@ -84,6 +86,14 @@ const LATER_MEMBERS: readonly (readonly [path: RegExp, members: RegExp])[] = [
 
 /** What tests call a value that only a later server has, where a page has to keep what it doesn't know. */
 const OF_LATER = "SomethingNew";
+/** Values by their own names, so that any other unknown one of the same list is still found. Held against a later version they aren't for later. */
+const LATER_VALUES: readonly unknown[] = [
+  // chart/beforeAfter.ts and appointments/book/ready.ts, feature ImageShares.
+  "BeforeAndAfter",
+  "ReadyComparisons",
+];
+const isOfLater = (value: unknown): boolean =>
+  value === OF_LATER || (!process.env.OPENPMS_REQUESTS && LATER_VALUES.includes(value));
 
 // Made by tools/api_types.py. OPENPMS_REQUESTS names the table of another version of the API: then the tests are held against that one.
 const own = process.env.OPENPMS_REQUESTS ?? "src/api/requests.json";
@@ -191,7 +201,7 @@ function faultsOf(table: Table, schema: Schema, value: unknown, field: string, i
     return [...faults, ...says(`${kinds.join(" or ")}, not ${kind}`)];
   if (schema.const !== undefined && value !== schema.const)
     faults.push(...says(`only ${JSON.stringify(schema.const)}`));
-  if (schema.enum && !schema.enum.includes(value) && value !== OF_LATER)
+  if (schema.enum && !schema.enum.includes(value) && !isOfLater(value))
     faults.push(...says(`one of ${schema.enum.slice(0, 8).join(", ")}${schema.enum.length > 8 ? " ..." : ""}`));
   if (typeof value === "string") {
     const length = [...value].length;

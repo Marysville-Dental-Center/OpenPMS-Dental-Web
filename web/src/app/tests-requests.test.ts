@@ -57,3 +57,9 @@ test("the address and the body as a whole", () => {
   // The web server puts the computer's name in itself.
   expect(sent("POST", "/claims/14/TakeEditLock", {}).filter((one) => one.startsWith("ComputerName"))).toEqual([]);
 });
+
+test("what only a later server lists is known by its own name, and any other value isn't", () => {
+  const day = "/appointments/Period?DateFrom=2026-12-31&DateTo=2026-12-31&Parts=Appointments";
+  expect(sent("GET", `${day},ReadyComparisons`)).toEqual([]);
+  expect(sent("GET", `${day},ReadyForever`)).toEqual([expect.stringMatching(/^Parts\[1\]: one of /)]);
+});
