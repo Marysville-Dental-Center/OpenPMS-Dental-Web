@@ -32,9 +32,9 @@ const defs = (Category, first, rows) =>
 const lists = {
   Prefs: Object.entries({
     OrthoEnabled: "1",
-    OrthoBandingCodes: "T2010",
+    OrthoBandingCodes: "EX010",
     PayPlansVersion: "2",
-    SalesTaxProcCode: "T2009",
+    SalesTaxProcCode: "EX009",
     ShowIncomeTransferManager: "1",
     BillingUseBillingCycleDay: "1",
   }).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
@@ -59,7 +59,7 @@ const lists = {
       ["Misc", 0x000000, "MISC"],
     ]),
     ...defs("PayPlanCategories", 1061, [["Ortho"]]),
-    ...defs("AccountQuickCharge", 1071, [["Toothbrush", 0, "T2006"]]),
+    ...defs("AccountQuickCharge", 1071, [["Toothbrush", 0, "EX006"]]),
   ],
   DisplayFields: [{ InternalName: "Billing Type" }, { InternalName: "PatFields" }].map((row, ItemOrder) => ({
     Description: "",
@@ -74,13 +74,13 @@ const lists = {
     { CarrierNum: 1002, CarrierName: "Sample Mutual" },
   ],
   ProcedureCodes: [
-    ["T2001", "Made-up filling", "MuFil", "Surf"],
-    ["T2002", "Made-up crown", "MuCr", "Tooth"],
-    ["T2003", "Made-up cleaning", "MuCl", "Mouth"],
-    ["T2004", "Made-up gum care", "MuGc", "Quad"],
-    ["T2005", "Made-up partial", "MuPa", "ToothRange"],
-    ["T2006", "Made-up toothbrush", "MuTb", "Mouth"],
-    ["T2007", "Made-up monthly care", "MuMc", "Mouth"],
+    ["EX001", "Made-up filling", "MuFil", "Surf"],
+    ["EX002", "Made-up crown", "MuCr", "Tooth"],
+    ["EX003", "Made-up cleaning", "MuCl", "Mouth"],
+    ["EX004", "Made-up gum care", "MuGc", "Quad"],
+    ["EX005", "Made-up partial", "MuPa", "ToothRange"],
+    ["EX006", "Made-up toothbrush", "MuTb", "Mouth"],
+    ["EX007", "Made-up monthly care", "MuMc", "Mouth"],
   ].map(([ProcCode, Descript, AbbrDesc, TreatArea], at) => ({
     CodeNum: 1001 + at,
     ProcCode,
@@ -99,15 +99,15 @@ const listsNow = (query) => ({
 
 // ---- Entries ----
 
-const entry = (Date, PatNum, Type, more) => ({ Type, PatNum, Date, ProvNum: 91, ...more });
+const entry = (when, PatNum, Type, more) => ({ Type, PatNum, Date: when, ProvNum: 91, ...more });
 const nothing = { PatPaid: 0, Adjustments: 0, InsPaid: 0, WriteOff: 0, InsEst: 0, IsCapitation: false };
-const procedure = (Date, PatNum, ProcNum, CodeNum, Charge, more = {}, Breakdown = {}) =>
-  entry(Date, PatNum, "Procedure", {
+const procedure = (when, PatNum, ProcNum, CodeNum, Charge, more = {}, Breakdown = {}) =>
+  entry(when, PatNum, "Procedure", {
     Charge,
     Procedure: { ProcNum, CodeNum, ...more, Breakdown: { ...nothing, PatPortion: Charge, ...Breakdown } },
   });
-const claim = (Date, PatNum, ClaimNum, ProcNums, more) =>
-  entry(Date, PatNum, "Claim", {
+const claim = (when, PatNum, ClaimNum, ProcNums, more) =>
+  entry(when, PatNum, "Claim", {
     ProcNums,
     Claim: { ClaimNum, ClaimType: "P", ClaimStatus: "S", CarrierNum: 1001, ...more },
   });
@@ -250,7 +250,7 @@ const payPlans = [
   payPlan(2503, { ...closed, Date: day(0, -9), Paid: 415, PrincipalPaid: 395, Balance: 5, IsOvercharged: true }),
   { Type: "Installment", InstallmentPlanNum: 2504, PatNum: 913, Date: day(-40), IsClosed: false, Due: 45 },
 ];
-const comm = (Type, Number, PatNum, DateTime, more) => ({ Type, Number, PatNum, DateTime, ...more });
+const comm = (Type, number, PatNum, DateTime, more) => ({ Type, Number: number, PatNum, DateTime, ...more });
 const communication = [
   comm("Commlog", 2601, 912, `${day(0, -5)}T09:05:00-07:00`, {
     CommType: 1051,
@@ -326,7 +326,7 @@ const own = {
     RepeatCharges: [
       {
         RepeatChargeNum: 2701,
-        ProcCode: "T2007",
+        ProcCode: "EX007",
         ChargeAmt: 29,
         DateStart: day(0, -2),
         DateStop: null,
@@ -334,7 +334,7 @@ const own = {
       },
       {
         RepeatChargeNum: 2702,
-        ProcCode: "T2006",
+        ProcCode: "EX006",
         ChargeAmt: 1007.5,
         DateStart: day(0, -6),
         DateStop: day(0, -1),

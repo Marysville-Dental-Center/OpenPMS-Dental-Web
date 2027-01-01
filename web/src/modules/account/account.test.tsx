@@ -1,0 +1,363 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The page as a person meets it, within the whole frame. It is asked by names and contents and not by places, so that it holds however the
+// sections stand.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../api/client";
+import type { Schemas } from "../../api/types";
+import { Frame } from "../../app/Frame";
+import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+// The frame loads it when it is needed; here it is there from the beginning, so that no test waits for it.
+import "./pages/account";
+import { accountOf, claim, day, entry, payment, person, procedure, rowsOf } from "./testing";
+
+giveSizes();
+vi.setConfig({ testTimeout: 20_000 });
+
+const members = [person(912, "Anna"), person(913, "Ben")];
+const session = {
+  SessionId: "s1",
+  CsrfToken: "secret",
+  User: { UserNum: 1, UserName: "Front Desk" },
+  EndsAt: "2027-03-10T22:00:00Z",
+  IdleMinutes: 20,
+  Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+  Version: "0",
+};
+
+type Say = (status: number, body?: unknown) => Response;
+/** What the module's own request answers. */
+let module: (PatNum: number, say: Say, query: URLSearchParams) => Response;
+let asked: { name: string; query: URLSearchParams; isBackground: boolean }[] = [];
+let granted: string[];
+let rows: ReturnType<typeof rowsOf>;
+
+const Entries = [
+  procedure(1, { ToothNum: "3" }, { PatNum: 912, Balance: 100 }),
+  payment(2, { PatNum: 912 }, { PatNum: 912, Balance: 60, ProcNums: [1] }),
+  claim(3, {}, { PatNum: 912, Balance: 60, ProcNums: [1] }),
+  entry("PayPlanCredit", { PatNum: 912, Credit: 5, Balance: 55, PayPlan: { PayPlanNum: 7, PayPlanChargeNum: 8 } }),
+];
+const account = (PatNum: number, query: URLSearchParams, more: Partial<Schemas["AccountModule"]> = {}) =>
+  accountOf({
+    PatNum,
+    IsFamily: query.get("IsFamily") === "true",
+    Family: { Guarantor: 912, SuperFamily: null, Members: members },
+    MemberFacts: [],
+    Balances: [
+      { PatNum: 912, Balance: 55 },
+      { PatNum: 913, Balance: 20 },
+    ],
+    Entries: PatNum === 912 ? Entries : [],
+    Covers: { PatNums: [912, 913] },
+    ...more,
+  });
+
+async function serve(
+  address: string,
+  { method = "GET", headers }: { method?: string; headers?: Record<string, string> } = {},
+) {
+  const url = new URL(address, "http://x");
+  const name = `${method} ${url.pathname}`;
+  asked.push({ name, query: url.searchParams, isBackground: new Headers(headers).has("Openpms-Background") });
+  const say: Say = (status, answer) =>
+    new Response(answer === undefined ? null : JSON.stringify(answer), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  if (name === "GET /app/session") return say(200, session);
+  if (name === "GET /api/v1/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
+  if (name === "GET /api/v1/auth/me") return say(200, { Permissions: granted.map((PermType) => ({ PermType })) });
+  if (name === "GET /api/v1/referencedata")
+    return say(200, {
+      Items: (url.searchParams.get("Lists") ?? "")
+        .split(",")
+        .map((Name) => ({ Name, Version: "1", Rows: rows[Name as keyof typeof rows] ?? [] })),
+      ServerDateTime: new Date().toISOString(),
+    });
+  if (name === "POST /api/v1/patients/Search")
+    return say(200, {
+      Items: members.map((one) => ({ ...one, Guarantor: 912, Age: 40 })),
+      HasMore: false,
+      ServerDateTime: new Date().toISOString(),
+    });
+  const PatNum = /accountmodules\/(\d+)$/.exec(name)?.[1];
+  return PatNum ? module(Number(PatNum), say, url.searchParams) : say(204);
+}
+
+class Stream extends EventTarget {
+  static last: Stream | undefined;
+  constructor() {
+    super();
+    Stream.last = this;
+  }
+  close() {}
+  say(name: string, data: unknown) {
+    act(() => void this.dispatchEvent(new MessageEvent(name, { data: JSON.stringify(data) })));
+  }
+}
+
+beforeEach(() => {
+  asked = [];
+  granted = ["AccountModule"];
+  rows = rowsOf();
+  module = (PatNum, say, query) => say(200, account(PatNum, query));
+  vi.stubGlobal("fetch", serve);
+  vi.stubGlobal("EventSource", Stream);
+  setSession(null);
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+const open = (address: string) => {
+  window.history.replaceState(null, "", address);
+  render(<Frame />);
+};
+const list = (name: string) => screen.findByRole("grid", { name });
+const ledger = () => list("Patient Account");
+const row = (grid: HTMLElement, text: string | RegExp) =>
+  within(grid).getByText(text).closest<HTMLElement>('[role="row"]') as HTMLElement;
+const selected = (grid: HTMLElement) =>
+  within(grid)
+    .queryAllByRole("row", { selected: true })
+    .map((one) => one.textContent ?? "");
+const problem = (status: number, code: string, more = {}) => ({
+  type: "about:blank",
+  title: "No",
+  status,
+  code,
+  ...more,
+});
+const reads = () => asked.filter(({ name }) => name.includes("accountmodules"));
+/** As a mouse does it. */
+const press = (element: HTMLElement, how = {}) => {
+  fireEvent.pointerDown(element, { pointerType: "mouse", button: 0, ...how });
+  fireEvent.pointerUp(window);
+  fireEvent.click(element, how);
+};
+
+test("axe finds nothing in the whole page", async () => {
+  rows = rowsOf({ prefs: { OrthoEnabled: "1", OrthoBandingCodes: "T1", ShowFeatureSuperfamilies: "1" } });
+  const Family = { Guarantor: 912, SuperFamily: 912, Members: members };
+  const ProblemProcs = [
+    { ClaimNum: 3, ProcNum: 9, ProcDate: day, CodeNum: 1, ToothNum: "4", Surf: "", ProcStatus: "TP" as const },
+  ];
+  module = (PatNum, say, query) => say(200, account(PatNum, query, { Family, ProblemProcs }));
+  open("/patients/912/account");
+  await ledger();
+  await expectNoAxeFaults();
+});
+
+test("one reads, chooses the whole family, goes to a member and back", async () => {
+  open("/patients/912/account");
+  const grid = await ledger();
+  expect(within(grid).getByText("Made-up filling")).toBeTruthy();
+  expect(screen.getByText("1154.20")).toBeTruthy();
+
+  fireEvent.click(within(await list("Patients")).getByRole("link", { name: "Entire Family" }));
+  await waitFor(() => expect(reads().at(-1)?.query.get("IsFamily")).toBe("true"));
+  await waitFor(() => expect(screen.queryByText("1154.20")).toBeNull());
+  expect(window.location.search).toBe("?family=1");
+
+  fireEvent.click(within(await list("Patients")).getByRole("link", { name: "Sample, Ben" }));
+  expect(await screen.findByText("No entries.")).toBeTruthy();
+  expect(window.location.pathname + window.location.search).toBe("/patients/913/account");
+
+  fireEvent.click(within(await list("Patients")).getByRole("link", { name: "Sample, Anna" }));
+  expect(await screen.findByText("Made-up filling")).toBeTruthy();
+});
+
+test("a claim brings its procedures along, and with Ctrl one lets go of a single row", async () => {
+  open("/patients/912/account");
+  const grid = await ledger();
+  press(row(grid, /Pri Claim/));
+  await waitFor(() => expect(selected(grid)).toHaveLength(2));
+  press(row(grid, /Made-up filling/), { ctrlKey: true });
+  await waitFor(() => expect(selected(grid)).toHaveLength(1));
+  expect(selected(grid)[0]).toContain("Pri Claim");
+});
+
+test("by keyboard: the arrows select with what belongs to it, Enter says that it isn't there yet", async () => {
+  open("/patients/912/account");
+  const grid = await ledger();
+  grid.focus();
+  fireEvent.keyDown(grid, { key: "End" });
+  fireEvent.keyDown(grid, { key: "ArrowUp" });
+  await waitFor(() => expect(selected(grid)).toHaveLength(2));
+  fireEvent.keyDown(grid, { key: "Enter" });
+  expect(await screen.findByText('Claim: You need the permission "Claim View".')).toBeTruthy();
+});
+
+test("an address can name a claim", async () => {
+  open("/patients/912/account?claim=3");
+  const grid = await ledger();
+  await waitFor(() => expect(selected(grid)).toHaveLength(2));
+});
+
+test("a claim opens, and filters leave only their kind", async () => {
+  open("/patients/912/account");
+  const grid = await ledger();
+  fireEvent.click(screen.getByRole("button", { name: "Claims" }));
+  await waitFor(() => expect(within(grid).queryByText("Made-up filling")).toBeNull());
+  const opener = within(grid).getByRole("button", { name: "Show procedures" });
+  expect(opener.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(opener);
+  expect(await within(grid).findByText("Made-up filling")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Notes" }));
+  expect(await screen.findByText("No entries under Notes.")).toBeTruthy();
+});
+
+test("the menu of a row and the one for what is selected are the same", async () => {
+  open("/patients/912/account");
+  const grid = await ledger();
+  const texts = () => screen.getAllByRole("menuitem").map((one) => one.textContent ?? "");
+  fireEvent.contextMenu(row(grid, /Made-up filling/));
+  await screen.findByRole("menu");
+  const ofRow = texts();
+  expect(ofRow.slice(0, 2).join()).toMatch(/^Add Adjustment.*Refund/);
+  expect(ofRow.slice(-2).join()).toMatch(/Copy Cell Text.*Copy Rows/);
+  fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+  fireEvent.click(screen.getByRole("button", { name: /Actions for the selected entries/ }));
+  await screen.findByRole("menu");
+  expect(texts()).toEqual(ofRow.slice(0, -2));
+});
+
+test("what is made of several opens with Enter and closes with Escape", async () => {
+  const Unearned = [{ PatNum: 912, UnearnedType: 41, SplitAmt: 25 }];
+  module = (PatNum, say, query) => say(200, account(PatNum, query, { Unearned }));
+  open("/patients/912/account");
+  await ledger();
+  // A browser makes a click of Enter on a button.
+  const button = screen.getByRole("button", { name: "Unearned" });
+  fireEvent.click(button);
+  expect(await screen.findByText("Prepayment")).toBeTruthy();
+  fireEvent.keyDown(button, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByText("Prepayment")).toBeNull());
+});
+
+test("a plan's credit selects its plan, and the next click lets it go", async () => {
+  const PayPlans = [
+    { Type: "Patient" as const, PayPlanNum: 7, PatNum: 912, Guarantor: 912, Date: day, IsClosed: false },
+  ];
+  module = (PatNum, say, query) => say(200, account(PatNum, query, { PayPlans }));
+  open("/patients/912/account");
+  const grid = await ledger();
+  const plans = await list("Payment Plans");
+  press(row(grid, "PayPln: Production"));
+  await waitFor(() => expect(selected(plans)).toHaveLength(1));
+  press(row(grid, /Made-up filling/));
+  await waitFor(() => expect(selected(plans)).toHaveLength(0));
+});
+
+test("dates apply at once, and with a wrong one nothing changes", async () => {
+  open("/patients/912/account");
+  await ledger();
+  const start = screen.getByRole("textbox", { name: "Start Date" });
+  fireEvent.change(start, { target: { value: "13/45/2027" } });
+  fireEvent.blur(start);
+  const end = screen.getByRole("textbox", { name: "End Date" });
+  fireEvent.change(end, { target: { value: "3/9/2027" } });
+  fireEvent.blur(end);
+  expect(window.location.search).toBe("");
+  fireEvent.change(start, { target: { value: "3/1/2027" } });
+  fireEvent.blur(start);
+  await waitFor(() => expect(window.location.search).toBe("?from=2027-03-01&to=2027-03-09"));
+  await waitFor(() => expect(reads().at(-1)?.query.get("DateFrom")).toBe("2027-03-01"));
+  fireEvent.click(screen.getByRole("button", { name: "All Dates" }));
+  await waitFor(() => expect(window.location.search).toBe(""));
+});
+
+test("older entries follow by themselves, above, and count as no second opening", async () => {
+  let answer = (_: Response) => {};
+  module = (PatNum, say, query) => {
+    if (!query.has("EntriesBefore")) return say(200, account(PatNum, query, { EntriesNext: day }));
+    const old = [procedure(50, { CodeNum: 2 }, { PatNum, Date: "2020-01-02", Balance: 7 })];
+    const later = new Promise<Response>((done) => {
+      answer = done;
+    });
+    setTimeout(() => answer(say(200, account(PatNum, query, { Entries: old, EntriesNext: null }))), 50);
+    return later as unknown as Response;
+  };
+  open("/patients/912/account");
+  const grid = await ledger();
+  expect(screen.getByText("(older entries are being loaded)")).toBeTruthy();
+  expect(await within(grid).findByText("Gum care")).toBeTruthy();
+  expect(screen.queryByText("(older entries are being loaded)")).toBeNull();
+  const texts = within(grid)
+    .getAllByRole("row")
+    .map((one) => one.textContent ?? "");
+  expect(texts.findIndex((one) => one.includes("Gum care"))).toBeLessThan(
+    texts.findIndex((one) => one.includes("Made-up filling")),
+  );
+  expect(reads().map(({ isBackground }) => isBackground)).toEqual([false, true]);
+});
+
+test("another choice reads again in the background, and lasts for the next patient", async () => {
+  open("/patients/912/account");
+  await ledger();
+  expect(reads()[0]?.query.get("Parts")).toContain("Breakdown");
+  fireEvent.click(screen.getByRole("checkbox", { name: "Show Proc Breakdowns" }));
+  await waitFor(() => expect(reads().at(-1)?.query.get("Parts")).not.toContain("Breakdown"));
+  expect(reads().at(-1)?.isBackground).toBe(true);
+  fireEvent.click(within(await list("Patients")).getByRole("link", { name: "Sample, Ben" }));
+  await screen.findByText("No entries.");
+  expect(reads().at(-1)?.query.get("Parts")).not.toContain("Breakdown");
+});
+
+test("somebody else's change is read at once", async () => {
+  open("/patients/912/account");
+  await ledger();
+  module = (PatNum, say, query) =>
+    say(200, account(PatNum, query, { Entries: [procedure(60, { CodeNum: 2 }, { PatNum })] }));
+  Stream.last?.say("change", { Series: "a", EventNum: 2, Type: "procedure.created", PatNum: 913 });
+  expect(await within(await ledger()).findByText("Gum care")).toBeTruthy();
+});
+
+test("Take payment is the one main button, and says that it isn't there yet", async () => {
+  open("/patients/912/account");
+  await ledger();
+  const button = screen.getByRole("button", { name: "Take payment" });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  const reason = document.getElementById(button.getAttribute("aria-describedby") ?? "");
+  expect(reason?.textContent).toBe("Payment. Not here yet: use the Windows app.");
+});
+
+test("what one may not do stays under More actions, with the permission", async () => {
+  open("/patients/912/account");
+  await ledger();
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+  const menu = await screen.findByRole("menu");
+  const entries = within(menu).getAllByRole("menuitem", { name: /^New Claim/ });
+  expect(entries.length).toBeGreaterThan(1);
+  for (const one of entries) expect(one.getAttribute("aria-disabled")).toBe("true");
+  expect(menu.textContent).toContain('You need the permission "Claim View".');
+});
+
+test.each([
+  ["without the permission", 403, problem(403, "permission_denied"), 'You need the permission "Account Module".'],
+  ["archived", 403, problem(403, "patient_archived"), 'You need the permission "Archived Patient Select".'],
+  ["gone", 404, problem(404, "not_found"), "Selected patient has been deleted by another workstation."],
+])("%s", async (_, status, body, text) => {
+  module = (_PatNum, say) => say(status, body);
+  open("/patients/912/account");
+  expect(await screen.findByText(text)).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1, name: "Account" })).toBeTruthy();
+});
+
+test("without a patient one can select one", async () => {
+  open("/patients/0/account");
+  expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+});
+
+test("without an answer it says so, and that it keeps trying", async () => {
+  module = (_, say) => say(500, problem(500, "internal"));
+  open("/patients/912/account");
+  expect(await screen.findByText("The account cannot be shown now.")).toBeTruthy();
+  expect(screen.getByText(/Open PMS keeps trying/)).toBeTruthy();
+  module = (PatNum, say, query) => say(200, account(PatNum, query));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await ledger()).toBeTruthy();
+});

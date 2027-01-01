@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// What one wants to see here. Each begins with the practice's setting or the person's own; a change holds as long as one stays on the page.
+// What one wants to see here. Each begins with the practice's setting or the person's own; a change holds from patient to patient until they
+// sign out, as it hangs on the memory of this sign-in. Nothing about a patient is in it.
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import type { Lists } from "./lists";
 
@@ -20,9 +22,19 @@ export const usualOptions = (lists: Lists): Options => ({
   hidesInactiveCases: false,
 });
 
+const memories = new WeakMap<QueryClient, Partial<Options>>();
+
 export function useOptions() {
-  const [changed, setChanged] = useState<Partial<Options>>({});
+  const memory = useQueryClient();
+  const [changed, setChanged] = useState<Partial<Options>>(() => memories.get(memory) ?? {});
   const optionsOf = useCallback((lists: Lists): Options => ({ ...usualOptions(lists), ...changed }), [changed]);
-  const setOptions = useCallback((changes: Partial<Options>) => setChanged((now) => ({ ...now, ...changes })), []);
+  const setOptions = useCallback(
+    (changes: Partial<Options>) => {
+      const next = { ...memories.get(memory), ...changes };
+      memories.set(memory, next);
+      setChanged(next);
+    },
+    [memory],
+  );
   return { optionsOf, setOptions };
 }
