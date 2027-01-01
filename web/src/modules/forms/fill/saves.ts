@@ -42,6 +42,8 @@ const judged = [400, 404, 409, 412, 422];
 /** What a save that failed comes to. `wasLost`: an answer to the same one was lost before. */
 export function wentWrong(error: unknown, wasLost: boolean): "open" | "look" | "refused" {
   const [status, code] = error instanceof ApiError ? [error.status, error.code] : [0, ""];
+  // The first try is still running: its answer can still be had. Who looks now might not find what is there a moment later.
+  if (code === "idempotency_in_progress") return "open";
   // From the API itself: it knows this save, and can't give its answer any more.
   if (isInDoubt(error)) return status === 409 ? "look" : "open";
   if (!wasLost) return status >= 500 && !surelyNot.has(code) ? "open" : "refused";

@@ -13,6 +13,7 @@ test.each([
   ["refused", no(422, "state_invalid"), false, "refused"],
   ["the session had ended before", no(401, "session_ended"), false, "refused"],
   ["lost, and the API can't say it any more", no(409, "save_in_doubt"), true, "look"],
+  ["lost, and the first try is still running", no(409, "idempotency_in_progress"), true, "open"],
   ["lost, and the server is still away", no(502, "api_unreachable"), true, "open"],
   ["lost, and then refused by the API: so it wasn't done", no(412, "precondition_failed"), true, "refused"],
   ["lost, and the session has ended meanwhile", no(401, "session_ended"), true, "look"],
