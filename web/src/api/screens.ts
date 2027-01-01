@@ -229,6 +229,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   resizeAppointment: ["getAppointmentPeriod"],
   resolveRecurringChargeInDoubt: ["listDueRecurringCharges", "listRecurringChargeHistory", "listCardTransactions"],
   resumeSupplyCount: ["getSupplyCountOpen"],
+  retakeMountImage: ["getMountView", "getImagesModule"],
   retryClaim: ["getAccountModule", "getClaimEdit", "getClaimsToSend"],
   runCardTransaction: ["getAccountModule"],
   saveAppointmentEdit: ["getAppointmentPeriod", "getAppointmentEdit", "getChartModule", "getTreatPlanModule", "listConfirmations", "listAppointmentWorklist", "getPatientAppointments"],

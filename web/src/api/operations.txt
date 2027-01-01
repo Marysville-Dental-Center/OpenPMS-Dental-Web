@@ -1156,6 +1156,7 @@ resolveWorkflowAlert
 respondClearinghouseIntervention
 restrictFamilySchedules
 resumeSupplyCount
+retakeMountImage
 retryClaim
 retrySpeechJob
 revokeFrontdeskDevice

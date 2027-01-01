@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api, currentSession } from "../../../api/client";
 import { useSave } from "../../../app/saving";
 import { shaOf } from "../bring";
-import { listOf } from "../changes/shown";
+import { imageAt, seen } from "../changes/mounts";
+import { listOf, viewOf } from "../changes/shown";
 import { picturesOf } from "../taking/slots";
 import { Filing, type Ways } from "./filing";
 
@@ -18,6 +19,7 @@ async function formOf(photo: Blob, PatNum: number, FileKey: string): Promise<For
 /** The photos of this page on their way. They are in memory as long as the page is there, also under the cover of a sign-in. */
 export function useFiling(patNum: number) {
   const { save: makeMount } = useSave("createMountFromDef", { hasOwnRule: true });
+  const { save: retake } = useSave("retakeMountImage", { hasOwnRule: true });
   const { save: upload } = useSave("uploadDocumentFile", { hasOwnRule: true });
   const { save: file } = useSave("fileCapture", { hasOwnRule: true });
   const ways: Ways = {
@@ -25,13 +27,28 @@ export function useFiling(patNum: number) {
       const made = await makeMount({ Body });
       return made.ok ? { ok: true, data: made.data.MountNum ?? 0 } : made;
     },
-    slotsOf: async (MountNum, PatNum) => {
+    slotsOf: async (MountNum) => {
       try {
-        const view = await api("getMountView", { Path: { MountNum }, Query: { PatNum } }, { background: true });
+        const view = await api("getMountView", { Path: { MountNum } }, { background: true });
         return {
           ok: true,
           data: new Map(picturesOf(view).map((one) => [one.ItemOrder ?? 0, one.MountItemNum ?? 0] as const)),
         };
+      } catch (error) {
+        return { ok: false, error };
+      }
+    },
+    makeRoom: async (MountNum, slot, docNum) => {
+      try {
+        const view = await api("getMountView", { Path: { MountNum } }, { background: true });
+        const image = imageAt(view, slot);
+        // After a lost answer it may be out already. Another image in the slot is somebody else's, and stays.
+        if (image?.Document.DocNum !== docNum) return { ok: true, data: null };
+        const out = await retake(
+          { Path: { MountNum }, Body: { Document: seen(image), Session: "Camera" } },
+          { screens: [viewOf({ patNum, mountNum: MountNum }), listOf(patNum)] },
+        );
+        return out.ok ? { ok: true, data: null } : out;
       } catch (error) {
         return { ok: false, error };
       }
@@ -50,7 +67,8 @@ export function useFiling(patNum: number) {
     () =>
       new Filing(patNum, {
         makeMount: (about) => latest.current.makeMount(about),
-        slotsOf: (mount, patient) => latest.current.slotsOf(mount, patient),
+        slotsOf: (mount) => latest.current.slotsOf(mount),
+        makeRoom: (mount, slot, photo) => latest.current.makeRoom(mount, slot, photo),
         upload: (form) => latest.current.upload(form),
         file: (capture) => latest.current.file(capture),
         formOf,

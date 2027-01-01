@@ -1156,6 +1156,7 @@ POST	/workflow/alerts/{AlertNum}/Resolve	resolveWorkflowAlert	save
 POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouseIntervention	save
 POST	/patients/RestrictFamilySchedules	restrictFamilySchedules	save
 POST	/supplycounts/{SupplyCountNum}/Resume	resumeSupplyCount	save
+POST	/mounts/{MountNum}/Retake	retakeMountImage	save
 POST	/claims/{ClaimNum}/Retry	retryClaim	save
 POST	/speech/jobs/{JobNum}/Retry	retrySpeechJob	save
 POST	/frontdesk/devices/{DeviceNum}/Revoke	revokeFrontdeskDevice	save

@@ -65,7 +65,20 @@ const session = {
   ...{ SessionId: "s1", CsrfToken: "secret", User: { UserNum: 1, UserName: "Fran Dummy" }, Version: "0" },
   ...{ EndsAt: "2099-01-12T22:00:00Z", IdleMinutes: 20, Workstation: { Name: "ROOM-2", IsShared: false } },
 };
+const layout = {
+  MountDefs: [{ MountDefNum: 2, Description: "Our photos", ItemOrder: 0, DefaultCat: 103, FlipOnAcquire: false }],
+  MountItemDefs: [1, 2].map((ItemOrder) => ({
+    ...{ MountItemDefNum: 20 + ItemOrder, MountDefNum: 2, ItemOrder, RotateOnAcquire: 0 },
+    ...{ ToothNumbers: "", TextShowing: ItemOrder === 2 ? "Left" : "" },
+  })),
+  MountItemDefGuides: [
+    { MountItemDefGuideNum: 1, MountItemDefNum: 21, GuideLabel: "Smile", IsMirror: false, SlotKind: "Intraoral" },
+  ],
+};
 let granted: string[];
+/** The mount with one slot: which photo is in it. */
+let inSlot: number | null;
+let filed: number;
 let now: { views: object[]; isAway: boolean };
 let asked: { name: string; query: URLSearchParams; body: Record<string, unknown> | undefined }[];
 const captures = () => asked.filter(({ name }) => name === "POST /documents/Captures").map(({ body }) => body);
@@ -103,13 +116,36 @@ async function serve(address: string, { method = "GET", body }: RequestInit = {}
     });
   if (/^\/documents\/\d+\/File$/.test(path)) return new Response(new Blob(["x"], { type: "image/jpeg" }));
   if (name === "POST /documents/Files") return json({ FileName: "x.jpg", FileKey: "k" }, 201);
-  if (name === "POST /documents/Captures") return json({ Document: { DocNum: 900 }, IsRepeated: false }, 201);
+  if (name === "POST /documents/Captures") {
+    filed += 1;
+    if (given.MountItemNum) inSlot = filed;
+    return json({ Document: { DocNum: filed }, IsRepeated: false }, 201);
+  }
+  if (name === "POST /mounts/FromDef") return json({ MountNum: 50, PatNum: 912 }, 201);
+  // As the API does: the patient belongs to other questions than this one.
+  if (path === "/mounts/50/View" && url.search) return json({ type: "", title: "No", status: 400, code: "bad" }, 400);
+  if (path === "/mounts/50/View")
+    return json({
+      ...{
+        Mount: { MountNum: 50, PatNum: 912 },
+        Items: [1, 2].map((ItemOrder) => ({ MountItemNum: 500 + ItemOrder, ItemOrder })),
+        Guides: [],
+      },
+      Documents: inSlot ? [{ Document: { DocNum: inSlot, MountItemNum: 501 }, ETag: `"${inSlot}"` }] : [],
+    });
+  if (name === "POST /mounts/50/Retake") {
+    if (given.Document.DocNum === inSlot) inSlot = null;
+    return json({ MountNum: 50, Documents: [] });
+  }
   return json({ type: "about:blank", title: "Made up", status: 404, code: "not_found" }, 404);
 }
 
 beforeEach(() => {
   Object.assign(made, { open: [], stopped: 0, taken: 0, refuse: null, tell: null, lie: { turn: 0, isFlipped: false } });
   granted = ["ImageCreate", "ImagingModule"];
+  inSlot = null;
+  filed = 900;
+  for (const name of Object.keys(layout)) delete lists[name];
   now = { views, isAway: false };
   asked = [];
   vi.stubGlobal("fetch", serve);
@@ -144,7 +180,7 @@ const live = async () => {
   fireEvent(film, new Event("loadedmetadata"));
   return film;
 };
-const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const fit: Found = { x: 0, y: 0, deg: 0, zoom: 1, score: 0.9 };
 /** What the comparing says, so many times. */
 const say = (found: Found, times = 1) =>
@@ -200,6 +236,56 @@ test("Again takes it once more, nothing of the first is filed; who does nothing 
   await screen.findByText("1 photo is filed. Nothing else to do.", undefined, { timeout: 3_000 });
   expect(captures()).toHaveLength(1);
 }, 15_000);
+
+test("who comes back to a view that was taken reads at once what becomes of both photos", async () => {
+  open();
+  await live();
+  press("Take now");
+  await screen.findByAltText("What was just taken");
+  press("Next");
+  await live();
+  const words = /^Front is taken\. A new photo comes beside the one before; both stay in the chart\./;
+  expect(screen.queryByText(words)).toBeNull();
+  press(/^Front ?, taken$/);
+  await screen.findByText(words);
+});
+
+test("a mount: a view taken again is in the slot, and the photo before leaves it only when the new file is there", async () => {
+  granted.push("ImageEdit");
+  now.views = [];
+  Object.assign(lists, layout);
+  open();
+  const take = async () => {
+    await live();
+    press("Take now");
+    await screen.findByAltText("What was just taken");
+    press("Next");
+  };
+  await take();
+  await live();
+  await screen.findByText("1 photo filed");
+  press(/^Smile ?, taken$/);
+  await screen.findByText(
+    "Smile is taken. A new photo takes its place; the one before stays in the mount, beside the slots.",
+  );
+  await take();
+  await live();
+  press("Close");
+  await screen.findByText("2 photos are filed. Nothing else to do.", undefined, { timeout: 3_000 });
+  const saves = asked.map(({ name }) => name).filter((name) => /^POST .*(FromDef|Files|Captures|Retake)$/.test(name));
+  expect(saves.map((name) => name.split("/").at(-1))).toEqual([
+    ...["FromDef", "Files", "Captures", "Files", "Retake", "Captures"],
+  ]);
+  expect(asked.find(({ name }) => name.endsWith("/Retake"))?.body).toEqual({
+    Document: { DocNum: 901, ETag: '"901"' },
+    Session: "Camera",
+  });
+  expect(captures()).toMatchObject([
+    { MountNum: 50, MountItemNum: 501 },
+    { MountNum: 50, MountItemNum: 501 },
+  ]);
+  expect(inSlot).toBe(902);
+});
 
 test("without an earlier picture: the usual views with an outline, by the button only", async () => {
   now.views = [];

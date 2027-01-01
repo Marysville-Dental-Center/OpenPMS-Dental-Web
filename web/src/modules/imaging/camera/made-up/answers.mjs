@@ -49,6 +49,9 @@ export function begin(world) {
       if (query.get("Drawn") !== "View" || at < 0) return pass;
       return new File("image/png", png(800, 600, mouth(800, 600, { seed: at + 1 })));
     },
+    // The photo goes beside the slots. What its description becomes the API writes, and not this.
+    "POST /mounts/{}/Retake": ({ nums, session, given: { Document } }) =>
+      saves["POST /mounts/{}/Place"]({ nums, session, given: { Gesture: "Unmount", Document } }),
     "POST /documents/Captures": ({ session, answer, given }) => {
       needs(session, "ImageCreate");
       const before = filed.get(given.CaptureKey);

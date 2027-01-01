@@ -15,7 +15,9 @@ type Said<T> = { ok: true; data: T } | { ok: false; error: unknown };
 export interface Ways {
   makeMount: (about: { PatNum: number; MountDefNum: number; MountKey: string }) => Promise<Said<number>>;
   /** The slots of a mount, by their number in it. */
-  slotsOf: (mountNum: number, patNum: number) => Promise<Said<ReadonlyMap<number, number>>>;
+  slotsOf: (mountNum: number) => Promise<Said<ReadonlyMap<number, number>>>;
+  /** Takes this photo out of its slot, if it is still there. It stays in the mount, beside the slots. */
+  makeRoom: (mountNum: number, slot: number, docNum: number) => Promise<Said<null>>;
   upload: (form: FormData) => Promise<Said<unknown>>;
   file: (capture: ToFile) => Promise<Said<number>>;
   formOf: (photo: Blob, patNum: number, key: string) => Promise<FormData>;
@@ -29,6 +31,8 @@ export interface Entry {
   shot: Shot;
   state: "waits" | "sending" | "filed" | "refused";
   trouble: string | null;
+  /** It was filed, but not where it was said that it would be. */
+  isBeside: boolean;
 }
 interface Item extends Entry {
   lie: Lie;
@@ -45,8 +49,15 @@ interface Item extends Entry {
   hasNewFile?: boolean;
   mounts: Mounts;
 }
+interface Mount {
+  key: string;
+  number?: number;
+  slots?: ReadonlyMap<number, number>;
+  /** The photo of this page that is in each slot, by the slot's number in the mount. */
+  own: Map<number, number>;
+}
 /** One mount of each layout, however many photos go into it. Null: it can't be made, and its photos are filed without one. */
-type Mounts = Map<number, { key: string; number?: number; slots?: ReadonlyMap<number, number> } | null>;
+type Mounts = Map<number, Mount | null>;
 
 /** Between the tries without a network, in milliseconds. */
 const pauses = [2_000, 5_000, 10_000, 20_000];
@@ -87,6 +98,7 @@ export class Filing {
       shot,
       state: "waits",
       trouble: null,
+      isBeside: false,
       lie: lieOf(shot, photo),
       mounts: this.#mounts,
       file: photo.file,
@@ -146,7 +158,7 @@ export class Filing {
     this.#changed();
   }
   #changed(): void {
-    this.#shown = this.#items.map(({ id, shot, state, trouble }) => ({ id, shot, state, trouble }));
+    this.#shown = this.#items.map(({ id, shot, state, trouble, isBeside }) => ({ id, shot, state, trouble, isBeside }));
     for (const tell of this.#tell) tell();
   }
 
@@ -190,7 +202,9 @@ export class Filing {
       const error = await this.#try(item);
       if (error === null) return null;
       const code = codeOf(error);
-      if (code === "slot_taken" && item.place === "slot") item.place = "extra";
+      // Changed since it was read a moment ago: it is read again.
+      if (error instanceof ApiError && error.status === 412) continue;
+      if (code === "slot_taken" && item.place === "slot") Object.assign(item, { place: "extra", isBeside: true });
       else if (code === "patient_merged" && item.patNum === this.#patNum) {
         const kept = (error as ApiError).problem.references?.find(({ kind }) => kind === "Patient")?.num;
         if (!kept) return error;
@@ -223,7 +237,22 @@ export class Filing {
       item.isStored = true;
     }
     const { shot } = item;
-    const slot = item.place === "slot" && shot.slot ? into?.slots?.get(shot.slot.order) : undefined;
+    const order = shot.slot?.order ?? 0;
+    let slot = item.place === "slot" ? into?.slots.get(order) : undefined;
+    const before = into?.own.get(order);
+    // The view was taken again. The new file is with the server by now, so nothing can get lost between the two.
+    if (into && slot && before) {
+      const room = await this.#ways.makeRoom(into.number, slot, before);
+      if (!room.ok) {
+        const { error } = room;
+        const isPassing =
+          isInDoubt(error) || isForThisTry(error) || (error instanceof ApiError && error.status === 412);
+        if (isPassing) return error;
+        // It may not leave its place: the new one goes beside it, and the page says so.
+        Object.assign(item, { place: "extra", isBeside: true });
+        slot = undefined;
+      }
+    }
     const filed = await this.#ways.file({
       CaptureKey: item.captureKey,
       PatNum: item.patNum,
@@ -238,16 +267,15 @@ export class Filing {
       ...(shot.teeth && { ToothNumbers: shot.teeth }),
       ...(shot.earlier && { ViewOfDocNum: shot.earlier.docNum }),
     });
-    return filed.ok ? null : filed.error;
+    if (!filed.ok) return filed.error;
+    if (into && slot) into.own.set(order, filed.data);
+    return null;
   }
 
-  async #mountFor({
-    shot,
-    mounts,
-  }: Item): Promise<{ number: number; slots: ReadonlyMap<number, number> } | null | Failure> {
+  async #mountFor({ shot, mounts }: Item): Promise<Required<Omit<Mount, "key">> | null | Failure> {
     if (!shot.slot) return null;
     const { layout } = shot.slot;
-    const mount = mounts.get(layout) ?? { key: crypto.randomUUID() };
+    const mount: Mount = mounts.get(layout) ?? { key: crypto.randomUUID(), own: new Map() };
     if (mounts.get(layout) === null) return null;
     mounts.set(layout, mount);
     /** A mount that can't be made is no reason to lose a photo. */
@@ -262,11 +290,11 @@ export class Filing {
       mount.number = made.data;
     }
     if (!mount.slots) {
-      const read = await this.#ways.slotsOf(mount.number, this.#patNum);
+      const read = await this.#ways.slotsOf(mount.number);
       if (!read.ok) return orWithout(read.error);
       mount.slots = read.data;
     }
-    return { number: mount.number, slots: mount.slots };
+    return { number: mount.number, slots: mount.slots, own: mount.own };
   }
 }
 

@@ -37,12 +37,20 @@
   gap: var(--space-2);
 }
 
+/* Whose it is at the left, Close at the right, and between them what there is to choose. */
 .about {
-  display: flex;
+  display: grid;
   flex: none;
-  flex-wrap: wrap;
+  grid-template-columns: auto 1fr auto;
   align-items: end;
   gap: var(--space-2) var(--space-6);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
 }
 
 .stage {
@@ -195,6 +203,15 @@
     padding: var(--space-2);
   }
 
+  .about {
+    grid-template-columns: 1fr auto;
+  }
+
+  .choices {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
   .strength {
     flex: 1;
     width: auto;
@@ -202,12 +219,12 @@
   }
 }
 
-/* A phone that lies on its side: the buttons beside the picture. */
+/* A phone that lies on its side: the buttons beside the picture, in as few rows as they can be. Whose it is and Close share the first one. */
 @media (height < 32rem) and (width > 40rem) {
   .window[open] {
     display: grid;
     grid-template-rows: auto auto auto 1fr;
-    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-columns: minmax(0, 1fr) 18rem;
   }
 
   .stage,
@@ -221,8 +238,26 @@
     grid-column: 2;
   }
 
+  .about {
+    grid-template-columns: 1fr auto;
+    gap: var(--space-1);
+  }
+
+  .choices {
+    flex-direction: column;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    gap: var(--space-1);
+  }
+
+  .actions > .gap,
   .strength {
     display: none;
+  }
+
+  /* The one that matters most fills its row. */
+  .actions > button:last-child {
+    flex: 1;
   }
 
   .strip {

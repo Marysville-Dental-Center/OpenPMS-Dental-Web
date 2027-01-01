@@ -2,8 +2,9 @@
 
 **Address** `/patients/{PatNum}/camera` · **size** M · new; the Windows app has its own camera window.
 
-**Status.** 2027-01-01. Built (`web/src/modules/imaging/camera`) against made-up answers, and tried in Chromium with a made-up camera under the web server's security policy.
-Not tried with a [real camera](#to-try-on-real-devices) or the API's trial server.
+**Status.** 2027-01-01. Built (`web/src/modules/imaging/camera`), and walked in Chromium with a film as the camera against the API's trial server 1.0.0 with the real web server: single photos, a mount, a
+view taken again, and lost answers, with the rows compared. That server has no `Views` yet, so the earlier picture over the live one was seen with made-up answers only. Not tried with a
+[real camera](#to-try-on-real-devices).
 
 The staff take pictures, and the program does the rest. Who wants the same views as last time holds the camera, and presses nothing.
 
@@ -21,7 +22,7 @@ While pictures are taken the camera has the whole window: whose they are, the li
 | **Hide the earlier picture**, and its slider | It goes away or gets weaker. The photo is taken by itself all the same |
 | **Again** | The photo is thrown away, and nothing of it was filed. For 2 seconds nothing is taken by itself |
 | **Next**, or nothing for 4 seconds | The photo is filed, and the next view comes |
-| **Skip**, or a click on a view | Another view. A view that was taken can be taken once more; the new photo comes beside the one before |
+| **Skip**, or a click on a view | Another view. A view that was taken can be [taken once more](#a-view-taken-again) |
 | **Close**, or Escape | The end. A photo that is being looked at is filed too |
 
 Permission: Image Create.
@@ -55,6 +56,18 @@ Views that were in a layout go into one new mount of it, made with the first pho
 | The sign-in ends | The camera goes off. The photos wait under the cover for the same person, and nobody else sends them |
 
 Photos are in the browser's memory until they are filed, and nowhere else. Which camera was chosen isn't kept either. The camera is off whenever another window or tab is in front, and at the end.
+
+## A view taken again
+
+After Next a photo is in the chart, and nothing there is ever deleted by this page. Who comes back to the view reads at once what becomes of both:
+
+| | |
+|---|---|
+| The view has a slot, and one has Image Edit | The new photo is in the slot. The one before stays in the same mount, beside the slots, as "Retake:" and the view (`retakeMountImage`), as with an X-ray. It is never shared by itself |
+| Without Image Edit, or it may not leave its slot | The new one goes beside the slots, and the page says so |
+| No mount | Both stay as single photos |
+
+The new file is with the server before the slot is emptied. Before each try the page reads the mount anew, so after a lost answer it sees what is done already, and does nothing twice.
 
 ## Differs from the Windows app
 

@@ -7,6 +7,7 @@ import { serverNow } from "../../../app/clock";
 import { Link } from "../../../app/Link";
 import { useUnsaved } from "../../../app/panel";
 import type { PatientRow } from "../../../app/patient";
+import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { shortDate } from "../../../ui/dates";
@@ -67,6 +68,7 @@ export function Series({
   /** The views that were taken, by their place in the plan. */
   const [taken, setTaken] = useState<ReadonlySet<number>>(new Set());
   const [from, setFrom] = useState(0);
+  const { may } = useRights();
   const { filing, entries } = useFiling(patNum);
   const shot = plan.shots[at];
   const { now, all, choose, tryAgain } = useCamera(shot !== undefined);
@@ -120,28 +122,29 @@ export function Series({
     <WholeWindow onClose={close}>
       <div className={styles.about}>
         <Whose patient={patient} patNum={patNum} />
-        {plans.length > 1 && (
-          <ChoiceField
-            label="What to take"
-            value={plan.key}
-            choices={plans.map(({ key, name }) => ({ value: key, text: name }))}
-            readOnly={still !== null}
-            onChange={(key) => {
-              const next = plans.find((one) => one.key === key);
-              if (next) begin(next);
-            }}
-          />
-        )}
-        {all.length > 1 && (
-          <ChoiceField
-            label="Camera"
-            value={now.is === "on" ? now.camera.deviceId : ""}
-            choices={all.map(({ id, name }) => ({ value: id, text: name }))}
-            readOnly={still !== null}
-            onChange={choose}
-          />
-        )}
-        <span className={styles.gap} />
+        <div className={styles.choices}>
+          {plans.length > 1 && (
+            <ChoiceField
+              label="What to take"
+              value={plan.key}
+              choices={plans.map(({ key, name }) => ({ value: key, text: name }))}
+              readOnly={still !== null}
+              onChange={(key) => {
+                const next = plans.find((one) => one.key === key);
+                if (next) begin(next);
+              }}
+            />
+          )}
+          {all.length > 1 && (
+            <ChoiceField
+              label="Camera"
+              value={now.is === "on" ? now.camera.deviceId : ""}
+              choices={all.map(({ id, name }) => ({ value: id, text: name }))}
+              readOnly={still !== null}
+              onChange={choose}
+            />
+          )}
+        </div>
         <Button onPress={close}>Close</Button>
       </div>
       {refused}
@@ -183,10 +186,22 @@ export function Series({
           </li>
         ))}
       </ol>
-      <Way entries={entries} />
+      {taken.has(at) && !still ? (
+        <p className={styles.way} role="status">
+          {againWords(shot, may("ImageEdit"))}
+        </p>
+      ) : (
+        <Way entries={entries} />
+      )}
     </WholeWindow>
   );
 }
+
+/** Said as soon as somebody comes back to a view that was taken. */
+const againWords = (shot: Shot, mayReplace: boolean): string =>
+  shot.slot && mayReplace
+    ? `${shot.label} is taken. A new photo takes its place; the one before stays in the mount, beside the slots.`
+    : `${shot.label} is taken. A new photo ${shot.slot ? "goes into the mount, beside the slots" : "comes beside the one before"}; both stay in the chart.`;
 
 /** The picture needs all the room that a tablet has, and nothing else is to be pressed by mistake meanwhile. */
 function WholeWindow({ onClose, children }: { onClose: () => void; children: ReactNode }) {
@@ -454,6 +469,11 @@ function Done({ entries, imaging, onMore }: { entries: readonly Entry[]; imaging
               : "No photo was taken."}
       </p>
       {left > refused && <Way entries={entries} />}
+      {entries
+        .filter(({ isBeside, state }) => isBeside && state === "filed")
+        .map(({ id, shot }) => (
+          <p key={id}>"{shot.label}" is beside the slots of the mount, as another photo is in its slot.</p>
+        ))}
       <p>
         <Link to={imaging}>Show them in Imaging</Link>
       </p>

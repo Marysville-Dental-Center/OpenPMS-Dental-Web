@@ -3229,6 +3229,7 @@ export interface Operations {
   respondClearinghouseIntervention: { Path: { InterventionNum: number }; Body: { Response?: string; Done?: boolean; Dismiss?: boolean }; Answer: Schemas["ClearinghouseIntervention"] };
   restrictFamilySchedules: { Body: { Guarantors: Array<number> }; Answer: Schemas["PatientsChanged"] };
   resumeSupplyCount: { Path: { SupplyCountNum: number }; Answer: Schemas["SupplyCount"] };
+  retakeMountImage: { Path: { MountNum: number }; Body: { Document: Schemas["ImageSeen"]; Session: "Xray" | "Camera" | "Module"; SessionKey?: string; CheckOnly?: boolean }; Answer: Schemas["MountImagesPlaced"] };
   retryClaim: { Path: { ClaimNum: number }; Body: { Channel?: "Electronic" | "Fax" | "Mail"; DeliveryNum?: number | null }; Answer: Schemas["Claim"] };
   retrySpeechJob: { Path: { JobNum: number }; Answer: Schemas["SpeechJob"] };
   revokeFrontdeskDevice: { Path: { DeviceNum: number }; Answer: Schemas["FrontdeskDevice"] };
@@ -4760,6 +4761,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   respondClearinghouseIntervention: ["POST", "/clearinghouse/interventions/{InterventionNum}/Respond"],
   restrictFamilySchedules: ["POST", "/patients/RestrictFamilySchedules"],
   resumeSupplyCount: ["POST", "/supplycounts/{SupplyCountNum}/Resume"],
+  retakeMountImage: ["POST", "/mounts/{MountNum}/Retake"],
   retryClaim: ["POST", "/claims/{ClaimNum}/Retry"],
   retrySpeechJob: ["POST", "/speech/jobs/{JobNum}/Retry"],
   revokeFrontdeskDevice: ["POST", "/frontdesk/devices/{DeviceNum}/Revoke"],
