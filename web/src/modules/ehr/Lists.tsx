@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The parts that are only lists: interventions, what was not performed, the orders of 2011, what was recorded about a copy and about reminders,
 // and the measures as links.
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { ask as askApi } from "../../api/client";
+import type { Operations } from "../../api/types";
 import { useNow, useTimeAt } from "../../app/clock";
 import { useApi } from "../../app/data";
 import type { AnySaved } from "../../app/form";
@@ -11,7 +12,7 @@ import { useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { useOpenPanel } from "../../app/panels";
 import { useRights } from "../../app/rights";
-import { useSave } from "../../app/saving";
+import { isInDoubt, useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
@@ -85,7 +86,7 @@ export function Interventions({ PatNum }: { PatNum: number }) {
     { old: { types: ["intervention.*"], PatNum } },
   );
   const remove = useSave("deleteIntervention").save;
-  const { drop, trouble } = useDrop(answer.refetch);
+  const { drop, trouble } = useDrop(() => answer.refetch({ cancelRefetch: false }));
   const providerOf = useProvider();
   const rows = (answer.data?.data.Items ?? none).toSorted((one: Intervention, other: Intervention) =>
     newest(one.DateEntry, other.DateEntry),
@@ -146,7 +147,7 @@ export function NotPerformedItems({ PatNum }: { PatNum: number }) {
     { old: { types: ["ehrnotperformed.*"], PatNum } },
   );
   const remove = useSave("deleteEhrNotPerformed").save;
-  const { drop, trouble } = useDrop(answer.refetch);
+  const { drop, trouble } = useDrop(() => answer.refetch({ cancelRefetch: false }));
   const providerOf = useProvider();
   const rows = (answer.data?.data.Items ?? none).toSorted((one: NotPerformed, other: NotPerformed) =>
     newest(one.DateEntry, other.DateEntry),
@@ -259,10 +260,12 @@ function useEvents(PatNum: number, ...types: readonly EventType[]) {
   );
   const create = useSave("createEhrMeasureEvent");
   const remove = useSave("deleteEhrMeasureEvent").save;
-  const { drop, trouble, setTrouble } = useDrop(answer.refetch);
+  const { drop, trouble, setTrouble } = useDrop(() => answer.refetch({ cancelRefetch: false }));
   const { missing } = useRights();
   const now = useNow();
   const timeAt = useTimeAt();
+  /** What nobody knows of whether it is recorded. Recorded again it is the very same, with its time, so that it is there once. */
+  const lost = useRef(new Map<string, Operations["createEhrMeasureEvent"]["Body"]>());
   return {
     answer,
     trouble,
@@ -274,13 +277,16 @@ function useEvents(PatNum: number, ...types: readonly EventType[]) {
       setTrouble("");
       for (const { type, text = "", minutesAgo = 0 } of events) {
         const DateTEvent = timeAt(now.day, Math.max(0, now.minutes - minutesAgo));
-        const saved = await create.save({ Body: { PatNum, EventType: type, DateTEvent, MoreInfo: text } });
+        const Body = lost.current.get(`${type} ${text}`) ?? { PatNum, EventType: type, DateTEvent, MoreInfo: text };
+        const saved = await create.save({ Body });
+        if (!saved.ok && isInDoubt(saved.error)) lost.current.set(`${type} ${text}`, Body);
+        else lost.current.delete(`${type} ${text}`);
         if (!saved.ok) {
           setTrouble(wordsFor(saved.error));
           break;
         }
       }
-      await answer.refetch();
+      await answer.refetch({ cancelRefetch: false });
     },
     menuOf: (one: MeasureEvent, name: string) => [
       {

@@ -76,6 +76,8 @@ export class Keeper {
   /** The save of readings that waits or is under way. */
   #sending: Promise<boolean> | null = null;
   #lost: Lost | null = null;
+  /** The new exam whose answer was lost and that wasn't there when somebody looked: it may still come, so the very same is sent again. */
+  #unsure: NewExam | null = null;
   #exams: readonly Exam[] = [];
   /** Exams made here that no reading has had yet. */
   #made = new Set<number>();
@@ -124,6 +126,7 @@ export class Keeper {
 
   #open(exam: Exam | undefined): void {
     this.#lost = null;
+    this.#unsure = null;
     this.#had.clear();
     this.#set({
       exam: exam ?? null,
@@ -217,7 +220,7 @@ export class Keeper {
         busy = 0;
         continue;
       }
-      const error = isAltered(saved.error) ? await this.#saveAsNew() : saved.error;
+      const error = isAltered(saved.error) ? await this.#saveAsNew(names) : saved.error;
       if (error === null) continue;
       if (isBusy(error) && busy < mostBusy) {
         this.#putBack(names);
@@ -247,29 +250,39 @@ export class Keeper {
   }
 
   /** Everything that is shown becomes a new exam, with the date, the provider and the note of this one. `null`: it is done. */
-  async #saveAsNew(): Promise<unknown> {
+  async #saveAsNew(sent: readonly Changed[]): Promise<unknown> {
     const { exam, entering } = this.#now;
     if (!exam || !entering) return null;
     const names = entering.changed;
-    const readings = allReadings(entering.chart);
-    this.#set({ entering: { ...entering, changed: [] } });
-    const saved = await this.sends.exam({
+    const again = this.#unsure;
+    const body: NewExam = again ?? {
       PatNum: exam.PatNum ?? null,
       ExamDate: exam.ExamDate ?? null,
       ProvNum: exam.ProvNum ?? null,
       Note: exam.Note ?? "",
       Kind: "New",
       SkippedTeeth: [...entering.skipped],
-      Measures: readings,
-    });
+      Measures: allReadings(entering.chart),
+    };
+    // What was typed since isn't in the one that is sent again: it goes after it.
+    this.#set({ entering: { ...entering, changed: again ? together(sent, names) : [] } });
+    const saved = await this.sends.exam(body);
     if (saved.ok) {
+      this.#unsure = null;
       this.#made.add(numberOf({ ...saved.data, ETag: "" }));
       this.#stored({ ...saved.data, ETag: saved.etag ?? "" }, { isSavedAsNew: true });
       return null;
     }
     this.#putBack(names);
+    if (isInDoubt(saved.error)) this.#unsure = body;
+    // One that is refused for what is in it never comes: the next one is made anew.
+    else if (saved.error instanceof ApiError && [400, 422].includes(saved.error.status)) this.#unsure = null;
     if (isInDoubt(saved.error))
-      this.#lost = { newExam: readings, names, known: new Set([...this.#exams.map(numberOf), numberOf(exam)]) };
+      this.#lost = {
+        newExam: body.Measures ?? [],
+        names,
+        known: new Set([...this.#exams.map(numberOf), numberOf(exam)]),
+      };
     return saved.error;
   }
 
@@ -291,6 +304,7 @@ export class Keeper {
       this.#set({ trouble: { is: "notSaved" } });
       return;
     }
+    this.#unsure = null;
     // What was typed again meanwhile still has to go.
     const stored = chartOf(found.Measures);
     const open = entering.changed.filter(

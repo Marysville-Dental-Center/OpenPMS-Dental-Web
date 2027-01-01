@@ -45,7 +45,7 @@ export function Amendments({ PatNum }: { PatNum: number }) {
       <AmendmentPanel
         PatNum={PatNum}
         EhrAmendmentNum={EhrAmendmentNum}
-        onChanged={() => void answer.refetch()}
+        onChanged={() => void answer.refetch({ cancelRefetch: false })}
         onClose={close}
       />,
       { name: `amendment ${EhrAmendmentNum ?? "new"}` },

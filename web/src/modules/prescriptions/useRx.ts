@@ -99,7 +99,11 @@ export function useRx(shown: Window, first: Partial<RxFields>, today: Day): Rx {
       if (!rx) {
         const Body = { ...bodyOf(mine), PatNum: window.PatNum, ProvNum: mine.ProvNum, ...(RxDefNum && { RxDefNum }) };
         const saved = await creating.save({ Body });
-        if (!saved.ok) return { trouble: wordsFor(saved.error) };
+        if (!saved.ok) {
+          // Nobody knows whether it is there: the list shows it.
+          if (isInDoubt(saved.error)) readAgain();
+          return { trouble: wordsFor(saved.error) };
+        }
         setCreated({ rx: saved.data, etag: saved.etag });
         readAgain();
         return { rx: saved.data, isNew: true };

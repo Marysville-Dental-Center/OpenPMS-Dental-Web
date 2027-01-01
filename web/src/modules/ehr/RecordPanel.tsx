@@ -17,7 +17,7 @@ import { wordsFor } from "./words";
 /** What `useApi` gives for the record. */
 interface Read<T> {
   data: { data: T; etag?: string | null | undefined } | undefined;
-  refetch: () => Promise<{ data: Read<T>["data"]; error: unknown }>;
+  refetch: (how?: { cancelRefetch?: boolean }) => Promise<{ data: Read<T>["data"]; error: unknown }>;
 }
 
 interface RecordPanelProps<T, F extends object> {
@@ -91,7 +91,8 @@ export function RecordPanel<T, F extends object>({
   const why = blockedText(blocked);
   const readAgain = () => {
     onChanged();
-    if (!isNew) void answer.refetch();
+    // The change is told before the answer: its read is joined, so that there is one.
+    if (!isNew) void answer.refetch({ cancelRefetch: false });
   };
   const save = async (): Promise<boolean> => {
     if (notYet) {

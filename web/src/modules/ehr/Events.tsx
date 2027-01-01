@@ -55,7 +55,7 @@ export function Events({ PatNum }: { PatNum: number }) {
         EhrMeasureEventNum={EhrMeasureEventNum}
         whose={whose}
         blocked={blocked}
-        onChanged={() => void answer.refetch()}
+        onChanged={() => void answer.refetch({ cancelRefetch: false })}
         onClose={close}
       />,
       { name: `measure event ${EhrMeasureEventNum}` },

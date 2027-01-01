@@ -71,7 +71,7 @@ export function ImagesPanel({
           const saved = await save({ Path: { EhrLabNum }, Body });
           if (!saved.ok) setTrouble(wordsFor(saved.error));
           else {
-            void answer.refetch();
+            void answer.refetch({ cancelRefetch: false });
             onClose();
           }
           return false;

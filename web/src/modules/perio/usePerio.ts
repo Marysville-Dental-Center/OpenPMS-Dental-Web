@@ -56,14 +56,17 @@ export function usePerio(PatNum: number) {
   const settings = useMemo(() => lists && settingsOf(lists), [lists]);
   const inputs = useMemo(() => ({ Path: { PatNum } }), [PatNum]);
   const opening = useOpening(PatNum);
-  const chart = useApi("getPerioChart", inputs, { isOn: opening.isOpen });
+  const [isOwnSave, setOwnSave] = useState(false);
+  // Each save answers with the chart as it is after it, while the changes that it made are told before that. So nothing is read because of them:
+  // what a colleague did meanwhile and isn't in the answer is read when the save is over.
+  const chart = useApi("getPerioChart", inputs, { isOn: opening.isOpen && !isOwnSave });
   const screens = useMemo<readonly Screen[]>(() => [{ name: "getPerioChart", inputs }], [inputs]);
 
   const { save: saveReadings } = useSave("savePerioExam");
   const { save: create, isSaving: isAdding } = useSave("createPerioExam");
-  const { save: setSkips } = useSave("setPerioExamSkippedTeeth");
-  const { save: update } = useSave("updatePerioExam");
-  const { save: remove } = useSave("deletePerioExam");
+  const { save: setSkips, isSaving: isSkipping } = useSave("setPerioExamSkippedTeeth");
+  const { save: update, isSaving: isDescribing } = useSave("updatePerioExam");
+  const { save: remove, isSaving: isDeleting } = useSave("deletePerioExam");
   const { save: saveOwn } = useSave("setUserOdPrefs");
   const { save: upload } = useSave("uploadDocumentFile");
   const { save: record } = useSave("createDocument");
@@ -85,6 +88,8 @@ export function usePerio(PatNum: number) {
     return new Keeper(sends, mayEdit, usualOptions, true);
   });
   const now = useSyncExternalStore(keeper.watch, () => keeper.now);
+  const isOneUnderWay = now.isSaving || isAdding || isSkipping || isDescribing || isDeleting;
+  if (isOneUnderWay !== isOwnSave) setOwnSave(isOneUnderWay);
   const readAgain = useCallback(async () => {
     const { data } = await latest.current.refetch();
     // Also an answer that says nothing new is one: what was lost isn't there.
@@ -161,12 +166,13 @@ export function usePerio(PatNum: number) {
   };
 
   /** The same picture sent again, after an answer that was lost, is the same file. */
-  const fileKey = useRef<{ picture: Blob; key: string } | null>(null);
+  const file = useRef<{ picture: Blob; form: Promise<FormData> } | null>(null);
   const saveToImages = async (picture: Blob): Promise<Done> => {
     const category = lists && toothChartCategory(lists.Defs);
     if (!category) return { ok: false, error: null };
-    if (fileKey.current?.picture !== picture) fileKey.current = { picture, key: crypto.randomUUID() };
-    const stored = await upload({ Body: await pictureForm(PatNum, picture, fileKey.current.key) });
+    if (file.current?.picture !== picture)
+      file.current = { picture, form: pictureForm(PatNum, picture, crypto.randomUUID()) };
+    const stored = await upload({ Body: await file.current.form });
     if (!stored.ok) return doneOf(stored);
     return doneOf(await record({ Body: pictureRecord(stored.data, category) }));
   };

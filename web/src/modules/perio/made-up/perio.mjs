@@ -128,6 +128,8 @@ export function perioRoutes({ today, problem, tell, beside }) {
   const saved = (found, answer, request) => {
     found.version += 1;
     tell({ Type: "perioexam.updated", Resource: "perioexams", Key: found.PerioExamNum, PatNum: found.PatNum });
+    // As the server: one event for the exam, one for its readings, and both before the answer.
+    tell({ Type: "periomeasure.updated", Resource: "periomeasures", Key: found.PerioExamNum, PatNum: found.PatNum });
     const { ETag, ...body } = shown(found);
     answer.setHeader("ETag", ETag);
     return { ...body, ...beside(request, "getPerioChart", () => chart(found.PatNum)) };

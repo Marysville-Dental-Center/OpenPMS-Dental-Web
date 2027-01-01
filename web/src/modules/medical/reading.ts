@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Everything the page shows of a patient, for the page and for the panels beside it.
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { ApiError } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useApi } from "../../app/data";
@@ -25,6 +25,30 @@ export interface Medical {
   readAgain: () => Promise<History | undefined>;
 }
 
+/** Saves of the page and of the panel beside it that are under way: both show the same answer. */
+let running = 0;
+const watchers = new Set<() => void>();
+const watch = (tell: () => void) => {
+  watchers.add(tell);
+  return () => void watchers.delete(tell);
+};
+const count = (by: 1 | -1) => {
+  running += by;
+  for (const tell of watchers) tell();
+};
+/**
+ * Around each save. The history comes back with it, but the changes that it made are told before that: nothing is read because of them. What a
+ * colleague did meanwhile, and isn't in the answer, is read when the save is over.
+ */
+export async function during<T>(save: () => Promise<T>): Promise<T> {
+  count(1);
+  try {
+    return await save();
+  } finally {
+    count(-1);
+  }
+}
+
 function useHistory(PatNum: number, isOn: boolean, isBeside: boolean): Medical {
   const { lists, error, refetch: readLists } = useLists(...listNames);
   const inputs = useMemo<Omit<Operations["getMedicalHistory"], "Answer">>(
@@ -34,8 +58,9 @@ function useHistory(PatNum: number, isOn: boolean, isBeside: boolean): Medical {
     }),
     [PatNum, lists],
   );
+  const isSaving = useSyncExternalStore(watch, () => running > 0);
   const answer = useApi("getMedicalHistory", inputs, {
-    isOn: isOn && lists !== undefined,
+    isOn: isOn && lists !== undefined && !isSaving,
     ...(isBeside ? { isReread: true } : { opens: PatNum }),
   });
   const names = useMemo(() => lists && namesOf(lists), [lists]);

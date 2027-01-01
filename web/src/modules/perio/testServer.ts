@@ -16,12 +16,17 @@ export const known = {
   exams: [] as Exam[],
   granted: [] as { PermType: string; DateLimit?: string }[],
   prefs: {} as Record<string, string>,
+  /** Hears of each change, as the stream tells it: before the answer of the save that made it. */
+  tell: null as ((event: { EventNum: number; Type: string; PatNum: number; ServerDateTime: string }) => void) | null,
+  eventNum: 0,
   /** An answer that comes instead, once, by the beginning of its address. */
   instead: [] as [method: string, begins: string, answer: () => Response | Promise<Response>][],
 };
 export function begin(): void {
   asked.length = 0;
   known.instead = [];
+  known.tell = null;
+  known.eventNum = 0;
   known.exams = [exam(1, "2026-06-15"), exam(2, "2026-12-31", [reading("Probing", 3, 3, 2, 3)])];
   known.granted = [{ PermType: "PerioEdit" }, { PermType: "PerioEditCopy" }, { PermType: "Setup" }];
   known.prefs = { PerioRedProb: "4" };
@@ -74,7 +79,12 @@ function save({ method, address, headers, body }: Asked): Response {
   const change: Partial<Exam> = given.ToothNums ? { SkippedTeeth: given.ToothNums } : given;
   const next = { ...exam(num, "2026-12-31"), ...own, ...change, ETag: `"${num}.${asked.length}"` };
   known.exams = own ? known.exams.map((one) => (one === own ? next : one)) : [...known.exams, next];
-  const Screen = { Operation: "getPerioChart", Result: "There", ETag: '"chart"', Body: chart() };
+  for (const Type of ["perioexam.updated", "periomeasure.updated"]) {
+    known.eventNum += 1;
+    known.tell?.({ EventNum: known.eventNum, Type, PatNum: 912, ServerDateTime: "" });
+  }
+  const AsOf = `s.${known.eventNum}`;
+  const Screen = { AsOf, Operation: "getPerioChart", Result: "There", ETag: '"chart"', Body: chart() };
   return json({ ...next, Screen }, 200, { ETag: next.ETag });
 }
 
@@ -93,7 +103,8 @@ function answer(one: Asked): Response | Promise<Response> {
     return json({ Items, ServerDateTime: "2026-12-31T18:00:00Z" });
   }
   if (address.startsWith("/api/v1/chartmodules/912")) return json({ PatNum: 912, Covers: { PatNums: [912] } });
-  if (address.endsWith("/PerioChart")) return json(chart(), 200, { ETag: '"chart"' });
+  if (address.endsWith("/PerioChart"))
+    return json(chart(), 200, { ETag: '"chart"', "Openpms-As-Of": `s.${known.eventNum}` });
   if (address.startsWith("/api/v1/perioexams")) return save(one);
   if (address === "/api/v1/documents/Files") return json({ PatNum: 912, FileName: "perio.png", Sha256: "00" });
   return method === "GET" ? problem(404, "not_found") : new Response(null, { status: 204 });

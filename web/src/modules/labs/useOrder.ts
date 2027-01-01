@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useApi } from "../../app/data";
-import { useSave } from "../../app/saving";
+import { isInDoubt, useSave } from "../../app/saving";
 import type { Order, OrderWhole, Result } from "./results";
 import { wordsFor } from "./words";
 
@@ -79,9 +79,10 @@ export function useOrder(PatNum: number, EhrLabNum: number | null) {
 
   const wordsAfter = async (error: unknown): Promise<string> => {
     const isOld = error instanceof ApiError && (error.status === 412 || error.status === 404);
-    if (EhrLabNum === null || !isOld) return wordsFor(error);
+    if (EhrLabNum === null || !(isOld || isInDoubt(error))) return wordsFor(error);
     const now = await answer.refetch();
     if ((now.error as { status?: number } | null)?.status === 404) return "Someone else has deleted this meanwhile.";
+    if (!isOld) return wordsFor(error);
     return "Someone else changed this just now. What you typed still stands here over theirs; look at it and save it again.";
   };
   return {
@@ -99,7 +100,8 @@ export function useOrder(PatNum: number, EhrLabNum: number | null) {
       if (EhrLabNum !== null && !isUnsaved) return null;
       const saved = await saving.save({ Body: bodyOf(stored, edits, { PatNum, isAuto }) }, { etag });
       if (!saved.ok) return wordsAfter(saved.error);
-      if (EhrLabNum !== null) void answer.refetch();
+      // The change is told before the answer: its read is joined, so that there is one.
+      if (EhrLabNum !== null) void answer.refetch({ cancelRefetch: false });
       return null;
     },
     remove: async (): Promise<string | null> => {

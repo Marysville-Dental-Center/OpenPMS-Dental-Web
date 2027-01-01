@@ -51,10 +51,16 @@ export function open(
 ) {
   cleanup();
   vi.setSystemTime(new Date(`${today}T09:08:00-08:00`));
-  const screen = (request: { headers: Record<string, string> }, name: string, read: () => unknown) =>
-    (request.headers["openpms-screen"] ?? "").startsWith(name)
-      ? { Screen: { Operation: name, Result: "There", Body: read(), ETag: '"s"' } }
-      : {};
+  const screen = (
+    request: { headers: Record<string, string> },
+    name: string,
+    read: (asked: Record<string, string>) => unknown,
+  ) => {
+    const [operation, query] = (request.headers["openpms-screen"] ?? "").split("?");
+    if (operation !== name) return {};
+    const Body = read(Object.fromEntries(new URLSearchParams(query)));
+    return { Screen: { Operation: name, Result: "There", Body, ETag: '"s"' } };
+  };
   const routes = makeLab({ today, patients, refuse, change: () => {}, screen });
   const asked: Asked[] = [];
   const User = { UserNum: 1, UserName: "Front Desk" };

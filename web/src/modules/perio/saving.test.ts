@@ -265,6 +265,24 @@ test("a new exam whose answer was lost is found by its readings, and not made tw
   expect(keeper.isUnsaved).toBe(false);
 });
 
+test("a new exam that may still come is sent again as it was, and what was typed since goes after it", async () => {
+  const { keeper, type, sent, next, exams, store } = open([exam(1, "2026-12-31")]);
+  store(1, { Note: "theirs" });
+  next.push(fault(412, "precondition_failed"), fault(409, "idempotency_in_progress"));
+  type(3);
+  await settle();
+  expect(keeper.now.trouble).toEqual({ is: "doubt" });
+  keeper.take([...exams]);
+  expect(keeper.now.trouble).toEqual({ is: "notSaved" });
+  type(2);
+  expect(await keeper.save()).toBe(true);
+  const made = sent.filter((one) => one.what === "exam").map((one) => one.body);
+  expect(made).toHaveLength(2);
+  expect(made[1]).toEqual(made[0]);
+  expect(sent.at(-1)).toMatchObject({ what: "readings", num: 99 });
+  expect(probing(exams.at(-1), 1)).toMatchObject({ DBvalue: 3, Bvalue: 2 });
+});
+
 test("a colleague's numbers show while nothing of one's own waits, and the cursor stays", async () => {
   const { keeper, exams, store, type, hold, release } = open([exam(1, "2026-12-31")]);
   const cell = cellOf("Probing", 8, "B") as Cell;

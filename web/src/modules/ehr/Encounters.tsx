@@ -33,7 +33,7 @@ export function Encounters({ PatNum, PriProv }: { PatNum: number; PriProv: numbe
         PatNum={PatNum}
         PriProv={PriProv}
         EncounterNum={EncounterNum}
-        onChanged={() => void answer.refetch()}
+        onChanged={() => void answer.refetch({ cancelRefetch: false })}
         onClose={close}
       />,
       { name: `encounter ${EncounterNum ?? "new"}` },

@@ -31,7 +31,14 @@ export function ReportPanel({ MedLabNum, onClose }: { MedLabNum: number; onClose
   const report = answer.data?.data;
   const status = (answer.error as { status?: number } | null)?.status;
   if (report && status !== 403 && status !== 404)
-    return <Shown MedLabNum={MedLabNum} report={report} readAgain={() => void answer.refetch()} onClose={onClose} />;
+    return (
+      <Shown
+        MedLabNum={MedLabNum}
+        report={report}
+        readAgain={() => void answer.refetch({ cancelRefetch: false })}
+        onClose={onClose}
+      />
+    );
   const trouble = answer.error ? troubleOf(answer.error) : null;
   return (
     <Panel title={title} onClose={onClose}>

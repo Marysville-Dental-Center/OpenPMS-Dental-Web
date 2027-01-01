@@ -70,7 +70,7 @@ export function Vaccines({ PatNum, about }: { PatNum: number; about: About }) {
         PatNum={PatNum}
         about={about}
         VaccinePatNum={VaccinePatNum}
-        onChanged={() => void answer.refetch()}
+        onChanged={() => void answer.refetch({ cancelRefetch: false })}
         onClose={close}
       />,
       { name: `vaccine ${VaccinePatNum ?? "new"}` },
@@ -118,7 +118,7 @@ function ShareOk({ PatNum }: { PatNum: number }) {
           void (async () => {
             const saved = await update.save({ Path, Body: { VacShareOk } }, { etag: answer.data?.etag });
             setTrouble(saved.ok ? "" : wordsFor(saved.error));
-            await answer.refetch();
+            await answer.refetch({ cancelRefetch: false });
           })()
         }
       />

@@ -207,22 +207,24 @@ export function makeLab({ today, patients, refuse, change, screen }) {
     return { body: { ...rest, Turnarounds: turnarounds.filter((each) => each.LaboratoryNum === num) }, etag };
   };
 
+  /** The list as the page asks for it: each input by its name. */
+  const shownList = (query) => {
+    const [from, to] = [query.DateFrom ?? "", query.DateTo ?? "9999"];
+    const rows = cases
+      .map(row)
+      .filter((each) =>
+        each.AptNum === null
+          ? query.WithUnattached === "true"
+          : (query.WithCompleted === "true" || each.AptStatus !== "Complete") &&
+            (each.AptDateTime ?? "").slice(0, 10) >= from &&
+            (each.AptDateTime ?? "").slice(0, 10) <= to,
+      )
+      .sort((a, b) => (a.AptDateTime ?? "").localeCompare(b.AptDateTime ?? ""));
+    return list(rows, { Count: rows.length, Covers: { PatNums: rows.map((each) => each.PatNum) } });
+  };
   /** By name and number; each gives back `{ body, etag }`. */
   return {
-    "GET /labcases/ByAppointment": ({ query }) => {
-      const [from, to] = [query.get("DateFrom") ?? "", query.get("DateTo") ?? "9999"];
-      const rows = cases
-        .map(row)
-        .filter((each) =>
-          each.AptNum === null
-            ? query.get("WithUnattached") === "true"
-            : (query.get("WithCompleted") === "true" || each.AptStatus !== "Complete") &&
-              (each.AptDateTime ?? "").slice(0, 10) >= from &&
-              (each.AptDateTime ?? "").slice(0, 10) <= to,
-        )
-        .sort((a, b) => (a.AptDateTime ?? "").localeCompare(b.AptDateTime ?? ""));
-      return { body: list(rows, { Count: rows.length, Covers: { PatNums: rows.map((each) => each.PatNum) } }) };
-    },
+    "GET /labcases/ByAppointment": ({ query }) => ({ body: shownList(Object.fromEntries(query)) }),
     "GET /labcases": ({ query }) => {
       const PatNum = Number(query.get("PatNum"));
       const AptNum = Number(query.get("AptNum"));
@@ -254,7 +256,11 @@ export function makeLab({ today, patients, refuse, change, screen }) {
       cases = LabCaseNum ? cases.map((each) => (each === before ? stored : each)) : [...cases, stored];
       event(LabCaseNum ? "updated" : "created", stored);
       return {
-        body: { ...plain(stored), ...screen(request, "getLabCaseEdit", () => window(stored.LabCaseNum)) },
+        body: {
+          ...plain(stored),
+          ...screen(request, "getLabCaseEdit", () => window(stored.LabCaseNum)),
+          ...screen(request, "listLabCasesShown", shownList),
+        },
         etag: stored.etag,
       };
     },

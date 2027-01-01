@@ -392,3 +392,26 @@ test("without the right an event is only to read", async () => {
   expect(edit.getByText(/EHR Measure Event Edit/)).toBeTruthy();
   expect(edit.queryByRole("button", { name: "Save" })).toBeNull();
 });
+
+test("what was lost is recorded again as the very same, also in a later minute", async () => {
+  let isFirst = true;
+  const { of } = open(at("electronic-copy"), {
+    instead: ({ name }) => {
+      if (name !== "POST /ehrmeasureevents" || !isFirst) return undefined;
+      isFirst = false;
+      throw refuse(504, "save_in_doubt");
+    },
+  });
+  await table("Electronic Copy for Patient");
+  await press("Requested");
+  await waitFor(() => expect(of("POST /ehrmeasureevents")).toHaveLength(1));
+  vi.setSystemTime(new Date("2026-12-31T09:15:00-08:00"));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Requested" }).getAttribute("aria-disabled")).toBeNull(),
+  );
+  await press("Requested");
+  await waitFor(() => expect(of("POST /ehrmeasureevents")).toHaveLength(2));
+  const [first, second] = of("POST /ehrmeasureevents");
+  expect(second?.body).toEqual(first?.body);
+  expect(second?.headers.get("Idempotency-Key")).toBe(first?.headers.get("Idempotency-Key"));
+});

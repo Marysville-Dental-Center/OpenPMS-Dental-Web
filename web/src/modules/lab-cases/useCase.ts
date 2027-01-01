@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One lab case: what is stored and what is typed, for the page and for the panel alike.
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import type { Operations } from "../../api/types";
 import { useApi } from "../../app/data";
 import { type Faults, type Form, type Stored, useForm } from "../../app/form";
@@ -128,9 +128,11 @@ export function useCase({
     check: caseFaults,
     send: (mine, changes, etag) =>
       number
-        ? save(
-            { Body: { LabCaseNum: number, ...bodyOf(changes, mine, window?.LabCase.Products ?? nobody) } },
-            { etag, screens },
+        ? during(() =>
+            save(
+              { Body: { LabCaseNum: number, ...bodyOf(changes, mine, window?.LabCase.Products ?? nobody) } },
+              { etag, screens },
+            ),
           )
         : save({ Body: { PatNum: PatNum ?? 0, ...bodyOf(mine, mine, nobody) } }),
     readAgain: async () => {
@@ -156,11 +158,38 @@ export function useCase({
   };
 }
 
+/** Saves that are under way, of a case or of a step in the list. */
+let running = 0;
+const watchers = new Set<() => void>();
+const watch = (tell: () => void) => {
+  watchers.add(tell);
+  return () => void watchers.delete(tell);
+};
+const count = (by: 1 | -1) => {
+  running += by;
+  for (const tell of watchers) tell();
+};
+export const useIsSaving = (): boolean => useSyncExternalStore(watch, () => running > 0);
+/**
+ * Around each save whose answer brings what is shown. The changes that it made are told before that, and nothing is read because of them; what a
+ * colleague did meanwhile, and isn't in the answer, is read when the save is over.
+ */
+export async function during<T>(save: () => Promise<T>): Promise<T> {
+  count(1);
+  try {
+    return await save();
+  } finally {
+    count(-1);
+  }
+}
+
 /** What both need before anything shows. */
 export function useStored(LabCaseNum: number | null) {
   const { lists, error: listError, refetch } = useLists("Providers");
   const { laboratories, error: labError, refetch: readLabs } = useLaboratories();
-  const answer = useApi("getLabCaseEdit", { Path: { LabCaseNum: LabCaseNum ?? 0 } }, { isOn: LabCaseNum !== null });
+  const isSaving = useIsSaving();
+  const isOn = LabCaseNum !== null && !isSaving;
+  const answer = useApi("getLabCaseEdit", { Path: { LabCaseNum: LabCaseNum ?? 0 } }, { isOn });
   return {
     window: LabCaseNum === null ? undefined : answer.data?.data,
     isReady: lists !== undefined && laboratories !== undefined && (LabCaseNum === null || answer.data !== undefined),

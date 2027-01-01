@@ -206,3 +206,40 @@ test("the laboratories: a service is added with its days, and the whole goes bac
     ],
   });
 });
+
+test("a step whose answer was lost is the very same save when one presses again, and is done once", async () => {
+  let isFirst = true;
+  const { of } = open("/lab-cases", {
+    instead: ({ name }) => {
+      if (name !== "POST /labcases/Save" || !isFirst) return undefined;
+      isFirst = false;
+      throw refuse(409, "idempotency_in_progress");
+    },
+  });
+  await screen.findByRole("grid", { name: "Lab cases" });
+  await press("Received", rowOf("Specimen, Gina"));
+  await waitFor(() => expect(of("POST /labcases/Save")).toHaveLength(1));
+  // A later minute: it would have another time.
+  vi.setSystemTime(new Date("2026-12-31T09:12:00-08:00"));
+  await waitFor(() =>
+    expect(rowOf("Specimen, Gina").getByRole("button", { name: "Received" }).getAttribute("aria-busy")).not.toBe(
+      "true",
+    ),
+  );
+  await press("Received", rowOf("Specimen, Gina"));
+  await screen.findByText("Specimen, Gina: Received.");
+  const [first, second] = of("POST /labcases/Save");
+  expect(second?.body).toEqual(first?.body);
+  expect(second?.headers.get("Idempotency-Key")).toBe(first?.headers.get("Idempotency-Key"));
+});
+
+test("a step brings the list with it: nothing is read for it", async () => {
+  const { of } = open("/lab-cases");
+  await screen.findByRole("grid", { name: "Lab cases" });
+  const before = of("GET /labcases/ByAppointment").length;
+  await press("Received", rowOf("Specimen, Gina"));
+  await screen.findByText("Specimen, Gina: Received.");
+  expect(of("POST /labcases/Save")[0]?.headers.get("Openpms-Screen")).toMatch(/^listLabCasesShown/);
+  expect(rowOf("Specimen, Gina").queryByText("Not here")).toBeNull();
+  expect(of("GET /labcases/ByAppointment")).toHaveLength(before);
+});

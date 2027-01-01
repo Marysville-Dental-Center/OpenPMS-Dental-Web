@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // All lab cases by the day of the visit (docs/pages/lab-cases.md). What came from the laboratory is marked here in one click.
 import { useRouter } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ask } from "../../api/client";
+import type { Operations } from "../../api/types";
 import { useAddress } from "../../app/address";
 import { useInPractice, useNow, useTimeAt } from "../../app/clock";
 import { useApi } from "../../app/data";
@@ -14,7 +15,7 @@ import { useOpenPanel } from "../../app/panels";
 import { usePatient } from "../../app/patient";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
-import { useSave } from "../../app/saving";
+import { isInDoubt, useSave } from "../../app/saving";
 import { upright, useMedia } from "../../app/useMedia";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
@@ -45,7 +46,7 @@ import {
 } from "./cases";
 import styles from "./LabCase.module.css";
 import { Paper } from "./Paper";
-import { allowed, productsBody } from "./useCase";
+import { allowed, during, productsBody, useIsSaving } from "./useCase";
 
 const viewIn: Record<string, View> = { all: "All", none: "Without a visit" };
 const inAddress: Record<View, string | undefined> = { Open: undefined, All: "all", "Without a visit": "none" };
@@ -79,10 +80,15 @@ export function LabCases() {
     WithUnattached: true,
     ...(clinic !== null && { ClinicNums: [clinic] }),
   };
-  const answer = useApi("listLabCasesShown", { Query }, { keepsLast: true });
+  const isSaving = useIsSaving();
+  const answer = useApi("listLabCasesShown", { Query }, { keepsLast: true, isOn: !isSaving });
   // When each is due the list itself doesn't say.
   const isOn = !blocked.needs && !blocked.why;
-  const open = useApi("listLabCases", { Query: { Open: true, Limit: 1000 } }, { isOn, old: { types: ["labcase.*"] } });
+  const open = useApi(
+    "listLabCases",
+    { Query: { Open: true, Limit: 1000 } },
+    { isOn: isOn && !isSaving, old: { types: ["labcase.*"] } },
+  );
   const openOnes = open.data?.data.Items;
   const due = useMemo(() => new Map(openOnes?.map((one) => [one.LabCaseNum, one.DateTimeDue ?? null])), [openOnes]);
 
@@ -99,22 +105,33 @@ export function LabCases() {
 
   const { save } = useSave("saveLabCase");
   const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
+  /** Steps whose answer was lost, by case and field. The same step again is the very same save, with its time, so that it is done once. */
+  const lost = useRef(new Map<string, { Body: Operations["saveLabCase"]["Body"]; etag: string | undefined }>());
   /** One step, with what is stored at this moment: the list has no version of the whole case. */
   const mark = async (row: Shown, field: "DateTimeSent" | "DateTimeRecd" | "DateTimeChecked", time: string | null) => {
     const { LabCaseNum } = row;
     const who = patientName(row);
+    const step = `${LabCaseNum} ${field} ${time === null ? "back" : "done"}`;
     setBusy((before) => new Set([...before, LabCaseNum]));
     try {
-      const { data } = await ask("getLabCaseEdit", { Path: { LabCaseNum } });
-      const { LabCase } = data;
-      if (time !== null && LabCase[field]) {
-        tell({ kind: "info", text: `${who}: somebody else has marked this already.` });
-        void answer.refetch();
-        return;
+      let one = lost.current.get(step);
+      if (!one) {
+        const { data } = await ask("getLabCaseEdit", { Path: { LabCaseNum } });
+        const { LabCase } = data;
+        if (time !== null && LabCase[field]) {
+          tell({ kind: "info", text: `${who}: somebody else has marked this already.` });
+          void answer.refetch();
+          return;
+        }
+        const Products = productsBody(LabCase.Products ?? [], LabCase.Products ?? []);
+        one = { Body: { LabCaseNum, [field]: time, Products }, etag: LabCase.ETag };
       }
-      const Products = productsBody(LabCase.Products ?? [], LabCase.Products ?? []);
-      const saved = await save({ Body: { LabCaseNum, [field]: time, Products } }, { etag: LabCase.ETag });
-      void answer.refetch();
+      const { Body, etag } = one;
+      const screens = [{ name: "listLabCasesShown", inputs: { Query } }] as const;
+      const saved = await during(() => save({ Body }, { etag, screens }));
+      if (!saved.ok && isInDoubt(saved.error)) lost.current.set(step, one);
+      else lost.current.delete(step);
+      if (!saved.ok) void answer.refetch();
       if (!saved.ok) tell({ kind: "danger", text: wordsFor(saved.error) });
       else if (time === null) tell({ kind: "done", text: `${who}: taken back.` });
       else {

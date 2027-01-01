@@ -34,7 +34,7 @@ export function CarePlans({ PatNum }: { PatNum: number }) {
       <CarePlanPanel
         PatNum={PatNum}
         EhrCarePlanNum={EhrCarePlanNum}
-        onChanged={() => void answer.refetch()}
+        onChanged={() => void answer.refetch({ cancelRefetch: false })}
         onClose={close}
       />,
       { name: `care plan ${EhrCarePlanNum ?? "new"}` },
