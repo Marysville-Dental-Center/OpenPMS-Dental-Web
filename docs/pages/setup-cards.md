@@ -6,7 +6,7 @@ The windows are `FormXchargeSetup`, `FormPayConnectSetup`, `FormPaySimpleSetup`,
 `FormCareCreditSetup` and `FormPayTerminalEdit`, read at
 [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383`.
 
-**Status.** 2027-01-01. Built, with its tests (`web/src/modules/setup/cards`).
+**Status.** 2027-01-01. Built, with its tests (`web/src/modules/setup/cards`). Nothing of it has been tried against a real card company or CareCredit from here.
 
 | | Rule |
 |---|---|
