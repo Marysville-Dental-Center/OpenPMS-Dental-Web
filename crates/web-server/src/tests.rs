@@ -328,7 +328,7 @@ async fn file(State(made): State<Made>, headers: HeaderMap, content: Body) -> Re
     Json(json!({ "Length": content.len(), "ContentLength": headers.get("content-length").and_then(|value| value.to_str().ok()) })).into_response()
 }
 
-/// The file of a document: 1 and 4 are an X-ray of 2 x 2 points, 2 no picture, and the others nobody may see.
+/// The file of a document: 1 and 4 are an X-ray of 2 x 2 points, 5 is in color, 2 no picture, and the others nobody may see.
 async fn stored(Path(number): Path<u32>, headers: HeaderMap) -> Response {
     let mut xray = Vec::new();
     let mut png = png::Encoder::new(&mut xray, 2, 2);
@@ -337,6 +337,7 @@ async fn stored(Path(number): Path<u32>, headers: HeaderMap) -> Response {
     match number {
         1 if headers.get("if-none-match").is_some_and(|held| held == "\"x\"") => StatusCode::NOT_MODIFIED.into_response(),
         1 | 4 => ([(header::ETAG, "\"x\"")], xray).into_response(),
+        5 if headers.get("if-none-match").is_some_and(|held| held == "\"c\"") => StatusCode::NOT_MODIFIED.into_response(),
         5 => ([(header::ETAG, "\"c\"")], colored()).into_response(),
         2 => "text".into_response(),
         30 => "%PDF-1.4 invented".into_response(),
