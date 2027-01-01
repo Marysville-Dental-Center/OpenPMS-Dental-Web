@@ -36,6 +36,7 @@ import {
   touched,
   withChosen,
 } from "./paper";
+import { SealantChart } from "./SealantChart";
 
 export type Tool = "type" | "pen" | "eraser";
 
@@ -139,12 +140,10 @@ function still(field: Field, { grids, pictures, sheet }: Opened): ReactNode {
     return FieldName && <LayoutPicture of={key} name={FieldName} ClinicNum={sheet.ClinicNum} />;
   if (FieldType === "PatImage") return <PatientPicture of={key} value={FieldValue} pictures={pictures} />;
   if (FieldType === "Grid") return <Table field={field} grids={grids} />;
-  if (FieldType === "Special" || FieldType === "ScreenChart")
-    return <NotDrawn of={key}>The tooth chart can't be shown here yet</NotDrawn>;
+  if (FieldType === "Special") return <NotDrawn of={key}>The tooth chart can't be shown here yet</NotDrawn>;
   return null;
 }
-const isStill = ({ FieldType }: Field): boolean =>
-  ["Image", "PatImage", "Grid", "Special", "ScreenChart"].includes(FieldType ?? "");
+const isStill = ({ FieldType }: Field): boolean => ["Image", "PatImage", "Grid", "Special"].includes(FieldType ?? "");
 
 /** How high each text that may grow is now, measured where it stands, in the units of the paper. */
 function useNeeded(fields: readonly Field[], width: number) {
@@ -208,7 +207,7 @@ export function SheetPaper({
   // Tab goes as the layout says, and to the rest in the order of the paper.
   const order = (field: Field) => field.TabOrder || Number.MAX_SAFE_INTEGER;
   const controls = laid
-    .filter((one) => isOpen(one) || one.FieldType === "CheckBox" || one.FieldType === "ComboBox" || isBox(one))
+    .filter((one) => isOpen(one) || isBox(one) || ["CheckBox", "ComboBox", "ScreenChart"].includes(one.FieldType ?? ""))
     .sort((one, other) => order(one) - order(other) || one.YPos - other.YPos || one.XPos - other.XPos);
 
   const pointAt = (event: PointerEvent): Point => {
@@ -245,6 +244,17 @@ export function SheetPaper({
             onChange={() => onChange(ticked(fields, field))}
           />
         </label>
+      );
+    if (field.FieldType === "ScreenChart")
+      return (
+        <div key={key} className={styles.field} style={placeOf(field)}>
+          <SealantChart
+            field={field}
+            id={`${prefix}-${key}`}
+            isLocked={isLocked}
+            onChange={(value) => put(key, value)}
+          />
+        </div>
       );
     if (field.FieldType === "ComboBox") {
       const { chosen, choices } = listOf(FieldValue);

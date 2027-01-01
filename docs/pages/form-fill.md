@@ -26,6 +26,7 @@ The sheet stands on its paper as the layout has it: every field at its place, as
 | Text to fill | Type. A field that may grow gets higher and moves what is below, as on paper |
 | Check box | Tick. Of those that belong together one at most is ticked |
 | List | Choose |
+| Chart for sealants, on the sheet of a screening | At each place of a tooth a list: S, PS, C, F, NFE, NN, as the legend on the paper says. Back teeth have three places, the others one. Nothing marked shows the surface faintly |
 | Signature | Opens a larger box: sign by mouse, finger or pen; **Sign electronically** where the layout allows it. In a box for staff **Change User** lets somebody else sign in for it alone. A box for providers takes only a user who is linked to one |
 | Printed text | Behind "…", **Change printed texts** |
 | Picture of the layout, image of the patient, table of procedures | They show |
@@ -145,7 +146,7 @@ Without `SheetEdit` a sheet can be read, and the page names what is missing.
 |---|---|
 | Hand to patient | [In a patient's hands](#in-a-patients-hands) |
 | A new referral letter with a tooth chart or a table of procedures | The Windows app keeps it as a PDF. Its Save, Print, Create PDF and Email say so |
-| Tooth charts, mounts, and tables other than those of procedures | Their place on the paper says so. They stay as they are when the sheet is saved |
+| The drawn tooth chart, mounts, and tables other than those of procedures | Their place on the paper says so. They stay as they are when the sheet is saved |
 | Changing, adding, turning or cutting an image of the patient | It comes with [Imaging](images.md) |
 | Choosing another layout at Pre-Fill | On purpose for now: it fills the same layout |
 | Signature pads | They come with [the helper](../helper.md) |
