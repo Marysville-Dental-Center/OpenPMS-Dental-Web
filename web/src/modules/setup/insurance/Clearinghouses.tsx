@@ -160,7 +160,9 @@ export function Clearinghouses() {
           ]}
         />
       </ListPage>
-      {owner.data && <Owner isLegacy={!isOfApi} isSendingOnly={owner.data.data.SendingOnly ?? false} />}
+      {owner.data && (
+        <Owner isLegacy={!isOfApi} isSendingOnly={owner.data.data.SendingOnly ?? false} etag={owner.data.etag} />
+      )}
       {settings.lists && (
         <Groups
           groups={groupsShown(reportsPage, see).filter(({ title }) => !isOfApi || title === "Claims")}
@@ -173,7 +175,16 @@ export function Clearinghouses() {
 }
 
 /** Who sends the claims: the program, or the API. */
-function Owner({ isLegacy, isSendingOnly }: { isLegacy: boolean; isSendingOnly: boolean }) {
+function Owner({
+  isLegacy,
+  isSendingOnly,
+  etag,
+}: {
+  isLegacy: boolean;
+  isSendingOnly: boolean;
+  /** Of what the switch shows, and the question asks about. */
+  etag: string | null;
+}) {
   const { save, isSaving } = useSave("setClaimsOwner");
   const { may } = useRights();
   const ask = useAsk();
@@ -183,7 +194,7 @@ function Owner({ isLegacy, isSendingOnly }: { isLegacy: boolean; isSendingOnly: 
       ? "Open PMS sends the claims itself then, through the clearinghouses above."
       : "If Open PMS sent claims through the clearinghouses above in the last 14 days, the reports about them no longer arrive by themselves. Click Get Reports in Insurance Claims first. Change the setting now anyway?";
     if (!(await ask({ title: "Who sends the claims?", text, yes: "Change it", isCareful: true }))) return;
-    const saved = await save({ Body: { LegacyProgram } }, { screens: [{ name: "getClaimsOwner", inputs: {} }] });
+    const saved = await save({ Body: { LegacyProgram } }, { etag, screens: [{ name: "getClaimsOwner", inputs: {} }] });
     tell(
       saved.ok
         ? { kind: "done", text: "The claims setting was changed. Restart Open PMS on every computer." }

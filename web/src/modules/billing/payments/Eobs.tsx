@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The scanned explanations of benefits of one payment or of one preauthorization: looked at, added as a file, and deleted.
+
 import { useRef, useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import { useApi } from "../../../app/data";
@@ -7,6 +8,7 @@ import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { isInDoubt, useSave } from "../../../app/saving";
+import { useSure } from "../../../app/sure";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
@@ -42,6 +44,7 @@ export function Eobs(props: EobsProps) {
   const { close } = useSidePanel();
   const { missing } = useRights();
   const ask = useAsk();
+  const sure = useSure();
   const tell = useTell();
   const answer = useApi("listEobAttaches", { Query: owner });
   const attach = useSave("attachEob", { hasOwnRule: true });
@@ -97,16 +100,15 @@ export function Eobs(props: EobsProps) {
   };
   const drop = async (num: number) => {
     try {
-      // Before the question: what somebody changes while it stands isn't deleted along.
-      const { etag } = await askApi("getEobAttach", { Path: { EobAttachNum: num } });
-      const isSure = await ask({
-        title: "Delete this EOB?",
-        text: "Its file is deleted too.",
-        yes: "Delete",
-        isDanger: true,
-      });
-      if (!isSure) return;
-      const saved = await remove({ Path: { EobAttachNum: num } }, { etag });
+      const Path = { EobAttachNum: num };
+      const listed = items?.find(({ EobAttachNum }) => EobAttachNum === num);
+      const now = await sure(
+        { title: "Delete this EOB?", text: "Its file is deleted too.", yes: "Delete", isDanger: true },
+        () => askApi("getEobAttach", { Path }),
+        ({ FileName }) => FileName === listed?.FileName,
+      );
+      if (!now) return;
+      const saved = await remove({ Path }, { etag: now.etag });
       if (!saved.ok) throw saved.error;
       setShown(null);
     } catch (error) {

@@ -8,6 +8,7 @@
       "!src/api/changed-by.ts",
       "!src/api/lists.ts",
       "!src/api/screens.ts",
+      "!src/api/wants-version.ts",
       "!src/app/*.data.ts"
     ]
   },

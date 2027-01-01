@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Backup: how the server's backups went, asking for one, and removing old data (FormBackup). The server makes and restores them; that is the work of
 // whoever looks after it.
+
 import { useState } from "react";
 import { useInPractice, useTimeAt } from "../../../app/clock";
 import { useApi } from "../../../app/data";
@@ -14,6 +15,7 @@ import { DateField } from "../../../ui/DateField";
 import { addMonths, type Day, shortDate, useToday } from "../../../ui/dates";
 import { CheckField } from "../../../ui/Field";
 import { Loading } from "../../../ui/States";
+import { ApartFields } from "../../../ui/wrong";
 import { momentText } from "../audit/columns";
 import { useBackupBefore } from "../jobs/backup";
 import { counted, Ended, endingOf, useEnding } from "../jobs/Job";
@@ -80,7 +82,9 @@ export function BackupPage() {
           </p>
         </div>
       </Card>
-      <OldData />
+      <ApartFields>
+        <OldData />
+      </ApartFields>
     </ToolsFrame>
   );
 }

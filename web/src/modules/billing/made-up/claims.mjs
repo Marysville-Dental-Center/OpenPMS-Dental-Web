@@ -61,7 +61,7 @@ const sentText = [
 ].join("\n");
 const refusedText = ["AK2*837*0005~", "IK3*NM1*12*2010BA*8~", "IK4*9*67*7*TEST0000~", "IK5*R*5~"].join("\n");
 
-export function claimAnswers(today, Refusal) {
+export function claimAnswers(today, Refusal, notOurs) {
   const claim = (ClaimNum, PatName, back, CarrierName, ProvTreat, ProcCodes, more = {}) => ({
     ClaimNum,
     PatNum: patNumOf(PatName),
@@ -206,7 +206,7 @@ export function claimAnswers(today, Refusal) {
     },
     "GET /etranss/{}/Edit": ({ nums }) => {
       const one = history.find(({ EtransNum }) => EtransNum === nums[0]);
-      if (!one) throw new Refusal(404, "not_found", "No such message");
+      if (!one) return notOurs;
       const isRefused = one.AckCode === "R";
       const row = (EtransNum, more) => ({
         EtransNum,
@@ -243,6 +243,7 @@ export function claimAnswers(today, Refusal) {
       };
     },
     "POST /etranss/{}/Note": ({ nums, body }) => {
+      if (!history.some(({ EtransNum }) => [EtransNum, EtransNum + 20_000].includes(nums[0]))) return notOurs;
       if (body.Note !== undefined) notes.set(nums[0], body.Note);
       return { EtransNum: nums[0], Note: body.Note };
     },

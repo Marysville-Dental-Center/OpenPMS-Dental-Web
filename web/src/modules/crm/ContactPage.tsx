@@ -19,7 +19,7 @@ import { Face, Mark, type MarkKind } from "../../ui/Mark";
 import { MenuButton, type MenuEntries } from "../../ui/Menu";
 import { Loading } from "../../ui/States";
 import { TimeField } from "../../ui/TimeField";
-import { ifRead } from "../../ui/wrong";
+import { ApartFields, ifRead, useWrongFields } from "../../ui/wrong";
 import { LostField } from "./ActionBar";
 import { AddChartPanel } from "./AddChartPanel";
 import styles from "./Contact.module.css";
@@ -217,7 +217,9 @@ function Known({ contact, etag, isForText }: { contact: Contact; etag: string | 
             <p>Calls without caller ID are grouped here and can't be given a name. Use Add a number for the caller.</p>
           </Card>
         ) : (
-          <DetailsCard contact={contact} etag={etag} onMerge={merge} />
+          <ApartFields>
+            <DetailsCard contact={contact} etag={etag} onMerge={merge} />
+          </ApartFields>
         )}
       </div>
     </div>
@@ -292,7 +294,9 @@ function StatusRow({ contact, etag, now }: { contact: Contact; etag: string | nu
             {`Assigned to: ${AssignedUserNum ? nameOf(AssignedUserNum) || `#${AssignedUserNum}` : "Nobody"}`}
           </MenuButton>
           {/* A new one for another time, so that what is typed begins with it. */}
-          <FollowUp key={FollowUpAt} at={FollowUpAt ?? null} now={now} onSave={change} />
+          <ApartFields key={FollowUpAt}>
+            <FollowUp at={FollowUpAt ?? null} now={now} onSave={change} />
+          </ApartFields>
         </>
       )}
     </div>
@@ -316,7 +320,10 @@ function FollowUp({
   const [day, setDay] = useState<Day | null>(was?.day ?? null);
   const [minutes, setMinutes] = useState<number | null>(was?.minutes ?? null);
   const [fault, setFault] = useState<string>();
+  const fields = useWrongFields();
   const set = () => {
+    const unread = fields.refuse();
+    if (unread) return setFault(unread);
     if (!day) return setFault("Enter the follow-up's date.");
     const next = timeAt(day, minutes ?? nineOClock);
     const wrong = followUpFault(next, now);

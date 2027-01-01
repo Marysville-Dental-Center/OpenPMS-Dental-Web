@@ -139,13 +139,16 @@ export class Refusal extends Error {
 
 /** `answer("GET", "/claims/ToSend", query, body)`: what the API would say, or undefined for what isn't there. It remembers what was saved.
  * `more`: further answers, in the same shape. */
+/** A number that Billing doesn't know: another module may, as Family has the answers of payers about benefits. */
+const notOurs = Symbol("not ours");
+
 export function begin(today, more = []) {
   const payments = paymentAnswers(today, Refusal);
   const charges = chargeAnswers(today, Refusal);
   const all = [
-    ...claimAnswers(today, Refusal),
+    ...claimAnswers(today, Refusal, notOurs),
     ...heldAnswers(today, Refusal),
-    ...eraAnswers(today, Refusal, ({ Message }) => payments.make(Message.Amount, Message.Payer.Name)),
+    ...eraAnswers(today, Refusal, ({ Message }) => payments.make(Message.Amount, Message.Payer.Name), notOurs),
     ...payments.answers,
     ...statementAnswers(today, Refusal),
     ...depositAnswers(today, Refusal),
@@ -161,7 +164,9 @@ export function begin(today, more = []) {
     for (const [name, give] of all) {
       const [wanted, address] = name.split(" ");
       const found = wanted === method && new RegExp(`^${address.replaceAll("{}", "(\\d+)")}$`).exec(path);
-      if (found) return { body: give({ query, body, nums: found.slice(1).map(Number) }) };
+      if (!found) continue;
+      const given = give({ query, body, nums: found.slice(1).map(Number) });
+      if (given !== notOurs) return { body: given };
     }
     return undefined;
   };

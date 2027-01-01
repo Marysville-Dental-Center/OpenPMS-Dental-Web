@@ -194,6 +194,7 @@ test("the usual clearinghouse has the right format, and the API can take the cla
   fireEvent.click(await screen.findByRole("switch", { name: /^Legacy Open Dental claims/ }));
   await yes("Change it");
   await waitFor(() => expect(last("PUT /api/v1/claims/Owner")?.body).toEqual({ LegacyProgram: false }));
+  expect(last("PUT /api/v1/claims/Owner")?.ifMatch).toBeTruthy();
   await waitFor(() => expect(screen.queryByText("Automatic Report Settings")).toBeNull());
   expect(screen.getByText("Claims")).toBeTruthy();
 });

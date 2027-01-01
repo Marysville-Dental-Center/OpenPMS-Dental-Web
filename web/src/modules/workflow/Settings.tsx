@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What holds for all jobs: the sending switch, the quiet hours and the server's own settings of Workflow.
-import { useMemo, useState } from "react";
+
+import { type ComponentProps, useMemo, useState } from "react";
 import type { Schemas } from "../../api/types";
 import { otherText, useBegun } from "../../app/begun";
 import { useApi } from "../../app/data";
@@ -14,6 +15,7 @@ import { Card } from "../../ui/Card";
 import { useAsk } from "../../ui/Dialog";
 import { ChoiceField } from "../../ui/Field";
 import { Loading } from "../../ui/States";
+import { ApartFields, useWrongFields } from "../../ui/wrong";
 import { type Records, useRecords } from "./data";
 import type { JsonObject } from "./form";
 import { Refused, Trouble } from "./parts";
@@ -35,8 +37,14 @@ export function Settings() {
 
 type Saved = { ok: true } | { ok: false; error: unknown };
 
-/** One card with its form and its own Save. */
-function Part({
+/** One card with its form and its own Save. What is wrong in one holds up no other. */
+const Part = (props: ComponentProps<typeof PartOf>) => (
+  <ApartFields>
+    <PartOf {...props} />
+  </ApartFields>
+);
+
+function PartOf({
   title,
   schema,
   value,
@@ -55,6 +63,7 @@ function Part({
   onSave: (changes: JsonObject, whole: JsonObject, etag: string | null | undefined) => Promise<Saved | null>;
 }) {
   const form = useForm(schema, value);
+  const fields = useWrongFields();
   const [trouble, setTrouble] = useState<string>();
   const [isBusy, setBusy] = useState(false);
   const tell = useTell();
@@ -62,9 +71,10 @@ function Part({
   const { from, first, refused } = useBegun(form.isChanged, { value, etag });
   const isOther = form.isChanged && JSON.stringify(first.value) !== JSON.stringify(value);
   const done = async () => {
-    setTrouble(undefined);
+    const unread = fields.refuse();
+    setTrouble(unread ?? undefined);
     const checked = form.check();
-    if (!checked) return;
+    if (!checked || unread) return;
     setBusy(true);
     const saved = await onSave(checked.changes, checked.value, from.etag);
     setBusy(false);

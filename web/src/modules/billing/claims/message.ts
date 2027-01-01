@@ -9,7 +9,10 @@ const signIn =
 const escaped = (text: string): string => text.replace(/[\\^$.*+?()[\]{}|\-/]/g, "\\$&");
 const hidden = (text: string): string => text.replace(/\S/g, "x");
 
-/** The name and the password that open a file of the insurance format are nobody's to read. All else stays as it came. */
+/**
+ * The name and the password that open a file of the insurance format are nobody's to read. All else stays as the server gives it, which has masked
+ * birth dates and Social Security numbers by the rights of whoever reads.
+ */
 export function withoutSignIn(text: string): string {
   const first = [...text.matchAll(signIn)][0];
   const separator = first?.groups?.sep;

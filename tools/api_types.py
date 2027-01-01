@@ -5,6 +5,7 @@
   web/src/api/types.ts             the shapes of these operations
   web/src/api/changed-by.ts        which events make which of them old
   web/src/api/screens.ts           which screens the answer of a save can bring along
+  web/src/api/wants-version.ts     which of them are taken only with the version of the record; for tests and tools
   web/src/api/lists.ts             the rows of the lists of getReferenceData, and which events make each list old
   crates/web-server/operations.tsv for the web server: method, path, operationId, whether it reads, saves or carries a file, where it names the computer,
                                    and how many seconds its answer may take
@@ -185,6 +186,10 @@ def kind(method, operation):
     return "file" if "multipart/form-data" in operation.get("requestBody", {}).get("content", {}) else "save"
 
 
+def wants_version(types, operation, parameters):
+    return any(p["in"] == "header" and p["name"].lower() == "if-match" and p.get("required") for p in map(types.open, parameters))
+
+
 def names_a_computer(types, schema, seen=()):
     """Whether a body has a member for a computer's name, at whatever depth."""
     if "$ref" in schema:
@@ -253,6 +258,10 @@ def main():
     text += "export const SCREENS: { readonly [name: string]: readonly string[] } = {\n"
     text += "".join(f"  {name}: {json.dumps(screens)},\n" for name in lines if (screens := found[name][2].get("x-screens")))
     (API / "screens.ts").write_text(text + "};\n", encoding="utf-8")
+    wanted = [name for name in lines if wants_version(types, *found[name][2:])]
+    text = head + "/** What the API takes only with the version of the record (`If-Match`). Only for tests and tools/check_versions.py: nothing of it goes into the page. */\n"
+    text += 'import type { Operations } from "./types";\n\nexport const WANTS_VERSION: readonly (keyof Operations)[] = [\n'
+    (API / "wants-version.ts").write_text(text + "".join(f"  {json.dumps(name)},\n" for name in wanted) + "];\n", encoding="utf-8")
     (API / "lists.ts").write_text(head + lists(spec, find(spec, {"getReferenceData"})["getReferenceData"][2]), encoding="utf-8")
     rows = ([method, path, name, kind(method, found[name][2]), AT_THIS_COMPUTER.get(name, ""), str(LONG.get(name, ""))] for name, method, path, _ in operations)
     (ROOT / "crates/web-server/operations.tsv").write_text("".join("\t".join(row).rstrip("\t") + "\n" for row in rows), encoding="utf-8")

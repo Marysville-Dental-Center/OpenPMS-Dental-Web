@@ -11,7 +11,7 @@ import { AskProvider } from "../ui/Dialog";
 import type { Day } from "../ui/dates";
 import { MoneyField } from "../ui/MoneyField";
 import { Panel } from "../ui/Panel";
-import { ifRead } from "../ui/wrong";
+import { ApartFields, ifRead } from "../ui/wrong";
 import { newMemory } from "./data";
 import { SidePanelProvider, useSidePanel } from "./panel";
 import { useSave } from "./saving";
@@ -57,7 +57,7 @@ function Careless() {
       <DateField label="List from" value={shown} onChange={ifRead(setShown)} />
       <p>{`Shown from ${shown ?? "the beginning"}`}</p>
       <Button onPress={() => void change()}>Change</Button>
-      <Button onPress={() => void erase({ Path: { RepeatChargeNum: 3 } })}>Delete</Button>
+      <Button onPress={() => void erase({ Path: { RepeatChargeNum: 3 } }, { etag: '"1"' })}>Delete</Button>
       <Button
         onPress={() =>
           void open(
@@ -74,12 +74,12 @@ function Careless() {
     </>
   );
 }
-async function start() {
+async function start(page = <Careless />, first = "Since") {
   const root = createRootRoute({
     component: () => (
       <AskProvider>
         <SidePanelProvider>
-          <Careless />
+          {page}
           <Beside />
         </SidePanelProvider>
       </AskProvider>
@@ -92,7 +92,7 @@ async function start() {
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
-  await screen.findByLabelText("Since");
+  await screen.findByLabelText(first);
 }
 const Beside = () => useSidePanel().panel;
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -140,6 +140,44 @@ test("a panel goes by its own fields: Save, and what it asks the page to save; t
   press("Change from here");
   await screen.findByText(/^Please fix data entry errors first\. Amount: /);
   expect(sent).toEqual([]);
+});
+
+/** Saved by itself: its hook is within its own area. */
+function Card({ name }: { name: string }) {
+  const { save } = useSave("updateRepeatChargeAmounts");
+  const [day, setDay] = useState<Day | null>(null);
+  const Body = { ProcCode: name, ChargeAmt: 1, NewChargeAmt: 2, Which: "Both" } as never;
+  return (
+    <>
+      <DateField label={`Day of ${name}`} value={day} onChange={(next) => setDay(next)} />
+      <Button onPress={() => void save({ Body })}>{`Save ${name}`}</Button>
+    </>
+  );
+}
+
+test("of cards that are saved by themselves, a mistyped one holds up only itself", async () => {
+  await start(
+    <>
+      <Card name="page" />
+      <ApartFields>
+        <Card name="one" />
+      </ApartFields>
+      <ApartFields>
+        <Card name="other" />
+      </ApartFields>
+    </>,
+    "Day of one",
+  );
+  type("Day of one", "13/45/2026");
+  press("Save one");
+  press("Save other");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  press("Save page");
+  await waitFor(() => expect(sent).toHaveLength(2));
+  type("Day of page", "13/45/2026");
+  press("Save page");
+  press("Save other");
+  await waitFor(() => expect(sent).toHaveLength(3));
 });
 
 test("a list goes on by the date before, and not from the beginning", async () => {

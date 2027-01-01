@@ -3,7 +3,7 @@
 // something else: no limit, everybody, from the beginning. So each field for a day, a time or an amount says it here by itself, and as
 // long as one of them is wrong, nothing that could have taken its value goes out: not Save in a panel, no form, no `useSave`. No page has to
 // think of it.
-import { createContext, type RefObject, use, useLayoutEffect, useRef } from "react";
+import { createContext, type ReactNode, type RefObject, use, useLayoutEffect, useRef, useState } from "react";
 
 interface Wrong {
   label: string;
@@ -42,6 +42,16 @@ const nowhere = new WrongFields();
 const Context = createContext<WrongFields>(nowhere);
 export const WrongFieldsOf = Context.Provider;
 export const useWrongFields = (): WrongFields => use(Context);
+
+/**
+ * What is saved by itself on a page that saves other things too: a value changed where it stands, a card with a Save of its own. What can't be read
+ * in here holds up only the saves that are made in here (`useSave` in a component below this one), and what is wrong elsewhere doesn't hold up these.
+ * Whoever saves with a hook from above asks `useWrongFields().refuse()` first.
+ */
+export function ApartFields({ children }: { children: ReactNode }) {
+  const [own] = useState(() => new WrongFields());
+  return <Context value={own}>{children}</Context>;
+}
 
 /** Each field that reads what is typed calls it. `fault`: null, as long as it can be read. */
 export function useWrongField(label: string, fault: string | null, field: RefObject<HTMLElement | null>): void {

@@ -5,7 +5,7 @@ import { before } from "./claims.mjs";
 const cents = (amount) => Math.round(amount * 100) / 100;
 const sum = (rows, name) => cents(rows.reduce((all, one) => all + one[name], 0));
 
-export function eraAnswers(today, Refusal, onPayment) {
+export function eraAnswers(today, Refusal, onPayment, notOurs) {
   const row = (EtransNum, back, PatientName, PayerName, Status, InsPaid, TransRefNum, ControlId, Note = "") => ({
     EtransNum,
     PayerName,
@@ -142,7 +142,7 @@ export function eraAnswers(today, Refusal, onPayment) {
     claim(18, "Pattern", "Dan", 105, 13, [procedure(181, "EX001", 260, 168.4, { PatientPortion: 41.6 })], "None"),
     claim(20, "Demo", "Leo", 913, 13, [procedure(201, "EX004", 95, 76)], "No"),
   ];
-  const note = "";
+  let note = "";
   let version = 1;
   const isDone = () => claims.every(({ IsEntered, MatchKind }) => IsEntered || MatchKind === "Detached");
   const change = (at, more) => {
@@ -309,6 +309,12 @@ export function eraAnswers(today, Refusal, onPayment) {
         People: [{ PatNum: 105, LName: "Pattern", FName: "Dan", MiddleI: "", Preferred: "" }],
         Claims: [choice(48818, 13, 260, true), choice(48711, 60, 180, false)],
       };
+    },
+    "POST /etranss/{}/Note": ({ nums, body }) => {
+      if (!eras.some(({ EtransNum }) => EtransNum === nums[0])) return notOurs;
+      version += 1;
+      note = body.Note ?? note;
+      return { EtransNum: nums[0], Note: note };
     },
     "POST /etranss/{}/AttachClaim": ({ body }) => {
       const one = find(body.ClpSegmentIndex);

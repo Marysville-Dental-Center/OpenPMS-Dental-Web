@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The notes of a task, the oldest first. Who may change one does it in its place (FormTaskNoteEdit.cs).
+
 import { useState } from "react";
 import { useTell } from "../../app/notice";
 import { lettersOf } from "../../app/patient";
@@ -10,6 +11,7 @@ import { useSure } from "../../app/sure";
 import { Button } from "../../ui/Button";
 import { NoteField } from "../../ui/Field";
 import { Face } from "../../ui/Mark";
+import { ApartFields } from "../../ui/wrong";
 import type { Editing, Note, Practice } from "./answers";
 import { userName } from "./answers";
 import { named, stored } from "./names";
@@ -47,7 +49,9 @@ export function Notes({
                 <strong>{author}</strong> <span className={styles.quiet}>{dayAndTime(note.DateTimeNote)}</span>
               </p>
               {edited === note.TaskNoteNum ? (
-                <EditNote {...{ note, data, screens, onChanged }} onClose={() => setEdited(null)} />
+                <ApartFields>
+                  <EditNote {...{ note, data, screens, onChanged }} onClose={() => setEdited(null)} />
+                </ApartFields>
               ) : (
                 <p className={styles.text}>{text}</p>
               )}

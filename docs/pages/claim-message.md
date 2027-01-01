@@ -11,7 +11,7 @@ One message to or from a payer, and the answer to it. The windows are `FormEtran
 |---|---|---|
 | The message | When, the claim with its day and carrier, batch and number in it, answer code, note, text | `FormEtransEdit:58` |
 | The answer to it | When, note, text; only when there is one | `FormEtransEdit:58` |
-| The text | As it came, without the sign-in of the file's sender | `FormEtransEdit:58` |
+| The text | As the server gives it: birth dates and Social Security numbers are masked there, by the rights of whoever reads. Without the sign-in of the file's sender | `FormEtransEdit:58` |
 | A file with payments | Says so when payments in it were not listed | `FormEtransEdit:58` |
 | A status answer (277) | Claims accepted and rejected, with sums and reasons | `FormEtrans277Edit:65`, `FormEtrans277Edit:77` |
 

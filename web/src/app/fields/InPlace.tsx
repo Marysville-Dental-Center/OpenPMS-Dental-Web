@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A value that is changed where it stands: click or Enter, type, Enter saves, Esc leaves it as it was. How it is saved is the page's matter.
+
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
 import { readDate, shortDate, useToday } from "../../ui/dates";
 import { ChoiceField, NoteField, TextField } from "../../ui/Field";
+import { ApartFields } from "../../ui/wrong";
 import { otherText, useBegun } from "../begun";
 import { useUnsaved } from "../panel";
 import type { Kind } from "./changes";
@@ -153,7 +155,8 @@ export function InPlace<Version>({
       <span>{name}</span>
       {isOpen ? (
         <div className={styles.open}>
-          {control()}
+          {/* It says itself what is wrong: nothing else on the page waits for it. */}
+          <ApartFields>{control()}</ApartFields>
           <Button kind="subtle" icon="check" iconOnly busy={isSaving} onPress={() => void send(typed, from)}>
             {`Save ${name}`}
           </Button>

@@ -3,6 +3,12 @@
 import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, expect } from "vitest";
 
+import { refuseWithoutVersion } from "./tests-server";
+
+// Module by module, as each made-up server has to give the versions that it is asked for. A module that is free of it is written down here.
+refuseWithoutVersion(() =>
+  /\/(app|modules\/(billing|manage|setup|tasks|workflow))\//.test(expect.getState().testPath ?? ""),
+);
 configure({ asyncUtilTimeout: 8_000 });
 // No page stays behind with its timers when the file is done, also where a test has no cleanup of its own.
 afterEach(cleanup);

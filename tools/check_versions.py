@@ -8,6 +8,8 @@ is right:
 
     // newest: why nothing typed can be lost
 
+And it finds saves that the server can only refuse: the API takes them only with a version (web/src/api/wants-version.ts), and none goes along.
+
 Run: python3 tools/check_versions.py [folder]
 """
 import re
@@ -19,6 +21,7 @@ FIELD = re.compile(
 )
 KEEPS = re.compile(r"\buse(?:Begun|Form|Draft)(?:<[^>]*>)?\(")
 VERSION = re.compile(r"\betag(?::| =) (\w+)(?:\??\.\w+)*\??\.\w*(?:etag|ETag)\b")
+SAVE = re.compile(r'const (?:(?P<given>\{[^}]*\})|(?P<name>\w+)) = useSave\(\s*"(?P<operation>\w+)"')
 REASON = re.compile(r"(?://|\*) newest: \S")
 
 
@@ -46,12 +49,59 @@ def faults_of(text):
     return found
 
 
+def arguments_at(text, start):
+    """The arguments of a call, from its bracket on."""
+    depth, begin, quote, found = 0, start + 1, None, []
+    for at in range(start, len(text)):
+        sign = text[at]
+        if quote:
+            quote = None if sign == quote and text[at - 1] != "\\" else quote
+        elif sign in "\"'`":
+            quote = sign
+        elif sign in "([{":
+            depth += 1
+        elif sign in ")]}":
+            depth -= 1
+            if depth == 0:
+                return [one for one in (*found, text[begin:at].strip()) if one]
+        elif sign == "," and depth == 1:
+            found.append(text[begin:at].strip())
+            begin = at + 1
+    return []
+
+
+def lacking(text, wanted):
+    """Calls of a save with its inputs alone, or with options that name no version. A save that is handed on, as into a hook, isn't followed."""
+    found = []
+    for made in SAVE.finditer(text):
+        operation = made.group("operation")
+        if operation not in wanted:
+            continue
+        given = made.group("given")
+        name = (re.search(r"save\s*:\s*(\w+)", given) or [None, "save"])[1] if given else made.group("name")
+        # Another save of the same name begins another part of the file.
+        rest = text[made.end() :]
+        other = re.search(rf"\bconst (?:\{{ save(?:\s*:\s*)?{'' if name == 'save' else name}\b|{name} = )", rest)
+        part = rest[: other.start()] if other else rest
+        for call in re.finditer(rf"(?<![\w.]){name}(?:\.save)?\(", part):
+            inputs, *options = arguments_at(part, call.end() - 1) or [""]
+            is_bare = not options or (options[0].startswith("{") and not re.search(r"etag|\.\.\.", options[0]))
+            if inputs.startswith("{") and is_bare:
+                found.append((text[: made.end() + call.start()].count("\n") + 1, f"{operation} is sent without the version that the API wants"))
+    return found
+
+
 def main():
     src = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "web" / "src")
+    wanted = set(re.findall(r'^  "(\w+)",$', (src / "api" / "wants-version.ts").read_text(encoding="utf-8"), re.M))
     files = [one for one in sorted(src.rglob("*.tsx")) if not one.name.endswith(".test.tsx")]
     count = 0
     for file in files:
         for line, text in faults_of(file.read_text(encoding="utf-8")):
+            count += 1
+            print(f"FAULT: {file.relative_to(src).as_posix()}:{line}: {text}")
+    for file in [one for one in sorted(src.rglob("*.ts*")) if ".test." not in one.name and one.parent.name != "api"]:
+        for line, text in lacking(file.read_text(encoding="utf-8"), wanted):
             count += 1
             print(f"FAULT: {file.relative_to(src).as_posix()}:{line}: {text}")
     print(f"{len(files)} files, {count} faults")

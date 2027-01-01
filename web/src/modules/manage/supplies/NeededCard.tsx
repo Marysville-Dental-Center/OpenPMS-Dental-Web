@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Supplies Needed: what anybody noticed as running low, in free words (FormSupplyInventory, FrmSupplyNeededEdit).
+
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { otherText, useBegun } from "../../../app/begun";
@@ -13,6 +14,7 @@ import { DateField } from "../../../ui/DateField";
 import { type Day, shortDate, useToday } from "../../../ui/dates";
 import { TextField } from "../../../ui/Field";
 import { Loading, Nothing, Unread } from "../../../ui/States";
+import { ApartFields } from "../../../ui/wrong";
 import styles from "./Supplies.module.css";
 import { supplyWords } from "./words";
 
@@ -54,13 +56,15 @@ export function NeededCard() {
           {rows.map((one) => (
             <li key={one.SupplyNeededNum}>
               {editing === one.SupplyNeededNum ? (
-                <Edit
-                  one={one}
-                  onDone={() => {
-                    setEditing(null);
-                    void answer.refetch();
-                  }}
-                />
+                <ApartFields>
+                  <Edit
+                    one={one}
+                    onDone={() => {
+                      setEditing(null);
+                      void answer.refetch();
+                    }}
+                  />
+                </ApartFields>
               ) : (
                 <button type="button" onClick={() => setEditing(one.SupplyNeededNum ?? null)}>
                   <span>{shortDate(one.DateAdded).slice(0, 5)}</span>
