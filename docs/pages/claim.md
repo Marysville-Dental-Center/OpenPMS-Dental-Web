@@ -30,7 +30,7 @@ What is missing stands under [Not built](#not-built).
 |---|---|
 | Title row | The kind of claim and its fee; Print, Resend, and the strong button: Send, or Enter Payment with its three ways. All else is under **...**, and says why it can't be done now |
 | First card | The three steps; plan, relationship, claim form, other coverage, days, providers. **Edit** opens the panel Edit Claim beside the page |
-| Procedures | The list below. Selected rows are those for Split Claim, By Procedure and Supplemental. **Enter Payment** takes its place, with the comparison with the EOB below |
+| Procedures | The list below. A double click or Enter opens **Edit Claim Procedure**. Selected rows are those for Split Claim, By Procedure and Supplemental. **Enter Payment** takes its place, with the comparison with the EOB below |
 | Status History | What somebody noted, the oldest first. **Add** needs `UpdateCustomTracking` |
 | Insurance Payments | The checks; or what is expected, or what was entered and has no check yet. Below them Reasons underpaid, which the patient's bill shows: changed there and saved by itself, with the permission that Edit needs |
 | General, Attachments, Misc | What goes along with the claim |
@@ -86,6 +86,27 @@ Columns in the order of the Windows app: #, Date, Prov, Code, Tth, Description, 
 | Pat Resp | Fee less write-off less insurance payment. In a supplemental row the fee doesn't count again |
 | Sums | `Totals` of `getClaimEdit`. While somebody types, the sums of what is typed |
 
+## Edit Claim Procedure
+
+The panel `claim-procedure` (`FormClaimProc`): one procedure for one insurance, on a claim or as an estimate. A procedure on the claim's list opens it with a double click; Edit Procedure can open it too, with `{ ClaimProcNum, from: "procedure" }`.
+
+| Part | What |
+|---|---|
+| First | Plan, procedure, whether it is on a claim; **Do Not Bill to This Insurance** (not on a claim), Status, Provider, Payment Date, Pay Tracking, insurance payment plan, remarks |
+| **On the claim** | Code sent, fee billed, deductible, estimated payment, what insurance paid, write-off. Opened from the procedure they are only read |
+| **Estimate** | What was worked out, and beside it what one types over it: allowed amount, copay, deductible, percentage, what other insurance pays, the estimate itself, the write-off estimate. Emptied, what was worked out counts again. A moment after the last key the API works it out anew (`previewClaimEstimates`, `OnlyRow`), and once more for just what is saved. Below it the patient's part, the note, the substitution code and the fee schedules |
+| **Blue Book Log** | What the blue book changed, and what it changes with Save |
+
+A capitation estimate has only fee, copay and write-off, and its write-off follows the copay. Insurance history has only its days. A pending over- or underpayment opens **Ins Overpaid** in its place, a total payment its own panel.
+
+**Who may:** `ClaimProcReceivedEdit` by the day it was entered, `ClaimSentEdit` on a claim that was sent, `InsPayEdit` by the payment's day, and from the procedure the right to change that. Without one of them it is to be read, and says why. `InsPayCreate`, `InsWriteOffEdit`, `ClaimProcClaimAttachedProvEdit` and `ClaimProcFieldsBilledToInsEdit` hold single fields. On an insurance check the amount and the day stay. **Delete** asks; not on a check, nor without `InsWriteOffEdit`.
+
+**Said before it is saved:** a percentage that is none, a payment date in the future, a write-off below 0 that is no supplemental payment's or makes the procedure's sum negative, an estimate of a procedure in an ortho case, and a status that doesn't go with the plan, the claim or the check.
+
+**Save** (`saveClaimProc`, version of the row) sends what was changed, with what the API worked out from it. Where the procedure itself had "Do Not Bill to Ins" and one bills it here again, that is taken back too (`saveProcedure`).
+
+**Not here yet:** Edit Allowed Amt, which changes the fee schedule: under [Fees](fees.md).
+
 ## How far it is
 
 Three steps: Waiting to Send (or why it waits), Sent, Received, with their days. The strong button is Send before it is sent and Enter Payment after that; a received claim has none.
@@ -140,6 +161,6 @@ fees; and what is left then goes to the first. It stands in the fields, and some
 |---|---|
 | The panel for a new claim that another module opens (`openPanel("claim", …)`), and a preauthorization from the treatment plan | With the treatment plan |
 | Of attachments: the primary's EOB, a perio chart as a picture, a part cut out of the screen by the program itself, sending them alone to DentalXChange or EDS, Attachment History | Later |
-| Editing one procedure of the claim beyond its payment; the status of a total payment; the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
+| The status of a total payment; the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
 | Canada: paying lab fees with their procedure | With the claims for Canada |
 | A name for the browser's window in the hold | The hold goes by the address of the computer, with "Web" before it ([G15](../parity.md#operations-that-are-missing)). Two pages of one person at one computer share it |

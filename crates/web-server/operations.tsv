@@ -487,6 +487,7 @@ GET	/claimforms/{ClaimFormNum}/Whole	getClaimFormWhole	read
 GET	/claims/History	getClaimHistory	read
 GET	/claimpayments/{ClaimPaymentNum}/Edit	getClaimPaymentEdit	read
 GET	/claimprocs/{ClaimProcNum}	getClaimProc	read
+GET	/claimprocs/{ClaimProcNum}/EditData	getClaimProcEditData	read
 GET	/claimtrackings/{ClaimTrackingNum}	getClaimTracking	read
 GET	/claims/Owner	getClaimsOwner	read
 GET	/claims/ToSend	getClaimsToSend	read

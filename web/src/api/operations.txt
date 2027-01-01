@@ -487,6 +487,7 @@ getClaimFormWhole
 getClaimHistory
 getClaimPaymentEdit
 getClaimProc
+getClaimProcEditData
 getClaimTracking
 getClaimsOwner
 getClaimsToSend

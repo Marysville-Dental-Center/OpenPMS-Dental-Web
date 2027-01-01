@@ -31,6 +31,7 @@ import { AddStatus, EditStatus } from "../claims/AddStatus";
 import { AttachmentsPanel } from "../claims/AttachmentsPanel";
 import styles from "../claims/Claim.module.css";
 import { ClaimHead, MoreOfClaim, Payments, Procedures, StatusHistory } from "../claims/ClaimCards";
+import { ClaimProcedure } from "../claims/ClaimProcedurePanel";
 import { beginPayment, type Mode, type Payment, stillOpen } from "../claims/claim-payment";
 import { type ClaimProc, claimRows, type Data } from "../claims/claim-rows";
 import { resendChoices } from "../claims/claim-save";
@@ -316,10 +317,19 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     text: ["Total Payment", totalName(of)].join(" of "),
     off: fresh.isNew ? { why: "Save the new claim first." } : totalBlock(of, rights, blocks.save),
   }));
-  /** With a double click: a total payment opens. What a procedure was paid is changed with Correct Payment. */
+  const openOver = () =>
+    void open(<Overpaid ClaimNum={ClaimNum} onClose={close} />, { name: `claim overpaid ${ClaimNum}` });
+  /** With a double click: the total payment, the pending over- or underpayment, or Edit Claim Procedure. */
   const openRow = ({ of }: { of: ClaimProc }) => {
     const total = totals.find((one) => one.of === of);
-    if (!total) return;
+    if (!total) {
+      if (of.IsOverpay) return openOver();
+      const ClaimProcNum = of.ClaimProcNum ?? 0;
+      if (fresh.isNew) return tell({ kind: "info", text: "Save the new claim first." });
+      return void open(<ClaimProcedure ClaimProcNum={ClaimProcNum} from="claim" onClose={close} />, {
+        name: `claim procedure ${ClaimProcNum}`,
+      });
+    }
     const why = blockedText(total.off);
     if (why) tell({ kind: "info", text: why });
     else openTotal(of);
@@ -351,8 +361,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     },
     {
       text: "Ins Overpaid or Underpaid",
-      onSelect: () =>
-        void open(<Overpaid ClaimNum={ClaimNum} onClose={close} />, { name: `claim overpaid ${ClaimNum}` }),
+      onSelect: () => openOver(),
       ...(blocks.save.why && { why: blocks.save.why }),
       ...(fresh.isNew && { why: "Save the new claim first." }),
     },
