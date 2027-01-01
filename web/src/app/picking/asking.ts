@@ -2,6 +2,7 @@
 // What the API wants to know before it enters anything. It names everything that lacks at once, with the entries it has made; they are filled in
 // here and go back with the same picks. Questions about a better code and refusals come after that, one at a time, each about one entry.
 import { ApiError } from "../../api/client";
+import { namedBeside } from "../recordNames";
 import type { Common, Entry, Lacking, Picked, PickProblem } from "./server";
 
 /** What one entry needs from the person. */
@@ -57,8 +58,11 @@ export function askingOf(
     }
     if (at !== about) return card;
     return isQuestion
-      ? { ...card, code: { CodeNum: problem.CodeNum ?? null, text: problem.question?.text ?? "", answer: null } }
-      : { ...card, refusal: problem.detail ?? problem.title };
+      ? {
+          ...card,
+          code: { CodeNum: problem.CodeNum ?? null, text: namedBeside(problem, problem.question?.text), answer: null },
+        }
+      : { ...card, refusal: namedBeside(problem, problem.detail ?? problem.title) };
   });
   const suggested = (entry: Entry, at: number): Entry => {
     const filling = (cards[at]?.lacks ?? []).filter((one) => one.Suggested && !entry[one.Member]);

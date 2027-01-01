@@ -77,3 +77,28 @@ test("a claim that may be with the payer: the keyboard begins at No", async () =
   await start(payer);
   expect(document.activeElement?.textContent).toBe("It is No");
 });
+
+/** One save that always comes back with the same question. */
+function SaveOnce({ error }: { error: ApiError }) {
+  const saveAsking = useSaveAsking();
+  return (
+    <button type="button" onClick={() => void saveAsking(async () => ({ ok: false, error }))}>
+      Save
+    </button>
+  );
+}
+
+test("the question says the records it is about by their names", async () => {
+  const error = question("sure", ["Yes", "No"]);
+  Object.assign(error.problem, {
+    question: { ...error.problem.question, text: "About provider 3?" },
+    references: [{ kind: "Provider", num: 3, text: "provider 3", name: "DEMO1" }],
+  });
+  render(
+    <AskProvider>
+      <SaveOnce error={error} />
+    </AskProvider>,
+  );
+  await click("Save");
+  expect(screen.getByRole("dialog").textContent).toContain("About DEMO1?");
+});

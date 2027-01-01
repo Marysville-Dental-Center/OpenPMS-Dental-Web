@@ -2,6 +2,7 @@
 // What is wrong, in words for the person in front of the screen. By the code only (docs/web-server.md).
 import { ApiError } from "../api/client";
 import { blockedText } from "../ui/Button";
+import { namedBeside } from "./recordNames";
 import { dateLimited, permissionName } from "./rights";
 
 export interface Trouble {
@@ -122,7 +123,7 @@ export function troubleOf(error: unknown): Trouble {
       isAway: false,
     };
   }
-  const words = known[error.code] ?? { title: problem.title, text: problem.detail ?? "" };
+  const words = known[error.code] ?? { title: problem.title, text: namedBeside(problem, problem.detail) };
   return { ...words, request, isAway: error.code.startsWith("api_") };
 }
 

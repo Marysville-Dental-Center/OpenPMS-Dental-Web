@@ -59,3 +59,23 @@ export const named = (
   references?: readonly Reference[],
   how?: { isShort?: boolean },
 ): string => textOf(partsOf(text ?? "", references, how));
+
+/** A text of a refusal or of its question: the references stand beside it, in lowercase as all of a `Problem`. */
+export const namedBeside = ({ references = [] }: Schemas["Problem"], text: string | null | undefined): string =>
+  named(
+    text,
+    references.flatMap(({ kind, num, text, name, withheld }) =>
+      // One that names no words of the text changes nothing in it. What is refused is said in any case.
+      text
+        ? [
+            {
+              Kind: kind,
+              Num: num,
+              Text: text,
+              ...(name !== undefined && { Name: name }),
+              ...(withheld && { Withheld: withheld }),
+            },
+          ]
+        : [],
+    ),
+  );

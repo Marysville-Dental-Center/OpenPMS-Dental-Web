@@ -9,6 +9,7 @@ import { useWrongFields } from "../ui/wrong";
 import { holdReads, isNewer, leave, readAgain } from "./data";
 import { type DoubtWords, type Held, useHolding, wordsOf } from "./doubt";
 import { useIsInPanel } from "./panel";
+import { namedBeside } from "./recordNames";
 
 type Name = keyof Operations;
 type Inputs<N extends Name> = Omit<Operations[N], "Answer">;
@@ -369,6 +370,8 @@ export function useSave<N extends Name>(
 }
 
 export type Question = NonNullable<Schemas["Problem"]["question"]>;
-/** What the API wants to know before it saves: ask, then save again with the answer. */
-export const questionOf = (error: unknown): Question | undefined =>
-  error instanceof ApiError && error.code === "question" ? error.problem.question : undefined;
+/** What the API wants to know before it saves: ask, then save again with the answer. Its records stand there by their names. */
+export const questionOf = (error: unknown): Question | undefined => {
+  const question = error instanceof ApiError && error.code === "question" ? error.problem.question : undefined;
+  return question && { ...question, text: namedBeside((error as ApiError).problem, question.text) };
+};
