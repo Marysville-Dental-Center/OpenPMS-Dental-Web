@@ -41,8 +41,9 @@ export interface Captures {
 /** Where `Assign` would put it now. */
 export interface CapturePlan {
   To: "Slot" | "Beside" | "Single";
-  /** Why not into its slot. */
+  /** Why not into its slot. `InChart`: an answer was lost, and the image is in this patient's chart already. */
   Why:
+    | "InChart"
     | "SlotTaken"
     | "SlotGone"
     | "SlotUnknown"

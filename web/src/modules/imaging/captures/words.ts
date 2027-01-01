@@ -34,6 +34,7 @@ export const takenFor = ({ MountNum, SlotNumber }: Pick<Capture, "MountNum" | "S
 export function placeWords({ To, Why }: CapturePlan, { SlotNumber }: Capture, mount: string | undefined): string {
   const inMount = mount ? `the mount "${mount}"` : "its mount";
   const slot = SlotNumber === null ? "its slot" : `slot ${SlotNumber}`;
+  if (Why === "InChart") return "It is in the chart already. Assign makes no second one, and it waits no more.";
   if (To === "Slot") return `Into ${slot} of ${inMount}. It is still empty.`;
   if (To === "Beside") {
     const why: Record<string, string> = {

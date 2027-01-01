@@ -22,6 +22,9 @@ test.each([
   [plan("Single", "MountGone"), "A single image, as its mount isn't there any more."],
   [plan("Single", "MountOfOtherPatient"), "A single image, as its mount is another patient's now."],
   [plan("Single", null), "A single image."],
+  // An answer was lost. What is in its slot is the image itself.
+  [plan("Slot", "InChart"), "It is in the chart already. Assign makes no second one, and it waits no more."],
+  [plan("Beside", "InChart"), "It is in the chart already. Assign makes no second one, and it waits no more."],
   // A reason that came later with the web server.
   [plan("Beside", "SomethingNew"), 'Beside the mount "Bitewings", not in a slot.'],
 ])("where it goes: %o", (where, words) => {
