@@ -4,7 +4,7 @@
 (`FrmEFormFillEdit` with `CtrlEFormFill`) and what it opens: `FrmEFormPatientPick`, `FrmEFormPatientAdd`, `FrmEFormInsPickExisting`. Sheets are in
 [form-fill.md](form-fill.md).
 
-**Status.** 2027-01-01. Written, in `web/src/modules/forms/eform`, against made-up answers; not yet tried with a real server. What waits stands under
+**Status.** 2027-01-01. Written, in `web/src/modules/forms/eform`, against made-up answers, and walked on the API's trial server: filling, signing, saving and the import window. Not yet tried there: a patient's hands, a form that waits unfinished, what goes by itself, and paper. What waits stands under
 [Left out](#left-out).
 
 | File | What |

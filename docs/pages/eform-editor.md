@@ -1,0 +1,253 @@
+# eForms: the list, and the editor (`forms-setup`, `eform-editor`)
+
+**Addresses** `/setup/forms` (the list, beside the sheets) and `/setup/forms/eforms/{EFormDefNum}` (the editor) · **size** S and L · [parity.md](../parity.md#setup)
+
+The windows are `FrmEFormDefs` with `FrmEFormPicker` and `FrmEFormSetup`, `FrmEFormDefEdit` with `FrmEFormDef`, a window for each kind of field (`FrmEForm…Edit`), `FrmEFormFieldPicker`, `FrmEFormFieldChildren`,
+`FrmFont` and `FrmParagraph`. A *layout* is what the program calls an eForm def. An *eForm* is one that somebody fills ([eform-fill.md](eform-fill.md)).
+
+**Status.** 2027-01-01. A plan. Nothing of it is built, and [what is open](#open) waits for a decision. It goes the same ways as the [editor of sheets](sheet-editor.md) wherever the two have the same thing to do.
+
+## How an eForm differs from a sheet
+
+| | A sheet | An eForm |
+|---|---|---|
+| Where a field stands | At a place on a paper, in hundredths of an inch | After the one before it, or beside it. Nothing has a place of its own |
+| What one arranges | Places and sizes | An order, rows and pages |
+| What shows | Everything | What hangs on an answer, on an age, or on the patient being a minor |
+| Languages | Each language has fields of its own | Each field has its texts in other languages |
+| On a phone | A list beside the paper, made by hand | The same form: each question has the whole width |
+
+So there is no paper here, no helping lines and no page ends, and no second program that has to measure the same. What the two editors have in common is undo, choosing, copying, saving and two people at one layout.
+
+## The parts, in order
+
+Each is of use by itself.
+
+| | Part | What one can do with it |
+|---|---|---|
+| 1 | **The list** | See every eForm; add an empty one, rename, copy, delete; what uses it; the two spacings and the two settings of the import |
+| 2 | **Look** | Open a layout and see it as a patient does, on a wide screen, a tablet and a phone, and try its conditions. Nothing can be changed yet |
+| 3 | **Order** | Move, copy, cut, paste and delete fields, rows and pages; the layout's own properties; undo; saving |
+| 4 | **Questions** | Add and change text, date, check box, choices, signature, page break |
+| 5 | **Conditions** | What shows when, for one field, several or a page, with what hangs on what |
+| 6 | **Labels** | Rich text, with the words that are filled in |
+| 7 | **Lists and insurance** | Medication list, patient list, insurance with the questions that belong to it |
+| 8 | **Languages and files** | Texts in other languages; import and export |
+
+A layout with something of a later part opens from part 2 on all the same. What can't be changed yet shows at its place and is saved as it is.
+
+## The list
+
+One section of `/setup/forms`, beside the sheets.
+
+| Old | New |
+|---|---|
+| The list, in the order of the names | The same, with a search, and when a form is due where the server says it |
+| Add: blank, or one that comes with the program | **Add**: a blank one. Those that come with the program wait for the server: [E1](#what-the-api-lacks) |
+| Duplicate | **Copy**, with " Copy" behind its name as there, and its texts in every language |
+| Double click | The editor |
+| Delete, in the editor | In the row's menu, and in the editor. It asks first. One that a rule for due forms names can't be deleted, and the page says which rule |
+| Import, Export | Part 8. Several files at once; one that is no eForm is named and left out, as there |
+| eForm Setup | **Spacing and import** in the same section: space below and to the right, and whether a typed allergy or problem that the list doesn't have is imported as Other |
+| Settings, Patient App, Due Rules | Parts of `forms-setup` of their own |
+
+The first time the list is opened in a practice without any eForm, the program puts its own into it. The page doesn't: looking at a list changes nothing. It offers them under **Add** once the server gives them.
+
+## The editor
+
+Left the form, as the page for filling draws it; at the right what is chosen, and above it the list of all fields by page. On a narrow window the right part is a panel. It needs `Setup`; without it a layout can be looked at.
+
+**One drawing.** The form here and the form that a patient fills come from the same code: `web/src/modules/forms/eform` has the rules (`rules.ts`), the rich text (`rich.ts`) and the fields (`FormFields.tsx`). So the editor is to stand in
+`web/src/modules/forms/eform/editor`, and not in the setup's module, as modules take nothing from each other. What it shows is what the patient gets.
+
+**How wide.** Three buttons: as on a wide screen (the layout's width), a tablet, a phone. The program tells one to pull its window for that.
+
+**Try it.** A switch: then the form can be filled as by a patient, and questions come and go by the answers. What is typed there belongs to nobody, is kept nowhere and is gone with the switch. Without it every field shows, also those
+that hang on an answer, each with a word about when it does.
+
+### The layout's own properties
+
+| Property | Rule |
+|---|---|
+| Description | Needed, 255 letters. Patients read it |
+| Type | Patient Form, Medical History or Consent. It changes nothing so far, and the page says so |
+| Labels Bold | For text, dates, choices and signatures |
+| Max Width | 50 to 1,000, in units of which an inch has 96; 450 at first. What isn't a number is refused here; the program takes 450 without a word |
+| Space Below, Space to Right | 0 to 100. Empty is the practice's own |
+| Save to Image Category | None at first. The program advises against it, as eForms show in the Chart already; the page says the same |
+
+### The fields
+
+| Kind | What one sets beside width, space, border and condition | Part |
+|---|---|---|
+| Text box | Label; [link](#links); required; wraps; locked for the patient; name for reports; from the guarantor where the patient has none (address, wireless phone); imports by itself | 4 |
+| Date | Label, link (Birthdate), required, name for reports, imports by itself | 4 |
+| Check box | Label at its right; link; locked; name for reports. Required only for "no allergies" and "no problems": then one has to check it or name one | 4 |
+| Choices (radio buttons) | Label above, left or right; the choices, at least two: what the patient reads and what is stored; link; required; imports by itself | 4 |
+| Signature | Label, required | 4 |
+| Page break | Nothing | 4 |
+| Label | Rich text, with words that are filled in | 6 |
+| Medication list | Title and heads; whether it has strengths; filled beforehand or empty; what is imported; required | 7 |
+| Patient list | Label, required | 7 |
+| Insurance | Label; first, second or neither; the words for None, New and Existing; imports by itself | 7 |
+| **Anything else** | Nothing. It stands there as "Kept as it is", with its kind | |
+
+- **What imports by itself is required**, as there, but for a check box and insurance: the page sets both together and says so. What that means for the chart is in [eform-fill.md](eform-fill.md#what-goes-by-itself).
+- **Choices** are a table with two columns. Two that are stored alike are allowed (Other and Nonbinary), and so is one that stores nothing: it changes nothing in the chart. The page says at the row what it does.
+- **Insurance** asks, when it is added, whether the questions about a new one come with it: subscriber, relationship, carrier, phone, group, employer, ID. All of it is one step to undo.
+- **The size of letters** of a single field (50 to 300 percent) can be set, as the Windows app and the paper follow it. The page for filling doesn't ([why](eform-fill.md#differs-from-the-window-on-purpose)), and the editor says so at the number.
+
+### Links
+
+A link says where an answer belongs: a field of the patient, an allergy or a problem by its name, insurance, a vital sign, a patient field of the practice.
+
+- **Offered** is what fits the kind of field. Which ones these are, their usual choices, and which may import by themselves or come from the guarantor, stands in the program only: [E2](#what-the-api-lacks).
+- **A name that isn't in the practice's list** (an allergy, a problem, a patient field that was deleted or hidden) is marked at the field, and the field keeps it. The program names only the patient fields.
+- **The same link twice** is marked too. It can be wanted, as for a form for adults and children. Which one counts is said: the one that shows.
+- Changing a link brings its usual choices, after a question, when the choices were changed by hand.
+
+### Arranging
+
+Everything that the mouse can do has a key. A screen reader hears the field's label, kind, page and row, and after each move the new place.
+
+| | Mouse or finger | Keyboard |
+|---|---|---|
+| Go to a field | Click | Tab and Shift+Tab, in the form's order; or in the list |
+| Choose several | Ctrl and click; a frame drawn from an empty place | Ctrl+Space adds or takes away; Shift with the arrows in the list; Ctrl+A all of the page |
+| Move | Drag: a line shows where it goes, above, below or beside another | Alt with up and down, by a row; Alt with left and right, beside the one before or away from it |
+| To another page | Drag to its name in the list | Alt with Page Up and Page Down |
+| Width | Drag the field's right edge | The number at the right |
+| Add | A button; it comes behind what is chosen, else at the end of the page | The same |
+| Copy, cut, paste | The buttons | Ctrl+C, Ctrl+X, Ctrl+V. Also from one layout to another, with the texts in other languages |
+| Undo, redo | The buttons | Ctrl+Z, Ctrl+Y |
+| Delete | The button | Delete. No question, as it can be undone |
+| Open what one sets | Click: it stands at the right | Enter |
+| Out of it all | Click on an empty place | Escape |
+
+- **Beside each other** go text, dates, check boxes, choices and labels. The others have a row of their own, and the page says so instead of refusing in silence.
+- **A row has one kind of width**, percent or units. Changing one changes all of its row, as there, in one step. Percent that come to more than 100 are divided, and the page shows what becomes of them.
+- **On a phone** each has the whole width, whatever is set here.
+- **Undo:** each thing that one does is one step, also a drag, a paste of twenty fields, or an insurance with its questions. At least 100 steps, until one leaves. It covers the layout's own properties too.
+
+### Conditions
+
+What hangs on what is the hardest to see in the old window. It names a parent by its **label**, in English and up to 255 letters, and nothing else ties the two together.
+
+| | |
+|---|---|
+| The parent | A check box, choices, a date (an age) or insurance with a label of its own; or **Patient is a minor**, which is no field |
+| The value | Checked or not; one or several of the choices, by what the patient reads; "under" or "over" and a number of years; None, New, Existing. For a minor nothing |
+| One, several, a page | The same box for what is chosen. Different ones stay empty until somebody sets them |
+| What shows it | At each field "shows when *Do you smoke?* is checked", and at the parent how many hang on it, with a way to each. Chosen, both are marked in the form |
+| A label is changed | What hangs on it goes along, and the page says how many. The program asks, but for insurance, and with No they always show. Here undo takes it back |
+| A parent is deleted, or cut | What hangs on it would always show. The page names it and offers to delete it too, or to take the condition away |
+
+**Marked as wrong**, also in a layout that came so:
+
+- a parent that the form doesn't have, as then the field always shows, and two fields with the label that something hangs on;
+- a value that the parent can't have, as after its choice was renamed: then the field never shows. The program says nothing of it;
+- a circle, where two hang on each other, and a condition on itself;
+- a question that is required and hangs on one that can't be reached.
+
+`{PatientIsMinor}` can't be a label.
+
+### Labels
+
+Rich text as the program has it: bold, italic, underlined, color, background, size; paragraphs left, in the middle, right, with margins and indents; lists with dots or numbers. **Words that are filled in** stand in square brackets (`[nameFL]`) and come from a list by name.
+
+- **Stored is the program's own form of text** (`FlowDocument`). `rich.ts` reads it tag by tag, and the editor writes only what `rich.ts` can read. Nothing of it ever becomes markup of the page.
+- **Something in it that the page can't show** is named, and such a label can't be changed here: it would lose that. It is saved as it was, letter by letter.
+- **One word in brackets with two formats** isn't filled in. The program warns, and one can save all the same. Here the page sets one format for the whole word, and says so.
+- **Pasted text** keeps bold, italic, underlined, lists and paragraphs, and loses everything else.
+- **A sentence that is the same in the program's answer** is proved by a test: read, written and read again it is the same text. And by labels that the Windows app has written, with invented words.
+
+### Languages
+
+The languages are those of the preference for patients. The chosen one shows in the form, and each field has the usual text and the other beside each other.
+
+- Translated are labels, choices and the words of a medication list, a patient list and insurance. Conditions stay in English.
+- **What lacks a text** is marked, and counted at the language: "4 of 31 are missing". The patient reads the usual one there, as now.
+- A choice that is added, moved or deleted goes along in every language. The server takes choices off the end only, so the page sends the texts of a language in the new order itself.
+- No text may have a `|`, as the program divides by it.
+
+## What is checked before it is saved
+
+With a list of everything that is wrong, not one after the other, and a click goes to the field. Nothing is taken away by itself.
+
+| Kind | Rule |
+|---|---|
+| The layout | A description. No two page breaks one after the other, none at the beginning or the end |
+| Labels | No `\|` in the label of choices or insurance, nor in a choice. Not the name of the condition for minors |
+| Choices | Two at least |
+| An allergy or a problem | A name |
+| Insurance | The first and the second only once. A word for each of the three |
+| A condition on choices | A value |
+| Width, space | Width 0 (all of it) or a number; space 0 to 200, or empty |
+| What is marked as wrong about conditions | One can save all the same, after reading it, as the program lets one |
+
+**A layout that was wrong before** can still be saved when the fault isn't of this save: what the server takes, the page doesn't refuse.
+
+## Two people at one layout
+
+As with [sheets](sheet-editor.md#two-people-at-one-layout): each save goes with the version that was read (`If-Match`); refused (412), the page reads the layout again and puts both together field by field. Where both changed the same field, both are
+shown side by side and one is chosen. Here the **order** is a thing of its own: where both moved fields, the other one's order is taken, and mine is offered.
+
+`eformdef.updated` says "Somebody has changed this layout" at once. A lost answer: the very same save goes again with the same key, before anything else. What isn't saved is asked about when one leaves.
+
+## Forms that were filled already
+
+They keep their own fields, as they were filled and signed. Changing or deleting a layout changes none of them, and the page says so when one saves.
+
+## What is never lost
+
+- **A kind of field, a link, a member that the page doesn't know** stays and is named. A field that wasn't changed is sent with its number and nothing else, and so the server keeps every member of it. To be proved on a real server with each kind before part 3 counts as built.
+- **Before each save** the page counts: every field that was read must be there, changed, or deleted by somebody. Otherwise it isn't sent, and the page says so. That is a test of its own.
+- **Texts in a language that the practice no longer has** stay with their fields, and are counted.
+- **A file that is imported** and has something unknown is taken with it, or refused with the reason.
+
+## Operations
+
+| Operation | For | Permission |
+|---|---|---|
+| `getReferenceData`: `EFormDefs`, `Prefs`, `Defs`, `PatFieldDefs`, `PatFieldPickItems`, `DiseaseDefs`; `listAllergyDefs` | The list; the names that a link can have | Anybody |
+| `getEFormDefWhole` | A layout with its fields, their texts in other languages, and its version | Anybody |
+| `saveEFormDef` | Rename, copy, a new one, the editor. The whole list of fields in its order; one without a number is new, one that is left out is deleted | `Setup` |
+| `createEFormDefs` | Import of files | `Setup` |
+| `deleteEFormDef` | Delete | `Setup` |
+| `savePreferences` | The two spacings and the two settings of the import | The server says it for each setting |
+| `listFormsRules` | When a form is due, and what prevents deleting it | Anybody |
+
+A new layout isn't stored before its first save, and neither is a new field. So whoever closes the page leaves nothing behind.
+
+### What the API lacks
+
+| | Needed for | Proposed |
+|---|---|---|
+| E1 | The eForms that come with the program. They are files of the program, and a browser has none of them | One read with each of them as `getEFormDefWhole` has one, without numbers |
+| E2 | What one can choose from: the links of each kind of field with their usual choices, which of them may import by themselves or come from the guarantor, and the words in brackets for a label (`EFormFieldsAvailable`, `EnumStaticTextField`) | In the same answer, as is proposed [for sheets](sheet-editor.md#what-the-api-lacks) |
+
+Until then parts 1 to 3 need neither. Part 4 would need E2, and part 6 its words. A list of the page's own would be old with the next version.
+
+## Differs from the window, on purpose
+
+| What | Why |
+|---|---|
+| No window for each field: what one sets stands beside the form | One sees at once what it does |
+| Undo, and no question before a field is deleted | As with the sheets |
+| Conditions are shown at both ends, and wrong ones are marked | A question that never shows is asked of nobody, and nobody notices |
+| What hangs on a label goes along when the label changes | The other answer makes questions show to everybody |
+| Opening the list doesn't add the program's own forms | Looking changes nothing |
+
+## Open
+
+To be decided before part 1 begins:
+
+1. **Where the editor stands:** in the module of forms, as [described](#the-editor), so that it draws with the same code as filling. The list stays in the setup.
+2. **The order of the parts.** Parts 1 to 3 need nothing of the server. E1 and E2 are to be there for part 4.
+3. **A label is renamed:** what hangs on it goes along without a question, and can be undone. The program asks.
+4. **Labels that the page can't show whole** are only to be looked at, and not changed.
+5. **The program's own forms** come by Add, and not by themselves into an empty list.
+
+## Related
+
+[eform-fill.md](eform-fill.md) · [sheet-editor.md](sheet-editor.md) · [patient-forms.md](patient-forms.md)
