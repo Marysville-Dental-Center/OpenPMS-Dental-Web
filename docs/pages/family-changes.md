@@ -16,7 +16,7 @@ Read from the Windows app: the toolbar and the menus of `ControlFamily`, and `Fo
 | | Remove | At once |
 | | Disband | A question; where the head of the super family is gone, it says so |
 | Patient clones | Add | The panel **Add a clone** |
-| | Sync | A question, then a panel with what was changed in each chart, and **Copy All**. The window's Print isn't there: the audit trail of the API has no kind for such a text |
+| | Sync | A question, then a panel with what was changed in each chart, and **Copy All**. **Copy All** is the way to print it: into a text program. The window has Print as well |
 | | Break | A question; for the original it says that every link goes |
 
 After each of them a line says what is so now. When the API refuses one, its reason stays until it is closed, and the page is read again. So it is after a lost answer: the page shows whether it is done, and the same once more is the same change, never a second one.
