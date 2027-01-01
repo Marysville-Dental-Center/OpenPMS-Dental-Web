@@ -14,7 +14,17 @@ test.each([
   ["912", [{ PatNum: 912 }, { Phone: "912" }]],
   ["(503) 555-0101", [{ Phone: "5035550101" }, { ClaimNumber: "(503) 555-0101" }]],
   ["anna@example.com", [{ Email: "anna@example.com" }]],
-  ["AB12", [{ ChartNumber: "AB12" }, { SubscriberID: "AB12" }, { ClaimNumber: "AB12" }]],
+  [
+    "AB12",
+    [
+      { ChartNumber: "AB12" },
+      { SubscriberID: "AB12" },
+      { ClaimNumber: "AB12" },
+      // Last Name of the Windows app takes it as it is typed.
+      { LName: "AB12" },
+      { FName: "AB12" },
+    ],
+  ],
   ["100%", [{ ChartNumber: "100\\%" }, { SubscriberID: "100\\%" }, { ClaimNumber: "100%" }]],
 ])("%s", (text, expected) => {
   expect(searches(text)).toEqual(expected);
@@ -32,5 +42,7 @@ test("a new patient begins with what was searched in vain", () => {
   expect(from("McDemo")).toEqual({ LName: "McDemo" });
   expect(from("03/14/1979")).toEqual({ Birthdate: "1979-03-14" });
   expect(from("555-0142")).toEqual({});
+  expect(from("ines demo2")).toEqual({ LName: "Demo2", FName: "Ines" });
+  expect(from("AB12345")).toEqual({});
   expect(from("", { LName: "Demo", Birthdate: "1979-03-14" })).toEqual({ LName: "Demo", Birthdate: "1979-03-14" });
 });

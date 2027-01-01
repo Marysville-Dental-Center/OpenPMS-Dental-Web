@@ -5,6 +5,8 @@ import { setSession } from "../api/client";
 import { expectNoAxeFaults, giveSizes } from "../ui/testing";
 import { useCount } from "./counts";
 import { Frame } from "./Frame";
+// Here it comes at once: in a browser it is there a moment after the first page.
+import "./SelectPatientPanel";
 import { useHear } from "./hear";
 import { menu } from "./pages.data";
 import { addressFor, isBuilt, placeOf } from "./places";
@@ -71,7 +73,10 @@ async function serve(
   }
   if (name === "GET /api/v1/auth/me") return say(200, { User: signedIn, Permissions: [{ PermType: "PatientEdit" }] });
   if (name === "GET /api/v1/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
-  return say(204);
+  // No read is answered with nothing: what isn't here is refused, as the API does.
+  return name.startsWith("GET ")
+    ? say(404, { type: "about:blank", title: "", status: 404, code: "not_found" })
+    : say(204);
 }
 
 class Stream extends EventTarget {

@@ -31,7 +31,14 @@ export function searchesFor(typed: string, today: string): readonly Wanted[] {
       ...(digits.length >= 4 ? [{ ClaimNumber: text }] : []),
     ];
   }
-  if (/\d/.test(text)) return [{ ChartNumber: plain(text) }, { SubscriberID: plain(text) }, { ClaimNumber: text }];
+  const names = /\p{L}/u.test(text) || text.includes(",") ? namesIn(text) : [];
+  // A name can have a digit too, as it was typed: "Sample 3rd".
+  return /\d/.test(text)
+    ? [{ ChartNumber: plain(text) }, { SubscriberID: plain(text) }, { ClaimNumber: text }, ...names]
+    : names;
+}
+
+function namesIn(text: string): readonly Wanted[] {
   const [last = "", first = ""] = text.split(",").map((part) => plain(part.trim()));
   if (text.includes(","))
     return last || first ? [{ ...(last && { LName: last }), ...(first && { FName: first }) }] : [];
@@ -54,7 +61,9 @@ export interface NewPatient {
 export function newPatientFrom(typed: string, { LName, FName, Birthdate }: Wanted, today: string): NewPatient {
   const text = typed.trim().replace(/\s+/g, " ");
   const date = readDate(text, today).value;
-  const isName = text !== "" && !/[\d@#]/.test(text);
+  const count = (kind: RegExp) => text.match(kind)?.length ?? 0;
+  // With more digits than letters it is a number of some kind, and no name.
+  const isName = count(/\p{L}/gu) > count(/\d/g) && !/[@#]/.test(text) && !date;
   const words = text.split(" ");
   const [last = "", first = ""] = !isName
     ? []
