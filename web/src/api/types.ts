@@ -2357,12 +2357,12 @@ export interface Operations {
   getLabTurnaroundDueDate: { Path: { LabTurnaroundNum: number }; Query?: { DateSent?: string; ClinicNum?: number }; Answer: { DateTimeDue: string } };
   getLaboratoryWhole: { Path: { LaboratoryNum: number }; Answer: Schemas["LaboratoryWhole"] };
   getLanguageForeign: { Path: { LanguageForeignNum: number }; Answer: Schemas["LanguageForeign"] };
+  getLetterMergeData: { Path: { LetterMergeNum: number }; Query: { PatNum: number }; Answer: Schemas["LetterMergeData"] };
   getMaintBoard: { Answer: Schemas["MaintBoard"] };
   getMaintItemWhole: { Path: { MaintItemNum: number }; Answer: Schemas["MaintItemWhole"] };
   getMaintRecord: { Path: { MaintRecordNum: number }; Answer: Schemas["MaintRecord"] };
   getMaintRecordValueFile: { Path: { MaintRecordValueNum: number }; Query?: { Attachment?: boolean }; Answer: Blob };
   getMaintStepPicture: { Path: { MaintStepNum: number }; Query?: { Attachment?: boolean }; Answer: Blob };
-  getLetterMergeData: { Path: { LetterMergeNum: number }; Query: { PatNum: number }; Answer: Schemas["LetterMergeData"] };
   getMedLabMessage: { Path: { MedLabNum: number }; Answer: Schemas["MedLabMessage"] };
   getMedLabReport: { Path: { MedLabNum: number }; Answer: Schemas["MedLabReport"] };
   getMedLabResultHistory: { Path: { MedLabResultNum: number }; Answer: Schemas["MedLabResultList"] };
@@ -3693,12 +3693,12 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getLabTurnaroundDueDate: ["GET", "/labturnarounds/{LabTurnaroundNum}/DueDate"],
   getLaboratoryWhole: ["GET", "/laboratories/{LaboratoryNum}/Whole"],
   getLanguageForeign: ["GET", "/languageforeigns/{LanguageForeignNum}"],
+  getLetterMergeData: ["GET", "/lettermerges/{LetterMergeNum}/Data"],
   getMaintBoard: ["GET", "/maintitems/Board"],
   getMaintItemWhole: ["GET", "/maintitems/{MaintItemNum}/Whole"],
   getMaintRecord: ["GET", "/maintrecords/{MaintRecordNum}"],
   getMaintRecordValueFile: ["GET", "/maintrecordvalues/{MaintRecordValueNum}/File"],
   getMaintStepPicture: ["GET", "/maintsteps/{MaintStepNum}/Picture"],
-  getLetterMergeData: ["GET", "/lettermerges/{LetterMergeNum}/Data"],
   getMedLabMessage: ["GET", "/medlabs/{MedLabNum}/Message"],
   getMedLabReport: ["GET", "/medlabs/{MedLabNum}/Report"],
   getMedLabResultHistory: ["GET", "/medlabresults/{MedLabResultNum}/History"],

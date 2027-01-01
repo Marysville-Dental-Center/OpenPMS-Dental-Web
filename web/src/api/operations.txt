@@ -524,12 +524,12 @@ getLabCaseEdit
 getLabTurnaroundDueDate
 getLaboratoryWhole
 getLanguageForeign
+getLetterMergeData
 getMaintBoard
 getMaintItemWhole
 getMaintRecord
 getMaintRecordValueFile
 getMaintStepPicture
-getLetterMergeData
 getMedLabMessage
 getMedLabReport
 getMedLabResultHistory

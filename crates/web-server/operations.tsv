@@ -524,12 +524,12 @@ GET	/labcases/{LabCaseNum}/Edit	getLabCaseEdit	read
 GET	/labturnarounds/{LabTurnaroundNum}/DueDate	getLabTurnaroundDueDate	read
 GET	/laboratories/{LaboratoryNum}/Whole	getLaboratoryWhole	read
 GET	/languageforeigns/{LanguageForeignNum}	getLanguageForeign	read
+GET	/lettermerges/{LetterMergeNum}/Data	getLetterMergeData	read
 GET	/maintitems/Board	getMaintBoard	read
 GET	/maintitems/{MaintItemNum}/Whole	getMaintItemWhole	read
 GET	/maintrecords/{MaintRecordNum}	getMaintRecord	read
 GET	/maintrecordvalues/{MaintRecordValueNum}/File	getMaintRecordValueFile	read
 GET	/maintsteps/{MaintStepNum}/Picture	getMaintStepPicture	read
-GET	/lettermerges/{LetterMergeNum}/Data	getLetterMergeData	read
 GET	/medlabs/{MedLabNum}/Message	getMedLabMessage	read
 GET	/medlabs/{MedLabNum}/Report	getMedLabReport	read
 GET	/medlabresults/{MedLabResultNum}/History	getMedLabResultHistory	read
