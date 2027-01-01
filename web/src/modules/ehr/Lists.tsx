@@ -2,7 +2,7 @@
 // The parts that are only lists: interventions, what was not performed, the orders of 2011, what was recorded about a copy and about reminders,
 // and the measures as links.
 import { type ReactNode, useRef, useState } from "react";
-import { ApiError, ask as askApi } from "../../api/client";
+import { ask as askApi } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useNow, useTimeAt } from "../../app/clock";
 import { useApi } from "../../app/data";
@@ -13,10 +13,10 @@ import { useTell } from "../../app/notice";
 import { useOpenPanel } from "../../app/panels";
 import { useRights } from "../../app/rights";
 import { isInDoubt, useSave } from "../../app/saving";
+import { useSure } from "../../app/sure";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
-import { useAsk } from "../../ui/Dialog";
 import { addDays, shortDate } from "../../ui/dates";
 import { CheckField } from "../../ui/Field";
 import styles from "./Ehr.module.css";
@@ -42,29 +42,29 @@ const newest = (one: string | null | undefined, other: string | null | undefined
   (other ?? "").localeCompare(one ?? "");
 const withSystem = ({ code, system }: Coded) => [code, system && `(${system})`].filter(Boolean).join(" ");
 
-/** The lists have no versions: each row is read once more before it is deleted, and it has to be still what somebody was asked about. */
+/** The lists have no versions: each row is read once more before the question, and has to be still what stands in the list (app/sure.ts). */
 const isAsShown = (shown: object, now: object): boolean =>
   Object.entries(shown).every(([name, value]) => {
     const other = (now as Record<string, unknown>)[name];
     return other === undefined || JSON.stringify(other) === JSON.stringify(value);
   });
-const changed: AnySaved = {
-  ok: false,
-  error: new ApiError({ type: "", title: "Changed", status: 412, code: "precondition_failed" }, null),
-};
-
-/** Asks, deletes and reads the list again. */
+/** Reads the row, asks, deletes what was read, and reads the list again. */
 function useDrop(readAgain: () => unknown) {
-  const ask = useAsk();
+  const sure = useSure();
   const tell = useTell();
   const [trouble, setTrouble] = useState("");
-  const drop = async (what: string, text: string, send: () => Promise<AnySaved>) => {
-    if (!(await ask({ title: "Delete?", text, yes: "Delete", isDanger: true }))) return;
+  const drop = async <T extends object>(
+    { what, text, shown }: { what: string; text: string; shown: T },
+    read: () => Promise<{ data: T; etag: string | null }>,
+    send: (etag: string | null) => Promise<AnySaved>,
+  ) => {
     setTrouble("");
     try {
-      const gone = await send();
-      if (gone.ok) tell({ kind: "done", text: `${what}: deleted.` });
-      else setTrouble(wordsFor(gone.error));
+      const question = { title: "Delete?", text, yes: "Delete", isDanger: true };
+      const now = await sure(question, read, (one) => isAsShown(shown, one));
+      const gone = now && (await send(now.etag));
+      if (gone?.ok) tell({ kind: "done", text: `${what}: deleted.` });
+      else if (gone) setTrouble(wordsFor(gone.error));
     } catch (error) {
       setTrouble(wordsFor(error));
     }
@@ -123,12 +123,14 @@ export function Interventions({ PatNum }: { PatNum: number }) {
         {
           text: "Delete",
           isDanger: true,
-          onSelect: () =>
-            void drop("Intervention", nameOf(one), async () => {
-              const Path = { InterventionNum: one.InterventionNum ?? 0 };
-              const now = await askApi("getIntervention", { Path });
-              return isAsShown(one, now.data) ? remove({ Path }, { etag: now.etag }) : changed;
-            }),
+          onSelect: () => {
+            const Path = { InterventionNum: one.InterventionNum ?? 0 };
+            void drop(
+              { what: "Intervention", text: nameOf(one), shown: one },
+              () => askApi("getIntervention", { Path }),
+              (etag) => remove({ Path }, { etag }),
+            );
+          },
         },
       ]}
       empty="No interventions are entered yet."
@@ -182,16 +184,15 @@ export function NotPerformedItems({ PatNum }: { PatNum: number }) {
         {
           text: "Delete",
           isDanger: true,
-          onSelect: () =>
+          onSelect: () => {
+            const Path = { EhrNotPerformedNum: one.EhrNotPerformedNum ?? 0 };
+            const text = `${nameOf(one)}. Where a vital signs exam refers to it, the exam no longer does.`;
             void drop(
-              "Item not performed",
-              `${nameOf(one)}. Where a vital signs exam refers to it, the exam no longer does.`,
-              async () => {
-                const Path = { EhrNotPerformedNum: one.EhrNotPerformedNum ?? 0 };
-                const now = await askApi("getEhrNotPerformed", { Path });
-                return isAsShown(one, now.data) ? remove({ Path }, { etag: now.etag }) : changed;
-              },
-            ),
+              { what: "Item not performed", text, shown: one },
+              () => askApi("getEhrNotPerformed", { Path }),
+              (etag) => remove({ Path }, { etag }),
+            );
+          },
         },
       ]}
       empty="Nothing is entered as not performed."
@@ -304,12 +305,14 @@ function useEvents(PatNum: number, ...types: readonly EventType[]) {
         text: "Delete",
         isDanger: true,
         ...missing("EhrMeasureEventEdit"),
-        onSelect: () =>
-          void drop("Record", name, async () => {
-            const Path = { EhrMeasureEventNum: one.EhrMeasureEventNum ?? 0 };
-            const now = await askApi("getEhrMeasureEvent", { Path });
-            return isAsShown(one, now.data) ? remove({ Path }, { etag: now.etag }) : changed;
-          }),
+        onSelect: () => {
+          const Path = { EhrMeasureEventNum: one.EhrMeasureEventNum ?? 0 };
+          void drop(
+            { what: "Record", text: name, shown: one },
+            () => askApi("getEhrMeasureEvent", { Path }),
+            (etag) => remove({ Path }, { etag }),
+          );
+        },
       },
     ],
   };

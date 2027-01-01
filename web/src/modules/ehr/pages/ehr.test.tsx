@@ -420,19 +420,31 @@ test("interventions and what was not performed are shown and deleted, not added"
   expect(await screen.findByText("Nothing is entered as not performed.")).toBeTruthy();
 });
 
-test("a row that a colleague has changed while the question was open isn't deleted", async () => {
-  let isChanged = false;
+test("a row that a colleague has changed isn't asked about, and one that changes while the question stands isn't deleted", async () => {
+  let isChanged = true;
   const { of } = open(at("interventions"), {
-    instead: ({ name }) =>
-      isChanged && name === "GET /interventions/1" ? { InterventionNum: 1, Note: "Theirs" } : undefined,
+    instead: ({ name }) => {
+      if (isChanged && name === "GET /interventions/1") return { InterventionNum: 1, Note: "Theirs" };
+      // The version of before the question goes, and it isn't that one any more.
+      if (name === "DELETE /interventions/1") throw refuse(412, "precondition_failed", "Changed meanwhile");
+      return undefined;
+    },
   });
   const items = await table("Interventions");
   await press(/^More for/, items);
   await click(await screen.findByRole("menuitem", { name: "Delete" }));
-  isChanged = true;
+  expect(await screen.findByText(/Someone else has changed this just now, so nothing was done/)).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  isChanged = false;
+  await press(/^More for/, items);
+  await click(await screen.findByRole("menuitem", { name: "Delete" }));
+  await screen.findByRole("dialog");
+  const reads = of("GET /interventions/1").length;
   await sayYes();
-  expect(await screen.findByText(/Someone else/)).toBeTruthy();
-  expect(of("DELETE /interventions/1")).toHaveLength(0);
+  await waitFor(() => expect(of("DELETE /interventions/1")).toHaveLength(1));
+  expect(of("DELETE /interventions/1")[0]?.headers.get("If-Match")).toBeTruthy();
+  expect(of("GET /interventions/1")).toHaveLength(reads);
+  expect(items.getByText("Made-up advice about nutrition")).toBeTruthy();
 });
 
 test("the orders of 2011, without the discontinued ones until one asks", async () => {
