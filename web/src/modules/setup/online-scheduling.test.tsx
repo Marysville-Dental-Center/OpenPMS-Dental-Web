@@ -64,15 +64,16 @@ test("lengths, times, breaks and codes as they are typed", () => {
 });
 
 const known = { typeName: () => "Check", isCode: () => false };
-const fault = (more: Partial<Draft>) => ruleFault({ ...draftOf(null), name: "A", ...more }, known)?.text ?? null;
+const visit = { ...newVisit(0, []), type: 3 };
+const whole: Draft = { ...draftOf(null), name: "A", operatories: [1], visits: [visit] };
+const fault = (more: Partial<Draft>) => ruleFault({ ...whole, ...more }, known)?.text ?? null;
 
 test("what is wrong in a rule set, and where", () => {
   expect(fault({})).toBeNull();
   expect(fault({ name: " " })).toBe("General: type a name for the rule set.");
-  expect(fault({ isOn: true })).toMatch(/^General: check the operatories/);
-  expect(fault({ isOn: true, operatories: [1] })).toMatch(/^Visit types: add/);
+  expect(fault({ operatories: [] })).toMatch(/^General: check the operatories/);
+  expect(fault({ visits: [] })).toMatch(/^Visit types: add/);
   expect(fault({ busy: [] })).toMatch(/also block a time/);
-  const visit = { ...newVisit(0, []), type: 3 };
   expect(fault({ visits: [visit, { ...visit, key: 1 }] })).toBe("Visit types: Check is offered twice.");
   expect(fault({ visits: [{ ...visit, providers: [] }] })).toMatch(/its providers/);
   const { days } = draftOf(null);
@@ -149,8 +150,8 @@ test("one is turned on in the list, and a new one needs a name", async () => {
   press("Save");
   await screen.findByText("General: type a name for the rule set.");
   fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "New one" } });
+  expect(screen.getByLabelText("Enabled")).toHaveProperty("checked", true);
   press("Save");
-  await waitFor(() =>
-    expect(last("POST /api/v1/scheduling/rules")?.body).toMatchObject({ Name: "New one", IsEnabled: false }),
-  );
+  await screen.findByText("General: check the operatories that may be booked online.");
+  expect(last("POST /api/v1/scheduling/rules")).toBeUndefined();
 });

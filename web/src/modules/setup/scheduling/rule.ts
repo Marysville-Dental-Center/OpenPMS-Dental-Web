@@ -190,7 +190,7 @@ export function draftOf(rule: Rule | null): Draft {
   };
   return {
     name: rule?.Name ?? "",
-    isOn: rule?.IsEnabled ?? false,
+    isOn: rule?.IsEnabled ?? true,
     clinic: rule?.ClinicNum ?? null,
     who: rule?.Audiences ?? allAudiences,
     operatories: rule?.OperatoryNums ?? [],
@@ -298,15 +298,16 @@ interface Known {
   isCode: (code: string) => boolean;
 }
 
-function generalFault({ name, isOn, operatories, busy, blockouts }: Draft): string | null {
+/** The server takes none without operatories, visit types and days, whether it is enabled or not. */
+function generalFault({ name, operatories, busy, blockouts }: Draft): string | null {
   if (!name.trim()) return "type a name for the rule set.";
-  if (isOn && operatories.length === 0) return "check the operatories that may be booked online.";
+  if (operatories.length === 0) return "check the operatories that may be booked online.";
   if (busy?.length === 0)
     return "check the operatories whose appointments also block a time, or choose the booked operatory only.";
   return blockouts?.length === 0 ? "check the blockout types that block a time, or choose every blockout." : null;
 }
-function visitsFault({ isOn, visits }: Draft, { typeName }: Known): string | null {
-  if (isOn && visits.length === 0) return "add the visit types patients may book.";
+function visitsFault({ visits }: Draft, { typeName }: Known): string | null {
+  if (visits.length === 0) return "add the visit types patients may book.";
   if (visits.length > 100) return "at most 100 visit types.";
   for (const [at, one] of visits.entries()) {
     if (!one.type) return `row ${at + 1}: choose the appointment type.`;
@@ -333,8 +334,8 @@ function dayFault(day: Day): string | null {
   const out = value.find((one) => (timeOfDay(one.Start) ?? 0) < open || (timeOfDay(one.End, true) ?? 0) > close);
   return out ? `the break ${out.Start}-${out.End} is not inside the open hours.` : null;
 }
-function hoursFault({ isOn, days }: Draft): string | null {
-  if (isOn && !weekdays.some((day) => days[day].isOpen)) return "check the days online booking is open.";
+function hoursFault({ days }: Draft): string | null {
+  if (!weekdays.some((day) => days[day].isOpen)) return "check the days online booking is open.";
   for (const day of weekdays) {
     const fault = days[day].isOpen ? dayFault(days[day]) : null;
     if (fault) return `${day}: ${fault}`;

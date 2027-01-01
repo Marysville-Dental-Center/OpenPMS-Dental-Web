@@ -136,7 +136,7 @@ export function Mounts() {
                     },
                     { text: "Delete", isDanger: true, ...allowed, onSelect: () => void remove(row) },
                   ]}
-                >{`What can be done with ${row.Description}`}</MenuButton>
+                >{`What can be done with ${row.Description || "No name"}`}</MenuButton>
               </div>
             </li>
           );
