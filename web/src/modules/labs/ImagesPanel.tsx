@@ -15,7 +15,7 @@ import { CheckField } from "../../ui/Field";
 import { Panel } from "../../ui/Panel";
 import { Failed, Loading, Locked, Nothing } from "../../ui/States";
 import styles from "./Labs.module.css";
-import { useImages } from "./OrderCard";
+import { imagesIn, useImages } from "./OrderCard";
 import { wordsFor } from "./words";
 
 const Extensions = ["jpg", "jpeg", "png", "bmp", "gif", "tif", "tiff", "dcm"];
@@ -40,16 +40,21 @@ export function ImagesPanel({
     { isOn, old: { types: ["document.*"], PatNum } },
   );
   const { save, isSaving } = useSave("setEhrLabImages");
-  const [mine, setMine] = useState<{ DocNums: readonly number[]; isWaiting: boolean } | null>(null);
+  /** Only what somebody did here, as the list is saved whole and without a version: a colleague's image stays in it. */
+  const [mine, setMine] = useState<{ changed: ReadonlyMap<number, boolean>; isWaiting?: boolean } | null>(null);
   const [trouble, setTrouble] = useState("");
-  const now = mine ?? { DocNums: DocNums ?? [], isWaiting };
+  const withMine = (stored: readonly number[], waiting: boolean) => ({
+    DocNums: [
+      ...stored.filter((one) => mine?.changed.get(one) !== false),
+      ...[...(mine?.changed ?? [])].filter(([one, isOn]) => isOn && !stored.includes(one)).map(([one]) => one),
+    ],
+    isWaiting: mine?.isWaiting ?? waiting,
+  });
+  const now = withMine(DocNums ?? [], isWaiting);
   useUnsaved(mine !== null);
   const rows = images.data?.data.Items;
   const toggle = (DocNum: number) =>
-    setMine({
-      ...now,
-      DocNums: now.DocNums.includes(DocNum) ? now.DocNums.filter((one) => one !== DocNum) : [...now.DocNums, DocNum],
-    });
+    setMine({ ...mine, changed: new Map(mine?.changed).set(DocNum, !now.DocNums.includes(DocNum)) });
   const error = answer.error ?? images.error;
   const problem = error ? troubleOf(error) : null;
   const isReady = rows && DocNums && lists;
@@ -61,13 +66,19 @@ export function ImagesPanel({
       message={trouble && <Bar kind="danger">{trouble}</Bar>}
       {...(isReady && {
         onSave: async () => {
-          if (now.isWaiting && now.DocNums.length > 0) {
+          const read = await answer.refetch();
+          if (!read.data) {
+            setTrouble(wordsFor(read.error));
+            return false;
+          }
+          const next = withMine(...imagesIn(read.data.data.Items));
+          if (next.isWaiting && next.DocNums.length > 0) {
             setTrouble(
               "'Waiting for Images' is only allowed if there are no images currently attached. Detach all images or uncheck 'Waiting for Images'.",
             );
             return false;
           }
-          const Body = { IsWaiting: now.isWaiting, DocNums: [...now.DocNums] };
+          const Body = { IsWaiting: next.isWaiting, DocNums: next.DocNums };
           const saved = await save({ Path: { EhrLabNum }, Body });
           if (!saved.ok) setTrouble(wordsFor(saved.error));
           else {
@@ -86,7 +97,7 @@ export function ImagesPanel({
           <CheckField
             label="Waiting for Images"
             checked={now.isWaiting}
-            onChange={(next) => setMine({ ...now, isWaiting: next })}
+            onChange={(next) => setMine({ changed: new Map(mine?.changed), isWaiting: next })}
           />
           {rows.length === 0 && <Nothing>This patient has no images.</Nothing>}
           <ul className={styles.images} aria-label="Images of the patient">

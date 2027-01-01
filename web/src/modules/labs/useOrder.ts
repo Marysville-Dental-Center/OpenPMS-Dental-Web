@@ -74,30 +74,39 @@ export function useOrder(PatNum: number, EhrLabNum: number | null) {
   const isUnsaved = edits !== nothing;
   /** The version over which one began to type. */
   const began = useRef<string | null | undefined>(undefined);
+  /** The version of which somebody knows that it isn't the one over which they typed. */
+  const told = useRef<string | null | undefined>(undefined);
   const saving = useSave("saveEhrLab");
   const deleting = useSave("deleteEhrLab");
 
   const wordsAfter = async (error: unknown): Promise<string> => {
-    const isOld = error instanceof ApiError && (error.status === 412 || error.status === 404);
-    if (EhrLabNum === null || !(isOld || isInDoubt(error))) return wordsFor(error);
+    const isRefused = error instanceof ApiError && (error.status === 412 || error.status === 404);
+    if (EhrLabNum === null || !(isRefused || isInDoubt(error))) return wordsFor(error);
     const now = await answer.refetch();
     if ((now.error as { status?: number } | null)?.status === 404) return "Someone else has deleted this meanwhile.";
-    if (!isOld) return wordsFor(error);
+    if (!isRefused) return wordsFor(error);
+    told.current = now.data?.etag;
     return "Someone else changed this just now. What you typed still stands here over theirs; look at it and save it again.";
   };
+  const isOld = isUnsaved && EhrLabNum !== null && began.current !== etag;
   return {
     answer,
     stored,
     edits,
     isUnsaved,
     /** A colleague has changed it since one began to type. */
-    isOld: isUnsaved && EhrLabNum !== null && began.current !== etag,
+    isOld,
     change: (next: Partial<Edits>) => {
       if (!isUnsaved) began.current = etag;
       setEdits((before) => ({ ...before, ...next }));
     },
     save: async (isAuto: boolean): Promise<string | null> => {
       if (EhrLabNum !== null && !isUnsaved) return null;
+      // Theirs was read meanwhile, so the newest version alone would let mine through.
+      if (isOld && told.current !== etag) {
+        told.current = etag;
+        return "Not saved yet: someone else has changed this order meanwhile. What you typed stands here over theirs; look at it and save it again.";
+      }
       const saved = await saving.save({ Body: bodyOf(stored, edits, { PatNum, isAuto }) }, { etag });
       if (!saved.ok) return wordsAfter(saved.error);
       // The change is told before the answer: its read is joined, so that there is one.

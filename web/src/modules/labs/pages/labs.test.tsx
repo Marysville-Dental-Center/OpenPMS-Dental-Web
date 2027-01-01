@@ -3,7 +3,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
-import { open, refuse } from "../testing";
+import { colleague, open, refuse, savedByColleague } from "../testing";
+import { bodyOf } from "../useOrder";
 
 giveSizes();
 afterEach(() => vi.unstubAllGlobals());
@@ -141,6 +142,51 @@ test("somebody else was faster: what one typed stays, and a person saves again",
   expect(of("POST /ehrlabs/Save")).toHaveLength(1);
   await press("Save", edit);
   await waitFor(() => expect(of("POST /ehrlabs/Save")).toHaveLength(2));
+});
+
+test("an order that was read again while one typed isn't saved over theirs without a word", async () => {
+  const { of } = open("/patients/912/labs");
+  const edit = await openOrder("Sample blood count");
+  type(edit.getByLabelText("Test Performed"), "Mine");
+  const order = await (await fetch("/api/v1/ehrlabs/1/Whole", {})).json();
+  const theirs = {
+    order: { RelevantClinicalInfo: "Theirs" },
+    notes: [],
+    results: new Map(),
+    added: [],
+    deleted: new Set(),
+  };
+  const body = bodyOf(order, theirs as never, { PatNum: 912, isAuto: false });
+  await savedByColleague("/ehrlabs/1/Whole", "/ehrlabs/Save", body, "POST");
+  const reads = of("GET /ehrlabs/1/Whole").length;
+  colleague("ehrlab.updated");
+  await waitFor(() => expect(of("GET /ehrlabs/1/Whole").length).toBeGreaterThan(reads));
+  await edit.findByText(/Someone else has changed this order meanwhile/);
+  const before = of("POST /ehrlabs/Save").length;
+  await press("Save", edit);
+  await edit.findByText(/Not saved yet/);
+  expect(of("POST /ehrlabs/Save")).toHaveLength(before);
+  await press("Save", edit);
+  await waitFor(() => expect(of("POST /ehrlabs/Save")).toHaveLength(before + 1));
+});
+
+test("images that a colleague has attached meanwhile stay, as the list is saved whole", async () => {
+  let rows = [{ EhrLabImageNum: 1, EhrLabNum: 1, DocNum: 5021 }];
+  const image = (DocNum: number) => ({ DocNum, DocCategory: 135, Description: `Photo ${DocNum}`, DateCreated: null });
+  const { of } = open("/patients/912/labs", {
+    instead: ({ name }) => {
+      if (name === "GET /documents") return { Items: [5021, 5022, 5023].map(image) };
+      return name === "GET /ehrlabimages" ? { Items: rows } : undefined;
+    },
+  });
+  await cell("Sample blood count");
+  await click(await screen.findByRole("button", { name: "Images 1" }));
+  const images = await panel("Lab Images");
+  await click(await images.findByLabelText(/Photo 5022/));
+  rows = [...rows, { EhrLabImageNum: 2, EhrLabNum: 1, DocNum: 5023 }];
+  await press("Save", images);
+  await waitFor(() => expect(of("POST /ehrlabs/1/Images")).toHaveLength(1));
+  expect(of("POST /ehrlabs/1/Images")[0]?.body).toEqual({ IsWaiting: false, DocNums: [5021, 5023, 5022] });
 });
 
 test("a number that another order has is refused in the old window's words", async () => {

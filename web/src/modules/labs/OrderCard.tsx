@@ -11,18 +11,22 @@ import { ResultTable } from "./ResultTable";
 import { commentsIn, orderResults, type Panel, type PanelResult, panelResults, timeShown } from "./results";
 
 /** `null`: the order waits for them. */
+/** The images of an order, and whether one waits for some: that is a row of its own, with -1. */
+export const imagesIn = (
+  rows: readonly { DocNum?: number | null }[],
+): [DocNums: readonly number[], isWaiting: boolean] => {
+  const numbers = rows.map((one) => one.DocNum ?? 0);
+  return [numbers.filter((number) => number > 0), numbers.includes(-1)];
+};
+
 export function useImages(EhrLabNum: number) {
   const answer = useApi(
     "listEhrLabImages",
     { Query: { EhrLabNum, Limit: 1000 } },
     { old: { types: ["ehrlab.*", "ehrlabimage.*"] } },
   );
-  const numbers = answer.data?.data.Items.map((one) => one.DocNum ?? 0);
-  return {
-    answer,
-    DocNums: numbers?.filter((number) => number > 0),
-    isWaiting: numbers?.includes(-1) ?? false,
-  };
+  const [DocNums, isWaiting = false] = answer.data ? imagesIn(answer.data.data.Items) : [];
+  return { answer, DocNums, isWaiting };
 }
 
 export function OrderCard({

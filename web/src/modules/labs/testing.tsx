@@ -24,9 +24,28 @@ class Refusal extends Error {
 }
 export const refuse = (status: number, code: string, title = code) => new Refusal(status, code, title);
 
+let stream: Stream | undefined;
 class Stream extends EventTarget {
+  constructor() {
+    super();
+    stream = this;
+  }
   close() {}
 }
+/** The same record saved by somebody else, with the version that is stored now. */
+export async function savedByColleague(read: string, save: string, body: object, method = "PUT"): Promise<void> {
+  const stored = await fetch(`/api/v1${read}`, {});
+  const headers = { "If-Match": stored.headers.get("ETag") ?? "" };
+  const { ok } = await fetch(`/api/v1${save}`, { method, headers, body: JSON.stringify(body) });
+  if (!ok) throw new Error("The colleague's save was refused");
+}
+let changes = 0;
+/** A colleague has changed something: the page hears of it and reads it again in the background. */
+export const colleague = (Type: string, PatNum = 912) => {
+  changes += 1;
+  const change = { EventNum: changes, Type, PatNum, ServerDateTime: "2026-12-31T09:08:00-08:00" };
+  act(() => void stream?.dispatchEvent(new MessageEvent("change", { data: JSON.stringify(change) })));
+};
 const person = (PatNum: number, LName: string, FName: string) => ({
   PatNum,
   LName,
