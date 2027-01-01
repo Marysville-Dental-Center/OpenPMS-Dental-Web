@@ -373,7 +373,11 @@ function Form({
     if (!first || isFilled.current || isLocked !== undefined) return;
     isFilled.current = true;
     const { ReferralNum, Note, ProvNum } = first;
-    setDraft((all) => ({ ...chooseSource(all, ReferralNum, lists, true), Note, ...(ProvNum && { ProvNum }) }));
+    setDraft((all) => ({
+      ...chooseSource(all, lists.find("Referrals", "ReferralNum", ReferralNum), true),
+      Note,
+      ...(ProvNum && { ProvNum }),
+    }));
   }, [first, isLocked, lists, setDraft]);
   const { RefAttachNum } = now;
   const ask = useAsk();
