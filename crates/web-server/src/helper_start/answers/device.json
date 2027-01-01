@@ -1,0 +1,9 @@
+{
+  "ComputerName": "TRIAL-ROOM",
+  "Description": "Made-up sensor",
+  "DeviceType": "TwainRadiograph",
+  "ImagingDeviceNum": 901,
+  "ItemOrder": 0,
+  "ShowTwainUI": true,
+  "TwainName": "Made-up Sensor"
+}

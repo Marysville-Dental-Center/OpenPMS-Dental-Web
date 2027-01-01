@@ -1,0 +1,41 @@
+{
+  "HasMore": false,
+  "Items": [
+    {
+      "Address": "",
+      "Address2": "",
+      "AdmitDate": null,
+      "Age": 46,
+      "BillingType": 40,
+      "Birthdate": "1980-02-03",
+      "ChartNumber": "",
+      "City": "",
+      "ClinicNum": 1,
+      "Country": "",
+      "Email": "pat@example.com",
+      "FName": "Pat",
+      "Gender": "Male",
+      "Guarantor": 1001,
+      "HmPhone": "",
+      "IsExactMatch": false,
+      "LName": "Sample",
+      "MayOpen": true,
+      "MiddleI": "",
+      "PatNum": 1001,
+      "PatStatus": "Patient",
+      "Preferred": "",
+      "PriProv": 1,
+      "SSN": "",
+      "SecProv": null,
+      "SiteNum": null,
+      "State": "",
+      "StatementNum": null,
+      "TxtMsgOk": "Unknown",
+      "Ward": "",
+      "WirelessPhone": "5555550110",
+      "WkPhone": "",
+      "Zip": ""
+    }
+  ],
+  "ServerDateTime": "2027-01-01T15:16:01.913Z"
+}

@@ -1,0 +1,52 @@
+{
+  "Status": 200,
+  "Body": {
+    "CaptureKey": "676e60cc-939c-4725-bdec-0ea01a599948",
+    "Document": {
+      "ChartLetterStatus": 0,
+      "CropH": 0,
+      "CropW": 0,
+      "CropX": 0,
+      "CropY": 0,
+      "DateCreated": "2027-01-01T08:00:00-08:00",
+      "DateTStamp": "2027-01-01T07:16:35-08:00",
+      "DegreesRotated": 0.0,
+      "Description": "",
+      "DocCategory": 179,
+      "DocNum": 68,
+      "ExternalGUID": "",
+      "FileName": "Xray_20270101_080000_bdaab619.png",
+      "ImageCaptureType": "Miscellaneous",
+      "ImgType": "Radiograph",
+      "IsCropOld": false,
+      "IsFlipped": false,
+      "MountItemNum": 52,
+      "Note": "",
+      "OcrResponseData": "",
+      "PatNum": 1001,
+      "PrintHeading": true,
+      "ProvNum": null,
+      "SigIsTopaz": false,
+      "Signature": "",
+      "ToothNumbers": "14,15,16,17,18,19",
+      "UserNum": null,
+      "WindowingMax": 255,
+      "WindowingMin": 0
+    },
+    "DocumentOriginal": null,
+    "IsRepeated": false,
+    "MountItem": {
+      "FontSize": 0.0,
+      "Height": 200,
+      "ItemOrder": 4,
+      "MountItemNum": 52,
+      "MountNum": 12,
+      "RotateOnAcquire": 0,
+      "TextShowing": "",
+      "ToothNumbers": "14,15,16,17,18,19",
+      "Width": 300,
+      "Xpos": 960,
+      "Ypos": 10
+    }
+  }
+}

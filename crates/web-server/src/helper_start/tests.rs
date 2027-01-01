@@ -72,6 +72,66 @@ fn a_mount_is_taken_in_the_order_that_the_page_asks_for() {
     assert!(why_8_bits.is_some(), "the page can say why");
 }
 
+/// What a trial's API answered, with made-up people, as it came.
+pub fn answered<T: serde::de::DeserializeOwned>(text: &str) -> T {
+    serde_json::from_str(text).expect("as the API answers")
+}
+
+/// Three of its four slots have an image.
+const ONE_EMPTY: &str = include_str!("answers/mount-one-empty.json");
+/// All four have one, and there is one beside them.
+const ONE_BESIDE: &str = include_str!("answers/mount-one-beside.json");
+
+/// Made-up answers agree with whoever made them up. These don't.
+#[test]
+fn what_a_real_api_answered_is_read_as_it_is_meant() {
+    let found: Value = answered(include_str!("answers/patients-found.json"));
+    let server = found["ServerDateTime"].as_str().expect("a time").to_owned();
+    let of = |mount: &str, settings: &str, next: &[u64]| {
+        let mount: MountView = answered(mount);
+        let (pat_num, number) = (mount.mount.pat_num.expect("somebody's"), mount.mount.mount_num);
+        let mut patient: Patient = serde_json::from_value(found["Items"][0].clone()).expect("a patient");
+        assert_eq!((patient.pat_num, name_of(&patient)), (1001, "Sample, Pat".to_owned()));
+        patient.pat_num = pat_num;
+        let known = Known {
+            patient,
+            ahead: practice_ahead(Some(&mount), &server).expect("a zone"),
+            device: answered(include_str!("answers/device.json")),
+            settings: answered(settings),
+            category: mount.mount.doc_category.map(|_| answered(r#"{ "Category": "ImageCats", "DefNum": 179, "ItemName": "X-rays" }"#)),
+            mount: Some(mount),
+        };
+        let asked = Asked { pat_num, imaging_device_num: 901, mount_num: Some(number), next: next.to_vec(), doc_category: None, prov_num: None };
+        ready(&asked, known, "TRIAL-ROOM", 104)
+    };
+    let (tested, not_tested) = (include_str!("answers/sensor-settings-tested.json"), include_str!("answers/sensor-settings-not-tested.json"));
+    let slots = |view: &str| -> Vec<u64> {
+        let view: MountView = answered(view);
+        view.items.iter().filter(|item| item.item_order > 0).map(|item| item.mount_item_num).collect()
+    };
+    for settings in [tested, not_tested] {
+        let [first, second, third, fourth] = slots(ONE_EMPTY)[..] else { panic!("four slots") };
+        let Ready { order, slots, .. } = of(ONE_EMPTY, settings, &[fourth]).expect("it is empty");
+        assert_eq!((order.ahead, slots.len()), (-480, 4), "the practice's clock, where the API's own time is in UTC");
+        for taken in [first, second, third] {
+            assert_eq!(of(ONE_EMPTY, settings, &[taken]).expect_err("it has an image"), NotReady::SlotTaken);
+        }
+    }
+    let slots = slots(ONE_BESIDE);
+    assert_eq!(slots.len(), 4);
+    for taken in slots {
+        assert_eq!(of(ONE_BESIDE, tested, &[taken]).expect_err("it has an image"), NotReady::SlotTaken);
+    }
+}
+
+#[test]
+fn the_practices_clock_is_the_mounts() {
+    let view: MountView = answered(ONE_EMPTY);
+    assert_eq!(practice_ahead(Some(&view), "2027-07-01T15:16:01.913Z"), Some(-480));
+    assert_eq!(practice_ahead(None, "2027-07-01T15:16:01.913Z"), Some(0));
+    assert_eq!(practice_ahead(None, "no time"), None);
+}
+
 #[test]
 fn a_mount_that_doesnt_say_where_its_images_are_cant_be_read() {
     let mut view = answers()["Mount"].take();

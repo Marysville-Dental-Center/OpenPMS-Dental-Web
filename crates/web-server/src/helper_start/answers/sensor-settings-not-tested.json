@@ -1,0 +1,23 @@
+{
+  "Checks": {
+    "DeviceSettingsSaved": {
+      "ComputerName": "TRIAL-ROOM",
+      "DeviceSettingsHash": "f05c27008c9f706ebcbaff3ae060e223e590abb393d95101167d2162233edffb",
+      "LogDateTime": "2027-01-01T07:18:01-08:00",
+      "PerComputerKeys": [],
+      "SecurityLogNum": 5,
+      "UserNum": 104,
+      "Values": []
+    },
+    "SettingsSaved": [],
+    "Test": null
+  },
+  "Items": [
+    {
+      "DateTEdit": "2027-01-01T07:18:01-08:00",
+      "ImagingDeviceSettingNum": 1,
+      "SettingKey": "Stored",
+      "SettingValue": "1"
+    }
+  ]
+}

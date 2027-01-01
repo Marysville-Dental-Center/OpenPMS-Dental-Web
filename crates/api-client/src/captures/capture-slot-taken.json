@@ -1,0 +1,11 @@
+{
+  "Status": 409,
+  "Body": {
+    "type": "/problems/slot-taken",
+    "title": "The slot has an image",
+    "status": 409,
+    "code": "slot_taken",
+    "detail": "Another image was put there meanwhile. This one can go to the mount's unmounted images.",
+    "instance": "req-97e43d94018a093f"
+  }
+}

@@ -370,6 +370,13 @@ pub fn moment(text: &str) -> Option<(Local, i16)> {
     Some((local, ahead))
 }
 
+/// The practice's clock, as minutes ahead of UTC, for the time that an X-ray of more than 8 bits has in its file. The API gives its own time in UTC
+/// and a record's in the practice's zone, so the mount says it, which such an X-ray always has: taken on the same day, as a rule. Without a mount UTC.
+pub fn practice_ahead(mount: Option<&MountView>, server: &str) -> Option<i16> {
+    let of_mount = mount.and_then(|view| view.mount.date_created.as_deref()).and_then(moment);
+    of_mount.or_else(|| moment(server)).map(|(_, ahead)| ahead)
+}
+
 /// Asks the API for all of it, in the name of who is signed in.
 pub async fn known(app: &App, session: &Session, asked: &Asked) -> Result<Known, Refusal> {
     #[derive(Deserialize)]
@@ -401,7 +408,7 @@ pub async fn known(app: &App, session: &Session, asked: &Asked) -> Result<Known,
     };
     let nobody = || Refusal::new(StatusCode::NOT_FOUND, "not_found", "There is no such patient, or they are archived or deleted.");
     let patient = found.items.into_iter().find(|one| one.pat_num == asked.pat_num).ok_or_else(nobody)?;
-    let (_, ahead) = moment(&found.server_date_time).ok_or(api_client::Failure::Unreadable)?;
+    let ahead = practice_ahead(mount.as_ref(), &found.server_date_time).ok_or(api_client::Failure::Unreadable)?;
     Ok(Known { patient, ahead, device, settings, mount, category })
 }
 

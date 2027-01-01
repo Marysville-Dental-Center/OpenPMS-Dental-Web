@@ -130,6 +130,29 @@ pub struct CaptureFile {
     pub windowing_max: u8,
 }
 
+/// `ImageCaptureFiled`, as far as it is needed.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Answer {
+    capture_key: String,
+    document: Document,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Document {
+    doc_num: u64,
+    pat_num: u64,
+}
+
+impl Answer {
+    /// Where the image with this key is. On this number the only other copy is deleted.
+    fn filed(&self, key: &str) -> Option<Filed> {
+        let is_it = self.capture_key.eq_ignore_ascii_case(key) && self.document.doc_num > 0;
+        is_it.then_some(Filed { document: self.document.doc_num, patient: self.document.pat_num })
+    }
+}
+
 impl Api {
     /// Asks for something that only reads.
     ///
@@ -188,22 +211,8 @@ impl Api {
     /// # Errors
     /// When the API can't be asked or says no. Then it isn't known to be filed, and may be sent again: with the same key it is filed once.
     pub async fn file_capture(&self, token: &str, capture: &Capture) -> Result<Filed, Failure> {
-        #[derive(Deserialize)]
-        #[serde(rename_all = "PascalCase")]
-        struct Answer {
-            capture_key: String,
-            document: Document,
-        }
-        #[derive(Deserialize)]
-        #[serde(rename_all = "PascalCase")]
-        struct Document {
-            doc_num: u64,
-            pat_num: u64,
-        }
-        let filed: Answer = self.find(token, "/documents/Captures", capture).await?;
-        // On this number the only other copy is deleted.
-        let is_it = filed.capture_key.eq_ignore_ascii_case(&capture.capture_key) && filed.document.doc_num > 0;
-        if is_it { Ok(Filed { document: filed.document.doc_num, patient: filed.document.pat_num }) } else { Err(Failure::Unreadable) }
+        let answer: Answer = self.find(token, "/documents/Captures", capture).await?;
+        answer.filed(&capture.capture_key).ok_or(Failure::Unreadable)
     }
 
     /// Writes that somebody discards an image that was never filed. Only then may its file go. `patient`: whose session it was, if that is known.
@@ -235,5 +244,27 @@ impl Api {
             return Ok(());
         }
         Err(Failure::Refused(Problem::read(status, &read(answer).await?)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What a trial's API answered, with made-up people, as it came: its status and its body.
+    fn answered(text: &str) -> (u64, Vec<u8>) {
+        let all: serde_json::Value = serde_json::from_str(text).expect("JSON");
+        (all["Status"].as_u64().expect("a status"), all["Body"].to_string().into_bytes())
+    }
+
+    #[test]
+    fn what_a_real_api_answered_is_read_as_it_is_meant() {
+        let (status, body) = answered(include_str!("captures/capture-filed.json"));
+        let answer: Answer = serde_json::from_slice(&body).expect("as the API answers");
+        let filed = Some(Filed { document: 68, patient: 1001 });
+        assert_eq!((status, answer.filed("676E60CC-939c-4725-bdec-0ea01a599948")), (200, filed));
+        assert_eq!(answer.filed("676e60cc-939c-4725-bdec-0ea01a599949"), None, "another image's");
+        let (status, body) = answered(include_str!("captures/capture-slot-taken.json"));
+        assert_eq!((status, &Problem::read(http::StatusCode::CONFLICT, &body).code[..]), (409, "slot_taken"));
     }
 }

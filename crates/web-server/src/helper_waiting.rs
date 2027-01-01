@@ -8,7 +8,7 @@ use crate::{
     guard, helper_device,
     helper_file::{self, Chosen, REASSIGNED, To, Unfiled, give, half},
     helper_hub::Waiting,
-    helper_start::{Device, MountView, Order, moment, of_device, study},
+    helper_start::{Device, MountView, Order, of_device, practice_ahead, study},
     log, pictures,
     refusal::Refusal,
     sessions::Session,
@@ -143,14 +143,13 @@ struct Person {
     may_open: bool,
 }
 
-/// This patient, also an archived one, but not one who was deleted or merged into another; and the practice's minutes ahead of UTC.
-async fn person(app: &App, session: &Session, patient: u64) -> Result<(Option<Person>, i16), Failure> {
+/// This patient, also an archived one, but not one who was deleted or merged into another; and the API's time.
+async fn person(app: &App, session: &Session, patient: u64) -> Result<(Option<Person>, String), Failure> {
     let api = &app.api;
     let search = json!({ "PatNums": [patient], "IncludeInactive": true, "IncludeArchived": true, "AllClinics": true });
     let search = &search;
     let found: Found = session.ask(api, |token| async move { api.find(&token, "/patients/Search", search).await }).await?;
-    let (_, ahead) = moment(&found.server_date_time).ok_or(Failure::Unreadable)?;
-    Ok((found.items.into_iter().find(|one| one.pat_num == patient), ahead))
+    Ok((found.items.into_iter().find(|one| one.pat_num == patient), found.server_date_time))
 }
 
 /// The sensor with its name, its source, and whether its values are turned round. One that is gone has none of them, and its images are as it gave them.
@@ -263,11 +262,12 @@ impl Looked {
 async fn look(app: &App, session: &Session, image: &Image) -> Result<Looked, Refusal> {
     let unknown = || Refusal::new(StatusCode::CONFLICT, "patient_unknown", "Nobody knows whose image this is. Give it to a patient yourself.");
     let patient = owner(image).ok_or_else(unknown)?;
-    let (found_person, ahead) = person(app, session, patient).await?;
+    let (found_person, server) = person(app, session, patient).await?;
     let mount = match image.mount {
         Some(number) => found::<MountView>(app, session, &format!("/mounts/{number}/View")).await?,
         None => None,
     };
+    let ahead = practice_ahead(mount.as_ref(), &server).ok_or(Failure::Unreadable)?;
     // The mount of somebody who was merged went along, and the API files the image for the one who was kept.
     let is_theirs = mount.as_ref().is_none_or(|view| view.mount.pat_num == Some(patient)) || found_person.is_none();
     Ok(Looked { plan: plan(image, mount.as_ref(), is_theirs), patient, ahead, mount })
@@ -470,7 +470,8 @@ async fn reassign(State(door): Shared, Path(image): Path<String>, headers: Heade
         return Err(incomplete(&image));
     }
     // Whether the patient is there the API says when it files it.
-    let (_, ahead) = person(&door.app, &session, asked.pat_num).await?;
+    let (_, server) = person(&door.app, &session, asked.pat_num).await?;
+    let ahead = practice_ahead(None, &server).ok_or(Failure::Unreadable)?;
     let (device, source, device_name, turning) = sensor(&door.app, &session, image.device).await?;
     let order = Order {
         patient: asked.pat_num,
