@@ -273,6 +273,8 @@ Familiar keys stay where the browser lets them be.
 | `Ctrl+Alt+L` | Lock, or switch user on a shared computer | |
 | `?` | The keys of this page | |
 | `T`, `+`, `-`, `M`, `P` | In the appointment book, see above | |
+| `Delete` | In Treatment Plan: delete the selected procedures | The same |
+| `Alt+P` | In Treatment Plan: decide the predetermination of the selected procedures | `Space` in the column Predet |
 
 - Keys without `Ctrl` or `Alt` work only when no field has the cursor.
 - **What can't stay:** `Ctrl+X` opened a patient's referrals; in a browser it must cut text. Referrals are in Family and in the search. Keys a browser

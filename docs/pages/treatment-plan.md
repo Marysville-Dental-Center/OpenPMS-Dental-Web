@@ -45,13 +45,11 @@ What isn't built yet stands under "..." with the words "In the Windows app".
 | What | For |
 |---|---|
 | Add Procs | The entries, which the API makes (C1 of [chart.md](chart.md#what-is-missing)). The teeth that one types are read already (`typing.ts`) |
-| Print TP, Email TP, Sign TP | The paper of a plan (T1). The rules and the save of a signature are there (`signing.ts`, `paper.ts`) |
+| Print TP, Email TP | The paper of a plan (T1). A signed plan whose copy is kept is printed already: that copy |
 | Save TP as of another day, or without maximum and deductible | T2. Until then it says what to change first |
-| PreAuthorization | Edit Claim, in which what was made is looked at and sent. The save is there (`saves.ts`) |
-| Create Preauth Now, asking again after an estimate lapsed | T4 |
-| Withdraw | The panel of a task, with a choice of its list |
+| Create Preauth Now | T4 |
 | Plan + Release | The appointment's panel, opened at its part Scheduling |
-| View of a signed document; picking the responsible party | The viewer, and Select Patient as a field |
+| Consent | The page of the forms |
 
 ### Neighbors
 
@@ -389,6 +387,8 @@ lost file is asked about. All of this is the neighbor's. This page only offers t
 **Which plans are options of one choice:** all saved plans of the patient that are neither signed nor declined. With the patient's signature on one, `signTreatPlan`
 declines the others and makes the plan it was saved from the active one. Its answer names them, and says when part of that wasn't done.
 
+[The page](#sign-tp-the-page) is built.
+
 ## What it saves
 
 Every save names this screen, `Openpms-Screen: getTreatPlanModule?PatNum=...` with the same parameters as the page's read, and its answer brings the page anew. The
@@ -545,7 +545,7 @@ Address: `/patients/912/treatment-plan?plan=5531&asOf=2027-01-12`. Without `plan
 | Tth  Procedure                                  Fee Insurance  Patient | Estimate                      |
 |      * 1  2 procedures  1/14/2027, 10:00 AM  410.00    275.00    75.00 | Fee, Insurance, Discount      |
 | 3    Sample filling                          230.00    140.00    60.00 | Patient              $532.00  |
-|      EX001 - MO - Pri Deduct Applied: $50.00                           | As of today ...  Change       |
+|      EX001 - MO                                                        | As of today ...  Change       |
 | 19   Sample filling  PreAuth on its way      180.00    135.00    15.00 | [Save TP]  [...]              |
 |      * Next  1 procedure         [Schedule]  120.00     48.00    72.00 | Benefits                      |
 | -    Sample cleaning                         120.00     48.00    72.00 | Pre Authorizations            |
@@ -581,12 +581,37 @@ Beside a panel and on a tablet held upright the cards stand below the procedures
   at: the API works out what is stored.
 - **A lost answer** is said as such, and what there is now is read. No save is sent again by the page.
 - **"Estimates as of" begins with today for each patient.** With or without the maximum, order, columns and sums stay as somebody left them until they sign out.
+- **PreAuthorization** asks which insurance, makes the preauthorization, and says that it waits in Send Claims, where it is looked at and sent. **Ask again**, at an answer
+  that has lapsed, does the same for that procedure.
+- **Withdraw** makes a task for a person, in a list that one chooses: the payer has the predetermination already.
+
+**Keys:** `Delete` deletes the selected procedures, `Enter` opens one, `Alt+P` decides the predetermination of the selected ones.
+
+### Sign TP: the page
+
+Address: `/treatment-plans/5522/sign`, the place `treatment-sign`. `?copy=1` shows the copy that was kept.
+
+| Part of the page | How |
+|---|---|
+| What is signed | The rows, the sums and the note of the plan, in the place of the paper until the API fills the practice's layout (T1). Of a signed plan the kept copy, with **Print** |
+| Options of this patient | The other saved plans that are neither signed nor declined. Each has its own address; below them stands what becomes of the others |
+| The boxes | One for the patient, and one for the practice where its layout has one. The layout also says who may sign there, whether **Sign electronically** is possible, and whether there is a line for the name |
+| Change User | Another person signs in for their box: [web-server.md](../web-server.md#a-second-person) |
+| Save, `Ctrl+S` | Both boxes in one save, with the version that was read and the patient's sum as it was shown |
+
+- **On this screen** the patient signs with the mouse, a pen or a finger. Nothing has to be handed over for it.
+- **Hand to patient** is for a tablet: the patient sees the plan in plain words, what it costs them, what else was offered, and the place to sign. It is open only where
+  the web server holds the session meanwhile. The patient signs the plan that the staff has opened; to choose another one they give the tablet back.
+- **A signature belongs to what was shown.** If the plan's rows, amounts or note change while somebody signs, what was drawn is taken away, and the page says so.
+- **After a refusal** in the patient's hands nothing is sent again: the patient is asked to give the tablet back, and the staff reads why.
+
+**Key:** `Ctrl+S` saves the signatures.
 
 ## Where each old function went
 
 | Old function | New place |
 |---|---|
-| **Toolbar** PreAuthorization | Under "..." as all of the toolbar, in the old order; `predetermination`, phase 5 |
+| **Toolbar** PreAuthorization | Under "..." as all of the toolbar, in the old order |
 | Discount | The same button, a dialog |
 | Update Fees | The same button, with its question |
 | LabCase | Button Lab Case; `lab-case` |
