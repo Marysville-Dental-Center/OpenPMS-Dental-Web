@@ -74,4 +74,4 @@ Only a **new** entry, and only where the practice wants it (`CommLogAutoSave`): 
 
 ## Related
 
-[communication.md](communication.md) · [overview.md](overview.md) · [family.md](family.md) · [account.md](account.md)
+[communication.md](communication.md) · [email-compose.md](email-compose.md) · [overview.md](overview.md) · [family.md](family.md) · [account.md](account.md)

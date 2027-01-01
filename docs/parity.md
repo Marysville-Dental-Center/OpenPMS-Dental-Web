@@ -1244,14 +1244,15 @@ screen, one action for a whole save. A new operation comes last. What is left:
 | L1 | When each case is due, in `lab-cases` | `listLabCasesShown` has the three steps of a case, but not `DateTimeDue`. The page reads `listLabCases` beside it, with the cases that aren't checked yet, 1,000 at most | **With the server after 1.0.0:** `DateTimeDue` in each row of `listLabCasesShown` | A member | 3 |
 | K1 | Whether a commlog's signature still fits what it was given for | `getCommlog` gives `Signature` as it is stored; the Windows app checks it against the note and the person and shows it, or says "Invalid Signature" | One more member of `getCommlog`, `IsSignatureValid`. Until then the panel says "Signed" | A member | 2 |
 | K2 | The whole family's calls, texts, voicemails, faxes, e-mails and letters in one list | `listCommlogs` takes `PatNums`; the others take one patient, so a family of four would be some thirty requests | `PatNums` in `listCommCalls`, `listCommVoicemails`, `listCommTexts`, `listCommFaxes`, `listEmailMessages`, `listChartLetters`. Until then the page has no **Family** | Parameters | 2 |
+| E1 | A mount as an attachment of an e-mail | `EmailAttachSource` takes a document (`DocNum`) or a file. Of a mount the Windows app draws one picture itself and attaches it | `MountNum` beside `DocNum`: the server draws the mount, as it makes the picture of a document. Until then the panel E-mail offers no mounts | A member | 2 |
 
 The rows with C and T come from the plans of [the Chart](pages/chart.md#what-is-missing) and of [the Treatment Plan](pages/treatment-plan.md#what-is-missing), and have the
-numbers they have there; O1 comes from [the Overview](pages/overview.md#one-read-for-the-page), K1 from [Commlog](pages/commlog.md#left-out), K2 from [Communication](pages/communication.md#left-out).
+numbers they have there; O1 comes from [the Overview](pages/overview.md#one-read-for-the-page), K1 from [Commlog](pages/commlog.md#left-out), K2 from [Communication](pages/communication.md#left-out), E1 from [E-mail](pages/email-compose.md#left-out).
 
 **Taken off the list on 2026-12-31** (their numbers aren't given again): that a list was exported is told with `logAuditLines`, which gets a kind for it (G5). Daycare (G8) and accounts
 at a dental laboratory (G9) are not built in the API: a database that Open PMS makes has no tables for daycare, and such accounts come only with the sending of cases, in phase 7.
 
-**In numbers:** 17 additions to what exists (G1 to G4, G6, G10, G13, G14, C1 with C2, C3, C7, T1 to T3, T5, K1 and K2; G6 only if needed), 3 changes of a description (G7, G15 and C6), the messages of the Canadian
+**In numbers:** 18 additions to what exists (G1 to G4, G6, G10, G13, G14, C1 with C2, C3, C7, T1 to T3, T5, K1, K2 and E1; G6 only if needed), 3 changes of a description (G7, G15 and C6), the messages of the Canadian
 claims networks (G11), sending by HL7 (C4), sending predeterminations (T4), reading a spoken phrase (P1), and one read for a screen (O1). **Only G11, C4, T4, P1 and O1 need new operations, all but O1 with rules of their own.** C1 brings rules into an operation that is there.
 
 **Still to be checked, page by page.** Each page's design begins with a list of what it shows and saves beside the operations it uses. For the
@@ -1306,6 +1307,7 @@ Where both programs show or do something else with the same data, although the w
 | `procedure` | With another code for a quadrant, sextant or arch the area goes back to the first one. Lock and Invalidate are done at once | The area stays. Both ask first, as neither can be taken back | The Windows app does the same |
 | `medical` | A smoking status and a tobacco status chosen together are two assessments. Decision support for an allergy, and for whatever is changed, shows after it is saved | One assessment, with the tobacco status. The rules always show before, so that one can go back | The Windows app does the same |
 | `prescriptions` | A prescription counts as printed as soon as it went to the printer. The layout and the rules about procedures are those of the clinic that is chosen in the program | It counts as printed when a person says that it came out of the printer. They are those of the prescription's clinic, and in the list those of the patient's | It stays so: a browser tells nobody whether paper came out, and the web app has no chosen clinic |
+| `email-compose` | An answer to a formatted message is formatted and has its pictures. Addresses are offered of the patient, the mailbox and the referral sources chosen for it | It is plain text, each line of the received one with a `>`. The family's addresses are offered too | The editor for formatted text is in the web app; the family's addresses stay |
 
 ## How this was made, and how far to trust it
 

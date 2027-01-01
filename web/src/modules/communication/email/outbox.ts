@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The way of one message to the API: a new one goes in one call, one that is stored is saved first, so that nobody sends what a colleague has
+// changed. Nothing is sent twice: an answer that got lost is found out with the same key, and only when somebody presses Send again.
+import { ApiError } from "../../../api/client";
+import type { Operations, Schemas } from "../../../api/types";
+import { isInDoubt, type Saved } from "../../../app/saving";
+import {
+  type Draft,
+  fieldsOf,
+  hasSameFiles,
+  isSameText,
+  isUnsent,
+  type Message,
+  type Source,
+  sourcesOf,
+} from "./message";
+
+type SendBody = Operations["sendEmailMessage"]["Body"];
+
+export interface Stored {
+  message: Message;
+  etag: string | null;
+  files: readonly Schemas["EmailAttach"][];
+}
+
+/** What it asks of the API. */
+export interface Wire {
+  create: (body: Operations["createEmailMessage"]["Body"]) => Promise<Saved<"createEmailMessage">>;
+  update: (
+    number: number,
+    body: Operations["updateEmailMessage"]["Body"],
+    etag: string | null,
+  ) => Promise<Saved<"updateEmailMessage">>;
+  attach: (number: number, files: Source[]) => Promise<Saved<"setEmailMessageAttachments">>;
+  send: (body: SendBody) => Promise<Saved<"sendEmailMessage">>;
+  /** What is stored now. Throws as `ask` does. */
+  read: (number: number) => Promise<Stored>;
+}
+
+export type Went =
+  | { is: "sent" }
+  | { is: "saved" }
+  /** It was tried, and the mail service didn't take it. `stored`: as it stands now, when that can be written on. */
+  | { is: "failed"; reason: string; stored: Stored | null }
+  /** The message is stored, and nobody knows whether it arrived. */
+  | { is: "doubtful"; message: Message }
+  /** No answer came. `of`: to which step. */
+  | { is: "open"; of: "send" | "save" }
+  /** A colleague was there first. Nothing was saved or sent. */
+  | { is: "taken"; how: "changed" | "sent" | "deleted" }
+  | { is: "refused"; error: unknown };
+
+/** What belongs to a message and isn't written by anybody. */
+export interface About {
+  PatNum: number | null;
+  AptNum?: number | null | undefined;
+  MsgType: Schemas["EmailMessageSource"];
+  /** One with pictures or HTML: the API adds it as it sends. */
+  EmailAutographNum: number | null;
+}
+
+/** Without a way to the server, or refused by it before anything was tried: it certainly didn't go. */
+const surelyNot = new Set(["api_unreachable", "store_unavailable", "sending_limit", "busy"]);
+const isLost = (error: unknown): boolean =>
+  isInDoubt(error) || (error instanceof ApiError && error.status >= 500 && !surelyNot.has(error.code));
+const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : "");
+/** All that makes one message another one: the autograph is no part of the text when the API adds it. */
+const wordsOfAll = (draft: Draft, { EmailAutographNum }: About): string => JSON.stringify([draft, EmailAutographNum]);
+
+export class Outbox {
+  readonly #wire: Wire;
+  #stored: { message: Message; etag: string | null; draft: Draft } | null;
+  /** The send whose answer never came: all that one chose for it. */
+  #open: string | null = null;
+  /** Whether it was the last that went out. Only then has the same once more its key, by which the API knows it. */
+  #isLast = false;
+
+  constructor(wire: Wire, stored: { message: Message; etag: string | null; draft: Draft } | null) {
+    this.#wire = wire;
+    this.#stored = stored;
+  }
+
+  /** Whether this would be another message than the one that may have gone already: then one is asked first. */
+  isAnother(draft: Draft, about: About): boolean {
+    return this.#open !== null && !(this.#isLast && this.#open === wordsOfAll(draft, about));
+  }
+
+  async save(draft: Draft, about: About): Promise<Went> {
+    if (this.#stored) return this.#keep(draft);
+    const saved = await this.#wire.create({
+      ...fieldsOf(draft),
+      PatNum: about.PatNum,
+      ...(about.AptNum && { AptNum: about.AptNum }),
+      MsgType: about.MsgType,
+      HtmlType: "Regular",
+      SentOrReceived: "Neither",
+      Attachments: [...draft.files],
+    });
+    if (saved.ok) return { is: "saved" };
+    return isLost(saved.error) ? { is: "open", of: "save" } : { is: "refused", error: saved.error };
+  }
+
+  /** `isSure`: the question whether it shall go although it may have gone was answered with yes. */
+  async send(draft: Draft, about: About, isSure = false): Promise<Went> {
+    if (draft.from === null) return { is: "refused", error: new Error("No address to send from") };
+    const number = this.#stored?.message.EmailMessageNum;
+    if (number) {
+      const kept = await this.#keep(draft);
+      if (kept.is !== "saved") return kept;
+    }
+    const body: SendBody = {
+      ...(number
+        ? { EmailMessageNum: number, EmailAddressNum: draft.from, FromAddress: draft.fromText }
+        : {
+            EmailAddressNum: draft.from,
+            ...fieldsOf(draft),
+            HtmlType: "Regular",
+            PatNum: about.PatNum,
+            ...(about.AptNum && { AptNum: about.AptNum }),
+            MsgType: about.MsgType,
+            Attachments: [...draft.files],
+          }),
+      ...(about.EmailAutographNum && { EmailAutographNum: about.EmailAutographNum }),
+      ...(isSure && { Confirm: ["send_in_doubt"] }),
+    };
+    const isAnother = this.isAnother(draft, about);
+    const sent = await this.#wire.send(body);
+    this.#isLast = !isAnother;
+    if (!sent.ok) {
+      if (isLost(sent.error)) {
+        this.#open = wordsOfAll(draft, about);
+        this.#isLast = true;
+        return { is: "open", of: "send" };
+      }
+      // A plain no: then the one before didn't go either, if it was the same.
+      if (!isAnother) this.#open = null;
+      if (number && codeOf(sent.error) === "not_found") return { is: "taken", how: "deleted" };
+      return { is: "refused", error: sent.error };
+    }
+    // An answer to another one says nothing about the one before.
+    if (!isAnother) this.#open = null;
+    const { data: message } = sent;
+    if (message.IsSendInDoubt) return { is: "doubtful", message };
+    if (message.SentOrReceived !== "SendFailed") return { is: "sent" };
+    return { is: "failed", reason: message.FailReason ?? "", stored: await this.#afterFailure(message, draft) };
+  }
+
+  /** The message that didn't go is stored now. It is written on, if it still is a plain text, with the version that it has. */
+  async #afterFailure({ EmailMessageNum }: Message, draft: Draft): Promise<Stored | null> {
+    if (!EmailMessageNum) return null;
+    try {
+      const stored = await this.#wire.read(EmailMessageNum);
+      const isPlain = (stored.message.HtmlType ?? "Regular") === "Regular";
+      if (!isPlain || !isUnsent(stored.message)) {
+        // What one wrote goes as a message of its own next time; the one that failed stays as it is.
+        this.#stored = null;
+        return null;
+      }
+      this.#stored = { message: stored.message, etag: stored.etag, draft: this.#asStored(draft, stored) };
+      return stored;
+    } catch {
+      // It can't be read now: what one wrote goes as a new message next time.
+      return null;
+    }
+  }
+
+  /** The same, with its attachments as the API has named them. */
+  #asStored = (draft: Draft, { files }: Pick<Stored, "files">): Draft => ({ ...draft, files: sourcesOf(files) });
+
+  async #keep(draft: Draft): Promise<Went> {
+    const stored = this.#stored;
+    const number = stored?.message.EmailMessageNum;
+    if (!stored || !number) return { is: "saved" };
+    if (!isSameText(stored.draft, draft)) {
+      const saved = await this.#wire.update(number, fieldsOf(draft), stored.etag);
+      if (saved.ok) this.#stored = { ...stored, etag: saved.etag, draft: { ...draft, files: stored.draft.files } };
+      else {
+        const went = await this.#refusedSave(number, saved.error, draft);
+        if (went) return went;
+      }
+    }
+    if (!hasSameFiles(this.#stored?.draft ?? draft, draft)) {
+      const saved = await this.#wire.attach(number, [...draft.files]);
+      if (!saved.ok) return (await this.#refusedSave(number, saved.error, draft)) ?? { is: "saved" };
+      try {
+        const now = await this.#wire.read(number);
+        this.#stored = { message: now.message, etag: now.etag, draft };
+      } catch (error) {
+        return { is: "refused", error };
+      }
+    }
+    return { is: "saved" };
+  }
+
+  /** Null: it was saved all the same, by the try whose answer got lost. */
+  async #refusedSave(number: number, error: unknown, draft: Draft): Promise<Went | null> {
+    if (isLost(error)) return { is: "open", of: "save" };
+    if (codeOf(error) === "not_found") return { is: "taken", how: "deleted" };
+    const isOld = error instanceof ApiError && error.status === 412;
+    if (!isOld && !["message_not_editable", "email_send_in_doubt"].includes(codeOf(error)))
+      return { is: "refused", error };
+    let now: Stored;
+    try {
+      now = await this.#wire.read(number);
+    } catch (reason) {
+      const isGone = reason instanceof ApiError && reason.status === 404;
+      return isGone ? { is: "taken", how: "deleted" } : { is: "refused", error: reason };
+    }
+    if (now.message.IsSendInDoubt) return { is: "doubtful", message: now.message };
+    if (!isUnsent(now.message)) return { is: "taken", how: "sent" };
+    const mine = fieldsOf(draft);
+    const isMine = (Object.keys(mine) as (keyof typeof mine)[]).every(
+      (field) => (now.message[field] ?? "") === mine[field],
+    );
+    if (!isMine) return { is: "taken", how: "changed" };
+    this.#stored = { message: now.message, etag: now.etag, draft: this.#asStored(draft, now) };
+    return null;
+  }
+}

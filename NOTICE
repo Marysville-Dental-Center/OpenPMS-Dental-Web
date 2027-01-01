@@ -232,6 +232,35 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       from OpenPmsDentalBusiness/TableTypes/EmailMessage.cs (GetAutomatedTypes)
       and OpenPmsDentalBusiness/Data Interface/Commlogs.cs (IsAutomated)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/communication/email/
+    which address a message goes out from and what the recipient sees, and the
+    autograph that belongs to it (address.ts)
+      from EmailMessages.cs (GetAddressSimple, InsertAutograph),
+      EmailAddresses.cs (GetByClinic, OverrideSenderAddressClinical) and
+      EmailAutographs.cs (GetForOutgoing, IsAutographHTML) in
+      OpenPmsDentalBusiness/Data Interface, and
+      OpenPmsDentalBusiness/TableTypes/EmailAddress.cs (GetFrom)
+    the fields of a template and what each is filled with (fill.ts)
+      from OpenPmsDental/User Controls/EmailPreviewControl.cs
+      (ReplaceTemplateFields); Patients.cs, Clinics.cs, Appointments.cs,
+      Referrals.cs, Recalls.cs and Providers.cs in
+      OpenPmsDentalBusiness/Data Interface; and Db Multi Table/Family.cs,
+      Misc/ReplaceTags.cs and Logic/TelephoneNumbers.cs in
+      OpenPmsDentalBusiness
+    what a message needs to be sent, what an answer begins with, and the words
+    for both (message.ts, EmailForm.tsx)
+      from OpenPmsDental/Forms/FormEmailMessageEdit.cs, EmailMessages.cs
+      (CreateReply) and OpenPmsDentalBusiness/Cache/PrefC.cs
+      (GetListShortURLs)
+    which images can be attached (images.ts)
+      from OpenPmsDental/Logic/EmailAttachL.cs
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+    what becomes of a message that can't be sent or may have gone (outbox.ts,
+    words.ts), and which facts fill a template (fill.ts)
+      from OpenPmsDentalBusiness/Api/Email/ApiEmail.cs,
+      OpenPmsDental/Forms/EmailSaveL.cs and
+      OpenPmsDentalBusiness/Api/Patients/MessageFactReads.cs, the fork's own
+      part, AGPL-3.0-or-later
   web/src/modules/forms/list.ts
     the words of the status, what can be imported or copied, the order, and how
     the view is kept

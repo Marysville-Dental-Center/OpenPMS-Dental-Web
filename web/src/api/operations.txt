@@ -60,6 +60,7 @@ createDiseaseDef
 createDocument
 createEhrMeasureEvent
 createEmployer
+createEmailMessage
 createFamilyHealth
 createFeeSched
 createFeeSchedNote
@@ -110,6 +111,7 @@ deleteDeposit
 deleteDisease
 deleteDocument
 deleteEhrMeasureEvent
+deleteEmailMessage
 deleteEobAttach
 deleteEra
 deleteFamilyHealth
@@ -199,6 +201,8 @@ getDocumentFile
 getDocumentSignature
 getDocumentThumbnail
 getDocumentView
+getEmailAttachFile
+getEmailMessage
 getEobAttach
 getEobFile
 getEraAutoProcessedReport
@@ -215,6 +219,7 @@ getFeeToolRun
 getImageAdjustPreset
 getImageDraw
 getImagesModule
+getImagesToChoose
 getInsPlansToChoose
 getLabCaseEdit
 getLabTurnaroundDueDate
@@ -232,8 +237,10 @@ getPatRestriction
 getPatient
 getPatientAppointments
 getPatientEdit
+getPatientFamily
 getPatientForms
 getPatientInsuranceSummary
+getPatientReferrals
 getPayorType
 getPerioChart
 getPracticeFile
@@ -312,6 +319,8 @@ listCommlogs
 listDefLinks
 listDueRecurringCharges
 listDunnings
+listEmailAttaches
+listEmailContacts
 listEmailMessages
 listEmployers
 listEobAttaches
@@ -460,6 +469,7 @@ searchTasks
 sendClaims
 sendClearinghouseDelivery
 sendCommText
+sendEmailMessage
 sendStatements
 sendTransworldPlacements
 setAllInsPlans
@@ -471,6 +481,7 @@ setClinicPrefs
 setDefLinks
 setDefinitionOrder
 setFamilyBillingType
+setEmailMessageAttachments
 setImageCategoryShownForClaimAttach
 setItemPermissions
 setLanguagePat
@@ -520,6 +531,7 @@ updateDefinition
 updateDisease
 updateDocument
 updateEhrMeasureEvent
+updateEmailMessage
 updateEtransNote
 updateFamiliesAging
 updateFamilyHealth
@@ -558,6 +570,7 @@ updateTreatPlan
 updateTreatPlanFees
 updateUserGroup
 uploadDocumentFile
+uploadEmailAttach
 validateClaims
 waitClaimSeatHold
 zeroOutClaims

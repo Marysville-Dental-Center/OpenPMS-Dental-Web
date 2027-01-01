@@ -1,0 +1,536 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The panel as another module opens it, in its frame: what one sees, what goes to the API, and that a message goes once.
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../../api/client";
+import { PracticeTime } from "../../../app/clock";
+import { newMemory } from "../../../app/data";
+import { NoticeProvider } from "../../../app/notice";
+import { SidePanelProvider, useSidePanel } from "../../../app/panel";
+import { type PanelInputs, useOpenPanel } from "../../../app/panels";
+import { AskProvider } from "../../../ui/Dialog";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+
+giveSizes();
+
+const session = {
+  SessionId: "s1",
+  CsrfToken: "secret",
+  User: { UserNum: 1, UserName: "Fran Dummy" },
+  EndsAt: "2027-01-12T22:00:00Z",
+  IdleMinutes: 20,
+  Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+  Version: "0",
+};
+const ines = { PatNum: 912, FName: "Ines", LName: "Demo", Email: "ines@example.com", ClinicNum: null };
+const sent = {
+  EmailMessageNum: 801,
+  PatNum: 912,
+  SentOrReceived: "Sent",
+  HtmlType: "Regular",
+  Subject: "Statement",
+  BodyText: "Attached.",
+  FromAddress: "office@example.com",
+  ToAddress: "ines@example.com",
+  CcAddress: "",
+  BccAddress: "",
+  RecipientAddress: "",
+  MsgDateTime: "2027-01-11T10:05:00-08:00",
+  MsgType: "Manual",
+  UserNum: 1,
+};
+
+let granted: string[];
+let row: Record<string, unknown>;
+let attaches: Record<string, unknown>[];
+let lists: Record<string, unknown[]>;
+/** What the next sends are answered with; null: no answer comes. */
+let sends: ({ status: number; body: Record<string, unknown> } | null)[];
+let asked: {
+  method: string;
+  path: string;
+  body: Record<string, unknown> | undefined;
+  key: string | null;
+  match: string | null;
+}[];
+const sentOnes = () => asked.filter(({ path }) => path === "/emailmessages/Send");
+const saves = () =>
+  asked.filter(({ method, path }) => method !== "GET" && /^\/email/.test(path) && !/Contacts/.test(path));
+
+async function serve(
+  address: string,
+  { method = "GET", body, headers }: { method?: string; body?: unknown; headers?: HeadersInit } = {},
+) {
+  const say = (status: number, answer: unknown) =>
+    new Response(status === 204 ? null : JSON.stringify(answer), {
+      status,
+      headers: { "Content-Type": "application/json", ETag: '"1"' },
+    });
+  const path = address.replace("/api/v1", "");
+  const given = typeof body === "string" ? JSON.parse(body) : undefined;
+  const all = new Headers(headers);
+  asked.push({ method, path, body: given, key: all.get("Idempotency-Key"), match: all.get("If-Match") });
+  const [plain = ""] = path.split("?");
+  if (plain === "/app/session") return say(200, session);
+  if (plain === "/auth/me") return say(200, { Permissions: granted.map((PermType) => ({ PermType })) });
+  if (plain === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
+  if (plain === "/referencedata") {
+    const names = new URL(address, "http://x").searchParams.get("Lists")?.split(",") ?? [];
+    return say(200, {
+      Items: names.map((Name) => ({ Name, Version: "1", Rows: lists[Name] ?? [] })),
+      ServerDateTime: new Date().toISOString(),
+    });
+  }
+  if (plain === "/patients/912") {
+    const facts = {
+      NextAppointment: null,
+      RecallDateDue: null,
+      MonthlyCardsOnFile: "",
+      Guarantor: null,
+      Family: [],
+      ReferredFrom: [],
+    };
+    return say(200, path.includes("Parts") ? { ...ines, MessageFacts: facts } : ines);
+  }
+  if (plain === "/patients/912/Family")
+    return say(200, {
+      Guarantor: 911,
+      Members: [{ PatNum: 911, FName: "Jon", LName: "Demo", Email: "jon@example.com" }, ines],
+    });
+  if (plain === "/patients/912/Referrals") return say(200, { PatNum: 912, RefAttaches: [{ ReferralNum: 8 }] });
+  if (plain === "/patients/912/ImagesToChoose")
+    return say(200, {
+      PatNum: 912,
+      Images: [
+        {
+          DocNum: 31,
+          FileName: "card.png",
+          ImgType: "Document",
+          Description: "Card",
+          DateCreated: null,
+          DocCategory: null,
+        },
+        { MountNum: 9, Description: "Series", DateCreated: null, DocCategory: null },
+      ],
+      Covers: { PatNums: [912] },
+    });
+  if (plain === "/emailattaches") return say(200, { Items: path.includes("TemplateNum") ? [] : attaches, Next: null });
+  if (plain === "/emailattaches/1/File") return new Response(new Blob(["<script>1</script>"]), { status: 200 });
+  if (plain === "/emailmessages/Contacts")
+    return say(200, { Items: [{ Address: "lab@example.com", NumMessages: 1 }], HasMore: false });
+  if (plain === "/emailmessages/Send") {
+    const next = sends.shift();
+    if (!next) throw new TypeError("Failed to fetch");
+    if (next.status === 200) row = { ...sent, ...given, SentOrReceived: "Sent", ...next.body };
+    return say(
+      next.status,
+      next.status === 200 ? row : { type: "about:blank", title: "No", ...next.body, status: next.status },
+    );
+  }
+  if (method === "DELETE") return say(204, null);
+  if (method === "PUT")
+    return say(412, { type: "about:blank", title: "Changed", status: 412, code: "precondition_failed" });
+  if (method === "POST") return say(201, { ...sent, ...given });
+  return plain === `/emailmessages/${row.EmailMessageNum}`
+    ? say(200, row)
+    : say(404, { type: "about:blank", title: "", status: 404, code: "not_found" });
+}
+
+function Page({ inputs }: { inputs: PanelInputs["email-compose"] }) {
+  const { panel } = useSidePanel();
+  const openPanel = useOpenPanel();
+  return (
+    <>
+      <button type="button" onClick={() => void openPanel("email-compose", inputs)}>
+        Open
+      </button>
+      {panel}
+    </>
+  );
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-12T17:05:30Z") });
+  granted = ["EmailSend", "EmailMessageDelete", "ChartModule", "FamilyModule"];
+  row = sent;
+  attaches = [];
+  asked = [];
+  sends = [{ status: 200, body: {} }];
+  lists = {
+    EmailAddresses: [
+      {
+        EmailAddressNum: 1,
+        EmailUsername: "office@example.com",
+        SenderAddress: "",
+        UserNum: null,
+        CredentialState: "Stored",
+      },
+    ],
+    EmailAutographs: [
+      {
+        EmailAutographNum: 1,
+        Description: "Front desk",
+        EmailAddress: "office@example.com",
+        AutographText: "Example Dental Practice",
+      },
+    ],
+    EmailTemplates: [
+      {
+        EmailTemplateNum: 1,
+        Description: "Hello",
+        Subject: "For [NameF]",
+        BodyText: "Hello [NameF], [SSN]",
+        TemplateType: "Regular",
+      },
+      { EmailTemplateNum: 2, Description: "News", Subject: "", BodyText: "<b>x</b>", TemplateType: "Html" },
+    ],
+    Referrals: [{ ReferralNum: 8, FName: "Finn", LName: "Specimen", EMail: "finn@example.com" }],
+    Prefs: [{ PrefName: "EmailDefaultAddressNum", ValueString: "1" }],
+    Userods: [{ UserNum: 1, UserName: "Fran Dummy" }],
+  };
+  vi.stubGlobal("fetch", serve);
+  vi.stubGlobal(
+    "EventSource",
+    class {
+      addEventListener() {}
+      close() {}
+    },
+  );
+  setSession(session);
+});
+afterEach(() => {
+  act(() => setSession(null));
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+async function open(inputs: PanelInputs["email-compose"] = { PatNum: 912 }) {
+  const memory = newMemory();
+  const root = createRootRoute({
+    component: () => (
+      <QueryClientProvider client={memory}>
+        <PracticeTime>
+          <AskProvider>
+            <NoticeProvider>
+              <SidePanelProvider>
+                <Page inputs={inputs} />
+              </SidePanelProvider>
+            </NoticeProvider>
+          </AskProvider>
+        </PracticeTime>
+      </QueryClientProvider>
+    ),
+    notFoundComponent: () => null,
+  });
+  const router = createRouter({ routeTree: root, history: createMemoryHistory({ initialEntries: ["/one"] }) });
+  render(<RouterProvider router={router as never} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Open" }));
+}
+const textField = async () => (await screen.findByLabelText("Text", { selector: "textarea" })) as HTMLTextAreaElement;
+const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
+const change = (element: HTMLElement, value: string) => fireEvent.change(element, { target: { value } });
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const isGone = () => waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+const no = (code: string, more = {}) => ({ status: 409, body: { code, ...more } });
+
+test("a new one: to the patient, from the practice, with its autograph; Send sends it once and closes", async () => {
+  await open();
+  const text = await textField();
+  screen.getByRole("heading", { name: "New e-mail to Ines Demo" });
+  expect(text.value).toBe("\n\nExample Dental Practice");
+  await screen.findByRole("button", { name: "Remove ines@example.com" });
+  await expectNoAxeFaults();
+  expect(document.activeElement).toBe(field("Subject"));
+  change(field("Subject"), "Hello");
+  change(text, "One\nTwo");
+  press("Send");
+  press("Sending");
+  await isGone();
+  await screen.findByText("E-mail sent");
+  expect(sentOnes().map(({ body }) => body)).toEqual([
+    {
+      EmailAddressNum: 1,
+      FromAddress: "office@example.com",
+      ToAddress: "ines@example.com",
+      CcAddress: "",
+      BccAddress: "",
+      Subject: "Hello",
+      BodyText: "One\r\nTwo",
+      HtmlType: "Regular",
+      PatNum: 912,
+      MsgType: "Manual",
+      Attachments: [],
+    },
+  ]);
+  expect(saves()).toHaveLength(1);
+  // Nothing of it stays behind, or stands where others see it.
+  expect([localStorage.length, sessionStorage.length]).toEqual([0, 0]);
+  expect(`${document.title} ${location.href}`).not.toMatch(/ines|hello|example\.com/i);
+  expect(asked.every(({ path }) => !/@|%40|Hello/.test(path))).toBe(true);
+});
+
+test("nothing goes before it is known to whom", async () => {
+  await open();
+  await textField();
+  press("Remove ines@example.com");
+  press("Send");
+  await screen.findByText("At least one recipient is required.");
+  const to = screen.getByRole("combobox", { name: /^To/ });
+  change(to, "ines");
+  fireEvent.keyDown(to, { key: "Enter" });
+  await screen.findByText('"ines" is no e-mail address.');
+  press("Send");
+  expect(sentOnes()).toEqual([]);
+});
+
+test("addresses of the family, of a referral, of the mailbox, and typed ones", async () => {
+  await open();
+  await textField();
+  const add = await screen.findByRole("button", { name: "Add from family or referrals" });
+  await waitFor(() => expect(add.getAttribute("aria-disabled")).toBeNull());
+  await waitFor(() => {
+    fireEvent.click(add);
+    screen.getByRole("menuitem", { name: /Jon Demo, jon@example.com/ });
+  });
+  fireEvent.click(screen.getByRole("menuitem", { name: /Jon Demo/ }));
+  fireEvent.click(add);
+  fireEvent.click(screen.getByRole("menuitem", { name: /Finn Specimen/ }));
+  expect(field("Subject").value).toBe("RE: Ines Demo");
+  const to = screen.getByRole("combobox", { name: /^To/ });
+  change(to, "lab");
+  fireEvent.click(await screen.findByRole("option", { name: "lab@example.com" }));
+  change(to, "eva@example.com,");
+  press("Send");
+  await isGone();
+  expect(sentOnes()[0]?.body?.ToAddress).toBe(
+    "ines@example.com, jon@example.com, finn@example.com, lab@example.com, eva@example.com",
+  );
+});
+
+test("no answer: what one wrote stays, and the same again goes with the same key", async () => {
+  sends = [null, { status: 200, body: {} }];
+  await open();
+  change(await textField(), "Hello");
+  press("Send");
+  await screen.findByText(/the message may have gone. Press Send again without changing it/);
+  expect((await textField()).value).toBe("Hello");
+  expect(sentOnes()).toHaveLength(1);
+  press("Send");
+  await isGone();
+  const [first, second, ...others] = sentOnes();
+  expect(others).toEqual([]);
+  expect(first?.key).toBeTruthy();
+  expect(second?.key).toBe(first?.key);
+  expect(second?.body).toEqual(first?.body);
+});
+
+test("changed after that it is another message: it asks first, and goes with a key of its own", async () => {
+  sends = [null, { status: 200, body: {} }];
+  await open();
+  change(await textField(), "Hello");
+  press("Send");
+  await screen.findByText(/may have gone/);
+  change(await textField(), "Hello again");
+  press("Send");
+  const dialog = await screen.findByRole("dialog", { name: "Send this one too?" });
+  within(dialog).getByText(/so it may have gone/);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Don't send" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(sentOnes()).toHaveLength(1);
+  press("Send");
+  fireEvent.click(await screen.findByRole("button", { name: "Send this one too" }));
+  await isGone();
+  const [first, second] = sentOnes();
+  expect(second?.key).not.toBe(first?.key);
+  expect(second?.body?.BodyText).toBe("Hello again");
+});
+
+test("refused by the mail service: it says why, and the next try corrects the same message", async () => {
+  sends = [{ status: 200, body: { SentOrReceived: "SendFailed", FailReason: "No such address", HtmlType: "Regular" } }];
+  await open();
+  change(await textField(), "Hello");
+  press("Send");
+  await screen.findByText("Not sent. No such address");
+  screen.getByRole("heading", { name: "E-mail, not sent yet: Ines Demo" });
+  sends = [no("address_not_ready")];
+  press("Send");
+  await screen.findByText(/The address in From has no password or sign-in that works/);
+  expect(sentOnes()[1]?.body).toEqual({ EmailMessageNum: 801, EmailAddressNum: 1, FromAddress: "office@example.com" });
+});
+
+test("it may have gone: it can't be changed any more, and goes again only after a question", async () => {
+  const doubtful = { SentOrReceived: "SendFailed", IsSendInDoubt: true };
+  sends = [
+    { status: 200, body: doubtful },
+    { status: 200, body: { IsSendInDoubt: false } },
+  ];
+  await open();
+  change(await textField(), "Hello");
+  press("Send");
+  await screen.findByText(/This message may have been sent/);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  await expectNoAxeFaults();
+  press("Send Again");
+  const dialog = await screen.findByRole("dialog", { name: "Send it again?" });
+  expect(sentOnes()).toHaveLength(1);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Send again" }));
+  await isGone();
+  expect(sentOnes()[1]?.body).toEqual({ EmailMessageNum: 801, EmailAddressNum: 1, Confirm: ["send_in_doubt"] });
+});
+
+test("a draft that a colleague has changed: neither saved nor sent, and what one wrote goes on as a new one", async () => {
+  row = { ...sent, SentOrReceived: "Neither", BodyText: "Before" };
+  await open({ EmailMessageNum: 801 });
+  const text = await textField();
+  expect(text.value).toBe("Before");
+  row = { ...row, BodyText: "Theirs" };
+  change(text, "Mine");
+  press("Send");
+  await screen.findByText(/This message was changed on another computer since you opened it/);
+  expect(saves().map(({ method, match }) => [method, match])).toEqual([["PUT", '"1"']]);
+  press("New Message");
+  await screen.findByRole("heading", { name: "New e-mail to Ines Demo" });
+  expect((await textField()).value).toBe("Mine");
+});
+
+test("a template is filled in; what one may not see keeps the message back; a formatted one isn't offered", async () => {
+  await open();
+  const text = await textField();
+  press("Template");
+  expect(screen.getByRole("menuitem", { name: /News/ }).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(screen.getByRole("menuitem", { name: "Hello" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Replace" }));
+  await waitFor(() => expect(text.value).toBe("Hello Ines, [SSN]"));
+  expect(field("Subject").value).toBe("For Ines");
+  press("Send");
+  await screen.findByText(/This text names the Social Security number, which you may not see/);
+  expect(sentOnes()).toEqual([]);
+});
+
+test("images of the patient go along, by their number; a paper that can't be made yet is named", async () => {
+  await open({
+    PatNum: 912,
+    Subject: "Treatment Plan",
+    MsgType: "TreatmentPlan",
+    Attach: [
+      { name: "x-ray.jpg", DocNum: 30 },
+      { name: "TreatmentPlan.pdf", paper: { kind: "TreatmentPlan", TreatPlanNum: 5 } },
+    ],
+  });
+  await textField();
+  screen.getByText(/TreatmentPlan.pdf isn't attached/);
+  press("Add image");
+  const card = await screen.findByRole("button", { name: /Card/ });
+  // A mount can't be attached.
+  expect(screen.queryByText("Series")).toBeNull();
+  fireEvent.click(card);
+  press("Send");
+  await screen.findByRole("dialog", { name: "Send it without TreatmentPlan.pdf?" });
+  press("Don't send");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(sentOnes()).toEqual([]);
+  press("Send");
+  fireEvent.click(await screen.findByRole("button", { name: "Send without it" }));
+  await isGone();
+  expect(sentOnes()[0]?.body).toMatchObject({
+    Subject: "Treatment Plan",
+    MsgType: "TreatmentPlan",
+    Attachments: [
+      { DisplayedFileName: "x-ray.jpg", DocNum: 30 },
+      { DisplayedFileName: "card.jpg", DocNum: 31 },
+    ],
+  });
+});
+
+test("an autograph with HTML isn't in the text: the API adds it", async () => {
+  lists.EmailAutographs = [
+    { EmailAutographNum: 4, Description: "Logo", EmailAddress: "office@example.com", AutographText: "<b>Example</b>" },
+  ];
+  await open();
+  expect((await textField()).value).toBe("");
+  screen.getByText(/The autograph "Logo" has pictures or HTML/);
+  press("Send");
+  await isGone();
+  expect(sentOnes()[0]?.body).toMatchObject({ BodyText: "", HtmlType: "Regular", EmailAutographNum: 4 });
+});
+
+test("a received message shows as text and nothing else; its answer begins with it", async () => {
+  row = {
+    ...sent,
+    SentOrReceived: "Read",
+    FromAddress: "Ines Demo <ines@example.com>",
+    RecipientAddress: "office@example.com",
+    BodyText: '<p onclick="x()">Thank you</p><img src="https://example.com/a.png"><script>alert(1)</script>',
+  };
+  attaches = [{ EmailAttachNum: 1, DisplayedFileName: "page.html", ActualFileName: "a/1" }];
+  await open({ EmailMessageNum: 801 });
+  const region = await screen.findByRole("region", { name: "Text of the e-mail" });
+  expect(region.innerHTML).toBe("Thank you");
+  expect(document.querySelector("iframe, img, [onclick]")).toBeNull();
+  screen.getByText(/Only its text is shown here/);
+  press("page.html");
+  await screen.findByText(/This kind of file isn't shown here/);
+  expect(document.querySelector("iframe, img")).toBeNull();
+  await expectNoAxeFaults();
+  press("Reply");
+  await screen.findByRole("heading", { name: "Reply to Ines Demo" });
+  const text = await textField();
+  expect(text.value).toContain("On 01/11/2027 10:05 AM ines@example.com sent:\n>Thank you");
+  expect(field("Subject").value).toBe("RE: Statement");
+  press("Send");
+  await isGone();
+  expect(sentOnes()[0]?.body).toMatchObject({ MsgType: "Reply", ToAddress: "Ines Demo <ines@example.com>" });
+});
+
+test("a formatted draft is read only: it is never sent as anything else than it is", async () => {
+  row = { ...sent, SentOrReceived: "Neither", HtmlType: "Html", BodyText: "<b>Hello</b>" };
+  await open({ EmailMessageNum: 801 });
+  await screen.findByText(/it can only be changed and sent in the Windows app/);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Send/ })).toBeNull();
+});
+
+test("closing asks when something was written, and only then; Save keeps a draft", async () => {
+  await open();
+  const text = await textField();
+  press("Close");
+  await isGone();
+  press("Open");
+  const next = await textField();
+  expect(next).not.toBe(text);
+  change(next, "Hello");
+  press("Close");
+  fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
+  press("Save");
+  await isGone();
+  expect(saves().map(({ path, body }) => [path, body?.SentOrReceived, body?.BodyText])).toEqual([
+    ["/emailmessages", "Neither", "Hello"],
+  ]);
+});
+
+test("without the permission nothing is written; a sent one is read and not deleted", async () => {
+  granted = ["ChartModule"];
+  await open();
+  await screen.findByText(/"Email Send"/);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  cleanup();
+  granted = ["EmailSend"];
+  await open({ EmailMessageNum: 801 });
+  const remove = await screen.findByRole("button", { name: /^Delete/ });
+  expect(remove.getAttribute("aria-disabled")).toBe("true");
+  screen.getByText("Fran Dummy");
+  cleanup();
+  // One that didn't go is written on, and deleting it asks the same. A draft asks nothing.
+  row = { ...sent, SentOrReceived: "SendFailed" };
+  await open({ EmailMessageNum: 801 });
+  await textField();
+  expect(screen.getByRole("button", { name: /^Delete/ }).getAttribute("aria-disabled")).toBe("true");
+  cleanup();
+  row = { ...sent, SentOrReceived: "Neither" };
+  await open({ EmailMessageNum: 801 });
+  await textField();
+  expect(screen.getByRole("button", { name: "Delete" }).getAttribute("aria-disabled")).toBeNull();
+});

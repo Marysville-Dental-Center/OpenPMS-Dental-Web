@@ -60,6 +60,7 @@ POST	/diseasedefs	createDiseaseDef	save
 POST	/documents	createDocument	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
 POST	/employers	createEmployer	save
+POST	/emailmessages	createEmailMessage	save
 POST	/familyhealths	createFamilyHealth	save
 POST	/feescheds	createFeeSched	save
 POST	/feeschednotes	createFeeSchedNote	save
@@ -110,6 +111,7 @@ DELETE	/deposits/{DepositNum}	deleteDeposit	save
 DELETE	/diseases/{DiseaseNum}	deleteDisease	save
 DELETE	/documents/{DocNum}	deleteDocument	save
 DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
+DELETE	/emailmessages/{EmailMessageNum}	deleteEmailMessage	save
 DELETE	/eobattaches/{EobAttachNum}	deleteEobAttach	save
 POST	/etranss/{EtransNum}/DeleteEra	deleteEra	save
 DELETE	/familyhealths/{FamilyHealthNum}	deleteFamilyHealth	save
@@ -199,6 +201,8 @@ GET	/documents/{DocNum}/File	getDocumentFile	read
 GET	/documents/{DocNum}/Signature	getDocumentSignature	read
 GET	/documents/{DocNum}/Thumbnail	getDocumentThumbnail	read
 GET	/documents/{DocNum}/View	getDocumentView	read
+GET	/emailattaches/{EmailAttachNum}/File	getEmailAttachFile	read
+GET	/emailmessages/{EmailMessageNum}	getEmailMessage	read
 GET	/eobattaches/{EobAttachNum}	getEobAttach	read
 GET	/eobattaches/{EobAttachNum}/File	getEobFile	read
 GET	/etrans835s/AutoProcessed	getEraAutoProcessedReport	read
@@ -215,6 +219,7 @@ GET	/fees/ToolRuns/{RunNum}	getFeeToolRun	read
 GET	/imageadjustpresets/{ImageAdjustPresetNum}	getImageAdjustPreset	read
 GET	/imagedraws/{ImageDrawNum}	getImageDraw	read
 GET	/imagesmodules/{PatNum}	getImagesModule	read
+GET	/patients/{PatNum}/ImagesToChoose	getImagesToChoose	read
 GET	/patients/{PatNum}/InsPlansToChoose	getInsPlansToChoose	read
 GET	/labcases/{LabCaseNum}/Edit	getLabCaseEdit	read
 GET	/labturnarounds/{LabTurnaroundNum}/DueDate	getLabTurnaroundDueDate	read
@@ -232,8 +237,10 @@ GET	/patrestrictions/{PatRestrictionNum}	getPatRestriction	read
 GET	/patients/{PatNum}	getPatient	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
 GET	/patients/{PatNum}/Edit	getPatientEdit	read
+GET	/patients/{PatNum}/Family	getPatientFamily	read
 GET	/patients/{PatNum}/Forms	getPatientForms	read
 GET	/patplans/Summary	getPatientInsuranceSummary	read
+GET	/patients/{PatNum}/Referrals	getPatientReferrals	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/practicefiles/File	getPracticeFile	read
@@ -312,6 +319,8 @@ GET	/commlogs	listCommlogs	read
 GET	/deflinks	listDefLinks	read
 GET	/workflow/billingcharges/DueRecurringCharges	listDueRecurringCharges	read
 GET	/dunnings	listDunnings	read
+GET	/emailattaches	listEmailAttaches	read
+POST	/emailmessages/Contacts	listEmailContacts	read
 GET	/emailmessages	listEmailMessages	read
 GET	/employers	listEmployers	read
 GET	/eobattaches	listEobAttaches	read
@@ -460,6 +469,7 @@ POST	/tasks/Search	searchTasks	read
 POST	/claims/Send	sendClaims	save
 POST	/clearinghouse/deliveries/{DeliveryNum}/Send	sendClearinghouseDelivery	save
 POST	/comm/texts	sendCommText	file
+POST	/emailmessages/Send	sendEmailMessage	save
 POST	/workflow/statements/Send	sendStatements	save
 POST	/transworld/placements	sendTransworldPlacements	save
 POST	/insplans/SetAll	setAllInsPlans	save
@@ -471,6 +481,7 @@ POST	/clinicprefs/Set	setClinicPrefs	save
 POST	/deflinks/Set	setDefLinks	save
 POST	/definitions/SetOrder	setDefinitionOrder	save
 POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save
+POST	/emailmessages/{EmailMessageNum}/Attachments	setEmailMessageAttachments	save
 POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
 POST	/grouppermissions/SetItems	setItemPermissions	save
 POST	/languagepats/Set	setLanguagePat	save
@@ -520,6 +531,7 @@ PUT	/definitions/{DefNum}	updateDefinition	save
 PUT	/diseases/{DiseaseNum}	updateDisease	save
 PUT	/documents/{DocNum}	updateDocument	save
 PUT	/ehrmeasureevents/{EhrMeasureEventNum}	updateEhrMeasureEvent	save
+PUT	/emailmessages/{EmailMessageNum}	updateEmailMessage	save
 POST	/etranss/{EtransNum}/Note	updateEtransNote	save
 POST	/accountmodules/Aging	updateFamiliesAging	save
 PUT	/familyhealths/{FamilyHealthNum}	updateFamilyHealth	save
@@ -558,6 +570,7 @@ PUT	/treatplans/{TreatPlanNum}	updateTreatPlan	save
 POST	/procedurelogs/UpdateFees	updateTreatPlanFees	save
 PUT	/usergroups/{UserGroupNum}	updateUserGroup	save
 POST	/documents/Files	uploadDocumentFile	file
+POST	/emailattaches/Files	uploadEmailAttach	file
 POST	/claims/Validate	validateClaims	save
 POST	/claims/{ClaimNum}/WaitForSeat	waitClaimSeatHold	save
 POST	/claims/ZeroOut	zeroOutClaims	save

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Communication and the commlog panel for the made-up web server (dev/world.mjs).
+// Communication, the commlog panel and e-mails for the made-up web server (dev/world.mjs).
 import { File, patterns, refuse } from "../../../../dev/world.mjs";
 import { communicationAnswers, lists } from "./communication.mjs";
 
@@ -9,6 +9,7 @@ export const rights = [
   "CommContacts",
   "CommlogCreate",
   "CommlogEdit",
+  "EmailMessageDelete",
   "EmailSend",
   "TextMessageSend",
   "TextMessageView",

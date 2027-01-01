@@ -4,6 +4,7 @@
 
 import { people } from "../../../../dev/people.mjs";
 import { drExample, frontDesk, moment, muster } from "../../overview/made-up/overview.mjs";
+import { emailAnswers, lists as emailLists, factsOf } from "./email.mjs";
 
 /** What this part adds to the lists of the others. */
 const types = [
@@ -22,7 +23,8 @@ export const lists = {
     ItemColor: -1,
     IsHidden: false,
   })),
-  Prefs: [{ PrefName: "CommLogAutoSave", ValueString: "1" }],
+  ...emailLists,
+  Prefs: [{ PrefName: "CommLogAutoSave", ValueString: "1" }, ...emailLists.Prefs],
 };
 
 const commlog = (CommlogNum, PatNum, when, Mode_, SentOrReceived, Note, CommType = null, UserNum = frontDesk) => ({
@@ -118,21 +120,6 @@ const crmNotes = [
     AuthorUserNum: muster,
     Body: "Mornings are best.",
     DateTimeCreated: moment("2026-12-31T09:08"),
-  },
-];
-const emails = [
-  {
-    EmailMessageNum: 801,
-    PatNum: 912,
-    SentOrReceived: "Sent",
-    Subject: "Statement",
-    BodyText: "Your statement is attached.",
-    HtmlType: "Regular",
-    ToAddress: "ines@example.com",
-    FromAddress: "office@example.com",
-    UserNum: drExample,
-    MsgType: "Statement",
-    MsgDateTime: moment("2026-12-22T11:15"),
   },
 ];
 const letters = [
@@ -287,7 +274,7 @@ export function communicationAnswers(patients, refuse, tell, file) {
     ],
     [
       /^GET \/api\/v1\/patients\/(\d+)$/,
-      (session, _, number) => {
+      (session, query, number) => {
         may(session, ...readers);
         const row = patients.find(({ PatNum }) => PatNum === Number(number));
         if (!row) throw refuse(404, "not_found", "There is no such patient.");
@@ -300,6 +287,12 @@ export function communicationAnswers(patients, refuse, tell, file) {
           PreferContactMethod: "WirelessPh",
           Language: "eng",
           AddrNote: row.PatNum === 912 ? "Call after 3 PM" : "",
+          ...(query.get("Parts") && {
+            MessageFacts: factsOf(
+              row,
+              people.filter((one) => one.Guarantor === known?.Guarantor),
+            ),
+          }),
         };
       },
     ],
@@ -352,13 +345,16 @@ export function communicationAnswers(patients, refuse, tell, file) {
         return file("audio/wav", tone());
       },
     ],
-    [
-      /^GET \/api\/v1\/emailmessages$/,
-      (session, query) => {
-        may(session, "EmailSend", "ChartModule");
-        return list(emails.filter(({ PatNum }) => PatNum === Number(query.get("PatNum"))));
+    ...emailAnswers({
+      may,
+      refuse,
+      tell,
+      file,
+      family: (number) => {
+        const head = people.find(({ PatNum }) => PatNum === number)?.Guarantor;
+        return people.filter(({ Guarantor }) => Guarantor === head);
       },
-    ],
+    }),
     [
       /^GET \/api\/v1\/documents\/ChartLetters$/,
       (session, query) => {

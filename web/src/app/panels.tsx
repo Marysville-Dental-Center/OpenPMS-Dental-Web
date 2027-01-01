@@ -2,6 +2,7 @@
 // A panel of one module, opened from another. Modules don't import each other, so they name the place and say which record.
 import { CatchBoundary } from "@tanstack/react-router";
 import { type ComponentType, Suspense, useCallback } from "react";
+import type { Schemas } from "../api/types";
 import { Panel } from "../ui/Panel";
 import { Loading } from "../ui/States";
 import { panelParts } from "./built";
@@ -9,6 +10,17 @@ import { Where } from "./NotBuilt";
 import { type Opening, useSidePanel } from "./panel";
 import { placeOf } from "./places";
 import { Wrong } from "./Wrong";
+
+/**
+ * Something that goes along with an e-mail, and the name that its reader sees: an image of the patient, or a paper that the web server makes.
+ * Papers aren't built yet: the panel says so and sends without (docs/pages/email-compose.md).
+ */
+export type EmailAttach =
+  | { name: string; DocNum: number }
+  | {
+      name: string;
+      paper: { kind: "TreatmentPlan"; TreatPlanNum: number } | { kind: "Statement"; StatementNum: number };
+    };
 
 /**
  * What each panel needs to know: the number of a record, or for whom a new one is. A module adds its own beside its panel:
@@ -35,7 +47,15 @@ export interface PanelInputs {
     | { PatNum: number; AdjType?: number | undefined; ProvNum?: number | undefined; ClinicNum?: number | undefined };
   commlog: { CommlogNum: number } | { PatNum: number };
   "text-message": { PatNum: number };
-  "email-compose": { EmailMessageNum: number } | { PatNum: number };
+  /** With what shall be attached to a new one. `Subject` and `MsgType` are what the Windows app gives it there: "Treatment Plan". */
+  "email-compose":
+    | { EmailMessageNum: number }
+    | {
+        PatNum: number;
+        Attach?: readonly EmailAttach[];
+        Subject?: string;
+        MsgType?: Schemas["EmailMessageSource"];
+      };
   letters: { PatNum: number };
   popups: { PatNum: number };
   statement: { StatementNum: number } | { PatNum: number };
