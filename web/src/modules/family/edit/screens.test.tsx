@@ -125,6 +125,8 @@ const field = (label: RegExp | string, at = 0) => screen.getAllByLabelText(label
 const type = (label: RegExp | string, value: string, at = 0) =>
   fireEvent.change(field(label, at), { target: { value } });
 const press = (name: RegExp | string) => fireEvent.click(screen.getByRole("button", { name }));
+/** Right after a dialog has closed: the page behind it is hidden for assistive tools a moment longer. */
+const pressBehind = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
 const pressIn = (dialog: HTMLElement, name: string) => fireEvent.click(within(dialog).getByRole("button", { name }));
 const formIsThere = () => screen.findByRole("navigation", { name: "Sections" });
 /** From the button on the page of the family. */
@@ -163,7 +165,7 @@ test("what is required and missing is asked about; who goes back sees which fiel
   expect(await screen.findByText("Text box cannot be blank.")).toBeTruthy();
   await waitFor(() => expect(document.activeElement).toBe(field(/^Wireless Phone/)));
   expect(sent("POST /patients/912/Save")).toEqual([]);
-  press("Save");
+  await pressBehind("Save");
   pressIn(await screen.findByRole("dialog"), "OK");
   await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(1));
   expect(sent("POST /patients/912/Save")[0]?.body).toMatchObject({ SavedWithRequiredFieldsMissing: true });
@@ -179,7 +181,7 @@ test("a fault is said at the top and at its field, and nobody leaves what isn't 
   pressIn(await screen.findByRole("dialog"), "Stay");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(field(/^Last Name/).value).toBe("");
-  press("Cancel");
+  await pressBehind("Cancel");
   pressIn(await screen.findByRole("dialog"), "Leave without saving");
   await waitFor(() => expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull());
 });
@@ -462,7 +464,7 @@ test("somebody of this name may be there already: nothing is made until one says
   expect(saved).not.toHaveBeenCalled();
   // What was typed is still there, and the second time one is sure.
   expect(field(/^First Name/).value).toBe("Kim");
-  press("Save");
+  await pressBehind("Save");
   const question = await asks();
   isTwin = false;
   pressIn(question, "OK");
