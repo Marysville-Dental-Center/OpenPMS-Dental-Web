@@ -134,6 +134,10 @@ test("money of the payer's message that isn't on the claim is told, also of a cl
 
 test("a button that is off says why", () => {
   expect(one.finalizeOff(era())).toBeNull();
+  const status = (Status: string) => one.finalizeOff(era({ Summary: { Status } as never }));
+  expect(status("NotFinalized")).toBeNull();
+  expect(status("Finalized")).toMatch(/its insurance payment is made/);
+  expect(status("FinalizedSomeDetached")).toMatch(/its insurance payment is made/);
   const claims = message({ Claims: [entered, open, unmatched] });
   expect(one.finalizeOff(era({ BatchRefusal: "ClaimsNotReceived", Message: claims }))).toBe(
     "Enter or detach each claim first: 1 to enter, 1 without a match.",

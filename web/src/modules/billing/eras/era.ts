@@ -270,8 +270,10 @@ export function autoProcessOff({ AutoProcessRefusal }: Era): string | null {
   return AutoProcessRefusal ? "Something of this ERA can't be read, so its claims have to be entered by hand." : null;
 }
 
-/** Each claim is entered or detached first. */
-export function finalizeOff({ BatchRefusal, Message }: Era): string | null {
+/** Each claim is entered or detached first. And it is done once: the server would make a second insurance payment, of 0.00. */
+export function finalizeOff({ BatchRefusal, Message, Summary }: Era): string | null {
+  if (Summary?.Status === "Finalized" || Summary?.Status === "FinalizedSomeDetached")
+    return "This ERA is finalized: its insurance payment is made. Delete that payment first to make it anew.";
   if (BatchRefusal === "NoPayment") return "Every claim is detached or a preauthorization, so there is no payment.";
   if (BatchRefusal === "ClaimsNotReceived") {
     const { toEnter, unmatched } = stepsOf(Message?.Claims ?? []);
