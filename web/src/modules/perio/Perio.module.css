@@ -189,35 +189,47 @@
   background: none;
 }
 
-/* ---- The marks: above the number, each at its own place ---- */
+/* ---- The marks: above the number, in their order, and one alone in the middle ---- */
 
-.dot {
+.marks {
   position: absolute;
-  top: 0;
-  width: 22%;
-  max-width: 4px;
-  aspect-ratio: 1;
-  border-radius: 50%;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  gap: 4%;
+  height: max(5px, 30%);
+  /* A light color, such as yellow, stays apart from the white */
+  filter: drop-shadow(0 0 0.5px var(--text)) drop-shadow(0 0 0.5px var(--text));
 }
 
+.dot {
+  flex: 0 1 5px;
+  min-width: 0;
+  height: 100%;
+}
+
+/* Known by its shape as well: to who can't tell the colors apart, and on a gray print */
 .plaque {
-  left: 2%;
   background: var(--accent);
 }
 
+/* Two blocks, one above the other */
 .calculus {
-  left: 26%;
   background: var(--success);
+  clip-path: polygon(0 0, 100% 0, 100% 38%, 0 38%, 0 62%, 100% 62%, 100% 100%, 0 100%, 0 38%, 0 0);
 }
 
+/* A drop */
 .bleeding {
-  left: 51%;
   background: var(--danger);
+  clip-path: polygon(50% 0, 78% 38%, 96% 58%, 98% 74%, 88% 90%, 68% 99%, 32% 99%, 12% 90%, 2% 74%, 4% 58%, 22% 38%);
 }
 
+/* A ring */
 .suppuration {
-  left: 76%;
+  border-radius: 50%;
   background: var(--dot-attention);
+  mask: radial-gradient(closest-side, transparent 32%, black 38%);
 }
 
 /* ---- Tooth numbers ---- */

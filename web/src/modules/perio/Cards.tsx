@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What stands beside the perio chart: the exams and their notes at the left, the order of entering, the sums and the red numbers at the right.
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
 import { Bar } from "../../ui/Bar";
@@ -102,23 +103,45 @@ export function ExamNotes({ exam, canEdit, describe }: { exam: Exam; canEdit: bo
   useUnsaved(trouble !== "");
   const now = useRef({ draft, describe, exam });
   now.current = { draft, describe, exam };
+  const tell = useTell();
+  const isGone = useRef(false);
+  /** What is on its way: it isn't sent a second time when the page closes meanwhile. */
+  const going = useRef<typeof draft>(null);
+  /** Nobody sees the card any more, so the note is said with its words: it would be lost without one. */
+  const tellLost = (typed: NonNullable<typeof draft>, done: DescribeDone) =>
+    !done.ok &&
+    tell({
+      kind: "danger",
+      text: `The note of the exam of ${shortDate(typed.before.ExamDate)} was not saved. ${describeTrouble(done)} You typed: ${typed.text}`,
+    });
   const leave = async () => {
     const { draft: typed } = now.current;
     if (!typed) return;
+    going.current = typed;
     // The number may be another one by now: an exam that somebody else changed became a new one.
     const done = await describe(numberOf(now.current.exam), typed.before, { ...typed.before, Note: typed.text });
+    going.current = null;
+    if (isGone.current) {
+      tellLost(typed, done);
+      return;
+    }
     setTrouble(describeTrouble(done));
     if (done.ok) setDraft((later) => (later === typed ? null : later));
   };
   // The page closes, or another exam comes, while the cursor is still in the note.
-  useEffect(
-    () => () => {
+  const last = useRef(tellLost);
+  last.current = tellLost;
+  useEffect(() => {
+    isGone.current = false;
+    return () => {
+      isGone.current = true;
       const { draft: typed, describe: save, exam: own } = now.current;
-      if (typed && typed.text !== (typed.before.Note ?? ""))
-        void save(numberOf(own), typed.before, { ...typed.before, Note: typed.text });
-    },
-    [],
-  );
+      if (typed && typed !== going.current && typed.text !== (typed.before.Note ?? ""))
+        void save(numberOf(own), typed.before, { ...typed.before, Note: typed.text }).then((done) =>
+          last.current(typed, done),
+        );
+    };
+  }, []);
   return (
     <Card title="Exam Notes">
       {trouble && (
@@ -237,10 +260,12 @@ export function Index({ entering, colors, act }: { entering: Entering; colors: C
             title="Marks the number typed last. With teeth selected, all sites of those teeth"
             onClick={() => act({ do: "flag", flag })}
           >
-            <i
-              className={`${styles.dot} ${styles[flag]}`}
-              style={colors[flag] ? { backgroundColor: colors[flag] } : undefined}
-            />
+            <span className={styles.edge}>
+              <i
+                className={`${styles.dot} ${styles[flag]}`}
+                style={colors[flag] ? { backgroundColor: colors[flag] } : undefined}
+              />
+            </span>
             {markNames[flag].name}
             <kbd>{markNames[flag].keys}</kbd>
             <strong>{share(flag)}</strong>

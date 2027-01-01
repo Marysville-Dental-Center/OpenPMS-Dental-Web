@@ -10,14 +10,17 @@ import { cellWords, colsOf, marksOf, type ShownRow, type ShownTooth, termOf } fr
 
 export type Colors = Readonly<Record<Flag, string | undefined>>;
 
-const Dots = ({ marks, colors }: { marks: number; colors: Colors }) =>
-  marksOf(marks).map((flag) => (
-    <i
-      key={flag}
-      className={`${styles.dot} ${styles[flag]}`}
-      style={colors[flag] ? { backgroundColor: colors[flag] } : undefined}
-    />
-  ));
+const Dots = ({ marks, colors }: { marks: number; colors: Colors }) => (
+  <span className={styles.marks}>
+    {marksOf(marks).map((flag) => (
+      <i
+        key={flag}
+        className={`${styles.dot} ${styles[flag]}`}
+        style={colors[flag] ? { backgroundColor: colors[flag] } : undefined}
+      />
+    ))}
+  </span>
+);
 
 interface RowProps {
   row: ShownRow;

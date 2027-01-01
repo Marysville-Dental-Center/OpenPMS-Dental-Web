@@ -42,7 +42,7 @@ outside in.
 - **auto CAL** is probing and margin together, **auto Att Ging** is MGJ less probing. Each only where both are there. Shown only, never saved.
 - **A margin above the enamel** is saved as 100 and the millimeters and shown as `+2`. It counts as -2.
 - **Recession** in place of Ging Marg: when the practice chose the word (`PerioRecessionInsteadOfGM`) and no margin of this exam is above the enamel.
-- **Marks** at a site of probing: bleeding, suppuration, plaque, calculus, in the practice's colors (Definitions, *Misc Colors*).
+- **Marks** at a site of probing: bleeding, suppuration, plaque, calculus, in the practice's colors (Definitions, *Misc Colors*), each with its own shape (`PerioMarks`): a block, two blocks, a drop and a ring for plaque, calculus, bleeding and suppuration.
 - **An implant** has an `i` behind the tooth's number (`ImplantTeeth`). Teeth are written as the practice writes them.
 - **Skipped teeth** are gray.
 - **Earlier exams:** up to five rows of probing. In the other rows, where this exam has nothing yet, the last exam with such a reading of the tooth shows in gray; an empty site of that

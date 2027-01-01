@@ -99,6 +99,23 @@ test("the keys belong to the note while one types there, and it is saved when on
   expect(saves()[0]).toMatchObject({ method: "PUT", address: "/api/v1/perioexams/2", body: { Note: "Made-up note" } });
 });
 
+test("a note whose save is refused is said with its words when its exam is no longer shown", async () => {
+  await open();
+  const note = screen.getByRole("textbox", { name: "Exam Notes" });
+  await act(async () => note.focus());
+  fireEvent.change(note, { target: { value: "Made-up note" } });
+  known.instead = [["PUT", "/perioexams/2", () => problem(422, "validation_failed")]];
+  await press("06/15/2026 MUST");
+  await screen.findByText(/The note of the exam of .* was not saved\..*You typed: Made-up note/);
+  expect(saves().filter(({ body }) => (body as { Note?: string })?.Note === "Made-up note")).toHaveLength(1);
+});
+
+test("the marks are known by their shapes", async () => {
+  await open();
+  const marks = [...document.querySelectorAll("main button i")].map((one) => one.className);
+  expect(new Set(marks).size).toBe(4);
+});
+
 test("another exam from the list, and its date by a double click", async () => {
   await open();
   await press("06/15/2026 MUST");

@@ -93,27 +93,41 @@
   margin-left: auto;
 }
 
-.dot {
+/* A light color stays apart from the white */
+.edge {
+  display: flex;
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  filter: drop-shadow(0 0 0.5px var(--text)) drop-shadow(0 0 0.5px var(--text));
 }
 
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+
+/* Known by its shape as well: to who can't tell the colors apart, and on a gray print */
 .plaque {
   background: var(--accent);
 }
 
+/* Two blocks, one above the other */
 .calculus {
   background: var(--success);
+  clip-path: polygon(0 0, 100% 0, 100% 38%, 0 38%, 0 62%, 100% 62%, 100% 100%, 0 100%, 0 38%, 0 0);
 }
 
+/* A drop */
 .bleeding {
   background: var(--danger);
+  clip-path: polygon(50% 0, 78% 38%, 96% 58%, 98% 74%, 88% 90%, 68% 99%, 32% 99%, 12% 90%, 2% 74%, 4% 58%, 22% 38%);
 }
 
+/* A ring */
 .suppuration {
+  border-radius: 50%;
   background: var(--dot-attention);
+  mask: radial-gradient(closest-side, transparent 32%, black 38%);
 }
 
 .mark kbd {
