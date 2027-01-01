@@ -22,7 +22,7 @@ import { PageHead } from "../../../ui/Card";
 import { Dialog, useAsk } from "../../../ui/Dialog";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { askNoteHelp, type NoteAct } from "../../../ui/noteHelp";
-import { notYet, whyNotHanded } from "../later";
+import { notYet } from "../later";
 import { listOf } from "../reading";
 import { momentText } from "../records";
 import { copiesOf } from "./copies";
@@ -624,7 +624,6 @@ export function SheetFill({
   const isForPatient = head.PatNum !== null && !isExam && !screening && (isGivenIn(sheet) || fields.some(isOfPatient));
   const reads = useMemo(() => readsOf(opened, opened.fields), [opened]);
   const whyNoHand =
-    whyNotHanded ??
     whySave ??
     (opened.head.IsDeleted
       ? "This sheet is deleted."

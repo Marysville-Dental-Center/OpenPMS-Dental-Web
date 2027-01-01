@@ -7,15 +7,6 @@ import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { wentWrong } from "./saves";
 
-/** Hand to patient isn't offered yet. What is built for it is tried here all the same. */
-const handing = vi.hoisted(() => ({ why: undefined as string | undefined }));
-vi.mock("../later", async (original) => ({
-  ...(await original<typeof import("../later")>()),
-  get whyNotHanded() {
-    return handing.why;
-  },
-}));
-
 /** The list of exams is a page of its own. Whether it is there already or not, this is tried as if it were. */
 vi.mock("../../../app/places", async (original) => {
   const places = await original<typeof import("../../../app/places")>();
@@ -448,25 +439,15 @@ test("when the server can't say it any more, a person looks before a new sheet i
   expect(saves()).toHaveLength(2);
 });
 
-test("Hand to patient stands there, and isn't offered yet", async () => {
-  const { whyNotHanded } = await vi.importActual<typeof import("../later")>("../later");
-  expect(whyNotHanded).toBe("Not here yet: use the Windows app.");
-  handing.why = whyNotHanded;
-  try {
-    await open();
-    const button = screen.getByRole("button", { name: "Hand to patient" });
-    expect(button.getAttribute("aria-disabled")).toBe("true");
-    fireEvent.click(button);
-    expect(wasAsked("/app/hand")).toBe(0);
-    expect(saves()).toEqual([]);
-  } finally {
-    handing.why = undefined;
-  }
-});
-
 const handOver = async () => {
   await press("Hand to patient");
   await screen.findByRole("button", { name: "Give back" });
+};
+/** Somebody of the staff has signed in after a patient had it. */
+const staffIsBack = async () => {
+  await act(async () => setSession({ ...session, SessionId: "s2" }));
+  localStorage.clear();
+  await act(async () => void window.dispatchEvent(new StorageEvent("storage", { key: null })));
 };
 const handed = () => within(screen.getByRole("dialog", { name: "Registration" }));
 
@@ -515,9 +496,7 @@ test("a new sheet is stored before the patient gets it, and given back without D
   // The patient is asked first, as the answer isn't saved.
   await press("Give back anyway");
   await screen.findByText("Thank you. Please give this back to our staff.");
-  await act(async () => setSession({ ...session, SessionId: "s2" }));
-  localStorage.clear();
-  await act(async () => void window.dispatchEvent(new StorageEvent("storage", { key: null })));
+  await staffIsBack();
   await screen.findByText(/gave this back without Done/);
   expect(text("City").value).toBe("Bend");
   expect(saves()).toHaveLength(1);
@@ -539,6 +518,31 @@ test("a sheet with the number of an auto note is saved with its text before the 
 });
 
 const picture = (FieldName: string) => field("Image", 400, { FieldName, XPos: 50, Height: 60 });
+
+test("with the sheet the patient gets its pictures to read, and no other address", async () => {
+  stored.more = [picture("rules.png")];
+  await open();
+  await handOver();
+  expect(asked.find(({ path }) => path === "/app/hand")?.body).toEqual({
+    Saves: [{ Method: "POST", Address: "/sheets/Save", Body: { SheetNum: 7 } }],
+    Reads: ["/practicefiles/File?Folder=SheetImages&Name=rules.png"],
+  });
+});
+
+test("when the time is over it goes back to the staff unsaved, and what was typed is there for them", async () => {
+  await open();
+  await handOver();
+  const city = handed().getByRole("textbox", { name: "City" });
+  await act(async () => void fireEvent.change(city, { target: { value: "Bend" } }));
+  vi.setSystemTime(Date.now() + 31 * 60_000);
+  await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+  await screen.findByText("Thank you. Please give this back to our staff.");
+  expect(screen.queryByRole("dialog", { name: "Registration" })).toBeNull();
+  expect([wasAsked("/app/signout"), saves().length]).toEqual([1, 0]);
+  await staffIsBack();
+  await screen.findByText(/gave this back without Done/);
+  expect(text("City").value).toBe("Bend");
+});
 
 test("a picture that can't be read is said at the signature, and no patient gets the form", async () => {
   stored.more = [picture("rules.png")];
@@ -949,9 +953,7 @@ test("what a patient has given in is filed when somebody of the staff is back", 
   await act(async () => void fireEvent.click(handed().getByRole("button", { name: "Done" })));
   await waitFor(() => expect(wasAsked("/app/signout")).toBe(1));
   expect(filed()).toEqual([]);
-  await act(async () => setSession({ ...session, SessionId: "s2" }));
-  localStorage.clear();
-  await act(async () => void window.dispatchEvent(new StorageEvent("storage", { key: null })));
+  await staffIsBack();
   await waitFor(() => expect(filed()).toHaveLength(1));
 });
 

@@ -55,7 +55,7 @@ The sheet stands on its paper as the layout has it: every field at its place, as
 |---|---|
 | OK | **Save**: saves and goes back to Forms. An examination stays open; **Save & Close** leaves it |
 | To Kiosk | The same |
-| Fill it in the kiosk | **To Kiosk**. **Hand to patient**, on this tablet, isn't here yet, see [below](#in-a-patients-hands) |
+| Fill it in the kiosk | **To Kiosk**, or **Hand to patient** on this tablet, see [below](#in-a-patients-hands) |
 | Print, Create PDF, Email | **Print** at the top; **Create PDF** and **Email** behind "…". See [On paper](#on-paper) |
 | Print/Email, which asks for the number of copies and to whom | No button of its own: **Print** and **Email**, one after the other. The browser asks for the copies |
 | Unlock | At the top of a signed sheet |
@@ -129,18 +129,18 @@ patient's address never takes its place. A sheet that belongs to no patient can'
 
 ## In a patient's hands
 
-**Not here yet:** the button says so. The page's part is built and tested, and opens with the web server's part, which ties what is handed over to this one sheet, saved as the
-patient's (`whyNotHanded` in `web/src/modules/forms/later.ts`). Then it is so:
-
 **Hand to patient** is there for what a patient gives in and for whatever has a box that they may sign. What the staff has done so far is saved first. A field that still
 holds the number of an auto note is saved with its text then, also when nothing else was changed, so that the patient reads and signs what is stored. Then the browser shows
 the paper and nothing else of Open PMS ([design.md](../design.md#3-sign-in-and-sessions)).
 
+- **The web server holds the browser to this one sheet** ([web-server.md](../web-server.md#in-a-patients-hands)): one save of its number, and the files of its pictures to read. Another sheet, another
+  patient, any other address and a second save are refused, in every tab. Of the sheet itself it takes the answers of the patient's own fields and what they draw in their own box, and nothing else. A new sheet is saved first, as only its number says which one it is.
 - The patient fills the fields and signs by hand, with **Done** at the end. It saves with `InKiosk`, so the API takes no signature by a button and clears none. The session ends
   with it, and somebody of the staff signs in.
 - What is signed already can't be changed there; an empty box can still be signed. Boxes for the practice and for providers say "Our staff signs here", and nobody asks the
   patient for them.
 - **Given back without Done:** what the patient typed is still on the page when the same person signs in again, and the page says that it isn't saved.
+- **After 30 minutes**, or later when the patient asked for more time, it goes back in the same way. The patient reads "Thank you. Please give this back to our staff.", and only a sign-in leads on.
 - **When it can't be saved**, the patient reads only to give it back; the staff reads why.
 - A form with more than 20 pictures can't be handed over. The button says so.
 - **Nobody signs what they can't see.** When a picture of the form can't be read, "A picture of this form is not shown." stands at each signature, and above the paper it is said once, and the form can't be handed over. If it happens only in the
@@ -172,7 +172,6 @@ Without `SheetEdit` a sheet can be read, and the page names what is missing.
 
 | | Why |
 |---|---|
-| Hand to patient | [In a patient's hands](#in-a-patients-hands) |
 | A new referral letter with a tooth chart or a table of procedures | The Windows app keeps it as a PDF. Its Save, Print, Create PDF and Email say so |
 | The drawn tooth chart, mounts (they can be chosen), and tables other than those of procedures | Their place on the paper says so. They stay as they are when the sheet is saved |
 | Choosing another layout at Pre-Fill | On purpose for now: it fills the same layout |
