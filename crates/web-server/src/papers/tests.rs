@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Papers through the whole web server, of made-up answers of the API. Where each text stands is tested in `crates/paper`.
 
-use crate::tests::{Trial, code, content, is, signed_in};
+use crate::tests::{Trial, code, colored, content, is, signed_in};
 use axum::{
     body::to_bytes,
     http::{Method, StatusCode, header},
     response::Response,
 };
+use base64::{Engine, prelude::BASE64_STANDARD};
 use lopdf::{Document, Object};
 use serde_json::{Value, json};
 
@@ -75,6 +76,8 @@ async fn a_claim_that_would_lack_something_is_no_paper() {
     assert_eq!(code(trial.paper("/app/papers/Claims?ClaimNum=71", None).await).await, is(422, "paper_picture"));
     trial.says("/claims/FillForms", claim(1, "ours.gif", false));
     assert_eq!(read(trial.paper("/app/papers/Claims?ClaimNum=71", None).await).await.0.len(), 1, "the form is printed without its pictures");
+    trial.says("/claims/FillForms", claim(1, "ours.gif", true));
+    assert_eq!(read(trial.paper("/app/papers/Claims?ClaimNum=71&Pictures=false", None).await).await.0.len(), 1, "a person has chosen so");
     trial.says("/claims/FillForms", json!({ "Forms": [], "Claims": [], "Refused": [{ "ClaimNum": 71, "Reason": "no_claim_form" }] }));
     let refused = content(trial.paper("/app/papers/Claims?ClaimNum=71", None).await).await;
     assert_eq!((&refused["code"], &refused["ClaimNum"], &refused["Reason"]), (&json!("claim_not_filled"), &json!(71), &json!("no_claim_form")));
@@ -101,10 +104,14 @@ fn sheet(kind: &str, [width, height]: [i32; 2], is_landscape: bool, fields: &[Va
 
 impl Trial {
     async fn sheet(&self, wanted: &Value) -> Response {
+        self.sheet_at("/app/papers/Sheets", wanted).await
+    }
+
+    async fn sheet_at(&self, address: &str, wanted: &Value) -> Response {
         let change = |headers: &mut axum::http::HeaderMap| {
             headers.insert(header::CONTENT_TYPE, "application/json".parse().expect("a value"));
         };
-        self.ask_with(Method::POST, "/app/papers/Sheets", wanted, change).await
+        self.ask_with(Method::POST, address, wanted, change).await
     }
 }
 
@@ -123,13 +130,18 @@ async fn a_label_lies_as_one_reads_it() {
 #[tokio::test]
 async fn what_is_not_drawn_yet_is_refused_and_what_is_empty_is_not() {
     let trial = signed_in().await;
+    // Document 1 is shown inverted.
+    trial.asked().is_inverted = true;
     let place = [25, 10, 300, 19];
     for (one, refused) in [
-        (field("PatImage", "", "4021", place), "paper_picture"),
-        (field("Image", "logo.png", "", place), "paper_picture"),
+        (field("PatImage", "", "1", place), "paper_picture"),
+        (field("PatImage", "", "MountNum:5", place), "paper_picture"),
+        (field("Image", "broken.png", "", place), "paper_picture"),
+        (field("Image", "logo.gif", "", place), "paper_picture"),
+        (field("Image", "Patient Info.gif", "", place), "paper_picture"),
         (field("Special", "toothChart", "", place), "paper_picture"),
         (field("SigBox", "", "0abc", place), "paper_picture"),
-        (field("Grid", "ProcsWithFee", "", place), "paper_picture"),
+        (field("Grid", "SomethingNew", "", place), "paper_picture"),
         (field("SomethingNew", "", "", place), "paper_picture"),
         (field("Drawing", "", "1,2;nonsense", place), "paper_layout"),
         (field("StaticText", "", "\u{5e9}\u{5dc}\u{5d5}\u{5dd}", place), "paper_font"),
@@ -234,6 +246,79 @@ async fn a_perio_exam_is_one_page() {
     assert_eq!(code(trial.paper("/app/papers/PerioExams/5?Previous=1", None).await).await, is(400, "bad_request"));
     trial.says("/perioexams/6", json!({ "PerioExamNum": 6, "PatNum": 912 }));
     assert_eq!(code(trial.paper("/app/papers/PerioExams/6", None).await).await, is(404, "not_found"));
+}
+
+/// How many pictures each page has, and the title.
+async fn pictures(answer: Response) -> (Vec<usize>, String) {
+    assert_eq!(answer.status(), StatusCode::OK);
+    let pdf = Document::load_mem(&to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file")).expect("a PDF");
+    let count = |page| pdf.get_page_images(page).map_or(0, |images| images.len());
+    let about = pdf.trailer.get(b"Info").and_then(Object::as_reference).and_then(|info| pdf.get_dictionary(info)).expect("what it is");
+    let title = about.get(b"Title").and_then(Object::as_str).map(|title| String::from_utf8_lossy(title).replace('\0', "")).expect("a title");
+    (pdf.get_pages().into_values().map(count).collect(), title)
+}
+
+#[tokio::test]
+async fn a_logo_is_on_the_paper_and_never_left_out_by_itself() {
+    let trial = signed_in().await;
+    let wanted = json!({ "SheetDefNum": 5, "PatNum": 912 });
+    let text = field("StaticText", "", "Invented text", [25, 200, 300, 19]);
+    let with = |fields: &[Value]| sheet("PatientLetter", [850, 1100], false, &[fields, std::slice::from_ref(&text)].concat());
+    trial.says("/sheets/Fill", with(&[field("Image", "logo 1.png", "", [25, 10, 300, 100]), field("PatImage", "", "4", [400, 10, 100, 100])]));
+    assert_eq!(pictures(trial.sheet(&wanted).await).await.0, [2], "the practice's and the patient's");
+    let with_it = trial.sheet(&wanted).await.headers()[header::ETAG].clone();
+    let without = trial.sheet_at("/app/papers/Sheets?Pictures=false", &wanted).await;
+    assert_ne!(without.headers()[header::ETAG], with_it);
+    assert_eq!(pictures(without).await.0, [0], "a person has chosen so");
+
+    trial.says("/sheets/Fill", with(&[field("Image", "gone.png", "", [25, 10, 300, 100])]));
+    assert_eq!(pictures(trial.sheet(&wanted).await).await.0, [0], "the practice has no such file, and the Windows app leaves the place empty too");
+
+    let mut of_clinic = with(&[field("Image", "logo 1.png", "", [25, 10, 300, 100])]);
+    of_clinic["Sheet"]["ClinicNum"] = json!(3);
+    trial.says("/sheets/Fill", of_clinic);
+    assert_eq!(pictures(trial.sheet(&wanted).await).await.0, [1]);
+    assert_eq!(code(trial.sheet_at("/app/papers/Sheets?Logo=false", &wanted).await).await, is(400, "bad_request"));
+}
+
+#[tokio::test]
+async fn the_page_sends_the_tooth_chart_that_it_has_drawn() {
+    let trial = signed_in().await;
+    let mut plan = plan(3, json!({ "Box": "Patient", "IsSigned": false, "Valid": null }));
+    let fields = plan["Fields"].as_array_mut().expect("fields");
+    fields.push(field("Special", "toothChart", "", [100, 400, 500, 370]));
+    fields.push(field("Special", "toothChartLegend", "", [100, 800, 640, 14]));
+    trial.says("/sheets/Fill", plan);
+    let colors: Vec<_> = (0..5).map(|at| json!({ "ItemOrder": at, "ItemColor": -65536 + at })).collect();
+    trial.says("/definitions", json!({ "Items": colors, "Next": null, "ServerDateTime": "2027-01-31T08:00:00-08:00" }));
+    let mut wanted = json!({ "PatNum": 912, "TreatPlanNum": 501 });
+    assert_eq!(code(trial.sheet(&wanted).await).await, is(422, "paper_picture"), "a paper without it must be asked for");
+    wanted["ToothChartPicture"] = BASE64_STANDARD.encode(colored()).into();
+    assert_eq!(pictures(trial.sheet(&wanted).await).await, (vec![1], "Sheet with a tooth chart drawn by the page".to_owned()));
+    assert_eq!(trial.asked().filled.last().expect("a request").1, json!({ "PatNum": 912, "TreatPlanNum": 501 }), "the API isn't told of it");
+    for wrong in ["nonsense!", &BASE64_STANDARD.encode(b"\xff\xd8\xff\xe0 no PNG"), &BASE64_STANDARD.encode(b"\x89PNG and nothing")] {
+        wanted["ToothChartPicture"] = wrong.into();
+        assert_eq!(code(trial.sheet(&wanted).await).await, is(422, "bad_tooth_chart"), "{wrong}");
+    }
+    wanted["ToothChartPicture"] = 5.into();
+    assert_eq!(code(trial.sheet(&wanted).await).await, is(400, "bad_request"));
+}
+
+#[tokio::test]
+async fn chosen_procedures_stand_in_their_tables() {
+    let trial = signed_in().await;
+    for name in ["ProcsWithFee", "ProcsNoFee", "ReferralLetterProceduresCompleted"] {
+        let mut letter = sheet("ReferralLetter", [850, 1100], false, &[field("Grid", name, "", [50, 50, 700, 30])]);
+        let one = json!({ "ProcNum": 1, "ProcDate": "2026-01-05", "ProvAbbr": "DR1", "ProcCode": "EX001", "Descript": "Invented service", "ToothNum": "3",
+            "Surf": "MO", "ProcFee": 1085.5, "Note": "Invented note" });
+        // A row is 13 high. So 70 fit on a page with a margin of 60 below, and 90 don't.
+        for (rows, pages) in [(70, 1), (90, 2)] {
+            letter["Grids"] = json!([{ "FieldName": name, "Rows": vec![one.clone(); rows] }]);
+            trial.says("/sheets/Fill", letter.clone());
+            let made = read(trial.sheet(&json!({ "SheetDefNum": 5, "PatNum": 912 })).await).await.0;
+            assert_eq!(made.len(), pages, "{name} with {rows} rows");
+        }
+    }
 }
 
 #[tokio::test]

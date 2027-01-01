@@ -22,6 +22,7 @@ workspace = true
 [dependencies]
 api-client = { path = "../api-client" }
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio", "ws"] }
+base64 = "0.22.1"
 # Held, as in crates/pixels.
 flate2 = "=1.1.9"
 futures-util = { version = "0.3.34", default-features = false }

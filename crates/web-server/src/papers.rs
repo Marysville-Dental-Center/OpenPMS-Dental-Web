@@ -5,6 +5,7 @@
 mod deposit;
 mod filled;
 mod perio;
+mod pictures;
 
 use crate::{
     App,
@@ -26,8 +27,9 @@ use deposit::{Around, DepositWhole, LayoutWhole, built_in, day, fill};
 use filled::{ClaimForms, FilledSheet};
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
-use paper::{Color, Drawer, Fonts, MICROSOFT_SANS_SERIF, Page, PaperError, StandIn, TypstDrawer, claim_pages, pages, perio_page};
+use paper::{Color, Drawer, Fonts, Layout, MICROSOFT_SANS_SERIF, Page, PaperError, StandIn, TypstDrawer, claim_pages, pages, perio_page};
 use perio::{Choices, Limits};
+use pictures::{Needed, Pictures};
 use ring::digest::{Context, SHA256};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -188,22 +190,24 @@ async fn statement(State(app): Shared, Path(statement): Path<i64>, RawQuery(quer
 /// Claims on their forms, one after the other.
 async fn claims(State(app): Shared, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = asks(&app, &headers)?;
-    let mut numbers = Vec::new();
+    let (mut numbers, mut are_left_out) = (Vec::new(), false);
     for (name, value) in given(query.as_deref()) {
-        if name != "ClaimNum" {
-            return Err(bad("The address of claims takes `ClaimNum`, once for each claim."));
+        match (name, value) {
+            ("ClaimNum", value) => numbers.push(number(value)?),
+            ("Pictures", "false") => are_left_out = true,
+            ("Pictures", "true") => {}
+            _ => return Err(bad("The address of claims takes `ClaimNum`, once for each claim, and `Pictures`.")),
         }
-        numbers.push(number(value)?);
     }
     if !(1..=CLAIMS).contains(&numbers.len()) {
         return Err(bad("`ClaimNum` is needed, and at most 100 of them."));
     }
     let answer = filled(&app, &session, "/claims/FillForms", &json!({ "ClaimNums": numbers })).await?;
-    let mark = mark_of(&answer);
+    let mark = mark_of(&[&answer[..], if are_left_out { &b"without"[..] } else { &[] }].concat());
     if is_held(&headers, &mark) {
         return Ok(shown(None, mark, "claims as PDF", &session));
     }
-    let claims = serde_json::from_slice::<ClaimForms>(&answer).map_err(|_| Failure::Unreadable)?.papers()?;
+    let claims = serde_json::from_slice::<ClaimForms>(&answer).map_err(|_| Failure::Unreadable)?.papers(are_left_out)?;
     let make = move |fonts: &Fonts| {
         let pages: Result<Vec<_>, _> = claims.iter().map(|(form, texts)| claim_pages(form, texts, fonts)).collect();
         Ok(pages?.into_iter().flatten().collect())
@@ -236,12 +240,13 @@ struct Preference {
 }
 
 /// The slip for the bank: on the practice's first layout for it, as the Windows app takes it, else on the one that comes with the program.
-async fn deposit_slip(State(app): Shared, Path(number): Path<i64>, headers: HeaderMap) -> Result<Response, Refusal> {
+async fn deposit_slip(State(app): Shared, Path(number): Path<i64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
     const PREFERENCES: &str = "/preferences?PrefNames=PracticeTitle&PrefNames=AccountingCashPaymentType";
     let session = asks(&app, &headers)?;
     let ask = async |path: &str| Ok::<_, Refusal>(whole(pass_on::read(&app, &session, path, None).await?).await?);
     let unread = |_| Refusal::from(Failure::Unreadable);
 
+    let are_left_out = leaves_pictures_out(query.as_deref())?;
     let answer = ask(&format!("/deposits/{number}/Whole")).await?;
     let mut layouts: List<LayoutName> = serde_json::from_slice(&ask("/sheetdefs?SheetType=DepositSlip").await?).map_err(unread)?;
     layouts.items.sort_by_key(|one| (one.description.to_lowercase(), one.sheet_def_num));
@@ -254,17 +259,19 @@ async fn deposit_slip(State(app): Shared, Path(number): Path<i64>, headers: Head
     let (practice, cash) = (value("PracticeTitle"), value("AccountingCashPaymentType"));
     let today = said.server_date_time.get(..10).unwrap_or_default();
 
-    let mark = mark_of(&[&answer, own.as_deref().unwrap_or_default(), format!("\0{practice}\0{cash}\0{today}").as_bytes()].concat());
-    if is_held(&headers, &mark) {
-        return Ok(shown(None, mark, "deposit slip as PDF", &session));
-    }
     let deposit: DepositWhole = serde_json::from_slice(&answer).map_err(unread)?;
-    let mut layout = match own {
-        Some(own) => serde_json::from_slice::<LayoutWhole>(&own).map_err(unread)?,
+    let mut layout = match &own {
+        Some(own) => serde_json::from_slice::<LayoutWhole>(own).map_err(unread)?,
         None => built_in(),
     };
     layout.fields.retain(|field| field.language.is_empty());
-    let layout = fill(&deposit, layout, &Around { today, practice, cash: cash.parse().unwrap_or(0) }).layout()?;
+    let sheet = fill(&deposit, layout, &Around { today, practice, cash: cash.parse().unwrap_or(0) });
+    let (layout, pictures) = laid_out(&app, &session, sheet, are_left_out, None).await?;
+    let about = format!("\0{practice}\0{cash}\0{today}");
+    let mark = mark_of(&[&answer[..], own.as_deref().unwrap_or_default(), about.as_bytes(), &pictures].concat());
+    if is_held(&headers, &mark) {
+        return Ok(shown(None, mark, "deposit slip as PDF", &session));
+    }
     let pdf = app.papers.draw("Deposit slip", move |fonts| pages(&layout, fonts)).await?;
     Ok(shown(Some(pdf.into()), mark, "deposit slip as PDF", &session))
 }
@@ -370,15 +377,56 @@ async fn perio_exam(State(app): Shared, Path(exam): Path<i64>, RawQuery(query): 
     Ok(shown(Some(pdf.into()), mark, "perio exam as PDF", &session))
 }
 
+/// Whether the page wants the paper without its pictures, as a person has chosen. Only for what has no other question in its address.
+fn leaves_pictures_out(query: Option<&str>) -> Result<bool, Refusal> {
+    given(query).try_fold(false, |_, one| match one {
+        ("Pictures", "false") => Ok(true),
+        ("Pictures", "true") => Ok(false),
+        _ => Err(bad("The address of this paper takes `Pictures`, `true` or `false`.")),
+    })
+}
+
+/// Fetches the pictures of a sheet and lays it out. Gives the bytes of the pictures too, for the paper's mark.
+async fn laid_out(app: &App, session: &Session, sheet: FilledSheet, are_left_out: bool, chart: Option<&str>) -> Result<(Layout, Vec<u8>), Refusal> {
+    let (pictures, bytes) = if are_left_out {
+        (Pictures { are_left_out, ..Pictures::default() }, b"without".to_vec())
+    } else {
+        let needed = Needed {
+            pictures: sheet.pictures(),
+            clinic: sheet.clinic(),
+            tooth_chart: chart.filter(|_| sheet.has_tooth_chart()),
+            has_legend: sheet.has_legend(),
+        };
+        pictures::fetch(app, session, needed).await?
+    };
+    Ok((sheet.layout(&pictures)?, bytes))
+}
+
 /// Any sheet that the API fills: labels, letters, slips, and the paper of a treatment plan. What it is about can be a text of somebody's, so it stands in the
 /// body and not in the address. It changes nothing.
-async fn sheet(State(app): Shared, headers: HeaderMap, Json(wanted): Json<Map<String, Value>>) -> Result<Response, Refusal> {
+async fn sheet(
+    State(app): Shared,
+    RawQuery(query): RawQuery,
+    headers: HeaderMap,
+    Json(wanted): Json<Map<String, Value>>,
+) -> Result<Response, Refusal> {
     let session = guard::from_page(&app, &Method::POST, &headers)?;
     pass_on::touch(&session, &headers);
+    let are_left_out = leaves_pictures_out(query.as_deref())?;
+    let mut wanted = wanted;
+    // The page's own, which the API doesn't know.
+    let chart = match wanted.remove("ToothChartPicture") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(chart)) => Some(chart),
+        Some(_) => return Err(bad("`ToothChartPicture` is a PNG in Base64.")),
+    };
     let answer = filled(&app, &session, "/sheets/Fill", &wanted.into()).await?;
-    let layout = serde_json::from_slice::<FilledSheet>(&answer).map_err(|_| Failure::Unreadable)?.layout()?;
-    let pdf = app.papers.draw("Sheet", move |fonts| pages(&layout, fonts)).await?;
-    Ok(shown(Some(pdf.into()), mark_of(&answer), "sheet as PDF", &session))
+    let sheet: FilledSheet = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
+    let has_chart = chart.is_some() && sheet.has_tooth_chart() && !are_left_out;
+    let title = if has_chart { "Sheet with a tooth chart drawn by the page" } else { "Sheet" };
+    let (layout, pictures) = laid_out(&app, &session, sheet, are_left_out, chart.as_deref()).await?;
+    let pdf = app.papers.draw(title, move |fonts| pages(&layout, fonts)).await?;
+    Ok(shown(Some(pdf.into()), mark_of(&[&answer[..], &pictures].concat()), "sheet as PDF", &session))
 }
 
 #[cfg(test)]

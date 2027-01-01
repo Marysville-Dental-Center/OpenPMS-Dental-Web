@@ -2,7 +2,11 @@
 //! What the API has filled in, as `crates/paper` takes it. What can't be drawn yet is refused by its name: a paper that lacks something without a word would be
 //! sent.
 
-use super::unable;
+use super::{
+    deposit::{cents, day, money},
+    pictures::{Pictures, Wanted},
+    unable,
+};
 use crate::refusal::Refusal;
 use paper::{Align, ClaimField, ClaimForm, Color, Column, Content, Field, Font, Grid, Growth, Layout, Row};
 use serde::Deserialize;
@@ -66,7 +70,7 @@ struct Refused {
 
 impl ClaimForms {
     /// Each claim: its form, and the texts of its pages.
-    pub fn papers(self) -> Result<Vec<FilledClaim>, Refusal> {
+    pub fn papers(self, are_pictures_left_out: bool) -> Result<Vec<FilledClaim>, Refusal> {
         if let Some(Refused { claim_num, reason }) = self.refused.into_iter().next() {
             let title = match reason.as_str() {
                 "no_claim_form" => "This claim has no claim form, and neither has its plan.",
@@ -79,16 +83,16 @@ impl ClaimForms {
         let paper = |claim: Claim| {
             let form = forms.iter().find(|form| Some(form.claim_form_num) == claim.claim_form_num);
             let form = form.ok_or_else(|| unable("paper_layout", "The form of this claim didn't come with it."))?;
-            Ok((form.paper()?, claim.pages))
+            Ok((form.paper(are_pictures_left_out)?, claim.pages))
         };
         self.claims.into_iter().map(paper).collect()
     }
 }
 
 impl Form {
-    fn paper(&self) -> Result<ClaimForm, Refusal> {
+    fn paper(&self, are_pictures_left_out: bool) -> Result<ClaimForm, Refusal> {
         let has_picture = |item: &Item| !item.image_file_name.is_empty() && !PREPRINTED.contains(&item.image_file_name.as_str());
-        if self.print_images && self.items.iter().any(has_picture) {
+        if self.print_images && !are_pictures_left_out && self.items.iter().any(has_picture) {
             let title = "This claim form has a picture, which the web app can't print yet. The Windows app can.";
             return Err(unable("paper_picture", title));
         }
@@ -118,6 +122,8 @@ pub struct FilledSheet {
     sheet: Sheet,
     fields: Vec<Filled>,
     #[serde(default)]
+    grids: Vec<ProcedureGrid>,
+    #[serde(default)]
     treat_plan_grids: Vec<PlanGrid>,
     #[serde(default)]
     treat_plan_signatures: Vec<Signature>,
@@ -132,6 +138,8 @@ pub struct Sheet {
     pub is_landscape: bool,
     #[serde(default)]
     pub font_name: String,
+    #[serde(default)]
+    pub clinic_num: Option<i64>,
 }
 
 #[derive(Clone, Default, Deserialize)]
@@ -161,6 +169,67 @@ pub struct Filled {
     /// Of a layout: for which language the field is. Blank: for all that have none of their own.
     #[serde(default)]
     pub language: String,
+}
+
+/// A table of chosen or completed procedures.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct ProcedureGrid {
+    field_name: String,
+    rows: Vec<Procedure>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "PascalCase")]
+struct Procedure {
+    proc_date: Option<String>,
+    prov_abbr: String,
+    proc_code: String,
+    descript: String,
+    tooth_num: String,
+    surf: String,
+    proc_fee: f64,
+    note: String,
+}
+
+impl Procedure {
+    fn chosen(&self) -> Vec<String> {
+        [&self.proc_code, &self.descript, &self.tooth_num, &self.surf].map(Clone::clone).into()
+    }
+
+    /// The fee with its sign, one below zero in brackets, as the Windows app writes it.
+    fn chosen_with_fee(&self) -> Vec<String> {
+        let fee = format!("${}", money(cents(self.proc_fee.abs()), true));
+        let mut cells = self.chosen();
+        cells.push(if self.proc_fee < 0.0 { format!("({fee})") } else { fee });
+        cells
+    }
+
+    fn completed(&self) -> Vec<String> {
+        let words = [&self.prov_abbr, &self.proc_code, &self.tooth_num, &self.surf, &self.descript, &self.note].map(Clone::clone);
+        [day(self.proc_date.as_deref())].into_iter().chain(words).collect()
+    }
+}
+
+/// What stands in the cells of a row.
+type Cells = fn(&Procedure) -> Vec<String>;
+
+impl ProcedureGrid {
+    /// With the columns of `SheetUtil.GetGridColumnsAvailable`. None: another table than these.
+    fn paper(&self) -> Option<Grid> {
+        const CHOSEN: [(&str, i32); 5] = [("Code", 65), ("Description", 440), ("Th", 30), ("Surf", 40), ("Fee", 65)];
+        const COMPLETED: [(&str, i32); 7] =
+            [("Date", 65), ("Prov", 70), ("Proc Code", 90), ("Tth", 25), ("Surf", 35), ("Description", 200), ("Note", 200)];
+        let (columns, cells): (&[(&str, i32)], Cells) = match self.field_name.as_str() {
+            "ProcsWithFee" => (&CHOSEN, Procedure::chosen_with_fee),
+            "ProcsNoFee" => (&CHOSEN[..4], Procedure::chosen),
+            "ReferralLetterProceduresCompleted" => (&COMPLETED, Procedure::completed),
+            _ => return None,
+        };
+        let column = |(heading, width): &(&str, i32)| Column { heading: (*heading).into(), width: *width, align: Align::Left };
+        let rows = self.rows.iter().map(|one| Row { cells: cells(one), ..Row::default() });
+        Some(Grid { columns: columns.iter().map(column).collect(), rows: rows.collect(), ..Grid::default() })
+    }
 }
 
 /// A table of a treatment plan, in words.
@@ -211,6 +280,9 @@ pub fn color_of(argb: i32) -> Color {
     Color(red, green, blue)
 }
 
+/// A picture inside the Windows app, which no store has.
+const BUILT_IN: &str = "Patient Info.gif";
+
 fn not_drawn(what: &str) -> Refusal {
     unable("paper_picture", &format!("This layout has {what}, which the web app can't print yet. The Windows app can."))
 }
@@ -218,7 +290,7 @@ fn not_drawn(what: &str) -> Refusal {
 impl FilledSheet {
     /// One that is filled here.
     pub fn new(sheet: Sheet, fields: Vec<Filled>) -> Self {
-        Self { sheet, fields, treat_plan_grids: Vec::new(), treat_plan_signatures: Vec::new() }
+        Self { sheet, fields, grids: Vec::new(), treat_plan_grids: Vec::new(), treat_plan_signatures: Vec::new() }
     }
 
     /// The text of a field. In a built-in layout a static text has its own words as a name.
@@ -227,8 +299,29 @@ impl FilledSheet {
         self.fields.iter().find(|field| field.field_name == name).map(|field| field.field_value.clone())
     }
 
-    pub fn layout(self) -> Result<Layout, Refusal> {
-        let Self { sheet, fields, mut treat_plan_grids, treat_plan_signatures } = self;
+    /// The pictures that its fields name.
+    pub fn pictures(&self) -> Vec<Wanted> {
+        self.fields.iter().filter_map(Filled::picture).collect()
+    }
+
+    fn has_special(&self, name: &str) -> bool {
+        self.fields.iter().any(|field| field.field_type == "Special" && field.field_name == name)
+    }
+
+    pub fn has_tooth_chart(&self) -> bool {
+        self.has_special("toothChart")
+    }
+
+    pub fn has_legend(&self) -> bool {
+        self.has_special("toothChartLegend")
+    }
+
+    pub fn clinic(&self) -> i64 {
+        self.sheet.clinic_num.unwrap_or(0)
+    }
+
+    pub fn layout(self, pictures: &Pictures) -> Result<Layout, Refusal> {
+        let Self { sheet, fields, grids, mut treat_plan_grids, treat_plan_signatures } = self;
         // `Sheet.WidthPage` and `Sheet.HeightPage`.
         let (width, height) = if sheet.is_landscape { (sheet.height, sheet.width) } else { (sheet.width, sheet.height) };
         // `Sheets.SheetTypeIsSinglePage`, of the kinds that are filled.
@@ -238,8 +331,11 @@ impl FilledSheet {
         for field in fields {
             let content = match field.field_type.as_str() {
                 "Grid" => {
-                    let at = treat_plan_grids.iter().position(|grid| grid.field_name == field.field_name);
-                    Some(Content::Grid(treat_plan_grids.swap_remove(at.ok_or_else(|| not_drawn("a table of procedures"))?).paper()))
+                    let name = &field.field_name;
+                    let of_plan =
+                        treat_plan_grids.iter().position(|grid| grid.field_name == *name).map(|at| treat_plan_grids.swap_remove(at).paper());
+                    let of_procedures = || grids.iter().find(|grid| grid.field_name == *name).and_then(ProcedureGrid::paper);
+                    Some(Content::Grid(of_plan.or_else(of_procedures).ok_or_else(|| not_drawn("a table of an unknown kind"))?))
                 }
                 "SigBox" | "SigBoxPractice" => {
                     let name = if field.field_type == "SigBox" { "Patient" } else { "Practice" };
@@ -250,6 +346,7 @@ impl FilledSheet {
                         None => return Err(not_drawn("a signature")),
                     }
                 }
+                "Image" | "PatImage" | "Special" => field.shown(pictures)?,
                 _ => field.paper(&sheet.font_name)?,
             };
             drawn.extend(content.map(|content| field.at(content)));
@@ -286,12 +383,38 @@ impl Filled {
             // The points count from the page's corner (`DrawFieldDrawing`).
             "Drawing" if !is_empty => Content::Strokes { strokes: vec![self.points()?], thickness: 2.0 },
             "Parameter" | "CheckBox" | "ComboBox" | "Drawing" | "MobileHeader" | "MobileStaticText" => return Ok(None),
-            // Nobody has chosen a picture for it.
-            "PatImage" if is_empty => return Ok(None),
-            "Image" | "PatImage" => return Err(not_drawn("a picture")),
-            "Special" => return Err(not_drawn("a tooth chart")),
             _ => return Err(not_drawn("a field of a kind")),
         }))
+    }
+
+    /// The picture it names, if it is one that can be fetched.
+    fn picture(&self) -> Option<Wanted> {
+        match self.field_type.as_str() {
+            "Image" if !self.field_name.is_empty() && self.field_name != BUILT_IN => Some(Wanted::Practice(self.field_name.clone())),
+            "PatImage" => self.field_value.parse().ok().map(Wanted::Document),
+            _ => None,
+        }
+    }
+
+    /// A picture, or what belongs to the tooth chart; None: nothing.
+    fn shown(&self, pictures: &Pictures) -> Result<Option<Content>, Refusal> {
+        let is_patients = self.field_type == "PatImage";
+        match (self.field_type.as_str(), self.field_name.as_str()) {
+            ("Special", "toothChart") => {
+                let chart = pictures.tooth_chart.clone().map(|picture| Content::Picture { picture, keeps_shape: true });
+                return if chart.is_some() || pictures.are_left_out { Ok(chart) } else { Err(not_drawn("a tooth chart that the page didn't send")) };
+            }
+            ("Special", "toothChartLegend") => return Ok(pictures.legend.clone().filter(|_| !pictures.are_left_out)),
+            ("Special", _) => return Err(not_drawn("a field of the Chart")),
+            _ if pictures.are_left_out => return Ok(None),
+            // Nobody has chosen a picture for it.
+            ("PatImage", _) if self.field_value.is_empty() => return Ok(None),
+            _ => {}
+        }
+        let why = if is_patients { "a mount" } else { "a picture that comes with the Windows app" };
+        let wanted = self.picture().ok_or_else(|| not_drawn(why))?;
+        let picture = pictures.found.get(&wanted).ok_or_else(|| not_drawn("a picture"))?;
+        Ok(picture.clone().map(|picture| Content::Picture { picture, keeps_shape: is_patients }))
     }
 
     fn points(&self) -> Result<Vec<(f64, f64)>, Refusal> {

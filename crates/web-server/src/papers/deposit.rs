@@ -89,12 +89,12 @@ struct Line {
     is_cash: bool,
 }
 
-fn cents(amount: f64) -> i64 {
+pub fn cents(amount: f64) -> i64 {
     (amount * 100.0).round() as i64
 }
 
 /// `1234.50`, and with `is_grouped` `1,234.50`.
-fn money(cents: i64, is_grouped: bool) -> String {
+pub fn money(cents: i64, is_grouped: bool) -> String {
     let (whole, rest) = (cents.unsigned_abs() / 100, cents.unsigned_abs() % 100);
     let digits = whole.to_string();
     let mut text = String::from(if cents < 0 { "-" } else { "" });
@@ -227,7 +227,8 @@ pub fn built_in() -> LayoutWhole {
         Filled { growth_behavior: "DownGlobal".into(), ..text("depositList", [75, 493, 700, 20], 8.0, false) },
         Filled { growth_behavior: "DownGlobal".into(), ..text("deposit.BankAccountInfo", [50, 551, 700, 0], 8.0, true) },
     ]);
-    let sheet_def = Sheet { sheet_type: "DepositSlip".into(), width: 850, height: 1100, is_landscape: false, font_name: "Courier New".into() };
+    let sheet_def =
+        Sheet { sheet_type: "DepositSlip".into(), width: 850, height: 1100, is_landscape: false, font_name: "Courier New".into(), clinic_num: None };
     LayoutWhole { sheet_def, fields }
 }
 

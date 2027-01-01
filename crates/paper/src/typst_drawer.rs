@@ -6,12 +6,12 @@
 //! as GDI+ doesn't use them.
 
 use crate::{
-    drawing::{Area, Drawer, Mark, POINTS, Page},
+    drawing::{Area, Drawer, Mark, POINTS, Page, Picture},
     error::PaperError,
     fonts::Fonts,
     layout::Color,
 };
-use std::fmt::Write;
+use std::{fmt::Write, sync::Arc};
 use typst::{
     Library, LibraryExt, World,
     diag::{FileError, FileResult, SourceDiagnostic},
@@ -59,7 +59,7 @@ impl Drawer for TypstDrawer {
         if pages.is_empty() {
             return Err(PaperError::NoPages);
         }
-        let paper = Paper { drawer: self, source: Source::detached(source(title, pages)) };
+        let paper = Paper { drawer: self, source: Source::detached(source(title, pages)), pictures: pictures(pages).collect() };
         let made = typst::compile::<PagedDocument>(&paper).output.and_then(|document| {
             let options = PdfOptions { creator: Smart::Custom(Some("Open PMS - Dental".to_owned())), tagged: false, ..PdfOptions::default() };
             typst_pdf::pdf(&document, &options)
@@ -83,6 +83,8 @@ fn family(at: usize) -> String {
 struct Paper<'a> {
     drawer: &'a TypstDrawer,
     source: Source,
+    /// By the number in their names.
+    pictures: Vec<&'a Picture>,
 }
 
 impl World for Paper<'_> {
@@ -102,9 +104,11 @@ impl World for Paper<'_> {
         if id == self.source.id() { Ok(self.source.clone()) } else { Err(FileError::AccessDenied) }
     }
 
-    /// Nothing is read from the disk or the network.
-    fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::AccessDenied)
+    /// Nothing is read from the disk or the network: a file is a picture that is here.
+    fn file(&self, id: FileId) -> FileResult<Bytes> {
+        let number = id.get().vpath().get_without_slash().strip_prefix("picture-").and_then(|number| number.parse::<usize>().ok());
+        let picture = number.and_then(|number| self.pictures.get(number)).ok_or(FileError::AccessDenied)?;
+        Ok(Bytes::new(Arc::clone(picture.points())))
     }
 
     fn font(&self, index: usize) -> Option<Font> {
@@ -116,14 +120,20 @@ impl World for Paper<'_> {
     }
 }
 
+/// The pictures in the order in which [`source`] names them.
+fn pictures(pages: &[Page]) -> impl Iterator<Item = &Picture> {
+    pages.iter().flat_map(|page| &page.marks).filter_map(|mark| if let Mark::Picture(_, picture) = mark { Some(picture) } else { None })
+}
+
 fn source(title: &str, pages: &[Page]) -> String {
+    let mut pictures = 0;
     let mut out = format!("#set document(title: {}, date: none)\n{START}", quoted(title));
     for (at, page) in pages.iter().enumerate() {
         // Setting the page begins a new one, except before the first.
         let size = format!("width: {}, height: {}", points(page.width), points(page.height));
         add(&mut out, format_args!("#page({size}, margin: 0pt)[\n"));
         for mark in &page.marks {
-            add_mark(&mut out, mark);
+            add_mark(&mut out, mark, &mut pictures);
         }
         add(&mut out, format_args!("] // {}\n", at + 1));
     }
@@ -135,7 +145,8 @@ fn add(out: &mut String, what: std::fmt::Arguments<'_>) {
     let _ = out.write_fmt(what);
 }
 
-fn add_mark(out: &mut String, mark: &Mark) {
+/// `pictures` counts those that were named already.
+fn add_mark(out: &mut String, mark: &Mark, pictures: &mut usize) {
     match mark {
         Mark::Text { x, baseline, face, size, text, color, clip } => {
             let corner = clip.map_or((0.0, 0.0), |clip| (clip.x, clip.y));
@@ -185,6 +196,21 @@ fn add_mark(out: &mut String, mark: &Mark) {
                 paint(*color)
             ),
         ),
+        Mark::Picture(area, picture) => {
+            let (width, height) = picture.size();
+            add(
+                out,
+                format_args!(
+                    "#place(top + left, dx: {}, dy: {}, image(read(\"/picture-{pictures}\", encoding: none), \
+                     format: (encoding: \"rgba8\", width: {width}, height: {height}), width: {}, height: {}, fit: \"stretch\"))\n",
+                    points(area.x),
+                    points(area.y),
+                    points(area.width),
+                    points(area.height)
+                ),
+            );
+            *pictures += 1;
+        }
         Mark::Dot(area, color) => add(
             out,
             format_args!(

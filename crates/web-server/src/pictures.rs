@@ -86,7 +86,7 @@ fn needed(file: &[u8]) -> u32 {
 }
 
 /// The points of a PNG or a JPEG, by its first lines.
-fn points_of(file: &[u8]) -> Option<u64> {
+pub fn points_of(file: &[u8]) -> Option<u64> {
     if file.starts_with(b"\x89PNG") {
         let side = |at: usize| Some(u64::from(u32::from_be_bytes(*file.get(at..)?.first_chunk()?)));
         return side(16)?.checked_mul(side(20)?);

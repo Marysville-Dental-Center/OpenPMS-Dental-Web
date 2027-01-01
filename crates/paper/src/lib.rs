@@ -5,7 +5,7 @@
 //! every line of text, line and area with its place. They follow the code with which the Windows app prints; what was taken from where
 //! stands at the top of each file, and in NOTICE with its license. A [`Drawer`] then makes the PDF, and [`TypstDrawer`] is the only one.
 //!
-//! **Not taken over yet:** pictures, tooth charts, colored backgrounds of rows, single cells with a color of their own, the feet of tables and the titles of
+//! **Not taken over yet:** colored backgrounds of rows, single cells with a color of their own, the feet of tables and the titles of
 //! payment plans, text from right to left, and the other fonts that the Windows app takes for scripts which a font lacks. Text without a picture in its font is
 //! refused and named, never left out.
 //!
@@ -24,7 +24,7 @@ mod text;
 mod typst_drawer;
 
 pub use claim::{ClaimField, ClaimForm, claim_pages};
-pub use drawing::{Area, Drawer, Mark, Page};
+pub use drawing::{Area, Drawer, Mark, Page, Picture};
 pub use error::PaperError;
 pub use fonts::{Fonts, Heights, MATCHES, MICROSOFT_SANS_SERIF, StandIn};
 pub use layout::{Align, Color, Column, Content, Field, Font, Grid, Growth, Layout, Row};

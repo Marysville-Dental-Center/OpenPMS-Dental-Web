@@ -3,7 +3,7 @@
 //!
 //! A layout comes as the API gives it: fields with their places in hundredths of an inch from the page's upper left corner.
 
-use crate::error::PaperError;
+use crate::{drawing::Picture, error::PaperError};
 
 /// The longest edge of a page: 50 inches. Nothing that is printed here comes near it.
 const LONGEST_EDGE: i32 = 5_000;
@@ -53,6 +53,11 @@ impl Font {
     pub(crate) fn spoken(&self) -> String {
         if self.bold { format!("{} bold", self.family) } else { self.family.clone() }
     }
+}
+
+/// The font of a tooth chart's legend.
+pub(crate) fn legend_font() -> Font {
+    Font::new("Arial", 9.0)
 }
 
 /// Red, green, blue.
@@ -154,6 +159,26 @@ pub enum Content {
     Grid(Grid),
     /// The two lines of a check box that is ticked.
     Cross,
+    /// A picture.
+    Picture {
+        /// Its points.
+        picture: Picture,
+        /// It keeps its shape and stands in the middle of the field. Otherwise it is as wide and as high as the field.
+        keeps_shape: bool,
+    },
+    /// What the colors of a tooth chart mean, in the middle of the page, whatever the field's left edge is.
+    ToothChartLegend {
+        /// Existing work of others.
+        existing: Color,
+        /// Work that was completed.
+        completed: Color,
+        /// Completed work that was there before.
+        existing_completed: Color,
+        /// Referred to somebody else.
+        referred: Color,
+        /// Planned.
+        planned: Color,
+    },
     /// Lines that somebody has drawn, each from point to point.
     Strokes {
         /// The points, from the field's upper left corner.
@@ -225,7 +250,7 @@ impl Layout {
                         return wrong("a drawing");
                     }
                 }
-                Content::Line(_) | Content::Rectangle(_) | Content::Cross => {}
+                Content::Line(_) | Content::Rectangle(_) | Content::Cross | Content::Picture { .. } | Content::ToothChartLegend { .. } => {}
             }
         }
         if points > MOST_POINTS {
@@ -244,7 +269,8 @@ impl Layout {
             match &field.content {
                 Content::Text { font, .. } => fonts.push(font.clone()),
                 Content::Grid(grid) => fonts.extend(crate::grid::fonts(grid)),
-                Content::Line(_) | Content::Rectangle(_) | Content::Cross | Content::Strokes { .. } => {}
+                Content::ToothChartLegend { .. } => fonts.push(legend_font()),
+                Content::Line(_) | Content::Rectangle(_) | Content::Cross | Content::Picture { .. } | Content::Strokes { .. } => {}
             }
         }
         fonts

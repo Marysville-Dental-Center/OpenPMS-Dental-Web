@@ -71,7 +71,7 @@ pub struct Asked {
     /// The user may set up computers.
     may_set_up: bool,
     /// Document 1 is shown inverted.
-    is_inverted: bool,
+    pub is_inverted: bool,
     /// Patient 912 was merged into 913.
     is_merged: bool,
     /// What was filed: the patient, the slot and the key of the file.

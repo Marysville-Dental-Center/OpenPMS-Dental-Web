@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Finished pages, where every mark has its place, and the one interface behind which the library stands that makes a PDF of them.
 
+use std::{fmt, sync::Arc};
+
 use crate::{error::PaperError, layout::Color};
 
 /// Points in a hundredth of an inch.
@@ -17,6 +19,38 @@ pub struct Area {
     pub width: f64,
     /// Height.
     pub height: f64,
+}
+
+/// The points of a picture, from its upper left corner row by row: red, green, blue and opacity, a byte each.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Picture {
+    width: u32,
+    height: u32,
+    points: Arc<[u8]>,
+}
+
+impl Picture {
+    /// None: there are no points, or not as many as the size says.
+    pub fn new(width: u32, height: u32, points: Arc<[u8]>) -> Option<Self> {
+        let needed = u64::from(width) * u64::from(height) * 4;
+        (needed > 0 && needed == points.len() as u64).then_some(Self { width, height, points })
+    }
+
+    /// Width and height in points.
+    pub fn size(&self) -> (u32, u32) {
+        (self.width, self.height)
+    }
+
+    pub(crate) fn points(&self) -> &Arc<[u8]> {
+        &self.points
+    }
+}
+
+impl fmt::Debug for Picture {
+    /// What is on it can be of a patient.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Picture({} by {})", self.width, self.height)
+    }
 }
 
 /// Something on a page. Places are hundredths of an inch from the upper left corner.
@@ -54,6 +88,8 @@ pub enum Mark {
     Fill(Area, Color),
     /// A filled ellipse, as large as the area lets it be.
     Dot(Area, Color),
+    /// A picture, as large as the area.
+    Picture(Area, Picture),
 }
 
 /// A finished page.

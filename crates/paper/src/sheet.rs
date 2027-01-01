@@ -14,7 +14,7 @@ use crate::{
     error::PaperError,
     fonts::Fonts,
     grid,
-    layout::{Color, Content, Field, Growth, Layout, MOST_PAGES},
+    layout::{Align, Color, Content, Field, Growth, Layout, MOST_PAGES, legend_font},
     text::{Letters, PAPER, SCREEN, TABS},
 };
 use std::{cmp::Ordering, collections::HashSet};
@@ -54,12 +54,16 @@ pub fn pages(layout: &Layout, fonts: &Fonts) -> Result<Vec<Page>, PaperError> {
     (0..count).map(|at| sheet.page(at, count, &rows)).collect()
 }
 
-/// What is drawn first lies lowest: lines, then grids, then text, each from top to bottom.
+/// What is drawn first lies lowest, each kind from top to bottom (`SheetFields.SortDrawingOrderLayers`).
 fn layers(a: &Field, b: &Field) -> Ordering {
     let layer = |field: &Field| match field.content {
-        Content::Line(_) | Content::Rectangle(_) | Content::Strokes { .. } => 0,
-        Content::Grid(_) => 1,
-        Content::Text { .. } | Content::Cross => 2,
+        Content::Picture { .. } => 0,
+        Content::Strokes { .. } => 1,
+        Content::Line(_) | Content::Rectangle(_) => 2,
+        Content::Grid(_) => 3,
+        Content::Text { .. } => 4,
+        Content::Cross => 5,
+        Content::ToothChartLegend { .. } => 6,
     };
     layer(a).cmp(&layer(b)).then(a.y.cmp(&b.y))
 }
@@ -95,7 +99,7 @@ impl Sheet<'_> {
             let (needed, may_vanish) = match &field.content {
                 Content::Text { .. } => (self.text_height(at, None)?, false),
                 Content::Grid(grid) => (grid::height(grid, self.spot(field), self.fonts)?, grid.may_vanish),
-                Content::Line(_) | Content::Rectangle(_) | Content::Cross | Content::Strokes { .. } => continue,
+                _ => continue,
             };
             // What is below makes room for the field as it is printed, but the field keeps the height that was measured.
             let printed = (f64::from(needed) * PRINT_LARGER).ceil() as i32;
@@ -328,12 +332,54 @@ impl Sheet<'_> {
                     marks.push(Mark::Line { from: place(from), to: place(to), thickness: CROSS, color: Color::BLACK });
                 }
             }
+            Content::Picture { picture, keeps_shape } => {
+                let (mut wide, mut high) = (f64::from(field.width), f64::from(field.height));
+                let (mut right, mut down) = (0.0, 0.0);
+                if *keeps_shape && wide > 0.0 && high > 0.0 {
+                    let (width, height) = picture.size();
+                    let scale = (wide / f64::from(width)).min(high / f64::from(height));
+                    let (kept_wide, kept_high) = (f64::from(width) * scale, f64::from(height) * scale);
+                    (right, down) = (((wide - kept_wide) / 2.0).trunc(), ((high - kept_high) / 2.0).trunc());
+                    (wide, high) = (kept_wide.trunc(), kept_high.trunc());
+                }
+                if wide > 0.0 && high > 0.0 {
+                    let place = Area { x: f64::from(field.x) + right, y: f64::from(y) + down, width: wide, height: high };
+                    marks.push(Mark::Picture(place, picture.clone()));
+                }
+            }
+            Content::ToothChartLegend { existing, completed, existing_completed, referred, planned } => {
+                let halves = [[existing, existing], [completed, existing_completed], [referred, referred], [planned, planned]];
+                self.legend(halves, y, marks)?;
+            }
             Content::Strokes { strokes, thickness } => {
                 let place = |(dx, dy): (f64, f64)| (f64::from(field.x) + dx, f64::from(y) + dy);
                 let lines = strokes.iter().flat_map(|stroke| stroke.windows(2));
                 marks.extend(lines.map(|two| Mark::Line { from: place(two[0]), to: place(two[1]), thickness: *thickness, color: Color::BLACK }));
             }
             Content::Grid(grid) => grid::draw(grid, rows, self.spot(field), above, self.fonts, marks)?,
+        }
+        Ok(())
+    }
+}
+
+impl Sheet<'_> {
+    /// `SheetPrinting.DrawToothChartLegend`.
+    fn legend(&self, halves: [[&Color; 2]; 4], y: i32, marks: &mut Vec<Mark>) -> Result<(), PaperError> {
+        const WORDS: [&str; 4] = ["Existing", "Complete", "Referred Out", "Treatment Planned"];
+        let font = legend_font();
+        let mut widths = [0.0; 4];
+        for (wide, word) in widths.iter_mut().zip(WORDS) {
+            *wide = Letters::new(self.fonts.find_for(&font, word)?, &font, SCREEN).wide(word).ceil();
+        }
+        // Between the words, and the four boxes.
+        let mut x = (f64::from(self.layout.width) - widths.iter().sum::<f64>() - 123.0) / 2.0;
+        let y = f64::from(y);
+        for ((word, wide), [left, right]) in WORDS.into_iter().zip(widths).zip(halves) {
+            marks.push(Mark::Fill(Area { x, y, width: 7.0, height: 14.0 }, *left));
+            marks.push(Mark::Fill(Area { x: x + 7.0, y, width: 7.0, height: 14.0 }, *right));
+            let letters = Letters::new(self.fonts.find_for(&font, word)?, &font, PAPER);
+            letters.draw(word, Area { x: x + 16.0, y, width: 0.0, height: 0.0 }, Align::Left, None, Color::BLACK, marks);
+            x += wide + 39.0;
         }
         Ok(())
     }
