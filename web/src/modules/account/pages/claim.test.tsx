@@ -1014,6 +1014,8 @@ test("as a file from the bar: how much of a note reaches the payer is said, and 
   fireEvent.click(within(await question()).getByRole("button", { name: "Attach" }));
   await screen.findByRole("complementary", { name: /Attachments/ });
   expect(screen.queryByRole("dialog")).toBeNull();
+  // The file is stored, the claim gets it with Save. Waited for, as it would come to the next test otherwise.
+  await waitFor(() => expect(sent.map(({ name }) => name)).toEqual(["POST /claimattaches/Files"]));
 });
 
 test("Write Narrative: it is read and corrected beside the claim, and the claim's own Save keeps it in the note", async () => {
