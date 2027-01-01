@@ -221,6 +221,13 @@ let messages = [
       ...(number === 807 && { HideIn: ["EmailInbox"] }),
     }),
   ),
+  message(810, "ReceivedEncrypted", "2026-12-17T16:05", "Encrypted Message", "This message is encrypted.", {
+    PatNum: null,
+    FromAddress: "drdemo@example.com",
+    ToAddress: office,
+    RecipientAddress: office,
+    UserNum: null,
+  }),
   message(809, "Sent", "2026-12-29T07:00", "Your appointment", "We see you on Monday.", {
     PatNum: 1204,
     ToAddress: "pat1204@example.com",
@@ -488,6 +495,28 @@ export function emailAnswers({ may, refuse, tell, file, family, people }) {
         may(session, "EmailSend");
         const one = found(number);
         one.PatNum = PatNum || null;
+        changed(one, "updated");
+        return one;
+      },
+    ],
+    [
+      /^GET \/api\/v1\/emailaddresses\/(\d+)\/Certificates$/,
+      (session, _, number) => {
+        may(session, "EmailSend", "Setup");
+        const Subject = "CN=Made-up certificate";
+        const one = { Thumbprint: "0".repeat(40), Subject, NotAfter: moment("2028-01-31T00:00"), Binding: "Address" };
+        return { Items: Number(number) === 1 ? [{ ...one, Purpose: "Both", IsValidToday: true }] : [] };
+      },
+    ],
+    [
+      // The sender isn't trusted before somebody says so.
+      /^POST \/api\/v1\/emailmessages\/(\d+)\/Decrypt$/,
+      (session, { TrustSender }, number) => {
+        may(session, "EmailSend");
+        const one = found(number);
+        const errors = [{ field: "reason", code: "untrusted_sender", message: "untrusted_sender" }];
+        if (!TrustSender) throw refuse(422, "cannot_decrypt", "The message cannot be decrypted", { errors });
+        Object.assign(one, { SentOrReceived: "ReceivedDirect", BodyText: "Please see this patient next week." });
         changed(one, "updated");
         return one;
       },

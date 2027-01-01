@@ -90,7 +90,6 @@ A row of `searchEmailMessages` has the version of its message (`ETag`), so nothi
 | What | Why |
 |---|---|
 | Who signed a message: name, authority, validity and fingerprint of the certificate, and **Trust** | The API says whether a message is signed and whether its sender is trusted, and can trust a signature (`trustEmailCorrespondent`), but doesn't say yet whose certificate it is; a later version will. Nobody should trust what they can't see. The page shows "Signed", and "Signed, sender not trusted" |
-| A formatted message as it looks, its pictures, opening an encrypted one | [E-mail](email-compose.md#left-out) |
 | Web mail of the patient portal | The API has it in no mailbox; it shows in the patient's Communication |
 
 ## Related

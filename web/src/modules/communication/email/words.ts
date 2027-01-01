@@ -11,7 +11,11 @@ const reasons: Record<string, string> = {
   attachment_unreadable: "No picture can be made of one of the images. Remove it, or attach it as a file.",
   image_missing: "A picture of the message, or of its autograph, is missing among the practice's e-mail pictures.",
   ccd_needs_direct:
-    "The email has a summary of care attachment which may contain sensitive patient data. Send it as a Direct message in the Windows app.",
+    "The email has a summary of care attachment which may contain sensitive patient data. Use Direct Message instead.",
+  recipient_not_trusted:
+    "No valid certificate could be located for the address in To, so the message can't be encrypted for it. Nothing was sent.",
+  direct_one_recipient: "Multiple recipient addresses not allowed for direct messaging.",
+  no_signing_certificate: "The address in From has no certificate to sign with any more.",
   sending_limit:
     "The mail service takes no more messages from this address for now. Try again later, or choose another address.",
   store_unavailable: "The practice's file store doesn't answer. Try again in a moment.",
@@ -40,5 +44,3 @@ export const openSave = "No answer came, so it may have been saved. Press it aga
 const how = { changed: "changed", sent: "sent", deleted: "deleted" } as const;
 export const takenWords = (what: keyof typeof how): string =>
   `This message was ${how[what]} on another computer since you opened it. Yours was neither saved nor sent.`;
-
-export const later = "Not here yet: use the Windows app.";

@@ -63,11 +63,18 @@ export interface About {
   EmailAutographNum: number | null;
   /** What the markup of a formatted one (`Html`) has become. The API sends this, and keeps the markup. */
   HtmlText?: string | undefined;
+  /** It goes encrypted, as a Direct message. */
+  isDirect?: boolean;
+  /** It is signed with the certificate of its address. */
+  isSigned?: boolean;
+  /** What the recipients see as From, where that isn't the draft's: a signed message and a Direct one come from the bare address. */
+  fromAs?: string | undefined;
 }
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : "");
-/** All that makes one message another one: the autograph is no part of the text when the API adds it. */
-const wordsOfAll = (draft: Draft, { EmailAutographNum }: About): string => JSON.stringify([draft, EmailAutographNum]);
+/** All that makes one message another one: the autograph is no part of the text when the API adds it, and encrypted or not is a difference. */
+const wordsOfAll = (draft: Draft, { EmailAutographNum, isDirect = false }: About): string =>
+  JSON.stringify([draft, EmailAutographNum, isDirect]);
 
 export class Outbox {
   readonly #wire: Wire;
@@ -126,6 +133,8 @@ export class Outbox {
             MsgType: about.MsgType,
             Attachments: [...draft.files],
           }),
+      ...(about.fromAs && { FromAddress: about.fromAs }),
+      ...(about.isDirect ? { Direct: true } : about.isSigned && { Sign: true }),
       // Its pictures stand in it by their names in the practice's folder, and the API puts them in.
       ...(draft.kind !== "Regular" && { HtmlType: draft.kind, AreImagesDownloaded: true }),
       ...(draft.kind === "Html" && { HtmlText: about.HtmlText ?? "" }),

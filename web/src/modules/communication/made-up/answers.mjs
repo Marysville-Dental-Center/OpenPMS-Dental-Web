@@ -119,6 +119,15 @@ export const opened = [
     ],
   },
   {
+    name: "An encrypted e-mail whose sender isn't trusted yet",
+    address: "/email",
+    steps: [
+      pressRow("drdemo@example.com"),
+      click("aside button", "Decrypt"),
+      `Boolean(document.querySelector("dialog")?.textContent.includes("trusted addresses"))`,
+    ],
+  },
+  {
     name: "Writing a formatted e-mail",
     address: "/patients/912/communication",
     steps: [...newsletter, click("aside button", "Image"), `document.querySelectorAll("aside ul img").length === 3`],

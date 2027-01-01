@@ -252,6 +252,7 @@ createWorkflowJob
 createWorkflowTemplate
 createZipCode
 decideWorkflowPredeterminations
+decryptEmailMessage
 deleteAccount
 deleteAdjustment
 deleteAlertCategory

@@ -252,6 +252,7 @@ POST	/workflow/jobs	createWorkflowJob	save
 POST	/workflow/templates	createWorkflowTemplate	save
 POST	/zipcodes	createZipCode	save
 POST	/workflow/predeterminations/Decide	decideWorkflowPredeterminations	save
+POST	/emailmessages/{EmailMessageNum}/Decrypt	decryptEmailMessage	save
 DELETE	/accounts/{AccountNum}	deleteAccount	save
 DELETE	/adjustments/{AdjNum}	deleteAdjustment	save
 DELETE	/alertcategories/{AlertCategoryNum}	deleteAlertCategory	save

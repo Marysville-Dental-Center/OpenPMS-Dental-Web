@@ -21,7 +21,8 @@ import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Panel } from "../../../ui/Panel";
 import { PdfViewer } from "../../../ui/PdfViewer";
 import { AddressField, type Person } from "./AddressField";
-import { autographOf, fromText, isFormatted, offered, split, withAutograph } from "./address";
+import { autographOf, fromText, isFormatted, offered, simple, split, withAutograph } from "./address";
+import { directOf, useSigner } from "./direct";
 import styles from "./email.module.css";
 import { type FillLists, filler, hasFields } from "./fill";
 import { useFolder } from "./html/folder";
@@ -44,9 +45,10 @@ import {
 } from "./message";
 import { type About, Outbox, type Stored, type Went, type Wire } from "./outbox";
 import { type PaperAttach, usePapers } from "./papers";
-import { inDoubt, later, openSave, takenWords, wordsOf } from "./words";
+import { inDoubt, openSave, takenWords, wordsOf } from "./words";
 
-export type WriteLists = FillLists & Lists<"EmailAddresses" | "EmailAutographs" | "EmailTemplates" | "Referrals">;
+export type WriteLists = FillLists &
+  Lists<"EmailAddresses" | "EmailAutographs" | "EmailTemplates" | "Referrals" | "ClinicPrefs">;
 type Template = ListRows["EmailTemplates"];
 
 export interface Written {
@@ -174,6 +176,9 @@ export function EmailForm({
   const from = lists.EmailAddresses.find((one) => one.EmailAddressNum === draft.from);
   const choices = from && !addresses.includes(from) ? [...addresses, from] : addresses;
   const isReady = !from || (from.CredentialState ?? "Stored") === "Stored";
+  /** Whoever gets a signed message sees the address of the certificate, also where another sender is set up. */
+  const signing = useSigner(from);
+  const direct = directOf(lists, patient?.ClinicNum);
 
   // ---- To ----------------------------------------------------------------------------------------------------------------------------
 
@@ -454,8 +459,6 @@ export function EmailForm({
       if (went.message.EmailMessageNum) onDoubtful(went.message.EmailMessageNum);
     } else if (went.is === "failed") {
       setFailure(went.reason);
-      // It was tried as ordinary e-mail, after somebody said so.
-      setMeantAsDirect(false);
       setStored(went.stored);
       if (went.stored) {
         const now = asStored(draft, went.stored);
@@ -470,13 +473,23 @@ export function EmailForm({
     }
   };
 
-  const send = async () => {
+  const send = async (isDirect: boolean) => {
     setTried(true);
     if (busy || isUploading || papers.isMaking || hasTable || taken || Object.keys(faults).length > 0) return;
+    if (isDirect && draft.to.length + draft.cc.length + draft.bcc.length > 1)
+      return setMessage("Not sent. Multiple recipient addresses not allowed for direct messaging.");
     if (draft.kind === "Html" && !(await isWritable("sent"))) return;
-    const ready = draft.kind === "Html" ? { ...about, HtmlText: toHtml(draft.text, master) } : about;
+    setBusy("sending");
+    const signer = isDirect ? null : await signing.find();
+    setBusy(null);
+    const ready: About = {
+      ...about,
+      ...(draft.kind === "Html" && { HtmlText: toHtml(draft.text, master) }),
+      ...(isDirect ? { isDirect } : { isSigned: signer !== null }),
+      ...(from && (isDirect || signer !== null) && { fromAs: simple(from.EmailUsername) }),
+    };
     if (draft.kind !== "Regular" && !(await hasItsPictures(ready.HtmlText ?? draft.text))) return;
-    if (isMeantAsDirect && !(await ask(sendUnencrypted))) return;
+    if (isMeantAsDirect && !isDirect && !(await ask(sendUnencrypted))) return;
     if (
       notAttached.length > 0 &&
       !(await ask({
@@ -488,7 +501,7 @@ export function EmailForm({
       }))
     )
       return;
-    if (outbox.isAnother(draft, about) && !(await ask(sendThisToo))) return;
+    if (outbox.isAnother(draft, ready) && !(await ask(sendThisToo))) return;
     setMessage(null);
     setFailure(null);
     setBusy("sending");
@@ -502,6 +515,8 @@ export function EmailForm({
       }
     }
     setBusy(null);
+    // How it was tried is how it goes on, also as a draft.
+    if (went.is === "failed") setMeantAsDirect(isDirect);
     sayOf(went, "sent");
   };
   const save = async () => {
@@ -630,8 +645,14 @@ export function EmailForm({
       message={messages.length > 0 ? <div className={styles.part}>{messages}</div> : undefined}
       buttons={
         <>
-          <Button kind="primary" icon="mail" busy={busy === "sending"} why={making} onPress={() => void send()}>
-            {busy === "sending" ? "Sending" : "Send"}
+          <Button
+            kind="primary"
+            icon="mail"
+            busy={busy === "sending"}
+            why={making}
+            onPress={() => void send(direct.isUsual)}
+          >
+            {busy === "sending" ? "Sending" : direct.isUsual ? "Direct Message" : "Send"}
           </Button>
           <Button busy={busy === "saving"} why={making} onPress={() => void save()}>
             Save
@@ -641,8 +662,13 @@ export function EmailForm({
             icon="more"
             iconOnly
             entries={[
-              { text: "Direct Message", onSelect: () => {}, why: later },
-              { text: "Signed", onSelect: () => {}, why: later },
+              direct.isUsual
+                ? { text: "Send", onSelect: () => void send(false), ...(making && { why: making }) }
+                : {
+                    text: "Direct Message",
+                    onSelect: () => void send(true),
+                    ...((making || !direct.isOn) && { why: making ?? noDirect }),
+                  },
             ]}
           >
             More for this e-mail
@@ -672,6 +698,12 @@ export function EmailForm({
             }}
           />
         </Line>
+        {signing.signer !== null && <p className={styles.quiet}>{`Signed by ${signing.signer}`}</p>}
+        {signing.error && (
+          <p className={styles.quiet}>
+            {`Whether it can be signed isn't known, so it goes unsigned. ${wordsOf(signing.error)}`}
+          </p>
+        )}
         <Line label="To">
           <AddressField
             label="To"
@@ -873,9 +905,11 @@ export const sendAgain = {
   isCareful: true,
 } as const;
 
+const noDirect = "Direct messages belong to EHR, which is turned off in Show Features.";
+
 const sendUnencrypted = {
   title: "Send it unencrypted?",
-  text: "This message was to go as a Direct message, which is encrypted, and that failed. Send would send it as ordinary e-mail, which is not encrypted. To send it encrypted, use Direct Message in the Windows app.",
+  text: "This message was to go as a Direct message, which is encrypted, and that failed. Send would send it as ordinary e-mail, which is not encrypted. To send it encrypted, use Direct Message.",
   yes: "Send unencrypted",
   no: "Don't send",
   isCareful: true,

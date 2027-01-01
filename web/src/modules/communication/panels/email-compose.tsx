@@ -220,6 +220,7 @@ function Writing({
     "EmailTemplates",
     "Referrals",
     "Clinics",
+    "ClinicPrefs",
     "Prefs",
     "Providers",
     "Employees",

@@ -2343,6 +2343,7 @@ export interface Operations {
   createWorkflowTemplate: { Body: Schemas["WorkflowTemplateCreate"]; Answer: Schemas["WorkflowTemplate"] };
   createZipCode: { Body: Schemas["ZipCodeCreate"]; Answer: Schemas["ZipCode"] };
   decideWorkflowPredeterminations: { Body: Schemas["WorkflowPredeterminationDecide"]; Answer: Schemas["WorkflowPredeterminationList"] };
+  decryptEmailMessage: { Path: { EmailMessageNum: number }; Body: { TrustSender?: boolean }; Answer: Schemas["EmailMessage"] };
   deleteAccount: { Path: { AccountNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteAdjustment: { Path: { AdjNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteAlertCategory: { Path: { AlertCategoryNum: number }; Answer: undefined };
@@ -3894,6 +3895,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createWorkflowTemplate: ["POST", "/workflow/templates"],
   createZipCode: ["POST", "/zipcodes"],
   decideWorkflowPredeterminations: ["POST", "/workflow/predeterminations/Decide"],
+  decryptEmailMessage: ["POST", "/emailmessages/{EmailMessageNum}/Decrypt"],
   deleteAccount: ["DELETE", "/accounts/{AccountNum}"],
   deleteAdjustment: ["DELETE", "/adjustments/{AdjNum}"],
   deleteAlertCategory: ["DELETE", "/alertcategories/{AlertCategoryNum}"],

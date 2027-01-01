@@ -22,6 +22,7 @@ import { Panel } from "../../../ui/Panel";
 import { Attached } from "./Attached";
 import { behind } from "./address";
 import { ChangePatient } from "./ChangePatient";
+import { closedWords, isUntrusted, useSigner, whyClosed } from "./direct";
 import { sendAgain } from "./EmailForm";
 import styles from "./email.module.css";
 import { chooseText, readsText } from "./formatted/choice";
@@ -49,7 +50,7 @@ import { hiddenText } from "./places";
 import { SaveToImages } from "./SaveToImages";
 import { ShowIn } from "./ShowIn";
 import { readable } from "./text";
-import { later, wordsOf } from "./words";
+import { wordsOf } from "./words";
 
 /** What the menu of a row in the inbox leads to. */
 export type Answering = "Reply" | "Reply All" | "Forward";
@@ -104,6 +105,7 @@ export function EmailRead({
   const { save: remove, isSaving: isDeleting } = useSave("deleteEmailMessage");
   const { save: move, isSaving: isMoving } = useSave("setEmailMessagePatient", { record: "the patient of the e-mail" });
   const { save: readRaw, isSaving: isReading } = useSave("reprocessEmailMessage", { record: "the e-mail" });
+  const { save: decrypt, isSaving: isDecrypting } = useSave("decryptEmailMessage", { record: "the e-mail" });
   const memory = useQueryClient();
   const { close } = useLeaving(onClose);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -152,17 +154,20 @@ export function EmailRead({
   const mayDelete =
     maySend.needs || maySend.why || !asksToDelete(message) ? maySend : missing("EmailMessageDelete", { day: at?.day });
   const from = behind(lists.EmailAddresses, message.FromAddress ?? "");
+  const signing = useSigner(from, !!IsSendInDoubt);
   const userName = lists.Userods.find(({ UserNum }) => message.UserNum && UserNum === message.UserNum)?.UserName;
 
   const again = async () => {
     if (!from || isSending || !(await ask(sendAgain))) return;
     setWrong(null);
+    const signer = await signing.find();
     const sent = await send({
       Body: {
         EmailMessageNum,
         EmailAddressNum: from.EmailAddressNum,
         ...(HtmlType !== "Regular" && { HtmlType, AreImagesDownloaded: true }),
         ...(written !== null && { HtmlText: written }),
+        ...(isFailedDirect(message) ? { Direct: true } : signer !== null && { Sign: true }),
         Confirm: ["send_in_doubt"],
       },
     });
@@ -208,7 +213,7 @@ export function EmailRead({
     Reply: { why: noAnswer, go: reply },
     "Reply All": { why: noAnswer ?? noOthers, go: () => write(replyToAll(message, when, own), "Reply") },
     Forward: {
-      why: noAnswer ?? (isEncrypted ? later : undefined),
+      why: noAnswer ?? (isEncrypted ? "Decrypt it first." : undefined),
       go: () => write(forwardOf(message, when, files), "Forward"),
     },
   };
@@ -242,6 +247,26 @@ export function EmailRead({
     if (!now.ok) return setWrong(`Refreshing failed. ${wordsOf(now.error)}`);
     tell({ kind: "done", text: "Refreshed" });
   };
+  const openIt = async () => {
+    if (isDecrypting) return;
+    setWrong(null);
+    const screens = screensNow(memory, ["searchEmailMessages", "getEmailMessage", "listEmailAttaches"]);
+    const one = (TrustSender: boolean) => decrypt({ Path: { EmailMessageNum }, Body: { TrustSender } }, { screens });
+    let now = await one(false);
+    if (!now.ok && isUntrusted(whyClosed(now.error))) {
+      const isSure = await ask({
+        title: `Add ${message.FromAddress} to trusted addresses?`,
+        text: "The sender address must be added to your trusted addresses before you can decrypt the email.",
+        yes: "Add and decrypt",
+        isCareful: true,
+      });
+      if (!isSure) return setWrong("Cannot decrypt message from untrusted sender.");
+      now = await one(true);
+    }
+    if (now.ok) return tell({ kind: "done", text: "Decrypted" });
+    const why = whyClosed(now.error);
+    setWrong(why === undefined ? `Decryption failed. ${wordsOf(now.error)}` : closedWords(why));
+  };
   const copy = draftOf(message, files, from?.EmailAddressNum ?? null);
 
   const messages = [
@@ -261,8 +286,16 @@ export function EmailRead({
       </Bar>
     ),
     isEncrypted && (
-      <Bar key="encrypted" kind="info">
-        This message is encrypted. It can be read in the Windows app.
+      <Bar
+        key="encrypted"
+        kind="info"
+        actions={
+          <Button busy={isDecrypting} {...maySend} onPress={() => void openIt()}>
+            {isDecrypting ? "Decrypting" : "Decrypt"}
+          </Button>
+        }
+      >
+        This message is encrypted.
       </Bar>
     ),
   ].filter(Boolean);
@@ -288,9 +321,6 @@ export function EmailRead({
                 {...maySend}
                 {...(HtmlType === "Html" &&
                   written === null && { why: "Its formatted text has a fault. New Message shows where." })}
-                {...(isFailedDirect(message) && {
-                  why: "It went as a Direct message, which is encrypted. From here it would go unencrypted: send it again in the Windows app.",
-                })}
                 {...(!from && { why: "The address it went out from isn't set up any more." })}
                 onPress={() => void again()}
               >

@@ -103,6 +103,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   createTaskSubscription: ["getTaskView"],
   createToothInitial: ["getChartModule"],
   createTreatPlan: ["getChartModule", "getTreatPlanModule"],
+  decryptEmailMessage: ["searchEmailMessages"],
   deleteAccount: ["listAccountChoices"],
   deleteAdjustment: ["getAccountModule", "getProcedureEditData"],
   deleteAlertItems: ["getMyAlertItems"],

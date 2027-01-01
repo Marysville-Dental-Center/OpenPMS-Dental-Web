@@ -168,6 +168,13 @@ async function serve(
     drafts -= 1;
     throw new TypeError("Failed to fetch");
   }
+  if (plain === "/emailaddresses/1/Certificates") return say(200, { Items: certificates });
+  if (plain === "/emailmessages/801/Decrypt") {
+    const next = decrypts.shift();
+    if (next?.status !== 200) return say(next?.status ?? 500, { type: "about:blank", title: "No", ...next?.body });
+    row = { ...row, SentOrReceived: "ReceivedDirect", BodyText: "Please see this patient." };
+    return say(200, row);
+  }
   if (plain === "/emailmessages/801/Reprocess") {
     if (!hasRaw) return say(409, { type: "about:blank", title: "No", status: 409, code: "no_raw_message" });
     row = { ...row, BodyText: "As it came" };
@@ -194,6 +201,9 @@ function Page({ inputs }: { inputs: PanelInputs["email-compose"] }) {
 
 /** So many drafts get no answer. */
 let drafts: number;
+/** The certificates of the address, and what the next tries to open a message are answered with. */
+let certificates: Record<string, unknown>[];
+let decrypts: { status: number; body: Record<string, unknown> }[];
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-12T17:05:30Z") });
@@ -206,6 +216,8 @@ beforeEach(() => {
   sends = [{ status: 200, body: {} }];
   puts = [];
   drafts = 0;
+  certificates = [];
+  decrypts = [];
   lists = {
     EmailAddresses: [
       {
@@ -492,12 +504,18 @@ test("one that was to go as a Direct message goes unencrypted only after a quest
   expect(sentOnes()).toHaveLength(1);
 });
 
-test("a Direct message that may have gone isn't sent again from here, and its copy is known as one", async () => {
+test("a Direct message that may have gone is sent again as one, and its copy is known as one", async () => {
   const FailReason = "SentDirect failed with error: made up";
   row = { ...sent, SentOrReceived: "SendFailed", IsSendInDoubt: true, FailReason };
+  sends = [{ status: 200, body: { SentOrReceived: "SendFailed", IsSendInDoubt: true, FailReason } }];
   await open({ EmailMessageNum: 801 });
-  const again = await screen.findByRole("button", { name: "Send Again" });
-  expect(again.getAttribute("aria-disabled")).toBe("true");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Send Again" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  press("Send Again");
+  fireEvent.click(await screen.findByRole("button", { name: "Send again" }));
+  await screen.findByText(/Again nobody knows/);
+  expect(sentOnes()[0]?.body).toMatchObject({ EmailMessageNum: 801, Direct: true, Confirm: ["send_in_doubt"] });
   press("New Message");
   change(await textField(), "Once more");
   press("Send");
@@ -506,11 +524,180 @@ test("a Direct message that may have gone isn't sent again from here, and its co
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   press("Save");
   await isGone();
-  expect(sentOnes()).toHaveLength(0);
+  expect(sentOnes()).toHaveLength(1);
   expect(saves().at(-1)?.body).toMatchObject({
     SentOrReceived: "Neither",
     FailReason: "SentDirect failed with error: It was not sent.",
   });
+});
+
+const held = { Thumbprint: "0", Subject: "CN=office@example.com", NotAfter: "2028-01-01T00:00:00Z", Purpose: "Both" };
+
+test("with a certificate of its address a message is signed, and comes from the bare address", async () => {
+  certificates = [{ ...held, IsValidToday: false }, held];
+  (lists.EmailAddresses?.[0] as Record<string, unknown>).SenderAddress = "Example Practice <info@example.com>";
+  await open();
+  change(await textField(), "Hello");
+  await screen.findByText("Signed by office@example.com");
+  await expectNoAxeFaults();
+  change(field("Subject"), "Hello");
+  press("Send");
+  await isGone();
+  expect(sentOnes()[0]?.body).toMatchObject({ Sign: true, FromAddress: "office@example.com" });
+  expect(sentOnes()[0]?.body).not.toHaveProperty("Direct");
+});
+
+test("without one that is valid it goes unsigned, as it would when that can't be read", async () => {
+  certificates = [
+    { ...held, IsValidToday: false },
+    { ...held, Purpose: "Encryption" },
+  ];
+  await open();
+  change(await textField(), "Hello");
+  change(field("Subject"), "Hello");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  expect(screen.queryByText(/^Signed by/)).toBeNull();
+  press("Send");
+  await isGone();
+  expect(sentOnes()[0]?.body).not.toHaveProperty("Sign");
+});
+
+const choose = async (name: string) => {
+  press("More for this e-mail");
+  return screen.findByRole("menuitem", { name });
+};
+const withEhr = (...more: unknown[]) => lists.Prefs?.push({ PrefName: "ShowFeatureEhr", ValueString: "1" }, ...more);
+
+test("Direct Message sends it encrypted, to one alone; what the API refuses is said, and nothing is lost", async () => {
+  withEhr();
+  sends = [
+    { status: 422, body: { code: "recipient_not_trusted" } },
+    { status: 200, body: { SentOrReceived: "SendFailed", FailReason: "SentDirect failed with error: made up" } },
+    { status: 200, body: {} },
+  ];
+  await open();
+  change(await textField(), "Please see");
+  change(field("Subject"), "A referral");
+  press("CC, BCC");
+  const copy = screen.getByRole("combobox", { name: "CC" });
+  change(copy, "finn@example.com");
+  fireEvent.keyDown(copy, { key: "Enter" });
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  fireEvent.click(await choose("Direct Message"));
+  await screen.findByText("Not sent. Multiple recipient addresses not allowed for direct messaging.");
+  expect(sentOnes()).toHaveLength(0);
+  press("Remove finn@example.com");
+  fireEvent.click(await choose("Direct Message"));
+  await screen.findByText(/No valid certificate could be located for the address in To/);
+  expect(sentOnes()[0]?.body).toMatchObject({ Direct: true, FromAddress: "office@example.com" });
+  fireEvent.click(await choose("Direct Message"));
+  await screen.findByText(/SentDirect failed with error: made up/);
+  // From now on Send asks: it would go unencrypted.
+  press("Send");
+  const dialog = await screen.findByRole("dialog", { name: "Send it unencrypted?" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Don't send" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(await choose("Direct Message"));
+  await isGone();
+  expect(sentOnes()).toHaveLength(3);
+  expect(sentOnes()[2]?.body).toMatchObject({ Direct: true });
+});
+
+test("no answer to a Direct message: Send would be another one, unencrypted, and asks", async () => {
+  withEhr();
+  sends = [null];
+  await open();
+  change(await textField(), "Please see");
+  change(field("Subject"), "A referral");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  fireEvent.click(await choose("Direct Message"));
+  await screen.findByText(/No answer came, so the message may have gone/);
+  press("Send");
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Don't send" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(sentOnes()).toHaveLength(1);
+});
+
+test("a practice whose way is Direct has that first, and Send behind it; one without EHR is told why not", async () => {
+  withEhr({ PrefName: "EmailDefaultSendPlatform", ValueString: "Direct" });
+  await open();
+  change(await textField(), "Please see");
+  change(field("Subject"), "A referral");
+  const first = await screen.findByRole("button", { name: "Direct Message" });
+  await waitFor(() => expect(first.getAttribute("aria-disabled")).not.toBe("true"));
+  await choose("Send");
+  fireEvent.click(first);
+  await isGone();
+  expect(sentOnes()[0]?.body).toMatchObject({ Direct: true });
+  cleanup();
+  lists.Prefs = [{ PrefName: "EmailDefaultSendPlatform", ValueString: "Direct" }];
+  await open();
+  await textField();
+  screen.getByRole("button", { name: "Send" });
+  press("More for this e-mail");
+  const entry = await screen.findByRole("menuitem", { name: /^Direct Message/ });
+  expect(entry.getAttribute("aria-disabled")).toBe("true");
+});
+
+const closed = (reason: string) => ({
+  status: 422,
+  body: { code: "cannot_decrypt", errors: [{ field: "reason", code: reason, message: reason }] },
+});
+const encrypted = {
+  ...sent,
+  SentOrReceived: "ReceivedEncrypted",
+  FromAddress: "drtrial@example.com",
+  RecipientAddress: "office@example.com",
+  BodyText: "This message is encrypted.",
+};
+
+test("an encrypted message is opened; for a sender who isn't trusted one is asked first", async () => {
+  row = encrypted;
+  decrypts = [closed("untrusted_sender"), closed("untrusted_sender"), { status: 200, body: {} }];
+  await open({ EmailMessageNum: 801 });
+  fireEvent.click(await screen.findByRole("button", { name: "Decrypt" }));
+  const name = "Add drtrial@example.com to trusted addresses?";
+  fireEvent.click(within(await screen.findByRole("dialog", { name })).getByRole("button", { name: "Cancel" }));
+  await screen.findByText("Cannot decrypt message from untrusted sender.");
+  const tries = () => asked.filter(({ path }) => path.endsWith("/Decrypt")).map(({ body }) => body?.TrustSender);
+  expect(tries()).toEqual([false]);
+  press("Decrypt");
+  const dialog = await screen.findByRole("dialog", { name });
+  await expectNoAxeFaults();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Add and decrypt" }));
+  await screen.findByText("Please see this patient.");
+  expect(tries()).toEqual([false, false, true]);
+  expect(screen.queryByRole("button", { name: "Decrypt" })).toBeNull();
+  // Now it can be sent on.
+  fireEvent.click(await choose("Forward"));
+  await waitFor(() => expect(field("Subject").value).toMatch(/^FWD: /));
+});
+
+test("one that can't be opened says why, and asks nothing about the sender", async () => {
+  row = encrypted;
+  decrypts = [
+    closed("no_certificate"),
+    closed("invalid_encryption"),
+    { status: 409, body: { code: "no_raw_message" } },
+  ];
+  await open({ EmailMessageNum: 801 });
+  fireEvent.click(await screen.findByRole("button", { name: "Decrypt" }));
+  await screen.findByText(/None of the certificates held for the address it came to opens it/);
+  press("Decrypt");
+  await screen.findByText(/It may have been encrypted for another certificate/);
+  press("Decrypt");
+  await screen.findByText(/^Decryption failed\. Email message no longer contains/);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  press("More for this e-mail");
+  const forward = await screen.findByRole("menuitem", { name: /^Forward/ });
+  expect(forward.getAttribute("aria-disabled")).toBe("true");
 });
 
 test("a draft that a colleague has changed: neither saved nor sent, and what one wrote goes on as a new one", async () => {

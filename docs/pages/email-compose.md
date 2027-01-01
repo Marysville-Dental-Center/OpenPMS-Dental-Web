@@ -4,7 +4,7 @@
 
 Read from the Windows app at 87620d5e0 (release 1.0.4).
 
-**Status.** 2027-01-01. Built for plain and formatted text (`web/src/modules/communication`), against made-up answers; not yet tried with the API's trial server, and no message has gone through a mail service. What is missing is under [Left out](#left-out).
+**Status.** 2027-01-01. Built for plain and formatted text (`web/src/modules/communication`), against made-up answers and with the API's trial server and its made-up mail service, also signed and Direct messages. No message has gone through a real one. What is missing is under [Left out](#left-out).
 
 ## How it is opened
 
@@ -85,9 +85,15 @@ of one's own names (`<img src="...">`) and that isn't there asks before the mess
 | **No answer came to Save** | The panel is closed under a question, and **Save again** sends the same draft with its key. So no second draft comes of it |
 | **It was changed after that** | It is another message, also with another autograph. The panel asks first: the one before may have gone, and both may arrive |
 | **The mail service didn't confirm it** (`IsSendInDoubt`) | It may have gone. It can't be changed any more, only read. **Send Again** asks first, and then sends it as it was (`send_in_doubt`); **New Message** goes on with a copy |
-| **It was to go as a Direct message**, which is encrypted, and that failed | Send asks first, as it would go as ordinary e-mail, unencrypted. When it may have gone, it isn't sent again from here; a copy of it is asked about too, also once it was saved as a draft |
+| **It was to go as a Direct message**, which is encrypted, and that failed | Send asks first, as it would go as ordinary e-mail, unencrypted. **Send Again** sends one that may have gone as a Direct message again. A copy of it is asked about too, also once it was saved as a draft |
 | A draft that somebody else has changed, sent or deleted meanwhile | Neither saved nor sent. **New Message** goes on with what one wrote |
 | One left the panel before the answer | A message says when it didn't go, or when that isn't known |
+
+**Signed.** When the API holds a certificate to sign with for the address in From, the message is signed, as in the Windows app: "Signed by" and the address stand below From, and the message comes from that address, also where
+another sender is set up. Nobody has to choose it. Without a certificate that is valid today it goes unsigned, and so it does when that can't be read; the panel says the latter.
+
+**Direct Message**, behind "…", sends it encrypted, for a practice with EHR on in Show Features. Where Direct is the practice's or the clinic's usual way (`EmailDefaultSendPlatform`), it is the button and Send stands behind "…". It goes to one
+address alone, without CC and BCC. The API looks for the certificate of whoever gets it; when none is valid and trusted, nothing is sent or stored and the panel says so. A message that was tried as a Direct one stays one: Send asks first.
 
 A draft is saved with its `If-Match` before it is sent, so that what goes out is what one sees. Closing, opening another panel and going to another page ask when something isn't saved. Nothing of a message is
 kept in the browser, and none of it stands in an address or a title.
@@ -142,17 +148,25 @@ It comes from outsiders, so it is treated as hostile: as if each one were writte
 | **The middle button, Ctrl or Shift with a click** | They ask as well |
 | **By keyboard** | Enter at a link asks. Tab goes into the frame and from link to link, Shift+Tab comes out again. After the question one is at the link again, and Esc closes the panel |
 | **A very long one** | Ends after 20,000 elements, and the panel says so. Its text is whole. 2 MB of pure markup took half a second to show, 2 MB with pictures nothing that one would notice |
-| **One that came encrypted** (`ReceivedDirect`) | Its look can't be read: what the API keeps as it came is encrypted still. The text shows |
+| **One that came encrypted** and was opened (`ReceivedDirect`) | Its look can't be read: what the API keeps as it came is encrypted still. The text shows. When it had no plain text there is none ([E2](../parity.md#operations-that-are-missing)) |
 
 `build.test.ts` tries the usual ways around such a wall one by one. `npm run look` opens one in a browser under the web server's policy, and finds a fault if anything ran, was fetched or moved the frame.
 
 **What the practice itself has written** stands in the same frame, with the pictures of its folder at once. A received message names none of them: a name alone is no picture there.
+
+## An encrypted message
+
+The API opens an encrypted message as it comes, when it can. One that it couldn't open (`ReceivedEncrypted`) says so, and has **Decrypt**. When the sender isn't trusted, the panel asks whether the address shall be added to the trusted addresses,
+and tries again on yes. It says why a message stays closed: no valid certificate of the sender, or none here that opens it. Opened, it is read, answered and sent on as any other; until then **Forward** asks to decrypt it first. What is
+sent on goes encrypted only as a Direct message.
 
 ## Operations
 
 | Operation | For | Permission |
 |---|---|---|
 | `sendEmailMessage` | Send: a new message in one request; a stored one by its number | `EmailSend` |
+| `listEmailAddressCertificates` | Whether a message from this address is signed | `EmailSend` or `Setup` |
+| `decryptEmailMessage` | **Decrypt** | `EmailSend` |
 | `createEmailMessage`, `updateEmailMessage`, `setEmailMessageAttachments` | Save, and what was changed in a draft before it is sent | `EmailSend` |
 | `updateEmailMessage` with `HideIn` alone | **Show in** | `EmailSend` |
 | `setEmailMessagePatient` | **Change Patient** | `EmailSend` |
@@ -182,8 +196,6 @@ It comes from outsiders, so it is treated as hostile: as if each one were writte
 | Pictures on the web in a formatted message, when one asks for them | The web server's policy for the page allows none. It would need an empty page of its own for the frame, with a policy of its own |
 | Show in, for a plain draft | Until it is sent it can be hidden in the Windows app only |
 | A mount as an attachment | [E1](../parity.md#operations-that-are-missing) |
-| Direct Message, Signed, and opening an encrypted message | They come later. The entries say so |
-| Sending on an encrypted message | The same |
 | Templates and autographs: making and changing them | They belong to Setup |
 | Answering web mail | It goes through the patient portal, not by e-mail |
 
