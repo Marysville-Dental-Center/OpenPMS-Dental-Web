@@ -15,6 +15,7 @@ import { Button } from "../../../ui/Button";
 import { Dialog, useAsk } from "../../../ui/Dialog";
 import { CheckField } from "../../../ui/Field";
 import { startOf } from "../act/rules";
+import { useFindTime } from "../find/useFindTime";
 import { nameIn, pinningOf, type Row, type Who } from "./rows";
 
 export function useRowActs(whoOf: (PatNum: number) => Who | undefined) {
@@ -23,6 +24,7 @@ export function useRowActs(whoOf: (PatNum: number) => Who | undefined) {
   const tell = useTell();
   const ask = useAsk();
   const openPanel = useOpenPanel();
+  const findTime = useFindTime();
   const { select } = usePatient();
   const deleting = useSave("deleteAppointments");
   const marking = useSave("setAppointmentsPriority");
@@ -44,8 +46,8 @@ export function useRowActs(whoOf: (PatNum: number) => Who | undefined) {
     // The first stands in front, as in the list.
     for (const number of [...numbers].reverse()) pin(number);
     await select(rows.find((row) => row.AptNum === first)?.PatNum ?? null);
-    router.history.push("/appointments/book");
-    if (finds) await openPanel("appointment-search", { AptNum: first });
+    if (finds) findTime(first);
+    else router.history.push("/appointments/book");
   };
 
   /** The deletion takes no version. So the list is read once more, and only those go that are as they were when the question was asked. */

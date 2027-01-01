@@ -119,3 +119,13 @@ test("Find a time: openings of the own provider, the book goes along, and one cl
   expect(practice.saves("/Move")[0]?.body).toMatchObject({ Source: "Pinboard" });
   await settle();
 });
+
+test("from a patient's appointments to the book, with the panel open there", async () => {
+  history.replaceState(null, "", "/patients/912/appointments");
+  render(<Frame />);
+  const list = await screen.findByRole("grid");
+  fireEvent.click((await within(list).findAllByRole("button", { name: "Find a time" }))[0] as HTMLElement);
+  await waitFor(() => expect(location.pathname).toBe("/appointments/book"));
+  await settle();
+  expect(await screen.findByRole("complementary", { name: "Find a time" })).toBeTruthy();
+});

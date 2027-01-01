@@ -210,6 +210,17 @@ test("off the ASAP list, and on it again; a free time shows who would fit", asyn
   await settle();
 });
 
+test("Find a time goes to the book, and the panel that looks for one stays open there", async () => {
+  const list = await start();
+  const one = rowsOf(list).find((each) => !each.textContent?.includes("Planned"));
+  fireEvent.contextMenu(one as HTMLElement);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Find a time" }));
+  await waitFor(() => expect(location.pathname).toBe("/appointments/book"));
+  await screen.findByRole("button", { name: /, pinboard: 1$/ });
+  await settle();
+  expect(await screen.findByRole("complementary", { name: "Find a time" })).toBeTruthy();
+});
+
 test("the recalls marked ASAP are a part of their own, and come off the list", async () => {
   await start();
   const part = await screen.findByRole("radio", { name: /^Recalls ASAP \d+$/ });

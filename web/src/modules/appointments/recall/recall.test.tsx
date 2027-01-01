@@ -293,6 +293,8 @@ test("a family is scheduled only from a prophy or perio recall, and who was skip
   await screen.findByText(/^Family members skipped: 1\. Not allowed due to patient restriction/);
   await waitFor(() => expect(location.pathname).toBe("/appointments/book"));
   await settle();
+  // A time is looked for at once, and the panel for it stays.
+  expect(await screen.findByRole("complementary", { name: "Find a time" })).toBeTruthy();
 });
 
 test("reminded ones and those to win back, as far as the practice has that", async () => {

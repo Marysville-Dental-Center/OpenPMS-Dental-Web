@@ -2,21 +2,19 @@
 // An appointment for the recall of a patient, or for all of a family who are due. They wait on the pinboard, and a time is looked for from the
 // day on that they are due, or from today when that has passed (FormApptsOther.cs, FormRecallList.cs).
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
 import { ask as read } from "../../../api/client";
 import { wordsFor } from "../../../app/form";
 import { useTell } from "../../../app/notice";
-import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
 import { pin } from "../../../app/pins";
 import { useSave } from "../../../app/saving";
 import { type Day, useToday } from "../../../ui/dates";
+import { useFindTime } from "../find/useFindTime";
 import { skippedText } from "./rows";
 
 export function useScheduling() {
   const memory = useQueryClient();
-  const router = useRouter();
-  const openPanel = useOpenPanel();
+  const findTime = useFindTime();
   const today = useToday();
   const tell = useTell();
   const { select } = usePatient();
@@ -29,8 +27,7 @@ export function useScheduling() {
     for (const number of [...AptNums].reverse()) pin(number);
     await select(PatNum);
     const isAhead = dateDue !== null && dateDue > today;
-    router.history.push(`/appointments/book${isAhead ? `?date=${dateDue}` : ""}`);
-    if (AptNums[0] !== undefined) await openPanel("appointment-search", { AptNum: AptNums[0] });
+    if (AptNums[0] !== undefined) findTime(AptNums[0], isAhead ? dateDue : null);
   };
   const schedule = async (PatNum: number, RecallNum: number | null, dateDue: Day | null) => {
     const saved = await one.save({ Body: { PatNum, ...(RecallNum !== null && { RecallNum }) } });

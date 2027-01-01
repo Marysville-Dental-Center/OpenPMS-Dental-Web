@@ -32,6 +32,7 @@ import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { LinkRow, Rows } from "../../../ui/Rows";
 import { Loading } from "../../../ui/States";
 import { minutesOf } from "../book/answers";
+import { useFindTime } from "../find/useFindTime";
 import styles from "../patient/Patient.module.css";
 import {
   type Answer,
@@ -86,6 +87,7 @@ function All({ all, lists }: { all: Answer; lists: Named }) {
   const today = useToday();
   const router = useRouter();
   const openPanel = useOpenPanel();
+  const findTime = useFindTime();
   const { missing } = useRights();
   const tell = useTell();
   const ask = useAsk();
@@ -111,8 +113,7 @@ function All({ all, lists }: { all: Answer; lists: Named }) {
   /** It lies on the pinboard then, and a time is looked for beside the book. */
   const toFind = (AptNum: number) => {
     pin(AptNum);
-    router.history.push("/appointments/book");
-    void openPanel("appointment-search", { AptNum });
+    findTime(AptNum);
   };
   const make = async (isNote: boolean) => {
     const made = await beforeMaking(PatNum, { isNote });
