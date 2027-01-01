@@ -12,6 +12,7 @@
 //   918  deleted by somebody else
 //   others  one plan with two procedures, no insurance. Archived ones need a permission
 import { inesDemo, codes as known, staff } from "../../../../dev/people.mjs";
+import { pass } from "../../../../dev/world.mjs";
 import { entriesOf, lackingOf, quickButtons } from "./adding.mjs";
 
 const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
@@ -54,6 +55,15 @@ const codes = known.map(({ ProcCode, Descript }, index) => ({
     .join(""),
   TreatArea: areas[index],
   LaymanTerm: "",
+  PaintType: /filling/i.test(Descript)
+    ? "FillingLight"
+    : /build-up/i.test(Descript)
+      ? "PostBU"
+      : /crown/i.test(Descript)
+        ? "CrownLight"
+        : "None",
+  PaintText: "",
+  GraphicColor: 0,
 }));
 const users = staff.map(({ UserName, FName, LName, Title }, index) => ({
   UserNum: index + 1,
@@ -832,6 +842,27 @@ export function treatmentPlanAnswers(patients, refuse) {
       /^GET \/api\/v1\/patients\/(\d+)\/TreatPlanEdit$/,
       (session, query, number) =>
         known(editWindow(screenOf(patientOf(session, number), today, wanted(query)), wanted(query))),
+    ],
+    [
+      // Only what the page needs of it: what the tooth chart is drawn from.
+      /^POST \/api\/v1\/sheets\/Fill$/,
+      (_, { TreatPlanNum }) => {
+        if (!TreatPlanNum) return pass;
+        const one = planIn(ofPlan(TreatPlanNum).TreatPlans, TreatPlanNum);
+        const rows = one.Rows ?? (one.SavedRows ?? []).map((row) => ({ ...row, ToothNum: row.ToothNumTP }));
+        const Procedures = rows.map((row) => ({
+          ProcNum: row.ProcNum ?? row.ProcNumOrig,
+          ProcDate: today,
+          CodeNum: row.CodeNum ?? codes.find((code) => code.ProcCode === row.ProcCode)?.CodeNum ?? 0,
+          ProcStatus: "TP",
+          ToothNum: row.ToothNum ?? "",
+          ToothRange: row.ToothRange ?? "",
+          Surf: row.Surf ?? "",
+          ...{ IsLingualClassV: false, ProvNum: 11, HideGraphics: false },
+        }));
+        const ToothInitials = ["1", "16", "17", "32"].map((ToothNum) => ({ InitialType: "Missing", ToothNum }));
+        return { Sheet: {}, Fields: [], Grids: [], ToothChart: { Procedures, ToothInitials, OrthoHardwares: [] } };
+      },
     ],
     [
       /^GET \/api\/v1\/workflow\/predeterminations$/,

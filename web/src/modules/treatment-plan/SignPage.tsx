@@ -13,7 +13,6 @@ import { Link } from "../../app/Link";
 import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
-import { PaperView } from "../../app/paper";
 import { nameOf, usePatient } from "../../app/patient";
 import { useRights } from "../../app/rights";
 import { useSigner } from "../../app/Signer";
@@ -36,7 +35,7 @@ import type { Lists } from "./lists";
 import { canBeOffered, type Offered, OfferForm } from "./OfferForm";
 import { PlanSheet } from "./PlanSheet";
 import { paperBody, paperOf } from "./paper";
-import { planPaper } from "./planPaper";
+import { PlanPaper } from "./planPaper";
 import { dayOf } from "./plans";
 import { gone, Read, Trouble } from "./Read";
 import { type Reading, refusalOf, useLists, usePlanRows, useScreen } from "./reading";
@@ -372,13 +371,10 @@ function Sign({
         <div className={`${styles.columns} ${isOpen ? "" : styles.alone}`}>
           {isDrawn ? (
             // Anew for each version of the plan, and otherwise it stays as it is while somebody signs.
-            <PaperView
+            <PlanPaper
               key={read.etag}
-              {...planPaper(
-                paperBody(screen, plan, { isLimited: true, byTooth: false, today: reading.today }),
-                rights,
-                sheet,
-              )}
+              body={paperBody(screen, plan, { isLimited: true, byTooth: false, today: reading.today })}
+              sheet={sheet}
             />
           ) : (
             sheet

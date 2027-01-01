@@ -47,7 +47,7 @@ as one without these features.
 | What | For |
 |---|---|
 | Add Procs | The server that makes the procedures of what was picked (the feature `ProcedurePicks` of `/procedurelogs`, C1 of [chart.md](chart.md#what-is-missing)). Without it the page says so and sends nothing |
-| Print TP of a plan that isn't signed | The server that fills its paper (T1): the feature `TreatPlanPaper` of `/sheets/Fill`. The web server draws it, still without the tooth chart, and says so |
+| Print TP of a plan that isn't signed | The server that fills its paper (T1): the feature `TreatPlanPaper` of `/sheets/Fill`. The web server draws it |
 | Email TP | The paper, as Print TP. The panel [E-mail](email-compose.md) is there and takes a kept copy by its `DocNum`; its part for a paper that the web server makes is still to come |
 | Save TP as of another day, or without maximum and deductible | The server with the feature `SaveAsShown` of `/treatplans` (T2). Until then it says what to change first |
 | Create Preauth Now | T4 |
@@ -371,6 +371,10 @@ very same can be sent again, so that there are not two ([design.md](../design.md
 | Signed, by the patient or by the practice | Only its kept copy, never drawn anew, as that could differ from what was signed. Without a copy there is no Print, and the page says: "The signed paper isn't kept as a document. Print it in the Windows app." On purpose stricter than the Windows app. Signed by somebody just now: the server refuses (`treat_plan_signed`), and the copy shows |
 | Saved, not signed | Drawn. Its rows, heading and note are as they were saved; layout, patient, practice and benefits as of today, as in the Windows app |
 | Active or inactive | Drawn, with the amounts and the order that the page shows |
+
+**Its tooth chart** the page draws, as the Chart does for Save to Images (`toothPicture.ts`), and sends it along as `ToothChartPicture`. What is on it the API says with the filled
+paper (`ToothChart` of `fillSheet`): the plan's procedures, each as planned, referred work and conditions, and completed work as the preference has it. So the page has no rule of its own for that. Where
+the picture can't be made, the paper comes without it and says so; a layout without a place for it gets none. On the signing page it is drawn once and stays as it is.
 
 The audit trail has once that a paper was shown (`Previewed`) and each press of **Print** (`Printed`), by the rule of the shared viewer (`app/paper.tsx`). That one shows
 what the web server draws; a stored document it doesn't know yet, so the kept copy has a view of its own with the same rule.

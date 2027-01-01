@@ -5,6 +5,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, ask, type Paper, readPaper } from "../api/client";
 import type { Operations } from "../api/types";
 
+/** A file as a text, for where it goes in a body of JSON. */
+export async function base64Of(file: Blob): Promise<string> {
+  let text = "";
+  for (const one of new Uint8Array(await file.arrayBuffer())) text += String.fromCharCode(one);
+  return btoa(text);
+}
+
 /** The operations that answer a file. */
 export type FileOperation = {
   [N in keyof Operations]: Operations[N]["Answer"] extends Blob ? N : never;

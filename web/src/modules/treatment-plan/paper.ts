@@ -35,14 +35,12 @@ export function paperBody(
     TreatPlanNum: plan.TreatPlanNum,
     // The layout is that of the patient's clinic, where it has one.
     ClinicNum: Patient.ClinicNum ?? 0,
-    TreatPlanShow: {
-      // The web server can't draw it yet.
-      ShowToothChart: false,
-      ...(!isSaved(plan) && {
-        SortByTooth: byTooth,
-        ...(!isLimited && { WithoutMax: true }),
-        ...(AsOf !== today && { AsOf }),
-      }),
-    },
+    TreatPlanShow: isSaved(plan)
+      ? {}
+      : {
+          SortByTooth: byTooth,
+          ...(!isLimited && { WithoutMax: true }),
+          ...(AsOf !== today && { AsOf }),
+        },
   };
 }

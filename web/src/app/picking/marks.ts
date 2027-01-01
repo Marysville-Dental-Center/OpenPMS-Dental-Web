@@ -19,18 +19,18 @@ const readableOn = (ground: Color, ink: Color | undefined): Color =>
 
 /**
  * The practice's own colors of the chart: some of its definitions of that category, by their place in it, hidden ones too. Without a ground of its
- * own the teeth stand on that of the card.
+ * own the teeth stand on that of the card. On paper they have another ground.
  */
-export function chartColors(defs: readonly { ItemColor: number }[]): ChartColors {
+export function chartColors(defs: readonly { ItemColor: number }[], { isPaper = false } = {}): ChartColors {
   const own = (place: number): Color | undefined => {
     const argb = defs[place]?.ItemColor;
     return argb ? colorAt(argb, white) : undefined;
   };
-  const background = own(10) ?? white;
+  const background = own(isPaper ? 14 : 10) ?? white;
   const selectedBack = own(13) ?? textOn(background);
   return {
     background,
-    text: readableOn(background, own(11)),
+    text: readableOn(background, own(isPaper ? 15 : 11)),
     selectedText: readableOn(selectedBack, own(12)),
     selectedBack,
   };

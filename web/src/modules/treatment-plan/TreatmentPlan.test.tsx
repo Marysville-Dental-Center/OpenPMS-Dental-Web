@@ -878,7 +878,7 @@ test("Print TP draws the plan that shows; a signed one never, also where no copy
   await open();
   await waitFor(() => press("Print TP"));
   await waitFor(() => expect(papers()).toHaveLength(1));
-  expect(papers()[0]?.body).toMatchObject({ TreatPlanNum: 50, TreatPlanShow: { ShowToothChart: false } });
+  expect(papers()[0]?.body).toMatchObject({ PatNum: 912, TreatPlanNum: 50, TreatPlanShow: { SortByTooth: false } });
   plan(/Shown in June/);
   await card("Estimate").findByText(/^The signed paper isn't kept as a document/);
   expect(main().queryByRole("button", { name: "Print TP" })).toBeNull();

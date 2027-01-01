@@ -5,6 +5,7 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { type Answer, ask, currentSession } from "../../api/client";
 import type { Schemas } from "../../api/types";
+import { base64Of } from "../../app/files";
 import { fileKindOf, type ImageRow, keyOf } from "./answers";
 import { listOf } from "./changes/shown";
 import { asShown, type Item, isUnreadable } from "./out/asShown";
@@ -91,12 +92,6 @@ async function small(item: Item, patNum: number, asking: Asking): Promise<Blob> 
   return square.toFile("image/jpeg");
 }
 
-const base64 = async (file: Blob): Promise<string> => {
-  let text = "";
-  for (const one of new Uint8Array(await file.arrayBuffer())) text += String.fromCharCode(one);
-  return btoa(text);
-};
-
 /**
  * Gives it to the API, and the list learns that there is one now, since no event says so. False when it wasn't taken: the image may have
  * changed meanwhile, and a picture of how it looked before shows nowhere.
@@ -109,7 +104,7 @@ export async function keepSmall(
   ifMatch: string,
 ): Promise<boolean> {
   const began = currentSession();
-  const Body = { Picture: await base64(file) };
+  const Body = { Picture: await base64Of(file) };
   if (currentSession() !== began) return false;
   const options = { ifMatch, background: true };
   try {

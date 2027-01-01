@@ -7,7 +7,6 @@ import { useAddress } from "../../app/address";
 import type { PageProps } from "../../app/built";
 import { useSidePanel } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
-import { useOpenPaper } from "../../app/paper";
 import { nameOf } from "../../app/patient";
 import { useRights } from "../../app/rights";
 import { Bar } from "../../ui/Bar";
@@ -45,7 +44,7 @@ import { useKept } from "./kept";
 import type { Lists } from "./lists";
 import { Procedures } from "./Procedures";
 import { paperBody, paperOf } from "./paper";
-import { planPaper } from "./planPaper";
+import { PlanPaperPanel } from "./planPaper";
 import { chosenPlan } from "./plans";
 import { usePreAuthorizing } from "./preAuthorizing";
 import { decisionForAll, kindOf, type PredetMark, predetMark, useDecide } from "./predetermination";
@@ -163,7 +162,6 @@ function Everything({
   const rights = useRights();
   const { open, close } = useSidePanel();
   const openPanel = useOpenPanel();
-  const openPaper = useOpenPaper();
   const report = useReport();
   const rowSaves = useRowSaves(PatNum);
   const planSaves = usePlanSaves(PatNum);
@@ -320,7 +318,10 @@ function Everything({
       // The note is on what is signed.
       if (commitNote.current && !(await commitNote.current())) return;
       if (name === "Print TP" && paper?.is === "drawn")
-        return openPaper(planPaper(paperBody(screen, plan, { isLimited, byTooth, today }), rights));
+        return void open(
+          <PlanPaperPanel body={paperBody(screen, plan, { isLimited, byTooth, today })} onClose={close} />,
+          { name: `paper ${plan.TreatPlanNum}`, comesBack: true, keepsPage: true },
+        );
       router.history.push(`/treatment-plans/${plan.TreatPlanNum}/sign${name === "Print TP" ? "?copy=1" : ""}`);
     } else if (name === "PreAuthorization") await preAuthorize(these);
     else if (name === "Withdraw Predetermination...") setForm({ is: "withdraw", rows: these });

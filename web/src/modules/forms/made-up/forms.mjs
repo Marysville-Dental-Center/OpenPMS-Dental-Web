@@ -327,6 +327,8 @@ export function formsAnswers(change, refuse) {
       Covers: { PatNums: [PatNum] },
     }),
     "POST /sheets/Fill": ({ given }) => {
+      // The paper of a plan: its module says what is on it.
+      if (given.TreatPlanNum) return pass;
       const layout = layouts.find((one) => one.def.SheetDefNum === given.SheetDefNum);
       // Labels and letters that come with the program: the part for letters has them.
       if (given.BuiltIn) return pass;
