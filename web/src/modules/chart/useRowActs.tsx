@@ -3,10 +3,11 @@
 // click, and the first of them in the bar for marked rows.
 import { type ReactNode, useCallback, useRef } from "react";
 import { useSidePanel } from "../../app/panel";
+import { useOpenPaper } from "../../app/paper";
 import { useRights } from "../../app/rights";
 import { useSession } from "../../app/session";
 import { Button, blockedText } from "../../ui/Button";
-import type { Day } from "../../ui/dates";
+import { type Day, useToday } from "../../ui/dates";
 import { MenuButton, type MenuEntries } from "../../ui/Menu";
 import { EditAllPanel } from "./acts/EditAllPanel";
 import { useActs } from "./acts/useActs";
@@ -31,7 +32,6 @@ const comesLater: ReadonlySet<ActionId> = new Set<ActionId>([
   "printDay",
   "attachLabFee",
   "detachLabFee",
-  "printRoutingSlip",
   "newLetter",
   "editLetter",
   "letterProperties",
@@ -66,6 +66,8 @@ export function useRowActs({
   const { open } = useSidePanel();
   const { missing, missingAny } = useRights();
   const { User } = useSession().session;
+  const openPaper = useOpenPaper();
+  const today = useToday();
 
   const run = async (id: ActionId, lines: readonly Line[]) => {
     const keys = lines.map(({ key }) => key);
@@ -86,6 +88,24 @@ export function useRowActs({
       case "groupNote":
         show(<NewGroupNote live={live} PatNum={PatNum} lines={lines} />, "new group note");
         break;
+      case "printRoutingSlip": {
+        const layout = lists.routingSlip ? { SheetDefNum: lists.routingSlip.SheetDefNum } : { BuiltIn: "RoutingSlip" };
+        if (!line) break;
+        // A slip for today, filled from what the records say now. Nothing of it is stored.
+        openPaper({
+          paper: { Sheet: { ...layout, PatNum, AptNum: line.row.ObjectNum } },
+          title: "Routing Slip",
+          log: [
+            {
+              Kind: "Sheet",
+              PatNum,
+              Date: today,
+              ...(lists.routingSlip ? { SheetDefNum: lists.routingSlip.SheetDefNum } : { Name: "Routing Slip" }),
+            },
+          ],
+        });
+        break;
+      }
       case "sign":
         show(<SignPanel live={live} keys={keys} isAudit={isAudit} />, "sign");
         break;

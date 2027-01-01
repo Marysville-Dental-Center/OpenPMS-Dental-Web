@@ -240,6 +240,7 @@ deleteZipCode
 detachClaimsFromClaimPayment
 detachEraClaim
 discardSupplyCount
+discardDocumentFile
 discountProcedures
 dropImageIntoMount
 fillSheet

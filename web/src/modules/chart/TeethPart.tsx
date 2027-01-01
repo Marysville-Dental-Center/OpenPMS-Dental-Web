@@ -19,6 +19,7 @@ import { TimeSlider } from "./TimeSlider";
 import { numberingOf, showRange } from "./teeth";
 import { daysOf, onTeeth, ownProviders, rowsOnTeeth } from "./teethContent";
 import { happenedOn } from "./time";
+import { useToothPicture } from "./useToothPicture";
 import { WholeText } from "./WholeText";
 
 /** Places in the practice's colors of the tooth chart. */
@@ -81,6 +82,7 @@ export function TeethPart({
 
   const shownContent = useMemo(() => withDrawings(content), [withDrawings, content]);
 
+  const picture = useToothPicture(chart.PatNum, lists, today);
   /** What happened on the day that one looks at. */
   const happened = useMemo(
     () =>
@@ -117,7 +119,13 @@ export function TeethPart({
                 onSelect: () =>
                   window.open(`/patients/${chart.PatNum}/chart/teeth`, "_blank", "popup,width=900,height=760"),
               },
-              laterEntry("Save to Images"),
+              {
+                text: "Save to Images",
+                onSelect: () =>
+                  // In the practice's colors, and not in those that somebody has set for themselves.
+                  void picture.save(withDrawings(onTeeth(chart, shown, day, lists, null, ortho).content), day),
+                why: picture.isSaving ? "It is being saved." : picture.why,
+              },
               laterEntry("Print"),
             ]}
           >

@@ -68,6 +68,10 @@ export function readLists(rows: Given) {
     buttons: inOrder(rows.ProcButtons),
     provider: (number: number | null | undefined) => at(providers, number),
     /** Those that one can still choose, in the practice's order. */
+    /** The practice's own layout for routing slips, the first by name. None: the one that comes with the program. */
+    routingSlip: rows.SheetDefs.filter((one) => one.SheetType === "RoutingSlip").toSorted(
+      (one, other) => one.Description.localeCompare(other.Description, "en-US") || one.SheetDefNum - other.SheetDefNum,
+    )[0],
     form: (number: number | null | undefined) => at(forms, number),
     providers: inOrder(rows.Providers).filter((one) => !one.IsHidden),
     clinics: inOrder(rows.Clinics).filter((one) => !one.IsHidden),

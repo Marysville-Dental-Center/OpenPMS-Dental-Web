@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { Schemas } from "../../api/types";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
-import { codes, makeChart, PatNum, procedure } from "./testing";
+import { other as another, codes, makeChart, PatNum, procedure } from "./testing";
 import { closeChart, openChart, TestServer } from "./testServer";
 
 giveSizes();
@@ -171,6 +171,31 @@ test("Edit All sends only what is changed, and the answer to a question goes alo
   expect(bodies()[0]).toMatchObject({ ProcNums: [12], ProvNum: 2, Source: "EditAll" });
   expect(bodies()[0]).not.toHaveProperty("ProcDate");
   expect(bodies()[1]).toMatchObject({ Answers: { provider_fee: "Yes" } });
+});
+
+test("a routing slip is filled from what the records say now, by the practice's first layout for it", async () => {
+  const visit = another("Appointment", {
+    ObjectNum: 77,
+    Appointment: { AptStatus: "Scheduled", ProcDescript: "Slip visit" },
+  });
+  server.chart = makeChart({ ProgressNotes: [visit] });
+  server.lists = {
+    SheetDefs: [
+      { SheetDefNum: 31, SheetType: "RoutingSlip", Description: "Second" },
+      { SheetDefNum: 32, SheetType: "RoutingSlip", Description: "First" },
+      { SheetDefNum: 33, SheetType: "Consent", Description: "A consent" },
+    ],
+  } as never;
+  await openChart(server);
+  fireEvent.contextMenu(within(list()).getByText(/Slip visit/));
+  fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: /Routing Slip/ }));
+  await panel("Routing Slip");
+  const paper = await waitFor(() => {
+    const found = server.asked.find(({ path }) => path === "/app/papers/Sheets");
+    expect(found).toBeDefined();
+    return found;
+  });
+  expect(paper?.body).toEqual({ SheetDefNum: 32, PatNum, AptNum: 77 });
 });
 
 // ---- Notes -----------------------------------------------------------------------------------------------------------------------------

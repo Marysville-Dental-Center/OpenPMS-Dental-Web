@@ -114,7 +114,7 @@ category("CommLogTypes", 450, [
   ["Appointment", "", "APPT"],
   ["Phone call", "#6b2f5f"],
 ]);
-category("ImageCats", 460, [["BWs", "", "X"], ["Pano", "", "X"], ["Letters"], ["Photos", "", "XP"]]);
+category("ImageCats", 460, [["BWs", "", "X"], ["Pano", "", "X"], ["Letters"], ["Photos", "", "XPT"]]);
 const defNum = (Category, name) => defs.find((one) => one.Category === Category && one.ItemName === name).DefNum;
 
 /** [code, area, picture, more]. What a code means stands in people.mjs; here are only those that the drawing of teeth needs besides. */
