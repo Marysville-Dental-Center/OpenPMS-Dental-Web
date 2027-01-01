@@ -1223,6 +1223,71 @@ test("what was begun and never saved is said, and can be finished or removed", a
   expect(sent("POST /patplans/9/CancelNew").map((one) => one.body)).toEqual([{ IsNewPlan: true }]);
 });
 
+/** What somebody else began can't be taken back: the API says so. */
+const ofSomebodyElse = (use: object = {}, PatPlanCount = 1) => {
+  edit = editOf({ ...empty, Plan: { PlanNum: 5 } });
+  const none = { ClaimCount: 0, ClaimProcCount: 0, EtransCount: 0, PayPlanCount: 0 };
+  others["POST /patplans/9/CancelNew"] = (say) => say(409, { title: "In use", status: 409, code: "in_use" });
+  others["GET /inssubs/3/Use"] = (say) => say(200, { ...none, StopsChange: false, StopsDelete: false, ...use });
+  others["GET /patients/912/InsPlansToChoose"] = (say) =>
+    say(200, { PatPlans: [], InsSubs: [{ InsSubNum: 3, PlanNum: 5, PatPlanCount }] });
+  open();
+};
+const deletions = () => asked.filter((one) => one.name.startsWith("DELETE ")).map((one) => one.name);
+
+test("a leftover of somebody else is dropped as any other, after it was said, and its empty plan goes too", async () => {
+  ofSomebodyElse();
+  await press("Remove");
+  await answer("Remove");
+  const question = await screen.findByText(/the coverage is dropped as any other.*Then the empty plan is deleted/);
+  expect(question).toBeTruthy();
+  expect(deletions()).toEqual([]);
+  await answer("Drop");
+  await waitFor(() => expect(window.location.pathname).toBe("/patients/912/insurance"));
+  expect(deletions()).toEqual(["DELETE /patplans/9", "DELETE /insplans/5"]);
+  expect(sent("DELETE /patplans/9")[0]?.headers.get("If-Match")).toBe('"row"');
+  expect(await screen.findByText("Removed.")).toBeTruthy();
+});
+
+test("a plan without a carrier that has claims stays with all that belongs to it", async () => {
+  ofSomebodyElse({ ClaimCount: 2, ClaimProcCount: 3, StopsChange: true, StopsDelete: true });
+  await press("Remove");
+  await answer("Remove");
+  expect(
+    await screen.findByText(/The subscriber has 2 claims with this insurance. So nothing was removed/),
+  ).toBeTruthy();
+  expect(deletions()).toEqual([]);
+  expect(window.location.pathname).toBe("/insurance/plans/5");
+});
+
+test("the plan of a leftover stays when others are covered by it, or without the permission, and that is said before", async () => {
+  ofSomebodyElse({}, 3);
+  await press("Remove");
+  await answer("Remove");
+  expect(await screen.findByText(/The plan stays, as 2 other patients are covered by it/)).toBeTruthy();
+  await answer("Drop");
+  await waitFor(() => expect(deletions()).toEqual(["DELETE /patplans/9"]));
+  cleanup();
+  asked = [];
+  granted = ["FamilyModule"];
+  ofSomebodyElse();
+  await press("Remove");
+  await answer("Remove");
+  expect(await screen.findByText(/The empty plan stays: to delete it you need the permission/)).toBeTruthy();
+  await answer("Drop");
+  expect(await screen.findByText(/^Dropped. The empty plan stays/)).toBeTruthy();
+  expect(deletions()).toEqual(["DELETE /patplans/9"]);
+});
+
+test("an empty plan that can't be deleted after the drop is said to be there still", async () => {
+  ofSomebodyElse();
+  others["DELETE /insplans/5"] = (say) => say(409, { title: "Something refers to it", status: 409, code: "in_use" });
+  await press("Remove");
+  await answer("Remove");
+  await answer("Drop");
+  expect(await screen.findByText(/^Dropped. The empty plan is still there. Something refers to it/)).toBeTruthy();
+});
+
 test("what somebody has finished while the question stood is not removed", async () => {
   edit = editOf({ ...empty, Plan: { PlanNum: 5 } });
   open();

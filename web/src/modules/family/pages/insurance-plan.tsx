@@ -283,7 +283,10 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
   /** A new one that is given up goes by itself when the page is left, unless it may be saved already. */
   const giveUp = () => goTo(back);
   const isInDoubt = () => madeNow(opened.PatPlanNum).isInDoubt === true;
-  const removeIt = async () => leaveAfter(await remove(opened), "Removed.");
+  const removeIt = async () => {
+    const { isGone, text } = await remove(opened);
+    leaveAfter(isGone ? undefined : text, text);
+  };
   const dropIt = async () => {
     if (isLeftOver) return removeIt();
     if ((made.isNewCoverage && !isInDoubt()) || !edit.PatPlan) return giveUp();

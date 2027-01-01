@@ -93,6 +93,10 @@ typed stays on the page. Only where no answer comes does it stay, as it may be s
 somebody fills in the window of the Windows app. It isn't called Primary; the patient's insurance, Family and Overview say "Not finished". **Go on** opens the page, whose Save finishes it. **Remove** asks, looks again whether somebody has
 finished it meanwhile, and takes the coverage and the empty plan away. Nothing is removed by itself, as somebody may be at it.
 
+The API takes back (`cancelNewInsPlanEdit`) only what the same user began, for a week, and as long as nothing refers to it. Any other goes the ordinary way, after a second question that says so: the coverage is dropped as with Drop
+(`deletePatPlan`), and the plan is deleted as with Delete (`deleteInsPlan`). The plan stays where others are covered by it or "Insurance Plan Edit" is missing, and the question says that too. With claims, electronic transactions or payment
+plans nothing goes: once the carrier is entered and saved, it is dropped as any other.
+
 Without "Insurance Plan Edit" the plan can be read, and the patient's part and the subscriber's can still be saved.
 
 ## Operations

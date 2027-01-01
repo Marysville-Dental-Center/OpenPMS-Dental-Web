@@ -2,6 +2,7 @@
 // How a coverage ends: dropped for one patient; or the subscription, or the plan itself, deleted.
 import { ApiError, ask as read } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
+import { useRights } from "../../../app/rights";
 import { type Screen, useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
 import { useAsShown } from "../deleting";
@@ -97,23 +98,101 @@ export function useDeletePlan() {
 export const unfinishedText =
   "This insurance was begun and never saved. Somebody may have closed the browser, or may be entering it right now.";
 
-/** What somebody began and never saved goes as with Cancel in the Windows app: the coverage, and the empty plan that was made for it. */
+/** What names the subscription, in words. */
+export function inUse({ ClaimCount, ClaimProcCount, EtransCount, PayPlanCount }: Schemas["InsSubUse"]): string {
+  const counted = (count: number, one: string, many: string) =>
+    count > 0 ? `${count} ${count === 1 ? one : many}` : "";
+  const all = [
+    counted(ClaimCount, "claim", "claims"),
+    // Those of the claims are said with them.
+    ClaimCount === 0 && counted(ClaimProcCount, "claim procedure", "claim procedures"),
+    counted(EtransCount, "electronic transaction", "electronic transactions"),
+    counted(PayPlanCount, "payment plan", "payment plans"),
+  ].filter(Boolean);
+  return `The subscriber has ${all.join(", ").replace(/, ([^,]+)$/, " and $1")} with this insurance.`;
+}
+
+/** `isGone`: the coverage is away, and the text says what was done; else why not, or nothing when somebody answered No. */
+export interface Removed {
+  isGone: boolean;
+  text: string;
+}
+const not = (text: string): Removed => ({ isGone: false, text });
+const removed: Removed = { isGone: true, text: "Removed." };
+const finished = not("It was finished meanwhile, so it was left as it is.");
+
+/**
+ * What somebody began and never saved goes as with Cancel in the Windows app: the coverage, and the empty plan that was made for it. The API
+ * takes that back only for whoever began it, and not for ever. Any other goes as an ordinary one, after a question that says so: the
+ * coverage is dropped, and the plan is deleted when nobody is left on it.
+ */
 export function useRemoveUnfinished(screens: () => readonly Screen[]) {
   const ask = useAsk();
-  const { save, isSaving } = useSave("cancelNewInsPlanEdit");
-  const remove = async ({ PlanNum, PatPlanNum }: { PlanNum: number; PatPlanNum: number | null }): Promise<Ended> => {
-    if (PatPlanNum === null) return undefined;
-    const question = { title: "Remove what was not finished?", text: unfinishedText, yes: "Remove", isDanger: true };
-    if (!(await ask(question))) return "";
+  const { missing } = useRights();
+  const cancel = useSave("cancelNewInsPlanEdit");
+  const dropIt = useSave("deletePatPlan", { gone: "dropped" });
+  const removePlan = useSave("deleteInsPlan");
+
+  /** What is there now; nothing when it was finished meanwhile. */
+  const look = async (PlanNum: number, PatPlanNum: number) => {
+    const { data } = await read("getInsPlanEdit", { Path: { PlanNum }, Query: { PatPlanNum } });
+    return isUnfinished(data) ? data : null;
+  };
+
+  const removeOrdinary = async (PlanNum: number, PatPlanNum: number, edit: Schemas["InsPlanEdit"]) => {
+    const InsSubNum = edit.InsSub?.InsSubNum ?? 0;
+    const PatNum = edit.PatPlan?.PatNum ?? 0;
+    const use = (await read("getInsSubUse", { Path: { InsSubNum } })).data;
+    if (use.StopsDelete)
+      return not(
+        `${inUse(use)} So nothing was removed. Enter the carrier and save it: then it is an insurance as any other, and can be dropped.`,
+      );
+    const all = (await read("getInsPlansToChoose", { Path: { PatNum }, Query: {} })).data.InsSubs;
+    const others = (all.find((one) => one.InsSubNum === InsSubNum)?.PatPlanCount ?? 1) - 1;
+    const { needs } = missing("InsPlanEdit");
+    const stays =
+      others > 0
+        ? `The plan stays, as ${others === 1 ? "another patient is" : `${others} other patients are`} covered by it.`
+        : needs !== undefined
+          ? `The empty plan stays: to delete it you need the permission "${needs}".`
+          : null;
+    const text = `It can't simply be taken back: somebody else began it, or it was too long ago. So the coverage is dropped as any other, which the log notes, and the estimates are made anew. ${stays ?? "Then the empty plan is deleted, as nobody else has it."}`;
+    if (!(await ask({ title: "Drop it instead?", text, yes: "Drop", isDanger: true }))) return not("");
+
+    const row = await read("getPatPlan", { Path: { PatPlanNum } });
+    if (!(await look(PlanNum, PatPlanNum))) return finished;
+    const dropped = await dropIt.save({ Path: { PatPlanNum } }, { etag: row.etag, screens: screens() });
+    if (!dropped.ok && !isGone(dropped.error)) return not(faultText(dropped.error));
+    if (stays) return { isGone: true, text: `Dropped. ${stays}` };
+    const left = (why: string) => ({ isGone: true, text: `Dropped. The empty plan is still there. ${why}` });
     try {
-      // Read after the answer: whoever was at it may have saved it while the question stood.
-      const now = (await read("getInsPlanEdit", { Path: { PlanNum }, Query: { PatPlanNum } })).data;
-      if (!isUnfinished(now)) return "It was finished meanwhile, so it was left as it is.";
-      const gone = await save({ Path: { PatPlanNum }, Body: { IsNewPlan: true } }, { screens: screens() });
-      return gone.ok || isGone(gone.error) ? undefined : faultText(gone.error);
+      const plan = await read("getInsPlan", { Path: { PlanNum } });
+      if (plan.data.CarrierNum) return left("Somebody has entered a carrier for it meanwhile.");
+      const away = await removePlan.save(
+        { Path: { PlanNum }, Query: { PatNum } },
+        { etag: plan.etag, screens: screens() },
+      );
+      return away.ok || isGone(away.error) ? removed : left(faultText(away.error));
     } catch (error) {
-      return isGone(error) ? undefined : faultText(error);
+      return isGone(error) ? removed : left(faultText(error));
     }
   };
-  return { remove, isSaving };
+
+  const remove = async ({ PlanNum, PatPlanNum }: { PlanNum: number; PatPlanNum: number | null }): Promise<Removed> => {
+    if (PatPlanNum === null) return not("");
+    const question = { title: "Remove what was not finished?", text: unfinishedText, yes: "Remove", isDanger: true };
+    if (!(await ask(question))) return not("");
+    try {
+      // Read after the answer: whoever was at it may have saved it while the question stood.
+      const now = await look(PlanNum, PatPlanNum);
+      if (!now) return finished;
+      const gone = await cancel.save({ Path: { PatPlanNum }, Body: { IsNewPlan: true } }, { screens: screens() });
+      if (gone.ok || isGone(gone.error)) return removed;
+      if (!(gone.error instanceof ApiError && gone.error.code === "in_use")) return not(faultText(gone.error));
+      return await removeOrdinary(PlanNum, PatPlanNum, now);
+    } catch (error) {
+      return isGone(error) ? removed : not(faultText(error));
+    }
+  };
+  return { remove, isSaving: cancel.isSaving || dropIt.isSaving || removePlan.isSaving };
 }

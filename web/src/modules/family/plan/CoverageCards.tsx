@@ -19,6 +19,7 @@ import { relationship } from "../coverage";
 import { faultText } from "../insurance/FamilyPanel";
 import { date, nameFL } from "../words";
 import { type Draft, isCovered } from "./draft";
+import { inUse } from "./endings";
 import styles from "./Plan.module.css";
 import type { PlanForm } from "./usePlan";
 
@@ -250,18 +251,6 @@ function SubscriberField({ form }: { form: PlanForm }) {
       {trouble && <Bar kind="warning">{trouble}</Bar>}
     </>
   );
-}
-
-/** What names the subscription, in words. */
-export function inUse({ ClaimCount, EtransCount, PayPlanCount }: Schemas["InsSubUse"]): string {
-  const counted = (count: number, one: string, many: string) =>
-    count > 0 ? `${count} ${count === 1 ? one : many}` : "";
-  const all = [
-    counted(ClaimCount, "claim", "claims"),
-    counted(EtransCount, "electronic transaction", "electronic transactions"),
-    counted(PayPlanCount, "payment plan", "payment plans"),
-  ].filter(Boolean);
-  return `The subscriber has ${all.join(", ").replace(/, ([^,]+)$/, " and $1")} with this insurance.`;
 }
 
 export function NoteCard({ form: { draft, change } }: { form: PlanForm }) {

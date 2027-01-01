@@ -47,11 +47,10 @@ export function useInsurance({ answer, onScreen }: Omit<Given, "onClose" | "list
       } else if (trouble === undefined) tell({ kind: "done", text: "Dropped." });
     },
     remove: async (coverage: Coverage) => {
-      const trouble = await remove(coverage);
-      if (trouble) {
-        tell({ kind: "danger", text: trouble });
-        onScreen.reread();
-      } else if (trouble === undefined) tell({ kind: "done", text: "Removed." });
+      const { isGone, text } = await remove(coverage);
+      if (!text) return;
+      tell({ kind: isGone ? "done" : "danger", text });
+      if (!isGone) onScreen.reread();
     },
     remaining: () => void open(<RemainingPanel {...given} />, { name: "insurance remaining" }),
     history: ({ InsSubNum }: Coverage) =>
