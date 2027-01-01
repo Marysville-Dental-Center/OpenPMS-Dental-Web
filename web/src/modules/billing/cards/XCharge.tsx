@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { useTimeAt } from "../../../app/clock";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
+import { daysOnPaper, PrintList } from "../../../app/PrintList";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -11,7 +12,7 @@ import { Button } from "../../../ui/Button";
 import { type Day, shortDate, useToday } from "../../../ui/dates";
 import { ChoiceField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import { dollars, showMoney, toCents } from "../../../ui/money";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
@@ -29,6 +30,14 @@ const choices = [
   { value: "Payments" as const, text: "All payments" },
 ];
 type Part = (typeof choices)[number]["value"];
+/** On paper, and in the audit trail. */
+const titles: Record<Part, string> = {
+  RowsWithoutPayment: "XCharge Missing Payments",
+  PaymentsWithoutRow: "XCharge Extra Payments",
+  Batches: "XCharge Batch Totals",
+  Rows: "XCharge Transactions",
+  Payments: "XCharge Payments",
+};
 
 /** One line of any of the five. */
 interface Line {
@@ -53,6 +62,7 @@ export function XCharge() {
   const [isImporting, setImporting] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const grid = useRef<GridHandle>(null);
   const timeAt = useTimeAt();
   const tell = useTell();
   const go = useGo();
@@ -164,6 +174,8 @@ export function XCharge() {
             text("result", "Result", 60),
             amount,
           ];
+  const sum =
+    lines && part !== "Batches" ? dollars(lines.reduce((all, one) => all + toCents(one.amount), 0) / 100) : null;
   return (
     <div className={styles.page}>
       <CardHead view="xcharge" entries={[{ text: "Refresh", onSelect: () => void refetch() }]} />
@@ -173,6 +185,16 @@ export function XCharge() {
         <Button busy={isImporting} onPress={() => input.current?.click()} {...off}>
           Import Transactions
         </Button>
+        <PrintList
+          grid={grid}
+          log={{ Kind: "CustomReport", Name: titles[part] }}
+          title={titles[part]}
+          about={[daysOnPaper(from, to)]}
+          {...(sum !== null && { after: [`Total: ${sum}`] })}
+          isAcross={!isPayments && part !== "Batches"}
+          isRead={lines !== undefined}
+          {...off}
+        />
         <input
           ref={input}
           type="file"
@@ -200,6 +222,7 @@ export function XCharge() {
           <div className={styles.list}>
             <Grid
               label="X-Charge"
+              handle={grid}
               rows={lines}
               columns={columns}
               rowKey={rowKey}
@@ -231,9 +254,7 @@ export function XCharge() {
             <span>
               <strong>{lines.length}</strong> shown
             </span>
-            {part !== "Batches" && (
-              <span>{dollars(lines.reduce((sum, line) => sum + toCents(line.amount), 0) / 100)}</span>
-            )}
+            {sum !== null && <span>{sum}</span>}
           </Foot>
         </>
       )}

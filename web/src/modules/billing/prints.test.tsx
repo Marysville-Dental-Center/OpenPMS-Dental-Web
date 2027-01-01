@@ -51,3 +51,20 @@ test.each([
   expect(document.querySelector("body > [data-paper]")?.textContent).toMatch(begins);
   expect(of("POST /audit/trail/Printing").map(({ body }) => body)).toEqual([{ Kind, Action: "Previewed" }]);
 });
+
+test("the lists of X-Charge, by their names", async () => {
+  const { of } = open("/billing/card-transactions?view=xcharge", {
+    has: [...has, "Accounting"],
+    instead: ({ name }) => (name === "POST /audit/trail/Printing" ? {} : undefined),
+  });
+  await screen.findByRole("grid", { name: "X-Charge" });
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Print" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Print" }));
+  await waitFor(() => expect(print).toHaveBeenCalledOnce());
+  expect(document.querySelector("body > [data-paper]")?.textContent).toMatch(/^XCharge Missing Payments12\/31\/2026/);
+  expect(of("POST /audit/trail/Printing").map(({ body }) => body)).toEqual([
+    { Kind: "CustomReport", Name: "XCharge Missing Payments", Action: "Previewed" },
+  ]);
+});

@@ -93,7 +93,6 @@ says that it may be settled by now, and does not send it again by itself.
 | What | Why |
 |---|---|
 | Void and Return of what PayConnect's portal took | That portal is no longer supported, in no program. The entry says where it is done |
-| Printing the lists of X-Charge | In the Windows app for now |
 | An answer that a computer keeps | The server asks the card company for the web page, so no computer has one |
 
 ## Related
