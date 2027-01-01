@@ -2,6 +2,7 @@
 // D Codes of Procedure Code Tools (FormProcTools.cs, ProcCodeImports.cs): a licensed code file that the practice has, read as the Windows app
 // reads it, and what it changes here. Nothing of the codes' words comes with the program.
 import type { Operations, Schemas } from "../../../api/types";
+import { rootOf } from "../../../app/xml";
 import { codeTextFault } from "./code";
 import type { Code, Def } from "./list";
 import { nCodes } from "./nCodes.data";
@@ -189,10 +190,9 @@ export interface ReadCodes {
 export function readCodes(text: string): ReadCodes {
   const found: { at: string; row: CodeRow | string }[] = [];
   if (text.trimStart().startsWith("<")) {
-    const read = new DOMParser().parseFromString(text.trimStart(), "application/xml");
-    if (read.querySelector("parsererror") || read.documentElement.nodeName !== "ArrayOfProcedureCode")
-      return { rows: [], faults: ["The XML file could not be read."] };
-    for (const [at, element] of [...read.documentElement.children].entries()) {
+    const root = rootOf(text.trimStart());
+    if (root?.nodeName !== "ArrayOfProcedureCode") return { rows: [], faults: ["The XML file could not be read."] };
+    for (const [at, element] of [...root.children].entries()) {
       // There a category stands by its name only in ProcCatDescript; ProcCat is a number of another practice.
       const fields = [...element.children]
         .filter(({ nodeName }) => nodeName !== "ProcCat")

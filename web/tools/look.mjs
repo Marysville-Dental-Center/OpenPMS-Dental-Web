@@ -20,6 +20,7 @@ import { request as ask, createServer as createHttp } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, createServer } from "vite";
+import { headersOfServer } from "../dev/headers.mjs";
 import { collect } from "../dev/world.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -81,20 +82,6 @@ const development =
     logLevel: "error",
   }));
 if (development) await development.listen();
-
-/** What the web server says with each page and file, read from its source, so that it is never another policy. */
-function headersOfServer() {
-  const source = readFileSync(`${root}../crates/web-server/src/guard.rs`, "utf8");
-  const policy = /const POLICY: &str = "((?:[^"\\]|\\[\s\S])*)"/.exec(source)?.[1].replace(/\\\r?\n\s*/g, "");
-  const always = /const ALWAYS[^=]*= \[([\s\S]*?)\n\];/.exec(source)?.[1] ?? "";
-  const headers = [...always.matchAll(/\("([\w-]+)", (?:"([^"]*)"|POLICY)\)/g)].map(([, name, text]) => [
-    name,
-    text ?? policy,
-  ]);
-  if (!policy || headers.length < 5)
-    throw new Error("The headers of the web server aren't where they were: crates/web-server/src/guard.rs");
-  return Object.fromEntries(headers);
-}
 
 const kinds = {
   ".css": "text/css",

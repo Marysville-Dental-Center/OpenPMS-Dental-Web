@@ -12,6 +12,10 @@ compiles there.
 And no list of clinics made past the shared choice (app/clinics.ts), which knows to which clinics somebody is limited. Where all of them are meant, as for
 their names, "every clinic:" stands in a comment on the line or the one before it, with the reason.
 
+And nothing that makes text into markup, or vouches for it against the page's security policy (docs/design.md, section 15). Two places may, and no third:
+app/xml.ts reads XML and gives out only what it has read, and ui/image-viewer/useFiltered.ts vouches for the address of its one worker. Tests may look at
+what stands in a page.
+
 Run: python3 tools/check_imports.py [folder]
 """
 import re
@@ -21,6 +25,26 @@ from pathlib import Path
 IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\bvi\.mock\s*\(\s*)["']([^"']+)["']""")
 
 CLINICS = re.compile(r"\bClinics\b(?:\s*\?\?\s*\[\])?\)*\s*\??\.\s*(?:filter|map|flatMap|toSorted|slice)\(")
+
+
+MARKUP = re.compile(
+    r"\b(DOMParser|createPolicy|innerHTML|outerHTML|insertAdjacentHTML|dangerouslySetInnerHTML|srcDoc|srcdoc|createContextualFragment|setHTMLUnsafe"
+    r"|parseHTMLUnsafe)\b|\b(document\.write)"
+)
+MAY_MARKUP = {"app/xml.ts": {"DOMParser", "createPolicy"}, "ui/image-viewer/useFiltered.ts": {"createPolicy"}}
+
+
+def markup_faults(name, text):
+    """What of it isn't allowed in the file of this name. What a comment says is nothing that is done."""
+    found = []
+    for at, line in enumerate(text.split("\n"), 1):
+        if re.match(r"\s*(//|/?\*)", line):
+            continue
+        for one in MARKUP.finditer(line):
+            word = one[1] or one[2]
+            if word not in MAY_MARKUP.get(name, ()):
+                found.append(f"{name}:{at}: {word}: XML is read by rootOf in app/xml.ts, and the page itself is made by React alone")
+    return found
 
 
 def part(path):
@@ -49,6 +73,9 @@ def main():
             at = text.count("\n", 0, found.start())
             if "every clinic:" not in "\n".join(lines[max(at - 1, 0) : at + 1]):
                 faults.append(f"{name}:{at + 1}: a list of clinics past the shared choice: take it from useClinics in app/clinics.ts")
+    for file in files:
+        if ".test." not in file.name:
+            faults += markup_faults(file.relative_to(src).as_posix(), file.read_text(encoding="utf-8"))
     for file in files:
         here = part(file.relative_to(src))
         for target in IMPORT.findall(file.read_text(encoding="utf-8")):

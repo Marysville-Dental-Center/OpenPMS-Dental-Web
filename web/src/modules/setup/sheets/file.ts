@@ -2,7 +2,7 @@
 // A layout as a file, in the form in which the Windows app writes and reads it (FormSheetExport.cs, FormSheetTools.cs): so it goes from one practice to another,
 // and from one of the two apps to the other.
 import type { Operations, Schemas } from "../../../api/types";
-import { rootOf } from "./xml";
+import { rootOf } from "../../../app/xml";
 
 type Def = Schemas["SheetDef"];
 type Field = Schemas["SheetFieldDef"];

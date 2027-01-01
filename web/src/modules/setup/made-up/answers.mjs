@@ -152,3 +152,55 @@ export const begin = () => {
   // Workflow has settings of its own behind the same address.
   return (asked) => (asked.query.get("Part") === "Workflow" || isOfWorkflow(asked) ? undefined : answer(asked));
 };
+
+/** One step: presses what has these words, in the page, a panel or an open menu, and is true once it was there. */
+const press = (words) => `(() => {
+  const found = [...document.querySelectorAll("main button, [data-panel] button, [role=menuitem]")]
+    .find((one) => one.textContent.trim().startsWith(${JSON.stringify(words)}) && one.offsetParent && !one.disabled);
+  found?.click();
+  return Boolean(found);
+})()`;
+/** These words stand somewhere on the page. */
+const says = (words) => `document.body.textContent.includes(${JSON.stringify(words)})`;
+/** One step: gives a file to the field for one. */
+const give = (field, name, text) => `(() => {
+  const found = document.querySelector(${JSON.stringify(field)});
+  if (!found) return false;
+  const files = new DataTransfer();
+  files.items.add(new File([${JSON.stringify(text)}], ${JSON.stringify(name)}));
+  found.files = files.files;
+  found.dispatchEvent(new Event("change", { bubbles: true }));
+  return true;
+})()`;
+const codes = (code) =>
+  `<?xml version="1.0"?><ArrayOfProcedureCode><ProcedureCode><ProcCode>${code}</ProcCode><Descript>Made up</Descript></ProcedureCode></ArrayOfProcedureCode>`;
+const form = "<ClaimForm><Description>Made up</Description><Items /></ClaimForm>";
+
+/** What reads a file: the browser's reader of XML is under the web server's policy, and stops without these. */
+export const opened = [
+  {
+    name: "Setup: a claim form from a file",
+    address: "/setup/insurance/claim-forms",
+    steps: [give("[aria-label='Claim form to import']", "form.xml", form), says("Imported.")],
+  },
+  {
+    name: "Setup: procedure codes from a file",
+    address: "/lists/procedure-codes",
+    steps: [
+      press("More"),
+      press("Import"),
+      give("[data-panel] [type=file]", "codes.xml", codes("EX990")),
+      says("1 codes in the file, 1 of them new"),
+    ],
+  },
+  {
+    name: "Setup: D codes from a file",
+    address: "/lists/procedure-codes",
+    steps: [
+      press("More"),
+      press("D Codes from a file"),
+      give("[data-panel] [type=file]", "codes.xml", codes("D0001")),
+      says("Codes to add: 1"),
+    ],
+  },
+];

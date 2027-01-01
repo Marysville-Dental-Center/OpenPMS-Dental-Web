@@ -1127,6 +1127,7 @@ async fn the_policy_is_the_one_in_the_design() {
             "form-action 'self'",
             "base-uri 'none'",
             "frame-ancestors 'none'",
+            "trusted-types filter-worker read-xml",
             "require-trusted-types-for 'script'",
         ]
     );

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Builds the trial page and serves it on this computer only, with the security policy of docs/design.md, section 15.
+// Builds the trial page and serves it on this computer only, with the web server's own headers.
 // Alone, to look at it:  node serve.mjs <folder of samples>
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -9,10 +9,8 @@ import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import react from "@vitejs/plugin-react";
 import { build } from "vite";
+import { headersOfServer } from "../../../../dev/headers.mjs";
 
-const POLICY =
-  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; " +
-  "worker-src 'self'; frame-src 'self' blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'";
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
@@ -95,9 +93,8 @@ export async function serve(folder, onDrawn = () => {}) {
         inside.startsWith("/samples/") ? join(folder, inside.slice(9)) : join(outDir, inside),
       );
       response.writeHead(200, {
+        ...headersOfServer(),
         "Content-Type": TYPES[extname(inside)] ?? "application/octet-stream",
-        "Content-Security-Policy": POLICY,
-        "X-Content-Type-Options": "nosniff",
       });
       response.end(body);
     } catch {

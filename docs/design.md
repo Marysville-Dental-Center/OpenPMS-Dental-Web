@@ -662,7 +662,7 @@ measurement confirms or corrects them.
 ```text
 default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; font-src 'self';
 connect-src 'self'; worker-src 'self'; frame-src 'self' blob:; form-action 'self'; base-uri 'none';
-frame-ancestors 'none'; require-trusted-types-for 'script'
+frame-ancestors 'none'; trusted-types filter-worker read-xml; require-trusted-types-for 'script'
 ```
 
 Nothing is loaded from other servers: no fonts, no counting, no error service. Outside pages that are part of the work (electronic

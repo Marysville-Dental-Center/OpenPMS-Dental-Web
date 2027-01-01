@@ -290,7 +290,7 @@ A layout goes into a file and comes from one in the form of the Windows app (XML
 - An image category is a number of one practice. It stays only where that number is an image category here too.
 - A dashboard is refused, as there. So is a file that was cut off.
 - A layout from before the program kept the day stays an old one (`IsCopyWithoutDate`). One without colors is black.
-- **The web server's rules for the page** let nothing read text as markup for which the page's own code doesn't vouch (Trusted Types), and the browser's reader of XML counts as such. `xml.ts` vouches for what it reads, and gives out only the elements.
+- **The web server's rules for the page** let nothing read text as markup for which the page's own code doesn't vouch (Trusted Types), and the browser's reader of XML counts as such. `rootOf` in `app/xml.ts` vouches for what it reads, [for all pages](../decisions.md#34-who-vouches-for-text), and gives out only the elements.
 
 ## Defaults
 

@@ -41,6 +41,7 @@ means decided on that day.
 | 31 | [Patient fields are edited in place](#31-patient-fields) | 2026-12-31 |
 | 32 | [One look of our own, in one blue](ui.md#theme) | Owner |
 | 33 | [Birth dates and Social Security numbers are whole on paper](#33-birth-dates-and-social-security-numbers-on-paper) | Owner, 2026-12-27 |
+| 34 | [Two places vouch for text against the page's policy, by name](#34-who-vouches-for-text) | 2027-01-01 |
 
 ## 1. Rust and React
 
@@ -489,6 +490,19 @@ or leave the field. Only these. Address, phone and the like open `patient-edit`,
 
 2026-12-27, by the owner, for both programs. Should letters, labels, sheets and insurance forms hide them from who may not see them on the screen? *"No, print in full (Recommended)"*. So they are
 whole on paper, as before, whoever prints it. The screen goes on hiding them.
+
+## 34. Who vouches for text
+
+The web server's policy lets the browser take no plain text as markup or as the address of a script (Trusted Types). That also stops the browser's own reader of XML, though what it reads is never shown and runs nothing: imports of files failed on a real web server, and no test had said so.
+
+| Option | For | Against |
+|---|---|---|
+| Leave the rule out | Nothing stops | A mistake anywhere in the page could run a foreign script |
+| A policy for everything (`default`) | No code changes | It vouches for whatever comes, so the rule is worth nothing |
+| A reader of XML of our own, or a library | No exception | More code, for a thing that the browser does well |
+| **Two policies by name:** `read-xml` in `web/src/app/xml.ts`, `filter-worker` in `web/src/ui/image-viewer/useFiltered.ts` | Each vouches for one thing, and gives nobody else what it vouched for. The web server's header names both, so the browser refuses a third | A new one needs the header, this list and `tools/check_imports.py` |
+
+`rootOf` gives out elements that were read, to take words and numbers from. They never go into the page. A file that ends too soon is refused. The made-up servers take their headers from the web server's source (`web/dev/headers.mjs`), so that what it would stop, stops there too.
 
 ## The owner's answers
 

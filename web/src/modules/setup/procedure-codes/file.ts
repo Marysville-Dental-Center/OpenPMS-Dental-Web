@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The list of codes as a file, in the form of the Windows app (FormProcCodes2.cs, Export and Import), so that each can read the other's.
 import type { Operations, Schemas } from "../../../api/types";
+import { rootOf } from "../../../app/xml";
 import { codeTextFault } from "./code";
 import type { Code, Def } from "./list";
 
@@ -76,12 +77,12 @@ const readValue = (kind: Kind, text: string): string | number | boolean =>
 
 /** Nothing when it isn't such a file. Each code once; the category by its name here, as the file has only a number. */
 export function fromFile(text: string, defs: readonly Def[]): FromFile | null {
-  const read = new DOMParser().parseFromString(text, "application/xml");
-  if (read.documentElement.nodeName !== "ArrayOfProcedureCode" || read.querySelector("parsererror")) return null;
+  const root = rootOf(text);
+  if (root?.nodeName !== "ArrayOfProcedureCode") return null;
   const refused: string[] = [];
   const seen = new Set<string>();
   const Adds: NonNullable<Import["Adds"]>[number][] = [];
-  for (const element of read.documentElement.children) {
+  for (const element of root.children) {
     if (element.nodeName !== "ProcedureCode") return null;
     const Code: Record<string, string | number | boolean> = {};
     for (const field of element.children) {

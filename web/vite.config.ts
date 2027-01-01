@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { headersOfDevelopment } from "./dev/headers.mjs";
 
 // The tests run where it is another day than in the practice, so that a page shows if it takes the computer's day for the practice's.
 if (process.env.VITEST) process.env.TZ = "Pacific/Auckland";
@@ -27,7 +28,8 @@ export default defineConfig(({ mode }) => {
   const server = loadEnv(mode, ".", "OPENPMS_").OPENPMS_SERVER ?? "http://127.0.0.1:5272";
   return {
     plugins: [react(), partsOfFrame],
-    server: { proxy: { "/app/": server, "/api/": server } },
+    // What the web server would stop is to stop here too.
+    server: { proxy: { "/app/": server, "/api/": server }, headers: headersOfDevelopment() },
     // Nothing is written into the page itself, so that the security policy can forbid inline scripts and styles.
     build: { assetsInlineLimit: 0, modulePreload: { polyfill: false } },
     // The colors are checked for contrast, so the tests get to see them.

@@ -2,6 +2,7 @@
 // Setup of insurance: what the lists can't be saved with, the rules of the blue book, and a claim form as a file.
 import type { Schemas } from "../../../api/types";
 import type { ListRows } from "../../../app/lists";
+import { rootOf } from "../../../app/xml";
 
 // ---- Insurance categories -----------------------------------------------------------------------------------------------------------
 
@@ -140,9 +141,8 @@ export function toXml(form: Form): string {
 
 /** Nothing when the file is no claim form. */
 export function fromXml(text: string): Saving | null {
-  const read = new DOMParser().parseFromString(text.replace(/^\uFEFF/, ""), "application/xml");
-  const root = read.documentElement;
-  if (read.querySelector("parsererror") || root?.nodeName !== "ClaimForm") return null;
+  const root = rootOf(text);
+  if (root?.nodeName !== "ClaimForm") return null;
   const rowOf = (
     from: Element,
     words: readonly string[],

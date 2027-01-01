@@ -78,7 +78,31 @@ const menu = `(() => {
 })()`;
 /** The pages are there, and Enter would print them. */
 const paper = `document.querySelector("[data-panel] iframe") !== null && document.activeElement?.textContent.trim() === "Print"`;
+/** One step: writes into the field with this label, or chooses there. */
+const fill = (label, words) => `(() => {
+  const found = [...document.querySelectorAll("[data-panel] :is(input, textarea, select)")]
+    .find((one) => one.labels?.[0]?.textContent.startsWith(${JSON.stringify(label)}));
+  const value = found?.options ? [...found.options].find((one) => one.text === ${JSON.stringify(words)})?.value : ${JSON.stringify(words)};
+  if (!found || value === undefined) return false;
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(found), "value").set.call(found, value);
+  found.dispatchEvent(new Event(found.options ? "change" : "input", { bubbles: true }));
+  return true;
+})()`;
+/** These words stand somewhere on the page. */
+const says = (words) => `document.body.textContent.includes(${JSON.stringify(words)})`;
 export const opened = [
+  {
+    name: "Billing Defaults with a tag that has no end",
+    address: "/billing/statements",
+    steps: [
+      press("More for Billing"),
+      press("Defaults"),
+      fill("Email type", "HTML"),
+      fill("Body", "<b>Made up"),
+      press("Save"),
+      says("is not valid HTML"),
+    ],
+  },
   {
     name: "A deposit slip on paper",
     address: "/deposits?deposit=30",
