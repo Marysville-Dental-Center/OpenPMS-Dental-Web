@@ -108,6 +108,8 @@ export function makeHl7({ lists, refuse, check, touch }) {
       Description: "Clinic system",
       IsInternal: false,
       InternalType: "HL7v2_6",
+      // Patients can be added here too, or Family would hold that back on every page.
+      ShowDemographics: "ChangeAndAdd",
       IsEnabled: true,
       ModeTx: "TcpIp",
       IncomingFolder: "",

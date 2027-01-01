@@ -298,6 +298,16 @@ const payPlans = [
   payPlan(2503, { ...closed, Date: day(0, -9), Paid: 415, PrincipalPaid: 395, Balance: 5, IsOvercharged: true }),
   { Type: "Installment", InstallmentPlanNum: 2504, PatNum: 951, Date: day(-40), IsClosed: false, Due: 45 },
 ];
+/** The one of that family, as its own panel has it. */
+const installmentPlan = {
+  InstallmentPlanNum: 2504,
+  PatNum: 951,
+  DateAgreement: day(-40),
+  DateFirstPayment: day(-10),
+  MonthlyPayment: 45,
+  APR: 0,
+  Note: "",
+};
 const comm = (Type, number, PatNum, DateTime, more) => ({ Type, Number: number, PatNum, DateTime, ...more });
 const communication = [
   comm("Commlog", 2601, 950, `${day(0, -5)}T09:05:00-07:00`, {
@@ -738,6 +748,15 @@ export function accountAnswers(patients, refuse, change = () => {}) {
       ({ user }, query, number) =>
         query.has("IsFamily") ? answerOf(Number(number), query, patients, user.has, refuse) : pass,
     ],
+    [
+      /^GET \/api\/v1\/installmentplans$/,
+      (_, query) => ({
+        Items: [950, 951, 952].includes(Number(query.get("PatNum"))) ? [installmentPlan] : [],
+        Next: null,
+        ServerDateTime: new Date().toISOString(),
+      }),
+    ],
+    [/^GET \/api\/v1\/installmentplans\/2504$/, () => installmentPlan],
     ...adjustmentAnswers({ entries: ofSamples, patients, codes: numbered, refuse, change }),
     ...statementAnswers({ entries: ofSamples, patients, codes: numbered, refuse, change }),
     ...planAnswers({

@@ -26,7 +26,7 @@ export const opened = [
     steps: [
       `document.querySelector("[data-day]")`,
       press("Copy"),
-      `/will be made/.test(document.querySelector("[data-panel]")?.textContent)`,
+      `/will be added/.test(document.querySelector("[data-panel]")?.textContent)`,
     ],
   },
 ];
