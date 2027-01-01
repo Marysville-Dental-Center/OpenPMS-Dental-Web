@@ -191,3 +191,25 @@ test("the server keeps a token by itself, and it goes there first", async () => 
   );
   expect(JSON.stringify(last("POST /api/v1/programs/Save")?.body)).not.toContain("t1");
 });
+
+test("CareCredit: its connection is whole before it is on, and the batch times go with it", () => {
+  const good = {
+    CareCreditApiBaseUrl: "https://api.example.com",
+    CareCreditIhsBaseUrl: "https://pages.example.com",
+    CareCreditTokenPath: "/v1/token",
+    CareCreditPrefillPath: "/v1/prefill",
+    CareCreditPullbackPath: "/v1/pullback",
+    CareCreditPartnerCode: "PX1",
+  };
+  const on = (more: Record<string, string>) => fault("CareCredit", { ...good, ...more }, { Enabled: true });
+  expect(on({})).toBeNull();
+  expect(on({ CareCreditIhsBaseUrl: "" })).toBe("Hosted-page base URL is missing.");
+  expect(on({ CareCreditPrefillPath: "" })).toBe("Prefill path is missing.");
+  expect(on({ CareCreditPartnerCode: "" })).toMatch(/partner code/);
+  for (const path of ["https://x.example/v1", "//x", "/a b", "/a?b"])
+    expect(on({ CareCreditBatchPath: path })).toMatch(/Batch path must be a path/);
+  expect(fault("CareCredit", { CareCreditApiBaseUrl: "http://api.example.com" }, { Enabled: false })).toMatch(/https/);
+  expect(fault("CareCredit", {}, { Enabled: false })).toBeNull();
+  const prefs = { CareCreditBatchProcessDateTime: "" };
+  expect(fault("CareCredit", {}, { Enabled: false, prefs })).toBe("Enter the batch times.");
+});

@@ -60,12 +60,6 @@ const byServer = "The server looks after its tables itself";
 
 export const elsewhere: readonly { name: string; where: string; address?: string }[] = [
   { name: "Balance Families", where: "Tools > Family Balancer", address: "/tools/family-balancer" },
-  { name: "Appt Procs", where: inWindows },
-  { name: "Conversion Payment Dates", where: inWindows },
-  { name: "Ins Pay Fix", where: inWindows },
-  { name: "Insurance Plan Type", where: inWindows },
-  { name: "Pay Plan Payments", where: inWindows },
-  { name: "Repeat Charge", where: inWindows },
   { name: "Spec Char", where: "Among the checks: SpecialCharactersInNotes" },
   { name: "Tokens", where: inWindows },
   { name: "InnoDB, Optimize, Redundant Indexes", where: byServer },

@@ -56,6 +56,7 @@ Each setting stands once, in `preferences/pages.ts`, with its name in the databa
 | The phone numbers' own table is filled before it is turned on | `usePreferences.ts` |
 | What depends on a feature (clinics, super families, Enterprise, a reporting server) shows with it only | `pages.ts` |
 | What the Windows app says about a setting when one points at it (the blue "i") opens below it with the button at its end, and the search looks in these words too. They are loaded by themselves, after the page | `infos.ts`, `infos.data.ts`, from `PrefInfos.xml` |
+| The setups of the Unscheduled List and the Planned Tracker (`FormUnschedListSetup`, `FormTrackNextSetup`), the days that stand there at first, are a card of Preferences > Appointment | `pages.ts` |
 | The search finds single settings; on a page of Preferences they can be changed there | `edit.ts`, `pages/preferences.tsx` |
 | Where the window had a button to another window, a line leads to that page | `pages.ts` |
 

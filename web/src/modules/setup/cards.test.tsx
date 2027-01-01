@@ -163,3 +163,19 @@ test("a terminal is tried, and those of the processor are fetched", async () => 
     CCIntegration: "PayConnect",
   });
 });
+
+test("PaySimple: where its payment events go is looked up, and one is taken away after a question", async () => {
+  const { last } = openAt("/setup/cards", { has: all });
+  fireEvent.click(await screen.findByRole("button", { name: "PaySimple" }));
+  // It isn't turned on.
+  const check = await screen.findByRole("button", { name: "Check ACH statuses now" });
+  expect(check.getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Webhook subscriptions" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Remove https://old.example.com/payments" }));
+  await expectNoAxeFaults();
+  const question = within(await screen.findByRole("dialog"));
+  expect(question.getByText(/stop sending payment events to https:\/\/old\.example\.com/)).toBeTruthy();
+  fireEvent.click(question.getByRole("button", { name: "Remove" }));
+  expect(await screen.findByText("This PaySimple account has no webhook subscriptions.")).toBeTruthy();
+  expect(last("POST /api/v1/paysimple/webhooks/Delete")?.body).toEqual({ ClinicNum: 0, Id: "h-1" });
+});

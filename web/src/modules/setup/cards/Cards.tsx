@@ -23,6 +23,7 @@ import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import look from "../preferences/Preferences.module.css";
 import styles from "../Setup.module.css";
+import { PaySimpleAccount } from "./PaySimple";
 import {
   changesOf,
   conflictOf,
@@ -330,6 +331,17 @@ function Settings({
           ))}
         </div>
       </Card>
+      {processor.id === "PaySimple" && (
+        <PaySimpleAccount
+          key={clinic}
+          clinic={clinic}
+          clinicName={clinics.find((one) => one.clinic === clinic)?.name ?? ""}
+          isEnabled={program.Enabled}
+          hasAccount={processor.fields
+            .filter(({ isOfAccount }) => isOfAccount)
+            .every((field) => storedOf(whole, field, clinic) !== "")}
+        />
+      )}
       {processor.terminals && (
         <Terminals
           processor={processor}
@@ -451,7 +463,7 @@ function Secret({
         ? "One is saved, and never shown. Leave it blank to keep it."
         : "Not set.";
   return (
-    <div>
+    <>
       <TextField
         label={field.text}
         hint={[state, hint, secretsNeed].filter(Boolean).join(" ")}
@@ -462,8 +474,11 @@ function Secret({
         onChange={(next) => onChange(next || null)}
       />
       {stored && typed === undefined && !secretsNeed && (
-        <Button onPress={() => onChange("")}>{`Take away the ${field.text}`}</Button>
+        // Below its field, not beside it: as a part of the field it would take the place of the words.
+        <span>
+          <Button kind="link" onPress={() => onChange("")}>{`Take away the ${field.text}`}</Button>
+        </span>
       )}
-    </div>
+    </>
   );
 }

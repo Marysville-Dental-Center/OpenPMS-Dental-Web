@@ -16,16 +16,18 @@ The windows are `FormXchargeSetup`, `FormPayConnectSetup`, `FormPaySimpleSetup`,
 | Turning one on | It needs its account and its payment types. Of X-Charge, Global Payments V1 and V2 only one can be on |
 | Online payments | Only one processor takes them for a clinic. Turning them on asks, and turns them off at the other |
 | Test connection | With what is typed, or what is saved. Nothing is charged |
+| PaySimple | **Check ACH statuses now**, and the **Webhook subscriptions** of the clinic's account, which can be removed one by one, each after a question |
+| CareCredit | Its connection and the times of its batch are in Program Links, where the server tests them |
 | Terminals | Of the clinic and the processor. Some can be fetched from the processor, some be tried |
 
 **Permissions:** Setup, and Manage High Security Program Properties for keys and passwords.
 
-**Operations:** `getProgramWhole`, `saveProgramLink`, `testSystemProgramLink`, `listPayTerminals`, `getPayTerminal`, `createPayTerminal`,
+**Operations:** `getProgramWhole`, `saveProgramLink`, `testSystemProgramLink`, `checkPaySimpleAchPayments`, `listPaySimpleWebhooks`, `deletePaySimpleWebhook`, `listPayTerminals`, `getPayTerminal`, `createPayTerminal`,
 `updatePayTerminal`, `deletePayTerminal`, `listCardTerminals`, `checkCardTerminal`.
 
 ## Not here
 
 - PayConnect's Error Log: a file of the Windows app on its computer.
 - The path of X-Charge's own program, which belongs to a Windows computer.
-- CareCredit's connection, the times of its batch and its promotions; PaySimple's webhooks. They are in the Windows app.
+- CareCredit's promotions (the button **Manage**), a page of CareCredit's own: in the Windows app.
 - The procedures allowed for recurring charges are in Setup > Account.

@@ -82,6 +82,7 @@ export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: r
   listCardTransactions: [{"Types": ["cardtransaction.*", "recurringcharge.*"], "By": "All"}, {"Types": ["payment.*", "adjustment.*", "patient.updated", "patient.deleted"], "By": "PatNum"}],
   listCareCreditResponses: [{"Types": ["carecredit.response.updated"], "By": "All"}, {"Types": ["patient.updated", "patient.deleted"], "By": "PatNum"}],
   listCarriersShown: [{"Types": ["carrier.*", "insplan.*", "system.screens_changed"], "By": "All"}],
+  listClaimsWithUnattachedPayments: [{"Types": ["claim.*", "claimproc.*", "claimpayment.*", "patient.*"], "By": "PatNum"}, {"Types": ["insplan.*", "carrier.*"], "By": "All"}, {"Types": ["system.screens_changed"], "By": "PatNum"}],
   listClassRequirements: [{"Types": ["reqstudent.*", "provider.*"], "By": "All"}],
   listClockStates: [{"Types": ["clockevent.*", "employee.*", "userod.*", "userclinic.*", "clinic.*"], "By": "All"}],
   listConfirmations: [{"Types": ["appointment.*"], "By": "Day"}, {"Types": ["appointment.*", "patient.updated", "patient.deleted", "patient.family_changed"], "By": "PatNum"}, {"Types": ["procedure.*"], "By": "PatNum"}, {"Types": ["procedurecode.*"], "By": "All"}, {"Types": ["clinic.*"], "By": "All"}],

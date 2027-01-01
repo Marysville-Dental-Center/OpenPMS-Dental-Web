@@ -105,6 +105,13 @@ const isPdmpLicense = choice(
   },
 );
 
+const careCreditPaths = [
+  ["CareCreditTokenPath", "Token path"],
+  ["CareCreditPrefillPath", "Prefill path"],
+  ["CareCreditPullbackPath", "Pullback path"],
+  ["CareCreditBatchPath", "Batch path"],
+] as const;
+
 export const windows: Readonly<Record<string, Window>> = {
   Clerri: {
     title: "Clerri Setup",
@@ -403,6 +410,77 @@ export const windows: Readonly<Record<string, Window>> = {
     fault: (now) => {
       const name = get(now, "Enter the integration name Podium issued the practice.").trim();
       return now.draft.Enabled && !name ? "Enter the integration name that Podium issued the practice." : null;
+    },
+  },
+  CareCredit: {
+    title: "CareCredit Connection",
+    about:
+      "The values from Synchrony's implementation guide. The merchant numbers, the payment type and Quickscreen are in Setup > Card Processors.",
+    parts: [],
+    test: "link",
+    enabling: "The server tests the saved settings: save changed addresses and paths first, then test.",
+    groups: [
+      {
+        title: "Connection",
+        items: [
+          { is: "credential", name: "ClientId", text: "Client ID" },
+          { is: "credential", name: "ClientSecret", text: "Client secret" },
+          choice("CareCreditEnvironment", "Environment", same("Sandbox", "Production")),
+          text("CareCreditApiBaseUrl", "API base URL", { hint: "Starts with https://" }),
+          text("CareCreditIhsBaseUrl", "Hosted-page base URL", { hint: "Starts with https://" }),
+          text("CareCreditPartnerCode", "Partner code", { hint: "The one that Synchrony issued the practice" }),
+          ...careCreditPaths.map(([name, words]) => text(name, words)),
+          text("CareCreditSessionParam", "Session parameter"),
+          choice("CareCreditClientAuth", "Client authentication", [
+            ["BasicHeader", "Basic header"],
+            ["FormBody", "Form body"],
+          ]),
+          text("CareCreditTokenScope", "Scope (optional)"),
+        ],
+      },
+      {
+        title: "Background tasks",
+        items: [
+          {
+            is: "pref",
+            as: "time",
+            name: "CareCreditBatchProcessDateTime",
+            text: "Batch process time",
+            hint: "7:20 AM while none was chosen",
+          },
+          {
+            is: "pref",
+            as: "time",
+            name: "CareCreditBatchPullbackDateTime",
+            text: "First batch result check",
+            hint: "7:50 AM while none was chosen",
+          },
+        ],
+      },
+    ],
+    fault: (now) => {
+      const isOn = now.draft.Enabled;
+      const wrong = (
+        [
+          ["CareCreditApiBaseUrl", "API base URL"],
+          ["CareCreditIhsBaseUrl", "Hosted-page base URL"],
+        ] as const
+      ).map(([name, words]) => {
+        const address = get(now, name).trim();
+        if (!address) return isOn && `${words} is missing.`;
+        return !isHttps(address) && `${words}: The address must be a complete one that starts with https://.`;
+      });
+      const paths = careCreditPaths.map(([name, words]) => {
+        const path = get(now, name).trim();
+        if (!path) return isOn && name !== "CareCreditBatchPath" && `${words} is missing.`;
+        return (
+          /:\/\/|^\/\/|[\\\s?#]/.test(path) && `${words} must be a path under the API base URL, such as /v1/example.`
+        );
+      });
+      const hasCode = get(now, "CareCreditPartnerCode").trim() !== "";
+      const code = isOn && !hasCode && "Enter the partner code Synchrony issued the practice.";
+      const time = Object.values(now.draft.prefs).includes("") && "Enter the batch times.";
+      return [...wrong, ...paths, code, time].find((one) => typeof one === "string") ?? null;
     },
   },
   Transworld: {

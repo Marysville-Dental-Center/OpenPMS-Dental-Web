@@ -18,6 +18,7 @@
 | Kept by the server | Podium's token and Transworld's password go there before the rest; refused, nothing is saved | `FormTransworldSetup:620` |
 | Tests | With what is typed, where the vendor's rules allow it: USPS (asked first, it may be billed), PostcardMania (needed before it is turned on), DoseSpot, Transworld, Podium; the monitoring services with what is saved | `testPostalAddressCheck` and others |
 | Limited to some clinics | Changes only those clinics' settings | `FormProgramLinkEdit.DisableUIElementsBasedOnClinicRestriction` |
+| Hidden clinics | **Show Hidden Clinics** offers them too, as in eRx Setup | `FormErxSetup:177` |
 | Hidden for clinics | Counts at once | `FormProgramLinkHideClinics` |
 | A new DoseSpot clinic | Is registered with the keys of one that is known; asked first, and never sent twice by itself | `registerErxClinic` |
 | NewCrop | Who may prescribe, by national provider ID; needs `SecurityAdmin` | `NewCropConfig.SetProviderEnabled` |

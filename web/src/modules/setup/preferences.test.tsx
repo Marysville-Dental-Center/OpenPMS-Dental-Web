@@ -57,6 +57,8 @@ test("numbers, blank ones, and one that is shown as one more", () => {
     "-1",
   ]);
   expect(storedOf(row("SalesTaxPercentage", "number"), "4.712")).toBe("4.712");
+  const planned = row("PlannedApptDaysPast", "number");
+  expect([shownOf(planned, "-1"), storedOf(planned, ""), storedOf(planned, "365")]).toEqual(["", "-1", "365"]);
   const fault = (name: string, value: string) => faultsOf({ [name]: { value, before: null } }, seeing())[name];
   expect(fault("ApptAutoRefreshRange", "-2")).toBe("It must be a number, -1 to 600.");
   expect(fault("ApptAutoRefreshRange", "")).toMatch(/must be a number/);

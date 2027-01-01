@@ -228,6 +228,22 @@ const all: readonly Page[] = [
         ],
       },
       {
+        title: "Unscheduled List and Planned Tracker",
+        hint: "The days that stand there when one opens them. Blank is without a limit.",
+        rows: [
+          number("UnschedDaysPast", "Unscheduled List: days past", 0, 10_000, { blank: "-1", hint: "For example 365" }),
+          number("UnschedDaysFuture", "Unscheduled List: days future", 0, 10_000, {
+            blank: "-1",
+            hint: "For example 7",
+          }),
+          number("PlannedApptDaysPast", "Planned Tracker: days past", 0, 10_000, {
+            blank: "-1",
+            hint: "For example 365",
+          }),
+          number("PlannedApptDaysFuture", "Planned Tracker: days future", 0, 10_000, { blank: "-1" }),
+        ],
+      },
+      {
         title: "Copy of the Schedule",
         hint: "For the Windows app, which keeps it on the computer. The web app keeps nothing there.",
         rows: [

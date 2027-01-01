@@ -24,6 +24,7 @@ export function jobRoutes({ today, needs, refuse }) {
     DateLastRun: "2026-11-02T18:00:00-08:00",
   });
   const noted = [];
+  const dated = new Set();
   const checks = () => ({ Items: [...hidden].map(([Check, one]) => ({ Check, ...one })) });
   /** As the server: a few checks don't have all modes, and one is for a patient's family only. */
   const hasMode = (name, Check, { Mode, PatNum }) => {
@@ -173,6 +174,72 @@ export function jobRoutes({ today, needs, refuse }) {
       Texts: 1180,
       Before: "2025-12-31",
       Log: "",
+    }),
+    "POST /appointments/RefreshDescriptions": () => ({ Count: 31 }),
+    "GET /claims/UnattachedPayments": () => ({
+      Items: [
+        {
+          ClaimNum: 5,
+          PatNum: 912,
+          PatName: "Dummy, Fran",
+          CarrierName: "Made-up Dental",
+          DateService: "2026-12-01",
+          ProvTreat: 1,
+          ClinicNum: null,
+          ClaimStatus: "R",
+          ClaimIdentifier: "912/5",
+          FeeBilled: 120,
+          InsPayAmt: 80.5,
+        },
+      ],
+      Covers: {},
+    }),
+    "POST /claimpayments/Fix": () => ({
+      PaymentsCreated: 0,
+      FutureDated: [{ ClaimNum: 5, PatNum: 912, PatName: "Dummy, Fran", DateService: "2026-12-01" }],
+    }),
+    "POST /insplans/SetAll": ({ session }) => {
+      needs(session, "SecurityAdmin");
+      return { Count: 7 };
+    },
+    "POST /payments/DetachInvalidPayPlans": () => ({
+      Splits: [{ Num: 1, PatNum: 912, Amount: 25, Date: "2026-11-25", PayPlanNum: 4 }],
+      ClaimProcs: [],
+      LedgerSaveNum: 1,
+    }),
+    "GET /payments/ConversionTransfers": () => ({
+      Items: [
+        [301, 912, "2026-12-05", true],
+        [302, 913, null, false],
+      ]
+        .filter(([PayNum]) => !dated.has(PayNum))
+        .map(([PayNum, PatNum, PayDate, IsConversionTransfer]) => ({
+          PayNum,
+          PatNum,
+          PatientName: { PatNum, LName: "Dummy", FName: "Fran", MiddleI: "", Preferred: "" },
+          PayDate,
+          DateEntry: "2026-12-05",
+          SplitCounts: { Converted: 2, AfterConversion: IsConversionTransfer ? 0 : 1, PayPlan: 0, Unattached: 0 },
+          IsConversionTransfer,
+        })),
+    }),
+    "POST /payments/MoveToConversionDate": ({ body }) => {
+      for (const one of body.PayNums) dated.add(one);
+      return { Moved: body.PayNums, Skipped: [], LedgerSaveNum: 2 };
+    },
+    "POST /repeatcharges/ChangeAmounts": ({ body }) => ({
+      Changed:
+        body.ChargeAmt === 20
+          ? [
+              {
+                RepeatChargeNum: 9,
+                PatNum: 912,
+                PatientName: { PatNum: 912, LName: "Dummy", FName: "Fran", MiddleI: "", Preferred: "" },
+                IsEnabled: true,
+              },
+            ]
+          : [],
+      LedgerSaveNum: body.PreviewOnly ? 0 : 3,
     }),
     "POST /databasemaintenances/NullTexts": ({ body }) => ({
       Mode: body.Mode,

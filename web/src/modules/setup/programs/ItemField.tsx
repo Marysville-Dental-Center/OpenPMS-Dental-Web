@@ -190,6 +190,7 @@ export function ItemField({
         return (
           <TimeField
             label={item.text}
+            hint={item.hint}
             readOnly={readOnly}
             value={minutesOf(draft.prefs[item.name] ?? stored)}
             onChange={ifRead((minutes) => putPref(minutes === null ? "" : clock(minutes)))}

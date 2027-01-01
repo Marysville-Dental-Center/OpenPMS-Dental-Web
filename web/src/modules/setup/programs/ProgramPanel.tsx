@@ -51,6 +51,7 @@ export function ProgramPanel({
   const [first] = useState(() => draftOf(whole, computer));
   const [draft, setDraft] = useState<Draft>(first);
   const [clinic, setClinic] = useState(0);
+  const [hasHidden, setHidden] = useState(false);
   const [fault, setFault] = useState<string | null>(null);
   const [isPassed, setPassed] = useState(false);
   const { save, isSaving } = useSave("saveProgramLink");
@@ -218,9 +219,24 @@ export function ProgramPanel({
               value={clinic}
               choices={[
                 ...(isRestricted ? [] : [{ value: 0, text: "Practice (default)" }]),
-                ...clinics.shown.map(({ ClinicNum, Abbr }) => ({ value: ClinicNum, text: Abbr })),
+                ...(hasHidden ? clinics.rows() : clinics.shown).map(({ ClinicNum, Abbr, IsHidden }) => ({
+                  value: ClinicNum,
+                  text: IsHidden ? `${Abbr} (hidden)` : Abbr,
+                })),
               ]}
               onChange={setClinic}
+            />
+          )}
+          {byClinic && clinics.rows().length > clinics.shown.length && (
+            <CheckField
+              label="Show Hidden Clinics"
+              checked={hasHidden}
+              onChange={(isOn) => {
+                setHidden(isOn);
+                // The one that is shown may not be among them any more.
+                if (!isOn && clinic !== 0 && !clinics.shown.some(({ ClinicNum }) => ClinicNum === clinic))
+                  setClinic(isRestricted ? (clinics.shown[0]?.ClinicNum ?? 0) : 0);
+              }}
             />
           )}
           {byClinic && window.isWholeClinic && clinic > 0 && isOwn && (

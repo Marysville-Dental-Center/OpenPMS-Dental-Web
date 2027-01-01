@@ -5,7 +5,7 @@
 export function makeCards({ lists, check, touch, table, programs }) {
   /** That of PayConnect is among the program links already. */
   const payConnect = 6957;
-  const ids = ["MeetInTheCloud", "EdgeExpress"];
+  const ids = ["MeetInTheCloud", "EdgeExpress", "PaySimple"];
   lists.Programs = [
     ...(lists.Programs ?? []),
     ...ids.map((ProgName, at) => ({
@@ -46,6 +46,7 @@ export function makeCards({ lists, check, touch, table, programs }) {
       ],
     ],
     [7002, [setting("EdgeExpressIsOnlinePaymentsEnabled", "1")]],
+    [7003, [setting("PaySimple API User Name", "sample-user"), setting("PaySimple API Key", "x", true)]],
     [payConnect, [setting("API Key", "", true), setting("IsOnlinePaymentsEnabled", "0")]],
   ]);
   lists.PayTerminals = [
@@ -56,6 +57,9 @@ export function makeCards({ lists, check, touch, table, programs }) {
       TerminalID: "T-000-001",
       CCIntegration: "MeetInTheCloud",
     },
+  ];
+  const hooks = [
+    { Id: "h-1", Url: "https://old.example.com/payments", EventTypes: ["payment_created"], IsActive: true },
   ];
   const wholeOf = (number) => ({
     ...lists.Programs.find(({ ProgramNum }) => ProgramNum === number),
@@ -94,6 +98,14 @@ export function makeCards({ lists, check, touch, table, programs }) {
             Accounts: { Names: ["example_main"], NameForCharges: "example_main" },
           }
         : programs["POST /api/v1/programlinks/{}/Test"](user, given, ProgramNum),
+    "POST /api/v1/paysimple/achpayments/Check": () => ({ JobNum: 30, RunNum: 41 }),
+    "GET /api/v1/paysimple/webhooks": () => ({ Items: hooks.map((one) => ({ ...one })) }),
+    "POST /api/v1/paysimple/webhooks/Delete": (_user, { Id }) => {
+      hooks.splice(
+        hooks.findIndex((one) => one.Id === Id),
+        1,
+      );
+    },
     ...table("payterminals", "PayTerminals", "PayTerminalNum"),
     "GET /api/v1/payterminals": () => ({ Items: lists.PayTerminals.map((one) => ({ ...one })), Next: null }),
     "POST /api/v1/cardtransactions/CheckTerminal": () => ({ Status: "ONLINE" }),

@@ -57,6 +57,7 @@ GET	/comm/texts/Check	checkCommTextable	read
 POST	/emailmessages/CheckRecipients	checkEmailRecipients	save
 POST	/workflow/hieexport/CheckFolder	checkHieExportFolder	save
 POST	/paysimple/achpayments/{PayNum}/Check	checkPaySimpleAchPayment	save
+POST	/paysimple/achpayments/Check	checkPaySimpleAchPayments	save
 POST	/programs/AddressCheck	checkPostalAddress	save
 POST	/postcards/Recipients	checkPostcardRecipients	read
 POST	/comm/contacts/{ContactNum}/Classify	classifyCommContact	save
@@ -361,6 +362,7 @@ DELETE	/payperiods/{PayPeriodNum}	deletePayPeriod	save
 POST	/payperiods/DeleteMany	deletePayPeriods	save
 DELETE	/payplans/{PayPlanNum}	deletePayPlan	save
 POST	/payplancharges/Delete	deletePayPlanCharges	save
+POST	/paysimple/webhooks/Delete	deletePaySimpleWebhook	save
 DELETE	/payterminals/{PayTerminalNum}	deletePayTerminal	save
 DELETE	/payments/{PayNum}	deletePayment	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
@@ -430,6 +432,7 @@ DELETE	/workflow/templates/{TemplateNum}	deleteWorkflowTemplate	save
 DELETE	/zipcodes/{ZipCodeNum}	deleteZipCode	save
 POST	/claimpayments/{ClaimPaymentNum}/Detach	detachClaimsFromClaimPayment	save
 POST	/etranss/{EtransNum}/DetachClaim	detachEraClaim	save
+POST	/payments/DetachInvalidPayPlans	detachInvalidPayPlanPayments	save
 POST	/procedurelogs/{ProcNum}/DetachLab	detachProcedureLab	save
 POST	/frontdesk/pins/{PinNum}/Disable	disableFrontdeskPin	save
 POST	/patients/{PatNum}/DisbandSuperFamily	disbandSuperFamily	save
@@ -451,6 +454,7 @@ POST	/etranss/{EtransNum}/Finalize	finalizeEraPayment	save
 POST	/comm/contacts/Match	findCommPhoneNumber	read
 POST	/medications/FindOrCreate	findOrCreateMedication	save
 POST	/tasks/{TaskNum}/Done	finishTask	save
+POST	/claimpayments/Fix	fixInsurancePayments	save
 GET	/accountmodules/{PatNum}/Charges	getAccountCharges	read
 GET	/accountmodules/{PatNum}	getAccountModule	read
 GET	/accounts/{AccountNum}/Register	getAccountRegister	read
@@ -818,6 +822,7 @@ GET	/claimpayments	listClaimPayments	read
 GET	/claimprocs	listClaimProcs	read
 GET	/claims/SeatHolds	listClaimSeatHolds	read
 GET	/claims	listClaims	read
+GET	/claims/UnattachedPayments	listClaimsWithUnattachedPayments	read
 GET	/reqstudents/ClassCounts	listClassRequirements	read
 GET	/clearinghouse/deliveries	listClearinghouseDeliveries	read
 GET	/clearinghouse/interventions	listClearinghouseInterventions	read
@@ -842,6 +847,7 @@ GET	/commlogs	listCommlogs	read
 GET	/computerprefs	listComputerPrefs	read
 GET	/appointments/Confirmations	listConfirmations	read
 GET	/contacts	listContacts	read
+GET	/payments/ConversionTransfers	listConversionIncomeTransfers	read		600
 GET	/cpts	listCpts	read
 GET	/creditcards	listCreditCards	read
 GET	/cvxs	listCvxs	read
@@ -938,6 +944,7 @@ GET	/patients/ForMailing	listPatientsForMailing	read
 GET	/patients/ForStatus	listPatientsForStatus	read
 GET	/payperiods	listPayPeriods	read
 GET	/payplantemplates	listPayPlanTemplates	read
+GET	/paysimple/webhooks	listPaySimpleWebhooks	read
 GET	/payterminals	listPayTerminals	read
 GET	/payments	listPayments	read
 GET	/payortypes	listPayorTypes	read
@@ -1056,6 +1063,7 @@ POST	/referrals/Merge	mergeReferrals	save		1800
 POST	/rxdefs/Merge	mergeRxDefs	save
 POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/schedules/{ScheduleNum}/Move	moveBlockout	save
+POST	/payments/MoveToConversionDate	moveConversionIncomeTransfers	save
 POST	/creditcards/{CreditCardNum}/Move	moveCreditCard	save
 POST	/documents/MoveToPatient	moveImagesToPatient	save
 POST	/insplans/{PlanNum}/MoveSubscribers	moveInsPlanSubscribers	save
@@ -1097,6 +1105,7 @@ POST	/supplies/Receive	receiveSupplies	save
 POST	/medlabs/Reconcile	reconcileMedLabs	save		600
 POST	/speech/consents	recordSpeechConsent	save
 POST	/patients/ReformatPhoneNumbers	reformatPhoneNumbers	save		1800
+POST	/appointments/RefreshDescriptions	refreshAppointmentDescriptions	save		1800
 POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/rxpats/ErxRefresh	refreshErx	save
 POST	/payments/{PayNum}/Refund	refundPayment	save

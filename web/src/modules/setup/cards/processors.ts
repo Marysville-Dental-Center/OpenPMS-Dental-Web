@@ -296,7 +296,7 @@ export const processors: readonly Processor[] = [
     id: "CareCredit",
     title: "CareCredit",
     about:
-      "Financing for patients. Its connection, the times of its batch and its promotions are set in the Windows app.",
+      "Financing for patients. Its connection and the times of its batch are in Setup > Program Links > CareCredit.",
     fields: [
       {
         kind: "text",

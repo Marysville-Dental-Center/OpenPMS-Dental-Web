@@ -57,6 +57,7 @@ checkCommTextable
 checkEmailRecipients
 checkHieExportFolder
 checkPaySimpleAchPayment
+checkPaySimpleAchPayments
 checkPostalAddress
 checkPostcardRecipients
 classifyCommContact
@@ -361,6 +362,7 @@ deletePayPeriod
 deletePayPeriods
 deletePayPlan
 deletePayPlanCharges
+deletePaySimpleWebhook
 deletePayTerminal
 deletePayment
 deletePayorType
@@ -430,6 +432,7 @@ deleteWorkflowTemplate
 deleteZipCode
 detachClaimsFromClaimPayment
 detachEraClaim
+detachInvalidPayPlanPayments
 detachProcedureLab
 disableFrontdeskPin
 disbandSuperFamily
@@ -451,6 +454,7 @@ finalizeEraPayment
 findCommPhoneNumber
 findOrCreateMedication
 finishTask
+fixInsurancePayments
 getAccountCharges
 getAccountModule
 getAccountRegister
@@ -818,6 +822,7 @@ listClaimPayments
 listClaimProcs
 listClaimSeatHolds
 listClaims
+listClaimsWithUnattachedPayments
 listClassRequirements
 listClearinghouseDeliveries
 listClearinghouseInterventions
@@ -842,6 +847,7 @@ listCommlogs
 listComputerPrefs
 listConfirmations
 listContacts
+listConversionIncomeTransfers
 listCpts
 listCreditCards
 listCvxs
@@ -938,6 +944,7 @@ listPatientsForMailing
 listPatientsForStatus
 listPayPeriods
 listPayPlanTemplates
+listPaySimpleWebhooks
 listPayTerminals
 listPayments
 listPayorTypes
@@ -1056,6 +1063,7 @@ mergeReferrals
 mergeRxDefs
 moveAppointment
 moveBlockout
+moveConversionIncomeTransfers
 moveCreditCard
 moveImagesToPatient
 moveInsPlanSubscribers
@@ -1097,6 +1105,7 @@ receiveSupplies
 reconcileMedLabs
 recordSpeechConsent
 reformatPhoneNumbers
+refreshAppointmentDescriptions
 refreshDatedTasks
 refreshErx
 refundPayment

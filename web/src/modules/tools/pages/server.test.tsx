@@ -186,3 +186,70 @@ test("what the checks said comes on paper, of the marked ones alone", async () =
   expect(cells).toEqual(["AppointmentsNoDateOrProcs", "AppointmentsNoDateOrProcs: 2 found"]);
   vi.unstubAllGlobals();
 });
+
+test("the tools that write more than a check look first, and say what to look after", async () => {
+  const { of } = open("/tools/maintenance?view=tools", { has });
+  const run = async (name: string, yes = "Run") => {
+    press(`Run ${name}`);
+    const question = await screen.findByRole("dialog");
+    const text = question.textContent;
+    fireEvent.click(within(question).getByRole("button", { name: yes }));
+    return text;
+  };
+  await screen.findByRole("button", { name: "Run Ins Pay Fix" });
+  expect(await run("Ins Pay Fix")).toMatch(/1 claim with 80\.50 of insurance payments on no check/);
+  await screen.findByText(/Insurance checks created: 0\. Cannot make future-dated .*: Dummy, Fran, 12\/01\/2026/);
+  await run("Appt Procs");
+  await screen.findByText("Appt Procs: Appointments changed: 31.");
+  expect(of("POST /appointments/RefreshDescriptions")[0]?.body).toEqual({ DateStart: "2026-06-30" });
+  await run("Pay Plan Payments");
+  await screen.findByText(/verify these accounts.*patient #912, 25\.00 on 11\/25\/2026/);
+  await run("Insurance Plan Type PPO Percentage");
+  await screen.findByText("Insurance Plan Type PPO Percentage: Plans changed: 7.");
+  expect(of("POST /insplans/SetAll")[0]?.body).toEqual({ PlanType: "p" });
+});
+
+test("Conversion Payment Dates marks what it suggests, and dates what is marked", async () => {
+  const { of } = open("/tools/maintenance?view=tools", { has });
+  fireEvent.click(await screen.findByRole("button", { name: "Run Conversion Payment Dates" }));
+  const panel = within(await screen.findByRole("complementary", { name: "Conversion Payment Dates" }));
+  fireEvent.change(panel.getByLabelText("Conversion date"), { target: { value: "11/30/2026" } });
+  fireEvent.click(panel.getByRole("button", { name: "Find" }));
+  await panel.findByText(/after 11\/30\/2026: 2\. Suggested: 1\./);
+  await expectNoAxeFaults();
+  fireEvent.click(panel.getByRole("button", { name: "Change Dates" }));
+  await answer("Change Dates");
+  await panel.findByText(/1 income transfer dated on 11\/30\/2026/);
+  expect(of("POST /payments/MoveToConversionDate").map(({ body }) => body)).toEqual([
+    { DateConversion: "2026-11-30", PayNums: [301] },
+  ]);
+  await panel.findByText(/after 11\/30\/2026: 1\. Suggested: 0\./);
+});
+
+test("Repeat Charge says whose charges change before it asks", async () => {
+  const { of } = open("/tools/maintenance?view=tools", { has: [...has, "RepeatChargeTool"] });
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  fireEvent.click(await screen.findByRole("button", { name: "Run Repeat Charge" }));
+  const panel = within(await screen.findByRole("complementary", { name: "Multi Repeat Charge Edit" }));
+  const type = (label: string, value: string) => fireEvent.change(panel.getByLabelText(label), { target: { value } });
+  type("Procedure Code", "EX001");
+  type("Current Charge Amount", "20");
+  type("New Charge Amount", "22");
+  await expectNoAxeFaults();
+  fireEvent.click(panel.getByRole("button", { name: "Run" }));
+  const question = within(await screen.findByRole("dialog"));
+  expect(question.getByText(/20\.00 becomes 22\.00\. Patients: Dummy, Fran\./)).toBeTruthy();
+  expect(of("POST /repeatcharges/ChangeAmounts").map(({ body }) => body.PreviewOnly)).toEqual([true]);
+  fireEvent.click(question.getByRole("button", { name: "Change" }));
+  await panel.findByText(/1 repeat charge updated/);
+  expect(of("POST /repeatcharges/ChangeAmounts")[1]?.body).toEqual({
+    ProcCode: "EX001",
+    ChargeAmt: 20,
+    NewChargeAmt: 22,
+    SuperFamilyHead: null,
+    DateStartFrom: null,
+    Which: "Enabled",
+  });
+  expect(click).toHaveBeenCalled();
+  click.mockRestore();
+});

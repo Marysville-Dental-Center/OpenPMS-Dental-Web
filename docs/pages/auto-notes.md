@@ -35,4 +35,5 @@ and `FrmQuickPasteNoteEdit`. Composing a note with them is a shared part (`web/s
 
 | What | Why |
 |---|---|
+| The practice's own words for the spell check (`FormSpellCheck`) | The browser checks the spelling, with a list of words of its own for each person. What the practice has stays, for the Windows app |
 | Which categories are open, kept for each person | They are all open when one comes |
