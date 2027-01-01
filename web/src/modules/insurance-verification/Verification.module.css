@@ -1,0 +1,95 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The title row, and the list as high as its rows, beside it what is known of the one that is chosen */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  min-height: 0;
+  padding: 0 var(--page-side) var(--space-4);
+}
+
+.both {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--space-4);
+  min-height: 12rem;
+}
+
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.list[aria-busy="true"] {
+  opacity: 0.55;
+}
+
+.beside {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 17rem;
+  overflow: auto;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The button stands in the line of the text and makes it no higher */
+.masked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.masked > button {
+  margin-block: calc(-1 * var(--space-2));
+}
+
+.note {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 900px) {
+  .both {
+    flex-direction: column;
+  }
+
+  .beside {
+    flex-flow: row wrap;
+    width: auto;
+  }
+
+  .beside > .buttons {
+    flex: 1 0 100%;
+  }
+
+  .beside > section {
+    flex: 1 1 16rem;
+  }
+}
