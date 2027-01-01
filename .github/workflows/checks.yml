@@ -70,14 +70,18 @@ jobs:
       - run: npm run test
       - run: npm run build
 
-  # Opens the pages in the computer's own Chrome: nothing scrolls sideways, axe finds nothing, the browser keeps nothing. One width each, side by side.
+  # Opens the pages in the computer's own Chrome: nothing scrolls sideways, axe finds nothing, the browser keeps nothing. One size each, side by side.
   look:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        width: [1280, 1024, 820]
+        include:
+          - { width: 1280, density: comfortable }
+          - { width: 1024, density: compact }
+          - { width: 1024, density: touch }
+          - { width: 820, density: touch }
     defaults:
       run:
         working-directory: web
@@ -93,6 +97,7 @@ jobs:
       - run: npm run look
         env:
           LOOK_WIDTH: ${{ matrix.width }}
+          LOOK_DENSITY: ${{ matrix.density }}
 
   documents:
     runs-on: ubuntu-24.04

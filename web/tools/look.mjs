@@ -12,7 +12,7 @@
 //   LOOK_PORT=5391 npm run look   beside another one on the same computer
 //   LOOK_ONLY=book npm run look   only the pages with this in their address or name; several with commas
 //   LOOK_DEV=1 npm run look       the page as `npm run dev` has it: it starts at once, and React says more in the console
-//   LOOK_WIDTH=1280 npm run look  only in this width
+//   LOOK_WIDTH=1280 npm run look  only in this width; LOOK_DENSITY=touch only in this density
 //   npm run look -- pictures  puts a picture of each page into the folder `pictures`
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -31,7 +31,11 @@ const widths = [
   [1024, 768, "compact"],
   [1024, 768, "touch"],
   [820, 1180, "touch"],
-].filter(([width]) => !process.env.LOOK_WIDTH || Number(process.env.LOOK_WIDTH) === width);
+].filter(
+  ([width, , density]) =>
+    (!process.env.LOOK_WIDTH || Number(process.env.LOOK_WIDTH) === width) &&
+    (!process.env.LOOK_DENSITY || process.env.LOOK_DENSITY === density),
+);
 const only = process.env.LOOK_ONLY ?? "";
 const modules = await collect();
 const isWanted = (name) => only.split(",").some((one) => name.includes(one));
