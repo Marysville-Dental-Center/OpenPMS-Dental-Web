@@ -27,7 +27,36 @@ const known: Record<string, { title: string; text: string }> = {
   api_unreachable: away,
   api_timeout: { title: "The server takes too long to answer", text: "Try again in a moment." },
   sign_in_failed: { title: "The name or the password isn't right", text: "Use the password of your Windows account." },
-  locked_out: { title: "Too many wrong passwords", text: "This account is locked for a while. Try again later." },
+  locked_out: { title: "Too many wrong passwords", text: "This user is locked for a while. Try again later." },
+  too_many_tries: { title: "Too many wrong passwords", text: "Wait a few minutes, then try again." },
+  no_windows_account: {
+    title: "This browser shows no Windows account",
+    text: "Sign in with the name and the password of your Windows account.",
+  },
+  clock_differs: {
+    title: "This computer's clock is wrong",
+    text: "It differs by more than five minutes from the server's. Set the clock, or sign in with name and password.",
+  },
+  not_linked: {
+    title: "No user of Open PMS belongs to this Windows account",
+    text: "Whoever looks after the users can link them.",
+  },
+  account_off: {
+    title: "This Windows account is switched off",
+    text: "Ask whoever looks after the computers.",
+  },
+  password_expired: {
+    title: "Your Windows password has to be changed",
+    text: "Change it in Windows first, then sign in here.",
+  },
+  account_locked: {
+    title: "Windows has locked this account",
+    text: "Wait a while, or ask whoever looks after the computers.",
+  },
+  directory_unreachable: {
+    title: "The practice's directory gives no answer",
+    text: "It checks the passwords, so nobody can sign in right now. Try again in a moment.",
+  },
   save_in_doubt: {
     title: "It may have been saved",
     text: "The answer was lost. Look at the record before you save again.",
@@ -56,6 +85,15 @@ export function troubleOf(error: unknown): Trouble {
     return { title: "You may not do this", text, request, isAway: false };
   }
   if (error.status === 412) return { ...changed, request, isAway: false };
+  if (error.code === "locked_out" && problem.Until) {
+    const time = new Date(problem.Until).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    return {
+      title: "Too many wrong passwords",
+      text: `This user is locked until ${time}.`,
+      request,
+      isAway: false,
+    };
+  }
   const words = known[error.code] ?? { title: problem.title, text: problem.detail ?? "" };
   return { ...words, request, isAway: error.code.startsWith("api_") };
 }

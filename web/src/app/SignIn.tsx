@@ -14,8 +14,31 @@ const noKeys: readonly KeyBinding[] = [];
 export const Brand = () => <h1 className={styles.brand}>Open PMS - Dental</h1>;
 
 /**
+ * In this browser the Windows account has worked before. Only then does the page ask for it by itself: elsewhere the browser might open a
+ * window of its own for name and password, before ours. It says nothing about anybody.
+ */
+const mark = "openpms-windows-works";
+const hasWorked = () => localStorage.getItem(mark) !== null;
+function note(works: boolean) {
+  if (works) localStorage.setItem(mark, "1");
+  else localStorage.removeItem(mark);
+}
+
+/** One Windows account may have several users of Open PMS. Then one is chosen, and the same is sent again with that one. */
+interface Choice {
+  users: SignInWays["Users"];
+  take: (UserNum?: number) => Promise<Session>;
+}
+
+async function withWindows(userNum?: number): Promise<Session> {
+  const session = await signInWithWindows(userNum);
+  note(true);
+  return session;
+}
+
+/**
  * Sign-in with the Windows account: without a question where the browser can show it, otherwise with name and password. The password goes to
- * the web server and nowhere else, and is forgotten here as soon as it is sent.
+ * the web server and nowhere else, and is forgotten here as soon as it is sent, or the user is chosen.
  */
 export function SignIn({
   reason,
@@ -42,33 +65,44 @@ export function SignIn({
   const done = useRef(onSignedIn);
   done.current = onSignedIn;
 
+  const [choice, setChoice] = useState<Choice | null>(null);
+
+  const failed = useCallback((fault: unknown, take: Choice["take"]) => {
+    const isOfSeveral = fault instanceof ApiError && fault.code === "several_users";
+    const users = isOfSeveral ? fault.problem.Users : undefined;
+    if (users) setChoice({ users, take });
+    else setError(fault);
+  }, []);
   const begin = useCallback(async () => {
     setError(null);
     try {
       const now = await signInWays();
-      if (asksWindows && now.Ways.includes("Windows")) {
+      if (asksWindows && now.Ways.includes("Windows") && hasWorked()) {
         try {
-          done.current(await signInWithWindows());
+          done.current(await withWindows());
           return;
         } catch (fault) {
-          // 401: the browser has no Windows account to show. That is no fault, the form follows.
-          if (!(fault instanceof ApiError) || fault.status !== 401) throw fault;
+          if (!(fault instanceof ApiError)) throw fault;
+          // The browser has no Windows account to show. That is no fault, the form follows.
+          if (fault.code === "no_windows_account") note(false);
+          else failed(fault, withWindows);
         }
       }
       setWays(now);
     } catch (fault) {
       setError(fault);
     }
-  }, [asksWindows]);
+  }, [asksWindows, failed]);
   useEffect(() => void begin(), [begin]);
 
-  const attempt = async (how: () => Promise<Session>) => {
+  const attempt = async (how: (UserNum?: number) => Promise<Session>, chosen?: number) => {
     setBusy(true);
     setError(null);
+    setChoice(null);
     try {
-      done.current(await how());
+      done.current(await how(chosen));
     } catch (fault) {
-      setError(fault);
+      failed(fault, how);
       setBusy(false);
       passwordField.current?.focus();
     }
@@ -77,7 +111,9 @@ export function SignIn({
     event.preventDefault();
     if (isBusy || !name || !password) return;
     setPassword("");
-    void attempt(() => signIn({ UserName: name, Password: password }));
+    void attempt((UserNum) =>
+      signIn({ UserName: name, Password: password, ...(UserNum !== undefined && { UserNum }) }),
+    );
   };
 
   const trouble = error === null ? undefined : troubleOf(error);
@@ -93,7 +129,27 @@ export function SignIn({
                 <strong>{trouble.title}.</strong> {trouble.text}
               </Bar>
             )}
-            {ways.Ways.includes("Form") && (
+            {choice && (
+              <section className={styles.form} aria-label="Who are you?">
+                <p role="status">This Windows account has several users. Choose who you are now.</p>
+                <div className={styles.people}>
+                  {choice.users.map((user) => (
+                    <Button key={user.UserNum} icon="person" onPress={() => void attempt(choice.take, user.UserNum)}>
+                      {user.UserName}
+                    </Button>
+                  ))}
+                  <Button kind="subtle" onPress={() => setChoice(null)}>
+                    None of these
+                  </Button>
+                </div>
+              </section>
+            )}
+            {!choice && ways.Ways.includes("Windows") && !ways.Ways.includes("Form") && (
+              <Button kind="primary" busy={isBusy} onPress={() => void attempt(withWindows)}>
+                Use this computer's Windows account
+              </Button>
+            )}
+            {!choice && ways.Ways.includes("Form") && (
               <form onSubmit={submit} className={styles.form}>
                 <Fields>
                   {ways.IsNameTyped || ways.Users.length === 0 ? (
@@ -120,7 +176,7 @@ export function SignIn({
                 </Fields>
                 <div className={styles.buttons}>
                   {ways.Ways.includes("Windows") && (
-                    <Button onPress={() => void attempt(signInWithWindows)}>Use this computer's Windows account</Button>
+                    <Button onPress={() => void attempt(withWindows)}>Use this computer's Windows account</Button>
                   )}
                   <Button kind="primary" type="submit" busy={isBusy}>
                     Sign in
@@ -155,7 +211,7 @@ export function SignIn({
             <p>{trouble.text}</p>
           </Failed>
         ) : (
-          <Loading>Looking for your Windows account</Loading>
+          <Loading>Looking for the ways to sign in</Loading>
         )}
       </div>
     </main>
