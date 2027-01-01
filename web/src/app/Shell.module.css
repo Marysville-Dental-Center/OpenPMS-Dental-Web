@@ -305,3 +305,10 @@
     display: none;
   }
 }
+
+/* On a phone each way is as wide as its word, or the longest one would be cut off */
+@media (max-width: 30rem) {
+  .way {
+    flex: 1 1 auto;
+  }
+}
