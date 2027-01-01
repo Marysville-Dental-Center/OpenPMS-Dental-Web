@@ -7,6 +7,7 @@ import * as letters from "../../app/sheets/letters";
 import * as measure from "../../app/sheets/measure";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import { service } from "./sheets/editor/offered";
+import { asFile } from "./sheets/file";
 import { tooLongIn, unknownFontsIn } from "./sheets/fits";
 import {
   copyName,
@@ -262,4 +263,81 @@ test("a copy of a built-in layout has its fields, no numbers, and is made today"
   } finally {
     service.read = null;
   }
+});
+
+test("a layout is imported from a file, after one has seen what it is", async () => {
+  const page = openAt("/setup/forms");
+  await screen.findByRole("table", { name: "Sheets" });
+  const input = screen.getByLabelText("File of a layout");
+  const give = (text: string) => fireEvent.change(input, { target: { files: [new File([text], "made.xml")] } });
+  give("nothing");
+  expect(await screen.findByText(/made.xml isn't imported. It is no layout of a sheet/)).toBeTruthy();
+  give(
+    asFile({
+      SheetDef: {
+        Description: "From elsewhere",
+        SheetType: "Consent",
+        FontName: "Arial",
+        FontSize: 9,
+        Width: 850,
+        Height: 1100,
+        PageCount: 1,
+      },
+      Fields: [{ FieldType: "Image", FieldName: "logo.gif", Width: 50, Height: 50 }],
+    }),
+  );
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.textContent).toMatch(/Consent with 1 field.*logo.gif/);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Import" }));
+  expect(await screen.findByText("From elsewhere is imported.")).toBeTruthy();
+  // It opens at once.
+  await screen.findByText("Properties");
+  expect(page.last("POST /api/v1/sheetdefs/Save")?.body).toMatchObject({ SheetDef: { SheetType: "Consent" } });
+});
+
+test("the usual layouts: of the practice and of a clinic, saved together, each with what stood there", async () => {
+  const page = openAt("/setup/forms", { clinics: { Enabled: true, ClinicNums: [] } });
+  page.lists.Prefs?.unshift({ PrefName: "EasyNoClinics", ValueString: "0" });
+  const SheetDef = { Description: "Made-up paper", SheetType: "Rx", FontName: "Arial", FontSize: 9 };
+  page.routes["POST /api/v1/sheetdefs/Save"]?.(1, { SheetDef, Fields: [] });
+  const slip = page.lists.SheetDefs?.find(({ Description }) => Description === SheetDef.Description)?.SheetDefNum;
+  await screen.findByRole("table", { name: "Sheets" });
+  fireEvent.click(screen.getByRole("button", { name: "Defaults" }));
+  const receipts = await screen.findByLabelText<HTMLSelectElement>("Receipts");
+  await expectNoAxeFaults();
+  const choose = (label: string, text: RegExp) => {
+    const field = screen.getByLabelText<HTMLSelectElement>(label);
+    const value = [...field.options].find((one) => text.test(one.text))?.value;
+    fireEvent.change(field, { target: { value } });
+  };
+  expect(receipts.selectedOptions[0]?.text).toBe("Built-in");
+  choose("Receipts", /^(?!Built-in)/);
+  choose("Prescriptions", /^Made-up paper$/);
+  choose("Clinic", /^(?!The practice)/);
+  choose("Prescriptions", /^Built-in$/);
+  // What the practice has is no value of the clinic's own.
+  choose("Treatment plans", /^Built-in$/);
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("The default layouts are saved.")).toBeTruthy();
+  expect(page.last("POST /api/v1/preferences/Save")?.body).toEqual({
+    Items: [
+      { PrefName: "SheetsDefaultReceipt", ValueString: "9503", ValueOld: null },
+      { PrefName: "SheetsDefaultRx", ValueString: String(slip), ValueOld: null },
+    ],
+  });
+  expect(page.last("POST /api/v1/clinicprefs/Set")?.body).toMatchObject({
+    Items: [{ PrefName: "SheetsDefaultRx", ValueString: "0", ValueOld: null }],
+  });
+});
+
+test("a default that somebody else has changed meanwhile isn't written over", async () => {
+  const page = openAt("/setup/forms");
+  await screen.findByRole("table", { name: "Sheets" });
+  fireEvent.click(screen.getByRole("button", { name: "Defaults" }));
+  const receipts = await screen.findByLabelText<HTMLSelectElement>("Receipts");
+  page.lists.Prefs?.unshift({ PrefName: "SheetsDefaultReceipt", ValueString: "9777" });
+  fireEvent.change(receipts, { target: { value: [...receipts.options].at(-1)?.value } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText(/The practice's defaults aren't saved/)).toBeTruthy();
+  expect(page.lists.Prefs?.[0]?.ValueString).toBe("9777");
 });

@@ -5,7 +5,7 @@
 The windows are `FormSheetDefs`, `FormSheetDef`, `FormSheetDefEdit` with `SheetEditMobileCtrl`, the windows `FormSheetField…`, `FrmSheetFieldGridType`, `FormSheetDefDefaults`, `FormSheetTools` and
 `FormSheetExport`. A *layout* is what the program calls a sheet def: where each field stands. A *sheet* is one that was filled from it.
 
-**Status.** 2027-01-01. Built are part 1, the list, of part 2 the measure and the browser's print, part 3, [the layout's own properties](#the-layouts-own-properties), part 4, [words, lines and pictures](#by-mouse-and-by-keyboard), part 5, [forms](#tab-key-required-fields-groups), part 6, [languages](#languages) and [phones](#on-a-phone), and part 7, [tables and drawings](#tables-and-drawings); what of them still waits stands [there](#the-list) and [there](#the-same-on-the-screen-and-on-paper). The rest is planned, and [what was open is decided](#decided).
+**Status.** 2027-01-01. Built are part 1, the list, of part 2 the measure and the browser's print, part 3, [the layout's own properties](#the-layouts-own-properties), part 4, [words, lines and pictures](#by-mouse-and-by-keyboard), part 5, [forms](#tab-key-required-fields-groups), part 6, [languages](#languages) and [phones](#on-a-phone), part 7, [tables and drawings](#tables-and-drawings), and part 8, [files](#files) and [defaults](#defaults); what of them still waits stands [there](#the-list) and [there](#the-same-on-the-screen-and-on-paper). [What was open is decided](#decided).
 
 ## The parts, in order
 
@@ -37,7 +37,7 @@ Built, in `web/src/modules/setup/sheets`. Two lists, each by kind and then by na
 | Copy, of a built-in one | Waits for the server: [S1](#what-the-api-lacks). Until it gives their fields, the page says that the Windows app can |
 | Duplicate | **Copy**. It gets the name with a 2 behind it, as there. All fields go along, in each language, whatever kind they are |
 | Double click | The panel of the layout, with **Edit** |
-| Defaults, Tools | Parts of their own (8) |
+| Defaults, Tools | **Defaults** and **Import** above the list, **Export** in the menu of a layout: [files](#files), [defaults](#defaults) |
 | The layouts of the dashboard | Left out, as there |
 
 **A layout's panel** has its name to change, its kind, page, font, number of fields, languages, whether it has a layout for phones, and **In use by**. An older layout without a name shows as "(no description)".
@@ -281,6 +281,25 @@ its place by itself: the first by name. For statements, prescriptions and treatm
 
 The built-in medical history is a pattern: it names allergies and problems that the practice may not have. After copying, the page says which.
 
+## Files
+
+A layout goes into a file and comes from one in the form of the Windows app (XML), so that either app reads what the other has written.
+
+- **Export** is in the menu of each layout. Pictures don't go with it, as in the Windows app; the page names them.
+- **Import** says what is in the file before anything is saved: the kind, how many fields and languages, which pictures it needs, and what can't be taken over. It always becomes a new layout, and opens.
+- An image category is a number of one practice. It stays only where that number is an image category here too.
+- A dashboard is refused, as there. So is a file that was cut off.
+- A layout from before the program kept the day stays an old one (`IsCopyWithoutDate`). One without colors is black.
+- **The web server's rules for the page** let nothing read text as markup for which the page's own code doesn't vouch (Trusted Types), and the browser's reader of XML counts as such. `xml.ts` vouches for what it reads, and gives out only the elements.
+
+## Defaults
+
+Which layout is taken when nobody chooses one: for statements, invoices, receipts, limited statements and the patient's label for the whole practice; for prescriptions, treatment plans and the Chart of the Windows app also by clinic.
+
+- A clinic has **As the practice**, and what it has. Choosing for it what the practice has anyway is the same, and is stored as such.
+- What one has chosen for several clinics is saved together, the practice first. Only what has changed is sent, each with what stood there when the panel was opened. If somebody else has changed it meanwhile, nothing is written over: the panel says so, and shows the newer one.
+- A layout that is gone stands there as "(missing)" until another is chosen.
+
 ## Two people at one layout
 
 - Each save goes with the version that was read (`If-Match`). Refused (412), the page reads the layout again and **puts both together field by field**: what only the other one changed is taken, what only I changed stays. Where both changed the same
@@ -304,7 +323,7 @@ They keep their own fields, with the words as they were signed. Changing or dele
 - **Before each save** the page counts: every field that was read must be there, changed, or deleted by somebody. Otherwise it isn't sent, and the page says so. That is a test of its own.
 - **A font, a picture, a category, an auto note, an allergy that isn't there any more** is named at the field, and the field keeps it.
 - **Fields of a later part, another language or another arrangement** are counted in the list: "212 fields, 4 of them can't be changed here yet".
-- **A file that is imported** and has something unknown is taken with it, or refused with the reason. Nothing is left away silently.
+- **A file that is imported** and has a kind or a value that isn't known is refused with the reason. Something more that can't be taken over is named before it is imported. Nothing is left away silently.
 
 ## Operations
 
@@ -315,6 +334,7 @@ They keep their own fields, with the words as they were signed. Changing or dele
 | `getSheetDefWhole` | A layout with its fields and its version | Anybody |
 | `saveSheetDef` | Rename, copy, a new one, the editor | `Setup` |
 | `deleteSheetDef` | Delete | `Setup` |
+| `savePreferences`, `setClinicPrefs` | Defaults, of the practice and of a clinic | `Setup` |
 
 ## Decided
 

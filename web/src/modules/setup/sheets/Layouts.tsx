@@ -6,18 +6,22 @@ import { ask as read } from "../../../api/client";
 import type { Operations } from "../../../api/types";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { type Saved, useSave } from "../../../app/saving";
 import { markOf } from "../../../app/sheets/room";
+import { Button } from "../../../ui/Button";
 import { ChoiceField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { faultText, useListsAgain } from "../asking";
 import { type EditColumn, EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import { Rows } from "../lists/Rows";
+import { DefaultsPanel } from "./DefaultsPanel";
 import { addressOf, NewLayout } from "./editor/NewLayout";
 import { type BuiltIn, readBuiltIn, useBuiltIn } from "./editor/offered";
 import { CountTooLong, type TooLongCounts } from "./fits";
+import { Import, useExport } from "./Import";
 import { builtIn, kindsToMake } from "./kinds";
 import { LayoutPanel } from "./LayoutPanel";
 import { usePreview } from "./preview";
@@ -39,6 +43,8 @@ export function Layouts() {
     if (made) history.push(addressOf(made));
   }, [made, history]);
   const preview = usePreview();
+  const toFile = useExport();
+  const { open } = useSidePanel();
   const own = useMemo(() => lists && inOrder(lists.SheetDefs), [lists]);
   const [tooLong, setTooLong] = useState<TooLongCounts>(new Map());
   const built = useBuiltIn();
@@ -62,6 +68,12 @@ export function Layouts() {
         error={error}
         onRetry={refetch}
         allowed={missing("Setup")}
+        actions={
+          <>
+            <Button onPress={() => void open(<DefaultsPanel />)}>Defaults</Button>
+            <Import onMade={(address) => history.push(address)} />
+          </>
+        }
         rowKey={({ SheetDefNum }) => SheetDefNum}
         nameOf={nameOf}
         wordsOf={({ Description, SheetType }) => [Description, kindName(SheetType)]}
@@ -83,6 +95,7 @@ export function Layouts() {
           { text: "Edit", onSelect: () => history.push(addressOf(def.SheetDefNum)) },
           { text: "Preview", ...preview.blockedOf(def), onSelect: () => preview.show(def) },
           { text: "Copy", ...missing("Setup"), onSelect: () => void copying.copy(def) },
+          { text: "Export", onSelect: () => void toFile(def) },
         ]}
         panelOf={(def) => (def ? <LayoutPanel def={def} {...copying} /> : <NewLayout onMade={setMade} />)}
       />

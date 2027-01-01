@@ -123,6 +123,23 @@ export function makeSheets({ lists, refuse, check, touch }) {
       lists.lastSheetSaved = `sheetdefs ${number}`;
       return structuredClone(now);
     },
+    "POST /api/v1/clinicprefs/Set": (_user, { ClinicNum, Items }) => {
+      const find = (name) => lists.ClinicPrefs.findIndex((row) => row.ClinicNum === ClinicNum && row.PrefName === name);
+      const isOld = ({ PrefName, ValueString, ValueOld }) => {
+        const now = lists.ClinicPrefs[find(PrefName)]?.ValueString ?? null;
+        return now !== ValueOld && now !== ValueString;
+      };
+      if (Items.some(isOld)) throw refuse(409, "changed_elsewhere", "Changed by another computer");
+      for (const { PrefName, ValueString } of Items) {
+        const at = find(PrefName);
+        if (at >= 0) lists.ClinicPrefs.splice(at, 1);
+        if (ValueString !== null) {
+          next += 1;
+          lists.ClinicPrefs.push({ ClinicPrefNum: next, ClinicNum, PrefName, ValueString });
+        }
+      }
+      return { Changed: Items };
+    },
     /** What the page can't see beforehand: patients are asked to fill the consent. */
     "DELETE /api/v1/sheetdefs/{}": (_user, _given, number, ifMatch) => {
       one(number);
