@@ -949,3 +949,21 @@ test("Primary EOB: a scan of the first insurance's check goes along with a secon
   press("Attach this scan");
   await waitFor(() => expect(sent.map(({ name }) => name)).toEqual(["POST /claimattaches/Files"]));
 });
+
+test("a narrative that stands nowhere the payer reads it: copied into the note, and saved only with Save", async () => {
+  claim = dataOf({ claim: { ClaimStatus: "W", ClaimNote: "Before.", Narrative: "The cusp \u2014 made up." } });
+  open();
+  await list();
+  expect(screen.getByText(/^The narrative isn't in Claim Note yet/)).toBeTruthy();
+  press("Copy the narrative into the note");
+  const note = (await screen.findByLabelText(/^Claim Note/)) as HTMLTextAreaElement;
+  expect(note.value).toBe("Before. The cusp - made up.");
+  expect(sent).toEqual([]);
+  await expectNoAxeFaults(document.body);
+  press("Save");
+  await waitFor(() =>
+    expect(saves()).toEqual([
+      ["POST /claims/14/Save", { Claim: { ClaimNote: "Before. The cusp - made up." }, Answers: {} }],
+    ]),
+  );
+});

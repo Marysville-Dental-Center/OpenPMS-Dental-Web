@@ -28,6 +28,8 @@ import { useClaimSaves } from "./saves";
 export type About = "Claim" | "General" | "Attachments" | "Misc";
 const titleOf = (about: About) => (about === "Claim" ? "Edit Claim" : `Edit Claim: ${about}`);
 interface ForNew {
+  /** Stands in the field Claim Note from the beginning, and is saved with Save like what is typed. */
+  note?: string;
   about?: About;
   /** Of a claim that was made just now: this save keeps it. */
   isNew?: boolean;
@@ -44,6 +46,7 @@ function Form({
   lists,
   onClose,
   about = "Claim",
+  note,
   isNew = false,
   onSaved,
 }: { data: Data; lists: Lists; onClose: () => void } & ForNew) {
@@ -54,7 +57,7 @@ function Form({
   const ask = useAsk();
   const saves = useClaimSaves({ ClaimNum: data.ClaimNum, ETag: Claim.ETag });
   const more = useLists("Referrals", "Sites").lists;
-  const [typed, setTyped] = useState<Edit>({});
+  const [typed, setTyped] = useState<Edit>(note === undefined ? {} : { ClaimNote: note });
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
   const [isSaving, setSaving] = useState(false);

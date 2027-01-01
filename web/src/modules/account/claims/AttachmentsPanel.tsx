@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Claim Attachments: pictures and PDFs that go along with a claim, from the patient's images, from this computer, or pasted. A file is given to the
 // practice's store as it is added; on the claim it is with Save.
-import { type ClipboardEvent, useRef, useState } from "react";
+import { type ClipboardEvent, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useFile } from "../../../app/files";
 import { Inside } from "../../../app/Inside";
@@ -18,6 +18,7 @@ import { type Attached, attachedOf, attachmentsBody, type Kind, kindOf, nameFor,
 import styles from "./Claim.module.css";
 import type { Data } from "./claim-rows";
 import { wordsOf } from "./FinalizePayment";
+import { narrativeFile } from "./narrative";
 import { OfClaim, type Opened } from "./OfClaim";
 import { PrimaryEob } from "./PrimaryEob";
 import { mayHaveEob } from "./primary-eob";
@@ -25,7 +26,8 @@ import { ShownFile } from "./ShownFile";
 import { useClaimSaves } from "./saves";
 
 const title = "Claim Attachments";
-export const AttachmentsPanel = (given: Opened) => (
+/** `narrative`: it is to go along as a file, which is stored as the panel opens. */
+export const AttachmentsPanel = (given: Opened & { narrative?: string }) => (
   <OfClaim title={title} {...given}>
     {({ data }) => <Form data={data} {...given} />}
   </OfClaim>
@@ -40,7 +42,7 @@ interface Coming {
   why: string | null;
 }
 
-function Form({ data: read, ClaimNum, onClose }: { data: Data } & Opened) {
+function Form({ data: read, ClaimNum, narrative: toAttach, onClose }: { data: Data; narrative?: string } & Opened) {
   /** As it was when one began. Who saves over something newer is told. */
   const [data] = useState(read);
   const { Claim } = data;
@@ -92,6 +94,12 @@ function Form({ data: read, ClaimNum, onClose }: { data: Data } & Opened) {
       await give({ key: crypto.randomUUID(), file, ImgType, form: await uploadForm(ClaimNum, file), why: null });
     }
   };
+  const isAdded = useRef(false);
+  useEffect(() => {
+    if (toAttach === undefined || isAdded.current) return;
+    isAdded.current = true;
+    void add([narrativeFile(toAttach)], "File");
+  });
   const paste = (event: ClipboardEvent) => {
     const files = [...event.clipboardData.files];
     // A text goes where one types.

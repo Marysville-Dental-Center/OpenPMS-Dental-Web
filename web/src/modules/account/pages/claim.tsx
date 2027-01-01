@@ -40,6 +40,8 @@ import { type About, EditClaim } from "../claims/EditClaim";
 import { EnterPayment, modeNames } from "../claims/EnterPayment";
 import { FinalizePayment, wordsOf } from "../claims/FinalizePayment";
 import { HoldBar } from "../claims/HoldBar";
+import { NarrativeBar } from "../claims/NarrativeBar";
+import { openNarrative, type Waiting, waitsFor } from "../claims/narrative";
 import { useClaim } from "../claims/OfClaim";
 import { Overpaid } from "../claims/OverpaidPanel";
 import { makingWith, useClaimSaves } from "../claims/saves";
@@ -145,7 +147,9 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
   const [selected, setSelected] = useState<ReadonlySet<Key>>(new Set());
   const chosen = rows.filter((row) => selected.has(row.key)).map(({ of }) => of);
   const [busy, setBusy] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
+  const [message, setMessage] = useState<{ text: string; isDoubt: boolean; waitsFor?: readonly Waiting[] } | null>(
+    null,
+  );
   const blocks = claimBlocks(data, lists, rights, { today, isNew: isNewNow, heldBy });
   const isPreAuth = Claim.ClaimType === "PreAuth";
   // By procedure, as the amounts of most EOBs are; as a total where that is the only way.
@@ -174,7 +178,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     const text = isChanged
       ? "Someone else changed this claim meanwhile. Nothing was saved; look at it and try again."
       : wordsOf(error);
-    setMessage({ text, isDoubt: isInDoubt(error) });
+    setMessage({ text, isDoubt: isInDoubt(error), waitsFor: waitsFor(error, ClaimNum) });
   };
   /** One after the other: the second would go with the version before the first. */
   const run = async (name: string, save: () => Promise<Outcome>, done: string) => {
@@ -277,9 +281,22 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
   const openPaid = (ClaimPaymentNum: number | string, more = "") =>
     router.history.push(`/insurance/payments?payment=${ClaimPaymentNum}${more}`);
   const eras = data.EraEtransNums.map((num, at) => ({ value: String(num), label: `ERA ${at + 1}` }));
-  const edit = (about: About = "Claim") =>
+  const untold = fresh.isNew ? undefined : openNarrative(data);
+  const attach = (narrative?: string) =>
     void open(
-      <EditClaim ClaimNum={ClaimNum} about={about} isNew={fresh.isNew} onSaved={fresh.onSaved} onClose={close} />,
+      <AttachmentsPanel ClaimNum={ClaimNum} {...(narrative !== undefined && { narrative })} onClose={close} />,
+      { name: `claim attachments ${ClaimNum}` },
+    );
+  const edit = (about: About = "Claim", note?: string) =>
+    void open(
+      <EditClaim
+        ClaimNum={ClaimNum}
+        about={about}
+        {...(note !== undefined && { note })}
+        isNew={fresh.isNew}
+        onSaved={fresh.onSaved}
+        onClose={close}
+      />,
       { name: `edit claim ${ClaimNum} ${about}` },
     );
   const resend = async () => {
@@ -450,10 +467,19 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
       {message && (
         <Bar kind={message.isDoubt ? "warning" : "danger"} onClose={() => setMessage(null)}>
           {message.text}
+          {message.waitsFor?.map(({ text, address }) => (
+            <span key={address}>
+              {" "}
+              <Link to={address}>{text}</Link>
+            </span>
+          ))}
         </Bar>
       )}
       {(hold.is === "theirs" || hold.is === "free" || hold.is === "lost") && (
         <HoldBar hold={hold} onTake={take} onRelease={release} />
+      )}
+      {untold && (
+        <NarrativeBar open={untold} blocked={blocks.save} onNote={(note) => edit("General", note)} onFile={attach} />
       )}
       <ClaimHead data={data} lists={lists} edit={editButton("Claim")} />
       {payment ? (
@@ -557,11 +583,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
             icon="attach"
             {...blocks.save}
             {...(fresh.isNew && { why: "Save the new claim first." })}
-            onPress={() =>
-              void open(<AttachmentsPanel ClaimNum={ClaimNum} onClose={close} />, {
-                name: `claim attachments ${ClaimNum}`,
-              })
-            }
+            onPress={() => attach()}
           >
             Attachments
           </Button>

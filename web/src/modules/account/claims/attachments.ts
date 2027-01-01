@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The files that go along with a claim: what is there, what is added, and what a save sends of them.
 import type { Operations, Schemas } from "../../../api/types";
+import { flagsOf } from "./claim-more";
 import type { Data } from "./claim-rows";
+import { isNarrativeFile } from "./narrative";
 
 export type Kind = NonNullable<NonNullable<Schemas["ClaimEditSave"]["Attachments"]>[number]["ImgType"]>;
 export interface Attached {
@@ -70,8 +72,16 @@ export function attachmentsBody(
   const added = now.filter(({ file }) => file !== undefined).length;
   // The box of the claim form that counts the radiographs, as in the Windows app.
   const Radiographs = Math.min(255, (Claim.Radiographs ?? 0) + added);
+  // A narrative that goes along as a file is named among what is attached.
+  const isNamed = now.some(({ file, name }) => file !== undefined && isNarrativeFile(name));
+  const flags = flagsOf(Claim.AttachedFlags);
+  const AttachedFlags = isNamed && !flags.includes("Note") ? ["Note", ...flags].join(",") : undefined;
   return {
-    Claim: { ...(isTold && { Narrative: narrative }), ...(added > 0 && { Radiographs }) },
+    Claim: {
+      ...(isTold && { Narrative: narrative }),
+      ...(added > 0 && { Radiographs }),
+      ...(AttachedFlags && { AttachedFlags }),
+    },
     ...(isListed && {
       Attachments: now.map(({ name, ActualFileName, ImageReferenceId, ImgType }) => ({
         DisplayedFileName: name,
