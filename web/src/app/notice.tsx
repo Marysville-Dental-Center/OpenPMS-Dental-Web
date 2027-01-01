@@ -12,12 +12,14 @@ export interface Notice {
   text: string;
   /** Takes it back. Only where the API can. */
   undo?: () => void;
+  /** It has to be read: it stands until somebody closes it, also beside the next ones and on another page. */
+  stays?: boolean;
 }
 
 const seconds = 10;
 const Context = createContext<((notice: Notice) => void) | null>(null);
 
-/** `tell({ kind: "done", text: "Arrived", undo })`. The next one takes the place of the last. What went wrong stays until it is closed. */
+/** `tell({ kind: "done", text: "Arrived", undo })`. The next one takes the place of the last, but of one that `stays`. What went wrong stays until it is closed. */
 export function useTell(): (notice: Notice) => void {
   const tell = use(Context);
   if (!tell) throw new Error("useTell needs a NoticeProvider around it");
@@ -25,29 +27,33 @@ export function useTell(): (notice: Notice) => void {
 }
 
 export function NoticeProvider({ children }: { children: ReactNode }) {
-  const [shown, setShown] = useState<{ notice: Notice; key: number } | null>(null);
+  const [shown, setShown] = useState<readonly { notice: Notice; key: number }[]>([]);
   const count = useRef(0);
   const tell = useCallback((notice: Notice) => {
     count.current += 1;
-    setShown({ notice, key: count.current });
+    const next = { notice, key: count.current };
+    setShown((all) => [...all.filter((one) => one.notice.stays && one.notice.text !== notice.text), next]);
   }, []);
-  const close = useCallback(() => setShown(null), []);
+  const close = useCallback((key: number) => setShown((all) => all.filter((one) => one.key !== key)), []);
   const place = useRef<HTMLDivElement>(null);
-  useNoticePlace(place, shown !== null);
+  useNoticePlace(place, shown.length > 0);
   return (
     <Context value={tell}>
       {children}
       {/* Always there, so that what comes into it is read out. */}
       <div ref={place} className={styles.place} role="status">
-        {useMemo(() => shown && <Shown key={shown.key} {...shown.notice} onClose={close} />, [shown, close])}
+        {useMemo(
+          () => shown.map(({ notice, key }) => <Shown key={key} {...notice} onClose={() => close(key)} />),
+          [shown, close],
+        )}
       </div>
     </Context>
   );
 }
 
-function Shown({ kind, text, undo, onClose }: Notice & { onClose: () => void }) {
+function Shown({ kind, text, undo, stays = false, onClose }: Notice & { onClose: () => void }) {
   // Who points at it, or has gone to its button, is still reading.
-  const hold = useWhile(kind === "danger" ? null : seconds * 1000, onClose);
+  const hold = useWhile(stays || kind === "danger" ? null : seconds * 1000, onClose);
   return (
     <div className={styles.notice} {...hold}>
       <Bar

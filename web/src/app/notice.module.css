@@ -14,3 +14,6 @@
   border-radius: var(--corner-card);
   box-shadow: var(--shadow);
 }
+.notice + .notice {
+  margin-top: var(--space-2);
+}

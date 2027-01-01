@@ -77,7 +77,7 @@ server. Until it is settled no card is charged again from here, whatever the amo
 ## CareCredit
 
 Where the program link is on. The server talks to CareCredit and gives the address of its page, which holds a session: it opens at once in a tab of its own and is written nowhere. A panel here waits; **Get the
-result**, or closing it, asks what came of it. Seen with made-up answers only, never with CareCredit itself.
+result**, or closing it, asks what came of it, and the page says it, also when its form is gone. Of a purchase or a refund that isn't finished, failed, or of which no answer came, the message stands until somebody closes it: a purchase that the patient finishes later comes on the account by itself, and nobody enters it by hand (`FormPayment.CardRouted`, `RunCareCreditRouted`). Seen with made-up answers only, never with CareCredit itself.
 
 | What | To know |
 |---|---|

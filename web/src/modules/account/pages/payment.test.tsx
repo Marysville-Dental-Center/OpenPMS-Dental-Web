@@ -209,13 +209,11 @@ function open(address = "/payments/new?patient=1", first: readonly string[] = []
     component: () => (
       <PracticeTime>
         <AskProvider>
-          <NoticeProvider>
-            <SidePanelProvider>
-              <DoubtProvider>
-                <Shown />
-              </DoubtProvider>
-            </SidePanelProvider>
-          </NoticeProvider>
+          <SidePanelProvider>
+            <DoubtProvider>
+              <Shown />
+            </DoubtProvider>
+          </SidePanelProvider>
         </AskProvider>
       </PracticeTime>
     ),
@@ -229,7 +227,10 @@ function open(address = "/payments/new?patient=1", first: readonly string[] = []
   const router = createRouter({ routeTree: root.addChildren([page, account]), history });
   render(
     <QueryClientProvider client={memory}>
-      <RouterProvider router={router as never} />
+      {/* Around all pages, as in the app: a word stays when one goes on. */}
+      <NoticeProvider>
+        <RouterProvider router={router as never} />
+      </NoticeProvider>
     </QueryClientProvider>,
   );
   return history;
@@ -706,6 +707,25 @@ test("CareCredit gets the payment as it stands, the server writes it, and nobody
   fireEvent.click(result);
   await waitFor(() => expect(history.location.pathname).toBe("/payments/7"));
   expect(sent).toHaveLength(2);
+});
+
+test("who closes the panel of a purchase that isn't finished is told not to enter it by hand, also when the form is gone", async () => {
+  withCareCredit();
+  const before = fetch;
+  vi.stubGlobal("fetch", async (address: string, how: RequestInit = {}) => {
+    const was = await before(address, how);
+    if (!address.includes("/Pullback")) return was;
+    return Response.json({ ProcessingStatus: "Pending", TransType: "Purchase", PayNum: 0, Amount: 10 });
+  });
+  const history = open();
+  type(await amount(), "10");
+  press("CareCredit");
+  const panel = await screen.findByRole("complementary", { name: "CareCredit, purchase" });
+  fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+  await screen.findByText(/^CareCredit has not finished this purchase\..* do not enter it by hand\.$/);
+  await waitFor(() => expect(history.location.pathname).not.toMatch(/^\/payments/));
+  expect(screen.getByText(/do not enter it by hand/)).toBeTruthy();
+  expect(sent.map(({ name }) => name)).toEqual(["POST /carecredit/pages", "POST /carecredit/responses/9/Pullback"]);
 });
 
 const isOff = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-disabled") === "true";

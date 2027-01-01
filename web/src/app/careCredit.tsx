@@ -43,7 +43,10 @@ export function careCreditText({ ProcessingStatus, TransType, Amount = 0, ErrorD
     const onAccount = PayNum ? " The payment is on the account." : "";
     if (TransType === "Refund") return { kind: "done", text: `CareCredit has given back ${amount}.${onAccount}` };
     if (TransType === "Purchase")
-      return { kind: "done", text: `CareCredit has the purchase of ${amount}.${onAccount}` };
+      return {
+        kind: "done",
+        text: `CareCredit has the purchase of ${amount}.${onAccount || " The payment is put on the account by itself: do not enter it by hand."}`,
+      };
     return { kind: "done", text: "It is done at CareCredit." };
   }
   const known: Readonly<Record<string, string>> = {
@@ -68,6 +71,9 @@ export function careCreditText({ ProcessingStatus, TransType, Amount = 0, ErrorD
     };
   return { kind: "warning", text: `CareCredit didn't do it. ${ErrorDescription ?? ""}`.trim() };
 }
+
+const unfinished = (TransType: "Purchase" | "Refund") =>
+  careCreditText({ ProcessingStatus: "Pending", TransType } as Answer);
 
 const closeTab = (tab: Window | null) => tab?.close();
 /** The page there can't reach back to this one. */
@@ -135,7 +141,7 @@ export function mayNotApply(ClinicNum: number | null, { Clinics, Prefs }: Lists<
   return ["ca", "california"].includes(state.toLowerCase());
 }
 
-/** With what came of it; null when somebody left without asking. */
+/** With what came of it; null when that isn't known. */
 type OnDone = (answer: Answer | null) => void;
 
 type Answers = Readonly<Record<string, string>>;
@@ -188,7 +194,12 @@ export function useCareCredit(): {
       return false;
     }
     leadTo(tab, page);
-    const given = { CareCreditWebResponseNum: saved.data.CareCreditWebResponseNum, title, page: tab ? null : page };
+    const given = {
+      CareCreditWebResponseNum: saved.data.CareCreditWebResponseNum,
+      title,
+      page: tab ? null : page,
+      money: moneyOf[asking.LandingPage] ?? null,
+    };
     await open((close) => <Waiting {...given} {...(onDone && { onDone })} onClose={close} />, {
       name: `CareCredit ${saved.data.CareCreditWebResponseNum}`,
       comesBack: true,
@@ -212,11 +223,15 @@ export function useCareCredit(): {
   };
 }
 
+/** Who leaves one of these has to hear what became of it, or does it a second time (FormPayment, RunCareCreditRouted). */
+const moneyOf: Readonly<Record<string, "Purchase" | "Refund">> = { PR: "Purchase", RF: "Refund" };
+
 /** While CareCredit's page is open elsewhere. */
 function Waiting({
   CareCreditWebResponseNum,
   title,
   page,
+  money,
   onDone,
   onClose,
 }: {
@@ -224,6 +239,7 @@ function Waiting({
   title: string;
   /** Where the browser opened no window: then a link does it. */
   page: string | null;
+  money: "Purchase" | "Refund" | null;
   onDone?: OnDone;
   onClose: () => void;
 }) {
@@ -235,12 +251,36 @@ function Waiting({
     isAsked.current = true;
     return save({ Path: { CareCreditWebResponseNum }, Body: { ApplyResults: true } });
   };
+  const isGone = useRef(false);
+  const isEnded = useRef(false);
+  const end = (answer: Answer | null) => {
+    if (isEnded.current) return;
+    isEnded.current = true;
+    onDone?.(answer);
+  };
+  /** Also when the page with its form is gone. What isn't on the account, or not yet, stands until somebody has read it. */
+  const say = (answer: Answer | null) => {
+    if (!answer && !money) return;
+    const isThere = answer?.ProcessingStatus === "Completed" && (money !== "Purchase" || Boolean(answer.PayNum));
+    const said = answer ? careCreditText(answer) : unfinished(money ?? "Refund");
+    tell(money && !isThere ? { ...said, stays: true } : said);
+  };
   const leave = useRef(() => {});
   leave.current = () => {
-    // The API's job asks again, so nobody has to hear when this one fails.
+    isGone.current = true;
+    end(null);
+    // Already asked for: whoever asked says it when the answer comes.
     if (isAsked.current) return;
-    void ask();
-    onDone?.(null);
+    // The API's job asks again. Who only looked something up needs no word.
+    void ask().then((saved) => money && say(saved.ok ? saved.data : null));
+  };
+  /** The X of a purchase or a refund asks first, so that the form below ends with the answer. Pressed again it doesn't wait for it. */
+  const close = async () => {
+    if (!money || isAsked.current) return onClose();
+    const saved = await ask();
+    say(saved.ok ? saved.data : null);
+    end(saved.ok ? saved.data : null);
+    onClose();
   };
   useEffect(() => {
     let isHere = false;
@@ -256,17 +296,18 @@ function Waiting({
     setWrong(null);
     const saved = await ask();
     if (!saved.ok) {
+      if (isGone.current) return say(null);
       isAsked.current = false;
       return setWrong(words(saved.error));
     }
-    tell(careCreditText(saved.data));
-    onDone?.(saved.data);
+    say(saved.data);
+    end(saved.data);
     onClose();
   };
   return (
     <Panel
       title={title}
-      onClose={onClose}
+      onClose={() => void close()}
       message={wrong && <Bar kind="danger">{wrong}</Bar>}
       buttons={
         <Button kind="primary" busy={isSaving} onPress={() => void finish()}>

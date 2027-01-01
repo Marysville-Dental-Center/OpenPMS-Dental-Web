@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // CareCredit's pages against made-up answers. Nothing here reaches CareCredit, and it was never tried with an account there.
 import { QueryClientProvider } from "@tanstack/react-query";
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+  useLocation,
+} from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AskProvider } from "../ui/Dialog";
@@ -26,13 +32,16 @@ const answer = {
   ServiceType: "Prefill",
   RefNumber: "r",
 };
-let outcome: { ProcessingStatus: string; TransType: string };
+let outcome: { ProcessingStatus: string; TransType: string; PayNum?: number };
+/** Of the pullback: no answer came, or a later one. */
+let pullback: "lost" | Promise<void> | null;
 const tab = { opener: {} as unknown, location: { replace: vi.fn() }, close: vi.fn() };
 let opened: typeof tab | null;
 
 beforeEach(() => {
   [sent, refusal, features, isToldOfFeatures] = [[], null, [], false];
-  outcome = { ProcessingStatus: "Completed", TransType: "Purchase" };
+  outcome = { ProcessingStatus: "Completed", TransType: "Purchase", PayNum: 77 };
+  pullback = null;
   opened = tab;
   tab.location.replace.mockClear();
   tab.close.mockClear();
@@ -50,6 +59,8 @@ beforeEach(() => {
     if (refusal) return Response.json({ type: "", ...refusal }, { status: refusal.status });
     if (path === "/carecredit/pages")
       return Response.json({ CareCreditWebResponseNum: 9, PageUrl: page }, { status: 201 });
+    if (pullback === "lost") throw new TypeError("no answer");
+    await pullback;
     return Response.json({ ...answer, ...outcome, Amount: 120 });
   });
 });
@@ -58,6 +69,7 @@ const onDone = vi.fn();
 function Start() {
   const { start, refund } = useCareCredit();
   const { panel } = useSidePanel();
+  const path = useLocation({ select: ({ pathname }) => pathname });
   const asking = { LandingPage: "PR", PatNum: 912, ClinicNum: 0, PurchaseAmount: 120 } as const;
   return (
     <>
@@ -70,7 +82,10 @@ function Start() {
       >
         Refund
       </button>
-      {panel}
+      <button type="button" onClick={() => void start({ ...asking, LandingPage: "LU" }, { title: "Made-up lookup" })}>
+        Lookup
+      </button>
+      {path === "/" && panel}
     </>
   );
 }
@@ -95,6 +110,7 @@ async function shown() {
     </QueryClientProvider>,
   );
   await screen.findByRole("button", { name: "Start" });
+  return router;
 }
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const pullbacks = () => sent.filter(({ to }) => to === "/carecredit/responses/9/Pullback");
@@ -110,18 +126,96 @@ test("its page opens in a tab of its own, and the result is asked for when someb
   expect(panel.innerHTML).not.toContain("pages.example.com");
   await expectNoAxeFaults();
   press("Get the result");
-  await screen.findByText("CareCredit has the purchase of $120.00.");
+  await screen.findByText("CareCredit has the purchase of $120.00. The payment is on the account.");
   expect(onDone.mock.calls).toEqual([[expect.objectContaining({ ProcessingStatus: "Completed" })]]);
   expect(pullbacks().map(({ body }) => body)).toEqual([{ ApplyResults: true }]);
 });
 
-test("who closes the panel without a word has the result asked for all the same, once", async () => {
+const notByHand =
+  "CareCredit has not finished this purchase. If the patient finishes it later, the payment is put on the account by itself: do not enter it by hand.";
+const notices = () => screen.queryAllByText(/^(CareCredit has|It was)/).map(({ textContent }) => textContent);
+
+test("who closes the panel of a purchase has the result asked for all the same, once, and hears it", async () => {
+  await shown();
+  press("Start");
+  await screen.findByRole("complementary", { name: "Made-up purchase" });
+  press("Close");
+  await screen.findByText("CareCredit has the purchase of $120.00. The payment is on the account.");
+  expect(pullbacks()).toHaveLength(1);
+  expect(onDone.mock.calls).toEqual([[expect.objectContaining({ PayNum: 77 })]]);
+  expect(screen.queryByRole("complementary")).toBeNull();
+});
+
+test("a purchase that isn't finished, failed, or of which nobody knows: that is said on every way out, and stands", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const leaveBy = async (out: (router: Awaited<ReturnType<typeof shown>>) => unknown) => {
+      cleanup();
+      const router = await shown();
+      press("Start");
+      await screen.findByRole("complementary", { name: "Made-up purchase" });
+      await out(router);
+      await screen.findByText(/^(CareCredit|It was)/);
+      await vi.advanceTimersByTimeAsync(60_000);
+      return notices();
+    };
+    outcome = { ProcessingStatus: "Pending", TransType: "Purchase" };
+    expect(await leaveBy(() => press("Close"))).toEqual([notByHand]);
+    expect(await leaveBy(() => fireEvent.keyDown(document.body, { key: "Escape" }))).toEqual([notByHand]);
+    expect(await leaveBy((router) => router.navigate({ to: "/elsewhere" } as never))).toEqual([notByHand]);
+    expect(await leaveBy(() => press("Get the result"))).toEqual([notByHand]);
+    // It waits for the next word too, until somebody closes it.
+    press("Refund");
+    await screen.findByRole("complementary", { name: "CareCredit, refund" });
+    outcome = { ProcessingStatus: "Completed", TransType: "Refund" };
+    press("Get the result");
+    await screen.findByText("CareCredit has given back $120.00.");
+    expect(notices()).toContain(notByHand);
+    outcome = { ProcessingStatus: "Cancelled", TransType: "Purchase" };
+    expect(await leaveBy(() => press("Close"))).toEqual(["It was cancelled."]);
+    pullback = "lost";
+    expect(await leaveBy(() => press("Close"))).toEqual([notByHand]);
+    expect(await leaveBy((router) => router.navigate({ to: "/elsewhere" } as never))).toEqual([notByHand]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("who doesn't wait for the answer closes the panel again, and hears it when it comes", async () => {
+  let come = () => {};
+  pullback = new Promise((resolve) => {
+    come = resolve;
+  });
+  outcome = { ProcessingStatus: "Pending", TransType: "Purchase" };
   await shown();
   press("Start");
   await screen.findByRole("complementary", { name: "Made-up purchase" });
   press("Close");
   await waitFor(() => expect(pullbacks()).toHaveLength(1));
+  press("Close");
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
   expect(onDone.mock.calls).toEqual([[null]]);
+  come();
+  await screen.findByText(notByHand);
+  expect([pullbacks().length, onDone.mock.calls.length]).toEqual([1, 1]);
+});
+
+test("a refund that isn't finished is said too; after a lookup nobody needs a word", async () => {
+  outcome = { ProcessingStatus: "Pending", TransType: "Refund" };
+  await shown();
+  press("Refund");
+  await screen.findByRole("complementary", { name: "CareCredit, refund" });
+  press("Close");
+  await screen.findByText(/^CareCredit has not finished it. What comes of it shows in Card Transactions/);
+  cleanup();
+  await shown();
+  sent = [];
+  press("Lookup");
+  await screen.findByRole("complementary", { name: "Made-up lookup" });
+  press("Close");
+  await waitFor(() => expect(pullbacks()).toHaveLength(1));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(notices()).toEqual([]);
 });
 
 test("a refusal closes the tab and is said; without a window there is a link", async () => {
