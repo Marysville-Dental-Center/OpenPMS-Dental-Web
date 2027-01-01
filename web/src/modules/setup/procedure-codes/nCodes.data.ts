@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The codes without a fee that come with the program (NoFeeProcCodes.txt of the Windows app): code, description, abbreviation, time, area,
+// whether insurance isn't billed, and how it is painted.
+import type { Schemas } from "../../../api/types";
+
+export const nCodes: readonly (readonly [
+  code: string,
+  descript: string,
+  abbr: string,
+  time: string,
+  area: Schemas["TreatmentArea"],
+  noBillIns: boolean,
+  paint?: Schemas["ToothPaintingType"],
+])[] = [
+  ["N4101", "Post Op", "PostOp", "/X/", "Mouth", true],
+  ["N4102", "Denture Adjust", "DentAdj", "/X/", "Mouth", true],
+  ["N4103", "Bite Record", "BiteRec", "/XXX/", "Mouth", true],
+  ["N4104", "Adjust Partial", "AdjPart", "/X/", "Mouth", true],
+  ["N4106", "Cast P&C Seat", "CstPCSeat", "/XX/", "Tooth", true],
+  ["N4108", "Veneer Seat", "VenSeat", "/XXX/", "Tooth", true],
+  ["N4109", "Alginates", "Alg", "/X/", "Mouth", true],
+  ["N4111", "Inlay Seat", "InlaSeat", "/XXX/", "Tooth", true],
+  ["N4112", "Onlay Seat", "OnlaSeat", "/XXX/", "Surf", true],
+  ["N4113", "Fit Bands", "FitBands", "/XX//", "Mouth", true],
+  ["N4115", "Soft reline", "SoftLine", "/X//", "Arch", true],
+  ["N4116", "NEXT APPOINTMENT", "Next", "/", "Mouth", true],
+  ["N4117", "Note", "Note", "/", "Mouth", false],
+  ["N4118", "PFM Seat", "PFMSeat", "//XX/", "Tooth", true],
+  ["N4119", "All Cer Crn Seat", "CrCrnSeat", "/XXX/", "Tooth", true],
+  ["N4120", "Denture Deliver", "DentDeliv", "/XX/", "Mouth", true],
+  ["N4121", "RPD Deliver", "RPDDeliv", "/XX/", "Mouth", true],
+  ["N4122", "Repair Deliver", "ReprDeliv", "/X/", "Mouth", true],
+  ["N4123", "Whitening Deliver", "WhitDeliv", "/X/", "Mouth", true],
+  ["N4124", "Biteguard Deliver", "BitguaDeli", "/X/", "Mouth", true],
+  ["N4125", "Flipper Deliver", "FlipDeliv", "/X/", "Tooth", true],
+  ["N4126", "Retainer Deliver", "RetaDeliv", "/X/", "Arch", true],
+  ["N4127", "Bridge Seat", "BridgeSeat", "/XXXXXXXX/", "ToothRange", true],
+  ["N4130", "Wax Try-in", "WaxTryin", "/XX/", "Arch", false],
+  ["N4131", "CustomTray", "CustomTray", "/X/", "Mouth", false],
+  ["N4132", "Invisalign deliver", "Invisadeliver", "/X/", "Mouth", true],
+  ["N4136", "Full Gold Crown Seat", "FGCSeat", "/X/", "Tooth", true, "CrownDark"],
+];

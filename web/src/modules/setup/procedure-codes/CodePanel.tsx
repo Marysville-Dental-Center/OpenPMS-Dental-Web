@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ask } from "../../../api/client";
 import { insertAt } from "../../../app/autoNotes";
 import { useApi } from "../../../app/data";
+import { Link } from "../../../app/Link";
 import { defsOf, prefOf, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { Button } from "../../../ui/Button";
@@ -217,6 +218,11 @@ export function CodePanel({
   ];
   const insurance = (draft: Draft): FieldOf<Draft>[] => [
     { kind: "switch", name: "NoBillIns", label: "Do not usually bill to Ins" },
+    {
+      kind: "own",
+      label: "Insurance plans",
+      show: () => <Link to={`/insurance/plans?code=${code.CodeNum}`}>Those that bill it otherwise</Link>,
+    },
     { kind: "text", name: "AlternateCode1", label: "Alt Code", hint: "For some Medicaid", maxLength: 15 },
     { kind: "text", name: "MedicalCode", label: "Medical Code", maxLength: 15 },
     { kind: "text", name: "SubstitutionCode", label: "Ins. Subst Code", maxLength: 25 },

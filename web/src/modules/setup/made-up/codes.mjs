@@ -146,7 +146,14 @@ export function makeCodes({ lists, refuse, table }) {
           ...Code,
           ProcCat: lists.Defs.find(({ ItemName }) => ItemName === CategoryName)?.DefNum ?? 3601,
         });
-      return { CountAdded: fresh.length, CountSkipped: Adds.length - fresh.length, CategoriesCreated: [] };
+      return {
+        CountAdded: fresh.length,
+        CountSkipped: Adds.length - fresh.length,
+        CountDescriptionsUpdated: 0,
+        CountAbbrsFilled: 0,
+        CountMovedToObsolete: 0,
+        CategoriesCreated: [],
+      };
     },
   };
 }

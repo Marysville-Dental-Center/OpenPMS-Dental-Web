@@ -21,12 +21,15 @@ and `FormProcCodeNew`.
 | New | A kind fills in the rest. Codes have at most 15 characters, without commas and hyphens | `FormProcCodeNew` |
 | Import, Export | The file of the Windows app, each can read the other's. Codes that are there stay as they are; the default provider isn't in it | `FormProcCodes2:1010` |
 
+| D Codes from a file | A licensed code file of the practice, a table or XML. Columns by their heads or in the usual order. New codes come into the file's category, else the one that most codes of their block have; descriptions become the file's, a missing abbreviation is filled in, removed codes go into the hidden category Obsolete. It says beforehand what it will do, and from October 30 on that next year's codes aren't valid yet | `FormProcTools.RunCodeImport`, `ProcCodeImports` |
+| N Codes | 27 codes for visits without a fee, in the category No Fee. Those that are there stay | `FormProcTools.butRun_Click`, `NoFeeProcCodes` |
+
 **Operations:** `listFees`, `saveFees`, `getProcedureCode`, `createProcedureCode`, `updateProcedureCode`, `getProcCodeNote`, `createProcCodeNote`, `updateProcCodeNote`, `deleteProcCodeNote`,
 `listFeeSchedGroups`, `listFeeSchedNotes`, `listIcd10s`, `applyProcedureCodeImport`, `clearTCodes`, `savePreferences`.
-**Permissions:** `ProcCodeEdit` for codes; `DefEdit` for the categories and Import; `FeeSchedEdit` and `ProviderFeeEdit` for fees; `Setup` for the preference.
+**Permissions:** `ProcCodeEdit` for codes, with `SecurityAdmin` for the tools; `DefEdit` for the categories and Import; `FeeSchedEdit` and `ProviderFeeEdit` for fees; `Setup` for the preference.
 
 **Changed from the Windows app.** One menu for the clinic, group and provider of a column. A code opens beside the list, to read only without the permission. Notes of providers are edited in the panel.
 
-**Not here yet.** Of the Tools the codes from a file (D Codes, N Codes, Other Procedure Codes) and the list to add procedures quickly in an appointment. T Codes are in the menu here; the
-defaults of auto codes, code groups and buttons stand [with those](setup-chart.md). InsPlans Overrides, with the insurance plans; Audit Trail of a code. Is Lab Fee and Time Units are only for
+**Not here yet.** Of the Tools the defaults of the list to add procedures quickly in an appointment: the server has no operation for them, and the list is in Setup > Definitions. CDA Codes and Other Procedure Codes are for Canada. T Codes are in the menu here; the
+defaults of auto codes, code groups and buttons stand [with those](setup-chart.md). InsPlans Overrides is a link to the plans, which have it; Audit Trail of a code. Is Lab Fee and Time Units are only for
 Canada. An import leaves the codes that are there already to the server, which counts them.

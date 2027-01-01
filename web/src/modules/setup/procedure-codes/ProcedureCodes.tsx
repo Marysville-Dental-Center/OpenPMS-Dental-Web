@@ -25,7 +25,9 @@ import { faultText, useListsAgain } from "../asking";
 import { categories as definitions } from "../categories";
 import { addressOf } from "../definitions";
 import { ListPage } from "../ListPage";
+import { CodeFilePanel } from "./CodeFilePanel";
 import { CodePanel } from "./CodePanel";
+import { nCodesImport } from "./codeFile";
 import { FeeCell } from "./FeeCell";
 import { FeeChoice } from "./FeeChoice";
 import { feeText, groupsIn, type Place, schedsShown, type Whose, whose } from "./fees";
@@ -33,6 +35,7 @@ import { toFile } from "./file";
 import { ImportPanel } from "./ImportPanel";
 import { type Code, codesShown, type Row, rowsOf, type Sieve, type Sort, sorts } from "./list";
 import { NewCodePanel } from "./NewCodePanel";
+import { nCodes } from "./nCodes.data";
 import styles from "./ProcedureCodes.module.css";
 import { ScheduleNotes } from "./ScheduleNotes";
 import { type FeeColumn, feeIn, useFeeSave, useFees, useMayEditFee } from "./useFees";
@@ -79,6 +82,7 @@ function Codes({ lists, clinics }: { lists: CodeLists; clinics: Schemas["AuthMe"
   const again = useListsAgain();
   const preference = useSave("savePreferences");
   const clear = useSave("clearTCodes");
+  const bring = useSave("applyProcedureCodeImport");
   const { Prefs, Defs } = lists;
   const isHiddenUsual = isPrefOn(Prefs, "ProcCodeListShowHidden");
   const [sieve, setSieve] = useState<Sieve>(() => ({
@@ -199,6 +203,18 @@ function Codes({ lists, clinics }: { lists: CodeLists; clinics: Schemas["AuthMe"
     tell(saved.ok ? { kind: "done", text: done } : { kind: "danger", text: faultText(saved.error) });
     again("ProcedureCodes", "Defs");
   };
+  const forTools = { ...missing("ProcCodeEdit"), ...missing("SecurityAdmin") };
+  const addNs = async () => {
+    const text = `${nCodes.length} codes for visits without a fee, like a seat or an adjustment, in the category No Fee. Those that are here already stay as they are.`;
+    if (!(await ask({ title: "Add the N codes?", text, yes: "Add them" }))) return;
+    const saved = await bring.save({ Body: nCodesImport() });
+    tell(
+      saved.ok
+        ? { kind: "done", text: `Procedure codes inserted: ${saved.data.CountAdded}` }
+        : { kind: "danger", text: faultText(saved.error) },
+    );
+    again("ProcedureCodes", "Defs");
+  };
   const notesOf = ({ sched, place }: FeeColumn) =>
     void open(
       <ScheduleNotes
@@ -302,6 +318,20 @@ function Codes({ lists, clinics }: { lists: CodeLists; clinics: Schemas["AuthMe"
                 ...(codes.length === 0 && { why: "No procedure codes are displayed for export." }),
                 onSelect: () => void save(),
               },
+              {
+                text: "D Codes from a file",
+                ...forTools,
+                onSelect: () =>
+                  void open(
+                    <CodeFilePanel
+                      categories={defsOf(Defs, "ProcCodeCats", { withHidden: true })}
+                      codes={lists.ProcedureCodes}
+                      onClose={close}
+                    />,
+                    { name: "import D codes" },
+                  ),
+              },
+              { text: "Add the N codes", ...forTools, onSelect: () => void addNs() },
               {
                 text: "Delete the T codes",
                 isDanger: true,

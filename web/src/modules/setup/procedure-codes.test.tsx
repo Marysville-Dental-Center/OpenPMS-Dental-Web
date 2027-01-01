@@ -5,6 +5,7 @@ import { expect, test } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import { makeSetup } from "./made-up/setup.mjs";
 import { draftOf, faultOf, newFault, newOf, requestOf } from "./procedure-codes/code";
+import { isYearEnd, planOf, readCodes, textOf } from "./procedure-codes/codeFile";
 import { type Fee, feeOf, feeText, indexOf, savingOf, undoOf, whose } from "./procedure-codes/fees";
 import { fromFile, toFile } from "./procedure-codes/file";
 import { type Code, codesShown, type Def, rowsOf } from "./procedure-codes/list";
@@ -140,6 +141,73 @@ test("the file says the same when it is read again", () => {
   expect(fromFile("no file", categories)).toBeNull();
 });
 
+test("a code file: its columns by their heads or in the usual order, and what can't be read", () => {
+  const named = readCodes('Nomenclature\tCDT Code\tStatus\n"Made up, one"\tD0001\t\n# a word\n\nGone\tD0002\tDeleted');
+  expect(named.faults).toEqual([]);
+  expect(named.rows).toMatchObject([
+    { code: "D0001", descript: "Made up, one", isDeleted: false },
+    { code: "D0002", isDeleted: true },
+  ]);
+  const plain = readCodes(
+    'D0003,"Says ""yes""",tooth,1,,,13,,/x/,Yes\nD0003,Twice\nD0004,Wrong,elbow\nD0005,Wrong,,,,,,,abc',
+  );
+  expect(plain.rows).toMatchObject([
+    {
+      code: "D0003",
+      descript: 'Says "yes"',
+      area: "Tooth",
+      noBillIns: true,
+      paint: "Sealant",
+      time: "/x/",
+      abbr: "Yes",
+    },
+  ]);
+  expect(plain.faults).toEqual([
+    "Line 2: code listed twice, skipped: D0003",
+    "Line 3: invalid treatment area: elbow",
+    "Line 4: invalid time pattern for D0005: abc",
+  ]);
+  const xml = readCodes(
+    "<ArrayOfProcedureCode><ProcedureCode><ProcCode>D0006</ProcCode><ProcCat>77</ProcCat><ProcCatDescript>Obsolete</ProcCatDescript></ProcedureCode></ArrayOfProcedureCode>",
+  );
+  expect(xml.rows).toMatchObject([{ code: "D0006", category: "Obsolete", isDeleted: true }]);
+  expect(readCodes("<no").faults).toHaveLength(1);
+  expect(textOf(new Uint8Array([0x45, 0xe9]))).toBe("E\u00e9");
+  expect(textOf(new Uint8Array([0xff, 0xfe, 0x45, 0]))).toBe("E");
+});
+
+test("what a code file changes: words that differ, abbreviations that are missing, and none is deleted", () => {
+  const [category] = categories;
+  const codes = [
+    { ...check, CodeNum: 1, ProcCode: "D0101", Descript: "Old words", AbbrDesc: "Own", ProcCat: category?.DefNum ?? 0 },
+    { ...check, CodeNum: 2, ProcCode: "D0102", Descript: "Same", AbbrDesc: "" },
+    { ...check, CodeNum: 3, ProcCode: "D0103", Descript: "Same", AbbrDesc: "S" },
+  ];
+  const { rows } = readCodes(
+    "code,description,abbr,deleted\nD0101,New words,N,\nD0102,Same,S,\nD0103,Same,,yes\nD0104,Fresh,F,\nD0999,Gone,,yes\nEX001,Other,,",
+  );
+  const plan = planOf(rows, codes, categories);
+  expect(plan).toMatchObject({
+    adds: 1,
+    descriptions: 1,
+    abbreviations: 1,
+    obsolete: 1,
+    unchanged: 0,
+    others: 1,
+    gone: 1,
+  });
+  expect(plan.request.Changes).toEqual([
+    { CodeNum: 1, Descript: "New words" },
+    { CodeNum: 2, AbbrDesc: "S" },
+    { CodeNum: 3, MoveToObsolete: true },
+  ]);
+  expect(plan.request.Adds?.[0]).toMatchObject({ CategoryName: category?.ItemName, Code: { ProcCode: "D0104" } });
+  expect(planOf(readCodes("D7777,Alone").rows, codes, categories).request.Adds?.[0]?.CategoryName).toBe(
+    "Imported Codes",
+  );
+  expect([isYearEnd("2026-10-29"), isYearEnd("2026-10-30"), isYearEnd("2027-01-01")]).toEqual([false, true, false]);
+});
+
 const has = ["Setup", "DefEdit", "ProcCodeEdit", "FeeSchedEdit", "ProviderFeeEdit"];
 const feeField = (name: string) => screen.findByRole<HTMLInputElement>("textbox", { name });
 const typeFee = async (name: string, text: string) => {
@@ -224,4 +292,26 @@ test("new codes, one after the other", async () => {
   await screen.findByText("Code previous: EX610");
   expect(last("POST /api/v1/procedurecodes")?.body).toMatchObject({ ProcCode: "EX610", PaintType: "Sealant" });
   expect(code.value).toBe("D");
+});
+
+test("the tools: a code file says what it will do, and the N codes are added", async () => {
+  const { last } = openAt("/lists/procedure-codes", { has: [...has, "SecurityAdmin"] });
+  const more = async (entry: string) => {
+    fireEvent.click(await screen.findByRole("button", { name: "More for procedure codes" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: entry }));
+  };
+  await more("D Codes from a file");
+  const file = new File(["D0001,Made up one\nD0002,Wrong,elbow"], "codes.csv");
+  fireEvent.change(await screen.findByLabelText("Code file"), { target: { files: [file] } });
+  await screen.findByText("Codes to add: 1");
+  await screen.findByText("Line 2: invalid treatment area: elbow");
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("button", { name: "Import" }));
+  await waitFor(() => expect(last("POST /api/v1/procedurecodes/ApplyImport")?.body).toMatchObject({ Source: "Cdt" }));
+  await more("Add the N codes");
+  fireEvent.click(await screen.findByRole("button", { name: "Add them" }));
+  await waitFor(() =>
+    expect(last("POST /api/v1/procedurecodes/ApplyImport")?.body).toMatchObject({ Source: "NCodes" }),
+  );
+  await screen.findByText("Procedure codes inserted: 27");
 });
