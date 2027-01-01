@@ -124,6 +124,14 @@ test("a problem in use stays, with the reason", async () => {
   expect(await screen.findByText(/This problem is in use/)).toBeTruthy();
 });
 
+test("the SNOMED CT codes of problems are filled from ICD-9 after a question", async () => {
+  const { last } = openAt("/lists/clinical?view=problems", { has: ["Setup", "ProblemDefEdit"] });
+  fireEvent.click(await screen.findByRole("button", { name: "Map to ICD-9" }));
+  press("Add Codes", await screen.findByRole("dialog"));
+  expect(await screen.findByText(/SNOMED CT codes added: 2/)).toBeTruthy();
+  expect(last("POST /api/v1/diseasedefs/FillSnomedCodes")).toBeTruthy();
+});
+
 test("medications: a brand under its generic, with a warning where there is no RxNorm code", async () => {
   const { last } = openAt("/lists/clinical?view=medications", { has: ["Setup", "MedicationDefEdit"] });
   await screen.findByRole("button", { name: "Sample Tabs" });

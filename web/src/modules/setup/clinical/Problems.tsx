@@ -38,6 +38,7 @@ export function Problems() {
   const { missing } = useRights();
   const { save, remove, isSaving } = useTable<"DiseaseDefNum", Problem>(table);
   const replace = useSave("replaceDiseaseDefs");
+  const fill = useSave("fillDiseaseDefSnomedCodes");
   const again = useListsAgain();
   const ask = useAsk();
   const tell = useTell();
@@ -68,6 +69,20 @@ export function Problems() {
       isCareful: true,
     });
     if (isSure) await order(byName(all).map(({ DiseaseDefNum }) => DiseaseDefNum));
+  };
+  /** Map to ICD9 of the window SNOMED CT (FormSnomeds). */
+  const fillCodes = async () => {
+    const isSure = await ask({
+      title: "Map to ICD-9?",
+      text: "This adds the SNOMED CT code to each problem that has an ICD-9 code and none of SNOMED CT, if the ICD-9 code correlates to exactly one. Where there is any ambiguity none is added.",
+      yes: "Add Codes",
+      isCareful: true,
+    });
+    if (!isSure) return;
+    const saved = await fill.save({});
+    if (!saved.ok) say(faultText(saved.error));
+    else tell({ kind: "done", text: `SNOMED CT codes added: ${saved.data.Count}` });
+    again("DiseaseDefs");
   };
   return (
     <Rows<Problem, ProblemDraft>
@@ -106,9 +121,14 @@ export function Problems() {
       ]}
       sieve={<CheckField label="Show Hidden" checked={withHidden} onChange={setHidden} />}
       actions={
-        <Button {...allowed} busy={replace.isSaving} onPress={() => void alphabetize()}>
-          Alphabetize
-        </Button>
+        <>
+          <Button {...allowed} busy={replace.isSaving} onPress={() => void alphabetize()}>
+            Alphabetize
+          </Button>
+          <Button {...allowed} busy={fill.isSaving} onPress={() => void fillCodes()}>
+            Map to ICD-9
+          </Button>
+        </>
       }
       form={{
         first: draftOf,

@@ -434,6 +434,7 @@ dropImageIntoMount
 ensureProgramLinks
 estimatePostcards
 fileCapture
+fillDiseaseDefSnomedCodes
 fillEForm
 fillSheet
 fillSheets

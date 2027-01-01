@@ -75,6 +75,7 @@ export function makeClinical({ lists, refuse, check, touch, table }) {
     "GET /api/v1/diseasedefs/All": () => ({
       Items: lists.DiseaseDefs.toSorted((one, other) => one.ItemOrder - other.ItemOrder).map((one) => ({ ...one })),
     }),
+    "POST /api/v1/diseasedefs/FillSnomedCodes": () => ({ Count: 2 }),
     "PUT /api/v1/diseasedefs": (_user, { Items }, _number, ifMatch) => {
       check("diseasedefs all", ifMatch);
       lists.DiseaseDefs.splice(0, Infinity, ...Items.map((one, ItemOrder) => ({ ...one, ItemOrder })));

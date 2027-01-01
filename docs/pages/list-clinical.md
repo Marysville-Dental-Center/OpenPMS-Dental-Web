@@ -11,6 +11,7 @@ What a patient's medical history is made of. The windows are `FormDiseaseDefs`, 
 |---|---|---|
 | Problems | In the practice's own order: one drags them, while all of them show. **Alphabetize** asks first. The order is saved with the whole list, as it is at that moment | `FormDiseaseDefs` |
 | RxNorm | Without a number in the search, names with a strength stay away, as the window begins with **Ignore Numbers**. Whoever wants a strength types its number too | `FormRxNorms` |
+| Map to ICD-9 | Of the window SNOMED CT: each problem with an ICD-9 code and none of SNOMED CT gets the one that belongs to it alone. Asked before | `FormSnomeds` |
 | Problem | A description. A code that is chosen now must be no other problem's; names may repeat | `FormDiseaseDefEdit` |
 | Codes | ICD-9, ICD-10 and SNOMED CT are searched at the server by words or by the code, in the tables that the practice has imported | `FormSnomeds`, `FormIcd10s` |
 | Medications | A search finds each word in the name or in that of the generic, and the beginning of an RxNorm code. What is in use, and what has no RxNorm code, is marked | `Medications.IsSearchMatchWords` |
@@ -23,7 +24,7 @@ What a patient's medical history is made of. The windows are `FormDiseaseDefs`, 
 
 **Permissions:** Problem, Medication and Allergy Definition Edit, each for its own list. Without them the lists can be looked at.
 
-**Operations:** read, add, change and delete of `DiseaseDef`, `Medication` and `AllergyDef`; `getAllDiseaseDefs`, `replaceDiseaseDefs`, `listMedicationsInUse`, `listRecordUses`, `importMedications`,
+**Operations:** read, add, change and delete of `DiseaseDef`, `Medication` and `AllergyDef`; `getAllDiseaseDefs`, `replaceDiseaseDefs`, `fillDiseaseDefSnomedCodes`, `listMedicationsInUse`, `listRecordUses`, `importMedications`,
 `logAuditLines`, `listICD9s`, `listIcd10s`, `listSnomeds`, `listRxNorms`.
 
 ## What is missing

@@ -2468,6 +2468,7 @@ export interface Operations {
   ensureProgramLinks: { Body: { ProgNames?: Array<string> }; Answer: Schemas["ProgramLinksEnsured"] };
   estimatePostcards: { Body: (Schemas["PostcardRecipientsRequest"]) & ({ DesignID: number; MailClass: "FirstClass" | "Standard"; MailDate: string }); Answer: Schemas["PostcardEstimate"] };
   fileCapture: { Body: Schemas["ImageCapture"]; Answer: Schemas["ImageCaptureFiled"] };
+  fillDiseaseDefSnomedCodes: { Answer: { Count: number } };
   fillEForm: { Body: { EFormDefNum?: number; BuiltIn?: "PatientRegistration" | "MedicalHist" | "Consent" | "DentalHist" | "HIPPA"; PatNum: number; ClinicNum?: number | null }; Answer: Schemas["EFormFilled"] };
   fillSheet: { Body: Schemas["SheetFill"]; Answer: Schemas["SheetFilled"] };
   fillSheets: { Body: Schemas["SheetsFill"]; Answer: Schemas["SheetsFilled"] };
@@ -3970,6 +3971,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   ensureProgramLinks: ["POST", "/programs/Ensure"],
   estimatePostcards: ["POST", "/postcards/Estimate"],
   fileCapture: ["POST", "/documents/Captures"],
+  fillDiseaseDefSnomedCodes: ["POST", "/diseasedefs/FillSnomedCodes"],
   fillEForm: ["POST", "/eforms/Fill"],
   fillSheet: ["POST", "/sheets/Fill"],
   fillSheets: ["POST", "/sheets/FillMany"],

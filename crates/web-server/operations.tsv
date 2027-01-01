@@ -434,6 +434,7 @@ POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
 POST	/programs/Ensure	ensureProgramLinks	save
 POST	/postcards/Estimate	estimatePostcards	save		330
 POST	/documents/Captures	fileCapture	save
+POST	/diseasedefs/FillSnomedCodes	fillDiseaseDefSnomedCodes	save
 POST	/eforms/Fill	fillEForm	read
 POST	/sheets/Fill	fillSheet	read
 POST	/sheets/FillMany	fillSheets	read

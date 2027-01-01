@@ -25,6 +25,7 @@ The windows are `FormXchargeSetup`, `FormPayConnectSetup`, `FormPaySimpleSetup`,
 
 ## Not here
 
+- PayConnect's Error Log: a file of the Windows app on its computer.
 - The path of X-Charge's own program, which belongs to a Windows computer.
 - CareCredit's connection, the times of its batch and its promotions; PaySimple's webhooks. They are in the Windows app.
 - The procedures allowed for recurring charges are in Setup > Account.
