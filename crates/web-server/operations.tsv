@@ -284,6 +284,7 @@ DELETE	/drugunits/{DrugUnitNum}	deleteDrugUnit	save
 DELETE	/dunnings/{DunningNum}	deleteDunning	save
 DELETE	/eforms/{EFormNum}	deleteEForm	save
 DELETE	/eduresources/{EduResourceNum}	deleteEduResource	save
+DELETE	/eformdefs/{EFormDefNum}	deleteEFormDef	save
 DELETE	/ehramendments/{EhrAmendmentNum}	deleteEhrAmendment	save
 DELETE	/ehramendments/{EhrAmendmentNum}/File	deleteEhrAmendmentFile	save
 DELETE	/ehrcareplans/{EhrCarePlanNum}	deleteEhrCarePlan	save
@@ -526,6 +527,7 @@ GET	/drugmanufacturers/{DrugManufacturerNum}	getDrugManufacturer	read
 GET	/drugunits/{DrugUnitNum}	getDrugUnit	read
 GET	/dunnings/{DunningNum}	getDunning	read
 GET	/eforms/{EFormNum}	getEForm	read
+GET	/eformdefs/{EFormDefNum}/Whole	getEFormDefWhole	read
 GET	/eforms/{EFormNum}/Whole	getEFormWhole	read
 GET	/ebills/{EbillNum}	getEbill	read
 GET	/eduresources/{EduResourceNum}	getEduResource	read
@@ -851,6 +853,7 @@ GET	/feeschedgroups	listFeeSchedGroups	read
 GET	/feeschednotes	listFeeSchedNotes	read
 GET	/fees	listFees	read
 GET	/forms/due	listFormsDue	read
+GET	/forms/rules	listFormsRules	read
 GET	/frontdesk/devices	listFrontdeskDevices	read
 GET	/frontdesk/kiosks	listFrontdeskKiosks	read
 GET	/frontdesk/pins	listFrontdeskPins	read
@@ -1159,6 +1162,7 @@ POST	/discountplansubs/Save	saveDiscountPlanSub	save
 PUT	/documents/{DocNum}/Thumbnail	saveDocumentThumbnail	save
 POST	/payplans/SaveDynamic	saveDynamicPayPlan	save
 POST	/eforms/Save	saveEForm	save
+POST	/eformdefs/Save	saveEFormDef	save
 POST	/ehramendments/{EhrAmendmentNum}/File	saveEhrAmendmentFile	file
 POST	/ehrlabs/Save	saveEhrLab	save
 POST	/evaluations/Save	saveEvaluation	save

@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Made-up layouts of eForms, one of them in two languages and with a kind of field that no program knows yet, and the rules when they are due.
+
+const field = (EFormFieldDefNum, FieldType, ValueLabel, more = {}) => ({
+  EFormFieldDefNum,
+  FieldType,
+  ValueLabel,
+  DbLink: "",
+  PickListVis: "",
+  PickListDb: "",
+  Width: 0,
+  FontScale: 100,
+  IsRequired: false,
+  ConditionalParent: "",
+  ConditionalValue: "",
+  SpaceBelow: -1,
+  SpaceToRight: -1,
+  Translations: [],
+  ...more,
+});
+const form = (EFormDefNum, Description, FormType, Fields, more = {}) => ({
+  EFormDef: {
+    EFormDefNum,
+    Description,
+    FormType,
+    DateTCreated: "2026-05-04T09:00:00",
+    IsInternalHidden: false,
+    MaxWidth: 450,
+    RevID: 1,
+    ShowLabelsBold: true,
+    SpaceBelowEachField: -1,
+    SpaceToRightEachField: -1,
+    SaveImageCategory: null,
+    ...more,
+  },
+  Fields: Fields.map((one, ItemOrder) => ({ ...one, EFormDefNum, ItemOrder })),
+});
+
+export function makeEForms({ lists, refuse, check, touch }) {
+  let next = 8900;
+  const all = new Map(
+    [
+      form(751, "Registration and insurance", "PatientForm", [
+        field(8801, "TextField", "First name", {
+          DbLink: "FName",
+          IsRequired: true,
+          Translations: [{ Language: "spa", Translation: "Nombre" }],
+        }),
+        field(8802, "PageBreak", ""),
+        field(8803, "SomethingNew", "later"),
+      ]),
+      form(752, "Privacy notice", "Consent", [field(8811, "SigBox", "Signature")]),
+      form(753, "Made-up health questions", "MedicalHistory", [field(8821, "CheckBox", "Made-up question")], {
+        SpaceBelowEachField: 12,
+      }),
+    ].map((one) => [one.EFormDef.EFormDefNum, one]),
+  );
+  const rules = [
+    {
+      RuleNum: 2,
+      EFormDefNum: 751,
+      Trigger: "Appointment",
+      Frequency: "EachVisit",
+      AppointmentTypeNums: null,
+      ItemOrder: 1,
+    },
+    { RuleNum: 1, EFormDefNum: 751, Trigger: "Patient", Frequency: "Once", MinAge: 18, MaxAge: null, ItemOrder: 0 },
+  ];
+  Object.defineProperty(lists, "EFormDefs", {
+    enumerable: true,
+    get: () => [...all.values()].map(({ EFormDef }) => ({ ...EFormDef })),
+  });
+  // No list: which one was saved last, for its version.
+  Object.defineProperty(lists, "lastEFormSaved", { writable: true, value: "" });
+  const one = (number) => {
+    const found = all.get(number);
+    if (!found) throw refuse(404, "not_found", "There is no such eForm");
+    return found;
+  };
+  return {
+    "GET /api/v1/forms/rules": () => ({ Items: rules, Next: null, ServerDateTime: "2027-01-12T11:59:00-08:00" }),
+    "GET /api/v1/eformdefs/{}/Whole": (_user, _given, number) => structuredClone(one(number)),
+    "POST /api/v1/eformdefs/Save": (_user, { EFormDefNum, EFormDef, Fields }, _number, ifMatch) => {
+      if (!EFormDef.Description && !EFormDefNum) throw refuse(422, "required", "A description is needed");
+      const before = EFormDefNum ? one(EFormDefNum) : undefined;
+      if (before) check(`eformdefs ${EFormDefNum}`, ifMatch);
+      if (before && before.Fields.length > 0 && Fields.length === 0)
+        throw refuse(422, "fields_missing", "The fields are missing");
+      next += 1;
+      const number = EFormDefNum ?? next;
+      const now = {
+        EFormDef: {
+          ...(before?.EFormDef ?? { RevID: 1, DateTCreated: "2027-01-12T11:59:00" }),
+          ...EFormDef,
+          EFormDefNum: number,
+        },
+        Fields: Fields.map((given, ItemOrder) => {
+          next += 1;
+          const old = before?.Fields.find((each) => each.EFormFieldDefNum === given.EFormFieldDefNum);
+          return { EFormFieldDefNum: next, Translations: [], ...old, ...given, EFormDefNum: number, ItemOrder };
+        }),
+      };
+      all.set(number, now);
+      touch(`eformdefs ${number}`);
+      lists.lastEFormSaved = `eformdefs ${number}`;
+      return structuredClone(now);
+    },
+    /** What the page can't see beforehand: patients are asked to sign the notice. */
+    "DELETE /api/v1/eformdefs/{}": (_user, _given, number, ifMatch) => {
+      one(number);
+      check(`eformdefs ${number}`, ifMatch);
+      if (number === 752) throw refuse(409, "in_use", "It is in use", { UsedBy: ["SharedDevice"] });
+      all.delete(number);
+    },
+  };
+}

@@ -284,6 +284,7 @@ deleteDrugUnit
 deleteDunning
 deleteEForm
 deleteEduResource
+deleteEFormDef
 deleteEhrAmendment
 deleteEhrAmendmentFile
 deleteEhrCarePlan
@@ -526,6 +527,7 @@ getDrugManufacturer
 getDrugUnit
 getDunning
 getEForm
+getEFormDefWhole
 getEFormWhole
 getEbill
 getEduResource
@@ -851,6 +853,7 @@ listFeeSchedGroups
 listFeeSchedNotes
 listFees
 listFormsDue
+listFormsRules
 listFrontdeskDevices
 listFrontdeskKiosks
 listFrontdeskPins
@@ -1159,6 +1162,7 @@ saveDiscountPlanSub
 saveDocumentThumbnail
 saveDynamicPayPlan
 saveEForm
+saveEFormDef
 saveEhrAmendmentFile
 saveEhrLab
 saveEvaluation

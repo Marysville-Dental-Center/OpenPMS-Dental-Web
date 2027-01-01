@@ -73,7 +73,7 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** They stand on a page of which other parts are here already. */
-const notHere: ReadonlySet<string> = new Set(["eForms", "Letters", "Questionnaire"]);
+const notHere: ReadonlySet<string> = new Set(["Letters", "Questionnaire"]);
 
 const isHere = (place: string, address: string | null): boolean => {
   const some = pagesHere[place];

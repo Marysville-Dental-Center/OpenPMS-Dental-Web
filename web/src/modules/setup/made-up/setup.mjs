@@ -12,6 +12,7 @@ import { makeCodes } from "./codes.mjs";
 import { makeDevices } from "./devices.mjs";
 import { makeDictation } from "./dictation.mjs";
 import { makeDisplay } from "./display.mjs";
+import { makeEForms } from "./eforms.mjs";
 import { makeFees } from "./fees.mjs";
 import { makeImaging } from "./imaging.mjs";
 import { makeInsurance } from "./insurance.mjs";
@@ -435,6 +436,7 @@ export function makeSetup() {
     ...makeSmall({ lists, refuse, check, touch, table, etagAt }),
     ...makeChart({ lists, refuse, check, touch, table }),
     ...makeSheets({ lists, refuse, check, touch }),
+    ...makeEForms({ lists, refuse, check, touch }),
     ...makeFees({ lists, refuse, check, touch, table }),
     ...makeCards({ lists, check, touch, table, programs }),
     ...makeDictation({ lists, check, touch }),
@@ -476,6 +478,7 @@ export function makeSetup() {
   const etagOf = (name, number) => {
     if (name.includes("/sheetdefs/") && name.endsWith("/Whole")) return twice(etagAt(`sheetdefs ${number}`));
     if (name.endsWith("/sheetdefs/Save")) return etagAt(lists.lastSheetSaved);
+    if (name.endsWith("/eformdefs/Save")) return etagAt(lists.lastEFormSaved);
     const path = /\/api\/v1\/([^/]+)/.exec(name)?.[1];
     if (name.endsWith("/settings/values")) return etagAt("settings all");
     if (name.includes("/speech/")) return etagAt("speech all");
