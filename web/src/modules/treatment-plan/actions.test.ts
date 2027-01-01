@@ -60,20 +60,31 @@ test("each state has one next step, or none", () => {
 test("nothing of the old toolbar is missing in any state, nothing stands twice, and the rest keeps the old order", () => {
   for (const state of Object.keys(plans) as (keyof typeof plans)[])
     for (const built of [everything, new Set<ActionName>()]) {
-      const { first, others, atList, more } = arrange(at(state, { built }));
-      const all = names([...(first ? [first] : []), ...others, ...atList, ...more]);
+      const { first, others, atList, atPlans, more } = arrange(at(state, { built }));
+      const shown = [...(first ? [first] : []), ...others, ...atList, ...atPlans];
+      const rest = names(more).filter((name) => name !== "Open");
+      // The plan's own panel comes first, where there is a plan.
+      expect(names(more)).toEqual([...(state === "none" ? [] : ["Open"]), ...rest]);
+      const all = [...names(shown), ...rest];
       expect(all.toSorted(), state).toEqual([...actionNames].toSorted());
       expect(others.length).toBeLessThanOrEqual(2);
-      expect(names(more)).toEqual(actionNames.filter((name) => names(more).includes(name)));
+      expect(rest).toEqual(actionNames.filter((name) => rest.includes(name)));
       // What is off stands under "..." only, and says why.
-      for (const action of [...(first ? [first] : []), ...others, ...atList])
-        expect(action.why ?? action.needs).toBeUndefined();
+      for (const action of shown) expect(action.why ?? action.needs).toBeUndefined();
     }
 });
 
+test("New TP stands at the end of the plans, and under the rest only when it can't be done", () => {
+  expect(names(arrange(at("active")).atPlans)).toEqual(["New TP"]);
+  expect(names(arrange(at("none")).atPlans)).toEqual(["New TP"]);
+  const { atPlans, more } = arrange(at("active", { rights: lacking("TPModule", "ChartModule") }));
+  expect(atPlans).toEqual([]);
+  expect(more.find(({ name }) => name === "New TP")?.needs).toBe("TPModule");
+});
+
 test("as long as nothing is built no button is filled, and everything says where it is", () => {
-  const { first, others, atList, more } = arrange(at("active", { built: new Set() }));
-  expect([first, others, atList]).toEqual([null, [], []]);
+  const { first, others, atList, atPlans, more } = arrange(at("active", { built: new Set() }));
+  expect([first, others, atList, atPlans]).toEqual([null, [], [], []]);
   expect(more.every((action) => action.why === notHere)).toBe(true);
 });
 

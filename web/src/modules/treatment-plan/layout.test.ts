@@ -2,7 +2,7 @@
 // Groups, columns, estimate, benefits and plans. The amounts are worked out by hand from docs/pages/treatment-plan.md.
 import { expect, test } from "vitest";
 import type { Plan, PlannedRow, Screen } from "./answers";
-import { columnChoices, insurance, partsOfRow } from "./choices";
+import { columnChoices, hasTotalRow, insurance, marksOf, partsOfRow } from "./choices";
 import { benefitCards, estimateOf, paidFor, payerOf } from "./estimate";
 import { groupsOf, noPriority } from "./groups";
 import { coverage, insured, listsFor, planAnswer, plannedAnswer, savedAnswer, screenAnswer } from "./invented";
@@ -265,6 +265,23 @@ test("a person's choice wins over both", () => {
   expect(ids(columns, true)).toEqual([insurance, "Pat", "Discount"]);
   // What isn't there for this plan is no harm, and comes back with it.
   expect(ids(columnChoices([], null, { shown: { Allowed: true } }), true)).toEqual(["Fee", "Pat"]);
+});
+
+test("the letters of the columns are marks at the name, as far as the practice has the columns", () => {
+  const row = { isDone: true, isSubstituted: true, appointment: "U" } as const;
+  const texts = (names: string[]) => marksOf(row, partsOfRow(listsFor({}, names).fields)).map(({ text }) => text);
+  expect(texts(["Done", "Sub", "Appt"])).toEqual(["Done", "Sub", "U"]);
+  expect(texts(["Appt"])).toEqual(["U"]);
+  // Unless the practice chose it, the column Appt isn't there.
+  expect(marksOf(row, partsOfRow([])).map(({ text }) => text)).toEqual(["Done", "Sub"]);
+  expect(marksOf({ isDone: false, isSubstituted: false, appointment: "" }, partsOfRow([]))).toEqual([]);
+  expect(ids(columnChoices(listsFor({}, ["Appt", "Fee"]).fields, null))).toEqual(["Fee"]);
+});
+
+test("a row Total when more shows than the card Estimate adds up", () => {
+  expect(hasTotalRow(columnChoices([], "insurance"))).toBe(false);
+  expect(hasTotalRow(columnChoices([], "insurance", { shown: { Pat: false } }))).toBe(false);
+  expect(hasTotalRow(columnChoices([], "insurance", { shown: { Allowed: true } }))).toBe(true);
 });
 
 // ---- Plans ----

@@ -16,7 +16,8 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 4. [Every menu entry, old and new](#every-menu-entry-old-and-new)
 5. [Operations that are missing](#operations-that-are-missing)
 6. [New features, and which program lacks one](#new-features-and-which-program-lacks-one)
-7. [How this was made, and how far to trust it](#how-this-was-made-and-how-far-to-trust-it)
+7. [Known differences](#known-differences)
+8. [How this was made, and how far to trust it](#how-this-was-made-and-how-far-to-trust-it)
 
 ## Totals
 
@@ -1267,6 +1268,14 @@ still missing:
 New features written down: 0. In both programs: 0.
 
 <!-- /generated -->
+
+## Known differences
+
+Where both programs show or do something else with the same data, although the web app has the function. Each is known, with what ends it.
+
+| Place | The Windows app | The web app | Until |
+|---|---|---|---|
+| `treatment-plan` | `[PreAuth]` doesn't stand at a procedure whose saved plans the patient has all declined, also when the provider has decided nothing on it. The program finds that out itself, from the saved plans | The mark stays. `listWorkflowPredeterminations` says `DeclinedOption` only for a procedure that has a decision or is in a preauthorization, and the page has no rule of its own for it | A later version of the API says it |
 
 ## How this was made, and how far to trust it
 

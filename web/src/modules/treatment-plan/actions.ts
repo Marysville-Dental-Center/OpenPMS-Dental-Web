@@ -6,7 +6,10 @@ import type { Blocked } from "../../ui/Button";
 import type { Day } from "../../ui/dates";
 import type { Decided, Plan } from "./answers";
 
-/** The toolbar of the Windows app, then its buttons. Consent forms and other programs come from the practice and stand behind Consent and Add Procs. */
+/**
+ * The toolbar of the Windows app, then its buttons. The practice's consent forms belong under Consent and its program links behind Add Procs;
+ * both are in the lists and not here.
+ */
 const toolbar = [
   "PreAuthorization",
   "Discount",
@@ -147,6 +150,9 @@ function nextStep(state: PlanState, rows: number): ActionName | null {
   return state === "saved" ? "Sign TP" : state === "signed" ? "Print TP" : null;
 }
 
+/** Opens the plan's own panel, as a double click on the plan does. */
+const openPlan = "Heading, note, type and procedures of this plan";
+
 export interface Arranged {
   /** The one filled button. */
   first: Action | null;
@@ -154,7 +160,9 @@ export interface Arranged {
   others: readonly Action[];
   /** In the head of the list of procedures. */
   atList: readonly Action[];
-  /** Under "...", in the old order: also everything that can't be done now, with the reason. */
+  /** At the end of the plans. */
+  atPlans: readonly Action[];
+  /** Under "...": the plan's own panel, then all the rest in the old order, also what can't be done now, with the reason. */
   more: readonly Action[];
 }
 
@@ -169,8 +177,10 @@ export function arrange(situation: Situation): Arranged {
   const state = stateOf(situation.plan);
   const [first = null] = take(nextStep(state, situation.rows));
   const atList = take("Add Procs");
-  const others = state === "none" ? take("New TP") : [...take("Print TP"), ...take("Email TP")];
-  return { first, others, atList, more: [...all.values()] };
+  const atPlans = take("New TP");
+  const others = [...take("Print TP"), ...take("Email TP")];
+  const open = situation.plan ? [{ ...make("Open", situation), hint: openPlan }] : [];
+  return { first, others, atList, atPlans, more: [...open, ...all.values()] };
 }
 
 /** What is done with selected procedures. On a right click and under the "..." of a row; the bar at the foot has the same. */

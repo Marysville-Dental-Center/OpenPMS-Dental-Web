@@ -4,9 +4,10 @@
 import type { Payer } from "./estimate";
 import { chosenFields } from "./fields";
 import type { Field } from "./lists";
+import type { ProcedureRow } from "./rows";
 
 /** These stand in the row itself, in their old order: the name with what belongs to it. They are no columns any more. */
-const ofTheRow = ["Done", "Priority", "Tth", "Surf", "Code", "Sub", "Description"] as const;
+const ofTheRow = ["Done", "Priority", "Tth", "Surf", "Code", "Sub", "Description", "Appt"] as const;
 export type RowPart = (typeof ofTheRow)[number];
 
 /** Pri Ins, Sec Ins and DPlan in one. */
@@ -36,6 +37,35 @@ export const partsOfRow = (fields: readonly Field[]): ReadonlySet<RowPart> => {
   const there = new Set(chosenFields(fields).map(({ name }) => name));
   return new Set(ofTheRow.filter((part) => there.has(part)));
 };
+
+/** A small mark at the name: the letters that the column had, and what they mean. */
+export interface Mark {
+  text: string;
+  hint: string;
+}
+
+const ofAppointment = {
+  X: "On an appointment",
+  U: "On the unscheduled list",
+  P: "On a planned appointment",
+} as const;
+
+/** The marks of a row, in the old order of their columns. Only those whose column the practice has. */
+export function marksOf(
+  row: Pick<ProcedureRow, "isDone" | "isSubstituted" | "appointment">,
+  parts: ReadonlySet<RowPart>,
+): readonly Mark[] {
+  const marks: Mark[] = [];
+  if (row.isDone && parts.has("Done")) marks.push({ text: "Done", hint: "The procedure is complete" });
+  if (row.isSubstituted && parts.has("Sub"))
+    marks.push({ text: "Sub", hint: "One of the patient's plans pays another code for this one" });
+  if (row.appointment && parts.has("Appt")) marks.push({ text: row.appointment, hint: ofAppointment[row.appointment] });
+  return marks;
+}
+
+/** The card Estimate has the sums of the first three. Any other column gets its total in a last row of the list. */
+export const hasTotalRow = (columns: readonly ColumnChoice[]): boolean =>
+  columns.some(({ id, isShown }) => isShown && !first.has(id));
 
 export function columnChoices(
   fields: readonly Field[],
