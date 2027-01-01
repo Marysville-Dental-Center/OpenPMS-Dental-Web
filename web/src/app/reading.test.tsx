@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "../api/client";
 import { noteServerTime, nowIn } from "./clock";
-import { newMemory, takeChange, useApi } from "./data";
+import { newMemory, takeChange, takePosition, useApi } from "./data";
 import { defsOf, prefOf, useLists } from "./lists";
 import { troubleOf } from "./problems";
 import { missingIn } from "./rights";
@@ -128,6 +128,7 @@ test("a save sends version, key and screen; the screen stands at once, and its o
       ? json({ Screen: day({ DateFrom: "after" }) })
       : json({ DateFrom: "before" }, 200, { ETag: '"a"' });
   const { result } = renderHook(useBook, { wrapper });
+  takePosition(memory, { Series: "s", EventNum: 7 });
   await waitFor(() => expect(result.current.book.data?.data.DateFrom).toBe("before"));
   const screens = [{ name: "getAppointmentPeriod", inputs: period }] as const;
   await act(async () => {
@@ -142,9 +143,9 @@ test("a save sends version, key and screen; the screen stands at once, and its o
     "getAppointmentPeriod?DateFrom=2027-01-12&DateTo=2027-01-12&OperatoryNums=1,2",
   );
   expect(result.current.book.data).toMatchObject({ data: { DateFrom: "after" }, etag: '"b"' });
-  await act(async () => takeChange(memory, change("appointment.updated", { Days: ["2027-01-12"] }), "s"));
+  await act(async () => takeChange(memory, change("appointment.updated", { Days: ["2027-01-12"] })));
   expect(asked).toHaveLength(2);
-  await act(async () => takeChange(memory, change("appointment.updated", { Days: ["2027-01-12"] }), "other"));
+  await act(async () => takeChange(memory, change("appointment.updated", { EventNum: 10, Days: ["2027-01-12"] })));
   await waitFor(() => expect(asked).toHaveLength(3));
 });
 
@@ -180,4 +181,30 @@ test("a screen is written as a query, and nothing is added to it", () => {
     "getAppointmentEdit?AptNum=55",
   );
   expect(screenText({ name: "getWaitingRoom", inputs: {} })).toBe("getWaitingRoom");
+});
+
+test("when the stream begins, only what is older is read again", async () => {
+  answerWith = () => json({ DateFrom: "x" }, 200, { "Openpms-As-Of": "s.7" });
+  const { result } = renderHook(useBook, { wrapper });
+  await waitFor(() => expect(result.current.book.data).toBeTruthy());
+  await act(async () => takePosition(memory, { Series: "s", EventNum: 7 }));
+  expect(asked).toHaveLength(1);
+  await act(async () => takePosition(memory, { Series: "s", EventNum: 8 }));
+  await waitFor(() => expect(asked).toHaveLength(2));
+});
+
+test("an answer that was on its way when a colleague saved is read again", async () => {
+  let give = (_: Response) => {};
+  answerWith = () =>
+    new Promise<Response>((done) => {
+      give = done;
+    });
+  takePosition(memory, { Series: "s", EventNum: 7 });
+  const { result } = renderHook(useBook, { wrapper });
+  await waitFor(() => expect(asked).toHaveLength(1));
+  await act(async () => takeChange(memory, change("appointment.updated", { Days: ["2027-01-12"] })));
+  answerWith = () => json({ DateFrom: "new" }, 200, { "Openpms-As-Of": "s.8" });
+  await act(async () => give(json({ DateFrom: "old" }, 200, { "Openpms-As-Of": "s.7" })));
+  await waitFor(() => expect(result.current.book.data?.data.DateFrom).toBe("new"), { timeout: 2000 });
+  expect(asked).toHaveLength(2);
 });

@@ -3,97 +3,18 @@
 // changes. What several parts of a page ask for at the same moment goes in one request.
 import { type QueryClient, type UseQueryResult, useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { api } from "../api/client";
-import type { Schemas } from "../api/types";
+import { ask } from "../api/client";
+import { LIST_EVENTS, type ReferenceListName, type ReferenceRows } from "../api/lists";
 import { noteServerTime } from "./clock";
 
-/**
- * The rows of the lists that pages use so far, with the fields they need. Written by hand until tools/api_types.py makes them for all.
- * No number of another record is `null`.
- */
-export interface ListRows {
-  ApptViews: {
-    ApptViewNum: number;
-    Description: string;
-    ItemOrder: number;
-    RowsPerIncr: number;
-    OnlyScheduledProvs: boolean;
-    OnlySchedBeforeTime: string;
-    OnlySchedAfterTime: string;
-    StackBehavUR: "Vertical" | "Horizontal";
-    StackBehavLR: "Vertical" | "Horizontal";
-    ClinicNum: number | null;
-    ApptTimeScrollStart: string;
-    IsScrollStartDynamic: boolean;
-    IsApptBubblesDisabled: boolean;
-    WidthOpMinimum: number;
-    OnlyScheduledProvDays: boolean;
-  };
-  ApptViewItems: {
-    ApptViewItemNum: number;
-    ApptViewNum: number | null;
-    OpNum: number | null;
-    ProvNum: number | null;
-    ElementDesc: string;
-    ElementOrder: number;
-    ElementColor: number;
-    ElementAlignment: "Main" | "UR" | "LR";
-    ApptFieldDefNum: number | null;
-    PatFieldDefNum: number | null;
-    IsMobile: boolean;
-  };
-  ApptFieldDefs: { ApptFieldDefNum: number; FieldName: string };
-  Defs: {
-    DefNum: number;
-    Category: string;
-    ItemOrder: number;
-    ItemName: string;
-    ItemValue: string;
-    ItemColor: number;
-    IsHidden: boolean;
-  };
-  Operatories: {
-    OperatoryNum: number;
-    OpName: string;
-    Abbrev: string;
-    ItemOrder: number;
-    IsHidden: boolean;
-    ProvDentist: number | null;
-    ProvHygienist: number | null;
-    IsHygiene: boolean;
-    ClinicNum: number | null;
-  };
-  PatFieldDefs: { PatFieldDefNum: number; FieldName: string };
-  Prefs: { PrefName: string; ValueString: string };
-  Providers: {
-    ProvNum: number;
-    Abbr: string;
-    ItemOrder: number;
-    LName: string;
-    FName: string;
-    IsSecondary: boolean;
-    ProvColor: number;
-    OutlineColor: number;
-    IsHidden: boolean;
-  };
-}
-export type ListName = keyof ListRows & Schemas["ReferenceListName"];
-
-/** After which events a list is read again. */
-const changedBy: Record<ListName, readonly string[]> = {
-  ApptViews: ["apptview.*"],
-  ApptViewItems: ["apptview.*"],
-  ApptFieldDefs: ["apptfielddef.*"],
-  Defs: ["definition.*"],
-  Operatories: ["operatory.*"],
-  PatFieldDefs: ["patfielddef.*"],
-  Prefs: ["preference.*"],
-  Providers: ["provider.*"],
-};
+export type ListName = ReferenceListName;
+/** A row of a list: `ListRows["Providers"]`. The server always answers with every field, though the specification doesn't promise it. */
+export type ListRows = { [Name in ListName]: Required<ReferenceRows[Name]> };
 
 interface List {
   version: string;
   rows: readonly unknown[];
+  asOf: string | null;
 }
 interface Waiting {
   name: ListName;
@@ -110,16 +31,17 @@ async function readTogether(asked: readonly Waiting[]): Promise<void> {
     const names = [...new Set(asked.map(({ name }) => name))];
     const have = asked.flatMap(({ name, have }) => (have ? [`${name}:${have.version}`] : []));
     const isAgain = asked.every((one) => one.have);
-    const { Items, ServerDateTime } = await api(
+    const { data, asOf } = await ask(
       "getReferenceData",
       { Query: { Lists: names, ...(have.length > 0 && { Have: [...new Set(have)] }) } },
       { background: isAgain },
     );
+    const { Items, ServerDateTime } = data;
     noteServerTime(ServerDateTime);
     for (const one of asked) {
       const list = Items.find(({ Name }) => Name === one.name);
-      if (list?.Rows) one.done({ version: list.Version, rows: list.Rows });
-      else if (one.have) one.done(one.have);
+      if (list?.Rows) one.done({ version: list.Version, rows: list.Rows, asOf });
+      else if (one.have) one.done({ ...one.have, asOf });
       else one.failed(new Error(`The server has no list ${one.name}.`));
     }
   } catch (error) {
@@ -153,7 +75,7 @@ export function useLists<const Name extends ListName>(
   const answers = useQueries({
     queries: names.map((name) => ({
       queryKey: ["getReferenceData", name],
-      meta: { types: changedBy[name] },
+      meta: { types: LIST_EVENTS[name] },
       queryFn: ({ client, queryKey }: { client: QueryClient; queryKey: readonly string[] }) =>
         read(client, name, client.getQueryData<List>(queryKey)),
       // The version says whether anything changed; comparing thousands of rows would only take time.

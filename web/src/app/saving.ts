@@ -4,7 +4,6 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Answer, ApiError, ask } from "../api/client";
 import type { Operations, Schemas } from "../api/types";
-import type { Kept } from "./data";
 
 type Name = keyof Operations;
 type Inputs<N extends Name> = Omit<Operations[N], "Answer">;
@@ -42,7 +41,7 @@ async function takeScreen(memory: QueryClient, { name, inputs }: Screen, result:
   }
   // A read that is on its way may be from before the save.
   await memory.cancelQueries({ queryKey, exact: true });
-  memory.setQueryData<Kept<unknown>>(queryKey, {
+  memory.setQueryData<Answer<unknown>>(queryKey, {
     data: result.Body,
     etag: result.ETag ?? null,
     notModified: false,

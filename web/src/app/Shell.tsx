@@ -10,7 +10,7 @@ import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { useKeys } from "../ui/keys";
 import { MenuButton } from "../ui/Menu";
-import { takeChange } from "./data";
+import { takeChange, takePosition } from "./data";
 import { type Density, setDensity, useDensity } from "./density";
 import { KeysPanel } from "./KeysPanel";
 import { Link } from "./Link";
@@ -48,20 +48,17 @@ function useLive() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: one stream for each sign-in
   useEffect(() => {
     let isNew = true;
-    let series: string | null = null;
     const close = openLive({
       connected: setConnected,
       position: (now) => {
-        series = now.Series;
-        // What was read before the stream began may have changed in between.
-        if (isNew)
-          void memory.invalidateQueries({
-            predicate: ({ meta, state }) => meta !== undefined && state.dataUpdatedAt > 0,
-          });
+        if (isNew) takePosition(memory, now);
         isNew = false;
       },
-      change: (event) => takeChange(memory, event, series),
-      reset: () => void memory.invalidateQueries(),
+      change: (event) => takeChange(memory, event),
+      reset: () => {
+        isNew = true;
+        void memory.invalidateQueries();
+      },
       version: ({ Version }) => setVersion(Version),
       session: (now) => {
         if (now.Is === "Ending") setEnding(true);
