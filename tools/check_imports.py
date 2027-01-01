@@ -4,6 +4,7 @@
   ui, api          import from nothing else in src
   modules/<name>   import from app, ui, api and themselves, never from another module
   app              may import from all: it opens the modules
+  app/licenses.ts  alone reads above src: the license texts of the repository
 
 And no two files of a folder whose names differ only in case (Rows.tsx and rows.ts): on Windows and macOS an import of one finds the other, and nothing
 compiles there.
@@ -42,6 +43,8 @@ def main():
                 continue
             to = (file.parent / target).resolve()
             if not to.is_relative_to(src):
+                if str(file.relative_to(src)) == "app/licenses.ts" and re.fullmatch(r"\.\./\.\./\.\./(NOTICE|LICENSE[\w.-]*)\?raw", target):
+                    continue
                 faults.append(f"{file.relative_to(src)}: {target} leads out of src")
                 continue
             there = part(to.relative_to(src) / "_")
