@@ -265,6 +265,7 @@ function Waiting({
     const said = answer ? careCreditText(answer) : unfinished(money ?? "Refund");
     tell(money && !isThere ? { ...said, stays: true } : said);
   };
+  const isShown = useRef(false);
   const leave = useRef(() => {});
   leave.current = () => {
     isGone.current = true;
@@ -283,13 +284,13 @@ function Waiting({
     onClose();
   };
   useEffect(() => {
-    let isHere = false;
-    // In the development of React each effect runs twice.
-    queueMicrotask(() => {
-      isHere = true;
-    });
+    isShown.current = true;
     return () => {
-      if (isHere) leave.current();
+      isShown.current = false;
+      // In the development of React each effect ends once and begins again at once. Somebody who leaves as the panel opens has left all the same.
+      queueMicrotask(() => {
+        if (!isShown.current) leave.current();
+      });
     };
   }, []);
   const finish = async () => {

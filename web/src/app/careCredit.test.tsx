@@ -8,7 +8,7 @@ import {
   RouterProvider,
   useLocation,
 } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AskProvider } from "../ui/Dialog";
 import { expectNoAxeFaults } from "../ui/testing";
@@ -155,13 +155,18 @@ test("a purchase that isn't finished, failed, or of which nobody knows: that is 
       press("Start");
       await screen.findByRole("complementary", { name: "Made-up purchase" });
       await out(router);
-      await screen.findByText(/^(CareCredit|It was)/);
+      await screen.findByText(/^(CareCredit has|It was)/);
       await vi.advanceTimersByTimeAsync(60_000);
       return notices();
     };
     outcome = { ProcessingStatus: "Pending", TransType: "Purchase" };
     expect(await leaveBy(() => press("Close"))).toEqual([notByHand]);
-    expect(await leaveBy(() => fireEvent.keyDown(document.body, { key: "Escape" }))).toEqual([notByHand]);
+    const byEscape = async () => {
+      // The panel listens to keys a moment after it is drawn.
+      await act(async () => {});
+      fireEvent.keyDown(document.body, { key: "Escape" });
+    };
+    expect(await leaveBy(byEscape)).toEqual([notByHand]);
     expect(await leaveBy((router) => router.navigate({ to: "/elsewhere" } as never))).toEqual([notByHand]);
     expect(await leaveBy(() => press("Get the result"))).toEqual([notByHand]);
     // It waits for the next word too, until somebody closes it.
