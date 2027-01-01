@@ -157,6 +157,30 @@
   background: var(--picture-edge);
 }
 
+/* ---- The teeth of single images ---- */
+
+/* Where there isn't room for both they scroll, so that the patient and End are always there. */
+.oneByOne {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.oneByOne .stage {
+  flex: 1 0 11rem;
+  min-height: 0;
+}
+
+.teeth {
+  display: grid;
+  flex: none;
+  gap: var(--space-2);
+  padding: var(--space-3) 1.125rem;
+  border-bottom: 1px solid var(--stroke);
+}
+
 .foot {
   display: flex;
   flex-wrap: wrap;

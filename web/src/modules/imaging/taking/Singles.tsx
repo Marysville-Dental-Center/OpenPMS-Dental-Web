@@ -5,8 +5,17 @@ import { onPicture } from "../../../ui/image-viewer/onPicture";
 import { Picture, useSingle } from "./Large";
 import styles from "./Taking.module.css";
 import { isPart } from "./told";
+import type { TeethOf } from "./useTeeth";
 
-export function Singles({ patNum, images }: { patNum: number; images: readonly ImageLine[] }) {
+interface SinglesProps {
+  patNum: number;
+  images: readonly ImageLine[];
+  teeth: ReadonlyMap<string, TeethOf>;
+  /** "Teeth 14, 15", as the practice counts them. */
+  teethWords: (stored: string) => string;
+}
+
+export function Singles({ patNum, images, teeth, teethWords }: SinglesProps) {
   return (
     <div className={`${styles.stage} ${onPicture}`}>
       {images.length === 0 ? (
@@ -15,7 +24,7 @@ export function Singles({ patNum, images }: { patNum: number; images: readonly I
         <ul className={styles.singles}>
           {images.map((one, at) => (
             <li key={one.Image}>
-              <One patNum={patNum} line={one} number={at + 1} />
+              <One patNum={patNum} line={one} number={at + 1} teeth={teethWords(teeth.get(one.Image)?.teeth ?? "")} />
             </li>
           ))}
         </ul>
@@ -24,7 +33,7 @@ export function Singles({ patNum, images }: { patNum: number; images: readonly I
   );
 }
 
-function One({ patNum, line, number }: { patNum: number; line: ImageLine; number: number }) {
+function One({ patNum, line, number, teeth }: { patNum: number; line: ImageLine; number: number; teeth: string }) {
   const image = useSingle(patNum, line.State === "Filed" ? line.DocNum : null);
   return (
     <>
@@ -32,7 +41,9 @@ function One({ patNum, line, number }: { patNum: number; line: ImageLine; number
       {image ? (
         <>
           <Picture image={image} label={`Image ${number}`} longest={640} />
-          {isPart(line) && <span className={styles.tag}>Incomplete</span>}
+          {(isPart(line) || teeth) && (
+            <span className={styles.tag}>{[isPart(line) && "Incomplete", teeth].filter(Boolean).join(" · ")}</span>
+          )}
         </>
       ) : (
         <span className={styles.tag}>{line.State === "Waits" ? "It waits for a person" : "Filing"}</span>

@@ -32,7 +32,7 @@ End.
 ## While it runs: X-ray Capture
 
 Left the mount with each slot's image or number, for whom, how many are taken, **Skip** and **End**. Right what the sensor does, in words, and below it the last image, large, with **Rotate** and **Retake**.
-Single images stand one after the other.
+Single images stand one after the other, and above them which teeth the next one shows.
 
 | One does | What happens |
 |---|---|
@@ -42,9 +42,14 @@ Single images stand one after the other.
 | **Skip** | The slot is left empty. When all others are taken, the empty ones are offered |
 | **End** | Tells the helper once. What the second press means the helper decides, so the button rests a moment after each press and never sends one again by itself |
 | Arrow keys | From slot to slot |
+| **Teeth of the next image**, only for single images | Chosen before the exposure, by a click or by typing, and until an image begins to come. The image gets them, and they stay for the next one until somebody chooses others |
 | Leave the page | It asks. Half a minute after the last page that shows the series is gone, the helper ends it |
 
 An image that comes into the chart is heard as a short sound.
+
+**The teeth of a single image** are stored by the page once the image is in the chart (`updateDocument`, as its details, so that Image Create is enough). They never take the place of teeth that somebody else has given it meanwhile. When they
+couldn't be stored the page says so and has **Store them**, and leaving the page asks. What is no tooth gives none, and the page says that too. An image that waits for a person gets its teeth by hand once it is filed. After a reload the page doesn't know any more
+which teeth were chosen for an image that was still on its way.
 
 **An incomplete image** lies in its slot like the others, and the series goes on ([helper.md](../helper.md#an-incomplete-image)). It is heard as two low tones, and its slot says "Incomplete". Under the words about
 the sensor stands "Do not expose slot 3 again before the dentist has looked at it", with how many rows are missing, as long as it lies there. If its description

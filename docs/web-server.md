@@ -286,7 +286,7 @@ patient was merged into another, it is filed for the one who was kept. Any other
 named incomplete ([helper.md](helper.md#an-incomplete-image)).
 
 **Not built yet:** filing a picture for display beside its original as a pair (until then the sensor isn't asked for one, so nothing is left out unseen), a second exposure for a slot that has an image,
-and the teeth of single images.
+and the teeth of single images: the [page](pages/capture.md#while-it-runs-x-ray-capture) stores them itself after the image was filed.
 
 **Images that wait for a person.** What each way means: [helper.md](helper.md#images-that-couldnt-be-filed). The code: [`helper_waiting.rs`](../crates/web-server/src/helper_waiting.rs). `{Image}` is the image's key.
 

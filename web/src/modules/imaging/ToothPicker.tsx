@@ -19,9 +19,11 @@ export interface ToothPickerProps {
   ofSlot?: string | undefined;
   hint?: string | undefined;
   readOnly?: boolean;
+  /** Why nothing can be chosen just now, where it isn't that the details can't be changed. */
+  why?: string;
 }
 
-export function ToothPicker({ value, onChange, numbering, ofSlot, hint, readOnly = false }: ToothPickerProps) {
+export function ToothPicker({ value, onChange, numbering, ofSlot, hint, readOnly = false, why }: ToothPickerProps) {
   const [text, setText] = useState(() => rangeShown(value, numbering));
   const [given, setGiven] = useState(value);
   const typed = readTeeth(text, numbering);
@@ -47,6 +49,11 @@ export function ToothPicker({ value, onChange, numbering, ofSlot, hint, readOnly
   };
   // What is typed wrong is put right first, and isn't lost by a click.
   const isOff = readOnly || typed.fault !== null;
+  const whyOff = !isOff
+    ? undefined
+    : readOnly
+      ? (why ?? "These details can't be changed.")
+      : "What is typed below is not a tooth yet.";
 
   // ---- The rows ------------------------------------------------------------------------------------------------------------------------
 
@@ -91,13 +98,13 @@ export function ToothPicker({ value, onChange, numbering, ofSlot, hint, readOnly
           <Button
             key={group.text}
             aria={{ "aria-label": `${group.text}, ${group.name}` }}
-            why={isOff ? whyOff(readOnly) : undefined}
+            why={whyOff}
             onPress={() => choose(withGroup(teeth, group.teeth))}
           >
             {group.text}
           </Button>
         ))}
-        <Button why={isOff ? whyOff(readOnly) : undefined} onPress={() => choose(new Set())}>
+        <Button why={whyOff} onPress={() => choose(new Set())}>
           Clear
         </Button>
       </div>
@@ -151,6 +158,3 @@ export function ToothPicker({ value, onChange, numbering, ofSlot, hint, readOnly
     </div>
   );
 }
-
-const whyOff = (readOnly: boolean) =>
-  readOnly ? "These details can't be changed." : "What is typed below is not a tooth yet.";
