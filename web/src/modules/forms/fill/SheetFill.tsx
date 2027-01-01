@@ -142,8 +142,7 @@ export function SheetFill({
     : null;
   const list = screening ? groupAddress(screening) : ofPatient;
   /** One that was made here stands selected in the patient's forms. */
-  const back =
-    list && !screening && isMadeHere && SheetNum && !isAmongExams ? `${list}?Selected=${SheetNum}` : list;
+  const back = list && !screening && isMadeHere && SheetNum && !isAmongExams ? `${list}?Selected=${SheetNum}` : list;
   /** With **Save & Next** the group goes on with whoever comes then. */
   const goesTo = useRef<string | null>(null);
   const unsaved = isChanged(opened, draft);
