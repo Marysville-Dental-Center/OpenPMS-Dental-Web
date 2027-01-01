@@ -6,6 +6,15 @@ import { setSession } from "../../../api/client";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 
+/** Hand to patient isn't offered yet. What is built for it is tried here all the same. */
+const handing = vi.hoisted(() => ({ why: undefined as string | undefined }));
+vi.mock("../later", async (original) => ({
+  ...(await original<typeof import("../later")>()),
+  get whyNotHanded() {
+    return handing.why;
+  },
+}));
+
 giveSizes();
 // What a browser knows by itself.
 document.head.append(Object.assign(document.createElement("style"), { textContent: "[hidden] { display: none }" }));
@@ -325,6 +334,22 @@ test("when the server can't say it any more, a person looks before a new sheet i
   expect(text("City").readOnly).toBe(false);
   expect(text("City").value).toBe("Salem");
   expect(saves()).toHaveLength(2);
+});
+
+test("Hand to patient stands there, and isn't offered yet", async () => {
+  const { whyNotHanded } = await vi.importActual<typeof import("../later")>("../later");
+  expect(whyNotHanded).toBe("Not here yet: use the Windows app.");
+  handing.why = whyNotHanded;
+  try {
+    await open();
+    const button = screen.getByRole("button", { name: "Hand to patient" });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(button);
+    expect(wasAsked("/app/hand")).toBe(0);
+    expect(saves()).toEqual([]);
+  } finally {
+    handing.why = undefined;
+  }
 });
 
 const handOver = async () => {

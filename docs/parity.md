@@ -1358,7 +1358,7 @@ Where both programs show or do something else with the same data, although the w
 | `email-compose` | An answer to a formatted message is formatted and has its pictures. Addresses are offered of the patient, the mailbox and the referral sources chosen for it | It is plain text, each line of the received one with a `>`. The family's addresses are offered too | The editor for formatted text is in the web app; the family's addresses stay |
 | `patient-forms` | Import: an answer that the patient left empty is ticked where the chart has a value, and takes it away | It isn't ticked, and the chart's value stays until somebody of the staff empties it | It stays |
 | `patient-forms` | Import of insurance, and of eForms | In the Windows app; the form stays among those to import | Until they are built |
-| `form-fill` | A sheet is printed, sent by e-mail or made a PDF from its window. A referral letter with a tooth chart or a table, and copies for the images, are made as PDFs | Not yet: the web server is to make the PDF of a stored sheet. Such letters can't be saved yet, and no copy is filed. A patient can also fill a form on a tablet that the staff hands over | Until the web server makes it. The tablet stays |
+| `form-fill` | A sheet is printed, sent by e-mail or made a PDF from its window. A referral letter with a tooth chart or a table, and copies for the images, are made as PDFs | Not yet: the web server is to make the PDF of a stored sheet. Such letters can't be saved yet, and no copy is filed. That a patient fills a form on a tablet that the staff hands over comes later | Until the web server makes it. The tablet comes beside the kiosk |
 
 ## How this was made, and how far to trust it
 

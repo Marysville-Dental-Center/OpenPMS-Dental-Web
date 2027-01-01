@@ -20,7 +20,7 @@ import { Button, blockedText } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { Dialog, useAsk } from "../../../ui/Dialog";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
-import { notYet } from "../later";
+import { notYet, whyNotHanded } from "../later";
 import { listOf } from "../reading";
 import { momentText } from "../records";
 import {
@@ -434,6 +434,7 @@ export function SheetFill({
   const isForPatient = head.PatNum !== null && !isExam && (isGivenIn(sheet) || fields.some(isOfPatient));
   const reads = useMemo(() => readsOf(opened, opened.fields), [opened]);
   const whyNoHand =
+    whyNotHanded ??
     whySave ??
     (opened.head.IsDeleted
       ? "This sheet is deleted."

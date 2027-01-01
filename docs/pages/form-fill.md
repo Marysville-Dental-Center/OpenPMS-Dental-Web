@@ -40,7 +40,7 @@ The sheet stands on its paper as the layout has it: every field at its place, as
 |---|---|
 | OK | **Save**: saves and goes back to Forms. An examination stays open; **Save & Close** leaves it |
 | To Kiosk | The same |
-| Fill it in the kiosk | **Hand to patient**: the patient fills it on this tablet, see [below](#in-a-patients-hands) |
+| Fill it in the kiosk | **To Kiosk**. **Hand to patient**, on this tablet, isn't here yet, see [below](#in-a-patients-hands) |
 | Print | Not here yet; the button says so. See [Left out](#left-out) |
 | Unlock | At the top of a signed sheet |
 | Auto Note, Pen, Eraser Tool, Reduce Font Size, Change Pat, Delete, UnDelete | Behind "…" |
@@ -63,6 +63,9 @@ One save for the whole sheet, with only what has changed.
 - **Leaving** asks when something isn't saved, also in a panel beside the page.
 
 ## In a patient's hands
+
+**Not here yet:** the button says so. The page's part is built and tested, and opens with the web server's part, which ties what is handed over to this one sheet, saved as the
+patient's (`whyNotHanded` in `web/src/modules/forms/later.ts`). Then it is so:
 
 **Hand to patient** is there for what a patient gives in and for whatever has a box that they may sign. What the staff has done so far is saved first. Then the browser shows
 the paper and nothing else of Open PMS ([design.md](../design.md#3-sign-in-and-sessions)).
@@ -96,6 +99,7 @@ Without `SheetEdit` a sheet can be read, and the page names what is missing.
 | | Why |
 |---|---|
 | eForms | Not here yet; the Windows app fills them |
+| Hand to patient | [In a patient's hands](#in-a-patients-hands) |
 | Print, Email, Create PDF, and the copy in the patient's images | They need a PDF of the sheet as it is stored and signed, which the web server is to make. `fillSheet` fills a new one from the records and can't take its place. The button and the entries say so |
 | A new referral letter with a tooth chart or a table of procedures | The Windows app keeps it as a PDF. Its Save says so |
 | Tooth charts, mounts, and tables other than those of procedures | Their place on the paper says so. They stay as they are when the sheet is saved |
