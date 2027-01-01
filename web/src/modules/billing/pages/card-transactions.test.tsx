@@ -141,6 +141,37 @@ test("a portal payment by X-Web is voided as any card, one by PayConnect only th
   });
 });
 
+test("a portal payment goes back in the clinic that the payment has by now, and is voided in the portal's own", async () => {
+  const { of } = open("/billing/card-transactions?view=all", {
+    has,
+    worksIn: 0,
+    cardFeatures: ["CardCallsByServer", "CardCallsByServer.XWeb"],
+    instead: ({ name }) => {
+      if (name === "GET /cardtransactions/OpenApprovals") return { Items: [] };
+      if (name === "GET /payments/7501/Edit") return { Payment: { PayNum: 7501, PatNum: 912, ClinicNum: 4 } };
+      if (name !== "POST /cardtransactions/Start") return undefined;
+      throw new Refusal(422, "made_up", "Refused in this test");
+    },
+  });
+  const all = await screen.findByRole("grid", { name: "All card transactions" });
+  const begin = async (item: string, button: RegExp) => {
+    const mine = (await within(all).findByText("64.00")).closest('[role="row"]') as HTMLElement;
+    fireEvent.contextMenu(within(mine).getByText("Demo, Ines"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: item }));
+    const go = () => screen.findByRole("button", { name: button });
+    await waitFor(async () => expect((await go()).getAttribute("aria-disabled")).not.toBe("true"));
+    fireEvent.click(await go());
+    await screen.findByText(/Refused in this test/);
+    press("Cancel", screen.getAllByRole("complementary").at(-1));
+  };
+  await begin("Return", /^Return \$64\.00/);
+  await begin("Void", /^Void \$64\.00/);
+  expect(of("POST /cardtransactions/Start").map(({ body }) => [body.Kind, body.ClinicNum])).toEqual([
+    ["Refund", 4],
+    ["Void", 0],
+  ]);
+});
+
 test("who may not make payments can't settle a card", async () => {
   open("/billing/card-transactions", { has: ["AccountModule"] });
   await list();

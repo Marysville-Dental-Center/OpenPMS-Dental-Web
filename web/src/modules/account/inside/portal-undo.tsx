@@ -4,6 +4,7 @@
 //
 //     open(<Inside id="portal-undo" Kind="Void" of={payment} who="Demo, Ines" onDone={...} onClose={close} />, { name: "portal 5" })
 import type { Schemas } from "../../../api/types";
+import { useApi } from "../../../app/data";
 import { Bar } from "../../../ui/Bar";
 import { toCents } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
@@ -28,16 +29,21 @@ declare module "../../../app/Inside" {
 
 export default function PortalUndo({ Kind, of, who, onDone, onClose }: Props) {
   const { lists, error } = useAccountLists();
-  if (!lists)
+  const { PatNum, Amount, PayNum, PaymentExists, TransactionID } = of;
+  // A return is a payment of its own, of the clinic that the payment has by now; the portal's row keeps the one in which it was made.
+  const isOfPayment = Kind === "Refund" && Boolean(PayNum) && PaymentExists;
+  const payment = useApi("getPaymentEdit", { Path: { PayNum: PayNum ?? 0 } }, { isOn: isOfPayment });
+  const wrong = error ?? payment.error;
+  if (!lists || (isOfPayment && !payment.data))
     return (
       <Panel title={Kind === "Void" ? "Void" : "Return"} onClose={onClose}>
-        {error ? <Bar kind="danger">{wordsOf(error)}</Bar> : <Loading />}
+        {wrong ? <Bar kind="danger">{wordsOf(wrong)}</Bar> : <Loading />}
       </Panel>
     );
-  const { PatNum, ClinicNum, Amount, PayNum, PaymentExists, TransactionID } = of;
+  const ClinicNum = (isOfPayment ? payment.data?.data.Payment?.ClinicNum : of.ClinicNum) ?? 0;
   const original = {
     PatNum,
-    ClinicNum: ClinicNum ?? 0,
+    ClinicNum,
     Source: "XWeb" as const,
     amount: Math.abs(toCents(Amount)),
     ...(PayNum && PaymentExists && { OriginalPayNum: PayNum }),
@@ -47,7 +53,7 @@ export default function PortalUndo({ Kind, of, who, onDone, onClose }: Props) {
     <CardEntry
       task={{ is: "undo", Kind, original }}
       PatNum={PatNum}
-      ClinicNum={ClinicNum ?? 0}
+      ClinicNum={ClinicNum}
       who={who}
       cards={[]}
       lists={lists}
