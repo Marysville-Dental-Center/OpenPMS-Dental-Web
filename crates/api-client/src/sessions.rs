@@ -126,12 +126,14 @@ impl Api {
         self.json(post(&body)?, "/auth/sessions", None).await
     }
 
-    /// New tokens for old. With `by_itself` nobody did anything, and the session's time without use runs on.
+    /// New tokens for old. `key` belongs to this refresh token and is the same each time it is sent, so that a lost answer can be asked for again. With `by_itself` nobody did
+    /// anything, and the session's time without use runs on.
     ///
     /// # Errors
     /// When the API can't be asked or says no: then the session is over, and the refusal says how it ended.
-    pub async fn refresh_session(&self, refresh_token: &str, by_itself: bool) -> Result<Issued, Failure> {
+    pub async fn refresh_session(&self, refresh_token: &str, key: &str, by_itself: bool) -> Result<Issued, Failure> {
         let mut request = post(&Refresh { refresh_token })?;
+        request.headers_mut().insert("Idempotency-Key", HeaderValue::from_str(key).map_err(|_| Failure::Unreadable)?);
         if by_itself {
             request.headers_mut().insert("Openpms-Background", HeaderValue::from_static("true"));
         }
