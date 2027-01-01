@@ -161,7 +161,7 @@ export function QuestionCard({ work, item, kinds, readOnly }: Props) {
 }
 
 /** Who follows a word while somebody types. What was undone, or chosen anew, is looked up again. */
-function useFollowers() {
+export function useFollowers() {
   const last = useRef<{ text: string; followers: Followers } | null>(null);
   return {
     now: (text: string, look: () => Followers) => (last.current?.text === text ? last.current.followers : look()),
@@ -174,7 +174,7 @@ function useFollowers() {
   };
 }
 
-function LabelField({ work, item, readOnly }: Omit<Props, "kinds">) {
+export function LabelField({ work, item, readOnly }: Omit<Props, "kinds">) {
   const { draft, change, base } = work;
   const { key, field } = item;
   const typed = useFollowers();
@@ -191,7 +191,9 @@ function LabelField({ work, item, readOnly }: Omit<Props, "kinds">) {
         rows={Math.min(6, Math.max(2, Math.ceil(text.length / 38)))}
         value={text}
         readOnly={readOnly}
-        onChange={(next) => {
+        onChange={(given) => {
+          // Of a question about insurance the words are kept with the sign between them.
+          const next = field.FieldType === "InsPick" ? given.replaceAll("|", "") : given;
           const followers = typed.now(text, () => followersOfLabel(draft.items, item));
           typed.keep(next, withLabel(draft.items, key, next, followers).followers);
           change((was) => ({ ...was, items: withLabel(was.items, key, next, followers).items }), {

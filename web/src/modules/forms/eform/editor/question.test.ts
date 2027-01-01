@@ -12,6 +12,7 @@ import {
   newField,
   rowsOf,
   withAutoImport,
+  withInsuranceFields,
   withLabel,
   withLink,
   withPercent,
@@ -156,7 +157,10 @@ test("who signs in a box stands at the end of its name for reports", () => {
   const box: FieldDef = { FieldType: "SigBox", ValueLabel: "Dentist", Translations: [] };
   const two = (first: FieldDef) => marksOf([{ key: "a", field: first }, item("b", { FieldType: "SigBox" })]);
   expect(two(box).map(({ key }) => key)).toEqual(["a"]);
-  expect(two(box)[0]?.text).toMatch(/^Two or more signature boxes, and none is the practice's/);
+  // Letter by letter as in the Windows app.
+  expect(two(box)[0]?.text).toBe(
+    "Two or more signature boxes, and none is the practice's: the patient will be asked to sign all of them.",
+  );
   const dentist = withSigner(box, "dentist");
   expect(dentist.ReportableName).toBe("form_dentist_signature");
   expect(two(dentist)).toEqual([]);
@@ -186,8 +190,7 @@ test("a row has one kind of width, and a field is as wide as it is pulled", () =
 
 test("a new one has the border that most of the form have, and a signature none", () => {
   const framed = [item("a", { FieldType: "TextField", Border: "ThreeD" })];
-  const made = (FieldType: FieldKind["FieldType"], all: readonly Item[]) =>
-    newField({ FieldType, New: { Width: 70 }, Links: [] }, all);
+  const made = (FieldType: FieldKind["FieldType"], all: readonly Item[]) => newField(FieldType, all, { Width: 70 });
   expect(made("TextField", framed)).toMatchObject({
     FieldType: "TextField",
     Border: "ThreeD",
@@ -227,4 +230,25 @@ test("the same place in the chart twice is marked, but not where another conditi
     item(key, { FieldType: "TextField", DbLink: "Email", ...more });
   expect(marksOf([mail("a"), mail("b")]).map(({ key }) => key)).toEqual(["b"]);
   expect(marksOf([other, mail("a"), mail("b", { ConditionalParent: "Other", ConditionalValue: "X" })])).toEqual([]);
+});
+
+test("the questions about a new insurance hang on the answer New of the one that was added", () => {
+  const pick = newField("InsPick", []);
+  expect(pick).toMatchObject({ ValueLabel: "Primary Insurance", DbLink: "ins1PlanFromList" });
+  const [subscriber, carrier] = withInsuranceFields(
+    pick,
+    [
+      { FieldType: "PatientList", IsRequired: true },
+      { FieldType: "TextField", DbLink: "ins1CarrierName", ValueLabel: "Insurance Carrier" },
+    ],
+    [],
+  );
+  expect(subscriber).toMatchObject({ ValueLabel: '{"Label":"Subscriber"}', IsRequired: true, ConditionalValue: "New" });
+  expect(carrier).toMatchObject({ DbLink: "ins1CarrierName", ConditionalParent: "Primary Insurance" });
+  // Both places are asked about.
+  const items = ["ins1PlanFromList", "ins2PlanFromList"].map((DbLink) =>
+    item(DbLink, { FieldType: "InsPick", DbLink }),
+  );
+  expect(newField("InsPick", items)).toMatchObject({ ValueLabel: "Insurance" });
+  expect(newField("InsPick", items).DbLink).toBeUndefined();
 });

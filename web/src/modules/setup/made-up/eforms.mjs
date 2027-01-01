@@ -112,6 +112,15 @@ export function makeEForms({ lists, refuse, check, touch }) {
         field(8809, "SigBox", "Signature"),
       ]),
       form(752, "Privacy notice", "Consent", [field(8811, "SigBox", "Signature")]),
+      form(754, "Made-up lists", "PatientForm", [
+        field(8831, "MedicationList", '{"Title":"Your medications","HeaderCol1":"Medication","Later":"kept"}'),
+        field(8832, "InsPick", "Primary insurance", { PickListVis: "None|New|Existing", DbLink: "ins1PlanFromList" }),
+        field(8833, "PatientList", '{"Label":"Subscriber"}', {
+          ConditionalParent: "Primary insurance",
+          ConditionalValue: "New",
+        }),
+        field(8834, "InsPick", "Secondary insurance", { PickListVis: "None|New|Existing" }),
+      ]),
       form(753, "Made-up health questions", "MedicalHistory", [field(8821, "CheckBox", "Made-up question")], {
         SpaceBelowEachField: 12,
       }),

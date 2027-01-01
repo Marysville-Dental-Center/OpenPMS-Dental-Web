@@ -5,6 +5,7 @@ import { minor } from "../rules";
 import { lacksValue } from "./conditions";
 import type { Def, Draft, FieldDef, Whole } from "./draft";
 import { languageName, titleOf } from "./layout";
+import { listFaults } from "./lists";
 import { labelOf } from "./order";
 import { rowsOf } from "./question";
 import { textsOf } from "./texts";
@@ -93,6 +94,8 @@ export function fieldFaults({ items }: Draft, base: Whole): readonly FieldFault[
         key,
         text: `Choose the ${field.DbLink?.startsWith("allergy") ? "allergy" : "problem"} to which “${titleOf(item)}” belongs.`,
       });
+    const isOtherQuestion = isOtherList || was?.ValueLabel !== field.ValueLabel || was?.DbLink !== field.DbLink;
+    if (isOtherQuestion) for (const text of listFaults(item, items, titleOf(item))) faults.push({ key, text });
     if (!isBreak(field)) return;
     if (at > 0 && isBreak(items[at - 1]?.field))
       faults.push({ key, text: "Nothing stands on the page before this page break." });

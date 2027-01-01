@@ -137,6 +137,7 @@ test("the list by name, with when each is due; the panel says what one is, and a
     .slice(1);
   expect(rows.map((row) => within(row).getAllByRole("button")[0]?.textContent)).toEqual([
     "Made-up health questions",
+    "Made-up lists",
     "Privacy notice",
     "Registration and insurance",
   ]);
@@ -173,7 +174,7 @@ test("a name that a colleague has changed meanwhile isn't written over", async (
   inPanel("Save");
   expect(await screen.findByText(/Someone else has changed this/)).toBeTruthy();
   expect(asked.some(({ name }) => name.endsWith("eformdefs/Save"))).toBe(false);
-  expect(lists.EFormDefs).toHaveLength(3);
+  expect(lists.EFormDefs).toHaveLength(4);
 });
 
 test("a copy, a blank one, and Delete with what the server alone knows", async () => {

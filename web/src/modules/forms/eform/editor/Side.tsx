@@ -7,6 +7,7 @@ import { hangingOn, type Mark, parentsOf, signerUse, useWords, whenText } from "
 import { type Clash, changesOf, type FieldDef, type Item } from "./draft";
 import styles from "./Editor.module.css";
 import { words } from "./faults";
+import { isList } from "./ListQuestion";
 import { isKnown, kindOf, titleOf } from "./layout";
 import { isQuestion } from "./QuestionCard";
 import type { DeskWork } from "./useDesk";
@@ -103,8 +104,8 @@ export function ChosenCard({
           )}
         </Part>
       )}
-      {!isQuestion(field) && <Facts facts={factsOf(item)} />}
-      {!isQuestion(field) && field.FieldType !== "PageBreak" && (
+      {!isQuestion(field) && !isList(field) && <Facts facts={factsOf(item)} />}
+      {!isQuestion(field) && !isList(field) && field.FieldType !== "PageBreak" && (
         <p className={styles.quiet}>What it says and asks is still changed in the Windows app.</p>
       )}
     </Card>

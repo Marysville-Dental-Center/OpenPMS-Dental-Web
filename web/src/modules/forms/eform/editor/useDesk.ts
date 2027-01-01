@@ -4,11 +4,10 @@ import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 import { useChoose } from "../../../../ui/Dialog";
 import { ofOthers } from "./begun";
 import { hangingOn, parentsOf } from "./conditions";
-import type { Draft, Item } from "./draft";
-import type { FieldKind } from "./kinds";
+import type { Draft, FieldDef, Item } from "./draft";
 import { kindOf, titleOf } from "./layout";
 import { dropped, movedBy, type Side, sheetsOf, type Way, without, withPasted } from "./order";
-import { newField, type Pulled, withPulled } from "./question";
+import { type Pulled, withPulled } from "./question";
 import type { LayoutWork } from "./useLayout";
 
 /**
@@ -130,13 +129,15 @@ export function useDesk({ base, draft, change }: LayoutWork, readOnly: boolean) 
       typing: `width ${key} ${pulls.current}`,
     });
   /** A new one comes behind what is chosen, as a paste does, and is chosen: its label is what one types next. */
-  const add = (of: FieldKind) => {
+  const add = (field: FieldDef, more: readonly FieldDef[] = []) => {
     if (readOnly) return;
-    const fresh: Item = { key: crypto.randomUUID(), field: newField(of, items) };
-    const next = withPasted(items, keys, [fresh]);
+    const fresh: Item = { key: crypto.randomUUID(), field };
+    const others = more.map((one) => ({ key: crypto.randomUUID(), field: one }));
+    const next = withPasted(items, keys, [fresh, ...others]);
     put(next);
     setWanted(new Set([fresh.key]));
-    tell(`${kindOf(fresh.field)} added at ${placeIn(next, fresh.key)}.`);
+    const behind = others.length > 0 ? `, and ${counted(others.length)} behind it` : "";
+    tell(`${kindOf(field)} added at ${placeIn(next, fresh.key)}${behind}.`);
   };
   const take = (gone: ReadonlySet<string>, rest = items) => {
     put(without(rest, gone), { deletes: [...gone] });

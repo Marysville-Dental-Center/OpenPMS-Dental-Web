@@ -5,7 +5,7 @@ import type { Schemas } from "../../../../api/types";
 import { mayLead, minor } from "../rules";
 import { choicesOf, hangingOn, type OfPractice, practiceSigner, signerUse } from "./conditions";
 import type { FieldDef, Item } from "./draft";
-import type { FieldKind, Link } from "./kinds";
+import type { Link } from "./kinds";
 import { labelOf, sheetsOf } from "./order";
 
 const change = (items: readonly Item[], key: string, to: (field: FieldDef) => FieldDef): readonly Item[] =>
@@ -243,11 +243,32 @@ export function withPulled(
 // ---- A new one -------------------------------------------------------------------------------------------------------------------------
 
 const hasNoBorder: readonly (string | undefined)[] = ["SigBox", "MedicationList", "PageBreak"];
-/** As the program begins one, with the border that most fields of this form have. */
-export function newField({ FieldType, New }: FieldKind, items: readonly Item[]): FieldDef {
+export type FieldType = Schemas["EnumEFormFieldType"];
+/** As the program begins one (the buttons of FrmEFormDefEdit), with the border that most fields of this form have. `given`: what the server says of it. */
+export function newField(FieldType: FieldType, items: readonly Item[], given: object = {}): FieldDef {
   const framed = items.filter(({ field }) => !hasNoBorder.includes(field.FieldType));
   const isMost = framed.filter(({ field }) => field.Border === "ThreeD").length * 2 > framed.length;
   const Border: Schemas["EnumEFormBorder"] = isMost && !hasNoBorder.includes(FieldType) ? "ThreeD" : "None";
-  const { ItemOrder: _, EFormFieldDefNum: __, ...given } = New as FieldDef & { ItemOrder?: number };
-  return { FontScale: 100, SpaceBelow: -1, SpaceToRight: -1, Border, ...given, FieldType, Translations: [] };
+  const { ItemOrder: _, EFormFieldDefNum: __, ...more } = given as FieldDef & { ItemOrder?: number };
+  const usual = { FontScale: 100, SpaceBelow: -1, SpaceToRight: -1, Border };
+  return { ...usual, ...begunAs(FieldType, items), ...more, FieldType, Translations: [] };
 }
+function begunAs(FieldType: FieldType, items: readonly Item[]): Partial<FieldDef> {
+  if (FieldType === "SigBox") return { ValueLabel: "Signature" };
+  if (FieldType === "PatientList") return { ValueLabel: '{"Label":"Subscriber"}' };
+  if (FieldType !== "InsPick") return {};
+  // The first place about which nothing asks yet.
+  const isAsked = (link: string) => items.some(({ field }) => field.FieldType === "InsPick" && field.DbLink === link);
+  const place = [
+    { ValueLabel: "Primary Insurance", DbLink: "ins1PlanFromList" },
+    { ValueLabel: "Secondary Insurance", DbLink: "ins2PlanFromList" },
+  ].find(({ DbLink }) => !isAsked(DbLink));
+  return { ...(place ?? { ValueLabel: "Insurance" }), PickListVis: "None|New|Existing" };
+}
+/** The questions about a new insurance: they show by the answer New of the one that was added. */
+export const withInsuranceFields = (pick: FieldDef, fields: readonly object[], items: readonly Item[]): FieldDef[] =>
+  fields.map((one) => ({
+    ...newField((one as FieldDef).FieldType ?? "TextField", items, one),
+    ConditionalParent: (pick.ValueLabel ?? "").slice(0, 255),
+    ConditionalValue: (pick.PickListVis ?? "").split("|")[1] ?? "New",
+  }));

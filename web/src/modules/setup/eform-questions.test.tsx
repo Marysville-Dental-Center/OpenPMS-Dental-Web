@@ -18,8 +18,8 @@ afterEach(() => {
   if (paths.getEFormKind) Reflect.deleteProperty(paths, "getEFormKind");
 });
 
-const open = async (has?: readonly string[]) => {
-  const page = openAt("/setup/forms/eforms/751", has ? { has } : {});
+const open = async (has?: readonly string[], number = 751) => {
+  const page = openAt(`/setup/forms/eforms/${number}`, has ? { has } : {});
   await screen.findByText("Properties");
   return page;
 };
@@ -89,7 +89,8 @@ test("with the server of today the rest of a question is changed too, and the pa
   const page = await open();
   await pick(/“How much\?”/);
   expect(screen.getByText(/can't be chosen here yet\. It comes with the next version of the server\./)).toBeTruthy();
-  expect(button("Add").getAttribute("aria-disabled")).toBe("true");
+  // A new field needs nothing of the server.
+  expect(button("Add").getAttribute("aria-disabled")).toBeNull();
   await check("Required");
   await check("Text wraps");
   await choose("Used as", "Signer's name");
@@ -128,7 +129,8 @@ test("a new question with a link: its choices come with it, and what imports by 
   await pick(/“Do you smoke\?”$/);
   await press("Add");
   expect(screen.getAllByRole("menuitem").map((one) => one.textContent)).toEqual([
-    ...["Text Box", "Check Box", "Radio Buttons", "Signature Box", "Page Break"],
+    ...["Text Box", "Date Field", "Check Box", "Radio Buttons", "Signature Box"],
+    ...["Medication List", "Patient List", "Ins Pick", "Page Break"],
   ]);
   await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: "Radio Buttons" })));
   await take("Db Link", "Gender");
@@ -189,4 +191,71 @@ test("who may only look sees what a question is, and changes nothing", async () 
   expect(screen.queryByRole("button", { name: "Add a choice" })).toBeNull();
   await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("Choice 1").readOnly).toBe(true));
   await expectNoAxeFaults();
+});
+
+test("a medication list, a person and insurance are set here, and only what is different is sent", async () => {
+  const page = await open(undefined, 754);
+  await pick(/Your medications/);
+  expect(screen.queryByText(/still changed in the Windows app/)).toBeNull();
+  await type("Header Col 1", "Name of it");
+  await check("A second column, for strength and frequency");
+  expect(screen.queryByLabelText("Header Col 2")).toBeNull();
+  await expectNoAxeFaults();
+  await pick(/“Primary insurance”$/);
+  await type("Choice: New", "A new one");
+  within(form()).getByRole("option", { name: /Subscriber.*Shows when “Primary insurance” is A new one/ });
+  await pick(/Subscriber/);
+  await type("Label", "Who is insured?");
+  const fields = await saved(page);
+  const list = JSON.parse(String(of(fields, 8831)?.ValueLabel));
+  expect(list).toMatchObject({
+    Title: "Your medications",
+    HeaderCol1: "Name of it",
+    IsCol2Visible: false,
+    Later: "kept",
+  });
+  expect(of(fields, 8832)).toEqual({ EFormFieldDefNum: 8832, PickListVis: "None|A new one|Existing" });
+  expect(of(fields, 8833)).toEqual({
+    EFormFieldDefNum: 8833,
+    ConditionalValue: "A new one",
+    ValueLabel: '{"Label":"Who is insured?"}',
+  });
+});
+
+test("two questions about the same insurance can't be saved", async () => {
+  const page = await open(undefined, 754);
+  await pick(/Secondary insurance/);
+  expect(
+    screen.getByLabelText<HTMLInputElement>("Auto Import").disabled ||
+      screen.getByLabelText("Auto Import").getAttribute("aria-disabled"),
+  ).toBeTruthy();
+  await choose("Insurance", "Insurance 1");
+  await press("Save");
+  expect((await screen.findAllByText(/Another field asks about the insurance/)).length).toBeGreaterThan(0);
+  expect(page.last(save)).toBeUndefined();
+});
+
+test("a question about insurance is added with its first free place, and with the questions that the server has for it", async () => {
+  const page = await open(undefined, 754);
+  /** The list of medications in the form has a button of this name too. */
+  const add = async (name: string) => {
+    const [first] = screen.getAllByRole("button", { name: "Add" }).filter((one) => !form().contains(one));
+    await act(async () => void fireEvent.click(first as HTMLElement));
+    await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name })));
+  };
+  await add("Ins Pick");
+  // Without the next server there is nothing to ask about.
+  expect(screen.queryByRole("dialog")).toBeNull();
+  within(form()).getByRole("option", { name: /“Secondary Insurance”$/ });
+  await add("Medication List");
+  const fields = await saved(page);
+  const fresh = fields.filter(({ EFormFieldDefNum }) => !EFormFieldDefNum);
+  expect(fresh).toHaveLength(2);
+  expect(fresh[0]).toMatchObject({
+    FieldType: "InsPick",
+    ValueLabel: "Secondary Insurance",
+    DbLink: "ins2PlanFromList",
+    PickListVis: "None|New|Existing",
+    FontScale: 100,
+  });
 });

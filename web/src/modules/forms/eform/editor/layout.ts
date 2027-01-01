@@ -8,7 +8,7 @@ import type { FieldDef, Item } from "./draft";
 export const textIn = ({ Translations }: FieldDef, language: string): string | undefined =>
   language ? Translations.find((one) => one.Language === language)?.Translation : undefined;
 
-const objectIn = (text: string): Record<string, unknown> => {
+export const objectIn = (text: string): Record<string, unknown> => {
   try {
     const read: unknown = JSON.parse(text);
     return typeof read === "object" && read !== null ? (read as Record<string, unknown>) : {};

@@ -5,8 +5,8 @@
 The windows are `FrmEFormDefs` with `FrmEFormPicker` and `FrmEFormSetup`, `FrmEFormDefEdit` with `FrmEFormDef`, a window for each kind of field (`FrmEForm…Edit`), `FrmEFormFieldPicker`, `FrmEFormFieldChildren`,
 `FrmFont` and `FrmParagraph`. A *layout* is what the program calls an eForm def. An *eForm* is one that somebody fills ([eform-fill.md](eform-fill.md)).
 
-**Status.** 2027-01-01. Built are parts 1 to 5 and 8, walked on the API's trial server: [the list](#the-list), but for what waits there, [files](#files), and of [the editor](#the-editor) the look, the order, [the questions](#the-fields), [conditions](#conditions) and
-[texts in other languages](#languages). Choosing a [link](#links) and adding a question wait for a later version of the server, and the page says so at both ([E2](#what-the-api-lacks)). The rich text of labels, lists and insurance are still changed in the Windows app.
+**Status.** 2027-01-01. Built are parts 1 to 5, 7 and 8, walked on the API's trial server: [the list](#the-list), but for what waits there, [files](#files), and of [the editor](#the-editor) the look, the order, [the questions](#the-fields), lists and insurance, [conditions](#conditions) and
+[texts in other languages](#languages). Choosing a [link](#links) waits for a later version of the server, and the page says so there ([E2](#what-the-api-lacks)). The rich text of labels is still changed in the Windows app, and a label is added there.
 
 ## How an eForm differs from a sheet
 
@@ -95,7 +95,9 @@ that hang on an answer, each with a word about when it does.
 
 - **What imports by itself is required**, as there, but for a check box and insurance: the page sets both together and says so. What that means for the chart is in [eform-fill.md](eform-fill.md#what-goes-by-itself).
 - **Choices** are a table with two columns. Two that are stored alike are allowed (Other and Nonbinary), and so is one that stores nothing: it changes nothing in the chart. The page says at the row what it does.
-- **Insurance** asks, when it is added, whether the questions about a new one come with it: subscriber, relationship, carrier, phone, group, employer, ID. All of it is one step to undo.
+- **Insurance** takes the first place, primary or secondary, about which nothing asks yet. Two can't ask about the same. Another word for New takes along what shows by it. When it is added it asks whether the questions about a new one
+  come with it: subscriber, relationship, carrier, phone, group, employer, ID. Which ones these are the server says ([E2](#what-the-api-lacks)); before it does, nothing is asked. All of it is one step to undo.
+- **A medication list** keeps its settings in its label, as the program does. What the page doesn't know in there stays. The strengths go into the note of a medication in one of four ways, or not at all.
 - **The size of letters** of a single field (50 to 300 percent) can be set, as the Windows app and the paper follow it. The page for filling doesn't ([why](eform-fill.md#differs-from-the-window-on-purpose)), and the editor says so at the number.
 
 **A label that changes** takes along what hangs on it by that label, and another word for a choice goes into the conditions that name it: one step, without a question, and Undo takes all of it back. While one types, the label can be empty or that of another field; what belongs to it is

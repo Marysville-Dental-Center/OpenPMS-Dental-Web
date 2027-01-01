@@ -22,11 +22,13 @@ import { marksOf } from "./conditions";
 import { deletedIn, isUnsaved as isOther, type Whole } from "./draft";
 import styles from "./Editor.module.css";
 import { type Kinds, useKinds } from "./kinds";
+import { isList, ListQuestion } from "./ListQuestion";
 import { isKnown, kindOf, languageName, languagesIn, titleOf } from "./layout";
 import { isForMinor, type Way } from "./order";
 import { PlaceCard } from "./PlaceCard";
 import { Properties } from "./Properties";
 import { isQuestion, QuestionCard } from "./QuestionCard";
+import { type FieldType, newField, withInsuranceFields } from "./question";
 import { ChosenCard, ClashesCard, ListCard } from "./Side";
 import { TextsCard } from "./TextsCard";
 import { countIn, languagesOfPractice } from "./texts";
@@ -54,18 +56,35 @@ export function EFormEditor({ number }: { number: number }) {
   );
 }
 
-/** What the page can make so far. The others come with their own cards. */
-const made: readonly string[] = ["TextField", "DateField", "CheckBox", "RadioButtons", "SigBox", "PageBreak"];
-function AddButton({ kinds: { kind, why }, desk }: { kinds: Kinds; desk: DeskWork }) {
-  const all = (kind?.FieldTypes ?? []).filter(({ FieldType }) => made.includes(FieldType));
+/** What the page can make, in the order of the old buttons. A label comes with its rich text. */
+const made: readonly FieldType[] = [
+  ...(["TextField", "DateField", "CheckBox", "RadioButtons", "SigBox"] as const),
+  ...(["MedicationList", "PatientList", "InsPick", "PageBreak"] as const),
+];
+function AddButton({ kinds: { kind }, desk }: { kinds: Kinds; desk: DeskWork }) {
+  const ask = useAsk();
+  const add = async (type: FieldType) => {
+    // A field needs nothing of the server to begin with; what it says of one counts.
+    const of = kind?.FieldTypes.find((one) => one.FieldType === type);
+    const field = newField(type, desk.items, of?.New);
+    const more = of?.Links.find((one) => type === "InsPick" && one.DbLink === field.DbLink)?.Fields ?? [];
+    const isWanted =
+      more.length > 0 &&
+      (await ask({
+        title: "Also add the questions about a new insurance?",
+        text: "The subscriber and the insurance fields. They show when New is picked.",
+        yes: "Add them",
+        no: "Only this one",
+      }));
+    desk.add(field, isWanted ? withInsuranceFields(field, more, desk.items) : []);
+  };
   return (
     <MenuButton
       icon="add"
       kind="subtle"
-      {...(!kind && { why: why || "It is still being read." })}
-      entries={all.map((one) => ({
-        text: kindOf({ FieldType: one.FieldType, Translations: [] }),
-        onSelect: () => desk.add(one),
+      entries={made.map((FieldType) => ({
+        text: kindOf({ FieldType, Translations: [] }),
+        onSelect: () => void add(FieldType),
       }))}
     >
       Add
@@ -283,6 +302,7 @@ function Opened({ work }: { work: LayoutWork }) {
         <div className={styles.side}>
           {work.fieldFaults.length > 0 && <ListCard title="To be mended" marks={work.fieldFaults} onGo={goTo} />}
           <ChosenCard desk={desk} marks={marks} onGo={goTo} />
+          {only && isList(only.field) && <ListQuestion key={only.key} work={work} item={only} readOnly={readOnly} />}
           {only && isQuestion(only.field) && <QuestionCard work={work} item={only} kinds={kinds} readOnly={readOnly} />}
           {only && isKnown(only.field) && only.field.FieldType !== "PageBreak" && (
             <PlaceCard work={work} item={only} readOnly={readOnly} />
