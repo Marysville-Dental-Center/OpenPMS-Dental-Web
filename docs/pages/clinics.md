@@ -14,6 +14,7 @@ The windows are `FormClinics` and `FormClinicEdit`, read at [OpenPMS-Dental](htt
 | Who bills | The practice's provider, the treating one, or one alone, who must be chosen | `FormClinicEdit` |
 | Providers | Those who work in all clinics or in this one. One who is there already stays | `Providers.GetProvsForClinic` |
 | Own settings | The billing type, benefits always to the patient, and claims without assignment of benefits: each the practice's, or the clinic's own | `FormClinicEdit` |
+| Is Medical | Not where eClinicalWorks is on in tight or full mode; what the clinic has stays | `FormClinicEdit:94` |
 | Hidden | Not while the clinic has patients, or is the only one of a user who is limited to clinics. The server says so, with the number or the names | `saveClinic` |
 | Move Patients | Every patient of the marked clinics, whatever their status. The question says how many | `FormClinics` |
 

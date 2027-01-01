@@ -91,6 +91,33 @@ test("a clinic is changed, and one with patients can't be hidden", async () => {
   expect(last("POST /api/v1/clinics/Save")?.ifMatch).toBeTruthy();
 });
 
+test("whether a clinic is medical isn't asked where eClinicalWorks is linked, and stays as it is", async () => {
+  const inMode = (PropertyValue: string) => ({
+    ...own,
+    lists: {
+      ...own.lists,
+      Programs: [{ ProgramNum: 9904, ProgName: "eClinicalWorks", Enabled: true }],
+      ProgramProperties: [{ ProgramNum: 9904, PropertyDesc: "eClinicalWorksMode", PropertyValue }],
+    },
+  });
+  for (const [mode, isThere] of [
+    ["0", false],
+    ["1", true],
+    ["2", false],
+  ] as const) {
+    const { last } = openAt("/lists/clinics", inMode(mode));
+    fireEvent.click(await screen.findByRole("button", { name: "MAIN" }));
+    await screen.findByLabelText(/^Is Hidden/);
+    const panel = screen.getByRole("complementary", { name: "Edit Clinic" });
+    fireEvent.change(within(panel).getByLabelText("Billing: City"), { target: { value: "Mocktown" } });
+    expect(within(panel).queryByLabelText("Is Medical") !== null, mode).toBe(isThere);
+    press("Save", panel);
+    await waitFor(() =>
+      expect(last("POST /api/v1/clinics/Save")?.body).toEqual({ ClinicNum: 1, Clinic: { BillingCity: "Mocktown" } }),
+    );
+  }
+});
+
 test("all patients of a clinic are moved after a question that counts each of them", async () => {
   const { last } = openAt("/lists/clinics", own);
   fireEvent.click(await screen.findByLabelText("Select NORTH"));

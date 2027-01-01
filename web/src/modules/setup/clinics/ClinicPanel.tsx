@@ -5,6 +5,7 @@ import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { defsOf, isPrefOn, type Lists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { isWorksLinked } from "../../../app/otherProgram";
 import { useSave } from "../../../app/saving";
 import { PickField, PickManyField } from "../../../ui/PickField";
 import { faultText } from "../asking";
@@ -12,7 +13,16 @@ import { places } from "../practice/page";
 import { type FieldOf, RecordPanel } from "../RecordPanel";
 import { type Clinic, clinicFault, type Draft, draftOf, requestOf, timeZones, zoneName } from "./clinic";
 
-type Practice = Lists<"Clinics" | "Prefs" | "Defs" | "Providers" | "ProviderClinicLinks" | "EmailAddresses">;
+type Practice = Lists<
+  | "Clinics"
+  | "Prefs"
+  | "Defs"
+  | "Providers"
+  | "ProviderClinicLinks"
+  | "EmailAddresses"
+  | "Programs"
+  | "ProgramProperties"
+>;
 
 /** Each of the three addresses. Their fields say which one they are of. */
 const address = (kind: "" | "Billing" | "PayTo", of: string): readonly FieldOf<Draft>[] => [
@@ -246,7 +256,7 @@ export function ClinicPanel({
           ],
         },
         { kind: "note", name: "SchedNote", label: "Scheduling Note", rows: 2 },
-        { kind: "switch", name: "IsMedicalOnly", label: "Is Medical" },
+        ...(isWorksLinked(lists) ? [] : [{ kind: "switch", name: "IsMedicalOnly", label: "Is Medical" } as const]),
         {
           kind: "switch",
           name: "HasProcOnRx",

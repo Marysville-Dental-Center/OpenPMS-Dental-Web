@@ -32,6 +32,8 @@ export function Clinics() {
     "Providers",
     "ProviderClinicLinks",
     "EmailAddresses",
+    "Programs",
+    "ProgramProperties",
   );
   const session = useApi("getAuthMe", {}).data?.data.Clinics;
   const { isKnown, missing } = useRights();
