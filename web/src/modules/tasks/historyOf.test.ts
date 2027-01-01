@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import type { Version } from "./answers";
-import { historyOf } from "./history";
+import { historyOf } from "./historyOf";
 import { editing, practice, task } from "./invented";
 
 const version = (TaskHistNum: number, more: Version = {}): Version =>

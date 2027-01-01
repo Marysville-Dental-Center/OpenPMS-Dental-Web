@@ -5,6 +5,9 @@
   modules/<name>   import from app, ui, api and themselves, never from another module
   app              may import from all: it opens the modules
 
+And no two files of a folder whose names differ only in case (Rows.tsx and rows.ts): on Windows and macOS an import of one finds the other, and nothing
+compiles there.
+
 Run: python3 tools/check_imports.py [folder]
 """
 import re
@@ -25,6 +28,11 @@ def main():
     src = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "web" / "src").resolve()
     files = sorted(f for f in src.rglob("*") if f.suffix in (".ts", ".tsx"))
     faults = []
+    names = {}
+    for file in files:
+        other = names.setdefault((file.parent, file.stem.lower()), file)
+        if other.stem != file.stem:
+            faults.append(f"{file.relative_to(src)}: its name differs from {other.name} only in case")
     for file in files:
         here = part(file.relative_to(src))
         for target in IMPORT.findall(file.read_text(encoding="utf-8")):

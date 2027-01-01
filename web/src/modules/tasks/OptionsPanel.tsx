@@ -17,7 +17,7 @@ import { Panel, Section } from "../../ui/Panel";
 import { Empty, Failed, Loading } from "../../ui/States";
 import type { Practice, Tree } from "./answers";
 import { byClinics, byRegions, dateChoices, type Filter, filterFault, regionsOf } from "./filter";
-import { allIn, type Branch, blockable, blocksBody, tick, ticked } from "./lists";
+import { allIn, type Branch, blockable, blocksBody, tick, ticked } from "./listsOf";
 import { type Showing, usualSince } from "./question";
 import styles from "./Tasks.module.css";
 

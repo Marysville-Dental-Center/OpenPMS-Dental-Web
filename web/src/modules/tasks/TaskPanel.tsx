@@ -23,7 +23,7 @@ import { useDoes } from "./does";
 import { copyText, noInboxOfTheirs, prioritiesOf, replyTo, wordsOf } from "./edit";
 import { Notes } from "./Notes";
 import { isGone } from "./reading";
-import { aboutWords } from "./rows";
+import { aboutWords } from "./rowsOf";
 import styles from "./Tasks.module.css";
 import { dayAndTime } from "./times";
 import { howOf, inboxOf, useMe, usePractice } from "./use";

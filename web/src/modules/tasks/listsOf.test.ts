@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import { practice, tree, treeList } from "./invented";
-import { above, allIn, blockable, blocksBody, branches, choicesFor, tick, ticked } from "./lists";
+import { above, allIn, blockable, blocksBody, branches, choicesFor, tick, ticked } from "./listsOf";
 
 const names = (about: "None" | "Patient" | "Appointment", typed = "", more: object = {}) =>
   choicesFor(tree, practice.Userods, { about, hasAll: false, typed, inbox: null, ...more }).map(({ name }) => name);

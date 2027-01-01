@@ -12,7 +12,7 @@ import type { Practice, TaskRow, View } from "./answers";
 import { hasLists, type Place } from "./question";
 import { type Hit, Rows } from "./Rows";
 import { ask } from "./reading";
-import { shownOf } from "./rows";
+import { shownOf } from "./rowsOf";
 import styles from "./Tasks.module.css";
 
 const titles: Record<Place["tab"], string> = {

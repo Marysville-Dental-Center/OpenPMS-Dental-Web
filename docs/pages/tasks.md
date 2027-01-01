@@ -14,7 +14,7 @@ readers, `FormTaskListSelect`, `FormTaskListEdit`, `FormTaskOptions`, `FrmTaskFi
 | The tabs | **For me**, **New**, **Open** (where the practice shows them), the selected patient, **Reminders**. Main, and in practices with the older repeating lists Repeating, By Date, By Week and By Month, stand at the left | `question.ts` |
 | The lists at the left | One's own, the inbox first; then all as a tree, the inboxes and the archived ones folded. The number is what is new in a list and below it | `Lists.tsx` |
 | For me | Opens one's inbox, or the first list that one follows | `TasksPage.tsx` |
-| A row | The short description, or the description with its notes; whom it is about; list, day, writer. What is new is bold with a dot; the line at the left is the priority's color. With "Default tasks to collapsed state" a long one shows its beginning and its last note | `rows.ts` |
+| A row | The short description, or the description with its notes; whom it is about; list, day, writer. What is new is bold with a dot; the line at the left is the priority's color. With "Default tasks to collapsed state" a long one shows its beginning and its last note | `rowsOf.ts` |
 | New | For each user by itself, or as a status that all share, as the practice has set it | `edit.ts` |
 | Names of records | A text has "claim #456"; the page shows the name that the API gives with it, and saves the number | `names.ts` |
 | The filter | The list's own, otherwise the practice's; another one holds until one opens another list | `filter.ts` |
@@ -32,9 +32,9 @@ readers, `FormTaskListSelect`, `FormTaskListEdit`, `FormTaskOptions`, `FrmTaskFi
 | Reminder | Once, or every so many days, weeks with their days, months, years | `reminder.ts` |
 | Cut, Copy, Paste | Lists are only cut. The dates of the older tabs follow the place. One open task for an appointment, unless the practice allows several | `paste.ts`, `held.ts` |
 | A list | Add, edit, delete when empty, archive, subscribe; each says why it can't be done here | `menu.ts`, `listDoes.ts` |
-| Blocks | A list with others in it takes them along | `lists.ts`, `OptionsPanel.tsx` |
+| Blocks | A list with others in it takes them along | `listsOf.ts`, `OptionsPanel.tsx` |
 | Search | While one types; the words that were found are marked. A task's number on the clipboard opens that task | `search.ts`, `SearchPage.tsx` |
-| History | Each version compared with the next, the last with the task as it is | `history.ts` |
+| History | Each version compared with the next, the last with the task as it is | `historyOf.ts` |
 
 ## Operations
 

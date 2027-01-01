@@ -16,7 +16,7 @@ import type { Practice, Task } from "./answers";
 import { ChooseList } from "./ChooseList";
 import { DatedPart, type Editing, ListPart, MarksPart, ReminderPart, TextPart } from "./Editor";
 import { type Draft, draftOf, faultOf, newBody, noPriorities, prioritiesOf, type Unread, usualPriority } from "./edit";
-import type { Choice } from "./lists";
+import type { Choice } from "./listsOf";
 import { allowsMultiple, howOf, useMe, usePractice } from "./use";
 
 export interface Start {

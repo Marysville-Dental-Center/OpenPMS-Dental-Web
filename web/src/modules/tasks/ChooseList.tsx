@@ -10,7 +10,7 @@ import { Grid } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
 import { Empty, Failed, Loading } from "../../ui/States";
 import type { Practice, Tree } from "./answers";
-import { type About, type Choice, choicesFor, notChosen, onlyWithInbox } from "./lists";
+import { type About, type Choice, choicesFor, notChosen, onlyWithInbox } from "./listsOf";
 import styles from "./Tasks.module.css";
 
 const columns: readonly Column<Choice>[] = [

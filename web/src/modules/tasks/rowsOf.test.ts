@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import type { Task, TaskRow } from "./answers";
 import { listRow, note, practice, taskRow, withPrefs } from "./invented";
-import { aboutWords, earlierNotes, findLists, listWords, shownOf, taskWords } from "./rows";
+import { aboutWords, earlierNotes, findLists, listWords, shownOf, taskWords } from "./rowsOf";
 
 const ines = { IsGone: false, PatNum: 7, LName: "Demo", FName: "Ines", Preferred: "", MiddleI: "" };
 const words = (task: Task, more: Partial<TaskRow> = {}, isOpen = false) =>

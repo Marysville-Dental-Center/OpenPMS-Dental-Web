@@ -42,7 +42,7 @@ import {
 import { History } from "./History";
 import { Notes } from "./Notes";
 import { isGone } from "./reading";
-import { aboutWords } from "./rows";
+import { aboutWords } from "./rowsOf";
 import { deleted } from "./TaskPanel";
 import styles from "./Tasks.module.css";
 import { dayAndTime } from "./times";

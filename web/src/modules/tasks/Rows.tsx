@@ -8,7 +8,7 @@ import { Mark, Status } from "../../ui/Mark";
 import { Menu, type MenuEntries } from "../../ui/Menu";
 import type { Point } from "../../ui/popover";
 import type { ListRow, Practice, Reference, Tab, TaskRow } from "./answers";
-import { earlierNotes, listWords, taskWords } from "./rows";
+import { earlierNotes, listWords, taskWords } from "./rowsOf";
 import styles from "./Tasks.module.css";
 
 export type Hit = { list: ListRow } | { task: TaskRow };

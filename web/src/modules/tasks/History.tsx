@@ -5,7 +5,7 @@ import { troubleOf } from "../../app/problems";
 import { Panel } from "../../ui/Panel";
 import { Empty, Failed, Loading } from "../../ui/States";
 import type { Practice } from "./answers";
-import { historyOf } from "./history";
+import { historyOf } from "./historyOf";
 import styles from "./Tasks.module.css";
 
 export function History({ TaskNum, practice, onClose }: { TaskNum: number; practice: Practice; onClose: () => void }) {

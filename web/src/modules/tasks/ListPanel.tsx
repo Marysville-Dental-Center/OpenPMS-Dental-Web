@@ -13,7 +13,7 @@ import { Panel } from "../../ui/Panel";
 import { Failed, Loading } from "../../ui/States";
 import type { DateType, FilterType, Practice, TaskList } from "./answers";
 import { practiceFilter, regionsOf } from "./filter";
-import type { About } from "./lists";
+import type { About } from "./listsOf";
 import { howOf, usePractice } from "./use";
 
 /** A new list, and where it goes. */
