@@ -6,6 +6,7 @@ import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { useLists } from "../../../app/lists";
+import { isWorksLinked } from "../../../app/otherProgram";
 import { PatientField } from "../../../app/PatientField";
 import { usePatient } from "../../../app/patient";
 import { useSave } from "../../../app/saving";
@@ -87,7 +88,7 @@ export function Patients() {
   const [first, second] = [oneChart.data?.data, otherChart.data?.data];
   const { PatNum: selected, select } = usePatient();
   const { save } = useSave("mergePatients", { hasOwnRule: true });
-  const programs = useLists("Programs").lists?.Programs;
+  const programs = useLists("Programs", "ProgramProperties").lists;
   const conflicts = useMemo(() => (first && second ? conflictsOf(first, second) : noConflicts), [first, second]);
   /** The fields for which the value of the one that goes was chosen, for these two alone. */
   const [taken, setTaken] = useState<{ pair: string; names: ReadonlySet<string> }>({ pair: "", names: new Set() });
@@ -116,7 +117,7 @@ export function Patients() {
   const notes: string[] = [];
   if (one.person && other.person && !isSamePerson(one.person, other.person)) {
     notes.push("The two patients do not have the same first name, last name, and birthdate.");
-    if (programs?.some(({ ProgName, Enabled }) => ProgName === "eClinicalWorks" && Enabled))
+    if (programs && isWorksLinked(programs))
       notes.push(
         "The patients must first be merged from within eCW, then immediately merged in the same order here. Otherwise some information may not properly bridge between the two programs.",
       );

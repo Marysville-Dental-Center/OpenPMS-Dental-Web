@@ -169,6 +169,26 @@ test("a generic with brands, and the same one twice, can't go", async () => {
   await screen.findByText(/Cannot merge the same Billing Type/);
 });
 
+test("patients: with eClinicalWorks linked they are merged there first, in its standalone mode not", async () => {
+  const words = /must first be merged from within eCW/;
+  const inMode = (PropertyValue: string) => ({
+    has,
+    rows: {
+      Programs: [{ ProgramNum: 4, ProgName: "eClinicalWorks", Enabled: true }],
+      ProgramProperties: [{ ProgramNum: 4, PropertyDesc: "eClinicalWorksMode", PropertyValue }],
+    },
+  });
+  for (const mode of ["0", "2"]) {
+    open("/tools/merge/patients?from=287&into=912", inMode(mode));
+    await ready();
+    expect((await screen.findAllByText(words)).length, mode).toBeGreaterThan(0);
+  }
+  open("/tools/merge/patients?from=287&into=912", inMode("1"));
+  await ready();
+  expect(screen.getAllByText(/do not have the same first name/).length).toBeGreaterThan(0);
+  expect(screen.queryByText(words)).toBeNull();
+});
+
 test("patients: two names, a family that moves, and a value chosen for each field with two", async () => {
   const { of } = open("/tools/merge/patients?from=287&into=912", { has });
   await ready();

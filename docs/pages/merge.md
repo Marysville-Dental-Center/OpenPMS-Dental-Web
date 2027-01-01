@@ -42,7 +42,7 @@ The two stand in the address by number, never by name, so that a list can lead h
 | Rule | Read in |
 |---|---|
 | **Patients:** one with insurance and one with a discount plan can't be merged. With two discount plans the one that stays keeps its own | `FormPatientMerge:91` |
-| Another name or birth date is said. Where eClinicalWorks is switched on, also that they are merged there first | `FormPatientMerge:103` |
+| Another name or birth date is said. Where eClinicalWorks is on in tight or full mode, also that they are merged there first | `FormPatientMerge:103` |
 | A patient field that both have with different values is chosen on the page. It begins with the value of the one that stays | `ApiPatientMerge.GetPatFieldConflicts` |
 | Files that could not be copied are counted afterwards. An older server doesn't count them; then the page says to check the images | `FormPatientMerge:209` |
 | Was the one that went the selected patient, the one that stays is selected | `FormPatientMerge:217` |
