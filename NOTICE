@@ -281,11 +281,12 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       ChangeColorAt) and WpfControlsOD/Frms/FrmImageScale.xaml.cs
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
   web/src/modules/imaging/drawing/TextForm.tsx, textEdit.ts and useLayers.tsx
-    a text on an image in its fields, the colors of a text, and whether what
-    people drew shows, written anew
+    a text on an image in its fields, the colors of a text, whether what people
+    drew shows, and what the program link of an image analysis sets, written anew
       from WpfControlsOD/Frms/FrmImageDrawEdit.xaml.cs,
-      OpenPmsDental/Forms/FormImageDrawColor.cs and
-      WpfControlsOD/Frms/FrmImageFilter.xaml.cs
+      OpenPmsDental/Forms/FormImageDrawColor.cs,
+      WpfControlsOD/Frms/FrmImageFilter.xaml.cs and
+      OpenPmsDentalBusiness/TableTypes/ImageDraw.cs (GetFontSize)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
       OpenPmsDentalBusiness/Imaging/ImageDrawFontSizeSync.cs, the fork's own
       part, AGPL-3.0-or-later

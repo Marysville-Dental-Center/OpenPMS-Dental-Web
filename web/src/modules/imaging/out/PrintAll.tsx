@@ -12,9 +12,10 @@ import type { MenuEntry } from "../../../ui/Menu";
 import { Panel } from "../../../ui/Panel";
 import { fileKindOf, type ImageRow, keyOf } from "../answers";
 import type { Category } from "../categories";
-import { AT_FIRST } from "../changes/layers";
+import type { ShownLayers } from "../changes/layers";
 import { nameOfRow } from "../changes/whole";
 import { drawnOnImage } from "../drawing/shownHere";
+import { useUsualLayers } from "../drawing/useLayers";
 import { asShown, inLots, isUnreadable } from "./asShown";
 import styles from "./PrintAll.module.css";
 import { type PaperSheet, putOnPaper } from "./paper";
@@ -132,6 +133,7 @@ function PrintAll({ patNum, category }: { patNum: number; category: Category }) 
 function usePrintLot(patNum: number) {
   const { save } = useSave("logPrinting");
   const readHeads = useHeads(patNum);
+  const layers = useUsualLayers();
   const { run } = useRun();
   const [progress, setProgress] = useState("");
   const [left, setLeft] = useState<readonly ImageRow[]>([]);
@@ -181,7 +183,7 @@ function usePrintLot(patNum: number) {
         const read = await each(
           rows,
           (row) => row,
-          async (row) => ({ row, shown: shownOf(await viewOf(row)) }),
+          async (row) => ({ row, shown: shownOf(await viewOf(row), layers) }),
         );
         goOn();
         const heads = read.some(({ shown }) => hasHeading(shown)) ? await readHeads() : null;
@@ -214,8 +216,8 @@ function usePrintLot(patNum: number) {
 
 const viewOf = async ({ DocNum = 0 }: ImageRow) => (await askApi("getDocumentView", { Path: { DocNum } })).data;
 /** The list has only images that are in no mount. */
-const shownOf = (view: Schemas["DocumentView"]): Shown => ({
+const shownOf = (view: Schemas["DocumentView"], layers: ShownLayers): Shown => ({
   is: "image",
   document: view.Document,
-  drawn: (size) => drawnOnImage(view, undefined, size, AT_FIRST),
+  drawn: (size) => drawnOnImage(view, undefined, size, layers),
 });

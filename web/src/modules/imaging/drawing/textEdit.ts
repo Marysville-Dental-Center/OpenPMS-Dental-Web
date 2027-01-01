@@ -32,7 +32,7 @@ export interface TextEdit {
 
 /** The smallest and the largest in which one is drawn. */
 const [SMALLEST, LARGEST] = [1, 100];
-const rounded = (size: number): string => String(Math.round(size * 100) / 100);
+export const rounded = (size: number): string => String(Math.round(size * 100) / 100);
 const numberOf = (text: string): number => (text.trim() === "" ? Number.NaN : Number(text.trim()));
 const sizes = (actual: number, zoom: number) => ({ actual: rounded(actual), apparent: rounded(actual * zoom) });
 const place = ({ x, y }: Point) => ({ x: String(Math.trunc(x)), y: String(Math.trunc(y)) });

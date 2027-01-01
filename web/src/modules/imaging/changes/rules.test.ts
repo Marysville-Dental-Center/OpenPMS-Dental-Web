@@ -272,6 +272,59 @@ test("layers: at first all but the tooth parts; on a mount only what is in a slo
   expect(layers.shownOnImage(mount.Drawings, { ...withParts, hasDrawings: false })).toHaveLength(3);
 });
 
+test("the program link of the image analysis: found by its settings, whatever it is called", () => {
+  const programs = [
+    { ProgramNum: 7, ProgName: "Another", Enabled: true },
+    { ProgramNum: 8, ProgName: "Made up", Enabled: true },
+  ];
+  const settings = (atFirst: string, size: string) => [
+    { ProgramNum: 7, PropertyDesc: "Path", PropertyValue: "" },
+    { ProgramNum: 8, PropertyDesc: "Text font size", PropertyValue: size },
+    { ProgramNum: 8, PropertyDesc: "Show Made up annotations by default", PropertyValue: atFirst },
+  ];
+  const on = { isOn: true, service: "Made up", fontSize: 18, isShownAtFirst: true };
+  expect(layers.analysisLinkOf(programs, settings("true", "18"))).toEqual(on);
+  expect(layers.analysisLinkOf(programs, settings("false", "no size"))).toEqual({
+    ...on,
+    fontSize: null,
+    isShownAtFirst: false,
+  });
+  expect(layers.analysisLinkOf(programs, [])).toBeNull();
+
+  const text = line(1, "", { DrawType: "Text", DrawText: "1,1;Hi", FontSize: 9 });
+  const found = line(2, "1,1;2,2", { Finding: { Service: "Made up", Layer: 5 } });
+  const other = line(3, "1,1;2,2", { Finding: { Service: "Another service", Layer: 5 } });
+  const shown = (link: layers.AnalysisLink | null) =>
+    layers
+      .shownOnImage([text, found, other], { ...layers.AT_FIRST, ...layers.ofLink(link) })
+      .map(({ ImageDrawNum, FontSize }) => [ImageDrawNum, FontSize]);
+  expect(shown(on)).toEqual([
+    [1, 18],
+    [2, undefined],
+    [3, undefined],
+  ]);
+  // Turned off, its size counts no more.
+  const isOff = layers.analysisLinkOf(
+    programs.map((one) => ({ ...one, Enabled: false })),
+    settings("true", "18"),
+  );
+  expect(shown(isOff)).toEqual([
+    [1, 9],
+    [3, undefined],
+  ]);
+  expect(shown(null)).toHaveLength(3);
+});
+
+test("what of the findings is hidden, but for what is so at first", () => {
+  const found = [5, 5, 15].map((Layer, at) => line(at, "1,1;2,2", { Finding: { Service: "Made up", Layer } }));
+  const words = (how: Partial<layers.ShownLayers>) =>
+    layers.kindsOf(layers.hiddenFindings([...found, line(9, "1,1;2,2")], { ...layers.AT_FIRST, ...how }));
+  expect(words({})).toBe("");
+  expect(words({ hasFindings: false })).toBe("2 Caries - Progressed");
+  expect(words({ hidden: new Set([5]) })).toBe("2 Caries - Progressed");
+  expect(words({ hasFindings: false, off: ["Made up"] })).toBe("");
+});
+
 const mount = madeUpMount as Schemas["MountView"];
 test("a mount: what is sent for a move, and the gesture that takes it back", () => {
   expect(mounts.placeOf(mount, { does: "move", docNum: 61, slot: 23 })).toEqual({

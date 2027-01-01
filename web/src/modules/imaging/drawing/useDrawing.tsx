@@ -35,6 +35,7 @@ import {
   wordsOf,
   written,
 } from "../changes/drawings";
+import { withSize } from "../changes/layers";
 import type { KeptScale } from "../changes/useDrawn";
 import { DrawBar } from "./DrawBar";
 import { Drawings, drawnWords } from "./Drawings";
@@ -45,7 +46,7 @@ import type { ShownDrawing } from "./shownHere";
 import { against, begun, draftOf, faultsOf, opened, placedAt, placeOf, previewOf, type TextEdit } from "./textEdit";
 import { lettersOf, uprightOn } from "./texts";
 import { useHidden } from "./useHidden";
-import { HiddenWords, isHiding, setLayers, useLayers } from "./useLayers";
+import { HiddenFindings, HiddenWords, isHiding, setLayers, useLayers } from "./useLayers";
 
 export type DrawTool =
   "Text" | "Pen" | "Line" | "Polygon" | "EditPoints" | "Measure" | "SetScale" | "Eraser" | "ChangeColor";
@@ -134,7 +135,10 @@ export function useDrawing(given: DrawingOn) {
   const sheet: Sheet = { on, size, ...colors };
   const hidden = useHidden();
   /** As it shows. What the tools change and send is always as it is stored. */
-  const measure: Measure = useCallback((drawing) => lettersOf(shownDrawing(drawing, hidden), lie), [hidden, lie]);
+  const measure: Measure = useCallback(
+    (drawing) => lettersOf(withSize(shownDrawing(drawing, hidden), layers), lie),
+    [hidden, layers, lie],
+  );
 
   const send = async (draft: Draft, does: string) => {
     const one = { draft };
@@ -151,7 +155,8 @@ export function useDrawing(given: DrawingOn) {
     shown
       .filter(({ drawing }) => ![...busy].some((one) => one.ImageDrawNum === drawing.ImageDrawNum))
       .filter(({ slot }) => !slot || isIn(slot, { x, y }))
-      .map(({ drawing }) => drawing);
+      // As it is stored: on the screen a text may have another size.
+      .map(({ drawing }) => stored.find((one) => one.ImageDrawNum === drawing.ImageDrawNum) ?? drawing);
 
   const dropHand = () => {
     inHand.current = {};
@@ -411,7 +416,10 @@ export function useDrawing(given: DrawingOn) {
   };
   // ---- What shows -----------------------------------------------------------------------------------------------------------------------
 
-  const now = withWaiting(shown, waiting, inHand.current, sheet, text);
+  const now = withWaiting(shown, waiting, inHand.current, sheet, text).map((one) => ({
+    ...one,
+    drawing: withSize(one.drawing, layers),
+  }));
   const length = measured && scale ? lengthWords(pointsOf(measured.line), scale) : "";
   const isSomething = now.length > 0;
   const show = (zoom: number): ReactNode => (
@@ -515,6 +523,7 @@ export function useDrawing(given: DrawingOn) {
                 onCancel: cancelText,
                 isSaving,
                 masked,
+                fixedSize: layers.fontSize,
               }
             : undefined
         }
@@ -538,7 +547,12 @@ export function useDrawing(given: DrawingOn) {
     draw,
     drawn: isSomething || measured || text ? show : undefined,
     words: drawnWords(now, hidden),
-    hidden: isHiding(layers, stored) && <HiddenWords />,
+    hidden: (
+      <>
+        {isHiding(layers, stored) && <HiddenWords />}
+        <HiddenFindings drawings={stored} layers={layers} />
+      </>
+    ),
   };
 }
 

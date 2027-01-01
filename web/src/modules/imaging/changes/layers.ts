@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // "Layers": which drawings show. A person's own all together, and what an image analysis has found by kind. It isn't stored and lasts as long
 // as the person is signed in. After the Windows app (FrmPearlLayers, EnumCategoryOD; ControlImageDisplay.cs, IsDrawingShown).
+import type { ReferenceRows } from "../../../api/lists";
 import type { Schemas } from "../../../api/types";
 import type { MountSlot } from "../answers";
 import type { Drawing } from "./drawings";
@@ -57,9 +58,19 @@ export interface ShownLayers {
   hasFindings: boolean;
   /** The kinds that don't show, by their numbers. */
   hidden: ReadonlySet<number>;
+  /** The services that the practice has turned off among its program links. Nothing of theirs shows. */
+  off: readonly string[];
+  /** In which every text is drawn, while such a link is on. */
+  fontSize: number | null;
 }
 /** At first all but the tooth parts. */
-export const AT_FIRST: ShownLayers = { hasDrawings: true, hasFindings: true, hidden: new Set(TOOTH_PARTS.numbers) };
+export const AT_FIRST: ShownLayers = {
+  hasDrawings: true,
+  hasFindings: true,
+  hidden: new Set(TOOTH_PARTS.numbers),
+  off: [],
+  fontSize: null,
+};
 
 export const isOn = (shown: ShownLayers, layer: Layer): boolean => !layer.numbers.some((one) => shown.hidden.has(one));
 export function switched(shown: ShownLayers, layer: Layer, isOnNow: boolean): ShownLayers {
@@ -68,20 +79,71 @@ export function switched(shown: ShownLayers, layer: Layer, isOnNow: boolean): Sh
   return { ...shown, hidden };
 }
 
-const isOfShownLayer = ({ Finding }: Drawing, { hasDrawings, hasFindings, hidden }: ShownLayers) =>
-  Finding ? hasFindings && !hidden.has(Finding.Layer) : hasDrawings;
+/** Found by a service that the practice uses. */
+export const isFound = ({ Finding }: Drawing, { off }: Pick<ShownLayers, "off">): boolean =>
+  Finding !== undefined && !off.includes(Finding.Service);
+const isOfShownLayer = (drawing: Drawing, shown: ShownLayers) =>
+  drawing.Finding
+    ? isFound(drawing, shown) && shown.hasFindings && !shown.hidden.has(drawing.Finding.Layer)
+    : shown.hasDrawings;
+/** As it is drawn, and not as it is stored. */
+export const withSize = (drawing: Drawing, { fontSize }: Pick<ShownLayers, "fontSize">): Drawing =>
+  drawing.DrawType === "Text" && fontSize !== null ? { ...drawing, FontSize: fontSize } : drawing;
+
+/** What the practice has set in the program link of an image analysis. */
+export interface AnalysisLink {
+  isOn: boolean;
+  /** Its name, which its findings have as their service. */
+  service: string;
+  fontSize: number | null;
+  /** Whether findings show before somebody has chosen. */
+  isShownAtFirst: boolean;
+}
+type Link = Pick<ReferenceRows["Programs"], "ProgramNum" | "ProgName" | "Enabled">;
+type Setting = Pick<ReferenceRows["ProgramProperties"], "ProgramNum" | "PropertyDesc" | "PropertyValue">;
+/** The link that has these settings, whatever its name is. Null: the practice has none. */
+export function analysisLinkOf(programs: readonly Link[], settings: readonly Setting[]): AnalysisLink | null {
+  const font = settings.find(({ PropertyDesc }) => PropertyDesc === "Text font size");
+  const link = font && programs.find(({ ProgramNum }) => ProgramNum === font.ProgramNum);
+  if (!link) return null;
+  const atFirst = settings.find(
+    (one) => one.ProgramNum === link.ProgramNum && /^Show .* annotations by default$/.test(one.PropertyDesc ?? ""),
+  );
+  const size = Number.parseFloat(font.PropertyValue ?? "");
+  const isOn = link.Enabled === true;
+  return {
+    isOn,
+    service: link.ProgName ?? "",
+    fontSize: isOn && size > 0 ? size : null,
+    isShownAtFirst: !/^(false|0)$/i.test(atFirst?.PropertyValue?.trim() ?? ""),
+  };
+}
+/** What follows from it for everybody. */
+export const ofLink = (link: AnalysisLink | null): Pick<ShownLayers, "off" | "fontSize"> => ({
+  off: link && !link.isOn ? [link.service] : [],
+  fontSize: link?.fontSize ?? null,
+});
+
+/** "Hidden here: 2 Calculus." What nobody looks for, as it is hidden at first, isn't named. */
+export function hiddenFindings(drawings: readonly Drawing[], shown: ShownLayers): readonly Drawing[] {
+  const found = drawings.filter((one) => isFound(one, shown) && !AT_FIRST.hidden.has(one.Finding?.Layer ?? 0));
+  return shown.hasFindings ? found.filter((one) => shown.hidden.has(one.Finding?.Layer ?? 0)) : found;
+}
 
 /** On an image by itself. What is measured in the pixels of a mount has no place there. */
 export const shownOnImage = (drawings: readonly Drawing[], shown: ShownLayers): Drawing[] =>
-  drawings.filter((one) => one.DrawType !== "ScaleValue" && !one.MountNum && isOfShownLayer(one, shown));
+  drawings
+    .filter((one) => one.DrawType !== "ScaleValue" && !one.MountNum && isOfShownLayer(one, shown))
+    .map((one) => withSize(one, shown));
 
 /** On a mount, each with the slot that cuts it off. What was found on an image that is in no slot doesn't show. */
 export function shownOnMount(
   { Drawings, Documents, Items }: Pick<Schemas["MountView"], "Drawings" | "Documents" | "Items">,
   shown: ShownLayers,
 ): { drawing: Drawing; slot: MountSlot | null }[] {
-  return Drawings.flatMap((drawing): { drawing: Drawing; slot: MountSlot | null }[] => {
-    if (drawing.DrawType === "ScaleValue" || !isOfShownLayer(drawing, shown)) return [];
+  return Drawings.flatMap((stored): { drawing: Drawing; slot: MountSlot | null }[] => {
+    if (stored.DrawType === "ScaleValue" || !isOfShownLayer(stored, shown)) return [];
+    const drawing = withSize(stored, shown);
     if (!drawing.DocNum) return [{ drawing, slot: null }];
     const at = Documents.find(({ Document }) => Document.DocNum === drawing.DocNum)?.Document.MountItemNum;
     const slot = Items.find((one) => one.MountItemNum === at && (one.ItemOrder ?? 0) > 0);

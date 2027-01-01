@@ -7,7 +7,7 @@ import { ColorField } from "../../../ui/ColorField";
 import { fromArgb } from "../../../ui/colors";
 import { CheckField, TextField } from "../../../ui/Field";
 import { CLEAR, FINDING, groundFor, isClear, LONGEST_TEXT, toArgb } from "../changes/drawings";
-import { groundShown, isTyped, sized, type TextEdit, type TextFaults } from "./textEdit";
+import { groundShown, isTyped, rounded, sized, type TextEdit, type TextFaults } from "./textEdit";
 
 export interface TextFormProps {
   edit: TextEdit;
@@ -19,9 +19,11 @@ export interface TextFormProps {
   isSaving: boolean;
   /** What shows in place of words that the person may not see all of. They can't be changed then, and the stored ones stay. */
   masked?: string | undefined;
+  /** In which the practice has every text drawn. Then a size of its own has no use here. */
+  fixedSize: number | null;
 }
 
-export function TextForm({ edit, onChange, onSave, onDelete, onCancel, isSaving, masked }: TextFormProps) {
+export function TextForm({ edit, onChange, onSave, onDelete, onCancel, isSaving, masked, fixedSize }: TextFormProps) {
   const [faults, setFaults] = useState<TextFaults>({});
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => first.current?.focus(), []);
@@ -47,21 +49,21 @@ export function TextForm({ edit, onChange, onSave, onDelete, onCancel, isSaving,
       />
       <TextField
         label="Apparent size"
-        value={edit.apparent}
+        value={fixedSize === null ? edit.apparent : rounded(fixedSize * edit.zoom)}
         onChange={(text) => onChange(sized(edit, "apparent", text))}
         letters={5}
         maxLength={8}
         inputMode="decimal"
-        readOnly={isFinding}
+        readOnly={isFinding || fixedSize !== null}
       />
       <TextField
         label="Actual size"
-        value={edit.actual}
+        value={fixedSize === null ? edit.actual : rounded(fixedSize)}
         onChange={(text) => onChange(sized(edit, "actual", text))}
         letters={5}
         maxLength={8}
         inputMode="decimal"
-        readOnly={isFinding}
+        readOnly={isFinding || fixedSize !== null}
         fault={faults.actual}
       />
       <TextField

@@ -100,6 +100,8 @@ One that has none yet gets its first ones from who opens it: [the first window](
   the background or none. The image shows at once what they say; a click or a drag puts it elsewhere, `Enter` saves it. A text that is there is dragged to another place, or a click opens it, with **Delete** too. When a colleague has changed it meanwhile, what one hasn't touched
   follows theirs, and where both have changed the same one is told before it is saved. Words and size of a finding stay as they are. The words of a text that
   shows [with masks](images.md#how-the-page-is-divided) stay too: it can be moved, colored and erased, and what is saved are the stored words, never a mask. After **Write** the tool is Text, as in the Windows app, so that the length can be moved.
+- **When the practice uses an image analysis,** its program link counts: every text on an image shows in the size that is set there, also on paper and in a file, and the fields of a text show that size and can't change it, as in the Windows app. The text keeps the size it is
+  stored with. While the link is turned off, nothing of its findings shows. Where the link says that findings don't show at first, a line below the image says which are hidden, with **Show them**.
 - **Pen, Polygon:** with the button held down; by keyboard `Enter` begins and ends it. A polygon is filled. A point comes when the pen has gone three pixels of the image, as in the Windows app. A way of more than 4,000 points goes on in a second drawing.
 - **Change Color:** a click gives a drawing the color that is chosen, also a finding, and a text the background too.
 - **Filter** hides what people drew, on all images and mounts, until it is pressed again or the person signs out; findings stay. A line below the image says so, with a button to show it. Print, Export and Copy leave it out too, as in the Windows app, and say that; **Print All in Category** has it.
@@ -177,7 +179,6 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 ## Not done, not tried
 
 - The layers. The rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet.
-- The size of texts that the image analysis sets for all of them in the Windows app.
 - **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long (`Full` with `Colors`, [web-server.md](../web-server.md#pictures)): one request for either kind, and the answer's type says which it is. Of a larger one the page
   says how large it is; its zoom, its size and its crop are those of the real one. What the page still has isn't sent again while the server says that it is the same. Not the file itself: it lacks these,
   and a browser would turn it as the camera says, which the record does already. They are turned, cropped, made larger, smaller and moved

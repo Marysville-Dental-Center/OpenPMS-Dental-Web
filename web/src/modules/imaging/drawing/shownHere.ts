@@ -5,7 +5,7 @@ import type { Schemas } from "../../../api/types";
 import type { Point, Size } from "../../../ui/image-viewer/geometry";
 import type { MountSlot } from "../answers";
 import type { Drawing } from "../changes/drawings";
-import { AT_FIRST, type ShownLayers, shownOnImage, shownOnMount } from "../changes/layers";
+import { type ShownLayers, shownOnImage, shownOnMount } from "../changes/layers";
 import { type Matrix, placeInSlot } from "../layout";
 
 export interface ShownDrawing {
@@ -53,8 +53,10 @@ export function drawnOnImage(
 
 /** An image as it goes to a letter, a form or a payer: with what is drawn on itself, whatever mount it is in (ImageHelper.cs,
  * GetBitmapOfDocumentFromDb). */
-export const drawnOnItself = ({ Drawings }: Pick<Schemas["DocumentView"], "Drawings">): ShownDrawing[] =>
-  shownOnImage(Drawings, AT_FIRST).map((drawing) => ({ drawing }));
+export const drawnOnItself = (
+  { Drawings }: Pick<Schemas["DocumentView"], "Drawings">,
+  shown: ShownLayers,
+): ShownDrawing[] => shownOnImage(Drawings, shown).map((drawing) => ({ drawing }));
 
 /** What was drawn on an image before it came into its mount doesn't show there, in the Windows app neither. */
 export const hiddenByMount = ({ Place, Drawings }: Pick<Schemas["DocumentView"], "Place" | "Drawings">): number =>

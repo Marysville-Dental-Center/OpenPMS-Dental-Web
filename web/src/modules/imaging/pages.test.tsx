@@ -6,6 +6,7 @@ import { setSession } from "../../api/client";
 import { Frame } from "../../app/Frame";
 import { levelsOfWindow } from "../../ui/image-viewer/window";
 import { expectNoAxeFaults } from "../../ui/testing";
+import { AT_FIRST } from "./changes/layers";
 import { begin } from "./made-up/answers.mjs";
 import {
   forgetSaves,
@@ -15,6 +16,7 @@ import {
   type PretendRefusal,
   withImageLists,
 } from "./made-up/images.mjs";
+import { remember } from "./remembered";
 import { giveRoom } from "./testing";
 
 giveRoom();
@@ -201,6 +203,8 @@ class Stream extends EventTarget {
 }
 
 beforeEach(() => {
+  // As after a new sign-in.
+  remember({ layers: AT_FIRST, hasLayers: false });
   instead.clear();
   fileKeys.length = 0;
   deleted.clear();
@@ -3680,6 +3684,57 @@ test("Filter hides what people drew, here and in what goes out, and says so", as
   await lineWords("Drawn on it: 1 line.");
   vi.restoreAllMocks();
 });
+
+/** With the program link of an image analysis. */
+const withLink = async (link: { Enabled?: boolean; atFirst?: string }, run: () => Promise<void>) => {
+  const of = (PropertyDesc: string, PropertyValue: string) => ({ ProgramNum: 8, PropertyDesc, PropertyValue });
+  Object.assign(madeUpLists, {
+    Programs: [{ ProgramNum: 8, ProgName: "Pearl", Enabled: link.Enabled ?? true }],
+    ProgramProperties: [of("Text font size", "18"), of("Show made up annotations by default", link.atFirst ?? "true")],
+  });
+  try {
+    await run();
+  } finally {
+    Object.assign(madeUpLists, { Programs: [], ProgramProperties: [] });
+  }
+};
+
+test("with an image analysis every text has the practice's size, and its own stays stored", () =>
+  withLink({}, async () => {
+    permissions = mayEdit;
+    await write({ DocNum: 912001 }, "Watch this");
+    saves.length = 0;
+    await openDraw();
+    await lineWords("Found by the image analysis");
+    pressDraw("Text");
+    clickOn([25, 25]);
+    const size = await ofDraw().findByLabelText<HTMLInputElement>("Actual size");
+    await waitFor(() => expect([size.value, size.readOnly]).toEqual(["18", true]));
+    typeIn("Text", "Look here");
+    pressDraw("Save");
+    await waitFor(() => expect(strokes()).toHaveLength(1));
+    expect(strokes()[0]?.body).toEqual({ DrawText: "20,20;Look here" });
+  }));
+
+test("findings that the practice hides at first are told, and come with one button", () =>
+  withLink({ atFirst: "false" }, async () => {
+    start("/images/912001");
+    await screen.findByRole("application", {}, { timeout: 10_000 });
+    await screen.findByText(/^Hidden here by Layers, .*: 1 Crowns\.$/);
+    expect(main().textContent).not.toContain("Found by the image analysis");
+    press("Show them");
+    await lineWords("Found by the image analysis: 1 Crowns.");
+    expect(screen.queryByText(/^Hidden here by Layers/)).toBeNull();
+  }));
+
+test("with its program link turned off nothing of the image analysis shows, and nothing tells of it", () =>
+  withLink({ Enabled: false }, async () => {
+    start("/images/912001");
+    await screen.findByRole("application", {}, { timeout: 10_000 });
+    await lineWords("Drawn on it: 1 line.");
+    await waitFor(() => expect(main().textContent).not.toContain("Found by the image analysis"));
+    expect(screen.queryByText(/Hidden here/)).toBeNull();
+  }));
 
 test("an image in a slot sends one to the mount, and on the mount a line is the mount's", async () => {
   permissions = mayEdit;

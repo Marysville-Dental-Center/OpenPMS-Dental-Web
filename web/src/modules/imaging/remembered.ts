@@ -20,6 +20,8 @@ interface Remembered {
   drawGround: number | null;
   /** Which drawings show. */
   layers: ShownLayers;
+  /** The practice's setting for it was looked at. After that it is as the person has it. */
+  hasLayers: boolean;
 }
 
 const nothing: Omit<Remembered, "session"> = {
@@ -30,6 +32,7 @@ const nothing: Omit<Remembered, "session"> = {
   drawColor: null,
   drawGround: null,
   layers: AT_FIRST,
+  hasLayers: false,
 };
 let kept: Remembered = { session: undefined, ...nothing };
 

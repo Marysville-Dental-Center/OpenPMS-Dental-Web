@@ -12,11 +12,12 @@ import { PdfViewer } from "../../ui/PdfViewer";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { fileKindOf, type ImageRow, keyOf, kindOf } from "./answers";
 import { categoriesOf, type Lists } from "./categories";
-import { AT_FIRST } from "./changes/layers";
+import type { ShownLayers } from "./changes/layers";
 import { nameOfRow } from "./changes/whole";
 import { type Hidden, shownDrawing, shownSlotText } from "./drawing/masks";
 import { drawnOnItself, drawnOnMount, type ShownDrawing } from "./drawing/shownHere";
 import { useHidden } from "./drawing/useHidden";
+import { useUsualLayers } from "./drawing/useLayers";
 import styles from "./ImagePicker.module.css";
 import { NotHere } from "./Item";
 import { asShown, isUnreadable } from "./out/asShown";
@@ -166,7 +167,11 @@ function Preview(props: PreviewProps) {
 const LONGEST = 1000;
 
 /** As it shows in Imaging: turned, cropped, with its brightness, and with the masks that this person sees there. */
-async function drawn({ row, PatNum, reason }: PreviewProps, hidden: Hidden, signal: AbortSignal): Promise<Blob> {
+async function drawn(
+  { row, PatNum, reason }: PreviewProps,
+  { hidden, layers }: { hidden: Hidden; layers: ShownLayers },
+  signal: AbortSignal,
+): Promise<Blob> {
   const masked = (all: ShownDrawing[]) => all.map((one) => ({ ...one, drawing: shownDrawing(one.drawing, hidden) }));
   const asking = { signal, reason };
   const how = { longest: LONGEST, asking };
@@ -176,14 +181,14 @@ async function drawn({ row, PatNum, reason }: PreviewProps, hidden: Hidden, sign
     const Items = data.Items.map((one) => ({ ...one, TextFilled: shownSlotText(one, hidden) }));
     const mount = { ...data, Items };
     return (
-      await asShown({ is: "mount", mount }, PatNum, { ...how, drawn: () => masked(drawnOnMount(mount, AT_FIRST)) })
+      await asShown({ is: "mount", mount }, PatNum, { ...how, drawn: () => masked(drawnOnMount(mount, layers)) })
     ).sheet.toFile("image/png");
   }
   const { data } = await ask("getDocumentView", { Path: { DocNum: row.DocNum ?? 0 }, Query: reason }, { signal });
   return (
     await asShown({ is: "image", document: data.Document }, PatNum, {
       ...how,
-      drawn: () => masked(drawnOnItself(data)),
+      drawn: () => masked(drawnOnItself(data, layers)),
     })
   ).sheet.toFile("image/png");
 }
@@ -191,8 +196,9 @@ async function drawn({ row, PatNum, reason }: PreviewProps, hidden: Hidden, sign
 export function PicturePreview(props: PreviewProps) {
   // Anew when the list says that it has changed.
   const hidden = useHidden();
-  const version = `${props.row.SmallPictureVersion ?? ""} ${hidden.birthdate} ${hidden.ssn}`;
-  const state = useLoaded((signal) => drawn(props, hidden, signal), version);
+  const layers = useUsualLayers();
+  const version = [props.row.SmallPictureVersion, hidden.birthdate, hidden.ssn, layers.fontSize, ...layers.off].join();
+  const state = useLoaded((signal) => drawn(props, { hidden, layers }, signal), version);
   if (state.is === "waiting") return <Loading />;
   if (state.is === "here") return <Drawn file={state.value} name={nameOfRow(props.row)} />;
   const { title, text, request } = troubleOf(state.error);
