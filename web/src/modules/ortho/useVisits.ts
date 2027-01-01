@@ -39,6 +39,8 @@ type Body = Operations["saveOrthoChart"]["Body"];
 const isOpen = (error: unknown): boolean =>
   isInDoubt(error) || (error instanceof ApiError && (error.status === 401 || error.status >= 500));
 
+type Sending = "nothing" | "saved" | { error: unknown };
+
 const noChanges: Changes = new Map();
 const noVisits: readonly Visit[] = [];
 /** The row that today gets by itself. */
@@ -88,14 +90,21 @@ export function useVisits(window: Window, lists: Lists, { today, mayEdit }: { to
   /** The last save that got no answer. Until it is known whether it was done, nothing else is saved. */
   const lost = useRef<(Sent & { body: Body; who: Signer | null }) | null>(null);
 
+  /** At once, as the next save may come before the page is drawn again. */
+  const hold = ({ visits, changes }: Sent) => {
+    now.current = { ...now.current, visits, changes };
+    setChanges(changes);
+  };
+
   /** It was done. What is left to save, and the rows that it is for. */
   const settle = (sent: Sent, rows: readonly Visit[]): Sent => {
     lost.current = null;
     const { changes, numbers } = afterSent(sent, now.current.changes, rows);
-    setChanges(changes);
-    setAdded((before) => before.filter(({ key }) => !numbers.has(key)));
     const others = now.current.visits.filter(({ key }) => key < 0 && !numbers.has(key));
-    return { visits: [...rows, ...others], changes };
+    const left = { visits: [...rows, ...others], changes };
+    hold(left);
+    setAdded((before) => before.filter(({ key }) => !numbers.has(key)));
+    return left;
   };
 
   const post = async (body: Body, who: Signer | null) => {
@@ -111,17 +120,22 @@ export function useVisits(window: Window, lists: Lists, { today, mayEdit }: { to
     return saved;
   };
 
-  const send = async (more: { TakenOver?: boolean }): Promise<"nothing" | "saved" | { error: unknown }> => {
+  const sendNow = async (more: { TakenOver?: boolean }): Promise<Sending> => {
     let { visits, changes } = now.current;
     let isSaved = false;
     if (lost.current) {
       // The same again, to the letter and with its key: the API does it if it wasn't done, and otherwise only says what came of it. With anything
       // else in it, as what was typed since or that somebody took the chart, it would be another save, and a new row would be there twice.
-      const { body, who, ...sent } = lost.current;
+      const before = lost.current;
+      const { body, who, ...sent } = before;
       const person = now.current.signer;
       // Whoever has signed in again for it signs the same save.
       const again = await post(body, who && person?.User.UserNum === who.User.UserNum ? person : who);
-      if (again.ok) {
+      if (lost.current !== before) {
+        // The rows have shown meanwhile that it was done.
+        isSaved = true;
+        ({ visits, changes } = now.current);
+      } else if (again.ok) {
         isSaved = true;
         ({ visits, changes } = settle(sent, visitsOf(again.data.Rows)));
       } else if (isOpen(again.error)) return { error: again.error };
@@ -140,10 +154,17 @@ export function useVisits(window: Window, lists: Lists, { today, mayEdit }: { to
       if (isInDoubt(saved.error)) lost.current = { body, who, visits, changes };
       return { error: saved.error };
     }
-    setChanges(noChanges);
+    hold({ visits: visitsOf(saved.data.Rows), changes: noChanges });
     setAdded(noVisits);
     setLeftUnsaved(false);
     return "saved";
+  };
+  const running = useRef<Promise<unknown>>(Promise.resolve());
+  /** One after the other: when somebody takes the chart while a save is on its way, what came of that is known first. */
+  const send = (more: { TakenOver?: boolean }): Promise<Sending> => {
+    const run = running.current.then(() => sendNow(more));
+    running.current = run.catch(() => {});
+    return run;
   };
   const lock = useLock({
     PatNum,

@@ -64,7 +64,7 @@ The page hears `patientnote.updated`, and asks every four seconds as well, like 
 
 **A save without an answer** is settled before anything else is saved. When the rows, read again, show all of it, it was done, and the page says so. Otherwise the next save, by
 **Save** or because somebody takes control, first sends the same once more, with the same key, which the API does only once; then what was typed since goes into the rows that there are. So
-no visit stands there twice.
+no visit stands there twice. Saves go one after the other: when somebody takes the chart while one is on its way, what came of it is known first.
 
 A browser that is closed, or a page that is loaded anew, can't say that it leaves. Then the chart stays with its user until somebody takes control.
 

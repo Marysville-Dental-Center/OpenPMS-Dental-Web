@@ -27,6 +27,8 @@ let asked: { method: string; path: string; body: unknown; key: string | null }[]
 let trail: object[];
 /** Of saves, one after the other: done without an answer, or not done and without one. */
 let losing: ("done" | "not done")[];
+/** So long a save takes until its answer, in milliseconds. */
+let slow: number;
 /** What was done, by its key: the API does nothing twice. */
 let made: Map<string, unknown>;
 let usual: typeof times;
@@ -126,6 +128,7 @@ beforeEach(() => {
   refusal = null;
   asked = [];
   losing = [];
+  slow = 0;
   trail = [];
   made = new Map();
   vi.stubGlobal("fetch", async (address: string, init: RequestInit = {}) => {
@@ -150,6 +153,7 @@ beforeEach(() => {
           );
         made.set(key, store(body));
       }
+      if (slow) await new Promise((done) => setTimeout(done, slow));
       if (how === "done") throw new TypeError("no answer");
       return new Response(JSON.stringify(made.get(key)), { headers: json });
     }
@@ -383,22 +387,25 @@ describe("a save without an answer", () => {
     expect(noteOf()).toBe("Made up, and more");
   });
 
-  test.each(["done", "not done"] as const)(
-    "%s, and then somebody takes control: no row is there twice",
+  test.each(["answered late", "done", "not done"] as const)(
+    "%s, and meanwhile somebody takes control: no row is there twice",
     async (how) => {
       await open();
       type(await field("Note, 12/31/2026"), "Made up");
-      // Before the rows could be read again.
-      losing = [how];
-      act(() => {
-        press("Save");
-        lock = theirs;
-      });
+      losing = how === "answered late" ? [] : [how];
+      slow = 150;
+      press("Save");
+      // While that save is still on its way.
+      await waitFor(() => expect(keys()).toHaveLength(1));
+      lock = theirs;
       await waitFor(() => expect(ofToday()).toHaveLength(1));
       await screen.findByText("Locked by: sample.");
       await waitFor(() => expect(screen.queryByText("Unsaved")).toBeNull());
+      // Until nothing is on its way any more.
+      await act(() => new Promise((done) => setTimeout(done, 3 * slow)));
       expect(ofToday()).toHaveLength(1);
       expect(noteOf()).toBe("Made up");
+      expect(screen.queryByText("Unsaved")).toBeNull();
     },
   );
 
