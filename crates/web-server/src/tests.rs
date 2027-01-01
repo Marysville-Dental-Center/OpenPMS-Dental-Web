@@ -700,7 +700,8 @@ async fn over_http_2_the_name_stands_in_the_address() {
 #[tokio::test]
 async fn the_policy_is_the_one_in_the_design() {
     let trial = signed_in().await;
-    let answer = trial.ask(Method::GET, "/app/session", |_| ()).await;
+    // The page itself, whatever it holds: what the page asks for has a stricter one.
+    let answer = trial.ask(Method::GET, "/", |_| ()).await;
     let policy = answer.headers()["content-security-policy"].to_str().expect("text").to_owned();
     assert_eq!(
         policy.split("; ").collect::<Vec<_>>(),
