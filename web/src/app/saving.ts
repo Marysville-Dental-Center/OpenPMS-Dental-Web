@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Answer, ApiError, ask, type Signer } from "../api/client";
 import { SCREENS } from "../api/screens";
 import type { Operations, Schemas } from "../api/types";
-import { leave } from "./data";
+import { holdReads, isNewer, leave, readAgain } from "./data";
 import { type DoubtWords, type Held, useHolding, wordsOf } from "./doubt";
 import { useIsInPanel } from "./panel";
 
@@ -56,9 +56,9 @@ interface ScreenResult {
 /** Puts the screen that came with a save in its place, or has it read again. */
 async function takeScreen(memory: QueryClient, { name, inputs }: Screen, result: ScreenResult | undefined) {
   const queryKey = [name, inputs];
-  if (result?.Result !== "There" || result.Operation !== name) {
+  if (result?.Result !== "There" || result.Operation !== name || isNewer(memory, queryKey, result.AsOf)) {
     // Not waited for: what was saved is saved.
-    void memory.invalidateQueries({ queryKey, exact: true });
+    readAgain(memory, queryKey);
     return;
   }
   // A read that is on its way may be from before the save.
@@ -234,6 +234,7 @@ export function useSave<N extends Name>(
         for (const one of deletes) leave(memory, [one.name, one.inputs], is);
       };
       isGoing(true);
+      const goOn = holdReads(memory);
       try {
         const answer: Answer<Operations[N]["Answer"]> = await (
           ask as (name: N, inputs: Inputs<N>, options: object) => Promise<Answer<Operations[N]["Answer"]>>
@@ -246,7 +247,7 @@ export function useSave<N extends Name>(
         keys.current.settled(all);
         const result = (answer.data as { Screen?: ScreenResult } | undefined)?.Screen;
         if (first) await takeScreen(memory, first, result);
-        for (const one of others) void memory.invalidateQueries({ queryKey: [one.name, one.inputs], exact: true });
+        readAgain(memory, ...others.map((one) => [one.name, one.inputs]));
         return { ok: true, data: answer.data, etag: answer.etag };
       } catch (error) {
         isGoing(false);
@@ -254,6 +255,8 @@ export function useSave<N extends Name>(
         // Nobody knows whether it was saved: then the words for that, and not those for a read.
         const isLost = error instanceof TypeError;
         return { ok: false, error: isLost ? lostAnswer(error) : error };
+      } finally {
+        goOn();
       }
     },
     [memory, name],

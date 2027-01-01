@@ -3,8 +3,8 @@
 import {
   hashKey,
   keepPreviousData,
-  type Query,
   QueryClient,
+  type QueryKey,
   type UseQueryResult,
   useQuery,
 } from "@tanstack/react-query";
@@ -44,6 +44,82 @@ const heardBy = (memory: QueryClient): Heard => heard.get(memory) ?? { series: n
 /** So long an event can matter to an answer that was asked for before it, in milliseconds. */
 const late = 15_000;
 
+// ---- What comes close together is one read ----
+
+/** What is to be read again, and how many saves are on their way: one's own changes are told before the answer that brings the new screen. */
+interface Waiting {
+  events: Event[];
+  keys: string[];
+  saves: number;
+  /** When the first of these came. */
+  since: number;
+  timer: ReturnType<typeof setTimeout> | undefined;
+  /** By the read that is on its way already: what its answer has to have in it, or it is read once more. */
+  coming: Map<string, Event[]>;
+}
+const waiting = new WeakMap<QueryClient, Waiting>();
+function waitingIn(memory: QueryClient): Waiting {
+  const now = waiting.get(memory) ?? { events: [], keys: [], saves: 0, since: 0, timer: undefined, coming: new Map() };
+  waiting.set(memory, now);
+  return now;
+}
+/** So long it is quiet before the read, in milliseconds; while more and more comes, or a save takes its time, nobody waits longer than that. */
+const pause = { quiet: 200, most: 1_000, save: 5_000 } as const;
+
+function readSoon(memory: QueryClient, { events = [], keys = [] }: Partial<Pick<Waiting, "events" | "keys">>): void {
+  const now = waitingIn(memory);
+  if (now.events.length + now.keys.length === 0) now.since = Date.now();
+  now.events.push(...events);
+  now.keys.push(...keys);
+  if (now.events.length + now.keys.length === 0) return;
+  clearTimeout(now.timer);
+  // What a save has changed beside its own screen is read as soon as it is answered: nobody shall see it as it was.
+  if (now.keys.length > 0 && now.saves === 0) {
+    readNow(memory);
+    return;
+  }
+  const left = now.since + (now.saves > 0 ? pause.save : pause.most) - Date.now();
+  now.timer = setTimeout(() => readNow(memory), Math.max(0, now.saves > 0 ? left : Math.min(pause.quiet, left)));
+}
+
+function readNow(memory: QueryClient): void {
+  const { events, keys, coming } = waitingIn(memory);
+  Object.assign(waitingIn(memory), { events: [], keys: [], timer: undefined });
+  const { series } = heardBy(memory);
+  const marked = new Set<string>();
+  const read = new Set(keys);
+  for (const { queryHash, meta, state } of memory.getQueryCache().getAll()) {
+    const old = events.filter((event) => isOld(meta, event, state.data, series));
+    if (old.length === 0) continue;
+    // A save's answer may have brought an older state meanwhile, which counts as fresh: it is marked again. So whoever comes back, or looks at a
+    // hidden tab, reads it.
+    marked.add(queryHash);
+    // What is on its way and says how new it is, is judged when it is there.
+    if (state.fetchStatus === "fetching" && numberOf(state.data, series) !== null && old.every(isNamed))
+      coming.set(queryHash, [...(coming.get(queryHash) ?? []), ...old]);
+    else if (!document.hidden) read.add(queryHash);
+  }
+  void memory.invalidateQueries({ predicate: ({ queryHash }) => marked.has(queryHash), refetchType: "none" });
+  void memory.invalidateQueries({
+    predicate: ({ queryHash }) => read.has(queryHash) && !isLeft(memory, queryHash),
+    refetchType: "active",
+  });
+}
+
+/** Reads these again at once, or as soon as the save that is on its way is answered, together with what else has to be read. */
+export const readAgain = (memory: QueryClient, ...keys: readonly QueryKey[]): void =>
+  readSoon(memory, { keys: keys.map((key) => hashKey(key)) });
+
+/** A save is on its way, and its answer brings the screen: until then no change is read, for it may be one's own. Gives back what ends it. */
+export function holdReads(memory: QueryClient): () => void {
+  waitingIn(memory).saves += 1;
+  readSoon(memory, {});
+  return () => {
+    waitingIn(memory).saves -= 1;
+    readSoon(memory, {});
+  };
+}
+
 /** One for each person who signs in, so that nothing of one is left for the next. */
 export function newMemory(): QueryClient {
   const memory = new QueryClient({
@@ -59,20 +135,22 @@ export function newMemory(): QueryClient {
   });
   memory.getQueryCache().subscribe((told) => {
     if (told.type !== "updated" || told.action.type !== "success" || isLeft(memory, told.query.queryHash)) return;
-    const { queryKey, queryHash, meta, state } = told.query;
+    const { meta, state } = told.query;
     const { series, events } = heardBy(memory);
     const isMissing = ({ event, at }: Heard["events"][number]) =>
       Date.now() - at < late &&
       isBefore(state.data, event, series) &&
       meta &&
       concerns(meta as Meta, event, state.data);
-    if (!events.some(isMissing)) return;
+    const { coming } = waitingIn(memory);
+    const promised = coming.get(told.query.queryHash) ?? [];
+    coming.delete(told.query.queryHash);
+    const missing = [
+      ...events.filter(isMissing).map(({ event }) => event),
+      ...promised.filter((event) => !isIn(state.data, event, series)),
+    ];
     // Not at once: the change may still be on its way into the answers.
-    setTimeout(() => {
-      const now = memory.getQueryCache().get(queryHash);
-      if (now && events.some(({ event }) => isBefore(now.state.data, event, series)))
-        void memory.invalidateQueries({ queryKey, exact: true });
-    }, 500);
+    if (missing.length > 0) setTimeout(() => readSoon(memory, { events: missing }), 300);
   });
   return memory;
 }
@@ -196,6 +274,11 @@ function concerns({ operation, shown: told, types, of }: Meta, event: Event, dat
   return operation !== undefined && (makesOld(operation, event, shown) || isOwnPatient(operation, shown, event));
 }
 
+/** Said by name. Anything else may be in an answer or not, whatever its number. */
+const isNamed = (event: Event): boolean => event.Type !== "system.changes_unknown";
+const isOld = (meta: unknown, event: Event, data: unknown, series: string | null): boolean =>
+  meta !== undefined && concerns(meta as Meta, event, data) && !(isNamed(event) && isIn(data, event, series));
+
 const changesOf = (operation: Name | undefined): readonly string[] =>
   operation ? (CHANGED_BY[operation] ?? []).flatMap(({ Types }) => Types) : [];
 
@@ -216,47 +299,28 @@ export function leave(memory: QueryClient, queryKey: readonly unknown[], is = tr
   const all = leaving.get(memory) ?? new Set();
   leaving.set(memory, all);
   if (is) all.add(hashKey(queryKey));
-  else all.delete(hashKey(queryKey));
+  else {
+    all.delete(hashKey(queryKey));
+    // It is still there, and somebody else may have changed it while nobody read it.
+    if (memory.getQueryState(queryKey)?.isInvalidated) readAgain(memory, queryKey);
+  }
 }
 
-/** One save tells of several things, one after the other. They are heard together, so that nothing is read once for each. */
-const together = 100;
-const waiting = new WeakMap<QueryClient, Event[]>();
+/** Whether what shows is newer than that: then a save that took long doesn't bring back what was before. */
+export function isNewer(memory: QueryClient, queryKey: QueryKey, asOf: string | undefined): boolean {
+  const series = asOf?.slice(0, asOf.lastIndexOf(".")) ?? null;
+  const [has, other] = [memory.getQueryData(queryKey), { asOf }].map((data) => numberOf(data, series));
+  return has != null && other != null && has > other;
+}
 
-/** A colleague has changed something: what it touches is read again. A hidden tab reads when somebody looks at it. */
+/** Something has changed: what it touches is old at once, and read again together with what else changes in the same moment. */
 export function takeChange(memory: QueryClient, event: Event): void {
   const { series, events } = heardBy(memory);
   const at = Date.now();
   heard.set(memory, { series, events: [...events.filter((one) => at - one.at < late), { event, at }] });
-  const before = waiting.get(memory);
-  if (before) {
-    before.push(event);
-    return;
-  }
-  const all = [event];
-  waiting.set(memory, all);
-  setTimeout(() => {
-    waiting.delete(memory);
-    readAgain(memory, all);
-  }, together);
-}
-
-function readAgain(memory: QueryClient, events: readonly Event[]): void {
-  const { series } = heardBy(memory);
-  const isOld = ({ meta, state }: Query) =>
-    meta !== undefined &&
-    events.some(
-      (event) =>
-        concerns(meta as Meta, event, state.data) &&
-        !(event.Type !== "system.changes_unknown" && isIn(state.data, event, series)),
-    );
   void memory.invalidateQueries({
-    predicate: (query) => isOld(query) && !isLeft(memory, query.queryHash),
-    refetchType: document.hidden ? "none" : "active",
-  });
-  // Whoever opens it again hears that it is gone.
-  void memory.invalidateQueries({
-    predicate: (query) => isLeft(memory, query.queryHash) && isOld(query),
+    predicate: ({ meta, state }) => isOld(meta, event, state.data, series),
     refetchType: "none",
   });
+  readSoon(memory, { events: [event] });
 }

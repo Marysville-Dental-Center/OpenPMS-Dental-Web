@@ -303,7 +303,8 @@ sequenceDiagram
 - **Which screen an event touches** is not written by hand. The specification says it for each screen (`x-changed-by`), and a script makes the
   table from it.
 - **Nothing is read twice.** Each answer carries its place in the series of events (`Openpms-As-Of`). An event older than what is shown is
-  ignored.
+  ignored. While a save is on its way changes wait, for they may be its own, and its answer brings the screen. Five seconds at most,
+  and whatever becomes of the save: what somebody else has changed meanwhile is read late, never lost. What comes close together, as the many events of one save, is one read.
 - **Nothing is missed.** The stream says every 5 seconds how far it is. When three of these are missing, the tab shows that changes may not
   show, and connects again from where it was. On `reset` or `system.changes_unknown` everything shown is read again.
 - **Typing is never disturbed.** A form with unsaved text isn't overwritten; it gets a line "Changed by someone else just now" with **Show**

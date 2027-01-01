@@ -190,6 +190,44 @@ test("a save sends version, key and screen; the screen stands at once, and its o
   await waitFor(() => expect(asked).toHaveLength(3));
 });
 
+test("the changes of one's own save come before its answer and read nothing; what comes close together is one read", async () => {
+  let done: (answer: Response) => void = () => {};
+  answerWith = (address) =>
+    confirmed(address)
+      ? new Promise<Response>((go) => {
+          done = go;
+        })
+      : json({ DateFrom: "x" }, 200, { "Openpms-As-Of": "s.7" });
+  const { result } = renderHook(useBook, { wrapper });
+  takePosition(memory, { Series: "s", EventNum: 7 });
+  await waitFor(() => expect(result.current.book.data).toBeTruthy());
+  const say = (...numbers: number[]) =>
+    act(async () => {
+      for (const EventNum of numbers)
+        takeChange(memory, change("appointment.updated", { EventNum, Days: ["2027-01-12"] }));
+    });
+  const wait = () => act(() => new Promise((go) => setTimeout(go, 700)));
+  const screens = [{ name: "getAppointmentPeriod", inputs: period }] as const;
+  let saving: Promise<unknown> | undefined;
+  act(() => {
+    saving = result.current.save(confirm, { screens });
+  });
+  await waitFor(() => expect(asked).toHaveLength(2));
+  await say(8, 9);
+  await wait();
+  expect(asked).toHaveLength(2);
+  done(json({ Screen: day({ DateFrom: "after" }) }));
+  await act(async () => saving);
+  await wait();
+  expect(asked).toHaveLength(2);
+  // Somebody else's are one read, and its answer has them all.
+  answerWith = () => json({ DateFrom: "later" }, 200, { "Openpms-As-Of": "s.13" });
+  await say(10, 11, 12, 13);
+  await waitFor(() => expect(result.current.book.data?.data.DateFrom).toBe("later"));
+  await wait();
+  expect(asked).toHaveLength(3);
+});
+
 test("without the screen in the answer it is read again", async () => {
   answerWith = (address) => (confirmed(address) ? json({}) : json({ DateFrom: "x" }));
   const { result } = renderHook(useBook, { wrapper });
