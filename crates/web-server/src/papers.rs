@@ -40,7 +40,7 @@ use paper::{
     claim_pages, form_pages, pages, perio_page,
 };
 use perio::{Choices, Limits};
-use pictures::{Needed, Pictures};
+use pictures::{Needed, Pictures, Wanted};
 use ring::digest::{Context, SHA256};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -253,11 +253,13 @@ async fn claims(State(app): Shared, RawQuery(query): RawQuery, headers: HeaderMa
         return Err(bad("`ClaimNum` is needed, and at most 100 of them."));
     }
     let answer = filled(&app, &session, "/claims/FillForms", &json!({ "ClaimNums": numbers })).await?;
-    let mark = mark_of(&[&answer[..], if are_left_out { &b"without"[..] } else { &[] }].concat());
+    let claims: ClaimForms = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
+    let (pictures, bytes) = on_forms(&app, &session, || claims.pictures(), are_left_out).await?;
+    let mark = mark_of(&[&answer[..], if are_left_out { &b"without"[..] } else { &[] }, &bytes].concat());
     if is_held(&headers, &mark) {
         return Ok(shown(None, mark, "claims as PDF", &session));
     }
-    let claims = serde_json::from_slice::<ClaimForms>(&answer).map_err(|_| Failure::Unreadable)?.papers(are_left_out)?;
+    let claims = claims.papers(&pictures)?;
     // A payer's form has boxes of a fixed size, and the claim has to go out. So what has no room is cut as in the Windows app, but not without a word.
     let cut = Arc::new(Mutex::new(Vec::new()));
     let found = Arc::clone(&cut);
@@ -660,18 +662,42 @@ async fn service_dates(State(app): Shared, Path(patient): Path<i64>, RawQuery(qu
     Ok(shown(Some(pdf.into()), mark, "service dates as PDF", &session))
 }
 
-/// A claim form for who sets it up: really drawn, with the names of its items in place of a claim's texts.
+/// The pictures of claim forms, and their bytes for the paper's mark.
+async fn on_forms(
+    app: &App,
+    session: &Session,
+    wanted: impl FnOnce() -> Result<Vec<Wanted>, Refusal>,
+    are_left_out: bool,
+) -> Result<(Pictures, Vec<u8>), Refusal> {
+    if are_left_out {
+        return Ok((Pictures { are_left_out, ..Pictures::default() }, Vec::new()));
+    }
+    let needed = Needed { pictures: wanted()?, clinic: 0, stored: None, tooth_chart: None, has_legend: false };
+    pictures::fetch(app, session, needed).await
+}
+
+/// A claim form for who sets it up: really drawn, with the names of its items in place of a claim's texts. Or a blank one, to be filled in by hand.
 async fn claim_form(State(app): Shared, Path(form): Path<i64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = asks(&app, &headers)?;
-    let are_left_out = Chosen::from(query.as_deref())?.without_pictures;
+    let (mut are_left_out, mut is_blank) = (false, false);
+    for one in given(query.as_deref()) {
+        match one {
+            ("Pictures", is @ ("true" | "false")) => are_left_out = is == "false",
+            ("Blank", is @ ("true" | "false")) => is_blank = is == "true",
+            _ => return Err(bad("The address of a claim form takes `Blank` and `Pictures`, each `true` or `false`.")),
+        }
+    }
     let answer = whole(pass_on::read(&app, &session, &format!("/claimforms/{form}/Whole"), None).await?).await?;
-    let mark = mark_of(&[&answer[..], if are_left_out { &b"preview without"[..] } else { b"preview" }].concat());
+    let form: Form = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
+    let (pictures, bytes) = on_forms(&app, &session, || form.pictures(), are_left_out).await?;
+    let kind: &[u8] = if is_blank { b"blank" } else { b"preview" };
+    let mark = mark_of(&[&answer[..], kind, if are_left_out { b" without" } else { b"" }, &bytes].concat());
     if is_held(&headers, &mark) {
         return Ok(shown(None, mark, "claim form as PDF", &session));
     }
-    let (form, texts) = serde_json::from_slice::<Form>(&answer).map_err(|_| Failure::Unreadable)?.preview(are_left_out)?;
+    let (form, texts) = if is_blank { form.blank(&pictures)? } else { form.preview(&pictures)? };
     let others = app.papers.replaced(std::slice::from_ref(&form.font));
-    let pdf = app.papers.draw("Claim form, a preview", move |fonts| claim_pages(&form, &texts, fonts)).await?;
+    let pdf = app.papers.draw(if is_blank { "Claim form" } else { "Claim form, a preview" }, move |fonts| claim_pages(&form, &texts, fonts)).await?;
     Ok(with_other_fonts(shown(Some(pdf.into()), mark, "claim form as PDF", &session), others))
 }
 

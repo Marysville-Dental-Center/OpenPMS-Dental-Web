@@ -11,8 +11,8 @@
 mod reader;
 
 use paper::{
-    Align, ClaimField, ClaimForm, Color, Content, Drawer, Field, Font, Fonts, Grid, Growth, Layout, MICROSOFT_SANS_SERIF, Mark, Page, PaperError,
-    Row, StandIn, TypstDrawer, Whole, claim_pages, pages, samples,
+    Align, Area, ClaimField, ClaimForm, Color, Content, Drawer, Field, Font, Fonts, Grid, Growth, Layout, MICROSOFT_SANS_SERIF, Mark, Page,
+    PaperError, Picture, Row, StandIn, TypstDrawer, Whole, claim_pages, pages, samples,
 };
 use reader::Text;
 use std::{env, path::PathBuf};
@@ -96,7 +96,15 @@ fn sheet(fields: Vec<Field>) -> Layout {
 fn print_claim(offset: (f64, f64), place: [f64; 4], text: &str) -> reader::Page {
     let [x, y, width, height] = place;
     let fields = vec![ClaimField { name: "Remarks".to_owned(), x, y, width, height }];
-    let form = ClaimForm { font: Font::new("Arial", 9.0), offset_x: offset.0, offset_y: offset.1, width: 850.0, height: 1100.0, fields };
+    let form = ClaimForm {
+        font: Font::new("Arial", 9.0),
+        offset_x: offset.0,
+        offset_y: offset.1,
+        width: 850.0,
+        height: 1100.0,
+        pictures: Vec::new(),
+        fields,
+    };
     let fonts = fonts();
     read(&claim_pages(&form, &[vec![text.to_owned()]], &fonts).expect("pages"), &fonts).remove(0)
 }
@@ -440,6 +448,19 @@ fn a_claim_whose_values_do_not_match_its_form_is_refused() {
     refused(&form, &[[&filled[0][..], &["more".to_owned()]].concat()]);
     refused(&ClaimForm { offset_x: f64::NAN, ..form.clone() }, &filled);
     refused(&ClaimForm { width: 0.0, ..form.clone() }, &filled);
+    let picture = Picture::new(1, 1, vec![9; 4].into()).expect("a point");
+    let area = |x: f64, width: f64| Area { x, y: 100.0, width, height: 300.0 };
+    refused(&ClaimForm { pictures: vec![(area(f64::NAN, 850.0), picture.clone())], ..form.clone() }, &filled);
+    // A picture lies below all texts and is moved with them. One without a width is none.
+    let own = ClaimForm {
+        offset_x: 5.0,
+        offset_y: -2.0,
+        pictures: vec![(area(10.0, 850.0), picture.clone()), (area(10.0, 0.0), picture.clone())],
+        ..form.clone()
+    };
+    let marks = claim_pages(&own, &filled, &fonts).expect("pages").remove(0).marks;
+    let pictures: Vec<_> = marks.iter().enumerate().filter_map(|(at, mark)| matches!(mark, Mark::Picture(..)).then_some(at)).collect();
+    assert_eq!((pictures, &marks[0]), (vec![0], &Mark::Picture(Area { x: 15.0, y: 98.0, width: 850.0, height: 300.0 }, picture)));
     // Several pages are one PDF.
     let pages = claim_pages(&form, &[filled[0].clone(), filled[0].clone()], &fonts).expect("pages");
     assert_eq!(read(&pages, &fonts).len(), 2);

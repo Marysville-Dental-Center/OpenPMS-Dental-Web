@@ -498,8 +498,8 @@ export type Paper =
   /** A layout of the practice's, with the name of each field in its place. */
   /** `Language`: the fields of one language; without it those of the usual one. */
   | { SheetDef: number; Language?: string }
-  /** A claim form of the practice's, with the name of each item in its place. */
-  | { ClaimForm: number }
+  /** A claim form of the practice's, with the name of each item in its place; `Blank`: with no text at all, to be filled in by hand. */
+  | { ClaimForm: number; Blank?: boolean; Pictures?: boolean }
   /** A new sheet that nobody has typed into: what `fillSheet` takes. It can have a text of somebody's, so it goes in the body. */
   | { Sheet: object; Cut?: boolean }
   /** The progress notes, or the day report for the hospital: the rows as the page shows them. The server reads them again and compares. */
@@ -537,7 +537,8 @@ export async function readPaper(paper: Paper, options: Options = {}): Promise<Bl
     address = at("Sheets", paper.StoredSheet, { Pictures: paper.Pictures, Cut: paper.Cut });
   else if ("EForm" in paper) address = at("EForms", paper.EForm, {});
   else if ("SheetDef" in paper) address = at("SheetDefs", paper.SheetDef, { Language: paper.Language });
-  else if ("ClaimForm" in paper) address = at("ClaimForms", paper.ClaimForm, {});
+  else if ("ClaimForm" in paper)
+    address = at("ClaimForms", paper.ClaimForm, { Blank: paper.Blank, Pictures: paper.Pictures });
   else {
     const { PerioExam, ...choices } = paper;
     address = at("PerioExams", PerioExam, choices);

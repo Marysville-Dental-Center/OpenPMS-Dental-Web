@@ -11,7 +11,7 @@ use super::{
     unable,
 };
 use crate::refusal::Refusal;
-use paper::{Align, ClaimField, ClaimForm, Color, Column, Content, Field, Font, Grid, Growth, Layout, Row, Whole};
+use paper::{Align, Area, ClaimField, ClaimForm, Color, Column, Content, Field, Font, Grid, Growth, Layout, Row, Whole};
 use serde::Deserialize;
 pub use typed::{SignedBy, Typed};
 use whole::whole_of;
@@ -19,6 +19,9 @@ use whole::whole_of;
 /// Pictures of forms that the Windows app doesn't draw either, as they are bought with the form printed on them (`ClaimFormItems.IsUnshippedBackground`).
 const PREPRINTED: [&str; 7] =
     ["ADA2006.gif", "ADA2012.gif", "ADA2012_J430D.gif", "ADA2018_J432.gif", "ADA2019_J430.gif", "ADA2024_J430.gif", "DC-217.gif"];
+
+/// One that is built into the Windows app, and that no server has.
+const BUILT_IN: &str = "1500_02_12.gif";
 
 /// A form, and for each page a text for each of its fields.
 pub type FilledClaim = (ClaimForm, Vec<Vec<String>>);
@@ -79,7 +82,7 @@ struct Refused {
 
 impl ClaimForms {
     /// Each claim: its number, its form, and the texts of its pages.
-    pub fn papers(self, are_pictures_left_out: bool) -> Result<Vec<(i64, FilledClaim)>, Refusal> {
+    pub fn papers(self, pictures: &Pictures) -> Result<Vec<(i64, FilledClaim)>, Refusal> {
         if let Some(Refused { claim_num, reason }) = self.refused.into_iter().next() {
             let title = match reason.as_str() {
                 "no_claim_form" => "This claim has no claim form, and neither has its plan.",
@@ -92,28 +95,74 @@ impl ClaimForms {
         let paper = |claim: Claim| {
             let form = forms.iter().find(|form| Some(form.claim_form_num) == claim.claim_form_num);
             let form = form.ok_or_else(|| unable("paper_layout", "The form of this claim didn't come with it."))?;
-            Ok((claim.claim_num, (form.paper(are_pictures_left_out)?, claim.pages)))
+            Ok((claim.claim_num, (form.paper(pictures)?, claim.pages)))
         };
         self.claims.into_iter().map(paper).collect()
+    }
+
+    /// What the forms want to show.
+    pub fn pictures(&self) -> Result<Vec<Wanted>, Refusal> {
+        let each: Vec<Vec<Wanted>> = self.forms.iter().map(Form::pictures).collect::<Result<_, _>>()?;
+        Ok(each.concat())
     }
 }
 
 impl Form {
     /// The form with its items' names in place of their texts, for who sets it up. Fixed words stand as they are.
-    pub fn preview(&self, are_pictures_left_out: bool) -> Result<FilledClaim, Refusal> {
+    pub fn preview(&self, pictures: &Pictures) -> Result<FilledClaim, Refusal> {
         let text = |item: &Item| match item.field_name.as_str() {
             _ if !item.image_file_name.is_empty() => String::new(),
             "FixedText" => item.format_string.clone(),
             name => name.to_owned(),
         };
-        Ok((self.paper(are_pictures_left_out)?, vec![self.items.iter().map(text).collect()]))
+        Ok((self.paper(pictures)?, vec![self.items.iter().map(text).collect()]))
     }
 
-    fn paper(&self, are_pictures_left_out: bool) -> Result<ClaimForm, Refusal> {
-        let has_picture = |item: &Item| !item.image_file_name.is_empty() && !PREPRINTED.contains(&item.image_file_name.as_str());
-        if self.print_images && !are_pictures_left_out && self.items.iter().any(has_picture) {
-            let title = "This claim form has a picture, which the web app can't print yet. The Windows app can.";
-            return Err(unable("paper_picture", title));
+    /// The form to be filled in by hand: its pictures, and no text at all, as the Windows app prints it.
+    pub fn blank(&self, pictures: &Pictures) -> Result<FilledClaim, Refusal> {
+        Ok((self.paper(pictures)?, vec![vec![String::new(); self.items.len()]]))
+    }
+
+    /// The items whose picture is printed.
+    fn drawn(&self) -> impl Iterator<Item = &Item> {
+        let is_drawn = |item: &&Item| self.print_images && !item.image_file_name.is_empty() && !PREPRINTED.contains(&item.image_file_name.as_str());
+        self.items.iter().filter(is_drawn)
+    }
+
+    /// What it wants to show. Refused: one that only the Windows app has or can draw.
+    pub fn pictures(&self) -> Result<Vec<Wanted>, Refusal> {
+        let wanted = |item: &Item| {
+            let name = &item.image_file_name;
+            if name == BUILT_IN {
+                return Err(unable(
+                    "paper_picture",
+                    "The picture of this claim form is built into the Windows app, which can print it. The web app can't.",
+                ));
+            }
+            if matches!(ending(name).as_str(), "emf" | "wmf") {
+                let title = "The picture of this claim form is a drawing (.emf or .wmf), which the web app can't print. The Windows app can.";
+                return Err(unable("paper_picture", title));
+            }
+            Ok(Wanted::ClaimForm(name.clone()))
+        };
+        self.drawn().map(wanted).collect()
+    }
+
+    fn paper(&self, found: &Pictures) -> Result<ClaimForm, Refusal> {
+        let mut pictures = Vec::new();
+        for item in self.drawn().filter(|_| !found.are_left_out) {
+            let wanted = Wanted::ClaimForm(item.image_file_name.clone());
+            // The Windows app prints without it, for paper that has the form on it. Nobody here knows what paper is in the printer, so a person says it.
+            let gone = || unable("paper_picture", "The picture of this claim form isn't in the practice's store.");
+            let picture = found.found.get(&wanted).cloned().flatten().ok_or_else(gone)?;
+            let size = size_on_form(item, picture.size(), found.per_inch.get(&wanted).copied());
+            let (width, height) = size.ok_or_else(|| {
+                unable(
+                    "paper_picture",
+                    "The picture of this claim form doesn't say in a way that the web app reads how large it is on paper. Saved as a PNG it does.",
+                )
+            })?;
+            pictures.push((Area { x: item.x_pos, y: item.y_pos, width, height }, picture));
         }
         // The text of a picture's item is empty, so it draws nothing.
         let fields = self.items.iter().map(|item| ClaimField {
@@ -129,9 +178,26 @@ impl Form {
             offset_y: self.offset_y.into(),
             width: self.width.into(),
             height: self.height.into(),
+            pictures,
             fields: fields.collect(),
         })
     }
+}
+
+/// The ending of a file's name, in small letters.
+fn ending(name: &str) -> String {
+    name.rsplit_once('.').map(|(_, ending)| ending.to_ascii_lowercase()).unwrap_or_default()
+}
+
+/// How large a picture stands on a claim form, in hundredths of an inch, as `ClaimFormBackground.GetSize` of the Windows app has it: by its name a `.gif` fills
+/// its item, and any other is as large as its points to an inch make it, in whole units.
+fn size_on_form(item: &Item, (width, height): (u32, u32), per_inch: Option<[f32; 2]>) -> Option<(f64, f64)> {
+    if ending(&item.image_file_name) == "gif" {
+        return Some((item.width, item.height));
+    }
+    let [right, down] = per_inch?;
+    let side = |points: u32, per_inch: f32| f64::from((points as f32 / per_inch * 100.0).trunc());
+    Some((side(width, right), side(height, down)))
 }
 
 /// The answer of `fillSheet`.
@@ -726,5 +792,24 @@ mod tests {
         for none in ["", "2026-01-05", "0001-01-01T00:00:00", "nonsense"] {
             assert_eq!(moment(none), None, "{none}");
         }
+    }
+
+    #[test]
+    fn the_picture_of_a_claim_form_is_as_large_as_in_the_windows_app() {
+        let item = |name: &str| Item {
+            format_string: String::new(),
+            image_file_name: name.into(),
+            field_name: String::new(),
+            x_pos: 0.0,
+            y_pos: 0.0,
+            width: 840.0,
+            height: 1090.0,
+        };
+        // 300 to an inch, as a PNG says it in points to a meter.
+        let scanned = Some([11_811.0 * 0.0254; 2]);
+        assert_eq!(size_on_form(&item("ours.png"), (2550, 3300), scanned), Some((850.0, 1100.0)));
+        assert_eq!(size_on_form(&item("ours.jpg"), (100, 50), Some([96.0, 200.0])), Some((104.0, 25.0)), "whole units, the rest falls away");
+        assert_eq!(size_on_form(&item("ours.GIF"), (2550, 3300), None), Some((840.0, 1090.0)), "it fills its item");
+        assert_eq!(size_on_form(&item("ours.jpg"), (100, 50), None), None);
     }
 }

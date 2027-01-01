@@ -239,7 +239,7 @@ pub fn built_in() -> LayoutWhole {
         line(50, 208, 650),
         text("Dollars", [705, 192, 80, 17], 9.0),
         text("Memo", [50, 280, 45, 17], 9.0),
-        value("memo", [95, 278, 330, 18], 10.0),
+        value("memo", [95, 278, 368, 18], 10.0),
         line(95, 296, 330),
         line(480, 296, 320),
         field("StaticText", "Authorized Signature", [480, 300, 320, 15], 8.0, "Center", false),

@@ -17,7 +17,7 @@
 | Save | Needs a description, whole numbers for the form, a font, and for each item a field or a picture. One stays on the form | `ValidateFields` |
 | Print | The form as it stands, moved by its offsets, its pictures with Print Images. The print is noted | `pd2_PrintPage` |
 
-New here: **As printed** shows the form that is stored as the web server draws a claim, with the name of each field in its place ([Papers](../web-server.md#papers)); a picture of the form's own it can't draw yet, and says so. **With a claim** shows an invented claim in the fields, and prints it, to lay it over a printed form.
+New here: **As printed** shows the form that is stored as the web server draws a claim, with the name of each field in its place ([Papers](../web-server.md#papers)). Its own pictures are on it with Print Images; where one can't be drawn, the page says why and offers the form without them. **With a claim** shows an invented claim in the fields, and prints it, to lay it over a printed form.
 
 **Operations:** `getClaimFormWhole`, `saveClaimForm`, `getPracticeFile`, `logPrinting`.
 **Permission:** `Setup`. Without it one looks at the form.

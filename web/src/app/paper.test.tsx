@@ -78,6 +78,8 @@ test("each paper has its address", async () => {
   await readPaper({ StoredSheet: 77 });
   await readPaper({ StoredSheet: 77, Pictures: false });
   await readPaper({ Claims: [71], Pictures: false });
+  await readPaper({ ClaimForm: 3 });
+  await readPaper({ ClaimForm: 3, Blank: true, Pictures: false });
   expect(asked.map(({ name }) => name)).toEqual([
     "GET /app/papers/Claims?ClaimNum=71&ClaimNum=72",
     "GET /app/papers/Statements/8?Fresh=true&ExcludeTransfers=false",
@@ -86,6 +88,8 @@ test("each paper has its address", async () => {
     "GET /app/papers/Sheets/77",
     "GET /app/papers/Sheets/77?Pictures=false",
     "GET /app/papers/Claims?ClaimNum=71&Pictures=false",
+    "GET /app/papers/ClaimForms/3",
+    "GET /app/papers/ClaimForms/3?Blank=true&Pictures=false",
   ]);
   expect(asked[3]?.body).toEqual({ PatNum: 9 });
 });

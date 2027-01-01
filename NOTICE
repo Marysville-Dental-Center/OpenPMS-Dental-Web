@@ -47,7 +47,9 @@ version 2 or later, used here under version 3):
     crates/web-server/src/papers/filled/whole.rs and web/src/app/sheets/whole.ts
   - src/grid.rs: GridOD.cs in OpenPmsDentalBusiness/UI, and SheetDrawingJob.cs
     (DrawFieldGridHelper) in OpenPmsDentalBusiness/SheetFramework
-  - src/claim.rs: FormClaimPrint.cs in OpenPmsDental/Forms
+  - src/claim.rs: FormClaimPrint.cs in OpenPmsDental/Forms; and of the fork,
+    AGPL-3.0-or-later: ClaimFormBackground.cs (GetSize) in
+    OpenPmsDentalBusiness/Logic, for crates/web-server/src/papers/filled.rs
   - src/eform.rs: EFormFields.cs (CalcFieldWidth) in OpenPmsDentalBusiness/Data
     Interface, CtrlEFormFill.xaml.cs in WpfControlsOD/UI/Controls/UserControls
   - src/perio_marks.rs: PerioMarkShapes.cs in SparksToothChart and PerioMarks.cs in

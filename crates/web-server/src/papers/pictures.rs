@@ -24,6 +24,8 @@ const LARGEST_CHART: usize = 1 << 20;
 pub enum Wanted {
     /// A file of the practice, by its name in the layout.
     Practice(String),
+    /// A picture of a claim form, by its name in the form.
+    ClaimForm(String),
     /// An image of the patient's, by its `DocNum`.
     Document(i64),
 }
@@ -35,6 +37,8 @@ pub struct Pictures {
     pub are_left_out: bool,
     /// None: the store hasn't the file, or a damaged one.
     pub found: HashMap<Wanted, Option<Picture>>,
+    /// Points to an inch of those that are found, if the file says it in a way that is read.
+    pub per_inch: HashMap<Wanted, [f32; 2]>,
     pub tooth_chart: Option<Picture>,
     pub legend: Option<Content>,
 }
@@ -129,6 +133,7 @@ async fn file(app: &App, session: &Session, wanted: &Wanted, needed: &Needed<'_>
             let clinic = if clinic > 0 { format!("&ClinicNum={clinic}") } else { String::new() };
             format!("/practicefiles/File?Folder=SheetImages&Name={}{clinic}", escaped(name))
         }
+        Wanted::ClaimForm(name) => format!("/practicefiles/File?Folder=ClaimForms&Name={}", escaped(name)),
         Wanted::Document(number) => {
             let view = match whole(pass_on::read(app, session, &format!("/documents/{number}/View{reason}"), None).await?).await {
                 Err(Failure::Refused(problem)) if problem.code == "not_found" => return Ok(None),
@@ -150,14 +155,14 @@ async fn file(app: &App, session: &Session, wanted: &Wanted, needed: &Needed<'_>
 }
 
 fn unreadable() -> Refusal {
-    unable("paper_picture", "A picture on this sheet can't be read. It must be a PNG or a JPEG.")
+    unable("paper_picture", "A picture on this paper can't be read. It must be a PNG, JPEG, GIF or BMP.")
 }
 
 /// Takes the files apart, off the threads that answer requests. `left` is how many points they may still have.
 async fn read(app: &App, file: Bytes, left: &mut u64) -> Result<Picture, Refusal> {
     // By its first lines, before there is room for any point.
     let points = points_of(&file).ok_or_else(unreadable)?;
-    let too_many = || unable("paper_picture", "The pictures on this sheet have too many points. Please make them smaller.");
+    let too_many = || unable("paper_picture", "The pictures on this paper have too many points. Please make them smaller.");
     *left = left.checked_sub(points).ok_or_else(too_many)?;
     let _place = app.papers.places.acquire().await;
     let made = spawn_blocking(move || {
@@ -187,11 +192,12 @@ pub async fn fetch(app: &App, session: &Session, needed: Needed<'_>) -> Result<(
             continue;
         }
         if pictures.found.len() >= MOST {
-            return Err(unable("paper_picture", "This sheet has too many pictures."));
+            return Err(unable("paper_picture", "This paper has too many pictures."));
         }
         let picture = match file(app, session, one, &needed).await? {
             Some(file) => {
                 bytes.extend_from_slice(&file);
+                pictures.per_inch.extend(pixels::per_inch(&file).map(|two| (one.clone(), two)));
                 Some(read(app, file, &mut left).await?)
             }
             None => None,

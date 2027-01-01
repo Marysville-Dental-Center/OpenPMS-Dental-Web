@@ -222,7 +222,7 @@ pub fn built_in() -> LayoutWhole {
         text("deposit.DateDeposit", [352, 449, 200, 20], 10.0, false),
         text("deposit.DateDeposit", [89, 156, 120, 17], 11.0, false),
         text("Deposit Slip", [323, 399, 300, 30], 16.0, true),
-        text("[practiceTitle]", [323, 429, 300, 20], 10.0, true),
+        text("[practiceTitle]", [323, 429, 350, 20], 10.0, true),
         text("Date: [dateToday]", [50, 469, 160, 20], 8.0, false),
         Filled { growth_behavior: "DownGlobal".into(), ..text("depositList", [75, 493, 700, 20], 8.0, false) },
         Filled { growth_behavior: "DownGlobal".into(), ..text("deposit.BankAccountInfo", [50, 551, 700, 0], 8.0, true) },

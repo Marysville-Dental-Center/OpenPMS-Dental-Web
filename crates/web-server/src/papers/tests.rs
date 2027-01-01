@@ -89,14 +89,29 @@ async fn a_box_of_a_claim_that_cuts_its_text_is_named() {
     assert!(!trial.paper("/app/papers/Claims?ClaimNum=71", None).await.headers().contains_key("openpms-cut"));
 }
 
+/// The form's own picture is as large as its points to an inch make it, and moved as the texts are.
+#[tokio::test]
+async fn a_claim_has_the_picture_of_its_form() {
+    let trial = signed_in().await;
+    trial.says("/claims/FillForms", claim(2, "ours.png", true));
+    let claims = "/app/papers/Claims?ClaimNum=71";
+    assert_eq!(pictures(trial.paper(claims, None).await).await, (vec![1, 1], "Claim".to_owned()));
+    trial.says("/claims/FillForms", claim(1, "ours.png", false));
+    assert_eq!(pictures(trial.paper(claims, None).await).await.0, [0]);
+    let mark = |answer: Response| answer.headers()[header::ETAG].clone();
+    trial.says("/claims/FillForms", claim(1, "ours.png", true));
+    let (with, without) = (trial.paper(claims, None).await, trial.paper("/app/papers/Claims?ClaimNum=71&Pictures=false", None).await);
+    assert_ne!(mark(with), mark(without));
+}
+
 #[tokio::test]
 async fn a_claim_that_would_lack_something_is_no_paper() {
     let trial = signed_in().await;
-    trial.says("/claims/FillForms", claim(1, "ours.gif", true));
+    trial.says("/claims/FillForms", claim(1, "gone.gif", true));
     assert_eq!(code(trial.paper("/app/papers/Claims?ClaimNum=71", None).await).await, is(422, "paper_picture"));
-    trial.says("/claims/FillForms", claim(1, "ours.gif", false));
+    trial.says("/claims/FillForms", claim(1, "gone.gif", false));
     assert_eq!(read(trial.paper("/app/papers/Claims?ClaimNum=71", None).await).await.0.len(), 1, "the form is printed without its pictures");
-    trial.says("/claims/FillForms", claim(1, "ours.gif", true));
+    trial.says("/claims/FillForms", claim(1, "gone.gif", true));
     assert_eq!(read(trial.paper("/app/papers/Claims?ClaimNum=71&Pictures=false", None).await).await.0.len(), 1, "a person has chosen so");
     trial.says("/claims/FillForms", json!({ "Forms": [], "Claims": [], "Refused": [{ "ClaimNum": 71, "Reason": "no_claim_form" }] }));
     let refused = content(trial.paper("/app/papers/Claims?ClaimNum=71", None).await).await;
@@ -513,9 +528,29 @@ async fn who_sets_up_a_form_or_layout_sees_it_drawn() {
     let (pages, mark) = read(trial.paper("/app/papers/ClaimForms/3", None).await).await;
     assert_eq!(pages, [(612.0, 792.0)]);
     assert_eq!(trial.paper("/app/papers/ClaimForms/3", Some(&mark)).await.status(), StatusCode::NOT_MODIFIED);
-    trial.says("/claimforms/3/Whole", claim(1, "ours.gif", true)["Forms"][0].clone());
-    assert_eq!(code(trial.paper("/app/papers/ClaimForms/3", None).await).await, is(422, "paper_picture"));
-    assert_eq!(read(trial.paper("/app/papers/ClaimForms/3?Pictures=false", None).await).await.0.len(), 1);
+    // One that the store hasn't, one that is built into the Windows app, and a drawing.
+    for picture in ["gone.gif", "1500_02_12.gif", "ours.EMF"] {
+        trial.says("/claimforms/3/Whole", claim(1, picture, true)["Forms"][0].clone());
+        assert_eq!(code(trial.paper("/app/papers/ClaimForms/3", None).await).await, is(422, "paper_picture"), "{picture}");
+        assert_eq!(read(trial.paper("/app/papers/ClaimForms/3?Pictures=false", None).await).await.0.len(), 1);
+    }
+    let mut ours = claim(1, "ours.gif", true)["Forms"][0].clone();
+    (ours["Items"][0]["Width"], ours["Items"][0]["Height"]) = (json!(850), json!(1100));
+    trial.says("/claimforms/3/Whole", ours.clone());
+    let preview = (vec![1], "Claim form, a preview".to_owned());
+    assert_eq!(pictures(trial.paper("/app/papers/ClaimForms/3", None).await).await, preview);
+    // To be filled in by hand: the picture and no text, not even a fixed one.
+    ours["Items"][1]["FieldName"] = json!("FixedText");
+    ours["Items"][1]["FormatString"] = json!("Invented words");
+    trial.says("/claimforms/3/Whole", ours);
+    let words = async |address: &str| {
+        let pdf = to_bytes(trial.paper(address, None).await.into_body(), usize::MAX).await.expect("a whole file");
+        Document::load_mem(&pdf).expect("a PDF").extract_text(&[1]).expect("its texts").trim().to_owned()
+    };
+    assert_eq!(words("/app/papers/ClaimForms/3").await, "Invented words");
+    assert_eq!(words("/app/papers/ClaimForms/3?Blank=true").await, "");
+    assert_eq!(pictures(trial.paper("/app/papers/ClaimForms/3?Blank=true", None).await).await, (vec![1], "Claim form".to_owned()));
+    assert_eq!(code(trial.paper("/app/papers/ClaimForms/3?Blank=yes", None).await).await, is(400, "bad_request"));
 
     let place = [25, 10, 300, 19];
     let mut spanish = field("StaticText", "", "Texto inventado", place);

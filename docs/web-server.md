@@ -332,7 +332,7 @@ the places of the Windows app's print. Nothing is kept on the server.
 | `GET /app/papers/Claims?ClaimNum=71&ClaimNum=72` | 1 to 100 claims, one after the other in one PDF | `fillClaimForms`: each claim's own form, else the one of its plan |
 | `GET /app/papers/Statements/{StatementNum}` | `Fresh`, `IncludePatientLastName`, `ExcludeTransfers`, each `true` or `false` | `getStatementPdf`. The API draws it, or has the one that was filed |
 | `POST /app/papers/Chart` | [The chart](#the-chart-on-paper) | The entries that the page sends, compared with `getChartModule` |
-| `GET /app/papers/ClaimForms/{ClaimFormNum}` | | `getClaimFormWhole`. A preview for the editor: really drawn, with each item's name in place of its text |
+| `GET /app/papers/ClaimForms/{ClaimFormNum}` | `Blank`, `true`: the form to be filled in by hand, with its pictures and no text at all, as the Windows app prints it | `getClaimFormWhole`. Without `Blank` a preview for the editor: really drawn, with each item's name in place of its text |
 | `GET /app/papers/SheetDefs/{SheetDefNum}` | `Language`, for the fields of one language; if nothing is said, those without any | `getSheetDefWhole`. The same for a sheet's layout: names where texts will stand, and a frame with its name for what comes only with a patient (signature, table, patient's picture, tooth chart) |
 | `POST /app/papers/SheetDefs` | The same `Language` and `Pictures`. The body is `SheetDef` and `Fields`, as `getSheetDefWhole` gives them | The body: a layout that isn't saved yet, drawn as the one above. Nothing is stored |
 | `GET /app/papers/Fonts`, `GET /app/papers/Fonts/{File}` | | [The fonts for the page](#the-fonts-for-the-page) |
@@ -345,7 +345,7 @@ the places of the Windows app's print. Nothing is kept on the server.
 | `POST /app/papers/Sheets` | The body of `fillSheet`, as it is: the layout, and what it is about. It is a POST because such a body can have a text of somebody's, which doesn't belong in an address. It changes nothing | `fillSheet`: labels, letters, consents, routing slips, prescriptions, and the paper of a treatment plan where the API's version has it (an older one says 422 `not_filled_here`) |
 
 - **`ETag`** stands for what is on the paper. With `If-None-Match` a `GET` is answered 304 while nothing has changed; the API is asked each time. `Cache-Control: no-store`: the browser keeps nothing on a disk.
-- **A paper is whole or there is none.** What can't be drawn yet is refused, with words for the person: 422 `paper_picture` (a picture that is no PNG or JPEG or has too many points, an image that was turned, cropped or changed, a mount, a claim form with a picture of its own, a signature that only the pad's own software reads, a tooth chart that the page didn't send), `paper_font` (a
+- **A paper is whole or there is none.** What can't be drawn yet is refused, with words for the person: 422 `paper_picture` (a picture that is no PNG, JPEG, GIF or BMP or has too many points, an image that was turned, cropped or changed, a mount, a claim form whose picture isn't in the store, is built into the Windows app or is an `.emf` or `.wmf`, a signature that only the pad's own software reads, a tooth chart that the page didn't send), `paper_font` (a
   letter that the server's fonts lack, or a server without any font), `paper_layout`; 422 `claim_not_filled` with `ClaimNum` and `Reason` (`not_found`, `patient_gone`, `no_claim_form`). 503 `no_fonts`: the server has none.
 - **The audit trail.** The web server can't know whether somebody prints what the viewer shows, and the browser's viewer can print by itself, which no page hears of. So the page tells the API `Previewed`
   once when a paper is shown, and `Printed` each time that its own **Print** is pressed:
@@ -365,10 +365,13 @@ the places of the Windows app's print. Nothing is kept on the server.
   the line `Previewed`.
 
 - **Pictures on a layout,** such as the practice's logo, come from the API (`getPracticeFile`), the clinic's own where it has one; an image of the patient's from `getDocumentFile`. Each is read
-  by `crates/pixels` first: PNG or JPEG, 16 million points at most for all of a paper. A patient's picture that is gone or damaged leaves a frame
+  by `crates/pixels` first: PNG, JPEG, GIF or BMP, 16 million points at most for all of a paper. A patient's picture that is gone or damaged leaves a frame
   with "This picture is missing.", and so does any on a signed sheet, as in the Windows app since 1.0.4. A logo on a sheet that nobody has signed leaves its place empty. How many are missing stands in the header
   `Openpms-Missing-Pictures`, and the page says it above the paper. One that is there and can't be read is no missing one: then there is no paper, and the refusal says why.
 - **What a person has chosen** stands in the address: `Pictures=false` and `Cut=true`, for a deposit slip and for a sheet, stored or new. Neither happens by itself.
+- **The pictures of claim forms** are the practice's files in `ClaimForms`, drawn below all texts if the form has Print Images, and moved by its offsets. As in the Windows app, one whose name ends in `.gif`
+  fills its item, and any other is as large as its points to an inch make it (96 if the file says nothing). Backgrounds of forms that are bought printed (ADA) are never drawn: such a form alone is a white page.
+  Where a picture is gone, the Windows app prints without it; here a person says so first.
 - **Without its pictures** a claim, a deposit slip or a sheet is made with `Pictures=false` in the address. The page says so before, and a person chooses it; it never happens by itself.
 - **A stored sheet** is printed as it is stored. A signature is drawn with its day, and with the signer's name where a user signed. One that no longer fits what stands on the sheet is an empty box
   above these lines, as in the Windows app. Refused are a signature that the server doesn't give as it is drawn (before the version after 1.0.0, and a signature pad's at all times), 409 `sheet_deleted`, and 409 `sheet_filed` with the `DocNum` of the PDF that was made of it, which is then its paper.

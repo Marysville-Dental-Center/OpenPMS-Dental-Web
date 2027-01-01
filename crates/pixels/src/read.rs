@@ -49,13 +49,69 @@ pub struct Colors {
     pub points: Vec<u8>,
 }
 
-/// Reads a PNG or JPEG with all its colors. What the file says about turning it is left aside, as the Windows app does.
+/// Reads a PNG, JPEG, GIF (its first picture) or BMP with all its colors. What the file says about turning it is left aside, as the Windows app does.
 pub fn colors(bytes: &[u8]) -> Result<Colors, NotRead> {
-    if !bytes.starts_with(png::SIGNATURE) && !bytes.starts_with(jpeg::START) {
-        return Err(NotRead::Unreadable("neither a PNG nor a JPEG"));
+    if !is_picture(bytes) {
+        return Err(NotRead::Unreadable("neither a PNG, a JPEG, a GIF nor a BMP"));
     }
     // As in `read`.
     std::panic::catch_unwind(|| read_colors(bytes)).unwrap_or(Err(NotRead::Unreadable("a file that a library failed at")))
+}
+
+fn is_picture(bytes: &[u8]) -> bool {
+    let starts = [png::SIGNATURE, jpeg::START, bmp::START].into_iter().chain(gif::STARTS);
+    starts.into_iter().any(|start| bytes.starts_with(start))
+}
+
+/// How many points the file counts to an inch, to the right and down: what makes its size on paper. 96 where it says nothing, as for the Windows app.
+/// None: not a picture, or a JPEG that says it in a camera's way, which isn't read here.
+pub fn per_inch(bytes: &[u8]) -> Option<[f32; 2]> {
+    const SCREEN: [f32; 2] = [96.0; 2];
+    /// An inch in meters.
+    const INCH: f32 = 0.0254;
+    let of = |two: [f32; 2]| if two.iter().all(|one| *one > 0.0) { two } else { SCREEN };
+    if bytes.starts_with(png::SIGNATURE) {
+        let mut at = png::SIGNATURE.len();
+        loop {
+            let length = u32::from_be_bytes(*bytes.get(at..)?.first_chunk()?) as usize;
+            let kind = bytes.get(at + 4..at + 8)?;
+            if kind == b"pHYs" {
+                let side = |from: usize| Some(u32::from_be_bytes(*bytes.get(at + from..)?.first_chunk()?) as f32 * INCH);
+                // Any other unit only says how the sides of a point go together.
+                return Some(if *bytes.get(at + 16)? == 1 { of([side(8)?, side(12)?]) } else { SCREEN });
+            }
+            if kind == b"IDAT" {
+                return Some(SCREEN);
+            }
+            at = at.checked_add(length)?.checked_add(12)?;
+        }
+    }
+    if bytes.starts_with(jpeg::START) {
+        let mut at = 2;
+        loop {
+            let &[0xFF, kind, high, low] = bytes.get(at..)?.first_chunk()? else { return None };
+            let data = bytes.get(at + 4..)?;
+            match kind {
+                0xE0 if data.starts_with(b"JFIF\0") => {
+                    let side = |from: usize| Some(f32::from(u16::from_be_bytes(*data.get(from..)?.first_chunk()?)));
+                    let two = [side(8)?, side(10)?];
+                    return Some(match data.get(7)? {
+                        1 => of(two),
+                        2 => of(two.map(|one| one * 2.54)),
+                        _ => SCREEN,
+                    });
+                }
+                0xE1 if data.starts_with(b"Exif\0") => return None,
+                0xC0..=0xDA if kind != 0xC4 && kind != 0xC8 && kind != 0xCC => return Some(SCREEN),
+                _ => at += 2 + usize::from(u16::from_be_bytes([high, low])),
+            }
+        }
+    }
+    if bytes.starts_with(bmp::START) {
+        let side = |from: usize| Some(i32::from_le_bytes(*bytes.get(from..)?.first_chunk()?) as f32 * INCH);
+        return Some(of([side(38)?, side(42)?]));
+    }
+    gif::STARTS.iter().any(|start| bytes.starts_with(start)).then_some(SCREEN)
 }
 
 fn read_colors(bytes: &[u8]) -> Result<Colors, NotRead> {
@@ -150,6 +206,40 @@ mod tests {
         assert_eq!(points(&png(ColorType::Grayscale, BitDepth::Eight, &[7, 8])), good(&[7, 7, 7, 255, 8, 8, 8, 255]));
         assert_eq!(points(&png(ColorType::GrayscaleAlpha, BitDepth::Eight, &[7, 50, 8, 60])), good(&[7, 7, 7, 50, 8, 8, 8, 60]));
         assert_eq!(points(&png(ColorType::Grayscale, BitDepth::Sixteen, &[7, 1, 8, 2])), good(&[7, 7, 7, 255, 8, 8, 8, 255]));
+    }
+
+    #[test]
+    fn a_file_says_how_large_it_is_on_paper() {
+        type Chunk<'a> = (&'a [u8], &'a [u8]);
+        let png = |chunks: &[Chunk]| {
+            let chunk = |(kind, data): &Chunk| [&(data.len() as u32).to_be_bytes(), *kind, *data, &[0; 4]].concat();
+            [png::SIGNATURE, &chunks.iter().flat_map(chunk).collect::<Vec<_>>()].concat()
+        };
+        let (head, end): (Chunk, Chunk) = ((b"IHDR", &[0; 13]), (b"IDAT", b""));
+        // 11811 points to a meter are 300 to an inch.
+        let meter = [&11_811_u32.to_be_bytes()[..], &7_874_u32.to_be_bytes(), &[1]].concat();
+        let near = |bytes: &[u8]| per_inch(bytes).map(|two| two.map(f32::round));
+        assert_eq!(near(&png(&[head, (b"pHYs", &meter), end])), Some([300.0, 200.0]));
+        let ratio = [&meter[..8], &[0]].concat();
+        for file in [png(&[head, end]), png(&[head, (b"pHYs", &ratio), end]), png(&[head, (b"pHYs", &[0, 0, 0, 0, 0, 0, 0, 0, 1]), end])] {
+            assert_eq!(per_inch(&file), Some([96.0; 2]));
+        }
+        let jfif = |unit: u8| [&b"\xFF\xD8\xFF\xFE\0\x04hi\xFF\xE0\0\x10JFIF\0\x01\x02"[..], &[unit, 0, 200, 0, 100, 0, 0]].concat();
+        assert_eq!(per_inch(&jfif(1)), Some([200.0, 100.0]));
+        assert_eq!(per_inch(&jfif(2)), Some([508.0, 254.0]));
+        assert_eq!(per_inch(&jfif(0)), Some([96.0; 2]));
+        assert_eq!(per_inch(b"\xFF\xD8\xFF\xC0\0\x0B"), Some([96.0; 2]));
+        assert_eq!(per_inch(b"\xFF\xD8\xFF\xE1\0\x10Exif\0\0"), None, "a camera's way");
+        let mut bmp = [0; 54];
+        bmp[..2].copy_from_slice(b"BM");
+        assert_eq!(per_inch(&bmp), Some([96.0; 2]));
+        bmp[38..42].copy_from_slice(&3_937_i32.to_le_bytes());
+        bmp[42..46].copy_from_slice(&3_937_i32.to_le_bytes());
+        assert_eq!(near(&bmp), Some([100.0; 2]));
+        assert_eq!(per_inch(b"GIF89a"), Some([96.0; 2]));
+        for bad in [&b""[..], b"text", png::SIGNATURE, b"\xFF\xD8\xFF", b"BM"] {
+            assert_eq!(per_inch(bad), None, "{bad:?}");
+        }
     }
 
     #[test]

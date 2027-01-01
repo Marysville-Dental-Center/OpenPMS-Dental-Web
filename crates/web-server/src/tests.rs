@@ -336,6 +336,11 @@ async fn practice_file(uri: Uri) -> Response {
         "Folder=SheetImages&Name=logo%201.png" | "Folder=SheetImages&Name=logo%201.png&ClinicNum=3" => colored().into_response(),
         "Folder=SheetImages&Name=broken.png" => b"\x89PNG\r\n\x1a\n and nothing".to_vec().into_response(),
         "Folder=SheetImages&Name=logo.gif" => "GIF89a".into_response(),
+        // One white point.
+        "Folder=ClaimForms&Name=ours.gif" => {
+            b"GIF89a\x01\0\x01\0\x80\0\0\xFF\xFF\xFF\0\0\0,\0\0\0\0\x01\0\x01\0\0\x02\x02D\x01\0;".to_vec().into_response()
+        }
+        "Folder=ClaimForms&Name=ours.png" => colored().into_response(),
         _ => (StatusCode::NOT_FOUND, Json(json!({ "title": "No", "status": 404, "code": "file_missing" }))).into_response(),
     }
 }

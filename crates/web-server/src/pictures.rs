@@ -101,11 +101,20 @@ fn needed(file: &[u8], for_a_point: u64) -> u32 {
     megabytes(points * for_a_point)
 }
 
-/// The points of a PNG or a JPEG, by its first lines.
+/// The points of a PNG, JPEG, GIF or BMP, by its first lines.
 pub fn points_of(file: &[u8]) -> Option<u64> {
     if file.starts_with(b"\x89PNG") {
         let side = |at: usize| Some(u64::from(u32::from_be_bytes(*file.get(at..)?.first_chunk()?)));
         return side(16)?.checked_mul(side(20)?);
+    }
+    if file.starts_with(b"GIF8") {
+        let side = |at: usize| Some(u64::from(u16::from_le_bytes(*file.get(at..)?.first_chunk()?)));
+        return Some(side(6)? * side(8)?);
+    }
+    if file.starts_with(b"BM") {
+        // A height below 0 says that the first row is the upper one.
+        let side = |at: usize| Some(u64::from(i32::from_le_bytes(*file.get(at..)?.first_chunk()?).unsigned_abs()));
+        return side(18)?.checked_mul(side(22)?);
     }
     let two = |at: usize| Some(u16::from_be_bytes(*file.get(at..)?.first_chunk()?));
     let mut at = 2;
@@ -486,5 +495,8 @@ mod tests {
         assert_eq!(points_of(b"GIF89a"), None);
         assert_eq!(needed(&png_of(u32::MAX, u32::MAX), BYTES_FOR_A_POINT), 320, "the reader refuses it");
         assert_eq!(needed(&png_of(1, 1), BYTES_FOR_A_POINT), 1);
+        assert_eq!(points_of(b"GIF89a\xDC\x05\xE8\x03"), Some(1_500_000));
+        let bmp = [&b"BM"[..], &[0; 16], &1500_i32.to_le_bytes(), &(-1000_i32).to_le_bytes()].concat();
+        assert_eq!((points_of(&bmp), points_of(&bmp[..25])), (Some(1_500_000), None));
     }
 }

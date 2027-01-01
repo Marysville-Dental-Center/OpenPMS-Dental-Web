@@ -5,7 +5,7 @@
 //! that fits. Many fields, the boxes that get an X, have a width and height of 0, which means no limit.
 
 use crate::{
-    drawing::{Area, Page},
+    drawing::{Area, Mark, Page, Picture},
     error::PaperError,
     fonts::Fonts,
     layout::{Align, Color, Font, MOST_PAGES},
@@ -43,6 +43,8 @@ pub struct ClaimForm {
     pub width: f64,
     /// Height of the page.
     pub height: f64,
+    /// What is drawn below all texts, each picture as large as its area. The offsets move them too.
+    pub pictures: Vec<(Area, Picture)>,
     /// The fields.
     pub fields: Vec<ClaimField>,
 }
@@ -57,7 +59,8 @@ pub fn claim_pages(form: &ClaimForm, filled: &[Vec<String>], fonts: &Fonts) -> R
     if filled.iter().any(|texts| texts.len() != form.fields.len()) {
         return Err(PaperError::Layout("the form and what is filled in have different numbers of fields"));
     }
-    let places = form.fields.iter().flat_map(|field| [field.x, field.y, field.width, field.height]);
+    let pictures = form.pictures.iter().flat_map(|(area, _)| [area.x, area.y, area.width, area.height]);
+    let places = form.fields.iter().flat_map(|field| [field.x, field.y, field.width, field.height]).chain(pictures);
     if !places.chain([form.offset_x, form.offset_y, form.width, form.height]).all(|n| n.abs() <= FARTHEST) || form.width <= 0.0 || form.height <= 0.0
     {
         return Err(PaperError::Layout("a place or size in it"));
@@ -80,7 +83,9 @@ pub fn claim_cuts(form: &ClaimForm, filled: &[Vec<String>], fonts: &Fonts) -> Re
 }
 
 fn page(form: &ClaimForm, texts: &[String], fonts: &Fonts) -> Result<Page, PaperError> {
-    let mut marks = Vec::new();
+    let below = form.pictures.iter().filter(|(area, _)| area.width > 0.0 && area.height > 0.0);
+    let moved = |area: &Area| Area { x: area.x + form.offset_x, y: area.y + form.offset_y, ..*area };
+    let mut marks: Vec<Mark> = below.map(|(area, picture)| Mark::Picture(moved(area), picture.clone())).collect();
     for (field, text) in form.fields.iter().zip(texts).filter(|(_, text)| !text.is_empty()) {
         let letters = Letters::new(fonts.find_for(&form.font, text)?, &form.font, PAPER);
         let mut x = field.x + form.offset_x;

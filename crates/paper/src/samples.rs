@@ -194,7 +194,7 @@ pub fn claim() -> (ClaimForm, Vec<Vec<String>>) {
             height: f64::from(*height),
         })
         .collect();
-    let form = ClaimForm { font: Font::new("Arial", 9.0), offset_x: 0.0, offset_y: 0.0, width: 850.0, height: 1100.0, fields };
+    let form = ClaimForm { font: Font::new("Arial", 9.0), offset_x: 0.0, offset_y: 0.0, width: 850.0, height: 1100.0, pictures: Vec::new(), fields };
     (form, vec![CLAIM.iter().map(|(_, _, value)| (*value).to_owned()).collect()])
 }
 
