@@ -58,6 +58,7 @@ createDisease
 createDiseaseDef
 createDocument
 createEhrMeasureEvent
+createEmployer
 createFamilyHealth
 createFeeSched
 createFeeSchedNote
@@ -69,6 +70,7 @@ createMedicationPat
 createOperatory
 createPatField
 createPatRestriction
+createPatient
 createPayorType
 createPerioExam
 createPlannedAppointment
@@ -273,6 +275,7 @@ getWaitingRoom
 groupProcMultiVisits
 handleCommInboxContact
 hideUnusedFeeScheds
+importInsPlanMember
 invalidateProcedure
 linkCommContactPatient
 listAllergyDefs
@@ -306,6 +309,7 @@ listDefLinks
 listDueRecurringCharges
 listDunnings
 listEmailMessages
+listEmployers
 listEobAttaches
 listFamilyPopups
 listFeeSchedGroups
@@ -329,10 +333,10 @@ listPatRestrictions
 listPayments
 listPayorTypes
 listPopups
+listPortalPayments
 listProcButtonQuicks
 listProceduresReferred
 listProviderClinics
-listPortalPayments
 listProviderOpenClaims
 listRecallTypes
 listReceivableAccounts
@@ -404,6 +408,7 @@ reorderPlannedAppointments
 reorderProviders
 replaceAppointmentTypes
 replaceOperatorys
+replacePatientRaces
 replaceTreatPlanNotes
 requestPdmpReport
 resendClaim
@@ -520,6 +525,7 @@ updateMedicationPat
 updateOperatory
 updateOperatoryAppointmentProviders
 updatePatField
+updatePatient
 updatePayorType
 updatePerioExam
 updatePopup
@@ -529,8 +535,8 @@ updateProcedureCode
 updateProcedureGroupNote
 updateProcedures
 updateRecallType
-updateRxPat
 updateRepeatChargeAmounts
+updateRxPat
 updateSettingValues
 updateStatements
 updateTask

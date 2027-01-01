@@ -14,6 +14,7 @@ export const rights = [
   "Billing",
   "Setup",
   "RepeatChargeTool",
+  "InsPlanEdit",
   "PaymentCreate",
 ];
 
@@ -39,6 +40,7 @@ export const looks = [
   "/billing/card-transactions",
   "/billing/card-transactions?view=all",
   "/insurance/ortho-claims",
+  "/insurance/plan-import",
   "/billing/recurring-cards",
   "/billing/recurring-cards?view=history",
   "/billing/charges",

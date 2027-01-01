@@ -2,8 +2,8 @@
 
 **Address** `/billing/statements`, Billing Options `/billing/statements?view=options` · **size** L · **phase** 5 · [parity.md](../parity.md#manage)
 
-The practice's statements: whose are made, which of them wait, and what became of them when they were sent. The windows are `FormBilling` and
-`FormBillingOptions`.
+The practice's statements: whose are made, which of them wait, and what became of them when they were sent. The windows are `FormBilling`,
+`FormBillingOptions`, and, beside both, `FormBillingDefaults` with `FrmStatementSendSetup`.
 
 ## What it shows
 
@@ -27,6 +27,17 @@ The practice's statements: whose are made, which of them wait, and what became o
 | Defaults | The practice's. With one clinic chosen its own, as far as it has any. With several each may have its own | `FormBillingOptions` |
 | Dunning messages | Of the chosen clinics; the lower one counts | `FormBillingOptions` |
 
+### Billing Defaults
+
+Under `…` of the list and of the options. It opens beside them.
+
+| What | Rule | Read in |
+|---|---|---|
+| Statements | Start Date Last ... Days (0 to 255), intermingled, single patient, since zero, the barcode for an inserting machine. For the whole practice | `FormBillingDefaults` |
+| Send new statements by themselves | By e-mail and by text: Never, Ask or Always. An Always that was never saved in this program asks first, and the page says so | `FrmStatementSendSetup` |
+| Messages, Email Statements | General Message, Invoice Note, type, subject and body of the e-mail, autograph. For the practice, or for a clinic | `BillingDefaultsByClinic` |
+| A clinic | What it has no value of its own for follows the practice's. "Use the practice defaults" takes its own values away | `BillingDefaultsByClinic` |
+
 ## What staff do
 
 `Billing` opens the page.
@@ -45,6 +56,22 @@ The practice's statements: whose are made, which of them wait, and what became o
 | Delete all unsent | Asks, and says how many of them wait to be printed |
 | Go to Account | On a row |
 
+In Billing Defaults: `Billing` changes them; since zero and sending by themselves need `Setup`.
+
+| To do | Rule |
+|---|---|
+| Save | Only what was changed, the practice first, then each clinic. What was saved before a fault stays saved |
+| Refused | Intermingled and single patient together; a number of days that is none; an e-mail in HTML whose tags don't close |
+| A clinic that leaves the practice's defaults | Starts with a copy of all six |
+| The body of an e-mail and its type | Are saved together |
+| Afterwards | Billing Options choose their days, who stands together, and the message anew |
+
+**Differs from the window, on purpose**
+
+| What | Why |
+|---|---|
+| Statement Send Setup is a part of it | One window less |
+
 ## Operations
 
 | For | Operation |
@@ -55,14 +82,14 @@ The practice's statements: whose are made, which of them wait, and what became o
 | Change, delete | `updateStatements`, `deleteStatements` |
 | Print | `listStatementMailings`, `getStatementMailingDocument`, `markStatementMailingPrinted` |
 | Dunning messages | `listDunnings` |
-| Save As Default | `savePreferences`, `setClinicPrefs` |
+| Save As Default, Billing Defaults | `savePreferences`, `setClinicPrefs` |
 
 ## The page
 
 - Send says how many go. Nothing marked means all.
 - A send goes on beside the list, and its results stay there until they are closed.
 - All and None are the box at the top of the list.
-- Under `…`: **Print Batches**, **Refresh**, **Delete all unsent**.
+- Under `…`: **Print Batches**, **Defaults**, **Refresh**, **Delete all unsent**.
 
 **Keys:** arrows move, Space marks, Enter opens a statement to change it.
 
@@ -73,9 +100,10 @@ The practice's statements: whose are made, which of them wait, and what became o
 | What | Why |
 |---|---|
 | Email From | The server sends from the address of each clinic |
-| Print List, Defaults | In the Windows app for now |
+| Print List | In the Windows app for now |
 | Texting the new statements | No texting provider for statements yet. The page says so where the practice has it on |
-| The barcode for an inserting machine | In the Windows app |
+| Printing the barcode for an inserting machine | In the Windows app. Billing Defaults turns it on |
+| A preview of an e-mail in HTML, and the electronic billing settings | In the Windows app for now |
 
 ## Related
 

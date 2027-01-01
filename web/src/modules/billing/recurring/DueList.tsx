@@ -110,7 +110,7 @@ export function DueList({
         ...less,
         text: ({ PayPlanDue }: rules.Due) => (PayPlanDue ? showMoney(toCents(PayPlanDue)) : ""),
       }),
-      money("due", "Total Due", ({ TotalDue }) => TotalDue, { ...least }),
+      money("due", "Total Due", ({ TotalDue }) => TotalDue, { ...less }),
       money("repeat", "Repeat Amt", ({ RepeatAmt }) => RepeatAmt, { ...less }),
       money("charge", "Charge Amt", ({ ChargeAmt }) => ChargeAmt, { look: () => ({ isBold: true }) }),
       { id: "card", head: "Card", width: 90, ...least, text: rules.cardText },

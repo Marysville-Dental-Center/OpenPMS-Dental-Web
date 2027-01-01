@@ -128,6 +128,13 @@ export const firstOptions = (pref: Pref, known: Parameters<typeof filterFrom>[1]
   serviceDateView: isOn(pref("BillingDefaultServiceDateView")),
 });
 
+/** After Billing Defaults were saved: what they name is chosen anew, the rest stays. */
+export function withDefaults(options: Options, pref: Pref, today: Day): Options {
+  const first = firstOptions(pref, { billingTypes: [], filingCodes: [] }, today);
+  const { from, to, intermingled, singlePatient, sinceZero, serviceDateView, note } = first;
+  return { ...options, from, to, intermingled, singlePatient, sinceZero, serviceDateView, note };
+}
+
 /** Three choices of what belongs together on a statement exclude each other. */
 export function together(
   options: Options,

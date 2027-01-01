@@ -74,14 +74,13 @@ function Cards({ words, lists }: { words: Words; lists: Lists }) {
     setAddress({ run: String(shown) }, { replace: true });
   }, [shown, setAddress]);
 
-  const active = (due.items ?? []).filter(({ IsRecurringActive }) => IsRecurringActive ?? true).length;
   const head = (actions: ReactNode) => (
     <PageHead title="CC Recurring Charges" actions={actions}>
       <Segments
         label="View"
         value={isHistory ? "history" : "due"}
         segments={[
-          { value: "due", text: due.items ? `Due ${active}` : "Due" },
+          { value: "due", text: "Due" },
           { value: "history", text: "History" },
         ]}
         onChange={(next) => setAddress({ view: next === "history" ? next : undefined })}

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { useSidePanel } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
@@ -18,7 +19,9 @@ import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
 import { Table } from "../eras/EraClaimDetails";
 import type { Words } from "../lists";
-import { laterEntry, useGo, wordsFor } from "../parts";
+import { useGo, wordsFor } from "../parts";
+import { prefOfStored, type Stored } from "./billingDefaults";
+import { Defaults } from "./Defaults";
 import * as rules from "./options";
 import { failureText, isDone, nothingMade, progressText } from "./run";
 import { goesOn, useRun } from "./useRun";
@@ -55,12 +58,18 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
   const savePractice = useSave("savePreferences").save;
   const saveClinic = useSave("setClinicPrefs").save;
   const tell = useTell();
+  const { open } = useSidePanel();
   const { run, follow, stop } = useRun();
 
   /** Another clinic has other defaults. What was chosen of the days and of who stands together stays. */
   const choose = (clinics: readonly number[]) => {
     const pref = rules.prefOfClinic(words.pref, lists.ClinicPrefs, clinics);
     set({ ...rules.filterFrom(pref, known), clinics, isByClinic: options.isByClinic && clinics.length > 1 });
+  };
+  const openDefaults = () => {
+    const onSaved = (stored: Stored) =>
+      setOptions((now) => rules.withDefaults(now, prefOfStored(stored, now.clinics), today));
+    void open(<Defaults words={words} onSaved={onSaved} />, { name: "defaults" });
   };
   const create = async () => {
     const found = rules.faultOf(options);
@@ -138,7 +147,7 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
               icon="more"
               iconOnly
               entries={[
-                laterEntry("Defaults"),
+                { text: "Defaults", onSelect: openDefaults },
                 {
                   text: "Save As Default",
                   onSelect: () => void saveDefaults(),

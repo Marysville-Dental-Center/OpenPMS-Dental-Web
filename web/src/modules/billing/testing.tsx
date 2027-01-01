@@ -4,6 +4,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { vi } from "vitest";
 import { Frame } from "../../app/Frame";
 import { begin, lists, Refusal } from "./made-up/billing.mjs";
+import { patientAnswers } from "./made-up/members.mjs";
 
 export const today = "2026-12-31";
 
@@ -27,7 +28,7 @@ export function open(
 ): { asked: Asked[]; of: (name: string) => Asked[] } {
   cleanup();
   vi.setSystemTime(new Date(`${today}T09:08:00-08:00`));
-  const answer = begin(today);
+  const answer = begin(today, patientAnswers(today));
   const asked: Asked[] = [];
   const User = { UserNum: 1, UserName: "Front Desk" };
   const fixed: Record<string, (query: URLSearchParams) => object> = {
@@ -71,7 +72,9 @@ export function open(
         },
       });
     try {
-      const given = fixed[name]?.(query) ?? instead?.(one) ?? answer(method, path, query, one.body)?.body ?? undefined;
+      // Who the members of a file are is the question of a page here.
+      const usual = one.body?.Members ? undefined : fixed[name]?.(query);
+      const given = usual ?? instead?.(one) ?? answer(method, path, query, one.body)?.body ?? undefined;
       return say(given, given === undefined ? 204 : 200);
     } catch (fault) {
       if (fault instanceof Refusal) return say(fault.problem, fault.problem.status);

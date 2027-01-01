@@ -8,6 +8,7 @@ import { collectionAnswers } from "./collections.mjs";
 import { depositAnswers } from "./deposits.mjs";
 import { eraAnswers } from "./eras.mjs";
 import { heldAnswers } from "./held.mjs";
+import { memberAnswers } from "./members.mjs";
 import { orthoAnswers } from "./ortho.mjs";
 import { paymentAnswers } from "./payments.mjs";
 import { recurringAnswers } from "./recurring.mjs";
@@ -134,8 +135,9 @@ export class Refusal extends Error {
   }
 }
 
-/** `answer("GET", "/claims/ToSend", query, body)`: what the API would say, or undefined for what isn't there. It remembers what was saved. */
-export function begin(today) {
+/** `answer("GET", "/claims/ToSend", query, body)`: what the API would say, or undefined for what isn't there. It remembers what was saved.
+ * `more`: further answers, in the same shape. */
+export function begin(today, more = []) {
   const payments = paymentAnswers(today, Refusal);
   const charges = chargeAnswers(today, Refusal);
   const all = [
@@ -150,6 +152,8 @@ export function begin(today) {
     ...charges.answers,
     ...orthoAnswers(today, Refusal),
     ...cardAnswers(today, Refusal),
+    ...memberAnswers(),
+    ...more,
   ];
   return (method, path, query, body) => {
     for (const [name, give] of all) {

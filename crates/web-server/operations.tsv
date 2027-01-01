@@ -58,6 +58,7 @@ POST	/diseases	createDisease	save
 POST	/diseasedefs	createDiseaseDef	save
 POST	/documents	createDocument	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
+POST	/employers	createEmployer	save
 POST	/familyhealths	createFamilyHealth	save
 POST	/feescheds	createFeeSched	save
 POST	/feeschednotes	createFeeSchedNote	save
@@ -69,6 +70,7 @@ POST	/medicationpats	createMedicationPat	save
 POST	/operatories	createOperatory	save
 POST	/patfields	createPatField	save
 POST	/patrestrictions	createPatRestriction	save
+POST	/patients	createPatient	save
 POST	/payortypes	createPayorType	save
 POST	/perioexams	createPerioExam	save
 POST	/appointments/Planned	createPlannedAppointment	save
@@ -273,6 +275,7 @@ GET	/appointments/WaitingRoom	getWaitingRoom	read
 POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
 POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
+POST	/insplans/ImportMember	importInsPlanMember	save
 POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/allergydefs	listAllergyDefs	read
@@ -306,6 +309,7 @@ GET	/deflinks	listDefLinks	read
 GET	/workflow/billingcharges/DueRecurringCharges	listDueRecurringCharges	read
 GET	/dunnings	listDunnings	read
 GET	/emailmessages	listEmailMessages	read
+GET	/employers	listEmployers	read
 GET	/eobattaches	listEobAttaches	read
 GET	/popups/ByFamily	listFamilyPopups	read
 GET	/feeschedgroups	listFeeSchedGroups	read
@@ -329,10 +333,10 @@ GET	/patrestrictions	listPatRestrictions	read
 GET	/payments	listPayments	read
 GET	/payortypes	listPayorTypes	read
 GET	/popups	listPopups	read
+GET	/cardtransactions/Portal	listPortalPayments	read
 GET	/procbuttonquicks	listProcButtonQuicks	read
 GET	/refattaches/ProcTrack	listProceduresReferred	read
 GET	/providerclinics	listProviderClinics	read
-GET	/cardtransactions/Portal	listPortalPayments	read
 GET	/providers/{ProvNum}/OpenClaims	listProviderOpenClaims	read
 GET	/recalltypes	listRecallTypes	read
 GET	/accountmodules/Receivables	listReceivableAccounts	read
@@ -404,6 +408,7 @@ POST	/appointments/Planned/Reorder	reorderPlannedAppointments	save
 POST	/providers/Reorder	reorderProviders	save
 PUT	/appointmenttypes	replaceAppointmentTypes	save
 PUT	/operatories	replaceOperatorys	save
+POST	/patientraces/Replace	replacePatientRaces	save
 POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save
 POST	/rxpats/PdmpReport	requestPdmpReport	save
 POST	/claims/{ClaimNum}/Resend	resendClaim	save
@@ -520,6 +525,7 @@ PUT	/medicationpats/{MedicationPatNum}	updateMedicationPat	save
 PUT	/operatories/{OperatoryNum}	updateOperatory	save
 POST	/operatories/{OperatoryNum}/UpdateProviders	updateOperatoryAppointmentProviders	save
 PUT	/patfields/{PatFieldNum}	updatePatField	save
+PUT	/patients/{PatNum}	updatePatient	save
 PUT	/payortypes/{PayorTypeNum}	updatePayorType	save
 PUT	/perioexams/{PerioExamNum}	updatePerioExam	save
 PUT	/popups/{PopupNum}	updatePopup	save
@@ -529,8 +535,8 @@ PUT	/procedurecodes/{CodeNum}	updateProcedureCode	save
 POST	/procedurelogs/{ProcNum}/GroupNote	updateProcedureGroupNote	save
 POST	/procedurelogs/EditAll	updateProcedures	save
 PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save
-PUT	/rxpats/{RxNum}	updateRxPat	save
 POST	/repeatcharges/ChangeAmounts	updateRepeatChargeAmounts	save
+PUT	/rxpats/{RxNum}	updateRxPat	save
 PUT	/settings/values	updateSettingValues	save
 POST	/statements/UpdateMany	updateStatements	save
 PUT	/tasks/{TaskNum}	updateTask	save

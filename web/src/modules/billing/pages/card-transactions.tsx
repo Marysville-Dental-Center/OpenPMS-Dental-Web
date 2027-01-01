@@ -211,12 +211,12 @@ function Transactions({ words }: { words: Words }) {
       { id: "type", head: "Type", width: 90, ...least, text: rules.typeOf },
       { id: "company", head: "Card Company", width: 104, ...less, text: rules.companyCell },
       { id: "card", head: "Card", width: 96, ...least, text: rules.cardCell },
-      { id: "who", head: "Who", width: 70, ...less, text: (one) => rules.whoCell(one, names) },
+      { id: "who", head: "Who", width: 88, ...less, text: (one) => rules.whoCell(one, names) },
       { id: "computer", head: "Computer", width: 90, isExtra: true, text: rules.computerCell },
       ...(words.clinics.length > 0
         ? [{ id: "clinic", head: "Clinic", width: 80, text: (one: rules.Row) => rules.clinicCell(one, names) }]
         : []),
-      { id: "payment", head: "Payment", width: 128, text: (one) => rules.paymentCell(one, names) },
+      { id: "payment", head: "Payment", width: 128, ...least, text: (one) => rules.paymentCell(one, names) },
     ];
   }, [names, words, isNarrow, isUpright]);
 

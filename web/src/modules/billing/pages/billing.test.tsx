@@ -121,3 +121,26 @@ test("the choices become the practice's defaults", async () => {
   const items = of("POST /preferences/Save")[0]?.body.Items;
   expect(items).toContainEqual({ PrefName: "BillingExcludeLessThan", ValueString: "12", ValueOld: "5" });
 });
+
+test("Billing Defaults: nothing is saved with two that exclude each other, and then only what was changed", async () => {
+  const saved = "POST /preferences/Save";
+  const { of } = open("/billing/statements", { has: [...has, "Setup"] });
+  await list();
+  press("More for Billing");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Defaults" }));
+  const box = await screen.findByRole("checkbox", { name: "Single patient only" });
+  const panel = screen.getByRole("complementary", { name: "Billing Defaults" });
+  await expectNoAxeFaults();
+  fireEvent.click(box);
+  press("Save", panel);
+  await within(panel).findByText(/^Cannot select both/);
+  expect(of(saved)).toHaveLength(0);
+  fireEvent.click(box);
+  fireEvent.change(within(panel).getByLabelText("By e-mail"), { target: { value: "1" } });
+  press("Save", panel);
+  await screen.findByText("Billing Defaults saved");
+  expect(of(saved)[0]?.body).toEqual({
+    Items: [{ PrefName: "StatementAutoSendEmail", ValueString: "1", ValueOld: null }],
+    ProgramSettings: [{ SettingKey: "StatementSendSetupSaved", SettingValue: "1", ValueOld: null }],
+  });
+});

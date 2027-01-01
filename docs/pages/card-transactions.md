@@ -49,7 +49,7 @@ says that it may be settled by now, and does not send it again by itself.
 
 **Keys:** arrows move, Enter opens the account.
 
-**Tablet:** status, patient, amount, when, payment. **Phone:** looking only.
+**Tablet:** status, patient, amount, when. **Phone:** looking only.
 
 ## What is missing
 

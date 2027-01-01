@@ -45,7 +45,7 @@ function wordsOf(lists: All): Words {
       defsOf(lists.Defs, category).map(({ DefNum, ItemName, ItemValue }) => ({
         num: DefNum,
         name: ItemName,
-        value: ItemValue,
+        value: ItemValue ?? "",
       })),
     providers: lists.Providers.filter(({ IsHidden }) => !IsHidden)
       .toSorted((one, other) => one.ItemOrder - other.ItemOrder)

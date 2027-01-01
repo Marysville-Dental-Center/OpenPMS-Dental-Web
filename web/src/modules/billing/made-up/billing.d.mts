@@ -7,4 +7,5 @@ export class Refusal extends Error {
 }
 export function begin(
   today: string,
+  more?: object[],
 ): (method: string, path: string, query: URLSearchParams, body: unknown) => { body: unknown } | undefined;

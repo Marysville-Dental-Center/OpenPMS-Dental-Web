@@ -26,7 +26,8 @@ import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { paperEntry } from "../paper";
-import { Foot, laterEntry, Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
+import { Foot, Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
+import { Defaults } from "./Defaults";
 import * as list from "./list";
 import { Batches, EditStatements, Sending } from "./Panels";
 import * as runs from "./run";
@@ -158,7 +159,7 @@ export function BillingList({ words }: { words: Words }) {
                   onSelect: () => void open(<Batches words={words} onDone={reread} />),
                 },
                 paperEntry("billing list", "Print List"),
-                laterEntry("Defaults"),
+                { text: "Defaults", onSelect: () => void open(<Defaults words={words} />, { name: "defaults" }) },
                 { text: "Refresh", onSelect: reread },
                 "line",
                 {
