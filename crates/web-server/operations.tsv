@@ -794,8 +794,8 @@ POST	/supplies/Receive	receiveSupplies	save
 POST	/patients/ReformatPhoneNumbers	reformatPhoneNumbers	save
 POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/rxpats/ErxRefresh	refreshErx	save
-POST	/rxpats/ErxClinic	registerErxClinic	save
 POST	/payments/{PayNum}/Refund	refundPayment	save
+POST	/rxpats/ErxClinic	registerErxClinic	save
 POST	/claims/{ClaimNum}/ReleaseEditLock	releaseClaimEditLock	save
 POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
 POST	/payplans/{PayPlanNum}/RemoveProduction	removePayPlanProduction	save

@@ -34,7 +34,7 @@ export const needs = (session, ...permissions) => {
     throw refuse(403, "permission_denied", "Not permitted", { Permissions: permissions });
 };
 
-/** What a route gives back when the address is its own, but not this record: the next module is asked. */
+/** What a route gives back when the address is its own, but not this record: the next route is asked, then the next module. */
 export const pass = Symbol("pass");
 
 /** What a route gives back where it is no JSON. */
@@ -75,7 +75,8 @@ export const patterns = (list) => async (asked) => {
     const found = pattern.exec(`${method} /api/v1${path}`);
     if (!found) continue;
     const more = { given, answer, request };
-    return resultOf(await give({ ...session, ...more }, method === "GET" ? query : given, ...found.slice(1), more));
+    const body = await give({ ...session, ...more }, method === "GET" ? query : given, ...found.slice(1), more);
+    if (body !== pass) return resultOf(body);
   }
   return undefined;
 };

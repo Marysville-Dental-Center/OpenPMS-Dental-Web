@@ -252,9 +252,11 @@ function Form({
             </Button>
           </Fields>
         ) : (
-          <Button kind="subtle" onPress={() => setTotal({ amount: 0, count: "" })}>
-            Calculate Charge Amount from a total
-          </Button>
+          <div>
+            <Button kind="subtle" onPress={() => setTotal({ amount: 0, count: "" })}>
+              Calculate Charge Amount from a total
+            </Button>
+          </div>
         )}
         <CheckField label="Creates Claim" checked={mine.CreatesClaim} onChange={take("CreatesClaim")} />
         <CheckField label="Use Unearned" checked={mine.UsePrepay} onChange={take("UsePrepay")} />

@@ -794,8 +794,8 @@ receiveSupplies
 reformatPhoneNumbers
 refreshDatedTasks
 refreshErx
-registerErxClinic
 refundPayment
+registerErxClinic
 releaseClaimEditLock
 releaseClaimSeatHold
 removePayPlanProduction

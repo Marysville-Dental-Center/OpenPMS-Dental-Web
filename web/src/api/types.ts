@@ -2426,8 +2426,8 @@ export interface Operations {
   reformatPhoneNumbers: { Answer: Schemas["PhoneNumbersReformatted"] };
   refreshDatedTasks: { Body: { Date: string; DateType: "Day" | "Week" | "Month" }; Answer: Schemas["TasksRefreshed"] };
   refreshErx: { Body: { PatNum: number; ClinicNum: number; IsForced?: boolean }; Answer: Schemas["ErxRefreshed"] };
-  registerErxClinic: { Body: { ClinicNum: number }; Answer: undefined };
   refundPayment: { Path: { PayNum: number }; Body: { PayAmt?: number; PayType?: number; PayDate?: string; CheckNum?: string; BankBranch?: string; MerchantFee?: number; PayNote?: string; Splits?: Array<Schemas["PaymentDraftSplit"]>; DepositAccountNum?: number | null; Adjustments?: Array<Schemas["AdjustmentCreate"]>; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["Payment"] };
+  registerErxClinic: { Body: { ClinicNum: number }; Answer: undefined };
   releaseClaimEditLock: { Path: { ClaimNum: number }; Answer: { Released: Schemas["ClaimEditLockHolder"] | null } };
   releaseClaimSeatHold: { Path: { ClaimNum: number }; Body: { On: "Seat" | "PrepDate"; SeatProcNum?: number | null; ProcNums?: Array<number> | null }; Answer: Schemas["ClaimSeatHoldReleaseResult"] };
   removePayPlanProduction: { Path: { PayPlanNum: number }; Body: { PayPlanLinkNums: Array<number> }; Answer: Schemas["PayPlanProductionRemoved"] };
@@ -3549,8 +3549,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   reformatPhoneNumbers: ["POST", "/patients/ReformatPhoneNumbers"],
   refreshDatedTasks: ["POST", "/tasks/RefreshDated"],
   refreshErx: ["POST", "/rxpats/ErxRefresh"],
-  registerErxClinic: ["POST", "/rxpats/ErxClinic"],
   refundPayment: ["POST", "/payments/{PayNum}/Refund"],
+  registerErxClinic: ["POST", "/rxpats/ErxClinic"],
   releaseClaimEditLock: ["POST", "/claims/{ClaimNum}/ReleaseEditLock"],
   releaseClaimSeatHold: ["POST", "/claims/{ClaimNum}/ReleaseSeatHold"],
   removePayPlanProduction: ["POST", "/payplans/{PayPlanNum}/RemoveProduction"],
