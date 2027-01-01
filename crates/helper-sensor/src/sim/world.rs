@@ -283,6 +283,12 @@ impl Desk for SimDesk {
             world.source.code = code;
             return (Rc::FAILURE, msg::NULL);
         }
+        if message.is_none() && world.habits.reports_late && world.source.notices.front() == Some(&msg::DEVICE_EVENT) {
+            return (Rc::NOT_SOURCE_EVENT, msg::NULL);
+        }
+        if message.is_none() && world.habits.cries_ready && world.source.notices.is_empty() {
+            return (Rc::SOURCE_EVENT, msg::TRANSFER_READY);
+        }
         let Some(notice) = world.source.notices.pop_front() else { return (Rc::NOT_SOURCE_EVENT, msg::NULL) };
         if notice == msg::CLOSE_REQUEST {
             world.source.code = world.source.close_code;

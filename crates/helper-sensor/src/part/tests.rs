@@ -250,6 +250,8 @@ fn a_layout_that_cannot_be_read_with_certainty() {
         ImageInfo { compression: 6, ..good },
         ImageInfo { samples: 2, bits_per_pixel: 32, ..good },
         ImageInfo { bits_per_sample: 32, ..good },
+        ImageInfo { pixel_type: 3, bits_per_sample: 8, bits_per_pixel: 8, ..good },
+        ImageInfo { pixel_type: 2, samples: 3, bits_per_sample: 8, bits_per_pixel: 24, is_planar: true, ..good },
     ] {
         let world = takes(gives(vec![Shot { info: Some(info), ..Shot::default() }]), open, &[take16]);
         assert_eq!((one(&world).why, one(&world).images, world.called("memory transfer")), (WhyEnded::LayoutUnusable, 0, 0), "{info:?}");
@@ -278,13 +280,18 @@ fn words_display_and_black_are_read_before_got_it() {
 
 #[test]
 fn a_depth_that_the_source_does_not_give() {
-    let cases: [(Habits, u8, &str); 7] = [
+    let cases: [(Habits, u8, &str); 8] = [
         (Habits { depths: vec![8, 14], ..Habits::default() }, 14, "16 bits aren't listed"),
         (Habits { depths: vec![8], ..Habits::default() }, 8, "14 bits aren't listed"),
         (Habits { pixel_type: cap::RGB, ..Habits::default() }, 8, "isn't gray"),
         (Habits { native_only: true, ..Habits::default() }, 8, "through memory"),
-        (Habits { sets_otherwise: vec![(16, 8)], ..Habits::default() }, 14, "16 bits weren't taken"),
-        (Habits { sets_otherwise: vec![(16, 12), (14, 12)], depths: vec![8, 12, 14, 16], ..Habits::default() }, 8, "14 bits weren't taken"),
+        (Habits { sets_otherwise: vec![(cap::TRANSFER_MECHANISM, cap::MEMORY, cap::NATIVE)], ..Habits::default() }, 8, "through memory"),
+        (Habits { sets_otherwise: vec![(cap::BIT_DEPTH, 16, 8)], ..Habits::default() }, 14, "16 bits weren't taken"),
+        (
+            Habits { sets_otherwise: vec![(cap::BIT_DEPTH, 16, 12), (cap::BIT_DEPTH, 14, 12)], depths: vec![8, 12, 14, 16], ..Habits::default() },
+            8,
+            "14 bits weren't taken",
+        ),
         (Habits { lacks: vec![cap::BIT_DEPTH], ..Habits::default() }, 8, "which depths"),
     ];
     for (habits, bits, why) in cases {
@@ -386,6 +393,15 @@ fn a_message_for_another_window_is_never_lost() {
     }
 }
 
+/// The event comes between our empty message and the other window's, so that one is claimed with it.
+#[test]
+fn a_message_that_is_claimed_with_a_report_of_the_device_still_arrives() {
+    // The message for the other window is the one that wakes the part.
+    let happens = vec![(secs(1), After::Foreign), (secs(1), After::Device(device_event::READY)), image(5, vec![Shot::default()])];
+    let world = takes(Habits { enables: [happens].into(), claims: true, reports_late: true, ..Habits::default() }, open, &[take16]);
+    assert_eq!((one(&world).why, world.foreign), (WhyEnded::Delivered, (1, 1)));
+}
+
 #[test]
 fn an_image_that_is_announced_and_not_there_is_passed_over() {
     let happens = vec![(secs(1), After::FalseReady), image(5, vec![Shot::default()])];
@@ -420,9 +436,12 @@ fn the_source_wants_to_close() {
     assert_eq!((one(&world).why, one(&world).may_hold), (WhyEnded::ClosedByPerson, false), "no alarm");
     let world = takes(closes(condition::OPERATION_ERROR), open, &[take16]);
     assert_eq!((one(&world).why, one(&world).said.code), (WhyEnded::ClosedWithReason, Some(5)), "read before the disable, which clears it");
-    let both = vec![(secs(3), After::Close(0)), image(3, vec![Shot::default()])];
-    let world = takes(Habits { enables: [both].into(), ..Habits::default() }, open, &[take16]);
-    assert_eq!((one(&world).images, kinds(&world)), (1, vec![ImageKind::Asked]), "an image that is ready is taken all the same");
+    // In either order, also if the source says both with one message.
+    let (closes, shot, foreign) = ((secs(3), After::Close(0)), image(3, vec![Shot::default()]), (secs(3), After::Foreign));
+    for both in [vec![closes.clone(), shot.clone()], vec![foreign.clone(), closes.clone(), shot.clone()], vec![foreign, shot, closes]] {
+        let world = takes(Habits { enables: [both].into(), ..Habits::default() }, open, &[take16]);
+        assert_eq!((one(&world).images, kinds(&world)), (1, vec![ImageKind::Asked]), "an image that is ready is taken all the same");
+    }
 }
 
 // -------------------------------------------------------------------- "got it"
@@ -548,7 +567,8 @@ fn the_last_images_again_only_if_the_source_can() {
     };
     let world = takes(habits, open_all, &[again, take16]);
     assert_eq!(kinds(&world), [ImageKind::Again, ImageKind::Again, ImageKind::Asked]);
-    assert_eq!(world.caps.get(&AGAIN), Some(&0), "taken back at once: the next enable takes an X-ray");
+    let habits = Habits { own: all(&[AGAIN]), ..gives(vec![Shot::default()]) };
+    assert_eq!(takes(habits, open_all, &[again]).caps.get(&AGAIN), Some(&0), "taken back at once, not only before the next enable");
     for open in [open as fn() -> ToPart, open_all] {
         let world = takes(Habits::default(), open, &[again]);
         assert_eq!((one(&world).why, one(&world).bits, world.enabled), (WhyEnded::NothingToGiveAgain, None, 0));
@@ -583,6 +603,12 @@ fn a_stop_takes_every_image_that_is_offered() {
     let world = stopped(gives(vec![Shot::default(); 2]), open, secs(5));
     assert_eq!((one(&world).images, kinds(&world)), (2, vec![ImageKind::Late, ImageKind::Extra]));
     assert_eq!(one(&world).why, WhyEnded::Stopped);
+}
+
+#[test]
+fn a_source_that_cries_ready_for_ever_is_stopped_all_the_same() {
+    let world = stopped(Habits { cries_ready: true, ..Habits::default() }, open, secs(3));
+    assert_eq!((one(&world).why, one(&world).images, one(&world).may_hold), (WhyEnded::Stopped, 0, false));
 }
 
 fn refuses(code: u16, happens: Vec<(Duration, After)>) -> (u16, Vec<(Duration, After)>) {

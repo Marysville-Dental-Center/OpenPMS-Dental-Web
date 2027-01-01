@@ -637,7 +637,7 @@ impl<D: Desk> Source<D> {
         let mut sizes = BufferSizes::default();
         let wished = if self.call(Call::BufferSizes(&mut sizes)) == Rc::SUCCESS { sizes } else { BufferSizes::default() };
         let size = [wished.preferred, wished.max].into_iter().find(|s| (1..u32::MAX).contains(s)).unwrap_or(BUFFER.0);
-        let size = size.clamp(wished.min.min(BUFFER.1).max(1024), BUFFER.1);
+        let size = size.clamp(wished.min.clamp(1, BUFFER.1), BUFFER.1);
         let mut buffer = vec![0u8; size as usize];
         let mut rows = Rows::new(width, bytes_per_point, height);
         let mut broke = None;

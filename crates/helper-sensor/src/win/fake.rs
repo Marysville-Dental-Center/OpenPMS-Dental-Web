@@ -275,8 +275,8 @@ unsafe extern "system" fn entry(app: *mut c_void, dest: *mut c_void, dg: u32, da
         (1, 0x0002, 0x0601) => {
             let raw = at!(layout::Event);
             // SAFETY: the message that the application shows.
-            let is_own = unsafe { (*raw.message).window } == OWN;
-            let (rc, reported) = desk.event(Some(&is_own));
+            let (window, number) = unsafe { ((*raw.message).window, (*raw.message).message) };
+            let (rc, reported) = desk.event((number != sys::WM_NULL).then_some(&(window == OWN)));
             raw.reported = reported;
             rc
         }
@@ -415,7 +415,9 @@ impl Desk for RawDesk {
 
     fn event(&mut self, message: Option<&bool>) -> (Rc, u16) {
         let window = if message.is_none_or(|is_own| *is_own) { OWN } else { FOREIGN };
-        self.manager.event(&Msg::empty(window))
+        // Any number but that of the empty one.
+        let number = if message.is_some() { 0x400 } else { sys::WM_NULL };
+        self.manager.event(&Msg { message: number, ..Msg::empty(window) })
     }
 
     fn take(&mut self, wait: Option<Duration>) -> Woke<bool> {

@@ -115,8 +115,8 @@ pub struct Habits {
     pub enable_takes: Duration,
     /// Its depths.
     pub depths: Vec<u16>,
-    /// It accepts a depth and sets nothing, or something else: (asked, set).
-    pub sets_otherwise: Vec<(u16, u16)>,
+    /// It says "done, but otherwise" and sets something else: (capability, asked, set).
+    pub sets_otherwise: Vec<(u16, i32, i32)>,
     /// It never goes back to 8 bits.
     pub stays_deep: bool,
     /// The pixel type.
@@ -135,6 +135,10 @@ pub struct Habits {
     pub holds: Vec<(u16, i32)>,
     /// It knows these yes/no capabilities of its own.
     pub own: Vec<u16>,
+    /// It reports what happened at its device only on a real message, never on an empty one.
+    pub reports_late: bool,
+    /// It answers each empty message with "an image is ready", though none is.
+    pub cries_ready: bool,
     /// It claims the message on which it reports something, whosever it is.
     pub claims: bool,
     /// It refuses to be disabled, each time with a code, and then does this after a while.
@@ -168,6 +172,8 @@ impl Default for Habits {
             answers_only: None,
             holds: vec![],
             own: vec![],
+            reports_late: false,
+            cries_ready: false,
             claims: false,
             refusals: VecDeque::new(),
             end_fails: false,
@@ -379,15 +385,13 @@ impl World {
         }
         let Some(mut value) = container.read().and_then(|v| v.current()) else { return self.refuse(condition::BAD_VALUE) };
         let mut rc = Rc::SUCCESS;
+        if let Some((.., set)) = self.habits.sets_otherwise.iter().find(|(of, asked, _)| (*of, *asked) == (number, value)) {
+            (value, rc) = (*set, Rc::CHECK_STATUS);
+        }
         match number {
             cap::TRANSFER_MECHANISM if self.habits.native_only && value != cap::NATIVE => return self.refuse(condition::BAD_VALUE),
-            cap::BIT_DEPTH => {
-                if let Some((_, set)) = self.habits.sets_otherwise.iter().find(|(asked, _)| i32::from(*asked) == value) {
-                    (value, rc) = (i32::from(*set), Rc::CHECK_STATUS);
-                }
-                if !self.habits.depths.iter().any(|d| i32::from(*d) == value) || (self.habits.stays_deep && value == 8) {
-                    return self.refuse(condition::BAD_VALUE);
-                }
+            cap::BIT_DEPTH if !self.habits.depths.iter().any(|d| i32::from(*d) == value) || (self.habits.stays_deep && value == 8) => {
+                return self.refuse(condition::BAD_VALUE);
             }
             _ => {}
         }
