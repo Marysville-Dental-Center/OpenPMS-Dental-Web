@@ -128,11 +128,11 @@ impl Sheet<'_> {
                 Growth::None => {}
             }
             let Content::Text { whole: Some(what), .. } = &self.layout.fields[at].content else { continue };
-            // What it has moved off a paper that is one page would be missing too. So it moves only what it meets, if that is enough.
+            // What it has moved off a paper that is one page would be missing too. So everything moves only as far as it has to, if that is enough.
             let what = what.clone();
-            if self.layout.one_page && growth == Growth::DownGlobal && self.inside() < inside {
+            if self.layout.one_page && self.inside() < inside {
                 self.layout.fields.iter_mut().zip(places).for_each(|(field, y)| field.y = y);
-                self.move_touched(at, printed - old);
+                self.make_room(at, printed);
             }
             if self.layout.one_page && self.inside() < inside {
                 return Err(PaperError::NoRoom(what));
@@ -254,6 +254,32 @@ impl Sheet<'_> {
         }
         for other in moved {
             self.layout.fields[other].y += amount;
+        }
+    }
+
+    /// Moves what is below only so far that nothing stands on a field that has become so high, nor on what was moved for it. What stands side by side stays so. The
+    /// Windows app has no such way: it moves all by the whole growth, and counts that twice where it looks for what is in the way.
+    fn make_room(&mut self, at: usize, height: i32) {
+        let fields = &mut self.layout.fields;
+        let Field { x, y: top, width, .. } = fields[at];
+        // Left and right edge, and the foot.
+        let mut in_the_way = vec![(x, x + width, top + height)];
+        let mut below: Vec<(i32, usize)> =
+            fields.iter().enumerate().filter(|(other, field)| *other != at && field.y > top).map(|(other, field)| (field.y, other)).collect();
+        below.sort_unstable();
+        for beside in below.chunk_by(|one, other| one.0 == other.0) {
+            let down = |&(y, other): &(i32, usize)| {
+                let Field { x, width, .. } = fields[other];
+                in_the_way.iter().filter(|(left, right, _)| *left < x + width && x < *right).map(|(_, _, foot)| foot - y).max().unwrap_or(0)
+            };
+            let down = beside.iter().map(down).max().unwrap_or(0);
+            if down > 0 {
+                for (_, other) in beside {
+                    let field = &mut fields[*other];
+                    field.y += down;
+                    in_the_way.push((field.x, field.x + field.width, field.y + field.height));
+                }
+            }
         }
     }
 

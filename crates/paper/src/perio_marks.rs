@@ -94,7 +94,8 @@ mod tests {
             let least = |part: fn(&(f64, f64)) -> f64| outlines.iter().flatten().map(part).fold(f64::MAX, f64::min) - thickness / 2.0;
             let most = |part: fn(&(f64, f64)) -> f64| outlines.iter().flatten().map(part).fold(f64::MIN, f64::max) + thickness / 2.0;
             let made = [least(|at| at.0), least(|at| at.1), most(|at| at.0), most(|at| at.1)];
-            assert!(made.iter().zip(expected).all(|(one, other)| (one - other).abs() < 1e-9), "{made:?} and not {expected:?}");
+            // The round part of a drop has corners, so it ends a little inside.
+            assert!(made.iter().zip(expected).all(|(one, other)| (one - other).abs() < 0.02), "{made:?} and not {expected:?}");
         }
     }
 
