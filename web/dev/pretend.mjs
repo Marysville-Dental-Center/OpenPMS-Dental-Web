@@ -6,6 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import * as book from "../src/modules/appointments/made-up/day.mjs";
+import { withPeople } from "./people.mjs";
 import { treatmentPlanAnswers } from "./treatment-plans.mjs";
 
 const port = Number(process.argv[2] ?? 5272);
@@ -29,7 +30,8 @@ const firstNames = ["Anna", "Ben", "Carla", "Dan", "Eva", "Finn", "Gina", "Hugo"
 const two = (number) => String(number).padStart(2, "0");
 const year = new Date().getFullYear();
 
-const patients = Array.from({ length: 400 }, (_, index) => {
+const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+const others = Array.from({ length: 400 }, (_, index) => {
   const born = year - 4 - ((index * 7) % 80);
   const PatNum = 900 + index;
   return {
@@ -54,6 +56,8 @@ const patients = Array.from({ length: 400 }, (_, index) => {
     MayOpen: index % 50 !== 49,
   };
 });
+/** Beside many who only fill the lists, those whom every page knows. */
+const patients = withPeople(others, today);
 
 const users = [
   {
