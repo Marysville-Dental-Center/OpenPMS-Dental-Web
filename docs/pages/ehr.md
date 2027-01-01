@@ -49,6 +49,7 @@ Whatever is deleted is asked about first. When somebody else has changed a recor
 | Part | Why |
 |---|---|
 | Clinical Summ., Summary of Care, the copy itself in Electronic Copy | H1, H2: the API makes and reads such documents for a folder, not for a page |
+| The summary of care that goes to the patient's portal by itself with a referral | H1. The switch for it is in [Setup](setup-ehr.md) |
 | Adding in Interventions and Not Performed | H4: which codes fit |
 | Export and Submit of vaccines, Export HL7 of an appointment's observations | H5 |
 | Whether a measure is met | H3, only if wanted |

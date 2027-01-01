@@ -47,6 +47,8 @@
 
 .column {
   display: grid;
+  /* A wide list scrolls in itself, and doesn't make the page wider */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-width: 0;
 }
@@ -74,6 +76,7 @@
 
 .list {
   display: flex;
+  min-width: 0;
   min-height: 11rem;
   max-height: calc(100vh - 20rem);
 }
