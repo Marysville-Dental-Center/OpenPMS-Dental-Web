@@ -71,6 +71,9 @@ export interface Own {
   Password: Secret;
   LocationID: Secret;
 }
+type Word = (typeof words)[number];
+/** What a clinic has of its own. `null`: the practice's word holds, also one that is typed after it. */
+export type ClinicOwn = Omit<Own, Word> & Record<Word, string | null>;
 export interface Draft extends Own {
   Description: string;
   Eformat: Format;
@@ -88,7 +91,7 @@ export interface Draft extends Own {
   SeparatorSegment: string;
   ModemPort: string;
   /** Those of clinics that have values of their own, or got some here. */
-  clinics: Readonly<Record<string, Own>>;
+  clinics: Readonly<Record<string, ClinicOwn>>;
 }
 
 const words = [
@@ -112,10 +115,10 @@ const ownOf = (row: Partial<ClinicRow & Whole>): Own => ({
 });
 
 /** A clinic's blank word is the practice's. */
-const ofClinic = (row: ClinicRow, practice: Own): Own => {
-  const own = ownOf(row);
-  return { ...own, ...Object.fromEntries(words.map((name) => [name, own[name] || practice[name]])) };
-};
+const ofClinic = (row: ClinicRow): ClinicOwn => ({
+  ...ownOf(row),
+  ...(Object.fromEntries(words.map((name) => [name, row[name] || null])) as Record<Word, string | null>),
+});
 
 export function draftOf(row: Partial<Whole>): Draft {
   const practice = ownOf(row);
@@ -137,14 +140,35 @@ export function draftOf(row: Partial<Whole>): Draft {
     SeparatorSegment: row.SeparatorSegment ?? "",
     ModemPort: String(row.ModemPort ?? 0),
     // every clinic: those of this clearinghouse's rows.
-    clinics: Object.fromEntries((row.Clinics ?? []).map((one) => [one.ClinicNum, ofClinic(one, practice)])),
+    clinics: Object.fromEntries((row.Clinics ?? []).map((one) => [one.ClinicNum, ofClinic(one)])),
   };
 }
 
-/** A clinic that has nothing of its own yet begins with what the practice has. */
+/** A clinic as it is stored: one that has nothing of its own yet begins with the practice's switches. */
+export const clinicRow = (draft: Draft, clinic: number): ClinicOwn =>
+  draft.clinics[clinic] ?? {
+    LoginID: null,
+    ExportPath: null,
+    ResponsePath: null,
+    ClientProgram: null,
+    SenderTIN: null,
+    SenderName: null,
+    SenderTelephone: null,
+    IsClaimExportAllowed: draft.IsClaimExportAllowed,
+    IsEraDownloadAllowed: draft.IsEraDownloadAllowed,
+    IsAttachmentSendAllowed: draft.IsAttachmentSendAllowed,
+    EnableXConnect: draft.EnableXConnect,
+    Password: null,
+    LocationID: null,
+  };
+
+/** What holds for a clinic: its own, and else the practice's as it stands now (Clearinghouses.OverrideFields). */
 export const clinicOf = (draft: Draft, clinic: number): Own => {
-  const { clinics, ...practice } = draft;
-  return clinics[clinic] ?? { ...practice, Password: null, LocationID: null };
+  const own = clinicRow(draft, clinic);
+  return {
+    ...own,
+    ...(Object.fromEntries(words.map((name) => [name, own[name] ?? draft[name]])) as Record<Word, string>),
+  };
 };
 
 /** The connection to the API needs these values, whatever stood there before. */
@@ -202,8 +226,8 @@ export function clearingFault(draft: Draft, senders: Readonly<Record<string, boo
   if (!isHex(draft.SeparatorSegment)) return "Segment terminator must be a valid 2 digit hexadecimal number or blank.";
   return (
     senderFault(draft, senders["0"] ?? false) ??
-    Object.entries(draft.clinics)
-      .map(([clinic, own]) => senderFault(own, senders[clinic] ?? false))
+    Object.keys(draft.clinics)
+      .map((clinic) => senderFault(clinicOf(draft, Number(clinic)), senders[clinic] ?? false))
       .find((fault) => fault !== null) ??
     null
   );

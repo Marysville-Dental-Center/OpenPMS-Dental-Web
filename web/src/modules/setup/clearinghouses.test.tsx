@@ -6,6 +6,7 @@ import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import {
   clearingFault,
   clinicOf,
+  clinicRow,
   draftOf,
   followUpFault,
   followUpOf,
@@ -65,6 +66,24 @@ test("only what was changed is sent, and a secret only when somebody touched it"
   expect(fresh).not.toHaveProperty("ClearinghouseNum");
   const own = { ...clinicOf(x12, 7), LoginID: "other" };
   expect(savingOf({ ...x12, clinics: { 7: own } }, x12, 5).Clinics).toMatchObject([{ ClinicNum: 7, LoginID: "other" }]);
+});
+
+test("a clinic's word that is the practice's follows it, also in the same edit", () => {
+  const first = draftOf({
+    Description: "A",
+    LoginID: "me",
+    ExportPath: "C:\\A",
+    Clinics: [{ ClinicNum: 7, LoginID: "own", ExportPath: "", HasPassword: false }],
+  } as unknown as Parameters<typeof draftOf>[0]);
+  expect(clinicOf(first, 7)).toMatchObject({ LoginID: "own", ExportPath: "C:\\A" });
+  const moved = { ...first, ExportPath: "C:\\B" };
+  expect(clinicOf(moved, 7).ExportPath).toBe("C:\\B");
+  // Nothing of the clinic was touched, and so nothing of it is sent.
+  expect(savingOf(moved, first, 5)).not.toHaveProperty("Clinics");
+  const touched = { ...moved, clinics: { 7: { ...clinicRow(moved, 7), LoginID: "new" } } };
+  const [sent] = savingOf(touched, first, 5).Clinics ?? [];
+  expect(sent).toMatchObject({ ClinicNum: 7, LoginID: "new" });
+  expect(sent).not.toHaveProperty("ExportPath");
 });
 
 test("the connection to the API brings its own values", () => {
@@ -141,6 +160,29 @@ test("a clearinghouse: the password is never shown, and is replaced when one typ
       Password: "made-up",
     }),
   );
+});
+
+test("the practice's folder is changed, and then a clinic: the old folder isn't sent as the clinic's own", async () => {
+  const { last } = openAt("/setup/insurance/clearinghouses", {
+    lists: { Prefs: [{ PrefName: "EasyNoClinics", ValueString: "0" }] },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Example Clearing" }));
+  const folder = await screen.findByLabelText<HTMLInputElement>(/^Claim Export Path/);
+  const box = within(folder.closest("form") ?? document.body).getByLabelText<HTMLSelectElement>("Clinic");
+  const choose = (value: string) => fireEvent.change(box, { target: { value } });
+  const north = within(box).getByRole<HTMLOptionElement>("option", { name: "North" }).value;
+  choose(north);
+  fireEvent.change(screen.getByLabelText("Login ID"), { target: { value: "north-login" } });
+  choose("0");
+  fireEvent.change(screen.getByLabelText(/^Claim Export Path/), { target: { value: "C:\\New\\" } });
+  choose(north);
+  expect(screen.getByLabelText<HTMLInputElement>(/^Claim Export Path/).value).toBe("C:\\New\\");
+  press("Save");
+  await waitFor(() => expect(last("POST /api/v1/clearinghouses/Save")).toBeDefined());
+  const sent = last("POST /api/v1/clearinghouses/Save")?.body as { ExportPath: string; Clinics: object[] };
+  expect(sent.ExportPath).toBe("C:\\New\\");
+  expect(sent.Clinics).toMatchObject([{ ClinicNum: 71, LoginID: "north-login" }]);
+  expect(sent.Clinics[0]).not.toHaveProperty("ExportPath");
 });
 
 test("the usual clearinghouse has the right format, and the API can take the claims", async () => {

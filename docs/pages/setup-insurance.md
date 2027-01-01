@@ -20,7 +20,7 @@ Delete: not while a plan uses it, or a provider has it as the default.
 | Format | x837D_4010 is not offered any more; who has it is asked to choose 5010 | `ClaimFormat4010` |
 | Who sends the claims | While the API does, only its connection is in the list, and when the program fetches reports doesn't count. The server refuses a change while claims are on their way | `setClaimsOwner` |
 | X12 fields | Checked as the window does, and only for the formats x837 | `FormClearinghouseEdit.ValidateFields` |
-| A clinic | Sign-in, folders, sender and services of its own. What is the same as the practice's follows it | `saveClearinghouse` |
+| A clinic | Sign-in, folders, sender and services of its own. What is the same as the practice's follows it, also when that is changed in the same edit | `Clearinghouses.OverrideFields`, `saveClearinghouse` |
 | Password, Location ID, ISA02, ISA04 | Never shown. Blank keeps what is stored; Clear takes it away with the save | `getClearinghouseEdit` |
 | OpenPMS API as Comm Bridge | Sets the receiver, a 5010 format and production, and needs no sign-in | `OpenPmsApiClearinghouse.ApplySetup` |
 

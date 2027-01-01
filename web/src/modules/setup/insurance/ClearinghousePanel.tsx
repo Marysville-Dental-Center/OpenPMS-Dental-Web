@@ -18,6 +18,7 @@ import {
   bridges,
   clearingFault,
   clinicOf,
+  clinicRow,
   type Draft,
   draftOf,
   formats,
@@ -87,7 +88,11 @@ function Form({
   const [clinic, setClinic] = useState(0);
   const [senders, setSenders] = useState<Record<string, boolean>>(() => ({
     "0": first.SenderTIN !== "",
-    ...Object.fromEntries(Object.entries(first.clinics).map(([key, own]) => [key, own.SenderTIN !== ""])),
+    ...Object.fromEntries(
+      Object.entries(first.clinics)
+        .filter(([, own]) => own.SenderTIN)
+        .map(([key]) => [key, true]),
+    ),
   }));
   const { save, isSaving } = useSave("saveClearinghouse");
   const preference = useSave("savePreferences");
@@ -159,7 +164,11 @@ function Form({
             const isApi = draft.CommBridge === "OpenPmsApi";
             const own = clinic === 0 ? draft : clinicOf(draft, clinic);
             const setOwn = (change: Partial<Own>) =>
-              set(clinic === 0 ? change : { clinics: { ...draft.clinics, [clinic]: { ...own, ...change } } });
+              set(
+                clinic === 0
+                  ? change
+                  : { clinics: { ...draft.clinics, [clinic]: { ...clinicRow(draft, clinic), ...change } } },
+              );
             const row = clinic === 0 ? whole : whole?.Clinics.find(({ ClinicNum }) => ClinicNum === clinic);
             const given = { draft, set, own, setOwn, readOnly: readOnly || (isApi && clinic !== 0) };
             const isPractices = clinic === 0;
