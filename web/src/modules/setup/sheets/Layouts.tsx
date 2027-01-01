@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The layouts of sheets (FormSheetDefs.cs): the practice's own, and those that come with the program.
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ask as read } from "../../../api/client";
 import type { Operations } from "../../../api/types";
 import { useLists } from "../../../app/lists";
@@ -13,8 +13,10 @@ import { faultText, useListsAgain } from "../asking";
 import { type EditColumn, EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import { Rows } from "../lists/Rows";
+import { CountTooLong, type TooLongCounts } from "./fits";
 import { LayoutPanel } from "./LayoutPanel";
 import { usePreview } from "./preview";
+import styles from "./Sheets.module.css";
 import { builtIn, copyOf, type Def, inOrder, type Kind, kindName, nameOf } from "./sheets";
 
 const where = "Setup > Forms and Notes";
@@ -26,7 +28,8 @@ export function Layouts() {
   const [kind, setKind] = useState<Kind | typeof all>(all);
   const copying = useCopy();
   const preview = usePreview();
-  const own = lists && inOrder(lists.SheetDefs);
+  const own = useMemo(() => lists && inOrder(lists.SheetDefs), [lists]);
+  const [tooLong, setTooLong] = useState<TooLongCounts>(new Map());
   const kinds = [...new Set([...(own ?? []).map(({ SheetType }) => SheetType), ...builtIn.map((one) => one.kind)])];
   const isShown = (one: Kind) => kind === all || one === kind;
   return (
@@ -43,7 +46,7 @@ export function Layouts() {
         rowKey={({ SheetDefNum }) => SheetDefNum}
         nameOf={nameOf}
         wordsOf={({ Description, SheetType }) => [Description, kindName(SheetType)]}
-        columns={columns}
+        columns={columnsWith(tooLong)}
         sieve={
           <ChoiceField
             label="Kind"
@@ -63,6 +66,7 @@ export function Layouts() {
         ]}
         panelOf={(def) => def && <LayoutPanel def={def} {...copying} />}
       />
+      {own && <CountTooLong defs={own} onCounted={setTooLong} />}
       <ListPage
         title="Built-in Sheets"
         where={`${where} > Sheets`}
@@ -86,9 +90,24 @@ export function Layouts() {
   );
 }
 
-const columns: readonly EditColumn<Def>[] = [
+/** Under the kind stands how many texts don't fit, once the list is there and they are counted. */
+const columnsWith = (tooLong: TooLongCounts): readonly EditColumn<Def>[] => [
   { id: "name", head: "Description", kind: "show", show: nameOf },
-  { id: "kind", head: "Kind", width: "12rem", kind: "show", show: ({ SheetType }) => kindName(SheetType) },
+  {
+    id: "kind",
+    head: "Kind",
+    width: "11rem",
+    kind: "show",
+    show: ({ SheetDefNum, SheetType }) => {
+      const count = tooLong.get(SheetDefNum) ?? 0;
+      return (
+        <span className={styles.kind}>
+          {kindName(SheetType)}
+          {count > 0 && <Mark kind="attention">{count === 1 ? "1 text doesn't fit" : `${count} texts don't fit`}</Mark>}
+        </span>
+      );
+    },
+  },
   {
     id: "mobile",
     head: "Use Mobile Layout",

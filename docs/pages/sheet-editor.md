@@ -5,7 +5,7 @@
 The windows are `FormSheetDefs`, `FormSheetDef`, `FormSheetDefEdit` with `SheetEditMobileCtrl`, the windows `FormSheetField…`, `FrmSheetFieldGridType`, `FormSheetDefDefaults`, `FormSheetTools` and
 `FormSheetExport`. A *layout* is what the program calls a sheet def: where each field stands. A *sheet* is one that was filled from it.
 
-**Status.** 2027-01-01. The list is built; what of it still waits stands [there](#the-list). The editor is a plan, to be read before it is built. What is to be decided stands under [To be decided](#to-be-decided).
+**Status.** 2027-01-01. Built are part 1, the list, and of part 2 the measure and the browser's print; what of them still waits stands [there](#the-list) and [there](#the-same-on-the-screen-and-on-paper). The editor is planned, and [what was open is decided](#decided).
 
 ## The parts, in order
 
@@ -45,6 +45,9 @@ Built, in `web/src/modules/setup/sheets`. Two lists, each by kind and then by na
 **Preview** is the layout as the web server prints it, with the name of each field in its place: `GET /app/papers/SheetDefs/{SheetDefNum}`. So it isn't a second drawing, and it has nobody's data. It is off until the web server has that address (`layoutPaper` in
 `web/src/modules/setup/sheets/preview.ts`).
 
+**Texts that don't fit.** A fixed text that is too long for its place is cut off on paper, and nobody sees it in the list of a program. So once the list stands, every layout is measured, and says "2 texts don't fit". The panel names them, with the language and how many lines are missing,
+and also the fonts for which the web server makes no paper. Counted are fixed texts that don't grow, as they stand: what the words in brackets become can be longer.
+
 **In use by** says before one deletes what the layout is for:
 
 | Use | Read from | Prevents deleting |
@@ -69,7 +72,7 @@ Built, in `web/src/modules/setup/sheets`. Two lists, each by kind and then by na
 | Part | Operation | What lacks |
 |---|---|---|
 | 1 | `getReferenceData` (`SheetDefs`), `getSheetDefWhole`, `saveSheetDef`, `deleteSheetDef` (`Setup`, `If-Match`) | The built-in layouts with their fields: [S1](#what-the-api-lacks) |
-| 2 | | The fonts and their measures, from the web server: S3 |
+| 2 | | The font files themselves, for the screen: S3 |
 | 3 | `saveSheetDef` | |
 | 4 | `saveSheetDef`; `listPracticeFiles`, `getPracticeFile`, `uploadPracticeFile` with `SheetImages` | Which fields and words each kind of layout knows: S2 |
 | 5 | The same; lists `AutoNotes`, `AllergyDefs`, `DiseaseDefs` | S2, with the values of check boxes that belong together |
@@ -87,40 +90,49 @@ S1, S2 and S4 are rows in [parity.md](../parity.md#operations-that-are-missing).
 |---|---|---|
 | S1 | To look at a built-in layout and to copy it. `fillSheet` with `BuiltIn` answers a sheet that is filled, with today's words in the place of those in brackets, and lacks some kinds | One read for a kind of sheet: its built-in layouts, each with all fields as `getSheetDefWhole` has them, and S2 |
 | S2 | What one can choose from when a field is added: printed fields, fields to fill, check boxes with their values, tables with their columns, special fields with their sizes, the words in brackets, each by the kind of sheet. They stand in the program only (`SheetFieldsAvailable`, `EnumStaticTextField`, `SheetUtil.GetGridsAvailable`) | In the same answer. The page holds no list of its own, which would be old with the next version |
-| S3 | The measures of letters, and a layout on paper that isn't saved yet | Of the web server, not of the API: `GET /app/papers/Fonts` with the fonts, their widths and heights; and the preview of the list also as a `POST` with the fields |
+| S3 | The server's own letters on the screen, and a layout on paper that isn't saved yet | Of the web server, not of the API: the fonts that it draws with; and the preview of the list also as a `POST` with the fields |
 | S4 | In how many payment plans a layout is chosen, and whether patients are asked to fill it on a shared device | One more member of `getSheetDefWhole`, `UsedBy`, as the refusal of `deleteSheetDef` has it, with the number of each |
 
 ## The same on the screen and on paper
 
-The program's own rule: a field's place is in hundredths of an inch, its font in points. Everything else follows from how a text is broken into lines and how high a line is. Today three places of this repository work that out:
-`crates/paper` (the web server's PDFs, after the Windows program's print), `web/src/app/sheets` (what the browser prints) and `web/src/modules/forms/fill` (filling). The last two take a line as 1.15 times the letters' size and let the browser break the lines.
-
-**Proposed: one place in the page, one on the server, and one list of cases that holds them together.**
+The program's own rule: a field's place is in hundredths of an inch, its font in points. Everything else follows from how a text is broken into lines and how high a line is. **One place in the page works that out, one on the server, and one list of cases holds them together.**
 
 | What | Where |
 |---|---|
-| Lines of a text, height of a text, growth, page ends | `web/src/app/sheets/measure.ts`, for the editor, filling and the browser's print. The other two go, one after the other |
-| The same for PDFs | `crates/paper`, as it is |
-| Widths of letters, heights of lines, which font stands for which | `crates/paper/src/fonts.rs` alone. The page gets them from the web server (S3) and has no numbers of its own |
-| The letters themselves | The same font files, from the web server, so that what stands on the screen is as wide as what is printed |
+| Lines of a text, its height, growth, page ends, where each line stands | `web/src/app/sheets/letters.ts` and `measure.ts`, for the list, the editor, filling and the browser's print |
+| The same for PDFs | `crates/paper` |
+| Widths of letters, heights of lines, which font stands for which | `web/src/app/font-measures.data.ts`, numbers only. `tools/font_measures.py` makes it from the fonts of the server, `crates/paper/src/fonts.rs` and `crates/web-server/src/papers.rs`; nobody types one |
+| The letters themselves | The computer's own Arial, Times New Roman, Courier New and Calibri, which are as wide as the server's fonts. Later the same files, from the web server (S3) |
+
+| Who uses it | |
+|---|---|
+| The browser's print (`usePrintSheets`): labels, cards, letters, routing slips | Built. A sheet that grows over its page now goes on on a second one |
+| The list of layouts: texts that don't fit | Built |
+| The editor | From part 4 on |
+| Filling a sheet (`web/src/modules/forms/fill`), which still has a growth of its own and lets the browser break the lines | Last, as a commit of its own |
 
 The rules, as `crates/paper` has them:
 
-- **A line** is as wide as the field less a third of the letters' size. Lines break after a space or a hyphen, by the widths of the font's design. A word that is longer than a line is broken anywhere.
+- **A line** is as wide as the field less a third of the letters' size. Lines break after a space or a hyphen, by the widths of the font's design and without kerning. A word that is longer than a line is broken anywhere.
 - **Heights:** each line is the font's line height; below the last one an eighth of the letters' size. Tabs every 50.
 - **On paper** the letters are 100 / 96 larger than what was measured on the screen, and a field's room is 4 percent larger with them.
 - **Each line is drawn by itself** at the place that was worked out. The browser never breaks a text again. Only the field in which somebody types now is broken by the browser; when one leaves it, it is drawn as all others.
+- **A signature box** that the end of a page would cut goes to the next page, with everything below it.
+
+**A knowing difference:** the browser's print cuts nothing off. A text that is too long for a place that doesn't grow goes on below it, where the PDF ends it. A label with a long address is worth more with all of it.
 
 **Why not one program for both?** `crates/paper` could run in the browser as WebAssembly. Then the page's rule for scripts (`script-src 'self'`) would have to allow it, every build would need the Rust tools, and the page would be larger by the fonts' reading. And asking the server for
 each letter that is typed would be slow. Two programs with the same cases are less to carry.
 
 **How it is proved:**
 
-1. `crates/paper/tests/cases/*.json`: texts, fonts, widths, growth and pages, each with the lines and places that come of it. Long words, tabs, empty lines, bold, a text that reaches over a page, fields that push each other.
-2. A Rust test works every case out with `crates/paper`; a test of the page does it with `measure.ts`. Both must come to the same **to a hundredth of an inch**. The file is written anew only by a command of its own, and then one sees what changed.
-3. **The yardstick is the real drawing.** `GET /app/papers/SheetDefs/{SheetDefNum}` draws a layout with the name of each field in its place, as it prints. The look takes three layouts (a letter with a growing text, a form with check boxes, a label) in the editor and
-   as this PDF, in the same size, and lays one over the other. The same for a filled one: the page that fills it, and `GET /app/papers/Sheets/{SheetNum}`. What is off by more than a letter's stroke is a fault.
-4. A layout that somebody has printed with the Windows program is compared once by hand. That can't be a test here, as there is no Windows print to compare with. `crates/paper` names what such a print has to settle, as where a tab stands and whether a line breaks after a hyphen.
+1. `crates/paper/tests/cases.json`: layouts with texts, fonts, growth and pages, each with the lines and places that come of it. `crates/paper/tests/cases.rs` works them out on the server's side, `measure.test.ts` on the page's. Both must come to the same **to a hundredth of an inch**. Only the
+   Rust test writes what is expected (`PAPER_CASES=write`), and then one sees what changed. A case that the crate can't do yet says `waits`: now the signature box at the end of a page.
+2. `measure.test.ts` also has the places that `crates/paper/tests/papers.rs` works out by hand, and checks that the numbers name the fonts and heights of the sources.
+3. GitHub's run compares the numbers with the real font files (`--check --all`). Liberation's are made from them. Carlito's widths are those of Calibri so far, and the file says so, also that its heights are to be proved.
+4. **The yardstick is the real drawing.** `GET /app/papers/SheetDefs/{SheetDefNum}` draws a layout with the name of each field in its place, as it prints. The look takes three layouts (a letter with a growing text, a form with check boxes, a label) in the editor and
+   as this PDF, in the same size, and lays one over the other. The same for a filled one: the page that fills it, and `GET /app/papers/Sheets/{SheetNum}`. What is off by more than a letter's stroke is a fault. To be built with the editor.
+5. A letter, a consent and a label that the Windows program has printed, with invented data, are compared once by hand. `crates/paper` names what such a print has to settle, as where a tab stands and whether a line breaks after a hyphen.
 
 ## The editor
 
@@ -268,15 +280,17 @@ They keep their own fields, with the words as they were signed. Changing or dele
 
 | Operation | For | Permission |
 |---|---|---|
-| `getReferenceData`: `SheetDefs`, `Prefs`, `ClinicPrefs`, `Clinics`, `Referrals`, `Automations` | The list, and what uses a layout | Anybody |
+| `getReferenceData`: `SheetDefs`, `SheetFieldDefs`, `Prefs`, `ClinicPrefs`, `Clinics`, `Referrals`, `Automations` | The list, its texts that don't fit, and what uses a layout | Anybody |
 | `listLaboratories`, `listPayPlanTemplates` | What uses a layout | Anybody; `AccountModule` |
 | `getSheetDefWhole` | A layout with its fields and its version | Anybody |
 | `saveSheetDef` | Rename, copy; later the editor | `Setup` |
 | `deleteSheetDef` | Delete | `Setup` |
 
-## To be decided
+## Decided
 
-1. **One measure** as [proposed](#the-same-on-the-screen-and-on-paper): one in the page, one on the server, the same cases for both, and the web server's fonts on the screen.
+Yes to all six, 2027-01-01:
+
+1. **One measure** as [described](#the-same-on-the-screen-and-on-paper): one in the page, one on the server, the same cases for both, and the web server's fonts on the screen once it gives them.
 2. **Delete without a question** in the editor, as it can be undone. Deleting a whole layout asks.
 3. **Arrows with Shift by 10.** The Windows program moves by 7.
 4. **Two fields on each other after aligning** are refused, as now.

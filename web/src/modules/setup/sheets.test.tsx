@@ -3,7 +3,10 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { readPaper } from "../../api/client";
+import * as letters from "../../app/sheets/letters";
+import * as measure from "../../app/sheets/measure";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+import { tooLongIn, unknownFontsIn } from "./sheets/fits";
 import {
   copyName,
   copyOf,
@@ -120,6 +123,35 @@ test("both lists by kind, and one kind alone", async () => {
   expect(within(screen.getByRole("table", { name: "Built-in Sheets" })).getAllByRole("row")).toHaveLength(2);
 });
 
+test("texts that don't fit are counted once the list stands, and named in the panel", async () => {
+  open();
+  const row = (await within(await own()).findByText("1 text doesn't fit")).closest("tr") as HTMLElement;
+  expect(within(row).getByText("Made-up first visit")).toBeTruthy();
+  await openLayout("Made-up first visit");
+  expect(await screen.findByText(/^“A made-up sentence that is too long.*”: 3 lines are missing$/)).toBeTruthy();
+});
+
+test("only fixed texts that don't grow are too long, and fonts are named that no paper has", () => {
+  const text = (more: object) => ({
+    FieldType: "StaticText" as const,
+    FieldValue: "one\ntwo",
+    FontName: "Arial",
+    FontSize: 9,
+    Width: 100,
+    Height: 15,
+    ...more,
+  });
+  const fields = [
+    text({}),
+    text({ GrowthBehavior: "DownLocal" }),
+    text({ Height: 30 }),
+    text({ FieldType: "OutputText" }),
+    text({ FieldValue: "one", FontName: "Nobody Sans", Language: "spa" }),
+  ];
+  expect(tooLongIn(measure, {}, fields)).toEqual([{ text: "one\ntwo", language: "", lines: 1 }]);
+  expect(unknownFontsIn(letters, {}, fields)).toEqual(["Nobody Sans"]);
+});
+
 test("a layout is renamed with the version that was just read", async () => {
   const { last } = open();
   await openLayout("Made-up first visit");
@@ -130,7 +162,7 @@ test("a layout is renamed with the version that was just read", async () => {
   expect(await screen.findByRole("button", { name: "Another name" })).toBeTruthy();
   const sent = last("POST /api/v1/sheetdefs/Save");
   expect(sent?.ifMatch).toBeTruthy();
-  expect(sent?.body?.Fields).toHaveLength(5);
+  expect(sent?.body?.Fields).toHaveLength(6);
 });
 
 test("a name that somebody else has changed meanwhile isn't written over", async () => {

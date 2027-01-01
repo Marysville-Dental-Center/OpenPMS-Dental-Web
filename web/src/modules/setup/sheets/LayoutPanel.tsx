@@ -14,12 +14,14 @@ import { Section } from "../../../ui/Panel";
 import { Loading, Unread } from "../../../ui/States";
 import { faultText, useListsAgain, useSaid } from "../asking";
 import { RecordPanel } from "../RecordPanel";
+import { tooLongIn, unknownFontsIn, useMeasure } from "./fits";
 import type { Copying } from "./Layouts";
 import { usePreview } from "./preview";
 import styles from "./Sheets.module.css";
 import {
   type Def,
   holdingText,
+  isPaper,
   kindName,
   languageName,
   languagesOf,
@@ -30,6 +32,7 @@ import {
   renamed,
   type Use,
   usesOf,
+  type Whole,
 } from "./sheets";
 
 const changedMeanwhile = "Someone else has changed this just now. Close it, look at it, and change it again.";
@@ -147,11 +150,45 @@ export function LayoutPanel({ def, copy, isCopying }: { def: Def } & Copying) {
       ) : (
         <Loading />
       )}
+      {found && isPaper(SheetType) && <Texts whole={found} />}
       <Section title="In use by">
         {areUnread && <Unread onRetry={retry}>What uses this layout couldn't be read whole.</Unread>}
         {uses ? <UsesList uses={uses} isWhole={!areUnread} /> : !areUnread && <Loading />}
       </Section>
     </RecordPanel>
+  );
+}
+
+const beginning = (text: string) => {
+  const words = text.trim().replace(/\s+/g, " ");
+  return words.length > 60 ? `${words.slice(0, 60)}…` : words;
+};
+
+/** What of this layout would be missing on paper. Nothing stands there where all is well. */
+function Texts({ whole: { SheetDef, Fields } }: { whole: Whole }) {
+  const tools = useMeasure();
+  if (!tools) return null;
+  const tooLong = tooLongIn(tools.measure, SheetDef, Fields);
+  const fonts = unknownFontsIn(tools.letters, SheetDef, Fields);
+  return (
+    <>
+      {tooLong.length > 0 && (
+        <Section title="Texts that don't fit">
+          <p className={styles.quiet}>Their place is too low, so their end isn't on the paper.</p>
+          <ul className={styles.uses}>
+            {tooLong.map(({ text, language, lines }, at) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: two can have the same words
+              <li key={at}>
+                {`“${beginning(text)}”${language ? ` (${languageName(language)})` : ""}: ${lines === 1 ? "1 line is" : `${lines} lines are`} missing`}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      {fonts.length > 0 && (
+        <p>{`The web app can't print this layout, as it has no such font: ${fonts.join(", ")}. The Windows app can.`}</p>
+      )}
+    </>
   );
 }
 

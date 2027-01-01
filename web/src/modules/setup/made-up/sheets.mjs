@@ -45,6 +45,9 @@ export function makeSheets({ lists, refuse, check, touch }) {
         [
           field(9601, "StaticText", "", { FieldValue: "Welcome" }),
           field(9602, "InputField", "FName", { IsRequired: true }),
+          field(9606, "StaticText", "", {
+            FieldValue: "A made-up sentence that is too long for its place.\nIts second line.\nIts third line.",
+          }),
           field(9603, "StaticText", "", { FieldValue: "Bienvenidos", Language: "spa" }),
           field(9604, "InputField", "FName", { Language: "spa" }),
           field(9605, "SomethingNew", "later"),
@@ -61,6 +64,10 @@ export function makeSheets({ lists, refuse, check, touch }) {
   Object.defineProperty(lists, "SheetDefs", {
     enumerable: true,
     get: () => [...all.values()].map(({ SheetDef }) => ({ ...SheetDef })),
+  });
+  Object.defineProperty(lists, "SheetFieldDefs", {
+    enumerable: true,
+    get: () => [...all.values()].flatMap(({ Fields }) => Fields.map((each) => ({ ...each }))),
   });
   lists.Prefs.push(
     { PrefName: "SheetsDefaultStatement", ValueString: "9503" },
