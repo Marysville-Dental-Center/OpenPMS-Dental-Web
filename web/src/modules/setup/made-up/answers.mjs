@@ -178,6 +178,19 @@ const press = (words) => `(() => {
   found?.click();
   return Boolean(found);
 })()`;
+/** Opens the row of a list that has these words. */
+const pressTwice = (words) => `(() => {
+  const found = [...document.querySelectorAll("[role=gridcell]")].find((one) => one.textContent.trim() === ${JSON.stringify(words)});
+  found?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+  return Boolean(found);
+})()`;
+/** The same for one of the parts that a page or a panel is cut into. */
+const choose = (words) => `(() => {
+  const found = [...document.querySelectorAll("[role=radio], [type=radio]")]
+    .find((one) => (one.labels?.[0] ?? one).textContent.trim() === ${JSON.stringify(words)});
+  found?.click();
+  return Boolean(found);
+})()`;
 /** These words stand somewhere on the page. */
 const says = (words) => `document.body.textContent.includes(${JSON.stringify(words)})`;
 /** One step: gives a file to the field for one. */
@@ -233,5 +246,10 @@ export const opened = [
       give("[data-panel] [type=file]", "codes.xml", codes("D0001")),
       says("Codes to add: 1"),
     ],
+  },
+  {
+    name: "Setup: what a user may do",
+    address: "/setup/security",
+    steps: [pressTwice("bhelper"), choose("Permissions"), says("from the user groups chosen here")],
   },
 ];
