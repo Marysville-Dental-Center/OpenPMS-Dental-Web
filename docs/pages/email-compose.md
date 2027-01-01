@@ -52,6 +52,7 @@
 | **No answer came**, or `save_in_doubt` | What one wrote stays, and the panel says that the message may have gone. Send again without a change is the same request with the same `Idempotency-Key`, so it is never sent twice |
 | **It was changed after that** | It is another message, also with another autograph. The panel asks first: the one before may have gone, and both may arrive |
 | **The mail service didn't confirm it** (`IsSendInDoubt`) | It may have gone. It can't be changed any more, only read. **Send Again** asks first, and then sends it as it was (`send_in_doubt`); **New Message** goes on with a copy |
+| **It was to go as a Direct message**, which is encrypted, and that failed | Send asks first, as it would go as ordinary e-mail, unencrypted. When it may have gone, it isn't sent again from here; a copy of it is asked about too, also once it was saved as a draft |
 | A draft that somebody else has changed, sent or deleted meanwhile | Neither saved nor sent. **New Message** goes on with what one wrote |
 | One left the panel before the answer | A message says when it didn't go, or when that isn't known |
 

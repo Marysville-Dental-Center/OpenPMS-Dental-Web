@@ -25,6 +25,7 @@ import {
   type Draft,
   draftOf,
   forwardOf,
+  isFailedDirect,
   isReceived,
   isWebMail,
   othersOf,
@@ -45,7 +46,7 @@ export function EmailRead({
   stored: Stored;
   lists: Lists<"Userods" | "EmailAddresses">;
   /** An answer, the message sent on, or the same once more as a new one. */
-  onWrite: (start: Draft, MsgType: "Reply" | "Forward" | "Manual") => void;
+  onWrite: (start: Draft, MsgType: "Reply" | "Forward" | "Manual", isMeantAsDirect?: boolean) => void;
   onClose: () => void;
 }) {
   const { message, etag, files } = stored;
@@ -161,6 +162,9 @@ export function EmailRead({
                 busy={isSending}
                 {...maySend}
                 {...(HtmlType !== "Regular" && { why: "It is formatted: send it again in the Windows app." })}
+                {...(isFailedDirect(message) && {
+                  why: "It went as a Direct message, which is encrypted. From here it would go unencrypted: send it again in the Windows app.",
+                })}
                 {...(!from && { why: "The address it went out from isn't set up any more." })}
                 onPress={() => void again()}
               >
@@ -169,7 +173,7 @@ export function EmailRead({
               <Button
                 {...maySend}
                 {...(isFormatted && { why: "It is formatted: copy it in the Windows app." })}
-                onPress={() => onWrite(copy, "Manual")}
+                onPress={() => onWrite(copy, "Manual", isFailedDirect(message))}
               >
                 New Message
               </Button>

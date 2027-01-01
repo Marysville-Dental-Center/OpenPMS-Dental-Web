@@ -12,6 +12,7 @@ import {
   isSameText,
   isUnsent,
   type Message,
+  meantAsDirect,
   type Source,
   sourcesOf,
 } from "./message";
@@ -56,6 +57,8 @@ export interface About {
   PatNum: number | null;
   AptNum?: number | null | undefined;
   MsgType: Schemas["EmailMessageSource"];
+  /** It was to go as a Direct message, and that failed. A draft keeps that. */
+  isMeantAsDirect?: boolean;
   /** One with pictures or HTML: the API adds it as it sends. */
   EmailAutographNum: number | null;
 }
@@ -88,6 +91,7 @@ export class Outbox {
       MsgType: about.MsgType,
       HtmlType: "Regular",
       SentOrReceived: "Neither",
+      ...(about.isMeantAsDirect && { FailReason: meantAsDirect }),
       Attachments: [...draft.files],
     });
     if (saved.ok) return { is: "saved" };

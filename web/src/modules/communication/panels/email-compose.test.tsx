@@ -392,6 +392,44 @@ test("it may have gone: it can't be changed any more, and goes again only after 
   expect(sentOnes()[1]?.body).toEqual({ EmailMessageNum: 801, EmailAddressNum: 1, Confirm: ["send_in_doubt"] });
 });
 
+test("one that was to go as a Direct message goes unencrypted only after a question", async () => {
+  const FailReason = "SentDirect failed with error: made up";
+  row = { ...sent, SentOrReceived: "SendFailed", FailReason };
+  await open({ EmailMessageNum: 801 });
+  await textField();
+  press("Send");
+  const dialog = await screen.findByRole("dialog", { name: "Send it unencrypted?" });
+  await expectNoAxeFaults();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Don't send" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(sentOnes()).toHaveLength(0);
+  press("Send");
+  fireEvent.click(await screen.findByRole("button", { name: "Send unencrypted" }));
+  await isGone();
+  expect(sentOnes()).toHaveLength(1);
+});
+
+test("a Direct message that may have gone isn't sent again from here, and its copy is known as one", async () => {
+  const FailReason = "SentDirect failed with error: made up";
+  row = { ...sent, SentOrReceived: "SendFailed", IsSendInDoubt: true, FailReason };
+  await open({ EmailMessageNum: 801 });
+  const again = await screen.findByRole("button", { name: "Send Again" });
+  expect(again.getAttribute("aria-disabled")).toBe("true");
+  press("New Message");
+  change(await textField(), "Once more");
+  press("Send");
+  const dialog = await screen.findByRole("dialog", { name: "Send it unencrypted?" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Don't send" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  press("Save");
+  await isGone();
+  expect(sentOnes()).toHaveLength(0);
+  expect(saves().at(-1)?.body).toMatchObject({
+    SentOrReceived: "Neither",
+    FailReason: "SentDirect failed with error: It was not sent.",
+  });
+});
+
 test("a draft that a colleague has changed: neither saved nor sent, and what one wrote goes on as a new one", async () => {
   row = { ...sent, SentOrReceived: "Neither", BodyText: "Before" };
   await open({ EmailMessageNum: 801 });

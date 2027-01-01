@@ -30,6 +30,7 @@ type View =
       /** In place of the patient's address. */
       to?: string | undefined;
       MsgType: Schemas["EmailMessageSource"];
+      isMeantAsDirect?: boolean | undefined;
     };
 
 export default function EmailPanel({ inputs, onClose }: PanelProps<"email-compose">) {
@@ -135,7 +136,7 @@ function Settled({
     <EmailRead
       stored={stored}
       lists={lists}
-      onWrite={(start, MsgType) => show({ is: "new", PatNum, start, MsgType })}
+      onWrite={(start, MsgType, isMeantAsDirect) => show({ is: "new", PatNum, start, MsgType, isMeantAsDirect })}
       onClose={onClose}
     />
   );
@@ -164,6 +165,7 @@ function Writing({
   subject = "",
   to,
   MsgType,
+  isMeantAsDirect,
   show,
   onClose,
 }: Around & {
@@ -174,6 +176,7 @@ function Writing({
   subject?: string | undefined;
   to?: string | undefined;
   MsgType: Schemas["EmailMessageSource"];
+  isMeantAsDirect?: boolean | undefined;
 }) {
   const { isKnown } = useRights();
   const me = currentSession()?.User.UserNum;
@@ -213,9 +216,10 @@ function Writing({
       AptNum: stored?.message.AptNum,
       MsgType,
       isToAnother: to !== undefined,
+      isMeantAsDirect,
       papers: papersIn(attach),
     };
-  }, [isThere, lists, patient, me, stored, start, attach, subject, to, PatNum, MsgType]);
+  }, [isThere, lists, patient, me, stored, start, attach, subject, to, PatNum, MsgType, isMeantAsDirect]);
   if (!lists || !written)
     return (
       <Waiting
@@ -234,7 +238,7 @@ function Writing({
       patient={patient}
       me={me}
       onDoubtful={(EmailMessageNum) => show({ is: "stored", EmailMessageNum })}
-      onNew={(draft) => show({ is: "new", PatNum, start: draft, MsgType })}
+      onNew={(start, isDirect) => show({ is: "new", PatNum, start, MsgType, isMeantAsDirect: isDirect })}
       onClose={onClose}
     />
   );

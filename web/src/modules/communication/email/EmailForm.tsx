@@ -27,7 +27,16 @@ import { type FillLists, filler, hasFields } from "./fill";
 import { ImageChooser } from "./ImageChooser";
 import { attachForm } from "./images";
 import { useLeaving } from "./leaving";
-import { asksToDelete, type Draft, faultsOf, isSame, type Message, type Source, sourcesOf } from "./message";
+import {
+  asksToDelete,
+  type Draft,
+  faultsOf,
+  isFailedDirect,
+  isSame,
+  type Message,
+  type Source,
+  sourcesOf,
+} from "./message";
 import { type About, Outbox, type Stored, type Went, type Wire } from "./outbox";
 import { type PaperAttach, usePapers } from "./papers";
 import { inDoubt, later, openSave, takenWords, wordsOf } from "./words";
@@ -43,6 +52,8 @@ export interface Written {
   MsgType: Schemas["EmailMessageSource"];
   /** It is about the patient and goes to somebody else: a laboratory, a referral. */
   isToAnother?: boolean;
+  /** It goes on with one that was to go as a Direct message. */
+  isMeantAsDirect?: boolean | undefined;
   /** What is to be made and attached. */
   papers?: readonly PaperAttach[];
 }
@@ -89,7 +100,7 @@ export function EmailForm({
   /** It is stored, and may have gone. */
   onDoubtful: (EmailMessageNum: number) => void;
   /** What stands here goes on as a message of its own. */
-  onNew: (draft: Draft) => void;
+  onNew: (draft: Draft, isMeantAsDirect: boolean) => void;
   onClose: () => void;
 }) {
   /** What it began with. What is read anew meanwhile changes nothing under one's hands. */
@@ -109,6 +120,9 @@ export function EmailForm({
   /** No answer came. What is here may have been sent or saved. */
   const [isOpen, setOpen] = useState<"send" | "save" | null>(null);
   const [taken, setTaken] = useState<"changed" | "sent" | "deleted" | null>(null);
+  const [isMeantAsDirect, setMeantAsDirect] = useState(
+    begun.isMeantAsDirect || (begun.stored !== null && isFailedDirect(begun.stored.message)),
+  );
   const [failure, setFailure] = useState<string | null>(
     begun.stored?.message.SentOrReceived === "SendFailed" ? (begun.stored.message.FailReason ?? "") : null,
   );
@@ -317,7 +331,13 @@ export function EmailForm({
   // ---- Send, Save, Delete ------------------------------------------------------------------------------------------------------------
 
   const { close, isHere } = useLeaving(onClose);
-  const about: About = { PatNum, AptNum: begun.AptNum, MsgType, EmailAutographNum: added?.EmailAutographNum ?? null };
+  const about: About = {
+    PatNum,
+    AptNum: begun.AptNum,
+    MsgType,
+    isMeantAsDirect,
+    EmailAutographNum: added?.EmailAutographNum ?? null,
+  };
 
   /** What became of it. What one wrote stays in every case but the good one. */
   const sayOf = (went: Went, did: "sent" | "saved") => {
@@ -337,6 +357,8 @@ export function EmailForm({
       if (went.message.EmailMessageNum) onDoubtful(went.message.EmailMessageNum);
     } else if (went.is === "failed") {
       setFailure(went.reason);
+      // It was tried as ordinary e-mail, after somebody said so.
+      setMeantAsDirect(false);
       setStored(went.stored);
       if (went.stored) {
         const files = sourcesOf(went.stored.files);
@@ -350,6 +372,7 @@ export function EmailForm({
   const send = async () => {
     setTried(true);
     if (busy || isUploading || papers.isMaking || taken || Object.keys(faults).length > 0) return;
+    if (isMeantAsDirect && !(await ask(sendUnencrypted))) return;
     if (
       notAttached.length > 0 &&
       !(await ask({
@@ -426,7 +449,11 @@ export function EmailForm({
       <Bar
         key="taken"
         kind="danger"
-        actions={taken !== "sent" || isUnsaved ? <Button onPress={() => onNew(draft)}>New Message</Button> : undefined}
+        actions={
+          taken !== "sent" || isUnsaved ? (
+            <Button onPress={() => onNew(draft, isMeantAsDirect)}>New Message</Button>
+          ) : undefined
+        }
       >
         {takenWords(taken)} New Message goes on with what stands here.
       </Bar>
@@ -677,6 +704,14 @@ export const sendAgain = {
   title: "Send it again?",
   text: "This message may have been sent already. Look first whether it arrived. Sent again, it may arrive twice.",
   yes: "Send again",
+  no: "Don't send",
+  isCareful: true,
+} as const;
+
+const sendUnencrypted = {
+  title: "Send it unencrypted?",
+  text: "This message was to go as a Direct message, which is encrypted, and that failed. Send would send it as ordinary e-mail, which is not encrypted. To send it encrypted, use Direct Message in the Windows app.",
+  yes: "Send unencrypted",
   no: "Don't send",
   isCareful: true,
 } as const;

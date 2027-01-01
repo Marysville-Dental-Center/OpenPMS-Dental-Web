@@ -28,6 +28,13 @@ export const isReceived = ({ SentOrReceived = "Neither" }: Message): boolean => 
 export const isUnsent = ({ SentOrReceived = "Neither", IsSendInDoubt }: Message): boolean =>
   SentOrReceived === "Neither" || (SentOrReceived === "SendFailed" && !IsSendInDoubt);
 
+const direct = "SentDirect failed with error:";
+/** What the reason of a new draft says, so that it is known as such a one when it is opened again. */
+export const meantAsDirect = `${direct} It was not sent.`;
+/** It was to go as a Direct message, which is encrypted, and didn't. Only the stored reason says so, as the API and the Windows app write it. */
+export const isFailedDirect = ({ SentOrReceived = "Neither", FailReason }: Message): boolean =>
+  ["Neither", "SendFailed"].includes(SentOrReceived) && (FailReason ?? "").includes(direct);
+
 /** Whether deleting it asks `EmailMessageDelete`: one that was sent or received, or whose sending failed. A draft asks nothing. */
 export const asksToDelete = ({ SentOrReceived = "Neither" }: Message): boolean => SentOrReceived !== "Neither";
 
