@@ -276,6 +276,26 @@ test("somebody else has changed the plan: nothing is written over, and the next 
   expect(planSaves()[1]?.body?.Benefits).toMatchObject([{ BenefitNum: 1, Percent: 50 }, {}, {}]);
 });
 
+test("the answer to a save is lost: the plan is read again, and what has gone through isn't sent twice", async () => {
+  open();
+  await tick(/Crowns/);
+  others["POST /insplans/Save"] = (_, body) => {
+    plan = { ...plan, Benefits: body?.Benefits };
+    planTag = '"plan 2"';
+    delete others["POST /insplans/Save"];
+    throw new TypeError("Failed to fetch");
+  };
+  await press("Save");
+  expect(await screen.findByText(/It may have been saved/)).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole("checkbox", { name: /Crowns/ })).toBeNull());
+  expect((await button("Save")).getAttribute("aria-disabled")).toBe("true");
+  await tick(/Restorative/);
+  await press("Save");
+  await waitFor(() => expect(planSaves()).toHaveLength(2));
+  expect(planSaves()[1]?.headers.get("If-Match")).toBe('"plan 2"');
+  expect(planSaves()[1]?.body?.Benefits).toHaveLength(4);
+});
+
 test("the plan is saved and the history isn't: it says so, and only the history goes again", async () => {
   open();
   await tick(/Restorative/);

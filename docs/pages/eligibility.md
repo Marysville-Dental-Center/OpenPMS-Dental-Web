@@ -4,7 +4,7 @@ Id `eligibility`, address `/patients/{PatNum}/eligibility`, with `?patplan={PatP
 
 Read from the Windows app 1.0.4: `FormEtrans270Edit`, `FormEtrans270EBraw`, `FormBenefitElectHistory`, `FormInsPlan` (Request, History), `X271`, `EB271`, `DTP271`, `X12HsdFrequency`, `BenefitImport`.
 
-**Status.** 2027-01-01. Built. The made-up answers of the tests are all it was tried with so far: no request has gone to a payer.
+**Status.** 2027-01-01. Built. It was tried with made-up answers only, and its saves with a real server: no request has gone to a payer.
 
 What the payer says about a patient's coverage: ask, read the answer, take lines of it over into the plan. Names, birth dates and member numbers stand on the page only: never in an address, a title or a log.
 

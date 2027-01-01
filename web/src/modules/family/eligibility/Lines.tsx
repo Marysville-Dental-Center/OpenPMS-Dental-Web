@@ -144,7 +144,7 @@ export function LineTable({
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.key} data-ticked={ticked?.has(row.key) || undefined}>
+          <tr key={row.key} data-ticked={(row.canTake && ticked?.has(row.key)) || undefined}>
             {has && (
               <td className={styles.box}>
                 {row.canTake && (

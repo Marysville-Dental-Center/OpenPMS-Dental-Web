@@ -12,7 +12,7 @@ import { useUnsaved } from "../../../app/panel";
 import { addressFor } from "../../../app/places";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
-import { useSave } from "../../../app/saving";
+import { isInDoubt, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
@@ -110,7 +110,6 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
   const begunPlan = useBegun(isPlanTicked, { plan, etag });
   const begunVisits = useBegun(isVisitTicked, rows);
   const now = begunPlan.from.plan;
-  useUnsaved(ticked.size > 0);
 
   // ---- The lines with what they would do ----
 
@@ -228,6 +227,9 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
     setFault(null);
     setTicked((all) => new Set([...all, ...clear.map((one) => one.key)]));
   };
+  /** What is in the plan already has no box any more, and no tick. */
+  const count = [...benefitRows, ...dateRows].filter((one) => one.canTake && ticked.has(one.key)).length;
+  useUnsaved(count > 0);
   const needs = missing("InsPlanEdit");
   const isLocked = Boolean(needs.needs);
 
@@ -260,7 +262,8 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
     );
     if (!saved.ok) {
       if (isCancelled(saved.error)) return null;
-      begunPlan.refused(saved.error);
+      // Without an answer the plan is looked at too: what has gone through stands there then, and isn't sent again.
+      begunPlan.refused(isInDoubt(saved.error) ? changedElsewhere : saved.error);
       await readPlan();
       setFault(isChanged(saved.error) ? others : faultText(saved.error));
       return null;
@@ -343,15 +346,17 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
   const isMatch = answer.BenefitAnswer?.IsGroupNumMatch;
   const end = dates.find((one) => one.goes?.to === "end" && one.goes.day < today);
   const canAll = clear.some((one) => !ticked.has(one.key));
-  const count = [...ticked].length;
   const theirPage = aboutNum === null ? null : addressFor("eligibility", "", aboutNum);
+  const refused = read.refusals.length > 0 && (
+    <Bar kind="danger">
+      <span className={styles.lines}>{["The payer gives no benefits.", ...read.refusals].join("\n")}</span>
+    </Bar>
+  );
+  if (read.lines.length === 0 && dateRows.length === 0)
+    return refused || <Bar kind="warning">The answer says nothing about benefits.</Bar>;
   return (
     <>
-      {read.refusals.length > 0 && (
-        <Bar kind="danger">
-          <span className={styles.lines}>{["The payer gives no benefits.", ...read.refusals].join("\n")}</span>
-        </Bar>
-      )}
+      {refused}
       {unread.length > 0 && (
         <Bar kind="warning">
           {unread.length === 1
@@ -367,7 +372,9 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
       )}
       {!about.isForPatient && (
         <Bar kind="info">
-          {`This answer is about ${about.name}. What is for them alone is taken over on their page. `}
+          {about.isDependent
+            ? `This answer is about ${about.name}. What is for them alone is taken over on their page. `
+            : `This answer is about ${about.name}, the subscriber. Its benefits are the plan's; their last visits are taken over on their page. `}
           {theirPage && <Link to={theirPage}>{`Eligibility of ${about.name}`}</Link>}
         </Bar>
       )}
