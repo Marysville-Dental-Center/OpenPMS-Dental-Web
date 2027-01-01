@@ -319,7 +319,7 @@ function Form({
       value={mine[name]}
       fault={faults[name]}
       readOnly={isHeld || readOnly}
-      onChange={(value: Cents | null, fault) => take(name)(value ?? 0, fault)}
+      onChange={(value, fault) => take(name)(value ?? 0, fault)}
     />
   );
   const of = estimate.row;

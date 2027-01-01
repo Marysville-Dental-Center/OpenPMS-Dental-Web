@@ -19,8 +19,8 @@ import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { Card, PageHead } from "../../../ui/Card";
 import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
-import { useToday } from "../../../ui/dates";
-import { CheckField, Fields, NoteField, RadioField, TextField } from "../../../ui/Field";
+import { type Day, useToday } from "../../../ui/dates";
+import { CheckField, ChoiceField, Fields, NoteField, RadioField, TextField } from "../../../ui/Field";
 import { Icon } from "../../../ui/Icon";
 import { useKeys } from "../../../ui/keys";
 import { Mark } from "../../../ui/Mark";
@@ -30,6 +30,7 @@ import { type Cents, showMoney } from "../../../ui/money";
 import { PanelPlace } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { CardEntry, type Task } from "../cards/CardEntry";
+import { cardText, chargeDays, frequencyText } from "../cards/cards";
 import { type Draft, draftOf, originalOf, outcomeOf, type Transaction, waitsForPerson } from "../cards/charge";
 import { wordsOf } from "../claims/FinalizePayment";
 import { makingAfter } from "../claims/saves";
@@ -44,6 +45,8 @@ import styles from "./Payment.module.css";
 import {
   balanceSaved,
   deleteQuestion,
+  depositAccounts,
+  isFromOnline,
   leftToSplit,
   newFields,
   paymentBlocks,
@@ -211,6 +214,35 @@ export function PaymentForm({
     if (end?.address) router.history.replace(end.address);
   }, [end, router]);
 
+  const books = useLists("AccountingAutoPays", "Accounts").lists;
+  // Of a stored payment the account stays as it is booked, unless it gets another type.
+  const isBooked = stored !== null && fields.PayType === stored.PayType;
+  const accounts = books && !isTransfer && !isBooked ? depositAccounts(fields.PayType, books) : [];
+  /** Cards of the payer whose recurring charge this can be. */
+  const recurring = window.CreditCards.filter(
+    (one) =>
+      one.PatNum === payerNum && Boolean(one.ChargeAmt && one.DateStart) && !(one.DateStop && one.DateStop <= today),
+  );
+  const recurringDays = (CreditCardNum: number | null) => {
+    const found = recurring.find((one) => one.CreditCardNum === CreditCardNum);
+    return found ? chargeDays(found, today) : [];
+  };
+  /** The day of the charge is the payment's too, where the practice books them so. */
+  const chooseDay = (recurringDay: Day | null) =>
+    change({
+      recurringDay,
+      ...(!lists.isOn("RecurringChargesUseTransDate") && { PayDate: recurringDay ?? begunFields.PayDate }),
+    });
+  const applyTo = (CreditCardNum: number | null) => {
+    const [latest] = recurringDays(CreditCardNum);
+    if (CreditCardNum && !latest)
+      return setMessage({
+        text: "There is no recurring charge of this card that a payment can be for yet.",
+        isDoubt: false,
+      });
+    change({ recurringCard: CreditCardNum ?? 0 });
+    chooseDay(latest ?? null);
+  };
   const properties = useLists("ProgramProperties").lists?.ProgramProperties;
   const surcharge = surchargeField(stored, fields, lists, properties);
   const proposeFor = (amount: Cents, by: Payer, prefers: boolean) => {
@@ -580,7 +612,7 @@ export function PaymentForm({
                   value={fields.PayType || null}
                   choices={paymentTypes(lists, fields.PayType)}
                   readOnly={isLocked}
-                  onChange={(PayType) => change({ PayType: PayType ?? 0 })}
+                  onChange={(PayType) => change({ PayType: PayType ?? 0, depositAccount: 0 })}
                 />
               )}
               <div data-amount="">
@@ -618,6 +650,7 @@ export function PaymentForm({
                 onChange={(next) => {
                   if (!next) return;
                   setPayerNum(next);
+                  change({ recurringCard: 0, recurringDay: null });
                   proposeFor(fields.amount, payerOf(next), prefersPayer);
                 }}
               />
@@ -633,6 +666,15 @@ export function PaymentForm({
                     .filter((one) => !one.IsHidden || one.ClinicNum === fields.ClinicNum)
                     .map((one) => ({ value: one.ClinicNum, text: one.Abbr }))}
                   onChange={(ClinicNum) => change({ ClinicNum: ClinicNum ?? 0 })}
+                />
+              )}
+              {accounts.length > 0 && (
+                <ChoiceField
+                  label="Pay into Account"
+                  value={fields.depositAccount || (accounts[0]?.value ?? 0)}
+                  choices={accounts}
+                  readOnly={isLocked}
+                  onChange={(depositAccount) => change({ depositAccount })}
                 />
               )}
               <TextField
@@ -658,6 +700,31 @@ export function PaymentForm({
                   }}
                 />
               )}
+              {recurring.length > 0 && !isTransfer && !stored?.IsRecurringCC && (
+                <PickField
+                  label="Apply to Recurring Charge"
+                  none="No"
+                  canBeNone
+                  value={fields.recurringCard || null}
+                  choices={recurring.map((one) => ({
+                    value: one.CreditCardNum,
+                    text: [cardText(one), showMoney(cents(one.ChargeAmt)), frequencyText(one.ChargeFrequency)]
+                      .filter(Boolean)
+                      .join(", "),
+                  }))}
+                  readOnly={isLocked}
+                  onChange={applyTo}
+                />
+              )}
+              {fields.recurringCard !== 0 && (
+                <ChoiceField
+                  label="Recurring charge date"
+                  value={fields.recurringDay}
+                  choices={recurringDays(fields.recurringCard).map((day) => ({ value: day, text: date(day) }))}
+                  readOnly={isLocked}
+                  onChange={chooseDay}
+                />
+              )}
               <div className={styles.note}>
                 <NoteField
                   label="Note"
@@ -668,6 +735,14 @@ export function PaymentForm({
                 />
               </div>
             </Fields>
+            {isFromOnline(stored) && (
+              <CheckField
+                label="Mark as Processed"
+                checked={fields.isProcessed}
+                readOnly={isOff(blocks.save)}
+                onChange={(isProcessed) => change({ isProcessed })}
+              />
+            )}
             {!stored && !isAllocating && window.Patients.length > 1 && !isByHand(lists) && (
               <CheckField
                 label="Prefer this patient"
@@ -769,6 +844,7 @@ export function PaymentForm({
           split={editing.split}
           rows={rows}
           others={splits}
+          payment={fields.amount}
           window={window}
           lists={lists}
           nameOf={nameOf}

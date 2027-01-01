@@ -2,6 +2,7 @@
 // What a payment sends, what has to be put right first, and what can be done with it. No card is charged here: a payment by card has a place
 // of its own.
 import type { Schemas } from "../../../api/types";
+import type { Lists as AppLists } from "../../../app/lists";
 import type { Rights } from "../../../app/rights";
 import type { Blocked } from "../../../ui/Button";
 import type { Day } from "../../../ui/dates";
@@ -27,6 +28,13 @@ export interface Fields {
   PayNote: string;
   /** Income transfer: money goes from one split to another. */
   isTransfer: boolean;
+  /** Pay into Account. 0: nobody chose one, and the API takes the first of the payment type. */
+  depositAccount: number;
+  /** Mark as Processed, of a payment from online. */
+  isProcessed: boolean;
+  /** Apply to Recurring Charge: the card, or 0, and the day of the charge that is paid. */
+  recurringCard: number;
+  recurringDay: Day | null;
 }
 
 /** Those of the practice; a hidden one only where it is chosen already. */
@@ -47,6 +55,10 @@ export const newFields = (today: Day, lists: Lists, ClinicNum: number): Fields =
   surcharge: 0,
   PayNote: "",
   isTransfer: false,
+  depositAccount: 0,
+  isProcessed: false,
+  recurringCard: 0,
+  recurringDay: null,
 });
 
 export const storedFields = (stored: Schemas["Payment"]): Fields => ({
@@ -59,7 +71,30 @@ export const storedFields = (stored: Schemas["Payment"]): Fields => ({
   surcharge: cents(stored.MerchantFee),
   PayNote: stored.PayNote ?? "",
   isTransfer: !stored.PayType,
+  depositAccount: 0,
+  isProcessed: stored.ProcessStatus === "OnlineProcessed",
+  recurringCard: 0,
+  recurringDay: null,
 });
+
+/** The office says of it whether it has dealt with it. */
+export const isFromOnline = (stored: Schemas["Payment"] | null | undefined): boolean =>
+  stored?.ProcessStatus === "OnlineProcessed" || stored?.ProcessStatus === "OnlinePending";
+
+/** The accounts of the practice that a payment of this type can go to: "12,15". Nothing where the practice doesn't book them by itself. */
+export function depositAccounts(
+  PayType: number,
+  { AccountingAutoPays, Accounts }: AppLists<"AccountingAutoPays" | "Accounts">,
+): readonly { value: number; text: string }[] {
+  const PickList = AccountingAutoPays.find((one) => one.PayType === PayType)?.PickList ?? "";
+  return PickList.split(",")
+    .map(Number)
+    .filter((number) => number > 0)
+    .map((value) => ({
+      value,
+      text: Accounts.find((one) => one.AccountNum === value)?.Description ?? `Account ${value}`,
+    }));
+}
 
 /** Left to split; below nothing when the splits are more than the payment. */
 export const leftToSplit = ({ amount }: Pick<Fields, "amount">, splits: readonly Split[]): Cents =>
@@ -162,6 +197,14 @@ export function paymentBody(
     ...(!isOfCard && fields.surcharge !== cents(stored?.MerchantFee) && { MerchantFee: toDollars(fields.surcharge) }),
     PayNote: fields.PayNote,
     ...(isFromCollections && { IsFromCollections: true }),
+    ...(fields.depositAccount && !isOfTransfer && { DepositAccountNum: fields.depositAccount }),
+    ...(isFromOnline(stored) &&
+      fields.isProcessed !== (stored?.ProcessStatus === "OnlineProcessed") && { IsProcessed: fields.isProcessed }),
+    ...(fields.recurringCard && {
+      IsRecurringCharge: true,
+      CreditCardNum: fields.recurringCard,
+      RecurringChargeDate: fields.recurringDay,
+    }),
     Splits: splits.filter((one) => stored || one.amount !== 0).map(splitBody),
   };
 }

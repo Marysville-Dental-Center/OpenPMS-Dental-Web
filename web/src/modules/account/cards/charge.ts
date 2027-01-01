@@ -134,6 +134,7 @@ export type Draft = Schemas["PaymentDraft"];
 /** Of a payment as Save would send it. A payment by card has no check number. */
 export function draftOf(body: Schemas["PaymentSave"]): Draft {
   const { PayNum, PatNum, PayDate, PayType, ClinicNum, Splits, PayNote, IsFromCollections } = body;
+  const { DepositAccountNum, IsRecurringCharge, CreditCardNum, RecurringChargeDate } = body;
   return {
     ...(PayNum && { PayNum }),
     PatNum,
@@ -145,7 +146,9 @@ export function draftOf(body: Schemas["PaymentSave"]): Draft {
     // A stored payment has its note.
     ...(PayNote && !PayNum && { PayNote }),
     ...(IsFromCollections && { IsFromCollections }),
-  };
+    ...(DepositAccountNum && { DepositAccountNum }),
+    ...(IsRecurringCharge && { IsRecurringCharge, CreditCardNum, RecurringChargeDate }),
+  } as Draft;
 }
 export const saleBody = (
   way: Way,

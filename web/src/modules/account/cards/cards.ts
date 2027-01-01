@@ -2,7 +2,7 @@
 // Saved cards: what is known of each, its recurring charge, and who has to be asked before it changes. Of a card's number the page has the last
 // four digits and no more: there is no field for a whole one, and none is ever sent.
 import type { Operations, Schemas } from "../../../api/types";
-import { addDays, type Day } from "../../../ui/dates";
+import { addDays, addMonths, type Day } from "../../../ui/dates";
 import type { Cents } from "../../../ui/money";
 import type { Lists } from "../lists";
 import { cents } from "../words";
@@ -148,6 +148,42 @@ export function nextCharge(
     if (found) return inTime(found);
   }
   return null;
+}
+
+/**
+ * The days of late on which the card was to be charged, the newest first: what a payment can be for. By a day of the month or a first Monday
+ * it is this month or the last one; of several days each has its last two; by the week those of two months.
+ */
+export function chargeDays(
+  { ChargeFrequency: frequency, DateStart: start }: Pick<SavedCard, "ChargeFrequency" | "DateStart">,
+  today: Day,
+): readonly Day[] {
+  if (!frequency || !start) return [];
+  const { DaysOfMonth: days = [], WeekDay: week } = frequency;
+  const found: Day[] = [];
+  const at = week ? weekDays.indexOf(week.Day) : 0;
+  if (week && (week.Frequency === "Every" || week.Frequency === "EveryOther")) {
+    const step = week.Frequency === "Every" ? 7 : 14;
+    const back = at - weekDayOf(today);
+    const last = addDays(today, back > 0 ? back - step : back);
+    for (let day = last; day >= addMonths(last, -2); day = addDays(day, -step)) found.push(day);
+  } else {
+    for (const months of [0, -1, -2]) {
+      const { year, month } = monthAfter(today, months);
+      const end = daysIn(year, month);
+      if (week) {
+        const first = dayOf(year, month, 1);
+        const nth = ["First", "Second", "Third", "Fourth", "Fifth"].indexOf(week.Frequency);
+        const named = addDays(first, ((at - weekDayOf(first) + 7) % 7) + 7 * nth);
+        if (months > -2) found.push(named.slice(0, 7) === first.slice(0, 7) ? named : dayOf(year, month, end));
+      } else
+        for (const day of days) {
+          const isLater = days.length > 1 && day > Number(today.slice(8, 10));
+          if (months > (isLater ? -3 : -2)) found.push(dayOf(year, month, Math.min(day, end)));
+        }
+    }
+  }
+  return found.filter((day) => day <= today && day >= start).toSorted((one, other) => (one < other ? 1 : -1));
 }
 
 // ---- Editing -------------------------------------------------------------------------------------------------------------------------------

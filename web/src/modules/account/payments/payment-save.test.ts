@@ -4,6 +4,7 @@ import { listsOf } from "../testing";
 import {
   afterPayment,
   balanceSaved,
+  depositAccounts,
   type Fields,
   newFields,
   paymentBlocks,
@@ -158,4 +159,30 @@ test("Surcharge Fee: with PayConnect where the clinic charges one; a card compan
   expect(field({ MerchantFee: 2 })).toEqual({ readOnly: false });
   expect(field({ MerchantFee: 2, PaymentSource: "PayConnect" })).toEqual({ readOnly: true });
   expect(field({ MerchantFee: 2, PayNote: "Voided" })).toEqual({ readOnly: true });
+});
+
+test("the account, the recurring charge and Mark as Processed go out only where somebody chose them", () => {
+  const window = windowOf();
+  const plain = paymentBody(window, fields(), []);
+  for (const name of ["DepositAccountNum", "IsRecurringCharge", "IsProcessed"]) expect(plain).not.toHaveProperty(name);
+  const more = { depositAccount: 12, recurringCard: 8, recurringDay: "2026-12-15" };
+  expect(paymentBody(window, fields(more), [])).toMatchObject({
+    DepositAccountNum: 12,
+    IsRecurringCharge: true,
+    CreditCardNum: 8,
+    RecurringChargeDate: "2026-12-15",
+  });
+  const Payment = { PayNum: 7, PayType: 1, PayAmt: 50, PayDate: today, ProcessStatus: "OnlinePending" as const };
+  const online = windowOf({ Payment });
+  expect(paymentBody(online, storedFields(Payment), [])).not.toHaveProperty("IsProcessed");
+  expect(paymentBody(online, { ...storedFields(Payment), isProcessed: true }, [])).toMatchObject({ IsProcessed: true });
+});
+
+test("the accounts of a payment type, by the practice's list", () => {
+  const books = {
+    AccountingAutoPays: [{ PayType: 1, PickList: "12,,15" }],
+    Accounts: [{ AccountNum: 12, Description: "Made-up bank" }],
+  } as never;
+  expect(depositAccounts(1, books).map((one) => one.text)).toEqual(["Made-up bank", "Account 15"]);
+  expect(depositAccounts(2, books)).toEqual([]);
 });

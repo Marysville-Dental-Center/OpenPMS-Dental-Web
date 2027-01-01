@@ -44,6 +44,8 @@ type Window = Schemas["PaymentEditWindow"];
 let granted: string[];
 let prefs: Record<string, string>;
 let programs: object[];
+/** Lists of the practice that only some tests need. */
+let extra: Record<string, object[]>;
 let window: Window;
 let sent: { name: string; body: Record<string, unknown> | undefined; etag: string | null; key: string | null }[];
 /** What a save answers instead, by its path, one after the other: "lost" is no answer. */
@@ -103,7 +105,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     return say(200, { ...cardTransaction, ...((looks.length > 1 ? looks.shift() : looks[0]) ?? {}) });
   }
   if (path === "/referencedata") {
-    const rows = { ...rowsOf({ prefs }), Programs: programs } as unknown as Record<string, unknown[]>;
+    const rows = { ...rowsOf({ prefs }), Programs: programs, ...extra } as unknown as Record<string, unknown[]>;
     return say(200, {
       Items: (url.searchParams.get("Lists") ?? "")
         .split(",")
@@ -141,6 +143,7 @@ beforeEach(() => {
   granted = all;
   prefs = { RigorousAccounting: "0", PrepaymentUnearnedType: "41", TpUnearnedType: "42", PayPlansVersion: "2" };
   programs = [];
+  extra = {};
   window = windowOf();
   sent = [];
   asked = [];
@@ -340,6 +343,9 @@ test("Edit Payment Split: what is left on the procedure, another amount, and off
   expect(panel.textContent).toContain("Remaining$0.00");
   type(within(panel).getByLabelText("Amount"), "30");
   expect(panel.textContent).toContain("Remaining$8.80");
+  fireEvent.click(within(panel).getByRole("button", { name: "Remainder $38.80" }));
+  expect(panel.textContent).toContain("Remaining$0.00");
+  type(within(panel).getByLabelText("Amount"), "30");
   await expectNoAxeFaults(panel);
   fireEvent.click(within(panel).getByRole("button", { name: "Detach" }));
   fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
@@ -685,5 +691,42 @@ test("Refund of work that was not performed: what the payment was on comes off t
     name: "POST /payments/7/Refund",
     etag: '"w1"',
     body: { PayAmt: 50, Adjustments: [{ AdjType: 31, AdjAmt: -38.8, ProcNum: 11, PatNum: 1, AdjDate: today }] },
+  });
+});
+
+test("Apply to Recurring Charge: the day of the charge becomes the payment's, and Pay into Account goes with it", async () => {
+  prefs = { ...prefs, RecurringChargesUseTransDate: "0" };
+  extra = {
+    AccountingAutoPays: [{ AccountingAutoPayNum: 1, PayType: 21, PickList: "12,15" }],
+    Accounts: [
+      { AccountNum: 12, Description: "Made-up bank" },
+      { AccountNum: 15, Description: "Second bank" },
+    ],
+  };
+  const day = Number(today.slice(8, 10));
+  const CreditCards = [
+    { CreditCardNum: 8, PatNum: 1, ChargeAmt: 40, DateStart: "2025-01-01", ChargeFrequency: { DaysOfMonth: [day] } },
+    // Without a recurring charge, so it isn't offered.
+    { CreditCardNum: 9, PatNum: 1 },
+  ];
+  window = windowOf({ CreditCards: CreditCards as never });
+  open();
+  const recurring = await screen.findByLabelText("Apply to Recurring Charge");
+  fireEvent.change(await screen.findByLabelText("Pay into Account"), { target: { value: "1" } });
+  fireEvent.click(recurring);
+  const offered = (await screen.findAllByRole("option")).filter((one) => one.tagName !== "OPTION");
+  expect(offered.map((one) => one.textContent).filter((text) => text !== "No")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("option", { name: /40\.00/ }));
+  const days = within(await screen.findByLabelText("Recurring charge date")).getAllByRole("option");
+  expect(days).toHaveLength(2);
+  type(await amount(), "40");
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({
+    PayDate: today,
+    DepositAccountNum: 15,
+    IsRecurringCharge: true,
+    CreditCardNum: 8,
+    RecurringChargeDate: today,
   });
 });

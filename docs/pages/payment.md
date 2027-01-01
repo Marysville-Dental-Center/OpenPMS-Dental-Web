@@ -64,6 +64,8 @@ After a new claim Allocate Unearned opens by itself (`ShowAllocateUnearnedPaymen
 
 After Save a new payment stays open at its own address, with **Print Receipt**; Allocate Unearned leads back to the account. When somebody else has saved the payment meanwhile, what was typed stays, and one chooses when to see the newer one.
 
+**Pay into Account** shows where the practice books payments of this type by itself (`AccountingAutoPays`), for a new payment or one that gets another type; the first account is chosen. **Apply to Recurring Charge** names the payer's cards that have one, and then the day of the charge: this month's or the last one's, of several days in the month each one's last two, by the week those of two months. That day is the payment's too, unless the preference `RecurringChargesUseTransDate` says otherwise. **Mark as Processed** is for a payment from online. In a split **Remainder** makes the splits as much as the payment.
+
 **Print Receipt** shows what the card company gave for the payment (`Payment.Receipt`) as a strip of paper, and prints it; the audit trail hears of it. **E-Mail Receipt**, where the practice allows it (`AllowEmailCCReceipt`), opens a new e-mail to the patient with the same paper.
 
 **Refund (work not performed)** is Refund with what comes off the account: for each split on a procedure or an adjustment an adjustment of the type `RefundAdjustmentType`, which one can change or leave out. Both go in one save.
@@ -76,4 +78,5 @@ After Save a new payment stays open at its own address, with **Print Receipt**; 
 |---|---|
 | A payment link | Later, in the Windows app until then |
 | "None (Income Transfer)" for a new payment, and the Income Transfer Manager | Later. A transfer that is stored opens here |
-| The deposit account, and recurring charges | The choice of an account is left to the API's first one (`DepositAccountNum` is not sent) |
+| ACH status of a payment with PaySimple | Later, in the Windows app until then |
+| Another account for a stored payment that keeps its type | The Windows app can't either |

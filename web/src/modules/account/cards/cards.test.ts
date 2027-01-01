@@ -7,6 +7,7 @@ import {
   cardFaults,
   cardFields,
   cardText,
+  chargeDays,
   expiryText,
   frequencyText,
   isOnOtherCard,
@@ -161,4 +162,19 @@ test.each([
 test("PayConnect keeps a card that is deleted here", () => {
   expect(staysAt(card())).toBe("PayConnect");
   expect(staysAt(card({ TokensFor: ["PaySimple"] }))).toBe("");
+});
+
+test("the days that a payment can be for: of late, and none before the start", () => {
+  const days = (ChargeFrequency: object, DateStart = "2025-01-01", today = "2027-01-10") =>
+    chargeDays({ ChargeFrequency, DateStart } as never, today);
+  // This month's is still to come, so only the last one.
+  expect(days({ DaysOfMonth: [15] })).toEqual(["2026-12-15"]);
+  expect(days({ DaysOfMonth: [5] })).toEqual(["2027-01-05", "2026-12-05"]);
+  expect(days({ DaysOfMonth: [31] }, "2025-01-01", "2026-03-31")).toEqual(["2026-03-31", "2026-02-28"]);
+  expect(days({ DaysOfMonth: [5, 15] })).toEqual(["2027-01-05", "2026-12-15", "2026-12-05", "2026-11-15"]);
+  expect(days({ WeekDay: { Frequency: "First", Day: "Monday" } })).toEqual(["2027-01-04", "2026-12-07"]);
+  // As the Windows app counts them: from the next one two weeks back, and so on.
+  const everyOther = { WeekDay: { Frequency: "EveryOther", Day: "Friday" } };
+  expect(days(everyOther, "2026-12-10")).toEqual(["2027-01-01", "2026-12-18"]);
+  expect(days({ DaysOfMonth: [5] }, "2027-01-06")).toEqual([]);
 });

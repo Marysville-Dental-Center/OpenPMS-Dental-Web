@@ -17,7 +17,7 @@ import { cents, currency } from "../words";
 import styles from "./Payment.module.css";
 import { attach, chosen, onPlan } from "./pay-plans";
 import { SelectPayPlan } from "./SelectPayPlan";
-import { type Charge, type ChargeRow, isEnforced, isOn, type Split, splitFault, splitOn } from "./splits";
+import { type Charge, type ChargeRow, isEnforced, isOn, type Split, splitFault, splitOn, totalOf } from "./splits";
 import type { PaymentWindow } from "./usePaymentWindow";
 
 const title = "Edit Payment Split";
@@ -26,6 +26,7 @@ export function EditSplit({
   split: first,
   rows,
   others,
+  payment,
   window,
   lists,
   nameOf,
@@ -37,6 +38,8 @@ export function EditSplit({
   rows: readonly ChargeRow[];
   /** The other splits of this payment. */
   others: readonly Split[];
+  /** The amount of the payment. */
+  payment: Cents;
   window: PaymentWindow;
   lists: Lists;
   nameOf: (PatNum: number) => string;
@@ -54,6 +57,8 @@ export function EditSplit({
   const [asksPlan, setAsksPlan] = useState(false);
   const change = (more: Partial<Split>) => setSplit((now) => ({ ...now, ...more }));
   const charge = rows.find((one) => isOn(split, one.charge));
+  /** With it the splits are as much as the payment. */
+  const remainder = payment - totalOf(others.filter((one) => one.key !== split.key));
 
   const save = async () => {
     const wrong = fault
@@ -149,6 +154,14 @@ export function EditSplit({
               if (wrong === null) change({ amount: amount ?? 0 });
             }}
           />
+          <div className={styles.remainder}>
+            <Button
+              {...(remainder === split.amount && { why: "The splits are as much as the payment already." })}
+              onPress={() => change({ amount: remainder })}
+            >
+              {`Remainder ${currency(remainder)}`}
+            </Button>
+          </div>
           <PickField
             label="Unearned Type"
             none="None"
