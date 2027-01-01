@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Add family: up to five at once, what they share, and up to two insurances. Nothing is made before Save.
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ListRows } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
+import { useOpenPanel } from "../../../app/panels";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useMedia } from "../../../app/useMedia";
@@ -23,11 +24,13 @@ import {
   type FamilyDraft,
   type FamilyRequired,
   type Insurance,
+  inFull,
   type Line,
   lineCount,
   newFamily,
   requiredOfFamily,
   runFamilySave,
+  similarCarriers,
   withPlan,
 } from "./add-family";
 import { beginning, clinics, definitions, genders, positions, providers, statuses, yesNo } from "./choices";
@@ -36,6 +39,7 @@ import { Suggestions } from "./EditField";
 import { troubleText } from "./form";
 import { type EditLists, isOn, regionOf } from "./lists";
 import { useOwnClinics } from "./own-clinics";
+import { ageFrom } from "./required";
 import { inLines } from "./said";
 import { missingQuestion } from "./steps";
 import { leaveSsn, typed } from "./typing";
@@ -236,6 +240,8 @@ function LineFields({ family, lists, change, tiesOf, line, at }: Shared & { line
   const put = (changes: Partial<Line>) => change(changeLine(family, at, changes, lists));
   const labelHidden = isWide && at > 0;
   const name = lineNames[at] ?? "Child";
+  const born = readDate(line.Birthdate, today).value;
+  const years = born ? ageFrom(born, today) : "";
   const text = (field: "LName" | "FName" | "WirelessPhone" | "Email", label: string, isHidden = labelHidden) => (
     <TextField
       label={label}
@@ -271,7 +277,8 @@ function LineFields({ family, lists, change, tiesOf, line, at }: Shared & { line
         <DateField
           label="Birthdate"
           labelHidden={labelHidden}
-          value={readDate(line.Birthdate, today).value}
+          value={born}
+          {...(years && { hint: `Age ${years}` })}
           onChange={(value, wrong) => put({ Birthdate: wrong === null ? shortDate(value) : "?" })}
           {...tiesOf("line", "Birthdate", at)}
         />
@@ -298,7 +305,7 @@ function LineFields({ family, lists, change, tiesOf, line, at }: Shared & { line
         <div className={styles.more}>
           {at > 0 && text("Email", "E-mail Address", false)}
           <TextField
-            label="SS#"
+            label={region === "CA" ? "SIN" : "SS#"}
             value={line.SSN}
             onChange={(SSN) => {
               setFault("");
@@ -392,7 +399,7 @@ function Address({ family, lists, change, tiesOf, onFault }: Shared & { onFault:
           <div className={styles.half}>{text("Address", "Address")}</div>
           <div className={styles.half}>{text("Address2", "Address2")}</div>
           <ZipField
-            label="Zip"
+            label={region === "CA" ? "Postal Code" : region === "GB" ? "Postcode" : "Zip"}
             now={shared}
             all={lists.ZipCodes}
             onChange={put}
@@ -401,7 +408,7 @@ function Address({ family, lists, change, tiesOf, onFault }: Shared & { onFault:
             {...tiesOf("shared", "Zip")}
           />
           {text("City", "City")}
-          {text("State", "ST")}
+          {region !== "GB" && text("State", region === "CA" ? "Province" : "ST")}
           {text("HmPhone", "Home Phone")}
           <div className={styles.half}>
             <TextField
@@ -433,32 +440,69 @@ function Billing(shared: Shared) {
   const { family, lists, change, tiesOf } = shared;
   const [line] = family.lines;
   const now = family.referral?.ReferralNum ?? null;
-  const sources = lists.Referrals.filter((one) => !one.IsHidden || one.ReferralNum === now).map((one) => ({
+  const { missing } = useRights();
+  const lock = missing("RefAttachAdd");
+  const openPanel = useOpenPanel();
+  const refer = (ReferralNum: number | null) =>
+    change({ ...latest.current, referral: ReferralNum ? { ReferralNum } : undefined });
+  /** As it is when the panel over it is done. */
+  const latest = useRef(family);
+  latest.current = family;
+  const isThere = now !== null && lists.Referrals.some((one) => one.ReferralNum === now);
+  const lastThere = useRef<number | null>(null);
+  useEffect(() => {
+    // Somebody has deleted it meanwhile, here or elsewhere. A new one comes into the list only after it is chosen.
+    if (isThere) lastThere.current = now;
+    else if (now !== null && lastThere.current === now) change({ ...latest.current, referral: undefined });
+  }, [isThere, now, change]);
+  const select = () => {
+    const onPick = ({ ReferralNum }: { ReferralNum: number }) => refer(ReferralNum);
+    void openPanel("referrals", { onPick }, { comesBack: true, keepsPage: true });
+  };
+  const sources = lists.Referrals.filter(
+    (one) => one.ReferralNum === now || (!one.IsHidden && (one.IsPreferred || !isOn(lists, "ShowPreferedReferrals"))),
+  ).map((one) => ({
     value: one.ReferralNum,
-    text: [one.LName, one.FName].filter(Boolean).join(", "),
+    text: [one.LName, one.FName].filter(Boolean).join(", ") || one.BusinessName,
+    about: one.PatNum ? "Patient" : one.IsDoctor ? "Doctor" : undefined,
   }));
   return (
     <Card title="Billing" icon="account">
       <div className={styles.sized}>
         <div className={styles.grid}>
           {line && <BillingFields {...shared} line={line} at={0} />}
-          <PickField
-            label="Referred From"
-            value={now}
-            none="None"
-            canBeNone
-            choices={sources}
-            onChange={(ReferralNum) => {
-              const source = sources.find((one) => one.value === ReferralNum);
-              change({ ...family, referral: source && { ReferralNum: source.value, name: source.text } });
-            }}
-            {...tiesOf("shared", "ReferredFrom")}
-          />
+          <div className={`${styles.half} ${styles.beside}`}>
+            <PickField
+              label="Referred From"
+              value={now}
+              none="None"
+              canBeNone
+              choices={sources}
+              onChange={refer}
+              readOnly={blockedText(lock) !== undefined}
+              {...tiesOf("shared", "ReferredFrom")}
+            />
+            <Button kind="subtle" onPress={select} {...lock}>
+              Select Referral
+            </Button>
+          </div>
         </div>
       </div>
     </Card>
   );
 }
+
+type InsuranceText = "SubscriberID" | "CarrierName" | "CarrierPhone" | "EmployerName" | "GroupName" | "GroupNum";
+/** So many letters have room. */
+const longestOf: Record<InsuranceText, number> = {
+  ...{ SubscriberID: 20, CarrierName: 50, CarrierPhone: 30 },
+  ...{ EmployerName: 40, GroupName: 50, GroupNum: 20 },
+};
+const written = (field: InsuranceText, text: string, region: string): string => {
+  if (field === "CarrierPhone") return typed("WkPhone", text, region);
+  const isName = field === "CarrierName" || field === "EmployerName";
+  return isName && text.length === 1 ? text.toUpperCase() : text;
+};
 
 function InsuranceCard({
   family,
@@ -471,36 +515,46 @@ function InsuranceCard({
 }: Shared & { which: 0 | 1; carriers: readonly Carrier[]; actions: ReactNode }) {
   const one = family.insurances[which];
   const region = regionOf(lists);
+  const { missing } = useRights();
+  const { needs } = missing("InsPlanEdit");
   const put = (changes: Partial<Insurance>) => {
     const next = { ...one, ...changes };
     change({ ...family, insurances: which === 0 ? [next, family.insurances[1]] : [family.insurances[0], next] });
   };
   // Required Fields speak of the first one only.
   const ties = (field: keyof Insurance) => (which === 0 ? tiesOf("insurance", field) : {});
+  const similar = similarCarriers(carriers, one);
   const named = family.lines.flatMap(({ LName, FName }, at) =>
     LName || FName ? [{ value: at + 1, text: [FName, LName].filter(Boolean).join(" ") }] : [],
   );
-  const text = (
-    field: "SubscriberID" | "CarrierName" | "CarrierPhone" | "EmployerName" | "GroupName" | "GroupNum",
-    label: string,
-  ) => (
+  const text = (field: InsuranceText, label: string) => (
     <TextField
       label={label}
       value={one[field]}
-      onChange={(value) => put({ [field]: field === "CarrierPhone" ? typed("WkPhone", value, region) : value })}
+      maxLength={longestOf[field]}
+      readOnly={needs !== undefined && field !== "SubscriberID"}
+      onChange={(value) => put({ [field]: written(field, value, region) })}
       {...ties(field)}
     />
   );
-  const shownCarriers = carriers.filter((row) => !row.IsHidden);
   const covered = family.lines.flatMap((line, at) => (line.isCovered[which] ? [at + 1] : []));
   const setCovered = (chosen: ReadonlySet<number>) => {
     const isCovered = (line: Line, at: number): Line["isCovered"] =>
       which === 0 ? [chosen.has(at + 1), line.isCovered[1]] : [line.isCovered[0], chosen.has(at + 1)];
+    const [first] = family.lines;
+    // The guarantor takes everybody along, both ways.
+    if (first && first.isCovered[which] !== chosen.has(1))
+      return change(changeLine(family, 0, { isCovered: isCovered(first, 0) }, lists));
     change({ ...family, lines: family.lines.map((line, at) => ({ ...line, isCovered: isCovered(line, at) })) });
   };
   return (
     <Card title={`Insurance ${which + 1}`} icon="insurance" actions={actions}>
       <div className={styles.sized}>
+        {needs && (
+          <p className={styles.quiet}>
+            {`One of the practice's plans can be picked from the list. To type one here you need the permission "${needs}".`}
+          </p>
+        )}
         <div className={styles.grid}>
           <PickField
             label="Subscriber"
@@ -514,29 +568,35 @@ function InsuranceCard({
           {text("SubscriberID", "Subscriber ID")}
           <div className={styles.field}>
             {text("CarrierName", "Carrier")}
-            <Suggestions
-              names={beginning([...new Set(shownCarriers.map((row) => row.CarrierName))], one.CarrierName)}
-              onChoose={(CarrierName) => {
-                const row = shownCarriers.find((carrier) => carrier.CarrierName === CarrierName);
-                if (!row) return;
-                const { CarrierNum, Phone } = row;
-                put({ CarrierName, CarrierPhone: Phone, carrier: { CarrierNum, CarrierName, Phone } });
-              }}
-            />
+            {!needs && (
+              <Suggestions
+                names={[...new Set(similar.map(inFull))]}
+                onChoose={(name) => {
+                  const row = similar.find((carrier) => inFull(carrier) === name);
+                  if (!row) return;
+                  const { CarrierNum, CarrierName, Phone } = row;
+                  put({ CarrierName, CarrierPhone: Phone, carrier: { CarrierNum, CarrierName, Phone } });
+                }}
+              />
+            )}
           </div>
           {text("CarrierPhone", "Phone")}
           <div className={styles.field}>
             {text("EmployerName", "Employer")}
             <Suggestions
-              names={beginning(
-                lists.Employers.map((row) => row.EmpName),
-                one.EmployerName,
-              )}
+              names={
+                needs
+                  ? []
+                  : beginning(
+                      lists.Employers.map((row) => row.EmpName),
+                      one.EmployerName,
+                    )
+              }
               onChoose={(EmployerName) => put({ EmployerName })}
             />
           </div>
           {text("GroupName", "Group Name")}
-          {text("GroupNum", "Group Num")}
+          {text("GroupNum", region === "CA" ? "Plan Number" : "Group Num")}
           <PickManyField
             label="For"
             things="members"

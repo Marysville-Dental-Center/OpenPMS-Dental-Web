@@ -29,6 +29,7 @@ In Canada the number is the CDA Number, and the address has Province and Postal 
 | What | Why |
 |---|---|
 | A patient who is inactive, archived or deceased as a new source | The patient field finds active ones only. In the Windows app |
+| Choosing among doctors only | The list for another page offers every kind. In the Windows app Edit Procedure, Edit Claim and the EHR window of a patient take only a doctor from it |
 | Quick pastes in the notes | They are only kept in Setup so far |
 | E-mail Trust for Direct | With direct messaging, in the Windows app. What is stored stays |
 | Merge Referrals | In Tools > Misc Tools |

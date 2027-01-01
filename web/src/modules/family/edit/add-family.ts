@@ -2,7 +2,7 @@
 // Add family: up to five at once, the first of them the guarantor. What the first line copies to the others, the checks before the save, and
 // what is sent. Their insurance is added after them, each of the two in a save of its own.
 import type { Operations, Schemas } from "../../../api/types";
-import { prefOf } from "../../../app/lists";
+import { type ListRows, prefOf } from "../../../app/lists";
 import { mayHaveGone } from "../../../app/open";
 import { troubleOf } from "../../../app/problems";
 import type { Saved } from "../../../app/saving";
@@ -62,7 +62,7 @@ export interface FamilyDraft {
   shared: SharedFields;
   lines: readonly Line[];
   insurances: readonly [Insurance, Insurance];
-  referral?: { ReferralNum: number; name: string } | undefined;
+  referral?: { ReferralNum: number } | undefined;
   /** A communication that was entered in this window; the guarantor gets it. */
   CommlogNum?: number | undefined;
 }
@@ -137,8 +137,11 @@ function wirelessPhone(line: Line, oldFirst: string, first: string): string {
 }
 
 /** One line changed by hand, and what follows from it in the others. */
-export function changeLine(family: FamilyDraft, index: number, changes: Partial<Line>, lists: EditLists): FamilyDraft {
+export function changeLine(family: FamilyDraft, index: number, given: Partial<Line>, lists: EditLists): FamilyDraft {
   const before = family.lines;
+  // Another clinic brings its usual billing type.
+  const usual = given.ClinicNum === undefined ? 0 : usualBillingType(given.ClinicNum, lists);
+  const changes = usual ? { ...given, BillingType: usual } : given;
   const changed = before.map((line, at) => (at === index ? { ...line, ...changes } : line));
   const [oldFirst, first] = [before[0], changed[0]];
   if (!oldFirst || !first) return family;
@@ -147,7 +150,6 @@ export function changeLine(family: FamilyDraft, index: number, changes: Partial<
   if (index === 0) {
     for (const field of ["PriProv", "SecProv", "BillingType", "ClinicNum"] as const)
       if (field in changes) forAll[field] = first[field];
-    if ("ClinicNum" in changes) forAll.BillingType = usualBillingType(first.ClinicNum, lists) || first.BillingType;
   }
   const lines = changed.map((line, at): Line => {
     if (at === 0) return { ...line, ...forAll };
@@ -170,6 +172,23 @@ export function changeLine(family: FamilyDraft, index: number, changes: Partial<
     };
   });
   return { ...family, lines };
+}
+
+type Carrier = ListRows["Carriers"];
+
+/** Carriers of the same name are told apart by what follows it. */
+export const inFull = (one: Carrier): string =>
+  [one.CarrierName, one.Phone, one.Address, one.Address2, one.City, one.State, one.Zip].filter(Boolean).join(", ");
+
+/** The carriers that begin with what is typed, by name. Nothing once one of them is picked and still stands there. */
+export function similarCarriers(
+  all: readonly Carrier[],
+  { CarrierName, CarrierPhone, carrier }: Insurance,
+  most = 20,
+): readonly Carrier[] {
+  const begin = CarrierName.trim().toLowerCase();
+  if (!begin || (carrier?.CarrierName === CarrierName && carrier.Phone === CarrierPhone)) return [];
+  return all.filter((one) => !one.IsHidden && one.CarrierName.toLowerCase().startsWith(begin)).slice(0, most);
 }
 
 // ---- The checks ----

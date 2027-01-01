@@ -9,10 +9,12 @@ import {
   familyBody,
   familyFault,
   type Insurance,
+  inFull,
   type Line,
   newFamily,
   requiredOfFamily,
   runFamilySave,
+  similarCarriers,
 } from "./add-family";
 import { editLists, refused, today } from "./testing";
 
@@ -254,4 +256,39 @@ test("insurance whose answer was lost may be there: nobody is told to add it onc
     cover: async () => lost,
   });
   expect(outcome).toMatchObject({ notes: [expect.stringMatching(/isn't known, as the answer was lost/)] });
+});
+
+test("another clinic brings its usual billing type, to the line that changed it", () => {
+  const Defs = [1, 2].map((DefNum) => ({
+    DefNum,
+    Category: "BillingTypes",
+    ItemName: `Type ${DefNum}`,
+    ItemOrder: DefNum,
+  }));
+  const ClinicPrefs = [{ ClinicNum: 8, PrefName: "PracticeDefaultBillType", ValueString: "2" }];
+  const own = { ...lists, Defs, ClinicPrefs } as unknown as typeof lists;
+  const family = { ...newFamily(0, own), lines: newFamily(0, own).lines.map((one) => ({ ...one, BillingType: 1 })) };
+  const typesAfter = (index: number, ClinicNum: number) =>
+    changeLine(family, index, { ClinicNum }, own).lines.map((one) => one.BillingType);
+  expect(typesAfter(1, 8)).toEqual([1, 2, 1, 1, 1]);
+  expect(typesAfter(0, 8)).toEqual([2, 2, 2, 2, 2]);
+});
+
+test("carriers of one name are told apart, and none is offered once one is picked", () => {
+  const carrier = (CarrierNum: number, CarrierName: string, more = {}) => ({
+    ...{ CarrierNum, CarrierName, Phone: "(503)555-0119", IsHidden: false, ...more },
+  });
+  const all = [
+    carrier(7, "Sample Insurance", { City: "Sampletown" }),
+    carrier(8, "Sample Insurance", { Phone: "", City: "Demo Falls" }),
+    carrier(9, "Sample hidden", { IsHidden: true }),
+    carrier(10, "Example Insurance"),
+  ] as unknown as Parameters<typeof similarCarriers>[0];
+  const typed = { ...newFamily(0, lists).insurances[0], CarrierName: "sample insurance" };
+  expect(similarCarriers(all, typed).map(inFull)).toEqual([
+    "Sample Insurance, (503)555-0119, Sampletown",
+    "Sample Insurance, Demo Falls",
+  ]);
+  const picked = { CarrierNum: 8, CarrierName: "Sample Insurance", Phone: "" };
+  expect(similarCarriers(all, { ...typed, CarrierName: "Sample Insurance", carrier: picked })).toEqual([]);
 });

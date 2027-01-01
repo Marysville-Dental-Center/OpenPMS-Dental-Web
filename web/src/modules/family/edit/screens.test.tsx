@@ -538,6 +538,7 @@ function openAddFamily() {
 }
 
 test("a family of two with its insurance is added in one save each, and its guarantor is told", async () => {
+  granted.push("InsPlanEdit");
   saved.mockClear();
   others["POST /patients/AddFamily"] = (say) =>
     say(200, { Guarantor: 1301, Members: [{ PatNum: 1301 }, { PatNum: 1302 }] });
@@ -553,7 +554,7 @@ test("a family of two with its insurance is added in one save each, and its guar
   expect(field(/^Wireless Phone/, 1).value).toBe("(503)555-0171");
   type("Subscriber ID", "SI-006120");
   type("Carrier", "sam");
-  press("Sample Insurance");
+  press(/^Sample Insurance, /);
   expect(field("Phone").value).toBe("(503)555-0119");
   press("Save");
   expect((await screen.findByRole("alert")).textContent).toContain("Subscriber, Subscriber ID, and Carrier are all");
@@ -580,6 +581,27 @@ test("a family of two with its insurance is added in one save each, and its guar
       { PatNum: 1302, Relationship: "Spouse" },
     ],
   });
+});
+
+test("the age stands below the birth date, and the guarantor's insurance is everybody's who has a name", async () => {
+  await typeTwo();
+  type(/^Birthdate/, "01/02/2000");
+  fireEvent.blur(field(/^Birthdate/));
+  await screen.findByText(/^Age \d+$/);
+  fireEvent.click(screen.getByLabelText("For"));
+  fireEvent.click(await screen.findByRole("option", { name: "Kim test" }));
+  await waitFor(() => expect(field("For").textContent).toMatch(/Kim test.*Lou test|2/));
+});
+
+test("without the permission for plans an insurance is picked and not typed, and a source isn't chosen without its own", async () => {
+  granted = ["PatientEdit"];
+  await openAddFamily();
+  await screen.findByText(/To type one here you need the permission/);
+  for (const name of ["Carrier", "Phone", "Employer", "Group Name", "Group Num"])
+    expect([name, field(name).readOnly]).toEqual([name, true]);
+  expect(field("Subscriber ID").readOnly).toBe(false);
+  await expectNoAxeFaults();
+  expect(screen.getByRole("button", { name: /^Select Referral/ }).getAttribute("aria-disabled")).toBe("true");
 });
 
 test("the other fields of a member open below the line, and a provider of the first line is everybody's", async () => {
@@ -633,6 +655,7 @@ test("somebody of this name may be there already: nothing is made until one says
 });
 
 test("a second insurance has its own subscriber, and each is saved by itself", async () => {
+  granted.push("InsPlanEdit");
   saved.mockClear();
   others["POST /patients/AddFamily"] = (say) =>
     say(200, { Guarantor: 1301, Members: [{ PatNum: 1301 }, { PatNum: 1302 }] });
@@ -644,7 +667,7 @@ test("a second insurance has its own subscriber, and each is saved by itself", a
     fireEvent.click(await screen.findByRole("option", { name }));
     type("Subscriber ID", id, at);
     type("Carrier", "sam", at);
-    press("Sample Insurance");
+    press(/^Sample Insurance, /);
     fireEvent.click(screen.getAllByLabelText("For")[at] as HTMLElement);
     fireEvent.click(await screen.findByRole("button", { name: "All 2" }));
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });

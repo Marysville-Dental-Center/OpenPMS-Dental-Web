@@ -212,8 +212,12 @@ export function ageText({
   if (isBirthdateHidden) return age(answer.MemberFacts.find((one) => one.PatNum === answer.Patient.PatNum) ?? {});
   const born = readDate(now.Birthdate, today).value;
   const died = readDayTime(now.DateTimeDeceased, today).value?.slice(0, 10) as Day | undefined;
-  const to = died ?? today;
-  if (!born || born > to) return "";
+  return born ? ageFrom(born, died ?? today) : "";
+}
+
+/** In the words of the page: "29", "8m". Nothing for somebody who isn't born yet or can't be as old. */
+export function ageFrom(born: Day, to: Day): string {
+  if (born > to) return "";
   const AgeYears = ageOn(born, to);
   const months = (Number(to.slice(5, 7)) - Number(born.slice(5, 7)) + 12) % 12;
   const AgeMonths = (months - (to.slice(8) < born.slice(8) ? 1 : 0) + 12) % 12;

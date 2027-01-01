@@ -147,6 +147,12 @@
   list-style: none;
 }
 
+.suggestions button {
+  height: auto;
+  text-align: start;
+  white-space: normal;
+}
+
 .said {
   white-space: pre-line;
 }
@@ -253,7 +259,7 @@
 .more {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  align-items: end;
+  align-items: start;
   gap: var(--space-2) var(--space-3);
 }
 
@@ -264,7 +270,6 @@
 
 .more {
   grid-column: 1 / -1;
-  align-items: start;
   padding-bottom: var(--space-2);
 }
 
@@ -279,8 +284,19 @@
 
   .lineName {
     grid-column: auto;
-    align-self: end;
     line-height: var(--control);
+  }
+
+  /* Beside the fields, also where the age stands below one of them. */
+  .lineName,
+  .lineFields + * {
+    align-self: start;
+  }
+
+  /* Only the first line has the names of the fields above them. */
+  .line:first-child > .lineName,
+  .line:first-child > .lineFields + * {
+    margin-top: 1.25rem;
   }
 
   .lineFields {

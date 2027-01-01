@@ -111,10 +111,12 @@ Without `PatientEdit` the page and the window name that permission and ask for n
 Three lines at first, each more with **Child**. Below each line open its other fields: e-mail address, SS#, status, and the billing that is usually everybody's. The second
 insurance has a card of its own. Nothing is made before Save, which then shows the family.
 **Pick From List** puts the list of the practice's plans in the place of an insurance's card until one is chosen; its carrier, employer and group go into the fields. It is that plan as long as nobody types
-something else there; then the save finds or makes one.
+something else there; then the save finds or makes one. Without `InsPlanEdit` a plan is only picked, and not typed. Carriers that begin with what is typed stand there with phone and address, as
+several may have one name.
+**Select Referral** opens the [list of the sources](referrals.md), where one is added or changed too; what was typed for the family stays.
 
 `add-family.ts`. Up to five lines, the first one the guarantor. The last name and the wireless phone of the first line go to the others with a first name as long as they
-have no other; provider, billing type, clinic and the insurance box go to all. The e-mail address never does: each patient has another one, or none. A condition of a
+have no other; provider, billing type, clinic and the insurance go to all. Another clinic brings its usual billing type. The e-mail address never does: each patient has another one, or none. A condition of a
 required field holds for the whole family when it holds for one line.
 
 The family is one save, its insurance one more for each of the two. The API's answer has the members by age: they are matched by their numbers, which have the order of
@@ -130,7 +132,8 @@ the lines. An insurance that fails is told by the name of its carrier: "The fami
 | `PatPriProvEdit` | A primary provider in place of another one, also through the box for billing and providers |
 | `PatientApptRestrict` | Appointment scheduling is restricted |
 | `PatientSSNView`, `PatientDOBView` | View |
-| `RefAttachAdd` | Referred From |
+| `RefAttachAdd` | Referred From, in Add family too |
+| `InsPlanEdit` | Typing an insurance in Add family |
 | `ReferralAdd`, `ReferralEdit` | Adding and changing a source in Select Referral |
 | `RxCreate` | The consent for DoseSpot |
 | `Setup` | Add a site |
@@ -146,7 +149,7 @@ Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePat
   such a field, the page says so as with any other refusal.
 - In Add family a clinic is required of the lines that have a name, and not of empty ones.
 - Employers and carriers that begin with what is typed show at once; new names are made by the save, as in the Windows app.
-- Add family has no age beside the birth date, and no country.
+- Add family chooses who is covered in the insurance's card, not with boxes in each line. With the guarantor everybody who has a name is covered, and nobody without.
 - Referred From has the sources in a quick list first, only the preferred ones where the practice has set that. **Select Referral** there opens the [list of the sources](referrals.md) with its
   filters, where one is added or changed too; whether it is a patient is asked when one is added. A chosen source is added at once, as there. **All referrals** opens the referrals of the patient, for which
   the Windows app has a double click on the field. What was typed in the form stays with both.
