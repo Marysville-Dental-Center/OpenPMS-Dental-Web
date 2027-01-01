@@ -5,6 +5,8 @@
 What a practice has written down for whoever opens a patient, and tasks that come up. The windows are `FormPopupDisplay`, `FormPopupsForFam`, `FrmPopupEdit`, `FrmPopupAudit`, and
 for tasks `FormOpenDentalTasks`.
 
+Read from the Windows app at 87620d5e0 (release 1.0.4).
+
 ## What it shows
 
 | What | Rule | Code |

@@ -2,6 +2,8 @@
 
 **Address** none: a panel beside any page, for a patient (`PatNum`, a new one) or for an entry (`CommlogNum`) · **size** M · the window Communication Item (`FrmCommItem`, `FrmCommItemHistory`).
 
+Read from the Windows app at 87620d5e0 (release 1.0.4).
+
 **Status.** 2027-01-01. Built (`web/src/modules/communication`), against made-up answers; not yet tried with the API's trial server. What is missing is under [Left out](#left-out).
 
 ## What it shows

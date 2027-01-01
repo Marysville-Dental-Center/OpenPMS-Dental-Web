@@ -2,6 +2,8 @@
 
 **Address** `/patients/{PatNum}/communication` · **size** M · the window Communication of the CRM (`FrmCrmPatientComm` with its band Send a text, `CtrlCrmTextBox`), together with the patient's commlog, e-mails and letters.
 
+Read from the Windows app at 87620d5e0 (release 1.0.4), but for letters.
+
 **Status.** 2027-01-01. Built (`web/src/modules/communication`), against made-up answers; not yet tried with the API's trial server. What is missing is under [Left out](#left-out).
 
 **Beside another page** (`panels/text-message.tsx`): the field for a text alone, from **Message > Text** of the patient's header and from an appointment. It closes when the text

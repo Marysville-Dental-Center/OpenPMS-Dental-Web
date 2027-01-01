@@ -2,6 +2,8 @@
 
 **Address** none: a panel beside any page, for a patient (`PatNum`, a new one) or for a message (`EmailMessageNum`) · **size** M · the windows Edit Email Message (`FormEmailMessageEdit` with `EmailPreviewControl`), Email HTML Edit (`FormEmailEdit`), Edit Table (`FormMarkupTableEdit`) and Insert Link to External Resource (`FrmExternalLink`).
 
+Read from the Windows app at 87620d5e0 (release 1.0.4).
+
 **Status.** 2027-01-01. Built for plain text (`web/src/modules/communication`), against made-up answers; not yet tried with the API's trial server, and no message has gone through a mail service. What is missing is under [Left out](#left-out).
 
 ## How it is opened

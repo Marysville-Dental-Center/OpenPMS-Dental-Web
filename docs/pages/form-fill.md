@@ -2,6 +2,8 @@
 
 **Address** `/forms/{SheetNum}` · **size** L · the windows Fill Sheet (`FormSheetFillEdit`) with Output Format (`FormSheetOutputFormat`) and the patient's image on a sheet (`FormSheetFieldEditPatImage`), and Fill Out eForm (`FrmEFormFillEdit`), which is in [eform-fill.md](eform-fill.md).
 
+Read from the Windows app at 87620d5e0 (release 1.0.4), but for eForms.
+
 **Status.** 2027-01-01. Sheets are built (`web/src/modules/forms/fill`), against made-up answers; not yet tried with the API's trial server. What else is missing is under [Left out](#left-out).
 
 ## Addresses

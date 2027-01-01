@@ -5,6 +5,8 @@
 Short messages and lights between the computers of the office. In the Windows app the group Messaging of the Manage module (`ControlManage`) and the lights at the left edge of
 the main window (`LightSignalGrid`, `FormOpenDental.FillSignalButtons`).
 
+Read from the Windows app at 87620d5e0 (release 1.0.4).
+
 **Status.** 2027-01-01. Built, with tests, in `web/src/modules/manage/messages`, but for what stands under [What is missing](#what-is-missing).
 
 ## What it shows

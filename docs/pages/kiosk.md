@@ -4,6 +4,8 @@
 
 Screens at which patients fill their forms, and who is on each. The windows are `FormTerminalManager` and `FormTerminal`.
 
+Read from the Windows app at 87620d5e0 (release 1.0.4).
+
 **Status.** 2027-01-01. The manager is built, with tests, in `web/src/modules/manage/kiosk`. The patient's screen isn't, see [What is missing](#what-is-missing).
 
 | What | Rule | Code |
