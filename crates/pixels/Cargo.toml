@@ -1,6 +1,6 @@
 [package]
 name = "pixels"
-description = "Reads the gray images of a chart for the image viewer."
+description = "Reads the gray images of a chart for the image viewer, and makes the files of X-rays."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

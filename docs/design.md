@@ -728,7 +728,7 @@ crates/
   scanning/           scanners in the network (eSCL)
   helper-protocol/    the jobs, shared by server and helper
   helper/             the Windows helper
-  pixels/             reads gray images for the viewer             (small pictures come with phase 1)
+  pixels/             reads gray images, makes the files of X-rays (small pictures come with phase 1)
 web/
   src/app/            frame, addresses, session, search, selected patient
   src/ui/             the shared parts; no patient words in here

@@ -106,7 +106,7 @@ web/src/ui/icons.data.ts, under this license:
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
 
-Translated from C# of Open PMS - Dental, to show images as it does:
+Translated from C# of Open PMS - Dental, to show and store images as it does:
 
   web/src/ui/image-viewer/window.ts
     the mapping of brightness and contrast to a window, and back
@@ -136,6 +136,15 @@ Translated from C# of Open PMS - Dental, to show images as it does:
       from CheckStream, CheckFrameHeader and FindMarker in
       OpenPmsDentalBusiness/Imaging/DicomFrameDecoders.cs, the fork's own part,
       AGPL-3.0-or-later
+
+  crates/pixels/src/write/, with its tests
+      dicom.rs from ImagingCapture/Dicom/DicomIntraOralWriter.cs, set.rs from
+      DicomDatasetBuilder.cs, uid.rs from DicomUid.cs, place.rs from
+      IntraOralAnatomy.cs and ToothNumbers.cs, turn.rs from
+      ImagingCapture/Save/Gray16Samples.cs and DicomIntraOralWriter.cs, mod.rs
+      from ImagingCapture/Save/RadiographSavePlan.cs, and elements.rs from
+      tests/ImagingCaptureTests/TestDicomReader.cs, the fork's own
+      part, AGPL-3.0-or-later
 
 When more code, tooth models or other files are taken over from Open PMS - Dental,
 they are named here, with their place and their license: Open Dental's part is
