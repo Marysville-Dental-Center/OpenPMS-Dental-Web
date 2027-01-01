@@ -1788,3 +1788,20 @@ test("a layout of the practice has its own slots, and what it has no room for st
     Unmounted: [{ DocNum: expect.any(Number) }],
   });
 });
+
+test("Unassigned captures are at Camera, for who may file, change or delete images", async () => {
+  start("/patients/912/images");
+  await tree();
+  press("Camera");
+  const captures = () => screen.getByRole("menuitem", { name: /^Unassigned captures/ });
+  expect(isOff(captures())).toBe(true);
+  expect(captures().textContent).toMatch(/Image Create/);
+  cleanup();
+  permissions = [{ PermType: "ImageDelete" }];
+  start("/patients/912/images");
+  await tree();
+  press("Camera");
+  await waitFor(() => expect(isOff(captures())).toBe(false));
+  fireEvent.click(captures());
+  await waitFor(() => expect(location.pathname).toBe("/images/unassigned"));
+});

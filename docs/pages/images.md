@@ -4,7 +4,7 @@
 delete. Its parts: [the viewer](viewer.md), [mounts](mount.md), [an item's details](image-info.md), [new images](image-import.md).
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount or
-PDF, note and signature, in the look of the design; and what one does to a whole item: the menu of list and strip, Info, Teeth, Delete, Move to Patient, another category; and to several: Delete, Group into Mount; Print, Export and Copy; and what is opened and how wide the list is stay for the person. Camera, Import and Mount / Acquire stand there and say that they are in the Windows app. The images of a mount can be moved, turned and taken out ([mounts](mount.md)). Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
+PDF, note and signature, in the look of the design; and what one does to a whole item: the menu of list and strip, Info, Teeth, Delete, Move to Patient, another category; and to several: Delete, Group into Mount; Print, Export and Copy; and what is opened and how wide the list is stay for the person. Import and Mount / Acquire stand there and say that they are in the Windows app; **Camera** is a menu with the way to the [Unassigned captures](unassigned-images.md). The images of a mount can be moved, turned and taken out ([mounts](mount.md)). Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
 
 **Read for it:** `Main Modules/ControlImages*.cs` (nine files), `ImageSelector.xaml.cs`, `WindowingSlider`, `ZoomSlider`, `Forms/FormImagePickerPatient*.cs`, `Api/Images/ImagesCalls.cs`.
 Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
@@ -105,7 +105,7 @@ remembers of the first one: not its row, its details, its pictures, nor a mount 
 ## How the page is divided
 
 ```
- Imaging                                                           Camera  Import  Mount / Acquire
+ Imaging                                                         Camera v  Import  Mount / Acquire
 ╭────────────────╮ ╭───────────────────────────────────────────────────────────────────────────────╮
 │ Expand All ... │ │ Full mouth   11/20/2026 · provider · 17 images         Open large  Info  ...  │
 │ > Forms      2 │ ├───────────────────────────────────────────────────────────────────────────────┤
@@ -175,7 +175,8 @@ The page must never show one patient's image as another's. So it was decided:
 | Info, Teeth, Sign | [An item's details](image-info.md) |
 | Enhance, and the two sliders | [Viewer](viewer.md) |
 | Scan, Import, Import Automatically, Paste | [New images](image-import.md) |
-| Mount / Acquire, Camera, Quick photos, Unsaved photos, Video window | Take X-rays and photos, Unassigned captures: places of their own, phase 4 |
+| Unsaved photos, at the arrow of Camera | **Unassigned captures** in the menu Camera. It leads to the page for all patients; who has none of its three rights (Image Create, Image Edit, Image Delete) hears so there |
+| Mount / Acquire, Camera, Quick photos, Video window | Take X-rays and photos: places of their own, phase 4 |
 | Export, with Export TIFF; Copy, with Copy without drawings | The same in the menu; key Ctrl+C. The browser asks where the file goes, or puts it among the downloads |
 | Forms | The same |
 | Move to Patient... | In the item's menu |

@@ -71,6 +71,17 @@
   border-top: 1px solid var(--stroke);
 }
 
+/* A wide panel beside it leaves little room: then the words go over two lines. */
+.printAll {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.printAll button {
+  max-width: 100%;
+  white-space: normal;
+}
+
 /* A tablet held upright: one goes from image to image by the strip, and the list comes when it is asked for */
 @media (max-width: 52rem) {
   .parts {

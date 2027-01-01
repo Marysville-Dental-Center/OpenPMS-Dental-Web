@@ -8,12 +8,13 @@ import { type InAddress, useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
 import { useTell } from "../../../app/notice";
 import { usePatient } from "../../../app/patient";
-import { useRights } from "../../../app/rights";
+import { addressFor } from "../../../app/places";
+import { type Permission, useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
 import { Button, blockedText } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import type { Point } from "../../../ui/image-viewer/geometry";
-import { Menu, type MenuEntries, type MenuEntry } from "../../../ui/Menu";
+import { Menu, MenuButton, type MenuEntries, type MenuEntry } from "../../../ui/Menu";
 import { Empty, Loading } from "../../../ui/States";
 import { type ImageRow, keyOf } from "../answers";
 import { type Category, categoriesOf, type Lists } from "../categories";
@@ -53,7 +54,7 @@ function OnePatient({ patNum }: { patNum: number }) {
         title="Imaging"
         actions={
           <>
-            <Button why={NOT_YET}>Camera</Button>
+            <Camera />
             <Button why={NOT_YET}>Import</Button>
             <Button icon="imaging" why={NOT_YET}>
               Mount / Acquire
@@ -70,6 +71,30 @@ function OnePatient({ patNum }: { patNum: number }) {
         {(module) => <WithLists>{(lists) => <Checked patNum={patNum} module={module} lists={lists} />}</WithLists>}
       </Query>
     </div>
+  );
+}
+
+/** The captures come in from every computer and are nobody's yet, so they have a page of their own. */
+const forCaptures: readonly Permission[] = ["ImageCreate", "ImageEdit", "ImageDelete"];
+
+function Camera() {
+  const router = useRouter();
+  const { missingAny } = useRights();
+  const captures = addressFor("unassigned-images");
+  return (
+    <MenuButton
+      entries={[
+        { text: "Quick photos", why: NOT_YET, onSelect: () => {} },
+        "line",
+        {
+          text: "Unassigned captures",
+          ...missingAny(forCaptures),
+          onSelect: () => captures && router.history.push(captures),
+        },
+      ]}
+    >
+      Camera
+    </MenuButton>
   );
 }
 
@@ -440,7 +465,9 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
 }
 
 const PrintAllButton = ({ entry: { text, onSelect, why } }: { entry: MenuEntry }) => (
-  <Button icon="print" why={why} onPress={onSelect}>
-    {text}
-  </Button>
+  <div className={styles.printAll}>
+    <Button icon="print" why={why} onPress={onSelect}>
+      {text}
+    </Button>
+  </div>
 );
