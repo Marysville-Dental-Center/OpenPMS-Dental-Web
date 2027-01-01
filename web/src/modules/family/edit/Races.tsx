@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Race and ethnicity: a short list, or the whole one of the CDC where the practice reports to it. Both are codes in one list of the patient.
+// Race and ethnicity: the whole list of the CDC, or a short one where the practice uses the EHR. Both are codes in one list of the patient.
 import { useMemo } from "react";
-import { useApi } from "../../../app/data";
 import { PickField, PickManyField } from "../../../ui/PickField";
 import { type Form, tiesOf } from "./form";
-import { isOn } from "./lists";
-import { declinedEthnicity, declinedRace, shortEthnicities, shortRaces, toggleRace } from "./typing";
+import { usesAllRaces } from "./lists";
+import { declinedEthnicity, declinedRace, severalRaces, shortEthnicities, shortRaces, toggleRace } from "./typing";
 
 interface Code {
   value: string;
   text: string;
+  about?: string;
 }
 const short = (all: readonly { code: string; text: string }[]): readonly Code[] =>
   all.map(({ code, text }) => ({ value: code, text }));
@@ -23,7 +23,7 @@ function divide(chosen: readonly string[], of: readonly Code[]) {
 }
 
 export function Races({ form }: { form: Form }) {
-  return isOn(form.lists, "ShowFeatureEhr") ? <AllRaces form={form} /> : <ShortRaces form={form} />;
+  return usesAllRaces(form.lists) ? <AllRaces form={form} /> : <ShortRaces form={form} />;
 }
 
 function ShortRaces({ form }: { form: Form }) {
@@ -65,16 +65,15 @@ function ShortRaces({ form }: { form: Form }) {
 }
 
 function AllRaces({ form }: { form: Form }) {
-  const { now, answer, change } = form;
+  const { now, answer, change, raceCodes } = form;
   const ties = tiesOf(form, "Races");
-  const list = useApi("listCdcrecs", { Query: { Limit: 1000 } }, { old: { types: ["codesystem.*"] } });
-  const codes = list.data?.data.Items ?? answer.RaceNames;
+  const codes = raceCodes.rows.length > 0 ? raceCodes.rows : answer.RaceNames;
   const all = useMemo(() => {
     const branch = (letter: string, declined: string): readonly Code[] => [
       ...codes
         .filter(({ HeirarchicalCode: place = "" }) => place.startsWith(letter) && place !== letter)
         .toSorted((one, other) => ((one.HeirarchicalCode ?? "") < (other.HeirarchicalCode ?? "") ? -1 : 1))
-        .map(({ CdcrecCode = "", Description = "" }) => ({ value: CdcrecCode, text: Description })),
+        .map(({ CdcrecCode = "", Description = "" }) => ({ value: CdcrecCode, text: Description, about: CdcrecCode })),
       { value: declined, text: "DECLINED TO SPECIFY" },
     ];
     return { races: branch("R", declinedRace), ethnicities: branch("E", declinedEthnicity) };
@@ -82,8 +81,14 @@ function AllRaces({ form }: { form: Form }) {
   const { own, rest } = divide(now.Races, all.ethnicities);
   const unknown = rest
     .filter((code) => !all.races.some((one) => one.value === code))
-    .map((code) => ({ value: code, text: code }));
-  const hint = list.isError ? "The whole list cannot be read now." : ties.hint;
+    .map((code) => ({ value: code, text: code === severalRaces ? "MULTIRACIAL" : code }));
+  const hasBoth = ["R", "E"].every((letter) => raceCodes.rows.some((one) => one.HeirarchicalCode?.startsWith(letter)));
+  const hint =
+    raceCodes.state === "unread"
+      ? "The whole list cannot be read now."
+      : raceCodes.state === "there" && !hasBoth
+        ? "CDCREC race and ethnicity codes have not been loaded into the database."
+        : ties.hint;
   return (
     <>
       <PickManyField

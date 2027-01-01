@@ -145,7 +145,7 @@ export const clinics = (
 export const feeSchedules = ({ FeeScheds }: EditLists, now: number): readonly Choice<number>[] =>
   FeeScheds.filter((one) => !one.IsHidden || one.FeeSchedNum === now)
     .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
-    .map((one) => ({ value: one.FeeSchedNum, text: one.Description }));
+    .map((one) => ({ value: one.FeeSchedNum, text: one.Description + (one.IsHidden ? " (hidden)" : "") }));
 
 /** Those that the practice uses, and the patient's own. None is an empty text. */
 export function languages({ Prefs }: EditLists, now: string): readonly Plain<string>[] {

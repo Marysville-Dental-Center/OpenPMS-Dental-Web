@@ -5,9 +5,10 @@ import { readDate } from "../../../ui/dates";
 import { type Address, isToCheck } from "./address";
 import { readDayTime } from "./dates";
 import { type Draft, type Field, tooLong } from "./draft";
-import { type EditLists, isOn, regionOf, same } from "./lists";
+import { type EditLists, isOn, regionOf, same, usesAllRaces } from "./lists";
 import { type About, requiredFields } from "./required";
 import { siteNum } from "./save";
+import { wrongRaces } from "./typing";
 
 /** What was answered since the click. The next click asks anew. */
 export interface Answered {
@@ -68,6 +69,11 @@ function checkTyped({ before, now, about, lists }: Editing, { isSsnOk, isMissing
     return fault("Date time deceased is invalid.", "DateTimeDeceased");
   if (!/^\d{0,6}$/.test(now.AskToArriveEarly.trim())) return fault("Ask To Arrive Early invalid.", "AskToArriveEarly");
   if (!now.PriProv) return fault("Primary provider must be set.", "PriProv");
+  // The short list leaves out by itself what can't be together.
+  if (usesAllRaces(lists) && now.Races !== before.Races) {
+    const text = wrongRaces(now.Races, about.ethnicities);
+    if (text) return fault(text, "Races");
+  }
   if (now.SSN !== before.SSN && now.SSN) {
     if (isMasked(now.SSN)) return fault("Please enter the whole number.  A masked one cannot be saved.", "SSN");
     if (regionOf(lists) === "US" && !isSsn(now.SSN) && !isSsnOk)

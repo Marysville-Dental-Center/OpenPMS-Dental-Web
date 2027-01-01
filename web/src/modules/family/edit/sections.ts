@@ -91,7 +91,7 @@ export function sectionsOf(answer: Window, lists: EditLists): Partial<Record<Sec
       "Public health": [
         ...shown("Races", "Race and ethnicity"),
         ...shown("County", "County"),
-        ...shown("Site", "Site"),
+        ...shown("Site", "Site (or Grade School)"),
         ...shown("GradeLevel", "Grade Level"),
         ...shown("Urgency", "Treatment Urgency"),
         ...shown("ResponsParty", "Responsible Party"),

@@ -73,6 +73,8 @@ export const textOk = (now: Draft["TxtMsgOk"], chosen: "Yes" | "No"): Draft["Txt
 
 export const declinedRace = "ASKU-RACE";
 export const declinedEthnicity = "ASKU-ETHNICITY";
+/** Several, where nobody said which. */
+export const severalRaces = "MULTI-RACE";
 /** The short list, where the practice doesn't use the long one. */
 export const shortRaces: readonly { code: string; text: string }[] = [
   { code: "2054-5", text: "AfricanAmerican" },
@@ -89,6 +91,18 @@ export const shortEthnicities: readonly { code: string; text: string }[] = [
   { code: "2135-2", text: "Hispanic" },
 ];
 const alone = new Set([declinedRace, "2131-1"]);
+
+/** What the long list can't have together, in the words of its window. */
+export function wrongRaces(chosen: readonly string[], ethnicities: ReadonlySet<string>): string | undefined {
+  const own = chosen.filter((one) => ethnicities.has(one));
+  if (chosen.length - own.length > 1 && chosen.includes(declinedRace))
+    return "Cannot select 'DECLINED TO SPECIFY' and any other race.";
+  if (own.length > 1 && own.includes(declinedEthnicity))
+    return "Cannot select 'DECLINED TO SPECIFY' and any other ethnicity.";
+  return own.length > 1 && own.includes("2186-5")
+    ? "Cannot select 'NOT HISPANIC OR LATINO' and a Hispanic or Latino ethnicity."
+    : undefined;
+}
 
 /** One race chosen or taken away. Declined and Other each stand alone: the last choice counts. */
 export function toggleRace(chosen: readonly string[], code: string): readonly string[] {

@@ -104,6 +104,7 @@ export function RelationshipRows({
           })}
         </ul>
       )}
+      {own.length > 0 && <p className={styles.quiet}>Guardian: shows the relationship on appointments.</p>}
     </Section>
   );
 }

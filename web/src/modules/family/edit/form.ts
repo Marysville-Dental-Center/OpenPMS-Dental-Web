@@ -7,18 +7,21 @@ import type { Rights } from "../../../app/rights";
 import { type Blocked, blockedText } from "../../../ui/Button";
 import type { Draft, Field } from "./draft";
 import type { EditLists } from "./lists";
-import type { Required } from "./required";
+import type { About, Required } from "./required";
 
 export interface Form {
   answer: Schemas["PatientEditWindow"];
   lists: EditLists;
   region: string;
   isNew: boolean;
+  /** The CDC's races and ethnicities, where the practice uses them. */
+  raceCodes: { rows: readonly Schemas["Cdcrec"][]; state: "reading" | "there" | "unread" };
   before: Draft;
   now: Draft;
   change: (changes: Partial<Draft>) => void;
   missing: Rights["missing"];
   locks: Partial<Record<Field, Blocked>>;
+  about: About;
   required: readonly Required[];
   /** What is missing is said only to who was asked and wants to finish it. */
   saysMissing: boolean;

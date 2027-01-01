@@ -55,24 +55,29 @@ export function EditPatient({
   /** The section that one goes to at first. */
   begin?: SectionName | undefined;
 }) {
-  const { form, save, saysFaults, lock, fault, ...state } = usePatientForm({ first, lists, isNew, onSaved });
+  const { form, save, saysFaults, lock, fault, automation, ...state } = usePatientForm({
+    first,
+    lists,
+    isNew,
+    onSaved,
+  });
   const body = useRef<HTMLDivElement>(null);
-  const isStopped = useRef(false);
+  /** Counts the saves that didn't go through: each is a look of its own at what is wrong. */
+  const [stops, setStops] = useState(0);
   const saveIt = async () => {
     const isSaved = await save();
-    isStopped.current = !isSaved;
+    if (!isSaved) setStops((count) => count + 1);
     return isSaved;
   };
-  // To the field that is wrong, or else to the first one that is missing.
+  // To the field that is wrong, or else to the first one that is missing; once, and never later while somebody is in another field.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only after a save
   useEffect(() => {
-    if (state.isSaving || !isStopped.current) return;
-    isStopped.current = false;
-    if (fault && !fault.field) return;
+    if (stops === 0 || (fault && !fault.field)) return;
     const place = fault ? `[data-field="${fault.field}"]` : ':has(> [aria-invalid="true"])';
     const control = body.current?.querySelector(place)?.querySelector<HTMLElement>("input, select, textarea, button");
     control?.focus();
     control?.scrollIntoView({ block: "center" });
-  });
+  }, [stops]);
   const locked = blockedText(lock);
   return shell({
     ...state,
@@ -86,6 +91,7 @@ export function EditPatient({
     children: (
       <div ref={body} className={styles.form}>
         <Sections form={form} saysFaults={saysFaults} level={level} begin={begin} />
+        {automation}
       </div>
     ),
   });
@@ -118,6 +124,7 @@ function Sections({
     />
   );
   const actions: Partial<Record<SectionName, ReactNode>> = {
+    Name: <span className={styles.quiet}>{`Patient Number ${answer.Patient.PatNum}`}</span>,
     "Address and phone": (
       <>
         <MapButton form={form} />
@@ -158,9 +165,13 @@ function Sections({
       </>
     );
   };
+  const hasRequired = (name: SectionName) =>
+    form.required.some(({ field }) =>
+      field === "ReferredFrom" ? name === "Billing and providers" : all[name]?.some((one) => one.field === field),
+    );
   return (
     <>
-      <Jump names={names} idOf={idOf} begin={begin} />
+      <Jump names={names} idOf={idOf} begin={begin} starred={names.filter(hasRequired)} />
       {names.map((name) => (
         <div key={name} id={idOf(name)} className={styles.part}>
           {name === "Relationships" ? (
@@ -246,8 +257,10 @@ function ReferredFrom({ form }: { form: Form }) {
   const [isBusy, setBusy] = useState(false);
   const sources = lists.Referrals.filter((one) => !one.IsHidden).map((one) => ({
     value: one.ReferralNum,
-    text: [one.LName, one.FName].filter(Boolean).join(", "),
-    ...(one.PatNum && { about: "A patient" }),
+    text: [[one.LName, one.FName].filter(Boolean).join(", "), one.Title].filter(Boolean).join(", ") || one.BusinessName,
+    about: [one.PatNum ? "Patient" : one.IsDoctor ? "Doctor" : "", one.LName && one.BusinessName]
+      .filter(Boolean)
+      .join(", "),
   }));
   const refer = async (ReferralNum: number | null) => {
     if (ReferralNum === null) return;
@@ -312,10 +325,13 @@ function Jump({
   names,
   idOf,
   begin,
+  starred,
 }: {
   names: readonly SectionName[];
   idOf: (name: SectionName) => string;
   begin: SectionName | undefined;
+  /** With a field that is required. */
+  starred: readonly SectionName[];
 }) {
   const [at, setAt] = useState<SectionName>("Name");
   const place = useRef({ names, idOf });
@@ -368,6 +384,7 @@ function Jump({
           onClick={() => go(name)}
         >
           {name}
+          {starred.includes(name) && <span aria-hidden>*</span>}
         </button>
       ))}
     </nav>

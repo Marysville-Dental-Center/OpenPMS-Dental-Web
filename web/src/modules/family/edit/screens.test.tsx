@@ -171,6 +171,40 @@ test("what is required and missing is asked about; who goes back sees which fiel
   expect(sent("POST /patients/912/Save")[0]?.body).toMatchObject({ SavedWithRequiredFieldsMissing: true });
 });
 
+test("number, age, what is required, and the states that begin as typed", async () => {
+  rows = rowsOf({
+    ...given,
+    StateAbbrs: [
+      { StateAbbrNum: 1, Abbr: "OH" },
+      { StateAbbrNum: 2, Abbr: "OR" },
+    ],
+  } as never);
+  await edit();
+  expect(screen.getByText("Patient Number 912")).toBeTruthy();
+  expect(field("Birthdate").getAttribute("aria-describedby")).toBeTruthy();
+  expect(screen.getByText(/^Age \d+$/)).toBeTruthy();
+  expect(screen.getByText("* Indicates Required Field")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Address and phone" }).textContent).toBe("Address and phone*");
+  type(/^ST/, "o");
+  press("OH");
+  expect(field(/^ST/).value).toBe("OH");
+});
+
+test("the whole list of races is for who has no EHR, and says so when the codes aren't there", async () => {
+  const prefs = { ...given.prefs, EasyHidePublicHealth: "0" };
+  rows = rowsOf({ ...given, prefs });
+  others["GET /cdcrecs"] = (say) => say(200, { Items: [], Next: null });
+  await edit();
+  expect(
+    await screen.findByText("CDCREC race and ethnicity codes have not been loaded into the database."),
+  ).toBeTruthy();
+  cleanup();
+  asked = [];
+  rows = rowsOf({ ...given, prefs: { ...prefs, ShowFeatureEhr: "1" } });
+  await edit();
+  expect(sent("GET /cdcrecs")).toEqual([]);
+});
+
 test("a fault is said at the top and at its field, and nobody leaves what isn't saved without being asked", async () => {
   await edit();
   type(/^Last Name/, "");

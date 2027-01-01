@@ -8,13 +8,24 @@ import { type Draft, draftOf, isBirthdateHidden, keepShown, showDayTime } from "
 import { runSave, type Tools } from "./flow";
 import { appointmentsGone, optOutNote, refusalOf } from "./refusals";
 import { checkRelationship, defaultRelationships, newRelationship, ofPatient } from "./relationships";
-import { aboutOf, ageOn, requiredFields } from "./required";
+import { aboutOf, ageOn, ageText, requiredFields } from "./required";
 import { boxesToSend, ownValues } from "./same";
 import { saveOf } from "./save";
 import { billingSameLock, clinicBillingType, locksOf, referredFromLock, saveLock, sectionsOf } from "./sections";
 import { type Answered, nextStep } from "./steps";
 import { editingOf, editLists, refused, today, windowOf } from "./testing";
-import { leaveSsn, leaveZip, phoneTyped, shortRaces, textOk, toggleRace, townOf, typed, zipChoices } from "./typing";
+import {
+  declinedRace,
+  leaveSsn,
+  leaveZip,
+  phoneTyped,
+  shortRaces,
+  textOk,
+  toggleRace,
+  townOf,
+  typed,
+  zipChoices,
+} from "./typing";
 
 type Editing = ReturnType<typeof editingOf>;
 const step = (editing: Editing, answered: Answered = {}) => nextStep(editing, answered);
@@ -117,6 +128,34 @@ test("declined and other stand alone among the races; text OK can be taken back"
   expect(toggleRace(both, code("White"))).toEqual([code("Asian")]);
   expect(textOk("Yes", "Yes")).toBe("Unknown");
   expect(textOk("No", "Yes")).toBe("Yes");
+});
+
+test("the long list of races refuses what can't be together, once somebody has changed it", () => {
+  const lists = editLists({ prefs: { EasyHidePublicHealth: "0" } });
+  const answer = windowOf({
+    Races: [declinedRace, "2106-3"],
+    RaceNames: [{ CdcrecCode: "2137-8", Description: "Spaniard", HeirarchicalCode: "E1.01" }],
+  });
+  const races = (Races: readonly string[]) => textOf(editingOf({ Races }, { lists, answer }));
+  expect(races(["1002-5", "2106-3", "2137-8"])).toBe("save");
+  expect(races([declinedRace, "2137-8"])).toBe("save");
+  expect(races([declinedRace, "1002-5"])).toBe("Cannot select 'DECLINED TO SPECIFY' and any other race.");
+  expect(races(["ASKU-ETHNICITY", "2137-8"])).toBe("Cannot select 'DECLINED TO SPECIFY' and any other ethnicity.");
+  expect(races(["2186-5", "2137-8"])).toBe(
+    "Cannot select 'NOT HISPANIC OR LATINO' and a Hispanic or Latino ethnicity.",
+  );
+  // What was stored so holds up nothing else.
+  expect(textOf(editingOf({ Title: "Dr." }, { lists, answer }))).toBe("save");
+});
+
+test("the age is that of today or of the day of death, with months for a child", () => {
+  const text = (now: Partial<Draft>, answer = windowOf()) => ageText({ ...editingOf(now, { answer }), answer });
+  expect(text({ Birthdate: "05/02/1980" })).toBe("46");
+  expect(text({ Birthdate: "05/02/1980", DateTimeDeceased: "05/02/2001 1:00 PM" })).toBe("21");
+  expect(text({ Birthdate: "03/11/2020" })).toBe("6y 11m");
+  expect(text({ Birthdate: "12/10/2026" })).toBe("0y 3m");
+  expect(text({ Birthdate: "" })).toBe("");
+  expect(text({ Birthdate: "01/01/1900" })).toBe("");
 });
 
 // ---- Required fields ----
@@ -575,6 +614,9 @@ function toolsOf(replies: readonly boolean[], more: Partial<Tools> = {}) {
       seen.push(ClinicNum);
       return { ok: true, etag: null, data: undefined };
     },
+    billingTypeSet: async () => {
+      seen.push("billing type set");
+    },
     ...more,
   };
   return { tools, seen };
@@ -593,6 +635,12 @@ test("Cancel at a question saves nothing", async () => {
   const outcome = await runSave(editingOf({ SSN: "90000" }), opened, tools);
   expect(outcome.kind).toBe("stays");
   expect(seen).toEqual(["SSN not valid. Continue anyway?"]);
+});
+
+test("another billing type starts what the practice has set for it, once the patient is saved", async () => {
+  const { tools, seen } = toolsOf([]);
+  expect((await runSave(editingOf({ BillingType: 41 }), opened, tools)).kind).toBe("saved");
+  expect(seen).toEqual([expect.objectContaining({ Patient: { BillingType: 41 } }), "billing type set"]);
 });
 
 test("saving in spite of missing fields says so to the API", async () => {

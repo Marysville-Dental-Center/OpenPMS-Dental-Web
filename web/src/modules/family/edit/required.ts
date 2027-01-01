@@ -3,6 +3,7 @@
 import type { Schemas } from "../../../api/types";
 import type { ListRows } from "../../../app/lists";
 import { type Day, parts, readDate } from "../../../ui/dates";
+import { age } from "../words";
 import { readDayTime } from "./dates";
 import { type Draft, type Field, isBirthdateHidden } from "./draft";
 import { type EditLists, hasProgram, isOn, regionOf, same } from "./lists";
@@ -32,10 +33,17 @@ export interface About {
 }
 
 /** `before`: the window as it opened, with a birth date that was shown on request. */
-export function aboutOf(answer: Schemas["PatientEditWindow"], before: Draft, today: Day): About {
+export function aboutOf(
+  answer: Schemas["PatientEditWindow"],
+  before: Draft,
+  today: Day,
+  raceCodes: readonly Schemas["Cdcrec"][] = [],
+): About {
   const { Patient: patient, MemberFacts, RaceNames, RefAttaches } = answer;
   // The names come with a code of the CDC's tree: E is the branch of the ethnicities.
-  const named = RaceNames.filter((one) => one.HeirarchicalCode.startsWith("E")).map((one) => one.CdcrecCode);
+  const named = [...RaceNames, ...raceCodes].flatMap(({ CdcrecCode, HeirarchicalCode }) =>
+    CdcrecCode && HeirarchicalCode?.startsWith("E") ? [CdcrecCode] : [],
+  );
   return {
     today,
     age: MemberFacts.find((one) => one.PatNum === patient.PatNum)?.AgeYears ?? null,
@@ -188,6 +196,28 @@ export function ageOn(birthdate: Day, today: Day): number {
   const [from, to] = [parts(birthdate), parts(today)];
   const isBefore = to.month < from.month || (to.month === from.month && to.day < from.day);
   return to.year - from.year - (isBefore ? 1 : 0);
+}
+
+/** 7y 3m, and from 18 years on 18: today, or on the day of death. Of a birth date that isn't shown the API says it. */
+export function ageText({
+  answer,
+  now,
+  about,
+}: {
+  answer: Schemas["PatientEditWindow"];
+  now: Draft;
+  about: About;
+}): string {
+  const { today, isBirthdateHidden } = about;
+  if (isBirthdateHidden) return age(answer.MemberFacts.find((one) => one.PatNum === answer.Patient.PatNum) ?? {});
+  const born = readDate(now.Birthdate, today).value;
+  const died = readDayTime(now.DateTimeDeceased, today).value?.slice(0, 10) as Day | undefined;
+  const to = died ?? today;
+  if (!born || born > to) return "";
+  const AgeYears = ageOn(born, to);
+  const months = (Number(to.slice(5, 7)) - Number(born.slice(5, 7)) + 12) % 12;
+  const AgeMonths = (months - (to.slice(8) < born.slice(8) ? 1 : 0) + 12) % 12;
+  return AgeYears > 115 ? "" : age({ AgeYears, AgeMonths });
 }
 
 const studentWords: Partial<Record<string, string>> = { N: "Nonstudent", P: "Parttime", F: "Fulltime" };

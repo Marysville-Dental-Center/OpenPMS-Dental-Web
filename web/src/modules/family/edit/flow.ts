@@ -26,6 +26,8 @@ export interface Tools {
   deleteAppointments: (inputs: Pick<Operations["deleteAppointments"], "Body">) => Answer<"deleteAppointments">;
   /** Tells the prescribing service that the patient agreed. */
   share: (body: Operations["shareErxMedicationHistory"]["Body"]) => Answer<"shareErxMedicationHistory">;
+  /** What the practice has set to happen after another billing type. */
+  billingTypeSet: () => Promise<void>;
 }
 
 export type Outcome =
@@ -146,5 +148,6 @@ async function finish(
     const stored = shared.ok ? await tools.save({ Note: { Consent: ["ShareMedicationHistoryErx"] } }, etag) : shared;
     if (!stored.ok) notes.push(consentNote(stored.error));
   }
+  if (now.BillingType !== before.BillingType) await tools.billingTypeSet();
   return notes.filter((note) => note !== undefined);
 }

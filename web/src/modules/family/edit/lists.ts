@@ -28,6 +28,10 @@ export type EditLists = Lists<(typeof editListNames)[number]>;
 
 export const isOn = ({ Prefs }: EditLists, pref: string): boolean => isPrefOn(Prefs, pref);
 
+/** The CDC's whole list of races; who reports with the EHR has the short one, as the Windows app has it. */
+export const usesAllRaces = (lists: EditLists): boolean =>
+  !isOn(lists, "ShowFeatureEhr") && !isOn(lists, "EasyHidePublicHealth");
+
 /** "US", "CA", "GB" */
 export const regionOf = ({ Prefs }: EditLists): string =>
   prefOf(Prefs, "LanguageAndRegion").slice(-2).toUpperCase() || "US";

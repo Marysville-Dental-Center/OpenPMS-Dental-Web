@@ -4,6 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { type Answer, ApiError, ask as read } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
+import { useAutomations } from "../../../app/automations/useAutomations";
+import { useApi } from "../../../app/data";
 import { useRights } from "../../../app/rights";
 import { type Screen, useSave } from "../../../app/saving";
 import { useAsk, useChoose } from "../../../ui/Dialog";
@@ -12,7 +14,7 @@ import { date, nameFL, ssn } from "../words";
 import { type Draft, draftOf, type Field, keepShown } from "./draft";
 import { runSave, type Tools } from "./flow";
 import { type Form, troubleText } from "./form";
-import { type EditLists, isOn, regionOf } from "./lists";
+import { type EditLists, isOn, regionOf, usesAllRaces } from "./lists";
 import { useOwnClinics } from "./own-clinics";
 import { checkRelationship, ofPatient } from "./relationships";
 import { aboutOf, requiredFields } from "./required";
@@ -90,7 +92,14 @@ export function usePatientForm({
   const latest = useRef(now);
   latest.current = now;
   const PatNum = answer.Patient.PatNum ?? 0;
-  const about = useMemo(() => aboutOf(answer, before, today), [answer, before, today]);
+  const codes = useApi(
+    "listCdcrecs",
+    { Query: { Limit: 1000 } },
+    { isOn: usesAllRaces(lists), old: { types: ["codesystem.*"] } },
+  );
+  const raceRows = codes.data?.data?.Items;
+  const about = useMemo(() => aboutOf(answer, before, today, raceRows), [answer, before, today, raceRows]);
+  const automations = useAutomations({ screens: familyScreen, readAgain: () => {} });
   const labels = useMemo(() => labelsOf(answer, lists), [answer, lists]);
   const required = useMemo(() => requiredFields(now, about, lists), [now, about, lists]);
   const locks = useMemo(() => locksOf(answer, before, missing), [answer, before, missing]);
@@ -221,6 +230,7 @@ export function usePatientForm({
       },
       deleteAppointments: (inputs) => appointments.save(inputs),
       share: (Body) => consent.save({ Body }),
+      billingTypeSet: () => automations.run(PatNum, [{ Trigger: "BillingTypeSet" }]),
     };
     try {
       const editing = { before, now, isNew, labels, about, lists };
@@ -253,6 +263,8 @@ export function usePatientForm({
     change,
     missing,
     locks,
+    about,
+    raceCodes: { rows: raceRows ?? [], state: raceRows ? "there" : codes.isError ? "unread" : "reading" },
     required,
     saysMissing,
     fault,
@@ -266,6 +278,7 @@ export function usePatientForm({
     save,
     saysFaults,
     isSaving: isRunning,
+    automation: automations.dialog,
     isUnsaved: JSON.stringify(now) !== JSON.stringify(before),
     lock: saveLock(answer, lists, missing),
   };

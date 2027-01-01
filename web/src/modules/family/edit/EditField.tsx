@@ -38,6 +38,7 @@ import { type Form, tiesOf, troubleText } from "./form";
 import { isOn } from "./lists";
 import { useOwnClinics } from "./own-clinics";
 import { Races } from "./Races";
+import { ageText } from "./required";
 import { isSsnHidden } from "./sections";
 import { leaveSsn, typed } from "./typing";
 
@@ -226,6 +227,20 @@ function Control({ form, field, label }: { form: Form; field: Field; label: stri
       );
     case "Races":
       return <Races form={form} />;
+    case "State":
+    case "MedicaidState":
+      return (
+        <div className={styles.field}>
+          {text(field, field === "MedicaidState" ? { hint: "Put it in the insurance plan too." } : {})}
+          <Suggestions
+            names={beginning(
+              lists.StateAbbrs.map((one) => one.Abbr),
+              now[field] === before[field] ? "" : now[field],
+            )}
+            onChoose={(State) => change({ [field]: State })}
+          />
+        </div>
+      );
     case "AddrNote":
       return (
         <NoteField
@@ -239,10 +254,17 @@ function Control({ form, field, label }: { form: Form; field: Field; label: stri
     case "Birthdate":
       if (form.locks.Birthdate)
         return beside(
-          <TextField label={label} value="" onChange={() => {}} {...ties} {...withoutHint} />,
+          <TextField
+            label={label}
+            value=""
+            onChange={() => {}}
+            {...ties}
+            {...withoutHint}
+            {...(canView && { hint: ageHint(form) })}
+          />,
           canView && <View form={form} field={field} />,
         );
-      return <Day {...{ form, field, label }} />;
+      return <Day {...{ form, field, label }} hint={ageHint(form)} />;
     case "DateFirstVisit":
     case "AdmitDate":
     case "DischargeDate":
@@ -316,10 +338,12 @@ function Day({
   form,
   field,
   label,
+  hint,
 }: {
   form: Form;
   field: "Birthdate" | "DateFirstVisit" | "AdmitDate" | "DischargeDate";
   label: string;
+  hint?: string | undefined;
 }) {
   const today = useToday();
   return (
@@ -329,9 +353,15 @@ function Day({
       // What is no date yet is no empty one either.
       onChange={(value, wrong) => form.change({ [field]: wrong === null ? shortDate(value) : "?" })}
       {...tiesOf(form, field)}
+      {...(hint && { hint })}
     />
   );
 }
+
+const ageHint = (form: Form): string | undefined => {
+  const text = ageText(form);
+  return text ? `Age ${text}` : undefined;
+};
 
 export function Box({ form, field, label }: { form: Form; field: Field; label: string }) {
   const { readOnly, hint } = tiesOf(form, field);

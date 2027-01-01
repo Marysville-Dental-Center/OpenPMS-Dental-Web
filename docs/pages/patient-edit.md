@@ -18,6 +18,7 @@ Id `add-family`, address `/patients/add-family`, size M.
 - [Rights](#rights)
 - [Operations](#operations)
 - [Where it does something else](#where-it-does-something-else)
+- [What it hasn't yet](#what-it-hasnt-yet)
 
 ## Where it opens
 
@@ -39,7 +40,7 @@ The names of the sections stand at the top and lead to each. Fields stand in fou
 why.
 
 Eight sections (`sections.ts`): Name, Address and phone, Billing and providers, Relationships, Emergency, Public health, Hospitals, Other. Save and Cancel stand
-below. A field that the practice requires has an asterisk.
+below. A field that the practice requires has an asterisk, and so has the name of its section. The patient number stands at the top of Name.
 
 | Setting | What it changes |
 | --- | --- |
@@ -59,7 +60,10 @@ SSN and birth date come masked or not at all. **View** shows them (`showPatientF
 `typing.ts`: an SSN of nine digits gets its dashes in America, a capital at the start of names and addresses, states in capitals, telephone
 numbers as (503)555-0101 in America and Canada. Leaving the ZIP code fills city and state when both are empty; with several towns it asks which, and a code that
 isn't in the list can be added with the city and state that are typed (`createZipCode`). The arrow in the field has the codes that are used often. Of the races,
-declined and other stand alone; with `ShowFeatureEhr` the whole list of the CDC takes the place of the short one (`listCdcrecs`).
+declined and other stand alone. That short list is for a practice with `ShowFeatureEhr`; everybody else has the whole list of the CDC with its codes (`listCdcrecs`), as in the Windows
+app. Of that one Save refuses what can't be together: declined with another one, and not Hispanic with a Hispanic ethnicity. When the codes aren't loaded, the field says so.
+
+The age stands below the birth date, on the day of death for somebody who died, and with months below 18 years. State and Medicaid State offer the abbreviations that begin as typed.
 
 Employers that begin with what is typed show below the field. **Auto** gives the next chart number, **Now** the time of the practice, **Map** opens the address in a new
 tab, where the practice has maps on. The responsible party can be any patient.
@@ -81,8 +85,8 @@ The order is `steps.ts`, the way from the click to the saved patient `flow.ts`. 
 5. The API's answers (`refusals.ts`): a patient who might already exist, and appointments in the future of a patient who died, are questions; the save goes once more with
    the answer. A chart number that is taken says whose it is.
 
-After the save, in this order: the appointments that one agreed to delete, and the consent for the prescribing service, which is stored only once the service knows of
-it. If one of them fails, the patient is saved and a note says what wasn't done. Of the consent it says what is missing: "The patient is saved. The prescribing service
+After the save, in this order: the appointments that one agreed to delete, the consent for the prescribing service, which is stored only once the service knows of
+it, and after another billing type the automations that the practice has set for it. If one of them fails, the patient is saved and a note says what wasn't done. Of the consent it says what is missing: "The patient is saved. The prescribing service
 needs more for the consent: …". When texts were turned off, a note says only if the confirming text didn't go.
 
 ## What is sent
@@ -130,7 +134,7 @@ the lines. An insurance that fails is told by the name of its carrier: "The fami
 ## Operations
 
 Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePatientEdit`, `startPatient`, `cancelNewPatient`, `addFamily`, `coverPatients`, `createRefAttach`. On the way: `showPatientField`,
-`checkPostalAddress`, `createZipCode`, `getNextChartNumber`, `deleteAppointments`, `shareErxMedicationHistory`. Nothing is missing.
+`checkPostalAddress`, `createZipCode`, `getNextChartNumber`, `deleteAppointments`, `shareErxMedicationHistory`.
 
 ## Where it does something else
 
@@ -142,3 +146,15 @@ Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePat
 - Referred From asks for no kind of source first: all sources stand in one list, those who are patients marked. It is added at once, as there. A patient who is no source yet is not offered.
 - **Comm** in Add family opens the commlog of the guarantor once the family is saved, beside the family. The Windows app writes it before, without a patient.
 - The same question of the API is asked once. If it comes again after a yes, the window stays open.
+- The races of the whole list stand in the order of its tree, and not as a tree that opens and closes.
+- The list of e-mail addresses is typed in its field, a comma between two of them, without a window of its own.
+
+## What it hasn't yet
+
+| Missing | Where it can be done now |
+| --- | --- |
+| A button to call at the four phone numbers | With the softphone |
+| Edit Zip: change or delete a zip code of the list | Lists, Sites, counties, zip codes, states. A new one is added here |
+| Add a site | Lists, the same page |
+| Referred From: add or change a source, a patient who is no source yet, only the preferred ones, those of one clinic | Lists, Referrals |
+| All referrals of the patient, from the field Referred From | The card Referrals on the page Family |
