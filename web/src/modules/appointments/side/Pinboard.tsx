@@ -86,6 +86,15 @@ export function Pinboard({
     }
     unpin(one.AptNum);
   };
+  const pulled = (event: React.PointerEvent) => {
+    const start = from.current;
+    if (!start) return;
+    if (event.buttons === 0) from.current = null;
+    else if (Math.hypot(event.clientX - start.x, event.clientY - start.y) >= slack) {
+      from.current = null;
+      onDrag(event, start.one);
+    }
+  };
   return (
     <section className={styles.part} aria-label="Pinboard" data-pinboard="">
       <header>
@@ -112,15 +121,9 @@ export function Pinboard({
                   if (event.button === 0 && event.pointerType !== "touch")
                     from.current = { x: event.clientX, y: event.clientY, one };
                 }}
-                onPointerMove={(event) => {
-                  const start = from.current;
-                  if (!start) return;
-                  if (event.buttons === 0) from.current = null;
-                  else if (Math.hypot(event.clientX - start.x, event.clientY - start.y) >= slack) {
-                    from.current = null;
-                    onDrag(event, start.one);
-                  }
-                }}
+                onPointerMove={(event) => pulled(event)}
+                // A quick hand is out of it before it has moved within.
+                onPointerLeave={(event) => pulled(event)}
                 onPointerUp={() => {
                   from.current = null;
                 }}

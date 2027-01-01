@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Frame } from "../../../app/Frame";
-import { unpin } from "../../../app/pins";
+import { pin, unpin } from "../../../app/pins";
 import { missingIn } from "../../../app/rights";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import * as made from "../made-up/day.mjs";
@@ -331,6 +331,24 @@ test("over the pinboard to another day: the card, and by key into the book", asy
   await waitFor(() => expect(within(there).queryByRole("button", { name: /on the pinboard$/ })).toBeNull());
   expect(more).toBeTruthy();
   unpin(AptNum);
+  await settle();
+});
+
+test("a quick hand pulls a card off the pinboard, though it never moved on it", async () => {
+  const AptNum = await start("2027-02-10");
+  act(() => pin(AptNum));
+  fireEvent.click(await screen.findByRole("button", { name: /, pinboard: 1$/ }));
+  const board = await screen.findByRole("region", { name: "Pinboard" });
+  const card = (await within(board).findByRole("button", { name: /on the pinboard$/ })).closest("li") as HTMLElement;
+  const mouse = { pointerType: "mouse", pointerId: 1, button: 0, buttons: 1 };
+  const isHeld = () => document.querySelector("[data-held]") !== null;
+  fireEvent.pointerDown(card, { ...mouse, clientX: 10, clientY: 10 });
+  expect(isHeld()).toBe(false);
+  fireEvent.pointerLeave(card, { ...mouse, clientX: 10, clientY: 90 });
+  await waitFor(() => expect(isHeld()).toBe(true));
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await waitFor(() => expect(isHeld()).toBe(false));
+  act(() => unpin(AptNum));
   await settle();
 });
 

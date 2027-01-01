@@ -235,6 +235,7 @@ export function Book(props: BookProps) {
   return (
     <section
       ref={scroller}
+      data-held={held?.kind}
       className={`${styles.book} ${held?.by === "mouse" ? styles[held.kind] : ""}`}
       aria-label={label}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: what scrolls must be reached by keyboard
