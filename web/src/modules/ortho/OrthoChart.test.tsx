@@ -8,6 +8,7 @@ import type { Schemas } from "../../api/types";
 import { Frame } from "../../app/Frame";
 import { tellHearers } from "../../app/hear";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+import { copyQuestion } from "./hardware/Forms";
 import { PatNum, prefs, rows, stored, today, UserNum } from "./testing";
 import { times } from "./useLock";
 
@@ -673,6 +674,21 @@ describe("the audit trail", () => {
 });
 
 describe("hardware", () => {
+  test("Copy to Today asks with the number, and has words of its own for one", () => {
+    const day = "2026-12-01";
+    expect([
+      copyQuestion(12, day, false),
+      copyQuestion(3, day, true),
+      copyQuestion(1, day, false),
+      copyQuestion(1, day, true),
+    ]).toEqual([
+      "Copy the 12 items shown for 12/01/2026 to today?",
+      "Copy the 3 selected items for 12/01/2026 to today?",
+      "Copy the one item shown for 12/01/2026 to today?",
+      "Copy the selected item for 12/01/2026 to today?",
+    ]);
+  });
+
   test("like brackets in one row, and Copy to Today says what it does", async () => {
     await open("?tab=0");
     const list = await screen.findByRole("grid", { name: "Hardware" }, { timeout: 4000 });
@@ -680,9 +696,8 @@ describe("hardware", () => {
     expect(screen.getByText("Nothing for today yet")).toBeTruthy();
     press("Copy to Today");
     const dialog = await screen.findByRole("dialog");
-    expect(dialog.textContent).toContain(
-      "4 pieces of 12/10/2026 are entered again with today's date. 12/10/2026 stays",
-    );
+    expect(dialog.textContent).toContain("Copy the 4 items shown for 12/10/2026 to today?");
+    expect(dialog.textContent).toContain("12/10/2026 stays as it is.");
     fireEvent.click(within(dialog).getByRole("button", { name: "Copy to Today" }));
     await waitFor(() => expect(savesOf("/orthohardwares/Add")).toEqual([{ PatNum, CopyFrom: [1, 2, 3, 4] }]));
     expect(await screen.findByRole("heading", { name: "Hardware on 12/31/2026" })).toBeTruthy();

@@ -260,9 +260,20 @@ function EditForm({
   );
 }
 
-export const copyWords = (count: number, day: Day, hasToday: boolean): string =>
+/** In the same words as in the Windows app. `isOfMarked`: only what is marked goes, and not all that shows. */
+export function copyQuestion(count: number, day: Day, isOfMarked: boolean): string {
+  const what = isOfMarked
+    ? count === 1
+      ? "the selected item"
+      : `the ${count} selected items`
+    : count === 1
+      ? "the one item shown"
+      : `the ${count} items shown`;
+  return `Copy ${what} for ${shortDate(day)} to today?`;
+}
+export const copyWords = (day: Day, hasToday: boolean): string =>
   [
-    `${count} ${count === 1 ? "piece" : "pieces"} of ${shortDate(day)} ${count === 1 ? "is" : "are"} entered again with today's date. ${shortDate(day)} stays as it is.`,
+    `${shortDate(day)} stays as it is.`,
     hasToday &&
       "There are already hardware items for today's date. Normally, there would be no existing items with today's date.",
   ]

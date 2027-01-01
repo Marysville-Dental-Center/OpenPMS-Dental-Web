@@ -18,7 +18,7 @@ import { Failed, Loading, Nothing } from "../../../ui/States";
 import { ToothChart, type ToothId } from "../../../ui/tooth-chart";
 import type { Lists } from "../lists";
 import styles from "../Ortho.module.css";
-import { AddPrescriptions, AddSingle, copyWords, EditPiece } from "./Forms";
+import { AddPrescriptions, AddSingle, copyQuestion, copyWords, EditPiece } from "./Forms";
 import { examsOf, type Item, itemsOn, type Piece, piecesOf } from "./pieces";
 import { type Adding, useHardware } from "./useHardware";
 
@@ -141,8 +141,8 @@ export function Hardware({
   const copy = async () => {
     if (!day) return;
     const isSure = await ask({
-      title: chosen.length > 0 ? "Copy selected items to today's date?" : "Copy all hardware showing to today's date?",
-      text: copyWords(toCopy.length, day, hasToday),
+      title: copyQuestion(toCopy.length, day, chosen.length > 0),
+      text: copyWords(day, hasToday),
       yes: "Copy to Today",
     });
     const CopyFrom = toCopy.flatMap(({ OrthoHardwareNum }) => OrthoHardwareNum ?? []);

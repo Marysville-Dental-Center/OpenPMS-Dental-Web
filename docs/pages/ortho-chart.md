@@ -84,7 +84,7 @@ visit and stands by itself below. 1,000 entries come at once, older ones when on
 - **The list:** type, teeth, description, note. Like brackets with the same note stand in one row; **Each bracket** shows them one by one.
 - **Add Single:** first the teeth, then one or more kinds. Before it is added the page says what becomes of the teeth: a bracket on each, a wire from the first to the last of each arch,
   an elastic over all. **Prescriptions** bring their own teeth. Both are entered with today's date.
-- **Copy to Today** enters the marked pieces, or all that show, again with today's date. It asks first, and says how many, of which day, and that this day stays as it is.
+- **Copy to Today** enters the marked pieces, or all that show, again with today's date. It asks first, in the words of the Windows app: "Copy the 12 items shown for 12/01/2026 to today?", with words of their own for the marked ones and for a single one.
 - **Edit** (double click, or "…"): date, teeth, note, hidden. **Hide** and **Unhide** can be undone; **Delete** asks.
 
 **It asks before adding** when an earlier exam is there and nothing was copied to today yet, and when another day than today shows. Before copying it says if today has hardware already.
