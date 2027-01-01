@@ -379,7 +379,6 @@ detachEraClaim
 disableFrontdeskPin
 disbandSuperFamily
 discardDocumentFile
-discardSupplyCount
 discardSpeechJob
 discardSupplyCount
 discountProcedures

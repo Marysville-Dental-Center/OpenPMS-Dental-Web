@@ -408,7 +408,7 @@ declines the others and makes the plan it was saved from the active one. Its ans
 ## What it saves
 
 Every save names this screen, `Openpms-Screen: getTreatPlanModule?PatNum=...` with the same parameters as the page's read, and its answer brings the page anew. Two
-don't take a screen and refuse one (`screen_not_offered`): `decideWorkflowPredeterminations`, which answers with the decisions, and `createTask` for a withdrawal. The
+change nothing of the plans and name no screen: `decideWorkflowPredeterminations`, which answers with the decisions, and `createTask` for a withdrawal. The
 API writes the audit trail.
 
 | Save | Operation | Checked by | What else it changes |

@@ -89,8 +89,7 @@ test("an earlier API: what there was before stands in its place; any other troub
 
 test("a plan that somebody has signed meanwhile isn't drawn: its kept copy shows, or why there is none", async () => {
   show(() => no(409, "treat_plan_signed", { DocNum: 88 }));
-  await screen.findByText("This plan is signed. This is the copy that was kept.");
-  await waitFor(() => expect(asked).toContain("/api/v1/documents/88/File"));
+  await waitFor(() => expect(asked.some((address) => address.startsWith("/api/v1/documents/88/File"))).toBe(true));
   cleanup();
   show(() => no(409, "treat_plan_signed"));
   await screen.findByText(/^This plan is signed\. The signed paper isn't kept as a document/);

@@ -5,7 +5,6 @@ import { ApiError } from "../../api/client";
 import type { PaperProps } from "../../app/paper";
 import type { Rights } from "../../app/rights";
 import { Bar } from "../../ui/Bar";
-import { KeptCopy } from "./KeptCopy";
 import { notKept, type paperBody } from "./paper";
 
 /**
@@ -25,14 +24,7 @@ export const planPaper = (
   refused: (error) => {
     if (!(error instanceof ApiError)) return undefined;
     if (error.code === "not_filled_here") return sheet;
-    if (error.code !== "treat_plan_signed") return undefined;
-    const { DocNum } = error.problem;
-    const isKept = typeof DocNum === "number" && DocNum > 0;
-    return (
-      <>
-        <Bar kind="info">{`This plan is signed. ${isKept ? "This is the copy that was kept." : notKept}`}</Bar>
-        {isKept && <KeptCopy DocNum={DocNum} TreatPlanNum={body.TreatPlanNum} />}
-      </>
-    );
+    // With a filed copy the viewer shows that by itself.
+    return error.code === "treat_plan_signed" ? <Bar kind="info">{`This plan is signed. ${notKept}`}</Bar> : undefined;
   },
 });

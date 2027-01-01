@@ -196,7 +196,7 @@ export function PaperView({
   };
   return (
     <div ref={place} className={styles.paper}>
-      {note && <Bar kind="info">{note}</Bar>}
+      {note && !isFiled(file) && <Bar kind="info">{note}</Bar>}
       {isBare && <Bar kind="warning">This paper is without its pictures.</Bar>}
       {isFiled(file) && <Bar kind="info">This is the PDF that was filed.</Bar>}
       {left.length > 0 && (

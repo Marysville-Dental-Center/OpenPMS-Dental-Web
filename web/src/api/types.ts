@@ -2274,7 +2274,6 @@ export interface Operations {
   disableFrontdeskPin: { Path: { PinNum: number }; Answer: Schemas["FrontdeskPin"] };
   disbandSuperFamily: { Path: { PatNum: number }; Answer: Schemas["PatientFamily"] };
   discardDocumentFile: { Body: { FileKey: string }; Answer: undefined };
-  discardSupplyCount: { Path: { SupplyCountNum: number }; Body: { Reason?: string }; Answer: Schemas["SupplyCount"] };
   discardSpeechJob: { Path: { JobNum: number }; Answer: Schemas["SpeechJob"] };
   discardSupplyCount: { Path: { SupplyCountNum: number }; Body: { Reason?: string }; Answer: Schemas["SupplyCount"] };
   discountProcedures: { Body: { ProcNums: Array<number>; Percent: number; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
@@ -3637,7 +3636,6 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   disableFrontdeskPin: ["POST", "/frontdesk/pins/{PinNum}/Disable"],
   disbandSuperFamily: ["POST", "/patients/{PatNum}/DisbandSuperFamily"],
   discardDocumentFile: ["POST", "/documents/Files/Discard"],
-  discardSupplyCount: ["POST", "/supplycounts/{SupplyCountNum}/Discard"],
   discardSpeechJob: ["POST", "/speech/jobs/{JobNum}/Discard"],
   discardSupplyCount: ["POST", "/supplycounts/{SupplyCountNum}/Discard"],
   discountProcedures: ["POST", "/procedurelogs/Discount"],

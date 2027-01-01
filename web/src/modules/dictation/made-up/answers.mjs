@@ -163,23 +163,13 @@ export function begin({ patients, change }) {
   };
   const agreed = (PatNum) => consents.get(PatNum)?.at(-1)?.Agreed === true;
 
+  const version = {
+    ...{ Key: "Speech.Ambient.ConsentVersion", Part: "Speech", Group: "", Order: 1, Label: "Consent text, version" },
+    ...{ Kind: "Derived", Type: "Integer", Value: 2 },
+  };
   return routes({
     "GET /settings/values": ({ query }) => (query.get("Part") === "Speech" ? { Part: "Speech", Values: values } : pass),
-    "GET /settings/catalog": () => ({
-      Items: [
-        {
-          Key: "Speech.Ambient.ConsentVersion",
-          Part: "Speech",
-          Group: "",
-          Order: 1,
-          Label: "",
-          Kind: "Derived",
-          Type: "Integer",
-          Value: 2,
-        },
-      ],
-      Next: null,
-    }),
+    "GET /settings/catalog": ({ query }) => (query.get("Part") === "Speech" ? { Items: [version], Next: null } : pass),
     "GET /speech/transcriber": () => ({ State: "Ready", Problem: null, Device: "Gpu" }),
     "GET /speech/reviewassistants": () => ({ Items: [{ UserNum: 1, ProvNums: [11] }], Next: null }),
     "GET /speech/consents": ({ query }) => ({

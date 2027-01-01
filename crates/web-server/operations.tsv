@@ -379,7 +379,6 @@ POST	/etranss/{EtransNum}/DetachClaim	detachEraClaim	save
 POST	/frontdesk/pins/{PinNum}/Disable	disableFrontdeskPin	save
 POST	/patients/{PatNum}/DisbandSuperFamily	disbandSuperFamily	save
 POST	/documents/Files/Discard	discardDocumentFile	save
-POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
 POST	/speech/jobs/{JobNum}/Discard	discardSpeechJob	save
 POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
 POST	/procedurelogs/Discount	discountProcedures	save

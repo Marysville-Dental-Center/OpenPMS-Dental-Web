@@ -101,8 +101,8 @@ export function screensOf(memory: QueryClient, PatNum: number): readonly Screen[
   ];
 }
 
-/** Saves that the API answers without this page's screen: asked for it, it does nothing (`screen_not_offered`). Their events say what has changed. */
-const withoutScreen: ReadonlySet<Name> = new Set(["createTask", "decideWorkflowPredeterminations"]);
+/** They change nothing of the plans, so the page's screen is neither asked for nor read again. Their events say what else has changed. */
+const besidePlans: ReadonlySet<Name> = new Set(["createTask", "decideWorkflowPredeterminations"]);
 
 export interface Sending {
   /** The version that was read. */
@@ -167,7 +167,7 @@ export function useSend<N extends Name>(
       const screens = screensOf(memory, PatNum);
       const once = (now: Inputs<N>) =>
         save(now, {
-          ...(!withoutScreen.has(name) && { screens }),
+          ...(!besidePlans.has(name) && { screens }),
           etag,
           ...(signers && { signers }),
           ...(deletes && { deletes }),
