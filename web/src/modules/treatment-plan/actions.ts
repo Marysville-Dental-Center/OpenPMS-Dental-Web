@@ -113,7 +113,26 @@ const ofSelected: ReadonlySet<ActionName> = new Set([
   "Set Priority",
 ]);
 
-const notAdded = "This comes with a later version of the server. Until then it is in the Windows app.";
+export const comesLater = "This comes with a later version of the server. Until then it is in the Windows app.";
+
+/**
+ * What this server can't do yet, for a line on the page: a button that isn't there says nothing. Empty when it can do all of it.
+ */
+export function waitsForServer({
+  plan,
+  addsPicked = false,
+  drawsPaper = false,
+  hasPaper = false,
+}: Pick<Situation, "plan" | "addsPicked" | "drawsPaper" | "hasPaper">): string {
+  const names = [
+    ...(addsPicked ? [] : ["Add Procs"]),
+    ...(drawsPaper || hasPaper || !plan ? [] : ["Print TP"]),
+    ...(drawsPaper || !plan ? [] : ["Email TP"]),
+  ];
+  return names.length > 0
+    ? `With a later version of the server: ${names.join(", ")}. Until then use the Windows app for this.`
+    : "";
+}
 
 /** Why it can't be done with this plan and selection, in words that say what to do. */
 function obstacle(
@@ -124,7 +143,7 @@ function obstacle(
   if (name === "Lab Case" || name === "Consent" || name === "New TP") return undefined;
   if (name === "Add Procs") {
     if (hasActive && state !== "active") return "Select the Active treatment plan first.";
-    return addsPicked ? undefined : notAdded;
+    return addsPicked ? undefined : comesLater;
   }
   if (!plan) return "There is no treatment plan yet.";
   const isSavedPlan = plan.TPStatus === "Saved";
@@ -134,6 +153,8 @@ function obstacle(
   }
   if (ofCurrent.has(name) && isSavedPlan)
     return "A saved plan is a record and does not change. Select the active plan.";
+  if (name === "Delete" && isSavedPlan)
+    return "Procedures are deleted from the active plan. To delete this saved plan, use Open.";
   if (ofActive.has(name) && state !== "active") return "Select the Active treatment plan first.";
   if (name === "Set Priority" && (plan.IsSignedByPatient || plan.IsSignedByPractice)) return "The plan is signed.";
   if ((name === "Discount" || name === "Save TP") && rows === 0) return "There are no procedures on this plan.";
@@ -170,7 +191,7 @@ export const builtByNow: ReadonlySet<ActionName> = new Set([
 function blocked(name: ActionName, situation: Situation): Blocked {
   // First what no click on this page would change.
   const isHere = situation.built.has(name) || (name === "Print TP" && (situation.hasPaper || situation.drawsPaper));
-  if (!isHere) return { why: notHere };
+  if (!isHere) return { why: name === "Print TP" || name === "Email TP" ? comesLater : notHere };
   const why = obstacle(name, situation);
   if (why) return { why };
   const { plan, today, rights, discountType } = situation;

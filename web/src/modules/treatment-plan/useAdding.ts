@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import type { Operations, Schemas } from "../../api/types";
+import { readAgain } from "../../app/data";
 import { useTell } from "../../app/notice";
 import type { Entry, Picked, PickProblem } from "../../app/picking/server";
 import { isInDoubt, useSave } from "../../app/saving";
@@ -57,8 +58,9 @@ export function useAdding(PatNum: number, lists: Lists) {
       }
       const { error } = saved;
       const nobody: ReadonlyMap<number, string> = new Map();
+      // Somebody has left the question whether to send it again (app/doubt).
       if (isInDoubt(error)) {
-        for (const one of screens) void memory.invalidateQueries({ queryKey: [one.name, one.inputs], exact: true });
+        readAgain(memory, ...screens.map((one) => [one.name, one.inputs]));
         return { is: "not", rows: nobody, trouble: notDone(error, "what you added") };
       }
       const problem = error instanceof ApiError ? (error.problem as PickProblem) : null;

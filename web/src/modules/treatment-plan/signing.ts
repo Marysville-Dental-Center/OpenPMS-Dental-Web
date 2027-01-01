@@ -168,7 +168,8 @@ export function useSigning(PatNum: number, plans: readonly Plan[]) {
     Body: Body,
     sending: Parameters<typeof send>[1],
   ): Promise<Outcome<ReturnType<typeof signedLines>>> => {
-    const done = await send({ Path: { TreatPlanNum }, Body }, sending);
+    // The version is read anew after a lost answer; the same signature is the same save all the same.
+    const done = await send({ Path: { TreatPlanNum }, Body }, { ...sending, about: [TreatPlanNum, Body] });
     if (done.is !== "done") return done;
     const isSigning = [Body.Patient, Body.Practice].some((box) => box?.Strokes || box?.Digital);
     const said = signedLines(done.data, plans);

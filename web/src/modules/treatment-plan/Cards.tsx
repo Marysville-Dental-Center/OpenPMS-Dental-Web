@@ -39,11 +39,14 @@ export interface Basis {
 export function EstimateCard({
   estimate,
   basis,
+  notes,
   children,
 }: {
   estimate: Estimate | null;
   /** null: it can't be another one. */
   basis: Basis | null;
+  /** Under the buttons: why one that one may look for isn't there. */
+  notes: readonly string[];
   /** The buttons. */
   children: ReactNode;
 }) {
@@ -80,6 +83,11 @@ export function EstimateCard({
         </div>
       )}
       <div className={styles.buttons}>{children}</div>
+      {notes.map((note) => (
+        <p key={note} className={styles.quiet}>
+          {note}
+        </p>
+      ))}
     </Card>
   );
 }

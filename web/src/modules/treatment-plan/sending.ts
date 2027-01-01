@@ -2,12 +2,14 @@
 // Every save of this page and its panels goes this way: with the page's screen, which comes anew with the answer, and with words for what
 // became of it. A save whose answer was lost is never sent again by the page.
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { ApiError } from "../../api/client";
 import type { Operations } from "../../api/types";
+import { readAgain } from "../../app/data";
+import { saysSo } from "../../app/open";
 import { troubleOf } from "../../app/problems";
 import { type Answers, isCancelled, useSaveAsking } from "../../app/questions";
-import { isInDoubt, type Saved, type SaveOptions, type Screen, useSave } from "../../app/saving";
+import { isInDoubt, type Saved, type SaveOptions, type Screen, textOf, useSave } from "../../app/saving";
 
 type Name = keyof Operations;
 type Inputs<N extends Name> = Omit<Operations[N], "Answer">;
@@ -60,6 +62,8 @@ export function notDone(error: unknown, makes?: string): NotDone {
   const isStale = error instanceof ApiError && error.status === 412;
   const what = { code, isStale, request };
   if (isCancelled(error)) return { is: "cancelled", ...what, title, text };
+  // The first try is still running: the words for that are everybody's.
+  if (code === "idempotency_in_progress") return { is: "inDoubt", ...what, title, text };
   if (isInDoubt(error))
     return {
       is: "inDoubt",
@@ -102,6 +106,29 @@ export interface Sending {
   makes?: string;
   /** Who signs in the first and the second box, where it is somebody else. */
   signers?: SaveOptions["signers"];
+  /**
+   * What the person wants, where the request is made of more than that: versions, or what the plan had when it was read. When its answer was
+   * lost, the same once more goes out just as it was before, with its key, though the page has read something newer meanwhile. So nothing is
+   * done twice.
+   */
+  about?: unknown;
+}
+
+/** The requests of which nobody knows what became, by what was wanted. */
+export class Lost<T> {
+  readonly #all = new Map<string, T>();
+
+  /** As it went out the first time. */
+  of(about: unknown): T | undefined {
+    return this.#all.get(textOf(about));
+  }
+
+  /** `error`: what came back, and null when it was done. */
+  went(about: unknown, request: T, error: unknown): void {
+    if (error !== null && (isInDoubt(error) || (error instanceof ApiError && error.status >= 500)))
+      this.#all.set(textOf(about), request);
+    else if (error === null || saysSo(error)) this.#all.delete(textOf(about));
+  }
 }
 
 /**
@@ -116,30 +143,43 @@ export function useSend<N extends Name>(
     inputs: Inputs<N> | ((answers: Answers) => Inputs<N>),
     sending?: Sending,
   ) => Promise<Outcome<Operations[N]["Answer"]>>;
+  /** The same once more, when it went out and nobody knows what became of it. Null: it didn't, so make it anew. */
+  again: (sending: Sending) => Promise<Outcome<Operations[N]["Answer"]>> | null;
   isSaving: boolean;
 } {
   const memory = useQueryClient();
   const saveAsking = useSaveAsking();
   const { save, isSaving } = useSave(name);
+  const lost = useRef(new Lost<{ inputs: Inputs<N> | ((answers: Answers) => Inputs<N>); etag: Sending["etag"] }>());
   const send = useCallback(
     async (
-      inputs: Inputs<N> | ((answers: Answers) => Inputs<N>),
-      { etag, makes, signers }: Sending = {},
+      given: Inputs<N> | ((answers: Answers) => Inputs<N>),
+      { etag: version, makes, signers, about }: Sending = {},
     ): Promise<Outcome<Operations[N]["Answer"]>> => {
+      const request = (about !== undefined && lost.current.of(about)) || { inputs: given, etag: version };
+      const { inputs, etag } = request;
       const screens = screensOf(memory, PatNum);
       const once = (now: Inputs<N>) => save(now, { screens, etag, ...(signers && { signers }) });
       const saved: Saved<N> =
         typeof inputs === "function"
           ? (await saveAsking<N>((answers) => once((inputs as (answers: Answers) => Inputs<N>)(answers)))).saved
           : await once(inputs);
+      if (about !== undefined) lost.current.went(about, request, saved.ok ? null : saved.error);
       if (saved.ok) return { is: "done", data: saved.data, etag: saved.etag };
       if (isOld(saved.error) && !isCancelled(saved.error))
-        for (const one of screens) void memory.invalidateQueries({ queryKey: [one.name, one.inputs], exact: true });
+        readAgain(memory, ...screens.map((one) => [one.name, one.inputs]));
       return notDone(saved.error, makes);
     },
     [memory, PatNum, save, saveAsking],
   );
-  return { send, isSaving };
+  const again = useCallback(
+    (sending: Sending) => {
+      const before = lost.current.of(sending.about);
+      return before ? send(before.inputs, sending) : null;
+    },
+    [send],
+  );
+  return { send, again, isSaving };
 }
 
 /** The version of a plan, or of a row of a saved one, as the screen was read. */

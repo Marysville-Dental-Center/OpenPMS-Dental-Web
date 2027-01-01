@@ -100,7 +100,8 @@ export function useRowSaves(PatNum: number) {
 
   /** `percent` as `readPercent` gives it. Whether a discount that is there is overwritten the API asks. */
   const discount = async (plan: Plan, rows: readonly ProcedureRow[], percent: string): Promise<Outcome<unknown>> => {
-    const done = await discounts.send((answers) => ({ Body: discountBody(plan, rows, percent, answers) }));
+    const about = [plan.TreatPlanNum, rows.map((row) => row.key), percent];
+    const done = await discounts.send((answers) => ({ Body: discountBody(plan, rows, percent, answers) }), { about });
     if (done.is === "done") {
       const { Warnings } = done.data;
       if (Warnings.length > 0) tell({ kind: "warning", text: Warnings.join(" ") });
@@ -263,11 +264,14 @@ export function usePlanSaves(PatNum: number) {
     draft: PlanDraft,
   ): Promise<Outcome<unknown> | Nothing | DraftConflict> => {
     if (!isPlanChanged(opened, draft)) return nothing;
+    const about = [TreatPlanNum, draft];
+    const again = edits.again({ about });
+    if (again) return again;
     try {
       const { data: now } = await ask("getTreatPlanEdit", { Path: { PatNum }, Query: { TreatPlanNum } });
       const made = planSave(opened, draft, now);
       if (made.conflict) return { is: "conflict", ...made.conflict };
-      return await edits.send({ Path: { TreatPlanNum }, Body: made.Body }, { etag: made.etag });
+      return await edits.send({ Path: { TreatPlanNum }, Body: made.Body }, { etag: made.etag, about });
     } catch (error) {
       // Only the read throws: nothing was sent yet.
       return { ...notDone(error), is: "refused" };
@@ -276,9 +280,13 @@ export function usePlanSaves(PatNum: number) {
 
   /** The number of the new plan. */
   const createPlan = async (draft: PlanDraft): Promise<Outcome<number>> => {
-    try {
+    const sending = { makes: "the new plan", about: draft };
+    const make = async () => {
       const { data: now } = await ask("getTreatPlanEdit", { Path: { PatNum } });
-      const done = await news.send({ Body: newPlanBody(PatNum, draft, now) }, { makes: "the new plan" });
+      return news.send({ Body: newPlanBody(PatNum, draft, now) }, sending);
+    };
+    try {
+      const done = await (news.again(sending) ?? make());
       return done.is === "done" ? { ...done, data: done.data.TreatPlanNum ?? 0 } : done;
     } catch (error) {
       return { ...notDone(error), is: "refused" };
@@ -299,7 +307,8 @@ export function usePlanSaves(PatNum: number) {
     draft: SavedPlanDraft,
   ): Promise<Outcome<unknown> | Nothing> => {
     const Body = savedPlanBody(plan, draft);
-    return Body ? updates.send({ Path: { TreatPlanNum: plan.TreatPlanNum ?? 0 }, Body }, { etag }) : nothing;
+    const TreatPlanNum = plan.TreatPlanNum ?? 0;
+    return Body ? updates.send({ Path: { TreatPlanNum }, Body }, { etag, about: [TreatPlanNum, Body] }) : nothing;
   };
 
   const saveRow = async (
@@ -309,7 +318,8 @@ export function usePlanSaves(PatNum: number) {
   ): Promise<Outcome<unknown> | Nothing> => {
     const Body = rowBody(stored, draft);
     const ProcTPNum = stored.ProcTPNum ?? 0;
-    return Body ? row.send({ Path: { ProcTPNum }, Body }, { etag: versionOf(screen, "proctps", ProcTPNum) }) : nothing;
+    const etag = versionOf(screen, "proctps", ProcTPNum);
+    return Body ? row.send({ Path: { ProcTPNum }, Body }, { etag, about: [ProcTPNum, Body] }) : nothing;
   };
 
   return {

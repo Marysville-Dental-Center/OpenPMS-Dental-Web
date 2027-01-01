@@ -183,6 +183,56 @@ test("a save without an answer is not sent again: it says so, and what there is 
   }
 });
 
+test("after a lost answer the same goes out as it was, with its key and version, until the API says what became of it", async () => {
+  const Body = { Patient: { Strokes: [[[1, 2]]], BoxWidth: 360, BoxHeight: 76 }, ExpectedPatAmt: 0 };
+  const window = (Heading: string, version: string, ProcNums: number[] = []) => ({
+    PatNum: 912,
+    TreatPlan: { TreatPlanNum: 2, TPStatus: "Inactive", Heading, Note: "", TPType: "Insurance" },
+    TreatPlanETag: version,
+    TreatPlanNumUnassigned: null,
+    HasDiscountPlan: false,
+    Procedures: ProcNums.map((ProcNum) => ({ ProcNum, TreatPlanNums: [2] })),
+  });
+  const opened = draftOf(window("Now", '"1"') as never);
+  const draft = { ...opened, Heading: "Later" };
+  let read = window("Now", '"1"');
+  const result = await onPage(() => ({ sign: useSigning(912, []).sign, ...usePlanSaves(912) }));
+  const tries: [name: string, run: (at: number) => Promise<unknown>][] = [
+    ["a signature", (at) => result.current.use.sign(4, Body, { etag: `"t${at}"` })],
+    ["a plan", () => result.current.use.saveDraft(2, opened, draft)],
+    ["a new plan", () => result.current.use.createPlan(draft)],
+  ];
+  for (const [name, run] of tries) {
+    sent.length = 0;
+    const replies = [
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      () => no(409, "idempotency_in_progress"),
+      () => no(403, "permission_denied"),
+      () => json({ TreatPlanNum: 9, DeclinedTreatPlanNums: [] }),
+      () => json({ TreatPlanNum: 10, DeclinedTreatPlanNums: [] }),
+    ];
+    const all = [...replies];
+    read = window("Now", '"1"');
+    answer = ({ method, path }) =>
+      method !== "GET" ? replies.shift()?.() : path.endsWith("/TreatPlanEdit") ? json(read) : undefined;
+    const outcomes: unknown[] = [];
+    for (const at of all.keys()) {
+      outcomes.push(((await act(() => run(at))) as { is: string }).is);
+      // What the page reads meanwhile is as the first try has left it.
+      if (at === 0) read = window("Later", '"2"', [7]);
+      if (at === 3) read = window("Now", '"3"');
+    }
+    expect([name, outcomes]).toEqual([name, ["inDoubt", "inDoubt", "refused", "done", "done"]]);
+    const [first, ...others] = saves().map(({ headers, body }) => ({
+      key: headers.get("Idempotency-Key"),
+      version: headers.get("If-Match"),
+      body,
+    }));
+    expect(others.slice(0, 3)).toEqual([first, first, first]);
+    expect(others[3]?.key).not.toBe(first?.key);
+  }
+});
+
 test("when the amounts have changed nothing is saved, and the new ones are read", async () => {
   const result = await onPage(() => useRowSaves(912));
   answer = ({ path }) => (path === "/treatplans/2/Save" ? no(409, "plan_changed") : undefined);

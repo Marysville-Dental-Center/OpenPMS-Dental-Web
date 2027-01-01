@@ -26,4 +26,26 @@ export const looks = [
   "/treatment-plans/5510/sign",
 ];
 
-export const begin = ({ patients }) => patterns(treatmentPlanAnswers(patients, refuse));
+/** What the API tells of a save: one for each record, so a plan that is deleted is one for itself and one for each row. */
+const told = ({ method, path }) =>
+  method === "DELETE" && path.startsWith("/treatplans/")
+    ? ["proctp.deleted", "proctp.deleted", "treatplan.deleted", "document.updated"]
+    : ["treatplan.updated", "procedure.updated"];
+
+/** As with the API, a save tells of its changes before its own answer comes, and the answer has the page's screen in it. */
+export const begin = ({ patients, change, screen }) => {
+  const answers = patterns(treatmentPlanAnswers(patients, refuse));
+  return async (asked) => {
+    const made = await answers(asked);
+    if (!made || asked.method === "GET" || asked.path.startsWith("/workflow/")) return made;
+    const [name, query] = (asked.request.headers["openpms-screen"] ?? "").split("?");
+    const PatNum = Number(new URLSearchParams(query).get("PatNum"));
+    if (!PatNum) return made;
+    for (const Type of told(asked)) change({ Type, PatNum });
+    if (name !== "getTreatPlanModule") return made;
+    await new Promise((done) => setTimeout(done, 150));
+    const path = `/treatplanmodules/${PatNum}`;
+    const now = await answers({ ...asked, method: "GET", path, query: new URLSearchParams(query) });
+    return { ...made, body: { ...made.body, ...screen(asked.request, name, () => now.body) } };
+  };
+};

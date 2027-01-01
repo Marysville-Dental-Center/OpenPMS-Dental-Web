@@ -25,7 +25,7 @@ import { shortDate } from "../../ui/dates";
 import { useKeys } from "../../ui/keys";
 import { MenuButton } from "../../ui/Menu";
 import { Empty, Failed, Loading } from "../../ui/States";
-import { notHere } from "./actions";
+import { comesLater } from "./actions";
 import type { Plan, Screen } from "./answers";
 import { useCan } from "./can";
 import { DrawnPaper } from "./DrawnPaper";
@@ -295,7 +295,7 @@ function Sign({
   const sheet = <PlanSheet option={own} name={patient} screen={screen} lists={lists} />;
   const entries = [
     { text: "Edit Treatment Plan", onSelect: () => void openPanel("treatment-plan", { TreatPlanNum }) },
-    ...(kept !== null ? [] : [{ text: "Print TP", why: notHere, onSelect: () => {} }]),
+    ...(kept !== null ? [] : [{ text: "Print TP", why: comesLater, onSelect: () => {} }]),
     ...(right ? [{ text: "Save", why: right, onSelect: () => {} }] : []),
   ];
   const sides = (["Patient", "Practice"] as const).flatMap((which) => {
@@ -347,6 +347,11 @@ function Sign({
         </Bar>
       )}
       <Trouble of={trouble} />
+      {isOpen && !right && handOverBlocked(session).why && (
+        <Bar kind="info">
+          Hand to patient comes with a later version of the web server. Until then the patient signs on this screen.
+        </Bar>
+      )}
       {isNew && (
         <Bar kind="warning" onClose={() => setNew(false)}>
           The plan was changed just now. Look at it as it is now, and sign again.

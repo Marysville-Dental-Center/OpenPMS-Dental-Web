@@ -30,6 +30,7 @@ import {
   type Situation,
   savedPlanActions,
   selectionActions,
+  waitsForServer,
 } from "./actions";
 import { isSaved, type PreAuth, type Screen } from "./answers";
 import { BenefitsCard, EstimateCard, NoteCard, PreAuthsCard } from "./Cards";
@@ -387,7 +388,13 @@ function Everything({
     );
   };
 
-  const { first, others, atList, atPlans, more } = arrange(situation(selectedRows));
+  const now = situation(selectedRows);
+  const { first, others, atList, atPlans, more } = arrange(now);
+  const notes = [
+    (isCurrent && rows.length > 0 && now.whyNotSaved) || "",
+    // As long as nobody knows what the server can, nothing is said about it.
+    can.isKnown ? waitsForServer(now) : "",
+  ].filter(Boolean);
   const scheduling = rowActions({ ...situation([]), selected: 1, isPlanned: false }).find(
     ({ name }) => name === "Schedule",
   );
@@ -567,6 +574,7 @@ function Everything({
                   }
                 : null
             }
+            notes={notes}
           >
             {first && button(first, selectedRows, true)}
             {others.map((action) => button(action, selectedRows))}

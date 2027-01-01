@@ -4,6 +4,8 @@ import { useApi } from "../../app/data";
 import { canPick, hasFeature } from "../../app/picking/server";
 
 export interface Can {
+  /** The server has said what it can. */
+  isKnown: boolean;
   /** Add Procs: the server makes the procedures of what was picked. */
   addsPicked: boolean;
   /** Save TP as of another day, or without maximum and deductible. */
@@ -17,8 +19,10 @@ const isPaperDrawn: boolean = false;
 
 /** As long as it isn't known nothing is promised. */
 export function useCan(): Can {
-  const parts = useApi("getCapabilities", {}).data?.data.Parts ?? [];
+  const { data } = useApi("getCapabilities", {});
+  const parts = data?.data.Parts ?? [];
   return {
+    isKnown: data !== undefined,
     addsPicked: canPick(parts),
     savesAsShown: hasFeature(parts, "/treatplans", "SaveAsShown"),
     drawsPaper: isPaperDrawn && hasFeature(parts, "/sheets/Fill", "TreatPlanPaper"),

@@ -5,6 +5,7 @@ import {
   type ActionName,
   actionNames,
   arrange,
+  comesLater,
   currentPlanActions,
   notHere,
   rowActions,
@@ -94,7 +95,7 @@ test("New TP stands at the end of the plans, and under the rest only when it can
 test("as long as nothing is built no button is filled, and everything says where it is", () => {
   const { first, others, atList, atPlans, more } = arrange(at("active", { built: new Set() }));
   expect([first, others, atList, atPlans]).toEqual([null, [], [], []]);
-  expect(more.every((action) => action.why === notHere)).toBe(true);
+  expect(more.every(({ why }) => why === notHere || why === comesLater)).toBe(true);
 });
 
 test("the reason is what one can change: the plan, the selection, then the permission", () => {
@@ -249,6 +250,6 @@ test("the panel of a saved plan, field by field", () => {
 test("Print TP is there when the plan can be drawn, and stands beside what comes next", () => {
   const without = new Set([...everything].filter((name) => name !== "Print TP"));
   const shown = (more: Partial<Situation>) => arrange(at("active", { built: without, ...more }));
-  expect(why(shown({}).more, "Print TP")).toBe(notHere);
+  expect(why(shown({}).more, "Print TP")).toBe(comesLater);
   expect(names(shown({ drawsPaper: true }).others)).toContain("Print TP");
 });

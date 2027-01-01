@@ -574,6 +574,40 @@ test("Add Procs: a code that one types and a quick button go onto the active pla
   expect(saves()[0]?.headers.get("Openpms-Screen")).toContain("getTreatPlanModule?PatNum=912");
 });
 
+test("Add Procs: after a lost answer only the same goes out again, though there is an active plan now", async () => {
+  // The first try made the plan, and only its answer was lost.
+  answers[`${screens}912`] = anna({ TreatPlans: [] });
+  const panel = await openAdding();
+  fireEvent.click(panel().getByRole("button", { name: /Cap quick/ }));
+  fireEvent.change(panel().getByRole("textbox", { name: "Tooth of EX002, row 1" }), { target: { value: "12" } });
+  const before = globalThis.fetch;
+  const lose = (error: () => Promise<Response>) =>
+    vi.stubGlobal("fetch", async (address: string, init: never) => {
+      const real = await before(address, init);
+      return address.endsWith("/procedurelogs/Batch") ? error() : real;
+    });
+  const add = () => fireEvent.click(panel().getByRole("button", { name: "Add to Plan" }));
+  answers[`${screens}912`] = anna();
+  lose(() => Promise.reject(new TypeError("Failed to fetch")));
+  add();
+  const question = async () => within(await screen.findByRole("dialog", { name: "Save again?" }));
+  await question();
+  lose(async () => {
+    const body = { type: "", title: "", status: 409, code: "idempotency_in_progress" };
+    return new Response(JSON.stringify(body), { status: 409, headers: { "Content-Type": "application/json" } });
+  });
+  fireEvent.click((await question()).getByRole("button", { name: "Save again" }));
+  await screen.findByText(/It is still being saved/);
+  answers[batch] = { Items: [{}], Warnings: [] };
+  vi.stubGlobal("fetch", before);
+  fireEvent.click((await question()).getByRole("button", { name: "Save again" }));
+  await screen.findByText("1 procedure added");
+  const [first, ...others] = saves();
+  expect(first?.body).not.toHaveProperty("TreatPlanNums");
+  expect(others.map(({ body }) => body)).toEqual([first?.body, first?.body]);
+  expect(new Set(saves().map(({ headers }) => headers.get("Idempotency-Key"))).size).toBe(1);
+});
+
 test("Add Procs: a better code is asked about and goes back with the entries; what is refused stands at its row", async () => {
   const panel = await openAdding();
   fireEvent.click(panel().getByRole("button", { name: /Cap quick/ }));
@@ -783,6 +817,57 @@ test("what changes elsewhere shows by itself; plan, selection and columns stay",
   change(4, "treatplan.deleted", 912);
   await waitFor(() => expect(column("Fee")).toEqual(["230.00", "230.00"]));
   expect(selected()).toBe(0);
+});
+
+test("a saved plan that is deleted comes off with the save's own answer: nothing is read again, and another's change once", async () => {
+  answers["/api/v1/treatplans/40"] = { ...saved40, Signature: "", SignatureText: "", DateTSigned: null };
+  await open("/patients/912/treatment-plan?plan=40");
+  Stream.last?.say("position", { Series: "a", EventNum: 1 });
+  await waitFor(() => expect(reads()).toHaveLength(2));
+  const change = (EventNum: number, Type: string) =>
+    Stream.last?.say("change", { EventNum, Type, PatNum: 912, ServerDateTime: "" });
+  const quiet = () => act(() => new Promise((go) => setTimeout(go, 800)));
+  const after = anna({ TreatPlans: anna().TreatPlans.filter((one) => one.TreatPlanNum !== 40) });
+  const before = globalThis.fetch;
+  vi.stubGlobal("fetch", async (address: string, init: { method?: string }) => {
+    if (init?.method !== "DELETE") return before(address, init as never);
+    asked.push({ method: "DELETE", address, headers: new Headers(), body: undefined });
+    // The API tells each record by itself, and before it answers.
+    for (const [at, type] of ["proctp.deleted", "proctp.deleted", "treatplan.deleted", "document.updated"].entries())
+      change(2 + at, type);
+    await new Promise((go) => setTimeout(go, 400));
+    const Screen = { Operation: "getTreatPlanModule", Result: "There", AsOf: "a.5", Body: after };
+    return new Response(JSON.stringify({ Screen }), { headers: { "Content-Type": "application/json" } });
+  });
+  fireEvent.doubleClick(screen.getByRole("radio", { name: /Shown in June/ }));
+  const panel = await panelWith("Edit Treatment Plan", "button", "Delete");
+  const count = asked.length;
+  fireEvent.click(panel.getByRole("button", { name: "Delete" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(screen.queryByRole("radio", { name: /Shown in June/ })).toBeNull());
+  await quiet();
+  expect(reads()).toHaveLength(2);
+  // The plan that is gone isn't asked for either.
+  const since = asked.slice(count).map(({ method, address }) => `${method} ${address}`);
+  expect(since.filter((one) => one.includes("/treatplans/40"))).toEqual(["DELETE /api/v1/treatplans/40"]);
+  for (const number of [6, 7, 8]) change(number, "procedure.updated");
+  await quiet();
+  expect(reads()).toHaveLength(3);
+});
+
+test("what waits for a later server stands on the page at once, and nothing of it once the server has it", async () => {
+  const waits = /^With a later version of the server: Add Procs, Print TP, Email TP/;
+  await open();
+  await card("Estimate").findByText(waits);
+  // A saved plan is deleted in its panel, as in the Windows app.
+  plan(/Shown in June/);
+  press("More for this plan");
+  expect(screen.getByRole("menu").textContent).toContain("To delete this saved plan, use Open.");
+  key("Escape");
+  cleanup();
+  answers["/api/v1/capabilities"] = canDo("/procedurelogs", "ProcedurePicks");
+  await open();
+  await card("Estimate").findByText(/^With a later version of the server: Print TP, Email TP/);
 });
 
 test("an open panel of a plan that somebody deletes says so and keeps what it shows", async () => {

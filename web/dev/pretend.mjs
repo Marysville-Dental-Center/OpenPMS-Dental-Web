@@ -5,6 +5,7 @@
 // What each module answers stands in the module itself: dev/world.mjs says how.
 //
 //   node dev/pretend.mjs [port]      then `npm run dev` in another window
+//   PRETEND_FIRST=1 node dev/pretend.mjs   as the first servers answer: without the features that came after 1.0.0
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -13,6 +14,7 @@ import { withPeople } from "./people.mjs";
 import { collect, refuse } from "./world.mjs";
 
 const port = Number(process.argv[2] ?? 5272);
+const isEarly = Boolean(process.env.PRETEND_FIRST);
 
 // ---- Invented people ----
 
@@ -129,7 +131,7 @@ const shown = (session) => ({
   IdleMinutes: idleMinutes,
   Workstation: { Name: "MADE-UP", IsShared: false, HasHelper: false },
   Version: "0.0.0",
-  CanHandOver: true,
+  CanHandOver: !isEarly,
   InHand: session.hand !== undefined,
 });
 /** What the page may ask of the API. */
@@ -274,7 +276,7 @@ function madeUp(name) {
 /** What this server can beside what every one can: first for the frame, then each module says it for its own. */
 const resources = Object.entries(
   Object.groupBy(
-    [["/patients", "SearchPictures"], ...parts.flatMap((part) => part.features ?? [])],
+    isEarly ? [] : [["/patients", "SearchPictures"], ...parts.flatMap((part) => part.features ?? [])],
     ([path]) => path,
   ),
 ).map(([Path, all]) => ({ Path, Since: "1.0", Features: all.map(([, feature]) => feature) }));

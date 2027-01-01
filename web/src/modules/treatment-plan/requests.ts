@@ -195,11 +195,14 @@ export const savedOtherwise = (
   /** The server saves what shows, whatever that is. */
   savesAsShown = false,
 ): string | undefined => {
-  if (savesAsShown) return undefined;
-  if (screen.AsOf !== today && !isLimited)
-    return "A plan is saved as of today, with maximum and deductible. Set both under Change first.";
-  if (screen.AsOf !== today) return "A plan is saved as of today. Set the day under Change first.";
-  return isLimited ? undefined : "A plan is saved with maximum and deductible. Turn them on under Change first.";
+  if (savesAsShown || (screen.AsOf === today && isLimited)) return undefined;
+  const now =
+    screen.AsOf === today
+      ? "with maximum and deductible only. Turn them on"
+      : isLimited
+        ? "as of today only. Set the day"
+        : "as of today and with maximum and deductible only. Set both";
+  return `This server saves a plan ${now} under Change first. Saving it as it shows comes with a later version of the server.`;
 };
 
 /** These procedures and no others: one that somebody adds meanwhile is not on a plan that nobody has looked at. */
