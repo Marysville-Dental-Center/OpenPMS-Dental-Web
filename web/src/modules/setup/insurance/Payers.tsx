@@ -133,6 +133,43 @@ export function Payers() {
   );
 }
 
+/** One payer over the panel of its carrier. */
+export function OnePayer({
+  PayerNum,
+  name,
+  onSaved,
+  onClose,
+}: {
+  PayerNum: number;
+  name: string;
+  onSaved: () => void;
+  onClose: () => void;
+}) {
+  const { lists } = useLists("Carriers", "ElectIDs");
+  const { may } = useRights();
+  if (!lists) return null;
+  return (
+    <Opened
+      name="getClearinghousePayer"
+      inputs={{ Path: { PayerNum } }}
+      title="Edit Payer"
+      about={name}
+      onClose={onClose}
+    >
+      {(payer, etag) => (
+        <PayerPanel
+          lists={lists}
+          payer={payer}
+          etag={etag}
+          readOnly={!may("CarrierEdit")}
+          onSaved={onSaved}
+          onClose={onClose}
+        />
+      )}
+    </Opened>
+  );
+}
+
 function PayerPanel({
   payer,
   etag,

@@ -12,6 +12,7 @@ import {
   preAuthOf,
   tinShown,
   tinStored,
+  withCode,
 } from "./lists/carrier";
 import { openAt } from "./testing";
 
@@ -41,6 +42,11 @@ test("codes that need a preauthorization", () => {
   expect(preAuthOf("EX001, EX002", isCode).fault).toMatch(/Spaces/);
   expect(preAuthOf("EX001,", isCode).fault).toMatch(/empty entry/);
   expect(preAuthOf("EX005-EX003", isCode).fault).toMatch(/after its end/);
+  expect([withCode("", "EX1"), withCode("EX1,EX2-EX4", "EX9"), withCode("ex1", "EX1")]).toEqual([
+    "EX1",
+    "EX1,EX2-EX4,EX9",
+    "ex1",
+  ]);
   // Ends of another length are no range, but one code.
   expect(preAuthOf("EX5-EX003", isCode).unknown).toEqual(["EX5-EX003"]);
 });
@@ -83,6 +89,41 @@ test("a carrier is opened with who uses it, and saved", async () => {
     expect(last("PUT /api/v1/carriers/{}")?.body).toEqual({ PreAuthCodes: "EX502,EX503-EX505,EX999" }),
   );
   expect(last("PUT /api/v1/carriers/{}")?.ifMatch).toBeTruthy();
+});
+
+const throughApi = {
+  Prefs: [{ PrefName: "ClearinghouseDefaultDent", ValueString: "5990" }],
+  Clearinghouses: [{ ClearinghouseNum: 5990, HqClearinghouseNum: 5990, CommBridge: "OpenPmsApi" }],
+};
+
+test("the payer of a carrier opens over it, and a code is picked", async () => {
+  const { last } = openAt("/lists/carriers", { has: [...has, "ClaimView"], lists: throughApi });
+  fireEvent.click(await screen.findByRole("button", { name: "Sample Insurance" }));
+  const codes = await screen.findByLabelText<HTMLTextAreaElement>(/^Procedures requiring/);
+  fireEvent.click(screen.getByRole("combobox", { name: "Add a procedure code to them" }));
+  fireEvent.click(await screen.findByRole("option", { name: /^EX501/ }));
+  expect(codes.value).toMatch(/,EX501$/);
+  fireEvent.click(await screen.findByRole("button", { name: "Payer: Sample Insurance" }));
+  expect(last("GET /api/v1/clearinghouse/payers")?.query).toEqual({ CarrierNum: "4551" });
+  await screen.findByText("Edit Payer");
+  await expectNoAxeFaults();
+  fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "By mail on Fridays" } });
+  press("Save");
+  await waitFor(() =>
+    expect(last("PUT /api/v1/clearinghouse/payers/{}")?.body).toEqual({ Notes: "By mail on Fridays" }),
+  );
+  // What was typed in the carrier is still there.
+  expect((await screen.findByLabelText<HTMLTextAreaElement>(/^Procedures requiring/)).value).toMatch(/,EX501$/);
+});
+
+test("a carrier without a payer says how it gets one, and another clearinghouse has no payers here", async () => {
+  openAt("/lists/carriers", { has: [...has, "ClaimView"], lists: throughApi });
+  fireEvent.click(await screen.findByRole("button", { name: "Demo Health" }));
+  await screen.findByText(/^No payer serves this carrier yet/);
+  openAt("/lists/carriers", { has: [...has, "ClaimView"] });
+  fireEvent.click(await screen.findByRole("button", { name: "Sample Insurance" }));
+  await screen.findByText("Ins Plan Subscribers: 4");
+  expect(screen.queryByRole("region", { name: "Payer" })).toBeNull();
 });
 
 test("two carriers become one, after what differs was said", async () => {

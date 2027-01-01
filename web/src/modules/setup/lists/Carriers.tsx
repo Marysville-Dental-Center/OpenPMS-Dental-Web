@@ -17,11 +17,13 @@ import { useAsk, useChoose } from "../../../ui/Dialog";
 import { CheckField, TextField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { MarkedBar } from "../../../ui/MarkedBar";
+import { PickField } from "../../../ui/PickField";
 import { faultText, useListsAgain } from "../asking";
 import { codeOf } from "../codes";
+import { CarrierPayer } from "../insurance/CarrierPayer";
 import { Opened } from "../Opened";
 import { RecordPanel } from "../RecordPanel";
-import { type Carrier, carrierFault, changeOf, type Draft, draftOf, mismatches, preAuthOf } from "./carrier";
+import { type Carrier, carrierFault, changeOf, type Draft, draftOf, mismatches, preAuthOf, withCode } from "./carrier";
 import styles from "./Lists.module.css";
 import { Rows } from "./Rows";
 import { UsedBy } from "./UsedBy";
@@ -338,7 +340,7 @@ function CarrierPanel({
           </Button>
         )
       }
-      fields={() => [
+      fields={(draft) => [
         { kind: "text", name: "CarrierName", label: "Carrier Name", required: true, capitals: 1 },
         { kind: "text", name: "Phone", label: "Phone" },
         { kind: "text", name: "Address", label: "Address", capitals: 1 },
@@ -394,9 +396,31 @@ function CarrierPanel({
           hint: "Codes and ranges with commas between them, without spaces.",
           rows: 2,
         },
+        {
+          kind: "own",
+          label: "code",
+          isOff: readOnly,
+          show: (_, set) => (
+            <PickField
+              label="Add a procedure code to them"
+              none="Choose a code"
+              value={null}
+              choices={lists.ProcedureCodes.map(({ CodeNum, ProcCode, Descript }) => ({
+                value: CodeNum,
+                text: Descript,
+                short: ProcCode,
+              }))}
+              onChange={(key) => {
+                const code = lists.ProcedureCodes.find(({ CodeNum }) => CodeNum === key);
+                if (code) set({ PreAuthCodes: withCode(draft.PreAuthCodes, code.ProcCode) });
+              }}
+            />
+          ),
+        },
       ]}
     >
       {fault && <p role="alert">{fault}</p>}
+      <CarrierPayer CarrierNum={carrier?.CarrierNum ?? 0} />
       {carrier && <UsedBy Kind="Carrier" Num={carrier.CarrierNum} />}
     </RecordPanel>
   );
