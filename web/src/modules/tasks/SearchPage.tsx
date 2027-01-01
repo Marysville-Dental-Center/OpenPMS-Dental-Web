@@ -43,7 +43,7 @@ export function SearchPage({ practice }: { practice: Practice }) {
   const answer = useQuery({
     queryKey: ["task search", Body],
     enabled: isAsked,
-    staleTime: 10_000,
+    gcTime: 0,
     placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => (await ask("searchTasks", { Body }, { signal })).data,
   });

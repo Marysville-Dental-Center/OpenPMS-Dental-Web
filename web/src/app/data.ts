@@ -27,7 +27,22 @@ interface Meta extends Record<string, unknown> {
   types?: readonly string[];
   /** With `types`: only of this patient, or of nobody. */
   of?: number | undefined;
+  /** No event makes it old (`isUntold`). */
+  isUntold?: boolean;
 }
+
+/**
+ * These stay as they are as long as somebody is signed in, or somebody else sees to them: the frame hears when the session has changed, a new
+ * server brings a new page, and a patient's name goes by its own rule (`isOwnPatient`).
+ */
+const steady: ReadonlySet<Name> = new Set<Name>(["getAuthMe", "getCapabilities", "searchPatients"]);
+/** Nobody tells when this answer gets old: neither the specification nor the page that reads it. */
+function isUntold(name: Name, old: Old | undefined): boolean {
+  const all = tables();
+  return all !== undefined && old === undefined && !steady.has(name) && all.CHANGED_BY[name] === undefined;
+}
+/** Parts of one page that ask for the same while it opens share an answer that is so young, in milliseconds. */
+const young = 2_000;
 
 /** What makes an answer old whose operation says nothing about it in the specification. */
 export type Old<N extends Name = Name> =
@@ -165,7 +180,9 @@ export function newMemory(): QueryClient {
  * patient, so on entering the page, and for another patient, it is asked anew even when the answer is in memory, which shows meanwhile.
  * Everything after that on the same page, such as another day, is no second opening. `isReread` says the same of a read beside the main one.
  *
- * `old` is for the few reads whose operation has no `x-changed-by` in the specification.
+ * `old` is for the reads whose operation has no `x-changed-by` in the specification: what makes them old, or `{ types: [] }` for what never
+ * changes. Without it nobody hears of a change, so such an answer is never kept: it is read anew each time that something opens, never shown as it
+ * was before, and read again after each save of one's own.
  */
 export function useApi<N extends Name>(
   name: N,
@@ -181,12 +198,18 @@ export function useApi<N extends Name>(
 ): UseQueryResult<Answer<Operations[N]["Answer"]>> {
   /** One for each time that the page is entered with a patient. It is done when the API has answered. */
   const opening = useMemo(() => ({ of: opens, isDone: opens === undefined }), [opens]);
+  const untold = isUntold(name, old);
+  const key = hashKey([name, inputs]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another record is opened at another time
+  const openedAt = useMemo(() => Date.now(), [key, isOn]);
   const result = useQuery({
     queryKey: [name, inputs],
     enabled: isOn,
+    ...(untold && { gcTime: 0, staleTime: young, refetchOnWindowFocus: false }),
     meta: {
       operation: old && "as" in old ? old.as : name,
       shown,
+      isUntold: untold,
       ...(old && "types" in old && { types: old.types, of: old.PatNum }),
     } satisfies Meta,
     queryFn: async ({ client, queryKey, signal }) => {
@@ -224,7 +247,17 @@ export function useApi<N extends Name>(
       isHere = false;
     };
   }, [opening, isOn, refetch]);
-  return result;
+  // Somebody else on this page had it open before. What is stored now is on its way, and a form must not begin with what was.
+  const isFromBefore =
+    untold && isOn && result.data !== undefined && !result.isPlaceholderData && result.dataUpdatedAt < openedAt - young;
+  return isFromBefore ? ({ ...result, data: undefined, isPending: true } as unknown as typeof result) : result;
+}
+
+/** After a save of one's own: what nobody tells us of may have been changed by it. */
+export function readUntold(memory: QueryClient): void {
+  void memory.invalidateQueries({
+    predicate: ({ meta, queryHash }) => (meta as Meta | undefined)?.isUntold === true && !isLeft(memory, queryHash),
+  });
 }
 
 /**

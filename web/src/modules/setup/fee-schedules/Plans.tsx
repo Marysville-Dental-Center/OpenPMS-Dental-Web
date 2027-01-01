@@ -69,6 +69,7 @@ function Ready({ lists }: { lists: Given }) {
   const memory = useQueryClient();
   const answer = useInfiniteQuery({
     queryKey: ["listInsPlansShown", "all", asked],
+    meta: { operation: "listInsPlansShown" },
     initialPageParam: 0,
     queryFn: async ({ pageParam, signal }) =>
       (await read("listInsPlansShown", { Query: queryOf(asked, pageParam) }, { signal })).data,

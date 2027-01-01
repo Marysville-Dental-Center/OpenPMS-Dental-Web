@@ -10,8 +10,8 @@ import { servedBy } from "./rules";
 
 export const old = { types: ["hl7def.*"] } as const;
 
-/** They are part of the web server, and the same as long as it runs. */
 export const useBuiltIn = () =>
+  // stays: they are part of the web server, and the same as long as it runs.
   useQuery({ queryKey: ["built-in-hl7"], queryFn: readBuiltInHl7, staleTime: Number.POSITIVE_INFINITY });
 
 /** What this server can do, and why nothing can be changed here. */

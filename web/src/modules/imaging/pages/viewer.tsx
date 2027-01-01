@@ -300,7 +300,9 @@ function InMount({
 
 /** Fetches an image that somebody will probably open next, once the one named `after` is there or has failed: one at a time. */
 function Ahead({ shown, after }: { shown: Shown; after: Shown }) {
+  // stays: the key of both has the version of the document.
   const isDue = useQuery({ ...fullPicture(after), enabled: false }).isFetched || !canShow(after);
+  // stays: as above.
   useQuery({ ...fullPicture(shown), enabled: isDue && canShow(shown) });
   return null;
 }

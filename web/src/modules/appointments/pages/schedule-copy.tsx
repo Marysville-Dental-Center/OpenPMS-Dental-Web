@@ -126,6 +126,7 @@ function useIsBack(): boolean {
 }
 
 export default function ScheduleCopy() {
+  // stays: a copy never changes while it shows, and leaves with the page (`fresh`).
   const copy = useQuery({ queryKey: ["schedule-copy"], queryFn: readCopy, ...fresh });
   if (copy.error instanceof ApiError && copy.error.code === "no_copy")
     return (
@@ -155,6 +156,7 @@ function Days({ ReadAt, Days: days, onOld }: { ReadAt: string; Days: string[]; o
   const tell = useTell();
   const ago = useAgo(ReadAt);
   const isBack = useIsBack();
+  // stays: as the copy itself.
   const answer = useQuery({ queryKey: ["schedule-copy", ReadAt, day], queryFn: () => readCopiedDay(day), ...fresh });
   const isOld = answer.data !== undefined && answer.data.ReadAt !== ReadAt;
   useEffect(() => {

@@ -26,7 +26,7 @@ export function usePatientSearch(searches: readonly Wanted[], limit: number) {
     queryKey: ["patient search", searches, limit],
     enabled: searches.length > 0,
     // What was found may be old by the time somebody types the same again.
-    staleTime: 10_000,
+    gcTime: 0,
     refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
     queryFn: async ({ signal }): Promise<PatientsFound> => {

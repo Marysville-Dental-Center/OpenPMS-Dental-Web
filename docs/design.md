@@ -305,6 +305,9 @@ sequenceDiagram
 - **Nothing is read twice.** Each answer carries its place in the series of events (`Openpms-As-Of`). An event older than what is shown is
   ignored. While a save is on its way changes wait, for they may be its own, and its answer brings the screen. Five seconds at most,
   and whatever becomes of the save: what somebody else has changed meanwhile is read late, never lost. What comes close together, as the many events of one save, is one read.
+- **What nobody tells of isn't kept.** Some reads have no `x-changed-by`, and the page that reads them names no events either (`old` of `useApi`). Such an answer is read anew each time that
+  something opens, and after each save of one's own; until it is there, a window that opens shows nothing of what was before. Parts of one page that ask for the same within 2 seconds share one
+  answer. `python3 tools/check_reads.py --list` names them, for each costs a request at each opening; and the check fails where a page keeps an answer without `useApi` and doesn't say what makes it old.
 - **Nothing is missed.** The stream says every 5 seconds how far it is. When three of these are missing, the tab shows that changes may not
   show, and connects again from where it was. On `reset` or `system.changes_unknown` everything shown is read again.
 - **Typing is never disturbed.** A form with unsaved text isn't overwritten; it gets a line "Changed by someone else just now" with **Show**

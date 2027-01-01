@@ -390,6 +390,7 @@ function State({ row, isShared }: { row: Address; isShared: boolean }) {
     queryKey: ["signing in", Path, pending?.State],
     enabled: isByCode,
     refetchInterval: 4000,
+    gcTime: 0,
     queryFn: async () => (await read("getEmailAddressSignIn", { Path })).data,
   });
   // The server waits for the code by itself, and says when it is done.

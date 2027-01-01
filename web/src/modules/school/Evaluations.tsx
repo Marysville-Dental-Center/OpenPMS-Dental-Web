@@ -53,6 +53,7 @@ function useScalesWithGrades(): { scales: Scales | null; error: unknown; retry: 
       .map(({ GradingScaleNum = 0 }) => ({
         queryKey: ["school", "grades", GradingScaleNum],
         queryFn: async () => (await readNow("getGradingScaleWhole", { Path: { GradingScaleNum } })).data,
+        gcTime: 0,
       })),
   });
   const isThere = list.data !== undefined && grades.every(({ data }) => data);

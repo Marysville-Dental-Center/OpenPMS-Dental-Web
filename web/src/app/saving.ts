@@ -6,7 +6,7 @@ import { type Answer, ApiError, ask, type Signer } from "../api/client";
 import { tables } from "../api/tables";
 import type { Operations, Schemas } from "../api/types";
 import { useWrongFields } from "../ui/wrong";
-import { holdReads, isNewer, leave, readAgain } from "./data";
+import { holdReads, isNewer, leave, readAgain, readUntold } from "./data";
 import { type DoubtWords, type Held, useHolding, wordsOf } from "./doubt";
 import { useOwnPanel } from "./panel";
 import { namedBeside } from "./recordNames";
@@ -293,6 +293,8 @@ export function useSave<N extends Name>(
         });
         keys.current.settled(all);
         const result = (answer.data as { Screen?: ScreenResult } | undefined)?.Screen;
+        // Before the screen that came with the answer, which is as new as can be.
+        if (!isSmall(name)) readUntold(memory);
         if (first) await takeScreen(memory, first, result);
         readAgain(memory, ...others.map((one) => [one.name, one.inputs]));
         return { ok: true, data: answer.data, etag: answer.etag };

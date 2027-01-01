@@ -56,6 +56,7 @@ export function PrimaryEob({
   } = useQuery({
     queryKey: ["primary-eob", data.ClaimNum],
     queryFn: () => read(data),
+    gcTime: 0,
   });
   const [shown, setShown] = useState<number | null>(null);
   return (

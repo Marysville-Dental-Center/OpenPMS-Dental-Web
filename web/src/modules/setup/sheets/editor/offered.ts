@@ -66,11 +66,11 @@ export const withNextServer = "This comes with the next version of the server.";
 const isOlder = (error: unknown) => error instanceof ApiError && error.status === 404;
 
 function useAnswer(SheetType: Kind | undefined, isOn: boolean) {
+  // stays: it changes only with the program's version.
   const { data, error } = useQuery({
     queryKey: ["getSheetKind", SheetType ?? ""],
     queryFn: () => (service.read as NonNullable<typeof service.read>)(SheetType ? { SheetType } : {}),
     enabled: isOn && service.read !== null,
-    // It changes only with the program's version.
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });

@@ -21,6 +21,7 @@ export interface Rows {
 export function useRows(graphs: readonly Graph[], today: Day) {
   const memory = useQueryClient();
   const questions = [...questionsOf(graphs, today)];
+  // stays: a run is asked for anew by the person, and not by itself.
   const answers = useQueries({
     queries: questions.map(([report, { from, to }]: [ReportName, Range]) => ({
       queryKey: [key, report, from, to],

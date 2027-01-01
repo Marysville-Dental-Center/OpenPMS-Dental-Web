@@ -48,6 +48,7 @@ const sizeOf = (picture: FullPicture): Size => (picture.is === "gray" ? picture.
 
 /** How many pixels the open image has, as it was taken. Null until it is there. Nothing is asked for here. */
 export function useOpenSize(shown: Shown): Size | null {
+  // stays: its key has the version of its document.
   const { data } = useQuery({ ...fullPicture(shown), enabled: false });
   // Another look is read anew, and has as many.
   const [last, setLast] = useState<Size | null>(null);
@@ -60,7 +61,7 @@ export function useOpenSize(shown: Shown): Size | null {
 /** For the one part of a page that shows the image. It gets a `key` for each image. */
 export function useOpened(shown: Shown) {
   const memory = useQueryClient();
-  // Keeps it in memory as long as it shows.
+  // stays: as long as it shows; its key has the version of its document.
   useQuery({ ...fullPicture(shown), enabled: false });
   /** The one that shows. Another look is another version of the image, but its samples are the same, so they aren't sent again. */
   const last = useRef<FullPicture>(undefined);
