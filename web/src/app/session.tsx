@@ -17,7 +17,7 @@ import { currentSession, onSession, readSession, type Session, signOut, stillAct
 import { Button } from "../ui/Button";
 import { Failed, Loading } from "../ui/States";
 import { newMemory } from "./data";
-import { backWithStaff, isInHand, useHand } from "./hand";
+import { backWithStaff, isInHand, noteInHand, useHand } from "./hand";
 import { troubleOf } from "./problems";
 import { Brand, SignIn } from "./SignIn";
 import styles from "./SignIn.module.css";
@@ -85,8 +85,11 @@ export function SessionGate({ children }: { children: ReactNode }) {
     readSession().then(
       (now) => {
         // Loaded anew, or opened in another tab, while a patient had it: that ends the session, whatever address was asked for.
-        if (now && isInHand()) signOut().catch(() => {});
-        setOwner(isInHand() ? null : now);
+        if (now?.InHand) noteInHand();
+        const isHeld = isInHand();
+        if (now && isHeld) signOut().catch(() => {});
+        setOwner(isHeld ? null : now);
+        if (isHeld) setReason("InHand");
         setStart("done");
       },
       (error: unknown) => setStart({ error }),
@@ -95,22 +98,28 @@ export function SessionGate({ children }: { children: ReactNode }) {
   useEffect(begin, [begin]);
 
   const isMine = session !== null && session.User.UserNum === owner?.User.UserNum;
-  const isCovered = owner !== null && (!isMine || hand === "elsewhere");
-  useSigns(isMine && hand !== "elsewhere");
+  const isHeld = session?.InHand === true;
+  /** What the web server says counts as much as what this browser knows. */
+  const isOfPatient = hand === "here" || hand === "elsewhere" || (isHeld && hand === null);
+  const isCovered = owner !== null && (!isMine || (isOfPatient && hand !== "here"));
+  useSigns(isMine && !isOfPatient);
 
   // Somebody may have signed in meanwhile in another tab.
   useEffect(() => {
     if (!isCovered) return;
     const look = () => {
-      if (!document.hidden && !currentSession() && !isInHand()) readSession().catch(() => {});
+      const now = currentSession();
+      if (!document.hidden && (!now || now.InHand) && !isInHand()) readSession().catch(() => {});
     };
+    // The staff has it back in another tab: this one's session is the old one.
+    if (isHeld && hand === null) look();
     window.addEventListener("focus", look);
     document.addEventListener("visibilitychange", look);
     return () => {
       window.removeEventListener("focus", look);
       document.removeEventListener("visibilitychange", look);
     };
-  }, [isCovered]);
+  }, [isCovered, isHeld, hand]);
 
   const end = useCallback((why: string) => {
     setReason(why);
@@ -139,7 +148,6 @@ export function SessionGate({ children }: { children: ReactNode }) {
     setOwner(now);
   };
 
-  const isOfPatient = hand !== null;
   const why = isOfPatient
     ? reasons.InHand
     : reason === null

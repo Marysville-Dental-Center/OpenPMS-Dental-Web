@@ -63,6 +63,18 @@ const known: Record<string, { title: string; text: string }> = {
     title: "It may have been saved",
     text: "The answer was lost. Look at the record before you save again.",
   },
+  in_hand: {
+    title: "A patient has this page",
+    text: "Nothing was saved. Somebody of the staff signs in first.",
+  },
+  not_to_hand_over: {
+    title: "This can't be given to a patient",
+    text: "The web server doesn't take it. Sign on this screen, and tell whoever looks after Open PMS.",
+  },
+  too_many_signers: {
+    title: "Three people have signed in beside you already",
+    text: "Use one of them, or take one away first.",
+  },
   signer_ended: {
     title: "Who signs has to sign in again",
     text: "Nothing was saved. The sign-in of a second person holds for a few minutes. Press Change User once more.",

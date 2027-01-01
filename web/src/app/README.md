@@ -29,6 +29,9 @@ The frame around every page: addresses, session, search, the selected patient. I
 | `useAutomations()` in `automations/`                     | What the practice has set up to happen by itself: `run(PatNum, [{ Trigger: "ApptBreak" }])` after the save, and `dialog` somewhere in the page                                                                                                                                           |
 | `toothShown`, `rangeShown`, `areaShown` in `teeth.ts`    | Teeth and surfaces in the practice's numbers                                                                                                                                                                                                                                             |
 
+**For a patient's hands** (`InHand`) the web server holds the session, so the button needs `{...handOverBlocked(session)}`. `save` names the one thing that the
+patient does, and `reads` what the children read. Everything else that the page below asks by itself waits until the staff is back.
+
 **A page is built:** put it at `modules/<module>/pages/<place>.tsx`, with the place's name from the parity document and the component as the default export.
 Nothing changes here: its address, the menus and the search find it. It gets `PageProps` (`built.ts`). Until then its address shows `NotBuilt`.
 

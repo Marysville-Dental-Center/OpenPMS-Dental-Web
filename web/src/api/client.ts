@@ -17,6 +17,10 @@ export interface Session {
   Workstation: { Name: string; IsShared: boolean; HasHelper: boolean };
   /** The web server's version. */
   Version: string;
+  /** It can hold this session for a patient (`handOver`). Not there: this web server can't do it yet. */
+  CanHandOver?: boolean;
+  /** A patient has it: it answers what was named and nothing else, and leads nowhere but to a sign-in. */
+  InHand?: boolean;
 }
 
 /** The ways to sign in. */
@@ -114,11 +118,45 @@ export function setSession(now: Session | null): void {
 /** The codes after which nobody is signed in here any more. */
 const ENDED = new Set(["not_signed_in", "session_ended", "another_user"]);
 
+/** What the patient who has it may ask, as "GET /api/v1/...". Only the tab that handed it over has any. */
+let handed: ReadonlySet<string> = new Set();
+
+/** The staff's way back, and the end. These go out always. */
+const isWayBack = (address: string) => /^\/app\/(session|signin|signout)\b/.test(address);
+
+/** A page reads by itself while a patient has it. Such a read waits until the staff is back; a save never does. */
+const rests = (method: string, address: string, { idempotencyKey }: Options): boolean =>
+  (method === "GET" || (address.startsWith("/api/") && !idempotencyKey)) &&
+  !isWayBack(address) &&
+  !handed.has(`${method} ${address}`);
+
+/** Until the same person is signed in again. When it is somebody else, nobody waits for the answer any more: their page is gone. */
+const isBack = (asked: Session | null, signal: AbortSignal | undefined): Promise<void> =>
+  new Promise((go, stop) => {
+    const end = onSession((now) => look(now));
+    const look = (now: Session | null) => {
+      if (!now || now.InHand) return;
+      end();
+      if (now.User.UserNum === asked?.User.UserNum) go();
+    };
+    // The refusal may come when the staff is back already.
+    look(session);
+    signal?.addEventListener(
+      "abort",
+      () => {
+        end();
+        stop(signal.reason);
+      },
+      { once: true },
+    );
+  });
+
 /** So often a picture is asked for again while the server has no place for it. */
 const PATIENT = 5;
 
 /**
- * Two refusals of the web server say that nothing was done and that the same request will do: `send_again`, when a file came with a token that was too old, and
+ * What rests while a patient has it waits here (`rests`), also after the refusal `in_hand`, when the web server knew it first. Else two
+ * refusals of the web server say that nothing was done and that the same request will do: `send_again`, when a file came with a token that was too old, and
  * `busy`, when too many pictures are under way. Nothing else is ever sent twice here. The API's own `busy` goes to the page: that may be about a save.
  */
 async function send(
@@ -128,12 +166,24 @@ async function send(
   options: Options,
   csrf: string | undefined,
 ): Promise<Response> {
-  const began = session;
+  let began = session;
+  let secret = csrf;
+  const rest = async () => {
+    options.signal?.throwIfAborted();
+    await isBack(began, options.signal);
+    began = session;
+    secret = session?.CsrfToken;
+  };
+  if (session?.InHand && rests(method, address, options)) await rest();
   for (let tries = 1; ; tries++) {
     try {
-      return await once(method, address, body, options, csrf);
+      return await once(method, address, body, options, secret);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
+      if (error.code === "in_hand" && rests(method, address, options)) {
+        await rest();
+        continue;
+      }
       const isFile = error.code === "send_again" && body instanceof FormData && tries === 1;
       const isPicture = error.code === "busy" && address.startsWith("/app/images/") && tries <= PATIENT;
       if (!isFile && !isPicture) throw error;
@@ -154,7 +204,8 @@ async function once(method: string, address: string, body: unknown, options: Opt
   if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey);
   if (options.ifMatch) headers.set("If-Match", options.ifMatch);
   if (options.ifNoneMatch) headers.set("If-None-Match", options.ifNoneMatch);
-  if (options.screen) headers.set("Openpms-Screen", options.screen);
+  // A patient gets nothing of the staff's page with the answer.
+  if (options.screen && !asked?.InHand) headers.set("Openpms-Screen", options.screen);
   if (options.background) headers.set("Openpms-Background", String(options.background));
   const [signer, second] = options.signers ?? [];
   if (signer) headers.set("Openpms-Sign-As", signer);
@@ -185,6 +236,8 @@ async function once(method: string, address: string, body: unknown, options: Opt
   );
   // Only if nobody has signed in since this request went out.
   if (ENDED.has(error.code) && session === asked) setSession(null);
+  // It was handed over in another tab, or the answer that says so here is still on its way.
+  if (error.code === "in_hand" && asked && session === asked && !asked.InHand) setSession({ ...asked, InHand: true });
   throw error;
 }
 
@@ -243,13 +296,43 @@ export const signInSigner = (
 export const endSigner = ({ SignerId }: Signer): Promise<void> =>
   own("DELETE", `signers/${encodeURIComponent(SignerId)}`, undefined, session?.CsrfToken);
 
+/** An operation with the numbers and the query of its address. */
+export type Named = {
+  [N in keyof Operations]: { Operation: N } & Omit<Operations[N], "Answer" | "Body">;
+}[keyof Operations];
+
+/**
+ * A patient gets it, for this one save and these reads (docs/web-server.md). Once this is done the web server answers nothing else any more, and
+ * the session never is an ordinary one again: somebody of the staff signs in. When it throws, nothing was handed over.
+ */
+export async function handOver(save: Named, reads: readonly Named[] = []): Promise<void> {
+  const before = session;
+  const of = ({ Operation, ...inputs }: Named) => {
+    const address = (addressOf as (name: keyof Operations, inputs: object) => string)(Operation, inputs);
+    return { Method: PATHS[Operation][0], Address: address };
+  };
+  const api = ({ Method, Address }: ReturnType<typeof of>) => ({ Method, Address: Address.slice("/api/v1".length) });
+  const [Save, Reads] = [of(save), reads.map(of)];
+  const now = await own<Session>(
+    "POST",
+    "hand",
+    { Save: api(Save), Reads: Reads.map((one) => api(one).Address) },
+    before?.CsrfToken,
+  );
+  handed = new Set([Save, ...Reads].map(({ Method, Address }) => `${Method} ${Address}`));
+  // The stream may have said it already. Somebody who signed in meanwhile stays.
+  if (session?.SessionId === before?.SessionId) setSession(now);
+}
+
 export async function signOut(): Promise<void> {
   if (session) await own("POST", "signout", undefined, session.CsrfToken);
   setSession(null);
 }
 
 /** Somebody typed, clicked or touched. The caller sends it at most once a minute. */
-export const stillActive = (): Promise<void> => own("POST", "active", undefined, session?.CsrfToken);
+export const stillActive = async (): Promise<void> => {
+  if (!session?.InHand) await own("POST", "active", undefined, session?.CsrfToken);
+};
 
 /** Why somebody may see an image that isn't the chart's own, as `getDocumentFile` describes it. */
 export type ImageReason = Omit<NonNullable<Operations["getDocumentFile"]["Query"]>, "Attachment">;

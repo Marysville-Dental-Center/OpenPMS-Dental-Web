@@ -202,7 +202,8 @@ that person's session, sends it as `Openpms-Signer` with the one save, and ends 
 
 **A patient holds the tablet** to read and to sign. **Hand to patient** hides the whole page, in every tab of that browser, and shows only what the patient is to see.
 Neither a key nor the button Back leads out of it, and a page that is loaded anew begins with the sign-in. As soon as the patient has signed, the session ends.
-**Give back** ends it too. After either of them somebody of the staff signs in with a password; the Windows account of the computer isn't offered, where there is a form.
+**Give back** ends it too. The web server holds the session meanwhile: it answers the one save that the patient is to do, what was named with it, and nothing else
+([web-server.md](web-server.md)). Where it can't do that yet, the button says so and hands nothing over. After either of them somebody of the staff signs in with a password; the Windows account of the computer isn't offered, where there is a form.
 The same person goes on where they were.
 
 ### 3.4 Forged requests

@@ -4,12 +4,13 @@ import { createRootRoute, createRoute, createRouter, Outlet, RouterProvider } fr
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { ask, setSession } from "../api/client";
+import { ask, currentSession, setSession, stillActive } from "../api/client";
 import { AskProvider, useAsk } from "../ui/Dialog";
 import { useKeys } from "../ui/keys";
 import { expectNoAxeFaults } from "../ui/testing";
 import { isInHand } from "./hand";
-import { InHand } from "./InHand";
+import { handOverBlocked, InHand } from "./InHand";
+import { NoticeProvider } from "./notice";
 import { SessionGate } from "./session";
 
 // What a browser knows by itself.
@@ -18,6 +19,15 @@ document.head.append(Object.assign(document.createElement("style"), { textConten
 let signedIn = true;
 let ways = ["Form", "Windows"];
 const asked: string[] = [];
+const bodies: unknown[] = [];
+/** What the web server can: hold the session while a patient has it. */
+let canHold = true;
+/** Another answer than that it is held. */
+let refuses: [status: number, body?: unknown] | null = null;
+/** So long the web server thinks about it. */
+let thinks = Promise.resolve();
+/** The web server knows that a patient has it. */
+let isHeld = false;
 const session = {
   SessionId: "s",
   CsrfToken: "c",
@@ -30,9 +40,14 @@ const session = {
 beforeEach(() => {
   signedIn = true;
   ways = ["Form", "Windows"];
+  canHold = true;
+  refuses = null;
+  thinks = Promise.resolve();
+  isHeld = false;
   asked.length = 0;
+  bodies.length = 0;
   history.replaceState(null, "", "/plan");
-  vi.stubGlobal("fetch", async (address: string, { method }: { method: string }) => {
+  vi.stubGlobal("fetch", async (address: string, { method, body }: { method: string; body?: string }) => {
     asked.push(`${method} ${address}`);
     const say = (status: number, body?: unknown) =>
       new Response(body === undefined ? null : JSON.stringify(body), {
@@ -42,13 +57,25 @@ beforeEach(() => {
     if (address === "/app/signin" && method === "GET") return say(200, { Ways: ways, IsNameTyped: true, Users: [] });
     if (address === "/app/signin") {
       signedIn = true;
-      return say(200, session);
+      isHeld = false;
+      return say(200, { ...session, SessionId: "s2" });
     }
     if (address === "/app/signout") {
       signedIn = false;
       return say(204);
     }
-    return signedIn ? say(200, session) : say(401, { code: "not_signed_in", title: "", status: 401 });
+    if (address === "/app/hand") {
+      bodies.push(JSON.parse(body ?? ""));
+      await thinks;
+      if (refuses) return say(...refuses);
+      isHeld = true;
+      return say(200, { ...session, CanHandOver: true, InHand: true });
+    }
+    if (isHeld && signedIn && address !== "/app/session") return say(403, { code: "in_hand", title: "", status: 403 });
+    if (signedIn && address.startsWith("/api/")) return say(200, { Own: address });
+    return signedIn
+      ? say(200, { ...session, ...(canHold && { CanHandOver: true }), InHand: isHeld })
+      : say(401, { code: "not_signed_in", title: "", status: 401 });
   });
 });
 afterEach(() => {
@@ -76,6 +103,8 @@ function Plan() {
           title="Your treatment plan"
           practice="Example Dental Practice"
           about="Demo, Ines"
+          save={{ Operation: "signTreatPlan", Path: { TreatPlanNum: 4 } }}
+          reads={[{ Operation: "getDocumentFile", Path: { DocNum: 7 } }]}
           isDone={isDone}
           onBack={() => setHanded(false)}
         >
@@ -96,7 +125,9 @@ function open() {
   render(
     <SessionGate>
       <AskProvider>
-        <RouterProvider router={router as never} />
+        <NoticeProvider>
+          <RouterProvider router={router as never} />
+        </NoticeProvider>
       </AskProvider>
     </SessionGate>,
   );
@@ -135,6 +166,105 @@ test("the patient sees what is theirs and nothing else, and no key or address le
   act(() => void question({ title: "About somebody else", text: "", yes: "Yes" }));
   expect(screen.queryByRole("dialog", { name: "About somebody else" })).toBeNull();
   expect(asked).not.toContain("POST /app/signout");
+});
+
+test("a web server that can't hold the session gets no patient: the button says so, and nothing opens", async () => {
+  canHold = false;
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Hand to patient" }));
+  await act(async () => new Promise((done) => setTimeout(done, 20)));
+  expect(screen.queryByRole("heading", { name: "Your treatment plan" })).toBeNull();
+  expect(staff()).toBeTruthy();
+  expect(isInHand()).toBe(false);
+  expect(asked).not.toContain("POST /app/hand");
+  expect(handOverBlocked({})).toEqual({ why: "This comes with a later version of the web server." });
+  expect(handOverBlocked({ CanHandOver: true })).toEqual({});
+});
+
+test("nothing shows before the web server holds it", async () => {
+  let go = () => {};
+  thinks = new Promise((done) => {
+    go = done;
+  });
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Hand to patient" }));
+  await waitFor(() => expect(asked).toContain("POST /app/hand"));
+  expect(screen.queryByRole("heading", { name: "Your treatment plan" })).toBeNull();
+  // The stream, or a refusal, may say it before the answer is here: that is no reason for the cover.
+  const now = currentSession();
+  act(() => now && setSession({ ...now, InHand: true }));
+  expect(staff()).toBeTruthy();
+  expect(screen.queryByText(words)).toBeNull();
+  await act(async () => go());
+  await screen.findByRole("heading", { name: "Your treatment plan" });
+  expect(staff()).toBeNull();
+  expect(bodies).toEqual([{ Save: { Method: "POST", Address: "/treatplans/4/Sign" }, Reads: ["/documents/7/File"] }]);
+});
+
+test("when the web server says no, nothing is handed over and the staff reads why", async () => {
+  refuses = [400, { code: "not_to_hand_over", title: "", status: 400 }];
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Hand to patient" }));
+  await screen.findByText(/It wasn't handed over\. This can't be given to a patient/);
+  expect(staff()).toBeTruthy();
+  expect(isInHand()).toBe(false);
+  refuses = null;
+  fireEvent.click(screen.getByRole("button", { name: "Hand to patient" }));
+  await screen.findByRole("heading", { name: "Your treatment plan" });
+});
+
+test("what the page asks by itself rests so long, and is answered when the staff is back", async () => {
+  await hand();
+  asked.length = 0;
+  const own = ask("getAuthMe");
+  const stop = new AbortController();
+  const left = ask("getAuthMe", {}, { signal: stop.signal });
+  stop.abort();
+  await expect(left).rejects.toThrow();
+  // A save doesn't wait: it would come when nobody thinks of it any more.
+  const other = ask("signTreatPlan", { Path: { TreatPlanNum: 5 }, Body: {} } as never, { idempotencyKey: "k" });
+  await expect(other).rejects.toMatchObject({ code: "in_hand" });
+  await stillActive();
+  expect(asked).toEqual(["POST /api/v1/treatplans/5/Sign"]);
+  expect(screen.getByRole("heading", { name: "Your treatment plan" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Give back" }));
+  await signIn();
+  expect((await own).data).toEqual({ Own: "/api/v1/auth/me" });
+});
+
+test("a refusal that comes when the staff is back already is no reason to wait", async () => {
+  open();
+  await waitFor(() => expect(staff()).toBeTruthy());
+  isHeld = true;
+  const late = ask("getAuthMe");
+  // The next session begins before the answer is here.
+  isHeld = false;
+  const now = currentSession();
+  act(() => now && setSession({ ...now, SessionId: "s2" }));
+  expect((await late).data).toEqual({ Own: "/api/v1/auth/me" });
+});
+
+test("a page that is loaded while a patient has it shows only the sign-in, also without the mark", async () => {
+  isHeld = true;
+  open();
+  await screen.findByText(words);
+  expect(staff()).toBeNull();
+  await screen.findByLabelText("Password");
+  expect(screen.queryByRole("button", { name: /Windows account/ })).toBeNull();
+});
+
+test("another tab hears it from the web server, and goes on with the staff's next session", async () => {
+  open();
+  await waitFor(() => expect(staff()).toBeTruthy());
+  isHeld = true;
+  // It was on its way already: the refusal is no fault, and the page is covered.
+  const late = ask("getAuthMe");
+  await screen.findByText(words);
+  expect(staff()).toBeNull();
+  isHeld = false;
+  act(() => void window.dispatchEvent(new Event("focus")));
+  await waitFor(() => expect(staff()).toBeTruthy());
+  expect((await late).data).toEqual({ Own: "/api/v1/auth/me" });
 });
 
 test("given back, the session ends, and only a password leads on to where the staff was", async () => {
@@ -194,7 +324,9 @@ test("another tab is covered as long as a patient has it, and doesn't go on by i
 test("when the session ends by itself the cover lies over it, and nobody is in the hand after the sign-in", async () => {
   await hand();
   signedIn = false;
-  await act(async () => void (await ask("getAuthMe").catch(() => {})));
+  // The page's own reads rest, so it is the patient's save that learns of it.
+  const signing = { Path: { TreatPlanNum: 4 }, Body: {} } as never;
+  await act(async () => void (await ask("signTreatPlan", signing, { idempotencyKey: "k" }).catch(() => {})));
   await screen.findByText(words);
   await signIn();
   await waitFor(() => expect(staff()).toBeTruthy());

@@ -2,7 +2,7 @@
 // Live changes: the stream of docs/web-server.md, and which answers an event makes old.
 
 import { CHANGED_BY } from "./changed-by";
-import { currentSession, setSession } from "./client";
+import { currentSession, onSession, setSession } from "./client";
 import type { Operations, Schemas } from "./types";
 
 type Event = Schemas["SystemEvent"];
@@ -24,11 +24,11 @@ export interface Live {
 /** Three of the lines that come every 5 seconds. */
 const SILENCE = 15_000;
 
-/** Opens the stream of the session. Gives back what closes it. */
+/** Opens the stream of the session. Gives back what closes it. It ends too when a patient gets the session: the staff's next sign-in opens another. */
 export function openLive(live: Live, silence = SILENCE): () => void {
   const asked = currentSession();
   if (!asked) throw new Error("Nobody is signed in.");
-  let stream: EventSource;
+  let stream: EventSource | undefined;
   let timer: ReturnType<typeof setTimeout>;
   let last = "";
   let closed = false;
@@ -37,15 +37,16 @@ export function openLive(live: Live, silence = SILENCE): () => void {
     clearTimeout(timer);
     timer = setTimeout(() => {
       live.connected?.(false);
-      stream.close();
+      stream?.close();
       open();
     }, silence);
   };
   const open = () => {
     const query = new URLSearchParams({ Session: asked.SessionId, ...(last && { After: last }) });
-    stream = new EventSource(`/app/events?${query}`);
+    const now = new EventSource(`/app/events?${query}`);
+    stream = now;
     const on = (name: string, act: (data: never) => void) =>
-      stream.addEventListener(name, (message: MessageEvent<string>) => {
+      now.addEventListener(name, (message: MessageEvent<string>) => {
         if (message.lastEventId) last = message.lastEventId;
         heard();
         act(JSON.parse(message.data || "null") as never);
@@ -59,21 +60,30 @@ export function openLive(live: Live, silence = SILENCE): () => void {
     on("reset", () => live.reset?.());
     on("version", (now) => live.version?.(now));
     on("session", (now: { Is: string }) => {
+      if (now.Is === "InHand") {
+        const session = currentSession();
+        close();
+        if (session?.SessionId === asked.SessionId && !session.InHand) setSession({ ...session, InHand: true });
+        return;
+      }
       live.session?.(now as never);
       if (now.Is !== "Ended") return;
       close();
       if (currentSession()?.SessionId === asked.SessionId) setSession(null);
     });
-    stream.onerror = () => live.connected?.(false);
+    now.onerror = () => live.connected?.(false);
     heard();
   };
   const close = () => {
     if (closed) return;
     closed = true;
     clearTimeout(timer);
-    stream.close();
+    stream?.close();
+    unwatch();
   };
-  open();
+  const unwatch = onSession((now) => now?.InHand && close());
+  if (asked.InHand) close();
+  else open();
   return close;
 }
 

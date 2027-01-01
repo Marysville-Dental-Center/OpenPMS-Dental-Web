@@ -6,7 +6,9 @@
 //
 //   node dev/pretend.mjs [port]      then `npm run dev` in another window
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { handOf, isInHandsOf } from "../src/app/made-up/in-hand.mjs";
 import { withPeople } from "./people.mjs";
 import { collect, refuse } from "./world.mjs";
 
@@ -127,7 +129,13 @@ const shown = (session) => ({
   IdleMinutes: idleMinutes,
   Workstation: { Name: "MADE-UP", IsShared: false, HasHelper: false },
   Version: "0.0.0",
+  CanHandOver: true,
+  InHand: session.hand !== undefined,
 });
+/** What the page may ask of the API. */
+const operations = readFileSync(new URL("../../crates/web-server/operations.tsv", import.meta.url), "utf8");
+/** Who signs beside somebody, by the number that the page sends with the save: the session and the user. */
+const signers = new Map();
 
 // ---- Answers ----
 
@@ -207,6 +215,7 @@ const routes = {
   "GET /app/signin": () => ({
     Ways: ["Trial"],
     IsNameTyped: false,
+    HasSigners: true,
     Users: users.map(({ UserNum, UserName }) => ({ UserNum, UserName })),
   }),
   "POST /app/signin/trial": (_, body, answer) => {
@@ -217,6 +226,23 @@ const routes = {
   "GET /app/session": (session) => shown(session),
   "POST /app/signout": (session) => end(session, "SignedOut"),
   "POST /app/active": () => undefined,
+  "POST /app/hand": (session, asked) => {
+    const hand = handOf(asked, operations);
+    if (!hand) throw refuse(400, "not_to_hand_over", "This can't be handed over");
+    session.hand = hand;
+    tell(session, "session", { Is: "InHand" });
+    for (const stream of session.streams) stream.end();
+    return shown(session);
+  },
+  "POST /app/signers/trial": (session, { UserNum }) => {
+    const user = users.find((one) => one.UserNum === UserNum);
+    if (!user) throw refuse(401, "sign_in_failed", "Sign-in failed");
+    if ([...signers.values()].filter((one) => one.session === session).length >= 3)
+      throw refuse(409, "too_many_signers", "Three at most");
+    const SignerId = randomUUID();
+    signers.set(SignerId, { session, user });
+    return { SignerId, User: { UserNum, UserName: user.UserName } };
+  },
   "GET /api/v1/auth/me": (session) => ({
     Kind: "Staff",
     User: { UserNum: session.user.UserNum, UserName: session.user.UserName, IsSecurityAdmin: false },
@@ -264,7 +290,10 @@ const server = createServer(async (request, answer) => {
       if (asked && asked !== session.id) throw refuse(409, "another_user", "Somebody else is signed in");
       if (request.method !== "GET" && request.headers["openpms-csrf"] !== session.csrf)
         throw refuse(403, "csrf_failed", "Wrong secret");
+      if (session.hand && !isInHandsOf(session.hand, name + url.search, request.headers))
+        throw refuse(403, "in_hand", "A patient has it");
     }
+    if (name.startsWith("DELETE /app/signers/")) return say(204, void signers.delete(name.split("/").at(-1)));
     if (name === "GET /app/events") {
       answer.writeHead(200, { "Content-Type": "text/event-stream" });
       answer.write(`event: position\ndata: ${JSON.stringify(position())}\n\n`);
@@ -285,6 +314,8 @@ const server = createServer(async (request, answer) => {
     const number = /^GET \/patients\/(\d+)$/.exec(asked.name)?.[1];
     if (number) made ??= { body: last["GET /patients/{}"](Number(number)) };
     if (!made) throw refuse(404, "operation_not_allowed", "Not on the list");
+    // Once, and then not again.
+    if (session?.hand?.save === name) session.hand.save = null;
     const headers = { ...(made.etag && { ETag: made.etag }), ...made.headers };
     for (const [header, value] of Object.entries(headers)) answer.setHeader(header, value);
     if (made.bytes !== undefined) {

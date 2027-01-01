@@ -187,6 +187,21 @@ class Stream extends EventTarget {
   }
 }
 
+test("the stream ends when a patient gets the session, and isn't opened again", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("EventSource", Stream);
+  Stream.all = [];
+  setSession(SESSION);
+  const session = vi.fn();
+  openLive({ session });
+  Stream.all[0]?.say("session", { Is: "InHand" });
+  expect(session).not.toHaveBeenCalled();
+  expect(currentSession()).toEqual({ ...SESSION, InHand: true });
+  openLive({});
+  vi.advanceTimersByTime(60_000);
+  expect(Stream.all.map((one) => one.closed)).toEqual([true]);
+});
+
 test("a stream that falls silent is opened again where it stopped", () => {
   vi.useFakeTimers();
   vi.stubGlobal("EventSource", Stream);
