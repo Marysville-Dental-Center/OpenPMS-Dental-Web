@@ -89,7 +89,7 @@ export function layoutOf({ Sheet, Fields }: Filled): Layout<SheetField> {
   };
 }
 
-/** Texts that are longer than a place which doesn't grow. The browser's print has all of them; the web server's PDF, and a filed one, ends there. */
+/** Texts that are longer than a place which doesn't grow. The browser's print has all of them. So has the web server's PDF, whose places grow then, but for labels and deposit slips. */
 export const longerThanPlace = (sheets: readonly Filled[]): readonly string[] => [
   ...new Set(
     sheets

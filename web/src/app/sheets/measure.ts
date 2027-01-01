@@ -294,7 +294,7 @@ function linesOf(
 
 /**
  * The pages of a filled layout, what lies lowest first. `spills`: a text that is too long for a field that doesn't grow goes on below it. Otherwise
- * it ends there, as on the web server's paper.
+ * it ends there, as on the web server's paper of a label; on that of other sheets its place grows.
  */
 export function pagesOf<Key>(layout: Layout<Key>, { spills = false }: { spills?: boolean } = {}): readonly Page<Key>[] {
   const sheet = new Sheet(layout);

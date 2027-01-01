@@ -25,6 +25,12 @@ interface Job {
   done: () => void;
 }
 
+/** What becomes of such a text on the web server's paper (docs/web-server.md, "Papers"). */
+const inPdf = (sheets: readonly Filled[]): string =>
+  sheets.some(({ Sheet }) => Sheet.SheetType?.startsWith("Label") || Sheet.SheetType === "DepositSlip")
+    ? "A PDF of the same sheet, and the copy that is filed, ends there."
+    : "In a PDF of the same sheet the place grows, and what is below moves down. A copy that the Windows app has made ends there.";
+
 /** `put` is done when the print window is closed. Whether paper came out, only a person knows. `paper` stands somewhere in the page. */
 export function usePrintSheets(ClinicNum: number | null = null): {
   put: (sheets: readonly Filled[]) => Promise<void>;
@@ -43,7 +49,7 @@ export function usePrintSheets(ClinicNum: number | null = null): {
       // Two papers of the same thing mustn't say different things without a word.
       const long = longerThanPlace(sheets);
       const isOne = long.length === 1;
-      const text = `${isOne ? "This text is longer than its place" : "These texts are longer than their places"}: ${named(long)}. This print has all of ${isOne ? "it" : "them"}, also below the place. A PDF of the same sheet, and the copy that is filed, ends there.`;
+      const text = `${isOne ? "This text is longer than its place" : "These texts are longer than their places"}: ${named(long)}. This print has all of ${isOne ? "it" : "them"}, also below the place. ${inPdf(sheets)}`;
       if (long.length > 0 && !(await confirm({ title: "Print all the same?", text, yes: "Print", no: "Cancel" })))
         throw new NotPrinted("It was cancelled.");
       const pictures = new Map<string, string>();
