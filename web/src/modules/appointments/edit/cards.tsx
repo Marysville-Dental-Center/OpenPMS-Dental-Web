@@ -3,7 +3,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
-import { InPlace, InPlaceList, ReadOnly } from "../../../app/fields/InPlace";
+import { changedElsewhere, otherText } from "../../../app/begun";
+import { type From, InPlace, InPlaceList, ReadOnly, type Sent } from "../../../app/fields/InPlace";
 import { wordsFor } from "../../../app/form";
 import { useOpenPanel } from "../../../app/panels";
 import { useRights } from "../../../app/rights";
@@ -141,17 +142,20 @@ function OwnField({
   const memory = useQueryClient();
   const { save, isSaving } = useSave("setAppointmentField");
   const items = list?.FieldType === "PickList" ? list.PickList.split(/\r?\n/).filter(Boolean) : [];
-  const onSend = async (FieldValue: string) => {
-    if (FieldValue === value) return { done: true } as const;
+  const onSend = async (FieldValue: string, { before }: From<null>): Promise<Sent> => {
+    if (FieldValue === before) return { done: true };
+    // The API takes no version for it, so it is looked at here: a colleague's value is seen before it is replaced.
+    if (value !== before) return { done: false, fault: otherText(), error: changedElsewhere };
     const saved = await save(
       { Path: { AptNum }, Body: { FieldName: name, FieldValue } },
       { screens: screensOf(memory) },
     );
-    return saved.ok ? ({ done: true } as const) : { done: false as const, fault: wordsFor(saved.error) };
+    return saved.ok ? { done: true } : { done: false, fault: wordsFor(saved.error) };
   };
   return (
     <InPlace
       name={name}
+      version={null}
       type={list?.FieldType ?? "Text"}
       before={value}
       // One that the practice has taken off the list stays what it is.

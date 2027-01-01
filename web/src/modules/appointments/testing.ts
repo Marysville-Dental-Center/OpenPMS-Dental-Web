@@ -123,7 +123,15 @@ export class Practice {
 }
 
 export class Stream extends EventTarget {
+  static last: Stream | undefined;
+  constructor() {
+    super();
+    Stream.last = this;
+  }
   close() {}
+  say(name: string, data: unknown) {
+    act(() => void this.dispatchEvent(new MessageEvent(name, { data: JSON.stringify(data) })));
+  }
 }
 
 /** All that is on its way has come. */

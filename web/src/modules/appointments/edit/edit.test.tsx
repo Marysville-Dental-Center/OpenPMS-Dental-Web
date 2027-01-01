@@ -179,3 +179,26 @@ test("a new one without a time is made and waits on the pinboard of the book", a
   expect(practice.saves("/CancelUnsaved")).toHaveLength(0);
   await settle();
 });
+
+test("a field of the practice that a colleague changes meanwhile isn't written over unseen", async () => {
+  const AptNum = await openOne("2027-07-13");
+  fireEvent.click(screen.getByRole("button", { name: /^Change Interpreter/ }));
+  const field = () => screen.getByRole("textbox", { name: "Interpreter" }) as HTMLInputElement;
+  fireEvent.change(field(), { target: { value: "Mine" } });
+  await practice.fetch(`/api/v1/appointments/${AptNum}/SetField`, {
+    method: "POST",
+    headers: new Headers(),
+    body: JSON.stringify({ FieldName: "Interpreter", FieldValue: "Theirs" }),
+  });
+  Stream.last?.say("position", { Series: "a", EventNum: 1 });
+  Stream.last?.say("change", { EventNum: 2, Type: "appointment.updated", Key: AptNum, Days: ["2027-07-13"] });
+  await screen.findByText("Stored now: Theirs");
+  const sent = () => practice.saves("/SetField").map(({ body }) => body.FieldValue);
+  fireEvent.keyDown(field(), { key: "Enter" });
+  await settle();
+  expect(sent()).toEqual(["Theirs"]);
+  expect(field().value).toBe("Mine");
+  fireEvent.keyDown(field(), { key: "Enter" });
+  await waitFor(() => expect(sent()).toEqual(["Theirs", "Mine"]));
+  await settle();
+});

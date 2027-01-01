@@ -5,33 +5,59 @@ import { Button } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
 import { readDate, shortDate, useToday } from "../../ui/dates";
 import { ChoiceField, NoteField, TextField } from "../../ui/Field";
+import { otherText, useBegun } from "../begun";
 import { useUnsaved } from "../panel";
 import type { Kind } from "./changes";
 import styles from "./InPlace.module.css";
 
-export interface InPlaceProps {
+/** What stood there when somebody began to change it. */
+export interface From<Version> {
+  before: string;
+  version: Version;
+}
+export type Sent =
+  | { done: true }
+  /** `error`: what the API answered. When a colleague was faster, theirs shows beside what one typed (`useBegun`). */
+  | { done: false; fault?: string; error?: unknown };
+
+export interface InPlaceProps<Version> {
   name: string;
   /** Text, where it isn't said. */
   type?: Kind;
-  /** As it is stored. */
+  /** As it is stored now. It may change while somebody types: that is said, and nothing of it is written over unseen. */
   before: string;
+  /** Which one it is, as the record with its ETag. */
+  version: Version;
   /** As one reads it, where that is something else. */
   shown?: string;
   /** What a pick list has, with the value of before. */
   choices?: readonly string[];
   isSaving: boolean;
-  onSend: (typed: string) => Promise<{ done: true } | { done: false; fault?: string }>;
+  /** Always against what it was when one began, never against what `before` and `version` are by then. */
+  onSend: (typed: string, from: From<Version>) => Promise<Sent>;
 }
 
 /** A line of `<InPlaceList>`. */
-export function InPlace({ name, type = "Text", before, shown = before, choices = [], isSaving, onSend }: InPlaceProps) {
+export function InPlace<Version>({
+  name,
+  type = "Text",
+  before,
+  version,
+  shown = before,
+  choices = [],
+  isSaving,
+  onSend,
+}: InPlaceProps<Version>) {
   const today = useToday();
   const id = useId();
   /** Null while it is only shown. */
   const [typed, setTyped] = useState<string | null>(null);
   const [fault, setFault] = useState<string | null>(null);
   const isOpen = typed !== null;
-  useUnsaved(isOpen && typed !== before);
+  const now = { before, version };
+  const { from, isOther: isNewer, refused } = useBegun(isOpen, now);
+  const isOther = isNewer && before !== from.before;
+  useUnsaved(isOpen && typed !== from.before);
 
   // Where one types, and back to the value afterwards.
   const line = useRef<HTMLLIElement>(null);
@@ -46,11 +72,15 @@ export function InPlace({ name, type = "Text", before, shown = before, choices =
     setTyped(null);
     setFault(null);
   };
-  const send = async (next: string) => {
+  const send = async (next: string, base: From<Version>) => {
     if (isSaving) return;
-    const sent = await onSend(next);
-    if (sent.done) leave();
-    else if (sent.fault !== undefined) setFault(sent.fault);
+    const sent = await onSend(next, base);
+    if (sent.done) {
+      leave();
+      return;
+    }
+    if (sent.fault !== undefined) setFault(sent.fault);
+    refused(sent.error);
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (!isOpen || event.defaultPrevented) return;
@@ -58,7 +88,7 @@ export function InPlace({ name, type = "Text", before, shown = before, choices =
     const isOnButton = event.target instanceof HTMLButtonElement;
     if (event.key === "Enter" && !isInNote && !isOnButton) {
       event.preventDefault();
-      void send(typed);
+      void send(typed, from);
     } else if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -77,7 +107,8 @@ export function InPlace({ name, type = "Text", before, shown = before, choices =
             aria-describedby={fault ? `${id}-fault` : undefined}
             checked={before === "1"}
             disabled={isSaving}
-            onChange={(event) => void send(event.target.checked ? "1" : "")}
+            // There is nothing to type: it goes from what one sees.
+            onChange={(event) => void send(event.target.checked ? "1" : "", now)}
           />
           {fault && (
             <span id={`${id}-fault`} role="alert" className={styles.fault}>
@@ -123,13 +154,18 @@ export function InPlace({ name, type = "Text", before, shown = before, choices =
       {isOpen ? (
         <div className={styles.open}>
           {control()}
-          <Button kind="subtle" icon="check" iconOnly busy={isSaving} onPress={() => void send(typed)}>
+          <Button kind="subtle" icon="check" iconOnly busy={isSaving} onPress={() => void send(typed, from)}>
             {`Save ${name}`}
           </Button>
           <Button kind="subtle" icon="close" iconOnly onPress={leave}>
             {`Leave ${name} as it was`}
           </Button>
-          {fault && shown && <p className={styles.quiet}>{`Stored now: ${shown}`}</p>}
+          {isOther && !fault && (
+            <p role="status" className={styles.fault}>
+              {otherText()}
+            </p>
+          )}
+          {(fault || isOther) && <p className={styles.quiet}>{`Stored now: ${shown || "nothing"}`}</p>}
         </div>
       ) : (
         <span>

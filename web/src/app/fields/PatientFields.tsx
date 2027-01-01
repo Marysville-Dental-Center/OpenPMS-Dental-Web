@@ -5,11 +5,12 @@ import { ApiError, ask as read } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { useAsk } from "../../ui/Dialog";
 import { useToday } from "../../ui/dates";
+import { changedElsewhere } from "../begun";
 import type { ListRows } from "../lists";
 import { troubleOf } from "../problems";
 import { isInDoubt, type Screen, useSave } from "../saving";
 import { changeOf, choicesOf, kindOf } from "./changes";
-import { InPlace, InPlaceList, ReadOnly } from "./InPlace";
+import { type From, InPlace, InPlaceList, ReadOnly, type Sent } from "./InPlace";
 
 type Def = ListRows["PatFieldDefs"];
 
@@ -54,8 +55,6 @@ export function PatientFields({ rows, ...shared }: Shared & { rows: readonly Pat
   );
 }
 
-const changed = "Someone else changed this just now.";
-
 function Row({ def, shown, PatNum, stored, items, etagOf, screens, onOld }: Shared & { def: Def; shown: string }) {
   const today = useToday();
   const ask = useAsk();
@@ -64,14 +63,15 @@ function Row({ def, shown, PatNum, stored, items, etagOf, screens, onOld }: Shar
   const remove = useSave("deletePatField");
   const own = stored.find((one) => one.FieldName === def.FieldName);
   const before = own?.FieldValue ?? "";
+  const version = { own, etag: own?.PatFieldNum && etagOf?.(own.PatFieldNum) };
 
-  const versionOf = async (PatFieldNum: number) => {
-    if (etagOf) return etagOf(PatFieldNum);
+  const versionOf = async (PatFieldNum: number, begun: From<typeof version>) => {
+    if (etagOf) return begun.version.etag || undefined;
     const { data, etag } = await read("getPatField", { Path: { PatFieldNum } });
-    return (data.FieldValue ?? "") === before ? (etag ?? undefined) : null;
+    return (data.FieldValue ?? "") === begun.before ? (etag ?? undefined) : null;
   };
-  const onSend = async (typed: string) => {
-    const change = changeOf(def, { PatNum, stored: own, typed }, items, today);
+  const onSend = async (typed: string, begun: From<typeof version>): Promise<Sent> => {
+    const change = changeOf(def, { PatNum, stored: begun.version.own, typed }, items, today);
     if (change.kind === "none") return { done: true } as const;
     if (change.kind === "fault") return { done: false, fault: change.fault };
     if (change.asks && !(await ask({ title: "Hidden value", text: change.asks, yes: "Continue" })))
@@ -79,23 +79,25 @@ function Row({ def, shown, PatNum, stored, items, etagOf, screens, onOld }: Shar
     const old = (error: unknown) => {
       const { title, text } = troubleOf(error);
       // What a colleague has made of it stands beside what one typed.
-      if (isInDoubt(error) || (error instanceof ApiError && [404, 409, 412].includes(error.status))) onOld();
-      return { done: false, fault: [title, text].filter(Boolean).join(". ") };
+      const isOld = error instanceof ApiError && [404, 409, 412].includes(error.status);
+      if (isInDoubt(error) || isOld) onOld();
+      return { done: false, fault: [title, text].filter(Boolean).join(". "), error } as const;
     };
     if (change.kind === "create") {
+      // There was none when one began, and a colleague has entered one.
+      if (own) return old(changedElsewhere);
       const saved = await create.save({ Body: change.body }, { screens });
       return saved.ok ? ({ done: true } as const) : old(saved.error);
     }
     const Path = { PatFieldNum: change.PatFieldNum };
     let etag: string | null | undefined;
     try {
-      etag = await versionOf(change.PatFieldNum);
+      etag = await versionOf(change.PatFieldNum, begun);
     } catch (error) {
       return old(error);
     }
     if (etag === null) {
-      onOld();
-      return { done: false, fault: changed };
+      return old(changedElsewhere);
     }
     const saved =
       change.kind === "update"
@@ -108,6 +110,7 @@ function Row({ def, shown, PatNum, stored, items, etagOf, screens, onOld }: Shar
       name={def.FieldName ?? ""}
       type={kindOf(def) ?? "Text"}
       before={before}
+      version={version}
       shown={shown}
       choices={choicesOf(def.PatFieldDefNum, before, items).map((one) => one.Name ?? "")}
       isSaving={create.isSaving || update.isSaving || remove.isSaving}
