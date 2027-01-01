@@ -85,7 +85,7 @@ const checks = [
   ["IncludeArchived", "Show Archived/Deceased"],
 ] as const;
 
-export default function SelectPatientPanel({ onSelect }: SelectPatientProps) {
+export default function SelectPatientPanel({ onSelect, onlyAsks = false }: SelectPatientProps) {
   const today = useToday();
   const { close } = useSidePanel();
   const { PatNum, recent, select } = usePatient();
@@ -135,7 +135,8 @@ export default function SelectPatientPanel({ onSelect }: SelectPatientProps) {
   const choose = (row: PatientRow | undefined) => {
     if (!row || row.MayOpen === false) return;
     close();
-    void select(row.PatNum).then(() => onSelect?.(row.PatNum));
+    if (onlyAsks) onSelect?.(row.PatNum);
+    else void select(row.PatNum).then(() => onSelect?.(row.PatNum));
   };
   const row = rows.find((one) => selected.has(one.PatNum));
   const choosing = useRef(choose);
@@ -188,19 +189,23 @@ export default function SelectPatientPanel({ onSelect }: SelectPatientProps) {
       }
       buttons={
         <>
-          <Button
-            onPress={() => void openPanel("patient-edit", { isNew: true, ...newPatientFrom(text, more, today) })}
-            {...missing("PatientEdit")}
-          >
-            Add Pt
-          </Button>
-          <Button
-            onPress={() => router.history.push(addFamily)}
-            {...missing("PatientEdit")}
-            {...(!placeAt(addFamily) && { why: "Not here yet: add families in the Windows app." })}
-          >
-            Add Many
-          </Button>
+          {!onlyAsks && (
+            <>
+              <Button
+                onPress={() => void openPanel("patient-edit", { isNew: true, ...newPatientFrom(text, more, today) })}
+                {...missing("PatientEdit")}
+              >
+                Add Pt
+              </Button>
+              <Button
+                onPress={() => router.history.push(addFamily)}
+                {...missing("PatientEdit")}
+                {...(!placeAt(addFamily) && { why: "Not here yet: add families in the Windows app." })}
+              >
+                Add Many
+              </Button>
+            </>
+          )}
           <span className={styles.space} />
           <Button
             kind="primary"

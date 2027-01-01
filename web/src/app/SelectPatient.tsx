@@ -5,6 +5,8 @@ import { PanelLater, panelCode } from "./PanelLater";
 export interface SelectPatientProps {
   /** What becomes of the patient that is chosen. Without it, it is the one of all pages from then on. */
   onSelect?: (PatNum: number) => void;
+  /** Only asks who: for a referral source, a provider's own record. The patient of the pages stays, and nobody new is added here. Wants `onSelect`. */
+  onlyAsks?: boolean;
 }
 
 const load = () => import("./SelectPatientPanel");

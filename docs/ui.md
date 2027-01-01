@@ -78,7 +78,8 @@ The family and today's patients in Select Patient; saved lists; "In the Windows 
 
 - **Select Patient** opens with `Ctrl+P` or `F2` as a panel, with the cursor in the field. One types part of a name, a birth date, a phone
   number, a patient number or a claim number in one field. The fields of the old window (Last Name, First Name, Phone, Address and so on) open
-  below with **More fields**. Arrow keys and Enter choose.
+  below with **More fields**. Arrow keys and Enter choose. A form that only asks for a patient, for a referral source for instance, gets it from the same panel, and the patient of the pages stays
+  (`<SelectPatient onlyAsks onSelect={…} />`).
 - Recent patients and the family stand first. Patients of today's schedule are marked.
 - **Changing the module keeps the patient.** From `/patients/912/account`, a click on Chart leads to `/patients/912/chart`.
 - **Popups, restrictions and alerts** show as a bar under the patient, and as a question before the first thing one does where the practice
