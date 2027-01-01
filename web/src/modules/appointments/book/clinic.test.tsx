@@ -81,3 +81,20 @@ test("where each computer has its clinic, one begins in the one chosen here last
   localStorage.clear();
   await settle();
 });
+
+test("on a phone the person's menu has the clinic, as the header has no room for it", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width"),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  givePractice("None");
+  history.replaceState(null, "", "/appointments/book?date=2027-03-04");
+  render(<Frame />);
+  fireEvent.click(await screen.findByRole("button", { name: "Fran Dummy, Headquarters" }));
+  expect(screen.queryByRole("button", { name: /^Clinic: / })).toBeNull();
+  fireEvent.click(screen.getByRole("menuitem", { name: /^Clinic/ }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Harbor" }));
+  await screen.findByRole("button", { name: "Fran Dummy, Harbor" });
+  await settle();
+});

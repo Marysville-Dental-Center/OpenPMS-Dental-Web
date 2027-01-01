@@ -2,12 +2,13 @@
 // The clinic one works in (Clinics.ClinicNum of the Windows app): what lists and views begin with, and what a new record gets. 0 is the
 // headquarters, where one sees all that belongs to no clinic. Only for practices with clinics; for the others it is always 0.
 import { createContext, type ReactNode, use, useMemo, useRef, useState } from "react";
-import { MenuButton } from "../ui/Menu";
+import { MenuButton, type MenuEntries } from "../ui/Menu";
 import { clinicsOf } from "./clinics";
 import { useApi } from "./data";
 import { prefOf, useLists } from "./lists";
 import { useSave } from "./saving";
 import { useSession } from "./session";
+import { phone, useMedia } from "./useMedia";
 
 interface Here {
   /** `undefined` until it is known. */
@@ -123,28 +124,38 @@ const clinicOf = (device: { ClinicNum?: number | null } | null | undefined): num
 /** The clinic one works in; 0 without clinics, and `undefined` until it is known. */
 export const useClinicHere = (): number | undefined => use(ClinicHere).clinic;
 
-/** In the header: where one is, and the way to another. */
-export function ClinicMenu() {
+/** In a menu: where one is, and the way to another. Nothing where there is nothing to choose. */
+function useClinicEntries(): { name: string; entries: MenuEntries } {
   const { clinic, choices, choose, retry } = use(ClinicHere);
-  if (retry)
-    return (
-      <MenuButton kind="onHeader" label="Clinic: not known" entries={[{ text: "Retry", onSelect: retry }]}>
-        Clinic not known
-      </MenuButton>
-    );
-  if (choices.length < 2 || clinic === undefined) return null;
-  const name = choices.find((one) => one.value === clinic)?.text ?? "Headquarters";
+  if (retry) return { name: "Clinic not known", entries: [{ text: "Retry", onSelect: retry }] };
+  if (choices.length < 2 || clinic === undefined) return { name: "", entries: [] };
+  return {
+    name: choices.find((one) => one.value === clinic)?.text ?? "Headquarters",
+    entries: choices.map(({ value, text }) => ({
+      text,
+      isChecked: value === clinic,
+      onSelect: () => choose(value),
+    })),
+  };
+}
+
+/** So many letters of a long name stand in the header; the button's label and the menu have all of it. */
+const most = 18;
+
+/** In the header. On a phone there is no room for it: it stands in the person's menu then. */
+export function ClinicMenu() {
+  const { name, entries } = useClinicEntries();
+  if (useMedia(phone) || !name) return null;
   return (
-    <MenuButton
-      kind="onHeader"
-      label={`Clinic: ${name}`}
-      entries={choices.map(({ value, text }) => ({
-        text,
-        isChecked: value === clinic,
-        onSelect: () => choose(value),
-      }))}
-    >
-      {name}
+    <MenuButton kind="onHeader" label={`Clinic: ${name}`} entries={entries}>
+      {name.length > most ? `${name.slice(0, most - 1).trimEnd()}…` : name}
     </MenuButton>
   );
+}
+
+/** For the person's menu, on a phone. */
+export function useClinicOnPhone(): { name: string; entry: MenuEntries[number] | undefined } {
+  const { name, entries } = useClinicEntries();
+  const isHere = useMedia(phone) && name !== "";
+  return isHere ? { name, entry: { text: "Clinic", note: name, entries } } : { name: "", entry: undefined };
 }

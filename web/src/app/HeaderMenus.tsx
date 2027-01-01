@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Face } from "../ui/Mark";
 import { Menu, MenuButton, type MenuEntries } from "../ui/Menu";
 import { panelParts } from "./built";
+import { useClinicOnPhone } from "./clinicHere";
 import { type Density, setDensity, useDensity } from "./density";
 import { useSidePanel } from "./panel";
 import { useOpenPanel } from "./panels";
@@ -78,7 +79,9 @@ export function PersonMenu({ onHelp }: { onHelp: () => void }) {
   const clock = () =>
     panelParts.ids.includes("time-clock") ? void openPanel("time-clock", {}) : go("/where/time-clock")();
   const name = session.User.UserName;
+  const clinic = useClinicOnPhone();
   const entries: MenuEntries = [
+    ...(clinic.entry ? [clinic.entry, "line" as const] : []),
     { text: "Clock In, Clock Out", icon: "clock", onSelect: clock },
     { text: "Manage", icon: "manage", onSelect: go("/manage") },
     "line",
@@ -103,7 +106,7 @@ export function PersonMenu({ onHelp }: { onHelp: () => void }) {
         ref={at}
         type="button"
         className={styles.me}
-        aria-label={name}
+        aria-label={[name, clinic.name].filter(Boolean).join(", ")}
         title={name}
         aria-haspopup="menu"
         aria-expanded={isOpen}

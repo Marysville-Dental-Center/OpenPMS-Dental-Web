@@ -62,7 +62,7 @@ Only a list with many columns scrolls sideways, and only in itself. `npm run loo
 
 ### The clinic one works in
 
-With clinics the header has the clinic one works in, and the way to another: one's own, and **Headquarters** for who isn't kept to some. One begins where the practice wants it
+With clinics the header has the clinic one works in, and the way to another (on a phone the person's menu has both): one's own, and **Headquarters** for who isn't kept to some. One begins where the practice wants it
 (`ClinicTrackLast`): where one was last; or where somebody was last in this browser, else in the clinic of the computer; or in one's own clinic. The views of the appointment book, one's tasks
 and somebody new follow it. `useClinicHere()` of `app/clinicHere.tsx` is the only place that says which it is; 0 is the headquarters, and what a practice without clinics has. As money is booked
 by it, it is never guessed: until it is known it is `undefined`, nothing begins that goes by it, and when it can't be read the header says so, with **Retry**.

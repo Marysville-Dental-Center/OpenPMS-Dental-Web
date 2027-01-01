@@ -311,4 +311,11 @@
   .way {
     flex: 1 1 auto;
   }
+
+  /* At the last one it would stand over the edge, and the page would scroll sideways */
+  .way .count,
+  .way[aria-current] .count {
+    right: 0;
+    left: auto;
+  }
 }
