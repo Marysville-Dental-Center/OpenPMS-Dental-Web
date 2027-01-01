@@ -207,6 +207,70 @@ export function withField(
     fault: null,
   };
 }
+/** A field by its number, or by its name while it has none: the numbers below zero are only this page's. */
+const idOf = ({ key, Description }: Field): string => (key > 0 ? `#${key}` : `+${Description}`);
+const textOfField = ({ key: _, ...field }: Field): string => JSON.stringify(field);
+
+/**
+ * What somebody else has stored while one changed the fields here: each field and each tab is as whoever changed it has it. What both changed
+ * stays as it is here, and is named in `both`. `base`: as it was stored when one began.
+ */
+export function joinedOrtho(
+  base: Ortho,
+  mine: Ortho,
+  theirs: Ortho,
+  tabNames: Readonly<Record<number, string>>,
+): { ortho: Ortho; both: readonly string[] } {
+  const both: string[] = [];
+  const pick = <T>(was: T, own: T, now: T, textOf: (one: T) => string, name: string): T => {
+    const [before, here, there] = [was, own, now].map(textOf);
+    if (here === before || here === there) return now;
+    if (there !== before) both.push(name);
+    return own;
+  };
+  const columnsOf = ({ fields, tabs }: Ortho, tab: number) =>
+    tabs[tab]?.flatMap(({ field, width }) => {
+      const of = fields.find(({ key }) => key === field);
+      return of ? [{ of, width }] : [];
+    });
+  const idNow = (field: Field): string => {
+    const known = theirs.fields.find((one) => idOf(one) === idOf(field));
+    // One that is new here, and that somebody else has stored by the same name.
+    return idOf(known ?? theirs.fields.find(({ Description }) => Description === field.Description) ?? field);
+  };
+  const columnsText = (columns: ReturnType<typeof columnsOf>) =>
+    JSON.stringify(columns?.map(({ of, width }) => [idNow(of), width]));
+  const tabs = Object.keys(theirs.tabs).map(Number);
+  const placed = tabs.map((tab) => {
+    const now = columnsOf(theirs, tab);
+    const own = columnsOf(mine, tab);
+    return own ? pick(columnsOf(base, tab), own, now, columnsText, tabNames[tab] ?? "") : now;
+  });
+  const fields = theirs.fields.map((now) => {
+    const at = ({ fields }: Ortho) => fields.find((one) => idNow(one) === idOf(now));
+    const [was, own] = [at(base), at(mine)];
+    return own && was ? { ...pick(was, own, now, textOfField, now.Description), key: now.key } : now;
+  });
+  // What one has added, and what somebody else has deleted while one put it on a tab: it is made anew.
+  for (const { of } of placed.flatMap((columns) => columns ?? [])) {
+    if (fields.some((one, at) => idOf(theirs.fields[at] ?? one) === idNow(of))) continue;
+    fields.push({ ...of, key: Math.min(0, ...fields.map(({ key }) => key)) - 1 });
+  }
+  const keyOf = (field: Field): number => {
+    const at = theirs.fields.findIndex((one) => idOf(one) === idNow(field));
+    return (at < 0 ? fields.find(({ Description }) => Description === field.Description) : fields[at])?.key ?? 0;
+  };
+  return {
+    ortho: {
+      fields,
+      tabs: Object.fromEntries(
+        tabs.map((tab, at) => [tab, (placed[at] ?? []).map(({ of, width }) => ({ field: keyOf(of), width }))]),
+      ),
+    },
+    both,
+  };
+}
+
 export const isOnOther = ({ tabs }: Ortho, tab: number, field: number): boolean =>
   Object.entries(tabs).some(([key, placed]) => Number(key) !== tab && placed.some((one) => one.field === field));
 

@@ -29,6 +29,7 @@ Each tab has its fields; one field can stand on several, and has a width on each
 | Name | Patients' charts name a field by it, so each only once; the display name is what shows | `FormDisplayFieldOrthoEdit:330` |
 | Type | Text, a pick list, the signature or the provider. Another type clears the pick list, which is asked about. Only one field is the signature | `FormDisplayFieldsOrthoChart:560` |
 | Taken away | Asked about when patients have something in it and no other tab shows it. What they have stays, and the field is offered again | `FormDisplayFieldsOrthoChart:320` |
+| Two people at once | Each field and each tab is as whoever changed it has it. What both changed stays as it is here and is named, before one saves; **Show theirs** takes it instead | `OrthoSaves.SaveColumns` |
 | Tabs | Named, dragged, hidden, never deleted; one always shows. They are saved by themselves | `FormOrthoChartSetup:120` |
 
 **Operations:** `getDisplayFieldsOfCategory`, `setDisplayFields`, `listRecordUses`, `saveOrthoChartColumns`, `replaceOrthoChartTabs`.

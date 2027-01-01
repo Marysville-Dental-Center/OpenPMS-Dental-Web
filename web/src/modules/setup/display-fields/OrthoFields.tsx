@@ -8,6 +8,7 @@ import { useTell } from "../../../app/notice";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
+import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
@@ -24,12 +25,12 @@ import {
   type Field,
   fieldFault,
   isOnOther,
+  joinedOrtho,
   type Ortho,
   orthoBody,
   orthoFault,
   orthoOf,
   type Placed,
-  placedOn,
   typeOf,
   widthFault,
   withField,
@@ -54,7 +55,7 @@ function Editor({ lists, names: fieldNames }: { lists: Practice; names: readonly
   const tabs = allTabs.filter(({ IsHidden }) => !IsHidden);
   const stored = orthoOf(lists.DisplayFields, tabs, lists.OrthoChartTabLinks, fieldNames);
   // Nothing of it until one changes something; then all of it, so that a list read anew takes nothing away.
-  const [draft, setDraft] = useState<Ortho | null>(null);
+  const [draft, setDraft] = useState<{ base: Ortho; mine: Ortho; both: readonly string[] } | null>(null);
   const [wanted, setWanted] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [fault, setFault] = useState<string | null>(null);
@@ -68,18 +69,11 @@ function Editor({ lists, names: fieldNames }: { lists: Practice; names: readonly
   const readOnly = !may("Setup");
   useUnsaved(draft !== null);
 
-  const ortho: Ortho = draft
-    ? {
-        ...draft,
-        // A tab that was made or shown again meanwhile.
-        tabs: Object.fromEntries(
-          tabs.map(({ OrthoChartTabNum: key }) => [
-            key,
-            draft.tabs[key] ?? placedOn(key, lists.OrthoChartTabLinks, draft.fields),
-          ]),
-        ),
-      }
-    : stored;
+  // With what somebody else has stored meanwhile, a tab that was made or shown again among it.
+  const tabNames = Object.fromEntries(tabs.map((one) => [one.OrthoChartTabNum, one.TabName]));
+  const joined = draft && joinedOrtho(draft.base, draft.mine, stored, tabNames);
+  const ortho: Ortho = joined?.ortho ?? stored;
+  const both = [...new Set([...(draft?.both ?? []), ...(joined?.both ?? [])])];
   const tab = tabs.find(({ OrthoChartTabNum }) => OrthoChartTabNum === wanted) ?? tabs[0];
   if (!tab) return <p role="alert">The ortho chart has no tab that shows.</p>;
   const key = tab.OrthoChartTabNum;
@@ -91,7 +85,7 @@ function Editor({ lists, names: fieldNames }: { lists: Practice; names: readonly
   });
   const left = ortho.fields.filter((one) => !placed.some(({ field }) => field === one.key));
   const put = (next: Ortho) => {
-    setDraft(next);
+    setDraft({ base: stored, mine: next, both });
     setFault(null);
   };
   const place = (next: readonly Placed[]) => put({ ...ortho, tabs: { ...ortho.tabs, [key]: next } });
@@ -186,6 +180,12 @@ function Editor({ lists, names: fieldNames }: { lists: Practice; names: readonly
         />
       </div>
       {fault && <p role="alert">{fault}</p>}
+      {both.length > 0 && (
+        <Bar kind="warning" actions={<Button onPress={() => setDraft(null)}>Show theirs</Button>}>
+          Somebody else has changed {both.join(", ")} meanwhile, too. Yours stands here: saved, it takes the place of
+          theirs. Theirs takes away all that you have changed.
+        </Bar>
+      )}
       <div className={styles.beside}>
         <Card title={`Fields Showing in ${tab.TabName}`} level={3}>
           <p className={setup.quiet}>Drag to move, click to change.</p>

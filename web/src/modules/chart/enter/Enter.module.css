@@ -126,6 +126,18 @@
   height: 50vh;
 }
 
+.chosen {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.chosen p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* For a finger */
 :global(:root[data-density="touch"]) .categories button {
   min-height: var(--control);

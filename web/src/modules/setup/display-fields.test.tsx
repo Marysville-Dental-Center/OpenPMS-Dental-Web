@@ -11,6 +11,7 @@ import {
   fieldFault,
   isNeeded,
   isUsual,
+  joinedOrtho,
   type Ortho,
   orthoBody,
   orthoFault,
@@ -157,6 +158,43 @@ test("one more column, another heading, and back to the usual ones", async () =>
   press("Set to Default");
   press("Save");
   await waitFor(() => expect(last(name)?.body).toEqual({ IsDefault: true }));
+});
+
+test("two people at the ortho chart's fields: each keeps what they changed, and what both changed is named", () => {
+  const base = made();
+  const names = { 10: "Exam", 11: "Wires" };
+  const wire = base.fields[0]?.key as number;
+  const nameOn = ({ fields, tabs }: Ortho, tab: number) =>
+    tabs[tab]?.map(({ field }) => fields.find(({ key }) => key === field)?.Description);
+  const mine = withField(base, 11, "Mine").ortho as Ortho;
+  // They took everything off the first tab, and stored a field of their own.
+  const stored = { ...base.fields[0], key: 77, Description: "Theirs", InternalName: "" } as Ortho["fields"][number];
+  const theirs: Ortho = {
+    fields: [...base.fields.map((one) => (one.key === wire ? { ...one, ColumnWidth: 55 } : one)), stored],
+    tabs: { ...base.tabs, 10: [{ field: 77, width: 0 }] },
+  };
+  const { ortho, both } = joinedOrtho(base, mine, theirs, names);
+  expect(both).toEqual([]);
+  expect(nameOn(ortho, 10)).toEqual(["Theirs"]);
+  expect(nameOn(ortho, 11)).toEqual(nameOn(mine, 11));
+  expect(ortho.fields.find(({ key }) => key === wire)?.ColumnWidth).toBe(55);
+  // Joined once more with the same, nothing changes.
+  expect(joinedOrtho(theirs, ortho, theirs, names)).toEqual({ ortho, both: [] });
+  // Both on one tab: one's own stays, and it is said.
+  const same = withField(theirs, 11, "Other").ortho as Ortho;
+  const clash = joinedOrtho(base, mine, same, names);
+  expect(clash.both).toEqual(["Wires"]);
+  expect(nameOn(clash.ortho, 11)).toEqual(nameOn(mine, 11));
+  // A field of the same name that they have stored is that one, and not a second.
+  const stored2 = { ...stored, key: 78, Description: "Mine" };
+  const twin = joinedOrtho(base, mine, { ...base, fields: [...base.fields, stored2] }, names).ortho;
+  expect(twin.fields.filter(({ Description }) => Description === "Mine").map(({ key }) => key)).toEqual([78]);
+  // One that they deleted, and that stands on a tab here, is made anew.
+  const gone = { fields: base.fields.filter(({ key }) => key !== wire), tabs: { 10: [], 11: [] } };
+  const kept = withField({ ...base, tabs: { ...base.tabs, 11: [] } }, 11, "Wire").ortho as Ortho;
+  const again = joinedOrtho({ ...base, tabs: { ...base.tabs, 11: [] } }, kept, gone, names).ortho;
+  expect(nameOn(again, 11)).toEqual(["Wire"]);
+  expect(again.tabs[11]?.[0]?.field).toBeLessThan(0);
 });
 
 test("the ortho chart: a field's width on one tab, and one that patients use is asked about", async () => {

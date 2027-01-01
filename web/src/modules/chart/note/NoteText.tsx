@@ -21,9 +21,9 @@ import { Failed, Loading } from "../../../ui/States";
 import type { Lists } from "../lists";
 import { type Live, useNow } from "../live";
 import { completedLines } from "./completed";
-import { useDrafts } from "./drafts";
+import { type Draft, useDrafts } from "./drafts";
 import { MergePanel } from "./MergePanel";
-import { faultOf, plain } from "./merge";
+import { faultOf, plain, withAddition } from "./merge";
 import styles from "./Note.module.css";
 import { type NoteFacts, whyNotAppend, whyNotType } from "./rights";
 import { SignBox, useSigning } from "./Sign";
@@ -103,6 +103,16 @@ export function useNoteEdit({
     },
   });
 
+  // What one's own work has added to the note meanwhile is no other user's change to be asked about: the draft gets it, and goes on from there.
+  const withOwn = (now: Draft | undefined, { note, signers, ...newest }: Omit<Theirs, "time">): string | null =>
+    now && newest.ProcNoteNum !== now.begun.ProcNoteNum && newest.UserNum === User.UserNum && signers.length === 0
+      ? withAddition(filled(now.begun.note), now.text, note)
+      : null;
+  const added = withOwn(draft, { note: stored, ProcNoteNum, UserNum: window.UserNum ?? null, signers: facts.signers });
+  useEffect(() => {
+    if (added !== null) drafts.type({ PatNum, ProcNum, text: added, begun: { note: stored, ProcNoteNum } });
+  }, [added, drafts, PatNum, ProcNum, stored, ProcNoteNum]);
+
   /** What came of a save: the draft goes, or stays and says why, or two notes are to be made one. */
   const settle = (saved: NoteSaved): boolean => {
     const now = drafts.of(ProcNum);
@@ -117,7 +127,12 @@ export function useNoteEdit({
   const save = async (merging?: Merging): Promise<boolean> => {
     const now = drafts.of(ProcNum);
     if (!now || faultOf(now.text)) return false;
-    return settle(await saveNote(ProcNum, filled(now.text), now.begun.ProcNoteNum, merging));
+    const saved = await saveNote(ProcNum, filled(now.text), now.begun.ProcNoteNum, merging);
+    const own = saved.kind === "merge" ? withOwn(now, saved.theirs) : null;
+    if (saved.kind !== "merge" || own === null) return settle(saved);
+    const { note, ProcNoteNum: newest } = saved.theirs;
+    drafts.type({ PatNum, ProcNum, text: own, begun: { note, ProcNoteNum: newest } });
+    return save();
   };
   const merge = (theirs: Theirs) => {
     const now = drafts.of(ProcNum);
@@ -145,7 +160,7 @@ export function useNoteEdit({
     facts,
     isSaving,
     /** Somebody has saved it since one began. */
-    isOlder: draft !== undefined && draft.begun.ProcNoteNum !== ProcNoteNum,
+    isOlder: draft !== undefined && added === null && draft.begun.ProcNoteNum !== ProcNoteNum,
     why,
     whyNotAppend: blockedText(whyNotAppend(facts, isAudit, User.UserNum, rights)),
     type,

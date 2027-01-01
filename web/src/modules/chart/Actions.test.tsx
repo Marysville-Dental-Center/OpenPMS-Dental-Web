@@ -307,6 +307,31 @@ const pickAutoNote = async (name: string) => {
   fireEvent.click(await screen.findByRole("option", { name }));
 };
 
+test("what one's own work has added to the note goes to the end of the draft, and nobody is asked", async () => {
+  server.answer(saveNote, asks("note_merge"), savedNote);
+  const open = await openNote();
+  type(open, "One visit, and more");
+  server.answer(readNote, { body: groupWindow({ Note: "One visit\r\nDefault note", ProcNoteNum: 502 }) });
+  press("Save Notes", open);
+  await screen.findByText("Note: saved.");
+  expect(screen.queryByRole("complementary", { name: "Procedure Note Merge" })).toBeNull();
+  expect(bodies()[1]).toEqual({ Note: "One visit, and more\nDefault note", ProcNoteNumSeen: 502 });
+});
+
+test("an appointment whose procedures were changed meanwhile isn't set complete", async () => {
+  const Appointment = { AptStatus: "Scheduled" as const, ProcDescript: "Ex", Pattern: "XX" };
+  server.chart = makeChart({ ProgressNotes: [another("Appointment", { Appointment, ObjectNum: 21 })] });
+  server.answer("GET /appointments/21", { body: { AptNum: 21, ProcDescript: "Ex, #3-MO" } });
+  server.permissions = [...grants(), { PermType: "AppointmentEdit" }];
+  await openChart(server);
+  const row = within(list()).getAllByRole("row").at(-1) as HTMLElement;
+  fireEvent.contextMenu(within(row).getByText(/Appointment/));
+  fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Set Complete" }));
+  press("Set Complete", await screen.findByRole("dialog"));
+  await screen.findByText(/changed meanwhile, so it was not set complete\. Shown here: Ex\. Now: Ex, #3-MO\./);
+  expect(server.saves).toHaveLength(0);
+});
+
 test("an auto note goes into the note where the cursor was, as a draft; the panel keeps what else was changed", async () => {
   server.lists = autoNotes;
   const open = await openNote();

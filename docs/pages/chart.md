@@ -188,7 +188,7 @@ kiosk.
 | Date, box Today | The day for what is entered and for Set Complete. Empty means today |
 | Diagnosis, Prognosis, Priority | From their definitions; the diagnosis is emptied after each entry, the two others stay |
 | Type Proc Code and OK | A code; OK or Enter enters it. A single `d` becomes `D`; four digits get a `D` in front (United States) unless they are a code of their own |
-| Procedure List | The list of all codes |
+| Procedure List | The list of all codes. Several go in with one save, in the order in which they were chosen; what is chosen stays over another search and stands below the list, with **Clear** |
 | Procedure Buttons | Categories at the left: "Quick Buttons", then the practice's categories. At the right the buttons of the category with picture and name, or the quick buttons in their lines, with labels between |
 | Treatment Plans | Box, only if the chart view says "Is TP View": shows the plans in place of the progress notes |
 
@@ -390,7 +390,7 @@ be changed stops all.
 
 Asked: a completed one with adjustments: "... will delete any adjustments ... Continue?" (`adjustments_deleted`).
 
-**Set Complete on one appointment:** "Set appointment complete?" Refused (`CanCompleteAppointment`): no `AppointmentEdit`, complete already, a patient note, planned
+**Set Complete on one appointment:** "Set appointment complete?" Not done when its procedures aren't those that the Chart showed (`ThrowIfProceduresChanged`): both are named, and one looks at it first. Refused (`CanCompleteAppointment`): no `AppointmentEdit`, complete already, a patient note, planned
 or unscheduled, hidden category, no `ProcComplCreate`, a later day (`ApptAllowFutureComplete`, `FutureTransDatesAllowed`), no procedures (`ApptAllowEmptyComplete`),
 a provider past their term. Asked: procedures that are complete under another provider: change them too? (`completed_provider`). The API's codes:
 `appointment_status`, `hidden_code`, `future_appointment`, `future_date`, `no_procedures`, `provider_term`. **On one task:** "... will be marked Done and will affect
@@ -655,6 +655,8 @@ Address `/patients/{PatNum}/chart`. **Large** makes the teeth large within this 
   above it says so.
 - **Group notes are typed in place:** the arrow of the row opens its text as a field. A double click opens the panel, with day, provider and procedures. Both work on the
   same draft, which stays while one is signed in, also with another patient ([ui.md](../ui.md#the-chart)). Above the list stands how many drafts there are.
+  What one's own work has added to the note meanwhile, as a completed procedure does with its default note, goes to the end of the draft without a question
+  (`NoteRow_TryTakeOwnAddition`).
 
 ### Panels, dialogs, in place
 

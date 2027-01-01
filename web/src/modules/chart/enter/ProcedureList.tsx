@@ -47,8 +47,8 @@ export function ProcedureList({
   const [category, setCategory] = useState(everyCategory);
   const [marked, setMarked] = useState<ReadonlySet<Key>>(new Set());
   const rows = useMemo(() => codesWith(codes, words, category), [codes, words, category]);
-  // In the order of the list, whichever was marked first.
-  const picked = codes.filter((one) => marked.has(one.num));
+  // In the order in which they were chosen, also those that the search doesn't show.
+  const picked = [...marked].flatMap((num) => codes.find((one) => one.num === num) ?? []);
   return (
     <Panel
       title="Procedure List"
@@ -91,6 +91,14 @@ export function ProcedureList({
           startsCompact
         />
       </div>
+      {picked.length > 1 && (
+        <div className={styles.chosen}>
+          <p>{`Chosen (${picked.length}): ${picked.map(({ code }) => code.ProcCode).join(", ")}`}</p>
+          <Button kind="subtle" onPress={() => setMarked(new Set())}>
+            Clear
+          </Button>
+        </div>
+      )}
     </Panel>
   );
 }

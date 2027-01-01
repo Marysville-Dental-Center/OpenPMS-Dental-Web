@@ -20,7 +20,7 @@ const statusWords: Readonly<Record<NewStatus, string>> = {
 const numbersOf = (lines: readonly Line[]) => lines.map(({ row }) => row.ObjectNum);
 
 export function useActs() {
-  const { screens, refused, done } = useChartSaves();
+  const { screens, refused, done, readAgain } = useChartSaves();
   const saveAsking = useAskingOnce();
   const ask = useAsk();
   const statuses = useSave("changeProcedureStatuses");
@@ -67,7 +67,15 @@ export function useActs() {
     if (!isYes) return false;
     const Path = { AptNum: row.ObjectNum };
     try {
-      const { etag } = await read("getAppointment", { Path });
+      const { data, etag } = await read("getAppointment", { Path });
+      // What is stored is completed and charged. So it has to be what the person has looked at.
+      const [shown, now] = [row.Appointment?.ProcDescript, data.ProcDescript].map((text) => text || "none");
+      if (shown !== now) {
+        readAgain();
+        const why = "The procedures of this appointment were changed meanwhile, so it was not set complete.";
+        done(`${why} Shown here: ${shown}. Now: ${now}. Please look at it, and set it complete again.`, [], true);
+        return false;
+      }
       const send = (Body: Operations["completeAppointment"]["Body"]) =>
         appointments.save({ Path, Body }, { etag, screens: screens() });
       let saved = await send({});

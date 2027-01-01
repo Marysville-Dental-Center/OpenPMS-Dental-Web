@@ -195,7 +195,7 @@ test("without an answer the page is closed; the same goes again when somebody pr
   expect(keys[0]).toBe(keys[1]);
 });
 
-test("several codes of the list go in one save, in the order of the list", async () => {
+test("several codes of the list go in one save, in the order in which they were chosen", async () => {
   await start();
   press("Procedure List");
   const panel = await screen.findByRole("complementary", { name: "Procedure List" });
@@ -212,7 +212,16 @@ test("several codes of the list go in one save, in the order of the list", async
   fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "" } });
   await within(grid).findByRole("gridcell", { name: "EX002" });
   mark("EX002", { ctrlKey: true });
+  within(panel).getByText("Chosen (2): EX005, EX002");
+  press("Clear", panel);
+  expect(within(panel).queryByText(/^Chosen/)).toBeNull();
+  mark("EX005");
+  mark("EX002", { ctrlKey: true });
+  // What was chosen stays, also while the search shows others.
+  fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "treatment 5" } });
+  await waitFor(() => expect(within(grid).getAllByRole("row")).toHaveLength(2));
+  within(panel).getByText("Chosen (2): EX005, EX002");
   press("Enter 2 codes", panel);
   await waitFor(() => expect(sent()).toHaveLength(1));
-  expect(sent()[0]?.Picks).toEqual([{ CodeNum: codes.crown }, { CodeNum: codes.cleaning }]);
+  expect(sent()[0]?.Picks).toEqual([{ CodeNum: codes.cleaning }, { CodeNum: codes.crown }]);
 });
