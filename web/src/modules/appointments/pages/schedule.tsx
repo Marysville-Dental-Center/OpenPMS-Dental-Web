@@ -3,26 +3,27 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
-import { useLists } from "../../../app/lists";
+import { isPrefOn, useLists } from "../../../app/lists";
 import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { narrow, useMedia } from "../../../app/useMedia";
 import { Button, blockedText } from "../../../ui/Button";
-import { longDate, useToday } from "../../../ui/dates";
+import { type Day, longDate, useToday } from "../../../ui/dates";
 import { Menu, type MenuEntries } from "../../../ui/Menu";
 import { PanelPlace } from "../../../ui/Panel";
 import type { Point } from "../../../ui/popover";
 import { Empty, Failed, Loading } from "../../../ui/States";
-import { type Appointment, type Block, bookLists, type Patient, type Period } from "../book/answers";
+import { type Appointment, type Block, type BookLists, bookLists, type Patient, type Period } from "../book/answers";
 import { Book, stepOf, useInView } from "../book/Book";
-import { DateBar } from "../book/DateBar";
+import { DateBar, type Shape } from "../book/DateBar";
 import { DayList } from "../book/DayList";
 import { nameIn } from "../book/facts";
 import { useMoves, useShownAppointment } from "../book/selected";
 import { type Kind, useHold } from "../book/useHold";
-import { viewFor, viewsOf } from "../book/view";
+import { type View, viewFor, viewsOf } from "../book/view";
+import { daysShown, weekOf } from "../book/week";
 import { useMover } from "../move/useMover";
 import { DaySide } from "../side/DaySide";
 import { useSetStatus, useStatuses } from "../status";
@@ -42,10 +43,13 @@ const parts = [
   "Employees",
   "ProductionGoal",
 ] as const;
+/** The staff of a day stand beside the day only. */
+const inWeek = ["Appointments", "Schedules", "VerifyInsurance"] as const;
+const isShape = (text: string | undefined): text is Shape => text === "day" || text === "week" || text === "list";
 
 export default function Schedule() {
   const today = useToday();
-  const [{ date, view: wanted, list }, setAddress] = useAddress();
+  const [{ date, view: wanted, list, show }, setAddress] = useAddress();
   const day = isDay(date) ? date : today;
   const { missing } = useRights();
   const needed = missing("AppointmentsModule");
@@ -54,23 +58,41 @@ export default function Schedule() {
   const { lists, error, refetch } = useLists(...bookLists);
   const views = useMemo(() => (lists ? viewsOf(lists) : nothing), [lists]);
   const { number, keep } = useView(wanted, lists, isAllowed);
+  // `list=1` is how it was written before.
+  const usual = lists && isPrefOn(lists.Prefs, "ApptModuleDefaultToWeek") ? "week" : "day";
+  const shape: Shape = isShape(show) ? show : list === "1" ? "list" : usual;
+  const week = useMemo(() => (shape === "week" && lists ? weekOf(day, lists.Prefs) : null), [shape, lists, day]);
+  const [from, to] = [week?.[0] ?? day, week?.at(-1) ?? day];
   const answer = useApi(
     "getAppointmentPeriod",
     {
       Query: {
-        DateFrom: day,
-        DateTo: day,
+        DateFrom: from,
+        DateTo: to,
         // Always named, also the view "none": without operatories the API has no appointments.
         ApptViewNum: number ?? none,
-        Parts: [...parts],
+        Parts: week ? [...inWeek] : [...parts],
       },
     },
-    { shown: { Days: [day, day] }, isOn: number !== undefined && isAllowed, keepsLast: true },
+    { shown: { Days: [from, to] }, isOn: number !== undefined && isAllowed, keepsLast: true },
   );
   const period = answer.data?.data;
   // While the next day is on its way, the old one stays, paler. It is never shown as if it were the new one.
   const isOld = answer.isPlaceholderData;
   const wrong = error ?? (period && !isOld ? null : answer.error);
+
+  const view = useMemo(
+    () =>
+      lists && period && number !== undefined
+        ? viewFor(number, lists, (period.Schedules ?? nothing) as readonly Block[], week !== null)
+        : null,
+    [lists, period, number, week],
+  );
+  const shownWeek = useMemo(() => {
+    if (!week || !lists || !period || !view || period.DateFrom !== week[0]) return week;
+    const { Schedules = nothing, Appointments = nothing } = period;
+    return daysShown(week, Schedules as readonly Block[], Appointments as readonly Appointment[], view, lists);
+  }, [week, lists, period, view]);
 
   const isNarrow = useMedia(narrow);
   const [isSide, setSide] = useState(false);
@@ -78,6 +100,7 @@ export default function Schedule() {
   const bar = (
     <DateBar
       day={day}
+      week={shownWeek}
       onDay={(next) => setAddress({ date: next === today ? undefined : next })}
       views={views}
       view={number}
@@ -86,10 +109,10 @@ export default function Schedule() {
         setAddress({ view: String(next) });
         keep(next);
       }}
-      shape={list === "1" ? "list" : "day"}
-      onShape={(next) => setAddress({ list: next === "list" ? "1" : undefined }, { replace: true })}
+      shape={shape}
+      onShape={(next) => setAddress({ show: next === usual ? undefined : next, list: undefined }, { replace: true })}
     >
-      {isNarrow && period && isAllowed && (
+      {isNarrow && !week && period && isAllowed && (
         <Button icon="clock" pressed={isSide} onPress={() => setSide(!isSide)}>
           {`Waiting: ${period.WaitingRoom?.length ?? 0}`}
         </Button>
@@ -111,15 +134,18 @@ export default function Schedule() {
             if (answer.error) void answer.refetch();
           }}
         />
-      ) : lists && period && number !== undefined ? (
+      ) : lists && period && view ? (
         <div className={styles.day} aria-busy={isOld} {...(isOld && { inert: true })}>
-          <OneDay
-            day={isOld ? period.DateFrom : day}
-            number={number}
+          <Days
+            days={shownWeek ?? [isOld ? period.DateFrom : day]}
+            view={view}
             lists={lists}
             period={period}
-            isList={list === "1"}
-            hasSide={!isNarrow || isSide}
+            isList={shape === "list"}
+            onDay={(next) =>
+              setAddress({ date: next === today ? undefined : next, show: usual === "day" ? undefined : "day" })
+            }
+            hasSide={!week && (!isNarrow || isSide)}
             isNarrow={isNarrow}
           />
         </div>
@@ -139,27 +165,29 @@ function Trouble({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   );
 }
 
-function OneDay({
-  day,
-  number,
+function Days({
+  days,
+  view,
   lists,
   period,
   isList,
+  onDay,
   hasSide,
   isNarrow,
 }: {
-  day: string;
-  number: number;
-  lists: Parameters<typeof viewFor>[1];
+  days: readonly Day[];
+  view: View;
+  lists: BookLists;
   period: Period;
   isList: boolean;
+  onDay: (day: Day) => void;
   /** Without room for it, it lies over the book as soon as somebody asks for it. */
   hasSide: boolean;
   isNarrow: boolean;
 }) {
   const blocks = (period.Schedules ?? nothing) as readonly Block[];
   const appointments = (period.Appointments ?? nothing) as readonly Appointment[];
-  const view = useMemo(() => viewFor(number, lists, blocks), [number, lists, blocks]);
+  const [day = ""] = days;
   const patients = useMemo(
     () => new Map((period.Patients ?? nothing).map((one): [number, Patient] => [one.PatNum, one])),
     [period.Patients],
@@ -173,7 +201,11 @@ function OneDay({
   const notShown = (period.OperatoriesNotShown ?? nothing) as readonly number[];
   const hold = useHold({
     step,
-    operatories: view.operatories.map((one) => one.OperatoryNum).filter((number) => !notShown.includes(number)),
+    columns: days.flatMap((day) =>
+      view.operatories
+        .filter((one) => !notShown.includes(one.OperatoryNum))
+        .map((one) => ({ day, operatory: one.OperatoryNum })),
+    ),
     ...mover,
   });
   const menuOf = (appointment: Appointment): MenuEntries => {
@@ -204,7 +236,10 @@ function OneDay({
     if (menu && !inMenu) setMenu(null);
   }, [menu, inMenu]);
 
-  const label = `Appointments on ${longDate(day)}`;
+  const label =
+    days.length > 1
+      ? `Appointments from ${longDate(day)} to ${longDate(days.at(-1) ?? day)}`
+      : `Appointments on ${longDate(day)}`;
   if (view.operatories.length === 0)
     return (
       <Empty title="No operatories in this view">
@@ -228,7 +263,8 @@ function OneDay({
       ) : (
         <Book
           label={label}
-          day={day}
+          days={days}
+          onDay={onDay}
           view={view}
           lists={lists}
           appointments={appointments}

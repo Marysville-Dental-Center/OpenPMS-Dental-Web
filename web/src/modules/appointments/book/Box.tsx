@@ -27,6 +27,8 @@ export interface BoxProps {
   isTabStop: boolean;
   /** An outline of it is being moved. */
   isHeld: boolean;
+  /** In the week: the name, what is done, and the dot of the status. */
+  isSmall: boolean;
 }
 
 /** These name the patient: the first of them is the title. */
@@ -51,6 +53,10 @@ const words: Partial<Record<Appointment["AptStatus"], string>> = {
   PtNoteCompleted: "completed patient note",
 };
 
+/** "G. Test", where there is no room for more. */
+const initialAndLast = ({ FName, Preferred, LName }: Patient): string =>
+  [(Preferred || FName).slice(0, 1), LName].filter(Boolean).join(". ");
+
 /** What stands in the box, for those who hear the page. */
 export function sentence({ appointment, patient, lists }: Pick<BoxProps, "appointment" | "patient" | "lists">): string {
   const start = minutesOf(appointment.AptDateTime);
@@ -71,6 +77,7 @@ export const Box = memo(function Box(props: BoxProps) {
   const start = minutesOf(appointment.AptDateTime);
   const about = { appointment, patient, lists, isLate: props.isLate };
   const { AptStatus } = appointment;
+  const { isSmall } = props;
   const isPlain = isNote(appointment);
   const color = colorOf(appointment, { colors, lists, view, late: props.isLate });
   const strip = isPlain ? color : stripOf(appointment, lists);
@@ -97,7 +104,8 @@ export const Box = memo(function Box(props: BoxProps) {
         isHeld && styles.pale,
         AptStatus === "Broken" && styles.broken,
         (AptStatus === "Complete" || AptStatus === "PtNoteCompleted") && styles.gone,
-        isShort && styles.short,
+        isShort && !isSmall && styles.short,
+        isSmall && styles.small,
       ]
         .filter(Boolean)
         .join(" ")}
@@ -131,14 +139,18 @@ export const Box = memo(function Box(props: BoxProps) {
       </span>
       <span className={styles.words}>
         <span className={styles.first}>
-          <strong style={{ color: title && inkOf(title.color) }}>{title && textOf(title, about)}</strong>
+          <strong style={{ color: title && inkOf(title.color) }}>
+            {isSmall && patient && title && names.has(title.name)
+              ? initialAndLast(patient)
+              : title && textOf(title, about)}
+          </strong>
           <span className={styles.time}>{timeText(start, { isShort: true })}</span>
         </span>
         {(does || status) && (
           <span className={styles.what}>
             <span className={styles.does}>
               {does && <Procedures fact={does} {...about} />}
-              {!isShort && marks("UR")}
+              {!isShort && !isSmall && marks("UR")}
             </span>
             {status && (
               <Status isMark color={fromArgb(status.ItemColor)}>
@@ -147,16 +159,14 @@ export const Box = memo(function Box(props: BoxProps) {
             )}
           </span>
         )}
-        {isOther && (
+        {isOther && !isSmall && (
           <span className={styles.line}>
             <Status color={color}>{props.isLate ? "Late" : "Own color"}</Status>
           </span>
         )}
-        {AptStatus === "Broken" && <span className={styles.line}>Broken</span>}
-        {rest.map((fact) => (
-          <Line key={fact.key} fact={fact} {...about} />
-        ))}
-        {!isShort && <span className={styles.corner}>{marks("LR")}</span>}
+        {AptStatus === "Broken" && !isSmall && <span className={styles.line}>Broken</span>}
+        {!isSmall && rest.map((fact) => <Line key={fact.key} fact={fact} {...about} />)}
+        {!isShort && !isSmall && <span className={styles.corner}>{marks("LR")}</span>}
       </span>
       <span className={styles.edge} data-edge />
     </button>

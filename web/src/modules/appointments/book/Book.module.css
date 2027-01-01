@@ -19,7 +19,7 @@
 
 .sheet {
   display: grid;
-  grid-template-columns: auto repeat(var(--operatories), minmax(var(--narrowest), 1fr));
+  grid-template-columns: auto var(--columns);
   min-width: min-content;
 }
 
@@ -458,6 +458,59 @@
 
 .corner .mark {
   background: none;
+}
+
+/* ---- The week: the same, smaller ---- */
+
+.ofDay {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ofDay h2,
+.ofDay small {
+  grid-column: 1;
+}
+
+.ofDay button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ofDay button:hover,
+.ofDay.isToday button {
+  color: var(--accent);
+}
+
+.firstOfDay,
+.ofDay {
+  border-left-color: var(--stroke-strong);
+}
+
+.nobody {
+  background: var(--closed);
+}
+
+.small .words {
+  padding: 0.125rem 0.25rem 0 0.3125rem;
+  font-size: 0.86em;
+}
+
+.small .time {
+  display: none;
+}
+
+.small .what > :last-child:not(.does) {
+  position: absolute;
+  right: 0.3125rem;
+  bottom: 0.25rem;
+  gap: 0;
+  padding: 0;
+  background: none;
+  font-size: 0;
 }
 
 /* Done with. It stays to be read, and the eye goes on to the others. */

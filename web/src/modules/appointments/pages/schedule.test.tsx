@@ -35,7 +35,7 @@ const names = () => asked.map((one) => one.name);
 function saved(one: object, screenOf: string | null) {
   eventNum += 1;
   const query = new URLSearchParams(screenOf?.split("?")[1]);
-  const Body = made.period({ DateFrom: query.get("DateFrom") ?? day, DateTo: day }, patients);
+  const Body = made.period({ DateFrom: query.get("DateFrom") ?? day, DateTo: query.get("DateTo") ?? day }, patients);
   const Operation = "getAppointmentPeriod";
   const Screen = hasScreen
     ? { Operation, Result: "There", Body, AsOf: `a.${eventNum}` }
@@ -78,7 +78,12 @@ async function serve(
       ServerDateTime: new Date().toISOString(),
     });
   if (pathname === "/api/v1/appointments/Period")
-    return say(made.period({ DateFrom: searchParams.get("DateFrom") ?? day, DateTo: day }, patients));
+    return say(
+      made.period(
+        { DateFrom: searchParams.get("DateFrom") ?? day, DateTo: searchParams.get("DateTo") ?? day },
+        patients,
+      ),
+    );
   if (pathname === "/api/v1/userodapptviews")
     return isBroken
       ? say({ code: "internal", title: "", status: 500 }, { status: 500 })
@@ -259,6 +264,56 @@ test("days and views by key, and the day as a list", async () => {
   expect(within(list).getAllByText("Hygiene 1").length).toBeGreaterThan(0);
   expect(within(list).getByText(/^To come · \d+$/)).toBeTruthy();
   await expectNoAxeFaults();
+});
+
+test("the week: each day with its operatories, free ends left out, and a day opens by its head", async () => {
+  history.replaceState(null, "", `/appointments/book?date=${day}&show=week`);
+  render(<Frame />);
+  const week = await screen.findByRole("region", {
+    name: "Appointments from Monday, January 11, 2027 to Friday, January 15, 2027",
+  });
+  expect(
+    within(week)
+      .getAllByRole("heading")
+      .map((one) => one.textContent),
+  ).toEqual(["Mon, Jan 11", "Tue, Jan 12", "Wed, Jan 13", "Thu, Jan 14", "Fri, Jan 15"]);
+  // One read, from Sunday to Saturday.
+  expect(asked.filter((one) => one.name.endsWith("/Period"))).toHaveLength(1);
+  expect(week.querySelectorAll("[data-operatory]")).toHaveLength(30);
+  screen.getByRole("button", { name: /^January 11 – 15/ });
+  await expectNoAxeFaults();
+  await act(async () => void fireEvent.keyDown(document.body, { key: "ArrowRight" }));
+  await screen.findByRole("region", { name: /^Appointments from Monday, January 18, 2027/ });
+  fireEvent.click(screen.getByRole("button", { name: "Wed, Jan 20" }));
+  await screen.findByRole("region", { name: "Appointments on Wednesday, January 20, 2027" });
+  expect(location.search).toBe("?date=2027-01-20");
+});
+
+test("in the week an appointment goes to another day, and back", async () => {
+  history.replaceState(null, "", "/appointments/book?date=2027-02-02&show=week");
+  render(<Frame />);
+  const week = await screen.findByRole("region", { name: /^Appointments from Monday, February 1/ });
+  const column = (on: string, Op: number) => week.querySelector(`[data-day="${on}"][data-operatory="${Op}"]`);
+  const last = [...(column("2027-02-02", 5)?.querySelectorAll<HTMLElement>("[data-appointment]") ?? [])].at(-1);
+  const AptNum = numberOf(last);
+  const before = placeNow(AptNum);
+  act(() => box(AptNum)?.focus());
+  // To the free operatory of the same day, and from there on to the first one of the next day, after the day's work.
+  await key("m", "ArrowRight", "ArrowRight", ...Array.from({ length: 30 }, () => "ArrowDown"));
+  expect(screen.getByText(/^Wed, Feb 3, \d+:\d\d PM, Op 1$/)).toBeTruthy();
+  await key("Enter");
+  const dialog = await screen.findByRole("dialog", { name: "Move Appointment?" });
+  expect(dialog.textContent).toMatch(/From Tue, Feb 2, .* to Wed, Feb 3, /);
+  await waitFor(() =>
+    expect(within(dialog).getByRole("button", { name: "Move" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+  const undo = await screen.findByRole("button", { name: "Undo" });
+  expect(String(placeNow(AptNum).AptDateTime)).toMatch(/^2027-02-03T.*-08:00$/);
+  await waitFor(() => expect(column("2027-02-03", 1)?.contains(box(AptNum))).toBe(true));
+  fireEvent.click(undo);
+  await screen.findByText(/: back at Tue, Feb 2, /);
+  expect(placeNow(AptNum)).toEqual(before);
 });
 
 test("who has arrived stands in the waiting room, and opens from there", async () => {

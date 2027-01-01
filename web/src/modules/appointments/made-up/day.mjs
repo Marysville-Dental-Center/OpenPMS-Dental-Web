@@ -351,8 +351,9 @@ const dayOf = (day, patients) => {
 
 function blocksOf(day) {
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
-  const block = (ScheduleNum, SchedType, start, stop, more) => ({
-    ScheduleNum,
+  const count = (Date.parse(`${day}T00:00:00Z`) / 86_400_000) * 100;
+  const block = (number, SchedType, start, stop, more) => ({
+    ScheduleNum: count + number,
     SchedDate: day,
     StartTime: `${two(Math.floor(start / 60))}:${two(start % 60)}:00`,
     StopTime: `${two(Math.floor(stop / 60))}:${two(stop % 60)}:00`,
@@ -441,15 +442,19 @@ function waitingNow(patients) {
     });
 }
 
+const next = (day) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
 export function period({ DateFrom, DateTo }, patients) {
-  const Appointments = dayOf(DateFrom, patients);
+  const wanted = [];
+  for (let day = DateFrom; day <= DateTo; day = next(day)) wanted.push(day);
+  const Appointments = wanted.flatMap((day) => dayOf(day, patients));
   const PatNums = [...new Set(Appointments.map((one) => one.PatNum))].sort((one, other) => one - other);
   return {
     DateFrom,
     DateTo,
     Appointments,
     Patients: PatNums.map((number) => patientIn(patients.find((one) => one.PatNum === number))),
-    Schedules: blocksOf(DateFrom),
+    Schedules: wanted.flatMap(blocksOf),
     WaitingRoom: waitingNow(patients),
     LabCases: [{ OperatoryNum: 1, NotReceived: Appointments.filter((one) => one.LabCases.length > 0).length }],
     Providers: blocksOf(DateFrom).filter((one) => one.SchedType === "Provider"),
@@ -519,14 +524,19 @@ export function edit(AptNum, patients) {
   };
 }
 
-/** Puts a changed appointment in the place of the old one. The day it is on is what the others are told. */
+/** Puts a changed appointment in the place of the old one, which may be on another day now. */
 function put({ one, day }, changes) {
-  const next = { ...one, ...changes };
-  mark(next);
+  const changed = { ...one, ...changes };
+  mark(changed);
+  const to = changed.AptDateTime.slice(0, 10);
   const all = days.get(day);
-  all[all.indexOf(one)] = next;
-  byNumber.set(next.AptNum, { one: next, day });
-  return next;
+  if (to === day) all[all.indexOf(one)] = changed;
+  else {
+    all.splice(all.indexOf(one), 1);
+    days.get(to).push(changed);
+  }
+  byNumber.set(changed.AptNum, { one: changed, day: to });
+  return changed;
 }
 
 /** A status that stands for arriving, seating or leaving fills in the time, if there is none yet. */
@@ -567,7 +577,7 @@ const inTheWay = (next, day) =>
   days.get(day).find((one) => one.AptNum !== next.AptNum && one.Op === next.Op && overlap(one, next));
 const lunch = { AptDateTime: "2000-01-01T12:00:00", Pattern: "X".repeat(12) };
 
-/** Within one day. In "Consult" it asks something, as the real one does for several reasons. */
+/** Within the days that somebody has looked at. In "Consult" it asks something, as the real one does for several reasons. */
 export function move(AptNum, { AptDateTime, Op, Answers = {}, ...others }, etag) {
   const found = byNumber.get(AptNum);
   if (!found) return no(404, "not_found", "No such appointment");
@@ -576,7 +586,8 @@ export function move(AptNum, { AptDateTime, Op, Answers = {}, ...others }, etag)
   for (const name of ["ProvNum", "ProvHyg", "Pattern", "DateTimeAskedToArrive"])
     if (name in others) next[name] = others[name] || null;
   if (overlap(next, lunch)) return no(409, "blockout", "Appointment overlaps existing appointment or blockout.");
-  if (inTheWay(next, found.day)) return no(409, "slot_taken", "Appointment overlaps existing appointment or blockout.");
+  if (inTheWay(next, next.AptDateTime.slice(0, 10)))
+    return no(409, "slot_taken", "Appointment overlaps existing appointment or blockout.");
   if (Op === 6 && Op !== found.one.Op && !Answers.specialty)
     return no(409, "question", "A question", {
       question: {

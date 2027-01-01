@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import type { Appointment, Block, BookLists, Operatory, Patient } from "./answers";
+import { weekTitle } from "./DateBar";
 import { ageOf, coloredProcedures, labOf, textOf } from "./facts";
 import { firstOf, hoursIn, loadsOf, steps, tintsOf } from "./hours";
 import { bookColors, colorOf, isLate, timeBar } from "./look";
 import { place } from "./place";
 import { type Fact, viewFor } from "./view";
+import { daysShown, weekOf } from "./week";
 
 const argb = (hex: string) => 0xff000000 | Number.parseInt(hex, 16) | 0;
 
@@ -413,4 +415,41 @@ test("lab cases and colored procedures", () => {
   ]);
   expect(colored("&lt;span color=&quot;-1&quot;&gt;A &amp; B&lt;/span&gt;")).toEqual([{ text: "A & B", color: -1 }]);
   expect(colored("Ex, Pro")).toEqual([{ text: "Ex, Pro", color: null }]);
+});
+
+// ---- The week ----
+
+const prefs = (ValueString: string) =>
+  [{ PrefName: "ApptWeekViewStartDay", ValueString }] as unknown as BookLists["Prefs"];
+
+test("a week begins on Sunday, or on Monday where the practice wants it", () => {
+  expect(weekOf("2027-01-12", prefs("0"))[0]).toBe("2027-01-10");
+  expect(weekOf("2027-01-12", prefs("1"))[0]).toBe("2027-01-11");
+  // A Sunday is the first day of one and the last of the other.
+  expect(weekOf("2027-01-10", prefs("0"))[0]).toBe("2027-01-10");
+  expect(weekOf("2027-01-10", prefs("1")).at(0)).toBe("2027-01-04");
+  expect(weekOf("2027-01-10", prefs("1")).at(-1)).toBe("2027-01-10");
+});
+
+test("free days at the ends fall away, and with the view's choice those between as well", () => {
+  const days = weekOf("2027-01-12", prefs("0"));
+  const work = (SchedDate: string) =>
+    ({ SchedType: "Provider", SchedDate, StartTime: "08:00:00", StopTime: "12:00:00" }) as unknown as Block;
+  const standing = { AptDateTime: "2027-01-15T09:00:00-08:00", Op: 1 } as Appointment;
+  const view = { number: 1, operatories: [{ OperatoryNum: 1 }] } as unknown as Parameters<typeof daysShown>[3];
+  const shown = (OnlyScheduledProvDays: boolean, blocks = [work("2027-01-11"), work("2027-01-13")]) =>
+    daysShown(days, blocks, blocks.length > 0 ? [standing] : [], view, {
+      ApptViews: [{ ApptViewNum: 1, OnlyScheduledProvDays }] as unknown as BookLists["ApptViews"],
+    }).map((one) => Number(one.slice(8)));
+  expect(shown(false)).toEqual([11, 12, 13, 14, 15]);
+  expect(shown(true)).toEqual([11, 13, 15]);
+  // Nobody has entered any hours: then all of them.
+  expect(shown(false, [])).toHaveLength(7);
+});
+
+test("the title of a week", () => {
+  const title = (first: string, last: string) => weekTitle(first, last, "2027-01-12");
+  expect(title("2027-01-04", "2027-01-08")).toBe("January 4 – 8");
+  expect(title("2027-03-29", "2027-04-02")).toBe("March 29 – April 2");
+  expect(title("2027-12-27", "2028-01-01")).toBe("December 27 – January 1, 2028");
 });

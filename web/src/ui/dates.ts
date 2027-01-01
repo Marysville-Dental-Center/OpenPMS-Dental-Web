@@ -75,6 +75,14 @@ const monthYear = new Intl.DateTimeFormat("en-US", { month: "long", year: "numer
 
 /** Tuesday, January 12, 2027 */
 export const longDate = (day: Day): string => long.format(toDate(day));
+const dayOfWeek = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+/** Tue, Jan 12 */
+export const weekDay = (day: Day): string => dayOfWeek.format(toDate(day));
 /** January 2027 */
 export const monthName = (day: Day): string => monthYear.format(toDate(day));
 

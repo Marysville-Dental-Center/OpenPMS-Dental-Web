@@ -14,8 +14,7 @@ import {
 import { useNow } from "../../../app/clock";
 import { defsOf, isPrefOn, prefOf } from "../../../app/lists";
 import { fromArgb, mixWithWhite } from "../../../ui/colors";
-import type { Day } from "../../../ui/dates";
-import { timeText } from "../../../ui/dates";
+import { type Day, longDate, timeText, weekDay } from "../../../ui/dates";
 import { useKeys } from "../../../ui/keys";
 import type { Point } from "../../../ui/popover";
 import {
@@ -34,7 +33,7 @@ import { Box } from "./Box";
 import { blockoutsIn, firstOf, hoursIn, isHoliday, loadsOf, notesOf, tintsOf } from "./hours";
 import { type BookColors, bookColors, isLate } from "./look";
 import { place } from "./place";
-import type { Held, Hold } from "./useHold";
+import { dayOf, type Held, type Hold } from "./useHold";
 import type { View } from "./view";
 
 /** Minutes in one step, as the practice has set it: 5, 10 or 15. */
@@ -47,7 +46,8 @@ const ofTime = (start: number, stop: number) => ({ "--from": start, "--length": 
 
 export interface BookProps {
   label: string;
-  day: Day;
+  /** One day, or those of a week, each with the operatories of the view. */
+  days: readonly Day[];
   view: View;
   lists: BookLists;
   appointments: readonly Appointment[];
@@ -60,36 +60,64 @@ export interface BookProps {
   hold: Hold;
   onOpen: (appointment: Appointment) => void;
   onMenu: (appointment: Appointment, at: Point) => void;
+  /** A click on the head of a day in the week. */
+  onDay?: (day: Day) => void;
+}
+
+/** One column: an operatory on a day. A day of the week on which nobody works and nothing stands is narrow and has none. */
+interface Place {
+  key: string;
+  day: Day;
+  operatory: Operatory | null;
 }
 
 const nobody: readonly never[] = [];
 
 /** What the drawing needs, worked out once for each answer. */
-function useDay({ view, lists, appointments }: BookProps) {
+function useColumns({ view, lists, appointments, blocks, days }: BookProps) {
   const step = stepOf(lists);
   const unassigned = Number(prefOf(lists.Prefs, "ScheduleProvUnassigned"));
   const colors = useMemo(() => bookColors(lists), [lists]);
-  const before = useRef(new Map<number, readonly Appointment[]>());
+  const blocksOf = useMemo(
+    // Of one day all are its own, and the same list as before means the same ground.
+    () => new Map(days.map((day) => [day, days.length === 1 ? blocks : blocks.filter((one) => one.SchedDate === day)])),
+    [blocks, days],
+  );
+  const places = useMemo(
+    () =>
+      days.flatMap((day): readonly Place[] => {
+        const isUsed =
+          days.length === 1 ||
+          blocksOf.get(day)?.some((one) => one.SchedType === "Provider") ||
+          appointments.some((one) => dayOf(one) === day && view.operatories.some((op) => op.OperatoryNum === one.Op));
+        return isUsed
+          ? view.operatories.map((operatory) => ({ key: `${day} ${operatory.OperatoryNum}`, day, operatory }))
+          : [{ key: day, day, operatory: null }];
+      }),
+    [days, view.operatories, blocksOf, appointments],
+  );
+  const before = useRef(new Map<string, readonly Appointment[]>());
   const columns = useMemo(() => {
-    const next = new Map<number, readonly Appointment[]>();
-    for (const { OperatoryNum } of view.operatories) {
+    const next = new Map<string, readonly Appointment[]>();
+    for (const { key, day, operatory } of places) {
       const here = appointments
-        .filter((one) => one.Op === OperatoryNum)
+        .filter((one) => one.Op === operatory?.OperatoryNum && (days.length === 1 || dayOf(one) === day))
         .toSorted((one, other) => one.AptNum - other.AptNum);
-      const last = before.current.get(OperatoryNum);
+      const last = before.current.get(key);
       // The same appointments as before are the same list, so that the column needn't be drawn again.
       const isSame = last?.length === here.length && here.every((one, index) => one === last[index]);
-      next.set(OperatoryNum, isSame ? last : here);
+      next.set(key, isSame ? last : here);
     }
     before.current = next;
     return next;
-  }, [appointments, view.operatories]);
-  return { step, unassigned, colors, columns };
+  }, [appointments, places, days.length]);
+  return { step, unassigned, colors, columns, places, blocksOf };
 }
 
 export function Book(props: BookProps) {
-  const { label, day, view, lists, appointments, patients, blocks, notShown, selected, hold, onOpen, onMenu } = props;
-  const { step, unassigned, colors, columns } = useDay(props);
+  const { label, days, view, lists, appointments, patients, blocks, notShown, selected, hold, onOpen, onMenu } = props;
+  const { step, unassigned, colors, columns, places, blocksOf } = useColumns(props);
+  const isWeek = days.length > 1;
   const { scroller, held } = hold;
   const now = useNow();
 
@@ -105,12 +133,12 @@ export function Book(props: BookProps) {
   /** From the first hour to the last, and from left to right: the order of the arrow keys. */
   const order = useMemo(
     () =>
-      view.operatories.flatMap(({ OperatoryNum }) =>
-        (columns.get(OperatoryNum) ?? nobody).toSorted(
+      places.flatMap(({ key }) =>
+        (columns.get(key) ?? nobody).toSorted(
           (one, other) => minutesOf(one.AptDateTime) - minutesOf(other.AptDateTime),
         ),
       ),
-    [view.operatories, columns],
+    [places, columns],
   );
   const stop = order.some((one) => one.AptNum === selected) ? selected : order[0]?.AptNum;
 
@@ -154,8 +182,9 @@ export function Book(props: BookProps) {
   ]);
   // What is held belongs to the day it was taken from.
   const { cancel } = hold;
+  const shown = days.join();
   // biome-ignore lint/correctness/useExhaustiveDependencies: another day is what it waits for
-  useEffect(() => cancel, [day, cancel]);
+  useEffect(() => cancel, [shown, cancel]);
 
   const loads = useMemo(
     () =>
@@ -171,7 +200,6 @@ export function Book(props: BookProps) {
   const letters = (Number.parseFloat(prefOf(lists.Prefs, "ApptFontSize")) || 8) / 8;
   const needsNow = view.facts.some((one) => one.name === "LateColor" || one.name === "IsLate_L");
   const lineColor = fromArgb(Number(prefOf(lists.Prefs, "AppointmentTimeLineColor"))) ?? "#c0262d";
-  const isClosed = isHoliday(blocks);
   return (
     <section
       ref={scroller}
@@ -196,8 +224,8 @@ export function Book(props: BookProps) {
           "--scale": Math.max(0.85, letters),
           "--lines": view.linesPerStep / step,
           "--step": step,
-          "--narrowest": view.narrowestOperatory > 0 ? `${view.narrowestOperatory}px` : "7rem",
-          "--operatories": view.operatories.length,
+          "--narrowest": view.narrowestOperatory > 0 ? `${view.narrowestOperatory}px` : isWeek ? "4.5rem" : "7rem",
+          "--columns": places.map((one) => (one.operatory ? "minmax(var(--narrowest), 1fr)" : "2.75rem")).join(" "),
         } as CSSProperties
       }
     >
@@ -209,59 +237,85 @@ export function Book(props: BookProps) {
             </span>
           )}
         </div>
-        {view.operatories.map((one) => (
-          <OperatoryHead
-            key={one.OperatoryNum}
-            operatory={one}
-            providers={lists.Providers}
-            works={worksIn(one, blocks, unassigned)}
-          />
-        ))}
+        {isWeek
+          ? days.map((day) => {
+              const own = places.filter((one) => one.day === day && one.operatory);
+              return (
+                <DayHead
+                  key={day}
+                  day={day}
+                  isToday={day === now.day}
+                  operatories={own.flatMap(({ operatory }) => operatory?.OpName ?? [])}
+                  onOpen={() => props.onDay?.(day)}
+                />
+              );
+            })
+          : view.operatories.map((one) => (
+              <OperatoryHead
+                key={one.OperatoryNum}
+                operatory={one}
+                providers={lists.Providers}
+                works={worksIn(one, blocks, unassigned)}
+              />
+            ))}
         <div className={styles.side}>
           <Hours />
-          {view.providers.map((one) => (
-            <Bar key={one.ProvNum} provider={one} load={loads.get(one.ProvNum)} step={step} />
-          ))}
-          {now.day === day && <NowLine minutes={now.minutes} color={lineColor} hasDot />}
+          {!isWeek &&
+            view.providers.map((one) => (
+              <Bar key={one.ProvNum} provider={one} load={loads.get(one.ProvNum)} step={step} />
+            ))}
+          {days.includes(now.day) && <NowLine minutes={now.minutes} color={lineColor} hasDot />}
         </div>
-        {view.operatories.map((one) => (
-          <Column
-            key={one.OperatoryNum}
-            operatory={one}
-            appointments={columns.get(one.OperatoryNum) ?? nobody}
-            patients={patients}
-            blocks={blocks}
-            view={view}
-            lists={lists}
-            colors={colors}
-            step={step}
-            unassigned={unassigned}
-            isClosed={isClosed}
-            isHidden={notShown.includes(one.OperatoryNum)}
-            now={needsNow ? now : null}
-            selected={
-              (columns.get(one.OperatoryNum) ?? nobody).some((apt) => apt.AptNum === selected) ? selected : null
-            }
-            stop={(columns.get(one.OperatoryNum) ?? nobody).some((apt) => apt.AptNum === stop) ? stop : undefined}
-            line={now.day === day ? now.minutes : null}
-            lineColor={lineColor}
-            held={held}
-            heldNumber={held && held.appointment.Op === one.OperatoryNum ? held.appointment.AptNum : null}
-          />
-        ))}
+        {places.map(({ key, day, operatory }) => {
+          const here = columns.get(key) ?? nobody;
+          if (!operatory) return <div key={key} className={`${styles.column} ${styles.nobody}`} />;
+          const ofDay = blocksOf.get(day) ?? nobody;
+          return (
+            <Column
+              key={key}
+              day={day}
+              operatory={operatory}
+              appointments={here}
+              patients={patients}
+              blocks={ofDay}
+              view={view}
+              lists={lists}
+              colors={colors}
+              step={step}
+              unassigned={unassigned}
+              isWeek={isWeek}
+              isFirst={isWeek && operatory === view.operatories[0]}
+              isClosed={isHoliday(ofDay)}
+              isHidden={notShown.includes(operatory.OperatoryNum)}
+              now={needsNow ? now : null}
+              selected={here.some((one) => one.AptNum === selected) ? selected : null}
+              stop={here.some((one) => one.AptNum === stop) ? stop : undefined}
+              line={now.day === day ? now.minutes : null}
+              lineColor={lineColor}
+              held={held}
+              heldNumber={
+                held && here.some((one) => one.AptNum === held.appointment.AptNum) ? held.appointment.AptNum : null
+              }
+            />
+          );
+        })}
       </div>
       <p className="only-read" role="status">
-        {held && !held.isWaiting && placeText(held, view.operatories)}
+        {held && !held.isWaiting && placeText(held, view.operatories, isWeek)}
       </p>
     </section>
   );
 }
 
 /** "9:20 AM, Op 2", or "50 minutes, until 10:10 AM". */
-const placeText = ({ kind, start, length, operatory }: Held, operatories: readonly Operatory[]): string =>
+const placeText = (
+  { kind, day, start, length, operatory }: Held,
+  operatories: readonly Operatory[],
+  isWeek: boolean,
+): string =>
   kind === "length"
     ? `${length} minutes, until ${timeText(start + length)}`
-    : `${timeText(start)}, ${operatories.find((one) => one.OperatoryNum === operatory)?.OpName ?? ""}`;
+    : `${isWeek ? `${weekDay(day)}, ` : ""}${timeText(start)}, ${operatories.find((one) => one.OperatoryNum === operatory)?.OpName ?? ""}`;
 
 const NowLine = ({ minutes, color, hasDot }: { minutes: number; color: string; hasDot?: boolean }) => (
   <div
@@ -300,6 +354,35 @@ function OperatoryHead({
       <i style={color ? { background: color } : {}} />
       <h2>{OpName}</h2>
       <small>{names}</small>
+    </div>
+  );
+}
+
+/** The head of a day in the week, over its operatories from left to right. */
+function DayHead({
+  day,
+  isToday,
+  operatories,
+  onOpen,
+}: {
+  day: Day;
+  isToday: boolean;
+  operatories: readonly string[];
+  onOpen: () => void;
+}) {
+  const names = operatories.join(" · ");
+  return (
+    <div
+      className={`${styles.head} ${styles.ofDay} ${isToday ? styles.isToday : ""}`}
+      data-head=""
+      style={{ gridColumn: `span ${Math.max(1, operatories.length)}` }}
+    >
+      <h2>
+        <button type="button" title={`Open ${longDate(day)}`} onClick={onOpen}>
+          {operatories.length > 0 ? weekDay(day) : weekDay(day).slice(0, 3)}
+        </button>
+      </h2>
+      {names && <small title={names}>{names}</small>}
     </div>
   );
 }
@@ -349,6 +432,10 @@ const Bar = memo(function Bar({
 });
 
 interface ColumnProps {
+  day: Day;
+  isWeek: boolean;
+  /** Where a day begins, the line is darker. */
+  isFirst: boolean;
   operatory: Operatory;
   appointments: readonly Appointment[];
   patients: ReadonlyMap<number, Patient>;
@@ -372,13 +459,17 @@ interface ColumnProps {
 }
 
 function Column(props: ColumnProps) {
-  const { operatory, line, lineColor, isHidden, held } = props;
+  const { day, operatory, line, lineColor, isHidden, held } = props;
   return (
-    <div className={styles.column} data-operatory={operatory.OperatoryNum}>
+    <div
+      className={`${styles.column} ${props.isFirst ? styles.firstOfDay : ""}`}
+      data-operatory={operatory.OperatoryNum}
+      data-day={day}
+    >
       {isHidden ? <p className={styles.notShown}>Not shown to you</p> : <Ground {...props} />}
       {line !== null && <NowLine minutes={line} color={lineColor} />}
       {!isHidden && <Boxes {...props} />}
-      {held?.operatory === operatory.OperatoryNum && (
+      {held?.operatory === operatory.OperatoryNum && held.day === day && (
         <div className={styles.held} style={ofTime(held.start, held.start + held.length)} aria-hidden="true">
           {held.kind === "length" ? `${held.length} min` : timeText(held.start)}
         </div>
@@ -459,7 +550,8 @@ const Ground = memo(
 );
 
 const Boxes = memo(
-  function Boxes({ appointments, patients, lists, view, colors, step, now, selected, stop, heldNumber }: ColumnProps) {
+  function Boxes(props: ColumnProps) {
+    const { appointments, patients, lists, view, colors, step, now, selected, stop, heldNumber } = props;
     const places = place(
       appointments.map((one) => {
         const start = minutesOf(one.AptDateTime);
@@ -481,6 +573,7 @@ const Boxes = memo(
         isSelected={one.AptNum === selected}
         isTabStop={one.AptNum === stop}
         isHeld={one.AptNum === heldNumber}
+        isSmall={props.isWeek}
       />
     ));
   },

@@ -83,7 +83,7 @@ function isStaffed(operatory: Operatory, view: BookLists["ApptViews"][number], b
 }
 
 /** `number` of a view that is gone is the view "none", which shows all there is. */
-export function viewFor(number: number, lists: BookLists, blocks: readonly Block[]): View {
+export function viewFor(number: number, lists: BookLists, blocks: readonly Block[], isWeek = false): View {
   const operatories = lists.Operatories.filter((one) => !one.IsHidden).sort(byOrder);
   const providers = lists.Providers.filter((one) => !one.IsHidden).sort(byOrder);
   const view = lists.ApptViews.find((one) => one.ApptViewNum === number);
@@ -104,7 +104,8 @@ export function viewFor(number: number, lists: BookLists, blocks: readonly Block
   );
   const shown = operatories
     .filter((one) => items.some((item) => item.OpNum === one.OperatoryNum))
-    .filter((one) => !view.OnlyScheduledProvs || isStaffed(one, view, blocks));
+    // In a week each operatory has somebody on one day or another.
+    .filter((one) => isWeek || !view.OnlyScheduledProvs || isStaffed(one, view, blocks));
   return {
     number,
     operatories: shown,

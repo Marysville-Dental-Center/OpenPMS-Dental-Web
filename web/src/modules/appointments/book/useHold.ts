@@ -2,6 +2,7 @@
 // Taking hold of an appointment, by mouse or by key, to move it or to make it longer or shorter. Only an outline moves; the appointment
 // stays where it is until the API has said yes.
 import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Day } from "../../../ui/dates";
 import { lengthWithin, startWithin } from "../move/rules";
 import { type Appointment, lengthOf, minutesOf } from "./answers";
 
@@ -10,6 +11,7 @@ export type Kind = "move" | "length";
 export interface Held {
   appointment: Appointment;
   kind: Kind;
+  day: Day;
   operatory: number;
   start: number;
   length: number;
@@ -33,18 +35,31 @@ const slack = 7;
 /** So near an edge the book scrolls along. */
 const edge = 32;
 
+/** One column of the book. */
+export interface Column {
+  day: Day;
+  operatory: number;
+}
+
 export interface HoldOptions {
   step: number;
   /** From left to right, those one may put something on. */
-  operatories: readonly number[];
+  columns: readonly Column[];
   /** Why this one may not be moved or changed. */
   whyNot: (appointment: Appointment, kind: Kind) => string | null;
   onRefused: (why: string) => void;
   onDrop: (held: Held) => Promise<void>;
 }
 
-const isMoved = ({ appointment, operatory, start, length }: Held): boolean =>
-  operatory !== appointment.Op || start !== minutesOf(appointment.AptDateTime) || length !== lengthOf(appointment);
+export const dayOf = ({ AptDateTime }: Pick<Appointment, "AptDateTime">): Day => AptDateTime?.slice(0, 10) ?? "";
+
+const isMoved = ({ appointment, day, operatory, start, length }: Held): boolean =>
+  day !== dayOf(appointment) ||
+  operatory !== appointment.Op ||
+  start !== minutesOf(appointment.AptDateTime) ||
+  length !== lengthOf(appointment);
+
+const isSame = (one: Column) => (other: Column) => one.day === other.day && one.operatory === other.operatory;
 
 export function useHold(options: HoldOptions) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -91,6 +106,7 @@ export function useHold(options: HoldOptions) {
     (appointment: Appointment, kind: Kind, by: Held["by"]): Held => ({
       appointment,
       kind,
+      day: dayOf(appointment),
       operatory: appointment.Op ?? 0,
       start: minutesOf(appointment.AptDateTime),
       length: lengthOf(appointment),
@@ -119,26 +135,32 @@ export function useHold(options: HoldOptions) {
 
   /** Where the outline is for the place of the pointer. */
   const follow = useCallback(() => {
-    const { held: last, step, operatories } = now.current;
+    const { held: last, step, columns: mayTake } = now.current;
     const from = pressed.current;
     if (!last || !from || !scroller.current) return;
     const columns = [...scroller.current.querySelectorAll<HTMLElement>("[data-operatory]")]
       .map((element) => ({
-        number: Number(element.getAttribute("data-operatory")),
+        operatory: Number(element.getAttribute("data-operatory")),
+        day: element.getAttribute("data-day") ?? "",
         box: element.getBoundingClientRect(),
       }))
-      .filter((one) => operatories.includes(one.number));
+      .filter((one) => mayTake.some(isSame(one)));
     const { x, y } = pointer.current;
-    const own = columns.find((one) => one.number === last.operatory);
+    const own = columns.find(isSame(last));
     const column =
       last.kind === "length" ? own : (columns.find(({ box }) => x >= box.left && x < box.right) ?? own ?? columns[0]);
     if (!column || column.box.height === 0) return;
     const minutes = (height: number) => ((height - column.box.top) / column.box.height) * 24 * 60;
     const next =
       last.kind === "move"
-        ? { ...last, operatory: column.number, start: startWithin(minutes(y - from.grip), last.length, step) }
+        ? {
+            ...last,
+            day: column.day,
+            operatory: column.operatory,
+            start: startWithin(minutes(y - from.grip), last.length, step),
+          }
         : { ...last, length: lengthWithin(Math.round(minutes(y) / step) * step - last.start, last.start, step) };
-    if (next.operatory !== last.operatory || next.start !== last.start || next.length !== last.length) change(next);
+    if (!isSame(next)(last) || next.start !== last.start || next.length !== last.length) change(next);
   }, [change]);
 
   /** At an edge the book goes along as long as the pointer is there. */
@@ -219,7 +241,7 @@ export function useHold(options: HoldOptions) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const { held: last, step, operatories } = now.current;
+      const { held: last, step, columns } = now.current;
       if (!last || last.isWaiting || event.ctrlKey || event.altKey || event.metaKey) return;
       // Nothing else hears a key meanwhile: another day would pull the book away from under it.
       event.preventDefault();
@@ -236,7 +258,7 @@ export function useHold(options: HoldOptions) {
             : {
                 ...last,
                 start: down === 0 ? last.start : startWithin(last.start + down * step, last.length, step),
-                operatory: operatories[operatories.indexOf(last.operatory) + right] ?? last.operatory,
+                ...columns[columns.findIndex(isSame(last)) + right],
               },
         );
       }

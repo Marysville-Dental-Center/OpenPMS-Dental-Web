@@ -15,7 +15,7 @@ import styles from "./DateBar.module.css";
 
 type Move = readonly [words: string, to: (day: Day) => Day];
 /** Beside the day back and ahead: what the buttons at the top of the Windows app do. */
-const far: readonly (readonly [name: string, moves: readonly Move[]])[] = [
+const jumps: readonly (readonly [name: string, moves: readonly Move[]])[] = [
   [
     "Back",
     [
@@ -37,15 +37,28 @@ const far: readonly (readonly [name: string, moves: readonly Move[]])[] = [
 const titleOf = (day: Day, today: Day) =>
   day.slice(0, 4) === today.slice(0, 4) ? longDate(day).replace(/, \d{4}$/, "") : longDate(day);
 
-export type Shape = "day" | "list";
+const monthDay = (day: Day) =>
+  longDate(day)
+    .replace(/^\w+, /, "")
+    .replace(/, \d{4}$/, "");
+/** January 4 – 8, or January 30 – February 3, 2028 */
+export function weekTitle(first: Day, last: Day, today: Day): string {
+  const end = first.slice(0, 7) === last.slice(0, 7) ? String(Number(last.slice(8))) : monthDay(last);
+  const year = last.slice(0, 4) === today.slice(0, 4) ? "" : `, ${last.slice(0, 4)}`;
+  return `${monthDay(first)} – ${end}${year}`;
+}
+
+export type Shape = "day" | "week" | "list";
 const shapes = [
   { value: "day", text: "Day" },
+  { value: "week", text: "Week" },
   { value: "list", text: "List" },
 ] as const;
 
 /** The day and the view, by mouse and by key. */
 export function DateBar({
   day,
+  week,
   onDay,
   views,
   view,
@@ -56,13 +69,15 @@ export function DateBar({
   children,
 }: {
   day: Day;
+  /** The days that the week shows; then one goes on by weeks. */
+  week: readonly Day[] | null;
   onDay: (day: Day) => void;
   views: BookLists["ApptViews"];
   /** 0 is the view "none"; `undefined` while it isn't known yet. */
   view: number | undefined;
   hasNone: boolean;
   onView: (view: number) => void;
-  /** As the drawing, or as a list in words. */
+  /** As the drawing, of a day or a week, or as a list in words. */
   shape: Shape;
   onShape: (shape: Shape) => void;
   /** At the right end. */
@@ -71,9 +86,11 @@ export function DateBar({
   const today = useToday();
   const [isOpen, setOpen] = useState(false);
   const title = useRef<HTMLButtonElement>(null);
+  const far = week ? 7 : 1;
+  const one = week ? "One week" : "One day";
   useKeys([
-    { keys: "ArrowLeft", does: "One day back", run: () => onDay(addDays(day, -1)) },
-    { keys: "ArrowRight", does: "One day ahead", run: () => onDay(addDays(day, 1)) },
+    { keys: "ArrowLeft", does: `${one} back`, run: () => onDay(addDays(day, -far)) },
+    { keys: "ArrowRight", does: `${one} ahead`, run: () => onDay(addDays(day, far)) },
     { keys: "T", does: "Today", run: () => onDay(today) },
     ...views.slice(0, 12).map((one, index) => ({
       keys: `F${index + 1}`,
@@ -94,7 +111,7 @@ export function DateBar({
           title="Another day"
           onClick={() => setOpen(!isOpen)}
         >
-          {titleOf(day, today)}
+          {week?.[0] ? weekTitle(week[0], week.at(-1) ?? day, today) : titleOf(day, today)}
           <Icon name="down" />
         </button>
       </h1>
@@ -115,12 +132,12 @@ export function DateBar({
         />
       )}
       <fieldset className={styles.moves} aria-label="Another day">
-        <Button icon="left" iconOnly onPress={() => onDay(addDays(day, -1))}>
-          One day back
+        <Button icon="left" iconOnly onPress={() => onDay(addDays(day, -far))}>
+          {`${one} back`}
         </Button>
         <Button onPress={() => onDay(today)}>Today</Button>
-        <Button icon="right" iconOnly onPress={() => onDay(addDays(day, 1))}>
-          One day ahead
+        <Button icon="right" iconOnly onPress={() => onDay(addDays(day, far))}>
+          {`${one} ahead`}
         </Button>
       </fieldset>
       <Segments label="Show as" value={shape} segments={shapes} onChange={onShape} />
@@ -175,7 +192,7 @@ function Days({
     >
       <Calendar day={day} onChoose={onDay} focus />
       <div className={styles.far}>
-        {far.map(([name, moves]) => (
+        {jumps.map(([name, moves]) => (
           <fieldset key={name}>
             <legend>{name}</legend>
             {moves.map(([words, to]) => (

@@ -3,13 +3,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Operations } from "../../../api/types";
+import { useTimeAt } from "../../../app/clock";
 import { useTell } from "../../../app/notice";
 import { troubleOf } from "../../../app/problems";
 import { type Answers, isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { isInDoubt, useSave } from "../../../app/saving";
 import { blockedText } from "../../../ui/Button";
-import { timeText } from "../../../ui/dates";
+import { type Day, timeText, weekDay } from "../../../ui/dates";
 import {
   type Appointment,
   type Block,
@@ -20,7 +21,7 @@ import {
   type Patient,
 } from "../book/answers";
 import { nameIn } from "../book/facts";
-import type { Held, Kind } from "../book/useHold";
+import { dayOf, type Held, type Kind } from "../book/useHold";
 import { screensOf, versionAfter } from "../saved";
 import { type Choice, type MoveAsked, MoveQuestion } from "./MoveQuestion";
 import { atTime, broughtBy, isWhereItWas, longest, patternOfLength } from "./rules";
@@ -54,6 +55,7 @@ export function useMover({ appointments, patients, blocks, lists, step }: MoverO
   const memory = useQueryClient();
   const tell = useTell();
   const { missing, may } = useRights();
+  const timeAt = useTimeAt();
   const saveAsking = useSaveAsking();
   const { save: saveMove } = useSave("moveAppointment");
   const { save: saveLength } = useSave("resizeAppointment");
@@ -89,13 +91,22 @@ export function useMover({ appointments, patients, blocks, lists, step }: MoverO
       setAsked({ ...question, answer });
     });
 
-  const move = async (before: Appointment, operatory: BookLists["Operatories"][number], start: number) => {
+  const move = async (before: Appointment, operatory: BookLists["Operatories"][number], day: Day, start: number) => {
     const name = nameOf(before);
-    const placeOf = (minutes: number, op: string) => `${timeText(minutes)}, ${op}`;
+    const isOther = day !== dayOf(before);
+    // The day is said only where it is another one.
+    const placeOf = (minutes: number, op: string, of: Day) =>
+      `${isOther ? `${weekDay(of)}, ` : ""}${timeText(minutes)}, ${op}`;
     const wasIn = lists.Operatories.find((one) => one.OperatoryNum === before.Op)?.OpName ?? "";
-    const was = placeOf(minutesOf(before.AptDateTime), wasIn);
-    const to = placeOf(start, operatory.OpName);
-    const brings = broughtBy(before, patients.get(before.PatNum ?? 0), { operatory, start }, blocks, lists);
+    const was = placeOf(minutesOf(before.AptDateTime), wasIn, dayOf(before));
+    const to = placeOf(start, operatory.OpName, day);
+    const brings = broughtBy(
+      before,
+      patients.get(before.PatNum ?? 0),
+      { operatory, start },
+      blocks.filter((one) => one.SchedDate === day),
+      lists,
+    );
     const choice: Choice | null = isNote(before)
       ? { hasArrival: false, hasProviders: false }
       : await askMove({
@@ -110,7 +121,9 @@ export function useMover({ appointments, patients, blocks, lists, step }: MoverO
 
     const { arrival, providers } = brings;
     const time = before.AptDateTime ?? "";
-    const body: MoveBody = { AptDateTime: atTime(time, start), Op: operatory.OperatoryNum, Source: "Schedule" };
+    // Another day may be another distance from Greenwich.
+    const at = (minutes: number) => (isOther ? timeAt(day, minutes) : atTime(time, minutes));
+    const body: MoveBody = { AptDateTime: at(start), Op: operatory.OperatoryNum, Source: "Schedule" };
     // What goes back is exactly what is changed here.
     const old: MoveBody = { AptDateTime: time, Op: before.Op ?? 0, Source: "Schedule" };
     if (choice.hasProviders && providers?.ProvNum !== undefined) {
@@ -127,7 +140,7 @@ export function useMover({ appointments, patients, blocks, lists, step }: MoverO
       old.Pattern = before.Pattern;
     }
     if (choice.hasArrival && arrival) {
-      body.DateTimeAskedToArrive = arrival.time === null ? null : atTime(time, arrival.time);
+      body.DateTimeAskedToArrive = arrival.time === null ? null : at(arrival.time);
       old.DateTimeAskedToArrive = before.DateTimeAskedToArrive;
     }
     const Path = { AptNum: before.AptNum };
@@ -192,9 +205,13 @@ export function useMover({ appointments, patients, blocks, lists, step }: MoverO
       tell({ kind: "warning", text: elsewhere });
       return;
     }
+    if (now.AptStatus === "Complete" && held.day !== dayOf(now)) {
+      tell({ kind: "warning", text: "Not allowed to move completed appointments to a different day." });
+      return;
+    }
     const operatory = lists.Operatories.find((one) => one.OperatoryNum === held.operatory);
     if (held.kind === "length") await resize(now, held.length);
-    else if (operatory) await move(now, operatory, held.start);
+    else if (operatory) await move(now, operatory, held.day, held.start);
   };
 
   return {
