@@ -26,6 +26,12 @@
   padding: var(--space-1) 0 0;
 }
 
+/* Beside them the alerts give way, and not the buttons: these would need a second line, and the notes below would lose it. */
+.page > header:not(:has(.below)) > :last-child {
+  flex: none;
+  max-width: 100%;
+}
+
 /* Much has to be in view at once here, all day: a little smaller than elsewhere, but for a finger. */
 :global(:root:not([data-density="touch"])) :is(.page > header, .top, .listHead, .pictures) {
   --control: 1.9375rem;
