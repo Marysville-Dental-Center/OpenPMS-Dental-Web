@@ -309,6 +309,65 @@ test("the history on paper: the whole birth date, problems, allergies and notes,
   expect(read("patients/912?")[0]?.address).toContain("ForPrint=true");
 });
 
+test("the growth chart: each exam at its age, and nothing for who may not see the birth date", async () => {
+  await open();
+  await choose("More for the medical history", /^Growth Chart/);
+  const chart = await panel("Growth Chart");
+  // The made-up server gives the birth date for the paper alone.
+  expect(await chart.findByText(/^The growth chart goes by the birth date/)).toBeTruthy();
+  cleanup();
+  known.birthdate = "2015-03-14";
+  known.history.Vitalsigns = [
+    { VitalsignNum: 51, DateTaken: "2020-03-14", Height: 43, Weight: 40 },
+    { VitalsignNum: 52, DateTaken: "2026-09-14", Height: 58, Weight: 400 },
+    { VitalsignNum: 53, DateTaken: "2016-03-14", Height: 30, Weight: 0 },
+  ];
+  await open();
+  await choose("More for the medical history", /^Growth Chart/);
+  const heights = within(await (await panel("Growth Chart")).findByRole("table", { name: "Height by age" }));
+  expect(heights.getAllByRole("row").map((one) => one.textContent)).toEqual([
+    ...["DateAgeHeight", "03/14/20205 y 0 m43 in", "09/14/202611 y 6 m58 in"],
+  ]);
+  expect(screen.getByText("1 exam isn't on the chart, which goes from 2 to 20 years and up to 230 lbs.")).toBeTruthy();
+  await expectNoAxeFaults();
+});
+
+test("Medication Reconcile: the patient's list beside the chart's, and the days on which it was done", async () => {
+  known.granted = [...known.granted, "EhrMeasureEventEdit"];
+  const letter = { DocNum: 5020, DocCategory: 1, Description: "Letter", DateCreated: null, FileName: "a.docx" };
+  known.images = [
+    letter,
+    {
+      DocNum: 5021,
+      DocCategory: 1,
+      Description: "Made-up list",
+      DateCreated: "2026-11-12T09:00:00-08:00",
+      FileName: "a.JPG",
+    },
+  ];
+  known.reconciled = [{ EhrMeasureEventNum: 88, DateTEvent: "2026-05-14T09:20:00-07:00" }];
+  await open();
+  await choose("More for the medical history", /^Medication Reconcile/);
+  const card = within(screen.getByRole("heading", { name: "Medication Reconcile" }).closest("section") as HTMLElement);
+  await card.findByText(/^05\/14\/2026/);
+  await pick(card, /^Image to Reconcile/, /11\/12\/2026 - Made-up list/);
+  expect(await card.findByRole("img", { name: "To reconcile" })).toBeTruthy();
+  // For this alone one may open it, also without the right to all images.
+  expect(read("documents/5021/File")[0]?.address).toMatch(/For=Medications&PatNum=912$/);
+  await expectNoAxeFaults();
+  await press("Add", within(card.getByRole("region", { name: "Reconciled" })));
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(saves()[0]?.body).toMatchObject({ PatNum: 912, EventType: "MedicationReconcile", MoreInfo: "" });
+  await press(/^Delete 05\/14\/2026/, card);
+  await press("Delete", within(await screen.findByRole("dialog", { name: "Delete this record?" })));
+  await waitFor(() => expect(saves()[1]?.method).toBe("DELETE"));
+  expect(saves()[1]?.headers.get("If-Match")).toBe('"88.1"');
+  // A medication opens beside it, and the list stays in view.
+  await choose("More for Sample tablets (Samplium)", /^Edit/);
+  await panel("Medication for Patient");
+  expect(card.getByRole("img", { name: "To reconcile" })).toBeTruthy();
+});
+
 test("without its line in the audit trail nothing is printed", async () => {
   const texts = papers();
   await open();

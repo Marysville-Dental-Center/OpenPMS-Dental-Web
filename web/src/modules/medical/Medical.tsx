@@ -25,6 +25,7 @@ import { Empty, Failed, Loading } from "../../ui/States";
 import { reviewOf } from "./DictatedHistory";
 import type { Ready } from "./Entry";
 import { refusalWords } from "./form";
+import { GrowthChart } from "./GrowthChart";
 import {
   allergyName,
   etagOf,
@@ -54,6 +55,7 @@ import {
   RelativePanel,
   VitalsPanel,
 } from "./Panels";
+import { Reconcile } from "./Reconcile";
 import { refusalOf, useMedical } from "./reading";
 import {
   type AnySaved,
@@ -125,7 +127,6 @@ const vitalsColumns: ListColumn<Vitals>[] = (
   ] as const
 ).map(([head, field]) => ({ head, isNumber: true, show: (one) => vitalsRow(one)[field] }));
 
-const inWindowsApp = { why: "In the Windows app." };
 const noCodes =
   "The codes used for Tobacco Use Screening assessments do not exist in the LOINC table in your database. You must run the Code System Importer tool in Setup > Chart > EHR first.";
 
@@ -151,6 +152,7 @@ function Page({ medical }: { medical: Ready }) {
   const [premed, setPremed] = useState<boolean | null>(null);
   /** The lists of which the inactive ones show too. */
   const [shownToo, setShownToo] = useState<ReadonlySet<keyof Shown>>(new Set());
+  const [isReconciling, setReconciling] = useState(false);
   const { print, paper } = useMedicalPaper(medical);
   const [own] = usePatients([PatNum]).rows ?? [];
   const dictation = useDictation({
@@ -221,7 +223,6 @@ function Page({ medical }: { medical: Ready }) {
     },
   };
   const isBlocked = ({ needs, why }: Blocked) => Boolean(needs || why);
-  const later = (text: string): MenuEntry => ({ text, ...inWindowsApp, onSelect: () => {} });
   const openPanel = useOpenPanel();
   const more: (MenuEntry | "line")[] = [
     ...[adds.allergy, adds.medication, adds.problem, ...(Tobacco ? [adds.assessment] : [])]
@@ -242,8 +243,8 @@ function Page({ medical }: { medical: Ready }) {
         ]
       : []),
     { text: "Decision Support", onSelect: () => void openPanel("decision-support", { PatNum }) },
-    later("Growth Chart"),
-    later("Medication Reconcile"),
+    { text: "Growth Chart", onSelect: () => show(<GrowthChart PatNum={PatNum} />, "growth chart") },
+    { text: "Medication Reconcile", onSelect: () => setReconciling(true) },
     { text: "Print Medications", icon: "print", onSelect: () => void print("MedicationList", shown()) },
     { text: "Print Medical", icon: "print", onSelect: () => void print("MedicalInformation", shown()) },
   ];
@@ -352,6 +353,11 @@ function Page({ medical }: { medical: Ready }) {
           </>
         }
       />
+      {isReconciling && (
+        <div className={styles.above}>
+          <Reconcile PatNum={PatNum} onClose={() => setReconciling(false)} />
+        </div>
+      )}
       <div className={styles.body}>
         <div className={styles.info}>
           <Card

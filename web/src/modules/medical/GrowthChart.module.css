@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart path {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-width: 0.5;
+}
+
+.chart .strong {
+  stroke: var(--stroke-strong);
+  stroke-width: 1;
+}
+
+.chart text {
+  fill: var(--text-secondary);
+  font-size: 11px;
+}
+
+.chart circle {
+  fill: var(--accent);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.list {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.list :is(th, td) {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--stroke);
+}

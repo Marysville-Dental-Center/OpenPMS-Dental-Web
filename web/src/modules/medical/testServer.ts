@@ -139,6 +139,11 @@ export const known = {
   instead: [] as [method: string, begins: string, answer: () => Response | Promise<Response>][],
   /** The server after 1.0.0 compares `…Old` with what is stored; 1.0.0 refuses these members. */
   comparesOld: false,
+  images: [] as Partial<Schemas["ImagesModuleRow"]>[],
+  /** When the medications were reconciled. */
+  reconciled: [] as Partial<Schemas["EhrMeasureEvent"]>[],
+  /** What the patient's own read has of it, for who may see it. */
+  birthdate: null as string | null,
 };
 export function begin(): void {
   asked.length = 0;
@@ -150,6 +155,9 @@ export function begin(): void {
     dictated: null,
     instead: [],
     comparesOld: false,
+    birthdate: null,
+    images: [],
+    reconciled: [],
   });
 }
 
@@ -262,7 +270,7 @@ function answer(one: Asked): Response | Promise<Response> {
   if (is("/speech/jobs/77")) return json({ JobNum: 77, State: "Accepted" });
   // The birth date is whole for the paper alone.
   if (is("/patients/912?ForPrint=true")) return json(ines);
-  if (address === "/api/v1/patients/912") return json({ ...ines, Birthdate: null });
+  if (address === "/api/v1/patients/912") return json({ ...ines, Birthdate: known.birthdate });
   if (is("/audit/trail/Printing")) return new Response(null, { status: 204 });
   if (is("/patients/Search")) return json({ Items: [ines], HasMore: false, ServerDateTime: "" });
   if (is("/referencedata")) {
@@ -291,6 +299,12 @@ function answer(one: Asked): Response | Promise<Response> {
     return withScreen({ MedsNotRecorded: body.MedsDocumented === true });
   }
   if (is("/chartmodules/912")) return json({ PatNum: 912, Covers: { PatNums: [912] } });
+  if (is("/patients/912/ImagesToChoose"))
+    return json({ PatNum: 912, Images: known.images, Covers: { PatNums: [912] } });
+  if (is("/documents/")) return new Response("made up", { headers: { "Content-Type": "image/png" } });
+  if (is("/ehrmeasureevents/") && method === "GET")
+    return json(known.reconciled[0], 200, { ETag: `"${known.reconciled[0]?.EhrMeasureEventNum}.1"` });
+  if (is("/ehrmeasureevents?")) return page(known.reconciled);
   if (is("/allergydefs")) return method === "GET" ? page(allergyDefs) : json({ AllergyDefNum: 6, ...body });
   if (is("/cdspermissions"))
     return page(known.rules.length ? [{ UserNum: 1, ShowCDS: true, MedicationCDS: true, ProblemCDS: true }] : []);
