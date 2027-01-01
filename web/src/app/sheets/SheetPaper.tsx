@@ -4,8 +4,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { fromArgb } from "../../ui/colors";
-import styles from "./Paper.module.css";
-import { type Filled, grown, isText, type SheetField } from "./sheet";
+import { type Filled, grown, isText, type SheetField } from "./drawing";
+import styles from "./SheetPaper.module.css";
 
 /** What the browser takes for an inch, whatever the screen has. */
 const dots = 96;
@@ -13,7 +13,7 @@ const inches = (hundredths = 0) => `${hundredths / 100}in`;
 const colorOf = ({ ItemColor }: SheetField) => (ItemColor ? fromArgb(ItemColor) : undefined);
 
 /** `pictures`: by the name that the field has. `onReady`: all is in its place, and the printer can have it. */
-export function Paper({
+export function SheetPaper({
   sheets,
   pictures,
   onReady,

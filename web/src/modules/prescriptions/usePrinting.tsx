@@ -6,22 +6,14 @@ import { ask as askApi } from "../../api/client";
 import { type Lists, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { useSave } from "../../app/saving";
+import type { Filled } from "../../app/sheets/drawing";
+import { NotPrinted, usePrintSheets } from "../../app/sheets/usePrintSheets";
 import { useAsk } from "../../ui/Dialog";
 import { shortDate } from "../../ui/dates";
-import { Paper } from "./Paper";
 import { asksForProcedure, missingIn, type RxPat } from "./rx";
-import { builtInPlaces, type Filled, inBatches, type Kind, layoutFor, placesIn, undrawn } from "./sheet";
+import { builtInPlaces, inBatches, type Kind, layoutFor, placesIn } from "./sheet";
 import { useReadAgain } from "./useReadAgain";
 import { wordsFor } from "./words";
-
-interface Job {
-  sheets: readonly Filled[];
-  pictures: ReadonlyMap<string, string>;
-  done: () => void;
-}
-
-/** Why it can't be printed, for a person. */
-class NotPrinted extends Error {}
 
 export interface Printing {
   /** True when a person said that it is printed. */
@@ -40,7 +32,7 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
   const { lists } = useLists("SheetDefs", "Prefs", "ClinicPrefs", "Clinics");
   const { save } = useSave("printRxPats");
   const readAgain = useReadAgain();
-  const [job, setJob] = useState<Job | null>(null);
+  const { put, paper } = usePrintSheets(ClinicNum);
   const [isPrinting, setPrinting] = useState(false);
   const isBusy = useRef(false);
 
@@ -63,27 +55,7 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
       const Body = { ...layout, PatNum, ClinicNum, RxNums: RxNumsOfOne };
       sheets.push((await askApi("fillSheet", { Body })).data);
     }
-    const fields = sheets.flatMap((one) => one.Fields);
-    const [first] = undrawn(fields);
-    if (first)
-      throw new NotPrinted(
-        `This layout has a ${first}, which the web app can't print yet. Use the Windows app for it.`,
-      );
-    const pictures = new Map<string, string>();
-    try {
-      for (const Name of new Set(fields.filter((one) => one.FieldType === "Image").map((one) => one.FieldName ?? ""))) {
-        const Query = { Folder: "SheetImages", Name, ...(ClinicNum && { ClinicNum }) } as const;
-        try {
-          pictures.set(Name, URL.createObjectURL((await askApi("getPracticeFile", { Query })).data));
-        } catch {
-          // As in the Windows app: a picture that is gone leaves its place empty.
-        }
-      }
-      await new Promise<void>((done) => setJob({ sheets, pictures, done }));
-    } finally {
-      setJob(null);
-      for (const address of pictures.values()) URL.revokeObjectURL(address);
-    }
+    await put(sheets);
   };
 
   const run = async (work: () => Promise<boolean>): Promise<boolean> => {
@@ -150,15 +122,6 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
       });
     },
     isPrinting,
-    paper: job && (
-      <Paper
-        sheets={job.sheets}
-        pictures={job.pictures}
-        onReady={() => {
-          window.addEventListener("afterprint", job.done, { once: true });
-          window.print();
-        }}
-      />
-    ),
+    paper,
   };
 }

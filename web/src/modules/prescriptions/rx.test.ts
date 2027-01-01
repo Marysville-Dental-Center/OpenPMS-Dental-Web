@@ -1,5 +1,7 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+; // SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { expect, test } from "vitest";
+import { grown, type SheetField, undrawn } from "../../app/sheets/drawing";
 import { newsOf } from "./ErxPanel";
 import {
   type Alert,
@@ -18,7 +20,7 @@ import {
   templatesFor,
   usualPrescriber,
 } from "./rx";
-import { grown, inBatches, layoutFor, placesIn, type SheetField, undrawn } from "./sheet";
+import { inBatches, layoutFor, placesIn } from "./sheet";
 
 test("the list has the newest first, and the looks into the monitoring service apart", () => {
   const { prescriptions, looks } = parted([
