@@ -340,8 +340,8 @@ export function formsAnswers(change, refuse) {
       if (given.TreatPlanNum) return pass;
       const layout = layouts.find((one) => one.def.SheetDefNum === given.SheetDefNum);
       // Labels and letters that come with the program: the part for letters has them.
-      if (given.BuiltIn) return pass;
-      if (!layout || !personOf(given.PatNum)) throw refuse(400, "validation", "Not valid");
+      if (given.BuiltIn || !layout) return pass;
+      if (!personOf(given.PatNum)) throw refuse(400, "validation", "Not valid");
       const one = filled(given.PatNum, layout.def, layout.fields, given);
       return { ...one, Grids: gridsOf(one) };
     },

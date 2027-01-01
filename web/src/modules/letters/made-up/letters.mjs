@@ -270,7 +270,8 @@ export function makeLetters({ today, refuse, change }) {
     }),
     "POST /sheets/Fill": ({ body }) => {
       if (body?.BuiltIn === "PatientLetter" || body?.BuiltIn === "ReferralLetter") return { body: paper(body.PatNum) };
-      const lines = labels[body?.BuiltIn];
+      // The practice's own label, of Setup's layouts.
+      const lines = labels[body?.SheetDefNum === 9505 ? "LabelPatientMail" : body?.BuiltIn];
       return lines && { body: label(...lines) };
     },
     "POST /sheets/FillMany": ({ body }) => ({
