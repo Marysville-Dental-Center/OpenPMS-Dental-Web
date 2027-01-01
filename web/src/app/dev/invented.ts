@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Invented people and figures, the same ones each time.
 
+import type { Given } from "../AutoNote";
+
 const lastNames = ["Sample", "Example", "Muster", "Demo", "Trial", "Model", "Test", "Specimen", "Pattern", "Draft"];
 const firstNames = ["Anna", "Ben", "Carla", "Dan", "Eva", "Finn", "Gina", "Hugo", "Ines", "Jon", "Kira", "Leo"];
 const kinds = ["Cleaning", "Filling", "Payment", "Adjustment", "Claim", "Exam", "Crown"];
@@ -55,3 +57,62 @@ export function entries(count: number): readonly Entry[] {
     };
   });
 }
+
+// ---- Auto notes ------------------------------------------------------------------------------------------------------------------------
+
+const prompt = (Descript: string, ControlType: string, ControlLabel: string, ControlOptions: string) => ({
+  AutoNoteControlNum: 0,
+  Descript,
+  ControlType,
+  ControlLabel,
+  ControlOptions,
+});
+const note = (AutoNoteNum: number, AutoNoteName: string, MainText: string, Category: number | null = null) => ({
+  AutoNoteNum,
+  AutoNoteName,
+  MainText,
+  Category,
+  ProcCodes: "",
+});
+/** As in the picture of the design. */
+export const autoNoteLists = {
+  AutoNotes: [
+    note(
+      1,
+      "Sample crown note",
+      '[Prompt:"Completed Procedures"]\nPatient is [Prompt:"Patient is"]. Numbed with [Prompt:"Numbed with"], kept dry with ' +
+        '[Prompt:"Kept dry with"]. Shade [Prompt:"Shade"]. Next visit [Prompt:"Next visit"].',
+      1,
+    ),
+    note(2, "Sample filling note", 'Filling, shade [Prompt:"Shade"].', 1),
+    note(3, "Exam without findings", "Nothing new was found."),
+  ],
+  AutoNoteControls: [
+    prompt("Patient is", "OneResponse", "How is the patient?", "well, nothing new\nin pain"),
+    prompt("Numbed with", "OneResponse", "Numbed with", "Sample numbing 1\nSample numbing 2\nnothing"),
+    prompt(
+      "Kept dry with",
+      "MultiResponse",
+      "Kept dry with",
+      "Cotton rolls\nSample clamp\nSuction\nDry angle\nNothing",
+    ),
+    prompt("Shade", "Text", "Shade", ""),
+    prompt(
+      "Next visit",
+      "OneResponse",
+      "Next visit",
+      "in one week\nin six months\nfor a filling: {Sample filling note}",
+    ),
+  ],
+  Defs: [
+    {
+      DefNum: 1,
+      Category: "AutoNoteCats",
+      ItemName: "Crowns and fillings",
+      ItemOrder: 0,
+      ItemValue: "",
+      IsHidden: false,
+    },
+  ],
+  Prefs: [],
+} as unknown as Given;

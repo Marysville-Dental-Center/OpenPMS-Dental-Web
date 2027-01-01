@@ -24,11 +24,16 @@ import { SignatureBox, type Stroke } from "../../ui/SignatureBox";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { Tabs } from "../../ui/Tabs";
 import { TimeField } from "../../ui/TimeField";
+import { Composer } from "../AutoNote";
+import { insertAt } from "../autoNotes";
 import { HandFrame } from "../InHand";
 import { SignerForm } from "../Signer";
 import styles from "./Gallery.module.css";
+import { autoNoteLists } from "./invented";
 
 export function Gallery() {
+  const [isComposing, setComposing] = useState(false);
+  const [words, setWords] = useState("");
   return (
     <AskProvider>
       <div className={styles.screen}>
@@ -39,6 +44,10 @@ export function Gallery() {
           <Plan />
           <Cards />
           <Signing />
+          <Group title="Auto note, beside the page">
+            <NoteField label="Note" value={words} onChange={setWords} />
+            <Button onPress={() => setComposing(true)}>Auto Note</Button>
+          </Group>
           <Others />
           <Finding />
           <Paper />
@@ -52,7 +61,16 @@ export function Gallery() {
             </Failed>
           </Group>
         </main>
-        <Payment />
+        {isComposing ? (
+          <Composer
+            lists={autoNoteLists}
+            procedures={["#14-Crown"]}
+            onInsert={(more) => setWords(insertAt(words, more))}
+            onClose={() => setComposing(false)}
+          />
+        ) : (
+          <Payment />
+        )}
       </div>
     </AskProvider>
   );

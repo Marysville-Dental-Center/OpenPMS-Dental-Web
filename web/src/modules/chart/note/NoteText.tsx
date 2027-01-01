@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The text of a group note where one types it: in its row, and in its panel. Both work on the same draft. A locked note is added to.
-import { type KeyboardEvent, useEffect, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { AutoNotePanel } from "../../../app/AutoNote";
+import { bookOf, hasPrompts, insertAt, withProcedures } from "../../../app/autoNotes";
 import { useApi } from "../../../app/data";
+import { useLists } from "../../../app/lists";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -11,9 +14,9 @@ import { Button, blockedText } from "../../../ui/Button";
 import { NoteField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { Failed, Loading } from "../../../ui/States";
-import { later } from "../Later";
 import type { Lists } from "../lists";
 import { type Live, useNow } from "../live";
+import { completedLines } from "./completed";
 import { useDrafts } from "./drafts";
 import { MergePanel } from "./MergePanel";
 import { faultOf, plain } from "./merge";
@@ -40,11 +43,14 @@ export function useNoteEdit({
   PatNum,
   isAudit,
   window,
+  procNums = window.ProcNums,
 }: {
   live: Live;
   PatNum: number;
   isAudit: boolean;
   window: GroupWindow;
+  /** The procedures as they are chosen now, where they can be changed beside the text. */
+  procNums?: readonly number[];
 }) {
   const { open, close } = useSidePanel();
   const { User } = useSession().session;
@@ -59,6 +65,17 @@ export function useNoteEdit({
   const text = draft?.text ?? stored;
   const fault = faultOf(text);
 
+  const { lines, lists } = useNow(live);
+  const book = useLists("AutoNotes", "AutoNoteControls").lists;
+  /** For the prompt Completed Procedures, which answers itself, also when the note is saved. */
+  const procedures = completedLines(procNums, lines, lists);
+  const filled = (words: string) =>
+    book ? withProcedures(words, procedures, bookOf(book.AutoNotes, book.AutoNoteControls)) : words;
+  const type = (next: string) => {
+    const begun = drafts.of(ProcNum)?.begun ?? { note: stored, ProcNoteNum };
+    drafts.type({ PatNum, ProcNum, text: next, begun });
+  };
+
   /** What came of a save: the draft goes, or stays and says why, or two notes are to be made one. */
   const settle = (saved: NoteSaved): boolean => {
     const now = drafts.of(ProcNum);
@@ -70,7 +87,7 @@ export function useNoteEdit({
   const save = async (merging?: Merging): Promise<boolean> => {
     const now = drafts.of(ProcNum);
     if (!now || faultOf(now.text)) return false;
-    return settle(await saveNote(ProcNum, now.text, now.begun.ProcNoteNum, merging));
+    return settle(await saveNote(ProcNum, filled(now.text), now.begun.ProcNoteNum, merging));
   };
   const merge = (theirs: Theirs) => {
     const now = drafts.of(ProcNum);
@@ -101,8 +118,11 @@ export function useNoteEdit({
     isOlder: draft !== undefined && draft.begun.ProcNoteNum !== ProcNoteNum,
     why: blockedText(whyNotType(facts, isAudit, User.UserNum, rights)),
     whyNotAppend: blockedText(whyNotAppend(facts, isAudit, User.UserNum, rights)),
-    type: (next: string) =>
-      drafts.type({ PatNum, ProcNum, text: next, begun: draft?.begun ?? { note: stored, ProcNoteNum } }),
+    type,
+    procedures,
+    filled,
+    /** The words of an auto note, where the cursor was. */
+    insert: (words: string, at: number | null) => type(insertAt(drafts.of(ProcNum)?.text ?? stored, words, at)),
     drop: () => drafts.drop(ProcNum),
     settle,
     save,
@@ -118,9 +138,12 @@ export function NoteText({
   edit,
   isInRow,
   onSign,
+  onAutoNote,
 }: {
   edit: NoteEdit;
   isInRow?: boolean;
+  /** Opens the composer, for a new auto note or for the prompts that are still open. */
+  onAutoNote: (asked: AskedNote) => void;
   /** Opens Sign Note. Not where the boxes stand below. */
   onSign?: () => void;
 }) {
@@ -129,8 +152,9 @@ export function NoteText({
     if (!draft || (await edit.save())) onSign?.();
   };
   const { draft, text, fault, why } = edit;
+  const caret = useRef<number | null>(null);
   return (
-    <div className={styles.editor}>
+    <div className={styles.editor} onSelect={(event) => (caret.current = caretOf(event.target))}>
       {edit.isOlder && (
         <Bar kind="warning">This note was saved by somebody since you began. You choose when you save.</Bar>
       )}
@@ -155,7 +179,10 @@ export function NoteText({
           >
             {isInRow ? "Save" : "Save Notes"}
           </Button>
-          <Button why={later}>Auto Note</Button>
+          <Button onPress={() => onAutoNote({ insert: (words) => edit.insert(words, caret.current) })}>
+            Auto Note
+          </Button>
+          {hasPrompts(text) && <Button onPress={() => onAutoNote({ text, insert: edit.type })}>Edit Auto Note</Button>}
           {onSign && (
             <Button busy={edit.isSaving} onPress={() => void sign()} {...(!text.trim() && { why: "Has no note" })}>
               {draft ? "Save and Sign" : "Sign"}
@@ -174,6 +201,26 @@ export function NoteText({
   );
 }
 
+/** What the composer is opened for. With a text it goes through its open prompts, and gives the whole of it back. */
+export interface AskedNote {
+  text?: string;
+  insert: (words: string) => void;
+}
+
+/** Where the cursor stands in a field. */
+export const caretOf = (target: EventTarget): number | null =>
+  target instanceof HTMLTextAreaElement ? target.selectionStart : null;
+
+/** The composer beside the page. */
+export function useComposer(procedures: readonly string[]) {
+  const { open, close } = useSidePanel();
+  return ({ text, insert }: AskedNote) =>
+    void open(<AutoNotePanel text={text} procedures={procedures} onInsert={insert} onClose={close} />, {
+      name: "auto note",
+      comesBack: true,
+    });
+}
+
 /** What is added to a locked note, until it is saved. */
 export function useAddition(edit: NoteEdit) {
   const [text, setText] = useState("");
@@ -184,12 +231,14 @@ export function useAddition(edit: NoteEdit) {
     setText,
     signing,
     isThere,
+    /** The words of an auto note, behind what is there. */
+    add: (words: string) => setText((before) => before + words),
     drop: () => {
       setText("");
       signing.sign([]);
     },
     save: async (): Promise<boolean> => {
-      if (!isThere || !(await edit.append(text, signing.signature))) return false;
+      if (!isThere || !(await edit.append(edit.filled(text), signing.signature))) return false;
       setText("");
       signing.used();
       return true;
@@ -262,6 +311,7 @@ function Typing(props: Parameters<typeof useNoteEdit>[0]) {
   const addition = useAddition(edit);
   const { isLocked } = edit.facts;
   const key = `Procedure ${props.window.ProcNum}`;
+  const compose = useComposer(edit.procedures);
   const sign = () =>
     void open(<SignPanel live={props.live} keys={[key]} isAudit={props.isAudit} />, { name: `sign ${key}` });
   const onKeyDown = (event: KeyboardEvent) => {
@@ -287,7 +337,12 @@ function Typing(props: Parameters<typeof useNoteEdit>[0]) {
             >
               Save
             </Button>
-            <Button why={later}>Auto Note</Button>
+            <Button
+              onPress={() => compose({ insert: addition.add })}
+              {...(edit.whyNotAppend && { why: edit.whyNotAppend })}
+            >
+              Auto Note
+            </Button>
             {edit.facts.signers.length > 0 && (
               <span className={styles.quiet}>
                 {`Signed: ${edit.facts.signers.map((signer) => lists.user(signer)?.UserName).join(", ")}`}
@@ -296,7 +351,7 @@ function Typing(props: Parameters<typeof useNoteEdit>[0]) {
           </div>
         </>
       ) : (
-        <NoteText edit={edit} isInRow onSign={sign} />
+        <NoteText edit={edit} isInRow onSign={sign} onAutoNote={compose} />
       )}
     </div>
   );

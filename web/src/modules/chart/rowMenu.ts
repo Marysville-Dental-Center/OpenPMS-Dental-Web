@@ -3,6 +3,7 @@
 // (menuProgRight_Popup, NoteRow_MenuPopup and ChartLetters_MenuPopup in the Windows app). An entry is there if it fits one of the marked
 // rows at least, and grey with its reason unless it fits all. This goes by what stands in the rows and by the person's permissions. The rest
 // (payments, claims, settings) is the API's to judge when it is asked, and it judges the permissions again.
+import { hasPrompts } from "../../app/autoNotes";
 import type { Rights } from "../../app/rights";
 import type { Blocked } from "../../ui/Button";
 import type { Lists } from "./lists";
@@ -57,8 +58,6 @@ export interface About {
 
 const inAudit = "Not allowed in audit mode.";
 const onlyOne = "Mark only one row.";
-/** Left open when it was inserted: [Prompt:"Shade"] */
-const openPrompt = /\[Prompt:"[a-zA-Z_0-9 ]+"\]/;
 
 const isProcedure = ({ row }: Line) => row.Procedure !== undefined;
 const isLocked = ({ row }: Line) => Boolean(row.Procedure?.IsLocked);
@@ -271,7 +270,7 @@ export function rowMenu(
     ...(only || note ? entry("open", openText, only && !note && isProcedure(only) ? noAudit : {}) : []),
     ...groupNote,
     ...(note && !isLocked(note) ? entry("autoNote", "Auto Note...", typing) : []),
-    ...(note && !isLocked(note) && openPrompt.test(note.note) ? entry("editAutoNote", "Edit Auto Note", typing) : []),
+    ...(note && !isLocked(note) && hasPrompts(note.note) ? entry("editAutoNote", "Edit Auto Note", typing) : []),
     ...(note && isLocked(note) ? entry("append", "Append...", typing) : []),
     ...entry("addProcedure", "Add Procedure...", noAudit),
     ...entry("sign", "Sign Note...", signing, true),

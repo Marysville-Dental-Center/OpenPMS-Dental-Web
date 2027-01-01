@@ -2,6 +2,7 @@
 // Whether a note may be typed, added to or signed, as far as it is known beforehand, so that one is told before one types (ProcNoteEditing and
 // GroupNotes in the Windows app). The API judges again with the save.
 import type { Schemas } from "../../../api/types";
+import { hasPrompts } from "../../../app/autoNotes";
 import { permissionName, type Rights } from "../../../app/rights";
 import { type Blocked, blockedText } from "../../../ui/Button";
 import type { Lists } from "../lists";
@@ -125,9 +126,6 @@ export function whyNotSecond(
 export const sameSigner = "The second signature must be made by a different user than the first signature.";
 export const promptsLeft =
   "Remaining auto note prompts must be completed to sign this note. Use Edit Auto Note to resume.";
-
-/** Left open when an auto note was inserted: [Prompt:"Shade"] */
-export const hasPrompts = (note: string): boolean => /\[Prompt:"[a-zA-Z_0-9 ]+"\]/.test(note);
 
 export interface SignAbout {
   isAudit: boolean;

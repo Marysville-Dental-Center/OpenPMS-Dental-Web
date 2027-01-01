@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The group note (FormProcGroup in the Windows app): its text, its day and provider, and the procedures it is for. A locked one is added to.
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { AutoNotePanel } from "../../../app/AutoNote";
+import { hasPrompts, insertAt } from "../../../app/autoNotes";
 import { useApi } from "../../../app/data";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
@@ -21,10 +23,11 @@ import { isTrue, type Lists } from "../lists";
 import { type Live, useNow } from "../live";
 import { dateAndTime, dayOf, type Line } from "../rows";
 import { counted } from "../saves";
+import { completedLines } from "./completed";
 import { faultOf } from "./merge";
 import styles from "./Note.module.css";
-import { Addition, NoteText, useAddition, useNoteEdit } from "./NoteText";
-import { hasPrompts, promptsLeft, sameSigner, whyNotRearrange, whyNotSecond } from "./rights";
+import { Addition, type AskedNote, caretOf, NoteText, useAddition, useNoteEdit } from "./NoteText";
+import { promptsLeft, sameSigner, whyNotRearrange, whyNotSecond } from "./rights";
 import { SignBox, type Stored, useSigning } from "./Sign";
 import { draftOf, type GroupDraft, type GroupWindow, newDraft, useGroupNotes, whyNotAttach } from "./useGroupNotes";
 
@@ -107,16 +110,30 @@ function Boxes({
   );
 }
 
+/** The composer in the place of the panel, which keeps all that is typed in it. */
+const Composing = ({
+  asked: { text, insert },
+  procedures,
+  onClose,
+}: {
+  asked: AskedNote;
+  procedures: readonly string[];
+  onClose: () => void;
+}) => <AutoNotePanel text={text} procedures={procedures} onInsert={insert} onClose={onClose} />;
+
 // ---- A new one -------------------------------------------------------------------------------------------------------------------------
 
 export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: number; lines: readonly Line[] }) {
   const { close } = useSidePanel();
-  const { lists } = useNow(live);
+  const { lists, lines: all } = useNow(live);
   const today = useToday();
   const { create, isSaving } = useGroupNotes(PatNum);
   const [start] = useState(() => newDraft(lines, lists.isOn("ProcGroupNoteDoesAggregate")));
   const [draft, setDraft] = useState<GroupDraft>(start);
   const boxes = useBoxes(lists);
+  const [asked, setAsked] = useState<AskedNote | null>(null);
+  const caret = useRef<number | null>(null);
+  const procedures = completedLines(draft.procNums, all, lists);
   const fault = faultOf(draft.note) ?? boxes.faultOf(draft.note, [null, null]);
   // As the API fills it in when nothing is chosen: the last day of its procedures.
   const day =
@@ -131,6 +148,7 @@ export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: numb
     if (isSaved) boxes.used();
     return isSaved;
   };
+  if (asked) return <Composing asked={asked} procedures={procedures} onClose={() => setAsked(null)} />;
   return (
     <Panel
       title="Group Note"
@@ -151,14 +169,34 @@ export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: numb
         )
       }
     >
-      <NoteField
-        label="Notes"
-        rows={8}
-        value={draft.note}
-        onChange={(note) => setDraft({ ...draft, note })}
-        fault={fault}
-        {...(!start.note && { hint: "Left empty, the practice's default note goes in." })}
-      />
+      <div className={styles.editor} onSelect={(event) => (caret.current = caretOf(event.target))}>
+        <NoteField
+          label="Notes"
+          rows={8}
+          value={draft.note}
+          onChange={(note) => setDraft({ ...draft, note })}
+          fault={fault}
+          {...(!start.note && { hint: "Left empty, the practice's default note goes in." })}
+        />
+        <div className={styles.row}>
+          <Button
+            onPress={() =>
+              setAsked({
+                insert: (words) => setDraft((now) => ({ ...now, note: insertAt(now.note, words, caret.current) })),
+              })
+            }
+          >
+            Auto Note
+          </Button>
+          {hasPrompts(draft.note) && (
+            <Button
+              onPress={() => setAsked({ text: draft.note, insert: (note) => setDraft((now) => ({ ...now, note })) })}
+            >
+              Edit Auto Note
+            </Button>
+          )}
+        </div>
+      </div>
       <Boxes boxes={boxes} lists={lists} />
       <Structure live={live} day={day} draft={draft} onChange={setDraft} />
     </Panel>
@@ -167,7 +205,15 @@ export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: numb
 
 // ---- One that is there -----------------------------------------------------------------------------------------------------------------
 
-export function GroupNotePanel(props: { live: Live; PatNum: number; ProcNum: number; isAudit: boolean }) {
+interface OfNote {
+  live: Live;
+  PatNum: number;
+  isAudit: boolean;
+  /** Begins with the composer: for a new auto note, or for the prompts that are still open. */
+  composes?: "new" | "open" | undefined;
+}
+
+export function GroupNotePanel(props: OfNote & { ProcNum: number }) {
   const { close } = useSidePanel();
   const shown = { PatNums: [props.PatNum] };
   const { data, error, refetch } = useApi(
@@ -189,15 +235,21 @@ export function GroupNotePanel(props: { live: Live; PatNum: number; ProcNum: num
   );
 }
 
-function Open(props: { live: Live; PatNum: number; isAudit: boolean; window: GroupWindow }) {
-  const { live, PatNum, isAudit, window } = props;
+function Open(props: OfNote & { window: GroupWindow }) {
+  const { live, PatNum, isAudit, composes, window } = props;
   const { close } = useSidePanel();
   const { lists } = useNow(live);
   const { User } = useSession().session;
   const rights = useRights();
   const groups = useGroupNotes(PatNum);
-  const edit = useNoteEdit(props);
   const [rest, setRest] = useState<Omit<GroupDraft, "note"> | null>(null);
+  const edit = useNoteEdit({ ...props, procNums: rest?.procNums ?? window.ProcNums });
+  const [asked, setAsked] = useState<AskedNote | null>(() => {
+    if (!composes || edit.why !== undefined) return null;
+    return composes === "new"
+      ? { insert: (words) => edit.insert(words, null) }
+      : { text: edit.text, insert: edit.type };
+  });
   const addition = useAddition(edit);
   const boxes = useBoxes(lists);
 
@@ -216,13 +268,20 @@ function Open(props: { live: Live; PatNum: number; isAudit: boolean; window: Gro
     if (fault) return false;
     const before = draft ? { ...window, Note: draft.begun.note, ProcNoteNum: draft.begun.ProcNoteNum } : window;
     const mayType = edit.why === undefined;
-    const isSaved = edit.settle(await groups.save(before, whole, { isLocked, mayType, ...boxes.signings }));
+    const isSaved = edit.settle(
+      await groups.save(
+        before,
+        { ...whole, note: draft ? edit.filled(whole.note) : whole.note },
+        { isLocked, mayType, ...boxes.signings },
+      ),
+    );
     if (isSaved) {
       setRest(null);
       boxes.used();
     }
     return isSaved;
   };
+  if (asked) return <Composing asked={asked} procedures={edit.procedures} onClose={() => setAsked(null)} />;
   const isInvalid = window.ProcStatus === "D";
   const removing = isAudit
     ? arranging
@@ -279,11 +338,23 @@ function Open(props: { live: Live; PatNum: number; isAudit: boolean; window: Gro
       {window.IsLocked ? (
         <>
           <p className={styles.words}>{window.Note}</p>
-          {!isInvalid && <Addition edit={edit} addition={addition} lists={lists} />}
+          {!isInvalid && (
+            <>
+              <Addition edit={edit} addition={addition} lists={lists} />
+              <div className={styles.row}>
+                <Button
+                  onPress={() => setAsked({ insert: addition.add })}
+                  {...(edit.whyNotAppend && { why: edit.whyNotAppend })}
+                >
+                  Auto Note
+                </Button>
+              </div>
+            </>
+          )}
         </>
       ) : (
         <>
-          <NoteText edit={edit} />
+          <NoteText edit={edit} onAutoNote={setAsked} />
           {fault && !edit.fault && <Bar kind="warning">{fault}</Bar>}
           <Boxes
             boxes={boxes}

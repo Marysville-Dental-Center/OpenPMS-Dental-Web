@@ -26,8 +26,6 @@ import type { Line } from "./rows";
 const inBar: readonly ActionId[] = ["setComplete", "groupNote", "sign", "editAll", "delete"];
 /** They need a part that isn't there yet. */
 const comesLater: ReadonlySet<ActionId> = new Set<ActionId>([
-  "autoNote",
-  "editAutoNote",
   "addProcedure",
   "printNotes",
   "printDay",
@@ -79,6 +77,12 @@ export function useRowActs({
       case "append":
         if (line) onOpen(groupNoteOf(lines) ?? line);
         break;
+      case "autoNote":
+      case "editAutoNote": {
+        const note = groupNoteOf(lines);
+        if (note) openGroupNote(note, id === "autoNote" ? "new" : "open");
+        break;
+      }
       case "groupNote":
         show(<NewGroupNote live={live} PatNum={PatNum} lines={lines} />, "new group note");
         break;
@@ -176,9 +180,12 @@ export function useRowActs({
     );
   };
 
-  const openGroupNote = (line: Line) =>
-    void open(<GroupNotePanel live={live} PatNum={PatNum} ProcNum={line.row.ObjectNum} isAudit={isAudit} />, {
-      name: `chart ${line.key}`,
-    });
+  const openGroupNote = (line: Line, composes?: "new" | "open") => {
+    const { ObjectNum } = line.row;
+    void open(
+      <GroupNotePanel live={live} PatNum={PatNum} ProcNum={ObjectNum} isAudit={isAudit} composes={composes} />,
+      { name: `chart ${line.key} ${composes ?? ""}` },
+    );
+  };
   return { menu, bar, openGroupNote, newGroupNote: () => void run("groupNote", []) };
 }

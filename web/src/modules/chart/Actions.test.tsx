@@ -244,6 +244,54 @@ test("when somebody else has saved meanwhile, one sees both and the joined note"
   expect(screen.queryByText("1 draft not saved")).toBeNull();
 });
 
+const autoNotes = {
+  AutoNotes: [
+    { AutoNoteNum: 1, AutoNoteName: "Crown", MainText: 'Shade [Prompt:"Shade"].', Category: null, ProcCodes: "" },
+    {
+      AutoNoteNum: 2,
+      AutoNoteName: "Done",
+      MainText: 'Did [Prompt:"Completed Procedures"].',
+      Category: null,
+      ProcCodes: "",
+    },
+  ],
+  AutoNoteControls: [
+    { AutoNoteControlNum: 1, Descript: "Shade", ControlType: "Text", ControlLabel: "Shade", ControlOptions: "A2" },
+  ],
+};
+const pickAutoNote = async (name: string) => {
+  fireEvent.click(await screen.findByLabelText("Select Auto Note"));
+  fireEvent.click(await screen.findByRole("option", { name }));
+};
+
+test("an auto note goes into the note where the cursor was, as a draft; the panel keeps what else was changed", async () => {
+  server.lists = autoNotes;
+  const open = await openNote();
+  const text = field(open);
+  text.setSelectionRange(3, 3);
+  fireEvent.select(text);
+  press("Auto Note", open);
+  await pickAutoNote("Done");
+  press("Insert");
+  // The completed procedures of this group note are there already.
+  expect(field(await panel("Group Note")).value).toBe("OneDid #3-MO-Tr1. visit");
+  expect(screen.getByText("1 draft not saved")).toBeTruthy();
+});
+
+test("Edit Auto Note in the menu of the row goes through what is still open", async () => {
+  server.lists = autoNotes;
+  const Note = 'Shade [Prompt:"Shade"], done.';
+  server.chart = makeChart({
+    ProgressNotes: [done, { ...group, Procedure: { ...group.Procedure, Notes: [note(501, Note)] } } as typeof group],
+  });
+  server.answer(readNote, { body: groupWindow({ Note }) });
+  await openChart(server);
+  choose("Group Note", "Edit Auto Note");
+  const shade = await screen.findByRole("textbox", { name: "Shade" });
+  fireEvent.keyDown(shade, { key: "Enter" });
+  expect(field(await panel("Group Note")).value).toBe("Shade A2, done.");
+});
+
 test("another user's signature goes only when one says so", async () => {
   server.answer(saveNote, asks("signature_cleared"), savedNote);
   const open = await openNote();

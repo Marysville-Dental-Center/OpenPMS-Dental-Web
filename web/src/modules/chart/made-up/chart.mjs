@@ -105,6 +105,7 @@ category("Diagnosis", 420, [
   ["Example decay", "", "D"],
   ["Example fracture", "", "F"],
 ]);
+category("AutoNoteCats", 500, [["Crowns and fillings"], ["Cleaning"]]);
 category("ProcButtonCats", 480, [["Fillings"], ["Crowns"], ["Cleaning"], ["Findings"]]);
 category("BillingTypes", 440, [["Standard"], ["No finance charge"]]);
 category("CommLogTypes", 450, [
@@ -277,6 +278,36 @@ export const chartLists = {
     { MedicationNum: 2, MedName: "Samplicol", GenericNum: 2, Notes: "Ask before treatment" },
   ],
   DiseaseDefs: [{ DiseaseDefNum: 1, DiseaseName: "Example condition" }],
+  AutoNotes: [
+    [
+      "Sample crown note",
+      '[Prompt:"Completed Procedures"]\nPatient is [Prompt:"Patient is"]. Numbed with [Prompt:"Numbed with"], kept dry with [Prompt:"Kept dry with"]. Shade [Prompt:"Shade"]. Next visit [Prompt:"Next visit"].',
+      "Crowns and fillings",
+    ],
+    ["Sample filling note", 'Filling, shade [Prompt:"Shade"].', "Crowns and fillings"],
+    ["Cleaning note", 'Cleaned. Gums [Prompt:"Gums"].', "Cleaning"],
+    ["Exam without findings", "Nothing new was found."],
+  ].map(([AutoNoteName, MainText, folder], index) => ({
+    AutoNoteNum: 161 + index,
+    AutoNoteName,
+    MainText,
+    Category: folder ? defNum("AutoNoteCats", folder) : null,
+    ProcCodes: "",
+  })),
+  AutoNoteControls: [
+    ["Patient is", "OneResponse", "well, nothing new\nin pain"],
+    ["Numbed with", "OneResponse", "Sample numbing 1\nSample numbing 2\nnothing"],
+    ["Kept dry with", "MultiResponse", "Cotton rolls\nSample clamp\nSuction\nDry angle\nNothing"],
+    ["Shade", "Text", ""],
+    ["Next visit", "OneResponse", "in one week\nin six months\nfor a filling: {Sample filling note}"],
+    ["Gums", "OneResponse", "calm\nred in places"],
+  ].map(([Descript, ControlType, ControlOptions], index) => ({
+    AutoNoteControlNum: 171 + index,
+    Descript,
+    ControlType,
+    ControlLabel: Descript,
+    ControlOptions,
+  })),
   Referrals: [{ ReferralNum: 1, LName: "Trial", FName: "Gina", MName: "" }],
   Prefs: [
     ["ShowFeatureSuperfamilies", "0"],
