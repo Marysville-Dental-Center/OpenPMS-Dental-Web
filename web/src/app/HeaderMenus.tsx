@@ -8,6 +8,7 @@ import { panelParts } from "./built";
 import { useClinicInMenu } from "./clinicHere";
 import { useDictationsInMenu } from "./Dictations";
 import { type Density, setDensity, useDensity } from "./density";
+import { useAdding } from "./otherProgram";
 import { useSidePanel } from "./panel";
 import { useOpenPanel } from "./panels";
 import { lettersOf, nameOf, usePatient, usePatients } from "./patient";
@@ -30,6 +31,7 @@ export function NewMenu({ isNarrow }: { isNarrow: boolean }) {
   const { rows } = usePatients(PatNum === null ? [] : [PatNum]);
   const row = rows?.[0];
   const { missing } = useRights();
+  const adding = useAdding("Select Patient");
   const needed = PatNum === null ? { why: "Select a patient first." } : {};
   const to = (id: string) => router.history.push(addressFor(id, "", PatNum) ?? "/");
   const For = { PatNum: PatNum ?? 0 };
@@ -53,6 +55,7 @@ export function NewMenu({ isNarrow }: { isNarrow: boolean }) {
           text: "New patient",
           icon: "person",
           onSelect: () => void openPanel("patient-edit", { isNew: true }),
+          ...adding,
           ...missing("PatientEdit"),
         },
         {

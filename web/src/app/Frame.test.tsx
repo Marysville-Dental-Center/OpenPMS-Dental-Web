@@ -27,6 +27,8 @@ const users = [
 /** A web server that knows only what these tests need. */
 let signedIn: (typeof users)[number] | null = null;
 let isAway = false;
+/** Rows of the lists that a test gives. Without any the lists are refused, as everything that isn't here. */
+let lists: Record<string, readonly object[]> | null = null;
 const asked: { name: string; body: Record<string, unknown> | undefined; headers: Headers }[] = [];
 const sessionOf = (user: (typeof users)[number]) => ({
   SessionId: `s${user.UserNum}`,
@@ -73,6 +75,11 @@ async function serve(
   }
   if (name === "GET /api/v1/auth/me") return say(200, { User: signedIn, Permissions: [{ PermType: "PatientEdit" }] });
   if (name === "GET /api/v1/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
+  if (lists && name.startsWith("GET /api/v1/referencedata?")) {
+    const names = (new URL(address, "http://x").searchParams.get("Lists") ?? "").split(",");
+    const Items = names.map((Name) => ({ Name, Version: "1", Rows: lists?.[Name] ?? [] }));
+    return say(200, { Items, ServerDateTime: "2027-01-12T10:00:00Z" });
+  }
   // No read is answered with nothing: what isn't here is refused, as the API does.
   return name.startsWith("GET ")
     ? say(404, { type: "about:blank", title: "", status: 404, code: "not_found" })
@@ -94,6 +101,7 @@ class Stream extends EventTarget {
 beforeEach(() => {
   signedIn = users[0] ?? null;
   isAway = false;
+  lists = null;
   asked.length = 0;
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal("EventSource", Stream);
@@ -190,6 +198,44 @@ test("somebody who isn't found is added with what was typed, and nothing of it i
   await act(async () => void fireEvent.click(add));
   await waitFor(() => expect(screen.queryByRole("complementary", { name: "Select Patient" })).toBeNull());
   expect(location.href).not.toMatch(/mona/i);
+});
+
+test("nobody is added by hand where another program sends the patients, in Select Patient and under New", async () => {
+  const works = (PropertyValue: string) => ({
+    Programs: [{ ProgramNum: 4, ProgName: "eClinicalWorks", Enabled: true }],
+    ProgramProperties: [{ ProgramNum: 4, PropertyDesc: "eClinicalWorksMode", PropertyValue }],
+  });
+  const hl7 = (ShowDemographics: string, InternalType = "HL7v2_6") => ({
+    HL7Defs: [{ HL7DefNum: 1, IsEnabled: true, InternalType, ShowDemographics }],
+  });
+  const why = "Patients come from the other program.";
+  for (const [given, isHeld] of [
+    [works("0"), true],
+    [works("1"), false],
+    [works("2"), true],
+    [hl7("Show"), true],
+    [hl7("ChangeAndAdd"), false],
+    [hl7("Show", "MedLabv2_3"), false],
+    // With a definition that lets one add, the mode of the other program doesn't count.
+    [{ ...works("2"), ...hl7("ChangeAndAdd") }, false],
+  ] as const) {
+    cleanup();
+    lists = given;
+    await start();
+    await waitFor(() => expect(asked.some(({ name }) => /referencedata.*HL7Defs/.test(name))).toBe(true));
+    key("p", { ctrlKey: true });
+    const panel = await screen.findByRole("complementary", { name: "Select Patient" });
+    const off = isHeld ? "true" : null;
+    for (const name of ["Add Pt", "Add Many"])
+      await waitFor(() =>
+        expect(within(panel).getByRole("button", { name }).getAttribute("aria-disabled"), name).toBe(off),
+      );
+    expect(within(panel).queryAllByText(why)).toHaveLength(isHeld ? 2 : 0);
+    fireEvent.click(screen.getByRole("button", { name: /^New/ }));
+    const entry = await screen.findByRole("menuitem", { name: /^New patient/ });
+    expect(entry.getAttribute("aria-disabled")).toBe(off);
+    if (isHeld) expect(entry.textContent).toContain(why);
+  }
 });
 
 test("a number after /patients/ opens the patient, and a word that is no page says so", async () => {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Another program that the practice works with and that has the patients: one that sends them by HL7, or eClinicalWorks.
-import type { ListRows, Lists } from "./lists";
+import type { Blocked } from "../ui/Button";
+import { type ListRows, type Lists, useLists } from "./lists";
 
 /** Tight Integration, Standalone and Full in its setup. */
 export type WorksMode = "Tight" | "Alone" | "Full";
@@ -42,3 +43,9 @@ export function comeFromElsewhere(
 
 /** Why nobody is added then. */
 export const elsewhere = "Patients come from the other program.";
+
+/** For a button that adds patients. Until the lists are there nothing holds it back, as with permissions: the form waits for them too. */
+export function useAdding(from: AddingFrom): Blocked {
+  const { lists } = useLists("HL7Defs", "Programs", "ProgramProperties");
+  return lists && comeFromElsewhere(lists, from) ? { why: elsewhere } : {};
+}

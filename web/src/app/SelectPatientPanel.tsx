@@ -12,6 +12,7 @@ import { Grid } from "../ui/grid/Grid";
 import type { Key } from "../ui/grid/select";
 import { Panel } from "../ui/Panel";
 import { ifRead } from "../ui/wrong";
+import { useAdding } from "./otherProgram";
 import { useSidePanel } from "./panel";
 import { useOpenPanel } from "./panels";
 import { notOpen, type PatientRow, usePatient, usePatients } from "./patient";
@@ -92,6 +93,7 @@ export default function SelectPatientPanel({ onSelect, onlyAsks = false }: Selec
   const router = useRouter();
   const openPanel = useOpenPanel();
   const { missing } = useRights();
+  const adding = { ...useAdding("Select Patient"), ...missing("PatientEdit") };
   const [text, setText] = useState("");
   const [more, setMore] = useState<Wanted>({});
   const [hasMoreFields, setMoreFields] = useState(false);
@@ -193,13 +195,13 @@ export default function SelectPatientPanel({ onSelect, onlyAsks = false }: Selec
             <>
               <Button
                 onPress={() => void openPanel("patient-edit", { isNew: true, ...newPatientFrom(text, more, today) })}
-                {...missing("PatientEdit")}
+                {...adding}
               >
                 Add Pt
               </Button>
               <Button
                 onPress={() => router.history.push(addFamily)}
-                {...missing("PatientEdit")}
+                {...adding}
                 {...(!placeAt(addFamily) && { why: "Not here yet: add families in the Windows app." })}
               >
                 Add Many
