@@ -1007,10 +1007,21 @@ test("a whole mount goes with each image that somebody saw in it", async () => {
   await openMount();
   press("More for this mount");
   fireEvent.click(await screen.findByRole("menuitem", { name: /^Delete/ }));
+  // The server's word of it comes before its answer, and nobody asks for the mount once more.
+  let answer = () => {};
+  instead.set("/api/v1/mounts/912", new Promise((done) => (answer = done)));
   const words = await pressIn(/^Delete the entire mount and all images/, "Delete");
+  await waitFor(() => expect(asked.at(-1)).toBe("DELETE /api/v1/mounts/912"));
+  const event = { EventNum: 1, Type: "mount.deleted", Resource: "mounts", Key: 912, PatNum: 912 };
+  Stream.last?.say("change", { ...event, ServerDateTime: "2027-01-12T10:00:00Z" });
+  await act(() => new Promise((done) => setTimeout(done, 300)));
+  answer();
   expect(words).toContain('"Full mouth" of 05/14/2026 with its 17 images');
   await waitFor(() => expect(screen.queryByRole("treeitem", { name: /Full mouth/ })).toBeNull(), { timeout: 5000 });
   expect(saves.map(({ what }) => what)).toEqual(["DELETE /mounts/912"]);
+  expect(asked.slice(asked.indexOf("DELETE /api/v1/mounts/912")).filter((one) => one.includes("/912/View"))).toEqual(
+    [],
+  );
 });
 
 test("a delete that nobody knows of is said and never sent again, and a refusal too", async () => {

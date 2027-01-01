@@ -3,11 +3,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
+import { leave } from "../../app/data";
 import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
-import { isInDoubt, useSave } from "../../app/saving";
+import { isInDoubt, type Screen, useSave } from "../../app/saving";
 import { blockedText } from "../../ui/Button";
 import { useAsk } from "../../ui/Dialog";
 import { type ImageRow, keyOf } from "./answers";
@@ -118,12 +119,13 @@ export function useWhole(patNum: number, { onGone, onSplit, onGrouped }: After):
   const send = (whole: Whole) => {
     const { row } = whole;
     const WithImages = docNumsOf(whole);
+    const deletes = goneWith(whole);
     return whole.is === "mount"
       ? deleteMount(
           { Path: { MountNum: row.MountNum ?? 0 }, ...(WithImages.length > 0 && { Query: { WithImages } }) },
-          { etag: whole.view.ETag },
+          { etag: whole.view.ETag, deletes },
         )
-      : deleteDocument({ Path: { DocNum: row.DocNum ?? 0 } }, { etag: whole.view.ETag });
+      : deleteDocument({ Path: { DocNum: row.DocNum ?? 0 } }, { etag: whole.view.ETag, deletes });
   };
   const forget = (whole: Whole) => {
     const others = imagesOf(whole).flatMap(({ Pair }) => Pair?.DocNum ?? []);
@@ -156,12 +158,14 @@ export function useWhole(patNum: number, { onGone, onSplit, onGrouped }: After):
       if (why) return tell({ kind: "warning", text: why });
       if (!(await ask({ ...splitQuestion(view), yes: "Split into Single Images" }))) return;
       const MountNum = row.MountNum ?? 0;
-      const saved = await splitMount({ Path: { MountNum }, Body: { Documents: view.Documents.map(seenOf) } });
-      // The list, and then the mount, which as a rule is gone.
-      readList();
       const { name, inputs } = viewOf({ patNum, mountNum: MountNum });
-      if (!saved.ok || !saved.data.MountDeleted)
-        void memory.invalidateQueries({ queryKey: [name, inputs], exact: true });
+      // As a rule it is gone afterwards, and nobody asks for it once more.
+      leave(memory, [name, inputs]);
+      const saved = await splitMount({ Path: { MountNum }, Body: { Documents: view.Documents.map(seenOf) } });
+      const isGone = saved.ok && saved.data.MountDeleted;
+      if (!isGone) leave(memory, [name, inputs], false);
+      readList();
+      if (!isGone) void memory.invalidateQueries({ queryKey: [name, inputs], exact: true });
       if (!saved.ok) return tell({ kind: "danger", text: refusedWords(saved.error, "split") });
       tell({ kind: "done", text: splitWords(saved.data) });
       const [first] = saved.data.DocNums;
@@ -281,6 +285,14 @@ const IN_DOUBT =
   "it may have been deleted: the answer was lost. Look whether it still stands in the list before you try again.";
 
 const docNumsOf = (whole: Whole) => imagesOf(whole).map(({ Document }) => Document.DocNum ?? 0);
+/** What the pages have read of it, and needn't ask for again. */
+const goneWith = (whole: Whole): Screen[] => [
+  ...(whole.is === "mount" ? [viewOf({ patNum: 0, mountNum: whole.row.MountNum ?? 0 })] : []),
+  ...docNumsOf(whole).flatMap((DocNum): Screen[] => [
+    viewOf({ patNum: 0, docNum: DocNum }),
+    { name: "getDocumentSignature", inputs: { Path: { DocNum } } },
+  ]),
+];
 const staysLine = ({ row, why }: Stays) => `${nameOfRow(row)}: ${why}`;
 
 async function readIfThere(row: ImageRow): Promise<Whole | Stays> {
