@@ -13,11 +13,14 @@ import styles from "./Setup.module.css";
 export function SetupFrame({
   title = "Setup",
   side,
+  found,
   children,
 }: {
   title?: string;
   /** What stands at the left. Otherwise the pages of the same part of Setup. */
   side?: ReactNode;
+  /** What a page itself finds: it stands above the pages with these words. */
+  found?: (typed: string) => ReactNode;
   children: ReactNode;
 }) {
   const path = useLocation({ select: (location) => location.pathname });
@@ -42,7 +45,12 @@ export function SetupFrame({
           onKeyDown={(event) => event.key === "Escape" && setTyped("")}
         />
       </PageHead>
-      {typed.trim() && <WhatWasFound typed={typed} />}
+      {typed.trim() && (
+        <div className={styles.column}>
+          {found?.(typed)}
+          <WhatWasFound typed={typed} />
+        </div>
+      )}
       {/* It stays alive meanwhile, with what was typed in it. */}
       <div className={styles.parts} hidden={typed.trim() !== ""}>
         {side ?? <Group path={path} />}

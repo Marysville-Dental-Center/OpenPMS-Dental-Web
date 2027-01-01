@@ -3,6 +3,7 @@
 import { addressFor, allPlaces, isBuilt, menuOf, type OldEntry } from "../../app/places";
 import { categories } from "./categories";
 import { addressOf } from "./definitions";
+import { addressOfPage, pages } from "./preferences/pages";
 
 export type Part = "Setup" | "Lists" | "Tools";
 export const parts: readonly Part[] = ["Setup", "Lists", "Tools"];
@@ -73,6 +74,24 @@ export interface Found {
 
 const about = new Map([...allPlaces()].map(({ address, what }) => [address, what]));
 
+/** The single settings, each on its page of Preferences. */
+const settings: readonly Found[] = pages.flatMap((page) =>
+  page.groups.flatMap(({ title, rows }) =>
+    rows.flatMap((row) =>
+      row.kind === "way"
+        ? []
+        : [
+            {
+              name: row.text,
+              where: `Setup > Preferences > ${page.title}`,
+              address: addressOfPage(page),
+              about: [title, row.hint].filter((one) => one && one !== row.text).join(". "),
+            },
+          ],
+    ),
+  ),
+);
+
 /** All words have to be there, in the name, the place or what is said about it. What has them in its name stands first. */
 export function find(typed: string): readonly Found[] {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
@@ -88,6 +107,7 @@ export function find(typed: string): readonly Found[] {
         })),
       ),
     ),
+    ...settings,
     ...categories.map((one) => ({
       name: one.name,
       where: "Setup > Definitions",

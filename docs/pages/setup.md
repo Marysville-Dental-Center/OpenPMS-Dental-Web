@@ -1,10 +1,10 @@
-# Setup and Definitions (`setup`, `definitions`)
+# Setup, Definitions and Preferences (`setup`, `definitions`, `preferences`)
 
-**Address** `/setup`, `/lists`, `/tools`, `/setup/definitions/{Category}` · **size** M · **phase** 6 · [parity.md](../parity.md#setup)
+**Address** `/setup`, `/lists`, `/tools`, `/setup/definitions/{Category}`, `/setup/preferences/{Page}` · **size** M · **phase** 6 · [parity.md](../parity.md#setup)
 
-All settings on one page, and the lists of words. The windows are the menus Setup, Lists and Tools, `FormDefinitions`, `FormDefEdit`, `FormDefEditBlockout` and `FormDefEditImages`.
+All settings on one page, and the lists of words. The windows are the menus Setup, Lists and Tools, `FormDefinitions`, `FormDefEdit`, `FormDefEditBlockout` and `FormDefEditImages`, `FormPreferences` with its pages, `FormLanguagesUsed`, `FormLanguageAndRegion` and `FormRecurringChargeFailEmailTemplate`.
 
-**Status.** 2027-01-01. Built: the page with its search, Definitions, and of [Setup of appointments](setup-appointments.md) Operatories. The other pages follow one after the other.
+**Status.** 2027-01-01. Built: the page with its search, Definitions, Preferences, and a part of [Setup of appointments](setup-appointments.md). The other pages follow one after the other.
 
 ## The page
 
@@ -40,9 +40,31 @@ The same for all of them (`EditList.tsx`, `RecordPanel.tsx`).
 **Operations:** `getDefinition`, `createDefinition`, `updateDefinition`, `deleteDefinition`, `setDefinitionOrder`, `setImageCategoryShownForClaimAttach`; the rows come with `getReferenceData`.
 **Permission:** `DefEdit`; without it one reads.
 
+## Preferences
+
+Each setting stands once, in `preferences/pages.ts`, with its name in the database, the words of the Windows app and its limits. Everything else is made from that list.
+
+| Rule | Code |
+|---|---|
+| What one changes turns blue and says what it was. One **Save** for all pages, as in the window, and only what was changed is sent, each with what stood there before | `edit.ts` |
+| Somebody else has changed the same setting meanwhile: whose value counts is asked. Settings that only they changed stay theirs | `edit.ts`, `usePreferences.ts` |
+| A value that was wrong before and nobody touched stops nothing. What is wrong is named at the foot, with the way to its page | `edit.ts` |
+| Settings that are turned on with a warning (procedure locking, estimates for backdated procedures, signals turned off) ask the same as before | `pages.ts`, `edit.ts` |
+| What a setting can also do to what is there already is asked after the save: locking the times of all appointments, the assignment of benefits, the standard fee and the COB rule of all plans, the old default note on unsaved treatment plans | `usePreferences.ts` |
+| The phone numbers' own table is filled before it is turned on | `usePreferences.ts` |
+| What depends on a feature (clinics, super families, Enterprise, a reporting server) shows with it only | `pages.ts` |
+| The search finds single settings; on a page of Preferences they can be changed there | `edit.ts`, `pages/preferences.tsx` |
+| Where the window had a button to another window, a line leads to that page | `pages.ts` |
+
+**Operations:** `savePreferences`, `listAllergyDefs`, `lockAllAppointmentTimes`, `setAllInsPlans`, `setAllInsSubsAssignBen`, `replaceTreatPlanNotes`, `rebuildPatientPhoneIndex`.
+**Permission:** `Setup`; `InsPlanChangeAssign` for all plans at once; without `Setup` one reads.
+
 ## What is missing
 
 | What | Why |
 |---|---|
-| Single settings among what the search finds, to change them there | They come with Preferences |
+| Preferences: Server Connections | The Windows app reaches the database by itself; the web app only reaches the server |
+| Preferences: Sync code for CEMT, Automatically submit unhandled exceptions, save signed Payment Plans, Canadian lab estimates | They belong to another program, do nothing, or are for Canada only |
+| Preferences: whether this computer keeps a copy of the schedule | It is a file of the Windows app on that computer |
+| Preferences: Edit Template's tags and default text | With the e-mails (Setup > Manage > E-mail) |
 | Merging two billing types or image categories | It belongs to Tools and comes with them |

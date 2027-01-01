@@ -224,6 +224,7 @@ GET	/tasks	listTasks	read
 GET	/userodprefs	listUserOdPrefs	read
 GET	/userodapptviews	listUserodApptViews	read
 GET	/workflow/predeterminations	listWorkflowPredeterminations	read
+POST	/appointments/LockTimes	lockAllAppointmentTimes	save
 POST	/audit/trail/Lines	logAuditLines	save
 POST	/audit/trail/Printing	logPrinting	save
 POST	/tasks/{TaskNum}/Log	logTaskAction	save
@@ -243,6 +244,7 @@ POST	/mounts/{MountNum}/Place	placeMountImage	save
 POST	/documents/{DocNum}/Prepare	prepareDocumentImage	save
 POST	/etranss/{EtransNum}/PreviewClaim	previewEraClaim	save
 GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read
+POST	/patients/RebuildPhoneIndex	rebuildPatientPhoneIndex	save
 POST	/etranss/{EtransNum}/ReceiveClaim	receiveEraClaim	save
 POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
@@ -250,6 +252,7 @@ POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
 PUT	/appointmenttypes	replaceAppointmentTypes	save
 PUT	/operatories	replaceOperatorys	save
+POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
 POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouseIntervention	save
 POST	/claims/{ClaimNum}/Retry	retryClaim	save
@@ -273,6 +276,8 @@ POST	/claims/Send	sendClaims	save
 POST	/clearinghouse/deliveries/{DeliveryNum}/Send	sendClearinghouseDelivery	save
 POST	/workflow/statements/Send	sendStatements	save
 POST	/appointments/SetPriority	setAppointmentsPriority	save
+POST	/insplans/SetAll	setAllInsPlans	save
+POST	/inssubs/SetAllAssignBen	setAllInsSubsAssignBen	save
 POST	/chartviews/SetOrder	setChartViewOrder	save
 POST	/claimpayments/{ClaimPaymentNum}/PaymentRows	setClaimPaymentRowOrder	save
 POST	/clinicprefs/Set	setClinicPrefs	save

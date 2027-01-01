@@ -224,6 +224,7 @@ listTasks
 listUserOdPrefs
 listUserodApptViews
 listWorkflowPredeterminations
+lockAllAppointmentTimes
 logAuditLines
 logPrinting
 logTaskAction
@@ -243,6 +244,7 @@ placeMountImage
 prepareDocumentImage
 previewEraClaim
 printClearinghouseMailings
+rebuildPatientPhoneIndex
 receiveEraClaim
 refreshDatedTasks
 releaseClaimSeatHold
@@ -250,6 +252,7 @@ reopenTask
 reorderApptFieldDefs
 replaceAppointmentTypes
 replaceOperatorys
+replaceTreatPlanNotes
 resizeAppointment
 respondClearinghouseIntervention
 retryClaim
@@ -273,6 +276,8 @@ sendClaims
 sendClearinghouseDelivery
 sendStatements
 setAppointmentsPriority
+setAllInsPlans
+setAllInsSubsAssignBen
 setChartViewOrder
 setClaimPaymentRowOrder
 setClinicPrefs

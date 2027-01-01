@@ -12,6 +12,7 @@ export function CodesField({
   codes,
   value,
   readOnly = false,
+  isOne = false,
   onChange,
 }: {
   label: string;
@@ -21,6 +22,8 @@ export function CodesField({
   /** By their codes; one can be there twice. */
   value: readonly string[];
   readOnly?: boolean;
+  /** Only one: the field is there while there is none. */
+  isOne?: boolean;
   onChange: (value: readonly string[]) => void;
 }) {
   const id = useId();
@@ -54,7 +57,7 @@ export function CodesField({
           ))}
         </ul>
       )}
-      {!readOnly && (
+      {!readOnly && !(isOne && value.length > 0) && (
         <TextField
           label={`Add to ${label}`}
           labelHidden

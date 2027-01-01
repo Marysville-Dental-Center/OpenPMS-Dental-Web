@@ -27,26 +27,30 @@ export function PatternField({
       <legend>{label}</legend>
       <div className={styles.line}>
         <span role="status">{steps ? `${steps.length * minutes} minutes` : none}</span>
-        <Button
-          icon="remove"
-          iconOnly
-          {...(steps.length === 0 && { why: "It has no time." })}
-          onPress={() => onChange(withLength(steps, steps.length - 1))}
-        >
-          {`${minutes} minutes shorter`}
-        </Button>
-        <Button
-          icon="add"
-          iconOnly
-          {...(steps.length >= mostSteps && { why: "It can't be longer." })}
-          onPress={() => onChange(withLength(steps, steps.length + 1))}
-        >
-          {`${minutes} minutes longer`}
-        </Button>
-        {steps && (
-          <Button kind="subtle" onPress={() => onChange("")}>
-            Clear
-          </Button>
+        {!readOnly && (
+          <>
+            <Button
+              icon="remove"
+              iconOnly
+              {...(steps.length === 0 && { why: "It has no time." })}
+              onPress={() => onChange(withLength(steps, steps.length - 1))}
+            >
+              {`${minutes} minutes shorter`}
+            </Button>
+            <Button
+              icon="add"
+              iconOnly
+              {...(steps.length >= mostSteps && { why: "It can't be longer." })}
+              onPress={() => onChange(withLength(steps, steps.length + 1))}
+            >
+              {`${minutes} minutes longer`}
+            </Button>
+            {steps && (
+              <Button kind="subtle" onPress={() => onChange("")}>
+                Clear
+              </Button>
+            )}
+          </>
         )}
       </div>
       {steps && (

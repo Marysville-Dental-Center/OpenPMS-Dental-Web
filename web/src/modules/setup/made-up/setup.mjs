@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up settings of a practice that nobody has, for `npm run pretend` and for the tests. It keeps what one changes as long as it runs.
+import { preferences } from "./preferences.mjs";
 
 const def = (DefNum, Category, ItemName, ItemValue = "", color = 0, more = {}) => ({
   DefNum,
@@ -58,6 +59,7 @@ export function makeSetup() {
       def(3501, "OperatoryTypes", "Hygiene"),
     ],
     Prefs: Object.entries({
+      ...preferences,
       AppointmentTimeIncrement: "10",
       RecallTypeSpecialProphy: "91",
       RecallTypeSpecialChildProphy: "92",
@@ -242,14 +244,33 @@ export function makeSetup() {
       Object.assign(settings, Values);
       return { Part: "Recalls", Values: { ...settings } };
     },
-    "POST /api/v1/preferences/Save": (_user, { Items = [] }) => {
+    "POST /api/v1/preferences/Save": (_user, { Items = [], ProgramSettings = [] }) => {
+      const isOld = ({ PrefName, ValueString, ValueOld }) => {
+        const now = lists.Prefs.find((row) => row.PrefName === PrefName)?.ValueString ?? null;
+        return now !== ValueOld && now !== ValueString;
+      };
+      if (Items.some(isOld)) throw refuse(409, "changed_elsewhere", "Changed by another computer");
+      for (const { SettingKey, SettingValue } of ProgramSettings) {
+        const one = lists.ForkSettings.find((row) => row.SettingKey === SettingKey);
+        if (one) one.SettingValue = SettingValue;
+        else lists.ForkSettings.push({ SettingKey, SettingValue });
+      }
       for (const { PrefName, ValueString } of Items) {
         const one = lists.Prefs.find((row) => row.PrefName === PrefName);
         if (one) one.ValueString = ValueString;
         else lists.Prefs.push({ PrefNum: 8900 + lists.Prefs.length, PrefName, ValueString, Comments: "" });
       }
-      return { Changed: Items.map(({ PrefName }) => PrefName) };
+      return { Changed: Items, ProgramSettingsChanged: ProgramSettings.map(({ SettingKey }) => SettingKey) };
     },
+    "POST /api/v1/appointments/LockTimes": () => ({ Count: 41 }),
+    "POST /api/v1/insplans/SetAll": () => ({ Count: 87 }),
+    "POST /api/v1/inssubs/SetAllAssignBen": () => ({ Count: 412 }),
+    "POST /api/v1/treatplans/ReplaceNotes": () => ({ Count: 6 }),
+    "POST /api/v1/patients/RebuildPhoneIndex": () => undefined,
+    "GET /api/v1/allergydefs": () => ({
+      Items: [{ AllergyDefNum: 1, Description: "No known allergies", IsHidden: false }],
+      Next: null,
+    }),
     ...table("appointmentrules", "AppointmentRules", "AppointmentRuleNum"),
     ...table("apptfielddefs", "ApptFieldDefs", "ApptFieldDefNum", { PickList: "" }),
     "POST /api/v1/apptfielddefs/Reorder": (_user, { Items }) => {
