@@ -134,13 +134,37 @@ What it is: [helper.md](helper.md). Only in builds with the feature `helper`, un
 
 | Request | With | Answer |
 |---|---|---|
-| `GET /app/helper` | | `{ "Helper": { "Number": 7, "Computer": "ROOM-3" } }`, or `null`: none was paired with this browser |
+| `GET /app/helper` | | `{ "Helper": { "Number": 7, "Computer": "ROOM-3" }, "Series": "..." }`. `Helper` is `null` when none was paired with this browser, `Series` when this session has begun none; after a reload the page goes on with it |
 | `POST /app/helper/pair` | `{ "Code": "ABCD2345" }`, as the helper's window shows it; small letters, spaces and hyphens don't matter | `{ "Number": 7 }`, and the browser's mark as a cookie that scripts can't read. 422 `wrong_code` |
+| `GET /app/helpers` | | `{ "Helpers": [{ "Number": 7, "Computer": "ROOM-3", "PairedBy": 3, "DateTPaired": "2026-12-31T23:14:09Z", "IsConnected": true, "MustUpdate": false, "DateTLastHeard": "..." }] }`, for Setup > Shared devices. `PairedBy` is a `UserNum`; `DateTLastHeard` is `null` for one that never came back |
 | `DELETE /app/helpers/{Number}` | | 204, also when there is no such helper |
 
-Pairing and removing need the permission `Setup`; the web server asks the API. Else 403 `permission_denied`.
+Pairing, removing and the list need the permission `Setup`; the web server asks the API. Else 403 `permission_denied`.
 
-**Not built yet:** the list of all helpers, and taking X-rays. An image that a helper still holds stays there; the answer to it is "a person must look".
+### Taking X-rays
+
+**Not built yet: beginning a series, and filing its images.** Until then the answer to each image is "a person must look", and the helper keeps it. What goes on in a series that runs:
+
+| Request | With | Answer |
+|---|---|---|
+| `GET /app/helper/series/{Series}/events?Session=<SessionId>` | For `EventSource` | The stream below. 404 `no_series`: not a series of this session |
+| `POST /app/helper/series/{Series}/target` | `{ "Take": 3, "Next": [702, 703], "AtOnce": false }`: the take that the page saw, and all the next slots in order, by `MountItemNum` | 204. 422 `unknown_slot`: one isn't in this mount |
+| `POST /app/helper/series/{Series}/again` | `{ "How": "SameImage" }`, `GoOn` or `EndPart`, after a failure | 204 |
+| `POST /app/helper/series/{Series}/stop` | | 204. Each press is told: the second means more than the first |
+
+The last three: 409 `helper_not_told` when the helper isn't connected or the series is over. They count as activity, and so does each image that comes.
+
+**The open stream is the sign that a page shows the series.** So a page opens it when it shows the series, and closes it when it turns to another patient. 30 seconds after the last one is gone the series ends.
+It also ends when the person is signed out. Each event is called `helper`. Who opens the stream is first told how things stand, so nothing has to be kept in the browser:
+
+| `Is` | With it |
+|---|---|
+| `Helper` | `IsConnected` |
+| `NotBegun` | `Why`: `Busy`, `TooLate`, `DiskFull` |
+| `State` | `State`, `Take`, `Slot` and `Next` (`MountItemNum`, `Number`, `Bits`), `IsTestDue`. `State` is `Opening`, `Ready` (with `SaysSo`: only then the page may say "ready"), `Receiving`, `Storing`, `AllTaken`, `EndWaits` (with `WasAsked`), `Stopping` or `Failed` (with `Why`, `Code`, `MayBeExposed`, `MayHold`, `CanAskAgain`). What each means: [helper.md](helper.md#taking-x-rays) |
+| `Image` | `Image`, `Slot`, `State`: `Arrived`, `Filed` (with `DocNum`), or `Waits`: a person must look, and the slot must not look empty |
+
+What may stand for an exposure without an image is written into the audit trail (`logCaptureEvent`), in the name of who began the series.
 
 Helpers themselves come to `/helper/...`, only with HTTPS. What they sign belongs to the certificate that their connection was made to, so a renewed certificate needs
 no restart and no new pairing.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Talks to the OpenPMS API: mutual TLS, sessions, the event stream.
 
+mod captures;
 pub mod events;
 mod patient;
 mod problem;

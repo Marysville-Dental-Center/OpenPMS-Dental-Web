@@ -7,7 +7,6 @@ mod listen;
 #[cfg(any(test, feature = "helper"))]
 mod door;
 #[cfg(any(test, feature = "helper"))]
-#[cfg_attr(not(test), expect(dead_code, reason = "no series is begun yet"))]
 mod helper_hub;
 #[cfg(any(test, feature = "helper"))]
 mod helper_pairing;
@@ -24,6 +23,8 @@ mod refusal;
 mod sessions;
 mod settings;
 mod sign_in;
+#[cfg(any(test, feature = "helper"))]
+mod taking;
 #[cfg(test)]
 mod tests;
 mod tries;
@@ -83,7 +84,7 @@ async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     }
     #[cfg(feature = "helper")]
     let more = match settings.helpers {
-        Some(book) => door::routes(&app, &door::open(book)?),
+        Some(book) => door::routes(&door::open(&app, book)?),
         None => Router::new(),
     };
     #[cfg(not(feature = "helper"))]

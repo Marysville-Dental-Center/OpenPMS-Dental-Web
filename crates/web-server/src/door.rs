@@ -1,72 +1,60 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Where helpers come in (docs/helper.md), and what the page asks about the one beside it: pairing and removing. Taking X-rays comes with the Images module;
-//! until then no series begins, and a helper that holds images keeps them.
+//! Where helpers come in (docs/helper.md), and what the page asks about them: pairing, the list, removing, and a series of X-rays that runs. None can be begun
+//! yet: that waits for the settings of the device. Until then a helper that holds images keeps them.
 
 use crate::{
     App,
     guard::{self, Done},
-    helper_hub::{Limits, ToPage},
-    helper_routes::{Around, Files, Meeting},
-    log,
+    helper_hub::Limits,
+    helper_routes::Meeting,
     refusal::Refusal,
     sessions::Session,
+    taking::{self, Point, Taking, Window, utc},
 };
-use api_client::Failure;
 use axum::{
     Json, Router,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
-    response::{IntoResponse, Response},
+    response::{IntoResponse, Response, Sse, sse::KeepAlive},
     routing::{delete, get, post},
 };
-use helper_protocol::{Image, NotFiled, Note};
+use helper_protocol::{Again, MAX_SLOTS, SeriesKey};
 use serde::Deserialize;
 use serde_json::json;
-use std::{future::ready, io, path::PathBuf, pin::Pin, sync::Arc};
+use std::{io, path::PathBuf, sync::Arc, time::Duration};
 
 /// Says which helper is beside this browser. Scripts can't read it.
 const MARK: &str = "__Host-computer";
 /// 400 days, the longest that browsers keep a cookie. Each new page begins them anew.
 const KEPT: u32 = 400 * 24 * 60 * 60;
 
-type Answer<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
-
-/// The rest of the web server, as the helpers need it.
-pub struct Rest;
-
-impl Around for Rest {
-    /// Never "filed": on that word a helper deletes its copy.
-    fn file(&self, _: Image, _: Files, _: String) -> Answer<'_, Result<u64, NotFiled>> {
-        Box::pin(ready(Err(NotFiled::Person)))
-    }
-    fn log(&self, _: Note, _: String) -> Answer<'_, bool> {
-        Box::pin(ready(false))
-    }
-    fn tell(&self, _: &str, _: ToPage) {}
-    fn line(&self, text: &str) {
-        log::note("helper", text);
-    }
-}
-
-struct Door {
+pub struct Door {
     app: Arc<App>,
-    meeting: Arc<Meeting<Rest>>,
+    pub point: Point,
+    pub taking: Arc<Taking>,
 }
 
 type Shared = State<Arc<Door>>;
 
 /// `book` is the file with the pairings.
-pub fn open(book: PathBuf) -> io::Result<Arc<Meeting<Rest>>> {
-    Meeting::new(Rest, book, Limits::default())
+pub fn open(app: &Arc<App>, book: PathBuf) -> io::Result<Arc<Door>> {
+    let taking = Taking::new(app);
+    let point = Meeting::new(Arc::clone(&taking), book, Limits::default())?;
+    Ok(Arc::new(Door { app: Arc::clone(app), point, taking }))
 }
 
-pub fn routes(app: &Arc<App>, meeting: &Arc<Meeting<Rest>>) -> Router {
+pub fn routes(door: &Arc<Door>) -> Router {
     Router::new()
         .route("/app/helper", get(beside))
         .route("/app/helper/pair", post(pair))
+        .route("/app/helper/series/{series}/events", get(events))
+        .route("/app/helper/series/{series}/target", post(target))
+        .route("/app/helper/series/{series}/again", post(again))
+        .route("/app/helper/series/{series}/stop", post(stop))
+        .route("/app/helpers", get(list))
         .route("/app/helpers/{number}", delete(remove))
-        .with_state(Arc::new(Door { app: Arc::clone(app), meeting: Arc::clone(meeting) }))
-        .merge(meeting.routes())
+        .with_state(Arc::clone(door))
+        .merge(door.point.routes())
 }
 
 fn mark(headers: &HeaderMap) -> Option<&str> {
@@ -90,13 +78,14 @@ fn noted(answer: impl IntoResponse, what: &'static str, session: &Session) -> Re
 async fn beside(State(door): Shared, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = guard::from_page(&door.app, &Method::GET, &headers)?;
     let found = mark(&headers).and_then(|mark| {
-        let (number, computer) = door.meeting.with(|hub, _| {
+        let (number, computer) = door.point.with(|hub, _| {
             let number = hub.book.beside(mark);
             (number.and_then(|number| Some((number, hub.book.helper(number)?.computer.clone()))), vec![])
         })?;
         Some((mark, json!({ "Number": number, "Computer": computer })))
     });
-    let mut answer = noted(Json(json!({ "Helper": found.as_ref().map(|(_, helper)| helper) })), "helper", &session);
+    let mut answer =
+        noted(Json(json!({ "Helper": found.as_ref().map(|(_, helper)| helper), "Series": door.taking.series(&session.id) })), "helper", &session);
     if let Some((mark, _)) = found {
         set_mark(&mut answer, mark);
     }
@@ -105,11 +94,8 @@ async fn beside(State(door): Shared, headers: HeaderMap) -> Result<Response, Ref
 
 /// The API says who may set up computers.
 async fn may_set_up(app: &App, session: &Session) -> Result<(), Refusal> {
-    let token = session.token(&app.api, None).await?;
-    let permissions = match app.api.permissions(&token).await {
-        Err(Failure::Refused(problem)) if problem.status == 401 => app.api.permissions(&session.token(&app.api, Some(&token)).await?).await?,
-        answer => answer?,
-    };
+    let api = &app.api;
+    let permissions = session.ask(api, |token| async move { api.permissions(&token).await }).await?;
     if permissions.iter().any(|one| one == "Setup") {
         return Ok(());
     }
@@ -125,7 +111,7 @@ struct Typed {
 async fn pair(State(door): Shared, headers: HeaderMap, Json(typed): Json<Typed>) -> Result<Response, Refusal> {
     let session = guard::from_page(&door.app, &Method::POST, &headers)?;
     may_set_up(&door.app, &session).await?;
-    let paired = door.meeting.with(|hub, now| hub.typed(&typed.code, session.user.user_num, now));
+    let paired = door.point.with(|hub, now| hub.typed(&typed.code, session.user.user_num, now));
     let (number, mark) = paired.ok_or_else(|| {
         Refusal::new(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -141,6 +127,113 @@ async fn pair(State(door): Shared, headers: HeaderMap, Json(typed): Json<Typed>)
 async fn remove(State(door): Shared, Path(number): Path<u64>, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = guard::from_page(&door.app, &Method::DELETE, &headers)?;
     may_set_up(&door.app, &session).await?;
-    door.meeting.with(|hub, now| ((), hub.remove(number, now)));
+    door.point.with(|hub, now| ((), hub.remove(number, now)));
     Ok(noted(StatusCode::NO_CONTENT, "remove a helper", &session))
+}
+
+/// All helpers, for Setup > Shared devices.
+async fn list(State(door): Shared, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = guard::from_page(&door.app, &Method::GET, &headers)?;
+    may_set_up(&door.app, &session).await?;
+    let all = door.point.with(|hub, _| (hub.list(), vec![]));
+    let time = |ms: i64| (ms != 0).then(|| utc(ms));
+    let shown = all.into_iter().map(|one| {
+        json!({
+            "Number": one.number,
+            "Computer": one.computer,
+            "PairedBy": one.by,
+            "DateTPaired": time(one.at),
+            "IsConnected": one.is_connected,
+            "MustUpdate": one.must_update,
+            "DateTLastHeard": time(one.seen),
+        })
+    });
+    Ok(noted(Json(json!({ "Helpers": shown.collect::<Vec<_>>() })), "helpers", &session))
+}
+
+fn no_series() -> Refusal {
+    Refusal::new(StatusCode::NOT_FOUND, "no_series", "This series of X-rays isn't yours, or there is none.")
+}
+
+fn key(text: &str) -> Result<SeriesKey, Refusal> {
+    text.parse().map_err(|_| no_series())
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Tab {
+    session: String,
+}
+
+/// As with the live changes, the tab names its session in the address.
+async fn events(State(door): Shared, Path(series): Path<String>, Query(tab): Query<Tab>, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = guard::signed_in(&door.app, &headers, Some(&tab.session))?;
+    let opened = Window::open(&door.point, &door.taking, &session.id, key(&series)?).ok_or_else(no_series)?;
+    // Only by sending is it noticed that a window is gone.
+    let alive = KeepAlive::new().interval(Duration::from_secs(5));
+    Ok(noted(Sse::new(taking::lines(opened)).keep_alive(alive), "series", &session))
+}
+
+/// Somebody has pressed a button. It goes to the helper first; that they work is told to the API beside it.
+fn pressed(door: &Door, session: &Arc<Session>, is_told: bool, what: &'static str) -> Result<Response, Refusal> {
+    door.taking.works(session);
+    if is_told {
+        return Ok(noted(StatusCode::NO_CONTENT, what, session));
+    }
+    Err(Refusal::new(StatusCode::CONFLICT, "helper_not_told", "The helper wasn't told: it isn't connected, or the series is over."))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Target {
+    /// The number of the take that the page saw.
+    take: u64,
+    /// `MountItemNum`s, in order.
+    next: Vec<u64>,
+    at_once: bool,
+}
+
+async fn target(State(door): Shared, Path(series): Path<String>, headers: HeaderMap, Json(target): Json<Target>) -> Result<Response, Refusal> {
+    let session = guard::from_page(&door.app, &Method::POST, &headers)?;
+    let series = key(&series)?;
+    if door.taking.series(&session.id) != Some(series) {
+        return Err(no_series());
+    }
+    let Target { take, next, at_once } = target;
+    let slots = door.taking.slots(&session.id, series, &next).filter(|slots| slots.len() <= MAX_SLOTS);
+    let slots = slots.ok_or_else(|| Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, "unknown_slot", "A slot isn't in the mount of this series."))?;
+    let is_told = door.point.with(|hub, now| hub.target(&session.id, series, take, slots, at_once, now));
+    pressed(&door, &session, is_told, "series: target")
+}
+
+#[derive(Deserialize)]
+enum How {
+    SameImage,
+    GoOn,
+    EndPart,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Anew {
+    how: How,
+}
+
+async fn again(State(door): Shared, Path(series): Path<String>, headers: HeaderMap, Json(anew): Json<Anew>) -> Result<Response, Refusal> {
+    let session = guard::from_page(&door.app, &Method::POST, &headers)?;
+    let how = match anew.how {
+        How::SameImage => Again::SameImage,
+        How::GoOn => Again::GoOn,
+        How::EndPart => Again::EndPart,
+    };
+    let series = key(&series)?;
+    let is_told = door.point.with(|hub, now| hub.again(&session.id, series, how, now));
+    pressed(&door, &session, is_told, "series: again")
+}
+
+async fn stop(State(door): Shared, Path(series): Path<String>, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = guard::from_page(&door.app, &Method::POST, &headers)?;
+    let series = key(&series)?;
+    let is_told = door.point.with(|hub, now| hub.stop(&session.id, series, now));
+    pressed(&door, &session, is_told, "series: stop")
 }

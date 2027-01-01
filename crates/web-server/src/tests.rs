@@ -3,7 +3,8 @@
 
 use crate::{
     App, door,
-    helper_hub::Do,
+    helper_hub::{Do, Wanted},
+    helper_pairing::Known,
     routes,
     sign_in::{Shown, Tickets, Ways},
 };
@@ -17,7 +18,9 @@ use axum::{
     routing::{any, get, post},
 };
 use futures_util::StreamExt;
-use helper_protocol::{FromHelper, FromServer, proof_of_key};
+use helper_protocol::{
+    FromHelper, FromServer, Is, Mount, Note, NoteKey, Shown as OfPatient, Slot, State as SeriesState, What, pipe, proof, proof_of_key,
+};
 use ring::{
     rand::SystemRandom,
     signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair},
@@ -667,8 +670,9 @@ async fn a_helper_is_paired_by_its_code_and_removed_by_who_may_set_up() {
     std::fs::create_dir(&dir).expect("a folder of the test's own");
 
     let mut trial = signed_in().await;
-    let meeting = door::open(dir.join("helpers.json")).expect("no pairings yet");
-    trial.door = door::routes(&trial.app, &meeting);
+    let door = door::open(&trial.app, dir.join("helpers.json")).expect("no pairings yet");
+    trial.door = door::routes(&door);
+    let meeting = &door.point;
     // A helper shows its code.
     let code_shown = meeting.with(|hub, now| {
         let certificate = [7; 32];
@@ -703,10 +707,12 @@ async fn a_helper_is_paired_by_its_code_and_removed_by_who_may_set_up() {
     let mark = cookie.split(';').next().expect("the cookie itself");
     let both = format!("{}; {mark}", trial.cookie).parse::<axum::http::HeaderValue>().expect("a value");
     let beside = async || content(trial.ask(Method::GET, "/app/helper", |headers| drop(headers.insert("cookie", both.clone()))).await).await;
-    assert_eq!(beside().await, json!({ "Helper": { "Number": 1, "Computer": "ROOM-3" } }));
-    assert_eq!(content(trial.ask(Method::GET, "/app/helper", |_| ()).await).await, json!({ "Helper": null }));
+    assert_eq!(beside().await, json!({ "Helper": { "Number": 1, "Computer": "ROOM-3" }, "Series": null }));
+    assert_eq!(content(trial.ask(Method::GET, "/app/helper", |_| ()).await).await, json!({ "Helper": null, "Series": null }));
+    let all = content(trial.ask(Method::GET, "/app/helpers", |_| ()).await).await;
+    assert_eq!((&all["Helpers"][0]["Computer"], &all["Helpers"][0]["PairedBy"]), (&json!("ROOM-3"), &json!(3)), "{all}");
     assert_eq!(trial.ask(Method::DELETE, "/app/helpers/1", |_| ()).await.status(), StatusCode::NO_CONTENT);
-    assert_eq!(beside().await, json!({ "Helper": null }));
+    assert_eq!(beside().await, json!({ "Helper": null, "Series": null }));
     std::fs::remove_dir_all(dir).expect("the test's own folder");
 }
 
@@ -765,4 +771,114 @@ async fn a_small_picture_looks_as_the_record_says_and_is_made_anew_only_when_tha
     for wrong in ["", "?Longest=0", "?Longest=4097", "?Longest=x"] {
         assert_eq!(code(show(&format!("/app/images/1/Small{wrong}"), None).await).await, is(400, "bad_request"), "{wrong}");
     }
+}
+
+#[tokio::test]
+async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session() {
+    let way = &ECDSA_P256_SHA256_FIXED_SIGNING;
+    let random = SystemRandom::new();
+    let pair = EcdsaKeyPair::from_pkcs8(way, EcdsaKeyPair::generate_pkcs8(way, &random).expect("a key").as_ref(), &random).expect("the key");
+    let dir = std::env::temp_dir().join(format!("series-{}", crate::sessions::random::<8>()));
+    std::fs::create_dir(&dir).expect("a folder of the test's own");
+    let mut trial = signed_in().await;
+    let door = door::open(&trial.app, dir.join("helpers.json")).expect("no pairings yet");
+    trial.door = door::routes(&door);
+
+    // A helper that is paired and connected.
+    let helper = door.point.with(|hub, now| {
+        let known = Known { key: pair.public_key().as_ref().to_vec(), computer: "ROOM-3".into(), by: 3, at: now.ms, seen: 0 };
+        let number = hub.book.pair(known, "mark");
+        let certificate = [7; 32];
+        let (connection, todo) = hub.connected(certificate, now);
+        let [Do::Say(_, FromServer::Hello { random: sent, .. })] = &todo[..] else { panic!("a greeting: {todo:?}") };
+        let signature = pair.sign(&random, &proof(sent, number, &certificate)).expect("signed").as_ref().to_vec();
+        let hello = FromHelper::Hello { versions: vec![1], program: "0.1.0".into(), helper: number, signature };
+        (connection, hub.heard(connection, &hello.write(), now))
+    });
+    let says = |message: FromHelper| door.point.with(|hub, now| ((), hub.heard(helper, &message.write(), now)));
+    let slot = |number: u16| Slot { item: 700 + u64::from(number), number, bits: 8 };
+    let settings = pipe::Device {
+        source: "Made-up Sensor".into(),
+        safe_capability: None,
+        again_capability: None,
+        background_capability: None,
+        display_item: None,
+        finishing_codes: vec![],
+        reports: false,
+        byte_order: pipe::ByteOrder::Little,
+        window: true,
+    };
+    let wanted = Wanted {
+        user: 3,
+        device: helper_protocol::Device { device: 4, is_32_bit: false, settings, tested: None },
+        patient: Some(912),
+        mount: Some(Mount { mount: 55, of: 2, next: vec![slot(1)] }),
+        bits: 8,
+        provider: None,
+        shown: OfPatient::default(),
+    };
+    let session = trial.app.sessions.all().pop().expect("the one who is signed in");
+    let series = crate::taking::begin(&door.point, &door.taking, &session, "mark", wanted, vec![slot(1), slot(2)]).expect("begun");
+    let is_opening = SeriesState { series: Some(series), no: 1, take: 1, slot: Some(slot(1)), next: vec![], is: Is::Opening, is_test_due: false };
+    says(FromHelper::State(is_opening.clone()));
+
+    // A window that opens now learns how things stand, and then what comes.
+    let events = format!("/app/helper/series/{series}/events?Session={}", trial.session);
+    let mut window = trial.ask(Method::GET, &events, |_| ()).await.into_body().into_data_stream();
+    let mut hears = async || {
+        timeout(Duration::from_secs(4), window.next())
+            .await
+            .expect("in time")
+            .map(|piece| String::from_utf8_lossy(&piece.expect("whole")).into_owned())
+    };
+    let first = hears().await.expect("a line");
+    assert!(first.contains("event: helper") && first.contains(r#""State":"Opening""#), "{first}");
+    says(FromHelper::State(SeriesState { no: 2, is: Is::Ready { says_so: false }, ..is_opening }));
+    let next = hears().await.expect("a line");
+    assert!(next.contains(r#""SaysSo":false"#) && next.contains(r#""MountItemNum":701"#), "{next}");
+
+    let press = async |what: &str, body: Value| {
+        let request = Request::post(format!("/app/helper/series/{what}"))
+            .header("host", "pms.example.com")
+            .header("cookie", &trial.cookie)
+            .header("sec-fetch-site", "same-origin")
+            .header("openpms-session", &trial.session)
+            .header("openpms-csrf", &trial.csrf)
+            .header("content-type", "application/json");
+        trial.send(request.body(Body::from(body.to_string())).expect("a valid request"), |_| ()).await
+    };
+    let target = |item: u64| json!({ "Take": 1, "Next": [item], "AtOnce": false });
+    assert_eq!(press(&format!("{series}/target"), target(702)).await.status(), StatusCode::NO_CONTENT);
+    assert_eq!(code(press(&format!("{series}/target"), target(999)).await).await, is(422, "unknown_slot"));
+    assert_eq!(press(&format!("{series}/again"), json!({ "How": "GoOn" })).await.status(), StatusCode::NO_CONTENT);
+    assert_eq!(code(press("nonsense/stop", json!({})).await).await, is(404, "no_series"));
+
+    // An event goes into the audit trail in the name of who is signed in.
+    says(FromHelper::Note(Note {
+        note: NoteKey::from_random([1; 16]),
+        what: What::NoImage,
+        code: None,
+        at: 1_798_761_600_000,
+        is_time_sure: true,
+        series,
+        take: 1,
+        patient: Some(912),
+        mount: Some(55),
+        slot: Some(slot(1)),
+        user: 3,
+        device: 4,
+    }));
+    timeout(Duration::from_secs(4), async {
+        while !trial.requests().iter().any(|(method, address, ..)| method == "POST" && address.ends_with("/documents/Captures/Log")) {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("the API is asked");
+
+    assert_eq!(press(&format!("{series}/stop"), json!({})).await.status(), StatusCode::NO_CONTENT);
+    assert_eq!(trial.ask(Method::POST, "/app/signout", |_| ()).await.status(), StatusCode::NO_CONTENT);
+    assert_eq!(hears().await, None, "the window's stream ends with the session");
+    assert_eq!(door.taking.series(&trial.session), None);
+    std::fs::remove_dir_all(dir).expect("the test's own folder");
 }

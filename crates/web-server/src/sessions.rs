@@ -146,6 +146,24 @@ impl Session {
         Ok(())
     }
 
+    /// Waits until it has ended.
+    #[cfg(any(test, feature = "helper"))]
+    pub async fn over(&self) {
+        // The sender is in here, so it can't be gone.
+        let mut ended = self.ended.subscribe();
+        let _ = ended.wait_for(Option::is_some).await;
+    }
+
+    /// Asks the API something of the web server's own in the name of this session, once more if the token was too old.
+    #[cfg(any(test, feature = "helper"))]
+    pub async fn ask<T, F: Future<Output = Result<T, Failure>>>(&self, api: &Api, ask: impl Fn(Arc<str>) -> F) -> Result<T, Failure> {
+        let token = self.token(api, None).await?;
+        match ask(Arc::clone(&token)).await {
+            Err(Failure::Refused(problem)) if problem.status == 401 => ask(self.token(api, Some(&token)).await?).await,
+            answer => answer,
+        }
+    }
+
     /// The token for a request. `refused` is the one that the API has just refused.
     pub async fn token(&self, api: &Api, refused: Option<&str>) -> Result<Arc<str>, Failure> {
         let mut tokens = self.tokens.lock().await;
