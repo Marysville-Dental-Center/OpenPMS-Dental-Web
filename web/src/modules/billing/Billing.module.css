@@ -79,3 +79,45 @@
   color: var(--text-secondary);
   text-decoration: line-through;
 }
+
+.pdf {
+  width: 100%;
+  height: calc(100vh - 11rem);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+}
+
+/* The thing itself at the left, what is known of it at the right. */
+.sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+@media (max-width: 60rem) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.message {
+  max-height: 26rem;
+  overflow: auto;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--corner-field);
+  background: var(--surface-subtle);
+}
+
+.message pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The next step of a row, at its right. */
+.step button {
+  margin-left: -0.75rem;
+  color: var(--accent);
+}

@@ -349,6 +349,7 @@ const server = createServer(async (request, answer) => {
   answer.setHeader("Openpms-Request", randomUUID().slice(0, 8));
   const say = (status, body, type = "application/json") => {
     if (body === undefined) answer.writeHead(204).end();
+    else if (String(body).startsWith("%PDF")) answer.writeHead(status, { "Content-Type": "application/pdf" }).end(body);
     else answer.writeHead(status, { "Content-Type": type }).end(JSON.stringify(body));
   };
   try {

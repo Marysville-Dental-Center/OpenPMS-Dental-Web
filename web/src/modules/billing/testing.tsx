@@ -26,6 +26,7 @@ export function open(
   { has, instead, prefs = {} }: { has: readonly string[]; instead?: Instead; prefs?: Record<string, string> },
 ): { asked: Asked[]; of: (name: string) => Asked[] } {
   cleanup();
+  vi.setSystemTime(new Date(`${today}T09:08:00-08:00`));
   const answer = begin(today);
   const asked: Asked[] = [];
   const User = { UserNum: 1, UserName: "Front Desk" };
@@ -55,10 +56,14 @@ export function open(
     const name = `${method} ${path}`;
     const one: Asked = { name, query, headers: new Headers(headers), body: body && JSON.parse(body) };
     asked.push(one);
+    const isPdf = (given: unknown): given is string => typeof given === "string" && given.startsWith("%PDF");
     const say = (given: unknown, status: number) =>
-      new Response(given === undefined ? null : JSON.stringify(given), {
+      new Response(given === undefined ? null : isPdf(given) ? given : JSON.stringify(given), {
         status,
-        headers: { "Content-Type": "application/json", ...(method === "GET" && { "Openpms-As-Of": "a.1" }) },
+        headers: {
+          "Content-Type": isPdf(given) ? "application/pdf" : "application/json",
+          ...(method === "GET" && { "Openpms-As-Of": "a.1" }),
+        },
       });
     try {
       const given = fixed[name]?.(query) ?? instead?.(one) ?? answer(method, path, query, one.body)?.body ?? undefined;

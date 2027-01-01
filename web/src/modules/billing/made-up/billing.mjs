@@ -2,6 +2,7 @@
 // Made-up answers for the pages of Billing, in the shapes of the API's specification: for the made-up web server (dev/pretend.mjs) and for
 // the tests. Everybody is invented, codes and amounts too. "Today" is the day that `begin` is given.
 import { claimAnswers } from "./claims.mjs";
+import { heldAnswers } from "./held.mjs";
 
 const provider = (ProvNum, Abbr) => ({ ProvNum, Abbr, FName: "", LName: Abbr, IsHidden: false, IsSecondary: false });
 const def = (DefNum, Category, ItemName, ItemValue = "") => ({
@@ -48,7 +49,7 @@ export class Refusal extends Error {
 
 /** `answer("GET", "/claims/ToSend", query, body)`: what the API would say, or undefined for what isn't there. It remembers what was saved. */
 export function begin(today) {
-  const all = [...claimAnswers(today, Refusal)];
+  const all = [...claimAnswers(today, Refusal), ...heldAnswers(today, Refusal)];
   return (method, path, query, body) => {
     for (const [name, give] of all) {
       const [wanted, address] = name.split(" ");

@@ -50,6 +50,17 @@ const wantsPicture = {
   ],
 };
 
+const sentText = [
+  "ISA*00*          *00*          *ZZ*EXAMPLE        *ZZ*SAMPLECH       *261230*1652*^*00501*000001877*0*T*:~",
+  "GS*HC*EXAMPLE*SAMPLECH*20261230*1652*1877*X*005010X224A2~",
+  "ST*837*0005*005010X224A2~",
+  "NM1*85*2*EXAMPLE DENTAL PRACTICE*****XX*1000000004~",
+  "NM1*IL*1*SKETCH*RITA****MI*TEST0000~",
+  "CLM*48790*240***11:B:1*Y*A*Y*Y~",
+  "DTP*472*D8*20261229~",
+].join("\n");
+const refusedText = ["AK2*837*0005~", "IK3*NM1*12*2010BA*8~", "IK4*9*67*7*TEST0000~", "IK5*R*5~"].join("\n");
+
 export function claimAnswers(today, Refusal) {
   const claim = (ClaimNum, PatName, back, CarrierName, ProvTreat, ProcCodes, more = {}) => ({
     ClaimNum,
@@ -136,16 +147,31 @@ export function claimAnswers(today, Refusal) {
     sent(8013, 0, "07:40", "TextReport", "", "", "", { Note: "Report of yesterday" }),
     sent(8014, 0, "08:41", "ClaimSent", "Mock, Hugo", "Sample Insurance", ""),
   ];
+  const heldClaims = [
+    claim(48830, "Demo, Ines", 3, "Sample Insurance", 21, ["EX001"]),
+    claim(48822, "Test, Ben", 4, "Sample Insurance", 21, ["EX001"]),
+    claim(48819, "Draft, Lena", 4, "Pattern Mutual", 24, ["EX003"]),
+    claim(48828, "Blank, Otto", 3, "Paper Plan Ltd.", 22, ["EX002"]),
+    claim(48829, "Example, Eva", 3, "Paper Plan Ltd.", 24, ["EX003"]),
+    claim(48817, "Dummy, Paul", 5, "Paper Plan Ltd.", 21, ["EX004"]),
+    claim(48824, "Pattern, Dan", 3, "Sample Insurance", 22, ["EX001"]),
+    claim(48818, "Mock, Hugo", 4, "Example Dental", 23, ["EX003"]),
+    claim(48741, "Specimen, Finn", 21, "Sample Insurance", 21, ["EX002"]),
+    claim(48655, "Model, Carla", 49, "Pattern Mutual", 23, ["EX002"]),
+  ];
+  const notes = new Map();
   const take = (nums) => {
     const gone = waiting.filter(({ ClaimNum }) => nums.includes(ClaimNum));
     waiting = waiting.filter((one) => !gone.includes(one));
     return gone;
   };
   return Object.entries({
-    "GET /claims/ToSend": () => ({
-      Items: waiting,
-      Covers: { PatNums: [...new Set(waiting.map((one) => one.PatNum))] },
-    }),
+    "GET /claims/ToSend": ({ query }) => {
+      // With numbers it names any claims, also those that were sent: the page of the claims held asks so.
+      const nums = query.getAll("ClaimNums").flatMap((one) => one.split(",").map(Number));
+      const Items = nums.length > 0 ? heldClaims.filter(({ ClaimNum }) => nums.includes(ClaimNum)) : waiting;
+      return { Items, Covers: { PatNums: [...new Set(Items.map((one) => one.PatNum))] } };
+    },
     "GET /claims/Owner": () => ({
       LegacyProgram: false,
       PreferenceExists: true,
@@ -176,6 +202,48 @@ export function claimAnswers(today, Refusal) {
           (kinds.length === 0 || kinds.includes(one.Etype)),
       );
       return { Items, ItemsNext: null };
+    },
+    "GET /etranss/{}/Edit": ({ nums }) => {
+      const one = history.find(({ EtransNum }) => EtransNum === nums[0]);
+      if (!one) throw new Refusal(404, "not_found", "No such message");
+      const isRefused = one.AckCode === "R";
+      const row = (EtransNum, more) => ({
+        EtransNum,
+        DateTimeTrans: one.DateTimeTrans,
+        ClearingHouseNum: 1,
+        Etype: one.Etype,
+        ClaimNum: one.ClaimNum,
+        PatNum: one.PatNum,
+        BatchNumber: 1877,
+        TransSetNum: 5,
+        AckCode: one.AckCode,
+        CarrierNameRaw: one.CarrierName,
+        UserNum: 1,
+        ETag: `"${EtransNum}.${notes.get(EtransNum) ?? ""}"`,
+        ...more,
+        Note: notes.get(EtransNum) ?? more.Note,
+      });
+      return {
+        Etrans: row(one.EtransNum, { Note: isRefused ? "" : one.Note, MessageText: sentText }),
+        Ack: one.AckCode
+          ? row(one.EtransNum + 20_000, {
+              Etype: "Acknowledge_997",
+              Note: one.Note,
+              MessageText: isRefused ? refusedText : "AK2*837*0005~\nIK5*A~",
+            })
+          : null,
+        Claim: one.ClaimNum
+          ? { ClaimNum: one.ClaimNum, DateService: before(today, 2), CarrierName: one.CarrierName }
+          : null,
+        IsClaimGone: false,
+        HasErasNotListed: false,
+        BenefitAnswer: null,
+        Covers: { PatNums: one.PatNum ? [one.PatNum] : [] },
+      };
+    },
+    "POST /etranss/{}/Note": ({ nums, body }) => {
+      notes.set(nums[0], body.Note);
+      return { EtransNum: nums[0], Note: body.Note };
     },
     "POST /etranss/UndoClaimSend": ({ body }) => {
       const back = history.filter(({ EtransNum }) => body.EtransNums.includes(EtransNum));

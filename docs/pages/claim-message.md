@@ -37,6 +37,7 @@ One message to or from a payer, and the answer to it. The windows are `FormEtran
 
 | What | Why |
 |---|---|
+| Print | In the Windows app for now |
 | The table of a status answer | With the server after 1.0.0. Until then the page shows the answer code, the note and the text |
 
 ## Related

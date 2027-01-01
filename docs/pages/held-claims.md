@@ -44,7 +44,8 @@ Who works in some clinics only sees their claims, and those without a clinic.
 ## The page
 
 - All kinds stand in one list, the newest first. The kinds are its views, each with its number: All, Held, To mail, Failed, Waiting for Seat.
-- Each row has its next step as a button; the other ways are at its arrow.
+- Each row has its next step as a button. The other ways are in the row's menu. On a small screen the next step stands before the reason.
+- A letter opens beside the list, and is printed from there.
 - A payer's site that waits for a person stands above the list, with how long it still waits.
 - "Did every packet print?" is a bar above the list until it is answered.
 

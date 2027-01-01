@@ -35,6 +35,8 @@ const addresses = [
   "/insurance/claims?view=history",
   "/reports",
   "/reports?view=favorites&from=2026-12-01&to=2026-12-31",
+  "/insurance/held",
+  "/insurance/messages/8010",
   "/setup",
   "/tools",
   "/setup/appointments/operatories",
