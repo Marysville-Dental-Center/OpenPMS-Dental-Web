@@ -87,6 +87,7 @@ GET	/patients/Counts	countPatientsBy	read
 GET	/providers/{ProvNum}/Uses	countProviderUses	read
 POST	/patplans/Cover	coverPatients	save
 POST	/adjustments	createAdjustment	save
+POST	/accounts	createAccount	save
 POST	/allergies	createAllergy	save
 POST	/allergydefs	createAllergyDef	save
 POST	/appointmentrules	createAppointmentRule	save
@@ -208,6 +209,7 @@ POST	/workflow/templates	createWorkflowTemplate	save
 POST	/zipcodes	createZipCode	save
 POST	/workflow/predeterminations/Decide	decideWorkflowPredeterminations	save
 DELETE	/adjustments/{AdjNum}	deleteAdjustment	save
+DELETE	/accounts/{AccountNum}	deleteAccount	save
 DELETE	/alertcategories/{AlertCategoryNum}	deleteAlertCategory	save
 POST	/alertitems/DeleteMany	deleteAlertItems	save
 DELETE	/allergies/{AllergyNum}	deleteAllergy	save
@@ -315,6 +317,7 @@ DELETE	/reactivations/{ReactivationNum}	deleteReactivation	save
 DELETE	/recalls/{RecallNum}	deleteRecall	save
 POST	/recalltypes/{RecallTypeNum}/DeleteRecalls	deleteRecallTypeRecalls	save
 DELETE	/refattaches/{RefAttachNum}	deleteRefAttach	save
+DELETE	/reconciles/{ReconcileNum}	deleteReconcile	save
 DELETE	/referrals/{ReferralNum}	deleteReferral	save
 DELETE	/repeatcharges/{RepeatChargeNum}	deleteRepeatCharge	save
 DELETE	/rxdefs/{RxDefNum}	deleteRxDef	save
@@ -344,6 +347,7 @@ DELETE	/tasksubscriptions/{TaskSubscriptionNum}	deleteTaskSubscription	save
 DELETE	/timeadjusts/{TimeAdjustNum}	deleteTimeAdjust	save
 DELETE	/timecardrules/{TimeCardRuleNum}	deleteTimeCardRule	save
 DELETE	/toothinitials/{ToothInitialNum}	deleteToothInitial	save
+DELETE	/transactions/{TransactionNum}	deleteTransaction	save
 DELETE	/treatplans/{TreatPlanNum}	deleteTreatPlan	save
 POST	/employees/DeleteUnused	deleteUnusedEmployees	save
 DELETE	/usergroups/{UserGroupNum}	deleteUserGroup	save
@@ -372,6 +376,8 @@ POST	/tasks/{TaskNum}/Done	finishTask	save
 GET	/accountmodules/{PatNum}/Charges	getAccountCharges	read
 GET	/accountmodules/{PatNum}	getAccountModule	read
 GET	/adjustments/{AdjNum}/Edit	getAdjustmentEdit	read
+GET	/accounts/{AccountNum}/Register	getAccountRegister	read
+GET	/accountingautopays/Setup	getAccountingSetup	read
 GET	/accountmodules/RunAging	getAgingRunProgress	read
 GET	/alertcategories/{AlertCategoryNum}	getAlertCategory	read
 GET	/appointmenttypes/All	getAllAppointmentTypes	read
@@ -507,7 +513,6 @@ GET	/medlabs/{MedLabNum}/Message	getMedLabMessage	read
 GET	/medlabs/{MedLabNum}/Report	getMedLabReport	read
 GET	/medlabresults/{MedLabResultNum}/History	getMedLabResultHistory	read
 GET	/maintitems/Board	getMaintBoard	read
-GET	/maintitems/{MaintItemNum}	getMaintItem	read
 GET	/maintitems/{MaintItemNum}/Whole	getMaintItemWhole	read
 GET	/maintrecords/{MaintRecordNum}	getMaintRecord	read
 GET	/maintrecordvalues/{MaintRecordValueNum}/File	getMaintRecordValueFile	read
@@ -526,6 +531,7 @@ GET	/payplans/NewEdit	getNewPayPlanEdit	read
 GET	/payments/NewEdit	getNewPaymentEdit	read
 GET	/rxpats/NewEditData	getNewRxPatEdit	read
 GET	/patients/NextChartNumber	getNextChartNumber	read
+GET	/journalentries/NextCheckNumber	getNextCheckNumber	read
 GET	/operatories/{OperatoryNum}	getOperatory	read
 GET	/orthocases/{OrthoCaseNum}/Edit	getOrthoCaseEdit	read
 GET	/patientnotes/{PatNum}/OrthoLock	getOrthoChartLock	read
@@ -574,6 +580,7 @@ GET	/recalls/{RecallNum}	getRecall	read
 GET	/recalls/SynchAll	getRecallSynchProgress	read
 GET	/recalltypes/{RecallTypeNum}	getRecallType	read
 GET	/commlogs/RecallUndoCount	getRecallUndoCount	read
+GET	/reconciles/Edit	getReconcileEdit	read
 GET	/audit/trail/Record	getRecordAuditTrail	read
 POST	/records/Names	getRecordNames	read
 GET	/patients/{PatNum}/RecordsForSheet	getRecordsForSheet	read
@@ -627,6 +634,8 @@ GET	/tasksubscriptions/{TaskSubscriptionNum}	getTaskSubscription	read
 GET	/tasks/View	getTaskView	read
 GET	/timecardrules/{TimeCardRuleNum}	getTimeCardRule	read
 GET	/toothinitials/{ToothInitialNum}	getToothInitial	read
+GET	/transactions/{TransactionNum}/Edit	getTransactionEdit	read
+GET	/transactioninvoices/{TransactionInvoiceNum}	getTransactionInvoice	read
 GET	/transworld/history/{TsiTransLogNum}/Message	getTransworldMessage	read
 GET	/treatplans/{TreatPlanNum}	getTreatPlan	read
 GET	/patients/{PatNum}/TreatPlanEdit	getTreatPlanEdit	read
@@ -659,6 +668,7 @@ POST	/payplans/{PayPlanNum}/IssueCharges	issueDynamicPayPlanCharges	save
 POST	/claims/{ClaimNum}/KeepEditLock	keepClaimEditLock	save	ComputerName
 POST	/cardtransactions/{CardTransactionNum}/Leave	leaveCardTransaction	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
+GET	/accounts/Choices	listAccountChoices	read
 GET	/allergydefs	listAllergyDefs	read
 GET	/appointmentrules	listAppointmentRules	read
 GET	/appointments/Worklist	listAppointmentWorklist	read
@@ -762,6 +772,8 @@ GET	/medlabs/Orders	listMedLabOrders	read
 GET	/medicalorders	listMedicalOrders	read
 GET	/maintrecordvalues	listMaintRecordValues	read
 GET	/maintrecords	listMaintRecords	read
+GET	/databasemaintenances/Checks	listMaintenanceChecks	read
+GET	/databasemaintenances/Runs	listMaintenanceRuns	read
 GET	/medications/InUse	listMedicationsInUse	read
 GET	/oidinternals	listOIDInternals	read
 GET	/payments/Online	listOnlinePayments	read
@@ -791,6 +803,7 @@ GET	/recalls/List	listRecallList	read
 GET	/recalls/Reminders	listRecallReminders	read
 GET	/recalltypes	listRecallTypes	read
 GET	/accountmodules/Receivables	listReceivableAccounts	read
+GET	/reconciles/Shown	listReconcilesShown	read
 GET	/patients/RecordUses	listRecordUses	read
 GET	/workflow/billingcharges/RecurringChargeHistory	listRecurringChargeHistory	read
 GET	/referralcliniclinks	listReferralClinicLinks	read
@@ -993,6 +1006,7 @@ POST	/tasks/MaintenanceCheck	runTasksMaintenanceCheck	save
 POST	/clockevents/MaintenanceCheck	runTimeCardMaintenanceCheck	save
 POST	/treatplans/MaintenanceCheck	runTreatPlansMaintenanceCheck	save
 POST	/workflow/jobs/{JobNum}/Run	runWorkflowJob	save
+POST	/accountingautopays/SaveSetup	saveAccountingSetup	save
 POST	/alertcategories/{AlertCategoryNum}/Save	saveAlertCategory	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/apptviews/Save	saveApptView	save
@@ -1038,10 +1052,12 @@ POST	/providers/Save	saveProvider	save
 POST	/repeatcharges/Save	saveRepeatCharge	save
 POST	/rxdefs/Save	saveRxDef	save
 POST	/schedules/SaveDay	saveScheduleDay	save
+POST	/reconciles/Save	saveReconcile	save
 POST	/sheets/Save	saveSheet	save
 POST	/sheetdefs/Save	saveSheetDef	save
 POST	/supplies/Save	saveSupply	save
 POST	/supplycountlines/Save	saveSupplyCountLine	save
+POST	/transactions/Save	saveTransaction	save
 POST	/treatplans/{TreatPlanNum}/Save	saveTreatPlan	save
 POST	/treatplans/{TreatPlanNum}/Edit	saveTreatPlanEdit	save
 POST	/userods/Save	saveUserod	save
@@ -1058,6 +1074,7 @@ POST	/comm/texts	sendCommText	file
 POST	/emailmessages/Send	sendEmailMessage	save
 POST	/workflow/statements/Send	sendStatements	save
 POST	/transworld/placements	sendTransworldPlacements	save
+POST	/transactions/LockDate	setAccountingLockDate	save
 POST	/insplans/SetAll	setAllInsPlans	save
 POST	/inssubs/SetAllAssignBen	setAllInsSubsAssignBen	save
 POST	/appointments/{AptNum}/SetField	setAppointmentField	save
@@ -1152,6 +1169,7 @@ POST	/frontdesk/devices/{DeviceNum}/Unlock	unlockFrontdeskDevice	save
 POST	/userods/{UserNum}/Unlock	unlockUserod	save
 POST	/appointments/{AptNum}/Unschedule	unscheduleAppointment	save
 PUT	/adjustments/{AdjNum}	updateAdjustment	save
+PUT	/accounts/{AccountNum}	updateAccount	save
 PUT	/allergies/{AllergyNum}	updateAllergy	save
 PUT	/allergydefs/{AllergyDefNum}	updateAllergyDef	save
 PUT	/appointmentrules/{AppointmentRuleNum}	updateAppointmentRule	save

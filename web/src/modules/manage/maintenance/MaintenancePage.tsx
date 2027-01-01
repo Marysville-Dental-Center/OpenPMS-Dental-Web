@@ -19,6 +19,7 @@ import { type MarkKind, Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import { PickField } from "../../../ui/PickField";
 import { Failed, Loading } from "../../../ui/States";
+import { printLater } from "../later";
 import { History } from "./History";
 import { ItemPanel } from "./ItemPanel";
 import styles from "./Maintenance.module.css";
@@ -29,7 +30,6 @@ import { WorkDaysPanel } from "./WorkDaysPanel";
 
 const keyOf = ({ key }: Row) => key;
 const kinds: Partial<Record<Row["status"], MarkKind>> = { Overdue: "danger", "Due soon": "attention" };
-export const printLater = "Printing isn't there yet. Use the Windows app for it.";
 
 export function MaintenancePage() {
   const [address] = useAddress();

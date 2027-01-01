@@ -23,6 +23,7 @@ import { Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import { Failed, Loading, Nothing } from "../../../ui/States";
 import { useWhen } from "../alerts/useAlerts";
+import { printLater } from "../later";
 import styles from "./Maintenance.module.css";
 import { useStaff } from "./names";
 import { CorrectPanel } from "./RecordPanel";
@@ -242,7 +243,7 @@ export function History({ items, today, reread }: { items: readonly Item[]; toda
                 {
                   text: "Print",
                   icon: "print",
-                  why: "Printing isn't there yet. Use the Windows app for it.",
+                  why: printLater,
                   onSelect: () => {},
                 },
                 {

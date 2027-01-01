@@ -87,6 +87,7 @@ countPatientsBy
 countProviderUses
 coverPatients
 createAdjustment
+createAccount
 createAllergy
 createAllergyDef
 createAppointmentRule
@@ -208,6 +209,7 @@ createWorkflowTemplate
 createZipCode
 decideWorkflowPredeterminations
 deleteAdjustment
+deleteAccount
 deleteAlertCategory
 deleteAlertItems
 deleteAllergy
@@ -315,6 +317,7 @@ deleteReactivation
 deleteRecall
 deleteRecallTypeRecalls
 deleteRefAttach
+deleteReconcile
 deleteReferral
 deleteRepeatCharge
 deleteRxDef
@@ -344,6 +347,7 @@ deleteTaskSubscription
 deleteTimeAdjust
 deleteTimeCardRule
 deleteToothInitial
+deleteTransaction
 deleteTreatPlan
 deleteUnusedEmployees
 deleteUserGroup
@@ -372,6 +376,8 @@ finishTask
 getAccountCharges
 getAccountModule
 getAdjustmentEdit
+getAccountRegister
+getAccountingSetup
 getAgingRunProgress
 getAlertCategory
 getAllAppointmentTypes
@@ -525,6 +531,7 @@ getNewPayPlanEdit
 getNewPaymentEdit
 getNewRxPatEdit
 getNextChartNumber
+getNextCheckNumber
 getOperatory
 getOrthoCaseEdit
 getOrthoChartLock
@@ -573,6 +580,7 @@ getRecall
 getRecallSynchProgress
 getRecallType
 getRecallUndoCount
+getReconcileEdit
 getRecordAuditTrail
 getRecordNames
 getRecordsForSheet
@@ -626,6 +634,8 @@ getTaskSubscription
 getTaskView
 getTimeCardRule
 getToothInitial
+getTransactionEdit
+getTransactionInvoice
 getTransworldMessage
 getTreatPlan
 getTreatPlanEdit
@@ -658,6 +668,7 @@ issueDynamicPayPlanCharges
 keepClaimEditLock
 leaveCardTransaction
 linkCommContactPatient
+listAccountChoices
 listAllergyDefs
 listAppointmentRules
 listAppointmentWorklist
@@ -761,6 +772,8 @@ listMedLabOrders
 listMedicalOrders
 listMaintRecordValues
 listMaintRecords
+listMaintenanceChecks
+listMaintenanceRuns
 listMedicationsInUse
 listOIDInternals
 listOnlinePayments
@@ -790,6 +803,7 @@ listRecallList
 listRecallReminders
 listRecallTypes
 listReceivableAccounts
+listReconcilesShown
 listRecordUses
 listRecurringChargeHistory
 listReferralClinicLinks
@@ -992,6 +1006,7 @@ runTasksMaintenanceCheck
 runTimeCardMaintenanceCheck
 runTreatPlansMaintenanceCheck
 runWorkflowJob
+saveAccountingSetup
 saveAlertCategory
 saveAppointmentEdit
 saveApptView
@@ -1037,10 +1052,12 @@ saveProvider
 saveRepeatCharge
 saveRxDef
 saveScheduleDay
+saveReconcile
 saveSheet
 saveSheetDef
 saveSupply
 saveSupplyCountLine
+saveTransaction
 saveTreatPlan
 saveTreatPlanEdit
 saveUserod
@@ -1057,6 +1074,7 @@ sendCommText
 sendEmailMessage
 sendStatements
 sendTransworldPlacements
+setAccountingLockDate
 setAllInsPlans
 setAllInsSubsAssignBen
 setAppointmentField
@@ -1151,6 +1169,7 @@ unlockFrontdeskDevice
 unlockUserod
 unscheduleAppointment
 updateAdjustment
+updateAccount
 updateAllergy
 updateAllergyDef
 updateAppointmentRule

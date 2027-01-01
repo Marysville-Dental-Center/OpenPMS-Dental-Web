@@ -3,6 +3,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { vi } from "vitest";
 import { Frame } from "../../app/Frame";
+import { makeAccounting } from "./made-up/accounting.mjs";
 import { makeAlerts } from "./made-up/alerts.mjs";
 import { types } from "./made-up/card.mjs";
 import { makeClock } from "./made-up/clock.mjs";
@@ -69,6 +70,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
   const messages = makeMessages({ now, refuse });
   const store = makeSupplies({ now, refuse, isTracking: office.isTracking });
   const alerts = makeAlerts({ now, refuse });
+  const accounting = makeAccounting({ now, refuse });
   const maintenance = makeMaintenance({ now, refuse });
   const routes = Object.entries({
     ...made.routes,
@@ -77,6 +79,8 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     ...alerts.routes,
     ...maintenance.routes,
     ...maintenance.settings,
+    ...accounting.routes,
+    ...accounting.shared,
   }).map(([name, give]) => [new RegExp(`^${name.replaceAll("{}", "(\\d+)")}$`), give] as const);
   const asked: Asked[] = [];
   const users = [
@@ -88,7 +92,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     Employees: () => made.rows.map((one) => ({ ...one })),
     Prefs: () => Object.entries(office.prefs).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
     PayPeriods: () => made.cards.periods,
-    Defs: () => [...types, ...store.lists.Defs],
+    Defs: () => [...types, ...store.lists.Defs, ...accounting.lists.Defs],
     ForkSettings: () => store.lists.ForkSettings,
     SigElementDefs: () => elements,
     SigButDefs: () => buttons,
@@ -109,6 +113,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
       User: { ...User, EmployeeNum: office.EmployeeNum, ProvNum: 3 },
       Permissions: office.has.map((PermType) => ({ PermType })),
       Clinics: { Enabled: false, ClinicNums: [] },
+      Locks: { AccountingLockDate: accounting.lock() },
     }),
     "GET /capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
     "GET /referencedata": ({ query }) => ({
@@ -168,7 +173,10 @@ export function openAt(address: string, given: Partial<Office> = {}) {
       const answer = first === undefined ? answerTo(one) : first;
       if (answer instanceof Object && "bytes" in answer)
         return new Response(answer.bytes as BlobPart, { headers: { "Content-Type": "image/png" } });
-      const etag = store.etagFor(one.name, answer) ?? maintenance.etagFor(one.name, answer);
+      const etag =
+        store.etagFor(one.name, answer) ??
+        maintenance.etagFor(one.name, answer) ??
+        accounting.etagFor(one.name, answer);
       return new Response(JSON.stringify(answer), {
         headers: { "Content-Type": "application/json", ...(etag && { ETag: etag }) },
       });
@@ -193,6 +201,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     store,
     alerts,
     maintenance,
+    accounting,
     office,
     asked,
     hear,

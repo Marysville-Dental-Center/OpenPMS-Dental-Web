@@ -1,0 +1,163 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.page,
+.form,
+.entries {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.page {
+  position: relative;
+  padding: 0 var(--page-side) var(--page-side);
+  container: accounting / inline-size;
+}
+
+.form {
+  gap: var(--space-4);
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-left: auto;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.filters > * {
+  flex: 0 1 10rem;
+}
+
+.filters > button,
+.filters > span,
+.filters > label,
+.filters > p,
+.filters > .end {
+  flex: none;
+}
+
+.halves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+@container accounting (max-width: 56rem) {
+  .halves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.half {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.grid,
+.chart {
+  display: flex;
+  max-height: calc(100dvh - 15rem);
+}
+
+.chart {
+  max-height: none;
+}
+
+.reconciles {
+  display: flex;
+  max-height: 16rem;
+}
+
+/* It goes sideways and down in itself, and not the page */
+.marked {
+  overflow: auto;
+  max-height: max(16rem, calc(100dvh - 30rem));
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--gridline);
+  font-weight: inherit;
+  text-align: left;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.table .number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.found {
+  background: var(--warning-subtle);
+  font-weight: var(--bold);
+}
+
+.earned {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+  font-variant-numeric: tabular-nums;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.entry {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--gridline);
+}
+
+.sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.off {
+  color: var(--danger);
+}
+
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
