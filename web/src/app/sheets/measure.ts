@@ -307,3 +307,21 @@ export function linesCutOff(field: Omit<Placed<unknown>, "key">): number {
   const seen = Math.floor((height * printLarger - letters.ascent) / letters.pitch + 1 + 1e-6);
   return Math.max(0, all - Math.max(0, seen));
 }
+
+/** How wide a text without line ends is on paper, in hundredths of an inch. The line that it stands in needs a third of the letters' size more. */
+export function widthOf(text: string, font: Font): number {
+  const letters = lettersOf(font, paperInch);
+  const pieces = letters.drawn(text, { x: 0, y: 0, width: 0, height: 0 }, "Left");
+  const last = pieces.at(-1);
+  return last ? last.x + last.width - (pieces[0]?.x ?? 0) : 0;
+}
+
+/** Where the last thing of a sheet ends once its texts have grown, as if it had one endless page; also a text that goes on below a place that doesn't grow. */
+export function endOf(layout: Layout<unknown>): number {
+  const sheet = new Sheet(layout);
+  sheet.grow();
+  return sheet.fields.reduce((end, field) => {
+    const needed = linesCutOff(field) > 0 ? textHeight(field, null) * printLarger : 0;
+    return Math.max(end, field.y + Math.max(field.height, needed));
+  }, 0);
+}

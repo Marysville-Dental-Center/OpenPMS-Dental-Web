@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 import { faces, matches, standIns } from "../font-measures.data";
 import { readCases, workedOut } from "./cases";
 import { type Font, isKnown, Letters, paperInch } from "./letters";
-import { linesCutOff, type Placed, pagesOf, unknownFonts } from "./measure";
+import { endOf, linesCutOff, type Placed, pagesOf, unknownFonts, widthOf } from "./measure";
 
 /** To a hundredth of an inch; words exactly. */
 function expectSame(made: string, expected: string) {
@@ -98,6 +98,18 @@ test("a text that may spill goes on below its field, and one that may not ends t
   const layout = { width: 346, height: 108, isOnePage: true, fields };
   const count = (spills: boolean) => pagesOf(layout, { spills })[0]?.fields[0]?.pieces.length;
   expect([count(false), count(true)]).toEqual([2, 3]);
+});
+
+test("how wide a text is, and where a sheet ends", () => {
+  // Of 2048 units: A is 1366 wide. 72 points are 100 hundredths of an inch.
+  expect(widthOf("AA", font("Arial", 72))).toBeCloseTo((2 * 1366 * 100) / 2048, 3);
+  expect(widthOf("", font("Arial", 72))).toBe(0);
+  const end = (words: string, more: Partial<Placed<number>> = {}) =>
+    endOf({ width: 346, height: 108, isOnePage: true, fields: [text(10, 19, words, more), text(29, 19, "Town")] });
+  expect(end("Name")).toBe(48);
+  // As by hand above: 38 on the screen, 40 in print, which is 21 more than its place.
+  expect(end("Name\nsecond", { growth: "DownGlobal" })).toBe(48 + 21);
+  expect(end("one\ntwo\nthree\nfour")).toBeGreaterThan(48 + 19);
 });
 
 test("the fonts are those that the crate and the web server name, with their heights", () => {
