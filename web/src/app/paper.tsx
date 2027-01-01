@@ -3,12 +3,13 @@
 // is gone with the panel.
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, ask, type Paper } from "../api/client";
-import type { Operations } from "../api/types";
+import type { Operations, Schemas } from "../api/types";
 import { Bar } from "../ui/Bar";
 import { type Blocked, Button } from "../ui/Button";
 import { Panel } from "../ui/Panel";
 import { PdfViewer } from "../ui/PdfViewer";
 import { Failed, Loading } from "../ui/States";
+import { useApi } from "./data";
 import { isFiled, usePaper } from "./files";
 import { useTell } from "./notice";
 import { useSidePanel } from "./panel";
@@ -186,7 +187,7 @@ export function PaperView({
     return (
       <Failed title={what} request={request} onRetry={retry}>
         <p>{[typeof claim === "number" && `Claim ${claim}.`, text].filter(Boolean).join(" ")}</p>
-        {isOfPicture && canBeBare(paper) && <Button onPress={() => setBare(true)}>Show it without its pictures</Button>}
+        {isOfPicture && canBeBare(paper) && <WithoutPictures paper={paper} onChoose={() => setBare(true)} />}
       </Failed>
     );
   }
@@ -215,6 +216,25 @@ export function PaperView({
     </div>
   );
 }
+
+/** A signature isn't a picture that can be left out: a sheet with one that can't be drawn has no paper here without its pictures either. */
+function WithoutPictures({ paper, onChoose }: { paper: Paper; onChoose: () => void }) {
+  const SheetNum = "StoredSheet" in paper ? paper.StoredSheet : 0;
+  const { data, isLoading } = useApi("getSheetWhole", { Path: { SheetNum } }, { isOn: SheetNum > 0 });
+  if (isLoading) return null;
+  if (data?.data.Signatures.some(isUndrawn))
+    return (
+      <p>
+        It can't be made without its pictures either, as it is signed and the signature can't be drawn here. The Windows
+        app prints it.
+      </p>
+    );
+  return <Button onPress={onChoose}>Show it without its pictures</Button>;
+}
+
+/** One that no longer fits the sheet is an empty box on the paper. Of a valid one, the server gives its lines or its words, if it can. */
+const isUndrawn = (one: Schemas["SheetSignatureState"] & { Strokes?: unknown; Text?: unknown }): boolean =>
+  one.IsSigned && one.Valid !== false && !one.Strokes && !one.Text;
 
 /** Whether it can be made without them, and isn't yet. */
 const canBeBare = (paper: Paper): boolean =>

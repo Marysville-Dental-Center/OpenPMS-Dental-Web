@@ -22,7 +22,7 @@ const refusal = (status: number, code: string, more: object = {}) =>
     headers: { "Content-Type": "application/problem+json" },
   });
 const pdf = () => new Response("%PDF-1.7 made up", { headers: { "Content-Type": "application/pdf" } });
-const trail = () => asked.filter(({ name }) => !name.includes("/app/papers/"));
+const trail = () => asked.filter(({ name }) => !/^GET |\/app\/papers\//.test(name));
 
 beforeEach(() => {
   asked.length = 0;
@@ -189,17 +189,35 @@ test("a signed plan without a copy, and a deleted sheet, say so", async () => {
   expect(asked).toHaveLength(1);
 });
 
+test("a signed sheet isn't offered without its pictures when its signature can't be drawn either, and it says why", async () => {
+  let signature: object = { SheetFieldNum: 3, IsSigned: true, Valid: true };
+  answerWith = ({ name }) =>
+    name.endsWith("/sheets/77/Whole")
+      ? Response.json({ Sheet: {}, Fields: [], Signatures: [signature] })
+      : refusal(422, "paper_picture", { title: "A picture can't be drawn." });
+  show(sheet);
+  await screen.findByText(/as it is signed and the signature can't be drawn here/);
+  expect(screen.queryByRole("button", { name: "Show it without its pictures" })).toBeNull();
+  cleanup();
+  for (const other of [{ Valid: false }, { Strokes: [[[1, 2]]] }]) {
+    signature = { SheetFieldNum: 3, IsSigned: true, Valid: true, ...other };
+    show(sheet);
+    await screen.findByRole("button", { name: "Show it without its pictures" });
+    cleanup();
+  }
+});
+
 test("a picture that can't be drawn: a person chooses the paper without it, and it says so", async () => {
   answerWith = ({ name }) =>
     !name.includes("/app/papers/")
-      ? new Response(null, { status: 204 })
+      ? Response.json({ Sheet: {}, Fields: [], Signatures: [] })
       : name.includes("Pictures=false")
         ? pdf()
         : refusal(422, "paper_picture", { title: "A picture can't be drawn." });
   show(sheet);
   await screen.findByText("A picture can't be drawn.");
-  expect(asked).toHaveLength(1);
-  fireEvent.click(screen.getByRole("button", { name: "Show it without its pictures" }));
+  expect(asked.filter(({ name }) => name.includes("/app/papers/"))).toHaveLength(1);
+  fireEvent.click(await screen.findByRole("button", { name: "Show it without its pictures" }));
   await shown("Consent");
   screen.getByText("This paper is without its pictures.");
   await waitFor(() =>
