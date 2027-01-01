@@ -48,7 +48,7 @@ function OneDocument({
       <div className={styles.large}>
         <DocumentContent view={view} enhancing={enhancing} {...acts} isSmall />
       </div>
-      <NoteAndSignature view={view} />
+      <NoteAndSignature view={view} patNum={patNum} />
     </div>
   );
 }

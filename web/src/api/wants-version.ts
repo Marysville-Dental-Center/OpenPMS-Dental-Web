@@ -217,6 +217,7 @@ export const WANTS_VERSION: readonly (keyof Operations)[] = [
   "setSpeechDevices",
   "setSpeechReviewAssistants",
   "setUserGroupPermissions",
+  "signDocument",
   "unlinkCommContactPatient",
   "updateAccount",
   "updateAdjustment",

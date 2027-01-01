@@ -11,6 +11,7 @@ export const rights = [
   "ImageCreate",
   "ImageDelete",
   "SignedImageEdit",
+  "ImageSignatureCreate",
   "ImageAdjustPresets",
   "ImageShare",
 ];

@@ -37,6 +37,12 @@ export const toDescribe = (missing: Missing, document: Document, today: string):
     ? {}
     : toEdit(missing, document);
 
+/** To write its note and to sign it. No right to change the image is needed for that. A chart letter is signed in the Chart. */
+export const toSign = (missing: Missing, document: Document): Blocked =>
+  document.ChartLetterStatus
+    ? { why: "A chart letter is signed in the Chart." }
+    : missing(isSigned(document) ? "SignedImageEdit" : "ImageSignatureCreate", { day: dayOf(document) || undefined });
+
 /** To move images in a mount or to draw on it: the day of the mount counts, and each image that is concerned. */
 export const toEditMount = (missing: Missing, mount: Dated, documents: readonly Document[]): Blocked =>
   both(missing, "ImageEdit", mount, documents);

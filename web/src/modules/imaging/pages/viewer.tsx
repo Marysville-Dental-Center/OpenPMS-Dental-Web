@@ -215,7 +215,7 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
           <div className={styles.large}>
             <DocumentContent view={view} enhancing={enhancing} entries={entries} />
           </div>
-          <NoteAndSignature view={view} />
+          <NoteAndSignature view={view} patNum={patNum} />
         </div>
         {canEnhance && (isOpen || isSizing) && (
           <div className={styles.side}>

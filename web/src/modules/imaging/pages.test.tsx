@@ -1451,6 +1451,7 @@ test("one menu by right click in the list and in the strip, by the menu key, and
     "EnhanceA",
     "InfoAlt+Enter",
     "TeethT",
+    'Note and Signature You need the permission "Image Signature Create".',
     "Find Tasks",
     "Print",
     "Export",
@@ -2162,6 +2163,90 @@ test("a signature is drawn as it was signed, as long as it is valid", async () =
   start("/patients/912/images?document=912006");
   await screen.findByText("Document or note has changed since it was signed");
   expect(screen.queryByRole("img", { name: "Signature" })).toBeNull();
+});
+
+// ---- Note and signature ------------------------------------------------------------------------------------------------------------------
+
+const maySign = [{ PermType: "ImageSignatureCreate" }, { PermType: "SignedImageEdit" }];
+const signed = () => sent("POST /documents/912001/Sign").concat(sent("POST /documents/912005/Sign"));
+const noteIn = (box: ReturnType<typeof within>) => box.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement;
+const drawIn = (box: ReturnType<typeof within>) => {
+  const place = box.getByRole("img", { name: "Sign here" });
+  const at = (clientX: number, clientY: number) => ({ pointerId: 1, button: 0, clientX, clientY });
+  fireEvent.pointerDown(place, at(20, 20));
+  fireEvent.pointerMove(place, at(60, 40));
+  fireEvent.pointerUp(place, at(60, 40));
+};
+const openNote = async () => {
+  await waitFor(async () => {
+    fireEvent.doubleClick(await screen.findByRole("region", { name: "Note and signature" }));
+    expect(panel()).toBeTruthy();
+  });
+  await waitFor(() => expect(panel().querySelector("textarea")).toBeTruthy());
+  return within(panel());
+};
+
+test("a note is written and signed, and the signature shows below the image", async () => {
+  permissions = maySign;
+  start("/patients/912/images?document=912001");
+  const box = await openNote();
+  await expectNoAxeFaults();
+  fireEvent.change(noteIn(box), { target: { value: "Seen.\nNo change." } });
+  drawIn(box);
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(panel()).toBeNull());
+  expect(signed()).toEqual([
+    {
+      Note: "Seen.\r\nNo change.",
+      Strokes: [
+        [
+          [20, 20],
+          [60, 40],
+        ],
+      ],
+      BoxWidth: 362,
+      BoxHeight: 79,
+    },
+  ]);
+  await screen.findByRole("img", { name: "Signature" });
+  expect((screen.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement).value).toContain("No change.");
+});
+
+test("a changed note takes the signature away unless one signs again, and Clear does it alone", async () => {
+  permissions = maySign;
+  start("/patients/912/images?document=912005");
+  const box = await openNote();
+  await box.findByRole("img", { name: "Signature" });
+  expect(box.queryByRole("img", { name: "Sign here" })).toBeNull();
+  const before = noteIn(box).value;
+  fireEvent.change(noteIn(box), { target: { value: "Another" } });
+  await box.findByText("The signature goes when you save, unless you sign again");
+  fireEvent.change(noteIn(box), { target: { value: before } });
+  await box.findByRole("img", { name: "Signature" });
+  fireEvent.click(box.getByRole("button", { name: "Clear" }));
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(signed()).toEqual([{ Clear: true }]));
+  await waitFor(() => expect(screen.queryByRole("img", { name: "Signature" })).toBeNull());
+});
+
+test("who may not sign reads why, and what a colleague changed meanwhile is never signed unseen", async () => {
+  permissions = [{ PermType: "ImageSignatureCreate" }];
+  start("/patients/912/images?document=912005");
+  fireEvent.doubleClick(await screen.findByRole("region", { name: "Note and signature" }));
+  await screen.findAllByText(/You need the permission "Signed Image Edit"/);
+  expect(panel()).toBeNull();
+  cleanup();
+
+  start("/patients/912/images?document=912001");
+  const box = await openNote();
+  fireEvent.change(noteIn(box), { target: { value: "Mine" } });
+  drawIn(box);
+  instead.set("/api/v1/documents/912001/Sign", { status: 412, code: "precondition_failed" });
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  await box.findByText(/The note that you typed is still here\./);
+  expect(noteIn(box).value).toBe("Mine");
+  expect(box.getByRole("status").textContent).toBe("Nothing is signed");
+  instead.clear();
 });
 
 test("Unassigned captures are at Camera, for who may file, change or delete images", async () => {

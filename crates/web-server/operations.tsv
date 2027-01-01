@@ -1307,6 +1307,7 @@ POST	/rxpats/ErxConsent	shareErxMedicationHistory	save
 POST	/patients/{PatNum}/ShowField	showPatientField	save
 POST	/suppliers/{SupplierNum}/ShowPassword	showSupplierPassword	save
 POST	/cardtransactions/{CardTransactionNum}/Sign	signCardTransaction	save
+POST	/documents/{DocNum}/Sign	signDocument	save
 POST	/emailaddresses/{EmailAddressNum}/SignOut	signOutEmailAddress	save
 POST	/procedurelogs/SignNotes	signProcedureNotes	save
 POST	/treatplans/{TreatPlanNum}/Sign	signTreatPlan	save

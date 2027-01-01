@@ -485,6 +485,7 @@ export interface Schemas {
   DocumentOrigin: "TreatPlan" | "PayPlan" | "Sheet" | "EForm" | "LetterMerge" | "MedLab" | "PerioChart" | "ToothChart" | "TaskAttachment" | "ClaimAttachment" | "ClaimResponse" | "ServiceDateView" | "ImagesForm" | "MountDrop" | "NoteFile" | "TigerView" | "StatementCsv";
   DocumentRecord: (Schemas["DocumentCreate"]) & ({ Sha256?: string; FillDocNum?: boolean; Origin?: Schemas["DocumentOrigin"]; TaskNum?: number });
   DocumentShown: { Document: Schemas["Document"]; ETag: string; IsNoteFile: boolean; Adjustments: Schemas["DocumentAdjust"] | null; Pair: { DocNum: number; Is: "Original" | "Display"; IsGone: boolean } | null; IsPairOfAnotherPatient?: boolean; Analysis: { Status: Schemas["ImageAnalysisStatus"]; DateTSent: string | null; DateTChecked: string | null } | null };
+  DocumentSignature: { Note?: string; Strokes?: Schemas["TreatPlanStrokes"]; BoxWidth?: number; BoxHeight?: number; Digital?: boolean; Device?: { Signature: string; KeyText: string }; Clear?: boolean };
   DocumentSignatureState: { IsSigned: boolean; Valid: boolean | null; KeyText: string | null; KeyTextWithoutFile: string };
   DocumentStore: { Kind: "Folder" | "Database" | "Other" | "Sftp" | "Dropbox"; AcceptsFiles?: boolean; MaxFileBytes?: number | null; IsAvailable?: boolean; CheckedAt?: string | null; Roots?: Array<string>; QuarantineFolder?: string };
   DocumentUpdate: { Description?: string; DateCreated?: string | null; DocCategory?: number | null; PatNum?: number | null; FileName?: string; ImgType?: Schemas["ImageType"]; IsFlipped?: boolean; DegreesRotated?: number; ToothNumbers?: string; Note?: string; SigIsTopaz?: boolean; Signature?: string; CropX?: number; CropY?: number; CropW?: number; CropH?: number; WindowingMin?: number; WindowingMax?: number; MountItemNum?: number | null; ExternalGUID?: string; ProvNum?: number | null; OcrResponseData?: string; ImageCaptureType?: Schemas["EnumOcrCaptureType"]; PrintHeading?: boolean };
@@ -3340,6 +3341,7 @@ export interface Operations {
   showPatientField: { Path: { PatNum: number }; Body: { Field: "SSN" | "Birthdate"; Place: "PatientEdit" | "FamilyModule" | "ChartModule" | "PatientSelect" | "AppointmentEdit" | "InsVerificationList" | "FormImport" | "OutstandingInsClaims" | "AdvertisingPatientList" | "MedLabEdit" | "Infobutton" | "ScreeningEdit" | "CloneAdd" | "ReferralEdit" | "PatientEmailShared" | "PatientStatusTool" | "EhrPatientList"; ReferralNum?: number; ScreenNum?: number }; Answer: Schemas["PatientFieldShown"] };
   showSupplierPassword: { Path: { SupplierNum: number }; Answer: Schemas["SupplierPassword"] };
   signCardTransaction: { Path: { CardTransactionNum: number }; Body: { Signature: string }; Answer: Schemas["CardTransaction"] };
+  signDocument: { Path: { DocNum: number }; Body: Schemas["DocumentSignature"]; Answer: Schemas["Document"] };
   signOutEmailAddress: { Path: { EmailAddressNum: number }; Answer: Schemas["EmailAddress"] };
   signProcedureNotes: { Body: { ProcNums: Array<number>; Box?: 1 | 2; IsLocked?: boolean; IsSameSave?: boolean; Signature?: Schemas["ProcNoteSignature"]; Signatures?: Array<{ ProcNum: number; ProcNoteNum?: number; Signature: string; SigIsTopaz?: boolean }> }; Answer: Schemas["ProcNotesSigned"] };
   signTreatPlan: { Path: { TreatPlanNum: number }; Body: Schemas["TreatPlanSignature"]; Answer: Schemas["TreatPlanSigned"] };
@@ -4838,6 +4840,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   showPatientField: ["POST", "/patients/{PatNum}/ShowField"],
   showSupplierPassword: ["POST", "/suppliers/{SupplierNum}/ShowPassword"],
   signCardTransaction: ["POST", "/cardtransactions/{CardTransactionNum}/Sign"],
+  signDocument: ["POST", "/documents/{DocNum}/Sign"],
   signOutEmailAddress: ["POST", "/emailaddresses/{EmailAddressNum}/SignOut"],
   signProcedureNotes: ["POST", "/procedurelogs/SignNotes"],
   signTreatPlan: ["POST", "/treatplans/{TreatPlanNum}/Sign"],

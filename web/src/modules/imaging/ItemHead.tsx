@@ -3,17 +3,20 @@
 import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
 import { useLists } from "../../app/lists";
+import { useRights } from "../../app/rights";
 import { Button } from "../../ui/Button";
 import { shortDate } from "../../ui/dates";
 import { useKeys } from "../../ui/keys";
 import { MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
 import { fileKindOf, type ImageRow, kindOf } from "./answers";
 import { dayOf } from "./categories";
+import { toSign } from "./changes/rights";
 import { useDownload } from "./Download";
 import { useInfo } from "./Info";
 import styles from "./Item.module.css";
 import { useCopyKey } from "./out/copyKey";
 import { useOut } from "./out/useOut";
+import { useSign } from "./Sign";
 import { teethWords } from "./teeth";
 import { hasOwnPage, outOfView, useEntryKeys } from "./useEntries";
 
@@ -91,10 +94,13 @@ export function useMoreOf({
   const download = useDownload(view);
   const openInfo = useInfo(patNum);
   const out = useOut(patNum);
+  const openSign = useSign(patNum);
+  const { missing } = useRights();
   const { DocNum: docNum = 0 } = view.Document;
   const own: MenuEntry[] = [
     { text: "Info", keys: "Alt+Enter", onSelect: () => openInfo({ docNum }) },
     ...(hasTeeth ? [{ text: "Teeth", keys: "T", onSelect: () => openInfo({ docNum }, "teeth") }] : []),
+    { text: "Note and Signature", ...toSign(missing, view.Document), onSelect: () => void openSign(docNum) },
   ];
   useKeys(useEntryKeys(own));
   const kind = fileKindOf(view.Document);

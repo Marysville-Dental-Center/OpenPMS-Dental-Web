@@ -70,11 +70,11 @@ const scribble = Array.from({ length: 60 }, (_, at) => [
   20 + at * 5,
   Math.round(40 + 26 * Math.sin(at / 2.1) * Math.cos(at / 9)),
 ]);
-const signature = (() => {
-  const points = [...scribble, [0, 0], [30, 66], [320, 62]].map((one) => one.join(",")).join(";");
+const signatureFrom = (...points) => {
   const lock = createCipheriv("aes-128-cbc", signedText, Buffer.alloc(16));
-  return Buffer.concat([lock.update(points), lock.final()]).toString("base64");
-})();
+  return Buffer.concat([lock.update(points.map((one) => one.join(",")).join(";")), lock.final()]).toString("base64");
+};
+const signature = signatureFrom(...scribble, [0, 0], [30, 66], [320, 62]);
 const xray = { DocCategory: 102, ImgType: "Radiograph", ending: "dcm", width: 900, height: 700 };
 const singles = [
   {
@@ -683,7 +683,8 @@ export function imagesAnswer(method, url, patients) {
       return {
         IsSigned: Document.Signature !== "",
         Valid: Document.Signature === "" ? null : Document.Signature !== "changed",
-        KeyText: Document.Signature === signature ? Buffer.from(signedText).toString("base64") : null,
+        KeyText:
+          Document.Signature && Document.Signature !== "changed" ? Buffer.from(signedText).toString("base64") : null,
         KeyTextWithoutFile: "",
       };
     case "file":
@@ -867,6 +868,22 @@ export function savesOf({ patients, change }) {
         keepMount(mountNumOf(before), {}, { [before.MountItemNum]: fields.ToothNumbers });
         tellMount(mountNumOf(before));
       }
+      answer.setHeader("ETag", versionOf(DocNum));
+      return documentOf(DocNum, patients).Document;
+    },
+    "POST /documents/{}/Sign": ({ nums: [DocNum], session, request, answer, given: { Note, Strokes, Clear } }) => {
+      const before = documentOf(DocNum, patients)?.Document;
+      if (!before) throw refuse(404, "not_found", "There is no such image");
+      needs(session, before.Signature ? "SignedImageEdit" : "ImageSignatureCreate");
+      if (request.headers["if-match"] !== versionOf(DocNum)) throw old();
+      const isOther = Note !== undefined && Note !== before.Note;
+      const Signature = Strokes
+        ? signatureFrom(...Strokes.flatMap((one) => [...one, [0, 0]]))
+        : Clear || isOther
+          ? ""
+          : before.Signature;
+      keep(DocNum, { Document: { Note: Note ?? before.Note, Signature } });
+      tellDocument(DocNum);
       answer.setHeader("ETag", versionOf(DocNum));
       return documentOf(DocNum, patients).Document;
     },

@@ -1307,6 +1307,7 @@ shareErxMedicationHistory
 showPatientField
 showSupplierPassword
 signCardTransaction
+signDocument
 signOutEmailAddress
 signProcedureNotes
 signTreatPlan

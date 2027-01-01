@@ -11,12 +11,13 @@ import type { KeyBinding } from "../../ui/keys";
 import type { MenuEntries, MenuEntry } from "../../ui/Menu";
 import { fileKindOf, type ImageRow } from "./answers";
 import { dayOf } from "./categories";
-import { toDelete, toDeleteMount, toEdit, toMove } from "./changes/rights";
+import { toDelete, toDeleteMount, toEdit, toMove, toSign } from "./changes/rights";
 import { nameOfRow } from "./changes/whole";
 import { useDownload } from "./Download";
 import { useFindTasks } from "./FindTasks";
 import { useInfo } from "./Info";
 import { COPY, type Out, useOut, waitingFor } from "./out/useOut";
+import { useSign } from "./Sign";
 import { fitsInSlot } from "./useListDrag";
 import type { WholeActs } from "./useWhole";
 
@@ -107,6 +108,7 @@ export function useEntries({
   const view = read?.Document.PatNum === patNum ? read : undefined;
   const download = useDownload(view);
   const openInfo = useInfo(patNum);
+  const openSign = useSign(patNum);
   const findTasks = useFindTasks();
   const out = useOut(patNum);
   if (!row) return [];
@@ -153,6 +155,17 @@ export function useEntries({
     },
     ...(!isMount && hasTeeth
       ? [{ text: "Teeth", keys: "T", onSelect: () => openInfo({ docNum: DocNum }, "teeth") }]
+      : []),
+    ...(!isMount
+      ? [
+          {
+            text: "Note and Signature",
+            ...(view
+              ? toSign(missing, view.Document)
+              : missing(row.IsSigned ? "SignedImageEdit" : "ImageSignatureCreate")),
+            onSelect: () => void openSign(DocNum),
+          },
+        ]
       : []),
     ...(!isMount ? [{ text: "Find Tasks", onSelect: () => findTasks(DocNum, nameOfRow(row)) }] : []),
     ...(leaving.length > 0 ? (["line"] as const) : []),
