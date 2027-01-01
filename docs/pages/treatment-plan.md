@@ -372,6 +372,9 @@ the program (`CT.CreateDocument`). Left out in the web app.
 The note is saved first. Then, before the signing window opens: only a saved plan; not one the patient declined; a signed one whose PDF is there opens that PDF; a
 lost file is asked about. All of this is the neighbor's. This page only offers the button and says for an active or inactive plan: "You may only sign a saved TP".
 
+**Which plans are options of one choice:** all saved plans of the patient that are neither signed nor declined. With the patient's signature on one, `signTreatPlan`
+declines the others and makes the plan it was saved from the active one. Its answer names them, and says when part of that wasn't done.
+
 ## What it saves
 
 Every save names this screen, `Openpms-Screen: getTreatPlanModule?PatNum=...` with the same parameters as the page's read, and its answer brings the page anew. The
@@ -511,9 +514,11 @@ All are **decided** (2026-12-31) and to be built in the API, T1 and T2 before ph
 | T1 | The paper of a treatment plan, here and in `treatment-sign` | `fillSheet` refuses this kind (422 `not_filled_here`) and says such paper comes from an operation of its own. There is none. `getTreatPlanModule` has the rows, the tooth chart and the signatures, but not the layout's other fields, nor the grids in words with their sums | `fillSheet` takes a `TreatmentPlan` layout with `TreatPlanNum` and the Show boxes, and fills its fields and the grids, Subtotal and Total among them | A kind of an existing one | 3 |
 | T2 | Save TP, when what is shown isn't as of today with maximum and deductible | `saveTreatPlan` with `ProcNums` saves only that. Anything else went with `Rows`, made by the client | Two more members of `saveTreatPlan`: without the maximum, and `AsOf`. The page doesn't use `Rows` | Members | 3 |
 | T3 | The mark `[PreAuth]` at a procedure whose saved plans the patient has all declined | `listWorkflowPredeterminations` lists a procedure only when the provider has decided something on it, or when it is in a preauthorization. Only then it can say `DeclinedOption` | It lists an undecided procedure too when its state is `DeclinedOption`. Until then the mark stays ([known differences](../parity.md#known-differences)) | A value | 1 |
+| T4 | Create Preauth Now in `predetermination`, and that what the provider decided goes by itself | `decideWorkflowPredeterminations` only records the decision. Which preauthorization is made of it, sending it, and the report of what stopped it are steps of the Windows app, over `createClaimsFromProcedures`, `sendClaims` and `reportWorkflowPredeterminationNotSent`. One that lapsed isn't asked for again by a decision | With the server after 1.0.0, to be decided: one action for a patient that makes and sends what is decided, lapsed ones too when asked, and says what was stopped and why; and a job of the server that does it after the quiet time. Until then the page decides, and the Windows app sends it with its next catch-up | New | 5 |
+| T5 | Signing exactly what was shown | `signTreatPlan` takes `ExpectedKeyText`, by which the plan and its rows are known to be as they were read. No read answers it | With the server after 1.0.0, to be decided: `KeyText` in `getTreatPlan`. Until then the page sends `If-Match` and the patient's sum | A value | 3 |
 
 Add Procs waits for C1 of [chart.md](chart.md#what-is-missing), which takes a code or a button with teeth and surfaces; it must take several in one request. Everything
-else is there. No new operation is needed.
+else of this page is there. Only the neighbor `predetermination` needs a new operation (T4): what it does has rules of its own, which stand in the Windows app alone.
 
 ## The page
 
