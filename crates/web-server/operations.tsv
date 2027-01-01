@@ -375,6 +375,7 @@ GET	/payments/Online	listOnlinePayments	read
 GET	/patplans/OrthoDue	listOrthoAutoClaims	read
 GET	/claims/Outstanding	listOutstandingClaims	read
 GET	/patrestrictions	listPatRestrictions	read
+POST	/patients/ForLabels	listPatientsForLabels	read
 GET	/payments	listPayments	read
 GET	/payortypes	listPayorTypes	read
 GET	/popups	listPopups	read

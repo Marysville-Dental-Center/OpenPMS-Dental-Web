@@ -375,6 +375,7 @@ listOnlinePayments
 listOrthoAutoClaims
 listOutstandingClaims
 listPatRestrictions
+listPatientsForLabels
 listPayments
 listPayorTypes
 listPopups

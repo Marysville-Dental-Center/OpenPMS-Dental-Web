@@ -2,7 +2,7 @@
 // Reports for the made-up web server (dev/world.mjs).
 import { routes } from "../../../../dev/world.mjs";
 import { claimLists, makeClaims } from "./claims.mjs";
-import { slips, supplyUsage } from "./own-lists.mjs";
+import { labelPeople, slips, supplyUsage } from "./own-lists.mjs";
 import { displayReports } from "./reports.mjs";
 import { definitionList, payTypes, run } from "./runs.mjs";
 
@@ -44,6 +44,9 @@ export const looks = [
   "/reports/patients-raw?Fields=LName,FName,Guarantor,LastVisit",
   "/reports/referrals-raw",
   "/reports/patient-list",
+  "/reports/labels?tab=birthdays",
+  "/reports/labels?tab=insurance",
+  "/reports/labels?tab=custom",
 ];
 
 export const opened = [
@@ -147,6 +150,7 @@ export function begin({ today }) {
       ]),
     ),
     "GET /supplyledgers/UsageReport": ({ given }) => supplyUsage(given.GroupBy),
+    "POST /patients/ForLabels": () => ({ Items: labelPeople, HasMore: false }),
     "POST /sheets/FillMany": ({ given }) => slips(given.AptNums),
     "POST /ehrmeasureevents": ({ given }) => ({ EhrMeasureEventNum: 1, ...given }),
     "POST /audit/trail/Printing": () => undefined,

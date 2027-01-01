@@ -255,3 +255,20 @@ export const slips = (AptNums) => ({
   })),
   LeftOut: [],
 });
+
+/** Who gets a label. */
+export const labelPeople = [
+  ["Mockup", "Ada", "66 Sample Street", ""],
+  ["Demo", "Jon", "12 Example Street", "Apt. 4"],
+  ["Stencil", "Dan", "25 Sample Street", ""],
+].map(([LName, FName, Address, Address2], at) => ({
+  PatNum: 912 + at,
+  LName,
+  FName,
+  MiddleI: "",
+  Address,
+  Address2,
+  City: "Sampletown",
+  State: "OR",
+  Zip: "97000",
+}));
