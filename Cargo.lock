@@ -1685,6 +1685,7 @@ version = "0.0.0"
 dependencies = [
  "api-client",
  "axum",
+ "flate2",
  "futures-util",
  "getrandom 0.4.4",
  "helper",
@@ -1692,6 +1693,8 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
+ "pixels",
+ "png",
  "rcgen",
  "ring",
  "rustls",

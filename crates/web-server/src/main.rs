@@ -19,6 +19,7 @@ mod operations;
 mod own;
 mod page;
 mod pass_on;
+mod pictures;
 mod refusal;
 mod sessions;
 mod settings;
@@ -37,7 +38,7 @@ use sessions::Sessions;
 use settings::Settings;
 use sign_in::Ways;
 use std::{error::Error, sync::Arc, time::Duration};
-use tokio::{net::TcpListener, signal, time::timeout};
+use tokio::{net::TcpListener, signal, sync::Semaphore, time::timeout};
 
 /// What all requests share.
 struct App {
@@ -48,11 +49,13 @@ struct App {
     names: Vec<String>,
     ways: Ways,
     is_https: bool,
+    /// How many pictures are made at once.
+    pictures: Arc<Semaphore>,
 }
 
 impl App {
     fn new(api: Api, names: Vec<String>, ways: Ways, is_https: bool) -> Arc<Self> {
-        Arc::new(Self { api, sessions: Arc::default(), operations: Operations::listed(), names, ways, is_https })
+        Arc::new(Self { api, sessions: Arc::default(), operations: Operations::listed(), names, ways, is_https, pictures: pictures::places() })
     }
 }
 
@@ -61,6 +64,7 @@ fn routes(app: &Arc<App>, more: Router) -> Router {
     Router::new()
         .route("/healthz", get(|| async { "ok" }))
         .merge(own::routes())
+        .merge(pictures::routes())
         .route("/api/{*path}", any(pass_on::pass_on))
         .fallback_service(get(page::serve))
         .with_state(Arc::clone(app))

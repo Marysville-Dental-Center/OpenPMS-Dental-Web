@@ -22,6 +22,8 @@ workspace = true
 [dependencies]
 api-client = { path = "../api-client" }
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio", "ws"] }
+# Held, as in crates/pixels.
+flate2 = "=1.1.9"
 futures-util = { version = "0.3.34", default-features = false }
 getrandom = "0.4.4"
 http-body-util = "0.1.3"
@@ -29,6 +31,7 @@ hyper = { version = "1.13.1", features = ["http1", "http2", "server"] }
 hyper-util = { version = "0.1.23", features = ["http1", "http2", "server-auto", "service", "tokio"] }
 rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
 helper-protocol = { path = "../helper-protocol" }
+pixels = { path = "../pixels" }
 ring = "0.17.14"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.158"
@@ -42,6 +45,7 @@ zeroize = { version = "1.9.2", features = ["serde"] }
 [dev-dependencies]
 api-client = { path = "../api-client", features = ["plain"] }
 helper = { path = "../helper" }
+png = "0.18"
 rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring"] }
 tokio = { version = "1.55.1", features = ["io-util"] }
 tower = { version = "0.5.3", features = ["util"] }

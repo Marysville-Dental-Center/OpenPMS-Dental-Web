@@ -11,7 +11,7 @@ use api_client::{Api, Issued, Limits, SignInUser};
 use axum::{
     Json, Router,
     body::{Body, to_bytes},
-    extract::{ConnectInfo, State},
+    extract::{ConnectInfo, Path, State},
     http::{HeaderMap, Method, Request, StatusCode, Uri, header},
     response::{IntoResponse, Response},
     routing::{any, get, post},
@@ -166,6 +166,20 @@ async fn file(State(made): State<Made>, headers: HeaderMap, content: Body) -> Re
     Json(json!({ "Length": content.len(), "ContentLength": headers.get("content-length").and_then(|value| value.to_str().ok()) })).into_response()
 }
 
+/// The file of a document: 1 is an X-ray of 2 x 2 points, 2 no picture, and the others nobody may see.
+async fn stored(Path(number): Path<u32>, headers: HeaderMap) -> Response {
+    let mut xray = Vec::new();
+    let mut png = png::Encoder::new(&mut xray, 2, 2);
+    png.set_color(png::ColorType::Grayscale);
+    png.write_header().and_then(|mut png| png.write_image_data(&[9, 8, 7, 6])).expect("into memory");
+    match number {
+        1 if headers.get("if-none-match").is_some_and(|held| held == "\"x\"") => StatusCode::NOT_MODIFIED.into_response(),
+        1 => ([(header::ETAG, "\"x\"")], xray).into_response(),
+        2 => "text".into_response(),
+        _ => (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "permission_denied" }))).into_response(),
+    }
+}
+
 struct Trial {
     /// The door for helpers; only its own test has one.
     door: Router,
@@ -187,6 +201,7 @@ async fn signed_in() -> Trial {
         .route("/api/v1/auth/sessions", post(open_session))
         .route("/api/v1/auth/me", get(me))
         .route("/api/v1/documents/Files", post(file))
+        .route("/api/v1/documents/{number}/File", get(stored))
         .route("/api/v1/events", get(|| async { ([(header::CONTENT_TYPE, "text/event-stream")], EVENTS) }))
         .fallback(any(anything))
         .with_state(Arc::clone(&made));
@@ -679,4 +694,31 @@ async fn a_helper_is_paired_by_its_code_and_removed_by_who_may_set_up() {
     assert_eq!(trial.ask(Method::DELETE, "/app/helpers/1", |_| ()).await.status(), StatusCode::NO_CONTENT);
     assert_eq!(beside().await, json!({ "Helper": null }));
     std::fs::remove_dir_all(dir).expect("the test's own folder");
+}
+
+#[tokio::test]
+async fn an_image_comes_in_the_viewers_form_if_the_api_gives_its_file() {
+    let trial = signed_in().await;
+    let show = async |number: u32, with: &[(&'static str, &'static str)]| {
+        let add = |headers: &mut HeaderMap| with.iter().for_each(|(name, value)| drop(headers.insert(*name, value.parse().expect("a value"))));
+        trial.ask(Method::GET, &format!("/app/images/{number}/Full?SheetNum=4"), add).await
+    };
+    let whole = async |answer: Response| to_bytes(answer.into_body(), usize::MAX).await.expect("whole").to_vec();
+    let plain = show(1, &[]).await;
+    assert_eq!(
+        (plain.status(), &plain.headers()["etag"], &plain.headers()["cache-control"]),
+        (StatusCode::OK, &"\"x\"".parse().expect("a value"), &"no-store".parse().expect("a value"))
+    );
+    let plain = whole(plain).await;
+    assert_eq!((&plain[..4], &plain[32..]), (&b"OPX1"[..], &[9, 8, 7, 6][..]));
+
+    let packed = show(1, &[("accept-encoding", "gzip, br")]).await;
+    assert_eq!(packed.headers()["content-encoding"], "gzip");
+    let mut form = Vec::new();
+    std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&whole(packed).await[..]), &mut form).expect("gzip");
+    assert_eq!(form[32..], [9, 255, 7, 255], "each less the one left of it");
+
+    assert_eq!(show(1, &[("if-none-match", "\"x\"")]).await.status(), StatusCode::NOT_MODIFIED);
+    assert_eq!(code(show(2, &[]).await).await, is(415, "no_picture"));
+    assert_eq!(code(show(3, &[]).await).await, is(403, "permission_denied"));
 }

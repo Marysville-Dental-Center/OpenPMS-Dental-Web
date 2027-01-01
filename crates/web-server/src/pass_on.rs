@@ -14,7 +14,8 @@ use axum::{
     http::{self, HeaderMap, HeaderName, StatusCode, header},
     response::{IntoResponse, Response},
 };
-use http_body_util::{Full, Limited};
+use http_body_util::{Empty, Full, Limited};
+use hyper::body::Incoming;
 use std::{sync::Arc, time::Duration};
 
 /// What isn't a file.
@@ -81,6 +82,11 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
         if answer.status() == StatusCode::UNAUTHORIZED { app.api.send(make(), &path, Some(&renew().await?)).await.map_err(lost)? } else { answer }
     };
 
+    Ok(answered(answer, operation.name, &session))
+}
+
+/// The API's answer for the page: its content as it comes, and of its headers those that are for the page.
+pub fn answered(answer: http::Response<Incoming>, what: &'static str, session: &Session) -> Response {
     let (from, content) = answer.into_parts();
     let mut headers = HeaderMap::new();
     for (name, value) in &from.headers {
@@ -89,8 +95,29 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
         }
     }
     let mut answer = (from.status, headers, Body::new(content)).into_response();
-    answer.extensions_mut().insert(Done { what: operation.name, user: Some(session.user.user_num) });
-    Ok(answer)
+    answer.extensions_mut().insert(Done { what, user: Some(session.user.user_num) });
+    answer
+}
+
+/// A file that the web server itself needs, in the name of who is signed in. Of the page's headers only what it holds already goes along.
+pub async fn read(app: &App, session: &Session, path: &str, headers: &HeaderMap) -> Result<http::Response<Incoming>, Refusal> {
+    if !headers.contains_key("openpms-background") {
+        session.touch();
+    }
+    let ask = async |token: &str| {
+        let mut request = http::Request::new(Empty::new());
+        if let Some(held) = headers.get(header::IF_NONE_MATCH) {
+            request.headers_mut().insert(header::IF_NONE_MATCH, held.clone());
+        }
+        app.api.send(request, path, Some(token)).await
+    };
+    let token = session.token(&app.api, None).await.map_err(|failure| over(session, failure))?;
+    let answer = ask(&token).await?;
+    if answer.status() != StatusCode::UNAUTHORIZED {
+        return Ok(answer);
+    }
+    let token = session.token(&app.api, Some(&token)).await.map_err(|failure| over(session, failure))?;
+    Ok(ask(&token).await?)
 }
 
 /// The API gave no new tokens, so the request itself never went out. If the session is over, the page learns how it ended.

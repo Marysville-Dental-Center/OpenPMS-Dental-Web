@@ -180,7 +180,15 @@ pub fn provider() -> Arc<CryptoProvider> {
 /// # Errors
 /// When it breaks off, or is larger than 4 MB.
 pub async fn read(answer: Response<Incoming>) -> Result<Bytes, Failure> {
-    Limited::new(answer.into_body(), LARGEST).collect().await.map(|all| all.to_bytes()).map_err(|_| Failure::Broken)
+    read_up_to(answer, LARGEST).await
+}
+
+/// The whole content of an answer that may be larger, like a file.
+///
+/// # Errors
+/// When it breaks off, or is larger than `limit`.
+pub async fn read_up_to(answer: Response<Incoming>, limit: usize) -> Result<Bytes, Failure> {
+    Limited::new(answer.into_body(), limit).collect().await.map(|all| all.to_bytes()).map_err(|_| Failure::Broken)
 }
 
 fn post(body: &impl Serialize) -> Result<Request<Full<Bytes>>, Failure> {

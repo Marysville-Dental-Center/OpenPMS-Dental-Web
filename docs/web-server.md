@@ -116,7 +116,7 @@ Files go through the same addresses as all else, `/api/v1/...`, as the API descr
 
 ## Pictures
 
-Made by the web server from the file that `getDocumentFile` gives for the person who asks, so the API decides who sees which. **Not built yet;** the addresses are fixed:
+Made by the web server from the file that `getDocumentFile` gives for the person who asks, so the API decides who sees which. `Small` is **not built yet**, and a DICOM file is still "no picture" for `Full`; the addresses are fixed:
 
 | Request | Answer |
 |---|---|
@@ -124,8 +124,8 @@ Made by the web server from the file that `getDocumentFile` gives for the person
 | `GET /app/images/{DocNum}/Small?Longest=600` | The whole image smaller, its longer side `Longest` points (at most 4096, never more than it has), JPEG or PNG. Brightness, contrast and filters of its record are in it. **Not** turned, flipped or cropped: a mount does that itself. `Openpms-Image-Width` and `Openpms-Image-Height` are the sizes of the real image, in which the record's crop is measured |
 
 - Both have an `ETag`, and answer 304 to `If-None-Match`. The one of `Small` changes with the file and with its record.
-- `SheetNum`, `SheetDefNum`, `PatNum` and `For` are passed on to `getDocumentFile`, where they say why somebody may see the image.
-- 415 `no_picture`: the file is none that can be shown. `getDocumentFile` still gives it. The API's own errors come through (`file_missing`, `store_unavailable`).
+- `SheetNum`, `SheetDefNum`, `PatNum`, `For`, `TaskNum` and `ClaimNum` are passed on to `getDocumentFile`, where they say why somebody may see the image.
+- 415 `not_gray`: a PNG or JPEG in color; the browser can show the file itself. 415 `no_picture`: the file is none that can be shown. `getDocumentFile` still gives it. The API's own errors come through (`file_missing`, `store_unavailable`).
 
 ## The helper beside a browser
 
