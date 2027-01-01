@@ -48,6 +48,8 @@ with `Source` `UnscheduledList`, `setAppointmentsPriority` with `Source` `AsapLi
 - **The other way round:** in the book, a free time that somebody left can ask "who could come?", which is the ASAP list with a length that fits. Length is a column in all three.
 - The list of lists falls away: the menu **Lists** of the book leads to each page.
 - What goes to the pinboard follows one rule in all lists, the one above.
+- **New ones without a time.** In the Windows app a new appointment that is still on the pinboard when the program closes is deleted. Here it stays, and as it never had a time it is in no days. So the list of the
+  unscheduled says how many there are, and shows them.
 - The days that a list begins with are set in Preferences, Appointment, where **Setup** under `…` leads; the days chosen are in the address.
 
 **Used** daily: unscheduled, ASAP when somebody cancels. Weekly: planned. Hardly: codes from and to, sites, delete.

@@ -244,6 +244,14 @@ function Appointments() {
   const rows = filter && answer.data ? shownOf(answer.data.data.Items, filter, list) : none;
   const total = answer.data?.data.Count ?? 0;
   const left = (answer.data?.data.Items.length ?? 0) - rows.length;
+  // New ones that were left on a pinboard: between two days nobody would ever see them.
+  const isHidden = list === "unscheduled" && filter !== undefined && filter.from !== null && !filter.isUndated;
+  const undated = useApi(
+    "listAppointmentWorklist",
+    { Query: { ...queryFor(list, { ...(filter ?? filterOf(list, {}, none, today)), isUndated: true }), Limit: 1 } },
+    { isOn: isAllowed && isHidden },
+  );
+  const without = (isHidden && undated.data?.data.Count) || 0;
   return (
     <div className={styles.page}>
       <PageHead
@@ -307,6 +315,26 @@ function Appointments() {
               }
             >
               {`A time of ${filter.fits} minutes is free. These ${rows.length} would fit, ${left} longer ones are left out.`}
+            </Bar>
+          )}
+          {without > 0 && (
+            <Bar
+              kind="info"
+              actions={
+                <Button onPress={() => setAddress({ undated: "1" })}>{without === 1 ? "Show it" : "Show them"}</Button>
+              }
+            >
+              {without === 1
+                ? "1 appointment never had a time, so it is in none of these days. It may be on somebody's pinboard."
+                : `${without} appointments never had a time, so they are in none of these days. They may be on somebody's pinboard.`}
+            </Bar>
+          )}
+          {list === "unscheduled" && filter.isUndated && (
+            <Bar
+              kind="info"
+              actions={<Button onPress={() => setAddress({ undated: undefined })}>Show those with a day</Button>}
+            >
+              Only appointments that never had a time. They may be on somebody's pinboard.
             </Bar>
           )}
           {total > most && (

@@ -120,7 +120,9 @@ const start = async (address = "") => {
   return screen.findByRole("grid");
 };
 const rowsOf = (list: HTMLElement) => within(list).getAllByRole("row").slice(1);
-const reads = () => practice.asked.filter(({ name }) => name === "GET /appointments/Worklist");
+/** Of the rows. How many there are is asked with one. */
+const reads = () =>
+  practice.asked.filter(({ name, query }) => name === "GET /appointments/Worklist" && query.get("Limit") !== "1");
 
 test("three lists on one page, each with how many it has, and a filter that counts with OK", async () => {
   const list = await start();
@@ -315,5 +317,22 @@ test("a double click opens the recall itself, beside the list", async () => {
   fireEvent.doubleClick(within(rowsOf(list)[0] as HTMLElement).getAllByRole("gridcell")[1] as HTMLElement);
   await screen.findByRole("complementary", { name: "Recall" });
   expect(location.pathname).toBe("/appointments/worklist");
+  await settle();
+});
+
+test("one that never had a time is in no days: the list says so, and shows it", async () => {
+  const list = await start();
+  const before = rowsOf(list).length;
+  const bar = await screen.findByText(/never had a time, so (it is|they are) in none of these days/);
+  expect(bar.textContent).toContain("somebody's pinboard");
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("button", { name: /^Show (it|them)$/ }));
+  await waitFor(() => expect(location.search).toBe("?undated=1"));
+  await waitFor(() => expect(reads().at(-1)?.query.get("DateTo")).toBe("1879-12-31"));
+  expect(reads().at(-1)?.query.has("DateFrom")).toBe(false);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Filters: 1" })).toBeTruthy());
+  fireEvent.click(screen.getByRole("button", { name: "Show those with a day" }));
+  await waitFor(() => expect(location.search).toBe(""));
+  await waitFor(() => expect(rowsOf(screen.getByRole("grid"))).toHaveLength(before));
   await settle();
 });

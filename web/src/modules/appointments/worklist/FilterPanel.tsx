@@ -157,11 +157,18 @@ export function FilterPanel({
         )}
       </Fields>
       {list === "unscheduled" && (
-        <CheckField
-          label="Include broken appointments"
-          checked={filter.hasBroken}
-          onChange={(hasBroken) => change({ hasBroken })}
-        />
+        <>
+          <CheckField
+            label="Include broken appointments"
+            checked={filter.hasBroken}
+            onChange={(hasBroken) => change({ hasBroken })}
+          />
+          <CheckField
+            label="Only those that never had a time"
+            checked={filter.isUndated}
+            onChange={(isUndated) => change({ isUndated })}
+          />
+        </>
       )}
       {list === "planned" && (
         <CheckField label="Released" checked={filter.isReleased} onChange={(isReleased) => change({ isReleased })} />

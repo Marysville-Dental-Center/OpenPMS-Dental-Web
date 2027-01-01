@@ -1291,7 +1291,7 @@ function makeWaiting(patients) {
     waiting.push({
       AptNum: 7000 + index,
       PatNum: patient.PatNum,
-      AptDateTime: index % 6 === 5 ? null : at(day, 540 + (index % 5) * 60),
+      AptDateTime: index % 6 === 5 || index === 4 ? null : at(day, 540 + (index % 5) * 60),
       AptStatus: index % 3 === 2 ? "Planned" : index % 4 === 1 ? "Broken" : "UnschedList",
       UnschedStatus: reasons[index % 4],
       Priority: index % 7 === 3 ? "ASAP" : "Normal",

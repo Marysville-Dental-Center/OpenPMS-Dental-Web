@@ -152,7 +152,7 @@ Nothing is asked. `resizeAppointment` cuts by the same rules and answers with wh
 | Some of a planned one's procedures are on another appointment already | Said; the new appointment opens | `ControlAppt.Routed:153` |
 | Change the provider | Right-click | `PinBoard:300–360` |
 | Clear | Takes it off. One that never had a date is deleted, a planned one isn't | `ControlAppt:1508–1565` |
-| What was left there at the end | New ones that never had a date are deleted | `PinBoard:42–92` |
+| What was left there at the end | New ones that never had a date are deleted. Not here: the [list of the unscheduled](worklist.md) shows them | `PinBoard:42–92` |
 | Search | Looks for a time for the one in front | [appointment-search.md](appointment-search.md) |
 
 ### The menu of an appointment

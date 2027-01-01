@@ -46,6 +46,8 @@ export interface Filter {
   order: Order;
   /** Only unscheduled ones: broken ones too. */
   hasBroken: boolean;
+  /** Only unscheduled ones: those that never had a time, and so are in no days at all. */
+  isUndated: boolean;
   /** Only planned ones: those with an open scheduling release. */
   isReleased: boolean;
   /** Only ASAP. */
@@ -88,6 +90,7 @@ export function filterOf(list: List, address: InAddress, prefs: Prefs, today: Da
     // The ASAP list had the order of the days.
     order: order === "Status" || order === "Name" || order === "Date" ? order : list === "asap" ? "Date" : "Status",
     hasBroken: address.broken === "1",
+    isUndated: address.undated === "1",
     isReleased: address.released === "1",
     statuses: aptStatuses.filter((one) => statuses.split(",").includes(one)),
     hygiene: hygiene === "only" || hygiene === "not" ? hygiene : "all",
@@ -110,6 +113,7 @@ export function addressFor(list: List, filter: Filter, prefs: Prefs, today: Day)
     codeTo: (filter.codeFrom.trim() && filter.codeTo.trim()) || undefined,
     order: filter.order === usual.order ? undefined : filter.order,
     broken: filter.hasBroken ? "1" : undefined,
+    undated: filter.isUndated ? "1" : undefined,
     released: filter.isReleased ? "1" : undefined,
     statuses: filter.statuses.join(",") || undefined,
     hygiene: filter.hygiene === "all" ? undefined : filter.hygiene,
@@ -117,10 +121,17 @@ export function addressFor(list: List, filter: Filter, prefs: Prefs, today: Day)
   };
 }
 
+/** Before it there are only those without a time: no day of the program is so old. */
+const undated = "1879-12-31";
+const daysFor = (list: List, { from, to, isUndated }: Filter) => {
+  if (list === "asap") return {};
+  if (list === "unscheduled" && isUndated) return { DateTo: undated };
+  return { ...(from && { DateFrom: from }), ...(to && { DateTo: to }) };
+};
+
 export const queryFor = (list: List, filter: Filter): Query => ({
   List: kinds[list],
-  ...(list !== "asap" && filter.from && { DateFrom: filter.from }),
-  ...(list !== "asap" && filter.to && { DateTo: filter.to }),
+  ...daysFor(list, filter),
   ...(list === "unscheduled" && filter.hasBroken && { IncludeBroken: true }),
   ...(list === "planned" && filter.isReleased && { HasOpenRelease: true }),
   ...(list === "asap" && filter.statuses.length > 0 && { AptStatuses: [...filter.statuses] }),
