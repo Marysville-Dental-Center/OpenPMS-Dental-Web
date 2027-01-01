@@ -27,7 +27,7 @@ import { ListPanel, type Ties, useForm } from "../ListPanel";
 import { later } from "../later";
 import { customLabel, kinds, sourceName, statuses } from "../lines";
 import type { Lists } from "../lists";
-import { changedText, isChanged, useDraft } from "../useDraft";
+import { isChanged, useDraft } from "../useDraft";
 import { date, nameFL, provider } from "../words";
 import styles from "./Referral.module.css";
 import {
@@ -369,8 +369,7 @@ function Form({
           ? (await newest())?.RefAttaches.find((one) => one.RefAttachNum === RefAttachNum)
           : undefined;
         if (!newer) return failed(saved.error);
-        form.goOnWith({ data: newer, etag: newer.ETag });
-        return stop(changedText);
+        return stop(form.goOnWith({ data: newer, etag: newer.ETag }));
       }
     }
     onClose();

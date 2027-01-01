@@ -10,12 +10,13 @@ import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { type Screen, useSave } from "../../../app/saving";
 import { useFamilyScreen } from "../edit/usePatientForm";
 import { faultText } from "../insurance/FamilyPanel";
-import { changedText, isChanged } from "../useDraft";
+import { changedBy, isChanged } from "../useDraft";
 import {
   blankOf,
   bodyOf,
   type CarrierTyped,
   carrierOf,
+  clashesOf,
   type Draft,
   draftOf,
   faultOf,
@@ -163,7 +164,7 @@ export function usePlan({ read, beside, made, lists }: { read: Read; beside: Bes
       const was = drafted(edit);
       const now = drafted(newer.data);
       setState((all) => ({ ...all, stored: newer, start: now, draft: mergeOf(all.draft, was, now) }));
-      return not(changedText);
+      return not(changedBy(clashesOf(draft, was, now)));
     } catch (error) {
       return not(faultText(error));
     }

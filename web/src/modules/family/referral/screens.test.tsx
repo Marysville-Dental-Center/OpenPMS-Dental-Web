@@ -246,7 +246,9 @@ test("a colleague was faster: what was typed stays over what is stored now, and 
     ...referrals.slice(1),
   ];
   await press("Save");
-  expect((await screen.findByRole("alert")).textContent).toContain("Somebody else has changed this");
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "Somebody else has changed the same meanwhile: Note (theirs: Mailed)",
+  );
   expect((await field(note)).value).toBe("Call them");
   delete others["PUT /refattaches/1"];
   await press("Save");

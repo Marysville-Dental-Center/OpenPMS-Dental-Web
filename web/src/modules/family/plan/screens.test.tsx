@@ -793,3 +793,21 @@ test("a plan that was picked and saved has its own address then, and the page go
   await press("Save");
   expect((await saved(2)).body).toMatchObject({ PlanNum: 6, Plan: { GroupNum: "1003" } });
 });
+
+test("both have changed the same: it says what, and what the other one has", async () => {
+  let version = 1;
+  others["GET /insplans/5/Edit"] = (say) =>
+    say(200, editOf(version === 1 ? {} : { Plan: planOf(5, "Renamed", { PlanNote: "Theirs" }) }), `"${version}"`);
+  others["POST /insplans/Save"] = (say) => {
+    version = 2;
+    return say(412, { title: "Changed", status: 412, code: "precondition_failed" });
+  };
+  open();
+  await type("Group Name", "Mine");
+  await press("Save");
+  expect(
+    await screen.findByText(/has changed the same meanwhile: Group Name \(theirs: Renamed\)\. Yours still stands here/),
+  ).toBeTruthy();
+  expect((await field("Group Name")).value).toBe("Mine");
+  expect((await field("Plan Note")).value).toBe("Theirs");
+});

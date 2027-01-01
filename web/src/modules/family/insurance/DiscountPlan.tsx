@@ -19,7 +19,7 @@ import { Panel } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { Empty, Loading } from "../../../ui/States";
 import type { OnScreen } from "../data";
-import { changedText, useDraft } from "../useDraft";
+import { useDraft } from "../useDraft";
 import { feeSchedule } from "../words";
 import { FamilyPanel, faultText, type Given, NotNow, type OfPatient } from "./FamilyPanel";
 
@@ -150,9 +150,8 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
         return true;
       }
       if (newest.etag !== form.etag) {
-        form.goOnWith(newest);
         onScreen.reread();
-        return stop(changedText);
+        return stop(form.goOnWith(newest));
       }
     } catch (error) {
       return stop(faultText(error));

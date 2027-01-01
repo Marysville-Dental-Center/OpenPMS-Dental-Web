@@ -151,7 +151,8 @@ export const opened = [
         open?.click();
         return Boolean(open);
       })()`,
-      `document.querySelector("[data-panel] [role=gridcell]")`,
+      // All of its rows stand in view.
+      `(() => { const list = document.querySelector("[data-panel] [role=grid], [data-panel] [role=treegrid]"); return list && list.querySelector("[role=gridcell]") && list.scrollHeight <= list.clientHeight + 2; })()`,
       // The one that is open, below the list.
       `document.querySelectorAll("[data-panel] input").length > 3`,
     ],

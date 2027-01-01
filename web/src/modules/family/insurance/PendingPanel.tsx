@@ -17,7 +17,7 @@ import { Panel, Section } from "../../../ui/Panel";
 import { Empty, Loading } from "../../../ui/States";
 import { planAddress } from "../plan/opened";
 import { useGoTo } from "../plan/useGoTo";
-import { changedText, isChanged, useDraft } from "../useDraft";
+import { isChanged, useDraft } from "../useDraft";
 import { nameFL, personOf } from "../words";
 import { orderChoices, relationChoices } from "./AddInsurance";
 import {
@@ -180,8 +180,7 @@ function Form(props: FormProps) {
     }
     const newer = isChanged(saved.error) ? await newest() : undefined;
     if (!newer) return failed(saved.error);
-    form.goOnWith(newer);
-    setFault(changedText);
+    setFault(form.goOnWith(newer));
     return false;
   };
   const saveOnly = async () => {

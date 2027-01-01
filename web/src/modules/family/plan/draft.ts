@@ -4,6 +4,7 @@ import type { Operations, Schemas } from "../../../api/types";
 import type { ListRows } from "../../../app/lists";
 import { isPrefOn, prefOf } from "../../../app/lists";
 import type { Day } from "../../../ui/dates";
+import { clashes } from "../useDraft";
 import { toStore } from "./benefits";
 import { hasDoubles } from "./substitutions";
 
@@ -415,6 +416,39 @@ function mergeRows<Row>(
       if (!number) return before.some((one) => isSame(one, row)) ? [] : [row];
       return now.has(number) || !isOwn(row) ? [] : [{ ...row, BenefitNum: undefined, SubstitutionLinkNum: undefined }];
     }),
+  ];
+}
+
+/** What both have changed, each in another way. Of the lists it is the same row. */
+export function clashesOf(draft: Draft, before: Draft, newer: Draft): readonly string[] {
+  const { Plan, Carrier, Sub, Pat, Benefits, SubstitutionLinks, ...others } = draft;
+  const [was, now] = [before, newer].map(({ EmployerName, DateBenefitsVerified, DateEligibilityVerified }) => ({
+    EmployerName,
+    DateBenefitsVerified,
+    DateEligibilityVerified,
+  })) as [Partial<Draft>, Partial<Draft>];
+  const inRows = <Row>(name: string, rows: readonly (readonly Row[])[], numberOf: (row: Row) => unknown) => {
+    const [mine, old, theirs] = rows.map((all) => new Map(all.map((one) => [numberOf(one), one])));
+    const isBoth = [...(old ?? [])].some(
+      ([number, row]) =>
+        !isSame(mine?.get(number), row) &&
+        !isSame(theirs?.get(number), row) &&
+        !isSame(mine?.get(number), theirs?.get(number)),
+    );
+    return isBoth ? [name] : [];
+  };
+  return [
+    ...clashes<Partial<Draft>>(others, was, now),
+    ...clashes(Plan, before.Plan, newer.Plan),
+    ...clashes(Carrier, before.Carrier, newer.Carrier),
+    ...clashes(Sub, before.Sub, newer.Sub),
+    ...clashes(Pat, before.Pat, newer.Pat),
+    ...inRows("Benefits", [Benefits, before.Benefits, newer.Benefits], (one) => one.BenefitNum),
+    ...inRows(
+      "Subst Codes",
+      [SubstitutionLinks, before.SubstitutionLinks, newer.SubstitutionLinks],
+      (one) => one.SubstitutionLinkNum,
+    ),
   ];
 }
 

@@ -194,7 +194,9 @@ test("a colleague was faster: what was typed stays over what is stored now, and 
   recalls = [recall(7, 1, { Note: "Mailed", RecallStatus: 951 }), ...recalls.slice(1)];
   etag = '"2"';
   await press("Save");
-  expect((await screen.findByRole("alert")).textContent).toContain("Somebody else has changed this");
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "Somebody else has changed the same meanwhile: Note (theirs: Mailed)",
+  );
   expect((await field(note)).value).toBe("Call at noon");
   expect((await field("Status")).textContent).toContain("Left Message");
   delete others["PUT /recalls/7"];

@@ -24,7 +24,7 @@ import family from "../Family.module.css";
 import { FamilyPanel, faultText, type Given, NotNow, type OfPatient } from "../insurance/FamilyPanel";
 import { ListPanel, type Ties, useForm } from "../ListPanel";
 import type { Lists } from "../lists";
-import { changedText, isChanged, useDraft } from "../useDraft";
+import { isChanged, useDraft } from "../useDraft";
 import { amount, date, interval, isPast, nameFL } from "../words";
 import styles from "./Recall.module.css";
 import {
@@ -343,8 +343,7 @@ function Form({
     if (saved.ok) return finish();
     const newer = isChanged(saved.error) ? await newest?.() : undefined;
     if (!newer) return failed(saved.error);
-    goOnWith(newer);
-    return stop(changedText);
+    return stop(goOnWith(newer));
   };
   const deleteIt = async () => {
     if (!RecallNum) return;
