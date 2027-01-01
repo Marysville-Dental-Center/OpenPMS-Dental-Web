@@ -3,8 +3,9 @@
 // looked fine in every test. So did a time without its offset. Here both are refused as there, whatever server a test puts in.
 import { appendFileSync } from "node:fs";
 import { vi } from "vitest";
+import { PATHS } from "../api/paths";
 import { TIMES } from "../api/times";
-import { type Operations, PATHS } from "../api/types";
+import type { Operations } from "../api/types";
 import { WANTS_VERSION } from "../api/wants-version";
 
 const addressed = (name: keyof Operations) => {

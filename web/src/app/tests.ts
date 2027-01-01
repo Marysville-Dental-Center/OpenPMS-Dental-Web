@@ -2,6 +2,7 @@
 // Before every test file. A test waits for what it looks for; a computer that is busy with something else makes no test fail.
 import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, expect } from "vitest";
+import { loadTables } from "../api/tables";
 
 import { refuseAsTheServer } from "./tests-server";
 
@@ -13,6 +14,8 @@ refuseAsTheServer({
       expect.getState().testPath ?? "",
     ),
 });
+// A test sees what a page asks for at once, as on a page that has been open for a moment.
+await loadTables();
 configure({ asyncUtilTimeout: 8_000 });
 // No page stays behind with its timers when the file is done, also where a test has no cleanup of its own.
 afterEach(cleanup);

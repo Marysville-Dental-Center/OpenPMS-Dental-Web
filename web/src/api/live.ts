@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Live changes: the stream of docs/web-server.md, and which answers an event makes old.
 
-import { CHANGED_BY } from "./changed-by";
 import { currentSession, onSession, setSession } from "./client";
+import { tables } from "./tables";
 import type { Operations, Schemas } from "./types";
 
 type Event = Schemas["SystemEvent"];
@@ -96,7 +96,9 @@ export interface Shown {
 
 /** Whether the event makes an answer of this operation old. In doubt it does. */
 export function makesOld(operation: keyof Operations, event: Event, shown: Shown = {}): boolean {
-  return (CHANGED_BY[operation] ?? []).some(({ Types, By }) => {
+  const all = tables();
+  if (!all) return true;
+  return (all.CHANGED_BY[operation] ?? []).some(({ Types, By }) => {
     if (!Types.some((type) => (type.endsWith(".*") ? event.Type.startsWith(type.slice(0, -1)) : event.Type === type)))
       return false;
     if (By === "PatNum" && shown.PatNums && typeof event.PatNum === "number")

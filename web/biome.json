@@ -5,6 +5,7 @@
     "includes": [
       "**",
       "!src/api/types.ts",
+      "!src/api/paths.ts",
       "!src/api/changed-by.ts",
       "!src/api/lists.ts",
       "!src/api/screens.ts",

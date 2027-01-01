@@ -3,7 +3,8 @@
 // what a new field begins with. The server after 1.0.0 tells it. Until the specification has the operation these types stand here, and the page says
 // in words what waits for it.
 import { ApiError } from "../../../../api/client";
-import { PATHS, type Schemas } from "../../../../api/types";
+import { PATHS } from "../../../../api/paths";
+import type { Schemas } from "../../../../api/types";
 import { useApi } from "../../../../app/data";
 import type { FieldDef } from "./draft";
 

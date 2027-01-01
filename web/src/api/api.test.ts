@@ -255,3 +255,18 @@ test("a stream that falls silent is opened again where it stopped", () => {
   close();
   expect(Stream.all[1]?.closed).toBe(true);
 });
+
+test("who asks before the tables of the operations are there waits for them, and the address is right", async () => {
+  vi.resetModules();
+  const asked: string[] = [];
+  vi.stubGlobal("fetch", async (address: string) => {
+    asked.push(address);
+    return new Response(JSON.stringify({ Items: [] }), { headers: { "Content-Type": "application/json" } });
+  });
+  const { ask: first } = await import("./client");
+  const { tables } = await import("./tables");
+  expect(tables()).toBeUndefined();
+  await first("listSchedulingReleases", { Query: { PlannedAptNum: 5 } });
+  expect(asked.at(-1)).toContain("/api/v1/scheduling/releases?PlannedAptNum=5");
+  expect(tables()).toBeDefined();
+});

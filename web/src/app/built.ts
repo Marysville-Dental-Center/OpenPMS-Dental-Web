@@ -6,6 +6,7 @@
 //   modules/<module>/over/<name>.tsx      what may come up over any page: a task's popup, a patient's popups
 // Each has one component as its default export and comes when it is needed.
 import { type ComponentType, type LazyExoticComponent, lazy } from "react";
+import { loadTables } from "../api/tables";
 
 export interface PageProps {
   /** The number in the address: a patient's, a claim's. */
@@ -46,9 +47,10 @@ export class Parts<Props> {
     let part = this.#made.get(id);
     if (!part) {
       part = lazy(() =>
-        loader()
+        Promise.all([loader(), loadTables()])
+          .then(([part]) => part)
           // A server with much to do, or a moment without the network. After an update the old parts are gone for good.
-          .catch(() => new Promise((done) => setTimeout(done, pause)).then(loader))
+          .catch(() => new Promise((done) => setTimeout(done, pause)).then(loadTables).then(loader))
           .catch((cause: unknown) => {
             // The next try asks anew.
             this.#made.delete(id);

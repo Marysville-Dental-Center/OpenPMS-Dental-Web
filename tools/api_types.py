@@ -3,6 +3,7 @@
 
   web/src/api/operations.txt       the list, written by hand: one operationId in each line; put in order here
   web/src/api/types.ts             the shapes of these operations
+  web/src/api/paths.ts             method and path of each
   web/src/api/changed-by.ts        which events make which of them old
   web/src/api/screens.ts           which screens the answer of a save can bring along
   web/src/api/wants-version.ts     which of them are taken only with the version of the record; for tests and tools
@@ -270,9 +271,12 @@ def main():
     text += "".join(f"  {name}: {body};\n" for name, body in sorted(types.used.items()))
     text += "}\n\n/** The operations that the page may use. */\nexport interface Operations {\n"
     text += "".join(f"  {name}: {body};\n" for name, _, _, body in operations)
-    text += "}\n\n/** Method and path of each. */\nexport const PATHS: { readonly [Name in keyof Operations]: readonly [method: string, path: string] } = {\n"
+    (API / "types.ts").write_text(text + "}\n", encoding="utf-8")
+    text = head + "/** Method and path of each operation. Loaded beside the frame (tables.ts). */\n"
+    text += 'import type { Operations } from "./types";\n\n'
+    text += "export const PATHS: { readonly [Name in keyof Operations]: readonly [method: string, path: string] } = {\n"
     text += "".join(f"  {name}: {json.dumps([method, path])},\n" for name, method, path, _ in operations) + "};\n"
-    (API / "types.ts").write_text(text, encoding="utf-8")
+    (API / "paths.ts").write_text(text, encoding="utf-8")
 
     text = head + "/** Events that make the answer of an operation old: their types (`patient.*` is a family), and which of them concern it. */\n"
     text += "export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: readonly string[]; readonly By: string }[] } = {\n"

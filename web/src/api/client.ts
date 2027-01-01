@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Requests to the web server and, through it, to the API (docs/web-server.md).
 
-import { type Operations, PATHS, type Schemas } from "./types";
+import { loadTables, tables, tablesNow } from "./tables";
+import type { Operations, Schemas } from "./types";
 
 /** What the page is given at the start. */
 export interface Session {
@@ -348,10 +349,11 @@ export type HandedSaves = readonly [HandedSave, ...HandedSave[]];
  * somebody of the staff signs in. When it throws, nothing was handed over.
  */
 export async function handOver(saves: HandedSaves, reads: readonly Named[] = []): Promise<void> {
+  await loadTables();
   const before = session;
   const of = ({ Operation, ...inputs }: HandedSave | Named) => {
     const address = (addressOf as (name: keyof Operations, inputs: object) => string)(Operation, inputs);
-    return { Method: PATHS[Operation][0], Address: address };
+    return { Method: tablesNow().PATHS[Operation][0], Address: address };
   };
   const api = ({ Method, Address }: ReturnType<typeof of>) => ({ Method, Address: Address.slice("/api/v1".length) });
   const [Saves, Reads] = [saves.map(of), reads.map(of)];
@@ -601,7 +603,7 @@ export function addressOf<Name extends keyof Operations>(name: Name, inputs?: In
     Path?: Record<string, unknown>;
     Query?: Record<string, unknown>;
   };
-  const path = PATHS[name][1].replace(/\{(\w+)\}/g, (_, field: string) => {
+  const path = tablesNow().PATHS[name][1].replace(/\{(\w+)\}/g, (_, field: string) => {
     if (Path[field] === undefined) throw new TypeError(`${name} needs ${field}`);
     return encodeURIComponent(String(Path[field]));
   });
@@ -624,6 +626,7 @@ export async function ask<Name extends keyof Operations>(
   ...[inputs, options = {}]: Rest<Name>
 ): Promise<Answer<Operations[Name]["Answer"]>> {
   const body = (inputs as { Body?: unknown } | undefined)?.Body;
+  const { PATHS } = tables() ?? (await loadTables());
   const answer = await send(PATHS[name][0], addressOf(name, inputs), body, options, session?.CsrfToken);
   const notModified = answer.status === 304;
   const json = answer.headers.get("Content-Type")?.includes("json");
@@ -658,5 +661,7 @@ export function giveBack<Name extends keyof Held>(name: Name, inputs: Held[Name]
   // Nobody is signed in any more, or a patient has the page: then the server would refuse it.
   if (!session || session.InHand) return;
   const options = { idempotencyKey: crypto.randomUUID(), keepalive: true } as const;
-  once(PATHS[name][0], addressOf(name, inputs as never), inputs.Body, options, session.CsrfToken).catch(() => {});
+  once(tablesNow().PATHS[name][0], addressOf(name, inputs as never), inputs.Body, options, session.CsrfToken).catch(
+    () => {},
+  );
 }

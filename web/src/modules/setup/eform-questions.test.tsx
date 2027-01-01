@@ -2,7 +2,7 @@
 // The questions of an eForm: what they ask, their choices and where the answer belongs, with the server of today and with the one after it.
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { PATHS } from "../../api/types";
+import { PATHS } from "../../api/paths";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import { openAt } from "./testing";
 

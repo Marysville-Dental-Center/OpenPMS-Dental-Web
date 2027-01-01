@@ -3,7 +3,7 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Answer, ApiError, ask, type Signer } from "../api/client";
-import { SCREENS } from "../api/screens";
+import { tables } from "../api/tables";
 import type { Operations, Schemas } from "../api/types";
 import { useWrongFields } from "../ui/wrong";
 import { holdReads, isNewer, leave, readAgain } from "./data";
@@ -274,7 +274,7 @@ export function useSave<N extends Name>(
       all: string,
     ): Promise<Saved<N>> => {
       // The API refuses a save that names a screen which it can't bring along. So any other one is read again.
-      const first = screens.find((one) => SCREENS[name]?.includes(one.name));
+      const first = screens.find((one) => tables()?.SCREENS[name]?.includes(one.name));
       const others = screens.filter((one) => one !== first);
       const signing = signers.some(Boolean) ? ([signers[0]?.SignerId, signers[1]?.SignerId] as const) : undefined;
       const isGoing = (is: boolean) => {

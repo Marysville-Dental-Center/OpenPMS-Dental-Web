@@ -11,9 +11,9 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
-import { CHANGED_BY } from "../api/changed-by";
 import { type Answer, ApiError, ask } from "../api/client";
 import { makesOld, type Shown } from "../api/live";
+import { tables } from "../api/tables";
 import type { Operations, Schemas } from "../api/types";
 
 type Name = keyof Operations;
@@ -319,7 +319,7 @@ const isOld = (meta: unknown, event: Event, data: unknown, series: string | null
   meta !== undefined && concerns(meta as Meta, event, data) && !(isNamed(event) && isIn(data, event, series));
 
 const changesOf = (operation: Name | undefined): readonly string[] =>
-  operation ? (CHANGED_BY[operation] ?? []).flatMap(({ Types }) => Types) : [];
+  operation ? (tables()?.CHANGED_BY[operation] ?? []).flatMap(({ Types }) => Types) : [];
 
 /** The stream begins. What was read before may be older than the first change that it tells. */
 export function takePosition(memory: QueryClient, { Series, EventNum }: { Series: string; EventNum: number }): void {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What this page has asked the server and how long each took, as the browser measured it. Only the name of the operation is taken, never the
 // address, in which a patient's number may stand.
-import { PATHS } from "../../api/types";
+import { PATHS } from "../../api/paths";
 
 const patterns = Object.entries(PATHS).map(([name, [, path]]) => ({
   name,
