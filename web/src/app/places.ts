@@ -145,7 +145,8 @@ export const destinations: readonly Destination[] = [
   { name: "Appointments", place: "schedule", icon: "appointments" },
   { name: "Patients", place: "patients", icon: "person" },
   { name: "Tasks", place: "tasks", icon: "tasks" },
-  { name: "Billing", place: "billing", icon: "account" },
+  // What is to do in Billing, where that is a place of its own.
+  { name: "Billing", place: places.has("billing-home") ? "billing-home" : "billing", icon: "account" },
   { name: "Reports", place: "reports", icon: "chart" },
   { name: "CRM", place: "crm", icon: "chat" },
 ];

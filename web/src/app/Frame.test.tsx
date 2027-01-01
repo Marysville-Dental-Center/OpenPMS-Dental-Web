@@ -183,6 +183,17 @@ test("somebody who isn't found is added with what was typed, and nothing of it i
   expect(location.href).not.toMatch(/mona/i);
 });
 
+test("a number after /patients/ opens the patient, and a word that is no page says so", async () => {
+  history.replaceState(null, "", "/patients/912");
+  render(<Frame />);
+  await within(await screen.findByRole("region", { name: "Patient" })).findByText("Sample, Anna");
+  expect(location.pathname).toBe("/patients/912/overview");
+  cleanup();
+  history.replaceState(null, "", "/patients/no-such-word");
+  render(<Frame />);
+  await screen.findByRole("heading", { level: 1, name: "There is no such page" });
+});
+
 test("the search finds a page by its old name", async () => {
   await start();
   key("k", { ctrlKey: true });

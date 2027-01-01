@@ -20,6 +20,12 @@
   }
 }
 
+@container (min-width: 42rem) {
+  .four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .label {
   color: var(--text-secondary);
   font-size: var(--text-small);
@@ -32,6 +38,7 @@
 }
 
 .line {
+  position: relative;
   display: flex;
   width: 100%;
   max-width: 100%;
@@ -97,14 +104,24 @@ select.input:disabled {
   opacity: 1;
 }
 
-/* The button of a calendar lies within the field */
-.line > .input + * {
-  flex: none;
-  margin-left: calc(-1 * var(--control));
+/* The button of a calendar, or a word, lies within the field */
+.after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+.word {
+  right: 0.625rem;
 }
 
 .line > .input:not(:last-child) {
   padding-right: var(--control);
+}
+
+.line > .input:has(+ .word) {
+  padding-right: 4.25rem;
 }
 
 .input[style*="--letters"] {

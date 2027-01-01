@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode, type Ref, useId } from "react";
+import {
+  type CSSProperties,
+  type HTMLAttributes,
+  isValidElement,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+  useId,
+} from "react";
 import styles from "./Field.module.css";
 
 export interface FieldProps {
@@ -64,8 +72,15 @@ export function Field({
 }
 
 /** Fields in two columns where there is room, each with its label above it. */
-export function Fields({ children }: { children: ReactNode }) {
-  return <div className={styles.fields}>{children}</div>;
+export function Fields({
+  children,
+  columns = 2,
+}: {
+  children: ReactNode;
+  /** Four where there is much room: many short fields on a page. */
+  columns?: 2 | 4;
+}) {
+  return <div className={`${styles.fields} ${columns === 4 ? styles.four : ""}`}>{children}</div>;
 }
 
 export interface TextFieldProps extends FieldProps {
@@ -82,9 +97,11 @@ export interface TextFieldProps extends FieldProps {
   inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
   type?: "text" | "password" | "search";
   ref?: Ref<HTMLInputElement>;
-  /** Stands behind the text, inside the line: the button of a calendar. */
+  /** Stands behind the text, inside the line: the button of a calendar (`iconOnly`), or a word as a button (`kind="link"`): "View". */
   after?: ReactNode;
 }
+
+const isWord = (after: ReactNode): boolean => isValidElement<{ iconOnly?: boolean }>(after) && !after.props.iconOnly;
 
 export function TextField(props: TextFieldProps) {
   const {
@@ -123,7 +140,7 @@ export function TextField(props: TextFieldProps) {
             onBlur={onBlur}
             onKeyDown={onKeyDown}
           />
-          {after}
+          {after && <span className={`${styles.after} ${isWord(after) ? styles.word : ""}`}>{after}</span>}
         </span>
       )}
     </Field>
