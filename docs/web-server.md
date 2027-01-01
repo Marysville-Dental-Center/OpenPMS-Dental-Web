@@ -259,7 +259,8 @@ the places of the Windows app's print. Nothing is kept on the server.
 - **`ETag`** stands for what is on the paper. With `If-None-Match` a `GET` is answered 304 while nothing has changed; the API is asked each time. `Cache-Control: no-store`: the browser keeps nothing on a disk.
 - **A paper is whole or there is none.** What can't be drawn yet is refused, with words for the person: 422 `paper_picture` (a picture, a tooth chart, a table of chosen procedures, a signature that only the pad's own software reads), `paper_font` (a font or a
   letter that the server lacks), `paper_layout`; 422 `claim_not_filled` with `ClaimNum` and `Reason` (`not_found`, `patient_gone`, `no_claim_form`). 503 `no_fonts`: the server has none.
-- **The audit trail.** The web server can't know whether somebody prints what the viewer shows. So the page tells the API when **Print** is pressed, and only then, once for each print:
+- **The audit trail.** The web server can't know whether somebody prints what the viewer shows, and the browser's viewer can print by itself, which no page hears of. So the page tells the API `Previewed`
+  once when a paper is shown, and `Printed` each time that its own **Print** is pressed:
 
 | Paper | The page calls |
 |---|---|
@@ -269,6 +270,9 @@ the places of the Windows app's print. Nothing is kept on the server.
 | A perio exam | `logPrinting` with `Kind` `PerioChart` and `PerioExamNum` |
 | A treatment plan | `logPrinting` with `Kind` `TreatPlan` and `TreatPlanNum` |
 | Another sheet | `logPrinting` with `Kind` `Sheet`, `Date`, `SheetDefNum` or `Name`, and `PatNum` if it is a patient's |
+
+  The call `openPaper({ … })` of the page does both ([README](../web/src/app/README.md)). The viewer shows the file without the browser's own buttons. Who prints with a key while the cursor is in the file itself has
+  the line `Previewed`.
 
 - **The tooth chart of a treatment plan** isn't drawn yet. The page sends `ShowToothChart` false and says that the paper has none.
 

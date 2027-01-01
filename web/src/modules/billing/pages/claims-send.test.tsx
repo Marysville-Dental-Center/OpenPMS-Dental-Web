@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { Refusal } from "../made-up/billing.mjs";
 import { open } from "../testing";
@@ -97,4 +97,53 @@ test("the history shows what came back, and a claim goes back to waiting", async
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Undo" }));
   await screen.findByText("1 claim waits to be sent again.");
   expect(of("POST /etranss/UndoClaimSend")[0]?.body).toEqual({ EtransNums: [8010] });
+});
+
+/** Presses Print once the paper is there. */
+const printPaper = async (title: string) => {
+  const panel = await screen.findByRole("complementary", { name: title });
+  await within(panel).findByTitle(`${title} on paper`);
+  vi.spyOn(HTMLIFrameElement.prototype, "contentWindow", "get").mockReturnValue({
+    focus: () => {},
+    print: () => {},
+  } as unknown as Window);
+  fireEvent.click(within(panel).getByRole("button", { name: "Print" }));
+  return panel;
+};
+
+test("claims go on paper, and count as sent only once somebody says that they printed", async () => {
+  const { of } = open(address, { has });
+  await list();
+  mark("Blank, Otto");
+  press("More for Send Claims");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Print" }));
+  const panel = await printPaper("Claim");
+  // Once as it was shown, once as Print was pressed.
+  await waitFor(() => expect(of("POST /audit/trail/Printing")).toHaveLength(2));
+  expect(of("POST /audit/trail/Printing")[1]?.body).toMatchObject({ Kind: "MultipleClaims", Action: "Printed" });
+  expect(of("POST /claims/Printed")).toHaveLength(0);
+  fireEvent.click(await within(panel).findByRole("button", { name: "Yes, mark as sent" }));
+  await screen.findByText(/^1 claim marked as sent\./);
+  expect(of("POST /claims/Printed")[0]?.body.ClaimNums).toHaveLength(1);
+  vi.restoreAllMocks();
+});
+
+test("one that can't be marked as sent is named, and nothing is printed again", async () => {
+  const { of } = open(address, {
+    has,
+    instead: ({ name }) => {
+      if (name !== "POST /claims/Printed" || of(name).length > 1) return undefined;
+      throw new Refusal(409, "attachments_incomplete", "The attachments are not finished.");
+    },
+  });
+  await list();
+  fireEvent.contextMenu(screen.getByText("Blank, Otto"));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Preview" }));
+  const panel = await printPaper("Claim");
+  fireEvent.click(await within(panel).findByRole("button", { name: "Yes, mark as sent" }));
+  await within(panel).findByText(/it is not marked as sent:[\s\S]*Blank, Otto[\s\S]*The attachments are not finished/);
+  fireEvent.click(within(panel).getByRole("button", { name: "Yes, mark as sent" }));
+  await screen.findByText(/^1 claim marked as sent\./);
+  expect(of("POST /audit/trail/Printing").filter(({ body }) => body.Action === "Printed")).toHaveLength(1);
+  vi.restoreAllMocks();
 });

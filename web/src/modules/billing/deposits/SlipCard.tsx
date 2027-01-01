@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLists } from "../../../app/lists";
 import { useUnsaved } from "../../../app/panel";
+import { useOpenPaper } from "../../../app/paper";
 import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button } from "../../../ui/Button";
@@ -16,13 +17,14 @@ import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { paperEntry } from "../paper";
 import { laterEntry } from "../parts";
-import { accountsOf, type Form, hasQuickBooks, type Sum } from "./slip";
+import { accountsOf, type Form, hasQuickBooks, type Sum, slipEntry } from "./slip";
 
 export function SlipCard({
   words,
   first,
   sum,
   isNew,
+  DepositNum,
   into,
   deleteOff,
   onSave,
@@ -34,6 +36,8 @@ export function SlipCard({
   first: Form;
   sum: Sum;
   isNew: boolean;
+  /** Of a stored one. */
+  DepositNum?: number;
   /** Where a stored one went in accounting, in words. */
   into?: string;
   deleteOff?: string | null;
@@ -56,7 +60,24 @@ export function SlipCard({
   const [isSaving, setSaving] = useState(false);
   const isChanged = JSON.stringify(form) !== JSON.stringify(first);
   useUnsaved(isChanged);
-  const { lists } = useLists("Accounts");
+  const { lists } = useLists("Accounts", "SheetDefs");
+  const openPaper = useOpenPaper();
+  const print = () => {
+    if (!DepositNum) return;
+    const title = "Deposit slip";
+    openPaper({
+      paper: { Deposit: DepositNum },
+      title,
+      log: [slipEntry(lists?.SheetDefs ?? [], today)],
+      // As the button PDF of the window does.
+      save: { name: `${title}.pdf` },
+    });
+  };
+  const printOff = !DepositNum
+    ? { why: "Create the slip first." }
+    : isChanged
+      ? { why: "Save the slip first." }
+      : missing("DepositSlips", { ...(first.date && { day: first.date }) });
   const accounts = isNew ? accountsOf(words.pref) : [];
   const nameOf = (num: number) => lists?.Accounts.find(({ AccountNum }) => AccountNum === num)?.Description ?? "";
   const set = (more: Partial<Form>) => setForm({ ...form, ...more });
@@ -143,7 +164,7 @@ export function SlipCard({
           icon="more"
           iconOnly
           entries={[
-            paperEntry("deposit slip", "Print"),
+            { text: "Print", icon: "print", onSelect: print, ...printOff },
             paperEntry("deposit slip", "Email PDF"),
             ...(hasQuickBooks(words.pref) ? [laterEntry("Send to QuickBooks")] : []),
             ...(onDelete

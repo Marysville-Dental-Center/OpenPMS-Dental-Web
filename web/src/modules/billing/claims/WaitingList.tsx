@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useRights } from "../../../app/rights";
 import { narrow, upright, useMedia } from "../../../app/useMedia";
+import type { Blocked } from "../../../ui/Button";
 import { shortDate } from "../../../ui/dates";
 import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
@@ -11,7 +12,6 @@ import { type MarkKind, Status } from "../../../ui/Mark";
 import type { MenuEntries } from "../../../ui/Menu";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
-import { paperEntry } from "../paper";
 import { useGo, useGoToAccount } from "../parts";
 import {
   type Checks,
@@ -42,6 +42,8 @@ export function WaitingList({
   words,
   marked,
   onMark,
+  onPreview,
+  previewOff,
   onDelete,
   onSettle,
 }: {
@@ -51,6 +53,8 @@ export function WaitingList({
   words: Words;
   marked: ReadonlySet<Key>;
   onMark: (marked: ReadonlySet<Key>) => void;
+  onPreview: (claim: Claim) => void;
+  previewOff: Blocked;
   onDelete: (claim: Claim) => void;
   /** Of a claim of which nobody knows whether it went. */
   onSettle: (claim: Claim, outcome: "Sent" | "NotSent") => void;
@@ -120,7 +124,7 @@ export function WaitingList({
         onSelect: () => goToAccount(claim.PatNum),
         ...missing("AccountModule"),
       },
-      paperEntry("claim", "Preview"),
+      { text: "Preview", icon: "print", onSelect: () => onPreview(claim), ...previewOff },
       ...(claim.LegacySend?.State === "Unknown"
         ? ([
             "line",

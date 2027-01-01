@@ -60,3 +60,37 @@ export function begin({ today }) {
   const isOther = (path) => /^\/workflow\/runs\/(?!4[12]\/)/.test(path);
   return ({ method, path, query, given }) => (isOther(path) ? undefined : answer(method, path, query, given));
 }
+
+/** One step: presses what has these words, in the page or in an open menu, and is true once it was there. */
+const press = (words) => `(() => {
+  const found = [...document.querySelectorAll("main button, [data-panel] button, [role=menuitem]")]
+    .find((one) => one.textContent.trim().startsWith(${JSON.stringify(words)}) && one.offsetParent);
+  found?.click();
+  return Boolean(found);
+})()`;
+/** The menu of the first row. */
+const menu = `(() => {
+  const row = document.querySelector("main [role=grid] [data-row]");
+  row?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 300, clientY: 300 }));
+  return Boolean(row);
+})()`;
+/** The pages are there, and Enter would print them. */
+const paper = `document.querySelector("[data-panel] iframe") !== null && document.activeElement?.textContent.trim() === "Print"`;
+export const opened = [
+  {
+    name: "A deposit slip on paper",
+    address: "/deposits?deposit=30",
+    steps: [press("More for this slip"), press("Print"), paper],
+  },
+  {
+    name: "A statement on paper",
+    address: "/billing/statements",
+    steps: [menu, press("Preview and Print"), paper],
+  },
+  { name: "A claim on paper", address: "/insurance/claims", steps: [menu, press("Preview"), paper] },
+  {
+    name: "Billing Defaults",
+    address: "/billing/statements",
+    steps: [press("More for Billing"), press("Defaults"), `document.querySelector("[data-panel] textarea") !== null`],
+  },
+];

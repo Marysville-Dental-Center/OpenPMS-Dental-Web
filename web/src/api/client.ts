@@ -349,7 +349,7 @@ export type Paper =
   | { Statement: number; Fresh?: boolean; IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }
   | { Deposit: number }
   | { PerioExam: number; Previous?: boolean; PreviousProbing?: boolean }
-  /** What `fillSheet` takes. It can have a text of somebody's, so it goes in the body. */
+  /** A new sheet that nobody has typed into: what `fillSheet` takes. It can have a text of somebody's, so it goes in the body. */
   | { Sheet: object };
 
 /** A paper as a PDF. Nothing is stored by it. */

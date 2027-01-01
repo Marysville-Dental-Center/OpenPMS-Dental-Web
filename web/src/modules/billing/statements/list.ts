@@ -42,8 +42,11 @@ export const queryOf = (
   ...(Offset > 0 && { Offset }),
 });
 
-export const nameText = ({ LName, FName, MiddleI, Preferred }: Row): string =>
-  `${LName}, ${Preferred ? `'${Preferred}' ` : ""}${[FName, MiddleI].filter(Boolean).join(" ")}`;
+export const nameText = ({ LName, FName, MiddleI, Preferred, PatNum }: Row): string =>
+  !LName && !FName
+    ? // The patient's record is gone, and the statement still there.
+      `No patient (${PatNum})`
+    : `${LName}, ${Preferred ? `'${Preferred}' ` : ""}${[FName, MiddleI].filter(Boolean).join(" ")}`;
 
 const modes: Record<Mode, string> = {
   Mail: "Mail",

@@ -81,7 +81,9 @@ export function open(
     try {
       // Who the members of a file are is the question of a page here.
       const usual = one.body?.Members ? undefined : fixed[name]?.(query);
-      const given = usual ?? instead?.(one) ?? answer(method, path, query, one.body)?.body ?? undefined;
+      // What the web server draws.
+      const paper = path.startsWith("/app/papers/") ? "%PDF-1.7 made up" : undefined;
+      const given = usual ?? instead?.(one) ?? paper ?? answer(method, path, query, one.body)?.body ?? undefined;
       return say(given, given === undefined ? 204 : 200);
     } catch (fault) {
       if (fault instanceof Refusal) return say(fault.problem, fault.problem.status);

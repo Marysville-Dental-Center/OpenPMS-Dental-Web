@@ -25,7 +25,16 @@ export function useOldNames(isNeeded = true): OldNames | null {
 }
 
 /** What a place was called in the Windows app, and where it is there. */
-export function OldNamesOf({ place, address }: { place: Place; address?: string | undefined }) {
+export function OldNamesOf({
+  place,
+  address,
+  lead,
+}: {
+  place: Place;
+  address?: string | undefined;
+  /** Stands above them, where there are any. */
+  lead?: string;
+}) {
   const names = useOldNames();
   const module = modules.find((one) => one.place === place.id);
   const old = oldEntriesOf(place.id, address);
@@ -33,8 +42,10 @@ export function OldNamesOf({ place, address }: { place: Place; address?: string 
   const isOne = address !== undefined && old.length === 1 && place.address.includes("{");
   const entries = isOne ? [] : (names?.entries ?? []).filter(([, , id]) => id === place.id);
   const windows = isOne ? [] : (names?.windows ?? []).filter(([, id]) => id === place.id);
+  if (!module && old.length + entries.length + windows.length === 0) return null;
   return (
     <div className={styles.old}>
+      {lead && <p>{lead}</p>}
       {module && <p>In the bar at the left: {module.short}</p>}
       {old.length > 0 && (
         <ul>
@@ -93,10 +104,10 @@ export function NotBuilt({
         <p>This is here, but has no page of its own.</p>
       ) : (
         <p className={styles.notice}>
-          <strong>Not here yet: use the Windows app.</strong> There it is at:
+          <strong>Not here yet: use the Windows app.</strong>
         </p>
       )}
-      <OldNamesOf place={place} address={address} />
+      <OldNamesOf place={place} address={address} {...(!isBuilt(place.id) && { lead: "There it is at:" })} />
     </div>
   );
 }

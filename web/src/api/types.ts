@@ -82,6 +82,7 @@ export interface Schemas {
   AuthPatientScope: "read" | "write" | "book" | "forms" | "pay" | "intake";
   AuthPermission: { PermType: string; FKey?: number; NewerDate?: string | null; NewerDays?: number | null; DateLimit?: string | null };
   AuthSessionKind: "Staff" | "Service" | "Patient" | "DeviceStaff" | "DevicePatient" | "DeviceEmployee";
+  AutoCommStatus: "Undefined" | "DoNotSend" | "SendNotAttempted" | "SendSuccessful" | "SendFailed" | "SentAwaitingReceipt";
   AutomationsToRun: { Items: Array<{ AutomationNum: number; ReferralNum: number | null }> };
   Benefit: { BenefitNum?: number; PlanNum?: number | null; PatPlanNum?: number | null; CovCatNum?: number | null; BenefitType?: Schemas["InsBenefitType"]; Percent?: number; MonetaryAmt?: number; TimePeriod?: Schemas["BenefitTimePeriod"]; QuantityQualifier?: Schemas["BenefitQuantity"]; Quantity?: number; CodeNum?: number | null; CoverageLevel?: Schemas["BenefitCoverageLevel"]; SecDateTEntry?: string | null; SecDateTEdit?: string | null; CodeGroupNum?: number | null; TreatArea?: Schemas["TreatmentArea"]; ToothRange?: string; YearlyMaximum?: Schemas["BenefitYearlyMaximum"] };
   BenefitCoverageLevel: "None" | "Individual" | "Family";
@@ -882,6 +883,7 @@ export interface Schemas {
   Snomed: { SnomedNum?: number; SnomedCode?: string; Description?: string };
   SnomedAllergy: "None" | "AllergyToSubstance" | "DrugAllergy" | "DrugIntolerance" | "FoodAllergy" | "FoodIntolerance" | "AdverseReactions" | "AdverseReactionsToDrug" | "AdverseReactionsToFood" | "AdverseReactionsToSubstance";
   SnomedList: { Items: Array<Schemas["Snomed"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  Statement: { StatementNum?: number; PatNum?: number | null; SuperFamily?: number | null; DateSent?: string | null; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsSent?: boolean; DocNum?: number | null; DateTStamp?: string | null; IsReceipt?: boolean; IsInvoice?: boolean; IsInvoiceCopy?: boolean; EmailSubject?: string; EmailBody?: string; IsBalValid?: boolean; InsEst?: number; BalTotal?: number; StatementType?: Schemas["StmtType"]; SmsSendStatus?: Schemas["AutoCommStatus"]; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"]; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean };
   StatementDeleteResult: { Deleted: Array<number>; DocumentsKept?: Array<number>; NotDeleted: Array<{ StatementNum: number; Reason: string }> };
   StatementMode: "Mail" | "InPerson" | "Email" | "Electronic" | "API";
   StatementsChange: { DateSent?: string; IsSent?: boolean; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsReceipt?: boolean; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean; IsSinceBalZero?: boolean };
@@ -1199,6 +1201,7 @@ export interface Operations {
   createRecallType: { Body: Schemas["RecallTypeCreate"]; Answer: Schemas["RecallType"] };
   createRxPat: { Body: Schemas["RxPatNew"]; Answer: Schemas["RxPat"] };
   createSheets: { Body: { Sheets: Array<{ Sheet: Schemas["SheetUpdate"]; Fields: Array<Schemas["SheetFieldSave"]>; ToKiosk?: boolean }> }; Answer: { SheetNums: Array<number> } };
+  createStatementDocument: { Path: { StatementNum: number }; Body: { IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }; Answer: Schemas["Statement"] };
   createTask: { Body: Schemas["TaskNew"]; Answer: Schemas["TaskSaved"] };
   createTaskAttachment: { Body: Schemas["TaskAttachmentCreate"]; Answer: Schemas["TaskAttachment"] };
   createTaskList: { Body: Schemas["TaskListCreate"]; Answer: Schemas["TaskListSaved"] };
@@ -1257,6 +1260,7 @@ export interface Operations {
   deleteRecallTypeRecalls: { Path: { RecallTypeNum: number }; Answer: { RecallsDeleted: number } };
   deleteRxPat: { Path: { RxNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteSheet: { Path: { SheetNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteStatementDocument: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
   deleteStatements: { Body: { StatementNums: Array<number>; Documents?: "WhenPermitted" | "Cancelled" | "Never"; From?: "BillingList" | "StatementWindow" | "AccountModule"; UnsentOnly?: boolean }; Answer: Schemas["StatementDeleteResult"] };
   deleteTask: { Path: { TaskNum: number }; Query?: { NotesChanged?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteTaskAttachment: { Path: { TaskAttachmentNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1400,6 +1404,7 @@ export interface Operations {
   getSheet: { Path: { SheetNum: number }; Answer: Schemas["Sheet"] };
   getSheetDefWhole: { Path: { SheetDefNum: number }; Answer: Schemas["SheetDefWhole"] };
   getSheetWhole: { Path: { SheetNum: number }; Answer: Schemas["SheetWhole"] };
+  getStatement: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
   getStatementMailingDocument: { Path: { MailingNum: number }; Query?: { StatementNums?: Array<number> }; Answer: Blob };
   getStatementRun: { Path: { RunNum: number }; Answer: Schemas["WorkflowStatementRun"] };
   getStatementRunFile: { Path: { RunNum: number; FileNum: number }; Answer: Blob };
@@ -1857,6 +1862,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createRecallType: ["POST", "/recalltypes"],
   createRxPat: ["POST", "/rxpats"],
   createSheets: ["POST", "/sheets/SaveNew"],
+  createStatementDocument: ["POST", "/statements/{StatementNum}/Document"],
   createTask: ["POST", "/tasks"],
   createTaskAttachment: ["POST", "/taskattachments"],
   createTaskList: ["POST", "/tasklists"],
@@ -1915,6 +1921,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteRecallTypeRecalls: ["POST", "/recalltypes/{RecallTypeNum}/DeleteRecalls"],
   deleteRxPat: ["DELETE", "/rxpats/{RxNum}"],
   deleteSheet: ["DELETE", "/sheets/{SheetNum}"],
+  deleteStatementDocument: ["POST", "/statements/{StatementNum}/DeleteDocument"],
   deleteStatements: ["POST", "/statements/Delete"],
   deleteTask: ["DELETE", "/tasks/{TaskNum}"],
   deleteTaskAttachment: ["DELETE", "/taskattachments/{TaskAttachmentNum}"],
@@ -2058,6 +2065,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getSheet: ["GET", "/sheets/{SheetNum}"],
   getSheetDefWhole: ["GET", "/sheetdefs/{SheetDefNum}/Whole"],
   getSheetWhole: ["GET", "/sheets/{SheetNum}/Whole"],
+  getStatement: ["GET", "/statements/{StatementNum}"],
   getStatementMailingDocument: ["GET", "/workflow/statementmailings/{MailingNum}/document"],
   getStatementRun: ["GET", "/workflow/statementruns/{RunNum}"],
   getStatementRunFile: ["GET", "/workflow/statementruns/{RunNum}/files/{FileNum}"],

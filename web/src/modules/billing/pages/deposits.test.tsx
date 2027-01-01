@@ -83,3 +83,12 @@ test("a deleted slip leaves the list", async () => {
   expect(of("DELETE /deposits/30")).toHaveLength(1);
   await slip("New deposit slip");
 });
+
+test("a stored slip is shown on paper, a new one only once it is made", async () => {
+  const { asked } = open("/deposits?deposit=30", { has });
+  fireEvent.click(await screen.findByRole("button", { name: "More for this slip" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Print" }));
+  const panel = await screen.findByRole("complementary", { name: "Deposit slip" });
+  await within(panel).findByTitle("Deposit slip on paper");
+  expect(asked.some(({ name }) => name === "GET /app/papers/Deposits/30")).toBe(true);
+});

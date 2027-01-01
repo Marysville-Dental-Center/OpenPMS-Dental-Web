@@ -12,7 +12,7 @@ The practice's statements: whose are made, which of them wait, and what became o
 | What | Rule | Read in |
 |---|---|---|
 | Unsent, Sent | Unsent ones all at once. Sent ones by day, beginning with today | `FormBilling` |
-| A row | Name, billing type, mode, last statement, balance, insurance estimate, amount due, payment plan due | `FormBilling` |
+| A row | Name (or "No patient" and the number, where the patient's record is gone), billing type, mode, last statement, balance, insurance estimate, amount due, payment plan due | `FormBilling` |
 | Amount due | Not with `BalancesDontSubtractIns` | `FormBilling` |
 | SF | The column for super families, with `ShowFeatureSuperfamilies` | `FormBilling` |
 | The order | By billing type or by name, as the server gives it | `FormBilling` |
@@ -51,6 +51,7 @@ Under `…` of the list and of the options. It opens beside them.
 | While it sends | How far it is. One can go on working; Stop ends the run, and what is done stays done |
 | Afterwards | How many went each way, who got none and why, and a button to print the rest |
 | Print | One file. "Did every statement print?": only with Yes they count as sent. Until then they wait in Print Batches |
+| Preview and Print | On a row. One that was sent is shown as it was filed; without an archived image, and one that waits, is drawn now, and the page says which. "Did the statement print?": with Yes one that waits is filed in the patient's documents and counts as sent; an e-mail then becomes "InPerson" |
 | Edit, Edit Selected | Status, mode, days, who stands together, notes. Only what one changes is written. One about chosen entries is edited alone |
 | Undo a billing | Show the sent ones, mark them, and set their status back to unsent |
 | Delete all unsent | Asks, and says how many of them wait to be printed |
@@ -81,6 +82,7 @@ In Billing Defaults: `Billing` changes them; since zero and sending by themselve
 | Files for the statement service | `getStatementRunFile` |
 | Change, delete | `updateStatements`, `deleteStatements` |
 | Print | `listStatementMailings`, `getStatementMailingDocument`, `markStatementMailingPrinted` |
+| One statement on paper | `getStatement`, `createStatementDocument`, `deleteStatementDocument`, `updateStatements`, `logPrinting` |
 | Dunning messages | `listDunnings` |
 | Save As Default, Billing Defaults | `savePreferences`, `setClinicPrefs` |
 

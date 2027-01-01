@@ -98,6 +98,7 @@ POST	/appointments/Recall	createRecallAppointment	save
 POST	/recalltypes	createRecallType	save
 POST	/rxpats	createRxPat	save
 POST	/sheets/SaveNew	createSheets	save
+POST	/statements/{StatementNum}/Document	createStatementDocument	save
 POST	/tasks	createTask	save
 POST	/taskattachments	createTaskAttachment	save
 POST	/tasklists	createTaskList	save
@@ -156,6 +157,7 @@ DELETE	/reactivations/{ReactivationNum}	deleteReactivation	save
 POST	/recalltypes/{RecallTypeNum}/DeleteRecalls	deleteRecallTypeRecalls	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
 DELETE	/sheets/{SheetNum}	deleteSheet	save
+POST	/statements/{StatementNum}/DeleteDocument	deleteStatementDocument	save
 POST	/statements/Delete	deleteStatements	save
 DELETE	/tasks/{TaskNum}	deleteTask	save
 DELETE	/taskattachments/{TaskAttachmentNum}	deleteTaskAttachment	save
@@ -299,6 +301,7 @@ GET	/settings/catalog	getSettingsCatalog	read
 GET	/sheets/{SheetNum}	getSheet	read
 GET	/sheetdefs/{SheetDefNum}/Whole	getSheetDefWhole	read
 GET	/sheets/{SheetNum}/Whole	getSheetWhole	read
+GET	/statements/{StatementNum}	getStatement	read
 GET	/workflow/statementmailings/{MailingNum}/document	getStatementMailingDocument	read
 GET	/workflow/statementruns/{RunNum}	getStatementRun	read
 GET	/workflow/statementruns/{RunNum}/files/{FileNum}	getStatementRunFile	read

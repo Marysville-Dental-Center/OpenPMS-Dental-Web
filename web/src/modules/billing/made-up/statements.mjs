@@ -93,6 +93,12 @@ export function statementAnswers(today, Refusal) {
       const Items = query.get("Parts") ? found.map((one) => ({ ...one, Options: options(one) })) : found;
       return { ...list(query.get("Limit") === "0" ? [] : Items), Count: found.length, Covers: { PatNums: [] } };
     },
+    "GET /statements/{}": ({ nums: [StatementNum] }) => {
+      const one = rows.find((row) => row.StatementNum === StatementNum);
+      return { ...one, DocNum: one?.IsSent ? 4000 + StatementNum : 0, IsInvoice: false };
+    },
+    "POST /statements/{}/Document": ({ nums: [StatementNum] }) => ({ StatementNum, DocNum: 4000 + StatementNum }),
+    "POST /statements/{}/DeleteDocument": ({ nums: [StatementNum] }) => ({ StatementNum, DocNum: 0 }),
     "POST /statements/UpdateMany": ({ body }) => {
       const { IsSent, Mode_, DateSent } = body.Changes;
       const more = { ...(IsSent !== undefined && { IsSent }), ...(Mode_ && { Mode_ }), ...(DateSent && { DateSent }) };

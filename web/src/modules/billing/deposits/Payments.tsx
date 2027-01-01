@@ -51,7 +51,7 @@ export function PaymentsOf({
         text: ({ from }) => from,
         look: () => ({ isBold: true }),
       },
-      { id: "type", head: "Type", width: 56, text: ({ type }) => words.def(type) },
+      { id: "type", head: "Type", width: 84, grow: 1, text: ({ type }) => words.def(type) },
       { id: "check", head: "Check Number", width: 90, text: ({ checkNum }) => checkNum },
       {
         id: "bank",

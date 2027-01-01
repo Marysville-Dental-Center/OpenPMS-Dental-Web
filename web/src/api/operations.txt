@@ -98,6 +98,7 @@ createRecallAppointment
 createRecallType
 createRxPat
 createSheets
+createStatementDocument
 createTask
 createTaskAttachment
 createTaskList
@@ -156,6 +157,7 @@ deleteReactivation
 deleteRecallTypeRecalls
 deleteRxPat
 deleteSheet
+deleteStatementDocument
 deleteStatements
 deleteTask
 deleteTaskAttachment
@@ -299,6 +301,7 @@ getSettingsCatalog
 getSheet
 getSheetDefWhole
 getSheetWhole
+getStatement
 getStatementMailingDocument
 getStatementRun
 getStatementRunFile

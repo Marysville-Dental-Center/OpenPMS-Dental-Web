@@ -93,3 +93,22 @@ test("the accounts are those of the program's own accounting", () => {
   expect(slip.deleteOff(whole)).toBeNull();
   expect(slip.deleteOff({ ...whole, DeleteRefusal: "Reconciled" })).toMatch(/reconciled/);
 });
+
+test("a payment whose patient's record is gone says so", () => {
+  const { patient } = slip.paymentsOf(
+    { Payments: [{ PayNum: 1, PatNum: 77, PayAmt: 5 }], ClaimPayments: [], People: [] },
+    () => "",
+  );
+  expect(patient[0]?.from).toBe("No patient (77)");
+});
+
+test("the audit trail names the layout that the slip is printed on", () => {
+  const layout = (SheetDefNum: number, Description: string, SheetType = "DepositSlip") => ({
+    SheetDefNum,
+    Description,
+    SheetType,
+  });
+  const all = [layout(3, "Statement", "Statement"), layout(2, "second"), layout(1, "First")];
+  expect(slip.slipEntry(all, "2026-12-31")).toEqual({ Kind: "Sheet", Date: "2026-12-31", SheetDefNum: 1 });
+  expect(slip.slipEntry([], "2026-12-31")).toEqual({ Kind: "Sheet", Date: "2026-12-31", Name: "Deposit Slip" });
+});

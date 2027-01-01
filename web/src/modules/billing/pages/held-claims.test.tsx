@@ -103,3 +103,9 @@ test("what a payer's site asks for is sent once, and its field is empty afterwar
   expect(of("POST /clearinghouse/interventions/601/Respond")[0]?.body).toEqual({ Response: "123456" });
   await waitFor(() => expect(screen.queryByRole("button", { name: "Respond" })).toBeNull());
 });
+
+test("somebody without the permission is told so, and nothing is asked that would be refused", async () => {
+  const { asked } = open(address, { has: ["AccountModule"] });
+  await screen.findByText(/Claim Send/);
+  expect(asked.filter(({ name }) => /clearinghouse|claim/i.test(name))).toEqual([]);
+});

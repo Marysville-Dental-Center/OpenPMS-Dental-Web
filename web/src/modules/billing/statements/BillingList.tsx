@@ -31,6 +31,7 @@ import { Defaults } from "./Defaults";
 import * as list from "./list";
 import { Batches, EditStatements, Sending } from "./Panels";
 import * as runs from "./run";
+import { useStatementPaper } from "./usePaper";
 
 const rowKey = ({ StatementNum }: list.Row) => StatementNum;
 const nothing: readonly never[] = [];
@@ -105,6 +106,8 @@ export function BillingList({ words }: { words: Words }) {
     [ask, open, reread],
   );
   useCreated({ words, rows: newest?.Items, send, onWrong: setWrong });
+
+  const showPaper = useStatementPaper({ onSent: reread, onWrong: setWrong });
 
   const edit = (some: readonly list.Row[]) => {
     const { rows: fit, skipped } = some.length === 1 ? { rows: some, skipped: 0 } : list.manyOf(some);
@@ -242,6 +245,7 @@ export function BillingList({ words }: { words: Words }) {
             marked={marked}
             onMark={setMarked}
             onEdit={edit}
+            onPaper={(row) => void showPaper(row.StatementNum)}
             onSend={filter.isSent ? null : (some) => void send(some, false)}
           />
           <Foot>
@@ -324,6 +328,7 @@ function Rows({
   marked,
   onMark,
   onEdit,
+  onPaper,
   onSend,
 }: {
   words: Words;
@@ -333,6 +338,7 @@ function Rows({
   marked: ReadonlySet<Key>;
   onMark: (marked: ReadonlySet<Key>) => void;
   onEdit: (rows: readonly list.Row[]) => void;
+  onPaper: (row: list.Row) => void;
   onSend: ((rows: readonly list.Row[]) => void) | null;
 }) {
   const isNarrow = useMedia(narrow);
@@ -397,6 +403,9 @@ function Rows({
     return [
       { text: some.length > 1 ? "Edit Selected" : "Edit", icon: "edit", onSelect: () => onEdit(some) },
       ...(onSend ? [{ text: "Send", onSelect: () => onSend(some) }] : []),
+      ...(one && some.length === 1
+        ? [{ text: "Preview and Print", icon: "print" as const, onSelect: () => onPaper(one) }]
+        : []),
       ...(one && some.length === 1
         ? [
             "line" as const,

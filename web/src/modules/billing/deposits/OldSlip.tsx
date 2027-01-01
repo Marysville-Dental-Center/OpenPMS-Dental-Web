@@ -134,6 +134,7 @@ export function OldSlip({
               first={rules.formOf(whole)}
               sum={{ count: rules.sumOf(payments, null).count, amount: toCents(whole.Deposit.Amount ?? 0) }}
               isNew={false}
+              DepositNum={DepositNum}
               {...(into && { into })}
               deleteOff={rules.deleteOff(whole)}
               onSave={keep}

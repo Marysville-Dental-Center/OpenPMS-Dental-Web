@@ -144,3 +144,25 @@ test("Billing Defaults: nothing is saved with two that exclude each other, and t
     ProgramSettings: [{ SettingKey: "StatementSendSetupSaved", SettingValue: "1", ValueOld: null }],
   });
 });
+
+test("a statement that waits is drawn now; once it is printed it is filed and counts as sent", async () => {
+  const { asked, of } = open("/billing/statements", { has });
+  await list();
+  fireEvent.contextMenu(screen.getByText("Blank, Otto"));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Preview and Print" }));
+  const panel = await screen.findByRole("complementary", { name: "Statement" });
+  await within(panel).findByTitle("Statement on paper");
+  within(panel).getByText(/^Drawn now, from the account as it is today/);
+  expect(asked.find(({ name }) => name.includes("/app/papers/Statements/"))?.query.get("Fresh")).toBe("true");
+  vi.spyOn(HTMLIFrameElement.prototype, "contentWindow", "get").mockReturnValue({
+    focus: () => {},
+    print: () => {},
+  } as unknown as Window);
+  press("Print", panel);
+  fireEvent.click(await within(panel).findByRole("button", { name: "Yes, mark as sent" }));
+  await screen.findByText("The statement is filed and marked as sent.");
+  expect(asked.filter(({ name }) => /^POST .*\/Document$/.test(name))).toHaveLength(1);
+  expect(of("POST /statements/UpdateMany")[0]?.body.Changes).toEqual({ IsSent: true });
+  expect(of("POST /audit/trail/Printing")[0]?.body.Kind).toBe("Statement");
+  vi.restoreAllMocks();
+});

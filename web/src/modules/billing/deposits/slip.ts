@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Deposit slips: the payments that a new one can take, the sum of the chosen ones, and what is saved.
 import type { Operations, Schemas } from "../../../api/types";
+import type { PrintEntry } from "../../../app/paper";
 import type { Day } from "../../../ui/dates";
 import { type Cents, showMoney, toCents } from "../../../ui/money";
 
@@ -27,6 +28,9 @@ export type Kind = "patient" | "insurance";
 export type Marked = Readonly<Record<Kind, ReadonlySet<number>>>;
 export type Payments = Readonly<Record<Kind, readonly Row[]>>;
 
+/** The record of a patient can be gone while the money is still there. */
+const gone = (PatNum: number | null | undefined): string => (PatNum ? `No patient (${PatNum})` : "No patient");
+
 export function paymentsOf(
   { Payments: patients, ClaimPayments, People = [] }: Pick<Whole, "Payments" | "ClaimPayments" | "People">,
   nameOf: (person: Schemas["ClaimWindowPerson"]) => string,
@@ -36,7 +40,7 @@ export function paymentsOf(
     patient: patients.map((one: FromPatient) => ({
       num: one.PayNum,
       date: one.PayDate ?? null,
-      from: names.get(one.PatNum ?? 0) ?? "",
+      from: names.get(one.PatNum ?? 0) || gone(one.PatNum),
       patNum: one.PatNum ?? null,
       type: one.PayType ?? 0,
       checkNum: one.CheckNum ?? "",
@@ -179,3 +183,20 @@ export const clinicsText = ({ ClinicNums }: Slip, clinic: (num: number) => strin
 
 /** The newest stands first here: the slip that is being made is above them. */
 export const inOrder = (slips: readonly Slip[]): Slip[] => slips.toReversed();
+
+/**
+ * What the audit trail says of a slip that was printed: the practice's first layout for slips by its description, as the web server takes it, or
+ * the one that comes with the program.
+ */
+export function slipEntry(
+  layouts: readonly { SheetDefNum: number; SheetType: string; Description: string }[],
+  today: Day,
+): PrintEntry {
+  const named = ({ Description }: { Description: string }) => Description.toLowerCase();
+  const [own] = layouts
+    .filter(({ SheetType }) => SheetType === "DepositSlip")
+    .toSorted((one, other) =>
+      named(one) === named(other) ? one.SheetDefNum - other.SheetDefNum : named(one) < named(other) ? -1 : 1,
+    );
+  return { Kind: "Sheet", Date: today, ...(own ? { SheetDefNum: own.SheetDefNum } : { Name: "Deposit Slip" }) };
+}

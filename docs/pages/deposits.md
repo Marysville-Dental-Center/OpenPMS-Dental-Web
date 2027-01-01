@@ -39,6 +39,7 @@ Deposit slips: the old ones, the payments that a new one takes, and the slip its
 | The list | `getDepositList` |
 | A new slip | `getNewDepositEdit`, `saveDeposit`; the start date `savePreferences` |
 | A stored one | `getDepositWhole`, `saveDeposit`, `deleteDeposit` |
+| Print | `logPrinting` |
 
 ## The page
 
@@ -54,7 +55,7 @@ Deposit slips: the old ones, the payments that a new one takes, and the slip its
 
 | What | Why |
 |---|---|
-| Print, Email PDF | In the Windows app until the web server draws the slip |
+| Email PDF | In the Windows app for now |
 | Send to QuickBooks | In the Windows app |
 
 ## Related

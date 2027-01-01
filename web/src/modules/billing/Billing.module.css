@@ -12,6 +12,8 @@
 /* One with several cards: the page itself is scrolled. */
 .long {
   height: auto;
+  /* What stands side by side goes by the room that a panel leaves, not by the window. */
+  container-type: inline-size;
 }
 
 .filters {
@@ -218,12 +220,12 @@
 /* The old ones, what goes on one, and the slip itself. */
 .three {
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr) 17rem;
+  grid-template-columns: 18rem minmax(0, 1fr) 17rem;
   align-items: start;
   gap: var(--space-3);
 }
 
-@media (max-width: 68.75rem) {
+@container (max-width: 66.75rem) {
   .three {
     grid-template-columns: minmax(0, 1fr) 17rem;
   }
@@ -234,7 +236,7 @@
   }
 }
 
-@media (max-width: 52rem) {
+@container (max-width: 50rem) {
   .three {
     grid-template-columns: minmax(0, 1fr);
   }

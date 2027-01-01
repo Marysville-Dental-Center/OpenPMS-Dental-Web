@@ -63,7 +63,7 @@ const show = (props: PaperProps) =>
   );
 /** What the browser's print was asked. */
 const shown = async (title = "Deposit slip") => {
-  const frame = (await screen.findByTitle(title)) as HTMLIFrameElement;
+  const frame = (await screen.findByTitle(`${title} on paper`)) as HTMLIFrameElement;
   const print = vi.fn();
   vi.spyOn(frame, "contentWindow", "get").mockReturnValue({ focus: () => {}, print } as unknown as Window);
   return { frame, print };
@@ -84,20 +84,25 @@ test("each paper has its address", async () => {
   expect(asked[3]?.body).toEqual({ PatNum: 9 });
 });
 
-test("the audit trail hears of each press of Print, and of nothing else", async () => {
+test("the audit trail hears once that a paper is shown, and of each press of Print", async () => {
   const { unmount } = show({ ...deposit, note: "It has no picture." });
   const { frame, print } = await shown();
   screen.getByText("It has no picture.");
-  expect(trail()).toEqual([]);
+  const entry = { Kind: "Sheet", Date: "2026-12-31", Name: "Deposit Slip" };
+  await waitFor(() => expect(trail().map(({ body }) => body)).toEqual([{ ...entry, Action: "Previewed" }]));
   // The pages are there: Enter prints.
   fireEvent.load(frame);
   expect(document.activeElement?.textContent).toBe("Print");
   press();
   press();
-  await waitFor(() => expect(trail()).toHaveLength(2));
+  await waitFor(() => expect(trail()).toHaveLength(3));
   expect(print).toHaveBeenCalledTimes(2);
-  expect(trail()[0]?.body).toEqual({ Kind: "Sheet", Date: "2026-12-31", Name: "Deposit Slip", Action: "Printed" });
-  expect(trail()[0]?.key).not.toBe(trail()[1]?.key);
+  expect(trail()[1]?.body).toEqual({ ...entry, Action: "Printed" });
+  expect(trail()[1]?.key).not.toBe(trail()[2]?.key);
+  // Another size is the same opening.
+  fireEvent.click(screen.getByRole("radio", { name: "100%" }));
+  await screen.findByTitle("Deposit slip on paper");
+  expect(trail()).toHaveLength(3);
   unmount();
   expect(freed).toEqual(["blob:made-up"]);
 });
@@ -105,16 +110,18 @@ test("the audit trail hears of each press of Print, and of nothing else", async 
 test("a claim's own lines: when its form is shown, and when it is printed", async () => {
   show({ paper: { Claims: [71] }, title: "Claim", log: [{ Kind: "Claim", ClaimNum: 71 }], claimForm: 71 });
   await shown("Claim");
-  await waitFor(() => expect(trail()).toHaveLength(1));
-  expect(trail()[0]).toMatchObject({ name: "POST /api/v1/claims/71/LogForm", body: { Kind: "Previewed" } });
+  await waitFor(() => expect(trail()).toHaveLength(2));
   press();
-  await waitFor(() => expect(trail()).toHaveLength(3));
-  expect(trail().map(({ body }) => body?.Kind)).toEqual(["Previewed", "Claim", "PrintedFromPreview"]);
+  await waitFor(() => expect(trail()).toHaveLength(4));
+  const forms = trail().filter(({ name }) => name === "POST /api/v1/claims/71/LogForm");
+  expect(forms.map(({ body }) => body?.Kind)).toEqual(["Previewed", "PrintedFromPreview"]);
 });
 
 test("a line that the server didn't take can be entered again, and stands there once", async () => {
   show(deposit);
   await shown();
+  await waitFor(() => expect(trail()).toHaveLength(1));
+  asked.length = 0;
   const usual = answerWith;
   answerWith = (one) => {
     if (one.name.includes("/audit/")) throw new TypeError("Failed to fetch");

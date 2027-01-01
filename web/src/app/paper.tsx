@@ -12,21 +12,28 @@ import { Failed, Loading } from "../ui/States";
 import { usePaper } from "./files";
 import { useTell } from "./notice";
 import { useSidePanel } from "./panel";
+import styles from "./paper.module.css";
 import { troubleOf } from "./problems";
 
 /** What was printed, by numbers: `{ Kind: "Statement", StatementNum }`. */
 export type PrintEntry = Omit<Operations["logPrinting"]["Body"], "Action">;
 
 export interface PaperProps {
+  /** What was sent, filed or signed is shown as it was then. Where it can only be drawn from what stands there now, `note` says so. */
   paper: Paper;
   /** What it is: "3 claims", "Deposit slip". Never somebody's name: the browser shows it where others can read it. */
   title: string;
-  /** What the audit trail gets each time that somebody presses Print, and only then. */
+  /**
+   * What the audit trail gets: "previewed" once when the paper is shown, as the browser's viewer can print by itself, and "printed" each time
+   * that somebody presses Print.
+   */
   log: readonly PrintEntry[];
   /** From Edit Claim: the claim has lines of its own, when its form is shown and when it is printed. */
   claimForm?: number | undefined;
   /** What one should know about this paper: that it has no tooth chart. */
   note?: string | undefined;
+  /** After each press of Print: the page asks whether the paper came out, where something depends on it. */
+  onPrint?: (() => void) | undefined;
   /** `missing("…")`, where printing needs a permission of its own. */
   print?: Blocked | undefined;
   /** Only where the Windows app saves it as a file too. The name is nobody's. */
@@ -58,17 +65,17 @@ function PaperPanel(props: PaperProps) {
 }
 
 /** The paper itself, where a page or a panel of one's own has more around it. */
-export function PaperView({ paper, title, log, claimForm, note, print, save }: PaperProps) {
+export function PaperView({ paper, title, log, claimForm, note, onPrint, print, save }: PaperProps) {
   const { file, error, isReading, retry } = usePaper(paper);
   const { enter, left, isEntering } = useTrail();
   const place = useRef<HTMLDivElement>(null);
 
   const isNoted = useRef(false);
   useEffect(() => {
-    if (!file || claimForm === undefined || isNoted.current) return;
+    if (!file || isNoted.current) return;
     isNoted.current = true;
-    void enter([{ of: "form", ClaimNum: claimForm, Kind: "Previewed" }]);
-  }, [file, claimForm, enter]);
+    void enter(linesOf("Previewed", log, claimForm));
+  }, [file, log, claimForm, enter]);
 
   // Once the pages are there, Enter prints them, unless somebody has gone elsewhere meanwhile.
   useEffect(() => {
@@ -96,15 +103,12 @@ export function PaperView({ paper, title, log, claimForm, note, print, save }: P
       </Failed>
     );
   }
-  const onPrint = () =>
-    void enter([
-      ...log.map((entry): Line => ({ of: "print", entry })),
-      ...(claimForm === undefined
-        ? []
-        : [{ of: "form", ClaimNum: claimForm, Kind: "PrintedFromPreview" } satisfies Line]),
-    ]);
+  const printed = () => {
+    void enter(linesOf("Printed", log, claimForm));
+    onPrint?.();
+  };
   return (
-    <div ref={place}>
+    <div ref={place} className={styles.paper}>
       {note && <Bar kind="info">{note}</Bar>}
       {left.length > 0 && (
         <Bar
@@ -118,7 +122,7 @@ export function PaperView({ paper, title, log, claimForm, note, print, save }: P
           {notEntered}
         </Bar>
       )}
-      <PdfViewer title={title} file={file} print={{ ...print, onPrint }} save={save} />
+      <PdfViewer title={`${title} on paper`} file={file} print={{ ...print, onPrint: printed }} save={save} />
     </div>
   );
 }
@@ -129,12 +133,29 @@ const buttonIn = (place: HTMLElement, text: string): HTMLButtonElement | undefin
 const notEntered = "The audit trail doesn't have this paper yet.";
 
 type Line =
-  | { of: "print"; entry: PrintEntry }
+  | { of: "print"; Action: Operations["logPrinting"]["Body"]["Action"]; entry: PrintEntry }
   | ({ of: "form"; ClaimNum: number } & Pick<Operations["logClaimFormOutput"]["Body"], "Kind">);
+
+const linesOf = (
+  Action: "Printed" | "Previewed",
+  log: readonly PrintEntry[],
+  claimForm: number | undefined,
+): Line[] => [
+  ...log.map((entry): Line => ({ of: "print", Action, entry })),
+  ...(claimForm === undefined
+    ? []
+    : [
+        {
+          of: "form",
+          ClaimNum: claimForm,
+          Kind: Action === "Printed" ? "PrintedFromPreview" : "Previewed",
+        } satisfies Line,
+      ]),
+];
 
 const write = (line: Line, idempotencyKey: string) =>
   line.of === "print"
-    ? ask("logPrinting", { Body: { ...line.entry, Action: "Printed" } }, { idempotencyKey })
+    ? ask("logPrinting", { Body: { ...line.entry, Action: line.Action } }, { idempotencyKey })
     : ask("logClaimFormOutput", { Path: { ClaimNum: line.ClaimNum }, Body: { Kind: line.Kind } }, { idempotencyKey });
 
 /** So many lines go out at once: of a hundred claims each has its own. */
@@ -173,7 +194,7 @@ function useTrail() {
       } else if (failed.length > 0)
         tell({
           kind: "danger",
-          text: "The audit trail doesn't have the last paper that was printed. Tell whoever looks after Open PMS.",
+          text: "The audit trail doesn't have the last paper that was shown or printed. Tell whoever looks after Open PMS.",
         });
     },
     [tell],

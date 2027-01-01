@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { useTell } from "../../../app/notice";
+import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
@@ -19,6 +20,7 @@ import { Find, Foot, useGo, wordsFor } from "../parts";
 import { firstQuestion, weekOf } from "./history";
 import { WeekSums } from "./Sent";
 import { useChecks } from "./useChecks";
+import { usePrinting } from "./usePrinting";
 import { useSending } from "./useSending";
 import { WaitingList } from "./WaitingList";
 import {
@@ -52,6 +54,7 @@ export function ToSend({
 }) {
   const today = useToday();
   const go = useGo();
+  const { missing } = useRights();
   const [filter, setFilter] = useState<Filter>({});
   const [marked, setMarked] = useState(nobody);
   const shown = useMemo(() => shownOf(claims, filter, words), [claims, filter, words]);
@@ -79,6 +82,7 @@ export function ToSend({
     validate,
     onSent,
   });
+  const { isLooking, print, preview } = usePrinting({ reread: readAgain, onPrinted: onSent, setWrong });
   const { remove, settle } = useRowSaves(setWrong);
 
   const owner = useApi("getClaimsOwner", {}).data?.data;
@@ -87,6 +91,14 @@ export function ToSend({
   const chosen = chosenOf(shown, nums, "send");
   const count = countToSend(chosen, checks);
   const why = isElsewhere ? sentByProgram : count === 0 ? "No e-claim here can go now." : undefined;
+  const toPrint = chosenOf(shown, nums, "print");
+  const printOff = isElsewhere
+    ? { why: sentByProgram }
+    : isLooking
+      ? { why: "The claims are being looked at." }
+      : toPrint.claims.length + toPrint.stopped.length === 0
+        ? { why: "No claim here goes on paper. Mark those that you want to print." }
+        : missing("ClaimSend");
   const toCheck = nums.size > 0 ? shown.filter(({ ClaimNum }) => nums.has(ClaimNum)) : shown;
   const check = async () => {
     const answer = await validate(toCheck);
@@ -111,7 +123,7 @@ export function ToSend({
             icon="more"
             iconOnly
             entries={[
-              paperEntry("claim", "Print"),
+              { text: "Print", icon: "print", onSelect: () => void print(toPrint), ...printOff },
               paperEntry("labels", "Labels"),
               paperEntry("blank claim", "Blank Form"),
               "line",
@@ -139,6 +151,8 @@ export function ToSend({
         words={words}
         marked={marked}
         onMark={setMarked}
+        onPreview={(claim) => void preview(claim)}
+        previewOff={isElsewhere ? { why: sentByProgram } : missing("ClaimSend")}
         onDelete={(claim) => void remove(claim)}
         onSettle={(claim, outcome) => void settle(claim, outcome)}
       />

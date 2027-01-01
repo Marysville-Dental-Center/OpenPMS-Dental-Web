@@ -25,10 +25,15 @@ import { momentOf, momentText } from "../moments";
 import { Needs, Trouble, useGo, useGoToAccount } from "../parts";
 
 export default function ClaimsHeld() {
-  const { missing } = useRights();
+  const { missing, isKnown } = useRights();
   const { needs } = missing("ClaimSend");
+  // Nothing is asked for that the server would refuse.
+  if (!isKnown) return <Loading>Loading the claims</Loading>;
+  return needs ? <Needs title="Claims held" permission={String(needs)} /> : <AllHeld />;
+}
+
+function AllHeld() {
   const { held, error, refetch } = useHeld();
-  if (needs) return <Needs title="Claims held" permission={String(needs)} />;
   if (error) return <Trouble error={error} onRetry={() => void refetch()} />;
   if (!held) return <Loading>Loading the claims</Loading>;
   return <List held={held} refetch={refetch} />;

@@ -88,8 +88,9 @@ export function Eobs({
       lost.set(name, FileKey);
       return setWrong("No answer came, so the file may be there already. Look at the list before you add it again.");
     }
-    lost.delete(name);
+    // A later no may be for that try alone: the key stays until the file is there.
     if (!saved.ok) return setWrong(wordsFor(saved.error));
+    lost.delete(name);
     tell({ kind: "done", text: "The EOB is added." });
   };
   const drop = async (num: number) => {
