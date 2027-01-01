@@ -8,8 +8,9 @@ use crate::{
     guard, helper_device,
     helper_file::{self, Chosen, REASSIGNED, To, Unfiled, give, half},
     helper_hub::Waiting,
-    helper_start::{Device, MountView, Order, of_device, practice_ahead, study},
+    helper_start::{Device, MountView, Order, of_device, study},
     log, pictures,
+    practice::{self, Zone},
     refusal::Refusal,
     sessions::Session,
     utc::utc,
@@ -133,7 +134,6 @@ async fn found<T: DeserializeOwned>(app: &App, session: &Session, path: &str) ->
 #[serde(rename_all = "PascalCase")]
 struct Found {
     items: Vec<Person>,
-    server_date_time: String,
 }
 
 #[derive(Deserialize)]
@@ -143,13 +143,13 @@ struct Person {
     may_open: bool,
 }
 
-/// This patient, also an archived one, but not one who was deleted or merged into another; and the API's time.
-async fn person(app: &App, session: &Session, patient: u64) -> Result<(Option<Person>, String), Failure> {
+/// This patient, also an archived one, but not one who was deleted or merged into another.
+async fn person(app: &App, session: &Session, patient: u64) -> Result<Option<Person>, Failure> {
     let api = &app.api;
     let search = json!({ "PatNums": [patient], "IncludeInactive": true, "IncludeArchived": true, "AllClinics": true });
     let search = &search;
     let found: Found = session.ask(api, |token| async move { api.find(&token, "/patients/Search", search).await }).await?;
-    Ok((found.items.into_iter().find(|one| one.pat_num == patient), found.server_date_time))
+    Ok(found.items.into_iter().find(|one| one.pat_num == patient))
 }
 
 /// The sensor with its name, its source, and whether its values are turned round. One that is gone has none of them, and its images are as it gave them.
@@ -174,7 +174,7 @@ async fn small(State(door): Shared, Path(image): Path<String>, RawQuery(query): 
     let longest = pictures::longest(&query.unwrap_or_default())?;
     let (image, _) = waits(&door, &image)?;
     if let Some(patient) = image.patient
-        && let (Some(person), _) = person(&door.app, &session, patient).await?
+        && let Some(person) = person(&door.app, &session, patient).await?
         && !person.may_open
     {
         return Err(Refusal::new(StatusCode::FORBIDDEN, "permission_denied", "You may not open this patient."));
@@ -237,7 +237,7 @@ fn word(to: To) -> &'static str {
 struct Looked {
     plan: Plan,
     patient: u64,
-    ahead: i16,
+    zone: Zone,
     mount: Option<MountView>,
 }
 
@@ -262,15 +262,14 @@ impl Looked {
 async fn look(app: &App, session: &Session, image: &Image) -> Result<Looked, Refusal> {
     let unknown = || Refusal::new(StatusCode::CONFLICT, "patient_unknown", "Nobody knows whose image this is. Give it to a patient yourself.");
     let patient = owner(image).ok_or_else(unknown)?;
-    let (found_person, server) = person(app, session, patient).await?;
+    let found_person = person(app, session, patient).await?;
     let mount = match image.mount {
         Some(number) => found::<MountView>(app, session, &format!("/mounts/{number}/View")).await?,
         None => None,
     };
-    let ahead = practice_ahead(mount.as_ref(), &server).ok_or(Failure::Unreadable)?;
     // The mount of somebody who was merged went along, and the API files the image for the one who was kept.
     let is_theirs = mount.as_ref().is_none_or(|view| view.mount.pat_num == Some(patient)) || found_person.is_none();
-    Ok(Looked { plan: plan(image, mount.as_ref(), is_theirs), patient, ahead, mount })
+    Ok(Looked { plan: plan(image, mount.as_ref(), is_theirs), patient, zone: practice::zone(app, session).await?, mount })
 }
 
 async fn planned(State(door): Shared, Path(image): Path<String>, headers: HeaderMap) -> Result<Response, Refusal> {
@@ -412,7 +411,7 @@ async fn assign(State(door): Shared, Path(image): Path<String>, headers: HeaderM
         provider: image.provider,
         category,
         turning,
-        ahead: looked.ahead,
+        zone: looked.zone.clone(),
         mount: mount.map(|view| view.mount.mount_num),
         study: mount.and_then(|view| study(&view.mount)),
         slots: slots.collect::<HashMap<_, _>>(),
@@ -470,8 +469,6 @@ async fn reassign(State(door): Shared, Path(image): Path<String>, headers: Heade
         return Err(incomplete(&image));
     }
     // Whether the patient is there the API says when it files it.
-    let (_, server) = person(&door.app, &session, asked.pat_num).await?;
-    let ahead = practice_ahead(None, &server).ok_or(Failure::Unreadable)?;
     let (device, source, device_name, turning) = sensor(&door.app, &session, image.device).await?;
     let order = Order {
         patient: asked.pat_num,
@@ -481,7 +478,7 @@ async fn reassign(State(door): Shared, Path(image): Path<String>, headers: Heade
         provider: asked.prov_num,
         category: asked.doc_category,
         turning,
-        ahead,
+        zone: practice::zone(&door.app, &session).await?,
         mount: None,
         study: None,
         slots: HashMap::new(),

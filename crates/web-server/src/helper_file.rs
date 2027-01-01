@@ -7,6 +7,7 @@ use crate::{
     helper_routes::{Files, Shown},
     helper_start::Order,
     log,
+    practice::Zone,
     sessions::{Session, random},
     utc::utc,
 };
@@ -100,7 +101,7 @@ fn make(image: &Image, files: &Files, order: &Order, chosen: Option<&Chosen>, ke
     let item = chosen.map_or_else(|| image.slot.map(|slot| slot.item), |chosen| chosen.to.item());
     let slot = item.map(|item| order.slots.get(&item).cloned().ok_or(NotWritten::Place("the slot isn't in the mount")));
     let slot = slot.transpose()?;
-    let taken = practice_time(image.taken_at, order.ahead);
+    let taken = practice_time(image.taken_at, &order.zone);
     let series = image.series.map_or([0; 16], |key| *key.bytes());
     let place = order.study.zip(slot.clone()).map(|(mount, slot)| Place { mount, slot });
     let capture = pixels::Capture {
@@ -210,8 +211,8 @@ fn uuid(mut bytes: [u8; 16]) -> String {
 }
 
 /// What a clock in the practice showed.
-fn practice_time(ms: i64, ahead: i16) -> Local {
-    let text = utc(ms.saturating_add(i64::from(ahead) * 60_000));
+fn practice_time(ms: i64, zone: &Zone) -> Local {
+    let text = zone.clock(ms).unwrap_or_else(|| utc(ms));
     let number = |range: std::ops::Range<usize>| text.get(range).and_then(|n| n.parse::<u16>().ok()).unwrap_or(0);
     let small = |range| u8::try_from(number(range)).unwrap_or(0);
     Local {

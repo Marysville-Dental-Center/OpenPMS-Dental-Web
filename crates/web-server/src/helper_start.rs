@@ -7,6 +7,7 @@ use crate::{
     App,
     helper_device::{self, Settings, Unusable, Usable},
     helper_hub::{NoStart, Wanted},
+    practice::{self, Zone},
     refusal::Refusal,
     sessions::Session,
 };
@@ -39,8 +40,8 @@ pub struct Asked {
 #[derive(Debug)]
 pub struct Known {
     pub patient: Patient,
-    /// The practice's clock: its minutes ahead of UTC.
-    pub ahead: i16,
+    /// An image says by the practice's clock when it was taken, also one that is filed weeks later.
+    pub zone: Zone,
     pub device: Device,
     pub settings: Settings,
     pub mount: Option<MountView>,
@@ -150,8 +151,8 @@ pub struct Order {
     pub provider: Option<u64>,
     pub category: u64,
     pub turning: Turning,
-    /// The practice's clock: its minutes ahead of UTC.
-    pub ahead: i16,
+    /// An image says by the practice's clock when it was taken, also one that is filed weeks later.
+    pub zone: Zone,
     pub mount: Option<u64>,
     /// The mount as a file of more than 8 bits names it.
     pub study: Option<pixels::Mount>,
@@ -230,7 +231,7 @@ pub fn of_device(why: Unusable) -> Refusal {
 
 /// Decides. `computer` is the one the helper runs on, `user` who is signed in.
 pub fn ready(asked: &Asked, known: Known, computer: &str, user: u64) -> Result<Ready, NotReady> {
-    let Known { patient, ahead, device, settings, mount, category } = known;
+    let Known { patient, zone, device, settings, mount, category } = known;
     if patient.pat_status.eq_ignore_ascii_case("Deleted") {
         return Err(NotReady::PatientDeleted);
     }
@@ -257,7 +258,7 @@ pub fn ready(asked: &Asked, known: Known, computer: &str, user: u64) -> Result<R
         provider: asked.prov_num,
         category,
         turning,
-        ahead,
+        zone,
         mount: asked.mount_num,
         study: mount.as_ref().and_then(|m| study(&m.mount)),
         slots: HashMap::new(),
@@ -370,20 +371,12 @@ pub fn moment(text: &str) -> Option<(Local, i16)> {
     Some((local, ahead))
 }
 
-/// The practice's clock, as minutes ahead of UTC, for the time that an X-ray of more than 8 bits has in its file. The API gives its own time in UTC
-/// and a record's in the practice's zone, so the mount says it, which such an X-ray always has: taken on the same day, as a rule. Without a mount UTC.
-pub fn practice_ahead(mount: Option<&MountView>, server: &str) -> Option<i16> {
-    let of_mount = mount.and_then(|view| view.mount.date_created.as_deref()).and_then(moment);
-    of_mount.or_else(|| moment(server)).map(|(_, ahead)| ahead)
-}
-
 /// Asks the API for all of it, in the name of who is signed in.
 pub async fn known(app: &App, session: &Session, asked: &Asked) -> Result<Known, Refusal> {
     #[derive(Deserialize)]
     #[serde(rename_all = "PascalCase")]
     struct Found {
         items: Vec<Patient>,
-        server_date_time: String,
     }
     let api = &app.api;
     let number = asked.imaging_device_num;
@@ -408,8 +401,7 @@ pub async fn known(app: &App, session: &Session, asked: &Asked) -> Result<Known,
     };
     let nobody = || Refusal::new(StatusCode::NOT_FOUND, "not_found", "There is no such patient, or they are archived or deleted.");
     let patient = found.items.into_iter().find(|one| one.pat_num == asked.pat_num).ok_or_else(nobody)?;
-    let ahead = practice_ahead(mount.as_ref(), &found.server_date_time).ok_or(api_client::Failure::Unreadable)?;
-    Ok(Known { patient, ahead, device, settings, mount, category })
+    Ok(Known { patient, zone: practice::zone(app, session).await?, device, settings, mount, category })
 }
 
 #[cfg(test)]

@@ -43,7 +43,7 @@ fn known(change: impl FnOnce(&mut Value)) -> Known {
     }
     Known {
         patient: part(&mut all, "Patient"),
-        ahead: -480,
+        zone: crate::helper_file::tests::pacific(),
         device: part(&mut all, "Device"),
         settings: serde_json::from_value(settings).expect("settings"),
         mount: part(&mut all, "Mount"),
@@ -86,7 +86,6 @@ const ONE_BESIDE: &str = include_str!("answers/mount-one-beside.json");
 #[test]
 fn what_a_real_api_answered_is_read_as_it_is_meant() {
     let found: Value = answered(include_str!("answers/patients-found.json"));
-    let server = found["ServerDateTime"].as_str().expect("a time").to_owned();
     let of = |mount: &str, settings: &str, next: &[u64]| {
         let mount: MountView = answered(mount);
         let (pat_num, number) = (mount.mount.pat_num.expect("somebody's"), mount.mount.mount_num);
@@ -95,7 +94,7 @@ fn what_a_real_api_answered_is_read_as_it_is_meant() {
         patient.pat_num = pat_num;
         let known = Known {
             patient,
-            ahead: practice_ahead(Some(&mount), &server).expect("a zone"),
+            zone: crate::helper_file::tests::pacific(),
             device: answered(include_str!("answers/device.json")),
             settings: answered(settings),
             category: mount.mount.doc_category.map(|_| answered(r#"{ "Category": "ImageCats", "DefNum": 179, "ItemName": "X-rays" }"#)),
@@ -111,8 +110,8 @@ fn what_a_real_api_answered_is_read_as_it_is_meant() {
     };
     for settings in [tested, not_tested] {
         let [first, second, third, fourth] = slots(ONE_EMPTY)[..] else { panic!("four slots") };
-        let Ready { order, slots, .. } = of(ONE_EMPTY, settings, &[fourth]).expect("it is empty");
-        assert_eq!((order.ahead, slots.len()), (-480, 4), "the practice's clock, where the API's own time is in UTC");
+        let Ready { slots, .. } = of(ONE_EMPTY, settings, &[fourth]).expect("it is empty");
+        assert_eq!(slots.len(), 4);
         for taken in [first, second, third] {
             assert_eq!(of(ONE_EMPTY, settings, &[taken]).expect_err("it has an image"), NotReady::SlotTaken);
         }
@@ -122,14 +121,6 @@ fn what_a_real_api_answered_is_read_as_it_is_meant() {
     for taken in slots {
         assert_eq!(of(ONE_BESIDE, tested, &[taken]).expect_err("it has an image"), NotReady::SlotTaken);
     }
-}
-
-#[test]
-fn the_practices_clock_is_the_mounts() {
-    let view: MountView = answered(ONE_EMPTY);
-    assert_eq!(practice_ahead(Some(&view), "2027-07-01T15:16:01.913Z"), Some(-480));
-    assert_eq!(practice_ahead(None, "2027-07-01T15:16:01.913Z"), Some(0));
-    assert_eq!(practice_ahead(None, "no time"), None);
 }
 
 #[test]

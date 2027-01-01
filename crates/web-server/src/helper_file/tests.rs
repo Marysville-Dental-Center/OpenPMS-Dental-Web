@@ -7,6 +7,10 @@ use std::collections::HashMap;
 /// 2027-01-01 09:30:07.5 in a practice eight hours behind UTC.
 const AT: i64 = 1_798_824_607_500;
 
+pub fn pacific() -> Zone {
+    Zone::of("America/Los_Angeles").expect("the system's list of time zones")
+}
+
 pub fn order() -> Order {
     let slot = pixels::Slot { teeth: "2,3,4".into(), order: 1, degrees: 90 };
     Order {
@@ -17,7 +21,7 @@ pub fn order() -> Order {
         provider: Some(3),
         category: 135,
         turning: Turning::Off,
-        ahead: -480,
+        zone: pacific(),
         mount: Some(55),
         study: None,
         slots: HashMap::from([(702, slot)]),
@@ -88,7 +92,7 @@ fn an_image_of_8_bits_is_one_file_in_its_slot() {
 fn more_bits_than_can_be_named_wait_for_a_person() {
     let (image, files) = image(16, [1000u16, 2000, 3000, 4000, 5000, 6000, 7000, 8000].iter().flat_map(|v| v.to_le_bytes()).collect());
     assert!(matches!(make(&image, &files, &order(), None, "k"), Err(NotWritten::Place(_))), "without the name of its study no file is made");
-    let created = practice_time(AT, -480);
+    let created = practice_time(AT, &pacific());
     let named = Order { study: Some(pixels::Mount { key: [9; 16], created, is_flipped: false }), ..order() };
     let made = make(&image, &files, &named, None, "k").expect("made");
     assert_eq!(made.files[0].about.extension, ".dcm");
@@ -105,6 +109,25 @@ fn what_the_source_says_is_told_and_cannot_break_the_line() {
     assert_eq!(c.capture_id, source.capture_id);
     assert_eq!(c.date_created, "2027-01-01T09:29:58-08:00", "the sensor's clock");
     assert!(c.log_text.contains("captureId \"c-7\"") && !c.log_text.contains('\n'), "{}", c.log_text);
+}
+
+#[test]
+fn an_image_says_what_the_clock_showed_when_it_was_taken() {
+    let taken = |utc: &str| {
+        let t = practice_time(crate::utc::read(utc).expect("a time"), &pacific());
+        (t.month, t.day, t.hour, t.minute)
+    };
+    assert_eq!(taken("2027-01-12T00:30:00Z"), (1, 11, 16, 30), "in the afternoon it is the next day in UTC");
+    // Taken in summer, it says so also when it is filed in winter.
+    assert_eq!(taken("2027-07-12T17:05:00Z"), (7, 12, 10, 5));
+    assert_eq!((taken("2027-11-07T08:30:00Z"), taken("2027-11-07T09:30:00Z")), ((11, 7, 1, 30), (11, 7, 1, 30)), "twice in this night");
+    // And it is so in the file.
+    let (mut image, files) = image(16, vec![0; 16]);
+    image.taken_at = crate::utc::read("2027-01-12T00:30:00Z").expect("a time");
+    let study = pixels::Mount { key: [9; 16], created: practice_time(image.taken_at, &pacific()), is_flipped: false };
+    let made = make(&image, &files, &Order { study: Some(study), ..order() }, None, "k").expect("made");
+    let has = |text: &[u8]| made.files[0].content.windows(text.len()).any(|one| one == text);
+    assert!(has(b"20270111") && has(b"163000") && !has(b"20270112"));
 }
 
 #[test]

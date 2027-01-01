@@ -30,6 +30,7 @@ mod page;
 mod papers;
 mod pass_on;
 mod pictures;
+mod practice;
 mod prints;
 mod refusal;
 mod scans;

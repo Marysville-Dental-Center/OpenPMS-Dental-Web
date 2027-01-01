@@ -162,7 +162,17 @@ impl Api {
         self.json(Request::new(Full::default()), path, Some(token)).await
     }
 
-    /// The same for what is asked with a body.
+    /// The same, by itself and not for somebody who waits: no session lasts longer by it.
+    ///
+    /// # Errors
+    /// As [`Api::get`].
+    pub async fn get_by_itself<T: DeserializeOwned>(&self, token: &str, path: &str) -> Result<T, Failure> {
+        let mut request = Request::new(Full::default());
+        request.headers_mut().insert("Openpms-Background", HeaderValue::from_static("true"));
+        self.json(request, path, Some(token)).await
+    }
+
+    /// As [`Api::get`], for what is asked with a body.
     ///
     /// # Errors
     /// As [`Api::get`].

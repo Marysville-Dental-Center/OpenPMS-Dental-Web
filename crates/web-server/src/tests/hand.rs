@@ -389,7 +389,6 @@ const EFORM: &str = r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save","Body
 #[tokio::test]
 async fn an_eform_takes_a_patients_answers_and_nothing_else() {
     let trial = signed_in().await;
-    trial.made(|asked| asked.says.insert("/capabilities".into(), json!({ "Parts": [] })));
     for body in [
         r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save"}]}"#,
         r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save","Body":{"EFormNum":null}}]}"#,
@@ -452,13 +451,14 @@ async fn an_eform_says_that_a_patient_has_it_where_the_api_knows_that() {
         assert_eq!(trial.made(|asked| asked.settled.clone()), [whole]);
     }
     // When the API doesn't say what it has, nothing is handed over.
-    assert_ne!(signed_in().await.hand_over(EFORM).await.status(), StatusCode::OK);
+    let trial = signed_in().await;
+    trial.made(|asked| asked.breaks = Some("Capabilities"));
+    assert_eq!(code(trial.hand_over(EFORM).await).await, is(502, "api_unreachable"));
 }
 
 #[tokio::test]
 async fn an_eform_that_was_signed_meanwhile_stays_as_it_is() {
     let trial = signed_in().await;
-    trial.made(|asked| asked.says.insert("/capabilities".into(), json!({ "Parts": [] })));
     let signed = r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save","Body":{"EFormNum":83}}]}"#;
     assert_eq!(trial.hand_over(signed).await.status(), StatusCode::OK);
     let save = async |body: &'static str| trial.ask_with(Method::POST, "/api/v1/eforms/Save", body, json_body).await;

@@ -310,6 +310,15 @@ fn broken(asked: &mut Asked, address: &str) -> Option<Response> {
     Some((StatusCode::INTERNAL_SERVER_ERROR, Body::from_stream(cut)).into_response())
 }
 
+/// What the API can do, and where the practice is.
+async fn capabilities(State(made): State<Made>) -> Response {
+    let mut asked = made.lock().expect("no test panics while it holds this");
+    let usual = || Json(json!({ "TimeZone": "America/Los_Angeles", "Parts": [] })).into_response();
+    broken(&mut asked, "Capabilities")
+        .or_else(|| asked.says.get("/capabilities").map(|said| Json(said.clone()).into_response()))
+        .unwrap_or_else(usual)
+}
+
 /// The practice's store of files.
 async fn store(State(made): State<Made>) -> Json<Value> {
     Json(
@@ -383,7 +392,7 @@ fn known(what: &'static str) -> axum::routing::MethodRouter<Made> {
     any(move || async move {
         let all = helper_start::tests::answers();
         Json(match what {
-            "Search" => json!({ "Items": [all["Patient"]], "ServerDateTime": "2027-01-01T01:30:07-08:00" }),
+            "Search" => json!({ "Items": [all["Patient"]], "ServerDateTime": "2027-01-01T09:30:07.120Z" }),
             "Settings" => json!({ "Items": all["Items"], "Checks": { "DeviceSettingsSaved": { "DeviceSettingsHash": all["Hash"] } } }),
             _ => all[what].clone(),
         })
@@ -466,7 +475,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/treatplans/{number}/Sign", post(sign))
         .route("/api/v1/sheets/Save", post(settle))
         .route("/api/v1/eforms/Save", post(save_eform))
-        .route("/api/v1/capabilities", get(said))
+        .route("/api/v1/capabilities", get(capabilities))
         .route("/api/v1/auth/directory/Users", post(directory_users))
         .route("/api/v1/auth/directory/Attempts", post(directory_attempt))
         .route("/api/v1/auth/signinscreen", get(async || Json(json!({ "IsNameTyped": true }))))
@@ -541,7 +550,7 @@ impl Trial {
     /// The practice has this list of scanners and printers.
     pub fn has_devices(&self, list: &Value) {
         let preference = json!({ "PrefName": "NetworkScannersAndPrinters", "ValueString": list.to_string() });
-        let answer = json!({ "Items": [preference], "Next": null, "ServerDateTime": "2027-01-31T08:00:00-08:00" });
+        let answer = json!({ "Items": [preference], "Next": null, "ServerDateTime": "2027-02-01T04:00:00.120Z" });
         self.asked().says.insert("/preferences".into(), answer);
     }
 
