@@ -74,7 +74,17 @@ test("who closes such a question saves nothing", async () => {
 });
 
 const look = (name: string) => screen.getByRole("button", { name }).className;
-test.each(["may_be_with_payer", "era_claim_already_entered", "era_same_payment_other_era"])(
+const again = [
+  "may_be_with_payer",
+  "sent_today",
+  "era_claim_already_entered",
+  "era_same_payment_other_era",
+  "same_amount_today",
+  "page_may_be_paid",
+  "sales_tax_exists",
+  "charged_recently",
+];
+test.each(again)(
   "where Yes may do something a second time (%s) neither button is filled, and the keyboard begins at No",
   async (code) => {
     await start([code, ["Yes", "No"]]);
