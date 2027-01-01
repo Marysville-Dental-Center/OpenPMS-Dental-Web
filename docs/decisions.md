@@ -88,11 +88,11 @@ Few, widely used, looked after, and with licenses that fit. Versions are those o
 | Data from the API | TanStack Query | 5.109, MIT | Knows what is old, asks again, puts nothing on disk | Own code; Redux |
 | State of the screen | React itself | | Little is left when data and address are elsewhere | Zustand 5.1, MIT, if it ever hurts |
 | Types of the API | openapi-typescript | 7.13, MIT | Types only, no code in the page | Full generators: much code for 2,500 operations |
-| Controls | React Aria Components | 1.23, Apache-2.0 | Keyboard, touch and screen readers done well, no look of its own | Base UI 1.10, MIT (fewer parts for dates and tables); MUI (a look of its own) |
+| Controls | The browser's own button, input, select and dialog; React Aria Components for the first part that needs more (not in use yet) | 1.23, Apache-2.0 | The browser's own are known to every keyboard, tablet and screen reader and weigh nothing. React Aria: keyboard, touch and screen readers done well, no look of its own | Base UI 1.10, MIT (fewer parts for dates and tables); MUI (a look of its own) |
 | Tables | TanStack Table and Virtual | 9.3 and 3.15, MIT | The logic without a look, so one dense grid of our own | AG Grid: its free edition lacks things a practice needs, the other costs |
 | Style | CSS modules, CSS variables | built in | Nothing to learn, nothing that runs in the browser, fits a strict security policy | Tailwind (MIT): fine too, but a second language in each line |
-| Icons | Fluent UI System Icons | 1.1, MIT | The same pictures as in the Windows app | Lucide, ISC |
-| Dates | Temporal with its polyfill | 1.0, MIT | Right with time zones; becomes part of the browser | date-fns, Luxon |
+| Icons | Fluent UI System Icons | 1.1, MIT | The same pictures as in the Windows app. The outlines in use stand in `web/src/ui/icons.data.ts`, not the package with its 22,000 files | Lucide, ISC |
+| Dates | Days without a time: a few functions of our own (`web/src/ui/dates.ts`). Times: Temporal with its polyfill, when the first page needs it (not in use yet) | 1.0, MIT | Right with time zones; becomes part of the browser | date-fns, Luxon |
 | Tooth chart | three.js | 0.188, MIT | The usual 3D library; loads the same models | Babylon.js; own WebGL |
 | PDF on screen | PDF.js | 6.5, Apache-2.0 | The same viewer in every browser, no download bar | The browser's own |
 | Tests | Vitest, Testing Library, Playwright, axe-core, MSW | 5.1, 16.3, 1.66, 4.14 (MPL-2.0), 3.0 | Each the usual one for its job | |
@@ -322,7 +322,7 @@ version 3 or later. Its text is in [LICENSE](../LICENSE).
 | GPL-3.0-or-later | Known | Changed versions run as a service needn't be shared, and this *is* a service | |
 | MIT or Apache-2.0 | Most used by others | Nothing could be taken over from the Windows app | |
 
-With it come a [NOTICE](../NOTICE) that says which parts come from Open Dental's GPL code (so far none), and later a page *About* with a link to the
+With it come a [NOTICE](../NOTICE) that says which parts come from the Windows app and from others, and later a page *About* with a link to the
 source, which the AGPL asks for.
 
 ## 22. What isn't built

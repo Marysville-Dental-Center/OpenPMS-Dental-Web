@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { type Blocked, Button, type ButtonProps, blockedText } from "./Button";
+import { Icon, type IconName } from "./Icon";
+import styles from "./Menu.module.css";
+import { type Point, usePopover } from "./popover";
+import popover from "./popover.module.css";
+
+export interface MenuEntry extends Blocked {
+  text: string;
+  onSelect: () => void;
+  icon?: IconName;
+  /** The key that does the same, for those who want to learn it. */
+  keys?: string;
+  /** Chosen already: the view that shows, the filter that is on. */
+  isChecked?: boolean;
+  isDanger?: boolean;
+}
+
+/** Entries, and lines between groups of them. */
+export type MenuEntries = readonly (MenuEntry | "line")[];
+
+/** A menu at a button or at the mouse. Arrow keys move, a letter jumps, Enter chooses, Escape closes. */
+export function Menu({
+  label,
+  entries,
+  at,
+  onClose,
+}: {
+  label: string;
+  entries: MenuEntries;
+  at: RefObject<HTMLElement | null> | Point;
+  onClose: () => void;
+}) {
+  const box = usePopover(at, onClose);
+  const typed = useRef({ text: "", at: 0 });
+  const items = () => [...(box.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? [])];
+
+  useEffect(() => {
+    const before = document.activeElement;
+    box.current?.querySelector<HTMLElement>("[role^=menuitem]")?.focus();
+    return () => {
+      if (before instanceof HTMLElement && before.isConnected) before.focus();
+    };
+  }, [box]);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const all = items();
+    const now = all.indexOf(document.activeElement as HTMLElement);
+    let to: HTMLElement | undefined;
+    if (event.key === "ArrowDown") to = all[(now + 1) % all.length];
+    else if (event.key === "ArrowUp") to = all.at(now - 1);
+    else if (event.key === "Home") to = all[0];
+    else if (event.key === "End") to = all.at(-1);
+    else if (event.key === "Escape" || event.key === "Tab") onClose();
+    else if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      const isNew = event.timeStamp - typed.current.at > 700;
+      typed.current = { text: (isNew ? "" : typed.current.text) + event.key.toLowerCase(), at: event.timeStamp };
+      const start = typed.current.text.length === 1 ? now + 1 : Math.max(now, 0);
+      to = [...all.slice(start), ...all.slice(0, start)].find((item) =>
+        item.textContent?.toLowerCase().startsWith(typed.current.text),
+      );
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+    to?.focus();
+  };
+
+  return (
+    <div
+      ref={box}
+      popover="manual"
+      role="menu"
+      aria-label={label}
+      className={`${popover.box} ${styles.menu}`}
+      onKeyDown={onKeyDown}
+    >
+      {entries.map((entry, index) => {
+        // biome-ignore lint/suspicious/noArrayIndexKey: a line has nothing of its own, and the order never changes while it is open
+        if (entry === "line") return <hr key={index} className={styles.line} />;
+        const reason = blockedText(entry);
+        return (
+          // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-checked is there only when the role is menuitemradio
+          <button
+            key={entry.text}
+            type="button"
+            role={entry.isChecked === undefined ? "menuitem" : "menuitemradio"}
+            aria-checked={entry.isChecked}
+            aria-disabled={reason ? true : undefined}
+            tabIndex={-1}
+            className={`${styles.entry} ${entry.isDanger ? styles.danger : ""}`}
+            onClick={() => {
+              if (reason) return;
+              onClose();
+              entry.onSelect();
+            }}
+          >
+            <span className={styles.picture}>
+              {entry.needs ? (
+                <Icon name="lock" />
+              ) : entry.isChecked ? (
+                <Icon name="check" />
+              ) : (
+                entry.icon && <Icon name={entry.icon} />
+              )}
+            </span>
+            <span>
+              {entry.text}
+              {reason && <span className={styles.reason}> {reason}</span>}
+            </span>
+            {entry.keys && <kbd className={styles.keys}>{entry.keys}</kbd>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A button that opens a menu. */
+export function MenuButton({
+  entries,
+  children,
+  ...button
+}: Omit<ButtonProps, "onPress" | "ref" | "aria" | "children"> & { entries: MenuEntries; children: string }) {
+  const [isOpen, setOpen] = useState(false);
+  const at = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <Button
+        iconAfter="down"
+        {...button}
+        ref={at}
+        aria={{ "aria-haspopup": "menu", "aria-expanded": isOpen }}
+        onPress={() => setOpen(!isOpen)}
+      >
+        {children}
+      </Button>
+      {isOpen && <Menu label={children} entries={entries} at={at} onClose={() => setOpen(false)} />}
+    </>
+  );
+}

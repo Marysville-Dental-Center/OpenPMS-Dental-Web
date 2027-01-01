@@ -1,0 +1,11 @@
+.box {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--stroke-strong);
+  border-radius: var(--corner);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}

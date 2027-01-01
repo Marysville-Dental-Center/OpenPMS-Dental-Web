@@ -1,0 +1,260 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { type ComponentProps, useState } from "react";
+import { afterEach, expect, test, vi } from "vitest";
+import { Bar } from "./Bar";
+import { Button } from "./Button";
+import { DateField } from "./DateField";
+import { AskProvider, useAsk } from "./Dialog";
+import { Today } from "./dates";
+import { CheckField, ChoiceField, Fields, NoteField, TextField } from "./Field";
+import { useKeys } from "./keys";
+import { MenuButton } from "./Menu";
+import { MoneyField } from "./MoneyField";
+import { Panel, Section } from "./Panel";
+import { Empty, Failed, Loading } from "./States";
+import { expectNoAxeFaults } from "./testing";
+
+afterEach(cleanup);
+
+test("a blocked button stays, can be reached, says why, and does nothing", async () => {
+  const press = vi.fn();
+  render(
+    <Button needs="Appointment Move" onPress={press}>
+      Move
+    </Button>,
+  );
+  const button = screen.getByRole("button", { name: "Move" });
+  fireEvent.click(button);
+  expect(press).not.toHaveBeenCalled();
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  expect(button.hasAttribute("disabled")).toBe(false);
+  expect(document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+    'You need the permission "Appointment Move".',
+  );
+  await expectNoAxeFaults();
+});
+
+function Dated(props: Partial<ComponentProps<typeof DateField>>) {
+  const [day, setDay] = useState<string | null>("2027-01-12");
+  return (
+    <Today value="2026-12-31">
+      <DateField label="Date" value={day} onChange={setDay} {...props} />
+      <output>{day}</output>
+    </Today>
+  );
+}
+
+test("a date is typed as in the Windows app, and its fault shows only after one has left the field", async () => {
+  render(<Dated />);
+  const input = screen.getByLabelText<HTMLInputElement>("Date");
+  expect(input.value).toBe("1/12/2027");
+  fireEvent.change(input, { target: { value: "0215" } });
+  expect(screen.getByRole("status", { hidden: true }).textContent).toBe("2026-02-15");
+  fireEvent.blur(input);
+  expect(input.value).toBe("2/15/2026");
+  fireEvent.change(input, { target: { value: "2/30" } });
+  expect(screen.queryByText("Invalid date.")).toBeNull();
+  fireEvent.blur(input);
+  expect(screen.getByText("Invalid date.")).toBeTruthy();
+  expect(input.value).toBe("2/30");
+  expect(input.getAttribute("aria-invalid")).toBe("true");
+  await expectNoAxeFaults();
+});
+
+test("arrows, + and - go a day further, but not while a date is half typed", () => {
+  render(<Dated />);
+  const input = screen.getByLabelText<HTMLInputElement>("Date");
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  expect(input.value).toBe("1/11/2027");
+  fireEvent.keyDown(input, { key: "+" });
+  fireEvent.keyDown(input, { key: "+" });
+  expect(input.value).toBe("1/13/2027");
+  fireEvent.change(input, { target: { value: "1-12" } });
+  expect(fireEvent.keyDown(input, { key: "-" })).toBe(true);
+  expect(input.value).toBe("1-12");
+});
+
+test("the calendar is worked by keyboard", async () => {
+  const done = vi.fn();
+  render(<Dated onDone={done} />);
+  const input = screen.getByLabelText<HTMLInputElement>("Date");
+  fireEvent.keyDown(input, { key: "ArrowDown", altKey: true });
+  const calendar = screen.getByRole("dialog", { name: "Calendar for Date" });
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Tuesday, January 12, 2027");
+  await expectNoAxeFaults(calendar);
+  const press = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key });
+  press("PageDown");
+  press("ArrowDown");
+  press("End");
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Saturday, February 20, 2027");
+  fireEvent.click(document.activeElement ?? document.body);
+  expect(input.value).toBe("2/20/2027");
+  expect(done).toHaveBeenCalledWith("2027-02-20");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(input);
+});
+
+test("an amount is counted in cents and kept within its limits", () => {
+  const change = vi.fn();
+  render(<MoneyField label="Amount" value={8600} min={0} max={10000} onChange={change} />);
+  const input = screen.getByLabelText<HTMLInputElement>("Amount");
+  expect(input.value).toBe("86.00");
+  fireEvent.change(input, { target: { value: "99.5" } });
+  expect(change).toHaveBeenLastCalledWith(9950, null);
+  fireEvent.blur(input);
+  expect(input.value).toBe("99.50");
+  fireEvent.change(input, { target: { value: "101" } });
+  fireEvent.blur(input);
+  expect(screen.getByText("Number must be less than or equal to 100.00")).toBeTruthy();
+});
+
+test("a menu is worked by keyboard and gives the cursor back", async () => {
+  const choose = vi.fn();
+  render(
+    <MenuButton
+      entries={[
+        { text: "Statement", onSelect: () => choose("Statement") },
+        { text: "Walkout", onSelect: () => choose("Walkout"), isChecked: true },
+        "line",
+        { text: "Refund", onSelect: () => choose("Refund"), needs: "Payment Edit" },
+      ]}
+    >
+      Print
+    </MenuButton>,
+  );
+  const button = screen.getByRole("button", { name: "Print" });
+  button.focus();
+  fireEvent.click(button);
+  expect(document.activeElement?.textContent).toBe("Statement");
+  await expectNoAxeFaults();
+  const key = (name: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key: name });
+  key("r");
+  expect(document.activeElement?.textContent).toContain('You need the permission "Payment Edit".');
+  fireEvent.click(document.activeElement ?? document.body);
+  expect(choose).not.toHaveBeenCalled();
+  key("ArrowDown");
+  key("ArrowDown");
+  fireEvent.click(document.activeElement ?? document.body);
+  expect(choose).toHaveBeenCalledWith("Walkout");
+  expect(document.activeElement).toBe(button);
+});
+
+function Keys({ hear }: { hear: (key: string) => void }) {
+  useKeys([
+    { keys: "T", does: "Today", run: () => hear("T") },
+    { keys: "F5", does: "Fifth view", run: () => hear("F5") },
+    { keys: "Ctrl+S", does: "Save", run: () => hear("save") },
+    { keys: "+", does: "Longer", run: () => hear("+") },
+  ]);
+  return <TextField label="Note" value="" onChange={() => {}} />;
+}
+
+test("keys without Ctrl don't work while one types, the others do", () => {
+  const hear = vi.fn();
+  render(<Keys hear={hear} />);
+  const input = screen.getByLabelText("Note");
+  fireEvent.keyDown(input, { key: "t" });
+  expect(hear).not.toHaveBeenCalled();
+  expect(fireEvent.keyDown(input, { key: "s", ctrlKey: true })).toBe(false);
+  fireEvent.keyDown(input, { key: "F5" });
+  fireEvent.keyDown(document.body, { key: "t" });
+  fireEvent.keyDown(document.body, { key: "+", shiftKey: true });
+  expect(hear.mock.calls.flat()).toEqual(["save", "F5", "T", "+"]);
+});
+
+function Edited({
+  save,
+  close,
+  isUnsaved = true,
+}: {
+  save: () => Promise<boolean>;
+  close: () => void;
+  isUnsaved?: boolean;
+}) {
+  return (
+    <AskProvider>
+      <Panel title="Payment" about="1/12/2027" onSave={save} onClose={close} isUnsaved={isUnsaved}>
+        <Section title="Amounts">
+          <Fields>
+            <MoneyField label="Amount" value={null} onChange={() => {}} required />
+            <NoteField label="Note" value="" onChange={() => {}} hint="Shown on the receipt" />
+            <ChoiceField
+              label="Type"
+              value={null}
+              none="Choose one"
+              choices={[{ value: 1, text: "Check" }]}
+              onChange={() => {}}
+            />
+            <CheckField label="Print a receipt" checked onChange={() => {}} />
+          </Fields>
+        </Section>
+      </Panel>
+    </AskProvider>
+  );
+}
+
+test("a panel takes the cursor, saves by key, and asks once before it loses something", async () => {
+  const save = vi.fn(() => Promise.resolve(true));
+  const close = vi.fn();
+  render(<Edited save={save} close={close} />);
+  expect(document.activeElement?.textContent).toBe("Payment");
+  await expectNoAxeFaults();
+  await act(async () => void fireEvent.keyDown(screen.getByLabelText("Note"), { key: "s", ctrlKey: true }));
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(close).not.toHaveBeenCalled();
+  await act(async () => void fireEvent.keyDown(document.body, { key: "Escape" }));
+  expect(screen.getByRole("dialog", { name: "Leave without saving?" })).toBeTruthy();
+  await expectNoAxeFaults();
+  // While the question is open nothing behind it hears a key
+  await act(async () => void fireEvent.keyDown(document.body, { key: "s", ctrlKey: true }));
+  expect(save).toHaveBeenCalledTimes(1);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Stay" })));
+  expect(close).not.toHaveBeenCalled();
+  await act(async () => void fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true }));
+  expect(close).toHaveBeenCalledTimes(1);
+});
+
+function Two({ onAnswer }: { onAnswer: (yes: boolean) => void }) {
+  const ask = useAsk();
+  const question = { title: "Delete?", text: "", yes: "Delete" };
+  return (
+    <Button
+      onPress={() => {
+        void ask(question).then(onAnswer);
+        void ask(question).then(onAnswer);
+      }}
+    >
+      Both
+    </Button>
+  );
+}
+
+test("a second question while one is open is answered with no", async () => {
+  const answers: boolean[] = [];
+  render(
+    <AskProvider>
+      <Two onAnswer={(yes) => answers.push(yes)} />
+    </AskProvider>,
+  );
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Both" })));
+  expect(answers).toEqual([false]);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete" })));
+  expect(answers).toEqual([false, true]);
+});
+
+test("messages and states can be read out", async () => {
+  render(
+    <>
+      <Bar kind="danger" onClose={() => {}}>
+        The save was refused.
+      </Bar>
+      <Bar kind="info">A new version is ready.</Bar>
+      <Loading />
+      <Empty title="No appointments on this day" />
+      <Failed title="Open PMS can't reach its server" request="81f3" onRetry={() => {}} />
+    </>,
+  );
+  expect(screen.getAllByRole("alert")).toHaveLength(2);
+  await expectNoAxeFaults();
+});

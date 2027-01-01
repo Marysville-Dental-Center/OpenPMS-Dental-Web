@@ -1,0 +1,29 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-left: 4px solid var(--accent);
+  background: var(--accent-subtle);
+}
+
+.words {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.done {
+  border-color: var(--success);
+  background: var(--success-subtle);
+}
+
+.warning {
+  border-color: var(--warning);
+  background: var(--warning-subtle);
+}
+
+.danger {
+  border-color: var(--danger);
+  background: var(--danger-subtle);
+}

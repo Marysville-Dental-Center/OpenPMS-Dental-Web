@@ -1,0 +1,12 @@
+.icon,
+.large {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+  fill: currentcolor;
+}
+
+.large {
+  width: 1.5rem;
+  height: 1.5rem;
+}

@@ -17,9 +17,48 @@ only to say where things come from.
 
 What is taken over from others
 ------------------------------
-Nothing so far. The code of this repository is written for it. The documents
-name windows, menu entries and operations of Open PMS - Dental, to say what
-becomes of each.
+The code of this repository is written for it, but for what is named here. The
+documents name windows, menu entries and operations of Open PMS - Dental, to
+say what becomes of each.
+
+From Open PMS - Dental, the fork's own part (GNU Affero General Public
+License, version 3 or later):
+- web/src/ui/tokens.css: the values of the colors, from
+  CodeBase/UI/UiTheme.Colors.cs
+- web/src/ui/icons.data.ts: the outlines "chart" and "chartFilled", from
+  icons/custom/tooth_20.svg and icons/custom/tooth_filled_20.svg
+
+From Open PMS - Dental, Open Dental's part (GNU General Public License,
+version 2 or later, used here under version 3):
+- web/src/ui/colors.ts: how the color of a selected row is mixed
+  (selectedColor), written anew after GridOD.GetSelectedColor in
+  OpenPmsDentalBusiness/UI/GridOD.cs
+
+From Fluent UI System Icons 1.1.348
+(https://github.com/microsoft/fluentui-system-icons): all other outlines in
+web/src/ui/icons.data.ts, under this license:
+
+  MIT License
+
+  Copyright (c) 2020 Microsoft Corporation
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
 
 When code, tooth models or other files are taken over from Open PMS - Dental,
 they are named here, with their place and their license: Open Dental's part is

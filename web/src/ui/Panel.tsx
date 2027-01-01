@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { type ReactNode, useEffect, useId, useRef } from "react";
+import { Button } from "./Button";
+import { useAsk } from "./Dialog";
+import { useKeys } from "./keys";
+import styles from "./Panel.module.css";
+
+/**
+ * A short task beside the page, which stays in view and alive. There is one at most; what is large opens as a page. Save stands at the
+ * bottom right, Escape closes, and what isn't saved is asked about once.
+ */
+export function Panel({
+  title,
+  about,
+  children,
+  message,
+  buttons,
+  onSave,
+  isSaving,
+  isUnsaved,
+  onOpenAsPage,
+  onClose,
+}: {
+  title: string;
+  /** The line below the title: when, where, with whom. */
+  about?: ReactNode;
+  children: ReactNode;
+  /** A Bar: why a save was refused. */
+  message?: ReactNode;
+  /** At the bottom left. */
+  buttons?: ReactNode;
+  /** Saves; the answer says whether it worked. Without it there is no Save button. */
+  onSave?: () => Promise<boolean>;
+  isSaving?: boolean;
+  isUnsaved?: boolean;
+  onOpenAsPage?: () => void;
+  onClose: () => void;
+}) {
+  const ask = useAsk();
+  const id = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  // One goes to the panel when it opens and back to where one was when it closes.
+  useEffect(() => {
+    const before = document.activeElement;
+    const panel = heading.current?.closest("aside");
+    if (!panel?.contains(before)) heading.current?.focus();
+    return () => {
+      const isHere = document.activeElement === document.body || panel?.contains(document.activeElement);
+      if (isHere && before instanceof HTMLElement && before.isConnected) before.focus();
+    };
+  }, []);
+
+  const close = async () => {
+    const leave =
+      !isUnsaved ||
+      (await ask({
+        title: "Leave without saving?",
+        text: "What you changed here isn't saved yet.",
+        yes: "Leave without saving",
+        no: "Stay",
+      }));
+    if (leave) onClose();
+  };
+  const save = async (thenClose: boolean) => {
+    if (isSaving || !onSave) return;
+    if ((await onSave()) && thenClose) onClose();
+  };
+
+  useKeys([
+    { keys: "Esc", does: "Close the panel", run: () => void close() },
+    ...(onSave
+      ? [
+          { keys: "Ctrl+S", does: "Save", run: () => void save(false) },
+          { keys: "Ctrl+Enter", does: "Save and close", run: () => void save(true) },
+        ]
+      : []),
+  ]);
+
+  return (
+    <aside className={styles.panel} aria-labelledby={id}>
+      <header className={styles.head}>
+        <div className={styles.title}>
+          <h2 id={id} ref={heading} tabIndex={-1}>
+            {title}
+          </h2>
+          {about && <p className={styles.about}>{about}</p>}
+        </div>
+        {onOpenAsPage && (
+          <Button kind="subtle" onPress={onOpenAsPage}>
+            Open as page
+          </Button>
+        )}
+        <Button kind="subtle" icon="close" iconOnly onPress={() => void close()}>
+          Close
+        </Button>
+      </header>
+      {message}
+      <div className={styles.body}>{children}</div>
+      {(buttons || onSave) && (
+        <footer className={styles.foot}>
+          {buttons}
+          <span className={styles.space} />
+          {onSave && (
+            <Button kind="primary" busy={isSaving ?? false} onPress={() => void save(false)}>
+              {isSaving ? "Saving" : "Save"}
+            </Button>
+          )}
+        </footer>
+      )}
+    </aside>
+  );
+}
+
+/** A part of a panel or page with its own heading. */
+export function Section({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+  const id = useId();
+  return (
+    <section className={styles.section} aria-labelledby={id}>
+      <div className={styles.sectionHead}>
+        <h3 id={id}>{title}</h3>
+        {actions}
+      </div>
+      {children}
+    </section>
+  );
+}

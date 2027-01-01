@@ -1,0 +1,110 @@
+.field {
+  display: grid;
+  gap: 2px var(--space-2);
+}
+
+.fields {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Labels at the left, where there is room for them */
+@container (min-width: 22rem) {
+  .fields .field {
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+  }
+
+  .fields .label {
+    padding-top: calc((var(--control) - 1lh) / 2);
+    text-align: right;
+  }
+}
+
+.label {
+  color: var(--text-secondary);
+}
+
+.control {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+
+.line {
+  display: inline-flex;
+  gap: 2px;
+  max-width: 100%;
+}
+
+.line:not(:has([style*="width"])) {
+  width: 100%;
+}
+
+.input {
+  width: 100%;
+  max-width: 100%;
+  min-height: var(--control);
+  padding: 0 0.4375rem;
+  border: 1px solid var(--stroke-strong);
+  border-radius: var(--corner);
+  background: var(--surface-raised);
+}
+
+.input:hover {
+  border-color: var(--stroke-strong-hover);
+}
+
+.input:focus-visible {
+  border-color: var(--accent);
+  outline-offset: -1px;
+}
+
+input.input:read-only,
+textarea.input:read-only,
+select.input:disabled {
+  background: var(--surface-subtle);
+  color: var(--text);
+  opacity: 1;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+.right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  padding-block: var(--space-1);
+  resize: vertical;
+}
+
+.hint {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.fault {
+  color: var(--danger);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--control);
+}
+
+.check input {
+  width: var(--icon);
+  height: var(--icon);
+  margin: 0;
+  accent-color: var(--accent);
+}

@@ -6,5 +6,6 @@ export default defineConfig({
   plugins: [react()],
   // Nothing is written into the page itself, so that the security policy can forbid inline scripts and styles.
   build: { assetsInlineLimit: 0, modulePreload: { polyfill: false } },
-  test: { environment: "happy-dom" },
+  // The colors are checked for contrast, so the tests get to see them.
+  test: { environment: "happy-dom", css: { include: /tokens\.css/ } },
 });

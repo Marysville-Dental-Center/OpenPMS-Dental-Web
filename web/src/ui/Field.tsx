@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { type HTMLAttributes, type KeyboardEvent, type ReactNode, type Ref, useId } from "react";
+import styles from "./Field.module.css";
+
+export interface FieldProps {
+  label: string;
+  /** What is wrong with the value, and what would be right. */
+  fault?: string | null | undefined;
+  /** What one should know before typing. */
+  hint?: string | undefined;
+  required?: boolean | undefined;
+  /** For a field whose label would only repeat what stands beside it. It is still read out. */
+  labelHidden?: boolean | undefined;
+}
+
+/** What ties a control to its label, its hint and its fault, for those who hear the page. */
+interface Ties {
+  id: string;
+  "aria-describedby": string | undefined;
+  "aria-invalid": true | undefined;
+  "aria-required": true | undefined;
+}
+
+/** Label, control, hint and fault of any field. The fields below use it; a new kind of field uses it as well. */
+export function Field({
+  label,
+  fault,
+  hint,
+  required,
+  labelHidden,
+  children,
+}: FieldProps & { children: (ties: Ties) => ReactNode }) {
+  const id = useId();
+  const told = [fault && `${id}-fault`, hint && `${id}-hint`].filter(Boolean).join(" ");
+  return (
+    <div className={styles.field}>
+      <label htmlFor={id} className={labelHidden ? "only-read" : styles.label}>
+        {label}
+        {required && <span aria-hidden="true"> *</span>}
+      </label>
+      <div className={styles.control}>
+        {children({
+          id,
+          "aria-describedby": told || undefined,
+          "aria-invalid": fault ? true : undefined,
+          "aria-required": required || undefined,
+        })}
+        {hint && (
+          <p id={`${id}-hint`} className={styles.hint}>
+            {hint}
+          </p>
+        )}
+        {fault && (
+          <p id={`${id}-fault`} className={styles.fault}>
+            {fault}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Fields below each other, their labels at the left as in the Windows app. */
+export function Fields({ children }: { children: ReactNode }) {
+  return <div className={styles.fields}>{children}</div>;
+}
+
+export interface TextFieldProps extends FieldProps {
+  value: string;
+  onChange: (value: string) => void;
+  onBlur?: () => void;
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+  /** As many letters wide as this. Without it, as wide as there is room. */
+  letters?: number;
+  align?: "right";
+  maxLength?: number;
+  readOnly?: boolean;
+  placeholder?: string;
+  inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
+  type?: "text" | "password" | "search";
+  ref?: Ref<HTMLInputElement>;
+  /** Stands behind the text, inside the line: the button of a calendar. */
+  after?: ReactNode;
+}
+
+export function TextField(props: TextFieldProps) {
+  const {
+    value,
+    onChange,
+    onBlur,
+    onKeyDown,
+    letters,
+    align,
+    maxLength,
+    readOnly,
+    inputMode,
+    type = "text",
+    ref,
+    after,
+  } = props;
+  return (
+    <Field {...props}>
+      {(ties) => (
+        <span className={styles.line}>
+          <input
+            {...ties}
+            ref={ref}
+            type={type}
+            className={`${styles.input} ${align === "right" ? styles.right : ""}`}
+            style={letters ? { width: `calc(${letters}ch + 1rem)` } : undefined}
+            value={value}
+            maxLength={maxLength}
+            readOnly={readOnly}
+            placeholder={props.placeholder}
+            inputMode={inputMode}
+            // The browser must not remember what is typed about patients, nor send it to a spelling service.
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => onChange(event.target.value)}
+            onBlur={onBlur}
+            onKeyDown={onKeyDown}
+          />
+          {after}
+        </span>
+      )}
+    </Field>
+  );
+}
+
+export interface NoteFieldProps extends FieldProps {
+  value: string;
+  onChange: (value: string) => void;
+  rows?: number;
+  readOnly?: boolean;
+}
+
+/** Text of several lines. */
+export function NoteField(props: NoteFieldProps) {
+  return (
+    <Field {...props}>
+      {(ties) => (
+        <textarea
+          {...ties}
+          className={`${styles.input} ${styles.note}`}
+          rows={props.rows ?? 4}
+          value={props.value}
+          readOnly={props.readOnly}
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(event) => props.onChange(event.target.value)}
+        />
+      )}
+    </Field>
+  );
+}
+
+export interface ChoiceFieldProps<T extends string | number> extends FieldProps {
+  value: T | null;
+  onChange: (value: T) => void;
+  choices: readonly { value: T; text: string }[];
+  /** What stands there while nothing is chosen. */
+  none?: string;
+  readOnly?: boolean;
+}
+
+/** One of a list. The browser's own, which every keyboard, tablet and screen reader knows. */
+export function ChoiceField<T extends string | number>(props: ChoiceFieldProps<T>) {
+  const { value, onChange, choices, none = "", readOnly } = props;
+  const at = choices.findIndex((choice) => choice.value === value);
+  return (
+    <Field {...props}>
+      {(ties) => (
+        <select
+          {...ties}
+          className={styles.input}
+          disabled={readOnly}
+          value={at}
+          onChange={(event) => {
+            const choice = choices[Number(event.target.value)];
+            if (choice) onChange(choice.value);
+          }}
+        >
+          {at < 0 && <option value={-1}>{none}</option>}
+          {choices.map((choice, index) => (
+            <option key={choice.value} value={index}>
+              {choice.text}
+            </option>
+          ))}
+        </select>
+      )}
+    </Field>
+  );
+}
+
+export function CheckField({
+  label,
+  checked,
+  onChange,
+  readOnly,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  readOnly?: boolean;
+}) {
+  return (
+    <label className={styles.check}>
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={readOnly}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      {label}
+    </label>
+  );
+}

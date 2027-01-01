@@ -1,0 +1,97 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Colors, sizes and distances, named by purpose. Nothing else in the app names a color by its number. The colors are those of the Windows
+   app (CodeBase/UI/UiTheme.Colors.cs), so that both look alike. Light only: a dark look gets the same names in a block of its own. */
+:root {
+  color-scheme: light;
+
+  /* Surfaces, from the back to the front */
+  --surface: #fafafa;
+  --surface-raised: #ffffff;
+  --surface-subtle: #f3f3f3;
+  --subtle-hover: #ebebeb;
+  --subtle-pressed: #e0e0e0;
+  --button-hover: #f5f5f5;
+  --button-pressed: #ebebeb;
+
+  /* Lines. --stroke and --gridline only decorate; what one must find has --stroke-strong */
+  --stroke: #d1d1d1;
+  --stroke-strong: #8a8a8a;
+  --stroke-strong-hover: #616161;
+  --gridline: #e0e0e0;
+
+  /* Text */
+  --text: #1f1f1f;
+  --text-secondary: #5c5c5c;
+  --text-disabled: #a0a0a0;
+  --text-on-accent: #ffffff;
+  --text-selected: #1f1f1f;
+
+  /* The program's blue, and what is selected */
+  --accent: #3c5a96;
+  --accent-hover: #324c80;
+  --accent-pressed: #2a406c;
+  --accent-subtle: #dce6f5;
+  --row-hover: #f0f4fa;
+  --selection-bar-no-focus: #616161;
+
+  /* Meaning. Never alone: a word or a picture says the same */
+  --danger: #c42b1c;
+  --danger-subtle: #fde7e9;
+  --warning: #9d5d00;
+  --warning-text: #7a4800;
+  --warning-subtle: #fff4ce;
+  --success: #0f7b0f;
+  --success-subtle: #e6f4e6;
+
+  /* Letters: the system's own, Segoe UI on Windows. Nothing is loaded */
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Liberation Sans", Arial, sans-serif;
+  --font-mono: Consolas, ui-monospace, "Liberation Mono", monospace;
+  --bold: 600;
+
+  /* Distances */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --corner: 4px;
+  --shadow: 0 4px 16px rgb(0 0 0 / 18%);
+  --focus: 2px solid var(--accent);
+
+  /* What lies over what */
+  --above-page: 10;
+  --above-panel: 20;
+  --above-all: 30;
+
+  /* Dense, for the front desk and a mouse. All in rem, so that it follows the browser's text size */
+  --text-small: 0.75rem;
+  --text-body: 0.8125rem;
+  --text-title: 0.9375rem;
+  --text-page: 1.125rem;
+  --line: 1.35;
+  --row: 1.5rem;
+  --control: 1.625rem;
+  --icon: 1rem;
+  --panel: 24.75rem;
+}
+
+:root[data-density="normal"] {
+  --text-small: 0.8125rem;
+  --text-body: 0.875rem;
+  --text-title: 1rem;
+  --text-page: 1.25rem;
+  --row: 2rem;
+  --control: 2rem;
+  --icon: 1.25rem;
+}
+
+/* Tablets: nothing one taps is smaller than 44 pixels */
+:root[data-density="touch"] {
+  --text-small: 0.875rem;
+  --text-body: 1rem;
+  --text-title: 1.125rem;
+  --text-page: 1.375rem;
+  --row: 2.75rem;
+  --control: 2.75rem;
+  --icon: 1.5rem;
+}

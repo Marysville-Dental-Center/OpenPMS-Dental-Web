@@ -1,0 +1,88 @@
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--panel);
+  max-width: 100%;
+  min-height: 0;
+  border-left: 1px solid var(--stroke-strong);
+  background: var(--surface-raised);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2) var(--space-2) var(--space-4);
+}
+
+.head h2 {
+  font-size: var(--text-page);
+  overflow-wrap: anywhere;
+}
+
+.head h2:focus {
+  outline: none;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+}
+
+.about {
+  color: var(--text-secondary);
+}
+
+.body {
+  container-type: inline-size;
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  overflow-y: auto;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--stroke);
+}
+
+.space {
+  flex: 1;
+}
+
+.section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.section + .section {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--stroke);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* On a tablet held upright or a phone it comes from below and leaves the top of the page in view */
+@media (max-width: 52rem) {
+  .panel {
+    position: fixed;
+    z-index: var(--above-panel);
+    inset: auto 0 0;
+    width: auto;
+    max-height: 80vh;
+    border-top: 1px solid var(--stroke-strong);
+    border-left: 0;
+    box-shadow: var(--shadow);
+  }
+}
