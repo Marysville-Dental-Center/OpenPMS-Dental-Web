@@ -14,12 +14,12 @@ import { type Screen, useSave } from "../../app/saving";
 import { useSession } from "../../app/session";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
-import { dayWords, shortDate, timeText, useToday } from "../../ui/dates";
+import { dayWords, timeText, useToday } from "../../ui/dates";
 import { CheckField, ChoiceField, Fields, NoteField } from "../../ui/Field";
 import { Mark } from "../../ui/Mark";
 import { Panel } from "../../ui/Panel";
 import { Empty, Failed, Loading } from "../../ui/States";
-import { End, useEnd } from "./End";
+import { End, useEnd, useMoment } from "./End";
 import styles from "./Popups.module.css";
 import {
   changesOf,
@@ -273,13 +273,9 @@ function Form({
 
 /** Who wrote it and when, and when its text was changed last. */
 function Dates({ row, lists }: { row: Row; lists: Known }) {
-  const inPractice = useInPractice();
+  const at = useMoment();
   const older = useApi("listPopups", { Query: { PopupNumArchive: row.PopupNum ?? 0 } }).data?.data.Items;
   const changed = older && lastEdit(older);
-  const at = (time: string) => {
-    const { day, minutes } = inPractice(time);
-    return `${shortDate(day)} ${timeText(minutes)}`;
-  };
   return (
     <p className={styles.quiet}>
       {[
@@ -293,6 +289,7 @@ function Dates({ row, lists }: { row: Row; lists: Known }) {
 }
 
 function Versions({ row, lists }: { row: Row; lists: Known }) {
+  const at = useMoment();
   const answer = useApi("listPopups", { Query: { PopupNumArchive: row.PopupNum ?? 0 } });
   const items = answer.data?.data.Items;
   if (!items) return answer.error ? <p>{troubleOf(answer.error).title}</p> : <Loading />;
@@ -305,9 +302,9 @@ function Versions({ row, lists }: { row: Row; lists: Known }) {
             <span className={styles.quiet}>
               {[
                 userName(lists, one.user),
-                shortDate(one.time?.slice(0, 10)),
+                one.time && at(one.time),
                 levelNames[one.level],
-                one.end && `until ${shortDate(one.end.slice(0, 10))}`,
+                one.end && `until ${at(one.end)}`,
               ]
                 .filter(Boolean)
                 .join(" · ")}

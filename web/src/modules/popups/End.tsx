@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // From when on a popup doesn't come up any more: a day with its time, or never.
 import { useState } from "react";
-import { useNow, useTimeAt } from "../../app/clock";
+import { useInPractice, useNow, useTimeAt } from "../../app/clock";
 import { Button } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
-import { addDays, type Day, timeText } from "../../ui/dates";
+import { addDays, type Day, shortDate, timeText } from "../../ui/dates";
 import { TextField } from "../../ui/Field";
 import { dayLong, readTime, timeFrom } from "../../ui/times";
 import styles from "./Popups.module.css";
@@ -16,6 +16,15 @@ export function useEnd(): (minutes: number) => string {
   return (minutes) => {
     const all = now.minutes + minutes;
     return timeAt(addDays(now.day, Math.floor(all / dayLong)), all % dayLong);
+  };
+}
+
+/** "01/12/2027 9:30 AM", by the clocks of the practice. */
+export function useMoment(): (time: string) => string {
+  const inPractice = useInPractice();
+  return (time) => {
+    const { day, minutes } = inPractice(time);
+    return `${shortDate(day)} ${timeText(minutes)}`;
   };
 }
 

@@ -11,10 +11,9 @@ import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useSession } from "../../../app/session";
 import { Button } from "../../../ui/Button";
-import { shortDate } from "../../../ui/dates";
 import { TextField } from "../../../ui/Field";
 import { MenuButton } from "../../../ui/Menu";
-import { useEnd } from "../End";
+import { useEnd, useMoment } from "../End";
 import styles from "../Popups.module.css";
 import { PopupsPanel } from "../PopupsPanel";
 import { afterOk, comingUp, isOwn, lastEdit, type Row, Silences, silenceFault, titleOf } from "../rules";
@@ -67,6 +66,7 @@ function Card({
   const { open, close, panel } = useSidePanel();
   const { save, isSaving } = useSave("updatePopup");
   const endAfter = useEnd();
+  const at = useMoment();
   const tell = useTell();
   const [minutes, setMinutes] = useState<string | null>(null);
   const [fault, setFault] = useState<string | null>(null);
@@ -109,8 +109,8 @@ function Card({
       </div>
       <p className={styles.quiet}>
         {[
-          [author, shortDate(row.DateTimeEntry?.slice(0, 10))].filter(Boolean).join(", "),
-          changed && `changed ${shortDate(changed.slice(0, 10))}`,
+          [author, row.DateTimeEntry && at(row.DateTimeEntry)].filter(Boolean).join(", "),
+          changed && `changed ${at(changed)}`,
         ]
           .filter(Boolean)
           .join(" · ")}

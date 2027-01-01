@@ -87,13 +87,15 @@ function openAt(address: string, { has = [] as readonly string[], pref = "" } = 
   return { asked, last: (name: string) => asked.findLast((one) => one.name === name) };
 }
 const card = (name: RegExp) => screen.findByRole("dialog", { name });
+/** With the times, as the window says them. */
+const wrote = /Dr\. Example, 06\/14\/2026 \d+:\d\d [AP]M · changed 11\/03\/2026 \d+:\d\d [AP]M/;
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
 test("one after the other, until OK, and not again soon", async () => {
   openAt("/patients/912/chart");
   const first = await card(/^Popup for Ines Demo$/);
   expect(first.textContent).toMatch(/Needs a ride home after longer visits/);
-  await waitFor(() => expect(first.textContent).toMatch(/Dr\. Example, 06\/14\/2026 · changed 11\/03\/2026/));
+  await waitFor(() => expect(first.textContent).toMatch(wrote));
   expect(within(first).getByText("1 more")).toBeTruthy();
   await expectNoAxeFaults();
   press("OK");
@@ -163,7 +165,8 @@ test("changing and deleting one", async () => {
   press("Edit");
   const text = await screen.findByLabelText("Text");
   // Who wrote it and when, and when its text was changed last.
-  await screen.findByText(/^Dr\. Example, 06\/14\/2026 \d+:\d\d [AP]M · changed 11\/03\/2026 \d+:\d\d [AP]M$/);
+  const form = text.closest("li") as HTMLElement;
+  await within(form).findByText(wrote);
   press("Audit Trail");
   await screen.findByText("Needs a ride home.");
   fireEvent.change(text, { target: { value: "Needs a ride home, always." } });
