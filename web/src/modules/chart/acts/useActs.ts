@@ -3,12 +3,11 @@
 import { ask as read } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
 import { troubleOf } from "../../../app/problems";
-import { useSaveAsking } from "../../../app/questions";
-import { questionOf, useSave } from "../../../app/saving";
+import { questionOf, textOf, useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
 import type { Day } from "../../../ui/dates";
 import { clock, type Line } from "../rows";
-import { counted, useChartSaves } from "../saves";
+import { counted, useAskingOnce, useChartSaves } from "../saves";
 import { deleteQuestion, etagsOf, outcomeText, toDelete } from "./deleting";
 
 export type NewStatus = "C" | "EC" | "EO";
@@ -22,7 +21,7 @@ const numbersOf = (lines: readonly Line[]) => lines.map(({ row }) => row.ObjectN
 
 export function useActs() {
   const { screens, refused, done } = useChartSaves();
-  const saveAsking = useSaveAsking();
+  const saveAsking = useAskingOnce();
   const ask = useAsk();
   const statuses = useSave("changeProcedureStatuses");
   const appointments = useSave("completeAppointment");
@@ -40,20 +39,15 @@ export function useActs() {
     ProcStatus: NewStatus,
     day: Day | null,
   ): Promise<readonly Schemas["Procedure"][] | null> => {
-    const { saved } = await saveAsking<"changeProcedureStatuses">((Answers) =>
-      statuses.save(
-        {
-          Body: {
-            ProcNums: numbersOf(lines),
-            ProcStatus,
-            ...(day && { ProcDate: day }),
-            Source: "Chart",
-            ETags: etagsOf(lines),
-            Answers,
-          },
-        },
-        { screens: screens() },
-      ),
+    const body = {
+      ProcNums: numbersOf(lines),
+      ProcStatus,
+      ...(day && { ProcDate: day }),
+      Source: "Chart" as const,
+      ETags: etagsOf(lines),
+    };
+    const { saved } = await saveAsking<"changeProcedureStatuses">(textOf(body), (Answers) =>
+      statuses.save({ Body: { ...body, Answers } }, { screens: screens() }),
     );
     if (!saved.ok) {
       refused(statusWords[ProcStatus], saved.error);
@@ -122,13 +116,13 @@ export function useActs() {
     let skipped: Schemas["ProceduresDeleted"]["Skipped"] = [];
     const faults: string[] = [];
     if (all.procedures.length > 0) {
-      const { saved } = await saveAsking<"deleteProcedures">((Answers) =>
-        removing.save(
-          {
-            Body: { ProcNums: numbersOf(all.procedures), Source: "Chart", ETags: etagsOf(all.procedures), Answers },
-          },
-          { screens: screens() },
-        ),
+      const body = {
+        ProcNums: numbersOf(all.procedures),
+        Source: "Chart" as const,
+        ETags: etagsOf(all.procedures),
+      };
+      const { saved } = await saveAsking<"deleteProcedures">(textOf(body), (Answers) =>
+        removing.save({ Body: { ...body, Answers } }, { screens: screens() }),
       );
       if (!saved.ok) {
         refused("Delete", saved.error);
@@ -167,7 +161,7 @@ export function useActs() {
   };
 
   const editAll = async (body: Operations["updateProcedures"]["Body"]): Promise<boolean> => {
-    const { saved } = await saveAsking<"updateProcedures">((Answers) =>
+    const { saved } = await saveAsking<"updateProcedures">(textOf(body), (Answers) =>
       editing.save({ Body: { ...body, Answers } }, { screens: screens() }),
     );
     if (!saved.ok) refused("Edit All", saved.error);

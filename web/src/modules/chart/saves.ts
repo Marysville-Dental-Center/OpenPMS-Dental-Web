@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What all saves of the Chart share: the screen that comes back with them, and the words for what went wrong.
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
+import type { Operations } from "../../api/types";
 import { useTell } from "../../app/notice";
 import { troubleOf } from "../../app/problems";
-import { isCancelled } from "../../app/questions";
-import { isInDoubt, type Screen } from "../../app/saving";
+import { type Answers, isCancelled, useSaveAsking } from "../../app/questions";
+import { isInDoubt, questionOf, type Saved, type Screen } from "../../app/saving";
 
 /** What the API says was left undone, one sentence behind the other. */
 export const withWarnings = (text: string, warnings: readonly string[] = []): string => [text, ...warnings].join(" ");
@@ -60,5 +61,34 @@ export function useChartSaves() {
   return useMemo(
     () => ({ screens, withNote, readAgain, refused, done }),
     [screens, withNote, readAgain, refused, done],
+  );
+}
+
+/**
+ * `useSaveAsking`, which also knows after a lost answer what was said to the questions: the same once more goes with the same answers, and so with
+ * the same key. Nobody is asked a second time about what may be done already. `what`: `textOf` the save without its answers.
+ */
+export function useAskingOnce() {
+  const saveAsking = useSaveAsking();
+  const lost = useRef(new Map<string, Answers>());
+  return useCallback(
+    async <N extends keyof Operations>(
+      what: string,
+      send: (answers: Answers) => Promise<Saved<N>>,
+    ): Promise<{ saved: Saved<N>; answers: Answers }> => {
+      const before = lost.current.get(what);
+      if (before) {
+        const saved = await send({ ...before });
+        const isOpen = !saved.ok && (isInDoubt(saved.error) || questionOf(saved.error) === undefined);
+        if (saved.ok) lost.current.delete(what);
+        if (saved.ok || isOpen) return { saved, answers: before };
+        // It asks anew, so it wasn't done.
+        lost.current.delete(what);
+      }
+      const result = await saveAsking<N>(send);
+      if (!result.saved.ok && isInDoubt(result.saved.error)) lost.current.set(what, result.answers);
+      return result;
+    },
+    [saveAsking],
   );
 }

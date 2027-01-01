@@ -271,6 +271,27 @@ describe("Edit Procedure", () => {
     expect(within(panel()).queryByLabelText("Amount")).toBeNull();
   });
 
+  test.each([
+    ["lost", "lost" as const],
+    ["still running", "idempotency_in_progress"],
+  ])(
+    "%s: what was typed stays, nobody hears that nothing was saved, and Save sends the same once more",
+    async (_, what) => {
+      const first = what === "lost" ? "lost" : server.refuse(what);
+      server.answer(saveIt, first, { body: { ProcNum: 12, CodeNum: codes.crown } });
+      await open();
+      type("Tooth", "15");
+      press("Save");
+      expect(await screen.findByText(/It may have been saved|It is still being saved/)).toBeTruthy();
+      expect(screen.queryByText(/nothing was saved/i)).toBeNull();
+      expect(field("Tooth").value).toBe("15");
+      press("Save");
+      await waitFor(() => expect(server.saves).toHaveLength(2));
+      const keys = server.saves.map(({ headers }) => headers.get("Idempotency-Key"));
+      expect(keys[1]).toBe(keys[0]);
+    },
+  );
+
   test("a refused save leaves everything that was typed", async () => {
     server.answer(saveIt, server.refuse("treatment_area", { title: "Not allowed due to treatment area mismatch." }));
     await open();

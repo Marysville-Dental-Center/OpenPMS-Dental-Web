@@ -9,9 +9,8 @@ import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { troubleOf } from "../../../app/problems";
-import { useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
-import { questionOf, useSave } from "../../../app/saving";
+import { questionOf, textOf, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button, blockedText } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
@@ -29,7 +28,7 @@ import { completeIsOff } from "../enter/useEntering";
 import { Later, later } from "../Later";
 import { type Lists, useChartLists } from "../lists";
 import { dateAndTime, dayOf, groupCode } from "../rows";
-import { useChartSaves } from "../saves";
+import { useAskingOnce, useChartSaves } from "../saves";
 import { closingOf, dayForRights, isOnClaim, type Part, whyNotAnyway } from "./closing";
 import { bodyOf, changesOf, dayToComplete, type Edit, type Values } from "./editing";
 import { amountsOf, noBillOf, rankOf, statusOf } from "./estimates";
@@ -129,7 +128,7 @@ function Editor({
   const rights = useRights();
   const ask = useAsk();
   const tell = useTell();
-  const saveAsking = useSaveAsking();
+  const saveAsking = useAskingOnce();
   const openPanel = useOpenPanel();
   const { screens, refused, done } = useChartSaves();
   const automations = useAutomations(PatNum);
@@ -225,7 +224,7 @@ function Editor({
   const send = async (now: Edit, isLocked = false): Promise<boolean> => {
     const body = bodyOf(now, ClaimProcs, isLocked);
     if (body) {
-      const { saved, answers } = await saveAsking<"saveProcedure">((Answers) =>
+      const { saved, answers } = await saveAsking<"saveProcedure">(textOf([body, ETag]), (Answers) =>
         saving.save({ Path: { ProcNum }, Body: { ...body, Answers } }, { etag: ETag, screens: screens() }),
       );
       if (!saved.ok) {
