@@ -40,14 +40,10 @@ export default function AddFamilyPage() {
   }, [saved, router, openPanel]);
   // The frame asks about what isn't saved, as for every way out of a page.
   const cancel = () => router.history.push((PatNum && addressFor("family", "", PatNum)) || "/");
-  // It is reached from Select Patient, and has its rule.
+  // It is reached from Select Patient, which leads nowhere then.
   const never =
     lists &&
-    (comeFromElsewhere(lists, "Select Patient")
-      ? elsewhere
-      : definitions(lists, "BillingTypes", 0).length === 0
-        ? noBillingTypes
-        : "");
+    (comeFromElsewhere(lists) ? elsewhere : definitions(lists, "BillingTypes", 0).length === 0 ? noBillingTypes : "");
   if (lists && never === "" && worksIn !== undefined && !saved && lock === "")
     return (
       <AddFamily

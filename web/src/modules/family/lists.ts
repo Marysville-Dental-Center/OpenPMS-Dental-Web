@@ -95,7 +95,7 @@ export class Lists {
 
   /** Another program sends the patients here, so none are added, deleted or cloned in this one. */
   get isElsewhere(): boolean {
-    return comeFromElsewhere(this.#rows, "Family");
+    return comeFromElsewhere(this.#rows);
   }
 
   /** "CA" and "GB" have words of their own for some fields. */

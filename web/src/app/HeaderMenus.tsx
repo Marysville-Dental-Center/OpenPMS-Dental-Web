@@ -31,7 +31,7 @@ export function NewMenu({ isNarrow }: { isNarrow: boolean }) {
   const { rows } = usePatients(PatNum === null ? [] : [PatNum]);
   const row = rows?.[0];
   const { missing } = useRights();
-  const adding = useAdding("Select Patient");
+  const adding = useAdding();
   const needed = PatNum === null ? { why: "Select a patient first." } : {};
   const to = (id: string) => router.history.push(addressFor(id, "", PatNum) ?? "/");
   const For = { PatNum: PatNum ?? 0 };

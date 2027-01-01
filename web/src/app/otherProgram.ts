@@ -24,28 +24,21 @@ export const isWorksLinked = (lists: Lists<"Programs" | "ProgramProperties">): b
 export const patientInterface = ({ HL7Defs }: Lists<"HL7Defs">): ListRows["HL7Defs"] | undefined =>
   HL7Defs.find((one) => one.IsEnabled && one.InternalType !== "MedLabv2_3");
 
-/** The two windows from which patients are added. */
-export type AddingFrom = "Select Patient" | "Family";
-
 /**
- * Whether patients come from the other program, so that none are added by hand. Where an HL7 definition is on, only what it says counts.
- * Without one the two windows ask for other modes of eClinicalWorks: Select Patient for tight and full (FrmPatientSelect), Family for full
- * alone (ControlFamily), as the Windows app has another, smaller Family module in tight mode.
+ * Whether patients come from the other program, so that none are added by hand. Where an HL7 definition is on, only what it says counts, and
+ * without one eClinicalWorks in tight or full mode. Select Patient asks for both modes (FrmPatientSelect). Family asks for full alone
+ * (ControlFamily), but in tight mode the Windows app shows a smaller module in its place, and nobody is added there either.
  */
-export function comeFromElsewhere(
-  lists: Lists<"HL7Defs" | "Programs" | "ProgramProperties">,
-  from: AddingFrom,
-): boolean {
+export function comeFromElsewhere(lists: Lists<"HL7Defs" | "Programs" | "ProgramProperties">): boolean {
   const sender = patientInterface(lists);
-  if (sender) return sender.ShowDemographics !== "ChangeAndAdd";
-  return from === "Family" ? worksMode(lists) === "Full" : isWorksLinked(lists);
+  return sender ? sender.ShowDemographics !== "ChangeAndAdd" : isWorksLinked(lists);
 }
 
 /** Why nobody is added then. */
 export const elsewhere = "Patients come from the other program.";
 
 /** For a button that adds patients. Until the lists are there nothing holds it back, as with permissions: the form waits for them too. */
-export function useAdding(from: AddingFrom): Blocked {
+export function useAdding(): Blocked {
   const { lists } = useLists("HL7Defs", "Programs", "ProgramProperties");
-  return lists && comeFromElsewhere(lists, from) ? { why: elsewhere } : {};
+  return lists && comeFromElsewhere(lists) ? { why: elsewhere } : {};
 }

@@ -48,7 +48,7 @@ After the patient is shown, two things are put right (CF.Reads `MendInsurance`),
 | Clinics on | Column Clinic in Patient Clones; program links hidden for a clinic |
 | Display fields `PatientInformation`, `FamilyRecallGrid`, `SuperFamilyGridCols` | Which rows or columns, their order, label and width. Without an own list: the defaults below |
 | Definitions `MiscColors`, by place in the list (from 0): 0 `FamilyModuleCoverage`, 8 `FamilyModuleReferral`, 9 `FamilyModuleICE`, 10 `FamilyModPatRestrict` | Background colors named below |
-| An HL7 definition switched on with `ShowDemographics` other than `ChangeAndAdd`, or, where no such definition is on, eClinicalWorks in full mode | Add, Delete and all Clones buttons off. A definition that brings results of a laboratory doesn't count. Add family, as Select Patient in the Windows app, asks for tight mode too; in that mode the Windows app shows the reduced module above in place of this one, and that has no Add. Both rules stand in `app/otherProgram.ts` |
+| An HL7 definition switched on with `ShowDemographics` other than `ChangeAndAdd`, or, where no such definition is on, eClinicalWorks in tight or full mode | Add, Delete and all Clones buttons off. A definition that brings results of a laboratory doesn't count. The Windows app asks here for full mode alone, as in tight mode it shows the reduced module above, which has none of these buttons either. Select Patient, New and Add family go by the same rule (`app/otherProgram.ts`) |
 | The CRM shown to this user | Button Communication |
 | Workflow available | "Workflow history" in the menu of Patient Information |
 

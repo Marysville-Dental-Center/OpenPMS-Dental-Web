@@ -324,3 +324,12 @@ test("patients come from another program when its messages say so", () => {
   expect(sends("Show", true, "MedLabv2_3")).toBe(false);
   expect(listsOf().isElsewhere).toBe(false);
 });
+
+test("in tight mode of eClinicalWorks nobody is added, deleted or cloned here", () => {
+  const works = (PropertyValue: string) =>
+    listsOf({
+      Programs: [{ ProgramNum: 4, ProgName: "eClinicalWorks", Enabled: true }],
+      ProgramProperties: [{ ProgramNum: 4, PropertyDesc: "eClinicalWorksMode", PropertyValue }],
+    }).isElsewhere;
+  expect([works("0"), works("1"), works("2")]).toEqual([true, false, true]);
+});
