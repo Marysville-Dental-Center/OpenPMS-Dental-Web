@@ -237,6 +237,7 @@ POST	/clearinghouse/deliveries/{DeliveryNum}/Send	sendClearinghouseDelivery	save
 POST	/workflow/statements/Send	sendStatements	save
 POST	/chartviews/SetOrder	setChartViewOrder	save
 POST	/claimpayments/{ClaimPaymentNum}/PaymentRows	setClaimPaymentRowOrder	save
+POST	/clinicprefs/Set	setClinicPrefs	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/toothinitials/SetMarks	setToothMarks	save

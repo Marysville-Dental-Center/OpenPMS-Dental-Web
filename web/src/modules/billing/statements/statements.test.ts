@@ -94,6 +94,35 @@ test("one chosen clinic has its own defaults, and several may each have theirs",
   expect(options.bodyOf({ ...first, clinics: [2], isByClinic: true })).toMatchObject({ UseClinicDefaults: false });
 });
 
+test("Save As Default sends only what changed, and with each the value that was there", () => {
+  const stored = Object.entries(prefs).map(([PrefName, ValueString]) => ({ PrefName, ValueString }));
+  const all = options.defaultsToSave(first, stored);
+  // Of what is stored only the type that there isn't any more goes; the others have no row yet.
+  const types = { PrefName: "BillingSelectBillingTypes", ValueString: "631", ValueOld: "631,999" };
+  expect(all.filter(({ ValueOld }) => ValueOld !== null)).toEqual([types]);
+  const full = [...all, ...stored];
+  expect(options.defaultsToSave(first, full)).toEqual([]);
+  const changed = { ...first, age: "Over90" as const, lessThan: "7.50", billingTypes: new Set([632, 631]) };
+  expect(options.defaultsToSave(changed, full)).toEqual([
+    { PrefName: "BillingSelectBillingTypes", ValueString: "632,631", ValueOld: "631" },
+    { PrefName: "BillingAgeOfAccount", ValueString: "90", ValueOld: "60" },
+    { PrefName: "BillingExcludeLessThan", ValueString: "7.5", ValueOld: "5" },
+  ]);
+});
+
+test("a clinic gets values of its own, and no message while it is the practice's", () => {
+  const stored = Object.entries(prefs).map(([PrefName, ValueString]) => ({ PrefName, ValueString }));
+  const own = [{ PrefName: "BillingAgeOfAccount", ValueString: "60" }];
+  const items = options.defaultsToSave({ ...first, age: "Over30" }, stored, own);
+  const find = (name: string) => items.find(({ PrefName }) => PrefName === name);
+  expect(find("BillingAgeOfAccount")).toEqual({ PrefName: "BillingAgeOfAccount", ValueString: "30", ValueOld: "60" });
+  expect(find("BillingIncludeChanged")?.ValueOld).toBeNull();
+  expect(find("BillingDefaultsNote")).toBeUndefined();
+  expect(find("BillingShowTransSinceBalZero")).toBeDefined();
+  expect(find("BillingDefaultServiceDateView")).toBeUndefined();
+  expect([[], [0], [3], [3, 4]].map(options.defaultsOf)).toEqual([null, null, 3, undefined]);
+});
+
 test("who stands on one statement is one choice, and days and since zero exclude each other", () => {
   const alone = options.together(first, "singlePatient", true);
   expect([alone.intermingled, alone.singlePatient]).toEqual([false, true]);

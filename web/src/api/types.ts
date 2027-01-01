@@ -126,6 +126,7 @@ export interface Schemas {
   ClearinghousePayerList: { Items: Array<Schemas["ClearinghousePayer"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   ClearinghouseRecentClaimsCheck: { State: "Waiting" | "Found" | "NotFound" | "Unavailable"; DateTimeDue?: string | null; DateTimeChecked?: string | null; ConfirmationNumber?: string | null };
   ClearinghouseTransactionKind: "Claims837" | "Eligibility270" | "ClaimStatus276" | "Remittance835" | "Attachments" | "UnsolicitedStatus277";
+  ClinicPrefsSaved: { Changed: Array<{ PrefName: string; ValueString: string | null }> };
   CommItemMode: "None" | "Email" | "Mail" | "Phone" | "InPerson" | "Text" | "EmailAndText" | "PhoneAndText" | "Fax";
   CommItemSource: "User" | "WebSched" | "ProgramLink" | "ApptReminder" | "EServices" | "SupplementalBackup" | "ApptThankYou" | "FHIR" | "NewPatThankYou" | "MsgToPay" | "MassEmail";
   CommSentOrReceived: "Neither" | "Sent" | "Received";
@@ -844,6 +845,7 @@ export interface Operations {
   sendStatements: { Body: { StatementNums: Array<number> }; Answer: Schemas["WorkflowStatementRun"] };
   setChartViewOrder: { Body: { ChartViewNums: Array<number>; MovedChartViewNum?: number | null }; Answer: undefined };
   setClaimPaymentRowOrder: { Path: { ClaimPaymentNum: number }; Body: { Rows: Array<{ ClaimNum: number; PaymentRow: number }> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  setClinicPrefs: { Body: { ClinicNum: number; Items: Array<{ PrefName: string; ValueString: string | null; ValueOld: string | null }> }; Answer: Schemas["ClinicPrefsSaved"] };
   setPatientStatus: { Path: { PatNum: number }; Body: { PatStatus: Schemas["PatientStatus"]; Reason: "OtherAppointments" | "NewAppointment" | "AppointmentMoved" | "Automation" | "AppointmentForDeleted"; DeleteFutureAppointments?: boolean }; Answer: Schemas["Patient"] };
   setPerioExamSkippedTeeth: { Path: { PerioExamNum: number }; Body: { ToothNums: Array<number> }; Answer: Schemas["PerioExamWhole"] };
   setToothMarks: { Body: { PatNum: number; IsDictated?: boolean; ClearTypes?: Array<Schemas["ToothMarkType"]>; Changes?: Array<{ ToothNum: string; InitialType: Schemas["ToothMarkType"]; Do: "Set" | "Add" | "Clear"; Movement?: number }> }; Answer: Schemas["ToothMarks"] };
@@ -1137,6 +1139,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   sendStatements: ["POST", "/workflow/statements/Send"],
   setChartViewOrder: ["POST", "/chartviews/SetOrder"],
   setClaimPaymentRowOrder: ["POST", "/claimpayments/{ClaimPaymentNum}/PaymentRows"],
+  setClinicPrefs: ["POST", "/clinicprefs/Set"],
   setPatientStatus: ["POST", "/patients/{PatNum}/SetStatus"],
   setPerioExamSkippedTeeth: ["PUT", "/perioexams/{PerioExamNum}/SkippedTeeth"],
   setToothMarks: ["POST", "/toothinitials/SetMarks"],

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
+import { useTell } from "../../../app/notice";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
@@ -22,10 +23,10 @@ import * as rules from "./options";
 import { failureText, isDone, nothingMade, progressText } from "./run";
 import { goesOn, useRun } from "./useRun";
 
-type Lists = NonNullable<ReturnType<typeof useLists<"InsFilingCodes" | "ClinicPrefs">>["lists"]>;
+type Lists = NonNullable<ReturnType<typeof useLists<"InsFilingCodes" | "ClinicPrefs" | "Prefs">>["lists"]>;
 
 export function BillingOptions({ words }: { words: Words }) {
-  const { lists } = useLists("InsFilingCodes", "ClinicPrefs");
+  const { lists } = useLists("InsFilingCodes", "ClinicPrefs", "Prefs");
   return lists ? <Choices words={words} lists={lists} /> : <Loading />;
 }
 
@@ -51,6 +52,9 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
   const [wrong, setWrong] = useState<string | null>(null);
   const [isCreating, setCreating] = useState(false);
   const { save } = useSave("createBillingStatements");
+  const savePractice = useSave("savePreferences").save;
+  const saveClinic = useSave("setClinicPrefs").save;
+  const tell = useTell();
   const { run, follow, stop } = useRun();
 
   /** Another clinic has other defaults. What was chosen of the days and of who stands together stays. */
@@ -78,6 +82,22 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
     } finally {
       setCreating(false);
     }
+  };
+  const ClinicNum = rules.defaultsOf(options.clinics);
+  const saveDefaults = async () => {
+    const found = rules.faultOf(options);
+    setFault(found);
+    setWrong(null);
+    if (found) return;
+    const own = ClinicNum ? lists.ClinicPrefs.filter((one) => one.ClinicNum === ClinicNum) : undefined;
+    const Items = rules.defaultsToSave(options, lists.Prefs, own);
+    if (Items.length > 0) {
+      const saved = ClinicNum
+        ? await saveClinic({ Body: { ClinicNum, Items } })
+        : await savePractice({ Body: { Items } });
+      if (!saved.ok) return setWrong(wordsFor(saved.error));
+    }
+    tell({ kind: "done", text: "Settings saved." });
   };
   const check = (
     name: keyof rules.Options &
@@ -114,7 +134,18 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
             <Button kind="primary" busy={isCreating} onPress={() => void create()}>
               Create List
             </Button>
-            <MenuButton icon="more" iconOnly entries={[laterEntry("Defaults"), laterEntry("Save As Default")]}>
+            <MenuButton
+              icon="more"
+              iconOnly
+              entries={[
+                laterEntry("Defaults"),
+                {
+                  text: "Save As Default",
+                  onSelect: () => void saveDefaults(),
+                  ...(ClinicNum === undefined && { why: "Choose one clinic, or all." }),
+                },
+              ]}
+            >
               More for Billing Options
             </MenuButton>
           </>

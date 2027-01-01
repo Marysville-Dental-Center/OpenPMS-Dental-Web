@@ -237,6 +237,7 @@ sendClearinghouseDelivery
 sendStatements
 setChartViewOrder
 setClaimPaymentRowOrder
+setClinicPrefs
 setPatientStatus
 setPerioExamSkippedTeeth
 setToothMarks

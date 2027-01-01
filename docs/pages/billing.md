@@ -33,6 +33,7 @@ The practice's statements: whose are made, which of them wait, and what became o
 
 | To do | Rule |
 |---|---|
+| Save As Default | The filter, the message and Service Date View as they stand, for the practice; or for the one chosen clinic, as its own. Not with several. Only what changed is written |
 | Create List | Aging first, when it wasn't done today. It says how many were made, and which accounts have to be corrected first. When none fits, the choices stay |
 | New email statements | Offered to be sent, or sent at once, as `StatementAutoSendEmail` says |
 | Send | All that are shown, or the marked ones, after a question. Electronic ones with the whole account are asked about |
@@ -54,6 +55,7 @@ The practice's statements: whose are made, which of them wait, and what became o
 | Change, delete | `updateStatements`, `deleteStatements` |
 | Print | `listStatementMailings`, `getStatementMailingDocument`, `markStatementMailingPrinted` |
 | Dunning messages | `listDunnings` |
+| Save As Default | `savePreferences`, `setClinicPrefs` |
 
 ## The page
 
@@ -71,7 +73,7 @@ The practice's statements: whose are made, which of them wait, and what became o
 | What | Why |
 |---|---|
 | Email From | The server sends from the address of each clinic |
-| Print List, Defaults, Save As Default | In the Windows app for now |
+| Print List, Defaults | In the Windows app for now |
 | Texting the new statements | No texting provider for statements yet. The page says so where the practice has it on |
 | The barcode for an inserting machine | In the Windows app |
 

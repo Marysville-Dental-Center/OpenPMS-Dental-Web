@@ -110,3 +110,14 @@ test("when no account fits, the choices stay", async () => {
   await screen.findByText(/No account fits these choices/, {}, { timeout: 8_000 });
   expect(less).toHaveProperty("value", "99999");
 });
+
+test("the choices become the practice's defaults", async () => {
+  const { of } = open("/billing/statements?view=options", { has });
+  const less = await screen.findByLabelText("Exclude if Balance is less than");
+  fireEvent.change(less, { target: { value: "12" } });
+  press("More for Billing Options");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Save As Default" }));
+  await screen.findByText("Settings saved.");
+  const items = of("POST /preferences/Save")[0]?.body.Items;
+  expect(items).toContainEqual({ PrefName: "BillingExcludeLessThan", ValueString: "12", ValueOld: "5" });
+});

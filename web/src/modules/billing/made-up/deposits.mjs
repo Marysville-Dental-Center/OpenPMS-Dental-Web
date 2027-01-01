@@ -138,6 +138,7 @@ export function depositAnswers(today, Refusal) {
       insurances = [...insurances, ...ClaimPayments];
       slips = slips.filter(({ Deposit }) => Deposit.DepositNum !== nums[0]);
     },
-    "POST /preferences/Save": () => ({ Saved: [] }),
+    "POST /preferences/Save": ({ body }) => ({ Changed: body.Items, ProgramSettingsChanged: [] }),
+    "POST /clinicprefs/Set": ({ body }) => ({ Changed: body.Items }),
   });
 }

@@ -198,6 +198,70 @@ export function bodyOf(options: Options): Schemas["WorkflowStatementBillingOptio
   };
 }
 
+// ---- Save As Default ---------------------------------------------------------------------------------------------------------------
+
+interface Row {
+  PrefName?: string;
+  ValueString?: string;
+}
+export interface Change {
+  PrefName: string;
+  ValueString: string;
+  /** Null: there was none. */
+  ValueOld: string | null;
+}
+const bit = (is: boolean): string => (is ? "1" : "0");
+const isSameSet = (one: string, other: string): boolean =>
+  numbers(one).toSorted().join() === numbers(other).toSorted().join();
+
+/** Each preference with the value that stands on the page now. The days and who stands together are not among them. */
+function valuesOf(options: Options, isOfClinic: boolean): [name: string, value: string][] {
+  const { billingTypes, filingCodes, age, excludeInsPending } = options;
+  const less = readMoney(options.lessThan).value;
+  const codes = filingCodes === "All" ? "-1" : filingCodes === "None" ? "" : [...filingCodes].join();
+  return [
+    ["BillingIncludeChanged", bit(options.includeChanged)],
+    ["BillingSelectBillingTypes", [...billingTypes].join()],
+    ["BillingAgeOfAccount", age === "Any" ? "" : age.slice("Over".length)],
+    ["BillingDaysExcludeInsPending", excludeInsPending ? String(Number(options.daysInsPending.trim() || 0)) : "0"],
+    ["BillingExcludeBadAddresses", bit(options.excludeBadAddresses)],
+    ["BillingExcludeInactive", bit(options.excludeInactive)],
+    ["BillingExcludeNegative", bit(!options.showNegative)],
+    ["BillingExcludeInsPending", bit(excludeInsPending)],
+    ["BillingExcludeIfUnsentProcs", bit(options.excludeUnsentProcs)],
+    ["BillingExcludeLessThan", less == null ? "" : String(toDollars(less))],
+    ["BillingIgnoreInPerson", bit(options.ignoreInPerson)],
+    ["BillingDefaultsNote", options.note],
+    ["BillingSelectInsFilingCodes", codes],
+    // One of them is a clinic's own, the other is only for the whole practice.
+    isOfClinic
+      ? ["BillingShowTransSinceBalZero", bit(options.sinceZero)]
+      : ["BillingDefaultServiceDateView", bit(options.serviceDateView)],
+  ];
+}
+
+const isSame = (name: string, one: string, other: string): boolean => {
+  if (name === "BillingExcludeLessThan") return Number(one || 0) === Number(other || 0);
+  if (name.startsWith("BillingSelect")) return isSameSet(one, other);
+  return one === other;
+};
+
+/** What Save As Default changes: the practice's defaults, or with `clinic` those that one clinic has of its own. */
+export function defaultsToSave(options: Options, practice: readonly Row[], clinic?: readonly Row[]): Change[] {
+  const find = (rows: readonly Row[], name: string) => rows.find((one) => one.PrefName === name)?.ValueString;
+  return valuesOf(options, clinic !== undefined).flatMap(([PrefName, ValueString]) => {
+    const old = find(clinic ?? practice, PrefName);
+    if (old !== undefined && isSame(PrefName, old, ValueString)) return [];
+    // A clinic without a message of its own goes on with the practice's.
+    const isPracticeMessage = PrefName === "BillingDefaultsNote" && ValueString === (find(practice, PrefName) ?? "");
+    if (clinic && old === undefined && isPracticeMessage) return [];
+    return [{ PrefName, ValueString, ValueOld: old ?? null }];
+  });
+}
+/** Whose defaults they are: one clinic's, the practice's (null), or nobody's with several clinics. */
+export const defaultsOf = (clinics: readonly number[]): number | null | undefined =>
+  clinics.length > 1 ? undefined : clinics[0] || null;
+
 export type Dunning = Schemas["Dunning"];
 export interface DunningLine {
   type: string;
