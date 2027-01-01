@@ -5,7 +5,8 @@
 The windows are `FrmEFormDefs` with `FrmEFormPicker` and `FrmEFormSetup`, `FrmEFormDefEdit` with `FrmEFormDef`, a window for each kind of field (`FrmEForm…Edit`), `FrmEFormFieldPicker`, `FrmEFormFieldChildren`,
 `FrmFont` and `FrmParagraph`. A *layout* is what the program calls an eForm def. An *eForm* is one that somebody fills ([eform-fill.md](eform-fill.md)).
 
-**Status.** 2027-01-01. Built are parts 1 to 3, 5 and the languages of 8: [the list](#the-list), but for what waits there, and of [the editor](#the-editor) the look, the order, the layout's own properties, [conditions](#conditions) and [texts in other languages](#languages), walked on the API's trial server. What a field asks, its links and the rich text of labels are still changed in the Windows app. The rest is planned, and [what was open is decided](#decided). It goes the same ways as the [editor of sheets](sheet-editor.md) wherever the two have the same thing to do.
+**Status.** 2027-01-01. Built are parts 1 to 5 and 8, walked on the API's trial server: [the list](#the-list), but for what waits there, [files](#files), and of [the editor](#the-editor) the look, the order, [the questions](#the-fields), [conditions](#conditions) and
+[texts in other languages](#languages). Choosing a [link](#links) and adding a question wait for a later version of the server, and the page says so at both ([E2](#what-the-api-lacks)). The rich text of labels, lists and insurance are still changed in the Windows app.
 
 ## How an eForm differs from a sheet
 
@@ -96,6 +97,9 @@ that hang on an answer, each with a word about when it does.
 - **Choices** are a table with two columns. Two that are stored alike are allowed (Other and Nonbinary), and so is one that stores nothing: it changes nothing in the chart. The page says at the row what it does.
 - **Insurance** asks, when it is added, whether the questions about a new one come with it: subscriber, relationship, carrier, phone, group, employer, ID. All of it is one step to undo.
 - **The size of letters** of a single field (50 to 300 percent) can be set, as the Windows app and the paper follow it. The page for filling doesn't ([why](eform-fill.md#differs-from-the-window-on-purpose)), and the editor says so at the number.
+
+**A label that changes** takes along what hangs on it by that label, and another word for a choice goes into the conditions that name it: one step, without a question, and Undo takes all of it back. While one types, the label can be empty or that of another field; what belongs to it is
+known from the beginning of the typing. Of two fields with the same label nobody can say on which a third one hangs: then nothing goes along, and the page marks it. Texts in other languages stay, and the page says so; of a choice that nobody has translated yet the usual word follows.
 
 ### Links
 
