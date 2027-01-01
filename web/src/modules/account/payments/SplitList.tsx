@@ -3,6 +3,7 @@
 // that are on no charge.
 import { Fragment, type ReactNode, useState } from "react";
 import { Button } from "../../../ui/Button";
+import { Card } from "../../../ui/Card";
 import { DateField } from "../../../ui/DateField";
 import { CheckField, Fields, TextField } from "../../../ui/Field";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
@@ -146,8 +147,11 @@ export function SplitList({
   );
 
   return (
-    <>
-      <div className={styles.tools}>
+    <Card
+      title="Splits"
+      isFlush
+      actions={
+        <>
         <Segments
           label="Splits"
           value={tab}
@@ -165,7 +169,9 @@ export function SplitList({
         <Button pressed={showsFilter} onPress={() => setShowsFilter(!showsFilter)}>
           {count > 0 ? `Filter (${count})` : "Filter"}
         </Button>
-      </div>
+        </>
+      }
+    >
       {showsFilter && (
         <section className={styles.filter} aria-label="Filter">
           <Fields columns={4}>
@@ -288,6 +294,6 @@ export function SplitList({
         </table>
       </div>
       {foot}
-    </>
+    </Card>
   );
 }

@@ -38,6 +38,7 @@ import { allocate, unearnedOf } from "./allocate";
 import { EditSplit } from "./EditSplit";
 import styles from "./Payment.module.css";
 import {
+  balanceSaved,
   deleteQuestion,
   type Fields as Typed,
   leftToSplit,
@@ -275,7 +276,9 @@ export function PaymentForm({
     const { Payment, AccountingTransactionSkipped } = saved.data;
     tell({
       kind: AccountingTransactionSkipped ? "info" : "done",
-      text: AccountingTransactionSkipped ? "Payment saved. Its accounting transaction was not made." : "Payment saved.",
+      text: ["Payment saved.", balanceSaved(saved.data, lists), AccountingTransactionSkipped && "Its accounting transaction was not made."]
+        .filter(Boolean)
+        .join(" "),
     });
     const address = making ? await goOn(making) : isAllocating ? account : `/payments/${Payment.PayNum}`;
     setBusy(null);
@@ -477,14 +480,16 @@ export function PaymentForm({
                 readOnly={isLocked}
                 onChange={(BankBranch) => change({ BankBranch })}
               />
+              <div className={styles.note}>
+                <NoteField
+                  label="Note"
+                  rows={fields.PayNote.includes("\n") ? 4 : 1}
+                  value={fields.PayNote}
+                  readOnly={isLocked}
+                  onChange={(PayNote) => change({ PayNote })}
+                />
+              </div>
             </Fields>
-            <NoteField
-              label="Note"
-              rows={fields.PayNote.includes("\n") ? 4 : 1}
-              value={fields.PayNote}
-              readOnly={isLocked}
-              onChange={(PayNote) => change({ PayNote })}
-            />
             {!stored && !isAllocating && window.Patients.length > 1 && !isByHand(lists) && (
               <CheckField
                 label="Prefer this patient"
@@ -500,8 +505,7 @@ export function PaymentForm({
         </Card>
       </div>
       <div className={styles.columns}>
-        <Card title="Splits" isFlush>
-          <SplitList
+        <SplitList
             rows={rows}
             free={free}
             splits={splits}
@@ -556,8 +560,7 @@ export function PaymentForm({
                 </p>
               </div>
             }
-          />
-        </Card>
+        />
         <div className={styles.side}>
           <PanelPlace />
           <AfterPayment

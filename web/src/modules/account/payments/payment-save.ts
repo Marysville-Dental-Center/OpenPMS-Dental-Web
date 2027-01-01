@@ -5,7 +5,7 @@ import type { Schemas } from "../../../api/types";
 import type { Rights } from "../../../app/rights";
 import type { Blocked } from "../../../ui/Button";
 import type { Day } from "../../../ui/dates";
-import { type Cents, toDollars } from "../../../ui/money";
+import { type Cents, showMoney, toDollars } from "../../../ui/money";
 import type { Lists } from "../lists";
 import { cents } from "../words";
 import { freeSplit, isEnforced, type Payer, type Split, totalOf } from "./splits";
@@ -195,4 +195,15 @@ export function afterPayment(
     total: { before: cents(BalTotal), after: cents(BalTotal) - less },
     estimate: { before: cents(EstBal), after: cents(EstBal) - less },
   };
+}
+
+/** After a save: the family's balance, where the account came with the answer. The names as in `AfterPayment`. */
+export function balanceSaved({ Screen }: { Screen?: unknown }, lists: Lists): string {
+  const { Result, Operation, Body } = (Screen ?? {}) as {
+    Result?: string;
+    Operation?: string;
+    Body?: Pick<Schemas["AccountModule"], "IsFamily" | "Aging">;
+  };
+  if (Result !== "There" || Operation !== "getAccountModule" || !Body?.IsFamily || !Body.Aging) return "";
+  return `${lists.isOn("BalancesDontSubtractIns") ? "After Ins" : "=Est Bal"} is now ${showMoney(cents(Body.Aging.EstBal))}.`;
 }

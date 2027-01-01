@@ -43,6 +43,17 @@
   }
 }
 
+/* Two of the four columns. */
+.note {
+  grid-column: 1 / -1;
+}
+
+@container (min-width: 42rem) {
+  .note {
+    grid-column: span 2;
+  }
+}
+
 .form {
   display: grid;
   gap: var(--space-3);
@@ -57,21 +68,12 @@
   gap: var(--space-2) var(--space-3);
 }
 
-.tools {
-  justify-content: flex-end;
-  padding: 0 1.125rem var(--space-2);
-}
-
 .filter {
   display: grid;
   gap: var(--space-3);
   padding: var(--space-3) 1.125rem;
   border-top: 1px solid var(--stroke);
   background: var(--surface-subtle);
-}
-
-.filter .tools {
-  padding: 0;
 }
 
 .spread {

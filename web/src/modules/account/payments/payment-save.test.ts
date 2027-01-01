@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { listsOf } from "../testing";
 import {
   afterPayment,
+  balanceSaved,
   type Fields,
   newFields,
   paymentBlocks,
@@ -115,4 +116,13 @@ test("after this payment: what it takes off the family, and not what goes to som
     total: { before: 21240, after: 13740 },
     estimate: { before: 8500, after: 1000 },
   });
+});
+
+test("after a save the family's balance, when the account came with the answer", () => {
+  const Body = { IsFamily: true, Aging: { EstBal: 12.5 } };
+  const saved = (more: object) => balanceSaved({ Screen: { Result: "There", Operation: "getAccountModule", Body, ...more } }, lists);
+  expect(saved({})).toBe("=Est Bal is now 12.50.");
+  expect(saved({ Result: "Failed" })).toBe("");
+  expect(saved({ Body: { ...Body, IsFamily: false } })).toBe("");
+  expect(balanceSaved({}, lists)).toBe("");
 });

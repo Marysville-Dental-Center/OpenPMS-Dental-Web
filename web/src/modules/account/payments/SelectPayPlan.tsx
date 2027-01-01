@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
 import { CheckField } from "../../../ui/Field";
+import { Icon } from "../../../ui/Icon";
 import { showMoney } from "../../../ui/money";
 import type { Lists } from "../lists";
 import styles from "./Payment.module.css";
@@ -75,7 +76,10 @@ export function SelectPayPlan({
                 {amount(row, "totalCost")}
                 {amount(row, "balance")}
                 {amount(row, "due")}
-                <td>{row.isActive ? "Yes" : "No"}</td>
+                <td>
+                  {row.isActive && <Icon name="check" />}
+                  <span className="only-read">{row.isActive ? "Yes" : "No"}</span>
+                </td>
               </tr>
             ))}
           </tbody>
