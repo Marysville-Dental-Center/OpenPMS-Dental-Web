@@ -263,8 +263,8 @@ GET	/claims/ToSend	getClaimsToSend	read
 GET	/clearinghouse/deliveries/{DeliveryNum}	getClearinghouseDelivery	read
 GET	/clearinghouse/interventions/{InterventionNum}	getClearinghouseIntervention	read
 GET	/clearinghouse/mailings/{MailingNum}/document	getClearinghouseMailingDocument	read
-GET	/clockevents/Timecard	getClockEventTimecard	read
 GET	/clinics/{ClinicNum}/Whole	getClinicWhole	read
+GET	/clockevents/Timecard	getClockEventTimecard	read
 GET	/codegroups/Reset	getCodeGroupsReset	read
 GET	/comm/calls/{CallNum}	getCommCall	read
 GET	/comm/calls/{CallNum}/recording	getCommCallRecording	read

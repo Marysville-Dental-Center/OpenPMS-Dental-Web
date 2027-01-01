@@ -263,8 +263,8 @@ getClaimsToSend
 getClearinghouseDelivery
 getClearinghouseIntervention
 getClearinghouseMailingDocument
-getClockEventTimecard
 getClinicWhole
+getClockEventTimecard
 getCodeGroupsReset
 getCommCall
 getCommCallRecording

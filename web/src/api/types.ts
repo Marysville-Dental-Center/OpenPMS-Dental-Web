@@ -220,6 +220,9 @@ export interface Schemas {
   ClearinghouseTransactionKind: "Claims837" | "Eligibility270" | "ClaimStatus276" | "Remittance835" | "Attachments" | "UnsolicitedStatus277";
   Clinic: { ClinicNum?: number; Description?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; BillingAddress?: string; BillingAddress2?: string; BillingCity?: string; BillingState?: string; BillingZip?: string; PayToAddress?: string; PayToAddress2?: string; PayToCity?: string; PayToState?: string; PayToZip?: string; Phone?: string; BankNumber?: string; DefaultPlaceService?: Schemas["PlaceOfService"]; InsBillingProv?: number | null; Fax?: string; EmailAddressNum?: number | null; DefaultProv?: number | null; IsMedicalOnly?: boolean; UseBillAddrOnClaims?: boolean; Region?: number | null; ItemOrder?: number; IsInsVerifyExcluded?: boolean; Abbr?: string; IsConfirmEnabled?: boolean; IsHidden?: boolean; ExternalID?: number; SchedNote?: string; HasProcOnRx?: boolean; TimeZone?: string; EmailAliasOverride?: string };
   ClinicPrefsSaved: { Changed: Array<{ PrefName: string; ValueString: string | null }> };
+  ClinicSaveRequest: { ClinicNum?: number | null; Clinic?: Schemas["ClinicUpdate"]; MedLabAccountNum?: string | null; SpecialtyDefNums?: Array<number>; DefaultBillingType?: number | null; IsBenefitToPatient?: boolean; AutoReceiveNoAssign?: boolean | null };
+  ClinicUpdate: { Description?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; BillingAddress?: string; BillingAddress2?: string; BillingCity?: string; BillingState?: string; BillingZip?: string; PayToAddress?: string; PayToAddress2?: string; PayToCity?: string; PayToState?: string; PayToZip?: string; Phone?: string; BankNumber?: string; DefaultPlaceService?: Schemas["PlaceOfService"]; InsBillingProv?: number | null; Fax?: string; EmailAddressNum?: number | null; DefaultProv?: number | null; IsMedicalOnly?: boolean; UseBillAddrOnClaims?: boolean; Region?: number | null; ItemOrder?: number; IsInsVerifyExcluded?: boolean; Abbr?: string; IsConfirmEnabled?: boolean; IsHidden?: boolean; ExternalID?: number; SchedNote?: string; HasProcOnRx?: boolean; TimeZone?: string; EmailAliasOverride?: string };
+  ClinicWhole: { Clinic: Schemas["Clinic"]; MedLabAccountNum: string | null; SpecialtyDefNums: Array<number>; DefaultBillingType: number | null; IsBenefitToPatient: boolean; AutoReceiveNoAssign: boolean | null };
   ClockEvent: { ClockEventNum?: number; EmployeeNum?: number | null; TimeEntered1?: string | null; TimeDisplayed1?: string | null; ClockStatus?: Schemas["TimeClockStatus"]; Note?: string; TimeEntered2?: string | null; TimeDisplayed2?: string | null; OTimeHours?: string; OTimeAuto?: string; Adjust?: string; AdjustAuto?: string; AdjustIsOverridden?: boolean; Rate2Hours?: string; Rate2Auto?: string; ClinicNum?: number | null; Rate3Hours?: string; Rate3Auto?: string; IsWorkingHome?: boolean };
   ClockEventChange: (Schemas["ClockEventUpdate"]) & ({ Answers?: Record<string, "Yes" | "No"> });
   ClockEventPunched: { ClockEvents: Array<Schemas["ClockEvent"]>; ClockStatus: string; DateTime: string; HasPayPeriod: boolean; IsGivenUp: boolean; Refusal?: string | null };
@@ -231,9 +234,6 @@ export interface Schemas {
   ClockEventsCleared: { ClockEventNums: Array<number>; TimeAdjustNums: Array<number> };
   ClockState: { EmployeeNum: number; LastClockStatus: "Home" | "Lunch" | "Break" | null; IsOpen: boolean; Until: string | null; ClockedOut: string | null };
   ClockStates: { Items: Array<Schemas["ClockState"]> };
-  ClinicSaveRequest: { ClinicNum?: number | null; Clinic?: Schemas["ClinicUpdate"]; MedLabAccountNum?: string | null; SpecialtyDefNums?: Array<number>; DefaultBillingType?: number | null; IsBenefitToPatient?: boolean; AutoReceiveNoAssign?: boolean | null };
-  ClinicUpdate: { Description?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; BillingAddress?: string; BillingAddress2?: string; BillingCity?: string; BillingState?: string; BillingZip?: string; PayToAddress?: string; PayToAddress2?: string; PayToCity?: string; PayToState?: string; PayToZip?: string; Phone?: string; BankNumber?: string; DefaultPlaceService?: Schemas["PlaceOfService"]; InsBillingProv?: number | null; Fax?: string; EmailAddressNum?: number | null; DefaultProv?: number | null; IsMedicalOnly?: boolean; UseBillAddrOnClaims?: boolean; Region?: number | null; ItemOrder?: number; IsInsVerifyExcluded?: boolean; Abbr?: string; IsConfirmEnabled?: boolean; IsHidden?: boolean; ExternalID?: number; SchedNote?: string; HasProcOnRx?: boolean; TimeZone?: string; EmailAliasOverride?: string };
-  ClinicWhole: { Clinic: Schemas["Clinic"]; MedLabAccountNum: string | null; SpecialtyDefNums: Array<number>; DefaultBillingType: number | null; IsBenefitToPatient: boolean; AutoReceiveNoAssign: boolean | null };
   CodeGroup: { CodeGroupNum?: number; GroupName?: string; ProcCodes?: string; ItemOrder?: number; CodeGroupFixed?: Schemas["EnumCodeGroupFixed"]; IsHidden?: boolean; ShowInAgeLimit?: boolean; ShowInFrequency?: boolean; ShowInOther?: boolean; ShowInHistory?: boolean; HistProcCode?: string; IsPerioFourQuads?: boolean };
   CodeGroupListItem: { CodeGroupNum?: number | null; GroupName: string; ProcCodes: string; CodeGroupFixed: Schemas["EnumCodeGroupFixed"]; IsHidden: boolean; ShowInAgeLimit: boolean; ShowInFrequency: boolean; ShowInOther: boolean; ShowInHistory: boolean; HistProcCode: string; IsPerioFourQuads: boolean };
   CodeGroupWholeList: { Items: Array<Schemas["CodeGroup"]> };
@@ -1494,8 +1494,8 @@ export interface Operations {
   getClearinghouseDelivery: { Path: { DeliveryNum: number }; Answer: Schemas["ClearinghouseDelivery"] };
   getClearinghouseIntervention: { Path: { InterventionNum: number }; Answer: Schemas["ClearinghouseIntervention"] };
   getClearinghouseMailingDocument: { Path: { MailingNum: number }; Query?: { Part?: "Packet" | "ClaimForm" | "Attachments" | "Label" }; Answer: Blob };
-  getClockEventTimecard: { Query?: { EmployeeNum?: number; PayPeriodNum?: number; DateStart?: string; DateEnd?: string }; Answer: Schemas["ClockEventTimecard"] };
   getClinicWhole: { Path: { ClinicNum: number }; Answer: Schemas["ClinicWhole"] };
+  getClockEventTimecard: { Query?: { EmployeeNum?: number; PayPeriodNum?: number; DateStart?: string; DateEnd?: string }; Answer: Schemas["ClockEventTimecard"] };
   getCodeGroupsReset: { Answer: { Items: Array<{ CodeGroupNum: number; CountBenefits: number }> } };
   getCommCall: { Path: { CallNum: number }; Answer: Schemas["CommCall"] };
   getCommCallRecording: { Path: { CallNum: number }; Answer: Blob };
@@ -2283,8 +2283,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getClearinghouseDelivery: ["GET", "/clearinghouse/deliveries/{DeliveryNum}"],
   getClearinghouseIntervention: ["GET", "/clearinghouse/interventions/{InterventionNum}"],
   getClearinghouseMailingDocument: ["GET", "/clearinghouse/mailings/{MailingNum}/document"],
-  getClockEventTimecard: ["GET", "/clockevents/Timecard"],
   getClinicWhole: ["GET", "/clinics/{ClinicNum}/Whole"],
+  getClockEventTimecard: ["GET", "/clockevents/Timecard"],
   getCodeGroupsReset: ["GET", "/codegroups/Reset"],
   getCommCall: ["GET", "/comm/calls/{CallNum}"],
   getCommCallRecording: ["GET", "/comm/calls/{CallNum}/recording"],
