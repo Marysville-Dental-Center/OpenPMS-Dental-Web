@@ -60,13 +60,13 @@ const openings = () =>
   asked
     .filter(({ path, isByItself }) => !isByItself && /^\/(account|family|chart)modules\/\d+(\?|$)/.test(path))
     .map(({ path }) => path);
-/** What the page asks about a patient, in order: the name, alerts, popups, tasks and the inbox's count are asked by the frame for every page. */
+/** What the page asks about a patient, in order: the name, alerts, popups, tasks, the inbox's count and who is calling are asked by the frame for every page. */
 const ofPatients = () =>
   asked
     .map(({ path }) => path)
     .filter(
       (path) =>
-        !/^\/(app|auth|capabilities|referencedata|events|tasks|popups|comm\/inbox\/Count|patients\/Search|chartmodules\/\d+\/HealthHistory)/.test(
+        !/^\/(app|auth|capabilities|referencedata|events|tasks|popups|comm\/inbox\/Count|comm\/calls\/Live|patients\/Search|chartmodules\/\d+\/HealthHistory)/.test(
           path,
         ),
     );

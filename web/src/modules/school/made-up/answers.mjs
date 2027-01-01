@@ -18,7 +18,18 @@ const openRow = (words) => `(() => {
   return Boolean(row);
 })()`;
 const isOpen = `document.querySelector("[data-panel] input")`;
+/** In the development world the providers of other modules than the book's are hidden ones. */
+const hiddenToo = `(() => {
+  const box = [...document.querySelectorAll("label")].find((one) => one.textContent.includes("Show hidden"));
+  box?.click();
+  return Boolean(box);
+})()`;
 export const opened = [
+  {
+    name: "Students of the school",
+    address: "/school?part=students",
+    steps: [hiddenToo, `document.querySelector("[role=row][aria-selected]")`],
+  },
   { name: "One evaluation", address: "/school?part=evaluations", steps: [openRow("Crown preparation"), isOpen] },
   { name: "One evaluation definition", address: "/school?part=forms", steps: [openRow("Crown preparation"), isOpen] },
   { name: "One grading scale", address: "/school?part=scales", steps: [openRow("Points"), isOpen] },
