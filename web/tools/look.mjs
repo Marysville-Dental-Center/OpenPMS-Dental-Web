@@ -29,6 +29,8 @@ const addresses = [
   "/patients/1204/overview",
   "/patients/105/overview",
   "/patients/917/overview",
+  "/patients/912/family",
+  "/patients/914/family",
   "/patients/912/account",
   "/patients/912/chart",
   "/patients/901/chart",
