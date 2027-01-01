@@ -1349,7 +1349,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 9. In both programs: 0.
+New features written down: 10. In both programs: 0.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1362,6 +1362,8 @@ New features written down: 9. In both programs: 0.
 | Windows app | The schedules of several months at once | 2027-01-01 | Schedules | 6 |
 | Windows app | History of a verification beside the list | 2027-01-01 | Insurance verification | 5 |
 | Windows app | What the server read from the payer stands in the verification list | 2027-01-01 | Insurance verification | 5 |
+| Windows app | An import by itself only fills what is empty and adds allergies and problems; the rest waits for the staff | 2027-01-01 | Forms | 2 |
+| Web app | An import by itself only fills what is empty and adds allergies and problems; the rest waits for the staff | 2027-01-01 | Forms | 2 |
 <!-- /generated -->
 
 ## Known differences
