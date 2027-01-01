@@ -188,6 +188,7 @@ createRefAttach
 createReferral
 createRxPat
 createScheduledProcess
+createSchedulingRule
 createSheets
 createSigButDef
 createSigElementDef
@@ -333,6 +334,7 @@ deleteRepeatCharge
 deleteRxDef
 deleteRxPat
 deleteScheduledProcess
+deleteSchedulingRule
 deleteSheet
 deleteSheetDef
 deleteSigButDef
@@ -617,6 +619,7 @@ getScheduleDay
 getScheduleMonth
 getScheduledProcess
 getSchedulingRelease
+getSchedulingRule
 getServerInfo
 getSettingValues
 getSettingsCatalog
@@ -839,6 +842,7 @@ listRxNorms
 listRxPats
 listScheduledProcesses
 listSchedulingReleases
+listSchedulingRules
 listSigMessages
 listSites
 listSnomeds
@@ -1293,6 +1297,7 @@ updateRepeatChargeAmounts
 updateRxPat
 updateScheduledProcess
 updateSchedulingRelease
+updateSchedulingRule
 updateSettingValues
 updateSigButDef
 updateSigElementDef

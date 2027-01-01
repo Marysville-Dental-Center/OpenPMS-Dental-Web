@@ -7,6 +7,7 @@ const setup = makeSetup();
 /** As they are now. The operatories and views are those of the appointment book, and the made-up practice has no clinics. */
 export const lists = () => ({ ...setup.lists, Operatories: [], Clinics: [], ApptViews: [] });
 export const rights = [
+  "PatientServicesSetup",
   "Setup",
   "DefEdit",
   "SecurityAdmin",
@@ -46,6 +47,7 @@ export const looks = [
   "/setup/preferences/appointment",
   "/setup/security",
   "/setup/practice",
+  "/setup/appointments/online",
   "/setup/program-links",
   "/setup/display-fields?view=AccountModule",
   "/setup/display-fields?view=OrthoChart",

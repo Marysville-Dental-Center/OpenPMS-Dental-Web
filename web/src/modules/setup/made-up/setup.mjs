@@ -21,6 +21,7 @@ import { makePatients } from "./patients.mjs";
 import { preferences } from "./preferences.mjs";
 import { makePrograms } from "./programs.mjs";
 import { makeProviders } from "./providers.mjs";
+import { makeScheduling } from "./scheduling.mjs";
 import { makeSecurity } from "./security.mjs";
 import { makeServerSettings } from "./server-settings.mjs";
 import { makeSheets } from "./sheets.mjs";
@@ -414,6 +415,8 @@ export function makeSetup() {
     ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),
     ...programs,
+    ...makeScheduling({ refuse, check, touch }),
+    ...makePrograms({ lists, refuse, check, touch }),
     ...makeDisplay({ lists, refuse, check, touch }),
     ...makeImaging({ lists, table, refuse, check, touch }),
     ...makeClinicLists({ lists, table, refuse, check, touch }),

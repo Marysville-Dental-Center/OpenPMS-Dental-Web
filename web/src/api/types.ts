@@ -1409,15 +1409,34 @@ export interface Schemas {
   ScheduledProcessCreate: { ScheduledAction: Schemas["ScheduledActionEnum"]; TimeToRun: string | null; FrequencyToRun: Schemas["FrequencyToRunEnum"] };
   ScheduledProcessList: { Items: Array<Schemas["ScheduledProcess"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   ScheduledProcessUpdate: { ScheduledAction?: Schemas["ScheduledActionEnum"]; TimeToRun?: string | null; FrequencyToRun?: Schemas["FrequencyToRunEnum"] };
+  SchedulingAudience: "ExistingPatient" | "NewPatient" | "Link" | "Staff";
+  SchedulingCancellationRule: { PatientMayCancel?: boolean; Window?: string | null; ExemptIfBookedInsideWindow?: boolean; MoveInsideWindowIsLate?: boolean; FeeProcCode?: string | null; FeeMode?: "PerHourOfVisit" | "Flat"; RecordOnTimeCancellation?: boolean };
+  SchedulingConfirmation: { ExistingPatient?: number | null; NewPatient?: number | null; Link?: number | null; Staff?: number | null; Confirmed?: number | null };
+  SchedulingDayRule: { Day: Schemas["SchedulingWeekday"]; Open: string; Close: string; LatestStart?: string | null; Breaks?: Array<Schemas["SchedulingTimeRange"]> };
+  SchedulingLinkRules: { LifetimeDays?: number; ConfirmValidDaysAfter?: number };
+  SchedulingPacking: { Enabled?: boolean; MaxDeadAir?: string; MinUsableGap?: string; EmptyDayWallsOnly?: boolean };
   SchedulingRelease: { ReleaseNum: number; PatNum: number; PlannedAptNum: number; Mode: Schemas["SchedulingReleaseMode"]; State: Schemas["SchedulingReleaseState"]; WaitingFor: Array<Schemas["SchedulingReleaseWaitingFor"]>; ProvNum?: number | null; ProviderName?: string | null; OperatoryNums?: Array<number>; Windows?: Array<Schemas["SchedulingReleaseWindow"]>; AnyTime?: boolean; Preferences?: Schemas["SchedulingReleasePreferences"] | null; Minutes: number; VisitLabel?: string | null; ProcNums?: Array<number>; DateEarliest: string; DateLatest: string; After?: Schemas["SchedulingReleaseSequence"] | null; NotePatient?: string | null; NoteStaff?: string | null; ReleasedBy: "User" | "Rule"; ReleasedByUserNum?: number | null; RuleName?: string | null; ClinicNum?: number | null; RequestNum?: number | null; BookedAptNum?: number | null; ExhaustedTaskNum?: number | null; DateTimeCreated: string; DateTimeOpened?: string | null; DateTimeNotified?: string | null; DateTimeExhausted?: string | null; DateTimeClosed?: string | null; DateTStamp?: string };
+  SchedulingReleaseAutoRule: { Name: string; IsEnabled?: boolean; ProcCodes: Array<string>; Mode: Schemas["SchedulingReleaseMode"]; UseProviderPreset?: boolean; Windows?: Array<Schemas["SchedulingReleaseWindowPattern"]>; LatestDays?: number | null; MaxMinutes?: number; Preferences?: Schemas["SchedulingReleasePreferences"] };
   SchedulingReleaseList: { Items: Array<Schemas["SchedulingRelease"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   SchedulingReleaseMode: "SelfSchedule" | "StaffSchedule";
   SchedulingReleasePreferences: { Urgency?: "Routine" | "Soon" | "Asap" | "ByDate"; PartsOfDay?: Array<"Morning" | "Afternoon" | "Evening">; WithNextRecall?: boolean; NeedsAssistant?: boolean };
+  SchedulingReleasePreset: { ProvNum: number; OperatoryNums?: Array<number>; Windows?: Array<Schemas["SchedulingReleaseWindowPattern"]>; LatestDays?: number | null };
+  SchedulingReleaseRules: { Enabled?: boolean; DefaultLatestDays?: number; SoonDays?: number; ReopenOnCancel?: boolean; NotifyStaffSchedule?: boolean; NotifyWaitingSignature?: boolean; ExpiryStaffTask?: boolean; ExhaustedTaskListNum?: number | null; Presets?: Array<Schemas["SchedulingReleasePreset"]>; AutoRules?: Array<Schemas["SchedulingReleaseAutoRule"]> };
   SchedulingReleaseSequence: { AptNum: number; MinDays: number; MaxDays?: number | null };
   SchedulingReleaseState: "Waiting" | "Open" | "Exhausted" | "Booked" | "Expired" | "Withdrawn";
   SchedulingReleaseUpdate: { ProvNum?: number; OperatoryNums?: Array<number>; Windows?: Array<Schemas["SchedulingReleaseWindow"]>; AnyTime?: boolean; Preferences?: Schemas["SchedulingReleasePreferences"]; DateEarliest?: string; DateLatest?: string; After?: Schemas["SchedulingReleaseSequence"] | null; NotePatient?: string | null; NoteStaff?: string | null; Notify?: boolean };
   SchedulingReleaseWaitingFor: "Signature" | "PriorVisit" | "SavedPlan";
   SchedulingReleaseWindow: { DateFrom: string; DateTo: string; Days?: Array<Schemas["SchedulingWeekday"]>; Start: string; End: string };
+  SchedulingReleaseWindowPattern: { Days?: Array<Schemas["SchedulingWeekday"]>; Start: string; End: string };
+  SchedulingRequestRules: { TaskListNum?: number | null; TaskPriority?: number | null; Length?: string; MaxPreferredTimes?: number; RecallHoldDays?: number; ReasonTypes?: Array<{ Reason: string; AppointmentTypeNum: number; NeedsProcedures?: boolean }> };
+  SchedulingRule: { RuleNum: number; Name: string; IsEnabled: boolean; ClinicNum?: number | null; Audiences: Array<Schemas["SchedulingAudience"]>; OperatoryNums: Array<number>; BusyOperatoryNums?: Array<number> | null; BlockingBlockoutTypes?: Array<number> | null; VisitTypes: Array<Schemas["SchedulingVisitTypeRule"]>; Days: Array<Schemas["SchedulingDayRule"]>; SlotStep: string; LeadTime: string; MaxDaysAhead: number; MaxFutureAppointments?: number | null; Packing?: Schemas["SchedulingPacking"]; Confirmation?: Schemas["SchedulingConfirmation"]; Cancellation?: Schemas["SchedulingCancellationRule"]; Requests?: Schemas["SchedulingRequestRules"]; Waitlist?: Schemas["SchedulingWaitlistRules"]; StaffTasks?: Schemas["SchedulingStaffTasks"]; Links?: Schemas["SchedulingLinkRules"]; Releases?: Schemas["SchedulingReleaseRules"]; DateTStamp?: string };
+  SchedulingRuleCreate: { Name: string; IsEnabled?: boolean; ClinicNum?: number | null; Audiences: Array<Schemas["SchedulingAudience"]>; OperatoryNums: Array<number>; BusyOperatoryNums?: Array<number> | null; BlockingBlockoutTypes?: Array<number> | null; VisitTypes: Array<Schemas["SchedulingVisitTypeRule"]>; Days: Array<Schemas["SchedulingDayRule"]>; SlotStep: string; LeadTime: string; MaxDaysAhead: number; MaxFutureAppointments?: number | null; Packing?: Schemas["SchedulingPacking"]; Confirmation?: Schemas["SchedulingConfirmation"]; Cancellation?: Schemas["SchedulingCancellationRule"]; Requests?: Schemas["SchedulingRequestRules"]; Waitlist?: Schemas["SchedulingWaitlistRules"]; StaffTasks?: Schemas["SchedulingStaffTasks"]; Links?: Schemas["SchedulingLinkRules"]; Releases?: Schemas["SchedulingReleaseRules"] };
+  SchedulingRuleList: { Items: Array<Schemas["SchedulingRule"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  SchedulingRuleUpdate: { Name?: string; IsEnabled?: boolean; ClinicNum?: number | null; Audiences?: Array<Schemas["SchedulingAudience"]>; OperatoryNums?: Array<number>; BusyOperatoryNums?: Array<number> | null; BlockingBlockoutTypes?: Array<number> | null; VisitTypes?: Array<Schemas["SchedulingVisitTypeRule"]>; Days?: Array<Schemas["SchedulingDayRule"]>; SlotStep?: string; LeadTime?: string; MaxDaysAhead?: number; MaxFutureAppointments?: number | null; Packing?: Schemas["SchedulingPacking"]; Confirmation?: Schemas["SchedulingConfirmation"]; Cancellation?: Schemas["SchedulingCancellationRule"]; Requests?: Schemas["SchedulingRequestRules"]; Waitlist?: Schemas["SchedulingWaitlistRules"]; StaffTasks?: Schemas["SchedulingStaffTasks"]; Links?: Schemas["SchedulingLinkRules"]; Releases?: Schemas["SchedulingReleaseRules"] };
+  SchedulingStaffTasks: { Booked?: boolean; Cancelled?: boolean; BookedFromLink?: boolean; WaitlistJoined?: boolean; BookedFromRelease?: boolean; TaskListNum?: number | null; TaskLists?: { NewPatientBooked?: number | null; Booked?: number | null; BookedFromLink?: number | null; Cancelled?: number | null; WaitlistJoined?: number | null; BookedFromRelease?: number | null } };
+  SchedulingTimeRange: { Start: string; End: string };
+  SchedulingVisitTypeRule: { AppointmentTypeNum: number; Label?: string | null; Description?: string | null; Audiences: Array<Schemas["SchedulingAudience"]>; Mode: "Book" | "Request" | "Both"; OperatoryNums?: Array<number> | null; ProvNums?: Array<number> | null; IsDefault?: boolean };
+  SchedulingWaitlistRules: { Enabled?: boolean; MinDaysOut?: number };
   SchedulingWeekday: "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
   ScreenResult: { Operation: string; Result: "There" | "LeftOut" | "NotAllowed" | "Failed"; ETag?: string; AsOf?: string; Body?: Record<string, unknown>; Code?: string };
   SearchMode: "Default" | "UseSearchButton" | "RefreshWhileTyping";
@@ -2021,6 +2040,7 @@ export interface Operations {
   createReferral: { Body: Schemas["ReferralNew"]; Answer: Schemas["Referral"] };
   createRxPat: { Body: Schemas["RxPatNew"]; Answer: Schemas["RxPat"] };
   createScheduledProcess: { Body: Schemas["ScheduledProcessCreate"]; Answer: Schemas["ScheduledProcess"] };
+  createSchedulingRule: { Body: Schemas["SchedulingRuleCreate"]; Answer: Schemas["SchedulingRule"] };
   createSheets: { Body: { Sheets: Array<{ Sheet: Schemas["SheetUpdate"]; Fields: Array<Schemas["SheetFieldSave"]>; ToKiosk?: boolean }> }; Answer: { SheetNums: Array<number> } };
   createSigButDef: { Body: Schemas["SigButDefCreate"]; Answer: Schemas["SigButDef"] };
   createSigElementDef: { Body: Schemas["SigElementDefCreate"]; Answer: Schemas["SigElementDef"] };
@@ -2166,6 +2186,7 @@ export interface Operations {
   deleteRxDef: { Path: { RxDefNum: number }; Answer: undefined };
   deleteRxPat: { Path: { RxNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteScheduledProcess: { Path: { ScheduledProcessNum: number }; Answer: undefined };
+  deleteSchedulingRule: { Path: { RuleNum: number }; Answer: undefined };
   deleteSheet: { Path: { SheetNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteSheetDef: { Path: { SheetDefNum: number }; Answer: undefined };
   deleteSigButDef: { Path: { SigButDefNum: number }; Answer: undefined };
@@ -2450,6 +2471,7 @@ export interface Operations {
   getScheduleMonth: { Query: { DateFrom: string; DateTo: string; ProvNums?: Array<number>; EmployeeNums?: Array<number>; WithPracticeNotes?: boolean; WithClinicNotes?: boolean; ClinicNum?: number; InClinicOnly?: boolean }; Answer: Schemas["ScheduleMonth"] };
   getScheduledProcess: { Path: { ScheduledProcessNum: number }; Answer: Schemas["ScheduledProcess"] };
   getSchedulingRelease: { Path: { ReleaseNum: number }; Answer: Schemas["SchedulingRelease"] };
+  getSchedulingRule: { Path: { RuleNum: number }; Answer: Schemas["SchedulingRule"] };
   getServerInfo: { Answer: { HostName: string; Version: string; VersionComment: string; DatabaseName: string; DatabaseBytes: number } };
   getSettingValues: { Query: { Part: Schemas["SystemSettingsPart"] }; Answer: Schemas["SystemSettingValues"] };
   getSettingsCatalog: { Query?: { Part?: Schemas["SystemSettingsPart"] }; Answer: Schemas["SystemSettingList"] };
@@ -2672,6 +2694,7 @@ export interface Operations {
   listRxPats: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; ClinicNum?: number; PatNum?: number; ProvNum?: number; PharmacyNum?: number; SendStatus?: Schemas["RxSendStatus"]; ProcNum?: number; IsControlled?: boolean; RxType?: Schemas["RxTypes"]; RxDateFrom?: string; RxDateTo?: string }; Answer: Schemas["RxPatList"] };
   listScheduledProcesses: { Query?: { Offset?: number; Limit?: number; ScheduledAction?: Schemas["ScheduledActionEnum"] }; Answer: Schemas["ScheduledProcessList"] };
   listSchedulingReleases: { Query?: { PatNum?: number; ProvNum?: number; Mode?: Schemas["SchedulingReleaseMode"]; State?: Schemas["SchedulingReleaseState"]; PlannedAptNum?: number; ClinicNum?: number; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["SchedulingReleaseList"] };
+  listSchedulingRules: { Query?: { ClinicNum?: number; IsEnabled?: boolean; Offset?: number; Limit?: number }; Answer: Schemas["SchedulingRuleList"] };
   listSigMessages: { Query?: { Offset?: number; Limit?: number; ButtonIndex?: number; Acknowledged?: boolean; SentSince?: string; OpenOrSince?: string; SigMessageNums?: Array<number> }; Answer: Schemas["SigMessageList"] };
   listSites: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["SiteList"] };
   listSnomeds: { Query?: { Offset?: number; Limit?: number; SnomedCode?: string; Search?: string; SnomedCodes?: Array<string> }; Answer: Schemas["SnomedList"] };
@@ -3126,6 +3149,7 @@ export interface Operations {
   updateRxPat: { Path: { RxNum: number }; Body: Schemas["RxPatUpdate"]; Answer: Schemas["RxPat"] };
   updateScheduledProcess: { Path: { ScheduledProcessNum: number }; Body: Schemas["ScheduledProcessUpdate"]; Answer: Schemas["ScheduledProcess"] };
   updateSchedulingRelease: { Path: { ReleaseNum: number }; Body: Schemas["SchedulingReleaseUpdate"]; Answer: Schemas["SchedulingRelease"] };
+  updateSchedulingRule: { Path: { RuleNum: number }; Body: Schemas["SchedulingRuleUpdate"]; Answer: Schemas["SchedulingRule"] };
   updateSettingValues: { Query: { Part: Schemas["SystemSettingsPart"] }; Body: Schemas["SystemSettingValuesUpdate"]; Answer: Schemas["SystemSettingValues"] };
   updateSigButDef: { Path: { SigButDefNum: number }; Body: Schemas["SigButDefUpdate"]; Answer: Schemas["SigButDef"] };
   updateSigElementDef: { Path: { SigElementDefNum: number }; Body: Schemas["SigElementDefUpdate"]; Answer: Schemas["SigElementDef"] };
@@ -3357,6 +3381,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createReferral: ["POST", "/referrals"],
   createRxPat: ["POST", "/rxpats"],
   createScheduledProcess: ["POST", "/scheduledprocesses"],
+  createSchedulingRule: ["POST", "/scheduling/rules"],
   createSheets: ["POST", "/sheets/SaveNew"],
   createSigButDef: ["POST", "/sigbutdefs"],
   createSigElementDef: ["POST", "/sigelementdefs"],
@@ -3502,6 +3527,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteRxDef: ["DELETE", "/rxdefs/{RxDefNum}"],
   deleteRxPat: ["DELETE", "/rxpats/{RxNum}"],
   deleteScheduledProcess: ["DELETE", "/scheduledprocesses/{ScheduledProcessNum}"],
+  deleteSchedulingRule: ["DELETE", "/scheduling/rules/{RuleNum}"],
   deleteSheet: ["DELETE", "/sheets/{SheetNum}"],
   deleteSheetDef: ["DELETE", "/sheetdefs/{SheetDefNum}"],
   deleteSigButDef: ["DELETE", "/sigbutdefs/{SigButDefNum}"],
@@ -3786,6 +3812,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getScheduleMonth: ["GET", "/schedules/Period"],
   getScheduledProcess: ["GET", "/scheduledprocesses/{ScheduledProcessNum}"],
   getSchedulingRelease: ["GET", "/scheduling/releases/{ReleaseNum}"],
+  getSchedulingRule: ["GET", "/scheduling/rules/{RuleNum}"],
   getServerInfo: ["GET", "/computers/Server"],
   getSettingValues: ["GET", "/settings/values"],
   getSettingsCatalog: ["GET", "/settings/catalog"],
@@ -4008,6 +4035,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listRxPats: ["GET", "/rxpats"],
   listScheduledProcesses: ["GET", "/scheduledprocesses"],
   listSchedulingReleases: ["GET", "/scheduling/releases"],
+  listSchedulingRules: ["GET", "/scheduling/rules"],
   listSigMessages: ["GET", "/sigmessages"],
   listSites: ["GET", "/sites"],
   listSnomeds: ["GET", "/snomeds"],
@@ -4462,6 +4490,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateRxPat: ["PUT", "/rxpats/{RxNum}"],
   updateScheduledProcess: ["PUT", "/scheduledprocesses/{ScheduledProcessNum}"],
   updateSchedulingRelease: ["PUT", "/scheduling/releases/{ReleaseNum}"],
+  updateSchedulingRule: ["PUT", "/scheduling/rules/{RuleNum}"],
   updateSettingValues: ["PUT", "/settings/values"],
   updateSigButDef: ["PUT", "/sigbutdefs/{SigButDefNum}"],
   updateSigElementDef: ["PUT", "/sigelementdefs/{SigElementDefNum}"],

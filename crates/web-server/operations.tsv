@@ -188,6 +188,7 @@ POST	/refattaches	createRefAttach	save
 POST	/referrals	createReferral	save
 POST	/rxpats	createRxPat	save
 POST	/scheduledprocesses	createScheduledProcess	save
+POST	/scheduling/rules	createSchedulingRule	save
 POST	/sheets/SaveNew	createSheets	save
 POST	/sigbutdefs	createSigButDef	save
 POST	/sigelementdefs	createSigElementDef	save
@@ -333,6 +334,7 @@ DELETE	/repeatcharges/{RepeatChargeNum}	deleteRepeatCharge	save
 DELETE	/rxdefs/{RxDefNum}	deleteRxDef	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
 DELETE	/scheduledprocesses/{ScheduledProcessNum}	deleteScheduledProcess	save
+DELETE	/scheduling/rules/{RuleNum}	deleteSchedulingRule	save
 DELETE	/sheets/{SheetNum}	deleteSheet	save
 DELETE	/sheetdefs/{SheetDefNum}	deleteSheetDef	save
 DELETE	/sigbutdefs/{SigButDefNum}	deleteSigButDef	save
@@ -617,6 +619,7 @@ GET	/schedules/Day	getScheduleDay	read
 GET	/schedules/Period	getScheduleMonth	read
 GET	/scheduledprocesses/{ScheduledProcessNum}	getScheduledProcess	read
 GET	/scheduling/releases/{ReleaseNum}	getSchedulingRelease	read
+GET	/scheduling/rules/{RuleNum}	getSchedulingRule	read
 GET	/computers/Server	getServerInfo	read
 GET	/settings/values	getSettingValues	read
 GET	/settings/catalog	getSettingsCatalog	read
@@ -839,6 +842,7 @@ GET	/rxnorms	listRxNorms	read
 GET	/rxpats	listRxPats	read
 GET	/scheduledprocesses	listScheduledProcesses	read
 GET	/scheduling/releases	listSchedulingReleases	read
+GET	/scheduling/rules	listSchedulingRules	read
 GET	/sigmessages	listSigMessages	read
 GET	/sites	listSites	read
 GET	/snomeds	listSnomeds	read
@@ -1293,6 +1297,7 @@ POST	/repeatcharges/ChangeAmounts	updateRepeatChargeAmounts	save
 PUT	/rxpats/{RxNum}	updateRxPat	save
 PUT	/scheduledprocesses/{ScheduledProcessNum}	updateScheduledProcess	save
 PUT	/scheduling/releases/{ReleaseNum}	updateSchedulingRelease	save
+PUT	/scheduling/rules/{RuleNum}	updateSchedulingRule	save
 PUT	/settings/values	updateSettingValues	save
 PUT	/sigbutdefs/{SigButDefNum}	updateSigButDef	save
 PUT	/sigelementdefs/{SigElementDefNum}	updateSigElementDef	save
