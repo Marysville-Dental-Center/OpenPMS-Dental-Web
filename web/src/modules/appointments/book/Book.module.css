@@ -188,6 +188,15 @@
   white-space: pre-line;
 }
 
+.slot {
+  overflow: hidden;
+  padding: 0.1875rem 0.625rem;
+  background: var(--warning-subtle);
+  color: var(--text-secondary);
+  font-size: 0.9em;
+  white-space: pre-line;
+}
+
 .outline {
   background: none;
   outline: 2px solid var(--strip);

@@ -16,7 +16,7 @@ import {
   type Patient,
 } from "../book/answers";
 import { coloredProcedures, nameIn, textOf } from "../book/facts";
-import { blockoutsIn, hoursIn } from "../book/hours";
+import { asapSlotsIn, asapSlotText, blockoutsIn, hoursIn } from "../book/hours";
 import { place } from "../book/place";
 import type { View } from "../book/view";
 
@@ -170,18 +170,21 @@ function columnOf(
       start: minutesOf(one.StartTime),
       stop: minutesOf(one.StopTime),
     })),
-    blockouts: blockoutsIn(operatory, here)
-      .filter(isOfDay)
-      .map((one) => {
+    blockouts: [
+      ...blockoutsIn(operatory, here).map((one) => {
         const type = lists.Defs.find(({ DefNum }) => DefNum === one.BlockoutType);
-        return {
-          key: one.ScheduleNum,
-          start: minutesOf(one.StartTime),
-          stop: minutesOf(one.StopTime),
-          text: [type?.ItemName, one.Note].filter(Boolean).join(": "),
-          color: type?.ItemColor ?? 0,
-        };
+        return { one, text: [type?.ItemName, one.Note].filter(Boolean).join(": "), color: type?.ItemColor ?? 0 };
       }),
+      ...asapSlotsIn(operatory, here).map((one) => ({ one, text: asapSlotText(one).replace("\n", ": "), color: 0 })),
+    ]
+      .filter(({ one }) => isOfDay(one))
+      .map(({ one, text, color }) => ({
+        key: one.ScheduleNum,
+        start: minutesOf(one.StartTime),
+        stop: minutesOf(one.StopTime),
+        text,
+        color,
+      })),
   };
 }
 

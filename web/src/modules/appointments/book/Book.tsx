@@ -34,7 +34,17 @@ import styles from "./Book.module.css";
 import { Box } from "./Box";
 import { hasCards } from "./card";
 import { HoverCard } from "./HoverCard";
-import { blockoutsIn, firstOf, hoursIn, isHoliday, loadsOf, notesOf, tintsOf } from "./hours";
+import {
+  asapSlotsIn,
+  asapSlotText,
+  blockoutsIn,
+  firstOf,
+  hoursIn,
+  isHoliday,
+  loadsOf,
+  notesOf,
+  tintsOf,
+} from "./hours";
 import { type BookColors, bookColors, isLate } from "./look";
 import { place } from "./place";
 import { dayOf, type Held, type Hold } from "./useHold";
@@ -607,6 +617,15 @@ const Ground = memo(
             </div>
           );
         })}
+        {asapSlotsIn(operatory, blocks).map((one) => (
+          <div
+            key={one.ScheduleNum}
+            className={`${styles.ground} ${styles.slot}`}
+            style={ofTime(minutesOf(one.StartTime), minutesOf(one.StopTime))}
+          >
+            {asapSlotText(one)}
+          </div>
+        ))}
       </div>
     );
   },

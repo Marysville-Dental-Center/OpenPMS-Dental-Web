@@ -27,6 +27,12 @@ export function hoursIn(operatory: Operatory, blocks: readonly Block[], unassign
 export const blockoutsIn = (operatory: Operatory, blocks: readonly Block[]): readonly Block[] =>
   blocks.filter((one) => one.SchedType === "Blockout" && one.OperatoryNums.includes(operatory.OperatoryNum));
 
+/** Offered to patients on the ASAP list. Nobody changes them here, as in the Windows app (DrawWebSchedASAPSlots). */
+export const asapSlotsIn = (operatory: Operatory, blocks: readonly Block[]): readonly Block[] =>
+  blocks.filter((one) => one.SchedType === "WebSchedASAP" && one.OperatoryNums.includes(operatory.OperatoryNum));
+export const asapSlotText = (one: Block): string =>
+  ["Online Scheduling ASAP Slot", one.Note].filter(Boolean).join("\n");
+
 export interface Tint {
   provider: number;
   start: number;
