@@ -2,7 +2,7 @@
 //! What the server must know to start. Everything else is a setting of the practice in Open PMS.
 
 use crate::{
-    hand::LONGEST,
+    hand,
     listen::Certificate,
     scans::Sizes,
     sign_in::{Directory, Tickets, Ways},
@@ -11,7 +11,7 @@ use rustls::{
     ClientConfig, RootCertStore,
     pki_types::{CertificateDer, pem::PemObject},
 };
-use std::{env, error::Error, net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
+use std::{env, error::Error, net::SocketAddr, ops::RangeInclusive, path::PathBuf, sync::Arc, time::Duration};
 
 /// Where Ubuntu and Debian put Liberation and Carlito.
 const FONTS: &str = "/usr/share/fonts/truetype/liberation:/usr/share/fonts/truetype/crosextra";
@@ -30,7 +30,7 @@ pub struct Settings {
     /// The print system of this computer.
     pub print_system: SocketAddr,
     /// So long a patient may have a browser that was handed over.
-    pub longest_hand: Duration,
+    pub hand: hand::Time,
     /// The file with the pairings of helpers. Without it none can come in.
     #[cfg(feature = "helper")]
     pub helpers: Option<PathBuf>,
@@ -80,7 +80,7 @@ impl Settings {
             scans: scans(given("OPENPMS_WEB_SCAN_MB"), given("OPENPMS_WEB_SCANS_MB"))?,
             fonts: env::split_paths(&given("OPENPMS_WEB_FONTS").unwrap_or_else(|| FONTS.into())).collect(),
             print_system: print_system(given("OPENPMS_WEB_PRINT_SYSTEM"))?,
-            longest_hand: longest_hand(given("OPENPMS_WEB_HAND_MINUTES").as_deref())?,
+            hand: time_in_hand(given)?,
             names,
             api: needed("OPENPMS_API_ADDRESS")?,
             authority: needed("OPENPMS_API_AUTHORITY")?.into(),
@@ -109,11 +109,24 @@ fn print_system(given: Option<String>) -> Result<SocketAddr, Fault> {
     address.ok_or_else(|| "OPENPMS_WEB_PRINT_SYSTEM must be an address of this computer with its port, such as 127.0.0.1:631.".into())
 }
 
-/// From a minute to as long as a session can last.
-fn longest_hand(minutes: Option<&str>) -> Result<Duration, Fault> {
-    let Some(minutes) = minutes else { return Ok(LONGEST) };
-    let minutes = minutes.trim().parse::<u64>().ok().filter(|minutes| (1..=720).contains(minutes));
-    minutes.map(|minutes| Duration::from_secs(minutes * 60)).ok_or_else(|| "OPENPMS_WEB_HAND_MINUTES is a whole number from 1 to 720.".into())
+/// So long a patient may have a browser that was handed over, and so much more when they ask.
+fn time_in_hand(given: impl Fn(&str) -> Option<String>) -> Result<hand::Time, Fault> {
+    let usual = hand::Time::default();
+    let number = |name: &str, usual: u64, fits: RangeInclusive<u64>| match given(name) {
+        None => Ok(usual),
+        Some(number) => number
+            .trim()
+            .parse()
+            .ok()
+            .filter(|number| fits.contains(number))
+            .ok_or_else(|| Fault::from(format!("{name} is a whole number from {} to {}.", fits.start(), fits.end()))),
+    };
+    let minutes = |name, usual: Duration, fits| Ok::<_, Fault>(Duration::from_secs(number(name, usual.as_secs() / 60, fits)? * 60));
+    Ok(hand::Time {
+        longest: minutes("OPENPMS_WEB_HAND_MINUTES", usual.longest, 1..=720)?,
+        more: minutes("OPENPMS_WEB_HAND_MORE_MINUTES", usual.more, 0..=720)?,
+        times: u32::try_from(number("OPENPMS_WEB_HAND_MORE_TIMES", usual.times.into(), 0..=10)?)?,
+    })
 }
 
 /// Other computers reach the server only with HTTPS, and a test build never.
@@ -202,6 +215,18 @@ mod tests {
         assert_eq!(read(Some("[::1]:8631")).as_deref(), Some("[::1]:8631"));
         for bad in ["192.168.1.20:631", "0.0.0.0:631", "127.0.0.1", "printers.example.com:631"] {
             assert_eq!(read(Some(bad)), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn how_long_a_patient_may_have_it() {
+        let read = |set: &'static [(&str, &str)]| time_in_hand(|name| set.iter().find(|(one, _)| *one == name).map(|(_, value)| (*value).to_owned()));
+        let usual = read(&[]).expect("the usual");
+        assert_eq!((usual.longest.as_secs(), usual.more.as_secs(), usual.times), (1800, 900, 2));
+        let off = read(&[("OPENPMS_WEB_HAND_MORE_MINUTES", "0"), ("OPENPMS_WEB_HAND_MINUTES", " 10 ")]).expect("more is off");
+        assert_eq!((off.longest.as_secs(), off.more.as_secs()), (600, 0));
+        for wrong in [&[("OPENPMS_WEB_HAND_MINUTES", "0")], &[("OPENPMS_WEB_HAND_MORE_TIMES", "11")], &[("OPENPMS_WEB_HAND_MORE_MINUTES", "x")]] {
+            assert!(read(wrong).is_err(), "{wrong:?}");
         }
     }
 }

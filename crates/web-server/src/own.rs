@@ -33,6 +33,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/app/signers", post(signers::with_password))
         .route("/app/signers/{id}", delete(signers::remove))
         .route("/app/hand", post(hand::over))
+        .route("/app/hand/more", post(hand::more))
         .route("/app/signout", post(sign_out))
         .route("/app/active", post(active))
         .route("/app/events", get(events));

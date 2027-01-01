@@ -123,7 +123,7 @@ async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
         scans: scans::Scans::new(settings.scans, scanning::Limits::default()),
         prints: prints::Prints::new(prints::PrintSystem::new(settings.print_system)),
         papers: papers::Desk::new(&settings.fonts),
-        hands: hand::Hands::new(settings.longest_hand),
+        hands: hand::Hands::new(settings.hand),
     };
     let app = App::new(api, settings.names, settings.ways, settings.https.is_some(), parts);
     let listener = TcpListener::bind(settings.listen).await?;

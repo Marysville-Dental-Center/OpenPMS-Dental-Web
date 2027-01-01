@@ -124,18 +124,33 @@ asks with this browser's cookie. Why: [design.md, 3.6](design.md#36-in-a-patient
 | Request | Body | Answer |
 |---|---|---|
 | `GET /app/session` | | `"CanHandOver": true`: this server can hold it so, and people can sign in with name and password, without which nobody would get it back. Otherwise the page doesn't offer it |
-| `POST /app/hand` | `{ "Saves": [{ "Method": "POST", "Address": "/treatplans/4/Sign" }], "Reads": ["/documents/7/File"] }` | 200 `Session` with `"InHand": true`. 400 `not_to_hand_over` |
+| `POST /app/hand` | `{ "Saves": [{ "Method": "POST", "Address": "/treatplans/4/Sign" }], "Reads": ["/documents/7/File"] }` | 200 `Session` with `"InHand": true`, `HandEndsAt` (as `EndsAt`) and `CanExtendHand`. 400 `not_to_hand_over` |
+| `POST /app/hand/more` | | 200 `Session` with the later `HandEndsAt`. 409 `no_more_time`. For a patient who isn't through yet; the page offers it in the last two minutes, where `CanExtendHand` is true |
 
 - **The addresses** are those after `/api/v1`, with their query, exactly as the page will ask them: one save, or up to five of which the patient does one, such as the options of a
-  treatment; and at most 20 reads (`GET`). Each has to be on the list of operations. So it is these records and no others.
-- **What is answered in hand:** one of the saves, these reads, `GET /app/session`, `POST /app/active`, `GET` and `POST /app/signin`, and `POST /app/signout`. Everything else is 403 `in_hand`, also the live changes, in
+  treatment; and at most 20 reads (`GET`). So it is these records and no others.
+- **What can be handed over** is a list, and nothing else is: the saves `signTreatPlan` and `saveSheet`, and the reads `getDocumentFile`, `getPracticeFile`, `getSheet`, `getSheetWhole` and `getTreatPlan`,
+  each of which answers one record or one file. Nothing that lists or searches is on it.
+- **`Body` of a save** is what the save must have in its body, exactly so: `{ "Method": "POST", "Address": "/sheets/Save", "Body": { "SheetNum": 71, "InKiosk": true } }`. Of an object in it only the
+  members that are named. `saveSheet` has its record there and not in its address, so it is handed over only with these two: a number that is there already, and `InKiosk`. A new form is saved
+  before it is handed over.
+- **What isn't the patient's** a save may have only when `Body` names it: of `signTreatPlan` `Practice` and `Signer`, of `saveSheet` `PatNum`, `DocNum` and `IsDeleted` of its `Sheet`.
+- **For another save to come onto the list** (`SAVES` in `crates/web-server/src/hand.rs`, such as an eForm's):
+  1. It saves one record that is there already. Its number is in the address, or in a member of the body that `Body` has to name.
+  2. The API checks by the record that it is still open to a patient, and refuses one that is signed or taken back, whoever asks.
+  3. Every member that moves the record to somebody else, deletes it, reopens it or speaks for the staff is known, and stands among what isn't the patient's.
+  4. It is done once by its `Idempotency-Key`, or the version of the record (`If-Match`) refuses the second one.
+  5. Its body is JSON and no file, and its answer has nothing beyond this record.
+  6. It has a test through the whole server that another record, and each of those members, is refused.
+- **What is answered in hand:** one of the saves, these reads, `GET /app/session`, `POST /app/active`, `POST /app/hand/more`, `GET` and `POST /app/signin`, and `POST /app/signout`. Everything else is 403 `in_hand`, also the live changes, in
   each tab. An open stream gets `session` with `{ "Is": "InHand" }` and ends.
 - **The save goes alone:** without `Openpms-Screen`, as a screen is another read, and without a second person; whoever had signed in for a signature is signed out.
 - **One save is done, and once,** when an answer says so (2xx). After that all of them are 403 `in_hand` too. Refused (such as 412 or 422), it can be sent again, changed or not. When no answer says what became of it
   (`save_in_doubt`, a 409, a 5xx), only the very same may go again, and none of the others: the same `Idempotency-Key` and the same content, which the API does once.
 - **Nothing changes it or takes it back.** The page's **Give back** is `POST /app/signout`, and then the sign-in of somebody of the staff. If the server can't be reached at that moment, the
   session is still in hand, and ends by itself.
-- **It ends** after the practice's time without use, which `POST /app/active` begins anew for one who reads long, and after 30 minutes at the latest (`OPENPMS_WEB_HAND_MINUTES`), with `EndedReason` `InHand`.
+- **It ends** after the practice's time without use, which `POST /app/active` begins anew for one who reads long, and at `HandEndsAt`, 30 minutes after it
+  was handed over, with `EndedReason` `InHand`. The patient can have 15 minutes more, twice, and never more than the session has. It gives nothing new to read or to save.
 - **The browser stays held** after the session's end, and after a restart of the web server, until somebody signs in there with name and password. It has a cookie for that, `__Host-in-hand`,
   as closed as the session's (`HttpOnly`, `Secure`, `SameSite=Strict`), for 12 hours. Meanwhile `GET /app/signin` has no `"Windows"` among its `Ways`, and `GET /app/signin/windows` is 403
   `in_hand`: a Windows account says who signed in to the computer, and not who holds it.
@@ -152,6 +167,7 @@ passed on as they are. The web server's own:
 | 401 | `not_signed_in` | Covers the screen, asks for sign-in, keeps what was typed |
 | 401 | `session_ended`, with `EndedReason` | The same, and says why: the API's reasons, or `Restarted` when the web server was stopped |
 | 403 | `in_hand` | The browser was given to a patient. Says "Please give this back to our staff" |
+| 409 | `no_more_time` | There is no more time for this patient. The button goes away |
 | 400, 405, 415, 422 | `bad_request` | The server can't read what the page sent: a fault of the page, or an open page that is older than the server |
 | 403 | `csrf_failed` | Loads `/app/session` once and tries again; then says so |
 | 404 | `operation_not_allowed` | A page that is newer than its web server, for a moment at each update; else a fault of ours. What a page asks by itself stays quiet then. For what somebody pressed it says that the server is being updated |
@@ -538,6 +554,7 @@ Everything is given in the environment. There is no settings file yet.
 | `OPENPMS_DIRECTORY_AUTHORITY` | File (PEM) of the authority that the directory's certificate comes from |
 | `OPENPMS_KERBEROS_REALM` | For the Windows account without typing: the domain as Kerberos writes it, `EXAMPLE.COM`. `KRB5_KTNAME` names the key table with the key of `HTTP/<first of OPENPMS_WEB_NAMES>`. Only in a program built with `--features kerberos` |
 | `OPENPMS_WEB_HAND_MINUTES` | How long a patient may have a browser that was handed over, 30 if nothing is said; 1 to 720 |
+| `OPENPMS_WEB_HAND_MORE_MINUTES`, `OPENPMS_WEB_HAND_MORE_TIMES` | How much more a patient gets when they ask for it, 15, and how often, 2; 0 to 720 and 0 to 10. 0 in either turns it off |
 | `OPENPMS_WEB_HELPERS` | Only in a program built with the feature `helper`: the file with the pairings of helpers, which the server writes. Without it no helper can come in. Needs HTTPS |
 | `OPENPMS_WEB_FONTS` | The folders with the fonts for papers, with `:` between them. If nothing is said, those of Ubuntu's packages `fonts-liberation` and `fonts-crosextra-carlito`. A practice's own fonts go into a folder that is added here |
 | `OPENPMS_WEB_PRINT_SYSTEM` | The print system (CUPS) of this computer, `127.0.0.1:631` if nothing is said |

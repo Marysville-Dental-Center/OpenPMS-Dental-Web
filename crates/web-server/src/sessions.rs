@@ -117,6 +117,10 @@ impl Session {
         })
     }
 
+    pub fn ends_at(&self) -> &str {
+        &self.ends_at
+    }
+
     pub fn cookie(&self) -> &str {
         &self.cookie
     }

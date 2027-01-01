@@ -328,14 +328,108 @@ async fn of_several_saves_one_is_done() {
 }
 
 #[tokio::test]
-async fn who_reads_long_stays_and_not_for_ever() {
-    let trial = before_with(|app| app.hands = Hands::new(Duration::from_millis(300))).await;
+async fn a_form_is_held_to_its_record() {
+    let trial = signed_in().await;
+    // What isn't on the lists, and a form that no body holds to one record.
+    for body in [
+        r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save"}]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":71}}]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"InKiosk":true}}]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":null,"InKiosk":true}}]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":71,"InKiosk":false}}]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/appointments/7/Arrive"}]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/treatplans/4/Sign"}],"Reads":["/auth/me"]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/treatplans/4/Sign"}],"Reads":["/patients/912/Forms"]}"#,
+        r#"{"Saves":[{"Method":"POST","Address":"/treatplans/4/Sign"}],"Reads":["/commlogs?PatNum=912"]}"#,
+    ] {
+        assert_eq!(code(trial.hand_over(body).await).await, is(400, "not_to_hand_over"), "{body}");
+    }
+
+    let sheet = r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":71,"InKiosk":true}}],"Reads":["/sheets/71/Whole"]}"#;
+    assert_eq!(trial.hand_over(sheet).await.status(), StatusCode::OK);
+    let asked = trial.requests().len();
+    let save = async |body: &'static str| trial.ask_with(Method::POST, "/api/v1/sheets/Save", body, json_body).await;
+    for body in [
+        r#"{"SheetNum":72,"InKiosk":true,"Sheet":{}}"#,
+        r#"{"SheetNum":71,"Sheet":{}}"#,
+        r#"{"InKiosk":true,"Sheet":{}}"#,
+        r#"{"SheetNum":"71","InKiosk":true,"Sheet":{}}"#,
+        r#"{"SheetNum":71,"InKiosk":true,"SheetNum":72,"Sheet":{}}"#,
+        r#"{"SheetNum":71,"InKiosk":true,"Sheet":{"PatNum":913}}"#,
+        r#"{"SheetNum":71,"InKiosk":true,"Sheet":{"IsDeleted":true}}"#,
+        "",
+    ] {
+        assert_eq!(code(save(body).await).await, is(403, "in_hand"), "{body}");
+    }
+    for body in ["[]", "{"] {
+        assert_eq!(code(save(body).await).await, is(400, "malformed_body"), "{body}");
+    }
+    assert_eq!(trial.requests().len(), asked, "none of it came to the API");
+
+    assert_eq!(save(r#"{"SheetNum":72,"Fields":[{"XPos":10.35}],"InKiosk":true,"SheetNum":71,"Sheet":{}}"#).await.status(), StatusCode::OK);
+    let sent = json!({ "SheetNum": 71, "InKiosk": true, "Sheet": {}, "Fields": [{ "XPos": 10.35 }] });
+    assert_eq!(trial.made(|asked| asked.settled.clone()), [sent], "what was looked at is what goes on");
+    assert_eq!(code(save(r#"{"SheetNum":71,"InKiosk":true,"Sheet":{}}"#).await).await, is(403, "in_hand"));
+}
+
+#[tokio::test]
+async fn of_two_forms_the_body_says_which() {
+    let trial = signed_in().await;
+    let two = r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":71,"InKiosk":true,"Sheet":{"PatNum":912}}},{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":72,"InKiosk":true}}]}"#;
+    assert_eq!(trial.hand_over(two).await.status(), StatusCode::OK);
+    let save = async |body: &'static str| trial.ask_with(Method::POST, "/api/v1/sheets/Save", body, json_body).await;
+    // Of an object only what is named has to be so, and what is named may be sent.
+    assert_eq!(code(save(r#"{"SheetNum":71,"InKiosk":true,"Sheet":{"PatNum":913}}"#).await).await, is(403, "in_hand"));
+    assert_eq!(code(save(r#"{"SheetNum":72,"InKiosk":true,"Sheet":{"PatNum":912}}"#).await).await, is(403, "in_hand"));
+    assert_eq!(save(r#"{"SheetNum":71,"InKiosk":true,"Sheet":{"PatNum":912,"Description":"A"}}"#).await.status(), StatusCode::OK);
+    assert_eq!(code(save(r#"{"SheetNum":72,"InKiosk":true}"#).await).await, is(403, "in_hand"), "one of them, and once");
+}
+
+#[tokio::test]
+async fn a_patient_signs_in_their_own_box() {
+    let trial = signed_in().await;
     assert_eq!(trial.hand_over(HANDED).await.status(), StatusCode::OK);
+    let sign = async |body: &'static str| trial.ask_with(Method::POST, SIGN, body, json_body).await;
+    for body in [r#"{"Practice":{"Strokes":[]}}"#, r#"{"Signer":"Practice","Strokes":[]}"#] {
+        assert_eq!(code(sign(body).await).await, is(403, "in_hand"), "{body}");
+    }
+    assert_eq!(sign(r#"{"Patient":{"Strokes":[]},"ExpectedPatAmt":10.35}"#).await.status(), StatusCode::OK);
+}
+
+fn for_so_long(longest: u64, more: u64, times: u32) -> Hands {
+    Hands::new(Time { longest: Duration::from_millis(longest), more: Duration::from_millis(more), times })
+}
+
+#[tokio::test]
+async fn who_reads_long_stays_and_not_for_ever() {
+    let trial = before_with(|app| app.hands = for_so_long(300, 0, 2)).await;
+    let handed = content(trial.hand_over(HANDED).await).await;
+    assert_eq!(handed["CanExtendHand"], false, "it is turned off");
     assert_eq!(trial.ask(Method::POST, "/app/active", |_| ()).await.status(), StatusCode::NO_CONTENT);
+    assert_eq!(code(trial.ask(Method::POST, "/app/hand/more", |_| ()).await).await, is(409, "no_more_time"));
     timeout(Duration::from_secs(5), trial.app.sessions.all()[0].over()).await.expect("it ends by itself");
     let ended = content(trial.ask(Method::GET, "/app/session", |_| ()).await).await;
     assert_eq!((&ended["code"], &ended["EndedReason"]), (&json!("session_ended"), &json!("InHand")));
     assert_eq!(trial.windows(&trial.cookie).await, (false, StatusCode::FORBIDDEN), "still held");
+}
+
+#[tokio::test]
+async fn a_patient_gets_more_time_twice() {
+    let trial = before_with(|app| app.hands = for_so_long(600, 120_000, 2)).await;
+    let more = async || trial.ask(Method::POST, "/app/hand/more", |_| ()).await;
+    assert_eq!(code(more().await).await, is(409, "no_more_time"), "nobody has it in hand");
+    let handed = content(trial.hand_over(HANDED).await).await;
+    assert_eq!(handed["CanExtendHand"], true);
+    let first = content(more().await).await;
+    assert!(first["HandEndsAt"].as_str() > handed["HandEndsAt"].as_str() && first["CanExtendHand"] == true, "{handed} {first}");
+    tokio::time::sleep(Duration::from_millis(900)).await;
+    let now = content(trial.ask(Method::GET, "/app/session", |_| ()).await).await;
+    assert_eq!((&now["InHand"], &now["CanExtendHand"]), (&json!(true), &json!(true)), "past its first end");
+    let second = content(more().await).await;
+    assert!(second["HandEndsAt"].as_str() > first["HandEndsAt"].as_str() && second["CanExtendHand"] == false, "{first} {second}");
+    assert_eq!(code(more().await).await, is(409, "no_more_time"));
+    // It opens nothing.
+    assert_eq!(code(trial.ask(Method::GET, "/api/v1/auth/me", |_| ()).await).await, is(403, "in_hand"));
 }
 
 #[cfg(not(feature = "trial"))]

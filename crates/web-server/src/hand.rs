@@ -2,7 +2,13 @@
 //! "Hand to patient": a browser in a patient's hands gets what the shown paper needs and can save the one thing, and nothing else. It is the server that holds it so, whatever page or
 //! program asks. The way back is somebody of the staff who signs in with name and password (docs/design.md, section 3.6).
 
-use crate::{App, guard, operations::Operations, refusal::Refusal, sessions::Session};
+use crate::{
+    App, guard,
+    operations::Operations,
+    refusal::Refusal,
+    sessions::Session,
+    utc::{self, utc},
+};
 use api_client::Failure;
 use axum::{
     Json,
@@ -12,14 +18,14 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use std::{
     collections::HashMap,
     net::{IpAddr, SocketAddr},
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, Instant},
 };
-use tokio::time::sleep;
+use tokio::{sync::watch, time::sleep};
 
 /// As long as a session can last. The browser keeps its mark so long, and the server the address.
 const KEPT: Duration = Duration::from_secs(12 * 60 * 60);
@@ -28,8 +34,22 @@ const MARK: &str = "__Host-in-hand";
 const MOST_READS: usize = 20;
 /// Between so many a patient can choose: the options of a treatment.
 const MOST_SAVES: usize = 5;
-/// So long a patient may have it, if nothing else is said.
-pub const LONGEST: Duration = Duration::from_secs(30 * 60);
+
+/// How long a patient may have it.
+#[derive(Clone, Copy)]
+pub struct Time {
+    pub longest: Duration,
+    /// So much more at once, when they ask for it.
+    pub more: Duration,
+    /// So often.
+    pub times: u32,
+}
+
+impl Default for Time {
+    fn default() -> Self {
+        Self { longest: Duration::from_secs(30 * 60), more: Duration::from_secs(15 * 60), times: 2 }
+    }
+}
 
 /// What the page asks for when it hands over: addresses after `/api/v1`, with their query, as it will ask them.
 #[derive(Deserialize)]
@@ -45,15 +65,119 @@ pub struct Wanted {
 struct Save {
     method: String,
     address: String,
+    /// What the save has to have in its body, exactly so. Of an object in it only the members that are named here.
+    #[serde(default)]
+    body: Map<String, Value>,
+}
+
+/// A member of `Body`, and what it has to be.
+type Need = (&'static str, fn(&Value) -> bool);
+
+/// A save that can be handed over, by its operation.
+struct Kind {
+    operation: &'static str,
+    /// What `Body` has to say where the record isn't in the address.
+    needs: &'static [Need],
+    /// What a save may have only when `Body` says it: it isn't the patient's.
+    not_theirs: &'static [&'static [&'static str]],
+}
+
+/// No other save is handed over. A new one comes here with what it takes to hold it to one record.
+const SAVES: &[Kind] = &[
+    Kind { operation: "signTreatPlan", needs: &[], not_theirs: &[&["Practice"], &["Signer"]] },
+    Kind {
+        operation: "saveSheet",
+        needs: &[("SheetNum", |number| number.as_u64().is_some_and(|number| number > 0)), ("InKiosk", |is| *is == Value::Bool(true))],
+        not_theirs: &[&["Sheet", "PatNum"], &["Sheet", "DocNum"], &["Sheet", "IsDeleted"]],
+    },
+];
+
+/// The reads that can be handed over: each answers one record or one file, and none a list.
+const READS: &[&str] = &["getDocumentFile", "getPracticeFile", "getSheet", "getSheetWhole", "getTreatPlan"];
+
+/// One save in a patient's hands.
+struct Held {
+    method: Method,
+    address: String,
+    body: Map<String, Value>,
+    kind: &'static Kind,
+}
+
+impl Held {
+    fn read(one: Save, operations: &Operations) -> Option<Self> {
+        let method = Method::from_bytes(one.method.as_bytes()).ok()?;
+        let operation = operations.find(&method, path(&one.address)).filter(|operation| operation.saves && !operation.has_file)?;
+        let kind = SAVES.iter().find(|kind| kind.operation == operation.name)?;
+        let is_one_record = kind.needs.iter().all(|(name, fits)| one.body.get(*name).is_some_and(fits));
+        is_one_record.then_some(Self { method, address: one.address, body: one.body, kind })
+    }
+
+    /// Whether this is the save that was handed over.
+    fn is(&self, sent: &Map<String, Value>) -> bool {
+        has(sent, &self.body) && self.kind.not_theirs.iter().all(|path| at(sent, path).is_none() || at(&self.body, path).is_some())
+    }
+}
+
+/// Whether all that is wanted stands in it, exactly so.
+fn has(sent: &Map<String, Value>, wanted: &Map<String, Value>) -> bool {
+    wanted.iter().all(|(name, value)| match (sent.get(name), value) {
+        (Some(Value::Object(sent)), Value::Object(wanted)) => has(sent, wanted),
+        (sent, value) => sent == Some(value),
+    })
+}
+
+fn at<'a>(body: &'a Map<String, Value>, path: &[&str]) -> Option<&'a Value> {
+    let (last, before) = path.split_last()?;
+    before.iter().try_fold(body, |body, name| body.get(*name)?.as_object())?.get(*last)
+}
+
+/// An address without its query.
+fn path(address: &str) -> &str {
+    address.split('?').next().unwrap_or_default()
 }
 
 /// What a session in hand may still do.
 pub struct Hand {
     /// One of these can be done.
-    saves: Vec<(Method, String)>,
+    saves: Vec<Held>,
     reads: Vec<String>,
     /// Held while a save is under way, so that there is never a second one beside it.
     is: tokio::sync::Mutex<Is>,
+    rest: watch::Sender<Rest>,
+}
+
+/// How long it still goes.
+#[derive(Clone, Copy)]
+struct Rest {
+    until: Instant,
+    /// The same by the clock, in milliseconds since 1970: what the page is told.
+    said: i64,
+    /// The session's own end, which nothing moves.
+    at_most: Instant,
+    more: Duration,
+    times: u32,
+}
+
+impl Rest {
+    fn new(time: Time, session: &Session) -> Self {
+        let now = Instant::now();
+        // A session whose end can't be read gives no more than the first time.
+        let left =
+            utc::read(session.ends_at()).map_or(time.longest, |end| Duration::from_millis(u64::try_from(end - utc::now()).unwrap_or_default()));
+        let first = time.longest.min(left);
+        Self { until: now + first, said: utc::now() + ms(first), at_most: now + left, more: time.more, times: time.times }
+    }
+
+    /// With one more step, if there is one and it gives any time.
+    fn longer(self) -> Option<Self> {
+        let until = (self.until + self.more).min(self.at_most);
+        let said = self.said + ms(until.saturating_duration_since(self.until));
+        (self.times > 0 && until > self.until && Instant::now() < self.until).then(|| Self { until, said, times: self.times - 1, ..self })
+    }
+}
+
+fn ms(time: Duration) -> i64 {
+    i64::try_from(time.as_millis()).unwrap_or(i64::MAX)
 }
 
 /// How far it is with the one save.
@@ -87,15 +211,12 @@ impl OnItsWay<'_> {
 }
 
 impl Hand {
-    /// Only what the page may ask anyway.
-    fn read(wanted: Wanted, operations: &Operations) -> Option<Self> {
-        let find = |method: &Method, address: &str| operations.find(method, address.split('?').next().unwrap_or_default());
-        let of = |one: Save| Some((Method::from_bytes(one.method.as_bytes()).ok()?, one.address));
-        let saves = wanted.saves.into_iter().map(of).collect::<Option<Vec<_>>>()?;
-        let are_saves = (1..=MOST_SAVES).contains(&saves.len())
-            && saves.iter().all(|(method, address)| find(method, address).is_some_and(|operation| operation.saves && !operation.has_file));
-        let are_reads = wanted.reads.len() <= MOST_READS && wanted.reads.iter().all(|one| find(&Method::GET, one).is_some());
-        (are_saves && are_reads).then(|| Self { saves, reads: wanted.reads, is: tokio::sync::Mutex::default() })
+    /// Only what is on the lists here, and of that what the page may ask anyway.
+    fn read(wanted: Wanted, operations: &Operations, rest: Rest) -> Option<Self> {
+        let saves = wanted.saves.into_iter().map(|one| Held::read(one, operations)).collect::<Option<Vec<_>>>()?;
+        let is_read = |one: &String| operations.find(&Method::GET, path(one)).is_some_and(|operation| READS.contains(&operation.name));
+        let fits = (1..=MOST_SAVES).contains(&saves.len()) && wanted.reads.len() <= MOST_READS && wanted.reads.iter().all(is_read);
+        fits.then(|| Self { saves, reads: wanted.reads, is: tokio::sync::Mutex::default(), rest: watch::Sender::new(rest) })
     }
 
     /// Whether this is a read that the paper needs.
@@ -103,9 +224,17 @@ impl Hand {
         *method == Method::GET && self.reads.iter().any(|one| one == address)
     }
 
-    /// Which of the saves this is.
-    pub fn save(&self, method: &Method, address: &str) -> Option<usize> {
-        self.saves.iter().position(|(one, at)| one == method && at == address)
+    /// Whether one of the saves has this address. Which one it is, its content says: `held`.
+    pub fn saves(&self, method: &Method, address: &str) -> bool {
+        self.saves.iter().any(|one| one.method == *method && one.address == address)
+    }
+
+    /// Which of the saves this is, and its content as it goes on: what was looked at here, and not the text it came as, which could say a thing twice.
+    pub fn held(&self, method: &Method, address: &str, content: &[u8]) -> Result<(usize, Bytes), Refusal> {
+        let content = if content.is_empty() { b"{}" } else { content };
+        let sent: Map<String, Value> = serde_json::from_slice(content).map_err(|_| Refusal::no_object())?;
+        let save = self.saves.iter().position(|one| one.method == *method && one.address == address && one.is(&sent)).ok_or_else(Refusal::in_hand)?;
+        Ok((save, Value::Object(sent).to_string().into()))
     }
 
     /// Lets a save go out, unless one is done, or may be and this is another.
@@ -128,13 +257,12 @@ impl Hand {
 /// only: whether the Windows account of the computer is taken for whoever sits there. Name and password are never refused for it.
 pub struct Hands {
     held: Mutex<HashMap<IpAddr, Instant>>,
-    /// So long a patient may have a browser.
-    longest: Duration,
+    time: Time,
 }
 
 impl Hands {
-    pub fn new(longest: Duration) -> Self {
-        Self { held: Mutex::default(), longest }
+    pub fn new(time: Time) -> Self {
+        Self { held: Mutex::default(), time }
     }
 
     fn all(&self) -> MutexGuard<'_, HashMap<IpAddr, Instant>> {
@@ -175,6 +303,11 @@ pub fn can_hand_over(app: &App) -> bool {
 pub fn shown(app: &App, session: &Session) -> Value {
     let mut shown = session.shown();
     shown["CanHandOver"] = can_hand_over(app).into();
+    if let Some(hand) = session.hand() {
+        let rest = *hand.rest.borrow();
+        shown["HandEndsAt"] = utc(rest.said).into();
+        shown["CanExtendHand"] = rest.longer().is_some().into();
+    }
     shown
 }
 
@@ -186,21 +319,65 @@ pub async fn over(
     Json(wanted): Json<Wanted>,
 ) -> Result<Response, Refusal> {
     let session = guard::from_page(&app, &Method::POST, &headers)?;
-    let hand = Hand::read(wanted, &app.operations).filter(|_| can_hand_over(&app)).ok_or_else(Refusal::not_to_hand_over)?;
+    let rest = Rest::new(app.hands.time, &session);
+    let hand = Hand::read(wanted, &app.operations, rest).filter(|_| can_hand_over(&app)).ok_or_else(Refusal::not_to_hand_over)?;
+    let mut changes = hand.rest.subscribe();
     // The address first: should anything after it fail, too much is held and not too little.
     app.hands.all().insert(from.ip().to_canonical(), Instant::now());
     session.hand_over(hand)?;
-    let (held, longest) = (Arc::clone(&session), app.hands.longest);
+    let held = Arc::clone(&session);
     let mut answer = Json(shown(&app, &session)).into_response();
     tokio::spawn(async move {
-        tokio::select! {
-            () = held.over() => {}
-            () = sleep(longest) => {
-                let _ = held.sign_out(&app.api, "InHand").await;
+        loop {
+            let until = changes.borrow_and_update().until;
+            tokio::select! {
+                () = held.over() => return,
+                () = sleep(until.saturating_duration_since(Instant::now())) => {
+                    let _ = held.sign_out(&app.api, "InHand").await;
+                    return;
+                }
+                Ok(()) = changes.changed() => {}
             }
         }
     });
     set_mark(&mut answer, KEPT.as_secs());
     answer.extensions_mut().insert(guard::Done { what: "hand over", user: Some(session.user.user_num) });
     Ok(answer)
+}
+
+/// More time for a patient who isn't through yet. What they can read and save stays as it was named.
+pub async fn more(State(app): State<Arc<App>>, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = guard::from_page_or_in_hand(&app, &Method::POST, &headers)?;
+    let longer = |rest: &mut Rest| rest.longer().inspect(|longer| *rest = *longer).is_some();
+    if !session.hand().is_some_and(|hand| hand.rest.send_if_modified(longer)) {
+        return Err(Refusal::new(StatusCode::CONFLICT, "no_more_time", "There is no more time for this."));
+    }
+    let mut answer = Json(shown(&app, &session)).into_response();
+    answer.extensions_mut().insert(guard::Done { what: "more time in hand", user: Some(session.user.user_num) });
+    Ok(answer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_name_on_the_lists_is_an_operation_of_the_page() {
+        let all = include_str!("../operations.tsv");
+        let is_there = |name: &str, kind: &str| all.lines().any(|line| line.split('\t').skip(2).take(2).eq([name, kind]));
+        assert!(SAVES.iter().all(|one| is_there(one.operation, "save")));
+        assert!(READS.iter().all(|one| is_there(one, "read")));
+    }
+
+    #[test]
+    fn more_time_ends_with_the_session() {
+        let now = Instant::now();
+        let minutes = |minutes: u64| Duration::from_secs(minutes * 60);
+        let rest = Rest { until: now + minutes(30), said: 0, at_most: now + minutes(50), more: minutes(15), times: 9 };
+        let once = rest.longer().expect("fifteen more");
+        assert_eq!((once.until, once.said), (now + minutes(45), 900_000));
+        let twice = once.longer().expect("the last five");
+        assert_eq!(twice.until, now + minutes(50));
+        assert!(twice.longer().is_none(), "the session's end");
+    }
 }

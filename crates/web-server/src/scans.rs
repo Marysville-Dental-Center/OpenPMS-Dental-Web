@@ -12,6 +12,7 @@ use crate::{
     log, pass_on,
     refusal::Refusal,
     sessions::{Session, random},
+    utc::now,
 };
 use api_client::Failure;
 use axum::{
@@ -28,7 +29,7 @@ use serde_json::{Value, json};
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 use tokio::{
     task::AbortHandle,
@@ -224,11 +225,6 @@ fn offers(can: &Capabilities) -> Value {
         (!colors.is_empty()).then(|| json!({ "Source": place, "IsBothSides": is_both_sides, "Colors": colors }))
     });
     sources.collect()
-}
-
-fn now() -> i64 {
-    let since = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
-    i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
 }
 
 async fn ask(scanner: &Scanner) -> Result<Capabilities, Error> {

@@ -3,7 +3,7 @@
 
 use crate::{
     App, door,
-    hand::{Hands, LONGEST},
+    hand::{Hands, Time},
     helper_file,
     helper_hub::{Do, Wanted},
     helper_pairing::Known,
@@ -114,7 +114,7 @@ const SHORT: Limits =
 const EVENTS: &str = "id: 5\nevent: position\ndata: {\"Series\":\"a\",\"EventNum\":5}\n\nid: 6\nevent: appointment.updated\ndata: {\"EventNum\":6,\"Type\":\"appointment.updated\"}\n\n";
 
 fn tokens(number: u32) -> Value {
-    json!({ "AccessToken": format!("t{number}"), "RefreshToken": format!("rt{number}"), "ExpiresAt": "2027-01-01T08:00:00-08:00", "IdleTimeout": "00:20:00" })
+    json!({ "AccessToken": format!("t{number}"), "RefreshToken": format!("rt{number}"), "ExpiresAt": "2127-01-01T08:00:00-08:00", "IdleTimeout": "00:20:00" })
 }
 
 fn refused(reason: &str) -> Response {
@@ -440,6 +440,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/auth/sessions/Refresh", post(refresh))
         .route("/api/v1/auth/sessions/SignOut", post(sign_out))
         .route("/api/v1/treatplans/{number}/Sign", post(sign))
+        .route("/api/v1/sheets/Save", post(settle))
         .route("/api/v1/auth/directory/Users", post(directory_users))
         .route("/api/v1/auth/directory/Attempts", post(directory_attempt))
         .route("/api/v1/auth/signinscreen", get(async || Json(json!({ "IsNameTyped": true }))))
@@ -484,7 +485,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
     let address = format!("http://{}", listener.local_addr().expect("an address"));
     tokio::spawn(async move { axum::serve(listener, api).await });
 
-    let parts = crate::Parts { scans, prints, papers: desk(), hands: Hands::new(LONGEST) };
+    let parts = crate::Parts { scans, prints, papers: desk(), hands: Hands::new(Time::default()) };
     let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true, parts);
     let issued: Issued = serde_json::from_value(tokens(0)).expect("as the API writes it");
     Trial::of(app, made, &issued)
@@ -755,7 +756,7 @@ async fn before_with(change: impl FnOnce(&mut App)) -> Trial {
         scans: Arc::clone(&trial.app.scans),
         prints: no_printers(),
         papers: desk(),
-        hands: Hands::new(LONGEST),
+        hands: Hands::new(Time::default()),
     };
     change(&mut app);
     Trial { app: Arc::new(app), ..trial }

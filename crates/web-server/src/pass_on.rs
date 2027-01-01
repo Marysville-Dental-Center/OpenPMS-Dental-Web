@@ -48,8 +48,8 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
     let operation = app.operations.find(&head.method, path).ok_or_else(Refusal::not_allowed)?;
     let path = head.uri.query().map_or_else(|| path.to_owned(), |query| format!("{path}?{query}"));
     let hand = session.hand();
-    let save = hand.and_then(|hand| hand.save(&head.method, &path));
-    if hand.is_some_and(|hand| save.is_none() && !hand.reads(&head.method, &path)) {
+    let hand_saves = hand.filter(|hand| hand.saves(&head.method, &path));
+    if hand.is_some_and(|hand| hand_saves.is_none() && !hand.reads(&head.method, &path)) {
         return Err(Refusal::in_hand());
     }
     let signers = signers::named(&session, &head.headers, operation.saves)?;
@@ -84,6 +84,14 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
         answer
     } else {
         let mut content = body::to_bytes(content, LARGEST).await.map_err(|_| Refusal::too_large())?;
+        let save = match hand_saves {
+            Some(hand) => {
+                let save;
+                (save, content) = hand.held(&head.method, &path, &content)?;
+                Some((hand, save))
+            }
+            None => None,
+        };
         if let Some(member) = operation.computer {
             content = at_computer(&content, member, &session.web_app)?;
         }
@@ -91,13 +99,13 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
             let (mut parts, content) = http::Request::new(Full::from(content.clone())).into_parts();
             fill(&mut parts);
             // This body is the web server's own, also where the page sent none.
-            if operation.computer.is_some() {
+            if operation.computer.is_some() || save.is_some() {
                 parts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
             }
             http::Request::from_parts(parts, content)
         };
         let key = head.headers.get("idempotency-key");
-        let on_its_way = match hand.zip(save) {
+        let on_its_way = match save {
             Some((hand, save)) => Some(hand.send(save, key, &content).await?),
             None => None,
         };
