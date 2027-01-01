@@ -3,6 +3,7 @@
 // patient shows at once, and is asked about before anything is saved.
 import { useEffect, useRef, useState } from "react";
 import { useAutomations } from "../../app/automations/useAutomations";
+import { useClinics } from "../../app/clinics";
 import { useApi } from "../../app/data";
 import { Link } from "../../app/Link";
 import { isPrefOn, type Lists, prefOf, useLists } from "../../app/lists";
@@ -137,7 +138,8 @@ function Edit({
   const ask = useAsk();
   const tell = useTell();
   const rights = useRights();
-  const { Prefs, Providers, Pharmacies, Clinics, ProcedureCodes } = lists;
+  const { Prefs, Providers, Pharmacies, ProcedureCodes } = lists;
+  const clinics = useClinics(lists);
   const isEhr = isPrefOn(Prefs, "ShowFeatureEhr");
   const hasProcedures = isPrefOn(Prefs, "RxHasProc");
   const hasClinics = prefOf(Prefs, "EasyNoClinics") === "0";
@@ -477,11 +479,7 @@ function Edit({
               value={mine.ClinicNum}
               canBeNone
               none="Unassigned"
-              choices={Clinics.map(({ ClinicNum, Abbr, IsHidden }) => ({
-                value: ClinicNum,
-                text: Abbr,
-                isHidden: IsHidden,
-              }))}
+              choices={clinics?.choices(rx?.ClinicNum) ?? []}
               readOnly={readOnly}
               onChange={(ClinicNum) => {
                 const there = choicesAt(ClinicNum, rx?.ProvNum || null);
