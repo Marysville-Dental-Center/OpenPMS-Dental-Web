@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Rx Manage in the frame: the list, New Rx with a template and its alert, printing, and the services of other companies.
+import { readFileSync } from "node:fs";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { newer, savesMeanwhile } from "../../../app/colleague";
@@ -283,6 +284,41 @@ test("several on a layout whose texts grow over its sheet: each on a paper of it
     ["Rx", [302]],
     ["Rx", [301]],
   ]);
+});
+
+const layouts = JSON.parse(readFileSync("../crates/web-server/src/papers/filled/prescriptions.json", "utf8"));
+/** A server that has the built-in layout with room for two lines of directions. */
+const olderServer = ({ name }: { name: string }) =>
+  name === "POST /sheets/Fill"
+    ? {
+        Sheet: { SheetType: "Rx", Width: 425, Height: 550, IsLandscape: true },
+        Fields: layouts.Rx.Fields.map((field: { FieldName: string }) =>
+          field.FieldName === "Sig"
+            ? { ...field, Width: 325, Height: 28, FieldValue: "One in the morning\nOne at noon\nOne at night" }
+            : field,
+        ),
+        Grids: [],
+      }
+    : undefined;
+test("three lines of directions on a server with the older built-in layout: printed in our places", async () => {
+  let paper = "";
+  printed.mockImplementation(() => {
+    paper = document.querySelector("[data-paper]")?.textContent ?? "";
+    window.dispatchEvent(new Event("afterprint"));
+  });
+  open("/patients/912/prescriptions", { instead: olderServer });
+  await press("Save and Print", await withTemplate("rinse"));
+  await press("No", await dialog("Did the prescription print?"));
+  expect(paper).toMatch(/One in the morning.*One at noon.*One at night/);
+});
+test("a layout of the practice's own keeps its places: what has no room in them isn't printed", async () => {
+  const more = { SheetDefs: [{ SheetDefNum: 5, SheetType: "Rx", Description: "Ours" }] };
+  const own = more.SheetDefs.map((one) => ({ PrefName: "SheetsDefaultRx", ValueString: String(one.SheetDefNum) }));
+  const { of } = open("/patients/912/prescriptions", { instead: olderServer, more: { ...more, Prefs: own } });
+  await press("Save and Print", await withTemplate("rinse"));
+  expect(await screen.findByText(/doesn't fit into its field: .*directions/i)).toBeTruthy();
+  expect(of("POST /sheets/Fill")[0]?.body.SheetDefNum).toBe(5);
+  expect(printed).not.toHaveBeenCalled();
 });
 
 test("Edit Rx: only what is changed goes, with the version, and the audit trail keeps what is typed", async () => {

@@ -56,6 +56,10 @@ version 2 or later, used here under version 3):
     "ClaimFormADA 2024.xml" and LabelPatientMail.xml
 - crates/web-server/src/papers/check.rs: CheckSheets.cs in OpenPmsDentalBusiness/SheetFramework
   and the layout InternalCheck.xml, the fork's own part, AGPL-3.0-or-later
+- crates/web-server/src/papers/filled/prescriptions.json: places and fonts of the fields from
+  the layouts Rx.xml, RXMulti.xml and RxInstruction.xml in OpenPmsDentalBusiness/Resources, and
+  web/src/modules/prescriptions/places.ts: OwnPrescriptionLayout.cs in OpenPmsDentalBusiness/Api/Images, the fork's
+  own part, AGPL-3.0-or-later, both as of release 1.0.5
 - web/src/app/permissions.data.ts: the names of the permissions and their
   words, by tools/permissions.py from
   OpenPmsDentalBusiness/TableTypes/GroupPermission.cs

@@ -10,6 +10,7 @@ import type { Filled } from "../../app/sheets/drawing";
 import { NotPrinted, usePrintSheets } from "../../app/sheets/usePrintSheets";
 import { useAsk } from "../../ui/Dialog";
 import { shortDate } from "../../ui/dates";
+import { inOurPlaces } from "./places";
 import { asksForProcedure, missingIn, type RxPat } from "./rx";
 import { builtInPlaces, inBatches, isTorn, type Kind, type Layout, layoutFor, placesIn } from "./sheet";
 import { useReadAgain } from "./useReadAgain";
@@ -51,8 +52,10 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
       if (places === 0)
         throw new NotPrinted("MultiRx sheet is invalid. It has no place for a whole prescription: change it in Setup.");
     }
-    const filled = async (layout: Layout, RxNums: number[]) =>
-      (await askApi("fillSheet", { Body: { ...layout, PatNum, ClinicNum, RxNums } })).data;
+    const filled = async (layout: Layout, RxNums: number[]) => {
+      const { data } = await askApi("fillSheet", { Body: { ...layout, PatNum, ClinicNum, RxNums } });
+      return "BuiltIn" in layout ? await inOurPlaces(data, layout.BuiltIn) : data;
+    };
     const sheets: Filled[] = [];
     let isApart = false;
     for (const batch of inBatches(RxNums, places)) {

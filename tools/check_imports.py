@@ -4,7 +4,8 @@
   ui, api          import from nothing else in src
   modules/<name>   import from app, ui, api and themselves, never from another module
   app              may import from all: it opens the modules
-  app/licenses.ts  alone reads above src: the license texts of the repository
+  above src        two files read, and no third: app/licenses.ts the license texts of the repository, and modules/prescriptions/places.ts the built-in
+                   layouts of prescriptions, of which the web server's papers and the page have one copy
 
 And no two files of a folder whose names differ only in case (Rows.tsx and rows.ts): on Windows and macOS an import of one finds the other, and nothing
 compiles there.
@@ -36,6 +37,11 @@ MAY_MARKUP = {
     "app/xml.ts": {"DOMParser", "createPolicy"},
     "app/tests-unit.ts": {"DOMParser"},
     "ui/image-viewer/useFiltered.ts": {"createPolicy"},
+}
+
+ABOVE_SRC = {
+    "app/licenses.ts": r"\.\./\.\./\.\./(NOTICE|LICENSE[\w.-]*)\?raw",
+    "modules/prescriptions/places.ts": r"(\.\./){4}crates/web-server/src/papers/filled/prescriptions\.json",
 }
 
 
@@ -90,7 +96,7 @@ def main():
                 continue
             to = (file.parent / target).resolve()
             if not to.is_relative_to(src):
-                if file.relative_to(src).as_posix() == "app/licenses.ts" and re.fullmatch(r"\.\./\.\./\.\./(NOTICE|LICENSE[\w.-]*)\?raw", target):
+                if re.fullmatch(ABOVE_SRC.get(file.relative_to(src).as_posix(), "(?!)"), target):
                     continue
                 faults.append(f"{file.relative_to(src)}: {target} leads out of src")
                 continue

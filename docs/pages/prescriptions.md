@@ -16,7 +16,8 @@ what is set up to happen by itself after a new prescription, where its condition
 | `useRx.ts`, `words.ts` | One prescription with its saves; what to say when one is refused |
 | `Prescriptions.tsx`, `Monitoring.tsx` | The list, and the card of the monitoring service |
 | `RxPanel.tsx`, `DrugField.tsx`, `AuditTrail.tsx` | New Rx and Edit Rx |
-| `sheet.ts`, `Paper.tsx`, `usePrinting.tsx` | Which layout, where its texts go, and the printer |
+| `sheet.ts`, `usePrinting.tsx` | Which layout, and the printer |
+| `places.ts` | The places of the built-in layouts, for a server that has older ones. They are in `crates/web-server/src/papers/filled/prescriptions.json` |
 | `ErxPanel.tsx`, `otherWindow.ts` | Electronic prescribing; another company's page in a window of its own |
 
 ## Opening it from another page
@@ -70,6 +71,9 @@ them; here one chooses the printer in the browser's window.
 The API fills the practice's layout (`fillSheet`), and the page draws it: texts, lines, frames, check marks and the practice's pictures. For one prescription it is the clinic's default, else the practice's
 (`SheetsDefaultRx`), else the one that is built in. For several, and for the patient's instructions, it is the first of its kind. A text that is too long for its place is set
 smaller. If the drug, the directions, the quantity or any other text has no room even then, the page names it and prints nothing; of a name or an address that has none it asks ([the rule](../web-server.md#papers)). What the page can't draw it names, and prints nothing then.
+
+**A built-in layout has our places.** A server can have an older copy of it, with room for two lines of directions. Then the page puts each field where our own layout has it, with room for four lines; the texts
+stay the server's. So does the Windows app from 1.0.5 on, and both give the same paper. Where a field has no partner in our layout, the whole sheet stays as it came, and so does a practice's own layout.
 
 After the browser's window for printing the page asks **Did the prescription print?** Only with Yes it counts as printed (`printRxPats`).
 
