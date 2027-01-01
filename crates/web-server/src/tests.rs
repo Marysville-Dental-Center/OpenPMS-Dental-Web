@@ -466,6 +466,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/treatplans/{number}/Sign", post(sign))
         .route("/api/v1/sheets/Save", post(settle))
         .route("/api/v1/eforms/Save", post(save_eform))
+        .route("/api/v1/capabilities", get(said))
         .route("/api/v1/auth/directory/Users", post(directory_users))
         .route("/api/v1/auth/directory/Attempts", post(directory_attempt))
         .route("/api/v1/auth/signinscreen", get(async || Json(json!({ "IsNameTyped": true }))))

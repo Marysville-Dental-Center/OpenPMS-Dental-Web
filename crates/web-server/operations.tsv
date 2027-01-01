@@ -194,13 +194,12 @@ POST	/referrals	createReferral	save
 POST	/rxpats	createRxPat	save
 POST	/scheduledprocesses	createScheduledProcess	save
 POST	/scheduling/rules	createSchedulingRule	save
-POST	/sheets/SaveNew	createSheets	save
 POST	/sheets/SaveNew	createSheets	save		120
 POST	/sigbutdefs	createSigButDef	save
 POST	/sigelementdefs	createSigElementDef	save
 POST	/sigmessages	createSigMessage	save
 POST	/sites	createSite	save
-POST	/speech/jobs/{JobNum}/Drafts	createSpeechDraft	save
+POST	/speech/jobs/{JobNum}/Drafts	createSpeechDraft	save		150
 POST	/stateabbrs	createStateAbbr	save
 POST	/statements	createStatement	save
 POST	/statements/{StatementNum}/Document	createStatementDocument	save
@@ -388,7 +387,6 @@ POST	/procedurelogs/Discount	discountProcedures	save
 POST	/discountplansubs/{DiscountSubNum}/Drop	dropDiscountPlanSub	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
 POST	/programs/Ensure	ensureProgramLinks	save
-POST	/postcards/Estimate	estimatePostcards	save
 POST	/postcards/Estimate	estimatePostcards	save		330
 POST	/eforms/Fill	fillEForm	read
 POST	/sheets/Fill	fillSheet	read
@@ -504,12 +502,6 @@ GET	/emailattaches/{EmailAttachNum}/File	getEmailAttachFile	read		600
 GET	/emailautographs/{EmailAutographNum}	getEmailAutograph	read
 GET	/emailmessages/{EmailMessageNum}	getEmailMessage	read
 GET	/emailtemplates/{EmailTemplateNum}	getEmailTemplate	read
-GET	/employees/{EmployeeNum}	getEmployee	read
-GET	/employers/{EmployerNum}	getEmployer	read
-GET	/encounters/{EncounterNum}	getEncounter	read
-GET	/eobattaches/{EobAttachNum}	getEobAttach	read
-GET	/emailattaches/{EmailAttachNum}/File	getEmailAttachFile	read		600
-GET	/emailmessages/{EmailMessageNum}	getEmailMessage	read
 GET	/employees/{EmployeeNum}	getEmployee	read
 GET	/employers/{EmployerNum}	getEmployer	read
 GET	/encounters/{EncounterNum}	getEncounter	read
@@ -983,7 +975,6 @@ POST	/claims/{ClaimNum}/ReceivePayment	receiveClaimPayment	save
 POST	/etranss/{EtransNum}/ReceiveClaim	receiveEraClaim	save
 POST	/supplies/Receive	receiveSupplies	save
 POST	/speech/consents	recordSpeechConsent	save
-POST	/patients/ReformatPhoneNumbers	reformatPhoneNumbers	save
 POST	/patients/ReformatPhoneNumbers	reformatPhoneNumbers	save		1800
 POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/rxpats/ErxRefresh	refreshErx	save
@@ -1003,7 +994,6 @@ POST	/clinics/Reorder	reorderClinics	save
 POST	/covcats/Reorder	reorderCovCats	save
 POST	/feescheds/Reorder	reorderFeeScheds	save		1800
 POST	/imagingdevices/Reorder	reorderImagingDevices	save
-POST	/feescheds/Reorder	reorderFeeScheds	save		1800
 POST	/insfilingcodes/Reorder	reorderInsFilingCodes	save
 POST	/mountdefs/Reorder	reorderMountDefs	save
 POST	/orthohardwarespecs/Reorder	reorderOrthoHardwareSpecs	save
@@ -1096,10 +1086,8 @@ POST	/ehrlabs/Save	saveEhrLab	save
 POST	/feeschedgroups/Save	saveFeeSchedGroup	save		1800
 POST	/fees/Save	saveFees	save		1800
 POST	/documents/Adjustments	saveImageAdjustments	save
-POST	/insbluebookrules/Save	saveInsBlueBookRules	save
 POST	/insbluebookrules/Save	saveInsBlueBookRules	save		1800
 POST	/insplans/Save	saveInsPlanEdit	save
-POST	/insbluebookrules/Save	saveInsBlueBookRules	save		1800
 POST	/labcases/Save	saveLabCase	save
 POST	/laboratories/Save	saveLaboratory	save
 POST	/maintitems/{MaintItemNum}/Setup	saveMaintItemSetup	save

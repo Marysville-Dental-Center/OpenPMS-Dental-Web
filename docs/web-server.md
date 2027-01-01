@@ -135,9 +135,10 @@ asks with this browser's cookie. Why: [design.md, 3.6](design.md#36-in-a-patient
   treatment; and at most 20 reads (`GET`). So it is these records and no others.
 - **What can be handed over** is a list, and nothing else is: the saves `signTreatPlan`, `saveSheet` and `saveEForm`, and the reads `getDocumentFile`, `getPracticeFile`, `getSheet`, `getSheetWhole` and `getTreatPlan`,
   each of which answers one record or one file. Nothing that lists or searches is on it.
-- **`Body` of a save** is what the save must have in its body, exactly so: `{ "Method": "POST", "Address": "/sheets/Save", "Body": { "SheetNum": 71, "InKiosk": true } }`. Of an object in it only the
-  members that are named. `saveSheet` has its record there and not in its address, so it is handed over only with these two: a number that is there already, and `InKiosk`. A new form is saved
-  before it is handed over.
+- **`Body` of a save** is what the save must have in its body, exactly so: `{ "Method": "POST", "Address": "/sheets/Save", "Body": { "SheetNum": 71 } }`. Of an object in it only the members that are
+  named. `saveSheet` has its record there and not in its address, so it is handed over only with the number of a sheet that is there already. A new form is saved before it is handed over.
+- **`InKiosk`** tells the API to hold a save to what a patient may do. The web server adds it to each `saveSheet`, and to `saveEForm` where `getCapabilities` lists the feature `UnfinishedForms`, which it
+  asks when it is handed over. The page needn't send it.
 - **What isn't the patient's** a save may have only when `Body` names it: of `signTreatPlan` `Practice` and `Signer`, of `saveSheet` `PatNum`, `DocNum` and `IsDeleted` of its `Sheet`.
 - **An eForm** is handed over with `{ "EFormNum": 81 }` as the save's `Body`, by itself: one save and no `Reads`, as the page has read all that it shows before. The save has nothing but the patient's
   answers: of `EForm` `DateTimeSubmitted`, of each of its `Fields` `EFormFieldNum` with either `ValueString` or `Signature` (`Strokes`, `BoxWidth` and `BoxHeight`), and `IsMedicationNone`. With any other

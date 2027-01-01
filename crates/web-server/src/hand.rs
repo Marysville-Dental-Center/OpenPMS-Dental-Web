@@ -73,6 +73,17 @@ struct Save {
 /// A member of `Body`, and what it has to be.
 type Need = (&'static str, fn(&Value) -> bool);
 
+/// With this member the API holds a save to what a patient may do. The web server adds it, whatever page asks.
+const IN_KIOSK: &str = "InKiosk";
+
+/// Whether the API knows `IN_KIOSK` for an operation.
+enum Knows {
+    No,
+    Yes,
+    /// Only where `getCapabilities` lists this feature. Another API would refuse the member.
+    With(&'static str),
+}
+
 /// A save that can be handed over, by its operation.
 struct Kind {
     operation: &'static str,
@@ -84,6 +95,7 @@ struct Kind {
     only: Option<Only>,
     /// Handed over by itself: no other save beside it, and nothing to read. The page has read it all before.
     alone: bool,
+    in_kiosk: Knows,
 }
 
 /// What a value may hold.
@@ -128,13 +140,14 @@ fn is_number(value: &Value) -> bool {
 
 /// No other save is handed over. A new one comes here with what it takes to hold it to one record.
 const SAVES: &[Kind] = &[
-    Kind { operation: "signTreatPlan", needs: &[], not_theirs: &[&["Practice"], &["Signer"]], only: None, alone: false },
+    Kind { operation: "signTreatPlan", needs: &[], not_theirs: &[&["Practice"], &["Signer"]], only: None, alone: false, in_kiosk: Knows::No },
     Kind {
         operation: "saveSheet",
-        needs: &[("SheetNum", is_number), ("InKiosk", |is| *is == Value::Bool(true))],
+        needs: &[("SheetNum", is_number)],
         not_theirs: &[&["Sheet", "PatNum"], &["Sheet", "DocNum"], &["Sheet", "IsDeleted"]],
         only: None,
         alone: false,
+        in_kiosk: Knows::Yes,
     },
     Kind {
         operation: "saveEForm",
@@ -147,6 +160,7 @@ const SAVES: &[Kind] = &[
             ("IsMedicationNone", Only::Plain),
         ])),
         alone: true,
+        in_kiosk: Knows::With("UnfinishedForms"),
     },
 ];
 
@@ -159,20 +173,25 @@ struct Held {
     address: String,
     body: Map<String, Value>,
     kind: &'static Kind,
+    /// It goes on with `IN_KIOSK`.
+    in_kiosk: bool,
 }
 
 impl Held {
-    fn read(one: Save, operations: &Operations) -> Option<Self> {
+    fn read(mut one: Save, operations: &Operations) -> Option<Self> {
         let method = Method::from_bytes(one.method.as_bytes()).ok()?;
         let operation = operations.find(&method, path(&one.address)).filter(|operation| operation.saves && !operation.has_file)?;
         let kind = SAVES.iter().find(|kind| kind.operation == operation.name)?;
         let is_one_record = kind.needs.iter().all(|(name, fits)| one.body.get(*name).is_some_and(fits));
-        is_one_record.then_some(Self { method, address: one.address, body: one.body, kind })
+        // A page that says it too says the same.
+        let fits = is_one_record && one.body.remove(IN_KIOSK).is_none_or(|is| is == true);
+        fits.then_some(Self { method, address: one.address, body: one.body, kind, in_kiosk: matches!(kind.in_kiosk, Knows::Yes) })
     }
 
     /// Whether this is the save that was handed over.
     fn is(&self, sent: &Map<String, Value>) -> bool {
         has(sent, &self.body)
+            && sent.get(IN_KIOSK).is_none_or(|is| *is == true)
             && self.kind.not_theirs.iter().all(|path| at(sent, path).is_none() || at(&self.body, path).is_some())
             && self.kind.only.is_none_or(|only| matches!(only, Only::Members(these) if Only::all(these, sent)))
     }
@@ -294,8 +313,11 @@ impl Hand {
     /// Which of the saves this is, and its content as it goes on: what was looked at here, and not the text it came as, which could say a thing twice.
     pub fn held(&self, method: &Method, address: &str, content: &[u8]) -> Result<(usize, Bytes), Refusal> {
         let content = if content.is_empty() { b"{}" } else { content };
-        let sent: Map<String, Value> = serde_json::from_slice(content).map_err(|_| Refusal::no_object())?;
+        let mut sent: Map<String, Value> = serde_json::from_slice(content).map_err(|_| Refusal::no_object())?;
         let save = self.saves.iter().position(|one| one.method == *method && one.address == address && one.is(&sent)).ok_or_else(Refusal::in_hand)?;
+        if self.saves[save].in_kiosk {
+            sent.insert(IN_KIOSK.into(), true.into());
+        }
         Ok((save, Value::Object(sent).to_string().into()))
     }
 
@@ -373,6 +395,14 @@ pub fn shown(app: &App, session: &Session) -> Value {
     shown
 }
 
+/// Whether the API says that it has this.
+async fn has_feature(app: &App, session: &Session, feature: &str) -> Result<bool, Failure> {
+    let api = &app.api;
+    let said: Value = session.ask(api, |token| async move { api.get(&token, "/capabilities").await }).await?;
+    let all = |of: &Value, name: &str| of[name].as_array().cloned().unwrap_or_default();
+    Ok(all(&said, "Parts").iter().flat_map(|part| all(part, "Resources")).flat_map(|one| all(&one, "Features")).any(|one| one == feature))
+}
+
 /// From now on a patient has it. There is no way to take it back or to change it, but the end of the session.
 pub async fn over(
     State(app): State<Arc<App>>,
@@ -382,7 +412,12 @@ pub async fn over(
 ) -> Result<Response, Refusal> {
     let session = guard::from_page(&app, &Method::POST, &headers)?;
     let rest = Rest::new(app.hands.time, &session);
-    let hand = Hand::read(wanted, &app.operations, rest).filter(|_| can_hand_over(&app)).ok_or_else(Refusal::not_to_hand_over)?;
+    let mut hand = Hand::read(wanted, &app.operations, rest).filter(|_| can_hand_over(&app)).ok_or_else(Refusal::not_to_hand_over)?;
+    for save in &mut hand.saves {
+        if let Knows::With(feature) = save.kind.in_kiosk {
+            save.in_kiosk = has_feature(&app, &session, feature).await?;
+        }
+    }
     let mut changes = hand.rest.subscribe();
     // The address first: should anything after it fail, too much is held and not too little.
     app.hands.all().insert(from.ip().to_canonical(), Instant::now());

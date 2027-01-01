@@ -333,7 +333,6 @@ async fn a_form_is_held_to_its_record() {
     // What isn't on the lists, and a form that no body holds to one record.
     for body in [
         r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save"}]}"#,
-        r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":71}}]}"#,
         r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"InKiosk":true}}]}"#,
         r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":null,"InKiosk":true}}]}"#,
         r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":71,"InKiosk":false}}]}"#,
@@ -345,13 +344,13 @@ async fn a_form_is_held_to_its_record() {
         assert_eq!(code(trial.hand_over(body).await).await, is(400, "not_to_hand_over"), "{body}");
     }
 
-    let sheet = r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":71,"InKiosk":true}}],"Reads":["/sheets/71/Whole"]}"#;
+    let sheet = r#"{"Saves":[{"Method":"POST","Address":"/sheets/Save","Body":{"SheetNum":71}}],"Reads":["/sheets/71/Whole"]}"#;
     assert_eq!(trial.hand_over(sheet).await.status(), StatusCode::OK);
     let asked = trial.requests().len();
     let save = async |body: &'static str| trial.ask_with(Method::POST, "/api/v1/sheets/Save", body, json_body).await;
     for body in [
         r#"{"SheetNum":72,"InKiosk":true,"Sheet":{}}"#,
-        r#"{"SheetNum":71,"Sheet":{}}"#,
+        r#"{"SheetNum":71,"InKiosk":false,"Sheet":{}}"#,
         r#"{"InKiosk":true,"Sheet":{}}"#,
         r#"{"SheetNum":"71","InKiosk":true,"Sheet":{}}"#,
         r#"{"SheetNum":71,"InKiosk":true,"SheetNum":72,"Sheet":{}}"#,
@@ -366,9 +365,9 @@ async fn a_form_is_held_to_its_record() {
     }
     assert_eq!(trial.requests().len(), asked, "none of it came to the API");
 
-    assert_eq!(save(r#"{"SheetNum":72,"Fields":[{"XPos":10.35}],"InKiosk":true,"SheetNum":71,"Sheet":{}}"#).await.status(), StatusCode::OK);
+    assert_eq!(save(r#"{"SheetNum":72,"Fields":[{"XPos":10.35}],"SheetNum":71,"Sheet":{}}"#).await.status(), StatusCode::OK);
     let sent = json!({ "SheetNum": 71, "InKiosk": true, "Sheet": {}, "Fields": [{ "XPos": 10.35 }] });
-    assert_eq!(trial.made(|asked| asked.settled.clone()), [sent], "what was looked at is what goes on");
+    assert_eq!(trial.made(|asked| asked.settled.clone()), [sent], "what was looked at is what goes on, with the word that a patient has it");
     assert_eq!(code(save(r#"{"SheetNum":71,"InKiosk":true,"Sheet":{}}"#).await).await, is(403, "in_hand"));
 }
 
@@ -390,6 +389,7 @@ const EFORM: &str = r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save","Body
 #[tokio::test]
 async fn an_eform_takes_a_patients_answers_and_nothing_else() {
     let trial = signed_in().await;
+    trial.made(|asked| asked.says.insert("/capabilities".into(), json!({ "Parts": [] })));
     for body in [
         r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save"}]}"#,
         r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save","Body":{"EFormNum":null}}]}"#,
@@ -417,6 +417,7 @@ async fn an_eform_takes_a_patients_answers_and_nothing_else() {
         r#"{"EFormNum":81,"EForm":[]}"#,
         r#"{"EFormNum":81,"EForm":{"DateTimeSubmitted":{"A":1}}}"#,
         r#"{"EFormNum":81,"EForm":{},"ClearSignatures":true}"#,
+        r#"{"EFormNum":81,"EForm":{},"InKiosk":true}"#,
         r#"{"EFormNum":81,"EForm":{},"ClearSignatures":false}"#,
         r#"{"EFormNum":81,"EForm":{},"PatNum":912}"#,
         r#"{"EFormNum":81,"EForm":{},"Fields":{"PatNum":913}}"#,
@@ -439,8 +440,25 @@ async fn an_eform_takes_a_patients_answers_and_nothing_else() {
 }
 
 #[tokio::test]
+async fn an_eform_says_that_a_patient_has_it_where_the_api_knows_that() {
+    let of = |features: Value| json!({ "Parts": [{ "Resources": [{ "Path": "/sheets" }, { "Path": "/eforms", "Features": features }] }] });
+    for (features, is_said) in [(json!(["Other", "UnfinishedForms"]), true), (json!(["Other"]), false)] {
+        let trial = signed_in().await;
+        trial.made(|asked| asked.says.insert("/capabilities".into(), of(features)));
+        assert_eq!(trial.hand_over(EFORM).await.status(), StatusCode::OK);
+        let sent = trial.ask_with(Method::POST, "/api/v1/eforms/Save", r#"{"EFormNum":81,"EForm":{}}"#, json_body).await;
+        assert_eq!(sent.status(), StatusCode::OK);
+        let whole = if is_said { json!({ "EFormNum": 81, "EForm": {}, "InKiosk": true }) } else { json!({ "EFormNum": 81, "EForm": {} }) };
+        assert_eq!(trial.made(|asked| asked.settled.clone()), [whole]);
+    }
+    // When the API doesn't say what it has, nothing is handed over.
+    assert_ne!(signed_in().await.hand_over(EFORM).await.status(), StatusCode::OK);
+}
+
+#[tokio::test]
 async fn an_eform_that_was_signed_meanwhile_stays_as_it_is() {
     let trial = signed_in().await;
+    trial.made(|asked| asked.says.insert("/capabilities".into(), json!({ "Parts": [] })));
     let signed = r#"{"Saves":[{"Method":"POST","Address":"/eforms/Save","Body":{"EFormNum":83}}]}"#;
     assert_eq!(trial.hand_over(signed).await.status(), StatusCode::OK);
     let save = async |body: &'static str| trial.ask_with(Method::POST, "/api/v1/eforms/Save", body, json_body).await;
