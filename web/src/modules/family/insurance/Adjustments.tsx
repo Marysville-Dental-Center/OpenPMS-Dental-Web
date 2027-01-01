@@ -17,6 +17,7 @@ import { MoneyField } from "../../../ui/MoneyField";
 import { toCents, toDollars } from "../../../ui/money";
 import { Section } from "../../../ui/Panel";
 import { Loading, Nothing } from "../../../ui/States";
+import { changedBy, clashes, isChanged as isStale, typedOver } from "../useDraft";
 import { amount, date } from "../words";
 import type { Coverage } from "./coverages";
 import { faultSentence, faultText } from "./FamilyPanel";
@@ -26,6 +27,23 @@ type Adjustment = Schemas["InsPlanEditAdjustment"];
 
 /** How the API takes a date that is left empty. */
 const noDate = "0001-01-01";
+
+interface Values {
+  ProcDate: Day;
+  InsPayAmt: number;
+  DedApplied: number;
+}
+const valuesOf = ({ ProcDate, InsPayAmt, DedApplied }: Adjustment): Values => ({
+  ProcDate: ProcDate ?? noDate,
+  InsPayAmt,
+  DedApplied,
+});
+/** By the names of the fields, for what is said of them. */
+const inWords = ({ ProcDate, InsPayAmt, DedApplied }: Values) => ({
+  Date: date(ProcDate),
+  "Insurance Used": amount(InsPayAmt),
+  "Deductible Used": amount(DedApplied),
+});
 
 export function Adjustments({
   PatNum,
@@ -56,6 +74,9 @@ export function Adjustments({
       onDone={done}
       // It may be there: then it stands in the list, before somebody enters it once more.
       onDoubt={() => void read.refetch()}
+      newest={async (number) =>
+        (await read.refetch()).data?.data.Adjustments.find((one) => one.ClaimProcNum === number)
+      }
       onCancel={() => setOpen(null)}
     />
   );
@@ -119,16 +140,19 @@ function Form({
   now: given,
   onDone,
   onDoubt,
+  newest,
   onCancel,
 }: {
   ids: { PatNum: number; PlanNum: number; InsSubNum: number };
   now?: Adjustment;
   onDone: () => void;
   onDoubt: () => void;
+  /** As it is stored now; nothing: it is gone. */
+  newest: (ClaimProcNum: number) => Promise<Adjustment | undefined>;
   onCancel: () => void;
 }) {
-  // As it was when it was opened: a newer one must not be overwritten.
-  const [now] = useState(given);
+  // As it was when it was opened: a newer one must not be overwritten unseen.
+  const [now, setNow] = useState(given);
   const today = useToday();
   const ask = useAsk();
   const create = useSave("createInsuranceAdjustment", { record: "the adjustment" });
@@ -146,9 +170,21 @@ function Form({
     setChanged(true);
     setWrong((all) => new Set([...[...all].filter((one) => one !== name), ...(text === null ? [] : [name])]));
   };
+  /** Somebody else was faster: theirs is the stored one now, with what is typed over it. */
+  const goOnWith = async (before: Adjustment, mine: Values) => {
+    const newer = await newest(before.ClaimProcNum);
+    if (!newer) return setFault("Somebody else has deleted this adjustment meanwhile.");
+    const [was, theirs] = [valuesOf(before), valuesOf(newer)];
+    const next = typedOver(mine, was, theirs);
+    setNow(newer);
+    setDay(next.ProcDate === noDate ? null : next.ProcDate);
+    setInsurance(toCents(next.InsPayAmt));
+    setDeductible(toCents(next.DedApplied));
+    setFault(changedBy(clashes(inWords(mine), inWords(was), inWords(theirs))));
+  };
   const save = async () => {
     if (wrong.size > 0) return setFault("Please fix data entry errors first.");
-    const values = {
+    const values: Values = {
       ProcDate: day ?? noDate,
       InsPayAmt: toDollars(insurance ?? 0),
       DedApplied: toDollars(deductible ?? 0),
@@ -160,6 +196,7 @@ function Form({
         )
       : await create.save({ Body: { ...ids, ...values, InsEditLog: true } });
     if (saved.ok) return onDone();
+    if (now && isStale(saved.error)) return goOnWith(now, values);
     if (mayHaveGone(saved.error)) onDoubt();
     setFault(faultText(saved.error));
   };
@@ -172,6 +209,7 @@ function Form({
       { etag: now.ETag },
     );
     if (gone.ok) return onDone();
+    if (isStale(gone.error)) return goOnWith(now, valuesOf(now));
     if (mayHaveGone(gone.error)) onDoubt();
     setFault(faultText(gone.error));
   };

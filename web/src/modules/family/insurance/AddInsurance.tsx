@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Add insurance: who the subscriber is, which of the subscriber's plans it is, how the patient is related, and which place it takes.
 import { useMemo, useState } from "react";
+import { ask as read } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
@@ -164,6 +165,16 @@ function Form({ answer, onScreen, onClose }: Given) {
     let now = begun?.InsSubNum === chosen ? begun : undefined;
     const isGoingOn = now !== undefined;
     if (!now) {
+      // A colleague may have added it since the page was read, and nothing else would stop a second one.
+      try {
+        const { PatPlans } = (await read("getInsPlansToChoose", { Path: { PatNum }, Query: {} })).data;
+        if (PatPlans.some((one) => one.InsSubNum === chosen)) {
+          onScreen.reread();
+          return stop("This patient already has this plan attached.");
+        }
+      } catch (error) {
+        return stop(faultText(error));
+      }
       const added = await add.save({ Body: { PatNum, Subscriber, InsSubNum: chosen } });
       if (!added.ok) return notAdded(added.error);
       const { Plan, PatPlan } = added.data;

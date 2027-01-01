@@ -51,13 +51,13 @@ One panel in place of four windows:
 4. Order. The usual is after the other coverage; what comes behind it moves down.
 
 Save first adds the coverage (`addPatientInsurance`) and then saves relationship and order (`saveInsPlanEdit`). When the second is refused, the coverage is taken back
-(`cancelNewInsPlanEdit`), and the form stays as it was typed. When the answer is lost it may be complete, so it stays: Save once more goes on with the same coverage, and adds none.
+(`cancelNewInsPlanEdit`), and the form stays as it was typed. When the answer is lost it may be complete, so it stays: Save once more goes on with the same coverage, and adds none. Just before the first step the page reads what the patient has, so that a plan that a colleague has added meanwhile isn't there twice.
 
 ## Insurance remaining
 
 For each coverage: Annual Max, Ins Used, Pending, Remaining, Deductible, Ded Remain, and the family's maximum and deductible; what the plan has no amount for isn't
 there. Below it how many services are left, and the **adjustments**: what was used elsewhere, such as with another dentist. Each has a date, Insurance Used and Deductible Used and
-is changed where it stands. An empty date is allowed.
+is changed where it stands. An empty date is allowed. Where a colleague has changed the same one, theirs is named, and the next save puts one's own in its place.
 
 ## Insurance history
 

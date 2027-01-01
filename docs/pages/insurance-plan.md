@@ -43,7 +43,7 @@ At the left the sections, in the middle the chosen one, at the right the patient
 - **Drop** ends the coverage and keeps the plan. **Delete** takes the subscription when others are on the plan, else the plan. Both ask, and lead back to the patient's insurance.
 
 If a colleague has changed the plan meanwhile, the save is refused. The form then has what is stored now, with what was typed on top, and says so. Benefits and substitution codes go row by row: what a colleague has added,
-changed or deleted stays so, and only the rows that were typed into are one's own.
+changed or deleted stays so, and only the rows that were typed into are one's own. Where both have changed the same, the page names it with what the other one has, before one's own goes in its place.
 
 **Whom a change is for.** Where nobody else was on the plan when it was read, the save says "a plan of their own if needed": somebody who came since is never changed without a word. After a save that made such a plan, or an
 old address, the page goes to the plan that the coverage has now. A coverage that somebody else has put on another plan meanwhile isn't moved back: nothing is saved, and the page says so.

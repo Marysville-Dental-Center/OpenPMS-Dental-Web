@@ -101,7 +101,7 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
       Covers: [912],
     });
   if (name === "POST /patients/Search") return say(200, { Items: [], HasMore: false });
-  if (/^GET \/patients\/\d+\/InsPlansToChoose$/.test(name)) return say(200, { InsSubs: [] });
+  if (/^GET \/patients\/\d+\/InsPlansToChoose$/.test(name)) return say(200, { PatPlans: [], InsSubs: [] });
   if (name === "GET /discountplansubs") return say(200, { Items: [], Next: null });
   if (name === "GET /payortypes") return say(200, { Items: [] });
   return say(204);
@@ -551,4 +551,45 @@ test("a discount plan whose save got no answer: the same goes again, and then it
   await isClosed("Plan Note");
   const [first, second] = sent("POST /discountplansubs/Save").map((one) => one.headers.get("Idempotency-Key"));
   expect(second).toBe(first);
+});
+
+test("a colleague has added the same insurance since the page was read: it isn't added a second time", async () => {
+  await addAsSpouse();
+  others["GET /patients/912/InsPlansToChoose"] = (say) => say(200, { PatPlans: [{ InsSubNum: 8 }], InsSubs: [] });
+  await press("Save");
+  expect((await screen.findByRole("alert")).textContent).toContain("already has this plan attached");
+  expect(sent("POST /patplans/Add")).toEqual([]);
+});
+
+test("a colleague has changed the same adjustment: theirs is named, and the next save goes with the new version", async () => {
+  own = insured(item(1, "Sample PPO"));
+  const { ClaimProcNum, ...row } = {
+    ClaimProcNum: 31,
+    PlanNum: 1,
+    ProcDate: "2027-01-05",
+    InsPayAmt: 120,
+    DedApplied: 50,
+  };
+  let count = 0;
+  others["PUT /claimprocs/31"] = (say) =>
+    count++ === 0 ? say(412, problem(412, "precondition_failed")) : say(200, {});
+  open();
+  fireEvent.click(await within(await card("Insurance remaining")).findByRole("button", { name: "Details" }));
+  await press(/^Edit the adjustment of/);
+  const used = await screen.findByLabelText("Insurance Used");
+  fireEvent.change(used, { target: { value: "60" } });
+  fireEvent.blur(used);
+  others["GET /insplans/1/Edit"] = (say) =>
+    say(200, {
+      Plan: {},
+      Covers: [912],
+      Adjustments: [{ ...row, ClaimProcNum, ETag: '"b"', InsPayAmt: 70, DedApplied: 25 }],
+    });
+  await press("Save adjustment");
+  expect(await screen.findByText(/has changed the same meanwhile: Insurance Used \(theirs: \$70\.00\)/)).toBeTruthy();
+  await press("Save adjustment");
+  await waitFor(() => expect(sent("PUT /claimprocs/31")).toHaveLength(2));
+  const again = sent("PUT /claimprocs/31")[1];
+  expect(again?.headers.get("If-Match")).toBe('"b"');
+  expect(again?.body).toEqual({ ProcDate: "2027-01-05", InsPayAmt: 60, DedApplied: 25 });
 });
