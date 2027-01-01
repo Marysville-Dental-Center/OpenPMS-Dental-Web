@@ -206,7 +206,6 @@ export function CodePanel({
             key={`of ${note}`}
             code={code.CodeNum}
             isPlanned={note === "TP"}
-            notes={lists.ProcCodeNotes}
             providers={lists.Providers}
             minutes={minutes}
             usual={{ ProcTime: draft.ProcTime, Note: note === "C" ? draft.DefaultNote : draft.DefaultTPNote }}

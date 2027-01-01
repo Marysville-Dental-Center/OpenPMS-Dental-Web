@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The note and time of one provider for a code, in the place of the usual ones (FormProcCodeNoteEdit.cs). Each is saved by itself.
 import { useState } from "react";
-import type { ListRows } from "../../../app/lists";
+import { type ListRows, useLists } from "../../../app/lists";
 import { useUnsaved } from "../../../app/panel";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
@@ -29,7 +29,6 @@ const table = {
 export function CodeNotes({
   code,
   isPlanned,
-  notes,
   providers,
   minutes,
   usual,
@@ -38,7 +37,6 @@ export function CodeNotes({
   code: number;
   /** For a treatment-planned procedure; else for a completed one. */
   isPlanned: boolean;
-  notes: readonly Note[];
   providers: readonly ListRows["Providers"][];
   /** Of one step of a time pattern. */
   minutes: number;
@@ -47,7 +45,11 @@ export function CodeNotes({
   readOnly: boolean;
 }) {
   const [edited, setEdited] = useState<Note | "new" | null>(null);
-  const rows = notes.filter((one) => one.CodeNum === code && (one.ProcStatus === "TP") === isPlanned);
+  // Read here: the panel keeps what it was opened with, and each note is saved by itself meanwhile.
+  const { lists } = useLists("ProcCodeNotes");
+  const rows = (lists?.ProcCodeNotes ?? []).filter(
+    (one) => one.CodeNum === code && (one.ProcStatus === "TP") === isPlanned,
+  );
   const nameOf = (key: number | null) => providers.find(({ ProvNum }) => ProvNum === key)?.Abbr ?? "";
   return (
     <section className={styles.own} aria-label={isPlanned ? "TP'd notes of providers" : "Completed notes of providers"}>
