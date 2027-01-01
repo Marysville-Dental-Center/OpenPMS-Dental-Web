@@ -67,7 +67,10 @@ export const asapSlotAt = (blocks: readonly Block[], { day, operatory, minutes }
       minutes < minutesOf(one.StopTime),
   );
 
-/** The operatories of these blockouts that the view doesn't show, by name, in the order of the book (BlockoutsOutsideView.GetOpNames). */
+/**
+ * The operatories of these blockouts that the view doesn't show, by name, in the order of the book (BlockoutsOutsideView.GetOpNames). Where
+ * two have one name, the abbreviation says which.
+ */
 export function outsideOf(
   some: readonly Pick<Block, "OperatoryNums">[],
   shown: readonly Operatory[],
@@ -78,7 +81,11 @@ export function outsideOf(
   return all
     .filter((one) => theirs.has(one.OperatoryNum) && !here.has(one.OperatoryNum))
     .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
-    .map((one) => one.OpName);
+    .map((one) =>
+      one.Abbrev && all.some((other) => other !== one && other.OpName === one.OpName)
+        ? `${one.OpName} (${one.Abbrev})`
+        : one.OpName,
+    );
 }
 
 /** The clinics of these operatories, in their order; 0 is headquarters. */
