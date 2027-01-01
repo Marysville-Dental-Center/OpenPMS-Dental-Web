@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { PartMissing } from "../api/tables";
 import { Button } from "../ui/Button";
 import { Failed } from "../ui/States";
-import { PartMissing } from "./built";
 import { useMayLeave } from "./panel";
-import { troubleOf } from "./problems";
+import { partMissing, troubleOf } from "./problems";
+
+export function LoadAnew() {
+  const mayLeave = useMayLeave();
+  return <Button onPress={() => void mayLeave().then((may) => may && location.reload())}>Load the page anew</Button>;
+}
 
 /** In place of a page or panel that couldn't be drawn. The rest still works. */
 export function Wrong({ error, reset }: { error: unknown; reset: () => void }) {
-  const mayLeave = useMayLeave();
   if (error instanceof PartMissing)
     return (
       <Failed title="This part could not be loaded" onRetry={reset}>
-        <p>The server may be away, or Open PMS has a new version. If trying again doesn't help, load the page anew.</p>
-        <Button onPress={() => void mayLeave().then((may) => may && location.reload())}>Load the page anew</Button>
+        <p>{partMissing}</p>
+        <LoadAnew />
       </Failed>
     );
   const trouble = troubleOf(error);

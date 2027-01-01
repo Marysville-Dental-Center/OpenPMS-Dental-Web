@@ -5,11 +5,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "../api/client";
+import { PartMissing } from "../api/tables";
 import { AskProvider } from "../ui/Dialog";
 import { TextField } from "../ui/Field";
 import { Panel } from "../ui/Panel";
 import { expectNoAxeFaults } from "../ui/testing";
-import { PartMissing, Parts, pageParts, panelParts } from "./built";
+import { Parts, pageParts, panelParts } from "./built";
 import { newMemory, takeChange, useApi } from "./data";
 import { useForm } from "./form";
 import { SidePanelProvider, useSidePanel, useUnsaved } from "./panel";

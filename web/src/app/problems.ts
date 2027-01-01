@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What is wrong, in words for the person in front of the screen. By the code only (docs/web-server.md).
 import { ApiError } from "../api/client";
+import { PartMissing } from "../api/tables";
 import { blockedText } from "../ui/Button";
 import { namedBeside } from "./recordNames";
 import { dateLimited, permissionName } from "./rights";
@@ -97,7 +98,13 @@ const known: Record<string, { title: string; text: string }> = {
 
 const lostDeletion = "The answer was lost, and the server can't be asked now. Look whether it is still there.";
 
+/** A file of the page didn't come (`PartMissing`): what may have happened, and what helps. */
+export const partMissing =
+  "The server may be away, or Open PMS has a new version. If trying again doesn't help, load the page anew.";
+
 export function troubleOf(error: unknown): Trouble {
+  if (error instanceof PartMissing)
+    return { title: "A part of the page is missing", text: partMissing, request: undefined, isAway: false };
   // Without any answer: the network, or the web server itself.
   if (!(error instanceof ApiError)) return { ...away, request: undefined, isAway: true };
   const { problem } = error;

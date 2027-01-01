@@ -6,7 +6,7 @@
 //   modules/<module>/over/<name>.tsx      what may come up over any page: a task's popup, a patient's popups
 // Each has one component as its default export and comes when it is needed.
 import { type ComponentType, type LazyExoticComponent, lazy } from "react";
-import { loadTables } from "../api/tables";
+import { loadTables, PartMissing } from "../api/tables";
 
 export interface PageProps {
   /** The number in the address: a patient's, a claim's. */
@@ -19,11 +19,6 @@ export interface PageProps {
 const pause = 1500;
 
 type Loader<Props> = () => Promise<{ default: ComponentType<Props> }>;
-
-/** The file didn't come. Mostly the web server has a newer version by now, which has others. */
-export class PartMissing extends Error {
-  override readonly name = "PartMissing";
-}
 
 export class Parts<Props> {
   readonly #loaders = new Map<string, Loader<Props>>();

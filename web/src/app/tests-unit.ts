@@ -2,6 +2,7 @@
 // Before every test file of the unit suite (one.test.ts). A unit test needs nothing around it, so all of them run together in seconds: no page, no
 // network, and nothing of another file. A test that needs a page is a page's test, and its name says so: one.test.tsx.
 import { afterAll, beforeEach, expect, vi } from "vitest";
+import { loadTables } from "../api/tables";
 import { refuseAsTheServer } from "./tests-server";
 
 const file = () => expect.getState().testPath?.replace(/^.*\/src\//, "src/") ?? "this file";
@@ -19,7 +20,9 @@ vi.stubGlobal("fetch", (address: unknown) => {
   throw new Error(`${file()} asks the network for ${address}: a unit test gives its own answers.`);
 });
 
-// As for the pages (tests.ts): what the server refuses is refused here too, whatever server a test puts in.
+// As for the pages (tests.ts): what is asked goes out at once, also where a test holds the clock.
+await loadTables();
+// As there: what the server refuses is refused here too, whatever server a test puts in.
 refuseAsTheServer({ hasVersions: () => /\/(app|modules\/(billing|manage|setup|tasks|workflow))\//.test(file()) });
 
 // The files share their modules, which is what makes them quick. What one puts in the place of something goes with it.

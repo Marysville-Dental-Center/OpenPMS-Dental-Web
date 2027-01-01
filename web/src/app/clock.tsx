@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The practice's time. The API writes each time with the practice's offset, so day and time stand in the text; only "now" needs the zone.
 import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PartMissing } from "../api/tables";
+import { Button } from "../ui/Button";
 import { type Day, Today } from "../ui/dates";
 import { Failed, Loading } from "../ui/States";
 import { useApi } from "./data";
@@ -127,6 +129,7 @@ export function PracticeTime({ children }: { children: ReactNode }) {
           onRetry={() => void refetch()}
         >
           <p>{trouble?.text ?? "The server names none that this browser knows."}</p>
+          {error instanceof PartMissing && <Button onPress={() => location.reload()}>Load the page anew</Button>}
           <p>Without it nobody can say which day it is in the practice, so nothing is shown.</p>
           <p>
             For the time when the server is away there may be a <a href="/offline">copy of the schedule</a>.

@@ -660,7 +660,7 @@ type Held = {
  */
 export function giveBack<Name extends keyof Held>(name: Name, inputs: Held[Name]): void {
   // Nobody is signed in any more, or a patient has the page: then the server would refuse it.
-  if (!session || session.InHand) return;
+  if (!session || session.InHand || !tables()) return;
   const options = { idempotencyKey: crypto.randomUUID(), keepalive: true } as const;
   once(tablesNow().PATHS[name][0], addressOf(name, inputs as never), inputs.Body, options, session.CsrfToken).catch(
     () => {},

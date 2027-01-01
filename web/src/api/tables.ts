@@ -7,16 +7,21 @@ export type Tables = typeof import("./tables.data");
 let now: Tables | undefined;
 let coming: Promise<Tables> | undefined;
 
+/** A file of the page didn't come. Mostly the web server has a newer version by now, which has others. Nothing was sent to the API. */
+export class PartMissing extends Error {
+  override readonly name = "PartMissing";
+}
+
 export function loadTables(): Promise<Tables> {
   coming ??= import("./tables.data").then(
     (all) => {
       now = all;
       return all;
     },
-    (error: unknown) => {
-      // The next one who asks tries again.
+    (cause: unknown) => {
+      // The next one who asks tries again. It is no lost answer of the server, which the same error of a request would be.
       coming = undefined;
-      throw error;
+      throw new PartMissing("The tables of the operations are missing.", { cause });
     },
   );
   return coming;
@@ -25,8 +30,8 @@ export function loadTables(): Promise<Tables> {
 /** `undefined` in the first moment. */
 export const tables = (): Tables | undefined => now;
 
-/** For who comes after them: a part of a module, and what runs when a page is left. */
+/** Only within a request, after `loadTables`, and in parts of modules, which are never there before the tables (built.ts). */
 export function tablesNow(): Tables {
-  if (!now) throw new Error("The tables of the operations aren't there yet.");
+  if (!now) throw new PartMissing("The tables of the operations aren't there yet.");
   return now;
 }
