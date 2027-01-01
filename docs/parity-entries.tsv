@@ -313,6 +313,7 @@ Main toolbar	Test Latency	Help > About > Speed	/about
 Main toolbar	File Monitor	Gone: the browser opens no image folder; the server does	(none)
 Main toolbar	Update	Help > About shows the version; the server updates the web app	/about
 Main toolbar	About	Help > About	/about
+Main toolbar	Dictations	Chart > ... > Dictations...	(panel)
 Appointments: toolbar	Wait Rm	Waiting Room in the book's side column; opens in its own window	/appointments/book
 Appointments: toolbar	Print	Button Print on the appointment book	(print)
 Appointments: toolbar	Lists	Menu Lists on the appointment book	/appointments/worklist

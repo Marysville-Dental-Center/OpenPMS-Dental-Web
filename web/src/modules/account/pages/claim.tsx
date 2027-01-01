@@ -7,10 +7,12 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, ask as askApi } from "../../../api/client";
 import { useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
+import { useDocuments } from "../../../app/dictation/settings";
 import { Inside } from "../../../app/Inside";
 import { Link } from "../../../app/Link";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
+import { useOpenPanel } from "../../../app/panels";
 import { troubleOf } from "../../../app/problems";
 import { isCancelled } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
@@ -41,7 +43,7 @@ import { EnterPayment, modeNames } from "../claims/EnterPayment";
 import { FinalizePayment, wordsOf } from "../claims/FinalizePayment";
 import { HoldBar } from "../claims/HoldBar";
 import { NarrativeBar } from "../claims/NarrativeBar";
-import { openNarrative, type Waiting, waitsFor } from "../claims/narrative";
+import { noteRoom, openNarrative, toNote, type Waiting, waitsFor, whyNoFile } from "../claims/narrative";
 import { useClaim } from "../claims/OfClaim";
 import { Overpaid } from "../claims/OverpaidPanel";
 import { makingWith, useClaimSaves } from "../claims/saves";
@@ -285,7 +287,8 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
   const attach = (narrative?: string) =>
     void open(
       <AttachmentsPanel ClaimNum={ClaimNum} {...(narrative !== undefined && { narrative })} onClose={close} />,
-      { name: `claim attachments ${ClaimNum}` },
+      // The panel in which it was written stays below until the claim has it.
+      { name: `claim attachments ${ClaimNum}`, comesBack: narrative !== undefined },
     );
   const edit = (about: About = "Claim", note?: string) =>
     void open(
@@ -297,8 +300,29 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
         onSaved={fresh.onSaved}
         onClose={close}
       />,
-      { name: `edit claim ${ClaimNum} ${about}` },
+      { name: `edit claim ${ClaimNum} ${about}`, comesBack: note !== undefined },
     );
+  const openPanel = useOpenPanel();
+  const documents = useDocuments();
+  const writeNarrative = documents && (
+    <Button
+      {...blocks.save}
+      {...documents}
+      {...(fresh.isNew && { why: "Save the new claim first." })}
+      onPress={() =>
+        void openPanel("claim-narrative", {
+          ...{ PatNum, ClaimNum },
+          carrier: lists.carrier(data.InsPlans.find((one) => one.PlanNum === Claim.PlanNum)?.CarrierNum),
+          note: { plain: toNote, most: noteRoom(data) },
+          onNote: (note) => edit("General", note),
+          onFile: attach,
+          whyNoFile: whyNoFile(data),
+        })
+      }
+    >
+      Write Narrative
+    </Button>
+  );
   const resend = async () => {
     const answer = await choose({
       title: "Resend Claim",
@@ -577,7 +601,12 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
       <MoreOfClaim
         data={data}
         lists={lists}
-        edit={editButton}
+        edit={(about) => (
+          <>
+            {about === "General" && writeNarrative}
+            {editButton(about)}
+          </>
+        )}
         attach={
           <Button
             icon="attach"

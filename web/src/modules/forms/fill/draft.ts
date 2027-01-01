@@ -55,6 +55,8 @@ export interface Opened {
   from: { SheetNum: number; IsPreFill: boolean } | null;
   /** Of a lab slip: the address of its laboratory. Empty when there is none. */
   laboratoryEmail: string;
+  /** Somebody has written the text of this new letter elsewhere, and it is kept nowhere yet. */
+  isWritten?: boolean;
 }
 
 export interface Draft {
@@ -415,6 +417,7 @@ export const isHandSaveDue = (opened: Opened, draft: Draft): boolean =>
 export function isChanged(opened: Opened, draft: Draft): boolean {
   if (opened.SheetNum !== null) return bodyOf(opened, draft, 0) !== null;
   return (
+    opened.isWritten === true ||
     hasNewValues(opened, draft) ||
     headFields.some((name) => draft.head[name] !== opened.head[name]) ||
     [...draft.signing.values()].some(({ strokes, isElectronic }) => strokes.length > 0 || isElectronic)

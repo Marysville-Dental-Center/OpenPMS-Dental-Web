@@ -105,6 +105,16 @@ export const useDictationCan = (): Can => canOf(useApi("getCapabilities", {}).da
 
 export const comesLater = "This comes with a later version of the server.";
 
+/**
+ * What is written from the chart without a recording: the Visit Summary, a letter at a referral, a claim's narrative. Null: the practice doesn't use it,
+ * so nothing of it shows; else why this user can't.
+ */
+export function useDocuments(): Blocked | null {
+  const { settings } = useDictationSettings({ isOn: useDictationCan().aftercare });
+  const { missing } = useRights();
+  return settings?.isOn && settings.hasDrafts ? missing("SpeechDictate") : null;
+}
+
 /** Why nobody can dictate here now; empty when one can. The API decides. */
 export function useWhyNotRecord(): Blocked {
   const can = useDictationCan();

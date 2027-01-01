@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// What a visit summary is written from, as it is sent: the ticked texts of the chart under their headings. After DocumentParts.cs and DraftPlaceholders.cs
+// What a visit summary, a claim's narrative or a letter is written from, as it is sent: the ticked texts of the chart under their headings. After DocumentParts.cs and DraftPlaceholders.cs
 // of the Windows app. The patient's name and numbers never stand in it: there are four words in brackets for the names, which the server leaves as they
 // are and which alone are filled in afterwards. What the server took out itself stays in brackets, for a person to write in or to take out.
 import { plain } from "../../../app/dictation/jobs";
 
-const headings = ["Completed at the visit", "Notes", "Planned treatment", "Next appointment"] as const;
+const headings = [
+  "Referral",
+  "Procedures of the claim",
+  "Completed at the visit",
+  "Notes",
+  "Findings on the chart",
+  "Perio readings",
+  "Planned treatment",
+  "Next appointment",
+] as const;
 export type Heading = (typeof headings)[number];
 export interface Source {
   heading: Heading;
@@ -19,7 +28,7 @@ export const inOrder = (sources: readonly Source[]): Source[] =>
   sources.toSorted((one, other) => headings.indexOf(one.heading) - headings.indexOf(other.heading));
 
 export interface Names {
-  /** As the summary speaks to the patient: the name that they go by. */
+  /** As the document names them: in their own summary by the name that they go by. */
   patient: string;
   /** Every name of the patient, to find it again in a text. */
   all: readonly string[];
@@ -27,7 +36,7 @@ export interface Names {
   practice: string;
   phone: string;
 }
-const tokens = {
+export const tokens = {
   patient: "[patient name]",
   doctor: "[doctor]",
   practice: "[practice]",
@@ -102,10 +111,12 @@ const withoutTokens = (text: string): string =>
     text,
   );
 
-/** Same texts, same order, same words each time. */
-export function requestOf(ticked: readonly Source[]): Request {
+/** Same texts, same order, same words each time. `isLetter`: the layout has what stands around the text. */
+export function requestOf(ticked: readonly Source[], isLetter = false): Request {
   const { patient, doctor, practice, phone } = tokens;
   const lines = [`Patient: ${patient}`, `Treating provider: ${doctor}`, `Practice: ${practice}, telephone ${phone}`];
+  if (isLetter)
+    lines.push("The practice's letter prints the address, the date, the greeting and the signature around this text.");
   let heading = "";
   for (const one of inOrder(ticked)) {
     if (one.heading !== heading) lines.push("", one.heading);

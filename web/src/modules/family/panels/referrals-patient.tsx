@@ -5,8 +5,17 @@ import { ReferralPanel } from "../referral/ReferralPanel";
 
 declare module "../../../app/panels" {
   interface PanelInputs {
-    /** `ProcNum`: only those of this procedure, and a new one is for it. `RefAttachNum`: the one that is open at first. */
-    "referrals-patient": { PatNum: number; ProcNum?: number; RefAttachNum?: number };
+    /**
+     * `ProcNum`: only those of this procedure, and a new one is for it. `RefAttachNum`: the one that is open at first. `start`: a new one to somebody is
+     * open at first, with these in its fields; without a ReferralNum one chooses whom. `onMade`: a new one was saved.
+     */
+    "referrals-patient": {
+      PatNum: number;
+      ProcNum?: number;
+      RefAttachNum?: number;
+      start?: { ReferralNum: number | null; Note: string; ProvNum?: number };
+      onMade?: () => void;
+    };
   }
 }
 

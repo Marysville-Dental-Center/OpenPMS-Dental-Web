@@ -22,8 +22,8 @@ export const notePlace = (kind: NoteKind, ProcNum: number | null): Place => ({
   ...(ProcNum && { Keys: { ProcNum } }),
 });
 /** What is dictated as a list or an order, not as a note: of a kind of its own, and kept under the Chart as the Windows app does it. */
-const lists = { MedHistory: "Medical history", LabSlip: "Lab case" } as const;
-const listFields = { MedHistory: "MedHistory", LabSlip: "LabCase" } as const;
+const lists = { MedHistory: "Medical history", LabSlip: "Lab case", NextSteps: "Next steps" } as const;
+const listFields = { MedHistory: "MedHistory", LabSlip: "LabCase", NextSteps: "NextSteps" } as const;
 export type ListKind = keyof typeof lists;
 export const listPlace = (kind: ListKind): Place => ({ Window: "ControlChart", Field: listFields[kind] });
 export const isList = (kind: Job["Kind"]): kind is ListKind => kind in lists;

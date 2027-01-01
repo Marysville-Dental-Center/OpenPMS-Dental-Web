@@ -101,6 +101,7 @@ export function readLists(rows: Given) {
     medication: (number: number | null | undefined) => at(medications, number),
     problem: (number: number | null | undefined) => at(problems, number),
     referral: (number: number | null | undefined) => at(referrals, number),
+    referrals: rows.Referrals,
     /** Those that one can still choose, by name. */
     doctors: rows.Referrals.filter((one) => one.IsDoctor && !one.IsHidden).toSorted((one, other) =>
       `${one.LName} ${one.FName}`.localeCompare(`${other.LName} ${other.FName}`, "en-US"),

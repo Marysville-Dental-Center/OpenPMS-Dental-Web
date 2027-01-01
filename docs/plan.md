@@ -155,7 +155,7 @@ its own. Each step is a project that can be used when it is done; until then its
 | Step | Part | Places | Windows | Size |
 |---|---|---|---|---|
 | 1 | Editors and languages | Claim form editor, Sheet editor, eForm editor, Language translation | 38 | 27 |
-| 2 | Chairside, the rest | Radiology orders to approve, Electronic prescriptions, Ortho chart, Dictation and visit notes, Setup of dictation | 20 | 23 |
+| 2 | Chairside, the rest | Radiology orders to approve, Visit Summary, Referral Letter, Claim Narrative, Electronic prescriptions, Ortho chart, Dictation and visit notes, Setup of dictation | 20 | 28 |
 | 3 | Patients, CRM and phone | Communication, Postcards, Patient dashboards, CRM, Phone, Setup of the CRM | 14 | 26 |
 | 4 | Front office, the rest | Import of plans (834), Kiosk, Setup wizard | 6 | 9 |
 | 5 | Exchange with other systems | Medical labs, Code systems, Advanced setup, HL7 | 39 | 17 |

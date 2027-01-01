@@ -1,35 +1,38 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Visit Summary: the page that the patient takes home. The language model writes it from what somebody has ticked of the chart; they read and correct it,
-// and then it is printed, e-mailed or kept. After FrmDocumentDraft of the Windows app. It needs a patient and nothing of the page around it, so it
-// stands beside the Chart as well as beside an appointment.
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useInPractice } from "../../../app/clock";
-import { useApi } from "../../../app/data";
+// A document that is written from the chart: a visit's summary, a letter at a referral, a claim's narrative. The language model writes it from what
+// somebody has ticked; they read and correct it, and what is still to check is listed. What becomes of it is for the panel around it to say. After
+// FrmDocumentDraft of the Windows app. It needs a patient and nothing of the page around it, so it stands beside any.
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { comesLater, useDictationCan, useDictationSettings } from "../../../app/dictation/settings";
-import { useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
 import { useUnsaved } from "../../../app/panel";
-import { useOpenPanel } from "../../../app/panels";
-import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
-import { useSave } from "../../../app/saving";
-import { NotPrinted } from "../../../app/sheets/usePrintSheets";
 import { Bar } from "../../../ui/Bar";
 import { Button, blockedText } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
-import { type Day, longDate, shortDate, useToday } from "../../../ui/dates";
 import { CheckField, ChoiceField, NoteField, TextField } from "../../../ui/Field";
 import { Panel, Section } from "../../../ui/Panel";
 import { Loading } from "../../../ui/States";
-import { timeTo } from "../../../ui/times";
 import { type Lists, useChartLists } from "../lists";
 import { useChart } from "../reading";
 import type { Chart, Row } from "../rows";
-import { type OwnText, ownTexts, keyOf as settingOf, settingValue, whyNotKeepFor } from "./aftercare";
-import { Medicines } from "./medicines";
-import { changeOf, inOrder, isPatientNamed, longestBefore, longestRequest, requestOf, takeOut } from "./request";
+import type { OwnText } from "./aftercare";
+import styles from "./Document.module.css";
+import { Keeping } from "./Keeping";
+import type { Medicines } from "./medicines";
+import {
+  changeOf,
+  inOrder,
+  isPatientNamed,
+  longestBefore,
+  longestRequest,
+  type Names,
+  requestOf,
+  type Source,
+  takeOut,
+} from "./request";
 import type { Span } from "./sentences";
-import { type Code, isDiagnostic, namesOf, sourcesOf, visitDays } from "./sources";
+import { type Code, isDiagnostic } from "./sources";
 import {
   type Check,
   canConfirm,
@@ -46,39 +49,52 @@ import {
   whyNotKeep,
   whyNotUse,
 } from "./text";
-import { useLetter } from "./useLetter";
-import { useWriting } from "./useWriting";
-import styles from "./VisitSummary.module.css";
+import { useWriting, type Wanted } from "./useWriting";
+import { wordsOf } from "./words";
 
-const title = "Visit Summary";
-export interface VisitSummaryProps {
-  PatNum: number;
-  AptNum?: number | undefined;
-  /** Of the visit; without it the last one on which something was completed. */
-  day?: Day | undefined;
-  onClose: () => void;
+// ---- The chart that it is written from --------------------------------------------------------------------------------------------------
+
+export interface FromChart {
+  chart: Chart;
+  rows: readonly Row[];
+  lists: Lists;
+  /** The older entries are here too. */
+  isWhole: boolean;
 }
 
-export function VisitSummary(props: VisitSummaryProps) {
-  const { PatNum, onClose } = props;
-  const { missingAny } = useRights();
+/** Reads the chart and the practice's settings, or says why nothing can be written. */
+export function OfChart({
+  PatNum,
+  title,
+  why: own,
+  onClose,
+  children,
+}: {
+  PatNum: number;
+  title: string;
+  /** Why the caller can't have it written. */
+  why?: string | undefined;
+  onClose: () => void;
+  children: (given: FromChart) => ReactNode;
+}) {
+  const { missing } = useRights();
   const can = useDictationCan();
   const { settings, error: settingsError, retry } = useDictationSettings({ isOn: can.aftercare });
   // It shows the notes of the chart, and the draft goes the way of a dictation.
-  const blocked = blockedText(missingAny(["ChartModule"])) ?? blockedText(missingAny(["SpeechDictate"]));
+  const blocked = blockedText(missing("ChartModule")) ?? blockedText(missing("SpeechDictate"));
   const why = !can.aftercare
     ? comesLater
     : settings && !settings.hasDrafts
       ? "Drafts are turned off for the practice (Setup > Chart > Dictation, Practice)."
-      : blocked;
-  const chart = useChart(PatNum, why ? null : ["Appointments", "ProgressNotes"], {
+      : (blocked ?? own);
+  const chart = useChart(PatNum, why || !PatNum ? null : ["Appointments", "ProgressNotes"], {
     isAudit: false,
     hasSuperFamily: false,
   });
   const { lists, error: listsError, refetch } = useChartLists();
   const fault = settingsError ?? chart.error ?? listsError;
   if (!why && chart.chart && lists && settings)
-    return <Ready {...props} chart={chart.chart} rows={chart.rows} lists={lists} isWhole={chart.older === "here"} />;
+    return children({ chart: chart.chart, rows: chart.rows, lists, isWhole: chart.older === "here" });
   return (
     <Panel title={title} isWide onClose={onClose}>
       {why ? (
@@ -99,62 +115,89 @@ export function VisitSummary(props: VisitSummaryProps) {
   );
 }
 
-const wordsOf = (error: unknown): string => {
-  if (error instanceof NotPrinted) return error.message;
-  const { title: what, text } = troubleOf(error);
-  return [what, text].filter(Boolean).join(". ").replaceAll("..", ".");
-};
+// ---- The document -----------------------------------------------------------------------------------------------------------------------
 
-function Ready({
+/** What the panel around it does with the text. */
+export interface Out {
+  text: string;
+  /** Why it can't go out now. */
+  why: string | undefined;
+  isBusy: boolean;
+  /** Asks once about sentences that are still marked. */
+  mayUse: () => Promise<boolean>;
+  /** It went out: its job is closed as used, and nobody is asked about it any more. */
+  used: () => void;
+  /** Does something with it and says what became of it: what `work` answers, or why not. */
+  during: (work: () => Promise<string>) => Promise<void>;
+}
+
+export interface Care {
+  /** The practice's own texts for what was completed. */
+  own: readonly OwnText[];
+  codes: readonly Code[];
+  medicines: Medicines;
+}
+
+export function WrittenDocument({
   PatNum,
-  AptNum,
-  day: first,
-  onClose,
-  chart,
-  rows,
+  AptNum = null,
+  type,
+  place,
+  title,
+  about,
+  name,
+  sources,
+  names,
   lists,
   isWhole,
-}: VisitSummaryProps & { chart: Chart; rows: readonly Row[]; lists: Lists; isWhole: boolean }) {
-  const today = useToday();
+  whyNot: whyNotYet,
+  first,
+  care,
+  length,
+  outs,
+  more,
+  onClose,
+}: {
+  PatNum: number;
+  AptNum?: number | null;
+  type: Wanted["type"];
+  place: Wanted["place"];
+  title: string;
+  about: string;
+  /** Of the field with the text: "Summary". */
+  name: string;
+  sources: readonly Source[];
+  names: Names;
+  lists: Lists;
+  isWhole: boolean;
+  /** Why there is nothing to write from. */
+  whyNot?: string | undefined;
+  /** Above what it is written from: of which visit. `isFixed`: something is written. */
+  first?: (isFixed: boolean) => ReactNode;
+  /** Only what a patient takes home has aftercare, and its medicines are checked. */
+  care?: Care;
+  /** Under the text, as somebody types: how long it is, and whether that is too long. */
+  length?: (text: string) => { text: string; isOver: boolean };
+  outs: (out: Out) => ReactNode;
+  /** What is asked before it goes out, above the text. */
+  more?: (out: Out) => ReactNode;
+  onClose: () => void;
+}) {
   const ask = useAsk();
-  const openPanel = useOpenPanel();
   const { missing } = useRights();
   const can = useDictationCan();
   const writing = useWriting();
-  const letter = useLetter(PatNum);
-  const drugs = useLists("Medications").lists?.Medications;
-  const prescribed = useApi("listRxDefs", { Query: { Limit: 1000 } }).data?.data.Items;
-  const medicines = useMemo(
-    () =>
-      new Medicines([...(drugs ?? []).map((one) => one.MedName), ...(prescribed ?? []).map((one) => one.Drug ?? "")]),
-    [drugs, prescribed],
-  );
-
-  const days = useMemo(() => visitDays(rows), [rows]);
-  const [chosenDay, setDay] = useState<Day | null>(first ?? null);
-  const day = chosenDay ?? days[0] ?? null;
-  const inPractice = useInPractice();
-  /** As the API writes the practice's time. The next appointment is the one after this was opened. */
-  const [now] = useState(() => {
-    const { day: on, minutes } = inPractice(Date.now());
-    return `${on}T${timeTo(minutes)}`.slice(0, 16);
-  });
-  const { sources, codes, ProvNum } = useMemo(
-    () => (day ? sourcesOf(rows, chart, day, lists, now) : { sources: [], codes: [], ProvNum: 0 }),
-    [rows, chart, day, lists, now],
-  );
-  const names = useMemo(() => namesOf(chart, ProvNum, lists), [chart, ProvNum, lists]);
+  const isLetter = type === "ReferralLetter";
   /** By their texts: what a colleague adds to the chart meanwhile is ticked. */
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
   const ticked = inOrder(sources).filter((one) => !unticked.has(one.text));
-  const request = requestOf(ticked);
+  const request = requestOf(ticked, isLetter);
 
-  const own = ownTexts(codes, lists.setting);
   const [isOwnOff, setOwnOff] = useState(false);
+  const own = care?.own ?? [];
   const isOwnWanted = own.length > 0 && !isOwnOff;
-  const without = codes.filter(
-    (one) => !isDiagnostic(one) && !own.some(({ CodeNums }) => CodeNums.includes(one.CodeNum)),
-  );
+  const cared = (care?.codes ?? []).filter((one) => !isDiagnostic(one));
+  const without = cared.filter((one) => !own.some(({ CodeNums }) => CodeNums.includes(one.CodeNum)));
 
   const [written, setWritten] = useState<Written | null>(null);
   const [change, setChange] = useState("");
@@ -162,11 +205,12 @@ function Ready({
   const [usedText, setUsedText] = useState("");
   const [notice, setNotice] = useState<{ text: string; isGood: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [doing, setDoing] = useState<"keeping" | "filing" | null>(null);
-  const [shown, setShown] = useState<{ quotes: readonly Span[]; at: number } | null>(null);
+  const [isKeeping, setKeeping] = useState(false);
+  const [shown, setShown] = useState<readonly Span[]>([]);
   const isAskedOnUse = useRef(false);
   const mainField = useRef<HTMLDivElement>(null);
   const careField = useRef<HTMLDivElement>(null);
+  const medicines = care?.medicines ?? null;
   const checks = useMemo(() => (written ? checksOf(written, medicines) : []), [written, medicines]);
   const isUnsaved = written !== null && textOf(written) !== "" && textOf(written) !== usedText;
   useUnsaved(isUnsaved);
@@ -177,13 +221,14 @@ function Ready({
   const longest = ticked.toSorted((one, other) => other.text.length - one.text.length)[0];
   const whyNotWrite = !isWhole
     ? "The older entries of the chart are still being read."
-    : codes.length === 0
-      ? "Nothing is completed on this day. Set the visit's procedures complete first, or choose another visit."
-      : ticked.length === 0
-        ? "Tick at least one thing to write it from."
-        : over > 0
-          ? `What is ticked is ${over.toLocaleString("en-US")} characters too long to write from. Untick something; the longest is "${longest?.what}".`
-          : undefined;
+    : (whyNotYet ??
+      (sources.length === 0
+        ? "There is nothing on the chart to write this from."
+        : ticked.length === 0
+          ? "Tick at least one thing to write it from."
+          : over > 0
+            ? `What is ticked is ${over.toLocaleString("en-US")} characters too long to write from. Untick something; the longest is "${longest?.what}".`
+            : undefined));
   const write = async () => {
     if (whyNotWrite || writing.isWriting) return;
     if (
@@ -199,23 +244,19 @@ function Ready({
     setNotice(null);
     const line = can.change ? changeOf(change, names) : "";
     const before = line && written ? takeOut(written.main.text, names) : "";
-    const wantsAftercare = !isOwnWanted && codes.some((one) => !isDiagnostic(one));
+    const wantsAftercare = !isOwnWanted && cared.length > 0;
     const content = await writing.write({
-      PatNum,
-      AptNum: AptNum && day === (first ?? days[0]) ? AptNum : null,
-      request,
-      change: line,
+      ...{ PatNum, AptNum, type, place, request, change: line, wantsAftercare },
       before: before.length <= longestBefore ? before : "",
-      wantsAftercare,
     });
     if (!content) return;
-    const made = read(content, request, names, wantsAftercare);
+    const made = read(content, request, names, wantsAftercare, isLetter);
     if (!made) return setNotice({ text: "No usable draft came back. Try again.", isGood: false });
     const aftercare = isOwnWanted
       ? ownPart(own.map((one) => one.Text.replace(/\r\n?/g, "\n")).join("\n\n"))
       : made.aftercare;
     isAskedOnUse.current = false;
-    setShown(null);
+    setShown([]);
     setUsedText("");
     setWritten({
       ...made,
@@ -230,67 +271,49 @@ function Ready({
     const field = (isInAftercare ? careField : mainField).current?.querySelector("textarea");
     field?.focus();
     field?.setSelectionRange(at.start, at.start + at.length);
-    const sentence = isInAftercare ? undefined : sentenceAt(written.main, at.start);
-    setShown(sentence ? { quotes: sentence.quotes, at: at.start } : null);
+    setShown((isInAftercare ? undefined : sentenceAt(written.main, at.start))?.quotes ?? []);
   };
 
   // ---- What goes out ------------------------------------------------------------------------------------------------------------------
 
-  const whyNot = written ? whyNotUse(written, checks) : undefined;
-  const summary = written && day ? `Your visit on ${longDate(day)}\n\n${textOf(written)}` : "";
-  const mayUse = async (): Promise<boolean> => {
-    const count = checks.filter((one) => one.kind === "notFound").length;
-    if (count === 0 || isAskedOnUse.current) return true;
-    const isYes = await ask({
-      title: "Use it?",
-      text: `${count === 1 ? "1 sentence is" : `${count} sentences are`} still marked to check. Use the text all the same?`,
-      yes: "Use It",
-      no: "Go Back",
-    });
-    isAskedOnUse.current = isYes;
-    return isYes;
-  };
+  const isBusy = busy || writing.isWriting;
   const used = () => {
     writing.used();
     if (written) setUsedText(textOf(written));
   };
-  /** Says what became of it. What one wrote stays in every case. */
-  const during = async (work: () => Promise<string>) => {
-    setBusy(true);
-    setNotice(null);
-    try {
-      const text = await work();
-      used();
-      setNotice({ text, isGood: true });
-    } catch (error) {
-      setNotice({ text: wordsOf(error), isGood: false });
-    } finally {
-      setBusy(false);
-    }
-  };
-  const print = async () => {
-    if (await mayUse())
-      await during(async () => {
-        await letter.print(summary, today);
-        return "Sent to the printer, unless you cancelled it there.";
+  const out: Out | null = written && {
+    text: textOf(written),
+    why: whyNotUse(written, checks),
+    isBusy,
+    used,
+    mayUse: async () => {
+      const count = checks.filter((one) => one.kind === "notFound").length;
+      if (count === 0 || isAskedOnUse.current) return true;
+      const isYes = await ask({
+        title: "Use it?",
+        text: `${count === 1 ? "1 sentence is" : `${count} sentences are`} still marked to check. Use the text all the same?`,
+        yes: "Use It",
+        no: "Go Back",
       });
+      isAskedOnUse.current = isYes;
+      return isYes;
+    },
+    // What one wrote stays in every case.
+    during: async (work) => {
+      setBusy(true);
+      setNotice(null);
+      try {
+        const text = await work();
+        used();
+        setNotice({ text, isGood: true });
+      } catch (error) {
+        setNotice({ text: wordsOf(error), isGood: false });
+      } finally {
+        setBusy(false);
+      }
+    },
   };
-  const email = async () => {
-    if (!day || !(await mayUse())) return;
-    const Subject = `Your visit on ${shortDate(day)}`;
-    await openPanel("email-compose", { PatNum, Subject, Text: summary, onSent: used }, { comesBack: true });
-  };
-  const file = (DocCategory: number, name: string) =>
-    during(async () => {
-      if (!day) return "";
-      await letter.keep(summary, day, DocCategory);
-      setDoing(null);
-      return `Kept as a letter of the patient, and filed in Images, ${name}.`;
-    });
 
-  const person = chart.Family.Members.find((one) => one.PatNum === PatNum);
-  const patient = [person?.FName, person?.LName].filter(Boolean).join(" ");
-  const isBusy = busy || writing.isWriting;
   const setPart = (which: "main" | "aftercare", text: string) => {
     setNotice(null);
     setWritten((before) => {
@@ -298,57 +321,33 @@ function Ready({
       return before && part ? { ...before, [which]: { ...part, text } } : before;
     });
   };
+  const asked = out && more?.(out);
+  const isOwnUnchanged = written?.isOwn === true && written.aftercare?.text === written.aftercare?.made;
+  const long = written && length?.(written.main.text);
   return (
     <Panel
-      title={day ? `${title}, ${shortDate(day)}` : title}
-      about={[patient, "What was done, what comes next and how to look after it, for the patient to take home"]
-        .filter(Boolean)
-        .join(" · ")}
+      title={title}
+      about={about}
       isWide
       isUnsaved={isUnsaved}
       onClose={onClose}
       message={
-        (notice || writing.problem || doing === "filing") && (
+        (notice || writing.problem || asked) && (
           <div className={styles.part}>
             {(notice || writing.problem) && (
               <Bar kind={notice?.isGood ? "done" : "danger"} {...(notice && { onClose: () => setNotice(null) })}>
                 {notice?.text ?? writing.problem ?? ""}
               </Bar>
             )}
-            {doing === "filing" && <Filing lists={lists} isBusy={busy} onFile={file} onCancel={() => setDoing(null)} />}
+            {asked}
           </div>
         )
       }
       buttons={
         writing.isWriting ? (
           <Button onPress={writing.stop}>Stop</Button>
-        ) : written ? (
-          <>
-            <Button
-              kind="primary"
-              busy={isBusy}
-              why={whyNot ?? (letter.isThere ? undefined : "One moment.")}
-              onPress={() => void print()}
-            >
-              Print
-            </Button>
-            <Button
-              busy={isBusy}
-              {...missing("EmailSend")}
-              {...(whyNot && { why: whyNot })}
-              onPress={() => void email()}
-            >
-              E-mail
-            </Button>
-            <Button
-              busy={isBusy}
-              {...missing("ImageCreate")}
-              {...(whyNot && { why: whyNot })}
-              onPress={() => void mayUse().then((is) => is && setDoing("filing"))}
-            >
-              Save to Images
-            </Button>
-          </>
+        ) : out ? (
+          outs(out)
         ) : (
           <Button kind="primary" {...(whyNotWrite && { why: whyNotWrite })} onPress={() => void write()}>
             Write
@@ -357,22 +356,9 @@ function Ready({
       }
       hasCancel
     >
-      {letter.paper}
       <div className={styles.both}>
         <div className={styles.part}>
-          <ChoiceField
-            label="Visit of"
-            value={day ?? ""}
-            choices={[...new Set([...(first ? [first] : []), ...days])].map((value) => ({
-              value,
-              text: shortDate(value),
-            }))}
-            readOnly={written !== null || isBusy}
-            onChange={(next) => {
-              setUnticked(new Set());
-              setDay(next);
-            }}
-          />
+          {first?.(written !== null || isBusy)}
           <Section title="Written From">
             {!written && whyNotWrite && <p className={styles.quiet}>{whyNotWrite}</p>}
             {!written && !whyNotWrite && (
@@ -407,7 +393,7 @@ function Ready({
           </Section>
           <Rests
             text={(written?.request ?? request).chart}
-            quotes={shown?.quotes ?? []}
+            quotes={shown}
             words={
               !written
                 ? "The text it is written from. The patient's name, birth date and numbers are taken out before it leaves the practice."
@@ -426,13 +412,14 @@ function Ready({
               <p role="status">{draftLine(written, checks)}</p>
               <div ref={mainField}>
                 <NoteField
-                  label="Summary"
+                  label={name}
                   rows={14}
                   value={written.main.text}
                   readOnly={isBusy}
                   onChange={(text) => setPart("main", text)}
                 />
               </div>
+              {long && <p className={long.isOver ? styles.over : styles.quiet}>{long.text}</p>}
               {written.main.sentences.length > 0 && (
                 <div>
                   <Button
@@ -440,7 +427,7 @@ function Ready({
                     onPress={() => {
                       const field = mainField.current?.querySelector("textarea");
                       const sentence = sentenceAt(written.main, field?.selectionStart ?? 0);
-                      setShown(sentence ? { quotes: sentence.quotes, at: sentence.start } : null);
+                      setShown(sentence?.quotes ?? []);
                       if (!sentence || sentence.quotes.length === 0)
                         setNotice({
                           text: "Nothing in the chart is named for the sentence at the cursor.",
@@ -485,25 +472,23 @@ function Ready({
                       readOnly={isBusy}
                       onChange={(isTicked) => setWritten({ ...written, isTicked })}
                     />
-                    <Button onPress={() => setDoing("keeping")} {...missing("Setup")}>
-                      {written.isOwn && written.aftercare.text === written.aftercare.made
-                        ? "Stop Using This"
-                        : "Use This Next Time"}
+                    <Button onPress={() => setKeeping(true)} {...missing("Setup")}>
+                      {isOwnUnchanged ? "Stop Using This" : "Use This Next Time"}
                     </Button>
                     <Button busy={isBusy} onPress={() => setWritten({ ...written, aftercare: null, isTicked: false })}>
                       Take Out
                     </Button>
                   </div>
-                  {doing === "keeping" && (
+                  {isKeeping && care && (
                     <Keeping
-                      isStopping={written.isOwn && written.aftercare.text === written.aftercare.made}
+                      isStopping={isOwnUnchanged}
                       own={own}
-                      codes={codes.filter((one) => !isDiagnostic(one))}
+                      codes={cared}
                       text={written.aftercare.text}
-                      why={whyNotKeep(written, medicines, (text) => isPatientNamed(text, names))}
+                      why={whyNotKeep(written, care.medicines, (text) => isPatientNamed(text, names))}
                       lists={lists}
                       onDone={(text) => {
-                        setDoing(null);
+                        setKeeping(false);
                         if (text) setNotice({ text, isGood: true });
                       }}
                     />
@@ -614,7 +599,8 @@ function Rests({ text, quotes, words }: { text: string; quotes: readonly Span[];
   );
 }
 
-function Filing({
+/** In which category of the patient's images it is kept. */
+export function Filing({
   lists,
   isBusy,
   onFile,
@@ -645,71 +631,6 @@ function Filing({
         File
       </Button>
       <Button onPress={onCancel}>Not Now</Button>
-    </div>
-  );
-}
-
-/** For which procedures the aftercare is kept as the practice's own, or that it isn't used any more. */
-function Keeping({
-  isStopping,
-  own,
-  codes,
-  text,
-  why,
-  lists,
-  onDone,
-}: {
-  isStopping: boolean;
-  own: readonly OwnText[];
-  codes: readonly Code[];
-  text: string;
-  why: string | undefined;
-  lists: Lists;
-  onDone: (text?: string) => void;
-}) {
-  const { save, isSaving } = useSave("savePreferences");
-  const [chosen, setChosen] = useState<readonly number[]>(() => codes.map((one) => one.CodeNum));
-  const [trouble, setTrouble] = useState<string | null>(null);
-  const keep: OwnText = { CodeNums: chosen, Text: text };
-  const whyNot = isStopping ? undefined : (why ?? whyNotKeepFor(keep));
-  const write = async () => {
-    const numbers = isStopping ? [...new Set(own.flatMap((one) => one.CodeNums))] : chosen;
-    const ProgramSettings = numbers.map((CodeNum) => {
-      const SettingKey = settingOf(CodeNum);
-      return {
-        SettingKey,
-        SettingValue: isStopping ? "" : settingValue(keep),
-        ValueOld: lists.setting(SettingKey) ?? null,
-      };
-    });
-    const saved = await save({ Body: { ProgramSettings } });
-    if (!saved.ok) return setTrouble(`The text could not be kept. ${wordsOf(saved.error)}`);
-    onDone(
-      isStopping
-        ? "The practice's text is no longer used for these procedures."
-        : "Kept. It is used word for word the next time these procedures are completed.",
-    );
-  };
-  return (
-    <div className={styles.doing}>
-      {trouble && <Bar kind="danger">{trouble}</Bar>}
-      <fieldset className={styles.codes}>
-        <legend>{isStopping ? "It is no longer used for any procedure that it was kept for." : "Keep it for"}</legend>
-        {!isStopping &&
-          codes.map(({ CodeNum, ProcCode, Descript }) => (
-            <CheckField
-              key={CodeNum}
-              label={`${ProcCode} ${Descript}`}
-              checked={chosen.includes(CodeNum)}
-              onChange={(is) => setChosen(is ? [...chosen, CodeNum] : chosen.filter((one) => one !== CodeNum))}
-            />
-          ))}
-      </fieldset>
-      {whyNot && <p>{whyNot}</p>}
-      <Button kind="primary" busy={isSaving} {...(whyNot && { why: whyNot })} onPress={() => void write()}>
-        {isStopping ? "Stop Using This" : "Keep"}
-      </Button>
-      <Button onPress={() => onDone()}>Not Now</Button>
     </div>
   );
 }

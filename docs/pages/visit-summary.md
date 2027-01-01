@@ -17,12 +17,12 @@ It asks for the permissions `ChartModule`, as it shows the chart's notes, and `S
 
 ## What stands where
 
-| Part | What | Code in `web/src/modules/chart/summary` |
+| Part | What | Code in `web/src/modules/chart/documents` |
 |---|---|---|
 | Visit of | The days on which something was completed, the last 20 | `sources.ts` |
 | Written From | What was completed, the notes of it and of the visit, the planned treatment in its order, and the next appointment. All of it is ticked; what it should not be written from is unticked | `sources.ts` |
 | What it is written from | The very text that is sent. Later the words in it on which a sentence rests are marked | `request.ts` |
-| Summary | The draft, to correct | `VisitSummary.tsx` |
+| Summary | The draft, to correct | `Document.tsx` |
 | To Check | Sentences that weren't found in the notes, anything in brackets, medicines with doses and times, and what the draft asks. A click leads to the place; **Confirm** says that it is right | `text.ts`, `medicines.ts` |
 | Aftercare | General advice by itself, as it doesn't come from the notes. It goes out only with the tick "I have read the aftercare", or is taken out | `text.ts` |
 | What to change, **Write Again** | One line, and the draft goes along. Each time is a new draft; one that fails leaves the text before it | `useWriting.ts` |
@@ -56,10 +56,28 @@ Operations: `getChartModule`, `createSpeechJob`, `createSpeechDraft`, `acceptSpe
 |---|---|---|
 | Save to Images | A PDF among the images | The same, and the letter stays with the patient's forms: the web server draws a PDF only of a letter that is stored |
 | Two summaries at once | A window for each | One panel |
-| Claim narrative and referral letter | The same window | Not there yet |
 
-**Walked** against a real server, with a draft that was made up in the browser: what is read, the checks, the letter, Images, the audit trail and the e-mail's beginning. That a language model writes it isn't
-walked.
+## Two more of the same kind
+
+They are written, read, corrected and checked in the same way (`Document.tsx`), and stand beside the page from which they are opened. They don't go to the patient: there is no aftercare, and no medicine to confirm.
+A sentence that wasn't found, a blank and what the draft asks are listed as above.
+
+| | Write Letter | Write Narrative |
+|---|---|---|
+| Where | The patient's referrals, at one that is **to** somebody: `openPanel("referral-letter", { PatNum, RefAttachNum })` | The page of a claim, at General: `openPanel("claim-narrative", { PatNum, ClaimNum, carrier, note, onNote, onFile, whyNoFile })` |
+| Written from | The referral with its day, specialty, note and procedure; the notes of the last visit until that day; the findings and the planned treatment of the teeth that the procedure or the note names, else of all | The claim's procedures with their diagnosis, their notes and the visit's, the findings on their teeth; for gum treatment (`D4...`) the readings of its teeth, of the last exam until then |
+| Names | The patient's whole name, and the provider who refers | The patient's whole name, and the treating provider |
+| Where it goes | **Open Letter**: the page that fills the practice's referral letter, with the text in the place of the words "letter text"; the layout has the address, the greeting and the signature, so a greeting or a signature in the draft is taken off. Nothing is stored before **Save** there. **Save to Images**: as for the summary; a letter with a tooth chart or a table is opened and saved instead | **Put in Claim Note**, behind the words that are there or in their place; **Attach as File**; or **Copy Text** where files don't go with the claim. The panel changes nothing of the claim: Claim Note or the attachments open with it, and **Save** there keeps it |
+| Code | `ReferralLetter.tsx`, `greeting.ts`, `app/letters/body.ts` | `ClaimNarrative.tsx` |
+
+The text of a letter goes from one page to the other in the browser's memory alone; the address has only a number. After a reload it is gone, and the page says so.
+
+Operations beside those above: `getPatientReferrals`, `getClaimEdit`, `getPerioChart`.
+
+## What is walked
+
+Against a real server, with a draft that was made up in the browser: what is read, the checks, the letter, Images, the audit trail and the e-mail's beginning. It is **not proved that a language model writes it**:
+no text of a patient was sent to one.
 
 ## Related
 

@@ -28,9 +28,9 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | Windows in the source of the Windows app | 1083 |
 | of them that get a place in the web app | 974 |
 | of them that fall away | 109 |
-| **Places in the web app** (pages, panels, parts with a title) | 183 |
-| Entries of menus, toolbars and right-click menus | 631 |
-| of them found by hand, as the script can't see them | 8 |
+| **Places in the web app** (pages, panels, parts with a title) | 185 |
+| Entries of menus, toolbars and right-click menus | 632 |
+| of them found by hand, as the script can't see them | 9 |
 | Groups of entries | 17 |
 | Controls with a screen of their own inside windows, counted with their window | 140 |
 <!-- /generated -->
@@ -90,8 +90,8 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | 4 Images | 8 | 10 | 2 | 4 | 4 | 35 | 19 | 13 | 3 |
 | 5 Insurance and billing | 31 | 34 | 7 | 16 | 11 | 133 | 54 | 50 | 29 |
 | 6 Running the office | 41 | 56 | 13 | 26 | 17 | 388 | 248 | 111 | 29 |
-| 7 Specialties | 29 | 34 | 5 | 17 | 12 | 232 | 168 | 53 | 11 |
-| **All** | **183** | **183** | **34** | **87** | **62** | **974** | **617** | **262** | **95** |
+| 7 Specialties | 31 | 36 | 7 | 17 | 12 | 232 | 168 | 53 | 11 |
+| **All** | **185** | **185** | **36** | **87** | **62** | **974** | **617** | **262** | **95** |
 <!-- /generated -->
 
 **By area**
@@ -101,11 +101,11 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | Area | Windows | Places |
 |---|---|---|
 | Shell | 76 | 13 |
-| Chart | 99 | 18 |
+| Chart | 99 | 19 |
 | Appointments | 34 | 12 |
 | Family | 91 | 21 |
 | Setup | 288 | 33 |
-| Account | 56 | 16 |
+| Account | 56 | 17 |
 | Treatment Plan | 7 | 3 |
 | Imaging | 33 | 9 |
 | Manage | 124 | 32 |
@@ -148,6 +148,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Progress notes | (part of Chart) | Views, filters, notes in the row, group notes, signing | L | 1 | 3 | 8 |
 | Tooth chart | `/patients/{PatNum}/chart/teeth` | Drawing of teeth, conditions, movements, drawings; also large in its own window | L | 1 | 3 | 1 |
 | Visit Summary | (panel) | Written from the chart for the patient to take home: what was done, what comes next, aftercare; checked, printed, e-mailed, kept | M | 7 | 7 | 0 |
+| Referral Letter | (panel) | A letter to whom the patient was referred, written from the chart; checked, opened on the practice's letter, kept | S | 7 | 7 | 0 |
 | Perio chart | `/patients/{PatNum}/perio` | Exams by keyboard or voice, graphical chart | L | 3 | 3 | 2 |
 | Medical | `/patients/{PatNum}/medical` | Problems, medications, allergies, family health, tobacco, vital signs | M | 1 | 3 | 10 |
 | Prescriptions | `/patients/{PatNum}/prescriptions` | Write, print, templates, alerts, monitoring service | M | 3 | 3 | 3 |
@@ -263,6 +264,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Claim payment entry | (section of Claim) | Receive a claim by total or by procedure | L | 5 | 5 | 3 |
 | Ortho case | `/patients/{PatNum}/ortho-case` | Ortho case, its visits and auto claims | M | 5 | 5 | 3 |
 | Service date view | `/patients/{PatNum}/service-dates` | The account by date of service in a tab of its own: print, PDF among the images | S | 5 | 5 | 1 |
+| Claim Narrative | (panel) | What the payer is told of a claim, written from the chart; checked, put into Claim Note or attached | S | 7 | 7 | 0 |
 
 ### Treatment Plan
 
@@ -568,7 +570,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 </details>
 
 <details>
-<summary><b>Main toolbar</b> (133)</summary>
+<summary><b>Main toolbar</b> (134)</summary>
 
 | In the Windows app | In the web app | Address |
 |---|---|---|
@@ -705,6 +707,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | File Monitor | Gone: the browser opens no image folder; the server does | (none) |
 | Update | Help > About shows the version; the server updates the web app | `/about` |
 | About | Help > About | `/about` |
+| Dictations | Chart > ... > Dictations... | (panel) |
 
 </details>
 

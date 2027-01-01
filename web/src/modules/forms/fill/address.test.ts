@@ -34,6 +34,9 @@ test("the address says which form, by numbers", () => {
     SheetNum: 7,
     isPreFill: true,
   });
+  // A text that was written elsewhere is named by a number, never in the address itself.
+  expect(wantedIn(0, { PatNum: "912", BuiltIn: "ReferralLetter", Body: "3" })).toMatchObject({ body: "3" });
+  expect(wantedIn(0, { PatNum: "912", BuiltIn: "ReferralLetter", Body: "Dear" })).not.toHaveProperty("body");
   expect(wantedIn(0, { PatNum: "912", From: "7", How: "copy" })).toMatchObject({ isPreFill: false });
   expect(wantedIn(0, { PatNum: "912", Is: "eForm", EFormDefNum: "81" })).toEqual({ is: "new eForm", EFormDefNum: 81 });
   for (const address of [{}, { PatNum: "912" }, { SheetDefNum: "71" }, { PatNum: "0", SheetDefNum: "71" }])

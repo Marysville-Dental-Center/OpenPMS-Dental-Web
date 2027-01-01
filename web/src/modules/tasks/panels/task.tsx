@@ -25,7 +25,7 @@ export default function Task({ inputs, onClose }: PanelProps<"task">) {
   return inputs.AptNum ? (
     <OfAppointment AptNum={inputs.AptNum} start={start} onClose={onClose} />
   ) : (
-    <NewTask start={start} onClose={onClose} />
+    <NewTask start={start} onMade={inputs.onMade} onClose={onClose} />
   );
 }
 

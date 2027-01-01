@@ -45,10 +45,11 @@ Adding, changing and ordering need "Referral, Attach to Patient", Detach needs "
 
 | What | Why |
 | --- | --- |
-| Write letter | A letter drafted from the chart belongs to dictation and visit notes, phase 7. A letter on one of the practice's layouts is in the patient's Letters |
 | The summary of care that the Windows app sends by itself when a patient is referred to a doctor with a direct address | With [EHR](ehr.md#what-waits). Nothing is sent from here, and the page sends nobody anywhere |
 
 **Referral slip** opens filled, on the source's own layout or the usual one, with the provider who refers. Nothing is kept before Save there. The slips that are kept stand with the referral and open by a click.
+
+**Write letter**, at one to somebody and where the practice uses drafts, writes a letter from the chart beside it ([visit-summary.md](visit-summary.md#two-more-of-the-same-kind)). `openPanel("referrals-patient", { PatNum, start, onMade })` begins with a new one whose fields are filled, as a dictated next step does; it is stored with Save.
 
 ## Where it does something else
 

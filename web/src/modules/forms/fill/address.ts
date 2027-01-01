@@ -7,7 +7,8 @@ import { numberIn } from "./numberIn";
 
 export type Wanted =
   | { is: "sheet"; SheetNum: number }
-  | { is: "new sheet"; fill: Schemas["SheetFill"] }
+  /** `body`: by which the text of the letter is found that somebody has written for it (app/letters/body.ts). */
+  | { is: "new sheet"; fill: Schemas["SheetFill"]; body?: string }
   | { is: "copied sheet"; SheetNum: number; isPreFill: boolean }
   | { is: "eForm"; EFormNum: number }
   | { is: "new eForm"; EFormDefNum: number }
@@ -40,6 +41,7 @@ export function wantedIn(number: number | undefined, address: InAddress): Wanted
   const TreatmentPlanProcNums = numbers(address.TreatmentPlanProcNums);
   return {
     is: "new sheet",
+    ...(numberIn(address.Body) && { body: address.Body as string }),
     fill: {
       // The API says so when it knows none of that name.
       ...(SheetDefNum ? { SheetDefNum } : { BuiltIn: BuiltIn as NonNullable<Schemas["SheetFill"]["BuiltIn"]> }),

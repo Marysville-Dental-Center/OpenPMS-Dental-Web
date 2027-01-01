@@ -26,7 +26,17 @@ import {
   textOf,
   withGaps,
 } from "./draft";
-import { closedWords, failureOf, type Insert, isClosed, isList, type Job, plain, transcriberWords } from "./jobs";
+import {
+  closedWords,
+  failureOf,
+  type Insert,
+  isClosed,
+  isList,
+  type Job,
+  type ListKind,
+  plain,
+  transcriberWords,
+} from "./jobs";
 import { Missing, Said, Sentences } from "./Marked";
 import type { Review } from "./places";
 import { recording } from "./recording";
@@ -237,9 +247,7 @@ function Ready({
         {!onInsert && (
           <Bar kind="info">
             {isList(job.Kind)
-              ? job.Kind === "MedHistory"
-                ? "Its lines are read on the page Medical of this patient. Go there, then open this dictation again."
-                : "It is read beside the lab case that it is for. Open that case, then open this dictation again."
+              ? whereRead[job.Kind]
               : "The note it was dictated for isn't open on this page. Open it in the Chart, then press Add to Note; or copy the text."}
           </Bar>
         )}
@@ -273,6 +281,12 @@ interface Drafted {
 }
 
 /** The numbers of the teeth as this practice writes them. */
+const whereRead: Readonly<Record<ListKind, string>> = {
+  MedHistory: "Its lines are read on the page Medical of this patient. Go there, then open this dictation again.",
+  LabSlip: "It is read beside the lab case that it is for. Open that case, then open this dictation again.",
+  NextSteps: "Its lines are read beside the Chart of this patient. Go there, then open this dictation again.",
+};
+
 export function useNumbering() {
   const { lists } = useLists("Prefs");
   const which = lists?.Prefs.find((one) => one.PrefName === "UseInternationalToothNumbers")?.ValueString;

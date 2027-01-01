@@ -106,7 +106,10 @@ export interface PanelInputs {
    * Without a patient it is a task for somebody in the practice. With an appointment of the patient it is about that; where the practice
    * wants one open task for an appointment at most, the one that is open opens instead.
    */
-  task: { TaskNum: number } | { PatNum: number | null; AptNum?: number; Descript?: string };
+  task:
+    | { TaskNum: number }
+    /** `onMade`: it was saved. */
+    | { PatNum: number | null; AptNum?: number; Descript?: string; onMade?: () => void };
   "lab-case": { LabCaseNum: number } | { PatNum: number; AptNum?: number; ProcNums?: readonly number[] };
   /** Of whoever is signed in. */
   "time-clock": Record<string, never>;
@@ -120,6 +123,23 @@ export interface PanelInputs {
    * one on which something was completed. With the appointment, where it is opened from one.
    */
   "visit-summary": { PatNum: number; AptNum?: number; day?: string };
+  /** Write Letter: to the one that the patient was referred to. */
+  "referral-letter": { PatNum: number; RefAttachNum: number };
+  /**
+   * Write Narrative: what the payer is told of this claim. It changes nothing of the claim: the page that opens it takes the text over, over this panel
+   * (`comesBack`), and once the claim was saved with it nobody is asked about it any more.
+   */
+  "claim-narrative": {
+    PatNum: number;
+    ClaimNum: number;
+    carrier: string;
+    /** How a text is as a claim's note, and how many letters of it reach the payer. */
+    note: { plain: (text: string) => string; most: number };
+    /** The whole new note. */
+    onNote: (note: string) => void;
+    onFile: (text: string) => void;
+    whyNoFile?: string | undefined;
+  };
 }
 
 /** For the component of a panel: `export default function Commlog({ inputs, onClose }: PanelProps<"commlog">)`. */

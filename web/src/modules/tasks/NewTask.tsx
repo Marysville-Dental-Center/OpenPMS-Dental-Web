@@ -36,6 +36,8 @@ export interface Start {
 interface Props {
   start: Start;
   screens?: readonly Screen[];
+  /** It was saved. */
+  onMade?: (() => void) | undefined;
   onClose: () => void;
 }
 
@@ -58,7 +60,7 @@ export function NewTask(props: Props) {
 
 const fresh: Task = { Descript: "", TaskStatus: "New", ObjectType: "None", DateType: "None" };
 
-function Fill({ start, screens = [], onClose, practice }: Props & { practice: Practice }) {
+function Fill({ start, screens = [], onMade, onClose, practice }: Props & { practice: Practice }) {
   const me = useMe(practice);
   const how = howOf(practice);
   const isReminder = start.isReminder && !how.usesRepeating;
@@ -104,6 +106,7 @@ function Fill({ start, screens = [], onClose, practice }: Props & { practice: Pr
     if (saved.ok) {
       tell({ kind: "done", text: copyTo.length > 0 ? "The tasks are sent." : "The task is there." });
       onClose();
+      onMade?.();
       return true;
     }
     const { title, text } = troubleOf(saved.error);

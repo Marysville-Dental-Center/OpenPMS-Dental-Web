@@ -275,7 +275,7 @@ test("one moves up and down the list, and not past its ends", async () => {
 test("another one is opened by choosing it, and Detach asks", async () => {
   await open();
   choose("Dan Pattern, DMD");
-  await waitFor(() => expect(screen.getByRole("button", { name: /^Write letter/ })).toBeTruthy());
+  await field("Referring Provider");
   await press("Detach");
   const question = await screen.findByRole("dialog", { name: "Detach Referral?" });
   fireEvent.click(within(question).getByRole("button", { name: "Detach" }));

@@ -7,6 +7,7 @@ import { ApiError, ask } from "../../../api/client";
 import { useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
 import { useInPractice, useTimeAt } from "../../../app/clock";
+import { handedText, withBody } from "../../../app/letters/body";
 import { useLists } from "../../../app/lists";
 import { anyModule, blockedOpening, useOpening } from "../../../app/opening";
 import { troubleOf } from "../../../app/problems";
@@ -156,6 +157,12 @@ async function begin(
     const { data, etag } = await whole(wanted.SheetNum);
     return openedOf(data, etag, notes);
   }
+  if (wanted.is === "new sheet" && wanted.body) {
+    const text = handedText(wanted.body);
+    if (text === null) throw new NoText();
+    const { data } = await ask("fillSheet", { Body: wanted.fill }, { signal });
+    return { ...newSheet(withBody(data, text), notes), isWritten: true };
+  }
   if (wanted.is === "new sheet") {
     const filled = await fill(wanted.fill);
     return wanted.fill.ScreenGroupNum && !wanted.fill.PatNum ? asNobody(filled) : filled;
@@ -171,6 +178,8 @@ async function begin(
 
 /** The layout from which the earlier form was made isn't there any more. */
 class NoLayout extends Error {}
+/** The page was loaded anew, and the text of the letter was in its memory alone. */
+class NoText extends Error {}
 
 function Start({ PatNum, wanted }: Given & { PatNum: number | null }) {
   const { lists, error: listError, refetch } = useLists(...needed);
@@ -204,6 +213,12 @@ function Start({ PatNum, wanted }: Given & { PatNum: number | null }) {
     return (
       <Words heading="The layout of this form is gone">
         <p>So it can't be filled anew. Copy takes over its answers as they are.</p>
+      </Words>
+    );
+  if (error instanceof NoText)
+    return (
+      <Words heading="The text of this letter isn't here any more">
+        <p>It was kept nowhere before the letter is saved. Write it again where you wrote it.</p>
       </Words>
     );
   if (error ?? listError) return <Refused error={error ?? listError} onRetry={error ? retry : refetch} isOfForm />;

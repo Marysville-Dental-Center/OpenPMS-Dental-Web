@@ -15,7 +15,7 @@ Somebody speaks a note instead of typing it, or records a visit, and reads what 
 | The text | As Dictated, Summary or Filled Template. What wasn't found in what was said is marked and listed. It can be corrected, and goes in with **Add to Note** | `Words.tsx`, `draft.ts` |
 | Record Visit | The patient's answer, once for each text of the practice. Then the announcement to read aloud, and "Did everyone agree?" | `VisitPanel.tsx`, `Consent.tsx` |
 | Review Visit Note | The sections of the draft, each with its tick or left out. A click on a sentence shows the words that it rests on. **Add to Note** comes when none is open | `VisitReview.tsx` |
-| Dictations | What waits: one's own, and those of the providers for whom one may review. Open, Retry, Throw Away | `Waiting.tsx` |
+| Dictations | What waits: one's own, and those of the providers for whom one may review. Open, Retry, Throw Away. It opens from the Chart, `...` > **Dictations...**; the button of the Windows app's toolbar with the number of those that wait isn't in the header yet | `Waiting.tsx` |
 | Recording visits, for Medical | The patient's last answer, when and who asked, and **Record a New Answer** | `ConsentLine` in `Consent.tsx` |
 
 ## The recording
@@ -65,6 +65,12 @@ It is there as soon as the server answers which unfinished recordings one has (`
 Against a real server: **Record Visit** from the Chart up to the question to the patient, with the server's feature for recordings put into the answers in the browser, as that server had no folder for them. It
 proves the entry, the practice's settings and the panel, and not the recording: no sound has gone to a real server yet.
 
+**The microphone** with the web server's own headers: the page may ask for it, the browser's refusal is said in words, and with a made-up microphone of the browser the recording begins. The pieces were held back in
+the browser.
+
+**Next steps** from Dictations, with a dictation and a draft that were made up in the browser: the lines, and the planned appointment, the task and the referral that open filled; the referral was saved. It is not
+proved that a language model writes the lines.
+
 ## Operations
 
 `listSpeechJobs`, `getSpeechJob`, `createSpeechDraft`, `acceptSpeechJob`, `discardSpeechJob`, `retrySpeechJob`, `listSpeechConsents`, `recordSpeechConsent`, `getSpeechTranscriber`,
@@ -101,6 +107,18 @@ Edit Procedure has no button: there the note is only read, and written in the pr
 panel in which its lines are read, instead of the text for a note ([medical.md](medical.md#what-was-dictated)). The same dictation opens from Dictations as long as that page of the patient is open.
 At a lab case, on its page and in its panel, it is an order (`LabSlip`): its words for the instructions and the day on which it is due, each with its tick ([lab-cases.md](lab-cases.md#a-dictated-order)).
 
+**Next steps** are dictated at the Chart (`...` > **Dictate Next Steps...**, `NextSteps`; code in `web/src/modules/chart/steps`). Each line is an appointment, a task or a referral, with the words that were heard,
+when it is to be, and what to look at: a code or a provider that isn't the practice's, something that wasn't heard. Its button opens what it is about, and nothing is made before **Save** there:
+
+| Line | What opens | With |
+|---|---|---|
+| Appointment | A new planned appointment | The planned procedures that have the codes, are on the teeth or in the quadrant that were said, and are on no appointment. Its note is copied by hand |
+| Task | A new task of the patient | The text, and when in the words said |
+| Referral | The patient's referrals, a new one to somebody | The note, the provider, and whom: only one whose name was said for sure, else a person chooses |
+| Prescription | Nothing | "Prescriptions are not dictated: use New Rx." One that the draft left out is listed too |
+
+A task or a referral that was saved marks its line as done; a person can mark each. **Done** says how many aren't, then the text and the recording are deleted.
+
 ## What waits
 
 | What | For |
@@ -110,7 +128,7 @@ At a lab case, on its page and in its panel, it is an order (`LabSlip`): its wor
 | Keeping what broke off | The read of one's own unfinished recordings, and `beginSpeechRecording` with a recording's number. Until then it is thrown away, as the page says |
 | That a text has a gap, also for who reads it later or elsewhere | The service would have to keep it with the job; the page knows it only until it is loaded anew |
 | Play | The sound isn't given out by anybody. What was said shows as text |
-| Treatment or next steps by voice; a claim's narrative and a referral letter from the chart | Panels of their own. The [Visit Summary](visit-summary.md) is there |
+| Exam and treatment by voice | The service has to read what was said against the chart, as no rule about charges stands in the page |
 | The practice's own terms for the transcription (V2) | `getSpeechTranscriber` with `PracticeTerms`; the page then sends them as the `Prompt` of `createSpeechJob` |
 | A visit that is stopped when its appointment is set complete or moved | The appointment's events |
 | The worn microphone's own buttons | The helper, phase 6 |

@@ -722,6 +722,13 @@ test("Pre-Fill fills the layout anew with the earlier sheet", async () => {
   });
 });
 
+test("a letter whose text was written elsewhere: after a reload the text is gone, and the page says so", async () => {
+  window.history.replaceState(null, "", "/forms/0?PatNum=912&BuiltIn=ReferralLetter&ReferralNum=8&Body=3");
+  render(<Frame />);
+  await screen.findByText("The text of this letter isn't here any more");
+  expect(wasAsked("/sheets/Fill")).toBe(0);
+});
+
 test("an examination stays open after Save, and a new one goes on with its number", async () => {
   stored.sheet = sheet({ SheetType: "ExamSheet" });
   await open("/forms/0?PatNum=912&SheetDefNum=72");

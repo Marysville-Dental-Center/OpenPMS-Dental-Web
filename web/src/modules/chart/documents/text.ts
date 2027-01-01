@@ -3,6 +3,7 @@
 // DocumentDraft.cs, DocumentDraftReader.cs and DocumentDraftTexts.cs of the Windows app. Nothing here saves, prints or sends anything.
 import type { Schemas } from "../../../api/types";
 import { plain } from "../../../app/dictation/jobs";
+import { withoutGreeting } from "./greeting";
 import type { Finding, Medicines } from "./medicines";
 import { fill, type Names, type Request, takenOut } from "./request";
 import { type Span, sentencesIn } from "./sentences";
@@ -49,12 +50,13 @@ const joined = (paragraphs: readonly { text: string; isMarked: boolean; quotes: 
   return { text, made: text, sentences };
 };
 
-/** Null for one that has nothing in it. `isAsked`: general aftercare may be in it. */
+/** Null for one that has nothing in it. `isAsked`: general aftercare may be in it. `isLetter`: it stands on the practice's letter. */
 export function read(
   content: Schemas["SpeechDraftDocument"],
   request: Request,
   names: Names,
   isAsked: boolean,
+  isLetter = false,
 ): Pick<Written, "main" | "aftercare" | "questions"> | null {
   const clean = (text: string) => fill(plain(text).trim(), names);
   const questions = content.Questions.map(clean).filter(Boolean);
@@ -81,8 +83,9 @@ export function read(
   if (own.length + alone.length + questions.length === 0) return null;
   if (general.length > 0 && !isAsked)
     questions.push("General aftercare came with the draft and was left out: it was not asked for.");
+  const main = [...own, ...alone];
   return {
-    main: joined([...own, ...alone]),
+    main: joined(isLetter ? withoutGreeting(main, names) : main),
     // General advice rests on nothing: the whole of it has a tick of its own.
     aftercare: isAsked && general.length > 0 ? joined(general.map((one) => ({ ...one, isMarked: false }))) : null,
     questions,
@@ -141,8 +144,11 @@ function marksOf(part: Part, isInAftercare: boolean): Check[] {
   ];
 }
 
-/** In the text's order: sentences that weren't found, blanks, medicines; then those of the aftercare; then what the draft asks. */
-export function checksOf(written: Written, medicines: Medicines): Check[] {
+/**
+ * In the text's order: sentences that weren't found, blanks, medicines; then those of the aftercare; then what the draft asks. `medicines`: null for a
+ * text that doesn't go to a patient, as the one who reads it knows them.
+ */
+export function checksOf(written: Written, medicines: Medicines | null): Check[] {
   const { main, aftercare, request, questions } = written;
   const left = [...written.confirmed];
   const asked = (found: readonly Finding[], isInAftercare: boolean): Check[] =>
@@ -159,8 +165,8 @@ export function checksOf(written: Written, medicines: Medicines): Check[] {
     });
   return [
     ...marksOf(main, false),
-    ...asked(medicines.unsaid(main.text, request.chart), false),
-    ...(aftercare ? [...marksOf(aftercare, true), ...asked(medicines.all(aftercare.text), true)] : []),
+    ...asked(medicines?.unsaid(main.text, request.chart) ?? [], false),
+    ...(aftercare ? [...marksOf(aftercare, true), ...asked(medicines?.all(aftercare.text) ?? [], true)] : []),
     ...questions.map((what) => ({
       ...{ kind: "question" as const, what, why: what.includes("?") ? "Question" : "Remark", isInAftercare: false },
       at: null,

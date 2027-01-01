@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Has the summary written: a job with the text that it is written from, and its draft. Each time is a job of its own, and the one before is closed when
+// Has a document written: a job with the text that it is written from, and its draft. Each time is a job of its own, and the one before is closed when
 // the new draft is there, so that one that fails leaves the text before it. A job is closed whatever happens: as used, or thrown away with its text,
 // also when its answer comes after nobody waits for it any more.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -17,6 +17,9 @@ const asked = { hasOwnRule: true, isAside: true } as const;
 
 export interface Wanted {
   PatNum: number;
+  type: NonNullable<Schemas["SpeechDraftContext"]["DocumentType"]>;
+  /** What it is written for, as the Windows app keeps it with the job. */
+  place: Schemas["SpeechPlace"];
   /** Null: the visit is another one than that of the appointment from which this was opened. */
   AptNum: number | null;
   request: Request;
@@ -60,7 +63,7 @@ export function useWriting(): {
     [],
   );
 
-  const write = async ({ PatNum, AptNum, request, change, before, wantsAftercare }: Wanted) => {
+  const write = async ({ PatNum, type, place, AptNum, request, change, before, wantsAftercare }: Wanted) => {
     const own = ++round.current;
     const isOver = () => round.current !== own;
     setWriting(true);
@@ -77,9 +80,8 @@ export function useWriting(): {
       );
       return null;
     };
-    const Place = { Window: "VisitSummary", Field: "Text", Keys: { PatNum } };
     const made = await begin({
-      Body: { Kind, PatNum, ...(AptNum && { AptNum }), Place, SourceText: request.chart },
+      Body: { Kind, PatNum, ...(AptNum && { AptNum }), Place: place, SourceText: request.chart },
     });
     if (!made.ok) return failed(made.error);
     const { JobNum } = made.data;
@@ -89,7 +91,7 @@ export function useWriting(): {
     }
     const Context: Schemas["SpeechDraftContext"] = {
       ToothNumbering,
-      DocumentType: "PatientSummary",
+      DocumentType: type,
       ...(wantsAftercare && { Aftercare: true }),
       ...(change && { Change: change, ...(before && { Previous: before }) }),
       ...(can.kinds && { Placeholders: "Kinds" }),

@@ -712,7 +712,7 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 | In the Windows app | In the web app |
 |---|---|
 | Print; Print Progress Notes | **Print** > Progress Notes, a PDF with preview |
-| Print > Visit Summary, Record Visit | Under `...`, where the practice dictates: **Record Visit** when an appointment of today is recorded ([dictation.md](dictation.md)); **Visit Summary** writes the page that the patient takes home ([visit-summary.md](visit-summary.md)) |
+| Print > Visit Summary, Record Visit | Under `...`, where the practice dictates: **Record Visit** when an appointment of today is recorded ([dictation.md](dictation.md)); **Visit Summary** writes the page that the patient takes home ([visit-summary.md](visit-summary.md)); **Dictate Next Steps** and **Dictations** ([dictation.md](dictation.md)) |
 | New Rx; Rx Manage | Button **New Rx**; **Rx Manage** under `...` ([prescriptions.md](prescriptions.md)) |
 | eRx; Refresh, Pending Prescriptions, Refill Requests, Transaction Errors | **eRx** under `...`, and one entry for the service's list of the other three. Refresh: left out, the page does it when eRx is closed |
 | LabCase, Perio Chart, Consent, Exam Sheet | The same: Perio Chart as a button, the others under "...". A consent form opens on the page [Fill a form](form-fill.md); one with a table of procedures takes the marked ones, and asks when none is marked |
@@ -821,7 +821,7 @@ what the teeth were like follows from the rows that are there ([which procedures
 | Procedures of the plans: double click; Set Priority | The same; Set Priority below the list and in the menu of a row |
 | Strip: tabs, open and close, drag its edge, double click on a picture | The same; one click opens the viewer |
 | Question for a planned appointment when leaving | The same question, before the page is left |
-| Dictation tab with Listen, Dictate, Undo, Pause, Throw Away, Add to Chart, its lines and orders | In the Windows app. Where the practice dictates, the entry "Exam and treatment by voice" under `...` says so |
+| Dictation tab with Listen, Dictate, Undo, Pause, Throw Away, Add to Chart, its lines and orders | Next steps are dictated from `...`, and read line by line ([dictation.md](dictation.md)). The rest is in the Windows app. Where the practice dictates, the entry "Exam and treatment by voice" under `...` says so |
 | Pop-ups of the patient | In the patient bar, on every page |
 | Changes to a chart letter that was still open in the word processor when the program closed: store them? | The changed file is put in by hand ([Letters](letters.md)) |
 | Hooks for plug-ins | Left out ([decisions.md](../decisions.md#22-what-isnt-built)) |

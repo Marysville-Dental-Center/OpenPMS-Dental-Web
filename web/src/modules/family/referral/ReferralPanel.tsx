@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The referrals of one patient: the list, and below it the one that is open.
 import { useRouter } from "@tanstack/react-router";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
+import { useDocuments } from "../../../app/dictation/settings";
 import { Link } from "../../../app/Link";
 import { useLists } from "../../../app/lists";
 import { mayHaveGone } from "../../../app/open";
@@ -25,7 +26,6 @@ import { Loading } from "../../../ui/States";
 import family from "../Family.module.css";
 import { FamilyPanel, faultText, type Given, NotNow, type OfPatient } from "../insurance/FamilyPanel";
 import { ListPanel, type Ties, useForm } from "../ListPanel";
-import { later } from "../later";
 import { customLabel, kinds, sourceName, statuses } from "../lines";
 import type { Lists } from "../lists";
 import { isChanged, useDraft } from "../useDraft";
@@ -57,11 +57,15 @@ interface Opening {
   ProcNum?: number | undefined;
   /** The one that is open at first. */
   RefAttachNum?: number | undefined;
+  /** A new one to somebody is open at first, with these in its fields. */
+  start?: { ReferralNum: number | null; Note: string; ProvNum?: number } | undefined;
+  /** A new one was saved. */
+  onMade?: (() => void) | undefined;
 }
 
-export const ReferralPanel = ({ ProcNum, RefAttachNum, ...of }: OfPatient & Opening) => (
+export const ReferralPanel = ({ ProcNum, RefAttachNum, start, onMade, ...of }: OfPatient & Opening) => (
   <FamilyPanel {...of} title={title}>
-    {(given) => <Loaded {...given} {...{ ProcNum, RefAttachNum }} />}
+    {(given) => <Loaded {...given} {...{ ProcNum, RefAttachNum, start, onMade }} />}
   </FamilyPanel>
 );
 
@@ -108,6 +112,8 @@ function Shown({
   userProvNum,
   ProcNum,
   RefAttachNum,
+  start,
+  onMade,
 }: ShownProps) {
   const { PatNum, Family } = answer;
   const today = useToday();
@@ -118,7 +124,9 @@ function Shown({
   const [isAll, setAll] = useState(false);
   const rows = shownRows(referrals.RefAttaches, ProcNum, isAll);
   /** The number of one that is stored, or the kind of a new one. */
-  const [open, setOpen] = useState<number | Kind | null>(RefAttachNum ?? rows[0]?.RefAttachNum ?? null);
+  const [open, setOpen] = useState<number | Kind | null>(
+    start ? "RefTo" : (RefAttachNum ?? rows[0]?.RefAttachNum ?? null),
+  );
   const [fault, setFault] = useState<string | null>(null);
 
   const show = async (next: number | Kind) => {
@@ -140,6 +148,8 @@ function Shown({
     await newest();
   };
   const { history } = useRouter();
+  const openPanel = useOpenPanel();
+  const documents = useDocuments();
   /** On the source's own layout, or the one that every practice has. It opens filled; nothing is kept before Save there. */
   const openSlip = async ({ ReferralNum, ProvNum }: Row) => {
     if (!(await mayLeave())) return;
@@ -148,7 +158,18 @@ function Shown({
     onClose();
   };
   const custom = customLabel(lists) || kinds.RefCustom;
-  const given = { PatNum, ProcNum, lists, referrals, newest, onScreen, onClose, custom, isLocked: blockedText(mayAdd) };
+  const given = {
+    PatNum,
+    ProcNum,
+    lists,
+    referrals,
+    newest,
+    onScreen,
+    onClose,
+    onMade,
+    custom,
+    isLocked: blockedText(mayAdd),
+  };
   const blank = (RefType: Kind): Partial<Row> => ({
     RefType,
     RefDate: today,
@@ -179,13 +200,26 @@ function Shown({
             <Button icon="print" onPress={() => void openSlip(shown)}>
               Referral slip
             </Button>
-            {shown.RefType === "RefTo" && <Button {...later}>Write letter</Button>}
+            {shown.RefType === "RefTo" && documents && (
+              <Button
+                {...documents}
+                onPress={() =>
+                  void openPanel(
+                    "referral-letter",
+                    { PatNum, RefAttachNum: shown.RefAttachNum ?? 0 },
+                    { comesBack: true },
+                  )
+                }
+              >
+                Write letter
+              </Button>
+            )}
           </>
         )
       }
       form={(ties) =>
         typeof open === "string" ? (
-          <Form key={open} {...given} {...ties} row={blank(open)} />
+          <Form key={open} {...given} {...ties} row={blank(open)} first={open === "RefTo" ? start : undefined} />
         ) : (
           shown && <Form key={open} {...given} {...ties} row={shown} />
         )
@@ -312,6 +346,9 @@ interface FormProps extends Ties {
   /** Why it can only be read. */
   isLocked: string | undefined;
   row: Partial<Row>;
+  /** What stands in the fields of a new one, and isn't saved yet. */
+  first?: Opening["start"];
+  onMade?: Opening["onMade"];
 }
 
 function Form({
@@ -325,10 +362,19 @@ function Form({
   custom,
   isLocked,
   row,
+  first,
+  onMade,
   ...ties
 }: FormProps) {
   const form = useDraft({ data: row, etag: row.ETag ?? null }, draftOf);
   const { now, draft, setDraft } = form;
+  const isFilled = useRef(false);
+  useEffect(() => {
+    if (!first || isFilled.current || isLocked !== undefined) return;
+    isFilled.current = true;
+    const { ReferralNum, Note, ProvNum } = first;
+    setDraft((all) => ({ ...chooseSource(all, ReferralNum, lists, true), Note, ...(ProvNum && { ProvNum }) }));
+  }, [first, isLocked, lists, setDraft]);
   const { RefAttachNum } = now;
   const ask = useAsk();
   const create = useSave("createRefAttach", { record: "the referral" });
@@ -373,6 +419,7 @@ function Form({
       const made = await create.save({ Body: creation(draft, PatNum, ProcNum) }, { screens });
       if (!made.ok) return failed(made.error);
       onClose();
+      onMade?.();
       return true;
     }
     const Body = changesOf(draft, now);

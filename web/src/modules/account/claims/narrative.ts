@@ -56,13 +56,22 @@ export interface OpenNarrative {
   /** Why it can't go along as a file. */
   noFile: string | undefined;
 }
+const goesByMail = ({ Claim }: Pick<Data, "Claim">) => flagsOf(Claim.AttachedFlags).includes("Mail");
+/** Why a narrative can't go along with this claim as a file. */
+export const whyNoFile = (data: Pick<Data, "Claim" | "Sending">): string | undefined =>
+  !goesThroughApi(data)
+    ? "The files of this claim don't go with it."
+    : goesByMail(data)
+      ? "The attachments of this claim go by mail. Choose Electronically at the attachments first."
+      : undefined;
+
 /** Nothing for a preauthorization, which waits for none, where there is none, where it stands in the note or goes along already, and once the claim was sent. */
 export function openNarrative(data: Data): OpenNarrative | undefined {
   const { Claim, Attachments } = data;
   const narrative = Claim.Narrative?.trim() ?? "";
   const isOut = Claim.ClaimStatus === "S" || Claim.ClaimStatus === "R" || Claim.ClaimType === "PreAuth";
   if (!lettersOf(narrative) || isOut || isInNote(Claim.ClaimNote, narrative)) return undefined;
-  const isByMail = flagsOf(Claim.AttachedFlags).includes("Mail");
+  const isByMail = goesByMail(data);
   if (!isByMail && Attachments.some((one) => isNarrativeFile(one.DisplayedFileName))) return undefined;
   const note = [Claim.ClaimNote?.trim(), toNote(narrative)].filter(Boolean).join(" ");
   return {
@@ -71,11 +80,7 @@ export function openNarrative(data: Data): OpenNarrative | undefined {
     tooMany: Math.max(0, note.length - noteRoom(data)),
     fits: note.length <= longestNote,
     notShown: notWritten(withPlain(narrative)),
-    noFile: !goesThroughApi(data)
-      ? "The files of this claim don't go with it."
-      : isByMail
-        ? "The attachments of this claim go by mail. Choose Electronically at the attachments first."
-        : undefined,
+    noFile: whyNoFile(data),
   };
 }
 

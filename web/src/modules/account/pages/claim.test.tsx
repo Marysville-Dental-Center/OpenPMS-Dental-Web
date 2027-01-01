@@ -57,6 +57,8 @@ let refusals: Record<string, { status: number; code: string }>;
 /** Who has the claim open, and what was asked about it. */
 let holder: string | null;
 let holds: string[];
+/** What is read or asked besides, by its path. */
+let others: Record<string, unknown>;
 const saves = () => sent.map(({ name, body }) => [name, body]);
 
 async function serve(address: string, { method = "GET", body, headers }: RequestInit = {}) {
@@ -67,6 +69,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     });
   const url = new URL(address, "http://x");
   const path = url.pathname.replace("/api/v1", "");
+  if (path in others) return say(200, others[path]);
   if (path === "/app/session") return say(200, session);
   if (path === "/auth/me")
     return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
@@ -190,6 +193,7 @@ beforeEach(() => {
   refusals = {};
   holder = null;
   holds = [];
+  others = {};
   vi.stubGlobal("fetch", vi.fn(serve));
   vi.stubGlobal("EventSource", Stream);
   setSession(session as never);
@@ -987,4 +991,66 @@ test("a narrative that stands nowhere the payer reads it: copied into the note, 
       ["POST /claims/14/Save", { Claim: { ClaimNote: "Before. The cusp - made up." }, Answers: {} }],
     ]),
   );
+});
+
+test("Write Narrative: it is read and corrected beside the claim, and the claim's own Save keeps it in the note", async () => {
+  granted = [...all, "ChartModule", "SpeechDictate"];
+  claim = dataOf({ claim: { ClaimStatus: "W", ClaimNote: "Before." } });
+  open();
+  await list();
+  // Without drafts there is none of it.
+  expect(screen.queryByRole("button", { name: /^Write Narrative/ })).toBeNull();
+  cleanup();
+  const Procedure = { CodeNum: 1, ProcStatus: "C", ToothNum: "30" };
+  const Text = "The cusp of tooth 30 \u2014 made up.";
+  const Members = [{ PatNum: 1, LName: "Demo", FName: "Ines" }];
+  const Features = ["Aftercare", "DocumentChange", "PlaceholderKinds"];
+  others = {
+    "/capabilities": { TimeZone: "America/Los_Angeles", Parts: [{ Resources: [{ Path: "/speech/jobs", Features }] }] },
+    "/settings/values": { Part: "Speech", Values: { "Speech.Enabled": true, "Speech.DraftsEnabled": true } },
+    "/chartmodules/1": {
+      PatNum: 1,
+      Family: { Guarantor: 1, Members },
+      ProgressNotes: [{ ObjectType: "Procedure", ObjectNum: 11, Date: "2026-12-16", Procedure }],
+      Covers: { PatNums: [1] },
+    },
+    "/speech/jobs": { JobNum: 71 },
+    "/speech/jobs/71/Drafts": {
+      Kind: "Document",
+      Content: { Title: "", Text, Paragraphs: [{ Text, Verified: true, Quotes: [] }], Questions: [] },
+    },
+  };
+  open();
+  await list();
+  fireEvent.click(await screen.findByRole("button", { name: "Write Narrative" }));
+  const panel = () => within(screen.getByRole("complementary", { name: "Claim Narrative" }));
+  await waitFor(() => expect(panel().getByRole("checkbox", { name: /EX001/ })).toBeTruthy());
+  panel().getByText(/Claim of 12\/16\/2026 to Sample Insurance/);
+  await waitFor(() =>
+    expect(panel().getByRole("button", { name: "Write" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  fireEvent.click(panel().getByRole("button", { name: "Write" }));
+  const field = (await panel().findByRole("textbox", { name: "Narrative" })) as HTMLTextAreaElement;
+  expect(field.value).toBe(Text);
+  panel().getByText("31 of 400 characters");
+  await expectNoAxeFaults(document.body);
+  fireEvent.click(panel().getByRole("button", { name: "Put in Claim Note" }));
+  const question = within(await screen.findByRole("dialog"));
+  fireEvent.click(question.getByRole("button", { name: "Add After Them" }));
+  const note = (await screen.findByLabelText(/^Claim Note/)) as HTMLTextAreaElement;
+  expect(note.value).toBe("Before. The cusp of tooth 30 - made up.");
+  expect(saves()).toEqual([]);
+  claim = dataOf({ claim: { ClaimStatus: "W", ClaimNote: note.value, ETag: '"c2"' } });
+  press("Save");
+  await waitFor(() =>
+    expect(saves()[0]).toEqual(["POST /claims/14/Save", { Claim: { ClaimNote: note.value }, Answers: {} }]),
+  );
+  // What was written stays below until then, and now nobody is asked about it.
+  await waitFor(() => panel().getByText("The claim has the narrative now."));
+  fireEvent.click(
+    panel()
+      .getAllByRole("button", { name: /^(Close|Cancel)$/ })
+      .at(-1) as HTMLElement,
+  );
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Claim Narrative" })).toBeNull());
 });

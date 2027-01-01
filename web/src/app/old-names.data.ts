@@ -135,6 +135,7 @@ export const entries: readonly (readonly string[])[] = [
   ["Main toolbar","File Monitor","gone","Gone: the browser opens no image folder; the server does"],
   ["Main toolbar","Update","about","Help > About shows the version; the server updates the web app"],
   ["Main toolbar","About","about","Help > About"],
+  ["Main toolbar","Dictations","dictation","Chart > ... > Dictations..."],
   ["Appointments: toolbar","Wait Rm","schedule","Waiting Room in the book's side column; opens in its own window"],
   ["Appointments: toolbar","Print","schedule-print","Button Print on the appointment book"],
   ["Appointments: toolbar","Lists","worklist","Menu Lists on the appointment book"],
