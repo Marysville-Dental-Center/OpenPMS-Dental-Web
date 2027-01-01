@@ -48,6 +48,8 @@ interface Props<Row> {
   /** The row whose panel is open. */
   now?: number | null | undefined;
   isQuiet?: (row: Row) => boolean;
+  /** Which column has the name that opens the row, where a box to tick stands before it. */
+  nameAt?: number;
 }
 
 /** One key put in another place of its list. */
@@ -69,6 +71,7 @@ export function EditList<Row>({
   onOrder,
   now,
   isQuiet,
+  nameAt = 0,
 }: Props<Row>) {
   const body = useRef<HTMLTableSectionElement>(null);
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
@@ -162,7 +165,7 @@ export function EditList<Row>({
                       column={column}
                       row={row}
                       name={`${column.head} of ${nameOf(row)}`}
-                      isFirst={place === 0}
+                      isFirst={place === nameAt}
                     />
                   ) : column.kind === "switch" ? (
                     <SwitchCell
@@ -171,7 +174,7 @@ export function EditList<Row>({
                       why={column.why?.(row)}
                       onChange={(isOn) => column.onChange(row, isOn)}
                     />
-                  ) : place === 0 && onOpen ? (
+                  ) : place === nameAt && onOpen ? (
                     <button type="button" className={styles.name} onClick={() => onOpen(row)}>
                       {column.show(row)}
                     </button>

@@ -6,7 +6,16 @@ import { makeSetup } from "./setup.mjs";
 const setup = makeSetup();
 /** As they are now. The operatories are those of the appointment book. */
 export const lists = () => ({ ...setup.lists, Operatories: [] });
-export const rights = ["Setup", "DefEdit", "SecurityAdmin", "BadgeIdEdit", "InsPlanChangeAssign"];
+export const rights = [
+  "Setup",
+  "DefEdit",
+  "SecurityAdmin",
+  "BadgeIdEdit",
+  "InsPlanChangeAssign",
+  "ProviderEdit",
+  "ProviderAdd",
+  "PatPriProvEdit",
+];
 export const looks = [
   "/setup",
   "/setup/definitions/appt-confirmed",
@@ -14,6 +23,7 @@ export const looks = [
   "/setup/appointments/appointment-types",
   "/setup/preferences/appointment",
   "/setup/security",
+  "/lists/providers",
   "/setup/security?view=groups",
 ];
 

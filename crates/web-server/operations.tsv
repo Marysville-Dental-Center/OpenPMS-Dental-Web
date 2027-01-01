@@ -27,6 +27,7 @@ POST	/alertcategories/{AlertCategoryNum}/Copy	copyAlertCategory	save
 POST	/tasks/{TaskNum}/Copy	copyTask	save
 POST	/userods/{UserNum}/Copy	copyUserod	save
 GET	/comm/inbox/Count	countCommInbox	read
+GET	/patients/Counts	countPatientsBy	read
 POST	/patplans/Cover	coverPatients	save
 POST	/allergies	createAllergy	save
 POST	/allergydefs	createAllergyDef	save
@@ -62,6 +63,7 @@ POST	/perioexams	createPerioExam	save
 POST	/popups	createPopup	save
 POST	/procedurelogs/GroupNote	createProcedureGroupNote	save
 POST	/procedurelogs/Batch	createProcedures	save
+POST	/userods/CreateForProviders	createProviderUsers	save
 POST	/recalltypes	createRecallType	save
 POST	/tasks	createTask	save
 POST	/taskattachments	createTaskAttachment	save
@@ -193,6 +195,7 @@ GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/procedurelogs/{ProcNum}	getProcedure	read
 GET	/procedurelogs/{ProcNum}/GroupNote	getProcedureGroupNote	read
+GET	/providers/{ProvNum}/Whole	getProviderWhole	read
 GET	/recalls/SynchAll	getRecallSynchProgress	read
 GET	/recalltypes/{RecallTypeNum}	getRecallType	read
 GET	/referencedata	getReferenceData	read
@@ -258,6 +261,7 @@ GET	/claims/Outstanding	listOutstandingClaims	read
 GET	/patrestrictions	listPatRestrictions	read
 GET	/payortypes	listPayorTypes	read
 GET	/popups	listPopups	read
+GET	/providers/{ProvNum}/OpenClaims	listProviderOpenClaims	read
 GET	/recalltypes	listRecallTypes	read
 GET	/patients/RecordUses	listRecordUses	read
 GET	/reports	listReportDefinitions	read
@@ -291,6 +295,7 @@ POST	/comm/contacts/{ContactNum}/Merge	mergeCommContacts	save
 POST	/definitions/Merge	mergeDefinitions	save
 POST	/operatories/Merge	mergeOperatories	save
 POST	/appointments/{AptNum}/Move	moveAppointment	save
+POST	/patients/MoveToProvider	movePatientsToProvider	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
 POST	/mounts/{MountNum}/Place	placeMountImage	save
 POST	/documents/{DocNum}/Prepare	prepareDocumentImage	save
@@ -298,6 +303,7 @@ POST	/etranss/{EtransNum}/PreviewClaim	previewEraClaim	save
 POST	/workflow/templates/{TemplateNum}/Preview	previewWorkflowTemplate	save
 GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read
 POST	/comm/inbox	putCommContactInInbox	save
+POST	/patients/ReassignPrimaryProviders	reassignPrimaryProviders	save
 POST	/patients/RebuildPhoneIndex	rebuildPatientPhoneIndex	save
 POST	/claims/{ClaimNum}/ReceivePayment	receiveClaimPayment	save
 POST	/etranss/{EtransNum}/ReceiveClaim	receiveEraClaim	save
@@ -306,6 +312,7 @@ POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
 POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
 POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
+POST	/providers/Reorder	reorderProviders	save
 PUT	/appointmenttypes	replaceAppointmentTypes	save
 PUT	/operatories	replaceOperatorys	save
 POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save
@@ -327,6 +334,7 @@ POST	/patients/{PatNum}/Save	savePatientEdit	save
 PUT	/perioexams/{PerioExamNum}/Measures	savePerioExam	save
 POST	/preferences/Save	savePreferences	save
 POST	/procedurelogs/{ProcNum}/Note	saveProcedureNote	save
+POST	/providers/Save	saveProvider	save
 POST	/treatplans/{TreatPlanNum}/Save	saveTreatPlan	save
 POST	/treatplans/{TreatPlanNum}/Edit	saveTreatPlanEdit	save
 POST	/userods/Save	saveUserod	save

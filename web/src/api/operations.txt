@@ -27,6 +27,7 @@ copyAlertCategory
 copyTask
 copyUserod
 countCommInbox
+countPatientsBy
 coverPatients
 createAllergy
 createAllergyDef
@@ -62,6 +63,7 @@ createPerioExam
 createPopup
 createProcedureGroupNote
 createProcedures
+createProviderUsers
 createRecallType
 createTask
 createTaskAttachment
@@ -193,6 +195,7 @@ getPayorType
 getPerioChart
 getProcedure
 getProcedureGroupNote
+getProviderWhole
 getRecallSynchProgress
 getRecallType
 getReferenceData
@@ -258,6 +261,7 @@ listOutstandingClaims
 listPatRestrictions
 listPayorTypes
 listPopups
+listProviderOpenClaims
 listRecallTypes
 listRecordUses
 listReportDefinitions
@@ -291,6 +295,7 @@ mergeCommContacts
 mergeDefinitions
 mergeOperatories
 moveAppointment
+movePatientsToProvider
 moveTaskList
 placeMountImage
 prepareDocumentImage
@@ -298,6 +303,7 @@ previewEraClaim
 previewWorkflowTemplate
 printClearinghouseMailings
 putCommContactInInbox
+reassignPrimaryProviders
 rebuildPatientPhoneIndex
 receiveClaimPayment
 receiveEraClaim
@@ -306,6 +312,7 @@ releaseClaimSeatHold
 reopenCommInboxItem
 reopenTask
 reorderApptFieldDefs
+reorderProviders
 replaceAppointmentTypes
 replaceOperatorys
 replaceTreatPlanNotes
@@ -327,6 +334,7 @@ savePatientEdit
 savePerioExam
 savePreferences
 saveProcedureNote
+saveProvider
 saveTreatPlan
 saveTreatPlanEdit
 saveUserod
