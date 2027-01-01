@@ -35,8 +35,8 @@ const nameOf = (culture: string) => cultures.find(([value]) => value === culture
 const canBe = cultures.filter(([value]) => value !== "en-US");
 
 export function Translations() {
-  const words = useWhole("listLanguages");
-  const translations = useWhole("listLanguageForeigns");
+  const words = useWhole("listLanguages", {}, { types: ["language.*"] });
+  const translations = useWhole("listLanguageForeigns", {}, { types: ["languageforeign.*"] });
   const [address, setAddress] = useAddress();
   const { missing } = useRights();
   const { open, close } = useSidePanel();

@@ -116,6 +116,10 @@ export const looks = [
   "/setup/advanced/scheduled-processes",
   "/setup/advanced/show-features",
   "/setup/advanced/ssh-host-keys",
+  "/setup/devices",
+  "/setup/devices?view=pins",
+  "/setup/devices?view=sessions",
+  "/setup/devices?view=computers",
 ];
 
 export const begin = () => {

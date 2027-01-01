@@ -42,7 +42,7 @@ export const quantityIn = (text: string): number | null => {
 
 function Materials() {
   const { lists, error } = useLists("ProcedureCodes");
-  const materials = useWhole("listSupplyProcCodes");
+  const materials = useWhole("listSupplyProcCodes", {}, { types: ["supplyproccode.*"] });
   const { missing } = useRights();
   const { open, close } = useSidePanel();
   const allowed = missing("Setup");

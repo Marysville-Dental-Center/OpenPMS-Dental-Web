@@ -18,11 +18,13 @@ const most = 100;
 export function useWhole<N extends Whole>(
   name: N,
   query: Readonly<Record<string, string | number | boolean>> = {},
-  { isOn = true }: { isOn?: boolean } = {},
+  { isOn = true, types = [] }: { isOn?: boolean; types?: readonly string[] } = {},
 ): { rows: readonly RowOf<N>[] | undefined; error: unknown; refetch: () => void } {
   const { data, error, refetch } = useQuery({
     queryKey: ["whole", name, query],
     enabled: isOn,
+    // Events after which it is read again.
+    meta: { types },
     queryFn: async ({ signal }) => {
       const rows: unknown[] = [];
       let Query: object = { Limit: 1000, ...query };

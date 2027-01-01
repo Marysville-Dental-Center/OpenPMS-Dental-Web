@@ -29,7 +29,7 @@ const nameOf = ({ Host, Port }: HostKey) => (Port === 22 ? Host : `${Host}:${Por
 const keyText = (type: string, print: string) => `${type} SHA256:${print}`;
 
 export function SshHostKeys() {
-  const { rows, error, refetch } = useWhole("listSshHostKeys");
+  const { rows, error, refetch } = useWhole("listSshHostKeys", {}, { types: ["sshhostkey.*"] });
   const { lists } = useLists("Userods");
   const { missing } = useRights();
   const accept = useSave("acceptSshHostKey");

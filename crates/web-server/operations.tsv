@@ -18,6 +18,7 @@ POST	/appointments/{AptNum}/Arrive	arriveAppointment	save
 POST	/claimtrackings/Assign	assignClaimTrackings	save
 POST	/comm/calls/{CallNum}/AssignNumber	assignCommCallNumber	save
 POST	/insverifies/Assign	assignInsVerifies	save
+POST	/frontdesk/pins	assignFrontdeskPin	save
 POST	/claimpayments/{ClaimPaymentNum}/Attach	attachClaimsToClaimPayment	save
 POST	/eobattaches/Files	attachEob	file
 POST	/etranss/{EtransNum}/AttachClaim	attachEraClaim	save
@@ -54,6 +55,7 @@ POST	/databasemaintenances/OldTransactionTexts	clearOldTransactionTexts	save
 POST	/schedules/Clear	clearSchedules	save
 POST	/procedurecodes/ClearTCodes	clearTCodes	save
 POST	/payplans/ClosePaid	closePaidPayPlans	save
+POST	/computers/CloseSessions	closeWorkstationSessions	save
 POST	/carriers/{CarrierNum}/Combine	combineCarriers	save
 POST	/employers/Combine	combineEmployers	save
 POST	/appointments/{AptNum}/Complete	completeAppointment	save
@@ -125,6 +127,7 @@ POST	/familyhealths	createFamilyHealth	save
 POST	/appointments/RecallFamily	createFamilyRecallAppointments	save
 POST	/feescheds	createFeeSched	save
 POST	/feeschednotes	createFeeSchedNote	save
+POST	/frontdesk/devices/EnrollCodes	createFrontdeskEnrollCode	save
 POST	/imageadjustpresets	createImageAdjustPreset	save
 POST	/imagedraws	createImageDraw	save
 POST	/imagingdevices	createImagingDevice	save
@@ -211,6 +214,7 @@ POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
 DELETE	/clearinghouses/{ClearinghouseNum}	deleteClearinghouse	save
 DELETE	/clockevents/{ClockEventNum}	deleteClockEvent	save
 DELETE	/commlogs/{CommlogNum}	deleteCommlog	save
+DELETE	/computers/{ComputerNum}	deleteComputer	save
 DELETE	/contacts/{ContactNum}	deleteContact	save
 DELETE	/counties/{CountyNum}	deleteCounty	save
 DELETE	/covspans/{CovSpanNum}	deleteCovSpan	save
@@ -326,6 +330,7 @@ POST	/claimpayments/{ClaimPaymentNum}/Detach	detachClaimsFromClaimPayment	save
 POST	/etranss/{EtransNum}/DetachClaim	detachEraClaim	save
 POST	/documents/Files/Discard	discardDocumentFile	save
 POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
+POST	/frontdesk/pins/{PinNum}/Disable	disableFrontdeskPin	save
 POST	/procedurelogs/Discount	discountProcedures	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
 POST	/programs/Ensure	ensureProgramLinks	save
@@ -399,6 +404,7 @@ GET	/comm/status	getCommStatus	read
 GET	/comm/texts/{TextNum}/media/{MediaIndex}	getCommTextMedia	read
 GET	/comm/voicemails/{VoicemailNum}/audio	getCommVoicemailAudio	read
 GET	/commlogs/{CommlogNum}	getCommlog	read
+GET	/computers/{ComputerNum}	getComputer	read
 GET	/contacts/{ContactNum}	getContact	read
 GET	/counties/{CountyNum}	getCounty	read
 GET	/covcats/{CovCatNum}	getCovCat	read
@@ -447,6 +453,7 @@ GET	/feescheds/{FeeSchedNum}	getFeeSched	read
 GET	/feeschedgroups/{FeeSchedGroupNum}	getFeeSchedGroup	read
 GET	/feeschednotes/{FeeSchedNoteNum}	getFeeSchedNote	read
 GET	/fees/ToolRuns/{RunNum}	getFeeToolRun	read
+GET	/frontdesk/devices/{DeviceNum}	getFrontdeskDevice	read
 GET	/imageadjustpresets/{ImageAdjustPresetNum}	getImageAdjustPreset	read
 GET	/imagedraws/{ImageDrawNum}	getImageDraw	read
 GET	/imagesmodules/{PatNum}	getImagesModule	read
@@ -539,6 +546,7 @@ GET	/schedules/Day	getScheduleDay	read
 GET	/schedules/Period	getScheduleMonth	read
 GET	/scheduledprocesses/{ScheduledProcessNum}	getScheduledProcess	read
 GET	/scheduling/releases/{ReleaseNum}	getSchedulingRelease	read
+GET	/computers/Server	getServerInfo	read
 GET	/settings/values	getSettingValues	read
 GET	/settings/catalog	getSettingsCatalog	read
 GET	/sheets/{SheetNum}	getSheet	read
@@ -607,6 +615,7 @@ POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/allergydefs	listAllergyDefs	read
 GET	/appointmentrules	listAppointmentRules	read
 GET	/appointments/Worklist	listAppointmentWorklist	read
+GET	/auth/sessions	listAuthSessions	read
 GET	/automations/ToRun	listAutomationsToRun	read
 GET	/benefits	listBenefits	read
 GET	/cdspermissions	listCDSPermissions	read
@@ -637,6 +646,7 @@ GET	/comm/texts	listCommTexts	read
 GET	/comm/voicemails	listCommVoicemails	read
 GET	/commloghists	listCommlogHists	read
 GET	/commlogs	listCommlogs	read
+GET	/computerprefs	listComputerPrefs	read
 GET	/appointments/Confirmations	listConfirmations	read
 GET	/contacts	listContacts	read
 GET	/cpts	listCpts	read
@@ -669,6 +679,9 @@ GET	/feeschedgroups	listFeeSchedGroups	read
 GET	/feeschednotes	listFeeSchedNotes	read
 GET	/fees	listFees	read
 GET	/forms/due	listFormsDue	read
+GET	/frontdesk/devices	listFrontdeskDevices	read
+GET	/frontdesk/pins	listFrontdeskPins	read
+GET	/frontdesk/sessions	listFrontdeskSessions	read
 GET	/grouppermissions	listGroupPermissions	read
 GET	/hcpcses	listHcpcses	read
 GET	/icd9s	listICD9s	read
@@ -882,6 +895,7 @@ POST	/claims/{ClaimNum}/Resend	resendClaim	save
 POST	/autocodes/Reset	resetAutoCodes	save
 POST	/codegroups/Reset	resetCodeGroups	save
 POST	/covcats/Reset	resetCovCats	save
+POST	/computerprefs/{ComputerPrefNum}/ResetZoom	resetComputerZoom	save
 POST	/procbuttons/Reset	resetProcButtons	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/Resolve	resolveRecurringChargeInDoubt	save
@@ -890,6 +904,7 @@ POST	/patients/RestrictFamilySchedules	restrictFamilySchedules	save
 POST	/supplycounts/{SupplyCountNum}/Resume	resumeSupplyCount	save
 POST	/claims/{ClaimNum}/Retry	retryClaim	save
 POST	/accounts/MaintenanceCheck	runAccountingMaintenanceCheck	save
+POST	/frontdesk/devices/{DeviceNum}/Revoke	revokeFrontdeskDevice	save
 POST	/accountmodules/RunAging	runAging	save
 POST	/appointments/MaintenanceCheck	runAppointmentsMaintenanceCheck	save
 POST	/cardtransactions/{CardTransactionNum}/Run	runCardTransaction	save
@@ -1033,6 +1048,7 @@ POST	/cardtransactions/{CardTransactionNum}/Sign	signCardTransaction	save
 POST	/emailaddresses/{EmailAddressNum}/SignOut	signOutEmailAddress	save
 POST	/procedurelogs/SignNotes	signProcedureNotes	save
 POST	/treatplans/{TreatPlanNum}/Sign	signTreatPlan	save
+POST	/computerprefs/{ComputerPrefNum}/SimpleGraphics	simplifyComputerGraphics	save
 POST	/claims/{ClaimNum}/Split	splitClaim	save
 POST	/etranss/{EtransNum}/SplitClaim	splitEraClaim	save
 POST	/mounts/{MountNum}/Split	splitMount	save
@@ -1058,6 +1074,7 @@ POST	/workflow/billingcharges/LateCharges/Undo	undoLateCharges	save
 POST	/commlogs/UndoRecall	undoRecallCommlogs	save
 POST	/procmultivisits/Ungroup	ungroupProcMultiVisits	save
 POST	/comm/contacts/{ContactNum}/UnlinkPatient	unlinkCommContactPatient	save
+POST	/frontdesk/devices/{DeviceNum}/Unlock	unlockFrontdeskDevice	save
 POST	/userods/{UserNum}/Unlock	unlockUserod	save
 POST	/appointments/{AptNum}/Unschedule	unscheduleAppointment	save
 PUT	/adjustments/{AdjNum}	updateAdjustment	save
@@ -1106,6 +1123,7 @@ POST	/accountmodules/Aging	updateFamiliesAging	save
 PUT	/familyhealths/{FamilyHealthNum}	updateFamilyHealth	save
 PUT	/feescheds/{FeeSchedNum}	updateFeeSched	save
 PUT	/feeschednotes/{FeeSchedNoteNum}	updateFeeSchedNote	save
+PUT	/frontdesk/devices/{DeviceNum}	updateFrontdeskDevice	save
 PUT	/imageadjustpresets/{ImageAdjustPresetNum}	updateImageAdjustPreset	save
 PUT	/imagedraws/{ImageDrawNum}	updateImageDraw	save
 PUT	/imagingdevices/{ImagingDeviceNum}	updateImagingDevice	save

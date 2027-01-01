@@ -78,7 +78,7 @@ export const verifyPage = (features: readonly string[] | undefined): Page => ({
 });
 
 export function ScheduledProcesses() {
-  const { rows, error, refetch } = useWhole("listScheduledProcesses");
+  const { rows, error, refetch } = useWhole("listScheduledProcesses", {}, { types: ["scheduledprocess.*"] });
   const { missing, may, isKnown } = useRights();
   // When a job ran last is the job's to say, for those who may see the jobs.
   const jobs = useApi(

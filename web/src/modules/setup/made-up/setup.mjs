@@ -8,6 +8,7 @@ import { makeClinicLists } from "./clinic-lists.mjs";
 import { makeClinical } from "./clinical.mjs";
 import { makeClinics } from "./clinics.mjs";
 import { makeCodes } from "./codes.mjs";
+import { makeDevices } from "./devices.mjs";
 import { makeDisplay } from "./display.mjs";
 import { makeFees } from "./fees.mjs";
 import { makeImaging } from "./imaging.mjs";
@@ -421,6 +422,7 @@ export function makeSetup() {
     ...makeChart({ lists, refuse, check, touch, table }),
     ...makeSheets({ lists, refuse, check, touch }),
     ...makeFees({ lists, refuse, check, touch, table }),
+    ...makeDevices({ lists, check, touch }),
     ...makeAdvanced({ lists, check, touch, table }),
     ...makeManage({ lists, check, touch, table }),
     "POST /api/v1/appointments/LockTimes": () => ({ Count: 41 }),

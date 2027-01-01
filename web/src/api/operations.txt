@@ -18,6 +18,7 @@ arriveAppointment
 assignClaimTrackings
 assignCommCallNumber
 assignInsVerifies
+assignFrontdeskPin
 attachClaimsToClaimPayment
 attachEob
 attachEraClaim
@@ -54,6 +55,7 @@ clearOldTransactionTexts
 clearSchedules
 clearTCodes
 closePaidPayPlans
+closeWorkstationSessions
 combineCarriers
 combineEmployers
 completeAppointment
@@ -125,6 +127,7 @@ createFamilyHealth
 createFamilyRecallAppointments
 createFeeSched
 createFeeSchedNote
+createFrontdeskEnrollCode
 createImageAdjustPreset
 createImageDraw
 createImagingDevice
@@ -211,6 +214,7 @@ deleteClaimWithProcedures
 deleteClearinghouse
 deleteClockEvent
 deleteCommlog
+deleteComputer
 deleteContact
 deleteCounty
 deleteCovSpan
@@ -326,6 +330,7 @@ detachClaimsFromClaimPayment
 detachEraClaim
 discardDocumentFile
 discardSupplyCount
+disableFrontdeskPin
 discountProcedures
 dropImageIntoMount
 ensureProgramLinks
@@ -399,6 +404,7 @@ getCommStatus
 getCommTextMedia
 getCommVoicemailAudio
 getCommlog
+getComputer
 getContact
 getCounty
 getCovCat
@@ -447,6 +453,7 @@ getFeeSched
 getFeeSchedGroup
 getFeeSchedNote
 getFeeToolRun
+getFrontdeskDevice
 getImageAdjustPreset
 getImageDraw
 getImagesModule
@@ -539,6 +546,7 @@ getScheduleDay
 getScheduleMonth
 getScheduledProcess
 getSchedulingRelease
+getServerInfo
 getSettingValues
 getSettingsCatalog
 getSheet
@@ -607,6 +615,7 @@ linkCommContactPatient
 listAllergyDefs
 listAppointmentRules
 listAppointmentWorklist
+listAuthSessions
 listAutomationsToRun
 listBenefits
 listCDSPermissions
@@ -637,6 +646,7 @@ listCommTexts
 listCommVoicemails
 listCommlogHists
 listCommlogs
+listComputerPrefs
 listConfirmations
 listContacts
 listCpts
@@ -669,6 +679,9 @@ listFeeSchedGroups
 listFeeSchedNotes
 listFees
 listFormsDue
+listFrontdeskDevices
+listFrontdeskPins
+listFrontdeskSessions
 listGroupPermissions
 listHcpcses
 listICD9s
@@ -882,6 +895,7 @@ resendClaim
 resetAutoCodes
 resetCodeGroups
 resetCovCats
+resetComputerZoom
 resetProcButtons
 resizeAppointment
 resolveRecurringChargeInDoubt
@@ -890,6 +904,7 @@ restrictFamilySchedules
 resumeSupplyCount
 retryClaim
 runAccountingMaintenanceCheck
+revokeFrontdeskDevice
 runAging
 runAppointmentsMaintenanceCheck
 runCardTransaction
@@ -1033,6 +1048,7 @@ signCardTransaction
 signOutEmailAddress
 signProcedureNotes
 signTreatPlan
+simplifyComputerGraphics
 splitClaim
 splitEraClaim
 splitMount
@@ -1058,6 +1074,7 @@ undoLateCharges
 undoRecallCommlogs
 ungroupProcMultiVisits
 unlinkCommContactPatient
+unlockFrontdeskDevice
 unlockUserod
 unscheduleAppointment
 updateAdjustment
@@ -1106,6 +1123,7 @@ updateFamiliesAging
 updateFamilyHealth
 updateFeeSched
 updateFeeSchedNote
+updateFrontdeskDevice
 updateImageAdjustPreset
 updateImageDraw
 updateImagingDevice

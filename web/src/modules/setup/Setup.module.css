@@ -458,3 +458,10 @@ button.word:hover {
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
 }
+
+/* To be read out or typed elsewhere */
+.code {
+  font-size: 1.75rem;
+  font-weight: var(--bold);
+  letter-spacing: 0.08em;
+}
