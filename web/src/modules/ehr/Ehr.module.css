@@ -1,0 +1,201 @@
+.page {
+  /* What only readers hear stands within it, and so scrolls with it */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 var(--page-side) var(--page-side);
+}
+
+.both {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+@media (max-width: 800px) {
+  .both {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.main,
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* The fields above a list stand beside each other where there is room */
+.main {
+  container-type: inline-size;
+}
+
+/* ---- The list at the left ---- */
+
+.nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part {
+  display: block;
+  width: 100%;
+  min-height: var(--control);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--corner);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.part:hover {
+  background: var(--subtle-hover);
+}
+
+.part[aria-current="true"] {
+  background: var(--accent-subtle);
+  color: var(--text-on-face);
+  font-weight: var(--bold);
+}
+
+.part small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+/* ---- A part ---- */
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) 1.125rem;
+}
+
+.about p,
+p.about {
+  color: var(--text-secondary);
+}
+
+.about p {
+  margin: 0;
+}
+
+.empty {
+  padding: var(--space-2) 1.125rem;
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 24rem;
+  padding: var(--space-3) 1.125rem;
+}
+
+/* Whoever goes through it with the Tab key scrolls it along */
+.scroller {
+  position: relative;
+  overflow-x: auto;
+}
+
+.list {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+/* Every row is as high as its text: nothing is cut off */
+.list :is(th, td) {
+  height: var(--control);
+  padding: 0.125rem var(--space-2);
+  border-top: 1px solid var(--gridline);
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+.list td {
+  white-space: pre-line;
+}
+
+.list thead th {
+  height: 2rem;
+  border-top: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.list :is(th, td):first-child {
+  padding-left: 1.125rem;
+}
+
+.list .more {
+  width: 1px;
+  white-space: nowrap;
+}
+
+.open {
+  min-height: var(--control);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.open:hover {
+  text-decoration: underline;
+}
+
+/* ---- In the panels ---- */
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.observations {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--text-secondary);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.picture {
+  max-width: 100%;
+}
