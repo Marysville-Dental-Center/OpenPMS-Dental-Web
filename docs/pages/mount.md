@@ -3,7 +3,7 @@
 Part of [the viewer](viewer.md) and of [Imaging](images.md): a mount as it lies there, and, from phase 4 on, filling, rearranging and regrouping it.
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `87620d5e0d`, version 1.0.4). Built, in `web/src/modules/imaging`: how a mount is shown (`MountLayout.tsx`, `layout.ts`), and what is done
-with the images in its slots (`Mounted.tsx`, `useDragging.ts`, `changes/`). Group into Mount makes a new one (`GroupIntoMount.tsx`, `changes/group.ts`). Not built: taking an X-ray into a slot or again, Edit Layout, Text, Pen, Polygon and Change Color under Draw (what is drawn shows).
+with the images in its slots (`Mounted.tsx`, `useDragging.ts`, `changes/`). Group into Mount makes a new one (`GroupIntoMount.tsx`, `changes/group.ts`). Not built: taking an X-ray into a slot or again, Edit Layout.
 
 **Read for it:** `User Controls/ControlImageDisplay*.cs` (seven files), `UnmountedBar.xaml.cs`, `Imaging/MountHelper.cs`, `MountRegroup.cs`, `MountSlotPlaces.cs`, `ImageTeeth.cs`,
 `FrmMountGroup`, `FrmMountItemEdit`, `FrmMountLayoutEdit`, `FrmDocumentSizeMount`, `ControlImages.MountDrop.cs`, `ControlImages.Regroup.cs`.

@@ -3214,7 +3214,15 @@ const openDraw = async (address = "/images/912001") => {
   press("Draw");
 };
 const ofDraw = () => within(screen.getByRole("group", { name: "Draw" }));
-const pressDraw = (name: string) => fireEvent.click(ofDraw().getByRole("button", { name }));
+const pressDraw = (name: string) => {
+  // These come with the line.
+  if (/^(Edit Points|Measure|Set Scale)$/.test(name) && !ofDraw().queryByRole("button", { name }))
+    fireEvent.click(ofDraw().getByRole("button", { name: "Line" }));
+  fireEvent.click(ofDraw().getByRole("button", { name }));
+};
+const settled = () => act(() => new Promise((done) => setTimeout(done, 50)));
+const typeIn = (label: string, value: string) =>
+  fireEvent.change(ofDraw().getByLabelText(label), { target: { value } });
 const lineWords = (words: string) => waitFor(() => expect(main().textContent).toContain(words));
 const strokes = () => saves.filter(({ what }) => what.includes("imagedraws"));
 
@@ -3448,6 +3456,231 @@ test("a line that a colleague has moved meanwhile isn't changed or erased, and a
   await lineWords("Drawn on it: 2 lines.");
 });
 
+test("Draw, Text: written in place, saved once, moved, changed, and erased", async () => {
+  await openDraw();
+  await lineWords("Drawn on it: 1 line.");
+  pressDraw("Text");
+  await expectNoAxeFaults();
+  clickOn([200, 100]);
+  const text = await ofDraw().findByLabelText<HTMLInputElement>("Text");
+  expect(document.activeElement).toBe(text);
+  await expectNoAxeFaults();
+  pressDraw("Save");
+  await ofDraw().findByText("Text is required.");
+  typeIn("Text", "Watch; this");
+  // It shows while it isn't stored, and another click puts it elsewhere.
+  await lineWords('the text "Watch; this"');
+  clickOn([220, 120]);
+  typeIn("Apparent size", "10");
+  expect(ofDraw().getByLabelText<HTMLInputElement>("Actual size").value).not.toBe("");
+  typeIn("Actual size", "12.5");
+  expect(strokes()).toEqual([]);
+  // No other tool meanwhile, by which it would be lost.
+  expect(ofDraw().queryByRole("button", { name: "Pen" })).toBeNull();
+  pressDraw("Save");
+  await waitFor(() => expect(strokes()).toHaveLength(1));
+  expect(strokes()[0]).toMatchObject({
+    what: "POST /imagedraws",
+    body: { DocNum: 912001, DrawType: "Text", DrawText: "220,120;Watch; this", FontSize: 12.5 },
+  });
+  await waitFor(() => expect(ofDraw().queryByRole("form")).toBeNull());
+  await settled();
+  dragOver([222, 122], [232, 142]);
+  await waitFor(() => expect(strokes()).toHaveLength(2));
+  expect(strokes()[1]?.body).toEqual({ DrawText: "230,140;Watch; this" });
+  await settled();
+  // A click on it opens it.
+  clickOn([232, 142]);
+  typeIn("Text", "Look here");
+  fireEvent.click(ofDraw().getByLabelText("Transparent"));
+  fireEvent.submit(ofDraw().getByRole("form"));
+  await waitFor(() => expect(strokes()).toHaveLength(3));
+  expect(strokes()[2]?.body).toMatchObject({ DrawText: "230,140;Look here" });
+  expect(Object.keys(strokes()[2]?.body ?? {})).toEqual(["DrawText", "ColorBack"]);
+  await waitFor(() => expect(ofDraw().queryByRole("form")).toBeNull());
+  await settled();
+  undo();
+  await lineWords('the text "Watch; this"');
+  await settled();
+  clickOn([232, 142]);
+  pressDraw("Delete");
+  await waitFor(() => expect(strokes().at(-1)?.what).toMatch(/^DELETE /));
+  await lineWords("Drawn on it: 1 line.");
+}, 20_000);
+
+test("a text with masks is moved, colored and erased, and no save ever holds a mask", async () => {
+  permissions = mayEdit;
+  await write({ DocNum: 912001 }, BOTH_WRITTEN);
+  saves.length = 0;
+  await openDraw();
+  await lineWords(`the text "${BOTH_MASKED}"`);
+  pressDraw("Text");
+  dragOver([25, 25], [45, 45]);
+  await waitFor(() => expect(strokes()).toHaveLength(1));
+  expect(strokes()[0]?.body).toEqual({ DrawText: `40,40;${BOTH_WRITTEN}` });
+  await settled();
+  clickOn([45, 45]);
+  const text = await ofDraw().findByLabelText<HTMLInputElement>("Text");
+  expect([text.value, text.readOnly]).toEqual([BOTH_MASKED, true]);
+  await ofDraw().findByText(/^You may not see all of this text/);
+  await expectNoAxeFaults();
+  typeIn("From the left", "50");
+  typeIn("Actual size", "14");
+  expect(text.value).toBe(BOTH_MASKED);
+  pressDraw("Save");
+  await waitFor(() => expect(strokes()).toHaveLength(2));
+  expect(strokes()[1]?.body).toEqual({ DrawText: `50,40;${BOTH_WRITTEN}`, FontSize: 14 });
+  await waitFor(() => expect(ofDraw().queryByRole("form")).toBeNull());
+  await settled();
+
+  pressDraw("Change Color");
+  clickOn([55, 45]);
+  await waitFor(() => expect(strokes()).toHaveLength(3));
+  expect(Object.keys(strokes()[2]?.body ?? {})).toEqual(["ColorDraw", "ColorBack"]);
+  await settled();
+  pressDraw("Eraser");
+  clickOn([55, 45]);
+  await waitFor(() => expect(strokes().at(-1)?.what).toMatch(/^DELETE /));
+  await settled();
+  undo();
+  await waitFor(() => expect(strokes().at(-1)?.what).toBe("POST /imagedraws"));
+  expect(strokes().at(-1)?.body.DrawText).toBe(`50,40;${BOTH_WRITTEN}`);
+  await lineWords(`the text "${BOTH_MASKED}"`);
+  // One that is new shows in its field as it is typed, and on the image with the masks.
+  await settled();
+  pressDraw("Text");
+  clickOn([300, 300]);
+  typeIn("Text", "DOB 1/2/1990");
+  await lineWords('the text "DOB x/x/xxxx"');
+  expect(ofDraw().getByLabelText<HTMLInputElement>("Text").value).toBe("DOB 1/2/1990");
+  pressDraw("Save");
+  await waitFor(() => expect(strokes().at(-1)?.body.DrawText).toBe("300,300;DOB 1/2/1990"));
+  expect(JSON.stringify(saves)).not.toMatch(/xx/);
+}, 20_000);
+
+test("a text that isn't saved stays as it was typed, and Esc gives it up", async () => {
+  await openDraw();
+  await lineWords("Drawn on it: 1 line.");
+  pressDraw("Text");
+  clickOn([200, 100]);
+  typeIn("Text", "Watch this");
+  instead.set("/api/v1/imagedraws", { status: 409, code: "on_a_sheet" });
+  pressDraw("Save");
+  await waitFor(() => expect(asked).toContain("POST /api/v1/imagedraws"));
+  await settled();
+  expect(ofDraw().getByLabelText<HTMLInputElement>("Text").value).toBe("Watch this");
+  instead.clear();
+  pressDraw("Save");
+  await waitFor(() => expect(strokes()).toHaveLength(1));
+  await settled();
+
+  // A colleague changes it while it is open here.
+  clickOn([201, 101]);
+  typeIn("Text", "Mine");
+  const view = (await (await fetch("/api/v1/documents/912001/View")).json()) as { Drawings: Record<string, unknown>[] };
+  const number = view.Drawings.find(({ DrawType }) => DrawType === "Text")?.ImageDrawNum;
+  const address = new URL(`http://x/api/v1/imagedraws/${number}`);
+  const before = await saveAnswer("GET", address, "{}", new Headers());
+  const theirs = JSON.stringify({ DrawText: "200,100;Theirs", ColorDraw: -256 });
+  await saveAnswer("PUT", address, theirs, new Headers({ "If-Match": before?.headers.get("ETag") ?? "" }));
+  saves.length = 0;
+  pressDraw("Save");
+  await screen.findByText(/make your change again/);
+  await settled();
+  expect(saves).toEqual([]);
+  expect(ofDraw().getByLabelText<HTMLInputElement>("Text").value).toBe("Mine");
+  pressDraw("Save");
+  await ofDraw().findByText(/^Somebody has changed this text meanwhile/);
+  expect(saves).toEqual([]);
+  // Their color stays, as nobody has chosen one here.
+  pressDraw("Save");
+  await waitFor(() => expect(strokes()).toHaveLength(1));
+  expect(strokes()[0]?.body).toEqual({ DrawText: "200,100;Mine" });
+  await settled();
+  clickOn([201, 101]);
+  typeIn("Text", "Not this");
+  fireEvent.keyDown(ofDraw().getByLabelText("Text"), { key: "Escape" });
+  expect(ofDraw().queryByRole("form")).toBeNull();
+  await lineWords('the text "Mine"');
+});
+
+test("Draw, Pen and Polygon: one way with the button down is one drawing, also by the keys", async () => {
+  await openDraw();
+  await lineWords("Drawn on it: 1 line.");
+  pressDraw("Pen");
+  pointer("Down", [200, 200]);
+  pointer("Move", [201, 201]);
+  pointer("Move", [210, 200]);
+  pointer("Move", [220, 210]);
+  await lineWords("1 line by hand");
+  expect(strokes()).toEqual([]);
+  pointer("Up", [221, 210]);
+  await waitFor(() => expect(strokes()).toHaveLength(1));
+  // What is nearer than three pixels isn't kept.
+  expect(strokes()[0]?.body).toMatchObject({ DrawType: "Pen", DrawingSegment: "200,200;210,200;220,210" });
+  clickOn([300, 300]);
+  await settled();
+  expect(strokes()).toHaveLength(1);
+
+  pressDraw("Polygon");
+  const key = (name: string, more = {}) => fireEvent.keyDown(picture(), { key: name, ...more });
+  key("Enter");
+  for (const arrow of ["ArrowRight", "ArrowDown", "ArrowLeft"]) key(arrow, { shiftKey: true });
+  await lineWords("1 area");
+  key("Enter");
+  await waitFor(() => expect(strokes()).toHaveLength(2));
+  expect(strokes()[1]?.body.DrawType).toBe("Polygon");
+  expect(String(strokes()[1]?.body.DrawingSegment).split(";")).toHaveLength(4);
+  await settled();
+  // Inside of it one finds it too.
+  const [[x = 0, y = 0] = []] = String(strokes()[1]?.body.DrawingSegment)
+    .split(";")
+    .map((one) => one.split(",").map(Number));
+  pressDraw("Change Color");
+  await expectNoAxeFaults();
+  fireEvent.click(ofDraw().getByRole("button", { name: /^Color/ }));
+  const [swatch] = within(await screen.findByRole("dialog")).getAllByRole("button");
+  fireEvent.click(swatch as HTMLElement);
+  clickOn([x + 5, y + 5]);
+  await waitFor(() => expect(strokes()).toHaveLength(3));
+  expect(Object.keys(strokes()[2]?.body ?? {})).toEqual(["ColorDraw"]);
+  await settled();
+  // It has that color by now.
+  clickOn([x + 5, y + 5]);
+  clickOn([500, 500]);
+  await ofDraw().findByText("Nothing is drawn here.");
+  expect(strokes()).toHaveLength(3);
+});
+
+test("Filter hides what people drew, here and in what goes out, and says so", async () => {
+  const happened = watchLeaving();
+  permissions = [...mayEdit, { PermType: "ImageExport" }];
+  start("/images/912001");
+  await screen.findByRole("application");
+  press("Draw");
+  await lineWords("Drawn on it: 1 line.");
+  pressDraw("Filter: hide what people drew");
+  await screen.findByText(/^What people drew is hidden here by Filter/);
+  await waitFor(() => expect(main().textContent).not.toContain("Drawn on it"));
+  // What the image analysis found isn't meant.
+  expect(main().textContent).toContain("Found by the image analysis");
+  await expectNoAxeFaults();
+  drawn.length = 0;
+  press("More for this image");
+  await chooseRead(/^Export/);
+  await screen.findByText(/What people drew isn't in it/);
+  expect(happened.some((one) => one.startsWith("file"))).toBe(true);
+  expect(drawn.filter(([what]) => what === "stroke")).toEqual([]);
+  // Whoever draws sees what is there.
+  pressDraw("Eraser");
+  await lineWords("Drawn on it: 1 line.");
+  expect(screen.queryByText(/^What people drew is hidden/)).toBeNull();
+  pressDraw("Filter: hide what people drew");
+  fireEvent.click(await screen.findByRole("button", { name: "Show it" }));
+  await lineWords("Drawn on it: 1 line.");
+  vi.restoreAllMocks();
+});
+
 test("an image in a slot sends one to the mount, and on the mount a line is the mount's", async () => {
   permissions = mayEdit;
   start("/images/912702");
@@ -3479,6 +3712,15 @@ test("an image in a slot sends one to the mount, and on the mount a line is the 
   pressDraw("Measure");
   pointer("Move", [750, 300]);
   await ofDraw().findByText("10.0 mm, by the mount's scale");
+  // A text by the keys: Enter where there is none begins one, in the colors of the mount.
+  pressDraw("Text");
+  fireEvent.keyDown(screen.getByRole("application"), { key: "Enter" });
+  typeIn("Text", "Full series");
+  pressDraw("Save");
+  await waitFor(() => expect(strokes()).toHaveLength(2));
+  expect(strokes()[1]?.body).toMatchObject({ MountNum: 912, DrawType: "Text", ColorDraw: -1, ColorBack: 16_777_215 });
+  expect(strokes()[1]?.body.DrawText).toMatch(/^\d+,\d+;Full series$/);
+  await settled();
   press("Pan");
   expect(screen.queryByRole("application")).toBeNull();
 });

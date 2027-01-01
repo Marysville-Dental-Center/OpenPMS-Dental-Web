@@ -11,11 +11,11 @@ import type { KeyBinding } from "../../ui/keys";
 import type { MenuEntries, MenuEntry } from "../../ui/Menu";
 import { fileKindOf, type ImageRow } from "./answers";
 import { dayOf } from "./categories";
-import { AT_FIRST } from "./changes/layers";
 import { toDelete, toDeleteMount, toEdit, toMove, toSign } from "./changes/rights";
 import { nameOfRow } from "./changes/whole";
 import { useDownload } from "./Download";
 import { drawnOnImage, drawnOnMount } from "./drawing/shownHere";
+import { layersNow, leftOutOf } from "./drawing/useLayers";
 import { useFindTasks } from "./FindTasks";
 import { useInfo } from "./Info";
 import type { Size } from "./layout";
@@ -72,8 +72,10 @@ export function outOfView(
 ): MenuEntry[] {
   const { Document, Place, IsNoteFile } = view;
   if (IsNoteFile) return [];
-  const drawn = (size: Size) => drawnOnImage(view, mount, size, AT_FIRST);
-  const entries = entriesOf({ is: "image", document: Document, mountNum: Place?.MountNum, drawn });
+  // Mostly the one that is open, so it goes out as it shows there.
+  const drawn = (size: Size) => drawnOnImage(view, mount, size, layersNow());
+  const leftOut = () => leftOutOf(mount ?? view);
+  const entries = entriesOf({ is: "image", document: Document, mountNum: Place?.MountNum, drawn, leftOut });
   // What is drawn over its slot is the mount's. Nothing goes out as if there were nothing.
   const isWaiting = Place && Place.ItemOrder > 0 && !mount;
   return isWaiting ? entries.map((entry) => ({ ...entry, why: "Its mount isn't read yet." })) : entries;
@@ -146,7 +148,12 @@ export function useEntries({
   const kind = fileKindOf(row);
   const leaving = isMount
     ? mount?.Mount.PatNum === patNum
-      ? out.entriesOf({ is: "mount", mount, drawn: () => drawnOnMount(mount, AT_FIRST) })
+      ? out.entriesOf({
+          is: "mount",
+          mount,
+          drawn: () => drawnOnMount(mount, layersNow()),
+          leftOut: () => leftOutOf(mount),
+        })
       : waitingFor(row)
     : kind === "picture"
       ? view

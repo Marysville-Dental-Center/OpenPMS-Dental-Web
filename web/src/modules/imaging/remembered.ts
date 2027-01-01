@@ -3,6 +3,7 @@
 // and how one looks at images.
 import { currentSession } from "../../api/client";
 import { type AidsInUse, SPOT_RADIUS } from "../../ui/image-viewer/aids";
+import { AT_FIRST, type ShownLayers } from "./changes/layers";
 
 interface Remembered {
   session: string | undefined;
@@ -15,6 +16,10 @@ interface Remembered {
   aids: Pick<AidsInUse, "magnifier" | "hasSpot" | "radius">;
   /** The color of the next drawing on an image. */
   drawColor: number | null;
+  /** Behind its texts. Without one it goes by their color. */
+  drawGround: number | null;
+  /** Which drawings show. */
+  layers: ShownLayers;
 }
 
 const nothing: Omit<Remembered, "session"> = {
@@ -23,6 +28,8 @@ const nothing: Omit<Remembered, "session"> = {
   width: null,
   aids: { magnifier: 0, hasSpot: false, radius: SPOT_RADIUS },
   drawColor: null,
+  drawGround: null,
+  layers: AT_FIRST,
 };
 let kept: Remembered = { session: undefined, ...nothing };
 

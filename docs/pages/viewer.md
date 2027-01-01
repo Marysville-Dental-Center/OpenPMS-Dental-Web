@@ -3,7 +3,7 @@
 `/images/{DocNum}`, and the same inside [Imaging](images.md): one image large, or a [mount](mount.md); brightness, filters, drawing, measuring, comparing.
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `87620d5e0d`, version 1.0.4). Built for phase 1: the page (`web/src/modules/imaging/pages/viewer.tsx`) around the part that shows one gray image
-([image-viewer.md](../image-viewer.md)). Built of phase 4: **Enhance** (`Enhance.tsx`, `useEnhance.ts`), with presets; **Draw** with Line, Edit Points, Measure, Set Scale and Eraser (`drawing/useDrawing.tsx`, `drawing/DrawBar.tsx`); **Crop, Flip, -90, +90, 180** (`DocumentPicture.tsx`) and **Size/Rotation** (`SizeRotation.tsx`).
+([image-viewer.md](../image-viewer.md)). Built of phase 4: **Enhance** (`Enhance.tsx`, `useEnhance.ts`), with presets; **Draw** with all of its tools (`drawing/useDrawing.tsx`, `drawing/DrawBar.tsx`, `drawing/TextForm.tsx`); **Crop, Flip, -90, +90, 180** (`DocumentPicture.tsx`) and **Size/Rotation** (`SizeRotation.tsx`).
 
 **Read for it:** `FormImageViewer.cs`, `ControlImageEnhance.cs`, `FormImageEnhance.cs`, `FormImageFloat.cs`, `WindowImageFloatWindows`, `ControlImageDisplay*.cs`, `ControlImageDock.cs`,
 `FrmDocumentSize`, `FrmImageDrawEdit`, `FormImageDrawColor`, `FrmImageFilter`, `FrmImageScale`, `FrmPearlLayers`, `FormImages.cs`, `ImageSignaturePermissions.cs`.
@@ -42,7 +42,7 @@ say which permission is missing.
 | Text, Pen, Line, Polygon, Edit Points, Eraser, Change Color | Image rule | "Text is required." A finding of the image analysis can't be erased singly | `createImageDraw`, `updateImageDraw`, `deleteImageDraw`, when the pen is let go | No |
 | Set Scale | Image rule | Known length of a line that one clicks, or pixels for each unit; decimals; unit | The same, one scale for each image or mount | No |
 | Measure | Image rule to keep it, none to look | "Draw a line before using measure.", "A scale must be set before using measure." Whose scale it is stands beside each length | As a text, if one wants. With the first **Measure** under Draw the practice's scale is stored too: below | No |
-| Color of the next drawing, Filter (drawings shown or not), Layers | | | Not stored: for this session | |
+| Color and background of the next drawing, Filter (drawings shown or not), Layers | | | Not stored: for this session | |
 | Delete annotations | Image rule | "Delete annotations for the currently selected ...?" | `deleteImageAnalysis` | As the API says |
 
 **Presets that are always there** (window; gamma; the rest): Original (0 to 255; 1), Caries (25 to 230; 0.9; sharpen 40), Endo (0 to 255; 1.1; sharpen 30, auto contrast), Perio (0 to 255; 1.3;
@@ -96,7 +96,16 @@ One that has none yet gets its first ones from who opens it: [the first window](
 - **The first Measure under Draw** of a single image that has a line and no scale stores the practice's usual one with it, as the Windows app does, so that the image is measured the same when the practice changes its own. Only for who may draw, only by that press, and it is
   no step of `Ctrl+Z`. What the image has is read before: a scale that somebody has set meanwhile stays and counts. When it can't be stored, one measures all the same and is told.
 - **Set Scale:** a click on a line of known length, its length, and **Calculate**; or the number typed. One scale for each image or mount, the new one in place of the old.
-- **The color** is that of the next drawing. It stays from image to image until the person signs out; on a mount it begins with the mount's.
+- **Text:** a click begins one there, and its fields stand in place of the tools until it is saved or given up: the text, its size as it looks now and in the image's own points (one follows the other; a new one looks 8 points large), its place, its color, and
+  the background or none. The image shows at once what they say; a click or a drag puts it elsewhere, `Enter` saves it. A text that is there is dragged to another place, or a click opens it, with **Delete** too. When a colleague has changed it meanwhile, what one hasn't touched
+  follows theirs, and where both have changed the same one is told before it is saved. Words and size of a finding stay as they are. The words of a text that
+  shows [with masks](images.md#how-the-page-is-divided) stay too: it can be moved, colored and erased, and what is saved are the stored words, never a mask. After **Write** the tool is Text, as in the Windows app, so that the length can be moved.
+- **Pen, Polygon:** with the button held down; by keyboard `Enter` begins and ends it. A polygon is filled. A point comes when the pen has gone three pixels of the image, as in the Windows app. A way of more than 4,000 points goes on in a second drawing.
+- **Change Color:** a click gives a drawing the color that is chosen, also a finding, and a text the background too.
+- **Filter** hides what people drew, on all images and mounts, until it is pressed again or the person signs out; findings stay. A line below the image says so, with a button to show it. Print, Export and Copy leave it out too, as in the Windows app, and say that; **Print All in Category** has it.
+  Choosing a tool shows it again.
+- **Edit Points, Measure and Set Scale** show while Line or one of them is chosen, as in the Windows app, and always for who may not draw.
+- **The color** is that of the next drawing. It stays from image to image until the person signs out; on a mount it begins with the mount's. So does the background of a text, which for an image by itself is black or white, whichever can be read better with the color.
 - **An image of a mount** isn't drawn on: the button says so, and the drawing is done in the mount.
 
 **When a save is refused** the image goes back to how it is stored, and the reason shows. When somebody else changed the image meanwhile, it is read again and says so. What was typed stays.
@@ -167,7 +176,8 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 
 ## Not done, not tried
 
-- Of Draw: Text, Pen, Polygon, Change Color and Filter; and the layers. The rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. What is drawn shows (`web/src/modules/imaging/drawing`).
+- The layers. The rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet.
+- The size of texts that the image analysis sets for all of them in the Windows app.
 - **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long (`Full` with `Colors`, [web-server.md](../web-server.md#pictures)): one request for either kind, and the answer's type says which it is. Of a larger one the page
   says how large it is; its zoom, its size and its crop are those of the real one. What the page still has isn't sent again while the server says that it is the same. Not the file itself: it lacks these,
   and a browser would turn it as the camera says, which the record does already. They are turned, cropped, made larger, smaller and moved

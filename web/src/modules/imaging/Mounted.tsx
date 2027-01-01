@@ -18,7 +18,6 @@ import { useKeys } from "../../ui/keys";
 import { Menu, MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
 import type { ImageRow, MountedDocument } from "./answers";
 import { CLEAR, FIRST_COLOR } from "./changes/drawings";
-import { AT_FIRST } from "./changes/layers";
 import { adjust, flip, type Lie, lieOf, rotate } from "./changes/lie";
 import * as mounts from "./changes/mounts";
 import { NOT_YET, toDelete, toEdit, toEditMount, toRetake } from "./changes/rights";
@@ -28,6 +27,7 @@ import { scaleOnMount } from "./drawing/scale";
 import { drawnOnMount } from "./drawing/shownHere";
 import { useDrawing } from "./drawing/useDrawing";
 import { useHidden } from "./drawing/useHidden";
+import { leftOutOf, useLayers } from "./drawing/useLayers";
 import { useFindTasks } from "./FindTasks";
 import { useInfo } from "./Info";
 import { NotHere } from "./Item";
@@ -111,7 +111,7 @@ function OpenMount({
   const [isAdjusting, setAdjusting] = useState(false);
   const [isSizing, setSizing] = useState(false);
   /** Of the next drawing. At first it is the mount's. */
-  const [color, setColor] = useState<number | null>(null);
+  const [colors, setColors] = useState<{ color?: number; ground?: number }>({});
   const [menu, setMenu] = useState<{ place: Place; at: Point; isMoving: boolean } | null>(null);
   /** Why the button that somebody has just pressed can't be used. */
   const [said, say] = useState<{ why: string; of: number | null } | null>(null);
@@ -124,8 +124,9 @@ function OpenMount({
   const { tried, adjustBy, adjusted } = useAdjust(stored, sizes, changes.lie);
   const mount = useMemo(() => withLie(stored, tried), [stored, tried]);
   const { places, beside } = useMemo(() => partsOf(mount), [mount]);
-  const hidden = useHidden();
-  const drawings = useMemo(() => drawnOnMount(stored, AT_FIRST), [stored]);
+  const masks = useHidden();
+  const layers = useLayers();
+  const drawings = useMemo(() => drawnOnMount(stored, layers), [stored, layers]);
   const choice = [...places, ...beside].find(({ slot }) => slot.MountItemNum === chosen);
   const inSlot = choice && places.includes(choice) ? choice : undefined;
   const image = choice?.document?.PatNum === patNum ? choice.document : undefined;
@@ -299,14 +300,19 @@ function OpenMount({
     draw,
     drawn,
     words: drawnWords,
+    hidden,
   } = useDrawing({
     stored: stored.Drawings,
     shown: drawings,
     size: sheet,
     on: { MountNum: mountNum },
     scale: scaleOnMount(stored.Drawings),
-    colors: { color: color ?? (mount.Mount.ColorFore || FIRST_COLOR), ground: mount.Mount.ColorTextBack || CLEAR },
-    onColor: setColor,
+    colors: {
+      color: mount.Mount.ColorFore || FIRST_COLOR,
+      ground: mount.Mount.ColorTextBack || CLEAR,
+      ...colors,
+    },
+    onColors: (change) => setColors((old) => ({ ...old, ...change })),
     // The day of the mount counts, and a signed image in it, as the drawing lies over all of them.
     blocked: toEditMount(
       missing,
@@ -332,7 +338,10 @@ function OpenMount({
     const item: Item = isIn
       ? { is: "slot", document, slot, mount }
       : { is: "image", document, mountNum: mount.Mount.MountNum };
-    const leaving = ["line", ...out.entriesOf({ ...item, drawn: () => drawings })] as const;
+    const leaving = [
+      "line",
+      ...out.entriesOf({ ...item, drawn: () => drawings, leftOut: () => leftOutOf(stored) }),
+    ] as const;
     const moving: Blocked = toEditMount(missing, mount.Mount, [document]);
     const retaking = toRetake(missing, mount.Mount, document);
     const open = { text: "Open", keys: "Enter", onSelect: () => onOpen(DocNum) };
@@ -512,7 +521,7 @@ function OpenMount({
               teethWords={(numbers) => teethWords(numbers, toothNumbers)}
               isOne={isOne}
               aids={aids}
-              hidden={hidden}
+              hidden={masks}
               incoming={incoming}
               drawn={drawn}
               hand={draw.hand}
@@ -532,6 +541,7 @@ function OpenMount({
             />
             <p className="only-read">{drawnWords}</p>
           </div>
+          {hidden}
         </div>
         {isSizing && inSlot && image && size && (
           <div className={styles.side}>

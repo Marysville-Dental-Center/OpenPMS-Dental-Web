@@ -105,7 +105,8 @@ export function ZoomView({
         )}
       </div>
       <div className={styles.foot}>
-        <p id={`${ids}facts`} className={styles.facts}>
+        {/* While one draws, the picture needs the room. */}
+        <p id={`${ids}facts`} className={draw?.isOpen ? "only-read" : styles.facts}>
           {[`${size.width} × ${size.height}`, `zoom ${stage.percent}%`, ...filterWords(filters), ...lieWords(lie)].join(
             " · ",
           )}

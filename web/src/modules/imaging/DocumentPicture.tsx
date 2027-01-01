@@ -21,13 +21,13 @@ import { Menu, type MenuEntries } from "../../ui/Menu";
 import { Empty, Failed } from "../../ui/States";
 import { dayOf } from "./categories";
 import { FIRST_COLOR, groundFor } from "./changes/drawings";
-import { AT_FIRST } from "./changes/layers";
 import { crop, flip, isRectangle, type Lie, lieOf, rotate } from "./changes/lie";
 import { drawnFilters, isDicom } from "./changes/look";
 import styles from "./DocumentPicture.module.css";
 import { FROM, scaleOnImage } from "./drawing/scale";
 import { drawnOnImage, hiddenByMount } from "./drawing/shownHere";
 import { useDrawing } from "./drawing/useDrawing";
+import { useLayers } from "./drawing/useLayers";
 import { MountWords, useMountOf } from "./drawing/useMountOf";
 import { needsWindow } from "./firstWindows";
 import { useOpened } from "./full";
@@ -176,11 +176,16 @@ function useDraw(view: View, enhancing: Enhancing, size: Size) {
   const of = useMountOf(view);
   const { mount } = of;
   const { width, height } = size;
-  const shown = useMemo(() => drawnOnImage(view, mount, { width, height }, AT_FIRST), [view, mount, width, height]);
+  const layers = useLayers();
+  const shown = useMemo(
+    () => drawnOnImage(view, mount, { width, height }, layers),
+    [view, mount, width, height, layers],
+  );
   const { lists } = useLists("Prefs");
   const usual = lists ? prefOf(lists.Prefs, "ImagingDefaultScaleValue") : "";
   const scale = useMemo(() => scaleOnImage(view, mount, { width, height }, usual), [view, mount, width, height, usual]);
   const [color, setColor] = useState(() => remembered().drawColor ?? FIRST_COLOR);
+  const [ground, setGround] = useState(() => remembered().drawGround);
   const { turn, flipped } = lieInViewer(document, size);
   const lie = useMemo(() => ({ turn, flipped }), [turn, flipped]);
   const drawing = useDrawing({
@@ -191,10 +196,16 @@ function useDraw(view: View, enhancing: Enhancing, size: Size) {
     on: { DocNum: docNum },
     scale,
     keepUsual: () => enhancing.keepUsualScale(docNum, usual),
-    colors: { color, ground: groundFor(color) },
-    onColor: (next) => {
-      remember({ drawColor: next });
-      setColor(next);
+    colors: { color, ground: ground ?? groundFor(color) },
+    onColors: (next) => {
+      if (next.color !== undefined) {
+        remember({ drawColor: next.color });
+        setColor(next.color);
+      }
+      if (next.ground !== undefined) {
+        remember({ drawGround: next.ground });
+        setGround(next.ground);
+      }
     },
     blocked: enhancing.blocked,
     why:
@@ -203,7 +214,16 @@ function useDraw(view: View, enhancing: Enhancing, size: Size) {
         : undefined,
     save: enhancing.draw,
   });
-  return { ...drawing, scale, below: <MountWords {...of} /> };
+  return {
+    ...drawing,
+    scale,
+    below: (
+      <>
+        {drawing.hidden}
+        <MountWords {...of} />
+      </>
+    ),
+  };
 }
 
 const TURNS = {

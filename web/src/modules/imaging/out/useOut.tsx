@@ -21,7 +21,11 @@ import { putOnPaper } from "./paper";
 import { dayOfItem, fileOf, hasHeading, headingOf, isTiff } from "./words";
 
 /** The item, and what is drawn on it or on its mount. */
-export type Shown = Item & { drawn: Drawn };
+export type Shown = Item & {
+  drawn: Drawn;
+  /** What of it isn't in there, as it doesn't show here. */
+  leftOut?: () => string[];
+};
 
 type Printed = Omit<Operations["logPrinting"]["Body"], "Action">;
 export const printed = (item: Item): Printed =>
@@ -99,10 +103,15 @@ export function useOut(patNum: number): Out {
   const readHeads = useHeads(patNum);
   const { run, isBusy } = useRun();
 
+  const madeOf = async (shown: Shown, how: Parameters<typeof asShown>[2]) => {
+    const leftOut = shown.leftOut?.() ?? [];
+    const { sheet, notes } = await asShown(shown, patNum, { ...how, drawn: shown.drawn });
+    return { sheet, notes: [...leftOut, ...notes] };
+  };
   const exportIt = async (shown: Shown, isAsTiff: boolean) => {
     await run("Not exported.", async (stillMine) => {
       const { name, type } = fileOf(shown, isAsTiff);
-      const { sheet, notes } = await asShown(shown, patNum, { isWhole: true, drawn: shown.drawn });
+      const { sheet, notes } = await madeOf(shown, { isWhole: true });
       const file = await sheet.toFile(type);
       const MountNum = mountOf(shown);
       const line = { Kind: "ImageExported" as const, ...numbersOf(shown), ...(MountNum && { MountNum }) };
@@ -121,7 +130,7 @@ export function useOut(patNum: number): Out {
       const notes: string[] = [];
       const fault: { error?: unknown } = {};
       const make = async () => {
-        const made = await asShown(shown, patNum, isWithoutDrawings ? {} : { drawn: shown.drawn });
+        const made = await (isWithoutDrawings ? asShown(shown, patNum, {}) : madeOf(shown, {}));
         const file = await made.sheet.toFile("image/png");
         notes.push(...made.notes);
         const line = { Kind: "ImageCopied" as const, ...numbersOf(shown) };
@@ -148,7 +157,7 @@ export function useOut(patNum: number): Out {
   const print = async (shown: Shown) => {
     await run("Not printed.", async (stillMine) => {
       const heads = hasHeading(shown) ? await readHeads() : null;
-      const { sheet, notes } = await asShown(shown, patNum, { ground: "#ffffff", drawn: shown.drawn });
+      const { sheet, notes } = await madeOf(shown, { ground: "#ffffff" });
       const paper = {
         heading: heads ? headingOf(shown, heads) : [],
         picture: await sheet.toFile("image/jpeg"),

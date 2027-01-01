@@ -1417,6 +1417,8 @@ Where both programs show or do something else with the same data, although the w
 |---|---|---|---|
 | `images`, `viewer` | The letters of a text on an image that is flipped are mirrored | They stay readable, on the screen, on paper and in a file | It stays so |
 | `viewer` | The first color under Draw for an image by itself is black | Light blue, as a black line can't be seen on most X-rays | It stays so |
+| `viewer` | A text under Draw is opened with a double click | One click, or Enter: a double click would first be a click, and by the keyboard there is none | It stays so |
+| `viewer` | After Filter nothing says that drawings are hidden | A line below the image, and a word with each print, export and copy | It stays so |
 | `graphs` | The graph of accounts receivable by year adds up what was owed at the end of each of its months | It shows what was owed at the end of the year | The Windows app does the same |
 | `treatment-plan` | `[PreAuth]` doesn't stand at a procedure whose saved plans the patient has all declined, also when the provider has decided nothing on it. The program finds that out itself, from the saved plans | The mark stays. `listWorkflowPredeterminations` says `DeclinedOption` only for a procedure that has a decision or is in a preauthorization, and the page has no rule of its own for it | The API says it: T3 of [the missing operations](#operations-that-are-missing) |
 | `schedule` | After an appointment was broken, a commlog opens with its text, to be changed or left out (`BrokenApptCommLog`) | A tick in the question writes it with the same text; it is changed afterwards in the patient's communication | It stays so: one window less |

@@ -25,7 +25,7 @@ export interface HandAt extends Point {
 export interface Hand {
   /** Another one begins anew. */
   name: string;
-  /** False: there is nothing to hold. */
+  /** Where something is held: false when there is nothing to hold, and nothing at all when it is a mere click. */
   // biome-ignore lint/suspicious/noConfusingVoidType: most have nothing to say
   onDown: (at: HandAt) => boolean | void;
   /** Also while no button is down. */
@@ -35,6 +35,8 @@ export interface Hand {
   onCancel?: () => void;
   /** It drags something. With the keys, Enter takes hold of it, and Enter again lets go. */
   isHolding?: boolean;
+  /** What one hears when Enter has taken hold. */
+  held?: string;
   /** Something is typed for it, so the picture doesn't take the keys by itself. */
   isTyped?: boolean;
 }
@@ -60,14 +62,15 @@ export const STILL = 4;
 /** `size`: of the picture. `zoom`: so many points of the screen are one pixel of it. `place`: what hears the keys. */
 export function useHand(hand: Hand | undefined, size: Size, zoom: number, place: RefObject<HTMLElement | null>) {
   const press = useRef<{ x: number; y: number; hasMoved: boolean } | null>(null);
-  const isHeld = useRef(false);
+  /** By the keys, and whether they have moved it since. */
+  const isHeld = useRef<{ hasMoved: boolean } | null>(null);
   /** Where the keys have gone. */
   const [cross, setCross] = useState<Point | null>(null);
   const name = hand?.name;
   // biome-ignore lint/correctness/useExhaustiveDependencies: with another tool it begins anew
   useEffect(() => {
     press.current = null;
-    isHeld.current = false;
+    isHeld.current = null;
     setCross(null);
     if (hand && !hand.isTyped) place.current?.focus({ preventScroll: true });
   }, [name]);
@@ -115,20 +118,23 @@ export function useHand(hand: Hand | undefined, size: Size, zoom: number, place:
         const by = steps({ x: arrow.x * far, y: arrow.y * far });
         const to = at({ x: from.x + by.x, y: from.y + by.y }, event, true);
         setCross({ x: to.x, y: to.y });
+        if (isHeld.current) isHeld.current.hasMoved = true;
         hand.onMove?.(to);
         return `${Math.round(to.x)} from the left, ${Math.round(to.y)} from the top`;
       }
       if (event.key !== "Enter" && event.key !== " ") return null;
       setCross(from);
       if (isHeld.current) {
-        isHeld.current = false;
-        hand.onUp?.(at(from, event, true));
+        const { hasMoved } = isHeld.current;
+        isHeld.current = null;
+        hand.onUp?.(at(from, event, hasMoved));
         return "Let go";
       }
-      const isTaken = hand.onDown(at(from, event, false)) !== false;
-      if (hand.isHolding) {
-        isHeld.current = isTaken;
-        return isTaken ? "Taken hold of. The arrow keys move it, Enter lets go." : "Nothing to take hold of here";
+      const isTaken = hand.onDown(at(from, event, false));
+      if (hand.isHolding && isTaken !== undefined) {
+        isHeld.current = isTaken ? { hasMoved: false } : null;
+        if (!isTaken) return "Nothing to take hold of here";
+        return hand.held ?? "Taken hold of. The arrow keys move it, Enter lets go.";
       }
       hand.onUp?.(at(from, event, false));
       return "";

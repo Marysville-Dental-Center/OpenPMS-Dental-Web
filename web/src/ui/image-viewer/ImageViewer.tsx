@@ -286,7 +286,8 @@ export function ImageViewer(props: ImageViewerProps) {
         )}
       </div>
       <div className={styles.foot}>
-        <p id={`${ids}facts`} className={styles.facts}>
+        {/* While one draws, the picture needs the room. */}
+        <p id={`${ids}facts`} className={draw?.isOpen ? "only-read" : styles.facts}>
           {facts}
         </p>
         <ZoomPill zoom={stage}>{aids && <AidButtons aids={aids} />}</ZoomPill>
