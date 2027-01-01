@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Deposit Slips: the old ones at the left, the payments in the middle, and the slip at the right (docs/pages/deposits.md).
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { useRights } from "../../../app/rights";
@@ -10,12 +10,13 @@ import { shortDate, useToday } from "../../../ui/dates";
 import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
 import { showMoney, toCents } from "../../../ui/money";
+import { PickManyField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
 import { NewSlip } from "../deposits/NewSlip";
 import { OldSlip } from "../deposits/OldSlip";
 import { clinicsText, inOrder, type Slip, type Sum } from "../deposits/slip";
-import { useWords, type Words } from "../lists";
+import { clinicsAtFirst, useWords, type Words } from "../lists";
 import { Needs, Trouble, wordsFor } from "../parts";
 import { useOlder } from "../useOlder";
 
@@ -29,20 +30,33 @@ export default function Deposits() {
   return <Slips words={words} />;
 }
 
-const noQuery = {};
-
 function Slips({ words }: { words: Words }) {
   const today = useToday();
   const { missing } = useRights();
   const [{ deposit }, setAddress] = useAddress();
   const chosen = Number(deposit) > 0 ? Number(deposit) : null;
-  const answer = useApi("getDepositList", { Query: noQuery });
-  const older = useOlder("getDepositList", noQuery, answer.data?.data);
+  // FormDeposits:49. Nothing else is chosen for it there, so it begins as the picker does (ComboBoxClinicPicker:865).
+  const [clinics, setClinics] = useState(() => clinicsAtFirst(words, "Unassigned"));
+  const query = useMemo(() => (clinics.size > 0 ? { ClinicNums: [...clinics] } : {}), [clinics]);
+  const answer = useApi("getDepositList", { Query: query }, { keepsLast: true });
+  const older = useOlder("getDepositList", query, answer.data?.data);
   const slips = useMemo(() => older.parts.flatMap(({ Items }) => inOrder(Items)), [older.parts]);
   const show = (DepositNum: number | null) => setAddress({ deposit: DepositNum ? String(DepositNum) : undefined });
   const refetch = () => void answer.refetch();
   const list = (sum: Sum | null) => (
     <Card title="Deposit Slips" isFlush>
+      {words.hasClinics && (
+        <div className={styles.aboveList}>
+          <PickManyField
+            label="Clinics of the slips"
+            things="clinics"
+            none="All clinics"
+            choices={[...words.clinicChoices]}
+            values={clinics}
+            onChange={setClinics}
+          />
+        </div>
+      )}
       {answer.error && !answer.data ? (
         <Trouble error={answer.error} onRetry={refetch} />
       ) : !answer.data ? (

@@ -232,3 +232,25 @@ test.each([
     expect(screen.getByRole("combobox", { name: "Clinic" }).textContent).toContain(shown);
   },
 );
+
+test("the old slips can be those of other clinics, and the new slip stays as it is", async () => {
+  const { of } = open("/deposits", { has, worksIn: 4 });
+  await waitFor(() => expect(of("GET /deposits/List")[0]?.query.getAll("ClinicNums")).toEqual(["4"]));
+  await waitFor(() => expect(of("GET /deposits/NewEdit")).toHaveLength(1));
+  fireEvent.click(await screen.findByRole("combobox", { name: /^Clinics of the slips/ }));
+  await expectNoAxeFaults();
+  fireEvent.click(
+    within(await screen.findByRole("listbox", { name: /^Clinics of the slips/ })).getByRole("option", {
+      name: "North",
+    }),
+  );
+  await waitFor(() => expect(of("GET /deposits/List").at(-1)?.query.get("ClinicNums")).toBe("4,3"));
+  expect(of("GET /deposits/NewEdit")).toHaveLength(1);
+});
+
+test("a practice without clinics has no such filter", async () => {
+  const { of } = open("/deposits", { has });
+  await screen.findByRole("grid", { name: "Deposit slips" });
+  expect(screen.queryByLabelText(/^Clinics of the slips/)).toBeNull();
+  expect(of("GET /deposits/List")[0]?.query.getAll("ClinicNums")).toEqual([]);
+});

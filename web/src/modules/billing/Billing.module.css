@@ -170,6 +170,11 @@
   max-height: 32rem;
 }
 
+/* A filter that belongs to the list of one card. */
+.aboveList {
+  padding: var(--space-2) var(--space-3);
+}
+
 .picture {
   max-width: 100%;
 }

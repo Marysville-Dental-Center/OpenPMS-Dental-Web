@@ -9,6 +9,7 @@ Deposit slips: the old ones, the payments that a new one takes, and the slip its
 | What | Rule | Read in |
 |---|---|---|
 | The list | Date and amount; the clinics where the practice has them; QuickBooks only while a send isn't settled | `FormDeposits` |
+| Clinics | Above the list, for its slips only: at first the one worked in, at the headquarters those with a payment of no clinic. A slip without any payment is always there | `FormDeposits:49` |
 | Payments of a new slip | From the start date on, not on a slip yet, of the types that go on slips | `FormDepositEdit` |
 | Patient payments | Date, patient, type, check number, bank-branch, amount | `FormDepositEdit` |
 | Insurance payments | Date, carrier, type, check number, bank-branch, amount | `FormDepositEdit` |

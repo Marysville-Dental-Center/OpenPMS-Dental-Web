@@ -6,7 +6,16 @@ import { giveSizes } from "../../../ui/testing";
 import { open } from "../testing";
 
 giveSizes();
-const has = ["Billing", "PaymentCreate", "InsPayCreate", "ClaimView", "ClaimSend", "AccountModule", "Setup"];
+const has = [
+  "Billing",
+  "PaymentCreate",
+  "InsPayCreate",
+  "ClaimView",
+  "ClaimSend",
+  "DepositSlips",
+  "AccountModule",
+  "Setup",
+];
 const all: string[] = [];
 
 // The address, what it asks, and the clinics that go with it in the clinic South (4) and at the headquarters (0).
@@ -15,6 +24,7 @@ test.each([
   ["/collections", "/accountmodules/Receivables", ["4"], ["0"]],
   ["/collections?view=history", "/transworld/history", ["4"], ["0"]],
   ["/insurance/ortho-claims", "/patplans/OrthoDue", ["4"], all],
+  ["/deposits", "/deposits/List", ["4"], ["0"]],
   ["/billing/card-transactions?view=online", "/payments/Online", ["4"], all],
   ["/billing/card-transactions?view=carecredit", "/carecredit/responses", ["4"], ["0"]],
   ["/billing/recurring-cards?view=history", "/workflow/billingcharges/RecurringChargeHistory", ["4"], ["0"]],
