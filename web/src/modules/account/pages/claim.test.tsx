@@ -42,6 +42,7 @@ const all = [
   "ClaimDelete",
   "InsPayCreate",
   "InsPayEdit",
+  "ClaimProcReceivedEdit",
   "UpdateCustomTracking",
   "InsWriteOffEdit",
 ];
@@ -493,6 +494,31 @@ test("a new claim that can't be saved stays, and says why", async () => {
   await waitFor(() => expect(screen.queryByText(/^This claim was made just now/)).toBe(null));
   expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
   expect(saves()).toHaveLength(1);
+});
+
+test("a payment that was entered wrongly is corrected, and no check or transfer follows", async () => {
+  const entered = { Status: "Received" as const, ClaimPaymentNum: null, DateEntry: "2027-01-12", DateCP: "2027-01-12" };
+  claim = dataOf({
+    claim: { ClaimStatus: "R" },
+    ClaimProcs: [row(1, 11, { ...entered, InsPayAmt: 51.4 }), row(2, 12, { ...entered, InsPayAmt: 76 })],
+  });
+  open();
+  await list();
+  await choose(/^Correct Payment/);
+  const table = await screen.findByRole("table", { name: "Payment by procedure" });
+  type(within(table).getAllByRole("textbox", { name: /^Ins Pay,/ })[1] as HTMLElement, "0");
+  press("Save Correction");
+  await waitFor(() => expect(screen.queryByRole("table", { name: "Payment by procedure" })).toBe(null));
+  expect(saves()).toEqual([
+    [
+      "POST /claims/14/ReceivePayment",
+      expect.objectContaining({
+        Mode: "InPlace",
+        Procedures: [expect.objectContaining({ ClaimProcNum: 2, InsPayAmt: 0 })],
+      }),
+    ],
+  ]);
+  expect(screen.queryByRole("complementary", { name: "Finalize Payment" })).toBe(null);
 });
 
 test("a payment whose answer was lost is the same save when it is sent again, also when the claim has changed by then", async () => {

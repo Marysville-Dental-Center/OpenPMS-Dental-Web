@@ -5,7 +5,7 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { Operations, Schemas } from "../../../api/types";
 import { useSaveAsking } from "../../../app/questions";
-import { useSave } from "../../../app/saving";
+import { screensNow, useSave } from "../../../app/saving";
 import { screensOf } from "../claims/saves";
 import { planOverpayment } from "./payment-save";
 
@@ -36,7 +36,8 @@ export function usePaymentSaves() {
         (
           await asking((Answers) => {
             const isKept = Answers["card_transaction"] === "Yes";
-            return remove({ Path: { PayNum }, ...(isKept && { Query: { ConfirmedCardKept: true } }) }, options(etag));
+            const inputs = { Path: { PayNum }, ...(isKept && { Query: { ConfirmedCardKept: true } }) };
+            return remove(inputs, { ...options(etag), deletes: screensNow(memory, ["getPaymentEdit"]) });
           })
         ).saved,
       refund: async (PayNum: number, body: Operations["refundPayment"]["Body"], etag: string) =>

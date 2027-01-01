@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { ask } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
-import { useSave } from "../../../app/saving";
+import { screensNow, useSave } from "../../../app/saving";
 import { screensOf } from "../claims/saves";
 import type { Making } from "./make";
 import { deleteBody, takeBackBody } from "./options";
@@ -24,6 +24,7 @@ export function useStatementSaves() {
   const { save: log } = useSave("logPrinting");
   return useMemo(() => {
     const options = () => ({ screens: screensOf(memory, "getAccountModule") });
+    const gone = () => ({ ...options(), deletes: screensNow(memory, ["getStatementEdit"]) });
     /** The window of the statement is read again: its version is another one now. */
     const reread = () => void memory.invalidateQueries({ queryKey: ["getStatementEdit"] });
     return {
@@ -57,8 +58,8 @@ export function useStatementSaves() {
           return null;
         }
       },
-      takeBack: (StatementNum: number) => remove({ Body: takeBackBody(StatementNum) }, options()),
-      remove: (StatementNum: number) => remove({ Body: deleteBody(StatementNum) }, options()),
+      takeBack: (StatementNum: number) => remove({ Body: takeBackBody(StatementNum) }, gone()),
+      remove: (StatementNum: number) => remove({ Body: deleteBody(StatementNum) }, gone()),
       send: (Body: Schemas["EmailMessageSend"]) => send({ Body }),
       logPrinted: (StatementNum: number) => log({ Body: { Kind: "Statement", StatementNum, Action: "Previewed" } }),
     };

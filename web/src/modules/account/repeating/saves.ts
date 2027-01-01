@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { Operations, Schemas } from "../../../api/types";
 import { useSaveAsking } from "../../../app/questions";
-import { useSave } from "../../../app/saving";
+import { screensNow, useSave } from "../../../app/saving";
 import { screensOf } from "../claims/saves";
 
 export function useRepeatSaves() {
@@ -25,7 +25,8 @@ export function useRepeatSaves() {
           for (const name of ["getRepeatCharge", "getPatient"]) void memory.invalidateQueries({ queryKey: [name] });
         return saved;
       },
-      remove: (RepeatChargeNum: number, etag: string) => remove({ Path: { RepeatChargeNum } }, { etag, ...screens() }),
+      remove: (RepeatChargeNum: number, etag: string) =>
+        remove({ Path: { RepeatChargeNum } }, { etag, deletes: screensNow(memory, ["getRepeatCharge"]), ...screens() }),
       addNow: (RepeatChargeNum: number, Body: Operations["addRepeatChargeNow"]["Body"]) =>
         add({ Path: { RepeatChargeNum }, Body }, screens()),
     };

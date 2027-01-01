@@ -41,6 +41,10 @@ on from it, and Later takes the payment back.
 
 On a claim that is received then, `createIncomeTransfer` with `ClaimReceived` moves what the patient paid too much on it, where the practice wants that ([Income Transfer](income-transfer.md)).
 
+**Correct Payment** (under **...**) opens what was entered for the selected procedures, or for all, and sends only what is different (`receiveClaimPayment` with `InPlace`). In the Windows app one types into the list itself. It needs
+`ClaimProcReceivedEdit` and `InsPayEdit` by the days of each payment. One that is on a check is taken off the check first. No transfer and no check follows. So a payment that was entered wrongly is set to 0.00, and then the
+claim can be deleted.
+
 **Print** and **Preview** show the claim on its form, filled in from today's records, in the [viewer](../web-server.md#papers); of a claim that was sent the page says so, with the day, and where the payer may have it already, that too.
 After Print it asks whether the claim printed: with Yes it counts as sent today (`markClaimsPrinted`). Both need `ClaimSend`.
 
@@ -116,7 +120,6 @@ fees; and what is left then goes to the first. It stands in the fields, and some
 |---|---|
 | The panel for a new claim that another module opens (`openPanel("claim", …)`), and a preauthorization from the treatment plan | With the treatment plan |
 | Attachments, labels, the EOB of a preauthorization, Ins Overpaid and Ins Underpaid | Later; the buttons say so |
-| Editing one procedure of the claim, the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
+| Editing one procedure of the claim beyond its payment, and a total payment that was entered; the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
 | Canada: paying lab fees with their procedure | With the claims for Canada |
-| The income transfer after a claim was received | With Income Transfer |
 | A name for the browser's window in the hold | The hold goes by the address of the computer, with "Web" before it ([G15](../parity.md#operations-that-are-missing)). Two pages of one person at one computer share it |

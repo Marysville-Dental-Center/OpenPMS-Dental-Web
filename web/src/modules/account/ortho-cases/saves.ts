@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { Operations } from "../../../api/types";
-import { useSave } from "../../../app/saving";
+import { screensNow, useSave } from "../../../app/saving";
 import { screensOf } from "../claims/saves";
 
 export function useCaseSaves() {
@@ -24,7 +24,12 @@ export function useCaseSaves() {
         then(await save({ Body }, options(etag))),
       activate: async (OrthoCaseNum: number) => then(await activate({ Path: { OrthoCaseNum } }, options())),
       remove: async (OrthoCaseNum: number, etag: string) =>
-        then(await remove({ Path: { OrthoCaseNum } }, options(etag))),
+        then(
+          await remove(
+            { Path: { OrthoCaseNum } },
+            { ...options(etag), deletes: screensNow(memory, ["getOrthoCaseEdit"]) },
+          ),
+        ),
     };
   }, [memory, save, activate, remove]);
 }

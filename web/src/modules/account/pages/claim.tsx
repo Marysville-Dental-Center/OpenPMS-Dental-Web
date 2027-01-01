@@ -87,7 +87,12 @@ const Plain = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
-const modeOf = { ByTotal: "byTotal", ByProcedure: "byProcedure", Supplemental: "supplemental" } as const;
+const modeOf = {
+  ByTotal: "byTotal",
+  ByProcedure: "byProcedure",
+  Supplemental: "supplemental",
+  InPlace: "correct",
+} as const;
 /** What went out to a payer. */
 const sentKinds: ReadonlySet<string> = new Set([
   "Claim_CA",
@@ -292,6 +297,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
   const more: MenuEntries = [
     ...(main === "pay" ? [] : payEntries.map((one) => ({ ...one, text: `Enter Payment: ${one.text}` }))),
     ...(main === "pay" && Claim.ClaimStatus === "P" ? [{ text: "Send", onSelect: send, ...blocks.send }] : []),
+    { text: modeNames.InPlace, onSelect: () => pay("InPlace"), ...blocks.correct },
     { text: "Split Claim", onSelect: () => void split(), ...blocks.split },
     notYet("Ins Overpaid"),
     notYet("Ins Underpaid"),
@@ -390,7 +396,12 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
           data={payment.data}
           lists={lists}
           first={payment.first}
-          blocks={{ ByTotal: blocks.byTotal, ByProcedure: blocks.byProcedure, Supplemental: blocks.supplemental }}
+          blocks={{
+            ByTotal: blocks.byTotal,
+            ByProcedure: blocks.byProcedure,
+            Supplemental: blocks.supplemental,
+            InPlace: blocks.correct,
+          }}
           chosen={chosen}
           onClose={endPayment}
           onSave={async (body) => {
@@ -398,6 +409,8 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
             if (!saved.ok) return isCancelled(saved.error) ? { saved } : { saved, text: payFault(saved.error) };
             endPayment();
             tell({ kind: "done", text: isPreAuth ? "The estimates were saved." : "The payment was saved." });
+            // A correction receives nothing, so neither a transfer nor a check follows.
+            if (body.Mode === "InPlace") return { saved };
             // One after the other: each writes to the family's account.
             if (saved.data.ClaimStatus === "R") await moveRest();
             // Right after the amounts comes the check. Where the practice does that for all claims at once, it waits for Batch Insurance.

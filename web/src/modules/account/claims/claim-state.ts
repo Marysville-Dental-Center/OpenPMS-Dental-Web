@@ -4,6 +4,7 @@ import type { Permission, Rights } from "../../../app/rights";
 import type { Blocked } from "../../../ui/Button";
 import type { Lists } from "../lists";
 import { cents, date } from "../words";
+import { canCorrect } from "./claim-payment";
 import type { ClaimProc, Data } from "./claim-rows";
 
 /** In the order of the Windows app. */
@@ -78,10 +79,18 @@ export type ClaimAction =
   | "byTotal"
   | "byProcedure"
   | "supplemental"
+  | "correct"
   | "finalize"
   | "recalculate"
   | "split"
   | "delete";
+
+const noCorrection = (entered: readonly ClaimProc[]): string =>
+  entered.length === 0
+    ? "No payment is entered yet."
+    : entered.some((one) => one.ClaimPaymentNum)
+      ? "The payment is on an insurance check. Take it off the check first, under Insurance Payments."
+      : "A total payment is changed in the Windows app.";
 
 /** Why it can't be done now, for each; an empty one can. `isNew`: nobody has saved the claim yet. */
 export function claimBlocks(
@@ -105,6 +114,7 @@ export function claimBlocks(
     edit,
     because(Claim.ClaimStatus === "I", inProcess),
   );
+  const entered = ClaimProcs.filter((one) => one.Status === "Received" || one.Status === "Supplemental");
   const hasReceived = ClaimProcs.some((one) => one.Status === "Received");
   const isSpread = lists.isOn("ClaimPayByTotalSplitsAuto") && !ClaimProcs.some((one) => one.Status === "CapClaim");
   const isDropped = !PatPlans.some((one) => one.InsSubNum === Claim.InsSubNum);
@@ -136,6 +146,21 @@ export function claimBlocks(
       pay,
       because(isPreAuth, "PreAuthorizations can only be entered by procedure."),
       because(!hasReceived, "This is only for additional payments on procedures already marked received."),
+    ),
+    // By the days of what was entered, as each row asks it in the Windows app.
+    correct: first(
+      because(isNew, "Save the new claim first."),
+      edit,
+      because(isPreAuth, "Preauthorization estimates are entered with By Procedure."),
+      because(Claim.ClaimType === "Cap", "Capitation claims are paid with As Total."),
+      because(Claim.ClaimStatus === "I", inProcess),
+      because(!entered.some(canCorrect), noCorrection(entered)),
+      ...entered
+        .filter(canCorrect)
+        .flatMap((one) => [
+          missing("ClaimProcReceivedEdit", { day: one.DateEntry ?? undefined }),
+          missing("InsPayEdit", { day: one.DateCP ?? undefined }),
+        ]),
     ),
     finalize: first(
       missing("InsPayCreate"),

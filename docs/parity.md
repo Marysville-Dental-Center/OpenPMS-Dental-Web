@@ -1392,6 +1392,8 @@ Where both programs show or do something else with the same data, although the w
 | `payment-plan` | In Charges Due every payment has its own row | What was paid on a charge stands in its row. Money that is on no charge has a row of its own | It stays |
 | `income-transfer` | Transfer moves the money at once | A question shows first from where and to where how much goes | It stays so: what moves money shows it before |
 | `income-transfer` | Opening the window puts insurance payments by total onto their procedures | Transfer does, after a question | It stays so: opening a page changes nothing |
+| `claim` | A payment that is on a check is changed in the window of its procedure. Amounts are typed into the list of the procedures | It is taken off the check first. Correct Payment opens the amounts for typing | Until the window of a claim's procedure is built; the second stays so |
+| `ortho-case` | A case is closed only with a completed debond, and its plan is made from its window | The same; a plan is made on its own page and then chosen in the case | It stays so |
 | `cards` | A card number can be typed, of which the last four digits are saved | Only four digits can be typed | It stays so: no card number in the page |
 | `cards` | Next Charge Date counts from the start date, also when that is over | It counts from today then | It stays so |
 | `repeat-charge` | Manual adds the procedure, and Delete deletes the charge, at once | Both ask first | It stays so |

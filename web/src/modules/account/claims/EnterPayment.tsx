@@ -41,8 +41,9 @@ export const modeNames: Readonly<Record<Mode, string>> = {
   ByTotal: "As Total",
   ByProcedure: "By Procedure",
   Supplemental: "Supplemental",
+  InPlace: "Correct Payment",
 };
-const modes = Object.keys(modeNames) as Mode[];
+const modes = ["ByTotal", "ByProcedure", "Supplemental"] as const satisfies readonly Mode[];
 
 export function EnterPayment({
   data,
@@ -120,8 +121,10 @@ export function EnterPayment({
       paymentFault(payment, hasChosenPlan);
     if (fault) return setMessage(fault);
     setMessage(null);
+    const body = paymentBody(payment, lists, isOneTotal ? (day ?? undefined) : undefined);
+    if (body.Procedures?.length === 0) return onClose();
     setSaving(true);
-    const { saved, text } = await onSave(paymentBody(payment, lists, isOneTotal ? (day ?? undefined) : undefined));
+    const { saved, text } = await onSave(body);
     setSaving(false);
     if (!saved.ok) setMessage(text ?? null);
   };
@@ -145,6 +148,7 @@ export function EnterPayment({
   }, [mode]);
 
   const { isPreAuth } = payment;
+  const isCorrection = payment.mode === "InPlace";
   const totals = paymentTotals(payment);
   const compared = compare(data, payment);
   const showsPatient = lists.isOn("ClaimEditShowPatResponsibility");
@@ -171,13 +175,20 @@ export function EnterPayment({
   return (
     <>
       <Card
-        title={isPreAuth ? "Enter Estimates for PreAuth" : `Enter Payment \u00b7 ${modeNames[payment.mode]}`}
+        title={
+          isPreAuth
+            ? "Enter Estimates for PreAuth"
+            : isCorrection
+              ? modeNames.InPlace
+              : `Enter Payment \u00b7 ${modeNames[payment.mode]}`
+        }
         isFlush
         actions={
-          !isPreAuth && (
+          !isPreAuth &&
+          !isCorrection && (
             <Segments
               label="Enter Payment"
-              value={payment.mode}
+              value={payment.mode as (typeof modes)[number]}
               segments={modes.map((value) => ({ value, text: modeNames[value] }))}
               onChange={start}
             />
@@ -382,7 +393,7 @@ export function EnterPayment({
           <div className={styles.end}>
             <Button onPress={onClose}>Cancel</Button>
             <Button kind="primary" busy={isSaving} onPress={() => void save()}>
-              {isPreAuth ? "Save Estimates" : "Save Payment"}
+              {isPreAuth ? "Save Estimates" : isCorrection ? "Save Correction" : "Save Payment"}
             </Button>
           </div>
         </div>

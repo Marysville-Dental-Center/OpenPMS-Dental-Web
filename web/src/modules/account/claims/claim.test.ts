@@ -246,6 +246,55 @@ describe("a payment", () => {
   const split = { ClaimPayByTotalSplitsAuto: "1" };
   const paid = ({ lines }: Payment) => lines.map(({ insPay }) => insPay);
 
+  describe("a correction", () => {
+    const entered = { Status: "Received", InsPayAmt: 51.4, InsPayEst: 51.4, DedApplied: 5, Remarks: "B7" } as const;
+    const data = dataOf({
+      claim: { ClaimStatus: "R" },
+      ClaimProcs: [
+        row(1, 11, entered),
+        row(2, 12, { Status: "Received", InsPayAmt: 76, InsPayEst: 76, ClaimPaymentNum: 70 }),
+        row(3, 0, { Status: "Received", InsPayAmt: 10 }),
+      ],
+    });
+    test("begins with what was entered, and sends only what is different", () => {
+      const payment = begin("InPlace", data);
+      expect(payment.lines.map(({ key, insPay, deduct }) => [key, insPay, deduct])).toEqual([["1", 5140, 500]]);
+      expect(paymentBody(payment, lists)).toEqual({ Mode: "InPlace", Procedures: [] });
+      const body = paymentBody(changeLine(payment, "1", { insPay: 0 }), lists);
+      expect(body).toEqual({
+        Mode: "InPlace",
+        Procedures: [
+          expect.objectContaining({
+            ClaimProcNum: 1,
+            InsPayAmt: 0,
+            DedApplied: 5,
+            Remarks: "B7",
+            SecDateTEdit: expect.any(String),
+          }),
+        ],
+      });
+      // Its payment plan stays as it is.
+      expect(body.Procedures?.[0]).not.toHaveProperty("PayPlanNum");
+      expect(compare(data, payment)).toBeUndefined();
+    });
+    test("not on a check, not a total, and not what waits for its payment", () => {
+      const [, onCheck, total] = data.ClaimProcs;
+      const why = (chosen: typeof data.ClaimProcs, of = data) => refusal("InPlace", of, lists, { chosen });
+      expect(why([onCheck as never])).toContain("on an insurance check");
+      expect(why([total as never])).toContain("Select only procedures");
+      expect(why([], dataOf())).toContain("No payment of a procedure is entered");
+      const block = (of: typeof data) =>
+        claimBlocks(of, lists, { missing: () => ({}) }, { today: "2027-01-12" }).correct;
+      expect(block(data)).toEqual({});
+      expect(block(dataOf()).why).toBe("No payment is entered yet.");
+      expect(block(dataOf({ ClaimProcs: [onCheck as never] })).why).toContain("Take it off the check first");
+      const lacks = (name: string) => ({ missing: (one: string) => (one === name ? { needs: name } : {}) });
+      const needs = (name: string) =>
+        claimBlocks(data, lists, lacks(name) as never, { today: "2027-01-12" }).correct.needs;
+      expect([needs("InsPayEdit"), needs("ClaimProcReceivedEdit")]).toEqual(["InsPayEdit", "ClaimProcReceivedEdit"]);
+    });
+  });
+
   test("by procedure: it begins with what is expected", () => {
     const payment = begin("ByProcedure");
     expect(paid(payment)).toEqual([5140, 7600]);

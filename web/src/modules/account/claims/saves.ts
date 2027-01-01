@@ -82,7 +82,11 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
         (await asking((Answers) => mark({ Body: { ClaimNums: [ClaimNum], Answers } }, options()))).saved,
       split: (ProcNums: number[]) => split({ Path, Body: { ProcNums } }, options()),
       /** The claim's own page closes, so only the account is read again. */
-      remove: () => remove({ Path, Query: { Context: "EditClaim" } }, { etag: ETag, ...options("getAccountModule") }),
+      remove: () =>
+        remove(
+          { Path, Query: { Context: "EditClaim" } },
+          { etag: ETag, deletes: screensOf(memory, "getClaimEdit"), ...options("getAccountModule") },
+        ),
       track: (Body: Omit<Operations["updateClaimsCustomTracking"]["Body"], "ClaimNums">) =>
         track({ Body: { ClaimNums: [ClaimNum], ...Body } }, options("getClaimEdit")),
       /** Makes the insurance payment, which is not finished until its check is saved. */

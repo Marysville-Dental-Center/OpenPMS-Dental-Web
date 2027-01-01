@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { Schemas } from "../../../api/types";
 import { useSaveAsking } from "../../../app/questions";
-import { useSave } from "../../../app/saving";
+import { screensNow, useSave } from "../../../app/saving";
 import { screensOf } from "../claims/saves";
 
 /** `etag`: of the whole plan (`WholeETag`); a new one has none. */
@@ -33,7 +33,8 @@ export function usePlanSaves() {
         then((await asking((Answers) => save({ Body: { ...body, Answers } }, options(etag)))).saved),
       takeOff: async (PayPlanNum: number, PayPlanLinkNums: number[], etag: string) =>
         then(await takeOff({ Path: { PayPlanNum }, Body: { PayPlanLinkNums } }, options(etag))),
-      remove: (PayPlanNum: number, etag: string) => remove({ Path: { PayPlanNum } }, options(etag)),
+      remove: (PayPlanNum: number, etag: string) =>
+        remove({ Path: { PayPlanNum } }, { ...options(etag), deletes: screensNow(memory, ["getPayPlanEdit"]) }),
       removeCharges: async (PayPlanChargeNums: readonly number[]) =>
         then(await removeCharges({ Body: { PayPlanChargeNums: [...PayPlanChargeNums] } }, options())),
       /** What is due by today and not charged yet, when the plan is opened. */

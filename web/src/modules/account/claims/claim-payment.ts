@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Enter Payment on a claim: as a total, by procedure, a supplemental payment, and the estimates of a preauthorization. It says with what the
+// Enter Payment on a claim: as a total, by procedure, a supplemental payment, the estimates of a preauthorization, and a payment that was
+// entered wrongly, put right. It says with what the
 // fields begin, adds up what is typed, and makes what `receiveClaimPayment` is sent. What becomes of it is the API's.
 import type { Schemas } from "../../../api/types";
 import type { Day } from "../../../ui/dates";
@@ -19,7 +20,8 @@ import {
 
 type Entry = Schemas["ClaimPaymentEntry"];
 type EntryRow = NonNullable<Entry["Procedures"]>[number];
-export type Mode = "ByTotal" | "ByProcedure" | "Supplemental";
+/** `InPlace`: what was entered already is corrected. */
+export type Mode = "ByTotal" | "ByProcedure" | "Supplemental" | "InPlace";
 
 /** One row while it is typed. */
 export interface PayLine extends Omit<Amounts, "billed"> {
@@ -94,6 +96,10 @@ export function spread(lines: readonly PayLine[], total: Cents, data: Data): rea
   return lines.map((one) => ({ ...one, insPay: paid.get(one.key) ?? one.insPay }));
 }
 
+/** Whether its amounts can be put right here: of a procedure, entered, and on no check. */
+export const canCorrect = (one: ClaimProc): boolean =>
+  isOfProcedure(one) && (one.Status === "Received" || one.Status === "Supplemental") && !one.ClaimPaymentNum;
+
 /** What a payment begins with. `chosen`: the rows that are selected; `total`: the amount of the check, where it is spread. */
 export function beginPayment(
   mode: Mode,
@@ -133,6 +139,19 @@ export function beginPayment(
         line(of, data, { ...nothing, key: `supp-${of.ClaimProcNum}`, kind: "Supplemental", tracking: 0 }),
       ),
     );
+  }
+
+  if (mode === "InPlace") {
+    if (chosen.some((one) => one.ClaimPaymentNum))
+      return {
+        refusal: "This payment is on an insurance check. Take it off the check first, under Insurance Payments.",
+      };
+    if (chosen.some((one) => !canCorrect(one)))
+      return { refusal: "Select only procedures whose payment was entered already." };
+    const rows = chosen.length > 0 ? chosen : ClaimProcs.filter(canCorrect);
+    return rows.length > 0
+      ? begun(rows.map((one) => line(one, data)))
+      : { refusal: "No payment of a procedure is entered here that could be corrected." };
   }
 
   const open = ClaimProcs.filter((one) => one.Status === "NotReceived");
@@ -218,10 +237,10 @@ export function paymentTotals({ lines }: Payment): Totals {
 
 /**
  * Compare with the EOB: what was expected of insurance and of the patient for these procedures, and what it is with this payment. Nothing for
- * a supplemental payment, as nothing was expected.
+ * a supplemental payment, as nothing was expected, and for a correction.
  */
 export function compare(data: Data, { mode, lines }: Payment) {
-  if (mode === "Supplemental") return undefined;
+  if (mode === "Supplemental" || mode === "InPlace") return undefined;
   const isTotal = lines.some(({ kind }) => kind === "Total");
   const rows = (isTotal ? data.ClaimProcs : lines.map(({ of }) => of))
     .filter((one) => one.Status === "NotReceived" && !one.IsOverpay)
@@ -243,35 +262,50 @@ export function compare(data: Data, { mode, lines }: Payment) {
 
 /** What has to be put right first. The other rules are the API's, which says them in the same words. */
 export function paymentFault({ lines, payPlans, PayPlanNum }: Payment, hasChosenPlan = false): string | undefined {
-  if (lines.some((one) => one.writeOff < 0 && one.kind !== "Supplemental"))
+  if (lines.some((one) => one.writeOff < 0 && statusOf(one) !== "Supplemental"))
     return "Only supplemental payments can have a negative write-off.";
   if (payPlans.length > 1 && !PayPlanNum && !hasChosenPlan)
     return "Choose the insurance payment plan that is paid, or that it is none.";
   return undefined;
 }
 
+/** A correction sends only the rows in which something is different. */
+const isDifferent = (one: PayLine): boolean => {
+  const before = amountsOf(one.of);
+  const names = ["deduct", "allowed", "insEst", "insPay", "writeOff"] as const;
+  return (
+    names.some((name) => one[name] !== before[name]) ||
+    one.remarks !== (one.of.Remarks ?? "") ||
+    one.tracking !== (one.of.ClaimPaymentTracking ?? 0)
+  );
+};
+
 /** What is sent. `DateCP`: the day of the payment, for a total; for the others it is today. */
 export function paymentBody({ mode, isPreAuth, lines, PayPlanNum }: Payment, lists: Lists, DateCP?: Day): Entry {
   const showsTracking = lists.isOn("ClaimEditShowPayTracking");
-  const Procedures = lines.map((one): EntryRow => {
-    const { of, kind } = one;
-    const isNew = kind !== "stored";
-    const follows = kind === "Supplemental" ? { FromClaimProcNum: of.ClaimProcNum ?? 0 } : {};
-    return {
-      ClaimProcNum: isNew ? 0 : (of.ClaimProcNum ?? 0),
-      ...(isNew && { RowKey: one.key, NewRow: kind, ...follows }),
-      ...(isPreAuth && { Status: "Preauth" as const }),
-      ...((isPreAuth || one.insEst !== one.insEstBefore) && { InsPayEst: toDollars(one.insEst) }),
-      InsPayAmt: toDollars(one.insPay),
-      WriteOff: toDollars(one.writeOff),
-      DedApplied: toDollars(one.deduct),
-      AllowedOverride: one.allowed === null ? -1 : toDollars(one.allowed),
-      Remarks: one.remarks,
-      ...(!isPreAuth && { PayPlanNum }),
-      ...((showsTracking || isNew) && { ClaimPaymentTracking: one.tracking }),
-      ...(of.SecDateTEdit && { SecDateTEdit: of.SecDateTEdit }),
-    };
-  });
+  const isCorrection = mode === "InPlace";
+  const Procedures = lines
+    .filter((one) => !isCorrection || isDifferent(one))
+    .map((one): EntryRow => {
+      const { of, kind } = one;
+      const isNew = kind !== "stored";
+      const follows = kind === "Supplemental" ? { FromClaimProcNum: of.ClaimProcNum ?? 0 } : {};
+      return {
+        ClaimProcNum: isNew ? 0 : (of.ClaimProcNum ?? 0),
+        ...(isNew && { RowKey: one.key, NewRow: kind, ...follows }),
+        ...(isPreAuth && { Status: "Preauth" as const }),
+        ...((isPreAuth || one.insEst !== one.insEstBefore) && { InsPayEst: toDollars(one.insEst) }),
+        InsPayAmt: toDollars(one.insPay),
+        WriteOff: toDollars(one.writeOff),
+        DedApplied: toDollars(one.deduct),
+        AllowedOverride: one.allowed === null ? -1 : toDollars(one.allowed),
+        Remarks: one.remarks,
+        // The payment plan of one that is entered stays.
+        ...(!isPreAuth && !isCorrection && { PayPlanNum }),
+        ...((showsTracking || isNew) && { ClaimPaymentTracking: one.tracking }),
+        ...(of.SecDateTEdit && { SecDateTEdit: of.SecDateTEdit }),
+      };
+    });
   const [total] = lines;
   const isTotal = mode === "ByTotal" && total?.kind === "Total";
   return {

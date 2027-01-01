@@ -241,7 +241,8 @@ export function AdjustmentForm({
     if (!(await ask({ title: "Delete this adjustment?", text, yes: "Delete", isDanger: true }))) return;
     setMessage(null);
     setBusy("deleting");
-    finish(await remove({ Path: { AdjNum: stored.AdjNum ?? 0 } }, { etag }));
+    const Path = { AdjNum: stored.AdjNum ?? 0 };
+    finish(await remove({ Path }, { etag, deletes: [{ name: "getAdjustmentEdit", inputs: { Path } }] }));
   };
 
   // Somebody else has changed it. Who has typed nothing yet simply gets that.
