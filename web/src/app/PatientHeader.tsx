@@ -7,9 +7,11 @@ import { Icon } from "../ui/Icon";
 import { Face, Mark } from "../ui/Mark";
 import { MenuButton } from "../ui/Menu";
 import { Tabs } from "../ui/Tabs";
+import { Dashboards } from "./Dashboards";
 import { PatientAlerts } from "./PatientAlerts";
 import styles from "./PatientHeader.module.css";
 import { PatientPicture } from "./PatientPicture";
+import { useSidePanel } from "./panel";
 import { useOpenPanel } from "./panels";
 import { lettersOf, nameOf, usePatient, usePatients, usePictureOf } from "./patient";
 import { addressFor, patientTabs, placeAt, placeOf, tabAt } from "./places";
@@ -33,6 +35,7 @@ export function PatientHeader({
 }) {
   const router = useRouter();
   const openPanel = useOpenPanel();
+  const { open } = useSidePanel();
   const { follows, setFollows } = usePatient();
   const address = useLocation({ select: (location) => location.href });
   const place = useLocation({ select: (location) => placeAt(location.pathname)?.place });
@@ -123,6 +126,10 @@ export function PatientHeader({
                     { text: "Schedule", icon: "appointments", onSelect: () => router.history.push(appointments) },
                   ] as const)
                 : []),
+              {
+                text: "Patient Dashboards",
+                onSelect: () => void open(<Dashboards PatNum={PatNum} />, { name: `dashboards ${PatNum}` }),
+              },
               { text: "Popups", icon: "popup", onSelect: () => void openPanel("popups", { PatNum }) },
               {
                 text: "Communication",
