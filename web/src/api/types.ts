@@ -528,6 +528,8 @@ export interface Schemas {
   PayPlan: { PayPlanNum?: number; PatNum?: number | null; Guarantor?: number | null; PayPlanDate?: string | null; APR?: number; Note?: string; PlanNum?: number | null; CompletedAmt?: number; InsSubNum?: number | null; PaySchedule?: Schemas["PaymentSchedule"]; NumberOfPayments?: number; PayAmt?: number; DownPayment?: number; IsClosed?: boolean; Signature?: string; SigIsTopaz?: boolean; PlanCategory?: number | null; IsDynamic?: boolean; ChargeFrequency?: Schemas["PayPlanFrequency"]; DatePayPlanStart?: string | null; IsLocked?: boolean; DateInterestStart?: string | null; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; MobileAppDeviceNum?: number | null; SheetDefNum?: number | null };
   PayPlanDebitTypes: "Unknown" | "Principal" | "Interest";
   PayPlanFrequency: "Weekly" | "EveryOtherWeek" | "OrdinalWeekday" | "Monthly" | "Quarterly";
+  PayPlanItem: { PayPlanNum: number; LinkType: "Adjustment" | "Procedure"; FKey: number };
+  PayPlansOffset: { Offset: Array<(Schemas["PayPlanItem"]) & ({ PayPlanChargeNum: number; Principal: number })>; NotOffset: Array<(Schemas["PayPlanItem"]) & ({ Reason: "NotOvercharged" | "NotOnPlan" | "Busy" | "Unfinished" })> };
   PaySplit: { SplitNum?: number; SplitAmt?: number; PatNum?: number | null; ProcDate?: string | null; PayNum?: number | null; IsDiscount?: boolean; DiscountType?: number; ProvNum?: number | null; PayPlanNum?: number | null; DatePay?: string | null; ProcNum?: number | null; DateEntry?: string | null; UnearnedType?: number | null; ClinicNum?: number | null; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; FSplitNum?: number; AdjNum?: number | null; PayPlanChargeNum?: number | null; PayPlanDebitType?: Schemas["PayPlanDebitTypes"] };
   Payment: { PayNum?: number; PayType?: number | null; PayDate?: string | null; PayAmt?: number; CheckNum?: string; BankBranch?: string; PayNote?: string; IsSplit?: boolean; PatNum?: number | null; ClinicNum?: number | null; DateEntry?: string | null; DepositNum?: number | null; Receipt?: string; IsRecurringCC?: boolean; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; PaymentSource?: Schemas["CreditCardSource"]; ProcessStatus?: Schemas["ProcessStat"]; RecurringChargeDate?: string | null; ExternalId?: string; PaymentStatus?: Schemas["PaymentStatus"]; IsCcCompleted?: boolean; MerchantFee?: number };
   PaymentSchedule: "Monthly" | "MonthlyDayOfWeek" | "Weekly" | "BiWeekly" | "Quarterly";
@@ -1107,6 +1109,7 @@ export interface Operations {
   moveAppointment: { Path: { AptNum: number }; Body: { AptDateTime: string; Op: number; ProvNum?: number | null; ProvHyg?: number | null; Pattern?: string; DateTimeAskedToArrive?: string | null; Source?: "Schedule" | "Pinboard"; FitPlace?: boolean; Broken?: Schemas["AppointmentBroken"]; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   movePatientsToProvider: { Body: { From: Array<number>; To: number | null; Kind: "Primary" | "Secondary" }; Answer: Schemas["PatientsChanged"] };
   moveTaskList: { Path: { TaskListNum: number }; Body: Schemas["TaskListMove"]; Answer: Schemas["TaskListSaved"] };
+  offsetOverchargedPayPlans: { Body: { Items: Array<Schemas["PayPlanItem"]> }; Answer: Schemas["PayPlansOffset"] };
   placeMountImage: { Path: { MountNum: number }; Body: Schemas["MountImagePlace"]; Answer: Schemas["MountImagesPlaced"] };
   prepareDocumentImage: { Path: { DocNum: number }; Body: { Size?: { PixelWidth: number; PixelHeight: number }; Window?: { WindowingMin: number; WindowingMax: number }; Crop?: { CropX: number; CropY: number; CropW: number; CropH: number } }; Answer: Schemas["Document"] };
   previewClaimEstimates: { Body: Schemas["ClaimEstimatePreviewRequest"]; Answer: Schemas["ClaimEstimatePreview"] };
@@ -1547,6 +1550,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   moveAppointment: ["POST", "/appointments/{AptNum}/Move"],
   movePatientsToProvider: ["POST", "/patients/MoveToProvider"],
   moveTaskList: ["POST", "/tasklists/{TaskListNum}/Move"],
+  offsetOverchargedPayPlans: ["POST", "/payplans/OffsetOvercharged"],
   placeMountImage: ["POST", "/mounts/{MountNum}/Place"],
   prepareDocumentImage: ["POST", "/documents/{DocNum}/Prepare"],
   previewClaimEstimates: ["POST", "/claimprocs/Preview"],

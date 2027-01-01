@@ -301,6 +301,7 @@ mergeOperatories
 moveAppointment
 movePatientsToProvider
 moveTaskList
+offsetOverchargedPayPlans
 placeMountImage
 prepareDocumentImage
 previewClaimEstimates

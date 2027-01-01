@@ -325,6 +325,14 @@ function Trouble({ error, onRetry }: { error: unknown; onRetry: () => void }) {
 
 /** A double click opens the claim, and in other reports the account. */
 const opensClaim = new Set(["ClaimsNotSent", "InsPendingSupplementals"]);
+/** Or the chart. */
+const opensChart = new Set(["IncompleteProcNotes", "TreatmentFinder"]);
+const patientPages = {
+  chart: { text: "Go to Chart", needs: "ChartModule" },
+  family: { text: "Go to Family", needs: "FamilyModule" },
+  account: { text: "Go to Account", needs: "AccountModule" },
+} as const;
+type PatientPage = keyof typeof patientPages;
 
 function TableOf({
   report,
@@ -342,12 +350,15 @@ function TableOf({
   const at = table.Columns.findIndex(({ Key }) => Key === "PatNum");
   const claimAt = table.Columns.findIndex(({ Key }) => Key === "ClaimNum");
   const { missing } = useRights();
-  const go = async (line: Line) => {
+  const isOfChart = opensChart.has(report);
+  const go = async (line: Line, page: PatientPage) => {
     const PatNum = line.cells[at];
     if (typeof PatNum !== "number") return;
     await select(PatNum);
-    router.history.push(addressFor("account", "", PatNum) ?? "/");
+    router.history.push(addressFor(page, "", PatNum) ?? "/");
   };
+  const pages: readonly PatientPage[] =
+    report === "TreatmentFinder" ? ["chart", "family", "account"] : isOfChart ? ["chart"] : ["account"];
   const openClaim = (line: Line) => {
     const ClaimNum = line.cells[claimAt];
     if (typeof ClaimNum === "number") router.history.push(recordAt("claim", ClaimNum) ?? "/");
@@ -356,7 +367,13 @@ function TableOf({
     ...(line && typeof line.cells[claimAt] === "number"
       ? [{ text: "Open Claim", ...missing("ClaimView"), onSelect: () => openClaim(line) }]
       : []),
-    ...(line && typeof line.cells[at] === "number" ? [{ text: "Go to Account", onSelect: () => void go(line) }] : []),
+    ...(line && typeof line.cells[at] === "number"
+      ? pages.map((page) => ({
+          text: patientPages[page].text,
+          ...missing(patientPages[page].needs),
+          onSelect: () => void go(line, page),
+        }))
+      : []),
   ];
   return (
     <div className={styles.list}>
@@ -370,7 +387,7 @@ function TableOf({
         startsCompact
         {...((at >= 0 || claimAt >= 0) && {
           menu,
-          onOpen: opensClaim.has(report) ? openClaim : (line: Line) => void go(line),
+          onOpen: opensClaim.has(report) ? openClaim : (line: Line) => void go(line, isOfChart ? "chart" : "account"),
         })}
         empty="Nothing in this report with these choices."
       />

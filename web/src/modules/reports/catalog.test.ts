@@ -81,3 +81,12 @@ test("it finds by any words of the name and the group", () => {
   expect(found("").length).toBe(entries.length);
   expect(found("nothing like it")).toEqual([]);
 });
+
+test("each report has a name of its own in the list, also one without the program's", () => {
+  const nameless = displayReports.slice(0, 2).map((one) => ({ ...one, InternalName: "" }));
+  const ids = groupsOf({ ...lists(), DisplayReports: [...nameless, ...displayReports.slice(2)] }, all).flatMap(
+    ({ entries }) => entries.map(({ id }) => id),
+  );
+  expect(ids.every(Boolean)).toBe(true);
+  expect(new Set(ids).size).toBe(ids.length);
+});

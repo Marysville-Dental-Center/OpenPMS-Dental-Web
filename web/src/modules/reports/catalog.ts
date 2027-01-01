@@ -149,7 +149,8 @@ export function groupsOf(lists: Needed, { missing }: Pick<Rights, "missing">): r
         const own = missing("Reports", { key: one.DisplayReportNum });
         const needs = own.needs ? [own.needs].flat()[0] : undefined;
         return {
-          id: one.InternalName,
+          // A list that is filled by hand may lack the name; the number is always there.
+          id: one.InternalName || `#${one.DisplayReportNum}`,
           name: one.Description,
           group: title,
           slug,

@@ -23,40 +23,42 @@ export function Paper({
       {lines.map((line) => (
         <p key={line}>{line}</p>
       ))}
-      {sheets.map((sheet) => (
-        <table key={sheet.title}>
-          {sheets.length > 1 && <caption>{sheet.title}</caption>}
-          <thead>
-            <tr>
-              {sheet.columns.map(({ id, head, align }) => (
-                <th key={id} scope="col" data-right={align === "right" || undefined}>
-                  {head}
-                </th>
+      {sheets
+        .map(({ columns: all, ...sheet }) => ({ ...sheet, columns: all.filter(({ isExtra }) => !isExtra) }))
+        .map((sheet) => (
+          <table key={sheet.title}>
+            {sheets.length > 1 && <caption>{sheet.title}</caption>}
+            <thead>
+              <tr>
+                {sheet.columns.map(({ id, head, align }) => (
+                  <th key={id} scope="col" data-right={align === "right" || undefined}>
+                    {head}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sheet.lines.map((line) => (
+                <tr key={line.key} data-sum={isSum(line) || undefined}>
+                  {sheet.columns.map(({ id, text, align }) => (
+                    <td key={id} data-right={align === "right" || undefined}>
+                      {text(line)}
+                    </td>
+                  ))}
+                </tr>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {sheet.lines.map((line) => (
-              <tr key={line.key} data-sum={isSum(line) || undefined}>
-                {sheet.columns.map(({ id, text, align }) => (
-                  <td key={id} data-right={align === "right" || undefined}>
-                    {text(line)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-            {sheet.columns.some(({ total }) => total !== undefined) && (
-              <tr data-sum="">
-                {sheet.columns.map(({ id, total, align }) => (
-                  <td key={id} data-right={align === "right" || undefined}>
-                    {total}
-                  </td>
-                ))}
-              </tr>
-            )}
-          </tbody>
-        </table>
-      ))}
+              {sheet.columns.some(({ total }) => total !== undefined) && (
+                <tr data-sum="">
+                  {sheet.columns.map(({ id, total, align }) => (
+                    <td key={id} data-right={align === "right" || undefined}>
+                      {total}
+                    </td>
+                  ))}
+                </tr>
+              )}
+            </tbody>
+          </table>
+        ))}
     </div>,
     document.body,
   );

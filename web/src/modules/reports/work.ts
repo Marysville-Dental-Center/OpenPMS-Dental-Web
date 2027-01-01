@@ -5,6 +5,7 @@ import { claims } from "./ClaimsList";
 import type { Choices, Definition } from "./choices";
 import type { Sheet } from "./file";
 import type { Names } from "./names";
+import { overcharged } from "./OverchargedList";
 import { unfinalized } from "./PaymentsList";
 import { notBilled } from "./ProcsList";
 import type { Running } from "./run";
@@ -35,6 +36,7 @@ export interface Work {
 
 export const works: Readonly<Record<string, Work>> = {
   OutstandingInsClaims: claims,
+  DynamicPayPlanOvercharged: overcharged,
   ProcsNotBilled: notBilled,
   UnfinalizedInsPay: unfinalized,
 };

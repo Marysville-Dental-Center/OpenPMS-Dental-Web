@@ -301,6 +301,7 @@ POST	/operatories/Merge	mergeOperatories	save
 POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/patients/MoveToProvider	movePatientsToProvider	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
+POST	/payplans/OffsetOvercharged	offsetOverchargedPayPlans	save
 POST	/mounts/{MountNum}/Place	placeMountImage	save
 POST	/documents/{DocNum}/Prepare	prepareDocumentImage	save
 POST	/claimprocs/Preview	previewClaimEstimates	save

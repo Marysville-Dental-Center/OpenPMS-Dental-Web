@@ -10,7 +10,7 @@ export interface Sheet {
 }
 
 /** One line, as the Windows app writes it. */
-const flat = (text: string): string => text.replace(/\r\n|[\r\n\t]/g, " ");
+const flat = (text: string): string => text.replace(/\r\n|[\r\n\t\u00a0]/g, " ");
 const isNumber = (text: string): boolean => /^-?[\d,]*\.?\d+%?$/.test(text);
 /** A spreadsheet takes what begins with one of these for a formula, and runs it. */
 const safe = (text: string): string => (/^[=+\-@']/.test(text) && !isNumber(text) ? `'${text}` : text);

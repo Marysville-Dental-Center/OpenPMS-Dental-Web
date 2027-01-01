@@ -23,10 +23,20 @@ beforeEach(() => {
     { PermType: "Reports" },
     { PermType: "ClaimView" },
     { PermType: "InsPayCreate" },
+    { PermType: "PayPlanEdit" },
+    { PermType: "ChartModule" },
     { PermType: "NewClaimsProcNotBilled", DateLimit: "2027-01-01" },
   ];
   answers = { "GET /reports": definitionList };
-  for (const report of ["ProcsNotBilled", "ClaimsNotSent", "UnfinalizedInsPay", "InsPendingSupplementals"])
+  for (const report of [
+    "ProcsNotBilled",
+    "ClaimsNotSent",
+    "UnfinalizedInsPay",
+    "InsPendingSupplementals",
+    "IncompleteProcNotes",
+    "TreatmentFinder",
+    "DynamicPayPlanOvercharged",
+  ])
     answers[`POST /reports/${report}/Run`] = (body) => run(report, body, today, claims);
   for (const [name, answer] of Object.entries(claims.routes)) answers[name] = (given) => answer({ given });
   asked = serve(
@@ -141,4 +151,41 @@ test("a pending supplemental says whether too much or too little was paid", asyn
   const grid = await start("insurance-pending-supplementals", "Insurance Pending Supplementals");
   expect(within(grid).getByText("-12.50").closest("[role=row]")?.textContent).toContain("Overpaid");
   expect(within(grid).getByText("45.00").closest("[role=row]")?.textContent).toContain("Underpaid");
+});
+
+test("the Treatment Finder: patient and family in one cell, how to reach them, and the chart with a double click", async () => {
+  const grid = await start("treatment-finder", "Treatment Finder");
+  expect(within(grid).getAllByText("I: 1,500.00 F: 3,000.00")).toHaveLength(2);
+  expect(within(grid).getByText("Hm:555-0140")).toBeTruthy();
+  // The address is only in files.
+  expect(within(grid).queryByText("Sampletown")).toBeNull();
+  const row = within(grid).getByText("Hm:555-0140");
+  menuOf(row);
+  expect(screen.getByRole("menuitem", { name: /Go to Family/ }).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  fireEvent.doubleClick(row);
+  await waitFor(() => expect(location.pathname).toMatch(/^\/patients\/912\/chart/));
+});
+
+test("an unfinished note is finished in the chart", async () => {
+  const grid = await start("incomplete-procedure-notes", "Incomplete Procedure Notes");
+  fireEvent.doubleClick(within(grid).getByText("Stencil, Dan"));
+  await waitFor(() => expect(location.pathname).toMatch(/^\/patients\/915\/chart/));
+});
+
+test("what a payment plan charged too much is offset after a question", async () => {
+  const grid = await start("payment-plans-overcharged", "Payment Plans Overcharged");
+  all(grid);
+  press("Fix");
+  press("Fix", await screen.findByRole("dialog"));
+  expect(await screen.findByText("2 items: offset")).toBeTruthy();
+  expect(asked.filter(({ name }) => name === "POST /payplans/OffsetOvercharged").map(({ body }) => body)).toEqual([
+    {
+      Items: [
+        { PayPlanNum: 51, LinkType: "Procedure", FKey: 9651 },
+        { PayPlanNum: 52, LinkType: "Adjustment", FKey: 9652 },
+      ],
+    },
+  ]);
+  expect(await screen.findByText("No payment plan of this period has charged too much.")).toBeTruthy();
 });

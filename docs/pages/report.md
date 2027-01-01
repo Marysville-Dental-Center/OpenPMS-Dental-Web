@@ -91,6 +91,14 @@ Operation: `createClaimsFromProcedures`. The tick for the grouping begins as the
 
 Operations: `createClaimPaymentBatch`, `getClaimPaymentEdit`, `deleteClaimPayment`.
 
+## Smaller work in a list
+
+| Report | What can be done |
+|---|---|
+| Payment Plans Overcharged (`FormRpDPPOvercharged`, here `OverchargedList.tsx`) | **Fix** takes back what the marked items were charged too much, after a question: `offsetOverchargedPayPlans`, 100 at a time. It says what got no offset. Without a marked item nothing is done; the old window then took all |
+| Incomplete Procedure Notes (`FormRpProcNote`) | A double click opens the chart |
+| Treatment Finder (`FormRpTreatmentFinder`) | A double click opens the chart; the menu also has the family and the account. The amounts of the patient (I) and the family (F) stand in one cell; the address is only in files |
+
 ## Not here yet
 
 These say so at their address, with the way in the Windows app.
@@ -106,7 +114,8 @@ In the Windows app only, for now:
 
 | Report | What one does in its list |
 |---|---|
-| Payment Plans Overcharged, Treatment Finder, Birthdays | Correct plans; letters, labels and postcards |
+| Treatment Finder, Birthdays | Letters, labels and postcards |
+| Payment Plans Overcharged | Only one patient |
 | UDS+ | The file, and its setup |
 
 Landscape, zoom and Wrap Text of the old print view are in the browser's print window or not needed.

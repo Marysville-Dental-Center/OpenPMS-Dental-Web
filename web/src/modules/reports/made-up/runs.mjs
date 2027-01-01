@@ -153,6 +153,42 @@ const definitions = [
     ],
   ),
   definition(
+    "IncompleteProcNotes",
+    "DateFrom:Today DateTo:Today ClinicNums ProvNums PatNums",
+    [
+      option("RowFor", "Choice", { Values: ["Procedure", "Patient", "PatientAndDay"], Default: "Procedure" }),
+      option("IncludeUnsigned", "YesNo"),
+    ],
+    [
+      table(
+        "Procedures",
+        "Date:Date PatNum:Patient Patient:Text ProcCount:Count ProcCode:Text Descript:Text ToothNum:Text Surf:Text IsIncomplete:YesNo ProcNum:Procedure",
+      ),
+    ],
+  ),
+  definition(
+    "TreatmentFinder",
+    "DateFrom:Today-1Y DateTo:Today ClinicNums ProvNums PatNums",
+    [option("IncludeAllCoverages", "YesNo"), option("RemainingOver", "Number", { Default: 0 })],
+    [
+      table(
+        "Patients",
+        "PatNum:Patient Patient:Text LName:Text FName:Text PreferRecallMethod:Text HmPhone:Text WkPhone:Text WirelessPhone:Text Email:Text Address:Text Address2:Text City:Text State:Text Zip:Text AnnualMax:Money AnnualMaxFamily:Money AmountUsed:Money AmountUsedFamily:Money AmountPending:Money AmountPendingFamily:Money AmountRemaining:Money AmountRemainingFamily:Money TreatmentPlanned:Money CarrierNum:Carrier Carrier:Text PatPlanNum:Number",
+      ),
+    ],
+  ),
+  definition(
+    "DynamicPayPlanOvercharged",
+    "DateFrom:Today-1M DateTo:Today ClinicNums ProvNums PatNums",
+    [],
+    [
+      table(
+        "Items",
+        "PayPlanNum:PayPlan LinkType:Text FKey:Number PatNum:Patient Patient:Text Guarantor:Patient GuarantorName:Text Date:Date ProvNum:Provider ProcCode:Text IsOverridden:YesNo PatPortion:Money+ PatPaidOutsidePlan:Money+ PatPortionOnPlan:Money+ PlanDebits:Money+ Overcharged:Money+ PatPaidOnPlan:Money+ Overpaid:Money+",
+      ),
+    ],
+  ),
+  definition(
     "ProcsNotBilled",
     "DateFrom:Today DateTo:Today ClinicNums PatNums",
     [
@@ -311,24 +347,44 @@ const rows = {
     ["PartialPayment", 88, null, 3, ...person(0), "Example Dental Plan", "2026-12-21", "2026-12-04", 350],
     ["UnfinalizedPayment", null, 9_470, 1, ...person(3), "Sample Insurance", "2026-12-22", "2026-12-08", 112.4],
   ],
-  Procedures: ({ claims, to }) =>
-    claims
-      .notBilled()
-      .map(([ProcNum, at, code, place, diagnoses, coverages, made, fee]) => [
-        ProcNum,
-        ...person(at),
-        false,
-        to,
-        code,
-        "Example procedure",
-        1 + (at % 2),
-        place,
-        fee,
-        diagnoses,
-        coverages,
-        made,
-      ]),
-  Patients: ({ text }) => [[...person(0), `Gate code 0000 (${text})`, null]],
+  Items: ({ claims }) => claims.overcharged(),
+  Procedures: ({ claims, to, report }) =>
+    report === "IncompleteProcNotes"
+      ? [0, 3].map((at) => [to, ...person(at), 1, "EX001", "Example procedure", "14", "MO", true, 9_620 + at])
+      : claims
+          .notBilled()
+          .map(([ProcNum, at, code, place, diagnoses, coverages, made, fee]) => [
+            ProcNum,
+            ...person(at),
+            false,
+            to,
+            code,
+            "Example procedure",
+            1 + (at % 2),
+            place,
+            fee,
+            diagnoses,
+            coverages,
+            made,
+          ]),
+  Patients: ({ text, report }) =>
+    report === "TreatmentFinder"
+      ? [0, 1, 4].map((at) => {
+          const [number, name] = person(at);
+          const own = [
+            ...name.split(", "),
+            ["HmPhone", "Email", "DoNotCall"][at % 3],
+            `555-01${40 + at}`,
+            "",
+            "",
+            "pat@example.com",
+          ];
+          const place = ["1 Example Street", "", "Sampletown", "OR", "97000"];
+          const sums =
+            at === 1 ? [null, null, 0, 0, 0, 0, null, null] : [1500, 3000, 410, 690.5, 120, 120, 970, 2189.5];
+          return [number, name, ...own, ...place, ...sums, 1240 + at * 85, 1, "Example Dental Plan", 9_640 + at];
+        })
+      : [[...person(0), `Gate code 0000 (${text})`, null]],
 };
 const shownIn = { Daily: "Transactions", Monthly: "Days", Annual: "Months", Provider: "Providers" };
 

@@ -109,6 +109,48 @@ export function makeClaims(today) {
     [9604, 3, "EX003", "Office", [], ["Primary", "Secondary"], ["Primary"], 1240],
     [9605, 5, "EX002", "Office", [], ["Primary"], [], 95.5],
   ];
+  let overcharged = [
+    [
+      51,
+      "Procedure",
+      9651,
+      912,
+      "Mockup, Ada",
+      912,
+      "Mockup, Ada",
+      before(today, 20),
+      1,
+      "EX003",
+      false,
+      400,
+      0,
+      400,
+      460,
+      60,
+      460,
+      60,
+    ],
+    [
+      52,
+      "Adjustment",
+      9652,
+      914,
+      "Testcase, Kim",
+      913,
+      "Blank, Finn",
+      before(today, 12),
+      2,
+      null,
+      true,
+      90,
+      10,
+      80,
+      92.5,
+      12.5,
+      0,
+      0,
+    ],
+  ];
   const change = (ClaimNums, more) => {
     claims = claims.map((one) => (ClaimNums.includes(one.ClaimNum) ? { ...one, ...more } : one));
   };
@@ -132,6 +174,7 @@ export function makeClaims(today) {
     },
     usualTo: before(today, 30),
     notBilled: () => procs,
+    overcharged: () => overcharged,
     routes: {
       "POST /claimtrackings/Assign": ({ given: { ClaimNums, UserNum } }) => {
         change(ClaimNums, { UserNum: UserNum || null });
@@ -143,6 +186,10 @@ export function makeClaims(today) {
           TrackingErrorDefNum: TrackingErrorDefNum || null,
           TrackingDate: TrackingDefNum ? today : null,
         });
+      },
+      "POST /payplans/OffsetOvercharged": ({ given: { Items } }) => {
+        overcharged = overcharged.filter(([, , FKey]) => !Items.some((one) => one.FKey === FKey));
+        return { Offset: Items.map((one) => ({ ...one, PayPlanChargeNum: 1, Principal: -60 })), NotOffset: [] };
       },
       "POST /claims/FromProcedures": ({ given: { ProcNums, HasPriClaim } }) => {
         const own = procs.filter(([ProcNum]) => ProcNums.includes(ProcNum));

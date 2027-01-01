@@ -22,6 +22,8 @@ export const looks = [
   "/reports/procedures-not-billed-to-insurance",
   "/reports/claims-not-sent",
   "/reports/unfinalized-insurance-payments",
+  "/reports/treatment-finder",
+  "/reports/payment-plans-overcharged",
   "/reports/referred-procedure-tracking",
 ];
 

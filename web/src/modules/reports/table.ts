@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A table of a report as people read it: names in place of numbers, the heads of the old windows, a line of sums below each group.
 import type { Schemas } from "../../api/types";
+import { isPrefOn } from "../../app/lists";
 import { shortDate, timeText } from "../../ui/dates";
 import type { Column } from "../../ui/grid/arrange";
 import type { Names } from "./names";
@@ -164,9 +165,31 @@ export function linesOf(table: Table, names: Names): readonly Line[] {
 
 export const isSum = (line: Line): boolean => line.sums !== undefined;
 
+/** How somebody wants to be reached, with the number for it (RpTreatmentFinder.GetContactText of the Windows app). */
+function contactText(cell: (key: string) => unknown, names: Names): string {
+  const text = (key: string) => String(cell(key) ?? "");
+  const method = text("PreferRecallMethod");
+  const byEmail = isPrefOn(names.lists.Prefs, "RecallUseEmailIfHasEmailAddress") && text("Email");
+  switch (method) {
+    case "None":
+      return byEmail || `Hm:${text("HmPhone")}`;
+    case "HmPhone":
+      return `Hm:${text("HmPhone")}`;
+    case "WkPhone":
+      return `Wk:${text("WkPhone")}`;
+    case "WirelessPh":
+      return `Cell:${text("WirelessPhone")}`;
+    case "Email":
+      return text("Email");
+    default:
+      return method && valueName("", method);
+  }
+}
+
 type Adjust = (
   columns: readonly Column<Line>[],
   cellOf: (line: Line, key: string) => unknown,
+  names: Names,
 ) => readonly Column<Line>[];
 /** What a window said in its own way. */
 const adjusts: Readonly<Record<string, Adjust>> = {
@@ -185,6 +208,28 @@ const adjusts: Readonly<Record<string, Adjust>> = {
           ]
         : [column],
     ),
+  // The patient's amount and the family's in one cell, and the address only in files.
+  TreatmentFinder: (columns, cellOf, names) =>
+    columns
+      .filter(({ id }) => !/^Amount.*Family$|^AnnualMaxFamily$|^PatPlanNum$/.test(id))
+      .map((column) => {
+        if (/^([LF]Name|(Hm|Wk|Wireless)Phone|Email|Address2?|City|State|Zip)$/.test(column.id))
+          return { ...column, isExtra: true };
+        if (column.id === "PreferRecallMethod") {
+          const text = (line: Line) => contactText((key) => cellOf(line, key), names);
+          return { ...column, head: "Contact", width: 130, grow: 1, text, sortBy: text };
+        }
+        if (!/^(AnnualMax|Amount(Used|Pending|Remaining))$/.test(column.id)) return column;
+        const part = (line: Line, max: string, key: string, sign: string) =>
+          Number(cellOf(line, max) ?? 0) > 0
+            ? `${sign}:\u00a0${money.format(Math.max(0, Number(cellOf(line, key) ?? 0)))}`
+            : "";
+        const text = (line: Line) =>
+          [part(line, "AnnualMax", column.id, "I"), part(line, "AnnualMaxFamily", `${column.id}Family`, "F")]
+            .filter(Boolean)
+            .join(" ");
+        return { ...column, width: 100, isWrapped: true, text };
+      }),
   UnfinalizedInsPay: (columns, cellOf) =>
     columns
       .filter(({ id }) => id !== "PatCount")
@@ -240,5 +285,5 @@ export function columnsOf(report: string, table: Table, names: Names, isAll = fa
     };
   });
   const at = new Map(table.Columns.map(({ Key }, index) => [Key, index]));
-  return adjusts[report]?.(columns, ({ cells }, key) => cells[at.get(key) ?? -1]) ?? columns;
+  return adjusts[report]?.(columns, ({ cells }, key) => cells[at.get(key) ?? -1], names) ?? columns;
 }

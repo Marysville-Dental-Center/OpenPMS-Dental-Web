@@ -156,6 +156,13 @@ const headsOf: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   PresentedTreatmentProd: { Date: "Completed", DatePresented: "Presented", GrossProduction: "Gross Prod" },
   ProcOverpaid: { PatPaid: "Pt Paid", Adjustment: "Adjust", Overpaid: "Overpayment" },
   ProcsNotBilled: { Date: "Procedure Date", Descript: "Procedure Description", Fee: "Amount" },
+  TreatmentFinder: {
+    AmountUsed: "Amt Used",
+    AmountPending: "Amt Pend",
+    AmountRemaining: "Amt Rem",
+    TreatmentPlanned: "Treat Plan",
+    Carrier: "Insurance Carrier",
+  },
   ProductionByProcedure: { ProcCount: "Quantity", Fee: "Total Fees" },
   ProviderPayroll: {
     Production: "Standard Fee Production",
