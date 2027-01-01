@@ -195,7 +195,14 @@ function screen(request, name, read) {
 function rowsOf(name) {
   const seen = new Set();
   const isFirst = (row, at) => {
-    const key = row.UserNum ? `user ${row.UserNum}` : at > 0 && row.CodeNum ? `code ${row.CodeNum}` : null;
+    const key =
+      name === "Providers"
+        ? `provider ${row.ProvNum}`
+        : row.UserNum
+          ? `user ${row.UserNum}`
+          : at > 0 && row.CodeNum
+            ? `code ${row.CodeNum}`
+            : null;
     if (key === null) return true;
     return !seen.has(key) && Boolean(seen.add(key));
   };
