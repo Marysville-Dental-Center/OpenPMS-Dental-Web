@@ -95,6 +95,14 @@ export function ImportAnswers<A extends Around>({
   /** What nobody knows of, and what is to go after it. */
   const lost = useRef<{ pending: readonly Waiting[]; form: Sent } | null>(null);
   const rows = useMemo(() => source.rowsOf(around, edits), [source, around, edits]);
+  /**
+   * The chart beside which somebody decides. It is read anew by itself when a colleague changes something, and then the lines show that; but nobody
+   * may have noticed, so it is said before anything of it is written over. None: what shows is one's own doing, or was just said.
+   */
+  const seen = useRef<A["chart"] | null>(around.chart);
+  useEffect(() => {
+    seen.current ??= around.chart;
+  }, [around.chart]);
 
   const isOpen = message?.is === "open";
   const isBusy = isSaving || adding.isSaving || isLooking;
@@ -114,7 +122,10 @@ export function ImportAnswers<A extends Around>({
     setEdits((now) => ({ ...now, [key]: { ...now[key], ...change } }));
   };
   const chartOf = { Path: { PatNum }, Query: source.form };
-  const readAnew = () => void memory.invalidateQueries({ queryKey: ["getPatientFormImport", chartOf], exact: true });
+  const readAnew = () => {
+    seen.current = null;
+    void memory.invalidateQueries({ queryKey: ["getPatientFormImport", chartOf], exact: true });
+  };
   const refuse = (error: unknown, start = "Nothing was imported.") => {
     const { title: what, text } = troubleOf(error);
     setMessage({ is: "refused", text: `${start} ${[what, text].filter(Boolean).join(". ")}` });
@@ -201,9 +212,11 @@ export function ImportAnswers<A extends Around>({
     try {
       // What a colleague has changed since it was read isn't written over unseen.
       const { data } = await ask("getPatientFormImport", chartOf);
-      const others = changedSince(rows, source.rowsOf({ ...around, chart: data }, edits));
+      const began = source.rowsOf({ ...around, chart: seen.current ?? around.chart }, edits);
+      const others = changedSince(began, source.rowsOf({ ...around, chart: data }, edits));
       if (others.length > 0) {
         readAnew();
+        seen.current = data;
         const names = others.map(({ name }) => name).join(", ");
         setMessage({
           is: "refused",

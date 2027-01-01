@@ -283,6 +283,26 @@ test("an answer whose question is hidden stays, is named, and can be cleared", a
   expect(screen.queryByText(/stays in the form/)).toBeNull();
 });
 
+test("a form that somebody else has saved meanwhile is overwritten only after a question", async () => {
+  const post = (path: string, given: object, headers = {}) =>
+    answer({ method: "POST", path, given, request: { headers } });
+  const filled = post("/eforms/Fill", { PatNum: 912, EFormDefNum: 752 })?.body as { EForm: object; Fields: object[] };
+  const first = post("/eforms/Save", { EForm: filled.EForm, Fields: filled.Fields, RequiredSkipped: true });
+  const whole = first?.body as { Fields: { EFormFieldNum: number }[] };
+  await open("/forms/791?Is=eForm&PatNum=912");
+  await tick("I have read this *");
+  await draw(screen.getByRole("main"));
+  const same = whole.Fields.map(({ EFormFieldNum }) => ({ EFormFieldNum }));
+  const theirs = { EFormNum: 791, EForm: { Description: "Theirs" }, Fields: same, RequiredSkipped: true };
+  post("/eforms/Save", theirs, { "if-match": first?.etag });
+  await press("Save");
+  const question = await screen.findByRole("dialog", { name: "Changed meanwhile" });
+  expect(saves().map(({ match }) => match)).toEqual([first?.etag]);
+  await press("Cancel", within(question));
+  expect(saves()).toHaveLength(1);
+  expect((screen.getByLabelText("I have read this *") as HTMLInputElement).checked).toBe(true);
+});
+
 test("after a lost answer the very same goes again, with the same key, and nothing else before", async () => {
   next = ["lost"];
   await open(fresh);

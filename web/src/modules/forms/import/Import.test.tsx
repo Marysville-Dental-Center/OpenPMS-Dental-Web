@@ -63,6 +63,12 @@ let chart: ReturnType<typeof startOf>;
 let fates: (number | "lost")[];
 let code: string;
 let asked: { method: string; path: string; body: Record<string, unknown> | undefined; key: string | null }[];
+let stream: EventTarget | undefined;
+/** A colleague has changed something, and the page hears of it. */
+const colleague = (Type: string) => {
+  const change = { EventNum: 7, Type, PatNum: 912, ServerDateTime: "2027-01-12T09:00:00-08:00" };
+  act(() => void stream?.dispatchEvent(new MessageEvent("change", { data: JSON.stringify(change) })));
+};
 const saves = () => asked.filter(({ path }) => path === "/patients/912/ImportForm");
 
 async function serve(
@@ -129,8 +135,11 @@ beforeEach(() => {
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal(
     "EventSource",
-    class {
-      addEventListener() {}
+    class extends EventTarget {
+      constructor() {
+        super();
+        stream = this;
+      }
       close() {}
     },
   );
@@ -235,6 +244,19 @@ test("a colleague who was faster isn't written over unseen", async () => {
   await screen.findByText(/Somebody else has changed this meanwhile: E-mail\./);
   expect(saves()).toHaveLength(0);
   await within(lineOf("E-mail")).findByText("other@example.com");
+  press("Import 1 answer");
+  await atList();
+});
+
+test("what a colleague has changed is said also when the page has read it by itself already", async () => {
+  await open();
+  await screen.findByRole("button", { name: "Import 1 answer" });
+  chart = { ...chart, Patient: { ...chart.Patient, Email: "other@example.com" } };
+  colleague("patient.updated");
+  await within(lineOf("E-mail")).findByText("other@example.com");
+  press("Import 1 answer");
+  await screen.findByText(/Somebody else has changed this meanwhile: E-mail\./);
+  expect(saves()).toHaveLength(0);
   press("Import 1 answer");
   await atList();
 });
