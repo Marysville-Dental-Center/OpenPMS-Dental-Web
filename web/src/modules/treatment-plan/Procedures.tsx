@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The list of procedures, with a subtotal below each priority and the totals at its foot.
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { type Arrangement, sorted } from "../../ui/grid/arrange";
 import { Grid } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
@@ -9,7 +9,10 @@ import type { Boxes } from "./boxes";
 import { columnsOf, narrowColumns } from "./columns";
 import { readableInk } from "./ink";
 import type { Field, Lists } from "./lists";
+import { columnsAway, useRoom } from "./room";
 import { type ProcedureRow, type ShownRow, sumOf, withSubtotals } from "./rows";
+
+import styles from "./TreatmentPlan.module.css";
 
 const rowKey = (row: ShownRow) => row.key;
 const isSum = (row: ShownRow) => row.isSum;
@@ -40,18 +43,26 @@ export function Procedures({
   const [arrangement, setArrangement] = useState<Arrangement>({});
   const [opened, setOpened] = useState<ReadonlySet<Key>>(new Set());
 
-  const columns = useMemo(() => {
+  const box = useRef<HTMLDivElement>(null);
+  const room = useRoom(box);
+  const make = useMemo(() => {
     const sum = sumOf(rows);
-    return columnsOf(fields, {
-      priority: (row) => lists.priorities.get(row.Priority ?? 0)?.name ?? "",
-      largest: sum,
-      total: boxes.totals && rows.length > 0 ? sum : null,
-    });
+    return (away: readonly string[]) =>
+      columnsOf(fields, {
+        priority: (row) => lists.priorities.get(row.Priority ?? 0)?.name ?? "",
+        largest: sum,
+        total: boxes.totals && rows.length > 0 ? sum : null,
+        away,
+      });
   }, [fields, lists, boxes.totals, rows]);
+  const all = useMemo(() => make([]), [make]);
+  // As a text, so that the rows are drawn anew only when it changes and not with each pixel.
+  const away = isTablet ? "" : columnsAway(all, arrangement, room).join();
+  const columns = useMemo(() => (away ? make(away.split(",")) : all), [make, all, away]);
   // A click on a head sorts within a priority, also while no subtotals show: the order of the priorities is the plan.
   const shown = useMemo(() => {
-    const all = sorted(withSubtotals(rows), columns, arrangement.sorting, isSum);
-    return boxes.subtotals ? all : all.filter((row) => !row.isSum);
+    const sums = sorted(withSubtotals(rows), columns, arrangement.sorting, isSum);
+    return boxes.subtotals ? sums : sums.filter((row) => !row.isSum);
   }, [rows, columns, arrangement.sorting, boxes.subtotals]);
 
   const narrow = useMemo(() => {
@@ -73,23 +84,25 @@ export function Procedures({
   );
 
   return (
-    <Grid
-      label="Procedures"
-      rows={shown}
-      columns={narrow?.shown ?? columns}
-      rowKey={rowKey}
-      isSum={isSum}
-      rowLook={rowLook}
-      {...(narrow && { note: narrow.below, hasChecks: true })}
-      selection="many"
-      selected={selected}
-      onSelect={onSelect}
-      onOpen={(row) => !row.isSum && onOpen(row)}
-      menu={(chosen) => menu(chosen.filter((row) => !row.isSum))}
-      arrangement={arrangement}
-      isSortedOutside
-      onArrange={setArrangement}
-      empty={empty}
-    />
+    <div ref={box} className={styles.procedures}>
+      <Grid
+        label="Procedures"
+        rows={shown}
+        columns={narrow?.shown ?? columns}
+        rowKey={rowKey}
+        isSum={isSum}
+        rowLook={rowLook}
+        {...(narrow && { note: narrow.below, hasChecks: true })}
+        selection="many"
+        selected={selected}
+        onSelect={onSelect}
+        onOpen={(row) => !row.isSum && onOpen(row)}
+        menu={(chosen) => menu(chosen.filter((row) => !row.isSum))}
+        arrangement={arrangement}
+        isSortedOutside
+        onArrange={setArrangement}
+        empty={empty}
+      />
+    </div>
   );
 }

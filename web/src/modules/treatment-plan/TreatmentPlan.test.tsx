@@ -10,6 +10,26 @@ import { coverage, insured, listsAnswer, planAnswer, plannedAnswer, savedAnswer,
 
 giveSizes();
 
+/** How wide everything is. A list has room for all its columns unless a test says otherwise. */
+let wide = 1200;
+Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => wide });
+const watched = new Set<(entries: []) => void>();
+class Resizes {
+  constructor(readonly tell: (entries: []) => void) {}
+  observe() {
+    watched.add(this.tell);
+  }
+  unobserve() {}
+  disconnect() {
+    watched.delete(this.tell);
+  }
+}
+const resize = (width: number) =>
+  act(() => {
+    wide = width;
+    for (const tell of [...watched]) tell([]);
+  });
+
 // ---- A web server that knows only what these tests need ---------------------------------------------------------------------------
 
 const session = {
@@ -163,6 +183,7 @@ beforeEach(() => {
   };
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal("EventSource", Stream);
+  wide = 1200;
 });
 afterEach(() => {
   cleanup();
@@ -532,4 +553,38 @@ test("on a tablet the plans are one field, and an arrow opens the other columns 
   await expectNoAxeFaults();
   fireEvent.change(screen.getByLabelText("Treatment plan"), { target: { value: "2" } });
   await waitFor(() => expect(column("Description")).toEqual(["As it was", "Total"]));
+});
+
+test("where Pat has no room, Done and Sub make it, the row still says what they said, and they come back", async () => {
+  vi.stubGlobal("ResizeObserver", Resizes);
+  const copy = savedAnswer(7, { Descript: "As it was", FeeAmt: 90, PatAmt: 90, IsDone: true, HasSubstCode: true });
+  const plain = savedAnswer(8, { Descript: "Another", FeeAmt: 10, PatAmt: 10 });
+  const plan = planAnswer(40, "Saved", "Shown in June", { DateTP: "2026-06-14", SavedRows: [copy, plain] });
+  answers[`${screens}912`] = anna({ TreatPlans: [plan] });
+  await open();
+  const all = heads();
+  expect(all?.slice(0, 1)).toEqual(["Done"]);
+  expect(column("Description")[0]).toBe("As it was");
+
+  resize(700);
+  expect(heads()).toEqual(all?.filter((head) => head !== "Done" && head !== "Sub"));
+  const [told, other] = column("Description");
+  expect(told).toContain("Done: the procedure is complete.");
+  expect(told).toContain("Sub: one of the patient's plans pays another code for this one.");
+  expect(other).toBe("Another");
+  // For the eye it is in the hint.
+  fireEvent.contextMenu(within(grid("Procedures")).getByText(/As it was/));
+  fireEvent.click(screen.getByRole("menuitem", { name: "More about Description" }));
+  expect(screen.getAllByText(/Done: the procedure is complete\./)).toHaveLength(2);
+  await expectNoAxeFaults();
+
+  // Somebody wants Sub all the same: then it stays, and the row needn't say it.
+  fireEvent.contextMenu(screen.getByRole("button", { name: "Code" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Show Sub" }));
+  expect(heads()).toEqual(all?.filter((head) => head !== "Done"));
+  expect(column("Description")[0]).not.toContain("Sub:");
+
+  resize(1200);
+  expect(heads()).toEqual(all);
+  expect(column("Description")[0]).toBe("As it was");
 });

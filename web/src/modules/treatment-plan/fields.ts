@@ -13,7 +13,7 @@ const usual: readonly (readonly [name: string, width: number])[] = [
   ["Surf", 46],
   ["Code", 54],
   ["Sub", 34],
-  ["Description", 160],
+  ["Description", 150],
   ["Fee", 58],
   ["Allowed", 62],
   ["Pri Ins", 58],

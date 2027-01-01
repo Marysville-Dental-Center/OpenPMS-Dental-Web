@@ -353,7 +353,7 @@ function Everything({
           )}
         </div>
         {failed}
-        <div className={styles.procedures}>{procedures}</div>
+        {procedures}
         {(
           [
             ["Note", note],
@@ -402,7 +402,7 @@ function Everything({
           <RowButtons />
         </div>
         {failed}
-        <div className={styles.procedures}>{procedures}</div>
+        {procedures}
         {note}
       </section>
       <div className={styles.side}>

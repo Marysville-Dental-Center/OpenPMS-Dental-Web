@@ -43,14 +43,26 @@ const mark = "[PreAuth]";
 /** X: it isn't billed to insurance. */
 const amountText = (amount: Cents | null) => (amount === null ? "X" : showMoney(amount));
 
-const marked = (row: ShownRow, text: string) =>
-  !row.isSum && row.needsPreAuth ? (
+/** What an X in a column says, for when the column has no room. */
+const meanings: Readonly<Record<string, string>> = {
+  Done: "Done: the procedure is complete.",
+  Sub: "Sub: one of the patient's plans pays another code for this one.",
+};
+
+/** What the columns say of this row that are away. */
+const unseen = (row: ProcedureRow, away: readonly string[]): readonly string[] =>
+  away.filter((name) => texts[name]?.(row)).map((name) => meanings[name] ?? name);
+
+function Name({ row, text, away }: { row: ProcedureRow; text: string; away: readonly string[] }) {
+  const more = unseen(row, away);
+  return (
     <>
-      <span className={styles.preAuth}>{mark}</span> {text}
+      {row.needsPreAuth && <span className={styles.preAuth}>{mark} </span>}
+      {text}
+      {more.length > 0 && <span className="only-read"> ({more.join(" ")})</span>}
     </>
-  ) : (
-    text
   );
+}
 
 /** Room for an amount in bold letters, in pixels at the usual text size. An amount that is cut off would be read as another one. */
 const roomFor = (text: string) => Math.ceil((text.length - (text.match(/[.,]/g)?.length ?? 0) / 2) * 7.5 + 12);
@@ -62,9 +74,14 @@ export interface Shows {
   largest: Amounts;
   /** The sums at the foot; null: the box Totals is off. */
   total: Amounts | null;
+  /** Columns that have no room now (room.ts). What they say of a row stands with its description, and they come back by themselves. */
+  away: readonly string[];
 }
 
-export function columnsOf(fields: readonly Field[], { priority, largest, total }: Shows): readonly Column<ShownRow>[] {
+export function columnsOf(
+  fields: readonly Field[],
+  { priority, largest, total, away }: Shows,
+): readonly Column<ShownRow>[] {
   // The mark stands before the description, or before the code where there is no description.
   const markedName = fields.some((field) => field.name === "Description") ? "Description" : "Code";
   return fields.map(({ name, title, width }): Column<ShownRow> => {
@@ -88,12 +105,17 @@ export function columnsOf(fields: readonly Field[], { priority, largest, total }
     return {
       ...shared,
       ...(centered.has(name) && { align: "center" as const }),
+      // It keeps its place among the others, and the menu of a head can show it all the same.
+      ...(away.includes(name) && { isExtra: true }),
       text: (row) => (name === markedName && !row.isSum && row.needsPreAuth ? `${mark} ${plain(row)}` : plain(row)),
-      ...(name === markedName && { show: (row: ShownRow) => marked(row, plain(row)) }),
+      ...(name === markedName && {
+        show: (row: ShownRow) => (row.isSum ? plain(row) : <Name row={row} text={plain(row)} away={away} />),
+        hint: (row: ShownRow) =>
+          row.isSum ? undefined : [row.why, ...unseen(row, away)].filter(Boolean).join("\n") || undefined,
+      }),
       ...(name === "Description" && {
         grow: 1,
         isWrapped: true,
-        hint: (row: ShownRow) => (row.isSum ? undefined : row.why || undefined),
         ...(total && { total: "Total" }),
       }),
       ...(name === "DateTP" && { sortBy: (row: ShownRow) => (row.isSum ? null : row.date) }),
