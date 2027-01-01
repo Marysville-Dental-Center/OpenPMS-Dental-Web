@@ -36,10 +36,16 @@ export async function kindOf(
 const hex = (bytes: ArrayBuffer) =>
   Array.from(new Uint8Array(bytes), (one) => one.toString(16).padStart(2, "0")).join("");
 
+export const sha256Of = async (file: Blob): Promise<string> =>
+  hex(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
+
 /** A file from this computer, as `uploadEmailAttach` takes it. */
 export async function attachForm(file: File): Promise<Operations["uploadEmailAttach"]["Body"]> {
-  const Sha256 = hex(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
-  const attach = { DisplayedFileName: file.name.slice(-255), FileKey: crypto.randomUUID(), Sha256 };
+  const attach = {
+    DisplayedFileName: file.name.slice(-255),
+    FileKey: crypto.randomUUID(),
+    Sha256: await sha256Of(file),
+  };
   const form = new FormData();
   form.append("Attach", new Blob([JSON.stringify(attach)], { type: "application/json" }));
   form.append("File", file);

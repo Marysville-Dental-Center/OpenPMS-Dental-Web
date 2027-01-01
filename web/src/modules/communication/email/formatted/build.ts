@@ -4,10 +4,13 @@
 // exist. No text of the message is ever given to the browser as markup.
 import type { Markup, Tag } from "./markup";
 
-/** A picture of the message: inside it ("cid:", "data:"), or somewhere on the web. It has no source until somebody gives it one. */
+/**
+ * A picture of the message: inside it ("cid:", "data:"), somewhere on the web, or of the practice's folder, by its name alone. It has no source
+ * until somebody gives it one.
+ */
 export interface Picture {
   element: HTMLImageElement;
-  kind: "inside" | "web";
+  kind: "inside" | "web" | "folder";
   source: string;
 }
 
@@ -169,7 +172,13 @@ export function build(doc: Document, { styles: sheets, body }: Markup): Built {
     }
     if (tag.name === "img") {
       const source = (tag.attributes.get("src") ?? "").trim();
-      const kind = /^(?:cid|data):/i.test(source) ? "inside" : /^(?:https?:)?\/\//i.test(source) ? "web" : null;
+      const kind = /^(?:cid|data):/i.test(source)
+        ? "inside"
+        : /^(?:https?:)?\/\//i.test(source)
+          ? "web"
+          : /^[^:/\\][^:]*$/.test(source)
+            ? "folder"
+            : null;
       if (kind) pictures.push({ element: element as HTMLImageElement, kind, source });
     }
     return element;

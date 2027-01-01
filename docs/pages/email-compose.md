@@ -4,7 +4,7 @@
 
 Read from the Windows app at 87620d5e0 (release 1.0.4).
 
-**Status.** 2027-01-01. Built for plain text (`web/src/modules/communication`), against made-up answers; not yet tried with the API's trial server, and no message has gone through a mail service. What is missing is under [Left out](#left-out).
+**Status.** 2027-01-01. Built for plain and formatted text (`web/src/modules/communication`), against made-up answers; not yet tried with the API's trial server, and no message has gone through a mail service. What is missing is under [Left out](#left-out).
 
 ## How it is opened
 
@@ -45,7 +45,27 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 - **What one may not see isn't filled in:** `[Birthdate]` and `[SSN]` stay without `PatientDOBView` and `PatientSSNView`, and the message can't be sent with them.
 - **An address on the web goes as one typed it**, also one of the old short ones that the Windows app refused before release 1.0.4.
 - **Autograph** puts one below the text. One that has pictures or HTML can't stand in a plain text: the API adds it when the message is sent (`EmailAutographNum`), which then goes out formatted. The panel says
-  so.
+  so. In a formatted text every autograph goes where the cursor is.
+- **A formatted template** makes the message a formatted one. What fills its fields is text there, never a mark. One that names a picture which the practice doesn't have isn't taken, and the panel names the picture.
+
+## Formatted text
+
+**Edit HTML** takes the text as it stands, with the formatted autograph of the address below it, and opens the editor in its place. **Edit Text** goes back for as long as nothing in it is formatted. It is the
+markup of the Windows app, letter for letter: `email/html/translate.ts` makes the same HTML of it by the same steps, within the practice's Master Template (`EmailMasterTemplate`), and both programs can go on
+with what the other one wrote. The API keeps the markup (`BodyText`) and sends the HTML (`HtmlText`).
+
+| | What it does |
+|---|---|
+| **Bold**, **Italic**, **Heading1** to **Heading3**, **Color**, **Font** | The tag goes around what is marked, or the cursor stands between its two halves |
+| **Ext Link** | An address and the words for it; **Empty Link** puts one in to be filled |
+| **Image** | The practice's pictures for e-mails (the folder `EmailImages`), with a search and their size in pixels. **Import** adds some from this computer; where the name is in use it asks for another |
+| **Table** | With the cursor in a table, or a double click there, that one opens, else a new one. Columns and rows move, come and go; a heading has its width below it; cells copied from a spreadsheet go in from the cell where one pastes them, after a question where something stands. **Manually Edit** shows its markup. In the text itself a table can only be removed as a whole, so that no half one is left |
+| **Use Raw HTML (don't use master template)** | One writes the whole HTML document, and it goes out as it is |
+| **Master Template** | Opens its setup in a tab of its own (`Setup`) |
+| **Preview** | Half a second after the last letter: what becomes of it, in [the closed frame](#a-formatted-message), with the practice's pictures. While something is half written the one before stays, and the line with the fault is named |
+
+Cut, Copy, Paste and Undo are the browser's own, by its keys; what a button puts in is undone the same way. Save and Send refuse what would not arrive as it was meant: a tag without its end, a list with a space
+before its sign, a broken table, a picture that isn't there. While a table is open both wait for it.
 
 ## Sending
 
@@ -121,6 +141,8 @@ It comes from outsiders, so it is treated as hostile: as if each one were writte
 
 `build.test.ts` tries the usual ways around such a wall one by one. `npm run look` opens one in a browser under the web server's policy, and finds a fault if anything ran, was fetched or moved the frame.
 
+**What the practice itself has written** stands in the same frame, with the pictures of its folder at once. A received message names none of them: a name alone is no picture there.
+
 ## Operations
 
 | Operation | For | Permission |
@@ -133,6 +155,8 @@ It comes from outsiders, so it is treated as hostile: as if each one were writte
 | `deleteEmailMessage` | **Delete**, after a question | `EmailSend`; for any but a draft also `EmailMessageDelete`, with its limit by the date |
 | `getEmailMessage` (without the message as it came), `listEmailAttaches`, `getEmailAttachFile` | A stored message; again after `emailmessage.*` | `EmailSend` or `ChartModule` |
 | `getEmailMessage` with `WithRaw` | A received message as it came, when one reads it formatted, for **Raw Message**, and without a plain text | The same |
+| `listPracticeFiles`, `getPracticeFile` with `EmailImages` | The pictures for formatted text | Signed in |
+| `uploadPracticeFile` with `EmailImages` | **Import** of one | `EmailSend`, `Setup` or `Billing` |
 | `uploadEmailAttach` | A file from this computer, and a paper | `EmailSend` |
 | The web server's `GET /app/papers/Sheets/{SheetNum}` ([Papers](../web-server.md#papers)) | A stored sheet | As its page |
 | The web server's `GET /app/papers/Statements/{StatementNum}` ([Papers](../web-server.md#papers)) | A statement | `AccountModule` or `Billing` |
@@ -149,9 +173,9 @@ It comes from outsiders, so it is treated as hostile: as if each one were writte
 
 | | Why |
 |---|---|
-| Edit HTML with pictures, links and tables; templates that are formatted; a formatted draft | They come with the editor for formatted text. The entries say so |
+| A formatted draft, and one that didn't go: going on with it | It comes next. Until then it can be read, and sent in the Windows app |
+| Cut, Copy, Paste and Undo as buttons of the editor | The browser has them, by its keys and at the right button |
 | Pictures on the web in a formatted message, when one asks for them | The web server's policy for the page allows none. It would need an empty page of its own for the frame, with a policy of its own |
-| The look of a message in the program's own markup (`Html`), which the practice itself has written | It comes with the editor. Its text shows |
 | Show in, for a plain draft | Until it is sent it can be hidden in the Windows app only |
 | A mount as an attachment | [E1](../parity.md#operations-that-are-missing) |
 | Direct Message, Signed, and opening an encrypted message | They come later. The entries say so |

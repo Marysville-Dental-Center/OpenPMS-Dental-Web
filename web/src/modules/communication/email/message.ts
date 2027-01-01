@@ -3,6 +3,7 @@
 import type { Schemas } from "../../../api/types";
 import { isAddress, isSame as isSameAddress, join, simple, split } from "./address";
 import { hiddenIn } from "./fill";
+import { markupFault } from "./html/validate";
 import { readable } from "./text";
 
 export type Message = Schemas["EmailMessage"];
@@ -62,6 +63,8 @@ export interface Draft {
   cc: readonly string[];
   bcc: readonly string[];
   subject: string;
+  /** What `text` is: plain text, the program's own markup (`Html`), or a whole HTML document (`RawHtml`). */
+  kind: Schemas["EmailType"];
   text: string;
   files: readonly Source[];
 }
@@ -72,6 +75,7 @@ export const emptyDraft: Draft = {
   cc: [],
   bcc: [],
   subject: "",
+  kind: "Regular",
   text: "",
   files: [],
 };
@@ -90,11 +94,12 @@ export const draftOf = (message: Message, files: readonly Schemas["EmailAttach"]
   cc: split(message.CcAddress ?? ""),
   bcc: split(message.BccAddress ?? ""),
   subject: message.Subject ?? "",
+  kind: message.HtmlType ?? "Regular",
   text: lines(message.BodyText),
   files: sourcesOf(files),
 });
 
-const fields = ["fromText", "to", "cc", "bcc", "subject", "text"] as const satisfies readonly (keyof Draft)[];
+const fields = ["fromText", "to", "cc", "bcc", "subject", "kind", "text"] as const satisfies readonly (keyof Draft)[];
 const pickOf = (draft: Draft) => JSON.stringify(fields.map((field) => draft[field]));
 /** The fields without the attachments, which are saved by themselves. */
 export const isSameText = (one: Draft, other: Draft): boolean => pickOf(one) === pickOf(other);
@@ -110,6 +115,7 @@ export const fieldsOf = (draft: Draft) => ({
   BccAddress: join(draft.bcc),
   Subject: draft.subject,
   BodyText: draft.text.replace(/\r?\n/g, "\r\n"),
+  HtmlType: draft.kind,
 });
 
 export interface Faults {
@@ -127,7 +133,8 @@ export function faultsOf(draft: Draft, maySee: { Birthdate: boolean; SSN: boolea
   if (all.length === 0) faults.to = "At least one recipient is required.";
   else if (wrong) faults.to = `"${wrong}" is no e-mail address.`;
   const hidden = hiddenIn(`${draft.subject}\n${draft.text}`, maySee);
-  if (hidden) faults.text = hidden;
+  const wrongly = draft.kind === "Html" ? markupFault(draft.text) : null;
+  if (hidden ?? wrongly) faults.text = hidden ?? wrongly ?? "";
   return faults;
 }
 

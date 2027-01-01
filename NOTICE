@@ -433,6 +433,13 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       CleanReceivedFileName, GetMimeImageContentId, GetMimePartText) and
       OpenPmsDental/User Controls/EmailPreviewControl.cs (ParseMIME,
       ParseAttachedImages)
+    the markup of formatted text and the HTML that it becomes, what is wrong
+    with it, its tables, its links and the practice's pictures for it (html/)
+      from OpenPmsDentalBusiness/Db Multi Table/MarkupEdit.cs,
+      OpenPmsDentalBusiness/Email/MarkupCheck.cs,
+      OpenPmsDental/Logic/MarkupL.cs, FormEmailEdit.cs, FormMarkupTableEdit.cs
+      and FormImagePicker.cs in OpenPmsDental/Forms, and
+      WpfControlsOD/Frms/FrmExternalLink.xaml.cs
     which images can be attached (images.ts)
       from OpenPmsDental/Logic/EmailAttachL.cs
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later

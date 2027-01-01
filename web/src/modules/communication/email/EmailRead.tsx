@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInPractice } from "../../../app/clock";
 import { useApi } from "../../../app/data";
-import type { Lists } from "../../../app/lists";
+import { type Lists, prefOf } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { nameOf, usePatients } from "../../../app/patient";
 import { useRights } from "../../../app/rights";
@@ -27,6 +27,8 @@ import styles from "./email.module.css";
 import { chooseText, readsText } from "./formatted/choice";
 import { Formatted } from "./formatted/Formatted";
 import { readCame } from "./formatted/mime";
+import { useFolder } from "./html/folder";
+import { asSent } from "./html/translate";
 import { useLeaving } from "./leaving";
 import {
   asksToDelete,
@@ -60,7 +62,7 @@ export function EmailRead({
   onClose,
 }: {
   stored: Stored;
-  lists: Lists<"Userods" | "EmailAddresses">;
+  lists: Lists<"Userods" | "EmailAddresses" | "Prefs">;
   answering?: Answering | undefined;
   /** An answer, the message sent on, or the same once more as a new one. */
   onWrite: (start: Draft, MsgType: "Reply" | "Forward" | "Manual", isMeantAsDirect?: boolean) => void;
@@ -116,9 +118,19 @@ export function EmailRead({
   const state = stateOf(message);
   const { text, isFormatted } = readable(message);
   const isWaiting = whole.isLoading && (look === "came" || isTextless);
+  /** The practice has written it: its markup becomes what was sent, with the pictures of the practice. */
+  const isOwn = !isReceived(stored.message);
+  const folder = useFolder();
+  const written = useMemo(
+    () =>
+      isOwn && HtmlType === "Html"
+        ? asSent(stored.message.BodyText ?? "", prefOf(lists.Prefs, "EmailMasterTemplate"))
+        : null,
+    [isOwn, HtmlType, stored.message.BodyText, lists.Prefs],
+  );
   const html = isWaiting
     ? null
-    : (came?.html ?? (HtmlType !== "Html" && isFormatted ? (message.BodyText ?? "") : null));
+    : (came?.html ?? (HtmlType === "Html" ? written : isFormatted ? (message.BodyText ?? "") : null));
   /** Why it can't be read as it came. */
   const noLook = !hasRaw
     ? undefined
@@ -330,12 +342,7 @@ export function EmailRead({
             ...(hiddenText(message) ? [{ name: "Not shown in", value: hiddenText(message) }] : []),
           ]}
         />
-        {HtmlType === "Html" && (
-          <p className={styles.quiet}>
-            This message is formatted. Only its text is shown here, without pictures. The Windows app shows it as it is.
-          </p>
-        )}
-        {HtmlType !== "Html" && !isEncrypted && (html !== null || (hasRaw && !came && raw !== "")) && (
+        {!isEncrypted && (html !== null || (hasRaw && !came && raw !== "")) && (
           <div>
             {look === "came" && whole.error ? (
               <Button onPress={() => void whole.refetch()}>Retry</Button>
@@ -348,7 +355,13 @@ export function EmailRead({
         )}
         {look === "came" && html === null && noLook && <p className={styles.quiet}>{noLook}</p>}
         {look === "came" && html !== null ? (
-          <Formatted key={html} html={html} inside={came?.pictures ?? []} files={files} />
+          <Formatted
+            key={html}
+            html={html}
+            inside={came?.pictures}
+            files={files}
+            own={isOwn ? folder.read : undefined}
+          />
         ) : (
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a long text is scrolled and marked with the keyboard
           <section className={styles.text} aria-label="Text of the e-mail" tabIndex={0}>

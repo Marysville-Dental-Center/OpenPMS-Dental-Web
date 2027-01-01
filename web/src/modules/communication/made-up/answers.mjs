@@ -35,6 +35,15 @@ const pressRow = (words, more = "") => `(() => {
   return Boolean(one);
 })()`;
 const received = [click("main li button", "Re: Statement"), `Boolean(document.querySelector("aside section"))`];
+/** The formatted template, in a message that answers another. */
+const newsletter = [
+  ...received,
+  click("aside footer button", "Reply"),
+  click("aside button", "Template"),
+  click("[role=menuitem]", "Newsletter"),
+  click("dialog button", "Replace"),
+  `[...(document.querySelector("aside iframe")?.contentDocument.images ?? [])].some((one) => one.naturalWidth === 120)`,
+];
 export const opened = [
   {
     name: "The text of an e-mail that came",
@@ -107,6 +116,40 @@ export const opened = [
       click("aside footer button", "More for this e-mail"),
       click("[role=menuitem]", "Forward"),
       `Boolean(document.querySelector("aside textarea"))`,
+    ],
+  },
+  {
+    name: "Writing a formatted e-mail",
+    address: "/patients/912/communication",
+    steps: [...newsletter, click("aside button", "Image"), `document.querySelectorAll("aside ul img").length === 3`],
+  },
+  {
+    name: "What becomes of a formatted e-mail",
+    address: "/patients/912/communication",
+    steps: [
+      ...newsletter,
+      `(() => {
+        document.querySelector("aside iframe").scrollIntoView({ block: "center" });
+        return true;
+      })()`,
+    ],
+  },
+  {
+    name: "A table in a formatted e-mail",
+    address: "/patients/912/communication",
+    steps: [
+      ...newsletter,
+      `(() => {
+        const box = document.querySelector("aside textarea");
+        box.setSelectionRange(box.value.indexOf("Monday"), box.value.indexOf("Monday"));
+        return box.value.includes("Monday");
+      })()`,
+      click("aside button", "Table"),
+      `(() => {
+        const cells = document.querySelector("aside table");
+        cells?.scrollIntoView({ block: "center" });
+        return Boolean(cells);
+      })()`,
     ],
   },
 ];

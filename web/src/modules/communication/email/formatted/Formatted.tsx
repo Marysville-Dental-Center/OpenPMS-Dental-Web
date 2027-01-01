@@ -25,22 +25,30 @@ const highest = 1600;
 
 const many = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
 
+const none: readonly never[] = [];
+
 export function Formatted({
   html,
-  inside,
-  files,
+  inside = none,
+  files = none,
+  own,
+  title = "The e-mail as it came",
 }: {
+  /** Another text takes the place of the one before, in the same frame. */
   html: string;
   /** The pictures that the message names, and the attachments that they were taken out into. */
-  inside: readonly Inside[];
-  files: readonly Schemas["EmailAttach"][];
+  inside?: readonly Inside[] | undefined;
+  files?: readonly Schemas["EmailAttach"][];
+  /** The practice has written it: where its pictures are, by their names. They show at once. What came from outside names none of them. */
+  own?: ((name: string) => Promise<Blob | null>) | undefined;
+  title?: string;
 }) {
   const question = useAsk();
   const frame = useRef<HTMLIFrameElement>(null);
   const filled = useRef<Document | null>(null);
   const pictures = useRef<Picture[]>([]);
   const links = useRef<Built["links"]>(new Map());
-  const addresses = useRef<string[]>([]);
+  const addresses = useRef(new Map<string, string>());
   const [count, setCount] = useState({ inside: 0, web: 0, isCut: false });
   const [shown, setShown] = useState<"no" | "fetching" | "yes">("no");
   const [missing, setMissing] = useState(0);
@@ -73,17 +81,23 @@ export function Formatted({
     // Whoever came by the keyboard goes on from here.
     link.focus({ preventScroll: true });
   };
-  const fill = () => {
-    const doc = frame.current?.contentDocument;
-    // Some browsers give the frame another empty document once it has loaded.
-    if (!doc?.body || filled.current === doc) return;
-    filled.current = doc;
+  const put = (doc: Document) => {
     const markup = readMarkup(html);
     const built = build(doc, markup);
     pictures.current = built.pictures;
     links.current = built.links;
     const of = (kind: Picture["kind"]) => pictures.current.filter((one) => one.kind === kind).length;
     setCount({ inside: of("inside"), web: of("web"), isCut: markup.isCut });
+    setMissing(0);
+    if (own) void show();
+    measure();
+  };
+  const fill = () => {
+    const doc = frame.current?.contentDocument;
+    // Some browsers give the frame another empty document once it has loaded.
+    if (!doc?.body || filled.current === doc) return;
+    filled.current = doc;
+    put(doc);
     const press = (event: Event) => {
       const link = (event.target as Element | null)?.closest?.<HTMLElement>("[role=link]");
       const to = link && links.current.get(link);
@@ -102,9 +116,15 @@ export function Formatted({
       // Esc closes the panel from here too.
       if (key === "Escape") frame.current?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
     });
-    measure();
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a message is filled in once; another is another part (`key`)
+  const shownHtml = useRef(html);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: again only for another text
+  useEffect(() => {
+    if (shownHtml.current === html) return;
+    shownHtml.current = html;
+    if (filled.current) put(filled.current);
+  }, [html]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a frame is filled once
   useEffect(() => {
     fill();
     let width = 0;
@@ -117,34 +137,38 @@ export function Formatted({
     if (frame.current) sizes.observe(frame.current);
     return () => {
       sizes.disconnect();
-      for (const address of addresses.current) URL.revokeObjectURL(address);
+      for (const address of addresses.current.values()) URL.revokeObjectURL(address);
     };
   }, []);
 
   const show = async () => {
     setShown("fetching");
+    const { current: all } = pictures;
     const read = async (EmailAttachNum: number) => (await ask("getEmailAttachFile", { Path: { EmailAttachNum } })).data;
-    let none = 0;
-    for (const { element, kind, source } of pictures.current) {
-      if (kind !== "inside") continue;
-      const file = await pictureOf(source, inside, files, read).catch(() => null);
-      if (!frame.current) return;
-      if (!file) {
-        none++;
+    let without = 0;
+    for (const { element, kind, source } of all) {
+      if (kind === "web" || (kind === "folder" && !own)) continue;
+      const file = addresses.current.has(source)
+        ? null
+        : await (kind === "folder" && own ? own(source) : pictureOf(source, inside, files, read)).catch(() => null);
+      // Another text may stand there by now.
+      if (!frame.current || pictures.current !== all) return;
+      if (file) addresses.current.set(source, URL.createObjectURL(file));
+      const address = addresses.current.get(source);
+      if (!address) {
+        without++;
         continue;
       }
-      const address = URL.createObjectURL(file);
-      addresses.current.push(address);
       element.addEventListener("load", measure);
       element.src = address;
     }
-    setMissing(none);
+    setMissing(without);
     setShown("yes");
   };
 
   return (
     <div className={styles.part}>
-      {count.inside > 0 && shown !== "yes" && (
+      {!own && count.inside > 0 && shown !== "yes" && (
         <div>
           <Button icon="imaging" busy={shown === "fetching"} onPress={() => void show()}>
             Show Images
@@ -154,11 +178,11 @@ export function Formatted({
       {missing > 0 && <p className={styles.quiet}>{`${many(missing, "picture")} can't be shown.`}</p>}
       {count.web > 0 && (
         <p className={styles.quiet}>
-          {`${many(count.web, "picture")} on the web ${count.web === 1 ? "isn't" : "aren't"} fetched: whoever sent the message would learn when and where it was opened.`}
+          {`${many(count.web, "picture")} on the web ${count.web === 1 ? "isn't" : "aren't"} fetched${own ? " here. Whoever gets the message may see more." : ": whoever sent the message would learn when and where it was opened."}`}
         </p>
       )}
       {count.isCut && <p className={styles.quiet}>The message is too long to show it all. Its text is whole.</p>}
-      <iframe ref={frame} className={styles.came} title="The e-mail as it came" sandbox={sandbox} onLoad={fill} />
+      <iframe ref={frame} className={styles.came} title={title} sandbox={sandbox} onLoad={fill} />
     </div>
   );
 }

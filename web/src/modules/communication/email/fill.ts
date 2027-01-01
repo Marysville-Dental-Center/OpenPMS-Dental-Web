@@ -4,6 +4,7 @@
 import type { Schemas } from "../../../api/types";
 import { type ListRows, type Lists, prefOf } from "../../../app/lists";
 import { type Day, longDate, monthName, parts, shortDate, timeText } from "../../../ui/dates";
+import { toHtmlValue, toMarkupValue } from "./html/translate";
 
 export type FillLists = Lists<"Prefs" | "Clinics" | "Providers" | "Employees" | "Userods">;
 type Patient = Schemas["Patient"];
@@ -213,14 +214,25 @@ function free({ patient, facts, lists, zone, maySee }: Filling): Record<string, 
   };
 }
 
-/** Fills in what is known, all in one go: a name that has a field's name in it is never filled in itself. Other brackets stay. */
-export function filler(filling: Filling): (template: string) => string {
+/**
+ * Fills in what is known, all in one go: a name that has a field's name in it is never filled in itself. Other brackets stay. In a formatted text
+ * (`kind`) a value shows as it is and is never a mark.
+ */
+export function filler(filling: Filling): (template: string, kind?: Schemas["EmailType"]) => string {
   const byName = new Map(Object.entries(exact(filling)));
   const byWord = new Map(Object.entries(free(filling)).map(([name, value]) => [name.toLowerCase(), value]));
-  return (template) =>
-    template
-      .replace(/\r\n?/g, "\n")
-      .replace(/\[(\w+)\]/g, (whole, name: string) => byName.get(name) ?? byWord.get(name.toLowerCase()) ?? whole);
+  return (template, kind = "Regular") => {
+    const text = template.replace(/\r\n?/g, "\n");
+    return text.replace(/\[(\w+)\]/g, (whole, name: string, at: number) => {
+      const value = byName.get(name) ?? byWord.get(name.toLowerCase());
+      if (value === undefined) return whole;
+      return kind === "Html"
+        ? toMarkupValue(value, text.slice(0, at))
+        : kind === "RawHtml"
+          ? toHtmlValue(value)
+          : value;
+    });
+  };
 }
 
 /** Whether there is anything to fill in, so that nothing is read in vain. */

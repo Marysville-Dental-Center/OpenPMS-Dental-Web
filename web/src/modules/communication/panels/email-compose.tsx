@@ -93,7 +93,7 @@ function Existing({
   const { isKnown, missingAny } = useRights();
   const blocked = missingAny(["EmailSend", "ChartModule"]);
   const isOn = isKnown && !blocked.needs && !blocked.why;
-  const { lists, error, refetch } = useLists("Userods", "EmailAddresses");
+  const { lists, error, refetch } = useLists("Userods", "EmailAddresses", "Prefs");
   // Without the message as it came: that can be many megabytes, and nothing of it shows here.
   const answer = useApi(
     "getEmailMessage",

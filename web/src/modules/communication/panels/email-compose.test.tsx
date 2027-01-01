@@ -131,6 +131,18 @@ async function serve(
       ? new Response(next, { headers: { "Content-Type": "application/pdf" } })
       : say(next.status, { type: "about:blank", title: "No", ...next });
   }
+  if (plain === "/practicefiles")
+    return say(200, { Items: ["logo.png", "team.jpg"].map((Name) => ({ Name, Size: 9, ModifiedAt: null })) });
+  if (plain === "/practicefiles/File")
+    return path.includes("Name=gone.png")
+      ? say(404, { type: "about:blank", title: "No", status: 404, code: "file_missing" })
+      : new Response(new Blob([Uint8Array.from("\x89PNG\r\n\x1a\n", (one) => one.charCodeAt(0))]), { status: 200 });
+  if (plain === "/practicefiles/Files") {
+    const about = JSON.parse(await ((body as FormData).get("About") as File).text());
+    return about.Name === "logo.png"
+      ? say(409, { type: "about:blank", title: "No", status: 409, code: "name_in_use" })
+      : say(200, { Name: about.Name, Size: 9, ModifiedAt: null });
+  }
   if (plain === "/emailattaches/Files") return say(200, { ActualFileName: "b/77", DisplayedFileName: "" });
   if (plain === "/emailattaches") return say(200, { Items: path.includes("TemplateNum") ? [] : attaches, Next: null });
   if (plain === "/emailattaches/1/File") return new Response(new Blob(["<script>1</script>"]), { status: 200 });
@@ -516,11 +528,10 @@ test("a draft that a colleague has changed: neither saved nor sent, and what one
   expect((await textField()).value).toBe("Mine");
 });
 
-test("a template is filled in; what one may not see keeps the message back; a formatted one isn't offered", async () => {
+test("a template is filled in; what one may not see keeps the message back", async () => {
   await open();
   const text = await textField();
   press("Template");
-  expect(screen.getByRole("menuitem", { name: /News/ }).getAttribute("aria-disabled")).toBe("true");
   fireEvent.click(screen.getByRole("menuitem", { name: "Hello" }));
   fireEvent.click(await screen.findByRole("button", { name: "Replace" }));
   await waitFor(() => expect(text.value).toBe("Hello Ines, [SSN]"));
@@ -1011,4 +1022,187 @@ test("one without a plain part is answered by its formatted one; without either 
   await open({ EmailMessageNum: 801 });
   await screen.findByText("Plain");
   await screen.findByText("Email message no longer contains original raw message.");
+});
+
+// ---- Formatted text --------------------------------------------------------------------------------------------------------------------
+
+const markup = async () => (await screen.findByLabelText("Plain Text/HTML")) as HTMLTextAreaElement;
+const preview = () => screen.getByTitle<HTMLIFrameElement>("Preview").contentDocument?.body.innerHTML ?? "";
+const mark = (box: HTMLTextAreaElement, words: string) => {
+  const from = box.value.indexOf(words);
+  box.setSelectionRange(from, from + words.length);
+};
+
+test("a formatted template is filled in as formatted text and goes out as HTML, within the master template", async () => {
+  giveFrames();
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+  lists.Prefs?.push({ PrefName: "EmailMasterTemplate", ValueString: "<html><style>p{}</style>@@@body@@@</html>" });
+  const news = lists.EmailTemplates?.[1] as Record<string, unknown>;
+  news.BodyText = "<b>For [NameF]</b>\r\n[[img:logo.png]]";
+  await open();
+  await textField();
+  press("Template");
+  fireEvent.click(screen.getByRole("menuitem", { name: "News" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Replace" }));
+  const box = await markup();
+  expect(box.value).toBe("<b>For Ines</b>\n[[img:logo.png]]");
+  await waitFor(() => expect(preview()).toContain('src="blob:x"'));
+  await expectNoAxeFaults();
+  press("Send");
+  await isGone();
+  expect(sentOnes()[0]?.body).toMatchObject({
+    HtmlType: "Html",
+    BodyText: "<b>For Ines</b>\r\n[[img:logo.png]]",
+    HtmlText: '<html><style>p{}</style><body><p><b>For Ines</b></p><p><img src="logo.png"></img></p></body></html>',
+    AreImagesDownloaded: true,
+  });
+  expect(sentOnes()[0]?.body).not.toHaveProperty("EmailAutographNum");
+});
+
+test("a template whose picture is gone isn't taken", async () => {
+  (lists.EmailTemplates?.[1] as Record<string, unknown>).BodyText = "<b>News</b>[[img:gone.png]]";
+  await open();
+  const text = await textField();
+  press("Template");
+  fireEvent.click(screen.getByRole("menuitem", { name: "News" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Replace" }));
+  await screen.findByText("gone.png could not be found.");
+  expect(text.value).toBe("\n\nExample Dental Practice");
+});
+
+test("Edit HTML takes the text as it is; marks, a link and a picture go where the cursor is; Edit Text goes back", async () => {
+  giveFrames();
+  await open();
+  change(await textField(), "*One <two>\nThree");
+  press("Edit HTML");
+  let box = await markup();
+  expect(box.value).toBe("{{nbsp}}*One &<two&>\nThree");
+  press("Edit Text");
+  expect((await textField()).value).toBe("*One <two>\nThree");
+  press("Edit HTML");
+  box = await markup();
+  mark(box, "Three");
+  press("Bold");
+  expect(box.value).toBe("{{nbsp}}*One &<two&>\n<b>Three</b>");
+  expect(screen.getByRole("button", { name: "Edit Text" }).getAttribute("aria-disabled")).toBe("true");
+  mark(box, "One");
+  press("Ext Link");
+  const dialog = await screen.findByRole("dialog");
+  expect((within(dialog).getByLabelText("Display Text") as HTMLInputElement).value).toBe("One");
+  change(within(dialog).getByLabelText("URL"), "https://www.example.com");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Insert" }));
+  await waitFor(() => expect(box.value).toContain('*<a href="https://www.example.com">One</a>'));
+  box.setSelectionRange(box.value.length, box.value.length);
+  press("Image");
+  fireEvent.click(await screen.findByRole("button", { name: /team\.jpg/ }));
+  expect(box.value).toMatch(/<\/b>\[\[img:team\.jpg\]\]$/);
+  await waitFor(() => expect(preview()).toContain("<b>Three</b>"));
+  // What is half written has no look, and isn't sent or kept.
+  change(box, `${box.value}<i>`);
+  await screen.findByText(/Not yet as it stands above. Line 2: <i> has no end/);
+  expect(preview()).toContain("<b>Three</b>");
+  press("Save");
+  await screen.findByText("Not saved. Line 2: <i> has no end. Write </i> behind it.");
+  press("Send");
+  expect((await markup()).getAttribute("aria-invalid")).toBe("true");
+  change(box, "<b>x</b>[[img:gone.png]]");
+  press("Save");
+  await screen.findByText("Not saved. Not allowed to save because image does not exist: gone.png");
+  expect(saves()).toEqual([]);
+  change(box, "<b>x</b>");
+  press("Save");
+  await isGone();
+  expect(saves()[0]?.body).toMatchObject({ HtmlType: "Html", BodyText: "<b>x</b>", SentOrReceived: "Neither" });
+});
+
+test("a table is written in its own place", async () => {
+  giveFrames();
+  await open();
+  change(await textField(), "");
+  press("Edit HTML");
+  press("Table");
+  change(await screen.findByLabelText("Heading of column 1"), "Day");
+  const first = screen.getByLabelText("Column 1, row 1");
+  // Nothing goes out while it is open.
+  expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.focus(first);
+  fireEvent.paste(first, { clipboardData: { getData: () => "Monday\t9\r\nTuesday\t10\r\n" } });
+  press("Delete column");
+  press("Add row");
+  change(screen.getByLabelText("Column 1, row 2"), "<b>");
+  press("Save table");
+  await screen.findByText("The cell at column 1, row 2 is invalid.");
+  await expectNoAxeFaults();
+  press("Delete row");
+  press("Save table");
+  const box = await markup();
+  const table = '{|\n!Width="100"|Heading2!!Width="100"|Heading3\n|-\n|9||\n|-\n|10||\n|}';
+  expect(box.value).toBe(table);
+  // Typing in it is refused, a double click opens it.
+  box.setSelectionRange(8, 8);
+  const typing = new InputEvent("beforeinput", { inputType: "insertText", data: "x", cancelable: true });
+  act(() => void box.dispatchEvent(typing));
+  expect(typing.defaultPrevented).toBe(true);
+  await screen.findByText(/Direct editing of tables is not allowed here/);
+  fireEvent.doubleClick(box);
+  await screen.findByLabelText("Column 2, row 2");
+  press("Delete table");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
+  expect((await markup()).value).toBe("");
+});
+
+test("whole HTML goes as it is, without the master template", async () => {
+  giveFrames();
+  await open();
+  await textField();
+  press("Edit HTML");
+  fireEvent.click(screen.getByLabelText("Use Raw HTML (don't use master template)"));
+  expect(screen.getByRole("button", { name: "Table" }).getAttribute("aria-disabled")).toBe("true");
+  change(await markup(), "<html><p>One<br>two</html>");
+  press("Send");
+  await isGone();
+  expect(sentOnes()[0]?.body).toMatchObject({ HtmlType: "RawHtml", BodyText: "<html><p>One<br>two</html>" });
+  expect(sentOnes()[0]?.body).not.toHaveProperty("HtmlText");
+});
+
+test("a formatted one that was sent shows as it went out", async () => {
+  giveFrames();
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+  row = { ...sent, HtmlType: "Html", BodyText: "<h1>News</h1>[[img:logo.png]]" };
+  await open({ EmailMessageNum: 801 });
+  await waitFor(() =>
+    expect(frameOf().contentDocument?.body.innerHTML).toContain('<h1>News</h1><p><img src="blob:x">'),
+  );
+  press("Show the text only");
+  await screen.findByText(/News/);
+});
+
+test("a picture from this computer whose name is in use gets another name", async () => {
+  giveFrames();
+  await open();
+  await textField();
+  press("Edit HTML");
+  press("Image");
+  const input = await screen.findByLabelText("Pictures to import");
+  fireEvent.change(input, { target: { files: [new File(["x"], "logo.png")] } });
+  const name = await screen.findByLabelText("New file name.");
+  expect((name as HTMLInputElement).value).toBe("logo.png");
+  change(name, "logo2.png");
+  press("Add");
+  await waitFor(() => expect(screen.queryByLabelText("New file name.")).toBeNull());
+  expect(asked.filter(({ path }) => path === "/practicefiles/Files")).toHaveLength(2);
+});
+
+test("a received message doesn't get a picture of the practice by naming it", async () => {
+  giveFrames();
+  row = {
+    ...sent,
+    SentOrReceived: "Read",
+    HtmlType: "RawHtml",
+    RawEmailIn: "",
+    BodyText: '<b>x</b><img src="logo.png">',
+  };
+  await open({ EmailMessageNum: 801 });
+  await waitFor(() => expect(frameOf().contentDocument?.body.innerHTML).toContain("<b>x</b>"));
+  expect(asked.filter(({ path }) => path.startsWith("/practicefiles"))).toEqual([]);
 });

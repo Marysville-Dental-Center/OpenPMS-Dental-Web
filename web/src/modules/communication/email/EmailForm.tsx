@@ -24,6 +24,10 @@ import { AddressField, type Person } from "./AddressField";
 import { autographOf, fromText, isFormatted, offered, split, withAutograph } from "./address";
 import styles from "./email.module.css";
 import { type FillLists, filler, hasFields } from "./fill";
+import { useFolder } from "./html/folder";
+import { HtmlField, type HtmlHandle } from "./html/HtmlField";
+import { masterOf, plainOf, toHtml, toHtmlValue, toPlainMarkup } from "./html/translate";
+import { markupFault, missingPicture } from "./html/validate";
 import { ImageChooser } from "./ImageChooser";
 import { attachForm } from "./images";
 import { useLeaving } from "./leaving";
@@ -135,6 +139,9 @@ export function EmailForm({
   const [isChoosing, setChoosing] = useState(false);
   const [renamed, setRenamed] = useState<number | null>(null);
   const [formatted, setFormatted] = useState<number | null>(null);
+  const [hasTable, setTable] = useState(false);
+  const html = useRef<HtmlHandle>(null);
+  const folder = useFolder();
   const file = useRef<HTMLInputElement>(null);
   const { save: upload, isSaving: isUploading } = useSave("uploadEmailAttach");
   const { save: removeIt } = useSave("deleteEmailMessage");
@@ -155,7 +162,7 @@ export function EmailForm({
   const madeOf = (ActualFileName: string | null | undefined) =>
     papers.all.find((one) => one.is === "made" && one.ActualFileName === ActualFileName);
 
-  const isUnsaved = !isSame(draft, base) || isOpen !== null;
+  const isUnsaved = !isSame(draft, base) || isOpen !== null || hasTable;
   useUnsaved(isUnsaved);
   const change = (next: Partial<Draft>) => setDraft((before) => ({ ...before, ...next }));
 
@@ -236,7 +243,7 @@ export function EmailForm({
   const faults = faultsOf(draft, maySee);
   const shown = wasTried ? faults : {};
 
-  const insert = async ({ EmailTemplateNum, Subject, BodyText }: Template) => {
+  const insert = async ({ EmailTemplateNum, Subject, BodyText, TemplateType: kind = "Regular" }: Template) => {
     if (busy) return;
     const isEmpty = !draft.text && !draft.subject && draft.files.length === 0;
     const isSure =
@@ -250,8 +257,15 @@ export function EmailForm({
     setMessage(null);
     setBusy("filling");
     try {
+      if (kind === "Html") {
+        // The one that isn't there is missed now, and not when the message goes.
+        if (/\[\[img:(?![\s\S]*\]\])/.test(BodyText))
+          return setMessage("One or more image tags do not close within this template.");
+        const gone = await missingPicture(BodyText, folder.has);
+        if (gone) return setMessage(`${gone} could not be found.`);
+      }
       const files = await askApi("listEmailAttaches", { Query: { EmailTemplateNum } });
-      let fill = (text: string) => text.replace(/\r\n?/g, "\n");
+      let fill = (text: string, _kind?: Schemas["EmailType"]) => text.replace(/\r\n?/g, "\n");
       if (PatNum !== null && hasFields(Subject, BodyText)) {
         const Query = { Parts: ["MessageFacts" as const] };
         const { data } = await askApi("getPatient", { Path: { PatNum }, Query });
@@ -274,7 +288,8 @@ export function EmailForm({
       setDraft((now) => ({
         ...now,
         subject: fill(Subject),
-        text: fill(BodyText),
+        kind,
+        text: fill(BodyText, kind),
         // Used twice, it has its files once.
         files: [...now.files, ...more.filter((one) => !now.files.some(isSameFile(one)))],
       }));
@@ -289,20 +304,42 @@ export function EmailForm({
   ).map((one) => ({
     text: one.Description || one.Subject || "Without a name",
     onSelect: () => void insert(one),
-    ...((one.TemplateType ?? "Regular") !== "Regular" && { why: "It is formatted: use it in the Windows app." }),
   }));
 
-  // One with pictures or HTML can't stand in the text. The one of the address goes along by itself, as in the Windows app.
+  // One with pictures or HTML can't stand in a plain text. The one of the address goes along by itself, as in the Windows app. In a formatted
+  // text one puts it where it shall stand.
+  const isPlain = draft.kind === "Regular";
   const usual = autographOf(lists.EmailAutographs, from);
-  const added =
-    lists.EmailAutographs.find((one) => one.EmailAutographNum === formatted) ??
-    (usual && isFormatted(usual) ? usual : undefined);
+  const added = isPlain
+    ? (lists.EmailAutographs.find((one) => one.EmailAutographNum === formatted) ??
+      (usual && isFormatted(usual) ? usual : undefined))
+    : undefined;
+  const insertAutograph = (one: ListRows["EmailAutographs"]) => {
+    const text = one.AutographText.replace(/\r\n?/g, "\n");
+    if (draft.kind === "Regular") change({ text: withAutograph(draft.text, one) });
+    else if (isFormatted(one)) html.current?.insert(text);
+    else
+      html.current?.insert(draft.kind === "Html" ? toPlainMarkup(text) : toHtmlValue(text).replaceAll("\n", "<br>\n"));
+  };
+  const editHtml = () => {
+    const end = added ? `\n\n${added.AutographText.replace(/\r\n?/g, "\n")}` : "";
+    setFormatted(null);
+    change({ kind: "Html", text: toPlainMarkup(draft.text) + end });
+  };
+  const plain = draft.kind === "Html" ? plainOf(draft.text) : null;
+  const noPlain = hasTable
+    ? "A table is open. Save it first, or cancel it."
+    : draft.kind === "RawHtml"
+      ? "It is whole HTML."
+      : plain === null
+        ? "The text has formatting. Take its marks out first."
+        : undefined;
   const autographs: MenuEntries = lists.EmailAutographs.map((one) => ({
     text: one.Description || "Without a name",
     isChecked: one === added,
     onSelect: () => {
-      if (isFormatted(one)) setFormatted(one.EmailAutographNum);
-      else change({ text: withAutograph(draft.text, one) });
+      if (isPlain && isFormatted(one)) setFormatted(one.EmailAutographNum);
+      else insertAutograph(one);
     },
   }));
 
@@ -340,6 +377,27 @@ export function EmailForm({
     MsgType,
     isMeantAsDirect,
     EmailAutographNum: added?.EmailAutographNum ?? null,
+  };
+  const master = masterOf(prefOf(lists.Prefs, "EmailMasterTemplate"));
+  /** What keeps a formatted text from being saved, as the Windows app keeps it. */
+  const isWritable = async (did: "sent" | "saved"): Promise<boolean> => {
+    setMessage(null);
+    const wrong = markupFault(draft.text);
+    if (wrong) {
+      setMessage(`Not ${did}. ${wrong}`);
+      return false;
+    }
+    setBusy(did === "sent" ? "sending" : "saving");
+    try {
+      const gone = await missingPicture(draft.text, folder.has);
+      if (!gone) return true;
+      setMessage(`Not ${did}. Not allowed to save because image does not exist: ${gone}`);
+    } catch (error) {
+      setMessage(`Not ${did}. An image could not be looked up. ${wordsOf(error)}`);
+    } finally {
+      setBusy(null);
+    }
+    return false;
   };
 
   /** What became of it. What one wrote stays in every case but the good one. */
@@ -382,7 +440,8 @@ export function EmailForm({
 
   const send = async () => {
     setTried(true);
-    if (busy || isUploading || papers.isMaking || taken || Object.keys(faults).length > 0) return;
+    if (busy || isUploading || papers.isMaking || hasTable || taken || Object.keys(faults).length > 0) return;
+    if (draft.kind === "Html" && !(await isWritable("sent"))) return;
     if (isMeantAsDirect && !(await ask(sendUnencrypted))) return;
     if (
       notAttached.length > 0 &&
@@ -399,10 +458,11 @@ export function EmailForm({
     setMessage(null);
     setFailure(null);
     setBusy("sending");
-    let went = await outbox.send(draft, about);
+    const ready = draft.kind === "Html" ? { ...about, HtmlText: toHtml(draft.text, master) } : about;
+    let went = await outbox.send(draft, ready);
     if (went.is === "refused" && went.error instanceof ApiError && went.error.code === "confirm_required") {
       const isSure = await ask(sendAgain);
-      if (isSure) went = await outbox.send(draft, about, true);
+      if (isSure) went = await outbox.send(draft, ready, true);
       else {
         setBusy(null);
         return;
@@ -412,7 +472,8 @@ export function EmailForm({
     sayOf(went, "sent");
   };
   const save = async () => {
-    if (busy || isUploading || papers.isMaking || taken) return;
+    if (busy || isUploading || papers.isMaking || hasTable || taken) return;
+    if (draft.kind === "Html" && !(await isWritable("saved"))) return;
     if (!stored && outbox.mayHaveGone && !(await ask(draftBeside))) return;
     setMessage(null);
     setBusy("saving");
@@ -454,7 +515,11 @@ export function EmailForm({
   // ---- What one sees -----------------------------------------------------------------------------------------------------------------
 
   const why = busy ? "One moment." : undefined;
-  const making = papers.isMaking ? "One moment: what is attached is still being made." : undefined;
+  const making = papers.isMaking
+    ? "One moment: what is attached is still being made."
+    : hasTable
+      ? "A table is open. Save it first, or cancel it."
+      : undefined;
   const shownPaper = madeOf(looksAt);
   const messages = [
     taken && (
@@ -543,7 +608,6 @@ export function EmailForm({
             icon="more"
             iconOnly
             entries={[
-              { text: "Edit HTML", onSelect: () => {}, why: later },
               { text: "Direct Message", onSelect: () => {}, why: later },
               { text: "Signed", onSelect: () => {}, why: later },
             ]}
@@ -642,17 +706,50 @@ export function EmailForm({
           <MenuButton entries={autographs} {...(autographs.length === 0 && { why: "There is no autograph yet." })}>
             Autograph
           </MenuButton>
+          <Button
+            why={why ?? (isPlain ? undefined : noPlain)}
+            onPress={() => {
+              if (isPlain) editHtml();
+              else if (plain !== null) change({ kind: "Regular", text: plain });
+            }}
+          >
+            {isPlain ? "Edit HTML" : "Edit Text"}
+          </Button>
+          {!isPlain && (
+            <Button
+              kind="subtle"
+              {...rights.missing("Setup")}
+              onPress={() => window.open("/setup/manage/e-mail", "_blank", "noopener")}
+            >
+              Master Template
+            </Button>
+          )}
         </div>
-        <NoteField
-          kind="Email"
-          label="Text"
-          labelHidden
-          rows={11}
-          value={draft.text}
-          fault={shown.text}
-          readOnly={busy !== null}
-          onChange={(text) => change({ text })}
-        />
+        {isPlain ? (
+          <NoteField
+            kind="Email"
+            label="Text"
+            labelHidden
+            rows={11}
+            value={draft.text}
+            fault={shown.text}
+            readOnly={busy !== null}
+            onChange={(text) => change({ text })}
+          />
+        ) : (
+          <HtmlField
+            ref={html}
+            value={draft.text}
+            onChange={(text) => change({ text })}
+            isRaw={draft.kind === "RawHtml"}
+            onRaw={(isRaw) => change({ kind: isRaw ? "RawHtml" : "Html" })}
+            master={master}
+            folder={folder}
+            fault={shown.text}
+            readOnly={busy !== null}
+            onTable={setTable}
+          />
+        )}
         {added && (
           <p className={styles.quiet}>
             {`The autograph "${added.Description}" has pictures or HTML. It is added when the message is sent, which then goes out formatted.`}

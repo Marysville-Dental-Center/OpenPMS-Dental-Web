@@ -37,7 +37,25 @@ export const lists = {
       "Hello [NamePreferredOrFirst],\r\n\r\nattached is how to find us. We see you on [ApptDate] at [ApptTime].",
     ),
     template(2, "Balance", "Your account", "Hello [NameF],\r\n\r\nplease call us about your account: [OfficePhone]."),
-    template(3, "Newsletter", "News", "<h1>News</h1>", "Html"),
+    template(
+      3,
+      "Newsletter",
+      "News",
+      [
+        "[[img:logo.png]]",
+        "<h1>News</h1>",
+        "Hello [NameF], we have <b>new hours</b>:",
+        "{|",
+        '!Width="140"|Day!!Width="180"|Hours',
+        "|-",
+        "|Monday||8 to 5",
+        "|-",
+        "|Friday||8 to 12",
+        "|}",
+        'More on <a href="https://www.example.com">our page</a>.',
+      ].join("\r\n"),
+      "Html",
+    ),
   ],
   EmailAutographs: [
     {
@@ -68,6 +86,10 @@ export const lists = {
   Prefs: [
     ["EmailDefaultAddressNum", "1"],
     ["EnableEmailAddressAutoComplete", "1"],
+    [
+      "EmailMasterTemplate",
+      "<html><head><style>body { font-family: Verdana; } td, th { border: 1px solid #ccc; padding: 4px; }</style></head>@@@body@@@</html>",
+    ],
     ["PatientCommunicationDateFormat", "dddd, MMMM d"],
   ].map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
 };
@@ -250,6 +272,8 @@ let attaches = [
   })),
 ];
 let files = 0;
+/** The practice's pictures for e-mails. */
+const pictures = ["logo.png", "team.png", "way-to-us.png"];
 const images = [
   [8101, "Document", "Insurance card", "card.jpg", "2026-12-22T10:20"],
   [8102, "Radiograph", "Bitewing", "bitewing.jpg", "2026-05-14T09:20"],
@@ -543,6 +567,31 @@ export function emailAnswers({ may, refuse, tell, file, family, people }) {
         may(session, "EmailSend");
         files += 1;
         return { ActualFileName: `a/given${files}` };
+      },
+    ],
+    [
+      /^GET \/api\/v1\/practicefiles$/,
+      (_, query) =>
+        query.get("Folder") !== "EmailImages"
+          ? pass
+          : { Items: pictures.map((Name) => ({ Name, Size: 102, ModifiedAt: "2026-02-03T09:00:00-08:00" })) },
+    ],
+    [
+      /^GET \/api\/v1\/practicefiles\/File$/,
+      (_, query) => {
+        if (query.get("Folder") !== "EmailImages") return pass;
+        if (!pictures.includes(query.get("Name"))) throw refuse(404, "file_missing", "The file isn't there.");
+        return file("application/octet-stream", logo);
+      },
+    ],
+    [
+      /^POST \/api\/v1\/practicefiles\/Files$/,
+      (session, _, { given: { Folder, Name } }) => {
+        if (Folder !== "EmailImages") return pass;
+        may(session, "EmailSend", "Setup", "Billing");
+        if (pictures.includes(Name)) throw refuse(409, "name_in_use", "Another file has this name.");
+        pictures.push(Name);
+        return { Name, Size: 102, ModifiedAt: new Date().toISOString() };
       },
     ],
     [

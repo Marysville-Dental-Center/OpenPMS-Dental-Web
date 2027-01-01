@@ -61,6 +61,8 @@ export interface About {
   isMeantAsDirect?: boolean;
   /** One with pictures or HTML: the API adds it as it sends. */
   EmailAutographNum: number | null;
+  /** What the markup of a formatted one (`Html`) has become. The API sends this, and keeps the markup. */
+  HtmlText?: string | undefined;
 }
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : "");
@@ -96,7 +98,6 @@ export class Outbox {
       PatNum: about.PatNum,
       ...(about.AptNum && { AptNum: about.AptNum }),
       MsgType: about.MsgType,
-      HtmlType: "Regular",
       SentOrReceived: "Neither",
       ...(about.isMeantAsDirect && { FailReason: meantAsDirect }),
       Attachments: [...draft.files],
@@ -120,12 +121,14 @@ export class Outbox {
         : {
             EmailAddressNum: draft.from,
             ...fieldsOf(draft),
-            HtmlType: "Regular",
             PatNum: about.PatNum,
             ...(about.AptNum && { AptNum: about.AptNum }),
             MsgType: about.MsgType,
             Attachments: [...draft.files],
           }),
+      // Its pictures stand in it by their names in the practice's folder, and the API puts them in.
+      ...(draft.kind !== "Regular" && { HtmlType: draft.kind, AreImagesDownloaded: true }),
+      ...(draft.kind === "Html" && { HtmlText: about.HtmlText ?? "" }),
       ...(about.EmailAutographNum && { EmailAutographNum: about.EmailAutographNum }),
       ...(isSure && { Confirm: ["send_in_doubt"] }),
     };
@@ -145,13 +148,14 @@ export class Outbox {
     return { is: "failed", reason: message.FailReason ?? "", stored: await this.#afterFailure(message, draft) };
   }
 
-  /** The message that didn't go is stored now. It is written on, if it still is a plain text, with the version that it has. */
+  /** The message that didn't go is stored now. It is written on, if it still is what one wrote, with the version that it has. */
   async #afterFailure({ EmailMessageNum }: Message, draft: Draft): Promise<Stored | null> {
     if (!EmailMessageNum) return null;
     try {
       const stored = await this.#wire.read(EmailMessageNum);
-      const isPlain = (stored.message.HtmlType ?? "Regular") === "Regular";
-      if (!isPlain || !isUnsent(stored.message)) {
+      // An autograph with HTML has made another message of a plain one.
+      const isSameKind = (stored.message.HtmlType ?? "Regular") === draft.kind;
+      if (!isSameKind || !isUnsent(stored.message)) {
         // What one wrote goes as a message of its own next time; the one that failed stays as it is.
         this.#stored = null;
         return null;
@@ -210,7 +214,7 @@ export class Outbox {
     if (!isUnsent(now.message)) return { is: "taken", how: "sent" };
     const mine = fieldsOf(draft);
     const isMine = (Object.keys(mine) as (keyof typeof mine)[]).every(
-      (field) => (now.message[field] ?? "") === mine[field],
+      (field) => (now.message[field] ?? (field === "HtmlType" ? "Regular" : "")) === mine[field],
     );
     if (!isMine) return { is: "taken", how: "changed" };
     this.#stored = { message: now.message, etag: now.etag, draft: this.#asStored(draft, now) };
