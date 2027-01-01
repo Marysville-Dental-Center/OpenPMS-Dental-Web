@@ -788,3 +788,33 @@ test("Hide Splits, by the practice's preference from the beginning; no Treat Pla
   press("Hide Splits");
   expect(screen.queryByRole("table", { name: "Outstanding charges" })).toBe(null);
 });
+
+test("None (Income Transfer): a payment of nothing, whose splits take money from one and give it to another", async () => {
+  open();
+  type(await amount(), "60");
+  await waitFor(() => expect(part(filling).value).toBe("38.80"));
+  const pick = (name: string) => {
+    fireEvent.click(screen.getByRole("combobox", { name: /^Payment Type/ }));
+    fireEvent.click(screen.getByRole("option", { name }));
+  };
+  pick("None (Income Transfer)");
+  expect((await amount()).readOnly).toBe(true);
+  await waitFor(() => expect(part(filling).value).toBe(""));
+  expect(screen.getByRole("link", { name: "Income Transfer" }).getAttribute("href")).toBe(
+    "/patients/1/income-transfer",
+  );
+  type(part(filling), "10");
+  press("Save");
+  expect(await screen.findByText("Split totals must equal payment amount.")).toBeTruthy();
+  press("Add Split");
+  const panel = within(await screen.findByRole("region", { name: "Edit Payment Split" }));
+  type(panel.getByLabelText("Amount"), "-10");
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({ PayAmt: 0, PayType: null });
+  expect(splitsOf()).toEqual([
+    [11, 10],
+    ["unearned 41", -10],
+  ]);
+});

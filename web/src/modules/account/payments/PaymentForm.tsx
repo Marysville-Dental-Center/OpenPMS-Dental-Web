@@ -110,6 +110,9 @@ export interface FormProps {
   wantsRefund: boolean;
 }
 
+/** Stands for it among the payment types, which count from 1. */
+const ofTransfer = -1;
+
 export function PaymentForm({
   begun,
   window,
@@ -303,6 +306,15 @@ export function PaymentForm({
     setEditing(null);
   };
   const left = leftToSplit(fields, splits);
+  /** A transfer is a payment of nothing: its splits take money from one and give it to another. Only what is attached counts there. */
+  const pickType = (PayType: number) => {
+    const isNow = PayType === ofTransfer;
+    if (isNow !== isTransfer) {
+      setSplits([]);
+      if (!isNow) setOwn(false);
+    }
+    change({ PayType: isNow ? 0 : PayType, depositAccount: 0, isTransfer: isNow, ...(isNow && { amount: 0 }) });
+  };
   const changeClinic = async (ClinicNum: number) => {
     change({ ClinicNum });
     if (splits.every((one) => one.ClinicNum === ClinicNum)) return;
@@ -697,15 +709,18 @@ export function PaymentForm({
               />
             )}
             <Fields columns={4}>
-              {isTransfer ? (
+              {(stored || isAllocating) && isTransfer ? (
                 <TextField label="Payment Type" value="None (Income Transfer)" readOnly onChange={() => {}} />
               ) : (
                 <PickField
                   label="Payment Type"
-                  value={fields.PayType || null}
-                  choices={paymentTypes(lists, fields.PayType)}
+                  value={isTransfer ? ofTransfer : fields.PayType || null}
+                  choices={[
+                    ...paymentTypes(lists, fields.PayType),
+                    ...(stored ? [] : [{ value: ofTransfer, text: "None (Income Transfer)" }]),
+                  ]}
                   readOnly={isLocked}
-                  onChange={(PayType) => change({ PayType: PayType ?? 0, depositAccount: 0 })}
+                  onChange={(PayType) => pickType(PayType ?? 0)}
                 />
               )}
               <div data-amount="">
@@ -836,7 +851,13 @@ export function PaymentForm({
                 onChange={(isProcessed) => change({ isProcessed })}
               />
             )}
-            {!stored && !isAllocating && window.Patients.length > 1 && !isByHand(lists) && (
+            {!stored && !isAllocating && isTransfer && (
+              <p className={styles.quiet}>
+                Each split takes money from where it is, below 0, or puts it where it belongs; together they are
+                nothing. <Link to={`/patients/${PatNum}/income-transfer`}>Income Transfer</Link> finds them by itself.
+              </p>
+            )}
+            {!stored && !isAllocating && window.Patients.length > 1 && !isByHand(lists) && !isTransfer && (
               <CheckField
                 label="Prefer this patient"
                 checked={prefersPayer}

@@ -68,6 +68,8 @@ After Save a new payment stays open at its own address, with **Print Receipt**; 
 
 **Pay into Account** shows where the practice books payments of this type by itself (`AccountingAutoPays`), for a new payment or one that gets another type; the first account is chosen. **Apply to Recurring Charge** names the payer's cards that have one, and then the day of the charge: this month's or the last one's, of several days in the month each one's last two, by the week those of two months. That day is the payment's too, unless the preference `RecurringChargesUseTransDate` says otherwise. **Mark as Processed** is for a payment from online. In a split **Remainder** makes the splits as much as the payment.
 
+**None (Income Transfer)**, the last payment type of a new payment, makes it one of 0: each split takes money from where it is, below 0, or puts it where it belongs. Only what is attached counts there. [Income Transfer](income-transfer.md) finds such splits by itself.
+
 **ACH status** stands beside the entry date of a payment that PaySimple takes from a bank account. **...** > **Check ACH status** asks PaySimple now (`checkPaySimpleAchPayment`); a new status and its line in the note are then on the page.
 
 **Print Receipt** shows what the card company gave for the payment (`Payment.Receipt`) as a strip of paper, and prints it; the audit trail hears of it. **E-Mail Receipt**, where the practice allows it (`AllowEmailCCReceipt`), opens a new e-mail to the patient with the same paper.
@@ -81,5 +83,4 @@ After Save a new payment stays open at its own address, with **Print Receipt**; 
 | | |
 |---|---|
 | A payment link | Later, in the Windows app until then |
-| "None (Income Transfer)" for a new payment, and the Income Transfer Manager | Later. A transfer that is stored opens here |
 | Another account for a stored payment that keeps its type | The Windows app can't either |
