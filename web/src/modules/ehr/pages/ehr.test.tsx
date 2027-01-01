@@ -302,6 +302,36 @@ test("a scan goes with the version to which it was chosen, and not over a collea
   expect(of("PUT /ehramendments/2")).toHaveLength(1);
 });
 
+test("pressed while a colleague's change is still being read, Save sends the scan only over what one was told of", async () => {
+  const { of } = open(at("amendments"));
+  const edit = await openRecord(/Made-up addition/, "Edit Amendment", "Source Name");
+  const file = new File(["%PDF-1.4 made up"], "request.pdf");
+  const input = edit.getByLabelText("File of the request");
+  await act(async () => void fireEvent.change(input, { target: { files: [file] } }));
+  await savedByColleague("/ehramendments/2", "/ehramendments/2", { Description: "Theirs" });
+  // A slow server: the read that the colleague's change begins is answered only when somebody says so.
+  const quick = fetch;
+  let answerNow = () => {};
+  const isHeld = new Promise<void>((done) => {
+    answerNow = done;
+  });
+  let held = 0;
+  vi.stubGlobal("fetch", async (url: string, how: RequestInit = {}) => {
+    if (String(url).endsWith("/ehramendments/2") && (how.method ?? "GET") === "GET" && held++ === 0) await isHeld;
+    return quick(url, how);
+  });
+  colleague("ehramendment.updated");
+  await waitFor(() => expect(held).toBe(1));
+  await press("Save", edit);
+  await screen.findByText(/The amendment is saved, but not its scan/);
+  await act(async () => answerNow());
+  await press("Save", edit);
+  await waitFor(() => expect(of("POST /ehramendments/2/File")).toHaveLength(2));
+  const [one, two] = of("POST /ehramendments/2/File").map(({ headers }) => headers.get("If-Match"));
+  expect(two).not.toBe(one);
+  expect(of("PUT /ehramendments/2")).toHaveLength(1);
+});
+
 test("pressed just as a colleague's change has come, Save sends the scan, and nothing of theirs as one's own", async () => {
   const { of } = open(at("amendments"));
   const edit = await openRecord(/Made-up addition/, "Edit Amendment", "Source Name");

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Who is calling, over a page that has nothing to do with it.
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { now, open, serve } from "../testing";
@@ -105,3 +105,16 @@ test("without the right, and where the server reads no calls, there is nothing",
   await new Promise((done) => setTimeout(done, 500));
   expect(screen.queryByRole("article")).toBeNull();
 });
+
+test("the calls are asked once for the whole page, not for each patient, and name nobody", async () => {
+  const { asked } = begin({ calls: [] });
+  const live = () => asked.filter(({ name }) => name.includes("/comm/calls/Live"));
+  await waitFor(() => expect(live()).toHaveLength(1));
+  for (const address of ["/patients/912/communication", "/patients/913/communication", "/help"]) {
+    act(() => history.pushState(null, "", address));
+    await new Promise((done) => setTimeout(done, 300));
+  }
+  // One request, and nothing in its address.
+  expect(live().map(({ name }) => name)).toEqual(["GET /comm/calls/Live"]);
+  expect(asked.some(({ name }) => name.endsWith("/comm/contacts/Match"))).toBe(false);
+}, 15_000);
