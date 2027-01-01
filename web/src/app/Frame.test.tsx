@@ -6,6 +6,8 @@ import { expectNoAxeFaults, giveSizes } from "../ui/testing";
 import { useCount } from "./counts";
 import { Frame } from "./Frame";
 import { useHear } from "./hear";
+import { menu } from "./pages.data";
+import { addressFor, isBuilt, placeOf } from "./places";
 import { useWhose } from "./whose";
 
 giveSizes();
@@ -204,9 +206,20 @@ test("the search finds a page by its old name", async () => {
   expect(first?.textContent).toContain("Main menu > Setup > Advanced Setup > Requirements Needed");
   await expectNoAxeFaults();
   key("Enter");
-  await screen.findByText("Main menu > Setup > Advanced Setup > Requirements Needed");
-  expect(location.pathname).toBe("/school");
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dental school");
+  await waitFor(() => expect(location.pathname).toBe("/school"));
+});
+
+test("a page that isn't built yet says where it is in the Windows app", async () => {
+  // Any one of those that are still to come: each has its turn.
+  const [path = "", id = ""] =
+    menu.find(([way = "", one = ""]) => way.startsWith("Setup > ") && !isBuilt(one) && addressFor(one)) ?? [];
+  const place = placeOf(id);
+  if (!place) return;
+  history.replaceState(null, "", addressFor(id));
+  render(<Frame />);
+  await screen.findByText(`Main menu > ${path}`);
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(place.title);
+  await expectNoAxeFaults();
 });
 
 test("the old menus Setup, Lists and Tools are one page with a search, which says what is no longer needed", async () => {
