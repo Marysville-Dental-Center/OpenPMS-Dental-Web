@@ -80,8 +80,8 @@
   width: 100%;
   overflow: hidden;
   border: 1px solid var(--stroke);
-  background: #ffffff;
-  color: #000000;
+  background: var(--drawn-paper);
+  color: var(--drawn-line);
   line-height: 1.15;
   container-type: inline-size;
 }
@@ -98,9 +98,9 @@
 }
 
 .item {
-  outline: 1px solid #1d5bdb;
-  background: rgb(29 91 219 / 8%);
-  color: #17469e;
+  outline: 1px solid var(--accent);
+  background: var(--row-over);
+  color: var(--accent-strong);
   cursor: move;
   touch-action: none;
   user-select: none;
@@ -108,9 +108,9 @@
 
 .item[data-marked] {
   z-index: 1;
-  outline: 2px solid #c0262d;
-  background: rgb(192 38 45 / 12%);
-  color: #8f1b21;
+  outline: 2px solid var(--danger);
+  background: var(--danger-subtle);
+  color: var(--danger);
 }
 
 .background {
@@ -123,8 +123,8 @@
 }
 
 .boxed {
-  outline: 1px solid #1d5bdb;
-  color: #17469e;
+  outline: 1px solid var(--accent);
+  color: var(--accent-strong);
 }
 
 /* On the screen there is nothing of it, and on the paper nothing else. */
@@ -148,7 +148,7 @@
   top: 0;
   left: 0;
   margin: 0;
-  color: #c0262d;
+  color: var(--danger);
   font-size: 1rem;
 }
 
