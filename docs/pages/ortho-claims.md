@@ -10,7 +10,7 @@ The periodic orthodontic claims that are due, and one button that generates them
 |---|---|---|
 | A row | A coverage whose next claim date is today or before: patient, carrier, months of treatment, banding, what remains, how many were sent and when, the next date | `FormOrthoAutoClaims` |
 | MonthsRem | Months and days until the banding plus the months of treatment. Empty without a banding | `FormOrthoAutoClaims` |
-| Clinic | Of the banding, where the practice has clinics | `FormOrthoAutoClaims` |
+| Clinic | Of the banding, where the practice has clinics. At first the one worked in, at the headquarters all | `FormOrthoAutoClaims` |
 
 ## What staff do
 

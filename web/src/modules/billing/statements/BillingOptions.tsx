@@ -21,7 +21,7 @@ import { ifRead, useWrongFields } from "../../../ui/wrong";
 import { useAsDefault } from "../asDefault";
 import styles from "../Billing.module.css";
 import { Table } from "../eras/EraClaimDetails";
-import type { Words } from "../lists";
+import { clinicsAtFirst, type Words } from "../lists";
 import { useGo, wordsFor } from "../parts";
 import { prefOfStored, type Stored } from "./billingDefaults";
 import { Defaults } from "./Defaults";
@@ -31,9 +31,15 @@ import { goesOn, useRun } from "./useRun";
 
 type Lists = NonNullable<ReturnType<typeof useLists<"InsFilingCodes" | "ClinicPrefs" | "Prefs">>["lists"]>;
 
-export function BillingOptions({ words }: { words: Words }) {
+interface Props {
+  words: Words;
+  /** Statements were made of these clinics; none: of all. */
+  onCreated: (clinics: readonly number[]) => void;
+}
+
+export function BillingOptions({ words, onCreated }: Props) {
   const { lists } = useLists("InsFilingCodes", "ClinicPrefs", "Prefs");
-  return lists ? <Choices words={words} lists={lists} /> : <Loading />;
+  return lists ? <Choices words={words} lists={lists} onCreated={onCreated} /> : <Loading />;
 }
 
 const all = "all";
@@ -44,7 +50,7 @@ const days = [
   { value: all, text: "All Dates" },
 ];
 
-function Choices({ words, lists }: { words: Words; lists: Lists }) {
+function Choices({ words, lists, onCreated }: Props & { lists: Lists }) {
   const today = useToday();
   const go = useGo();
   const types = useMemo(() => words.defs("BillingTypes"), [words]);
@@ -52,7 +58,12 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
     billingTypes: types.map(({ num }) => num),
     filingCodes: lists.InsFilingCodes.map(({ InsFilingCodeNum }) => InsFilingCodeNum),
   };
-  const [options, setOptions] = useState(() => rules.firstOptions(words.pref, known, today));
+  const [options, setOptions] = useState<rules.Options>(() => {
+    // FormBillingOptions:71: the clinic one works in with its own defaults, at the headquarters all.
+    const clinics = [...clinicsAtFirst(words, "All")];
+    const own = rules.filterFrom(rules.prefOfClinic(words.pref, lists.ClinicPrefs, clinics), known);
+    return { ...rules.firstOptions(words.pref, known, today), ...own, clinics };
+  });
   const set = (more: Partial<rules.Options>) => setOptions({ ...options, ...more });
   const [fault, setFault] = useState<rules.Fault | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -104,7 +115,10 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
       isRunning = true;
       const done = await follow(started.data);
       if (!done) return;
-      if (done.Created > 0) return go(`/billing/statements?run=${done.RunNum}`);
+      if (done.Created > 0) {
+        onCreated(options.clinics);
+        return go(`/billing/statements?run=${done.RunNum}`);
+      }
       setWrong(isDone(done) ? nothingMade : failureText(done));
     } catch (error) {
       setWrong([wordsFor(error), isRunning ? goesOn : "Look in the Billing List before you try again."].join(" "));

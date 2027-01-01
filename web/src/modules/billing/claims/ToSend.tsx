@@ -15,7 +15,7 @@ import type { Key } from "../../../ui/grid/select";
 import { Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import styles from "../Billing.module.css";
-import type { Words } from "../lists";
+import { clinicsAtFirst, type Words } from "../lists";
 import { Find, Foot, useGo, wordsFor } from "../parts";
 import { firstQuestion, weekOf } from "./history";
 import { WeekSums } from "./Sent";
@@ -58,7 +58,8 @@ export function ToSend({
   const today = useToday();
   const go = useGo();
   const { missing } = useRights();
-  const [filter, setFilter] = useState<Filter>({});
+  // FormClaimsSend:178: at the headquarters the claims without a clinic.
+  const [filter, setFilter] = useState<Filter>(() => ({ clinics: [...clinicsAtFirst(words, "Unassigned")] }));
   const [marked, setMarked] = useState(nobody);
   const shown = useMemo(() => shownOf(claims, filter, words), [claims, filter, words]);
   const clock = useMemo(() => ({ today }), [today]);
@@ -210,14 +211,16 @@ function Filters({
                 isChecked: !filter.clinics?.length,
                 onSelect: () => onFilter({ ...filter, clinics: [] }),
               },
-              ...words.clinics.map(({ num, name }) => ({
-                text: `${name} (${byClinic.get(num) ?? 0})`,
-                isChecked: filter.clinics?.includes(num) ?? false,
-                onSelect: () => onFilter({ ...filter, clinics: [num] }),
+              ...words.clinicChoices.map(({ value, text }) => ({
+                text: `${text} (${byClinic.get(value) ?? 0})`,
+                isChecked: filter.clinics?.includes(value) ?? false,
+                onSelect: () => onFilter({ ...filter, clinics: [value] }),
               })),
             ]}
           >
-            {filter.clinics?.length ? filter.clinics.map(words.clinic).join(", ") : "All clinics"}
+            {filter.clinics?.length
+              ? filter.clinics.map((num) => words.clinic(num) || "Unassigned").join(", ")
+              : "All clinics"}
           </MenuButton>
           <Button
             onPress={() => next !== undefined && onFilter({ ...filter, clinics: [next] })}

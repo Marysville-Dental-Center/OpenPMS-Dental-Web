@@ -37,13 +37,20 @@ const rowKey = ({ StatementNum }: list.Row) => StatementNum;
 const nothing: readonly never[] = [];
 const nobody: ReadonlySet<Key> = new Set();
 
-export function BillingList({ words }: { words: Words }) {
+export function BillingList({
+  words,
+  clinics,
+}: {
+  words: Words;
+  /** Whose statements show at first; `null`: of all clinics. */
+  clinics: readonly number[] | null;
+}) {
   const today = useToday();
   const go = useGo();
   const ask = useAsk();
   const tell = useTell();
   const { open } = useSidePanel();
-  const [filter, setFilter] = useState(list.firstFilter);
+  const [filter, setFilter] = useState<list.Filter>(() => ({ ...list.firstFilter, clinics }));
   const change = (more: Partial<list.Filter>) => setFilter({ ...filter, ...more });
   const query = useMemo(() => list.queryOf(filter), [filter]);
   const answer = useApi("getBillingList", { Query: query }, { keepsLast: true });
@@ -234,14 +241,14 @@ export function BillingList({ words }: { words: Words }) {
           <MenuButton
             entries={[
               { text: "All clinics", isChecked: !filter.clinics, onSelect: () => change({ clinics: null }) },
-              ...words.clinics.map(({ num, name }) => ({
-                text: name,
-                isChecked: filter.clinics?.includes(num) ?? false,
-                onSelect: () => change({ clinics: [num] }),
+              ...words.clinicChoices.map(({ value, text }) => ({
+                text,
+                isChecked: filter.clinics?.includes(value) ?? false,
+                onSelect: () => change({ clinics: [value] }),
               })),
             ]}
           >
-            {filter.clinics ? filter.clinics.map(words.clinic).join(", ") : "All clinics"}
+            {filter.clinics ? filter.clinics.map((num) => words.clinic(num) || "Unassigned").join(", ") : "All clinics"}
           </MenuButton>
         )}
       </div>

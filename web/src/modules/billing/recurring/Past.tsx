@@ -17,7 +17,7 @@ import { showMoney, toCents } from "../../../ui/money";
 import { PickManyField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
-import type { Words } from "../lists";
+import { clinicsAtFirst, type Words } from "../lists";
 import { momentOf, momentText } from "../moments";
 import { Days, Foot, Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
 import { useAll } from "../useAll";
@@ -45,7 +45,8 @@ export function Past({ words }: { words: Words }) {
   const [days, setDays] = useState({ from: addMonths(today, -1), to: today });
   const [statuses, setStatuses] = useState<ReadonlySet<rules.Status>>(new Set());
   const [who, setWho] = useState<"all" | "automated" | "manual">("all");
-  const [clinics, setClinics] = useState<ReadonlySet<number>>(new Set());
+  // Nothing else is chosen for it there, so it begins as the picker does (ComboBoxClinicPicker:865).
+  const [clinics, setClinics] = useState(() => clinicsAtFirst(words, "Unassigned"));
   const [wrong, setWrong] = useState<string | null>(null);
   const query = useMemo(
     () => ({

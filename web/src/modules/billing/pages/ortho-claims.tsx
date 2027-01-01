@@ -16,7 +16,7 @@ import { dollars } from "../../../ui/money";
 import { PickManyField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
-import { useWords, type Words } from "../lists";
+import { clinicsAtFirst, useWords, type Words } from "../lists";
 import * as rules from "../ortho/due";
 import { useGenerate } from "../ortho/useGenerate";
 import { Foot, Needs, Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
@@ -45,7 +45,8 @@ function List({ words, lists }: { words: Words; lists: Lists }) {
   const { missing } = useRights();
   const isNarrow = useMedia(narrow);
   const isUpright = useMedia(upright);
-  const [clinics, setClinics] = useState<ReadonlySet<number>>(new Set());
+  // FormOrthoAutoClaims:30.
+  const [clinics, setClinics] = useState(() => clinicsAtFirst(words, "All"));
   const query = useMemo(() => (clinics.size > 0 ? { ClinicNums: [...clinics] } : {}), [clinics]);
   const { items, error, refetch } = useAll("listOrthoAutoClaims", query);
 

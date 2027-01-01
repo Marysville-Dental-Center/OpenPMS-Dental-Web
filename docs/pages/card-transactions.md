@@ -17,7 +17,7 @@ Every card that was run, at the desk, in the patient portal or by a recurring ch
 | What comes first | To settle, when there is something. Otherwise today | `FormCardTransactions` |
 | The card below the list | What happened, where to look for it, and what to do | `FormCardTransactions` |
 | The card | Its brand and last four digits, never more | |
-| Filters | Card company, clinics, patient; for All also days and status | `FormCardTransactions` |
+| Filters | Card company, clinics (all at first), patient; for All also days and status | `FormCardTransactions` |
 
 ### The other views
 
@@ -25,8 +25,8 @@ CareCredit and X-Charge show only where the practice uses them.
 
 | View | What it shows | Read in |
 |---|---|---|
-| Online Payments | What patients paid online: at first those that wait, of the last 30 days. By status, source and clinic | `FormOnlinePayments` |
-| CareCredit | Transactions; the QuickScreens of the batch by state; its errors, with or without the acknowledged ones | `FormCareCreditTransactions` |
+| Online Payments | What patients paid online: at first those that wait, of the last 30 days. By status, source and clinic: at first the one worked in, at the headquarters all | `FormOnlinePayments` |
+| CareCredit | Transactions; the QuickScreens of the batch by state; its errors, with or without the acknowledged ones. At first of the clinic worked in, at the headquarters those without one | `FormCareCreditTransactions` |
 | X-Charge | Transactions without a payment, payments without a transaction, batch totals that differ, and all of both | `FormXChargeReconcile` |
 
 ## What staff do

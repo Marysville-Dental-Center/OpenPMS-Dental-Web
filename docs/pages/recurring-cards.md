@@ -10,12 +10,13 @@ Saved cards and bank accounts that are due, their charging, and what was charged
 | What | Rule | Read in |
 |---|---|---|
 | The cards due | As the server works them out: family balance, payment plan due, repeating amount, and what would be charged | `FormCreditRecurringCharges` |
+| Clinics | All at first | `FormCreditRecurringCharges:103` |
 | The card | Its last four digits, never more | |
 | Marked | All at first, and all again with other clinics. A card that comes later is not marked by itself | `FormCreditRecurringCharges` |
 | A highlighted row | In doubt: an earlier charge may have gone out, and nobody knows its outcome | `FormCreditRecurringCharges` |
 | The processors | A column for each, with more than one | `FormCreditRecurringCharges` |
 | Force Duplicates | Where a processor knows it, ticked as the practice has set it up | `FormCreditRecurringCharges` |
-| History | A month at first; the reason stands below a charge that failed | `FormRecurringChargesHistory` |
+| History | A month at first, and the clinic worked in, at the headquarters what has none; the reason stands below a charge that failed | `FormRecurringChargesHistory` |
 
 ## What staff do
 

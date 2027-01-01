@@ -15,6 +15,7 @@ The practice's statements: whose are made, which of them wait, and what became o
 | A row | Name (or "No patient" and the number, where the patient's record is gone), billing type, mode, last statement, balance, insurance estimate, amount due, payment plan due | `FormBilling` |
 | Amount due | Not with `BalancesDontSubtractIns` | `FormBilling` |
 | SF | The column for super families, with `ShowFeatureSuperfamilies` | `FormBilling` |
+| Clinic | At first the one worked in; at the headquarters all, as the program looks there whether any clinic has statements that wait. After Create List those of whom they were made | `ControlManage:124`, `FormBillingOptions:696` |
 | The order | By billing type or by name, as the server gives it | `FormBilling` |
 | How many | The first 1,000; more on demand. The number is that of all | |
 
@@ -22,7 +23,7 @@ The practice's statements: whose are made, which of them wait, and what became o
 
 | What | Rule | Read in |
 |---|---|---|
-| Whose | Clinics, billing types, age of the account, not billed since, balance less than, filing codes left out, and seven yes or no | `FormBillingOptions` |
+| Whose | Clinics (at first the one worked in with its own defaults, at the headquarters all), billing types, age of the account, not billed since, balance less than, filing codes left out, and seven yes or no | `FormBillingOptions` |
 | What stands on them | The days: last 30, 45, 90, all, or chosen; who stands together; since zero; Service Date View; the general message | `FormBillingOptions` |
 | Defaults | The practice's. With one clinic chosen its own, as far as it has any. With several each may have its own | `FormBillingOptions` |
 | Dunning messages | Of the chosen clinics; the lower one counts | `FormBillingOptions` |

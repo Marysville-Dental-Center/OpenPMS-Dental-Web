@@ -14,6 +14,7 @@ Accounts that are late, and the collection agency. The windows are `FormArManage
 | =Patient | The balance without the insurance estimate. Minimum Balance looks at it | `FormArManager` |
 | The filters | Account age, minimum balance, days since the last payment, providers; Unsent: billing types; Sent: last trans type; Unsent and Excluded: insurance pending, unsent procedures, bad addresses | `FormArManager` |
 | A red row | The birth date is missing or the guarantor is under 18, or the address is not complete. The agency takes neither | `FormArManager` |
+| Clinic | At first the one worked in; at the headquarters the accounts without a clinic. The history too | `FormArManager:75`, `FormTsiHistory` |
 | The sums | Of the accounts shown | `FormArManager` |
 | History | The messages of some days, beginning with yesterday and the selected patient's family; each message field by field | `FormTsiHistory` |
 

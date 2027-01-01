@@ -44,6 +44,12 @@ export const clinicAtFirst = (words: Words, atHeadquarters: "All" | "Unassigned"
     : null;
 };
 
+/** The same for a list whose filter takes several; none chosen means all. */
+export const clinicsAtFirst = (...given: Parameters<typeof clinicAtFirst>): ReadonlySet<number> => {
+  const first = clinicAtFirst(...given);
+  return new Set(first === null ? [] : [first]);
+};
+
 /** By the number that the preference keeps. */
 const numberings: readonly Numbering[] = ["universal", "fdi", "haderup", "palmer"];
 

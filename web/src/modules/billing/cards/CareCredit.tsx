@@ -19,7 +19,7 @@ import { showMoney, toCents } from "../../../ui/money";
 import { PickManyField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
-import type { Words } from "../lists";
+import { clinicsAtFirst, type Words } from "../lists";
 import { Days, Foot, Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
 import { CardHead } from "./CardHead";
 import * as rules from "./responses";
@@ -32,7 +32,8 @@ export function CareCredit({ words }: { words: Words }) {
   const { missing } = useRights();
   const [part, setPart] = useState<rules.Part>("Approved");
   const [{ from, to }, setDays] = useState<{ from: Day; to: Day }>({ from: today, to: today });
-  const [clinics, setClinics] = useState<ReadonlySet<number>>(new Set());
+  // Nothing else is chosen for it there, so it begins as the picker does (ComboBoxClinicPicker:865).
+  const [clinics, setClinics] = useState(() => clinicsAtFirst(words, "Unassigned"));
   const [patient, setPatient] = useState<number | null>(null);
   const [states, setStates] = useState<ReadonlySet<string>>(new Set());
   const [hasAcknowledged, setAcknowledged] = useState(false);

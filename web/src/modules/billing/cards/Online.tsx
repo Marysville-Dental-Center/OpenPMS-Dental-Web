@@ -12,7 +12,7 @@ import { showMoney, toCents } from "../../../ui/money";
 import { PickManyField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
-import type { Words } from "../lists";
+import { clinicsAtFirst, type Words } from "../lists";
 import { Foot, Trouble, useGo, useGoToAccount } from "../parts";
 import { useAll } from "../useAll";
 import { CardHead } from "./CardHead";
@@ -27,7 +27,8 @@ export function Online({ words }: { words: Words }) {
   const [to, setTo] = useState<Day | null>(today);
   const [status, setStatus] = useState<Payment["ProcessStatus"] | "All">("OnlinePending");
   const [chosen, setChosen] = useState<ReadonlySet<Source>>(new Set());
-  const [clinics, setClinics] = useState<ReadonlySet<number>>(new Set());
+  // FormOnlinePayments:141.
+  const [clinics, setClinics] = useState(() => clinicsAtFirst(words, "All"));
   const off = missing("PaymentCreate", { day: today });
   const query = useMemo(
     () => ({

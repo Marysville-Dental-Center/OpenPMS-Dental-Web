@@ -12,7 +12,7 @@ are `FormXConnectValidation` and `FormEdsValidation`, the reports `FormClaimRepo
 | A claim that waits | Date of service, patient, carrier, clinic, provider, dental or medical, clearinghouse or "Paper", warnings, missing info, the coverage's place, codes | `FormClaimsSend:361` |
 | Missing info, warnings | Known only for a claim that was checked. What was found goes when the claim changes. With `ClaimsSendWindowValidatesOnLoad` all are checked when the page opens; else when they are sent, or with **Validate** | `FormClaimsSend:361`, `FormClaimsSend:1033` |
 | A claim on its way | It says since when, by whom and from which computer. It is neither sent nor printed until what became of it is known | `FormClaimsSend:824` |
-| Filters | Clinics, custom tracking (when there are any), carrier, provider, code: a part of the word is enough | `FormClaimsSend:492` |
+| Filters | Clinics (at first the one worked in, at the headquarters "Unassigned"), custom tracking (when there are any), carrier, provider, code: a part of the word is enough | `FormClaimsSend:178`, `:492` |
 | Next Unsent | The next clinic with claims, and after the last one again the first | `FormClaimsSend:1219` |
 | History | From and to, kinds; the last seven days at first; the newest 1,000, older ones on demand | `FormClaimsSend:1261`, `FormClaimsSend:1287` |
 

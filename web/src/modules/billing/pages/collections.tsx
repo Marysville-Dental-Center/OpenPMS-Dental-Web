@@ -31,7 +31,7 @@ import { History } from "../collections/History";
 import { countText, type Served, servedOf } from "../collections/sending";
 import { UpdateAgency } from "../collections/UpdateAgency";
 import { type Done, type Told, useSendToAgency } from "../collections/useSendToAgency";
-import { useWords, type Words } from "../lists";
+import { clinicAtFirst, useWords, type Words } from "../lists";
 import { Needs, Trouble, useGoToAccount, wordsFor } from "../parts";
 import { useAging } from "../useAging";
 import { useAll } from "../useAll";
@@ -84,7 +84,8 @@ function Accounts({ words, lists }: { words: Words; lists: Lists }) {
   );
   const filter = filters[tab];
   const set = (more: Partial<rules.Filter>) => setFilters({ ...filters, [tab]: { ...filter, ...more } });
-  const [clinic, setClinic] = useState<number | null>(null);
+  // FormArManager:75: at the headquarters the accounts without a clinic.
+  const [clinic, setClinic] = useState(() => clinicAtFirst(words, "Unassigned"));
   const [hasNumbers, setNumbers] = useState(() => words.isOn("ReportsShowPatNum"));
   const [marked, setMarked] = useState<ReadonlySet<Key>>(nobody);
   const [told, setTold] = useState<Told | null>(null);

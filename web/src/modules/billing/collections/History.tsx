@@ -17,7 +17,7 @@ import { PickManyField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
 import { Table } from "../eras/EraClaimDetails";
-import type { Words } from "../lists";
+import { clinicsAtFirst, type Words } from "../lists";
 import { momentOf, momentText } from "../moments";
 import { Days, Foot, Trouble, useGoToAccount, wordsFor } from "../parts";
 import { allTransTypes, serviceText, transText } from "./accounts";
@@ -55,7 +55,8 @@ export function History({
   const [types, setTypes] = useState<ReadonlySet<string>>(new Set());
   const [states, setStates] = useState<ReadonlySet<Status>>(new Set());
   const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
-  const [clinics, setClinics] = useState<ReadonlySet<number>>(new Set());
+  // Nothing else is chosen for it there, so it begins as the picker does (ComboBoxClinicPicker:865).
+  const [clinics, setClinics] = useState(() => clinicsAtFirst(words, "Unassigned"));
   const [Limit, setLimit] = useState(step);
   const [chosen, setChosen] = useState<number | null>(null);
   const Query = useMemo(
