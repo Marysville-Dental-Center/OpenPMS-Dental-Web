@@ -87,7 +87,7 @@ Few, widely used, looked after, and with licenses that fit. Versions are those o
 | Addresses | TanStack Router | 1.172, MIT | Addresses and their filters are typed, and lists live in the address here | React Router 8.5, MIT: equal in most, filters less typed |
 | Data from the API | TanStack Query | 5.109, MIT | Knows what is old, asks again, puts nothing on disk | Own code; Redux |
 | State of the screen | React itself | | Little is left when data and address are elsewhere | Zustand 5.1, MIT, if it ever hurts |
-| Types of the API | openapi-typescript | 7.13, MIT | Types only, no code in the page | Full generators: much code for 2,500 operations |
+| Types of the API | A script of our own, `tools/api_types.py` | | Only the operations that the page uses, and the web server's list from the same source | openapi-typescript 7.13, MIT: needs TypeScript 5, the page has 7. Full generators: much code for 2,500 operations |
 | Controls | The browser's own button, input, select and dialog; React Aria Components for the first part that needs more (not in use yet) | 1.23, Apache-2.0 | The browser's own are known to every keyboard, tablet and screen reader and weigh nothing. React Aria: keyboard, touch and screen readers done well, no look of its own | Base UI 1.10, MIT (fewer parts for dates and tables); MUI (a look of its own) |
 | Tables | TanStack Table and Virtual | 9.3 and 3.15, MIT | The logic without a look, so one dense grid of our own | AG Grid: its free edition lacks things a practice needs, the other costs |
 | Style | CSS modules, CSS variables | built in | Nothing to learn, nothing that runs in the browser, fits a strict security policy | Tailwind (MIT): fine too, but a second language in each line |

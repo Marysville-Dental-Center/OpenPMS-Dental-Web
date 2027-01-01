@@ -75,5 +75,10 @@ jobs:
           persist-credentials: false
       - run: python3 tools/check_imports.py
       - run: python3 tools/parity.py --spec specification
+      - name: What follows from the API's specification, at the commit it was made from
+        run: |
+          python3 -c "import yaml" || sudo apt-get install --yes python3-yaml
+          git -C specification fetch --depth 1 origin "$(cat web/src/api/specification.txt)"
+          python3 tools/api_types.py --spec specification --same
       - name: The generated tables are the ones in the repository
         run: git diff --exit-code

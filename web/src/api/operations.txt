@@ -1,0 +1,11 @@
+arriveAppointment
+confirmAppointment
+getAppointmentEdit
+getAppointmentPeriod
+getAuthMe
+getCapabilities
+getReferenceData
+getWaitingRoom
+moveAppointment
+saveAppointmentEdit
+searchPatients

@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Requests to the web server and, through it, to the API (docs/web-server.md).
+
+import { type Operations, PATHS, type Schemas } from "./types";
+
+/** What the page is given at the start. */
+export interface Session {
+  /** The number of this sign-in. No secret. */
+  SessionId: string;
+  /** A secret that each request but a read carries. It stays in memory. */
+  CsrfToken: string;
+  User: { UserNum: number; UserName: string };
+  /** When the session ends at the latest. */
+  EndsAt: string;
+  /** It ends after so many minutes without use; null: it doesn't. */
+  IdleMinutes: number | null;
+  Workstation: { Name: string; IsShared: boolean; HasHelper: boolean };
+  /** The web server's version. */
+  Version: string;
+}
+
+/** The ways to sign in. */
+export interface SignInWays {
+  Ways: ("Windows" | "Form" | "Trial")[];
+  /** The practice has the name typed, so there are no `Users`. */
+  IsNameTyped: boolean;
+  Users: { UserNum: number; UserName: string }[];
+}
+
+/** An answer that is no success. Pages branch on `code` only. */
+export class ApiError extends Error {
+  override readonly name = "ApiError";
+  /** The server's number of the request, for support. */
+  readonly request: string | null;
+
+  constructor(
+    readonly problem: Schemas["Problem"] & { EndedReason?: string | null },
+    request: string | null,
+  ) {
+    super(problem.detail ?? problem.title);
+    this.request = request;
+  }
+
+  get status(): number {
+    return this.problem.status;
+  }
+
+  get code(): string {
+    return this.problem.code;
+  }
+}
+
+type Inputs<Name extends keyof Operations> = Omit<Operations[Name], "Answer">;
+type Needed<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T];
+
+export interface Options {
+  /** The same for the same save, however often it is sent. Made when the form opens. */
+  idempotencyKey?: string;
+  /** The `ETag` that the record had when it was read. */
+  ifMatch?: string;
+  /** The `ETag` of an answer that the page still has: `notModified` is then possible. */
+  ifNoneMatch?: string;
+  /** A read that is answered beside the save, as the API describes `Openpms-Screen`. */
+  screen?: string;
+  /** The page asks by itself. Such a request doesn't keep the session alive. */
+  background?: boolean;
+  signal?: AbortSignal;
+}
+
+/** An answer with what the page needs of its headers. */
+export interface Answer<T> {
+  data: T;
+  etag: string | null;
+  /** 304: `data` is undefined, and what the page has is still right. */
+  notModified: boolean;
+}
+
+let session: Session | null = null;
+const watchers = new Set<(now: Session | null) => void>();
+
+/** Who is signed in, as far as the page knows. */
+export const currentSession = (): Session | null => session;
+
+/** Tells each change of the session. Gives back what ends it. */
+export function onSession(tell: (now: Session | null) => void): () => void {
+  watchers.add(tell);
+  return () => watchers.delete(tell);
+}
+
+export function setSession(now: Session | null): void {
+  session = now;
+  for (const tell of watchers) tell(now);
+}
+
+/** The codes after which nobody is signed in here any more. */
+const ENDED = new Set(["not_signed_in", "session_ended", "another_user"]);
+
+async function send(method: string, address: string, body: unknown, options: Options, csrf: string | undefined) {
+  const headers = new Headers({ Accept: "application/json" });
+  const asked = session;
+  if (asked) headers.set("Openpms-Session", asked.SessionId);
+  if (method !== "GET" && csrf) headers.set("Openpms-Csrf", csrf);
+  if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey);
+  if (options.ifMatch) headers.set("If-Match", options.ifMatch);
+  if (options.ifNoneMatch) headers.set("If-None-Match", options.ifNoneMatch);
+  if (options.screen) headers.set("Openpms-Screen", options.screen);
+  if (options.background) headers.set("Openpms-Background", "true");
+  const request: RequestInit = { method, headers, credentials: "same-origin", cache: "no-store" };
+  if (options.signal) request.signal = options.signal;
+  if (body instanceof Blob) request.body = body;
+  else if (body !== undefined) {
+    headers.set("Content-Type", "application/json");
+    request.body = JSON.stringify(body);
+  }
+  const answer = await fetch(address, request);
+  if (answer.ok || answer.status === 304) return answer;
+  const number = answer.headers.get("Openpms-Request");
+  const problem = await answer.json().catch(() => null);
+  const error = new ApiError(
+    typeof problem?.code === "string"
+      ? problem
+      : {
+          type: "about:blank",
+          title: "The server gave an answer that the page can't read.",
+          status: answer.status,
+          code: "no_problem",
+        },
+    number,
+  );
+  // Only if nobody has signed in since this request went out.
+  if (ENDED.has(error.code) && session === asked) setSession(null);
+  throw error;
+}
+
+/** A request of the web server's own, `/app/...`. */
+async function own<T>(method: string, address: string, body?: unknown, csrf?: string): Promise<T> {
+  const answer = await send(method, `/app/${address}`, body, {}, csrf);
+  return (answer.status === 204 ? undefined : await answer.json()) as T;
+}
+
+/** Who is signed in; null when nobody is. */
+export async function readSession(): Promise<Session | null> {
+  try {
+    setSession(await own<Session>("GET", "session"));
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    setSession(null);
+  }
+  return session;
+}
+
+export const signInWays = (): Promise<SignInWays> => own("GET", "signin");
+
+/** With the Windows account of this computer; an `ApiError` with status 401 when the browser shows none. */
+export async function signInWithWindows(): Promise<Session> {
+  const now = await own<Session>("GET", "signin/windows");
+  setSession(now);
+  return now;
+}
+
+export async function signIn(how: { UserName: string; Password: string } | { UserNum: number }): Promise<Session> {
+  const now = await own<Session>("POST", "UserNum" in how ? "signin/trial" : "signin", how, "signin");
+  setSession(now);
+  return now;
+}
+
+export async function signOut(): Promise<void> {
+  if (session) await own("POST", "signout", undefined, session.CsrfToken);
+  setSession(null);
+}
+
+/** Somebody typed, clicked or touched. The caller sends it at most once a minute. */
+export const stillActive = (): Promise<void> => own("POST", "active", undefined, session?.CsrfToken);
+
+/** The address of an operation with its numbers and filters. */
+export function addressOf<Name extends keyof Operations>(name: Name, inputs?: Inputs<Name>): string {
+  const { Path = {}, Query = {} } = (inputs ?? {}) as {
+    Path?: Record<string, unknown>;
+    Query?: Record<string, unknown>;
+  };
+  const path = PATHS[name][1].replace(/\{(\w+)\}/g, (_, field: string) => {
+    if (Path[field] === undefined) throw new TypeError(`${name} needs ${field}`);
+    return encodeURIComponent(String(Path[field]));
+  });
+  const query = Object.entries(Query)
+    .filter(([, value]) => value !== undefined && value !== null)
+    .map(
+      ([field, value]) =>
+        `${field}=${Array.isArray(value) ? value.map((v) => encodeURIComponent(String(v))).join(",") : encodeURIComponent(String(value))}`,
+    );
+  return `/api/v1${path}${query.length ? `?${query.join("&")}` : ""}`;
+}
+
+type Rest<Name extends keyof Operations> = [Needed<Inputs<Name>>] extends [never]
+  ? [inputs?: Inputs<Name>, options?: Options]
+  : [inputs: Inputs<Name>, options?: Options];
+
+/** An operation of the API, with its `ETag`. */
+export async function ask<Name extends keyof Operations>(
+  name: Name,
+  ...[inputs, options = {}]: Rest<Name>
+): Promise<Answer<Operations[Name]["Answer"]>> {
+  const body = (inputs as { Body?: unknown } | undefined)?.Body;
+  const answer = await send(PATHS[name][0], addressOf(name, inputs), body, options, session?.CsrfToken);
+  const notModified = answer.status === 304;
+  const json = answer.headers.get("Content-Type")?.includes("json");
+  const data = notModified || answer.status === 204 ? undefined : json ? await answer.json() : await answer.blob();
+  return { data: data as Operations[Name]["Answer"], etag: answer.headers.get("ETag"), notModified };
+}
+
+/** An operation of the API: only what it answers. */
+export async function api<Name extends keyof Operations>(
+  name: Name,
+  ...rest: Rest<Name>
+): Promise<Operations[Name]["Answer"]> {
+  return (await ask(name, ...rest)).data;
+}

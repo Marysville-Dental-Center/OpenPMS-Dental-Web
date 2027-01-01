@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Makes the files that follow from the API's specification and the list of operations that the page may use.
+
+  web/src/api/operations.txt       the list, written by hand: one operationId in each line
+  web/src/api/types.ts             the shapes of these operations
+  web/src/api/changed-by.ts        which events make which of them old
+  crates/web-server/operations.tsv method, path and operationId, for the web server
+  web/src/api/specification.txt    the commit of the specification that they were made from
+
+Run: python3 tools/api_types.py [--spec ../OpenPMS-Dental-API] [--same]
+--same takes the commit in specification.txt, and not the newest one.
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+API = ROOT / "web/src/api"
+# These open or end a session or say who somebody is. The web server asks them itself; no page may.
+NEVER = re.compile(r"^(createAuth|refreshAuth|signOutAuth|findAuthDirectory|recordAuthDirectory|getSignInScreen|getAuthDirectory|streamEvents|\w*AuthClient)")
+WHOLE = {"integer": "number", "number": "number", "string": "string", "boolean": "boolean", "null": "null"}
+
+
+def git(spec, *words):
+    return subprocess.run(["git", "-C", spec, *words], capture_output=True, text=True, check=True).stdout
+
+
+class Types:
+    def __init__(self, spec):
+        self.spec = spec
+        self.used = {}
+
+    def at(self, ref):
+        node = self.spec
+        for step in ref.removeprefix("#/").split("/"):
+            node = node[step]
+        return node
+
+    def open(self, node):
+        return self.at(node["$ref"]) if "$ref" in node else node
+
+    def name(self, ref):
+        name = re.sub(r"\W", "_", ref.rsplit("/", 1)[1])
+        if name not in self.used:
+            self.used[name] = None
+            self.used[name] = self.of(self.at(ref))
+        return f'Schemas["{name}"]'
+
+    def of(self, s):
+        """The TypeScript of a schema."""
+        if not isinstance(s, dict) or not s:
+            return "unknown"
+        parts = []
+        if "$ref" in s:
+            parts.append(self.name(s["$ref"]))
+        if "const" in s:
+            return json.dumps(s["const"])
+        if "enum" in s:
+            return " | ".join(json.dumps(v) for v in s["enum"])
+        parts += [self.of(p) for p in s.get("allOf", [])]
+        for choice in ("oneOf", "anyOf"):
+            if choice in s:
+                parts.append(" | ".join(dict.fromkeys(self.of(p) for p in s[choice])))
+        kinds = s.get("type", [])
+        kinds = [kinds] if isinstance(kinds, str) else list(kinds)
+        if not kinds and ("properties" in s or "additionalProperties" in s):
+            kinds = ["object"]
+        own = [self.array(s) if k == "array" else self.object(s) if k == "object" else WHOLE[k] for k in kinds]
+        if own and not (parts and own == ["Record<string, unknown>"]):
+            parts.append(" | ".join(own))
+        parts = [p for p in parts if p != "unknown"]
+        return " & ".join(f"({p})" if len(parts) > 1 else p for p in parts) or "unknown"
+
+    def array(self, s):
+        return f"Array<{self.of(s.get('items', {}))}>"
+
+    def object(self, s):
+        more = s.get("additionalProperties")
+        if "properties" not in s:
+            return f"Record<string, {self.of(more) if isinstance(more, dict) else 'unknown'}>"
+        must = set(s.get("required", []))
+        return "{ " + "; ".join(f"{key(k)}{'' if k in must else '?'}: {self.of(v)}" for k, v in s["properties"].items()) + " }"
+
+
+def key(name):
+    return name if re.fullmatch(r"[A-Za-z_]\w*", name) else json.dumps(name)
+
+
+def find(spec, wanted):
+    """{operationId: (method, path, operation, parameters)}"""
+    found = {}
+    for path, item in spec["paths"].items():
+        for method in ("get", "post", "put", "patch", "delete"):
+            operation = item.get(method)
+            if operation and operation["operationId"] in wanted:
+                found[operation["operationId"]] = (method.upper(), path, operation, item.get("parameters", []) + operation.get("parameters", []))
+    return found
+
+
+def shape(types, operation, parameters):
+    fields = []
+    opened = [types.open(p) for p in parameters]
+    for place, name in (("path", "Path"), ("query", "Query")):
+        here = [p for p in opened if p["in"] == place]
+        if here:
+            must = any(p.get("required") for p in here)
+            fields.append(f"{name}{'' if must else '?'}: {{ " + "; ".join(f"{key(p['name'])}{'' if p.get('required') else '?'}: {types.of(p['schema'])}" for p in here) + " }")
+    body = types.open(operation["requestBody"]) if "requestBody" in operation else None
+    if body:
+        kind, content = next(iter(body["content"].items()))
+        fields.append(f"Body{'' if body.get('required') else '?'}: {types.of(content['schema']) if kind == 'application/json' else 'Blob'}")
+    answers = []
+    for status, answer in operation["responses"].items():
+        if status.startswith("2"):
+            content = types.open(answer).get("content")
+            answers.append("undefined" if not content else types.of(content["application/json"]["schema"]) if "application/json" in content else "Blob")
+    fields.append("Answer: " + " | ".join(dict.fromkeys(answers)))
+    return "{ " + "; ".join(fields) + " }"
+
+
+def main():
+    args = argparse.ArgumentParser()
+    args.add_argument("--spec", default=str(ROOT.parent / "OpenPMS-Dental-API"))
+    args.add_argument("--same", action="store_true")
+    args = args.parse_args()
+    lines = (API / "operations.txt").read_text(encoding="utf-8").split()
+    faults = [f"{name}: the page may not ask this itself" for name in lines if NEVER.match(name)]
+    if lines != sorted(set(lines)):
+        faults.append("operations.txt: one operation in each line, in order, none twice")
+    commit = (API / "specification.txt").read_text(encoding="utf-8").strip() if args.same else git(args.spec, "rev-parse", "origin/main").strip()
+    spec = yaml.load(git(args.spec, "show", f"{commit}:dist/openapi.yaml"), getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    found = find(spec, set(lines))
+    faults += [f"{name}: the specification has no such operation" for name in lines if name not in found]
+    if faults:
+        print("\n".join("FAULT: " + f for f in faults))
+        return 1
+
+    types = Types(spec)
+    head = "// SPDX-License-Identifier: AGPL-3.0-or-later\n// Made by tools/api_types.py from operations.txt and the API's specification. Not changed by hand.\n\n"
+    operations = [(name, *found[name][:2], shape(types, *found[name][2:])) for name in lines]
+    for name in ("SystemEvent", "SystemPosition", "Problem"):
+        types.name(f"#/components/schemas/{name}")
+    text = head + "/** What the API's specification calls its schemas. */\nexport interface Schemas {\n"
+    text += "".join(f"  {name}: {body};\n" for name, body in sorted(types.used.items()))
+    text += "}\n\n/** The operations that the page may use. */\nexport interface Operations {\n"
+    text += "".join(f"  {name}: {body};\n" for name, _, _, body in operations)
+    text += "}\n\n/** Method and path of each. */\nexport const PATHS: { readonly [Name in keyof Operations]: readonly [method: string, path: string] } = {\n"
+    text += "".join(f"  {name}: {json.dumps([method, path])},\n" for name, method, path, _ in operations) + "};\n"
+    (API / "types.ts").write_text(text, encoding="utf-8")
+
+    text = head + "/** Events that make the answer of an operation old: their types (`patient.*` is a family), and which of them concern it. */\n"
+    text += "export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: readonly string[]; readonly By: string }[] } = {\n"
+    for name in lines:
+        changed = found[name][2].get("x-changed-by")
+        if changed:
+            text += f"  {name}: {json.dumps([{'Types': e['Types'], 'By': e['By']} for e in changed['Events']])},\n"
+    (API / "changed-by.ts").write_text(text + "};\n", encoding="utf-8")
+    (ROOT / "crates/web-server/operations.tsv").write_text("".join(f"{m}\t{p}\t{n}\n" for n, m, p, _ in operations), encoding="utf-8")
+    (API / "specification.txt").write_text(commit + "\n", encoding="utf-8")
+    print(f"{len(lines)} operations, {len(types.used)} shapes, from {commit[:8]}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

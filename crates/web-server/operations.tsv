@@ -1,0 +1,11 @@
+POST	/appointments/{AptNum}/Arrive	arriveAppointment
+POST	/appointments/{AptNum}/Confirm	confirmAppointment
+GET	/appointments/{AptNum}/Edit	getAppointmentEdit
+GET	/appointments/Period	getAppointmentPeriod
+GET	/auth/me	getAuthMe
+GET	/capabilities	getCapabilities
+GET	/referencedata	getReferenceData
+GET	/appointments/WaitingRoom	getWaitingRoom
+POST	/appointments/{AptNum}/Move	moveAppointment
+POST	/appointments/SaveEdit	saveAppointmentEdit
+POST	/patients/Search	searchPatients

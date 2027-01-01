@@ -112,7 +112,7 @@ writes a second layer of 2,500 operations.
 
 | Kept strict | How |
 |---|---|
-| Which operations | A list, made by a script from the calls in the page's code. Anything else gets 404 from the web server. The operations for signing in, for clients and certificates, and for patients' own access are never on it |
+| Which operations | A list (`web/src/api/operations.txt`), which the page's types are made from too. Anything else gets 404 from the web server. The operations for signing in, for clients and certificates, and for patients' own access are never on it |
 | Which headers | Only those the page may set: `If-Match`, `If-None-Match`, `Idempotency-Key`, `Openpms-Screen`, `Openpms-Background`. The token, the certificate and the signer are added by the web server |
 | Size and time | Limits per kind of request; uploads are passed through as a stream, never held whole in memory |
 | Answers | `Cache-Control: no-store` is set, whatever the API says |
@@ -127,7 +127,7 @@ Requests that are the web server's own stand under `/app/...`: session, events, 
 | Build | Vite |
 | Addresses | TanStack Router (typed addresses and search parameters) |
 | Data | TanStack Query, in memory only |
-| Types | Generated from the API specification with openapi-typescript |
+| Types | Generated from the API specification for the operations on the list (`tools/api_types.py`) |
 | Controls | React Aria Components under the app's own look |
 | Lists | One grid of our own, over TanStack Table and TanStack Virtual |
 | Style | CSS modules and CSS variables |

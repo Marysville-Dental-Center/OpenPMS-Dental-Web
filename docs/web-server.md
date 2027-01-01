@@ -16,8 +16,8 @@ the start. Both sides are built against this page. Why it is so: [design.md](des
 | `/healthz` | Is it running |
 | Everything else | The page. Its addresses ([ui.md](ui.md)) are its own matter |
 
-**The list of operations** is `web/src/api/operations.txt`, one `operationId` in each line, in order of the alphabet. Whoever needs a new one adds the line. The web server is built
-with it; what isn't on it is answered with 404 `operation_not_allowed`.
+**The list of operations** is `web/src/api/operations.txt`, one `operationId` in each line, in order of the alphabet. Whoever needs a new one adds the line and runs `tools/api_types.py`,
+which makes the types of the page and the web server's list. What isn't on it is answered with 404 `operation_not_allowed`.
 
 ## Session
 
@@ -95,13 +95,14 @@ No answer at all means the web server or the network is away. Each answer has `O
 | `session` | `{ "Is": "Ending", "EndsAt": "..." }`, `{ "Is": "Ended", "EndedReason": "Idle" }` or `{ "Is": "Changed" }` | The quiet bar; the cover; ask for `/app/session` and `getAuthMe` again |
 | `version` | `{ "Version": "0.1.1" }` | "A new version is ready", at the next change of page |
 
-After a break the browser sends the last number by itself, and the stream goes on from there. An event of the API has the API's number as its `id`.
+After a break the browser sends the last number by itself (`Last-Event-ID`), and the stream goes on from there; a page that opens it anew gives the number in `After`. An event of the API has the API's number as its `id`.
 
 Which screen an event touches is generated from the specification (`x-changed-by`) into `web/src/api/changed-by.ts`.
 
 ## Until the server is there
 
-The page is built against made-up answers in these shapes, with invented people only.
+The page is built against made-up answers in these shapes, with invented people only. The page's side of this contract stands in `web/src/api`: `client.ts` (session, sign-in, requests,
+errors) and `live.ts` (the stream, and which answers an event makes old).
 
 ## Related
 
