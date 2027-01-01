@@ -158,7 +158,7 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
     if (made.isNewPlan) return giveUp();
     leaveAfter(await deleteIt(edit), "Deleted.");
   };
-  const pick = async (PlanNum: number) => {
+  const pick = async ({ PlanNum }: { PlanNum: number }) => {
     const text =
       "Are you sure you want to use the selected plan?  You should NOT use this if the patient is changing insurance.  Use the Drop button instead.";
     if (!made.isNewPlan && !(await ask({ title: "Use this plan?", text, yes: "Use this plan", isCareful: true })))

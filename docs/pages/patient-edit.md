@@ -99,6 +99,8 @@ closes without a save, by Cancel, Esc or another page, `cancelNewPatient` takes 
 
 Three lines at first, each more with **Child**. Below each line open its other fields: e-mail address, SS#, status, and the billing that is usually everybody's. The second
 insurance has a card of its own. Nothing is made before Save, which then shows the family.
+**Pick From List** puts the list of the practice's plans in the place of an insurance's card until one is chosen; its carrier, employer and group go into the fields. It is that plan as long as nobody types
+something else there; then the save finds or makes one.
 
 `add-family.ts`. Up to five lines, the first one the guarantor. The last name and the wireless phone of the first line go to the others with a first name as long as they
 have no other; provider, billing type, clinic and the insurance box go to all. The e-mail address never does: each patient has another one, or none. A condition of a
@@ -132,6 +134,5 @@ Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePat
 - In Add family a clinic is required of the lines that have a name, and not of empty ones.
 - Employers and carriers that begin with what is typed show at once; new names are made by the save, as in the Windows app.
 - Add family has no age beside the birth date, and no country.
-- Not here yet: changing Referred From in Edit patient (with `referrals-patient`), and in Add family **Pick From List** (with `insurance-plan`) and **Comm**
-  (with `commlog`).
+- Not here yet: changing Referred From in Edit patient (with `referrals-patient`), and in Add family **Comm** (with `commlog`).
 - The same question of the API is asked once. If it comes again after a yes, the window stays open.

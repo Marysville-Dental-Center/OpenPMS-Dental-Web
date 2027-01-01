@@ -483,3 +483,24 @@ test("a second insurance has its own subscriber, and each is saved by itself", a
     { Subscriber: 1302, SubscriberID: "SI-006121", Patients: [{ PatNum: 1301 }, { PatNum: 1302 }] },
   ]);
 });
+
+test("a plan picked from the list fills the insurance, and is saved as that plan", async () => {
+  others["POST /patients/AddFamily"] = (say) => say(200, { Guarantor: 1301, Members: [{ PatNum: 1301 }, { PatNum: 1302 }] });
+  others["POST /patplans/Cover"] = (say) => say(200, {});
+  const plan = { PlanNum: 5, CarrierNum: 7, CarrierName: "Sample Insurance", Phone: "(503)555-0119", EmpName: null };
+  const more = { GroupName: "Sample PPO", GroupNum: "1001", ElectID: "", SubscriberCount: 3, Address: "", City: "" };
+  others["GET /insplans/Shown"] = (say) => say(200, { Items: [{ ...plan, ...more, State: "", Zip: "" }], Count: 1 });
+  await typeTwo();
+  type("Subscriber ID", "SI-006120");
+  press("Pick From List");
+  fireEvent.doubleClick(await screen.findByText("Sample PPO"));
+  await waitFor(() => expect(field("Group Name").value).toBe("Sample PPO"));
+  expect([field("Carrier").value, field("Subscriber ID").value]).toEqual(["Sample Insurance", "SI-006120"]);
+  fireEvent.click(screen.getByLabelText("Subscriber"));
+  fireEvent.click(await screen.findByRole("option", { name: "Kim test" }));
+  fireEvent.click(screen.getByLabelText("For"));
+  fireEvent.click(await screen.findByRole("button", { name: "All 2" }));
+  press("Save");
+  await waitFor(() => expect(sent("POST /patplans/Cover")).toHaveLength(1));
+  expect(sent("POST /patplans/Cover")[0]?.body).toMatchObject({ PlanNum: 5, SubscriberID: "SI-006120" });
+});

@@ -29,8 +29,10 @@ import {
   newFamily,
   requiredOfFamily,
   runFamilySave,
+  withPlan,
 } from "./add-family";
 import { beginning, clinics, definitions, genders, positions, providers, statuses, yesNo } from "./choices";
+import { PickPlan } from "../plan/PickPlan";
 import styles from "./Edit.module.css";
 import { Suggestions } from "./EditField";
 import { troubleText } from "./form";
@@ -79,6 +81,8 @@ export function AddFamily({
   const [family, setFamily] = useState(first);
   const [count, setCount] = useState(atFirst);
   const [hasSecond, setHasSecond] = useState(false);
+  /** The insurance for which the list of plans stands in the place of its card. */
+  const [picking, setPicking] = useState<0 | 1 | null>(null);
   const [fault, setFault] = useState("");
   const [saysMissing, setSaysMissing] = useState(false);
   const [isSaving, setSaving] = useState(false);
@@ -176,7 +180,21 @@ export function AddFamily({
       </div>
       {([0, 1] as const)
         .filter((which) => which === 0 || hasSecond)
-        .map((which) => (
+        .map((which) =>
+          picking === which ? (
+            <PickPlan
+              key={which}
+              begin={{
+                EmpName: family.insurances[which].EmployerName,
+                CarrierName: family.insurances[which].CarrierName,
+              }}
+              onPick={(plan) => {
+                shared.change(withPlan(family, which, plan));
+                setPicking(null);
+              }}
+              onCancel={() => setPicking(null)}
+            />
+          ) : (
           <InsuranceCard
             key={which}
             {...shared}
@@ -184,7 +202,7 @@ export function AddFamily({
             carriers={carriers}
             actions={
               <>
-                <Button {...later}>Pick From List</Button>
+                <Button onPress={() => setPicking(which)}>Pick From List</Button>
                 {which === 0 && !hasSecond && (
                   <Button icon="add" onPress={() => setHasSecond(true)}>
                     Insurance 2
@@ -193,7 +211,8 @@ export function AddFamily({
               </>
             }
           />
-        ))}
+          ),
+        )}
     </div>
   );
 }

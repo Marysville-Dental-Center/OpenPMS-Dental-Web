@@ -46,8 +46,9 @@ export function PickPlan({
 }: {
   /** What the form has already: the list begins with the plans of this employer and carrier. */
   begin: { EmpName: string; CarrierName: string };
-  onPick: (PlanNum: number) => Promise<void>;
-  onBlank: () => void;
+  onPick: (plan: Plan) => Promise<void> | void;
+  /** Where there is a plan already, an empty one in its place. */
+  onBlank?: () => void;
   onCancel: () => void;
 }) {
   const [asked, setAsked] = useState({ ...begin, GroupName: "", GroupNum: "", WithHidden: false });
@@ -58,10 +59,11 @@ export function PickPlan({
   const Query = Object.fromEntries(Object.entries(settled).filter(([, value]) => value !== "" && value !== false));
   const read = useApi("listInsPlansShown", { Query: { ...Query, Limit } }, { keepsLast: true });
   const answer = read.data?.data;
-  const [PlanNum] = [...chosen];
-  const pick = async (number: number) => {
+  // Only what the list still shows.
+  const plan = answer?.Items.find((one) => chosen.has(one.PlanNum));
+  const pick = async (plan: Plan) => {
     setReading(true);
-    await onPick(number);
+    await onPick(plan);
     setReading(false);
   };
   const text = (name: "EmpName" | "CarrierName" | "GroupName" | "GroupNum", label: string) => (
@@ -83,12 +85,12 @@ export function PickPlan({
           <Button
             kind="primary"
             busy={isReading}
-            {...(PlanNum === undefined && { why: "Please select a plan first." })}
-            onPress={() => void pick(Number(PlanNum))}
+            {...(!plan && { why: "Please select a plan first." })}
+            onPress={() => plan && void pick(plan)}
           >
             Use this plan
           </Button>
-          <Button onPress={onBlank}>Blank Plan</Button>
+          {onBlank && <Button onPress={onBlank}>Blank Plan</Button>}
           <Button onPress={onCancel}>Cancel</Button>
         </>
       }
@@ -116,7 +118,7 @@ export function PickPlan({
             selection="one"
             selected={chosen}
             onSelect={setChosen}
-            onOpen={(one) => void pick(one.PlanNum)}
+            onOpen={(one) => void pick(one)}
             empty="No plan fits."
           />
         ) : read.isError ? (

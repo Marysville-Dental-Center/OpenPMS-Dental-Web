@@ -418,6 +418,23 @@ function planOf(one: Insurance): Pick<Operations["coverPatients"]["Body"], "Plan
   };
 }
 
+/** One of the practice's plans: its words go into the fields; who is covered and by which ID stays. */
+export function withPlan(
+  family: FamilyDraft,
+  which: 0 | 1,
+  { PlanNum, CarrierNum, CarrierName, Phone, EmpName, GroupName, GroupNum }: Schemas["InsPlanShown"],
+): FamilyDraft {
+  const words = { CarrierName, EmployerName: EmpName ?? "", GroupName, GroupNum };
+  const next: Insurance = {
+    ...family.insurances[which],
+    ...words,
+    CarrierPhone: Phone,
+    plan: { PlanNum, ...words },
+    ...(CarrierNum && { carrier: { CarrierNum, CarrierName, Phone } }),
+  };
+  return { ...family, insurances: which === 0 ? [next, family.insurances[1]] : [family.insurances[0], next] };
+}
+
 /** The insurances that were filled in, by the name of their carrier. */
 export const carriersOf = ({ insurances }: FamilyDraft): readonly string[] =>
   insurances.filter(isFilledIn).map((one) => one.CarrierName);
