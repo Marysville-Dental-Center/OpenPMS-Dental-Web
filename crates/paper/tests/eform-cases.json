@@ -1,0 +1,1742 @@
+{
+  "about": "What an eForm shows with these answers, and what is missing: what web/src/modules/forms/eform/rules.ts and the web server's papers must both make of it, after EFormFields.SetIsHiddenConditFlags, EForms.ValidateRequired and Validate of the Windows app. Written by hand. Fields are as the API has them (EFormField); what is left out is empty or false. day: the day by which ages count, 2026-12-31 where none is named. IsMinor: as getEFormWhole says it; left out where the API doesn't. Signed: the boxes that are signed. pages: each page on which something shows, with its number and the rows of fields that stand side by side. missing: what a save asks for. unseen: fields that have an answer and don't show.",
+  "cases": [
+    {
+      "name": "a box that isn't checked hides its question, and that one the next; both answers are kept",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Do you smoke?",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "RadioButtons",
+          "ValueLabel": "How often?",
+          "ValueString": "Daily",
+          "PickListVis": "Daily|Rarely",
+          "ConditionalParent": "Do you smoke?",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Packs a day",
+          "ValueString": "2",
+          "ConditionalParent": "How often?",
+          "ConditionalValue": "Daily"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": [2, 3]
+    },
+    {
+      "name": "a checked box shows its question, and another choice hides the next one",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Do you smoke?",
+          "ValueString": "X"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "RadioButtons",
+          "ValueLabel": "How often?",
+          "ValueString": "Rarely",
+          "PickListVis": "Daily|Rarely",
+          "ConditionalParent": "Do you smoke?",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Packs a day",
+          "ValueString": "2",
+          "ConditionalParent": "How often?",
+          "ConditionalValue": "Daily"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": [3]
+    },
+    {
+      "name": "all of them show",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Do you smoke?",
+          "ValueString": "X"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "RadioButtons",
+          "ValueLabel": "How often?",
+          "ValueString": "Daily",
+          "PickListVis": "Daily|Rarely",
+          "ConditionalParent": "Do you smoke?",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Packs a day",
+          "ValueString": "2",
+          "ConditionalParent": "How often?",
+          "ConditionalValue": "Daily"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2],
+            [3]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "a form in another language: conditions are in English, and Married is stored",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "RadioButtons",
+          "ValueLabel": "Estado",
+          "ValueString": "Married",
+          "DbLink": "Position",
+          "ValueLabelEnglish": "Status",
+          "PickListVis": "Casado|Menor|",
+          "PickListVisEnglish": "Married|Child|",
+          "PickListDb": "Married|Child|Widowed"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Nombre",
+          "ValueString": "Ana",
+          "ConditionalParent": "Status",
+          "ConditionalValue": "Child|Widowed"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": [2]
+    },
+    {
+      "name": "a form in another language: conditions are in English, and Child is stored",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "RadioButtons",
+          "ValueLabel": "Estado",
+          "ValueString": "Child",
+          "DbLink": "Position",
+          "ValueLabelEnglish": "Status",
+          "PickListVis": "Casado|Menor|",
+          "PickListVisEnglish": "Married|Child|",
+          "PickListDb": "Married|Child|Widowed"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Nombre",
+          "ValueString": "Ana",
+          "ConditionalParent": "Status",
+          "ConditionalValue": "Child|Widowed"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "a form in another language: conditions are in English, and Widowed is stored",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "RadioButtons",
+          "ValueLabel": "Estado",
+          "ValueString": "Widowed",
+          "DbLink": "Position",
+          "ValueLabelEnglish": "Status",
+          "PickListVis": "Casado|Menor|",
+          "PickListVisEnglish": "Married|Child|",
+          "PickListDb": "Married|Child|Widowed"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Nombre",
+          "ValueString": "Ana",
+          "ConditionalParent": "Status",
+          "ConditionalValue": "Child|Widowed"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "a form in another language: conditions are in English, and Divorced is stored",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "RadioButtons",
+          "ValueLabel": "Estado",
+          "ValueString": "Divorced",
+          "DbLink": "Position",
+          "ValueLabelEnglish": "Status",
+          "PickListVis": "Casado|Menor|",
+          "PickListVisEnglish": "Married|Child|",
+          "PickListDb": "Married|Child|Widowed"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Nombre",
+          "ValueString": "Ana",
+          "ConditionalParent": "Status",
+          "ConditionalValue": "Child|Widowed"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": [2]
+    },
+    {
+      "name": "a choice without a link is stored as it is read, in the form's language",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "RadioButtons",
+          "ValueLabel": "¿Fuma?",
+          "ValueString": "Sí",
+          "ValueLabelEnglish": "Smoke?",
+          "PickListVis": "Sí|No",
+          "PickListVisEnglish": "Yes|No"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "¿Cuánto?",
+          "ValueString": "",
+          "ConditionalParent": "Smoke?",
+          "ConditionalValue": "Yes"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "18 on this very day is no longer under 18",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "DateField",
+          "ValueLabel": "Birthdate",
+          "ValueString": "12/31/2008"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "Jon Demo",
+          "ConditionalParent": "Birthdate",
+          "ConditionalValue": "<18"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": [2]
+    },
+    {
+      "name": "one day before the birthday is still under 18",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "DateField",
+          "ValueLabel": "Birthdate",
+          "ValueString": "1/1/2009"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "Jon Demo",
+          "ConditionalParent": "Birthdate",
+          "ConditionalValue": "<18"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "somebody of 65 is not over 65",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "DateField",
+          "ValueLabel": "Birthdate",
+          "ValueString": "1/1/1961"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "Jon Demo",
+          "ConditionalParent": "Birthdate",
+          "ConditionalValue": ">65"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": [2]
+    },
+    {
+      "name": "somebody who becomes 66 on this day is over 65",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "DateField",
+          "ValueLabel": "Birthdate",
+          "ValueString": "12/31/1960"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "Jon Demo",
+          "ConditionalParent": "Birthdate",
+          "ConditionalValue": ">65"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "who was born on February 29 has no birthday yet on February 28",
+      "day": "2026-02-28",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "DateField",
+          "ValueLabel": "Birthdate",
+          "ValueString": "2/29/2008"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "Jon Demo",
+          "ConditionalParent": "Birthdate",
+          "ConditionalValue": "<18"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "and has had it on March 1",
+      "day": "2026-03-01",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "DateField",
+          "ValueLabel": "Birthdate",
+          "ValueString": "2/29/2008"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "Jon Demo",
+          "ConditionalParent": "Birthdate",
+          "ConditionalValue": "<18"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": [2]
+    },
+    {
+      "name": "a date as the API writes it",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "DateField",
+          "ValueLabel": "Birthdate",
+          "ValueString": "2009-01-01"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "Jon Demo",
+          "ConditionalParent": "Birthdate",
+          "ConditionalValue": "<18"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "without a date nothing is hidden",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "DateField",
+          "ValueLabel": "Birthdate",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "Jon Demo",
+          "ConditionalParent": "Birthdate",
+          "ConditionalValue": "<18"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "a date that can't be read hides nothing",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "DateField",
+          "ValueLabel": "Birthdate",
+          "ValueString": "soon"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "Jon Demo",
+          "ConditionalParent": "Birthdate",
+          "ConditionalValue": "<18"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "a condition on a date that is no age hides nothing",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "DateField",
+          "ValueLabel": "Birthdate",
+          "ValueString": "1/1/1980"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "Jon Demo",
+          "ConditionalParent": "Birthdate",
+          "ConditionalValue": "minor"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "for a minor: what only a guardian is asked, and it is required",
+      "IsMinor": true,
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Guardian signs",
+          "ValueString": "X",
+          "ConditionalParent": "{PatientIsMinor}",
+          "ConditionalValue": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "",
+          "IsRequired": true,
+          "ConditionalParent": "Guardian signs",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "School",
+          "ValueString": "Made-up School",
+          "ConditionalParent": "Guardian signs",
+          "ConditionalValue": "X"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2],
+            [3]
+          ]
+        }
+      ],
+      "missing": [
+        {
+          "EFormFieldNum": 2,
+          "page": 1,
+          "text": "Guardian is a required field"
+        }
+      ],
+      "unseen": []
+    },
+    {
+      "name": "for somebody who is no minor it is hidden with all that hangs on it, and not required",
+      "IsMinor": false,
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Guardian signs",
+          "ValueString": "X",
+          "ConditionalParent": "{PatientIsMinor}",
+          "ConditionalValue": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "",
+          "IsRequired": true,
+          "ConditionalParent": "Guardian signs",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "School",
+          "ValueString": "Made-up School",
+          "ConditionalParent": "Guardian signs",
+          "ConditionalValue": "X"
+        }
+      ],
+      "pages": [],
+      "missing": [],
+      "unseen": [1, 3]
+    },
+    {
+      "name": "where the age isn't known it is hidden",
+      "IsMinor": null,
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Guardian signs",
+          "ValueString": "X",
+          "ConditionalParent": "{PatientIsMinor}",
+          "ConditionalValue": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "",
+          "IsRequired": true,
+          "ConditionalParent": "Guardian signs",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "School",
+          "ValueString": "Made-up School",
+          "ConditionalParent": "Guardian signs",
+          "ConditionalValue": "X"
+        }
+      ],
+      "pages": [],
+      "missing": [],
+      "unseen": [1, 3]
+    },
+    {
+      "name": "where the API doesn't say, it is asked",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Guardian signs",
+          "ValueString": "X",
+          "ConditionalParent": "{PatientIsMinor}",
+          "ConditionalValue": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "",
+          "IsRequired": true,
+          "ConditionalParent": "Guardian signs",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "School",
+          "ValueString": "Made-up School",
+          "ConditionalParent": "Guardian signs",
+          "ConditionalValue": "X"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2],
+            [3]
+          ]
+        }
+      ],
+      "missing": [
+        {
+          "EFormFieldNum": 2,
+          "page": 1,
+          "text": "Guardian is a required field"
+        }
+      ],
+      "unseen": []
+    },
+    {
+      "name": "a field that is called like the condition for minors leads nothing",
+      "IsMinor": true,
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "{PatientIsMinor}",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Guardian",
+          "ValueString": "",
+          "ConditionalParent": "{PatientIsMinor}",
+          "ConditionalValue": "X"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "a new insurance is described",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "InsPick",
+          "ValueLabel": "Insurance",
+          "ValueString": "New",
+          "PickListVis": "None|New|Existing"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Carrier",
+          "ValueString": "",
+          "ConditionalParent": "Insurance",
+          "ConditionalValue": "New"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "one that is on file isn't",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "InsPick",
+          "ValueLabel": "Insurance",
+          "ValueString": "InsSubNum:12",
+          "PickListVis": "None|New|Existing"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Carrier",
+          "ValueString": "",
+          "ConditionalParent": "Insurance",
+          "ConditionalValue": "New"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "nor is one that waits",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "InsPick",
+          "ValueLabel": "Insurance",
+          "ValueString": "InsPendingNum:5",
+          "PickListVis": "None|New|Existing"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Carrier",
+          "ValueString": "",
+          "ConditionalParent": "Insurance",
+          "ConditionalValue": "New"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "nor none",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "InsPick",
+          "ValueLabel": "Insurance",
+          "ValueString": "",
+          "PickListVis": "None|New|Existing"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Carrier",
+          "ValueString": "",
+          "ConditionalParent": "Insurance",
+          "ConditionalValue": "New"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "two fields of one name: each of them has to agree",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Agree",
+          "ValueString": "X"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Agree",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Why",
+          "ValueString": "",
+          "ConditionalParent": "Agree",
+          "ConditionalValue": "X"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "two that hang on each other, both checked",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "A",
+          "ValueString": "X",
+          "ConditionalParent": "B",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "CheckBox",
+          "ValueLabel": "B",
+          "ValueString": "X",
+          "ConditionalParent": "A",
+          "ConditionalValue": "X"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "two that hang on each other, one checked: neither shows",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "A",
+          "ValueString": "X",
+          "ConditionalParent": "B",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "CheckBox",
+          "ValueLabel": "B",
+          "ValueString": "",
+          "ConditionalParent": "A",
+          "ConditionalValue": "X"
+        }
+      ],
+      "pages": [],
+      "missing": [],
+      "unseen": [1]
+    },
+    {
+      "name": "a text leads nothing",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "TextField",
+          "ValueLabel": "Name",
+          "ValueString": "Ines"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "More",
+          "ValueString": "",
+          "ConditionalParent": "Name",
+          "ConditionalValue": "Ines Demo"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "a condition whose field isn't there hides nothing",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "TextField",
+          "ValueLabel": "More",
+          "ValueString": "",
+          "ConditionalParent": "Gone",
+          "ConditionalValue": "X"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "a name of more than 255 letters is kept with 255 in the condition",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Do you have a very long question of a made-up form a very long question of a made-up form a very long question of a made-up form a very long question of a made-up form a very long question of a made-up form a very long question of a made-up form a very long question of a made-up form a very long question of a made-up form ",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "More",
+          "ValueString": "",
+          "ConditionalParent": "Do you have a very long question of a made-up form a very long question of a made-up form a very long question of a made-up form a very long question of a made-up form a very long question of a made-up form a very long question of a made-up form a very lo",
+          "ConditionalValue": "X"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "pages keep their numbers, and one on which nothing shows isn't there",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "More?",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "PageBreak",
+          "ValueLabel": "",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "More",
+          "ValueString": "",
+          "ConditionalParent": "More?",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 4,
+          "FieldType": "PageBreak",
+          "ValueLabel": "",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 5,
+          "FieldType": "TextField",
+          "ValueLabel": "City",
+          "ValueString": "",
+          "IsRequired": true
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1]
+          ]
+        },
+        {
+          "number": 3,
+          "rows": [
+            [5]
+          ]
+        }
+      ],
+      "missing": [
+        {
+          "EFormFieldNum": 5,
+          "page": 3,
+          "text": "City is a required field"
+        }
+      ],
+      "unseen": []
+    },
+    {
+      "name": "side by side; a signature, a list of medications and a page's end stand alone",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "TextField",
+          "ValueLabel": "City",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "State",
+          "ValueString": "",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Zip",
+          "ValueString": "",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 4,
+          "FieldType": "SigBox",
+          "ValueLabel": "Sign",
+          "ValueString": "",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 5,
+          "FieldType": "DateField",
+          "ValueLabel": "Date",
+          "ValueString": "",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 6,
+          "FieldType": "MedicationList",
+          "ValueLabel": "{\"Title\":\"Pills\"}",
+          "ValueString": "",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 7,
+          "FieldType": "TextField",
+          "ValueLabel": "Note",
+          "ValueString": "",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 8,
+          "FieldType": "PageBreak",
+          "ValueLabel": "",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 9,
+          "FieldType": "TextField",
+          "ValueLabel": "Last",
+          "ValueString": "",
+          "IsHorizStacking": true
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1, 2, 3],
+            [4],
+            [5],
+            [6],
+            [7]
+          ]
+        },
+        {
+          "number": 2,
+          "rows": [
+            [9]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "what stood beside a hidden one moves up",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Other?",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "TextField",
+          "ValueLabel": "Which",
+          "ValueString": "",
+          "ConditionalParent": "Other?",
+          "ConditionalValue": "X"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Since",
+          "ValueString": "",
+          "IsHorizStacking": true
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1, 3]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "everything required is missing: a box and an insurance are never required",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "TextField",
+          "ValueLabel": "Name",
+          "ValueString": " ",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "DateField",
+          "ValueLabel": "Born",
+          "ValueString": "",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "RadioButtons",
+          "ValueLabel": "Gender",
+          "ValueString": "",
+          "PickListVis": "A|B",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 4,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Agree",
+          "ValueString": "",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 5,
+          "FieldType": "InsPick",
+          "ValueLabel": "Insurance",
+          "ValueString": "",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 6,
+          "FieldType": "PageBreak",
+          "ValueLabel": "",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 7,
+          "FieldType": "MedicationList",
+          "ValueLabel": "{\"Title\":\"Pills\"}",
+          "ValueString": "[]",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 8,
+          "FieldType": "PatientList",
+          "ValueLabel": "{\"Label\":\"Subscriber\"}",
+          "ValueString": "",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 9,
+          "FieldType": "SigBox",
+          "ValueLabel": "",
+          "ValueString": "",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 10,
+          "FieldType": "Label",
+          "ValueLabel": "Words",
+          "ValueString": "",
+          "IsRequired": true
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2],
+            [3],
+            [4],
+            [5]
+          ]
+        },
+        {
+          "number": 2,
+          "rows": [
+            [7],
+            [8],
+            [9],
+            [10]
+          ]
+        }
+      ],
+      "missing": [
+        {
+          "EFormFieldNum": 1,
+          "page": 1,
+          "text": "Name is a required field"
+        },
+        {
+          "EFormFieldNum": 2,
+          "page": 1,
+          "text": "Born is a required field"
+        },
+        {
+          "EFormFieldNum": 3,
+          "page": 1,
+          "text": "Gender is a required field"
+        },
+        {
+          "EFormFieldNum": 7,
+          "page": 2,
+          "text": "Pills is a required field"
+        },
+        {
+          "EFormFieldNum": 8,
+          "page": 2,
+          "text": "Subscriber is a required field"
+        },
+        {
+          "EFormFieldNum": 9,
+          "page": 2,
+          "text": "Signature is a required field"
+        }
+      ],
+      "unseen": []
+    },
+    {
+      "name": "no medication is an answer, and so is a signature",
+      "IsMedicationNone": true,
+      "Signed": [9],
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "TextField",
+          "ValueLabel": "Name",
+          "ValueString": " ",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "DateField",
+          "ValueLabel": "Born",
+          "ValueString": "",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "RadioButtons",
+          "ValueLabel": "Gender",
+          "ValueString": "",
+          "PickListVis": "A|B",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 4,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Agree",
+          "ValueString": "",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 5,
+          "FieldType": "InsPick",
+          "ValueLabel": "Insurance",
+          "ValueString": "",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 6,
+          "FieldType": "PageBreak",
+          "ValueLabel": "",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 7,
+          "FieldType": "MedicationList",
+          "ValueLabel": "{\"Title\":\"Pills\"}",
+          "ValueString": "[]",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 8,
+          "FieldType": "PatientList",
+          "ValueLabel": "{\"Label\":\"Subscriber\"}",
+          "ValueString": "",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 9,
+          "FieldType": "SigBox",
+          "ValueLabel": "",
+          "ValueString": "",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 10,
+          "FieldType": "Label",
+          "ValueLabel": "Words",
+          "ValueString": "",
+          "IsRequired": true
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2],
+            [3],
+            [4],
+            [5]
+          ]
+        },
+        {
+          "number": 2,
+          "rows": [
+            [7],
+            [8],
+            [9],
+            [10]
+          ]
+        }
+      ],
+      "missing": [
+        {
+          "EFormFieldNum": 1,
+          "page": 1,
+          "text": "Name is a required field"
+        },
+        {
+          "EFormFieldNum": 2,
+          "page": 1,
+          "text": "Born is a required field"
+        },
+        {
+          "EFormFieldNum": 3,
+          "page": 1,
+          "text": "Gender is a required field"
+        },
+        {
+          "EFormFieldNum": 8,
+          "page": 2,
+          "text": "Subscriber is a required field"
+        }
+      ],
+      "unseen": []
+    },
+    {
+      "name": "no allergies, and one of them",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "No allergies",
+          "ValueString": "X",
+          "DbLink": "allergiesNone",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Made-up pills",
+          "ValueString": "",
+          "DbLink": "allergy:Made-up pills"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Others",
+          "ValueString": "dust",
+          "DbLink": "allergiesOther"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2],
+            [3]
+          ]
+        }
+      ],
+      "missing": [
+        {
+          "EFormFieldNum": 1,
+          "page": 1,
+          "text": "You cannot have 'No allergies' checked and an allergy checked or written in."
+        }
+      ],
+      "unseen": []
+    },
+    {
+      "name": "neither none nor any",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "No allergies",
+          "ValueString": "",
+          "DbLink": "allergiesNone",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Made-up pills",
+          "ValueString": "",
+          "DbLink": "allergy:Made-up pills"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Others",
+          "ValueString": "",
+          "DbLink": "allergiesOther"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2],
+            [3]
+          ]
+        }
+      ],
+      "missing": [
+        {
+          "EFormFieldNum": 1,
+          "page": 1,
+          "text": "If you do not have any allergies, you must check 'No allergies'"
+        }
+      ],
+      "unseen": []
+    },
+    {
+      "name": "none answers a required text about them",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "No allergies",
+          "ValueString": "X",
+          "DbLink": "allergiesNone",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Made-up pills",
+          "ValueString": "",
+          "DbLink": "allergy:Made-up pills"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Others",
+          "ValueString": "",
+          "DbLink": "allergiesOther",
+          "IsRequired": true
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2],
+            [3]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "one of them answers it",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "No allergies",
+          "ValueString": "",
+          "DbLink": "allergiesNone",
+          "IsRequired": true
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Made-up pills",
+          "ValueString": "X",
+          "DbLink": "allergy:Made-up pills"
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Others",
+          "ValueString": "",
+          "DbLink": "allergiesOther"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2],
+            [3]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    },
+    {
+      "name": "no problems, and one of them",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "CheckBox",
+          "ValueLabel": "No problems",
+          "ValueString": "X",
+          "DbLink": "problemsNone"
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Made-up pain",
+          "ValueString": "X",
+          "DbLink": "problem:Made-up pain"
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1],
+            [2]
+          ]
+        }
+      ],
+      "missing": [
+        {
+          "EFormFieldNum": 1,
+          "page": 1,
+          "text": "You cannot have 'No problems' checked and a problem checked or written in."
+        }
+      ],
+      "unseen": []
+    },
+    {
+      "name": "a kind of field that nobody knows yet shows, and is never missing",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "HologramField",
+          "ValueLabel": "Made up",
+          "ValueString": "?",
+          "IsRequired": true
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [1]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
+    }
+  ]
+}

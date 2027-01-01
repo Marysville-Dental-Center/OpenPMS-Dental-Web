@@ -256,6 +256,7 @@ deleteDisease
 deleteDiseaseDef
 deleteDocument
 deleteDunning
+deleteEForm
 deleteEhrAmendment
 deleteEhrAmendmentFile
 deleteEhrCarePlan
@@ -381,6 +382,7 @@ dropDiscountPlanSub
 dropImageIntoMount
 ensureProgramLinks
 estimatePostcards
+fillEForm
 fillSheet
 fillSheets
 finalizeClaimPaymentDates
@@ -475,6 +477,8 @@ getDocumentStore
 getDocumentThumbnail
 getDocumentView
 getDunning
+getEForm
+getEFormWhole
 getEbill
 getEhrAmendment
 getEhrAmendmentFile
@@ -1060,6 +1064,7 @@ saveDeposit
 saveDiscountPlanSub
 saveDocumentThumbnail
 saveDynamicPayPlan
+saveEForm
 saveEhrAmendmentFile
 saveEhrLab
 saveFeeSchedGroup

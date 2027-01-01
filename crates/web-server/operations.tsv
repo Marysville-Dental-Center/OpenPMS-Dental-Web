@@ -256,6 +256,7 @@ DELETE	/diseases/{DiseaseNum}	deleteDisease	save
 DELETE	/diseasedefs/{DiseaseDefNum}	deleteDiseaseDef	save
 DELETE	/documents/{DocNum}	deleteDocument	save
 DELETE	/dunnings/{DunningNum}	deleteDunning	save
+DELETE	/eforms/{EFormNum}	deleteEForm	save
 DELETE	/ehramendments/{EhrAmendmentNum}	deleteEhrAmendment	save
 DELETE	/ehramendments/{EhrAmendmentNum}/File	deleteEhrAmendmentFile	save
 DELETE	/ehrcareplans/{EhrCarePlanNum}	deleteEhrCarePlan	save
@@ -381,6 +382,7 @@ POST	/discountplansubs/{DiscountSubNum}/Drop	dropDiscountPlanSub	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
 POST	/programs/Ensure	ensureProgramLinks	save
 POST	/postcards/Estimate	estimatePostcards	save
+POST	/eforms/Fill	fillEForm	read
 POST	/sheets/Fill	fillSheet	read
 POST	/sheets/FillMany	fillSheets	read
 POST	/claimpayments/{ClaimPaymentNum}/FinalizeDates	finalizeClaimPaymentDates	save
@@ -475,6 +477,8 @@ GET	/documents/Store	getDocumentStore	read
 GET	/documents/{DocNum}/Thumbnail	getDocumentThumbnail	read
 GET	/documents/{DocNum}/View	getDocumentView	read
 GET	/dunnings/{DunningNum}	getDunning	read
+GET	/eforms/{EFormNum}	getEForm	read
+GET	/eforms/{EFormNum}/Whole	getEFormWhole	read
 GET	/ebills/{EbillNum}	getEbill	read
 GET	/ehramendments/{EhrAmendmentNum}	getEhrAmendment	read
 GET	/ehramendments/{EhrAmendmentNum}/File	getEhrAmendmentFile	read
@@ -1060,6 +1064,7 @@ POST	/deposits/Save	saveDeposit	save
 POST	/discountplansubs/Save	saveDiscountPlanSub	save
 PUT	/documents/{DocNum}/Thumbnail	saveDocumentThumbnail	save
 POST	/payplans/SaveDynamic	saveDynamicPayPlan	save
+POST	/eforms/Save	saveEForm	save
 POST	/ehramendments/{EhrAmendmentNum}/File	saveEhrAmendmentFile	file
 POST	/ehrlabs/Save	saveEhrLab	save
 POST	/feeschedgroups/Save	saveFeeSchedGroup	save

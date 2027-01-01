@@ -484,6 +484,14 @@ export interface Schemas {
   DunningList: { Items: Array<Schemas["Dunning"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   DunningUpdate: { DunMessage?: string; BillingType?: number | null; AgeAccount?: number; InsIsPending?: Schemas["YN"]; MessageBold?: string; EmailSubject?: string; EmailBody?: string; DaysInAdvance?: number; ClinicNum?: number | null; IsSuperFamily?: boolean; EmailType?: Schemas["EmailType"] };
   DynamicPayPlanTPOptions: "None" | "AwaitComplete" | "TreatAsComplete";
+  EForm: { EFormNum?: number; FormType?: Schemas["EnumEFormType"]; PatNum?: number; DateTimeShown?: string | null; Description?: string; DateTEdited?: string | null; MaxWidth?: number; EFormDefNum?: number; Status?: Schemas["EnumEFormStatus"]; RevID?: number; ShowLabelsBold?: boolean; SpaceBelowEachField?: number; SpaceToRightEachField?: number; SaveImageCategory?: number | null; DateTimeSubmitted?: string | null };
+  EFormField: { EFormFieldNum?: number; EFormNum?: number; PatNum?: number; FieldType?: Schemas["EnumEFormFieldType"]; DbLink?: string; ValueLabel?: string; ValueString?: string; ItemOrder?: number; PickListVis?: string; PickListDb?: string; IsHorizStacking?: boolean; IsTextWrap?: boolean; Width?: number; FontScale?: number; IsRequired?: boolean; ConditionalParent?: string; ConditionalValue?: string; LabelAlign?: Schemas["EnumEFormLabelAlign"]; SpaceBelow?: number; ReportableName?: string; IsLocked?: boolean; Border?: Schemas["EnumEFormBorder"]; IsWidthPercentage?: boolean; MinWidth?: number; WidthLabel?: number; SpaceToRight?: number; AutoImport?: boolean; PrefillFromGuar?: boolean; ValueLabelEnglish?: string; PickListVisEnglish?: string; DateTimeSig?: string | null };
+  EFormFieldSaveWhole: (Schemas["EFormFieldUpdate"]) & ({ EFormFieldNum?: number | null; Signature?: Schemas["FormBoxSignature"] });
+  EFormFieldUpdate: { PatNum?: number; FieldType?: Schemas["EnumEFormFieldType"]; DbLink?: string; ValueLabel?: string; ValueString?: string; ItemOrder?: number; PickListVis?: string; PickListDb?: string; IsHorizStacking?: boolean; IsTextWrap?: boolean; Width?: number; FontScale?: number; IsRequired?: boolean; ConditionalParent?: string; ConditionalValue?: string; LabelAlign?: Schemas["EnumEFormLabelAlign"]; SpaceBelow?: number; ReportableName?: string; IsLocked?: boolean; Border?: Schemas["EnumEFormBorder"]; IsWidthPercentage?: boolean; MinWidth?: number; WidthLabel?: number; SpaceToRight?: number; AutoImport?: boolean; PrefillFromGuar?: boolean; ValueLabelEnglish?: string; PickListVisEnglish?: string; DateTimeSig?: string | null };
+  EFormFilled: { EForm: Schemas["EForm"]; Fields: Array<Schemas["EFormField"]>; IsMinor?: boolean | null };
+  EFormSaveWhole: { EFormNum?: number | null; EForm: Schemas["EFormUpdate"]; Fields?: Array<Schemas["EFormFieldSaveWhole"]>; ClearSignatures?: boolean; IsMedicationNone?: boolean };
+  EFormUpdate: { FormType?: Schemas["EnumEFormType"]; PatNum?: number; DateTimeShown?: string | null; Description?: string; DateTEdited?: string | null; MaxWidth?: number; EFormDefNum?: number; Status?: Schemas["EnumEFormStatus"]; RevID?: number; ShowLabelsBold?: boolean; SpaceBelowEachField?: number; SpaceToRightEachField?: number; SaveImageCategory?: number | null; DateTimeSubmitted?: string | null };
+  EFormWhole: { EForm: Schemas["EForm"]; Fields: Array<Schemas["EFormField"]>; Signatures: Array<{ EFormFieldNum: number; IsSigned: boolean; Valid: boolean | null }>; IsAutoImportDue: boolean; IsMinor?: boolean | null };
   EbenefitCategory: "None" | "General" | "Diagnostic" | "Periodontics" | "Restorative" | "Endodontics" | "MaxillofacialProsth" | "Crowns" | "Accident" | "Orthodontics" | "Prosthodontics" | "OralSurgery" | "RoutinePreventive" | "DiagnosticXRay" | "Adjunctive";
   Ebill: { EbillNum?: number; ClinicNum?: number | null; ClientAcctNumber?: string; PracticeAddress?: Schemas["EbillAddress"]; RemitAddress?: Schemas["EbillAddress"]; HasCredentials?: boolean };
   EbillAddress: "PracticePhysical" | "PracticeBilling" | "PracticePayTo" | "ClinicPhysical" | "ClinicBilling" | "ClinicPayTo";
@@ -593,7 +601,11 @@ export interface Schemas {
   EnumCobRule: "Basic" | "Standard" | "CarveOut" | "SecondaryMedicaid";
   EnumCodeGroupFixed: "None" | "BW" | "PanoFMX" | "Exam" | "Perio" | "Prophy" | "SRP" | "FMDebride" | "Fluoride" | "Sealant";
   EnumCommReferralBehavior: "None" | "TopAnchored" | "Hidden";
+  EnumEFormBorder: "None" | "ThreeD";
+  EnumEFormFieldType: "TextField" | "Label" | "DateField" | "CheckBox" | "RadioButtons" | "SigBox" | "PageBreak" | "MedicationList" | "PatientList" | "InsPick";
+  EnumEFormLabelAlign: "TopLeft" | "LeftLeft" | "Right";
   EnumEFormStatus: "None" | "ShowInEClipboard" | "Filled";
+  EnumEFormType: "PatientForm" | "MedicalHistory" | "Consent";
   EnumImgDeviceType: "TwainRadiograph" | "XDR" | "TwainMulti";
   EnumLimitedCustomFamily: "None" | "Patient" | "Family" | "SuperFamily";
   EnumMaintFailingAnswer: "No" | "Yes" | "None";
@@ -2111,6 +2123,7 @@ export interface Operations {
   deleteDiseaseDef: { Path: { DiseaseDefNum: number }; Answer: undefined };
   deleteDocument: { Path: { DocNum: number }; Query?: { Reason?: "Deleted" | "Cancelled" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteDunning: { Path: { DunningNum: number }; Answer: undefined };
+  deleteEForm: { Path: { EFormNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEhrAmendment: { Path: { EhrAmendmentNum: number }; Answer: undefined };
   deleteEhrAmendmentFile: { Path: { EhrAmendmentNum: number }; Answer: undefined };
   deleteEhrCarePlan: { Path: { EhrCarePlanNum: number }; Answer: undefined };
@@ -2236,6 +2249,7 @@ export interface Operations {
   dropImageIntoMount: { Path: { MountNum: number }; Body: { Document: Schemas["ImageSeen"]; MountItemNum?: number | null; InSlot?: Schemas["ImageSeen"] | null }; Answer: Schemas["MountImagesPlaced"] };
   ensureProgramLinks: { Body: { ProgNames?: Array<string> }; Answer: Schemas["ProgramLinksEnsured"] };
   estimatePostcards: { Body: (Schemas["PostcardRecipientsRequest"]) & ({ DesignID: number; MailClass: "FirstClass" | "Standard"; MailDate: string }); Answer: Schemas["PostcardEstimate"] };
+  fillEForm: { Body: { EFormDefNum?: number; BuiltIn?: "PatientRegistration" | "MedicalHist" | "Consent" | "DentalHist" | "HIPPA"; PatNum: number; ClinicNum?: number | null }; Answer: Schemas["EFormFilled"] };
   fillSheet: { Body: Schemas["SheetFill"]; Answer: Schemas["SheetFilled"] };
   fillSheets: { Body: Schemas["SheetsFill"]; Answer: Schemas["SheetsFilled"] };
   finalizeClaimPaymentDates: { Path: { ClaimPaymentNum: number }; Body: { OnlyClaimNum?: number | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -2330,6 +2344,8 @@ export interface Operations {
   getDocumentThumbnail: { Path: { DocNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getDocumentView: { Path: { DocNum: number }; Query?: { SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Schemas["DocumentView"] };
   getDunning: { Path: { DunningNum: number }; Answer: Schemas["Dunning"] };
+  getEForm: { Path: { EFormNum: number }; Answer: Schemas["EForm"] };
+  getEFormWhole: { Path: { EFormNum: number }; Answer: Schemas["EFormWhole"] };
   getEbill: { Path: { EbillNum: number }; Answer: Schemas["Ebill"] };
   getEhrAmendment: { Path: { EhrAmendmentNum: number }; Answer: Schemas["EhrAmendment"] };
   getEhrAmendmentFile: { Path: { EhrAmendmentNum: number }; Query?: { Attachment?: boolean }; Answer: Blob };
@@ -2915,6 +2931,7 @@ export interface Operations {
   saveDiscountPlanSub: { Body: { PatNum: number; DiscountPlanNum: number; DateEffective?: string | null; DateTerm?: string | null; SubNote?: string; PlanNote?: string | null }; Answer: Schemas["DiscountPlanSub"] };
   saveDocumentThumbnail: { Path: { DocNum: number }; Body: { Picture: string }; Answer: undefined };
   saveDynamicPayPlan: { Body: Schemas["PayPlanDynamicSave"]; Answer: Schemas["PayPlanSaved"] };
+  saveEForm: { Body: Schemas["EFormSaveWhole"]; Answer: Schemas["EFormWhole"] };
   saveEhrAmendmentFile: { Path: { EhrAmendmentNum: number }; Body: FormData; Answer: Schemas["EhrAmendment"] };
   saveEhrLab: { Body: Schemas["EhrLabSave"]; Answer: Schemas["EhrLabSaved"] };
   saveFeeSchedGroup: { Body: { FeeSchedGroupNum?: number | null; Description: string; FeeSchedNum: number; ClinicNums: Array<number>; CopyFromClinicNum?: number | null }; Answer: Schemas["FeeSchedGroup"] };
@@ -3456,6 +3473,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteDiseaseDef: ["DELETE", "/diseasedefs/{DiseaseDefNum}"],
   deleteDocument: ["DELETE", "/documents/{DocNum}"],
   deleteDunning: ["DELETE", "/dunnings/{DunningNum}"],
+  deleteEForm: ["DELETE", "/eforms/{EFormNum}"],
   deleteEhrAmendment: ["DELETE", "/ehramendments/{EhrAmendmentNum}"],
   deleteEhrAmendmentFile: ["DELETE", "/ehramendments/{EhrAmendmentNum}/File"],
   deleteEhrCarePlan: ["DELETE", "/ehrcareplans/{EhrCarePlanNum}"],
@@ -3581,6 +3599,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   dropImageIntoMount: ["POST", "/mounts/{MountNum}/Drop"],
   ensureProgramLinks: ["POST", "/programs/Ensure"],
   estimatePostcards: ["POST", "/postcards/Estimate"],
+  fillEForm: ["POST", "/eforms/Fill"],
   fillSheet: ["POST", "/sheets/Fill"],
   fillSheets: ["POST", "/sheets/FillMany"],
   finalizeClaimPaymentDates: ["POST", "/claimpayments/{ClaimPaymentNum}/FinalizeDates"],
@@ -3675,6 +3694,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getDocumentThumbnail: ["GET", "/documents/{DocNum}/Thumbnail"],
   getDocumentView: ["GET", "/documents/{DocNum}/View"],
   getDunning: ["GET", "/dunnings/{DunningNum}"],
+  getEForm: ["GET", "/eforms/{EFormNum}"],
+  getEFormWhole: ["GET", "/eforms/{EFormNum}/Whole"],
   getEbill: ["GET", "/ebills/{EbillNum}"],
   getEhrAmendment: ["GET", "/ehramendments/{EhrAmendmentNum}"],
   getEhrAmendmentFile: ["GET", "/ehramendments/{EhrAmendmentNum}/File"],
@@ -4260,6 +4281,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveDiscountPlanSub: ["POST", "/discountplansubs/Save"],
   saveDocumentThumbnail: ["PUT", "/documents/{DocNum}/Thumbnail"],
   saveDynamicPayPlan: ["POST", "/payplans/SaveDynamic"],
+  saveEForm: ["POST", "/eforms/Save"],
   saveEhrAmendmentFile: ["POST", "/ehramendments/{EhrAmendmentNum}/File"],
   saveEhrLab: ["POST", "/ehrlabs/Save"],
   saveFeeSchedGroup: ["POST", "/feeschedgroups/Save"],
