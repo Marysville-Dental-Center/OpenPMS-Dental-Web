@@ -90,8 +90,8 @@ Import, Paste and Forms are tried against made-up answers, in Chromium at 1280, 
 file whole into the browser's memory to work out its SHA-256, so a very long film may be too much for it; the line says so then. The Windows app can send new images of some categories to an image analysis by itself; the web app
 doesn't.
 
-**Scan** is not built: scanners in the network are the web server's work. Neither is **Import Automatically**, nor deleting the chosen files of a folder after they were imported. Whether a browser may delete files of a folder that a person chose, and how often it asks, has to be tried.
+**Scan** is not built; the web server's part of it is. What is proposed for it and for a folder that is watched: [scan.md](scan.md). **Import Automatically** isn't built either, nor deleting the chosen files of a folder after they were imported. Whether a browser may delete files of a folder that a person chose, and how often it asks, has to be tried.
 
 ## Related
 
-[images.md](images.md) · [image-info.md](image-info.md) · [mount.md](mount.md) · [../design.md](../design.md#9-files-and-images)
+[scan.md](scan.md) · [images.md](images.md) · [image-info.md](image-info.md) · [mount.md](mount.md) · [../design.md](../design.md#9-files-and-images)
