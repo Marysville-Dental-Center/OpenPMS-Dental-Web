@@ -92,6 +92,24 @@ test("no answer, and the same once more: then it is known", async () => {
   expect(outbox.isAnother({ ...draft, text: "Other" }, about)).toBe(false);
 });
 
+test("one that was sent again after a question goes as it was when its answer is lost too", async () => {
+  const outbox = old();
+  wire.send.mockResolvedValueOnce(no("confirm_required", 409));
+  await outbox.send(draft, about);
+  expect(outbox.mayHaveGone).toBe(false);
+  wire.send.mockResolvedValueOnce(lost);
+  expect(await outbox.send(draft, about, true)).toEqual({ is: "open", of: "send" });
+  // The sign-in has ended: of the one before that says nothing.
+  wire.send.mockResolvedValueOnce(no("session_ended", 401));
+  await outbox.send(draft, about);
+  expect(outbox.mayHaveGone).toBe(true);
+  expect(await outbox.send(draft, about)).toEqual({ is: "sent" });
+  const [, second, third, fourth] = wire.send.mock.calls;
+  expect(second?.[0].Confirm).toEqual(["send_in_doubt"]);
+  expect([third, fourth]).toEqual([second, second]);
+  expect(outbox.mayHaveGone).toBe(false);
+});
+
 test("another autograph that the API adds makes another message", async () => {
   const outbox = new Outbox(wire, null);
   wire.send.mockResolvedValueOnce(lost);

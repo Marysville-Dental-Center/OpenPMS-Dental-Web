@@ -3,7 +3,7 @@
 // changed. Nothing is sent twice: an answer that got lost is found out with the same key, and only when somebody presses Send again.
 import { ApiError } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
-import { mayHaveGone, OpenSend } from "../../../app/open";
+import { mayHaveGone, OpenSend, saysSo } from "../../../app/open";
 import type { Saved } from "../../../app/saving";
 import {
   type Draft,
@@ -71,6 +71,8 @@ export class Outbox {
   readonly #wire: Wire;
   #stored: { message: Message; etag: string | null; draft: Draft } | null;
   readonly #open = new OpenSend();
+  /** What may have gone, by its words: the request as it went out. */
+  readonly #lost = new Map<string, SendBody>();
 
   constructor(wire: Wire, stored: { message: Message; etag: string | null; draft: Draft } | null) {
     this.#wire = wire;
@@ -80,6 +82,11 @@ export class Outbox {
   /** Whether this would be another message than the one that may have gone already: then one is asked first. */
   isAnother(draft: Draft, about: About): boolean {
     return this.#open.isAnother(wordsOfAll(draft, about));
+  }
+
+  /** No answer came to a message, and nobody knows yet what became of it. */
+  get mayHaveGone(): boolean {
+    return this.#lost.size > 0;
   }
 
   async save(draft: Draft, about: About): Promise<Went> {
@@ -106,7 +113,8 @@ export class Outbox {
       const kept = await this.#keep(draft);
       if (kept.is !== "saved") return kept;
     }
-    const body: SendBody = {
+    const words = wordsOfAll(draft, about);
+    const body: SendBody = this.#lost.get(words) ?? {
       ...(number
         ? { EmailMessageNum: number, EmailAddressNum: draft.from, FromAddress: draft.fromText }
         : {
@@ -123,7 +131,9 @@ export class Outbox {
     };
     const sent = await this.#wire.send(body);
     const isOpen = !sent.ok && mayHaveGone(sent.error);
-    this.#open.went(wordsOfAll(draft, about), sent.ok ? null : sent.error);
+    this.#open.went(words, sent.ok ? null : sent.error);
+    if (isOpen) this.#lost.set(words, body);
+    else if (sent.ok || saysSo(sent.error)) this.#lost.delete(words);
     if (!sent.ok) {
       if (isOpen) return { is: "open", of: "send" };
       if (number && codeOf(sent.error) === "not_found") return { is: "taken", how: "deleted" };

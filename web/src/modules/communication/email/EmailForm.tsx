@@ -62,9 +62,9 @@ const isSameFile = (one: Source) => (other: Source) =>
 
 /** How the page talks to the API about one message. */
 function useWire(): Wire {
-  const { save: create } = useSave("createEmailMessage", { hasOwnRule: true });
+  const { save: create } = useSave("createEmailMessage", { record: "the draft" });
   const { save: update } = useSave("updateEmailMessage");
-  const { save: attach } = useSave("setEmailMessageAttachments", { hasOwnRule: true });
+  const { save: attach } = useSave("setEmailMessageAttachments", { record: "the draft" });
   const { save: send } = useSave("sendEmailMessage", { hasOwnRule: true });
   return {
     create: (Body) => create({ Body }),
@@ -402,6 +402,7 @@ export function EmailForm({
   };
   const save = async () => {
     if (busy || isUploading || papers.isMaking || taken) return;
+    if (!stored && outbox.mayHaveGone && !(await ask(draftBeside))) return;
     setMessage(null);
     setBusy("saving");
     const went = await outbox.save(draft, about);
@@ -700,6 +701,13 @@ export function EmailForm({
   );
 }
 
+const draftBeside = {
+  title: "Save it as a draft too?",
+  text: "No answer came when you sent it, so it may have gone. The draft would be a second message. Send, without a change, finds out whether it went.",
+  yes: "Save a draft",
+  no: "Don't save",
+  isCareful: true,
+} as const;
 export const sendAgain = {
   title: "Send it again?",
   text: "This message may have been sent already. Look first whether it arrived. Sent again, it may arrive twice.",

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
 import { PracticeTime } from "../../../app/clock";
 import { newMemory } from "../../../app/data";
+import { DoubtProvider } from "../../../app/doubt";
 import { NoticeProvider } from "../../../app/notice";
 import { SidePanelProvider, useSidePanel } from "../../../app/panel";
 import { type PanelInputs, useOpenPanel } from "../../../app/panels";
@@ -148,6 +149,10 @@ async function serve(
   }
   if (method === "PUT")
     return say(412, { type: "about:blank", title: "Changed", status: 412, code: "precondition_failed" });
+  if (method === "POST" && plain === "/emailmessages" && drafts > 0) {
+    drafts -= 1;
+    throw new TypeError("Failed to fetch");
+  }
   if (method === "POST") return say(201, { ...sent, ...given });
   return plain === `/emailmessages/${row.EmailMessageNum}`
     ? say(200, row)
@@ -167,6 +172,9 @@ function Page({ inputs }: { inputs: PanelInputs["email-compose"] }) {
   );
 }
 
+/** So many drafts get no answer. */
+let drafts: number;
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-12T17:05:30Z") });
   granted = ["EmailSend", "EmailMessageDelete", "ChartModule", "FamilyModule"];
@@ -176,6 +184,7 @@ beforeEach(() => {
   papers = ["%PDF-1.4 made up"];
   sends = [{ status: 200, body: {} }];
   puts = [];
+  drafts = 0;
   lists = {
     EmailAddresses: [
       {
@@ -234,7 +243,9 @@ async function open(inputs: PanelInputs["email-compose"] = { PatNum: 912 }) {
           <AskProvider>
             <NoticeProvider>
               <SidePanelProvider>
-                <Page inputs={inputs} />
+                <DoubtProvider>
+                  <Page inputs={inputs} />
+                </DoubtProvider>
               </SidePanelProvider>
             </NoticeProvider>
           </AskProvider>
@@ -343,6 +354,42 @@ test("no answer: what one wrote stays, and the same again goes with the same key
   expect(first?.key).toBeTruthy();
   expect(second?.key).toBe(first?.key);
   expect(second?.body).toEqual(first?.body);
+});
+
+test("one that may have gone isn't saved as a draft beside it without a question", async () => {
+  sends = [null];
+  await open();
+  change(await textField(), "Hello");
+  press("Send");
+  await screen.findByText(/may have gone/);
+  press("Save");
+  await screen.findByRole("dialog", { name: "Save it as a draft too?" });
+  press("Don't save");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(saves().filter(({ path }) => path === "/emailmessages")).toEqual([]);
+  press("Save");
+  fireEvent.click(await screen.findByRole("button", { name: "Save a draft" }));
+  await isGone();
+  expect(saves().filter(({ path }) => path === "/emailmessages")).toHaveLength(1);
+});
+
+test("no answer to a draft: nothing else is saved before it is known, and the same goes with its key", async () => {
+  drafts = 2;
+  await open();
+  change(await textField(), "Hello");
+  press("Save");
+  await screen.findByText(/the draft may be saved already/);
+  fireEvent.click(screen.getByRole("button", { name: "Save again" }));
+  await waitFor(() => expect(saves()).toHaveLength(2));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Save again" }).getAttribute("aria-busy")).not.toBe("true"),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Save again" }));
+  await isGone();
+  await screen.findByText("Draft saved");
+  const [first, ...others] = saves();
+  expect(first?.key).toBeTruthy();
+  expect(others).toEqual([first, first]);
 });
 
 test("changed after that it is another message: it asks first, and goes with a key of its own", async () => {
