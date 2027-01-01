@@ -212,6 +212,9 @@ function Send({ DepositNum, etag, isSent, onDoubt, onClose }: Omit<Props, "isInD
   );
 }
 
+/** The server says "not since" of one without a time too, but nobody knows it then. */
+const mayBeIt = ({ IsSinceSend, CreatedAt }: NonNullable<Sent["Found"]>[number]): boolean => IsSinceSend || !CreatedAt;
+
 const noDoubt = "This deposit is no longer in doubt. Close this, and look at the list again.";
 
 /** A person looks there, and says what there is. */
@@ -232,9 +235,9 @@ function Settle({ DepositNum, onClose }: Pick<Props, "DepositNum" | "onClose">) 
       const inputs = { Path: { DepositNum }, Query: { Look: true } };
       const { data } = await read("getDepositQuickBooksOnlineSend", inputs);
       setLooked(data);
-      const since = (data.Found ?? []).filter(({ IsSinceSend }) => IsSinceSend);
+      const [only, ...others] = (data.Found ?? []).filter(mayBeIt);
       // It can only be that one (QuickBooksOnlineCalls.GetFoundID).
-      setChosen(since.length === 1 ? (since[0]?.ID ?? null) : null);
+      setChosen(only?.IsSinceSend && others.length === 0 ? only.ID : null);
       if (data.State !== "InDoubt") setTrouble(noDoubt);
     } catch (error) {
       setNotAsked(quickBooksWords(error));
@@ -297,11 +300,15 @@ function Settle({ DepositNum, onClose }: Pick<Props, "DepositNum" | "onClose">) 
               one.AccountName,
               one.Memo,
               one.CreatedAt && `made ${momentText(momentOf(one.CreatedAt))}`,
-              one.IsSinceSend ? "since it was sent" : "before it was sent: another one",
+              one.IsSinceSend
+                ? "since it was sent"
+                : one.CreatedAt
+                  ? "before it was sent: another one"
+                  : "when it was made isn't known",
             ]
               .filter(Boolean)
               .join(", ");
-            return one.IsSinceSend ? (
+            return mayBeIt(one) ? (
               <label key={one.ID}>
                 <input type="radio" name="found" checked={chosen === one.ID} onChange={() => setChosen(one.ID)} />
                 {` ${text}`}

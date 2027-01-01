@@ -1472,6 +1472,7 @@ Where both programs show or do something else with the same data, although the w
 | `cards` | A card number can be typed, of which the last four digits are saved | Only four digits can be typed | It stays so: no card number in the page |
 | `cards` | Next Charge Date counts from the start date, also when that is over | It counts from today then | It stays so |
 | `insurance-payments` | Before a payer's card is charged, the amount, the date and the permission for that day are checked. Save checks the type and the deposit, and may refuse another amount or clinic | All that Save needs is checked before the charge. Another amount or clinic of a stored payment is saved first | It stays so |
+| `deposits` | Check QBO calls a deposit found there without a time "made before this one was sent: another deposit" | It says that the time isn't known, and it can be chosen | It stays so |
 | `repeat-charge` | Manual adds the procedure, and Delete deletes the charge, at once | Both ask first | It stays so |
 | `card-entry` | After the approval the payment window is saved | The server writes the payment with the approval | It stays so |
 | `kiosk` | The computer itself becomes a kiosk, for one patient after the other | The page shows the kiosks, and loads and clears them. A browser is never one: patients have an app of their own for it | It stays so |
