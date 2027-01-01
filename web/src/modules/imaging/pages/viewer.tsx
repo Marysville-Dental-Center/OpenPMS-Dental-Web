@@ -21,6 +21,7 @@ import { Empty, Loading } from "../../../ui/States";
 import { fileKindOf } from "../answers";
 import { dayOf } from "../categories";
 import { Enhance } from "../Enhance";
+import { isEnhanceWanted } from "../enhanceFirst";
 import { fullPicture, type Shown, useOpenSize } from "../full";
 import { DocumentContent } from "../Item";
 import { useMoreOf } from "../ItemHead";
@@ -150,6 +151,11 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
     controls.current?.querySelector<HTMLElement>("button[aria-pressed=true], button, input")?.focus();
   };
   useKeys(canEnhance ? [{ keys: "A", does: "To the controls of Enhance", run: toControls }] : []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as it opens
+  useEffect(() => {
+    // In a moment, as the page itself isn't through with opening yet.
+    if (isEnhanceWanted(document.DocNum ?? 0) && canEnhance) setTimeout(toControls);
+  }, []);
   // What the part above the image reads anyway. Nothing is asked for here.
   const mount = useApi(
     "getMountView",

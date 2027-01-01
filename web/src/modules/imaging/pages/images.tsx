@@ -25,6 +25,7 @@ import { type Category, categoriesOf, categoryForNew, type Definition, type List
 import { NOT_YET } from "../changes/rights";
 import { choosing, only, type Several } from "../changes/several";
 import { nameOfRow } from "../changes/whole";
+import { wantEnhance } from "../enhanceFirst";
 import { FormsPanel } from "../Forms";
 import { ImportPanel } from "../Import";
 import { useInfo } from "../Info";
@@ -306,6 +307,10 @@ function ImagesOf({
     const mount = row?.MountNum === undefined ? "" : `?mount=${row.MountNum}`;
     router.history.push(`/patients/${patNum}/capture${mount}`);
   };
+  const openAtEnhance = (docNum: number) => {
+    wantEnhance(docNum);
+    openDocument(docNum);
+  };
   const open = (one: ImageRow) => {
     if (one.DocNum !== undefined && hasOwnPage(one)) openDocument(one.DocNum);
   };
@@ -338,7 +343,14 @@ function ImagesOf({
   });
   const latest = useRef({ chosen, others, categories });
   latest.current = { chosen, others, categories };
-  const single = useEntries({ row, patNum, hasTeeth: lists.hasTeeth, acts, onOpen: open });
+  const single = useEntries({
+    row,
+    patNum,
+    hasTeeth: lists.hasTeeth,
+    acts,
+    onOpen: open,
+    onEnhance: ({ DocNum }) => DocNum && openAtEnhance(DocNum),
+  });
   const ofAll = useSeveralEntries(rowsOfAll, acts);
   const entries: MenuEntries = isSeveral ? [ofAll.group, "line", ofAll.remove] : single;
   const [menu, setMenu] = useState<Point | null>(null);
@@ -633,6 +645,7 @@ function ImagesOf({
               mountNum={row.MountNum}
               toothNumbers={lists.toothNumbers}
               onOpen={openDocument}
+              onEnhance={openAtEnhance}
               head={isSeveral ? null : actions}
               entries={single}
               isIdle={isSeveral}

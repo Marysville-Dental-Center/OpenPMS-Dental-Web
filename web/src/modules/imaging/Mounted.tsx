@@ -44,6 +44,8 @@ interface ChosenMountProps {
   mountNum: number;
   toothNumbers: number;
   onOpen: (docNum: number) => void;
+  /** Large too, at the controls for brightness and filters. */
+  onEnhance: (docNum: number) => void;
   /** Where its menu stands. */
   head: HTMLElement | null;
   /** What can be done with the mount as a whole (`useEntries`). */
@@ -83,6 +85,7 @@ function OpenMount({
   mountNum,
   toothNumbers,
   onOpen,
+  onEnhance,
   head,
   entries,
   hasTeeth,
@@ -297,6 +300,7 @@ function OpenMount({
     const moving: Blocked = toEditMount(missing, mount.Mount, [document]);
     const retaking = toRetake(missing, mount.Mount, document);
     const open = { text: "Open", keys: "Enter", onSelect: () => onOpen(DocNum) };
+    const enhance = { text: "Enhance", keys: "A", onSelect: () => onEnhance(DocNum) };
     const info: MenuEntry[] = [
       { text: "Info", keys: "Alt+Enter", onSelect: () => openInfo({ docNum: DocNum }) },
       ...(hasTeeth ? [{ text: "Teeth", keys: "T", onSelect: () => openInfo({ docNum: DocNum }, "teeth") }] : []),
@@ -324,6 +328,7 @@ function OpenMount({
       const why = free === null ? 'No slot is free. "Move to slot..." puts it in place of another.' : undefined;
       return [
         open,
+        enhance,
         ...info,
         ...leaving,
         "line",
@@ -340,6 +345,7 @@ function OpenMount({
     }
     return [
       open,
+      enhance,
       ...info,
       ...leaving,
       "line",

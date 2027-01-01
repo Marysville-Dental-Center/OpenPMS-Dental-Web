@@ -55,7 +55,7 @@ sharpen 20, smooth low). Then the practice's own.
 - **A preset is pressed** when the image looks like it, however it came to that. Of two with the same look it is the first.
 - **An own preset** is renamed, updated or deleted by right click on it (or the menu key), and by the **...** behind the presets, which belongs to the own one that was chosen last. So one chooses it,
   moves the sliders, and updates it.
-- **Below 960 points of width** the controls stand under the image, closed at first. **Enhance** or the key `A` opens them.
+- **Below 960 points of width** the controls stand under the image, closed at first. **Enhance** or the key `A` opens them, and so does Enhance beside the list and in a mount.
 - **After a change** a gray image isn't sent again: the server says that its samples are the same. A picture in color comes anew with its look in it, so it changes when the slider is let go and not
   before, and the key `O` says that its original shows only by the preset.
 - **Dragging with the right button** on a gray image, also beside the list, changes contrast (sideways) and brightness (up and down) and saves at the end. On a picture in color it changes nothing and says so: there the sliders do it.

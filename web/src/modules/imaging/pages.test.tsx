@@ -985,6 +985,23 @@ test("all in mount: asks with their number, and sends what each may take", async
   await screen.findByText("16 images look like this one");
 });
 
+test("Enhance, or the key A, beside the list and in a mount opens the image large at its controls", async () => {
+  permissions = mayEdit;
+  start("/patients/912/images?document=912002");
+  await tree();
+  await facts(/zoom/);
+  fireEvent.keyDown(document.body, { key: "a" });
+  await waitFor(() => expect(location.pathname).toBe("/images/912002"));
+  const preset = () => document.activeElement?.closest("fieldset, div")?.textContent ?? "";
+  await waitFor(() => expect(preset()).toContain("Original"), { timeout: 5000 });
+  cleanup();
+  start("/patients/912/images?mount=912");
+  fireEvent.contextMenu(await screen.findByRole("option", { name: /^Slot 5/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Enhance/ }));
+  await waitFor(() => expect(location.pathname).toBe("/images/912705"));
+  await waitFor(() => expect(preset()).toContain("Original"), { timeout: 5000 });
+});
+
 test("the key O shows it as it was taken until the next click, and saves nothing", async () => {
   permissions = mayEdit;
   await enhance("/images/912002");
@@ -1430,6 +1447,7 @@ test("one menu by right click in the list and in the strip, by the menu key, and
   };
   const all = [
     "Open largeEnter",
+    "EnhanceA",
     "InfoAlt+Enter",
     "TeethT",
     "Find Tasks",

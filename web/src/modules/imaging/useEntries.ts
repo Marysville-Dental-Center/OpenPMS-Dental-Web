@@ -89,12 +89,15 @@ export function useEntries({
   hasTeeth,
   acts,
   onOpen,
+  onEnhance,
 }: {
   row: ImageRow | undefined;
   patNum: number;
   hasTeeth: boolean;
   acts: WholeActs;
   onOpen: (row: ImageRow) => void;
+  /** Large too, at the controls for brightness and filters. */
+  onEnhance: (row: ImageRow) => void;
 }): MenuEntries {
   const { missing } = useRights();
   const { DocNum = 0, MountNum = 0 } = row ?? {};
@@ -137,7 +140,12 @@ export function useEntries({
         ? [out.printPdf(DocNum, nameOfRow(row))]
         : [];
   return [
-    ...(hasOwnPage(row) ? [{ text: "Open large", keys: "Enter", onSelect: () => onOpen(row) }] : []),
+    ...(hasOwnPage(row)
+      ? [
+          { text: "Open large", keys: "Enter", onSelect: () => onOpen(row) },
+          { text: "Enhance", keys: "A", onSelect: () => onEnhance(row) },
+        ]
+      : []),
     {
       text: "Info",
       keys: "Alt+Enter",
