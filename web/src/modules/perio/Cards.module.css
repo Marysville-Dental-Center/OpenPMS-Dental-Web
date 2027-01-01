@@ -44,6 +44,8 @@
 
 .checks {
   display: grid;
+  /* So that each label has one line beside the chart */
+  margin: 0 -0.625rem;
 }
 
 .checks label {

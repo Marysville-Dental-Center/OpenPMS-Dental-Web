@@ -92,6 +92,7 @@ function answer(one: Asked): Response | Promise<Response> {
     const Items = names.map((Name) => ({ Name, Version: "1", Rows: lists()[Name] ?? [] }));
     return json({ Items, ServerDateTime: "2026-12-31T18:00:00Z" });
   }
+  if (address.startsWith("/api/v1/chartmodules/912")) return json({ PatNum: 912, Covers: { PatNums: [912] } });
   if (address.endsWith("/PerioChart")) return json(chart(), 200, { ETag: '"chart"' });
   if (address.startsWith("/api/v1/perioexams")) return save(one);
   if (address === "/api/v1/documents/Files") return json({ PatNum: 912, FileName: "perio.png", Sha256: "00" });

@@ -1278,8 +1278,11 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 0. In both programs: 0.
+New features written down: 1. In both programs: 0.
 
+| Lacks it | Feature | Since | Place | Phase |
+|---|---|---|---|---|
+| Windows app | Undo in the perio chart | 2027-01-01 | Perio chart | 3 |
 <!-- /generated -->
 
 ## Known differences

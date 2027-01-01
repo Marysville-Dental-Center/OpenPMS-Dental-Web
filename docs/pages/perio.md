@@ -16,6 +16,7 @@ with `AutoSave` and `VoiceCharting`; `FormPerioEdit`, `FormPerioGraphical`, `For
 | `entering.ts`, `keys.ts` | What each key does; dragging, selected teeth, Undo |
 | `red.ts`, `exams.ts`, `paper.ts` | Red numbers, Count Teeth, indexes, comparing; earlier exams; printed words |
 | `saving.ts` | Keeps one exam while it is typed: when it is saved, and what becomes of a save that fails |
+| `opening.ts` | The patient's chart is opened first |
 | `usePerio.ts`, `actions.ts` | All requests; what can be done, and why not |
 | `view.ts`, `PerioGrid.tsx` | What is drawn, and the chart itself |
 | `Perio.tsx`, `Cards.tsx`, `Panels.tsx` | The page, what stands beside the chart, Edit Perio Date and Numbers in red |
@@ -83,6 +84,12 @@ Skipped teeth are passed; MGJ passes the palate, mobility everything lingual. An
 - **Left and Right:** a chosen direction holds for entering and Backspace until entry leaves the section.
 - **Somebody without the right** sees the chart and can't type.
 
+### Undo
+
+New in both programs. `Ctrl+Z`, or **Undo** under "…", takes back the last number or mark, and the cursor goes back to where it was. Again takes back the one before, as far as to
+where the exam was opened; what somebody else entered, or what came with another exam, it doesn't touch. It is saved as any other number. Without `PerioEdit` for the exam's date it
+can't be used. Nothing is asked and nothing is set up for it.
+
 ## What it checks and asks
 
 | When | Check or question | Who |
@@ -115,7 +122,8 @@ ones without the implants.
 | Save to Images | `uploadDocumentFile`, `createDocument`, both with `Origin` `PerioChart` | `Idempotency-Key`; one `FileKey` for a picture |
 | It was printed | `logPrinting`: `PerioChart`, `GraphicalPerioChart` | |
 
-Everything is read with `getPerioChart`.
+The page opens the patient's chart first, as the Chart module does (`getChartModule`), once for each time that somebody enters it with a patient, and not again for who comes from
+the Chart. When that is refused it shows why and reads nothing else. Then everything is read with `getPerioChart`.
 
 **When.** After each number. While a save is under way the next numbers wait and go together. Where the practice has switched saving while charting off (`PerioAutoSaveSeconds` 0), and in any
 case before another exam, Add, Default, Copy and SkipTeeth, and on leaving the page.

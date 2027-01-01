@@ -13,6 +13,7 @@ import { usualOptions, withOptions } from "./entering";
 import { changesOf, clashes, type Described, type Exam, numberOf, type Previous } from "./exams";
 import { pictureForm, pictureRecord, toothChartCategory } from "./filing";
 import { type Act, acted } from "./keys";
+import { useOpening } from "./opening";
 import type { Kind } from "./places";
 import { nextLimit } from "./red";
 import { Keeper, type Sends } from "./saving";
@@ -54,7 +55,8 @@ export function usePerio(PatNum: number) {
   const { lists, error: listError, refetch: readLists } = useLists(...listNames);
   const settings = useMemo(() => lists && settingsOf(lists), [lists]);
   const inputs = useMemo(() => ({ Path: { PatNum } }), [PatNum]);
-  const chart = useApi("getPerioChart", inputs);
+  const opening = useOpening(PatNum);
+  const chart = useApi("getPerioChart", inputs, { isOn: opening.isOpen });
   const screens = useMemo<readonly Screen[]>(() => [{ name: "getPerioChart", inputs }], [inputs]);
 
   const { save: saveReadings } = useSave("savePerioExam");
@@ -90,7 +92,7 @@ export function usePerio(PatNum: number) {
   }, [keeper]);
 
   const exams = chart.data?.data.Exams;
-  const isReady = settings !== undefined && rights.isKnown && exams !== undefined;
+  const isReady = opening.isOpen && settings !== undefined && rights.isKnown && exams !== undefined;
   const hasBegun = useRef(false);
   useEffect(() => {
     if (!isReady) return;
@@ -179,9 +181,10 @@ export function usePerio(PatNum: number) {
 
   return {
     isReady,
-    error: chart.error ?? listError,
+    error: opening.error ?? chart.error ?? listError,
     retry: () => {
-      void chart.refetch();
+      if (opening.isOpen) void chart.refetch();
+      else opening.retry();
       readLists();
     },
     settings,
