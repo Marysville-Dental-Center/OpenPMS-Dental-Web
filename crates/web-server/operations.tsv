@@ -425,6 +425,7 @@ POST	/discountplansubs/{DiscountSubNum}/Drop	dropDiscountPlanSub	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
 POST	/programs/Ensure	ensureProgramLinks	save
 POST	/postcards/Estimate	estimatePostcards	save		330
+POST	/documents/Captures	fileCapture	save
 POST	/eforms/Fill	fillEForm	read
 POST	/sheets/Fill	fillSheet	read
 POST	/sheets/FillMany	fillSheets	read

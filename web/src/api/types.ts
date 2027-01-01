@@ -826,6 +826,10 @@ export interface Schemas {
   ImageAdjustmentsSaved: { Items: Array<{ DocNum: number; Saved: boolean; Refused?: "not_granted" | "date_locked" | "signed" | "not_found" | null; WindowingMin?: number; WindowingMax?: number }> };
   ImageAnalysis: { DocNum: number; MountNum?: number | null; Status: Schemas["ImageAnalysisStatus"] | null; RequestId?: string | null; DateTSent?: string | null; DateTChecked?: string | null; Findings: Array<Schemas["ImageFinding"]> };
   ImageAnalysisStatus: "Polling" | "Received" | "Error" | "TimedOut" | "Uploading" | "ErrorUploading" | "ErrorProcessing" | "NoResults";
+  ImageCapture: { CaptureKey: string; PatNum: number; MountNum?: number | null; MountItemNum?: number | null; Extra?: boolean; Images: Array<Schemas["ImageCaptureFile"]>; DateCreated?: string; ProvNum?: number | null; ImgType?: "Radiograph" | "Photo" | "Document" | "File"; PrintHeading?: boolean; ToothNumbers?: string; DegreesRotated?: 0 | 90 | 180 | 270; IsFlipped?: boolean; Description?: string; ImagingDeviceNum?: number | null; CaptureId?: string; Rendering?: string; Adjustments?: string; LogText?: string; Recovery?: Schemas["ImageCaptureRecovery"] };
+  ImageCaptureFile: { Role?: "Single" | "Original" | "Display"; FileKey: string; DocCategory: number; Description?: string; WindowingMin?: number; WindowingMax?: number };
+  ImageCaptureFiled: { CaptureKey: string; Document: Schemas["Document"]; DocumentOriginal?: Schemas["Document"] | null; MountItem?: Schemas["MountItem"] | null; IsRepeated: boolean };
+  ImageCaptureRecovery: { Kind: "Assigned" | "Recovered" | "Reassigned"; PatNumFrom?: number | null; Reason?: string; ReceivedAt: string; TakenByUserNum?: number | null; Text: string; CopyText?: string };
   ImageChosenFor: "Sheet" | "Email" | "Task" | "Claim" | "Medications" | "LabOrder" | "Procedure";
   ImageDraw: { ImageDrawNum?: number; DocNum?: number | null; MountNum?: number | null; ColorDraw?: number; ColorBack?: number; DrawingSegment?: string; DrawText?: string; FontSize?: number; DrawType?: Schemas["ImageDrawType"] };
   ImageDrawCreate: { DocNum?: number | null; MountNum?: number | null; ColorDraw?: number; ColorBack?: number; DrawingSegment?: string; DrawText?: string; FontSize?: number; DrawType: Schemas["ImageDrawType"] };
@@ -2439,6 +2443,7 @@ export interface Operations {
   dropImageIntoMount: { Path: { MountNum: number }; Body: { Document: Schemas["ImageSeen"]; MountItemNum?: number | null; InSlot?: Schemas["ImageSeen"] | null }; Answer: Schemas["MountImagesPlaced"] };
   ensureProgramLinks: { Body: { ProgNames?: Array<string> }; Answer: Schemas["ProgramLinksEnsured"] };
   estimatePostcards: { Body: (Schemas["PostcardRecipientsRequest"]) & ({ DesignID: number; MailClass: "FirstClass" | "Standard"; MailDate: string }); Answer: Schemas["PostcardEstimate"] };
+  fileCapture: { Body: Schemas["ImageCapture"]; Answer: Schemas["ImageCaptureFiled"] };
   fillEForm: { Body: { EFormDefNum?: number; BuiltIn?: "PatientRegistration" | "MedicalHist" | "Consent" | "DentalHist" | "HIPPA"; PatNum: number; ClinicNum?: number | null }; Answer: Schemas["EFormFilled"] };
   fillSheet: { Body: Schemas["SheetFill"]; Answer: Schemas["SheetFilled"] };
   fillSheets: { Body: Schemas["SheetsFill"]; Answer: Schemas["SheetsFilled"] };
@@ -3920,6 +3925,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   dropImageIntoMount: ["POST", "/mounts/{MountNum}/Drop"],
   ensureProgramLinks: ["POST", "/programs/Ensure"],
   estimatePostcards: ["POST", "/postcards/Estimate"],
+  fileCapture: ["POST", "/documents/Captures"],
   fillEForm: ["POST", "/eforms/Fill"],
   fillSheet: ["POST", "/sheets/Fill"],
   fillSheets: ["POST", "/sheets/FillMany"],

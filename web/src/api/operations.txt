@@ -425,6 +425,7 @@ dropDiscountPlanSub
 dropImageIntoMount
 ensureProgramLinks
 estimatePostcards
+fileCapture
 fillEForm
 fillSheet
 fillSheets

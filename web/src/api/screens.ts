@@ -178,6 +178,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   discountProcedures: ["getChartModule", "getTreatPlanModule", "getAccountModule"],
   dropDiscountPlanSub: ["getFamilyModule", "getTreatPlanModule"],
   dropImageIntoMount: ["getMountView", "getImagesModule"],
+  fileCapture: ["getImagesModule"],
   finalizeClaimPaymentDates: ["getAccountModule", "getClaimEdit", "getClaimPaymentEdit", "listInsurancePayments"],
   finalizeEraPayment: ["getEraEdit", "getEraList", "getEraAutoProcessedReport"],
   finishTask: ["getTaskView", "getTaskEdit"],
