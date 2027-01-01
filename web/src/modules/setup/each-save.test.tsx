@@ -289,6 +289,9 @@ test("an authority is trusted only after one has seen whose it is", async () => 
     return { Kept, Replaced: [], Skipped: [] };
   };
   fireEvent.click((await screen.findAllByRole("button", { name: /@/ }))[0] as HTMLElement);
+  // They are read when one opens this part.
+  const part = (await screen.findByText("Certificate for Direct")).closest("details") as HTMLDetailsElement;
+  part.open = true;
   const file = new File(["abc"], "a.cer");
   fireEvent.change(await screen.findByLabelText(/^Trust anchor/), { target: { files: [file] } });
   const question = await screen.findByRole("dialog", { name: "Trust this authority?" });
