@@ -184,6 +184,7 @@ createSupplier
 createSupplyNeeded
 createSupplyOrder
 createSupplyOrders
+createRefAttach
 createTask
 createTaskAttachment
 createTaskList
@@ -302,6 +303,7 @@ deleteRecallTypeRecalls
 deleteReferral
 deleteRepeatCharge
 deleteRxDef
+deleteRefAttach
 deleteRxPat
 deleteScheduledProcess
 deleteSheet
@@ -849,6 +851,7 @@ moveMedLabsToPatient
 movePatientsToClinic
 movePatientsToProvider
 moveSupplies
+moveRefAttach
 moveTaskList
 offsetOverchargedPayPlans
 openErxPage
@@ -1199,6 +1202,7 @@ updateRepeatChargeAmounts
 updateRxPat
 updateScheduledProcess
 updateSchedulingRelease
+updateRefAttach
 updateSettingValues
 updateSigButDef
 updateSigElementDef

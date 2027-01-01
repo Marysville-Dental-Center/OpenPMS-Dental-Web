@@ -1012,6 +1012,7 @@ export interface Schemas {
   PatientRaceList: { Items: Array<Schemas["PatientRace"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   PatientReferrals: { PatNum: number; RefAttaches: Array<(Schemas["RefAttach"]) & ({ ETag: string })>; Procedures: Array<{ ProcNum: number; CodeNum: number; ToothNum: string; Surf: string; ToothRange: string; UnitQty: number; UnitQtyType: Schemas["ProcUnitQtyType"] }>; Slips: Array<{ SheetNum: number; DateTimeSheet: string | null; ReferralNum: number }>; PriProv: number | null; LastVisitProvNum: number | null; Covers: Schemas["Covers"] };
   PatientSaved: (Schemas["Patient"]) & ({ OptOutText?: Schemas["OptOutText"] });
+  PatientReferrals: { PatNum: number; RefAttaches: Array<(Schemas["RefAttach"]) & ({ ETag: string })>; Procedures: Array<{ ProcNum: number; CodeNum: number; ToothNum: string; Surf: string; ToothRange: string; UnitQty: number; UnitQtyType: Schemas["ProcUnitQtyType"] }>; Slips: Array<{ SheetNum: number; DateTimeSheet: string | null; ReferralNum: number }>; PriProv: number | null; LastVisitProvNum: number | null; Covers: Schemas["Covers"] };
   PatientSearch: { LName?: string; LNameAnywhere?: boolean; FName?: string; Phone?: string; Address?: string; City?: string; State?: string; Country?: string; Birthdate?: string | null; SSN?: string; PatNum?: number | null; ChartNumber?: string; Email?: string; SubscriberID?: string; InvoiceNumber?: number | null; ClaimNumber?: string; BillingType?: number | null; SiteNum?: number | null; ClinicNums?: Array<number>; AllClinics?: boolean; PatNums?: Array<number>; Members?: Array<{ LName?: string | null; FName?: string | null; Birthdate?: string | null }> | null; IncludeInactive?: boolean; IncludeArchived?: boolean; IncludeMerged?: boolean; GuarantorsOnly?: boolean; InitialPatNum?: number | null; Sort?: "PatNum" | "LName" | "FName" | "Age" | "PatStatus" | "HmPhone" | "WkPhone" | "WirelessPhone" | null; SortDescending?: boolean; Parts?: Array<"Visits" | "Specialty" | "Discharge" | "Admission">; Offset?: number; Limit?: number };
   PatientSearchResult: { Items: Array<Schemas["PatientSearchRow"]>; HasMore: boolean; Matches?: Array<{ PatNums: Array<number> }>; ServerDateTime: Schemas["ServerDateTime"] };
   PatientSearchRow: (Schemas["PatientSimple"]) & ({ IsExactMatch?: boolean; MayOpen?: boolean; Age?: number | null; SSN?: string; Address2?: string; Country?: string; BillingType?: number; SecProv?: number | null; SiteNum?: number | null; Ward?: string; AdmitDate?: string | null; StatementNum?: number | null; NextVisit?: string | null; LastVisit?: string | null; Specialty?: number | null; DischargeDate?: string | null; AdmissionExamDone?: boolean; RecallTypeNumDue?: number | null });
@@ -1240,6 +1241,8 @@ export interface Schemas {
   RecordsForSheet: { PatNum: number; Procedures?: Array<{ ProcNum: number; ProcDate: string | null; ProcStatus: Schemas["ProcStatOfRow"]; IsInProcess: boolean; CodeNum: number; ProcCode: string; Description: string; ToothNum: string; Surf: string; IsLingualClassV: boolean; ProcFee: number }>; Appointments?: Array<{ AptNum: number; AptStatus: Schemas["ApptStatus"]; AptDateTime: string | null; NextAptNum: number | null; ProvNum: number | null; ClinicNum: number | null; Minutes: number; ProcDescript: string; Note: string; ItemOrderPlanned?: number; IsPlannedDone?: boolean }>; Covers: Schemas["Covers"] };
   RecurringChargeInDoubt: { RecurringChargeNum: number; CreditCardNum: number; PatNum: number; ClinicNum: number; DetailsUnreadable?: boolean; Source?: Schemas["CardTransactionSource"] | null; Reference: string; ChargeAmt: number; DateTimeCharge: string; UserNum?: number | null };
   RefAttach: { RefAttachNum?: number; ReferralNum?: number | null; PatNum?: number | null; ItemOrder?: number; RefDate?: string | null; RefType?: Schemas["ReferralType"]; RefToStatus?: Schemas["ReferralToStatus"]; Note?: string; IsTransitionOfCare?: boolean; ProcNum?: number | null; DateProcComplete?: string | null; ProvNum?: number | null; DateTStamp?: string | null };
+  RefAttachCreate: { ReferralNum: number | null; PatNum: number | null; RefDate?: string | null; RefType: Schemas["ReferralType"]; RefToStatus?: Schemas["ReferralToStatus"]; Note?: string; IsTransitionOfCare?: boolean; ProcNum?: number | null; DateProcComplete?: string | null; ProvNum?: number | null };
+  RefAttachUpdate: { ReferralNum?: number | null; RefDate?: string | null; RefType?: Schemas["ReferralType"]; RefToStatus?: Schemas["ReferralToStatus"]; Note?: string; IsTransitionOfCare?: boolean; ProcNum?: number | null; DateProcComplete?: string | null; ProvNum?: number | null };
   ReferenceList: { Name: string; Version: string; Rows?: Array<Record<string, unknown>> };
   ReferenceListName: "AccountingAutoPays" | "Accounts" | "AlertCategories" | "AlertCategoryLinks" | "AppointmentRules" | "AppointmentTypes" | "ApptFieldDefs" | "ApptViewItems" | "ApptViews" | "AutoCodeConds" | "AutoCodeItems" | "AutoCodes" | "AutoNoteControls" | "AutoNotes" | "AutomationConditions" | "Automations" | "CanadianNetworks" | "Carriers" | "ChartViews" | "ClaimFormItems" | "ClaimForms" | "Clearinghouses" | "ClinicPrefs" | "Clinics" | "CodeGroups" | "Computers" | "Counties" | "CovCats" | "CovSpans" | "Defs" | "DictCustoms" | "DiseaseDefs" | "DisplayFields" | "DisplayReports" | "DrugManufacturers" | "DrugUnits" | "EFormDefs" | "EFormFieldDefs" | "EFormImportRules" | "Ebills" | "ElectIDs" | "EmailAddresses" | "EmailAutographs" | "EmailTemplates" | "Employees" | "Employers" | "FeeScheds" | "FieldDefLinks" | "ForkSettings" | "GroupPermissions" | "HL7DefFields" | "HL7DefMessages" | "HL7DefSegments" | "HL7Defs" | "ICD9s" | "ImagingDevices" | "InsFilingCodeSubtypes" | "InsFilingCodes" | "LanguageForeigns" | "LanguagePats" | "Lans" | "LetterMergeFields" | "LetterMerges" | "Letters" | "Medications" | "MountDefs" | "MountItemDefGuides" | "MountItemDefs" | "Operatories" | "OrthoChartTabLinks" | "OrthoChartTabs" | "OrthoHardwareSpecs" | "OrthoRxs" | "PatFieldDefs" | "PatFieldPickItems" | "PayPeriods" | "Pharmacies" | "Prefs" | "PrefsOfJobs" | "Printers" | "ProcApptColors" | "ProcButtonItems" | "ProcButtons" | "ProcCodeNotes" | "ProcMultiVisits" | "ProcedureCodes" | "ProgramProperties" | "Programs" | "ProviderClinicLinks" | "ProviderErxs" | "ProviderIdents" | "Providers" | "QuickPasteCats" | "QuickPasteNotes" | "RecallTriggers" | "RecallTypes" | "Referrals" | "ReplicationServers" | "RequiredFieldConditions" | "RequiredFields" | "SchoolClasses" | "SchoolCourses" | "SheetDefs" | "SheetFieldDefs" | "SigButDefs" | "SigElementDefs" | "Sites" | "Sops" | "StateAbbrs" | "TimeCardRules" | "ToolButItems" | "UpdateHistories" | "UserClinics" | "UserGroupAttaches" | "UserGroups" | "UserOdPrefs" | "Userods" | "VaccineDefs" | "WikiListHeaderWidths" | "WikiPages" | "ZipCodes";
   ReferenceLists: { Items: Array<Schemas["ReferenceList"]>; ServerDateTime: Schemas["ServerDateTime"] };
@@ -1928,6 +1931,7 @@ export interface Operations {
   createSupplyNeeded: { Body: Schemas["SupplyNeededCreate"]; Answer: Schemas["SupplyNeeded"] };
   createSupplyOrder: { Body: Schemas["SupplyOrderCreate"]; Answer: Schemas["SupplyOrder"] };
   createSupplyOrders: { Body: { SupplyNums: Array<number>; FromOrderQty?: boolean }; Answer: Schemas["SupplyOrdersCreated"] };
+  createRefAttach: { Body: Schemas["RefAttachCreate"]; Answer: Schemas["RefAttach"] };
   createTask: { Body: Schemas["TaskNew"]; Answer: Schemas["TaskSaved"] };
   createTaskAttachment: { Body: Schemas["TaskAttachmentCreate"]; Answer: Schemas["TaskAttachment"] };
   createTaskList: { Body: Schemas["TaskListCreate"]; Answer: Schemas["TaskListSaved"] };
@@ -2046,6 +2050,7 @@ export interface Operations {
   deleteReferral: { Path: { ReferralNum: number }; Answer: undefined };
   deleteRepeatCharge: { Path: { RepeatChargeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteRxDef: { Path: { RxDefNum: number }; Answer: undefined };
+  deleteRefAttach: { Path: { RefAttachNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteRxPat: { Path: { RxNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteScheduledProcess: { Path: { ScheduledProcessNum: number }; Answer: undefined };
   deleteSheet: { Path: { SheetNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -2593,6 +2598,7 @@ export interface Operations {
   movePatientsToClinic: { Body: { From: Array<number>; To: number }; Answer: Schemas["PatientsChanged"] };
   movePatientsToProvider: { Body: { From: Array<number>; To: number | null; Kind: "Primary" | "Secondary" }; Answer: Schemas["PatientsChanged"] };
   moveSupplies: { Body: { SupplyNums: Array<number>; Direction: "Up" | "Down"; SupplyNumPast: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  moveRefAttach: { Path: { RefAttachNum: number }; Body: { Direction: "Up" | "Down"; ProcNum?: number | null }; Answer: Schemas["RefAttach"] };
   moveTaskList: { Path: { TaskListNum: number }; Body: Schemas["TaskListMove"]; Answer: Schemas["TaskListSaved"] };
   offsetOverchargedPayPlans: { Body: { Items: Array<Schemas["PayPlanItem"]> }; Answer: Schemas["PayPlansOffset"] };
   openErxPage: { Body: { PatNum: number; ClinicNum: number; Page: "Patient" | "RefillsErrors"; ProvNum?: number }; Answer: Schemas["ErxPageAddress"] };
@@ -2943,6 +2949,7 @@ export interface Operations {
   updateRxPat: { Path: { RxNum: number }; Body: Schemas["RxPatUpdate"]; Answer: Schemas["RxPat"] };
   updateScheduledProcess: { Path: { ScheduledProcessNum: number }; Body: Schemas["ScheduledProcessUpdate"]; Answer: Schemas["ScheduledProcess"] };
   updateSchedulingRelease: { Path: { ReleaseNum: number }; Body: Schemas["SchedulingReleaseUpdate"]; Answer: Schemas["SchedulingRelease"] };
+  updateRefAttach: { Path: { RefAttachNum: number }; Body: Schemas["RefAttachUpdate"]; Answer: Schemas["RefAttach"] };
   updateSettingValues: { Query: { Part: Schemas["SystemSettingsPart"] }; Body: Schemas["SystemSettingValuesUpdate"]; Answer: Schemas["SystemSettingValues"] };
   updateSigButDef: { Path: { SigButDefNum: number }; Body: Schemas["SigButDefUpdate"]; Answer: Schemas["SigButDef"] };
   updateSigElementDef: { Path: { SigElementDefNum: number }; Body: Schemas["SigElementDefUpdate"]; Answer: Schemas["SigElementDef"] };
@@ -3168,6 +3175,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createSupplyNeeded: ["POST", "/supplyneededs"],
   createSupplyOrder: ["POST", "/supplyorders"],
   createSupplyOrders: ["POST", "/supplyorders/CreateMany"],
+  createRefAttach: ["POST", "/refattaches"],
   createTask: ["POST", "/tasks"],
   createTaskAttachment: ["POST", "/taskattachments"],
   createTaskList: ["POST", "/tasklists"],
@@ -3286,6 +3294,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteReferral: ["DELETE", "/referrals/{ReferralNum}"],
   deleteRepeatCharge: ["DELETE", "/repeatcharges/{RepeatChargeNum}"],
   deleteRxDef: ["DELETE", "/rxdefs/{RxDefNum}"],
+  deleteRefAttach: ["DELETE", "/refattaches/{RefAttachNum}"],
   deleteRxPat: ["DELETE", "/rxpats/{RxNum}"],
   deleteScheduledProcess: ["DELETE", "/scheduledprocesses/{ScheduledProcessNum}"],
   deleteSheet: ["DELETE", "/sheets/{SheetNum}"],
@@ -3833,6 +3842,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   movePatientsToClinic: ["POST", "/patients/MoveToClinic"],
   movePatientsToProvider: ["POST", "/patients/MoveToProvider"],
   moveSupplies: ["POST", "/supplies/Move"],
+  moveRefAttach: ["POST", "/refattaches/{RefAttachNum}/Move"],
   moveTaskList: ["POST", "/tasklists/{TaskListNum}/Move"],
   offsetOverchargedPayPlans: ["POST", "/payplans/OffsetOvercharged"],
   openErxPage: ["POST", "/rxpats/ErxPage"],
@@ -4183,6 +4193,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateRxPat: ["PUT", "/rxpats/{RxNum}"],
   updateScheduledProcess: ["PUT", "/scheduledprocesses/{ScheduledProcessNum}"],
   updateSchedulingRelease: ["PUT", "/scheduling/releases/{ReleaseNum}"],
+  updateRefAttach: ["PUT", "/refattaches/{RefAttachNum}"],
   updateSettingValues: ["PUT", "/settings/values"],
   updateSigButDef: ["PUT", "/sigbutdefs/{SigButDefNum}"],
   updateSigElementDef: ["PUT", "/sigelementdefs/{SigElementDefNum}"],

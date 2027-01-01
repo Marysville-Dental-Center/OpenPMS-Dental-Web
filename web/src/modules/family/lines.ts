@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The short lines of Recall and Referrals: what it is, when, and how far it is.
 import type { Schemas } from "../../api/types";
+import type { ListRows } from "../../app/lists";
 import type { Day } from "../../ui/dates";
 import type { Lists } from "./lists";
 import { recallNotes } from "./recalls";
@@ -39,6 +40,14 @@ export function recallLines({ PatNum, Recalls = [] }: Answer, lists: Lists, toda
   }));
 }
 
+/** Dan Pattern, DMD */
+export const sourceName = ({ FName, MName, LName, Title }: ListRows["Referrals"]): string =>
+  [[FName, MName, LName].filter(Boolean).join(" "), Title].filter(Boolean).join(", ");
+
+/** What the practice calls one who is neither "to" nor "from": the name of the field on the page. */
+export const customLabel = (lists: Lists): string =>
+  lists.fields("PatientInformation").find((one) => one.InternalName === "Referrals")?.Description?.trim() ?? "";
+
 export interface ReferralLine {
   RefAttachNum: number;
   name: string;
@@ -49,12 +58,12 @@ export interface ReferralLine {
   about: string;
 }
 
-const kinds: Record<Schemas["ReferralType"], string> = {
+export const kinds: Record<Schemas["ReferralType"], string> = {
   RefTo: "Referred To",
   RefFrom: "Referred From",
   RefCustom: "Referral",
 };
-const statuses: Record<Schemas["ReferralToStatus"], string> = {
+export const statuses: Record<Schemas["ReferralToStatus"], string> = {
   None: "",
   Declined: "Declined",
   Scheduled: "Scheduled",
@@ -64,18 +73,14 @@ const statuses: Record<Schemas["ReferralToStatus"], string> = {
 };
 
 /** All of them, in the patient's own order. */
-export function referralLines({ RefAttaches = [] }: Answer, lists: Lists, customLabel = ""): readonly ReferralLine[] {
+export function referralLines({ RefAttaches = [] }: Answer, lists: Lists, custom = ""): readonly ReferralLine[] {
   return RefAttaches.toSorted((one, other) => (one.ItemOrder ?? 0) - (other.ItemOrder ?? 0)).map((one) => {
     const source = lists.find("Referrals", "ReferralNum", one.ReferralNum);
     const type = one.RefType ?? "RefTo";
     return {
       RefAttachNum: one.RefAttachNum ?? 0,
-      name: source
-        ? [[source.FName, source.MName, source.LName].filter(Boolean).join(" "), source.Title]
-            .filter(Boolean)
-            .join(", ")
-        : "",
-      kind: (type === "RefCustom" && customLabel) || kinds[type],
+      name: source ? sourceName(source) : "",
+      kind: (type === "RefCustom" && custom) || kinds[type],
       status: type === "RefTo" ? statuses[one.RefToStatus ?? "None"] : "",
       about: [phone(source?.Telephone ?? ""), source?.DisplayNote?.trim(), one.Note?.trim()].filter(Boolean).join("\n"),
     };

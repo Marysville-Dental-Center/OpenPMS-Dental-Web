@@ -184,6 +184,7 @@ POST	/suppliers	createSupplier	save
 POST	/supplyneededs	createSupplyNeeded	save
 POST	/supplyorders	createSupplyOrder	save
 POST	/supplyorders/CreateMany	createSupplyOrders	save
+POST	/refattaches	createRefAttach	save
 POST	/tasks	createTask	save
 POST	/taskattachments	createTaskAttachment	save
 POST	/tasklists	createTaskList	save
@@ -302,6 +303,7 @@ POST	/recalltypes/{RecallTypeNum}/DeleteRecalls	deleteRecallTypeRecalls	save
 DELETE	/referrals/{ReferralNum}	deleteReferral	save
 DELETE	/repeatcharges/{RepeatChargeNum}	deleteRepeatCharge	save
 DELETE	/rxdefs/{RxDefNum}	deleteRxDef	save
+DELETE	/refattaches/{RefAttachNum}	deleteRefAttach	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
 DELETE	/scheduledprocesses/{ScheduledProcessNum}	deleteScheduledProcess	save
 DELETE	/sheets/{SheetNum}	deleteSheet	save
@@ -849,6 +851,7 @@ POST	/medlabs/{MedLabNum}/Patient	moveMedLabsToPatient	save
 POST	/patients/MoveToClinic	movePatientsToClinic	save
 POST	/patients/MoveToProvider	movePatientsToProvider	save
 POST	/supplies/Move	moveSupplies	save
+POST	/refattaches/{RefAttachNum}/Move	moveRefAttach	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
 POST	/payplans/OffsetOvercharged	offsetOverchargedPayPlans	save
 POST	/rxpats/ErxPage	openErxPage	save
@@ -1199,6 +1202,7 @@ POST	/repeatcharges/ChangeAmounts	updateRepeatChargeAmounts	save
 PUT	/rxpats/{RxNum}	updateRxPat	save
 PUT	/scheduledprocesses/{ScheduledProcessNum}	updateScheduledProcess	save
 PUT	/scheduling/releases/{ReleaseNum}	updateSchedulingRelease	save
+PUT	/refattaches/{RefAttachNum}	updateRefAttach	save
 PUT	/settings/values	updateSettingValues	save
 PUT	/sigbutdefs/{SigButDefNum}	updateSigButDef	save
 PUT	/sigelementdefs/{SigElementDefNum}	updateSigElementDef	save

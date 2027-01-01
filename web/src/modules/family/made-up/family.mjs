@@ -368,10 +368,6 @@ const own = {
     Insurance: [{ PatNum: 912, Items: plans }],
     Benefits: benefits,
     InsHistory: [{ PatPlanNum: 1, CodeGroupNum: 1, Quadrant: "", Dates: ["2026-11-12", "2026-05-14"] }],
-    RefAttaches: [
-      { RefAttachNum: 1, ReferralNum: 191, RefType: "RefFrom", ItemOrder: 0, Note: "" },
-      { RefAttachNum: 2, ReferralNum: 192, RefType: "RefTo", RefToStatus: "Scheduled", ItemOrder: 1, Note: "" },
-    ],
     Clones: [
       { PatNum: 912, ...clone, Specialty: 971 },
       { PatNum: 1207, ...clone, Specialty: 972 },
@@ -423,6 +419,34 @@ const own = {
   },
 };
 
+const refAttachOf = (RefAttachNum, ReferralNum, RefType, ItemOrder, more = {}) => ({
+  RefAttachNum,
+  ReferralNum,
+  PatNum: 912,
+  RefType,
+  ItemOrder,
+  RefDate: null,
+  RefToStatus: "None",
+  Note: "",
+  IsTransitionOfCare: false,
+  ProcNum: null,
+  DateProcComplete: null,
+  ProvNum: null,
+  ...more,
+});
+const refAttaches = [
+  refAttachOf(1, 191, "RefFrom", 1, { RefDate: "2024-03-14" }),
+  refAttachOf(2, 192, "RefTo", 2, {
+    RefDate: "2026-12-02",
+    RefToStatus: "Scheduled",
+    Note: "Root canal, then back for the crown",
+    IsTransitionOfCare: true,
+    ProvNum: 91,
+  }),
+].map(stamped);
+const referralsOf = (PatNum) =>
+  refAttaches.filter((one) => one.PatNum === PatNum).sort((one, other) => one.ItemOrder - other.ItemOrder);
+
 function familyOf(PatNum, patients, has, refuse) {
   const needs = (permission, code = "permission_denied") => {
     if (!has.includes(permission)) throw refuse(403, code, "Not authorized", { Permissions: [permission] });
@@ -453,6 +477,7 @@ function familyOf(PatNum, patients, has, refuse) {
     MemberFacts: Members.map((one) => ({ PatNum: one.PatNum, ...ageOf(one.Birthdate), IsMerged: false })),
     OtherPatients: [],
     Recalls: recalls.filter((one) => Members.some((member) => member.PatNum === one.PatNum)).map(without),
+    RefAttaches: referralsOf(PatNum).map(without),
     PatFields: fields.map(without),
     PayorType: PayorType ? without(PayorType) : null,
     ETags: fields.map((one) => ({
@@ -624,7 +649,7 @@ export function familyAnswers(patients, refuse) {
           fields,
         );
       },
-      referrals: (PatNum) => own[PatNum]?.RefAttaches ?? [],
+      referrals: (PatNum) => referralsOf(PatNum).map(without),
     }),
     ...insuranceAnswers({
       own,
@@ -679,6 +704,65 @@ export function familyAnswers(patients, refuse) {
       /^DELETE \/api\/v1\/recalls\/(\d+)$/,
       (from, _, number) => {
         recalls.splice(changing(recalls, "RecallNum", number, from.request, refuse), 1);
+        return withScreen(from);
+      },
+    ],
+    [
+      /^GET \/api\/v1\/patients\/(\d+)\/Referrals$/,
+      (_, __, number) => ({
+        PatNum: Number(number),
+        RefAttaches: referralsOf(Number(number)).map((one) => ({
+          ...without(one),
+          ETag: etagOf(one.RefAttachNum, one.version),
+        })),
+        Procedures: [],
+        Slips: Number(number) === 912 ? [{ SheetNum: 1, DateTimeSheet: "2026-12-02T09:30:00", ReferralNum: 192 }] : [],
+        PriProv: 91,
+        LastVisitProvNum: null,
+        Covers: [Number(number)],
+      }),
+    ],
+    [
+      /^POST \/api\/v1\/refattaches$/,
+      (from) => {
+        may(from, "RefAttachAdd");
+        const { PatNum, ReferralNum, RefType, ...more } = from.given;
+        const RefAttachNum = Math.max(0, ...refAttaches.map((one) => one.RefAttachNum)) + 1;
+        const row = refAttachOf(RefAttachNum, ReferralNum, RefType, referralsOf(PatNum).length + 1, { PatNum, ...more });
+        refAttaches.push(stamped(row));
+        return withScreen(from, without(row));
+      },
+    ],
+    [
+      /^POST \/api\/v1\/refattaches\/(\d+)\/Move$/,
+      (from, _, number) => {
+        may(from, "RefAttachAdd");
+        const row = refAttaches.find((one) => one.RefAttachNum === Number(number));
+        const all = referralsOf(row.PatNum);
+        const other = all[all.indexOf(row) + (from.given.Direction === "Up" ? -1 : 1)];
+        if (other) {
+          const place = row.ItemOrder;
+          row.ItemOrder = other.ItemOrder;
+          other.ItemOrder = place;
+          stamped(row);
+          stamped(other);
+        }
+        return withScreen(from, without(row));
+      },
+    ],
+    [
+      /^PUT \/api\/v1\/refattaches\/(\d+)$/,
+      (from, _, number) => {
+        may(from, "RefAttachAdd");
+        const row = refAttaches[changing(refAttaches, "RefAttachNum", number, from.request, refuse)];
+        return withScreen(from, without(stamped(Object.assign(row, from.given))));
+      },
+    ],
+    [
+      /^DELETE \/api\/v1\/refattaches\/(\d+)$/,
+      (from, _, number) => {
+        may(from, "RefAttachDelete");
+        refAttaches.splice(changing(refAttaches, "RefAttachNum", number, from.request, refuse), 1);
         return withScreen(from);
       },
     ],

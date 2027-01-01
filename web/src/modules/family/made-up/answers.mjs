@@ -19,6 +19,7 @@ export const rights = [
   "PatPriProvEdit",
   "PatientApptRestrict",
   "RefAttachAdd",
+  "RefAttachDelete",
   "InsPlanEdit",
   "InsuranceVerification",
   "CarrierCreate",

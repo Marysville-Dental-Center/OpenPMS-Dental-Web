@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The recalls of one patient: the list, and below it the one that is open.
-import { type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { defsOf, useLists } from "../../../app/lists";
@@ -16,10 +16,11 @@ import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
 import { MoneyField } from "../../../ui/MoneyField";
 import { toCents, toDollars } from "../../../ui/money";
-import { Panel, Section } from "../../../ui/Panel";
+import { Section } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
-import { Cancel, FamilyPanel, faultText, type Given, NotNow, type OfPatient } from "../insurance/FamilyPanel";
+import { FamilyPanel, faultText, type Given, NotNow, type OfPatient } from "../insurance/FamilyPanel";
+import { ListPanel, type Ties, useForm } from "../ListPanel";
 import type { Lists } from "../lists";
 import { amount, date, interval, isPast, nameFL } from "../words";
 import { changedText, isChanged, useDraft } from "../useDraft";
@@ -73,8 +74,6 @@ function Loaded({ answer, lists, onScreen, onClose, RecallNum }: Given & { Recal
   const { mayLeave } = useSidePanel();
   const [open, setOpen] = useState<number | null>(RecallNum ?? own[0]?.RecallNum ?? null);
   const [fault, setFault] = useState<string | null>(null);
-  const handle = useRef<Handle>(null);
-  const [state, setState] = useState(noForm);
 
   // As the window does when it opens: procedures and appointments may have moved the dates since.
   const isSynched = useRef(false);
@@ -111,34 +110,20 @@ function Loaded({ answer, lists, onScreen, onClose, RecallNum }: Given & { Recal
     onScreen.reread();
   };
   const shown = own.find((one) => one.RecallNum === open);
-  const given = { PatNum, lists, triggers, onScreen, onClose, synch, handle, onState: setState };
-  const said = state.fault ?? fault;
+  const given = { PatNum, lists, triggers, onScreen, onClose, synch };
   return (
-    <Panel
+    <ListPanel
       title={title}
       about={nameFL(Family.Members.find((one) => one.PatNum === PatNum) ?? {})}
-      isWide
       onClose={onClose}
-      {...(state.isThere && { onSave: async () => (await handle.current?.store()) ?? false })}
-      isSaving={state.isSaving}
-      isUnsaved={state.isUnsaved}
-      message={said && <Bar kind="danger">{said}</Bar>}
-      buttons={
-        <>
-          <Cancel onClose={onClose} />
-          {state.isThere && shown && (
-            <span className={styles.right}>
-              <Button
-                kind="danger"
-                icon="delete"
-                busy={state.isSaving}
-                onPress={() => void handle.current?.deleteIt()}
-              >
-                Delete
-              </Button>
-            </span>
-          )}
-        </>
+      fault={fault}
+      {...(shown && { remove: { name: "Delete" } })}
+      form={(ties) =>
+        open === isNew ? (
+          <Form key="new" {...given} {...ties} read={blank} />
+        ) : (
+          shown && <Stored key={open} {...given} {...ties} row={shown} />
+        )
       }
     >
       {hasSeveral(own, lists) && (
@@ -160,12 +145,7 @@ function Loaded({ answer, lists, onScreen, onClose, RecallNum }: Given & { Recal
           {name}
         </Button>
       </div>
-      {open === isNew ? (
-        <Form key="new" {...given} read={blank} />
-      ) : (
-        shown && <Stored key={open} {...given} row={shown} />
-      )}
-    </Panel>
+    </ListPanel>
   );
 }
 
@@ -257,28 +237,13 @@ const noteOf = (one: Recall): string => {
     .join(", ");
 };
 
-/** What the panel's buttons do with the form. The panel and its list stay where they are while one goes from recall to recall. */
-interface Handle {
-  store: () => Promise<boolean>;
-  deleteIt: () => Promise<void>;
-}
-interface State {
-  isThere: boolean;
-  isSaving: boolean;
-  isUnsaved: boolean;
-  fault: string | null;
-}
-const noForm: State = { isThere: false, isSaving: false, isUnsaved: false, fault: null };
-
-interface FormProps {
+interface FormProps extends Ties {
   PatNum: number;
   lists: Lists;
   triggers: Triggers;
   onScreen: Given["onScreen"];
   onClose: () => void;
   synch: () => Promise<unknown>;
-  handle: Ref<Handle>;
-  onState: (state: State) => void;
 }
 
 /** Read anew for its version: somebody else may change it meanwhile. */
@@ -382,10 +347,8 @@ function Form({
     if (gone.ok) await finish();
     else setFault(faultText(gone.error));
   };
-  useImperativeHandle(handle, () => ({ store, deleteIt }));
   const isSaving = create.isSaving || update.isSaving || remove.isSaving;
-  useEffect(() => onState({ isThere: true, isSaving, isUnsaved, fault }), [onState, isSaving, isUnsaved, fault]);
-  useEffect(() => () => onState(noForm), [onState]);
+  useForm({ handle, onState }, { store, remove: deleteIt }, { isSaving, isUnsaved, fault });
   return (
       <Section title={RecallNum ? (typeName ?? "Edit Recall") : "New recall"}>
         <Fields columns={4}>

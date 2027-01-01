@@ -9,17 +9,16 @@ import { useToday } from "../../ui/dates";
 import { Mark } from "../../ui/Mark";
 import { Nothing } from "../../ui/States";
 import styles from "./Family.module.css";
-import { later } from "./later";
-import { recallLines, referralLines } from "./lines";
+import { customLabel, recallLines, referralLines } from "./lines";
 import type { Lists } from "./lists";
 import { RecallPanel } from "./recall/RecallPanel";
+import { ReferralPanel } from "./referral/ReferralPanel";
 import { Words } from "./Value";
 
 interface Given {
   answer: Schemas["FamilyModule"];
   lists: Lists;
 }
-const open = <Button {...later}>Open</Button>;
 
 export function Recall({ answer, lists }: Given) {
   const today = useToday();
@@ -53,12 +52,13 @@ export function Recall({ answer, lists }: Given) {
 }
 
 export function Referrals({ answer, lists }: Given) {
-  const lines = useMemo(() => {
-    const field = lists.fields("PatientInformation").find((one) => one.InternalName === "Referrals");
-    return referralLines(answer, lists, field?.Description);
-  }, [answer, lists]);
+  const lines = useMemo(() => referralLines(answer, lists, customLabel(lists)), [answer, lists]);
+  const { open, close } = useSidePanel();
+  const { PatNum } = answer;
+  const openReferrals = () =>
+    void open(<ReferralPanel PatNum={PatNum} onClose={close} />, { name: `referrals of ${PatNum}` });
   return (
-    <Card title="Referrals" icon="person" actions={open}>
+    <Card title="Referrals" icon="person" actions={<Button onPress={openReferrals}>Open</Button>}>
       {lines.length === 0 ? (
         <Nothing>No referrals.</Nothing>
       ) : (
