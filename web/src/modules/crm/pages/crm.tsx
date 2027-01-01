@@ -3,6 +3,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAddress } from "../../../app/address";
+import { useIsZoned } from "../../../app/clock";
 import { useApi } from "../../../app/data";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
@@ -17,7 +18,11 @@ import { Contacts } from "../Contacts";
 import styles from "../Crm.module.css";
 import { tabs as contactTabs } from "../contact-lists";
 import { Inbox } from "../Inbox";
+
 import { PlayerProvider } from "../Player";
+
+import { Trouble } from "../parts";
+
 import { Sync } from "../Sync";
 import { ofInbox } from "../use";
 
@@ -39,12 +44,22 @@ function Pages() {
   const mayRead = isKnown && may("CommContacts");
   const count = useApi("countCommInbox", {}, { isOn: mayRead, old: ofInbox }).data?.data.Contacts;
   const [search, setSearch] = useState("");
+  // Every time here is the practice's, in what is shown and in what is asked. Until its zone is known there is none.
+  const isZoned = useIsZoned();
+  const zone = useApi("getCapabilities", {});
 
   if (!mayRead)
     return (
       <div className={styles.page}>
         <PageHead title="CRM" />
         {isKnown ? <Locked {...missing("CommContacts")} /> : <Loading />}
+      </div>
+    );
+  if (!isZoned)
+    return (
+      <div className={styles.page}>
+        <PageHead title="CRM" />
+        {zone.error ? <Trouble error={zone.error} onRetry={() => void zone.refetch()} /> : <Loading />}
       </div>
     );
   const ContactNum = /^\d+$/.test(contact ?? "") ? Number(contact) : undefined;

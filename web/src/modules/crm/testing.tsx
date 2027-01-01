@@ -64,7 +64,7 @@ export function serve(granted: readonly string[] = ["CommContacts"]) {
     const given: Record<string, unknown> = body ? JSON.parse(body) : Object.fromEntries(searchParams);
     const nums = [...name.matchAll(/\/(\d+)/g)].map(([, number]) => Number(number));
     const route = name.replace(/\/\d+/g, "/{}");
-    if (name in frame) return say(frame[name]?.());
+    if (name in frame) return say(own[name] ? await own[name](given) : frame[name]?.());
     asked.push({ name, given });
     try {
       const answer = own[name] ? own[name](given) : routes[route]?.({ nums, given, user: 1 });

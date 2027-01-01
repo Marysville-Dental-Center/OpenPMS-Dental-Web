@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The names behind the numbers of a report: providers, clinics, definitions, users, fee schedules.
 import { useMemo } from "react";
+import { useIsZoned } from "../../app/clock";
+import { useApi } from "../../app/data";
 import { defsOf, type Lists, useLists } from "../../app/lists";
 
 export const nameLists = ["Providers", "Clinics", "Defs", "Userods", "FeeScheds", "Prefs", "PayPeriods"] as const;
@@ -81,8 +83,18 @@ export function namesOf(lists: NameLists): Names {
   };
 }
 
+/** What every report needs before it is asked for anything: the names, and the practice's zone, which says what day it is. */
 export function useNames() {
   const { lists, error, refetch } = useLists(...nameLists);
-  const names = useMemo(() => lists && namesOf(lists), [lists]);
-  return { names, error, refetch };
+  const isZoned = useIsZoned();
+  const zone = useApi("getCapabilities", {});
+  const names = useMemo(() => (lists && isZoned ? namesOf(lists) : undefined), [lists, isZoned]);
+  return {
+    names,
+    error: error ?? zone.error,
+    refetch: () => {
+      refetch();
+      if (zone.error) void zone.refetch();
+    },
+  };
 }

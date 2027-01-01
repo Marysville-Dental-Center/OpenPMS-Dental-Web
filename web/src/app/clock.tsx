@@ -37,21 +37,26 @@ export function nowIn(timeZone: string | undefined, at = Date.now() + ahead): No
 
 const Zone = createContext<string | undefined>(undefined);
 
+/** Whether the practice's zone is known. Before it is, days and times are this computer's: a page that asks by them waits. */
+export const useIsZoned = (): boolean => use(Zone) !== undefined;
+
 /** Now in the practice, anew each minute. Only for what shows the time: it draws again each time. */
 export function useNow(): Now {
   const zone = use(Zone);
-  const [now, setNow] = useState(() => nowIn(zone));
+  const [seen, setSeen] = useState(() => ({ zone, now: nowIn(zone) }));
   useEffect(() => {
     const look = () =>
-      setNow((before) => {
-        const next = nowIn(zone);
-        return next.day === before.day && next.minutes === before.minutes ? before : next;
+      setSeen((before) => {
+        const now = nowIn(zone);
+        const isSame = before.zone === zone && now.day === before.now.day && now.minutes === before.now.minutes;
+        return isSame ? before : { zone, now };
       });
     look();
     const timer = setInterval(look, 5_000);
     return () => clearInterval(timer);
   }, [zone]);
-  return now;
+  // What was seen in another zone counts no more, not even for the moment until it is seen anew.
+  return seen.zone === zone ? seen.now : nowIn(zone);
 }
 
 /** Day and time in the practice of any moment: of the API's times that are written in UTC (calls, texts, forms). */
