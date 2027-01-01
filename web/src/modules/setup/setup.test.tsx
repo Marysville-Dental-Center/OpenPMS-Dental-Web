@@ -148,6 +148,19 @@ test("an image category: only one can keep the statements", async () => {
   expect(last("PUT /api/v1/definitions/{}")?.body).toEqual({ ItemValue: "XB" });
 });
 
+test("a new image category is offered for claims from the beginning", async () => {
+  const { last } = openAt("/setup/definitions/image-categories");
+  await screen.findByRole("table", { name: "Image Categories" });
+  press("Add");
+  await screen.findByRole("heading", { name: "New Definition" });
+  fireEvent.change(panel().getByLabelText(/^Name/), { target: { value: "For claims" } });
+  fireEvent.click(panel().getByRole("switch", { name: /^Show when attaching/ }));
+  expect(last("POST /api/v1/definitions/{}/ShowForClaimAttach")).toBeUndefined();
+  press("Save");
+  await screen.findByText("For claims is saved.");
+  expect(last("POST /api/v1/definitions/{}/ShowForClaimAttach")?.body).toEqual({ IsShown: true });
+});
+
 test("a new one", async () => {
   const { last } = openAt("/setup/definitions/adj-types");
   await screen.findByRole("table", { name: "Adj Types" });

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ask } from "../../api/client";
 import { useLists } from "../../app/lists";
 import { useUnsaved } from "../../app/panel";
+import { useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { CheckField, ChoiceField, Fields, SwitchField, TextField } from "../../ui/Field";
@@ -49,25 +50,39 @@ export function DefinitionPanel({
   const create = useSave("createDefinition");
   const update = useSave("updateDefinition");
   const showForClaims = useSave("setImageCategoryShownForClaimAttach");
+  const [isForClaims, setForClaims] = useState(false);
   const confirming = useConfirming();
   const again = useListsAgain();
   const said = useSaid();
-  const isChanged = JSON.stringify(draft) !== JSON.stringify(first);
+  const isChanged = JSON.stringify(draft) !== JSON.stringify(first) || isForClaims;
   useUnsaved(isChanged);
   const set = (change: Partial<Draft>) => {
     setDraft({ ...draft, ...change });
     setFault(null);
   };
 
+  const keepForClaims = async (DefNum: number, IsShown: boolean): Promise<boolean> => {
+    const saved = await showForClaims.save({ Path: { DefNum }, Body: { IsShown } });
+    if (saved.ok) {
+      again("ForkSettings");
+      return true;
+    }
+    const text = faultText(saved.error);
+    return said(
+      row ? text : `The folder was saved, but whether it shows when attaching images to a claim was not: ${text}`,
+    );
+  };
   const save = async (): Promise<boolean> => {
     const wrong =
       faultOf(draft, category) ?? (row && !row.IsHidden && draft.isHidden ? hideFault(row, rows, category) : null);
     setFault(wrong);
     if (wrong) return false;
     try {
+      let isWhole = true;
       if (!row) {
         const saved = await create.save({ Body: newBody(draft, category) });
         if (!saved.ok) throw saved.error;
+        isWhole = !isForClaims || !saved.data.DefNum || (await keepForClaims(saved.data.DefNum, true));
       } else {
         const Body = changesOf(draft, row, category);
         if (Object.keys(Body).length > 0) {
@@ -91,7 +106,7 @@ export function DefinitionPanel({
         }
       }
       again("Defs", "Prefs");
-      said({ ok: true }, `${draft.name} is saved.`);
+      if (isWhole) said({ ok: true }, `${draft.name} is saved.`);
       onClose();
       return true;
     } catch (error) {
@@ -190,13 +205,11 @@ export function DefinitionPanel({
           })}
         </fieldset>
       )}
-      {row && category.category === "ImageCats" && (
+      {category.category === "ImageCats" && (
         <ForClaims
           row={row}
-          onChange={async (IsShown) => {
-            const saved = await showForClaims.save({ Path: { DefNum: row.DefNum }, Body: { IsShown } });
-            if (said(saved)) again("ForkSettings");
-          }}
+          isChosen={isForClaims}
+          onChange={(isShown) => (row ? void keepForClaims(row.DefNum, isShown) : setForClaims(isShown))}
         />
       )}
       {!category.isNeverHidden && !category.isFixed && (
@@ -206,8 +219,18 @@ export function DefinitionPanel({
   );
 }
 
-/** A setting of its own, which counts at once: whether the folder is offered when pictures are attached to a claim. */
-function ForClaims({ row, onChange }: { row: Def; onChange: (isShown: boolean) => void }) {
+/** A setting of its own, which counts at once (of a new one: once it is saved): whether the folder is offered when pictures are attached to a claim. */
+function ForClaims({
+  row,
+  isChosen,
+  onChange,
+}: {
+  row: Def | undefined;
+  /** Of a new one. */
+  isChosen: boolean;
+  onChange: (isShown: boolean) => void;
+}) {
+  const { may } = useRights();
   const chosen = useLists("ForkSettings").lists?.ForkSettings.find(
     ({ SettingKey }) => SettingKey === "ClaimAttachImageCats",
   );
@@ -216,7 +239,8 @@ function ForClaims({ row, onChange }: { row: Def; onChange: (isShown: boolean) =
     <SwitchField
       label="Show when attaching images to a claim"
       hint={numbers.length === 0 ? "None is chosen now, so every category shows." : undefined}
-      checked={numbers.includes(row.DefNum)}
+      checked={row ? numbers.includes(row.DefNum) : isChosen}
+      why={may("Setup") ? undefined : "You need the permission for Setup too."}
       onChange={onChange}
     />
   );

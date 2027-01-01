@@ -36,6 +36,7 @@ The same for all of them (`EditList.tsx`, `RecordPanel.tsx`).
 | A value that can only be one of a few is chosen, not typed: + - dp, E C CE, N, X, D R, the uses of a commlog type. One from elsewhere stays to be seen | `definitions.ts` |
 | An adjustment type's + or - never changes after it is made, as it is in the balances of all patients. Default % from 0 to 1,000 | `definitions.ts` |
 | Image categories: of Patient Pictures, Statements, Tooth Charts, Treatment Plans, Payment Plans, Claim Attachments, Lab Cases, Auto Save Forms, Task Attachments and Claim Responses one category can have one. New: the panel says which category has it now | `definitions.ts`, `DefinitionPanel.tsx` |
+| Image categories: whether one shows when images are attached to a claim counts at once, of a new one with its first save. It needs `Setup` too | `ClaimAttachImageCats`, `DefinitionPanel.tsx` |
 | Auto note categories: the parent can't be the category itself nor one below it | `definitions.ts` |
 | The last one that isn't hidden stays in the categories that need one | `definitions.ts` |
 
