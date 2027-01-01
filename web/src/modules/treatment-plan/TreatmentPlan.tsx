@@ -9,13 +9,14 @@ import { useSidePanel } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
 import { nameOf } from "../../app/patient";
 import { useRights } from "../../app/rights";
+import { consentEntry } from "../../app/sheets/consents";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { type Day, readDate, shortDate } from "../../ui/dates";
 import type { Arrangement } from "../../ui/grid/arrange";
 import type { Key } from "../../ui/grid/select";
 import { useKeys } from "../../ui/keys";
-import { MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
+import { MenuButton, type MenuEntries, type MenuEntry, type MenuMore } from "../../ui/Menu";
 import { showMoney } from "../../ui/money";
 import { Segments } from "../../ui/Segments";
 import { Empty, Failed, Loading } from "../../ui/States";
@@ -49,7 +50,7 @@ import { chosenPlan } from "./plans";
 import { usePreAuthorizing } from "./preAuthorizing";
 import { decisionForAll, kindOf, type PredetMark, predetMark, useDecide } from "./predetermination";
 import { type Reading, refusalOf, useLists, usePlanRows, usePredeterminations, useScreen } from "./reading";
-import { labCase, planAppointment, plannedAlready, savedHeading, savedOtherwise } from "./requests";
+import { labCase, numbersOf, planAppointment, plannedAlready, savedHeading, savedOtherwise } from "./requests";
 import { type ProcedureRow, rowsOf, sumOf, together } from "./rows";
 import { SavedRowPanel } from "./SavedRowPanel";
 import { numberless, useInStep, usePlanSaves, useReport, useRowSaves } from "./saves";
@@ -338,6 +339,19 @@ function Everything({
       else if (visits[0]) openVisit(visits[0].AptNum);
     }
   };
+  /** With the selected procedures, as far as the form has a place for them. */
+  const openConsent = (SheetDefNum: number | null, these: readonly ProcedureRow[]) => {
+    const ProcNums = numbersOf(these);
+    void openPanel("patient-forms", {
+      PatNum,
+      SheetDefNum,
+      ...(ProcNums.length > 0 && { ProcNums, TreatmentPlanProcNums: ProcNums }),
+    });
+  };
+  const entryOf = (action: Action, these: readonly ProcedureRow[]): MenuEntry | MenuMore =>
+    action.name === "Consent" && !action.why
+      ? consentEntry(lists.consents, (SheetDefNum) => openConsent(SheetDefNum, these))
+      : entry(action, these);
   const entry = (action: Action, these: readonly ProcedureRow[]): MenuEntry => ({
     text: action.name,
     onSelect: () => void run(action.name, these),
@@ -370,7 +384,7 @@ function Everything({
       (action): MenuEntries =>
         action.name === "Set Priority" && !action.why && !action.needs
           ? ["line", ...priorities(these, (name) => `Set Priority: ${name}`), "line"]
-          : [entry(action, these)],
+          : [entryOf(action, these)],
     );
   };
   const barOf = (these: readonly ProcedureRow[]) => {
@@ -387,7 +401,7 @@ function Everything({
             button(action, these)
           ),
         )}
-        <MenuButton icon="more" iconOnly entries={more.map((action) => entry(action, these))}>
+        <MenuButton icon="more" iconOnly entries={more.map((action) => entryOf(action, these))}>
           More for the selected procedures
         </MenuButton>
       </>
@@ -590,7 +604,7 @@ function Everything({
               iconOnly
               entries={[
                 ...more.map((action) =>
-                  action.name === "Open" ? { text: "Open", onSelect: openPlan } : entry(action, selectedRows),
+                  action.name === "Open" ? { text: "Open", onSelect: openPlan } : entryOf(action, selectedRows),
                 ),
                 ...(lists.links.length > 0 ? (["line"] as const) : []),
                 ...lists.links.map((text) => ({ text, why: notHere, onSelect: () => {} })),

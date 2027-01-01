@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { clinicsOf } from "../../app/clinics";
 import { defsOf, type ListName, type ListRows, prefOf, type Lists as Raw, useLists as useRows } from "../../app/lists";
+import { consentForms } from "../../app/sheets/consents";
 
 export type Def = ListRows["Defs"];
 export type Code = ListRows["ProcedureCodes"];
@@ -74,6 +75,7 @@ export function readLists(rows: Given) {
     routingSlip: rows.SheetDefs.filter((one) => one.SheetType === "RoutingSlip").toSorted(
       (one, other) => one.Description.localeCompare(other.Description, "en-US") || one.SheetDefNum - other.SheetDefNum,
     )[0],
+    consents: consentForms(rows.SheetDefs),
     form: (number: number | null | undefined) => at(forms, number),
     providers: inOrder(rows.Providers).filter((one) => !one.IsHidden),
     /** Those that somebody can choose: all, or their own ones for a user who is kept to some. */

@@ -171,13 +171,14 @@ export const notHere = "In the Windows app.";
 
 /**
  * What this app can do by now. Lab Case, Plan Appt and Schedule open the panel of another place, which says itself when it isn't there yet.
- * Print TP goes by the server and the plan (`drawsPaper`, `hasPaper`). Still missing: Email TP and the consent forms.
+ * Print TP goes by the server and the plan (`drawsPaper`, `hasPaper`). Still missing: Email TP.
  */
 export const builtByNow: ReadonlySet<ActionName> = new Set([
   "PreAuthorization",
   "Discount",
   "Update Fees",
   "Lab Case",
+  "Consent",
   "Sign TP",
   "Add Procs",
   "New TP",

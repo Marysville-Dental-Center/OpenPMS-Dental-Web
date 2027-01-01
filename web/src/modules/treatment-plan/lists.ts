@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The practice's lists, as far as this page looks something up in them.
 import { type Lists as AppLists, defsOf, isPrefOn, type ListRows, prefOf } from "../../app/lists";
+import { type ConsentForm, consentForms } from "../../app/sheets/consents";
 import { fromArgb } from "../../ui/colors";
 import type { Numbering } from "../../ui/tooth-chart/teeth";
 
@@ -70,8 +71,8 @@ export interface Lists {
   fields: readonly Field[];
   /** The words on the buttons of other programs. */
   links: readonly string[];
-  /** The practice's consent forms. */
-  consents: readonly string[];
+  /** The practice's consent forms; without any, the one that every practice has. */
+  consents: readonly ConsentForm[];
   numbering: Numbering;
   isCanada: boolean;
   /** Estimates can be shown as of another day. */
@@ -173,7 +174,7 @@ export function listsOf(all: AppLists<(typeof listNames)[number]>): Lists {
     links: all.ToolButItems.filter(
       (item) => item.ToolBar === "TreatmentPlanModule" && programs(item.ProgramNum)?.Enabled,
     ).map((item) => item.ButtonText),
-    consents: all.SheetDefs.filter((sheet) => sheet.SheetType === "Consent").map((sheet) => sheet.Description),
+    consents: consentForms(all.SheetDefs),
     numbering: numberings[Number(prefOf(all.Prefs, "UseInternationalToothNumbers"))] ?? "universal",
     isCanada: prefOf(all.Prefs, "LanguageAndRegion").endsWith("CA"),
     checksFrequency: isOn("InsChecksFrequency"),

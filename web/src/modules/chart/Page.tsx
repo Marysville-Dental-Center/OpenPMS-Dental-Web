@@ -8,6 +8,7 @@ import { useOpenPanel } from "../../app/panels";
 import type { QuickButton } from "../../app/picking/names";
 import { useRights } from "../../app/rights";
 import { useSession } from "../../app/session";
+import { consentEntry } from "../../app/sheets/consents";
 import { Button } from "../../ui/Button";
 import { PageHead } from "../../ui/Card";
 import { useToday } from "../../ui/dates";
@@ -289,8 +290,12 @@ export function Everything({
                   { text: "Lab Case", onSelect: () => void openPanel("lab-case", { PatNum: chart.PatNum }) },
                   { text: "Medical", onSelect: () => router.history.push(`/patients/${PatNum}/medical`) },
                   { text: "Decision Support", onSelect: () => void openPanel("decision-support", { PatNum }) },
-                  laterEntry("Consent"),
-                  laterEntry("Exam Sheet"),
+                  consentEntry(
+                    lists.consents,
+                    (SheetDefNum) =>
+                      void openPanel("patient-forms", { PatNum, SheetDefNum, ProcNums: [...proceduresMarked] }),
+                  ),
+                  { text: "Exam Sheet", onSelect: () => router.history.push(`/patients/${PatNum}/exam-sheets`) },
                   { text: "Rx Manage", onSelect: () => router.history.push(`/patients/${PatNum}/prescriptions`) },
                   { text: "eRx", onSelect: () => void openPanel("erx", { PatNum }), ...missing("RxCreate") },
                   {

@@ -5,68 +5,31 @@ import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useMemo, useState } from "react";
 import { ask } from "../../api/client";
 import type { Operations } from "../../api/types";
-import { type Lists, useLists } from "../../app/lists";
+import { useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { troubleOf } from "../../app/problems";
 import { useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
-import { shortDate } from "../../ui/dates";
 import { CheckField, TextField } from "../../ui/Field";
-import type { Column } from "../../ui/grid/arrange";
-import { Grid } from "../../ui/grid/Grid";
-import type { Key } from "../../ui/grid/select";
-import { dollars } from "../../ui/money";
 import { Panel } from "../../ui/Panel";
 import { Failed, Loading, Nothing } from "../../ui/States";
+import { Asked, type Choices, choiceOf, type Missing, missingIn, noRecords, type Records, readRecords } from "./Asked";
 import styles from "./Forms.module.css";
 import { later } from "./later";
-import { type Choice, fillOf, forKiosk, type Layout, layoutLists, layoutsToAdd, newSheetAddress } from "./layouts";
+import { fillOf, forKiosk, layoutLists, layoutsToAdd, newSheetAddress } from "./layouts";
 import { listOf } from "./reading";
-import {
-  type Appointment,
-  appointmentText,
-  numberingOf,
-  type Procedure,
-  procedureStatus,
-  surfaceOf,
-  toothOf,
-} from "./records";
 
 /** With more than so many there is a search. */
 const many = 8;
 type Way = "fill" | "kiosk";
-type Choices = ReadonlyMap<string, Choice>;
 /** What is being asked, for which sheet, and what was chosen so far. */
-interface Step {
+interface Step extends Missing {
   way: Way;
-  layout: Layout;
-  what: "procedures" | "appointment";
   choices: Choices;
   records: Records;
 }
-const noRecords: Records = { procedures: [], appointments: [] };
 
-/** What has still to be chosen: of the first sheet that needs something. */
-function missingIn(layouts: readonly Layout[], choices: Choices, { appointments }: Records) {
-  for (const layout of layouts) {
-    const choice = choices.get(layout.key) ?? {};
-    if (layout.asksProcedures && choice.ProcNums === undefined) return { layout, what: "procedures" as const };
-    if (layout.namesAppointment && appointments.length > 1 && choice.AptNum === undefined)
-      return { layout, what: "appointment" as const };
-  }
-  return null;
-}
-
-/** With one appointment there is nothing to choose. */
-const choiceOf = ({ key }: Layout, choices: Choices, { appointments }: Records): Choice => ({
-  ...(appointments.length === 1 && { AptNum: appointments[0]?.AptNum }),
-  ...choices.get(key),
-});
-interface Records {
-  procedures: readonly Procedure[];
-  appointments: readonly Appointment[];
-}
 type NewSheets = Operations["createSheets"]["Body"];
 
 export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => void }) {
@@ -134,8 +97,7 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
     }
     setReading(true);
     try {
-      const { data } = await ask("getRecordsForSheet", { Path: { PatNum } });
-      goOn(way, new Map(), { procedures: data.Procedures ?? [], appointments: data.Appointments ?? [] });
+      goOn(way, new Map(), await readRecords(PatNum));
     } catch (error) {
       const { title, text } = troubleOf(error);
       setMessage(`What the form asks for couldn't be read. ${title}. ${text}`);
@@ -146,35 +108,15 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
 
   if (step && lists) {
     const { layout, way, choices, records } = step;
-    const take = (choice: Choice) =>
-      goOn(way, new Map(choices).set(layout.key, { ...choices.get(layout.key), ...choice }), records);
-    const back = () => setStep(null);
-    return step.what === "procedures" ? (
-      <ChooseProcedures
-        key={layout.key}
-        layout={layout}
-        procedures={records.procedures}
-        lists={lists}
-        onTake={(ProcNums) => take({ ProcNums })}
-        onClose={back}
+    return (
+      <Asked
+        key={`${layout.key} ${step.what}`}
+        {...{ layout, what: step.what, records, lists }}
+        onTake={(choice) =>
+          goOn(way, new Map(choices).set(layout.key, { ...choices.get(layout.key), ...choice }), records)
+        }
+        onClose={() => setStep(null)}
       />
-    ) : (
-      <Panel
-        key={`appointment ${layout.key}`}
-        title="Appointment for the sheet"
-        about={layout.name}
-        onClose={back}
-        buttons={<Button onPress={() => take({ AptNum: 0 })}>Without an appointment</Button>}
-      >
-        <p className={styles.quiet}>The sheet names an appointment. Choose which.</p>
-        <ul className={styles.names} aria-label="Appointments">
-          {records.appointments.map((one) => (
-            <li key={one.AptNum}>
-              <Button onPress={() => take({ AptNum: one.AptNum })}>{appointmentText(one)}</Button>
-            </li>
-          ))}
-        </ul>
-      </Panel>
     );
   }
 
@@ -243,77 +185,3 @@ export function AddSheet({ PatNum, onClose }: { PatNum: number; onClose: () => v
     </Panel>
   );
 }
-
-function ChooseProcedures({
-  layout,
-  procedures,
-  lists,
-  onTake,
-  onClose,
-}: {
-  layout: Layout;
-  procedures: readonly Procedure[];
-  lists: Lists<"Prefs" | "ProcedureCodes">;
-  onTake: (ProcNums: readonly number[]) => void;
-  onClose: () => void;
-}) {
-  const [chosen, setChosen] = useState<ReadonlySet<Key>>(new Set());
-  const columns = useMemo((): readonly Column<Procedure>[] => {
-    const numbering = numberingOf(lists.Prefs);
-    const codes = new Map(lists.ProcedureCodes.map((code) => [code.CodeNum, code]));
-    return [
-      { id: "date", head: "Date", width: 92, text: (row) => shortDate(row.ProcDate), sortBy: (row) => row.ProcDate },
-      { id: "tooth", head: "Th", width: 40, text: (row) => toothOf(row, numbering) },
-      { id: "surface", head: "Surf", width: 56, text: (row) => surfaceOf(row, codes) },
-      { id: "description", head: "Description", width: 150, grow: 1, text: (row) => row.Description },
-      { id: "status", head: "Stat", width: 50, text: procedureStatus },
-      {
-        id: "amount",
-        head: "Amount",
-        width: 90,
-        align: "right",
-        text: (row) => dollars(row.ProcFee),
-        sortBy: (row) => row.ProcFee,
-      },
-      { id: "code", head: "Code", width: 70, text: (row) => row.ProcCode },
-    ];
-  }, [lists]);
-  const count = `${chosen.size} selected`;
-  return (
-    <Panel
-      title="Procedures for the sheet"
-      about={`${layout.name} · ${count}`}
-      isWide
-      onClose={onClose}
-      buttons={
-        <>
-          <Button
-            kind="primary"
-            why={chosen.size === 0 ? "Choose at least one procedure." : undefined}
-            onPress={() => onTake(procedures.filter(({ ProcNum }) => chosen.has(ProcNum)).map((one) => one.ProcNum))}
-          >
-            OK
-          </Button>
-          <Button onPress={() => onTake([])}>Without procedures</Button>
-        </>
-      }
-    >
-      <p className={styles.quiet}>Select one or more procedures to display on the selected sheet.</p>
-      <div className={styles.list}>
-        <Grid
-          label="Procedures of the patient"
-          rows={procedures}
-          columns={columns}
-          rowKey={procedureKey}
-          selection="many"
-          hasChecks
-          selected={chosen}
-          onSelect={setChosen}
-          startsAtEnd
-          empty="This patient has no procedures."
-        />
-      </div>
-    </Panel>
-  );
-}
-const procedureKey = ({ ProcNum }: Procedure) => ProcNum;

@@ -52,7 +52,6 @@ as one without these features.
 | Save TP as of another day, or without maximum and deductible | The server with the feature `SaveAsShown` of `/treatplans` (T2). Until then it says what to change first |
 | Create Preauth Now | T4 |
 | Plan + Release | The appointment's panel, opened at its part Scheduling |
-| Consent | The page of the forms |
 
 ### Neighbors
 
@@ -643,7 +642,7 @@ Address: `/treatment-plans/5522/sign`, the place `treatment-sign`. `?copy=1` sho
 | Discount | The same button, a dialog |
 | Update Fees | The same button, with its question |
 | LabCase | Button Lab Case; `lab-case` |
-| Consent, and its menu of forms | Button Consent with the same menu; `form-fill`, with the selected procedures |
+| Consent, and its menu of forms | **Consent** under "..." and in the menu of a row, with the same forms; the page [Fill a form](form-fill.md) opens with the selected procedures: those that the text of the form lists, and its table. A table that gets none asks for them |
 | Print TP | The same button. The PDF opens in the viewer and is printed from there ([design.md](../design.md#10-printing-and-pdf)) |
 | Email TP | The same button; `email-compose` with the PDF |
 | Sign TP | The same button; `treatment-sign` |

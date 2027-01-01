@@ -60,7 +60,7 @@ export function listsAnswer(
       { ProgramNum: 2, Enabled: false },
     ],
     Providers: [{ ProvNum: 7, Abbr: "GRAY" }],
-    SheetDefs: [{ Description: "Sample consent", SheetType: "Consent" }],
+    SheetDefs: [{ SheetDefNum: 33, Description: "Sample consent", SheetType: "Consent" }],
     SheetFieldDefs: [],
     ToolButItems: [
       { ProgramNum: 1, ToolBar: "TreatmentPlanModule", ButtonText: "Made Up" },

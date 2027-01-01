@@ -243,6 +243,30 @@ test("a routing slip is filled from what the records say now, by the practice's 
   expect(paper?.body).toEqual({ SheetDefNum: 32, PatNum, AptNum: 77 });
 });
 
+test("a consent form opens with the marked procedures, where it has a table of them", async () => {
+  server.lists = {
+    SheetDefs: [
+      { SheetDefNum: 33, SheetType: "Consent", Description: "A consent" },
+      { SheetDefNum: 34, SheetType: "Consent", Description: "With a table" },
+    ],
+    SheetFieldDefs: [{ SheetFieldDefNum: 1, SheetDefNum: 34, FieldType: "Grid", FieldName: "ProcsNoFee" }],
+  } as never;
+  await openChart(server);
+  mark("Treatment 2");
+  fireEvent.click(screen.getByRole("button", { name: "More for the Chart" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Consent" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "With a table" }));
+  await waitFor(() => expect(location.pathname).toBe("/forms/0"));
+  expect(new URLSearchParams(location.search).get("ProcNums")).toBe("12");
+});
+
+test("Exam Sheet leads to those of the patient", async () => {
+  await openChart(server);
+  fireEvent.click(screen.getByRole("button", { name: "More for the Chart" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Exam Sheet" }));
+  await waitFor(() => expect(location.pathname).toBe(`/patients/${PatNum}/exam-sheets`));
+});
+
 test("who is kept to some clinics chooses among those, and the one that is set stays there", async () => {
   const clinic = (ClinicNum: number, Abbr: string) => ({ ClinicNum, Abbr, ItemOrder: ClinicNum, IsHidden: false });
   server.chart = makeChart({ ProgressNotes: [procedure(codes.crown, "TP", {}, { ObjectNum: 12, ClinicNum: 3 })] });

@@ -10,7 +10,7 @@ import type { ProcedureRow } from "./rows";
 type Body<N extends "setTreatPlanPriorities" | "discountProcedures" | "deleteProcedures" | "saveTreatPlan"> =
   Operations[N]["Body"];
 
-const numbersOf = (rows: readonly Pick<ProcedureRow, "ProcNum">[]): number[] => [
+export const numbersOf = (rows: readonly Pick<ProcedureRow, "ProcNum">[]): number[] => [
   ...new Set(rows.flatMap(({ ProcNum }) => (ProcNum === null ? [] : [ProcNum]))),
 ];
 const count = (number: number): string => (number === 1 ? "1 procedure" : `${number} procedures`);

@@ -35,7 +35,9 @@ export function wantedIn(number: number | undefined, address: InAddress): Wanted
   const LabCaseNum = numberIn(address.LabCaseNum);
   // Who screens, or who refers with a slip.
   const ProvNum = (ScreenGroupNum || ReferralNum) && numberIn(address.ProvNum);
-  const ProcNums = address.ProcNums?.split(".").flatMap((one) => numberIn(one) ?? []);
+  const numbers = (given?: string) => given?.split(".").flatMap((one) => numberIn(one) ?? []);
+  const ProcNums = numbers(address.ProcNums);
+  const TreatmentPlanProcNums = numbers(address.TreatmentPlanProcNums);
   return {
     is: "new sheet",
     fill: {
@@ -48,6 +50,7 @@ export function wantedIn(number: number | undefined, address: InAddress): Wanted
       ...(ReferralNum && { ReferralNum }),
       ...(LabCaseNum && { LabCaseNum }),
       ...(ProcNums && { ProcNums }),
+      ...(TreatmentPlanProcNums?.length && { TreatmentPlanProcNums }),
     },
   };
 }

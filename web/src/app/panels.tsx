@@ -85,6 +85,16 @@ export interface PanelInputs {
   /** A patient's letters and labels, or the properties of one chart letter. */
   letters: { PatNum: number; tab?: "letter" | "merge" | "chart" | "labels" } | { DocNum: number };
   popups: { PatNum: number };
+  /**
+   * A new consent form: one of the practice's, or with null the one that every practice has. It asks for what the form wants and isn't given, and goes
+   * to the page that fills it. `TreatmentPlanProcNums`: those that the form's text lists, in place of all planned ones.
+   */
+  "patient-forms": {
+    PatNum: number;
+    SheetDefNum: number | null;
+    ProcNums?: readonly number[];
+    TreatmentPlanProcNums?: readonly number[];
+  };
   statement: { StatementNum: number } | { PatNum: number };
   /** On its page: a plan of the patient is added or looked at. */
   "patient-insurance": { PatNum: number };

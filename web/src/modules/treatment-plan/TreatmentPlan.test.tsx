@@ -518,6 +518,19 @@ test("a hidden priority can't be set any more, and the menu of a row has all of 
   expect(words.join()).toMatch(/PreAuthorization You need.*Discount.*Lab Case.*Consent.*Delete.*Plan Appt.*Schedule/);
 });
 
+test("Consent opens the practice's form with the selected procedures", async () => {
+  await open();
+  fireEvent.contextMenu(within(grid()).getByText("Cap"));
+  choose("Consent");
+  await waitFor(() => expect(location.pathname).toBe("/forms/0"));
+  const given = new URLSearchParams(location.search);
+  expect([given.get("SheetDefNum"), given.get("PatNum"), given.get("TreatmentPlanProcNums")]).toEqual([
+    "33",
+    "912",
+    "2",
+  ]);
+});
+
 const canDo = (Path: string, feature: string) => ({
   TimeZone: "America/Los_Angeles",
   Parts: [{ Name: "patient", Resources: [{ Path, Since: "1.1", Features: [feature] }] }],

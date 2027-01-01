@@ -715,7 +715,7 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 | Print > Visit Summary, Record Visit | Dictation (phase 7): Print > Visit Summary; Record Visit beside Dictate |
 | New Rx; Rx Manage | Button **New Rx**; **Rx Manage** under `...` ([prescriptions.md](prescriptions.md)) |
 | eRx; Refresh, Pending Prescriptions, Refill Requests, Transaction Errors | **eRx** under `...`, and one entry for the service's list of the other three. Refresh: left out, the page does it when eRx is closed |
-| LabCase, Perio Chart, Consent, Exam Sheet | The same buttons |
+| LabCase, Perio Chart, Consent, Exam Sheet | The same: Perio Chart as a button, the others under "...". A consent form opens on the page [Fill a form](form-fill.md); one with a table of procedures takes the marked ones, and asks when none is marked |
 | Ortho and its tabs | Button named as the practice's first ortho tab, arrow for the others (place Ortho chart) |
 | Tooth Chart > Show Big | **Large** in the corner of the tooth chart: the teeth stand beside the tabs, and below these what was planned and done on the chosen ones. Under `...` also in a window of its own. It follows changes |
 | Tooth Chart > Save to Images | `...` and right click of the tooth chart |
