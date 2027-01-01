@@ -108,6 +108,11 @@ export interface SaveOptions {
   screens?: readonly Screen[];
   /** What this save deletes, as it was read: it isn't read once more only to hear that it is gone. */
   deletes?: readonly Screen[];
+  /**
+   * Two saves alike are one and the same, unless they say here that they are two acts: each scan of an item counts it once more. A number of
+   * its own for each. It stays here and isn't sent.
+   */
+  act?: string | number;
   /** Who signs in the first and in the second box, where that is somebody else than who is signed in (`useSigner`). */
   signers?: readonly [first?: Signer | null | undefined, second?: Signer | null | undefined];
 }
@@ -136,12 +141,12 @@ export function useSave<N extends Name>(
   const send = useCallback(
     async (
       inputs: Inputs<N>,
-      { etag, screens = [], deletes = [], signers = [] }: SaveOptions = {},
+      { etag, screens = [], deletes = [], signers = [], act }: SaveOptions = {},
     ): Promise<Saved<N>> => {
       const [first, ...others] = screens;
       const signing = signers.some(Boolean) ? ([signers[0]?.SignerId, signers[1]?.SignerId] as const) : undefined;
       // By the person and not by the sign-in: whoever signs in again for the same save doesn't make it another one.
-      const all = textOf({ inputs, etag, by: signing && [signers[0]?.User.UserNum, signers[1]?.User.UserNum] });
+      const all = textOf({ inputs, etag, act, by: signing && [signers[0]?.User.UserNum, signers[1]?.User.UserNum] });
       const isGoing = (is: boolean) => {
         for (const one of deletes) leave(memory, [one.name, one.inputs], is);
       };
@@ -177,7 +182,7 @@ export function useSave<N extends Name>(
   const sent = useRef<{ text: string; answer: Promise<Saved<N>> } | null>(null);
   const save = useCallback(
     (inputs: Inputs<N>, options?: SaveOptions) => {
-      const text = textOf([inputs, options?.etag, options?.signers?.map((one) => one?.SignerId)]);
+      const text = textOf([inputs, options?.etag, options?.act, options?.signers?.map((one) => one?.SignerId)]);
       if (sent.current?.text === text) return sent.current.answer;
       const answer = send(inputs, options).finally(() => {
         if (sent.current?.answer === answer) sent.current = null;

@@ -231,6 +231,29 @@ test("the same save after a lost answer has the same key, once it is done or wit
   expect(result.current.isSaving).toBe(false);
 });
 
+test("two saves alike are one, and two when they say that they are two acts", async () => {
+  answerWith = () => json({ AptNum: 55 });
+  const { result } = renderHook(() => useSave("arriveAppointment"), { wrapper });
+  const { save } = result.current;
+  await act(async () => void (await Promise.all([save(arrive), save(arrive)])));
+  expect(asked).toHaveLength(1);
+  await act(async () => void (await Promise.all([save(arrive, { act: 1 }), save(arrive, { act: 2 })])));
+  expect(asked).toHaveLength(3);
+  const keys = asked.map(({ headers }) => headers.get("Idempotency-Key"));
+  expect(new Set(keys).size).toBe(3);
+  // After a lost answer the same act has the same key, and another one doesn't.
+  answerWith = () => {
+    throw new TypeError("Failed to fetch");
+  };
+  await act(async () => void (await save(arrive, { act: 3 })));
+  answerWith = () => json({ AptNum: 55 });
+  await act(async () => void (await save(arrive, { act: 4 })));
+  await act(async () => void (await save(arrive, { act: 3 })));
+  const [lost, other, again] = asked.slice(3).map(({ headers }) => headers.get("Idempotency-Key"));
+  expect(again).toBe(lost);
+  expect(other).not.toBe(lost);
+});
+
 test("a screen is written as a query, and nothing is added to it", () => {
   expect(screenText({ name: "getAppointmentEdit", inputs: { Path: { AptNum: 55 } } as never })).toBe(
     "getAppointmentEdit?AptNum=55",
