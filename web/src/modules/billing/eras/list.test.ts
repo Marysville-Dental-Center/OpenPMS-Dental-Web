@@ -22,6 +22,16 @@ test("single statuses are taken out of the view, and nothing chosen asks nothing
   expect(list.queryOf({ ...first, clinics: [] })).toBeNull();
 });
 
+test("any statuses together: what is just one view is that view, and none is every status", () => {
+  const chosen = (...some: list.Choosable[]) => list.withStatuses(new Set(some));
+  expect(chosen("Partial", "Finalized")).toEqual({ view: "All", only: ["Partial", "Finalized"] });
+  expect(list.queryOf({ ...first, ...chosen("Finalized", "Partial") })?.Status).toEqual(["Partial", "Finalized"]);
+  expect(chosen("NotFinalized", "Partial", "Unprocessed")).toEqual({ view: "Open", only: null });
+  expect(chosen("Finalized")).toEqual({ view: "Finalized", only: null });
+  expect(chosen()).toEqual({ view: "All", only: null });
+  expect(list.statusesAsked({ ...first, ...chosen() })).toBeUndefined();
+});
+
 test("the filters go as they are typed, and an amount below zero is none", () => {
   const asked = list.queryOf({
     ...first,

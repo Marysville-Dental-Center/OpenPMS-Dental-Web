@@ -13,6 +13,7 @@ the two lists to pick from, `FormEtrans835PickEob` and `FormEtrans835PickEra`.
 | What | Rule |
 |---|---|
 | Which | The last seven days at first, of all clinics. The newest 1,000; older ones on demand |
+| Filters | Days, statuses and clinics, each one or several together, carrier, check or trace number, amounts, control ID. Open, Finalized and All are the statuses most asked for; under `…` Automatable Carriers Only |
 | A row | Patient, or how many claims; carrier; status; date; amount, empty when it can't be read; clinic; payment method; control ID; note |
 | Status | Unprocessed, Partial, NotFinalized, Finalized. `Finalized*`: some or all of its claims were detached |
 | Clinic | That of its matched claims: "(Multiple)" for several, "Unassigned" for claims without one, empty while none is matched |

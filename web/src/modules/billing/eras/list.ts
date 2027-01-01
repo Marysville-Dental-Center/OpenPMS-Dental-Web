@@ -66,11 +66,18 @@ const inView: Record<View, readonly Choosable[]> = {
   Finalized: ["Finalized"],
   All: statuses,
 };
-/** Which single ones the view offers, in the order of the work. */
-export const choosable = (view: View): readonly Choosable[] => inView[view];
+/** Any of them together. What is just one of the views is that view; none is every status. */
+export function withStatuses(chosen: ReadonlySet<Choosable>): Pick<Filter, "view" | "only"> {
+  const only = statuses.filter((status) => chosen.has(status));
+  if (only.length === 0) return { view: "All", only: null };
+  const view = views.find(
+    (one) => inView[one].length === only.length && inView[one].every((status) => chosen.has(status)),
+  );
+  return view ? { view, only: null } : { view: "All", only };
+}
 
 /** Undefined: of every status. */
-function statusesAsked({ view, only }: Filter): Choosable[] | undefined {
+export function statusesAsked({ view, only }: Filter): Choosable[] | undefined {
   const asked = inView[view].filter((status) => !only || only.includes(status));
   return asked.length === statuses.length ? undefined : asked;
 }

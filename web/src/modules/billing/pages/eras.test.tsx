@@ -39,6 +39,25 @@ test("the list opens with what is still to do, and the audit trail has the openi
   expect(of("GET /etrans835s/List").map(({ query }) => query.get("Opened"))).toEqual(["true", null]);
 });
 
+test("several statuses and clinics together", async () => {
+  const { of } = open(address, { has, worksIn: 0 });
+  await list();
+  const pick = async (field: string, ...names: string[]) => {
+    fireEvent.click(screen.getByRole("combobox", { name: new RegExp(`^${field}`) }));
+    const choices = await screen.findByRole("listbox");
+    for (const name of names) fireEvent.click(within(choices).getByRole("option", { name }));
+    fireEvent.keyDown(choices, { key: "Escape" });
+  };
+  await pick("Statuses", "Unprocessed", "NotFinalized", "Finalized");
+  await pick("Clinics", "North", "South");
+  await waitFor(() => {
+    const asked = of("GET /etrans835s/List").at(-1)?.query;
+    expect(asked?.get("Status")).toBe("Partial,Finalized");
+    expect(asked?.get("ClinicNums")?.split(",")).toHaveLength(2);
+  });
+  expect((screen.getByRole("radio", { name: /^All/ }) as HTMLInputElement).checked).toBe(true);
+});
+
 test("several ERAs are posted one after the other, and what is left is said", async () => {
   const { of } = open(address, {
     has,

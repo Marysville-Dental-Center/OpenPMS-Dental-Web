@@ -14,6 +14,7 @@ import { type MarkKind, Status as StatusMark } from "../../../ui/Mark";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { MoneyField } from "../../../ui/MoneyField";
 import { showMoney } from "../../../ui/money";
+import { PickManyField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
 import { Empty, Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
@@ -69,12 +70,6 @@ export function EraList({ words }: { words: Words }) {
                 onSelect: () => go("/reports/eras-automatically-processed"),
                 ...missing("Reports"),
               },
-              "line",
-              ...list.choosable(filter.view).map((status) => ({
-                text: `Only ${list.statusText(status)}`,
-                isChecked: filter.only?.includes(status) ?? false,
-                onSelect: () => change({ only: filter.only?.includes(status) ? null : [status] }),
-              })),
               "line",
               ...(words.isOn("EraShowStatusAndClinic")
                 ? [
@@ -169,6 +164,14 @@ function Filters({
   return (
     <div className={styles.filters}>
       <Days from={filter.from} to={filter.to} onDays={(from, to) => onChange({ from, to })} />
+      <PickManyField
+        label="Statuses"
+        things="statuses"
+        none="Every status"
+        choices={list.statuses.map((value) => ({ value, text: list.statusText(value) }))}
+        values={new Set(list.statusesAsked(filter))}
+        onChange={(chosen) => onChange(list.withStatuses(chosen))}
+      />
       {settled("carrier", "Carrier")}
       {settled("trace", "Check# or EFT Trace#", 20)}
       {words.isOn("EraShowControlIdFilter") && settled("controlId", "Control ID")}
@@ -185,18 +188,14 @@ function Filters({
         onDone={(amountTo) => onChange({ amountTo })}
       />
       {words.hasClinics && (
-        <MenuButton
-          entries={[
-            { text: "All clinics", isChecked: !filter.clinics, onSelect: () => onChange({ clinics: null }) },
-            ...words.clinicChoices.map(({ value: num, text }) => ({
-              text,
-              isChecked: filter.clinics?.includes(num) ?? false,
-              onSelect: () => onChange({ clinics: [num] }),
-            })),
-          ]}
-        >
-          {filter.clinics ? filter.clinics.map((num) => words.clinic(num) || "Unassigned").join(", ") : "All clinics"}
-        </MenuButton>
+        <PickManyField
+          label="Clinics"
+          things="clinics"
+          none="All clinics"
+          choices={[...words.clinicChoices]}
+          values={new Set(filter.clinics)}
+          onChange={(clinics) => onChange({ clinics: clinics.size > 0 ? [...clinics] : null })}
+        />
       )}
     </div>
   );
