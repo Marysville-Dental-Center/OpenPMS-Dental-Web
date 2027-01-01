@@ -472,6 +472,7 @@ GET	/hieclinics/All	getAllHieClinics	read
 GET	/operatories/All	getAllOperatorys	read
 GET	/quickpastecats/All	getAllQuickPasteNotes	read
 GET	/reqneededs/All	getAllReqNeededs	read
+GET	/allergies/{AllergyNum}	getAllergy	read
 GET	/allergydefs/{AllergyDefNum}	getAllergyDef	read
 GET	/appointments/{AptNum}	getAppointment	read
 GET	/appointments/{AptNum}/Edit	getAppointmentEdit	read
@@ -539,6 +540,7 @@ GET	/definitions/{DefNum}	getDefinition	read
 GET	/deposits/List	getDepositList	read
 GET	/deposits/{DepositNum}/Whole	getDepositWhole	read
 GET	/discountplans/{DiscountPlanNum}	getDiscountPlan	read
+GET	/diseases/{DiseaseNum}	getDisease	read
 GET	/diseasedefs/{DiseaseDefNum}	getDiseaseDef	read
 GET	/displayfields/Categories/{Category}	getDisplayFieldsOfCategory	read
 GET	/documents/{DocNum}/File	getDocumentFile	read		120

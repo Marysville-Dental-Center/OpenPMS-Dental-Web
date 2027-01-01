@@ -472,6 +472,7 @@ getAllHieClinics
 getAllOperatorys
 getAllQuickPasteNotes
 getAllReqNeededs
+getAllergy
 getAllergyDef
 getAppointment
 getAppointmentEdit
@@ -539,6 +540,7 @@ getDefinition
 getDepositList
 getDepositWhole
 getDiscountPlan
+getDisease
 getDiseaseDef
 getDisplayFieldsOfCategory
 getDocumentFile

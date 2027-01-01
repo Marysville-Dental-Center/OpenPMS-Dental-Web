@@ -2562,6 +2562,7 @@ export interface Operations {
   getAllOperatorys: { Answer: Schemas["OperatoryWholeList"] };
   getAllQuickPasteNotes: { Answer: Schemas["QuickPasteWholeList"] };
   getAllReqNeededs: { Answer: Schemas["ReqNeededWholeList"] };
+  getAllergy: { Path: { AllergyNum: number }; Answer: Schemas["Allergy"] };
   getAllergyDef: { Path: { AllergyDefNum: number }; Answer: Schemas["AllergyDef"] };
   getAppointment: { Path: { AptNum: number }; Answer: Schemas["Appointment"] };
   getAppointmentEdit: { Path: { AptNum: number }; Query?: { Parts?: Array<"Comms" | "LabCases" | "Requirements" | "Balances" | "EstPatientPortion" | "Prepaid"> }; Answer: Schemas["AppointmentEditWindow"] };
@@ -2629,6 +2630,7 @@ export interface Operations {
   getDepositList: { Query?: { ClinicNums?: Array<number>; Unattached?: boolean; ItemsBefore?: string }; Answer: Schemas["DepositListData"] };
   getDepositWhole: { Path: { DepositNum: number }; Answer: Schemas["DepositWhole"] };
   getDiscountPlan: { Path: { DiscountPlanNum: number }; Answer: Schemas["DiscountPlan"] };
+  getDisease: { Path: { DiseaseNum: number }; Answer: Schemas["Disease"] };
   getDiseaseDef: { Path: { DiseaseDefNum: number }; Answer: Schemas["DiseaseDef"] };
   getDisplayFieldsOfCategory: { Path: { Category: Schemas["DisplayFieldCategory"] }; Answer: Schemas["DisplayFieldWholeList"] };
   getDocumentFile: { Path: { DocNum: number }; Query?: { Attachment?: boolean; SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
@@ -4110,6 +4112,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getAllOperatorys: ["GET", "/operatories/All"],
   getAllQuickPasteNotes: ["GET", "/quickpastecats/All"],
   getAllReqNeededs: ["GET", "/reqneededs/All"],
+  getAllergy: ["GET", "/allergies/{AllergyNum}"],
   getAllergyDef: ["GET", "/allergydefs/{AllergyDefNum}"],
   getAppointment: ["GET", "/appointments/{AptNum}"],
   getAppointmentEdit: ["GET", "/appointments/{AptNum}/Edit"],
@@ -4177,6 +4180,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getDepositList: ["GET", "/deposits/List"],
   getDepositWhole: ["GET", "/deposits/{DepositNum}/Whole"],
   getDiscountPlan: ["GET", "/discountplans/{DiscountPlanNum}"],
+  getDisease: ["GET", "/diseases/{DiseaseNum}"],
   getDiseaseDef: ["GET", "/diseasedefs/{DiseaseDefNum}"],
   getDisplayFieldsOfCategory: ["GET", "/displayfields/Categories/{Category}"],
   getDocumentFile: ["GET", "/documents/{DocNum}/File"],

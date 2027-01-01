@@ -54,7 +54,7 @@ the chart in one save.
 - **Allergies, problems, medications:** Yes adds one or sets it active again, No sets it inactive. Where nobody can tell which of several a No means, none is ticked. A name that looks
   almost like one that the patient or the list has is pointed out.
 - **A name that the practice's list of allergies or problems lacks** goes in as "Other", in the patient's own words, as they stand on the form. **Add this name to the practice's list** is a choice of its own at the line, and begins without a tick.
-  Hidden names of the list count as the practice's. Where the list has no "Other", adding it there is the only way, and the line says so. What the chart has under "Other" is found again by its words. Before the import it is asked once more about each such name
+  Hidden names of the list count as the practice's. Where the list has no "Other", adding it there is the only way, and the line says so. What the chart has under "Other" is found again by its words. With the tick the list gets that name, and the chart's entry becomes it: two saves before the rest. When the second fails the page says that the list has the name and the chart still has the patient's words; **Retry** sends only the second, or it is left as "Other". Before the import it is asked once more about each such name
   that would be left out without anybody having decided that.
 - **What becomes inactive** is named once more in a question before the save, each allergy, problem and medication by its name.
 - **A birth date that can't be read** stops the import until it is changed or left out.

@@ -19,6 +19,7 @@ import {
   patientRows,
   type Row,
   referralName,
+  unlistedEntry,
   unlistedIn,
   vagueWords,
 } from "./rows";
@@ -205,7 +206,10 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
     isOther(entry) && entry.text.trim() ? has(named, entry.text) : has(named, entry.name);
 
   const ofEntry = (entry: Entry): Row[] => {
-    const row = entryRow(group, entry, isNamed(entry) ? "Yes" : null);
+    const row: Row = {
+      ...entryRow(group, entry, isNamed(entry) ? "Yes" : null),
+      unlisted: isNamed(entry) ? unlistedEntry(group.known, entry) : undefined,
+    };
     const stop = (field: Field | undefined, said: string, isTicked: boolean, hint?: string) =>
       marked(
         around,

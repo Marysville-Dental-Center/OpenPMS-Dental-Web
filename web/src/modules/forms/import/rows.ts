@@ -48,6 +48,8 @@ export interface Choice {
 export interface Unlisted {
   toList: boolean;
   hasOther: boolean;
+  /** The chart has it as "Other" already, in these words. Then there is nothing to do but to put it into the list. */
+  inChart?: string;
 }
 export interface Row {
   key: string;
@@ -559,12 +561,22 @@ export function unlistedIn(names: readonly string[], name: string): Unlisted | u
   const has = (wanted: string) => names.some((one) => isSameName(one, wanted));
   return has(name) || isSameName(name, "Other") ? undefined : { toList: false, hasOther: has("Other") };
 }
-export const unlistedText = ({ toList, hasOther }: Unlisted): string =>
-  toList
-    ? "It is added to the practice's list under this name."
-    : hasOther
-      ? "The practice's list doesn't have it: it goes in as “Other”, in the patient's own words."
-      : noPlace;
+/** An entry that the chart has as "Other", with its words; nothing where the list has them. */
+export const unlistedEntry = (names: readonly string[], { name, text }: Pick<Entry, "name" | "text">) => {
+  const words = text.trim();
+  const unlisted = isSameName(name, "Other") && words ? unlistedIn(names, words) : undefined;
+  return unlisted && { ...unlisted, inChart: words };
+};
+export const unlistedText = ({ toList, hasOther, inChart }: Unlisted): string =>
+  inChart
+    ? toList
+      ? "It is added to the practice's list, and the chart's entry becomes it."
+      : "The chart has it as “Other”, in the patient's own words, as the practice's list lacks it."
+    : toList
+      ? "It is added to the practice's list under this name."
+      : hasOther
+        ? "The practice's list doesn't have it: it goes in as “Other”, in the patient's own words."
+        : noPlace;
 const noPlace =
   "The practice's list doesn't have it, and has no “Other” to keep it under: it can only be added to the list.";
 /** By its name, and as "Other" by its words. */
@@ -573,7 +585,9 @@ const isCalled = ({ name, text }: Pick<Entry, "name" | "text">, wanted: string):
 
 /** Names that are left out although the form says Yes, and nobody has decided that. */
 export const leftOutIn = (rows: readonly Row[], edits: Edits): readonly Row[] =>
-  rows.filter(({ key, unlisted, isTicked }) => unlisted && !isTicked && edits[key]?.isTicked === undefined);
+  rows.filter(
+    ({ key, unlisted, isTicked }) => unlisted && !unlisted.inChart && !isTicked && edits[key]?.isTicked === undefined,
+  );
 
 /** Allergies and problems: a box for Yes, one for No, or both, of each name on the form. */
 function boxRows(
@@ -594,7 +608,9 @@ function boxRows(
     const row = healthRow(fieldName, section, name, now, active[0] ?? all[0] ?? null, given);
     if (given === "Y" && active.length > 0 && isSameName(name, "Other"))
       return [{ ...row, hint: vagueWords(active.map(({ text }) => text)) }];
-    const unlisted = all.length === 0 ? unlistedIn(known, name) : undefined;
+    const [own] = active;
+    const unlisted =
+      all.length === 0 ? unlistedIn(known, name) : given === "Y" && own ? unlistedEntry(known, own) : undefined;
     if (given !== "N" || active.length === 0) return [{ ...row, unlisted }];
     const isUnknown = (isSameName(name, "Other") && areDifferent(active)) || !all[0]?.isActive;
     return eachOfOneName(row, name, active, isUnknown);
@@ -727,7 +743,7 @@ export function edited(row: Row, edit: Edits[string] | undefined, around: Around
     : row;
   const isPicked = now.kind === "medication" || now.kind === "referral";
   // Only what is added goes into a list, or as "Other".
-  const isAdded = now.kind === "act" || (now.kind === "yes-no" && value === "Y");
+  const isAdded = now.kind === "act" || (now.kind === "yes-no" && value === "Y") || Boolean(row.unlisted?.inChart);
   const unlisted = row.unlisted && isAdded ? { ...row.unlisted, toList: edit?.toList ?? false } : undefined;
   const why =
     unlisted && !unlisted.hasOther && !unlisted.toList
@@ -743,7 +759,7 @@ export function edited(row: Row, edit: Edits[string] | undefined, around: Around
               : now.kind === "choice" && !value
                 ? noAnswer
                 : now.why;
-  const isTicked = !why && (edit?.isTicked ?? (unlisted?.toList || now.isTicked));
+  const isTicked = unlisted?.inChart ? unlisted.toList : !why && (edit?.isTicked ?? (unlisted?.toList || now.isTicked));
   return {
     ...now,
     why,
@@ -824,7 +840,10 @@ export function bodyOf(SheetNum: number, rows: readonly Row[], around: Around, {
 /** What is stopped comes before what is added, so that nothing is stopped that the same form adds. */
 function healthOf(ticked: readonly Row[], { lists }: Around): Health | null {
   const Health: Health = { Allergies: [], Problems: [], Medications: [] };
-  const rows = ticked.filter(({ kind }) => kind === "yes-no" || kind === "medication");
+  // What the chart has as "Other" goes into the list with saves of its own (toList.ts).
+  const rows = ticked.filter(
+    ({ kind, unlisted }) => !unlisted?.inChart && (kind === "yes-no" || kind === "medication"),
+  );
   if (rows.length === 0) return null;
   for (const { key, name, kind, value, entry, unlisted } of [...rows].sort(
     (a, b) => Number(b.value === "N") - Number(a.value === "N"),

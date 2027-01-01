@@ -35,6 +35,7 @@ import {
   toCompare,
   unlistedText,
 } from "./rows";
+import { type ToList, toListOf, useToList } from "./toList";
 import { ValueField } from "./ValueField";
 
 const title = "Import";
@@ -76,7 +77,9 @@ type Waiting = { row: Row; body: Schemas["InsPendingToCreate"] };
 type Message =
   | { is: "refused"; text: string }
   /** Nobody knows whether it was saved. Retry finds out, and nothing else can be done before. */
-  | { is: "open"; text: string };
+  | { is: "open"; text: string }
+  /** A name is in the practice's list, and the chart's entry isn't it yet. One can try that again, or leave it. */
+  | { is: "half"; text: string };
 
 /** What a sheet and an eForm each have of their own. */
 export interface Source<A extends Around> {
@@ -110,13 +113,14 @@ export function ImportAnswers<A extends Around>({
   const { may } = useRights();
   const { save, isSaving } = useSave("importPatientForm", { hasOwnRule: true });
   const adding = useSave("createInsPending", { hasOwnRule: true });
+  const listing = useToList();
   const [edits, setEdits] = useState<Edits>({});
   const [changing, setChanging] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [isInsuranceDone, setInsuranceDone] = useState(false);
   const [isLooking, setLooking] = useState(false);
   /** What nobody knows of, and what is to go after it. */
-  const lost = useRef<{ pending: readonly Waiting[]; form: Sent } | null>(null);
+  const lost = useRef<{ listed?: readonly ToList[]; pending: readonly Waiting[]; form: Sent } | null>(null);
   const rows = useMemo(() => source.rowsOf(around, edits), [source, around, edits]);
   /**
    * The chart beside which somebody decides. It is read anew by itself when a colleague changes something, and then the lines show that; but nobody
@@ -133,8 +137,9 @@ export function ImportAnswers<A extends Around>({
   /** As it stands now: another tick, and it may be gone. */
   const mixed = mixedOf(rows, around.chart);
 
-  const isOpen = message?.is === "open";
-  const isBusy = isSaving || adding.isSaving || isLooking;
+  const isHalf = message?.is === "half";
+  const isOpen = message?.is === "open" || isHalf;
+  const isBusy = isSaving || adding.isSaving || listing.isSaving || isLooking;
   useUnsaved(Object.keys(edits).length > 0 || isOpen);
 
   const count = rows.filter(isNew).length;
@@ -170,9 +175,41 @@ export function ImportAnswers<A extends Around>({
       text: "It may have been imported. The lines show what the chart has now: look at them before you import again.",
     });
   };
+  const noAnswerYet = () =>
+    setMessage({ is: "open", text: "The server hasn't answered. It may be imported already: Retry finds out." });
   const noAnswer = (pending: readonly Waiting[], form: Sent) => {
     lost.current = { pending, form };
-    setMessage({ is: "open", text: "The server hasn't answered. It may be imported already: Retry finds out." });
+    noAnswerYet();
+  };
+
+  /** The names for the practice's list go first, one after the other, and then the rest. */
+  const sendListed = async (listed: readonly ToList[], pending: readonly Waiting[], form: Sent): Promise<void> => {
+    const wasLost = message?.is === "open";
+    for (const [at, one] of listed.entries()) {
+      const answer = await listing.toList(one, at === 0 && wasLost);
+      if (answer.is === "done") continue;
+      if (answer.is === "refused") {
+        lost.current = null;
+        return setMessage({
+          is: "refused",
+          text: `“${one.name}” was not added to the practice's list, and nothing else was imported. ${answer.why}`,
+        });
+      }
+      lost.current = { listed: [answer.left, ...listed.slice(at + 1)], pending, form };
+      if (answer.is === "open") return noAnswerYet();
+      return setMessage({
+        is: "half",
+        text: `“${one.name}” is in the practice's list now, and the chart still has it as “Other”, in the patient's own words. ${answer.why} The rest isn't imported yet.`,
+      });
+    }
+    lost.current = null;
+    setMessage(null);
+    return send(pending, form);
+  };
+  const again = (leavesFirst = false) => {
+    if (!lost.current) return;
+    const { listed = [], pending, form } = lost.current;
+    void (listed.length > 0 ? sendListed(listed.slice(leavesFirst ? 1 : 0), pending, form) : send(pending, form));
   };
 
   /** One after the other. What is done isn't sent again, and what was lost goes first, as it was. */
@@ -286,7 +323,10 @@ export function ImportAnswers<A extends Around>({
       setLooking(false);
     }
     const Body = source.bodyOf(rows, around, { isDone });
-    await send(source.pendingOf?.(rows) ?? [], [{ Path: { PatNum }, Body }, { screens: [listOf(PatNum)] }]);
+    await sendListed(toListOf(rows), source.pendingOf?.(rows) ?? [], [
+      { Path: { PatNum }, Body },
+      { screens: [listOf(PatNum)] },
+    ]);
   };
 
   const sections = [...new Set(rows.map(({ section }) => section))];
@@ -303,7 +343,9 @@ export function ImportAnswers<A extends Around>({
             busy={isBusy}
             why={
               isOpen
-                ? "Find out first whether it is imported: Retry."
+                ? isHalf
+                  ? "Decide first about the name in the practice's list."
+                  : "Find out first whether it is imported: Retry."
                 : isAnyToDo
                   ? undefined
                   : "No rows are set for import."
@@ -322,12 +364,16 @@ export function ImportAnswers<A extends Around>({
             {...(isOpen
               ? {
                   actions: (
-                    <Button
-                      busy={isBusy}
-                      onPress={() => void (lost.current && send(lost.current.pending, lost.current.form))}
-                    >
-                      Retry
-                    </Button>
+                    <>
+                      <Button busy={isBusy} onPress={() => again()}>
+                        Retry
+                      </Button>
+                      {isHalf && (
+                        <Button busy={isBusy} onPress={() => again(true)}>
+                          Leave it as “Other”
+                        </Button>
+                      )}
+                    </>
                   ),
                 }
               : { onClose: () => setMessage(null) })}

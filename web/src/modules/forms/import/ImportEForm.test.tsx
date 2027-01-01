@@ -106,6 +106,9 @@ type Fate = "lost" | [status: number, code: string] | object;
 let form: ReturnType<typeof formOf>;
 let chart: ReturnType<typeof startOf>;
 let row: object;
+/** The practice's list, and one entry of the chart by itself. */
+let definitions: object[];
+let entry: object;
 /** What becomes of the saves, by the end of their address, one after the other. */
 let fates: { [path: string]: Fate[] };
 let asked: { method: string; path: string; body: Record<string, unknown> | undefined; key: string | null }[];
@@ -118,7 +121,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   const path = pathname.replace("/api/v1", "");
   const sent = body ? JSON.parse(String(body)) : undefined;
   asked.push({ method, path, body: sent, key: new Headers(headers).get("Idempotency-Key") });
-  const fate = fates[path]?.shift();
+  const fate = (fates[`${method} ${path}`] ?? fates[path])?.shift();
   if (fate === "lost") throw new TypeError("Failed to fetch");
   if (Array.isArray(fate)) {
     const [status, code] = fate;
@@ -145,7 +148,8 @@ async function serve(address: string, { method = "GET", body, headers }: Request
       InsPendings: [],
       Family: [person(911, "Jon"), person(912, "Ines")],
     });
-  if (path === "/allergydefs") return say(200, { Items: [{ Description: "Made-up pills" }] });
+  if (path === "/allergydefs") return say(200, { Items: definitions });
+  if (path === "/allergies/7") return say(200, entry);
   if (path === "/eforms/761/Whole") return say(200, form);
   if (path === "/inspendings") return say(201, { InsPendingNum: 7 });
   if (path === "/patients/912/ImportForm")
@@ -165,6 +169,8 @@ beforeEach(() => {
     Status: "Filled",
   };
   fates = {};
+  definitions = [{ AllergyDefNum: 1, Description: "Made-up pills" }];
+  entry = {};
   asked = [];
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal(
@@ -434,4 +440,92 @@ test("what waits is named as the chart calls it, and each field once", () => {
   expect(toCompare).toMatch(/^Patient information not imported: to be compared with the chart: Address, ICE Name\. /);
   expect(others).toHaveLength(1);
   expect(fieldName("misc", "Where do you live?")).toBe("Where do you live?");
+});
+
+// ---- A name that the chart has as "Other" already ----
+
+const kiwi = { AllergyNum: 7, AllergyDefNum: 3, Description: "Other", Reaction: "Kiwi", IsActive: true };
+/** What goes out beside the import, in its order. */
+const sentTo = (path: RegExp) => asked.filter((one) => one.method !== "GET" && path.test(one.path));
+const openKiwi = async () => {
+  form.Fields = [field(8, "TextField", "Others", "kiwi", { DbLink: "allergiesOther" })];
+  chart.Allergies = [{ ...kiwi, DateTStamp: "2026-11-02T09:00:00-08:00" }];
+  definitions = [{ AllergyDefNum: 3, Description: "Other" }];
+  entry = { ...kiwi };
+  openAt("/patients/912/forms?Import=761&Is=eForm");
+  return screen.findByRole<HTMLInputElement>("checkbox", {
+    name: /^Add this name to the practice's list.*Kiwi$/,
+  });
+};
+
+test("in the chart as Other already: nothing to do, and with the tick the list gets the name and the entry becomes it", async () => {
+  const tick = await openKiwi();
+  expect(tick.checked).toBe(false);
+  screen.getByText(/The chart has it as “Other”, in the patient's own words/);
+  screen.getByRole("button", { name: "Mark as imported" });
+  await expectNoAxeFaults();
+  fireEvent.click(tick);
+  fates = {
+    "POST /allergydefs": [{ AllergyDefNum: 44, Description: "Kiwi" }],
+    "/allergies/7/Convert": [{ ...kiwi, AllergyDefNum: 44, Reaction: "" }],
+    "/patients/912/ImportForm": [{ PatNum: 912 }],
+  };
+  press("Import 1 answer");
+  await waitFor(() => expect(sentTo(/ImportForm$/)).toHaveLength(1));
+  expect(sentTo(/^\/allerg/).map(({ path, body }) => [path, body])).toEqual([
+    ["/allergydefs", { Description: "Kiwi" }],
+    ["/allergies/7/Convert", { AllergyDefNum: 44 }],
+  ]);
+  expect(sentTo(/ImportForm$/)[0]?.body?.Health).toBeUndefined();
+});
+
+test("the second of the two fails: it is said, nothing is lost, and Retry sends only the second", async () => {
+  fireEvent.click(await openKiwi());
+  fates = {
+    "POST /allergydefs": [{ AllergyDefNum: 44, Description: "Kiwi" }],
+    "/allergies/7/Convert": [[403, "forbidden"], { ...kiwi, AllergyDefNum: 44, Reaction: "" }],
+    "/patients/912/ImportForm": [{ PatNum: 912 }],
+  };
+  press("Import 1 answer");
+  await screen.findByText(
+    /“Kiwi” is in the practice's list now, and the chart still has it as “Other”, in the patient's own words\./,
+  );
+  expect(sentTo(/ImportForm$/)).toHaveLength(0);
+  press("Retry");
+  await waitFor(() => expect(sentTo(/ImportForm$/)).toHaveLength(1));
+  expect(sentTo(/^\/allergydefs$/)).toHaveLength(1);
+  expect(sentTo(/Convert$/)).toHaveLength(2);
+});
+
+test("it can be left as Other, and the rest goes in; a lost answer that was done isn't done twice", async () => {
+  fireEvent.click(await openKiwi());
+  fates = {
+    "POST /allergydefs": [{ AllergyDefNum: 44, Description: "Kiwi" }],
+    "/allergies/7/Convert": [[403, "forbidden"]],
+    "/patients/912/ImportForm": [{ PatNum: 912 }],
+  };
+  press("Import 1 answer");
+  fireEvent.click(await screen.findByRole("button", { name: "Leave it as “Other”" }));
+  await waitFor(() => expect(sentTo(/ImportForm$/)).toHaveLength(1));
+  expect(sentTo(/Convert$/)).toHaveLength(1);
+  cleanup();
+  asked = [];
+  fireEvent.click(await openKiwi());
+  fates = {
+    "POST /allergydefs": ["lost", { AllergyDefNum: 44, Description: "Kiwi" }],
+    "/allergies/7/Convert": ["lost"],
+    "/patients/912/ImportForm": [{ PatNum: 912 }],
+  };
+  press("Import 1 answer");
+  await screen.findByText(/The server hasn't answered/);
+  press("Retry");
+  await waitFor(() => expect(sentTo(/Convert$/)).toHaveLength(1));
+  const [first, again] = sentTo(/^\/allergydefs$/);
+  expect(again?.key).toBe(first?.key);
+  // It was done, and only the answer was lost.
+  entry = { ...kiwi, AllergyDefNum: 44, Reaction: "" };
+  await waitFor(() => expect(screen.getByRole("button", { name: "Retry" }).getAttribute("aria-disabled")).toBeNull());
+  press("Retry");
+  await waitFor(() => expect(sentTo(/ImportForm$/)).toHaveLength(1));
+  expect(sentTo(/Convert$/)).toHaveLength(1);
 });
