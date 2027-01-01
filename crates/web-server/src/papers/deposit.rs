@@ -227,8 +227,14 @@ pub fn built_in() -> LayoutWhole {
         Filled { growth_behavior: "DownGlobal".into(), ..text("depositList", [75, 493, 700, 20], 8.0, false) },
         Filled { growth_behavior: "DownGlobal".into(), ..text("deposit.BankAccountInfo", [50, 551, 700, 0], 8.0, true) },
     ]);
-    let sheet_def =
-        Sheet { sheet_type: "DepositSlip".into(), width: 850, height: 1100, is_landscape: false, font_name: "Courier New".into(), clinic_num: None };
+    let sheet_def = Sheet {
+        sheet_type: "DepositSlip".into(),
+        width: 850,
+        height: 1100,
+        is_landscape: false,
+        font_name: "Courier New".into(),
+        ..Sheet::default()
+    };
     LayoutWhole { sheet_def, fields }
 }
 

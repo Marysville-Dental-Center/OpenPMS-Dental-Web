@@ -127,9 +127,12 @@ pub struct FilledSheet {
     treat_plan_grids: Vec<PlanGrid>,
     #[serde(default)]
     treat_plan_signatures: Vec<Signature>,
+    /// Only of a sheet that is stored.
+    #[serde(default)]
+    signatures: Vec<Signature>,
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct Sheet {
     pub sheet_type: String,
@@ -140,6 +143,12 @@ pub struct Sheet {
     pub font_name: String,
     #[serde(default)]
     pub clinic_num: Option<i64>,
+    #[serde(default)]
+    pub sheet_num: Option<i64>,
+    #[serde(default)]
+    pub doc_num: Option<i64>,
+    #[serde(default)]
+    pub is_deleted: bool,
 }
 
 #[derive(Clone, Default, Deserialize)]
@@ -166,6 +175,13 @@ pub struct Filled {
     pub text_align: String,
     #[serde(default)]
     pub item_color: i32,
+    /// Of a stored sheet, as the two below.
+    #[serde(default)]
+    pub sheet_field_num: Option<i64>,
+    #[serde(default)]
+    pub date_time_sig: Option<String>,
+    #[serde(default)]
+    pub user_signed: Option<i64>,
     /// Of a layout: for which language the field is. Blank: for all that have none of their own.
     #[serde(default)]
     pub language: String,
@@ -261,7 +277,12 @@ struct PlanRow {
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct Signature {
+    /// Of a treatment plan.
+    #[serde(default)]
     r#box: String,
+    /// Of a stored sheet.
+    #[serde(default)]
+    sheet_field_num: Option<i64>,
     is_signed: bool,
     valid: Option<bool>,
     #[serde(default)]
@@ -272,6 +293,12 @@ struct Signature {
     box_height: f64,
     #[serde(default)]
     text: Option<String>,
+    /// The name of the user who signed it; empty when that user is gone. None: an older server, which doesn't say it.
+    #[serde(default)]
+    signed_by: Option<String>,
+    /// A name that was typed in a web form.
+    #[serde(default)]
+    is_typed_in_web_forms: bool,
 }
 
 /// 0 is no color, which counts as black.
@@ -290,7 +317,7 @@ fn not_drawn(what: &str) -> Refusal {
 impl FilledSheet {
     /// One that is filled here.
     pub fn new(sheet: Sheet, fields: Vec<Filled>) -> Self {
-        Self { sheet, fields, grids: Vec::new(), treat_plan_grids: Vec::new(), treat_plan_signatures: Vec::new() }
+        Self { sheet, fields, grids: Vec::new(), treat_plan_grids: Vec::new(), treat_plan_signatures: Vec::new(), signatures: Vec::new() }
     }
 
     /// The text of a field. In a built-in layout a static text has its own words as a name.
@@ -316,12 +343,30 @@ impl FilledSheet {
         self.has_special("toothChartLegend")
     }
 
+    pub fn kind(&self) -> &str {
+        &self.sheet.sheet_type
+    }
+
+    /// Of a stored sheet.
+    pub fn number(&self) -> Option<i64> {
+        self.sheet.sheet_num
+    }
+
+    pub fn is_deleted(&self) -> bool {
+        self.sheet.is_deleted
+    }
+
+    /// The PDF that was made of it. Then the Windows app shows that one.
+    pub fn filed_as(&self) -> Option<i64> {
+        self.sheet.doc_num.filter(|number| *number > 0)
+    }
+
     pub fn clinic(&self) -> i64 {
         self.sheet.clinic_num.unwrap_or(0)
     }
 
     pub fn layout(self, pictures: &Pictures) -> Result<Layout, Refusal> {
-        let Self { sheet, fields, grids, mut treat_plan_grids, treat_plan_signatures } = self;
+        let Self { sheet, fields, grids, mut treat_plan_grids, treat_plan_signatures, signatures } = self;
         // `Sheet.WidthPage` and `Sheet.HeightPage`.
         let (width, height) = if sheet.is_landscape { (sheet.height, sheet.width) } else { (sheet.width, sheet.height) };
         // `Sheets.SheetTypeIsSinglePage`, of the kinds that are filled.
@@ -339,7 +384,12 @@ impl FilledSheet {
                 }
                 "SigBox" | "SigBoxPractice" => {
                     let name = if field.field_type == "SigBox" { "Patient" } else { "Practice" };
-                    match treat_plan_signatures.iter().find(|one| one.r#box == name) {
+                    if let Some(signature) =
+                        signatures.iter().find(|one| one.sheet_field_num.is_some() && one.sheet_field_num == field.sheet_field_num)
+                    {
+                        drawn.extend(signature.signed(&field, &sheet.font_name)?);
+                    }
+                    match signatures.iter().chain(&treat_plan_signatures).find(|one| one.is_of(&field, name)) {
                         Some(signature) => signature.paper(&field)?,
                         // A new sheet isn't signed yet.
                         None if field.field_value.is_empty() => None,
@@ -459,7 +509,46 @@ impl PlanGrid {
     }
 }
 
+/// The day and the time of a signature, as the Windows app writes them: `1/5/2026 3:04:05 PM`.
+fn moment(text: &str) -> Option<String> {
+    let (date, time) = (text.get(..10)?, text.get(11..19)?);
+    let hour: u32 = time.get(..2)?.parse().ok()?;
+    let half = if hour < 12 { "AM" } else { "PM" };
+    (date >= "1880-12-31").then(|| format!("{} {}{} {half}", day(Some(date)), (hour + 11) % 12 + 1, &time[2..]))
+}
+
 impl Signature {
+    fn is_of(&self, field: &Filled, name: &str) -> bool {
+        if self.sheet_field_num.is_some() { self.sheet_field_num == field.sheet_field_num } else { self.r#box == name }
+    }
+
+    /// The lines under a signature on a stored sheet: when, and by whom. They stand there also when what is above was changed after it was signed.
+    fn signed(&self, field: &Filled, font: &str) -> Result<Vec<Field>, Refusal> {
+        if !self.is_signed {
+            return Ok(Vec::new());
+        }
+        let line = |text: String, up: i32| Field {
+            x: field.x_pos + 1,
+            y: field.y_pos + field.height - up,
+            width: field.width - 4,
+            height: 14,
+            growth: Growth::None,
+            content: Content::Text { text, font: Font::new(font, 8.25), align: Align::Left, color: Color::BLACK },
+        };
+        let mut lines = Vec::new();
+        if let Some(when) = field.date_time_sig.as_deref().and_then(moment) {
+            let words = if self.is_typed_in_web_forms { "Typed Signature in Webforms:" } else { "Signed:" };
+            lines.push(line(format!("{words} {when}"), 15));
+        }
+        if field.user_signed.is_some_and(|user| user > 0) {
+            let name = self.signed_by.as_deref().ok_or_else(|| not_drawn("a signature whose signer's name the server doesn't say yet"))?;
+            if !name.is_empty() {
+                lines.push(line(format!("By: {name}"), 29));
+            }
+        }
+        Ok(lines)
+    }
+
     /// As the picture of the signature box, which is drawn two narrower and lower than its field (`DrawFieldSigBox`).
     fn paper(&self, field: &Filled) -> Result<Option<Content>, Refusal> {
         match (self.is_signed, self.valid) {
@@ -477,12 +566,32 @@ impl Signature {
                 color: Color::BLACK,
             }));
         }
-        let Some(strokes) = &self.strokes else { return Err(not_drawn("a signature of an unknown kind")) };
+        let Some(strokes) = &self.strokes else { return Err(not_drawn("a signature that the server doesn't give as it is drawn yet")) };
         if self.box_width <= 0.0 || self.box_height <= 0.0 {
             return Err(unable("paper_layout", "The box of a signature has no size."));
         }
         let (wide, high) = (f64::from(field.width - 2) / self.box_width, f64::from(field.height - 2) / self.box_height);
         let strokes = strokes.iter().map(|stroke| stroke.iter().map(|(x, y)| (x * wide, y * high)).collect()).collect();
         Ok(Some(Content::Strokes { strokes, thickness: 2.0 * f64::midpoint(wide, high) }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_moment_is_written_as_in_the_windows_app() {
+        let good = [
+            ("2026-01-05T15:04:05-08:00", "1/5/2026 3:04:05 PM"),
+            ("2026-12-31T00:00:09-08:00", "12/31/2026 12:00:09 AM"),
+            ("2026-12-31T12:30:00.123-08:00", "12/31/2026 12:30:00 PM"),
+        ];
+        for (text, written) in good {
+            assert_eq!(moment(text).as_deref(), Some(written));
+        }
+        for none in ["", "2026-01-05", "0001-01-01T00:00:00", "nonsense"] {
+            assert_eq!(moment(none), None, "{none}");
+        }
     }
 }

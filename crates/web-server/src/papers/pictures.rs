@@ -114,24 +114,30 @@ fn escaped(name: &str) -> String {
 }
 
 /// The file, if the store has it.
-async fn file(app: &App, session: &Session, wanted: &Wanted, clinic: i64) -> Result<Option<Bytes>, Refusal> {
+async fn file(app: &App, session: &Session, wanted: &Wanted, needed: &Needed<'_>) -> Result<Option<Bytes>, Refusal> {
+    let reason = needed.stored.map(|sheet| format!("?SheetNum={sheet}")).unwrap_or_default();
+    let clinic = needed.clinic;
     let address = match wanted {
         Wanted::Practice(name) => {
             let clinic = if clinic > 0 { format!("&ClinicNum={clinic}") } else { String::new() };
             format!("/practicefiles/File?Folder=SheetImages&Name={}{clinic}", escaped(name))
         }
         Wanted::Document(number) => {
-            let view = whole(pass_on::read(app, session, &format!("/documents/{number}/View"), None).await?).await?;
+            let view = whole(pass_on::read(app, session, &format!("/documents/{number}/View{reason}"), None).await?).await?;
             let view: View = serde_json::from_slice(&view).map_err(|_| Failure::Unreadable)?;
             if !view.is_plain() {
                 let title = "An image on this sheet is turned, cropped or changed, which the web app can't print yet. The Windows app can.";
                 return Err(unable("paper_picture", title));
             }
-            format!("/documents/{number}/File")
+            format!("/documents/{number}/File{reason}")
         }
     };
     match whole(pass_on::read(app, session, &address, None).await?).await {
         Ok(file) => Ok(Some(file)),
+        // A new sheet has an empty place then, as in the Windows app. Of a stored one somebody must know that it lacks something.
+        Err(Failure::Refused(problem)) if problem.code == "file_missing" && needed.stored.is_some() => {
+            Err(unable("paper_picture", "A picture on this sheet isn't in the practice's store any more."))
+        }
         Err(Failure::Refused(problem)) if problem.code == "file_missing" => Ok(None),
         Err(failure) => Err(failure.into()),
     }
@@ -160,6 +166,8 @@ pub struct Needed<'a> {
     pub pictures: Vec<Wanted>,
     /// The clinic may have pictures of its own.
     pub clinic: i64,
+    /// The number of a stored sheet. Whoever may open the sheet may open its pictures.
+    pub stored: Option<i64>,
     /// A PNG in Base64.
     pub tooth_chart: Option<&'a str>,
     pub has_legend: bool,
@@ -168,21 +176,21 @@ pub struct Needed<'a> {
 /// Fetches what a sheet needs, in the name of who is signed in. Gives the bytes too, for the paper's mark.
 pub async fn fetch(app: &App, session: &Session, needed: Needed<'_>) -> Result<(Pictures, Vec<u8>), Refusal> {
     let (mut pictures, mut bytes, mut left) = (Pictures::default(), Vec::new(), MOST_POINTS);
-    for one in needed.pictures {
-        if pictures.found.contains_key(&one) {
+    for one in &needed.pictures {
+        if pictures.found.contains_key(one) {
             continue;
         }
         if pictures.found.len() >= MOST {
             return Err(unable("paper_picture", "This sheet has too many pictures."));
         }
-        let picture = match file(app, session, &one, needed.clinic).await? {
+        let picture = match file(app, session, one, &needed).await? {
             Some(file) => {
                 bytes.extend_from_slice(&file);
                 Some(read(app, file, &mut left).await?)
             }
             None => None,
         };
-        pictures.found.insert(one, picture);
+        pictures.found.insert(one.clone(), picture);
     }
     if let Some(chart) = needed.tooth_chart {
         let wrong = || unable("bad_tooth_chart", "The picture of the tooth chart isn't a PNG of at most 1 MB.");

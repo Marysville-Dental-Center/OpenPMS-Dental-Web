@@ -110,6 +110,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/app/papers/Deposits/{deposit}", get(deposit_slip))
         .route("/app/papers/PerioExams/{exam}", get(perio_exam))
         .route("/app/papers/Sheets", post(sheet))
+        .route("/app/papers/Sheets/{sheet}", get(stored_sheet))
 }
 
 type Shared = State<Arc<App>>;
@@ -394,6 +395,7 @@ async fn laid_out(app: &App, session: &Session, sheet: FilledSheet, are_left_out
         let needed = Needed {
             pictures: sheet.pictures(),
             clinic: sheet.clinic(),
+            stored: sheet.number(),
             tooth_chart: chart.filter(|_| sheet.has_tooth_chart()),
             has_legend: sheet.has_legend(),
         };
@@ -441,6 +443,36 @@ async fn is_not_signed(app: &App, session: &Session, plan: i64) -> Result<(), Re
         }
     };
     Err(Refusal::new(StatusCode::CONFLICT, "treat_plan_signed", title).with("DocNum", copy))
+}
+
+/// The kinds of stored sheets whose paper isn't their fields alone: their own windows print them.
+const OF_OTHER_WINDOWS: [&str; 9] =
+    ["Statement", "PaymentPlan", "TreatmentPlan", "DepositSlip", "MedLabResults", "ERA", "ERAGridHeader", "Check", "PatientDashboardWidget"];
+
+/// A sheet as it is stored: what was typed, ticked, drawn and signed. Nothing is filled from the records.
+async fn stored_sheet(State(app): Shared, Path(number): Path<i64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = asks(&app, &headers)?;
+    let are_left_out = leaves_pictures_out(query.as_deref())?;
+    let answer = whole(pass_on::read(&app, &session, &format!("/sheets/{number}/Whole"), None).await?).await?;
+    let sheet: FilledSheet = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
+    let conflict = |code, title: &str| Refusal::new(StatusCode::CONFLICT, code, title);
+    if sheet.is_deleted() {
+        return Err(conflict("sheet_deleted", "This sheet was deleted. Restore it first."));
+    }
+    if let Some(copy) = sheet.filed_as() {
+        let title = "This letter was filed as a PDF, and that is its paper.";
+        return Err(conflict("sheet_filed", title).with("DocNum", Some(copy)));
+    }
+    if OF_OTHER_WINDOWS.contains(&sheet.kind()) {
+        return Err(unable("paper_layout", "This kind of sheet is printed from its own page."));
+    }
+    let (layout, pictures) = laid_out(&app, &session, sheet, are_left_out, None).await?;
+    let mark = mark_of(&[&answer[..], &pictures].concat());
+    if is_held(&headers, &mark) {
+        return Ok(shown(None, mark, "stored sheet as PDF", &session));
+    }
+    let pdf = app.papers.draw("Sheet", move |fonts| pages(&layout, fonts)).await?;
+    Ok(shown(Some(pdf.into()), mark, "stored sheet as PDF", &session))
 }
 
 /// Any sheet that the API fills anew: labels, letters, slips, and the paper of a treatment plan. What it is about can be a text of somebody's, so it stands in the

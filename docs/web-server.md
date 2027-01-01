@@ -281,8 +281,7 @@ no restart and no new pairing.
 
 ## Papers
 
-**`POST /app/papers/Sheets` is for a new sheet that nobody has typed into; one that is stored, filled or signed always goes by its number** (`GET /app/papers/Sheets/{SheetNum}`, not built yet), as
-otherwise the paper would have today's words and not those that stand there.
+**`POST /app/papers/Sheets` is for a new sheet that nobody has typed into; one that is stored, filled or signed always goes by its number** (`GET /app/papers/Sheets/{SheetNum}`), as otherwise the paper would have today's words and not those that stand there.
 
 What is printed, as a PDF for the page's viewer. The API says what stands on a paper, asked with the signed-in person's token, so it decides who sees it. [`crates/paper`](../crates/paper) draws it at
 the places of the Windows app's print. Nothing is kept on the server.
@@ -293,6 +292,7 @@ the places of the Windows app's print. Nothing is kept on the server.
 | `GET /app/papers/Statements/{StatementNum}` | `Fresh`, `IncludePatientLastName`, `ExcludeTransfers`, each `true` or `false` | `getStatementPdf`. The API draws it, or has the one that was filed |
 | `GET /app/papers/Deposits/{DepositNum}` | | `getDepositWhole`, on the practice's first layout for deposit slips (by description), else on the one that comes with the program |
 | `GET /app/papers/PerioExams/{PerioExamNum}` | `Previous` and `PreviousProbing`, as the two switches of the chart; `true` if nothing is said | `getPerioChart`, with the practice's limits and colors |
+| `GET /app/papers/Sheets/{SheetNum}` | | `getSheetWhole`: a sheet as it is stored, with what was typed, ticked, drawn and signed |
 | `POST /app/papers/Sheets` | The body of `fillSheet`, as it is: the layout, and what it is about. It is a POST because such a body can have a text of somebody's, which doesn't belong in an address. It changes nothing | `fillSheet`: labels, letters, consents, routing slips, prescriptions, and the paper of a treatment plan where the API's version has it (an older one says 422 `not_filled_here`) |
 
 - **`ETag`** stands for what is on the paper. With `If-None-Match` a `GET` is answered 304 while nothing has changed; the API is asked each time. `Cache-Control: no-store`: the browser keeps nothing on a disk.
@@ -308,7 +308,8 @@ the places of the Windows app's print. Nothing is kept on the server.
 | A deposit slip | `logPrinting` with `Kind` `Sheet`, `Date`, `SheetDefNum` of the practice's layout or `Name` `Deposit Slip` |
 | A perio exam | `logPrinting` with `Kind` `PerioChart` and `PerioExamNum` |
 | A treatment plan | `logPrinting` with `Kind` `TreatPlan` and `TreatPlanNum` |
-| Another sheet | `logPrinting` with `Kind` `Sheet`, `Date`, `SheetDefNum` or `Name`, and `PatNum` if it is a patient's |
+| A stored sheet | `logPrinting` with `Kind` `Sheet` and `SheetNum` |
+| A new sheet | `logPrinting` with `Kind` `Sheet`, `Date`, `SheetDefNum` or `Name`, and `PatNum` if it is a patient's |
 
   The call `openPaper({ … })` of the page does both ([README](../web/src/app/README.md)). The viewer shows the file without the browser's own buttons. Who prints with a key while the cursor is in the file itself has
   the line `Previewed`.
@@ -316,6 +317,9 @@ the places of the Windows app's print. Nothing is kept on the server.
 - **Pictures on a layout,** such as the practice's logo, come from the API (`getPracticeFile`), the clinic's own where it has one; an image of the patient's from `getDocumentFile`. Each is read
   by `crates/pixels` first: PNG or JPEG, 16 million points at most for all of a paper. A file that the practice doesn't have leaves its place empty, as in the Windows app.
 - **Without its pictures** a claim, a deposit slip or a sheet is made with `Pictures=false` in the address. The page says so before, and a person chooses it; it never happens by itself.
+- **A stored sheet** is printed as it is stored. A signature is drawn with its day, and with the signer's name where a user signed. One that no longer fits what stands on the sheet is an empty box
+  above these lines, as in the Windows app. Refused are a signature that the server doesn't give as it is drawn (before the version after 1.0.0, and a signature pad's at all times), a picture that
+  isn't in the store any more, 409 `sheet_deleted`, and 409 `sheet_filed` with the `DocNum` of the PDF that was made of it, which is then its paper.
 - **A signed treatment plan** is never made anew: 409 `treat_plan_signed`, with the `DocNum` of the copy that was filed when it was signed, if there is one. That copy is its paper (`getDocumentFile`). A plan
   that was saved and not signed has the rows that were saved, on today's layout and with today's patient, practice and benefits, as in the Windows app.
 - **What is stored and what is today's.** A perio exam, a deposit slip: the readings and amounts are the stored ones; names, limits, colors and the layout are today's. A statement: the filed document, if

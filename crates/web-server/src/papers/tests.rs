@@ -346,6 +346,84 @@ async fn a_signed_plan_is_never_made_anew() {
     assert_eq!(read(trial.sheet(&wanted).await).await.0.len(), 1, "a saved plan that nobody has signed");
 }
 
+/// A stored consent with a box that is signed.
+fn stored(signature: &Value) -> Value {
+    let mut signed = field("SigBox", "", "0abcdef", [50, 300, 362, 79]);
+    signed["SheetFieldNum"] = json!(7);
+    signed["DateTimeSig"] = json!("2026-01-05T15:04:05-08:00");
+    let mut stored = sheet("Consent", [850, 1100], false, &[field("InputField", "misc", "Typed by an invented person", [50, 50, 400, 20]), signed]);
+    stored["Sheet"]["SheetNum"] = json!(5);
+    let mut signature = signature.clone();
+    signature["SheetFieldNum"] = json!(7);
+    stored["Signatures"] = json!([signature]);
+    stored
+}
+
+#[tokio::test]
+async fn a_stored_sheet_is_printed_as_it_is_stored() {
+    let trial = signed_in().await;
+    let drawn =
+        json!({ "IsSigned": true, "Valid": true, "Strokes": [[[10, 20], [60, 60]], [[90, 10], [120, 70]]], "BoxWidth": 362, "BoxHeight": 79 });
+    let good = [
+        drawn.clone(),
+        json!({ "IsSigned": true, "Valid": true, "Text": "Signed by an invented person" }),
+        // Changed after it was signed: an empty box, as in the Windows app.
+        json!({ "IsSigned": true, "Valid": false }),
+        json!({ "IsSigned": false, "Valid": null }),
+    ];
+    let mut marks = Vec::new();
+    for signature in &good {
+        trial.says("/sheets/5/Whole", stored(signature));
+        let (pages, mark) = read(trial.paper("/app/papers/Sheets/5", None).await).await;
+        assert_eq!(pages.len(), 1);
+        assert_eq!(trial.paper("/app/papers/Sheets/5", Some(&mark)).await.status(), StatusCode::NOT_MODIFIED);
+        marks.push(mark);
+    }
+    assert!((1..marks.len()).all(|at| !marks[..at].contains(&marks[at])), "each signature is another paper");
+    assert!(trial.asked().filled.is_empty(), "nothing is filled anew");
+
+    for signature in [
+        // A pad's, which only the pad's own software reads; and a server that doesn't give the strokes yet.
+        json!({ "IsSigned": true, "Valid": null }),
+        json!({ "IsSigned": true, "Valid": true }),
+    ] {
+        trial.says("/sheets/5/Whole", stored(&signature));
+        assert_eq!(code(trial.paper("/app/papers/Sheets/5", None).await).await, is(422, "paper_picture"), "{signature}");
+    }
+
+    let mut by_somebody = stored(&drawn);
+    by_somebody["Fields"][1]["UserSigned"] = json!(7);
+    trial.says("/sheets/5/Whole", by_somebody.clone());
+    assert_eq!(code(trial.paper("/app/papers/Sheets/5", None).await).await, is(422, "paper_picture"), "who signed it isn't left out");
+    by_somebody["Signatures"][0]["SignedBy"] = json!("anna");
+    trial.says("/sheets/5/Whole", by_somebody);
+    assert_eq!(read(trial.paper("/app/papers/Sheets/5", None).await).await.0.len(), 1);
+}
+
+#[tokio::test]
+async fn what_a_stored_sheet_lacks_is_said() {
+    let trial = signed_in().await;
+    let signature = json!({ "IsSigned": false, "Valid": null });
+    let changed = |change: &dyn Fn(&mut Value)| {
+        let mut sheet = stored(&signature);
+        change(&mut sheet);
+        sheet
+    };
+    let add = |field: Value| move |sheet: &mut Value| sheet["Fields"].as_array_mut().expect("fields").push(field.clone());
+    for (sheet, status, why) in [
+        (changed(&|sheet| sheet["Sheet"]["IsDeleted"] = json!(true)), 409, "sheet_deleted"),
+        (changed(&|sheet| sheet["Sheet"]["DocNum"] = json!(4021)), 409, "sheet_filed"),
+        (changed(&|sheet| sheet["Sheet"]["SheetType"] = json!("PaymentPlan")), 422, "paper_layout"),
+        (changed(&add(field("Image", "gone.png", "", [1, 1, 9, 9]))), 422, "paper_picture"),
+        (changed(&add(field("ScreenChart", "", "1;2", [1, 1, 9, 9]))), 422, "paper_picture"),
+    ] {
+        trial.says("/sheets/5/Whole", sheet);
+        assert_eq!(code(trial.paper("/app/papers/Sheets/5", None).await).await, is(status, why));
+    }
+    trial.says("/sheets/5/Whole", changed(&add(field("Image", "gone.png", "", [1, 1, 9, 9]))));
+    assert_eq!(read(trial.paper("/app/papers/Sheets/5?Pictures=false", None).await).await.0.len(), 1, "a person has chosen so");
+}
+
 #[tokio::test]
 async fn a_statement_is_the_apis_own() {
     let trial = signed_in().await;
