@@ -2508,8 +2508,8 @@ export interface Operations {
   updateOrthoRx: { Path: { OrthoRxNum: number }; Body: Schemas["OrthoRxUpdate"]; Answer: Schemas["OrthoRx"] };
   updatePatField: { Path: { PatFieldNum: number }; Body: Schemas["PatFieldUpdate"]; Answer: Schemas["PatField"] };
   updatePatient: { Path: { PatNum: number }; Body: Schemas["PatientChange"]; Answer: Schemas["PatientSaved"] };
-  updatePayPlanTemplate: { Path: { PayPlanTemplateNum: number }; Body: Schemas["PayPlanTemplateUpdate"]; Answer: Schemas["PayPlanTemplate"] };
   updatePatientNote: { Path: { PatNum: number }; Body: Schemas["PatientNoteUpdate"]; Answer: Schemas["PatientNote"] };
+  updatePayPlanTemplate: { Path: { PayPlanTemplateNum: number }; Body: Schemas["PayPlanTemplateUpdate"]; Answer: Schemas["PayPlanTemplate"] };
   updatePayorType: { Path: { PayorTypeNum: number }; Body: Schemas["PayorTypeUpdate"]; Answer: Schemas["PayorType"] };
   updatePerioExam: { Path: { PerioExamNum: number }; Body: Schemas["PerioExamUpdate"]; Answer: Schemas["PerioExam"] };
   updatePopup: { Path: { PopupNum: number }; Body: Schemas["PopupUpdate"]; Answer: Schemas["Popup"] };
@@ -3538,8 +3538,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateOrthoRx: ["PUT", "/orthorxs/{OrthoRxNum}"],
   updatePatField: ["PUT", "/patfields/{PatFieldNum}"],
   updatePatient: ["PUT", "/patients/{PatNum}"],
-  updatePayPlanTemplate: ["PUT", "/payplantemplates/{PayPlanTemplateNum}"],
   updatePatientNote: ["PUT", "/patientnotes/{PatNum}"],
+  updatePayPlanTemplate: ["PUT", "/payplantemplates/{PayPlanTemplateNum}"],
   updatePayorType: ["PUT", "/payortypes/{PayorTypeNum}"],
   updatePerioExam: ["PUT", "/perioexams/{PerioExamNum}"],
   updatePopup: ["PUT", "/popups/{PopupNum}"],

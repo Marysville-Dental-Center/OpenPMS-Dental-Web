@@ -370,12 +370,16 @@ export type Paper =
   | { Deposit: number }
   | { PerioExam: number; Previous?: boolean; PreviousProbing?: boolean }
   /** A new sheet that nobody has typed into: what `fillSheet` takes. It can have a text of somebody's, so it goes in the body. */
-  | { Sheet: object };
+  | { Sheet: object }
+  /** The progress notes, or the day report for the hospital: the rows as the page shows them. The server reads them again and compares. */
+  | { Chart: object };
 
 /** A paper as a PDF. Nothing is stored by it. */
 export async function readPaper(paper: Paper, options: Options = {}): Promise<Blob> {
   if ("Sheet" in paper)
     return (await send("POST", "/app/papers/Sheets", paper.Sheet, options, session?.CsrfToken)).blob();
+  if ("Chart" in paper)
+    return (await send("POST", "/app/papers/Chart", paper.Chart, options, session?.CsrfToken)).blob();
   const query = new URLSearchParams();
   const at = (kind: string, number: number, choices: object): string => {
     for (const [name, is] of Object.entries(choices)) if (is !== undefined) query.set(name, String(is));

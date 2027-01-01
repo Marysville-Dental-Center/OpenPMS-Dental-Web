@@ -105,6 +105,19 @@ export function columnsOf(view: ChartView | undefined, lists: Lists, isNarrow = 
   });
 }
 
+/** The columns on paper: all of the view, also those that the screen has no room for, with the widths of the Windows app. */
+export function onPaper(
+  view: ChartView | undefined,
+  lists: Lists,
+): readonly { name: string; head: string; width: number; text: (line: Line) => string }[] {
+  const fields = lists.fields.filter((field) => view && field.ChartViewNum === view.ChartViewNum);
+  const widths = new Map(fields.map(({ InternalName, ColumnWidth }) => [InternalName, ColumnWidth]));
+  return columnsOf(view, lists).map(({ id, head, text }) => {
+    const one = known[id];
+    return { name: id, head, text, width: Math.max(widths.get(id) || (one?.width ?? 60), one?.least ?? 0) };
+  });
+}
+
 /** For the arrow of a group note and the bar at the side. */
 const besides = 48;
 /** The description has to say something. */

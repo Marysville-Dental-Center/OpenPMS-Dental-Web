@@ -8,6 +8,7 @@ import { Empty, Failed, Loading } from "../../ui/States";
 import { useKept } from "./kept";
 import { useChartLists } from "./lists";
 import { Everything, type Shared } from "./Page";
+import { asksSuperFamily } from "./paper/body";
 import { type Refusal, refusalOf, useChart } from "./reading";
 import { partsAsked, showingOf } from "./showing";
 
@@ -53,7 +54,7 @@ function OfPatient({ PatNum, ...shared }: { PatNum: number } & Shared) {
   const showsPlans = kept.showsPlans && hasPlans;
   const showsPictures = kept.pictures !== null;
   const parts = useMemo(() => partsAsked(lists, { showsPlans, showsPictures }), [lists, showsPlans, showsPictures]);
-  const reading = useChart(PatNum, parts, boxes.audit);
+  const reading = useChart(PatNum, parts, { isAudit: boxes.audit, hasSuperFamily: asksSuperFamily(boxes, lists) });
   const refusal = reading.error ? refusalOf(reading.error) : null;
   if (refusal && (refusal.isFinal || !reading.chart)) return <Refused refusal={refusal} onRetry={reading.retry} />;
   if (!reading.chart) return <Reading />;

@@ -20,6 +20,8 @@ import type { Live } from "./live";
 import { GroupNotePanel, NewGroupNote } from "./note/GroupNotePanel";
 import { maySignNotes } from "./note/rights";
 import { SignPanel } from "./note/SignPanel";
+import type { Wanted } from "./paper/body";
+import { chartPaper } from "./paper/ChartPaper";
 import { type Action, type ActionId, groupNoteOf, rowMenu } from "./rowMenu";
 import type { Line } from "./rows";
 
@@ -28,8 +30,6 @@ const inBar: readonly ActionId[] = ["setComplete", "groupNote", "sign", "editAll
 /** They need a part that isn't there yet. */
 const comesLater: ReadonlySet<ActionId> = new Set<ActionId>([
   "addProcedure",
-  "printNotes",
-  "printDay",
   "attachLabFee",
   "detachLabFee",
   "newLetter",
@@ -37,6 +37,9 @@ const comesLater: ReadonlySet<ActionId> = new Set<ActionId>([
   "letterProperties",
   "deleteLetter",
 ]);
+
+const papers: ReadonlySet<ActionId> = new Set<ActionId>(["printNotes", "printDay"]);
+const isLater = (id: ActionId): boolean => comesLater.has(id) || (papers.has(id) && !chartPaper.isDrawn);
 
 export function useRowActs({
   live,
@@ -48,6 +51,7 @@ export function useRowActs({
   onOpen,
   onCompleted,
   onGone,
+  onPrint,
 }: {
   live: Live;
   lists: Lists;
@@ -61,6 +65,7 @@ export function useRowActs({
   onCompleted: (steps: readonly Step[]) => void;
   /** The marked rows may not be there any more. */
   onGone: () => void;
+  onPrint: (wanted: Wanted) => Promise<void>;
 }) {
   const acts = useActs();
   const { open } = useSidePanel();
@@ -106,6 +111,12 @@ export function useRowActs({
         });
         break;
       }
+      case "printNotes":
+        await onPrint({ kind: "ProgressNotes" });
+        break;
+      case "printDay":
+        if (line?.day) await onPrint({ kind: "HospitalDayReport", day: line.day });
+        break;
       case "sign":
         show(<SignPanel live={live} keys={keys} isAudit={isAudit} />, "sign");
         break;
@@ -148,8 +159,7 @@ export function useRowActs({
 
   const entriesOf = (lines: readonly Line[]): readonly (Action | "line")[] =>
     rowMenu(lines, { lists, isAudit, missing, missingAny, maySign: maySignNotes(lists, User.UserNum), shown }).map(
-      (entry) =>
-        entry !== "line" && comesLater.has(entry.id) && !blockedText(entry) ? { ...entry, why: later } : entry,
+      (entry) => (entry !== "line" && isLater(entry.id) && !blockedText(entry) ? { ...entry, why: later } : entry),
     );
   const inMenu = (entries: readonly (Action | "line")[], lines: readonly Line[]): MenuEntries =>
     entries.map((entry) =>

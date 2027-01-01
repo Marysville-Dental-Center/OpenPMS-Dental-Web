@@ -151,3 +151,13 @@ test("a paper that is refused says why, and nothing is printed", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   await shown("Claim");
 });
+
+test("where the web server enters that it was shown, only each press of Print is entered from here", async () => {
+  show({ ...deposit, isPreviewEntered: true });
+  const { print } = await shown();
+  expect(trail()).toEqual([]);
+  press();
+  expect(print).toHaveBeenCalled();
+  await waitFor(() => expect(trail()).toHaveLength(1));
+  expect(trail()[0]?.body).toMatchObject({ Action: "Printed" });
+});

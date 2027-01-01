@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Fact } from "./info";
 import type { Lists } from "./lists";
+import type { Printable } from "./paper/body";
 import type { Line } from "./rows";
 
 export interface Now {
@@ -12,6 +13,8 @@ export interface Now {
   treatment: string;
   /** The version of the patient's notes, of which that is one. */
   noteETag: string | undefined;
+  /** The list as it stands now, for the paper. */
+  printable: Printable;
   /** Of Patient Info. Null where the practice hides clinical data. */
   facts: readonly Fact[] | null;
 }

@@ -39,6 +39,7 @@ import { OnTeeth } from "./OnTeeth";
 import { OrthoTab } from "./OrthoTab";
 import { Pictures } from "./PicturesPart";
 import { Plans } from "./PlansPart";
+import { chartPaper, usePrintChart } from "./paper/ChartPaper";
 import { useLeaving } from "./planned/leaving";
 import { PlannedTab } from "./planned/PlannedTab";
 import { countPlanned } from "./planned/planned";
@@ -152,9 +153,15 @@ export function Everything({
     () => (lists.isOn("EasyHideClinical") ? null : factsOf(chart, lists, today)),
     [chart, lists, today],
   );
+  const { isCustom } = showing;
+  const { olderFrom } = reading;
+  const printable = useMemo(
+    () => ({ chart, rows, shown: lines, lists, today, view, isCustom, filter, words: wanted, olderFrom }),
+    [chart, rows, lines, lists, today, view, isCustom, filter, wanted, olderFrom],
+  );
   const now = useMemo(
-    () => ({ PatNum: chart.PatNum, lines: byKey, lists, treatment, noteETag, facts }),
-    [chart.PatNum, byKey, lists, treatment, noteETag, facts],
+    () => ({ PatNum: chart.PatNum, lines: byKey, lists, treatment, noteETag, facts, printable }),
+    [chart.PatNum, byKey, lists, treatment, noteETag, facts, printable],
   );
   const [live] = useState(() => new Live(now));
   useEffect(() => live.set(now), [live, now]);
@@ -169,7 +176,10 @@ export function Everything({
   };
   const automations = useAutomations(chart.PatNum);
   useLeaving({ chart, rows, lists, today });
+  const print = usePrintChart(live);
+  const printNotes = chartPaper.isDrawn ? () => void print({ kind: "ProgressNotes" }) : undefined;
   const acts = useRowActs({
+    onPrint: print,
     live,
     lists,
     PatNum: chart.PatNum,
@@ -275,7 +285,7 @@ export function Everything({
                 icon="more"
                 iconOnly
                 entries={[
-                  laterEntry("Print"),
+                  printNotes ? { text: "Print", onSelect: printNotes } : laterEntry("Print"),
                   { text: "Lab Case", onSelect: () => void openPanel("lab-case", { PatNum: chart.PatNum }) },
                   { text: "Medical", onSelect: () => router.history.push(`/patients/${PatNum}/medical`) },
                   laterEntry("Consent"),
@@ -366,6 +376,7 @@ export function Everything({
           aria-label={showsPlans ? "Treatment Plans" : "Progress Notes"}
         >
           <ListHead
+            onPrint={printNotes}
             live={live}
             lists={lists}
             showing={showing}

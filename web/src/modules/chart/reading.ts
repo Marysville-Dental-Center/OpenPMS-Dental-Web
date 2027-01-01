@@ -10,9 +10,14 @@ import { useRest } from "./rest";
 
 type Part = Schemas["ChartModulePart"];
 
-export function useChart(PatNum: number, parts: readonly Part[] | null, isAudit: boolean) {
+export function useChart(
+  PatNum: number,
+  parts: readonly Part[] | null,
+  { isAudit, hasSuperFamily }: { isAudit: boolean; hasSuperFamily: boolean },
+) {
+  const which = { ...(isAudit && { Audit: true }), ...(hasSuperFamily && { SuperFamilyCommlogs: true }) };
   const shown = { PatNums: [PatNum] };
-  const Query = { Parts: [...(parts ?? [])].sort(), ...(isAudit && { Audit: true }) };
+  const Query = { Parts: [...(parts ?? [])].sort(), ...which };
   const first = useApi(
     "getChartModule",
     { Path: { PatNum }, Query },
@@ -30,7 +35,7 @@ export function useChart(PatNum: number, parts: readonly Part[] | null, isAudit:
 
   const before = (NotesBefore: string) => ({
     Path: { PatNum },
-    Query: { Parts: ["ProgressNotes" as const], NotesBefore, ...(isAudit && { Audit: true }) },
+    Query: { Parts: ["ProgressNotes" as const], NotesBefore, ...which },
   });
   const next = chart?.NotesNext ?? null;
   const isWaiting = !isOpened || first.isPlaceholderData;
@@ -50,6 +55,7 @@ export function useChart(PatNum: number, parts: readonly Part[] | null, isAudit:
   }, [older.isError]);
 
   const rows = useMemo(() => (chart ? merged(chart, older.parts) : []), [chart, older.parts]);
+  const state = olderState(next !== null, isWaiting, older);
   return {
     chart,
     rows,
@@ -57,7 +63,9 @@ export function useChart(PatNum: number, parts: readonly Part[] | null, isAudit:
     isChanging: first.isPlaceholderData,
     error: first.error,
     retry: () => void first.refetch(),
-    older: olderState(next !== null, isWaiting, older),
+    older: state,
+    /** Before this day only procedures are here. Null: everything is. */
+    olderFrom: state === "here" ? null : ((older.parts.at(-1)?.NotesNext ?? next)?.slice(0, 10) ?? null),
     retryOlder: retry,
   };
 }

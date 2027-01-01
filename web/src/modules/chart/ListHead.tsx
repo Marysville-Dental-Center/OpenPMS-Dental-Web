@@ -38,6 +38,7 @@ export function ListHead({
   onView,
   onGroupNote,
   onRetry,
+  onPrint,
 }: {
   live: Live;
   lists: Lists;
@@ -58,6 +59,8 @@ export function ListHead({
   onGroupNote: () => void;
   /** The older rows couldn't be read. */
   onRetry?: () => void;
+  /** Left out as long as no server draws the paper. */
+  onPrint?: (() => void) | undefined;
 }) {
   const today = useToday();
   const { open } = useSidePanel();
@@ -158,7 +161,9 @@ export function ListHead({
                     ...(boxes.audit && { why: "Not allowed in audit mode." }),
                     onSelect: onGroupNote,
                   },
-                  laterEntry("Print Progress Notes..."),
+                  onPrint
+                    ? { text: "Print Progress Notes...", onSelect: onPrint }
+                    : laterEntry("Print Progress Notes..."),
                   "line",
                   { text: "Edit Chart Views...", ...missing("ChartViewsEdit"), onSelect: editViews },
                 ]}

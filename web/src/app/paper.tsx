@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A paper that the web server draws: to look at and to print, beside the page (docs/design.md, 10). The PDF is in the memory of the page only, and
 // is gone with the panel.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, ask, type Paper } from "../api/client";
 import type { Operations } from "../api/types";
 import { Bar } from "../ui/Bar";
@@ -28,6 +28,10 @@ export interface PaperProps {
    * that somebody presses Print.
    */
   log: readonly PrintEntry[];
+  /** The web server has entered "previewed" itself, before it gave the paper out. Then only each press of Print is entered from here. */
+  isPreviewEntered?: boolean | undefined;
+  /** What stands there in place of the usual words when the server refuses, where the page can do something about it. */
+  refused?: ((error: unknown) => ReactNode | undefined) | undefined;
   /** From Edit Claim: the claim has lines of its own, when its form is shown and when it is printed. */
   claimForm?: number | undefined;
   /** What one should know about this paper: that it has no tooth chart. */
@@ -65,17 +69,28 @@ function PaperPanel(props: PaperProps) {
 }
 
 /** The paper itself, where a page or a panel of one's own has more around it. */
-export function PaperView({ paper, title, log, claimForm, note, onPrint, print, save }: PaperProps) {
+export function PaperView({
+  paper,
+  title,
+  log,
+  isPreviewEntered = false,
+  refused,
+  claimForm,
+  note,
+  onPrint,
+  print,
+  save,
+}: PaperProps) {
   const { file, error, isReading, retry } = usePaper(paper);
   const { enter, left, isEntering } = useTrail();
   const place = useRef<HTMLDivElement>(null);
 
   const isNoted = useRef(false);
   useEffect(() => {
-    if (!file || isNoted.current) return;
+    if (!file || isPreviewEntered || isNoted.current) return;
     isNoted.current = true;
     void enter(linesOf("Previewed", log, claimForm));
-  }, [file, log, claimForm, enter]);
+  }, [file, log, claimForm, isPreviewEntered, enter]);
 
   // Once the pages are there, Enter prints them, unless somebody has gone elsewhere meanwhile.
   useEffect(() => {
@@ -95,6 +110,8 @@ export function PaperView({ paper, title, log, claimForm, note, onPrint, print, 
 
   if (isReading) return <Loading>Drawing the paper</Loading>;
   if (!file) {
+    const own = refused?.(error);
+    if (own) return own;
     const { title: what, text, request } = troubleOf(error);
     const claim = error instanceof ApiError ? error.problem.ClaimNum : undefined;
     return (
