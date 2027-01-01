@@ -240,7 +240,7 @@ export function OtherTools() {
         if (NumberFound === 0)
           return { nothing: "No patient has an estimate that belongs to a dropped insurance plan." };
         return {
-          text: `${counted(NumberFound, "patient")} with ${counted(Procedures, "procedure")} that has such an estimate. They are calculated again for the current plans, and the estimates of the dropped plans are deleted.`,
+          text: `${counted(NumberFound, "patient")} with ${counted(Procedures, "procedure")} that ${Procedures === 1 ? "has" : "have"} such an estimate. They are calculated again for the current plans, and the estimates of the dropped plans are deleted.`,
           fix: async () => {
             const fixed = await dropped({ Body: { Mode: "Fix", NumberExpected: NumberFound } });
             if (!fixed.ok) return endingOf(fixed.error, again);
