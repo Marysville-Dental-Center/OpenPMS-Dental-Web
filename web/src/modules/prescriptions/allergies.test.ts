@@ -2,6 +2,7 @@
 import { expect, test } from "vitest";
 import { allergiesOf, byNumber, matchesOf, matchWords, question } from "./allergies";
 import { cases } from "./allergy-cases.json";
+import words from "./allergy-words.json";
 
 interface Linked {
   name: string;
@@ -44,9 +45,9 @@ test.each((cases as Case[]).map((one) => [`${one.allergies.map(({ name }) => nam
   "%s",
   (_, one) => {
     const { allergies, medications } = read(one as Case);
-    const { drug, drugRxNorm, words, asks } = one as Case;
+    const { drug, drugRxNorm, words: asked, asks } = one as Case;
     const said = matchWords(drug, matchesOf({ name: drug, RxCui: drugRxNorm }, allergies, medications));
-    expect(said ? question(said) : null).toBe(words);
+    expect(said ? question(said) : null).toBe(asked);
     expect(said !== "").toBe(asks);
   },
 );
@@ -79,4 +80,13 @@ test("a family of drugs is one line in a table, once somebody has decided it", (
   const drug = { name: "Amoxicillin 500 mg" };
   expect(matchesOf(drug, allergies, new Map())).toEqual([]);
   expect(matchesOf(drug, allergies, new Map(), [["penicillin", "amoxicillin"]])).toHaveLength(1);
+});
+
+test("the words are written as they are compared: small letters, no accents, each once, and no common one stands for a substance", () => {
+  const { common, sameSubstance, families, none } = words;
+  const groups = [...sameSubstance.groups, ...(families.groups as string[][])];
+  for (const word of [...common.words, ...groups.flat()]) expect(word).toMatch(/^[a-z]{3,}$/);
+  for (const name of none.names) expect(name).toBe(name.toLowerCase().trim());
+  const all = [...common.words, ...sameSubstance.groups.flat()];
+  expect(new Set(all).size).toBe(all.length);
 });

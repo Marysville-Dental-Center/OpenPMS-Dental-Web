@@ -1,10 +1,10 @@
 {
-  "about": "When a typed drug is asked about because of the patient's allergies. The web app and the Windows app read these same cases. Every patient is invented.",
+  "about": "When a drug is asked about because of the patient's allergies. The web app, the Windows app and the server's check read these same cases; the words that they compare by stand in allergy-words.json. Every patient is invented.",
   "rule": [
     "Words of letters are compared. Capitals, accents and numbers don't count; anything that isn't a letter parts two words.",
-    "Words of two letters, and words that stand in many names (drug, allergy, tablet, sodium, acid, with ...), say nothing. Two names of such words alone are compared whole.",
+    "Short words, and words that stand in many names (drug, allergy, tablet, sodium, acid, with ...), say nothing. Two names of such words alone are compared whole.",
     "One word in common is enough, whichever name it stands in. An s at the end of a word of five letters or more doesn't count.",
-    "A short list has other words for the same substance: PCN penicillin; ASA and acetylsalicylic aspirin; APAP and paracetamol acetaminophen; TMP trimethoprim; SMX and SMZ sulfamethoxazole.",
+    "Other words for the same substance count as that substance, as PCN for penicillin.",
     "For an allergy called Other the reaction text counts like a name. For any other allergy the reaction doesn't count.",
     "The medication that the practice's list links to the allergy counts too, with its generic one, by name and by RxNorm number. A brand of the practice's medications that is typed whole stands for its generic one.",
     "Allergies that aren't active, and an entry for no known allergies, never ask.",

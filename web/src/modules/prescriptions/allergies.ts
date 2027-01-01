@@ -3,6 +3,7 @@
 // compared here. Whether two drugs are of one family, as penicillin and amoxicillin, no name says: so nothing ever says that a drug is safe.
 // The rule stands as cases in allergy-cases.json, by which the Windows app asks the same.
 import type { Schemas } from "../../api/types";
+import data from "./allergy-words.json";
 
 type History = Pick<Schemas["ChartModuleHealthHistory"], "Allergies">;
 type Medication = Pick<Schemas["Medication"], "MedicationNum" | "MedName" | "GenericNum" | "RxCui">;
@@ -23,7 +24,8 @@ export interface Allergies {
 }
 
 const isOther = (name: string) => name.toLowerCase() === "other";
-const noneWords = /^(none|no( known)?( drug| medication)? allerg(y|ies)|nkd?a)\.?$/i;
+const none = new Set(data.none.names);
+const isNoneName = (name: string) => none.has(name.trim().toLowerCase().replace(/\.$/, ""));
 
 /** The medication with this number and its generic one, each once. */
 const withGeneric = (number: number | null | undefined, medications: Medications): readonly Medication[] => {
@@ -34,15 +36,15 @@ const withGeneric = (number: number | null | undefined, medications: Medications
 export const byNumber = (medications: readonly Medication[]): Medications =>
   new Map(medications.map((one) => [one.MedicationNum ?? 0, one]));
 
-/** The active ones. `none`: the entry of the practice's list that stands for no allergies (AllergiesIndicateNone). */
-export function allergiesOf({ Allergies }: History, medications: Medications, none: number): Allergies {
+/** The active ones. `noneNum`: the entry of the practice's list that stands for no allergies (AllergiesIndicateNone). */
+export function allergiesOf({ Allergies }: History, medications: Medications, noneNum: number): Allergies {
   const active = Allergies.filter(({ Allergy }) => Allergy.StatusIsActive !== false).map(({ Allergy, AllergyDef }) => {
     const name = AllergyDef?.Description?.trim() || "An allergy without a name";
     const said = Allergy.Reaction?.trim() ?? "";
     const linked = withGeneric(AllergyDef?.MedicationNum, medications);
     return {
       isNone:
-        (none > 0 && Allergy.AllergyDefNum === none) || noneWords.test(name) || (isOther(name) && noneWords.test(said)),
+        (noneNum > 0 && Allergy.AllergyDefNum === noneNum) || isNoneName(name) || (isOther(name) && isNoneName(said)),
       text: said ? `${name} (${said})` : isOther(name) ? `${name} (without saying what)` : name,
       // One without an entry in the list, or called "Other", has only what was typed.
       names: [isOther(name) || !AllergyDef ? said : name, ...linked.map((one) => one.MedName ?? "")].filter(Boolean),
@@ -55,34 +57,16 @@ export function allergiesOf({ Allergies }: History, medications: Medications, no
 
 // ---- Against a drug -----------------------------------------------------------------------------------------------------------------------
 
-/** They stand in the names of many drugs and allergies, and say nothing of any. */
-const common = new Set(
-  [
-    "allergy allergies allergic reaction reactions drug drugs medication medications medicine medicines med meds pill pills product products type",
-    "other none known not any all and with without the for from per acid sodium potassium calcium hydrochloride hcl",
-    "tablet tablets tab tabs capsule capsules cap caps liquid solution suspension syrup cream ointment gel rinse drops spray patch injection",
-    "oral dental topical dose doses daily strength extended release milligram milligrams",
-  ]
-    .join(" ")
-    .split(" "),
+// The words stand in allergy-words.json, which the Windows app and the server's check read too.
+const common = new Set(data.common.words);
+const substanceOf = new Map(
+  data.sameSubstance.groups.flatMap((all) => all.map((one) => [one, all[0] ?? one] as const)),
 );
-/** Other words for one and the same substance. Only what is beyond doubt stands here. */
-const sameSubstance: readonly (readonly string[])[] = [
-  ["penicillin", "pcn"],
-  ["aspirin", "asa", "acetylsalicylic"],
-  ["acetaminophen", "apap", "paracetamol"],
-  ["trimethoprim", "tmp"],
-  ["sulfamethoxazole", "smx", "smz"],
-];
-const substanceOf = new Map(sameSubstance.flatMap((all) => all.map((one) => [one, all[0] ?? one] as const)));
-/**
- * Substances of one family, as amoxicillin and penicillin: who is allergic to one may react to the other. Which ones are asked about is for a dentist to
- * decide, so there are none yet. A line here is all that it takes: ["penicillin", "amoxicillin", "ampicillin"].
- */
+/** Substances of one family, as amoxicillin and penicillin. There are none until a dentist has decided which. */
 export type Families = readonly (readonly string[])[];
-const decided: Families = [];
+const decided: Families = data.families.groups;
 
-/** Small letters without accents; whatever isn't a letter parts two words. Of two letters or fewer none says anything. */
+/** Small letters without accents; whatever isn't a letter parts two words. Short ones say nothing. */
 const allWordsOf = (name: string): readonly string[] =>
   (
     name
@@ -90,13 +74,13 @@ const allWordsOf = (name: string): readonly string[] =>
       .replace(/\p{M}/gu, "")
       .toLowerCase()
       .match(/\p{L}+/gu) ?? []
-  ).filter((one) => one.length > 2);
+  ).filter((one) => one.length >= data.shortestWord.letters);
 /** "Penicillins" counts as "penicillin". There is no other likeness by spelling. */
 const wordsOf = (name: string): ReadonlySet<string> =>
   new Set(
     allWordsOf(name)
       .filter((one) => !common.has(one))
-      .map((one) => (one.length > 4 ? one.replace(/s$/, "") : one))
+      .map((one) => (one.length >= data.plural.letters ? one.replace(/s$/, "") : one))
       .map((one) => substanceOf.get(one) ?? one),
   );
 
