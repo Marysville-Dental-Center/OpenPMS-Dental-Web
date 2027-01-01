@@ -53,7 +53,10 @@ export interface Layout<Key> {
   fields: readonly Placed<Key>[];
 }
 
-/** One that is on this page, at its place there. */
+/**
+ * One that is on this page, at its place there, with the text and the font that came out: `content.font.size` has the points to draw it with, which are fewer than
+ * the layout's where the text was set smaller.
+ */
 export interface OnPage<Key> extends Placed<Key> {
   pieces: readonly (Piece & { cut: boolean })[];
   /** Of the letters on paper: their size in hundredths of an inch, and the font that is drawn. */

@@ -13,13 +13,14 @@
 //! line; Wine's tests, which run on Windows, expect the same.
 //!
 //! **Line breaks.** GDI+ breaks lines by the widths of the font's design and not by those of the screen or printer, so that a text breaks the same
-//! everywhere. It knows no kerning unless asked. Spaces at the end of a line may reach past it. A word longer than a line is broken anywhere.
+//! everywhere. An ordinary `StringFormat` counts 3 percent more for each letter than it has (its tracking), while a printer draws it in its own width: measured on
+//! Windows' PDF printer at 600 dpi with Arial, Microsoft Sans Serif and Times New Roman at 8, 10 and 11 points. Not measured: bold text, and other printers. It knows no kerning unless asked. Spaces at the end of a line may reach past it. A word longer than a line is broken anywhere.
 //!
 //! **Too long.** Lines are drawn as long as their top is inside the field, and what reaches past its foot is cut off. The last of these lines
 //! is filled up to the last letter that fits (`StringTrimming.Character`, the default) and not to the last word.
 //!
-//! Not settled without a print from Windows: whether lines break after a hyphen (done here, if a letter follows), from where tab stops
-//! count (here from the first letter), and whether GDI+ spreads the letters of an ordinary `StringFormat` a little (not done here).
+//! Not settled without a print from Windows: whether lines break after a hyphen (done here, if a letter follows), and from where tab stops
+//! count (here from the first letter).
 
 use crate::{
     drawing::{Area, Mark},
@@ -29,6 +30,8 @@ use crate::{
 
 /// Free room at each end of a line, as a part of the font's size.
 const SIDE: f64 = 1.0 / 6.0;
+/// How much wider a letter counts where lines are broken and placed than it is drawn.
+const SPREAD: f64 = 1.03;
 /// What `MeasureString` adds below, as a part of the font's size.
 const FOOT: f64 = 1.0 / 8.0;
 /// Differences that come from counting only.
@@ -57,7 +60,7 @@ pub(crate) enum Trim {
     Word,
 }
 
-/// One line: which part of the text it shows, and where the next one begins. Counted in bytes.
+/// One line: which part of the text it shows, and where the next one begins, counted in bytes. Its width is the one that counts, not the one that is drawn.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Line {
     start: usize,
@@ -115,11 +118,11 @@ impl<'a> Letters<'a> {
                     return Line { next: after + usize::from(both), ..line };
                 }
                 ' ' | '\t' => {
-                    width += if c == ' ' { self.width(c) } else { tabs.map_or(0.0, |stop| stop - width % stop) };
+                    width += if c == ' ' { self.spread(c) } else { tabs.map_or(0.0, |stop| stop - width % stop) };
                     possible = Some(Line { next: after, ..line });
                 }
                 _ => {
-                    width += self.width(c);
+                    width += self.spread(c);
                     if at > start && room.is_some_and(|room| width > room) {
                         return possible.filter(|_| !fill).unwrap_or(Line { next: at, ..line });
                     }
@@ -135,6 +138,10 @@ impl<'a> Letters<'a> {
 
     fn width(&self, c: char) -> f64 {
         self.found.width(c) * self.size
+    }
+
+    fn spread(&self, c: char) -> f64 {
+        self.width(c) * SPREAD
     }
 
     /// How high a text is in a field of this width, by `MeasureString`.
@@ -209,7 +216,7 @@ impl<'a> Letters<'a> {
             if !shown.trim().is_empty() {
                 each(x + width, shown);
             }
-            width += part.chars().map(|c| self.width(c)).sum::<f64>();
+            width += part.chars().map(|c| self.spread(c)).sum::<f64>();
         }
     }
 }

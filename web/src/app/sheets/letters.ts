@@ -13,6 +13,8 @@ export interface Font {
 
 /** Free room at each end of a line, as a part of the font's size. */
 const side = 1 / 6;
+/** How much wider a letter counts where lines are broken and placed than it is drawn. */
+const spread = 1.03;
 /** What is added below the last line, as a part of the font's size. */
 const foot = 1 / 8;
 /** Differences that come from counting only. */
@@ -83,7 +85,7 @@ export const isKnown = (font: Font): boolean => faceOf(font) !== null;
 
 // ---- Lines ----------------------------------------------------------------------------------------------------------------------------
 
-/** One line: which part of the text it shows, and where the next one begins. */
+/** One line: which part of the text it shows, and where the next one begins. Its width is the one that counts, not the one that is drawn. */
 export interface Line {
   start: number;
   end: number;
@@ -159,10 +161,10 @@ export class Letters {
       if (sign === "\r" || sign === "\n")
         return { ...line, next: sign === "\r" && text[after] === "\n" ? after + 1 : after };
       if (sign === " " || sign === "\t") {
-        width += sign === " " ? this.#width(sign) : tab - (width % tab);
+        width += sign === " " ? this.#width(sign) * spread : tab - (width % tab);
         possible = { ...line, next: after };
       } else {
-        width += this.#width(sign);
+        width += this.#width(sign) * spread;
         if (at > start && room !== null && width > room)
           return possible && !isFilled ? possible : { ...line, next: at };
         line = { ...line, end: after, width };
@@ -237,7 +239,7 @@ export class Letters {
       if (at > 0) width += tab - (width % tab);
       const from = x + width;
       const wide = [...part].reduce((sum, sign) => sum + this.#width(sign), 0);
-      width += wide;
+      width += wide * spread;
       const text = [...part].filter((sign) => !isControl(sign)).join("");
       return text.trim() ? [{ x: from, text, width: wide }] : [];
     });

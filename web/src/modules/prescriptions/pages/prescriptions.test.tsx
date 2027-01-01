@@ -242,7 +242,7 @@ test("several: on one layout, without the one that has no provider", async () =>
   expect(of("POST /rxpats/Print")).toHaveLength(0);
 });
 
-test("several with texts too long for one sheet: each on a paper of its own, and the question says so", async () => {
+test("several on a layout whose texts grow over its sheet: each on a paper of its own, and the question says so", async () => {
   const { of } = open("/patients/912/prescriptions", {
     instead: ({ name, body }) => {
       if (name !== "POST /sheets/Fill") return undefined;
@@ -257,6 +257,7 @@ test("several with texts too long for one sheet: each on a paper of its own, and
         {
           ...field(isOne ? 100 : 740, "Rinse with it in the morning and in the evening. ".repeat(9)),
           FieldName: "Sig",
+          GrowthBehavior: "DownLocal",
         },
         field(isOne ? 130 : 830, `Signature of ${body?.RxNums}`),
       ];

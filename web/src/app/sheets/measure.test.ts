@@ -71,6 +71,18 @@ test("the widths are read as they are packed: some that everybody knows of Arial
   expect(arial?.lacking("A字\n")).toEqual(["字"]);
 });
 
+test("a letter counts 3 percent more where a line is broken: measured on Windows, and by a heading that lost its colon there", () => {
+  const letters = Letters.of(font("Arial", 10), paperInch);
+  if (!letters) throw new Error("no Arial");
+  const heading = "Reason for today's visit:";
+  const drawn = letters.drawn(heading, { x: 0, y: 0, width: 0, height: 0 }, "Left")[0]?.width ?? 0;
+  const needed = drawn * 1.03 + letters.size / 3;
+  const count = (width: number) => letters.lines(heading, width, null, "word").length;
+  expect([count(needed - 0.01), count(needed + 0.01)]).toEqual([2, 1]);
+  // In its field of 150 it has no room, and in 2 percent more it has.
+  expect([count(150 * 1.04), count(153 * 1.04)]).toEqual([2, 1]);
+});
+
 test("a font that no paper can be drawn with is named, and measured as another meanwhile", () => {
   const odd = text(10, 19, "Words", {
     content: { kind: "text", text: "Words", font: font("Nobody Sans", 9), align: "Left" },

@@ -112,7 +112,7 @@ The program's own rule: a field's place is in hundredths of an inch, its font in
 
 The rules, as `crates/paper` has them:
 
-- **A line** is as wide as the field less a third of the letters' size. Lines break after a space or a hyphen, by the widths of the font's design and without kerning. A word that is longer than a line is broken anywhere.
+- **A line** is as wide as the field less a third of the letters' size, and each letter counts 3 percent more there than it is drawn, as on the Windows app's paper. Lines break after a space or a hyphen, by the widths of the font's design and without kerning. A word that is longer than a line is broken anywhere.
 - **Heights:** each line is the font's line height; below the last one an eighth of the letters' size. Tabs every 50.
 - **On paper** the letters are 100 / 96 larger than what was measured on the screen, and a field's room is 4 percent larger with them.
 - **Each line is drawn by itself** at the place that was worked out. The browser never breaks a text again. Only the field in which somebody types now is broken by the browser; when one leaves it, it is drawn as all others.

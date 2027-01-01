@@ -154,16 +154,16 @@ fn a_claim_form_can_be_moved_for_a_printer() {
 
 #[test]
 fn claim_remarks_break_where_the_width_ends() {
-    // 743 less a third of 12.5 is 738.8. With the widths of Arial the first line has 728.2, and "break" doesn't fit any more.
+    // 743 less a third of 12.5 is 738.8. With the widths of Arial the first line has 705.3, which counts as 726.4. With " line" it would have 728.2 and count as 750.0.
     let fonts = fonts();
     let (form, filled) = samples::claim();
     let page = read(&claim_pages(&form, &filled, &fonts).expect("pages"), &fonts).remove(0);
     let first =
-        "Invented remark for the claim form. It is long enough to need a second line in its field, and everything in it is made up so that the line";
-    near("width of the first line", find(&page, first).width, 728.19);
+        "Invented remark for the claim form. It is long enough to need a second line in its field, and everything in it is made up so that the";
+    near("width of the first line", find(&page, first).width, 705.26);
     starts(find(&page, first), 86.0 + 2.083, 702.0 + ARIAL * 12.5);
     // Line to line: 2355 / 2048 of the size.
-    starts(find(&page, "break can be looked at."), 86.0 + 2.083, 702.0 + 14.374 + ARIAL * 12.5);
+    starts(find(&page, "line break can be looked at."), 86.0 + 2.083, 702.0 + 14.374 + ARIAL * 12.5);
 }
 
 #[test]
@@ -250,10 +250,9 @@ fn the_account_goes_on_on_the_second_page() {
     assert_eq!(pages[1].texts.iter().filter(|t| t.text == "Description").count(), 1);
     // The grid is 1154 - 553 = 601 high, in print 626, which is 595 more than 31. The appointments stood at 688 - 93 and get 2 more themselves.
     starts(find(&pages[1], "Maria: Monday, January 11, 2027, 9:00 AM"), 50.0 + 2.083, 190.0 + ARIAL * 12.5);
-    let note =
-        "Thank you for your visit. This note is invented and long enough to need more than one line, so that the lines of the statement can be";
+    let note = "Thank you for your visit. This note is invented and long enough to need more than one line, so that the lines of the statement can";
     starts(find(&pages[1], note), 50.0 + 2.083, 207.0 + ARIAL * 12.5);
-    let rest = "compared with those of the Windows app, word by word, and so that what stands below has to make room for it.";
+    let rest = "be compared with those of the Windows app, word by word, and so that what stands below has to make room for it.";
     starts(find(&pages[1], rest), 50.0 + 2.083, 207.0 + 14.374 + ARIAL * 12.5);
 }
 
