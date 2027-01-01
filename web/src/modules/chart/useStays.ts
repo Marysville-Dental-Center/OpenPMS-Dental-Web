@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A panel that opens beside the page makes it narrower, and what stands above the notes then higher. The notes stay where one was reading them.
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 export function useStays(): RefObject<HTMLElement | null> {
   const part = useRef<HTMLElement>(null);
@@ -30,4 +30,23 @@ export function useStays(): RefObject<HTMLElement | null> {
     };
   }, []);
   return part;
+}
+
+/** In pixels at the usual text size: below it the views don't stand beside dates, boxes and search. */
+const wide = 1120;
+
+/** Whether a part of the page has little width, in a small window or beside a panel. */
+export function useNarrow(part: RefObject<HTMLElement | null>): boolean {
+  const [isNarrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const own = part.current;
+    if (!own) return;
+    const observer = new ResizeObserver(() => {
+      const letters = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+      setNarrow(own.clientWidth > 0 && own.clientWidth < wide * letters);
+    });
+    observer.observe(own);
+    return () => observer.disconnect();
+  }, [part]);
+  return isNarrow;
 }

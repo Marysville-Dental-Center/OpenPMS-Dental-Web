@@ -1,0 +1,43 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* As the shared Segments, with less room around the words */
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  align-self: start;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: calc(var(--control) / 2);
+  background: var(--subtle-pressed);
+}
+
+.segment {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(var(--control) - 4px);
+  padding: 0 0.5625rem;
+  border-radius: var(--corner-round);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segment:hover {
+  color: var(--text);
+}
+
+.segment:has(:checked) {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-small);
+  color: var(--text);
+  font-weight: var(--bold);
+}
+
+.segment:has(:focus-visible) {
+  outline: var(--focus);
+  outline-offset: 1px;
+}

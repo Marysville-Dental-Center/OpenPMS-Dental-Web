@@ -17,9 +17,11 @@ import styles from "./Chart.module.css";
 import { columnsOf } from "./columns";
 import { Enter } from "./enter/Enter";
 import type { QuickButton } from "./enter/names";
+import { factsOf } from "./info";
 import { chosenFor, type Kept, type Tab } from "./kept";
 import { Later, LaterPart, laterEntry } from "./Later";
 import { ListHead } from "./ListHead";
+import { LongSegments } from "./LongSegments";
 import type { ChartView, Lists } from "./lists";
 import { Live } from "./live";
 import { Notes } from "./Notes";
@@ -33,12 +35,12 @@ import { currentPlans, plansMarked, proceduresOn } from "./plans";
 import { RowPanel } from "./RowPanel";
 import type { useChart } from "./reading";
 import type { Chart as Answer, Line } from "./rows";
-import { PatientInfo, TreatmentNote } from "./Side";
+import { PatientInfo, SideLine, TreatmentNote } from "./Side";
 import { filterOf, limitsOf, listName, partsOfPage, showingOf, showsAutomatic, statusOf, viewKeys } from "./showing";
 import { TeethPart } from "./TeethPart";
 import { useLater, useLines } from "./useLines";
 import { useRowActs } from "./useRowActs";
-import { useStays } from "./useStays";
+import { useNarrow, useStays } from "./useStays";
 
 export interface Shared {
   isLarge: boolean;
@@ -128,7 +130,12 @@ export function Everything({
 
   const { open } = useSidePanel();
   const openPanel = useOpenPanel();
-  const now = useMemo(() => ({ lines: byKey, lists }), [byKey, lists]);
+  const treatment = chart.PatientNote?.Treatment ?? "";
+  const facts = useMemo(
+    () => (lists.isOn("EasyHideClinical") ? null : factsOf(chart, lists, today)),
+    [chart, lists, today],
+  );
+  const now = useMemo(() => ({ lines: byKey, lists, treatment, facts }), [byKey, lists, treatment, facts]);
   const [live] = useState(() => new Live(now));
   useEffect(() => live.set(now), [live, now]);
   const chosen = chosenFor(kept.entry, chart.PatNum, lists.isOn("AutoResetTPEntryStatus"));
@@ -157,6 +164,7 @@ export function Everything({
   );
   /** A group note opens right in its row. */
   const notes = useStays();
+  const isNarrow = useNarrow(notes);
   const details = useCallback(
     ({ isGroupNote, row }: Line) =>
       isGroupNote
@@ -193,12 +201,8 @@ export function Everything({
   const { isPlain } = limits;
   const tabs: readonly (readonly [Tab, string])[] = [
     ...partsOfPage(lists, limits, countPlanned(chart.PlannedAppts ?? [])),
-    ...(isUpright ? ([["note", "Treatment Note"]] as const) : []),
-    ...(isUpright && !isPlain ? ([["info", "Patient Info"]] as const) : []),
   ];
   const tab = tabs.some(([one]) => one === kept.tab) ? kept.tab : "enter";
-  const note = <TreatmentNote chart={chart} />;
-  const info = <PatientInfo chart={chart} lists={lists} today={today} />;
   const status = statusOf({
     isChanging: reading.isChanging,
     showsPlans,
@@ -215,7 +219,9 @@ export function Everything({
           actions={
             <>
               <Later kind="plain">New Rx</Later>
-              {!limits.isMedical && <Later kind="plain">Perio Chart</Later>}
+              {!limits.isMedical && (
+                <Button onPress={() => router.history.push(`/patients/${PatNum}/perio`)}>Perio Chart</Button>
+              )}
               <MenuButton
                 icon="more"
                 iconOnly
@@ -237,58 +243,58 @@ export function Everything({
               </MenuButton>
             </>
           }
-        />
+        >
+          <SideLine note={treatment} facts={facts} live={live} />
+        </PageHead>
         {trouble}
-        <div className={styles.top}>
-          {teethPart}
-          <section className={styles.work} aria-label="Enter and plan">
-            {/* biome-ignore lint/a11y/useSemanticElements: buttons that belong together, and no form */}
-            <div role="group" aria-label="Parts of the Chart" className={styles.parts}>
-              {tabs.map(([one, name]) => (
-                <Button key={one} kind="subtle" pressed={tab === one} onPress={() => keep({ tab: one })}>
-                  {name}
-                </Button>
-              ))}
-            </div>
-            {tab === "enter" && (
-              <Enter
-                PatNum={chart.PatNum}
-                lists={lists}
-                quicks={chart.ProcButtonQuicks ?? noQuicks}
-                teeth={teeth}
-                onTeeth={setTeeth}
-                onTyped={setTeethTyped}
-                chosen={chosen}
-                onChosen={(next) => keep({ entry: { of: chart.PatNum, chosen: next } })}
-                {...(showsPlans && { plans: [...chosenPlans].map(Number) })}
-                isPlain={isPlain}
+        {!kept.isNotesOnly && (
+          <div className={styles.top}>
+            {teethPart}
+            <section className={styles.work} aria-label="Enter and plan">
+              <LongSegments
+                label="Parts of the Chart"
+                value={tab}
+                segments={tabs.map(([value, text]) => ({ value, text }))}
+                onChange={(next) => keep({ tab: next })}
               />
-            )}
-            {tab === "missing" && <LaterPart>Missing, hidden and primary teeth are set here.</LaterPart>}
-            {tab === "movements" && <LaterPart>Teeth are shifted, turned and tipped here.</LaterPart>}
-            {tab === "draw" && <LaterPart>Here one draws and writes on the tooth chart.</LaterPart>}
-            {tab === "ortho" && (
-              <LaterPart>The ortho chart and its hardware. The hardware of the last exam shows on the teeth.</LaterPart>
-            )}
-            {tab === "planned" && (
-              <PlannedTab
-                chart={chart}
-                lists={lists}
-                today={today}
-                showsCompleted={kept.showsCompleted}
-                onShowCompleted={(showsCompleted) => keep({ showsCompleted })}
-              />
-            )}
-            {tab === "note" && note}
-            {tab === "info" && info}
-          </section>
-          {!isUpright && (
+              {tab === "enter" && (
+                <Enter
+                  PatNum={chart.PatNum}
+                  lists={lists}
+                  quicks={chart.ProcButtonQuicks ?? noQuicks}
+                  teeth={teeth}
+                  onTeeth={setTeeth}
+                  onTyped={setTeethTyped}
+                  chosen={chosen}
+                  onChosen={(next) => keep({ entry: { of: chart.PatNum, chosen: next } })}
+                  {...(showsPlans && { plans: [...chosenPlans].map(Number) })}
+                  isPlain={isPlain}
+                />
+              )}
+              {tab === "missing" && <LaterPart>Missing, hidden and primary teeth are set here.</LaterPart>}
+              {tab === "movements" && <LaterPart>Teeth are shifted, turned and tipped here.</LaterPart>}
+              {tab === "draw" && <LaterPart>Here one draws and writes on the tooth chart.</LaterPart>}
+              {tab === "ortho" && (
+                <LaterPart>
+                  The ortho chart and its hardware. The hardware of the last exam shows on the teeth.
+                </LaterPart>
+              )}
+              {tab === "planned" && (
+                <PlannedTab
+                  chart={chart}
+                  lists={lists}
+                  today={today}
+                  showsCompleted={kept.showsCompleted}
+                  onShowCompleted={(showsCompleted) => keep({ showsCompleted })}
+                />
+              )}
+            </section>
             <div className={styles.side}>
-              {note}
-              {!isPlain && info}
+              <TreatmentNote note={treatment} />
+              {facts && <PatientInfo facts={facts} live={live} />}
             </div>
-          )}
-        </div>
+          </div>
+        )}
         <section ref={notes} className={styles.notes} aria-label={showsPlans ? "Treatment Plans" : "Progress Notes"}>
           <ListHead
             live={live}
@@ -297,7 +303,8 @@ export function Everything({
             limits={limits}
             showsPlans={showsPlans}
             countPlans={plans?.length ?? null}
-            isCompact={isTouch || isUpright}
+            isNotesOnly={kept.isNotesOnly}
+            isCompact={isTouch || isUpright || isNarrow}
             words={words}
             onWords={setWords}
             status={status}

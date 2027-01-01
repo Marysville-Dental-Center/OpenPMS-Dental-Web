@@ -6,6 +6,7 @@ import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
 import { useToday } from "../../../ui/dates";
 import { ChoiceField, TextField } from "../../../ui/Field";
+import { LongSegments } from "../LongSegments";
 import type { Lists } from "../lists";
 import { isToothId, numberingOf, type ToothId, teethOf } from "../teeth";
 import styles from "./Enter.module.css";
@@ -132,7 +133,19 @@ export function Enter(props: EnterProps) {
       .defsOf(category)
       .filter((one) => !one.IsHidden)
       .map((one) => ({ value: one.DefNum, text: one.ItemName }));
-  const withNone = (category: string) => [{ value: 0, text: "None" }, ...ofCategory(category)];
+  /** Its name stands in the field while nothing is chosen, so that it needs no line of its own. */
+  const choice = (label: string, category: string, member: "diagnosis" | "prognosis" | "priority") => (
+    <ChoiceField
+      label={label}
+      labelHidden
+      value={chosen[member] ?? 0}
+      choices={[{ value: 0, text: label }, ...ofCategory(category)]}
+      onChange={(number) => onChosen({ ...chosen, [member]: number || null })}
+    />
+  );
+  const [isMore, setMore] = useState(false);
+  const isSet = (chosen.diagnosis ?? chosen.prognosis ?? chosen.priority) !== null;
+  const hasMore = isMore || isSet;
 
   return (
     <>
@@ -167,14 +180,12 @@ export function Enter(props: EnterProps) {
           ))}
         </div>
       )}
-      {/* biome-ignore lint/a11y/useSemanticElements: as above */}
-      <div role="group" aria-label="Entry Status" className={styles.row}>
-        {statusesFor(isPlain).map(([status, name]) => (
-          <Button key={status} pressed={chosen.status === status} onPress={() => onChosen({ ...chosen, status })}>
-            {name}
-          </Button>
-        ))}
-      </div>
+      <LongSegments
+        label="Entry Status"
+        value={chosen.status}
+        segments={statusesFor(isPlain).map(([value, text]) => ({ value, text }))}
+        onChange={(status) => onChosen({ ...chosen, status })}
+      />
       <div className={styles.choices}>
         {/* biome-ignore lint/a11y/useSemanticElements: as above */}
         <div role="group" aria-label="Surfaces" className={`${styles.row} ${styles.surfaces}`}>
@@ -189,36 +200,34 @@ export function Enter(props: EnterProps) {
             </Button>
           ))}
         </div>
-        <div className={styles.fields}>
-          <DateField
-            label="Date"
-            value={chosen.day ?? tab.today}
-            onChange={(day) => onChosen({ ...chosen, day: day === tab.today ? null : day })}
-          />
-          {!isPlain && (
-            <>
-              <ChoiceField
-                label="Diagnosis"
-                value={chosen.diagnosis ?? 0}
-                choices={withNone("Diagnosis")}
-                onChange={(number) => onChosen({ ...chosen, diagnosis: number || null })}
-              />
-              <ChoiceField
-                label="Prognosis"
-                value={chosen.prognosis ?? 0}
-                choices={withNone("Prognosis")}
-                onChange={(number) => onChosen({ ...chosen, prognosis: number || null })}
-              />
-            </>
-          )}
-          <ChoiceField
-            label="Priority"
-            value={chosen.priority ?? 0}
-            choices={withNone("TxPriorities")}
-            onChange={(number) => onChosen({ ...chosen, priority: number || null })}
-          />
-        </div>
+        <DateField
+          label="Date"
+          labelHidden
+          value={chosen.day ?? tab.today}
+          onChange={(day) => onChosen({ ...chosen, day: day === tab.today ? null : day })}
+        />
+        {!hasMore && (
+          <Button kind="subtle" iconAfter="down" onPress={() => setMore(true)}>
+            {isPlain ? "Priority" : "Dx, priority"}
+          </Button>
+        )}
       </div>
+      {hasMore && (
+        <div className={styles.fields}>
+          {!isPlain && choice("Diagnosis", "Diagnosis", "diagnosis")}
+          {!isPlain && choice("Prognosis", "Prognosis", "prognosis")}
+          {choice("Priority", "TxPriorities", "priority")}
+          <Button
+            kind="subtle"
+            icon="up"
+            iconOnly
+            onPress={() => setMore(false)}
+            {...(isSet && { why: "One of them is chosen: it counts for all that is entered now." })}
+          >
+            Close diagnosis, prognosis and priority
+          </Button>
+        </div>
+      )}
       <Buttons catalog={tab.catalog} blocked={whyNot} isSaving={tab.isSaving} onPick={(one) => tab.enterChoices([one])}>
         <ProcedureListButton lists={lists} catalog={tab.catalog} onPick={tab.enterChoices} blocked={whyNot} />
       </Buttons>

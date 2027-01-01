@@ -27,9 +27,10 @@ afterEach(closeChart);
 
 const press = (name: string | RegExp, place: HTMLElement = document.body) =>
   fireEvent.click(within(place).getByRole("button", { name }));
+const pick = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
 const start = async () => {
   await openChart(server);
-  press("Enter Treatment");
+  pick("Enter Treatment");
 };
 const line = () => screen.getByRole("textbox", { name: "Teeth and treatment" });
 const type = (value: string) => fireEvent.change(line(), { target: { value } });
@@ -85,7 +86,8 @@ test("several that fit are offered; the arrow goes there, and the chosen one is 
 
 test("a button is sent as that button, with the status and the priority that are chosen", async () => {
   await start();
-  press("Referred");
+  pick("Referred");
+  press("Dx, priority");
   fireEvent.change(screen.getByRole("combobox", { name: "Priority" }), { target: { value: "1" } });
   press("Watch");
   await waitFor(() => expect(sent()).toHaveLength(1));
@@ -97,7 +99,7 @@ test("a button is sent as that button, with the status and the priority that are
 
 test("the status Complete says what is missing for it, and takes nothing", async () => {
   await start();
-  press("Complete");
+  pick("Complete");
   type("3 mo filling");
   enter();
   press("Enter");
@@ -105,7 +107,7 @@ test("the status Complete says what is missing for it, and takes nothing", async
   closeChart();
   server.lists = { ...server.lists, prefs: { AllowSettingProcsComplete: "1" } };
   await start();
-  press("Complete");
+  pick("Complete");
   type("3 mo filling");
   const needed = `You need the permission "${permissionName("ProcComplCreate")}".`;
   await waitFor(() => expect(screen.getAllByText(needed).length).toBeGreaterThan(0));

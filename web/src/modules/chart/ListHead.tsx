@@ -28,6 +28,7 @@ export function ListHead({
   limits,
   showsPlans,
   countPlans,
+  isNotesOnly,
   isCompact,
   words,
   onWords,
@@ -45,6 +46,7 @@ export function ListHead({
   showsPlans: boolean;
   /** Null as long as they aren't read. */
   countPlans: number | null;
+  isNotesOnly: boolean;
   isCompact: boolean;
   words: string;
   onWords: (words: string) => void;
@@ -166,6 +168,9 @@ export function ListHead({
             </div>
           </>
         )}
+        <Button icon={isNotesOnly ? "down" : "up"} iconOnly onPress={() => keep({ isNotesOnly: !isNotesOnly })}>
+          {isNotesOnly ? "Show the teeth again" : "The list on the whole page"}
+        </Button>
       </div>
       {!showsPlans && (status || drafts) && (
         <div className={styles.status}>

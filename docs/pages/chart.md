@@ -621,12 +621,12 @@ Address `/patients/{PatNum}/chart`. `/chart/teeth` is the same page with the too
 | the patient's header (shared) with its tabs                                                |
 | Chart                                                      [New Rx] [Perio Chart] [...]    |
 +--------------------------+--------------------------------------------+--------------------+
-| TOOTH CHART [Large][...] | Enter Treatment | Missing/Primary | ...     | TREATMENT NOTE     |
+| TEETH [12 x][Large][...] | Enter Treatment | Missing/Primary | ...     | TREATMENT NOTE     |
 |                          | [ 12 do fil                     ] [Enter]  | .................  |
 |                          | Tooth 12, DO: Sample filling, TreatPlan    +--------------------+
 |  <---- date slider --->  | TreatPlan | Complete | ExstCurProv | ...   | PATIENT INFO       |
-|  text below  [Tooth 12 x]| M O D B L B5 L5   Date  Dx  Prognosis  Pr. | alerts first, then |
-|                          | categories | their buttons [Procedure List]| [Show all]         |
+|  text below              | M O D B L B5 L5   Date      [Dx, priority] | alerts in red,     |
+|                          | categories | their buttons [Procedure List]| the rest in short  |
 +--------------------------+--------------------------------------------+--------------------+
 | Progress Notes | Treatment Plans    F1 Everything | F2 ...   [dates v] [boxes v] [search]  |
 | Date  Th Surf Dx Description                              Stat Prov Amount Code User Signed |
@@ -637,7 +637,11 @@ Address `/patients/{PatNum}/chart`. `/chart/teeth` is the same page with the too
 +--------------------------------------------------------------------------------------------+
 ```
 
-- **Teeth above, notes below.** Scrolled down, the notes have the whole page. A panel beside the page doesn't move what one reads in them.
+- **Teeth above, notes below, both in view.** The upper row has one height (at most 330 pixels at 1280 and more), whatever stands in it: the buttons scroll by
+  themselves, and diagnosis, prognosis and priority stand behind a button until one of them is chosen. The list has the rest and scrolls, not the page. A button above
+  it gives it the whole page. `npm run look` holds the height and that the list begins in view.
+- **Patient Info in short:** what one must not overlook in red, then how much else there is. **Show all** has every field that the practice has chosen, and the whole
+  treatment note, in a panel. Where there is less width, both stand in one line beside the title.
 - **Filters stand above the list** and no longer in a tab: the views with their keys, dates and boxes as menus, the search. **Several at once...** in the menu of the
   boxes opens all of it in a panel, also the dates from and to. The chosen view and dates are in the address (numbers only), the search is not.
 - **Treatment Plans** is a switch above the list, in place of a box in Enter Treatment. Where "Is TP View" is off for a view it isn't shown.
@@ -676,7 +680,7 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 ### Tablet
 
 - Top: tooth chart over the whole width, tabs below it as a bar. Then the list with its most important columns (Date, Th, Surf, Description, Stat); the rest opens
-  per row. Patient Info and treatment note are two tabs more.
+  per row. Patient Info and treatment note are one line beside the title.
 - **A tooth is tapped and grows**; its surfaces are large fields around it. Buttons of 44 pixels. Marked rows with boxes.
 - Panels come from below. Signing takes the whole width.
 

@@ -9,8 +9,7 @@ import { type Chosen, forNextPatient, nothingChosen } from "./enter/picks";
 import type { Boxes, Dates } from "./filters";
 import type { Part } from "./showing";
 
-/** On a narrow page the treatment note and Patient Info are two more. */
-export type Tab = Part | "note" | "info";
+export type Tab = Part;
 
 export interface Kept {
   /** Its number. Null: the first one. */
@@ -20,6 +19,8 @@ export interface Kept {
   dates: Dates | null;
   tab: Tab;
   showsPlans: boolean;
+  /** Teeth and what one does are away, so that the list has the whole page. */
+  isNotesOnly: boolean;
   /** Pictures of one category, or all. Null: the strip is closed. */
   pictures: number | "all" | null;
   showsCompleted: boolean;
@@ -33,6 +34,7 @@ const start: Kept = {
   dates: null,
   tab: "enter",
   showsPlans: false,
+  isNotesOnly: false,
   pictures: null,
   showsCompleted: false,
   entry: { of: null, chosen: nothingChosen },

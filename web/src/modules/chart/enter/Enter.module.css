@@ -17,17 +17,13 @@
 .choices {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-2) var(--space-3);
-}
-
-.choices > :last-child {
-  flex: 1 1 22rem;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
 }
 
 .fields {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   gap: var(--space-2);
 }
 
@@ -36,7 +32,14 @@
   flex: 1;
   grid-template-columns: 8.25rem minmax(0, 1fr);
   gap: var(--space-3);
+  min-height: 4.25rem;
+}
+
+/* Each scrolls by itself: a practice can have many. */
+.categories,
+.grid {
   min-height: 0;
+  overflow: auto;
 }
 
 .categories {
@@ -57,7 +60,7 @@
 .grid {
   display: grid;
   align-content: start;
-  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
   gap: var(--space-2);
 }
 
@@ -118,12 +121,6 @@
   display: flex;
   flex-direction: column;
   height: 50vh;
-}
-
-@container (max-width: 46rem) {
-  .fields {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 /* For a finger */

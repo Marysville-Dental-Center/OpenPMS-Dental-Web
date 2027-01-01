@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the page shows right now, for the panel beside it: the panel stays as it is opened, and what a colleague changes must show in it too.
 import { useSyncExternalStore } from "react";
+import type { Fact } from "./info";
 import type { Lists } from "./lists";
 import type { Line } from "./rows";
 
 export interface Now {
   lines: ReadonlyMap<string, Line>;
   lists: Lists;
+  treatment: string;
+  /** Of Patient Info. Null where the practice hides clinical data. */
+  facts: readonly Fact[] | null;
 }
 
 export class Live {

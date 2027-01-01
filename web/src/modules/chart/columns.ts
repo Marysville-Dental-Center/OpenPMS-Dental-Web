@@ -23,7 +23,7 @@ const known: Readonly<Record<string, Known>> = {
   Th: { width: 27, text: (line) => line.tooth, isUsual: true, isShort: true },
   Surf: { width: 46, text: (line) => line.surfaces, isUsual: true, isShort: true },
   Dx: { width: 28, text: (line) => line.diagnosis, isUsual: true },
-  Description: { width: 197, text: (line) => line.description, isUsual: true, isShort: true },
+  Description: { width: 197, text: (line) => line.description.replaceAll("\n", " · "), isUsual: true, isShort: true },
   Stat: { width: 29, text: (line) => line.status, isUsual: true, isShort: true },
   Prov: { width: 42, text: (line) => line.provider, isUsual: true },
   Amount: {

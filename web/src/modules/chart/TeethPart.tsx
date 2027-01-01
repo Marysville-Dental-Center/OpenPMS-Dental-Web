@@ -55,6 +55,11 @@ export function TeethPart({
       title="Tooth Chart"
       actions={
         <>
+          {teeth.length > 0 && (
+            <Button iconAfter="close" onPress={() => select([])}>
+              {`${teeth.length > 1 ? "Teeth" : "Tooth"} ${chosen}`}
+            </Button>
+          )}
           <Button onPress={onLarge}>{isLarge ? "Back to the Chart" : "Large"}</Button>
           <MenuButton
             icon="more"
@@ -80,9 +85,16 @@ export function TeethPart({
         </>
       }
     >
-      <div className={isLarge ? styles.teethLarge : styles.teeth}>
-        <ToothChart label="Teeth" content={content} selected={teeth} onSelect={select} />
-      </div>
+      {showsWords ? (
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: who has no mouse scrolls it with the arrow keys
+        <section aria-label="The tooth chart in words" className={styles.words} tabIndex={0}>
+          <ToothChartWords content={content} />
+        </section>
+      ) : (
+        <div className={isLarge ? styles.teethLarge : styles.teeth}>
+          <ToothChart label="Teeth" content={content} selected={teeth} onSelect={select} />
+        </div>
+      )}
       <div className={styles.slider}>
         <span>{first && first !== today ? shortDate(first) : ""}</span>
         <input
@@ -96,22 +108,10 @@ export function TeethPart({
         />
         <output>{day === today ? "Today" : shortDate(day)}</output>
       </div>
-      <div className={styles.below}>
-        {below && (
-          <p className={styles.quiet}>
-            Below the chart: <span className={styles.dark}>{below}</span>
-          </p>
-        )}
-        {teeth.length > 0 && (
-          <Button kind="subtle" iconAfter="close" onPress={() => select([])}>
-            {`${teeth.length > 1 ? "Teeth" : "Tooth"} ${chosen}`}
-          </Button>
-        )}
-      </div>
-      {showsWords && (
-        <section aria-label="The tooth chart in words">
-          <ToothChartWords content={content} />
-        </section>
+      {below && (
+        <p className={`${styles.quiet} ${styles.cut}`} title={below}>
+          Below the chart: <span className={styles.dark}>{below}</span>
+        </p>
       )}
     </Card>
   );

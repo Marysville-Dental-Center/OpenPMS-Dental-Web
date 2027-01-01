@@ -145,6 +145,18 @@ const press = (words) => `(() => {
   found?.click();
   return Boolean(found);
 })()`;
+/** What a page promises of its arrangement, where one has a mouse. */
+const promises = {
+  "/patients/912/chart": [
+    `document.querySelector("[aria-label='Enter and plan']").getBoundingClientRect().height <= 330`,
+    // The head of the list and four lines of it stand in view, without scrolling the page.
+    `(() => {
+      const list = document.querySelector("[aria-label='Progress Notes'][role=treegrid]");
+      const page = list.closest("section").parentElement;
+      return page.scrollHeight <= page.clientHeight + 1 && list.clientHeight >= 5 * 32;
+    })()`,
+  ],
+};
 const sideways = `[...document.querySelectorAll("*")]
   .filter((one) => one.scrollWidth > one.clientWidth + 1 && !/grid$/.test(one.role ?? ""))
   .filter((one) => one === document.documentElement || ["auto", "scroll"].includes(getComputedStyle(one).overflowX))
@@ -207,6 +219,9 @@ try {
       );
       if (address !== addresses[0]) await page.run(closePopups);
       await check(page, `${address}, ${size}`);
+      if (density !== "touch")
+        for (const promise of promises[address] ?? [])
+          if (!(await page.run(promise))) faults.push(`${address}, ${size}: not as promised: ${promise}`);
     }
     await page.send("Page.navigate", { url: `${site}/patients/912/account` });
     await page.until(press("Select Patient"));

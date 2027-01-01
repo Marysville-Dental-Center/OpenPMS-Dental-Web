@@ -4,7 +4,7 @@
 import { expect, test } from "vitest";
 import type { Schemas } from "../../api/types";
 import { columnsOf, columnsOffered } from "./columns";
-import { factsOf, fieldsOf, partsOf, showAge } from "./info";
+import { type Fact, factsOf, fieldsOf, partsOf, showAge, summaryOf } from "./info";
 import { countPlanned, type Planned, plannedLines, releaseOf } from "./planned";
 import { currentPlans, planLines } from "./plans";
 import type { Chart } from "./rows";
@@ -278,4 +278,30 @@ test("columns to choose from: those for clinics only where there are clinics", (
   expect(offered("0", { Clinics })).toEqual([...offered("1", { Clinics }), "Clinic", "ClinicDesc"]);
   expect(offered("0")).toEqual(offered("1"));
   expect(offered("1")).toContain("Attachment");
+});
+
+test("in short: what one must not overlook, then how much else there is; never more than is there", () => {
+  const facts = (field: string, ...all: Partial<Fact>[]): Fact[] =>
+    all.map((one, at) => ({ key: `${field} ${at}`, field, name: field, value: "", ...one }));
+  expect(
+    summaryOf([
+      ...facts("Age", { value: "47" }),
+      ...facts("Pri Ins", { value: "Sample PPO" }),
+      ...facts("Premedicate", { name: "", value: "Premedicate", isAlert: true }),
+      ...facts("Med Urgent", { value: "Sits up slowly", isAlert: true }),
+      ...facts("Problems", {}, { name: "Example condition", isAlertName: true }),
+      ...facts("Medications", { value: "none" }),
+      ...facts("Service Notes", { value: "A long text" }),
+      ...facts("Pat Restrictions", { value: "None" }),
+      ...facts("Allergies", {}, { name: "Pollen", isAlertName: true }, { name: "Pills", isAlertName: true }),
+    ]),
+  ).toEqual({
+    alerts: [
+      { name: "", text: "Premedicate" },
+      { name: "Med Urgent", text: "Sits up slowly" },
+      { name: "", text: "Allergies: Pollen, Pills" },
+    ],
+    rest: ["Insurance Sample PPO", "Problems 1", "Service Notes"],
+  });
+  expect(summaryOf(facts("Med Urgent", { value: "", isAlert: true }))).toEqual({ alerts: [], rest: [] });
 });

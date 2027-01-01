@@ -10,6 +10,8 @@ import { type Chart, dayOf } from "./rows";
 export interface Fact {
   /** Of the line, never of a patient. */
   key: string;
+  /** Which field it belongs to, by its old name. A list has a heading and a line for each entry. */
+  field: string;
   name: string;
   value: string;
   /** Red and bold: what one must not overlook. */
@@ -111,13 +113,13 @@ export function factsOf(chart: Chart, lists: Lists, today: Day): readonly Fact[]
   const colors = lists.defsOf("MiscColors");
   const medical = fromArgb(colors[3]?.ItemColor ?? 0);
 
-  const lines = (field: string, name: string): readonly Omit<Fact, "key">[] => {
-    const one = (value: string | undefined): readonly Omit<Fact, "key">[] => [{ name, value: value ?? "" }];
+  const lines = (field: string, name: string): readonly Omit<Fact, "key" | "field">[] => {
+    const one = (value: string | undefined): readonly Omit<Fact, "key" | "field">[] => [{ name, value: value ?? "" }];
     const ofMedical = (value: string | undefined, more: Partial<Fact> = {}) => [
       { name, value: value ?? "", ground: medical, isBold: true, ...more },
     ];
     /** A heading, and below it each entry; "none" beside the heading when there are none. */
-    const list = (entries: readonly Omit<Fact, "key">[]) =>
+    const list = (entries: readonly Omit<Fact, "key" | "field">[]) =>
       entries.length === 0
         ? ofMedical("none")
         : [...ofMedical(""), ...entries.map((entry) => ({ ground: medical, ...entry }))];
@@ -239,15 +241,48 @@ export function factsOf(chart: Chart, lists: Lists, today: Day): readonly Fact[]
   return fieldsOf(lists).flatMap(({ InternalName, Description }) =>
     lines(InternalName, Description || InternalName).map((line, index) => ({
       ...line,
+      field: InternalName,
       key: `${InternalName} ${index}`,
     })),
   );
 }
 
+/** What stands in the Chart without asking: what one must not overlook, and in a few words what else there is. */
+export interface Summary {
+  /** In red. */
+  alerts: readonly { name: string; text: string }[];
+  rest: readonly string[];
+}
+
+const lists = new Set(["Problems", "Medications", "Tobacco Use"]);
+const nothing = new Set(["", "none", "None"]);
+
+export function summaryOf(facts: readonly Fact[]): Summary {
+  const fields = [...new Set(facts.map(({ field }) => field))].map(
+    (field) => [field, facts.filter((fact) => fact.field === field)] as const,
+  );
+  const alerts = fields.flatMap(([field, all]) => {
+    if (field === "Allergies") {
+      const names = all.slice(1).map(({ name }) => name);
+      return names.length > 0 ? [{ name: "", text: `${all[0]?.name ?? field}: ${names.join(", ")}` }] : [];
+    }
+    return all.filter(({ isAlert, value }) => isAlert && value).map(({ name, value }) => ({ name, text: value }));
+  });
+  const rest = fields.flatMap(([field, all]) => {
+    const [{ name, value } = { name: "", value: "" }] = all;
+    if (lists.has(field)) return all.length > 1 ? [`${name} ${all.length - 1}`] : [];
+    if (nothing.has(value)) return [];
+    if (field === "Pri Ins") return [`Insurance ${value}`];
+    // Long texts: that they are there.
+    return ["Medical Summary", "Service Notes", "Pat Restrictions"].includes(field) ? [name] : [];
+  });
+  return { alerts, rest };
+}
+
 function medicationOf(
   { MedicationNum, MedDescript, PatNote }: NonNullable<Chart["Medications"]>[number],
   lists: Lists,
-): Omit<Fact, "key"> {
+): Omit<Fact, "key" | "field"> {
   if (!MedicationNum) return { name: MedDescript, value: PatNote };
   const medication = lists.medication(MedicationNum);
   const generic = lists.medication(medication?.GenericNum);
@@ -259,7 +294,7 @@ function medicationOf(
 }
 
 /** The practice's own fields, unless they are hidden in the Chart. */
-function ownFieldsOf(chart: Chart, lists: Lists): readonly Omit<Fact, "key">[] {
+function ownFieldsOf(chart: Chart, lists: Lists): readonly Omit<Fact, "key" | "field">[] {
   const isHiddenHere = (number: number) =>
     lists.patFieldLinks.some(
       (link) => link.FieldDefNum === number && link.FieldDefType === "Patient" && link.FieldLocation === "Chart",
