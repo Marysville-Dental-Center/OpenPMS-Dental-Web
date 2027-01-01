@@ -154,3 +154,12 @@
 .box input[aria-disabled] {
   opacity: 0.4;
 }
+
+/* What becomes inactive, in the question before it */
+.stops {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

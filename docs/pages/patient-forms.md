@@ -48,6 +48,7 @@ the chart in one save.
 - **Same for entire family** is there whenever the form has an address. Ticked, the family gets the address too.
 - **Allergies, problems, medications:** Yes adds one or sets it active again, No sets it inactive. Where nobody can tell which of several a No means, none is ticked. A name that looks
   almost like one that the patient or the list has is pointed out.
+- **What becomes inactive** is named once more in a question before the save, each allergy, problem and medication by its name.
 - **A birth date that can't be read** stops the import until it is changed or left out.
 - **Masked numbers** stay masked, with **View** for who may. A masked one on the form is no answer.
 - **Somebody else has changed the same meanwhile:** nothing is saved, and the line shows the new value.

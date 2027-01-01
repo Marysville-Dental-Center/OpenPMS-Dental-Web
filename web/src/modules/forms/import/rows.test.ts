@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import { birthdateOf, isMaskedDate, isMaskedNumber, phoneText, type SheetField } from "./reading-form";
-import { type Around, bodyOf, type Chart, changedSince, type Edits, hasNewInsurance, type Row, rowsOf } from "./rows";
+import {
+  type Around,
+  bodyOf,
+  type Chart,
+  changedSince,
+  type Edits,
+  hasNewInsurance,
+  type Row,
+  rowsOf,
+  stopsOf,
+} from "./rows";
 
 const today = "2027-01-12";
 const input = (FieldName: string, FieldValue: string): SheetField => ({
@@ -244,6 +254,11 @@ test("the medical history stops, sets active again and adds, and stops first", (
     ["Pollen", "", "Yes", "Yes", true],
     ["Example condition", "Yes", "No", "No", true],
     ["Sample trouble", "", "", "", false],
+  ]);
+  // About these a person is asked once more, by their names.
+  expect(stopsOf(rowsOf(all)).map(({ name }) => name)).toEqual(["Nuts", "Example condition"]);
+  expect(stopsOf(rowsOf(all, { "allergy:Nuts": { isTicked: false } })).map(({ name }) => name)).toEqual([
+    "Example condition",
   ]);
   expect(sent(all).Health).toEqual({
     Allergies: [

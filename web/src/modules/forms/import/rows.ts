@@ -589,6 +589,14 @@ export function rowsOf(around: Around, edits: Edits = {}): Row[] {
 /** Whether the line brings something new to the chart. The address of the family alone is no answer of its own. */
 export const isNew = (row: Row): boolean => row.isTicked && (row.kind !== "family" || row.now === "No");
 
+/** What makes an allergy, a problem or a medication of the chart inactive. A person is asked about all of it once more, by name. */
+export const stopsOf = (rows: readonly Row[]): readonly Row[] =>
+  rows.filter(({ isTicked, kind, value, entry, does }) => {
+    if (!isTicked) return false;
+    if (does) return typeof does.item === "object" && "Do" in does.item && does.item.Do === "Stop";
+    return kind === "yes-no" && value === "N" && Boolean(entry);
+  });
+
 // ---- What is sent ----------------------------------------------------------------------------------------------------------------------
 
 const noteFields = new Set(["ICEName", "ICEPhone"]);

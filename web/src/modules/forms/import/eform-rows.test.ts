@@ -3,7 +3,7 @@
 import { expect, test } from "vitest";
 import { openedOf } from "../eform/draft";
 import { type AroundEForm, bodyOfEForm, matchMedications, pendingOf, rowsOfEForm, vitalIn } from "./eform-rows";
-import { type Chart, changedSince, type Edits, isNew } from "./rows";
+import { type Chart, changedSince, type Edits, isNew, stopsOf } from "./rows";
 
 type Given = Parameters<typeof openedOf>[0]["Fields"];
 const shownAt = "2026-12-29T10:00:00-08:00";
@@ -377,6 +377,7 @@ test("what the list lacks is stopped only if the patient was shown it, and a lis
     ["Demorin", "", false],
     ["Inventol", "Add", true],
   ]);
+  expect(stopsOf(rowsOfEForm(around)).map(({ name }) => name)).toEqual(["Samplium"]);
   expect(sent(around).Health).toEqual({
     Medications: [
       { Do: "Stop", MedicationPatNum: 1 },

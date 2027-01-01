@@ -14,13 +14,14 @@ import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
+import { useAsk } from "../../../ui/Dialog";
 import { shortDate } from "../../../ui/dates";
 import { CheckField } from "../../../ui/Field";
 import { Empty } from "../../../ui/States";
 import { wentWrong } from "../fill/saves";
 import { listOf } from "../reading";
 import styles from "./Import.module.css";
-import { type Around, changedSince, type Edits, hasNewInsurance, isNew, type Row } from "./rows";
+import { type Around, changedSince, type Edits, hasNewInsurance, isNew, type Row, stopsOf } from "./rows";
 import { ValueField } from "./ValueField";
 
 const title = "Import";
@@ -82,6 +83,7 @@ export function ImportAnswers<A extends Around>({
 }) {
   const memory = useQueryClient();
   const tell = useTell();
+  const question = useAsk();
   const { may } = useRights();
   const { save, isSaving } = useSave("importPatientForm", { hasOwnRule: true });
   const adding = useSave("createInsPending", { hasOwnRule: true });
@@ -173,6 +175,25 @@ export function ImportAnswers<A extends Around>({
     if (isFaulty) {
       setMessage({ is: "refused", text: "Please fix data entry errors first." });
       return;
+    }
+    const stops = stopsOf(rows);
+    if (stops.length > 0) {
+      const isYes = await question({
+        title: stops.length === 1 ? "Make it inactive?" : `Make ${stops.length} entries inactive?`,
+        text: (
+          <ul className={styles.stops}>
+            {stops.map(({ key, name, section }) => (
+              <li key={key}>
+                <strong>{name}</strong>
+                {` becomes inactive in the chart (${section}).`}
+              </li>
+            ))}
+          </ul>
+        ),
+        yes: "Import, and make inactive",
+        isDanger: true,
+      });
+      if (!isYes) return;
     }
     setMessage(null);
     setChanging(null);

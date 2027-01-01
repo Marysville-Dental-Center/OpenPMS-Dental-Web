@@ -193,6 +193,10 @@ const open = async () => {
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const lineOf = (name: string) => screen.getByRole("rowheader", { name }).closest("tr") as HTMLElement;
 const isTicked = (name: string) => within(lineOf(name)).getByRole<HTMLInputElement>("checkbox").checked;
+const importAll = async () => {
+  press("Import 3 answers");
+  fireEvent.click(await screen.findByRole("button", { name: "Import, and make inactive" }));
+};
 const atList = () => waitFor(() => expect(location.search).toBe(""));
 const pending = {
   PatNum: 912,
@@ -217,6 +221,15 @@ test("its lines beside the chart; the insurance goes first, then all the rest in
   expect([isTicked("E-mail"), isTicked("Made-up pills"), isTicked("First insurance")]).toEqual([true, true, true]);
   await expectNoAxeFaults();
   press("Import 3 answers");
+  // What becomes inactive is named once more, and nothing goes out before a yes.
+  const box = within(await screen.findByRole("dialog", { name: "Make it inactive?" }));
+  box.getByText("Made-up pills");
+  box.getByText(/becomes inactive in the chart/);
+  await expectNoAxeFaults();
+  fireEvent.click(box.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(saves()).toEqual([]);
+  await importAll();
   await atList();
   expect(saves().map(({ path, body }) => [path, body])).toEqual([
     ["/inspendings", pending],
@@ -227,7 +240,7 @@ test("its lines beside the chart; the insurance goes first, then all the rest in
 test("an insurance without an answer goes again as it was, with its key, before anything else", async () => {
   fates = { "/inspendings": ["lost"] };
   await open();
-  press("Import 3 answers");
+  await importAll();
   await screen.findByText(/hasn't answered/);
   expect(saves()).toHaveLength(1);
   press("Retry");
@@ -241,14 +254,14 @@ test("an insurance without an answer goes again as it was, with its key, before 
 test("one that the patient has already is as good as added; one that is refused stops the rest", async () => {
   fates = { "/inspendings": [[409, "already_there"]] };
   await open();
-  press("Import 3 answers");
+  await importAll();
   await atList();
   expect(saves()).toHaveLength(2);
   cleanup();
   asked = [];
   fates = { "/inspendings": [[422, "validation_failed"]] };
   await open();
-  press("Import 3 answers");
+  await importAll();
   await screen.findByText(/First insurance was not added, and the rest waits/);
   expect(saves()).toHaveLength(1);
 });
