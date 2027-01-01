@@ -24,5 +24,5 @@ pub use read::{MAX_POINTS, NotRead, read};
 pub use small::{Look, MAX_LONGEST, Small, Smooth, small};
 pub use write::{
     AboutDisplay, Black, ByteOrder, Capture, Display, Exposure, Files, Format, Local, Mount, NotWritten, Place, Samples, Slot, Source, Turning,
-    Unused, Written, files, write,
+    Unused, Written, files, view, write,
 };

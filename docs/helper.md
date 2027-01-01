@@ -464,6 +464,40 @@ first. No maker's software is in this repository or in the setup.
 3. Only then can X-rays be taken with it. It holds for this source, its version and its settings, at this
    depth; after a change the test is asked for again.
 
+### The settings of a sensor
+
+They are the practice's, kept with the API, the same for every computer (`getImagingDeviceSettings`). The web server compares them before each start, and
+refuses with a reason before anybody is exposed. The code: [`helper_device.rs`](../crates/web-server/src/helper_device.rs).
+
+| | |
+|---|---|
+| The settings aren't shared by all computers (`Stored` isn't 1) | No start. In the Windows app each computer then has its own file, and neither the helper nor the web server sees it |
+| A row can't be read as a setting | No start. None of the others is used either |
+| Their hash isn't the one that was saved last, or none was | No start: they were changed by something else than Setup |
+| Something is set in the sensor's own software (`Source.…`, or a key that each computer sets for itself) | No start, until the pipe can carry it: [below](#the-settings-of-a-sensor) |
+| The values are to be turned round, and no test image has shown that they come out right | No start, except for a test image: no file is made of such samples |
+| The last test image is for this source, these settings and this depth, and was found good | That depth; 14 if 16 was asked for and the driver gave 14. If the driver's version is another when it is opened, 8, and the test is due again |
+| Else | 8 bits |
+
+Some settings of the Windows app aren't among the shared ones yet: the numbers of "disabling is safe", "hand over the last images again" and "don't come to the
+front", and the codes of a source that is still finishing. They become shared in a later version. Until then the helper never disables by itself, and **Ask for the
+image again** isn't offered.
+
+**What is set in the sensor's own software** (designed, built after piece 5). Some sources take their own settings as one text, through a capability whose number is a
+setting of the device. They change the image, or how the sensor notices an exposure.
+
+| | |
+|---|---|
+| What goes over the pipe | With `open`: the number of that capability, and the settings as a list of name and value, in the order of their names without regard to case |
+| Name | `Section.Key`: two parts of letters and digits, each beginning with a letter, at most 32 characters. Unlike each other, also without regard to case |
+| Value | Text as it was saved: no control character, no `;` and no `=`, not empty. Its meaning only the source knows, so nobody here judges or changes it |
+| Together | At most 1,025 bytes of UTF-8 as `Section.Key=value;…`, which is what the source takes; at most 200 |
+| Who checks | The web server: that they are the ones that were saved (their hash), and their form. The protocol: form and limits again, at both ends, and a message that breaks them is refused whole. The sensor part: that the source has the capability and took the text |
+| When | Once, when the source is open and before anything is enabled. It keeps them until it is closed. What it then says is in effect goes into the log by its names, without values |
+| If the number is missing, or the source doesn't take them | `opened` says no, with a reason of its own, and **nothing is enabled**. An image with settings nobody checked costs the patient an exposure |
+| A test image | Was taken with them, as they are in the device's hash |
+| Keys that each computer sets for itself (`PerComputerKeys`) | No start, as now. Their values belong to one computer and its wiring. They need a home with the API, by computer, before the helper can have them ([still to be decided](#to-be-decided-or-found-out)) |
+
 **Update**
 
 1. Each release of the web server contains the helper that goes with it. The updater asks the practice's web server once a day. Nothing is fetched from anywhere else.
@@ -558,6 +592,7 @@ The sample source's setups are downloaded by the test run, checked against a kno
 | 2 | Can the sample source be installed and driven without a person on GitHub's computers? Its setups are ordinary Windows packages, so it should; not tried | The made-up manager and source are needed in any case: the sample source is a scanner that behaves. It comes on top |
 | 3 | How long does a source need from slot to slot? | Measured in piece 8. Over 5 seconds, a source that can stay ready is kept ready, if it took that through a capability of its own. The pipe gets a message for it then |
 | 4 | Is the window's preview enough to judge an image while the connection is away? | The page's image is the one to read from; the preview is only "it has arrived" |
+| 5 | Where are the settings kept that one computer alone has for its sensor? | No start with such a sensor ([why](#the-settings-of-a-sensor)) |
 
 ## Related
 

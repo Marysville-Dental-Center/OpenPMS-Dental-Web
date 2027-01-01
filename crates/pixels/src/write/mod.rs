@@ -20,7 +20,7 @@ mod uid;
 use std::fmt;
 
 pub use pair::{Display, Files, Unused, files};
-pub use place::{Mount, Place, Slot};
+pub use place::{Mount, Place, Slot, view};
 pub use said::AboutDisplay;
 
 use crate::read::MAX_POINTS;

@@ -112,6 +112,14 @@ fn teeth(stored: &str) -> Result<Vec<Tooth>, NotWritten> {
     if out.is_empty() { Err(NotWritten::Place("the slot has no teeth")) } else { Ok(out) }
 }
 
+/// Whether it can be told from a slot which way up its images are. Only then does a DICOM file come of them, and more than 8 bits are of use.
+///
+/// # Errors
+/// Why it can't.
+pub fn view(slot: &Slot, is_flipped: bool) -> Result<(), &'static str> {
+    Anatomy::of(slot, is_flipped).map(drop).map_err(|why| if let NotWritten::Place(why) = why { why } else { "its place isn't known" })
+}
+
 impl Anatomy {
     pub fn of(slot: &Slot, is_flipped: bool) -> Result<Self, NotWritten> {
         let teeth = teeth(&slot.teeth)?;
