@@ -222,8 +222,12 @@ unsafe extern "system" fn entry(app: *mut c_void, dest: *mut c_void, dg: u32, da
                 0x0005 => Call::NextSource(&mut identity),
                 _ => Call::OpenSource(&mut identity),
             });
-            if rc == Rc::SUCCESS && message != 0x0401 {
-                *raw = raw_identity(&identity);
+            if rc == Rc::SUCCESS {
+                if message == 0x0401 {
+                    raw.name = write(&identity.name);
+                } else {
+                    *raw = raw_identity(&identity);
+                }
             }
             rc
         }

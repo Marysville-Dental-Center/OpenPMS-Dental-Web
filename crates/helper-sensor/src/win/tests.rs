@@ -222,7 +222,8 @@ fn the_sign_of_life_says_when_the_thread_takes_no_messages() {
     *inside.lock().expect("free") = None;
     link.say(0, FromPart::Log("the end".to_owned()));
     let beats: Vec<Beat> = beats.join().expect("read");
-    assert!(beats.len() >= 4, "{beats:?}");
+    // Every second, also while the thread is stuck, as it is while a source opens.
+    assert!(beats.len() >= 6, "{beats:?}");
     assert!(beats[..2].iter().all(|b| b.unanswered <= 1 && b.inside.is_none()), "{beats:?}");
     let stuck = beats.iter().map(|b| b.unanswered).max();
     assert!(stuck >= Some(2), "{beats:?}");

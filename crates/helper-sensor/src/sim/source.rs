@@ -103,6 +103,12 @@ pub struct Habits {
     pub names: Vec<String>,
     /// The manager doesn't open.
     pub manager_fails: bool,
+    /// The manager takes so long to open, as it loads every driver.
+    pub manager_takes: Duration,
+    /// And the source so long.
+    pub open_takes: Duration,
+    /// Once it is open the source calls itself otherwise.
+    pub renames: bool,
     /// The source doesn't open, with this code.
     pub open_fails: Option<u16>,
     /// Another program has the lock.
@@ -156,6 +162,9 @@ impl Default for Habits {
         Habits {
             names: vec!["Example Sensor".to_owned()],
             manager_fails: false,
+            manager_takes: Duration::ZERO,
+            open_takes: Duration::ZERO,
+            renames: false,
             open_fails: None,
             is_locked: false,
             enables: VecDeque::new(),
@@ -253,6 +262,7 @@ impl World {
                     return self.refuse(condition::BUMMER);
                 }
                 self.source.state = 3;
+                self.pass(self.now + self.habits.manager_takes);
                 Rc::SUCCESS
             }
             Call::CloseManager => {
@@ -273,6 +283,10 @@ impl World {
                 }
                 self.opened = Some(identity.name.clone());
                 self.source.state = 4;
+                self.pass(self.now + self.habits.open_takes);
+                if self.habits.renames {
+                    identity.name.push_str(" (ready)");
+                }
                 Rc::SUCCESS
             }
             Call::CloseSource => {

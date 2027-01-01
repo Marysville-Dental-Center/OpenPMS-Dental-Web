@@ -62,6 +62,8 @@ pub struct World {
     pub quit_again: u32,
     /// Writing an image takes the helper so long. `None`: it never answers by itself.
     pub stores_after: Option<Duration>,
+    /// When the part had ended.
+    pub ended_at: Duration,
     /// What the source's capabilities hold.
     pub caps: BTreeMap<u16, i32>,
     pub(super) source: Inside,
@@ -95,6 +97,7 @@ impl World {
             foreign: (0, 0),
             quit_again: 0,
             stores_after: Some(Duration::from_millis(20)),
+            ended_at: Duration::ZERO,
             caps,
             source: Inside { state: 2, ..Inside::default() },
             now: Duration::ZERO,
@@ -429,7 +432,8 @@ fn play_on<D: Desk>(world: World, desk: impl FnOnce(SimDesk) -> D) -> Ending {
     let manager = Some(Manager { file: "made up".to_owned(), version: "1".to_owned() });
     let hello = Hello { version: VERSION, process: 4, bits: 64, manager };
     Part::new(desk(SimDesk(world.clone())), SimPipe(world.clone()), hello).run();
-    let world = world.replace(World::new(Habits::default(), &[]));
+    let mut world = world.replace(World::new(Habits::default(), &[]));
+    world.ended_at = world.now;
     let state = world.source.state;
     Ending { world, state }
 }

@@ -117,6 +117,23 @@ fn a_list_and_an_open_by_the_whole_name() {
 }
 
 #[test]
+fn an_open_source_has_the_name_it_was_asked_for_by() {
+    let world = takes(Habits { renames: true, ..Habits::default() }, open, &[]);
+    let name = world.said.iter().find_map(|(.., s)| if let FromPart::Opened(Ok(o)) = s { Some(o.source.name.as_str()) } else { None });
+    assert_eq!(name, Some("Example Sensor"));
+}
+
+/// The manager loads every driver, so opening may take a minute and more. "Close" may come meanwhile.
+#[test]
+fn a_close_while_the_source_is_opening() {
+    let steps = [Step::Say(0, open), Step::Pause(secs(5)), Step::Say(0, close)];
+    let world = right(play(World::new(Habits { manager_takes: secs(50), ..Habits::default() }, &steps)));
+    assert_eq!((world.called("open source"), world.ended_at), (0, secs(50)), "the source isn't opened any more");
+    let world = right(play(World::new(Habits { open_takes: secs(50), ..Habits::default() }, &steps)));
+    assert_eq!((world.called("close source"), world.ended_at), (1, secs(50)), "closed in order as soon as the call has come back");
+}
+
+#[test]
 fn why_a_source_does_not_open() {
     let cases = [
         (Habits { names: vec!["Example Sensor 2".into()], ..Habits::default() }, CannotOpen::NoSource),
@@ -500,6 +517,7 @@ fn if_the_helper_dies_with_an_image_open_the_source_keeps_it() {
     world.stores_after = None;
     let ending = play(world);
     assert_eq!((ending.state, ending.world.called("end transfer"), ending.world.called("disable")), (7, 0, 0));
+    assert_eq!(ending.world.ended_at, secs(5), "the program ends at once, by itself");
     assert_eq!(ending.world.faults, Vec::<String>::new());
 }
 
@@ -524,7 +542,10 @@ fn if_the_helper_dies_while_the_source_is_finishing_it_still_gets_its_time() {
         Step::Die,
     ];
     let habits = Habits { refusals: [refuses(0x8500, vec![(secs(9), After::Close(0))])].into(), ..Habits::default() };
-    right(play(World::new(habits, &steps)));
+    assert_eq!(right(play(World::new(habits, &steps))).ended_at, secs(9));
+    // The longest that it can take without the source being stuck in a call. The helper ends the program by force after 90 seconds.
+    let habits = Habits { refusals: vec![refuses(0x8500, vec![]); 3].into(), ..Habits::default() };
+    assert_eq!(right(play(World::new(habits, &steps))).ended_at, secs(60));
 }
 
 #[test]

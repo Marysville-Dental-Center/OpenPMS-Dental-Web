@@ -191,19 +191,27 @@ impl<D: Desk, P: Pipe> Part<D, P> {
         let no = |why| Reason { why, said: Said::default() };
         self.manager()?;
         // The whole name, and no other that only begins like it.
+        let name = device.source.clone();
         let found = self.source.list(MAX_SOURCES).into_iter().find(|s| described(s).name == device.source);
         let identity = found.ok_or(no(CannotOpen::NoSource))?;
         // A source may open twice, and fail only at the exposure.
         if !self.source.desk.lock(&device.source) {
             return Err(no(CannotOpen::InUse));
         }
+        // Loading every driver takes its time, and the helper may have changed its mind meanwhile. Once it is being opened, a source can't be stopped.
+        self.hear();
+        if self.is_gone || self.orders.iter().any(|(_, order)| *order == ToPart::Close) {
+            return Err(Reason { why: CannotOpen::SourceFailed, said: Said { code: None, text: "closed before it was opened".to_owned() } });
+        }
         let (safe, again, reports) = (device.safe_capability, device.again_capability, device.reports);
         self.source.open(identity, device).map_err(|said| {
             let why = if said.code == Some(condition::MAX_CONNECTIONS) { CannotOpen::InUse } else { CannotOpen::SourceFailed };
             Reason { why, said }
         })?;
+        // Found by its whole name, so that is its name, whatever it calls itself now.
+        let source = helper_protocol::pipe::Source { name, ..described(self.source.identity()) };
         Ok(Opened {
-            source: described(self.source.identity()),
+            source,
             version_text: clean(&self.source.identity().version_text, MAX_TEXT),
             depths: self.source.depths(),
             knows_safe: safe.is_some_and(|number| self.source.knows(number)),
