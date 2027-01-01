@@ -21,6 +21,8 @@ import { CopyPanel } from "./CopyPanel";
 import { DayPanel, Trouble } from "./DayPanel";
 import { monthsFrom, type View, views, weeksOf } from "./days";
 import type { Scope } from "./effect";
+import { monthOnPaper } from "./month";
+import { PrintMonth } from "./PrintMonth";
 import { type People, usePeople } from "./people";
 import styles from "./Schedules.module.css";
 import { choicesOf } from "./ScopeFields";
@@ -139,9 +141,10 @@ function Schedules({ people }: { people: People }) {
         about={name}
         actions={
           <>
-            <Button icon="print" why="Not here yet: print the schedule in the Windows app.">
-              Print
-            </Button>
+            <PrintMonth
+              calendar={rows && !answer.isPlaceholderData ? () => monthOnPaper(weeks, rows, people.names) : null}
+              about={[name, ...(ClinicNum > 0 ? [people.names.clinic(ClinicNum)] : [])]}
+            />
             <Button
               kind="primary"
               {...notHere}

@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The weeks with who works when: a day in each cell, which opens with a click or Enter. Arrow keys go from day to day.
 import { type KeyboardEvent, useMemo, useRef } from "react";
-import { type Day, longDate, monthName, useToday, weekday } from "../../ui/dates";
+import { type Day, longDate, useToday } from "../../ui/dates";
 import { Mark } from "../../ui/Mark";
 import { fullSpan, isHoliday, isTimed, minutesOf, type Row, spanText } from "./blocks";
+import { monthAndDay, weekdayName } from "./days";
 import type { Names } from "./people";
 import styles from "./Schedules.module.css";
-
-const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-/** "Jan 4" */
-const monthAndDay = (day: Day) => `${monthName(day).slice(0, 3)} ${Number(day.slice(8))}`;
 
 export function Calendar({
   weeks,
@@ -62,7 +59,7 @@ export function Calendar({
           <tr>
             {weeks[0]?.map((day) => (
               <th key={day} scope="col">
-                {weekdays[weekday(day)]}
+                {weekdayName(day)}
               </th>
             ))}
           </tr>

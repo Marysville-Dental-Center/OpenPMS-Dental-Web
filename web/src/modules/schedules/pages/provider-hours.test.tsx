@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The calendar, one day in its panel, copying and clearing, against made-up hours.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { expectNoAxeFaults } from "../../../ui/testing";
 import { lost, open, Refusal } from "../testing";
 
@@ -343,4 +343,48 @@ test("everybody else can choose all clinics", async () => {
   await cell(/January 12, 2027/);
   expect(options("Clinic")).toEqual(["All", "NORTH", "SOUTH"]);
   expect(of(month)[0]?.query.ClinicNum).toBe("3");
+});
+
+test("the month on paper: a row for each week, a cell for each day with all that stands in it, and the audit trail first", async () => {
+  let paper: Element | null = null;
+  const print = vi.fn(() => {
+    paper = document.querySelector("[data-paper]")?.cloneNode(true) as Element;
+    setTimeout(() => window.dispatchEvent(new Event("afterprint")));
+  });
+  vi.stubGlobal("print", print);
+  const { of } = open("/appointments/schedules?view=FullWeek", {
+    instead: ({ name }) => (name === "POST /audit/trail/Printing" ? {} : undefined),
+  });
+  const tuesday = await cell(/January 12, 2027/);
+  await waitFor(() => expect(tuesday.textContent).toContain("EXAM"));
+  press("Print");
+  await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+  expect(of("POST /audit/trail/Printing").map(({ body }) => body)).toEqual([
+    { Kind: "StaffSchedule", Action: "Previewed" },
+  ]);
+  const on = within(paper as unknown as HTMLElement);
+  on.getByText("Schedule");
+  on.getByText("January 2027");
+  expect(on.getAllByRole("columnheader", { hidden: true })).toHaveLength(7);
+  expect(on.getAllByRole("row", { hidden: true })).toHaveLength(1 + 6);
+  const cells = on.getAllByRole("cell", { hidden: true }).map((one) => one.textContent ?? "");
+  expect(cells.find((text) => text.startsWith("Jan 12\n"))).toMatch(/^Jan 12\nEXAM 8 – 5\n/);
+  expect(cells.find((text) => text.startsWith("Jan 18\n"))).toContain("Holiday Example Day");
+  expect(cells.find((text) => text.startsWith("Jan 13\n"))).toContain("Staff meeting at noon");
+  await waitFor(() => expect(document.querySelector("[data-paper]")).toBeNull());
+});
+
+test("the month isn't printed when the audit trail has no line of it", async () => {
+  const print = vi.fn();
+  vi.stubGlobal("print", print);
+  open("/appointments/schedules", {
+    instead: ({ name }) => {
+      if (name === "POST /audit/trail/Printing") throw new Refusal(403, "permission_denied", "Not permitted");
+      return undefined;
+    },
+  });
+  await waitFor(async () => expect((await cell(/January 12, 2027/)).textContent).toContain("EXAM"));
+  press("Print");
+  await screen.findByText(/^Not printed\./);
+  expect(print).not.toHaveBeenCalled();
 });

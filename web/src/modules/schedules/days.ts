@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The days of a calendar of weeks, and the days that a copy goes to (FormSchedule, Schedules.GetDateCal). A week begins on Sunday.
 import type { Schemas } from "../../api/types";
-import { addDays, addMonths, type Day, weekday } from "../../ui/dates";
+import { addDays, addMonths, type Day, monthName, weekday } from "../../ui/dates";
 
 export type View = Schemas["ScheduleWeekView"];
 export const views: readonly { value: View; text: string }[] = [
@@ -9,6 +9,11 @@ export const views: readonly { value: View; text: string }[] = [
   { value: "FullWeek", text: "Whole week" },
   { value: "Weekend", text: "Weekend" },
 ];
+
+const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export const weekdayName = (day: Day): string => weekdays[weekday(day)] ?? "";
+/** "Jan 4" */
+export const monthAndDay = (day: Day): string => `${monthName(day).slice(0, 3)} ${Number(day.slice(8))}`;
 
 /** 0 is Sunday. */
 const daysOf: Readonly<Record<View, readonly number[]>> = {

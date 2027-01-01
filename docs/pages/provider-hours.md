@@ -3,7 +3,7 @@
 **Address** `/appointments/schedules`, with `?date= months= view= providers= employees= notes= clinic= clinicNotes= only=` · **also a panel** for one day · **size** M ·
 **seen in** phase 2, **complete in** phase 6 · [parity.md](../parity.md#appointments)
 
-**Status.** 2027-01-01. Built, but for what stands [at the end](#what-is-missing).
+**Status.** 2027-01-01. Built.
 
 Who works when: hours and notes of providers and employees, notes and holidays of the practice. Blockouts belong to [the book](schedule.md#blockouts).
 File names as [there](schedule.md#where-the-rules-were-read).
@@ -56,6 +56,7 @@ Opened by a double click on a day, or from the book's side column. One clinic mu
 |---|---|
 | The calendar | `getScheduleMonth` (any range up to 1,100 days) |
 | One day | `getScheduleDay`, `saveScheduleDay` with `If-Match` |
+| Print | `logPrinting` with `StaffSchedule`, before the browser's print window opens |
 | Clear, copy, paste, repeat | `clearSchedules`, `copySchedules`; questions `ScheduleOverlap`, `ScheduleReplace`, `ScheduleReplaceMissing` |
 
 Right: `Schedules` to change anything.
@@ -86,6 +87,9 @@ holiday isn't seen by the copy, and its day gets hours: that is said too.
 
 **When the answer of a copy or a clear is lost**, the page is closed until an answer is there, and only the very same can go again. Who leaves instead is warned, and the calendar is read anew.
 
+**On paper** stands what the page shows: "Schedule", the months, the clinic if one is chosen, and a row for each week with everything that stands in its days. The names of the days are on each sheet again, and a
+week is never divided where it fits on one. With Saturday and Sunday the paper lies across.
+
 **The panel** `provider-hours` opens one day from anywhere: `openPanel("provider-hours", { day, ClinicNum })`.
 
 **Keys:** the arrows go from day to day, Enter opens one, `Ctrl+S` saves it, Escape closes it.
@@ -102,12 +106,6 @@ holiday isn't seen by the copy, and its day gets hours: that is said too.
 | A day can be opened in the view of one clinic's operatories | The panel always has the whole day of that clinic |
 | That something was remembered for copying isn't entered in the audit trail | Nothing is remembered: the copy itself is entered |
 | With no clinic chosen everybody shows | The window shows only who belongs to no clinic |
-
-## What is missing
-
-| What | Why |
-|---|---|
-| **Print** | Printing of this page comes with the others. The button says so |
 
 ## Related
 
