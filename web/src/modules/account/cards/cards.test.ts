@@ -122,10 +122,15 @@ test("a save sends what was changed and no more", () => {
 
 test("a second charge on a card begins without the first one's", () => {
   const mine = { ...cardFields(withoutCharge(recurring)), amount: 2000, DateStart: "2027-01-05", days: [5] };
-  const body = newCardBody(1, mine, { copyOf: 7, ClinicNum: 0, canRecur: true });
+  const body = newCardBody(1, mine, {
+    copyOf: { CreditCardNum: 7, CardHolderName: "Ines Demo" },
+    ClinicNum: 0,
+    canRecur: true,
+  });
   expect(body).toMatchObject({
     PatNum: 1,
     CopyOfCreditCardNum: 7,
+    CardHolderName: "Ines Demo",
     CCNumberMasked: "XXXXXXXXXXXX0142",
     ChargeAmt: 20,
     DateStart: "2027-01-05",

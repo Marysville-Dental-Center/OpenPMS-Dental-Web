@@ -119,7 +119,10 @@ function Form({
     isNew,
     check: (mine, before) => cardFaults(mine, copyOf ? cardFields({}) : before, { today, isBank: ofBank, canRecur }),
     send: async (mine, _, version) => {
-      if (isNew || !card) return await saves.create(newCardBody(PatNum, mine, { copyOf, ClinicNum: clinic, canRecur }));
+      if (isNew || !card)
+        return await saves.create(
+          newCardBody(PatNum, mine, { copyOf: copyOf === undefined ? undefined : card, ClinicNum: clinic, canRecur }),
+        );
       const body = cardBody(mine, form.before, canRecur);
       const save = (asksCompany: boolean) => saves.update(card.CreditCardNum, body, version ?? "", { asksCompany });
       const asked = body.CCExpiration === undefined ? "nobody" : whoIsAsked(card, lists, "expiration");

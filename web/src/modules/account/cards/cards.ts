@@ -272,14 +272,25 @@ export function cardBody(mine: CardFields, before: CardFields, canRecur: boolean
 export function newCardBody(
   PatNum: number,
   mine: CardFields,
-  { copyOf, ClinicNum, canRecur }: { copyOf?: number | undefined; ClinicNum: number; canRecur: boolean },
+  {
+    copyOf,
+    ClinicNum,
+    canRecur,
+  }: { copyOf?: Pick<SavedCard, "CreditCardNum" | "CardHolderName"> | undefined; ClinicNum: number; canRecur: boolean },
 ): Operations["createCreditCard"]["Body"] {
   const all = cardBody(
     mine,
     { ...cardFields({}), four: "none", expires: "", IsRecurringActive: !mine.IsRecurringActive },
     canRecur,
   );
-  return { PatNum, ...all, ...(ClinicNum > 0 && { ClinicNum }), ...(copyOf && { CopyOfCreditCardNum: copyOf }) };
+  return {
+    PatNum,
+    ...all,
+    ...(ClinicNum > 0 && { ClinicNum }),
+    // The same card once more, so its holder too.
+    ...(copyOf?.CardHolderName && { CardHolderName: copyOf.CardHolderName }),
+    ...(copyOf?.CreditCardNum && { CopyOfCreditCardNum: copyOf.CreditCardNum }),
+  };
 }
 
 /** Another active card of the patient pays this procedure: with both it is charged twice. */
